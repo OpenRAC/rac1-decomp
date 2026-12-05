@@ -20,6 +20,7 @@ Every doc of this repository, by folder. New here? Read [building.md](build/buil
 |---|---|
 | [workflow.md](contributing/workflow.md) | Match a function, from start to finish |
 | [style.md](contributing/style.md) | How the C should look |
+| [refactor.md](contributing/refactor.md) | Clean up matched C without breaking the match |
 | [reviewing.md](contributing/reviewing.md) | What to check in a PR |
 | [includes.md](contributing/includes.md) | Include order and function headers |
 | [names.md](contributing/names.md) | How symbols get readable names |
