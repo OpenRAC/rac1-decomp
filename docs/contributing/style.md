@@ -105,3 +105,4 @@ Pure C only. These exceptions are the only ones:
 No new `__asm__` aliases, dead initialisers or `register` pins.
 
 More detail: [kb/conventions.md](../game/conventions.md).
+Clean-up of matched code: [refactor.md](refactor.md).
