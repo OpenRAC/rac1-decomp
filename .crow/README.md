@@ -35,11 +35,15 @@ command, the line, and the free disk and memory.
 pixi itself and objdiff's command-line tool are downloaded at fixed versions and checked by
 SHA-256. To change a version, edit `pixi.toml`, run `pixi lock` and commit both files.
 
-`build` runs in `ghcr.io/openrac/rac1-build`, which `docker-publish.yml` makes from
-`tools/docker/Dockerfile`: 32-bit Debian with Wine. Its second step, `build-reports`, runs in the
+`build` runs in 32-bit Debian (`i386/debian`, a fixed digest) with Wine and `requirements.txt`, as
+`tools/docker/Dockerfile` has them. Its second step, `build-reports`, runs in the
 plain Ubuntu container with pixi's Python: the image's Python sums floats differently, so the
 versions' reports are written there, as `tools/check_all.sh` writes them on the host. Only this
 repository has the second step.
+
+The Debian packages (`ci.sh`, `debian_packages`) come from snapshot.debian.org at the date in
+`lib.sh` (`debian_snapshot`), so every run gets the same ones. The .deb files and the Python
+environment stay in the cache. pixi has nothing 32-bit, so this step does not use it.
 
 ## Discs
 
