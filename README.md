@@ -11,7 +11,7 @@
 
 <p align="center">
   <a href="https://bytematch.dev/OpenRAC/rac1-decomp"><img src="https://bytematch.dev/OpenRAC/rac1-decomp.svg?mode=shield&label=Code&measure=matched_code_percent" alt="Code matched"></a>
-  <a href="https://github.com/OpenRAC/rac1-decomp/actions/workflows/ci.yml"><img src="https://github.com/OpenRAC/rac1-decomp/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <a href="https://ci.openrac.dev/repos/4"><img src="https://ci.openrac.dev/api/v1/badges/4/status.svg?branch=main" alt="CI"></a>
   <a href="https://openrac.dev/"><img src="https://img.shields.io/badge/website-openrac.dev-e8a317" alt="openrac.dev"></a>
   <a href="https://discord.gg/Sfd2B54PDG"><img src="https://img.shields.io/badge/Discord-join%20us-5865F2?logo=discord&logoColor=white" alt="Discord"></a>
 </p>
@@ -20,6 +20,13 @@
   A matching decompilation of <i>Ratchet &amp; Clank</i> (2002) for PlayStation 2.<br>
   The game code, rebuilt as readable C that matches retail byte for byte.
 </p>
+
+> [!IMPORTANT]
+> **rac1-decomp has moved to [git.openrac.dev](https://git.openrac.dev/OpenRAC/rac1-decomp).**
+> The code and pull requests now live on our own server, next to our own [CI](https://ci.openrac.dev).
+>
+> - **This GitHub repository** stays up to date, but it is a read-only mirror
+> - **Pull requests:** [sign in](https://git.openrac.dev/user/login) with your Discord or GitHub account
 
 > [!WARNING]
 > This repository has no game data, executables, disc images or proprietary toolchains.

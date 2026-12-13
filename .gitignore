@@ -88,3 +88,8 @@ progress/functional.json
 
 # tools/behave build output
 tools/behave/target/
+
+# Crow CI (.crow/): tools, caches and outputs in the workspace, and pixi's local environment.
+/.crow-cache/
+/.crow-out/
+/.pixi/

@@ -1,0 +1,20 @@
+# The tools CI needs, at fixed versions, from conda-forge: `pixi install --locked` puts them in
+# one folder, the same on every agent (pixi.lock pins each package). Crow CI uses it (.crow/).
+# Building the game is not here: it needs SN ProDG and the retail programs (docs/build/).
+[workspace]
+name = "rac1-decomp"
+channels = ["conda-forge"]
+platforms = [{ name = "linux-x64", subdir = "linux-64", glibc = "2.35" }]
+
+[dependencies]
+python = "3.12.*"
+# tools/check_syntax.py parses src/ with Clang.
+clang = "19.*"
+git = "*"
+curl = "*"
+
+[pypi-dependencies]
+# The tool tests read ELF files.
+pyelftools = "==0.32"
+# tools/format.py --check, at the version the old GitHub CI used.
+clang-format = "==22.1.8"
