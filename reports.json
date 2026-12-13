@@ -1,0 +1,18 @@
+{
+  "default": "SCES_509.16",
+  "versions": {
+    "SCES_509.16": {
+      "report": "report.json",
+      "functional": "functional.json"
+    },
+    "SCES_509.16_v1": {
+      "report": "pal_v1/report.json"
+    },
+    "SCPS_150.37": {
+      "report": "jp/report.json"
+    },
+    "SCUS_971.99": {
+      "report": "ntsc/report.json"
+    }
+  }
+}

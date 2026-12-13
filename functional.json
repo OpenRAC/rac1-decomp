@@ -1,0 +1,1168 @@
+{
+ "functions": [
+  {
+   "name": "func_001F9878",
+   "file": "nonmatching/game/func_001F9878.c"
+  },
+  {
+   "name": "func_001F98B0",
+   "file": "nonmatching/game/func_001F98B0.c"
+  },
+  {
+   "name": "func_001F98C0",
+   "file": "nonmatching/game/func_001F98C0.c"
+  },
+  {
+   "name": "func_001F98E8",
+   "file": "nonmatching/game/func_001F98E8.c"
+  },
+  {
+   "name": "func_001F98F8",
+   "file": "nonmatching/game/func_001F98F8.c"
+  },
+  {
+   "name": "func_001F9A00",
+   "file": "nonmatching/game/func_001F9A00.c"
+  },
+  {
+   "name": "func_001F9AF0",
+   "file": "nonmatching/functional/func_001F9AF0.c",
+   "confidence": "high"
+  },
+  {
+   "name": "func_001FA058",
+   "file": "nonmatching/game/func_001FA058.c"
+  },
+  {
+   "name": "func_001FA190",
+   "file": "nonmatching/game/func_001FA190.c"
+  },
+  {
+   "name": "func_001FA540",
+   "file": "nonmatching/game/func_001FA540.c"
+  },
+  {
+   "name": "func_001FA7D8",
+   "file": "nonmatching/game/func_001FA7D8.c"
+  },
+  {
+   "name": "func_0020C210",
+   "file": "nonmatching/game/func_0020C210.c"
+  },
+  {
+   "name": "func_0020C230",
+   "file": "nonmatching/game/func_0020C230.c"
+  },
+  {
+   "name": "func_001F9840",
+   "file": "nonmatching/game/func_001F9840.c"
+  },
+  {
+   "name": "func_001F9B20",
+   "file": "nonmatching/game/func_001F9B20.c"
+  },
+  {
+   "name": "func_001FA168",
+   "file": "nonmatching/game/func_001FA168.c"
+  },
+  {
+   "name": "func_001FA4F0",
+   "file": "nonmatching/game/func_001FA4F0.c"
+  },
+  {
+   "name": "func_0020E360",
+   "file": "nonmatching/game/func_0020E360.c"
+  },
+  {
+   "name": "func_001151B4",
+   "file": "nonmatching/core/func_001151B4.c"
+  },
+  {
+   "name": "func_001152F8",
+   "file": "nonmatching/core/func_001152F8.c"
+  },
+  {
+   "name": "func_001153FC",
+   "file": "nonmatching/core/func_001153FC.c"
+  },
+  {
+   "name": "func_001165B8",
+   "file": "nonmatching/core/func_001165B8.c"
+  },
+  {
+   "name": "func_001166FC",
+   "file": "nonmatching/core/func_001166FC.c"
+  },
+  {
+   "name": "func_001FA238",
+   "file": "nonmatching/game/func_001FA238.c"
+  },
+  {
+   "name": "func_0020C2F8",
+   "file": "nonmatching/game/func_0020C2F8.c"
+  },
+  {
+   "name": "func_00116428",
+   "file": "nonmatching/core/func_00116428.c"
+  },
+  {
+   "name": "func_00116948",
+   "file": "nonmatching/core/func_00116948.c"
+  },
+  {
+   "name": "func_00116B00",
+   "file": "nonmatching/core/func_00116B00.c"
+  },
+  {
+   "name": "func_0020E3D0",
+   "file": "nonmatching/game/func_0020E3D0.c"
+  },
+  {
+   "name": "func_0020E6B8",
+   "file": "nonmatching/functional/func_0020E6B8.c",
+   "confidence": "high"
+  },
+  {
+   "name": "func_0020ED48",
+   "file": "nonmatching/game/func_0020ED48.c"
+  },
+  {
+   "name": "func_001F9F60",
+   "file": "nonmatching/game/func_001F9F60.c"
+  },
+  {
+   "name": "func_00211548",
+   "file": "nonmatching/game/func_00211548.c"
+  },
+  {
+   "name": "func_L00_001EFF50",
+   "file": "nonmatching/game/func_L00_001EFF50.c"
+  },
+  {
+   "name": "func_L00_001FF548",
+   "file": "nonmatching/game/func_L00_001FF548.c"
+  },
+  {
+   "name": "func_L00_001FFED8",
+   "file": "nonmatching/game/func_L00_001FFED8.c"
+  },
+  {
+   "name": "func_L00_00251A78",
+   "file": "nonmatching/game/func_L00_00251A78.c"
+  },
+  {
+   "name": "func_L00_001FF860",
+   "file": "nonmatching/game/func_L00_001FF860.c"
+  },
+  {
+   "name": "func_L00_00200290",
+   "file": "nonmatching/game/func_L00_00200290.c"
+  },
+  {
+   "name": "func_L00_00251388",
+   "file": "nonmatching/game/func_L00_00251388.c"
+  },
+  {
+   "name": "func_L00_001F3958",
+   "file": "nonmatching/game/func_L00_001F3958.c"
+  },
+  {
+   "name": "func_L00_001F3988",
+   "file": "nonmatching/game/func_L00_001F3988.c"
+  },
+  {
+   "name": "func_L00_001FF040",
+   "file": "nonmatching/game/func_L00_001FF040.c"
+  },
+  {
+   "name": "func_L00_0024E798",
+   "file": "nonmatching/functional/func_L00_0024E798.c",
+   "confidence": "high"
+  },
+  {
+   "name": "func_L00_0024EBF8",
+   "file": "nonmatching/game/func_L00_0024EBF8.c"
+  },
+  {
+   "name": "func_L00_002514B8",
+   "file": "nonmatching/game/func_L00_002514B8.c"
+  },
+  {
+   "name": "func_L00_002688A8",
+   "file": "nonmatching/game/func_L00_002688A8.c"
+  },
+  {
+   "name": "func_001FA850",
+   "file": "nonmatching/game/func_001FA850.c"
+  },
+  {
+   "name": "func_0020E990",
+   "file": "nonmatching/functional/func_0020E990.c",
+   "confidence": "high"
+  },
+  {
+   "name": "func_0020E9F0",
+   "file": "nonmatching/functional/func_0020E9F0.c",
+   "confidence": "low"
+  },
+  {
+   "name": "func_0020EA70",
+   "file": "nonmatching/game/func_0020EA70.c"
+  },
+  {
+   "name": "func_001FA1F8",
+   "file": "nonmatching/game/func_001FA1F8.c"
+  },
+  {
+   "name": "func_L00_00251E30",
+   "file": "nonmatching/game/func_L00_00251E30.c"
+  },
+  {
+   "name": "func_L00_00251B58",
+   "file": "nonmatching/game/func_L00_00251B58.c"
+  },
+  {
+   "name": "func_001FA218",
+   "file": "nonmatching/game/func_001FA218.c"
+  },
+  {
+   "name": "func_001FA480",
+   "file": "nonmatching/game/func_001FA480.c"
+  },
+  {
+   "name": "func_001F9CA0",
+   "file": "nonmatching/game/func_001F9CA0.c"
+  },
+  {
+   "name": "func_001F9FC0",
+   "file": "nonmatching/game/func_001F9FC0.c"
+  },
+  {
+   "name": "func_00218930",
+   "file": "nonmatching/game/func_00218930.c"
+  },
+  {
+   "name": "func_00218928",
+   "file": "nonmatching/game/func_00218928.c"
+  },
+  {
+   "name": "func_00213A78",
+   "file": "nonmatching/game/func_00213A78.c"
+  },
+  {
+   "name": "func_002116A0",
+   "file": "nonmatching/game/func_002116A0.c"
+  },
+  {
+   "name": "func_001F9C60",
+   "file": "nonmatching/game/func_001F9C60.c"
+  },
+  {
+   "name": "func_001FA1C0",
+   "file": "nonmatching/game/func_001FA1C0.c"
+  },
+  {
+   "name": "func_00218A80",
+   "file": "nonmatching/game/func_00218A80.c"
+  },
+  {
+   "name": "func_L00_0025805C",
+   "file": "nonmatching/game/func_L00_0025805C.c"
+  },
+  {
+   "name": "func_L00_00257E18",
+   "file": "nonmatching/game/func_L00_00257E18.c"
+  },
+  {
+   "name": "func_L00_00257F4C",
+   "file": "nonmatching/game/func_L00_00257F4C.c"
+  },
+  {
+   "name": "func_0020EEE8",
+   "file": "nonmatching/functional/func_0020EEE8.c",
+   "confidence": "high"
+  },
+  {
+   "name": "func_L00_001FF328",
+   "file": "nonmatching/game/func_L00_001FF328.c"
+  },
+  {
+   "name": "func_L00_00251358",
+   "file": "nonmatching/shared/func_L00_00251358.c"
+  },
+  {
+   "name": "func_00115248",
+   "file": "nonmatching/functional/func_00115248.c",
+   "confidence": "high"
+  },
+  {
+   "name": "func_00116810",
+   "file": "nonmatching/functional/func_00116810.c",
+   "confidence": "medium"
+  },
+  {
+   "name": "func_001F9BC8",
+   "file": "nonmatching/functional/func_001F9BC8.c",
+   "confidence": "medium"
+  },
+  {
+   "name": "func_001FA460",
+   "file": "nonmatching/functional/func_001FA460.c",
+   "confidence": "high"
+  },
+  {
+   "name": "func_001FA6C0",
+   "file": "nonmatching/functional/func_001FA6C0.c",
+   "confidence": "medium"
+  },
+  {
+   "name": "func_0023C910",
+   "file": "nonmatching/functional/func_0023C910.c",
+   "confidence": "high"
+  },
+  {
+   "name": "func_L00_001EFFE8",
+   "file": "nonmatching/functional/func_L00_001EFFE8.c",
+   "confidence": "high"
+  },
+  {
+   "name": "func_L00_001F39B0",
+   "file": "nonmatching/functional/func_L00_001F39B0.c",
+   "confidence": "high"
+  },
+  {
+   "name": "func_L00_001FEF78",
+   "file": "nonmatching/functional/func_L00_001FEF78.c",
+   "confidence": "high"
+  },
+  {
+   "name": "func_L00_001FF088",
+   "file": "nonmatching/functional/func_L00_001FF088.c",
+   "confidence": "high"
+  },
+  {
+   "name": "func_L00_001FF0B0",
+   "file": "nonmatching/functional/func_L00_001FF0B0.c",
+   "confidence": "high"
+  },
+  {
+   "name": "func_L00_001FF240",
+   "file": "nonmatching/functional/func_L00_001FF240.c",
+   "confidence": "medium"
+  },
+  {
+   "name": "func_L00_001FF270",
+   "file": "nonmatching/functional/func_L00_001FF270.c",
+   "confidence": "medium"
+  },
+  {
+   "name": "func_L00_001FF2C8",
+   "file": "nonmatching/functional/func_L00_001FF2C8.c",
+   "confidence": "medium"
+  },
+  {
+   "name": "func_L00_001FF2F8",
+   "file": "nonmatching/functional/func_L00_001FF2F8.c",
+   "confidence": "medium"
+  },
+  {
+   "name": "func_L00_001FF3E0",
+   "file": "nonmatching/functional/func_L00_001FF3E0.c",
+   "confidence": "medium"
+  },
+  {
+   "name": "func_L00_001FF4B0",
+   "file": "nonmatching/functional/func_L00_001FF4B0.c",
+   "confidence": "medium"
+  },
+  {
+   "name": "func_L00_001FF610",
+   "file": "nonmatching/functional/func_L00_001FF610.c",
+   "confidence": "medium"
+  },
+  {
+   "name": "func_L00_001FF670",
+   "file": "nonmatching/functional/func_L00_001FF670.c",
+   "confidence": "high"
+  },
+  {
+   "name": "func_L00_001FF968",
+   "file": "nonmatching/functional/func_L00_001FF968.c",
+   "confidence": "high"
+  },
+  {
+   "name": "func_L00_001FFCF8",
+   "file": "nonmatching/functional/func_L00_001FFCF8.c",
+   "confidence": "medium"
+  },
+  {
+   "name": "func_L00_001FFDD0",
+   "file": "nonmatching/functional/func_L00_001FFDD0.c",
+   "confidence": "medium"
+  },
+  {
+   "name": "func_L00_002001D8",
+   "file": "nonmatching/functional/func_L00_002001D8.c",
+   "confidence": "high"
+  },
+  {
+   "name": "func_L00_00200210",
+   "file": "nonmatching/functional/func_L00_00200210.c",
+   "confidence": "medium"
+  },
+  {
+   "name": "func_L00_00203F08",
+   "file": "nonmatching/functional/func_L00_00203F08.c",
+   "confidence": "high"
+  },
+  {
+   "name": "func_L00_00251468",
+   "file": "nonmatching/functional/func_L00_00251468.c",
+   "confidence": "medium"
+  },
+  {
+   "name": "func_L00_00252CEC",
+   "file": "nonmatching/functional/func_L00_00252CEC.c",
+   "confidence": "high"
+  },
+  {
+   "name": "func_L00_00268A88",
+   "file": "nonmatching/functional/func_L00_00268A88.c",
+   "confidence": "medium"
+  },
+  {
+   "name": "func_L00_0027895C",
+   "file": "nonmatching/functional/func_L00_0027895C.c",
+   "confidence": "medium"
+  },
+  {
+   "name": "func_L00_0028D958",
+   "file": "nonmatching/functional/func_L00_0028D958.c",
+   "confidence": "medium"
+  },
+  {
+   "name": "func_L01_00262BC0",
+   "file": "nonmatching/functional/func_L01_00262BC0.c",
+   "confidence": "high"
+  },
+  {
+   "name": "func_L01_00262D28",
+   "file": "nonmatching/functional/func_L01_00262D28.c",
+   "confidence": "medium"
+  },
+  {
+   "name": "func_L02_002100E8",
+   "file": "nonmatching/functional/func_L02_002100E8.c",
+   "confidence": "medium"
+  },
+  {
+   "name": "func_L06_002172B0",
+   "file": "nonmatching/functional/func_L06_002172B0.c",
+   "confidence": "high"
+  },
+  {
+   "name": "func_L08_00211A38",
+   "file": "nonmatching/functional/func_L08_00211A38.c",
+   "confidence": "high"
+  },
+  {
+   "name": "func_001F9BB0",
+   "file": "nonmatching/functional/func_001F9BB0.c"
+  },
+  {
+   "name": "func_001F9E58",
+   "file": "nonmatching/functional/func_001F9E58.c",
+   "confidence": "medium"
+  },
+  {
+   "name": "func_001F9B50",
+   "file": "nonmatching/game/func_001F9B50.c"
+  },
+  {
+   "name": "func_001F9BC0",
+   "file": "nonmatching/game/func_001F9BC0.c"
+  },
+  {
+   "name": "func_001F9BD8",
+   "file": "nonmatching/game/func_001F9BD8.c"
+  },
+  {
+   "name": "func_001F9BF0",
+   "file": "nonmatching/game/func_001F9BF0.c"
+  },
+  {
+   "name": "func_001F9C30",
+   "file": "nonmatching/game/func_001F9C30.c"
+  },
+  {
+   "name": "func_001F9C48",
+   "file": "nonmatching/game/func_001F9C48.c"
+  },
+  {
+   "name": "func_001F9C78",
+   "file": "nonmatching/game/func_001F9C78.c"
+  },
+  {
+   "name": "func_001F9CB8",
+   "file": "nonmatching/game/func_001F9CB8.c"
+  },
+  {
+   "name": "func_001F9CE8",
+   "file": "nonmatching/functional/func_001F9CE8.c",
+   "confidence": "medium"
+  },
+  {
+   "name": "func_001F9D10",
+   "file": "nonmatching/game/func_001F9D10.c"
+  },
+  {
+   "name": "func_001F9D48",
+   "file": "nonmatching/game/func_001F9D48.c"
+  },
+  {
+   "name": "func_001F9EC0",
+   "file": "nonmatching/game/func_001F9EC0.c"
+  },
+  {
+   "name": "func_001F9EE8",
+   "file": "nonmatching/game/func_001F9EE8.c"
+  },
+  {
+   "name": "func_001F9F30",
+   "file": "nonmatching/functional/func_001F9F30.c",
+   "confidence": "high"
+  },
+  {
+   "name": "func_001FA4A0",
+   "file": "nonmatching/game/func_001FA4A0.c"
+  },
+  {
+   "name": "func_001FA588",
+   "file": "nonmatching/game/func_001FA588.c"
+  },
+  {
+   "name": "func_001FA748",
+   "file": "nonmatching/game/func_001FA748.c"
+  },
+  {
+   "name": "func_001FA898",
+   "file": "nonmatching/functional/func_001FA898.c",
+   "confidence": "high"
+  },
+  {
+   "name": "func_001FA8A8",
+   "file": "nonmatching/functional/func_001FA8A8.c",
+   "confidence": "high"
+  },
+  {
+   "name": "func_L00_00251328",
+   "file": "nonmatching/functional/func_L00_00251328.c",
+   "confidence": "high"
+  },
+  {
+   "name": "func_L01_00262FE8",
+   "file": "nonmatching/functional/func_L01_00262FE8.c",
+   "confidence": "high"
+  },
+  {
+   "name": "func_L08_00259040",
+   "file": "nonmatching/functional/func_L08_00259040.c",
+   "confidence": "high"
+  },
+  {
+   "name": "func_L00_00255B90",
+   "file": "nonmatching/functional/func_L00_00255B90.c",
+   "confidence": "high"
+  },
+  {
+   "name": "func_L01_00262DA8",
+   "file": "nonmatching/functional/func_L01_00262DA8.c",
+   "confidence": "medium"
+  },
+  {
+   "name": "func_L01_00263338",
+   "file": "nonmatching/functional/func_L01_00263338.c",
+   "confidence": "medium"
+  },
+  {
+   "name": "func_L01_0021F9C8",
+   "file": "nonmatching/functional/func_L01_0021F9C8.c",
+   "confidence": "medium"
+  },
+  {
+   "name": "func_L02_00250720",
+   "file": "nonmatching/functional/func_L02_00250720.c",
+   "confidence": "medium"
+  },
+  {
+   "name": "func_L02_00250C78",
+   "file": "nonmatching/functional/func_L02_00250C78.c",
+   "confidence": "medium"
+  },
+  {
+   "name": "func_L06_00216B38",
+   "file": "nonmatching/functional/func_L06_00216B38.c",
+   "confidence": "high"
+  },
+  {
+   "name": "func_L00_001FF468",
+   "file": "nonmatching/functional/func_L00_001FF468.c",
+   "confidence": "medium"
+  },
+  {
+   "name": "func_L00_001FF718",
+   "file": "nonmatching/functional/func_L00_001FF718.c",
+   "confidence": "medium"
+  },
+  {
+   "name": "func_L00_002513F8",
+   "file": "nonmatching/functional/func_L00_002513F8.c",
+   "confidence": "medium"
+  },
+  {
+   "name": "func_L12_002677B4",
+   "file": "nonmatching/functional/func_L12_002677B4.c",
+   "confidence": "medium"
+  },
+  {
+   "name": "func_L00_001FFA40",
+   "file": "nonmatching/functional/func_L00_001FFA40.c",
+   "confidence": "medium"
+  },
+  {
+   "name": "func_L00_002003C8",
+   "file": "nonmatching/functional/func_L00_002003C8.c",
+   "confidence": "medium"
+  },
+  {
+   "name": "func_L01_002635C8",
+   "file": "nonmatching/functional/func_L01_002635C8.c",
+   "confidence": "high"
+  },
+  {
+   "name": "func_L00_00268760",
+   "file": "nonmatching/functional/func_L00_00268760.c",
+   "confidence": "medium"
+  },
+  {
+   "name": "func_001F9850",
+   "file": "nonmatching/functional/func_001F9850.c",
+   "confidence": "high"
+  },
+  {
+   "name": "func_001F9888",
+   "file": "nonmatching/functional/func_001F9888.c",
+   "confidence": "high"
+  },
+  {
+   "name": "func_001F9BA0",
+   "file": "nonmatching/functional/func_001F9BA0.c",
+   "confidence": "high"
+  },
+  {
+   "name": "func_001F9C08",
+   "file": "nonmatching/functional/func_001F9C08.c",
+   "confidence": "medium"
+  },
+  {
+   "name": "func_001F9F18",
+   "file": "nonmatching/functional/func_001F9F18.c",
+   "confidence": "high"
+  },
+  {
+   "name": "func_L00_001FF500",
+   "file": "nonmatching/functional/func_L00_001FF500.c",
+   "confidence": "medium"
+  },
+  {
+   "name": "func_001FAA28",
+   "file": "nonmatching/functional/func_001FAA28.c",
+   "confidence": "high"
+  },
+  {
+   "name": "func_001150D4",
+   "file": "nonmatching/functional/func_001150D4.c",
+   "confidence": "high"
+  },
+  {
+   "name": "func_00119110",
+   "file": "nonmatching/functional/func_00119110.c",
+   "confidence": "medium"
+  },
+  {
+   "name": "func_001191E0",
+   "file": "nonmatching/functional/func_001191E0.c",
+   "confidence": "high"
+  },
+  {
+   "name": "func_00119288",
+   "file": "nonmatching/functional/func_00119288.c",
+   "confidence": "medium"
+  },
+  {
+   "name": "func_00119678",
+   "file": "nonmatching/functional/func_00119678.c",
+   "confidence": "medium"
+  },
+  {
+   "name": "func_0011AC48",
+   "file": "nonmatching/functional/func_0011AC48.c",
+   "confidence": "medium"
+  },
+  {
+   "name": "func_0011AD70",
+   "file": "nonmatching/functional/func_0011AD70.c",
+   "confidence": "high"
+  },
+  {
+   "name": "func_0011BC80",
+   "file": "nonmatching/functional/func_0011BC80.c",
+   "confidence": "high"
+  },
+  {
+   "name": "func_0011D4E0",
+   "file": "nonmatching/functional/func_0011D4E0.c",
+   "confidence": "medium"
+  },
+  {
+   "name": "func_001208E8",
+   "file": "nonmatching/functional/func_001208E8.c",
+   "confidence": "medium"
+  },
+  {
+   "name": "func_00123EC0",
+   "file": "nonmatching/functional/func_00123EC0.c",
+   "confidence": "high"
+  },
+  {
+   "name": "func_001265C8",
+   "file": "nonmatching/functional/func_001265C8.c",
+   "confidence": "medium"
+  },
+  {
+   "name": "func_00126640",
+   "file": "nonmatching/functional/func_00126640.c",
+   "confidence": "medium"
+  },
+  {
+   "name": "func_001266D8",
+   "file": "nonmatching/functional/func_001266D8.c",
+   "confidence": "medium"
+  },
+  {
+   "name": "func_00126790",
+   "file": "nonmatching/functional/func_00126790.c",
+   "confidence": "medium"
+  },
+  {
+   "name": "func_00126860",
+   "file": "nonmatching/functional/func_00126860.c",
+   "confidence": "medium"
+  },
+  {
+   "name": "func_00126910",
+   "file": "nonmatching/functional/func_00126910.c",
+   "confidence": "medium"
+  },
+  {
+   "name": "func_001269C8",
+   "file": "nonmatching/functional/func_001269C8.c",
+   "confidence": "medium"
+  },
+  {
+   "name": "func_00126AC0",
+   "file": "nonmatching/functional/func_00126AC0.c",
+   "confidence": "medium"
+  },
+  {
+   "name": "func_00126BC0",
+   "file": "nonmatching/functional/func_00126BC0.c",
+   "confidence": "medium"
+  },
+  {
+   "name": "func_00126C60",
+   "file": "nonmatching/functional/func_00126C60.c",
+   "confidence": "medium"
+  },
+  {
+   "name": "func_00126D10",
+   "file": "nonmatching/functional/func_00126D10.c",
+   "confidence": "medium"
+  },
+  {
+   "name": "func_00126DF0",
+   "file": "nonmatching/functional/func_00126DF0.c",
+   "confidence": "medium"
+  },
+  {
+   "name": "func_00126ED8",
+   "file": "nonmatching/functional/func_00126ED8.c",
+   "confidence": "medium"
+  },
+  {
+   "name": "func_00126FB0",
+   "file": "nonmatching/functional/func_00126FB0.c",
+   "confidence": "medium"
+  },
+  {
+   "name": "func_00127080",
+   "file": "nonmatching/functional/func_00127080.c",
+   "confidence": "medium"
+  },
+  {
+   "name": "func_001271A0",
+   "file": "nonmatching/functional/func_001271A0.c",
+   "confidence": "medium"
+  },
+  {
+   "name": "func_001272B8",
+   "file": "nonmatching/functional/func_001272B8.c",
+   "confidence": "high"
+  },
+  {
+   "name": "func_0012A418",
+   "file": "nonmatching/functional/func_0012A418.c",
+   "confidence": "high"
+  },
+  {
+   "name": "func_0012A718",
+   "file": "nonmatching/functional/func_0012A718.c",
+   "confidence": "high"
+  },
+  {
+   "name": "func_001EFD70",
+   "file": "nonmatching/functional/func_001EFD70.c",
+   "confidence": "low"
+  },
+  {
+   "name": "func_0023C7A8",
+   "file": "nonmatching/functional/func_0023C7A8.c",
+   "confidence": "medium"
+  },
+  {
+   "name": "func_L00_0024DFC4",
+   "file": "nonmatching/functional/func_L00_0024DFC4.c",
+   "confidence": "high"
+  },
+  {
+   "name": "func_L00_0024EC20",
+   "file": "nonmatching/functional/func_L00_0024EC20.c",
+   "confidence": "medium"
+  },
+  {
+   "name": "func_L00_002E17D4",
+   "file": "nonmatching/functional/func_L00_002E17D4.c",
+   "confidence": "high"
+  },
+  {
+   "name": "func_L16_002D0B28",
+   "file": "nonmatching/functional/func_L16_002D0B28.c",
+   "confidence": "high"
+  },
+  {
+   "name": "func_L18_002D9C90",
+   "file": "nonmatching/functional/func_L18_002D9C90.c",
+   "confidence": "high"
+  },
+  {
+   "name": "func_L18_002FDCC4",
+   "file": "nonmatching/functional/func_L18_002FDCC4.c",
+   "confidence": "medium"
+  },
+  {
+   "name": "func_0011E860",
+   "file": "nonmatching/functional/func_0011E860.c",
+   "confidence": "high"
+  },
+  {
+   "name": "func_0011EF28",
+   "file": "nonmatching/functional/func_0011EF28.c",
+   "confidence": "high"
+  },
+  {
+   "name": "func_0011F4F8",
+   "file": "nonmatching/functional/func_0011F4F8.c",
+   "confidence": "high"
+  },
+  {
+   "name": "func_00118D80",
+   "file": "nonmatching/functional/func_00118D80.c",
+   "confidence": "high"
+  },
+  {
+   "name": "func_001F0F00",
+   "file": "nonmatching/functional/func_001F0F00.c",
+   "confidence": "high"
+  },
+  {
+   "name": "func_001F9908",
+   "file": "nonmatching/functional/func_001F9908.c",
+   "confidence": "high"
+  },
+  {
+   "name": "func_001F9AC0",
+   "file": "nonmatching/functional/func_001F9AC0.c",
+   "confidence": "high"
+  },
+  {
+   "name": "func_001F9B70",
+   "file": "nonmatching/functional/func_001F9B70.c",
+   "confidence": "high"
+  },
+  {
+   "name": "func_001F9D78",
+   "file": "nonmatching/functional/func_001F9D78.c",
+   "confidence": "medium"
+  },
+  {
+   "name": "func_001FA5C8",
+   "file": "nonmatching/functional/func_001FA5C8.c",
+   "confidence": "high"
+  },
+  {
+   "name": "func_001FA648",
+   "file": "nonmatching/functional/func_001FA648.c",
+   "confidence": "high"
+  },
+  {
+   "name": "func_001FA790",
+   "file": "nonmatching/functional/func_001FA790.c",
+   "confidence": "high"
+  },
+  {
+   "name": "func_001FA9E8",
+   "file": "nonmatching/functional/func_001FA9E8.c",
+   "confidence": "medium"
+  },
+  {
+   "name": "func_L00_001FDE48",
+   "file": "nonmatching/functional/func_L00_001FDE48.c",
+   "confidence": "medium"
+  },
+  {
+   "name": "func_L00_001FF5B0",
+   "file": "nonmatching/functional/func_L00_001FF5B0.c",
+   "confidence": "high"
+  },
+  {
+   "name": "func_L00_002689B0",
+   "file": "nonmatching/functional/func_L00_002689B0.c",
+   "confidence": "medium"
+  },
+  {
+   "name": "func_001F9968",
+   "file": "nonmatching/functional/func_001F9968.c",
+   "confidence": "high"
+  },
+  {
+   "name": "func_001F9A98",
+   "file": "nonmatching/functional/func_001F9A98.c",
+   "confidence": "high"
+  },
+  {
+   "name": "func_001F9938",
+   "file": "nonmatching/functional/func_001F9938.c",
+   "confidence": "high"
+  },
+  {
+   "name": "func_001F9DC0",
+   "file": "nonmatching/functional/func_001F9DC0.c",
+   "confidence": "high"
+  },
+  {
+   "name": "func_001F9E10",
+   "file": "nonmatching/functional/func_001F9E10.c",
+   "confidence": "high"
+  },
+  {
+   "name": "func_001F99B0",
+   "file": "nonmatching/functional/func_001F99B0.c",
+   "confidence": "high"
+  },
+  {
+   "name": "func_001F99D8",
+   "file": "nonmatching/functional/func_001F99D8.c",
+   "confidence": "high"
+  },
+  {
+   "name": "func_0020C268",
+   "file": "nonmatching/functional/func_0020C268.c",
+   "confidence": "high"
+  },
+  {
+   "name": "func_00212508",
+   "file": "nonmatching/functional/func_00212508.c",
+   "confidence": "high"
+  },
+  {
+   "name": "func_0011D960",
+   "file": "nonmatching/functional/func_0011D960.c",
+   "confidence": "high"
+  },
+  {
+   "name": "func_0011D9A8",
+   "file": "nonmatching/functional/func_0011D9A8.c",
+   "confidence": "high"
+  },
+  {
+   "name": "func_00119328",
+   "file": "nonmatching/functional/func_00119328.c",
+   "confidence": "high"
+  },
+  {
+   "name": "func_00119390",
+   "file": "nonmatching/functional/func_00119390.c",
+   "confidence": "high"
+  },
+  {
+   "name": "func_001193F8",
+   "file": "nonmatching/functional/func_001193F8.c",
+   "confidence": "high"
+  },
+  {
+   "name": "func_00119460",
+   "file": "nonmatching/functional/func_00119460.c",
+   "confidence": "high"
+  },
+  {
+   "name": "func_001F9978",
+   "file": "nonmatching/functional/func_001F9978.c",
+   "confidence": "medium"
+  },
+  {
+   "name": "func_001F9988",
+   "file": "nonmatching/functional/func_001F9988.c",
+   "confidence": "high"
+  },
+  {
+   "name": "func_0022D3F8",
+   "file": "nonmatching/functional/func_0022D3F8.c",
+   "confidence": "high"
+  },
+  {
+   "name": "func_00235118",
+   "file": "nonmatching/functional/func_00235118.c",
+   "confidence": "high"
+  },
+  {
+   "name": "func_00212578",
+   "file": "nonmatching/functional/func_00212578.c",
+   "confidence": "medium"
+  },
+  {
+   "name": "func_001253F8",
+   "file": "nonmatching/functional/func_001253F8.c",
+   "confidence": "high"
+  },
+  {
+   "name": "func_001254A0",
+   "file": "nonmatching/functional/func_001254A0.c",
+   "confidence": "high"
+  },
+  {
+   "name": "func_00125548",
+   "file": "nonmatching/functional/func_00125548.c",
+   "confidence": "high"
+  },
+  {
+   "name": "func_001FA8F0",
+   "file": "nonmatching/functional/func_001FA8F0.c",
+   "confidence": "high"
+  },
+  {
+   "name": "func_0022D2AC",
+   "file": "nonmatching/functional/func_0022D2AC.c",
+   "confidence": "high"
+  },
+  {
+   "name": "func_0022D7E0",
+   "file": "nonmatching/functional/func_0022D7E0.c",
+   "confidence": "high"
+  },
+  {
+   "name": "func_00235EF0",
+   "file": "nonmatching/functional/func_00235EF0.c",
+   "confidence": "medium"
+  },
+  {
+   "name": "func_001F8B6C",
+   "file": "nonmatching/functional/func_001F8B6C.c",
+   "confidence": "medium"
+  },
+  {
+   "name": "func_001F7C60",
+   "file": "nonmatching/functional/func_001F7C60.c",
+   "confidence": "high"
+  },
+  {
+   "name": "func_001F91B8",
+   "file": "nonmatching/functional/func_001F91B8.c",
+   "confidence": "medium"
+  },
+  {
+   "name": "func_00211808",
+   "file": "nonmatching/functional/func_00211808.c",
+   "confidence": "high"
+  },
+  {
+   "name": "func_00228D20",
+   "file": "nonmatching/functional/func_00228D20.c",
+   "confidence": "high"
+  },
+  {
+   "name": "func_00229098",
+   "file": "nonmatching/functional/func_00229098.c",
+   "confidence": "high"
+  },
+  {
+   "name": "func_002291E8",
+   "file": "nonmatching/functional/func_002291E8.c",
+   "confidence": "high"
+  },
+  {
+   "name": "func_00229838",
+   "file": "nonmatching/functional/func_00229838.c",
+   "confidence": "high"
+  },
+  {
+   "name": "func_002298B0",
+   "file": "nonmatching/functional/func_002298B0.c",
+   "confidence": "high"
+  },
+  {
+   "name": "func_0022CEB8",
+   "file": "nonmatching/functional/func_0022CEB8.c",
+   "confidence": "high"
+  },
+  {
+   "name": "func_0022D520",
+   "file": "nonmatching/functional/func_0022D520.c",
+   "confidence": "high"
+  },
+  {
+   "name": "func_002362B0",
+   "file": "nonmatching/functional/func_002362B0.c",
+   "confidence": "high"
+  },
+  {
+   "name": "func_00238688",
+   "file": "nonmatching/functional/func_00238688.c",
+   "confidence": "high"
+  },
+  {
+   "name": "func_L00_001F34F0",
+   "file": "nonmatching/functional/func_L00_001F34F0.c",
+   "confidence": "high"
+  },
+  {
+   "name": "func_L00_002963D8",
+   "file": "nonmatching/functional/func_L00_002963D8.c",
+   "confidence": "high"
+  },
+  {
+   "name": "func_L02_00250A58",
+   "file": "nonmatching/functional/func_L02_00250A58.c",
+   "confidence": "high"
+  }
+ ]
+}
