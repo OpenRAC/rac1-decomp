@@ -17,11 +17,13 @@ enum MoveUsageId {
     USAGE_WRENCH_SLAM = 0,
     USAGE_CROUCH_SWING = 1,
     USAGE_TURN_CAMERA = 8, /* turned the camera for a second; counts to three */
+    USAGE_LONG_FLAME = 10, /* held the button of the Pyrocitor for two seconds */
     USAGE_SWIM_HARD_PRESS = 11, /* Cross held hard while swimming */
     USAGE_DROWN = 12,
     USAGE_LOOK = 18, /* stood with L1 or L2 for a second */
     USAGE_QUICK_SELECT = 20,     /* took an item from the quick select */
     USAGE_QUICK_SELECT_SET = 21, /* put an item in the quick select */
+    USAGE_LONG_BEAM = 26, /* held the button of the Tesla Claw for more than a second */
     USAGE_RACE_ROCKET = 27,      /* fired a rocket in a hoverboard race */
     USAGE_DROWN_TAPPING_CROSS = 29, /* they tapped Cross at least three times */
     USAGE_BOARD_TRICK = 30, /* did a trick on the hoverboard */

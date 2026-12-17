@@ -685,7 +685,12 @@ struct Hero {
     f32 rail_pull_step; /* 0x9E0: pull toward the rail, capped at the distance */
     f32 roll_spring_velocity; /* 0x9E4 */
     f32 rail_ride_pitch_vel; /* 0x9E8 */
-    u8 pad_9EC[100];
+    u8 pad_9EC[4];
+    Vec4 wrench_handle; /* 0x9F0: the ends of the wrench during a swing (wrench_update) */
+    Vec4 wrench_tip; /* 0xA00 */
+    Vec4 last_wrench_handle; /* 0xA10: the same in the last frame */
+    Vec4 last_wrench_tip; /* 0xA20 */
+    u8 pad_A30[32];
     struct Moby *throw_target; /* 0xA50 */
     struct Moby *melee_target; /* 0xA54 */
     s32 heading_locked; /* 0xA58 */
@@ -697,7 +702,7 @@ struct Hero {
     f32 slam_descending; /* 0xA70 */
     f32 aim_yaw; /* 0xA74: gadget aim yaw (launch_hero_wrench) */
     f32 aim_pitch; /* 0xA78: gadget aim pitch */
-    s32 crouch_swing_flip; /* 0xA7C: flips on every crouch swing; nothing reads it */
+    s32 crouch_swing_flip; /* 0xA7C: flips on every crouch swing; its lower half counts the throws */
     s32 last_landed_moby; /* 0xA80 */
     u8 *vehicle_moby; /* 0xA84 */
     struct Moby *own_moby; /* 0xA88: Ratchet's moby, while moby is the one the player plays as */
@@ -788,7 +793,7 @@ struct Hero {
     s32 sink_jump_count; /* 0x1660 */
     u8 pad_1664[12];
     struct MobyTrail trail; /* 0x1670: trail of moby copies following hero.moby */
-    u8 unk17B0[320]; /* 0x17B0: buffer handed to FUN_L00_00262500 / FUN_L00_00262528 */
+    struct MobyTrail wrench_trail; /* 0x17B0: behind the thrown wrench (thrown_wrench_transform_history) */
     struct HeroEase
         item_eases[3]; /* 0x18F0: eased records, kind 5 set when an item slot is ready (hero_update_items) */
     Vec4 pos_history[32]; /* 0x1B00: ring of 32 quads indexed by pos_history_index */
@@ -821,9 +826,8 @@ struct Hero {
     s8 unk1F3F; /* 0x1F3F */
     f32 unk1F40; /* 0x1F40 */
     u8 pad_1F44[28];
-    u8 unk1F60[64]; /* 0x1F60: 0x40-byte buffer cleared by spawn_visibomb_missile */
-    u8 unk1FA0[64]; /* 0x1FA0: 0x40-byte buffer cleared by spawn_visibomb_missile */
-    u8 *unk1FE0; /* 0x1FE0: moby set by spawn_visibomb_missile */
+    struct HeroManipulator visibomb_fins[2]; /* 0x1F60: the manipulators that turn the fins of the missile (assumed) */
+    u8 *visibomb_missile; /* 0x1FE0: the missile that the player steers */
     u8 pad_1FE4[17];
     u8 refill_drones; /* 0x1FF5 */
     u8 ammo_used; /* 0x1FF6 */
@@ -856,8 +860,8 @@ struct Hero {
     u8 fall_fade_pending; /* 0x20B1 */
     u8 quick_drops; /* 0x20B2: on a hoverboard: what breaks drops its bolts in another way (assumed) */
     u8 gravity_mode; /* 0x20B3 */
-    u8 unk20B4; /* 0x20B4 */
-    u8 wrench_combo_step; /* 0x20B5: wrench combo step (func_L00_002B9AD8) */
+    u8 short_flames; /* 0x20B4: how often the Pyrocitor was only used for a moment; three times gives a help text */
+    u8 short_beams; /* 0x20B5: the same for the Tesla Claw */
     u8 pad_20B6[2];
     s32 pending_item[7]; /* 0x20B8: per slot: item to switch to */
     s32 selected_item[7]; /* 0x20D4: per slot: item after a switch */
@@ -877,7 +881,7 @@ struct Hero {
     union {
         struct {
             s32 grind_voice; /* 0x2218: voice of sound slot 0, -1 = none (slots 0-7 run to 0x2234, FUN_L00_00206c08) */
-            s32 unk221C; /* 0x221C: voice of sound slot 1 */
+            s32 wrench_voice; /* 0x221C: voice of sound slot 1: the wrench in the air */
             s32 voice_slot2; /* 0x2220 */
             s32 voice_slot3; /* 0x2224 */
             s32 voice_slot4; /* 0x2228 */

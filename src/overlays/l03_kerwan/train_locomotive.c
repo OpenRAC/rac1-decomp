@@ -1193,7 +1193,7 @@ void update_spline_moby_destruction_and_respawn(char *moby, void *vel_in, int fl
 
     data = (struct SplineMobyVars *)((Moby *)moby)->pvars;
     hit = (struct HitMessage *)MobyGetHitMessage(moby, 0xA30000, 0);
-    if (hit != 0 && *(unsigned short *)&hit->unk_28 != 0x102) {
+    if (hit != 0 && *(unsigned short *)&hit->kind != 0x102) {
         clear_u64_value(spot);
         if (((Moby *)moby)->oclass == MOBY_CLASS_ALTERNATE_COLOR_CHILD_EFFECT_EMITTER) {
             spot[0] = FastCos(((Moby *)moby)->rot.z) * -2.747f;

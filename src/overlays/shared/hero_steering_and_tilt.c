@@ -4,6 +4,7 @@
 #include "callees.h"
 #include "include_asm.h"
 #include "enums/item_id.h"
+#include "pvars/wrench.h"
 #include "structs/vector.h"
 #include "structs/hero.h"
 #include "structs/moby.h"
@@ -992,18 +993,6 @@ void spawn_hero_radial_particle_burst(void) {
     }
 }
 
-/* Variables of the wrench while it flies. Our names. */
-typedef struct {
-    u8 pad_00[64];
-    Vec4 direction; /* 0x40 */
-    Vec4 target; /* 0x50 */
-    f32 speed; /* 0x60 */
-    s32 unk_64; /* 0x64 */
-    u8 pad_68[14];
-    s16 near_wall; /* 0x76: thrown right in front of a wall */
-    u8 pad_78[6];
-    s16 has_target; /* 0x7E */
-} ThrownWrenchVars;
 extern CameraSystem gCameraLvl;
 extern char thrown_wrench_transform_history[];
 
@@ -1017,8 +1006,8 @@ void launch_hero_wrench(void) {
     Vec4 matrix[4];
     Moby *held;
     Moby *wrench;
-    ThrownWrenchVars *held_vars;
-    ThrownWrenchVars *vars;
+    WrenchVars *held_vars;
+    WrenchVars *vars;
     s32 aimed;
     s32 has_target;
 
@@ -1028,7 +1017,7 @@ void launch_hero_wrench(void) {
         held = g_hero.items[0].moby;
         has_target = 0;
         if (held != 0 && is_wrench_moby(held)) {
-            held_vars = (ThrownWrenchVars *)held->pvars;
+            held_vars = (WrenchVars *)held->pvars;
             if (held_vars->has_target) {
                 has_target = 1;
                 transform_hero_local_offset_to_world(&rot, 0.5f, 0.0f, 0.5f);
@@ -1050,8 +1039,8 @@ void launch_hero_wrench(void) {
     if (aimed) {
         allocate_hero_voice_for_entry(27, 0);
     }
-    wrench->state = 10;
-    vars = (ThrownWrenchVars *)wrench->pvars;
+    wrench->state = WRENCH_FLIES;
+    vars = (WrenchVars *)wrench->pvars;
     if (g_hero.wall_probe_distance < 1.2f && DEG(38) < g_hero.wall_normal_pitch &&
         !g_hero.wall_probe_moby_in_class_range) {
         vars->near_wall = 1;
@@ -1075,7 +1064,7 @@ void launch_hero_wrench(void) {
     }
     copy_matrix_rotation(matrix, basis);
     matrix_to_euler(matrix, &wrench->rot);
-    vars->unk_64 = 0;
+    vars->acceleration = 0.0f;
     vars->speed = g_frame_time * 23.0f;
     initialize_moby_transform_history(wrench, thrown_wrench_transform_history);
     create_moby_transform_history_entry(thrown_wrench_transform_history, 48, 3);

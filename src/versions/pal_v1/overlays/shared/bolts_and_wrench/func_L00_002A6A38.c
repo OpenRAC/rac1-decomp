@@ -1,140 +1,141 @@
 /* The PAL v1.00 version. The shared one, in src/overlays/shared/bolts_and_wrench.c, says what it does. */
-void vendor_update(char *moby) {
-    struct VendorVars *p = (struct VendorVars *)((Moby *)moby)->pvars;
-    char *c;
-    char *q;
+void vendor_update(Moby *moby) {
+    struct VendorVars *vars = (struct VendorVars *)moby->pvars;
+    Moby *new_ring;
+    char *manip;
     int i;
-    float f;
-    float t2;
-    float t3;
-    struct Moby *m;
+    float pulse;
+    float angle;
+    float size;
+    Moby *ring;
 
     vendor_glow_pulse_phase += 0.05f;
     if (3.14f < vendor_glow_pulse_phase)
         vendor_glow_pulse_phase = -3.14f;
-    f = FastSin(vendor_glow_pulse_phase);
-    ((Moby *)moby)->glow_color = (((int)(f * 48.0f) + 0x60) * 0x10101) | 0x80000000;
+    pulse = FastSin(vendor_glow_pulse_phase);
+    moby->glow_color = (((int)(pulse * 48.0f) + 96) * 0x10101) | 0x80000000;
 
-    switch (((Moby *)moby)->state) {
-        case 0:
-            ((Moby *)moby)->state = 1;
-            p->state = 0;
-            p->unk_04 = 0;
+    switch (moby->state) {
+        case VENDOR_MACHINE_NEW:
+            moby->state = VENDOR_MACHINE_CLOSED;
+            vars->unk00 = 0;
+            vars->unk04 = 0;
             i = 0;
-            q = (char *)p + 0x10;
-            p->ring = CreateMoby(1143);
-            *(unsigned short *)(p->ring + 0x34) |= 2;
-            *(short *)(p->ring + 0x32) = 64;
-            *(float *)(p->ring + 0x10) = ((Moby *)moby)->pos.x;
-            *(float *)(p->ring + 0x14) = ((Moby *)moby)->pos.y;
-            *(float *)(p->ring + 0x18) = ((Moby *)moby)->pos.z + 2.95f;
-            c = p->ring;
-            *(unsigned char *)(c + 0x73) = 32;
-            *(int *)&p->glow = 0;
-            for (; i < 2; i++, q += 64) {
-                AttachManipulator(p->ring, i, q);
+            manip = (char *)vars->ring_manip;
+            vars->ring = CreateMoby(MOBY_CLASS_VENDOR_ORB);
+            vars->ring->flags |= MOBY_NO_UPDATE;
+            vars->ring->draw_dist = 64;
+            vars->ring->pos.x = moby->pos.x;
+            vars->ring->pos.y = moby->pos.y;
+            vars->ring->pos.z = moby->pos.z + 2.95f;
+            new_ring = vars->ring;
+            new_ring->unk73 = 32;
+            vars->size = 0.0f;
+            for (; i < 2; i++, manip += 64) {
+                AttachManipulator(vars->ring, i, manip);
             }
-            moby_build_matrix(p->ring);
+            moby_build_matrix(vars->ring);
             break;
-        case 1:
-            if (p->glow > 0.0f)
-                p->glow -= 0.1f;
-            if (p->glow <= 0.0f)
-                *(unsigned short *)(p->ring + 0x34) |= 1;
+        case VENDOR_MACHINE_CLOSED:
+            if (vars->size > 0.0f)
+                vars->size -= 0.1f;
+            if (vars->size <= 0.0f)
+                vars->ring->flags |= MOBY_HIDDEN;
             if ((level_frame_counter & 7) == 0) {
-                char *g = &((struct Hero *)g_hero)->motion.pos;
-                if (vec_distance_xy(moby + 0x10, g) <= 16.0f) {
-                    if (absolute_float(((Moby *)moby)->pos.z - *(float *)(g + 8)) <= 8.0f) {
-                        ((Moby *)moby)->state = 2;
-                        if (((Moby *)moby)->prev_seq != 1)
+                Vec4 *hero_pos = &g_hero.motion.pos;
+                if (vec_distance_xy(&moby->pos, hero_pos) <= 16.0f) {
+                    if (absolute_float(moby->pos.z - hero_pos->f[2]) <= 8.0f) {
+                        moby->state = VENDOR_MACHINE_OPEN;
+                        if (moby->prev_seq != 1)
                             MobyBlendAnimation(moby, 1, 0, 10);
-                        *(unsigned short *)(p->ring + 0x34) &= 0xFFFE;
+                        vars->ring->flags &= ~MOBY_HIDDEN;
                     }
                 }
             }
             AddDrawCallback(draw_vendor_effects, moby);
-            build_axis_rotation_quaternion(p->ring_a_rot, 2, vendor_ring_a_angle);
-            build_axis_rotation_quaternion(p->ring_b_rot, 2, vendor_ring_b_angle);
+            build_axis_rotation_quaternion(&vars->ring_manip[0].quat, 2, vendor_ring_a_angle);
+            build_axis_rotation_quaternion(&vars->ring_manip[1].quat, 2, vendor_ring_b_angle);
             vendor_ring_a_angle = FastAddRots(vendor_ring_a_angle, 0.01f);
-            t2 = FastAddRots(vendor_ring_b_angle, -0.02f);
-            m = (struct Moby *)p->ring;
-            t3 = p->glow * *(float *)(*(char **)&m->pclass + 0x24) * 2.5f;
-            vendor_ring_b_angle = t2;
-            m->scale = t3;
-            moby_build_matrix(p->ring);
+            angle = FastAddRots(vendor_ring_b_angle, -0.02f);
+            ring = vars->ring;
+            size = vars->size * ring->pclass->scale * 2.5f;
+            vendor_ring_b_angle = angle;
+            ring->scale = size;
+            moby_build_matrix(vars->ring);
             break;
-        case 2: {
-            float dist;
-            float dz;
-            char *g;
-            int a;
-            int b;
-            int r;
-            if (p->glow < 1.0f)
-                p->glow += 0.1f;
-            g = &((struct Hero *)g_hero)->motion.pos;
-            dist = vec_distance_xy(moby + 0x10, g);
-            dz = absolute_float(((Moby *)moby)->pos.z - *(float *)(g + 8));
+        case VENDOR_MACHINE_OPEN: {
+            float distance;
+            float height;
+            Vec4 *hero_pos;
+            int can_open;
+            int show_help;
+            int help_shown;
+            if (vars->size < 1.0f)
+                vars->size += 0.1f;
+            hero_pos = &g_hero.motion.pos;
+            distance = vec_distance_xy(&moby->pos, hero_pos);
+            height = absolute_float(moby->pos.z - hero_pos->f[2]);
             if ((level_frame_counter & 7) == 0) {
-                if (18.0f < dist || 10.0f < dz) {
-                    ((Moby *)moby)->state = 1;
-                    if (((Moby *)moby)->prev_seq != 0)
+                if (18.0f < distance || 10.0f < height) {
+                    moby->state = VENDOR_MACHINE_CLOSED;
+                    if (moby->prev_seq != 0)
                         MobyBlendAnimation(moby, 0, 0, 10);
                     return;
                 }
             }
             AddDrawCallback(draw_vendor_effects, moby);
-            a = 1;
-            b = 1;
-            build_axis_rotation_quaternion(p->ring_a_rot, 2, vendor_ring_a_angle);
-            build_axis_rotation_quaternion(p->ring_b_rot, 2, vendor_ring_b_angle);
+            can_open = 1;
+            show_help = 1;
+            build_axis_rotation_quaternion(&vars->ring_manip[0].quat, 2, vendor_ring_a_angle);
+            build_axis_rotation_quaternion(&vars->ring_manip[1].quat, 2, vendor_ring_b_angle);
             vendor_ring_a_angle = FastAddRots(vendor_ring_a_angle, 0.01f);
-            t2 = FastAddRots(vendor_ring_b_angle, -0.02f);
-            m = (struct Moby *)p->ring;
-            t3 = p->glow * *(float *)(*(char **)&m->pclass + 0x24) * 2.5f;
-            vendor_ring_b_angle = t2;
-            m->scale = t3;
-            moby_build_matrix(p->ring);
-            if (G_pp.i208C != 0 && G_pp.i2084 != 3 && G_pp.i208C != 1) {
-                a = 0;
-                b = 0;
+            angle = FastAddRots(vendor_ring_b_angle, -0.02f);
+            ring = vars->ring;
+            size = vars->size * ring->pclass->scale * 2.5f;
+            vendor_ring_b_angle = angle;
+            ring->scale = size;
+            moby_build_matrix(vars->ring);
+            if (g_hero.state.control_mode != HERO_MODE_IDLE && g_hero.state.current != HERO_STATE_STOP &&
+                g_hero.state.control_mode != HERO_MODE_RUN) {
+                can_open = 0;
+                show_help = 0;
             }
-            if (G_pp.i2084 == 29 || G_pp.i2084 == 50) {
-                a = 0;
-                b = 0;
+            if (g_hero.state.current == HERO_STATE_VISIBOMB || g_hero.state.current == HERO_STATE_RIDE) {
+                can_open = 0;
+                show_help = 0;
             }
-            if (G_pp.b20A4) {
-                a = 0;
-                b = 0;
+            if (g_hero.vehicle_mode) {
+                can_open = 0;
+                show_help = 0;
             }
-            if (((Moby *)moby)->seq != 1)
-                a = 0;
-            if (4.0f < dist || 2.0f < dz) {
-                a = 0;
-                b = 0;
+            if (moby->seq != 1)
+                can_open = 0;
+            if (4.0f < distance || 2.0f < height) {
+                can_open = 0;
+                show_help = 0;
             }
-            if (FastDiffRots(G_pp.f98, fast_atan2(((Moby *)moby)->pos.x - G_pp.f80, ((Moby *)moby)->pos.y - G_pp.f84)) >
-                DEG(90)) {
-                a = 0;
-                b = 0;
+            if (FastDiffRots(g_hero.motion.rot.f[2], fast_atan2(moby->pos.x - g_hero.motion.pos.f[0],
+                                                                moby->pos.y - g_hero.motion.pos.f[1])) > DEG(90)) {
+                can_open = 0;
+                show_help = 0;
             }
-            r = 0;
-            if (b != 0)
-                r = try_set_help_message(1, TEXT_ASK_USE_VENDOR) != 0;
-            if (*(int *)pad0_pressed & PAD_TRIANGLE) {
-                if (a != 0 && r != 0) {
+            help_shown = 0;
+            if (show_help != 0)
+                help_shown = try_set_help_message(1, TEXT_ASK_USE_VENDOR) != 0;
+            if (pad0_pressed[0] & PAD_TRIANGLE) {
+                if (can_open != 0 && help_shown != 0) {
                     open_vendor_menu(moby);
-                    ((Moby *)moby)->state = 3;
+                    moby->state = VENDOR_MACHINE_IN_USE;
                 }
             }
             break;
         }
-        case 3:
-            m = (struct Moby *)p->ring;
-            if (m != 0) {
-                *(int *)&p->glow = 0;
-                m->scale = *(float *)(*(char **)&m->pclass + 0x24) * p->glow * 2.5f;
-                moby_build_matrix(p->ring);
+        case VENDOR_MACHINE_IN_USE:
+            ring = vars->ring;
+            if (ring != 0) {
+                vars->size = 0.0f;
+                ring->scale = ring->pclass->scale * vars->size * 2.5f;
+                moby_build_matrix(vars->ring);
             }
             break;
     }

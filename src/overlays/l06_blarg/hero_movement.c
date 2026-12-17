@@ -226,7 +226,7 @@ s32 HeroL06_TryApplyHitKnockback(s32 arg) {
                 b = e * 1.7f;
             }
             hero_knockback(&v, flag, a, b);
-            if (flag != 0 && tbl->unk_28 == 4) {
+            if (flag != 0 && tbl->kind == 4) {
                 v.f[2] += v.f[2];
             }
             break;

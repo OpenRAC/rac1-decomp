@@ -50,12 +50,16 @@ enum MobyFlags {
     MOBY_GLOWS = 0x10, /* glow_color */
     MOBY_NO_ANIM = 0x40, /* its animation does not go on */
     MOBY_HIDDEN_BY_SCENE = 0x80, /* not drawn while a scene plays */
-    MOBY_HAS_SHADOW = 0x400
+    MOBY_HAS_SHADOW = 0x400,
+    MOBY_IS_TARGET = 0x1000 /* weapons can aim at it */
 };
 
 /* Moby.state: from here on the moby is not there (any more), and 255 ends the list of the mobys. */
 #define MOBY_GONE 0x80
 #define MOBY_LIST_END 255
+
+/* MobyClass.type of what lives and fights. */
+#define MOBY_TYPE_CREATURE 5
 
 struct Moby {
     Vec4f bsphere;

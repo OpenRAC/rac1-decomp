@@ -2377,7 +2377,7 @@ s32 hero_check_damage(s32 arg) {
                 b = e * 1.7f;
             }
             func_L00_00211338_113A0(&v, flag, a, b);
-            if (flag != 0 && tbl->unk_28 == 4) {
+            if (flag != 0 && tbl->kind == 4) {
                 v.f[2] += v.f[2];
             }
             break;

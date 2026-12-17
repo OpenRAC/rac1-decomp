@@ -55,6 +55,7 @@
    ones; 128 is all of it. */
 #define GS_BLEND_MIX 0x44L
 #define GS_BLEND_ADD 0x48L
+#define GS_BLEND_SUBTRACT 0x42L
 #define GS_BLEND_MIX_FIXED 0x64L
 #define GS_BLEND_ADD_FIXED 0x68L
 #define GS_BLEND_SUBTRACT_FIXED 0x62L

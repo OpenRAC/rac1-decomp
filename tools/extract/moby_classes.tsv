@@ -45,6 +45,7 @@
 104	bridge
 106	bridge
 111	blarg_space_fighter
+112	glow_particle
 114	resort_owner
 115	white_ship
 116	red_ship_2
@@ -52,6 +53,8 @@
 118	truck_ship
 119	green_ship
 120	beige_ship
+121	bomb
+122	falling_spark
 123	spiderbot
 132	purple_ship
 133	amoeboid
@@ -102,6 +105,7 @@
 250	plasmabot_hatch
 252	scoutbot
 253	bomber_tank
+256	giant_clank_missile
 263	asteroid
 264	asteroid
 265	asteroid
@@ -244,6 +248,7 @@
 627	mine
 631	blarg_helicopter
 638	blarg_elite_commando
+639	flash_light
 641	cave_door
 642	leaf
 643	mine
@@ -511,6 +516,7 @@
 1421	gate_1
 1422	drek_final_boss_robot
 1424	gate_2
+1427	giant_clank_hit_sphere
 1428	codebot
 1430	codebot_slot
 1434	deplanetizer_gun
@@ -542,6 +548,7 @@
 1475	rocket
 1511	lamp
 1514	lamp_destroyed
+1523	giant_clank_charged_blast
 1531	lower_door
 1532	upper_door
 1564	pterodactyl

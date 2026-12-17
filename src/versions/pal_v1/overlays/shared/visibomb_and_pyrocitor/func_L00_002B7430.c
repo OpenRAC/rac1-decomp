@@ -1,205 +1,194 @@
 /* The PAL v1.00 version. The shared one, in src/overlays/shared/visibomb_and_pyrocitor.c, says what it does. */
 void visibomb_missile_update(Moby *m) {
-    V_2B7430 v20;
-    V_2B7430 k30;
-    V_2B7430 k40;
-    V_2B7430 v50;
-    V_2B7430 v60;
-    Ev ev;
-    V_2B7430 vA0;
-    D_2B7430 *d = (D_2B7430 *)m->pvars;
-    int direct = 0;
+    Vec4 last_pos;
+    Vec4 bounce;
+    Vec4 up;
+    Vec4 velocity;
+    Vec4 edge;
+    HitInfo hit;
+    Vec4 place;
+    VisibombMissileVars *vars = (VisibombMissileVars *)m->pvars;
+    int hit_hero = 0;
 
-    *(u128_2B7430 *)&k40 = 0;
-    k40.z = g_frame_time_r * 8.0f;
-    *(u128_2B7430 *)&k30 = *(u128_2B7430 *)&k40;
-    *(u128_2B7430 *)&k40 = 0;
-    k40.z = 1.0f;
-    visibomb_occlusion_skip_flag_r2 = 1;
-    D_L00_0015F558_2B7430 = 1;
+    up.q = 0;
+    up.f[2] = g_frame_time * 8.0f;
+    bounce.q = up.q;
+    up.q = 0;
+    up.f[2] = 1.0f;
+    visibomb_occlusion_skip_flag = 1;
+    visibomb_missile_cam_flag = 1;
     jet_camera_mode();
-    visibomb_view_active_flag_r2 = 1;
+    visibomb_view_active_flag = 1;
     force_help_message(6, 0);
-    d->f10--;
-    if (!(-scale_ticks(100) < d->f10) || ((Hero *)g_hero_r3)->state.current == HERO_STATE_HURT ||
-        ((Hero *)g_hero_r3)->state.current == HERO_STATE_DYING ||
-        ((Hero *)g_hero_r3)->state.current == HERO_STATE_STAND_STILL ||
-        ((Hero *)g_hero_r3)->state.control_mode == HERO_MODE_FALL ||
-        ((Hero *)g_hero_r3)->state.control_mode == HERO_MODE_JUMP ||
-        ((Hero *)g_hero_r3)->state.control_mode == HERO_MODE_LEDGE || ((Hero *)g_hero_r3)->state.control_mode > 12 ||
-        ((Hero *)g_hero_r3)->state.control_mode == HERO_MODE_HURT ||
-        ((Hero *)g_hero_r3)->state.control_mode == HERO_MODE_PUSHBACK ||
-        ((Hero *)g_hero_r3)->state.control_mode == 16 || ((Hero *)g_hero_r3)->state.control_mode == HERO_MODE_LAND ||
-        ((Hero *)g_hero_r3)->state.current == HERO_STATE_APPROACH_TARGET_POSE ||
-        ((Hero *)g_hero_r3)->grounded_frames == 0 ||
-        (((Tgt *)((Hero *)g_hero_r3)->ground_moby) != 0 && (((Tgt *)((Hero *)g_hero_r3)->ground_moby)->hA6 == 318 ||
-                                                            ((Tgt *)((Hero *)g_hero_r3)->ground_moby)->hA6 == 1135))) {
-        terminate_visibomb_missile_r(m, d);
+    vars->timer--;
+    if (!(-MISSILE_END_FRAMES < vars->timer) || g_hero.state.current == HERO_STATE_HURT ||
+        g_hero.state.current == HERO_STATE_DYING || g_hero.state.current == HERO_STATE_STAND_STILL ||
+        g_hero.state.control_mode == HERO_MODE_FALL || g_hero.state.control_mode == HERO_MODE_JUMP ||
+        g_hero.state.control_mode == HERO_MODE_LEDGE || g_hero.state.control_mode > HERO_MODE_CROUCH ||
+        g_hero.state.control_mode == HERO_MODE_HURT || g_hero.state.control_mode == HERO_MODE_PUSHBACK ||
+        g_hero.state.control_mode == 16 || g_hero.state.control_mode == HERO_MODE_LAND ||
+        g_hero.state.current == HERO_STATE_APPROACH_TARGET_POSE || g_hero.grounded_frames == 0 ||
+        (((Moby *)g_hero.ground_moby) != 0 && (((Moby *)g_hero.ground_moby)->oclass == MOBY_CLASS_TELEPORTER_318 ||
+                                               ((Moby *)g_hero.ground_moby)->oclass == MOBY_CLASS_TELEPORTER_1135))) {
+        terminate_visibomb_missile(m, vars);
         return;
     }
-    if (d->f10 < 0) {
-        if (d->f14 != 0)
-            update_orbit_camera_from_target_moby(d->f14, m);
-        Moby_RestoreGlobalsState_r(m, 0);
-        update_attached_moby_transform_r(m, d);
+    if (vars->timer < 0) {
+        if (vars->camera != 0)
+            update_orbit_camera_from_target_moby((void *)vars->camera, m);
+        moby_restore_globals_state(m, 0);
+        update_attached_moby_transform(m, vars);
         return;
     }
     {
-        float t = D_L00_0016156C_2B7430 * g_frame_time_r;
-        if (((PadState *)g_controller_state_r)->held & 0x40)
-            t = D_L00_00161570_2B7430 * g_frame_time_r;
-        d->f48 += (t - d->f48) * D_L00_00161574_2B7430;
-        d->f4 += (d->f48 - d->f4) * D_L00_00161578_2B7430;
-        if (D_L00_00161570_2B7430 * g_frame_time_r < d->f4)
-            d->f4 = D_L00_00161570_2B7430 * g_frame_time_r;
+        float speed = visibomb_missile_default_speed_gp * g_frame_time;
+        if (g_controller_state.held & PAD_CROSS)
+            speed = visibomb_missile_boost_speed * g_frame_time;
+        vars->wanted_speed += (speed - vars->wanted_speed) * visibomb_missile_speed_blend;
+        vars->speed += (vars->wanted_speed - vars->speed) * visibomb_missile_speed_follow;
+        if (visibomb_missile_boost_speed * g_frame_time < vars->speed)
+            vars->speed = visibomb_missile_boost_speed * g_frame_time;
     }
-    Sound_SetPitchBend(d->f2C, truncate_float_to_s32_r2((d->f48 - D_L00_0016156C_2B7430 * g_frame_time_r /
-                                                                      (D_L00_00161570_2B7430 * g_frame_time_r -
-                                                                       D_L00_0016156C_2B7430 * g_frame_time_r)) *
-                                                        D_L00_00161568_2B7430));
-    if (d->f10 > 0) {
-        if (d->f10 < scale_ticks(3000) - scale_ticks(5)) {
-            float ang;
-            float dx = ((Hero *)g_hero_r3)->stick_x - d->f18;
-            float dy = ((Hero *)g_hero_r3)->stick_y - d->f1C;
-            float ka = frame_scale_r * 0.1f;
-            float kb = frame_scale_r * 0.06f;
-            float kc = frame_scale_r * 0.0122718466f;
-            d->f18 += dx * ka;
-            d->f1C += dy * ka;
-            m->rot.x += (d->f18 - m->rot.x) * kb;
-            ang = FastSubRots(m->rot.y, d->f1C * kc);
-            m->rot.y = ang;
-            if (DEG(90) <= ang) {
+    Sound_SetPitchBend(vars->sound, truncate_float_to_s32(
+                                        (vars->wanted_speed - visibomb_missile_default_speed_gp * g_frame_time /
+                                                                  (visibomb_missile_boost_speed * g_frame_time -
+                                                                   visibomb_missile_default_speed_gp * g_frame_time)) *
+                                        visibomb_missile_pitch_range));
+    if (vars->timer > 0) {
+        if (vars->timer < MISSILE_FRAMES - scale_ticks(5)) {
+            float pitch;
+            float dx = g_hero.stick_x - vars->turn_x;
+            float dy = g_hero.stick_y - vars->turn_y;
+            float follow = frame_scale * 0.1f;
+            float roll_follow = frame_scale * 0.06f;
+            float turn = frame_scale * 0.0122718466f;
+            vars->turn_x += dx * follow;
+            vars->turn_y += dy * follow;
+            m->rot.x += (vars->turn_x - m->rot.x) * roll_follow;
+            pitch = FastSubRots(m->rot.y, vars->turn_y * turn);
+            m->rot.y = pitch;
+            if (DEG(90) <= pitch) {
                 m->rot.y = 1.56979632f;
-            } else if (ang <= -DEG(90)) {
+            } else if (pitch <= -DEG(90)) {
                 m->rot.y = -1.56979632f;
             }
-            m->rot.z = FastSubRots(m->rot.z, d->f18 * (frame_scale_r * 0.0122718466f));
+            m->rot.z = FastSubRots(m->rot.z, vars->turn_x * (frame_scale * 0.0122718466f));
             jet_animate(m, 0.2f);
         }
     }
-    BuildSphericalOffset(&v50, d->f4, m->rot.z, -m->rot.y);
-    qcopy(&v20, &m->pos);
-    FastVecAdd(&m->pos, &m->pos, &v50);
-    if (scale_ticks(3000) - scale_ticks(60) < d->f10) {
-        float t = probe_ground_height(&m->pos, 0, 0.5f) + d->f44;
-        if (m->pos.z < t) {
-            if (g_coll_hit_moby_r2 == 0 || (g_coll_hit_moby_r2->f24 != 0 && g_coll_hit_moby_r2->f24->h46 == 5)) {
-                float s = fast_atan2(d->f4, ApproachValue(&m->pos.z, t, g_frame_time_r * 6.0f));
-                if (g_frame_time_r * DEG(90) < s)
-                    s = g_frame_time_r * DEG(90);
-                m->rot.y -= s;
+    BuildSphericalOffset(&velocity, vars->speed, m->rot.z, -m->rot.y);
+    qcopy(&last_pos, &m->pos);
+    FastVecAdd(&m->pos, &m->pos, &velocity);
+    if (MISSILE_FRAMES - scale_ticks(60) < vars->timer) {
+        float lowest = probe_ground_height(&m->pos, 0, 0.5f) + vars->ground_height;
+        if (m->pos.z < lowest) {
+            if (g_coll_hit_moby == 0 ||
+                (g_coll_hit_moby->pclass != 0 && g_coll_hit_moby->pclass->type == MOBY_TYPE_CREATURE)) {
+                float turn = fast_atan2(vars->speed, ApproachValue(&m->pos.z, lowest, g_frame_time * 6.0f));
+                if (g_frame_time * DEG(90) < turn)
+                    turn = g_frame_time * DEG(90);
+                m->rot.y -= turn;
             }
         }
     }
     if (m->pos.x < 4.5f || 1018.5f < m->pos.x || m->pos.y < 4.5f || 1018.5f < m->pos.y || m->pos.z < 4.5f ||
         1018.5f < m->pos.z) {
-        terminate_visibomb_missile_r(m, d);
+        terminate_visibomb_missile(m, vars);
         return;
     }
-    update_attached_moby_transform_r(m, d);
+    update_attached_moby_transform(m, vars);
     {
-        Moby *skip = m;
+        Moby *ignored = m;
         build_axis_rotation_quaternion(
-            &d->f24->pos, 1, -(d->f1C * 0.5f + absolute_float(d->f18 / 3.0f) + (d->f18 - m->rot.x) * 1.1f) * 0.7f);
+            &vars->fin[0]->quat, 1,
+            -(vars->turn_y * 0.5f + absolute_float(vars->turn_x / 3.0f) + (vars->turn_x - m->rot.x) * 1.1f) * 0.7f);
         build_axis_rotation_quaternion(
-            &d->f28->pos, 1, -(d->f1C * 0.5f + absolute_float(d->f18 / 3.0f) - (d->f18 - m->rot.x) * 1.1f) * 0.7f);
-        ev.moby = m;
-        ev.flags = 0x830000;
-        ev.f1C = 6.0f;
-        ev.f20 = 1;
-        *(u128_2B7430 *)&ev.pos = *(u128_2B7430 *)&v50;
-        vec_set_length_xy(&ev, &ev, 1.0f);
-        ev.b18 = 3;
-        ev.pos.w = 5627.9248f;
-        ev.pos.z = 1.0f;
-        ev.b19 = 2;
-        ev.h1A = (*(unsigned short *)&m->oclass);
-        if (scale_ticks(3000) - 40 < d->f10)
-            skip = ((Hero *)g_hero_r3)->moby;
-        if (coll_line_r3(&v20, &m->pos, 0, skip, &ev)) {
-            if (((Hit_2B7430 *)coll_hit_result)->f18 != 0) {
-                direct = 0;
-                if (((Hit_2B7430 *)coll_hit_result)->f18 == ((Hero *)g_hero_r3)->moby)
-                    direct = 1;
-                m->command = 2;
-                qcopy(&m->pos, &((Hit_2B7430 *)coll_hit_result)->v20);
-                FastVecSub(&v60, &((Hit_2B7430 *)coll_hit_result)->v50, &((Hit_2B7430 *)coll_hit_result)->v60);
-                vec_scale_to_length(&v60, &v60, 1.0f);
-                reflect_vector(&k30, &v50, &((Hit_2B7430 *)coll_hit_result)->v40);
-                vec_scale_to_length(&k30, &k30, g_frame_time_r + g_frame_time_r);
-                vec_scale_to_length(&k40, &((Hit_2B7430 *)coll_hit_result)->v40, 1.0f);
-                if (d->f2C != -1) {
-                    VoicePoolRow *e = (VoicePoolRow *)(voice_pool_r + d->f2C * 112);
-                    if (e->owner == m) {
-                        if (e->state != 0)
-                            Sound_StopSlot(d->f2C);
-                    }
+            &vars->fin[1]->quat, 1,
+            -(vars->turn_y * 0.5f + absolute_float(vars->turn_x / 3.0f) - (vars->turn_x - m->rot.x) * 1.1f) * 0.7f);
+        hit.source = m;
+        hit.flags = 0x830000;
+        hit.damage = 6.0f;
+        hit.has_push = 1;
+        hit.push.q = velocity.q;
+        vec_set_length_xy(&hit, &hit, 1.0f);
+        hit.kind = 3;
+        hit.push.f[3] = HIT_PUSH_MARK;
+        hit.push.f[2] = 1.0f;
+        hit.strength = 2;
+        hit.source_class = (*(unsigned short *)&m->oclass);
+        /* at the start it may not hit the hero */
+        if (MISSILE_FRAMES - 40 < vars->timer)
+            ignored = g_hero.moby;
+        if (coll_line_r3(&last_pos, &m->pos, 0, ignored, &hit)) {
+            if (coll_hit_result.moby != 0) {
+                hit_hero = 0;
+                if (coll_hit_result.moby == (int)g_hero.moby)
+                    hit_hero = 1;
+                m->command = MISSILE_HIT_MOBY;
+                qcopy(&m->pos, &coll_hit_result.point);
+                FastVecSub(&edge, &coll_hit_result.velocity_end, &coll_hit_result.velocity_start);
+                vec_scale_to_length(&edge, &edge, 1.0f);
+                reflect_vector(&bounce, &velocity, &coll_hit_result.normal);
+                vec_scale_to_length(&bounce, &bounce, g_frame_time + g_frame_time);
+                vec_scale_to_length(&up, &coll_hit_result.normal, 1.0f);
+                if (vars->sound != -1) {
+                    STOP_VOICE_OF(m, vars->sound)
                 }
-                d->f2C = -1;
-            } else if (((Hit_2B7430 *)coll_hit_result)->f1C > 0) {
-                m->command = 1;
-                qcopy(&m->pos, &((Hit_2B7430 *)coll_hit_result)->v20);
-                FastVecSub(&v60, &((Hit_2B7430 *)coll_hit_result)->v50, &((Hit_2B7430 *)coll_hit_result)->v60);
-                vec_scale_to_length(&v60, &v60, 1.0f);
-                reflect_vector(&k30, &v50, &((Hit_2B7430 *)coll_hit_result)->v40);
-                vec_scale_to_length(&k30, &k30, g_frame_time_r + g_frame_time_r);
-                vec_scale_to_length(&k40, &((Hit_2B7430 *)coll_hit_result)->v40, 1.0f);
-                if (d->f2C != -1) {
-                    VoicePoolRow *e = (VoicePoolRow *)(voice_pool_r + d->f2C * 112);
-                    if (e->owner == m) {
-                        if (e->state != 0)
-                            Sound_StopSlot(d->f2C);
-                    }
+                vars->sound = -1;
+            } else if (coll_hit_result.unk1C > 0) {
+                m->command = MISSILE_HIT_WALL;
+                qcopy(&m->pos, &coll_hit_result.point);
+                FastVecSub(&edge, &coll_hit_result.velocity_end, &coll_hit_result.velocity_start);
+                vec_scale_to_length(&edge, &edge, 1.0f);
+                reflect_vector(&bounce, &velocity, &coll_hit_result.normal);
+                vec_scale_to_length(&bounce, &bounce, g_frame_time + g_frame_time);
+                vec_scale_to_length(&up, &coll_hit_result.normal, 1.0f);
+                if (vars->sound != -1) {
+                    STOP_VOICE_OF(m, vars->sound)
                 }
-                d->f2C = -1;
+                vars->sound = -1;
             }
-        } else if (d->f10 == 0) {
-            terminate_visibomb_missile_r(m, d);
+        } else if (vars->timer == 0) {
+            terminate_visibomb_missile(m, vars);
             return;
         }
     }
-    if (d->f10 < scale_ticks(3000) - scale_ticks(60)) {
-        if (((PadState *)g_controller_state_r)->pressed & 0x20) {
-            m->command = 1;
-            if (d->f2C != -1) {
-                VoicePoolRow *e = (VoicePoolRow *)(voice_pool_r + d->f2C * 112);
-                if (e->owner == m) {
-                    if (e->state != 0)
-                        Sound_StopSlot(d->f2C);
-                }
+    if (vars->timer < MISSILE_FRAMES - scale_ticks(60)) {
+        if (g_controller_state.pressed & PAD_CIRCLE) {
+            m->command = MISSILE_HIT_WALL;
+            if (vars->sound != -1) {
+                STOP_VOICE_OF(m, vars->sound)
             }
-            d->f2C = -1;
+            vars->sound = -1;
         }
     }
-    if (m->command != 0) {
-        int k;
-        int rr;
-        if (direct == 0) {
-            spawn_explosion(m, &k30, 0, 0.0f, 0.0f, 10, 3, 16, 4.0f, 2.0f, 0.0f, 1.0f, 1, 20.0f, 1, 1, -1, 0);
-            rr = coll_sphere_mobys_r2(&m->pos, 4.0f, 16, m, 0);
-            *(u128_2B7430 *)&vA0 = *(u128_2B7430 *)((V_2B7430 *)&m->pos);
-            SendRadialMessageToMobys(m, &vA0, coll_sphere_moby_hits, rr, 0, 0x830000, 3, 2, 6.0f, 1.0f, 1.0f);
+    if (m->command != MISSILE_FLIES) {
+        int i;
+        int count;
+        if (hit_hero == 0) {
+            spawn_explosion(m, &bounce, 0, 0.0f, 0.0f, 10, 3, 16, 4.0f, 2.0f, 0.0f, 1.0f, 1, 20.0f, 1, 1, -1, 0);
+            count = coll_sphere_mobys_r(&m->pos, 4.0f, 16, m, 0);
+            place.q = ((Vec4 *)&m->pos)->q;
+            SendRadialMessageToMobys(m, &place, coll_sphere_moby_hits, count, 0, 0x830000, 3, 2, 6.0f, 1.0f, 1.0f);
         }
-        m->flags |= 1;
-        d->f4 = frame_scale_r * 0.0199999996f;
-        d->f18 = d->f18 * 0.00999999978f;
-        if (scale_ticks(3000) - scale_ticks(30) < d->f10) {
-            d->f10 = -scale_ticks(100);
+        m->flags |= MOBY_HIDDEN;
+        vars->speed = frame_scale * 0.0199999996f;
+        vars->turn_x = vars->turn_x * 0.00999999978f;
+        if (MISSILE_FRAMES - scale_ticks(30) < vars->timer) {
+            vars->timer = -MISSILE_END_FRAMES;
         } else {
-            d->f10 = -1;
+            vars->timer = -1;
         }
-        qcopy(&vA0, &m->pos);
-        for (k = 4; k >= 0; k--) {
-            qcopy(&m->pos, &vA0);
+        qcopy(&place, &m->pos);
+        for (i = 4; i >= 0; i--) {
+            qcopy(&m->pos, &place);
             add_random_offset_to_vector_xyz(&m->pos, 1.5f);
-            spawn_moby_particle_and_glow_burst_r(m, 1);
-            qcopy(&m->pos, &vA0);
+            spawn_moby_particle_and_glow_burst(m, 1);
+            qcopy(&m->pos, &place);
         }
-        v50.x = 0.0f;
-        m->command = 0;
+        velocity.f[0] = 0.0f;
+        m->command = MISSILE_FLIES;
     }
-    if (d->f14 != 0)
-        update_orbit_camera_from_target_moby(d->f14, m);
+    if (vars->camera != 0)
+        update_orbit_camera_from_target_moby((void *)vars->camera, m);
 }

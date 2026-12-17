@@ -5,6 +5,7 @@
 #include "callees.h"
 #include "include_asm.h"
 #include "structs/vector.h"
+#include "structs/wind.h"
 #include "structs/moby.h"
 #include "structs/hero.h"
 #include "structs/camera.h"
@@ -91,7 +92,7 @@ void update_three_phase_effect_particle(struct PartBase *m) {
 
 extern int truncate_float_to_s32_r(float) __asm__("func_001FA898");
 
-extern float level_wind_state[];
+extern LevelWind level_wind_state;
 extern char g_debug_camera[];
 
 struct PartType03Data {
@@ -108,7 +109,7 @@ void update_drifting_effect_particle_with_distance_fade(struct PartBase *m) {
     float v[4];
     float d, a;
     int t, s, k;
-    float *g;
+    LevelWind *wind;
     char *q;
     CameraSystem *B;
     t = p->collision_timer;
@@ -127,9 +128,9 @@ void update_drifting_effect_particle_with_distance_fade(struct PartBase *m) {
         p->collision_timer = t + 1;
     }
     if (p->collision_timer >= 0) {
-        g = level_wind_state;
-        p->wind_drift.f[0] = FastCos(g[1]) * g[5] / 2.5f;
-        p->wind_drift.f[1] = FastSin(g[1]) * g[5] / 2.5f;
+        wind = &level_wind_state;
+        p->wind_drift.f[0] = FastCos(wind->yaw) * wind->speed / 2.5f;
+        p->wind_drift.f[1] = FastSin(wind->yaw) * wind->speed / 2.5f;
         p->wind_drift.f[2] = 0.0f;
         FastVecAdd(&m->pos, &m->pos, &p->wind_drift);
     }
