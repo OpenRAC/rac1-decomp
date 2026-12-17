@@ -2200,7 +2200,7 @@ void devestator_ammo_update(Moby *m) {
                     queue_formatted_dialogue_message(sound, difference, -1);
                 }
                 account_idx = p->weapon;
-                ((int *)(level_render_state_base + 0xA2))[account_idx] +=
+                ((int *)VIA_BASE(weapon_ammo_pickup_totals))[account_idx] +=
                     ((int *)weapon_ammo_counts)[account_idx] - before;
                 m->state = 2;
                 m->scale *= frame_scale * 0.20000005f + 1.0f;
@@ -2332,7 +2332,8 @@ int try_collect_ammo_pickup(char *m) {
         r = ((Rec_2C6F48 *)((char *)item_defs_r2 + p->weapon * 76))->a;
     queue_formatted_dialogue_message(r, b - a, -1);
     if (f < (float)*(int *)((char *)p)) {
-        *(int *)(level_render_state_base + 0xA2 + p->weapon * 4) += *(int *)(weapon_ammo_counts + p->weapon * 4) - a;
+        *(int *)(VIA_BASE(weapon_ammo_pickup_totals) + p->weapon * 4) +=
+            *(int *)(weapon_ammo_counts + p->weapon * 4) - a;
         m[0x20] = 2;
         ((Moby *)m)->scale *= frame_scale * 0.20000005f + 1.0f;
         clear_u64_value(&p->velocity);
@@ -3099,16 +3100,16 @@ void glove_of_doom_update(struct Moby *moby) {
             break;
         case 3:
             if (vars->held != 0) {
-                if (((DeliveryStats_2C8DB8 *)(help_stats_base + 0x65))->deliveries < 0xFFFF) {
-                    ((DeliveryStats_2C8DB8 *)(help_stats_base + 0x65))->deliveries++;
+                if (((DeliveryStats_2C8DB8 *)VIA_BASE(item_usage))->deliveries < 0xFFFF) {
+                    ((DeliveryStats_2C8DB8 *)VIA_BASE(item_usage))->deliveries++;
                 }
                 if (scale_ticks(gameplay_event_frame_count_r2) / 600 >
-                    ((DeliveryStats_2C8DB8 *)(help_stats_base + 0x65))->unkA2) {
-                    ((DeliveryStats_2C8DB8 *)(help_stats_base + 0x65))->unkA2 =
+                    ((DeliveryStats_2C8DB8 *)VIA_BASE(item_usage))->unkA2) {
+                    ((DeliveryStats_2C8DB8 *)VIA_BASE(item_usage))->unkA2 =
                         scale_ticks(gameplay_event_frame_count_r2) / 600;
                 }
-                ((DeliveryStats_2C8DB8 *)(help_stats_base + 0x65))->levels =
-                    ((DeliveryStats_2C8DB8 *)(help_stats_base + 0x65))->levels | (1 << g_current_level_index_r2) |
+                ((DeliveryStats_2C8DB8 *)VIA_BASE(item_usage))->levels =
+                    ((DeliveryStats_2C8DB8 *)VIA_BASE(item_usage))->levels | (1 << g_current_level_index_r2) |
                     0x80000000;
                 release_glove_of_doom_held_moby((void *)&vars->grip, (u8 *)vars->held, vars->held->pvars);
                 vars->held = 0;

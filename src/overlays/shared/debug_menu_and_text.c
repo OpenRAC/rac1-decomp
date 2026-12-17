@@ -1097,7 +1097,7 @@ void draw_debug_menu(void) {
         {
             int mission = debug_menu60.mission;
             sprintf(buf, debug_menu_segment_visited_format, mission,
-                    (help_stats_base + 0xAA35)[mission + g_current_level_index * stride]);
+                    (VIA_BASE(saved_mission_state))[mission + g_current_level_index * stride]);
         }
         print_debug_text(0x108, 214, 0x80F0F0F0, buf);
         if (debug_menu60.group == 1) {
@@ -1141,6 +1141,7 @@ void draw_debug_menu(void) {
             print_debug_text(9, (debug_menu60.item * 15) + 0xB8, 0x800000C0, debug_menu_selection_marker);
         }
         print_debug_text(20, 186, 0x8000C0C0, debug_menu_suck_cannon_label);
+        /* KEPT: &gold_weapon_purchased. VIA_BASE gives other registers. */
         weapon_order = (u8 *)screen_globals_base + 0x4C6;
         sprintf(buf, debug_menu_integer_format, (s32)weapon_order[0x9]);
         print_debug_text(122, 186, 0x80406080, buf);
@@ -1151,7 +1152,7 @@ void draw_debug_menu(void) {
         sprintf(buf, debug_menu_integer_format, (s32)weapon_order[0x19]);
         print_debug_text(122, 216, 0x80406080, buf);
         print_debug_text(20, 231, 0x8000C0C0, debug_menu_ryno_label);
-        ammo = (AmmoDisplay60 *)(menu_item_enabled_115 + 0x21);
+        ammo = (AmmoDisplay60 *)VIA_BASE(weapon_ammo_counts);
         sprintf(buf, debug_menu_integer_format, ammo->ammo5C);
         print_debug_text(140, 231, 0x80F0F0F0, buf);
         print_debug_text(20, 246, 0x8000C0C0, debug_menu_droids_label);

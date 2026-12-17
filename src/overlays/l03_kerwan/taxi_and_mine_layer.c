@@ -1346,7 +1346,7 @@ void helga_update(struct Moby *m) {
                 DeleteMoby(m);
                 return;
             }
-            if ((help_stats_base + 0xAA35)[m->mission + (g_current_level_index << 4)] == 255 && v->link != -1) {
+            if ((VIA_BASE(saved_mission_state))[m->mission + (g_current_level_index << 4)] == 255 && v->link != -1) {
                 LINK_HELPER(m, v)
             }
             m->spawn_frame = *(u64 *)(*(char **)&hero_globals_base[0x2E9D] + 0x38);
@@ -1392,7 +1392,7 @@ void helga_update(struct Moby *m) {
                             group = o->mission;
                         } while (0);
                         if (mission_collection_recording_filter[group] != 255 &&
-                            (help_stats_base + 0xAA35)[group + (g_current_level_index << 4)] == 255) {
+                            (VIA_BASE(saved_mission_state))[group + (g_current_level_index << 4)] == 255) {
                             do {
                             record:
                                 l03_save_state.collected[(s16)o->save_id] = o->mission + 2;
@@ -1675,7 +1675,7 @@ struct GuideVars_gd {
 
 #define WT (((char **)&D_L03_00160058)[0x45])
 
-#define stage (D_0014171B + 0xAA35)
+#define stage (VIA_BASE(saved_mission_state))
 #define BASE_gd ((char *)D_L03_00160058)
 static inline u8 flag2(void) {
     u8 *p = item_available;
@@ -2279,41 +2279,37 @@ void TutorialHintTriggerUpdate(Moby *moby) {
             moby->state = 1;
             break;
         case 1:
-            if (is_point_inside_clip_volume(&((struct Hero *)((char *)&hero_globals_base + 0xE1D))->motion.pos,
-                                            data->f78) != 0 &&
-                (((unsigned int)((Hero *)(hero_globals_base + 0xE1D))->state.control_mode) < 2 ||
-                 ((unsigned int)((Hero *)(hero_globals_base + 0xE1D))->state.control_mode) == 9)) {
-                unsigned char *g = special_items_base + 0x13B;
+            if (is_point_inside_clip_volume(&((struct Hero *)VIA_BASE(g_hero))->motion.pos, data->f78) != 0 &&
+                (((unsigned int)((Hero *)VIA_BASE(g_hero))->state.control_mode) < 2 ||
+                 ((unsigned int)((Hero *)VIA_BASE(g_hero))->state.control_mode) == 9)) {
+                unsigned char *g = VIA_BASE(gSpecialItems);
                 g[0x1A] = 1;
             }
 
             {
-                unsigned char *g = special_items_base + 0x13B;
+                unsigned char *g = VIA_BASE(gSpecialItems);
                 if (g[0x1A] == 0) {
-                    if (is_point_inside_clip_volume(&((struct Hero *)((char *)&hero_globals_base + 0xE1D))->motion.pos,
-                                                    data->f0) != 0 &&
-                        (((unsigned int)((Hero *)(hero_globals_base + 0xE1D))->state.control_mode) < 2 ||
-                         ((unsigned int)((Hero *)(hero_globals_base + 0xE1D))->state.control_mode) == 9) &&
+                    if (is_point_inside_clip_volume(&((struct Hero *)VIA_BASE(g_hero))->motion.pos, data->f0) != 0 &&
+                        (((unsigned int)((Hero *)VIA_BASE(g_hero))->state.control_mode) < 2 ||
+                         ((unsigned int)((Hero *)VIA_BASE(g_hero))->state.control_mode) == 9) &&
                         l03_help_message_playback_state[0] == 0 && l03_help_message_playback_state[9] == -1) {
                         Help_2E08E8 *b = help_records_r;
                         if (!(b[0x14].mask & 0x80000000)) {
                             help_request(HELP_GLIDE, 20);
                         }
                     }
-                    if (is_point_inside_clip_volume(&((struct Hero *)((char *)&hero_globals_base + 0xE1D))->motion.pos,
-                                                    data->fC) != 0 &&
-                        (((unsigned int)((Hero *)(hero_globals_base + 0xE1D))->state.control_mode) < 2 ||
-                         ((unsigned int)((Hero *)(hero_globals_base + 0xE1D))->state.control_mode) == 9) &&
+                    if (is_point_inside_clip_volume(&((struct Hero *)VIA_BASE(g_hero))->motion.pos, data->fC) != 0 &&
+                        (((unsigned int)((Hero *)VIA_BASE(g_hero))->state.control_mode) < 2 ||
+                         ((unsigned int)((Hero *)VIA_BASE(g_hero))->state.control_mode) == 9) &&
                         l03_help_message_playback_state[0] == 0 && l03_help_message_playback_state[9] == -1) {
                         Help_2E08E8 *b = help_records_r;
                         if (!(b[0x15].mask & 0x80000000)) {
                             help_request(HELP_BOOST_JUMP, 21);
                         }
                     }
-                    if (is_point_inside_clip_volume(&((struct Hero *)((char *)&hero_globals_base + 0xE1D))->motion.pos,
-                                                    data->f18) != 0 &&
-                        (((unsigned int)((Hero *)(hero_globals_base + 0xE1D))->state.control_mode) < 2 ||
-                         ((unsigned int)((Hero *)(hero_globals_base + 0xE1D))->state.control_mode) == 9) &&
+                    if (is_point_inside_clip_volume(&((struct Hero *)VIA_BASE(g_hero))->motion.pos, data->f18) != 0 &&
+                        (((unsigned int)((Hero *)VIA_BASE(g_hero))->state.control_mode) < 2 ||
+                         ((unsigned int)((Hero *)VIA_BASE(g_hero))->state.control_mode) == 9) &&
                         l03_help_message_playback_state[0] == 0 && l03_help_message_playback_state[9] == -1) {
                         Help_2E08E8 *b = help_records_r;
                         if (!(b[0x17].mask & 0x80000000)) {
@@ -2323,12 +2319,10 @@ void TutorialHintTriggerUpdate(Moby *moby) {
                 }
             }
 
-            if (is_point_inside_clip_volume(&((struct Hero *)((char *)&hero_globals_base + 0xE1D))->motion.pos,
-                                            data->f30) != 0) {
+            if (is_point_inside_clip_volume(&((struct Hero *)VIA_BASE(g_hero))->motion.pos, data->f30) != 0) {
                 Help_2E08E8 *h = usage_stats_r;
-                if (h[3].count == 0 &&
-                    (((unsigned int)((Hero *)(hero_globals_base + 0xE1D))->state.control_mode) < 2 ||
-                     ((unsigned int)((Hero *)(hero_globals_base + 0xE1D))->state.control_mode) == 9)) {
+                if (h[3].count == 0 && (((unsigned int)((Hero *)VIA_BASE(g_hero))->state.control_mode) < 2 ||
+                                        ((unsigned int)((Hero *)VIA_BASE(g_hero))->state.control_mode) == 9)) {
                     int n;
                     h[3].count++;
                     n = scale_ticks(gameplay_event_frame_count) / 600;
@@ -2339,25 +2333,22 @@ void TutorialHintTriggerUpdate(Moby *moby) {
                 }
             }
 
-            if (is_point_inside_clip_volume(&((struct Hero *)((char *)&hero_globals_base + 0xE1D))->motion.pos,
-                                            data->f24) != 0 &&
-                usage_stats_r[3].count == 0 &&
-                ((unsigned int)((Hero *)(hero_globals_base + 0xE1D))->state.control_mode) >= 2 &&
-                ((unsigned int)((Hero *)(hero_globals_base + 0xE1D))->state.control_mode) != 9 && data->f58 == 0) {
+            if (is_point_inside_clip_volume(&((struct Hero *)VIA_BASE(g_hero))->motion.pos, data->f24) != 0 &&
+                usage_stats_r[3].count == 0 && ((unsigned int)((Hero *)VIA_BASE(g_hero))->state.control_mode) >= 2 &&
+                ((unsigned int)((Hero *)VIA_BASE(g_hero))->state.control_mode) != 9 && data->f58 == 0) {
                 data->f50++;
                 data->f58 = scale_ticks(60);
             } else if (data->f58 != 0) {
-                if (((unsigned int)((Hero *)(hero_globals_base + 0xE1D))->state.control_mode) < 2 ||
-                    ((unsigned int)((Hero *)(hero_globals_base + 0xE1D))->state.control_mode) == 9) {
+                if (((unsigned int)((Hero *)VIA_BASE(g_hero))->state.control_mode) < 2 ||
+                    ((unsigned int)((Hero *)VIA_BASE(g_hero))->state.control_mode) == 9) {
                     data->f58 = 0;
                 }
             }
 
-            if (is_point_inside_clip_volume(&((struct Hero *)((char *)&hero_globals_base + 0xE1D))->motion.pos,
-                                            data->f24) != 0 &&
+            if (is_point_inside_clip_volume(&((struct Hero *)VIA_BASE(g_hero))->motion.pos, data->f24) != 0 &&
                 usage_stats_r[3].count == 0 &&
-                (((unsigned int)((Hero *)(hero_globals_base + 0xE1D))->state.control_mode) < 2 ||
-                 ((unsigned int)((Hero *)(hero_globals_base + 0xE1D))->state.control_mode) == 9) &&
+                (((unsigned int)((Hero *)VIA_BASE(g_hero))->state.control_mode) < 2 ||
+                 ((unsigned int)((Hero *)VIA_BASE(g_hero))->state.control_mode) == 9) &&
                 data->f50 % 6 == 0 && data->f50 != 0 && l03_help_message_playback_state[0] == 0 &&
                 l03_help_message_playback_state[9] == -1) {
                 Help_2E08E8 *b = help_records_r;
@@ -2366,10 +2357,9 @@ void TutorialHintTriggerUpdate(Moby *moby) {
                 }
             }
 
-            if (is_point_inside_clip_volume(&((struct Hero *)((char *)&hero_globals_base + 0xE1D))->motion.pos,
-                                            data->f28) != 0 &&
-                (((unsigned int)((Hero *)(hero_globals_base + 0xE1D))->state.control_mode) < 2 ||
-                 ((unsigned int)((Hero *)(hero_globals_base + 0xE1D))->state.control_mode) == 9) &&
+            if (is_point_inside_clip_volume(&((struct Hero *)VIA_BASE(g_hero))->motion.pos, data->f28) != 0 &&
+                (((unsigned int)((Hero *)VIA_BASE(g_hero))->state.control_mode) < 2 ||
+                 ((unsigned int)((Hero *)VIA_BASE(g_hero))->state.control_mode) == 9) &&
                 l03_help_message_playback_state[0] == 0 && l03_help_message_playback_state[9] == -1) {
                 Help_2E08E8 *b = help_records_r;
                 if (b[0x18].count == 0) {
@@ -2385,23 +2375,21 @@ void TutorialHintTriggerUpdate(Moby *moby) {
                 int count = 0;
                 for (m = kerwan_moby_list_r; m != 0; m = m->next) {
                     if (m->f24 != 0 && m->f24->f46 == 5 &&
-                        vec_distance_xy(m->pos, &((struct Hero *)((char *)&hero_globals_base + 0xE1D))->motion.pos) <
-                            8.0f) {
+                        vec_distance_xy(m->pos, &((struct Hero *)VIA_BASE(g_hero))->motion.pos) < 8.0f) {
                         count++;
                     }
                 }
 
-                if (is_point_inside_clip_volume(&((struct Hero *)((char *)&hero_globals_base + 0xE1D))->motion.pos,
-                                                data->f3C) != 0 &&
+                if (is_point_inside_clip_volume(&((struct Hero *)VIA_BASE(g_hero))->motion.pos, data->f3C) != 0 &&
                     count == 0 &&
-                    (((unsigned int)((Hero *)(hero_globals_base + 0xE1D))->state.control_mode) < 2 ||
-                     ((unsigned int)((Hero *)(hero_globals_base + 0xE1D))->state.control_mode) == 9) &&
-                    ((Hero *)(hero_globals_base + 0xE1D))->state.current != HERO_STATE_LOOK_RELEASE_WAIT &&
+                    (((unsigned int)((Hero *)VIA_BASE(g_hero))->state.control_mode) < 2 ||
+                     ((unsigned int)((Hero *)VIA_BASE(g_hero))->state.control_mode) == 9) &&
+                    ((Hero *)VIA_BASE(g_hero))->state.current != HERO_STATE_LOOK_RELEASE_WAIT &&
                     (gHaveHeliPack + 0xD)[0] != 0 && get_ammo(15) >= 21 && l03_help_message_playback_state[0] == 0 &&
                     l03_help_message_playback_state[9] == -1 && (help_records_r)[0x4A].count == 0 &&
                     usage_stats_r[0x13].count == 0) {
                     help_request(HELP_AIM_BLASTER, 74);
-                } else if (((Hero *)(hero_globals_base + 0xE1D))->state.current == HERO_STATE_LOOK_RELEASE_WAIT) {
+                } else if (((Hero *)VIA_BASE(g_hero))->state.current == HERO_STATE_LOOK_RELEASE_WAIT) {
                     Help_2E08E8 *h = usage_stats_r;
                     unsigned int c = h[0x13].count;
                     if (c <= 0xFFFE) {
@@ -2414,10 +2402,9 @@ void TutorialHintTriggerUpdate(Moby *moby) {
                 }
             }
 
-            if (is_point_inside_clip_volume(&((struct Hero *)((char *)&hero_globals_base + 0xE1D))->motion.pos,
-                                            data->f38) != 0 &&
-                (((unsigned int)((Hero *)(hero_globals_base + 0xE1D))->state.control_mode) < 2 ||
-                 ((unsigned int)((Hero *)(hero_globals_base + 0xE1D))->state.control_mode) == 9) &&
+            if (is_point_inside_clip_volume(&((struct Hero *)VIA_BASE(g_hero))->motion.pos, data->f38) != 0 &&
+                (((unsigned int)((Hero *)VIA_BASE(g_hero))->state.control_mode) < 2 ||
+                 ((unsigned int)((Hero *)VIA_BASE(g_hero))->state.control_mode) == 9) &&
                 kerwan_usage_event_count < 3 && l03_help_message_playback_state[0] == 0 &&
                 l03_help_message_playback_state[9] == -1) {
                 Help_2E08E8 *b = help_records_r;
@@ -2426,23 +2413,20 @@ void TutorialHintTriggerUpdate(Moby *moby) {
                 }
             }
 
-            if (is_point_inside_clip_volume(&((struct Hero *)((char *)&hero_globals_base + 0xE1D))->motion.pos,
-                                            data->f38) != 0 &&
-                (((unsigned int)((Hero *)(hero_globals_base + 0xE1D))->state.control_mode) < 2 ||
-                 ((unsigned int)((Hero *)(hero_globals_base + 0xE1D))->state.control_mode) == 9) &&
-                ((Hero *)(hero_globals_base + 0xE1D))->state.current == HERO_STATE_LOOK &&
-                kerwan_usage_event_timer == -1 && l03_help_message_playback_state[0] == 0 &&
-                l03_help_message_playback_state[9] == -1) {
+            if (is_point_inside_clip_volume(&((struct Hero *)VIA_BASE(g_hero))->motion.pos, data->f38) != 0 &&
+                (((unsigned int)((Hero *)VIA_BASE(g_hero))->state.control_mode) < 2 ||
+                 ((unsigned int)((Hero *)VIA_BASE(g_hero))->state.control_mode) == 9) &&
+                ((Hero *)VIA_BASE(g_hero))->state.current == HERO_STATE_LOOK && kerwan_usage_event_timer == -1 &&
+                l03_help_message_playback_state[0] == 0 && l03_help_message_playback_state[9] == -1) {
                 Help_2E08E8 *b = help_records_r;
                 if (b[0x40].count != 0 && b[0x41].count == 0) {
                     help_request(HELP_LOOK_AROUND_WEAPONS, 65);
                 }
             }
 
-            if (is_point_inside_clip_volume(&((struct Hero *)((char *)&hero_globals_base + 0xE1D))->motion.pos,
-                                            data->f40) != 0 &&
-                (((unsigned int)((Hero *)(hero_globals_base + 0xE1D))->state.control_mode) < 2 ||
-                 ((unsigned int)((Hero *)(hero_globals_base + 0xE1D))->state.control_mode) == 9) &&
+            if (is_point_inside_clip_volume(&((struct Hero *)VIA_BASE(g_hero))->motion.pos, data->f40) != 0 &&
+                (((unsigned int)((Hero *)VIA_BASE(g_hero))->state.control_mode) < 2 ||
+                 ((unsigned int)((Hero *)VIA_BASE(g_hero))->state.control_mode) == 9) &&
                 l03_help_message_playback_state[0] == 0 && l03_help_message_playback_state[9] == -1) {
                 Help_2E08E8 *b = help_records_r;
                 if (b[0x54].count == 0) {
@@ -2458,12 +2442,10 @@ void TutorialHintTriggerUpdate(Moby *moby) {
                 }
             }
 
-            if (is_point_inside_clip_volume(&((struct Hero *)((char *)&hero_globals_base + 0xE1D))->motion.pos,
-                                            data->f34) != 0) {
+            if (is_point_inside_clip_volume(&((struct Hero *)VIA_BASE(g_hero))->motion.pos, data->f34) != 0) {
                 Help_2E08E8 *h = usage_stats_r;
-                if (h[0xF].count == 0 &&
-                    (((unsigned int)((Hero *)(hero_globals_base + 0xE1D))->state.control_mode) < 2 ||
-                     ((unsigned int)((Hero *)(hero_globals_base + 0xE1D))->state.control_mode) == 9)) {
+                if (h[0xF].count == 0 && (((unsigned int)((Hero *)VIA_BASE(g_hero))->state.control_mode) < 2 ||
+                                          ((unsigned int)((Hero *)VIA_BASE(g_hero))->state.control_mode) == 9)) {
                     int n;
                     h[0xF].count++;
                     n = scale_ticks(gameplay_event_frame_count) / 600;
@@ -2474,13 +2456,13 @@ void TutorialHintTriggerUpdate(Moby *moby) {
                 }
             }
 
-            if (((Hero *)(hero_globals_base + 0xE1D))->unk988 != 0 && usage_stats_r[0xF].count == 0) {
-                ((Hero *)(hero_globals_base + 0xE1D))->unk988 = 0;
+            if (((Hero *)VIA_BASE(g_hero))->unk988 != 0 && usage_stats_r[0xF].count == 0) {
+                ((Hero *)VIA_BASE(g_hero))->unk988 = 0;
                 data->f54++;
             }
             if (usage_stats_r[0xF].count == 0 &&
-                (((unsigned int)((Hero *)(hero_globals_base + 0xE1D))->state.control_mode) < 2 ||
-                 ((unsigned int)((Hero *)(hero_globals_base + 0xE1D))->state.control_mode) == 9) &&
+                (((unsigned int)((Hero *)VIA_BASE(g_hero))->state.control_mode) < 2 ||
+                 ((unsigned int)((Hero *)VIA_BASE(g_hero))->state.control_mode) == 9) &&
                 data->f54 >= 3 && l03_help_message_playback_state[0] == 0 && l03_help_message_playback_state[9] == -1) {
                 Help_2E08E8 *b = help_records_r;
                 if (b[0x1A].count == 0) {
@@ -2488,7 +2470,7 @@ void TutorialHintTriggerUpdate(Moby *moby) {
                 }
             }
 
-            if (((Hero *)(hero_globals_base + 0xE1D))->state.current == HERO_STATE_FOLLOW_PATH) {
+            if (((Hero *)VIA_BASE(g_hero))->state.current == HERO_STATE_FOLLOW_PATH) {
                 Help_2E08E8 *h = usage_stats_r;
                 if (h[0x10].count == 0) {
                     int n;
@@ -2501,22 +2483,19 @@ void TutorialHintTriggerUpdate(Moby *moby) {
                 }
             }
 
-            if (is_point_inside_clip_volume(&((struct Hero *)((char *)&hero_globals_base + 0xE1D))->motion.pos,
-                                            data->f2C) != 0 &&
-                usage_stats_r[0x10].count == 0 &&
-                ((unsigned int)((Hero *)(hero_globals_base + 0xE1D))->state.control_mode) == 6 &&
-                ((Hero *)(hero_globals_base + 0xE1D))->items[0].item_id == 8 &&
-                l03_help_message_playback_state[0] == 0 && l03_help_message_playback_state[9] == -1) {
+            if (is_point_inside_clip_volume(&((struct Hero *)VIA_BASE(g_hero))->motion.pos, data->f2C) != 0 &&
+                usage_stats_r[0x10].count == 0 && ((unsigned int)((Hero *)VIA_BASE(g_hero))->state.control_mode) == 6 &&
+                ((Hero *)VIA_BASE(g_hero))->items[0].item_id == 8 && l03_help_message_playback_state[0] == 0 &&
+                l03_help_message_playback_state[9] == -1) {
                 Help_2E08E8 *b = help_records_r;
                 if (b[0x1B].count == 0) {
                     help_request(HELP_ZIPLINE, 27);
                 }
             }
 
-            if (is_point_inside_clip_volume(&((struct Hero *)((char *)&hero_globals_base + 0xE1D))->motion.pos,
-                                            data->f44) != 0 &&
-                (((unsigned int)((Hero *)(hero_globals_base + 0xE1D))->state.control_mode) < 2 ||
-                 ((unsigned int)((Hero *)(hero_globals_base + 0xE1D))->state.control_mode) == 9) &&
+            if (is_point_inside_clip_volume(&((struct Hero *)VIA_BASE(g_hero))->motion.pos, data->f44) != 0 &&
+                (((unsigned int)((Hero *)VIA_BASE(g_hero))->state.control_mode) < 2 ||
+                 ((unsigned int)((Hero *)VIA_BASE(g_hero))->state.control_mode) == 9) &&
                 l03_help_message_playback_state[0] == 0 && l03_help_message_playback_state[9] == -1) {
                 Help_2E08E8 *b = help_records_r;
                 if (b[0x79].count == 0) {
@@ -2524,16 +2503,15 @@ void TutorialHintTriggerUpdate(Moby *moby) {
                 }
             }
 
-            if (is_point_inside_clip_volume(&((struct Hero *)((char *)&hero_globals_base + 0xE1D))->motion.pos,
-                                            data->f7C) != 0 &&
-                ((unsigned int)((Hero *)(hero_globals_base + 0xE1D))->state.control_mode) < 2) {
+            if (is_point_inside_clip_volume(&((struct Hero *)VIA_BASE(g_hero))->motion.pos, data->f7C) != 0 &&
+                ((unsigned int)((Hero *)VIA_BASE(g_hero))->state.control_mode) < 2) {
                 Help_2E08E8 *b = help_records_r;
                 if (b[0x4F].count == 0 && usage_stats_r[0x14].count == 0) {
                     int count = 0;
                     int i;
                     for (i = 0; i < 37; i++) {
                         if (kerwan_item_defs[i].active == 0 && i != 8 && i != 24) {
-                            if ((menu_item_enabled_115 + 0xB9)[i] != 0) {
+                            if ((VIA_BASE(item_available))[i] != 0) {
                                 count++;
                             }
                         }
@@ -2544,14 +2522,12 @@ void TutorialHintTriggerUpdate(Moby *moby) {
                 }
             }
 
-            if (is_point_inside_clip_volume(&((struct Hero *)((char *)&hero_globals_base + 0xE1D))->motion.pos,
-                                            data->f70) != 0) {
-                unsigned char *g = special_items_base + 0x13B;
+            if (is_point_inside_clip_volume(&((struct Hero *)VIA_BASE(g_hero))->motion.pos, data->f70) != 0) {
+                unsigned char *g = VIA_BASE(gSpecialItems);
                 g[0x18] = 1;
             }
-            if (is_point_inside_clip_volume(&((struct Hero *)((char *)&hero_globals_base + 0xE1D))->motion.pos,
-                                            data->f74) != 0) {
-                unsigned char *q = menu_item_enabled_115 + 1;
+            if (is_point_inside_clip_volume(&((struct Hero *)VIA_BASE(g_hero))->motion.pos, data->f74) != 0) {
+                unsigned char *q = VIA_BASE(gSkillPoints);
                 if (q[3] == 0) {
                     q[3] = 1;
                     allocate_voice_for_bank_entry(1, 0, 0);

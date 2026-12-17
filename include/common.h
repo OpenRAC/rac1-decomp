@@ -6,6 +6,7 @@
 
 #include "types.h"
 #include "macros.h"
+#include "via_base.h"
 
 /*
  * Copies one 16-byte quadword from src to dst through $2, the way retail's

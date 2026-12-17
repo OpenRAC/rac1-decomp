@@ -399,7 +399,7 @@ void KeyframePlatformUpdate(unsigned char *moby) {
                 voice = vars->voice;
                 vars->speed = 0.0f;
                 if (voice != -1) {
-                    VoicePoolWindow *slot = (VoicePoolWindow *)((u8 *)(hero_globals_base + 0x1D) + voice * 112);
+                    VoicePoolWindow *slot = (VoicePoolWindow *)((u8 *)VIA_BASE(voice_pool) + voice * 112);
 
                     if (slot->voice.owner == m && slot->voice.state != 0) {
                         Sound_StopSlot(voice);
@@ -434,7 +434,7 @@ void KeyframePlatformUpdate(unsigned char *moby) {
                     vars->wait = scale_ticks(15);
                     voice = vars->voice;
                     if (voice != -1) {
-                        VoicePoolWindow *slot = (VoicePoolWindow *)((u8 *)(hero_globals_base + 0x1D) + voice * 112);
+                        VoicePoolWindow *slot = (VoicePoolWindow *)((u8 *)VIA_BASE(voice_pool) + voice * 112);
 
                         if (slot->voice.owner == m && slot->voice.state != 0) {
                             Sound_StopSlot(voice);
@@ -2491,7 +2491,7 @@ void minibomber_update(Moby *moby) {
                             0);
             i = d->f108;
             if (i != -1) {
-                char *e = hero_globals_base + 0x1D + i * 112;
+                char *e = VIA_BASE(voice_pool) + i * 112;
                 if (*(Moby **)(e + 0x88) == moby && *(unsigned char *)(e + 0x74) != 0) {
                     Sound_StopSlot(i);
                 }
@@ -2605,7 +2605,7 @@ void update_minibomber_target(char *moby) {
         int *p = l14_paths[data->target_path];
         FindNearestEligibleMoby(255.0f, moby, data->target_search, 0, 0, p + 4, *p);
         if (*(int *)&data->target == 0) {
-            *(int *)&data->target = *(int *)&((struct Hero *)((char *)&hero_globals_base + 0xE1D))->moby;
+            *(int *)&data->target = *(int *)&((struct Hero *)VIA_BASE(g_hero))->moby;
         }
     }
 }
@@ -2751,7 +2751,7 @@ void hide_minibomber_and_release_voice(char *moby) {
     *(int *)&((Moby *)moby)->collision = 0;
     idx = data->voice;
     if (idx != -1) {
-        char *e = hero_globals_base + 0x1D + idx * 112;
+        char *e = VIA_BASE(voice_pool) + idx * 112;
         if (*(char **)(e + 0x88) == moby && *(unsigned char *)(e + 0x74) != 0) {
             Sound_StopSlot(idx);
         }
@@ -2984,7 +2984,7 @@ unsigned char *spawn_flying_debris(char *owner, float angle, char *posp) {
         FastVecSub(v1, v0, owner + 0x10);
         vec[6] = 0.0f;
         vec_scale_to_length(v1, v1, random_float_between(frame_scale * 0.075f, frame_scale * 0.2f));
-        g = &((struct Hero *)((char *)&hero_globals_base + 0xE1D))->gravity_dir;
+        g = &((struct Hero *)VIA_BASE(g_hero))->gravity_dir;
         FastVecCross(vec + 8, g, v1);
         build_look_at_matrix(&d->vel, v1, g, randf_sym(0.0f, 0.7853982f));
         d->vel.z = random_float_between(frame_scale * 0.05f, frame_scale * 0.32f);
@@ -3717,7 +3717,7 @@ extern float platform_max_tilt_degrees SDATA(platform_max_tilt_degrees);
 // tilt.
 void update_platform_tilt_basis(char *moby) {
     struct TiltingPlatformVars *data = (struct TiltingPlatformVars *)((Moby *)moby)->pvars;
-    struct Hero *g = (struct Hero *)((char *)hero_globals_base + 0xE1D);
+    struct Hero *g = (struct Hero *)VIA_BASE(g_hero);
     float v[4];
     float up[4];
     float d[4];
@@ -3733,14 +3733,13 @@ void update_platform_tilt_basis(char *moby) {
 
     if ((*(char **)&g->ground_moby == moby && g->air_frames.s == 0) ||
         (*(char **)&g->ledge_moby == moby && g->state.control_mode == HERO_MODE_LEDGE)) {
-        struct Hero *p = (struct Hero *)((char *)hero_globals_base + 0xE1D);
+        struct Hero *p = (struct Hero *)VIA_BASE(g_hero);
         *(char *)&((Moby *)moby)->command = 1;
         if (absolute_float(p->motion.pos.f[0] - ((Moby *)moby)->pos.x) < 0.1f &&
             absolute_float(p->motion.pos.f[1] - ((Moby *)moby)->pos.y) < 0.1f) {
             qcopy(v, up);
         } else {
-            FastVecSub(d, &((struct Hero *)((char *)&hero_globals_base + 0xE1D))->motion.pos,
-                       &((struct Moby *)moby)->pos);
+            FastVecSub(d, &((struct Hero *)VIA_BASE(g_hero))->motion.pos, &((struct Moby *)moby)->pos);
             d[2] = d[2] + platform_tilt_direction_z_offset;
             len = FastVecLength(d);
             if (len == 0.0f) {
@@ -3812,7 +3811,7 @@ void ribbon_effect_moby_update(char *moby) {
             data->voice = -1;
             break;
         case MOBY_STATE_UPDATE:
-            x = (struct Hero *)(hero_globals_base + 0xE1D);
+            x = (struct Hero *)VIA_BASE(g_hero);
             if (x->state.control_mode != HERO_MODE_GRIND ||
                 (x->rail_spline != *(int *)((data->rail[0] << 5) + race_paths + 0x10) &&
                  x->rail_spline != *(int *)((data->rail[1] << 5) + race_paths + 0x10) &&
@@ -3841,7 +3840,7 @@ end:
     voice_slot_index = data->voice;
     if (voice_slot_index >= 0) {
         if (voice_slot_index != -1) {
-            char *voice_slot_entry = hero_globals_base + 0x1D + voice_slot_index * 112;
+            char *voice_slot_entry = VIA_BASE(voice_pool) + voice_slot_index * 112;
             if (*(char **)(voice_slot_entry + 0x88) == moby && *(unsigned char *)(voice_slot_entry + 0x74) != 0) {
                 Sound_StopSlot(voice_slot_index);
             }

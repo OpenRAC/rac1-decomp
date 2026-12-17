@@ -295,7 +295,7 @@ void GroupClearUpdate(char *m) {
     unsigned short *p;
     int i;
     int t;
-    unsigned char *g = special_items_base + 0x13B;
+    unsigned char *g = VIA_BASE(gSpecialItems);
     unsigned char *g2;
     if (g[0x2E] != 0 && d->driver < 0) {
         o = (char *)&batalia_moby_groups[((Moby *)m)->group];
@@ -337,7 +337,7 @@ void GroupClearUpdate(char *m) {
             if (((Moby *)o)->oclass == MOBY_CLASS_TRESSPASSER_PAD || ((Moby *)o)->oclass == 575) {
                 if (((Moby *)o)->state != 4)
                     break;
-                g2 = special_items_base + 0x13B;
+                g2 = VIA_BASE(gSpecialItems);
                 g2[0x35] = 1;
                 Moby_PlaySound_r(0, 0, (struct Moby *)m);
                 ((Moby *)m)->state = 2;
@@ -1230,7 +1230,7 @@ void commando_update(char *m) {
             if (moby->prev_seq != 1)
                 MobyBlendAnimation(m, 1, 0, scale_ticks(10));
             if (level_available_base[7] != 0 &&
-                (help_stats_base + 0xAA35)[moby->mission + (g_current_level_index << 4)] == 255) {
+                (VIA_BASE(saved_mission_state))[moby->mission + (g_current_level_index << 4)] == 255) {
                 DeleteMoby(m);
                 return;
             }
@@ -1435,7 +1435,7 @@ void batalia_deserter_update(char *m) {
             if (moby->prev_seq != 1)
                 MobyBlendAnimation(m, 1, 0, scale_ticks(20));
             if (level_available_base[6] != 0 &&
-                (help_stats_base + 0xAA35)[moby->mission + (g_current_level_index << 4)] == 255) {
+                (VIA_BASE(saved_mission_state))[moby->mission + (g_current_level_index << 4)] == 255) {
                 DeleteMoby(m);
                 return;
             }
@@ -1620,7 +1620,7 @@ void the_plumber_batalia_update(char *m) {
     switch (((struct Moby *)m)->state) {
         case 0:
             ((struct Moby *)m)->update_dist = 255;
-            if ((help_stats_base + 0xAA35)[((struct Moby *)m)->mission + (g_current_level_index << 4)] == 255)
+            if ((VIA_BASE(saved_mission_state))[((struct Moby *)m)->mission + (g_current_level_index << 4)] == 255)
                 goto del;
             d->p20 = batalia_plumber_name_text;
             ((struct Moby *)m)->state = 1;

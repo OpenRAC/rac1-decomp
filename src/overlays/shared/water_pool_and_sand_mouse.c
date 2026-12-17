@@ -953,10 +953,10 @@ extern float step_angle_toward_target_v(float *, float, int, float) __asm__("fun
 extern void set_novalis_bolt_crank_completion_flags(char *);
 
 static inline char *hero_p(void) {
-    return hero_globals_base + 0xE1D;
+    return VIA_BASE(g_hero);
 }
 #define H (hero_p())
-#define HP (D_0013E633 + 0xE9D)
+#define HP (VIA_BASE(hero_pos))
 #define F(p, o) (*(float *)((p) + (o)))
 #define I(p, o) (*(int *)((p) + (o)))
 
@@ -995,7 +995,7 @@ void bolt_crank_update(char *m) {
         case 1: {
             h = ((Moby *)m)->save_id;
             if (novalis_checkpoint_level_state.collected[(short)h] != 0 ||
-                ((*(int *)(help_stats_base + 0xAB75 + (((short)h >> 5) * 4 + (g_current_level_index << 8))) >>
+                ((*(int *)(VIA_BASE(level_moby_killed) + (((short)h >> 5) * 4 + (g_current_level_index << 8))) >>
                   (h & 0x1F)) &
                  1)) {
                 F(m, 24) = F(m, 24) - 0.5f;
@@ -1098,7 +1098,7 @@ void bolt_crank_update(char *m) {
                     } else if (F(s, 0) == 1.0f) {
                         record_moby_context_bytes(s, 4, m, 2, novalis_saved_moby_bytes);
                         ((Moby *)m)->state = 4;
-                        *(int *)(help_stats_base + 0xAB75 +
+                        *(int *)(VIA_BASE(level_moby_killed) +
                                  (((short)((Moby *)m)->save_id >> 5) * 4 + (g_current_level_index << 8))) |=
                             1 << (((Moby *)m)->save_id & 0x1F);
                         moby_killed[(short)((Moby *)m)->save_id >> 5] |= 1 << (((Moby *)m)->save_id & 0x1F);
@@ -1197,9 +1197,8 @@ void bolt_crank_update(char *m) {
                     F(h, 0x180) = FastAddRots(1.5707964f, f22);
                 }
             }
-            step_angle_toward_target_v(
-                (float *)(&((struct Hero *)((char *)&hero_globals_base + 0xE1D))->motion.rot.f[2]), F(H, 0x180), 0,
-                g_frame_time * 6.2831855f);
+            step_angle_toward_target_v((float *)(&((struct Hero *)VIA_BASE(g_hero))->motion.rot.f[2]), F(H, 0x180), 0,
+                                       g_frame_time * 6.2831855f);
             F(s, 36) = F(s, 36) + g_frame_time_sq * 9.8f;
             F(H, 136) = F(H, 136) - (F(s, 36) - 2.0f);
             g = probe_ground_height(HP, 0, 0.5f);
@@ -1225,7 +1224,7 @@ void bolt_crank_update(char *m) {
                 F(s, 0) = 1.0f;
             if (F(s, 0) < 0.0f)
                 F(s, 0) = 0.0f;
-            FastMemZero16(&((struct Hero *)((char *)&hero_globals_base + 0xE1D))->motion.velocity, 144);
+            FastMemZero16(&((struct Hero *)VIA_BASE(g_hero))->motion.velocity, 144);
             goto done;
         case 4:
             F(m, 24) = F(m, 24) - g_frame_time * 0.5f;

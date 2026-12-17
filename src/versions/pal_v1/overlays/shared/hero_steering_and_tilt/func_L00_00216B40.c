@@ -1,6 +1,6 @@
 /* The PAL v1.00 version. The shared one, in src/overlays/shared/hero_steering_and_tilt.c, says what it does. */
 void apply_hero_reference_tilt(void) {
-    unsigned char *g = (unsigned char *)hero_globals_base + 0xE1D;
+    unsigned char *g = (unsigned char *)VIA_BASE(g_hero);
     struct Hero *h;
     M_c m;
     V_c a, b, c;
@@ -21,14 +21,14 @@ void apply_hero_reference_tilt(void) {
         if (((struct Hero *)g)->air_frames.s < scale_ticks(10) || ((struct Hero *)g)->ground_distance < one)
             *(U128 *)&a = *(U128 *)&((struct Hero *)g)->ground_normal.i[0];
     }
-    h = (struct Hero *)((unsigned char *)hero_globals_base + 0xE1D);
+    h = (struct Hero *)((unsigned char *)VIA_BASE(g_hero));
     if (h->air_frames.s != 0 && h->unk1F8 != 0) {
         f20 = g_frame_scale_sq * 0.001f;
     }
     ((void (*)(V_c *, M_c *, float, float, float, void *))compute_hero_reference_tilt_rotation)(&a, &m, f20, f20, 0.0f,
                                                                                                 0);
     {
-        struct Hero *n = (struct Hero *)((unsigned char *)hero_globals_base + 0xE1D);
+        struct Hero *n = (struct Hero *)((unsigned char *)VIA_BASE(g_hero));
         if (n->gravity_mode == 1 && n->air_frames.s != 0) {
             transform_vector(&c, &c, &m);
             FastVecSub(&n->motion.pos, &n->motion.pos, &c);

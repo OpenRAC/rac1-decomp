@@ -838,11 +838,11 @@ void update_conveyor_group_voice(unsigned char *m) {
         char *slot;
         if (idx >= 0) {
             char *target;
-            slot = hero_globals_base + 0x1D + idx * 112;
+            slot = VIA_BASE(voice_pool) + idx * 112;
             target = *(char **)(slot + 0x88);
             if (target && *(short *)(target + 0xA6) == 471) {
                 vec_scale_to_length(v, nearest + 0xE0, 2.5f);
-                FastVecAdd(hero_globals_base + 0xAD + d->sound_slot * 112, v, nearest + 0x10);
+                FastVecAdd(VIA_BASE(voice_positions) + d->sound_slot * 112, v, nearest + 0x10);
                 *(char **)(hero_globals_base + 0xA5 + d->sound_slot * 112) = nearest;
                 return;
             }
@@ -851,7 +851,7 @@ void update_conveyor_group_voice(unsigned char *m) {
         d->sound_slot = idx;
         if (idx >= 0) {
             vec_scale_to_length(v, &((Moby *)m)->rot_row2, 2.5f);
-            FastVecAdd(hero_globals_base + 0xAD + d->sound_slot * 112, v, &((Moby *)m)->pos);
+            FastVecAdd(VIA_BASE(voice_positions) + d->sound_slot * 112, v, &((Moby *)m)->pos);
         }
     }
 }

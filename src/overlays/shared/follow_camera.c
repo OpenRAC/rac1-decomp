@@ -1229,23 +1229,23 @@ void apply_follow_camera_translation(Camera *a) {
     FollowCameraState *m = (FollowCameraState *)a->state_buf;
     FollowCameraTarget *m40 = &m->target;
     char *g, *g3;
-    qcopy(&t, hero_globals_base + 0xF5D);
+    qcopy(&t, VIA_BASE(g_hero_platform_carry));
     FastVecAdd(&a->pos, &t, &a->pos);
     FastVecAdd(&m->target.eased, &t, &m->target.eased);
     FastVecAdd(&m40->pos, &t, &m40->pos);
     FastVecAdd(&m->target.eased_look, &t, &m->target.eased_look);
     FastVecAdd(&m->eye, &t, &m->eye);
-    g = hero_globals_base + 0xE1D;
+    g = VIA_BASE(g_hero);
     if (((struct Hero *)g)->unk308 == 0) {
         char *p = *(char **)&((struct Hero *)g)->ground_moby;
         char *q;
         if (p == 0 || ((struct Moby *)p)->oclass != MOBY_CLASS_SHUTTLE_557 ||
             ((q = b - 0x190), scale_ticks(30)) < *(int *)(q + 0x398)) {
-            struct Hero *g2 = (struct Hero *)(hero_globals_base + 0xE1D);
+            struct Hero *g2 = (struct Hero *)VIA_BASE(g_hero);
             ((FollowCameraState *)a->state_buf)->turn.carry_yaw = g2->motion.platform_carry.f[3];
         }
     }
-    g3 = hero_globals_base + 0xE1D;
+    g3 = VIA_BASE(g_hero);
     /* In hero states 0xB and 0xC, move with the hero sideways too, with no delay. */
     if ((unsigned)(*(int *)(g3 + 0x2084) - 0xB) < 2) {
         FollowCameraState *m2 = (FollowCameraState *)a->state_buf;

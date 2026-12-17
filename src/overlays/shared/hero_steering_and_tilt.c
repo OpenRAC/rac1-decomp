@@ -184,7 +184,7 @@ extern char hero_globals_base[];
 
 /* tracks the nearest target for the camera and stores the heading toward it */
 void update_hero_target_heading(float a, float b, float c) {
-    char *g = hero_globals_base + 0xE1D;
+    char *g = VIA_BASE(g_hero);
     float d;
     char *m;
     if (((struct Hero *)g)->heading_locked == 0) {
@@ -203,7 +203,7 @@ void update_hero_target_heading(float a, float b, float c) {
             *(char **)&((struct Hero *)g)->melee_target = m;
         } else {
             {
-                struct Hero *h = (struct Hero *)(hero_globals_base + 0xE1D);
+                struct Hero *h = (struct Hero *)VIA_BASE(g_hero);
                 h->attack_target_yaw = d;
             }
         }
@@ -437,7 +437,7 @@ extern float g_frame_time MACRO_ADDR;
 
 /* Sets the camera lean/offset terms from the pad input for the glide, spin and hover states. Adapted from Lombyte's project (GPL-3.0) for PAL: overlays/shared/ui_help_00214658.c, FUN_L00_00215b68. */
 void update_hero_motion_response_parameters(void) {
-    char *g = hero_globals_base + 0xE1D;
+    char *g = VIA_BASE(g_hero);
     char *x;
     char *x2;
     char *x2b;
@@ -455,7 +455,7 @@ void update_hero_motion_response_parameters(void) {
         else if (t < -0.7f)
             t = -0.7f;
         t = t * absolute_float(t) * 1.25f;
-        h = (struct Hero *)(hero_globals_base + 0xE1D);
+        h = (struct Hero *)VIA_BASE(g_hero);
         r = h->motion.flat_speed / (g_frame_time * 3.0f);
         x = D_L00_0017A780;
         n = -t;
@@ -585,7 +585,7 @@ void compute_rotated_vector_angles(Vx *in, float *out) {
     Vx v0;
     Vx *v = &v0;
     qcopy(v, in);
-    euler_to_matrix(&m0, (char *)*(int *)&((struct Hero *)((char *)&hero_globals_base + 0xE1D))->moby + 0x40);
+    euler_to_matrix(&m0, (char *)*(int *)&((struct Hero *)VIA_BASE(g_hero))->moby + 0x40);
     matrix_from_basis_rows(&n0, &m0);
     transform_vector(v, v, &n0);
     out[0] = fast_atan2(square_root(v0.x * v0.x + v0.z * v0.z), v0.y);
@@ -615,7 +615,7 @@ void compute_hero_reference_tilt_rotation(V_c *v, M_c *m, void *p, float a, floa
     float d, pitch, yaw, roll;
     t = 0.0f;
     {
-        QM_c *d = (QM_c *)m, *s = (QM_c *)(hero_globals_base + 0xE1D);
+        QM_c *d = (QM_c *)m, *s = (QM_c *)VIA_BASE(g_hero);
         d->q[0] = s->q[0];
         d->q[1] = s->q[1];
         d->q[2] = s->q[2];
@@ -647,8 +647,7 @@ void compute_hero_reference_tilt_rotation(V_c *v, M_c *m, void *p, float a, floa
         r.f[2] = pitch;
         r.f[0] = 0.0f;
     } else {
-        SpringAngle_v((char *)&t, &((struct Hero *)((char *)&hero_globals_base + 0xE1D))->motion.rot_spring_vel.f[1], 0,
-                      pitch, a, b, c);
+        SpringAngle_v((char *)&t, &((struct Hero *)VIA_BASE(g_hero))->motion.rot_spring_vel.f[1], 0, pitch, a, b, c);
         r.f[0] = 0.0f;
         r.f[2] = t;
     }
@@ -666,7 +665,7 @@ void compute_hero_reference_tilt_rotation(V_c *v, M_c *m, void *p, float a, floa
     if (p)
         matrix_to_euler(m, p);
     else
-        matrix_to_euler(m, &((struct Hero *)((char *)&hero_globals_base + 0xE1D))->motion.rot);
+        matrix_to_euler(m, &((struct Hero *)VIA_BASE(g_hero))->motion.rot);
 }
 
 typedef int U128 __attribute__((mode(TI)));
@@ -674,7 +673,7 @@ extern float g_frame_scale_sq MACRO_ADDR;
 
 /* builds the three view vectors and applies the camera offset to the moby. Adapted from Lombyte's project (GPL-3.0) for PAL: src/overlays/shared/ui_help_00214658.c, FUN_L00_002163f0. */
 void apply_hero_reference_tilt(void) {
-    unsigned char *g = (unsigned char *)hero_globals_base + 0xE1D;
+    unsigned char *g = (unsigned char *)VIA_BASE(g_hero);
     struct Hero *h;
     M_c m;
     V_c a, b, c;
@@ -697,14 +696,14 @@ void apply_hero_reference_tilt(void) {
         if (((struct Hero *)g)->air_frames.s < scale_ticks(10) || ((struct Hero *)g)->ground_distance < one)
             *(U128 *)&a = *(U128 *)&((struct Hero *)g)->ground_normal.i[0];
     }
-    h = (struct Hero *)((unsigned char *)hero_globals_base + 0xE1D);
+    h = (struct Hero *)((unsigned char *)VIA_BASE(g_hero));
     if (h->air_frames.s != 0 && h->unk1F8 != 0) {
         f20 = g_frame_scale_sq * 0.001f;
         f21 = f20;
     }
     compute_hero_reference_tilt_rotation(&a, &m, 0, f21, f20, f22);
     {
-        struct Hero *n = (struct Hero *)((unsigned char *)hero_globals_base + 0xE1D);
+        struct Hero *n = (struct Hero *)((unsigned char *)VIA_BASE(g_hero));
         if (n->gravity_mode == 1 && n->air_frames.s != 0) {
             transform_vector(&c, &c, &m);
             FastVecSub(&n->motion.pos, &n->motion.pos, &c);
@@ -719,7 +718,7 @@ extern float g_frame_time MACRO_ADDR;
 
 /* Applies the two camera-offset adjustments when the game is in a free state. */
 void update_hero_tilt(void) {
-    char *g = hero_globals_base + 0xE1D;
+    char *g = VIA_BASE(g_hero);
     int r;
     float t[2];
     r = ((struct Hero *)g)->gravity_mode;
@@ -756,7 +755,7 @@ void update_hero_tilt(void) {
 
 // Bleeds off the hero's momentum vector by amount a, clearing it when it is tiny.
 void reduce_and_apply_hero_planar_velocity_addend(float a) {
-    float *v = (float *)(&((struct Hero *)((char *)&hero_globals_base + 0xE1D))->motion.momentum);
+    float *v = (float *)(&((struct Hero *)VIA_BASE(g_hero))->motion.momentum);
     float s = gravity_length_xy(v);
     if (s > 0.001f) {
         float z = 0.0f;
@@ -916,7 +915,7 @@ void update_hero_planar_movement_velocity(void) {
 
 /* passes a pointer chosen by a mode byte to Moby_PlaySound, copying a vector first in mode 3 */
 int allocate_hero_voice_for_entry(int a, int b) {
-    struct Hero *p = (struct Hero *)(hero_globals_base + 0xE1D);
+    struct Hero *p = (struct Hero *)VIA_BASE(g_hero);
     int c;
     if (p->vehicle_mode == 3) {
         c = *(int *)&p->unkA88;
@@ -983,7 +982,7 @@ extern int hero_control_mode_11_flag NOT_SDA;
 
 /* resets the level state from two vectors: sets up camera matrices, clears flags, starts sound bank */
 void set_race_camera(void *a, void *b, int c, int d) {
-    char *p = &((struct Hero *)((char *)&hero_globals_base + 0xE1D))->motion.pos;
+    char *p = &((struct Hero *)VIA_BASE(g_hero))->motion.pos;
     char *q;
     qcopy(p, a);
     q = p - 0x80;
@@ -1021,7 +1020,7 @@ void set_race_camera(void *a, void *b, int c, int d) {
     update_hero_ground_contact_and_surface_slopes();
     if (d)
         init_camera_system();
-    apply_nearest_environment_sample(*(int *)&((struct Hero *)((char *)&hero_globals_base + 0xE1D))->moby);
+    apply_nearest_environment_sample(*(int *)&((struct Hero *)VIA_BASE(g_hero))->moby);
 }
 extern Hero g_hero_r5 __asm__("D_0013F450");
 typedef struct {
@@ -1091,7 +1090,7 @@ extern int *coll_sphere_moby_hits[];
 /* Initialise the pool once, then for each of the first n entries of type 5 or 9 halve and apply its position. */
 void emit_filtered_entry_sparkles(int a, int n) {
     if (n != 0) {
-        struct Hero *d = (struct Hero *)(hero_globals_base + 0xE1D);
+        struct Hero *d = (struct Hero *)VIA_BASE(g_hero);
         int i;
         if (d->wrench_hit_latch == 0) {
             Moby_PlaySound(1, 0, a);

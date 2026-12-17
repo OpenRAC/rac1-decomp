@@ -31,6 +31,7 @@ METRICS = {
     "include_asm": ("code", r"^\s*INCLUDE_ASM\s*\("),
     "ids_in_comments": ("comments", r"\bMoby_\d+\b|\bclass\s+(?:0x[0-9A-Fa-f]+|\d+)\b"),
     "address_names_in_comments": ("comments", r"\b(?:func|D|FUN|Data)_(?:L\d+_)?[0-9A-Fa-f]{5,}\b"),
+    "base_offsets": ("code", r"\b(?:hero_globals|help_stats|pad_globals|special_items|screen_globals)_base\w*\)?\s*\+\s*0x[0-9A-Fa-f]+"),
     "offsets_in_comments": ("comments", r"\+\s*0x[0-9A-Fa-f]+"),
     "worker_notes_in_comments": ("comments", r"\b(?:regalloc|permuter|functional:)|\bmatch(?:es|ed)? (?:now|retail)\b"),
     "numbered_names": ("code", r"\b(?:Moby|Class)\d{2,}\w*\b|\b\w*_class_[0-9a-f]+(?:_\w*)?\b(?<!_class_data)"),

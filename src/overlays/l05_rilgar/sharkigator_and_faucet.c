@@ -3156,7 +3156,7 @@ void WaterSurfaceUpdate(Moby *moby) {
                         }
                     }
                 }
-                if ((help_stats_base + 0xAA35)[moby->mission + (g_current_level_index << 4)] == 255) {
+                if ((VIA_BASE(saved_mission_state))[moby->mission + (g_current_level_index << 4)] == 255) {
                     moby->state = 7;
                     moby->pos.z = 44.0f;
                 } else {
@@ -3192,7 +3192,7 @@ void WaterSurfaceUpdate(Moby *moby) {
                 d->f24 = 1;
                 set_moby_list_state(moby->group, 1);
             } else if (d->f10 >= 0) {
-                if ((help_stats_base + 0xAA35)[moby->mission + (g_current_level_index << 4)] == 255) {
+                if ((VIA_BASE(saved_mission_state))[moby->mission + (g_current_level_index << 4)] == 255) {
                     moby->state = 1;
                     moby->pos.z = d->f0;
                 }
@@ -3223,7 +3223,7 @@ void WaterSurfaceUpdate(Moby *moby) {
                                      rilgar_water_gate_accel * g_frame_time_sq,
                                      rilgar_water_gate_max_speed * g_frame_time);
                 if (absolute_float(moby->pos.z - d->f0) > 0.1f) {
-                    Hero *h = (Hero *)(hero_globals_base + 0xE1D);
+                    Hero *h = (Hero *)VIA_BASE(g_hero);
                     if (h->state.control_mode == HERO_MODE_SWIM || h->state.control_mode == HERO_MODE_WATER_SURFACE) {
                         if (moby->pos.z > h->water_surface_z) {
                             h->water_surface_z = moby->pos.z;
@@ -3240,8 +3240,8 @@ void WaterSurfaceUpdate(Moby *moby) {
             }
             break;
         case 3:
-            if (vec_distance_xy(((float *)&moby->pos), ((Hero *)(hero_globals_base + 0xE1D))->motion.pos.f) < 16.0f) {
-                Hero *h = (Hero *)(hero_globals_base + 0xE1D);
+            if (vec_distance_xy(((float *)&moby->pos), ((Hero *)VIA_BASE(g_hero))->motion.pos.f) < 16.0f) {
+                Hero *h = (Hero *)VIA_BASE(g_hero);
                 if (h->motion.pos.f[2] < moby->pos.z) {
                     if (h->state.control_mode == HERO_MODE_SWIM) {
                         if (h->water_surface_z < moby->pos.z) {
@@ -3251,9 +3251,8 @@ void WaterSurfaceUpdate(Moby *moby) {
                 }
             }
             if (d->f10 >= 0) {
-                if (vec_distance_xy(((float *)&moby->pos), ((Hero *)(hero_globals_base + 0xE1D))->motion.pos.f) <
-                    10.0f) {
-                    Hero *h = (Hero *)(hero_globals_base + 0xE1D);
+                if (vec_distance_xy(((float *)&moby->pos), ((Hero *)VIA_BASE(g_hero))->motion.pos.f) < 10.0f) {
+                    Hero *h = (Hero *)VIA_BASE(g_hero);
                     if (h->ground_moby != 0 && h->air_frames.s == 0 &&
                         h->ground_moby->oclass == MOBY_CLASS_FLOOR_BUTTON) {
                         d->f1C = 0;
@@ -3272,7 +3271,7 @@ void WaterSurfaceUpdate(Moby *moby) {
             break;
         case 7:
             if (d->f10 >= 0) {
-                Hero *h = (Hero *)(hero_globals_base + 0xE1D);
+                Hero *h = (Hero *)VIA_BASE(g_hero);
                 if (h->state.current == HERO_STATE_DROWN && h->state_timer == 2) {
                     rilgar_flood_slowdown_count++;
                 }
@@ -3299,7 +3298,7 @@ void WaterSurfaceUpdate(Moby *moby) {
                 v.f[0] = 211.0f;
                 v.f[1] = 338.0f;
                 v.f[2] = 25.0f;
-                if (fast_vec_dist(v.f, &((struct Hero *)((char *)&hero_globals_base + 0xE1D))->motion.pos) < 6.0f) {
+                if (fast_vec_dist(v.f, &((struct Hero *)VIA_BASE(g_hero))->motion.pos) < 6.0f) {
                     if (rilgar_flood_checkpoint_reached == 0) {
                         rilgar_flood_checkpoint_reached = 1;
                         if (moby->pos.z > rilgar_flood_skip_height) {
@@ -3309,7 +3308,7 @@ void WaterSurfaceUpdate(Moby *moby) {
                 }
             }
             if (d->f10 >= 0) {
-                Hero *h = (Hero *)(hero_globals_base + 0xE1D);
+                Hero *h = (Hero *)VIA_BASE(g_hero);
                 if (h->state.current == HERO_STATE_DROWN && h->state_timer == 2) {
                     rilgar_flood_slowdown_count++;
                 }

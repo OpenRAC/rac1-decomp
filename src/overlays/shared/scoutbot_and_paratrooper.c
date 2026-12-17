@@ -2233,16 +2233,16 @@ void update_ground_height_modulated_voice(char *m) {
         smoothed_below_reference_ground_fraction_gp = 0.0f;
     }
     {
-        char *e = hero_globals_base + 0x1D + *(int *)(d + 8) * 112;
+        char *e = VIA_BASE(voice_pool) + *(int *)(d + 8) * 112;
         if (*(char **)(e + 0x8C) == m && ((unsigned char *)e)[0x74] != 0) {
             Sound_SetPitchBend(*(int *)(d + 8),
                                (int)((*(float *)(d + 4) + smoothed_below_reference_ground_fraction_gp) /
                                      (*(float *)(d + 4) + 1.0f) * 1024.0f));
         }
     }
-    qcopy_nc(hero_globals_base + 0xAD + *(int *)(d + 8) * 112, batalia_hero_pos);
+    qcopy_nc(VIA_BASE(voice_positions) + *(int *)(d + 8) * 112, batalia_hero_pos);
     {
-        char *e = hero_globals_base + 0x1D + *(int *)(d + 8) * 112;
+        char *e = VIA_BASE(voice_pool) + *(int *)(d + 8) * 112;
         if (*(char **)(e + 0x8C) != m || ((unsigned char *)e)[0x74] == 0) {
             *(int *)(d + 8) = play_voice(*(int *)d, 21, (int)m, 0x400);
         }

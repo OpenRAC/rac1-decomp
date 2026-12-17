@@ -1536,7 +1536,7 @@ void swingshot_versatarget_update(char *m) {
             break;
         case VERSATARGET_STATE_ACTIVE:
             if (((struct Moby *)m)->oclass == MOBY_CLASS_SWINGSHOT_SWINGING_VERSATARGET) {
-                struct Hero *hero_ptr = (struct Hero *)(hero_globals_base + 0xE1D);
+                struct Hero *hero_ptr = (struct Hero *)VIA_BASE(g_hero);
                 float *rz = &((struct Moby *)m)->rot.z;
                 float yaw = fast_atan2(hero_ptr->motion.pos.f[0] - ((struct Moby *)m)->pos.x,
                                        hero_ptr->motion.pos.f[1] - ((struct Moby *)m)->pos.y);
@@ -1562,13 +1562,13 @@ void swingshot_versatarget_update(char *m) {
                 }
             }
             {
-                struct Hero *hero_reference = (struct Hero *)(hero_globals_base + 0xE1D);
+                struct Hero *hero_reference = (struct Hero *)VIA_BASE(g_hero);
                 if (hero_reference->state.current != HERO_STATE_GRAPPLE_SWING_ENTRY)
                     try_select_camera_offset_effect_moby_c(m);
             }
             break;
         case VERSATARGET_STATE_INACTIVE:
-            if ((help_stats_base + 0xAA35)[moby_data->unk30 + (g_current_level_index_r << 4)] != 0 ||
+            if ((VIA_BASE(saved_mission_state))[moby_data->unk30 + (g_current_level_index_r << 4)] != 0 ||
                 (moby_data->unk3C != -1 &&
                  ((linked_moby = (struct Moby *)(aridia_mobys + (moby_data->unk3C << 8))) == 0 ||
                   linked_moby->state == 254 || linked_moby->state == 253))) {

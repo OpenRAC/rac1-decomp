@@ -1136,10 +1136,10 @@ void decoy_glove_aim_throw(int collision_arg, Moby *carrier, float *position) {
         FastVecAdd(anchor_ptr, anchor_ptr, &((struct Hero *)g_hero)->motion.pos);
         anchor_ptr[2] = anchor_ptr[2] + 0.390819997f;
         fast_atan2(direction[0], direction[1]);
-        range = (((PadState *)(pad_globals_base + 0x2460))->held & 5) ? 3.5f : 2.5f;
+        range = (((PadState *)VIA_BASE(g_controller_state))->held & 5) ? 3.5f : 2.5f;
         FastVecScale(aim, direction, range);
         FastVecAdd(aim, aim, anchor_ptr);
-        if ((((PadState *)(pad_globals_base + 0x2460))->held & 5) && h->item_use_locked == 0) {
+        if ((((PadState *)VIA_BASE(g_controller_state))->held & 5) && h->item_use_locked == 0) {
             *(u128_2D3608 *)launch = 0;
             launch[2] = 1.0f;
             transform_vector(launch, launch, inverse);
@@ -1151,7 +1151,7 @@ void decoy_glove_aim_throw(int collision_arg, Moby *carrier, float *position) {
                 pitch = 0.593411922f;
             if (pitch < -1.39626336f)
                 pitch = -1.39626336f;
-            BuildSphericalOffset(launch, (((PadState *)(pad_globals_base + 0x2460))->held & 5) ? 3.5f : 2.5f, heading,
+            BuildSphericalOffset(launch, (((PadState *)VIA_BASE(g_controller_state))->held & 5) ? 3.5f : 2.5f, heading,
                                  pitch);
             qcopy(origin_copy, player_camera_r + 0x140);
             length = vector_length_xy(launch);
@@ -1164,7 +1164,7 @@ void decoy_glove_aim_throw(int collision_arg, Moby *carrier, float *position) {
                 }
             }
             fall_time = square_root(g_frame_time_sq_r * 9.0f *
-                                    ((((PadState *)(pad_globals_base + 0x2460))->held & 5) ? 3.5f : 2.5f) * 0.5f);
+                                    ((((PadState *)VIA_BASE(g_controller_state))->held & 5) ? 3.5f : 2.5f) * 0.5f);
             distance = (fall_time + fall_time) * fall_time * (1.0f - value) / (g_frame_time_sq_r * 9.0f);
             vertical = value * distance;
             if (0.0f < distance) {
@@ -1191,7 +1191,7 @@ void decoy_glove_aim_throw(int collision_arg, Moby *carrier, float *position) {
         }
     }
     compute_glove_of_doom_launch_velocity(anchor_ptr, aim, output + 4, g_frame_time_sq_r * 9.0f, 0.00000999999975f,
-                                          (((PadState *)(pad_globals_base + 0x2460))->held & 5) ? 3.5f : 2.5f);
+                                          (((PadState *)VIA_BASE(g_controller_state))->held & 5) ? 3.5f : 2.5f);
 }
 
 extern short decoy_list[];

@@ -82,6 +82,7 @@ src/overlays/shared/camera_modes_and_scripts.c	update_target_tracking_camera_pos
 src/overlays/shared/camera_modes_and_scripts.c	volume_camera_swing	kept	type and timer are tested as one word, so this is type 5 on its first frame
 src/overlays/shared/camera_switch_and_update.c	Camera_CaptureTransform	kept	r - 0xF0 is &gCameraLvl.current, read through the blend pointer as retail does
 src/overlays/shared/camera_switch_and_update.c	Camera_UpdateFrame	kept	the view's fields are reached from the shake pointer, as retail does
+src/overlays/shared/debug_menu_and_text.c	draw_debug_menu	kept	&gold_weapon_purchased. VIA_BASE gives other registers
 src/overlays/shared/debug_menu_and_text.c	update_debug_menu	kept	char and char[] are addressed differently at -G2
 src/overlays/shared/electric_water.c	-	marked	second views of these globals
 src/overlays/shared/follow_camera.c	-	kept	sets a float to 0 with an integer store inside a struct, which is how retail clears them

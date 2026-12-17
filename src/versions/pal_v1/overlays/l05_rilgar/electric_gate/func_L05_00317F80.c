@@ -50,7 +50,7 @@ void hoverboard_girl_update(Moby *moby) {
             if (moby->command == 1) {
                 set_race_camera_fn(&race_camera_vectors[2], &race_camera_vectors[3], 0, 1);
                 set_race_camera_mode(0, 8);
-                if ((*(unsigned char *)(special_items_base + 0x13B)) == 0) {
+                if ((*(unsigned char *)VIA_BASE(gSpecialItems)) == 0) {
                     state->previous_dialogue_state = state->dialogue_state;
                     state->dialogue_state = 4;
                     state->dialogue_state_frame = frame_number;
@@ -86,7 +86,7 @@ void hoverboard_girl_update(Moby *moby) {
             if (game_mode != 2) {
                 moby->state = 1;
                 if (state->previous_dialogue_state == 4) {
-                    (*(unsigned char *)(special_items_base + 0x13B)) = 1;
+                    (*(unsigned char *)VIA_BASE(gSpecialItems)) = 1;
                     queue_dialogue_message_fn(TEXT_WON_ZOOMERATOR, scale_frame_count(300));
                     if (menu_item_enabled_115[0xA] != 0) {
                         func_0022EE28_x(1, 0, 0);

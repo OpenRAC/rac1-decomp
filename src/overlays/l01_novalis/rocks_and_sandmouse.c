@@ -919,7 +919,8 @@ void bridge_half_update(char *p) {
             pendulum_vars->sound = -1;
             break;
         case BRIDGE_HALF_WAIT_FOR_TRIGGER:
-            if (self->command == 2 || (help_stats_base + 0xAA35)[self->mission + (g_current_level_index << 4)] == 255) {
+            if (self->command == 2 ||
+                (VIA_BASE(saved_mission_state))[self->mission + (g_current_level_index << 4)] == 255) {
                 self->state = 2;
                 self->command = 0;
             }

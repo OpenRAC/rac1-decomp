@@ -45,7 +45,7 @@ int Npc_TryStartDialog(char *p, char *q) {
         return 0;
     if (*(unsigned char *)(q + 8) != 0 || (pad0_pressed & PAD_TRIANGLE) != 0) {
         i = get_dialogue_entry(p);
-        tb = race_gates_base + 0xB3;
+        tb = VIA_BASE(level_object_states);
         tb = tb + 0xC;
         ptr = (int *)(tb + (i << 4));
         if (*ptr == 0)

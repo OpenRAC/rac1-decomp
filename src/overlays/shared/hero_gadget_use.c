@@ -185,7 +185,7 @@ void apply_hero_item_slot_selection(int i) {
     }
     changed = 0;
     {
-        char *pad = pad_globals_base + 0x2460;
+        char *pad = VIA_BASE(g_controller_state);
         if ((*(int *)(pad + 0x1A4) & 0x80) || ((Sel *)(&g_hero))->f20A6 != 0) {
             if (i == 0) {
                 int v;
@@ -202,7 +202,7 @@ void apply_hero_item_slot_selection(int i) {
         }
     }
     if (i == 0) {
-        char *pad = pad_globals_base + 0x2460;
+        char *pad = VIA_BASE(g_controller_state);
         if (*(int *)(pad + 0x1A4) & 0x20) {
             Sel *g = (Sel *)(&g_hero);
             if (g->f20A7 == 0) {
@@ -1099,11 +1099,11 @@ extern int select_hero_hoverboard_animation_variant(void);
 /* Hero idle: picks the idle animation from the stick direction, and occasionally plays a fidget or the
  * look-around when standing still. */
 void update_hero_hoverboard_trick_animations(void) {
-    char *g = (char *)hero_globals_base + 0xE1D;
+    char *g = (char *)VIA_BASE(g_hero);
     int pad;
     ((struct Hero *)g)->board_jump_land_frames =
         truncate_float_to_s32(predict_hero_trajectory_intercept_time(60.0f, ((struct Hero *)g)->board_gravity, -1.0f));
-    if (((unsigned char *)g)[0x88D] != 0 && ((pad = *(int *)(pad_globals_base + 0x2600)) & 0xF) != 0) {
+    if (((unsigned char *)g)[0x88D] != 0 && ((pad = *(int *)VIA_BASE(pad_held)) & 0xF) != 0) {
         *(char *)&((struct Hero *)g)->air_pose_index = 0;
         if (pad & 8)
             *(char *)&((struct Hero *)g)->air_pose_index = 1;
@@ -1112,7 +1112,7 @@ void update_hero_hoverboard_trick_animations(void) {
         else if (pad & 2)
             *(char *)&((struct Hero *)g)->air_pose_index = 3;
         {
-            char *h = (char *)hero_globals_base + 0xE1D;
+            char *h = (char *)VIA_BASE(g_hero);
             int a = ((unsigned char *)h)[0x88F] + 0x69;
             if (((unsigned char *)*(char **)&((struct Hero *)h)->moby)[0x53] != a) {
                 set_hero_animation(a, 2, (float)scale_ticks(5));
@@ -1125,8 +1125,8 @@ void update_hero_hoverboard_trick_animations(void) {
         }
     }
     {
-        struct Hero *k = (struct Hero *)((char *)hero_globals_base + 0xE1D);
-        if ((k->air_frames.s == 0 || (*(int *)(pad_globals_base + 0x2600) & 0xF) == 0) &&
+        struct Hero *k = (struct Hero *)VIA_BASE(g_hero);
+        if ((k->air_frames.s == 0 || (*(int *)VIA_BASE(pad_held) & 0xF) == 0) &&
             (unsigned int)(((unsigned char *)*(char **)&k->moby)[0x53] - 0x69) < 4 && k->anim_changing == 0 &&
             k->anim_loop_frame < ((unsigned char *)*(char **)&k->moby)[0x51] &&
             ((unsigned char *)*(char **)&k->moby)[0x51] < k->queued_anim_frame) {
@@ -1143,7 +1143,7 @@ void update_hero_hoverboard_trick_animations(void) {
         }
     }
     {
-        struct Hero *h = (struct Hero *)((char *)hero_globals_base + 0xE1D);
+        struct Hero *h = (struct Hero *)VIA_BASE(g_hero);
         if (h->hoverboard_airborne != 0) {
             int a = ((unsigned char *)*(char **)&h->moby)[0x53];
             if (a == 82 || a == 125 || a == 104 || a == 126) {
@@ -1153,7 +1153,7 @@ void update_hero_hoverboard_trick_animations(void) {
         }
     }
     {
-        struct Hero *h = (struct Hero *)((char *)hero_globals_base + 0xE1D);
+        struct Hero *h = (struct Hero *)VIA_BASE(g_hero);
         if ((h->anim_flags & 2) && h->frames_off_ground.s != 0) {
             int x = select_hero_hoverboard_animation_variant();
             set_hero_animation(x, 9, (float)scale_ticks(7));
@@ -1164,7 +1164,7 @@ void update_hero_hoverboard_trick_animations(void) {
 extern unsigned char menu_item_enabled_115[] NOT_SDA;
 extern void apply_hero_item_slot_selection(int);
 
-#define HERO ((struct Hero *)((char *)D_0013E633 + 0xE1D))
+#define HERO ((struct Hero *)VIA_BASE(g_hero))
 
 /* Per-frame check of the three moby groups linked from the hero's moby state. */
 void process_hero_race_object_interactions(void) {
@@ -1187,7 +1187,7 @@ void process_hero_race_object_interactions(void) {
             do {
                 if (((Moby *)first)->oclass == MOBY_CLASS_HOVERBOARD_RING &&
                     fast_subtract_rotations_cf(first + 0xBC) != 0) {
-                    FastVecSub(delta, first + 0x10, (char *)hero_globals_base + 0xEED);
+                    FastVecSub(delta, first + 0x10, (char *)VIA_BASE(g_hero_body_center));
                     set_identity_matrix(matrix);
                     matrix_from_basis_rows(matrix, first + 0xC0);
                     transform_vector(delta, delta, matrix);
@@ -1223,7 +1223,7 @@ void process_hero_race_object_interactions(void) {
                         ((Moby *)second)->flags |= 0x10;
                         *(unsigned int *)(second + 0x90) = color;
                         if (fast_subtract_rotations_cf(second + 0xBC) != 0) {
-                            FastVecSub(delta, second + 0x10, (char *)hero_globals_base + 0xE9D);
+                            FastVecSub(delta, second + 0x10, (char *)VIA_BASE(hero_pos));
                             set_identity_matrix(matrix);
                             matrix_from_basis_rows(matrix, second + 0xC0);
                             transform_vector(delta, delta, matrix);
@@ -1244,10 +1244,10 @@ void process_hero_race_object_interactions(void) {
     if (*(int *)(state + 0x4C) != -1) {
         get_first_moby_in_group((void **)&third, *(int *)(state + 0x4C), 0, 0);
         if (third != 0) {
-            ap = (int *)(menu_item_enabled_115 + 0x21);
+            ap = (int *)VIA_BASE(weapon_ammo_counts);
             do {
                 if (*(short *)(third + 0xA6) == 470 && fast_subtract_rotations_cf(third + 0xBC) != 0 &&
-                    fast_vec_dist((char *)hero_globals_base + 0xEED, third + 0x10) < 1.5f) {
+                    fast_vec_dist((char *)VIA_BASE(g_hero_body_center), third + 0x10) < 1.5f) {
                     struct Hero *g = HERO;
                     third[0xBC] = scale_ticks(300);
                     if (*(int *)((u8 *)g + 0x10B8) != 36) {
@@ -1267,7 +1267,7 @@ void process_hero_race_object_interactions(void) {
         }
     }
 }
-#define G ((ScoreState *)(D_0013E633 + 0xE1D))
+#define G ((ScoreState *)VIA_BASE(g_hero))
 extern unsigned char special_items_base[];
 extern int gameplay_event_frame_count MACRO_ADDR;
 extern int g_current_level_index MACRO_ADDR;
@@ -1301,8 +1301,8 @@ void update_hero_hoverboard_trick_score(void) {
     int i;
     if (special_items_base[0x13B] == 0)
         return;
-    if (((ScoreState *)(hero_globals_base + 0xE1D))->active != 0) {
-        ScoreStats *stats = (ScoreStats *)(help_stats_base + 0x22D);
+    if (((ScoreState *)VIA_BASE(g_hero))->active != 0) {
+        ScoreStats *stats = (ScoreStats *)VIA_BASE(usage_stats);
         if (stats->attempts < 0xFFFF)
             stats->attempts++;
         if (scale_ticks(gameplay_event_frame_count) / 600 > stats->best)

@@ -490,7 +490,7 @@ void visibomb_update(char *m) {
                                 jet_camera_mode();
                                 p[1] = spawn_visibomb_missile(m, t0, f20, f21);
                                 {
-                                    char *h = help_stats_base + 0x65;
+                                    char *h = VIA_BASE(item_usage);
                                     if (*(unsigned short *)(h + 0x68) <= 0xFFFE) {
                                         *(unsigned short *)(h + 0x68) = *(unsigned short *)(h + 0x68) + 1;
                                     }
@@ -2612,7 +2612,7 @@ void update_pyrocitor_flame_effect_slots(char *m) {
     float v2[4];
     float v3[4];
     char *base = ((char *)((Moby *)m)->pvars) + 4;
-    unsigned char *q = (unsigned char *)screen_globals_base + 0x4C6;
+    unsigned char *q = (unsigned char *)VIA_BASE(gold_weapon_purchased);
     int i;
 
     for (i = 0; i < 15; i++) {

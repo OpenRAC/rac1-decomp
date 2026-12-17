@@ -2203,7 +2203,7 @@ void wrench_update(Wrench48 *m) {
                 int arrived = 0;
                 float length, steps;
                 process_mobies_near_returning_wrench((char *)m);
-                FastVecSub(work.v[1], hero_globals_base + 0x1E8D, position);
+                FastVecSub(work.v[1], VIA_BASE(wrench_return_position), position);
                 d->acceleration += g_frame_time_sq * 0.9f;
                 d->speed += d->acceleration;
                 length = FastVecLength(work.v[1]);

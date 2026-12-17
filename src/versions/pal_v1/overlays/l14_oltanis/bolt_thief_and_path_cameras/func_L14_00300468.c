@@ -9,7 +9,7 @@ void sam_update(char *m) {
             unsigned short id;
             if (gemlik_available[2] != 0 ||
                 oltanis_collected_flags_base_r.collected[(short)(id = ((Moby *)m)->save_id)] != 0 ||
-                (*(int *)(help_stats_base + 0xAB75 + (((short)id >> 5) * 4 + (g_current_level_index << 8))) >>
+                (*(int *)(VIA_BASE(level_moby_killed) + (((short)id >> 5) * 4 + (g_current_level_index << 8))) >>
                  (id & 0x1F)) &
                     1 ||
                 d->clip_start == -1 || d->clip_end == -1) {
@@ -24,9 +24,8 @@ void sam_update(char *m) {
         }
         case 1:
             if (d->started == 1 &&
-                is_point_inside_clip_volume(&((struct Hero *)((char *)&hero_globals_base + 0xE1D))->motion.pos,
-                                            d->clip_volume) != 0) {
-                if ((help_stats_base + 0xAA35)[((Moby *)m)->mission + (g_current_level_index << 4)] != 255) {
+                is_point_inside_clip_volume(&((struct Hero *)VIA_BASE(g_hero))->motion.pos, d->clip_volume) != 0) {
+                if ((VIA_BASE(saved_mission_state))[((Moby *)m)->mission + (g_current_level_index << 4)] != 255) {
                     char *t;
                     jet_clear_persistent((unsigned char)*(char *)&((Moby *)m)->mission);
                     t = l14_cuboids + (d->clip_start << 7);
@@ -54,7 +53,7 @@ void sam_update(char *m) {
                 break;
             unlock_planet(15);
             queue_planet_unlock_message(15);
-            *(int *)(help_stats_base + 0xAB75 +
+            *(int *)(VIA_BASE(level_moby_killed) +
                      (((short)((Moby *)m)->save_id >> 5) * 4 + (g_current_level_index << 8))) |=
                 1 << (((Moby *)m)->save_id & 0x1F);
             oltanis_moby_killed_bits[(short)((Moby *)m)->save_id >> 5] |= 1 << (((Moby *)m)->save_id & 0x1F);
@@ -70,7 +69,7 @@ void sam_update(char *m) {
         float sy = 0.3f;
         int doit = 0;
         if (((Moby *)m)->prev_seq == 0) {
-            char *g = &((struct Hero *)((char *)&hero_globals_base + 0xE1D))->motion.pos;
+            char *g = &((struct Hero *)VIA_BASE(g_hero))->motion.pos;
             char *a_;
             doit = 1;
             if (vec_distance_xy(&((Moby *)m)->pos, g) < 8.0f &&
@@ -83,7 +82,7 @@ void sam_update(char *m) {
                 }
             } else if (d->aim_timer != 0) {
                 d->aim_timer = 0;
-                qcopy(&d->aim_target, &((struct Hero *)((char *)&hero_globals_base + 0xE1D))->motion.body_center);
+                qcopy(&d->aim_target, &((struct Hero *)VIA_BASE(g_hero))->motion.body_center);
             }
             if (fast_dec_timer_r(&d->aim_retarget_timer) != 0) {
                 float y;
@@ -96,7 +95,7 @@ void sam_update(char *m) {
                 FastVecAdd(&d->aim_target, &d->aim_target, &((Moby *)m)->pos);
             }
             if (d->aim_timer != 0) {
-                qcopy(b, &((struct Hero *)((char *)&hero_globals_base + 0xE1D))->motion.body_center);
+                qcopy(b, &((struct Hero *)VIA_BASE(g_hero))->motion.body_center);
                 sx = 0.04f;
                 sy = 0.3f;
             } else {

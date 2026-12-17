@@ -2219,7 +2219,7 @@ void kerwan_path_enemy_update(Moby *m) {
     dist = vec_distance_xy((*(float (*)[4]) & m->pos), &tgt);
     manipulator_set_scale(&d->look0, 2.5f);
     if (d->b262 == 1) {
-        if ((help_stats_base + 0xAA35)[m->mission + (g_current_level_index << 4)] == 255) {
+        if ((VIA_BASE(saved_mission_state))[m->mission + (g_current_level_index << 4)] == 255) {
             m->flags |= 0x41;
             (*(int *)&m->collision) = 0;
         }
@@ -2263,8 +2263,7 @@ void kerwan_path_enemy_update(Moby *m) {
     }
     switch (m->state) {
         case 0:
-            (*(long *)&m->spawn_frame) =
-                (*(long *)&(*(Moby **)&((struct Hero *)(hero_globals_base + 0xE1D))->moby)->spawn_frame);
+            (*(long *)&m->spawn_frame) = (*(long *)&(*(Moby **)&((struct Hero *)VIA_BASE(g_hero))->moby)->spawn_frame);
             m->shadow_range = 28;
             MoveCtl_Init((char *)&d->mv);
             d->mv.fC = 3.0f;
@@ -2325,7 +2324,7 @@ void kerwan_path_enemy_update(Moby *m) {
                 (*(float (*)[4]) & m->rot)[2] = fast_atan2(*(float *)(np + 0x20) - *(float *)(np + 0x10),
                                                            *(float *)(np + 0x24) - *(float *)(np + 0x14));
                 if (is_point_inside_clip_volume_cf(m->group) || is_point_inside_clip_volume(&tgt, d->i29C) ||
-                    (help_stats_base + 0xAA35)[m->mission + (g_current_level_index << 4)] == 255 ||
+                    (VIA_BASE(saved_mission_state))[m->mission + (g_current_level_index << 4)] == 255 ||
                     (dist < d->f294 && absolute_float(tgt.pos[2] - (*(float (*)[4]) & m->pos)[2]) < 4.0f)) {
                     d->i298 = 0;
                     m->state = 9;
@@ -2938,7 +2937,7 @@ void kerwan_path_enemy_update(Moby *m) {
             break;
         }
         case 15:
-            if ((help_stats_base + 0xAA35)[m->mission + (g_current_level_index << 4)] == 255) {
+            if ((VIA_BASE(saved_mission_state))[m->mission + (g_current_level_index << 4)] == 255) {
                 DeleteMoby(m);
                 return;
             }

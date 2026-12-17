@@ -145,7 +145,7 @@ int Npc_TryStartDialog(char *p, char *q) {
         return 0;
     if (*(unsigned char *)(q + 8) != 0 || (pad0_pressed & PAD_TRIANGLE) != 0) {
         i = get_dialogue_entry(p);
-        tb = race_gates_base + 0xB3;
+        tb = VIA_BASE(level_object_states);
         tb = tb + 0xC;
         ptr = (int *)(tb + (i << 4));
         if (*ptr == 0)
@@ -225,7 +225,7 @@ extern int get_dialogue_entry(int, int);
 void set_moby_dialogue_record_value(int a, int b) {
     int i = get_dialogue_entry(a, b);
     if (i != -1) {
-        E00266858 *s = (E00266858 *)(race_gates_base + 0xB3);
+        E00266858 *s = (E00266858 *)VIA_BASE(level_object_states);
         ((E00266858 *)((char *)s - (-(i * 16))))->d = b;
     }
 }

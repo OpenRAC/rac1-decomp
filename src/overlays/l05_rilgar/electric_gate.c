@@ -206,7 +206,7 @@ void electric_gate_update(char *m) {
             if (fast_vec_dist(pos, tab) < 64.0f) {
                 idx = *data->voice_slot;
                 if (idx >= 0) {
-                    base = hero_globals_base + 0x1D;
+                    base = VIA_BASE(voice_pool);
                     o = *(char **)(base + idx * 0x70 + 0x88);
                     if (o != 0) {
                         if (*(short *)(o + 0xA6) == 838) {
@@ -598,7 +598,7 @@ void drain_cover_update(Moby *moby) {
     } else if (voice_is_playing(moby, d->sound) != 0) {
         h = d->sound;
         if (h != -1) {
-            e = hero_globals_base + 0x1D + h * 112;
+            e = VIA_BASE(voice_pool) + h * 112;
             if (*(Moby **)(e + 0x88) == moby && *(unsigned char *)(e + 0x74) != 0) {
                 Sound_StopSlot(h);
             }
@@ -1777,7 +1777,7 @@ void hoverboard_girl_update(Moby *moby) {
             if (moby->command == 1) {
                 set_race_camera_fn(&race_camera_vectors[2], &race_camera_vectors[3], 0, 1);
                 set_race_camera_mode(0, 8);
-                if ((*(unsigned char *)(special_items_base + 0x13B)) == 0) {
+                if ((*(unsigned char *)VIA_BASE(gSpecialItems)) == 0) {
                     state->previous_dialogue_state = state->dialogue_state;
                     state->dialogue_state = 4;
                     state->dialogue_state_frame = frame_number;
@@ -1813,7 +1813,7 @@ void hoverboard_girl_update(Moby *moby) {
             if (game_mode != 2) {
                 moby->state = 1;
                 if (state->previous_dialogue_state == 4) {
-                    (*(unsigned char *)(special_items_base + 0x13B)) = 1;
+                    (*(unsigned char *)VIA_BASE(gSpecialItems)) = 1;
                     queue_dialogue_message_fn(TEXT_WON_ZOOMERATOR, scale_frame_count(300));
                     if (menu_item_enabled_115[0xA] != 0) {
                         func_0022EE28_x(1, 0, 0);
@@ -2478,7 +2478,7 @@ void PickupL05_Update(char *moby) {
     } else if (voice_is_playing(moby, taxi_data->voice) != 0) {
         voice_slot_index = taxi_data->voice;
         if (voice_slot_index != -1) {
-            voice_slot = hero_globals_base + 0x1D + voice_slot_index * 112;
+            voice_slot = VIA_BASE(voice_pool) + voice_slot_index * 112;
             if (*(char **)(voice_slot + 0x88) == moby && *(unsigned char *)(voice_slot + 0x74) != 0) {
                 Sound_StopSlot(voice_slot_index);
             }

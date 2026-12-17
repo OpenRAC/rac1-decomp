@@ -440,12 +440,12 @@ void dreks_fleet_turret_update(char *m) {
             d->f20 = 15.0f;
             d->s24 = 15;
             SpreadCraftOnPath(m);
-            if ((help_stats_base + 0xAA35)[((Moby *)m)->mission + (g_current_level_index << 4)] == 255) {
+            if ((VIA_BASE(saved_mission_state))[((Moby *)m)->mission + (g_current_level_index << 4)] == 255) {
                 DeleteMoby(m);
             }
             break;
         case 1: {
-            struct Hero *g = (struct Hero *)((char *)hero_globals_base + 0xE1D);
+            struct Hero *g = (struct Hero *)VIA_BASE(g_hero);
             if (g->unk308 != 0) {
                 qcopy(dir, m + 0x10);
                 dir[2] += 10.0f;
@@ -467,7 +467,7 @@ void dreks_fleet_turret_update(char *m) {
             break;
         }
         case 2: {
-            if (((struct Hero *)((char *)&hero_globals_base + 0xE1D))->unk308 == 0) {
+            if (((struct Hero *)VIA_BASE(g_hero))->unk308 == 0) {
                 ((Moby *)m)->state = 1;
             }
             {
@@ -520,7 +520,7 @@ void dreks_fleet_turret_update(char *m) {
             break;
         }
         case 3: {
-            struct Hero *g = (struct Hero *)((char *)hero_globals_base + 0xE1D);
+            struct Hero *g = (struct Hero *)VIA_BASE(g_hero);
             if (g->state.current != 50 || *(char **)&g->ship_moby == 0 ||
                 *(short *)(*(char **)&g->ship_moby + 0xA6) != 1379) {
                 ((Moby *)m)->state = 1;

@@ -55,7 +55,7 @@ void visibomb_update(char *m) {
                                 jet_camera_mode();
                                 p[1] = spawn_visibomb_missile(m, t0, f20, f21);
                                 {
-                                    char *h = help_stats_base + 0x65;
+                                    char *h = VIA_BASE(item_usage);
                                     if (*(unsigned short *)(h + 0x68) <= 0xFFFE) {
                                         *(unsigned short *)(h + 0x68) = *(unsigned short *)(h + 0x68) + 1;
                                     }

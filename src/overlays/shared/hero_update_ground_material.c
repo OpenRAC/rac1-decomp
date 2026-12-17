@@ -1266,7 +1266,7 @@ extern float frame_scale SDATA(frame_scale);
 
 /* Checks that the hero capsule passes: sweeps the capsule toward the target, and clamps the remaining offset. */
 int resolve_hero_position_with_collision_queries(int a0) {
-    struct Hero *g = (struct Hero *)((char *)hero_globals_base + 0xE1D);
+    struct Hero *g = (struct Hero *)VIA_BASE(g_hero);
     float A[4], B[4], C[4];
     int i, r;
     float len;
@@ -1291,12 +1291,12 @@ int resolve_hero_position_with_collision_queries(int a0) {
             B[2] = g->capsule_bottom;
         }
     }
-    FastVecAdd((char *)hero_globals_base + 0xE9D, (char *)hero_globals_base + 0xE9D, B);
+    FastVecAdd((char *)VIA_BASE(hero_pos), (char *)VIA_BASE(hero_pos), B);
     r = 36;
-    if (*(int *)((char *)hero_globals_base + 0xE9D + 0x2004) == 127)
+    if (*(int *)((char *)VIA_BASE(hero_pos) + 0x2004) == 127)
         r = 3364;
     for (i = 0; i < 8; i++) {
-        g = (struct Hero *)((char *)hero_globals_base + 0xE1D);
+        g = (struct Hero *)VIA_BASE(g_hero);
         if (g->gravity_mode != 0) {
             if (!coll_sphere(frame_scale * 0.4f, &g->motion.pos, r, *(void **)&g->moby))
                 break;
@@ -1314,17 +1314,17 @@ int resolve_hero_position_with_collision_queries(int a0) {
                 break;
         }
         p = novalis_coll_resolved_pos;
-        qcopy((char *)hero_globals_base + 0xE9D, p);
-        qcopy((char *)hero_globals_base + 0xE9D + 0x180, p + 0x10);
-        qcopy((char *)hero_globals_base + 0xE9D + 0x190, p - 0x10);
-        h = (char *)hero_globals_base + 0xE1D;
+        qcopy((char *)VIA_BASE(hero_pos), p);
+        qcopy((char *)VIA_BASE(hero_pos) + 0x180, p + 0x10);
+        qcopy((char *)VIA_BASE(hero_pos) + 0x190, p - 0x10);
+        h = (char *)VIA_BASE(g_hero);
         *(char *)(h + 0x257) = 1;
         *(int *)(h + 0x23C) = *(int *)(p - 0x18);
     }
-    FastVecSub((char *)hero_globals_base + 0xE9D, (char *)hero_globals_base + 0xE9D, B);
-    FastVecSub(C, (char *)hero_globals_base + 0xE9D, A);
+    FastVecSub((char *)VIA_BASE(hero_pos), (char *)VIA_BASE(hero_pos), B);
+    FastVecSub(C, (char *)VIA_BASE(hero_pos), A);
     len = FastVecLength(C);
-    if (*(float *)((char *)hero_globals_base + 0xE9D + 0x1B4) * 1.5f < len) {
+    if (*(float *)((char *)VIA_BASE(hero_pos) + 0x1B4) * 1.5f < len) {
         if (a0 == 15) {
             if (C[0] > 512.0f)
                 C[0] = 512.0f;
@@ -1338,7 +1338,7 @@ int resolve_hero_position_with_collision_queries(int a0) {
                 C[2] = 512.0f;
             else if (C[2] < -512.0f)
                 C[2] = -512.0f;
-            g = (struct Hero *)((char *)hero_globals_base + 0xE1D);
+            g = (struct Hero *)VIA_BASE(g_hero);
             vec_scale_to_length(C, C, g->capsule_radius);
             FastVecAdd(&g->motion.pos, A, C);
         }

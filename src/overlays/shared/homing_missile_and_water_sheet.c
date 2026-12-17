@@ -892,12 +892,12 @@ void thruster_pack_lock_update(Lock *moby) {
     switch (moby->state) {
         case 0: {
             int e = g_current_level_index_r;
-            ((Stats *)(help_stats_base + 0x34D))->count = 0;
-            ((Stats *)(help_stats_base + 0x34D))->best = 0;
+            ((Stats *)VIA_BASE(help_records))->count = 0;
+            ((Stats *)VIA_BASE(help_records))->best = 0;
             *(unsigned short *)(d + 0x3E) |= 8;
             if (e == 11 && moby->bB0 != 255) {
                 if (l11_thruster_pack_lock_restore_state.collected[(short)moby->uid] != 0 ||
-                    ((*(int *)(help_stats_base + 0xAB75 + (((short)moby->uid >> 5) * 4 + (e << 8))) >>
+                    ((*(int *)(VIA_BASE(level_moby_killed) + (((short)moby->uid >> 5) * 4 + (e << 8))) >>
                       (moby->uid & 0x1F)) &
                      1)) {
                     moby->state = 2;
@@ -910,10 +910,9 @@ void thruster_pack_lock_update(Lock *moby) {
             break;
         }
         case 1:
-            if (((void *)((Hero *)(hero_globals_base + 0xE1D))->ground_moby) == moby && gHaveHeliPack[1] != 0 &&
-                ((Hero *)(hero_globals_base + 0xE1D))->air_frames.s == 0 &&
-                ((Hero *)(hero_globals_base + 0xE1D))->state.current ==
-                    HERO_STATE_RISE_THEN_FALL_WITH_AIRBORNE_HIT_QUERY) {
+            if (((void *)((Hero *)VIA_BASE(g_hero))->ground_moby) == moby && gHaveHeliPack[1] != 0 &&
+                ((Hero *)VIA_BASE(g_hero))->air_frames.s == 0 &&
+                ((Hero *)VIA_BASE(g_hero))->state.current == HERO_STATE_RISE_THEN_FALL_WITH_AIRBORNE_HIT_QUERY) {
                 if (g_current_level_index_r == LEVEL_POKITARU && moby->bB0 != 255) {
                     int c;
                     int u;
@@ -921,7 +920,7 @@ void thruster_pack_lock_update(Lock *moby) {
                     c = moby->bB0;
                     u = c & 0xFF;
                     if (c == 255 || (pokitaru_mission_group_state[u] != 255 &&
-                                     (help_stats_base + 0xAA35)[u + (g_current_level_index_r << 4)] == 255)) {
+                                     (VIA_BASE(saved_mission_state))[u + (g_current_level_index_r << 4)] == 255)) {
                         l11_thruster_pack_lock_restore_state.collected[(short)moby->uid] = c + 2;
                     }
                 }
@@ -932,48 +931,46 @@ void thruster_pack_lock_update(Lock *moby) {
             if (moby->bB0 == 255) {
                 return;
             }
-            if (!(vec_distance_xy(moby->pos, hero_globals_base + 0xE9D) < 4.0f)) {
+            if (!(vec_distance_xy(moby->pos, VIA_BASE(hero_pos)) < 4.0f)) {
                 return;
             }
-            if (!((unsigned int)*(int *)(hero_globals_base + 0xE9D + 0x200C) < 2)) {
+            if (!((unsigned int)*(int *)(VIA_BASE(hero_pos) + 0x200C) < 2)) {
                 return;
             }
             if (gHaveHeliPack[1] == 0) {
-                int r = scale_ticks(gameplay_event_frame_count_r) - ((Stats *)(help_stats_base + 0x34D))->best2 * 600;
-                if ((int)((float)scale_ticks(18) * 60.0f) < r ||
-                    ((Stats *)(help_stats_base + 0x34D))->best2 * 600 == 0) {
+                int r = scale_ticks(gameplay_event_frame_count_r) - ((Stats *)VIA_BASE(help_records))->best2 * 600;
+                if ((int)((float)scale_ticks(18) * 60.0f) < r || ((Stats *)VIA_BASE(help_records))->best2 * 600 == 0) {
                     help_request(HELP_NEED_THRUSTER_PACK, 113);
                     return;
                 }
                 {
                     int q = scale_ticks(gameplay_event_frame_count_r) / 600;
-                    if (((Stats *)(help_stats_base + 0x34D))->best2 < q) {
-                        ((Stats *)(help_stats_base + 0x34D))->best2 = scale_ticks(gameplay_event_frame_count_r) / 600;
+                    if (((Stats *)VIA_BASE(help_records))->best2 < q) {
+                        ((Stats *)VIA_BASE(help_records))->best2 = scale_ticks(gameplay_event_frame_count_r) / 600;
                     }
                 }
-            } else if (((Stats *)(help_stats_base + 0x34D))->count != 0) {
-                int r = scale_ticks(gameplay_event_frame_count_r) - ((Stats *)(help_stats_base + 0x34D))->best * 600;
-                if ((int)((float)scale_ticks(18) * 60.0f) < r ||
-                    ((Stats *)(help_stats_base + 0x34D))->best * 600 == 0) {
+            } else if (((Stats *)VIA_BASE(help_records))->count != 0) {
+                int r = scale_ticks(gameplay_event_frame_count_r) - ((Stats *)VIA_BASE(help_records))->best * 600;
+                if ((int)((float)scale_ticks(18) * 60.0f) < r || ((Stats *)VIA_BASE(help_records))->best * 600 == 0) {
                     help_request(HELP_POWER_SLAM_SWITCH, 108);
                     return;
                 }
                 {
                     int q = scale_ticks(gameplay_event_frame_count_r) / 600;
-                    if (((Stats *)(help_stats_base + 0x34D))->best < q) {
-                        ((Stats *)(help_stats_base + 0x34D))->best = scale_ticks(gameplay_event_frame_count_r) / 600;
+                    if (((Stats *)VIA_BASE(help_records))->best < q) {
+                        ((Stats *)VIA_BASE(help_records))->best = scale_ticks(gameplay_event_frame_count_r) / 600;
                     }
                 }
             } else {
-                ((Stats *)(help_stats_base + 0x34D))->count += 1;
+                ((Stats *)VIA_BASE(help_records))->count += 1;
                 {
                     int q = scale_ticks(gameplay_event_frame_count_r) / 600;
-                    if (((Stats *)(help_stats_base + 0x34D))->best < q) {
-                        ((Stats *)(help_stats_base + 0x34D))->best = scale_ticks(gameplay_event_frame_count_r) / 600;
+                    if (((Stats *)VIA_BASE(help_records))->best < q) {
+                        ((Stats *)VIA_BASE(help_records))->best = scale_ticks(gameplay_event_frame_count_r) / 600;
                     }
                 }
-                ((Stats *)(help_stats_base + 0x34D))->levels =
-                    ((Stats *)(help_stats_base + 0x34D))->levels | (1 << g_current_level_index_r) | 0x80000000;
+                ((Stats *)VIA_BASE(help_records))->levels =
+                    ((Stats *)VIA_BASE(help_records))->levels | (1 << g_current_level_index_r) | 0x80000000;
             }
             break;
     }

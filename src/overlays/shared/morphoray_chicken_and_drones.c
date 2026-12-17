@@ -628,7 +628,7 @@ char *spawn_morphoray_chicken(char *src) {
         ((Moby *)m)->state = 1;
         d->unk_66 = 0;
         d->life_timer = random_int_between(scale_ticks(120), scale_ticks(300));
-        g2 = screen_globals_base + 0x4C6;
+        g2 = VIA_BASE(gold_weapon_purchased);
         d->unk_78 = IntToFloat(g2[0x15]) * 3.0f + 1.0f;
         d->unk_70 = -1;
         d->color_index = g2[0x15];
@@ -1181,7 +1181,7 @@ char *spawn_homing_shot(char *a, char *vec, char *b, float f12, float f13, float
         d->unk_10 = 0;
         d->unk_14 = 0;
         r2 = scale_ticks(35);
-        p = (unsigned char *)screen_globals_base + 0x4C6;
+        p = (unsigned char *)VIA_BASE(gold_weapon_purchased);
         r2 = r2 + p[0xF] * 10;
         d->unk_28 = 0;
         d->life = r2;
@@ -1211,7 +1211,7 @@ char *spawn_homing_shot(char *a, char *vec, char *b, float f12, float f13, float
                 r3 = random_int_between(r, r2);
                 PartType27Spawn(&((Moby *)m)->pos, (char *)v, 0x7F2F4F6F, r3, 30000.0f);
             } while (k >= 0);
-            p = (unsigned char *)screen_globals_base + 0x4C6;
+            p = (unsigned char *)VIA_BASE(gold_weapon_purchased);
             if (p[0xF] == 0) {
                 clear_homing_shot_trail_and_spawn_end_effects(m, 0);
                 DeleteMoby(m);
@@ -1835,7 +1835,7 @@ void ryno_update(Moby *m) {
                 return;
             {
                 int per;
-                Stats *s = (Stats *)(help_stats_base + 0x65);
+                Stats *s = (Stats *)VIA_BASE(item_usage);
                 if (s->uses <= 0xFFFE)
                     s->uses++;
                 per = 600;
@@ -1870,7 +1870,7 @@ void ryno_update(Moby *m) {
                 return;
             {
                 int per;
-                Stats *s = (Stats *)(help_stats_base + 0x65);
+                Stats *s = (Stats *)VIA_BASE(item_usage);
                 if (s->uses <= 0xFFFE)
                     s->uses++;
                 per = 600;

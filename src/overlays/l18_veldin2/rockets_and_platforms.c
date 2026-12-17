@@ -2391,7 +2391,7 @@ void destructible_scenery_update(char *moby) {
     switch (((struct Moby *)moby)->state) {
         case STATE_INITIALIZE:
             if (((struct Moby *)moby)->mission != 255 &&
-                (help_stats_base + 0xAA35)[((struct Moby *)moby)->mission + (g_current_level_index << 4)] == 255) {
+                (VIA_BASE(saved_mission_state))[((struct Moby *)moby)->mission + (g_current_level_index << 4)] == 255) {
                 DeleteMoby(moby);
                 return;
             }
@@ -2464,8 +2464,7 @@ void destructible_scenery_update(char *moby) {
                 ((struct Moby *)moby)->state = 3;
                 data[2] = randf_sym(0.0f, 90.0f) * 0.017453292f * g_frame_time;
                 data[3] = randf_sym(0.0f, 90.0f) * 0.017453292f * g_frame_time;
-                FastVecSub(data + 4, &((struct Moby *)moby)->pos,
-                           &((struct Hero *)((char *)&hero_globals_base + 0xE1D))->motion.pos);
+                FastVecSub(data + 4, &((struct Moby *)moby)->pos, &((struct Hero *)VIA_BASE(g_hero))->motion.pos);
                 data[6] = 0.0f;
                 vec_scale_to_length(data + 4, data + 4, s);
                 random_vector(u.tmp, s, s);

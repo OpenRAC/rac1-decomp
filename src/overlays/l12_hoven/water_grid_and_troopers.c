@@ -2616,7 +2616,7 @@ void blarg_helicopter_326_update(char *moby) {
     } else {
         int r = M_I(data, 0xB0);
         if (r != -1) {
-            char *ent = hero_globals_base + 0x1D + r * 112;
+            char *ent = VIA_BASE(voice_pool) + r * 112;
             if (M_P(ent, 0x88) == moby && M_U8(ent, 0x74) != 0) {
                 Sound_StopSlot(r);
             }
@@ -2645,7 +2645,7 @@ void blarg_helicopter_326_update(char *moby) {
         }
     }
     if (flagC0 != 0) {
-        if ((help_stats_base + 0xAA35)[M_U8(moby, 0xB0) + (g_current_level_index << 4)] == 255) {
+        if ((VIA_BASE(saved_mission_state))[M_U8(moby, 0xB0) + (g_current_level_index << 4)] == 255) {
             char *o = M_P(data, 0xAC);
             if (o != 0) {
                 DeleteMoby(o);
@@ -2721,8 +2721,7 @@ void blarg_helicopter_326_update(char *moby) {
                 }
             }
             n = M_I(data, 0x80);
-            if (n == -1 || is_point_inside_clip_volume(
-                               &((struct Hero *)((char *)&hero_globals_base + 0xE1D))->motion.pos, n) == 0) {
+            if (n == -1 || is_point_inside_clip_volume(&((struct Hero *)VIA_BASE(g_hero))->motion.pos, n) == 0) {
                 if (r == 0) {
                     break;
                 }
@@ -2779,7 +2778,7 @@ void blarg_helicopter_326_update(char *moby) {
                 *(unsigned short *)(help_stats_base + 0x635) == 0) {
                 help_request(HELP_NEED_DEVASTATOR_HELICOPTER, 93);
             }
-            tgt = &((struct Hero *)((char *)&hero_globals_base + 0xE1D))->motion.pos;
+            tgt = &((struct Hero *)VIA_BASE(g_hero))->motion.pos;
             d = vec_distance_xy(moby + 0x10, tgt);
             if (M_I(data, 0xC0) == 0) {
                 if (d < 21.0f && M_F(moby, 0x18) - M_F(tgt, 8) > 1.0f) {
@@ -2937,7 +2936,7 @@ void blarg_helicopter_326_update(char *moby) {
             }
             r = M_I(data, 0xB0);
             if (r != -1) {
-                char *ent = hero_globals_base + 0x1D + r * 112;
+                char *ent = VIA_BASE(voice_pool) + r * 112;
                 if (M_P(ent, 0x88) == moby && M_U8(ent, 0x74) != 0) {
                     Sound_StopSlot(r);
                 }

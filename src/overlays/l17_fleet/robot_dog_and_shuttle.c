@@ -1008,15 +1008,14 @@ void fleet_camera_box_watcher_update(char *moby) {
     st = d->phase;
     switch (st) {
         case 0:
-            if (is_point_inside_clip_volume(&((struct Hero *)((char *)&hero_globals_base + 0xE1D))->motion.pos,
-                                            d->skill_box_a)) {
-                if (((struct Hero *)((char *)&hero_globals_base + 0xE1D))->state.control_mode == HERO_MODE_SWIM) {
+            if (is_point_inside_clip_volume(&((struct Hero *)VIA_BASE(g_hero))->motion.pos, d->skill_box_a)) {
+                if (((struct Hero *)VIA_BASE(g_hero))->state.control_mode == HERO_MODE_SWIM) {
                     d->phase = 1;
                 }
             }
             break;
         case 1: {
-            struct Hero *h = (struct Hero *)(hero_globals_base + 0xE1D);
+            struct Hero *h = (struct Hero *)VIA_BASE(g_hero);
             int v = h->state.current;
             if (v == 118 || v == 50) {
                 d->phase = 0;
@@ -1073,7 +1072,7 @@ void fleet_camera_box_watcher_update(char *moby) {
             found = 0;
             for (i = 0; i < 1; i++) {
                 off = i * 4;
-                if (is_point_inside_clip_volume(&((struct Hero *)((char *)&hero_globals_base + 0xE1D))->motion.pos,
+                if (is_point_inside_clip_volume(&((struct Hero *)VIA_BASE(g_hero))->motion.pos,
                                                 *(int *)(((char *)d) + off))) {
                     found = 1;
                     if (d->last_target != *(int *)(((char *)d) + off)) {
@@ -1104,8 +1103,8 @@ void fleet_camera_box_watcher_update(char *moby) {
                     goto skip1;
             }
             if (d->dwell_a > d->cooldown && tgt != -1 &&
-                ((unsigned int)((struct Hero *)((char *)&hero_globals_base + 0xE1D))->state.control_mode < 2 ||
-                 ((struct Hero *)((char *)&hero_globals_base + 0xE1D))->state.control_mode == 9) &&
+                ((unsigned int)((struct Hero *)VIA_BASE(g_hero))->state.control_mode < 2 ||
+                 ((struct Hero *)VIA_BASE(g_hero))->state.control_mode == 9) &&
                 fleet_help_request_gate_state[0] == 0 && fleet_help_request_gate_state[9] == -1 &&
                 gHaveHologuise != 0) {
                 d->cooldown = scale_ticks(1800);
@@ -1116,8 +1115,7 @@ void fleet_camera_box_watcher_update(char *moby) {
                 d->dwell_a = 0;
             }
         skip1:
-            if (is_point_inside_clip_volume(&((struct Hero *)((char *)&hero_globals_base + 0xE1D))->motion.pos,
-                                            d->box_b[0]) &&
+            if (is_point_inside_clip_volume(&((struct Hero *)VIA_BASE(g_hero))->motion.pos, d->box_b[0]) &&
                 fleet_help_request_gate_state[0] == 0 && fleet_help_request_gate_state[9] == -1 &&
                 gHaveHeliPack[2] == 0) {
                 int w = *(int *)(help_stats_base + 0x761);
@@ -1131,8 +1129,7 @@ void fleet_camera_box_watcher_update(char *moby) {
             for (i = 0; i < 3; i++) {
                 off = i * 4;
                 q = (int *)(((char *)d) + 0x20 + off);
-                if (is_point_inside_clip_volume(&((struct Hero *)((char *)&hero_globals_base + 0xE1D))->motion.pos,
-                                                *q)) {
+                if (is_point_inside_clip_volume(&((struct Hero *)VIA_BASE(g_hero))->motion.pos, *q)) {
                     found = 1;
                     if (d->last_target != *q) {
                         tgt = *q;
@@ -1140,8 +1137,8 @@ void fleet_camera_box_watcher_update(char *moby) {
                     break;
                 }
             }
-            if (!found || (d->dwell_b += 1, ((struct Hero *)((char *)&hero_globals_base + 0xE1D))->state.current ==
-                                                HERO_STATE_HYDRO_PACK_DASH)) {
+            if (!found ||
+                (d->dwell_b += 1, ((struct Hero *)VIA_BASE(g_hero))->state.current == HERO_STATE_HYDRO_PACK_DASH)) {
                 d->dwell_b = 0;
                 d->last_target = -1;
             }
@@ -1153,12 +1150,11 @@ void fleet_camera_box_watcher_update(char *moby) {
                 d->dwell_b = 0;
             }
             if (d->mission_slot != 255 &&
-                (help_stats_base + 0xAA35)[d->mission_slot + (g_current_level_index << 4)] == 255) {
+                (VIA_BASE(saved_mission_state))[d->mission_slot + (g_current_level_index << 4)] == 255) {
                 d->done = 1;
             }
             if (d->done == 0 &&
-                is_point_inside_clip_volume(&((struct Hero *)((char *)&hero_globals_base + 0xE1D))->motion.pos,
-                                            d->camera_box)) {
+                is_point_inside_clip_volume(&((struct Hero *)VIA_BASE(g_hero))->motion.pos, d->camera_box)) {
                 clear_active_help_record();
                 if (*(int *)(help_stats_base + 0x7A9) >= 0) {
                     help_request(HELP_TURRETS_DETOUR, 139);
@@ -1514,8 +1510,7 @@ void blarg_ship_1843_update(unsigned char *moby) {
                 ((Moby *)moby)->collision = 0;
                 ((Moby *)moby)->flags |= 1;
             } else if (((Moby *)moby)->visible == 0) {
-                if (fast_vec_dist(&((Moby *)moby)->pos,
-                                  &((struct Hero *)((char *)&hero_globals_base + 0xE1D))->motion.pos) < 32.0f) {
+                if (fast_vec_dist(&((Moby *)moby)->pos, &((struct Hero *)VIA_BASE(g_hero))->motion.pos) < 32.0f) {
                     ((Moby *)moby)->state = 3;
                     ((Moby *)moby)->collision = 0;
                     ((Moby *)moby)->flags |= 1;
@@ -1526,8 +1521,7 @@ void blarg_ship_1843_update(unsigned char *moby) {
             qcopy(scratch_vector, &((Moby *)moby)->pos);
             scratch_vector[3] = 3.0f;
             if (FastBSphereCheck((char *)&((Moby *)moby)->pos, 512.0f) == -1) {
-                if (fast_vec_dist(&((Moby *)moby)->pos,
-                                  &((struct Hero *)((char *)&hero_globals_base + 0xE1D))->motion.pos) > 32.0f) {
+                if (fast_vec_dist(&((Moby *)moby)->pos, &((struct Hero *)VIA_BASE(g_hero))->motion.pos) > 32.0f) {
                     moby_pvars->dwell += 1;
                     if (scale_ticks(60) < moby_pvars->dwell) {
                         ((Moby *)moby)->state = 1;
@@ -1556,9 +1550,8 @@ void blarg_ship_1843_update(unsigned char *moby) {
                 clamped_euler_angles[1] = -0.2617994f;
             }
             euler_rotation_basis(rotation_basis_row0, clamped_euler_angles);
-            FastVecSub(hero_position_delta, &((struct Hero *)((char *)&hero_globals_base + 0xE1D))->motion.pos,
-                       &moby_pvars->hero_position);
-            qcopy(&moby_pvars->hero_position, &((struct Hero *)((char *)&hero_globals_base + 0xE1D))->motion.pos);
+            FastVecSub(hero_position_delta, &((struct Hero *)VIA_BASE(g_hero))->motion.pos, &moby_pvars->hero_position);
+            qcopy(&moby_pvars->hero_position, &((struct Hero *)VIA_BASE(g_hero))->motion.pos);
             FastVecAdd(&((Moby *)moby)->pos, &((Moby *)moby)->pos, hero_position_delta);
             offset_angle = FastAddRots(0.7853982f, (float)moby_pvars->quadrant * 1.5707964f);
             vec_scale_to_length(scratch_vector, rotation_basis_row1, FastSin(offset_angle) * 8.0f);
@@ -1569,7 +1562,7 @@ void blarg_ship_1843_update(unsigned char *moby) {
             FastVecAdd(movement_target_position, movement_target_position, scratch_vector);
             FastVecSub(scratch_vector, movement_target_position, &((Moby *)moby)->pos);
             len = FastVecLength(scratch_vector);
-            if ((hero_globals_base + 0xE9D)[0x158F] & 2) {
+            if ((VIA_BASE(hero_pos))[0x158F] & 2) {
                 ApproachWithVelocity(&movement_distance_accumulator, &moby_pvars->path_speed, len,
                                      g_frame_time_sq + g_frame_time_sq, g_frame_time_sq * 20.0f, g_frame_time);
             } else if (((Moby *)moby)->command) {
@@ -1591,7 +1584,7 @@ void blarg_ship_1843_update(unsigned char *moby) {
                     ((Moby *)moby)->command = 0;
                 }
             } else {
-                float *tgt = (float *)(&((struct Hero *)((char *)&hero_globals_base + 0xE1D))->motion.pos);
+                float *tgt = (float *)(&((struct Hero *)VIA_BASE(g_hero))->motion.pos);
                 float *yaw = &((Moby *)moby)->rot.z;
                 float *pitch = &((Moby *)moby)->rot.y;
                 float ang;
@@ -1633,9 +1626,8 @@ void blarg_ship_1843_update(unsigned char *moby) {
             }
             break;
         case BLARG_SHIP_BURST_AND_DEACTIVATE:
-            FastVecSub(scratch_vector, &((struct Hero *)((char *)&hero_globals_base + 0xE1D))->motion.pos,
-                       &moby_pvars->hero_position);
-            qcopy(&moby_pvars->hero_position, &((struct Hero *)((char *)&hero_globals_base + 0xE1D))->motion.pos);
+            FastVecSub(scratch_vector, &((struct Hero *)VIA_BASE(g_hero))->motion.pos, &moby_pvars->hero_position);
+            qcopy(&moby_pvars->hero_position, &((struct Hero *)VIA_BASE(g_hero))->motion.pos);
             FastVecAdd(&((Moby *)moby)->pos, &((Moby *)moby)->pos, scratch_vector);
             cart_burst(moby, &((Moby *)moby)->pos, -1, 2.0f, 13.0f);
             if (random_integer_below(2)) {

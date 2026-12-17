@@ -1348,14 +1348,16 @@ int draw_hud_item_selector_panel(HudElem *rec) {
                 icon_alpha = truncate_float_to_s32((float)alpha * GF(quick_select_unselected_alpha_scale));
             else
                 icon_alpha = alpha;
-            hud_frame((char *)rec,
-                      GetIconFrame(
-                          ((HudSelectorSlot **)hud_selector_slot_tables)[GI(quick_select_page)][i].icon_bank,
-                          ((unsigned char *)screen_globals_base +
-                           0x4C6)[((HudSelectorSlot **)hud_selector_slot_tables)[GI(quick_select_page)][i].selection_id]
-                              ? 4
-                              : 0),
-                      icon_x, icon_y, 1, icon_alpha);
+            hud_frame(
+                (char *)rec,
+                GetIconFrame(
+                    ((HudSelectorSlot **)hud_selector_slot_tables)[GI(quick_select_page)][i].icon_bank,
+                    ((unsigned char *)VIA_BASE(
+                        gold_weapon_purchased))[((HudSelectorSlot **)hud_selector_slot_tables)[GI(quick_select_page)][i]
+                                                    .selection_id]
+                        ? 4
+                        : 0),
+                icon_x, icon_y, 1, icon_alpha);
         }
     }
     selected = rec->unk74;
@@ -1368,7 +1370,7 @@ int draw_hud_item_selector_panel(HudElem *rec) {
             wr = &item_price_table[id];
             if (wr->ammo_price != 0) {
                 int shadow, item;
-                item = *(int *)(menu_item_enabled_115 + 0x21 + id * 4);
+                item = *(int *)(VIA_BASE(weapon_ammo_counts) + id * 4);
                 sprintf(formatted, hud_ammo_format, item, wr->max_ammo);
                 if (item != 0)
                     shadow = FastTweenColor(GI(l00_hud_item_selector_nonzero_ammo_text_color_from),
@@ -1388,7 +1390,7 @@ int draw_hud_item_selector_panel(HudElem *rec) {
         {
             int item, id;
             item = *(int *)(((char **)hud_selector_slot_tables)[GI(quick_select_page)] + selected * 0x1C + 0x18);
-            if (((unsigned char *)screen_globals_base + 0x4C6)[item])
+            if (((unsigned char *)VIA_BASE(gold_weapon_purchased))[item])
                 id = ((TI_238C30 *)item_defs)[item].h48;
             else
                 id = ((TI_238C30 *)item_defs)[item].h46;
@@ -2729,7 +2731,7 @@ void init_level_item_inventory(void) {
         vendor_stock[9] = 89;
         vendor_stock[10] = 88;
         vendor_stock[11] = 83;
-        *(int *)(help_stats_base + 0x885) = 15;
+        *(int *)VIA_BASE(pause_iop_sprite_lists) = 15;
         *(int *)(help_stats_base + 0x889) = 12;
         *(int *)(help_stats_base + 0x88D) = 13;
         *(int *)(help_stats_base + 0x891) = 11;
@@ -2741,7 +2743,7 @@ void init_level_item_inventory(void) {
         if (gHaveHeliPack[8] == 0) {
             grant_inventory_item(10, 1);
             vendor_stock[0] = 74;
-            *(int *)(help_stats_base + 0x45) = 10;
+            *(int *)VIA_BASE(last_weapon_id) = 10;
         }
         for (i = 0; i < 12; i++) {
             c = vendor_stock[i];

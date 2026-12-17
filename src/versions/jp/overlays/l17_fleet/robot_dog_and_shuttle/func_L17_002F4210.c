@@ -20,14 +20,14 @@ void fleet_camera_box_watcher_update(char *moby) {
     st = *(int *)(d + 0x6C);
     switch (st) {
         case 0:
-            if (is_point_inside_clip_volume(hero_globals_base + 0xE9D, *(int *)(d + 0x60))) {
-                if (*(int *)(hero_globals_base + 0x2EA9) == 17) {
+            if (is_point_inside_clip_volume(VIA_BASE(hero_pos), *(int *)(d + 0x60))) {
+                if (*(int *)VIA_BASE(hero_control_mode) == 17) {
                     *(int *)(d + 0x6C) = 1;
                 }
             }
             break;
         case 1: {
-            char *h = hero_globals_base + 0xE1D;
+            char *h = VIA_BASE(g_hero);
             int v = *(int *)(h + 0x2084);
             if (v == 118 || v == 50) {
                 *(int *)(d + 0x6C) = 0;
@@ -86,7 +86,7 @@ void fleet_camera_box_watcher_update(char *moby) {
             found = 0;
             for (i = 0; i < 1; i++) {
                 off = i * 4;
-                if (is_point_inside_clip_volume(hero_globals_base + 0xE9D, *(int *)(d + off))) {
+                if (is_point_inside_clip_volume(VIA_BASE(hero_pos), *(int *)(d + off))) {
                     found = 1;
                     if (*(int *)(d + 0x30) != *(int *)(d + off)) {
                         tgt = *(int *)(d + off);
@@ -116,7 +116,7 @@ void fleet_camera_box_watcher_update(char *moby) {
                     goto skip1;
             }
             if (*(int *)(d + 0xC) > *(int *)(d + 0x38) && tgt != -1 &&
-                ((unsigned int)*(int *)(hero_globals_base + 0x2EA9) < 2 || *(int *)(hero_globals_base + 0x2EA9) == 9) &&
+                ((unsigned int)*(int *)VIA_BASE(hero_control_mode) < 2 || *(int *)VIA_BASE(hero_control_mode) == 9) &&
                 fleet_help_request_gate_state[0] == 0 && fleet_help_request_gate_state[9] == -1 &&
                 gHaveHologuise != 0) {
                 *(int *)(d + 0x38) = scale_ticks(1800);
@@ -127,7 +127,7 @@ void fleet_camera_box_watcher_update(char *moby) {
                 *(int *)(d + 0xC) = 0;
             }
         skip1:
-            if (is_point_inside_clip_volume(hero_globals_base + 0xE9D, *(int *)(d + 0x20)) &&
+            if (is_point_inside_clip_volume(VIA_BASE(hero_pos), *(int *)(d + 0x20)) &&
                 fleet_help_request_gate_state[0] == 0 && fleet_help_request_gate_state[9] == -1 &&
                 gHaveHeliPack[2] == 0) {
                 int w = *(int *)(help_stats_base + 0x761);
@@ -141,7 +141,7 @@ void fleet_camera_box_watcher_update(char *moby) {
             for (i = 0; i < 3; i++) {
                 off = i * 4;
                 q = (int *)(d + 0x20 + off);
-                if (is_point_inside_clip_volume(hero_globals_base + 0xE9D, *q)) {
+                if (is_point_inside_clip_volume(VIA_BASE(hero_pos), *q)) {
                     found = 1;
                     if (*(int *)(d + 0x30) != *q) {
                         tgt = *q;
@@ -149,7 +149,7 @@ void fleet_camera_box_watcher_update(char *moby) {
                     break;
                 }
             }
-            if (!found || (*(int *)(d + 0x2C) += 1, *(int *)(hero_globals_base + 0x2EA1) == 53)) {
+            if (!found || (*(int *)(d + 0x2C) += 1, *(int *)VIA_BASE(hero_current_state) == 53)) {
                 *(int *)(d + 0x2C) = 0;
                 *(int *)(d + 0x30) = -1;
             }
@@ -161,11 +161,11 @@ void fleet_camera_box_watcher_update(char *moby) {
                 *(int *)(d + 0x2C) = 0;
             }
             if (*(int *)(d + 0x58) != 255 &&
-                (help_stats_base + 0xAA35)[*(int *)(d + 0x58) + (g_current_level_index << 4)] == 255) {
+                (VIA_BASE(saved_mission_state))[*(int *)(d + 0x58) + (g_current_level_index << 4)] == 255) {
                 *(unsigned char *)(d + 0x4C) = 1;
             }
             if (*(unsigned char *)(d + 0x4C) == 0 &&
-                is_point_inside_clip_volume(hero_globals_base + 0xE9D, *(int *)(d + 0x3C))) {
+                is_point_inside_clip_volume(VIA_BASE(hero_pos), *(int *)(d + 0x3C))) {
                 clear_active_help_record();
                 if (*(int *)(help_stats_base + 0x7A9) >= 0) {
                     help_request(HELP_TURRETS_DETOUR, 139);

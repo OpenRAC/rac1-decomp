@@ -1,6 +1,6 @@
 /* The US version. The shared one, in src/overlays/shared/hero_steering_and_tilt.c, says what it does. */
 void set_race_camera(void *a, void *b, int c, int d) {
-    char *p = &((struct Hero *)((char *)&hero_globals_base + 0xE1D))->motion.pos;
+    char *p = &((struct Hero *)VIA_BASE(g_hero))->motion.pos;
     char *q;
     qcopy(p, a);
     q = p - 0x80;
@@ -37,5 +37,5 @@ void set_race_camera(void *a, void *b, int c, int d) {
     update_hero_ground_contact_and_surface_slopes();
     if (d)
         init_camera_system();
-    apply_nearest_environment_sample(*(int *)&((struct Hero *)((char *)&hero_globals_base + 0xE1D))->moby);
+    apply_nearest_environment_sample(*(int *)&((struct Hero *)VIA_BASE(g_hero))->moby);
 }

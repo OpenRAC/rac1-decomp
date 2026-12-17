@@ -22,7 +22,7 @@ void GroupClearUpdate(char *m) {
             if (((Moby *)o)->oclass == MOBY_CLASS_TRESSPASSER_PAD || ((Moby *)o)->oclass == 575) {
                 if (((Moby *)o)->state != 4)
                     break;
-                g2 = special_items_base + 0x13B;
+                g2 = VIA_BASE(gSpecialItems);
                 g2[0x35] = 1;
                 Moby_PlaySound_r(0, 0, (struct Moby *)m);
                 ((Moby *)m)->state = 2;

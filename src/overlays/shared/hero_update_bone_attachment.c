@@ -159,9 +159,9 @@ extern unsigned char screen_globals_base[];
 
 /* Show the indexed help prompt when its flag and message are active. */
 void update_enabled_item_tint_from_hero(void) {
-    struct Hero *base = (struct Hero *)(hero_globals_base + 0xE1D);
+    struct Hero *base = (struct Hero *)VIA_BASE(g_hero);
     int index = base->items[0].item_id;
-    if (index >= 0 && *(screen_globals_base + 0x4C6 + index) != 0) {
+    if (index >= 0 && *(VIA_BASE(gold_weapon_purchased) + index) != 0) {
         int first = *(int *)&base->items[0].moby;
         if (first != 0) {
             update_item_tint_from_hero(first, *(int *)&base->moby);

@@ -98,8 +98,11 @@ the whole file.
 ### Fake bases
 
 `hero_globals_base + 0xE1D` is the address of `g_hero`: base plus constant lands on a named global. The bases are labels
-at odd addresses, and they keep an address in a register, as retail does. Use the real global. Keep a base only in a
-function that stops matching without it. `tools/tidy/fake_bases.py` does this file by file.
+at odd addresses, and they keep an address in a register, as retail does. Use the real global.
+`tools/tidy/fake_bases.py` does this file by file.
+
+A function that stops matching without the base writes `VIA_BASE(g_hero)`. `include/via_base.h` has the base and offset
+of each global, and `tools/tidy/via_base.py --write` turns `base + offset` into this form.
 
 ### Assembly stubs
 

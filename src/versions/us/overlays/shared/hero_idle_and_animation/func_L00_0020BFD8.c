@@ -1,6 +1,6 @@
 /* The US version. The shared one, in src/overlays/shared/hero_idle_and_animation.c, says what it does. */
 void apply_hero_selected_flags_and_state_transitions(void) {
-    char *g = (char *)hero_globals_base + 0xE1D;
+    char *g = (char *)VIA_BASE(g_hero);
     unsigned char keep = *(unsigned char *)(g + 0x12ED);
     int s = *(short *)(g + 0x12E0);
     FastMemZero16(g + 0x12E0, 16);
@@ -22,27 +22,27 @@ void apply_hero_selected_flags_and_state_transitions(void) {
         }
     }
     if (s == 14) {
-        struct Hero *g = (struct Hero *)((char *)hero_globals_base + 0xE1D);
+        struct Hero *g = (struct Hero *)VIA_BASE(g_hero);
         g->base_condition = 1;
         g->water_depth = 0.2f;
         g->water_surface_z = g->ground_z.f + 0.2f;
     }
     if (s == 0) {
-        struct Hero *g = (struct Hero *)((char *)hero_globals_base + 0xE1D);
+        struct Hero *g = (struct Hero *)VIA_BASE(g_hero);
         float d = g->water_surface_z - g->ground_z.f;
         g->water_depth = d;
         if (d < 0.85f && 0.25f < d) {
             g->wading = 1;
         }
-        g = (struct Hero *)((char *)hero_globals_base + 0xE1D);
+        g = (struct Hero *)VIA_BASE(g_hero);
         g->base_condition = 1;
     }
     if (s == 3) {
-        struct Hero *g = (struct Hero *)((char *)hero_globals_base + 0xE1D);
+        struct Hero *g = (struct Hero *)VIA_BASE(g_hero);
         g->selector_3 = 1;
     }
     if (g_current_level_index_m == LEVEL_GEMLIK) {
-        struct Hero *g = (struct Hero *)((char *)hero_globals_base + 0xE1D);
+        struct Hero *g = (struct Hero *)VIA_BASE(g_hero);
         if (g->state.current != HERO_STATE_HEIGHT_OR_TIMEOUT_RESPAWN_WAIT) {
             if (coll_sphere(g->capsule_radius + 0.03f, &g->motion.body_center, 2, 0)) {
                 if (CollType() == 11) {
@@ -53,43 +53,43 @@ void apply_hero_selected_flags_and_state_transitions(void) {
         }
     }
     if (s == 11) {
-        struct Hero *g = (struct Hero *)((char *)hero_globals_base + 0xE1D);
+        struct Hero *g = (struct Hero *)VIA_BASE(g_hero);
         g->selector_11 = 1;
     }
     if (s == 2) {
-        struct Hero *g = (struct Hero *)((char *)hero_globals_base + 0xE1D);
+        struct Hero *g = (struct Hero *)VIA_BASE(g_hero);
         g->on_magnet_ground = 1;
     }
     if (s == 4) {
-        struct Hero *g = (struct Hero *)((char *)hero_globals_base + 0xE1D);
+        struct Hero *g = (struct Hero *)VIA_BASE(g_hero);
         g->selector_4 = 1;
     }
     if (s == 7) {
-        struct Hero *g = (struct Hero *)((char *)hero_globals_base + 0xE1D);
+        struct Hero *g = (struct Hero *)VIA_BASE(g_hero);
         g->on_ice_ground = 1;
     }
     if (s == 13) {
-        struct Hero *g = (struct Hero *)((char *)hero_globals_base + 0xE1D);
+        struct Hero *g = (struct Hero *)VIA_BASE(g_hero);
         g->selector_13 = 1;
     }
     if (s == 1) {
-        struct Hero *g = (struct Hero *)((char *)hero_globals_base + 0xE1D);
+        struct Hero *g = (struct Hero *)VIA_BASE(g_hero);
         g->selector_1 = 1;
     }
     if (s == 8) {
-        struct Hero *g = (struct Hero *)((char *)hero_globals_base + 0xE1D);
+        struct Hero *g = (struct Hero *)VIA_BASE(g_hero);
         g->on_slip_ground = 1;
     }
     if (s == 9) {
-        struct Hero *g = (struct Hero *)((char *)hero_globals_base + 0xE1D);
+        struct Hero *g = (struct Hero *)VIA_BASE(g_hero);
         g->unk12EE = 1;
     }
     if (s == 12) {
-        struct Hero *g = (struct Hero *)((char *)hero_globals_base + 0xE1D);
+        struct Hero *g = (struct Hero *)VIA_BASE(g_hero);
         g->on_slip_ground = 1;
     }
     {
-        struct Hero *g = (struct Hero *)((char *)hero_globals_base + 0xE1D);
+        struct Hero *g = (struct Hero *)VIA_BASE(g_hero);
         if (g->selector_4 != 0 && g->grounded_frames != 0) {
             int v = g->state.control_mode;
             if (v != 16 && v != 20 && v != 7) {
@@ -99,14 +99,14 @@ void apply_hero_selected_flags_and_state_transitions(void) {
         }
     }
     {
-        char *g = (char *)hero_globals_base + 0xE1D;
+        char *g = (char *)VIA_BASE(g_hero);
         if (*(unsigned char *)(g + 0x12E5) != 0) {
             if (*(int *)(g + 0x300) != 0 && *(unsigned char *)(g + 0x20A4) == 1 && *(int *)(g + 0x2084) != 125) {
                 HeroEnterMoveState(125, 1);
                 return;
             }
             {
-                struct Hero *g = (struct Hero *)((char *)hero_globals_base + 0xE1D);
+                struct Hero *g = (struct Hero *)VIA_BASE(g_hero);
                 if (g->selector_1 != 0) {
                     if (g->grounded_frames != 0) {
                         if (!(g->state.current == 60 && g->past_jump_apex == 0)) {
@@ -124,7 +124,7 @@ void apply_hero_selected_flags_and_state_transitions(void) {
         }
     }
     {
-        struct Hero *g = (struct Hero *)((char *)hero_globals_base + 0xE1D);
+        struct Hero *g = (struct Hero *)VIA_BASE(g_hero);
         if (g->selector_13 != 0 && g->state.current != HERO_STATE_SINK) {
             if (absolute_float(g->water_surface_z - (g->motion.pos.f[2] + 0.25f)) < 1.0f &&
                 g->water_surface_z - g->motion.pos.f[2] > 0.0f && g->motion.displacement.f[2] < 0.0f) {
@@ -135,7 +135,7 @@ void apply_hero_selected_flags_and_state_transitions(void) {
         }
     }
     {
-        struct Hero *g = (struct Hero *)((char *)hero_globals_base + 0xE1D);
+        struct Hero *g = (struct Hero *)VIA_BASE(g_hero);
         if (g->selector_3 != 0 && g->state.current != HERO_STATE_WAIT_FOR_JUMP_OR_RESPAWN &&
             g->state.current != HERO_STATE_HEIGHT_OR_TIMEOUT_RESPAWN_WAIT) {
             if (absolute_float(g->sink_surface_z - (g->motion.pos.f[2] + 0.25f)) < 1.0f &&
@@ -154,7 +154,7 @@ void apply_hero_selected_flags_and_state_transitions(void) {
         }
     }
     {
-        struct Hero *g = (struct Hero *)((char *)hero_globals_base + 0xE1D);
+        struct Hero *g = (struct Hero *)VIA_BASE(g_hero);
         if (g->selector_11 != 0 && g->state.current != HERO_STATE_HEIGHT_OR_TIMEOUT_RESPAWN_WAIT) {
             if (absolute_float(g->sink_surface_z - (g->motion.pos.f[2] + 0.25f)) < 1.0f &&
                 g->sink_surface_z - g->motion.pos.f[2] > 0.0f && g->motion.displacement.f[2] < 0.0f) {

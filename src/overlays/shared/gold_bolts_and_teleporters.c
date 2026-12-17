@@ -1585,7 +1585,7 @@ extern unsigned char help_stats_base[] NOT_SDA;
 void activate_teleporter_and_record_state(char *moby) {
     int d = g_current_level_index_c << 8;
     unsigned char t;
-    *(int *)(help_stats_base + 0xAB75 + (((short)*(unsigned short *)(moby + 0xB2) >> 5) * 4 + d)) |=
+    *(int *)(VIA_BASE(level_moby_killed) + (((short)*(unsigned short *)(moby + 0xB2) >> 5) * 4 + d)) |=
         1 << (*(unsigned short *)(moby + 0xB2) & 0x1F);
     moby_killed[(short)*(unsigned short *)(moby + 0xB2) >> 5] |= 1 << (*(unsigned short *)(moby + 0xB2) & 0x1F);
     t = *(unsigned char *)(moby + 0x21);
@@ -1619,7 +1619,7 @@ void TeleporterPadUpdate(char *moby) {
     struct TeleporterVars *data = (struct TeleporterVars *)((Moby *)moby)->pvars;
     int active = 0;
     if (novalis_checkpoint_level_state.collected[(short)((Moby *)moby)->save_id] != 0 ||
-        (*(int *)(help_stats_base + 0xAB75 +
+        (*(int *)(VIA_BASE(level_moby_killed) +
                   (((short)((Moby *)moby)->save_id >> 5) * 4 + (g_current_level_index_c << 8))) >>
          (((Moby *)moby)->save_id & 0x1F)) &
             1) {
@@ -2713,7 +2713,7 @@ void sandmouse_update(Moby *m) {
                 qcopy(&m->pos, &LNK(p->link)->pos);
                 m->pos.z += 0.02f;
                 if (novalis_checkpoint_level_state.collected[(short)m->save_id] != 0 ||
-                    (*(int *)(help_stats_base + 0xAB75 +
+                    (*(int *)(VIA_BASE(level_moby_killed) +
                               (((short)m->save_id >> 5) * 4 + (g_current_level_index << 8))) >>
                      (m->save_id & 0x1F)) &
                         1) {

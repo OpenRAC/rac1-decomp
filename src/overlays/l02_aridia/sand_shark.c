@@ -2549,8 +2549,8 @@ void transport_pod_update(unsigned char *moby) {
             snap_transport_pod_rails_to_offsets((char *)moby);
             break;
         case TRANSPORT_POD_WAIT_FOR_GEAR_MOVEMENT_TRIGGER:
-            if (((unsigned char *)help_stats_base +
-                 0xAA35)[((struct Moby *)moby)->mission + (g_current_level_index << 4)] == 255) {
+            if (((unsigned char *)VIA_BASE(
+                    saved_mission_state))[((struct Moby *)moby)->mission + (g_current_level_index << 4)] == 255) {
                 transport_pod_vars->timer = scale_ticks(30);
                 moby[0x20] = 2;
             }
@@ -2617,9 +2617,9 @@ void transport_pod_update(unsigned char *moby) {
                 ((struct Moby *)moby)->command = 0;
                 moby[0x20] = 3;
                 Moby_PlaySound(1, 0, (int)moby);
-            } else if (((struct Hero *)(hero_globals_base + 0xE1D))->ground_moby == (struct Moby *)moby &&
-                       ((struct Hero *)(hero_globals_base + 0xE1D))->air_frames.s == 0 &&
-                       ((struct Hero *)(hero_globals_base + 0xE1D))->vehicle_mode == 0) {
+            } else if (((struct Hero *)VIA_BASE(g_hero))->ground_moby == (struct Moby *)moby &&
+                       ((struct Hero *)VIA_BASE(g_hero))->air_frames.s == 0 &&
+                       ((struct Hero *)VIA_BASE(g_hero))->vehicle_mode == 0) {
                 qcopy(b, moby + 0x10);
                 b[2] += 2.0f;
                 if (((struct Moby *)moby)->command == 0) {
@@ -2773,7 +2773,7 @@ void transport_pod_update(unsigned char *moby) {
             }
             break;
         case TRANSPORT_POD_WAIT_FOR_RIDER_TO_LEAVE:
-            if ((unsigned char *)((struct Hero *)(hero_globals_base + 0xE1D))->ground_moby != moby) {
+            if ((unsigned char *)((struct Hero *)VIA_BASE(g_hero))->ground_moby != moby) {
                 moby[0x20] = 5;
             }
             break;

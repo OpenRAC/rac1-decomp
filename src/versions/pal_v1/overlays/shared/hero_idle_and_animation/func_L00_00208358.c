@@ -5,15 +5,14 @@ void draw_hero_glow_quads(void) {
     float f;
     float u;
     if (cinematic_mode == 2 || cinematic_mode == 6) {
-        for (i = 0; i < ((Hero *)(hero_globals_base + 0xE1D))->draw_queue_count; i++) {
-            draw_offset_textured_effect_quad(&((Hero *)(hero_globals_base + 0xE1D))->draw_queue_vec[i],
-                                             ((Hero *)(hero_globals_base + 0xE1D))->draw_queue_val[i],
-                                             ((Hero *)(hero_globals_base + 0xE1D))->draw_queue_f0[i],
-                                             ((Hero *)(hero_globals_base + 0xE1D))->draw_queue_f1[i]);
+        for (i = 0; i < ((Hero *)VIA_BASE(g_hero))->draw_queue_count; i++) {
+            draw_offset_textured_effect_quad(
+                &((Hero *)VIA_BASE(g_hero))->draw_queue_vec[i], ((Hero *)VIA_BASE(g_hero))->draw_queue_val[i],
+                ((Hero *)VIA_BASE(g_hero))->draw_queue_f0[i], ((Hero *)VIA_BASE(g_hero))->draw_queue_f1[i]);
         }
         return;
     }
-    g = (Hero *)(hero_globals_base + 0xE1D);
+    g = (Hero *)VIA_BASE(g_hero);
     if (g->vehicle_mode == 3) {
         int v = g->unk22E4;
         Vec4 *q = g->unk1D50;
@@ -32,11 +31,10 @@ void draw_hero_glow_quads(void) {
             draw_offset_textured_effect_quad(&g->unk1D50[3], 0x280000C0, 0.057f, 0.08f);
             g->unk1D50[3].f[2] = g->unk1D50[3].f[2] - u;
         }
-        for (i = 0; i < ((Hero *)(hero_globals_base + 0xE1D))->draw_queue_count; i++) {
-            draw_offset_textured_effect_quad(&((Hero *)(hero_globals_base + 0xE1D))->draw_queue_vec[i],
-                                             ((Hero *)(hero_globals_base + 0xE1D))->draw_queue_val[i],
-                                             ((Hero *)(hero_globals_base + 0xE1D))->draw_queue_f0[i],
-                                             ((Hero *)(hero_globals_base + 0xE1D))->draw_queue_f1[i]);
+        for (i = 0; i < ((Hero *)VIA_BASE(g_hero))->draw_queue_count; i++) {
+            draw_offset_textured_effect_quad(
+                &((Hero *)VIA_BASE(g_hero))->draw_queue_vec[i], ((Hero *)VIA_BASE(g_hero))->draw_queue_val[i],
+                ((Hero *)VIA_BASE(g_hero))->draw_queue_f0[i], ((Hero *)VIA_BASE(g_hero))->draw_queue_f1[i]);
         }
         return;
     }
@@ -59,7 +57,7 @@ void draw_hero_glow_quads(void) {
         }
         ApproachValue((float *)(hero_globals_base + 0x2449), f, frame_scale * 0.003f);
         {
-            Hero *h = (Hero *)(hero_globals_base + 0xE1D);
+            Hero *h = (Hero *)VIA_BASE(g_hero);
             draw_offset_textured_effect_quad(&h->unk1D50[3], h->unk2300, h->unk162C, 0.08f);
         }
     }

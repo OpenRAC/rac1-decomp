@@ -1111,7 +1111,7 @@ void HelicopterGunshipUpdate(HMob49_2CDDC8 *m) {
                 child->animation = 0;
                 child->flags &= 0xFFBE;
             }
-            if ((help_stats_base + 0xAA35)[m->persistent + (g_current_level_index_r << 4)] != 255 &&
+            if ((VIA_BASE(saved_mission_state))[m->persistent + (g_current_level_index_r << 4)] != 255 &&
                 d->activation_path != -1 && d->activation_region != -1) {
                 HPath49_2CDDC8 *path = paths[d->activation_path];
                 int i;
@@ -1128,8 +1128,7 @@ void HelicopterGunshipUpdate(HMob49_2CDDC8 *m) {
             HPath49_2CDDC8 *path = kerwan_paths_r[d->activation_path];
             float progress, distance, step, limit, angle;
             if (d->activation_region != -1 &&
-                !is_point_inside_clip_volume(&((struct Hero *)((char *)&hero_globals_base + 0xE1D))->motion.pos,
-                                             d->activation_region))
+                !is_point_inside_clip_volume(&((struct Hero *)VIA_BASE(g_hero))->motion.pos, d->activation_region))
                 break;
             d->activation_region = -1;
             find_nearest_path_point(path, m->position, w.projected, &w.segment_a, &w.fraction_a, 0, 999.0f, 5.0f, 0.0f);
@@ -1454,7 +1453,7 @@ void HelicopterGunshipUpdate(HMob49_2CDDC8 *m) {
             DetachManipulator(m, d->gun_yaw_matrix);
             DetachManipulator(m, d->gun_pitch_matrix);
             if (d->sound != -1) {
-                unsigned char *audio = (unsigned char *)(hero_globals_base + 0x1D + d->sound * 112);
+                unsigned char *audio = (unsigned char *)(VIA_BASE(voice_pool) + d->sound * 112);
                 if (*(HMob49_2CDDC8 **)(audio + 0x88) == m && audio[0x74])
                     Sound_StopSlot(d->sound);
             }

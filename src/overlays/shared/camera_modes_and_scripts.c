@@ -1410,14 +1410,14 @@ void volume_camera_swing(char *arg) {
         orbit->height = params->height;
         target->look_height = params->offset_scale;
         qcopy(&state->orbit.eased_offset, &orbit->offset);
-        FastVecScale(dir, (hero_globals_base + 0x10AD), -orbit->height);
+        FastVecScale(dir, (VIA_BASE(hero_gravity_dir)), -orbit->height);
         pos = &rec->pos;
-        FastVecAdd(&state->target.origin, (hero_globals_base + 0xE9D), dir);
+        FastVecAdd(&state->target.origin, (VIA_BASE(hero_pos)), dir);
         FastVecAdd(pos, &state->target.origin, &orbit->offset);
-        FastVecScale(dir, (hero_globals_base + 0x10AD), -target->look_height);
-        FastVecAdd(&state->target.look, (hero_globals_base + 0xE9D), dir);
+        FastVecScale(dir, (VIA_BASE(hero_gravity_dir)), -target->look_height);
+        FastVecAdd(&state->target.look, (VIA_BASE(hero_pos)), dir);
         qcopy(&state->target.eased_look, &state->target.look);
-        qcopy(&target->pos, (hero_globals_base + 0xE9D));
+        qcopy(&target->pos, (VIA_BASE(hero_pos)));
         qcopy(&state->target.eased, &target->pos);
         qcopy(&state->eye, pos);
         qcopy(&state->collision.eye, pos);
@@ -1862,7 +1862,7 @@ void update_sound_emitter_playback_at_random_position(char *m) {
         return;
     if (!(absolute_float(transformed_reference_position_delta.f[2]) <= absolute_float(b.f[2]) + 1.0f))
         return;
-    sound_slot_entry = (SoundSlot *)((u8 *)hero_globals_base + 0x1D + playback_state->h * 112);
+    sound_slot_entry = (SoundSlot *)((u8 *)VIA_BASE(voice_pool) + playback_state->h * 112);
     if (sound_slot_entry->owner == m && sound_slot_entry->flag74 != 0)
         return;
     if (fast_dec_timer(&playback_state->timer)) {
@@ -1874,7 +1874,7 @@ void update_sound_emitter_playback_at_random_position(char *m) {
             p = r.f;
             transform_vector_by_basis(p, p, ((SoundEmitter *)m)->basis);
             FastVecAdd(p, p, ((SoundEmitter *)m)->pos);
-            qcopy(((SoundSlot *)((u8 *)hero_globals_base + 0x1D + playback_state->h * 112))->pos, p);
+            qcopy(((SoundSlot *)((u8 *)VIA_BASE(voice_pool) + playback_state->h * 112))->pos, p);
         }
         if (playback_state->hi > 0) {
             int t = random_integer_below(playback_state->hi - playback_state->lo);

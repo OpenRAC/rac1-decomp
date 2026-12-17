@@ -1706,8 +1706,7 @@ void platform_664_update(Moby *moby) {
         data->init = 1;
         data->baseZ = (*(Vec4A *)&moby->pos).z;
     }
-    if (((Hero *)(hero_globals_base + 0xE1D))->air_frames.s == 0 &&
-        ((int)((Hero *)(hero_globals_base + 0xE1D))->ground_moby) == (int)moby) {
+    if (((Hero *)VIA_BASE(g_hero))->air_frames.s == 0 && ((int)((Hero *)VIA_BASE(g_hero))->ground_moby) == (int)moby) {
         if (data->timer == 0) {
             Moby_PlaySound_r2(0, 0, moby);
         }
@@ -1719,7 +1718,7 @@ void platform_664_update(Moby *moby) {
         float a, b, y;
         float deg;
         fast_dec_timer_r3(&data->timer);
-        FastVecSub(&rel, hero_globals_base + 0xE9D, &(*(Vec4A *)&moby->pos));
+        FastVecSub(&rel, VIA_BASE(hero_pos), &(*(Vec4A *)&moby->pos));
         deg = 0.01745329238474369f;
         a = FastVecDot(&rel, &(*(Vec4A *)&moby->rot_row0));
         b = FastVecDot(&rel, &(*(Vec4A *)&moby->rot_row1));
@@ -1735,10 +1734,10 @@ void platform_664_update(Moby *moby) {
         if (low < z0 && (*(Vec4A *)&moby->pos).z <= low) {
             Moby_PlaySound_r2(1, 0, moby);
         }
-        reorient_position_about_pivot(hero_globals_base + 0xE9D, &out, &(*(Vec4A *)&moby->pos), &ang, &data->ang);
-        FastVecSub(hero_globals_base + 0xE9D + 0x70, &out, hero_globals_base + 0xE9D);
-        ((Hero *)(hero_globals_base + 0xE1D))->motion.platform_delta.f[2] =
-            ((Hero *)(hero_globals_base + 0xE1D))->motion.platform_delta.f[2] + ((*(Vec4A *)&moby->pos).z - pos.z);
+        reorient_position_about_pivot(VIA_BASE(hero_pos), &out, &(*(Vec4A *)&moby->pos), &ang, &data->ang);
+        FastVecSub(VIA_BASE(hero_pos) + 0x70, &out, VIA_BASE(hero_pos));
+        ((Hero *)VIA_BASE(g_hero))->motion.platform_delta.f[2] =
+            ((Hero *)VIA_BASE(g_hero))->motion.platform_delta.f[2] + ((*(Vec4A *)&moby->pos).z - pos.z);
     } else {
         float deg = 0.01745329238474369f;
         spring_angle(&data->ang.x, 0.0f, &data->angvel.x, 0, D_L09_00161A90_2F9A50 * deg * g_frame_time_sq_r,
@@ -3026,8 +3025,8 @@ void floating_ship_piece_update(char *moby) {
             moby[0x20] = 2;
             break;
         case 2:
-            if (((Hero *)(hero_globals_base + 0xE1D))->air_frames.s == 0 &&
-                ((char *)((Hero *)(hero_globals_base + 0xE1D))->ground_moby) == moby) {
+            if (((Hero *)VIA_BASE(g_hero))->air_frames.s == 0 &&
+                ((char *)((Hero *)VIA_BASE(g_hero))->ground_moby) == moby) {
                 if (data->timer == 0) {
                     Moby_PlaySound_r4(0, 0, moby);
                 }
@@ -3040,7 +3039,7 @@ void floating_ship_piece_update(char *moby) {
                 float e44;
                 float a2;
                 fast_dec_timer_r4(&data->timer);
-                FastVecSub(v2, hero_globals_base + 0xE9D, moby + 0x10);
+                FastVecSub(v2, VIA_BASE(hero_pos), moby + 0x10);
                 k = 0.0174532924f;
                 dot1 = FastVecDot(v2, moby + 0xC0);
                 dot2 = FastVecDot(v2, moby + 0xD0);
@@ -3057,10 +3056,10 @@ void floating_ship_piece_update(char *moby) {
                 if (f24 < f25 && f2 <= f24) {
                     Moby_PlaySound_r4(1, 0, moby);
                 }
-                reorient_position_about_pivot(hero_globals_base + 0xE9D, v5, moby + 0x10, v3, &data->rot);
-                FastVecSub(hero_globals_base + 0xE9D + 0x70, v5, hero_globals_base + 0xE9D);
-                ((Hero *)(hero_globals_base + 0xE1D))->motion.platform_delta.f[2] =
-                    ((Hero *)(hero_globals_base + 0xE1D))->motion.platform_delta.f[2] + (((Moby *)moby)->pos.z - v4[2]);
+                reorient_position_about_pivot(VIA_BASE(hero_pos), v5, moby + 0x10, v3, &data->rot);
+                FastVecSub(VIA_BASE(hero_pos) + 0x70, v5, VIA_BASE(hero_pos));
+                ((Hero *)VIA_BASE(g_hero))->motion.platform_delta.f[2] =
+                    ((Hero *)VIA_BASE(g_hero))->motion.platform_delta.f[2] + (((Moby *)moby)->pos.z - v4[2]);
             } else {
                 float r;
                 ((Mpos *)moby)->z = ((Mpos *)moby)->z +

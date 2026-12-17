@@ -1595,7 +1595,7 @@ void linked_moby_rotation_update(RotMoby *m) {
     struct Moby *linked;
 
     if (moby->mission != 255) {
-        if ((help_stats_base + 0xAA35)[moby->mission + (g_current_level_index_r << 4)] != 255) {
+        if ((VIA_BASE(saved_mission_state))[moby->mission + (g_current_level_index_r << 4)] != 255) {
         } else {
             data->link = -1;
         }

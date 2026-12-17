@@ -619,7 +619,8 @@ void qwarks_starfighter_update(QwarksStarfighterPart388 *moby) {
     switch (moby->state) {
         case STARFIGHTER_STATE_INITIALIZE: {
             int j;
-            if (moby->bB0 != 255 && *(help_stats_base + 0xAA35 + (moby->bB0 + (g_current_level_index << 4))) == 255) {
+            if (moby->bB0 != 255 &&
+                *(VIA_BASE(saved_mission_state) + (moby->bB0 + (g_current_level_index << 4))) == 255) {
                 DeleteMoby(moby);
                 return;
             }
@@ -667,7 +668,7 @@ void qwarks_starfighter_update(QwarksStarfighterPart388 *moby) {
             break;
         }
         case STARFIGHTER_STATE_WAIT_FOR_HERO_SHIP: {
-            Hero *hero = (Hero *)(hero_globals_base + 0xE1D);
+            Hero *hero = (Hero *)VIA_BASE(g_hero);
             if (hero->state.current == 50 && ((QwarksStarfighterPart388 *)hero->ship_moby) != 0) {
                 moby->flags &= 0xFFBE;
                 moby->i94 = ((struct MobyClass *)moby->cls)->collision;
@@ -699,7 +700,7 @@ void qwarks_starfighter_update(QwarksStarfighterPart388 *moby) {
         }
         case STARFIGHTER_STATE_FOLLOW_INITIAL_PATH: {
             {
-                Hero *hero = (Hero *)(hero_globals_base + 0xE1D);
+                Hero *hero = (Hero *)VIA_BASE(g_hero);
                 if (((QwarksStarfighterPart388 *)hero->ship_moby) != 0 &&
                     ((QwarksStarfighterPart388 *)hero->ship_moby)->cls_id == 69) {
                     ((QwarksStarfighterPart388 *)hero->ship_moby)->bBC = 0;
@@ -710,7 +711,7 @@ void qwarks_starfighter_update(QwarksStarfighterPart388 *moby) {
                                                   (data->s24 << 4) | 0xF);
             data->fAC += (g_frame_time * 42.0f - data->fAC) * 0.1f;
             if (advance_moby_along_selected_path(moby, data, 0, 1) != 0) {
-                Hero *hero = (Hero *)(hero_globals_base + 0xE1D);
+                Hero *hero = (Hero *)VIA_BASE(g_hero);
                 char *ship;
                 moby->bBC = 1;
                 ship = (char *)((QwarksStarfighterPart388 *)hero->ship_moby)->d;
@@ -737,7 +738,7 @@ void qwarks_starfighter_update(QwarksStarfighterPart388 *moby) {
                                                   (int)((char *)draw_segmented_hud_meter_base + 0x20), (int)&data->i108,
                                                   (data->s24 << 4) | 0xF);
             {
-                Hero *hero = (Hero *)(hero_globals_base + 0xE1D);
+                Hero *hero = (Hero *)VIA_BASE(g_hero);
                 if (((QwarksStarfighterPart388 *)hero->ship_moby) != 0 &&
                     ((QwarksStarfighterPart388 *)hero->ship_moby)->cls_id == 69) {
                     ((QwarksStarfighterPart388 *)hero->ship_moby)->bBC = 0;
@@ -773,8 +774,7 @@ void qwarks_starfighter_update(QwarksStarfighterPart388 *moby) {
                                                   (data->s24 << 4) | 0xF);
             update_qwarks_starfighter_attack_commands(moby, data);
             moby_point_position(moby, 19, joint);
-            hero_distance =
-                fast_vec_dist(data->v80, &((struct Hero *)((char *)&hero_globals_base + 0xE1D))->motion.pos);
+            hero_distance = fast_vec_dist(data->v80, &((struct Hero *)VIA_BASE(g_hero))->motion.pos);
             if (data->snd11C != -1) {
                 SoundVoice *voice = (SoundVoice *)(hero_globals_base_snd + 0x1D + data->snd11C * 112);
                 if (voice->moby == moby && voice->active != 0)
@@ -785,7 +785,7 @@ void qwarks_starfighter_update(QwarksStarfighterPart388 *moby) {
         have11C:
             if (data->bFF == 0) {
                 {
-                    Hero *hero = (Hero *)(hero_globals_base + 0xE1D);
+                    Hero *hero = (Hero *)VIA_BASE(g_hero);
                     if (((QwarksStarfighterPart388 *)hero->ship_moby) != 0 &&
                         ((QwarksStarfighterPart388 *)hero->ship_moby)->cls_id == 69) {
                         ((QwarksStarfighterPart388 *)hero->ship_moby)->bBC = 0;
@@ -793,11 +793,11 @@ void qwarks_starfighter_update(QwarksStarfighterPart388 *moby) {
                 }
                 data->fAC += (g_frame_time * 30.0f - data->fAC) * 0.1f;
                 if (g_frame_time * 40.0f < hero_distance) {
-                    FastVecSub(offset, &((struct Hero *)((char *)&hero_globals_base + 0xE1D))->motion.pos, data->v80);
+                    FastVecSub(offset, &((struct Hero *)VIA_BASE(g_hero))->motion.pos, data->v80);
                     vec_scale_to_length(offset, offset, g_frame_time * 40.0f);
                     FastVecAdd(data->v80, data->v80, offset);
                 } else {
-                    qcopy(offset, &((struct Hero *)((char *)&hero_globals_base + 0xE1D))->motion.pos);
+                    qcopy(offset, &((struct Hero *)VIA_BASE(g_hero))->motion.pos);
                     data->iF8 = scale_ticks(120);
                     if (!(data->h138 & 4)) {
                         if (queue_starfighter_voice_line(moby, data, 23, 4) != 0) {
@@ -838,13 +838,12 @@ void qwarks_starfighter_update(QwarksStarfighterPart388 *moby) {
                     STUB_printf(qwarks_starfighter_tractor_offscreen_abort_message);
                     data->i100 = 0;
                 }
-                if (fast_vec_dist(ray_start, &((struct Hero *)((char *)&hero_globals_base + 0xE1D))->motion.pos) >
-                    100.0f) {
+                if (fast_vec_dist(ray_start, &((struct Hero *)VIA_BASE(g_hero))->motion.pos) > 100.0f) {
                     STUB_printf(starfighter_target_too_far_msg);
                     data->i100 = 0;
                 }
             } else {
-                Hero *hero = (Hero *)(hero_globals_base + 0xE1D);
+                Hero *hero = (Hero *)VIA_BASE(g_hero);
                 float yaw, pitch, distance;
                 yaw = fast_atan2(hero->motion.pos.f[0] - moby->pos[0], hero->motion.pos.f[1] - moby->pos[1]);
                 pitch =
@@ -855,20 +854,20 @@ void qwarks_starfighter_update(QwarksStarfighterPart388 *moby) {
                     ((QwarksStarfighterPart388 *)hero->ship_moby)->bBC = 1;
                 }
                 data->fAC *= 0.8f;
-                fast_vec_dist(moby->pos, &((struct Hero *)((char *)&hero_globals_base + 0xE1D))->motion.pos);
+                fast_vec_dist(moby->pos, &((struct Hero *)VIA_BASE(g_hero))->motion.pos);
                 moby_point_position(moby, 19, probe);
                 FastVecSub(ray_start, data->v80, probe);
                 vec_scale_to_length(ray_start, ray_start, 30.0f);
                 FastVecAdd(ray_start, ray_start, probe);
                 FastVecSub(offset, ray_start, data->v80);
-                distance = fast_vec_dist(ray_start, &((struct Hero *)((char *)&hero_globals_base + 0xE1D))->motion.pos);
+                distance = fast_vec_dist(ray_start, &((struct Hero *)VIA_BASE(g_hero))->motion.pos);
                 if (distance != 30.0f) {
                     vec_scale_to_length(offset, offset,
                                         (g_frame_time * 15.0f < distance) ? g_frame_time * 15.0f : distance);
                     FastVecAdd(data->v80, data->v80, offset);
                 }
                 {
-                    Hero *hero = (Hero *)(hero_globals_base + 0xE1D);
+                    Hero *hero = (Hero *)VIA_BASE(g_hero);
                     if (((QwarksStarfighterPart388 *)hero->ship_moby) != 0) {
                         QwarksStarfighterPart388 *ship_moby = (QwarksStarfighterPart388 *)hero->ship_moby;
                         char *ship;
@@ -903,7 +902,7 @@ void qwarks_starfighter_update(QwarksStarfighterPart388 *moby) {
                 StepColorFade(moby, (char *)data + 0x60);
             }
             {
-                Hero *hero = (Hero *)(hero_globals_base + 0xE1D);
+                Hero *hero = (Hero *)VIA_BASE(g_hero);
                 if (FastDiffRots(moby->rot[2], fast_atan2(hero->motion.pos.f[0] - moby->pos[0],
                                                           hero->motion.pos.f[1] - moby->pos[1])) < 1.0471976f) {
                     AddDrawCallback(draw_starfighter_tractor_beam, moby);
@@ -913,14 +912,12 @@ void qwarks_starfighter_update(QwarksStarfighterPart388 *moby) {
         }
         case STARFIGHTER_STATE_OWNER_UNAVAILABLE: {
             char *q;
-            if (*(QwarksStarfighterPart388 **)&((struct Hero *)((char *)&hero_globals_base + 0xE1D))->ship_moby != 0 &&
-                (*(QwarksStarfighterPart388 **)&((struct Hero *)((char *)&hero_globals_base + 0xE1D))->ship_moby)
-                        ->cls_id == 69) {
-                (*(QwarksStarfighterPart388 **)&((struct Hero *)((char *)&hero_globals_base + 0xE1D))->ship_moby)->bBC =
-                    0;
+            if (*(QwarksStarfighterPart388 **)&((struct Hero *)VIA_BASE(g_hero))->ship_moby != 0 &&
+                (*(QwarksStarfighterPart388 **)&((struct Hero *)VIA_BASE(g_hero))->ship_moby)->cls_id == 69) {
+                (*(QwarksStarfighterPart388 **)&((struct Hero *)VIA_BASE(g_hero))->ship_moby)->bBC = 0;
             }
             advance_moby_along_selected_path(moby, data, data->b13B, 1);
-            q = (char *)help_stats_base + 0x100B5;
+            q = (char *)VIA_BASE(cd_read_state);
             if (*(int *)(q + 0x50) == 0) {
                 int line = *(int *)(q + 0x1C);
                 if (line == -1 && (short)data->h138 <= 0) {
@@ -936,11 +933,9 @@ void qwarks_starfighter_update(QwarksStarfighterPart388 *moby) {
         }
         case STARFIGHTER_STATE_DEATH_FLIGHT: {
             float target_yaw, target_pitch;
-            if (*(QwarksStarfighterPart388 **)&((struct Hero *)((char *)&hero_globals_base + 0xE1D))->ship_moby != 0 &&
-                (*(QwarksStarfighterPart388 **)&((struct Hero *)((char *)&hero_globals_base + 0xE1D))->ship_moby)
-                        ->cls_id == 69) {
-                (*(QwarksStarfighterPart388 **)&((struct Hero *)((char *)&hero_globals_base + 0xE1D))->ship_moby)->bBC =
-                    0;
+            if (*(QwarksStarfighterPart388 **)&((struct Hero *)VIA_BASE(g_hero))->ship_moby != 0 &&
+                (*(QwarksStarfighterPart388 **)&((struct Hero *)VIA_BASE(g_hero))->ship_moby)->cls_id == 69) {
+                (*(QwarksStarfighterPart388 **)&((struct Hero *)VIA_BASE(g_hero))->ship_moby)->bBC = 0;
             }
             if (data->iF8 == 1) {
                 detach_moby_joint_attachment(moby, data, 8);
@@ -991,7 +986,7 @@ void qwarks_starfighter_update(QwarksStarfighterPart388 *moby) {
             }
             emit_randomized_moby_joint_effects(moby, data);
             {
-                char *dialog = (char *)help_stats_base + 0x100B5;
+                char *dialog = (char *)VIA_BASE(cd_read_state);
                 if (*(int *)(dialog + 0x50) == 0 && *(int *)(dialog + 0x1C) == -1) {
                     if (data->iF8 < scale_ticks(420) && data->i13C < 0) {
                         if (queue_starfighter_voice_line(moby, data, 35, 1) != 0) {
@@ -1007,11 +1002,9 @@ void qwarks_starfighter_update(QwarksStarfighterPart388 *moby) {
         }
         case STARFIGHTER_STATE_EXPLODE_AND_REMOVE: {
             char *view;
-            if (*(QwarksStarfighterPart388 **)&((struct Hero *)((char *)&hero_globals_base + 0xE1D))->ship_moby != 0 &&
-                (*(QwarksStarfighterPart388 **)&((struct Hero *)((char *)&hero_globals_base + 0xE1D))->ship_moby)
-                        ->cls_id == 69) {
-                (*(QwarksStarfighterPart388 **)&((struct Hero *)((char *)&hero_globals_base + 0xE1D))->ship_moby)->bBC =
-                    0;
+            if (*(QwarksStarfighterPart388 **)&((struct Hero *)VIA_BASE(g_hero))->ship_moby != 0 &&
+                (*(QwarksStarfighterPart388 **)&((struct Hero *)VIA_BASE(g_hero))->ship_moby)->cls_id == 69) {
+                (*(QwarksStarfighterPart388 **)&((struct Hero *)VIA_BASE(g_hero))->ship_moby)->bBC = 0;
             }
             moby->rot[0] = FastAddRots(moby->rot[0], g_frame_time * 4.1887903f);
             view = jet_camera47;
@@ -1222,7 +1215,7 @@ void qwarks_starfighter_update(QwarksStarfighterPart388 *moby) {
         }
     } else {
         if (moby->state != 6) {
-            Hero *hero = (Hero *)(hero_globals_base + 0xE1D);
+            Hero *hero = (Hero *)VIA_BASE(g_hero);
             if (hero->state.current == 50) {
                 if (((QwarksStarfighterPart388 *)hero->ship_moby) != 0 &&
                     ((QwarksStarfighterPart388 *)hero->ship_moby)->cls_id == 69 &&
@@ -1522,7 +1515,7 @@ void HelpVolumeUpdate(char *moby) {
     ((unsigned char *)moby)[0x30] = 255;
     data = (struct LinkedVolumeVars *)((Moby *)moby)->pvars;
     if (help_request_state[0] == 0 && help_request_state[9] == -1) {
-        unsigned int v = *(unsigned int *)&((struct Hero *)((char *)&hero_globals_base + 0xE1D))->state.control_mode;
+        unsigned int v = *(unsigned int *)&((struct Hero *)VIA_BASE(g_hero))->state.control_mode;
         if ((v < 2 || v == 9) ? gemlik_game_mode == 0 : 0) {
             int idx = data->link;
             struct Moby *m;
@@ -1537,9 +1530,9 @@ void HelpVolumeUpdate(char *moby) {
                 }
             }
         join:
-            p = menu_item_enabled_115 + 0xB9;
+            p = VIA_BASE(item_available);
             if (p[0xB] != 0 || p[0xD] != 0) {
-                unsigned char *q = help_stats_base + 0x34D;
+                unsigned char *q = VIA_BASE(help_records);
                 unsigned int h = *(unsigned short *)(q + 0x378);
                 if (h <= 0xFFFE) {
                     *(unsigned short *)(q + 0x378) = h + 1;
@@ -1550,8 +1543,8 @@ void HelpVolumeUpdate(char *moby) {
                 *(unsigned int *)(q + 0x37C) = *(unsigned int *)(q + 0x37C) | (1 << g_current_level_index) | 0x80000000;
             } else {
             direct:
-                if (is_point_inside_clip_volume(&((struct Hero *)((char *)&hero_globals_base + 0xE1D))->motion.pos,
-                                                data->clip_volume) != 0) {
+                if (is_point_inside_clip_volume(&((struct Hero *)VIA_BASE(g_hero))->motion.pos, data->clip_volume) !=
+                    0) {
                     if (*(int *)(help_stats_base + 0x6C9) >= 0) {
                         help_request(HELP_FORCE_FIELD_TOWERS, 111);
                     }
@@ -1559,11 +1552,10 @@ void HelpVolumeUpdate(char *moby) {
             }
         }
     }
-    if (is_point_inside_clip_volume(&((struct Hero *)((char *)&hero_globals_base + 0xE1D))->motion.pos,
-                                    data->hero_volume) != 0) {
-        (hero_globals_base + 0xE9D)[0x224B] = 0;
+    if (is_point_inside_clip_volume(&((struct Hero *)VIA_BASE(g_hero))->motion.pos, data->hero_volume) != 0) {
+        (VIA_BASE(hero_pos))[0x224B] = 0;
     } else {
-        (hero_globals_base + 0xE9D)[0x224B] = 1;
+        (VIA_BASE(hero_pos))[0x224B] = 1;
     }
 }
 extern char state_relay_missing_link_fmt[];

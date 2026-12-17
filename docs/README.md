@@ -95,7 +95,7 @@ The match is finished. This is what could still read better:
 - **Fakematch sites.** `config/fakematch.tsv` lists each one and what it does. Each has had one reasoned try at a natural
   form, and those that are left changed the code. Only a new idea is worth another try.
 - **Fake bases.** About 600 sites in shared C and 340 in version fragments still spell a global as
-  `hero_globals_base + 0xE1D`. `tools/tidy/fake_bases.py` tests each function it can place, local aliases included: these
+  `hero_globals_base + 0xE1D` (now written `VIA_BASE(g_hero)`). `tools/tidy/fake_bases.py` tests each function it can place, local aliases included: these
   change the code or clash with another view.
 - **Small-data globals.** `tools/tidy/gp_scalars.py` converts `extern short x` read through one type. Those left are real
   shorts, or are read as two types, or fail the match.
