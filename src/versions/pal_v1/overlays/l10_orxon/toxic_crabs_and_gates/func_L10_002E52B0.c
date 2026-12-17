@@ -14,7 +14,7 @@ void update_toxic_crab_hit_reactions_and_targeting(void *mv) {
     Moby *q;
     int v21;
 
-    if (g_hero.items[0].item_id == 21) {
+    if (g_hero.items[0].item_id == ITEM_MORPH_O_RAY) {
         if (((D_2E52B0 *)g_hero.items[0].moby->pvars)->f10 == m) {
             activate_waiting_moby_group_members(m);
             if (m->state == 1)

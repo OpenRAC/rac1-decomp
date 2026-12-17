@@ -2,6 +2,7 @@
    at 0x002284A8 (was help_002284A8.c). */
 #include "common.h"
 #include "include_asm.h"
+#include "enums/item_id.h"
 #include "structs/hero.h"
 #include "structs/vector.h"
 #include "overlays/shared/hero_animation_slots.h"
@@ -102,7 +103,7 @@ void hero_update_hop_movement(void) {
         g_hero.motion.velocity.f[0] = FastCos(g_hero.motion.rot.f[2]) * g_hero.ledge_jump_speed;
         g_hero.motion.velocity.f[1] = FastSin(g_hero.motion.rot.f[2]) * g_hero.ledge_jump_speed;
     } else if (state == 11 || state == 12) {
-        if (g_current_level_index != LEVEL_OLTANIS && hero_slot_item_id(3) == 3 &&
+        if (g_current_level_index != LEVEL_OLTANIS && hero_slot_item_id(3) == ITEM_THRUSTER_PACK &&
             g_hero.state_timer == scale_ticks(5)) {
             allocate_hero_voice_for_entry(1, 0);
         }

@@ -36,7 +36,7 @@ void morphoray_pickup_update(struct Moby *moby) {
                 *(s32 *)(d + 0x18) = state;
             else
                 *(s32 *)(d + 0x18) = 0;
-            grant_inventory_item(21, 1);
+            grant_inventory_item(ITEM_MORPH_O_RAY, 1);
             start_scene(6);
             moby->state = 2;
             break;

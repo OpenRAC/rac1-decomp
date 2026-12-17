@@ -58,7 +58,7 @@ void qwark_oltanis_update(char *m) {
             } else {
                 queue_dialogue_message(TEXT_BOUGHT_PDA, -1);
             }
-            grant_inventory_item(32, 1);
+            grant_inventory_item(ITEM_PDA, 1);
             mark_elevator_collected(oltanis_mobys_r + (*(int *)(d + 0x44) << 8));
             *(int *)(help_stats_base_r + 0xAB75 +
                      (((short)*(unsigned short *)(m + 0xB2) >> 5) * 4 + (g_current_level_index_m << 8))) |=

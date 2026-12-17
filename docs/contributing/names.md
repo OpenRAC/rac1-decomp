@@ -89,6 +89,11 @@ The game shows a text by its id: `msg_string(TEXT_QUIT_GAME)`. The names are in 
 The versions number many texts differently. `TEXT_ID(pal, pal_v1, us, jp)` in the header gives each one its number,
 so the same name works in `src/versions` too.
 
+## Name an item
+
+An item is `ITEM_HELI_PACK`, not `2`. The names are in `include/enums/item_id.h`, and
+`python3 tools/tidy/item_ids.py --write` uses them in the code.
+
 ## The NTSC decomp's names
 
 We are converging on the NTSC decomp's conventions (Lombyte's project, read

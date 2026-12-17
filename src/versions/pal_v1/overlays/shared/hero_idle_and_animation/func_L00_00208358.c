@@ -25,7 +25,8 @@ void draw_hero_glow_quads(void) {
         return;
     }
     if (g->vehicle_mode == 0) {
-        if ((hero_slot_item_id(3) == 3 || hero_slot_item_id(3) == 2) && g->pack_disabled == 0) {
+        if ((hero_slot_item_id(3) == ITEM_THRUSTER_PACK || hero_slot_item_id(3) == ITEM_HELI_PACK) &&
+            g->pack_disabled == 0) {
             u = 0.015f;
             g->unk1D50[3].f[2] = g->unk1D50[3].f[2] + u;
             draw_offset_textured_effect_quad(&g->unk1D50[3], 0x280000C0, 0.057f, 0.08f);

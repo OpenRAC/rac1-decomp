@@ -2,6 +2,7 @@
    matched. Starts at 0x0023D688 (was help_0023D688.c). */
 #include "common.h"
 #include "include_asm.h"
+#include "enums/item_id.h"
 #include "structs/moby.h"
 #include "structs/pad.h"
 #include "structs/hero.h"
@@ -1272,7 +1273,7 @@ int l01_hero_set_state(int a, int b) {
                     if (b)
                         set_hero_animation(44, 7, (float)scale_ticks(9));
                     q = &g_hero;
-                    if (q->items[0].item_id == 10 && q->throw_target != 0) {
+                    if (q->items[0].item_id == ITEM_BOMB_GLOVE && q->throw_target != 0) {
                         q->heading_locked = 1;
                         q->attack_target_yaw = fast_atan2(q->throw_target->pos.x - q->motion.pos.f[0],
                                                           q->throw_target->pos.y - q->motion.pos.f[1]);
@@ -1541,13 +1542,14 @@ int l01_hero_set_state(int a, int b) {
     }
     {
         struct Hero *t = &g_hero;
-        if (t->unk308 == 0 && t->items[1].item_id == 28 && t->saved_item[1] != 0) {
+        if (t->unk308 == 0 && t->items[1].item_id == ITEM_MAGNEBOOTS && t->saved_item[1] != 0) {
             t->restore_item[1] = 1;
         }
     }
     {
         struct Hero *t = &g_hero;
-        if (t->state.control_mode != HERO_MODE_GRIND && t->items[1].item_id == 29 && t->saved_item[1] != 0) {
+        if (t->state.control_mode != HERO_MODE_GRIND && t->items[1].item_id == ITEM_GRINDBOOTS &&
+            t->saved_item[1] != 0) {
             t->restore_item[1] = 1;
         }
     }
@@ -1598,7 +1600,7 @@ int handle_hero_gadget_button(void) {
     int start;
     int mask;
 
-    if (g_hero.item_use_locked != 0 && (g_hero.items[0].item_id != 8 || g_hero.unk308 != 1)) {
+    if (g_hero.item_use_locked != 0 && (g_hero.items[0].item_id != ITEM_WRENCH || g_hero.unk308 != 1)) {
         return 0;
     }
     if (g_hero.vehicle_mode != 0) {
@@ -1613,7 +1615,7 @@ int handle_hero_gadget_button(void) {
     start = g_hero.state_timer;
     mask = g_hero.items[0].button_mask;
     switch (g_hero.items[0].item_id) {
-        case 8:
+        case ITEM_WRENCH:
             if (g_hero.state.control_mode < 2U ||
                 (g_hero.state.control_mode == HERO_MODE_JUMP && g_hero.rail_land_frames != 0)) {
                 Moby *m;
@@ -1729,7 +1731,7 @@ int handle_hero_gadget_button(void) {
                 }
             }
             break;
-        case 31:
+        case ITEM_HOLOGUISE:
             if (g_hero.vehicle_mode != 0) {
                 break;
             }
@@ -1752,7 +1754,7 @@ int handle_hero_gadget_button(void) {
             g_hero.vehicle_toggle_timer = 18;
             g_hero.unk22DC = 1;
             break;
-        case 32:
+        case ITEM_PDA:
             if (g_hero.state.control_mode < 3U || g_hero.state.control_mode == HERO_MODE_JUMP ||
                 g_hero.state.control_mode == HERO_MODE_LAND) {
                 if (pad_pressed_within(mask, scale_ticks(8), 0)) {
@@ -1760,7 +1762,7 @@ int handle_hero_gadget_button(void) {
                 }
             }
             break;
-        case 15:
+        case ITEM_BLASTER:
             if (g_hero.state.control_mode < 2U || g_hero.state.control_mode == HERO_MODE_CROUCH ||
                 g_hero.state.control_mode == HERO_MODE_FALL || g_hero.state.control_mode == HERO_MODE_JUMP ||
                 g_hero.state.control_mode == HERO_MODE_LAND || g_hero.state.control_mode == HERO_MODE_GRIND ||
@@ -1789,11 +1791,11 @@ int handle_hero_gadget_button(void) {
                 }
             }
             break;
-        case 10:
-        case 17:
-        case 20:
-        case 24:
-        case 25:
+        case ITEM_BOMB_GLOVE:
+        case ITEM_MINE_GLOVE:
+        case ITEM_GLOVE_OF_DOOM:
+        case ITEM_DRONE_DEVICE:
+        case ITEM_DECOY_GLOVE:
             if ((g_hero.state.control_mode == HERO_MODE_IDLE && g_hero.state.current != HERO_STATE_LOOK_RELEASE_WAIT) ||
                 g_hero.state.control_mode == HERO_MODE_RUN || g_hero.state.control_mode == HERO_MODE_CROUCH ||
                 g_hero.state.control_mode == HERO_MODE_LAND || g_hero.state.control_mode == HERO_MODE_GRIND ||
@@ -1825,7 +1827,7 @@ int handle_hero_gadget_button(void) {
                 }
             }
             break;
-        case 18:
+        case ITEM_WALLOPER:
             if (g_hero.state.control_mode < 2U ||
                 (g_hero.state.control_mode == HERO_MODE_JUMP && g_hero.rail_land_frames != 0)) {
                 if (g_hero.state.current != HERO_STATE_LOOK) {
@@ -1843,7 +1845,7 @@ int handle_hero_gadget_button(void) {
                 }
             }
             break;
-        case 21:
+        case ITEM_MORPH_O_RAY:
             if (((Moby *)g_hero.items[0].moby) != 0) {
                 if (g_controller_state.pressed & mask) {
                     start_equipped_item_animation();
@@ -1852,8 +1854,8 @@ int handle_hero_gadget_button(void) {
             break;
     }
     if (g_hero.state_timer == start) {
-        if (hero_slot_item_id(3) == 3 && g_hero.state.current != HERO_STATE_THRUSTER_HOVER &&
-            (g_hero.unk308 == 0 || item_available[0x1C] == 0) && g_hero.pack_disabled == 0) {
+        if (hero_slot_item_id(3) == ITEM_THRUSTER_PACK && g_hero.state.current != HERO_STATE_THRUSTER_HOVER &&
+            (g_hero.unk308 == 0 || item_available[ITEM_MAGNEBOOTS] == 0) && g_hero.pack_disabled == 0) {
             fast_dec_timer(&r1_double_tap_timer);
             if (r1_double_tap_timer != 0) {
                 if (g_hero.state.control_mode < 2U || g_hero.state.control_mode == HERO_MODE_CROUCH ||

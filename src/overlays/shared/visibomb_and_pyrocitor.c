@@ -2,6 +2,7 @@
    Starts at 0x002B33E8 (was vendor_002B33E8.c). */
 #include "common.h"
 #include "callees.h"
+#include "enums/item_id.h"
 #include "enums/text_id.h"
 #include "include_asm.h"
 #include "structs/pad.h"
@@ -901,7 +902,7 @@ void thruster_pack_flame_update(void *p) {
     s32 st;
     s32 lim;
 
-    if ((&g_hero_r)->items[3].item_id == 3) {
+    if ((&g_hero_r)->items[3].item_id == ITEM_THRUSTER_PACK) {
         if (o->state == 1 || o->state == 3) {
             st = (&g_hero_r)->state.current;
             if ((u32)(st - 0xB) < 4 ||
@@ -935,7 +936,7 @@ void thruster_pack_flame_update(void *p) {
             o->u34 |= 1;
             break;
         case 1:
-            if (hero_slot_item_id(3) != 3) {
+            if (hero_slot_item_id(3) != ITEM_THRUSTER_PACK) {
                 DeleteMoby(o);
             } else if (flag != 0) {
                 o->state = 2;

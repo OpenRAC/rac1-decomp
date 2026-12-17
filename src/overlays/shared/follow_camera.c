@@ -6,6 +6,7 @@
  */
 #include "common.h"
 #include "callees.h"
+#include "enums/item_id.h"
 #include "enums/text_id.h"
 #include "include_asm.h"
 #include "structs/usage_stats.h"
@@ -189,7 +190,7 @@ void pilots_helmet_update(M_2e03a0_2e03a0 *m) {
             initialize_moby_particle_effect(m);
             if (p->fa_2e03a0 == -1)
                 STUB_printf(pilots_helmet_missing_cutscene_format, m->h);
-            if (item_available[7]) {
+            if (item_available[ITEM_PILOTS_HELMET]) {
                 STUB_printf(pilots_helmet_already_owned_message);
                 DeleteMoby(m);
                 return;
@@ -218,7 +219,7 @@ void pilots_helmet_update(M_2e03a0_2e03a0 *m) {
             STUB_printf(pilots_helmet_acquired_message);
             queue_dialogue_message(TEXT_FOUND_PILOTS_HELMET, -1);
             banner_display_ticks = 180;
-            grant_inventory_item(7, 1);
+            grant_inventory_item(ITEM_PILOTS_HELMET, 1);
             if (pilots_helmet_help_record[0] == 0)
                 help_request(HELP_GOT_PILOTS_HELMET, 52);
             if (p->b != -1) {

@@ -3,6 +3,7 @@
 #include "common.h"
 #include "callees.h"
 #include "include_asm.h"
+#include "enums/item_id.h"
 #include "structs/vector.h"
 #include "structs/hero.h"
 #include "structs/pad.h"
@@ -391,7 +392,7 @@ extern int hero_slot_item_id(int);
 int is_hero_slot_item_id_10_17_20_or_25(int arg) {
     int v = hero_slot_item_id(arg);
 
-    if (v == 17 || v == 10 || v == 20 || v == 25) {
+    if (v == ITEM_MINE_GLOVE || v == ITEM_BOMB_GLOVE || v == ITEM_GLOVE_OF_DOOM || v == ITEM_DECOY_GLOVE) {
         return 1;
     }
     return 0;
@@ -400,7 +401,7 @@ int is_hero_slot_item_id_10_17_20_or_25(int arg) {
 int is_hero_slot_item_id_5_to_7(int arg) {
     int v = hero_slot_item_id(arg);
 
-    if (v >= 5 && v <= 7) {
+    if (v >= ITEM_SONIC_SUMMONER && v <= ITEM_PILOTS_HELMET) {
         return 1;
     }
     return 0;
@@ -409,7 +410,7 @@ int is_hero_slot_item_id_5_to_7(int arg) {
 int is_hero_slot_item_id_28_or_29(int arg) {
     int v = hero_slot_item_id(arg);
 
-    if (v >= 28 && v <= 29) {
+    if (v >= ITEM_MAGNEBOOTS && v <= ITEM_GRINDBOOTS) {
         return 1;
     }
     return 0;
@@ -629,7 +630,7 @@ void update_hero_condition_animation(void) {
         }
     }
     x = hero_slot_item_id(0);
-    if ((x >= 15 && x <= 16) || x == 19) {
+    if ((x >= ITEM_BLASTER && x <= ITEM_PYROCITOR) || x == ITEM_TESLA_CLAW) {
         struct Hero *s = (struct Hero *)VIA_BASE(g_hero);
         if (s->item_anim_active != 0) {
             spd = 0.8f;
@@ -1165,7 +1166,7 @@ void spawn_hero_item_mobies(void) {
     int t;
 
     if (HERO->items[0].moby == 0 && rendered_frame_count > HERO->items[0].respawn_frame &&
-        (HERO->pending_item[0] == 0 || HERO->pending_item[0] == 36)) {
+        (HERO->pending_item[0] == 0 || HERO->pending_item[0] == ITEM_DEVASTATOR_36)) {
         id = HERO->selected_item[0];
         if (id == 0) {
             if (g_game_language[2] != 0 || (t = INV(0)) == 0)
@@ -1220,7 +1221,7 @@ void spawn_hero_item_mobies(void) {
             HERO->items[3].moby = m;
             if (HERO->pack_disabled != 0)
                 m->flags |= 0x41;
-            if (HERO->pack_disabled == 0 && HERO->items[3].item_id == 3) {
+            if (HERO->pack_disabled == 0 && HERO->items[3].item_id == ITEM_THRUSTER_PACK) {
                 spawn_thruster_pack_flame(0);
                 spawn_thruster_pack_flame(1);
             }
@@ -1288,7 +1289,7 @@ void spawn_hero_item_mobies(void) {
 
     if (HERO->items[4].moby == 0 && gHaveMapOMatic[0] != 0) {
         m4 = CreateMoby(DEFA[0x21].cls);
-        HERO->items[4].item_id = 33;
+        HERO->items[4].item_id = ITEM_MAP_O_MATIC;
         if (m4 != 0) {
             m4->draw_dist = 32;
             m4->visible = 1;
@@ -1302,7 +1303,7 @@ void spawn_hero_item_mobies(void) {
 
     if (HERO->items[4].moby2 == 0 && gHaveMapOMatic[1] != 0) {
         m5 = CreateMoby(DEFA[0x22].cls);
-        HERO->items[4].item_id = 34;
+        HERO->items[4].item_id = ITEM_BOLT_GRABBER;
         if (m5 != 0) {
             m5->draw_dist = 32;
             m5->visible = 1;
@@ -1314,7 +1315,7 @@ void spawn_hero_item_mobies(void) {
 
     if (HERO->items[5].moby == 0 && gHaveMapOMatic[2] != 0) {
         m6 = CreateMoby(DEFA[0x23].cls);
-        HERO->items[5].item_id = 35;
+        HERO->items[5].item_id = ITEM_PERSUADER;
         if (m6 != 0) {
             m6->draw_dist = 32;
             m6->visible = 1;
@@ -1809,13 +1810,13 @@ void hero_switch_item(int i) {
     }
     if (i == 0) {
         Sel *g = (Sel *)VIA_BASE(g_hero);
-        if (g->f20A7 != 0 && ((Hero *)g)->items[0].item_id != 8) {
+        if (g->f20A7 != 0 && ((Hero *)g)->items[0].item_id != ITEM_WRENCH) {
             g->f20A6 = 1;
         }
     }
     if (i == 0) {
         Sel *g = (Sel *)VIA_BASE(g_hero);
-        if (g->f20A7 != 0 && ((Hero *)g)->items[0].item_id == 8) {
+        if (g->f20A7 != 0 && ((Hero *)g)->items[0].item_id == ITEM_WRENCH) {
             if (g->a[0] == 31) {
                 g->a[0] = 0;
             }
@@ -1827,7 +1828,7 @@ void hero_switch_item(int i) {
     {
         Sel *g = (Sel *)VIA_BASE(g_hero);
         if (g->f20AC != 0 && i == 0) {
-            if (g->f20A6 == 0 || ((Hero *)g)->items[0].item_id == 8) {
+            if (g->f20A6 == 0 || ((Hero *)g)->items[0].item_id == ITEM_WRENCH) {
                 g->f20A6 = 0;
                 return;
             }
@@ -1922,7 +1923,7 @@ void hero_switch_item(int i) {
                     }
                 }
             }
-        } else if (((Hero *)g)->items[2].item_id == 6 && g->c[2] != 0) {
+        } else if (((Hero *)g)->items[2].item_id == ITEM_O2_MASK && g->c[2] != 0) {
             g->d[2] = 1;
         }
     }
@@ -2016,7 +2017,7 @@ void hero_switch_item(int i) {
                 } else {
                     Sel *h;
                     int u;
-                    if (i == 0 && g->a[0] != 36 && ((Hero *)g)->items[0].item_id != 8) {
+                    if (i == 0 && g->a[0] != 36 && ((Hero *)g)->items[0].item_id != ITEM_WRENCH) {
                         g_game_language_m[1] = *(int *)VIA_BASE(last_weapon_id);
                     }
                     h = (Sel *)VIA_BASE(g_hero);
@@ -2835,7 +2836,7 @@ extern void turn_to(int, float, float, float);
 /* Calls turn_to with values scaled from g_frame_scale_sq and g_frame_time. */
 void turn_hero_toward_move_direction_for_item(void) {
     float a, b, c;
-    if (hero_slot_item_id(0) == 16) {
+    if (hero_slot_item_id(0) == ITEM_PYROCITOR) {
         a = g_frame_scale_sq * 0.006f;
         b = g_frame_scale_sq * 0.07f;
         c = g_frame_time * 13.962634086608887f;
@@ -2860,7 +2861,7 @@ void turn_hero_toward_move_direction_with_stick_scale(void) {
         c = c * 1.2f;
     }
     v = hero_slot_item_id(0);
-    if (v >= 15 && (v < 17 || v == 21)) {
+    if (v >= ITEM_BLASTER && (v < ITEM_MINE_GLOVE || v == ITEM_MORPH_O_RAY)) {
         if (g->item_anim_active != 0) {
             a = g_frame_scale_sq * 0.003f;
             b = g_frame_scale_sq * 0.04f;
@@ -3801,11 +3802,11 @@ void hero_integrate_velocity(void) {
         s = g_frame_time * 7.0f;
         if (gHaveHeliPack[0] != 0) {
             if (((struct Hero *)g)->pack_disabled == 0) {
-                near = hero_slot_item_id(3) == 3;
+                near = hero_slot_item_id(3) == ITEM_THRUSTER_PACK;
             }
         }
         if (g_current_level_index != LEVEL_OLTANIS) {
-            if (hero_slot_item_id(3) == 3) {
+            if (hero_slot_item_id(3) == ITEM_THRUSTER_PACK) {
                 char *k = VIA_BASE(g_hero);
                 if (((struct Hero *)k)->state_timer == scale_ticks(5)) {
                     allocate_hero_voice_for_entry(1, 0);
@@ -3827,7 +3828,7 @@ void hero_integrate_velocity(void) {
                     s *= 0.7f;
             }
         }
-        if (hero_slot_item_id(3) == 3) {
+        if (hero_slot_item_id(3) == ITEM_THRUSTER_PACK) {
             char *k = VIA_BASE(g_hero);
             if (((struct Hero *)k)->pack_disabled == 0) {
                 s *= 1.25f;

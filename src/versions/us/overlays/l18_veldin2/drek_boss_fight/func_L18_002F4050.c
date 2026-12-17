@@ -417,7 +417,7 @@ void drek_final_boss_robot_update(Moby *moby) {
             }
             start_camera_transition((char *)d->f334, v0, v1, v2, v3, v4, drek_boss_camera_move_ticks,
                                     drek_boss_camera_move_hold_ticks, 1);
-            g_hero.pending_item[3] = 3;
+            g_hero.pending_item[3] = ITEM_THRUSTER_PACK;
             moby->state = 8;
             request_thruster_pack_lock_red_wait(veldin2_moby_table + d->f21C * 0x100, scale_ticks(1800));
             break;

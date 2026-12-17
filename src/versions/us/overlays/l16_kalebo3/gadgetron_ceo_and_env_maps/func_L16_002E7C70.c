@@ -82,7 +82,7 @@ void gadgetron_ceo_update(Moby *m) {
         case 4:
             if (kalebo3_game_mode == 0) {
                 m->state = 1;
-                grant_inventory_item(31, 1);
+                grant_inventory_item(ITEM_HOLOGUISE, 1);
                 memcard_Save(0, -1);
             }
             break;

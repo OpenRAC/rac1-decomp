@@ -2,6 +2,7 @@
    at 0x00203E98 (was help_00203E98.c). */
 #include "common.h"
 #include "callees.h"
+#include "enums/item_id.h"
 #include "enums/text_id.h"
 #include "include_asm.h"
 #include "structs/vector.h"
@@ -1182,7 +1183,7 @@ extern unsigned char item_available[] NOT_SDA;
    behind separate symbols (help_records and usage_stats_entry21_count) as in retail. */
 void check_hero_item_reward_conditions(void) {
     int i, n;
-    if (help_records[0x78].count == 0 && item_available[4] != 0 && hero_is_in_special_state() != 0) {
+    if (help_records[0x78].count == 0 && item_available[ITEM_HYDRO_PACK] != 0 && hero_is_in_special_state() != 0) {
         help_request(HELP_HYDRO_PACK_JETS, 120);
     }
     if (level_frame_counter <= 0)
@@ -1699,7 +1700,8 @@ void draw_hero_glow_quads(void) {
         return;
     }
     if (g->vehicle_mode == 0) {
-        if ((hero_slot_item_id(3) == 3 || hero_slot_item_id(3) == 2) && g->pack_disabled == 0) {
+        if ((hero_slot_item_id(3) == ITEM_THRUSTER_PACK || hero_slot_item_id(3) == ITEM_HELI_PACK) &&
+            g->pack_disabled == 0) {
             u = 0.015f;
             g->unk1D50[3].f[2] = g->unk1D50[3].f[2] + u;
             draw_offset_textured_effect_quad(&g->unk1D50[3], 0x280000C0, 0.057f, 0.08f);
@@ -1769,7 +1771,7 @@ void update_hero_and_equipped_item_glows(void) {
     int i;
     int c, g;
 
-    if (((Hero *)D_0013F450_2086C8)->items[2].item_id == 5) {
+    if (((Hero *)D_0013F450_2086C8)->items[2].item_id == ITEM_SONIC_SUMMONER) {
         Moby *w = ((Hero *)D_0013F450_2086C8)->items[2].moby;
         if (w != 0 && ((w->flags ^ 1) & 1)) {
             for (i = 0; i < 2; i++) {
@@ -1800,7 +1802,7 @@ void update_hero_and_equipped_item_glows(void) {
         return;
 
     switch (((Hero *)D_0013F450_2086C8)->items[0].item_id) {
-        case 17: {
+        case ITEM_MINE_GLOVE: {
             int c5;
             int x1, x2, col;
             float fr;
@@ -1830,7 +1832,7 @@ void update_hero_and_equipped_item_glows(void) {
             HeroDrawQueue_Add_r(&v, col, 0.15f, 0.1f);
             break;
         }
-        case 16:
+        case ITEM_PYROCITOR:
             if (scale_ticks(50) < ((Hero *)D_0013F450_2086C8)->items[0].ready_frames) {
                 float k, f;
                 int r, g, b, a, col, col1, bs, gs;
@@ -1861,7 +1863,7 @@ void update_hero_and_equipped_item_glows(void) {
                 HeroDrawQueue_Add_r(&v, col, 0.15f, 0.04f);
             }
             break;
-        case 19: {
+        case ITEM_TESLA_CLAW: {
             float k, f;
             int r, g, b, col;
             k = g_frame_time_r * 2.26892805f;
@@ -1885,7 +1887,7 @@ void update_hero_and_equipped_item_glows(void) {
             m->glow_color = FastTweenColor(m->glow_color, col, 0.15f);
             break;
         }
-        case 20: {
+        case ITEM_GLOVE_OF_DOOM: {
             int c5;
             int x1, x2, col;
             float fr;
@@ -1915,7 +1917,7 @@ void update_hero_and_equipped_item_glows(void) {
             HeroDrawQueue_Add_r(&v, col, 0.17f, 0.1f);
             break;
         }
-        case 13: {
+        case ITEM_VISIBOMB: {
             int c5;
             float f = FastAddRots(((Hero *)D_0013F450_2086C8)->items[0].glow_phase, g_frame_time_r * 4.71238899f);
             c5 = 0x2814D214;
@@ -2606,7 +2608,7 @@ void update_hero_collision_ease_target(void) {
     g->unk22C8 = 0;
     if (g->unk20AB == 0)
         return;
-    if (hero_slot_item_id(0) == 26)
+    if (hero_slot_item_id(0) == ITEM_TRESPASSER)
         return;
     if (g->state.current == HERO_STATE_THRUSTER_HOVER) {
         p = D_L00_0017A780;

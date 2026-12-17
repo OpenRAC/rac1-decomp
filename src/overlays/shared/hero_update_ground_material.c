@@ -3,6 +3,7 @@
 #include "common.h"
 #include "callees.h"
 #include "include_asm.h"
+#include "enums/item_id.h"
 #include "structs/pad.h"
 #include "structs/vector.h"
 #include "structs/hero.h"
@@ -1555,7 +1556,7 @@ void update_hero_timers_and_vehicle_transitions(void) {
 skip:
     update_hero_planar_distance_spring_motion();
     transform_hero_local_offset_to_world(&g_hero_r.motion.body_center, 0.0f, 0.0f, 0.7f);
-    if (item_available[0x22]) {
+    if (item_available[ITEM_BOLT_GRABBER]) {
         g_hero_r.reach_distance = 12.0f;
         g_hero_r.reach_height = 4.5f;
     } else {

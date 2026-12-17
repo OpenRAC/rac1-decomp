@@ -3,6 +3,7 @@
 #include "common.h"
 #include "callees.h"
 #include "include_asm.h"
+#include "enums/item_id.h"
 #include "structs/vector.h"
 #include "structs/records.h"
 #include "structs/hero.h"
@@ -1800,7 +1801,7 @@ void sand_mouse_update(Moby *moby) {
             moby->draw_dist = 0;
             break;
         case 1:
-            if (*(gHaveHeliPack + 3) != 0 && ((Hero *)g_hero)->items[2].item_id == 5) {
+            if (*(gHaveHeliPack + 3) != 0 && ((Hero *)g_hero)->items[2].item_id == ITEM_SONIC_SUMMONER) {
                 d->count = 0;
                 d->t60 = scale_ticks(sand_mouse_follow_duration_frames_gp);
                 if (moby->visible != 0 && (moby->anim_flags & 2)) {
@@ -1815,7 +1816,7 @@ void sand_mouse_update(Moby *moby) {
                         novalis_mobys_r[d->parent].command = 1;
                     }
                 }
-                if (((Hero *)g_hero)->items[2].moby != 0 && ((Hero *)g_hero)->items[2].item_id == 5) {
+                if (((Hero *)g_hero)->items[2].moby != 0 && ((Hero *)g_hero)->items[2].item_id == ITEM_SONIC_SUMMONER) {
                     ang = fast_atan2(((Hero *)g_hero)->motion.pos.f[0] - moby->pos.x,
                                      ((Hero *)g_hero)->motion.pos.f[1] - moby->pos.y);
                     MobySpringTurn_r(moby, ang, &sand_mouse_move_ctl.f14, g_frame_time_sq * 11.519173f,
@@ -1895,7 +1896,7 @@ void sand_mouse_update(Moby *moby) {
             }
             break;
         case 5:
-            if (((Hero *)g_hero)->items[2].moby != 0 && ((Hero *)g_hero)->items[2].item_id == 5 &&
+            if (((Hero *)g_hero)->items[2].moby != 0 && ((Hero *)g_hero)->items[2].item_id == ITEM_SONIC_SUMMONER &&
                 ((Hero *)g_hero)->state.control_mode != 22 && ((Hero *)g_hero)->state.control_mode != HERO_MODE_DYING &&
                 ((Hero *)g_hero)->vehicle_mode == 0 && !fast_dec_timer(&d->t60) &&
                 d->count < sand_mouse_follow_projectile_count_limit_gp) {
@@ -3141,7 +3142,7 @@ void buried_bolts_update(struct Moby *m) {
     } else {
         (*(s32 *)&D_L01_00161B80_F4290) = 0;
     }
-    if (g_hero_r.items[0].moby != 0 && g_hero_r.items[0].item_id == 27) {
+    if (g_hero_r.items[0].moby != 0 && g_hero_r.items[0].item_id == ITEM_METAL_DETECTOR) {
         qcopy(&target, g_hero_r.items[0].moby->pvars + 0x10);
     } else {
         qcopy(&target, &g_hero_r.motion.pos);

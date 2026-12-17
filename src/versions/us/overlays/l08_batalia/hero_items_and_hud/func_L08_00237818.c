@@ -66,7 +66,7 @@ void HeroL08_UpdateStateTransitions(void) {
                     g_hero.quick_swap_tap_window = scale_ticks(20);
                 } else {
                     int next = quick_swap_item;
-                    if (g_hero.items[0].item_id == 8) {
+                    if (g_hero.items[0].item_id == ITEM_WRENCH) {
                         next = last_weapon_id;
                     }
                     if (next != 0 && g_hero.items[0].item_id != quick_swap_item) {
@@ -96,7 +96,7 @@ void HeroL08_UpdateStateTransitions(void) {
                         }
                         clear_hero_queued_animation();
                         if (g_hero.unk22CA != 0) {
-                            if (g_hero.unk308 == 0 || item_available[0x1C] == 0) {
+                            if (g_hero.unk308 == 0 || item_available[ITEM_MAGNEBOOTS] == 0) {
                                 Hero_TryMoveStateL08(HERO_STATE_THRUSTER_HOVER, 1);
                                 break;
                             }
@@ -107,7 +107,7 @@ void HeroL08_UpdateStateTransitions(void) {
                             int r;
 
                             flag = 1;
-                            if (hero_slot_item_id(0) == 27) {
+                            if (hero_slot_item_id(0) == ITEM_METAL_DETECTOR) {
                                 if (((unsigned char *)g_hero.moby)[0x53] != get_hero_idle_animation_index(0)) {
                                     set_hero_animation(get_hero_idle_animation_index(0), 0, -2.0f);
                                 }
@@ -360,7 +360,7 @@ void HeroL08_UpdateStateTransitions(void) {
                                 break;
                             }
                         }
-                        if (item_available[4] != 0 && (g_controller_state.held & (PAD_R2 | PAD_R1))) {
+                        if (item_available[ITEM_HYDRO_PACK] != 0 && (g_controller_state.held & (PAD_R2 | PAD_R1))) {
                             if (g_hero.state.current == HERO_STATE_SWIM && scale_ticks(20) < g_hero.state_timer) {
                                 Hero_TryMoveStateL08(HERO_STATE_HYDRO_PACK_DASH, 1);
                                 break;
@@ -383,8 +383,8 @@ void HeroL08_UpdateStateTransitions(void) {
                             }
                         }
                         if (0.2f < g_hero.stick_magnitude || (g_controller_state.held & (PAD_CROSS | PAD_SQUARE)) ||
-                            (item_available[4] != 0 && (g_controller_state.held & (PAD_R2 | PAD_R1)))) {
-                            if (item_available[4] != 0 && (g_controller_state.held & (PAD_R2 | PAD_R1))) {
+                            (item_available[ITEM_HYDRO_PACK] != 0 && (g_controller_state.held & (PAD_R2 | PAD_R1)))) {
+                            if (item_available[ITEM_HYDRO_PACK] != 0 && (g_controller_state.held & (PAD_R2 | PAD_R1))) {
                                 Hero_TryMoveStateL08(HERO_STATE_HYDRO_PACK_DASH, 1);
                                 break;
                             }
@@ -403,8 +403,10 @@ void HeroL08_UpdateStateTransitions(void) {
                         g_hero.item_select_blocked = 1;
                         if (g_hero.unk1DE == 0) {
                             if (pad_pressed_within(PAD_SQUARE, scale_ticks(7), 0) ||
-                                (item_available[4] != 0 && pad_pressed_within((PAD_R2 | PAD_R1), scale_ticks(7), 0))) {
-                                if (item_available[4] != 0 && (g_controller_state.held & (PAD_R2 | PAD_R1))) {
+                                (item_available[ITEM_HYDRO_PACK] != 0 &&
+                                 pad_pressed_within((PAD_R2 | PAD_R1), scale_ticks(7), 0))) {
+                                if (item_available[ITEM_HYDRO_PACK] != 0 &&
+                                    (g_controller_state.held & (PAD_R2 | PAD_R1))) {
                                     Hero_TryMoveStateL08(HERO_STATE_HYDRO_PACK_DASH, 1);
                                     break;
                                 }
@@ -432,7 +434,8 @@ void HeroL08_UpdateStateTransitions(void) {
                         }
                         if (g_hero.unk1DE == 0) {
                             if (pad_pressed_within(PAD_SQUARE, scale_ticks(7), 0)) {
-                                if (item_available[4] != 0 && (g_controller_state.held & (PAD_R2 | PAD_R1))) {
+                                if (item_available[ITEM_HYDRO_PACK] != 0 &&
+                                    (g_controller_state.held & (PAD_R2 | PAD_R1))) {
                                     Hero_TryMoveStateL08(HERO_STATE_HYDRO_PACK_DASH, 1);
                                     break;
                                 }
@@ -597,7 +600,7 @@ void HeroL08_UpdateStateTransitions(void) {
                             }
                         }
                         if (g_hero.state.current == HERO_STATE_CROUCH_SWING) {
-                            if (g_hero.items[0].item_id != 8) {
+                            if (g_hero.items[0].item_id != ITEM_WRENCH) {
                                 Hero_TryMoveStateL08(HERO_STATE_IDLE, 1);
                                 break;
                             }
@@ -910,7 +913,7 @@ void HeroL08_UpdateStateTransitions(void) {
                             break;
                         }
                         if (pad_pressed_within(PAD_SQUARE, scale_ticks(15), 0)) {
-                            if (g_hero.items[0].item_id == 8) {
+                            if (g_hero.items[0].item_id == ITEM_WRENCH) {
                                 Hero_TryMoveStateL08(HERO_STATE_CROUCH_SWING, 1);
                             }
                         }
@@ -926,7 +929,7 @@ void HeroL08_UpdateStateTransitions(void) {
                         }
                         break;
                     case HERO_STATE_GRAPPLE_TARGET_ENTRY:
-                        if (g_hero.items[0].item_id != 12) {
+                        if (g_hero.items[0].item_id != ITEM_SWINGSHOT) {
                             Hero_TryMoveStateL08(HERO_STATE_IDLE, 1);
                         }
                         break;
@@ -1503,9 +1506,9 @@ void HeroL08_UpdateStateTransitions(void) {
                         if (g_hero.health.hp <= 0) {
                             break;
                         }
-                        if ((g_controller_state.held & PAD_CROSS) && item_available[2] != 0 &&
-                            hero_slot_item_id(3) != 4 && g_hero.pack_disabled == 0 && g_hero.move_lock_timer == 0 &&
-                            g_hero.ground_distance > 0.6f) {
+                        if ((g_controller_state.held & PAD_CROSS) && item_available[ITEM_HELI_PACK] != 0 &&
+                            hero_slot_item_id(3) != ITEM_HYDRO_PACK && g_hero.pack_disabled == 0 &&
+                            g_hero.move_lock_timer == 0 && g_hero.ground_distance > 0.6f) {
                             Hero_TryMoveStateL08(HERO_STATE_PACK_GLIDE, 1);
                             break;
                         }
@@ -1518,7 +1521,7 @@ void HeroL08_UpdateStateTransitions(void) {
                                 break;
                             }
                         }
-                        if (hero_slot_item_id(3) == 3 && g_hero.pack_disabled == 0) {
+                        if (hero_slot_item_id(3) == ITEM_THRUSTER_PACK && g_hero.pack_disabled == 0) {
                             if (check_pad_press_separation(64, 10, scale_ticks(9), scale_ticks(8))) {
                                 if ((g_controller_state.held & (PAD_R2 | PAD_R1)) &&
                                     (g_controller_state.pressed & PAD_CROSS)) {
@@ -1717,7 +1720,7 @@ void HeroL08_UpdateStateTransitions(void) {
                                 }
                             }
                         }
-                        if (hero_slot_item_id(3) == 3 && g_hero.pack_disabled == 0 &&
+                        if (hero_slot_item_id(3) == ITEM_THRUSTER_PACK && g_hero.pack_disabled == 0 &&
                             g_hero.state.current != HERO_STATE_PACK_LONG_JUMP &&
                             g_hero.state.current != HERO_STATE_WALL_JUMP && g_hero.state.current != 18 &&
                             g_hero.state.current != 60 && g_hero.state.current != 15 &&
@@ -1736,10 +1739,10 @@ void HeroL08_UpdateStateTransitions(void) {
                             g_hero.state.current != 60 && g_hero.state.current != HERO_STATE_WALL_JUMP &&
                             g_hero.state.current != HERO_STATE_DOUBLE_JUMP &&
                             g_hero.state.current != HERO_STATE_JUMP_FROM_RESPAWN_WAIT) {
-                            if (hero_slot_item_id(3) == 2 && item_available[2] != 0 && g_hero.pack_disabled == 0 &&
-                                g_frame_time * 0.9f < g_hero.motion.forward_speed) {
+                            if (hero_slot_item_id(3) == ITEM_HELI_PACK && item_available[ITEM_HELI_PACK] != 0 &&
+                                g_hero.pack_disabled == 0 && g_frame_time * 0.9f < g_hero.motion.forward_speed) {
                                 Hero_TryMoveStateL08(HERO_STATE_PACK_JUMP, 1);
-                            } else if (hero_slot_item_id(3) == 3 && g_hero.pack_disabled == 0 &&
+                            } else if (hero_slot_item_id(3) == ITEM_THRUSTER_PACK && g_hero.pack_disabled == 0 &&
                                        g_frame_time * 0.9f < g_hero.motion.forward_speed &&
                                        g_hero.long_jump_lockout == 0) {
                                 Hero_TryMoveStateL08(HERO_STATE_PACK_LONG_JUMP, 1);
@@ -1752,7 +1755,7 @@ void HeroL08_UpdateStateTransitions(void) {
                              g_hero.state.current == 13 || g_hero.state.current == 15 ||
                              g_hero.state.current == HERO_STATE_DOUBLE_JUMP)) {
                             if (pad_pressed_within((PAD_R2 | PAD_R1), scale_ticks(9), 0)) {
-                                if (hero_slot_item_id(3) != 3) {
+                                if (hero_slot_item_id(3) != ITEM_THRUSTER_PACK) {
                                     break;
                                 }
                                 if (g_hero.pack_disabled != 0) {
@@ -1992,9 +1995,10 @@ void HeroL08_UpdateStateTransitions(void) {
                                          (g_hero.ground_distance > 0.7f &&
                                           absolute_float(gravity_z(g_hero.motion.velocity.f)) < g_frame_time * 5.8f))) {
                                         Hero_TryMoveStateL08(HERO_STATE_DOUBLE_JUMP, 1);
-                                    } else if (item_available[2] != 0 && hero_slot_item_id(3) != 4 &&
-                                               g_hero.pack_disabled == 0 && (g_controller_state.held & PAD_CROSS) &&
-                                               delay < g_hero.state_timer && g_hero.unk4A6 < g_hero.state_timer) {
+                                    } else if (item_available[ITEM_HELI_PACK] != 0 &&
+                                               hero_slot_item_id(3) != ITEM_HYDRO_PACK && g_hero.pack_disabled == 0 &&
+                                               (g_controller_state.held & PAD_CROSS) && delay < g_hero.state_timer &&
+                                               g_hero.unk4A6 < g_hero.state_timer) {
                                         float lim = 0.6f;
                                         if (g_hero.state.current == HERO_STATE_RUN_JUMP ||
                                             g_hero.state.current == HERO_STATE_JUMP) {

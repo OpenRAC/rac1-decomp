@@ -2,6 +2,7 @@
    matched. Starts at 0x0024E240 (was help_0024E240.c). */
 #include "common.h"
 #include "include_asm.h"
+#include "enums/item_id.h"
 #include "structs/hero.h"
 #include "structs/moby.h"
 #include "overlays/shared/hero_animation_slots.h"
@@ -1399,7 +1400,7 @@ int Hero_TrySetMoveStateL11(int a, int b) {
                     if (b)
                         set_hero_animation(44, 7, (float)scale_ticks(9));
                     q = &g_hero;
-                    if (q->items[0].item_id == 10 && q->throw_target != 0) {
+                    if (q->items[0].item_id == ITEM_BOMB_GLOVE && q->throw_target != 0) {
                         q->heading_locked = 1;
                         q->attack_target_yaw = fast_atan2(q->throw_target->pos.x - q->motion.pos.f[0],
                                                           q->throw_target->pos.y - q->motion.pos.f[1]);
@@ -1654,13 +1655,14 @@ int Hero_TrySetMoveStateL11(int a, int b) {
     }
     {
         struct Hero *t = &g_hero;
-        if (t->unk308 == 0 && t->items[1].item_id == 28 && t->saved_item[1] != 0) {
+        if (t->unk308 == 0 && t->items[1].item_id == ITEM_MAGNEBOOTS && t->saved_item[1] != 0) {
             t->restore_item[1] = 1;
         }
     }
     {
         struct Hero *t = &g_hero;
-        if (t->state.control_mode != HERO_MODE_GRIND && t->items[1].item_id == 29 && t->saved_item[1] != 0) {
+        if (t->state.control_mode != HERO_MODE_GRIND && t->items[1].item_id == ITEM_GRINDBOOTS &&
+            t->saved_item[1] != 0) {
             t->restore_item[1] = 1;
         }
     }

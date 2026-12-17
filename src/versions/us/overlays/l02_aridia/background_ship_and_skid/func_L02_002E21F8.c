@@ -100,7 +100,7 @@ void skids_agent_update(Moby *m) {
             }
             break;
         case 5:
-            grant_inventory_item(5, 1);
+            grant_inventory_item(ITEM_SONIC_SUMMONER, 1);
             memcard_Save(0, -1);
             goto del;
         case 3:

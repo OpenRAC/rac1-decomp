@@ -2,6 +2,7 @@
    Starts at 0x002F7700 (was vendor_002F7700.c). */
 #include "common.h"
 #include "callees.h"
+#include "enums/item_id.h"
 #include "enums/text_id.h"
 #include "include_asm.h"
 #include "structs/vector.h"
@@ -2752,7 +2753,7 @@ void sandmouse_update(Moby *m) {
                 struct Hero *h;
                 {
                     struct Hero *h1 = &g_hero;
-                    if (h1->items[2].item_id != 5)
+                    if (h1->items[2].item_id != ITEM_SONIC_SUMMONER)
                         break;
                 }
                 p->k5C = 0;
@@ -2774,7 +2775,7 @@ void sandmouse_update(Moby *m) {
                     Vec4 a;
                     Vec4 b;
                     f32 a1;
-                    if (h->items[2].item_id != 5)
+                    if (h->items[2].item_id != ITEM_SONIC_SUMMONER)
                         break;
                     a1 = fast_atan2(h->motion.pos.f[0] - m->pos.x, h->motion.pos.f[1] - m->pos.y);
                     MobySpringTurn(m, a1, &sand_mouse_move_ctl_turn_vel, g_frame_time_sq * 6.2831855f,
@@ -2905,8 +2906,8 @@ void sandmouse_update(Moby *m) {
             }
             {
                 struct Hero *h = &g_hero;
-                if (*(int *)&h->items[2].moby != 0 && h->items[2].item_id == 5 && h->state.control_mode != 22 &&
-                    h->state.control_mode != HERO_MODE_DYING && h->vehicle_mode == 0 &&
+                if (*(int *)&h->items[2].moby != 0 && h->items[2].item_id == ITEM_SONIC_SUMMONER &&
+                    h->state.control_mode != 22 && h->state.control_mode != HERO_MODE_DYING && h->vehicle_mode == 0 &&
                     *(s16 *)(novalis_camera_moby + 0x86) != 20 && fast_dec_timer(&p->k58) == 0 &&
                     p->k5C < sandmouse_projectile_count_limit_gp) {
                     compute_sandmouse_follow_goal(m, p);

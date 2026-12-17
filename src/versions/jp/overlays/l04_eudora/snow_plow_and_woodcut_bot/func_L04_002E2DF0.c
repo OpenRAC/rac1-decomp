@@ -34,7 +34,7 @@ void suck_cannon_update(Moby *moby) {
             else
                 queue_dialogue_message(TEXT_GOT_SUCK_CANNON_AGAIN, -1);
             dialogue_message_duration_frames_r = 180;
-            grant_inventory_item(9, 1);
+            grant_inventory_item(ITEM_SUCK_CANNON, 1);
             if (vars->exitMoby != -1) {
                 exit = &portal_mobys_002E2DF0[vars->exitMoby];
                 jet_reset_camera(&exit->pos, &exit->rot);

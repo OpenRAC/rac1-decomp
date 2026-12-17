@@ -2,6 +2,7 @@
    at 0x00221A98 (was help_00221A98.c). */
 #include "common.h"
 #include "include_asm.h"
+#include "enums/item_id.h"
 #include "structs/pad.h"
 #include "structs/hero.h"
 #include "structs/moby.h"
@@ -2216,7 +2217,7 @@ int HeroEnterMoveState(int a, int b) {
                     if (b)
                         set_hero_animation(44, 7, (float)scale_ticks(9));
                     q = (struct Hero *)g_hero;
-                    if (q->items[0].item_id == 10 && q->throw_target != 0) {
+                    if (q->items[0].item_id == ITEM_BOMB_GLOVE && q->throw_target != 0) {
                         q->heading_locked = 1;
                         q->attack_target_yaw = fast_atan2(q->throw_target->pos.x - q->motion.pos.f[0],
                                                           q->throw_target->pos.y - q->motion.pos.f[1]);
@@ -2828,13 +2829,14 @@ int HeroEnterMoveState(int a, int b) {
     }
     {
         struct Hero *t = (struct Hero *)g_hero;
-        if (t->unk308 == 0 && t->items[1].item_id == 28 && t->saved_item[1] != 0) {
+        if (t->unk308 == 0 && t->items[1].item_id == ITEM_MAGNEBOOTS && t->saved_item[1] != 0) {
             t->restore_item[1] = 1;
         }
     }
     {
         struct Hero *t = (struct Hero *)g_hero;
-        if (t->state.control_mode != HERO_MODE_GRIND && t->items[1].item_id == 29 && t->saved_item[1] != 0) {
+        if (t->state.control_mode != HERO_MODE_GRIND && t->items[1].item_id == ITEM_GRINDBOOTS &&
+            t->saved_item[1] != 0) {
             t->restore_item[1] = 1;
         }
     }
@@ -2920,7 +2922,7 @@ int try_transition_hero_water_state(void) {
     int state;
 
     if (g_hero_r2.state.control_mode == HERO_MODE_SWIM) {
-        if (item_available[6] != 0) {
+        if (item_available[ITEM_O2_MASK] != 0) {
             decrement = 0;
         } else {
             decrement = 10000 / (scale_ticks(60) * 15);
@@ -2954,7 +2956,7 @@ collision_mode:
     qcopy(&end, &start);
     end.f[2] += 0.3f;
     if (coll_line_r2(&start, &end, 2, g_hero_r2.moby, 0)) {
-        if (item_available[4] != 0 && (pad_held & (PAD_R2 | PAD_R1)) != 0) {
+        if (item_available[ITEM_HYDRO_PACK] != 0 && (pad_held & (PAD_R2 | PAD_R1)) != 0) {
             state = 53;
             goto change_state;
         }
@@ -3128,7 +3130,8 @@ int process_hero_equipped_item_input(void) {
     int start;
     int mask;
 
-    if (g_hero_h228770.item_use_locked != 0 && (g_hero_h228770.items[0].item_id != 8 || g_hero_h228770.unk308 != 1)) {
+    if (g_hero_h228770.item_use_locked != 0 &&
+        (g_hero_h228770.items[0].item_id != ITEM_WRENCH || g_hero_h228770.unk308 != 1)) {
         return 0;
     }
     if (g_hero_h228770.vehicle_mode != 0) {
@@ -3143,7 +3146,7 @@ int process_hero_equipped_item_input(void) {
     start = g_hero_h228770.state_timer;
     mask = g_hero_h228770.items[0].button_mask;
     switch (g_hero_h228770.items[0].item_id) {
-        case 8:
+        case ITEM_WRENCH:
             if (g_hero_h228770.state.control_mode < 2U ||
                 (g_hero_h228770.state.control_mode == HERO_MODE_JUMP && g_hero_h228770.rail_land_frames != 0)) {
                 Moby *m;
@@ -3269,7 +3272,7 @@ int process_hero_equipped_item_input(void) {
                 }
             }
             break;
-        case 12: {
+        case ITEM_SWINGSHOT: {
             int t;
 
             select_hero_grapple_swing_target();
@@ -3305,7 +3308,7 @@ int process_hero_equipped_item_input(void) {
                 }
             }
         } break;
-        case 31:
+        case ITEM_HOLOGUISE:
             if (g_hero_h228770.vehicle_mode != 0) {
                 break;
             }
@@ -3328,7 +3331,7 @@ int process_hero_equipped_item_input(void) {
             g_hero_h228770.vehicle_toggle_timer = 18;
             g_hero_h228770.unk22DC = 1;
             break;
-        case 32:
+        case ITEM_PDA:
             if (g_hero_h228770.state.control_mode < 3U || g_hero_h228770.state.control_mode == HERO_MODE_JUMP ||
                 g_hero_h228770.state.control_mode == HERO_MODE_LAND) {
                 if (pad_pressed_within_r2(mask, scale_ticks(8), 0)) {
@@ -3336,7 +3339,7 @@ int process_hero_equipped_item_input(void) {
                 }
             }
             break;
-        case 15:
+        case ITEM_BLASTER:
             if (g_hero_h228770.state.control_mode < 2U || g_hero_h228770.state.control_mode == HERO_MODE_CROUCH ||
                 g_hero_h228770.state.control_mode == HERO_MODE_FALL ||
                 g_hero_h228770.state.control_mode == HERO_MODE_JUMP ||
@@ -3368,11 +3371,11 @@ int process_hero_equipped_item_input(void) {
                 }
             }
             break;
-        case 10:
-        case 17:
-        case 20:
-        case 24:
-        case 25:
+        case ITEM_BOMB_GLOVE:
+        case ITEM_MINE_GLOVE:
+        case ITEM_GLOVE_OF_DOOM:
+        case ITEM_DRONE_DEVICE:
+        case ITEM_DECOY_GLOVE:
             if ((g_hero_h228770.state.control_mode == HERO_MODE_IDLE &&
                  g_hero_h228770.state.current != HERO_STATE_LOOK_RELEASE_WAIT) ||
                 g_hero_h228770.state.control_mode == HERO_MODE_RUN ||
@@ -3410,7 +3413,7 @@ int process_hero_equipped_item_input(void) {
                 }
             }
             break;
-        case 18:
+        case ITEM_WALLOPER:
             if (g_hero_h228770.state.control_mode < 2U ||
                 (g_hero_h228770.state.control_mode == HERO_MODE_JUMP && g_hero_h228770.rail_land_frames != 0)) {
                 if (g_hero_h228770.state.current != HERO_STATE_LOOK) {
@@ -3428,7 +3431,7 @@ int process_hero_equipped_item_input(void) {
                 }
             }
             break;
-        case 21:
+        case ITEM_MORPH_O_RAY:
             if (g_hero_h228770.items[0].moby != 0) {
                 if (g_controller_state_p228770.pressed & mask) {
                     start_equipped_item_animation();
@@ -3437,7 +3440,7 @@ int process_hero_equipped_item_input(void) {
             break;
     }
     if (g_hero_h228770.state_timer == start) {
-        if (hero_slot_item_id(3) == 3 && g_hero_h228770.state.current != HERO_STATE_THRUSTER_HOVER &&
+        if (hero_slot_item_id(3) == ITEM_THRUSTER_PACK && g_hero_h228770.state.current != HERO_STATE_THRUSTER_HOVER &&
             (g_hero_h228770.unk308 == 0 || item_available_r[0x1C] == 0) && g_hero_h228770.pack_disabled == 0) {
             fast_dec_timer_r2(&hero_repeat_press_window_frames);
             if (hero_repeat_press_window_frames != 0) {

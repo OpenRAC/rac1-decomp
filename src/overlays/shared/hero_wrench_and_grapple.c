@@ -2,6 +2,7 @@
    at 0x0021A2E0 (was help_0021A2E0.c). */
 #include "common.h"
 #include "include_asm.h"
+#include "enums/item_id.h"
 #include "structs/moby.h"
 #include "structs/pad.h"
 #include "structs/vector.h"
@@ -247,7 +248,7 @@ void hero_update_hop_velocity(void) {
         g_hero.motion.velocity.f[1] = FastSin(g_hero.motion.rot.f[2]) * g_hero.ledge_jump_speed;
     } else if (state == 11 || state == 12) {
         if (g_current_level_index != LEVEL_OLTANIS) {
-            if (hero_slot_item_id(3) == 3) {
+            if (hero_slot_item_id(3) == ITEM_THRUSTER_PACK) {
                 if (g_hero.state_timer == scale_ticks(5)) {
                     allocate_hero_voice_for_entry(1, 0);
                 }
@@ -347,7 +348,8 @@ int process_hero_item_action_input(void) {
     int start;
     int mask;
 
-    if (g_hero_h22F568.item_use_locked != 0 && (g_hero_h22F568.items[0].item_id != 8 || g_hero_h22F568.unk308 != 1)) {
+    if (g_hero_h22F568.item_use_locked != 0 &&
+        (g_hero_h22F568.items[0].item_id != ITEM_WRENCH || g_hero_h22F568.unk308 != 1)) {
         return 0;
     }
     if (g_hero_h22F568.vehicle_mode != 0) {
@@ -362,7 +364,7 @@ int process_hero_item_action_input(void) {
     start = g_hero_h22F568.state_timer;
     mask = g_hero_h22F568.items[0].button_mask;
     switch (g_hero_h22F568.items[0].item_id) {
-        case 8:
+        case ITEM_WRENCH:
             if (g_hero_h22F568.state.control_mode < 2U ||
                 (g_hero_h22F568.state.control_mode == HERO_MODE_JUMP && g_hero_h22F568.rail_land_frames != 0)) {
                 Moby *m;
@@ -485,7 +487,7 @@ int process_hero_item_action_input(void) {
                 }
             }
             break;
-        case 12: {
+        case ITEM_SWINGSHOT: {
             int t;
 
             select_hero_grapple_swing_target();
@@ -521,7 +523,7 @@ int process_hero_item_action_input(void) {
                 }
             }
         } break;
-        case 31:
+        case ITEM_HOLOGUISE:
             if (g_hero_h22F568.vehicle_mode != 0) {
                 break;
             }
@@ -544,7 +546,7 @@ int process_hero_item_action_input(void) {
             g_hero_h22F568.vehicle_toggle_timer = 18;
             g_hero_h22F568.unk22DC = 1;
             break;
-        case 32:
+        case ITEM_PDA:
             if (g_hero_h22F568.state.control_mode < 3U || g_hero_h22F568.state.control_mode == HERO_MODE_JUMP ||
                 g_hero_h22F568.state.control_mode == HERO_MODE_LAND) {
                 if (pad_pressed_within(mask, scale_ticks(8), 0)) {
@@ -552,7 +554,7 @@ int process_hero_item_action_input(void) {
                 }
             }
             break;
-        case 15:
+        case ITEM_BLASTER:
             if (g_hero_h22F568.state.control_mode < 2U || g_hero_h22F568.state.control_mode == HERO_MODE_CROUCH ||
                 g_hero_h22F568.state.control_mode == HERO_MODE_FALL ||
                 g_hero_h22F568.state.control_mode == HERO_MODE_JUMP ||
@@ -583,11 +585,11 @@ int process_hero_item_action_input(void) {
                 }
             }
             break;
-        case 10:
-        case 17:
-        case 20:
-        case 24:
-        case 25:
+        case ITEM_BOMB_GLOVE:
+        case ITEM_MINE_GLOVE:
+        case ITEM_GLOVE_OF_DOOM:
+        case ITEM_DRONE_DEVICE:
+        case ITEM_DECOY_GLOVE:
             if ((g_hero_h22F568.state.control_mode == HERO_MODE_IDLE &&
                  g_hero_h22F568.state.current != HERO_STATE_LOOK_RELEASE_WAIT) ||
                 g_hero_h22F568.state.control_mode == HERO_MODE_RUN ||
@@ -625,7 +627,7 @@ int process_hero_item_action_input(void) {
                 }
             }
             break;
-        case 18:
+        case ITEM_WALLOPER:
             if (g_hero_h22F568.state.control_mode < 2U ||
                 (g_hero_h22F568.state.control_mode == HERO_MODE_JUMP && g_hero_h22F568.rail_land_frames != 0)) {
                 if (g_hero_h22F568.state.current != HERO_STATE_LOOK) {
@@ -643,7 +645,7 @@ int process_hero_item_action_input(void) {
                 }
             }
             break;
-        case 21:
+        case ITEM_MORPH_O_RAY:
             if (((Moby *)g_hero_h22F568.items[0].moby) != 0) {
                 if (g_controller_state.pressed & mask) {
                     start_equipped_item_animation();
@@ -652,8 +654,8 @@ int process_hero_item_action_input(void) {
             break;
     }
     if (g_hero_h22F568.state_timer == start) {
-        if (hero_slot_item_id(3) == 3 && g_hero_h22F568.state.current != HERO_STATE_THRUSTER_HOVER &&
-            (g_hero_h22F568.unk308 == 0 || item_available[0x1C] == 0) && g_hero_h22F568.pack_disabled == 0) {
+        if (hero_slot_item_id(3) == ITEM_THRUSTER_PACK && g_hero_h22F568.state.current != HERO_STATE_THRUSTER_HOVER &&
+            (g_hero_h22F568.unk308 == 0 || item_available[ITEM_MAGNEBOOTS] == 0) && g_hero_h22F568.pack_disabled == 0) {
             fast_dec_timer(&D_L02_0015F754);
             if (D_L02_0015F754 != 0) {
                 if (g_hero_h22F568.state.control_mode < 2U || g_hero_h22F568.state.control_mode == HERO_MODE_CROUCH ||

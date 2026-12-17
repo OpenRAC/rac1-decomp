@@ -5,7 +5,7 @@ void update_hero_and_equipped_item_glows(void) {
     int i;
     int c, g;
 
-    if (((Hero *)D_0013F450_2086C8)->items[2].item_id == 5) {
+    if (((Hero *)D_0013F450_2086C8)->items[2].item_id == ITEM_SONIC_SUMMONER) {
         Moby *w = ((Hero *)D_0013F450_2086C8)->items[2].moby;
         if (w != 0 && ((w->flags ^ 1) & 1)) {
             for (i = 0; i < 2; i++) {
@@ -27,7 +27,7 @@ void update_hero_and_equipped_item_glows(void) {
         return;
 
     switch (((Hero *)D_0013F450_2086C8)->items[0].item_id) {
-        case 17: {
+        case ITEM_MINE_GLOVE: {
             int c5;
             int x1, x2, col;
             float fr;
@@ -57,7 +57,7 @@ void update_hero_and_equipped_item_glows(void) {
             HeroDrawQueue_Add_r(&v, col, 0.15f, 0.1f);
             break;
         }
-        case 16:
+        case ITEM_PYROCITOR:
             if (scale_ticks(50) < ((Hero *)D_0013F450_2086C8)->items[0].ready_frames) {
                 float k, f;
                 int r, g, b, a, col, col1, bs, gs;
@@ -88,7 +88,7 @@ void update_hero_and_equipped_item_glows(void) {
                 HeroDrawQueue_Add_r(&v, col, 0.15f, 0.04f);
             }
             break;
-        case 19: {
+        case ITEM_TESLA_CLAW: {
             float k, f;
             int r, g, b, col;
             k = g_frame_time_r * 2.26892805f;
@@ -112,7 +112,7 @@ void update_hero_and_equipped_item_glows(void) {
             m->glow_color = FastTweenColor(m->glow_color, col, 0.15f);
             break;
         }
-        case 20: {
+        case ITEM_GLOVE_OF_DOOM: {
             int c5;
             int x1, x2, col;
             float fr;
@@ -142,7 +142,7 @@ void update_hero_and_equipped_item_glows(void) {
             HeroDrawQueue_Add_r(&v, col, 0.17f, 0.1f);
             break;
         }
-        case 13: {
+        case ITEM_VISIBOMB: {
             int c5;
             float f = FastAddRots(((Hero *)D_0013F450_2086C8)->items[0].glow_phase, g_frame_time_r * 4.71238899f);
             c5 = 0x2814D214;

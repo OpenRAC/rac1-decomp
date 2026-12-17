@@ -1,4 +1,5 @@
 #include "common.h"
+#include "enums/item_id.h"
 #include "enums/text_id.h"
 #include "structs/data/game_ui_pause.h"
 #include "structs/disc.h"
@@ -3364,7 +3365,7 @@ s32 update_item_preview_binding(struct ItemPreviewBinding_1F238 *preview) {
                 MobySetAnimation(moby, last_animation, 0);
             }
             if (has_secondary_moby && moby != 0) {
-                moby = create_menu_preview_moby_r2(item_info_table_r[1].oclass);
+                moby = create_menu_preview_moby_r2(item_info_table_r[ITEM_PLAIN_PACK].oclass);
                 if (moby != 0) {
                     moby->flags = 0;
                     source_moby = preview->primary_moby;

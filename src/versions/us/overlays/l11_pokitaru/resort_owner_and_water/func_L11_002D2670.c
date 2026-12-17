@@ -226,7 +226,7 @@ void update_resort_owner_state_transitions(void *mp) {
             break;
         case 15:
             if (pokitaru_cinematic_mode != 2) {
-                grant_inventory_item(6, 1);
+                grant_inventory_item(ITEM_O2_MASK, 1);
                 memcard_Save(0, -1);
                 help_request(HELP_O2_MASK, 58);
                 DeleteMoby(moby);

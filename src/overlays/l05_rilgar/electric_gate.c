@@ -2,6 +2,7 @@
    matched. Starts at 0x0030EB68 (was vendor_0030EB68.c). */
 #include "common.h"
 #include "callees.h"
+#include "enums/item_id.h"
 #include "enums/text_id.h"
 #include "include_asm.h"
 #include "structs/hero.h"
@@ -2178,7 +2179,7 @@ void shady_salesman_update(char *m) {
             if (Npc_TryStartDialog(m, npc_data))
                 begin_dialogue_camera_transition(2.0f, m);
             if (npc_data->sub >= 3 && npc_data->sub <= 4) {
-                grant_inventory_item(23, 1);
+                grant_inventory_item(ITEM_RYNO, 1);
                 queue_dialogue_message(TEXT_BOUGHT_RYNO, -1);
                 memcard_Save(0, -1);
                 DeleteMoby(m);

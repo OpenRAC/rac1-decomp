@@ -93,7 +93,7 @@ void jet_fighter_update(Moby *moby) {
             case 1: {
                 Glob *g = (Glob *)g_hero;
                 if (jet_distance(moby, g->p2080) < ship_board_radius) {
-                    if (item_available[7] != 0) {
+                    if (item_available[ITEM_PILOTS_HELMET] != 0) {
                         try_set_help_message(7, TEXT_ASK_FLY_JET);
                     } else {
                         int elapsed, period;
@@ -108,7 +108,7 @@ void jet_fighter_update(Moby *moby) {
                             statistics->r[0x3C].best = scale_ticks(gameplay_event_frame_count) / 600;
                         }
                     }
-                    if (item_available[7] != 0 && (pad0_pressed & PAD_TRIANGLE)) {
+                    if (item_available[ITEM_PILOTS_HELMET] != 0 && (pad0_pressed & PAD_TRIANGLE)) {
                         moby->state = 2;
                         d->i118 = -1;
                     }

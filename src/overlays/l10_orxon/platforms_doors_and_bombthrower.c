@@ -2,6 +2,7 @@
    matched. Starts at 0x00296BD8 (was vendor_00296BD8.c). */
 #include "common.h"
 #include "callees.h"
+#include "enums/item_id.h"
 #include "enums/text_id.h"
 #include "include_asm.h"
 #include "structs/vector.h"
@@ -366,7 +367,7 @@ void magnetboots_update(Moby *m) {
             if (orxon_cinematic_mode_r != 2) {
                 queue_dialogue_message(TEXT_FOUND_MAGNEBOOTS, -1);
                 dialogue_message_duration_r = 180;
-                grant_inventory_item(28, 1);
+                grant_inventory_item(ITEM_MAGNEBOOTS, 1);
                 if (d->unk_04 != -1) {
                     char *o = orxon_mobys_r + (d->unk_04 << 8);
                     jet_reset_camera(o + 0x10, o + 0x40);

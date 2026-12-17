@@ -114,9 +114,9 @@ void TutorialHintTriggerUpdate(Moby *moby) {
                     (((unsigned int)((Hero *)VIA_BASE(g_hero))->state.control_mode) < 2 ||
                      ((unsigned int)((Hero *)VIA_BASE(g_hero))->state.control_mode) == 9) &&
                     ((Hero *)VIA_BASE(g_hero))->state.current != HERO_STATE_LOOK_RELEASE_WAIT &&
-                    (gHaveHeliPack + 0xD)[0] != 0 && get_ammo(15) >= 21 && l03_help_message_playback_state[0] == 0 &&
-                    l03_help_message_playback_state[9] == -1 && (help_records_r)[0x4A].count == 0 &&
-                    usage_stats_r[0x13].count == 0) {
+                    (gHaveHeliPack + 0xD)[0] != 0 && get_ammo(ITEM_BLASTER) >= 21 &&
+                    l03_help_message_playback_state[0] == 0 && l03_help_message_playback_state[9] == -1 &&
+                    (help_records_r)[0x4A].count == 0 && usage_stats_r[0x13].count == 0) {
                     help_request(HELP_AIM_BLASTER, 74);
                 } else if (((Hero *)VIA_BASE(g_hero))->state.current == HERO_STATE_LOOK_RELEASE_WAIT) {
                     Help_2E08E8 *h = usage_stats_r;
@@ -214,8 +214,8 @@ void TutorialHintTriggerUpdate(Moby *moby) {
 
             if (is_point_inside_clip_volume(VIA_BASE(hero_pos), data->f2C) != 0 && usage_stats_r[0x10].count == 0 &&
                 ((unsigned int)((Hero *)VIA_BASE(g_hero))->state.control_mode) == 6 &&
-                ((Hero *)VIA_BASE(g_hero))->items[0].item_id == 8 && l03_help_message_playback_state[0] == 0 &&
-                l03_help_message_playback_state[9] == -1) {
+                ((Hero *)VIA_BASE(g_hero))->items[0].item_id == ITEM_WRENCH &&
+                l03_help_message_playback_state[0] == 0 && l03_help_message_playback_state[9] == -1) {
                 Help_2E08E8 *b = help_records_r;
                 if (b[0x1B].count == 0) {
                     help_request(HELP_ZIPLINE, 27);

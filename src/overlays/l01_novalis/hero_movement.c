@@ -2,6 +2,7 @@
    matched. Starts at 0x002343F8 (was help_002343F8.c). */
 #include "common.h"
 #include "include_asm.h"
+#include "enums/item_id.h"
 #include "structs/usage_stats.h"
 #include "structs/pad.h"
 #include "structs/vector.h"
@@ -232,7 +233,7 @@ void update_hero_airborne_planar_motion(void) {
         g_hero.motion.velocity.f[1] = FastSin(g_hero.motion.rot.f[2]) * g_hero.ledge_jump_speed;
     } else if (state == 11 || state == 12) {
         if (g_current_level_index != LEVEL_OLTANIS) {
-            if (hero_slot_item_id(3) == 3) {
+            if (hero_slot_item_id(3) == ITEM_THRUSTER_PACK) {
                 if (g_hero.state_timer == scale_ticks(5)) {
                     allocate_hero_voice_for_entry(1, 0);
                 }
@@ -472,7 +473,7 @@ void HeroStatePhysics(void) {
             speed_step(0.0f, speed);
             clear_u64_value(g_hero.motion.velocity.f);
             reduce_and_apply_hero_planar_velocity_addend(speed);
-            if (g_hero.on_magnet_ground != 0 && item_available[0x1C] != 0) {
+            if (g_hero.on_magnet_ground != 0 && item_available[ITEM_MAGNEBOOTS] != 0) {
                 if (g_hero.ground_distance > 0.2f) {
                     add_hero_gravity_offset(g_hero.motion.velocity.f, g_hero.motion.resolved_velocity.f,
                                             g_frame_time_sq * 24.0f);
@@ -1687,7 +1688,7 @@ void HeroStatePhysics(void) {
         case HERO_STATE_PACK_GLIDE: {
             float v;
 
-            if (hero_slot_item_id(3) == 2) {
+            if (hero_slot_item_id(3) == ITEM_HELI_PACK) {
                 if (g_hero.voice_slot4 != -1) {
                     VoicePoolRow *e = (VoicePoolRow *)(voice_pool + g_hero.voice_slot4 * 112);
 
@@ -1709,7 +1710,7 @@ void HeroStatePhysics(void) {
                 release_voice_slot_cf(4, (int)g_hero.moby, 18);
             }
             v = g_frame_time * 3.0f;
-            if (g_hero.items[3].item_id == 3) {
+            if (g_hero.items[3].item_id == ITEM_THRUSTER_PACK) {
                 v = g_frame_time * 5.0f;
             }
             stick_target(v, 0);
@@ -1742,7 +1743,7 @@ void HeroStatePhysics(void) {
         case 94:
         case HERO_STATE_JUMP_FROM_RESPAWN_WAIT:
             if (g_hero.state.current == HERO_STATE_LEDGE_JUMP && g_hero.pack_disabled == 0 &&
-                g_hero.items[3].item_id == 3) {
+                g_hero.items[3].item_id == ITEM_THRUSTER_PACK) {
                 if (test_hero_animation_frame_window(10.0f)) {
                     allocate_hero_voice_for_entry(4, 0);
                 }

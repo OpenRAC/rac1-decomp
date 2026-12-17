@@ -76,8 +76,9 @@ never match; all four are in the no-effect range. **verified**
   `GiveItem`. **verified (code comparison)**
 - Item names: † = pinned by names.tsv anchors (`gHaveHeliPack` 0x13D5CA =
   id 2, `gHaveMorphORay` 0x15, `gHaveMagneboots` 0x1C, `gHaveHologuise`
-  0x1F, `gHaveMapOMatic` 0x21, `gHavePersuader` 0x23). Others follow the
-  usual RaC1 order (**inferred**), supported by level-00 data:
+  0x1F, `gHaveMapOMatic` 0x21, `gHavePersuader` 0x23). The others come from
+  the pickup messages and moby classes in the level-00 data (**verified**,
+  `include/enums/item_id.h`), except ids 1 and 0x24:
   - `D_L00_00179BC0` item type (stride 0x4C): ids 2-4 back, 5-7 head,
     0x1C-0x1E feet, 8-0x20 hand.
   - Ammo table `D_L00_001C43B0`: nonzero for exactly the 11 ammo weapons
