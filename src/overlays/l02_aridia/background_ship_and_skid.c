@@ -36,10 +36,7 @@
 #include "overlays/l02_aridia/sand_shark.h"
 #include "callees.h"
 extern Hero g_hero;
-extern char gSkillPoints[];
-extern char gSpecialItems[];
-extern char item_available[];
-extern char mission_death_counts[];
+
 extern struct Hero g_hero;
 extern char help_records[];
 
@@ -782,7 +779,7 @@ extern short D_L02_00161FE8_ED358 SDATA(D_L02_00161FE8);
 extern short D_L02_00161FEC_ED358 SDATA(D_L02_00161FEC);
 extern s32 shard_debris_head_color MACRO_ADDR;
 extern f32 g_frame_time_sq_r __asm__("D_0015EE70") MACRO_ADDR;
-extern LevelFx D_L02_001B2980_ED358 __asm__("D_L02_001B2980");
+extern LevelFx D_L02_001B2980;
 extern void DeleteMoby_r(struct Moby *) __asm__("func_0020D678");
 
 extern f32 ApproachValue_r(f32 *, f32, f32) __asm__("func_00214D28");
@@ -820,7 +817,7 @@ void rocket_launcher_projectile_update(struct Moby *m) {
                             (*(s32 *)&D_L02_00161FEC_ED358) & 0xFFFFFF, 3, random_float_between(300000.0f, 500000.0f),
                             10000.0f, 1.0f, -0.0002f, 0.0f);
         if (q) {
-            q[2] = *D_L02_001B2980_ED358.tint;
+            q[2] = *l02_projectile_trail_particle_tint_source.tint;
             q[9] = truncate_float_to_s32_r(4.0f) - 0x80;
         }
         FastVecAdd(&p, &p, &half);

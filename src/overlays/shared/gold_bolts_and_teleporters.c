@@ -44,6 +44,7 @@
 #include "overlays/shared/moby_context_table.h"
 #include "overlays/shared/visibomb_and_pyrocitor.h"
 #include "core/libc/printf_rand.h"
+#include "structs/pad.h"
 extern Hero g_hero;
 extern int pad0_pressed;
 extern unsigned char saved_mission_state[];
@@ -757,7 +758,7 @@ extern char pool_tiles[];
 void Moby751Draw(void) {
     render_water_grids(pool_tiles, 0x15);
 }
-extern float cutscene_big_head_scale_gp SDATA(D_L01_00161DC0);
+extern float cutscene_big_head_scale_gp SDATA(cutscene_big_head_scale_gp);
 
 /* Resets the marker record's scale once, for mobys of the caller's class or class 0x32B. */
 void attach_cutscene_big_head_manipulator(char *a) {
@@ -1105,7 +1106,7 @@ void draw_visibomb_outside_zone_overlay(char *moby) {
 
 extern char *novalis_moby_list MACRO_ADDR;
 
-extern int visibomb_outside_zone_overlay_enabled_gp SDATA(D_L01_0015F40C);
+extern int visibomb_outside_zone_overlay_enabled_gp SDATA(visibomb_outside_zone_overlay_enabled_gp);
 extern void draw_visibomb_outside_zone_overlay(char *);
 extern int point_in_path_xy(void *, void *, int);
 
@@ -1364,9 +1365,9 @@ extern void update_gold_bolt_glow_rings(char *);
 
 extern void spawn_gold_bolt_particles(char *);
 extern float gold_bolt_scale_factor SDATA(gold_bolt_scale_factor);
-extern float l01_gold_bolt_bobbing_height_offset_gp SDATA(D_L01_00161FA4);
-extern float l01_gold_bolt_bobbing_amplitude_gp SDATA(D_L01_00161FA8);
-extern float l01_gold_bolt_bobbing_phase_degrees_per_second_gp SDATA(D_L01_00161FBC);
+extern float l01_gold_bolt_bobbing_height_offset_gp SDATA(l01_gold_bolt_bobbing_height_offset_gp);
+extern float l01_gold_bolt_bobbing_amplitude_gp SDATA(l01_gold_bolt_bobbing_amplitude_gp);
+extern float l01_gold_bolt_bobbing_phase_degrees_per_second_gp SDATA(l01_gold_bolt_bobbing_phase_degrees_per_second_gp);
 extern int gold_bolt_sparkle_chance SDATA(gold_bolt_sparkle_chance);
 
 // Per-frame update of a moby: scale, orbit position and angle easing.
@@ -1431,10 +1432,10 @@ void initialize_gold_bolt_data(char *moby) {
     m->x48 = 3.0f;
 }
 
-extern int gold_bolt_glow_ring_tween_start_color_gp SDATA(D_L01_00161FCC);
-extern int gold_bolt_glow_ring_tween_end_color_gp SDATA(D_L01_00161FD0);
-extern int gold_bolt_glow_ring_particle_use_flags_44_gp SDATA(D_L01_00161FD8);
-extern int gold_bolt_glow_ring_particle_texture_index_gp SDATA(D_L01_00161FDC);
+extern int gold_bolt_glow_ring_tween_start_color_gp SDATA(gold_bolt_glow_ring_tween_start_color_gp);
+extern int gold_bolt_glow_ring_tween_end_color_gp SDATA(gold_bolt_glow_ring_tween_end_color_gp);
+extern int gold_bolt_glow_ring_particle_use_flags_44_gp SDATA(gold_bolt_glow_ring_particle_use_flags_44_gp);
+extern int gold_bolt_glow_ring_particle_texture_index_gp SDATA(gold_bolt_glow_ring_particle_texture_index_gp);
 
 extern int truncate_float_to_s32_r(float) __asm__("func_001FA898");
 
@@ -1533,15 +1534,15 @@ void update_gold_bolt_pickup_camera(char *m) {
     set_camera_position(out);
     set_camera_rotation(v);
 }
-extern float gold_bolt_particle_initial_speed_min_gp SDATA(D_L01_00161FE4);
-extern float gold_bolt_particle_initial_speed_max_gp SDATA(D_L01_00161FE8);
-extern unsigned char gold_bolt_particle_lifetime_gp SDATA(D_L01_00161FF4);
-extern int gold_bolt_particle_initial_color_gp SDATA(D_L01_00161FF8);
-extern float gold_bolt_particle_initial_scale_gp SDATA(D_L01_00162000);
-extern float gold_bolt_particle_velocity_jitter_speed_min_gp SDATA(D_L01_00161FEC);
-extern float gold_bolt_particle_velocity_jitter_speed_max_gp SDATA(D_L01_00161FF0);
-extern int gold_bolt_particle_loop_color_gp SDATA(D_L01_00161FFC);
-extern float gold_bolt_particle_loop_scale_gp SDATA(D_L01_00162004);
+extern float gold_bolt_particle_initial_speed_min_gp SDATA(gold_bolt_particle_initial_speed_min_gp);
+extern float gold_bolt_particle_initial_speed_max_gp SDATA(gold_bolt_particle_initial_speed_max_gp);
+extern unsigned char gold_bolt_particle_lifetime_gp SDATA(gold_bolt_particle_lifetime_gp);
+extern int gold_bolt_particle_initial_color_gp SDATA(gold_bolt_particle_initial_color_gp);
+extern float gold_bolt_particle_initial_scale_gp SDATA(gold_bolt_particle_initial_scale_gp);
+extern float gold_bolt_particle_velocity_jitter_speed_min_gp SDATA(gold_bolt_particle_velocity_jitter_speed_min_gp);
+extern float gold_bolt_particle_velocity_jitter_speed_max_gp SDATA(gold_bolt_particle_velocity_jitter_speed_max_gp);
+extern int gold_bolt_particle_loop_color_gp SDATA(gold_bolt_particle_loop_color_gp);
+extern float gold_bolt_particle_loop_scale_gp SDATA(gold_bolt_particle_loop_scale_gp);
 
 extern void random_vector(float *, float, float);
 
@@ -1597,9 +1598,9 @@ extern LevelState novalis_checkpoint_level_state;
 extern float g_frame_time_sq MACRO_ADDR;
 extern int D_0015EF20 MACRO_ADDR;
 extern unsigned char g_hero_field_20a5[] NOT_SDA;
-extern float teleporter_child_motion_acceleration_gp SDATA(D_L01_00162018);
-extern float teleporter_child_motion_deceleration_gp SDATA(D_L01_0016201C);
-extern float teleporter_child_motion_max_speed_gp SDATA(D_L01_00162020);
+extern float teleporter_child_motion_acceleration_gp SDATA(teleporter_child_motion_acceleration_gp);
+extern float teleporter_child_motion_deceleration_gp SDATA(teleporter_child_motion_deceleration_gp);
+extern float teleporter_child_motion_max_speed_gp SDATA(teleporter_child_motion_max_speed_gp);
 extern int novalis_help_message_selector SDATA(novalis_help_message_selector);
 
 extern void show_teleporter_and_children(char *);
@@ -1689,7 +1690,7 @@ void TeleporterPadUpdate(char *moby) {
             if (g->air_frames.s != 0)
                 break;
             try_set_teleporter_help_message(moby);
-            if (!(pad0_pressed & 0x10))
+            if (!(pad0_pressed & PAD_TRIANGLE))
                 break;
             Moby_PlaySound(0, 0, (int)moby);
             ((Moby *)moby)->state = 2;
@@ -1795,8 +1796,8 @@ void TeleporterPadUpdate(char *moby) {
     }
 }
 
-extern float teleporter_child_position_z_offset_gp SDATA(D_L01_00162008);
-extern float teleporter_child_displacement_angle_degrees_gp SDATA(D_L01_00162010);
+extern float teleporter_child_position_z_offset_gp SDATA(teleporter_child_position_z_offset_gp);
+extern float teleporter_child_displacement_angle_degrees_gp SDATA(teleporter_child_displacement_angle_degrees_gp);
 
 /* Places the three child mobys at this moby's position and orients each from its data. */
 void update_teleporter_child_transforms(char *m) {
@@ -1864,7 +1865,7 @@ typedef struct {
 extern short moby_radius_ring_blend_minuend_selector_gp, teleporter_ring_alpha_b,
     moby_radius_ring_blend_alpha_factor_selector_gp, moby_radius_ring_blend_addend_selector_gp, D_L01_00162058,
     D_L01_0016205C;
-extern float moby_radius_ring_center_z_gp SDATA(D_L01_00162060);
+extern float moby_radius_ring_center_z_gp SDATA(moby_radius_ring_center_z_gp);
 extern float moby_radius_ring_quad_uvs[];
 extern unsigned char g_hero_field_20a5_q __asm__("D_001414F5") NOT_SDA;
 
@@ -2104,8 +2105,8 @@ typedef struct {
 } GlowQuad_bfa8;
 extern Vec4 l01_moby_offset_quad_source_corners[4];
 extern Vec4 hero_gravity_dir[];
-extern f32 moby_quad_c0_offset_scale_gp SDATA(D_L01_001620F4);
-extern f32 moby_quad_e0_offset_scale_gp SDATA(D_L01_001620FC);
+extern f32 moby_quad_c0_offset_scale_gp SDATA(moby_quad_c0_offset_scale_gp);
+extern f32 moby_quad_e0_offset_scale_gp SDATA(moby_quad_e0_offset_scale_gp);
 extern s64 GetEffectTex_v(s32) __asm__("func_001F4868");
 
 /* Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py: src/overlays/shared/gameplay/vendor/0030b618.c, FUN_L01_0030bfa8. */
@@ -2385,11 +2386,12 @@ extern void *GetFlaggedPvarWord(void *);
 extern void Moby_PlaySound_r(int, int, char *) __asm__("func_0022ED80");
 extern void *select_sandmouse_projectile_target(void *, void *, void *, float, float, float, float, float, float);
 extern void spawn_sandmouse_projectile_r(void *, void *, float, float, float, float) __asm__("func_L01_0030DC70");
-extern float sandmouse_projectile_target_range_gp SDATA(D_L01_00162114);
-extern float sandmouse_projectile_target_yaw_limit_degrees_gp SDATA(D_L01_00162118);
-extern float sandmouse_projectile_target_pitch_limit_degrees_gp SDATA(D_L01_0016211C);
-extern float sandmouse_projectile_spawn_offset_distance_gp SDATA(D_L01_00162120);
-extern float sandmouse_projectile_fallback_aim_height_gp SDATA(D_L01_00162124);
+extern float sandmouse_projectile_target_range_gp SDATA(sandmouse_projectile_target_range_gp);
+extern float sandmouse_projectile_target_yaw_limit_degrees_gp SDATA(sandmouse_projectile_target_yaw_limit_degrees_gp);
+extern float sandmouse_projectile_target_pitch_limit_degrees_gp
+    SDATA(sandmouse_projectile_target_pitch_limit_degrees_gp);
+extern float sandmouse_projectile_spawn_offset_distance_gp SDATA(sandmouse_projectile_spawn_offset_distance_gp);
+extern float sandmouse_projectile_fallback_aim_height_gp SDATA(sandmouse_projectile_fallback_aim_height_gp);
 extern int sandmouse_fire_interval SDATA(sandmouse_fire_interval);
 extern short novalis_game_mode_r __asm__("D_L01_0015F6A8");
 extern Vec4 hero_pos;
@@ -2632,15 +2634,16 @@ extern f32 sand_mouse_move_ctl_turn_vel;
 extern char sandmouse_collected_msg[];
 extern char sandmouse_no_link_msg[];
 extern unsigned char gHaveHeliPack[];
-extern int sandmouse_follow_duration_frames_gp SDATA(D_L01_00162128);
-extern int sandmouse_projectile_count_limit_gp SDATA(D_L01_0016212C);
-extern int sandmouse_fade_duration_frames_gp SDATA(D_L01_00162134);
-extern int sandmouse_fade_particle_min_lifetime_gp SDATA(D_L01_00162138);
-extern int sandmouse_fade_particle_max_lifetime_gp SDATA(D_L01_0016213C);
-extern f32 sandmouse_fade_particle_position_offset_distance_gp SDATA(D_L01_00162140);
-extern f32 sandmouse_fade_particle_min_size_gp SDATA(D_L01_00162144);
-extern f32 sandmouse_fade_particle_max_size_gp SDATA(D_L01_00162148);
-extern int sandmouse_fade_particle_color_high_byte_gp SDATA(D_L01_0016214C);
+extern int sandmouse_follow_duration_frames_gp SDATA(sandmouse_follow_duration_frames_gp);
+extern int sandmouse_projectile_count_limit_gp SDATA(sandmouse_projectile_count_limit_gp);
+extern int sandmouse_fade_duration_frames_gp SDATA(sandmouse_fade_duration_frames_gp);
+extern int sandmouse_fade_particle_min_lifetime_gp SDATA(sandmouse_fade_particle_min_lifetime_gp);
+extern int sandmouse_fade_particle_max_lifetime_gp SDATA(sandmouse_fade_particle_max_lifetime_gp);
+extern f32 sandmouse_fade_particle_position_offset_distance_gp
+    SDATA(sandmouse_fade_particle_position_offset_distance_gp);
+extern f32 sandmouse_fade_particle_min_size_gp SDATA(sandmouse_fade_particle_min_size_gp);
+extern f32 sandmouse_fade_particle_max_size_gp SDATA(sandmouse_fade_particle_max_size_gp);
+extern int sandmouse_fade_particle_color_high_byte_gp SDATA(sandmouse_fade_particle_color_high_byte_gp);
 extern f32 sandmouse_dust_accel SDATA(sandmouse_dust_accel);
 
 extern void MobySpringTurn(void *, f32, void *, f32, f32, f32);

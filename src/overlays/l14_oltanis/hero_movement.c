@@ -298,7 +298,7 @@ extern float g_frame_time MACRO_ADDR;
 extern float g_frame_time_sq MACRO_ADDR;
 extern int gameplay_event_frame_count MACRO_ADDR;
 
-extern int l14_look_usage_event_count SDATA(D_L14_0015F76C);
+extern int l14_look_usage_event_count SDATA(l14_look_usage_event_count);
 extern HeroPlayerCameraView l14_camera;
 
 extern int *l14_sphere_query_moby_results[];
@@ -312,8 +312,6 @@ extern float l14_ledge_shimmy_speed_by_animation_frame[];
 extern int truncate_float_to_s32(float);
 
 extern int Spline_AdvanceByDistance_v(void *, void *, int *, float *, float, int) __asm__("func_L00_0025E860");
-
-struct HeroL14UpdateStatePhysicsVars {};
 
 /* Hero state machine: per-frame movement and physics for the current hero state. */
 void HeroL14_UpdateStatePhysics(void) {
@@ -1008,7 +1006,7 @@ void HeroL14_UpdateStatePhysics(void) {
 
                     a = FastAddRots(g_hero.motion.rot.f[2], 3.1415927f);
                     s = g_frame_time * 2.5f;
-                    if (pad_held & 0xA) {
+                    if (pad_held & (PAD_R2 | PAD_R1)) {
                         s = g_frame_time * 3.0f;
                     }
                     g_hero.motion.velocity.f[0] += FastCos(a) * s;
@@ -2010,7 +2008,7 @@ void HeroL14_UpdateStatePhysics(void) {
         case HERO_STATE_DOUBLE_JUMP:
         case 0xF:
         case HERO_STATE_PACK_LONG_JUMP:
-        case 0x11:
+        case HERO_STATE_WALL_JUMP:
         case 0x12:
         case HERO_STATE_LEDGE_JUMP:
         case 0x3C:
@@ -2044,7 +2042,7 @@ void HeroL14_UpdateStatePhysics(void) {
                 if (g_hero.rail_land_frames != 0 ||
                     (t < lim && g_hero.state.current != HERO_STATE_HIGH_JUMP &&
                      g_hero.state.current != HERO_STATE_PACK_LONG_JUMP && g_hero.state.current != 0xC &&
-                     g_hero.state.current != 0x11 && g_hero.state.current != HERO_STATE_LEDGE_JUMP &&
+                     g_hero.state.current != HERO_STATE_WALL_JUMP && g_hero.state.current != HERO_STATE_LEDGE_JUMP &&
                      g_hero.state.current != 0x4C)) {
                     if (g_hero.unk4A8 != 0) {
                         update_hero_planar_movement_velocity();

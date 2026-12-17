@@ -1394,8 +1394,8 @@ void bomb_938_update(char *m) {
     }
 }
 
-extern int l10_bombthrower_grass_launch_delay_min_frames SDATA(D_L10_00161C70);
-extern int l10_bombthrower_grass_launch_delay_max_frames SDATA(D_L10_00161C74);
+extern int l10_bombthrower_grass_launch_delay_min_frames SDATA(l10_bombthrower_grass_launch_delay_min_frames);
+extern int l10_bombthrower_grass_launch_delay_max_frames SDATA(l10_bombthrower_grass_launch_delay_max_frames);
 extern float bombthrower_grass_yaw_spread SDATA(bombthrower_grass_yaw_spread);
 extern float bombthrower_grass_pitch_min SDATA(bombthrower_grass_pitch_min);
 extern float bombthrower_grass_pitch_max SDATA(bombthrower_grass_pitch_max);
@@ -2042,9 +2042,9 @@ extern int g_current_level_index_r2 __asm__("D_0015EE84") MACRO_ADDR;
 extern float g_frame_time_r __asm__("D_0015EE6C") MACRO_ADDR;
 extern int data_strand_life_ticks_r __asm__("D_L10_00161DE4") MACRO_ADDR;
 extern int data_strand_fade_in_ticks_r __asm__("D_L10_00161DE8") MACRO_ADDR;
-extern float l10_jitter_strand_random_vector_time_scale SDATA(D_L10_00161DD4);
-extern float jitter_strand_row_y_span_gp SDATA(D_L10_00161DD8);
-extern float jitter_strand_phase_advance_rate_gp SDATA(D_L10_00161DDC);
+extern float l10_jitter_strand_random_vector_time_scale SDATA(l10_jitter_strand_random_vector_time_scale);
+extern float jitter_strand_row_y_span_gp SDATA(jitter_strand_row_y_span_gp);
+extern float jitter_strand_phase_advance_rate_gp SDATA(jitter_strand_phase_advance_rate_gp);
 
 typedef struct {
     Vec4 pos[4][30][20];
@@ -2740,13 +2740,13 @@ typedef struct Anim_2E1568 {
     char pad3C[0x44];
 } Anim_2E1568;
 extern Anim_2E1568 *orxon_scene_points_r __asm__("D_L10_0016016C") MACRO_ADDR;
-extern float l10_darter_attack_distance SDATA(D_L10_00161E7C);
-extern float l10_darter_min_wander_height_offset SDATA(D_L10_00161E84);
-extern float l10_darter_max_wander_height_offset SDATA(D_L10_00161E88);
-extern float l10_darter_bob_amplitude SDATA(D_L10_00161E8C);
-extern float l10_darter_bob_period_seconds SDATA(D_L10_00161E90);
-extern float l10_darter_max_height_offset SDATA(D_L10_00161E94);
-extern float l10_darter_height_change_interval_seconds SDATA(D_L10_00161E98);
+extern float l10_darter_attack_distance SDATA(l10_darter_attack_distance);
+extern float l10_darter_min_wander_height_offset SDATA(l10_darter_min_wander_height_offset);
+extern float l10_darter_max_wander_height_offset SDATA(l10_darter_max_wander_height_offset);
+extern float l10_darter_bob_amplitude SDATA(l10_darter_bob_amplitude);
+extern float l10_darter_bob_period_seconds SDATA(l10_darter_bob_period_seconds);
+extern float l10_darter_max_height_offset SDATA(l10_darter_max_height_offset);
+extern float l10_darter_height_change_interval_seconds SDATA(l10_darter_height_change_interval_seconds);
 extern float class1199_start_b58 SDATA(class1199_start_b58);
 extern float class1199_start_b5a SDATA(class1199_start_b5a);
 void update_darter_hit_reactions_and_targeting(Moby *moby);

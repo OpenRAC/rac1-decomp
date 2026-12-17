@@ -340,8 +340,8 @@ void update_rocket_tank_damage_and_aim(void *mv) {
     StepColorFade(m, &d->color_fade);
 }
 extern int *veldin2_paths[];
-extern float rocket_tank_path_target_speed_gp SDATA(D_L18_00162508);
-extern float rocket_tank_attached_moby_speed_reference_gp SDATA(D_L18_00162510);
+extern float rocket_tank_path_target_speed_gp SDATA(rocket_tank_path_target_speed_gp);
+extern float rocket_tank_attached_moby_speed_reference_gp SDATA(rocket_tank_attached_moby_speed_reference_gp);
 extern float g_frame_time_g __asm__("D_0015EE6C") MACRO_ADDR;
 
 /* Turns and drives the rocket tank toward its next path point, picking a new one on arrival. */

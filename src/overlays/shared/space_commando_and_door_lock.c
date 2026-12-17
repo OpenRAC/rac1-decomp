@@ -916,7 +916,7 @@ void spawn_blarg_space_commando_beam_sparks(char *moby) {
 }
 
 extern float g_frame_time_sq MACRO_ADDR;
-extern float spinning_fragment_scale_factor_gp SDATA(D_L06_00162110);
+extern float spinning_fragment_scale_factor_gp SDATA(spinning_fragment_scale_factor_gp);
 
 /* A falling spinning moby's per-frame velocities, the moby's pvars block. */
 typedef struct FallingSpinVars {
@@ -1022,7 +1022,7 @@ void set_moby_state_two(char *arg) {
 }
 /* Draws a spinning 4-quad textured cage plus a fading inner quad around the moby (data at moby+0x78: scale at 0x24, uv
    scroll at 0x1C, fade at 0x20; both advance 0.01 per call and wrap at 1.0): corners come from the level tables
-   door_lock_glow_corner_vertices/ECB0/ECF8/ED20 rotated by a matrix built from D_L06_00167500+0x158, each quad
+   door_lock_glow_corner_vertices/ECB0/ECF8/ED20 rotated by a matrix built from referencePosition+0x158, each quad
    submitted with draw_world_quad. Written from the asm alone (no NTSC draft); the packet layout (pos 0x00, colour
    0x40, uv 0x50, tags 0x70) follows its stores. Nothing unchecked. */
 typedef struct {
@@ -1195,11 +1195,11 @@ void activate_bot_door_lock_target(unsigned char *a, unsigned char *m) {
 void activate_bot_door_lock_target(unsigned char *a, unsigned char *m);
 typedef int OvlQuad_p __attribute__((mode(TI)));
 extern void draw_bot_door_lock_glow(char *);
-extern float bot_door_lock_number_bob_amplitude_gp SDATA(D_L06_0016236C);
-extern float bot_door_lock_number_bob_period_gp SDATA(D_L06_00162370);
-extern float bot_door_lock_color_pulse_period_gp SDATA(D_L06_00162374);
-extern float bot_door_lock_number_color_pulse_amplitude_gp SDATA(D_L06_00162378);
-extern float bot_door_lock_max_effect_horizontal_scale_gp SDATA(D_L06_0016237C);
+extern float bot_door_lock_number_bob_amplitude_gp SDATA(bot_door_lock_number_bob_amplitude_gp);
+extern float bot_door_lock_number_bob_period_gp SDATA(bot_door_lock_number_bob_period_gp);
+extern float bot_door_lock_color_pulse_period_gp SDATA(bot_door_lock_color_pulse_period_gp);
+extern float bot_door_lock_number_color_pulse_amplitude_gp SDATA(bot_door_lock_number_color_pulse_amplitude_gp);
+extern float bot_door_lock_max_effect_horizontal_scale_gp SDATA(bot_door_lock_max_effect_horizontal_scale_gp);
 extern unsigned char hero_vehicle_mode NOT_SDA;
 extern int draw_map51 MACRO_ADDR;
 extern unsigned char saved_mission_state[];

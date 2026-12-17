@@ -286,11 +286,11 @@ void hydrodisplacer_faucet_update(char *faucet_moby) {
 
 extern short g_frame_time_s __asm__("D_0015EE6C");
 
-extern int faucet_base_color_gp SDATA(D_L05_00161980);
-extern int faucet_item_16_pulse_start_color_gp SDATA(D_L05_00161984);
-extern int faucet_item_16_pulse_end_color_gp SDATA(D_L05_00161988);
-extern int faucet_fallback_pulse_start_color_gp SDATA(D_L05_0016198C);
-extern int faucet_fallback_pulse_end_color_gp SDATA(D_L05_00161990);
+extern int faucet_base_color_gp SDATA(faucet_base_color_gp);
+extern int faucet_item_16_pulse_start_color_gp SDATA(faucet_item_16_pulse_start_color_gp);
+extern int faucet_item_16_pulse_end_color_gp SDATA(faucet_item_16_pulse_end_color_gp);
+extern int faucet_fallback_pulse_start_color_gp SDATA(faucet_fallback_pulse_start_color_gp);
+extern int faucet_fallback_pulse_end_color_gp SDATA(faucet_fallback_pulse_end_color_gp);
 
 /* eases the pulse level of the moby that holds the focus and mixes its colour from two palettes */
 void update_hydrodisplacer_faucet_pulse_color(void *mv) {
@@ -331,8 +331,8 @@ void update_hydrodisplacer_faucet_pulse_color(void *mv) {
 extern int rilgar_frame_count SDATA(rilgar_frame_count);
 extern int hoverboard_race_finished MACRO_ADDR;
 extern int hoverboard_effect_displacement_w_gp SDATA(hoverboard_effect_displacement_w_gp);
-extern int l05_hoverboard_effect_initial_color SDATA(D_L05_001619CC);
-extern int l05_hoverboard_effect_color_endpoint SDATA(D_L05_001619D0);
+extern int l05_hoverboard_effect_initial_color SDATA(l05_hoverboard_effect_initial_color);
+extern int l05_hoverboard_effect_color_endpoint SDATA(l05_hoverboard_effect_color_endpoint);
 extern unsigned char special_items_base[];
 extern unsigned char help_stats_base[];
 
@@ -599,13 +599,13 @@ extern float rilgar_camera_pos_r2[] __asm__("D_L05_001672C0");
 extern float wobble_quad_texcoords[][2];
 extern float wobble_quad_a_base_vertices[][4];
 extern float wobble_quad_b_base_vertices[][4];
-extern int wobble_quad_blend_a_selector_gp SDATA(D_L05_00161DB4);
-extern int wobble_quad_blend_b_selector_gp SDATA(D_L05_00161DB8);
-extern int wobble_quad_blend_c_selector_gp SDATA(D_L05_00161DBC);
-extern int wobble_quad_blend_d_selector_gp SDATA(D_L05_00161DC0);
-extern int wobble_quad_start_color_gp SDATA(D_L05_00161DC4);
-extern int wobble_quad_end_color_gp SDATA(D_L05_00161DC8);
-extern int wobble_quad_texture_index_gp SDATA(D_L05_00161DCC);
+extern int wobble_quad_blend_a_selector_gp SDATA(wobble_quad_blend_a_selector_gp);
+extern int wobble_quad_blend_b_selector_gp SDATA(wobble_quad_blend_b_selector_gp);
+extern int wobble_quad_blend_c_selector_gp SDATA(wobble_quad_blend_c_selector_gp);
+extern int wobble_quad_blend_d_selector_gp SDATA(wobble_quad_blend_d_selector_gp);
+extern int wobble_quad_start_color_gp SDATA(wobble_quad_start_color_gp);
+extern int wobble_quad_end_color_gp SDATA(wobble_quad_end_color_gp);
+extern int wobble_quad_texture_index_gp SDATA(wobble_quad_texture_index_gp);
 
 /* Draw callback of the Lamp wobbling effect (moby_wobble_update above):
    builds a basis from the moby (rotation from its pvars phase, direction toward
@@ -797,7 +797,7 @@ extern int game_mode MACRO_ADDR;
 extern unsigned char gCheats[] MACRO_ADDR;
 extern G rilgar_cutscene_state;
 
-extern float big_head_manipulator_scale_gp SDATA(D_L05_00161FA8);
+extern float big_head_manipulator_scale_gp SDATA(big_head_manipulator_scale_gp);
 
 /* Resets the marker record's scale once for every moby sharing this one's class, while the level flag is 2. */
 void attach_big_head_cheat_manipulator(char *a) {
@@ -1096,9 +1096,9 @@ struct Spark_c8e0 {
     } draw;
 };
 
-extern f32 breakable_lamp_tip_distance_gp SDATA(D_L05_00162088);
-extern f32 debris_axis_launch_speed_gp SDATA(D_L05_00162090);
-extern f32 debris_upward_launch_speed_gp SDATA(D_L05_00162094);
+extern f32 breakable_lamp_tip_distance_gp SDATA(breakable_lamp_tip_distance_gp);
+extern f32 debris_axis_launch_speed_gp SDATA(debris_axis_launch_speed_gp);
+extern f32 debris_upward_launch_speed_gp SDATA(debris_upward_launch_speed_gp);
 extern f32 frame_scale MACRO_ADDR;
 
 extern s32 truncate_float_to_s32(f32);
@@ -1240,8 +1240,8 @@ typedef struct {
 } Pk;
 
 extern float glow_sprite_local_vertices[4][4];
-extern f32 breakable_lamp_tip_distance_gp SDATA(D_L05_00162088);
-extern float glow_sprite_camera_offset_distance SDATA(D_L05_0016208C);
+extern f32 breakable_lamp_tip_distance_gp SDATA(breakable_lamp_tip_distance_gp);
+extern float glow_sprite_camera_offset_distance SDATA(glow_sprite_camera_offset_distance);
 
 /* Draws the moby's camera-facing glow sprite, flickering its alpha at random. */
 void draw_moby_glow_sprite(char *m) {

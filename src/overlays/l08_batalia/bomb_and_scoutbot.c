@@ -136,8 +136,8 @@ struct PathMoverFallVars {
     Vec4A velocity; /* 0x10: fall velocity after a hit */
 };
 
-extern float bolt_pickup_spin_increment_range_start_gp SDATA(D_L08_001614F8);
-extern float bolt_pickup_spin_increment_range_end_gp SDATA(D_L08_001614FC);
+extern float bolt_pickup_spin_increment_range_start_gp SDATA(bolt_pickup_spin_increment_range_start_gp);
+extern float bolt_pickup_spin_increment_range_end_gp SDATA(bolt_pickup_spin_increment_range_end_gp);
 
 typedef struct Target {
     char pad0[0xA];
@@ -346,7 +346,7 @@ extern char batalia_coll_hit_r[] __asm__("D_L08_001746C0");
 extern float batalia_zero_vec_r[] __asm__("D_L08_0015F660") MACRO_ADDR;
 extern char batalia_coll_hit_point[];
 extern blk16 l08_bomb_moving_particle_initial_colors;
-extern float bomb_downward_acceleration_gp SDATA(D_L08_001618F0);
+extern float bomb_downward_acceleration_gp SDATA(bomb_downward_acceleration_gp);
 
 /* Bomb update: fuse, bounce and blast state machine on the moby's state byte */
 void moby_248_update(char *moby) {
@@ -506,7 +506,7 @@ void moby_248_update(char *moby) {
 extern char special_items_base[] NOT_SDA;
 extern unsigned char menu_item_enabled_25[] NOT_SDA;
 extern unsigned char gHaveHeliPack[] NOT_SDA;
-extern char help_stats_base_r[] __asm__("D_0014171B") NOT_SDA;
+extern char D_0014171B[] NOT_SDA;
 extern int l08_paths[];
 extern const float bomber_tank_vars_b58_init SDATA(bomber_tank_vars_b58_init);
 extern float bomber_tank_vars_b5a_init SDATA(bomber_tank_vars_b5a_init);
@@ -626,7 +626,7 @@ void bomber_tank_update(Moby *moby) {
         case 6:
             advance_bomber_tank_along_path_r(moby, d->path);
             if (d->target_mode != 2 && vec_distance_xy(&moby->pos, &target->pos) < 20.0f) {
-                if (*(unsigned short *)(help_stats_base_r + 0x61D) == 0 && gHaveHeliPack[9] == 0) {
+                if (*(unsigned short *)(help_stats_base + 0x61D) == 0 && gHaveHeliPack[9] == 0) {
                     help_request(0x1F44, 0x5A);
                 }
                 moby->state = 3;
@@ -1393,8 +1393,8 @@ void water_surface_update(struct Moby *moby) {
     }
 }
 
-extern float line_puff_initial_z_velocity_range_end_gp SDATA(D_L08_00161A28);
-extern float line_puff_position_jitter_range_end_gp SDATA(D_L08_00161A30);
+extern float line_puff_initial_z_velocity_range_end_gp SDATA(line_puff_initial_z_velocity_range_end_gp);
+extern float line_puff_position_jitter_range_end_gp SDATA(line_puff_position_jitter_range_end_gp);
 extern u16 line_puff_duration_frames_gp;
 
 /* Strings count glowing puffs from one point to another, growing from size0 to size1, then bursts a spark shower at
@@ -1517,12 +1517,13 @@ typedef struct {
 } Cam;
 extern Cam batalia_player_camera_c __asm__("D_L08_00167500");
 extern int batalia_bombthrower_scale SDATA(batalia_bombthrower_scale);
-extern int l08_bombthrower_fade_interpolation_divisor_gp SDATA(D_L08_00161A60);
-extern float l08_bombthrower_death_horizontal_knockback_speed_gp SDATA(D_L08_00161A1C);
-extern float l08_bombthrower_death_vertical_knockback_speed_gp SDATA(D_L08_00161A20);
+extern int l08_bombthrower_fade_interpolation_divisor_gp SDATA(l08_bombthrower_fade_interpolation_divisor_gp);
+extern float l08_bombthrower_death_horizontal_knockback_speed_gp
+    SDATA(l08_bombthrower_death_horizontal_knockback_speed_gp);
+extern float l08_bombthrower_death_vertical_knockback_speed_gp SDATA(l08_bombthrower_death_vertical_knockback_speed_gp);
 extern float batalia_bombthrower_walk_speed_max SDATA(batalia_bombthrower_walk_speed_max);
-extern float l08_bombthrower_throw_timing_speed_gp SDATA(D_L08_00161A0C);
-extern float l08_bombthrower_aim_shortening_rate_gp SDATA(D_L08_00161A18);
+extern float l08_bombthrower_throw_timing_speed_gp SDATA(l08_bombthrower_throw_timing_speed_gp);
+extern float l08_bombthrower_aim_shortening_rate_gp SDATA(l08_bombthrower_aim_shortening_rate_gp);
 typedef struct {
     char pad0[0x40];
     Moby *target;
@@ -2442,10 +2443,10 @@ typedef struct {
 extern Camera46 l08_camera;
 extern unsigned int batalia_mobys_last MACRO_ADDR;
 extern float rocket_configured_heading_speed_base_gp SDATA(rocket_configured_heading_speed_base_gp);
-extern float rocket_guidance_velocity_correction_limit_gp SDATA(D_L08_00161A94);
-extern float rocket_route_speed_gp SDATA(D_L08_00161A98);
-extern float rocket_target_hit_distance_gp SDATA(D_L08_00161A9C);
-extern float rocket_effect_radial_speed_range_end_gp SDATA(D_L08_00161AA4);
+extern float rocket_guidance_velocity_correction_limit_gp SDATA(rocket_guidance_velocity_correction_limit_gp);
+extern float rocket_route_speed_gp SDATA(rocket_route_speed_gp);
+extern float rocket_target_hit_distance_gp SDATA(rocket_target_hit_distance_gp);
+extern float rocket_effect_radial_speed_range_end_gp SDATA(rocket_effect_radial_speed_range_end_gp);
 extern int rocket_guidance_effect_frame_count_gp SDATA(rocket_guidance_effect_frame_count_gp);
 extern float rocket_guidance_effect_velocity_w_gp SDATA(rocket_guidance_effect_velocity_w_gp);
 extern float rocket_guidance_effect_auxiliary_vector_w_gp SDATA(rocket_guidance_effect_auxiliary_vector_w_gp);
@@ -2738,10 +2739,10 @@ void GuidedRocketUpdate(M46 *m) {
 LINKER_REMNANT("asm/overlays", func_L08_002DF750);
 extern Moby *CreateMoby_mb(s32) __asm__("func_0020D348");
 
-extern int rocket_color_red_gp SDATA(D_L08_00161AC4);
-extern int rocket_color_green_gp SDATA(D_L08_00161AC8);
-extern int rocket_color_blue_gp SDATA(D_L08_00161ACC);
-extern float rocket_scale_multiplier_gp SDATA(D_L08_00161AD0);
+extern int rocket_color_red_gp SDATA(rocket_color_red_gp);
+extern int rocket_color_green_gp SDATA(rocket_color_green_gp);
+extern int rocket_color_blue_gp SDATA(rocket_color_blue_gp);
+extern float rocket_scale_multiplier_gp SDATA(rocket_scale_multiplier_gp);
 
 /* Adapted from Lombyte's project (the US decompilation): FUN_L08_002de3e0. */
 Moby *spawn_rocket_435_projectile(void *pos, Moby *target, void *velocity, float pitch, float yaw) {
@@ -2927,21 +2928,21 @@ typedef int u128 __attribute__((mode(TI)));
 
 extern int truncate_float_to_s32_r_r(float) __asm__("func_001FA898");
 
-extern float moby_motion_spark_first_displacement_scale_gp SDATA(D_L08_00161AD8);
-extern float moby_motion_spark_second_displacement_scale_gp SDATA(D_L08_00161ADC);
-extern float moby_motion_spark_jitter_magnitude_range_end_gp SDATA(D_L08_00161AE0);
-extern int moby_motion_spark_frame_count_random_span_gp SDATA(D_L08_00161AE4);
-extern int moby_motion_spark_second_frame_count_base_gp SDATA(D_L08_00161AE8);
-extern int moby_motion_spark_third_frame_count_base_gp SDATA(D_L08_00161AEC);
-extern float moby_motion_spark_frame_count_variation_extent_gp SDATA(D_L08_00161AF0);
-extern float moby_motion_spark_first_vector_w_range_start_gp SDATA(D_L08_00161AF4);
-extern float moby_motion_spark_first_vector_w_range_end_gp SDATA(D_L08_00161AF8);
-extern float moby_motion_spark_second_vector_w_range_start_gp SDATA(D_L08_00161AFC);
-extern float moby_motion_spark_second_vector_w_range_end_gp SDATA(D_L08_00161B00);
-extern int moby_motion_spark_initial_color_start_gp SDATA(D_L08_00161B04);
-extern int moby_motion_spark_initial_color_end_gp SDATA(D_L08_00161B08);
-extern int moby_motion_spark_second_color_start_gp SDATA(D_L08_00161B0C);
-extern int moby_motion_spark_second_color_end_gp SDATA(D_L08_00161B10);
+extern float moby_motion_spark_first_displacement_scale_gp SDATA(moby_motion_spark_first_displacement_scale_gp);
+extern float moby_motion_spark_second_displacement_scale_gp SDATA(moby_motion_spark_second_displacement_scale_gp);
+extern float moby_motion_spark_jitter_magnitude_range_end_gp SDATA(moby_motion_spark_jitter_magnitude_range_end_gp);
+extern int moby_motion_spark_frame_count_random_span_gp SDATA(moby_motion_spark_frame_count_random_span_gp);
+extern int moby_motion_spark_second_frame_count_base_gp SDATA(moby_motion_spark_second_frame_count_base_gp);
+extern int moby_motion_spark_third_frame_count_base_gp SDATA(moby_motion_spark_third_frame_count_base_gp);
+extern float moby_motion_spark_frame_count_variation_extent_gp SDATA(moby_motion_spark_frame_count_variation_extent_gp);
+extern float moby_motion_spark_first_vector_w_range_start_gp SDATA(moby_motion_spark_first_vector_w_range_start_gp);
+extern float moby_motion_spark_first_vector_w_range_end_gp SDATA(moby_motion_spark_first_vector_w_range_end_gp);
+extern float moby_motion_spark_second_vector_w_range_start_gp SDATA(moby_motion_spark_second_vector_w_range_start_gp);
+extern float moby_motion_spark_second_vector_w_range_end_gp SDATA(moby_motion_spark_second_vector_w_range_end_gp);
+extern int moby_motion_spark_initial_color_start_gp SDATA(moby_motion_spark_initial_color_start_gp);
+extern int moby_motion_spark_initial_color_end_gp SDATA(moby_motion_spark_initial_color_end_gp);
+extern int moby_motion_spark_second_color_start_gp SDATA(moby_motion_spark_second_color_start_gp);
+extern int moby_motion_spark_second_color_end_gp SDATA(moby_motion_spark_second_color_end_gp);
 
 // Spawns a debris moby: builds position/velocity vectors with random ranges and creates it.
 void spawn_moby_motion_spark(char *m, char *pos) {

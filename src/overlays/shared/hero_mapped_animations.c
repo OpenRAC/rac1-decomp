@@ -147,7 +147,7 @@ void blend_hero_slot3_mapped_animation_pair(int id, int arg, float t) {
     }
     seq = scale_ticks(7);
     blk3 = (struct Hero *)g_hero;
-    if (blk3->state.prev == 8 && hero_slot_item_id(3) == 2) {
+    if (blk3->state.prev == HERO_STATE_PACK_GLIDE && hero_slot_item_id(3) == 2) {
         seq = scale_ticks(0x13);
     }
     if (*(unsigned char *)(a + 0x53) != 1) {
@@ -158,7 +158,7 @@ void blend_hero_slot3_mapped_animation_pair(int id, int arg, float t) {
     }
 }
 
-/* Picks at random (func_L00_00258BC8) one of the entries whose seq is ID
+/* Picks at random (random_int_between) one of the entries whose seq is ID
    in the mode's sequence table (see lookup_hero_slot3_animation_key) and returns 1 with
    its key and argument bytes in *KEY and *ARG; with no match, *KEY = 1
    and it returns 0. `tbl - -n` keeps retail's index-first addu, which
@@ -1014,7 +1014,7 @@ void gravity_flatten(float *dst, float *src) {
     }
 }
 
-/* The xy length (func_001F9CE8) of V. In view modes 1 and 2
+/* The xy length (vector_length_xy) of V. In view modes 1 and 2
    (g_hero + 0x20B3) V is first taken through the inverse of the
    rotation euler_to_matrix builds from the angles at +0x40 of the object
    at +0x2080 (matrix_from_basis_rows transposes it); other modes give 0. The
@@ -1138,7 +1138,7 @@ float predict_hero_trajectory_z(float *pos, float *vel, int *steps, float step) 
 }
 
 /* Returns fast_atan2 (handwritten, apparently an atan2) of V's z
-   and its xy length (func_001F9CE8): V's pitch. In view modes 1 and 2
+   and its xy length (vector_length_xy): V's pitch. In view modes 1 and 2
    (g_hero + 0x20B3) V is first transformed by the matrix at +0x40,
    in an aligned stack copy; any other mode gives 0. The switch gives
    retail's case tree. */

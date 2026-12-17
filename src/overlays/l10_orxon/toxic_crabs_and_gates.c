@@ -34,6 +34,7 @@
 #include "overlays/shared/gadgebot_containers_and_frog.h"
 #include "overlays/l10_orxon/platforms_doors_and_bombthrower.h"
 #include "overlays/shared/moby_drops_and_death.h"
+#include "structs/pad.h"
 extern char hero_pos[];
 
 extern char gSkillPoints[];
@@ -148,7 +149,7 @@ extern int orxon_frame_count MACRO_ADDR;
 extern float orxon_zero_vec[] MACRO_ADDR;
 
 extern char orxon_camera_pos[];
-extern float l10_toxic_crab_size_scale SDATA(D_L10_00161EA4);
+extern float l10_toxic_crab_size_scale SDATA(l10_toxic_crab_size_scale);
 extern float toxic_crab_death_knockback_gravity_gp SDATA(toxic_crab_death_knockback_gravity_gp);
 extern float toxic_crab_obstacle_pause_distance_gp SDATA(toxic_crab_obstacle_pause_distance_gp);
 extern float toxic_crab_aggro_radius SDATA(toxic_crab_aggro_radius);
@@ -737,25 +738,26 @@ void toxic_crab_update(Moby *m) {
         }
     }
 }
-extern int l10_toxic_crab_particle_group_count SDATA(D_L10_00161EF4);
-extern int l10_toxic_crab_particles_per_group SDATA(D_L10_00161EF8);
-extern float l10_toxic_crab_particle_group_position_jitter SDATA(D_L10_00161EFC);
-extern float l10_toxic_crab_particle_position_jitter SDATA(D_L10_00161F00);
-extern float l10_toxic_crab_particle_adjusted_velocity_jitter SDATA(D_L10_00161F04);
-extern float l10_toxic_crab_particle_speed_lower_bound SDATA(D_L10_00161F08);
-extern float l10_toxic_crab_particle_speed_upper_bound SDATA(D_L10_00161F0C);
-extern float l10_toxic_crab_particle_rise_lower_bound SDATA(D_L10_00161F10);
-extern float l10_toxic_crab_particle_rise_upper_bound SDATA(D_L10_00161F14);
-extern float l10_toxic_crab_particle_vertical_velocity_drop_scale SDATA(D_L10_00161F18);
+extern int l10_toxic_crab_particle_group_count SDATA(l10_toxic_crab_particle_group_count);
+extern int l10_toxic_crab_particles_per_group SDATA(l10_toxic_crab_particles_per_group);
+extern float l10_toxic_crab_particle_group_position_jitter SDATA(l10_toxic_crab_particle_group_position_jitter);
+extern float l10_toxic_crab_particle_position_jitter SDATA(l10_toxic_crab_particle_position_jitter);
+extern float l10_toxic_crab_particle_adjusted_velocity_jitter SDATA(l10_toxic_crab_particle_adjusted_velocity_jitter);
+extern float l10_toxic_crab_particle_speed_lower_bound SDATA(l10_toxic_crab_particle_speed_lower_bound);
+extern float l10_toxic_crab_particle_speed_upper_bound SDATA(l10_toxic_crab_particle_speed_upper_bound);
+extern float l10_toxic_crab_particle_rise_lower_bound SDATA(l10_toxic_crab_particle_rise_lower_bound);
+extern float l10_toxic_crab_particle_rise_upper_bound SDATA(l10_toxic_crab_particle_rise_upper_bound);
+extern float l10_toxic_crab_particle_vertical_velocity_drop_scale
+    SDATA(l10_toxic_crab_particle_vertical_velocity_drop_scale);
 extern float toxic_crab_debris_start_size SDATA(toxic_crab_debris_start_size);
 extern float toxic_crab_debris_end_size SDATA(toxic_crab_debris_end_size);
-extern int l10_toxic_crab_particle_start_color_a SDATA(D_L10_00161F24);
-extern int l10_toxic_crab_particle_end_color_a SDATA(D_L10_00161F28);
-extern int l10_toxic_crab_particle_start_color_b SDATA(D_L10_00161F2C);
-extern int l10_toxic_crab_particle_end_color_b SDATA(D_L10_00161F30);
-extern int l10_toxic_crab_particle_life_frames SDATA(D_L10_00161F34);
-extern int l10_toxic_crab_particle_fade_frames SDATA(D_L10_00161F38);
-extern int l10_toxic_crab_particle_random_duration_base SDATA(D_L10_00161F3C);
+extern int l10_toxic_crab_particle_start_color_a SDATA(l10_toxic_crab_particle_start_color_a);
+extern int l10_toxic_crab_particle_end_color_a SDATA(l10_toxic_crab_particle_end_color_a);
+extern int l10_toxic_crab_particle_start_color_b SDATA(l10_toxic_crab_particle_start_color_b);
+extern int l10_toxic_crab_particle_end_color_b SDATA(l10_toxic_crab_particle_end_color_b);
+extern int l10_toxic_crab_particle_life_frames SDATA(l10_toxic_crab_particle_life_frames);
+extern int l10_toxic_crab_particle_fade_frames SDATA(l10_toxic_crab_particle_fade_frames);
+extern int l10_toxic_crab_particle_random_duration_base SDATA(l10_toxic_crab_particle_random_duration_base);
 
 // Per-frame update of the moby in arg0: builds two vectors from its position and the trig helpers, then calls the
 // level's helpers for each of its entries.
@@ -1672,7 +1674,7 @@ void nanotech_upgrade_vendor_update(char *m) {
                             if (alternate_item_available[4] == 0) {
                                 if (gBolts > 4000) {
                                     int accepted = try_set_help_message(1, 0x271E) != 0;
-                                    if ((pad0_pressed & 0x10) && accepted) {
+                                    if ((pad0_pressed & PAD_TRIANGLE) && accepted) {
                                         d = (u8 *)1;
                                         alternate_item_available[4] = (int)d;
                                         g->health.hp = 5;
@@ -1688,7 +1690,7 @@ void nanotech_upgrade_vendor_update(char *m) {
                                 if (*(int *)(d + 4) == 0) {
                                     if (gBolts > 30000) {
                                         int accepted = try_set_help_message(1, 0x271F) != 0;
-                                        if ((pad0_pressed & 0x10) && accepted) {
+                                        if ((pad0_pressed & PAD_TRIANGLE) && accepted) {
                                             d = (u8 *)1;
                                             alternate_item_available[5] = (int)d;
                                             g->health.hp = 8;

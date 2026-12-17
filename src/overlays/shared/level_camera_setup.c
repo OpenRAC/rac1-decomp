@@ -1,8 +1,9 @@
-/* Starts at 0x001ED6D8 (was camera_001ED6D8.c). */
-/* Shared level code: setup_level_cameras in a file of its own, built with -fno-force-mem
- * (config/file_cflags.txt). GCC 2.95 takes options per translation unit,
- * and the functions of the file it came from do not build with this one
- * (docs/build/build-fidelity.md, "Flags"). */
+/*
+ * Sets up the camera slots on a level load. Starts at 0x001ED6D8 (was camera_001ED6D8.c).
+ *
+ * A file of its own because it is built with -fno-force-mem (config/file_cflags.txt). GCC 2.95 takes options per
+ * file, and the functions around it do not build with this one (docs/build/build-fidelity.md, "Flags").
+ */
 #include "common.h"
 #include "include_asm.h"
 #include "structs/camera.h"
@@ -23,7 +24,8 @@ extern int gCameraDefCountLvl MACRO_ADDR;
 extern float follow_cam_turn_blend_weight SDATA(follow_cam_turn_blend_weight);
 extern CameraDef *camera_descriptors MACRO_ADDR;
 
-/* Initialises the camera slot tables and the camera state from the hero's transform. */
+/* Fills one camera slot per row of the level's camera table, and starts the hero tracking from where the hero
+   stands. */
 void setup_level_cameras(void) {
     CameraSystem *g = &gCameraLvl;
     CameraSystem *g1;
@@ -37,7 +39,7 @@ void setup_level_cameras(void) {
     g->frames = 0;
     follow_cam_turn_blend_weight = 0.75f;
     gCamPostUpdCountLvl = 0;
-    for (k = 0; k < 48; k++) {
+    for (k = 0; k < CAMERA_SLOT_COUNT; k++) {
         gCameraSlotsLvl[k].hard_cut = 0;
         level_camera_present_flags[k] = 0;
     }
@@ -46,7 +48,7 @@ void setup_level_cameras(void) {
     q = &g1->follow;
     p1 = &g1->follow.up;
     g1->previous = 0;
-    g1->blend.phase = 0;
+    g1->blend.phase = CAM_BLEND_NONE;
     vec_scale_to_length(p1, &base->moby->rot_row2, 1.0f);
     qcopy(&g1->follow.up_target, p1);
     qcopy(&g1->follow.up_target_prev, p1);
@@ -72,7 +74,7 @@ void setup_level_cameras(void) {
     i = 0;
     if (gCameraDefCountLvl > 0) {
         do {
-            int off = i * 32;
+            int off = i * 32; /* sizeof(CameraDef) */
             CameraDef *e = (CameraDef *)((char *)camera_descriptors + off);
             CameraInfo *r = e->info;
             Camera *el = &gCameraSlotsLvl[i];
@@ -85,8 +87,8 @@ void setup_level_cameras(void) {
             el->unk82 = -1;
             el->unk80 = -1;
             el->handoff_state = 0;
-            el->transition_state = 0;
-            el->blend_time = -1.0f;
+            el->transition_state = CAMERA_TRANSITION_NONE;
+            el->blend_time = -1.0f; /* the switch uses its default */
             el->priority = r->priority;
             el->activation = r->activation;
             h = e->id;
@@ -100,7 +102,7 @@ void setup_level_cameras(void) {
     {
         CamBlend *b = &gCameraLvl.blend;
         s32 *u = gCameraLvl.unk380;
-        b->phase = 0;
+        b->phase = CAM_BLEND_NONE;
         u[0] = 0;
         u[3] = 0;
         u[1] = 0;

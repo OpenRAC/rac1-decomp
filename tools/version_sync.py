@@ -161,20 +161,27 @@ def carry(only=None):
     return kept
 
 
+def with_dump():
+    """The other versions whose disc was dumped here. One without is named, never passed over in silence."""
+    others = [v for v in versions.INTEGRATED if not v.primary]
+    for v in others:
+        if not v.exe_path.exists():
+            print(f"*** {v.key} NOT CHECKED: no {v.exe_path.relative_to(ROOT)} (docs/build/versions.md)", flush=True)
+    return [v for v in others if v.exe_path.exists()]
+
+
 def run():
     py = sys.executable
-    for v in versions.INTEGRATED:
-        if not v.primary:
-            sh(py, "tools/versions.py", "check", "--version", v.key)
-    for v in versions.INTEGRATED:
-        if not v.primary:
+    present = with_dump()
+    for v in present:
+        sh(py, "tools/versions.py", "check", "--version", v.key)
+    for v in present:
+        sh(py, "tools/version_src.py", "build", "--version", v.key)
+        sh(py, "tools/version_check.py", "--version", v.key)
+    if carry([v.key for v in present]):
+        for v in present:
             sh(py, "tools/version_src.py", "build", "--version", v.key)
             sh(py, "tools/version_check.py", "--version", v.key)
-    if carry():
-        for v in versions.INTEGRATED:
-            if not v.primary:
-                sh(py, "tools/version_src.py", "build", "--version", v.key)
-                sh(py, "tools/version_check.py", "--version", v.key)
     sh(py, "tools/version_report.py")
     check()
 

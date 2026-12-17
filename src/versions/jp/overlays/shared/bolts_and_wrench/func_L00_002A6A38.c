@@ -118,7 +118,7 @@ void vendor_update(char *moby) {
             r = 0;
             if (b != 0)
                 r = try_set_help_message(1, 0x543A) != 0;
-            if (*(int *)pad0_pressed & 0x10) {
+            if (*(int *)pad0_pressed & PAD_TRIANGLE) {
                 if (a != 0 && r != 0) {
                     open_vendor_menu(moby);
                     *(unsigned char *)(moby + 0x20) = 3;

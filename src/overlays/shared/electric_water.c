@@ -608,22 +608,32 @@ typedef struct {
 } Data_2d8fa0;
 
 extern char hero_globals_base[];
-extern char hero_gravity_dir_r[] __asm__("D_0013F6E0");
-extern float electric_water_bolt_height_wave_point_phase_step_gp SDATA(D_L15_00161C88);
-extern float electric_water_bolt_height_wave_start_amplitude_gp SDATA(D_L15_00161C8C);
-extern float electric_water_bolt_height_wave_end_amplitude_gp SDATA(D_L15_00161C90);
-extern float electric_water_bolt_height_wave_frame_phase_step_gp SDATA(D_L15_00161C98);
-extern float electric_water_bolt_paired_path_frame_phase_decrement_gp SDATA(D_L15_00161CA0);
-extern float electric_water_bolt_paired_path_point_phase_step_gp SDATA(D_L15_00161CA4);
-extern float electric_water_bolt_paired_path_height_amplitude_gp SDATA(D_L15_00161CA8);
-extern float electric_water_bolt_paired_path_lateral_amplitude_gp SDATA(D_L15_00161CAC);
-extern float electric_water_bolt_paired_height_frame_phase_step_gp SDATA(D_L15_00161CB4);
-extern float electric_water_bolt_paired_height_point_phase_step_gp SDATA(D_L15_00161CB8);
-extern float electric_water_bolt_height_jitter_lower_bound_gp SDATA(D_L15_00161CCC);
-extern float electric_water_bolt_height_jitter_upper_bound_gp SDATA(D_L15_00161CD0);
+extern char D_0013F6E0[];
+extern float electric_water_bolt_height_wave_point_phase_step_gp
+    SDATA(electric_water_bolt_height_wave_point_phase_step_gp);
+extern float electric_water_bolt_height_wave_start_amplitude_gp
+    SDATA(electric_water_bolt_height_wave_start_amplitude_gp);
+extern float electric_water_bolt_height_wave_end_amplitude_gp SDATA(electric_water_bolt_height_wave_end_amplitude_gp);
+extern float electric_water_bolt_height_wave_frame_phase_step_gp
+    SDATA(electric_water_bolt_height_wave_frame_phase_step_gp);
+extern float electric_water_bolt_paired_path_frame_phase_decrement_gp
+    SDATA(electric_water_bolt_paired_path_frame_phase_decrement_gp);
+extern float electric_water_bolt_paired_path_point_phase_step_gp
+    SDATA(electric_water_bolt_paired_path_point_phase_step_gp);
+extern float electric_water_bolt_paired_path_height_amplitude_gp
+    SDATA(electric_water_bolt_paired_path_height_amplitude_gp);
+extern float electric_water_bolt_paired_path_lateral_amplitude_gp
+    SDATA(electric_water_bolt_paired_path_lateral_amplitude_gp);
+extern float electric_water_bolt_paired_height_frame_phase_step_gp
+    SDATA(electric_water_bolt_paired_height_frame_phase_step_gp);
+extern float electric_water_bolt_paired_height_point_phase_step_gp
+    SDATA(electric_water_bolt_paired_height_point_phase_step_gp);
+extern float electric_water_bolt_height_jitter_lower_bound_gp SDATA(electric_water_bolt_height_jitter_lower_bound_gp);
+extern float electric_water_bolt_height_jitter_upper_bound_gp SDATA(electric_water_bolt_height_jitter_upper_bound_gp);
 extern short quartu_beam_arc_outer_color_r __asm__("D_L15_00161CE0");
-extern float electric_water_bolt_particle_motion_length_scale_gp SDATA(D_L15_00161D10);
-extern float electric_water_bolt_random_step_blend_factor_gp SDATA(D_L15_00161D18);
+extern float electric_water_bolt_particle_motion_length_scale_gp
+    SDATA(electric_water_bolt_particle_motion_length_scale_gp);
+extern float electric_water_bolt_random_step_blend_factor_gp SDATA(electric_water_bolt_random_step_blend_factor_gp);
 extern float frame_scale MACRO_ADDR;
 extern V_2d8fa0 electric_water_bolt_points_base[];
 extern V_2d8fa0 electric_water_bolt_points_r2[2][20] __asm__("D_L15_001D3A20");
@@ -665,7 +675,7 @@ void update_electric_water_bolt_effect(Moby *moby) {
     }
     FastVecSub(&s[0], &data->b, &data->a);
     vec_scale_to_length(&s[0], &s[0], 1.0f);
-    FastVecCross(&s[1], &s[0], hero_gravity_dir_r);
+    FastVecCross(&s[1], &s[0], hero_gravity_dir);
     build_look_at_matrix(&s[0], &s[0], &s[1], 0.17453292f);
     FastVecScale(&s[3], &s[0], scale);
     qcopy(electric_water_bolt_points_r2[0], &data->a);
@@ -748,9 +758,9 @@ void update_electric_water_bolt_effect(Moby *moby) {
             qcopy(&s[4], &electric_water_mirror_bolt_side_offsets[i]);
         }
     }
-    FastVecCross(&s[6], &s[0], hero_gravity_dir_r);
+    FastVecCross(&s[6], &s[0], hero_gravity_dir);
     vec_scale_to_length(&s[6], &s[6], 1.0f);
-    vec_scale_to_length(&s[7], hero_gravity_dir_r, 1.0f);
+    vec_scale_to_length(&s[7], hero_gravity_dir, 1.0f);
     for (k = 0; k < 4; k++) {
         float t;
         if (k < 2) {
@@ -924,7 +934,7 @@ void draw_electric_water_bolt_start_quads(char *mv) {
     mat[3].f[3] = 1.0f;
     FastVecSub(&mat[0], &quartu_camera_pos, &mat[3]);
     vec_scale_to_length(&mat[0], &mat[0], 1.0f);
-    FastVecCross(&mat[1], &mat[0], hero_gravity_dir_r);
+    FastVecCross(&mat[1], &mat[0], hero_gravity_dir);
     vec_scale_to_length(&mat[1], &mat[1], -1.0f);
     FastVecCross(&mat[2], &mat[1], &mat[0]);
     c = *(unsigned int *)&l15_electric_water_bolt_start_first_quad_color;

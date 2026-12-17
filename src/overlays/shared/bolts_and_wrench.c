@@ -35,6 +35,7 @@
 #include "overlays/shared/collision_queries.h"
 #include "overlays/shared/glint_effects.h"
 #include "overlays/shared/alpha_fade_particle_updates.h"
+#include "structs/pad.h"
 extern char g_hero[];
 extern char hero_pos[];
 extern char pad0_pressed[];
@@ -99,7 +100,8 @@ struct MineSpawnVars {
 
 LINKER_REMNANT("asm/overlays", func_L00_002A5138);
 /* Pokes a round ripple into the level water height grids: each 0x1190-byte patch holds
- * two 23x16 height buffers (current/previous frame, indices l00_pool_height_write_bank_index / l00_pool_height_additive_read_bank_index);
+ * two 23x16 height buffers (current/previous frame, indices l00_pool_height_write_bank_index /
+ * l00_pool_height_additive_read_bank_index);
  * rows 16-22 mirror the eight neighbours' edges, so border cells are copied out to them. */
 
 extern float l00_pool_height_grid_layout[];
@@ -346,11 +348,11 @@ void update_ambience_target_cycle(void) {
 }
 
 extern float frame_scale MACRO_ADDR;
-extern int configured_unscaled_frame_count_gp SDATA(D_L00_00161430);
-extern int configured_reciprocal_frame_count_gp SDATA(D_L00_00161434);
+extern int configured_unscaled_frame_count_gp SDATA(configured_unscaled_frame_count_gp);
+extern int configured_reciprocal_frame_count_gp SDATA(configured_reciprocal_frame_count_gp);
 extern int configured_reciprocal_denominator_frames SDATA(configured_reciprocal_denominator_frames);
 extern float smoke_scroll_offset SDATA(smoke_scroll_offset);
-extern float wrapped_value_decrement_rate_gp SDATA(D_L00_00161440);
+extern float wrapped_value_decrement_rate_gp SDATA(wrapped_value_decrement_rate_gp);
 extern int smoke_particle_stagger_ticks SDATA(smoke_particle_stagger_ticks);
 extern int smoke_particle_timer_ticks SDATA(smoke_particle_timer_ticks);
 extern float smoke_particle_timer_ticks_inv SDATA(smoke_particle_timer_ticks_inv);
@@ -466,7 +468,8 @@ void camera_object_update(char *camera_object) {
 /* draw_vendor_effects -- src/overlays/shared/vendor_002A5138.c (functional C for the port, not a match)
  * Draw callback of the pulsing light-beam moby (queued through AddDrawCallback by vendor_update).
  * Scrolls the beam's texture offset (vendor_sparkle_uv_scroll), draws four quads of the beam from the
- * l00_vendor_sparkle_local_vertices corner table (indices vendor_sparkle_quad_corners, colours vendor_sparkle_colors, uvs
+ * l00_vendor_sparkle_local_vertices corner table (indices vendor_sparkle_quad_corners, colours vendor_sparkle_colors,
+ * uvs
  * l00_vendor_sparkle_base_uvs/F4)
  * rotated by the camera-facing matrix and scaled by the parent's 0x90; then grows a glow quad with
  * vendor_glow_phase (alpha fading as it grows) and puts four sparkles on a ring around the moby.
@@ -484,8 +487,8 @@ typedef struct {
     float uv[4][2];
 } Quad;
 
-extern float vendor_sparkle_uv_scroll SDATA(D_L00_0016145C);
-extern float vendor_glow_phase SDATA(D_L00_00161460);
+extern float vendor_sparkle_uv_scroll SDATA(vendor_sparkle_uv_scroll);
+extern float vendor_glow_phase SDATA(vendor_glow_phase);
 extern float l00_vendor_sparkle_local_vertices[][4];
 extern float l00_vendor_sparkle_base_uvs[][2];
 
@@ -789,7 +792,7 @@ void vendor_update(char *moby) {
             r = 0;
             if (b != 0)
                 r = try_set_help_message(1, 0x53E8) != 0;
-            if (*(int *)pad0_pressed & 0x10) {
+            if (*(int *)pad0_pressed & PAD_TRIANGLE) {
                 if (a != 0 && r != 0) {
                     open_vendor_menu(moby);
                     ((Moby *)moby)->state = 3;
@@ -1958,7 +1961,7 @@ void wrench_update(Wrench48 *m) {
             m->parent = initial_player->moby;
             player_state = initial_player->state;
             if (player_state == 1) {
-                if (pad_held & 0xA)
+                if (pad_held & (PAD_R2 | PAD_R1))
                     EffectQueue_Add((int)m, 0xFF917267, 1.0f, 0.0f, 0, 0x25, -1, 90.0f, 4);
                 d->aim_hit = 0;
                 BuildSphericalOffset(work.v[0], 10.0f, wrench_camera48.yaw, -wrench_camera48.pitch);
@@ -2295,7 +2298,7 @@ typedef struct {
     char pad[0x10];
     Vec4 position;
 } BoltOwner;
-extern float l00_missile_spawn_scale_multiplier SDATA(D_L00_0016148C);
+extern float l00_missile_spawn_scale_multiplier SDATA(l00_missile_spawn_scale_multiplier);
 extern short active_homing_missiles[];
 
 /* Spawns a homing bolt (class 0x100) from owner at pos, aimed at tgt or at whatever lies along its heading. */

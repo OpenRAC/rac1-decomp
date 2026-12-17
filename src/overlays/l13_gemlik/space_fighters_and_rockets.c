@@ -1580,7 +1580,7 @@ typedef struct {
 } RotMoby;
 
 extern int g_current_level_index_r __asm__("D_0015EE84") MACRO_ADDR;
-extern unsigned char help_stats_base_r[] __asm__("D_0014171B");
+extern unsigned char D_0014171B[];
 extern RotMoby *gemlik_moby_array_start_r __asm__("D_L13_00160058") MACRO_ADDR;
 extern void Moby_PlaySound_r2(int, int, void *) __asm__("func_0022ED80");
 
@@ -1598,7 +1598,7 @@ void linked_moby_rotation_update(RotMoby *m) {
     struct Moby *linked;
 
     if (moby->mission != 0xFF) {
-        if ((help_stats_base_r + 0xAA35)[moby->mission + (g_current_level_index_r << 4)] != 0xFF) {
+        if ((help_stats_base + 0xAA35)[moby->mission + (g_current_level_index_r << 4)] != 0xFF) {
         } else {
             data->link = -1;
         }

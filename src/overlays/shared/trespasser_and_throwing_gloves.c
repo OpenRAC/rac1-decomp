@@ -652,7 +652,7 @@ void trespasser_update(Moby *m) {
     }
 }
 extern float D_L00_001618F8_C2A80 SDATA(D_L00_001618F8);
-extern float trespasser_pickup_z_rotation_step_gp SDATA(D_L00_00161900);
+extern float trespasser_pickup_z_rotation_step_gp SDATA(trespasser_pickup_z_rotation_step_gp);
 
 extern int level_frame_counter_r __asm__("D_L00_0015F6B0") MACRO_ADDR;
 extern unsigned char g_hero_r[] __asm__("D_0013F450");
@@ -976,7 +976,7 @@ void aim_throw_arc(float *a, float *b, float *out, float x, float y, float lim) 
     out[1] = FastSin(r) * e;
     out[2] = 0.0f;
     out[2] = jump_speed_4318_v(a, (float *)&t, e, -x, 0);
-    if (pad_held & 5) {
+    if (pad_held & (PAD_L2 | PAD_L1)) {
         q = (IntToFloat(*(hero_globals_base - 9)) * 2.5f + 8.5f) / e;
     } else {
         q = 8.5f / e;
@@ -2894,7 +2894,7 @@ void compute_glove_of_doom_launch_velocity(float *pos, float *tgt, float *out, f
     out[1] = FastSin(ang) * s;
     *(int *)&out[2] = 0;
     out[2] = jump_speed_4318_v(pos, (float *)&t, s, -speed, 0);
-    if (pad_held & 5) {
+    if (pad_held & (PAD_L2 | PAD_L1)) {
         k = 3.5f / s;
     } else {
         k = 2.5f / s;

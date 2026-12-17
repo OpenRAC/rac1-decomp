@@ -1257,7 +1257,7 @@ typedef struct {
     f32 glow;
 } WaterLayer;
 extern WaterLayer novalis_four_scroll_layers_r[] __asm__("D_L01_001FBF40");
-extern s32 rippling_scroll_layers_vertices_rippled SDATA(D_L01_00161D70);
+extern s32 rippling_scroll_layers_vertices_rippled SDATA(rippling_scroll_layers_vertices_rippled);
 extern s32 novalis_frame_count MACRO_ADDR;
 
 extern void draw_rippling_scroll_layers(void *);

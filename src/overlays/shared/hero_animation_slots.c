@@ -5,6 +5,7 @@
 #include "include_asm.h"
 #include "structs/vector.h"
 #include "structs/hero.h"
+#include "structs/pad.h"
 #include "game/moby/mobyutil.h"
 #include "overlays/shared/hero_idle_and_animation.h"
 #include "overlays/shared/morphoray_chicken_and_drones.h"
@@ -346,7 +347,7 @@ void update_hero_offset_rail_candidate(void) {
             if (nearest_rail_point(rail_query_position, &i20, rail_point, &i24, &rail_query_value, &i2C, 0, 0)) {
                 query_height_above_rail = rail_query_position[2] - rail_point[2];
                 minimum_query_height_above_rail = -0.7f;
-                if (pad0_pressed & 0x80)
+                if (pad0_pressed & PAD_SQUARE)
                     minimum_query_height_above_rail = -1.2f;
                 if (minimum_query_height_above_rail < query_height_above_rail && query_height_above_rail < 0.4f) {
                     q = hero_globals_base + 0x13FD;
@@ -1011,7 +1012,7 @@ void cancel_hero_item_animation(void) {
     if (g->item_anim_active != 0) {
         if (*(int *)&g->held_item_anim_blend[0] != 0) {
             g->unkD14 = 1;
-        } else if (g->state.current == 0) {
+        } else if (g->state.current == HERO_STATE_IDLE) {
             unsigned char *m = *(unsigned char **)&g->moby;
             if (m[0x53] == g->item_hold_anim) {
                 int r = hero_idle_sequence(0);
@@ -1746,8 +1747,8 @@ int Hero_CanUseGadget(void) {
     if (get_hero_target_pose_status() == 0 && cinematic_mode == 0) {
         g = (struct Hero *)g_hero;
         if (g->vehicle_mode == 0) {
-            if (*(unsigned *)&g->state.control_mode < 3 || g->state.current == 7 || g->state.current == 9 ||
-                g->state.current == 0xE) {
+            if (*(unsigned *)&g->state.control_mode < 3 || g->state.current == HERO_STATE_JUMP ||
+                g->state.current == HERO_STATE_RUN_JUMP || g->state.current == HERO_STATE_DOUBLE_JUMP) {
                 struct Hero *h = (struct Hero *)g_hero;
                 return h->base_condition == 0;
             }
@@ -2570,7 +2571,7 @@ void update_hero_collision_capsule_dimensions(void) {
             h->capsule_bottom_target = 0.9f;
         } else {
             struct Hero *m = (struct Hero *)g_hero;
-            if (m->state.current == 0x7F) {
+            if (m->state.current == HERO_STATE_SINK) {
                 m->capsule_radius_target = 0.8f;
             }
         }
@@ -2590,7 +2591,6 @@ void update_hero_collision_capsule_dimensions(void) {
     Spring(p + 5, p + 6, t->capsule_radius_target, g_frame_scale_sq * 0.02f, g_frame_scale_sq * 0.3f,
            g_frame_time * 4.0f);
 }
-#include "structs/pad.h"
 extern Hero D_0013F450_211D28 __asm__("D_0013F450");
 extern struct PadState g_controller_state;
 
@@ -3854,7 +3854,7 @@ void hero_integrate_velocity(void) {
         z = 0;
         if (((struct Hero *)g)->unk428 == 0.0f && ((struct Hero *)g)->unk42C == 0.0f)
             z = 1;
-        if ((pad_held & 0x40) || z != 0 || (k = hero_globals_base + 0xE1D, *(int *)(k + 0x2084) == 0x12)) {
+        if ((pad_held & PAD_CROSS) || z != 0 || (k = hero_globals_base + 0xE1D, *(int *)(k + 0x2084) == 0x12)) {
             struct Hero *h = (struct Hero *)(hero_globals_base + 0xE1D);
             if (h->unk430 < h->unk48C) {
                 if (h->state_timer <= scale_ticks(15)) {

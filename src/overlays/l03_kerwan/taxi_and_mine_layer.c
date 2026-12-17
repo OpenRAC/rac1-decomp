@@ -40,8 +40,7 @@
 #include "overlays/shared/moby_context_table.h"
 #include "asm_functions/level_03.h"
 #include "overlays/shared/moby_drops_and_death.h"
-extern char hero_pos[];
-extern char gSpecialItems[];
+
 extern char gSkillPoints[];
 extern Hero g_hero;
 extern char item_available[];
@@ -1305,7 +1304,7 @@ extern u8 helga_helper_flag_context_records[];
 extern char helga_dialogue_script[];
 extern LevelState_hg l03_moby_collection_state;
 extern u8 mission_collection_recording_filter[];
-extern char *l03_cuboids SDATA(D_L03_0016016C);
+extern char *l03_cuboids SDATA(l03_cuboids);
 
 #define LINK_HELPER(M, V)                                                            \
     t = (struct Moby *)((V->link << 8) + (int)D_L03_00160058);                       \
@@ -1886,7 +1885,7 @@ typedef struct {
 #define SAVEFLAGS ((SaveFlags *)&D_L03_001BB640)
 extern int kerwan_moby_killed_bits[];
 extern char *g_hero_moby[];
-extern char *l03_cuboids SDATA(D_L03_0016016C);
+extern char *l03_cuboids SDATA(l03_cuboids);
 extern int kerwan_game_mode;
 #define WARPTAB (*(char **)&D_L03_0016016C)
 
@@ -2789,7 +2788,7 @@ void update_smoothed_hero_relative_camera_position(void *arg) {
     float v1[4];
     float v2[4];
     struct Hero *h;
-    if (g->unk2284 != 0x50 || g->state.current == 0x11) {
+    if (g->unk2284 != 0x50 || g->state.current == HERO_STATE_WALL_JUMP) {
         *(float *)(b + 0x34) = g->motion.pos.f[2];
     }
     vec_scale_to_length(v1, &g_hero.gravity_dir, -*(float *)(a + 0x10));
@@ -2808,8 +2807,8 @@ void update_smoothed_hero_relative_camera_position(void *arg) {
     *(float *)(m + 0x38) = v2[2];
 }
 
-extern float camera_target_height_stiffness SDATA(D_L03_00161EF0);
-extern float camera_target_height_damping SDATA(D_L03_00161EF4);
+extern float camera_target_height_stiffness SDATA(camera_target_height_stiffness);
+extern float camera_target_height_damping SDATA(camera_target_height_damping);
 extern char camera_look_offset_direction[];
 
 /* smooths the moby's data floats and rebuilds its orientation axes */
@@ -2836,7 +2835,7 @@ void rebuild_camera_orientation_axes(void *arg) {
 int hero_in_state_6_or_mode_50(void) {
     struct Hero *g = &g_hero;
 
-    if (g->unk2284 != 0x50 || g->state.current == 0x11) {
+    if (g->unk2284 != 0x50 || g->state.current == HERO_STATE_WALL_JUMP) {
         if (g->state.current != HERO_STATE_FALL) {
             goto none;
         }

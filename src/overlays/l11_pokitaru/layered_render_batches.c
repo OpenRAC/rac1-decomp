@@ -84,7 +84,8 @@ extern int layered_effect_color_tables_initialized SDATA(layered_effect_color_ta
 extern float layered_effect_position_x SDATA(layered_effect_position_x);
 
 /* Update function: state 0 sets up some global tables (running scale_rgba_tables once), state 1 tests a point
- * and its distance to the hero and sets l11_layered_effect_texture_29_distance_fade_alpha to a 0 to 255 value that fades between 15.0 and
+ * and its distance to the hero and sets l11_layered_effect_texture_29_distance_fade_alpha to a 0 to 255 value that
+ * fades between 15.0 and
  * 35.0. */
 void layered_scroll_effect_update(unsigned char *moby) {
     enum { EFFECT_INITIALIZE = 0, EFFECT_UPDATE_AND_QUEUE_DRAW = 1 };
@@ -202,9 +203,10 @@ extern void emit_oil_tanker_render_batches_with_pair_offset(int);
 extern int distance_faded_effect_fade_alpha MACRO_ADDR;
 extern int distance_faded_effect_texture_29_fixed_alpha_scale MACRO_ADDR;
 extern int distance_faded_effect_texture_2a_pair_one_fixed_alpha MACRO_ADDR;
-extern int distance_faded_effect_texture_2c_fixed_alpha_gp SDATA(D_L11_00162658);
-extern int distance_faded_effect_texture_2a_pair_zero_fixed_alpha_gp SDATA(D_L11_00162678);
-extern int distance_faded_effect_texture_2b_fixed_alpha_gp SDATA(D_L11_00162688);
+extern int distance_faded_effect_texture_2c_fixed_alpha_gp SDATA(distance_faded_effect_texture_2c_fixed_alpha_gp);
+extern int distance_faded_effect_texture_2a_pair_zero_fixed_alpha_gp
+    SDATA(distance_faded_effect_texture_2a_pair_zero_fixed_alpha_gp);
+extern int distance_faded_effect_texture_2b_fixed_alpha_gp SDATA(distance_faded_effect_texture_2b_fixed_alpha_gp);
 
 // Draws the level 11 HUD gauges: sets up the gfx packets and per-gauge draws.
 void draw_level11_distance_faded_effect_batches(char *m) {

@@ -2319,8 +2319,8 @@ float update_snagglebeast_rope(void *moby, void *anchor) {
 extern char rope_previous_points[];
 extern char snagglebeast_rope_centers_v[] __asm__("D_L07_0020DDC0");
 extern float row_phase_step_gp SDATA(row_phase_step_gp);
-extern int snagglebeast_rope_particles_reset_pending_gp SDATA(D_L07_00161C00);
-extern int snagglebeast_rope_reset_pending_gp SDATA(D_L07_00161BFC);
+extern int snagglebeast_rope_particles_reset_pending_gp SDATA(snagglebeast_rope_particles_reset_pending_gp);
+extern int snagglebeast_rope_reset_pending_gp SDATA(snagglebeast_rope_reset_pending_gp);
 
 /* Pulls each pending moby toward its target point and smooths its velocity. */
 void detach_snagglebeast_rope_particles(int arg0) {

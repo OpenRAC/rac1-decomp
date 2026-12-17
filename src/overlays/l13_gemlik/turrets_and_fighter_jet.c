@@ -42,11 +42,8 @@
 #include "game/ui/help.h"
 #include "overlays/shared/moby_drops_and_death.h"
 #include "core/libc/printf_rand.h"
-extern char cd_read_state[];
-extern char hero_pos[];
-extern char hero_motion_rotation_for_local_pivot[];
-extern char pad0_pressed[];
-extern char saved_mission_state[];
+#include "structs/pad.h"
+
 extern Hero g_hero;
 
 extern char g_controller_state[];
@@ -644,7 +641,7 @@ void blarg_turret_update(Moby *m) {
 }
 
 extern int gemlik_frame_count MACRO_ADDR;
-extern int l13_blarg_turret_fire_interval_frames SDATA(D_L13_00161414);
+extern int l13_blarg_turret_fire_interval_frames SDATA(l13_blarg_turret_fire_interval_frames);
 extern float gemlik_turret_shot_speed SDATA(gemlik_turret_shot_speed);
 
 // Every few ticks spawns a projectile moby aimed from the moby's position using its target.
@@ -2534,7 +2531,7 @@ void PlayerFighterFlight(void *a0, void *a1) {
         kb = frame_scale * 0.25f;
         a = h->stick_x;
         b = h->stick_y;
-        if (pad_held & 0x200) {
+        if (pad_held & PAD_L3) {
             a = a / (frame_scale * 0.012271847f);
             a = a * (frame_scale * 0.015707964f);
             b = b / (frame_scale * 0.012271847f);

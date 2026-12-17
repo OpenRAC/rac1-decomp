@@ -142,9 +142,10 @@ typedef struct {
 extern s32 queued_dialogue_id;
 extern s16 dialogue_playback_phase NOT_SDA;
 extern u8 gCheats[] MACRO_ADDR;
-extern s32 resident_dialogue_after_completion_wait_thresholds SDATA(D_00161130);
-extern s32 resident_dialogue_after_start_wait_thresholds SDATA(D_00161138);
-extern s32 resident_dialogue_before_timed_idle_restore_thresholds SDATA(D_00161140);
+extern s32 resident_dialogue_after_completion_wait_thresholds SDATA(resident_dialogue_after_completion_wait_thresholds);
+extern s32 resident_dialogue_after_start_wait_thresholds SDATA(resident_dialogue_after_start_wait_thresholds);
+extern s32 resident_dialogue_before_timed_idle_restore_thresholds
+    SDATA(resident_dialogue_before_timed_idle_restore_thresholds);
 extern s32 resident_dialogue_started MACRO_ADDR;
 extern s32 resident_stream_pending MACRO_ADDR;
 extern BossVars vendor_state_r __asm__("D_001E66C0");

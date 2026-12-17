@@ -777,7 +777,7 @@ int HeroL02_SetMoveState(int a, int b) {
                     *(int *)&u->ledge_jump_speed = 0;
                     u->item_select_blocked = 1;
                     u->can_chain_high_jump = 1;
-                } else if (u->state.current == 0x11) {
+                } else if (u->state.current == HERO_STATE_WALL_JUMP) {
                     u->unk430 = 3.3f;
                     u->takeoff_frame = scale_ticks(9);
                     u->unk434 = 0.6f;

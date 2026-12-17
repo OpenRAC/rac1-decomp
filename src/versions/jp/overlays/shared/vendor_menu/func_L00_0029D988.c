@@ -26,19 +26,19 @@ void func_L00_0029D988_r(void) {
         case 0:
         case 2:
             if (vendor_menu_r.f40 == 0 || vendor_menu_r.state == 2) {
-                if ((((upd_d.flags & (2)) || ((upd_d.flags & 0x10) && (*(s32 *)pad0_pressed & 0x200))))) {
+                if ((((upd_d.flags & (2)) || ((upd_d.flags & 0x10) && (*(s32 *)pad0_pressed & PAD_L3))))) {
                     d_00299108();
                 }
-                if ((((upd_d.flags & (2)) || ((upd_d.flags & 0x10) && (*(s32 *)pad0_pressed & 0x200))))) {
+                if ((((upd_d.flags & (2)) || ((upd_d.flags & 0x10) && (*(s32 *)pad0_pressed & PAD_L3))))) {
                     d_update_visible();
                     d_0022dc50();
                 }
                 d_timing(t0_d, 3);
-                if ((((upd_d.flags & (1)) || ((upd_d.flags & 0x10) && (*(s32 *)pad0_pressed & 0x200))))) {
+                if ((((upd_d.flags & (1)) || ((upd_d.flags & 0x10) && (*(s32 *)pad0_pressed & PAD_L3))))) {
                     d_002070d0();
                 }
                 d_timing(t1_d, 7);
-                if ((((upd_d.flags & (4)) || ((upd_d.flags & 0x10) && (*(s32 *)pad0_pressed & 0x200))))) {
+                if ((((upd_d.flags & (4)) || ((upd_d.flags & 0x10) && (*(s32 *)pad0_pressed & PAD_L3))))) {
                     d_00217b88();
                 }
                 d_timing(t2_d, 5);
@@ -95,7 +95,7 @@ void func_L00_0029D988_r(void) {
                 d_eaa30(&vendor_menu_r.f70);
             }
             d_00201a28();
-            if ((((upd_d.flags & (2)) || ((upd_d.flags & 0x10) && (*(s32 *)pad0_pressed & 0x200))))) {
+            if ((((upd_d.flags & (2)) || ((upd_d.flags & 0x10) && (*(s32 *)pad0_pressed & PAD_L3))))) {
                 d_00297e70();
             }
             break;

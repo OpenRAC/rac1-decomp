@@ -259,7 +259,7 @@ extern short g_frame_scale_sq;
 extern float g_frame_time MACRO_ADDR;
 extern float g_frame_time_sq MACRO_ADDR;
 extern float veldin1_robot_beam_origin_offset SDATA(veldin1_robot_beam_origin_offset);
-extern int veldin_robot_beam_hit_frames SDATA(D_L00_00161CB8);
+extern int veldin_robot_beam_hit_frames SDATA(veldin_robot_beam_hit_frames);
 extern float veldin1_robot_beam_sweep_angle SDATA(veldin1_robot_beam_sweep_angle);
 extern float g_debug_camera[];
 extern VendHit g_coll_hit_moby;

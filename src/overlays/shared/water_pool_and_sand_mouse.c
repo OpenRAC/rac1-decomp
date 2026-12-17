@@ -164,8 +164,8 @@ void pool_set_scale(float s) {
         ripple_uv_table_r[i] = ripple_uv_table_r[i] * k;
     }
 }
-extern int pool_wave_source_slot_index SDATA(D_L01_00161298);
-extern int pool_wave_next_source_slot_index SDATA(D_L01_0016129C);
+extern int pool_wave_source_slot_index SDATA(pool_wave_source_slot_index);
+extern int pool_wave_next_source_slot_index SDATA(pool_wave_next_source_slot_index);
 
 // steps the ripple simulation for each active entry, then swaps the two buffer indices
 void step_pool_wave_simulation(char *base, int n) {
@@ -189,7 +189,7 @@ extern void step_pool_wave_simulation_r(char *, int) __asm__("func_L01_002B90E8"
 
 extern float pool_light[];
 extern int ripple_draw_buffer SDATA(ripple_draw_buffer);
-extern float pool_wave_step_accumulator SDATA(D_L01_001612A4);
+extern float pool_wave_step_accumulator SDATA(pool_wave_step_accumulator);
 
 // Advance the ripple simulation clock, stepping each active entry's ripple buffers.
 void pool_flush(char *p, int n) {
@@ -401,9 +401,9 @@ extern unsigned short font_vu_program_tag NOT_SDA;
 extern char font_vu_program[];
 extern char l01_water_render_camera_state[];
 extern char water_setup_dma_block[];
-extern unsigned cached_water_alpha_1_fix_gp SDATA(D_L01_001612B4);
-extern unsigned cached_water_texture_id_gp SDATA(D_L01_001612A8);
-extern unsigned cached_water_second_texture_id_gp SDATA(D_L01_001612AC);
+extern unsigned cached_water_alpha_1_fix_gp SDATA(cached_water_alpha_1_fix_gp);
+extern unsigned cached_water_texture_id_gp SDATA(cached_water_texture_id_gp);
+extern unsigned cached_water_second_texture_id_gp SDATA(cached_water_second_texture_id_gp);
 extern unsigned water_last_alpha2 SDATA(water_last_alpha2);
 
 typedef struct L01Camera {
@@ -478,10 +478,10 @@ void build_water_render_setup_packet(void) {
 
 void build_height_grid_positions(f32 *pos);
 void cull_and_submit_water_grid_tile(f32 *pos, s32 index, s32 mode);
-extern unsigned cached_water_texture_id_gp SDATA(D_L01_001612A8);
-extern unsigned cached_water_second_texture_id_gp SDATA(D_L01_001612AC);
+extern unsigned cached_water_texture_id_gp SDATA(cached_water_texture_id_gp);
+extern unsigned cached_water_second_texture_id_gp SDATA(cached_water_second_texture_id_gp);
 extern unsigned water_last_alpha2 SDATA(water_last_alpha2);
-extern unsigned cached_water_alpha_1_fix_gp SDATA(D_L01_001612B4);
+extern unsigned cached_water_alpha_1_fix_gp SDATA(cached_water_alpha_1_fix_gp);
 void build_water_render_setup_packet(void);
 
 extern void update_animated_offset_pairs(f32 *);
@@ -856,8 +856,8 @@ void spawn_collision_particle_bursts(void);
 
 extern void PostHitMessage_v(float, void *, void *, int, void *, void *) __asm__("func_L00_0025AC00");
 
-extern s32 moby_motion_particle_random_sign_base_gp SDATA(D_L01_00161524);
-extern f32 moby_motion_collision_radius_gp SDATA(D_L01_0016152C);
+extern s32 moby_motion_particle_random_sign_base_gp SDATA(moby_motion_particle_random_sign_base_gp);
+extern f32 moby_motion_collision_radius_gp SDATA(moby_motion_collision_radius_gp);
 
 /* Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py: src/overlays/shared/gameplay/entities/002b8c08.c, FUN_L01_002c7530. */
 void billboard_projectile_update(Moby *moby) {
@@ -945,7 +945,7 @@ extern char *novalis_moby_list MACRO_ADDR;
 extern char *camera_points MACRO_ADDR;
 
 extern unsigned char saved_mission_state[][16];
-extern float bolt_crank_radial_correction_step_gp SDATA(D_L01_00161930);
+extern float bolt_crank_radial_correction_step_gp SDATA(bolt_crank_radial_correction_step_gp);
 
 extern float step_angle_toward_target_v(float *, float, int, float) __asm__("func_L00_0025CC58");
 
@@ -1441,12 +1441,13 @@ void *select_sand_mouse_spawn_target(void *moby, void *from, void *ang, float ya
 
 extern void *select_sand_mouse_spawn_target(void *, void *, void *, float, float, float, float, float, float);
 
-extern float sand_mouse_spawn_target_range_gp SDATA(D_L01_00161994);
-extern float sand_mouse_spawn_target_yaw_limit_degrees_gp SDATA(D_L01_00161998);
-extern float sand_mouse_spawn_target_pitch_limit_degrees_gp SDATA(D_L01_0016199C);
-extern float sand_mouse_spawn_offset_toward_target_distance_gp SDATA(D_L01_001619A0);
-extern float sand_mouse_spawn_and_fallback_aim_height_offset_gp SDATA(D_L01_001619A4);
-extern int sand_mouse_projectile_spawn_interval_frames_gp SDATA(D_L01_00161990);
+extern float sand_mouse_spawn_target_range_gp SDATA(sand_mouse_spawn_target_range_gp);
+extern float sand_mouse_spawn_target_yaw_limit_degrees_gp SDATA(sand_mouse_spawn_target_yaw_limit_degrees_gp);
+extern float sand_mouse_spawn_target_pitch_limit_degrees_gp SDATA(sand_mouse_spawn_target_pitch_limit_degrees_gp);
+extern float sand_mouse_spawn_offset_toward_target_distance_gp SDATA(sand_mouse_spawn_offset_toward_target_distance_gp);
+extern float sand_mouse_spawn_and_fallback_aim_height_offset_gp
+    SDATA(sand_mouse_spawn_and_fallback_aim_height_offset_gp);
+extern int sand_mouse_projectile_spawn_interval_frames_gp SDATA(sand_mouse_projectile_spawn_interval_frames_gp);
 extern int novalis_game_mode SDATA(novalis_game_mode);
 extern Vec4 hero_pos;
 
@@ -2441,8 +2442,8 @@ extern char *find_nearest_extermibot_moby_in_list(char *, int);
 extern int FastTweenColor_v(float, int, int) __asm__("func_001FA8A8");
 extern int pool_draw_tiles MACRO_ADDR;
 extern int novalis_mobys_x __asm__("D_L01_00160058") MACRO_ADDR;
-extern int amoeboid_color_cycle_start_gp SDATA(D_L01_00161A28);
-extern int amoeboid_color_cycle_end_gp SDATA(D_L01_00161A2C);
+extern int amoeboid_color_cycle_start_gp SDATA(amoeboid_color_cycle_start_gp);
+extern int amoeboid_color_cycle_end_gp SDATA(amoeboid_color_cycle_end_gp);
 extern const float D_L01_00161A30_c SDATA(D_L01_00161A30);
 extern const float D_L01_00161A34_c SDATA(D_L01_00161A34);
 extern const float g_frame_time_c __asm__("D_0015EE6C") MACRO_ADDR;

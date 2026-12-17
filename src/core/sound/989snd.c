@@ -444,8 +444,8 @@ void snd_set_sound_params_cb(int arg0, int arg1, int arg2, int arg3, int arg4, i
 
 LINKER_REMNANT("asm/remnants/core_text", func_0012E648);
 
-extern unsigned char snd_sync_send_buffer_c[] __asm__("D_00133240");
-extern int snd_sync_buffer_w[] __asm__("D_00133200");
+extern unsigned char D_00133240[];
+extern int D_00133200[];
 extern int snd_PrepareReturnBuffer_s(int *, int) __asm__("func_0012E038");
 
 /* snd_SendIOPCommandAndWait: copy the command data into the send buffer,
@@ -458,7 +458,7 @@ int snd_SendIOPCommandAndWait(int cmd, int size, void *arg) {
     int result;
 
     for (i = 0; i < size; i++) {
-        snd_sync_send_buffer_c[i] = data[i];
+        snd_sync_send_buffer[i] = data[i];
     }
     goto check;
     do {
@@ -466,20 +466,20 @@ int snd_SendIOPCommandAndWait(int cmd, int size, void *arg) {
         flush_cache(0);
     check:;
     } while (*(int *)&snd_current_buffer != 0);
-    snd_PrepareReturnBuffer_s(snd_sync_buffer_w, 1);
+    snd_PrepareReturnBuffer_s(snd_sync_buffer, 1);
     while (sce_sif_check_stat_rpc(&sound_command_client) != 0) {
         func_00116078(snd_non_idle_error_string);
         snd_FlushSoundCommands();
         flush_cache(0);
     }
     if (size != 0) {
-        sif_call_rpc(&sound_command_client, cmd, 1, snd_sync_send_buffer_c, size, snd_sync_buffer_w, 0xC, 0, 0);
+        sif_call_rpc(&sound_command_client, cmd, 1, snd_sync_send_buffer, size, snd_sync_buffer, 0xC, 0, 0);
     } else {
-        sif_call_rpc(&sound_command_client, cmd, 1, 0, 0, snd_sync_buffer_w, 0xC, 0, 0);
+        sif_call_rpc(&sound_command_client, cmd, 1, 0, 0, snd_sync_buffer, 0xC, 0, 0);
     }
     while (snd_GotReturns() == 0) {
     }
-    result = snd_sync_buffer_w[1];
+    result = snd_sync_buffer[1];
     if (*((int **)&snd_batch_command_buffers)[*(int *)&snd_batch_index] != 0 && *(int *)&snd_batches_held == 0) {
         snd_SendCurrentBatch();
     }
@@ -516,13 +516,13 @@ void func_0012E820_r(int cmd, int size, unsigned char *data, int cb, long cb_dat
 
     held = 0;
     if (*(int *)&snd_batches_held == 0 && *(int *)&snd_current_buffer == 0 && size == 0 && cb == 0) {
-        snd_PrepareReturnBuffer_s(snd_sync_buffer_w, 1);
+        snd_PrepareReturnBuffer_s(snd_sync_buffer, 1);
         while (sce_sif_check_stat_rpc(&sound_command_client) != 0) {
             func_00116078_p(snd_non_idle_error_string);
             snd_FlushSoundCommands();
             flush_cache(0);
         }
-        sif_call_rpc(&sound_command_client, cmd, 1, 0, 0, snd_sync_buffer_w, 0xC, 0, 0);
+        sif_call_rpc(&sound_command_client, cmd, 1, 0, 0, snd_sync_buffer, 0xC, 0, 0);
         return;
     }
     need = size + 4;

@@ -1,4 +1,5 @@
-/* NTSC-J FontPrint: dakuten marks 0xBD and 0xBE are placed from the previous character's offsets and only advance by their difference. */
+/* NTSC-J FontPrint: dakuten marks 0xBD and 0xBE are placed from the previous character's offsets and only advance by
+   their difference. */
 void func_J_001F6EE8(void *x_arg, void *y_arg, void *color_arg, void *text_arg, void *limit_arg, long texture,
                      unsigned char *glyphs_arg) {
     s32 x = (s32)x_arg;

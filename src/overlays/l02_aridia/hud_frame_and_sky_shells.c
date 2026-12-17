@@ -64,12 +64,12 @@ extern s32 pal_mode MACRO_ADDR;
 extern char hud_counter_decimal_format[];
 extern s32 aridia_hud_counter_open_steps SDATA(aridia_hud_counter_open_steps);
 extern s32 aridia_hud_counter_text_fade_steps SDATA(aridia_hud_counter_text_fade_steps);
-extern s32 l02_hud_counter_left_anchor_x SDATA(D_L02_0015FA1C);
-extern s32 l02_hud_counter_right_anchor_x SDATA(D_L02_0015FA20);
-extern s32 l02_hud_counter_text_fade_start_color SDATA(D_L02_0015FA28);
-extern s32 l02_hud_counter_text_fade_end_color SDATA(D_L02_0015FA2C);
-extern s32 l02_hud_counter_narrow_bar_width SDATA(D_L02_0015FA30);
-extern s32 l02_hud_counter_wide_bar_width SDATA(D_L02_0015FA34);
+extern s32 l02_hud_counter_left_anchor_x SDATA(l02_hud_counter_left_anchor_x);
+extern s32 l02_hud_counter_right_anchor_x SDATA(l02_hud_counter_right_anchor_x);
+extern s32 l02_hud_counter_text_fade_start_color SDATA(l02_hud_counter_text_fade_start_color);
+extern s32 l02_hud_counter_text_fade_end_color SDATA(l02_hud_counter_text_fade_end_color);
+extern s32 l02_hud_counter_narrow_bar_width SDATA(l02_hud_counter_narrow_bar_width);
+extern s32 l02_hud_counter_wide_bar_width SDATA(l02_hud_counter_wide_bar_width);
 
 /* Draws the counter: a stretched bar behind the icon and the count, on whichever side of the screen it sits.
    Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py: src/overlays/l02/ui/text/0023ccc8.c, FUN_L02_0023cda8. */

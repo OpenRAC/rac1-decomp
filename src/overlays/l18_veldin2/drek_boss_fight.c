@@ -441,7 +441,7 @@ void draw_trespasser_barrier_quads(struct Moby *moby) {
 }
 extern int veldin2_lift_count SDATA(veldin2_lift_count);
 extern short veldin2_lift_raised_flag;
-extern float lift_texture_u_offset_gp SDATA(D_L18_00162398);
+extern float lift_texture_u_offset_gp SDATA(lift_texture_u_offset_gp);
 extern float veldin2_lift_uv_scroll_speed SDATA(veldin2_lift_uv_scroll_speed);
 extern unsigned char g_hero_field_20a5[];
 extern unsigned char menu_item_enabled_105[];
@@ -586,13 +586,13 @@ typedef float FVec4[4] __attribute__((aligned(16)));
 typedef struct {
     FVec4 v;
 } FRow;
-extern int lift_mesh_blend_minuend_selector_gp SDATA(D_L18_001623A0);
-extern int lift_mesh_blend_subtrahend_selector_gp SDATA(D_L18_001623A4);
-extern int lift_mesh_blend_factor_selector_gp SDATA(D_L18_001623A8);
-extern int lift_mesh_blend_addend_selector_gp SDATA(D_L18_001623AC);
-extern int lift_mesh_blend_upper_word_gp SDATA(D_L18_001623B0);
-extern int lift_mesh_effect_texture_index_gp SDATA(D_L18_001623B4);
-extern int lift_mesh_quad_color_gp SDATA(D_L18_001623B8);
+extern int lift_mesh_blend_minuend_selector_gp SDATA(lift_mesh_blend_minuend_selector_gp);
+extern int lift_mesh_blend_subtrahend_selector_gp SDATA(lift_mesh_blend_subtrahend_selector_gp);
+extern int lift_mesh_blend_factor_selector_gp SDATA(lift_mesh_blend_factor_selector_gp);
+extern int lift_mesh_blend_addend_selector_gp SDATA(lift_mesh_blend_addend_selector_gp);
+extern int lift_mesh_blend_upper_word_gp SDATA(lift_mesh_blend_upper_word_gp);
+extern int lift_mesh_effect_texture_index_gp SDATA(lift_mesh_effect_texture_index_gp);
+extern int lift_mesh_quad_color_gp SDATA(lift_mesh_quad_color_gp);
 extern float lift_25_quad_mesh_uvs[][2];
 extern FRow lift_25_quad_mesh_vertices[];
 extern short lift_25_quad_mesh_quads[][4][2];
@@ -722,7 +722,7 @@ extern int veldin2_cinematic_mode MACRO_ADDR;
 extern unsigned char gCheats[] MACRO_ADDR;
 extern MobyList veldin2_cutscene_state;
 extern char l18_drek_boss_big_head_manipulator[];
-extern float drek_boss_big_head_manipulator_scale_gp SDATA(D_L18_00162434);
+extern float drek_boss_big_head_manipulator_scale_gp SDATA(drek_boss_big_head_manipulator_scale_gp);
 
 /* Re-initialize the Drek effect block for each listed moby that has no active effect. */
 void attach_drek_boss_big_head_manipulator(char *moby) {
@@ -859,7 +859,7 @@ extern int *veldin2_paths[];
    slot (+0x2D4). */
 extern int drek_boss_camera_reset_done SDATA(drek_boss_camera_reset_done);
 extern int drek_boss_intro_started SDATA(drek_boss_intro_started);
-extern float l18_drek_boss_hero_follow_default_radius SDATA(D_L18_00162408);
+extern float l18_drek_boss_hero_follow_default_radius SDATA(l18_drek_boss_hero_follow_default_radius);
 
 extern int drek_boss_camera_move_ticks SDATA(drek_boss_camera_move_ticks);
 extern int drek_boss_camera_move_hold_ticks SDATA(drek_boss_camera_move_hold_ticks);
@@ -1938,7 +1938,7 @@ void count_drek_boss_platform_event_once(char *moby) {
         }
     }
 }
-extern float l18_drek_boss_class_scale_multiplier_gp SDATA(D_L18_001623C0);
+extern float l18_drek_boss_class_scale_multiplier_gp SDATA(l18_drek_boss_class_scale_multiplier_gp);
 extern int drek_boss_phase_camera_ticks SDATA(drek_boss_phase_camera_ticks);
 extern int drek_boss_arena_transition_frame_count_gp SDATA(drek_boss_arena_transition_frame_count_gp);
 extern int drek_boss_arena_phase_reset_requested_gp SDATA(drek_boss_arena_phase_reset_requested_gp);
@@ -2240,8 +2240,8 @@ int advance_drek_boss_planar_position_toward_target(char *moby, float arg, void 
 
 extern char *veldin2_arena_nodes MACRO_ADDR;
 extern float g_frame_time MACRO_ADDR;
-extern float drek_boss_hero_follow_mode_0f_radius_gp SDATA(D_L18_0016240C);
-extern float l18_drek_boss_hero_follow_target_distance SDATA(D_L18_001623DC);
+extern float drek_boss_hero_follow_mode_0f_radius_gp SDATA(drek_boss_hero_follow_mode_0f_radius_gp);
+extern float l18_drek_boss_hero_follow_target_distance SDATA(l18_drek_boss_hero_follow_target_distance);
 
 /* Moves a moby's follow distance toward a target, clamped to a range, then applies it. */
 void update_drek_boss_hero_follow_movement(char *m) {
@@ -2369,8 +2369,8 @@ void func_L18_002F7F00_r(Moby *moby) {
     ApproachValue_r(&v->pos.f[2], ((ArenaNode *)veldin2_arena_nodes_r)[v->node].center.f[2], g_frame_time_r * 4.0f);
 }
 
-extern float drek_boss_platform_target_range_gp SDATA(D_L18_001623C8);
-extern int drek_boss_platform_tilt_frame_count_gp SDATA(D_L18_001623CC);
+extern float drek_boss_platform_target_range_gp SDATA(drek_boss_platform_target_range_gp);
+extern int drek_boss_platform_tilt_frame_count_gp SDATA(drek_boss_platform_tilt_frame_count_gp);
 
 /* Returns the nearest sinkable platform (Floating Platform) in range for the Drek boss to fire at. */
 unsigned char *select_drek_boss_platform_firing_target(char *self) {
@@ -2527,7 +2527,7 @@ extern int drek_boss_scalar_scan_entry_gates[];
 extern char l18_drek_boss_scalar_scan_records[];
 extern char veldin2_player_camera[];
 extern float drek_boss_scalar_maximum_speed_gp SDATA(drek_boss_scalar_maximum_speed_gp);
-extern float l18_drek_boss_scalar_acceleration_and_braking_gp SDATA(D_L18_00162444);
+extern float l18_drek_boss_scalar_acceleration_and_braking_gp SDATA(l18_drek_boss_scalar_acceleration_and_braking_gp);
 extern float drek_boss_scalar_blend_min_hero_distance_gp SDATA(drek_boss_scalar_blend_min_hero_distance_gp);
 extern float drek_boss_scalar_blend_max_hero_distance_gp SDATA(drek_boss_scalar_blend_max_hero_distance_gp);
 extern float drek_boss_first_scalar_far_hero_target_gp SDATA(drek_boss_first_scalar_far_hero_target_gp);
@@ -2537,7 +2537,8 @@ extern float drek_boss_second_scalar_near_hero_target_gp SDATA(drek_boss_second_
 extern float drek_boss_first_scalar_gated_follow_target_gp SDATA(drek_boss_first_scalar_gated_follow_target_gp);
 extern float drek_boss_second_scalar_gated_follow_target_gp SDATA(drek_boss_second_scalar_gated_follow_target_gp);
 extern float drek_boss_first_scalar_near_node_follow_target_gp SDATA(drek_boss_first_scalar_near_node_follow_target_gp);
-extern float l18_drek_boss_second_scalar_near_node_follow_target_gp SDATA(D_L18_0016246C);
+extern float l18_drek_boss_second_scalar_near_node_follow_target_gp
+    SDATA(l18_drek_boss_second_scalar_near_node_follow_target_gp);
 extern float drek_boss_follow_camera_distance_target_gp SDATA(drek_boss_follow_camera_distance_target_gp);
 extern float drek_boss_follow_camera_height_target_gp SDATA(drek_boss_follow_camera_height_target_gp);
 
@@ -2655,25 +2656,32 @@ typedef struct {
     float v[4];
 } __attribute__((aligned(16))) QVec;
 
-extern int drek_boss_firing_secondary_effect_initial_color_gp SDATA(D_L18_0016247C);
-extern int drek_boss_firing_secondary_effect_final_color_gp SDATA(D_L18_00162480);
-extern int drek_boss_firing_particle_count_gp SDATA(D_L18_00162498);
-extern float drek_boss_firing_particle_speed_range_start_gp SDATA(D_L18_0016249C);
-extern float drek_boss_firing_particle_speed_range_end_gp SDATA(D_L18_001624A0);
-extern float drek_boss_firing_particle_initial_size_gp SDATA(D_L18_001624A4);
-extern float drek_boss_firing_particle_size_increment_gp SDATA(D_L18_001624A8);
-extern float drek_boss_firing_particle_gravity_direction_scale_gp SDATA(D_L18_001624AC);
-extern int drek_boss_firing_particle_increment_range_start_gp SDATA(D_L18_001624B0);
-extern int drek_boss_firing_particle_increment_range_end_gp SDATA(D_L18_001624B4);
-extern int drek_boss_firing_particle_lifetime_range_start_frames_gp SDATA(D_L18_001624B8);
-extern int drek_boss_firing_particle_lifetime_range_end_frames_gp SDATA(D_L18_001624BC);
-extern float drek_boss_firing_particle_velocity_multiplier_gp SDATA(D_L18_001624C0);
-extern int drek_boss_firing_secondary_effect_count_gp SDATA(D_L18_001624C8);
-extern float drek_boss_firing_secondary_effect_emission_length_range_start_gp SDATA(D_L18_001624CC);
-extern float drek_boss_firing_secondary_effect_emission_length_range_end_gp SDATA(D_L18_001624D0);
-extern int drek_boss_firing_secondary_effect_lifetime_range_start_frames_gp SDATA(D_L18_001624D4);
-extern int drek_boss_firing_secondary_effect_lifetime_range_end_frames_gp SDATA(D_L18_001624D8);
-extern float drek_boss_firing_secondary_effect_initial_size_gp SDATA(D_L18_001624DC);
+extern int drek_boss_firing_secondary_effect_initial_color_gp SDATA(drek_boss_firing_secondary_effect_initial_color_gp);
+extern int drek_boss_firing_secondary_effect_final_color_gp SDATA(drek_boss_firing_secondary_effect_final_color_gp);
+extern int drek_boss_firing_particle_count_gp SDATA(drek_boss_firing_particle_count_gp);
+extern float drek_boss_firing_particle_speed_range_start_gp SDATA(drek_boss_firing_particle_speed_range_start_gp);
+extern float drek_boss_firing_particle_speed_range_end_gp SDATA(drek_boss_firing_particle_speed_range_end_gp);
+extern float drek_boss_firing_particle_initial_size_gp SDATA(drek_boss_firing_particle_initial_size_gp);
+extern float drek_boss_firing_particle_size_increment_gp SDATA(drek_boss_firing_particle_size_increment_gp);
+extern float drek_boss_firing_particle_gravity_direction_scale_gp
+    SDATA(drek_boss_firing_particle_gravity_direction_scale_gp);
+extern int drek_boss_firing_particle_increment_range_start_gp SDATA(drek_boss_firing_particle_increment_range_start_gp);
+extern int drek_boss_firing_particle_increment_range_end_gp SDATA(drek_boss_firing_particle_increment_range_end_gp);
+extern int drek_boss_firing_particle_lifetime_range_start_frames_gp
+    SDATA(drek_boss_firing_particle_lifetime_range_start_frames_gp);
+extern int drek_boss_firing_particle_lifetime_range_end_frames_gp
+    SDATA(drek_boss_firing_particle_lifetime_range_end_frames_gp);
+extern float drek_boss_firing_particle_velocity_multiplier_gp SDATA(drek_boss_firing_particle_velocity_multiplier_gp);
+extern int drek_boss_firing_secondary_effect_count_gp SDATA(drek_boss_firing_secondary_effect_count_gp);
+extern float drek_boss_firing_secondary_effect_emission_length_range_start_gp
+    SDATA(drek_boss_firing_secondary_effect_emission_length_range_start_gp);
+extern float drek_boss_firing_secondary_effect_emission_length_range_end_gp
+    SDATA(drek_boss_firing_secondary_effect_emission_length_range_end_gp);
+extern int drek_boss_firing_secondary_effect_lifetime_range_start_frames_gp
+    SDATA(drek_boss_firing_secondary_effect_lifetime_range_start_frames_gp);
+extern int drek_boss_firing_secondary_effect_lifetime_range_end_frames_gp
+    SDATA(drek_boss_firing_secondary_effect_lifetime_range_end_frames_gp);
+extern float drek_boss_firing_secondary_effect_initial_size_gp SDATA(drek_boss_firing_secondary_effect_initial_size_gp);
 
 /* Spawns the spark and smoke particles of a Drek boss shot at the muzzle point. */
 void spawn_drek_boss_firing_effects(char *moby, void *p) {
@@ -2728,11 +2736,11 @@ extern int drek_boss_rider_glow_color_a SDATA(drek_boss_rider_glow_color_a);
 extern int drek_boss_rider_glow_color_b SDATA(drek_boss_rider_glow_color_b);
 extern float drek_boss_rider_glow_size SDATA(drek_boss_rider_glow_size);
 extern float drek_boss_rider_glow_offset SDATA(drek_boss_rider_glow_offset);
-extern int drek_boss_animation_glow_blend_start_color_gp SDATA(D_L18_001624FC);
-extern int drek_boss_animation_glow_blend_end_color_gp SDATA(D_L18_00162500);
-extern int drek_boss_animation_glow_cycle_period_frames_gp SDATA(D_L18_00162504);
-extern float drek_boss_animation_glow_quad_scale_gp SDATA(D_L18_001624F4);
-extern float drek_boss_animation_glow_position_offset_scale_gp SDATA(D_L18_001624F8);
+extern int drek_boss_animation_glow_blend_start_color_gp SDATA(drek_boss_animation_glow_blend_start_color_gp);
+extern int drek_boss_animation_glow_blend_end_color_gp SDATA(drek_boss_animation_glow_blend_end_color_gp);
+extern int drek_boss_animation_glow_cycle_period_frames_gp SDATA(drek_boss_animation_glow_cycle_period_frames_gp);
+extern float drek_boss_animation_glow_quad_scale_gp SDATA(drek_boss_animation_glow_quad_scale_gp);
+extern float drek_boss_animation_glow_position_offset_scale_gp SDATA(drek_boss_animation_glow_position_offset_scale_gp);
 
 typedef struct {
     char pad0[0x3A0];

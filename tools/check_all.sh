@@ -16,7 +16,10 @@ run() { bash tools/docker/run.sh "$@"; }
 run bash tools/build_sn.sh | tail -6
 rm -rf build-sn/overlays/report
 run python3 tools/gen_progress_report.py --no-build | tail -1
-run python3 tools/version_sync.py run | tail -3
+sync_log=$(mktemp)
+run python3 tools/version_sync.py run > "$sync_log" || { tail -20 "$sync_log"; exit 1; }
+grep "NOT CHECKED" "$sync_log" || true
+tail -3 "$sync_log"
 for version in us pal_v1 jp; do
     python3 tools/version_report.py --version "$version" | tail -1
 done

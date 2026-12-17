@@ -1109,7 +1109,7 @@ extern int trespasser_arrow_idle_uv_1 SDATA(trespasser_arrow_idle_uv_1);
 extern int trespasser_arrow_idle_uv_2 SDATA(trespasser_arrow_idle_uv_2);
 extern int trespasser_arrow_idle_uv_3 SDATA(trespasser_arrow_idle_uv_3);
 extern u32 trespasser_arrow_color SDATA(trespasser_arrow_color);
-extern int l02_tresspasser_puzzle_texture_index_offset SDATA(D_L02_00161BAC);
+extern int l02_tresspasser_puzzle_texture_index_offset SDATA(l02_tresspasser_puzzle_texture_index_offset);
 extern float trespasser_arrow_corners[4][4];
 
 extern int truncate_float_to_s32_r(float) __asm__("func_001FA898");
@@ -1175,14 +1175,20 @@ void draw_tresspasser_puzzle_arrow(int p0, int p1, int sel, float a, float s) {
     AppendDisplayListEntry(xy, uv, col, tex, 1);
 }
 extern f32 trespasser_beam_scroll_speed SDATA(trespasser_beam_scroll_speed);
-extern char *tresspasser_radial_strip_scrolling_first_vertex_uv_base_gp SDATA(D_L02_00161B7C);
-extern char *tresspasser_radial_strip_scrolling_second_vertex_uv_base_gp SDATA(D_L02_00161B80);
-extern char *tresspasser_radial_strip_scrolling_third_vertex_uv_base_gp SDATA(D_L02_00161B84);
-extern char *tresspasser_radial_strip_scrolling_fourth_vertex_uv_base_gp SDATA(D_L02_00161B88);
-extern char *tresspasser_radial_strip_fixed_first_vertex_uv_gp SDATA(D_L02_00161B8C);
-extern char *tresspasser_radial_strip_fixed_second_vertex_uv_gp SDATA(D_L02_00161B90);
-extern char *tresspasser_radial_strip_fixed_third_vertex_uv_gp SDATA(D_L02_00161B94);
-extern char *tresspasser_radial_strip_fixed_fourth_vertex_uv_gp SDATA(D_L02_00161B98);
+extern char *tresspasser_radial_strip_scrolling_first_vertex_uv_base_gp
+    SDATA(tresspasser_radial_strip_scrolling_first_vertex_uv_base_gp);
+extern char *tresspasser_radial_strip_scrolling_second_vertex_uv_base_gp
+    SDATA(tresspasser_radial_strip_scrolling_second_vertex_uv_base_gp);
+extern char *tresspasser_radial_strip_scrolling_third_vertex_uv_base_gp
+    SDATA(tresspasser_radial_strip_scrolling_third_vertex_uv_base_gp);
+extern char *tresspasser_radial_strip_scrolling_fourth_vertex_uv_base_gp
+    SDATA(tresspasser_radial_strip_scrolling_fourth_vertex_uv_base_gp);
+extern char *tresspasser_radial_strip_fixed_first_vertex_uv_gp SDATA(tresspasser_radial_strip_fixed_first_vertex_uv_gp);
+extern char *tresspasser_radial_strip_fixed_second_vertex_uv_gp
+    SDATA(tresspasser_radial_strip_fixed_second_vertex_uv_gp);
+extern char *tresspasser_radial_strip_fixed_third_vertex_uv_gp SDATA(tresspasser_radial_strip_fixed_third_vertex_uv_gp);
+extern char *tresspasser_radial_strip_fixed_fourth_vertex_uv_gp
+    SDATA(tresspasser_radial_strip_fixed_fourth_vertex_uv_gp);
 extern s32 tresspasser_radial_strip_texture_index_gp SDATA(tresspasser_radial_strip_texture_index_gp);
 
 extern s32 truncate_float_to_s32(f32);
@@ -1614,8 +1620,6 @@ extern void update_collectible_sprite_effect(char *m);
 
 typedef int u128_002EB648 __attribute__((mode(TI)));
 
-struct TresspasserUpdateVars {};
-
 /* Update function of moby Tresspasser (tresspasser) on level 02, Hydrodisplacer (hydrodisplacer) on level 06: state
    machine. */
 void tresspasser_update(char *moby) {
@@ -2039,20 +2043,29 @@ void background_ship_1_update(char *moby) {
 
 extern int truncate_float_to_s32_r(float) __asm__("func_001FA898");
 
-extern float background_ship_1_first_spark_position_delta_scale_gp SDATA(D_L02_00162014);
-extern float background_ship_1_second_spark_position_delta_scale_gp SDATA(D_L02_00162018);
-extern float background_ship_1_spark_random_offset_radius_scale_gp SDATA(D_L02_0016201C);
-extern int background_ship_1_spark_frame_count_random_span_gp SDATA(D_L02_00162020);
-extern int background_ship_1_spark_second_frame_count_base_gp SDATA(D_L02_00162024);
-extern int background_ship_1_spark_third_frame_count_base_gp SDATA(D_L02_00162028);
-extern float background_ship_1_spark_frame_count_variation_fraction_gp SDATA(D_L02_0016202C);
-extern float background_ship_1_first_spark_fourth_component_range_start_gp SDATA(D_L02_00162030);
-extern float background_ship_1_first_spark_fourth_component_range_end_gp SDATA(D_L02_00162034);
-extern float background_ship_1_second_spark_fourth_component_range_start_gp SDATA(D_L02_00162038);
-extern float background_ship_1_second_spark_fourth_component_range_end_gp SDATA(D_L02_0016203C);
-extern int background_ship_1_first_spark_color_tween_start_gp SDATA(D_L02_00162040);
-extern int background_ship_1_first_spark_color_tween_end_gp SDATA(D_L02_00162044);
-extern int background_ship_1_second_spark_color_tween_start_gp SDATA(D_L02_00162048);
+extern float background_ship_1_first_spark_position_delta_scale_gp
+    SDATA(background_ship_1_first_spark_position_delta_scale_gp);
+extern float background_ship_1_second_spark_position_delta_scale_gp
+    SDATA(background_ship_1_second_spark_position_delta_scale_gp);
+extern float background_ship_1_spark_random_offset_radius_scale_gp
+    SDATA(background_ship_1_spark_random_offset_radius_scale_gp);
+extern int background_ship_1_spark_frame_count_random_span_gp SDATA(background_ship_1_spark_frame_count_random_span_gp);
+extern int background_ship_1_spark_second_frame_count_base_gp SDATA(background_ship_1_spark_second_frame_count_base_gp);
+extern int background_ship_1_spark_third_frame_count_base_gp SDATA(background_ship_1_spark_third_frame_count_base_gp);
+extern float background_ship_1_spark_frame_count_variation_fraction_gp
+    SDATA(background_ship_1_spark_frame_count_variation_fraction_gp);
+extern float background_ship_1_first_spark_fourth_component_range_start_gp
+    SDATA(background_ship_1_first_spark_fourth_component_range_start_gp);
+extern float background_ship_1_first_spark_fourth_component_range_end_gp
+    SDATA(background_ship_1_first_spark_fourth_component_range_end_gp);
+extern float background_ship_1_second_spark_fourth_component_range_start_gp
+    SDATA(background_ship_1_second_spark_fourth_component_range_start_gp);
+extern float background_ship_1_second_spark_fourth_component_range_end_gp
+    SDATA(background_ship_1_second_spark_fourth_component_range_end_gp);
+extern int background_ship_1_first_spark_color_tween_start_gp SDATA(background_ship_1_first_spark_color_tween_start_gp);
+extern int background_ship_1_first_spark_color_tween_end_gp SDATA(background_ship_1_first_spark_color_tween_end_gp);
+extern int background_ship_1_second_spark_color_tween_start_gp
+    SDATA(background_ship_1_second_spark_color_tween_start_gp);
 extern int background_ship_1_spark_end_color_b SDATA(background_ship_1_spark_end_color_b);
 
 /* Spawns three particles around a moby with randomized direction, speed and colour. */
@@ -2308,21 +2321,30 @@ void background_ship_2_update(char *moby) {
         prepare_background_ship_2_joint_draw_data(moby);
     }
 }
-extern float background_ship_2_first_spark_position_delta_scale_gp SDATA(D_L02_00162068);
-extern float background_ship_2_second_spark_position_delta_scale_gp SDATA(D_L02_0016206C);
-extern float background_ship_2_spark_random_offset_radius_scale_gp SDATA(D_L02_00162070);
-extern int background_ship_2_spark_frame_count_random_span_gp SDATA(D_L02_00162074);
-extern int background_ship_2_spark_second_frame_count_base_gp SDATA(D_L02_00162078);
-extern int background_ship_2_spark_third_frame_count_base_gp SDATA(D_L02_0016207C);
-extern float background_ship_2_spark_frame_count_variation_fraction_gp SDATA(D_L02_00162080);
-extern float background_ship_2_first_spark_fourth_component_range_start_gp SDATA(D_L02_00162084);
-extern float background_ship_2_first_spark_fourth_component_range_end_gp SDATA(D_L02_00162088);
-extern float background_ship_2_second_spark_fourth_component_range_start_gp SDATA(D_L02_0016208C);
-extern float background_ship_2_second_spark_fourth_component_range_end_gp SDATA(D_L02_00162090);
-extern int background_ship_2_first_spark_color_tween_start_gp SDATA(D_L02_00162094);
-extern int background_ship_2_first_spark_color_tween_end_gp SDATA(D_L02_00162098);
-extern int background_ship_2_second_spark_color_tween_start_gp SDATA(D_L02_0016209C);
-extern int background_ship_2_second_spark_color_tween_end_gp SDATA(D_L02_001620A0);
+extern float background_ship_2_first_spark_position_delta_scale_gp
+    SDATA(background_ship_2_first_spark_position_delta_scale_gp);
+extern float background_ship_2_second_spark_position_delta_scale_gp
+    SDATA(background_ship_2_second_spark_position_delta_scale_gp);
+extern float background_ship_2_spark_random_offset_radius_scale_gp
+    SDATA(background_ship_2_spark_random_offset_radius_scale_gp);
+extern int background_ship_2_spark_frame_count_random_span_gp SDATA(background_ship_2_spark_frame_count_random_span_gp);
+extern int background_ship_2_spark_second_frame_count_base_gp SDATA(background_ship_2_spark_second_frame_count_base_gp);
+extern int background_ship_2_spark_third_frame_count_base_gp SDATA(background_ship_2_spark_third_frame_count_base_gp);
+extern float background_ship_2_spark_frame_count_variation_fraction_gp
+    SDATA(background_ship_2_spark_frame_count_variation_fraction_gp);
+extern float background_ship_2_first_spark_fourth_component_range_start_gp
+    SDATA(background_ship_2_first_spark_fourth_component_range_start_gp);
+extern float background_ship_2_first_spark_fourth_component_range_end_gp
+    SDATA(background_ship_2_first_spark_fourth_component_range_end_gp);
+extern float background_ship_2_second_spark_fourth_component_range_start_gp
+    SDATA(background_ship_2_second_spark_fourth_component_range_start_gp);
+extern float background_ship_2_second_spark_fourth_component_range_end_gp
+    SDATA(background_ship_2_second_spark_fourth_component_range_end_gp);
+extern int background_ship_2_first_spark_color_tween_start_gp SDATA(background_ship_2_first_spark_color_tween_start_gp);
+extern int background_ship_2_first_spark_color_tween_end_gp SDATA(background_ship_2_first_spark_color_tween_end_gp);
+extern int background_ship_2_second_spark_color_tween_start_gp
+    SDATA(background_ship_2_second_spark_color_tween_start_gp);
+extern int background_ship_2_second_spark_color_tween_end_gp SDATA(background_ship_2_second_spark_color_tween_end_gp);
 // Spawns two particles at a moby, scattered away from a point.
 void spawn_background_ship_2_joint_sparks(char *m, void *arg1) {
     float v10[4], v20[4], v30[4], v40[4], v50[4];
@@ -2361,13 +2383,19 @@ void spawn_background_ship_2_joint_sparks(char *m, void *arg1) {
             p[9] = truncate_float_to_s32_r(8.0f) + 0x60;
     }
 }
-extern float background_ship_2_level_10_first_spark_position_delta_scale_gp SDATA(D_L02_001620A4);
-extern float background_ship_2_level_10_second_spark_position_delta_scale_gp SDATA(D_L02_001620A8);
-extern float background_ship_2_level_10_spark_random_offset_radius_scale_gp SDATA(D_L02_001620AC);
-extern int background_ship_2_level_10_first_spark_color_tween_start_gp SDATA(D_L02_001620B0);
-extern int background_ship_2_level_10_first_spark_color_tween_end_gp SDATA(D_L02_001620B4);
-extern int background_ship_2_level_10_second_spark_color_tween_start_gp SDATA(D_L02_001620B8);
-extern int background_ship_1_second_spark_color_tween_end_gp SDATA(D_L02_001620BC);
+extern float background_ship_2_level_10_first_spark_position_delta_scale_gp
+    SDATA(background_ship_2_level_10_first_spark_position_delta_scale_gp);
+extern float background_ship_2_level_10_second_spark_position_delta_scale_gp
+    SDATA(background_ship_2_level_10_second_spark_position_delta_scale_gp);
+extern float background_ship_2_level_10_spark_random_offset_radius_scale_gp
+    SDATA(background_ship_2_level_10_spark_random_offset_radius_scale_gp);
+extern int background_ship_2_level_10_first_spark_color_tween_start_gp
+    SDATA(background_ship_2_level_10_first_spark_color_tween_start_gp);
+extern int background_ship_2_level_10_first_spark_color_tween_end_gp
+    SDATA(background_ship_2_level_10_first_spark_color_tween_end_gp);
+extern int background_ship_2_level_10_second_spark_color_tween_start_gp
+    SDATA(background_ship_2_level_10_second_spark_color_tween_start_gp);
+extern int background_ship_1_second_spark_color_tween_end_gp SDATA(background_ship_1_second_spark_color_tween_end_gp);
 
 /* spawns two particles around a moby with randomized parameters */
 void spawn_background_ship_2_level_10_joint_sparks(char *moby, void *arg) {

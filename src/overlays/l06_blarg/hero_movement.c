@@ -634,7 +634,7 @@ extern char voice_pool[];
 extern MoveUsageTable usage_stats;
 extern int gameplay_event_frame_count MACRO_ADDR;
 
-extern int l06_look_usage_record_count SDATA(D_L06_0015F76C);
+extern int l06_look_usage_record_count SDATA(l06_look_usage_record_count);
 extern HeroPlayerCameraView referencePosition;
 
 extern int *hero_sphere_query_moby_results[];
@@ -664,19 +664,19 @@ void HeroL06_UpdateMovement(void) {
     prevState = g_hero.state.step;
     prevAnim = moby->prev_seq;
     switch (g_hero.state.current) {
-        case 0x0:
-        case 0x1:
-        case 0x3:
-        case 0x4:
-        case 0x17:
+        case HERO_STATE_IDLE:
+        case HERO_STATE_LOOK:
+        case HERO_STATE_STOP:
+        case HERO_STATE_CROUCH:
+        case HERO_STATE_ITEM_BUTTON_RELEASE_WAIT:
         case 0x1D:
-        case 0x1E:
+        case HERO_STATE_LOOK_RELEASE_WAIT:
         case 0x1F:
-        case 0x3D:
-        case 0x70:
-        case 0x71:
+        case HERO_STATE_DYING:
+        case HERO_STATE_ATTACK_RECORD_FRAME_EXIT_WAIT:
+        case HERO_STATE_ANIMATION_FRAME_EXIT_WAIT:
         case 0x72:
-        case 0x80: {
+        case HERO_STATE_DYING_SPEED_LIMITED: {
             float speed;
 
             build_scaled_hero_move_impulse(0.5f, g_frame_time * 2.0f);
@@ -812,7 +812,7 @@ void HeroL06_UpdateMovement(void) {
                 spawn_hero_radial_particle_burst();
             }
         } break;
-        case 0x7F:
+        case HERO_STATE_SINK:
             if (g_hero.sink_effect_moby == 0) {
                 Moby *m;
 
@@ -854,7 +854,7 @@ void HeroL06_UpdateMovement(void) {
             }
             update_hero_water_height_and_bobbing();
             break;
-        case 0x30: {
+        case HERO_STATE_WAIT_FOR_ITEM_RELEASE_THEN_IDLE: {
             int anim;
             int frames;
 
@@ -883,8 +883,8 @@ void HeroL06_UpdateMovement(void) {
                 set_hero_animation(get_hero_help_value(0), 0, scale_ticks(5));
             }
         } break;
-        case 0x24:
-        case 0x2E:
+        case HERO_STATE_GRAPPLE_TARGET_ENTRY:
+        case HERO_STATE_ITEM_BUTTON_HOLD_ANIMATION_WAIT:
             stop_hero_motion_without_forward_support(3.7f, 0.0f);
             g_hero.target_speed = 0.0f;
             speed_step(g_frame_time_sq * 12.6f, g_frame_time_sq * 12.6f);
@@ -903,7 +903,7 @@ void HeroL06_UpdateMovement(void) {
                 turn_to(0, g_frame_scale_sq * 0.02f, g_frame_scale_sq * 0.15f, g_frame_time * 6.2831855f);
             }
             break;
-        case 0x25: {
+        case HERO_STATE_APPROACH_TARGET_MOBY: {
             float t0;
             float t1;
 
@@ -953,7 +953,7 @@ void HeroL06_UpdateMovement(void) {
                 g_hero.motion.velocity.f[2] -= g_frame_time_sq * 29.0f * d;
             }
         } break;
-        case 0x26: {
+        case HERO_STATE_CONSTRAIN_TO_TARGET_RADIUS: {
 
             ApproachValue(&g_hero.tether_radius, g_hero.grapple_target_radius, g_frame_time * 10.0f);
             qcopy(g_hero.motion.velocity.f, g_hero.motion.displacement.f);
@@ -967,7 +967,7 @@ void HeroL06_UpdateMovement(void) {
             FastVecAdd(vec[2], vec[0], vec[3]);
             FastVecSub(g_hero.motion.velocity.f, vec[2], g_hero.motion.pos.f);
         } break;
-        case 0x2C: {
+        case HERO_STATE_GRAPPLE_SWING_ENTRY: {
             float oldz;
             int below;
 
@@ -1133,7 +1133,7 @@ void HeroL06_UpdateMovement(void) {
                 }
             }
         } break;
-        case 0x22: {
+        case HERO_STATE_RISE_THEN_FALL_WITH_AIRBORNE_HIT_QUERY: {
             int t0;
             int t1;
             float a;
@@ -1181,7 +1181,7 @@ void HeroL06_UpdateMovement(void) {
                 }
             }
         } break;
-        case 0x14: {
+        case HERO_STATE_WRENCH_SLAM: {
             int t0;
             int t1;
             float v;
@@ -1253,7 +1253,7 @@ void HeroL06_UpdateMovement(void) {
                 }
             }
         } break;
-        case 0x15: {
+        case HERO_STATE_CROUCH_SWING: {
             int skip;
 
             g_hero.target_speed = 0.0f;
@@ -1316,7 +1316,7 @@ void HeroL06_UpdateMovement(void) {
                 add_hero_gravity_offset(g_hero.motion.velocity.f, g_hero.motion.velocity.f, g_frame_time_sq * 54.0f);
             }
         } break;
-        case 0x13: {
+        case HERO_STATE_WRENCH_COMBO: {
             HeroAttackRecord *r;
 
             if (g_hero.anim_changing != 0 || g_hero.anim_frame < blarg_attack_records[g_hero.attack_record].f20) {
@@ -1416,8 +1416,8 @@ void HeroL06_UpdateMovement(void) {
             }
             stop_hero_motion_without_forward_support(3.7f, 0.0f);
         } break;
-        case 0x21:
-        case 0x7A:
+        case HERO_STATE_WAIT_FOR_ANIMATION_THEN_IDLE:
+        case HERO_STATE_WALL_BONK:
             ApproachValue(&g_hero.ground_speed, 0.0f, g_frame_time_sq * 24.0f);
             g_hero.motion.velocity.f[0] = FastCos(g_hero.pushback_yaw) * g_hero.ground_speed;
             g_hero.motion.velocity.f[1] = FastSin(g_hero.pushback_yaw) * g_hero.ground_speed;
@@ -1429,7 +1429,7 @@ void HeroL06_UpdateMovement(void) {
             g_hero.motion.move_yaw = FastAddRots(g_hero.pushback_yaw, 3.1415927f);
             turn_to(0, g_frame_scale_sq * 0.05f, g_frame_scale_sq * 0.2f, g_frame_time * 15.009831f);
             break;
-        case 0x20: {
+        case HERO_STATE_HELD_ITEM_ATTACK: {
             int t0;
             int t1;
             int n;
@@ -1514,7 +1514,7 @@ void HeroL06_UpdateMovement(void) {
                 add_hero_gravity_offset(g_hero.motion.velocity.f, g_hero.motion.velocity.f, g_frame_time_sq * 54.0f);
             }
         } break;
-        case 0x23:
+        case HERO_STATE_ANIMATION_RECOVERY_WITH_JUMP_CANCEL:
             g_hero.target_speed = 0.0f;
             if (g_hero.heading_locked != 0) {
                 g_hero.motion.move_yaw = g_hero.attack_target_yaw;
@@ -1531,7 +1531,7 @@ void HeroL06_UpdateMovement(void) {
                 g_hero.motion.velocity.f[2] -= g_frame_time_sq * 54.0f;
             }
             break;
-        case 0x2:
+        case HERO_STATE_RUN:
         case 0x73: {
             float k;
             float up;
@@ -1623,11 +1623,11 @@ void HeroL06_UpdateMovement(void) {
                 add_hero_gravity_offset(g_hero.motion.velocity.f, g_hero.motion.velocity.f, g_frame_time_sq * 54.0f);
             }
         } break;
-        case 0x28:
-        case 0x29:
-        case 0x2A:
-        case 0x2B:
-        case 0x42: {
+        case HERO_STATE_GRIND:
+        case HERO_STATE_GRIND_JUMP:
+        case HERO_STATE_GRIND_RAIL_TRANSFER:
+        case HERO_STATE_GRIND_ATTACK:
+        case HERO_STATE_GRIND_COLLISION_RECOVERY: {
             int hasW;
             int aim;
             int late;
@@ -1980,8 +1980,8 @@ void HeroL06_UpdateMovement(void) {
                 }
             }
         } break;
-        case 0x18:
-        case 0x19:
+        case HERO_STATE_LEDGE_HANG_ENTRY:
+        case HERO_STATE_LEDGE_HANG:
             g_hero.motion.move_yaw = FastAddRots(g_hero.ledge_normal_yaw, 3.1415927f);
             turn_to(0, g_frame_scale_sq * 0.04f, g_frame_scale_sq * 0.2f, g_frame_time * 6.2831855f);
             step_angle_toward_target(&g_hero.motion.rot.f[1], 0, 0.0f, g_frame_time * 4.712389f);
@@ -1990,15 +1990,15 @@ void HeroL06_UpdateMovement(void) {
             ApproachValue(&g_hero.unk4F0, g_hero.motion.pos.f[2], g_frame_time * 3.0f);
             break;
         case 0x4A:
-        case 0x4B:
+        case HERO_STATE_ALT_LEDGE_HANG:
             g_hero.motion.move_yaw = FastAddRots(g_hero.ledge_normal_yaw, 3.1415927f);
             turn_to(0, g_frame_scale_sq * 0.02f, g_frame_scale_sq * 0.2f, g_frame_time * 4.712389f);
             FastVecSub(g_hero.motion.velocity.f, g_hero.ledge_hang_pos.f, g_hero.motion.pos.f);
             ClampVectorLength(g_hero.motion.velocity.f, g_frame_time * 1.7f);
             ApproachValue(&g_hero.unk4F0, g_hero.motion.pos.f[2], g_frame_time * 3.0f);
             break;
-        case 0x1A:
-        case 0x1B: {
+        case HERO_STATE_LEDGE_SHIMMY_POSITIVE_YAW:
+        case HERO_STATE_LEDGE_SHIMMY_NEGATIVE_YAW: {
             float a0;
             float a1;
 
@@ -2046,15 +2046,15 @@ void HeroL06_UpdateMovement(void) {
                 }
             }
         } break;
-        case 0x79:
+        case HERO_STATE_SLIP:
             g_hero.motion.move_yaw = g_hero.downhill_yaw;
             g_hero.target_speed = g_frame_time * 5.5f;
             air_accel(g_frame_time_sq * 25.0f);
             add_hero_gravity_offset(g_hero.motion.velocity.f, g_hero.motion.resolved_velocity_z.f,
                                     g_frame_time_sq * 18.0f);
             break;
-        case 0x6:
-        case 0x2D:
+        case HERO_STATE_FALL:
+        case HERO_STATE_ITEM_RELEASE_FALL:
             if (g_hero.state.current == HERO_STATE_ITEM_RELEASE_FALL) {
                 float t;
 
@@ -2084,7 +2084,7 @@ void HeroL06_UpdateMovement(void) {
                 gravity_set_z(g_hero.motion.velocity.f, g_hero.motion.velocity.f, -(g_frame_time * 50.0f));
             }
             break;
-        case 0x77:
+        case HERO_STATE_FATAL_FALL:
             g_hero.item_use_locked = 1;
             ApproachValue(&g_hero.fatal_fall_roll_rate, g_hero.pivot_rot_x_target, g_frame_time_sq * 8.726646f);
             ApproachValue(&g_hero.fixed_pivot_rot_y, g_hero.fatal_fall_tumble_target_y, g_frame_time_sq * 8.726646f);
@@ -2101,7 +2101,7 @@ void HeroL06_UpdateMovement(void) {
                 gravity_set_z(g_hero.motion.velocity.f, g_hero.motion.velocity.f, -(g_frame_time * 50.0f));
             }
             break;
-        case 0x81: {
+        case HERO_STATE_THRUSTER_HOVER: {
             float a;
             float b;
             float v;
@@ -2145,7 +2145,7 @@ void HeroL06_UpdateMovement(void) {
                        g_frame_scale_sq * 0.02f, g_frame_scale_sq * 0.35f, g_frame_time * 2.5f);
             }
         } break;
-        case 0x8: {
+        case HERO_STATE_PACK_GLIDE: {
             float v;
 
             if (hero_slot_item_id(3) == 2) {
@@ -2185,23 +2185,23 @@ void HeroL06_UpdateMovement(void) {
             }
             probe_hero_airborne_wall_contact();
         } break;
-        case 0x7:
-        case 0x9:
-        case 0xA:
-        case 0xB:
+        case HERO_STATE_JUMP:
+        case HERO_STATE_RUN_JUMP:
+        case HERO_STATE_PACK_JUMP:
+        case HERO_STATE_HIGH_JUMP:
         case 0xC:
         case 0xD:
-        case 0xE:
+        case HERO_STATE_DOUBLE_JUMP:
         case 0xF:
-        case 0x10:
-        case 0x11:
+        case HERO_STATE_PACK_LONG_JUMP:
+        case HERO_STATE_WALL_JUMP:
         case 0x12:
-        case 0x1C:
+        case HERO_STATE_LEDGE_JUMP:
         case 0x3C:
         case 0x49:
         case 0x4C:
         case 0x5E:
-        case 0x69:
+        case HERO_STATE_JUMP_FROM_RESPAWN_WAIT:
             if (g_hero.state.current == HERO_STATE_LEDGE_JUMP && g_hero.pack_disabled == 0 &&
                 g_hero.items[3].item_id == 3) {
                 if (test_hero_animation_frame_window(10.0f)) {
@@ -2228,7 +2228,7 @@ void HeroL06_UpdateMovement(void) {
                 if (g_hero.rail_land_frames != 0 ||
                     (t < lim && g_hero.state.current != HERO_STATE_HIGH_JUMP &&
                      g_hero.state.current != HERO_STATE_PACK_LONG_JUMP && g_hero.state.current != 0xC &&
-                     g_hero.state.current != 0x11 && g_hero.state.current != HERO_STATE_LEDGE_JUMP &&
+                     g_hero.state.current != HERO_STATE_WALL_JUMP && g_hero.state.current != HERO_STATE_LEDGE_JUMP &&
                      g_hero.state.current != 0x4C)) {
                     float keep;
 
@@ -2336,7 +2336,7 @@ void HeroL06_UpdateMovement(void) {
             hero_integrate_velocity();
             probe_hero_airborne_wall_contact();
             break;
-        case 0x16: {
+        case HERO_STATE_HURT: {
             float len;
             float dec;
 
@@ -2355,7 +2355,7 @@ void HeroL06_UpdateMovement(void) {
             vec_set_length_xy(g_hero.motion.velocity.f, g_hero.motion.velocity.f, len);
             add_hero_gravity_offset(g_hero.motion.velocity.f, g_hero.motion.velocity.f, 0.004f);
         } break;
-        case 0x65: {
+        case HERO_STATE_APPROACH_TARGET_POSE: {
             float len;
             float k;
 
@@ -2409,7 +2409,7 @@ void HeroL06_UpdateMovement(void) {
                 add_hero_gravity_offset(g_hero.motion.velocity.f, g_hero.motion.velocity.f, g_frame_time_sq * 54.0f);
             }
         } break;
-        case 0x66: {
+        case HERO_STATE_BRAKE_AT_TARGET_POSITION: {
 
             FastVecSub(vec[0], g_hero.target_pose.f, g_hero.motion.pos.f);
             if (FastVecDot(vec[0], g_hero.motion.momentum.f) < 0.0f) {
@@ -2426,11 +2426,11 @@ void HeroL06_UpdateMovement(void) {
                 add_hero_gravity_offset(g_hero.motion.velocity.f, g_hero.motion.velocity.f, g_frame_time_sq * 54.0f);
             }
         } break;
-        case 0x40:
-        case 0x67:
+        case HERO_STATE_FIDGET:
+        case HERO_STATE_AT_TARGET_POSE:
             clear_u64_value(g_hero.motion.velocity.f);
             break;
-        case 0x7C:
+        case HERO_STATE_DEATH_DESCENT:
             spawn_hero_radial_particle_burst();
             clear_u64_value(g_hero.motion.velocity.f);
             g_hero.motion.velocity.f[2] = -g_frame_time;
@@ -2439,8 +2439,8 @@ void HeroL06_UpdateMovement(void) {
             clear_u64_value(g_hero.motion.velocity.f);
             g_hero.motion.velocity.f[2] = -(g_frame_time * 0.35f);
             break;
-        case 0x43:
-        case 0x47:
+        case HERO_STATE_VEHICLE_MODE_1_IDLE:
+        case HERO_STATE_VEHICLE_MODE_1_DYING:
             stop_hero_motion_without_forward_support(3.7f, 0.0f);
             stick_target(1.0f, 0);
             g_hero.target_speed = 0.0f;
@@ -2528,14 +2528,14 @@ void HeroL06_UpdateMovement(void) {
             gravity_flatten(g_hero.motion.velocity.f, g_hero.motion.velocity.f);
             add_hero_gravity_offset(g_hero.motion.velocity.f, g_hero.motion.velocity.f, v * 0.72f);
         } break;
-        case 0x52:
+        case HERO_STATE_VEHICLE_MODE_1_SLIP:
             g_hero.motion.move_yaw = g_hero.downhill_yaw;
             g_hero.target_speed = g_frame_time * 5.5f;
             air_accel(g_frame_time_sq * 25.0f);
             add_hero_gravity_offset(g_hero.motion.velocity.f, g_hero.motion.resolved_velocity_z.f,
                                     g_frame_time_sq * 18.0f);
             break;
-        case 0x45:
+        case HERO_STATE_VEHICLE_MODE_1_FALL:
             stick_target(g_frame_time * 3.0f, 0);
             if (g_hero.move_lock_timer == 0) {
                 update_hero_airborne_planar_velocity();
@@ -2545,7 +2545,7 @@ void HeroL06_UpdateMovement(void) {
                 g_hero.motion.velocity.f[2] = g_frame_time * -10.0f;
             }
             break;
-        case 0x44:
+        case HERO_STATE_VEHICLE_MODE_1_RUN:
         case 0x50: {
             float d;
             float v;
@@ -2581,7 +2581,7 @@ void HeroL06_UpdateMovement(void) {
                 add_hero_gravity_offset(g_hero.motion.velocity.f, g_hero.motion.velocity.f, g_frame_time_sq * 54.0f);
             }
         } break;
-        case 0x46: {
+        case HERO_STATE_VEHICLE_MODE_1_HURT: {
             float len;
 
             vel = g_hero.motion.velocity.f;
@@ -2597,8 +2597,8 @@ void HeroL06_UpdateMovement(void) {
                 add_hero_gravity_offset(g_hero.motion.velocity.f, g_hero.motion.velocity.f, 0.004f);
             }
         } break;
-        case 0x4D:
-        case 0x4E: {
+        case HERO_STATE_ALT_LEDGE_SHIMMY_YAW_PLUS_90:
+        case HERO_STATE_ALT_LEDGE_SHIMMY_YAW_MINUS_90: {
             float a0;
             float a1;
 
@@ -2646,9 +2646,9 @@ void HeroL06_UpdateMovement(void) {
                 }
             }
         } break;
-        case 0x53:
-        case 0x57:
-        case 0x59:
+        case HERO_STATE_VEHICLE_MODE_3_IDLE:
+        case HERO_STATE_VEHICLE_MODE_3_DYING:
+        case HERO_STATE_DELAYED_CIRCLE_RELEASE_WAIT:
             stop_hero_motion_without_forward_support(3.7f, 0.0f);
             stick_target(1.0f, 0);
             g_hero.target_speed = 0.0f;
@@ -2664,14 +2664,14 @@ void HeroL06_UpdateMovement(void) {
                 add_hero_gravity_offset(g_hero.motion.velocity.f, g_hero.motion.velocity.f, g_frame_time_sq * 54.0f);
             }
             break;
-        case 0x58:
+        case HERO_STATE_VEHICLE_MODE_3_SLIP:
             g_hero.motion.move_yaw = g_hero.downhill_yaw;
             g_hero.target_speed = g_frame_time * 5.5f;
             air_accel(g_frame_time_sq * 25.0f);
             add_hero_gravity_offset(g_hero.motion.velocity.f, g_hero.motion.resolved_velocity_z.f,
                                     g_frame_time_sq * 18.0f);
             break;
-        case 0x55:
+        case HERO_STATE_VEHICLE_MODE_3_FALL:
             stick_target(g_frame_time * 1.5f, 0);
             if (g_hero.move_lock_timer == 0) {
                 update_hero_airborne_planar_velocity();
@@ -2681,7 +2681,7 @@ void HeroL06_UpdateMovement(void) {
                 g_hero.motion.velocity.f[2] = g_frame_time * -15.0f;
             }
             break;
-        case 0x54: {
+        case HERO_STATE_VEHICLE_MODE_3_RUN: {
             float d;
             float k;
             float t;
@@ -2713,7 +2713,7 @@ void HeroL06_UpdateMovement(void) {
                 add_hero_gravity_offset(g_hero.motion.velocity.f, g_hero.motion.velocity.f, g_frame_time_sq * 54.0f);
             }
         } break;
-        case 0x56: {
+        case HERO_STATE_VEHICLE_MODE_3_HURT: {
             float len;
 
             vel = g_hero.motion.velocity.f;

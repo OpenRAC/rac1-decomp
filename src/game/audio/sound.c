@@ -246,7 +246,7 @@ typedef struct {
 } VoiceRuntimeState_DD68;
 
 extern VoiceRuntimeState_DD68 voice_pool_DD68 __asm__("D_0013E650");
-extern f32 water_level_DD68[] __asm__("D_0013F740");
+extern f32 D_0013F740[];
 extern s32 use_alt_fog[];
 extern u8 camera_position_DD68[] __asm__("D_00187180");
 extern char camera_rows_DD68[] __asm__("D_00187390");
@@ -315,7 +315,7 @@ s32 func_0022DD68_r(void) {
     underwater = use_alt_fog[0];
     water_height = 0.0f;
     if (underwater != 0) {
-        water_height = water_level_DD68[0];
+        water_height = sound_water_height_threshold[0];
     }
     snd_FlushSoundCommands();
 

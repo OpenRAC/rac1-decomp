@@ -255,14 +255,14 @@ extern float gadgebot_container_face_positions[][4];
 extern float gadgebot_container_face_normals[][4];
 extern short gadgebot_container_face_vertex_uv_indices[][8];
 extern float gadgebot_container_static_uvs[][2];
-extern int gadgebot_container_blend_minuend_selector_gp SDATA(D_L06_00161900);
-extern int gadgebot_container_blend_subtrahend_selector_gp SDATA(D_L06_00161904);
-extern int gadgebot_container_blend_factor_selector_gp SDATA(D_L06_00161908);
-extern int gadgebot_container_blend_addend_selector_gp SDATA(D_L06_0016190C);
-extern int gadgebot_container_blend_fixed_alpha_gp SDATA(D_L06_00161910);
-extern int gadgebot_container_texture_index_gp SDATA(D_L06_00161914);
-extern int gadgebot_container_quad_color_gp SDATA(D_L06_00161918);
-extern float gadgebot_container_vertex_normal_scale_gp SDATA(D_L06_0016191C);
+extern int gadgebot_container_blend_minuend_selector_gp SDATA(gadgebot_container_blend_minuend_selector_gp);
+extern int gadgebot_container_blend_subtrahend_selector_gp SDATA(gadgebot_container_blend_subtrahend_selector_gp);
+extern int gadgebot_container_blend_factor_selector_gp SDATA(gadgebot_container_blend_factor_selector_gp);
+extern int gadgebot_container_blend_addend_selector_gp SDATA(gadgebot_container_blend_addend_selector_gp);
+extern int gadgebot_container_blend_fixed_alpha_gp SDATA(gadgebot_container_blend_fixed_alpha_gp);
+extern int gadgebot_container_texture_index_gp SDATA(gadgebot_container_texture_index_gp);
+extern int gadgebot_container_quad_color_gp SDATA(gadgebot_container_quad_color_gp);
+extern float gadgebot_container_vertex_normal_scale_gp SDATA(gadgebot_container_vertex_normal_scale_gp);
 
 /* Transform src by matrix m into dst. */
 static inline void TransformPoint(float *dst, float *src, float (*m)[4]) {
@@ -397,8 +397,8 @@ void initialize_moby_particle_effect_state(char *moby) {
     initialize_moby_particle_effect(moby);
 }
 typedef int u128_9AA8 __attribute__((mode(TI)));
-extern int l06_frog_updates_disabled SDATA(D_L06_00161CA0);
-extern int l06_frog_frame_slot_assignment_count SDATA(D_L06_00161CA4);
+extern int l06_frog_updates_disabled SDATA(l06_frog_updates_disabled);
+extern int l06_frog_frame_slot_assignment_count SDATA(l06_frog_frame_slot_assignment_count);
 extern short blarg_frog_pvars_d0_table;
 extern int level_game_mode_q MACRO_ADDR;
 extern int blarg_shuttle_at_second_stop MACRO_ADDR;
@@ -891,7 +891,7 @@ void update_frog_health_respawn_and_target(struct Moby *moby) {
     }
 }
 
-extern float frog_facing_rotation_blend_factor_gp SDATA(D_L06_00161C90);
+extern float frog_facing_rotation_blend_factor_gp SDATA(frog_facing_rotation_blend_factor_gp);
 
 /* Build an orthogonal frame from two vectors and apply it to the matrix at moby+0xC0. */
 void blend_frog_rotation_to_facing_frame(char *m, float *a1, float *a2) {
@@ -2636,8 +2636,6 @@ void func_L06_002F4A70_r(unsigned char *moby) {
     ((Moby *)moby)->hit_slot = 0xFF;
 }
 
-struct DrawGadgebotGroupGlowEffectsVars {};
-
 /* for each moby in a search list with the owner's id, start three effects on its data */
 void draw_gadgebot_group_glow_effects(char *owner) {
     int list;
@@ -2758,7 +2756,7 @@ extern float rotation_group_angular_deceleration_degrees_gp SDATA(rotation_group
 extern float rotation_group_max_angular_speed_degrees_gp SDATA(rotation_group_max_angular_speed_degrees_gp);
 extern float rotation_group_fallback_proximity_trigger_inhibit_gp
     SDATA(rotation_group_fallback_proximity_trigger_inhibit_gp);
-extern float rotation_group_position_offset_distance_gp SDATA(D_L06_00161DD8);
+extern float rotation_group_position_offset_distance_gp SDATA(rotation_group_position_offset_distance_gp);
 
 extern Moby *CreateMoby_r(int) __asm__("func_0020D348");
 extern int Moby_PlaySound_r2(int, int, void *) __asm__("func_0022ED80");
@@ -2970,7 +2968,7 @@ void initialize_energy_sphere_holder_vars(char *moby) {
 }
 extern short energy_sphere_holder_beam_color_start_gp, energy_sphere_holder_beam_color_end_gp,
     energy_sphere_holder_beam_particle_variant_flag_gp, D_L06_00161EF4, D_L06_00161EF8, D_L06_00161EFC;
-extern int energy_sphere_holder_spark_lifetime_frames_gp SDATA(D_L06_00161F00);
+extern int energy_sphere_holder_spark_lifetime_frames_gp SDATA(energy_sphere_holder_spark_lifetime_frames_gp);
 
 extern int truncate_float_to_s32_g(float) __asm__("func_001FA898");
 
@@ -3142,14 +3140,17 @@ void energy_sphere_update(char *m) {
 
 extern void spawn_moving_hero_relative_alpha_fade_particle_v(void *, float, void *, int, int, int,
                                                              int) __asm__("func_L00_00273F80");
-extern float energy_sphere_destruction_speed_range_start_gp SDATA(D_L06_00161F14);
-extern float energy_sphere_destruction_speed_range_end_gp SDATA(D_L06_00161F18);
-extern float energy_sphere_destruction_scale_range_start_gp SDATA(D_L06_00161F38);
-extern float energy_sphere_destruction_scale_range_end_gp SDATA(D_L06_00161F3C);
-extern int energy_sphere_destruction_nonzero_branch_color_start_gp SDATA(D_L06_00161F28);
-extern int energy_sphere_destruction_nonzero_branch_color_end_gp SDATA(D_L06_00161F2C);
-extern int energy_sphere_destruction_zero_branch_color_start_gp SDATA(D_L06_00161F30);
-extern int energy_sphere_destruction_zero_branch_color_end_gp SDATA(D_L06_00161F34);
+extern float energy_sphere_destruction_speed_range_start_gp SDATA(energy_sphere_destruction_speed_range_start_gp);
+extern float energy_sphere_destruction_speed_range_end_gp SDATA(energy_sphere_destruction_speed_range_end_gp);
+extern float energy_sphere_destruction_scale_range_start_gp SDATA(energy_sphere_destruction_scale_range_start_gp);
+extern float energy_sphere_destruction_scale_range_end_gp SDATA(energy_sphere_destruction_scale_range_end_gp);
+extern int energy_sphere_destruction_nonzero_branch_color_start_gp
+    SDATA(energy_sphere_destruction_nonzero_branch_color_start_gp);
+extern int energy_sphere_destruction_nonzero_branch_color_end_gp
+    SDATA(energy_sphere_destruction_nonzero_branch_color_end_gp);
+extern int energy_sphere_destruction_zero_branch_color_start_gp
+    SDATA(energy_sphere_destruction_zero_branch_color_start_gp);
+extern int energy_sphere_destruction_zero_branch_color_end_gp SDATA(energy_sphere_destruction_zero_branch_color_end_gp);
 extern unsigned char l06_energy_sphere_destruction_particle_lifetime;
 
 /* Spawn forty particles at the moby with randomised parameters. */

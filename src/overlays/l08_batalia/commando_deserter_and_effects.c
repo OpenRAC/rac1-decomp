@@ -484,7 +484,7 @@ extern float layered_mesh_effect_center_z MACRO_ADDR;
 extern float layered_mesh_effect_culling_radius MACRO_ADDR;
 extern char batalia_hero_pos[];
 extern int layered_mesh_effect_sine_output_pair[];
-extern int layered_mesh_rgba_tables_initialized SDATA(D_L08_00161E94);
+extern int layered_mesh_rgba_tables_initialized SDATA(layered_mesh_rgba_tables_initialized);
 extern float layered_mesh_effect_center_x SDATA(layered_mesh_effect_center_x);
 
 /* Update function: state 0 sets up some global tables (running scale_rgba_tables once), state 1 tests a point
@@ -568,7 +568,7 @@ extern void DeleteMoby_r2(struct Moby *) __asm__("func_0020D678");
 extern void Moby_PlaySound_r3(s32, s32, struct Moby *) __asm__("func_0022ED80");
 extern void MobySpringTurn_v(struct Moby *, f32, f32 *, f32, f32, f32) __asm__("func_L00_002592B0");
 
-extern f32 landmine_spin_rate_degrees_gp SDATA(D_L08_00162000);
+extern f32 landmine_spin_rate_degrees_gp SDATA(landmine_spin_rate_degrees_gp);
 
 /* Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py: src/overlays/l08/gameplay/entities/002e9b70.c, FUN_L08_002f44c0. */
 void landmine_update(struct Moby *moby) {
@@ -1162,7 +1162,7 @@ void flickering_mesh_effect_update(struct Moby *m) {
 }
 
 extern char commando_name_string[];
-extern int commando_height_probe_distance_limit_gp SDATA(D_L08_00162268);
+extern int commando_height_probe_distance_limit_gp SDATA(commando_height_probe_distance_limit_gp);
 extern char *batalia_scene_points MACRO_ADDR;
 extern unsigned char gCheats[] MACRO_ADDR;
 extern float g_frame_scale_sq MACRO_ADDR;
@@ -1542,7 +1542,7 @@ void batalia_deserter_update(char *m) {
         update_joint_animation(m, deserter_data->head, 1, rate * g_frame_scale_sq, head_rate * g_frame_scale_sq);
     }
 }
-extern float batalia_plumber_manipulator_replicated_value SDATA(D_L08_00162390);
+extern float batalia_plumber_manipulator_replicated_value SDATA(batalia_plumber_manipulator_replicated_value);
 
 /* triggers objects matching the moby's class, with per-segment settings */
 void attach_batalia_plumber_class_manipulator(char *moby) {
@@ -1963,8 +1963,8 @@ void queue_batalia_six_textured_batches(int x) {
 
 extern IntPair batalia_textured_mesh2_scroll_offset[] MACRO_ADDR;
 extern short batalia_offset_batch_vertex_counts;
-extern int batalia_offset_batch_position_tables SDATA(D_L08_00162460);
-extern int batalia_offset_batch_uv_tables SDATA(D_L08_00162468);
+extern int batalia_offset_batch_position_tables SDATA(batalia_offset_batch_position_tables);
+extern int batalia_offset_batch_uv_tables SDATA(batalia_offset_batch_uv_tables);
 extern short batalia_offset_batch_colour_tables;
 
 /* Runs the two-entry setup loop for slot `x`: one call fills from the tables, the second applies them. */
@@ -2038,7 +2038,7 @@ extern float batalia_effect_reference_position_x SDATA(batalia_effect_reference_
 extern float batalia_effect_reference_position_y MACRO_ADDR;
 extern float batalia_effect_reference_position_z MACRO_ADDR;
 extern float batalia_effect_culling_radius MACRO_ADDR;
-extern int batalia_rgba_tables_initialized SDATA(D_L08_00162454);
+extern int batalia_rgba_tables_initialized SDATA(batalia_rgba_tables_initialized);
 
 // UpdateMoby for a pulsing light effect: init on state 0, draw when close enough on state 1
 void batalia_textured_effect_update(unsigned char *moby) {

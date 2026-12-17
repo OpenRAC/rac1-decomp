@@ -16,7 +16,7 @@ int libc_atoi(int arg0) {
     return (int)strtol(arg0, 0, 10);
 }
 
-extern void *libc_memset_c(void *, int, unsigned int) __asm__("func_001153FC"); /* memset */
+extern void *func_001153FC(void *, int, unsigned int); /* memset */
 
 /* newlib's MALLOC_ZERO (mallocr.c, dlmalloc 2.6.5, public domain),
    verbatim: its do/while(0) is the library's own macro wrapper. */
@@ -41,7 +41,7 @@ extern void *libc_memset_c(void *, int, unsigned int) __asm__("func_001153FC"); 
             *mz++ = 0;                                  \
             *mz = 0;                                    \
         } else {                                        \
-            libc_memset_c((charp), 0, mzsz);            \
+            libc_memset((charp), 0, mzsz);              \
         }                                               \
     } while (0)
 

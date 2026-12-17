@@ -181,6 +181,9 @@ def check(rel):
     run = subprocess.run(["bash", "tools/docker/run.sh", "python", tool, rel], cwd=ROOT,
                          capture_output=True, text=True)
     out = run.stdout + run.stderr
+    # No summary line means the check never ran (no container, a crash): that is not a match.
+    if not re.search(r"^(?:overlay_)?file_check: ", out, re.M):
+        sys.exit(f"*** {tool} did not run on {rel}:\n{out[-2000:]}")
     clash = set(re.findall(r"(?:conflicting types for|redeclaration of|previous declaration of) `(\w+)'|`(\w+)' undeclared", out))
     clash = {name for pair in clash for name in pair if name}
     return set(re.findall(r"NOT EXACT [^:]+: (\w+)", out)), clash, "BUILD FAIL" in out

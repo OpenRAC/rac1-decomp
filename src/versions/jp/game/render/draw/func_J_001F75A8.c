@@ -1,4 +1,5 @@
-/* NTSC-J scaled FontPrint: dakuten marks 0xBD and 0xBE are placed from the previous character's offsets and only advance by their difference. */
+/* NTSC-J scaled FontPrint: dakuten marks 0xBD and 0xBE are placed from the previous character's offsets and only
+   advance by their difference. */
 void func_J_001F75A8(u64 color, u8 *str, f32 x, s32 n, s64 tex, struct Glyph *g, f32 y, f32 scale) {
     u8 *s;
     s32 i;

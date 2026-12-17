@@ -251,9 +251,9 @@ explained above the line, never beside it.
 1. **Top of the file:** what it holds. Overlay files also give their start address.
 2. **Above every function:** one or two sentences, what it does and why the C has this shape if
    that is not plain ([style.md](style.md#comments)).
-3. **Above every `if`, `for`, `while`, `switch` and `do`:** what it checks and why, in the game's
-   terms, not the syntax. A plain null check of what the line before fetched needs none.
-4. **Above or on every `case` and `default`.**
+3. **Above an `if`, `for`, `while`, `switch` or `do` whose reason is not clear from the code:** why it
+   is there, in the game's terms, not the syntax. If the names already say it, write none.
+4. **Above or on a `case` or `default`** whose value has no name, or whose reason is not clear.
 5. **Above every loop whose end is not in its header,** saying how it ends.
 6. **Above every early `return`, `break` or `continue`** that the comment above does not explain.
 7. **Above a statement that must stay in its place:** a store before a DMA kick, a write before a

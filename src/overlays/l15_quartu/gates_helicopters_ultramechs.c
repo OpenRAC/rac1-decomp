@@ -1913,15 +1913,15 @@ extern void Profile_Mark_v(void *, void *) __asm__("func_001E9768");
 
 extern float frame_scale MACRO_ADDR;
 extern ULevelState quartu_moby_state_bytes_base;
-extern float ultramech_path_horizontal_speed_gp SDATA(D_L15_00161B9C);
-extern float ultramech_path_gravity_gp SDATA(D_L15_00161BA0);
-extern int l15_ultramech_projectile_duration_frames SDATA(D_L15_00161BA4);
-extern float ultramech_projectile_speed_gp SDATA(D_L15_00161BA8);
-extern float ultramech_approach_target_range_gp SDATA(D_L15_00161BAC);
-extern float ultramech_melee_range_gp SDATA(D_L15_00161BB0);
-extern float ultramech_firing_animation_speed_gp SDATA(D_L15_00161BBC);
-extern float ultramech_death_effect_basis_scale_gp SDATA(D_L15_00161BC0);
-extern float ultramech_death_effect_vertical_offset_gp SDATA(D_L15_00161BC4);
+extern float ultramech_path_horizontal_speed_gp SDATA(ultramech_path_horizontal_speed_gp);
+extern float ultramech_path_gravity_gp SDATA(ultramech_path_gravity_gp);
+extern int l15_ultramech_projectile_duration_frames SDATA(l15_ultramech_projectile_duration_frames);
+extern float ultramech_projectile_speed_gp SDATA(ultramech_projectile_speed_gp);
+extern float ultramech_approach_target_range_gp SDATA(ultramech_approach_target_range_gp);
+extern float ultramech_melee_range_gp SDATA(ultramech_melee_range_gp);
+extern float ultramech_firing_animation_speed_gp SDATA(ultramech_firing_animation_speed_gp);
+extern float ultramech_death_effect_basis_scale_gp SDATA(ultramech_death_effect_basis_scale_gp);
+extern float ultramech_death_effect_vertical_offset_gp SDATA(ultramech_death_effect_vertical_offset_gp);
 
 /* Update function of the ultramech (moby Ultramech Unlimited): waits for the player, follows its path, turns, fires
    and strafes, with jet particles while it moves. */
@@ -2573,7 +2573,7 @@ void process_ultramech_hits_and_update_target(void *mobyp) {
         data->unk_160 = *(int *)&g_hero.moby;
 }
 extern short D_L15_00160058_g SDATA(D_L15_00160058);
-extern float linked_state_yaw_rate_degrees_gp SDATA(D_L15_00161F40);
+extern float linked_state_yaw_rate_degrees_gp SDATA(linked_state_yaw_rate_degrees_gp);
 
 /* Nudge a moby's field 0x48 toward a signed step depending on a linked moby's state. */
 void linked_turning_moby_update(char *moby) {
@@ -2758,7 +2758,7 @@ void PoisonVesselUpdate(Moby *moby) {
     }
 }
 
-extern float bolt_grabber_scale_multiplier_gp SDATA(D_L15_001620F8);
+extern float bolt_grabber_scale_multiplier_gp SDATA(bolt_grabber_scale_multiplier_gp);
 extern unsigned char race_gates_base[];
 extern int quartu_dialogue_message_duration MACRO_ADDR;
 extern int quartu_game_mode MACRO_ADDR;
@@ -2838,11 +2838,11 @@ extern short ripple_mesh_buffers_vertex_counts;
 extern short ripple_mesh_buffers_world_vertex_tables;
 extern short ripple_mesh_buffers_scrolled_uv_tables;
 extern short ripple_mesh_buffers_colour_tables;
-extern int ripple_mesh_buffers_template_vertex_tables SDATA(D_L15_00162140);
+extern int ripple_mesh_buffers_template_vertex_tables SDATA(ripple_mesh_buffers_template_vertex_tables);
 extern short ripple_mesh_buffers_template_uv_tables;
-extern int ripple_mesh_buffers_alpha_1_fix SDATA(D_L15_0016216C);
-extern int ripple_mesh_buffers_effect_texture_id SDATA(D_L15_00162170);
-extern int ripple_mesh_buffers_vertex_alpha SDATA(D_L15_00162174);
+extern int ripple_mesh_buffers_alpha_1_fix SDATA(ripple_mesh_buffers_alpha_1_fix);
+extern int ripple_mesh_buffers_effect_texture_id SDATA(ripple_mesh_buffers_effect_texture_id);
+extern int ripple_mesh_buffers_vertex_alpha SDATA(ripple_mesh_buffers_vertex_alpha);
 extern float ripple_mesh_buffers_radial_wavelength_gp SDATA(ripple_mesh_buffers_radial_wavelength_gp);
 extern float ripple_mesh_buffers_phase_advance_divisor_gp SDATA(ripple_mesh_buffers_phase_advance_divisor_gp);
 extern float quartu_ripple_wave_height SDATA(quartu_ripple_wave_height);
@@ -2934,9 +2934,9 @@ extern int ripple_mesh_vertex_counts[1] SDATA(D_L15_001621A0);
 extern int ripple_mesh_world_vertex_tables[1] SDATA(D_L15_001621C0);
 extern int ripple_mesh_scrolled_uv_tables[1] SDATA(D_L15_001621C8);
 extern int ripple_mesh_colour_tables[1] SDATA(D_L15_001621D0);
-extern int ripple_mesh_alpha_1_fix SDATA(D_L15_001621D4);
-extern int ripple_mesh_effect_texture_id SDATA(D_L15_001621D8);
-extern int ripple_mesh_vertex_alpha SDATA(D_L15_001621DC);
+extern int ripple_mesh_alpha_1_fix SDATA(ripple_mesh_alpha_1_fix);
+extern int ripple_mesh_effect_texture_id SDATA(ripple_mesh_effect_texture_id);
+extern int ripple_mesh_vertex_alpha SDATA(ripple_mesh_vertex_alpha);
 extern float ring_wave_wavelength SDATA(ring_wave_wavelength);
 extern float ripple_mesh_phase_advance_divisor_gp SDATA(ripple_mesh_phase_advance_divisor_gp);
 extern float ring_wave_height SDATA(ring_wave_height);
@@ -3126,8 +3126,8 @@ void draw_quartu_cutscene_messages(void) {
                               (void *)quartu_cutscene_msg_color, buf, (void *)n);
 }
 extern void PartType34Spawn_v(float, float, char *, float *) __asm__("func_L00_0026FF20");
-extern int l15_puff_emission_random_range SDATA(D_L15_0016221C);
-extern float vertical_effect_motion_scale_gp SDATA(D_L15_00162218);
+extern int l15_puff_emission_random_range SDATA(l15_puff_emission_random_range);
+extern float vertical_effect_motion_scale_gp SDATA(vertical_effect_motion_scale_gp);
 
 /* Per-frame update: when the counter check is zero, builds a vector and calls the movement helper. */
 void puff_emitter_update(char *moby) {

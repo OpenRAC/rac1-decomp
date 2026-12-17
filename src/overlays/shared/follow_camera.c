@@ -979,8 +979,8 @@ typedef struct {
     float f74;
 } D_2e;
 extern int *toad_paths[];
-extern float pterodactyl_path_speed_gp SDATA(D_L00_00161D68);
-extern float pterodactyl_scale_multiplier_gp SDATA(D_L00_00161D6C);
+extern float pterodactyl_path_speed_gp SDATA(pterodactyl_path_speed_gp);
+extern float pterodactyl_scale_multiplier_gp SDATA(pterodactyl_scale_multiplier_gp);
 
 extern void SamplePathAt_v(int *, float, int, void *, float *, int) __asm__("func_00215CA8");
 
@@ -1342,18 +1342,19 @@ extern int follow_cam_view_blend_time SDATA(follow_cam_view_blend_time);
 extern short follow_camera_ground_aware_focus_transition_frames_gp;
 extern short l00_follow_camera_ground_focus_exit_transition_frames_gp;
 extern int follow_cam_high_jump_move_time SDATA(follow_cam_high_jump_move_time);
-extern float follow_camera_blend_out_focus_offset_gp SDATA(D_L00_00161E18);
-extern int follow_camera_project_hero_focus_blend_base_frames_gp SDATA(D_L00_00161E1C);
+extern float follow_camera_blend_out_focus_offset_gp SDATA(follow_camera_blend_out_focus_offset_gp);
+extern int follow_camera_project_hero_focus_blend_base_frames_gp
+    SDATA(follow_camera_project_hero_focus_blend_base_frames_gp);
 extern short follow_camera_focus_blend_transition_frames_gp;
 extern short l00_follow_camera_post_blend_focus_transition_frames_gp;
-extern float follow_camera_project_hero_focus_offset_gp SDATA(D_L00_00161E28);
-extern int follow_camera_hold_focus_blend_base_frames_gp SDATA(D_L00_00161E2C);
+extern float follow_camera_project_hero_focus_offset_gp SDATA(follow_camera_project_hero_focus_offset_gp);
+extern int follow_camera_hold_focus_blend_base_frames_gp SDATA(follow_camera_hold_focus_blend_base_frames_gp);
 extern short follow_camera_hold_focus_transition_frames_gp;
-extern int follow_camera_hold_focus_exit_base_frames_gp SDATA(D_L00_00161E34);
-extern float follow_camera_hold_focus_blend_offset_gp SDATA(D_L00_00161E38);
+extern int follow_camera_hold_focus_exit_base_frames_gp SDATA(follow_camera_hold_focus_exit_base_frames_gp);
+extern float follow_camera_hold_focus_blend_offset_gp SDATA(follow_camera_hold_focus_blend_offset_gp);
 extern int follow_cam_wrench_slam_move_time SDATA(follow_cam_wrench_slam_move_time);
 extern short follow_camera_continue_projected_focus_transition_frames_gp;
-extern float follow_camera_projected_focus_blend_offset_gp SDATA(D_L00_00161E4C);
+extern float follow_camera_projected_focus_blend_offset_gp SDATA(follow_camera_projected_focus_blend_offset_gp);
 
 typedef struct {
     float v00[4];
@@ -1605,9 +1606,9 @@ void CamAttach_UpdateMode(char *m) {
         e->invTimer = 1.0f / IntToFloat(e->timer);
     }
 }
-extern float follow_camera_ground_focus_angle_lower_bound_gp SDATA(D_L00_00161DE0);
-extern float follow_camera_ground_focus_angle_upper_bound_gp SDATA(D_L00_00161DDC);
-extern float follow_camera_projected_focus_blend_fraction_gp SDATA(D_L00_00161E50);
+extern float follow_camera_ground_focus_angle_lower_bound_gp SDATA(follow_camera_ground_focus_angle_lower_bound_gp);
+extern float follow_camera_ground_focus_angle_upper_bound_gp SDATA(follow_camera_ground_focus_angle_upper_bound_gp);
+extern float follow_camera_projected_focus_blend_fraction_gp SDATA(follow_camera_projected_focus_blend_fraction_gp);
 extern void lerp_vector_v(float, void *, void *, void *) __asm__("func_001F9C08");
 
 extern int compute_follow_camera_ground_aware_target_position_r(void *, int) __asm__("func_L00_002E5770");
@@ -1648,10 +1649,11 @@ void CamAttach_EasePose(char *m, float *v2) {
     switch (e->mode) {
         case 2:
             padb = (struct Hero *)g_hero;
-            if (padb->state.current == 0x11 || (padb->past_jump_apex != 0 && padb->ground_distance > 0.2f &&
-                                                ((y = compute_follow_camera_signed_target_angle(m, e->eye_height)) <
-                                                     follow_camera_ground_focus_angle_lower_bound_gp ||
-                                                 follow_camera_ground_focus_angle_upper_bound_gp < y))) {
+            if (padb->state.current == HERO_STATE_WALL_JUMP ||
+                (padb->past_jump_apex != 0 && padb->ground_distance > 0.2f &&
+                 ((y = compute_follow_camera_signed_target_angle(m, e->eye_height)) <
+                      follow_camera_ground_focus_angle_lower_bound_gp ||
+                  follow_camera_ground_focus_angle_upper_bound_gp < y))) {
                 int v;
                 e->mode = 1;
                 v = *(unsigned short *)&l00_follow_camera_ground_focus_exit_transition_frames_gp;
@@ -1799,10 +1801,11 @@ int compute_follow_camera_target_position(char *m, void *a, void *b, int k) {
 }
 
 extern void interpolate_follow_camera_position(char *m, float *out, float *in, float a, float b, float c);
-extern float follow_camera_position_default_stiffness_gp SDATA(D_L00_00161DF8);
-extern float follow_camera_position_default_damping_gp SDATA(D_L00_00161DFC);
-extern float follow_camera_position_transition_end_stiffness_gp SDATA(D_L00_00161E00);
-extern float follow_camera_position_transition_end_damping_gp SDATA(D_L00_00161E04);
+extern float follow_camera_position_default_stiffness_gp SDATA(follow_camera_position_default_stiffness_gp);
+extern float follow_camera_position_default_damping_gp SDATA(follow_camera_position_default_damping_gp);
+extern float follow_camera_position_transition_end_stiffness_gp
+    SDATA(follow_camera_position_transition_end_stiffness_gp);
+extern float follow_camera_position_transition_end_damping_gp SDATA(follow_camera_position_transition_end_damping_gp);
 
 // Camera blend: compute interpolated camera vector from current mode.
 void follow_camera_transition(char *m, float *in) {
@@ -3946,10 +3949,10 @@ void follow_camera_build_view(int a_) {
 }
 
 extern void follow_camera_set_distance(float, float, int);
-extern float orbit_distance_default_stiffness_gp SDATA(D_L00_00161DBC);
-extern float orbit_distance_default_damping_gp SDATA(D_L00_00161DC0);
-extern float orbit_distance_pull_back_stiffness_gp SDATA(D_L00_00161DE4);
-extern float orbit_distance_pull_back_damping_gp SDATA(D_L00_00161DE8);
+extern float orbit_distance_default_stiffness_gp SDATA(orbit_distance_default_stiffness_gp);
+extern float orbit_distance_default_damping_gp SDATA(orbit_distance_default_damping_gp);
+extern float orbit_distance_pull_back_stiffness_gp SDATA(orbit_distance_pull_back_stiffness_gp);
+extern float orbit_distance_pull_back_damping_gp SDATA(orbit_distance_pull_back_damping_gp);
 typedef struct PullBackBlock {
     s32 unk00; /* 0x00 */
     s16 h4; /* 0x04: nonzero while pulled back */
@@ -4009,10 +4012,10 @@ void follow_camera_pull_back(char *camera_object, float *x, float *y) {
         *y = orbit_distance_default_damping_gp;
     }
 }
-extern float orbit_pitch_spring_stiffness_gp SDATA(D_L00_00161DCC);
-extern float orbit_pitch_spring_damping_gp SDATA(D_L00_00161DD0);
-extern float orbit_yaw_spring_stiffness_gp SDATA(D_L00_00161DC4);
-extern float orbit_yaw_spring_damping_gp SDATA(D_L00_00161DC8);
+extern float orbit_pitch_spring_stiffness_gp SDATA(orbit_pitch_spring_stiffness_gp);
+extern float orbit_pitch_spring_damping_gp SDATA(orbit_pitch_spring_damping_gp);
+extern float orbit_yaw_spring_stiffness_gp SDATA(orbit_yaw_spring_stiffness_gp);
+extern float orbit_yaw_spring_damping_gp SDATA(orbit_yaw_spring_damping_gp);
 extern void follow_camera_pull_back(char *, float *, float *);
 
 /* Aims a camera rig at its target: updates yaw/pitch smoothing and clamps roll. */

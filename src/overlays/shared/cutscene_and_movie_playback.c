@@ -91,7 +91,7 @@ struct P {
     char pad2[0x1A0 - 0x110];
     int busy;
 };
-extern int controller_idle_frames_gp SDATA(D_L00_001610B0);
+extern int controller_idle_frames_gp SDATA(controller_idle_frames_gp);
 extern int level_frame_counter MACRO_ADDR;
 extern int gameplay_event_frame_count MACRO_ADDR;
 extern int current_moby_mission_complete MACRO_ADDR;

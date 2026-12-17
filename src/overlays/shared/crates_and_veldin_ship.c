@@ -409,7 +409,7 @@ typedef struct {
 typedef struct {
     f32 f[4];
 } V_2D19E8;
-extern T_2D19E8 D_L00_001EA1B0_2D19E8 __asm__("D_L00_001EA1B0");
+extern T_2D19E8 D_L00_001EA1B0;
 extern s32 g_current_level_index_r __asm__("D_0015EE84") MACRO_ADDR;
 extern s32 current_moby_mission_complete MACRO_ADDR;
 extern short D_L00_00161998_2D19E8 SDATA(D_L00_00161998);
@@ -440,7 +440,7 @@ void func_L00_002D19E8_r(u8 *a) {
 
     b = ((u8 *)((Moby *)a)->pvars);
     h = ((Moby *)a)->oclass;
-    tmp = D_L00_001EA1B0_2D19E8;
+    tmp = l00_crate_drop_unused_stack_copy_source;
     n = ((struct CrateVars *)b)->unk_C6 == 0;
     if (h == 0x1F5)
         n = 0;
@@ -1063,7 +1063,7 @@ typedef struct M2d1e80 {
     u8 bc;
 } M2d1e80;
 extern s32 cinematic_mode_r __asm__("D_L00_0015F6A8") MACRO_ADDR;
-extern s32 D_L00_0016C990_2d3330[] __asm__("D_L00_0016C990");
+extern s32 D_L00_0016C990[];
 
 extern void AddDrawCallback_r(void *, M2d1e80 *) __asm__("func_001F49B0");
 extern void veldin_ship_draw_r(void) __asm__("func_L00_002D2E60");
@@ -1075,7 +1075,7 @@ void veldin_ship_update(M2d1e80 *m) {
         m->bc = 1;
         v[0x10] = 0;
     }
-    if (cinematic_mode_r == 2 && (D_L00_0016C990_2d3330[0] < 3 || D_L00_0016C990_2d3330[0] == 4)) {
+    if (cinematic_mode_r == 2 && (veldin_ship_visibility_selector[0] < 3 || veldin_ship_visibility_selector[0] == 4)) {
         m->vis = 0;
         m->flags |= 1;
     } else {
@@ -1102,7 +1102,7 @@ typedef float Mat3_2D3608[3][4] __attribute__((aligned(16)));
 extern char player_camera_r[] __asm__("D_L00_00166D80");
 extern char g_debug_camera_r[] __asm__("D_L00_00166EC0");
 extern char coll_hit_result_r[] __asm__("D_L00_00173F40");
-extern char pad_globals_base_r[] __asm__("D_0013A5E0");
+extern char D_0013A5E0[];
 extern float g_frame_time_sq_r __asm__("D_0015EE70") MACRO_ADDR;
 
 /* Same camera step as compute_glove_of_doom_throw_velocity, writing the following vector in the target data. */
@@ -1136,10 +1136,10 @@ void decoy_glove_aim_throw(int collision_arg, Moby *carrier, float *position) {
         FastVecAdd(anchor_ptr, anchor_ptr, &((struct Hero *)g_hero)->motion.pos);
         anchor_ptr[2] = anchor_ptr[2] + 0.390819997f;
         fast_atan2(direction[0], direction[1]);
-        range = (((PadState *)(pad_globals_base_r + 0x2460))->held & 5) ? 3.5f : 2.5f;
+        range = (((PadState *)(pad_globals_base + 0x2460))->held & 5) ? 3.5f : 2.5f;
         FastVecScale(aim, direction, range);
         FastVecAdd(aim, aim, anchor_ptr);
-        if ((((PadState *)(pad_globals_base_r + 0x2460))->held & 5) && h->item_use_locked == 0) {
+        if ((((PadState *)(pad_globals_base + 0x2460))->held & 5) && h->item_use_locked == 0) {
             *(u128_2D3608 *)launch = 0;
             launch[2] = 1.0f;
             transform_vector(launch, launch, inverse);
@@ -1151,7 +1151,7 @@ void decoy_glove_aim_throw(int collision_arg, Moby *carrier, float *position) {
                 pitch = 0.593411922f;
             if (pitch < -1.39626336f)
                 pitch = -1.39626336f;
-            BuildSphericalOffset(launch, (((PadState *)(pad_globals_base_r + 0x2460))->held & 5) ? 3.5f : 2.5f, heading,
+            BuildSphericalOffset(launch, (((PadState *)(pad_globals_base + 0x2460))->held & 5) ? 3.5f : 2.5f, heading,
                                  pitch);
             qcopy(origin_copy, player_camera_r + 0x140);
             length = vector_length_xy(launch);
@@ -1164,7 +1164,7 @@ void decoy_glove_aim_throw(int collision_arg, Moby *carrier, float *position) {
                 }
             }
             fall_time = square_root(g_frame_time_sq_r * 9.0f *
-                                    ((((PadState *)(pad_globals_base_r + 0x2460))->held & 5) ? 3.5f : 2.5f) * 0.5f);
+                                    ((((PadState *)(pad_globals_base + 0x2460))->held & 5) ? 3.5f : 2.5f) * 0.5f);
             distance = (fall_time + fall_time) * fall_time * (1.0f - value) / (g_frame_time_sq_r * 9.0f);
             vertical = value * distance;
             if (0.0f < distance) {
@@ -1191,7 +1191,7 @@ void decoy_glove_aim_throw(int collision_arg, Moby *carrier, float *position) {
         }
     }
     compute_glove_of_doom_launch_velocity(anchor_ptr, aim, output + 4, g_frame_time_sq_r * 9.0f, 0.00000999999975f,
-                                          (((PadState *)(pad_globals_base_r + 0x2460))->held & 5) ? 3.5f : 2.5f);
+                                          (((PadState *)(pad_globals_base + 0x2460))->held & 5) ? 3.5f : 2.5f);
 }
 
 extern short decoy_list[];
@@ -2194,8 +2194,8 @@ typedef struct Data_5AC0 {
 } Data_5AC0;
 
 extern float horny_toad_scale SDATA(horny_toad_scale);
-extern float horny_toad_target_approach_distance_threshold_gp SDATA(D_L00_00161A50);
-extern float horny_toad_target_animation_start_index_gp SDATA(D_L00_00161A54);
+extern float horny_toad_target_approach_distance_threshold_gp SDATA(horny_toad_target_approach_distance_threshold_gp);
+extern float horny_toad_target_animation_start_index_gp SDATA(horny_toad_target_animation_start_index_gp);
 extern short horny_toad_move_params;
 extern Path_5AC0 *level_paths_r3[] __asm__("D_L00_001B0830");
 
@@ -2454,8 +2454,8 @@ void horny_toad_update(Moby *moby) {
 
 extern void InitKnockback_v(void *, void *, int, int, int, float) __asm__("func_L00_0025D5B0");
 
-extern float l00_horny_toad_knockback_landing_animation_frame SDATA(D_L00_00161A58);
-extern float l00_horny_toad_knockback_apex_animation_frame SDATA(D_L00_00161A5C);
+extern float l00_horny_toad_knockback_landing_animation_frame SDATA(l00_horny_toad_knockback_landing_animation_frame);
+extern float l00_horny_toad_knockback_apex_animation_frame SDATA(l00_horny_toad_knockback_apex_animation_frame);
 
 /* Veldin level code: per-frame step of a moby's state 0x20 (retail process_horny_toad_hit_reaction, 0x364 bytes).
  * Runs a sub-state machine on a[0x20] (3, 5, 8, 10, 12); when a[0x20] is 12 or the sweep finds
@@ -2483,7 +2483,6 @@ extern float toad_kb_gravity SDATA(D_L00_00161A40);
 extern float toad_kb_approach SDATA(D_L00_00161A44);
 extern float toad_kb_forward SDATA(D_L00_00161A48);
 extern float toad_kb_up SDATA(D_L00_00161A4C);
-struct ProcessHornyToadHitReactionVars {};
 
 void process_horny_toad_hit_reaction(void *a0) {
     char *a = (char *)a0;
@@ -3332,7 +3331,7 @@ extern s16 l00_smoke_fire_particle_fade_in_timers[];
 extern float smoke_fire_emitted_particle_position_spread_gp SDATA(smoke_fire_emitted_particle_position_spread_gp);
 extern float smoke_fire_emitted_particle_random_scalar_upper_bound_gp
     SDATA(smoke_fire_emitted_particle_random_scalar_upper_bound_gp);
-extern int smoke_fire_emission_attempts_per_update_gp SDATA(D_L00_00161A8C);
+extern int smoke_fire_emission_attempts_per_update_gp SDATA(smoke_fire_emission_attempts_per_update_gp);
 extern int smoke_fire_emitted_particle_sign_randomized_sample_min_gp
     SDATA(smoke_fire_emitted_particle_sign_randomized_sample_min_gp);
 extern int smoke_fire_emitted_particle_sign_randomized_sample_max_gp
@@ -3471,7 +3470,7 @@ extern float smoke_scroll_offset MACRO_ADDR;
 extern float smoke_particle_timer_ticks_inv MACRO_ADDR;
 extern float smoke_particle_aux_ticks_inv MACRO_ADDR;
 extern unsigned short smoke_particle_aux_ticks SDATA(smoke_particle_aux_ticks);
-extern int smoke_fire_particle_steady_alpha_gp SDATA(D_L00_00161A68);
+extern int smoke_fire_particle_steady_alpha_gp SDATA(smoke_fire_particle_steady_alpha_gp);
 extern float k_smoke_alpha_scale SDATA(k_smoke_alpha_scale);
 extern u8 smoke_quad_vertex_alpha_mask[4] SDATA(D_L00_00161A70);
 extern u8 smoke_mesh_vertex_alpha_mask[8] SDATA(D_L00_00161A78);

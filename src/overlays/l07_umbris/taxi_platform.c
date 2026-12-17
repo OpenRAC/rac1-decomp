@@ -711,24 +711,6 @@ extern char mine_group_not_found_message[];
 extern char umbris_boltcrate_too_few_msg[];
 extern char mine_group_extra_mines_message[];
 
-typedef struct CrateGroupView {
-    u8 pad_00[0x20];
-    f32 remaining; /* 0x20 */
-    u8 pad_24[0x2];
-    s16 timer; /* 0x26 */
-    u8 pad_28[0x48];
-    s32 path_index; /* 0x70 index into the path table, -1 when none */
-    s32 group; /* 0x74 */
-    s32 child_count; /* 0x78 */
-    f32 speed; /* 0x7C */
-    f32 step; /* 0x80 */
-    s32 unk84; /* 0x84 compared with -1 */
-    u8 pad_88[0x8];
-    s32 first_segment; /* 0x90 */
-    u8 flag; /* 0x94 */
-    u8 flag2; /* 0x95 */
-} CrateGroupView;
-
 typedef struct FollowerSegmentView {
     u8 pad_00[0x60];
     Vec4f delta; /* 0x60 */
@@ -1206,7 +1188,7 @@ extern int (*l07_water_grid_geometry_descriptor_base)[4] MACRO_ADDR;
 extern int umbris_water_ripple_params_0 MACRO_ADDR;
 extern int water_shared_byte_clear_enabled SDATA(water_shared_byte_clear_enabled);
 extern int water_grid_override_index SDATA(water_grid_override_index);
-extern unsigned short l07_water_grid_override_visible_subtiles SDATA(D_L07_00161BC4);
+extern unsigned short l07_water_grid_override_visible_subtiles SDATA(l07_water_grid_override_visible_subtiles);
 extern char gHaveHeliPack[];
 extern char gHavePersuader[];
 

@@ -257,7 +257,7 @@ int l01_hero_set_state(int a, int b) {
             qcopy(&p->motion.momentum, &p->motion.resolved_velocity);
             p->rand_timer.range = 0x68;
             n = scale_ticks(0x23);
-            if (p->state.prev == 0x35)
+            if (p->state.prev == HERO_STATE_HYDRO_PACK_DASH)
                 n = -2;
             if (b)
                 set_hero_animation(0x3C, 0, (float)n);
@@ -945,7 +945,7 @@ int l01_hero_set_state(int a, int b) {
                     *(int *)&u->ledge_jump_speed = 0;
                     u->item_select_blocked = 1;
                     u->can_chain_high_jump = 1;
-                } else if (u->state.current == 0x11) {
+                } else if (u->state.current == HERO_STATE_WALL_JUMP) {
                     u->unk430 = 3.3f;
                     u->takeoff_frame = scale_ticks(9);
                     u->unk434 = 0.6f;
@@ -1659,7 +1659,7 @@ int handle_hero_gadget_button(void) {
                 (g_hero.state.current == HERO_STATE_DOUBLE_JUMP && g_hero.anim_frame > 32.0f) ||
                 (g_hero.state.current == HERO_STATE_HIGH_JUMP && g_hero.unk450 != 3 && g_hero.anim_frame > 18.0f) ||
                 (g_hero.state.current == HERO_STATE_HIGH_JUMP && g_hero.unk450 == 3 && g_hero.anim_frame > 20.0f) ||
-                g_hero.state.current == HERO_STATE_ITEM_RELEASE_FALL || g_hero.state.current == 0x11) {
+                g_hero.state.current == HERO_STATE_ITEM_RELEASE_FALL || g_hero.state.current == HERO_STATE_WALL_JUMP) {
                 if (g_hero.state_timer > scale_ticks(0xA)) {
                     int t = scale_ticks(0xA);
 

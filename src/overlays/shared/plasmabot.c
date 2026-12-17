@@ -125,10 +125,10 @@ extern float g_frame_time_sq MACRO_ADDR;
 extern float g_frame_time MACRO_ADDR;
 extern u8 oltanis_collision_hit_point[];
 extern int plasmabot_path_traversal_delay_frames SDATA(plasmabot_path_traversal_delay_frames);
-extern int l14_plasmabot_aim_sweep_duration_frames SDATA(D_L14_001615B4);
-extern float l14_plasmabot_aim_sweep_half_angle SDATA(D_L14_001615B0);
-extern float l14_plasmabot_beam_trace_endpoint_distance SDATA(D_L14_001615AC);
-extern float l14_plasmabot_beam_origin_offset_distance SDATA(D_L14_001615BC);
+extern int l14_plasmabot_aim_sweep_duration_frames SDATA(l14_plasmabot_aim_sweep_duration_frames);
+extern float l14_plasmabot_aim_sweep_half_angle SDATA(l14_plasmabot_aim_sweep_half_angle);
+extern float l14_plasmabot_beam_trace_endpoint_distance SDATA(l14_plasmabot_beam_trace_endpoint_distance);
+extern float l14_plasmabot_beam_origin_offset_distance SDATA(l14_plasmabot_beam_origin_offset_distance);
 
 void process_plasmabot_hit_reaction(char *m);
 void update_plasmabot_target(char *moby);
@@ -2078,15 +2078,15 @@ extern int truncate_float_to_s32(float);
 
 extern char *l14_cuboids MACRO_ADDR;
 extern float g_frame_time;
-extern int electric_beam_min_pulse_duration_frames_gp SDATA(D_L14_0016218C);
-extern int electric_beam_max_pulse_duration_frames_gp SDATA(D_L14_00162190);
-extern float electric_beam_displacement_radius_gp SDATA(D_L14_001621CC);
-extern float electric_beam_max_point_speed_gp SDATA(D_L14_001621D0);
-extern int electric_beam_spark_initial_word_gp SDATA(D_L14_001621D8);
-extern int electric_beam_spark_second_word_gp SDATA(D_L14_001621DC);
-extern float electric_beam_spark_step_w_gp SDATA(D_L14_001621E4);
+extern int electric_beam_min_pulse_duration_frames_gp SDATA(electric_beam_min_pulse_duration_frames_gp);
+extern int electric_beam_max_pulse_duration_frames_gp SDATA(electric_beam_max_pulse_duration_frames_gp);
+extern float electric_beam_displacement_radius_gp SDATA(electric_beam_displacement_radius_gp);
+extern float electric_beam_max_point_speed_gp SDATA(electric_beam_max_point_speed_gp);
+extern int electric_beam_spark_initial_word_gp SDATA(electric_beam_spark_initial_word_gp);
+extern int electric_beam_spark_second_word_gp SDATA(electric_beam_spark_second_word_gp);
+extern float electric_beam_spark_step_w_gp SDATA(electric_beam_spark_step_w_gp);
 extern int vendor_beam_spark_tex_a SDATA(vendor_beam_spark_tex_a);
-extern int electric_beam_branch_end_spark_color_gp SDATA(D_L14_001621F0);
+extern int electric_beam_branch_end_spark_color_gp SDATA(electric_beam_branch_end_spark_color_gp);
 
 typedef struct {
     int idx;
@@ -2213,11 +2213,11 @@ void start_electric_beam_pulse(char *moby) {
     }
 }
 
-extern int electric_beam_color_transition_countdown_gp SDATA(D_L14_00162194);
+extern int electric_beam_color_transition_countdown_gp SDATA(electric_beam_color_transition_countdown_gp);
 extern int vendor_beam_fade_end_ticks SDATA(vendor_beam_fade_end_ticks);
-extern int electric_beam_transition_color_gp SDATA(D_L14_001621C4);
-extern int electric_beam_initial_color_gp SDATA(D_L14_001621C0);
-extern int electric_beam_final_color_gp SDATA(D_L14_001621C8);
+extern int electric_beam_transition_color_gp SDATA(electric_beam_transition_color_gp);
+extern int electric_beam_initial_color_gp SDATA(electric_beam_initial_color_gp);
+extern int electric_beam_final_color_gp SDATA(electric_beam_final_color_gp);
 
 // advances a timed chain of vectors and picks an interpolation value
 void update_electric_beam_animation(char *moby) {

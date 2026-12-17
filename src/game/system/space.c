@@ -128,7 +128,7 @@ extern float light_flare_corner_offsets[][4][4];
 /* Draws a light flare quad at arg0's position (+0x00; the matrix is at
    +0xC0) when bsphere_check_alpha finds it on screen, with the alpha it
    returns. In g_game_mode mode 6 with flare set 3, the flare fades as
-   D_0013E130's level passes scale_game_frame_count(150), and its depth comes from
+   level_render_state's level passes scale_game_frame_count(150), and its depth comes from
    probe_ground_height. The corners are light_flare_corner_offsets[set]. */
 void draw_light_flare(char *arg0) {
     float a[4];
@@ -223,7 +223,7 @@ void func_001F9C30_2F4C8(float, void *, void *) __asm__("func_001F9C30");
 
 long func_001F4868_2F4C8(int) __asm__("func_001F4868");
 
-/* Resident effect quads: picks the row table by D_0013E130's
+/* Resident effect quads: picks the row table by level_render_state's
    content_variant, builds a textured GS quad, and for each row of
    resident_effect_quad_counts[variant] scales the four corners by the object's brightness
    and the row size, offsets them by the row, the player's matrix and the

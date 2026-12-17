@@ -12,9 +12,9 @@ extern int truncate_float_to_s32(float);
 
 extern char batalia_hero_pos[];
 extern unsigned char *batalia_part_type39_textures;
-extern float moby_offset_effect_offset_length_gp SDATA(D_L08_00160288);
-extern int moby_offset_effect_color_gp SDATA(D_L08_00160284);
-extern float moby_offset_effect_size_gp SDATA(D_L08_00160280);
+extern float moby_offset_effect_offset_length_gp SDATA(moby_offset_effect_offset_length_gp);
+extern int moby_offset_effect_color_gp SDATA(moby_offset_effect_color_gp);
+extern float moby_offset_effect_size_gp SDATA(moby_offset_effect_size_gp);
 
 /* Spawns an effect moby at the position of moby a. */
 unsigned char *spawn_moby_offset_effect(char *a) {

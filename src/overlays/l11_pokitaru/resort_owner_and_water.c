@@ -812,7 +812,8 @@ extern f32 g_frame_time MACRO_ADDR;
 
 extern float resort_owner_walk_speed SDATA(resort_owner_walk_speed);
 extern float resort_owner_run_speed SDATA(resort_owner_run_speed);
-extern float l11_resort_owner_gate_departure_target_local_x_offset SDATA(D_L11_00161490);
+extern float l11_resort_owner_gate_departure_target_local_x_offset
+    SDATA(l11_resort_owner_gate_departure_target_local_x_offset);
 
 /* Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py: src/overlays/l11/gameplay/entities/002cb668.c, FUN_L11_002d2088. */
 void set_resort_owner_state(struct Moby *moby, unsigned char state) {
@@ -1124,7 +1125,7 @@ extern int gameplay_event_frame_count MACRO_ADDR;
 extern char *path_points_14b0_r2 __asm__("D_L11_0016016C") MACRO_ADDR;
 
 extern unsigned char race_gates_base[];
-extern unsigned char special_items_base_r[] __asm__("D_0013D355");
+extern unsigned char D_0013D355[];
 
 typedef struct PokSentryVars {
     u8 pad_00[0x4];
@@ -1188,7 +1189,7 @@ void fred_pokitaru_update(char *m) {
                 begin_dialogue_camera_transition(3.0f, m);
                 moby->state = 2;
             }
-            if (special_items_base_r[0x13C] == 0 && gHavePersuader[0] == 0 &&
+            if (special_items_base[0x13C] == 0 && gHavePersuader[0] == 0 &&
                 fast_vec_dist((char *)&moby->pos, &g_hero.motion.pos) < 4.0f) {
                 Stats *stats;
                 int elapsed, period;
@@ -1217,7 +1218,7 @@ void fred_pokitaru_update(char *m) {
             if (pokitaru_cinematic_mode != 2) {
                 moby->state = 1;
                 if (moby_vars->h04 == 2) {
-                    special_items_base_r[0x13C] = 0;
+                    special_items_base[0x13C] = 0;
                     gHavePersuader[0] = 1;
                     race_gates_base[0xE] = 1;
                     queue_dialogue_message(0x2B06, scale_ticks(300));
@@ -2006,20 +2007,20 @@ extern char *pokitaru_mobys_r __asm__("D_L11_00160058") MACRO_ADDR;
 extern char *path_points_14b0 MACRO_ADDR;
 extern float pokitaru_fade_level MACRO_ADDR;
 
-extern float l11_child_set_fold_rotation_x_progress SDATA(D_L11_00161F54);
+extern float l11_child_set_fold_rotation_x_progress SDATA(l11_child_set_fold_rotation_x_progress);
 extern float child_sets_left_swing_progress SDATA(child_sets_left_swing_progress);
-extern float l11_even_source_child_rotation_x_progress SDATA(D_L11_00161F5C);
+extern float l11_even_source_child_rotation_x_progress SDATA(l11_even_source_child_rotation_x_progress);
 extern float child_sets_odd_turn_progress SDATA(child_sets_odd_turn_progress);
-extern float l11_even_attached_child_rotation_y_progress SDATA(D_L11_00161F64);
-extern float l11_final_child_axis0_spacing_progress SDATA(D_L11_00161F68);
-extern float l11_child_sets_camera_pose_blend_progress SDATA(D_L11_00161F6C);
-extern float l11_child_set_fold_rotation_x_progress_step SDATA(D_L11_00161F70);
-extern float l11_odd_source_child_rotation_x_progress_step SDATA(D_L11_00161F74);
-extern float l11_even_source_child_rotation_x_progress_step SDATA(D_L11_00161F78);
-extern float l11_odd_attached_child_rotation_y_progress_step SDATA(D_L11_00161F7C);
-extern float l11_even_attached_child_rotation_y_progress_step SDATA(D_L11_00161F80);
-extern float l11_final_child_axis0_spacing_progress_step SDATA(D_L11_00161F84);
-extern float l11_child_sets_camera_pose_blend_progress_step SDATA(D_L11_00161F88);
+extern float l11_even_attached_child_rotation_y_progress SDATA(l11_even_attached_child_rotation_y_progress);
+extern float l11_final_child_axis0_spacing_progress SDATA(l11_final_child_axis0_spacing_progress);
+extern float l11_child_sets_camera_pose_blend_progress SDATA(l11_child_sets_camera_pose_blend_progress);
+extern float l11_child_set_fold_rotation_x_progress_step SDATA(l11_child_set_fold_rotation_x_progress_step);
+extern float l11_odd_source_child_rotation_x_progress_step SDATA(l11_odd_source_child_rotation_x_progress_step);
+extern float l11_even_source_child_rotation_x_progress_step SDATA(l11_even_source_child_rotation_x_progress_step);
+extern float l11_odd_attached_child_rotation_y_progress_step SDATA(l11_odd_attached_child_rotation_y_progress_step);
+extern float l11_even_attached_child_rotation_y_progress_step SDATA(l11_even_attached_child_rotation_y_progress_step);
+extern float l11_final_child_axis0_spacing_progress_step SDATA(l11_final_child_axis0_spacing_progress_step);
+extern float l11_child_sets_camera_pose_blend_progress_step SDATA(l11_child_sets_camera_pose_blend_progress_step);
 
 /* UpdateMoby_1156 (names.tsv role): cutscene controller. State 0 spawns its helper mobys (classes 0x480-0x483), state
    1 waits for a moby, state 2 fades in and starts the camera, state 3 runs the chained eases and the camera lerp,

@@ -51,14 +51,6 @@ struct TwoRegionTriggerVars {
 };
 
 /* Elevator ring stack: bound index into the level cylinders, speed and offset. */
-struct RingStackVars {
-    u8 pad_00[0xA0];
-    s32 bound_index; /* 0xA0 */
-    u8 pad_A4[0xC];
-    f32 speed; /* 0xB0 */
-    u8 pad_B4[0x4];
-    f32 translation; /* 0xB8 */
-};
 
 /* Target reposition cycle: moves a target at random intervals while the hero is in the clip volume. */
 struct RepositionCycleVars {
@@ -530,7 +522,7 @@ void path_walker_update(unsigned char *m) {
     }
 }
 typedef int u128 __attribute__((mode(TI)));
-extern int l16_path_walker_particle_initial_color SDATA(D_L16_00161F58);
+extern int l16_path_walker_particle_initial_color SDATA(l16_path_walker_particle_initial_color);
 extern int path_walker_particle_color_end SDATA(path_walker_particle_color_end);
 extern float path_walker_particle_movement_velocity_scale SDATA(path_walker_particle_movement_velocity_scale);
 extern float path_walker_particle_random_velocity_scale SDATA(path_walker_particle_random_velocity_scale);
@@ -1051,9 +1043,9 @@ void compute_level16_reflection_map_coordinates(int n, Vec3f *p1, Vec3f *p2, int
 }
 extern short reflection_mesh_trio_vertex_counts;
 extern short reflection_mesh_trio_position_tables;
-extern int reflection_mesh_trio_unused_pair_tables SDATA(D_L16_00161FD0);
-extern int reflection_mesh_trio_direction_tables SDATA(D_L16_00161FE0);
-extern int reflection_mesh_trio_colour_tables SDATA(D_L16_00161FF0);
+extern int reflection_mesh_trio_unused_pair_tables SDATA(reflection_mesh_trio_unused_pair_tables);
+extern int reflection_mesh_trio_direction_tables SDATA(reflection_mesh_trio_direction_tables);
+extern int reflection_mesh_trio_colour_tables SDATA(reflection_mesh_trio_colour_tables);
 extern char envmap_a_bounding_spheres[][16];
 extern char envmap_a_uvs[];
 
@@ -1147,11 +1139,11 @@ void reflection_mesh_trio_update(unsigned char *m) {
             break;
     }
 }
-extern int single_reflection_mesh_vertex_counts SDATA(D_L16_00162000);
-extern int single_reflection_mesh_position_tables SDATA(D_L16_00162020);
-extern int single_reflection_mesh_unused_pair_tables SDATA(D_L16_00162028);
-extern int single_reflection_mesh_direction_tables SDATA(D_L16_00162030);
-extern int single_reflection_mesh_colour_tables SDATA(D_L16_00162038);
+extern int single_reflection_mesh_vertex_counts SDATA(single_reflection_mesh_vertex_counts);
+extern int single_reflection_mesh_position_tables SDATA(single_reflection_mesh_position_tables);
+extern int single_reflection_mesh_unused_pair_tables SDATA(single_reflection_mesh_unused_pair_tables);
+extern int single_reflection_mesh_direction_tables SDATA(single_reflection_mesh_direction_tables);
+extern int single_reflection_mesh_colour_tables SDATA(single_reflection_mesh_colour_tables);
 extern char envmap_b_bound_spheres_draw[][16] __asm__("D_L16_00162040") MACRO_ADDR;
 extern char envmap_b_uvs[];
 
@@ -1251,9 +1243,9 @@ extern char envmap_c_bounding_spheres[][16];
 extern char envmap_c_uvs[];
 extern short reflection_mesh_pair_vertex_counts;
 extern short reflection_mesh_pair_position_tables;
-extern int reflection_mesh_pair_unused_pair_tables SDATA(D_L16_00162060);
-extern int reflection_mesh_pair_direction_tables SDATA(D_L16_00162068);
-extern int reflection_mesh_pair_colour_tables SDATA(D_L16_00162070);
+extern int reflection_mesh_pair_unused_pair_tables SDATA(reflection_mesh_pair_unused_pair_tables);
+extern int reflection_mesh_pair_direction_tables SDATA(reflection_mesh_pair_direction_tables);
+extern int reflection_mesh_pair_colour_tables SDATA(reflection_mesh_pair_colour_tables);
 
 // Sets up the draw state, then draws the two entries of the level's table.
 void draw_level16_visible_textured_batches(void) {

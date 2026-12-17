@@ -121,7 +121,7 @@ typedef struct {
     u8 pad4[0x70 - 4];
 } Entry70_2215c8_21D50;
 extern struct PadState g_controller_state_r __asm__("D_0013CA40");
-extern Entry70_2215c8_21D50 D_L00_001799F0_21D50[] __asm__("D_L00_001799F0");
+extern Entry70_2215c8_21D50 D_L00_001799F0[];
 extern short D_L00_0015F6A8_21D50 SDATA(D_L00_0015F6A8);
 extern u8 gHaveBoltGrabber NOT_SDA;
 extern f32 g_frame_time_r __asm__("D_0015EE6C") MACRO_ADDR;
@@ -215,7 +215,7 @@ void update_hero_timers_and_reach_state(void) {
         FastDecTimer(&g_hero_r.vehicle_triangle_cooldown);
     }
     for (i = 0; i < 5; i++) {
-        fast_dec_timer_r(&D_L00_001799F0_21D50[i].w0);
+        fast_dec_timer_r(&l00_hero_countdown_records[i].w0);
     }
     g_hero_r.current_path_dist = 9999.0f;
     if (g_hero_r.air_frames.s != 0 && gravity_z(&g_hero_r.motion.velocity) < 0.0f) {
@@ -770,7 +770,7 @@ int HeroEnterMoveState(int a, int b) {
             qcopy(&p->motion.momentum, &p->motion.resolved_velocity);
             p->rand_timer.range = 0x68;
             n = scale_ticks(0x23);
-            if (p->state.prev == 0x35)
+            if (p->state.prev == HERO_STATE_HYDRO_PACK_DASH)
                 n = -2;
             if (b)
                 set_hero_animation(0x3C, 0, (float)n);
@@ -1844,7 +1844,7 @@ int HeroEnterMoveState(int a, int b) {
                     u->unk498 = scale_ticks(1);
                     u->jump_gravity = g_frame_time_sq * 28.0f;
                     *(int *)&u->ledge_jump_speed = 0;
-                } else if (u->state.current == 0x11) {
+                } else if (u->state.current == HERO_STATE_WALL_JUMP) {
                     u->unk430 = 3.3f;
                     u->takeoff_frame = scale_ticks(9);
                     u->unk434 = 0.6f;
@@ -2056,7 +2056,7 @@ int HeroEnterMoveState(int a, int b) {
             *(int *)&p->melee_target = 0;
             p->wrench_hit_latch = 0;
             switch (p->state.current) {
-                case 0x14: {
+                case HERO_STATE_WRENCH_SLAM: {
                     char *h = usage_stats;
                     struct Hero *q;
                     if (*(unsigned short *)(h + 0) <= 0xFFFE) {
@@ -2085,7 +2085,7 @@ int HeroEnterMoveState(int a, int b) {
                     }
                     break;
                 }
-                case 0x15: {
+                case HERO_STATE_CROUCH_SWING: {
                     char *h = usage_stats;
                     char *h2;
                     struct Hero *q;
@@ -2121,7 +2121,7 @@ int HeroEnterMoveState(int a, int b) {
                     }
                     break;
                 }
-                case 0x20: {
+                case HERO_STATE_HELD_ITEM_ATTACK: {
                     struct Hero *q = (struct Hero *)g_hero;
                     if (*(void **)&q->items[0].moby == 0)
                         break;
@@ -2132,7 +2132,7 @@ int HeroEnterMoveState(int a, int b) {
                     update_hero_target_heading(11.0f, 0.87266463f, -1.0f);
                     break;
                 }
-                case 0x13: {
+                case HERO_STATE_WRENCH_COMBO: {
                     char *h = item_usage;
                     struct Hero *q;
                     T2C *e;
@@ -2211,7 +2211,7 @@ int HeroEnterMoveState(int a, int b) {
                     }
                     break;
                 }
-                case 0x23: {
+                case HERO_STATE_ANIMATION_RECOVERY_WITH_JUMP_CANCEL: {
                     struct Hero *q;
                     if (b)
                         set_hero_animation(0x2C, 7, (float)scale_ticks(9));
@@ -3193,7 +3193,8 @@ int process_hero_equipped_item_input(void) {
                  g_hero_h228770.anim_frame > 18.0f) ||
                 (g_hero_h228770.state.current == HERO_STATE_HIGH_JUMP && g_hero_h228770.unk450 == 3 &&
                  g_hero_h228770.anim_frame > 20.0f) ||
-                g_hero_h228770.state.current == HERO_STATE_ITEM_RELEASE_FALL || g_hero_h228770.state.current == 0x11) {
+                g_hero_h228770.state.current == HERO_STATE_ITEM_RELEASE_FALL ||
+                g_hero_h228770.state.current == HERO_STATE_WALL_JUMP) {
                 if (g_hero_h228770.state_timer > scale_ticks(0xA)) {
                     int t = scale_ticks(0xA);
 

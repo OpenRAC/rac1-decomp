@@ -582,7 +582,7 @@ void snow_plow_update(VehicleMoby *m) {
     }
 }
 extern char *eudora_mobys_b __asm__("D_L04_00160058") MACRO_ADDR;
-extern float floating_platform_ring_rotation_rate_degrees SDATA(D_L04_001619EC);
+extern float floating_platform_ring_rotation_rate_degrees SDATA(floating_platform_ring_rotation_rate_degrees);
 extern float g_frame_time_b __asm__("D_0015EE6C") MACRO_ADDR;
 extern float g_frame_scale_sq MACRO_ADDR;
 
@@ -1637,7 +1637,7 @@ typedef struct {
     unsigned char pad[0x454];
     unsigned char taken[0];
 } CollectFlags2BB8;
-extern CollectFlags2BB8 D_L04_001BB6C0_flags __asm__("D_L04_001BB6C0") NOT_SDA;
+extern CollectFlags2BB8 D_L04_001BB6C0 NOT_SDA;
 extern int level_completed_save_id_bits[];
 extern CollectMoby2BB8 *D_L04_00160058_pickups SDATA(D_L04_00160058);
 
@@ -1652,7 +1652,7 @@ void upper_door_update(CollectMoby2BB8 *m) {
             break;
         case 1:
             u = m->id;
-            if (D_L04_001BB6C0_flags.taken[(short)u] == 0 &&
+            if (l04_save_id_collection_state.taken[(short)u] == 0 &&
                 ((level_moby_killed[g_current_level_index][(short)u >> 5] >> (u & 0x1F)) & 1) == 0) {
                 int o = d->owner;
                 CollectMoby2BB8 *q;
@@ -2165,8 +2165,8 @@ void Moby1343Update(Moby *moby) {
     }
 }
 extern char eudora_coll_hit_normal[];
-extern float woodcut_debris_bounce_spin_min_degrees_gp SDATA(D_L04_00161E08);
-extern float woodcut_debris_bounce_spin_max_degrees_gp SDATA(D_L04_00161E0C);
+extern float woodcut_debris_bounce_spin_min_degrees_gp SDATA(woodcut_debris_bounce_spin_min_degrees_gp);
+extern float woodcut_debris_bounce_spin_max_degrees_gp SDATA(woodcut_debris_bounce_spin_max_degrees_gp);
 
 // Updates a bouncing moby: spins it, then in state 0 reflects its direction off a plane and in state 1 fades it out.
 typedef struct BounceData2E6558 {

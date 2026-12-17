@@ -38,6 +38,7 @@
 #include "overlays/shared/morphoray_chicken_and_drones.h"
 #include "overlays/shared/moby_drops_and_death.h"
 #include "core/libc/printf_rand.h"
+#include "structs/pad.h"
 extern unsigned short active_marker_id NOT_SDA;
 extern char gSpecialItems[];
 extern char g_hero[];
@@ -2722,7 +2723,7 @@ void Moby800Update(char *moby) {
             break;
     }
 }
-extern float challenge_layout_param SDATA(D_L16_00161D34);
+extern float challenge_layout_param SDATA(challenge_layout_param);
 
 // Store float to global (gp-relative)
 void challenge_set_layout_param(float f) {
@@ -3265,7 +3266,7 @@ void PathPickup_Update(char *moby) {
                 if (absolute_float(v70[1]) < 1.2f) {
                     prepare_taxi_departure_path(moby);
                     request_taxi_destination_help_message(moby);
-                    if ((pad0_pressed & 0x10) && kalebo3_help_message_selector == 8) {
+                    if ((pad0_pressed & PAD_TRIANGLE) && kalebo3_help_message_selector == 8) {
                         ((Moby *)moby)->state = 3;
                         m = FindMobyByDataId(moby, d->spawn_id);
                         if (m != 0) {
@@ -3545,9 +3546,9 @@ void transform_moby_table_entry_vectors(char *a) {
     }
 }
 extern float grindrail_gate_local_trigger_bounds[];
-extern int l16_grindrail_gate_command_duration_frames SDATA(D_L16_00161E98);
-extern int l16_grindrail_gate_glow_bright_color SDATA(D_L16_00161E9C);
-extern int l16_grindrail_gate_glow_dim_color SDATA(D_L16_00161EA0);
+extern int l16_grindrail_gate_command_duration_frames SDATA(l16_grindrail_gate_command_duration_frames);
+extern int l16_grindrail_gate_glow_bright_color SDATA(l16_grindrail_gate_glow_bright_color);
+extern int l16_grindrail_gate_glow_dim_color SDATA(l16_grindrail_gate_glow_dim_color);
 extern int FastTweenColor_v(float, int, int) __asm__("func_001FA8A8");
 extern int Moby_PlaySound_r2(int, int, void *) __asm__("func_0022ED80");
 
@@ -3602,9 +3603,9 @@ void grindrail_gate_update(unsigned char *m) {
     }
 }
 extern float bounds_trigger_box[];
-extern int l16_local_bounds_trigger_command_timeout_frames SDATA(D_L16_00161EA4);
-extern int l16_local_bounds_trigger_dim_glow_color SDATA(D_L16_00161EA8);
-extern int l16_local_bounds_trigger_bright_glow_color SDATA(D_L16_00161EAC);
+extern int l16_local_bounds_trigger_command_timeout_frames SDATA(l16_local_bounds_trigger_command_timeout_frames);
+extern int l16_local_bounds_trigger_dim_glow_color SDATA(l16_local_bounds_trigger_dim_glow_color);
+extern int l16_local_bounds_trigger_bright_glow_color SDATA(l16_local_bounds_trigger_bright_glow_color);
 extern int FastTweenColor_v(float, int, int) __asm__("func_001FA8A8");
 extern int Moby_PlaySound_r3(int, int, void *) __asm__("func_0022ED80");
 

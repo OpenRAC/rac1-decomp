@@ -432,9 +432,9 @@ extern int spark_scatter_second_frame_count_range_start SDATA(spark_scatter_seco
 extern int spark_scatter_second_frame_count_range_end SDATA(spark_scatter_second_frame_count_range_end);
 extern int spark_scatter_third_frame_count_range_start SDATA(spark_scatter_third_frame_count_range_start);
 extern int spark_scatter_third_frame_count_range_end SDATA(spark_scatter_third_frame_count_range_end);
-extern int l12_spark_scatter_start_color SDATA(D_L12_00161944);
-extern int l12_spark_scatter_end_color SDATA(D_L12_00161948);
-extern int l12_spark_scatter_table_index_and_mode SDATA(D_L12_0016194C);
+extern int l12_spark_scatter_start_color SDATA(l12_spark_scatter_start_color);
+extern int l12_spark_scatter_end_color SDATA(l12_spark_scatter_end_color);
+extern int l12_spark_scatter_table_index_and_mode SDATA(l12_spark_scatter_table_index_and_mode);
 
 extern int truncate_float_to_s32_r(float) __asm__("func_001FA898");
 
@@ -560,7 +560,7 @@ extern int IsFrameWithinWindow_r(char *, float) __asm__("func_00215B18");
 
 extern int CarriedMobyUpdate(void *, void *);
 
-extern void SetDeathBits_r(void *, int, int) __asm__("func_L00_002584A8");
+extern void SetDeathBits(void *, int, int);
 
 extern void TrollSpawnBurst_r(void *) __asm__("func_L12_002E43A8");
 
@@ -897,11 +897,11 @@ void hoven_anklebiter_update(Moby *m) {
             hit = step_moby_motion(m, d->fall);
             if ((hit & 0x40) || (compute_interpolated_record_value(m) > 37.0f && m->seq == m->prev_seq)) {
                 m->anim_speed = 0.0f;
-                SetDeathBits_r(m, 0, -1);
+                SetDeathBits(m, 0, -1);
                 m->state = 15;
                 m->flags |= 8;
             } else if (m->pos.z < 10.0f) {
-                SetDeathBits_r(m, 0, -1);
+                SetDeathBits(m, 0, -1);
                 {
                     DeleteMoby(m);
                     return;
@@ -969,25 +969,25 @@ int move_hoven_anklebiter_toward_heading(char *moby, float target) {
     }
     return r;
 }
-extern int l12_anklebiter_spark_burst_count SDATA(D_L12_001618BC);
-extern int l12_anklebiter_sparks_per_burst SDATA(D_L12_001618C0);
-extern float l12_anklebiter_spark_burst_origin_jitter SDATA(D_L12_001618C4);
-extern float l12_anklebiter_spark_position_jitter SDATA(D_L12_001618C8);
-extern float l12_anklebiter_spark_velocity_jitter_scale SDATA(D_L12_001618CC);
-extern float l12_anklebiter_spark_horizontal_speed_range_start SDATA(D_L12_001618D0);
-extern float l12_anklebiter_spark_horizontal_speed_range_end SDATA(D_L12_001618D4);
-extern float l12_anklebiter_spark_vertical_speed_range_start SDATA(D_L12_001618D8);
-extern float l12_anklebiter_spark_vertical_speed_range_end SDATA(D_L12_001618DC);
-extern float l12_anklebiter_spark_downward_velocity_scale SDATA(D_L12_001618E0);
+extern int l12_anklebiter_spark_burst_count SDATA(l12_anklebiter_spark_burst_count);
+extern int l12_anklebiter_sparks_per_burst SDATA(l12_anklebiter_sparks_per_burst);
+extern float l12_anklebiter_spark_burst_origin_jitter SDATA(l12_anklebiter_spark_burst_origin_jitter);
+extern float l12_anklebiter_spark_position_jitter SDATA(l12_anklebiter_spark_position_jitter);
+extern float l12_anklebiter_spark_velocity_jitter_scale SDATA(l12_anklebiter_spark_velocity_jitter_scale);
+extern float l12_anklebiter_spark_horizontal_speed_range_start SDATA(l12_anklebiter_spark_horizontal_speed_range_start);
+extern float l12_anklebiter_spark_horizontal_speed_range_end SDATA(l12_anklebiter_spark_horizontal_speed_range_end);
+extern float l12_anklebiter_spark_vertical_speed_range_start SDATA(l12_anklebiter_spark_vertical_speed_range_start);
+extern float l12_anklebiter_spark_vertical_speed_range_end SDATA(l12_anklebiter_spark_vertical_speed_range_end);
+extern float l12_anklebiter_spark_downward_velocity_scale SDATA(l12_anklebiter_spark_downward_velocity_scale);
 extern float hoven_troll_burst_start_size SDATA(hoven_troll_burst_start_size);
 extern float hoven_troll_burst_end_size SDATA(hoven_troll_burst_end_size);
-extern int l12_anklebiter_spark_start_color_range_start SDATA(D_L12_001618EC);
-extern int l12_anklebiter_spark_end_color_range_start SDATA(D_L12_001618F0);
-extern int l12_anklebiter_spark_start_color_range_end SDATA(D_L12_001618F4);
-extern int l12_anklebiter_spark_end_color_range_end SDATA(D_L12_001618F8);
-extern int l12_anklebiter_spark_life_frames SDATA(D_L12_001618FC);
-extern int l12_anklebiter_spark_fade_frames SDATA(D_L12_00161900);
-extern int l12_anklebiter_spark_random_time_base SDATA(D_L12_00161904);
+extern int l12_anklebiter_spark_start_color_range_start SDATA(l12_anklebiter_spark_start_color_range_start);
+extern int l12_anklebiter_spark_end_color_range_start SDATA(l12_anklebiter_spark_end_color_range_start);
+extern int l12_anklebiter_spark_start_color_range_end SDATA(l12_anklebiter_spark_start_color_range_end);
+extern int l12_anklebiter_spark_end_color_range_end SDATA(l12_anklebiter_spark_end_color_range_end);
+extern int l12_anklebiter_spark_life_frames SDATA(l12_anklebiter_spark_life_frames);
+extern int l12_anklebiter_spark_fade_frames SDATA(l12_anklebiter_spark_fade_frames);
+extern int l12_anklebiter_spark_random_time_base SDATA(l12_anklebiter_spark_random_time_base);
 
 /* Level 12 hoven: spawns a burst of particles around the moby (port of emit_moby_particles's shape). */
 void spawn_hoven_anklebiter_death_sparks(struct Moby *mp) {

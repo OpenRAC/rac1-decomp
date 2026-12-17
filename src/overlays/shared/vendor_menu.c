@@ -492,7 +492,7 @@ typedef struct {
 extern s32 vendor_exit_cutscene_ids_by_item[];
 extern Vendor_29a6b0 vendor_menu_r3 __asm__("D_L00_001CA7C0");
 extern s32 level_white_fade_level SDATA(level_white_fade_level);
-extern s32 vendor_exit_cutscene_local_offset_gp SDATA(D_L00_001611B0);
+extern s32 vendor_exit_cutscene_local_offset_gp SDATA(vendor_exit_cutscene_local_offset_gp);
 struct S16_29ad08 {
     char pad[0x5A];
     s16 mode;
@@ -567,7 +567,7 @@ void start_vendor_exit_cutscene(void) {
 }
 extern short vendor_exit_hero_local_offset_gp;
 
-/* The 0x28-byte record at D_L00_001CA7C0: the actor it follows is at +0x28. */
+/* The 0x28-byte record at vendor_menu: the actor it follows is at +0x28. */
 typedef struct VendorExitActor {
     u8 pad_00[0x10];
     Vec4f pos; /* 0x10: position, added to the spawn point */
@@ -1338,19 +1338,19 @@ void func_L00_0029D988_r(void) {
         case 0:
         case 2:
             if (vendor_menu_r.f40 == 0 || vendor_menu_r.state == 2) {
-                if ((((upd_d.flags & (2)) || ((upd_d.flags & 0x10) && (*(s32 *)pad0_pressed & 0x200))))) {
+                if ((((upd_d.flags & (2)) || ((upd_d.flags & 0x10) && (*(s32 *)pad0_pressed & PAD_L3))))) {
                     d_00299108();
                 }
-                if ((((upd_d.flags & (2)) || ((upd_d.flags & 0x10) && (*(s32 *)pad0_pressed & 0x200))))) {
+                if ((((upd_d.flags & (2)) || ((upd_d.flags & 0x10) && (*(s32 *)pad0_pressed & PAD_L3))))) {
                     d_update_visible();
                     d_0022dc50();
                 }
                 d_timing(t0_d, 3);
-                if ((((upd_d.flags & (1)) || ((upd_d.flags & 0x10) && (*(s32 *)pad0_pressed & 0x200))))) {
+                if ((((upd_d.flags & (1)) || ((upd_d.flags & 0x10) && (*(s32 *)pad0_pressed & PAD_L3))))) {
                     d_002070d0();
                 }
                 d_timing(t1_d, 7);
-                if ((((upd_d.flags & (4)) || ((upd_d.flags & 0x10) && (*(s32 *)pad0_pressed & 0x200))))) {
+                if ((((upd_d.flags & (4)) || ((upd_d.flags & 0x10) && (*(s32 *)pad0_pressed & PAD_L3))))) {
                     d_00217b88();
                 }
                 d_timing(t2_d, 5);
@@ -1407,7 +1407,7 @@ void func_L00_0029D988_r(void) {
                 d_eaa30(&vendor_menu_r.f70);
             }
             d_00201a28();
-            if ((((upd_d.flags & (2)) || ((upd_d.flags & 0x10) && (*(s32 *)pad0_pressed & 0x200))))) {
+            if ((((upd_d.flags & (2)) || ((upd_d.flags & 0x10) && (*(s32 *)pad0_pressed & PAD_L3))))) {
                 d_00297e70();
             }
             break;

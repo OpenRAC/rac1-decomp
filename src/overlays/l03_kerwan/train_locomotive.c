@@ -155,7 +155,7 @@ struct RobotDogVars {
 };
 typedef int Q_293720 __attribute__((mode(TI)));
 extern char *kerwan_mobys_t __asm__("D_L03_00160058") MACRO_ADDR;
-extern float metropolis_train_carriage_spacing SDATA(D_L03_001613F0);
+extern float metropolis_train_carriage_spacing SDATA(metropolis_train_carriage_spacing);
 
 /* Places a train: puts the engine at `at` facing ang (offset back by its length), then lays each linked
  * car behind the previous one along ang, updating their motion deltas, and enables the coupling moby. */

@@ -568,8 +568,8 @@ extern char jet_camera47[];
 extern float starfighter_light_offset[] MACRO_ADDR;
 extern char level13_point_light_slots[];
 extern short dialogue_playback_phase NOT_SDA;
-extern int l13_starfighter_owner_unavailable_voice_line_index SDATA(D_L13_001619E0);
-extern int l13_starfighter_boss_start_counter SDATA(D_L13_001619E4);
+extern int l13_starfighter_owner_unavailable_voice_line_index SDATA(l13_starfighter_owner_unavailable_voice_line_index);
+extern int l13_starfighter_boss_start_counter SDATA(l13_starfighter_boss_start_counter);
 
 typedef struct SoundVoice {
     u8 pad_00[0x74];
@@ -1847,8 +1847,8 @@ typedef struct {
     L13Vec_p matrix;
 } L13Hit_p;
 #define D_L13_00174140_p (*(L13Hit_p *)D_L13_001741C0)
-extern void update_attached_rocket_v(struct Moby *moby) __asm__("func_L13_00306EF0");
-#define func_L13_00306EF0_r update_attached_rocket_v
+extern void attached_rocket_update(struct Moby *moby);
+#define func_L13_00306EF0_r attached_rocket_update
 struct L1300306EF0RVars {
     u8 pad_00[0x10];
     Vec4 unk_10;
@@ -3194,20 +3194,20 @@ void update_gemlik_trail(Moby *m) {
 
 extern int gemlik_trail_spark_lower SDATA(gemlik_trail_spark_lower);
 extern int gemlik_trail_spark_upper SDATA(gemlik_trail_spark_upper);
-extern float point_spark_first_vector_w SDATA(D_L13_00161F48);
-extern float point_spark_second_vector_w SDATA(D_L13_00161F4C);
-extern float point_spark_frame_count_range_start SDATA(D_L13_00161F50);
-extern float point_spark_frame_count_range_end SDATA(D_L13_00161F54);
-extern float point_spark_second_frame_count_range_start SDATA(D_L13_00161F58);
-extern float point_spark_second_frame_count_range_end SDATA(D_L13_00161F5C);
-extern float point_spark_third_frame_count_range_start SDATA(D_L13_00161F60);
-extern float point_spark_third_frame_count_range_end SDATA(D_L13_00161F64);
-extern float point_spark_xy_multiplier_range_start SDATA(D_L13_00161F68);
-extern float point_spark_xy_multiplier_range_end SDATA(D_L13_00161F6C);
-extern float point_spark_z_range_start SDATA(D_L13_00161F70);
-extern float point_spark_z_range_end SDATA(D_L13_00161F74);
-extern float point_spark_spawn_random_threshold SDATA(D_L13_00161F78);
-extern int l13_point_spark_table_index_and_flags SDATA(D_L13_00161F7C);
+extern float point_spark_first_vector_w SDATA(point_spark_first_vector_w);
+extern float point_spark_second_vector_w SDATA(point_spark_second_vector_w);
+extern float point_spark_frame_count_range_start SDATA(point_spark_frame_count_range_start);
+extern float point_spark_frame_count_range_end SDATA(point_spark_frame_count_range_end);
+extern float point_spark_second_frame_count_range_start SDATA(point_spark_second_frame_count_range_start);
+extern float point_spark_second_frame_count_range_end SDATA(point_spark_second_frame_count_range_end);
+extern float point_spark_third_frame_count_range_start SDATA(point_spark_third_frame_count_range_start);
+extern float point_spark_third_frame_count_range_end SDATA(point_spark_third_frame_count_range_end);
+extern float point_spark_xy_multiplier_range_start SDATA(point_spark_xy_multiplier_range_start);
+extern float point_spark_xy_multiplier_range_end SDATA(point_spark_xy_multiplier_range_end);
+extern float point_spark_z_range_start SDATA(point_spark_z_range_start);
+extern float point_spark_z_range_end SDATA(point_spark_z_range_end);
+extern float point_spark_spawn_random_threshold SDATA(point_spark_spawn_random_threshold);
+extern int l13_point_spark_table_index_and_flags SDATA(l13_point_spark_table_index_and_flags);
 
 /* spawns particles for each active entry of the moby's 16-slot table */
 void spawn_point_table_sparks(char *moby) {
@@ -3293,7 +3293,7 @@ extern float gemlik_pool_draw_param_48 MACRO_ADDR;
 extern void *l13_gemlik_pool_tiles MACRO_ADDR;
 extern void *l13_gemlik_pool_binding_records MACRO_ADDR;
 extern int gemlik_pool_tile_count MACRO_ADDR;
-extern int gemlik_pool_override_tile_index SDATA(D_L13_00161F80);
+extern int gemlik_pool_override_tile_index SDATA(gemlik_pool_override_tile_index);
 extern unsigned short gemlik_pool_override_tile_visible_subtiles;
 
 extern void RippleDisturb_v(float, float, float, float, void *, int, int) __asm__("func_L00_002A5158");

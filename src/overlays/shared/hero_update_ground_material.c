@@ -1600,7 +1600,7 @@ void select_hero_locomotion_state(void) {
     b = (char *)&g_hero;
     ((struct Hero *)b)->unk2284 = 0;
     stick_target_v(0, 1.0f);
-    if (pad_held & 0xA) {
+    if (pad_held & (PAD_R2 | PAD_R1)) {
         l01_hero_set_state(4, 0);
         set_hero_animation(0xD, 2, -2.0f);
         hero_queue_sequence(3, 0x12);

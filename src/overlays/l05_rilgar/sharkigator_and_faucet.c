@@ -243,7 +243,7 @@ extern void spawn_sharkigator_surface_effects(char *moby);
 extern void spawn_sharkigator_splash_effects(int unused, char *p);
 
 extern char l05_camera[];
-extern float l05_sharkigator_position_offset_distance SDATA(D_L05_00161450);
+extern float l05_sharkigator_position_offset_distance SDATA(l05_sharkigator_position_offset_distance);
 extern float hero_clip_volume_bounds[4] MACRO_ADDR;
 extern float g_frame_time MACRO_ADDR;
 extern float g_frame_time_sq MACRO_ADDR;
@@ -255,8 +255,6 @@ static inline short pick_2D28D0(int c) {
         return 600;
     return 180;
 }
-
-struct RilgarSharkigatorUpdateVars {};
 
 /* State 3 follows Lombyte's project (sharkigator_update): repeated join statements and the no-op moby++/moby-- give retail's schedule. */
 void rilgar_sharkigator_update(char *moby) {
@@ -807,7 +805,7 @@ extern void libc_memset(void *, int, int);
 extern unsigned char gCheats[] MACRO_ADDR;
 extern short l05_scenery_ship_trail_segment_limit;
 extern short l05_scenery_ship_trail_callback_disabled;
-extern int l05_scenery_ship_trail_ribbon_draw_disabled SDATA(D_L05_001614B4);
+extern int l05_scenery_ship_trail_ribbon_draw_disabled SDATA(l05_scenery_ship_trail_ribbon_draw_disabled);
 extern short l05_scenery_ship_trail_blend_a_selector;
 extern short l05_scenery_ship_trail_blend_b_selector;
 extern short l05_scenery_ship_trail_blend_c_selector;
@@ -1084,8 +1082,8 @@ extern float extermibot_spark_facing_vector_w_gp SDATA(extermibot_spark_facing_v
 extern float extermibot_spark_random_vector_w_gp SDATA(extermibot_spark_random_vector_w_gp);
 extern float extermibot_spark_random_z_scale_gp SDATA(extermibot_spark_random_z_scale_gp);
 extern float extermibot_spark_lifetime_min_frames_gp SDATA(extermibot_spark_lifetime_min_frames_gp);
-extern float extermibot_spark_paired_frame_count_min_gp SDATA(D_L05_00161B70);
-extern float l05_extermibot_spark_timing_min_frames SDATA(D_L05_00161B74);
+extern float extermibot_spark_paired_frame_count_min_gp SDATA(extermibot_spark_paired_frame_count_min_gp);
+extern float l05_extermibot_spark_timing_min_frames SDATA(l05_extermibot_spark_timing_min_frames);
 extern int extermibot_primary_spark_initial_color_gp SDATA(extermibot_primary_spark_initial_color_gp);
 extern int extermibot_primary_spark_paired_color_gp SDATA(extermibot_primary_spark_paired_color_gp);
 extern int extermibot_secondary_spark_initial_color_gp SDATA(extermibot_secondary_spark_initial_color_gp);
@@ -1940,7 +1938,8 @@ extern float extermitank_spray_end_speed SDATA(extermitank_spray_end_speed);
 extern float extermitank_tracked_particle_vector_b_z_scale_gp SDATA(extermitank_tracked_particle_vector_b_z_scale_gp);
 extern float extermitank_tracked_particle_lifetime_base_frames_gp
     SDATA(extermitank_tracked_particle_lifetime_base_frames_gp);
-extern float l05_extermitank_tracked_particle_paired_frame_count_base_gp SDATA(D_L05_00161BD8);
+extern float l05_extermitank_tracked_particle_paired_frame_count_base_gp
+    SDATA(l05_extermitank_tracked_particle_paired_frame_count_base_gp);
 extern float extermitank_spray_time_c SDATA(extermitank_spray_time_c);
 extern int extermitank_tracked_particle_color_a_gp SDATA(extermitank_tracked_particle_color_a_gp);
 extern int extermitank_tracked_particle_color_b_gp SDATA(extermitank_tracked_particle_color_b_gp);
@@ -1956,7 +1955,8 @@ extern float extermitank_secondary_particle_vector_b_z_scale_gp
     SDATA(extermitank_secondary_particle_vector_b_z_scale_gp);
 extern float extermitank_secondary_particle_lifetime_base_frames_gp
     SDATA(extermitank_secondary_particle_lifetime_base_frames_gp);
-extern float l05_extermitank_secondary_particle_paired_frame_count_base_gp SDATA(D_L05_00161C08);
+extern float l05_extermitank_secondary_particle_paired_frame_count_base_gp
+    SDATA(l05_extermitank_secondary_particle_paired_frame_count_base_gp);
 extern float extermitank_spray2_time_c SDATA(extermitank_spray2_time_c);
 extern int extermitank_secondary_particle_color_a_gp SDATA(extermitank_secondary_particle_color_a_gp);
 extern int extermitank_secondary_particle_color_b_gp SDATA(extermitank_secondary_particle_color_b_gp);
@@ -2256,7 +2256,7 @@ typedef struct {
 
 extern int Moby_PlaySound_r2(int, int, void *) __asm__("func_0022ED80");
 
-extern int l05_extermitank_removal_base_frames SDATA(D_L05_00161C34);
+extern int l05_extermitank_removal_base_frames SDATA(l05_extermitank_removal_base_frames);
 extern float extermitank_tread_speed_ref SDATA(extermitank_tread_speed_ref);
 extern float extermitank_tread_turn_scale SDATA(extermitank_tread_turn_scale);
 

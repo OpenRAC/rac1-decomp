@@ -1,3 +1,10 @@
+/*
+ * The executable's cameras: picking the current one, blending between two, shake and the underwater test.
+ * Each level has its own copy of part of this file. Map: docs/game/camera.md.
+ *
+ * camera.cpp in the original source; text 0x1EC038-0x1EDFF8. Name and boundary from the NTSC split of this game,
+ * mapped to PAL by matching function sizes (docs/history/decomp-progress.md). Compiled as C for now.
+ */
 #include "common.h"
 #include "structs/vector.h"
 #include "callees.h"
@@ -16,38 +23,27 @@
 #include "asm_functions/executable.h"
 #include "game/moby/mobyfunc.h"
 #include "game/system/stub.h"
-
-/*
- * camera.cpp in the original source; text 0x1EC038-0x1EDFF8.
- * Name and boundary from the NTSC split of this game, mapped to PAL by matching function
- * sizes -- see docs/history/decomp-progress.md. Compiled as C for now.
- */
+#include "enums/hero_state.h"
 
 /* The camera block and the debug free camera (include/structs/camera.h). */
 extern CameraSystem gCamera;
 extern DebugFreeCam occl_cam_state;
 
-/* Same signature as the declaration further down this file; duplicate
-   identical declarations are legal and avoid a signature clash. */
-
 extern Camera backup_cam;
 extern char gCamBackupState[];
 
-/* BackupCurrentCam: copies the current camera and its 0x280-byte state buffer
-   to backup_cam / gCamBackupState. */
+/* Keeps a copy of the current camera and its state. */
 void BackupCurrentCam(void) {
-    FastMemCopy(&backup_cam, gCamera.current, 0xA0);
-    FastMemCopy(gCamBackupState, gCamBackupState - 0x500, 0x280); /* from gCamCurState */
+    FastMemCopy(&backup_cam, gCamera.current, sizeof(Camera));
+    /* The current state buffer sits two buffers before the backup. */
+    FastMemCopy(gCamBackupState, gCamBackupState - 2 * CAMERA_STATE_SIZE, CAMERA_STATE_SIZE);
     backup_cam.state_buf = gCamBackupState;
 }
 
 extern int cam_post_upd_routine_cnt MACRO_ADDR;
 extern void (*gCamPostUpdFuncs[])(void);
 
-/* ExecuteCamPostUpdFuncs: runs the cam_post_upd_routine_cnt callbacks queued in
-   gCamPostUpdFuncs, then empties the queue. */
-/* cam_post_upd_routine_cnt as MACRO_ADDR removes the hoisted address register (frame
-   0x30); a plain indexed loop. */
+/* Runs the callbacks queued for after the camera update, then empties the queue. */
 void ExecuteCamPostUpdFuncs(void) {
     int i;
 
@@ -57,17 +53,11 @@ void ExecuteCamPostUpdFuncs(void) {
     cam_post_upd_routine_cnt = 0;
 }
 
-/* Not a standalone function: no `jr $31` -- dead-value computation
-   (`$v0 = 0` twice with intervening nops) then a store, falling through
-   to whatever follows. Same fallthrough-fragment category as
-   func_00113AD8 in core_text. */
+/* Leftover code with no return; nothing calls it. */
 LINKER_REMNANT("asm/remnants/text", func_001EC108);
 
-/* Cam_InterpValues(from, to, vel, stiffness, damping, max): steps *vel
-   toward to - from (a damped spring: stiffness * diff - damping * vel),
-   clamps it to +-max and to +-absolute_float(to - from), and returns
-   from + *vel. The nop between the first compare and its bc1f is ps2eeas's
-   (tools/ps2eeas_nops.py). */
+/* Moves from one step toward to, like a damped spring whose speed is kept in *vel. max limits the speed; 0 is no
+   limit. */
 float Cam_InterpValues(float from, float to, float *vel, float stiffness, float damping, float max) {
     float diff = to - from;
     float v = *vel;
@@ -81,6 +71,7 @@ float Cam_InterpValues(float from, float to, float *vel, float stiffness, float 
             *vel = -max;
         }
     }
+    /* Never step past the target. */
     if (absolute_float(diff) < *vel) {
         *vel = absolute_float(diff);
     } else if (-absolute_float(diff) > *vel) {
@@ -89,18 +80,14 @@ float Cam_InterpValues(float from, float to, float *vel, float stiffness, float 
     return from + *vel;
 }
 
-/* Not a standalone function: single `addiu $sp,$sp,0x50`, no `jr $31` --
-   fallthrough fragment, same category as func_00113AD8 in core_text. */
+/* Leftover code with no return; nothing calls it. */
 LINKER_REMNANT("asm/remnants/text", func_001EC208);
 
-/* Camera_handleCollWithHero: spawns (via noop_callback_l) or deletes the
-   moby kept at follow.hero_coll_moby, depending on the camera's id: camera
-   id 0 keeps the hero collision moby, any other id deletes it. The `== 0`
-   arm comes first, and DeleteMoby takes the moby as its argument. */
+/* Keeps the hero collision moby alive only while the camera behind the hero is current. */
 void Camera_handleCollWithHero(Camera *cam) {
     CameraFollow *f = &gCamera.follow;
 
-    if (cam->id == 0) {
+    if (cam->id == CAMERA_ID_BEHIND_HERO) {
         if (f->hero_coll_moby == 0) {
             f->hero_coll_moby = (struct Moby *)noop_callback_l((char *)f - 0x50); /* &gCamera.pos */
         }
@@ -112,18 +99,10 @@ void Camera_handleCollWithHero(Camera *cam) {
     }
 }
 
-/* 0x14-byte camera-type records (camera_types), indexed by Camera.type (+0x8C).
-   Declared as a real struct array, not `char[]` + byte offset: the two
-   forms are not codegen-equivalent here. Retail emits `addu $2,$2,$3`
-   (base, index); a char-pointer form emits `addu $2,$3,$2` (index,
-   base) and no amount of reordering the C addition changes it, because
-   GCC canonicalises the PLUS before operand order is chosen. Indexing
-   a typed array puts the base first. See Camera_runSetupToNewCam/Camera_Exit. */
+/* Indexed by Camera.type. It has to be a typed array: a char pointer plus an offset swaps the operands of an add. */
 extern CameraType camera_types[];
 
-/* Camera_runSetupToNewCam: calls the camera type's activate hook
-   (camera_types[cam->type]); the typed-array index is what puts the table
-   base first in the addu. */
+/* Tells a camera that it is now the current one. */
 void Camera_runSetupToNewCam(Camera *cam) {
     void (*fn)(Camera *) = camera_types[cam->type].activate;
     if (fn != 0) {
@@ -138,10 +117,8 @@ extern u8 gCamPrevState[];
 extern s32 truncate_float_to_s32(f32 transition_duration);
 
 /* Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py: src/textbin/fun_001ebf10.c, switch_active_camera_record. */
-/* Switches the active camera to next_camera. The blend comes from the old
-   camera's transition_state and the new one's info->blend_kind (1 eased,
-   5 orbit, 3 and 6 hand-off); it is installed in gCamera.blend, then the
-   state buffers are swapped and the new camera is activated. */
+/* Makes next_camera the current one. How the view gets there depends on how the old camera lets go
+   (transition_state) and on what the new one asks for (blend_kind). */
 void switch_active_camera_record(Camera *next_camera) {
 
     Camera *previous_camera;
@@ -160,12 +137,14 @@ void switch_active_camera_record(Camera *next_camera) {
     if (info != 0) {
         blend_kind = info->blend_kind;
     }
-    if (previous_transition_state == 4) {
+    if (previous_transition_state == CAMERA_TRANSITION_CUT) {
         next_camera->hard_cut = 1;
-    } else if (previous_transition_state == 2 || blend_kind == 1 || blend_kind == 5) {
-        if (blend_kind == 1) {
+    } else if (previous_transition_state == CAMERA_TRANSITION_BLEND || blend_kind == CAMERA_SWITCH_LERP ||
+               blend_kind == CAMERA_SWITCH_ORBIT) {
+        /* A camera released with no switch kind of its own keeps the last blend settings. */
+        if (blend_kind == CAMERA_SWITCH_LERP) {
             mode_one_duration = next_camera->blend_time;
-            gCamera.blend.next_kind = 0;
+            gCamera.blend.next_kind = CAM_BLEND_LERP;
             if (mode_one_duration > 0.0f) {
                 gCamera.blend.lerp.pos_rate_cfg = mode_one_duration;
                 gCamera.blend.lerp.rot_rate_cfg = mode_one_duration;
@@ -173,29 +152,33 @@ void switch_active_camera_record(Camera *next_camera) {
                 gCamera.blend.lerp.pos_rate_cfg = 0.018f;
                 gCamera.blend.lerp.rot_rate_cfg = 0.018f;
             }
-        } else if (blend_kind == 5) {
+        } else if (blend_kind == CAMERA_SWITCH_ORBIT) {
             transition_duration = next_camera->blend_time;
-            gCamera.blend.next_kind = 2;
+            gCamera.blend.next_kind = CAM_BLEND_ORBIT_HERO;
             if (transition_duration > 0.0f) {
                 gCamera.blend.orbit.frames = truncate_float_to_s32(transition_duration);
             } else {
                 gCamera.blend.orbit.frames = 40;
             }
         }
-        if (gCamera.blend.phase == 0) {
-            gCamera.blend.phase = 1;
+        if (gCamera.blend.phase == CAM_BLEND_NONE) {
+            gCamera.blend.phase = CAM_BLEND_START;
         } else {
-            gCamera.blend.phase = 2;
+            gCamera.blend.phase = CAM_BLEND_RESTART;
         }
-    } else if (previous_transition_state == 3 || previous_transition_state == 5 || blend_kind == 3 || blend_kind == 6) {
+    } else if (previous_transition_state == CAMERA_TRANSITION_HANDOFF ||
+               previous_transition_state == CAMERA_TRANSITION_HANDOFF_LERP || blend_kind == CAMERA_SWITCH_HANDOFF ||
+               blend_kind == CAMERA_SWITCH_HANDOFF_LERP) {
+        /* The new camera starts from the old one's view, then moves by its own rules. */
         qcopy(&next_camera->pos, &previous_camera->pos);
         qcopy(&next_camera->basis[0], &previous_camera->basis[0]);
         qcopy(&next_camera->basis[1], &previous_camera->basis[1]);
         qcopy(&next_camera->basis[2], &previous_camera->basis[2]);
         next_camera->handoff_state = 2;
-        if (previous_camera->transition_state == 5 || blend_kind == 6) {
+        if (previous_camera->transition_state == CAMERA_TRANSITION_HANDOFF_LERP ||
+            blend_kind == CAMERA_SWITCH_HANDOFF_LERP) {
             handoff_duration = next_camera->blend_time;
-            gCamera.blend.next_kind = 0;
+            gCamera.blend.next_kind = CAM_BLEND_LERP;
             if (handoff_duration > 0.0f) {
                 gCamera.blend.lerp.pos_rate_cfg = handoff_duration;
                 gCamera.blend.lerp.rot_rate_cfg = handoff_duration;
@@ -207,29 +190,33 @@ void switch_active_camera_record(Camera *next_camera) {
                     gCamera.blend.lerp.rot_rate_cfg = 0.01f;
                 }
             }
-            if (gCamera.blend.phase == 0) {
-                gCamera.blend.phase = 1;
+            if (gCamera.blend.phase == CAM_BLEND_NONE) {
+                gCamera.blend.phase = CAM_BLEND_START;
             } else {
-                gCamera.blend.phase = 2;
+                gCamera.blend.phase = CAM_BLEND_RESTART;
             }
         }
     } else {
         next_camera->hard_cut = 1;
     }
 
+    /*
+     * There are two state buffers: the current camera's and, right after it, the previous one's.
+     * The old state moves over before the new camera's activate hook writes its own.
+     */
     position = &next_camera->pos;
-    previous_camera->transition_state = 0;
+    previous_camera->transition_state = CAMERA_TRANSITION_NONE;
     previous_camera->handoff_state = 0;
     previous_camera->hard_cut = 0;
     gCamera.previous = previous_camera;
-    FastMemCopy(gCamPrevState, gCamPrevState - 0x280, 0x280);
+    FastMemCopy(gCamPrevState, gCamPrevState - CAMERA_STATE_SIZE, CAMERA_STATE_SIZE);
     gCamera.previous->state_buf = gCamPrevState;
     gCamera.current = next_camera;
-    next_camera->state_buf = gCamPrevState - 0x280;
+    next_camera->state_buf = gCamPrevState - CAMERA_STATE_SIZE;
     gCamera.frames = 0;
     Camera_runSetupToNewCam(next_camera);
     BackupCurrentCam();
-    /* The activate hook runs before the debug free camera flag is read; prev_pos is updated either way. */
+    /* The debug free camera owns the view while it is on. */
     if (occl_cam_state.active == 0) {
         qcopy(&gCamera.pos, &next_camera->pos);
     }
@@ -241,31 +228,23 @@ void switch_active_camera_record(Camera *next_camera) {
 
 typedef struct {
     char unk_00[0x10];
-    int unk10;
+    int rail_spline; /* 0x10: Hero.rail_spline of the rail this row belongs to */
     char unk14[8];
     int unk1C;
-} CamRec20;
-extern CameraDef *gCameraDefs MACRO_ADDR;
-extern CamRec20 *cam_activation_rule7_table MACRO_ADDR;
+} CameraRailRow;
+extern CameraRailRow *cam_activation_rule7_table MACRO_ADDR;
 extern char g_hero[];
 extern char hero_pos[];
 
-/* Camera_ActivationCheckPriority(cur, other): whether camera `cur` should
-   take over from `other`. An inactive camera (priority 0) never does; the
-   camera type's check hook (camera_types[cur->type].check) may decide first
-   (-1 no, 1 yes); otherwise the activation rule in cur->activation decides:
-   0 (and 1/2 once handoff_state is set) by priority, 4 while the hero is
-   inside the camera's clip volume, 7 by the hero's mode and the camera id.
-   Each case ends in `if (x) return 1;` falling out to the one shared
-   `return 0;`, which is what lets cross-jumping and reorg give retail's
-   branches; case 7's final test shares its `return 1` with the g < 0 exit
-   so its `$v0 = 1` is not hoisted above the load. */
+/* Whether cur should take over from other, the current camera. The camera's type may decide; if not, its activation
+   rule does. */
 int Camera_ActivationCheckPriority(Camera *cur, Camera *other) {
     unsigned char *state = (unsigned char *)&cur->activation; /* state[8] priority, state[9] handoff_state */
 
     if (cur->priority == 0) {
         return 0;
     }
+    /* The type's own check comes first; any other answer leaves it to the rule. */
     {
         int (*fn)(Camera *, Camera *) = camera_types[cur->type].check;
         if (fn != 0) {
@@ -278,13 +257,13 @@ int Camera_ActivationCheckPriority(Camera *cur, Camera *other) {
         }
     }
     switch (*(int *)state) {
-        case 1:
-        case 2:
+        case CAMERA_ACTIVATION_HANDOFF_GATED_PRIORITY:
+        case CAMERA_ACTIVATION_REQUIRE_HANDOFF_PRIORITY:
             if (state[9] == 0) { /* handoff_state */
                 return 0;
             }
-            /* fallthrough */
-        case 0:
+            /* fall through */
+        case CAMERA_ACTIVATION_BY_PRIORITY:
             if (other == 0) {
                 return 1;
             }
@@ -295,7 +274,7 @@ int Camera_ActivationCheckPriority(Camera *cur, Camera *other) {
                 return 1;
             }
             break;
-        case 4: {
+        case CAMERA_ACTIVATION_IN_CLIP_VOLUME: {
             CameraInfo *info = gCameraDefs[cur->def_index].info;
 
             if (other != 0 && other->transition_state == 0 && !(state[8] > other->priority)) {
@@ -306,7 +285,7 @@ int Camera_ActivationCheckPriority(Camera *cur, Camera *other) {
             }
             break;
         }
-        case 7: {
+        case CAMERA_ACTIVATION_MATCH_LISTENER_GROUP: {
             struct Hero *base = (struct Hero *)g_hero;
             short e = cur->id;
 
@@ -319,11 +298,13 @@ int Camera_ActivationCheckPriority(Camera *cur, Camera *other) {
             if (e != 3) {
                 return 1;
             }
+            /* Camera 3 follows a rail: it also has to be the rail the hero is on. */
             {
                 CameraDef *rec = &gCameraDefs[cur->def_index];
                 int g = rec->info->rule7_index;
 
-                if (g < 0 || (base->rail_spline == cam_activation_rule7_table[g].unk10 && base->rail_off_frames == 0)) {
+                if (g < 0 ||
+                    (base->rail_spline == cam_activation_rule7_table[g].rail_spline && base->rail_off_frames == 0)) {
                     return 1;
                 }
             }
@@ -334,8 +315,7 @@ int Camera_ActivationCheckPriority(Camera *cur, Camera *other) {
 }
 __asm__(".section .text\n\tnop\n");
 
-/* Camera_Exit: calls the camera type's exit hook (camera_types[cam->type].exit);
-   UpdateAllCameras calls it on the current camera first thing each frame. */
+/* Runs the exit hook of the camera's type. UpdateAllCameras calls it every frame, not only when a camera is left. */
 void Camera_Exit(Camera *cam) {
     void (*fn)(Camera *) = camera_types[cam->type].exit;
     if (fn != 0) {
@@ -345,22 +325,9 @@ void Camera_Exit(Camera *cam) {
 
 extern int camera_selectable_flags[];
 extern Camera camera_selection_records[];
-extern int Camera_ActivationCheckPriority(Camera *cur, Camera *other);
-extern void switch_active_camera_record(Camera *next_camera);
 
-/* UpdateAllCameras: the per-frame camera pass. Exits the current camera
-   (Camera_Exit), scans the 48 camera slots (camera_selectable_flags[i] != 0 = in
-   use, camera_selection_records[i] = the Camera record) and keeps whichever
-   Camera_ActivationCheckPriority prefers over the current one. If that
-   changed the camera, switch_active_camera_record switches to it. Then the new
-   camera's update hook (read before Camera_handleCollWithHero, as retail
-   does), a copy of its position into prev_pos, and the post-update queue.
-   Returns -1, which the one caller ignores.
-
-   The indexed loop is what gives retail's preheader: strength reduction
-   builds the two slot pointers in its order, and loop reversal makes the
-   count run down 47..0. Indexing the camera-type table by the typed
-   Camera.type member puts the base first in the addu. */
+/* Picks this frame's camera from the slots, switches to it if it changed, and updates it. Always returns -1; the one
+   caller ignores it. */
 int UpdateAllCameras(void) {
     Camera *cur = gCamera.current;
     int changed = 0;
@@ -369,7 +336,8 @@ int UpdateAllCameras(void) {
 
     Camera_Exit(cur);
 
-    for (i = 0; i < 0x30; i++) {
+    /* Each winner has to be beaten by the next one, so the slot order settles ties. */
+    for (i = 0; i < CAMERA_SLOT_COUNT; i++) {
         if (camera_selectable_flags[i] != 0) {
             rec = &camera_selection_records[i];
             if (rec != cur) {
@@ -405,10 +373,8 @@ int UpdateAllCameras(void) {
     return -1;
 }
 
-/* The camera's angles to a target: out[0] = signed yaw between dir0 and
-   (p0 - p1) off the axis, out[1] = signed pitch after rotating dir0 by
-   that yaw, out[2] = |p0 - p1|. A zero length becomes 0.0001 before the
-   acos. The two sign fixups are shaped differently, as in retail. */
+/* The way from p1 to p0 as yaw, pitch and distance (out[0..2]). dir0, dir1 and axis are the forward, side and up of
+   the frame the angles are measured in. */
 void compute_camera_angles(float *out, void *p0, void *p1, void *dir0, void *dir1, void *axis) {
     char diff[16];
     char proj[16];
@@ -427,9 +393,11 @@ void compute_camera_angles(float *out, void *p0, void *p1, void *dir0, void *dir
 
     d2 = FastVecDot(dir0, perp);
     lenPerp = FastVecLength(perp);
+    /* p0 is straight above or below p1: any yaw will do, but the division must not be by 0. */
     if (lenPerp == 0.0f) {
         lenPerp = 0.0001f;
     }
+    /* An arc cosine has no sign; the side vector tells left from right. 1.5707964 is a quarter turn. */
     angle1 = FastArcSin(d2 / lenPerp);
     a0 = 1.57079637f - angle1;
 
@@ -440,6 +408,7 @@ void compute_camera_angles(float *out, void *p0, void *p1, void *dir0, void *dir
     }
     out[0] = a0;
 
+    /* The pitch is measured from the forward vector turned by that yaw. */
     build_look_at_matrix(rotated, dir0, axis, a0);
     d4 = FastVecDot(rotated, diff);
     lenDiff = FastVecLength(diff);
@@ -459,11 +428,7 @@ void compute_camera_angles(float *out, void *p0, void *p1, void *dir0, void *dir
     out[2] = FastVecLength(diff);
 }
 
-/* capture_camera_orientation: the hero moby's axes go into blend.orbit.fwd
-   and blend.orbit.up, its yaw/pitch/distance to the hero into blend.orbit
-   (yaw, pitch, dist), and blend.orbit.rot is copied from saved_rot. The
-   builds three unit vectors from g_hero's +0x2080 pointer table
-   (+0xC0/+0xD0/+0xE0 offsets, re-read at each call as retail does). */
+/* Starts an orbit around the hero: keeps the hero's axes, and the yaw, pitch and distance the view has from there. */
 void capture_camera_orientation(void) {
     struct Hero *g = (struct Hero *)g_hero;
     CamBlend *r = &gCamera.blend;
@@ -471,9 +436,9 @@ void capture_camera_orientation(void) {
     char row1[16];
     char row2[16];
 
-    fast_vec_normalize(row0, *(char **)&g->moby + 0xC0, 1.0f);
-    fast_vec_normalize(row1, *(char **)&g->moby + 0xD0, 1.0f);
-    fast_vec_normalize(row2, *(char **)&g->moby + 0xE0, 1.0f);
+    fast_vec_normalize(row0, &g->moby->rot_row0, 1.0f);
+    fast_vec_normalize(row1, &g->moby->rot_row1, 1.0f);
+    fast_vec_normalize(row2, &g->moby->rot_row2, 1.0f);
 
     qcopy(&r->orbit.fwd, row0);
     qcopy(&r->orbit.up, row2);
@@ -485,44 +450,34 @@ void capture_camera_orientation(void) {
 
 extern char g_hero_platform_carry[];
 
-/* save_camera_vectors: with no blend running (kind 0), copies the
-   lerp position into orbit.pos and the lerp rotation into orbit.saved_rot;
-   for next_kind 2 the hero's platform movement (g_hero_platform_carry) is added to
-   orbit.pos first. Mirror of restore_camera_vectors. */
+/* Moves the view of a cut-short straight blend into the orbit fields, so that an orbit can go on from it. */
 void save_camera_vectors(void) {
     CamBlend *b = &gCamera.blend;
-    if (b->kind == 0) {
+    if (b->kind == CAM_BLEND_LERP) {
         qcopy(&b->orbit.pos, &b->lerp.pos);
-        if (b->next_kind == 2) {
+        /* An orbit around the hero has to move with the platform the hero stands on. */
+        if (b->next_kind == CAM_BLEND_ORBIT_HERO) {
             FastVecAdd(&b->orbit.pos, g_hero_platform_carry, &b->orbit.pos);
         }
         qcopy(&b->orbit.saved_rot, &b->lerp.rot);
     }
 }
 
-/* restore_camera_vectors: with a blend running (kind set), copies
-   orbit.pos and orbit.saved_rot back into lerp.pos and lerp.rot. */
+/* The other way round: moves the view of a cut-short orbit into the straight blend's fields. */
 void restore_camera_vectors(void) {
     CamBlend *b = &gCamera.blend;
-    if (b->kind != 0) {
+    if (b->kind != CAM_BLEND_LERP) {
         qcopy(&b->lerp.pos, &b->orbit.pos);
         qcopy(&b->lerp.rot, &b->orbit.saved_rot);
     }
 }
 
-/* The final mode store goes through this alias: written through
-   D_001872B0 itself, gcse keeps the entry's %hi alive in a saved register
-   across the calls, where retail rebuilds it. */
+/* gCamera.blend.phase under its own symbol: through the struct, the compiler keeps the address in a register across
+   the calls, and retail does not. */
 extern short cam_trans_state NOT_SDA;
 
-/* start_camera_blend(from): captures the blend source from the previous
-   camera and starts the blend (phase 3). When the phase is 1 or 2, the
-   sub-mode (next_kind) picks what is captured from it: 0 the lerp pair
-   (pos, rot), 2 the orbit pair and capture_camera_orientation's angles,
-   otherwise the hero's axes and compute_camera_angles's yaw/pitch/dist into
-   the orbit. Other phases restore through save_camera_vectors and
-   restore_camera_vectors. Then the phase becomes 3, kind takes
-   next_kind, and either the lerp resets or the orbit frame count advances. */
+/* Starts the blend the switch asked for. It keeps the view to leave: from, the previous camera, or the blend that was
+   still running. */
 void start_camera_blend(Camera *from) {
     CamBlend *r = &gCamera.blend;
     char local0[16];
@@ -530,42 +485,44 @@ void start_camera_blend(Camera *from) {
     char local2[16];
     unsigned char sub;
 
-    if (r->phase == 1) {
+    if (r->phase == CAM_BLEND_START) {
+        /* Nothing was blending, so the view to leave is the old camera's own. */
         sub = r->next_kind;
-        if (sub == 0) {
+        if (sub == CAM_BLEND_LERP) {
             qcopy(&r->lerp.pos, &from->pos);
             extract_matrix_rotation_quaternion(&r->lerp.rot, from);
-        } else if (sub == 2) {
+        } else if (sub == CAM_BLEND_ORBIT_HERO) {
             qcopy(&r->orbit.pos, &from->pos);
             extract_matrix_rotation_quaternion(&r->orbit.saved_rot, from);
             capture_camera_orientation();
         } else {
             struct Hero *g = (struct Hero *)g_hero;
 
-            fast_vec_normalize(local0, *(char **)&g->moby + 0xC0, 1.0f);
-            fast_vec_normalize(local1, *(char **)&g->moby + 0xD0, 1.0f);
-            fast_vec_normalize(local2, *(char **)&g->moby + 0xE0, 1.0f);
-            /* &gCamera.current->pos: the previous camera is the one the switch saved */
+            fast_vec_normalize(local0, &g->moby->rot_row0, 1.0f);
+            fast_vec_normalize(local1, &g->moby->rot_row1, 1.0f);
+            fast_vec_normalize(local2, &g->moby->rot_row2, 1.0f);
+            /* KEPT: r - 0xF0 is &gCamera.current, read through the blend pointer as retail does. */
             compute_camera_angles((float *)&r->orbit.yaw, &from->pos, &(*(Camera **)((char *)r - 0xF0))->pos, local0,
                                   local1, local2);
             extract_matrix_rotation_quaternion(&r->orbit.rot, from);
             qcopy(&r->orbit.saved_rot, &r->orbit.rot);
         }
     } else {
+        /* A blend was cut short: go on from where it got to, in the form the new kind needs. */
         sub = r->next_kind;
-        if (sub == 2) {
+        if (sub == CAM_BLEND_ORBIT_HERO) {
             save_camera_vectors();
             capture_camera_orientation();
-        } else if (sub == 1) {
+        } else if (sub == CAM_BLEND_ORBIT) {
             save_camera_vectors();
             qcopy(&r->orbit.rot, &r->orbit.saved_rot);
-        } else if (sub == 0) {
+        } else if (sub == CAM_BLEND_LERP) {
             restore_camera_vectors();
         }
     }
-    cam_trans_state = 3; /* blend.phase */
+    cam_trans_state = CAM_BLEND_RUNNING;
     r->kind = r->next_kind;
-    if (r->kind == 0) {
+    if (r->kind == CAM_BLEND_LERP) {
         CamBlendLerp *a = &r->lerp;
 
         a->pos_rate = a->pos_rate_cfg;
@@ -585,13 +542,8 @@ void start_camera_blend(Camera *from) {
 
 extern float frame_scale MACRO_ADDR;
 
-/* step_camera_blend(to, lerp): one step of the eased blend toward the target
-   camera. While the position (pos_t) or rotation (rot_t) blend has not
-   reached 1, it moves lerp.from_pos toward to's position by the eased factor,
-   copies that to gCamera.pos unless the debug free camera is active, slerps
-   the rotation from lerp.from_rot into lerp.rot and loads it as the view
-   matrix, then advances both blends by their rates times frame_scale, capped
-   at 1. Returns 1 once both are complete. */
+/* One frame of the straight blend toward camera to. Position and rotation run at their own rates; returns 1 once both
+   are done. */
 int step_camera_blend(Camera *to, CamBlendLerp *lerp) {
     float m[4];
     float q[16];
@@ -602,6 +554,7 @@ int step_camera_blend(Camera *to, CamBlendLerp *lerp) {
     if (lerp->pos_t == 1.0f && lerp->rot_t == 1.0f) {
         return 1;
     }
+    /* The start point rides along with the platform the hero stands on. */
     t = cosine_interpolate(0.0f, 1.0f, lerp->pos_t);
     FastVecAdd(&lerp->from_pos, g_hero_platform_carry, &lerp->from_pos);
     st = &occl_cam_state;
@@ -636,10 +589,8 @@ typedef struct {
     float v[4];
 } Vec;
 
-/* advance_alternate_camera_transition(cam, o): one orbit step of the switch blend.
-   Steps yaw, pitch and distance (o->yaw, o->pitch, o->dist) toward the target
-   orientation, rebuilds the orbit position and rotation and the camera basis
-   (gCamera.matrix), and returns 1 once the orbit's frames are used up.
+/* One frame of the orbit blend toward cam: turns yaw, pitch and distance a step closer and rebuilds the view from
+   them. Returns 1 once its frames are used up.
    Adapted from Lombyte's project (GPL-3.0) for PAL: src/gameplay/camera/fun_001eccd8.c, FUN_001eccd8. */
 int advance_alternate_camera_transition(Camera *cam, CamBlendOrbit *o) {
     Vec ang;
@@ -669,17 +620,18 @@ int advance_alternate_camera_transition(Camera *cam, CamBlendOrbit *o) {
         return 1;
     }
     step = 1.0f / cosine_interpolate(1.0f, (float)o->frames, (float)o->frames_left * o->inv_frames);
-    if (gCamera.blend.kind == 2) {
+    if (gCamera.blend.kind == CAM_BLEND_ORBIT_HERO) {
         qcopy(&target, hero_pos);
         qcopy(&fwd, &o->fwd);
         qcopy(&up, &o->up);
         FastVecCross(&side, &fwd, &up);
         compute_camera_angles(ang.v, &cam->pos, &target, &fwd, &side, &up);
     } else {
+        /* Around the new camera the goal is distance 0, half a turn from the hero's forward. */
         qcopy(&target, &cam->pos);
         g = (struct Hero *)g_hero;
-        fast_vec_normalize(&fwd, *(char **)&g->moby + 0xC0, 1.0f);
-        fast_vec_normalize(&up, *(char **)&g->moby + 0xE0, 1.0f);
+        fast_vec_normalize(&fwd, &g->moby->rot_row0, 1.0f);
+        fast_vec_normalize(&up, &g->moby->rot_row2, 1.0f);
         ang.v[2] = 0.0f;
         ang.v[1] = 0.0f;
         ang.v[0] = 3.1415927f;
@@ -698,6 +650,7 @@ int advance_alternate_camera_transition(Camera *cam, CamBlendOrbit *o) {
     if (occl_cam_state.active == 0) {
         qcopy(&gCamera.pos, &o->pos);
     }
+    /* The turn left to the new camera's forward, about the view's own up axis (m[2]). */
     quaternion_to_rotation_basis(&o->rot, m);
     d = FastVecDot(&m[2], cam);
     FastVecScale(&proj, &m[2], d);
@@ -708,6 +661,7 @@ int advance_alternate_camera_transition(Camera *cam, CamBlendOrbit *o) {
         sign = 1.0f;
     }
     yaw = yaw * sign;
+    /* Past a quarter turn, turn the view the same way round as the orbit goes. 6.2831855 is a full turn. */
     if (absolute_float(dyaw) > 1.5707964f && ((dyaw >= 0.0f && sign < 0.0f) || (dyaw < 0.0f && sign >= 0.0f))) {
         if (yaw < 0.0f) {
             yaw += 6.2831855f;
@@ -716,6 +670,7 @@ int advance_alternate_camera_transition(Camera *cam, CamBlendOrbit *o) {
         }
     }
     turn = yaw * step;
+    /* A turn this small gives no usable quaternion axis (assumed). */
     if (absolute_float(turn) < 1e-5f) {
         qcopy(&r0, &m[0]);
         qcopy(&r1, &m[1]);
@@ -738,6 +693,7 @@ int advance_alternate_camera_transition(Camera *cam, CamBlendOrbit *o) {
     }
     yaw *= s2;
     build_look_at_matrix(&r0, &r0, &r1, yaw * step);
+    /* Side and up are rebuilt from gravity, so the view never rolls. */
     fast_vec_normalize(&gCamera.matrix[0], &r0, 1.0f);
     FastVecCross(&gCamera.matrix[1], &gCamera.matrix[0], hero_gravity_dir);
     fast_vec_normalize(&gCamera.matrix[1], &gCamera.matrix[1], -1.0f);
@@ -748,19 +704,12 @@ int advance_alternate_camera_transition(Camera *cam, CamBlendOrbit *o) {
     return 0;
 }
 
-extern int step_camera_blend(Camera *, CamBlendLerp *);
-extern int advance_alternate_camera_transition(Camera *, CamBlendOrbit *);
-
-/* update_camera_blend(cam): steps the running blend. With kind 0 it is
-   step_camera_blend into gCamera.blend.lerp, otherwise advance_alternate_camera_transition
-   into gCamera.blend.orbit. On success, unless the debug free camera is active,
-   cam's basis and position are copied into gCamera.matrix and gCamera.pos, then
-   the blend's phase and kind are cleared. */
+/* Steps the running blend toward cam. When it is done, the view becomes exactly the camera's and the blend ends. */
 void update_camera_blend(Camera *cam) {
     CamBlend *b = &gCamera.blend;
     int result;
 
-    if (b->kind == 0) {
+    if (b->kind == CAM_BLEND_LERP) {
         result = step_camera_blend(cam, &b->lerp);
     } else {
         result = advance_alternate_camera_transition(cam, &b->orbit);
@@ -772,32 +721,24 @@ void update_camera_blend(Camera *cam) {
             qcopy(&gCamera.matrix[2], &cam->basis[2]);
             qcopy(&gCamera.pos, &cam->pos);
         }
-        b->phase = 0;
-        b->kind = 0;
+        b->phase = CAM_BLEND_NONE;
+        b->kind = CAM_BLEND_LERP;
     }
 }
 
-/* apply_camera_shake(s, along_row0): one shake channel (gCamera.shake[0] or
-   [1]). With the active camera (gCamera.current) in state 6 both counters are
-   cleared; with the countdown at 0 only frames_max is. Otherwise the countdown
-   is decremented (fast_dec_timer, saturating) and offset = amplitude *
-   cos(wrap(2 * count)) * (count / longest)^2 (IntToFloat int->float,
-   FastNormalizeAngle wrap to [-pi, pi], FastCos cos) scales one of two
-   directions (matrix[2] for along_row0 0, else matrix[0]) into gCamera.pos
-   (fast_vec_normalize scale, FastVecAdd add). The countdown-zero exit is the else
-   arm after the main path (retail's `b L800` over it), and the state-6 stores
-   are written frames then frames_max so the scheduler emits frames_max first
-   and cross-jumping leaves them alone. */
+/* One frame of one shake channel: a cosine that dies out as the square of the frames left. It moves the eye along the
+   view's up (matrix[2]), or along its forward (matrix[0]) when along_row0 is set. */
 void apply_camera_shake(CameraShake *s, int along_row0) {
     char buf[16];
 
-    if (gCamera.current != 0 && gCamera.current->id == 6) {
+    if (gCamera.current != 0 && gCamera.current->id == CAMERA_ID_NO_SHAKE) {
         s->frames = 0;
         s->frames_max = 0;
     } else if (s->frames != 0) {
         float ratio;
         float shake;
 
+        /* A new or longer shake sets the length that the fade is measured against. */
         if (s->frames_max < s->frames) {
             s->frames_max = s->frames;
         }
@@ -821,11 +762,8 @@ extern struct Hero g_hero_r __asm__("D_0013F450");
 extern f32 Cam_InterpValues_r(f32 *vel, f32 from, f32 to, f32 stiffness, f32 damping, f32 max) __asm__("func_001EC120");
 
 /* Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py: src/gameplay/camera/fun_001ed470.c, FUN_001ed470. */
-/* update_camera_tracking_state: tracks the hero for gCamera.follow each frame: the
-   smoothed up direction (up, springs up_vel toward the hero's gravity
-   inverse), the hero movement split along and across up, the z spring (pos,
-   z_vel), the hero's yaw history, and the moby the hero stands on with its
-   height change (ground_moby, ground_z, ground_dz). */
+/* Tracks the hero for the cameras: a smoothed up direction and height, the movement along and across up, the last
+   yaws, and the moby the hero stands on. */
 void update_camera_tracking_state(void) {
     Vec4 dir;
     Vec4 proj;
@@ -838,6 +776,7 @@ void update_camera_tracking_state(void) {
     fast_vec_normalize(&dir, &g_hero_r.gravity_dir, -1.0f);
     qcopy(&f->up_target_prev, &f->up_target);
     qcopy(&f->up_target, &dir);
+    /* Gravity flipped over: nudge the goal sideways, or the spring would go straight through zero. */
     if (FastVecDot(&f->up, &dir) < -0.98f) {
         dir.f[0] += 0.2f;
         dir.f[1] += 0.2f;
@@ -859,7 +798,7 @@ void update_camera_tracking_state(void) {
     FastVecScale(&f->hero_delta_side, &f->hero_delta_side, 1.0f / f->side_dist);
     qcopy(&f->hero_prev, &g_hero_r.motion.pos);
 
-    if (g_hero_r.unk2284 != 0x50 || g_hero_r.state.current == 0x11) {
+    if (g_hero_r.unk2284 != 0x50 || g_hero_r.state.current == HERO_STATE_WALL_JUMP) {
         f->pos.f[0] = g_hero_r.motion.pos.f[0];
         f->pos.f[1] = g_hero_r.motion.pos.f[1];
         f->pos.f[2] = Cam_InterpValues_r(&f->z_vel, f->pos.f[2], g_hero_r.motion.pos.f[2], 0.0075f, 0.175f, 0.0f);
@@ -874,11 +813,13 @@ void update_camera_tracking_state(void) {
     }
     f->yaw_hist[i] = g_hero_r.motion.rot.f[2];
 
+    /* The trains move too fast to follow as ground (assumed), so they count as no moby. */
     m = g_hero_r.ground_moby;
     if (m != 0 && m->oclass != MOBY_CLASS_METROPOLIS_TRAIN_CARRIAGE &&
         m->oclass != MOBY_CLASS_METROPOLIS_TRAIN_LOCOMOTIVE) {
         if (m == f->ground_moby) {
             f->ground_dz = m->pos.z - f->ground_z;
+            /* Too small to be real movement. */
             if (absolute_float(f->ground_dz) < 0.001f) {
                 f->ground_dz = 0.0f;
             }
@@ -897,18 +838,15 @@ void update_camera_tracking_state(void) {
 
 extern int g_game_mode MACRO_ADDR;
 
-/* Camera-inside-water test: cast a ray through the eye position
-   (gCamera.pos) from 0.75 above to 0.75 below (up to six hits); on the
-   first hit that is not a water surface, set gCamera.underwater when the
-   eye is below the surface height + 0.04. Off for camera id 6 or while
-   g_game_mode is set. */
+/* Sets gCamera.underwater when the eye is below the water surface. The probe goes from 0.75 above the eye to 0.75
+   below it. */
 void update_camera_underwater_flag(void) {
     CameraSystem *cam = &gCamera;
     float a[4];
     float b[4];
     int i;
 
-    if (cam->current->id == 6 || g_game_mode != 0) {
+    if (cam->current->id == CAMERA_ID_NO_SHAKE || g_game_mode != 0) {
         cam->underwater = 0;
         return;
     }
@@ -916,9 +854,11 @@ void update_camera_underwater_flag(void) {
     qcopy(b, &cam->pos);
     a[2] += 0.75f;
     b[2] -= 0.75f;
+    /* Only material 0 counts as water (assumed). Any other hit is stepped through, six times at most. */
     i = 0;
     while (i < 6 && coll_line_fix(a, b, 0x12, 0, 0) != 0) {
         if (collision_hit_material() == 0) {
+            /* 0.04 of margin, so the near plane does not show through the surface (assumed). */
             float h = resolve_camera_surface_height(coll_hit_pos, 0) + 0.04f;
             CameraSystem *c2 = &gCamera;
 
@@ -939,17 +879,10 @@ extern int cam_coll_flag MACRO_ADDR;
 extern int cam_coll_flag_prev MACRO_ADDR;
 extern int cam_coll_mode MACRO_ADDR;
 
-/* refresh_camera_control_flags: the probe masks from the hero's state and ground.
-   cam_coll_flag is 0x14, or 0x34 in hero states 0x11/0x12 or mode 0x73 of
-   g_hero, back to 0x14 when its +0x2F0 height is below gCamera.pos.z
-   (except in state 0x11); cam_coll_flag_prev keeps the value before bit 0x80
-   is set. cam_coll_mode is 0xB4 ORed with follow.coll_bits, which the first set
-   flag of g_hero's 0x12E5, 0x12EB, 0x12E6, 0x12EC, 0x12E4 overrides. Each
-   arm ORs the new mode in itself (the constants fold per arm, as in retail),
-   and each block reads g_hero through its own local (%hi kept, %lo
-   rebuilt). */
 extern Hero g_hero_HERO __asm__("D_0013F450");
 
+/* Picks what the camera's collision probes can hit, from the hero's mode and the ground type. cam_coll_flag is for the
+   sphere probe, cam_coll_mode for the line probe. */
 void refresh_camera_control_flags(void) {
     CameraFollow *f = &gCamera.follow;
     Hero *g = &g_hero_HERO;
@@ -957,10 +890,12 @@ void refresh_camera_control_flags(void) {
 
     cam_coll_flag = 0x14;
     st = g->state.control_mode;
-    if (st == 0x11 || st == 0x12 || g->state.current == 0x73) {
+    /* In water the probes also hit what bit 0x20 stands for: the surface (assumed). */
+    if (st == HERO_MODE_SWIM || st == HERO_MODE_WATER_SURFACE || g->state.current == 0x73) {
         cam_coll_flag = 0x34;
     }
     {
+        /* A hero at the surface with the eye above the water: the surface must not stop the camera. */
         Hero *g2 = &g_hero_HERO;
         if (g2->state.control_mode != HERO_MODE_SWIM && g2->water_surface_z < gCamera.pos.f[2]) {
             cam_coll_flag = 0x14;
@@ -970,6 +905,7 @@ void refresh_camera_control_flags(void) {
         Hero *g3 = &g_hero_HERO;
         cam_coll_flag_prev = cam_coll_flag;
         cam_coll_flag |= 0x80;
+        /* The line probe also carries a ground type, in bits 8 and up. It stays until the hero is on another one. */
         cam_coll_mode = 0xB4;
         if (g3->selector_1) {
             f->coll_bits = 0x100;
@@ -994,9 +930,7 @@ void refresh_camera_control_flags(void) {
 
 extern float gFade MACRO_ADDR;
 
-/* Takes gCamera.follow.fade_rate off gFade each frame; both stop at 0.
-   gFade is a MACRO_ADDR float: $gp-relative in the delay
-   slots, lui $1 in the body. */
+/* Fades the screen back in: takes fade_rate off gFade each frame until it is 0. */
 void advance_timed_camera_control(void) {
     CameraSystem *c = &gCamera;
     float a = c->follow.fade_rate;
@@ -1014,32 +948,23 @@ void advance_timed_camera_control(void) {
 extern int text_screen_active;
 extern unsigned char draw_map51[4] MACRO_ADDR;
 
-extern void refresh_camera_control_flags(void);
-
-extern void start_camera_blend(Camera *);
-
-/* Camera update, once per frame: count the frame, run the camera
-   steps, then (unless the debug free camera is active) take the view
-   from the current camera (blend phase 3 blends it through
-   update_camera_blend) and refresh its Euler angles; run the two shake
-   channels, the underwater test and the environment update, and, with
-   draw_map51 (mirrored levels) set, rebuild matrix[1] as a cross
-   product. The blend reset and the shake calls go through local
-   pointers to their sub-blocks, as retail keeps them in registers. */
+/* The whole camera update, once per frame: picks the camera, moves the view to it, then adds shake and the underwater
+   test. */
 void update_camera(void) {
     CameraSystem *c;
     Camera *target;
     CameraShake *v;
     float m[16];
 
+    /* Mode 5 cuts between its cameras, and a full-screen text stops them. */
     if (g_game_mode == 5) {
         if (text_screen_active != 0) {
             return;
         }
         {
             CamBlend *b = &gCamera.blend;
-            b->phase = 0;
-            b->kind = 0;
+            b->phase = CAM_BLEND_NONE;
+            b->kind = CAM_BLEND_LERP;
         }
     }
     c = &gCamera;
@@ -1049,10 +974,11 @@ void update_camera(void) {
     update_camera_tracking_state();
     UpdateAllCameras();
     target = c->current;
+    /* The switch asked for a blend: CAM_BLEND_START or CAM_BLEND_RESTART. */
     if ((unsigned short)(c->blend.phase - 1) < 2) {
         start_camera_blend(c->previous);
     }
-    if (c->blend.phase == 3) {
+    if (c->blend.phase == CAM_BLEND_RUNNING) {
         update_camera_blend(target);
     } else {
         DebugFreeCam *st = &occl_cam_state;
@@ -1072,11 +998,13 @@ void update_camera(void) {
         }
     }
 frozen:
+    /* KEPT: the view's fields are reached from the shake pointer, as retail does. */
     v = gCamera.shake;
     apply_camera_shake(&v[0], 0);
     apply_camera_shake(&v[1], 1);
     update_camera_underwater_flag();
     update_camera_environment_from_regions((char *)v - 0x20); /* &gCamera.pos */
+    /* A mirrored level flips the view, so its side vector has to turn round too. */
     if (draw_map51[0] != 0) {
         FastVecCross((char *)v + 0x200, (char *)v + 0x210, (char *)v + 0x1F0); /* matrix[1] = matrix[2] x matrix[0] */
     }

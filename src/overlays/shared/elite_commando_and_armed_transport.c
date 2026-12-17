@@ -1353,8 +1353,8 @@ void update_armed_transport_joint_animation(char *moby) {
     data->turret_pitch = data->unk_17C;
     update_joint_animation(moby, data->turret_manip, 2, a, b);
 }
-extern float grindrail_barrier_ring_rotation_speed SDATA(D_L16_00161EC0);
-extern float grindrail_barrier_ring_phase_speed SDATA(D_L16_00161EC4);
+extern float grindrail_barrier_ring_rotation_speed SDATA(grindrail_barrier_ring_rotation_speed);
+extern float grindrail_barrier_ring_phase_speed SDATA(grindrail_barrier_ring_phase_speed);
 extern short grindrail_barrier_accent_rotation_speeds;
 
 extern int Moby_PlaySound_r(int, int, void *) __asm__("func_0022ED80");

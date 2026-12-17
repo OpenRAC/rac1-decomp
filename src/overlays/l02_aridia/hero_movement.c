@@ -597,7 +597,7 @@ extern float g_frame_time MACRO_ADDR;
 extern float g_frame_time_sq MACRO_ADDR;
 extern int gameplay_event_frame_count MACRO_ADDR;
 
-extern int l02_look_timer_expiration_count SDATA(D_L02_0015F76C);
+extern int l02_look_timer_expiration_count SDATA(l02_look_timer_expiration_count);
 extern HeroPlayerCameraView aridia_player_camera;
 
 extern Moby *l02_sphere_query_moby_results[];
@@ -606,8 +606,6 @@ extern HeroSpeedBands aridia_hero_speed_bands;
 extern float ledge_shimmy_planar_speed_by_anim_frame[];
 
 extern int truncate_float_to_s32(float);
-
-struct UpdateHeroStateMotionVars {};
 
 /* Hero state machine: per-frame movement and physics for the current hero state (level 02 build). */
 void update_hero_state_motion(void) {
@@ -1829,7 +1827,7 @@ void update_hero_state_motion(void) {
         case HERO_STATE_DOUBLE_JUMP:
         case 0xF:
         case HERO_STATE_PACK_LONG_JUMP:
-        case 0x11:
+        case HERO_STATE_WALL_JUMP:
         case 0x12:
         case HERO_STATE_LEDGE_JUMP:
         case 0x3C:
@@ -1863,7 +1861,7 @@ void update_hero_state_motion(void) {
                 if (g_hero.rail_land_frames != 0 ||
                     (t < lim && g_hero.state.current != HERO_STATE_HIGH_JUMP &&
                      g_hero.state.current != HERO_STATE_PACK_LONG_JUMP && g_hero.state.current != 0xC &&
-                     g_hero.state.current != 0x11 && g_hero.state.current != HERO_STATE_LEDGE_JUMP &&
+                     g_hero.state.current != HERO_STATE_WALL_JUMP && g_hero.state.current != HERO_STATE_LEDGE_JUMP &&
                      g_hero.state.current != 0x4C)) {
                     float keep;
 

@@ -6,16 +6,15 @@ layouts are in [`include/structs/camera.h`](../../include/structs/camera.h); thi
 map and the conversion table. Conventions: [conventions.md](conventions.md);
 the byte-exact rule: [README](README.md#the-one-rule).
 
-Status (2026-10-18, branch `refactor/camera-pilot`): the header, the names
-and the declaration flips are in (`gCamera`, `gDebugFreeCam`,
-`gCameraTypes`, `gCameraDefs` in camera.c; `gCameraLvl` and the level
-tables in the level files); `Camera_UpdateUnderwaterFlag`,
-`Camera_UpdateFade`, `UpdateCamera` and `Camera_FindTypeIndex` are
-converted. The check for every edit is
-`bash tools/docker/run.sh python tools/file_check.py <file>` (15 s for
-camera.c, about 75 s for a level file). The other functions
-are per-function work in `build-sn/refactor/camera/tasks.json`, with the
-worker rules in `build-sn/refactor/WORKER_BRIEF.md`.
+Status: the four files in section 1 are done: fields, names for the blend
+phases, switch kinds and camera ids, and comments. The camera types
+(`src/overlays/shared/camera_modes_and_scripts.c`, `follow_camera.c` and the
+level files) still use raw offsets. The check for every edit is
+`bash tools/docker/run.sh python tools/file_check.py <file>` for camera.c,
+and `tools/overlay_file_check.py` for a level file.
+
+Section 4 and the notes after it use older names for some functions. The
+address is what counts; `config/names.tsv` has the current name.
 
 ## 1. Where the code is
 

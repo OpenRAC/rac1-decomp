@@ -44,6 +44,7 @@
 #include "overlays/shared/weapon_hud_and_counters.h"
 #include "overlays/shared/space_commando_and_door_lock.h"
 #include "overlays/shared/moby_drops_and_death.h"
+#include "structs/pad.h"
 
 extern char gSkillPoints[];
 extern Hero g_hero;
@@ -557,7 +558,7 @@ void emit_toxic_gas_vent_sparks(char *moby) {
 }
 extern int truncate_float_to_s32_r(float) __asm__("func_001FA898");
 
-extern float toxic_gas_vent_max_collision_range_gp SDATA(D_L06_00161D80);
+extern float toxic_gas_vent_max_collision_range_gp SDATA(toxic_gas_vent_max_collision_range_gp);
 
 typedef struct {
     int pad0;
@@ -784,7 +785,7 @@ typedef struct {
     char p40[0x30];
     Vec v70;
 } Node_2F69D0;
-extern unsigned char hero_globals_base_r[] __asm__("D_0013E633");
+extern unsigned char D_0013E633[];
 extern char voice_pool[];
 extern unsigned char gHaveMorphORay[];
 extern unsigned char saved_mission_state[];
@@ -873,7 +874,7 @@ void drawbridge_update(Moby *m) {
             break;
         }
         case 1:
-            if (hero_globals_base_r[0x2EC1] == 1 && gHaveMorphORay[1] != 0 && level_game_mode_q_r == 0) {
+            if (hero_globals_base[0x2EC1] == 1 && gHaveMorphORay[1] != 0 && level_game_mode_q_r == 0) {
                 blarg_fade_level = 1.0f;
                 m->state = 3;
                 s->f6C = -0.01f;
@@ -969,10 +970,10 @@ void drawbridge_update(Moby *m) {
     }
 }
 
-extern float drawbridge_min_segment_distance_base_gp SDATA(D_L06_00161E00);
-extern float drawbridge_min_segment_distance_step_gp SDATA(D_L06_00161E04);
-extern Vec drawbridge_first_row_local_offset_gp SDATA(D_L06_00161DE0);
-extern Vec drawbridge_second_row_local_offset_gp SDATA(D_L06_00161DF0);
+extern float drawbridge_min_segment_distance_base_gp SDATA(drawbridge_min_segment_distance_base_gp);
+extern float drawbridge_min_segment_distance_step_gp SDATA(drawbridge_min_segment_distance_step_gp);
+extern Vec drawbridge_first_row_local_offset_gp SDATA(drawbridge_first_row_local_offset_gp);
+extern Vec drawbridge_second_row_local_offset_gp SDATA(drawbridge_second_row_local_offset_gp);
 
 /* Blarg drawbridge pieces: places and rotates the 20 + 10 chained segment mobys. */
 void update_drawbridge_segment_transforms(Moby *m) {
@@ -1094,17 +1095,17 @@ extern void draw_beam_barrier_segments(char *);
 
 extern int beam_barrier_strand_life MACRO_ADDR;
 extern int beam_barrier_strand_fade_ticks MACRO_ADDR;
-extern float l06_beam_barrier_strand_length SDATA(D_L06_00161E98);
-extern float l06_beam_barrier_transform_scale SDATA(D_L06_00161E9C);
-extern float beam_barrier_collision_z_offset_gp SDATA(D_L06_00161EA8);
-extern int beam_barrier_burst_color_from_gp SDATA(D_L06_00161EAC);
-extern int beam_barrier_burst_color_to_gp SDATA(D_L06_00161EB0);
-extern float beam_barrier_burst_scale_min_gp SDATA(D_L06_00161EB4);
-extern float beam_barrier_burst_scale_max_gp SDATA(D_L06_00161EB8);
-extern int beam_barrier_burst_lifetime_min_frames_gp SDATA(D_L06_00161EBC);
-extern int beam_barrier_burst_lifetime_max_frames_gp SDATA(D_L06_00161EC0);
-extern float beam_barrier_burst_drift_min_speed_gp SDATA(D_L06_00161EC4);
-extern float beam_barrier_burst_drift_max_speed_gp SDATA(D_L06_00161EC8);
+extern float l06_beam_barrier_strand_length SDATA(l06_beam_barrier_strand_length);
+extern float l06_beam_barrier_transform_scale SDATA(l06_beam_barrier_transform_scale);
+extern float beam_barrier_collision_z_offset_gp SDATA(beam_barrier_collision_z_offset_gp);
+extern int beam_barrier_burst_color_from_gp SDATA(beam_barrier_burst_color_from_gp);
+extern int beam_barrier_burst_color_to_gp SDATA(beam_barrier_burst_color_to_gp);
+extern float beam_barrier_burst_scale_min_gp SDATA(beam_barrier_burst_scale_min_gp);
+extern float beam_barrier_burst_scale_max_gp SDATA(beam_barrier_burst_scale_max_gp);
+extern int beam_barrier_burst_lifetime_min_frames_gp SDATA(beam_barrier_burst_lifetime_min_frames_gp);
+extern int beam_barrier_burst_lifetime_max_frames_gp SDATA(beam_barrier_burst_lifetime_max_frames_gp);
+extern float beam_barrier_burst_drift_min_speed_gp SDATA(beam_barrier_burst_drift_min_speed_gp);
+extern float beam_barrier_burst_drift_max_speed_gp SDATA(beam_barrier_burst_drift_max_speed_gp);
 extern char blarg_camera_pos[];
 extern char *blarg_coll_hit_moby;
 extern int gameplay_event_frame_count MACRO_ADDR;
@@ -1358,15 +1359,15 @@ typedef u32 u128_F8200 __attribute__((mode(TI), aligned(16)));
 
 extern unsigned int FastTweenColor_r(unsigned int, unsigned int, float) __asm__("func_001FA8A8");
 
-extern float l06_beam_barrier_transform_scale SDATA(D_L06_00161E9C);
-extern int l06_beam_barrier_gs_alpha_a_selector SDATA(D_L06_00161E60);
-extern int l06_beam_barrier_gs_alpha_b_selector SDATA(D_L06_00161E64);
-extern int l06_beam_barrier_gs_alpha_c_selector SDATA(D_L06_00161E68);
-extern int l06_beam_barrier_gs_alpha_d_selector SDATA(D_L06_00161E6C);
+extern float l06_beam_barrier_transform_scale SDATA(l06_beam_barrier_transform_scale);
+extern int l06_beam_barrier_gs_alpha_a_selector SDATA(l06_beam_barrier_gs_alpha_a_selector);
+extern int l06_beam_barrier_gs_alpha_b_selector SDATA(l06_beam_barrier_gs_alpha_b_selector);
+extern int l06_beam_barrier_gs_alpha_c_selector SDATA(l06_beam_barrier_gs_alpha_c_selector);
+extern int l06_beam_barrier_gs_alpha_d_selector SDATA(l06_beam_barrier_gs_alpha_d_selector);
 extern int beam_barrier_strand_color SDATA(beam_barrier_strand_color);
-extern int l06_beam_barrier_strand_color_at_threshold SDATA(D_L06_00161E84);
-extern float beam_barrier_texture_u_step_gp SDATA(D_L06_00161E88);
-extern float l06_beam_barrier_texture_u_phase SDATA(D_L06_00161E8C);
+extern int l06_beam_barrier_strand_color_at_threshold SDATA(l06_beam_barrier_strand_color_at_threshold);
+extern float beam_barrier_texture_u_step_gp SDATA(beam_barrier_texture_u_step_gp);
+extern float l06_beam_barrier_texture_u_phase SDATA(l06_beam_barrier_texture_u_phase);
 extern Vec4 beam_barrier_strand_points_r[4][30] __asm__("D_L06_001DB440");
 
 /* Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py: src/overlays/l06/gameplay/entities/002b4770.c, FUN_L06_002f6dd0. */
@@ -2187,7 +2188,7 @@ void transition_moby_group_state_1_to_2(char *arg) {
     }
 }
 
-extern float alien_snapper_gap_angle_limit_degrees_gp SDATA(D_L06_00161F68);
+extern float alien_snapper_gap_angle_limit_degrees_gp SDATA(alien_snapper_gap_angle_limit_degrees_gp);
 /* angle from a moby to its owner, clamped to the gaps between obstacles in its list */
 float compute_alien_snapper_target_gap_angle(char *self) {
     char *owner = *(char **)(((char *)((Moby *)self)->pvars) + 0x160);
@@ -2302,7 +2303,7 @@ extern char l06_post_death_scan_records[];
 extern int level_game_mode_q_q __asm__("D_L06_0015F6A8") MACRO_ADDR;
 extern int alien_queen_scale_manip_flag SDATA(alien_queen_scale_manip_flag);
 extern float alien_queen_walk_speed SDATA(alien_queen_walk_speed);
-extern float alien_queen_movement_acceleration_gp SDATA(D_L06_00161F8C);
+extern float alien_queen_movement_acceleration_gp SDATA(alien_queen_movement_acceleration_gp);
 extern float alien_queen_attack_range SDATA(alien_queen_attack_range);
 extern float alien_queen_back_off_range SDATA(alien_queen_back_off_range);
 extern float alien_queen_attack_arc SDATA(alien_queen_attack_arc);
@@ -2675,8 +2676,8 @@ void alien_queen_update(unsigned char *moby) {
 extern short active_marker_id NOT_SDA;
 extern int *blarg_paths[];
 extern float alien_queen_glow_phase_speed_degrees_gp SDATA(alien_queen_glow_phase_speed_degrees_gp);
-extern int l06_alien_queen_glow_tween_start_color SDATA(D_L06_00161FA0);
-extern int l06_alien_queen_glow_tween_end_color SDATA(D_L06_00161FA4);
+extern int l06_alien_queen_glow_tween_start_color SDATA(l06_alien_queen_glow_tween_start_color);
+extern int l06_alien_queen_glow_tween_end_color SDATA(l06_alien_queen_glow_tween_end_color);
 
 /* Boss-style moby update: applies hit damage, handles recovery and death states. */
 void update_alien_queen_hit_response_and_recovery(void *moby_) {
@@ -2786,7 +2787,7 @@ void update_alien_queen_hit_response_and_recovery(void *moby_) {
         moby[0x20] = 14;
         return;
     }
-    if ((unsigned char)moby[0x20] >= 2 && g_hero.items[0].item_id != 8 && (pad_held & 0x20))
+    if ((unsigned char)moby[0x20] >= 2 && g_hero.items[0].item_id != 8 && (pad_held & PAD_CIRCLE))
         data->unk_178 = 1;
     timer = data->timer2;
     if (timer != 0 && data->unk_170 != 0) {
@@ -2963,8 +2964,8 @@ typedef struct {
     f32 speed; /* 0xE8 */
     s32 ground; /* 0xEC */
 } CirclerVars;
-extern f32 alien_queen_orbit_speed_gp SDATA(D_L06_00161F88);
-extern float alien_queen_movement_acceleration_gp SDATA(D_L06_00161F8C);
+extern f32 alien_queen_orbit_speed_gp SDATA(alien_queen_orbit_speed_gp);
+extern float alien_queen_movement_acceleration_gp SDATA(alien_queen_movement_acceleration_gp);
 
 extern f32 SteerAngleWithVelocity_r2(f32 *angle, f32 target, f32 *vel, f32, f32, f32) __asm__("func_L00_0025CE58");
 
@@ -3015,25 +3016,25 @@ extern struct Hero g_hero_r __asm__("D_0013F450");
 extern f32 g_frame_time MACRO_ADDR;
 extern f32 g_frame_time_sq MACRO_ADDR;
 
-extern float moby_pair_parent_fixed_distance_gp SDATA(D_L06_00161FAC);
-extern float moby_pair_child_fixed_distance_gp SDATA(D_L06_00161FB0);
-extern float moby_pair_parent_phase_target_distance_gp SDATA(D_L06_00161FB4);
-extern float moby_pair_child_phase_target_distance_gp SDATA(D_L06_00161FB8);
-extern float moby_pair_parent_phase_two_target_rotation_y_gp SDATA(D_L06_00161FBC);
-extern float moby_pair_child_phase_two_target_rotation_y_gp SDATA(D_L06_00161FC0);
+extern float moby_pair_parent_fixed_distance_gp SDATA(moby_pair_parent_fixed_distance_gp);
+extern float moby_pair_child_fixed_distance_gp SDATA(moby_pair_child_fixed_distance_gp);
+extern float moby_pair_parent_phase_target_distance_gp SDATA(moby_pair_parent_phase_target_distance_gp);
+extern float moby_pair_child_phase_target_distance_gp SDATA(moby_pair_child_phase_target_distance_gp);
+extern float moby_pair_parent_phase_two_target_rotation_y_gp SDATA(moby_pair_parent_phase_two_target_rotation_y_gp);
+extern float moby_pair_child_phase_two_target_rotation_y_gp SDATA(moby_pair_child_phase_two_target_rotation_y_gp);
 extern float moby_pair_phase_distance_acceleration_gp SDATA(moby_pair_phase_distance_acceleration_gp);
 extern float moby_pair_phase_distance_deceleration_gp SDATA(moby_pair_phase_distance_deceleration_gp);
-extern float moby_pair_phase_distance_max_speed_gp SDATA(D_L06_00161FCC);
+extern float moby_pair_phase_distance_max_speed_gp SDATA(moby_pair_phase_distance_max_speed_gp);
 extern float moby_pair_phase_rotation_y_acceleration_degrees_gp
     SDATA(moby_pair_phase_rotation_y_acceleration_degrees_gp);
 extern float moby_pair_phase_rotation_y_deceleration_degrees_gp
     SDATA(moby_pair_phase_rotation_y_deceleration_degrees_gp);
-extern float moby_pair_phase_rotation_y_max_speed_degrees_gp SDATA(D_L06_00161FD8);
-extern int moby_pair_phase_one_duration_min_frames_gp SDATA(D_L06_00161FDC);
-extern int moby_pair_phase_one_duration_max_frames_gp SDATA(D_L06_00161FE0);
-extern int moby_pair_phase_two_duration_min_frames_gp SDATA(D_L06_00161FE4);
-extern int moby_pair_phase_two_duration_max_frames_gp SDATA(D_L06_00161FE8);
-extern float moby_pair_reset_enabled_gp SDATA(D_L06_00161FEC);
+extern float moby_pair_phase_rotation_y_max_speed_degrees_gp SDATA(moby_pair_phase_rotation_y_max_speed_degrees_gp);
+extern int moby_pair_phase_one_duration_min_frames_gp SDATA(moby_pair_phase_one_duration_min_frames_gp);
+extern int moby_pair_phase_one_duration_max_frames_gp SDATA(moby_pair_phase_one_duration_max_frames_gp);
+extern int moby_pair_phase_two_duration_min_frames_gp SDATA(moby_pair_phase_two_duration_min_frames_gp);
+extern int moby_pair_phase_two_duration_max_frames_gp SDATA(moby_pair_phase_two_duration_max_frames_gp);
+extern float moby_pair_reset_enabled_gp SDATA(moby_pair_reset_enabled_gp);
 
 /* Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py: src/overlays/l06/gameplay/entities/002b4770.c, FUN_L06_002fbfb0. */
 void split_door_update(char *moby) {
@@ -3256,12 +3257,12 @@ extern unsigned char menu_item_enabled_19_r[] __asm__("D_0013D4AF");
 extern unsigned char gHaveHeliPack[];
 
 extern float blarg_lift_scale SDATA(blarg_lift_scale);
-extern float height_cycle_max_speed_gp SDATA(D_L06_00161FF4);
-extern float height_cycle_acceleration_gp SDATA(D_L06_00161FF8);
-extern int l06_elevator_pulse_dim_color SDATA(D_L06_00161FFC);
-extern int l06_elevator_pulse_bright_color SDATA(D_L06_00162000);
-extern int l06_elevator_move_and_clearance_color SDATA(D_L06_00162004);
-extern int l06_elevator_scene_3_latch SDATA(D_L06_00162008);
+extern float height_cycle_max_speed_gp SDATA(height_cycle_max_speed_gp);
+extern float height_cycle_acceleration_gp SDATA(height_cycle_acceleration_gp);
+extern int l06_elevator_pulse_dim_color SDATA(l06_elevator_pulse_dim_color);
+extern int l06_elevator_pulse_bright_color SDATA(l06_elevator_pulse_bright_color);
+extern int l06_elevator_move_and_clearance_color SDATA(l06_elevator_move_and_clearance_color);
+extern int l06_elevator_scene_3_latch SDATA(l06_elevator_scene_3_latch);
 
 /* Update of moby class 1061: a lift that the hero calls with buttons; it moves between two heights and switches its
    helper mobys. */
@@ -3331,7 +3332,7 @@ void CallableLiftUpdate(Moby *moby) {
                 } else {
                     ok = try_set_help_message(9, 0x1789) != 0;
                 }
-                if ((*(int *)pad0_pressed & 0x10) && g_hero.state.current != 100 && ok) {
+                if ((*(int *)pad0_pressed & PAD_TRIANGLE) && g_hero.state.current != 100 && ok) {
                     g_hero.jump_lock_timer = scale_ticks(0x3C);
                     d->f90 = scale_ticks(0x78);
                     if (g_hero.vehicle_mode == 1) {

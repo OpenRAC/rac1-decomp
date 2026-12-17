@@ -33,7 +33,7 @@
 #include "overlays/shared/moby_path_and_manipulators.h"
 #include "game/ui/hud.h"
 #include "game/gameplay/freeze.h"
-extern char gSpecialItems[];
+
 extern char hero_pos[];
 extern char gSkillPoints[];
 extern Hero g_hero;
@@ -648,7 +648,7 @@ extern PadState g_controller_state;
 extern int last_weapon_id_r __asm__("D_00141760");
 extern unsigned char item_available[];
 extern Rec2C rilgar_attack_records[];
-extern int hero_item_input_r1_double_press_timer_gp SDATA(D_L05_0015F754);
+extern int hero_item_input_r1_double_press_timer_gp SDATA(hero_item_input_r1_double_press_timer_gp);
 
 extern int truncate_float_to_s32(float);
 
@@ -739,7 +739,8 @@ int process_hero_primary_item_input(void) {
                  g_hero_h2523C8.anim_frame > 18.0f) ||
                 (g_hero_h2523C8.state.current == HERO_STATE_HIGH_JUMP && g_hero_h2523C8.unk450 == 3 &&
                  g_hero_h2523C8.anim_frame > 20.0f) ||
-                g_hero_h2523C8.state.current == HERO_STATE_ITEM_RELEASE_FALL || g_hero_h2523C8.state.current == 0x11) {
+                g_hero_h2523C8.state.current == HERO_STATE_ITEM_RELEASE_FALL ||
+                g_hero_h2523C8.state.current == HERO_STATE_WALL_JUMP) {
                 if (g_hero_h2523C8.state_timer > scale_ticks(0xA)) {
                     int t = scale_ticks(0xA);
 

@@ -220,13 +220,17 @@ typedef struct {
 } Vx __attribute__((aligned(16)));
 extern char g_debug_camera[] NOT_SDA;
 
-extern float nanotech_ball_collection_gravity_scale_range_start_gp SDATA(D_L00_00161B30);
-extern float nanotech_ball_collection_gravity_scale_range_end_gp SDATA(D_L00_00161B34);
+extern float nanotech_ball_collection_gravity_scale_range_start_gp
+    SDATA(nanotech_ball_collection_gravity_scale_range_start_gp);
+extern float nanotech_ball_collection_gravity_scale_range_end_gp
+    SDATA(nanotech_ball_collection_gravity_scale_range_end_gp);
 extern unsigned char l00_nanotech_ball_collection_particle_lifetime_frames;
 extern int nanotech_ball_collection_first_particle_color SDATA(nanotech_ball_collection_first_particle_color);
 extern int nanotech_ball_collection_second_particle_color SDATA(nanotech_ball_collection_second_particle_color);
-extern float nanotech_ball_collection_first_particle_scale_factor_gp SDATA(D_L00_00161B44);
-extern float nanotech_ball_collection_second_particle_scale_factor_gp SDATA(D_L00_00161B48);
+extern float nanotech_ball_collection_first_particle_scale_factor_gp
+    SDATA(nanotech_ball_collection_first_particle_scale_factor_gp);
+extern float nanotech_ball_collection_second_particle_scale_factor_gp
+    SDATA(nanotech_ball_collection_second_particle_scale_factor_gp);
 
 extern void build_look_at_matrix_v(void *, void *, float, void *) __asm__("func_002156E0");
 
@@ -269,15 +273,15 @@ typedef struct {
 extern V_2d8510 g_debug_camera_r __asm__("D_L00_00166EC0");
 extern T_2d8510 part_type_textures;
 extern s32 nanotech_ring_fade_ticks SDATA(nanotech_ring_fade_ticks);
-extern s32 nanotech_ball_collection_color_range_start_gp SDATA(D_L00_00161B4C);
-extern s32 nanotech_ball_collection_color_range_end_gp SDATA(D_L00_00161B50);
+extern s32 nanotech_ball_collection_color_range_start_gp SDATA(nanotech_ball_collection_color_range_start_gp);
+extern s32 nanotech_ball_collection_color_range_end_gp SDATA(nanotech_ball_collection_color_range_end_gp);
 extern s32 nanotech_ball_collection_second_particle_mode_selector
     SDATA(nanotech_ball_collection_second_particle_mode_selector);
 extern s32 nanotech_ball_collection_particle_byte_source_index
     SDATA(nanotech_ball_collection_particle_byte_source_index);
-extern f32 nanotech_ball_collection_particle_rotation_steps SDATA(D_L00_00161B60);
-extern f32 nanotech_ball_collection_particle_scale_factors SDATA(D_L00_00161B70);
-extern f32 nanotech_ball_collection_particle_z_offsets SDATA(D_L00_00161B80);
+extern f32 nanotech_ball_collection_particle_rotation_steps SDATA(nanotech_ball_collection_particle_rotation_steps);
+extern f32 nanotech_ball_collection_particle_scale_factors SDATA(nanotech_ball_collection_particle_scale_factors);
+extern f32 nanotech_ball_collection_particle_z_offsets SDATA(nanotech_ball_collection_particle_z_offsets);
 
 s32 truncate_float_to_s32(f32);
 
@@ -350,7 +354,7 @@ void compute_nanotech_ball_slot_position(char *m, float *out, int i) {
     out[2] += *(float *)pv;
 }
 extern char nanotech_slot_spin_axes[];
-extern float nanotech_ball_slot_offset_transform_amount_gp SDATA(D_L00_00161AC0);
+extern float nanotech_ball_slot_offset_transform_amount_gp SDATA(nanotech_ball_slot_offset_transform_amount_gp);
 extern float nanotech_slot_orbit_radius SDATA(nanotech_slot_orbit_radius);
 
 /* Applies two transforms to each of eight 16-byte vectors. */
@@ -1656,7 +1660,7 @@ done:
                 Sound_StopSlot(sound);
         }
         data->sound = -1;
-        if (g_controller_state.held & 5)
+        if (g_controller_state.held & (PAD_L2 | PAD_L1))
             g_controller_state.released |= 5;
     }
 }
@@ -2611,7 +2615,7 @@ typedef struct {
     int f14;
 } E04_DF168;
 extern E04_DF168 suck_beam_particles_x[] __asm__("D_L00_001E4FD0");
-extern int l00_suck_beam_step_blend_elapsed_frames SDATA(D_L00_00161C24);
+extern int l00_suck_beam_step_blend_elapsed_frames SDATA(l00_suck_beam_step_blend_elapsed_frames);
 extern short suck_beam_init_zero_1;
 
 // Builds the camera matrices and resets the camera effect state.
@@ -3114,9 +3118,9 @@ void enqueue_red_orb_group_draw_if_cache_changed(Moby *m) {
 }
 
 extern int g_current_level_index_m __asm__("D_0015EE84") MACRO_ADDR;
-extern float red_orb_pulse_angular_speed_degrees_gp SDATA(D_L00_00161C68);
-extern int red_orb_pulse_color_start_gp SDATA(D_L00_00161C60);
-extern int red_orb_pulse_color_end_gp SDATA(D_L00_00161C64);
+extern float red_orb_pulse_angular_speed_degrees_gp SDATA(red_orb_pulse_angular_speed_degrees_gp);
+extern int red_orb_pulse_color_start_gp SDATA(red_orb_pulse_color_start_gp);
+extern int red_orb_pulse_color_end_gp SDATA(red_orb_pulse_color_end_gp);
 
 /* update for the pulsing colour object */
 void red_orb_update(char *m) {
@@ -3159,7 +3163,7 @@ void quad_moby_update(Moby *a) {
     update_instance_attachment_points_and_lengths(a);
 }
 
-extern float vendor_orb_rotation_rate_degrees_gp SDATA(D_L00_00161C80);
+extern float vendor_orb_rotation_rate_degrees_gp SDATA(vendor_orb_rotation_rate_degrees_gp);
 
 /* UpdateMoby for Vendor Orb: init then slowly spin/ease its value */
 void vendor_orb_update(unsigned char *m) {

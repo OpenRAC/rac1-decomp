@@ -1071,7 +1071,7 @@ void stop_hero_motion_without_forward_support(float a, float b) {
     add_hero_up_offset(t, t, 0.3f);
     g_hero_r5 = gHeroPos_r - 0x80;
     k = -0.2f;
-    if (((struct Hero *)g_hero_r5)->state.current == 0x20)
+    if (((struct Hero *)g_hero_r5)->state.current == HERO_STATE_HELD_ITEM_ATTACK)
         k = -0.35f;
     if (g_hero_r5[0x20A4] == 2)
         k = -0.7f;

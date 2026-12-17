@@ -491,7 +491,7 @@ void sce_mpeg_init(void) {
 
 /* memset returns its pointer: the unused return moves the first temporary
    after the call from $v0 to $v1. */
-extern void *libc_memset_p(void *, int, unsigned int) __asm__("func_001153FC");
+extern void *func_001153FC(void *, int, unsigned int);
 extern char mpeg_work_area_too_small_message[];
 extern void mpeg_work_area_init(void *, int, int);
 extern unsigned int reserve_aligned_buffer_space(void *, char *, unsigned int, unsigned int);
@@ -526,7 +526,7 @@ int sce_mpeg_create(void *arg0, void *workarea, int size) {
     unsigned int avail;
     int neg1;
 
-    libc_memset_p(workarea, 0, size);
+    libc_memset(workarea, 0, size);
 
     aligned = (char *)(((wa + 3) >> 2) << 2);
     avail = (unsigned int)size - ((unsigned int)aligned - wa);
@@ -1073,14 +1073,14 @@ typedef struct {
 extern s32 _Error_lf(MpegDecoder *, u8 *, s32) __asm__("func_0012C468");
 extern s32 _dispRefImage(MpegDecoder *, void *, s32);
 extern s32 _dispRefImageField_lf(MpegDecoder *, void *, void *, s32) __asm__("func_00129F40");
-extern u8 mpeg_second_field_missing_msg_lf[] __asm__("D_00153BB8");
+extern u8 D_00153BB8[];
 
 void mpeg_last_frame(void *arg0) {
     MpegDecoder *decoder = (MpegDecoder *)arg0;
     s32 count;
     count = decoder->frame_count;
     if (decoder->second_field != 0) {
-        _Error_lf(decoder, mpeg_second_field_missing_msg_lf, count);
+        _Error_lf(decoder, missing_second_field_message, count);
     } else {
         if (decoder->picture_structure == 3) {
             _dispRefImage(decoder, decoder->ref_images[1], count - 1);

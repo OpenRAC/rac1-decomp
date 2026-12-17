@@ -1199,7 +1199,6 @@ void alert_visible_group_sentrybots(void *mobyv) {
 }
 
 // Records a new target moby and rolls a timer, unless it is the same moby or a check blocks it.
-struct SetSentrybotAttentionTargetVars {};
 
 void set_sentrybot_attention_target(char *a, char *b) {
     char *d;
@@ -1290,7 +1289,7 @@ extern int truncate_float_to_s32(float);
 #define func_L00_001EFFF0_r func_L00_001EFFF0
 extern int FindNearestEligibleMoby_v(void *, void *, float, int, int, void *, int) __asm__("func_L00_00260FB0");
 #define quartu_moby_array_m D_L15_00160058
-extern float sentrybot_class_scale_multiplier_gp SDATA(D_L15_00161474);
+extern float sentrybot_class_scale_multiplier_gp SDATA(sentrybot_class_scale_multiplier_gp);
 extern float sentrybot_knockback_gravity_gp SDATA(sentrybot_knockback_gravity_gp);
 extern float sentrybot_death_knockback_gravity_gp SDATA(sentrybot_death_knockback_gravity_gp);
 extern float sentrybot_recoverable_knockback_vertical_speed_gp SDATA(sentrybot_recoverable_knockback_vertical_speed_gp);
@@ -1613,8 +1612,8 @@ void spawn_rocket_trail_spark(char *moby) {
 }
 extern void spawn_glow_particle_v(char *, char *, int, int, float, int, int, int, int) __asm__("func_L00_002ADBB0");
 extern float quartu_zero_vec[] MACRO_ADDR;
-extern int rocket_detonation_glow_lifetime_frames_gp SDATA(D_L15_001614E4);
-extern float rocket_detonation_glow_scale_gp SDATA(D_L15_001614E0);
+extern int rocket_detonation_glow_lifetime_frames_gp SDATA(rocket_detonation_glow_lifetime_frames_gp);
+extern float rocket_detonation_glow_scale_gp SDATA(rocket_detonation_glow_scale_gp);
 extern unsigned char l15_rocket_detonation_glow_red;
 extern unsigned char l15_rocket_detonation_glow_green;
 extern unsigned char l15_rocket_detonation_glow_blue;
@@ -2302,11 +2301,11 @@ extern void draw_group_moby_effect_quads(char *);
 extern void MobySphereHitDirectional_m(void *, void *, int, float, float, float, int, int,
                                        int) __asm__("func_L00_0025A8E8");
 extern int quartu_alarm_raised_m __asm__("D_L15_00161B40") MACRO_ADDR;
-extern int group_moby_particle_lifetime_frames_gp SDATA(D_L15_00161540);
-extern int group_moby_particle_color_gp SDATA(D_L15_00161538);
-extern float group_moby_particle_scale_gp SDATA(D_L15_0016153C);
-extern float group_moby_effect_z_offset_gp SDATA(D_L15_00161544);
-extern float group_moby_seeking_speed_gp SDATA(D_L15_00161534);
+extern int group_moby_particle_lifetime_frames_gp SDATA(group_moby_particle_lifetime_frames_gp);
+extern int group_moby_particle_color_gp SDATA(group_moby_particle_color_gp);
+extern float group_moby_particle_scale_gp SDATA(group_moby_particle_scale_gp);
+extern float group_moby_effect_z_offset_gp SDATA(group_moby_effect_z_offset_gp);
+extern float group_moby_seeking_speed_gp SDATA(group_moby_seeking_speed_gp);
 
 typedef struct GroupMobyData {
     u8 pad_00[0x64];
@@ -2846,9 +2845,9 @@ typedef struct {
     int pad24[3];
 } Ray;
 
-extern int spiderbot_effect_spawn_count_gp SDATA(D_L15_001615D8);
-extern float spiderbot_effect_scale_gp SDATA(D_L15_001615DC);
-extern float spiderbot_effect_lifetime_range_end_gp SDATA(D_L15_001615E0);
+extern int spiderbot_effect_spawn_count_gp SDATA(spiderbot_effect_spawn_count_gp);
+extern float spiderbot_effect_scale_gp SDATA(spiderbot_effect_scale_gp);
+extern float spiderbot_effect_lifetime_range_end_gp SDATA(spiderbot_effect_lifetime_range_end_gp);
 extern void draw_spiderbot_effect_quad();
 extern unsigned char *spawn_moving_hero_relative_alpha_fade_particle_r(float *pos, char *vel, int color,
                                                                        unsigned char life, unsigned char b, int mode,
@@ -3399,7 +3398,7 @@ extern void emit_sine_modulated_rgba_draw_packet(void);
 extern s32 g_current_level_index SDATA(g_current_level_index);
 extern int quartu_alarm_raised SDATA(quartu_alarm_raised);
 extern int quartu_alarm_on SDATA(quartu_alarm_on);
-extern int sentrybot_alarm_voice_slot_index_gp SDATA(D_L15_00161B4C);
+extern int sentrybot_alarm_voice_slot_index_gp SDATA(sentrybot_alarm_voice_slot_index_gp);
 extern short sentrybot_alarm_voice_owner_gp;
 
 /* per-frame update of the level's looping effect: ramp the gauge, then start, run or stop the draw callback */
@@ -3432,9 +3431,9 @@ void update_sentrybot_alarm_effect(void *moby) {
 extern int truncate_float_to_s32_r(float) __asm__("func_001FA898");
 
 extern signed char quartu_alarm_flash_color_alpha[] MACRO_ADDR;
-extern int sine_alpha_period_frames SDATA(D_L15_00161B5C);
-extern float sine_alpha_scale_amplitude SDATA(D_L15_00161B58);
-extern int sine_draw_packet_rgb_control SDATA(D_L15_00161B54);
+extern int sine_alpha_period_frames SDATA(sine_alpha_period_frames);
+extern float sine_alpha_scale_amplitude SDATA(sine_alpha_scale_amplitude);
+extern int sine_draw_packet_rgb_control SDATA(sine_draw_packet_rgb_control);
 
 // Draws an oscillating-intensity effect: a sine of the global timer scaled by a level value.
 void emit_sine_modulated_rgba_draw_packet(void) {

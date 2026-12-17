@@ -583,9 +583,9 @@ extern int cutscene_active MACRO_ADDR;
 extern float novalis_zero_vec[] MACRO_ADDR;
 extern char birdbot_missing_path_format[];
 
-extern float birdbot_projectile_speed_gp SDATA(D_L01_001619E0);
-extern float birdbot_path_speed_scale_gp SDATA(D_L01_001619E4);
-extern float birdbot_path_entry_animation_speed_gp SDATA(D_L01_001619EC);
+extern float birdbot_projectile_speed_gp SDATA(birdbot_projectile_speed_gp);
+extern float birdbot_path_speed_scale_gp SDATA(birdbot_path_speed_scale_gp);
+extern float birdbot_path_entry_animation_speed_gp SDATA(birdbot_path_entry_animation_speed_gp);
 
 extern int select_birdbot_path_node(void *, int *);
 
@@ -2486,7 +2486,7 @@ typedef struct {
     s32 count;
     u8 pad10[0x50];
 } BoundGroup;
-extern s32 bounded_scroll_layers_bounds_computed SDATA(D_L01_00161C30);
+extern s32 bounded_scroll_layers_bounds_computed SDATA(bounded_scroll_layers_bounds_computed);
 extern BoundGroup novalis_bounded_scroll_layers_r[] __asm__("D_L01_001E3660");
 
 extern void draw_bounded_scroll_layers(void *);

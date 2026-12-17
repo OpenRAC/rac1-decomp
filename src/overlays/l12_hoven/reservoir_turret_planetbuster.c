@@ -207,13 +207,13 @@ void water_reservoir_update(Moby *moby) {
 }
 
 extern char water_reservoir_quad_vertex_template[];
-extern int l12_water_reservoir_alpha_a_selector SDATA(D_L12_00161A8C);
-extern int l12_water_reservoir_alpha_b_selector SDATA(D_L12_00161A90);
-extern int l12_water_reservoir_alpha_c_selector SDATA(D_L12_00161A94);
-extern int l12_water_reservoir_alpha_d_selector SDATA(D_L12_00161A98);
-extern int l12_water_reservoir_tween_start_color SDATA(D_L12_00161A9C);
-extern int l12_water_reservoir_tween_end_color SDATA(D_L12_00161AA0);
-extern float water_reservoir_segment_cosine_scale_gp SDATA(D_L12_00161AA4);
+extern int l12_water_reservoir_alpha_a_selector SDATA(l12_water_reservoir_alpha_a_selector);
+extern int l12_water_reservoir_alpha_b_selector SDATA(l12_water_reservoir_alpha_b_selector);
+extern int l12_water_reservoir_alpha_c_selector SDATA(l12_water_reservoir_alpha_c_selector);
+extern int l12_water_reservoir_alpha_d_selector SDATA(l12_water_reservoir_alpha_d_selector);
+extern int l12_water_reservoir_tween_start_color SDATA(l12_water_reservoir_tween_start_color);
+extern int l12_water_reservoir_tween_end_color SDATA(l12_water_reservoir_tween_end_color);
+extern float water_reservoir_segment_cosine_scale_gp SDATA(water_reservoir_segment_cosine_scale_gp);
 
 typedef int u128 __attribute__((mode(TI)));
 
@@ -1214,22 +1214,22 @@ extern int hoven_turret_hud_frame_vertex_0_uv SDATA(hoven_turret_hud_frame_verte
 extern int hoven_turret_hud_frame_vertex_1_uv SDATA(hoven_turret_hud_frame_vertex_1_uv);
 extern int hoven_turret_hud_frame_vertex_2_uv SDATA(hoven_turret_hud_frame_vertex_2_uv);
 extern int hoven_turret_hud_frame_texture_index_offset SDATA(hoven_turret_hud_frame_texture_index_offset);
-extern float hoven_turret_hud_frame_half_height SDATA(D_L12_00161EA0);
-extern float hoven_turret_hud_gauge_center_y SDATA(D_L12_00161E98);
-extern float hoven_turret_hud_frame_half_width SDATA(D_L12_00161E9C);
-extern float hoven_turret_hud_gauge_center_x SDATA(D_L12_00161E94);
+extern float hoven_turret_hud_frame_half_height SDATA(hoven_turret_hud_frame_half_height);
+extern float hoven_turret_hud_gauge_center_y SDATA(hoven_turret_hud_gauge_center_y);
+extern float hoven_turret_hud_frame_half_width SDATA(hoven_turret_hud_frame_half_width);
+extern float hoven_turret_hud_gauge_center_x SDATA(hoven_turret_hud_gauge_center_x);
 extern int hoven_turret_hud_health_dial_vertex_0_uv SDATA(hoven_turret_hud_health_dial_vertex_0_uv);
 extern int hoven_turret_hud_health_dial_vertex_1_uv SDATA(hoven_turret_hud_health_dial_vertex_1_uv);
 extern int hoven_turret_hud_health_dial_vertex_2_uv SDATA(hoven_turret_hud_health_dial_vertex_2_uv);
 extern int hoven_turret_hud_health_dial_vertex_3_uv SDATA(hoven_turret_hud_health_dial_vertex_3_uv);
-extern float hoven_turret_hud_health_dial_radius_x SDATA(D_L12_00161EA4);
-extern float hoven_turret_hud_health_dial_radius_y SDATA(D_L12_00161EA8);
+extern float hoven_turret_hud_health_dial_radius_x SDATA(hoven_turret_hud_health_dial_radius_x);
+extern float hoven_turret_hud_health_dial_radius_y SDATA(hoven_turret_hud_health_dial_radius_y);
 extern int hoven_turret_hud_orientation_indicator_vertex_0_uv SDATA(hoven_turret_hud_orientation_indicator_vertex_0_uv);
 extern int hoven_turret_hud_orientation_indicator_vertex_3_uv SDATA(hoven_turret_hud_orientation_indicator_vertex_3_uv);
 extern int hoven_turret_hud_orientation_indicator_vertex_2_uv SDATA(hoven_turret_hud_orientation_indicator_vertex_2_uv);
 extern int hoven_turret_hud_orientation_indicator_vertex_1_uv SDATA(hoven_turret_hud_orientation_indicator_vertex_1_uv);
-extern float hoven_turret_hud_orientation_indicator_radius_y SDATA(D_L12_00161EC8);
-extern float hoven_turret_hud_orientation_indicator_radius_x SDATA(D_L12_00161EC4);
+extern float hoven_turret_hud_orientation_indicator_radius_y SDATA(hoven_turret_hud_orientation_indicator_radius_y);
+extern float hoven_turret_hud_orientation_indicator_radius_x SDATA(hoven_turret_hud_orientation_indicator_radius_x);
 extern int hoven_turret_hud_yaw_indicator_texture_index SDATA(hoven_turret_hud_yaw_indicator_texture_index);
 extern int hoven_turret_hud_pitch_indicator_texture_index SDATA(hoven_turret_hud_pitch_indicator_texture_index);
 
@@ -1570,7 +1570,7 @@ extern int hoven_turret_manned_m __asm__("D_L12_00161F80") MACRO_ADDR;
 extern int hoven_turret_destroyed_m __asm__("D_L12_00161F84") MACRO_ADDR;
 extern int D_L12_00161FA0_s SDATA(D_L12_00161FA0);
 extern int D_L12_00161FA4_s SDATA(D_L12_00161FA4);
-extern int l12_planetbuster_maximus_proximity_fire_counter SDATA(D_L12_00161FB4);
+extern int l12_planetbuster_maximus_proximity_fire_counter SDATA(l12_planetbuster_maximus_proximity_fire_counter);
 extern int planetbuster_maximus_gun_part_slots[];
 extern int planetbuster_detached_part_ids[];
 

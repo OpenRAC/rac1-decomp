@@ -106,7 +106,7 @@ void jet_fighter_update(Moby *moby) {
                             statistics->r[0x3C].best = scale_ticks(gameplay_event_frame_count) / 600;
                         }
                     }
-                    if (item_available[7] != 0 && (pad0_pressed & 0x10)) {
+                    if (item_available[7] != 0 && (pad0_pressed & PAD_TRIANGLE)) {
                         moby->state = 2;
                         d->i118 = -1;
                     }

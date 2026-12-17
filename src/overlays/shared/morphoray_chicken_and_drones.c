@@ -1531,8 +1531,8 @@ extern char *CreateMoby_r(int) __asm__("func_0020D348");
 
 extern int truncate_float_to_s32_r(float) __asm__("func_001FA898");
 
-extern int feather_base_lifetime_gp SDATA(D_L00_00161974);
-extern float feather_scale_multiplier_gp SDATA(D_L00_00161970);
+extern int feather_base_lifetime_gp SDATA(feather_base_lifetime_gp);
+extern float feather_scale_multiplier_gp SDATA(feather_scale_multiplier_gp);
 extern unsigned char hero_globals_base_r[] __asm__("D_0013E633");
 
 typedef struct {
@@ -1600,7 +1600,7 @@ char *spawn_feather_moby(int unused, float *pos, float *vel) {
     return (char *)m;
 }
 
-extern float falling_moby_horizontal_velocity_scale_gp SDATA(D_L00_00161978);
+extern float falling_moby_horizontal_velocity_scale_gp SDATA(falling_moby_horizontal_velocity_scale_gp);
 
 // UpdateMoby_428: apply gravity and drag to the moby's velocity, then test for despawn.
 void damped_falling_moby_update(Moby *m) {
@@ -1826,7 +1826,7 @@ void ryno_update(Moby *m) {
             break;
         case 2:
             if (g_hero.state.current == HERO_STATE_LOOK)
-                HeroEnterMoveState(0x1E, 1);
+                HeroEnterMoveState(HERO_STATE_LOOK_RELEASE_WAIT, 1);
             if ((((PadState *)g_controller_state)->pressed & g_hero.items[0].button_mask) == 0)
                 return;
             if (g_hero.item_use_locked != 0)

@@ -78,7 +78,7 @@ extern unsigned char D_0013D498_2465F8[] __asm__("D_0013D498");
 extern unsigned char level_visit_state_r[] __asm__("D_0013DE60");
 extern Planet item_usage_r[] __asm__("D_00141780");
 extern short D_L00_0016C9B0_2465F8 __asm__("D_L00_0016C9B0") NOT_SDA;
-extern int D_0013D46C_2465F8 __asm__("D_0013D46C") MACRO_ADDR;
+extern int D_0013D46C MACRO_ADDR;
 extern int pal_mode_r __asm__("D_0015EE80") MACRO_ADDR;
 extern int g_current_level_index_r __asm__("D_0015EE84") MACRO_ADDR;
 extern int gameplay_event_frame_count_r __asm__("D_0015EFA4") MACRO_ADDR;
@@ -239,7 +239,7 @@ void run_level_main_loop(void) {
         }
         memcard_update_state();
         Menu_RunStateHandler_r();
-        sel = D_0013D46C_2465F8;
+        sel = memory_card_op_status;
         if ((unsigned int)(sel - 3) < 4 || sel == 9 || sel == 10 || sel == 11 || sel == 12 || sel == 15 || sel == 16 ||
             sel == 17 || sel == 18 || sel == 19 || sel == 20) {
             if (((Gs *)level_menu_system_r)->f13C == 0) {
@@ -639,7 +639,7 @@ typedef struct {
 } MapBitGrid;
 
 extern s32 map_menu_cache_active NOT_SDA;
-extern s32 rotated_map_transform_enabled SDATA(D_L00_0015FEB8);
+extern s32 rotated_map_transform_enabled SDATA(rotated_map_transform_enabled);
 extern MapFilter map_filter_range_table[19][16] NOT_SDA;
 extern MapFilterCallback map_filter_callback_table[19][8] NOT_SDA;
 extern s32 map_filter_unlocked_flags[] NOT_SDA;

@@ -893,7 +893,7 @@ int HeroL06_TrySetMoveState(int a, int b) {
                     u->unk498 = scale_ticks(1);
                     u->jump_gravity = g_frame_time_sq * 28.0f;
                     *(int *)&u->ledge_jump_speed = 0;
-                } else if (u->state.current == 0x11) {
+                } else if (u->state.current == HERO_STATE_WALL_JUMP) {
                     u->unk430 = 3.3f;
                     u->takeoff_frame = scale_ticks(9);
                     u->unk434 = 0.6f;

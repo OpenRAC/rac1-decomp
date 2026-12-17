@@ -102,7 +102,7 @@ void FighterJetUpdate(FighterJet1379 *moby) {
                 int ok = 0;
                 if (jet_distance(moby, g->p2080) < fleet_jet_board_radius) {
                     if (try_set_help_message(7, 0x53E4) != 0) {
-                        int m = *(int *)pad0_pressed & 0x10;
+                        int m = *(int *)pad0_pressed & PAD_TRIANGLE;
                         ok = m != 0;
                     }
                 }

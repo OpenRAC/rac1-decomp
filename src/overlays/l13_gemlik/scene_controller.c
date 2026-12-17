@@ -494,10 +494,10 @@ extern float moby_spark_second_batch_discarded_velocity_w_initializer_gp
     SDATA(moby_spark_second_batch_discarded_velocity_w_initializer_gp);
 extern float moby_spark_second_batch_acceleration_w_initializer_gp
     SDATA(moby_spark_second_batch_acceleration_w_initializer_gp);
-extern int moby_spark_first_batch_initial_word_gp SDATA(D_L13_00161F98);
-extern int moby_spark_first_batch_second_word_gp SDATA(D_L13_00161F9C);
-extern int moby_spark_second_batch_initial_word_gp SDATA(D_L13_00161FA0);
-extern int moby_spark_second_batch_second_word_gp SDATA(D_L13_00161FA4);
+extern int moby_spark_first_batch_initial_word_gp SDATA(moby_spark_first_batch_initial_word_gp);
+extern int moby_spark_first_batch_second_word_gp SDATA(moby_spark_first_batch_second_word_gp);
+extern int moby_spark_second_batch_initial_word_gp SDATA(moby_spark_second_batch_initial_word_gp);
+extern int moby_spark_second_batch_second_word_gp SDATA(moby_spark_second_batch_second_word_gp);
 extern float moby_spark_first_batch_frame_count_base_gp SDATA(moby_spark_first_batch_frame_count_base_gp);
 extern float moby_spark_first_batch_second_frame_count_base_gp SDATA(moby_spark_first_batch_second_frame_count_base_gp);
 extern float moby_spark_first_batch_third_frame_count_base_gp SDATA(moby_spark_first_batch_third_frame_count_base_gp);
@@ -644,7 +644,7 @@ extern int level_moby_killed[][64] NOT_SDA;
 extern int blarg_ship_destroyed_save_id_bits[];
 extern float gemlik_zero_vec[] MACRO_ADDR;
 
-/* UpdateMoby_1805: deletes itself if its bit is set in D_0014C290. State 0 moves to state 1; state 1 takes a
+/* UpdateMoby_1805: deletes itself if its bit is set in level_moby_killed. State 0 moves to state 1; state 1 takes a
    hit's value
  * (at +0x2C) off the float at data + 0x20 and moves to state 2 when it falls short; state 2 sets the bit and spawns
  * SpawnBreakFragment effects for types 0x709 to 0x70C, twice. */

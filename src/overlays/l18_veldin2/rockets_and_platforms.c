@@ -539,7 +539,7 @@ extern float D_L18_6C_m __asm__("D_0015EE6C") MACRO_ADDR;
 extern int CarriedMobyUpdate(void *, void *);
 extern float g_frame_time_sq MACRO_ADDR;
 extern float g_frame_time_sq_b __asm__("D_0015EE70") MACRO_ADDR;
-extern float mine_launch_pitch_and_setback_gp SDATA(D_L18_00161A24);
+extern float mine_launch_pitch_and_setback_gp SDATA(mine_launch_pitch_and_setback_gp);
 extern short class238_move_params;
 extern int g_hero_moby NOT_SDA;
 
@@ -1162,9 +1162,10 @@ struct UsageStat {
     s32 level_mask; /* bit per level seen; bit 31 = ever used */
 };
 
-extern float l18_thruster_pack_lock_red_scale_multiplier SDATA(D_L18_00161AA0);
-extern float l18_thruster_pack_lock_red_grounded_trigger_wait_height_offset SDATA(D_L18_00161AA4);
-extern float l18_thruster_pack_lock_red_approach_height_offset SDATA(D_L18_00161AA8);
+extern float l18_thruster_pack_lock_red_scale_multiplier SDATA(l18_thruster_pack_lock_red_scale_multiplier);
+extern float l18_thruster_pack_lock_red_grounded_trigger_wait_height_offset
+    SDATA(l18_thruster_pack_lock_red_grounded_trigger_wait_height_offset);
+extern float l18_thruster_pack_lock_red_approach_height_offset SDATA(l18_thruster_pack_lock_red_approach_height_offset);
 
 extern unsigned int gameplay_event_frame_count SDATA(gameplay_event_frame_count);
 extern unsigned char menu_item_enabled_115 NOT_SDA;
@@ -2073,7 +2074,7 @@ char *create_class_274_ring_effect(void *owner, void *vector, float value) {
     }
     return moby;
 }
-extern int class_274_ring_countdown_frames_gp SDATA(D_L18_00161D2C);
+extern int class_274_ring_countdown_frames_gp SDATA(class_274_ring_countdown_frames_gp);
 
 // Resets a moby's position and advances its counter, wrapping at a limit.
 void refresh_ring_effect(char *moby, void *pos, float f) {
@@ -2588,10 +2589,10 @@ void refresh_moby_position_and_activate(unsigned char *arg, void *src, void *pos
 extern float veldin2_player_camera[];
 extern float homing_spark_quad_uvs[][2];
 extern float homing_spark_quad_vertices[][4][4];
-extern int l18_homing_spark_blend_minuend_selector SDATA(D_L18_00161F74);
-extern int l18_homing_spark_blend_subtrahend_selector SDATA(D_L18_00161F78);
-extern int l18_homing_spark_blend_alpha_factor_selector SDATA(D_L18_00161F7C);
-extern int l18_homing_spark_blend_addend_selector SDATA(D_L18_00161F80);
+extern int l18_homing_spark_blend_minuend_selector SDATA(l18_homing_spark_blend_minuend_selector);
+extern int l18_homing_spark_blend_subtrahend_selector SDATA(l18_homing_spark_blend_subtrahend_selector);
+extern int l18_homing_spark_blend_alpha_factor_selector SDATA(l18_homing_spark_blend_alpha_factor_selector);
+extern int l18_homing_spark_blend_addend_selector SDATA(l18_homing_spark_blend_addend_selector);
 extern short l18_homing_spark_quad_colors;
 extern short l18_homing_spark_quad_texture_ids;
 
@@ -3148,10 +3149,10 @@ typedef struct {
 
 extern V_2bb0b0 billboard_quad_pair_corners[];
 extern QuadUv billboard_quad_pair_uvs[];
-extern int l18_billboard_quad_pair_first_color SDATA(D_L18_00162130);
-extern float l18_billboard_quad_pair_first_corner_scale_base SDATA(D_L18_00162138);
+extern int l18_billboard_quad_pair_first_color SDATA(l18_billboard_quad_pair_first_color);
+extern float l18_billboard_quad_pair_first_corner_scale_base SDATA(l18_billboard_quad_pair_first_corner_scale_base);
 extern int electric_bolt_color SDATA(electric_bolt_color);
-extern float l18_billboard_quad_pair_second_corner_scale_base SDATA(D_L18_0016213C);
+extern float l18_billboard_quad_pair_second_corner_scale_base SDATA(l18_billboard_quad_pair_second_corner_scale_base);
 
 /* Draws two additive glow quads facing the camera at pos[1]. */
 void draw_moby_billboard_quad_pair(V_2bb0b0 *pos) {
@@ -3203,10 +3204,10 @@ void draw_moby_billboard_quad_pair(V_2bb0b0 *pos) {
 }
 
 extern int veldin2_zero_vec MACRO_ADDR;
-extern float l18_drek_missile_roll_rate_degrees_gp SDATA(D_L18_001622A0);
-extern float l18_drek_missile_wander_horizontal_speed_gp SDATA(D_L18_001622A4);
-extern float l18_drek_missile_dive_speed_gp SDATA(D_L18_001622A8);
-extern int l18_drek_missile_wander_to_dive_random_bound_gp SDATA(D_L18_001622C4);
+extern float l18_drek_missile_roll_rate_degrees_gp SDATA(l18_drek_missile_roll_rate_degrees_gp);
+extern float l18_drek_missile_wander_horizontal_speed_gp SDATA(l18_drek_missile_wander_horizontal_speed_gp);
+extern float l18_drek_missile_dive_speed_gp SDATA(l18_drek_missile_dive_speed_gp);
+extern int l18_drek_missile_wander_to_dive_random_bound_gp SDATA(l18_drek_missile_wander_to_dive_random_bound_gp);
 extern int update_drek_fight_missile_wander_movement(char *moby, float *vec);
 extern void select_drek_fight_missile_wander_target(char *moby, void *out);
 extern void update_drek_fight_missile_trail_and_queue_effects(char *moby);
@@ -3341,7 +3342,8 @@ int activate_drek_fight_missiles_in_group(char *moby, int group, float *pos) {
 }
 INCLUDE_ASM("asm/overlays", func_L18_002F1444);
 
-extern float drek_missile_wander_vertical_velocity_to_pitch_scale_gp SDATA(D_L18_001622BC);
+extern float drek_missile_wander_vertical_velocity_to_pitch_scale_gp
+    SDATA(drek_missile_wander_vertical_velocity_to_pitch_scale_gp);
 
 /* Steering step for a Drek Fight Missile moby; returns 1 when it has reached the target. */
 int update_drek_fight_missile_wander_movement(char *moby, float *vec) {
@@ -3380,10 +3382,10 @@ int update_drek_fight_missile_wander_movement(char *moby, float *vec) {
     return 0;
 }
 
-extern float drek_missile_wander_radius_range_end_gp SDATA(D_L18_001622B8);
-extern float drek_missile_wander_radius_range_start_gp SDATA(D_L18_001622B4);
-extern float drek_missile_wander_z_offset_range_start_gp SDATA(D_L18_001622AC);
-extern float drek_missile_wander_z_offset_range_end_gp SDATA(D_L18_001622B0);
+extern float drek_missile_wander_radius_range_end_gp SDATA(drek_missile_wander_radius_range_end_gp);
+extern float drek_missile_wander_radius_range_start_gp SDATA(drek_missile_wander_radius_range_start_gp);
+extern float drek_missile_wander_z_offset_range_start_gp SDATA(drek_missile_wander_z_offset_range_start_gp);
+extern float drek_missile_wander_z_offset_range_end_gp SDATA(drek_missile_wander_z_offset_range_end_gp);
 
 // Builds a direction vector from a random angle and stores it plus a timer.
 void select_drek_fight_missile_wander_target(char *moby, void *out) {
@@ -3398,7 +3400,7 @@ void select_drek_fight_missile_wander_target(char *moby, void *out) {
     FastVecAdd(out, v, &data->home_x);
     data->timer = scale_ticks(180);
 }
-extern int l18_drek_missile_group_effects_disabled SDATA(D_L18_001622C8);
+extern int l18_drek_missile_group_effects_disabled SDATA(l18_drek_missile_group_effects_disabled);
 struct GeometryQuad_1780 {
     Vec4 positions[4];
     u32 colors[4];
@@ -3484,7 +3486,7 @@ void draw_drek_fight_missile_group_trails(struct Moby *moby) {
 }
 
 extern float g_frame_time MACRO_ADDR;
-extern int l18_drek_missile_group_effects_disabled SDATA(D_L18_001622C8);
+extern int l18_drek_missile_group_effects_disabled SDATA(l18_drek_missile_group_effects_disabled);
 extern float drek_missile_glow_pulse_speed SDATA(drek_missile_glow_pulse_speed);
 extern float drek_missile_dive_glow_pulse_speed SDATA(drek_missile_dive_glow_pulse_speed);
 extern int drek_missile_glow_color_a SDATA(drek_missile_glow_color_a);
@@ -3527,7 +3529,7 @@ void render_drek_fight_missile_group_effects(char *moby) {
         }
     } while (*(p++) >= 0);
 }
-extern int drek_missile_effect_callbacks_last_queued_frame_gp SDATA(D_L18_001622C0);
+extern int drek_missile_effect_callbacks_last_queued_frame_gp SDATA(drek_missile_effect_callbacks_last_queued_frame_gp);
 extern void draw_drek_fight_missile_group_trails(struct Moby *);
 extern void render_drek_fight_missile_group_effects();
 

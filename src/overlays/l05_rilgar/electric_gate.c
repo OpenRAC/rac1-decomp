@@ -33,6 +33,7 @@
 #include "overlays/shared/shot_tracking.h"
 #include "overlays/shared/moby_context_table.h"
 #include "overlays/l05_rilgar/velocity_particles.h"
+#include "structs/pad.h"
 extern Hero g_hero;
 extern struct Hero g_hero;
 extern char pad0_pressed[];
@@ -172,7 +173,7 @@ extern int Moby_PlaySound_i(int, int, void *) __asm__("func_0022ED80");
 extern void draw_electric_gate_beams(char *);
 
 extern char hero_globals_base[];
-extern int electric_gate_beam_callback_frame_gp SDATA(D_L05_00161DF8);
+extern int electric_gate_beam_callback_frame_gp SDATA(electric_gate_beam_callback_frame_gp);
 extern int rilgar_frame_count MACRO_ADDR;
 extern unsigned char *moby_pool_4f60_r __asm__("D_L05_00160098") MACRO_ADDR;
 
@@ -244,15 +245,15 @@ extern short *rilgar_moby_groups[];
 extern char l05_electric_gate_inner_beam_base_positions[];
 extern char l05_electric_gate_outer_beam_base_positions[];
 extern char electric_gate_quad_uvs[];
-extern int l05_electric_gate_outer_color_blend_start SDATA(D_L05_00161DFC);
-extern int l05_electric_gate_outer_color_blend_end SDATA(D_L05_00161E00);
-extern int l05_electric_gate_inner_color_blend_start SDATA(D_L05_00161E04);
-extern int l05_electric_gate_inner_color_blend_end SDATA(D_L05_00161E08);
-extern int l05_electric_gate_blend_minuend_selector SDATA(D_L05_00161E30);
-extern int l05_electric_gate_blend_subtrahend_selector SDATA(D_L05_00161E34);
-extern int l05_electric_gate_blend_alpha_factor_selector SDATA(D_L05_00161E38);
-extern int l05_electric_gate_blend_addend_selector SDATA(D_L05_00161E3C);
-extern int l05_electric_gate_beam_effect_texture_index SDATA(D_L05_00161E58);
+extern int l05_electric_gate_outer_color_blend_start SDATA(l05_electric_gate_outer_color_blend_start);
+extern int l05_electric_gate_outer_color_blend_end SDATA(l05_electric_gate_outer_color_blend_end);
+extern int l05_electric_gate_inner_color_blend_start SDATA(l05_electric_gate_inner_color_blend_start);
+extern int l05_electric_gate_inner_color_blend_end SDATA(l05_electric_gate_inner_color_blend_end);
+extern int l05_electric_gate_blend_minuend_selector SDATA(l05_electric_gate_blend_minuend_selector);
+extern int l05_electric_gate_blend_subtrahend_selector SDATA(l05_electric_gate_blend_subtrahend_selector);
+extern int l05_electric_gate_blend_alpha_factor_selector SDATA(l05_electric_gate_blend_alpha_factor_selector);
+extern int l05_electric_gate_blend_addend_selector SDATA(l05_electric_gate_blend_addend_selector);
+extern int l05_electric_gate_beam_effect_texture_index SDATA(l05_electric_gate_beam_effect_texture_index);
 
 typedef struct {
     qw128 v[4];
@@ -553,17 +554,20 @@ extern Lid_0030FCC0 *CreateMoby_r(int) __asm__("func_0020D348");
 extern float g_frame_time MACRO_ADDR;
 extern float g_frame_time_sq MACRO_ADDR;
 extern int game_mode MACRO_ADDR;
-extern float l05_drain_cover_gravity SDATA(D_L05_00161E6C);
-extern float l05_drain_cover_hover_acceleration SDATA(D_L05_00161E70);
+extern float l05_drain_cover_gravity SDATA(l05_drain_cover_gravity);
+extern float l05_drain_cover_hover_acceleration SDATA(l05_drain_cover_hover_acceleration);
 extern int drain_cover_spray_life SDATA(drain_cover_spray_life);
 extern float drain_cover_air_wobble SDATA(drain_cover_air_wobble);
-extern float l05_drain_cover_pre_rise_particle_height_span SDATA(D_L05_00161EA8);
-extern float l05_drain_cover_pre_rise_particle_radial_speed_lower_bound SDATA(D_L05_00161EAC);
-extern float l05_drain_cover_pre_rise_particle_radial_speed_upper_bound SDATA(D_L05_00161EB0);
-extern int l05_drain_cover_pre_rise_particle_configuration SDATA(D_L05_00161EB4);
+extern float l05_drain_cover_pre_rise_particle_height_span SDATA(l05_drain_cover_pre_rise_particle_height_span);
+extern float l05_drain_cover_pre_rise_particle_radial_speed_lower_bound
+    SDATA(l05_drain_cover_pre_rise_particle_radial_speed_lower_bound);
+extern float l05_drain_cover_pre_rise_particle_radial_speed_upper_bound
+    SDATA(l05_drain_cover_pre_rise_particle_radial_speed_upper_bound);
+extern int l05_drain_cover_pre_rise_particle_configuration SDATA(l05_drain_cover_pre_rise_particle_configuration);
 extern int drain_cover_burst_color_b SDATA(drain_cover_burst_color_b);
-extern float l05_drain_cover_pre_rise_particle_vertical_speed_upper_bound SDATA(D_L05_00161EBC);
-extern float l05_drain_cover_nearby_effect_distance_limit SDATA(D_L05_00161EC0);
+extern float l05_drain_cover_pre_rise_particle_vertical_speed_upper_bound
+    SDATA(l05_drain_cover_pre_rise_particle_vertical_speed_upper_bound);
+extern float l05_drain_cover_nearby_effect_distance_limit SDATA(l05_drain_cover_nearby_effect_distance_limit);
 
 /* Updates the drain cover: rattles and bubbles while idle, blows up when the hero is near, hovers, falls back, and
    pushes the hero standing over it. */
@@ -738,13 +742,13 @@ void drain_cover_update(Moby *moby) {
 
 extern int truncate_float_to_s32_r(float) __asm__("func_001FA898");
 
-extern float drain_cover_particle_height_span_per_particle_gp SDATA(D_L05_00161E74);
-extern float drain_cover_particle_scalar_lower_bound_gp SDATA(D_L05_00161E7C);
-extern float drain_cover_particle_scalar_upper_bound_gp SDATA(D_L05_00161E80);
-extern int drain_cover_particle_size_sampling_bound_gp SDATA(D_L05_00161E84);
-extern float drain_cover_particle_vertical_speed_gp SDATA(D_L05_00161E88);
-extern int drain_cover_particle_color_gp SDATA(D_L05_00161E8C);
-extern float drain_cover_particle_spawn_radius_upper_bound_gp SDATA(D_L05_00161E90);
+extern float drain_cover_particle_height_span_per_particle_gp SDATA(drain_cover_particle_height_span_per_particle_gp);
+extern float drain_cover_particle_scalar_lower_bound_gp SDATA(drain_cover_particle_scalar_lower_bound_gp);
+extern float drain_cover_particle_scalar_upper_bound_gp SDATA(drain_cover_particle_scalar_upper_bound_gp);
+extern int drain_cover_particle_size_sampling_bound_gp SDATA(drain_cover_particle_size_sampling_bound_gp);
+extern float drain_cover_particle_vertical_speed_gp SDATA(drain_cover_particle_vertical_speed_gp);
+extern int drain_cover_particle_color_gp SDATA(drain_cover_particle_color_gp);
+extern float drain_cover_particle_spawn_radius_upper_bound_gp SDATA(drain_cover_particle_spawn_radius_upper_bound_gp);
 
 /* Scatters points along a range, placing each one with a heading and radius. */
 void emit_drain_cover_particles(char *obj, float a, float b) {
@@ -1347,9 +1351,9 @@ void elevator_with_button_update(struct Moby *moby) {
     update_entity_matrix(vars->rider, &delta, &rot, &moby->rot);
 }
 
-extern float lift_camera_distance_along_facing_gp SDATA(D_L05_00161F88);
-extern float lift_camera_height_offset_gp SDATA(D_L05_00161F80);
-extern float lift_camera_pitch_degrees_gp SDATA(D_L05_00161F84);
+extern float lift_camera_distance_along_facing_gp SDATA(lift_camera_distance_along_facing_gp);
+extern float lift_camera_height_offset_gp SDATA(lift_camera_height_offset_gp);
+extern float lift_camera_pitch_degrees_gp SDATA(lift_camera_pitch_degrees_gp);
 
 // Positions the camera-relative point and fills the output angles.
 void LiftL05_GetCameraView(char *a, char *b, char *c) {
@@ -2283,7 +2287,7 @@ void hero_clip_volume_outputs_update(char *m) {
 }
 
 extern int game_mode;
-extern float television_scale_multiplier_gp SDATA(D_L05_00161FC8);
+extern float television_scale_multiplier_gp SDATA(television_scale_multiplier_gp);
 
 // Per-frame update: spin a value in the data block and bob the moby's Y with it.
 void television_update(unsigned char *moby) {
@@ -2378,7 +2382,7 @@ void PickupL05_Update(char *moby) {
                 if (absolute_float(hero_offset[1]) < 1.2f && hero_offset[0] < 1.0f && -0.75f < hero_offset[0]) {
                     select_taxi_route(moby);
                     request_moby_variant_help_message(moby);
-                    if (*(int *)pad0_pressed & 0x10) {
+                    if (*(int *)pad0_pressed & PAD_TRIANGLE) {
                         ((struct Moby *)moby)->state = 3;
                         destination_stop_moby = FindMobyByDataId(moby, taxi_data->end_stop);
                         if (destination_stop_moby != 0) {

@@ -515,8 +515,8 @@ void visibomb_update(char *m) {
 }
 
 extern int moby_array_start MACRO_ADDR;
-extern int linked_moby_selection_delay_gp SDATA(D_L00_00161548);
-extern int owned_record_cooldown_gp SDATA(D_L00_00161550);
+extern int linked_moby_selection_delay_gp SDATA(linked_moby_selection_delay_gp);
+extern int owned_record_cooldown_gp SDATA(owned_record_cooldown_gp);
 
 /* update moby 166 */
 void linked_moby_states_update(char *m) {
@@ -2228,10 +2228,10 @@ struct E {
 extern struct E taunter_effect_slots[];
 extern float taunter_effect_origin[] MACRO_ADDR;
 extern float taunter_effect_quad_corners[];
-extern float taunter_effect_quad_final_scale_gp SDATA(D_L00_00161598);
-extern float taunter_effect_quad_initial_scale_gp SDATA(D_L00_00161594);
+extern float taunter_effect_quad_final_scale_gp SDATA(taunter_effect_quad_final_scale_gp);
+extern float taunter_effect_quad_initial_scale_gp SDATA(taunter_effect_quad_initial_scale_gp);
 extern int taunter_effect_alpha SDATA(taunter_effect_alpha);
-extern int taunter_effect_quad_rgb_gp SDATA(D_L00_00161590);
+extern int taunter_effect_quad_rgb_gp SDATA(taunter_effect_quad_rgb_gp);
 
 /* Draws ten billboard-lit quads around a moby using the table of offsets. */
 void draw_taunter_effect_quads(Moby *m) {
@@ -2321,13 +2321,13 @@ typedef struct Data_2B8AE8 {
 } Data_2B8AE8;
 
 extern float D_L00_001615E0 SDATA(D_L00_001615E0);
-extern float pyrocitor_flame_maximum_speed_gp SDATA(D_L00_001615E4);
-extern int pyrocitor_flame_primary_particle_count_gp SDATA(D_L00_001615E8);
-extern int pyrocitor_flame_extra_particle_count_gp SDATA(D_L00_001615EC);
-extern float pyrocitor_flame_base_range_gp SDATA(D_L00_001615F0);
-extern float pyrocitor_flame_full_length_random_range_gp SDATA(D_L00_001615F4);
-extern float pyrocitor_flame_zero_length_random_range_gp SDATA(D_L00_001615F8);
-extern int pyrocitor_ammo_use_interval_frames_gp SDATA(D_L00_00161600);
+extern float pyrocitor_flame_maximum_speed_gp SDATA(pyrocitor_flame_maximum_speed_gp);
+extern int pyrocitor_flame_primary_particle_count_gp SDATA(pyrocitor_flame_primary_particle_count_gp);
+extern int pyrocitor_flame_extra_particle_count_gp SDATA(pyrocitor_flame_extra_particle_count_gp);
+extern float pyrocitor_flame_base_range_gp SDATA(pyrocitor_flame_base_range_gp);
+extern float pyrocitor_flame_full_length_random_range_gp SDATA(pyrocitor_flame_full_length_random_range_gp);
+extern float pyrocitor_flame_zero_length_random_range_gp SDATA(pyrocitor_flame_zero_length_random_range_gp);
+extern int pyrocitor_ammo_use_interval_frames_gp SDATA(pyrocitor_ammo_use_interval_frames_gp);
 extern short pyrocitor_light_color_start_x_gp;
 extern short pyrocitor_light_color_end_x_gp;
 extern Light_2B8AE8 level_point_lights[];
@@ -2590,17 +2590,17 @@ void update_pyrocitor_usage_and_cleanup(unsigned char *m) {
         help_request(0x4E24, 0x4E);
 }
 extern char screen_globals_base[];
-extern int pyrocitor_spark_lookup_index_and_flags_gp SDATA(D_L00_001615FC);
-extern float pyrocitor_spark_random_vector_magnitude_scale_gp SDATA(D_L00_00161608);
-extern float pyrocitor_spark_direction_vector_w_gp SDATA(D_L00_0016160C);
-extern float pyrocitor_spark_random_vector_w_gp SDATA(D_L00_00161610);
-extern int pyrocitor_spark_initial_color_start_gp SDATA(D_L00_00161614);
-extern int pyrocitor_spark_initial_color_end_gp SDATA(D_L00_00161618);
-extern int pyrocitor_spark_second_color_start_gp SDATA(D_L00_0016161C);
-extern int pyrocitor_spark_second_color_end_gp SDATA(D_L00_00161620);
-extern int pyrocitor_spark_random_frame_count_min_gp SDATA(D_L00_00161624);
-extern int pyrocitor_spark_random_frame_count_max_gp SDATA(D_L00_00161628);
-extern int pyrocitor_spark_burst_count_gp SDATA(D_L00_0016162C);
+extern int pyrocitor_spark_lookup_index_and_flags_gp SDATA(pyrocitor_spark_lookup_index_and_flags_gp);
+extern float pyrocitor_spark_random_vector_magnitude_scale_gp SDATA(pyrocitor_spark_random_vector_magnitude_scale_gp);
+extern float pyrocitor_spark_direction_vector_w_gp SDATA(pyrocitor_spark_direction_vector_w_gp);
+extern float pyrocitor_spark_random_vector_w_gp SDATA(pyrocitor_spark_random_vector_w_gp);
+extern int pyrocitor_spark_initial_color_start_gp SDATA(pyrocitor_spark_initial_color_start_gp);
+extern int pyrocitor_spark_initial_color_end_gp SDATA(pyrocitor_spark_initial_color_end_gp);
+extern int pyrocitor_spark_second_color_start_gp SDATA(pyrocitor_spark_second_color_start_gp);
+extern int pyrocitor_spark_second_color_end_gp SDATA(pyrocitor_spark_second_color_end_gp);
+extern int pyrocitor_spark_random_frame_count_min_gp SDATA(pyrocitor_spark_random_frame_count_min_gp);
+extern int pyrocitor_spark_random_frame_count_max_gp SDATA(pyrocitor_spark_random_frame_count_max_gp);
+extern int pyrocitor_spark_burst_count_gp SDATA(pyrocitor_spark_burst_count_gp);
 
 extern void InitDirectionalHitQuery_v(char *arg, int a, int b, void *src, float scale) __asm__("func_L00_0025A8C0");
 extern void coll_sphere_mobys_v(void *, float, int, void *, void *) __asm__("func_L00_001F2BE8");
@@ -2748,7 +2748,7 @@ typedef struct Light_2B9AD8 {
 } Light_2B9AD8;
 
 extern Voice voice_pool_r2[] __asm__("D_0013E650");
-extern unsigned char hero_globals_base_r2[] __asm__("D_0013E633");
+extern unsigned char D_0013E633[];
 extern unsigned short tesla_claw_help_shown_count[];
 extern unsigned short usage_stats_entry26_count[];
 extern float held_weapon_tesla_walloper_factor;
@@ -2862,7 +2862,7 @@ void tesla_claw_update(Moby *m) {
                 } else {
                     s->hold2 = 0;
                 }
-                s->reach += (IntToFloat(hero_globals_base_r2[0]) * 6.0f + 12.0f - s->reach) * (frame_scale_r * 0.07f);
+                s->reach += (IntToFloat(hero_globals_base[0]) * 6.0f + 12.0f - s->reach) * (frame_scale_r * 0.07f);
                 if (((Hero *)g_hero_r3)->state.current == HERO_STATE_LOOK) {
                     t.f.x = 1.2f;
                     t.f.y = 0.0f;
@@ -3026,7 +3026,7 @@ typedef struct {
 } __attribute__((aligned(16))) V2b9310;
 extern int tesla_beam_start_pending SDATA(tesla_beam_start_pending);
 extern int tesla_beam_reset_word SDATA(tesla_beam_reset_word);
-extern int tesla_beam_initial_frame_count_gp SDATA(D_L00_001616F4);
+extern int tesla_beam_initial_frame_count_gp SDATA(tesla_beam_initial_frame_count_gp);
 extern int tesla_beam_scaled_initial_frame_count MACRO_ADDR;
 extern int beam_arc_outer_color SDATA(beam_arc_outer_color);
 extern float tesla_beam_length SDATA(tesla_beam_length);

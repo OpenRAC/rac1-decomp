@@ -1889,7 +1889,7 @@ unsigned char *spawn_proximity_corrected_size_alpha_tween_particle(void *pos, in
     return m;
 }
 
-extern float proximity_correction_length_gp SDATA(D_L00_0016030C);
+extern float proximity_correction_length_gp SDATA(proximity_correction_length_gp);
 
 /* Copy an xyz vector and clear the w word. */
 static __inline__ void vcopy_276940(float *d, float *s) {

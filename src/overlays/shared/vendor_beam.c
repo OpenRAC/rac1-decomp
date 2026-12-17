@@ -28,11 +28,11 @@ typedef struct {
 extern char *l14_cuboids MACRO_ADDR;
 
 extern float electric_beam_base_uv[][2];
-extern int electric_beam_effect_texture_index_gp SDATA(D_L14_001621AC);
-extern int electric_beam_blend_minuend_selector_gp SDATA(D_L14_001621B0);
-extern int electric_beam_blend_subtrahend_selector_gp SDATA(D_L14_001621B4);
-extern int electric_beam_blend_alpha_factor_selector_gp SDATA(D_L14_001621B8);
-extern int electric_beam_blend_addend_selector_gp SDATA(D_L14_001621BC);
+extern int electric_beam_effect_texture_index_gp SDATA(electric_beam_effect_texture_index_gp);
+extern int electric_beam_blend_minuend_selector_gp SDATA(electric_beam_blend_minuend_selector_gp);
+extern int electric_beam_blend_subtrahend_selector_gp SDATA(electric_beam_blend_subtrahend_selector_gp);
+extern int electric_beam_blend_alpha_factor_selector_gp SDATA(electric_beam_blend_alpha_factor_selector_gp);
+extern int electric_beam_blend_addend_selector_gp SDATA(electric_beam_blend_addend_selector_gp);
 
 typedef struct {
     int idx;

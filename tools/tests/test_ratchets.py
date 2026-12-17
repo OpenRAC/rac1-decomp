@@ -36,6 +36,17 @@ class MetricTest(unittest.TestCase):
         self.assertEqual(count("address_names_in_code", "func_001F4E08(D_L07_0020CB00);"), 2)
         self.assertEqual(count("address_names_in_code", "hero_set_move_state(g_x);"), 0)
 
+    def test_generated_names(self):
+        self.assertEqual(count("generated_names", "temp_v0 = arg0 + sp1C;"), 3)
+        self.assertEqual(count("generated_names", "temperature = arguments + speed;"), 0)
+
+    def test_uncommented_functions(self):
+        self.assertEqual(ratchets.uncommented_functions("/* A. */\nint f(void) {\n}\n"), 0)
+        self.assertEqual(ratchets.uncommented_functions("/* A.\n   B. */\nint f(int a,\n      int b) {\n}\n"), 0)
+        self.assertEqual(ratchets.uncommented_functions("int f(int a,\n      int b) {\n}\nint g(void) {\n}\n"), 2)
+        self.assertEqual(ratchets.uncommented_functions("int x; /* A. */\nint f(void) {\n}\n"), 1)
+        self.assertEqual(ratchets.uncommented_functions("extern int f(void);\nint a[] = {1};\n"), 0)
+
 
 if __name__ == "__main__":
     unittest.main()

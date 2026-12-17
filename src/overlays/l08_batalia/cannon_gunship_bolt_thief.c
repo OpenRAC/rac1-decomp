@@ -36,6 +36,7 @@
 #include "overlays/shared/effect_particle_updates.h"
 #include "overlays/shared/weapon_hud_and_counters.h"
 #include "overlays/shared/moby_drops_and_death.h"
+#include "enums/hero_state.h"
 extern Hero g_hero;
 
 /* Bolt thief: scans a fixed list of mobys for its targets. */
@@ -532,7 +533,7 @@ void batalia_cannon_update(Moby *moby) {
         if (((pad_globals_base.pressed & 0x10) || (g_hero.ship_flags & 1)) &&
             visited52[g_current_level_index_r][moby->mission] == 0xFF) {
             g_hero.ship_flags = 0;
-            Hero_TryMoveStateL08(0, 1);
+            Hero_TryMoveStateL08(HERO_STATE_IDLE, 1);
             moby->command = 2;
             moby->rot.y = 0.0f;
             euler_rotation_basis(&moby->rot_row0, &moby->rot);
@@ -909,8 +910,8 @@ extern float g_frame_time MACRO_ADDR;
 extern float g_frame_time_sq MACRO_ADDR;
 extern Pair falling_debris_smoke_choices;
 extern int falling_debris_burst_particle_count SDATA(falling_debris_burst_particle_count);
-extern int l08_falling_debris_burst_initial_particle_word SDATA(D_L08_00161C94);
-extern int l08_falling_debris_burst_second_particle_word SDATA(D_L08_00161C98);
+extern int l08_falling_debris_burst_initial_particle_word SDATA(l08_falling_debris_burst_initial_particle_word);
+extern int l08_falling_debris_burst_second_particle_word SDATA(l08_falling_debris_burst_second_particle_word);
 extern float falling_debris_burst_primary_vertical_scale SDATA(falling_debris_burst_primary_vertical_scale);
 extern float falling_debris_burst_secondary_vertical_scale SDATA(falling_debris_burst_secondary_vertical_scale);
 extern float falling_debris_burst_primary_planar_scale SDATA(falling_debris_burst_primary_planar_scale);
@@ -1123,7 +1124,7 @@ void spawn_gunship_parts(char *m) {
 }
 
 extern short g_frame_time_g __asm__("D_0015EE6C");
-extern float gunship_part_spin_speed_degrees_gp SDATA(D_L08_00161CCC);
+extern float gunship_part_spin_speed_degrees_gp SDATA(gunship_part_spin_speed_degrees_gp);
 
 typedef struct {
     struct Moby *part; /* moved along with the anchor's joint */
@@ -1285,10 +1286,10 @@ typedef struct {
     s16 pad28C;
     s16 sound; /* 0x28E */
 } GunshipVars;
-extern s32 gunship_updates_disabled_gp SDATA(D_L08_00161CDC);
-extern f32 gunship_path_speed_gp SDATA(D_L08_00161CC8);
-extern f32 gunship_turn_acceleration_degrees_gp SDATA(D_L08_00161CD4);
-extern f32 gunship_max_turn_speed_degrees_gp SDATA(D_L08_00161CD8);
+extern s32 gunship_updates_disabled_gp SDATA(gunship_updates_disabled_gp);
+extern f32 gunship_path_speed_gp SDATA(gunship_path_speed_gp);
+extern f32 gunship_turn_acceleration_degrees_gp SDATA(gunship_turn_acceleration_degrees_gp);
+extern f32 gunship_max_turn_speed_degrees_gp SDATA(gunship_max_turn_speed_degrees_gp);
 extern s32 g_current_level_index MACRO_ADDR;
 extern u8 saved_mission_state[];
 extern SwarmPath *l08_paths[];
@@ -1533,7 +1534,7 @@ typedef struct {
     unsigned char x260[1];
 } Data_2E4168;
 
-extern float bolt_thief_waypoint_speed_gp SDATA(D_L08_00161CE0);
+extern float bolt_thief_waypoint_speed_gp SDATA(bolt_thief_waypoint_speed_gp);
 extern Path *batalia_path_table_r[] __asm__("D_L08_001B0FB0");
 
 /* Bolt thief update: waits for the hero, runs its path, pulls bolts in and grabs them, flees along the side path, dies
@@ -1836,23 +1837,25 @@ extern float step_angle_toward_target_v(float *, float, float, int) __asm__("fun
 
 extern void initialize_bolt_counter_hud_r(void) __asm__("func_L00_0023A658");
 
-extern int l08_bolt_pickup_last_collection_sound_frame SDATA(D_L08_00161D64);
+extern int l08_bolt_pickup_last_collection_sound_frame SDATA(l08_bolt_pickup_last_collection_sound_frame);
 extern short batalia_bolt_scale, batalia_bolt5_scale, batalia_bolt10_scale;
-extern float l08_bolt_pickup_collection_target_speed SDATA(D_L08_00161D18);
-extern float l08_bolt_pickup_collection_acceleration SDATA(D_L08_00161D1C);
-extern float l08_bolt_pickup_collection_launch_spin_speed_degrees SDATA(D_L08_00161D24);
-extern float l08_bolt_pickup_detached_fall_spin_speed_degrees SDATA(D_L08_00161D28);
+extern float l08_bolt_pickup_collection_target_speed SDATA(l08_bolt_pickup_collection_target_speed);
+extern float l08_bolt_pickup_collection_acceleration SDATA(l08_bolt_pickup_collection_acceleration);
+extern float l08_bolt_pickup_collection_launch_spin_speed_degrees
+    SDATA(l08_bolt_pickup_collection_launch_spin_speed_degrees);
+extern float l08_bolt_pickup_detached_fall_spin_speed_degrees SDATA(l08_bolt_pickup_detached_fall_spin_speed_degrees);
 extern float bolt_pickup_default_surface_orbit_speed_degrees SDATA(bolt_pickup_default_surface_orbit_speed_degrees);
-extern float l08_bolt_pickup_default_surface_roll_speed_degrees SDATA(D_L08_00161D30);
-extern float l08_five_bolt_pickup_surface_orbit_speed_degrees SDATA(D_L08_00161D34);
+extern float l08_bolt_pickup_default_surface_roll_speed_degrees
+    SDATA(l08_bolt_pickup_default_surface_roll_speed_degrees);
+extern float l08_five_bolt_pickup_surface_orbit_speed_degrees SDATA(l08_five_bolt_pickup_surface_orbit_speed_degrees);
 extern float five_bolt_pickup_surface_roll_speed_degrees SDATA(five_bolt_pickup_surface_roll_speed_degrees);
-extern float l08_ten_bolt_pickup_surface_orbit_speed_degrees SDATA(D_L08_00161D3C);
+extern float l08_ten_bolt_pickup_surface_orbit_speed_degrees SDATA(l08_ten_bolt_pickup_surface_orbit_speed_degrees);
 extern float ten_bolt_pickup_surface_roll_speed_degrees SDATA(ten_bolt_pickup_surface_roll_speed_degrees);
 extern int bolt_pickup_collection_alpha_fade_enabled SDATA(bolt_pickup_collection_alpha_fade_enabled);
-extern int l08_bolt_pickup_collection_scale_fade_enabled SDATA(D_L08_00161D54);
+extern int l08_bolt_pickup_collection_scale_fade_enabled SDATA(l08_bolt_pickup_collection_scale_fade_enabled);
 extern int bolt_pickup_rotating_quad_enabled SDATA(bolt_pickup_rotating_quad_enabled);
-extern int l08_bolt_pickup_initial_rotating_quad_color SDATA(D_L08_00161D5C);
-extern float l08_bolt_pickup_surface_return_base_duration SDATA(D_L08_00161D60);
+extern int l08_bolt_pickup_initial_rotating_quad_color SDATA(l08_bolt_pickup_initial_rotating_quad_color);
+extern float l08_bolt_pickup_surface_return_base_duration SDATA(l08_bolt_pickup_surface_return_base_duration);
 extern Coll_4BE8 batalia_coll_hit;
 extern s32 gBolts MACRO_ADDR;
 extern Moby *batalia_mobys_last MACRO_ADDR;
@@ -2591,7 +2594,7 @@ void process_shrub_part_hits(char *m) {
         Moby_PlaySound_r(r, 0, (int)m);
 }
 
-extern float shrub_part_spin_speed_degrees_gp SDATA(D_L08_00161DB8);
+extern float shrub_part_spin_speed_degrees_gp SDATA(shrub_part_spin_speed_degrees_gp);
 
 /* Re-aims the twelve child mobys of a parent, adjusts the parent's spin, then runs the children's follow-up. */
 void update_shrub_parts(char *a) {
@@ -2997,7 +3000,7 @@ void process_heavy_gunship_part_hits(struct Moby *moby) {
         Moby_PlaySound_r3(sound, 0, moby);
 }
 
-extern float heavy_gunship_part_spin_speed_degrees_gp SDATA(D_L08_00161DC8);
+extern float heavy_gunship_part_spin_speed_degrees_gp SDATA(heavy_gunship_part_spin_speed_degrees_gp);
 
 // Updates the moby's attached parts: pose each one, scale one value, then run the flagged ones.
 void update_heavy_gunship_parts(char *arg) {

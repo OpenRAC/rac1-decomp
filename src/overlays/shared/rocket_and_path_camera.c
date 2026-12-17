@@ -240,13 +240,13 @@ void rocket_819_update(Moby *m) {
     }
 }
 
-extern float type_52_particle_offset_radius_upper_bound SDATA(D_L10_00161EF0);
-extern float type_52_particle_scale_upper_bound SDATA(D_L10_00161EE0);
-extern float type_52_particle_random_value_upper_bound SDATA(D_L10_00161EE4);
-extern int type_52_particle_divisor_lower_bound SDATA(D_L10_00161EE8);
-extern int type_52_particle_divisor_upper_bound SDATA(D_L10_00161EEC);
-extern int type_52_particle_header_value SDATA(D_L10_00161ED8);
-extern int type_52_particle_data_value SDATA(D_L10_00161EDC);
+extern float type_52_particle_offset_radius_upper_bound SDATA(type_52_particle_offset_radius_upper_bound);
+extern float type_52_particle_scale_upper_bound SDATA(type_52_particle_scale_upper_bound);
+extern float type_52_particle_random_value_upper_bound SDATA(type_52_particle_random_value_upper_bound);
+extern int type_52_particle_divisor_lower_bound SDATA(type_52_particle_divisor_lower_bound);
+extern int type_52_particle_divisor_upper_bound SDATA(type_52_particle_divisor_upper_bound);
+extern int type_52_particle_header_value SDATA(type_52_particle_header_value);
+extern int type_52_particle_data_value SDATA(type_52_particle_data_value);
 
 // spawns an effect at a jittered position around the moby
 void spawn_type_52_particle_near_moby(char *moby) {

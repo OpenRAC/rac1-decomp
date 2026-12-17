@@ -60,6 +60,23 @@ offset `#define`, an alias with another prototype) takes the `_r` suffix
 instead, so the name stays free. After `local`, run `header`, then
 `apply-defs` and `apply`.
 
+## Name a moby class
+
+1. **Find proof.** In this order: a debug string in the game that names the class
+   ([mobys.md](../game/mobys.md#classes-named-by-retail-debug-strings)), another RaC1 source from the table below,
+   then what its update function does and which model it draws.
+2. **No proof, no name.** Keep the number, and say what you think in the PR.
+3. **Add a row to `tools/extract/moby_classes.tsv`:** the class number in decimal, a tab, then the name in
+   `snake_case`. Name what the thing is (`blarg_gunner`), not its number or its level. Put the source in the PR.
+4. **Run the tool.** It writes the enum, so do not edit `include/enums/moby_class.h` by hand:
+
+       python3 tools/tidy/moby_classes.py header           # makes MOBY_CLASS_BLARG_GUNNER
+       python3 tools/tidy/moby_classes.py apply --write    # uses it in code and comments
+
+   If two classes share a name, the tool adds the class number to both.
+5. **Name what belongs to it the same way:** private data is the class name and `Vars` (`BlargGunnerVars`), functions
+   start with it (`blarg_gunner_update`).
+
 ## The NTSC decomp's names
 
 We are converging on the NTSC decomp's conventions (Lombyte's project, read

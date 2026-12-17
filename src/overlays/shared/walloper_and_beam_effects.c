@@ -613,18 +613,20 @@ void build_beam_and_arc_points(u8 *o) {
     PartType53Spawn(&v->tip, scale_ticks(12), amplitude * 0.1f, amplitude, (beam_arc_outer_color) | 0x7f000000, 0, spin,
                     (float *)veldin1_zero_vec, 0.0f);
 }
-extern float beam_first_pass_texture_u_offset_gp SDATA(D_L00_001616BC);
-extern float beam_first_pass_texture_u_scroll_speed_gp SDATA(D_L00_001616C0);
-extern int primary_beam_first_pass_alpha_gp SDATA(D_L00_001616A4);
-extern int primary_beam_second_pass_alpha_gp SDATA(D_L00_001616AC);
-extern float beam_and_arc_first_pass_half_width_gp SDATA(D_L00_001616CC);
-extern float primary_beam_second_pass_half_width_gp SDATA(D_L00_001616D0);
-extern float primary_beam_second_pass_segment_extension_factor_gp SDATA(D_L00_00161700);
-extern int secondary_beam_first_pass_alpha_gp SDATA(D_L00_001616D4);
-extern int secondary_beam_second_pass_alpha_gp SDATA(D_L00_001616D8);
+extern float beam_first_pass_texture_u_offset_gp SDATA(beam_first_pass_texture_u_offset_gp);
+extern float beam_first_pass_texture_u_scroll_speed_gp SDATA(beam_first_pass_texture_u_scroll_speed_gp);
+extern int primary_beam_first_pass_alpha_gp SDATA(primary_beam_first_pass_alpha_gp);
+extern int primary_beam_second_pass_alpha_gp SDATA(primary_beam_second_pass_alpha_gp);
+extern float beam_and_arc_first_pass_half_width_gp SDATA(beam_and_arc_first_pass_half_width_gp);
+extern float primary_beam_second_pass_half_width_gp SDATA(primary_beam_second_pass_half_width_gp);
+extern float primary_beam_second_pass_segment_extension_factor_gp
+    SDATA(primary_beam_second_pass_segment_extension_factor_gp);
+extern int secondary_beam_first_pass_alpha_gp SDATA(secondary_beam_first_pass_alpha_gp);
+extern int secondary_beam_second_pass_alpha_gp SDATA(secondary_beam_second_pass_alpha_gp);
 extern float beam_arc_bolt_half_width SDATA(beam_arc_bolt_half_width);
-extern float secondary_beam_and_arc_second_pass_half_width_gp SDATA(D_L00_001616E0);
-extern float secondary_beam_second_pass_segment_extension_factor_gp SDATA(D_L00_00161704);
+extern float secondary_beam_and_arc_second_pass_half_width_gp SDATA(secondary_beam_and_arc_second_pass_half_width_gp);
+extern float secondary_beam_second_pass_segment_extension_factor_gp
+    SDATA(secondary_beam_second_pass_segment_extension_factor_gp);
 extern int beam_arc_second_row_alpha MACRO_ADDR;
 extern int beam_arc_third_row_alpha MACRO_ADDR;
 extern int beam_arc_fourth_row_alpha MACRO_ADDR;
@@ -811,9 +813,9 @@ typedef struct {
 
 extern V_2bb0b0 beam_anchor_quad_corners[];
 extern QuadUv beam_anchor_quad_uvs[];
-extern int l00_beam_anchor_first_pass_vertex_color SDATA(D_L00_00161710);
-extern float beam_anchor_first_pass_base_corner_scale_gp SDATA(D_L00_00161718);
-extern float beam_anchor_second_pass_base_corner_scale_gp SDATA(D_L00_0016171C);
+extern int l00_beam_anchor_first_pass_vertex_color SDATA(l00_beam_anchor_first_pass_vertex_color);
+extern float beam_anchor_first_pass_base_corner_scale_gp SDATA(beam_anchor_first_pass_base_corner_scale_gp);
+extern float beam_anchor_second_pass_base_corner_scale_gp SDATA(beam_anchor_second_pass_base_corner_scale_gp);
 
 // Builds and draws two layered glow quads around a moby. Adapted from Lombyte's project (GPL-3.0) for PAL: overlays/shared/unclassified_002b94d0.c, FUN_L00_002bb0b0.
 void draw_beam_anchor_camera_facing_quads(void *mv) {
@@ -934,13 +936,13 @@ typedef struct {
     float previous[4];
     float point[4][4];
 } SparkleRowC860;
-extern SparkleRowC860 D_L00_001DBE90_rows[] __asm__("D_L00_001DBE90");
-extern int walloper_effect_fade_in_duration_frames SDATA(D_L00_00161778);
-extern int walloper_effect_fade_out_duration_frames SDATA(D_L00_0016177C);
+extern SparkleRowC860 D_L00_001DBE90[];
+extern int walloper_effect_fade_in_duration_frames SDATA(walloper_effect_fade_in_duration_frames);
+extern int walloper_effect_fade_out_duration_frames SDATA(walloper_effect_fade_out_duration_frames);
 extern int walloper_fade_in_timer MACRO_ADDR;
 extern int walloper_effect_fade_out_countdown MACRO_ADDR;
 extern float walloper_effect_alpha_scale MACRO_ADDR;
-extern float l00_walloper_arc_step_sample_bound SDATA(D_L00_00161774);
+extern float l00_walloper_arc_step_sample_bound SDATA(l00_walloper_arc_step_sample_bound);
 extern float held_weapon_tesla_walloper_factor;
 
 extern void draw_walloper_arc_and_quad_effects(int);
@@ -1027,12 +1029,12 @@ void walloper_update(Moby *m) {
                 sign = 1.0f;
                 for (k = 1; k < 5; k++) {
                     float ang;
-                    FastVecSub(t, D_L00_001DBE90_rows[i].point[k - 1], g_debug_camera);
+                    FastVecSub(t, l00_walloper_arc_predecessor_rows[i].point[k - 1], g_debug_camera);
                     ang = random_float_between(0.17453292f, 0.7853982f) * sign;
                     sign = -sign;
                     build_look_at_matrix(vec1, vec1, t, ang);
-                    FastVecAdd(((float (*)[4])(l00_walloper_arcs + i * 0x50))[k], D_L00_001DBE90_rows[i].point[k - 1],
-                               vec1);
+                    FastVecAdd(((float (*)[4])(l00_walloper_arcs + i * 0x50))[k],
+                               l00_walloper_arc_predecessor_rows[i].point[k - 1], vec1);
                 }
             } else {
                 n = i + 1;
@@ -1042,7 +1044,8 @@ void walloper_update(Moby *m) {
             float (*workspace)[4] = w;
             for (k = 1; k < 5; k++) {
                 float *v = workspace[k];
-                FastVecSub(v, ((float (*)[4])(l00_walloper_arcs + i * 0x50))[k], D_L00_001DBE90_rows[i].point[k - 1]);
+                FastVecSub(v, ((float (*)[4])(l00_walloper_arcs + i * 0x50))[k],
+                           l00_walloper_arc_predecessor_rows[i].point[k - 1]);
                 v[0] += randf_sym(0.0f, 0.1f);
                 v[1] += randf_sym(0.0f, 0.1f);
                 v[2] += randf_sym(0.0f, 0.1f);
@@ -1050,8 +1053,8 @@ void walloper_update(Moby *m) {
             n = i + 1;
             qcopy(l00_walloper_arcs + i * 0x50, vec0);
             for (k = 1; k < 5; k++) {
-                FastVecAdd(((float (*)[4])(l00_walloper_arcs + i * 0x50))[k], D_L00_001DBE90_rows[i].point[k - 1],
-                           workspace[k]);
+                FastVecAdd(((float (*)[4])(l00_walloper_arcs + i * 0x50))[k],
+                           l00_walloper_arc_predecessor_rows[i].point[k - 1], workspace[k]);
             }
             if (l00_walloper_arc_update_countdowns[i] > 0)
                 l00_walloper_arc_base_alphas[i] = 0x20;
@@ -1064,8 +1067,8 @@ void walloper_update(Moby *m) {
 
 extern int truncate_float_to_s32_r(float) __asm__("func_001FA898");
 extern float walloper_effect_fade_m __asm__("D_L00_001617A4") MACRO_ADDR;
-extern float walloper_arc_first_pass_half_width_gp SDATA(D_L00_00161760);
-extern float walloper_arc_second_pass_half_width_gp SDATA(D_L00_00161764);
+extern float walloper_arc_first_pass_half_width_gp SDATA(walloper_arc_first_pass_half_width_gp);
+extern float walloper_arc_second_pass_half_width_gp SDATA(walloper_arc_second_pass_half_width_gp);
 extern void draw_walloper_arc_two_pass_quads(char *, int, int, int, float, float, float);
 extern void draw_walloper_camera_facing_quad(int);
 
@@ -1083,10 +1086,10 @@ void draw_walloper_arc_and_quad_effects(int arg) {
     draw_walloper_camera_facing_quad(arg);
 }
 
-extern int walloper_arc_first_pass_texture_index_gp SDATA(D_L00_00161780);
-extern int walloper_arc_first_pass_base_vertex_color_gp SDATA(D_L00_00161750);
-extern int walloper_arc_second_pass_texture_index_gp SDATA(D_L00_00161784);
-extern int walloper_arc_second_pass_base_vertex_color_gp SDATA(D_L00_00161754);
+extern int walloper_arc_first_pass_texture_index_gp SDATA(walloper_arc_first_pass_texture_index_gp);
+extern int walloper_arc_first_pass_base_vertex_color_gp SDATA(walloper_arc_first_pass_base_vertex_color_gp);
+extern int walloper_arc_second_pass_texture_index_gp SDATA(walloper_arc_second_pass_texture_index_gp);
+extern int walloper_arc_second_pass_base_vertex_color_gp SDATA(walloper_arc_second_pass_base_vertex_color_gp);
 typedef float RW[4] __attribute__((aligned(16)));
 typedef struct {
     int c[4];
@@ -1217,11 +1220,11 @@ void draw_walloper_arc_two_pass_quads(char *m, int a, int b, int n, float sx, fl
     VU1_addGSregister(0x47, 0x5360B);
 }
 
-extern float walloper_quad_corner_scale_gp SDATA(D_L00_00161788);
-extern float walloper_quad_basis_offset_scale_gp SDATA(D_L00_0016178C);
-extern int l00_walloper_quad_common_base_vertex_color SDATA(D_L00_00161790);
-extern int l00_walloper_quad_rare_base_vertex_color SDATA(D_L00_00161794);
-extern int walloper_quad_texture_index_gp SDATA(D_L00_00161798);
+extern float walloper_quad_corner_scale_gp SDATA(walloper_quad_corner_scale_gp);
+extern float walloper_quad_basis_offset_scale_gp SDATA(walloper_quad_basis_offset_scale_gp);
+extern int l00_walloper_quad_common_base_vertex_color SDATA(l00_walloper_quad_common_base_vertex_color);
+extern int l00_walloper_quad_rare_base_vertex_color SDATA(l00_walloper_quad_rare_base_vertex_color);
+extern int walloper_quad_texture_index_gp SDATA(walloper_quad_texture_index_gp);
 extern float walloper_glow_quad_corners[][4];
 typedef float W[4] __attribute__((aligned(16)));
 typedef struct {
@@ -2084,9 +2087,9 @@ void draw_beam_ring_and_rail_effects(void *o) {
         y += (beam_ring_band_texture_u_step_gp);
     }
 }
-extern int beam_rail_first_pass_texture_index_gp SDATA(D_L00_00161874);
-extern int beam_rail_first_pass_base_vertex_color_gp SDATA(D_L00_00161850);
-extern int beam_rail_second_pass_texture_index_gp SDATA(D_L00_00161878);
+extern int beam_rail_first_pass_texture_index_gp SDATA(beam_rail_first_pass_texture_index_gp);
+extern int beam_rail_first_pass_base_vertex_color_gp SDATA(beam_rail_first_pass_base_vertex_color_gp);
+extern int beam_rail_second_pass_texture_index_gp SDATA(beam_rail_second_pass_texture_index_gp);
 typedef float RW_2BF380[4] __attribute__((aligned(16)));
 typedef struct {
     float v[4];
@@ -2226,7 +2229,7 @@ extern float tesla_pulse_alpha[3] MACRO_ADDR;
 extern float tesla_pulse_size[3] MACRO_ADDR;
 extern Vec4A beam_pulse_positions[];
 extern int tesla_pulse_alt_color SDATA(tesla_pulse_alt_color);
-extern int beam_pulse_default_rgb_gp SDATA(D_L00_00161830);
+extern int beam_pulse_default_rgb_gp SDATA(beam_pulse_default_rgb_gp);
 
 /* Draw each active Tesla pulse as a camera-facing textured quad in the pulse colour. */
 void draw_beam_pulse_quads(void *unused) {
@@ -2275,10 +2278,10 @@ void draw_beam_pulse_quads(void *unused) {
         }
     }
 }
-extern int beam_origin_quad_first_pass_vertex_color_gp SDATA(D_L00_00161888);
-extern float beam_origin_quad_basis_offset_length_gp SDATA(D_L00_00161884);
-extern float beam_origin_quad_first_pass_corner_scale_gp SDATA(D_L00_0016187C);
-extern float beam_origin_quad_second_pass_corner_scale_gp SDATA(D_L00_00161880);
+extern int beam_origin_quad_first_pass_vertex_color_gp SDATA(beam_origin_quad_first_pass_vertex_color_gp);
+extern float beam_origin_quad_basis_offset_length_gp SDATA(beam_origin_quad_basis_offset_length_gp);
+extern float beam_origin_quad_first_pass_corner_scale_gp SDATA(beam_origin_quad_first_pass_corner_scale_gp);
+extern float beam_origin_quad_second_pass_corner_scale_gp SDATA(beam_origin_quad_second_pass_corner_scale_gp);
 
 typedef struct {
     V_t corner[4];

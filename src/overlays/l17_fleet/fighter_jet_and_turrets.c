@@ -44,6 +44,7 @@
 #include "game/ui/help.h"
 #include "overlays/shared/moby_drops_and_death.h"
 #include "core/libc/printf_rand.h"
+#include "structs/pad.h"
 extern int frame_size;
 extern char g_controller_state[];
 extern Hero g_hero;
@@ -138,7 +139,7 @@ extern char (*fleet_mobys_t)[256] __asm__("D_L17_00160058") MACRO_ADDR;
 extern float g_frame_time MACRO_ADDR;
 extern unsigned char hero_globals_base[];
 extern char fleet_coll_hit_point[];
-extern float fleet_beam_endpoint_axis_offset SDATA(D_L17_00161518);
+extern float fleet_beam_endpoint_axis_offset SDATA(fleet_beam_endpoint_axis_offset);
 
 typedef struct FleetBeamVars {
     u8 pad_00[0x10];
@@ -682,14 +683,14 @@ typedef int u128_2D8CC8 __attribute__((mode(TI)));
 extern unsigned char *spawn_moving_hero_relative_alpha_fade_particle_v(float *pos, char *vel, int color,
                                                                        unsigned char life, unsigned char b, int mode,
                                                                        float scale) __asm__("func_L00_00273F80");
-extern float fleet_radial_rotation_rate_degrees_factor SDATA(D_L17_00161BF8);
-extern float fleet_radial_base_elevation_degrees SDATA(D_L17_00161BFC);
+extern float fleet_radial_rotation_rate_degrees_factor SDATA(fleet_radial_rotation_rate_degrees_factor);
+extern float fleet_radial_base_elevation_degrees SDATA(fleet_radial_base_elevation_degrees);
 extern float fleet_ring_arc_deg SDATA(fleet_ring_arc_deg);
-extern float fleet_radial_radius SDATA(D_L17_00161C04);
-extern int fleet_radial_particles_per_emission SDATA(D_L17_00161C08);
-extern float fleet_radial_particle_scale SDATA(D_L17_00161C0C);
-extern float fleet_radial_particle_lifetime_range_end SDATA(D_L17_00161C10);
-extern int fleet_radial_particle_color SDATA(D_L17_00161C14);
+extern float fleet_radial_radius SDATA(fleet_radial_radius);
+extern int fleet_radial_particles_per_emission SDATA(fleet_radial_particles_per_emission);
+extern float fleet_radial_particle_scale SDATA(fleet_radial_particle_scale);
+extern float fleet_radial_particle_lifetime_range_end SDATA(fleet_radial_particle_lifetime_range_end);
+extern int fleet_radial_particle_color SDATA(fleet_radial_particle_color);
 extern void draw_fleet_scrolling_radial_quads(char *);
 
 struct Blk {
@@ -913,8 +914,8 @@ void draw_fleet_scrolling_radial_quads(char *moby) {
     }
 }
 
-extern float l17_bobbing_vertical_amplitude SDATA(D_L17_00161DAC);
-extern float fleet_bobbing_phase_rate_degrees SDATA(D_L17_00161DB0);
+extern float l17_bobbing_vertical_amplitude SDATA(l17_bobbing_vertical_amplitude);
+extern float fleet_bobbing_phase_rate_degrees SDATA(fleet_bobbing_phase_rate_degrees);
 extern char *fleet_coll_hit_moby;
 
 /* Updates moby 835: a timed effect that spawns a spray of particles and deletes itself. */
@@ -1629,7 +1630,7 @@ int select_fighter_jet_target_and_draw_contacts(int a, char *p, char *a2, char *
 }
 extern unsigned char pad_globals_base[];
 
-extern int l17_fighter_jet_lock_timer_reload SDATA(D_L17_001621EC);
+extern int l17_fighter_jet_lock_timer_reload SDATA(l17_fighter_jet_lock_timer_reload);
 extern int select_fighter_jet_target_and_draw_contacts(int, char *, char *, char *, float, float, float, char *,
                                                        char *);
 #define W(p, o) (*(int *)((char *)(p) + (o)))
@@ -1833,8 +1834,8 @@ void DrawFleetHud(char *moby) {
     d->bar_value = v;
 }
 
-extern float fighter_jet_aim_direction_base_length_gp SDATA(D_L17_001620EC);
-extern int l17_fighter_jet_projectile_cooldown_reload SDATA(D_L17_001620F0);
+extern float fighter_jet_aim_direction_base_length_gp SDATA(fighter_jet_aim_direction_base_length_gp);
+extern int l17_fighter_jet_projectile_cooldown_reload SDATA(l17_fighter_jet_projectile_cooldown_reload);
 extern float fleet_frame_scale SDATA(fleet_frame_scale);
 
 /* Builds a rotated offset vector from the moby, flips a facing flag on a pad press, and updates the aim. */
@@ -1859,8 +1860,8 @@ void update_fighter_jet_aim_and_fire_projectile(char *moby, char *obj, float p2,
     project_world_point_to_screen_pixels(d, obj + 0xE0, obj + 0xE4, 0);
 }
 extern int spawn_ship_rocket_v(void *, void *, int, void *, float, int) __asm__("func_L13_002E7E90");
-extern float fighter_jet_rocket_base_scale_gp SDATA(D_L17_001620F4);
-extern int l17_fighter_jet_rocket_cooldown_reload SDATA(D_L17_001620F8);
+extern float fighter_jet_rocket_base_scale_gp SDATA(fighter_jet_rocket_base_scale_gp);
+extern int l17_fighter_jet_rocket_cooldown_reload SDATA(l17_fighter_jet_rocket_cooldown_reload);
 
 typedef struct HeroShipAmmo {
     u8 pad_0000[0x15F6];
@@ -1910,12 +1911,12 @@ extern void DrawFleetHud();
 extern float fleet_view_tan_half_fov;
 extern float fighter_jet_startup_speed_step_gp SDATA(fighter_jet_startup_speed_step_gp);
 extern float fighter_jet_cruise_speed_step_gp SDATA(fighter_jet_cruise_speed_step_gp);
-extern int l17_fighter_jet_startup_speed_ramp_count_limit SDATA(D_L17_00162080);
+extern int l17_fighter_jet_startup_speed_ramp_count_limit SDATA(l17_fighter_jet_startup_speed_ramp_count_limit);
 extern float fighter_jet_cruise_speed_gp SDATA(fighter_jet_cruise_speed_gp);
 extern float fighter_jet_boost_speed_limit_gp SDATA(fighter_jet_boost_speed_limit_gp);
 extern float fighter_jet_boost_speed_step_gp SDATA(fighter_jet_boost_speed_step_gp);
 extern float fighter_jet_cruise_speed_return_factor_gp SDATA(fighter_jet_cruise_speed_return_factor_gp);
-extern int l17_fighter_jet_steering_startup_count_threshold SDATA(D_L17_00162094);
+extern int l17_fighter_jet_steering_startup_count_threshold SDATA(l17_fighter_jet_steering_startup_count_threshold);
 extern float fighter_jet_impact_yaw_response_scale_gp SDATA(fighter_jet_impact_yaw_response_scale_gp);
 extern float fighter_jet_impact_pitch_response_scale_gp SDATA(fighter_jet_impact_pitch_response_scale_gp);
 extern float fleet_jet_pitch_rate SDATA(fleet_jet_pitch_rate);
@@ -1980,7 +1981,7 @@ extern float fighter_jet_boost_fov_gp SDATA(fighter_jet_boost_fov_gp);
 extern float fighter_jet_fov_error_gain_gp SDATA(fighter_jet_fov_error_gain_gp);
 extern float fighter_jet_fov_velocity_damping_gp SDATA(fighter_jet_fov_velocity_damping_gp);
 extern float fighter_jet_fov_settle_threshold_scale_gp SDATA(fighter_jet_fov_settle_threshold_scale_gp);
-extern int l17_fighter_jet_collision_damage_cooldown_reload SDATA(D_L17_001621DC);
+extern int l17_fighter_jet_collision_damage_cooldown_reload SDATA(l17_fighter_jet_collision_damage_cooldown_reload);
 extern float fleet_jet_model_roll_per_yaw_steer SDATA(fleet_jet_model_roll_per_yaw_steer);
 extern float fleet_jet_model_pitch_per_pitch_steer SDATA(fleet_jet_model_pitch_per_pitch_steer);
 extern float fleet_jet_model_yaw_per_yaw_steer SDATA(fleet_jet_model_yaw_per_yaw_steer);
@@ -2108,7 +2109,7 @@ void PlayerShipUpdate(Moby *m, Obj *o) {
         kb = fighter_jet_vertical_steering_settle_threshold_scale_gp;
         a = x;
         b = y;
-        if (pad_held & 0x200) {
+        if (pad_held & PAD_L3) {
             a = x / fleet_jet_yaw_rate * fleet_jet_sharp_yaw_rate;
             b = y / fleet_jet_pitch_rate * fleet_jet_sharp_pitch_rate;
             ka = fighter_jet_rescaled_horizontal_steering_settle_threshold_scale_gp;
@@ -2522,7 +2523,7 @@ void FighterJetUpdate(FighterJet1379 *moby) {
                 if (jet_distance(moby, g->p2080) < fleet_jet_board_radius) {
                     int t = g->i2084;
                     if (t != 0x32 && t != 0x1D && g->b20A4 == 0 && try_set_help_message(7, 0x53E9) != 0) {
-                        int m = *(int *)pad0_pressed & 0x10;
+                        int m = *(int *)pad0_pressed & PAD_TRIANGLE;
                         ok = m != 0;
                     }
                 }

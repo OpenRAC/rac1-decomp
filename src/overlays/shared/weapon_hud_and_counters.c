@@ -154,7 +154,7 @@ extern volatile int l00_inactive_moby_pool_end MACRO_ADDR;
 extern int moby_array_start MACRO_ADDR;
 extern volatile int moby_array_last MACRO_ADDR;
 extern volatile int l00_active_moby_pool_end MACRO_ADDR;
-extern volatile int l00_active_moby_context_selector SDATA(D_L00_0015F808);
+extern volatile int l00_active_moby_context_selector SDATA(l00_active_moby_context_selector);
 
 /* Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py: src/overlays/shared/ui/hud/00234fd0.c, FUN_L00_00235668. */
 void select_moby_context(int state) {
@@ -1741,7 +1741,7 @@ void initialize_hud_element_with_counters(HudElem *e) {
     l00_hud_element_counter_state.unk4 = 0;
     l00_hud_element_counter_state.unk6 = 1;
 }
-extern int l00_hud_panel_visibility_counter_limit_gp SDATA(D_L00_0015F8D0);
+extern int l00_hud_panel_visibility_counter_limit_gp SDATA(l00_hud_panel_visibility_counter_limit_gp);
 
 /* Updates the health HUD element: advances the wobble counters in its HudCounter (+0x80), clamps the target (+0x78) to
    +0x08, and steps the two digits (+0x70, +0x71) up or down. */
@@ -2252,14 +2252,14 @@ void initialize_numeric_hud_timer_and_base_dimensions(HudElem *e) {
 }
 extern int weapon_hud_open_steps SDATA(weapon_hud_open_steps);
 extern int weapon_hud_text_fade_steps SDATA(weapon_hud_text_fade_steps);
-extern int ammo_hud_frame_width_below_100 SDATA(D_L00_0015F9FC);
-extern int ammo_hud_frame_width_at_least_100 SDATA(D_L00_0015FA00);
-extern int ammo_hud_nonzero_text_color_blend_start SDATA(D_L00_0015FA04);
-extern int ammo_hud_nonzero_text_color_blend_end SDATA(D_L00_0015FA08);
-extern int ammo_hud_zero_text_color_blend_start SDATA(D_L00_0015FA0C);
-extern int ammo_hud_zero_text_color_blend_end SDATA(D_L00_0015FA10);
-extern int ammo_hud_text_right_x_offset SDATA(D_L00_0015FA14);
-extern int ammo_hud_text_y_offset SDATA(D_L00_0015FA18);
+extern int ammo_hud_frame_width_below_100 SDATA(ammo_hud_frame_width_below_100);
+extern int ammo_hud_frame_width_at_least_100 SDATA(ammo_hud_frame_width_at_least_100);
+extern int ammo_hud_nonzero_text_color_blend_start SDATA(ammo_hud_nonzero_text_color_blend_start);
+extern int ammo_hud_nonzero_text_color_blend_end SDATA(ammo_hud_nonzero_text_color_blend_end);
+extern int ammo_hud_zero_text_color_blend_start SDATA(ammo_hud_zero_text_color_blend_start);
+extern int ammo_hud_zero_text_color_blend_end SDATA(ammo_hud_zero_text_color_blend_end);
+extern int ammo_hud_text_right_x_offset SDATA(ammo_hud_text_right_x_offset);
+extern int ammo_hud_text_y_offset SDATA(ammo_hud_text_y_offset);
 
 extern void hud_frame(char *, int, int, int, int, int);
 
@@ -2423,7 +2423,7 @@ int update_hud_elements(int call) {
     return n;
 }
 
-extern int weapon_hud_updates_suspended_gp SDATA(D_L00_0015FA40);
+extern int weapon_hud_updates_suspended_gp SDATA(weapon_hud_updates_suspended_gp);
 extern int D_hud_pair[2] __asm__("D_L00_0015FA44") MACRO_ADDR;
 
 extern int draw_weapon_ammo_hud_panel(char *);

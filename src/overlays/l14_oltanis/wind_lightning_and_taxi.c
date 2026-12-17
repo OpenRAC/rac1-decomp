@@ -42,7 +42,6 @@
 #include "overlays/l14_oltanis/bolt_thief_and_path_cameras.h"
 #include "overlays/shared/rocket_and_path_camera.h"
 #include "overlays/shared/space_commando_and_door_lock.h"
-extern char level_moby_killed[];
 
 extern Hero g_hero;
 extern char saved_mission_state[];
@@ -1101,11 +1100,11 @@ extern char help_stats_base_c[] __asm__("D_0014171B");
 
 extern int *oltanis_paths_ee[] __asm__("D_L14_001B0F30");
 extern short lightning_arc_interval_remaining_frames_gp;
-extern int lightning_arc_interval_frames_gp SDATA(D_L14_00161D24);
-extern int lightning_arc_initialized_gp SDATA(D_L14_00161D28);
-extern float lightning_displaced_endpoint_z_setting_gp SDATA(D_L14_00161D2C);
-extern float lightning_visibility_test_point_w_gp SDATA(D_L14_00161D30);
-extern float lightning_visibility_test_z_offset_gp SDATA(D_L14_00161D34);
+extern int lightning_arc_interval_frames_gp SDATA(lightning_arc_interval_frames_gp);
+extern int lightning_arc_initialized_gp SDATA(lightning_arc_initialized_gp);
+extern float lightning_displaced_endpoint_z_setting_gp SDATA(lightning_displaced_endpoint_z_setting_gp);
+extern float lightning_visibility_test_point_w_gp SDATA(lightning_visibility_test_point_w_gp);
+extern float lightning_visibility_test_z_offset_gp SDATA(lightning_visibility_test_z_offset_gp);
 extern int lightning_arc_remaining_frames MACRO_ADDR;
 extern float lightning_arc_start_pos[] MACRO_ADDR;
 extern float lightning_arc_end_pos[] MACRO_ADDR;
@@ -1581,11 +1580,11 @@ void draw_branched_lightning_arc(void) {
 }
 
 extern int truncate_float_to_s32_r(float) __asm__("func_001FA898");
-extern float lightning_arc_particle_speed_range_start_gp SDATA(D_L14_00161D70);
-extern float lightning_arc_particle_speed_range_end_gp SDATA(D_L14_00161D74);
+extern float lightning_arc_particle_speed_range_start_gp SDATA(lightning_arc_particle_speed_range_start_gp);
+extern float lightning_arc_particle_speed_range_end_gp SDATA(lightning_arc_particle_speed_range_end_gp);
 extern float lightning_spark_vel_scale SDATA(lightning_spark_vel_scale);
-extern float lightning_arc_particle_scale_range_start_gp SDATA(D_L14_00161D7C);
-extern float lightning_arc_particle_scale_range_end_gp SDATA(D_L14_00161D80);
+extern float lightning_arc_particle_scale_range_start_gp SDATA(lightning_arc_particle_scale_range_start_gp);
+extern float lightning_arc_particle_scale_range_end_gp SDATA(lightning_arc_particle_scale_range_end_gp);
 
 // Spawns n pairs of particles around a position with random velocity and size.
 void spawn_lightning_arc_particle_pairs(float *pos, int n) {
@@ -1660,7 +1659,7 @@ extern char voice_pool_r[] __asm__("D_0013E650");
 /* Elevator update (moby Elevator): runs its five-state switch, the lift-height test and the table lookups, then the
    shared follow-up.
  * Hero, hero position, voice slots and the flag tables are separate symbols (g_hero, hero_position, voice_pool,
- * saved_mission_state, D_0014C290, ...), not offsets of hero_globals_base. The read of data+0x130 in state 3 is
+ * saved_mission_state, level_moby_killed, ...), not offsets of hero_globals_base. The read of data+0x130 in state 3 is
  * a struct member:
  * a member load may be scheduled above the store to the stack float t30, a cast load may not. */
 void elevator_685_update(char *moby) {
@@ -1897,7 +1896,7 @@ void initialize_elevator_path_state(struct Moby *m) {
     d->point = 0;
 }
 
-extern float elevator_path_step_rate_gp SDATA(D_L14_00161DE4);
+extern float elevator_path_step_rate_gp SDATA(elevator_path_step_rate_gp);
 
 /* Moves the moby along its current path, easing its rotation; returns 1 when the path end is reached. */
 int advance_elevator_along_path(char *m) {
@@ -2934,11 +2933,11 @@ void initialize_flight_path_state(char *moby) {
     data->spin_x = data->spin_y = data->spin_z = data->vel_x = data->vel_y = data->vel_z = 0.0f;
 }
 
-extern float enemy_fighter_path_step_rate_gp SDATA(D_L14_00162018);
-extern float enemy_fighter_flight_spring_strength_gp SDATA(D_L14_0016201C);
-extern float enemy_fighter_flight_spring_damping_gp SDATA(D_L14_00162020);
-extern float enemy_fighter_bank_angle_scale_gp SDATA(D_L14_00162024);
-extern float enemy_fighter_bank_yaw_error_scale_gp SDATA(D_L14_00162028);
+extern float enemy_fighter_path_step_rate_gp SDATA(enemy_fighter_path_step_rate_gp);
+extern float enemy_fighter_flight_spring_strength_gp SDATA(enemy_fighter_flight_spring_strength_gp);
+extern float enemy_fighter_flight_spring_damping_gp SDATA(enemy_fighter_flight_spring_damping_gp);
+extern float enemy_fighter_bank_angle_scale_gp SDATA(enemy_fighter_bank_angle_scale_gp);
+extern float enemy_fighter_bank_yaw_error_scale_gp SDATA(enemy_fighter_bank_yaw_error_scale_gp);
 
 // Steers a moby toward a target position and updates its velocity/rotation springs.
 void advance_enemy_fighter_along_flight_path(char *m) {
@@ -3214,12 +3213,14 @@ typedef struct {
     L14PuffTail tail; /* 0x20 */
 } L14Puff;
 
-extern f32 rocket_strike_fighter_exhaust_base_row0_offset_gp SDATA(D_L14_00162030);
-extern f32 rocket_strike_fighter_exhaust_paired_emitter_offset_gp SDATA(D_L14_00162034);
-extern f32 rocket_strike_fighter_exhaust_base_row2_offset_gp SDATA(D_L14_00162038);
-extern f32 rocket_strike_fighter_exhaust_ring_row0_offset_gp SDATA(D_L14_0016203C);
-extern f32 rocket_strike_fighter_exhaust_grey_puff_row0_offset_gp SDATA(D_L14_00162040);
-extern s32 rocket_strike_fighter_exhaust_paired_puff_color_gp SDATA(D_L14_00162044);
+extern f32 rocket_strike_fighter_exhaust_base_row0_offset_gp SDATA(rocket_strike_fighter_exhaust_base_row0_offset_gp);
+extern f32 rocket_strike_fighter_exhaust_paired_emitter_offset_gp
+    SDATA(rocket_strike_fighter_exhaust_paired_emitter_offset_gp);
+extern f32 rocket_strike_fighter_exhaust_base_row2_offset_gp SDATA(rocket_strike_fighter_exhaust_base_row2_offset_gp);
+extern f32 rocket_strike_fighter_exhaust_ring_row0_offset_gp SDATA(rocket_strike_fighter_exhaust_ring_row0_offset_gp);
+extern f32 rocket_strike_fighter_exhaust_grey_puff_row0_offset_gp
+    SDATA(rocket_strike_fighter_exhaust_grey_puff_row0_offset_gp);
+extern s32 rocket_strike_fighter_exhaust_paired_puff_color_gp SDATA(rocket_strike_fighter_exhaust_paired_puff_color_gp);
 
 /* Exhaust of the second engine moby: puffs and rings on both sides plus a grey puff in the middle.
    Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py: src/overlays/l14/gameplay/entities/002df080.c, FUN_L14_002fd310. */
@@ -3330,11 +3331,11 @@ void spawn_rocket_strike_fighter_exhaust(struct Moby *m) {
     }
 }
 extern char *race_state;
-extern float rocket_strike_fighter_path_step_rate_gp SDATA(D_L14_00162048);
-extern float rocket_strike_fighter_flight_spring_strength_gp SDATA(D_L14_0016204C);
-extern float rocket_strike_fighter_flight_spring_damping_gp SDATA(D_L14_00162050);
-extern float rocket_strike_fighter_bank_angle_scale_gp SDATA(D_L14_00162054);
-extern float rocket_strike_fighter_bank_yaw_error_scale_gp SDATA(D_L14_00162058);
+extern float rocket_strike_fighter_path_step_rate_gp SDATA(rocket_strike_fighter_path_step_rate_gp);
+extern float rocket_strike_fighter_flight_spring_strength_gp SDATA(rocket_strike_fighter_flight_spring_strength_gp);
+extern float rocket_strike_fighter_flight_spring_damping_gp SDATA(rocket_strike_fighter_flight_spring_damping_gp);
+extern float rocket_strike_fighter_bank_angle_scale_gp SDATA(rocket_strike_fighter_bank_angle_scale_gp);
+extern float rocket_strike_fighter_bank_yaw_error_scale_gp SDATA(rocket_strike_fighter_bank_yaw_error_scale_gp);
 
 /* Flies the moby along its path, banking and pitching toward the next point; returns 1 once it is removed at the end.
    */

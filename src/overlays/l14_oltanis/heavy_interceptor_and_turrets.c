@@ -622,8 +622,9 @@ extern s32 blarg_heavy_interceptor_tracking_and_group_wait_glow_green_gp
     SDATA(blarg_heavy_interceptor_tracking_and_group_wait_glow_green_gp);
 extern s32 blarg_heavy_interceptor_tracking_and_group_wait_glow_blue_gp
     SDATA(blarg_heavy_interceptor_tracking_and_group_wait_glow_blue_gp);
-extern f32 l14_blarg_heavy_interceptor_path_easing_error_gain SDATA(D_L14_00161468);
-extern f32 l14_blarg_heavy_interceptor_path_easing_damping_coefficient SDATA(D_L14_0016146C);
+extern f32 l14_blarg_heavy_interceptor_path_easing_error_gain SDATA(l14_blarg_heavy_interceptor_path_easing_error_gain);
+extern f32 l14_blarg_heavy_interceptor_path_easing_damping_coefficient
+    SDATA(l14_blarg_heavy_interceptor_path_easing_damping_coefficient);
 
 /* Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py: src/overlays/l14/gameplay/entities/002460f8.c, FUN_L14_002ac618. */
 void blarg_heavy_interceptor_update(struct Moby *m) {
@@ -1352,8 +1353,10 @@ typedef struct {
     u64 a, b, c, d;
 } Pk_2af4a0;
 extern float oltanis_glow_quad_corners[4][4];
-extern float blarg_heavy_interceptor_glow_minimum_camera_separation_gp SDATA(D_L14_00161544);
-extern u32 blarg_heavy_interceptor_camera_pulled_glow_default_color_gp SDATA(D_L14_00161548);
+extern float blarg_heavy_interceptor_glow_minimum_camera_separation_gp
+    SDATA(blarg_heavy_interceptor_glow_minimum_camera_separation_gp);
+extern u32 blarg_heavy_interceptor_camera_pulled_glow_default_color_gp
+    SDATA(blarg_heavy_interceptor_camera_pulled_glow_default_color_gp);
 
 /* Draws the moby's glow quad, pulled toward the camera so it is not hidden by the moby. */
 void draw_blarg_heavy_interceptor_camera_pulled_glow(char *m) {
@@ -1521,7 +1524,8 @@ void update_blarg_heavy_interceptor_patrol_path_position(struct Moby *moby) {
            l14_blarg_heavy_interceptor_path_easing_damping_coefficient, 0.0f);
 }
 
-extern float blarg_heavy_interceptor_return_path_position_damping_coefficient_gp SDATA(D_L14_001614C4);
+extern float blarg_heavy_interceptor_return_path_position_damping_coefficient_gp
+    SDATA(blarg_heavy_interceptor_return_path_position_damping_coefficient_gp);
 
 /* Picks a target point from a list or searches for one, then eases the moby's position toward it per axis. */
 void update_blarg_heavy_interceptor_return_path_position(char *moby, float a, float b, float c) {
@@ -2563,10 +2567,13 @@ void process_minibomber_hit_reactions(unsigned char *m) {
     ((Moby *)m)->hit_slot = 0xFF;
     StepColorFade(m, &d->color_fade);
 }
-extern float minibomber_vertical_oscillation_amplitude_gp SDATA(D_L14_00161600);
-extern float minibomber_vertical_oscillation_phase_increment_target_gp SDATA(D_L14_00161604);
-extern float minibomber_rotation_oscillation_first_phase_increment_gp SDATA(D_L14_0016160C);
-extern float minibomber_rotation_oscillation_second_phase_increment_gp SDATA(D_L14_00161610);
+extern float minibomber_vertical_oscillation_amplitude_gp SDATA(minibomber_vertical_oscillation_amplitude_gp);
+extern float minibomber_vertical_oscillation_phase_increment_target_gp
+    SDATA(minibomber_vertical_oscillation_phase_increment_target_gp);
+extern float minibomber_rotation_oscillation_first_phase_increment_gp
+    SDATA(minibomber_rotation_oscillation_first_phase_increment_gp);
+extern float minibomber_rotation_oscillation_second_phase_increment_gp
+    SDATA(minibomber_rotation_oscillation_second_phase_increment_gp);
 
 // Steers a moby's two smoothed angles toward their targets, unless it is in a dormant state.
 void update_minibomber_oscillation(char *moby) {
@@ -3163,7 +3170,7 @@ void level14_racer_update(struct Moby *m) {
     func_L14_002D87A0_D7250(m);
 }
 extern char *race_paths_p __asm__("D_L14_0015F7EC") MACRO_ADDR;
-extern float racer_path_lead_distance_gp SDATA(D_L14_00161B08);
+extern float racer_path_lead_distance_gp SDATA(racer_path_lead_distance_gp);
 
 typedef struct {
     float v[4];
@@ -3547,7 +3554,7 @@ void update_racer_path_and_weapon(struct Moby *m) {
     }
     build_axis_rotation_quaternion(&d->manips[0].rot, 2, a);
 }
-extern float l14_racer_path_follow_speed SDATA(D_L14_00161B00);
+extern float l14_racer_path_follow_speed SDATA(l14_racer_path_follow_speed);
 
 // Calls sample_path with a table entry, the moby position and two data fields, scaled.
 void plasmabot_211_advance_on_path(char *moby) {

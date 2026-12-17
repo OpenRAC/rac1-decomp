@@ -203,7 +203,7 @@ int HeroEnterMoveState(int a, int b) {
             qcopy(&p->motion.momentum, &p->motion.resolved_velocity);
             p->rand_timer.range = 0x68;
             n = scale_ticks(0x23);
-            if (p->state.prev == 0x35)
+            if (p->state.prev == HERO_STATE_HYDRO_PACK_DASH)
                 n = -2;
             if (b)
                 set_hero_animation(0x3C, 0, (float)n);
@@ -1277,7 +1277,7 @@ int HeroEnterMoveState(int a, int b) {
                     u->unk498 = scale_ticks(1);
                     u->jump_gravity = g_frame_time_sq * 28.0f;
                     *(int *)&u->ledge_jump_speed = 0;
-                } else if (u->state.current == 0x11) {
+                } else if (u->state.current == HERO_STATE_WALL_JUMP) {
                     u->unk430 = 3.3f;
                     u->takeoff_frame = scale_ticks(9);
                     u->unk434 = 0.6f;
@@ -1489,7 +1489,7 @@ int HeroEnterMoveState(int a, int b) {
             *(int *)&p->melee_target = 0;
             p->wrench_hit_latch = 0;
             switch (p->state.current) {
-                case 0x14: {
+                case HERO_STATE_WRENCH_SLAM: {
                     char *h = usage_stats;
                     struct Hero *q;
                     if (*(unsigned short *)(h + 0) <= 0xFFFE) {
@@ -1518,7 +1518,7 @@ int HeroEnterMoveState(int a, int b) {
                     }
                     break;
                 }
-                case 0x15: {
+                case HERO_STATE_CROUCH_SWING: {
                     char *h = usage_stats;
                     char *h2;
                     struct Hero *q;
@@ -1554,7 +1554,7 @@ int HeroEnterMoveState(int a, int b) {
                     }
                     break;
                 }
-                case 0x20: {
+                case HERO_STATE_HELD_ITEM_ATTACK: {
                     struct Hero *q = (struct Hero *)g_hero;
                     if (*(void **)&q->items[0].moby == 0)
                         break;
@@ -1565,7 +1565,7 @@ int HeroEnterMoveState(int a, int b) {
                     update_hero_target_heading(11.0f, 0.87266463f, -1.0f);
                     break;
                 }
-                case 0x13: {
+                case HERO_STATE_WRENCH_COMBO: {
                     char *h = item_usage;
                     struct Hero *q;
                     T2C *e;
@@ -1644,7 +1644,7 @@ int HeroEnterMoveState(int a, int b) {
                     }
                     break;
                 }
-                case 0x23: {
+                case HERO_STATE_ANIMATION_RECOVERY_WITH_JUMP_CANCEL: {
                     struct Hero *q;
                     if (b)
                         set_hero_animation(0x2C, 7, (float)scale_ticks(9));

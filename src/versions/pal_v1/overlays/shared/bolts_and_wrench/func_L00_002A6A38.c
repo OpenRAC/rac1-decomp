@@ -120,7 +120,7 @@ void vendor_update(char *moby) {
             r = 0;
             if (b != 0)
                 r = try_set_help_message(1, 0x53E3) != 0;
-            if (*(int *)pad0_pressed & 0x10) {
+            if (*(int *)pad0_pressed & PAD_TRIANGLE) {
                 if (a != 0 && r != 0) {
                     open_vendor_menu(moby);
                     ((Moby *)moby)->state = 3;

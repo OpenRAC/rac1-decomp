@@ -37,10 +37,9 @@
 #include "asm_functions/level_08.h"
 #include "overlays/l17_fleet/hero_idle_and_items.h"
 #include "overlays/shared/moby_drops_and_death.h"
-extern char hero_pos[];
-extern char hero_control_mode[];
-extern char hero_current_state[];
-extern char saved_mission_state[];
+#include "enums/hero_state.h"
+#include "structs/pad.h"
+
 extern Hero g_hero;
 extern char level_moby_killed[];
 extern int pad0_pressed;
@@ -425,11 +424,11 @@ extern short ripple_pair_vertex_counts;
 extern short ripple_pair_world_vertex_tables;
 extern short ripple_pair_scrolled_uv_tables;
 extern short ripple_pair_colour_tables;
-extern int ripple_pair_template_vertex_tables SDATA(D_L17_001622B0);
+extern int ripple_pair_template_vertex_tables SDATA(ripple_pair_template_vertex_tables);
 extern short ripple_pair_template_uv_tables;
-extern int ripple_pair_alpha_1_fix SDATA(D_L17_001622C8);
-extern int ripple_pair_effect_texture_id SDATA(D_L17_001622CC);
-extern int ripple_pair_vertex_alpha SDATA(D_L17_001622D0);
+extern int ripple_pair_alpha_1_fix SDATA(ripple_pair_alpha_1_fix);
+extern int ripple_pair_effect_texture_id SDATA(ripple_pair_effect_texture_id);
+extern int ripple_pair_vertex_alpha SDATA(ripple_pair_vertex_alpha);
 extern float fleet_ripple_pair_wavelength SDATA(fleet_ripple_pair_wavelength);
 extern float fleet_ripple_pair_wave_period SDATA(fleet_ripple_pair_wave_period);
 extern float fleet_ripple_pair_wave_height SDATA(fleet_ripple_pair_wave_height);
@@ -517,9 +516,9 @@ extern int ring_ripple_vertex_counts[1] SDATA(D_L17_00162300);
 extern int ring_ripple_world_vertex_tables[1] SDATA(D_L17_00162320);
 extern int ring_ripple_scrolled_uv_tables[1] SDATA(D_L17_00162328);
 extern int ring_ripple_colour_tables[1] SDATA(D_L17_00162330);
-extern int ring_ripple_alpha_1_fix SDATA(D_L17_00162334);
-extern int ring_ripple_effect_texture_id SDATA(D_L17_00162338);
-extern int ring_ripple_vertex_alpha SDATA(D_L17_0016233C);
+extern int ring_ripple_alpha_1_fix SDATA(ring_ripple_alpha_1_fix);
+extern int ring_ripple_effect_texture_id SDATA(ring_ripple_effect_texture_id);
+extern int ring_ripple_vertex_alpha SDATA(ring_ripple_vertex_alpha);
 extern float ring_ripple_radial_phase_distance_scale_gp SDATA(ring_ripple_radial_phase_distance_scale_gp);
 extern float ring_ripple_phase_period_gp SDATA(ring_ripple_phase_period_gp);
 extern float ring_ripple_z_amplitude_gp SDATA(ring_ripple_z_amplitude_gp);
@@ -586,9 +585,9 @@ extern int radial_ripple_vertex_counts[1] SDATA(D_L17_001623C0);
 extern int radial_ripple_world_vertex_tables[1] SDATA(D_L17_001623E0);
 extern int radial_ripple_scrolled_uv_tables[1] SDATA(D_L17_001623E8);
 extern int radial_ripple_colour_tables[1] SDATA(D_L17_001623F0);
-extern int radial_ripple_alpha_1_fix SDATA(D_L17_001623F4);
-extern int radial_ripple_effect_texture_id SDATA(D_L17_001623F8);
-extern int radial_ripple_vertex_alpha SDATA(D_L17_001623FC);
+extern int radial_ripple_alpha_1_fix SDATA(radial_ripple_alpha_1_fix);
+extern int radial_ripple_effect_texture_id SDATA(radial_ripple_effect_texture_id);
+extern int radial_ripple_vertex_alpha SDATA(radial_ripple_vertex_alpha);
 extern float fleet_light_ring_wavelength SDATA(fleet_light_ring_wavelength);
 extern float fleet_light_ring_wave_period SDATA(fleet_light_ring_wave_period);
 extern float fleet_light_ring_wave_height SDATA(fleet_light_ring_wave_height);
@@ -744,7 +743,7 @@ void shuttle_1448_update(unsigned char *m) {
             pl = &g_hero;
             if (*(unsigned char **)&pl->ground_moby == m && pl->air_frames.s == 0 && scale_ticks(30) < v->timer) {
                 update_shuttle_help_message(m);
-                if ((pad0_pressed & 0x10) && fleet_shown_help_message == 10) {
+                if ((pad0_pressed & PAD_TRIANGLE) && fleet_shown_help_message == 10) {
                     int s = v->dir;
                     if (s >= 0) {
                         v->go = 1;
@@ -1140,8 +1139,8 @@ void fleet_camera_box_watcher_update(char *moby) {
                     break;
                 }
             }
-            if (!found ||
-                (d->dwell_b += 1, ((struct Hero *)((char *)&hero_globals_base + 0xE1D))->state.current == 0x35)) {
+            if (!found || (d->dwell_b += 1, ((struct Hero *)((char *)&hero_globals_base + 0xE1D))->state.current ==
+                                                HERO_STATE_HYDRO_PACK_DASH)) {
                 d->dwell_b = 0;
                 d->last_target = -1;
             }
@@ -1246,7 +1245,7 @@ extern float backdrop_quad_uv_rotation_angles[];
 extern int backdrop_quad_color_blend_source_colors[];
 extern int backdrop_quad_color_blend_target_colors[];
 extern float backdrop_quad_color_blend_factors[];
-extern int backdrop_scrolling_quad_color SDATA(D_L17_00162438);
+extern int backdrop_scrolling_quad_color SDATA(backdrop_scrolling_quad_color);
 extern short fleet_backdrop_beam_scroll_speeds;
 
 typedef struct {

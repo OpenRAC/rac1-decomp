@@ -30,7 +30,7 @@ int _write_r(int *errOut, void *a, void *b, void *c) {
 /* newlib's stdio types (sys/reent.h, 1999-2000), under local names. */
 
 /* _impure_ptr, typed; the declaration in scope above is `void *`. */
-extern struct _reent_nl *_impure_ptr_r __asm__("D_0012F86C") NOT_SDA;
+extern struct _reent_nl *D_0012F86C NOT_SDA;
 
 /*
  * __swsetup, newlib's text (stdio/wsetup.c), called before the first
@@ -48,7 +48,7 @@ int libc_swsetup(FILE_nl *fp) {
 
     do {
         if ((fp)->_data == 0)
-            (fp)->_data = _impure_ptr_r;
+            (fp)->_data = _impure_ptr;
         if (!(fp)->_data->__sdidinit)
             __sinit((fp)->_data);
     } while (0);

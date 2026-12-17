@@ -15,6 +15,7 @@
 #include "overlays/shared/hero_idle_and_animation.h"
 #include "overlays/shared/npc_dialog_and_pad_history.h"
 #include "overlays/shared/moby_ground_collision.h"
+#include "structs/pad.h"
 extern int pad_held;
 extern Hero g_hero;
 
@@ -195,7 +196,7 @@ int hero_handle_jump_press(void) {
     }
     n = get_hero_high_jump_input_window_frames();
     t = scale_ticks(5);
-    if ((pad_held & 0xA) != 0 && n > 0 && check_pad_press_separation(0x40, 0x1F000, t + n, n) != 0) {
+    if ((pad_held & (PAD_R2 | PAD_R1)) != 0 && n > 0 && check_pad_press_separation(0x40, 0x1F000, t + n, n) != 0) {
         m = 0xB;
     found:
         HeroEnterMoveState(m, 1);

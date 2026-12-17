@@ -3060,7 +3060,7 @@ void probe_hero_airborne_wall_contact(void) {
         return;
     }
     r = 1.7f;
-    if (g->state.current != 0x11) {
+    if (g->state.current != HERO_STATE_WALL_JUMP) {
         if (g->wall_probe_hit_moby == 0 || g->wall_probe_moby_in_class_range != 0) {
             r = 3.0f;
         }
@@ -3088,7 +3088,7 @@ void probe_hero_airborne_wall_contact(void) {
     if (0.87266463f < f) {
         return;
     }
-    if (k2->state.current == 0x11) {
+    if (k2->state.current == HERO_STATE_WALL_JUMP) {
         s = 0.95f;
     } else {
         s = 0.72f;
@@ -3115,7 +3115,7 @@ void probe_hero_airborne_wall_contact(void) {
             return;
         }
     }
-    if (h->state.current == 0x11) {
+    if (h->state.current == HERO_STATE_WALL_JUMP) {
         h->wall_jump_window = scale_ticks(7);
     } else {
         h->wall_jump_window = scale_ticks(6);

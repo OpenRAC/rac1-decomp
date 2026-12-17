@@ -566,9 +566,9 @@ void update_ship_shot_firing_and_reticle(char *moby, char *obj, float p2, float 
 
 extern unsigned char pad_globals_base[];
 
-extern float ship_projectile_base_scale_gp SDATA(D_L11_001620F4);
+extern float ship_projectile_base_scale_gp SDATA(ship_projectile_base_scale_gp);
 extern float ship_speed_scale SDATA(ship_speed_scale);
-extern int l11_ship_projectile_cooldown_frames SDATA(D_L11_001620F8);
+extern int l11_ship_projectile_cooldown_frames SDATA(l11_ship_projectile_cooldown_frames);
 
 /* on a pad press, fires the aimed shot and resets the cooldown */
 void try_fire_ship_projectile(char *moby, struct ShipVars *d) {
@@ -1132,7 +1132,7 @@ void jet_fighter_update(Moby *moby) {
                             statistics->r[0x3C].best = scale_ticks(gameplay_event_frame_count) / 600;
                         }
                     }
-                    if (item_available[7] != 0 && (pad0_pressed & 0x10)) {
+                    if (item_available[7] != 0 && (pad0_pressed & PAD_TRIANGLE)) {
                         moby->state = 2;
                         Hero_TrySetMoveStateL11(0x32, 1);
                         d->i118 = -1;
@@ -1492,7 +1492,7 @@ extern float puffoid_scale SDATA(puffoid_scale);
 extern float puffoid_spray_target_distance_metric_threshold_gp SDATA(puffoid_spray_target_distance_metric_threshold_gp);
 extern float puffoid_chase_heading_offset_limit_degrees_gp SDATA(puffoid_chase_heading_offset_limit_degrees_gp);
 extern float puffoid_jump_horizontal_speed_gp SDATA(puffoid_jump_horizontal_speed_gp);
-extern float l11_puffoid_jump_gravity SDATA(D_L11_00162380);
+extern float l11_puffoid_jump_gravity SDATA(l11_puffoid_jump_gravity);
 extern void update_puffoid_damage_and_path_goal();
 extern void update_moby_target_heading_and_conditional_movement(char *a0, float *a1);
 extern short count_group_puffoid_mobys_in_states_13_to_17(struct Moby *self);
@@ -2185,7 +2185,7 @@ void update_puffoid_damage_and_path_goal(Moby *m) {
 
 extern float g_frame_time_sq MACRO_ADDR;
 extern short g_frame_time_s __asm__("D_0015EE6C");
-extern float l11_puffoid_horizontal_speed_limit SDATA(D_L11_0016238C);
+extern float l11_puffoid_horizontal_speed_limit SDATA(l11_puffoid_horizontal_speed_limit);
 
 /* turns a moby toward a point and, while in range, spawns a puff */
 void update_moby_target_heading_and_conditional_movement(char *m, float *p) {
@@ -2877,12 +2877,13 @@ void distribute_group_blarg_ship_1319_mobys_along_path(void *mp, int table_index
         }
     } while (*(short *)list++ >= 0);
 }
-extern int oil_tanker_link_effect_spawn_random_limit_gp SDATA(D_L11_001623D0);
+extern int oil_tanker_link_effect_spawn_random_limit_gp SDATA(oil_tanker_link_effect_spawn_random_limit_gp);
 extern short oil_tanker_link_effect_local_spawn_offset_gp;
-extern float oil_tanker_link_effect_scale_range_start_gp SDATA(D_L11_001623F0);
-extern float oil_tanker_link_effect_scale_range_end_gp SDATA(D_L11_001623F4);
-extern float oil_tanker_link_effect_random_motion_radius_scale_gp SDATA(D_L11_001623F8);
-extern float oil_tanker_link_fragment_velocity_scale_gp SDATA(D_L11_001623FC);
+extern float oil_tanker_link_effect_scale_range_start_gp SDATA(oil_tanker_link_effect_scale_range_start_gp);
+extern float oil_tanker_link_effect_scale_range_end_gp SDATA(oil_tanker_link_effect_scale_range_end_gp);
+extern float oil_tanker_link_effect_random_motion_radius_scale_gp
+    SDATA(oil_tanker_link_effect_random_motion_radius_scale_gp);
+extern float oil_tanker_link_fragment_velocity_scale_gp SDATA(oil_tanker_link_fragment_velocity_scale_gp);
 extern int pokitaru_available_moby_slot_count SDATA(pokitaru_available_moby_slot_count);
 extern char pokitaru_ocean_height[] MACRO_ADDR;
 extern float pokitaru_zero_vec[] MACRO_ADDR;
@@ -2951,7 +2952,7 @@ extern void spawn_energy_sphere_spark(char *moby);
 
 extern void spawn_explosion_v(void *, void *, void *, float, float, int, int, int, float, float, float, int, float,
                               float, int, int, int, int) __asm__("func_L00_0025F4A8");
-extern float energy_sphere_particle_scale_target_gp SDATA(D_L11_00162418);
+extern float energy_sphere_particle_scale_target_gp SDATA(energy_sphere_particle_scale_target_gp);
 
 // Update function for a moby that eases values, then flies to a target and bursts.
 void energy_sphere_1297_update(unsigned char *moby) {
@@ -3044,14 +3045,14 @@ void set_moby_state_two_data_and_timer(char *arg, void *src) {
     dst->timer = scale_ticks(0x3C);
 }
 
-extern int moby_radial_spark_initial_word_gp SDATA(D_L11_0016241C);
-extern int moby_radial_spark_second_word_gp SDATA(D_L11_00162420);
-extern int moby_radial_spark_frame_count_gp SDATA(D_L11_00162424);
-extern int moby_radial_spark_second_frame_count_gp SDATA(D_L11_00162428);
-extern int moby_radial_spark_third_frame_count_gp SDATA(D_L11_0016242C);
-extern float moby_radial_spark_first_vector_w_gp SDATA(D_L11_00162430);
-extern float moby_radial_spark_second_vector_w_gp SDATA(D_L11_00162434);
-extern int spark_lookup_index_and_flags_gp SDATA(D_L11_00162438);
+extern int moby_radial_spark_initial_word_gp SDATA(moby_radial_spark_initial_word_gp);
+extern int moby_radial_spark_second_word_gp SDATA(moby_radial_spark_second_word_gp);
+extern int moby_radial_spark_frame_count_gp SDATA(moby_radial_spark_frame_count_gp);
+extern int moby_radial_spark_second_frame_count_gp SDATA(moby_radial_spark_second_frame_count_gp);
+extern int moby_radial_spark_third_frame_count_gp SDATA(moby_radial_spark_third_frame_count_gp);
+extern float moby_radial_spark_first_vector_w_gp SDATA(moby_radial_spark_first_vector_w_gp);
+extern float moby_radial_spark_second_vector_w_gp SDATA(moby_radial_spark_second_vector_w_gp);
+extern int spark_lookup_index_and_flags_gp SDATA(spark_lookup_index_and_flags_gp);
 
 /* Builds a few direction vectors from a moby's axes and calls the 0x219780 spawner. */
 void spawn_moby_radial_spark(char *m) {
@@ -3106,15 +3107,15 @@ void spawn_energy_sphere_particles(char *moby) {
         FastVecAdd(v0, v0, v1);
     }
 }
-extern float energy_sphere_spark_radial_range_start_gp SDATA(D_L11_0016243C);
-extern float energy_sphere_spark_radial_range_end_gp SDATA(D_L11_00162440);
-extern float energy_sphere_spark_first_vector_w_gp SDATA(D_L11_00162444);
-extern float energy_sphere_spark_second_vector_w_gp SDATA(D_L11_00162448);
-extern int energy_sphere_spark_color_range_start_gp SDATA(D_L11_0016244C);
-extern int energy_sphere_spark_color_range_end_gp SDATA(D_L11_00162450);
-extern int energy_sphere_spark_frame_count_gp SDATA(D_L11_00162454);
-extern int energy_sphere_spark_second_frame_count_gp SDATA(D_L11_00162458);
-extern int energy_sphere_spark_third_frame_count_gp SDATA(D_L11_0016245C);
+extern float energy_sphere_spark_radial_range_start_gp SDATA(energy_sphere_spark_radial_range_start_gp);
+extern float energy_sphere_spark_radial_range_end_gp SDATA(energy_sphere_spark_radial_range_end_gp);
+extern float energy_sphere_spark_first_vector_w_gp SDATA(energy_sphere_spark_first_vector_w_gp);
+extern float energy_sphere_spark_second_vector_w_gp SDATA(energy_sphere_spark_second_vector_w_gp);
+extern int energy_sphere_spark_color_range_start_gp SDATA(energy_sphere_spark_color_range_start_gp);
+extern int energy_sphere_spark_color_range_end_gp SDATA(energy_sphere_spark_color_range_end_gp);
+extern int energy_sphere_spark_frame_count_gp SDATA(energy_sphere_spark_frame_count_gp);
+extern int energy_sphere_spark_second_frame_count_gp SDATA(energy_sphere_spark_second_frame_count_gp);
+extern int energy_sphere_spark_third_frame_count_gp SDATA(energy_sphere_spark_third_frame_count_gp);
 
 // Spawns a two-tone effect at a moby's position using level tuning constants.
 void spawn_energy_sphere_spark(char *moby) {
@@ -3139,7 +3140,7 @@ void spawn_energy_sphere_spark(char *moby) {
 
 extern char blarg_ship_positive_y_local_shot_offset[];
 extern char blarg_ship_negative_y_local_shot_offset[];
-extern float blarg_ship_shot_speed_gp SDATA(D_L11_00162460);
+extern float blarg_ship_shot_speed_gp SDATA(blarg_ship_shot_speed_gp);
 
 typedef struct FlyingCraftVars {
     u8 pad00[0x60];
@@ -3436,14 +3437,14 @@ void cleared_group_dialogue_update(char *moby) {
         }
     }
 }
-extern float bubble_pre_surface_vertical_acceleration_gp SDATA(D_L11_00162490);
-extern float bubble_shrink_vertical_acceleration_gp SDATA(D_L11_00162494);
-extern float bubble_horizontal_deceleration_gp SDATA(D_L11_00162498);
-extern float bubble_surface_crossing_velocity_scale_gp SDATA(D_L11_0016249C);
-extern int bubble_spark_spawn_random_limit_gp SDATA(D_L11_001624A0);
-extern float l11_bubble_shrink_effect_randomization_scale SDATA(D_L11_001624A4);
-extern int bubble_shrink_effect_color_range_start_gp SDATA(D_L11_001624A8);
-extern int bubble_shrink_effect_color_range_end_gp SDATA(D_L11_001624AC);
+extern float bubble_pre_surface_vertical_acceleration_gp SDATA(bubble_pre_surface_vertical_acceleration_gp);
+extern float bubble_shrink_vertical_acceleration_gp SDATA(bubble_shrink_vertical_acceleration_gp);
+extern float bubble_horizontal_deceleration_gp SDATA(bubble_horizontal_deceleration_gp);
+extern float bubble_surface_crossing_velocity_scale_gp SDATA(bubble_surface_crossing_velocity_scale_gp);
+extern int bubble_spark_spawn_random_limit_gp SDATA(bubble_spark_spawn_random_limit_gp);
+extern float l11_bubble_shrink_effect_randomization_scale SDATA(l11_bubble_shrink_effect_randomization_scale);
+extern int bubble_shrink_effect_color_range_start_gp SDATA(bubble_shrink_effect_color_range_start_gp);
+extern int bubble_shrink_effect_color_range_end_gp SDATA(bubble_shrink_effect_color_range_end_gp);
 extern void spawn_bubble_spark(char *);
 extern void spawn_bubble_surface_effects(char *, float *, int, int);
 extern char *PartType34Spawn_p(void *, float *, float, float) __asm__("func_L00_0026FF20");
@@ -3526,8 +3527,8 @@ char *spawn_class_5f4_moby_with_random_rotation(void *position, void *vector, vo
     }
     return (char *)moby;
 }
-extern int bubble_surface_effect_color_range_start_gp SDATA(D_L11_001624B0);
-extern int bubble_surface_effect_color_range_end_gp SDATA(D_L11_001624B4);
+extern int bubble_surface_effect_color_range_start_gp SDATA(bubble_surface_effect_color_range_start_gp);
+extern int bubble_surface_effect_color_range_end_gp SDATA(bubble_surface_effect_color_range_end_gp);
 
 /* Bursts n1 sparks and n2 smoke puffs at the moby, the puffs sitting on the ground height. */
 void spawn_bubble_surface_effects(char *m, float *ground, int n1, int n2) {
@@ -3559,18 +3560,18 @@ void spawn_bubble_surface_effects(char *m, float *ground, int n1, int n2) {
     }
 }
 
-extern float bubble_spark_random_velocity_radius_gp SDATA(D_L11_001624B8);
-extern float bubble_spark_vertical_range_start_gp SDATA(D_L11_001624BC);
-extern float bubble_spark_vertical_range_end_gp SDATA(D_L11_001624C0);
-extern float bubble_spark_first_vector_w_gp SDATA(D_L11_001624C4);
-extern float bubble_spark_second_vector_w_gp SDATA(D_L11_001624C8);
-extern int bubble_spark_initial_color_range_start_gp SDATA(D_L11_001624CC);
-extern int bubble_spark_initial_color_range_end_gp SDATA(D_L11_001624D0);
-extern int bubble_spark_second_color_range_start_gp SDATA(D_L11_001624D4);
-extern int bubble_spark_second_color_range_end_gp SDATA(D_L11_001624D8);
-extern int bubble_spark_base_frame_count_gp SDATA(D_L11_001624DC);
-extern int bubble_spark_base_second_frame_count_gp SDATA(D_L11_001624E0);
-extern int bubble_spark_base_third_frame_count_gp SDATA(D_L11_001624E4);
+extern float bubble_spark_random_velocity_radius_gp SDATA(bubble_spark_random_velocity_radius_gp);
+extern float bubble_spark_vertical_range_start_gp SDATA(bubble_spark_vertical_range_start_gp);
+extern float bubble_spark_vertical_range_end_gp SDATA(bubble_spark_vertical_range_end_gp);
+extern float bubble_spark_first_vector_w_gp SDATA(bubble_spark_first_vector_w_gp);
+extern float bubble_spark_second_vector_w_gp SDATA(bubble_spark_second_vector_w_gp);
+extern int bubble_spark_initial_color_range_start_gp SDATA(bubble_spark_initial_color_range_start_gp);
+extern int bubble_spark_initial_color_range_end_gp SDATA(bubble_spark_initial_color_range_end_gp);
+extern int bubble_spark_second_color_range_start_gp SDATA(bubble_spark_second_color_range_start_gp);
+extern int bubble_spark_second_color_range_end_gp SDATA(bubble_spark_second_color_range_end_gp);
+extern int bubble_spark_base_frame_count_gp SDATA(bubble_spark_base_frame_count_gp);
+extern int bubble_spark_base_second_frame_count_gp SDATA(bubble_spark_base_second_frame_count_gp);
+extern int bubble_spark_base_third_frame_count_gp SDATA(bubble_spark_base_third_frame_count_gp);
 
 // Builds a lit, coloured four-corner effect for a moby and spawns it.
 void spawn_bubble_spark(char *m) {
@@ -3626,8 +3627,8 @@ void Pokitaru_BreakOnHitUpdate(char *m) {
 extern int layered_effect_offset_pairs_scratch[];
 extern int pokitaru_layered_uv_scroll[];
 
-extern int layered_effect_triple_word_source_tables_gp SDATA(D_L11_001625D0);
-extern int layered_effect_pair_source_tables_gp SDATA(D_L11_001625E0);
+extern int layered_effect_triple_word_source_tables_gp SDATA(layered_effect_triple_word_source_tables_gp);
+extern int layered_effect_pair_source_tables_gp SDATA(layered_effect_pair_source_tables_gp);
 
 // Runs four setup calls over parallel tables, offset by the argument.
 void emit_level11_layered_effect_batches_with_pair_offset(int arg) {

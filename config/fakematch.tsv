@@ -8,6 +8,8 @@ src/game/audio/sound.c	func_0022DD68_r	marked	the xor test gives retail's xori/a
 src/game/gameplay/actuator.c	-	padding	retail's padding between functions
 src/game/gameplay/camera.c	-	padding	retail's padding between functions
 src/game/gameplay/camera.c	-	padding	retail's padding between functions
+src/game/gameplay/camera.c	start_camera_blend	kept	r - 0xF0 is &gCamera.current, read through the blend pointer as retail does
+src/game/gameplay/camera.c	update_camera	kept	the view's fields are reached from the shake pointer, as retail does
 src/game/gameplay/freeze.c	-	padding	retail's padding between functions
 src/game/gameplay/missionfunc.c	-	padding	retail's padding between functions
 src/game/gameplay/missionfunc.c	-	padding	retail's padding between functions
@@ -73,6 +75,8 @@ src/overlays/l15_quartu/gates_helicopters_ultramechs.c	steer_helicopter	marked	v
 src/overlays/l15_quartu/scientist_and_hint_triggers.c	ultramech_scientist_update	marked	an always-true flag around the aiming block keeps retail's register allocation
 src/overlays/l18_veldin2/deplanetizer_and_gadgebots.c	-	kept	the views place n at 0x30 and 0x34: this record is not understood yet
 src/overlays/shared/camera_modes_and_scripts.c	update_target_tracking_camera_position	marked	a dead compare with 10.0f loads that constant early, which fixes the
+src/overlays/shared/camera_switch_and_update.c	Camera_CaptureTransform	kept	r - 0xF0 is &gCameraLvl.current, read through the blend pointer as retail does
+src/overlays/shared/camera_switch_and_update.c	Camera_UpdateFrame	kept	the view's fields are reached from the shake pointer, as retail does
 src/overlays/shared/debug_menu_and_text.c	update_debug_menu	kept	char and char[] are addressed differently at -G2
 src/overlays/shared/electric_water.c	-	marked	second views of these globals
 src/overlays/shared/follow_camera.c	cam_set_eye_offset_tail	kept	swc1, jr, nop: probably a volatile field of a record not known yet

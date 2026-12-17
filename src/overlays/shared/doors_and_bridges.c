@@ -14,6 +14,7 @@
 #include "game/math/fastfunc.h"
 #include "overlays/shared/moby_ground_collision.h"
 #include "overlays/shared/moby_frame_packet.h"
+#include "enums/hero_state.h"
 extern Hero g_hero;
 
 /* Timed activation pads: stepped on, they count down until the group is activated. */
@@ -112,7 +113,7 @@ void timed_activation_pads_update(unsigned char *moby) {
             flag = (unsigned char *)p->ground_moby == moby;
         if (0.7853982f < absolute_float(((Moby *)moby)->rot.y)) {
             if (vec_distance_xy(moby + 0x10, (char *)&p->motion.pos) < 2.0f) {
-                if (p->state.current == 0x11) {
+                if (p->state.current == HERO_STATE_WALL_JUMP) {
                     if (p->anim_frame < 7.0f) {
                         FastVecSub(o, moby + 0x10, (char *)&p->motion.pos);
                         set_identity_matrix(q);

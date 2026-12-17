@@ -137,11 +137,13 @@ typedef struct {
 extern Hero g_hero_r __asm__("D_0013F450");
 extern CameraSystem player_camera_r __asm__("D_L00_00166D80");
 extern int invert52 MACRO_ADDR;
-extern float hero_aligned_camera_rotation_gain_at_zero_input_gp SDATA(D_L00_00161E90);
-extern float hero_aligned_camera_rotation_gain_at_unit_input_gp SDATA(D_L00_00161E94);
-extern float hero_aligned_camera_input_stiffness_gp SDATA(D_L00_00161E98);
-extern float hero_aligned_camera_input_damping_gp SDATA(D_L00_00161E9C);
-extern float hero_aligned_camera_input_step_limit_gp SDATA(D_L00_00161EA0);
+extern float hero_aligned_camera_rotation_gain_at_zero_input_gp
+    SDATA(hero_aligned_camera_rotation_gain_at_zero_input_gp);
+extern float hero_aligned_camera_rotation_gain_at_unit_input_gp
+    SDATA(hero_aligned_camera_rotation_gain_at_unit_input_gp);
+extern float hero_aligned_camera_input_stiffness_gp SDATA(hero_aligned_camera_input_stiffness_gp);
+extern float hero_aligned_camera_input_damping_gp SDATA(hero_aligned_camera_input_damping_gp);
+extern float hero_aligned_camera_input_step_limit_gp SDATA(hero_aligned_camera_input_step_limit_gp);
 void func_L00_002EB170_EB3E8(void *) __asm__("func_L00_002EB170");
 
 float func_001EC120_EB3E8(float, float, float, float, float, float *) __asm__("func_001EC120");
@@ -745,7 +747,6 @@ extern char player_camera_c[] __asm__("D_L00_00166D80") NOT_SDA;
 
 // steps a follow-camera object toward a target moby, easing its angle and position or snapping to a goal
 // Adapted from Lombyte's project (GPL-3.0) for PAL: overlays/shared/gameplay_vendor_002e9010.c, FUN_L00_002eb648.
-struct UpdateOrbitCameraFromTargetMobyVars {};
 
 int update_orbit_camera_from_target_moby(char *a, char *t) {
     u128 v[1];
@@ -1214,7 +1215,7 @@ done:
 /* Update check that sets state 3 when a global value no longer matches the moby's. */
 void conditionally_set_camera_state_three(char *a) {
     struct Hero *g = (struct Hero *)g_hero;
-    if (g->unk2284 != *(short *)(a + 0x86) && g->state.current != 6) {
+    if (g->unk2284 != *(short *)(a + 0x86) && g->state.current != HERO_STATE_FALL) {
         *(char *)(a + 0x7D) = 0;
         *(short *)(a + 0x7E) = 3;
     }

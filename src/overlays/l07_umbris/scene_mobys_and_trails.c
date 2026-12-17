@@ -598,9 +598,9 @@ void seashell_update(unsigned char *m) {
 }
 
 extern char umbris_cutscene_state[];
-extern float scene_trail_velocity_length SDATA(D_L07_00161D68);
-extern float scene_trail_second_spawn_particle_value SDATA(D_L07_00161D70);
-extern float scene_trail_first_spawn_particle_value SDATA(D_L07_00161D6C);
+extern float scene_trail_velocity_length SDATA(scene_trail_velocity_length);
+extern float scene_trail_second_spawn_particle_value SDATA(scene_trail_second_spawn_particle_value);
+extern float scene_trail_first_spawn_particle_value SDATA(scene_trail_first_spawn_particle_value);
 
 /* Level moby state machine: UpdateMoby_1789: spawn state then position three points.
  * Matched using lever: g - (-(idx * 4)) + 0x178 fixes addu operand order. */

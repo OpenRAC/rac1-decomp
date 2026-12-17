@@ -35,9 +35,21 @@ METRICS = {
     "worker_notes_in_comments": ("comments", r"\b(?:regalloc|permuter|functional:)|\bmatch(?:es|ed)? (?:now|retail)\b"),
     "numbered_names": ("code", r"\b(?:Moby|Class)\d{2,}\w*\b|\b\w*_class_[0-9a-f]+(?:_\w*)?\b(?<!_class_data)"),
     "fakematch_tags": ("comments", r"FAKEMATCH:"),
+    "generated_names": ("code", r"\b(?:temp_[a-z]\w*|var_[a-z]\d\w*|arg\d|sp[0-9A-F]{2,3})\b"),
     "long_lines": ("raw", r"^.{121,}$"),
     "tab_lines": ("raw", r"^.*\t.*$"),
 }
+
+
+# A function definition at file scope. It may start on one line and have its `{` some lines down.
+FUNCTION = re.compile(r"^[A-Za-z_][\w \*]*\([^;{}#]*\)\s*\{", re.M)
+
+
+def uncommented_functions(text):
+    """The number of functions with no comment directly above them."""
+    masked = COMMENT.sub(lambda m: "\x01" + "\n" * m.group(0).count("\n"), text)
+    # A comment after code on its line belongs to that code, not to the function below it.
+    return sum(not re.search(r"^[ \t\x01]*\x01\s*\Z", masked[:m.start()], re.M) for m in FUNCTION.finditer(masked))
 
 
 def sources():
@@ -49,15 +61,19 @@ def sources():
 
 def measure():
     code_parts, comment_parts, raw_parts = [], [], []
+    uncommented = 0
     for path in sources():
         if not path.exists():
             continue
         text = path.read_text(errors="replace")
         raw_parts.append(text)
+        uncommented += uncommented_functions(text)
         code_parts.append(COMMENT.sub(" ", text))
         comment_parts.extend(COMMENT.findall(text))
     text_of = {"code": "\n".join(code_parts), "comments": "\n".join(comment_parts), "raw": "\n".join(raw_parts)}
-    return {name: len(re.findall(rx, text_of[where], re.M)) for name, (where, rx) in METRICS.items()}
+    counts = {name: len(re.findall(rx, text_of[where], re.M)) for name, (where, rx) in METRICS.items()}
+    counts["uncommented_functions"] = uncommented
+    return counts
 
 
 def saved():

@@ -66,7 +66,7 @@ extern int g_current_level_index MACRO_ADDR;
 extern int gameplay_event_frame_count MACRO_ADDR;
 extern int rilgar_frame_count MACRO_ADDR;
 
-extern int l05_look_timer_expiry_count SDATA(D_L05_0015F76C);
+extern int l05_look_timer_expiry_count SDATA(l05_look_timer_expiry_count);
 extern unsigned char *rilgar_water_patches MACRO_ADDR;
 extern int rilgar_water_patch_count MACRO_ADDR;
 extern HeroPlayerCameraView l05_camera;
@@ -85,8 +85,6 @@ extern void turn_to_v(float, float, float, int) __asm__("func_L00_002124E8");
 extern int truncate_float_to_s32(float);
 
 extern float step_angle_toward_target_v(float *, float, int, float) __asm__("func_L00_0025CC58");
-
-struct HeroUpdateMovementVars {};
 
 /* Hero state machine: per-frame movement and physics for the current hero state (level 05 build). */
 void Hero_UpdateMovement(void) {
@@ -296,7 +294,7 @@ void Hero_UpdateMovement(void) {
             break;
         case HERO_STATE_SWIM:
         case HERO_STATE_SWIM_IDLE:
-        case 0x35: {
+        case HERO_STATE_HYDRO_PACK_DASH: {
             float lim;
             float turn;
             float trig;
@@ -307,7 +305,7 @@ void Hero_UpdateMovement(void) {
             float ang;
             float lean;
 
-            if (g_hero.state.current == 0x35) {
+            if (g_hero.state.current == HERO_STATE_HYDRO_PACK_DASH) {
                 release_voice_slot_cf(5, (int)g_hero.moby, 0x13);
             } else {
                 if (g_hero.pack_swim_voice != -1) {
@@ -336,7 +334,7 @@ void Hero_UpdateMovement(void) {
                     emit_hero_randomized_motion_effects(4, 1);
                 }
             }
-            if (g_hero.state.current == HERO_STATE_SWIM_IDLE && g_hero.state.prev == 0x35 &&
+            if (g_hero.state.current == HERO_STATE_SWIM_IDLE && g_hero.state.prev == HERO_STATE_HYDRO_PACK_DASH &&
                 g_hero.state_timer < scale_ticks(0xF)) {
                 emit_hero_randomized_motion_effects((scale_ticks(0x14) - g_hero.state_timer) / 3 + 1, 1);
             }
@@ -453,7 +451,7 @@ void Hero_UpdateMovement(void) {
             fast_dec_timer(&g_hero.unk8F4);
             if (g_hero.state.step == 1) {
                 g_hero.target_speed = g_frame_time * 6.0f;
-            } else if (g_hero.state.current == 0x35) {
+            } else if (g_hero.state.current == HERO_STATE_HYDRO_PACK_DASH) {
                 if (g_controller_state.held & (PAD_R2 | PAD_R1)) {
                     g_hero.target_speed = g_frame_time * 7.0f;
                 } else {
@@ -475,14 +473,15 @@ void Hero_UpdateMovement(void) {
                     float m;
 
                     m = 0.35f;
-                    if (g_hero.state.current == 0x35) {
+                    if (g_hero.state.current == HERO_STATE_HYDRO_PACK_DASH) {
                         m = 0.4f;
                     }
                     if (s < m) {
                         s = m;
                     }
                 }
-                if (g_hero.state.current != 0x35 || !(g_controller_state.held & (PAD_R2 | PAD_R1))) {
+                if (g_hero.state.current != HERO_STATE_HYDRO_PACK_DASH ||
+                    !(g_controller_state.held & (PAD_R2 | PAD_R1))) {
                     g_hero.target_speed *= s;
                 }
             }
@@ -503,7 +502,7 @@ void Hero_UpdateMovement(void) {
                     g_hero.puff_timer = random_int_between(scale_ticks(0x28), scale_ticks(0x5A));
                 }
             }
-            if (g_hero.state.current == 0x35) {
+            if (g_hero.state.current == HERO_STATE_HYDRO_PACK_DASH) {
                 if (FastDecTimer(&g_hero.pack_particle_timer)) {
                     Moby *m;
 
@@ -530,19 +529,19 @@ void Hero_UpdateMovement(void) {
                     }
                 }
             }
-            if (g_hero.state.current == 0x35) {
+            if (g_hero.state.current == HERO_STATE_HYDRO_PACK_DASH) {
                 speed_step(g_frame_time_sq * 13.0f, g_frame_time_sq * 8.0f);
             } else {
                 speed_step(g_frame_time_sq * 7.0f, g_frame_time_sq * 4.0f);
             }
             ang = FastAddRots(-g_hero.motion.rot.f[1], 0.0f);
-            if (g_hero.state.current == 0x35) {
+            if (g_hero.state.current == HERO_STATE_HYDRO_PACK_DASH) {
                 BuildSphericalOffset(g_hero.motion.velocity.f, g_hero.ground_speed, g_hero.motion.rot.f[2], ang);
             } else if (g_hero.state.current == HERO_STATE_SWIM) {
                 float v;
 
                 v = g_hero.ground_speed * vector_length_xyz_cf(swim_motion_scale_samples, 0x1E) * 5.0f;
-                if (g_hero.state.prev == 0x35 && g_hero.state_timer < scale_ticks(0xF)) {
+                if (g_hero.state.prev == HERO_STATE_HYDRO_PACK_DASH && g_hero.state_timer < scale_ticks(0xF)) {
                     if (v < g_frame_time * 4.5f) {
                         v = g_frame_time * 4.5f;
                     }
@@ -552,7 +551,7 @@ void Hero_UpdateMovement(void) {
                 float len;
 
                 len = FastVecLength(g_hero.motion.momentum.f);
-                if (g_hero.state.prev == 0x35) {
+                if (g_hero.state.prev == HERO_STATE_HYDRO_PACK_DASH) {
                     ApproachValue(&len, 0.0f, g_frame_time_sq * 8.0f);
                 } else {
                     ApproachValue(&len, 0.0f, g_frame_time_sq * 4.0f);
@@ -2056,7 +2055,7 @@ void Hero_UpdateMovement(void) {
         case HERO_STATE_DOUBLE_JUMP:
         case 0xF:
         case HERO_STATE_PACK_LONG_JUMP:
-        case 0x11:
+        case HERO_STATE_WALL_JUMP:
         case 0x12:
         case HERO_STATE_LEDGE_JUMP:
         case 0x3C:
@@ -2102,7 +2101,7 @@ void Hero_UpdateMovement(void) {
                 if (g_hero.rail_land_frames != 0 ||
                     (t < lim && g_hero.state.current != HERO_STATE_HIGH_JUMP &&
                      g_hero.state.current != HERO_STATE_PACK_LONG_JUMP && g_hero.state.current != 0xC &&
-                     g_hero.state.current != 0x11 && g_hero.state.current != HERO_STATE_LEDGE_JUMP &&
+                     g_hero.state.current != HERO_STATE_WALL_JUMP && g_hero.state.current != HERO_STATE_LEDGE_JUMP &&
                      g_hero.state.current != 0x4C)) {
                     float keep;
 

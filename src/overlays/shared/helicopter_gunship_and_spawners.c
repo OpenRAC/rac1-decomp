@@ -1024,7 +1024,7 @@ extern char *spawn_homing_spark_projectile_r(char *, char *, int, int, float) __
 
 extern int truncate_float_to_s32_r2(float) __asm__("func_001FA898");
 
-extern char hero_globals_base_r[] __asm__("D_0013E633");
+extern char D_0013E633[];
 
 extern float g_frame_time_sq_r __asm__("D_0015EE70") MACRO_ADDR;
 extern float g_frame_time_r __asm__("D_0015EE6C") MACRO_ADDR;
@@ -1128,7 +1128,7 @@ void HelicopterGunshipUpdate(HMob49_2CDDC8 *m) {
             HPath49_2CDDC8 *path = kerwan_paths_r[d->activation_path];
             float progress, distance, step, limit, angle;
             if (d->activation_region != -1 &&
-                !is_point_inside_clip_volume(&((struct Hero *)((char *)&hero_globals_base_r + 0xE1D))->motion.pos,
+                !is_point_inside_clip_volume(&((struct Hero *)((char *)&hero_globals_base + 0xE1D))->motion.pos,
                                              d->activation_region))
                 break;
             d->activation_region = -1;
@@ -1454,7 +1454,7 @@ void HelicopterGunshipUpdate(HMob49_2CDDC8 *m) {
             DetachManipulator(m, d->gun_yaw_matrix);
             DetachManipulator(m, d->gun_pitch_matrix);
             if (d->sound != -1) {
-                unsigned char *audio = (unsigned char *)(hero_globals_base_r + 0x1D + d->sound * 0x70);
+                unsigned char *audio = (unsigned char *)(hero_globals_base + 0x1D + d->sound * 0x70);
                 if (*(HMob49_2CDDC8 **)(audio + 0x88) == m && audio[0x74])
                     Sound_StopSlot(d->sound);
             }
@@ -1585,7 +1585,7 @@ typedef struct {
 extern char kerwan_coll_hit_point[];
 extern char kerwan_coll_hit_normal[];
 extern Moby *kerwan_coll_hit_moby;
-extern float homing_spark_turn_rate_degrees_gp SDATA(D_L03_00161BB0);
+extern float homing_spark_turn_rate_degrees_gp SDATA(homing_spark_turn_rate_degrees_gp);
 
 /* Update of moby class 848: a spark that homes on its target moby, sheds particles and an arc when close, and dies on
    a hit. */
@@ -1791,7 +1791,7 @@ extern int kerwan_game_mode MACRO_ADDR;
 extern unsigned char gCheats[] MACRO_ADDR;
 extern G_2DC848 kerwan_cutscene_state;
 extern unsigned char kerwan_big_head_manipulator[];
-extern float shared_manipulator_attachment_scale SDATA(D_L03_00161C44);
+extern float shared_manipulator_attachment_scale SDATA(shared_manipulator_attachment_scale);
 
 /* Re-arms the matching entry of the level's moby list in mode 2 (attach_big_head_cheat_manipulator with argument 1). */
 void attach_shared_manipulator_to_matching_class_moby(char *a) {

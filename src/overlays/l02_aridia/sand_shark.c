@@ -192,7 +192,7 @@ void emit_sand_shark_dust_puffs_along_segment(void *moby, void *va_, void *vb_, 
 extern void emit_sand_shark_dust_puffs_along_segment(void *, void *, void *, int, float, float);
 extern float sand_shark_dust_points[][4];
 extern short sand_shark_dust_point_origin;
-extern float sand_shark_dust_endpoint_size_scale_gp SDATA(D_L02_00161A60);
+extern float sand_shark_dust_endpoint_size_scale_gp SDATA(sand_shark_dust_endpoint_size_scale_gp);
 
 /* Transforms two table vectors by the moby's matrix and passes them on. */
 void emit_sand_shark_dust_segment(char *moby, int a, int b, int d) {
@@ -214,10 +214,11 @@ void emit_sand_shark_dust_segment(char *moby, int a, int b, int d) {
     emit_sand_shark_dust_puffs_along_segment(moby, va, vb, d, pa[3] * sand_shark_dust_endpoint_size_scale_gp,
                                              pb[3] * sand_shark_dust_endpoint_size_scale_gp);
 }
-extern int l02_sand_shark_dust_segment_0_1_puff_count SDATA(D_L02_00161A80);
-extern int l02_sand_shark_dust_segment_2_3_puff_count SDATA(D_L02_00161A7C);
-extern int l02_sand_shark_dust_segments_4_5_and_6_7_puff_count SDATA(D_L02_00161A84);
-extern int l02_sand_shark_dust_segment_8_9_puff_count SDATA(D_L02_00161A88);
+extern int l02_sand_shark_dust_segment_0_1_puff_count SDATA(l02_sand_shark_dust_segment_0_1_puff_count);
+extern int l02_sand_shark_dust_segment_2_3_puff_count SDATA(l02_sand_shark_dust_segment_2_3_puff_count);
+extern int l02_sand_shark_dust_segments_4_5_and_6_7_puff_count
+    SDATA(l02_sand_shark_dust_segments_4_5_and_6_7_puff_count);
+extern int l02_sand_shark_dust_segment_8_9_puff_count SDATA(l02_sand_shark_dust_segment_8_9_puff_count);
 extern void emit_sand_shark_dust_segment(char *moby, int a, int b, int d);
 
 // Draws five pairs of lines on the moby using level constants.
@@ -982,7 +983,7 @@ extern short sand_shark_burst_life_min, sand_shark_burst_life_max, sand_shark_bu
     sand_shark_burst_stage2_max;
 extern short sand_shark_burst_stage3_min, sand_shark_burst_stage3_max, l02_sand_shark_radial_particle_initial_color,
     D_L02_001619EC;
-extern int l02_sand_shark_radial_particle_header_selector SDATA(D_L02_001619F0);
+extern int l02_sand_shark_radial_particle_header_selector SDATA(l02_sand_shark_radial_particle_header_selector);
 
 /* Scatters n particles around a point with random offsets and velocities; n is halved or quartered at high load. */
 void emit_sand_shark_radial_particles(void *pos, int n) {
@@ -1040,7 +1041,7 @@ extern short sand_shark_trail_life_min, sand_shark_trail_life_max, sand_shark_tr
     sand_shark_trail_stage2_max;
 extern short sand_shark_trail_stage3_min, sand_shark_trail_stage3_max, l02_sand_shark_single_particle_initial_color,
     D_L02_00161A30;
-extern int l02_sand_shark_single_particle_header_selector SDATA(D_L02_00161A34);
+extern int l02_sand_shark_single_particle_header_selector SDATA(l02_sand_shark_single_particle_header_selector);
 
 /* Spawns one particle at a point with a random offset and velocity, unless the level counter is too high. */
 void emit_sand_shark_single_particle(void *pos) {
@@ -1338,11 +1339,11 @@ extern void spawn_explosion_v(void *, void *, void *, float, float, int, int, in
 
 extern char *l02_cuboids MACRO_ADDR;
 extern float aridia_zero_vec[] MACRO_ADDR;
-extern float constructorbot_attack_shot_nominal_length_gp SDATA(D_L02_00161B10);
-extern float constructorbot_gravity_gp SDATA(D_L02_00161B14);
+extern float constructorbot_attack_shot_nominal_length_gp SDATA(constructorbot_attack_shot_nominal_length_gp);
+extern float constructorbot_gravity_gp SDATA(constructorbot_gravity_gp);
 extern int aridia_bot_spray_color SDATA(aridia_bot_spray_color);
-extern int l02_constructorbot_wake_spray_frame_count_min SDATA(D_L02_00161B20);
-extern int l02_constructorbot_wake_spray_frame_count_max SDATA(D_L02_00161B24);
+extern int l02_constructorbot_wake_spray_frame_count_min SDATA(l02_constructorbot_wake_spray_frame_count_min);
+extern int l02_constructorbot_wake_spray_frame_count_max SDATA(l02_constructorbot_wake_spray_frame_count_max);
 extern float aridia_bot_spray_spread SDATA(aridia_bot_spray_spread);
 
 /* The data record of moby Constructorbot (moby + 0x78); fields named by offset where their meaning is not known. */
@@ -1970,12 +1971,12 @@ extern int level02_elevator_transform_table MACRO_ADDR;
 extern float aridia_elevator_ring_spacing SDATA(aridia_elevator_ring_spacing);
 extern float aridia_elevator_ring_radius SDATA(aridia_elevator_ring_radius);
 extern float aridia_elevator_ring_half_height SDATA(aridia_elevator_ring_half_height);
-extern int level02_elevator_ring_blend_color_a_selector SDATA(D_L02_00161C84);
-extern int level02_elevator_ring_blend_color_b_selector SDATA(D_L02_00161C88);
-extern int level02_elevator_ring_blend_alpha_selector SDATA(D_L02_00161C8C);
-extern int level02_elevator_ring_blend_color_d_selector SDATA(D_L02_00161C90);
-extern int level02_elevator_ring_zero_speed_color SDATA(D_L02_00161C94);
-extern int level02_elevator_ring_max_speed_color SDATA(D_L02_00161C98);
+extern int level02_elevator_ring_blend_color_a_selector SDATA(level02_elevator_ring_blend_color_a_selector);
+extern int level02_elevator_ring_blend_color_b_selector SDATA(level02_elevator_ring_blend_color_b_selector);
+extern int level02_elevator_ring_blend_alpha_selector SDATA(level02_elevator_ring_blend_alpha_selector);
+extern int level02_elevator_ring_blend_color_d_selector SDATA(level02_elevator_ring_blend_color_d_selector);
+extern int level02_elevator_ring_zero_speed_color SDATA(level02_elevator_ring_zero_speed_color);
+extern int level02_elevator_ring_max_speed_color SDATA(level02_elevator_ring_max_speed_color);
 extern float aridia_elevator_ring_quad_angle SDATA(aridia_elevator_ring_quad_angle);
 extern float level02_elevator_ring_segment_uvs[][2];
 
@@ -2838,8 +2839,9 @@ void transport_pod_update(unsigned char *moby) {
 }
 extern float transport_pod_max_speed SDATA(transport_pod_max_speed);
 extern float transport_pod_accel SDATA(transport_pod_accel);
-extern float transport_pod_rail_vertical_deceleration_gp SDATA(D_L02_00161CC8);
-extern float transport_pod_rail_rotation_degrees_per_height_unit_gp SDATA(D_L02_00161CCC);
+extern float transport_pod_rail_vertical_deceleration_gp SDATA(transport_pod_rail_vertical_deceleration_gp);
+extern float transport_pod_rail_rotation_degrees_per_height_unit_gp
+    SDATA(transport_pod_rail_rotation_degrees_per_height_unit_gp);
 
 typedef struct TransportPodVars {
     u8 pad_00[0x84];
@@ -2893,7 +2895,7 @@ void snap_transport_pod_rails_to_offsets(char *moby) {
     moby_build_matrix(d->rail_a);
     moby_build_matrix(d->rail_b);
 }
-extern float crane_animation_speed_gp SDATA(D_L02_00161CF8);
+extern float crane_animation_speed_gp SDATA(crane_animation_speed_gp);
 
 /* State machine for a moby that picks a new animation each time the previous one finishes. */
 void crane_update(unsigned char *moby) {
@@ -2972,8 +2974,8 @@ extern float rocket_launcher_yaw_acceleration_gp SDATA(rocket_launcher_yaw_accel
 extern float rocket_launcher_max_yaw_speed_gp SDATA(rocket_launcher_max_yaw_speed_gp);
 extern float rocket_launcher_shot_sound_initial_distance_gp SDATA(rocket_launcher_shot_sound_initial_distance_gp);
 extern float rocket_launcher_shot_speed SDATA(rocket_launcher_shot_speed);
-extern int l02_rocket_launcher_glow_blend_start_color SDATA(D_L02_00161D08);
-extern int l02_rocket_launcher_glow_blend_end_color SDATA(D_L02_00161D0C);
+extern int l02_rocket_launcher_glow_blend_start_color SDATA(l02_rocket_launcher_glow_blend_start_color);
+extern int l02_rocket_launcher_glow_blend_end_color SDATA(l02_rocket_launcher_glow_blend_end_color);
 extern void play_rocket_launcher_delayed_shot_sounds(char *moby);
 
 typedef struct SwivelTurretVars {
@@ -3064,11 +3066,16 @@ void rocket_launcher_update(unsigned char *m) {
     }
 }
 
-extern float rocket_launcher_shot_sound_distance_threshold_rate_gp SDATA(D_L02_00161D10);
-extern float rocket_launcher_shot_sound_0_scalar_full_distance_gp SDATA(D_L02_00161D18);
-extern float rocket_launcher_shot_sound_0_scalar_zero_distance_gp SDATA(D_L02_00161D1C);
-extern float rocket_launcher_shot_sound_1_scalar_zero_distance_gp SDATA(D_L02_00161D20);
-extern float rocket_launcher_shot_sound_1_scalar_full_distance_gp SDATA(D_L02_00161D24);
+extern float rocket_launcher_shot_sound_distance_threshold_rate_gp
+    SDATA(rocket_launcher_shot_sound_distance_threshold_rate_gp);
+extern float rocket_launcher_shot_sound_0_scalar_full_distance_gp
+    SDATA(rocket_launcher_shot_sound_0_scalar_full_distance_gp);
+extern float rocket_launcher_shot_sound_0_scalar_zero_distance_gp
+    SDATA(rocket_launcher_shot_sound_0_scalar_zero_distance_gp);
+extern float rocket_launcher_shot_sound_1_scalar_zero_distance_gp
+    SDATA(rocket_launcher_shot_sound_1_scalar_zero_distance_gp);
+extern float rocket_launcher_shot_sound_1_scalar_full_distance_gp
+    SDATA(rocket_launcher_shot_sound_1_scalar_full_distance_gp);
 
 // Sets two sound-channel gains from distance when the expanding range reaches the hero.
 void play_rocket_launcher_delayed_shot_sounds(char *moby) {
@@ -3240,8 +3247,8 @@ void tresspasser_door2_update(char *moby) {
     }
 }
 
-extern int l02_sandshark_egg_effect_initial_color SDATA(D_L02_00161D2C);
-extern int l02_sandshark_egg_effect_color_endpoint SDATA(D_L02_00161D30);
+extern int l02_sandshark_egg_effect_initial_color SDATA(l02_sandshark_egg_effect_initial_color);
+extern int l02_sandshark_egg_effect_color_endpoint SDATA(l02_sandshark_egg_effect_color_endpoint);
 
 // UpdateMoby_755: debris burst while state 1, spawn child on state 2.
 void sandshark_egg_update(char *moby) {

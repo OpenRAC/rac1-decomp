@@ -193,7 +193,7 @@ void blarg_trooper_projectile_update(struct Moby *m) {
 }
 
 extern char moby_segment_puff_local_endpoint_table[];
-extern float moby_segment_puff_scale_multiplier SDATA(D_L04_00161940);
+extern float moby_segment_puff_scale_multiplier SDATA(moby_segment_puff_scale_multiplier);
 
 /* Builds two direction vectors from a table and relative to a moby, then hands them to the L04 effect spawner. */
 void spawn_moby_table_segment_puffs(char *a, int i, int j, int k) {

@@ -25,6 +25,46 @@
 
 struct Moby;
 
+#define CAMERA_SLOT_COUNT 48
+#define CAMERA_STATE_SIZE 0x280 /* bytes in one Camera.state_buf */
+
+/* Camera ids the camera code treats in a special way (Camera.id). */
+#define CAMERA_ID_BEHIND_HERO 0
+#define CAMERA_ID_NO_SHAKE 6 /* also skips the underwater test */
+
+/* CamBlend.phase. */
+enum CamBlendPhase {
+    CAM_BLEND_NONE = 0,
+    CAM_BLEND_START = 1,   /* the view comes from a camera at rest */
+    CAM_BLEND_RESTART = 2, /* the view comes from a blend that was still running */
+    CAM_BLEND_RUNNING = 3
+};
+
+/* CamBlend.kind and next_kind. */
+enum CamBlendKind {
+    CAM_BLEND_LERP = 0,      /* straight line, CamBlend.lerp */
+    CAM_BLEND_ORBIT = 1,     /* around the new camera, CamBlend.orbit */
+    CAM_BLEND_ORBIT_HERO = 2 /* around the hero, CamBlend.orbit */
+};
+
+/* CameraInfo.blend_kind: how the view moves to a camera that becomes current. */
+enum CameraSwitchKind {
+    CAMERA_SWITCH_LERP = 1,
+    CAMERA_SWITCH_HANDOFF = 3, /* the new camera starts where the old one was */
+    CAMERA_SWITCH_ORBIT = 5,
+    CAMERA_SWITCH_HANDOFF_LERP = 6
+};
+
+/* Camera.transition_state: how the view leaves this camera. Any value but 0 lets an eligible camera take over. */
+enum CameraTransition {
+    CAMERA_TRANSITION_NONE = 0,
+    CAMERA_TRANSITION_RELEASED = 1,
+    CAMERA_TRANSITION_BLEND = 2,
+    CAMERA_TRANSITION_HANDOFF = 3,
+    CAMERA_TRANSITION_CUT = 4,
+    CAMERA_TRANSITION_HANDOFF_LERP = 5
+};
+
 #define CAMERA_AT(type, field, off) \
     typedef char camera_at_##type##_##field[((unsigned long)&((type *)0)->field == (off)) ? 1 : -1]
 #define CAMERA_SIZE(type, size) typedef char camera_size_##type[(sizeof(type) == (size)) ? 1 : -1]
@@ -45,11 +85,11 @@ typedef struct Camera {
     u8 type_data[0x24];        /* 0x40 per-type state (read by the type's hooks) */
     CameraVec3 prev_pos;       /* 0x64 pos as of the last frame or switch */
     void *state_buf;           /* 0x70 the type's 0x280-byte state: gCamCurState while current */
-    s32 activation;            /* 0x74 activation rule (CameraInfo.activation): 0, 1, 2, 4, 7 */
+    s32 activation;            /* 0x74 enum CameraActivationMode, from CameraInfo.activation */
     f32 blend_time;            /* 0x78 blend rate or frames for the switch to it; <= 0: default */
     u8 priority;               /* 0x7C 0 = never activates; higher wins (CameraInfo.priority) */
     u8 handoff_state;          /* 0x7D rules 1 and 2 only activate once it is set */
-    s16 transition_state;      /* 0x7E nonzero: any eligible camera may take over; 2..5 pick the blend */
+    s16 transition_state;      /* 0x7E enum CameraTransition */
     s16 unk80;                 /* 0x80 -1 after setup_level_cameras */
     s16 unk82;                 /* 0x82 -1 after setup_level_cameras */
     s16 def_index;             /* 0x84 row of gCameraDefs */
@@ -94,7 +134,7 @@ typedef struct CameraInfo {
     s32 clip_volume;           /* 0x0C rule 4: active while the hero is inside it */
     u8 pad10[0xC];
     u8 priority;               /* 0x1C copied to Camera.priority */
-    u8 blend_kind;             /* 0x1D 1 eased blend, 5 orbit blend, 3 and 6 hand-off */
+    u8 blend_kind;             /* 0x1D enum CameraSwitchKind */
     u8 pad1E;
     u8 activation;             /* 0x1F copied to Camera.activation */
     u8 pad20[4];
@@ -163,7 +203,7 @@ CAMERA_SIZE(CameraFollow, 0xE0);
 /* The eased blend step_camera_blend runs (gCamera.blend.lerp). */
 typedef struct CamBlendLerp {
     f32 rot_t;                 /* 0x00 rotation progress 0..1 */
-    f32 rot_rate;              /* 0x04 per frame, times D_0015EE60 */
+    f32 rot_rate;              /* 0x04 per frame, times frame_scale */
     f32 rot_rate_cfg;          /* 0x08 set by the switch (0.018, 0.01, or Camera.blend_time) */
     f32 pos_t;                 /* 0x0C position progress 0..1 */
     f32 pos_rate;              /* 0x10 */
@@ -197,8 +237,8 @@ CAMERA_SIZE(CamBlendOrbit, 0x70);
 
 /* The switch blend: gCamera.blend (D_001872B0, level D_L00_00166FF0). */
 typedef struct CamBlend {
-    s16 phase;                 /* 0x00 0 none, 1 start, 2 restart, 3 running */
-    u8 kind;                   /* 0x02 running blend: 0 lerp, else orbit (2: around the hero) */
+    s16 phase;                 /* 0x00 enum CamBlendPhase */
+    u8 kind;                   /* 0x02 enum CamBlendKind of the running blend */
     u8 next_kind;              /* 0x03 the kind the switch asked for */
     u8 pad04[0xC];
     CamBlendLerp lerp;         /* 0x10 */

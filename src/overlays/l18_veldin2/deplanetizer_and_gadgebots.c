@@ -861,9 +861,11 @@ void remove_child_carrier_and_child(Moby *moby) {
     }
 }
 
-extern float cutscene_joint_trail_velocity_scale_gp SDATA(D_L18_00162608);
-extern float cutscene_joint_trail_first_spawn_particle_value_gp SDATA(D_L18_0016260C);
-extern float cutscene_joint_trail_second_spawn_particle_value_gp SDATA(D_L18_00162610);
+extern float cutscene_joint_trail_velocity_scale_gp SDATA(cutscene_joint_trail_velocity_scale_gp);
+extern float cutscene_joint_trail_first_spawn_particle_value_gp
+    SDATA(cutscene_joint_trail_first_spawn_particle_value_gp);
+extern float cutscene_joint_trail_second_spawn_particle_value_gp
+    SDATA(cutscene_joint_trail_second_spawn_particle_value_gp);
 typedef struct {
     char pad[0x30];
     unsigned int n;
@@ -918,7 +920,7 @@ typedef struct {
 
 extern void update_gadgebot_damage_target_and_glow(void *);
 extern float fd9a0_c(void *, void *) __asm__("func_L18_002FD9A0");
-extern float f9d48_i(void *, void *) __asm__("func_001F9D48");
+extern float vec_distance_xy(void *, void *);
 
 extern float g_frame_time_sq MACRO_ADDR;
 extern float g_frame_time MACRO_ADDR;
@@ -986,7 +988,7 @@ void gadgebot_1906_update(unsigned char *m) {
             break;
         case 2:
             if (e->mode == 2) {
-                if (!(10.0f < f9d48_i(m + 0x10, &e->target_pos)))
+                if (!(10.0f < vec_distance_xy(m + 0x10, &e->target_pos)))
                     break;
             }
             ((Moby *)m)->state = 3;
@@ -1029,7 +1031,7 @@ void gadgebot_1906_update(unsigned char *m) {
                         MobyBlendAnimation(m, 0, 0, scale_ticks(10));
                     break;
                 }
-                if (!(2.5f < f9d48_i(m + 0x10, &e->target_pos)))
+                if (!(2.5f < vec_distance_xy(m + 0x10, &e->target_pos)))
                     break;
                 ((Moby *)m)->state = 3;
                 if (((Moby *)m)->prev_seq != 1)
@@ -1041,6 +1043,7 @@ void gadgebot_1906_update(unsigned char *m) {
         case 5:
             if (!(step_moby_motion(m, e->carry) & 0x140))
                 break;
+            /* fall through */
         case 6:
             qcopy(tmp, m + 0x10);
             ((float *)tmp)[2] += 0.5f;
@@ -1387,7 +1390,7 @@ void func_L18_002FDD20_r(struct Moby *m) {
     draw_world_quad(&pk, mat, 0);
 }
 extern unsigned short *veldin2_moby_groups[];
-extern int gadgebot_joint_glow_alpha_gp SDATA(D_L18_001626E4);
+extern int gadgebot_joint_glow_alpha_gp SDATA(gadgebot_joint_glow_alpha_gp);
 
 /* For each listed moby of matching type, spawns effects at five points. */
 void draw_group_gadgebot_1906_joint_glows(unsigned char *moby) {

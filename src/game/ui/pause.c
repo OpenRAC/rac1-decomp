@@ -108,7 +108,7 @@ extern int g_game_mode MACRO_ADDR;
    pause_blocked_by_camera = 1), it computes the pause object's flags (0x134, 0x138,
    0xD8 "loaded", 0xDC "arg0 is 0x23"), points the pause_menu_chain_head/pause_menu_chain_tail
    records' +0x38/+0x3C at the loaded or unloaded variants, resets the
-   object for arg0 (enter_main_menu's body) and D_001A0414, then calls
+   object for arg0 (enter_main_menu's body) and selected_level_index, then calls
    update_mission_list and update_skill_point_and_gold_weapon_menu_entries. Each group reads menu_system through
    its own `char *` local (retail's saved %hi); snd_FlushSoundCommands and
    update_mission_list return values, which moves the next temporary to $v1. */
@@ -2170,12 +2170,7 @@ int enter_menu_mission_list(void *arg0) {
 }
 
 struct Menu;
-struct Owner {
-    char pad0[0x38];
-    int unk38;
-    char pad3C[4];
-    struct Menu *owner;
-};
+
 struct Menu {
     char pad0[0x14];
     int unk14;

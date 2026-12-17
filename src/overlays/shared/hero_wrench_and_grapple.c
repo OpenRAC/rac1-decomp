@@ -412,7 +412,8 @@ int process_hero_item_action_input(void) {
                  g_hero_h22F568.anim_frame > 18.0f) ||
                 (g_hero_h22F568.state.current == HERO_STATE_HIGH_JUMP && g_hero_h22F568.unk450 == 3 &&
                  g_hero_h22F568.anim_frame > 20.0f) ||
-                g_hero_h22F568.state.current == HERO_STATE_ITEM_RELEASE_FALL || g_hero_h22F568.state.current == 0x11) {
+                g_hero_h22F568.state.current == HERO_STATE_ITEM_RELEASE_FALL ||
+                g_hero_h22F568.state.current == HERO_STATE_WALL_JUMP) {
                 if (g_hero_h22F568.state_timer > scale_ticks(0xA)) {
                     int t = scale_ticks(0xA);
 

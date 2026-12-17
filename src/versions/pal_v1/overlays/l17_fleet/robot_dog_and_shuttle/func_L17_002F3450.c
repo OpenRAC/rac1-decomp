@@ -49,7 +49,7 @@ void shuttle_1448_update(unsigned char *m) {
             pl = &g_hero;
             if (*(unsigned char **)&pl->ground_moby == m && pl->air_frames.s == 0) {
                 update_shuttle_help_message(m);
-                if ((pad0_pressed & 0x10) && fleet_shown_help_message == 10) {
+                if ((pad0_pressed & PAD_TRIANGLE) && fleet_shown_help_message == 10) {
                     int s = v->dir;
                     if (s >= 0) {
                         v->go = 1;

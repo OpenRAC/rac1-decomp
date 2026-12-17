@@ -32,11 +32,11 @@ extern int frame_counter_ref MACRO_ADDR;
 extern float g_frame_time MACRO_ADDR;
 extern float g_frame_time_sq MACRO_ADDR;
 extern float aridia_coll_hit_point[];
-extern float l02_effect_particle_travel_step_limit SDATA(D_L02_00160150);
-extern int l02_effect_alternate_particle_count SDATA(D_L02_00160154);
-extern int l02_effect_default_particle_count SDATA(D_L02_00160158);
-extern float l02_effect_particle_full_travel_spread SDATA(D_L02_0016015C);
-extern float l02_effect_particle_zero_travel_spread SDATA(D_L02_00160160);
+extern float l02_effect_particle_travel_step_limit SDATA(l02_effect_particle_travel_step_limit);
+extern int l02_effect_alternate_particle_count SDATA(l02_effect_alternate_particle_count);
+extern int l02_effect_default_particle_count SDATA(l02_effect_default_particle_count);
+extern float l02_effect_particle_full_travel_spread SDATA(l02_effect_particle_full_travel_spread);
+extern float l02_effect_particle_zero_travel_spread SDATA(l02_effect_particle_zero_travel_spread);
 
 extern int truncate_float_to_s32(float);
 

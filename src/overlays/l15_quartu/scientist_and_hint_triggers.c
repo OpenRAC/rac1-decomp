@@ -30,6 +30,7 @@
 #include "overlays/shared/music_track_requests.h"
 #include "overlays/shared/trespasser_pad_and_background_ships.h"
 #include "overlays/shared/shot_tracking.h"
+#include "enums/hero_state.h"
 extern Hero g_hero;
 extern char saved_mission_state[];
 
@@ -434,7 +435,7 @@ extern int quartu_pending_help_flag MACRO_ADDR;
 extern int quartu_alarm_on MACRO_ADDR;
 extern char *quartu_moby_array_r __asm__("D_L15_00160058") MACRO_ADDR;
 extern char quartu_help_message_state[];
-extern char help_stats_base_r[] __asm__("D_0014171B");
+extern char D_0014171B[];
 extern char help_records[];
 extern char gSpecialItems[];
 extern unsigned char gHaveHeliPack[];
@@ -499,13 +500,13 @@ void Moby1469Update(Moby *m) {
             }
             if (quartu_pending_help_flag != 0 && ((Help_2EE7E8 *)quartu_help_message_state)->busy == 0 &&
                 ((Help_2EE7E8 *)quartu_help_message_state)->cur == -1 &&
-                *(unsigned short *)(help_stats_base_r + 0x795) == 0) {
+                *(unsigned short *)(help_stats_base + 0x795) == 0) {
                 help_request(0x3A9F, 0x89);
                 quartu_pending_help_flag = 0;
             }
             if (is_point_inside_clip_volume(&g_hero.motion.pos, t->vol54) != 0 && g_hero.vehicle_mode == 3 &&
                 g_hero.glow_pulse_level == 0 && quartu_alarm_on == 0 &&
-                *(unsigned short *)(help_stats_base_r + 0x78D) == 0) {
+                *(unsigned short *)(help_stats_base + 0x78D) == 0) {
                 help_request(0x3A9E, 0x88);
             }
             pick = -1;
@@ -533,7 +534,7 @@ void Moby1469Update(Moby *m) {
                     ((Help_2EE7E8 *)quartu_help_message_state)->busy == 0 &&
                     ((Help_2EE7E8 *)quartu_help_message_state)->cur == -1 && gHaveHologuise[0] != 0) {
                     t->wait = scale_ticks(0x708);
-                    if (*(int *)(help_stats_base_r + 0x739) >= 0) {
+                    if (*(int *)(help_stats_base + 0x739) >= 0) {
                         help_request(0x3A9A, 0x7D);
                     }
                     t->last = pick;
@@ -545,13 +546,13 @@ void Moby1469Update(Moby *m) {
             }
             if (is_point_inside_clip_volume(&g_hero.motion.pos, t->vol1C) != 0 && g_hero.vehicle_mode == 2 &&
                 ((Items *)gSpecialItems)->f6F == 0 && ((Help_2EE7E8 *)quartu_help_message_state)->busy == 0 &&
-                ((Help_2EE7E8 *)quartu_help_message_state)->cur == -1 && *(int *)(help_stats_base_r + 0x751) >= 0) {
+                ((Help_2EE7E8 *)quartu_help_message_state)->cur == -1 && *(int *)(help_stats_base + 0x751) >= 0) {
                 help_request(0x3A9C, 0x80);
             }
             if (is_point_inside_clip_volume(&g_hero.motion.pos, t->vol20[0]) != 0 &&
                 ((Help_2EE7E8 *)quartu_help_message_state)->busy == 0 &&
                 ((Help_2EE7E8 *)quartu_help_message_state)->cur == -1 && gHaveHeliPack[2] == 0 &&
-                !(*(unsigned int *)(help_stats_base_r + 0x761) & (1 << g_current_level_index_r))) {
+                !(*(unsigned int *)(help_stats_base + 0x761) & (1 << g_current_level_index_r))) {
                 help_request(0x3A9D, 0x82);
             }
             pick = -1;
@@ -570,7 +571,7 @@ void Moby1469Update(Moby *m) {
                 t->last = -1;
             } else {
                 t->hold38 = t->hold38 + 1;
-                if (g_hero.state.current == 0x35) {
+                if (g_hero.state.current == HERO_STATE_HYDRO_PACK_DASH) {
                     t->hold38 = 0;
                     t->last = -1;
                 }
@@ -642,9 +643,9 @@ extern int scaled_ripple_vertex_counts[1] SDATA(D_L15_00162230);
 extern int scaled_ripple_world_vertex_tables[1] SDATA(D_L15_00162250);
 extern int scaled_ripple_scrolled_uv_tables[1] SDATA(D_L15_00162258);
 extern int scaled_ripple_colour_tables[1] SDATA(D_L15_00162260);
-extern int scaled_ripple_alpha_1_fix SDATA(D_L15_00162264);
-extern int scaled_ripple_effect_texture_id SDATA(D_L15_00162268);
-extern int scaled_ripple_vertex_alpha SDATA(D_L15_0016226C);
+extern int scaled_ripple_alpha_1_fix SDATA(scaled_ripple_alpha_1_fix);
+extern int scaled_ripple_effect_texture_id SDATA(scaled_ripple_effect_texture_id);
+extern int scaled_ripple_vertex_alpha SDATA(scaled_ripple_vertex_alpha);
 extern float quartu_ripple_mesh_wavelength SDATA(quartu_ripple_mesh_wavelength);
 extern float scaled_ripple_phase_advance_divisor_gp SDATA(scaled_ripple_phase_advance_divisor_gp);
 extern float quartu_ripple_mesh_wave_height SDATA(quartu_ripple_mesh_wave_height);
@@ -721,9 +722,9 @@ extern int ripple_88_vertex_counts[1] SDATA(D_L15_001622A0);
 extern int ripple_88_world_vertex_tables[1] SDATA(D_L15_001622C0);
 extern int ripple_88_scrolled_uv_tables[1] SDATA(D_L15_001622C8);
 extern int ripple_88_colour_tables[1] SDATA(D_L15_001622D0);
-extern int ripple_88_alpha_1_fix SDATA(D_L15_001622D4);
-extern int ripple_88_effect_texture_id SDATA(D_L15_001622D8);
-extern int ripple_88_vertex_alpha SDATA(D_L15_001622DC);
+extern int ripple_88_alpha_1_fix SDATA(ripple_88_alpha_1_fix);
+extern int ripple_88_effect_texture_id SDATA(ripple_88_effect_texture_id);
+extern int ripple_88_vertex_alpha SDATA(ripple_88_vertex_alpha);
 extern float quartu_ripple88_wavelength SDATA(quartu_ripple88_wavelength);
 extern float ripple_88_phase_advance_divisor_gp SDATA(ripple_88_phase_advance_divisor_gp);
 extern float quartu_ripple88_wave_height SDATA(quartu_ripple88_wave_height);

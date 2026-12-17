@@ -136,10 +136,10 @@ int vfprintf(FILE *fp, const char *fmt0, void *ap) {
 }
 
 extern struct _reent *vfprintf_reent_117118[] __asm__("D_0012F86C") __attribute__((section(".data")));
-extern s32 vfprintf_mbmax_117118[] __asm__("D_0012F870") __attribute__((section(".data")));
-extern const char vfprintf_blanks_117118[] __asm__("D_001525E0");
-extern const char vfprintf_zeroes_117118[] __asm__("D_001525F0");
-extern char **libc_localeconv_v(void) __asm__("func_001144F0");
+extern s32 D_0012F870[] __attribute__((section(".data")));
+extern const char D_001525E0[];
+extern const char D_001525F0[];
+extern char **libc_localeconv(void);
 
 extern s32 __sbprintf(FILE *, const char *, char *) __asm__("func_00116FE8");
 extern s32 __sprint(FILE *, struct __suio *) __asm__("func_00116FA0");
@@ -147,14 +147,14 @@ extern s32 __sprint(FILE *, struct __suio *) __asm__("func_00116FA0");
 extern char *cvt(struct _reent *, f64, s32, s32, char *, s32 *, s32, s32 *) __asm__("func_00118630");
 extern s32 exponent(char *, s32, s32) __asm__("func_001187E0");
 
-extern char vfprintf_string_00152600[] __asm__("D_00152600");
-extern char vfprintf_string_00152608[] __asm__("D_00152608");
-extern char vfprintf_string_00152610[] __asm__("D_00152610");
-extern char vfprintf_string_00152628[] __asm__("D_00152628");
-extern char vfprintf_string_00152630[] __asm__("D_00152630");
-extern char vfprintf_string_00152648[] __asm__("D_00152648");
-extern char vfprintf_string_00152668[] __asm__("D_00152668");
-extern char vfprintf_string_00152670[] __asm__("D_00152670");
+extern char D_00152600[];
+extern char D_00152608[];
+extern char D_00152610[];
+extern char D_00152628[];
+extern char D_00152630[];
+extern char D_00152648[];
+extern char D_00152668[];
+extern char D_00152670[];
 typedef char *va_list;
 /* _vfprintf_r, adapted from newlib 1999 through Lombyte's project.
  * The varargs cursor advances in eight-byte slots on the EE ABI.
@@ -173,7 +173,7 @@ s32 _vfprintf_r(struct _reent *data, FILE *fp, const char *fmt0, va_list ap) {
     int prec;
     char sign;
     s32 wc;
-    char *decimal_point = *libc_localeconv_v();
+    char *decimal_point = *libc_localeconv();
     char softsign;
     double _double;
     int expt;
@@ -202,7 +202,7 @@ s32 _vfprintf_r(struct _reent *data, FILE *fp, const char *fmt0, va_list ap) {
     ret = 0;
     for (;;) {
         cp = fmt;
-        while ((n = libc_mbtowc_r(vfprintf_reent_117118[0], &wc, fmt, vfprintf_mbmax_117118[0], &state)) > 0) {
+        while ((n = libc_mbtowc_r(vfprintf_reent_117118[0], &wc, fmt, vfprintf_mb_cur_max[0], &state)) > 0) {
             fmt += n;
             if (wc == '%') {
                 fmt--;
@@ -339,12 +339,12 @@ s32 _vfprintf_r(struct _reent *data, FILE *fp, const char *fmt0, va_list ap) {
                 if (double_is_not_nan(_double)) {
                     if (_double < 0)
                         sign = '-';
-                    cp = vfprintf_string_00152600;
+                    cp = vfprintf_inf_str;
                     size = 3;
                     break;
                 }
                 if (libc_isnan(_double)) {
-                    cp = vfprintf_string_00152608;
+                    cp = vfprintf_nan_str;
                     size = 3;
                     break;
                 }
@@ -398,13 +398,13 @@ s32 _vfprintf_r(struct _reent *data, FILE *fp, const char *fmt0, va_list ap) {
             case 'p':
                 _uquad = (long)(int)((void *)(*(void **)((ap += 8) - 8)));
                 base = HEX;
-                xdigs = vfprintf_string_00152610;
+                xdigs = vfprintf_hex_digits_lower;
                 flags |= 0x002;
                 ch = 'x';
                 goto nosign;
             case 's':
                 if ((cp = ((char *)(*(void **)((ap += 8) - 8)))) == 0)
-                    cp = vfprintf_string_00152628;
+                    cp = vfprintf_null_str;
                 if (prec >= 0) {
                     char *p = libc_memchr(cp, 0, prec);
                     if (p != 0) {
@@ -427,10 +427,10 @@ s32 _vfprintf_r(struct _reent *data, FILE *fp, const char *fmt0, va_list ap) {
                 base = DEC;
                 goto nosign;
             case 'X':
-                xdigs = vfprintf_string_00152630;
+                xdigs = vfprintf_hex_digits_upper;
                 goto hex;
             case 'x':
-                xdigs = vfprintf_string_00152610;
+                xdigs = vfprintf_hex_digits_lower;
             hex:
                 _uquad = (flags & 0x010   ? (*(u64 *)((ap += 8) - 8))
                           : flags & 0x040 ? (unsigned long)(unsigned short)(*(int *)((ap += 8) - 8))
@@ -468,7 +468,7 @@ s32 _vfprintf_r(struct _reent *data, FILE *fp, const char *fmt0, va_list ap) {
                             } while (_uquad);
                             break;
                         default:
-                            cp = vfprintf_string_00152648;
+                            cp = vfprintf_bad_base_msg;
                             size = libc_strlen(cp);
                             goto skipsize;
                     }
@@ -495,7 +495,7 @@ s32 _vfprintf_r(struct _reent *data, FILE *fp, const char *fmt0, va_list ap) {
             if ((n = (width - realsz)) > 0) {
                 while (n > 16) {
                     {
-                        iovp->iov_base = (vfprintf_blanks_117118);
+                        iovp->iov_base = (vfprintf_blanks_pad);
                         iovp->iov_len = (16);
                         uio.uio_resid += (16);
                         iovp++;
@@ -508,7 +508,7 @@ s32 _vfprintf_r(struct _reent *data, FILE *fp, const char *fmt0, va_list ap) {
                     n -= 16;
                 }
                 {
-                    iovp->iov_base = (vfprintf_blanks_117118);
+                    iovp->iov_base = (vfprintf_blanks_pad);
                     iovp->iov_len = (n);
                     uio.uio_resid += (n);
                     iovp++;
@@ -551,7 +551,7 @@ s32 _vfprintf_r(struct _reent *data, FILE *fp, const char *fmt0, va_list ap) {
             if ((n = (width - realsz)) > 0) {
                 while (n > 16) {
                     {
-                        iovp->iov_base = (vfprintf_zeroes_117118);
+                        iovp->iov_base = (vfprintf_zeroes_pad);
                         iovp->iov_len = (16);
                         uio.uio_resid += (16);
                         iovp++;
@@ -564,7 +564,7 @@ s32 _vfprintf_r(struct _reent *data, FILE *fp, const char *fmt0, va_list ap) {
                     n -= 16;
                 }
                 {
-                    iovp->iov_base = (vfprintf_zeroes_117118);
+                    iovp->iov_base = (vfprintf_zeroes_pad);
                     iovp->iov_len = (n);
                     uio.uio_resid += (n);
                     iovp++;
@@ -580,7 +580,7 @@ s32 _vfprintf_r(struct _reent *data, FILE *fp, const char *fmt0, va_list ap) {
             if ((n = (dprec - size)) > 0) {
                 while (n > 16) {
                     {
-                        iovp->iov_base = (vfprintf_zeroes_117118);
+                        iovp->iov_base = (vfprintf_zeroes_pad);
                         iovp->iov_len = (16);
                         uio.uio_resid += (16);
                         iovp++;
@@ -593,7 +593,7 @@ s32 _vfprintf_r(struct _reent *data, FILE *fp, const char *fmt0, va_list ap) {
                     n -= 16;
                 }
                 {
-                    iovp->iov_base = (vfprintf_zeroes_117118);
+                    iovp->iov_base = (vfprintf_zeroes_pad);
                     iovp->iov_len = (n);
                     uio.uio_resid += (n);
                     iovp++;
@@ -621,7 +621,7 @@ s32 _vfprintf_r(struct _reent *data, FILE *fp, const char *fmt0, va_list ap) {
             if (ch >= 'f') {
                 if (_double == 0) {
                     {
-                        iovp->iov_base = (vfprintf_string_00152668);
+                        iovp->iov_base = (vfprintf_zero_char);
                         iovp->iov_len = (1);
                         uio.uio_resid += (1);
                         iovp++;
@@ -647,7 +647,7 @@ s32 _vfprintf_r(struct _reent *data, FILE *fp, const char *fmt0, va_list ap) {
                             if ((n = (ndig - 1)) > 0) {
                                 while (n > 16) {
                                     {
-                                        iovp->iov_base = (vfprintf_zeroes_117118);
+                                        iovp->iov_base = (vfprintf_zeroes_pad);
                                         iovp->iov_len = (16);
                                         uio.uio_resid += (16);
                                         iovp++;
@@ -660,7 +660,7 @@ s32 _vfprintf_r(struct _reent *data, FILE *fp, const char *fmt0, va_list ap) {
                                     n -= 16;
                                 }
                                 {
-                                    iovp->iov_base = (vfprintf_zeroes_117118);
+                                    iovp->iov_base = (vfprintf_zeroes_pad);
                                     iovp->iov_len = (n);
                                     uio.uio_resid += (n);
                                     iovp++;
@@ -675,7 +675,7 @@ s32 _vfprintf_r(struct _reent *data, FILE *fp, const char *fmt0, va_list ap) {
                     }
                 } else if (expt <= 0) {
                     {
-                        iovp->iov_base = (vfprintf_string_00152668);
+                        iovp->iov_base = (vfprintf_zero_char);
                         iovp->iov_len = (1);
                         uio.uio_resid += (1);
                         iovp++;
@@ -700,7 +700,7 @@ s32 _vfprintf_r(struct _reent *data, FILE *fp, const char *fmt0, va_list ap) {
                         if ((n = (-expt)) > 0) {
                             while (n > 16) {
                                 {
-                                    iovp->iov_base = (vfprintf_zeroes_117118);
+                                    iovp->iov_base = (vfprintf_zeroes_pad);
                                     iovp->iov_len = (16);
                                     uio.uio_resid += (16);
                                     iovp++;
@@ -713,7 +713,7 @@ s32 _vfprintf_r(struct _reent *data, FILE *fp, const char *fmt0, va_list ap) {
                                 n -= 16;
                             }
                             {
-                                iovp->iov_base = (vfprintf_zeroes_117118);
+                                iovp->iov_base = (vfprintf_zeroes_pad);
                                 iovp->iov_len = (n);
                                 uio.uio_resid += (n);
                                 iovp++;
@@ -752,7 +752,7 @@ s32 _vfprintf_r(struct _reent *data, FILE *fp, const char *fmt0, va_list ap) {
                         if ((n = (expt - ndig)) > 0) {
                             while (n > 16) {
                                 {
-                                    iovp->iov_base = (vfprintf_zeroes_117118);
+                                    iovp->iov_base = (vfprintf_zeroes_pad);
                                     iovp->iov_len = (16);
                                     uio.uio_resid += (16);
                                     iovp++;
@@ -765,7 +765,7 @@ s32 _vfprintf_r(struct _reent *data, FILE *fp, const char *fmt0, va_list ap) {
                                 n -= 16;
                             }
                             {
-                                iovp->iov_base = (vfprintf_zeroes_117118);
+                                iovp->iov_base = (vfprintf_zeroes_pad);
                                 iovp->iov_len = (n);
                                 uio.uio_resid += (n);
                                 iovp++;
@@ -778,7 +778,7 @@ s32 _vfprintf_r(struct _reent *data, FILE *fp, const char *fmt0, va_list ap) {
                         }
                     };
                     if (flags & 0x001) {
-                        iovp->iov_base = (vfprintf_string_00152670);
+                        iovp->iov_base = (vfprintf_dot_char);
                         iovp->iov_len = (1);
                         uio.uio_resid += (1);
                         iovp++;
@@ -802,7 +802,7 @@ s32 _vfprintf_r(struct _reent *data, FILE *fp, const char *fmt0, va_list ap) {
                     };
                     cp += expt;
                     {
-                        iovp->iov_base = (vfprintf_string_00152670);
+                        iovp->iov_base = (vfprintf_dot_char);
                         iovp->iov_len = (1);
                         uio.uio_resid += (1);
                         iovp++;
@@ -855,7 +855,7 @@ s32 _vfprintf_r(struct _reent *data, FILE *fp, const char *fmt0, va_list ap) {
                         if ((n = (ndig - 1)) > 0) {
                             while (n > 16) {
                                 {
-                                    iovp->iov_base = (vfprintf_zeroes_117118);
+                                    iovp->iov_base = (vfprintf_zeroes_pad);
                                     iovp->iov_len = (16);
                                     uio.uio_resid += (16);
                                     iovp++;
@@ -868,7 +868,7 @@ s32 _vfprintf_r(struct _reent *data, FILE *fp, const char *fmt0, va_list ap) {
                                 n -= 16;
                             }
                             {
-                                iovp->iov_base = (vfprintf_zeroes_117118);
+                                iovp->iov_base = (vfprintf_zeroes_pad);
                                 iovp->iov_len = (n);
                                 uio.uio_resid += (n);
                                 iovp++;
@@ -908,7 +908,7 @@ s32 _vfprintf_r(struct _reent *data, FILE *fp, const char *fmt0, va_list ap) {
             if ((n = (width - realsz)) > 0) {
                 while (n > 16) {
                     {
-                        iovp->iov_base = (vfprintf_blanks_117118);
+                        iovp->iov_base = (vfprintf_blanks_pad);
                         iovp->iov_len = (16);
                         uio.uio_resid += (16);
                         iovp++;
@@ -921,7 +921,7 @@ s32 _vfprintf_r(struct _reent *data, FILE *fp, const char *fmt0, va_list ap) {
                     n -= 16;
                 }
                 {
-                    iovp->iov_base = (vfprintf_blanks_117118);
+                    iovp->iov_base = (vfprintf_blanks_pad);
                     iovp->iov_len = (n);
                     uio.uio_resid += (n);
                     iovp++;

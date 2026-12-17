@@ -43,6 +43,7 @@
 #include "overlays/shared/helicopter_gunship_and_spawners.h"
 #include "overlays/shared/hero_animation_slots.h"
 #include "overlays/shared/effect_particle_updates.h"
+#include "structs/pad.h"
 extern Hero g_hero;
 extern u8 gSpecialItems[];
 extern int pad0_pressed;
@@ -92,12 +93,14 @@ extern int dual_texture_mesh_blend_color_b_selector_gp SDATA(dual_texture_mesh_b
 extern int dual_texture_mesh_blend_alpha_c_selector_gp SDATA(dual_texture_mesh_blend_alpha_c_selector_gp);
 extern int dual_texture_mesh_blend_color_d_selector_gp SDATA(dual_texture_mesh_blend_color_d_selector_gp);
 extern int dual_texture_mesh_blend_fixed_alpha_gp SDATA(dual_texture_mesh_blend_fixed_alpha_gp);
-extern int dual_texture_mesh_first_pass_texture_index_gp SDATA(D_L06_00162020);
-extern unsigned int l06_dual_texture_mesh_first_pass_vertex_color SDATA(D_L06_00162024);
-extern int dual_texture_mesh_second_pass_vertex_color_gp SDATA(D_L06_00162028);
-extern float dual_texture_mesh_position_scale_gp SDATA(D_L06_0016202C);
-extern float dual_texture_mesh_first_pass_u_offset_multiplier_gp SDATA(D_L06_00162030);
-extern float dual_texture_mesh_first_pass_v_offset_multiplier_gp SDATA(D_L06_00162034);
+extern int dual_texture_mesh_first_pass_texture_index_gp SDATA(dual_texture_mesh_first_pass_texture_index_gp);
+extern unsigned int l06_dual_texture_mesh_first_pass_vertex_color SDATA(l06_dual_texture_mesh_first_pass_vertex_color);
+extern int dual_texture_mesh_second_pass_vertex_color_gp SDATA(dual_texture_mesh_second_pass_vertex_color_gp);
+extern float dual_texture_mesh_position_scale_gp SDATA(dual_texture_mesh_position_scale_gp);
+extern float dual_texture_mesh_first_pass_u_offset_multiplier_gp
+    SDATA(dual_texture_mesh_first_pass_u_offset_multiplier_gp);
+extern float dual_texture_mesh_first_pass_v_offset_multiplier_gp
+    SDATA(dual_texture_mesh_first_pass_v_offset_multiplier_gp);
 extern float blarg_camera_pos_r[] __asm__("D_L06_00167640");
 extern float dual_mesh50_uvs[][2];
 extern short dual_mesh50_corner_indices[][4][2];
@@ -177,12 +180,14 @@ extern int dual_texture_mesh_blend_color_b_selector_gp SDATA(dual_texture_mesh_b
 extern int dual_texture_mesh_blend_alpha_c_selector_gp SDATA(dual_texture_mesh_blend_alpha_c_selector_gp);
 extern int dual_texture_mesh_blend_color_d_selector_gp SDATA(dual_texture_mesh_blend_color_d_selector_gp);
 extern int dual_texture_mesh_blend_fixed_alpha_gp SDATA(dual_texture_mesh_blend_fixed_alpha_gp);
-extern int dual_texture_mesh_first_pass_texture_index_gp SDATA(D_L06_00162020);
-extern unsigned int l06_dual_texture_mesh_first_pass_vertex_color SDATA(D_L06_00162024);
-extern int dual_texture_mesh_second_pass_vertex_color_gp SDATA(D_L06_00162028);
-extern float dual_texture_mesh_position_scale_gp SDATA(D_L06_0016202C);
-extern float dual_texture_mesh_first_pass_u_offset_multiplier_gp SDATA(D_L06_00162030);
-extern float dual_texture_mesh_first_pass_v_offset_multiplier_gp SDATA(D_L06_00162034);
+extern int dual_texture_mesh_first_pass_texture_index_gp SDATA(dual_texture_mesh_first_pass_texture_index_gp);
+extern unsigned int l06_dual_texture_mesh_first_pass_vertex_color SDATA(l06_dual_texture_mesh_first_pass_vertex_color);
+extern int dual_texture_mesh_second_pass_vertex_color_gp SDATA(dual_texture_mesh_second_pass_vertex_color_gp);
+extern float dual_texture_mesh_position_scale_gp SDATA(dual_texture_mesh_position_scale_gp);
+extern float dual_texture_mesh_first_pass_u_offset_multiplier_gp
+    SDATA(dual_texture_mesh_first_pass_u_offset_multiplier_gp);
+extern float dual_texture_mesh_first_pass_v_offset_multiplier_gp
+    SDATA(dual_texture_mesh_first_pass_v_offset_multiplier_gp);
 extern float blarg_camera_pos_r2[] __asm__("D_L06_00167640");
 extern short dual_mesh58_corner_indices[][4][2];
 extern float dual_mesh58_uvs[][2];
@@ -271,12 +276,14 @@ extern int dual_texture_mesh_blend_color_b_selector_gp SDATA(dual_texture_mesh_b
 extern int dual_texture_mesh_blend_alpha_c_selector_gp SDATA(dual_texture_mesh_blend_alpha_c_selector_gp);
 extern int dual_texture_mesh_blend_color_d_selector_gp SDATA(dual_texture_mesh_blend_color_d_selector_gp);
 extern int dual_texture_mesh_blend_fixed_alpha_gp SDATA(dual_texture_mesh_blend_fixed_alpha_gp);
-extern int dual_texture_mesh_first_pass_texture_index_gp SDATA(D_L06_00162020);
-extern unsigned int l06_dual_texture_mesh_first_pass_vertex_color SDATA(D_L06_00162024);
-extern int dual_texture_mesh_second_pass_vertex_color_gp SDATA(D_L06_00162028);
-extern float dual_texture_mesh_position_scale_gp SDATA(D_L06_0016202C);
-extern float dual_texture_mesh_first_pass_u_offset_multiplier_gp SDATA(D_L06_00162030);
-extern float dual_texture_mesh_first_pass_v_offset_multiplier_gp SDATA(D_L06_00162034);
+extern int dual_texture_mesh_first_pass_texture_index_gp SDATA(dual_texture_mesh_first_pass_texture_index_gp);
+extern unsigned int l06_dual_texture_mesh_first_pass_vertex_color SDATA(l06_dual_texture_mesh_first_pass_vertex_color);
+extern int dual_texture_mesh_second_pass_vertex_color_gp SDATA(dual_texture_mesh_second_pass_vertex_color_gp);
+extern float dual_texture_mesh_position_scale_gp SDATA(dual_texture_mesh_position_scale_gp);
+extern float dual_texture_mesh_first_pass_u_offset_multiplier_gp
+    SDATA(dual_texture_mesh_first_pass_u_offset_multiplier_gp);
+extern float dual_texture_mesh_first_pass_v_offset_multiplier_gp
+    SDATA(dual_texture_mesh_first_pass_v_offset_multiplier_gp);
 extern float blarg_camera_pos_r3[] __asm__("D_L06_00167640");
 extern short dual_mesh864_corner_indices[][4][2];
 extern float dual_mesh864_uvs[][2];
@@ -624,7 +631,7 @@ void breakable_window_update(char *moby) {
     }
 }
 
-extern float moby_breakup_z_offset_gp SDATA(D_L06_001620DC);
+extern float moby_breakup_z_offset_gp SDATA(moby_breakup_z_offset_gp);
 
 /* Replaces the moby with a broken copy (type 0x43C); with burst set, also throws 50 pieces around it. */
 void spawn_moby_breakup_effect(char *m, int burst) {
@@ -686,7 +693,7 @@ extern int backdrop_mesh_blend_alpha_c_selector_gp SDATA(backdrop_mesh_blend_alp
 extern int backdrop_mesh_blend_color_d_selector_gp SDATA(backdrop_mesh_blend_color_d_selector_gp);
 extern int backdrop_mesh_effect_texture_index_gp SDATA(backdrop_mesh_effect_texture_index_gp);
 extern int backdrop_mesh_blend_fixed_alpha_gp SDATA(backdrop_mesh_blend_fixed_alpha_gp);
-extern unsigned int l06_backdrop_mesh_vertex_color SDATA(D_L06_001620FC);
+extern unsigned int l06_backdrop_mesh_vertex_color SDATA(l06_backdrop_mesh_vertex_color);
 extern float backdrop_mesh_vertex_position_scale_gp SDATA(backdrop_mesh_vertex_position_scale_gp);
 extern V3003f0 l06_backdrop_mesh_vertex_positions[];
 extern I3003f0 l06_backdrop_mesh_quad_corner_index_pairs[];
@@ -788,7 +795,7 @@ void effect_quad_draw_single(void) {
 
 extern int blarg_frame_count MACRO_ADDR;
 extern char hero_globals_base[] NOT_SDA;
-extern float moby_bobbing_amplitude_gp SDATA(D_L06_00162120);
+extern float moby_bobbing_amplitude_gp SDATA(moby_bobbing_amplitude_gp);
 
 // Update for a bobbing moby: waits, then follows a sine offset, then drifts and deletes itself.
 void breakaway_piece_update(char *moby) {
@@ -1408,11 +1415,11 @@ extern int blarg_shown_help_message MACRO_ADDR;
 extern int blarg_shuttle_at_second_stop MACRO_ADDR;
 extern float shuttle_second_stop_ride_scale_multiplier_gp SDATA(shuttle_second_stop_ride_scale_multiplier_gp);
 extern float shuttle_scale SDATA(shuttle_scale);
-extern int shuttle_forced_return_requested_gp SDATA(D_L06_00162190);
+extern int shuttle_forced_return_requested_gp SDATA(shuttle_forced_return_requested_gp);
 extern int class_076a_moby_spawn_requested_gp SDATA(class_076a_moby_spawn_requested_gp);
 extern int class_076a_moby_rate_input_frames_gp SDATA(class_076a_moby_rate_input_frames_gp);
-extern int l06_shuttle_projected_sprite_start_color SDATA(D_L06_0016219C);
-extern int l06_shuttle_projected_sprite_end_color SDATA(D_L06_001621A0);
+extern int l06_shuttle_projected_sprite_start_color SDATA(l06_shuttle_projected_sprite_start_color);
+extern int l06_shuttle_projected_sprite_end_color SDATA(l06_shuttle_projected_sprite_end_color);
 
 /* Update of moby Shuttle (shuttle): waits at one of three camera points, takes the hero's choice of destination, flies
    there through a cutscene and hands over to the level's travel sequence. */
@@ -1468,7 +1475,7 @@ void ShuttleUpdate(Moby *moby) {
                 shuttle_forced_return_requested_gp != 0) {
                 update_shuttle_route_selection_and_prompt((char *)moby);
                 now = shuttle_forced_return_requested_gp;
-                if (now != 0 || ((pad0_pressed & 0x10) && blarg_shown_help_message == 10 && d->f9C >= 0)) {
+                if (now != 0 || ((pad0_pressed & PAD_TRIANGLE) && blarg_shown_help_message == 10 && d->f9C >= 0)) {
                     d->go = 1;
                     blarg_shuttle_at_second_stop = 0;
                     if (now != 0) {
@@ -1838,24 +1845,33 @@ int update_shuttle_path_ride(char *moby, int path) {
 
 extern char scatter_explode_spark_colors_start[];
 extern char scatter_explode_spark_colors_end[];
-extern float l06_shuttle_explosion_spark_velocity_scale_random_bound_a SDATA(D_L06_001621A4);
-extern float l06_shuttle_explosion_spark_velocity_scale_random_bound_b SDATA(D_L06_001621A8);
-extern float l06_shuttle_explosion_spark_velocity_w_random_bound_a SDATA(D_L06_001621AC);
-extern float l06_shuttle_explosion_spark_velocity_w_random_bound_b SDATA(D_L06_001621B0);
-extern float l06_shuttle_explosion_spark_acceleration_scale_random_bound_a SDATA(D_L06_001621B4);
-extern float l06_shuttle_explosion_spark_acceleration_scale_random_bound_b SDATA(D_L06_001621B8);
-extern float l06_shuttle_explosion_spark_acceleration_w_random_bound_a SDATA(D_L06_001621BC);
-extern float l06_shuttle_explosion_spark_acceleration_w_random_bound_b SDATA(D_L06_001621C0);
-extern int l06_shuttle_explosion_spark_first_color_blend_a SDATA(D_L06_001621C4);
-extern int l06_shuttle_explosion_spark_first_color_blend_b SDATA(D_L06_001621C8);
-extern int l06_shuttle_explosion_spark_second_color_blend_a SDATA(D_L06_001621CC);
-extern int l06_shuttle_explosion_spark_second_color_blend_b SDATA(D_L06_001621D0);
-extern int l06_shuttle_explosion_spark_timing_random_min_frames SDATA(D_L06_001621D4);
-extern int l06_shuttle_explosion_spark_timing_base_a_frames SDATA(D_L06_001621D8);
-extern int l06_shuttle_explosion_spark_timing_base_b_frames SDATA(D_L06_001621DC);
+extern float l06_shuttle_explosion_spark_velocity_scale_random_bound_a
+    SDATA(l06_shuttle_explosion_spark_velocity_scale_random_bound_a);
+extern float l06_shuttle_explosion_spark_velocity_scale_random_bound_b
+    SDATA(l06_shuttle_explosion_spark_velocity_scale_random_bound_b);
+extern float l06_shuttle_explosion_spark_velocity_w_random_bound_a
+    SDATA(l06_shuttle_explosion_spark_velocity_w_random_bound_a);
+extern float l06_shuttle_explosion_spark_velocity_w_random_bound_b
+    SDATA(l06_shuttle_explosion_spark_velocity_w_random_bound_b);
+extern float l06_shuttle_explosion_spark_acceleration_scale_random_bound_a
+    SDATA(l06_shuttle_explosion_spark_acceleration_scale_random_bound_a);
+extern float l06_shuttle_explosion_spark_acceleration_scale_random_bound_b
+    SDATA(l06_shuttle_explosion_spark_acceleration_scale_random_bound_b);
+extern float l06_shuttle_explosion_spark_acceleration_w_random_bound_a
+    SDATA(l06_shuttle_explosion_spark_acceleration_w_random_bound_a);
+extern float l06_shuttle_explosion_spark_acceleration_w_random_bound_b
+    SDATA(l06_shuttle_explosion_spark_acceleration_w_random_bound_b);
+extern int l06_shuttle_explosion_spark_first_color_blend_a SDATA(l06_shuttle_explosion_spark_first_color_blend_a);
+extern int l06_shuttle_explosion_spark_first_color_blend_b SDATA(l06_shuttle_explosion_spark_first_color_blend_b);
+extern int l06_shuttle_explosion_spark_second_color_blend_a SDATA(l06_shuttle_explosion_spark_second_color_blend_a);
+extern int l06_shuttle_explosion_spark_second_color_blend_b SDATA(l06_shuttle_explosion_spark_second_color_blend_b);
+extern int l06_shuttle_explosion_spark_timing_random_min_frames
+    SDATA(l06_shuttle_explosion_spark_timing_random_min_frames);
+extern int l06_shuttle_explosion_spark_timing_base_a_frames SDATA(l06_shuttle_explosion_spark_timing_base_a_frames);
+extern int l06_shuttle_explosion_spark_timing_base_b_frames SDATA(l06_shuttle_explosion_spark_timing_base_b_frames);
 extern int scatter_explode_particles_per_piece SDATA(scatter_explode_particles_per_piece);
-extern int l06_shuttle_explosion_spark_table_index SDATA(D_L06_001621E4);
-extern int l06_shuttle_explosion_spark_alternate_mode_flag SDATA(D_L06_001621E8);
+extern int l06_shuttle_explosion_spark_table_index SDATA(l06_shuttle_explosion_spark_table_index);
+extern int l06_shuttle_explosion_spark_alternate_mode_flag SDATA(l06_shuttle_explosion_spark_alternate_mode_flag);
 
 typedef struct {
     char b[24];
@@ -1943,7 +1959,7 @@ void begin_moby_linear_and_angular_motion(char *arg, void *a, void *b);
 extern short blarg_explosion_flash_ticks_r __asm__("D_L06_00162198");
 extern short blarg_explosion_flash_color_a_r __asm__("D_L06_0016219C");
 extern short blarg_explosion_flash_color_b_r __asm__("D_L06_001621A0");
-extern float shuttle_breakup_particle_max_speed_gp SDATA(D_L06_001621EC);
+extern float shuttle_breakup_particle_max_speed_gp SDATA(shuttle_breakup_particle_max_speed_gp);
 extern int shuttle_breakup_particle_timing_random_span_frames_gp
     SDATA(shuttle_breakup_particle_timing_random_span_frames_gp);
 extern int shuttle_breakup_particle_timing_base_a_frames_gp SDATA(shuttle_breakup_particle_timing_base_a_frames_gp);
@@ -1962,7 +1978,7 @@ extern int shuttle_breakup_particle_first_color_blend_a_gp SDATA(shuttle_breakup
 extern int shuttle_breakup_particle_first_color_blend_b_gp SDATA(shuttle_breakup_particle_first_color_blend_b_gp);
 extern int shuttle_breakup_particle_second_color_blend_a_gp SDATA(shuttle_breakup_particle_second_color_blend_a_gp);
 extern int shuttle_breakup_particle_second_color_blend_b_gp SDATA(shuttle_breakup_particle_second_color_blend_b_gp);
-extern int shuttle_breakup_particles_per_piece_gp SDATA(D_L06_00162220);
+extern int shuttle_breakup_particles_per_piece_gp SDATA(shuttle_breakup_particles_per_piece_gp);
 extern int shuttle_breakup_particle_table_index_and_flags_gp SDATA(shuttle_breakup_particle_table_index_and_flags_gp);
 
 extern void spawn_shuttle_explosion_effect(float, struct Moby *, void *, void *, int);
@@ -2169,7 +2185,7 @@ void red_button_update(Moby *m) {
         case 3:
             if (vec_distance_xy(&g_hero.motion.pos, &*(V_3054D8 *)&m->pos) < 3.7f) {
                 nz = try_set_help_message(4, 0x1783) != 0;
-                if ((pad0_pressed & 0x10) && nz) {
+                if ((pad0_pressed & PAD_TRIANGLE) && nz) {
                     Moby_PlaySound_r(2, 0, m);
                     remove_help_message_for_selector(4);
                     m->state = 4;
@@ -2284,7 +2300,7 @@ s32 get_red_button_sequence_status(const u8 *moby) {
 
 extern IntVec6 l06_red_button_particle_second_color_palette;
 extern IntVec6 red_button_burst_colors_start;
-extern int red_button_particle_emission_count_gp SDATA(D_L06_00162248);
+extern int red_button_particle_emission_count_gp SDATA(red_button_particle_emission_count_gp);
 extern float red_button_burst_scale SDATA(red_button_burst_scale);
 
 // Spawns a burst of particles around an object, count from a level global.
@@ -2492,9 +2508,9 @@ void switchable_beam_barrier_update(char *moby) {
 }
 extern void initialize_hit_descriptor_v(char *a, int b, int c, float d) __asm__("func_L00_0025A890");
 
-extern float vector_stream_collision_local_x_offset_gp SDATA(D_L06_00162278);
-extern float vector_stream_collision_local_y_offset_gp SDATA(D_L06_0016227C);
-extern float vector_stream_collision_local_z_offset_gp SDATA(D_L06_00162280);
+extern float vector_stream_collision_local_x_offset_gp SDATA(vector_stream_collision_local_x_offset_gp);
+extern float vector_stream_collision_local_y_offset_gp SDATA(vector_stream_collision_local_y_offset_gp);
+extern float vector_stream_collision_local_z_offset_gp SDATA(vector_stream_collision_local_z_offset_gp);
 
 // builds two rotated corner points of a box around the moby and runs a line test between them
 void test_moby_vector_stream_collision_lines(char *m) {
@@ -2527,13 +2543,13 @@ void test_moby_vector_stream_collision_lines(char *m) {
 }
 
 extern float vector_stream_matrix_scale SDATA(vector_stream_matrix_scale);
-extern int vector_stream_blend_color_b_selector_gp SDATA(D_L06_00162254);
-extern int vector_stream_blend_color_a_selector_gp SDATA(D_L06_00162250);
-extern int vector_stream_blend_alpha_c_selector_gp SDATA(D_L06_00162258);
-extern int vector_stream_blend_color_d_selector_gp SDATA(D_L06_0016225C);
-extern int vector_stream_timer_threshold_color_gp SDATA(D_L06_00162270);
-extern int vector_stream_cycle_boundary_color_gp SDATA(D_L06_00162274);
-extern float vector_stream_texture_u_step_gp SDATA(D_L06_00162284);
+extern int vector_stream_blend_color_b_selector_gp SDATA(vector_stream_blend_color_b_selector_gp);
+extern int vector_stream_blend_color_a_selector_gp SDATA(vector_stream_blend_color_a_selector_gp);
+extern int vector_stream_blend_alpha_c_selector_gp SDATA(vector_stream_blend_alpha_c_selector_gp);
+extern int vector_stream_blend_color_d_selector_gp SDATA(vector_stream_blend_color_d_selector_gp);
+extern int vector_stream_timer_threshold_color_gp SDATA(vector_stream_timer_threshold_color_gp);
+extern int vector_stream_cycle_boundary_color_gp SDATA(vector_stream_cycle_boundary_color_gp);
+extern float vector_stream_texture_u_step_gp SDATA(vector_stream_texture_u_step_gp);
 extern float vector_stream_uv_scroll SDATA(vector_stream_uv_scroll);
 
 /* draws four copies of a model transformed by a table, then spawns a part for each */

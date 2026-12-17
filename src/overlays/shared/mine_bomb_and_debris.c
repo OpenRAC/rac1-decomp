@@ -30,6 +30,7 @@
 #include "game/render/partupd.h"
 #include "overlays/shared/crates_and_veldin_ship.h"
 #include "overlays/shared/trespasser_and_throwing_gloves.h"
+#include "structs/pad.h"
 extern Hero g_hero;
 extern int pad_held;
 extern char voice_pool[];
@@ -190,8 +191,8 @@ extern float g_frame_time_sq MACRO_ADDR;
 extern int level_frame_counter MACRO_ADDR;
 extern int water_patches SDATA(water_patches);
 extern int water_patch_count SDATA(water_patch_count);
-extern int mine_force_burst SDATA(D_L00_001614A0);
-extern float mine_bounce_ramp_duration SDATA(D_L00_001614A4);
+extern int mine_force_burst SDATA(mine_force_burst);
+extern float mine_bounce_ramp_duration SDATA(mine_bounce_ramp_duration);
 extern s32 g_debug_camera[];
 extern int *coll_sphere_moby_hits[];
 extern char *active_mobies[];
@@ -1205,7 +1206,7 @@ void launch_bomb(float *pos, unsigned char *moby, float *velocity) {
             }
             total = g_frame_time_sq * 11.0f;
             rp = result;
-            if (pad_held & 5) {
+            if (pad_held & (PAD_L2 | PAD_L1)) {
                 e = (char *)&D_E910;
                 height = IntToFloat(*(unsigned char *)(e + 0xa)) * 2.5f + 8.5f;
             } else {
@@ -2015,8 +2016,8 @@ void debris_update(unsigned char *m) {
     if (FastDecTimer(&w->x18))
         DeleteMoby(m);
 }
-extern float crate_fragment_spin_min_degrees_gp SDATA(D_L00_00161518);
-extern float crate_fragment_spin_max_degrees_gp SDATA(D_L00_0016151C);
+extern float crate_fragment_spin_min_degrees_gp SDATA(crate_fragment_spin_min_degrees_gp);
+extern float crate_fragment_spin_max_degrees_gp SDATA(crate_fragment_spin_max_degrees_gp);
 
 typedef struct {
     unsigned char *o;

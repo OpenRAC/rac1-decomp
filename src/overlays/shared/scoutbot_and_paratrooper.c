@@ -631,8 +631,8 @@ typedef struct {
 } Pk_002d4108;
 extern u8 batalia_hero_pos_r[] __asm__("D_L08_00167640");
 extern float batalia_glow_quad_corners[4][4];
-extern float scoutbot_glow_position_offset_scale_gp SDATA(D_L08_00161928);
-extern float scoutbot_glow_quad_vertex_scale_gp SDATA(D_L08_0016192C);
+extern float scoutbot_glow_position_offset_scale_gp SDATA(scoutbot_glow_position_offset_scale_gp);
+extern float scoutbot_glow_quad_vertex_scale_gp SDATA(scoutbot_glow_quad_vertex_scale_gp);
 
 /* Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py: src/overlays/shared/unclassified_002937a0.c, FUN_L08_002d4108. */
 void draw_scoutbot_glow_quad(char *arg) {
@@ -686,16 +686,16 @@ extern int truncate_float_to_s32(float);
 
 extern int batalia_frame_count MACRO_ADDR;
 extern int g_current_level_index MACRO_ADDR;
-extern float moby_creation_default_timer_frames_gp SDATA(D_L08_00161D68);
-extern float moby_creation_particle_count_limit_gp SDATA(D_L08_00161D70);
-extern int moby_creation_initial_spark_word_gp SDATA(D_L08_00161D80);
-extern int moby_creation_second_spark_word_gp SDATA(D_L08_00161D84);
-extern int moby_creation_initial_particle_word_gp SDATA(D_L08_00161D88);
-extern int moby_creation_second_particle_word_gp SDATA(D_L08_00161D8C);
-extern float moby_creation_particle_spread_speed_base_gp SDATA(D_L08_00161D94);
-extern int l08_turret_rocket_spark_first_frame_count_base SDATA(D_L08_00161D98);
-extern int l08_turret_rocket_spark_second_frame_count_base SDATA(D_L08_00161D9C);
-extern int l08_turret_rocket_spark_third_frame_count_base SDATA(D_L08_00161DA0);
+extern float moby_creation_default_timer_frames_gp SDATA(moby_creation_default_timer_frames_gp);
+extern float moby_creation_particle_count_limit_gp SDATA(moby_creation_particle_count_limit_gp);
+extern int moby_creation_initial_spark_word_gp SDATA(moby_creation_initial_spark_word_gp);
+extern int moby_creation_second_spark_word_gp SDATA(moby_creation_second_spark_word_gp);
+extern int moby_creation_initial_particle_word_gp SDATA(moby_creation_initial_particle_word_gp);
+extern int moby_creation_second_particle_word_gp SDATA(moby_creation_second_particle_word_gp);
+extern float moby_creation_particle_spread_speed_base_gp SDATA(moby_creation_particle_spread_speed_base_gp);
+extern int l08_turret_rocket_spark_first_frame_count_base SDATA(l08_turret_rocket_spark_first_frame_count_base);
+extern int l08_turret_rocket_spark_second_frame_count_base SDATA(l08_turret_rocket_spark_second_frame_count_base);
+extern int l08_turret_rocket_spark_third_frame_count_base SDATA(l08_turret_rocket_spark_third_frame_count_base);
 extern float moby_creation_particle_primary_motion_w_gp SDATA(moby_creation_particle_primary_motion_w_gp);
 extern float moby_creation_particle_secondary_motion_w_gp SDATA(moby_creation_particle_secondary_motion_w_gp);
 
@@ -798,14 +798,14 @@ extern int coll_line_r(void *, void *, int, void *, void *) __asm__("func_L00_00
 extern void ClampVectorLength_v(float, void *) __asm__("func_L00_002607A8");
 extern void spawn_explosion_v(void *, void *, void *, float, float, int, int, int, float, float, float, int, float,
                               float, int, int, int, int) __asm__("func_L00_0025F4A8");
-extern float homing_projectile_trail_particle_count_limit_gp SDATA(D_L08_00161D6C);
-extern float homing_projectile_spin_rate_degrees_gp SDATA(D_L08_00161D74);
-extern int homing_projectile_trail_initial_spark_word_gp SDATA(D_L08_00161D78);
-extern int homing_projectile_trail_second_spark_word_gp SDATA(D_L08_00161D7C);
-extern float homing_projectile_trail_spread_speed_limit_gp SDATA(D_L08_00161D90);
-extern int l08_turret_rocket_spark_first_frame_count_base SDATA(D_L08_00161D98);
-extern int l08_turret_rocket_spark_second_frame_count_base SDATA(D_L08_00161D9C);
-extern int l08_turret_rocket_spark_third_frame_count_base SDATA(D_L08_00161DA0);
+extern float homing_projectile_trail_particle_count_limit_gp SDATA(homing_projectile_trail_particle_count_limit_gp);
+extern float homing_projectile_spin_rate_degrees_gp SDATA(homing_projectile_spin_rate_degrees_gp);
+extern int homing_projectile_trail_initial_spark_word_gp SDATA(homing_projectile_trail_initial_spark_word_gp);
+extern int homing_projectile_trail_second_spark_word_gp SDATA(homing_projectile_trail_second_spark_word_gp);
+extern float homing_projectile_trail_spread_speed_limit_gp SDATA(homing_projectile_trail_spread_speed_limit_gp);
+extern int l08_turret_rocket_spark_first_frame_count_base SDATA(l08_turret_rocket_spark_first_frame_count_base);
+extern int l08_turret_rocket_spark_second_frame_count_base SDATA(l08_turret_rocket_spark_second_frame_count_base);
+extern int l08_turret_rocket_spark_third_frame_count_base SDATA(l08_turret_rocket_spark_third_frame_count_base);
 extern float homing_projectile_trail_primary_motion_w_gp SDATA(homing_projectile_trail_primary_motion_w_gp);
 extern float homing_projectile_trail_secondary_motion_w_gp SDATA(homing_projectile_trail_secondary_motion_w_gp);
 extern float batalia_coll_hit_point[4];
@@ -1047,7 +1047,7 @@ void advance_scroll_offsets(int a) {
     if (*(float *)&batalia_uv_scroll[a].b < -1.0f)
         *(float *)&batalia_uv_scroll[a].b = *(float *)&batalia_uv_scroll[a].b + 1.0f;
 }
-extern float scroll_entry_x_rates_gp SDATA(D_L08_00161E70);
+extern float scroll_entry_x_rates_gp SDATA(scroll_entry_x_rates_gp);
 extern float scroll_speed_y[] MACRO_ADDR;
 extern float scroll_pos_x_r[] __asm__("D_L08_00161EA0") MACRO_ADDR;
 extern float scroll_pos_y[] MACRO_ADDR;
@@ -1072,20 +1072,21 @@ void advance_scroll_entry(int i) {
 
 extern int truncate_float_to_s32(float);
 
-extern s32 spark_emitter_default_initial_spark_word_gp SDATA(D_L08_00162004);
-extern s32 spark_emitter_default_second_spark_word_gp SDATA(D_L08_00162008);
-extern f32 spark_emitter_default_primary_z_increment_base_gp SDATA(D_L08_0016200C);
-extern f32 spark_emitter_default_primary_magnitude_base_gp SDATA(D_L08_00162010);
-extern f32 spark_emitter_default_secondary_z_increment_base_gp SDATA(D_L08_00162014);
-extern f32 spark_emitter_default_secondary_magnitude_base_gp SDATA(D_L08_00162018);
+extern s32 spark_emitter_default_initial_spark_word_gp SDATA(spark_emitter_default_initial_spark_word_gp);
+extern s32 spark_emitter_default_second_spark_word_gp SDATA(spark_emitter_default_second_spark_word_gp);
+extern f32 spark_emitter_default_primary_z_increment_base_gp SDATA(spark_emitter_default_primary_z_increment_base_gp);
+extern f32 spark_emitter_default_primary_magnitude_base_gp SDATA(spark_emitter_default_primary_magnitude_base_gp);
+extern f32 spark_emitter_default_secondary_z_increment_base_gp
+    SDATA(spark_emitter_default_secondary_z_increment_base_gp);
+extern f32 spark_emitter_default_secondary_magnitude_base_gp SDATA(spark_emitter_default_secondary_magnitude_base_gp);
 extern s32 spark_emitter_default_frame_count_base_gp SDATA(spark_emitter_default_frame_count_base_gp);
 extern s32 spark_emitter_default_second_frame_count_base_gp SDATA(spark_emitter_default_second_frame_count_base_gp);
 extern s32 spark_emitter_default_third_frame_count_base_gp SDATA(spark_emitter_default_third_frame_count_base_gp);
-extern s32 spark_emitter_default_timer_reset_gp SDATA(D_L08_00162028);
+extern s32 spark_emitter_default_timer_reset_gp SDATA(spark_emitter_default_timer_reset_gp);
 extern f32 spark_emitter_default_primary_motion_w_gp SDATA(spark_emitter_default_primary_motion_w_gp);
 extern f32 spark_emitter_default_secondary_motion_w_gp SDATA(spark_emitter_default_secondary_motion_w_gp);
-extern f32 spark_emitter_default_primary_spread_limit_gp SDATA(D_L08_00162034);
-extern f32 spark_emitter_default_secondary_spread_limit_gp SDATA(D_L08_00162038);
+extern f32 spark_emitter_default_primary_spread_limit_gp SDATA(spark_emitter_default_primary_spread_limit_gp);
+extern f32 spark_emitter_default_secondary_spread_limit_gp SDATA(spark_emitter_default_secondary_spread_limit_gp);
 
 /* Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py: src/overlays/shared/unclassified_002937a0.c, FUN_L08_002f5830. */
 void directional_spark_emitter_update(char *m) {
@@ -1610,23 +1611,15 @@ void blarg_paratrooper_update(char *m) {
             break;
     }
 }
-typedef struct {
-    char p[0x2C];
-    float f2C;
-} MS_;
-typedef struct {
-    char p[0x34];
-    unsigned short f34;
-} MF_;
 
 extern int FindNearestEligibleMoby_v(char *, void *, float, int, int, void *, int) __asm__("func_L00_00260FB0");
 
-extern float l08_paratrooper_model_scale_multiplier SDATA(D_L08_00162210);
+extern float l08_paratrooper_model_scale_multiplier SDATA(l08_paratrooper_model_scale_multiplier);
 extern float paratrooper_move_speed SDATA(paratrooper_move_speed);
 extern float paratrooper_knock_gravity SDATA(paratrooper_knock_gravity);
-extern float l08_paratrooper_recovery_knockback_xy_speed SDATA(D_L08_0016221C);
-extern float l08_paratrooper_death_knockback_xy_speed SDATA(D_L08_00162224);
-extern float l08_paratrooper_death_knockback_z_speed SDATA(D_L08_00162220);
+extern float l08_paratrooper_recovery_knockback_xy_speed SDATA(l08_paratrooper_recovery_knockback_xy_speed);
+extern float l08_paratrooper_death_knockback_xy_speed SDATA(l08_paratrooper_death_knockback_xy_speed);
+extern float l08_paratrooper_death_knockback_z_speed SDATA(l08_paratrooper_death_knockback_z_speed);
 extern char hero_globals_base[] NOT_SDA;
 
 /* Shared moby update (class 152, levels 08 and 09): steers the moby by its hero-relative vectors and picks its next
@@ -1893,8 +1886,10 @@ void fire_bolt_update(char *m) {
 extern float ground_particle_scatter_spawn_vector_xy_bias[2] MACRO_ADDR;
 extern float ground_particle_scatter_refresh_countdown MACRO_ADDR;
 extern int ground_particle_scatter_base_attempt_count MACRO_ADDR;
-extern float ground_particle_scatter_count_interpolation_start_override_gp SDATA(D_L08_001623DC);
-extern float ground_particle_scatter_count_interpolation_end_override_gp SDATA(D_L08_001623E0);
+extern float ground_particle_scatter_count_interpolation_start_override_gp
+    SDATA(ground_particle_scatter_count_interpolation_start_override_gp);
+extern float ground_particle_scatter_count_interpolation_end_override_gp
+    SDATA(ground_particle_scatter_count_interpolation_end_override_gp);
 
 // sets up the level's scroll/tilt parameters
 void randomize_ground_particle_scatter_parameters(int arg) {
@@ -2203,7 +2198,7 @@ extern char *batalia_player_camera_current;
 void snap_scripted_camera_to_pose(void) {
     batalia_player_camera_current[0x88] = 1;
 }
-extern float smoothed_below_reference_ground_fraction_gp SDATA(D_L08_00162678);
+extern float smoothed_below_reference_ground_fraction_gp SDATA(smoothed_below_reference_ground_fraction_gp);
 
 /* Wind ambience: probes 20 points around the hero; the more of them are below the camera, the louder the loop. */
 void update_ground_height_modulated_voice(char *m) {
