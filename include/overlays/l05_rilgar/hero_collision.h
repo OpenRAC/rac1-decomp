@@ -5,6 +5,6 @@
 
 #include "common.h"
 
-extern void integrate_hero_motion_with_collisions(void);
+extern void l05_apply_hero_motion_and_resolve_collisions(void);
 
 #endif /* OVERLAYS_L05_RILGAR_HERO_COLLISION_H */

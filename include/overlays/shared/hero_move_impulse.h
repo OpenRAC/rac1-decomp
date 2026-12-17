@@ -5,7 +5,7 @@
 
 #include "common.h"
 
-extern int hero_get_gadget_anim_id(int a);
-extern void hero_update_hop_movement(void);
+extern int l12_hero_idle_sequence(int a);
+extern void l12_hero_move_state_velocity(void);
 
 #endif /* OVERLAYS_SHARED_HERO_MOVE_IMPULSE_H */

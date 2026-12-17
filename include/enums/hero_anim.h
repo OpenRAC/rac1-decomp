@@ -4,6 +4,7 @@
 /* Animations of Ratchet's class (the sequence that set_hero_animation starts). Our names, from the state that starts
  * each one. ARMED: with a rocket in hand. */
 enum HeroAnim {
+    HERO_ANIM_IDLE = 0,
     HERO_ANIM_WALK = 3, /* HeroState.step 0 */
     HERO_ANIM_RUN = 4, /* step 1 */
     HERO_ANIM_STOP_FROM_STEP = 5,
@@ -12,11 +13,14 @@ enum HeroAnim {
     HERO_ANIM_RUN_JUMP = 8,
     HERO_ANIM_FALL_LOW = 10,
     HERO_ANIM_FALL = 11,
+    HERO_ANIM_LAND = 12,
     HERO_ANIM_CROUCH = 13,
+    HERO_ANIM_TURN = 14, /* on the spot; + 1 the other way */
     HERO_ANIM_HURT = 16,
     HERO_ANIM_THRUSTER_JUMP = 17,
     HERO_ANIM_PACK_JUMP = 18,
     HERO_ANIM_PACK_GLIDE = 19,
+    HERO_ANIM_RUN_END = 20,
     HERO_ANIM_JUMP_15 = 21,
     HERO_ANIM_DOUBLE_JUMP = 22,
     HERO_ANIM_WRENCH_COMBO = 23, /* three in a row */
@@ -43,6 +47,7 @@ enum HeroAnim {
     HERO_ANIM_GRIND_OTHER_SIDE = 50,
     HERO_ANIM_SWING = 52,
     HERO_ANIM_SWING_ON = 53,
+    HERO_ANIM_ITEM_RELEASE = 54,
     HERO_ANIM_ICE_RUN = 55,
     HERO_ANIM_WATER_SURFACE_ENTRY = 58,
     HERO_ANIM_SWIM = 59,
@@ -54,6 +59,7 @@ enum HeroAnim {
     HERO_ANIM_HYDRODISPLACER_START = 70,
     HERO_ANIM_HYDRODISPLACER_USE = 71,
     HERO_ANIM_HYDRODISPLACER_END = 72,
+    HERO_ANIM_GRIND_POSE = 74, /* plus Hero.grind_pose */
     HERO_ANIM_GRIND_ATTACK = 78, /* two in a row */
     HERO_ANIM_GRIND_JUMP = 80,
     HERO_ANIM_BOARD_RIDE = 82,
@@ -67,12 +73,14 @@ enum HeroAnim {
     HERO_ANIM_BOARD_CRASH = 97,
     HERO_ANIM_BOARD_WALL_HIT = 98,
     HERO_ANIM_WATER_SURFACE_MOVE = 101,
+    HERO_ANIM_FOLLOW_PATH_LOOP = 102,
     HERO_ANIM_HELD_ITEM_ATTACK = 103,
     HERO_ANIM_BOARD_BOOST = 104,
     HERO_ANIM_BOARD_TRICK_1 = 105, /* L1 */
     HERO_ANIM_BOARD_TRICK_2 = 106, /* R1 */
     HERO_ANIM_BOARD_TRICK_3 = 107, /* L2 */
     HERO_ANIM_BOARD_TRICK_4 = 108, /* R2 */
+    HERO_ANIM_ICE_STOP = 109,
     HERO_ANIM_IDLE_ICE = 110,
     HERO_ANIM_SWIM_HURT = 111,
     HERO_ANIM_WATER_SURFACE_HURT = 112,
@@ -90,7 +98,9 @@ enum HeroAnim {
 /* The same for Clank, when the player is Clank. */
 enum ClankAnim {
     CLANK_ANIM_IDLE = 0,
-    CLANK_ANIM_RUN = 2,
+    CLANK_ANIM_IDLE_FIDGET = 1,
+    CLANK_ANIM_WALK = 2,
+    CLANK_ANIM_RUN = 3,
     CLANK_ANIM_FALL = 4,
     CLANK_ANIM_DYING = 5,
     CLANK_ANIM_HURT = 6,
@@ -102,7 +112,8 @@ enum ClankAnim {
     CLANK_ANIM_LEDGE_SHIMMY_YAW_MINUS_90 = 12,
     CLANK_ANIM_LAND = 14,
     CLANK_ANIM_ATTACK = 15, /* two in a row */
-    CLANK_ANIM_SINK_DEATH = 17
+    CLANK_ANIM_SINK_DEATH = 17,
+    CLANK_ANIM_ANTENNA_FLASH = 18
 };
 
 /* The same for Ratchet with the Hologuise. */
@@ -112,12 +123,16 @@ enum HologuiseAnim {
     HOLOGUISE_ANIM_HURT = 2,
     HOLOGUISE_ANIM_DYING = 3,
     HOLOGUISE_ANIM_GESTURE = 4,
-    HOLOGUISE_ANIM_FALL = 6
+    HOLOGUISE_ANIM_IDLE_FIDGET = 5,
+    HOLOGUISE_ANIM_FALL = 6,
+    HOLOGUISE_ANIM_LAND = 7
 };
 
 /* The same for Giant Clank. */
 enum GiantClankAnim {
     GIANT_CLANK_ANIM_IDLE = 0,
+    GIANT_CLANK_ANIM_IDLE_FIDGET_1 = 1,
+    GIANT_CLANK_ANIM_IDLE_FIDGET_2 = 2,
     GIANT_CLANK_ANIM_RUN = 3,
     GIANT_CLANK_ANIM_JUMP = 4,
     GIANT_CLANK_ANIM_FALL = 5,

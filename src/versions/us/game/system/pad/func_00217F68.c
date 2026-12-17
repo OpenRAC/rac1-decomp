@@ -14,9 +14,9 @@ void poll_pad_device_state(void *arg0) {
             case 0:
                 n = sce_pad2_get_button_profile(p->socket, buf);
                 if (*(unsigned int *)buf == 0xFFFFFFFF) {
-                    p->unk1DC = 121;
+                    p->model = PAD_DUALSHOCK2;
                 } else {
-                    p->unk1DC = 0;
+                    p->model = 0;
                 }
                 if (n < 5) {
                     for (i = 0; i < n; i++) {

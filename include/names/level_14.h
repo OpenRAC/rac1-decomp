@@ -42,7 +42,7 @@
 #define update_path_key_camera                                                   func_L14_003171D0
 #define check_path_key_camera_priority                                           func_L14_00317BD0
 #define process_hero_hit_reaction                                                func_L14_00223140
-#define HeroL14_UpdateMoveBlendTargets                                           func_L14_002235D0
+#define l14_update_hero_collision_capsule_dimensions                             func_L14_002235D0
 #define HeroL14_UpdateStatePhysics                                               func_L14_00229440
 #define Hero_TryMoveStateL14                                                     func_L14_002306C8
 #define HeroOltanis_UpdateStateTransitions                                       func_L14_00235DC8

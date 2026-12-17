@@ -5,6 +5,6 @@
 
 #include "common.h"
 
-extern int HeroL17_SetMoveState(int, int);
+extern int l17_HeroEnterMoveState(int, int);
 
 #endif /* OVERLAYS_L17_FLEET_HERO_IDLE_AND_ITEMS_H */

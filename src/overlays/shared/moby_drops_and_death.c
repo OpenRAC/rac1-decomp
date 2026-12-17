@@ -190,7 +190,7 @@ void SetDeathBits(unsigned char *m, int flags, int arg) {
     if (flags & 0x100) {
         f = 5;
     }
-    if (g_hero.unk20B2 || (flags & 0x200)) {
+    if (g_hero.quick_drops || (flags & 0x200)) {
         f |= 2;
     }
     if (g_hero.state.current == HERO_STATE_PACK_LONG_JUMP &&

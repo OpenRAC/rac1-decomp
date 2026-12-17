@@ -5,6 +5,6 @@
 
 #include "common.h"
 
-extern int Hero_TryMoveStateL05(int, int);
+extern int l05_HeroEnterMoveState(int, int);
 
 #endif /* OVERLAYS_L05_RILGAR_HERO_IDLE_AND_ITEMS_H */

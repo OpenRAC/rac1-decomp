@@ -420,14 +420,14 @@ void hit_proxy_update(char *moby) {
     }
     p = MobyGetHitMessage(moby, -1, 0);
     if (p != 0) {
-        qcopy(buf, &((struct HitMessage *)p)->unk_10);
+        qcopy(buf, &((struct HitMessage *)p)->push);
         *(int *)(buf + 0x10) = *(int *)&((struct HitMessage *)p)->source;
         *(int *)(buf + 0x14) = ((struct HitMessage *)p)->flags;
         buf[0x18] = *(char *)&((struct HitMessage *)p)->unk_28;
         buf[0x19] = p[0x29];
         *(short *)(buf + 0x1A) = ((struct HitMessage *)p)->unk_2A;
         *(float *)(buf + 0x1C) = ((struct HitMessage *)p)->damage;
-        *(int *)(buf + 0x20) = ((struct HitMessage *)p)->unk_30;
+        *(int *)(buf + 0x20) = ((struct HitMessage *)p)->has_push;
         record_moby_hit(*(void **)&data->owner, buf);
     }
     ((unsigned char *)moby)[0xA4] = 255;

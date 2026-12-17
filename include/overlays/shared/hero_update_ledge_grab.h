@@ -5,10 +5,10 @@
 
 #include "common.h"
 
-extern void adjust_hero_velocity_from_collision_probes(int);
-extern float calculate_hero_motion_prediction_time(float a, float b, float c);
-extern void enter_hero_idle_state_for_current_vehicle_mode(void);
-extern int get_hero_help_value(int);
-extern void restore_hero_from_vehicle_mode(void);
+extern void l06_clip_hero_velocity_against_probed_surfaces(int);
+extern float l06_predict_hero_trajectory_intercept_time(float a, float b, float c);
+extern void l06_set_hero_idle_state_for_vehicle_mode(void);
+extern int l06_hero_idle_sequence(int);
+extern void l06_exit_hero_vehicle_mode(void);
 
 #endif /* OVERLAYS_SHARED_HERO_UPDATE_LEDGE_GRAB_H */

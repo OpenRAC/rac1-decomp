@@ -16,12 +16,12 @@ void FighterJetUpdate(FighterJet1379 *moby) {
                 Glob1379 *g = (Glob1379 *)(&g_hero);
                 if (r->damage < g->t) {
                     g->t = g->t - r->damage;
-                    if (r->unk_30 & 1) {
+                    if (r->has_push & 1) {
                         char *p;
                         Cam1379 *q = (Cam1379 *)l17_camera;
                         float f;
                         q->f160 = 1.0f;
-                        p = (char *)&r->unk_10;
+                        p = (char *)&r->push;
                         q->i168 = scale_ticks(4);
                         f = r->damage * fleet_jet_hit_deflect_per_damage;
                         BuildSphericalOffset(v, d->f64, d->v30[2], -d->v30[1]);
@@ -45,7 +45,7 @@ void FighterJetUpdate(FighterJet1379 *moby) {
                     d->t62 = scale_ticks(30);
                     g->f88 = g->f88 + 0.2f;
                     g->p2080->i98 = 0;
-                    HeroL17_SetMoveState(HERO_STATE_IDLE, 1);
+                    l17_HeroEnterMoveState(HERO_STATE_IDLE, 1);
                     g->cur = 0;
                     g->id = -1;
                     spawn_explosion_v(moby, v, 0, 0.0f, 0.0f, 10, 3, 16, 4.0f, 2.0f, 9.0f, -1, 1.0f, 15.0f, 1, 1, -1,
@@ -152,7 +152,7 @@ void FighterJetUpdate(FighterJet1379 *moby) {
                         }
                     }
                     force_help_message(6, 0);
-                    HeroL17_SetMoveState(HERO_STATE_RIDE, 1);
+                    l17_HeroEnterMoveState(HERO_STATE_RIDE, 1);
                     jet_mount(moby->pos, moby->rot, 1, 0, 0);
                     d->f64 = fleet_jet_launch_speed;
                     d->h68 = 0;
@@ -217,7 +217,7 @@ void FighterJetUpdate(FighterJet1379 *moby) {
                 char *e;
                 g->b20A5 = 0;
                 g->p2080->i98 = 0;
-                HeroL17_SetMoveState(HERO_STATE_IDLE, 1);
+                l17_HeroEnterMoveState(HERO_STATE_IDLE, 1);
                 jet_end_mount(0);
                 set_animation_parameter(g->h160C, 0);
                 qcopy(moby->pos, d->v40);
@@ -291,7 +291,7 @@ void FighterJetUpdate(FighterJet1379 *moby) {
                     int i;
                     g->b20A5 = 0;
                     g->p2080->i98 = 0;
-                    HeroL17_SetMoveState(HERO_STATE_IDLE, 1);
+                    l17_HeroEnterMoveState(HERO_STATE_IDLE, 1);
                     jet_end_mount(0);
                     request_music_track(0, 5);
                     i = d->i100;

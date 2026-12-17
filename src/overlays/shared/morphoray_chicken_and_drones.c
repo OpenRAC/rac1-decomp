@@ -2289,7 +2289,7 @@ void replenish_hero_drones(void) {
     float v[4] __attribute__((aligned(16)));
     unsigned char *m;
     int i;
-    p->unk1FF5 = 0;
+    p->refill_drones = 0;
     if (get_ammo(ITEM_DRONE_DEVICE)) {
         d[0] = FastCos(p->motion.rot.f[2]) * 0.25f;
         d[1] = FastSin(p->motion.rot.f[2]) * 0.25f;

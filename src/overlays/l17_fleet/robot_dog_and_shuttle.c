@@ -1163,7 +1163,7 @@ void fleet_camera_box_watcher_update(char *moby) {
                     d->unk_50 = 0;
                     ((Moby *)moby)->state = 2;
                     d->turn_timer = scale_ticks(180);
-                    HeroL17_SetMoveState(HERO_STATE_STAND_STILL, 0);
+                    l17_HeroEnterMoveState(HERO_STATE_STAND_STILL, 0);
                 }
             }
             break;
@@ -1192,7 +1192,7 @@ void fleet_camera_box_watcher_update(char *moby) {
                                *(float *)(fleet_camera_points + ((d->turn_to_b << 7) + 0x34)) -
                                    *(float *)(cam + 0x144));
                 if (FastDiffRots(*(float *)(cam + 0x158), f) < DEG(2)) {
-                    enter_hero_idle_state_for_current_vehicle_mode();
+                    l06_set_hero_idle_state_for_vehicle_mode();
                     d->done = 1;
                     ((Moby *)moby)->state = 1;
                 }

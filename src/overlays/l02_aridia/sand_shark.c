@@ -1224,7 +1224,7 @@ void handle_sand_shark_damage_and_targeting(unsigned char *moby) {
             }
             d->i144 |= 0x20;
             ((Moby *)moby)->flags &= 0xEFFF;
-            v.q = *(u128_2D70C0 *)&h->unk_10;
+            v.q = *(u128_2D70C0 *)&h->push;
             trooper_knockback_arc(&v, &k, &d->f138, &d->f13C);
             InitKnockback_v(k, moby, d->knock, 6, 1, 0);
             d->f148 = 0.85f;
@@ -2317,7 +2317,7 @@ void handle_sand_shark_nest_damage(char *m) {
                 d->hit_yaw = a;
                 d->hit_pitch = b;
             }
-            *(Q_2de418 *)v = *(Q_2de418 *)&h->unk_10;
+            *(Q_2de418 *)v = *(Q_2de418 *)&h->push;
             trooper_knockback_arc(v, &k1, &d->hit_yaw, &d->hit_pitch);
             InitKnockback_v(k1, m, d->knockback, 3, 1, 0);
             if (1.0f <= dmg) {
@@ -2337,7 +2337,7 @@ void handle_sand_shark_nest_damage(char *m) {
                 d->hit_pitch = a;
                 d->hit_yaw = b;
             }
-            *(Q_2de418 *)v = *(Q_2de418 *)&h->unk_10;
+            *(Q_2de418 *)v = *(Q_2de418 *)&h->push;
             trooper_knockback_arc(v, &k2, &d->hit_yaw, &d->hit_pitch);
             InitKnockback_v(k2, m, d->knockback, 3, 1, 0);
             d->unk_C0 = 9.0f;

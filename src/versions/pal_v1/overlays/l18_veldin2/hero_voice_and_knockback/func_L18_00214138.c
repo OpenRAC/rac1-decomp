@@ -47,7 +47,7 @@ void HeroL18_UpdateStateFlags(void) {
         if (p->state.current != HERO_STATE_HEIGHT_OR_TIMEOUT_RESPAWN_WAIT) {
             if (coll_sphere(p->capsule_radius + 0.03f, &p->motion.body_center, 2, 0) != 0) {
                 if (CollType() == GROUND_DEADLY) {
-                    HeroL18_SetMoveState(HERO_STATE_HEIGHT_OR_TIMEOUT_RESPAWN_WAIT, 1);
+                    l18_HeroEnterMoveState(HERO_STATE_HEIGHT_OR_TIMEOUT_RESPAWN_WAIT, 1);
                     return;
                 }
             }
@@ -82,7 +82,7 @@ void HeroL18_UpdateStateFlags(void) {
         if (p->on_slide_ground != 0 && p->grounded_frames != 0) {
             t = p->state.control_mode;
             if (t != 16 && t != 20 && t != 7) {
-                HeroL18_SetMoveState(HERO_STATE_VOICE_SLOT_CLEANUP_IDLE_EXIT, 1);
+                l18_HeroEnterMoveState(HERO_STATE_VOICE_SLOT_CLEANUP_IDLE_EXIT, 1);
                 return;
             }
         }
@@ -98,9 +98,9 @@ void HeroL18_UpdateStateFlags(void) {
                             if (p->motion.displacement.f[2] < 0.0f) {
                                 exit_hero_vehicle_mode_if_mode_three();
                                 if (p->health.hp != 0) {
-                                    HeroL18_SetMoveState(HERO_STATE_WAIT_FOR_JUMP_OR_RESPAWN, 1);
+                                    l18_HeroEnterMoveState(HERO_STATE_WAIT_FOR_JUMP_OR_RESPAWN, 1);
                                 } else {
-                                    HeroL18_SetMoveState(HERO_STATE_HEIGHT_OR_TIMEOUT_RESPAWN_WAIT, 1);
+                                    l18_HeroEnterMoveState(HERO_STATE_HEIGHT_OR_TIMEOUT_RESPAWN_WAIT, 1);
                                 }
                                 return;
                             }
@@ -118,7 +118,7 @@ void HeroL18_UpdateStateFlags(void) {
                     if (0.0f < p->sink_surface_z - p->motion.pos.f[2]) {
                         if (p->motion.displacement.f[2] < 0.0f) {
                             exit_hero_vehicle_mode_if_mode_three();
-                            HeroL18_SetMoveState(HERO_STATE_HEIGHT_OR_TIMEOUT_RESPAWN_WAIT, 1);
+                            l18_HeroEnterMoveState(HERO_STATE_HEIGHT_OR_TIMEOUT_RESPAWN_WAIT, 1);
                         }
                     }
                 }

@@ -968,7 +968,7 @@ void process_blarg_space_fighter_damage(unsigned char *moby, unsigned char *d, f
                 d[0x67] = 250;
                 *(short *)(d + 0x26) = scale_ticks(60);
                 RerollEffectCounter(moby, (short *)(d + 0x60));
-                vec_scale_to_length(vec, &t->unk_10, 0.1f);
+                vec_scale_to_length(vec, &t->push, 0.1f);
                 FastVecAdd(&((Moby *)moby)->pos, &((Moby *)moby)->pos, vec);
                 random_vector(vec, -0.1f, 0.1f);
                 FastVecAdd(&((Moby *)moby)->pos, &((Moby *)moby)->pos, vec);

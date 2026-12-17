@@ -174,7 +174,7 @@ void fleet_camera_box_watcher_update(char *moby) {
                     *(int *)(d + 0x50) = 0;
                     *(unsigned char *)(moby + 0x20) = 2;
                     *(int *)(d + 0x5C) = scale_ticks(180);
-                    HeroL17_SetMoveState(HERO_STATE_STAND_STILL, 0);
+                    l17_HeroEnterMoveState(HERO_STATE_STAND_STILL, 0);
                 }
             }
             break;
@@ -204,7 +204,7 @@ void fleet_camera_box_watcher_update(char *moby) {
                     *(float *)(fleet_camera_points + ((*(int *)(d + 0x40) << 7) + 0x30)) - *(float *)(cam + 0x140),
                     *(float *)(fleet_camera_points + ((*(int *)(d + 0x40) << 7) + 0x34)) - *(float *)(cam + 0x144));
                 if (FastDiffRots(*(float *)(cam + 0x158), f) < DEG(2)) {
-                    enter_hero_idle_state_for_current_vehicle_mode();
+                    l06_set_hero_idle_state_for_vehicle_mode();
                     *(unsigned char *)(d + 0x4C) = 1;
                     *(unsigned char *)(moby + 0x20) = 1;
                 }

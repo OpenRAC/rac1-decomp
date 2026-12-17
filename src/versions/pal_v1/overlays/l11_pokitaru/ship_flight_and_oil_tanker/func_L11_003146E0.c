@@ -21,10 +21,10 @@ void jet_fighter_update(Moby *moby) {
                 Glob *g = (Glob *)g_hero;
                 if (r->damage < g->t) {
                     g->t = g->t - r->damage;
-                    if (r->unk_30 & 1) {
+                    if (r->has_push & 1) {
                         char *p;
                         float f;
-                        p = (char *)&r->unk_10;
+                        p = (char *)&r->push;
                         f = r->damage * ship_hit_deflect_scale;
                         build_spherical_offset(v, d->f64, d->v30[2], -d->v30[1]);
                         FastVecAdd(((float *)&moby->pos), ((float *)&moby->pos), p);

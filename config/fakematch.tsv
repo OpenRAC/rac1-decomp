@@ -58,11 +58,13 @@ src/game/ui/vendor.c	-	padding	retail's padding between functions
 src/game/ui/vendor.c	-	padding	retail's padding between functions
 src/game/ui/vendor.c	-	padding	retail's padding between functions
 src/overlays/l01_novalis/hero_idle_and_items.c	-	kept	a small type, for the gp-relative address; HeroVelocityKey[]
+src/overlays/l01_novalis/hero_movement.c	l01_apply_hero_motion_and_resolve_collisions	kept	the offsets below go from one field of Hero.motion to the next. With field names the registers change
 src/overlays/l02_aridia/hero_idle_and_item_input.c	-	kept	a small type, for the gp-relative address; HeroVelocityKey[]
 src/overlays/l03_kerwan/hero_idle_and_items.c	-	kept	a small type, for the gp-relative address; HeroVelocityKey[]
 src/overlays/l04_eudora/snow_plow_and_woodcut_bot.c	leaf_update	marked	volatile: a nop stays in this delay slot (7/1572 bytes differ without it)
 src/overlays/l04_eudora/snow_plow_and_woodcut_bot.c	leaf_update	marked	volatile: a nop stays in this delay slot (7/1572 bytes differ without it)
 src/overlays/l04_eudora/walker_rig_gait.c	rig_animate	marked	the later fields are read through the rig shifted by one leg stride
+src/overlays/l05_rilgar/hero_collision.c	l05_apply_hero_motion_and_resolve_collisions	kept	the offsets below go from one field of Hero.motion to the next. With field names the registers change
 src/overlays/l05_rilgar/hero_idle_and_items.c	-	kept	a small type, for the gp-relative address; HeroVelocityKey[]
 src/overlays/l05_rilgar/sharkigator_and_faucet.c	extermitank_update	kept	the short declaration is for $gp, so volatile has to be in the cast
 src/overlays/l05_rilgar/sharkigator_and_faucet.c	extermitank_update	marked	volatile: a nop stays in this delay slot (8/3672 bytes differ without it)
@@ -84,6 +86,7 @@ src/overlays/l15_quartu/gates_helicopters_ultramechs.c	steer_helicopter	marked	v
 src/overlays/l15_quartu/gates_helicopters_ultramechs.c	steer_helicopter	marked	volatile: this store stays before the next load (22/816 bytes differ without it)
 src/overlays/l15_quartu/hero_idle_animation.c	-	kept	a small type, for the gp-relative address; HeroVelocityKey[]
 src/overlays/l15_quartu/scientist_and_hint_triggers.c	ultramech_scientist_update	marked	an always-true flag around the aiming block keeps retail's register allocation
+src/overlays/l16_kalebo3/hero_collision.c	l16_apply_hero_motion_and_resolve_collisions	kept	the offsets below go from one field of Hero.motion to the next. With field names the registers change
 src/overlays/l16_kalebo3/hero_idle_animation.c	-	kept	a small type, for the gp-relative address; HeroVelocityKey[]
 src/overlays/l17_fleet/hero_idle_and_items.c	-	kept	a small type, for the gp-relative address; HeroVelocityKey[]
 src/overlays/l18_veldin2/deplanetizer_and_gadgebots.c	-	kept	the views place n at 0x30 and 0x34: this record is not understood yet
@@ -124,8 +127,8 @@ src/overlays/shared/hero_animation_slots.c	update_hero_item_rotation_from_histor
 src/overlays/shared/hero_animation_slots.c	update_hero_item_slot_blends	kept	seq, then prev_seq
 src/overlays/shared/hero_animation_slots.c	update_hero_offset_rail_candidate	kept	the rail point of the hero (+0x5E0); pad2 goes from it
 src/overlays/shared/hero_gadget_use.c	-	kept	items[i] adds in another order
-src/overlays/shared/hero_gadget_use.c	apply_hero_item_slot_selection	kept	selected_item[i] gives other registers
 src/overlays/shared/hero_gadget_use.c	compute_hero_hoverboard_respawn_transform	kept	the header of the path is as long as a point, and retail adds the index first, so this is the path
+src/overlays/shared/hero_gadget_use.c	l05_hero_switch_item	kept	selected_item[i] gives other registers
 src/overlays/shared/hero_high_jump_input.c	-	kept	read through the gp here
 src/overlays/shared/hero_high_jump_input.c	update_hero_locomotion_state	kept	g_frame_time, reached from the variable before it
 src/overlays/shared/hero_idle_and_animation.c	emit_hero_timed_effects	kept	the other fields go from it, base is the hero
@@ -144,16 +147,17 @@ src/overlays/shared/hero_mapped_animations.c	select_hero_slot3_animation_pair	ke
 src/overlays/shared/hero_steering_and_tilt.c	spawn_hero_radial_particle_burst	marked	the empty test keeps yaw alive after the loop, which puts i-- where retail has it
 src/overlays/shared/hero_update_bone_attachment.c	-	kept	the same variable, read through the gp here
 src/overlays/shared/hero_update_ground_material.c	-	kept	the same variable, read through the gp here
-src/overlays/shared/hero_update_ground_material.c	air_accel	kept	Hero.motion.velocity; momentum and move_impulse go from it
-src/overlays/shared/hero_update_ground_material.c	air_accel	kept	Hero.move_impulse
-src/overlays/shared/hero_update_ground_material.c	resolve_hero_position_with_collision_queries	kept	Hero.motion.pos; the state is read from it
-src/overlays/shared/hero_update_ground_material.c	resolve_hero_position_with_collision_queries	kept	state.current
-src/overlays/shared/hero_update_ground_material.c	resolve_hero_position_with_collision_queries	kept	to wall_contact_normal and wall_contact_point
+src/overlays/shared/hero_update_ground_material.c	l01_resolve_hero_current_position_collisions	kept	Hero.motion.pos; the state is read from it
+src/overlays/shared/hero_update_ground_material.c	l01_resolve_hero_current_position_collisions	kept	state.current
+src/overlays/shared/hero_update_ground_material.c	l01_resolve_hero_current_position_collisions	kept	to wall_contact_normal and wall_contact_point
+src/overlays/shared/hero_update_ground_material.c	l01_steer_hero_planar_velocity	kept	Hero.motion.velocity; momentum and move_impulse go from it
+src/overlays/shared/hero_update_ground_material.c	l01_steer_hero_planar_velocity	kept	Hero.move_impulse
 src/overlays/shared/hero_update_ledge_grab.c	-	kept	the same variable, read through the gp here
 src/overlays/shared/hero_vehicle_and_collision.c	-	kept	a small type, for the gp-relative address; HeroVelocityKey[]
 src/overlays/shared/hero_vehicle_and_collision.c	-	kept	a small type, for the gp-relative address; int[2][2]
 src/overlays/shared/hero_vehicle_and_collision.c	-	kept	the same variable, read through the gp here
 src/overlays/shared/hero_vehicle_and_collision.c	try_transition_hero_water_state	kept	declared as a function without a result, so the compiler does not merge this call with the one above
+src/overlays/shared/hero_wrench_and_grapple.c	l02_apply_hero_motion_and_resolve_collisions	kept	the offsets below go from one field of Hero.motion to the next. With field names the registers change
 src/overlays/shared/level_runtime_and_menus.c	-	marked	a second view of map_menu_state. One view with casts matches, but reads worse
 src/overlays/shared/moby_drops_and_death.c	-	kept	short and MACRO_ADDR select how each function addresses this global
 src/overlays/shared/npc_dialog_and_pad_history.c	get_dialogue_entry	kept	the callers pass one argument, the definition takes two

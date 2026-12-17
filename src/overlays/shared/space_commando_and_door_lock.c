@@ -554,7 +554,7 @@ void process_blarg_space_commando_hits(char *m) {
                 d->hit_x = a;
                 d->beam_near = 8.0f;
                 d->beam_far = 15.0f;
-                InitKnockback(m, q, fast_atan2(t->unk_10.f[0], t->unk_10.f[1]), 7, 1, 0);
+                InitKnockback(m, q, fast_atan2(t->push.f[0], t->push.f[1]), 7, 1, 0);
                 d->flash = 250;
                 break;
             }
@@ -575,7 +575,7 @@ void process_blarg_space_commando_hits(char *m) {
                 lo = *(float *)&bits;
                 bits = 0x3E4CCCCD;
                 hi = *(float *)&bits;
-                a = fast_atan2(t->unk_10.f[0], t->unk_10.f[1]);
+                a = fast_atan2(t->push.f[0], t->push.f[1]);
                 bits = 0x40400000;
                 off = *(float *)&bits;
                 InitKnockback(m, q, a, 9, 1, 0);
@@ -593,8 +593,8 @@ void process_blarg_space_commando_hits(char *m) {
                     vec2[0] = FastCos(ang) * spd;
                     vec2[1] = FastSin(ang) * spd;
                     vec2[2] = lo;
-                    vec2[0] = vec2[0] + FastCos(fast_atan2(t->unk_10.f[0], t->unk_10.f[1])) * (g_frame_time * pull);
-                    vec2[1] = vec2[1] + FastSin(fast_atan2(t->unk_10.f[0], t->unk_10.f[1])) * (g_frame_time * pull);
+                    vec2[0] = vec2[0] + FastCos(fast_atan2(t->push.f[0], t->push.f[1])) * (g_frame_time * pull);
+                    vec2[1] = vec2[1] + FastSin(fast_atan2(t->push.f[0], t->push.f[1])) * (g_frame_time * pull);
                     vec2[2] = random_float_between(off, 8.5f) * g_frame_time;
                     p = spawn_spinning_moby_fragment((int)m, (char *)vv, (char *)vec2);
                     if (p != 0) {

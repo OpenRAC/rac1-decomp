@@ -46,7 +46,7 @@ extern int allocate_hero_voice_for_entry(int, int);
 
 extern int g_current_level_index MACRO_ADDR;
 
-/* Per-state horizontal velocity and turn updates for the hero's movement states: hero_update_hop_movement
+/* Per-state horizontal velocity and turn updates for the hero's movement states: l12_hero_move_state_velocity
  * (help_002284A8.c, adapted from Lombyte's project (GPL-3.0), FUN_L12_00235c08) instruction for instruction, plus the
  * state 0x4C arm. Lombyte's own version is FUN_L00_00214658. */
 void hero_move_state_velocity(void) {
@@ -620,7 +620,7 @@ void apply_hero_reference_tilt(void) {
         if (g_hero.air_frames.s < scale_ticks(10) || g_hero.ground_distance < up_length)
             up.q = g_hero.ground_normal.q;
     }
-    if (g_hero.air_frames.s != 0 && g_hero.unk1F8 != 0) {
+    if (g_hero.air_frames.s != 0 && g_hero.ground_tilt_timer != 0) {
         damping = g_frame_scale_sq * 0.001f;
         stiffness = damping;
     }
@@ -640,7 +640,7 @@ void update_hero_tilt(void) {
     float target[2];
 
     mode = g_hero.gravity_mode;
-    if (g_hero.unk1F8 != 0) {
+    if (g_hero.ground_tilt_timer != 0) {
         mode = 1;
     }
     switch (mode) {

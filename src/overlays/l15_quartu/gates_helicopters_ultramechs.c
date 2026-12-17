@@ -1742,7 +1742,7 @@ void process_helicopter_hits(char *m) {
         } else if (hit_reaction_code != 11) {
             helicopter_vars->flash = 180;
             RerollEffectCounter(m, &helicopter_vars->color_fade);
-            if (hit_record->unk_10.f[3] == 5627.925f && ((struct Moby *)m)->state != 6) {
+            if (hit_record->push.f[3] == 5627.925f && ((struct Moby *)m)->state != 6) {
                 hit_away_heading = fast_atan2(((struct Moby *)m)->pos.x - hit_record->unk_00,
                                               ((struct Moby *)m)->pos.y - hit_record->unk_04);
                 relative_hit_heading = FastSubRots(hit_away_heading, ((struct Moby *)m)->rot.z);

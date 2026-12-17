@@ -26,6 +26,7 @@
 #include "core/libc/printf_rand.h"
 #include "enums/hero_state.h"
 #include "enums/ground_type.h"
+#include "structs/spline.h"
 extern char gold_weapon_purchased[];
 
 /* Returns a random integer in the inclusive range lo..hi. */
@@ -2247,18 +2248,9 @@ int offset_path_index(int *limit, int index, int delta, int wrap) {
     return index;
 }
 INCLUDE_ASM("asm/overlays", func_L00_0025E828);
-typedef struct {
-    float x, y, z, w;
-} Pt_0025E860;
-typedef struct {
-    int n;
-    int pad[3];
-    Pt_0025E860 pt[1];
-} Spline_0025E860;
-
-// Moves DIST along a spline from segment *IDX at offset *T, updates both, and writes the point reached to OUT; 1 when
-// an end was passed.
-int sample_path(Spline_0025E860 *s, float *out, int *idx, float *t, int loop, float dist) {
+/* Moves dist along a path from segment *idx at offset *t, changes both, and writes the point reached to out. Returns 1
+   when it passed an end. loop: go on from the other end. */
+int sample_path(Spline *s, float *out, int *idx, float *t, int loop, float dist) {
     float v[4];
     int ret = 0;
     int dir = 1;
@@ -2269,31 +2261,31 @@ int sample_path(Spline_0025E860 *s, float *out, int *idx, float *t, int loop, fl
         dist = -dist;
         dir = -1;
     }
-    while (dist != 0.0f && (*idx != s->n - 1 || loop)) {
+    while (dist != 0.0f && (*idx != s->count - 1 || loop)) {
         int adv;
 
         i = *idx;
         if (dir == 1) {
-            adv = s->pt[i].w < *t + dist;
+            adv = s->points[i].f[3] < *t + dist;
         } else {
             adv = *t < dist;
         }
         if (adv) {
             i += dir;
-            if (i >= s->n || i < 0) {
-                i = (i + s->n) % s->n;
+            if (i >= s->count || i < 0) {
+                i = (i + s->count) % s->count;
             }
             if (dir == 1) {
-                dist -= s->pt[*idx].w - *t;
+                dist -= s->points[*idx].f[3] - *t;
                 *t = 0.0f;
                 if (dist < 0.0f) {
                     dist = 0.0f;
                 }
             } else {
                 dist -= *t;
-                *t = s->pt[i].w;
+                *t = s->points[i].f[3];
             }
-            if ((dir == 1 && *idx == s->n - 1) || (dir == -1 && *idx == 0)) {
+            if ((dir == 1 && *idx == s->count - 1) || (dir == -1 && *idx == 0)) {
                 ret = 1;
             }
             *idx = i;
@@ -2307,20 +2299,20 @@ int sample_path(Spline_0025E860 *s, float *out, int *idx, float *t, int loop, fl
         }
     }
     i = *idx;
-    qcopy_nc(out, &s->pt[i]);
-    if (i == s->n - 1 && !loop) {
+    qcopy_nc(out, &s->points[i]);
+    if (i == s->count - 1 && !loop) {
         if (dir == -1) {
             *idx = 0;
-            qcopy_nc(out, &s->pt[0]);
+            qcopy_nc(out, &s->points[0]);
             *t = 0.0f;
         }
         return 1;
     }
     j = i + 1;
-    if (j >= s->n) {
-        j %= s->n;
+    if (j >= s->count) {
+        j %= s->count;
     }
-    FastVecSub(v, &s->pt[j], &s->pt[i]);
+    FastVecSub(v, &s->points[j], &s->points[i]);
     vec_scale_to_length(v, v, *t);
     FastVecAdd(out, out, v);
     return ret;

@@ -20,7 +20,7 @@ void apply_hero_reference_tilt(void) {
         if (g_hero.air_frames.s < scale_ticks(10) || g_hero.ground_distance < up_length)
             up.q = g_hero.ground_normal.q;
     }
-    if (g_hero.air_frames.s != 0 && g_hero.unk1F8 != 0) {
+    if (g_hero.air_frames.s != 0 && g_hero.ground_tilt_timer != 0) {
         damping = g_frame_scale_sq * 0.001f;
     }
     compute_hero_reference_tilt_rotation(&up, &matrix, damping, damping, 0.0f, 0);

@@ -7,7 +7,7 @@
 typedef struct {
     s32 toggled;        /* 0x00: not 0 turns a target that pulls off, and one to swing from on */
     f32 length;         /* 0x04: of the rope; for a pull, where it ends */
-    s32 unk_08;         /* 0x08 */
+    s32 is_swing;       /* 0x08: swing on it; else it pulls the hero to it */
     f32 max_speed;      /* 0x0C */
     f32 first_max_speed; /* 0x10: instead of max_speed, for unk_14 */
     f32 unk_14;         /* 0x14: set when the hero starts to swing */

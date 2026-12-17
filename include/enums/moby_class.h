@@ -109,6 +109,7 @@ enum MobyClassId {
     MOBY_CLASS_PLASMABOT_HATCH = 0xFA,
     MOBY_CLASS_SCOUTBOT = 0xFC,
     MOBY_CLASS_BOMBER_TANK = 0xFD,
+    MOBY_CLASS_RAIL_OBSTACLE = 0x101, /* (assumed) on the rails of Kalebo III; stops the hero, who then tells it so */
     MOBY_CLASS_ASTEROID_263 = 0x107,
     MOBY_CLASS_ASTEROID_264 = 0x108,
     MOBY_CLASS_ASTEROID_265 = 0x109,

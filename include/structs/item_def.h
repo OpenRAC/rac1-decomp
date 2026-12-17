@@ -18,7 +18,7 @@ typedef struct ItemDef {
     s32 move_anim;   /* 0x28 the same while the hero moves */
     s32 crouch_anim; /* 0x2C */
     s32 anim_held;   /* 0x30 1: the animation goes on until the player lets go */
-    u8 pad34[0x18];
+    u8 pad34[24];
 } ItemDef;
 typedef char item_def_size[(sizeof(ItemDef) == 0x4C) ? 1 : -1];
 

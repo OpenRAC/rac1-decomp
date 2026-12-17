@@ -6,6 +6,6 @@
 #include "common.h"
 
 extern int HeroL02_TryKnockback(int);
-extern void Hero_UpdateGroundContact(void);
+extern void l02_update_hero_ground_contact_and_surface_slopes(void);
 
 #endif /* OVERLAYS_L02_ARIDIA_HERO_MOVEMENT_H */

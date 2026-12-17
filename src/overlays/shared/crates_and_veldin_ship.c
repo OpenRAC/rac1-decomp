@@ -2536,7 +2536,7 @@ void process_horny_toad_hit_reaction(void *a0) {
         q1 = d + 0x70;
         ((Moby *)a)->flags &= 0xEFFF;
 
-        vec = *(Vx *)&b->unk_10;
+        vec = *(Vx *)&b->push;
         trooper_knockback_arc(&vec, &t18, d + 0x88, d + 0x8C);
         f20 = t18;
         r2 = random_integer_below(2);

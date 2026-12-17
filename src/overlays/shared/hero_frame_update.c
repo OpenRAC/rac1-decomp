@@ -18,7 +18,7 @@
 
 extern Hero g_hero;
 /* Per-frame driver: validates the cursor, then runs each update pass in order. */
-void update_hero_frame_pipeline(void) {
+void l03_coordinate_hero_frame_update(void) {
     struct Hero *g = &g_hero;
     if (g->motion.pos.f[0] < 2.0f || g->motion.pos.f[1] < 2.0f || g->motion.pos.f[0] > 1022.0f ||
         g->motion.pos.f[1] > 1022.0f) {
@@ -37,7 +37,7 @@ void update_hero_frame_pipeline(void) {
     advance_hero_animation();
     hero_update();
     update_hero_ground_material_effects();
-    update_hero_ledge_probe();
+    l01_check_ledge_grab();
     update_hero_offset_rail_candidate();
     HeroL03_UpdateStateTransitions();
     if (g->vehicle_mode != 0) {

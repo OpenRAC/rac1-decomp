@@ -1362,9 +1362,9 @@ void water_surface_update(struct Moby *moby) {
         return;
     if (!(water_entry_plane_data[2] <= g_hero_r2.motion.pos.f[2] - g_hero_r2.motion.displacement.f[2]))
         return;
-    if (Sound_IsPlaying_r(g_hero_r2.moby, g_hero_r2.health.unk22B2)) {
-        Sound_StopSlot(g_hero_r2.health.unk22B2);
-        g_hero_r2.health.unk22B2 = -1;
+    if (Sound_IsPlaying_r(g_hero_r2.moby, g_hero_r2.health.fall_voice_slot)) {
+        Sound_StopSlot(g_hero_r2.health.fall_voice_slot);
+        g_hero_r2.health.fall_voice_slot = -1;
     }
     qcopy(&pos, &g_hero_r2.motion.pos);
     pos.f[2] = water_entry_plane_data[2];

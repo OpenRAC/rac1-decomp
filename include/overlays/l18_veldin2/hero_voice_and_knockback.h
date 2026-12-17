@@ -5,6 +5,6 @@
 
 #include "common.h"
 
-extern int HeroL18_TryTakeHit(int);
+extern int l18_hero_check_damage(int);
 
 #endif /* OVERLAYS_L18_VELDIN2_HERO_VOICE_AND_KNOCKBACK_H */

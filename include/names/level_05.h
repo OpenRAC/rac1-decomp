@@ -2,9 +2,9 @@
 
 /* descriptive */
 #define hero_clip_volume_outputs_update                               func_L05_00319F78
-#define Camera_MoveWithCollision                                      func_L05_00241590
-#define integrate_hero_motion_with_collisions                         func_L05_00241AA0
-#define try_apply_hero_water_and_ground_transitions                   func_L05_00251DB0
+#define l05_resolve_hero_current_position_collisions                  func_L05_00241590
+#define l05_apply_hero_motion_and_resolve_collisions                  func_L05_00241AA0
+#define l05_try_enter_hero_water_state                                func_L05_00251DB0
 #define update_hero_hoverboard_trick_animations                       func_L05_00254030
 #define update_hero_hoverboard_race_progress                          func_L05_00254DE8
 #define update_trick_combo_hud                                        func_L05_00263500
@@ -44,12 +44,12 @@
 #define reset_hero_follow_camera_from_preset                          func_L05_0032ABF0
 #define update_orbit_camera_position                                  func_L05_0032B1F8
 #define smooth_and_clamp_value_pair                                   func_L05_00237B00
-#define HeroL05_ProcessContactType                                    func_L05_0023A638
-#define apply_hero_item_slot_selection                                func_L05_0023E348
-#define HeroL05_GroundProbe                                           func_L05_00240968
+#define l05_apply_hero_selected_flags_and_state_transitions           func_L05_0023A638
+#define l05_hero_switch_item                                          func_L05_0023E348
+#define l05_update_hero_ground_contact_and_surface_slopes             func_L05_00240968
 #define Hero_UpdateMovement                                           func_L05_00245208
 #define update_hero_movement_and_collision_probes                     func_L05_0024C558
-#define Hero_TryMoveStateL05                                          func_L05_0024D680
+#define l05_HeroEnterMoveState                                        func_L05_0024D680
 #define process_hero_primary_item_input                               func_L05_002523C8
 #define process_hero_race_object_interactions                         func_L05_00254328
 #define compute_hero_hoverboard_respawn_transform                     func_L05_00254B38

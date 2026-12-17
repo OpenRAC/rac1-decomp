@@ -16,11 +16,11 @@
 #define Moby1873Update                                                     func_L17_002F6DA0
 #define breakaway_prop_update                                              func_L17_002F6ED0
 #define compute_vertex_to_reference_sphere_map_uvs                         func_L17_002F7C78
-#define select_hero_help_value                                             func_L17_00202740
-#define update_hero_smoothing                                              func_L17_0020E8F8
-#define HeroL17_UpdateStatePhysics                                         func_L17_00214F68
-#define HeroL17_SetMoveState                                               func_L17_0021ED38
-#define HeroL17_UpdateStateTransitions                                     func_L17_002260F0
+#define l17_hero_idle_sequence                                             func_L17_00202740
+#define l17_update_hero_collision_capsule_dimensions                       func_L17_0020E8F8
+#define l17_hero_update_movement                                           func_L17_00214F68
+#define l17_HeroEnterMoveState                                             func_L17_0021ED38
+#define l17_hero_update_transitions                                        func_L17_002260F0
 #define render_level_sky                                                   func_L17_00239660
 #define set_class_mobys_flags_and_collision                                func_L17_00254B40
 #define spawn_fleet_beam_particle                                          func_L17_00270A28
@@ -54,7 +54,7 @@
 #define compute_reflection_sphere_map_uvs                                  func_L17_002F7018
 #define draw_reflection_strips                                             func_L17_002F71D0
 #define draw_reflection_strip                                              func_L17_002F74E8
-#define HeroL17_TryTakeHit                                                 func_L17_0020E320
+#define l17_hero_check_damage                                              func_L17_0020E320
 #define process_dreks_fleet_turret_hits                                    func_L17_002CD088
 #define Effect_DrawFourQuadStar                                            func_L17_002EBF08
 #define adjust_fighter_jet_steering_for_flight_bounds                      func_L17_002EFA20

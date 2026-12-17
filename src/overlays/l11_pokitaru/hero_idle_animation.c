@@ -32,7 +32,6 @@ extern Hero g_hero;
 extern MoveUsage item_usage[];
 extern MoveUsage usage_stats[];
 
-
 extern int truncate_float_to_s32(float);
 
 extern int pokitaru_cinematic_mode MACRO_ADDR;
@@ -93,7 +92,7 @@ int Hero_TrySetMoveStateL11(int state, int play_anim) {
         moby->collision_disable = 0;
         g_hero.tilt_disabled = 0;
         g_hero.item_select_blocked = 0;
-        g_hero.unk20B2 = 0;
+        g_hero.quick_drops = 0;
         g_hero.hide_item = 0;
         g_hero.glow_pulse_level = 0;
         clear_moby_transform_history(&g_hero.trail);
@@ -460,7 +459,7 @@ int Hero_TrySetMoveStateL11(int state, int play_anim) {
                 if (g_hero.vehicle_mode == HERO_AS_HOLOGUISE) {
                     set_hero_animation(HOLOGUISE_ANIM_RUN, 0, scale_ticks(8));
                 } else if (g_hero.vehicle_mode == HERO_AS_CLANK) {
-                    set_hero_animation(CLANK_ANIM_RUN, 0, scale_ticks(8));
+                    set_hero_animation(CLANK_ANIM_WALK, 0, scale_ticks(8));
                 } else if (g_hero.vehicle_mode == 0) {
                     set_hero_animation(g_hero.state.step + HERO_ANIM_WALK,
                                        ((int *)&pokitaru_hero_step_anim_modes)[g_hero.state.step],
@@ -680,7 +679,7 @@ int Hero_TrySetMoveStateL11(int state, int play_anim) {
             g_hero.stickless_decel = g_frame_time_sq * 7.0f;
             if (g_hero.state.current == HERO_STATE_FATAL_FALL) {
                 if (g_hero.vehicle_mode == 0) {
-                    g_hero.health.unk22B2 = allocate_hero_voice_for_entry(23, 32);
+                    g_hero.health.fall_voice_slot = allocate_hero_voice_for_entry(23, 32);
                 }
                 g_hero.pivot_rot_x_target = randf_sym(g_frame_time * DEG(180), g_frame_time * DEG(250));
                 g_hero.fatal_fall_tumble_target_y = randf_sym(g_frame_time * DEG(180), g_frame_time * DEG(250));
@@ -861,7 +860,6 @@ int Hero_TrySetMoveStateL11(int state, int play_anim) {
                 g_hero.fall_delay_frames = scale_ticks(90);
                 g_hero.glide_min_frames = scale_ticks(70);
             } else if (g_hero.state.current == HERO_STATE_PACK_LONG_JUMP) {
-
                 g_hero.jump_height = 1.5f;
                 g_hero.takeoff_frame = scale_ticks(5);
                 g_hero.jump_capsule_bottom = 0.8f;
@@ -917,7 +915,6 @@ int Hero_TrySetMoveStateL11(int state, int play_anim) {
                 g_hero.item_select_blocked = 1;
                 g_hero.jump_allows_items = 1;
             } else if (g_hero.state.current == HERO_STATE_THRUSTER_JUMP) {
-
                 g_hero.jump_height = 0.1f;
                 g_hero.takeoff_frame = scale_ticks(9);
                 g_hero.jump_capsule_bottom = 0.6f;

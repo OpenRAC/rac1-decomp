@@ -1488,7 +1488,7 @@ void SinkingPlatformUpdate(struct Moby *moby) {
                 if (g_hero_r3.ground_moby == moby && g_hero_r3.air_frames.s == 0) {
                     if (g_hero_r3.motion.pos.f[2] < (veldin2_hero_fall_state_height) &&
                         g_hero_r3.state.current != HERO_STATE_FATAL_FALL) {
-                        HeroL18_SetMoveState(HERO_STATE_FATAL_FALL, 1);
+                        l18_HeroEnterMoveState(HERO_STATE_FATAL_FALL, 1);
                     }
                 }
                 data->sink_vel -= g_frame_time_sq * 13.7f;

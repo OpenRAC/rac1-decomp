@@ -1,6 +1,6 @@
 /* Puts the hero into a state: its mode, its camera, its speeds, and its animation when play_anim is set (2: also while
    a cutscene runs). Returns 0 when the state is refused, or when another one starts in its place. */
-int Hero_TryMoveStateL05(int state, int play_anim) {
+int l05_HeroEnterMoveState(int state, int play_anim) {
     int old_step;
     Moby *moby;
     int item_select_was_blocked;
@@ -34,7 +34,7 @@ int Hero_TryMoveStateL05(int state, int play_anim) {
         moby->collision_disable = 0;
         g_hero.tilt_disabled = 0;
         g_hero.item_select_blocked = 0;
-        g_hero.unk20B2 = 0;
+        g_hero.quick_drops = 0;
         g_hero.hide_item = 0;
         g_hero.glow_pulse_level = 0;
         clear_moby_transform_history(&g_hero.trail);
@@ -62,7 +62,7 @@ int Hero_TryMoveStateL05(int state, int play_anim) {
             }
             qcopy(&g_hero.motion.momentum, &g_hero.motion.resolved_velocity);
             if (g_hero.on_slip_ground != 0 && g_hero.frames_off_ground.s == 0) {
-                Hero_TryMoveStateL05(HERO_STATE_SLIP, 1);
+                l05_HeroEnterMoveState(HERO_STATE_SLIP, 1);
                 return 0;
             }
             g_hero.rand_timer.range = 104;
@@ -293,7 +293,7 @@ int Hero_TryMoveStateL05(int state, int play_anim) {
             g_hero.state.control_mode = HERO_MODE_HOVERBOARD;
             g_hero.camera_id = HERO_CAMERA_HOVERBOARD;
             g_hero.item_select_blocked = 1;
-            g_hero.unk20B2 = 1;
+            g_hero.quick_drops = 1;
             g_hero.board_jump_frames = 0;
             g_hero.hoverboard_airborne = 0;
             if (g_hero.state.prev == HERO_STATE_HOVERBOARD_CRASH ||
@@ -307,7 +307,7 @@ int Hero_TryMoveStateL05(int state, int play_anim) {
                 g_hero.hoverboard_airborne = 0;
                 g_hero.board_jump_frames = 0;
                 g_hero.boost_pad_timer = 0;
-                g_hero.unk8B8.f = 0.0f;
+                g_hero.board_last_ground_z.f = 0.0f;
                 g_hero.race_ammo = 0;
                 g_hero.off_course_reset_pending = 0;
             }
@@ -486,7 +486,7 @@ int Hero_TryMoveStateL05(int state, int play_anim) {
             }
             g_hero.rand_timer.range = 104;
             if (g_hero.on_slip_ground != 0 && g_hero.frames_off_ground.s == 0) {
-                Hero_TryMoveStateL05(HERO_STATE_SLIP, 1);
+                l05_HeroEnterMoveState(HERO_STATE_SLIP, 1);
                 return 0;
             }
             if (g_hero.wading != 0 || g_hero.state.current == HERO_STATE_WADE) {
@@ -523,7 +523,7 @@ int Hero_TryMoveStateL05(int state, int play_anim) {
                 if (g_hero.vehicle_mode == HERO_AS_HOLOGUISE) {
                     set_hero_animation(HOLOGUISE_ANIM_RUN, 0, scale_ticks(8));
                 } else if (g_hero.vehicle_mode == HERO_AS_CLANK) {
-                    set_hero_animation(CLANK_ANIM_RUN, 0, scale_ticks(8));
+                    set_hero_animation(CLANK_ANIM_WALK, 0, scale_ticks(8));
                 } else if (g_hero.vehicle_mode == 0) {
                     set_hero_animation(g_hero.state.step + HERO_ANIM_WALK,
                                        ((int *)&rilgar_hero_run_step_start_frames)[g_hero.state.step],
@@ -545,13 +545,13 @@ int Hero_TryMoveStateL05(int state, int play_anim) {
             g_hero.camera_id = HERO_CAMERA_FOLLOW;
             qcopy(&g_hero.motion.momentum, &g_hero.motion.resolved_velocity);
             if (g_hero.on_slip_ground != 0 && g_hero.frames_off_ground.s == 0) {
-                Hero_TryMoveStateL05(HERO_STATE_SLIP, 1);
+                l05_HeroEnterMoveState(HERO_STATE_SLIP, 1);
                 return 0;
             }
             if (try_start_hero_item_idle_animation())
                 return 0;
             if (get_hero_idle_animation_index(0) == HERO_ANIM_IDLE_HURT) {
-                if (Hero_TryMoveStateL05(HERO_STATE_IDLE, 0)) {
+                if (l05_HeroEnterMoveState(HERO_STATE_IDLE, 0)) {
                     set_hero_animation(get_hero_idle_animation_index(0), 0, scale_ticks(18));
                 }
                 return 0;
@@ -587,7 +587,7 @@ int Hero_TryMoveStateL05(int state, int play_anim) {
             if (g_frame_time * 7.0f < g_hero.ground_speed)
                 g_hero.ground_speed = g_frame_time * 7.0f;
             if (g_hero.on_slip_ground != 0 && g_hero.frames_off_ground.s == 0) {
-                Hero_TryMoveStateL05(HERO_STATE_SLIP, 1);
+                l05_HeroEnterMoveState(HERO_STATE_SLIP, 1);
                 return 0;
             }
             g_hero.rand_timer.range = 104;
@@ -752,7 +752,7 @@ int Hero_TryMoveStateL05(int state, int play_anim) {
             g_hero.stickless_decel = g_frame_time_sq * 7.0f;
             if (g_hero.state.current == HERO_STATE_FATAL_FALL) {
                 if (g_hero.vehicle_mode == 0) {
-                    g_hero.health.unk22B2 = allocate_hero_voice_for_entry(23, 32);
+                    g_hero.health.fall_voice_slot = allocate_hero_voice_for_entry(23, 32);
                 }
                 g_hero.pivot_rot_x_target = randf_sym(g_frame_time * DEG(180), g_frame_time * DEG(250));
                 g_hero.fatal_fall_tumble_target_y = randf_sym(g_frame_time * DEG(180), g_frame_time * DEG(250));
@@ -918,7 +918,7 @@ int Hero_TryMoveStateL05(int state, int play_anim) {
                 g_hero.jump_max_frames = scale_ticks(120);
                 hero_change_health(1);
                 if (g_current_level_index == LEVEL_ORXON) {
-                    Hero_TryMoveStateL05(HERO_STATE_DEATH_DESCENT, 1);
+                    l05_HeroEnterMoveState(HERO_STATE_DEATH_DESCENT, 1);
                     return 0;
                 }
                 if (g_current_level_index != LEVEL_BLARG) {
@@ -926,7 +926,7 @@ int Hero_TryMoveStateL05(int state, int play_anim) {
                         g_hero.health.hp == 0) {
                         g_hero.sink_jump_count++;
                         if (g_hero.sink_jump_count >= 2 || g_hero.health.hp == 0) {
-                            Hero_TryMoveStateL05(HERO_STATE_DEATH_DESCENT, 1);
+                            l05_HeroEnterMoveState(HERO_STATE_DEATH_DESCENT, 1);
                             return 0;
                         }
                     } else {
@@ -1379,7 +1379,7 @@ int Hero_TryMoveStateL05(int state, int play_anim) {
                 int c0;
                 int c1;
                 int c2;
-                Hero_TryMoveStateL05(HERO_STATE_DYING, 1);
+                l05_HeroEnterMoveState(HERO_STATE_DYING, 1);
                 g_hero.color_fade_active = 1;
                 get_moby_color(g_hero.moby, &c0, &c1, &c2);
                 g_hero.tint_color = (c2 << 16) | ((c1 << 8) | 0x80000000) | c0;

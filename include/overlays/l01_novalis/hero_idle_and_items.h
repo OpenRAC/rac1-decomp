@@ -6,6 +6,6 @@
 #include "common.h"
 
 extern int func_L01_0023D688(int, int);
-extern int handle_hero_gadget_button(void);
+extern int l01_process_hero_equipped_item_input(void);
 
 #endif /* OVERLAYS_L01_NOVALIS_HERO_IDLE_AND_ITEMS_H */

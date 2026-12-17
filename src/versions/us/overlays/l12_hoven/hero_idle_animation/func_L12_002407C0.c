@@ -34,7 +34,7 @@ int HeroL12_SetMoveState(int state, int play_anim) {
         moby->collision_disable = 0;
         g_hero.tilt_disabled = 0;
         g_hero.item_select_blocked = 0;
-        g_hero.unk20B2 = 0;
+        g_hero.quick_drops = 0;
         g_hero.hide_item = 0;
         g_hero.glow_pulse_level = 0;
         clear_moby_transform_history(&g_hero.trail);
@@ -71,10 +71,10 @@ int HeroL12_SetMoveState(int state, int play_anim) {
             }
             g_hero.rand_timer.range = 104;
             if (play_anim) {
-                if (hero_get_gadget_anim_id(0) == HERO_ANIM_IDLE_HURT) {
-                    set_hero_animation(hero_get_gadget_anim_id(0), 0, scale_ticks(18));
+                if (l12_hero_idle_sequence(0) == HERO_ANIM_IDLE_HURT) {
+                    set_hero_animation(l12_hero_idle_sequence(0), 0, scale_ticks(18));
                 } else {
-                    set_hero_animation(hero_get_gadget_anim_id(0), 0, -1.0f);
+                    set_hero_animation(l12_hero_idle_sequence(0), 0, -1.0f);
                 }
             }
             break;
@@ -84,16 +84,16 @@ int HeroL12_SetMoveState(int state, int play_anim) {
             clear_u64_value(&g_hero.motion.momentum);
             g_hero.rand_timer.range = 104;
             if (play_anim) {
-                if (hero_get_gadget_anim_id(0) == HERO_ANIM_IDLE_HURT) {
-                    set_hero_animation(hero_get_gadget_anim_id(0), 0, scale_ticks(18));
+                if (l12_hero_idle_sequence(0) == HERO_ANIM_IDLE_HURT) {
+                    set_hero_animation(l12_hero_idle_sequence(0), 0, scale_ticks(18));
                 } else {
-                    set_hero_animation(hero_get_gadget_anim_id(0), 0, -1.0f);
+                    set_hero_animation(l12_hero_idle_sequence(0), 0, -1.0f);
                 }
             }
             break;
         case HERO_STATE_FIDGET_ALT: {
             int blend = scale_ticks(9);
-            set_hero_animation(hero_get_gadget_anim_id(0), 0, blend);
+            set_hero_animation(l12_hero_idle_sequence(0), 0, blend);
             if (g_hero.fidget_moby != 0) {
                 MobyBlendAnimation(g_hero.fidget_moby, 0, 0, blend);
             }
@@ -317,7 +317,7 @@ int HeroL12_SetMoveState(int state, int play_anim) {
             g_hero.camera_id = HERO_CAMERA_LOOK;
             hoven_look_stat_timer = scale_ticks(60);
             if (g_hero.item_anim_held == 0) {
-                anim = hero_get_gadget_anim_id(1);
+                anim = l12_hero_idle_sequence(1);
                 if (g_hero.moby->prev_seq != anim && play_anim) {
                     set_hero_animation(anim, 0, scale_ticks(18));
                 }
@@ -328,14 +328,14 @@ int HeroL12_SetMoveState(int state, int play_anim) {
             g_hero.state.control_mode = HERO_MODE_ITEM_RELEASE_WAIT;
             g_hero.camera_id = HERO_CAMERA_FOLLOW;
             qcopy(&g_hero.motion.momentum, &g_hero.motion.displacement);
-            set_hero_animation(hero_get_gadget_anim_id(0), 0, scale_ticks(10));
+            set_hero_animation(l12_hero_idle_sequence(0), 0, scale_ticks(10));
             g_hero.item_release_timer = scale_ticks(7);
             break;
         case HERO_STATE_WAIT_FOR_ITEM_RELEASE_THEN_IDLE:
             g_hero.state.control_mode = HERO_MODE_ITEM_RELEASE_WAIT;
             g_hero.camera_id = HERO_CAMERA_FOLLOW;
             qcopy(&g_hero.motion.momentum, &g_hero.motion.displacement);
-            set_hero_animation(hero_get_gadget_anim_id(0), 0, scale_ticks(5));
+            set_hero_animation(l12_hero_idle_sequence(0), 0, scale_ticks(5));
             g_hero.item_release_timer = scale_ticks(7);
             break;
         case HERO_STATE_ITEM_BUTTON_HOLD_ANIMATION_WAIT:
@@ -427,7 +427,7 @@ int HeroL12_SetMoveState(int state, int play_anim) {
                 if (g_hero.vehicle_mode == HERO_AS_HOLOGUISE) {
                     set_hero_animation(HOLOGUISE_ANIM_RUN, 0, scale_ticks(8));
                 } else if (g_hero.vehicle_mode == HERO_AS_CLANK) {
-                    set_hero_animation(CLANK_ANIM_RUN, 0, scale_ticks(8));
+                    set_hero_animation(CLANK_ANIM_WALK, 0, scale_ticks(8));
                 } else if (g_hero.vehicle_mode == 0) {
                     set_hero_animation(g_hero.state.step + HERO_ANIM_WALK,
                                        ((int *)&hoven_hero_idle_anim_modes)[g_hero.state.step], (float)scale_ticks(8));
@@ -448,9 +448,9 @@ int HeroL12_SetMoveState(int state, int play_anim) {
             }
             if (try_start_hero_item_idle_animation())
                 return 0;
-            if (hero_get_gadget_anim_id(0) == HERO_ANIM_IDLE_HURT) {
+            if (l12_hero_idle_sequence(0) == HERO_ANIM_IDLE_HURT) {
                 if (HeroL12_SetMoveState(HERO_STATE_IDLE, 0)) {
-                    set_hero_animation(hero_get_gadget_anim_id(0), 0, scale_ticks(18));
+                    set_hero_animation(l12_hero_idle_sequence(0), 0, scale_ticks(18));
                 }
                 return 0;
             }
@@ -494,7 +494,7 @@ int HeroL12_SetMoveState(int state, int play_anim) {
             if (g_frame_time * 3.5f < g_hero.motion.forward_speed)
                 allocate_hero_voice_for_entry(12, 0);
             if (play_anim) {
-                if (g_hero.moby->seq == hero_get_gadget_anim_id(0)) {
+                if (g_hero.moby->seq == l12_hero_idle_sequence(0)) {
                     set_hero_animation(HERO_ANIM_CROUCH, 2, scale_ticks(9));
                 } else {
                     set_hero_animation(HERO_ANIM_CROUCH, 2, scale_ticks(14));
@@ -650,7 +650,7 @@ int HeroL12_SetMoveState(int state, int play_anim) {
             g_hero.stickless_decel = g_frame_time_sq * 7.0f;
             if (g_hero.state.current == HERO_STATE_FATAL_FALL) {
                 if (g_hero.vehicle_mode == 0) {
-                    g_hero.health.unk22B2 = allocate_hero_voice_for_entry(23, 32);
+                    g_hero.health.fall_voice_slot = allocate_hero_voice_for_entry(23, 32);
                 }
                 g_hero.pivot_rot_x_target = randf_sym(g_frame_time * DEG(180), g_frame_time * DEG(250));
                 g_hero.fatal_fall_tumble_target_y = randf_sym(g_frame_time * DEG(180), g_frame_time * DEG(250));
@@ -1294,31 +1294,31 @@ int HeroL12_SetMoveState(int state, int play_anim) {
             g_hero.state.control_mode = HERO_MODE_NO_CONTROL;
             g_hero.item_use_locked = 1;
             g_hero.camera_id = HERO_CAMERA_FOLLOW;
-            set_hero_animation(hero_get_gadget_anim_id(0), 0, scale_ticks(10));
+            set_hero_animation(l12_hero_idle_sequence(0), 0, scale_ticks(10));
             break;
         case HERO_STATE_LOOK_RELEASE_WAIT:
             g_hero.camera_id = HERO_CAMERA_LOOK_END;
             g_hero.state.control_mode = HERO_MODE_IDLE;
-            if (return_hero_animation_id_unchanged(g_hero.moby->prev_seq) != hero_get_gadget_anim_id(1)) {
-                set_hero_animation(hero_get_gadget_anim_id(1), 0, scale_ticks(5));
+            if (return_hero_animation_id_unchanged(g_hero.moby->prev_seq) != l12_hero_idle_sequence(1)) {
+                set_hero_animation(l12_hero_idle_sequence(1), 0, scale_ticks(5));
             }
             break;
         case HERO_STATE_STAND_STILL_31:
             g_hero.state.control_mode = HERO_MODE_NO_CONTROL;
             g_hero.camera_id = HERO_CAMERA_FOLLOW;
-            set_hero_animation(hero_get_gadget_anim_id(0), 0, scale_ticks(10));
+            set_hero_animation(l12_hero_idle_sequence(0), 0, scale_ticks(10));
             break;
         case HERO_STATE_STAND_STILL:
             g_hero.state.control_mode = HERO_MODE_NO_CONTROL;
             g_hero.item_use_locked = 1;
             g_hero.camera_id = HERO_CAMERA_FOLLOW;
             cancel_hero_item_animation();
-            set_hero_animation(hero_get_gadget_anim_id(0), 0, scale_ticks(10));
+            set_hero_animation(l12_hero_idle_sequence(0), 0, scale_ticks(10));
             break;
         case HERO_STATE_ITEM_RELEASE_WAIT_39:
             g_hero.state.control_mode = HERO_MODE_ITEM_RELEASE_WAIT;
             g_hero.camera_id = HERO_CAMERA_FOLLOW;
-            set_hero_animation(hero_get_gadget_anim_id(0), 0, scale_ticks(10));
+            set_hero_animation(l12_hero_idle_sequence(0), 0, scale_ticks(10));
             break;
         case HERO_STATE_RIDE:
             g_hero.state.control_mode = HERO_MODE_NO_CONTROL;
@@ -1327,7 +1327,7 @@ int HeroL12_SetMoveState(int state, int play_anim) {
             g_hero.tilt_disabled = 1;
             g_hero.item_use_locked = 1;
             if (play_anim)
-                set_hero_animation(hero_get_gadget_anim_id(0), 0, -1.0f);
+                set_hero_animation(l12_hero_idle_sequence(0), 0, -1.0f);
             break;
         case HERO_STATE_CLEAR_VELOCITY:
             g_hero.state.control_mode = HERO_MODE_NO_CONTROL;
@@ -1344,7 +1344,7 @@ int HeroL12_SetMoveState(int state, int play_anim) {
             g_hero.item_use_locked = 1;
             cancel_hero_item_animation();
             if (play_anim)
-                set_hero_animation(hero_get_gadget_anim_id(0), 0, -1.0f);
+                set_hero_animation(l12_hero_idle_sequence(0), 0, -1.0f);
             break;
     }
     /* The items that the old state put away come back. */

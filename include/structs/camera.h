@@ -557,7 +557,7 @@ typedef struct FollowCameraTurn {
 CAMERA_SIZE(FollowCameraTurn, 0x28);
 
 typedef struct FollowCameraCollision {
-    u8 pad00[0x10];
+    u8 pad00[16];
     f32 unk10[4]; /* 0x10 */
     Vec4 eye; /* 0x20 where the camera ended up */
     f32 pull_in; /* 0x30 how much closer than the orbit's distance it is */
@@ -581,7 +581,7 @@ typedef struct FollowCameraControl {
     f32 pull_back; /* 0x08 the distance then */
     f32 pull_back_goal; /* 0x0C */
     s32 mode; /* 0x10 1: a moby nearby asks for it, 2 and 333: set by swing cameras */
-    u8 pad14[0xC];
+    u8 pad14[12];
 } FollowCameraControl;
 CAMERA_SIZE(FollowCameraControl, 0x20);
 
@@ -694,7 +694,7 @@ CAMERA_AT(PathCameraState, zoom, 0x58);
 
 /* CameraInfo of the grind race camera on Oltanis (id 21). */
 typedef struct RaceCameraInfo {
-    u8 pad00[0x20];
+    u8 pad00[32];
     s32 stage;                 /* 0x20 0 waiting, 1 ready (camera 20 ran), 2 started */
     s32 mobys[3];              /* 0x24 one racer for each rail */
     s16 racer_event;           /* 0x30 next row of the racer events */
@@ -733,7 +733,7 @@ typedef struct RaceCameraRun {
 
 /* State of the race camera (id 21). */
 typedef struct RaceCameraState {
-    u8 pad00[0x60];
+    u8 pad00[96];
     RaceCameraPose pose;       /* 0x60 */
     f32 vel[5];                /* 0x74 spring speeds of the pose */
     RaceCameraRun run;         /* 0x88 */

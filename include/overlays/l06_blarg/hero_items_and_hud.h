@@ -5,6 +5,6 @@
 
 #include "common.h"
 
-extern void HeroL06_UpdateStateTransitions(void);
+extern void l06_hero_update_transitions(void);
 
 #endif /* OVERLAYS_L06_BLARG_HERO_ITEMS_AND_HUD_H */

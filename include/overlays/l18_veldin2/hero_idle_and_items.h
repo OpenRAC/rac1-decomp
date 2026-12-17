@@ -5,6 +5,6 @@
 
 #include "common.h"
 
-extern int HeroL18_SetMoveState(int, int);
+extern int l18_HeroEnterMoveState(int, int);
 
 #endif /* OVERLAYS_L18_VELDIN2_HERO_IDLE_AND_ITEMS_H */

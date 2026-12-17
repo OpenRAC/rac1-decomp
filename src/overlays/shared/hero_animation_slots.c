@@ -253,7 +253,7 @@ void find_grind_rail(void) {
     if (gHaveGrindboots == 0)
         return;
     g_hero.grind_rail = 0;
-    if (g_hero.unk1C8 != 0)
+    if (g_hero.rail_grab_lockout != 0)
         return;
     if (g_current_level_index_r == LEVEL_KALEBO3) {
         *(Q_cf58 *)&v0 = 0;
@@ -595,7 +595,7 @@ void update_hero_condition_animation(void) {
     }
     {
         struct Hero *q = &g_hero;
-        if (q->unk1DC != 0) {
+        if (q->condition_anim_timer != 0) {
             id = select_hero_condition_animation_id(q->condition_anim);
             flag = 1;
         }
@@ -1604,12 +1604,12 @@ void update_hero_item_mobys(void) {
                         color_red = truncate_float_to_s32(angle * 90.0f);
                         color_green = truncate_float_to_s32(angle * 50.0f);
                         color_blue = truncate_float_to_s32(angle * 10.0f);
-                        red = color_red + 0xd7;
+                        red = color_red + 215;
                         if (red > 255)
                             red = 255;
                         effect->flags |= 0x10;
                         effect->glow_color =
-                            (((color_blue + 0x14) << 16) | (0x80000000 | ((color_green + 0x32) << 8))) | red;
+                            (((color_blue + 20) << 16) | (0x80000000 | ((color_green + 50) << 8))) | red;
                     }
                 }
             }
@@ -1665,7 +1665,7 @@ void set_hero_condition_animation_timer_for_item(int id) {
         case ITEM_RYNO:
             base = &g_hero;
             base->condition_anim = 3;
-            base->unk1DC = scale_ticks(70);
+            base->condition_anim_timer = scale_ticks(70);
             break;
     }
 }
@@ -1683,7 +1683,7 @@ void set_hero_item_switch_timer_for_item(int id) {
         case ITEM_HYDRODISPLACER:
         case ITEM_RYNO:
         case ITEM_TRESPASSER:
-            g_hero.unk1DA = scale_ticks(70);
+            g_hero.item_hold_up_timer = scale_ticks(70);
             break;
     }
 }
@@ -1910,7 +1910,7 @@ void hero_switch_item(int i) {
         Hero *g = (Hero *)VIA_BASE(g_hero);
         int *s;
         int *sb;
-        if (g->unk1FF5 != 0) {
+        if (g->refill_drones != 0) {
             replenish_hero_drones();
             g->pending_item[i] = 0;
         }
@@ -2277,7 +2277,7 @@ s32 hero_check_damage(s32 arg) {
         return 0;
     }
     tbl = &moby_hits[((Moby *)m)->hit_slot];
-    if ((u8 *)tbl->target != m) {
+    if ((u8 *)tbl->target != (char *)m) {
         return 0;
     }
     if (g_hero.vehicle_mode == HERO_AS_GIANT_CLANK) {
@@ -2291,7 +2291,7 @@ s32 hero_check_damage(s32 arg) {
     g_hero.damage_source_moby = (struct Moby *)tbl->source;
     hero_hit_count++;
     if (g_hero.state.control_mode == HERO_MODE_GRIND) {
-        g_hero.unk5BE = 1;
+        g_hero.grind_hit = 1;
         return 0;
     }
     if (g_hero.vehicle_mode == HERO_AS_GIANT_CLANK) {
@@ -2305,9 +2305,9 @@ s32 hero_check_damage(s32 arg) {
     }
     release_and_clear_hero_voice_slots();
     flag = 0;
-    if (tbl->unk_30 & 1) {
-        qcopy(&v, &tbl->unk_10);
-        if (tbl->unk_10.f[3] == 5627.9248046875f) {
+    if (tbl->has_push & 1) {
+        qcopy(&v, &tbl->push);
+        if (tbl->push.f[3] == HIT_PUSH_MARK) {
             flag = 1;
         }
     } else if (tbl->source != 0) {
@@ -3275,8 +3275,8 @@ int resolve_hero_current_position_collisions(int arg) {
     }
     if (g->state.control_mode != HERO_MODE_SWIM) {
         unsigned char c = g->gravity_mode;
-        if (c != 0 || g->unk1F8 != 0) {
-            if (c == 1 || g->unk1F8 != 0) {
+        if (c != 0 || g->ground_tilt_timer != 0) {
+            if (c == 1 || g->ground_tilt_timer != 0) {
                 add_hero_up_offset(v1, v1, 0.6f);
             } else {
                 add_hero_gravity_offset(v1, v1, -g->capsule_bottom);

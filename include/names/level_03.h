@@ -23,7 +23,7 @@
 #define TutorialHintTriggerUpdate                                func_L03_002E08E8
 #define rebuild_hero_relative_camera_transform                   func_L03_002ECBA8
 #define initialize_hero_relative_camera                          func_L03_002ECD40
-#define update_hero_frame_pipeline                               func_L03_00200890
+#define l03_coordinate_hero_frame_update                         func_L03_00200890
 #define HeroL03_UpdateStatePhysics                               func_L03_0020F650
 #define HeroL03_SetMoveState                                     func_L03_00216D38
 #define HeroL03_UpdateStateTransitions                           func_L03_0021CDA8
@@ -204,7 +204,7 @@
 #define mobyutil_l03_stripped_tail                               func_L03_00249488
 #define garage_door_update_tail_state_check                      func_L03_002DDE28
 #define garage_door_update_tail_hold_open_z                      func_L03_002DDED8
-#define find_first_nearby_registered_path                        func_L03_00205E28
+#define l03_nearest_rail_point                                   func_L03_00205E28
 #define emit_radial_particle_burst                               func_L03_00251AC8
 #define add_moby_rotation_based_offsets                          func_L03_0029DA60
 #define helga_big_head_cutscene_adjustment                       D_L03_0015F680

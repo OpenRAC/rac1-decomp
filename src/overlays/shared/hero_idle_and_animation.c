@@ -47,6 +47,7 @@
 #include "overlays/shared/crates_and_veldin_ship.h"
 #include "overlays/shared/hero_item_input_and_hud.h"
 #include "enums/ground_type.h"
+#include "structs/hero_attack.h"
 
 extern unsigned char hero_globals_base[] NOT_SDA;
 extern unsigned char help_stats_base[] NOT_SDA;
@@ -583,7 +584,7 @@ void update_hero_glow_and_extra_manipulators(void) {
     fa = fa * DEG(180);
     s = FastSin(fa + -DEG(180));
     s24 = s * 24.0f;
-    r12 = truncate_float_to_s32(s24) + 0xC;
+    r12 = truncate_float_to_s32(s24) + 12;
     r = r + r12;
     k = truncate_float_to_s32(s * 48.0f);
     g24 = k + 0x18;
@@ -697,7 +698,7 @@ void emit_hero_animation_voice_and_ground_particle(int a, int b, int c) {
         g = &g_hero;
         if (g->ground_sound_class == 0 && *(int *)&g->ground_moby == 0) {
             float k = 0.15f;
-            moby_point_position(*(void **)&g->moby, b + 0x16, v);
+            moby_point_position(*(void **)&g->moby, b + 22, v);
             v[0] += FastCos(g->motion.rot.f[2]) * k;
             v[1] += FastSin(g->motion.rot.f[2]) * k;
             v[2] = probe_ground_height(v, 0, 0.5f) + 0.04f;
@@ -929,7 +930,7 @@ void update_hero_in_vehicle_mode(void) {
         }
     skip:
         if (g_hero.antenna_flash_request != 0) {
-            Moby_PlaySound(g_hero.antenna_flash_request + 0x10, 0, g_hero.moby);
+            Moby_PlaySound(g_hero.antenna_flash_request + 16, 0, g_hero.moby);
             g_hero.antenna_flash_kind = (short)(int)g_hero.antenna_flash_request;
             g_hero.antenna_flash_timer = scale_ticks(57);
         }
@@ -965,15 +966,15 @@ void update_hero_in_vehicle_mode(void) {
         ang = ang + ang;
         ang = ang * DEG(180);
         pulse = FastSin(ang + -DEG(180));
-        red = truncate_float_to_s32(pulse * 20.0f) + 0x32;
-        green = truncate_float_to_s32(pulse * 70.0f) + 0xB4;
+        red = truncate_float_to_s32(pulse * 20.0f) + 50;
+        green = truncate_float_to_s32(pulse * 70.0f) + 180;
         t = truncate_float_to_s32(pulse * 10.0f);
         g_hero.moby->flags |= 0x10;
         if (red >= 0x100)
             red = 255;
         if (green >= 0x100)
             green = 255;
-        blue = t + 0x14;
+        blue = t + 20;
         if (g_hero.glow_pulse_level == 2) {
             color = (alpha << 24) | (blue << 16) | (((red + (int)((unsigned int)red >> 31)) >> 1) << 8) | green;
         } else {
@@ -1076,14 +1077,14 @@ extern unsigned char item_available[] NOT_SDA;
    has nine things for the hand. */
 void check_hero_item_reward_conditions(void) {
     int i, n;
-    if (help_records[0x78].count == 0 && item_available[ITEM_HYDRO_PACK] != 0 && hero_is_in_special_state() != 0) {
+    if (help_records[120].count == 0 && item_available[ITEM_HYDRO_PACK] != 0 && hero_is_in_special_state() != 0) {
         help_request(HELP_HYDRO_PACK_JETS, 120);
     }
     if (level_frame_counter <= 0)
         return;
     if (level_frame_counter & 0x7F)
         return;
-    if (help_records[0x50].count != 0)
+    if (help_records[80].count != 0)
         return;
     if (usage_stats_entry21_count != 0)
         return;
@@ -1140,7 +1141,7 @@ void scan_hero_input_sequences(void) {
             if (b == HERO_STATE_WRENCH_SLAM) {
                 s = 6;
             } else if (b == HERO_STATE_WRENCH_COMBO) {
-                s = g->attack_record + 0xC;
+                s = g->attack_record + WRENCH_ANIM_ATTACK;
             } else if (b == HERO_STATE_CROUCH_SWING) {
                 s = 4;
             }
@@ -1335,10 +1336,10 @@ void update_moby_pulsing_glow_effects(char *m) {
     c1 = truncate_float_to_s32(s2);
     c2 = truncate_float_to_s32(s * 52.0f);
     c3 = truncate_float_to_s32(s2);
-    col = (c3 + 0x4C) << 16;
+    col = (c3 + 76) << 16;
     col |= 0x80000000;
-    col |= (c2 + 0xA2) << 8;
-    col |= c1 + 0x44;
+    col |= (c2 + 162) << 8;
+    col |= c1 + 68;
     ((struct Moby *)m)->glow_color = col;
     if (((struct Moby *)m)->oclass == MOBY_CLASS_GIANT_CLANK) {
         moby_point_position(m, 6, v);
@@ -2175,7 +2176,7 @@ void pack_pose(int *joints, PackedPose *pose, unsigned char *model, int padding,
     for (joint = 1; joints[joint] >= 0; joint++) {
         value = pack_vector_s16(SPR_JOINT_TRANSLATION + (joints[joint] << 6), 1.0f);
         if ((value & PACKED_XYZ_MASK) !=
-            (pack_vector_s16(*(int *)(model + 0x18) + (joint << 4), 1.0f) & PACKED_XYZ_MASK)) {
+            (pack_vector_s16(*(int *)(model + 24) + (joint << 4), 1.0f) & PACKED_XYZ_MASK)) {
             *out = value & PACKED_XYZ_MASK;
             translation_count++;
             ((unsigned short *)out)[3] = joint;
@@ -2655,13 +2656,12 @@ void update_hero_idle_random_rotation_targets(void) {
                 q[2] = random_int_between(scale_ticks(40), scale_ticks(90));
             } else {
                 float old, nw;
-                ((Hero *)(g + i * 0x10))->idle_joint_rot[0].f[1] = random_float_between(-DEG(5), DEG(30));
-                old = ((Hero *)(g + i * 0x10))->idle_joint_rot[0].f[2];
+                ((Hero *)(g + i * 16))->idle_joint_rot[0].f[1] = random_float_between(-DEG(5), DEG(30));
+                old = ((Hero *)(g + i * 16))->idle_joint_rot[0].f[2];
                 nw = randf_sym(DEG(20), DEG(55));
-                ((Hero *)(g + i * 0x10))->idle_joint_rot[0].f[2] = nw;
+                ((Hero *)(g + i * 16))->idle_joint_rot[0].f[2] = nw;
                 if ((old <= 0 && nw <= 0) || (old >= 0 && nw >= 0))
-                    ((Hero *)(g + i * 0x10))->idle_joint_rot[0].f[2] =
-                        -((Hero *)(g + i * 0x10))->idle_joint_rot[0].f[2];
+                    ((Hero *)(g + i * 16))->idle_joint_rot[0].f[2] = -((Hero *)(g + i * 16))->idle_joint_rot[0].f[2];
                 q[i] = random_int_between(scale_ticks(35), scale_ticks(70));
             }
         }
@@ -2904,7 +2904,7 @@ void probe_hero_airborne_wall_contact(void) {
     v.f[1] = v.f[1] + d;
     if (probe_hero_ledge_edge_r(&v, &g->motion.rot.f[2]) != 0) {
         g->wall_jump_window = 0;
-        g->unk1F0 = t + 2;
+        g->ledge_ahead_timer = t + 2;
         return;
     }
     if (probe_hero_forward_collision_r(0, 0.3f, 1.0f) == 0) {

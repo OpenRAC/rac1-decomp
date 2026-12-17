@@ -5,6 +5,6 @@
 
 #include "common.h"
 
-extern int Hero_TryMoveState(int, int);
+extern int l16_HeroEnterMoveState(int, int);
 
 #endif /* OVERLAYS_L16_KALEBO3_HERO_IDLE_ANIMATION_H */

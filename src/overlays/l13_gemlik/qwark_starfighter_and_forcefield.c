@@ -2964,7 +2964,7 @@ void update_blarg_space_commando_damage_targeting_and_ground_motion(Moby *moby) 
                 vars->knock_back = kb;
                 vars->knock_min = 8.0f;
                 vars->knock_max = 15.0f;
-                InitKnockback(moby, vars->anim, fast_atan2(hit->unk_10.f[0], hit->unk_10.f[1]), 7, 1, 0);
+                InitKnockback(moby, vars->anim, fast_atan2(hit->push.f[0], hit->push.f[1]), 7, 1, 0);
                 vars->flash_time = 250;
             } break;
             case 1:
@@ -2978,7 +2978,7 @@ void update_blarg_space_commando_damage_targeting_and_ground_motion(Moby *moby) 
                 vars->knock_min = 9.0f;
                 vars->knock_back = kb;
                 vars->knock_max = 17.0f;
-                InitKnockback(moby, vars->anim, fast_atan2(hit->unk_10.f[0], hit->unk_10.f[1]), 8, 1, 0);
+                InitKnockback(moby, vars->anim, fast_atan2(hit->push.f[0], hit->push.f[1]), 8, 1, 0);
                 vars->flash_time = 250;
                 SetDeathBits(moby, 0, -1);
             } break;

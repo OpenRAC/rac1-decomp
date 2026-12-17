@@ -150,7 +150,7 @@ s32 update_menu_grid_selection(MenuScreen *grid) {
             } else if (entry->id == 24) {
                 if (noop_callback_p(24) != 0 && menu_system_C840.state == 3) {
                     next_columns = noop_callback_p(24);
-                    hero_C840.unk1FF5 = 1;
+                    hero_C840.refill_drones = 1;
                     total = hero_C840.ammo_capacity + next_columns;
                     if (total > 6) {
                         total = 6;

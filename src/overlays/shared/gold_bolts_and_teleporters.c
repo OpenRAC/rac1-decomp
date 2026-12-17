@@ -248,8 +248,8 @@ void rail_hero_motion_update(struct Moby *m) {
         FastVecAdd(&g_hero_r.motion.platform_delta, &g_hero_r.motion.platform_delta, &pull);
         g_hero_r.motion.platform_delta.f[3] = 0.0f;
         qcopy(&g_hero_r.motion.momentum, &g_hero_r.motion.platform_delta);
-        if (g_hero_r.unk1E0 < scale_ticks(30)) {
-            g_hero_r.unk1E0 = scale_ticks(30);
+        if (g_hero_r.rail_ride_timer < scale_ticks(30)) {
+            g_hero_r.rail_ride_timer = scale_ticks(30);
         }
     } else {
         FastVecScale(&g_hero_r.motion.momentum, &g_hero_r.motion.momentum,

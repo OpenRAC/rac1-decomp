@@ -3231,7 +3231,7 @@ void func_L03_002CA970_r(Moby *m) {
                 d->q.f1C = square_root(2.0f * (D_L03_00161960_2CA970) * (g_frame_time_sq_r * (80.0f)));
                 d->q.i24 = 9;
                 d->q.b3D = 0;
-                *(OvlQuad_2CA970 *)vec = *(OvlQuad_2CA970 *)&hit->unk_10;
+                *(OvlQuad_2CA970 *)vec = *(OvlQuad_2CA970 *)&hit->push;
                 HeadingFromVector_r(vec, &angle, &d->q.f18, &d->q.f1C);
                 if (FastDiffRots((*(float (*)[4]) & m->rot)[2], angle) < DEG(60)) {
                     (*(float (*)[4]) & m->rot)[2] = FastAddRots(angle, DEG(180));
@@ -3257,7 +3257,7 @@ void func_L03_002CA970_r(Moby *m) {
                 d->q.f1C = square_root(2.0f * (D_L03_00161960_2CA970) * (g_frame_time_sq_r * (80.0f)));
                 d->q.i24 = 9;
                 d->q.b3D = 0;
-                *(OvlQuad_2CA970 *)vec = *(OvlQuad_2CA970 *)&hit->unk_10;
+                *(OvlQuad_2CA970 *)vec = *(OvlQuad_2CA970 *)&hit->push;
                 HeadingFromVector_r(vec, &angle, &d->q.f18, &d->q.f1C);
                 InitKnockback_r(angle, m, (char *)d + 0x70, 5, 5, 0);
                 d->q.f50 = 6.0f;
@@ -3278,7 +3278,7 @@ void func_L03_002CA970_r(Moby *m) {
                 d->q.f1C = square_root(2.0f * (D_L03_00161960_2CA970) * (g_frame_time_sq_r * (80.0f)));
                 d->q.i24 = 9;
                 d->q.b3D = 0;
-                *(OvlQuad_2CA970 *)vec = *(OvlQuad_2CA970 *)&hit->unk_10;
+                *(OvlQuad_2CA970 *)vec = *(OvlQuad_2CA970 *)&hit->push;
                 HeadingFromVector_r(vec, &angle, &d->q.f18, &d->q.f1C);
                 InitKnockback_r(angle, m, (char *)d + 0x70, 6, 5, 2);
                 d->q.f50 = 5.0f;
@@ -3296,7 +3296,7 @@ void func_L03_002CA970_r(Moby *m) {
                 d->q.f1C = square_root(2.0f * (2.0f) * (g_frame_time_sq_r * (40.0f)));
                 d->q.i24 = 9;
                 d->q.b3D = 0;
-                *(OvlQuad_2CA970 *)vec = *(OvlQuad_2CA970 *)&hit->unk_10;
+                *(OvlQuad_2CA970 *)vec = *(OvlQuad_2CA970 *)&hit->push;
                 HeadingFromVector_r(vec, &angle, &d->q.f18, &d->q.f1C);
                 InitKnockback_r(angle, m, (char *)d + 0x70, 7, 5, 2);
                 d->q.f50 = 10.0f;

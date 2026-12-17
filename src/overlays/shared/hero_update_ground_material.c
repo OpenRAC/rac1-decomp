@@ -137,15 +137,15 @@ void hero_frame_update(void) {
         phase = phase + phase;
         phase = phase * DEG(180);
         pulse = FastSin(phase + -DEG(180));
-        red = truncate_float_to_s32(pulse * 20.0f) + 0x32;
-        green = truncate_float_to_s32(pulse * 70.0f) + 0xB4;
+        red = truncate_float_to_s32(pulse * 20.0f) + 50;
+        green = truncate_float_to_s32(pulse * 70.0f) + 180;
         blue_wave = truncate_float_to_s32(pulse * 10.0f);
         g_hero.moby->flags |= 0x10;
         if (red >= 0x100)
             red = 255;
         if (green >= 0x100)
             green = 255;
-        blue = blue_wave + 0x14;
+        blue = blue_wave + 20;
         if (g_hero.glow_pulse_level == 2) {
             color = (alpha << 24) | (blue << 16) | (((red + (int)((unsigned int)red >> 31)) >> 1) << 8) | green;
         } else {
@@ -195,7 +195,7 @@ void hero_frame_update(void) {
 
 extern void hero_frame_update(void);
 
-extern void update_hero_ledge_probe(void);
+extern void l01_check_ledge_grab(void);
 
 extern void update_hero_blink_and_gold_weapon_tint(void);
 
@@ -219,7 +219,7 @@ extern void dispatch_hero_animation_timed_events(void);
 extern void scan_hero_input_sequences(void);
 extern void update_hero_moby_probed_height_bounds(void);
 /* The hero's whole frame. Out of the map the screen fades to black and the hero starts again. */
-void update_hero_frame(void) {
+void l01_coordinate_hero_frame_update(void) {
     Hero *g = &g_hero;
     if (g->motion.pos.f[0] < 2.0f || g->motion.pos.f[1] < 2.0f || g->motion.pos.f[0] > 1022.0f ||
         g->motion.pos.f[1] > 1022.0f) {
@@ -239,7 +239,7 @@ void update_hero_frame(void) {
     advance_hero_animation();
     hero_update();
     update_hero_ground_material_effects();
-    update_hero_ledge_probe();
+    l01_check_ledge_grab();
     HeroL01_UpdateStateTransitions();
     if (g->vehicle_mode != 0) {
         return;
@@ -436,7 +436,7 @@ typedef struct {
 extern float g_frame_time_r3 __asm__("D_0015EE6C") MACRO_ADDR;
 /* the ledge probe of the hero: looks for an edge ahead to grab, and where it finds one stores the grab point and
    direction */
-void update_hero_ledge_probe(void) {
+void l01_check_ledge_grab(void) {
     float v0[4], v10[4], v20[4], v30[4], v40[4], v50[4], v60[4], v70[4];
     float down, fwd, up, top, drop, rise, back;
     float speed, ang, d;
@@ -610,7 +610,7 @@ extern int coll_line_r(void *from, void *to, int mask, void *ignore, int) __asm_
    Returns 1 when the hero (facing `*dir`) faces that wall within 65 degrees and the ledge edge is found within 2.4
    units along it. Constants live in locals because retail loads each one once.
    Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py: src/overlays/shared/ui/help/00226f10.c, FUN_L01_0022d838. */
-int test_hero_ledge_ahead(Vec4 *pos, f32 *dir) {
+int l01_probe_hero_ledge_edge(Vec4 *pos, f32 *dir) {
     Vec4 probe, top, low, wall, edge;
     f32 drop, fwd, up, reach;
     f32 ang, wall_yaw, d, step, top_margin, max_slope, one, five, half, inc, limit;
@@ -722,7 +722,7 @@ extern void HeroSetCollisionSize(void);
 extern void cancel_hero_item_animation(void);
 /* Makes the player somebody else than Ratchet: mode is HERO_AS_*, obj the moby to play as, and id the state to start
    in. obj takes the place of Ratchet's moby. */
-void enter_hero_vehicle_mode_and_set_moby(int mode, int id, char *obj) {
+void l01_enter_hero_vehicle_mode(int mode, int id, char *obj) {
     struct Hero *p;
     char *o;
     cancel_hero_item_animation();
@@ -754,8 +754,6 @@ void enter_hero_vehicle_mode_and_set_moby(int mode, int id, char *obj) {
         case 1:
             p->health.saved_hp = *(unsigned short *)&p->health.hp;
             p->health.hp = p->health.vehicle_mode_hp;
-            break;
-            p->vehicle_hp = 200;
             break;
     }
     l01_hero_set_state(id, 1);
@@ -838,7 +836,7 @@ s32 HeroL01_TryTakeHit(s32 arg) {
         return 0;
     }
     tbl = &l01_moby_hit_response_entries[m->hit_slot];
-    if (tbl->target != m) {
+    if (tbl->target != (char *)m) {
         return 0;
     }
     if ((tbl->flags ^ 1) & 1) {
@@ -853,13 +851,13 @@ s32 HeroL01_TryTakeHit(s32 arg) {
     }
     release_and_clear_hero_voice_slots();
     flag = 0;
-    if (tbl->unk_30 & 1) {
-        qcopy(&v, &tbl->unk_10);
-        if (tbl->unk_10.f[3] == 5627.9248046875f) {
+    if (tbl->has_push & 1) {
+        qcopy(&v, &tbl->push);
+        if (tbl->push.f[3] == HIT_PUSH_MARK) {
             flag = 1;
         }
     } else if (tbl->source != 0) {
-        FastVecSub(&v, &g_hero.motion.pos, tbl->source + 0x10);
+        FastVecSub(&v, &g_hero.motion.pos, &((Moby *)tbl->source)->pos);
     } else {
         v.f[0] = FastCos(FastAddRots(g_hero.motion.rot.f[2], DEG(180)));
         v.f[1] = FastSin(FastAddRots(g_hero.motion.rot.f[2], DEG(180)));
@@ -959,7 +957,7 @@ void HeroSetCollisionSize(void) {
         g_hero.capsule_bottom_target = 0.5f;
     } else if (g_hero.state.current == HERO_STATE_CROUCH) {
         g_hero.capsule_top_target = 0.35000002f;
-    } else if ((u32)(g_hero.state.control_mode - 0x11) < 2) {
+    } else if ((u32)(g_hero.state.control_mode - HERO_MODE_SWIM) < 2) {
         g_hero.capsule_top_target = 0.0f;
         g_hero.capsule_bottom_target = 0.0f;
     } else if (g_hero.state.current == HERO_STATE_SINK) {
@@ -1009,7 +1007,7 @@ void hero_speed_from_table(void) {
 extern u8 hero_pos[];
 /* Looks for a wall ahead and takes out the speed into it. Walls are steeper than 50 degrees, or of collision type 8
    or 12. */
-void clip_hero_horizontal_velocity(int flag) {
+void l01_clip_hero_velocity_against_probed_surfaces(int flag) {
     float s[4];
     float p[4];
     float t[4];
@@ -1091,7 +1089,7 @@ void clip_hero_horizontal_velocity(int flag) {
 extern void hero_get_collision_ray_endpoints_r(void *, void *, s32, f32, f32) __asm__("func_L00_00212D70");
 /*
    Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py: src/overlays/shared/ui_help_00226f10.c, FUN_L01_00232dc0. */
-void HeroGroundProbe(void) {
+void l01_update_hero_ground_contact_and_surface_slopes(void) {
     Vec4 probe_end, probe_start, work, foot_start, foot_end, foot_angles, foot_normal;
     f32 f;
     s32 r;
@@ -1270,7 +1268,7 @@ extern float frame_scale SDATA(frame_scale);
 
 /* Pushes the hero out of what they are in, 8 times at most. Returns 1 when that worked, and -1 when it moved them
    too far; try 15 (arg) then moves them by one radius that way. */
-int resolve_hero_position_with_collision_queries(int arg) {
+int l01_resolve_hero_current_position_collisions(int arg) {
     float v0[4];
     float v1[4];
     float v2[4];
@@ -1292,8 +1290,8 @@ int resolve_hero_position_with_collision_queries(int arg) {
     }
     if (g->state.control_mode != HERO_MODE_SWIM) {
         unsigned char c = g->gravity_mode;
-        if (c != 0 || g->unk1F8 != 0) {
-            if (c == 1 || g->unk1F8 != 0) {
+        if (c != 0 || g->ground_tilt_timer != 0) {
+            if (c == 1 || g->ground_tilt_timer != 0) {
                 add_hero_up_offset(v1, v1, 0.6f);
             } else {
                 add_hero_gravity_offset(v1, v1, -g->capsule_bottom);
@@ -1362,7 +1360,7 @@ int resolve_hero_position_with_collision_queries(int arg) {
 
 typedef int Q_14520 __attribute__((mode(TI)));
 /* Steers the velocity toward move_yaw and target_speed, by step at most. Turning back goes up to 3 times faster. */
-void air_accel(float step) {
+void l01_steer_hero_planar_velocity(float step) {
     Hero *g = &g_hero;
     float v[4];
     float w[4];
@@ -1460,7 +1458,7 @@ extern void update_hero_planar_distance_spring_motion_r(void) __asm__("func_L00_
 extern int cinematic_mode_s SDATA(novalis_game_mode); /* KEPT: the same variable, read through the gp here */
 /*
    Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py: src/overlays/shared/ui/help/00226f10.c, FUN_L01_0023c710. */
-void update_hero_timers_and_vehicle_transitions(void) {
+void l01_update_hero_timers_and_reach_state(void) {
     Vec4 sum;
     Vec4 d;
     struct Moby *m;
@@ -1477,14 +1475,14 @@ void update_hero_timers_and_vehicle_transitions(void) {
     g_hero.anim_seq_frames++;
     fast_dec_timer_r(&g_hero.move_lock_timer);
     fast_dec_timer_r(&g_hero.invulnerable_frames);
-    FastDecTimer(&g_hero.unk1B2);
+    FastDecTimer(&g_hero.item_select_unlock_timer);
     fast_dec_timer_r(&g_hero.long_jump_lockout);
     FastDecTimer(&g_hero.jump_lockout_timer);
-    FastDecTimer(&g_hero.unk1DE);
+    FastDecTimer(&g_hero.dive_lockout);
     fast_dec_timer_r(&g_hero.wall_jump_window);
-    FastDecTimer(&g_hero.unk1F0);
+    FastDecTimer(&g_hero.ledge_ahead_timer);
     FastDecTimer(&g_hero.ledge_probe_cooldown);
-    FastDecTimer(&g_hero.unk1C8);
+    FastDecTimer(&g_hero.rail_grab_lockout);
     FastDecTimer(&g_hero.rail_catch_grace);
     FastDecTimer(&g_hero.rail_grab_cooldown);
     FastDecTimer(&g_hero.grapple_lockout_timer);
@@ -1492,15 +1490,15 @@ void update_hero_timers_and_vehicle_transitions(void) {
     fast_dec_timer_r(&g_hero.item_release_timer);
     fast_dec_timer_r(&g_hero.jump_buffer_lockout);
     FastDecTimer(&g_hero.fidget_cooldown);
-    FastDecTimer(&g_hero.unk1E0);
+    FastDecTimer(&g_hero.rail_ride_timer);
     FastDecTimer(&g_hero.hurt_glow_timer);
     FastDecTimer(&g_hero.wall_push_timer);
     FastDecTimer(&g_hero.carried_timer);
     FastDecTimer(&g_hero.jump_lock_timer);
-    FastDecTimer(&g_hero.unk1DC);
-    FastDecTimer(&g_hero.unk1F6);
-    FastDecTimer(&g_hero.unk1DA);
-    FastDecTimer(&g_hero.unk1F8);
+    FastDecTimer(&g_hero.condition_anim_timer);
+    FastDecTimer(&g_hero.path_push_timer);
+    FastDecTimer(&g_hero.item_hold_up_timer);
+    FastDecTimer(&g_hero.ground_tilt_timer);
     if (!(g_controller_state_r.held & (PAD_L2 | PAD_L1))) {
         g_hero.unk1EC = 0;
     }
@@ -1534,8 +1532,7 @@ void update_hero_timers_and_vehicle_transitions(void) {
                 ((struct Moby *)g_hero.vehicle_mode3_moby)->glow_color = 0;
                 ((struct Moby *)g_hero.vehicle_mode3_moby)->spawn_frame = g_hero.moby->spawn_frame;
                 moby_build_matrix(g_hero.vehicle_mode3_moby);
-                enter_hero_vehicle_mode_and_set_moby(HERO_AS_HOLOGUISE, HERO_STATE_HOLOGUISE_IDLE,
-                                                     g_hero.vehicle_mode3_moby);
+                l01_enter_hero_vehicle_mode(HERO_AS_HOLOGUISE, HERO_STATE_HOLOGUISE_IDLE, g_hero.vehicle_mode3_moby);
             }
         }
     }
@@ -1553,8 +1550,8 @@ void update_hero_timers_and_vehicle_transitions(void) {
         for (i = 0; i < n8; i++) {
             n = g_hero.pos_history_index - i;
             {
-                s32 a = (n + 0x1F) % 32;
-                s32 b = (n + 0x1E) % 32;
+                s32 a = (n + 31) % 32;
+                s32 b = (n + 30) % 32;
                 FastVecSub(&d, &g_hero.pos_history[a], &g_hero.pos_history[b]);
             }
             FastVecAdd(&sum, &sum, &d);
@@ -1569,14 +1566,6 @@ void update_hero_timers_and_vehicle_transitions(void) {
 skip:
     update_hero_planar_distance_spring_motion_r();
     switch (g_hero.vehicle_mode) {
-        transform_hero_local_offset_to_world(&g_hero.motion.body_center, 0.0f, 0.0f, 0.4f);
-        g_hero.reach_distance = 2.125f;
-        g_hero.reach_height = 1.25f;
-        break;
-        transform_hero_local_offset_to_world(&g_hero.motion.body_center, 0.0f, 0.0f, 4.0f);
-        g_hero.reach_distance = 15.0f;
-        g_hero.reach_height = 3.0f;
-        break;
         default:
             transform_hero_local_offset_to_world(&g_hero.motion.body_center, 0.0f, 0.0f, 0.7f);
             if (item_available[ITEM_BOLT_GRABBER] != 0) {
@@ -1618,7 +1607,7 @@ extern int novalis_hero_run_step1_start_frame MACRO_ADDR;
 
 /* What the hero does when a move ends on the ground: crouch, run, stop, or stand still once they have been on the ground
    for a while. */
-void select_hero_locomotion_state(void) {
+void l01_update_hero_locomotion_state(void) {
     Hero *b;
     Hero *c;
     Hero *d;

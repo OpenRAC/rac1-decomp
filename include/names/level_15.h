@@ -3,8 +3,8 @@
 /* descriptive */
 #define update_enabled_item_tint_from_hero                                func_L15_00200D20
 #define restore_saved_hero_moby_and_clear_vehicle_mode                    func_L15_002092E0
-#define update_hero_timers_and_auxiliary_state                            func_L15_00216568
-#define set_hero_state_for_vehicle_mode                                   func_L15_0021B2C8
+#define l15_update_hero_timers_and_reach_state                            func_L15_00216568
+#define l15_set_hero_idle_state_for_vehicle_mode                          func_L15_0021B2C8
 #define sentrybot_update                                                  func_L15_00298BB8
 #define begin_sentrybot_turn_toward_heading                               func_L15_0029AA60
 #define begin_sentrybot_turn_toward_point                                 func_L15_0029AC48
@@ -34,11 +34,11 @@
 #define check_moby_target_angular_limits                                  func_L15_002F9AE8
 #define HelpL15_GetRecordValue                                            func_L15_001FED10
 #define update_hero_and_vehicle_mode_effects                              func_L15_001FFED0
-#define update_hero_bobbing_and_target_position                           func_L15_00200D70
+#define l15_apply_hero_vertical_oscillation                               func_L15_00200D70
 #define Hero_UpdateAimFlags                                               func_L15_00204AC0
-#define update_hero_smoothing_parameters                                  func_L15_00209A88
-#define adjust_hero_planar_velocity_from_probes                           func_L15_0020A960
-#define HeroL15_ResetMotionState                                          func_L15_0020ADD8
+#define l15_update_hero_collision_capsule_dimensions                      func_L15_00209A88
+#define l15_clip_hero_velocity_against_probed_surfaces                    func_L15_0020A960
+#define l15_update_hero_ground_contact_and_surface_slopes                 func_L15_0020ADD8
 #define Hero_UpdateStatePhysicsL15                                        func_L15_0020F460
 #define HeroQuartu_TrySetMoveState                                        func_L15_00217348
 #define HeroL15_UpdateStateTransitions                                    func_L15_0021D7A8
@@ -94,7 +94,7 @@
 #define is_hero_in_moby_follow_camera_region                              func_L15_002F99F8
 #define update_moby_follow_camera                                         func_L15_002F9D38
 #define dispatch_moby_follow_camera_update                                func_L15_002F9FF8
-#define process_hero_incoming_hit                                         func_L15_00209448
+#define l15_hero_check_damage                                             func_L15_00209448
 #define Sky_DrawLevel15                                                   func_L15_0022E3F8
 #define Moby67Update                                                      func_L15_0029C1D0
 #define draw_electric_water_countdown                                     func_L15_002D8BB0

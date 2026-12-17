@@ -1233,7 +1233,7 @@ void update_hud_item_selector_selection_and_visibility(Obj_38530 *p) {
                 usage_stats[20].last_time = scale_ticks(gameplay_event_frame_count) / 600;
             usage_stats[20].level_mask = usage_stats[20].level_mask | (1 << g_current_level_index) | 0x80000000;
             if (id == 24)
-                g_hero_r.unk1FF5 = 1;
+                g_hero_r.refill_drones = 1;
             else
                 g_hero_r.pending_item[0] = id;
             rr = &item_price_table_r[ri];

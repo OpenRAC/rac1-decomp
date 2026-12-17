@@ -2365,7 +2365,7 @@ void BlargTrooperUpdate(char *moby) {
                     data->unk_84 = c;
                     data->unk_8C = d;
                 }
-                *(u128_5BD0 *)st.w.p.v70 = *(u128_5BD0 *)&hit->unk_10;
+                *(u128_5BD0 *)st.w.p.v70 = *(u128_5BD0 *)&hit->push;
                 trooper_knockback_arc(st.w.p.v70, &ang, &data->target_dist, &data->unk_8C);
                 InitKnockback_v(ang, moby, &data->unk_70, 13, 1, 0);
                 data->hit_scale = 12.0f;
@@ -2385,7 +2385,7 @@ void BlargTrooperUpdate(char *moby) {
                 } else {
                     data->spring_rate = 2.0f / multiply_global_factor(15.0f);
                 }
-                *(u128_5BD0 *)st.w.p.v70 = *(u128_5BD0 *)&hit->unk_10;
+                *(u128_5BD0 *)st.w.p.v70 = *(u128_5BD0 *)&hit->push;
                 trooper_knockback_arc(st.w.p.v70, &ang2, &data->spring_rate, &one);
                 ((Moby *)moby)->rot.z = FastAddRots(DEG(180), ang2);
                 break;
@@ -2396,7 +2396,7 @@ void BlargTrooperUpdate(char *moby) {
                 MobyBlendAnimation(moby, (void *)12, 0, (void *)scale_ticks(5));
                 ((Moby *)moby)->state = 10;
                 data->spring_rate = 2.0f / multiply_global_factor(15.0f);
-                *(u128_5BD0 *)st.w.p.v70 = *(u128_5BD0 *)&hit->unk_10;
+                *(u128_5BD0 *)st.w.p.v70 = *(u128_5BD0 *)&hit->push;
                 trooper_knockback_arc(st.w.p.v70, &ang2, &data->spring_rate, &one);
                 ((Moby *)moby)->rot.z = FastAddRots(DEG(180), ang2);
                 break;

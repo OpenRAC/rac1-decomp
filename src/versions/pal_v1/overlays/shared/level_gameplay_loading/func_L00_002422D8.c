@@ -793,12 +793,12 @@ char *load_level_gameplay(int arg0) {
         level_rail_count = n;
         src = q + *(int *)(q + 4);
         size = *(int *)(q + 8);
-        level_rails = (Spline *)mem;
+        level_rails = (LevelRail *)mem;
         mem += n << 5;
         q += 16;
         mem = (char *)(((u32)mem + 0x3F) & 0xFFFFFFC0);
         if (n > 0) {
-            Spline *e = level_rails;
+            LevelRail *e = level_rails;
 
             i = n;
             do {

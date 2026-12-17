@@ -958,7 +958,7 @@ void drawbridge_update(Moby *m) {
             ApproachValue_r(&s->f6C, 1.0f, 1.0f / scale_ticks(20));
             blarg_fade_level = 1.0f - absolute_float(s->f6C);
             if (old < 0.0f && 0.0f <= s->f6C) {
-                enter_hero_idle_state_for_current_vehicle_mode();
+                l06_set_hero_idle_state_for_vehicle_mode();
                 jet_end_mount(3);
             } else if (1.0f <= s->f6C) {
                 m->state = 6;
@@ -3344,7 +3344,7 @@ void CallableLiftUpdate(Moby *moby) {
                         set_moby_and_links_to_states_4_and_5(level_mobys_q + (d->f60 << 8));
                         d->f84 = 0;
                         ((Moby *)level_mobys_q)[d->f6C].collision = 0;
-                        restore_hero_from_vehicle_mode();
+                        l06_exit_hero_vehicle_mode();
                         {
                             char *b = blarg_scene_points + (d->f7C << 7);
                             place_hero(b + 0x30, b + 0x70, HERO_STATE_IDLE, 1);
@@ -3371,7 +3371,7 @@ void CallableLiftUpdate(Moby *moby) {
                             char *b = blarg_scene_points + (d->f80 << 7);
                             place_hero(b + 0x30, b + 0x70, HERO_STATE_IDLE, 1);
                         }
-                        enter_hero_vehicle_mode_and_set_moby(1, 67, (int)(level_mobys_q + (d->f6C << 8)));
+                        l01_enter_hero_vehicle_mode(1, 67, (int)(level_mobys_q + (d->f6C << 8)));
                         request_music_track(2, 7);
                     } else if (d->f84 == 0) {
                         FadeToBlack(scale_ticks(16));

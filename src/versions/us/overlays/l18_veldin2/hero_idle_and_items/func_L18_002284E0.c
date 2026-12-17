@@ -1,6 +1,6 @@
 /* Puts the hero into a state: its mode, its camera, its speeds, and its animation when play_anim is set (2: also while
    a cutscene runs). Returns 0 when the state is refused, or when another one starts in its place. */
-int HeroL18_SetMoveState(int state, int play_anim) {
+int l18_HeroEnterMoveState(int state, int play_anim) {
     int old_step;
     Moby *moby;
     int item_select_was_blocked;
@@ -36,7 +36,7 @@ int HeroL18_SetMoveState(int state, int play_anim) {
         moby->collision_disable = 0;
         g_hero.tilt_disabled = 0;
         g_hero.item_select_blocked = 0;
-        g_hero.unk20B2 = 0;
+        g_hero.quick_drops = 0;
         g_hero.hide_item = 0;
         g_hero.glow_pulse_level = 0;
         clear_moby_transform_history(&g_hero.trail);
@@ -59,12 +59,12 @@ int HeroL18_SetMoveState(int state, int play_anim) {
             g_hero.idle_look_timer = random_int_between(scale_ticks(50), scale_ticks(100));
             clear_hero_idle_rotation_targets();
             if (g_hero.vehicle_mode != 0) {
-                set_hero_state_for_vehicle_mode();
+                l15_set_hero_idle_state_for_vehicle_mode();
                 return 1;
             }
             qcopy(&g_hero.motion.momentum, &g_hero.motion.resolved_velocity);
             if (g_hero.on_slip_ground != 0 && g_hero.frames_off_ground.s == 0) {
-                HeroL18_SetMoveState(HERO_STATE_SLIP, 1);
+                l18_HeroEnterMoveState(HERO_STATE_SLIP, 1);
                 return 0;
             }
             g_hero.rand_timer.range = 104;
@@ -342,7 +342,7 @@ int HeroL18_SetMoveState(int state, int play_anim) {
             }
             g_hero.rand_timer.range = 104;
             if (g_hero.on_slip_ground != 0 && g_hero.frames_off_ground.s == 0) {
-                HeroL18_SetMoveState(HERO_STATE_SLIP, 1);
+                l18_HeroEnterMoveState(HERO_STATE_SLIP, 1);
                 return 0;
             }
             if (g_hero.wading != 0 || g_hero.state.current == HERO_STATE_WADE) {
@@ -393,7 +393,7 @@ int HeroL18_SetMoveState(int state, int play_anim) {
                 if (g_hero.vehicle_mode == HERO_AS_HOLOGUISE) {
                     set_hero_animation(HOLOGUISE_ANIM_RUN, 0, scale_ticks(8));
                 } else if (g_hero.vehicle_mode == HERO_AS_CLANK) {
-                    set_hero_animation(CLANK_ANIM_RUN, 0, scale_ticks(8));
+                    set_hero_animation(CLANK_ANIM_WALK, 0, scale_ticks(8));
                 } else if (g_hero.vehicle_mode == 0) {
                     set_hero_animation(g_hero.state.step + HERO_ANIM_WALK,
                                        ((int *)&veldin2_hero_idle_anim_modes)[g_hero.state.step],
@@ -415,13 +415,13 @@ int HeroL18_SetMoveState(int state, int play_anim) {
             g_hero.camera_id = HERO_CAMERA_FOLLOW;
             qcopy(&g_hero.motion.momentum, &g_hero.motion.resolved_velocity);
             if (g_hero.on_slip_ground != 0 && g_hero.frames_off_ground.s == 0) {
-                HeroL18_SetMoveState(HERO_STATE_SLIP, 1);
+                l18_HeroEnterMoveState(HERO_STATE_SLIP, 1);
                 return 0;
             }
             if (try_start_hero_item_idle_animation())
                 return 0;
             if (HelpL15_GetRecordValue(0) == HERO_ANIM_IDLE_HURT) {
-                if (HeroL18_SetMoveState(HERO_STATE_IDLE, 0)) {
+                if (l18_HeroEnterMoveState(HERO_STATE_IDLE, 0)) {
                     set_hero_animation(HelpL15_GetRecordValue(0), 0, scale_ticks(18));
                 }
                 return 0;
@@ -457,7 +457,7 @@ int HeroL18_SetMoveState(int state, int play_anim) {
             if (g_frame_time * 7.0f < g_hero.ground_speed)
                 g_hero.ground_speed = g_frame_time * 7.0f;
             if (g_hero.on_slip_ground != 0 && g_hero.frames_off_ground.s == 0) {
-                HeroL18_SetMoveState(HERO_STATE_SLIP, 1);
+                l18_HeroEnterMoveState(HERO_STATE_SLIP, 1);
                 return 0;
             }
             g_hero.rand_timer.range = 104;
@@ -666,7 +666,7 @@ int HeroL18_SetMoveState(int state, int play_anim) {
             g_hero.stickless_decel = g_frame_time_sq * 7.0f;
             if (g_hero.state.current == HERO_STATE_FATAL_FALL) {
                 if (g_hero.vehicle_mode == 0) {
-                    g_hero.health.unk22B2 = allocate_hero_voice_for_entry(23, 32);
+                    g_hero.health.fall_voice_slot = allocate_hero_voice_for_entry(23, 32);
                 }
                 g_hero.pivot_rot_x_target = randf_sym(g_frame_time * DEG(180), g_frame_time * DEG(250));
                 g_hero.fatal_fall_tumble_target_y = randf_sym(g_frame_time * DEG(180), g_frame_time * DEG(250));

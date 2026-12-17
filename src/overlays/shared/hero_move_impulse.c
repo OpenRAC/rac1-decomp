@@ -32,7 +32,7 @@ extern ItemDef hoven_item_defs[] NOT_SDA;
 
 /* The animation for standing still: hurt, on ice, with the item in use (only when a is set), or 0 for the normal
    one. */
-int hero_get_gadget_anim_id(int a) {
+int l12_hero_idle_sequence(int a) {
     Hero *g = &g_hero;
     int c = g->vehicle_mode;
     if (c == HERO_AS_HOLOGUISE) {
@@ -75,11 +75,11 @@ extern void stick_target_v(int, float) __asm__("func_L00_00211F80");
 extern int g_current_level_index MACRO_ADDR;
 
 extern int allocate_hero_voice_for_entry(int, int);
-/* Per-state horizontal velocity and turn updates for the hero's movement states: hero_update_hop_movement
+/* Per-state horizontal velocity and turn updates for the hero's movement states: l12_hero_move_state_velocity
  * (help_002284A8.c, adapted from Lombyte's project (GPL-3.0), FUN_L12_00235c08) instruction for instruction, plus the
  * state 0x4C arm. Lombyte's own version is FUN_L00_00214658.
    Adapted from Lombyte's project (GPL-3.0) for PAL: src/overlays/shared/ui_help_00227f10.c, FUN_L12_00235c08. */
-void hero_update_hop_movement(void) {
+void l12_hero_move_state_velocity(void) {
     Vec4 push;
     f32 yaw;
     f32 speed;

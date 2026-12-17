@@ -370,7 +370,7 @@ void hoverboard_update(unsigned char *moby) {
                     if (grp != 21)
                         if (grp != 22) {
                             player->hoverboard_moby = moby;
-                            ((int (*)(int, int))Hero_TryMoveStateL05)(107, 1);
+                            ((int (*)(int, int))l05_HeroEnterMoveState)(107, 1);
                             if (data->keep_place == 0) {
                                 qcopy(&data->home_pos, &((struct Moby *)moby)->pos);
                             }

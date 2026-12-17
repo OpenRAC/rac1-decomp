@@ -2603,7 +2603,7 @@ void swingshot_update(Moby *m) {
                         m->state = 6;
                     } else {
                         Moby_PlaySound_r(2, 0, m);
-                        if (((Hero *)g_hero_r5)->unk978)
+                        if (((Hero *)g_hero_r5)->grapple_swings)
                             HeroEnterMoveState(HERO_STATE_CONSTRAIN_TO_TARGET_RADIUS, 1);
                         else
                             HeroEnterMoveState(HERO_STATE_APPROACH_TARGET_MOBY, 1);

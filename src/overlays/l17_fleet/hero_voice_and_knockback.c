@@ -17,6 +17,16 @@
 #include "overlays/l17_fleet/hero_idle_and_items.h"
 #include "overlays/shared/moby_ground_collision.h"
 #include "game/moby/mobyutil.h"
+#include "enums/item_id.h"
+#include "structs/target_info.h"
+#include "structs/moby_anim.h"
+#include "structs/camera.h"
+#include "structs/item_def.h"
+#include "structs/pad.h"
+#include "structs/collision.h"
+#include "structs/hero_views.h"
+#include "structs/hero_speed_step.h"
+#include "enums/ground_type.h"
 
 extern Hero g_hero;
 typedef struct {
@@ -27,7 +37,7 @@ typedef struct {
 extern Rec fleet_item_defs[];
 
 /* Returns the current help record's value, 0x54 or 0x6E in two special states, or 0 when no record applies. */
-int select_hero_help_value(int a) {
+int l17_hero_idle_sequence(int a) {
     struct Hero *g = &g_hero;
     switch (g->vehicle_mode) {
         case 1:
@@ -61,7 +71,6 @@ int select_hero_help_value(int a) {
         return fleet_item_defs[i].v;
     }
 }
-typedef int Q_8 __attribute__((mode(TI)));
 extern s32 fleet_game_mode MACRO_ADDR;
 extern struct HitMessage l17_moby_hit_response_entries[];
 extern s32 g_current_level_index MACRO_ADDR;
@@ -71,8 +80,8 @@ extern f32 g_frame_time MACRO_ADDR;
 extern u8 hero_velocity[];
 
 /* Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py: src/overlays/l17/ui_help_002020a8.c, FUN_L17_0020dbe8. */
-s32 HeroL17_TryTakeHit(s32 arg) {
-    u8 *m;
+s32 l17_hero_check_damage(s32 arg) {
+    Moby *m;
     struct HitMessage *tbl;
     struct Moby *mob;
     s32 flag;
@@ -96,12 +105,12 @@ s32 HeroL17_TryTakeHit(s32 arg) {
         return 0;
     }
     g_hero.damage_source_moby = 0;
-    m = (u8 *)g_hero.moby;
-    if (m[0xA4] == 255) {
+    m = g_hero.moby;
+    if (m->hit_slot == 255) {
         return 0;
     }
-    tbl = &l17_moby_hit_response_entries[m[0xA4]];
-    if (tbl->target != m) {
+    tbl = &l17_moby_hit_response_entries[m->hit_slot];
+    if (tbl->target != (char *)m) {
         return 0;
     }
     if ((tbl->flags ^ 1) & 1) {
@@ -111,7 +120,7 @@ s32 HeroL17_TryTakeHit(s32 arg) {
     g_hero.damage_source_moby = (struct Moby *)tbl->source;
     hero_hit_count++;
     if (g_hero.state.control_mode == HERO_MODE_GRIND) {
-        g_hero.unk5BE = 1;
+        g_hero.grind_hit = 1;
         return 0;
     }
     if (arg == 0) {
@@ -119,13 +128,13 @@ s32 HeroL17_TryTakeHit(s32 arg) {
     }
     release_and_clear_hero_voice_slots();
     flag = 0;
-    if (tbl->unk_30 & 1) {
-        qcopy(&v, &tbl->unk_10);
-        if (*(f32 *)((u8 *)tbl + 0x1C) == 5627.9248046875f) {
+    if (tbl->has_push & 1) {
+        qcopy(&v, &tbl->push);
+        if (tbl->push.f[3] == HIT_PUSH_MARK) {
             flag = 1;
         }
     } else if (tbl->source != 0) {
-        FastVecSub(&v, (u8 *)&g_hero + 0x80, tbl->source + 0x10);
+        FastVecSub(&v, &g_hero.motion.pos, &((Moby *)tbl->source)->pos);
     } else {
         v.f[0] = FastCos(FastAddRots(g_hero.motion.rot.f[2], DEG(180)));
         v.f[1] = FastSin(FastAddRots(g_hero.motion.rot.f[2], DEG(180)));
@@ -137,11 +146,11 @@ s32 HeroL17_TryTakeHit(s32 arg) {
             if (mob != 0 && (mob->oclass == 1259 || mob->oclass == 1368)) {
                 id = 128;
             call_ret:
-                HeroL17_SetMoveState(id, 1);
+                l17_HeroEnterMoveState(id, 1);
                 return 1;
             }
             if (g_hero.state.control_mode == HERO_MODE_HOVERBOARD) {
-                HeroL17_SetMoveState(HERO_STATE_HOVERBOARD_CRASH, 1);
+                l17_HeroEnterMoveState(HERO_STATE_HOVERBOARD_CRASH, 1);
                 g_hero.motion.resolved_velocity_z.f[2] = g_frame_time * 7.0f;
                 return 1;
             }
@@ -151,7 +160,7 @@ s32 HeroL17_TryTakeHit(s32 arg) {
                     id = 130;
                     goto call_ret;
                 }
-                HeroL17_SetMoveState(HERO_STATE_WATER_SURFACE_HURT, 1);
+                l17_HeroEnterMoveState(HERO_STATE_WATER_SURFACE_HURT, 1);
             } else if (g_hero.state.control_mode == HERO_MODE_SWIM) {
                 mob = (struct Moby *)((u8 *)g_hero.damage_source_moby);
                 if (mob != 0 && mob->oclass == 655) {
@@ -164,7 +173,7 @@ s32 HeroL17_TryTakeHit(s32 arg) {
                         allocate_hero_voice_for_entry(28, 0);
                     }
                 }
-                HeroL17_SetMoveState(HERO_STATE_SWIM_HURT, 1);
+                l17_HeroEnterMoveState(HERO_STATE_SWIM_HURT, 1);
             } else if (g_hero.state.control_mode == HERO_MODE_LEDGE) {
                 mob = (struct Moby *)((u8 *)g_hero.damage_source_moby);
                 if (mob != 0) {
@@ -173,9 +182,9 @@ s32 HeroL17_TryTakeHit(s32 arg) {
                         goto call_ret;
                     }
                 }
-                HeroL17_SetMoveState(HERO_STATE_HURT, 1);
+                l17_HeroEnterMoveState(HERO_STATE_HURT, 1);
             } else {
-                HeroL17_SetMoveState(HERO_STATE_HURT, 1);
+                l17_HeroEnterMoveState(HERO_STATE_HURT, 1);
             }
             e = g_frame_time;
             a = e * 5.7f;
@@ -190,11 +199,11 @@ s32 HeroL17_TryTakeHit(s32 arg) {
             }
             break;
         case 1:
-            HeroL17_SetMoveState(HERO_STATE_CLANK_HURT, 1);
+            l17_HeroEnterMoveState(HERO_STATE_CLANK_HURT, 1);
             hero_knockback(&v, flag, g_frame_time * 5.0f, g_frame_time * 3.0f);
             break;
         case 3:
-            HeroL17_SetMoveState(HERO_STATE_HOLOGUISE_HURT, 1);
+            l17_HeroEnterMoveState(HERO_STATE_HOLOGUISE_HURT, 1);
             hero_knockback(&v, flag, g_frame_time * 5.0f, g_frame_time * 2.4f);
             break;
     }
@@ -207,65 +216,72 @@ extern float frame_scale MACRO_ADDR;
 extern float g_frame_scale_sq MACRO_ADDR;
 extern float g_frame_time MACRO_ADDR;
 
-/* Per-frame easing of the camera blend parameters at the shared global block, by mode. */
-void update_hero_smoothing(void) {
-    struct Hero *a = &g_hero;
-    struct Hero *b;
-    struct Hero *c;
-    char *g;
+/* Picks the size of the hero's collision capsule for the vehicle and the state, and eases it there. */
+void l17_update_hero_collision_capsule_dimensions(void) {
+    Hero *g = &g_hero;
+    Hero *h;
+    Hero *k;
+    Hero *t;
     float *p;
+    int v;
+    int w;
 
-    switch (a->vehicle_mode) {
+    switch (g->vehicle_mode) {
         case 0:
-            a->capsule_top_target = 0.8f;
-            a->capsule_bottom_target = 0.7f;
-            a->capsule_radius_target = 0.45f;
+            g->capsule_top_target = 0.8f;
+            g->capsule_bottom_target = 0.7f;
+            g->capsule_radius_target = 0.45f;
             break;
         case 1:
-            a->capsule_top_target = 0.59999996f;
-            a->capsule_bottom_target = 0.45000002f;
-            a->capsule_radius_target = 0.3f;
+            g->capsule_top_target = 0.59999996f;
+            g->capsule_bottom_target = 0.45000002f;
+            g->capsule_radius_target = 0.3f;
             break;
         case 3:
-            a->capsule_top_target = 0.8f;
-            a->capsule_bottom_target = 0.6f;
-            a->capsule_radius_target = 0.45f;
+            g->capsule_top_target = 0.8f;
+            g->capsule_bottom_target = 0.6f;
+            g->capsule_radius_target = 0.45f;
             break;
     }
-    b = &g_hero;
-    if (b->state.control_mode == HERO_MODE_JUMP) {
-        if (b->state_timer > b->takeoff_frame) {
-            if (b->past_jump_apex == 0) {
-                b->capsule_bottom_target = b->jump_capsule_bottom;
+    h = &g_hero;
+    v = h->state.control_mode;
+    if (v == HERO_MODE_JUMP) {
+        if (h->state_timer > h->takeoff_frame) {
+            if (h->past_jump_apex == 0) {
+                h->capsule_bottom_target = h->jump_capsule_bottom;
             }
         }
-    } else if (b->state.current == HERO_STATE_FALL) {
-        b->capsule_bottom_target = 0.5f;
-    } else if (b->state.current == HERO_STATE_CROUCH) {
-        b->capsule_top_target = 0.35000002f;
-    } else if ((unsigned)(b->state.control_mode - 0x11) < 2) {
-        *(int *)&b->capsule_top_target = 0;
-        *(int *)&b->capsule_bottom_target = 0;
-    } else if (b->on_ice_ground != 0 && b->grounded_frames != 0) {
-        b->capsule_top_target = 0.8f;
-        b->capsule_bottom_target = 0.9f;
     } else {
-        struct Hero *q = &g_hero;
-        if (q->state.current == HERO_STATE_SINK) {
-            q->capsule_radius_target = 0.8f;
+        w = h->state.current;
+        if (w == HERO_STATE_FALL) {
+            h->capsule_bottom_target = 0.5f;
+        } else if (w == HERO_STATE_CROUCH) {
+            h->capsule_top_target = 0.35000002f;
+        } else if (v == HERO_MODE_SWIM || v == HERO_MODE_WATER_SURFACE) {
+            *(int *)&h->capsule_top_target = 0;
+            *(int *)&h->capsule_bottom_target = 0;
+        } else if (h->on_ice_ground != 0 && h->grounded_frames != 0) {
+            h->capsule_top_target = 0.8f;
+            h->capsule_bottom_target = 0.9f;
+        } else {
+            struct Hero *m = &g_hero;
+            if (m->state.current == HERO_STATE_SINK) {
+                m->capsule_radius_target = 0.8f;
+            }
         }
     }
-    c = &g_hero;
-    if (c->wall_hit != 0 && c->state.prev_control_mode != HERO_MODE_WATER_SURFACE &&
-        c->state.control_mode != HERO_MODE_SWIM && c->base_condition == 0) {
-        float d = vec_distance_xy(&c->wall_contact_point, &c->motion.pos);
-        if (!(c->capsule_radius * 0.5f < d)) {
+    k = &g_hero;
+    if (k->wall_hit != 0 && k->state.prev_control_mode != HERO_MODE_WATER_SURFACE &&
+        k->state.control_mode != HERO_MODE_SWIM && k->base_condition == 0) {
+        float f = vec_distance_xy(&k->wall_contact_point, &k->motion);
+        if (!(k->capsule_radius * 0.5f < f)) {
             return;
         }
     }
-    p = (float *)(&g_hero.capsule_top);
-    g = (char *)p - 0x220;
-    ApproachValue(p, *(float *)(g + 0x228), frame_scale * 0.02f);
-    ApproachValue(p + 1, *(float *)(g + 0x22C), frame_scale * 0.02f);
-    Spring(p + 5, p + 6, *(float *)(g + 0x230), g_frame_scale_sq * 0.02f, g_frame_scale_sq * 0.3f, g_frame_time * 4.0f);
+    p = &g_hero.capsule_top;
+    t = &g_hero;
+    ApproachValue(p, t->capsule_top_target, frame_scale * 0.02f);
+    ApproachValue(p + 1, t->capsule_bottom_target, frame_scale * 0.02f);
+    Spring(p + 5, p + 6, t->capsule_radius_target, g_frame_scale_sq * 0.02f, g_frame_scale_sq * 0.3f,
+           g_frame_time * 4.0f);
 }

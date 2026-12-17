@@ -2193,7 +2193,7 @@ void handle_sharkigator_hit(char *m, char *x, float *hp) {
             case 6:
             case 7:
             case 8:
-                start_sharkigator_hit_knockback(m, x + 0x70, &info->unk_10);
+                start_sharkigator_hit_knockback(m, x + 0x70, &info->push);
                 ((Moby *)m)->state = 12;
                 break;
             case 9:
@@ -2210,7 +2210,7 @@ void handle_sharkigator_hit(char *m, char *x, float *hp) {
             if (*hp <= info->damage) {
                 *hp = 0.0f;
                 ((Moby *)m)->flags &= 0xEFFF;
-                start_sharkigator_death_knockback(m, x + 0x70, &info->unk_10);
+                start_sharkigator_death_knockback(m, x + 0x70, &info->push);
                 SetDeathBits(m, 0, -1);
                 x[0x67] = 120;
                 RerollEffectCounter(m, (short *)(x + 0x60));

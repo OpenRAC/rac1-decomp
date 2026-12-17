@@ -3911,7 +3911,7 @@ void update_chomper_hit_reaction_and_target(void *chomper_instance) {
         pursuit_data->pending = 0;
         pursuit_data->timer = g_frame_time * 2.0f;
         chomper_moby->flags &= ~0x1000;
-        *(u128 *)scratch = *(u128 *)&hit->unk_10;
+        *(u128 *)scratch = *(u128 *)&hit->push;
         trooper_knockback_arc(scratch, scratch + 4, &pursuit_data->jump_speed, &pursuit_data->turn_speed);
         InitKnockback_v(chomper_moby, pursuit_data->knock, 5, 1, 0, scratch[4]);
         pursuit_data->f170 = 8.0f;

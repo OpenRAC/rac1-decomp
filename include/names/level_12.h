@@ -22,9 +22,9 @@
 #define homing_mine_spawner_update                                                 func_L12_00308C20
 #define BreakableUpdate                                                            func_L12_0030CAA8
 #define update_hero_ground_material_flags                                          func_L12_0022E428
-#define update_hero_smoothing_targets_and_values                                   func_L12_00233130
-#define Hero_ProbeGround                                                           func_L12_00234498
-#define hero_update_hop_movement                                                   func_L12_00236270
+#define l12_update_hero_collision_capsule_dimensions                               func_L12_00233130
+#define l12_update_hero_ground_contact_and_surface_slopes                          func_L12_00234498
+#define l12_hero_move_state_velocity                                               func_L12_00236270
 #define Hero_UpdateStatePhysicsL12                                                 func_L12_00238FF0
 #define HeroL12_SetMoveState                                                       func_L12_002407C0
 #define DrawSkyL12                                                                 func_L12_00257060
@@ -75,7 +75,7 @@
 #define clip_volume_scene_trigger_update                                           func_L12_0030A7A8
 #define draw_hoven_scrolling_texture_layers                                        func_L12_0030D248
 #define scrolling_texture_layers_update                                            func_L12_0030D3D0
-#define hero_get_gadget_anim_id                                                    func_L12_002284A8
+#define l12_hero_idle_sequence                                                     func_L12_002284A8
 #define HeroL12_UpdateStateTransitions                                             func_L12_00246938
 #define apply_linked_moby_relative_transforms                                      func_L12_0027C368
 #define process_hoven_anklebiter_suck_cannon_suction                               func_L12_002E29C8

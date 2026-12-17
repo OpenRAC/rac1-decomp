@@ -130,7 +130,7 @@ extern int hero_slot3_mode_3_selected MACRO_ADDR;
    Grindboots on a rail, the O2 Mask and Hydro-Pack in water), the old item back after that, the Hologuise, and then
    pending_item, which the menus set. In saved_item and pending_item ITEM_TAKE_OFF stands for an empty slot. The old
    moby is put away first; hero_update_items does the rest. */
-void apply_hero_item_slot_selection(int i) {
+void l05_hero_switch_item(int i) {
     int changed;
     int flag6;
     int flag4;
@@ -324,7 +324,7 @@ void apply_hero_item_slot_selection(int i) {
         Hero *g = &g_hero;
         int *s;
         int *sb;
-        if (g->unk1FF5 != 0) {
+        if (g->refill_drones != 0) {
             replenish_hero_drones();
             g->pending_item[i] = 0;
         }
@@ -466,7 +466,7 @@ void update_hero_movement_and_collision_probes(void) {
     float offset;
     int hit;
     if (g_hero.tilt_disabled == 0) {
-        integrate_hero_motion_with_collisions();
+        l05_apply_hero_motion_and_resolve_collisions();
     }
     if (rilgar_frame_count_r % 3 == 0) {
         g_hero.wall_probe_distance = 4.0f;
@@ -533,7 +533,7 @@ extern short rilgar_frame_count;
    is deeper than 0.8, or are 0.8 under it, or 0.7 in state 18. Now and then it also looks at the ground under the
    hero: with collision type 0 there and no ground right below that, they start to swim (assumed: water with no
    surface). Not on the hoverboard, nor while they drown or crash with it. */
-int try_apply_hero_water_and_ground_transitions(void) {
+int l05_try_enter_hero_water_state(void) {
     struct Hero *g = &g_hero;
     int ret;
     int k = g->state.control_mode;
@@ -617,12 +617,12 @@ int try_apply_hero_water_and_ground_transitions(void) {
         a[2] = rilgar_coll_hit.point.f[2] - 0.01f;
         if (coll_line(a, b, 2, (int)p->moby, 0) != 0)
             goto done;
-        Hero_TryMoveStateL05(HERO_STATE_SWIM_IDLE, 1);
+        l05_HeroEnterMoveState(HERO_STATE_SWIM_IDLE, 1);
         return 1;
     }
 done:
     if (ret) {
-        Hero_TryMoveStateL05(HERO_STATE_WATER_SURFACE_ENTRY, 1);
+        l05_HeroEnterMoveState(HERO_STATE_WATER_SURFACE_ENTRY, 1);
         allocate_hero_voice_for_entry(3, 0);
     }
     return ret;
@@ -711,13 +711,13 @@ int process_hero_primary_item_input(void) {
                         launch_hero_wrench();
                         break;
                     }
-                    Hero_TryMoveStateL05(HERO_STATE_CROUCH_SWING, 1);
+                    l05_HeroEnterMoveState(HERO_STATE_CROUCH_SWING, 1);
                     break;
                 }
                 if (g_hero.magnet_mode == 1) {
-                    Hero_TryMoveStateL05(HERO_STATE_MAGNET_ATTACK, 1);
+                    l05_HeroEnterMoveState(HERO_STATE_MAGNET_ATTACK, 1);
                 } else {
-                    Hero_TryMoveStateL05(HERO_STATE_WRENCH_COMBO, 1);
+                    l05_HeroEnterMoveState(HERO_STATE_WRENCH_COMBO, 1);
                 }
                 break;
             }
@@ -742,13 +742,13 @@ int process_hero_primary_item_input(void) {
                     if ((g_hero.past_jump_apex == 0 && g_hero.ground_distance > 0.1f) ||
                         (g_hero.past_jump_apex != 0 && g_hero.ground_distance > 0.57f) ||
                         (g_hero.state.current == HERO_STATE_PACK_GLIDE && g_hero.ground_distance > 0.57f)) {
-                        Hero_TryMoveStateL05(HERO_STATE_WRENCH_SLAM, 1);
+                        l05_HeroEnterMoveState(HERO_STATE_WRENCH_SLAM, 1);
                         break;
                     }
                     if (g_hero.on_slip_ground != 0) {
                         break;
                     }
-                    Hero_TryMoveStateL05(HERO_STATE_WRENCH_COMBO, 1);
+                    l05_HeroEnterMoveState(HERO_STATE_WRENCH_COMBO, 1);
                     break;
                 }
             }
@@ -764,7 +764,7 @@ int process_hero_primary_item_input(void) {
                         if (g_hero.anim_frame >= (float)rec->next_frame &&
                             (g_controller_state.held & (PAD_R2 | PAD_R1)) &&
                             pad_pressed_within(mask, scale_ticks(15), 0)) {
-                            Hero_TryMoveStateL05(HERO_STATE_CROUCH_SWING, 1);
+                            l05_HeroEnterMoveState(HERO_STATE_CROUCH_SWING, 1);
                             break;
                         }
                     }
@@ -790,13 +790,13 @@ int process_hero_primary_item_input(void) {
                     break;
                 }
                 if (g_controller_state.held & (PAD_R2 | PAD_R1)) {
-                    Hero_TryMoveStateL05(HERO_STATE_CROUCH_SWING, 1);
+                    l05_HeroEnterMoveState(HERO_STATE_CROUCH_SWING, 1);
                     break;
                 }
                 if (g_hero.magnet_mode == 1) {
-                    Hero_TryMoveStateL05(HERO_STATE_MAGNET_ATTACK, 1);
+                    l05_HeroEnterMoveState(HERO_STATE_MAGNET_ATTACK, 1);
                 } else {
-                    Hero_TryMoveStateL05(HERO_STATE_WRENCH_COMBO, 1);
+                    l05_HeroEnterMoveState(HERO_STATE_WRENCH_COMBO, 1);
                 }
             }
             break;
@@ -824,12 +824,12 @@ int process_hero_primary_item_input(void) {
                         }
                         if (g_hero.swing_target_in_sight != 0 && g_hero.grapple_lockout_timer == 0 &&
                             g_hero.state.current != HERO_STATE_GRAPPLE_SWING_ENTRY) {
-                            Hero_TryMoveStateL05(HERO_STATE_GRAPPLE_SWING_ENTRY, 1);
+                            l05_HeroEnterMoveState(HERO_STATE_GRAPPLE_SWING_ENTRY, 1);
                             break;
                         }
                     }
                     if (g_hero.grapple_target_in_sight != 0 && g_hero.grapple_lockout_timer == 0) {
-                        Hero_TryMoveStateL05(HERO_STATE_GRAPPLE_TARGET_ENTRY, 1);
+                        l05_HeroEnterMoveState(HERO_STATE_GRAPPLE_TARGET_ENTRY, 1);
                     }
                 }
             }
@@ -918,7 +918,7 @@ int process_hero_primary_item_input(void) {
                         if (g_hero.state.control_mode == HERO_MODE_CROUCH ||
                             g_hero.state.control_mode == HERO_MODE_IDLE || g_hero.state.current == HERO_STATE_STOP ||
                             (g_hero.state.control_mode == HERO_MODE_RUN && g_hero.stick_magnitude < 0.7f)) {
-                            Hero_TryMoveStateL05(HERO_STATE_THROW, 1);
+                            l05_HeroEnterMoveState(HERO_STATE_THROW, 1);
                         } else {
                             start_equipped_item_animation();
                         }
@@ -939,7 +939,7 @@ int process_hero_primary_item_input(void) {
 
                     if (pad_pressed_within(mask, t <= n ? t : n, &out2)) {
                         if (((Moby *)g_hero.items[0].moby) != 0) {
-                            Hero_TryMoveStateL05(HERO_STATE_HELD_ITEM_ATTACK, 1);
+                            l05_HeroEnterMoveState(HERO_STATE_HELD_ITEM_ATTACK, 1);
                             if (((Moby *)g_hero.items[0].moby) != 0) {
                                 Moby_PlaySound(0, 0, (int)((Moby *)g_hero.items[0].moby));
                             }
@@ -1048,7 +1048,7 @@ int process_hero_primary_item_input(void) {
                     ((g_hero.state.control_mode == HERO_MODE_FALL || g_hero.state.control_mode == HERO_MODE_JUMP) &&
                      g_hero.grounded_frames != 0)) {
                     if ((g_controller_state.held & PAD_R1) && (g_controller_state.pressed & PAD_R1)) {
-                        Hero_TryMoveStateL05(HERO_STATE_THRUSTER_HOVER, 1);
+                        l05_HeroEnterMoveState(HERO_STATE_THRUSTER_HOVER, 1);
                     }
                 }
             }
@@ -1139,7 +1139,7 @@ void update_hero_hoverboard_trick_animations(void) {
     }
 }
 
-extern void apply_hero_item_slot_selection(int);
+extern void l05_hero_switch_item(int);
 
 #define HERO ((struct Hero *)VIA_BASE(g_hero))
 
@@ -1232,7 +1232,7 @@ void process_hero_race_object_interactions(void) {
                     if (g->items[0].item_id != ITEM_DEVASTATOR_36) {
                         g->pending_item[0] = ITEM_DEVASTATOR_36;
                         g->item_use_locked = 0;
-                        apply_hero_item_slot_selection(0);
+                        l05_hero_switch_item(0);
                         g->item_use_locked = 1;
                     }
                     g->race_ammo++;
@@ -1712,10 +1712,10 @@ int update_hero_hoverboard_crash(void) {
     if (!(FastDiffRots(fast_atan2(g->motion.velocity.f[0], g->motion.velocity.f[1]), g->wall_hit_yaw) < DEG(45)))
         goto no_wall;
     if (g->ground_distance < 1.0f) {
-        Hero_TryMoveStateL05(HERO_STATE_HOVERBOARD_WALL_HIT, 1);
+        l05_HeroEnterMoveState(HERO_STATE_HOVERBOARD_WALL_HIT, 1);
         return 1;
     }
-    Hero_TryMoveStateL05(HERO_STATE_HOVERBOARD_CRASH, 1);
+    l05_HeroEnterMoveState(HERO_STATE_HOVERBOARD_CRASH, 1);
     return 1;
 
     /* Hit something with the board, or fell too low. */
@@ -1723,7 +1723,7 @@ no_wall:
     if (g_hero.wall_hit != 0) {
         f20 = vector_length_xy(g_hero.motion.displacement.f);
         if (f20 < vector_length_xy(g_hero.motion.velocity.f) * 0.25f) {
-            Hero_TryMoveStateL05(HERO_STATE_HOVERBOARD_CRASH, 1);
+            l05_HeroEnterMoveState(HERO_STATE_HOVERBOARD_CRASH, 1);
             return 1;
         }
     }
@@ -1731,19 +1731,19 @@ no_wall:
     if (ee == LEVEL_RILGAR) {
         if (g_hero.motion.pos.f[2] < 61.4f) {
             g_hero.board_floor_z = 61.4f;
-            Hero_TryMoveStateL05(HERO_STATE_HOVERBOARD_SPLASH, 1);
+            l05_HeroEnterMoveState(HERO_STATE_HOVERBOARD_SPLASH, 1);
             return 1;
         }
     }
     if (ee == LEVEL_KALEBO3) {
         if (g_hero.motion.pos.f[2] < 76.0f) {
             g_hero.board_floor_z = 76.0f;
-            Hero_TryMoveStateL05(HERO_STATE_HOVERBOARD_SPLASH, 1);
+            l05_HeroEnterMoveState(HERO_STATE_HOVERBOARD_SPLASH, 1);
             return 1;
         }
         if (g_hero.on_slip_ground != 0) {
             if (g_hero.ground_distance < 0.1f) {
-                Hero_TryMoveStateL05(HERO_STATE_HOVERBOARD_CRASH, 1);
+                l05_HeroEnterMoveState(HERO_STATE_HOVERBOARD_CRASH, 1);
                 return 1;
             }
         }
@@ -1769,7 +1769,7 @@ no_wall:
     f2 = vec_distance_xy(vp, &pts->points[r16]);
     if (0.5f < f20 - g_hero.motion.pos.f[2]) {
         if (4.0f < f2) {
-            Hero_TryMoveStateL05(HERO_STATE_HOVERBOARD_CRASH, 1);
+            l05_HeroEnterMoveState(HERO_STATE_HOVERBOARD_CRASH, 1);
             return 1;
         }
     }
@@ -1806,20 +1806,20 @@ landing:
         return 0;
     f20 = DEG(60);
     if (f20 < absolute_float(g_hero.motion.rot.f[1])) {
-        Hero_TryMoveStateL05(HERO_STATE_HOVERBOARD_CRASH, 1);
+        l05_HeroEnterMoveState(HERO_STATE_HOVERBOARD_CRASH, 1);
         return 1;
     }
     if (f20 < absolute_float(g_hero.motion.rot.f[0])) {
-        Hero_TryMoveStateL05(HERO_STATE_HOVERBOARD_CRASH, 1);
+        l05_HeroEnterMoveState(HERO_STATE_HOVERBOARD_CRASH, 1);
         return 1;
     }
     if (DEG(80) < FastDiffRots(g_hero.motion.rot.f[2], g_hero.board_air_yaw)) {
-        Hero_TryMoveStateL05(HERO_STATE_HOVERBOARD_CRASH, 1);
+        l05_HeroEnterMoveState(HERO_STATE_HOVERBOARD_CRASH, 1);
         return 1;
     }
     if (g_hero.moby->prev_seq >= HERO_ANIM_BOARD_TRICK_1 && g_hero.moby->prev_seq <= HERO_ANIM_BOARD_TRICK_4) {
         if (g_hero.anim_frame < (float)((int *)&hoverboard_trick_min_frames)[g_hero.air_pose_index]) {
-            Hero_TryMoveStateL05(HERO_STATE_HOVERBOARD_CRASH, 1);
+            l05_HeroEnterMoveState(HERO_STATE_HOVERBOARD_CRASH, 1);
             return 1;
         }
     }
@@ -1837,7 +1837,7 @@ landing:
     }
 
     if (g_hero.state.current == HERO_STATE_HOVERBOARD_JUMP) {
-        Hero_TryMoveStateL05(HERO_STATE_HOVERBOARD, 0);
+        l05_HeroEnterMoveState(HERO_STATE_HOVERBOARD, 0);
         ee = (int)g_hero.moby;
         if (((Moby *)ee)->prev_seq != HERO_ANIM_BOARD_AIR && ((Moby *)ee)->prev_seq != HERO_ANIM_BOARD_AIR_ARMED) {
             int r = select_hero_hoverboard_animation_variant();

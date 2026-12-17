@@ -1499,7 +1499,7 @@ void handle_blarg_helicopter_hits(char *m) {
         } else if (res != 11) {
             d->flash = 180;
             RerollEffectCounter(m, &d->color_fade);
-            if (r->unk_10.f[3] == 5627.925f && ((Moby *)m)->state != 4) {
+            if (r->push.f[3] == 5627.925f && ((Moby *)m)->state != 4) {
                 a = fast_atan2(((Moby *)m)->pos.x - r->unk_00, ((Moby *)m)->pos.y - r->unk_04);
                 b = FastSubRots(a, ((Moby *)m)->rot.z);
                 p = FastCos(b) * DEG(5);

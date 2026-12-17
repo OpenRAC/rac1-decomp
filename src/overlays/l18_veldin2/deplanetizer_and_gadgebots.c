@@ -1195,7 +1195,7 @@ void update_gadgebot_damage_target_and_glow(void *m_) {
                 sentry_vars->unkAD = 0;
                 sentry_vars->unkBC = g_frame_time + g_frame_time;
                 moby->flags &= ~0x1000;
-                v.q = *(u128 *)&coll->unk_10;
+                v.q = *(u128 *)&coll->push;
                 trooper_knockback_arc(&v, &angle, &sentry_vars->unk88, &sentry_vars->unk8C);
                 InitKnockback_v(angle, moby, sentry_vars->fall, 3, 1, 0);
                 sentry_vars->unkC0 = 7.5f;

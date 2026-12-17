@@ -70,12 +70,13 @@ void update_hero_stick_target_magnitude(void) {
 typedef int Q_222D18 __attribute__((mode(TI)));
 
 extern void resolve_hero_collisions_with_history(void);
-extern void Hero_UpdateGroundContact(void);
+extern void l02_update_hero_ground_contact_and_surface_slopes(void);
 extern void correct_hero_ground_penetration(void);
 /* Moves the hero by their velocity, and then by the platform they stand on. Each time it pushes them out of walls
    and puts them on the ground. Then it measures how far they really went (resolved_velocity, speed_xy, move_slope
-   and so on). The pointers are named for what they point at in Hero.motion. */
-void Hero_ApplyMotionCollisionL02(void) {
+   and so on). The pointers are named for what they point at in Hero.motion.
+   KEPT: the offsets below go from one field of Hero.motion to the next. With field names the registers change. */
+void l02_apply_hero_motion_and_resolve_collisions(void) {
     Vec4 previous;
     Vec4 work;
     Vec4 plane;
@@ -139,11 +140,11 @@ void Hero_ApplyMotionCollisionL02(void) {
     contact_player->coll_hit_moby = 0;
     if (FastVecLength((char *)position + 0x70) <= 0.0001f) {
         resolve_hero_collisions_with_history();
-        Hero_UpdateGroundContact();
+        l02_update_hero_ground_contact_and_surface_slopes();
         FastVecSub((char *)position + 0x80, position, previous.f);
         correct_hero_ground_penetration();
     } else {
-        Hero_UpdateGroundContact();
+        l02_update_hero_ground_contact_and_surface_slopes();
     }
     position = (float *)(&g_hero.motion.resolved_velocity);
     new_position = (float *)((char *)position - 0x90);
@@ -193,7 +194,7 @@ void Hero_ApplyMotionCollisionL02(void) {
         clear_u64_value(start);
         motion_player->motion.platform_delta.f[3] = saved;
         resolve_hero_collisions_with_history();
-        Hero_UpdateGroundContact();
+        l02_update_hero_ground_contact_and_surface_slopes();
         FastVecSub(external, new_position, previous.f);
         correct_hero_ground_penetration();
     }
@@ -222,10 +223,10 @@ extern float g_frame_time_sq MACRO_ADDR;
 extern int g_current_level_index MACRO_ADDR;
 
 extern int allocate_hero_voice_for_entry(int, int);
-/* Per-state horizontal velocity and turn updates for the hero's movement states: hero_update_hop_movement
+/* Per-state horizontal velocity and turn updates for the hero's movement states: l12_hero_move_state_velocity
  * (help_002284A8.c, adapted from Lombyte's project (GPL-3.0), FUN_L12_00235c08) instruction for instruction, plus the
  * state 0x4C arm. Lombyte's own version is FUN_L00_00214658. */
-void hero_update_hop_velocity(void) {
+void l02_hero_move_state_velocity(void) {
     Vec4 push;
     f32 yaw;
     f32 speed;
@@ -254,7 +255,7 @@ void hero_update_hop_velocity(void) {
     } else if (state == HERO_STATE_LEDGE_JUMP) {
         if (scale_ticks(40) < g_hero.state_timer) {
             turn_to(0, g_frame_scale_sq * 0.04f, g_frame_scale_sq * 0.2f, g_frame_time * DEG(860));
-            air_accel(g_frame_time_sq * 20.0f);
+            l01_steer_hero_planar_velocity(g_frame_time_sq * 20.0f);
         }
         if (13.0f <= g_hero.anim_frame && g_hero.anim_frame <= 30.0f) {
             if (27.0f < g_hero.anim_frame) {
@@ -339,7 +340,7 @@ void hero_update_hop_velocity(void) {
             }
         }
 
-        air_accel(accel);
+        l01_steer_hero_planar_velocity(accel);
     }
 }
 typedef struct {
@@ -363,7 +364,7 @@ extern int HeroL02_SetMoveState(int, int);
 extern struct PadState g_controller_state_r __asm__("D_0013CA40");
 extern int fast_dec_timer_r2(int *) __asm__("func_001F9908");
 /* Gadget and weapon input for the current hero state: starts the matching move and returns 1 when the state changed. */
-int process_hero_item_action_input(void) {
+int l02_process_hero_equipped_item_input(void) {
     int out[3];
     int start;
     int mask;

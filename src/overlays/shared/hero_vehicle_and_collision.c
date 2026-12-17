@@ -160,14 +160,14 @@ void update_hero_timers_and_reach_state(void) {
     g_hero.anim_seq_frames++;
     fast_dec_timer_r(&g_hero.move_lock_timer);
     fast_dec_timer_r(&g_hero.invulnerable_frames);
-    FastDecTimer(&g_hero.unk1B2);
+    FastDecTimer(&g_hero.item_select_unlock_timer);
     fast_dec_timer_r(&g_hero.long_jump_lockout);
     FastDecTimer(&g_hero.jump_lockout_timer);
-    FastDecTimer(&g_hero.unk1DE);
+    FastDecTimer(&g_hero.dive_lockout);
     fast_dec_timer_r(&g_hero.wall_jump_window);
-    FastDecTimer(&g_hero.unk1F0);
+    FastDecTimer(&g_hero.ledge_ahead_timer);
     FastDecTimer(&g_hero.ledge_probe_cooldown);
-    FastDecTimer(&g_hero.unk1C8);
+    FastDecTimer(&g_hero.rail_grab_lockout);
     FastDecTimer(&g_hero.rail_catch_grace);
     FastDecTimer(&g_hero.rail_grab_cooldown);
     FastDecTimer(&g_hero.grapple_lockout_timer);
@@ -175,15 +175,15 @@ void update_hero_timers_and_reach_state(void) {
     fast_dec_timer_r(&g_hero.item_release_timer);
     fast_dec_timer_r(&g_hero.jump_buffer_lockout);
     FastDecTimer(&g_hero.fidget_cooldown);
-    FastDecTimer(&g_hero.unk1E0);
+    FastDecTimer(&g_hero.rail_ride_timer);
     FastDecTimer(&g_hero.hurt_glow_timer);
     FastDecTimer(&g_hero.wall_push_timer);
     FastDecTimer(&g_hero.carried_timer);
     FastDecTimer(&g_hero.jump_lock_timer);
-    FastDecTimer(&g_hero.unk1DC);
-    FastDecTimer(&g_hero.unk1F6);
-    FastDecTimer(&g_hero.unk1DA);
-    FastDecTimer(&g_hero.unk1F8);
+    FastDecTimer(&g_hero.condition_anim_timer);
+    FastDecTimer(&g_hero.path_push_timer);
+    FastDecTimer(&g_hero.item_hold_up_timer);
+    FastDecTimer(&g_hero.ground_tilt_timer);
     if (!(g_controller_state_r.held & (PAD_L2 | PAD_L1))) {
         g_hero.unk1EC = 0;
     }
@@ -236,8 +236,8 @@ void update_hero_timers_and_reach_state(void) {
         for (i = 0; i < n8; i++) {
             n = g_hero.pos_history_index - i;
             {
-                s32 a = (n + 0x1F) % 32;
-                s32 b = (n + 0x1E) % 32;
+                s32 a = (n + 31) % 32;
+                s32 b = (n + 30) % 32;
                 FastVecSub(&d, &g_hero.pos_history[a], &g_hero.pos_history[b]);
             }
             FastVecAdd(&sum, &sum, &d);
@@ -479,7 +479,7 @@ int select_hero_grapple_target(void) {
         from.f[2] += 0.5f;
         qcopy(&to, &best->pos);
         best_vars = (SwingTargetVars *)best->pvars;
-        g_hero.unk978 = best_vars->unk_08;
+        g_hero.grapple_swings = best_vars->is_swing;
         g_hero.grapple_target_radius = best_vars->length;
         g_hero.grapple_target_dist = best_score;
         if (coll_line(&from, &to, 2, 0, 0) == 0) {
@@ -549,7 +549,7 @@ int HeroEnterMoveState(int state, int play_anim) {
         moby->collision_disable = 0;
         g_hero.tilt_disabled = 0;
         g_hero.item_select_blocked = 0;
-        g_hero.unk20B2 = 0;
+        g_hero.quick_drops = 0;
         g_hero.hide_item = 0;
         g_hero.glow_pulse_level = 0;
         clear_moby_transform_history(&g_hero.trail);
@@ -942,7 +942,7 @@ int HeroEnterMoveState(int state, int play_anim) {
                 if (g_hero.vehicle_mode == HERO_AS_HOLOGUISE) {
                     set_hero_animation(HOLOGUISE_ANIM_RUN, 0, scale_ticks(8));
                 } else if (g_hero.vehicle_mode == HERO_AS_CLANK) {
-                    set_hero_animation(CLANK_ANIM_RUN, 0, scale_ticks(8));
+                    set_hero_animation(CLANK_ANIM_WALK, 0, scale_ticks(8));
                 } else if (g_hero.vehicle_mode == 0) {
                     set_hero_animation(g_hero.state.step + HERO_ANIM_WALK,
                                        ((int *)&hero_run_step_start_frames)[g_hero.state.step], (float)scale_ticks(8));
@@ -1243,7 +1243,7 @@ int HeroEnterMoveState(int state, int play_anim) {
             g_hero.stickless_decel = g_frame_time_sq * 7.0f;
             if (g_hero.state.current == HERO_STATE_FATAL_FALL) {
                 if (g_hero.vehicle_mode == 0) {
-                    g_hero.health.unk22B2 = allocate_hero_voice_for_entry(23, 32);
+                    g_hero.health.fall_voice_slot = allocate_hero_voice_for_entry(23, 32);
                 }
                 g_hero.pivot_rot_x_target = randf_sym(g_frame_time * DEG(180), g_frame_time * DEG(250));
                 g_hero.fatal_fall_tumble_target_y = randf_sym(g_frame_time * DEG(180), g_frame_time * DEG(250));
@@ -1928,7 +1928,7 @@ int HeroEnterMoveState(int state, int play_anim) {
                     set_hero_animation(swing + HERO_ANIM_MAGNET_ATTACK, start_frame, blend);
                     wrench = (Moby *)hero_slot_moby(0);
                     if (is_wrench_moby(wrench))
-                        MobyBlendAnimation(wrench, swing + 0xC, start_frame, blend);
+                        MobyBlendAnimation(wrench, swing + WRENCH_ANIM_ATTACK, start_frame, blend);
                 }
             }
             break;
@@ -1946,7 +1946,7 @@ int HeroEnterMoveState(int state, int play_anim) {
                 set_hero_animation(g_hero.attack_record + HERO_ANIM_GRIND_ATTACK, 0, blend);
                 wrench = (Moby *)hero_slot_moby(0);
                 if (is_wrench_moby(wrench))
-                    MobyBlendAnimation(wrench, g_hero.attack_record + 0xC, 0, blend);
+                    MobyBlendAnimation(wrench, g_hero.attack_record + WRENCH_ANIM_ATTACK, 0, blend);
             }
             break;
         case HERO_STATE_ATTACK_BOUNCE:
@@ -2121,7 +2121,7 @@ int HeroEnterMoveState(int state, int play_anim) {
                 g_hero.ground_speed = vector_length_xy(&g_hero.motion.momentum);
             g_hero.run_turning = 0;
             if (play_anim)
-                set_hero_animation(CLANK_ANIM_RUN, 0, scale_ticks(8));
+                set_hero_animation(CLANK_ANIM_WALK, 0, scale_ticks(8));
             break;
         case HERO_STATE_CLANK_DYING:
             g_hero.state.control_mode = HERO_MODE_DYING;

@@ -45,6 +45,12 @@
 /* Any direction, or a flick of the stick */
 #define PAD_MOVE (PAD_UP | PAD_RIGHT | PAD_DOWN | PAD_LEFT | PAD_STICK_FLICK)
 
+/* PadState.model */
+#define PAD_DUALSHOCK2 121
+/* PadState.analog: how hard the button is pressed */
+#define PAD_PRESSURE_CROSS 10
+#define PAD_PRESSURE_SQUARE 11
+
 struct PadState {
     u8 pad_0[256] __attribute__((aligned(16)));
     f32 analog[16];                     /* 0x100: [0..3] stick axes (-1..1), [4..15] pressure (0..1) */
@@ -78,7 +84,7 @@ struct PadState {
     s32 no_buttons; /* 0x1D0: held == 0 */
     s32 no_direction; /* 0x1D4: (held & 0xF000) == 0 */
     s32 stick_moved; /* 0x1D8: analog[2] or analog[3] nonzero */
-    s32 unk1DC; /* 0x1DC: 0x79 if the button profile is all ones, else 0; l01 picks pressure input on 0x79 */
+    s32 model; /* 0x1DC: PAD_DUALSHOCK2 when all buttons tell how hard they are pressed, else 0 */
     s32 hist_btn[30]; /* 0x1E0: pressed, per poll, for the stick flick detector */
     f32 hist_ang[30]; /* 0x258: stick angle, per poll */
     f32 hist_mag[30]; /* 0x2D0: stick magnitude, per poll */

@@ -1085,7 +1085,7 @@ void request_hero_target_pose(float *pos, int arg, float t) {
     qcopy((char *)&g_hero + 0x1640, pos); /* KEPT: target_pose by its address, which base is then made from. */
     base = &g_hero;
     state = base->state.current;
-    base->unk1650 = arg;
+    base->target_pose_quick = arg;
     base->target_pose.f[3] = t;
     if (state < HERO_STATE_APPROACH_TARGET_POSE || state > HERO_STATE_AT_TARGET_POSE) {
         HeroEnterMoveState(HERO_STATE_APPROACH_TARGET_POSE, 1);
@@ -1167,7 +1167,7 @@ void update_hero_attachment(void) {
         return;
     }
     if (((g_hero.state.control_mode == HERO_MODE_IDLE || g_hero.state.control_mode == HERO_MODE_CROUCH) &&
-         FastVecLength(&g_hero.motion.momentum) == 0.0f && g_hero.air_frames.s == 0 && g_hero.unk1F6 == 0) ||
+         FastVecLength(&g_hero.motion.momentum) == 0.0f && g_hero.air_frames.s == 0 && g_hero.path_push_timer == 0) ||
         (unsigned int)(g_hero.state.current - HERO_STATE_LEDGE_HANG_ENTRY) < 2) {
         if ((g_hero.attach_flags ^ 1) & 1) {
             if ((unsigned int)(g_hero.state.current - HERO_STATE_LEDGE_HANG_ENTRY) < 2) {
@@ -1287,7 +1287,7 @@ void resolve_hero_pending_path_clearance(void) {
 
     if (resolve_point_path_segment_clearance(base->path_constrain_pending, &base->motion, &base->motion,
                                              base->capsule_radius) != 0) {
-        base->unk1F6 = 4;
+        base->path_push_timer = 4;
     }
 }
 extern s32 cinematic_mode MACRO_ADDR;

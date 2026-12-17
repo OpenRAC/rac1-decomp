@@ -447,7 +447,7 @@ typedef struct {
     char *f10;
     int f14;
     char pad18[8];
-} Spline;
+} LevelRail;
 typedef struct {
     Moby *f0;
     char pad4[34];
@@ -557,7 +557,7 @@ extern int level_path_count MACRO_ADDR;
 extern char *level_path_data MACRO_ADDR;
 extern char *toad_paths[];
 extern int level_rail_count MACRO_ADDR;
-extern Spline *level_rails MACRO_ADDR;
+extern LevelRail *level_rails MACRO_ADDR;
 extern char *level_clip_volumes MACRO_ADDR;
 extern int level_clip_volume_count MACRO_ADDR;
 extern char *level_cuboids MACRO_ADDR;
@@ -1425,13 +1425,13 @@ char *load_level_gameplay(int arg0) {
         level_rail_count = n;
         src = q + *(int *)(q + 4);
         size = *(int *)(q + 8);
-        level_rails = (Spline *)mem;
+        level_rails = (LevelRail *)mem;
         CHECK_LEVEL_HEAP(mem, (u64)n << 5);
         mem += n << 5;
         q += 16;
         mem = (char *)(((u32)mem + 0x3F) & 0xFFFFFFC0);
         if (n > 0) {
-            Spline *e = level_rails;
+            LevelRail *e = level_rails;
 
             i = n;
             do {

@@ -2922,7 +2922,7 @@ void energy_sphere_holder_update(Moby *m) {
             struct HitMessage *h = (struct HitMessage *)MobyGetHitMessage(m, 0x330000, 0);
             if (h != 0) {
                 PostHitMessage(*(void **)&((struct EnergySphereHolderUpdateVars *)d)->unk_40, *(int *)&h->source,
-                               0x10000, h, &h->unk_10, 1.0f);
+                               0x10000, h, &h->push, 1.0f);
                 m->hit_slot = 255;
             }
             if (((struct EnergySphereHolderUpdateVars *)d)->unk_40[0x20] < 0) {

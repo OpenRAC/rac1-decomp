@@ -1650,7 +1650,7 @@ void ShuttleUpdate(Moby *moby) {
                 } else {
                     queue_planet_unlock_message(5);
                     moby->state = 1;
-                    enter_hero_idle_state_for_current_vehicle_mode();
+                    l06_set_hero_idle_state_for_vehicle_mode();
                     memcard_Save(0, -1);
                 }
             }

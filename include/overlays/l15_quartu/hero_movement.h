@@ -6,6 +6,6 @@
 #include "common.h"
 
 extern void Hero_UpdateAimFlags(void);
-extern int process_hero_incoming_hit(int);
+extern int l15_hero_check_damage(int);
 
 #endif /* OVERLAYS_L15_QUARTU_HERO_MOVEMENT_H */

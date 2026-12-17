@@ -2316,7 +2316,7 @@ void reset_follow_camera_state_from_position(Camera *m) {
         b = (char *)m->state_buf;
         d = (FollowCameraState *)b;
         c = &d->orbit;
-        b += 0x40; /* KEPT: to FollowCameraState.target; retail moves this pointer and copies it to e */
+        b += 64; /* KEPT: to FollowCameraState.target; retail moves this pointer and copies it to e */
         e = (FollowCameraTarget *)b;
         FastVecScale(dn, hero_gravity_dir_r, -1.0f);
         qcopy(&e->pos, hero_gravity_dir_r - 0x210);

@@ -19,6 +19,7 @@
 #include "common.h"
 #include "structs/vector.h"
 #include "enums/hero_state.h"
+#include "structs/spline.h"
 
 struct Moby;
 struct MobyAnimSlot;
@@ -241,7 +242,7 @@ struct HeroHealth {
     s32 hp; /* 0x22A8: hit points; 0 = dead */
     s32 vehicle_mode_hp; /* 0x22AC: swapped with health.hp */
     s16 saved_hp; /* 0x22B0: s16 copy of health.hp */
-    s16 unk22B2; /* 0x22B2 */
+    s16 fall_voice_slot; /* 0x22B2: the cry of a deadly fall */
 };
 
 /*
@@ -273,22 +274,22 @@ struct Hero {
     s32 stick_held_frames; /* 0x1A8 */
     s32 stick_idle_frames; /* 0x1AC */
     s16 ledge_probe_cooldown; /* 0x1B0 */
-    s16 unk1B2; /* 0x1B2 */
+    s16 item_select_unlock_timer; /* 0x1B2: the item wheel opens even if it is blocked (never set here) */
     s32 wall_jump_window; /* 0x1B4 */
     s32 long_jump_lockout; /* 0x1B8 */
     s32 item_anim_frames; /* 0x1BC */
     s32 invulnerable_frames; /* 0x1C0 */
     s32 move_lock_timer; /* 0x1C4 */
-    s16 unk1C8; /* 0x1C8 */
+    s16 rail_grab_lockout; /* 0x1C8: no new rail until it is 0 */
     s16 rail_catch_grace; /* 0x1CA */
     s32 collision_off_frames; /* 0x1CC */
     s32 item_release_timer; /* 0x1D0: stands still at least this long after an item */
     s32 jump_buffer_lockout; /* 0x1D4 */
     s16 jump_lockout_timer; /* 0x1D8 */
-    s16 unk1DA; /* 0x1DA */
-    s16 unk1DC; /* 0x1DC: frames left of condition_anim */
-    s16 unk1DE; /* 0x1DE */
-    s16 unk1E0; /* 0x1E0 */
+    s16 item_hold_up_timer; /* 0x1DA: set when the hero switches to an item they hold up */
+    s16 condition_anim_timer; /* 0x1DC: runs while condition_anim shows */
+    s16 dive_lockout; /* 0x1DE: no dive until it is 0 (never set here) */
+    s16 rail_ride_timer; /* 0x1E0: runs while a rail in the level carries the hero */
     s16 still_frames; /* 0x1E2 */
     s16 rail_grab_cooldown; /* 0x1E4 */
     s16 grapple_lockout_timer; /* 0x1E6 */
@@ -296,11 +297,11 @@ struct Hero {
     s16 wall_push_timer; /* 0x1EA: frames the wall still pushes the hero away */
     s16 unk1EC; /* 0x1EC */
     s16 hurt_glow_timer; /* 0x1EE */
-    s16 unk1F0; /* 0x1F0 */
+    s16 ledge_ahead_timer; /* 0x1F0: a jump will reach a ledge */
     s16 jump_lock_timer; /* 0x1F2 */
     s16 carried_timer; /* 0x1F4: a moving platform carries the hero */
-    s16 unk1F6; /* 0x1F6 */
-    s16 unk1F8; /* 0x1F8 */
+    s16 path_push_timer; /* 0x1F6: runs after the hero was pushed back inside a path */
+    s16 ground_tilt_timer; /* 0x1F8: the hero tilts with the ground while it runs */
     u8 pad_1FA[6];
     Vec4 wall_contact_normal; /* 0x200 */
     Vec4 wall_contact_point; /* 0x210 */
@@ -470,7 +471,7 @@ struct Hero {
     Vec4 root_joint_pos; /* 0x530 */
     Vec4 prev_rail_point; /* 0x540 */
     Vec4 jump_target_pos; /* 0x550 */
-    s32 rail_spline; /* 0x560 */
+    struct Spline *rail_spline; /* 0x560 */
     s32 rail_segment; /* 0x564 */
     f32 rail_seg_frac; /* 0x568 */
     s32 grind_rail; /* 0x56C */
@@ -483,10 +484,10 @@ struct Hero {
     f32 grind_yaw_offset; /* 0x588 */
     s32 grind_anim_variant; /* 0x58C */
     s32 rail_switching; /* 0x590 */
-    s32 transfer_from_spline; /* 0x594 */
+    struct Spline *transfer_from_spline; /* 0x594 */
     s32 prev_rail_segment; /* 0x598 */
     f32 prev_rail_seg_frac; /* 0x59C */
-    s32 unk5A0; /* 0x5A0 */
+    s32 transfer_from_loops; /* 0x5A0: rail_spline_loops of transfer_from_spline */
     s32 rail_transfer_frames; /* 0x5A4 */
     s32 grind_pose; /* 0x5A8 */
     union {
@@ -497,7 +498,7 @@ struct Hero {
     s32 grind_hook_flying; /* 0x5B4: the Swingshot hook is on its way from a rail */
     s32 rail_gap_ahead; /* 0x5B8: a jump now waits for the end of the rail (assumed) */
     s16 rail_gap_reached; /* 0x5BC: (assumed) */
-    s16 unk5BE; /* 0x5BE */
+    s16 grind_hit; /* 0x5BE: the hero was hurt on a rail */
     s32 rail_jump_queued; /* 0x5C0 */
     s32 rail_gap_jump; /* 0x5C4 */
     f32 rail_jump_gravity; /* 0x5C8 */
@@ -507,7 +508,7 @@ struct Hero {
     struct Moby *grind_look_moby; /* 0x5D8 */
     f32 rail_snap_dist; /* 0x5DC */
     Vec4 grab_rail_point; /* 0x5E0 */
-    s32 *follow_path_spline; /* 0x5F0 */
+    struct Spline *follow_path_spline; /* 0x5F0 */
     s32 follow_path_segment; /* 0x5F4 */
     f32 rail_candidate_frac; /* 0x5F8 */
     s32 grab_rail_found; /* 0x5FC */
@@ -556,7 +557,7 @@ struct Hero {
     Vec4 unk740; /* 0x740 */
     Vec4 landing_displacement; /* 0x750 */
     Vec4 board_ground_pos; /* 0x760 */
-    Vec4 unk770; /* 0x770 */
+    Vec4 board_forward; /* 0x770: Kalebo hoverboard: where it points, flat on the ground */
     Vec4 tilt_up_dir; /* 0x780 */
     Vec4 ground_move_dir; /* 0x790 */
     s16 racer_laps[8]; /* 0x7A0 */
@@ -602,7 +603,7 @@ struct Hero {
     union {
         f32 f;
         s32 i;
-    } unk8B8; /* 0x8B8: read as a float, zeroed as an int */
+    } board_last_ground_z; /* 0x8B8: ground height of the last frame; read as a float, zeroed as an int */
     s16 hoverboard_airborne; /* 0x8BC */
     s16 board_respawn_delay; /* 0x8BE */
     s32 race_position; /* 0x8C0: 1..3 picks the HUD rank string (FUN_L05_00266320) */
@@ -616,7 +617,7 @@ struct Hero {
     s32 swim_enter_frames; /* 0x8E0 */
     f32 swim_lean_vel; /* 0x8E4 */
     f32 swim_roll_velocity; /* 0x8E8 */
-    f32 unk8EC; /* 0x8EC */
+    f32 swim_yaw_rate; /* 0x8EC */
     s32 puff_timer; /* 0x8F0 */
     s32 swim_enter_timer; /* 0x8F4: nothing reads it */
     s16 pack_particle_timer; /* 0x8F8 */
@@ -650,9 +651,9 @@ struct Hero {
     struct Moby *grapple_target; /* 0x964 */
     s32 grapple_target_in_sight; /* 0x968 */
     f32 target_arrival_frames; /* 0x96C */
-    f32 unk970; /* 0x970 */
+    f32 grapple_distance; /* 0x970 */
     s32 grapple_pull_ending; /* 0x974 */
-    s32 unk978; /* 0x978 */
+    s32 grapple_swings; /* 0x978: the target is one to swing on, not one that pulls */
     f32 tether_radius; /* 0x97C */
     f32 grapple_target_radius; /* 0x980 */
     f32 grapple_target_dist; /* 0x984: score of grapple_target, as swing_target_dist */
@@ -780,7 +781,7 @@ struct Hero {
     s16 vehicle_triangle_cooldown; /* 0x1636 */
     u8 pad_1638[8];
     Vec4 target_pose; /* 0x1640 */
-    s32 unk1650; /* 0x1650 */
+    s32 target_pose_quick; /* 0x1650: do not wait for the end of the stop animation */
     u8 pad_1654[12];
     s32 sink_jump_count; /* 0x1660 */
     u8 pad_1664[12];
@@ -822,7 +823,7 @@ struct Hero {
     u8 unk1FA0[64]; /* 0x1FA0: 0x40-byte buffer cleared by FUN_L00_002b58d8 */
     u8 *unk1FE0; /* 0x1FE0: moby set by FUN_L00_002b58d8 */
     u8 pad_1FE4[17];
-    u8 unk1FF5; /* 0x1FF5 */
+    u8 refill_drones; /* 0x1FF5 */
     u8 ammo_used; /* 0x1FF6 */
     u8 ammo_capacity; /* 0x1FF7 */
     u8 pad_1FF8[40];
@@ -851,7 +852,7 @@ struct Hero {
     u8 hide_item; /* 0x20AF: hides the item in hand */
     u8 hydro_tank_full; /* 0x20B0: a 0/1 flag; read unsigned by func_L00_002E0E50 (Lombyte's project: s8) */
     u8 fall_fade_pending; /* 0x20B1 */
-    u8 unk20B2; /* 0x20B2 */
+    u8 quick_drops; /* 0x20B2: on a hoverboard: what breaks drops its bolts in another way (assumed) */
     u8 gravity_mode; /* 0x20B3 */
     u8 unk20B4; /* 0x20B4 */
     u8 wrench_combo_step; /* 0x20B5: wrench combo step (func_L00_002B9AD8) */
@@ -876,7 +877,7 @@ struct Hero {
             s32 grind_voice; /* 0x2218: voice of sound slot 0, -1 = none (slots 0-7 run to 0x2234, FUN_L00_00206c08) */
             s32 unk221C; /* 0x221C: voice of sound slot 1 */
             s32 voice_slot2; /* 0x2220 */
-            s32 unk2224; /* 0x2224 */
+            s32 voice_slot3; /* 0x2224 */
             s32 voice_slot4; /* 0x2228 */
             s32 pack_swim_voice; /* 0x222C */
             s32 voice_slot6; /* 0x2230 */
@@ -897,7 +898,7 @@ struct Hero {
     s32 camera_id; /* 0x2284: the camera this state asks for (Camera.id); 0: the follow camera */
     f32 reach_distance; /* 0x2288 */
     f32 reach_height; /* 0x228C */
-    f32 unk2290; /* 0x2290 */
+    f32 stop_decel; /* 0x2290 */
     s32 item_hold_anim; /* 0x2294 */
     s32 item_anim_item_id; /* 0x2298 */
     f32 stick_magnitude; /* 0x229C */

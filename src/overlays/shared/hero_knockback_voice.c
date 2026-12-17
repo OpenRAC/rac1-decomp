@@ -56,7 +56,7 @@ s32 handle_hero_hit(s32 arg) {
         return 0;
     }
     tbl = &l08_moby_hit_records[m->hit_slot];
-    if (tbl->target != m) {
+    if (tbl->target != (char *)m) {
         return 0;
     }
     if ((tbl->flags ^ 1) & 1) {
@@ -66,7 +66,7 @@ s32 handle_hero_hit(s32 arg) {
     g_hero.damage_source_moby = (struct Moby *)tbl->source;
     hero_hit_count++;
     if (g_hero.state.control_mode == HERO_MODE_GRIND) {
-        g_hero.unk5BE = 1;
+        g_hero.grind_hit = 1;
         return 0;
     }
     if (arg == 0) {
@@ -74,13 +74,13 @@ s32 handle_hero_hit(s32 arg) {
     }
     release_and_clear_hero_voice_slots();
     flag = 0;
-    if (tbl->unk_30 & 1) {
-        qcopy(&v, &tbl->unk_10);
-        if (tbl->unk_10.f[3] == 5627.9248046875f) {
+    if (tbl->has_push & 1) {
+        qcopy(&v, &tbl->push);
+        if (tbl->push.f[3] == HIT_PUSH_MARK) {
             flag = 1;
         }
     } else if (tbl->source != 0) {
-        FastVecSub(&v, &g_hero.motion.pos, tbl->source + 0x10);
+        FastVecSub(&v, &g_hero.motion.pos, &((Moby *)tbl->source)->pos);
     } else {
         v.f[0] = FastCos(FastAddRots(g_hero.motion.rot.f[2], DEG(180)));
         v.f[1] = FastSin(FastAddRots(g_hero.motion.rot.f[2], DEG(180)));
