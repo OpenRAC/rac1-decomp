@@ -45,18 +45,18 @@ void memcard_get_name(void *arg0) {
     for (i = 3; i < 7; i++) {
         memcard_save_dir_name[i] = a[i + 0xD];
     }
-    for (i = 8; i < 0xB; i++) {
+    for (i = 8; i < 11; i++) {
         memcard_save_dir_name[i] = a[i + 0xD];
     }
-    for (i = 0xB; i < 0xD; i++) {
+    for (i = 11; i < 13; i++) {
         memcard_save_dir_name[i] = a[i + 0xE];
     }
-    libc_strncpy(memcard_dir_search_path, memcard_save_dir_name, 0xD);
-    libc_strncpy(memcard_icon_path_a, memcard_save_dir_name, 0xD);
-    libc_strncpy(memcard_icon_path_b, memcard_save_dir_name, 0xD);
-    libc_strncpy(memcard_icon_path_c, memcard_save_dir_name, 0xD);
-    libc_strncpy(memcard_icon_path_c + 0x14, memcard_save_dir_name, 0xD);
-    libc_strncpy(memcard_slot_path_format, memcard_save_dir_name, 0xD);
+    libc_strncpy(memcard_dir_search_path, memcard_save_dir_name, 13);
+    libc_strncpy(memcard_icon_path_a, memcard_save_dir_name, 13);
+    libc_strncpy(memcard_icon_path_b, memcard_save_dir_name, 13);
+    libc_strncpy(memcard_icon_path_c, memcard_save_dir_name, 13);
+    libc_strncpy(memcard_icon_path_c + 0x14, memcard_save_dir_name, 13);
+    libc_strncpy(memcard_slot_path_format, memcard_save_dir_name, 13);
 }
 
 extern char memcard_save_dir_name[];
@@ -115,7 +115,7 @@ void memcard_RestoreGame(int arg0) {
     p += 8;
     memcard_RestoreData(p, 0, mc_gamedata);
     p += a;
-    for (i = 0; i < 0x14; i++) {
+    for (i = 0; i < 20; i++) {
         memcard_RestoreData(p, i, mc_leveldata);
         p += b;
     }
@@ -175,7 +175,7 @@ typedef struct {
     s32 x14;
     s32 x18;
     s32 x1C;
-    u8 pad_20[0x8C];
+    u8 pad_20[140];
     s32 used_blocks; /* +0xAC */
     s32 request; /* +0xB0 */
     s32 xAC; /* +0xB4 */
@@ -211,7 +211,7 @@ typedef struct {
 } McChunk;
 
 typedef struct {
-    u8 pad_0[0x10];
+    u8 pad_0[16];
     s32 x10;
     s32 x14;
 } McLevel;
@@ -254,10 +254,10 @@ extern char *mc_call_001166FC(char *, const char *) __asm__("func_001166FC");
 /* Memory card state machine: polls the async call, then steps through card checks. */
 void memcard_update_state(void) {
     union {
-        char name[0x40];
+        char name[64];
         struct {
             s32 seen[5];
-            char name[0x40] __attribute__((aligned(16)));
+            char name[64] __attribute__((aligned(16)));
         } directory;
     } workspace;
     McState *finished_card;
@@ -581,7 +581,7 @@ void memcard_update_state(void) {
                     } else if (mc_data_0013D390.result == -2) {
                         mc_data_0013D390.err = 6;
                     } else {
-                        mc_data_0013D390.err = 0xD;
+                        mc_data_0013D390.err = 13;
                     }
                     mc_data_0013D390.state = 0;
                     mc_data_0013D390.cur = 0;
@@ -622,8 +622,7 @@ void memcard_update_state(void) {
                             break;
                     }
                     if (mc_call_001238B0(mc_data_0013D390.card[mc_data_0013D390.cur].port,
-                                         mc_data_0013D390.card[mc_data_0013D390.cur].slot, workspace.name,
-                                         0x203) == 0) {
+                                         mc_data_0013D390.card[mc_data_0013D390.cur].slot, workspace.name, 515) == 0) {
                         mc_data_0013D390.fd = -1;
                         mc_data_0013D390.sub++;
                     }
@@ -642,7 +641,7 @@ void memcard_update_state(void) {
                         mc_call_001FDF10(mc_data_00137C94[0] << 11, &chunk, &size);
                         switch (mc_data_0013D390.sub) {
                             case 6:
-                                mc_data_0013D390.size = 0x3C4;
+                                mc_data_0013D390.size = 964;
                                 mc_data_0013D390.buf = (u8 *)chunk + chunk->x0;
                                 break;
                             case 10:
@@ -669,7 +668,7 @@ void memcard_update_state(void) {
                             mc_data_0013D390.sub++;
                         }
                     } else {
-                        mc_data_0013D390.err = 0xA;
+                        mc_data_0013D390.err = 10;
                         mc_data_0013D390.errCard = mc_data_0013D390.cur;
                         mc_data_0013D390.state = 0;
                         mc_data_0013D390.cur = 0;
@@ -690,7 +689,7 @@ void memcard_update_state(void) {
                     mc_data_0013D390.errCard = mc_data_0013D390.cur;
                     if (mc_data_0013D390.result >= 0) {
                         finished_card = &mc_data_0013D390;
-                        finished_card->err = 0xB;
+                        finished_card->err = 11;
                         if (sce_mc_close(finished_card->fd) == 0) {
                             finished_card->busy = 0;
                             goto reset_state;
@@ -704,7 +703,7 @@ void memcard_update_state(void) {
                     } else if (mc_data_0013D390.result == -2) {
                         mc_data_0013D390.err = 6;
                     } else {
-                        mc_data_0013D390.err = 0xD;
+                        mc_data_0013D390.err = 13;
                     }
                     mc_data_0013D390.state = 0;
                     mc_data_0013D390.cur = 0;
@@ -716,7 +715,7 @@ void memcard_update_state(void) {
                     if (mc_data_0013D390.result == 0) {
                         mc_data_0013D390.sub++;
                     } else {
-                        mc_data_0013D390.err = 0xC;
+                        mc_data_0013D390.err = 12;
                         mc_data_0013D390.errCard = mc_data_0013D390.cur;
                         mc_data_0013D390.state = 0;
                         mc_data_0013D390.cur = 0;
@@ -768,13 +767,13 @@ void memcard_update_state(void) {
                         } else {
                             mc_data_0013D390.errCard = mc_data_0013D390.cur;
                             if (mc_data_0013D390.result == -5) {
-                                mc_data_0013D390.err = 0x10;
+                                mc_data_0013D390.err = 16;
                             } else if (mc_data_0013D390.result == -4) {
-                                mc_data_0013D390.err = 0xF;
+                                mc_data_0013D390.err = 15;
                             } else if (mc_data_0013D390.result == -2) {
-                                mc_data_0013D390.err = 0xE;
+                                mc_data_0013D390.err = 14;
                             } else {
-                                mc_data_0013D390.err = 0x12;
+                                mc_data_0013D390.err = 18;
                             }
                             mc_data_0013D390.state = 0;
                             mc_data_0013D390.cur = 0;
@@ -800,15 +799,15 @@ void memcard_update_state(void) {
                     if (mc_data_0013D390.result != 0) {
                         mc_data_0013D390.errCard = mc_data_0013D390.cur;
                         if (mc_data_0013D390.result == -6) {
-                            mc_data_0013D390.err = 0x11;
+                            mc_data_0013D390.err = 17;
                         } else if (mc_data_0013D390.result == -5) {
-                            mc_data_0013D390.err = 0x10;
+                            mc_data_0013D390.err = 16;
                         } else if (mc_data_0013D390.result == -4) {
-                            mc_data_0013D390.err = 0xF;
+                            mc_data_0013D390.err = 15;
                         } else if (mc_data_0013D390.result == -2) {
-                            mc_data_0013D390.err = 0xE;
+                            mc_data_0013D390.err = 14;
                         } else {
-                            mc_data_0013D390.err = 0x12;
+                            mc_data_0013D390.err = 18;
                         }
                     }
                     mc_data_0013D390.state = 0;
@@ -838,7 +837,7 @@ void memcard_update_state(void) {
             break;
         case 13:
             if (mc_data_0013D390.card[mc_data_0013D390.cur].x14 < 0) {
-                mc_data_0013D390.err = 0x13;
+                mc_data_0013D390.err = 19;
                 mc_data_0013D390.state = 0;
                 mc_data_0013D390.cur = 0;
                 mc_data_0013D390.busy = 0;
@@ -871,17 +870,17 @@ void memcard_update_state(void) {
                     } else {
                         mc_data_0013D390.errCard = mc_data_0013D390.cur;
                         if (mc_data_0013D390.result == -7) {
-                            mc_data_0013D390.err = 0x14;
+                            mc_data_0013D390.err = 20;
                         } else if (mc_data_0013D390.result == -5) {
-                            mc_data_0013D390.err = 0x15;
+                            mc_data_0013D390.err = 21;
                         } else if (mc_data_0013D390.result == -4) {
-                            mc_data_0013D390.err = 0x16;
+                            mc_data_0013D390.err = 22;
                         } else if (mc_data_0013D390.result == -3) {
-                            mc_data_0013D390.err = 0x17;
+                            mc_data_0013D390.err = 23;
                         } else if (mc_data_0013D390.result == -2) {
-                            mc_data_0013D390.err = 0x18;
+                            mc_data_0013D390.err = 24;
                         } else {
-                            mc_data_0013D390.err = 0x1C;
+                            mc_data_0013D390.err = 28;
                         }
                         mc_data_0013D390.state = 0;
                         mc_data_0013D390.cur = 0;
@@ -904,7 +903,7 @@ void memcard_update_state(void) {
                     }
                     mc_data_0013D390.errCard = mc_data_0013D390.cur;
                     if (mc_data_0013D390.result >= 0) {
-                        mc_data_0013D390.err = 0x1B;
+                        mc_data_0013D390.err = 27;
                         if (sce_mc_close(mc_data_0013D390.fd) == 0) {
                             mc_data_0013D390.state = 0;
                             mc_data_0013D390.cur = 0;
@@ -915,15 +914,15 @@ void memcard_update_state(void) {
                         break;
                     }
                     if (mc_data_0013D390.result == -5) {
-                        mc_data_0013D390.err = 0x15;
+                        mc_data_0013D390.err = 21;
                     } else if (mc_data_0013D390.result == -4) {
-                        mc_data_0013D390.err = 0x19;
+                        mc_data_0013D390.err = 25;
                     } else if (mc_data_0013D390.result == -3) {
-                        mc_data_0013D390.err = 0x1A;
+                        mc_data_0013D390.err = 26;
                     } else if (mc_data_0013D390.result == -2) {
-                        mc_data_0013D390.err = 0x18;
+                        mc_data_0013D390.err = 24;
                     } else {
-                        mc_data_0013D390.err = 0x1C;
+                        mc_data_0013D390.err = 28;
                     }
                     mc_data_0013D390.state = 0;
                     mc_data_0013D390.cur = 0;
@@ -956,7 +955,7 @@ void memcard_update_state(void) {
                     }
                     mc_data_0013D390.errCard = mc_data_0013D390.cur;
                     if (mc_data_0013D390.result >= 0) {
-                        mc_data_0013D390.err = 0x1B;
+                        mc_data_0013D390.err = 27;
                         if (sce_mc_close(mc_data_0013D390.fd) == 0) {
                             mc_data_0013D390.state = 0;
                             mc_data_0013D390.cur = 0;
@@ -967,15 +966,15 @@ void memcard_update_state(void) {
                         break;
                     }
                     if (mc_data_0013D390.result == -5) {
-                        mc_data_0013D390.err = 0x15;
+                        mc_data_0013D390.err = 21;
                     } else if (mc_data_0013D390.result == -4) {
-                        mc_data_0013D390.err = 0x19;
+                        mc_data_0013D390.err = 25;
                     } else if (mc_data_0013D390.result == -3) {
-                        mc_data_0013D390.err = 0x1A;
+                        mc_data_0013D390.err = 26;
                     } else if (mc_data_0013D390.result == -2) {
-                        mc_data_0013D390.err = 0x18;
+                        mc_data_0013D390.err = 24;
                     } else {
-                        mc_data_0013D390.err = 0x1C;
+                        mc_data_0013D390.err = 28;
                     }
                     mc_data_0013D390.state = 0;
                     mc_data_0013D390.cur = 0;
@@ -1006,7 +1005,7 @@ void memcard_update_state(void) {
                     }
                     mc_data_0013D390.errCard = mc_data_0013D390.cur;
                     if (mc_data_0013D390.result >= 0) {
-                        mc_data_0013D390.err = 0x1B;
+                        mc_data_0013D390.err = 27;
                         if (sce_mc_close(mc_data_0013D390.fd) == 0) {
                             mc_data_0013D390.state = 0;
                             mc_data_0013D390.cur = 0;
@@ -1017,15 +1016,15 @@ void memcard_update_state(void) {
                         break;
                     }
                     if (mc_data_0013D390.result == -5) {
-                        mc_data_0013D390.err = 0x15;
+                        mc_data_0013D390.err = 21;
                     } else if (mc_data_0013D390.result == -4) {
-                        mc_data_0013D390.err = 0x19;
+                        mc_data_0013D390.err = 25;
                     } else if (mc_data_0013D390.result == -3) {
-                        mc_data_0013D390.err = 0x1A;
+                        mc_data_0013D390.err = 26;
                     } else if (mc_data_0013D390.result == -2) {
-                        mc_data_0013D390.err = 0x18;
+                        mc_data_0013D390.err = 24;
                     } else {
-                        mc_data_0013D390.err = 0x1C;
+                        mc_data_0013D390.err = 28;
                     }
                 reset_request:
                     mc_data_0013D390.state = 0;
@@ -1061,7 +1060,7 @@ void memcard_update_state(void) {
                 mc_data_0013D390.busy = 0;
                 mc_data_0013D390.state = 0;
                 mc_data_0013D390.cur = 0;
-                mc_data_0013D390.err = 0x1D;
+                mc_data_0013D390.err = 29;
                 break;
             }
             mc_data_0013D390.sub = 0;
@@ -1083,17 +1082,17 @@ void memcard_update_state(void) {
                     } else {
                         mc_data_0013D390.errCard = mc_data_0013D390.cur;
                         if (mc_data_0013D390.result == -7) {
-                            mc_data_0013D390.err = 0x1E;
+                            mc_data_0013D390.err = 30;
                         } else if (mc_data_0013D390.result == -5) {
-                            mc_data_0013D390.err = 0x1F;
+                            mc_data_0013D390.err = 31;
                         } else if (mc_data_0013D390.result == -4) {
-                            mc_data_0013D390.err = 0x20;
+                            mc_data_0013D390.err = 32;
                         } else if (mc_data_0013D390.result == -3) {
-                            mc_data_0013D390.err = 0x21;
+                            mc_data_0013D390.err = 33;
                         } else if (mc_data_0013D390.result == -2) {
-                            mc_data_0013D390.err = 0x22;
+                            mc_data_0013D390.err = 34;
                         } else {
-                            mc_data_0013D390.err = 0x26;
+                            mc_data_0013D390.err = 38;
                         }
                         mc_data_0013D390.state = 0;
                         mc_data_0013D390.cur = 0;
@@ -1128,7 +1127,7 @@ void memcard_update_state(void) {
                     mc_data_0013D390.errCard = mc_data_0013D390.cur;
                     if (mc_data_0013D390.result >= 0) {
                         finished_card = &mc_data_0013D390;
-                        finished_card->err = 0x25;
+                        finished_card->err = 37;
                         if (sce_mc_close(finished_card->fd) == 0) {
                             finished_card->busy = 0;
                             goto reset_state;
@@ -1136,15 +1135,15 @@ void memcard_update_state(void) {
                         break;
                     }
                     if (mc_data_0013D390.result == -5) {
-                        mc_data_0013D390.err = 0x1F;
+                        mc_data_0013D390.err = 31;
                     } else if (mc_data_0013D390.result == -4) {
-                        mc_data_0013D390.err = 0x23;
+                        mc_data_0013D390.err = 35;
                     } else if (mc_data_0013D390.result == -3) {
-                        mc_data_0013D390.err = 0x24;
+                        mc_data_0013D390.err = 36;
                     } else if (mc_data_0013D390.result == -2) {
-                        mc_data_0013D390.err = 0x22;
+                        mc_data_0013D390.err = 34;
                     } else {
-                        mc_data_0013D390.err = 0x26;
+                        mc_data_0013D390.err = 38;
                     }
                     mc_data_0013D390.state = 0;
                     mc_data_0013D390.cur = 0;
@@ -1183,7 +1182,7 @@ void memcard_update_state(void) {
                     mc_data_0013D390.errCard = mc_data_0013D390.cur;
                     if (mc_data_0013D390.result >= 0) {
                         finished_card = &mc_data_0013D390;
-                        finished_card->err = 0x25;
+                        finished_card->err = 37;
                         if (sce_mc_close(finished_card->fd) == 0) {
                             finished_card->busy = 0;
                         reset_state:
@@ -1193,15 +1192,15 @@ void memcard_update_state(void) {
                         break;
                     }
                     if (mc_data_0013D390.result == -5) {
-                        mc_data_0013D390.err = 0x1F;
+                        mc_data_0013D390.err = 31;
                     } else if (mc_data_0013D390.result == -4) {
-                        mc_data_0013D390.err = 0x23;
+                        mc_data_0013D390.err = 35;
                     } else if (mc_data_0013D390.result == -3) {
-                        mc_data_0013D390.err = 0x24;
+                        mc_data_0013D390.err = 36;
                     } else if (mc_data_0013D390.result == -2) {
-                        mc_data_0013D390.err = 0x18;
+                        mc_data_0013D390.err = 24;
                     } else {
-                        mc_data_0013D390.err = 0x1C;
+                        mc_data_0013D390.err = 28;
                     }
                     mc_data_0013D390.state = 0;
                     mc_data_0013D390.cur = 0;
@@ -1252,7 +1251,7 @@ void memcard_update_state(void) {
                 mc_data_0013D390.busy = 0;
                 mc_data_0013D390.state = 0;
                 mc_data_0013D390.cur = 0;
-                mc_data_0013D390.err = 0x27;
+                mc_data_0013D390.err = 39;
                 break;
             }
             mc_data_0013D390.xC8 = 0;
@@ -1281,7 +1280,7 @@ void memcard_update_state(void) {
                         }
                         break;
                     }
-                    mc_data_0013D390.err = 0x2B;
+                    mc_data_0013D390.err = 43;
                     mc_data_0013D390.errCard = mc_data_0013D390.cur;
                     mc_data_0013D390.state = 0;
                     mc_data_0013D390.cur = 0;
@@ -1296,7 +1295,7 @@ void memcard_update_state(void) {
                     }
                     mc_data_0013D390.errCard = mc_data_0013D390.cur;
                     if (mc_data_0013D390.result >= 0) {
-                        mc_data_0013D390.err = 0xB;
+                        mc_data_0013D390.err = 11;
                         if (sce_mc_close(mc_data_0013D390.fd) == 0) {
                             mc_data_0013D390.state = 0;
                             mc_data_0013D390.cur = 0;
@@ -1305,13 +1304,13 @@ void memcard_update_state(void) {
                         break;
                     }
                     if (mc_data_0013D390.result == -4) {
-                        mc_data_0013D390.err = 0x28;
+                        mc_data_0013D390.err = 40;
                     } else if (mc_data_0013D390.result == -3) {
-                        mc_data_0013D390.err = 0x29;
+                        mc_data_0013D390.err = 41;
                     } else if (mc_data_0013D390.result == -2) {
-                        mc_data_0013D390.err = 0x2A;
+                        mc_data_0013D390.err = 42;
                     } else {
-                        mc_data_0013D390.err = 0x2D;
+                        mc_data_0013D390.err = 45;
                     }
                     mc_data_0013D390.state = 0;
                     mc_data_0013D390.cur = 0;
@@ -1319,7 +1318,7 @@ void memcard_update_state(void) {
                     break;
                 case 3:
                     if (mc_data_0013D390.result != 0) {
-                        mc_data_0013D390.err = 0x2C;
+                        mc_data_0013D390.err = 44;
                         mc_data_0013D390.errCard = mc_data_0013D390.cur;
                     }
                     mc_data_0013D390.state = 0;
@@ -1348,7 +1347,7 @@ void memcard_MakeWholeSave(char *out) {
     *(int *)(out + 4) = memcard_GetDataSize(mc_leveldata);
     out += 8;
     out += memcard_PrepData(out, 0, mc_gamedata);
-    for (i = 0; i < 0x14; i++) {
+    for (i = 0; i < 20; i++) {
         out += memcard_PrepData(out, i, mc_leveldata);
     }
 }
@@ -1502,9 +1501,9 @@ typedef struct {
     int valid; /* 0x18 */
 } McEntry; /* 0x1C */
 typedef struct {
-    char hdr[0x20];
+    char hdr[32];
     McEntry e[5];
-    char pad[0x14];
+    char pad[20];
 } McSlot; /* 0xC0 */
 extern McSlot memory_card_state_s[] __asm__("D_0013D390");
 extern int memcard_TestChecksum(char *); /* memcard_TestChecksum */
@@ -1514,15 +1513,15 @@ extern int memcard_TestChecksum(char *); /* memcard_TestChecksum */
    registers; re-indexing the entry per store keeps its daddu copies. */
 void memcard_RestoreInfo(char *buf, int slot, int idx) {
     memory_card_state_s[slot].e[idx].valid = memcard_TestChecksum(buf) == 0;
-    buf += 0x10;
+    buf += 16;
     memory_card_state_s[slot].e[idx].a = *(int *)buf;
-    buf += 0xC;
+    buf += 12;
     memory_card_state_s[slot].e[idx].b = *(int *)buf;
-    buf += 0xC;
+    buf += 12;
     memory_card_state_s[slot].e[idx].c = *(int *)buf;
-    buf += 0xC;
+    buf += 12;
     memory_card_state_s[slot].e[idx].d = *(int *)buf;
-    buf += 0xC;
+    buf += 12;
     memcpy(memory_card_state_s[slot].e[idx].name, buf, 8);
 }
 
@@ -1538,13 +1537,13 @@ struct RestoreBlock {
     unsigned char data[1];
 };
 typedef struct {
-    char pad0[0xB4];
+    char pad0[180];
     int errors; /* 0xB4 */
     char padB8[8];
 } RestoreCardSlot;
 typedef struct {
     RestoreCardSlot slot[1];
-    char padC0[0xC];
+    char padC0[12];
     int cur; /* 0xCC */
 } RestoreCardState;
 extern RestoreCardState memory_card_state_c __asm__("D_0013D390");
@@ -1695,7 +1694,7 @@ int memcard_Save(int slot, int flags) {
         *(int *)(q + *(int *)(q + 0x14) * 0x1C + 0x24) = gBolts;
         *(int *)(q + *(int *)(q + 0x14) * 0x1C + 0x20) = g_current_level_index_m;
         *(int *)(q + *(int *)(q + 0x14) * 0x1C + 0x2C) = game_clock_ticks;
-        memcpy(names + *(int *)(q + 0x14) * 0x1C, save_clock_time, 8);
+        memcpy(names + *(int *)(q + 0x14) * 28, save_clock_time, 8);
         *(int *)(q + *(int *)(q + 0x14) * 0x1C + 0x28) = D_0015EF20;
         memcard_PrepData(memcard_game_data_buffer, 0, mc_gamedata);
         memcard_PrepData(memcard_level_data_buffer, ((struct MemoryCardState *)q)->xD0, mc_leveldata);
@@ -1704,13 +1703,13 @@ int memcard_Save(int slot, int flags) {
             g_current_level_index_m = ((struct MemoryCardState *)q)->xD0;
         }
         if (((struct MemoryCardState *)q)->err < 0) {
-            ((struct MemoryCardState *)q)->err = 0xF;
+            ((struct MemoryCardState *)q)->err = 15;
             ((struct MemoryCardState *)q)->errCard = ((struct MemoryCardState *)q)->xC8;
         }
     }
 done: {
     struct MemoryCardState *r = (struct MemoryCardState *)memory_card_state;
-    return r->err == 0xF;
+    return r->err == 15;
 }
 }
 __asm__(".section .text\n\tnop\n");

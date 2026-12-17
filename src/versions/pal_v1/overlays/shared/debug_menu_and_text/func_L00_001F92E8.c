@@ -13,7 +13,7 @@ void draw_framebuffer_with_timed_text(void) {
         ResetGsRegisters();
         ((void (*)(int))SetupGifPaging)(0);
         p = timed_text_records;
-        n = 0xB6;
+        n = 182;
         do {
             draw_timed_text(p, ((short *)slideshow)[3]);
             p++;

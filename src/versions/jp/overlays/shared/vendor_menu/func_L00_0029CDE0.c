@@ -10,8 +10,8 @@ void update_vendor_purchase(void) {
         int pr1;
         vendor_buy_quantity = 1;
         vendor_purchase_confirmed = 0;
-        InitMobyInstance(vendor_menu_r4.obj + 0x400, 0x471);
-        *(short *)(vendor_menu_r4.obj + 0x432) = 0x40;
+        InitMobyInstance(vendor_menu_r4.obj + 0x400, 1137);
+        *(short *)(vendor_menu_r4.obj + 0x432) = 64;
         *(u128_9CDE0 *)v = 0;
         FastVecAdd(vendor_menu_r4.obj + 0x410, v, vendor_menu_r4.cam + 0x10);
         qcopy_nc(vendor_menu_r4.obj + 0x440, vendor_menu_r4.cam + 0x40);
@@ -22,7 +22,7 @@ void update_vendor_purchase(void) {
             update_moby_animation_state(vendor_menu_r4.obj + 0x400);
         }
         moby_build_matrix(vendor_menu_r4.obj + 0x400);
-        pack_render_command_fields(vendor_menu_r4.obj + 0x400, 0x101010, 0xE, 0xE, 0);
+        pack_render_command_fields(vendor_menu_r4.obj + 0x400, 0x101010, 14, 14, 0);
         vendor_quantity_adjustable = 0;
         if (vendor_menu_r4.e[vendor_menu_r4.idx].sel == 1 &&
             weapon_ammo_counts[vendor_menu_r4.e[vendor_menu_r4.idx].item] >=
@@ -172,7 +172,7 @@ void update_vendor_purchase(void) {
                         handle_vendor_auxiliary_moby_event(2);
                         grant_inventory_item(vendor_menu_r4.e[vendor_menu_r4.idx].item, 1);
                         vendor_menu_r4.f48 = vendor_menu_r4.e[vendor_menu_r4.idx].item;
-                        if (vendor_menu_r4.e[vendor_menu_r4.idx].item == 0x18) {
+                        if (vendor_menu_r4.e[vendor_menu_r4.idx].item == 24) {
                             hero_globals_base[0x2E12] = 1;
                         }
                         gBolts = gBolts - price;
@@ -182,7 +182,7 @@ void update_vendor_purchase(void) {
                         vendor_menu_r4.f50 = -1;
                         if (vendor_menu_r4.e[vendor_menu_r4.idx].sel == 1) {
                             vendor_menu_r4.f50 = queue_animation_update(
-                                0x30, vendor_menu_r4.e[vendor_menu_r4.idx].item + 0xEA60,
+                                48, vendor_menu_r4.e[vendor_menu_r4.idx].item + 0xEA60,
                                 initialize_numeric_hud_timer_and_base_dimensions, Hud_UpdateCounter,
                                 draw_weapon_ammo_hud_panel,
                                 &weapon_ammo_counts[vendor_menu_r4.e[vendor_menu_r4.idx].item],

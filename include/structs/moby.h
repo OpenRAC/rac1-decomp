@@ -25,17 +25,17 @@ struct AnimSeq;
 /* A moby class header, pointed to by Moby.pclass. Size unknown;
    only fields some matched function reads are named. */
 struct MobyClass {
-    u8 pad_0[0xC];
+    u8 pad_0[12];
     u8 seq_count;                     /* number of entries in seqs[] (menu previews clamp the sequence to it) */
     u8 pad_D[3];
     u32 collision;                    /* collision data; copied into Moby.collision when a moby is (re)classed */
-    u8 pad_14[0x8];
+    u8 pad_14[8];
     void *retarget_table;             /* word table, indexed id * 4 + 4 (0024eec0) */
     struct GifEntry *gifs;            /* patched by patch_moby_gifs */
     f32 scale;                        /* default draw scale: copied into Moby.scale, divides it */
     s32 sound_defs;
     void **callbacks;                 /* function-pointer table, called with the moby */
-    u8 pad_30[0x14];
+    u8 pad_30[20];
     u16 flags;                        /* initial Moby.flags */
     s16 type;                         /* class type; 5 (a creature) is tested by targeting code */
     struct AnimSeq *seqs[1];          /* animation sequences, indexed by Moby.seq */
@@ -111,7 +111,7 @@ struct Moby {
     Vec4f rot_row0; /* 0xC0: rows of the matrix built from rot (FUN_001fa030) */
     Vec4f rot_row1;
     Vec4f rot_row2;
-    u8 padF0[0x10];
+    u8 padF0[16];
 };
 
 typedef struct Moby Moby;

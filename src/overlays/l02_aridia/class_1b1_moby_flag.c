@@ -8,9 +8,9 @@
 
 
 typedef struct {
-    char pad0[0x44];
+    char pad0[68];
     short count;
-    char pad46[0x132];
+    char pad46[306];
     Moby *mobys[1];
 } Level02MobyList;
 

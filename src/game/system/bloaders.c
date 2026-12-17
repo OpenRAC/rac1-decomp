@@ -77,7 +77,7 @@ void LoadPifAsPSMT8H(void *arg0, void *arg1, int tbp, int cbp) {
         d.tbw = 1;
     }
     d.tbp = tbp >> 8;
-    sceGsSetDefLoadImage(&li, d.tbp, d.tbw, 0x1B, 0, 0, pif->w, pif->h);
+    sceGsSetDefLoadImage(&li, d.tbp, d.tbw, 27, 0, 0, pif->w, pif->h);
     flush_cache(0);
     sceGsExecLoadImage(&li, d.image);
     wait_for_graphics_pipeline_idle(0, 0);

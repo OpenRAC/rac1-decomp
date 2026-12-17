@@ -4,7 +4,7 @@ void process_helicopter_hits_and_reactivation(char *m, int flag) {
     float b[4];
     unsigned char *q;
     if (MobyGetHitMessage(m, 0xA30000, 0) != 0) {
-        if (*(int *)hero_current_state != 0x32) {
+        if (*(int *)hero_current_state != 50) {
             helicopter_hit_count += 1;
             if (helicopter_hit_count >= 5) {
                 q = (unsigned char *)gSkillPoints;
@@ -17,11 +17,11 @@ void process_helicopter_hits_and_reactivation(char *m, int flag) {
         }
         qcopy(a, m + 0x10);
         clear_u64_value(b);
-        spawn_randomized_bolt_drop(m, 0x1F, 0x4A, 2, -1);
+        spawn_randomized_bolt_drop(m, 31, 74, 2, -1);
         *(int *)(d + 0xA4) = scale_ticks(500);
-        spawn_explosion_v(m, b, a, 0.0f, 0.0f, 0x14, 3, 4, 4.0f, 2.0f, 100000.0f, -1, 3.0f, 15.0f, 1, 1, -1, 0);
+        spawn_explosion_v(m, b, a, 0.0f, 0.0f, 20, 3, 4, 4.0f, 2.0f, 100000.0f, -1, 3.0f, 15.0f, 1, 1, -1, 0);
     }
-    *(unsigned char *)(m + 0xA4) = 0xFF;
+    *(unsigned char *)(m + 0xA4) = 255;
     if (planetbuster_engaged != 0 && flag != 0) {
         *(int *)(m + 0x94) = 0;
         *(unsigned short *)(m + 0x34) = (*(unsigned short *)(m + 0x34) | 0x41) & 0xEFFF;

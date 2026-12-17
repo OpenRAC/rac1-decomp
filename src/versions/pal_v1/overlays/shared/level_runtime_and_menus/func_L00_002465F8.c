@@ -139,17 +139,16 @@ void run_level_main_loop(void) {
                 size = 272.0f;
                 VU1_addGSregister(0x47, 0x3004B);
                 t = GetIconFrame(0x755D, 0);
-                draw_hud_sprite(t, 0x32, 0x12C, 0x40, 0x40, 0x80);
+                draw_hud_sprite(t, 50, 300, 64, 64, 128);
                 ang = (float)(rendered_frame_count_r % n) * -6.2831855f / (float)n;
-                draw_rotated_sprite_r(1312.0f, 5312.0f, 0x40, 0x40, GetFrameTex(GetIconFrame(0x755D, 1)), size, size,
-                                      ang);
+                draw_rotated_sprite_r(1312.0f, 5312.0f, 64, 64, GetFrameTex(GetIconFrame(0x755D, 1)), size, size, ang);
                 DoGifPaging();
             }
         }
         ((Gs *)level_menu_system_r)->f13C = 0;
         flush_debug_text_queue();
-        Profile_MarkL00_b(level_main_loop_profile_label_r, 0x10);
-        Profile_MarkL00_c(level_main_loop_profile_label_r, 0x10);
+        Profile_MarkL00_b(level_main_loop_profile_label_r, 16);
+        Profile_MarkL00_c(level_main_loop_profile_label_r, 16);
         VU1_syncChain(1);
         {
             cpu_frame_load_r = IntToFloat(*(volatile int *)0x10000800) / (pal_mode_r != 0 ? 11520.0f : 9600.0f);

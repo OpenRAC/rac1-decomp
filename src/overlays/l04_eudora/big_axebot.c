@@ -35,34 +35,34 @@ extern struct Hero g_hero;
 extern u8 voice_pool[];
 /* Blarg trooper: walks an Eudora path, swings its weapon at the hero. */
 struct BlargTrooperVars {
-    u8 pad_00[0x20];
+    u8 pad_00[32];
     f32 health; /* 0x20 */
     s16 unk_24; /* 0x24 */
-    u8 pad_26[0x2];
+    u8 pad_26[2];
     u8 unk_28; /* 0x28 */
     u8 unk_29; /* 0x29 */
-    u8 pad_2A[0x4];
+    u8 pad_2A[4];
     u8 hit_state; /* 0x2E */
-    u8 pad_2F[0x9];
+    u8 pad_2F[9];
     s32 stunned; /* 0x38 */
-    u8 pad_3C[0x1C];
+    u8 pad_3C[28];
     u8 unk_58; /* 0x58 */
-    u8 pad_59[0x1];
+    u8 pad_59[1];
     u8 unk_5A; /* 0x5A */
-    u8 pad_5B[0x5];
+    u8 pad_5B[5];
     s16 color_fade; /* 0x60 */
-    u8 pad_62[0x5];
+    u8 pad_62[5];
     u8 flash; /* 0x67 */
-    u8 pad_68[0x8];
+    u8 pad_68[8];
     Vec4 unk_70; /* 0x70 */
     f32 unk_80; /* 0x80 */
     f32 unk_84; /* 0x84 */
     f32 target_dist; /* 0x88 */
     f32 unk_8C; /* 0x8C */
-    u8 pad_90[0x30];
+    u8 pad_90[48];
     f32 hit_scale; /* 0xC0 */
     f32 unk_C4; /* 0xC4 */
-    u8 pad_C8[0x8];
+    u8 pad_C8[8];
     f32 fall_speed; /* 0xD0 */
     f32 ground_z; /* 0xD4 */
     f32 unk_D8; /* 0xD8 */
@@ -70,7 +70,7 @@ struct BlargTrooperVars {
     s32 path_a; /* 0xE0 */
     s32 path_b; /* 0xE4 */
     s16 path_toggle; /* 0xE8 */
-    u8 pad_EA[0x2];
+    u8 pad_EA[2];
     f32 turn_vel; /* 0xEC */
     s16 hit_timer; /* 0xF0 */
     s16 attack_timer; /* 0xF2 */
@@ -80,31 +80,31 @@ struct BlargTrooperVars {
     u8 yaw_a; /* 0xFD */
     u8 alert_timer; /* 0xFE */
     u8 yaw_b; /* 0xFF */
-    u8 pad_100[0x8];
+    u8 pad_100[8];
     s32 swing_timer; /* 0x108 */
-    u8 pad_10C[0x4];
+    u8 pad_10C[4];
     Vec4 unk_110; /* 0x110 */
-    u8 pad_120[0x58];
+    u8 pad_120[88];
     f32 arm_scale_a; /* 0x178 */
-    u8 pad_17C[0x14];
+    u8 pad_17C[20];
     Vec4 unk_190; /* 0x190 */
-    u8 pad_1A0[0x58];
+    u8 pad_1A0[88];
     f32 arm_scale_b; /* 0x1F8 */
 };
 
 /* Circular saw enemy: melee spacing and flocking. */
 struct CircularSawVars {
-    u8 pad_00[0x38];
+    u8 pad_00[56];
     s32 stunned; /* 0x38 */
-    u8 pad_3C[0xFA];
+    u8 pad_3C[250];
     s16 recovery; /* 0x136 */
-    u8 pad_138[0x8];
+    u8 pad_138[8];
     f32 reach; /* 0x140 */
 };
 
 /* Big axebot: owns a linked axe moby. */
 struct BigAxebotVars {
-    u8 pad_00[0x424];
+    u8 pad_00[1060];
     char *axe; /* 0x424 */
 };
 
@@ -113,7 +113,7 @@ struct GifEntry_9FCF0;
 struct AnimSeq;
 typedef struct {
     s32 count;
-    u8 pad4[0xC];
+    u8 pad4[12];
     Vec4 point[1];
 } PathPoints_eb20_9FCF0;
 extern void FastVecSub_r(Vec4 *out, void *a, void *b) __asm__("func_001F9BF0");
@@ -169,13 +169,13 @@ struct PMoby {
     u8 update_dist;
     u8 visible;
     s16 draw_dist;
-    u8 pad34[0xC];
+    u8 pad34[12];
     Vec4f rot;
     u8 pad50[8];
     f32 anim_speed;
-    u8 pad5C[0x1C];
+    u8 pad5C[28];
     u8 *pvars;
-    u8 pad7C[0x2A];
+    u8 pad7C[42];
     s16 oclass;
 };
 
@@ -189,9 +189,9 @@ extern float frame_scale MACRO_ADDR;
 extern float g_frame_scale_sq MACRO_ADDR;
 
 typedef struct SwarmPartVars {
-    u8 pad0[0x10];
+    u8 pad0[16];
     Vec4f velocity;
-    u8 pad20[0x20];
+    u8 pad20[32];
     f32 unk40;
     s16 unk44;
     u8 pad46[2];
@@ -204,10 +204,10 @@ typedef struct SwarmPartVars {
     s16 unk5E;
     s16 oclass;
     s16 unk62;
-    u8 pad64[0xC];
+    u8 pad64[12];
     f32 unk70;
     f32 unk74;
-    u8 pad78[0x18];
+    u8 pad78[24];
     f32 unk90;
     f32 unk94;
 } SwarmPartVars;
@@ -238,13 +238,13 @@ void butterfly_swarm_update(struct PMoby *moby) {
 
     if (eudora_swarm_initialized == 0) {
         f32 *effect_dest = eudora_swarm_steer_params;
-        libc_memset(effect, 0, 0x20);
+        libc_memset(effect, 0, 32);
         effect[1] = IntToFloat(data->child_count) * 2.073f;
         effect[3] = 2.0f;
         effect[4] = 1.0f;
         effect[5] = 1.0f;
         eudora_swarm_initialized = 1;
-        __builtin_memcpy(effect_dest, effect, 0x20);
+        __builtin_memcpy(effect_dest, effect, 32);
     }
     if (data->initialized == 0) {
         qcopy(&data->origin, &moby->pos);
@@ -282,12 +282,12 @@ void butterfly_swarm_update(struct PMoby *moby) {
         data->child_count = 0;
         for (i = 0; i < data->count; i++) {
             data->children[i] = 0;
-            child = (struct PMoby *)CreateMoby(0x55);
+            child = (struct PMoby *)CreateMoby(85);
             if (child != 0) {
                 SwarmPartVars *part = (SwarmPartVars *)child->pvars;
                 data->children[i] = child;
-                child->update_dist = 0x7f;
-                child->draw_dist = 0x7f;
+                child->update_dist = 127;
+                child->draw_dist = 127;
                 child->scale *= random_float_between(0.7f, 1.3f);
                 child->rot.z = random_angle_radians();
                 child->anim_speed = random_float_between(0.6f, 1.2f);
@@ -310,9 +310,9 @@ void butterfly_swarm_update(struct PMoby *moby) {
                 part->unk5C = -1;
                 part->unk40 = 0.003f;
                 part->unk5E = 2;
-                part->oclass = 0x55;
+                part->oclass = 85;
                 part->unk90 = 1.0f;
-                part->unk62 = 0x1ee;
+                part->unk62 = 494;
                 part->unk94 = 5.0f;
                 moby_build_matrix(child);
             }
@@ -394,13 +394,13 @@ struct M_B7B0;
 typedef struct Manip_B7B0 {
     unsigned char id;
     unsigned char on;
-    char pad02[0xE];
+    char pad02[14];
     V4_B7B0 q;
-    char pad20[0x20];
+    char pad20[32];
 } Manip_B7B0;
 
 typedef struct D_B7B0 {
-    char pad00[0x20];
+    char pad00[32];
     float hp;
     short f24;
     char pad26[2];
@@ -412,11 +412,11 @@ typedef struct D_B7B0 {
     float f30;
     char pad34[4];
     int f38;
-    char pad3C[0x1C];
+    char pad3C[28];
     unsigned char f58;
     char pad59;
     unsigned char f5A;
-    char pad5B[0x55];
+    char pad5B[85];
     char fB0[7];
     unsigned char fB7;
     char padB8[8];
@@ -428,15 +428,15 @@ typedef struct D_B7B0 {
     int fE0;
     int fE4;
     float fE8;
-    char padEC[0x11];
+    char padEC[17];
     unsigned char fFD;
-    char padFE[0x12];
+    char padFE[18];
     float f110;
     float f114;
     char pad118[8];
     Manip_B7B0 m120;
     Manip_B7B0 m160;
-    char f1A0[0x250];
+    char f1A0[592];
     V4_B7B0 home;
     unsigned char f400;
     unsigned char f401;
@@ -464,52 +464,52 @@ typedef struct D_B7B0 {
 } D_B7B0;
 
 typedef struct M_B7B0 {
-    char pad00[0x10];
+    char pad00[16];
     V4_B7B0 pos;
     unsigned char state;
-    char pad21[0x10];
+    char pad21[16];
     unsigned char f31;
     char pad32[2];
     unsigned short f34;
-    char pad36[0xA];
+    char pad36[10];
     V4_B7B0 rot;
     char pad50[2];
     unsigned char f52;
     unsigned char f53;
     char pad54[4];
     float f58;
-    char pad5C[0x14];
+    char pad5C[20];
     unsigned char f70;
     char pad71[7];
     D_B7B0 *data;
     char pad7C[3];
     char f7F;
-    char pad80[0x24];
+    char pad80[36];
     unsigned char fA4;
     char padA5;
     short cls;
-    char padA8[0x14];
+    char padA8[20];
     unsigned char fBC;
     char padBD[3];
     V4_B7B0 fC0;
 } M_B7B0;
 
 typedef struct {
-    char pad00[0x80];
+    char pad00[128];
     V4_B7B0 pos;
-    char pad90[0x1000];
+    char pad90[4096];
     M_B7B0 *f1090;
 } H_B7B0;
 
 typedef struct {
     V4_B7B0 pos;
-    char pad10[0x30];
+    char pad10[48];
     char *f40;
-    char pad44[0xC];
+    char pad44[12];
 } T_B7B0;
 
 typedef struct {
-    char pad00[0x10];
+    char pad00[16];
     V4_B7B0 pos;
     M_B7B0 *att;
     char pad24[8];
@@ -564,7 +564,7 @@ void big_axebot_update(M_B7B0 *moby) {
     if (moby->f31 != 0) {
         if (fast_vec_dist(moby->pos, eudora_camera_pos) < 27.0f) {
             set_ground_height_band(moby);
-            moby->f7F = 0x15;
+            moby->f7F = 21;
         }
     }
     FindNearestTargetMoby((char *)moby, (float *)&tg, flag ? data->f43C * 2.0f : data->f43C);
@@ -590,7 +590,7 @@ void big_axebot_update(M_B7B0 *moby) {
     if (moby->f31 != 0) {
         if (fast_vec_dist(moby->pos, eudora_camera_pos) < 32.0f) {
             set_ground_height_band(moby);
-            moby->f7F = 0x1A;
+            moby->f7F = 26;
         }
     }
     FastDecTimer(&data->f404);
@@ -629,8 +629,8 @@ void big_axebot_update(M_B7B0 *moby) {
                 if (data->f448 <= 0) {
                     data->f408 = -0.5235988f;
                 }
-                data->f448 = scale_ticks(0x1E);
-                data->fB7 = 0x78;
+                data->f448 = scale_ticks(30);
+                data->fB7 = 120;
                 RerollEffectCounter(moby, (short *)data->fB0);
             } else {
                 switch (r) {
@@ -639,11 +639,11 @@ void big_axebot_update(M_B7B0 *moby) {
                     case 3:
                     case 6:
                     case 8:
-                        Moby_PlaySound(0xB, 0, (char *)moby);
+                        Moby_PlaySound(11, 0, (char *)moby);
                         if (data->f448 <= 0) {
                             data->f408 = -0.5235988f;
                         }
-                        data->f448 = scale_ticks(0x1E);
+                        data->f448 = scale_ticks(30);
                         if ((hit->att->cls == 0 || hit->f2C > 1.0f) && (moby->f52 != 4 || hd < 17.0f || hd > 20.0f)) {
                             moby->fBC |= 5;
                             blend_big_axebot_and_axe_animation((char *)moby, (void *)5, 0, (void *)scale_ticks(6));
@@ -651,17 +651,17 @@ void big_axebot_update(M_B7B0 *moby) {
                             moby->state = 8;
                         }
                         data->f42C = 3.4f / multiply_global_factor(7.0f) * 0.5f;
-                        data->fB7 = 0x78;
+                        data->fB7 = 120;
                         RerollEffectCounter(moby, (short *)data->fB0);
-                        data->f404 = scale_ticks(0x46);
-                        data->f406 = scale_ticks(0xF0);
+                        data->f404 = scale_ticks(70);
+                        data->f406 = scale_ticks(240);
                         break;
                     case 7:
-                        Moby_PlaySound(0xB, 0, (char *)moby);
+                        Moby_PlaySound(11, 0, (char *)moby);
                         if (data->f448 <= 0) {
                             data->f408 = -0.5235988f;
                         }
-                        data->f448 = scale_ticks(0x1E);
+                        data->f448 = scale_ticks(30);
                         moby->fBC |= 5;
                         blend_big_axebot_and_axe_animation((char *)moby, (void *)5, 0, (void *)scale_ticks(6));
                         set_big_axebot_and_axe_animation_speed(moby, 2.0f);
@@ -670,22 +670,22 @@ void big_axebot_update(M_B7B0 *moby) {
                         data->f110 = 5.0f;
                         data->f114 = 10.0f;
                         data->f42C = 3.4f / multiply_global_factor(7.0f);
-                        data->fB7 = 0x78;
+                        data->fB7 = 120;
                         RerollEffectCounter(moby, (short *)data->fB0);
-                        data->f404 = scale_ticks(0x46);
-                        data->f406 = scale_ticks(0xF0);
+                        data->f404 = scale_ticks(70);
+                        data->f406 = scale_ticks(240);
                         break;
                     case 4:
                     case 5:
-                        Moby_PlaySound(0xB, 0, (char *)moby);
+                        Moby_PlaySound(11, 0, (char *)moby);
                         blend_big_axebot_and_axe_animation((char *)moby, (void *)6, (void *)2, (void *)scale_ticks(4));
-                        data->f402 = scale_ticks(0x28);
+                        data->f402 = scale_ticks(40);
                         moby->state = 1;
                         data->f42C = 3.4f / multiply_global_factor(7.0f);
-                        data->fB7 = 0x78;
+                        data->fB7 = 120;
                         RerollEffectCounter(moby, (short *)data->fB0);
-                        data->f404 = scale_ticks(0x46);
-                        data->f406 = scale_ticks(0xF0);
+                        data->f404 = scale_ticks(70);
+                        data->f406 = scale_ticks(240);
                         break;
                     case 1:
                         data->fE8 = 1.0f;
@@ -697,7 +697,7 @@ void big_axebot_update(M_B7B0 *moby) {
                         data->f110 = 12.0f;
                         data->f114 = 25.0f;
                         moby->state = 10;
-                        data->fB7 = 0x78;
+                        data->fB7 = 120;
                         RerollEffectCounter(moby, (short *)data->fB0);
                         SetDeathBits(moby, 0, -1);
                         break;
@@ -710,9 +710,9 @@ void big_axebot_update(M_B7B0 *moby) {
             }
         }
     }
-    moby->fA4 = 0xFF;
+    moby->fA4 = 255;
     if (data->f38 != 0) {
-        data->f406 = scale_ticks(0xF0);
+        data->f406 = scale_ticks(240);
     }
     data->f38 = 0;
     fast_subtract_rotations_cf(&data->f406);
@@ -740,31 +740,31 @@ void big_axebot_update(M_B7B0 *moby) {
             if (data->m120.on == 0) {
                 AttachManipulator((char *)moby, 0, &data->m120);
             }
-            AttachManipulator((char *)moby, 0xC, &data->m160);
+            AttachManipulator((char *)moby, 12, &data->m160);
             data->f428 = moby->rot[2];
-            data->f58 = 0xA;
-            data->f5A = 0xC;
+            data->f58 = 10;
+            data->f5A = 12;
             if (data->f400 != 0) {
                 moby->state = 3;
-                blend_big_axebot_and_axe_animation((char *)moby, (void *)0xA, 0, (void *)scale_ticks(0xC));
+                blend_big_axebot_and_axe_animation((char *)moby, (void *)10, 0, (void *)scale_ticks(12));
             } else {
                 moby->state = 1;
             }
             break;
         case 1: {
-            if (moby->f53 == 6 && data->f402 == scale_ticks(0x25)) {
+            if (moby->f53 == 6 && data->f402 == scale_ticks(37)) {
                 Moby_PlaySound(2, 0, (char *)moby);
             }
             if ((moby->f70 & 2) && (flag ? data->f43C * 2.0f < dist : data->f43C < dist)) {
                 int arr[6];
 
-                libc_memset(arr, 0, 0x18);
+                libc_memset(arr, 0, 24);
                 arr[5] = 1;
                 blend_big_axebot_and_axe_animation((char *)moby, (void *)arr[random_integer_below(6)], 0,
-                                                   (void *)scale_ticks(0x18));
-            } else if (moby->f53 != 0xD && (moby->f53 != 6 || (moby->f70 & 2))) {
+                                                   (void *)scale_ticks(24));
+            } else if (moby->f53 != 13 && (moby->f53 != 6 || (moby->f70 & 2))) {
                 if (flag ? dist < data->f43C * 2.0f : dist < data->f43C) {
-                    blend_big_axebot_and_axe_animation((char *)moby, (void *)0xD, 0, (void *)scale_ticks(0x18));
+                    blend_big_axebot_and_axe_animation((char *)moby, (void *)13, 0, (void *)scale_ticks(24));
                 }
             }
             if (data->f430 != -1 && data->f434 != -1 && data->f43A == 0 &&
@@ -773,19 +773,18 @@ void big_axebot_update(M_B7B0 *moby) {
                 moby->fBC |= 1;
                 data->f43A = 1;
             } else {
-                if (moby->f52 == 0xD && fast_subtract_rotations_cf(&data->f407) != 0) {
-                    Moby_PlaySound(0xA, 0, (char *)moby);
-                    data->f407 = scale_ticks(0xB4);
+                if (moby->f52 == 13 && fast_subtract_rotations_cf(&data->f407) != 0) {
+                    Moby_PlaySound(10, 0, (char *)moby);
+                    data->f407 = scale_ticks(180);
                 }
                 if (data->f402 == 0) {
                     if (dist < 4.5f) {
-                        blend_big_axebot_and_axe_animation((char *)moby, (void *)4, (void *)4,
-                                                           (void *)scale_ticks(0xC));
+                        blend_big_axebot_and_axe_animation((char *)moby, (void *)4, (void *)4, (void *)scale_ticks(12));
                         moby->state = 7;
                     } else if (flag ? dist < data->f43C * 2.0f : dist < data->f43C) {
                         int nf = (moby->fBC & 1) == 0;
                         if (nf) {
-                            blend_big_axebot_and_axe_animation((char *)moby, (void *)2, 0, (void *)scale_ticks(0xC));
+                            blend_big_axebot_and_axe_animation((char *)moby, (void *)2, 0, (void *)scale_ticks(12));
                             moby->state = 2;
                             moby->fBC |= 1;
                         }
@@ -797,23 +796,23 @@ void big_axebot_update(M_B7B0 *moby) {
         case 2:
             if (moby->f52 == 2 && (moby->f70 & 2)) {
                 blend_big_axebot_and_axe_animation(
-                    (char *)moby, (void *)((flag ? dist < data->f43C * 2.0f : dist < data->f43C) ? 0xD : 0), 0,
-                    (void *)scale_ticks(0xC));
+                    (char *)moby, (void *)((flag ? dist < data->f43C * 2.0f : dist < data->f43C) ? 13 : 0), 0,
+                    (void *)scale_ticks(12));
                 moby->state = 1;
             }
             break;
         case 3:
             if (moby->f52 != 0 && (moby->f70 & 2)) {
-                blend_big_axebot_and_axe_animation((char *)moby, (void *)0xB, 0, (void *)scale_ticks(0xC));
+                blend_big_axebot_and_axe_animation((char *)moby, (void *)11, 0, (void *)scale_ticks(12));
             }
             if (data->f402 == 0) {
                 if (dist < 4.5f) {
-                    blend_big_axebot_and_axe_animation((char *)moby, (void *)4, (void *)4, (void *)scale_ticks(0xC));
+                    blend_big_axebot_and_axe_animation((char *)moby, (void *)4, (void *)4, (void *)scale_ticks(12));
                     moby->state = 7;
                 } else if (flag ? dist < data->f43C * 2.0f : dist < data->f43C) {
                     int nf = (moby->fBC & 1) == 0;
                     if (nf) {
-                        blend_big_axebot_and_axe_animation((char *)moby, (void *)2, 0, (void *)scale_ticks(0xC));
+                        blend_big_axebot_and_axe_animation((char *)moby, (void *)2, 0, (void *)scale_ticks(12));
                         moby->state = 2;
                         moby->fBC |= 1;
                     }
@@ -825,19 +824,19 @@ void big_axebot_update(M_B7B0 *moby) {
             float a;
 
             if (moby->f53 != 3) {
-                blend_big_axebot_and_axe_animation((char *)moby, (void *)3, 0, (void *)scale_ticks(0xC));
+                blend_big_axebot_and_axe_animation((char *)moby, (void *)3, 0, (void *)scale_ticks(12));
             }
             if (dist < 4.5f) {
-                blend_big_axebot_and_axe_animation((char *)moby, (void *)4, (void *)4, (void *)scale_ticks(0xC));
+                blend_big_axebot_and_axe_animation((char *)moby, (void *)4, (void *)4, (void *)scale_ticks(12));
                 moby->state = 7;
             }
             if (vec_distance_xy(path->pts[data->f438], moby->pos) < 1.0f) {
                 data->f438++;
                 if (data->f438 == path->count) {
                     if (flag ? data->f43C * 2.0f < dist : data->f43C < dist) {
-                        blend_big_axebot_and_axe_animation((char *)moby, 0, 0, (void *)scale_ticks(0x18));
+                        blend_big_axebot_and_axe_animation((char *)moby, 0, 0, (void *)scale_ticks(24));
                     } else {
-                        blend_big_axebot_and_axe_animation((char *)moby, (void *)0xD, 0, (void *)scale_ticks(0x18));
+                        blend_big_axebot_and_axe_animation((char *)moby, (void *)13, 0, (void *)scale_ticks(24));
                     }
                     moby->state = 1;
                     break;
@@ -862,7 +861,7 @@ void big_axebot_update(M_B7B0 *moby) {
                                       g_frame_time_sq * 125.663704f, g_frame_time * 12.566371f);
             leg_walker_update(moby, data->f1A0, g_frame_time * 4.0f, data->f414, g_frame_time_sq * 20.0f);
             if (dist < 4.5f) {
-                blend_big_axebot_and_axe_animation((char *)moby, (void *)4, (void *)4, (void *)scale_ticks(0xC));
+                blend_big_axebot_and_axe_animation((char *)moby, (void *)4, (void *)4, (void *)scale_ticks(12));
                 moby->state = 7;
             } else if (data->f41C != -1) {
                 v[0] = FastCos(moby->rot[2]) * 2.0f;
@@ -871,7 +870,7 @@ void big_axebot_update(M_B7B0 *moby) {
                 FastVecAdd(v, v, moby->pos);
                 if (point_in_path_xy(v, eudora_paths_r[data->f41C]->pts, eudora_paths_r[data->f41C]->count) == 0) {
                     data->f410 = 0.0f;
-                    blend_big_axebot_and_axe_animation((char *)moby, (void *)8, 0, (void *)scale_ticks(0xC));
+                    blend_big_axebot_and_axe_animation((char *)moby, (void *)8, 0, (void *)scale_ticks(12));
                     moby->state = 9;
                 }
                 if (point_in_path_xy(tpos, eudora_paths_r[data->f41C]->pts, eudora_paths_r[data->f41C]->count) == 0) {
@@ -881,7 +880,7 @@ void big_axebot_update(M_B7B0 *moby) {
             break;
         case 6:
             if (dist < 4.5f) {
-                blend_big_axebot_and_axe_animation((char *)moby, (void *)4, (void *)4, (void *)scale_ticks(0xC));
+                blend_big_axebot_and_axe_animation((char *)moby, (void *)4, (void *)4, (void *)scale_ticks(12));
                 moby->state = 7;
             } else {
                 float a;
@@ -904,7 +903,7 @@ void big_axebot_update(M_B7B0 *moby) {
                     FastVecAdd(v, v, moby->pos);
                     if (point_in_path_xy(v, eudora_paths_r[data->f41C]->pts, eudora_paths_r[data->f41C]->count) == 0) {
                         data->f410 = 0.0f;
-                        blend_big_axebot_and_axe_animation((char *)moby, (void *)8, 0, (void *)scale_ticks(0xC));
+                        blend_big_axebot_and_axe_animation((char *)moby, (void *)8, 0, (void *)scale_ticks(12));
                         moby->state = 9;
                         moby->fBC |= 0x10;
                     }
@@ -941,10 +940,10 @@ void big_axebot_update(M_B7B0 *moby) {
                 }
             }
             if (moby->f52 == 4 && (moby->f70 & 2)) {
-                data->f402 = scale_ticks(0x5A);
+                data->f402 = scale_ticks(90);
                 blend_big_axebot_and_axe_animation(
-                    (char *)moby, (void *)((flag ? dist < data->f43C * 2.0f : dist < data->f43C) ? 0xD : 0), 0,
-                    (void *)scale_ticks(0xC));
+                    (char *)moby, (void *)((flag ? dist < data->f43C * 2.0f : dist < data->f43C) ? 13 : 0), 0,
+                    (void *)scale_ticks(12));
                 moby->state = 1;
             }
             break;
@@ -983,7 +982,7 @@ void big_axebot_update(M_B7B0 *moby) {
             if (moby->f52 == 8 && (moby->f70 & 2)) {
                 moby->state = 5;
                 moby->fBC = (moby->fBC | 8) & ~0x10;
-                blend_big_axebot_and_axe_animation((char *)moby, (void *)9, 0, (void *)scale_ticks(0xC));
+                blend_big_axebot_and_axe_animation((char *)moby, (void *)9, 0, (void *)scale_ticks(12));
             } else if (moby->fBC & 0x10) {
                 float a = fast_atan2(data->home[0] - moby->pos[0], data->home[1] - moby->pos[1]);
 
@@ -1001,11 +1000,11 @@ void big_axebot_update(M_B7B0 *moby) {
                     DeleteMoby(data->f424);
                 }
                 SetDeathBits(moby, 0, -1);
-                SpawnBreakFragment((char *)moby, 0x798, moby->pos, moby->rot, 0, 0, 0.0f, eudora_zero_vector,
+                SpawnBreakFragment((char *)moby, 1944, moby->pos, moby->rot, 0, 0, 0.0f, eudora_zero_vector,
                                    eudora_zero_vector, eudora_zero_vector);
-                SpawnBreakFragment((char *)moby, 0x799, moby->pos, moby->rot, 0, 0, 0.0f, eudora_zero_vector,
+                SpawnBreakFragment((char *)moby, 1945, moby->pos, moby->rot, 0, 0, 0.0f, eudora_zero_vector,
                                    eudora_zero_vector, eudora_zero_vector);
-                SpawnBreakFragment((char *)moby, 0x79A, moby->pos, moby->rot, 0, 0, 0.0f, eudora_zero_vector,
+                SpawnBreakFragment((char *)moby, 1946, moby->pos, moby->rot, 0, 0, 0.0f, eudora_zero_vector,
                                    eudora_zero_vector, eudora_zero_vector);
                 DeleteMoby(moby);
                 return;
@@ -1058,7 +1057,7 @@ void big_axebot_update(M_B7B0 *moby) {
         float e[4];
         {
             data->f428 = FastAddRots(data->f428, FastSubRots(moby->rot[2], rot));
-            build_moby_bone_transform((char *)moby, 0xC, (char *)m);
+            build_moby_bone_transform((char *)moby, 12, (char *)m);
             matrix_to_euler(m, e);
             build_axis_rotation_quaternion(q, 2, FastSubRots(ang, data->f428));
             data->f428 = ang;
@@ -1070,7 +1069,7 @@ void big_axebot_update(M_B7B0 *moby) {
         {
             M_B7B0 *axe;
 
-            build_moby_bone_transform((char *)moby, 0xD, (char *)m2);
+            build_moby_bone_transform((char *)moby, 13, (char *)m2);
             axe = data->f424;
             qcopy(axe->pos, m2[3]);
             MobyAnimAdvance(axe);
@@ -1083,7 +1082,7 @@ void big_axebot_update(M_B7B0 *moby) {
     } else {
         float p[4];
 
-        moby_point_position(moby, 0xB, p);
+        moby_point_position(moby, 11, p);
         data->f424 = spawn_axe_moby(moby, p);
     }
 }
@@ -1091,7 +1090,7 @@ struct Manip_2C2F00;
 struct GifEntry_2C2F00;
 struct AnimSeq;
 typedef struct {
-    u8 pad0[0x10];
+    u8 pad0[16];
     s32 pitch_bend_min;
     s32 pitch_bend_max;
     u8 source_state;
@@ -1100,9 +1099,9 @@ typedef struct {
     s32 pad1C;
 } VoiceDefinition;
 typedef struct {
-    u8 pad0[0x10];
+    u8 pad0[16];
     Vec4 position;
-    u8 pad20[0x86];
+    u8 pad20[134];
     s16 class_id;
 } VoiceMoby;
 typedef struct {
@@ -1120,20 +1119,20 @@ typedef struct {
     Vec4 position;
     Vec4 position_offset;
     s32 history_position;
-    u8 history[0x2C];
+    u8 history[44];
 } VoiceSlot_2C2F00;
 typedef struct {
-    u8 header[0x70];
+    u8 header[112];
     VoiceSlot_2C2F00 voices[30];
 } VoicePool;
 typedef struct {
-    u8 header[0x70];
+    u8 header[112];
     VoiceSlot_2C2F00 voice;
 } VoicePoolWindow_2C2F00;
 extern VoicePool voice_pool_r __asm__("D_0013E650");
 extern float g_frame_time_r __asm__("D_0015EE6C") MACRO_ADDR;
 typedef struct {
-    /* 0x000 */ u8 pad0[0x230];
+    /* 0x000 */ u8 pad0[560];
     /* 0x230 */ f32 volume;
     /* 0x234 */ f32 pitch;
     /* 0x238 */ s32 voice;
@@ -1191,7 +1190,7 @@ void func_L04_002C2F00_r(struct Moby *m) {
     } else {
     release:
         if (v->voice != -1) {
-            VoicePoolWindow_2C2F00 *w = (VoicePoolWindow_2C2F00 *)((u8 *)&voice_pool_r + v->voice * 0x70);
+            VoicePoolWindow_2C2F00 *w = (VoicePoolWindow_2C2F00 *)((u8 *)&voice_pool_r + v->voice * 112);
             if (w->voice.owner == (VoiceMoby *)m && w->voice.state != 0)
                 Sound_StopSlot(v->voice);
         }
@@ -1205,19 +1204,19 @@ void func_L04_002C2F00_r(struct Moby *m) {
 }
 
 typedef struct {
-    u8 pad_000[0x238];
+    u8 pad_000[568];
     s32 engine_voice_index;
 } CircularSawVars;
 
 typedef struct VoiceSlot {
     u8 pad_00[4];
     u8 state;
-    u8 pad_05[0x13];
+    u8 pad_05[19];
     struct Moby *owner;
 } VoiceSlot;
 
 typedef struct VoicePoolWindow {
-    u8 header[0x70];
+    u8 header[112];
     VoiceSlot voice;
 } VoicePoolWindow;
 
@@ -1232,7 +1231,7 @@ void spawn_circular_saw_destruction_effects(char *moby) {
     clear_u64_value(vec);
     engine_voice_index = data->engine_voice_index;
     if (engine_voice_index != -1) {
-        VoicePoolWindow *voice_slot_window = (VoicePoolWindow *)((char *)&voice_pool + engine_voice_index * 0x70);
+        VoicePoolWindow *voice_slot_window = (VoicePoolWindow *)((char *)&voice_pool + engine_voice_index * 112);
         if (voice_slot_window->voice.owner == (struct Moby *)moby) {
             if (voice_slot_window->voice.state != 0)
                 Sound_StopSlot(engine_voice_index);
@@ -1269,7 +1268,7 @@ int check_circular_saw_melee_attack_spacing(char *moby) {
     FindNearestTargetMoby(moby, vec, s);
     d0 = vec_distance_xy((float *)(moby + 0x10), vec);
     for (o = eudora_moby_list; o != 0; o = *(char **)(o + 0x28)) {
-        if (o != moby && *(short *)(o + 0xA6) == 0x154) {
+        if (o != moby && *(short *)(o + 0xA6) == 340) {
             float *q = (float *)(o + 0x10);
             if (vec_distance_xy((float *)(moby + 0x10), q) < 3.0f || vec_distance_xy(q, vec) < d0) {
                 return 0;
@@ -1347,7 +1346,7 @@ typedef int u128_35F0 __attribute__((mode(TI)));
 typedef float V4_35F0[4] __attribute__((aligned(16)));
 
 typedef struct D_35F0 {
-    char pad00[0x20];
+    char pad00[32];
     float hp;
     short f24;
     char pad26[2];
@@ -1359,7 +1358,7 @@ typedef struct D_35F0 {
     float f30;
     char pad34[4];
     int f38;
-    char pad3C[0x1C];
+    char pad3C[28];
     unsigned char f58;
     char pad59;
     unsigned char f5A;
@@ -1372,21 +1371,21 @@ typedef struct D_35F0 {
     float f78;
     char pad7C[8];
     float f84;
-    char pad88[0x10];
+    char pad88[16];
     int f98;
-    char pad9C[0x14];
+    char pad9C[20];
     char fB0[7];
     unsigned char fB7;
     char padB8[8];
-    char fC0[0x10];
+    char fC0[16];
     float fD0;
     float fD4;
     float fD8;
     char padDC[8];
     int fE4;
-    char padE8[0x15];
+    char padE8[21];
     unsigned char fFD;
-    char padFE[0x22];
+    char padFE[34];
     V4_35F0 f120;
     float f130;
     char pad134[2];
@@ -1406,11 +1405,11 @@ typedef struct D_35F0 {
     short f15A;
     char pad15C[4];
     int f160[4];
-    char pad170[0x78];
+    char pad170[120];
     short f1E8;
     char pad1EA[6];
     short *f1F0;
-    char pad1F4[0x44];
+    char pad1F4[68];
     int f238;
     char pad23C[4];
     V4_35F0 f240;
@@ -1418,53 +1417,53 @@ typedef struct D_35F0 {
     float f254;
     float f258;
     float f25C;
-    char pad260[0x10];
+    char pad260[16];
     unsigned char f270[4];
 } D_35F0;
 
 typedef struct M_35F0 {
-    char pad00[0x10];
+    char pad00[16];
     V4_35F0 pos;
     unsigned char state;
-    char pad21[0xF];
+    char pad21[15];
     unsigned char f30;
     unsigned char f31;
-    char pad32[0x16];
+    char pad32[22];
     float rot;
     char pad4C[6];
     unsigned char f52;
     unsigned char f53;
-    char pad54[0x1C];
+    char pad54[28];
     unsigned char f70;
     char pad71[7];
     D_35F0 *data;
     char pad7C[3];
     char f7F;
-    char pad80[0x24];
+    char pad80[36];
     unsigned char fA4;
     char padA5;
     union {
         short s;
         unsigned short u;
     } cls;
-    char padA8[0x18];
+    char padA8[24];
     V4_35F0 fC0;
 } M_35F0;
 
 typedef struct {
-    char pad00[0x80];
+    char pad00[128];
     V4_35F0 pos;
-    char pad90[0x1B0];
+    char pad90[432];
     M_35F0 *f240;
-    char pad244[0xE4C];
+    char pad244[3660];
     M_35F0 *f1090;
 } H_35F0;
 
 typedef struct {
     V4_35F0 pos;
-    char pad10[0x30];
+    char pad10[48];
     int f40;
-    char pad44[0xC];
+    char pad44[12];
 } T_35F0;
 
 typedef struct {
@@ -1474,19 +1473,19 @@ typedef struct {
     int f18;
     float f1C;
     int f20;
-    char pad24[0xC];
+    char pad24[12];
 } S_35F0;
 
 typedef struct {
-    char pad00[0x30];
+    char pad00[48];
     V4_35F0 f30;
-    char pad40[0x38];
+    char pad40[56];
     float f78;
     char pad7C[4];
 } E_35F0;
 
 typedef struct {
-    char pad00[0x20];
+    char pad00[32];
     M_35F0 *att;
     char pad24[8];
     float f2C;
@@ -1503,7 +1502,7 @@ typedef struct {
 } I4_35F0;
 
 typedef struct {
-    char pad00[0x18];
+    char pad00[24];
     int f18;
 } G_35F0;
 
@@ -1545,7 +1544,7 @@ void circular_saw_enemy_update(M_35F0 *moby) {
     if (moby->f31 != 0) {
         if (fast_vec_dist(moby->pos, eudora_camera_pos) < 27.0f) {
             set_ground_height_band(moby);
-            moby->f7F = 0x15;
+            moby->f7F = 21;
         }
     }
     FindNearestTargetMoby((char *)moby, (float *)&tg, flag ? data->f140 * 2.0f : data->f140);
@@ -1554,13 +1553,13 @@ void circular_saw_enemy_update(M_35F0 *moby) {
     dist = vec_distance_xy(moby->pos, (float *)&tg);
     qcopy(prev, moby->pos);
     qcopy(dest, moby->pos);
-    moby->f30 = 0x20;
+    moby->f30 = 32;
     update_circular_saw_engine_sound(moby);
     if (moby->state == 1 || moby->state == 3) {
         H_35F0 *h = (H_35F0 *)(&g_hero);
         if (h->f240 == moby || fast_vec_dist(moby->pos, h->pos) < 1.5f) {
             MobyBlendAnimation(moby, (void *)7, 0, (void *)scale_ticks(10));
-            data->f146 = scale_ticks(0x3C);
+            data->f146 = scale_ticks(60);
             moby->state = 7;
         }
     }
@@ -1600,7 +1599,7 @@ void circular_saw_enemy_update(M_35F0 *moby) {
             if (data->hp <= 0.0f) {
                 r = 1;
             }
-            data->f136 = scale_ticks(0xF0);
+            data->f136 = scale_ticks(240);
             switch (r) {
                 case 0:
                     break;
@@ -1614,19 +1613,19 @@ void circular_saw_enemy_update(M_35F0 *moby) {
                 case 5:
                 case 6:
                     MobyBlendAnimation(moby, (void *)8, 0, (void *)scale_ticks(5));
-                    if (hit->att->cls.s == 0x131 || hit->att->cls.s == 0xB0) {
+                    if (hit->att->cls.s == 305 || hit->att->cls.s == 176) {
                         data->f13C = 10.0f / multiply_global_factor(15.0f) * 0.5f;
                     } else {
                         data->f13C = 10.0f / multiply_global_factor(15.0f);
                     }
                     moby->state = 6;
                     moby->rot = FastAddRots(3.1415927f, ang);
-                    data->fB7 = 0x78;
+                    data->fB7 = 120;
                     RerollEffectCounter(moby, (short *)data->fB0);
-                    data->f14D = scale_ticks(0x14);
-                    data->fB7 = 0x78;
+                    data->f14D = scale_ticks(20);
+                    data->fB7 = 120;
                     RerollEffectCounter(moby, (short *)data->fB0);
-                    data->f14D = scale_ticks(0x14);
+                    data->f14D = scale_ticks(20);
                     break;
                 case 7:
                 case 8:
@@ -1637,9 +1636,9 @@ void circular_saw_enemy_update(M_35F0 *moby) {
             }
         }
     }
-    moby->fA4 = 0xFF;
+    moby->fA4 = 255;
     if (data->f38 != 0) {
-        data->f136 = scale_ticks(0xF0);
+        data->f136 = scale_ticks(240);
     }
     data->f38 = 0;
     FastDecTimer(&data->f136);
@@ -1659,7 +1658,7 @@ void circular_saw_enemy_update(M_35F0 *moby) {
                 p.f20 = 1;
                 coll_sphere_mobys_v(jp, 0x10, moby, &p, 0.5f);
                 if (eudora_coll_hit.f18 == tgt) {
-                    data->f146 = data->f146 < scale_ticks(0x3C) ? data->f146 : scale_ticks(0x3C);
+                    data->f146 = data->f146 < scale_ticks(60) ? data->f146 : scale_ticks(60);
                 }
             }
         }
@@ -1667,7 +1666,7 @@ void circular_saw_enemy_update(M_35F0 *moby) {
     if (moby->state != 0 && data->f2E != 1) {
         int idx = data->f238;
         if (idx != -1) {
-            char *e = (char *)&voice_pool + idx * 0x70;
+            char *e = (char *)&voice_pool + idx * 112;
             if (*(M_35F0 **)(e + 0x88) == moby) {
                 if (*(unsigned char *)(e + 0x74) != 0) {
                     Sound_StopSlot(idx);
@@ -1703,7 +1702,7 @@ void circular_saw_enemy_update(M_35F0 *moby) {
             data->f254 = k * 2.0f;
             data->f258 = k * 2.9670596f;
             qcopy(data->f120, moby->pos);
-            data->f146 = scale_ticks(0x3C);
+            data->f146 = scale_ticks(60);
             data->f1F0 = &l04_circular_saw_suck_cannon_config_header;
             data->f136 = 0;
             data->f144 = 0;
@@ -1736,13 +1735,13 @@ void circular_saw_enemy_update(M_35F0 *moby) {
                         if (nf) {
                             data->f14E |= 1;
                             MobyBlendAnimation(moby, (void *)6, 0, (void *)scale_ticks(10));
-                            data->f146 = scale_ticks(0x3C);
+                            data->f146 = scale_ticks(60);
                         }
                         ta = fast_atan2(tg.pos[0] - moby->pos[0], tg.pos[1] - moby->pos[1]);
                         if (dist < 2.0f && data->f146 == 0 &&
                             check_circular_saw_melee_attack_spacing((char *)moby) != 0) {
                             MobyBlendAnimation(moby, (void *)7, 0, (void *)scale_ticks(10));
-                            data->f146 = scale_ticks(0x3C);
+                            data->f146 = scale_ticks(60);
                             moby->state = 7;
                         } else if (flag ? dist < data->f140 * 2.0f : dist < data->f140) {
                             if (data->f146 == 0) {
@@ -1772,7 +1771,7 @@ void circular_saw_enemy_update(M_35F0 *moby) {
                 rot = compute_circular_saw_flock_steering(moby, dest, flag ? data->f140 * 2.0f : data->f140);
                 if (dist < 2.0f && data->f146 == 0 && check_circular_saw_melee_attack_spacing((char *)moby) != 0) {
                     MobyBlendAnimation(moby, (void *)7, 0, (void *)scale_ticks(10));
-                    data->f146 = scale_ticks(0x3C);
+                    data->f146 = scale_ticks(60);
                     moby->state = 7;
                 }
             } else if (flag == 0) {
@@ -1797,12 +1796,12 @@ void circular_saw_enemy_update(M_35F0 *moby) {
                     if (nf) {
                         data->f14E |= 1;
                         MobyBlendAnimation(moby, (void *)6, 0, (void *)scale_ticks(10));
-                        data->f146 = scale_ticks(0x3C);
+                        data->f146 = scale_ticks(60);
                     }
                     ta = fast_atan2(tg.pos[0] - moby->pos[0], tg.pos[1] - moby->pos[1]);
                     if (dist < 2.0f && data->f146 == 0 && check_circular_saw_melee_attack_spacing((char *)moby) != 0) {
                         MobyBlendAnimation(moby, (void *)7, 0, (void *)scale_ticks(10));
-                        data->f146 = scale_ticks(0x3C);
+                        data->f146 = scale_ticks(60);
                         moby->state = 7;
                     } else if (flag ? dist < data->f140 * 2.0f : dist < data->f140) {
                         if (data->f146 == 0) {
@@ -1851,12 +1850,12 @@ void circular_saw_enemy_update(M_35F0 *moby) {
                     if (nf) {
                         data->f14E |= 1;
                         MobyBlendAnimation(moby, (void *)6, 0, (void *)scale_ticks(10));
-                        data->f146 = scale_ticks(0x3C);
+                        data->f146 = scale_ticks(60);
                     }
                     ta = fast_atan2(tg.pos[0] - moby->pos[0], tg.pos[1] - moby->pos[1]);
                     if (dist < 2.0f && data->f146 == 0 && check_circular_saw_melee_attack_spacing((char *)moby) != 0) {
                         MobyBlendAnimation(moby, (void *)7, 0, (void *)scale_ticks(10));
-                        data->f146 = scale_ticks(0x3C);
+                        data->f146 = scale_ticks(60);
                         moby->state = 7;
                         data->f130 = 0.0f;
                     } else if (flag ? dist < data->f140 * 2.0f : dist < data->f140) {
@@ -1903,7 +1902,7 @@ void circular_saw_enemy_update(M_35F0 *moby) {
                     if (FastDiffRots(moby->rot, fast_atan2(path->pts[data->f154][0] - moby->pos[0],
                                                            path->pts[data->f154][1] - moby->pos[1])) < 0.17453292f) {
                         moby->state = 4;
-                        data->f146 = scale_ticks(0xF0);
+                        data->f146 = scale_ticks(240);
                     }
                     break;
                 }
@@ -1914,7 +1913,7 @@ void circular_saw_enemy_update(M_35F0 *moby) {
             rot = compute_circular_saw_flock_steering(moby, dest, flag ? data->f140 * 2.0f : data->f140);
             if (data->f146 == 0 && (hd > 44.0f || (moby->f70 & 2))) {
                 MobyBlendAnimation(moby, 0, 0, (void *)scale_ticks(5));
-                data->f146 = scale_ticks(0x78);
+                data->f146 = scale_ticks(120);
                 moby->state = 1;
                 data->f14E |= 2;
             }
@@ -2016,7 +2015,7 @@ void circular_saw_enemy_update(M_35F0 *moby) {
             }
             if (FastDecTimer(&data->f144) != 0 && anim != moby->f53) {
                 MobyBlendAnimation(moby, (void *)anim, 0, (void *)scale_ticks(10));
-                data->f144 = scale_ticks(0xF);
+                data->f144 = scale_ticks(15);
             }
         }
     } else if (moby->state == 5 || (moby->state == 7 && moby->f52 == 7 && hd > 15.0f)) {
@@ -2116,7 +2115,7 @@ typedef struct {
     s32 color; /* 0x04 */
     u8 pad8[2];
     s16 life; /* 0x0A */
-    u8 padC[0x14];
+    u8 padC[20];
     PuffTail tail; /* 0x20 */
 } Puff;
 
@@ -2150,8 +2149,8 @@ void spawn_smoke_puff_trail_with_endpoint_bursts(void *owner, void *from, void *
         vel.f[0] = randf_sym(0.0f, 0.005f);
         vel.f[1] = randf_sym(0.0f, 0.005f);
         vel.f[2] = random_float_between((eudora_smoke_puff_rise_speed) * 0.1f, (eudora_smoke_puff_rise_speed));
-        tint = random_int_between(0x40, 0x70);
-        grey = random_int_between(0x40, 0x7F);
+        tint = random_int_between(64, 112);
+        grey = random_int_between(64, 127);
         grey = grey | (grey << 16 | grey << 8);
         size = random_float_between(1.0f, 1.02f);
         spin = random_int_between(-2, 2);
@@ -2160,15 +2159,15 @@ void spawn_smoke_puff_trail_with_endpoint_bursts(void *owner, void *from, void *
         if (puff != 0) {
             tail = &puff->tail;
             if (random_integer_below(2) != 0) {
-                puff->alpha = 0x7E;
-                grey = random_int_between(0x60, 0xE0);
+                puff->alpha = 126;
+                grey = random_int_between(96, 224);
                 grey = grey | (grey << 16 | grey << 8);
                 puff->color = tint << 24 | grey;
             }
-            puff->life = scale_ticks(0x5A);
+            puff->life = scale_ticks(90);
             tail->mode = 2;
             tail->tint = tint;
-            tail->fade = scale_ticks(0x5A);
+            tail->fade = scale_ticks(90);
         }
     }
     vel.f[0] = FastCos(random_angle_radians()) * 0.05f;
@@ -2274,7 +2273,7 @@ void BlargTrooperUpdate(char *moby) {
     if (((Moby *)moby)->visible != 0) {
         if (fast_vec_dist(pos, eudora_camera_pos) < 27.0f) {
             set_ground_height_band(moby);
-            ((Moby *)moby)->shadow_range = 0x15;
+            ((Moby *)moby)->shadow_range = 21;
         }
     }
     if (flag) {
@@ -2325,7 +2324,7 @@ void BlargTrooperUpdate(char *moby) {
     r = ComputeHitResponse(moby, hit, &data->health, 0, &n, &dmg, 0, 4);
     FastDecTimer(&data->hit_timer);
     FastDecTimer(&data->attack_timer);
-    if (hit != 0 && ((Moby *)moby)->state < 0xB && data->hit_timer == 0) {
+    if (hit != 0 && ((Moby *)moby)->state < 11 && data->hit_timer == 0) {
         char *o;
         float t;
         o = hit->source;
@@ -2348,14 +2347,14 @@ void BlargTrooperUpdate(char *moby) {
         if (t <= 0.0f) {
             r = 1;
         }
-        data->alert_timer = scale_ticks(0xF0);
+        data->alert_timer = scale_ticks(240);
         switch (r) {
             case 0:
                 break;
             case 1:
             case 2:
                 ((Moby *)moby)->flags &= 0xEFFF;
-                data->flash = 0xFA;
+                data->flash = 250;
                 {
                     float a = g_frame_time_sq * 37.0f;
                     float b = g_frame_time * 17.0f;
@@ -2368,20 +2367,20 @@ void BlargTrooperUpdate(char *moby) {
                 }
                 *(u128_5BD0 *)st.w.p.v70 = *(u128_5BD0 *)&hit->unk_10;
                 trooper_knockback_arc(st.w.p.v70, &ang, &data->target_dist, &data->unk_8C);
-                InitKnockback_v(ang, moby, &data->unk_70, 0xD, 1, 0);
+                InitKnockback_v(ang, moby, &data->unk_70, 13, 1, 0);
                 data->hit_scale = 12.0f;
                 data->unk_C4 = 25.0f;
-                ((Moby *)moby)->state = 0xB;
+                ((Moby *)moby)->state = 11;
                 SetDeathBits(moby, 0, -1);
                 break;
             case 3:
             case 6: {
                 int h;
-                data->flash = 0x96;
+                data->flash = 150;
                 MobyBlendAnimation(moby, (void *)8, 0, (void *)scale_ticks(5));
                 ((Moby *)moby)->state = 8;
                 h = *(short *)(hit->source + 0xA6);
-                if (h == 0x131 || h == 0xB0) {
+                if (h == 305 || h == 176) {
                     data->spring_rate = 2.0f / multiply_global_factor(15.0f) * 0.5f;
                 } else {
                     data->spring_rate = 2.0f / multiply_global_factor(15.0f);
@@ -2393,9 +2392,9 @@ void BlargTrooperUpdate(char *moby) {
             }
             case 4:
             case 5:
-                data->flash = 0xFA;
-                MobyBlendAnimation(moby, (void *)0xC, 0, (void *)scale_ticks(5));
-                ((Moby *)moby)->state = 0xA;
+                data->flash = 250;
+                MobyBlendAnimation(moby, (void *)12, 0, (void *)scale_ticks(5));
+                ((Moby *)moby)->state = 10;
                 data->spring_rate = 2.0f / multiply_global_factor(15.0f);
                 *(u128_5BD0 *)st.w.p.v70 = *(u128_5BD0 *)&hit->unk_10;
                 trooper_knockback_arc(st.w.p.v70, &ang2, &data->spring_rate, &one);
@@ -2410,9 +2409,9 @@ void BlargTrooperUpdate(char *moby) {
         }
         RerollEffectCounter(moby, &data->color_fade);
     }
-    ((Moby *)moby)->hit_slot = 0xFF;
+    ((Moby *)moby)->hit_slot = 255;
     if (data->stunned != 0) {
-        data->alert_timer = scale_ticks(0xF0);
+        data->alert_timer = scale_ticks(240);
     }
     data->stunned = 0;
     fast_subtract_rotations_cf(&data->alert_timer);
@@ -2433,22 +2432,22 @@ void BlargTrooperUpdate(char *moby) {
                 float z = ((Moby *)moby)->pos.z;
                 data->unk_58 = 8;
                 data->ground_z = z;
-                data->unk_5A = 0xA;
+                data->unk_5A = 10;
             }
             if (func_001160D8() & 1) {
                 ((Moby *)moby)->flags |= 0x8000;
             }
             if (data->unk_FC != 0) {
-                MobyBlendAnimation(moby, (void *)3, 0, (void *)scale_ticks(0xA));
+                MobyBlendAnimation(moby, (void *)3, 0, (void *)scale_ticks(10));
                 ((Moby *)moby)->state = 5;
             } else {
-                MobyBlendAnimation(moby, (void *)((func_001160D8() ^ 1) & 1), 0, (void *)scale_ticks(0xA));
+                MobyBlendAnimation(moby, (void *)((func_001160D8() ^ 1) & 1), 0, (void *)scale_ticks(10));
                 ((Moby *)moby)->state = 1;
             }
             break;
         case 1:
             if (((Moby *)moby)->anim_flags & 2) {
-                MobyBlendAnimation(moby, (void *)((func_001160D8() ^ 1) & 1), 0, (void *)scale_ticks(0xA));
+                MobyBlendAnimation(moby, (void *)((func_001160D8() ^ 1) & 1), 0, (void *)scale_ticks(10));
             }
             {
                 float a = fast_atan2(st.v50[0] - ((Moby *)moby)->pos.x, st.v50[1] - ((Moby *)moby)->pos.y);
@@ -2456,18 +2455,18 @@ void BlargTrooperUpdate(char *moby) {
                                g_frame_time * 7.330382823944092f);
             }
             if (flag) {
-                MobyBlendAnimation(moby, (void *)0xB, 0, (void *)scale_ticks(8));
+                MobyBlendAnimation(moby, (void *)11, 0, (void *)scale_ticks(8));
                 ((Moby *)moby)->state = 3;
                 break;
             }
             if (dist > 2.5f && best > 1.0f) {
                 if (dist > 14.0f) {
-                    MobyBlendAnimation(moby, (void *)0xA, 0, (void *)scale_ticks(8));
+                    MobyBlendAnimation(moby, (void *)10, 0, (void *)scale_ticks(8));
                     ((Moby *)moby)->state = 2;
                     break;
                 }
                 if (dist < 8.0f && data->swing_timer == 0) {
-                    MobyBlendAnimation(moby, (void *)0xB, 0, (void *)scale_ticks(8));
+                    MobyBlendAnimation(moby, (void *)11, 0, (void *)scale_ticks(8));
                     ((Moby *)moby)->state = 3;
                     break;
                 }
@@ -2488,14 +2487,14 @@ void BlargTrooperUpdate(char *moby) {
                 if (t <= 0) {
                     ((Moby *)moby)->state = 7;
                     MobyBlendAnimation(moby, (void *)7, 0, (void *)scale_ticks(7));
-                } else if (scale_ticks(0x14) < t) {
-                    data->attack_timer = scale_ticks(0x14);
+                } else if (scale_ticks(20) < t) {
+                    data->attack_timer = scale_ticks(20);
                 }
             }
             break;
         case 2:
             if (dist < 13.0f || best < 1.0f) {
-                MobyBlendAnimation(moby, 0, 0, (void *)scale_ticks(0xA));
+                MobyBlendAnimation(moby, 0, 0, (void *)scale_ticks(10));
                 ((Moby *)moby)->state = 1;
             } else {
                 float f;
@@ -2520,7 +2519,7 @@ void BlargTrooperUpdate(char *moby) {
             }
             break;
         case 3:
-            data->swing_timer = scale_ticks(0x64);
+            data->swing_timer = scale_ticks(100);
             if (flag) {
                 int k;
                 {
@@ -2536,7 +2535,7 @@ void BlargTrooperUpdate(char *moby) {
                 if (MoveKeepingOverGround_o(moby, st.w.p.v80, st.w.p.v70, 0.5f, 1.0f, 0.5f, 0.5235988f, 0) != 0) {
                     if (point_in_path_xy(st.w.p.v80, path->pts, path->count) != 0) {
                         qcopy(pos, st.w.p.v80);
-                        k = 0xB;
+                        k = 11;
                     } else {
                         k = 0;
                     }
@@ -2544,8 +2543,8 @@ void BlargTrooperUpdate(char *moby) {
                     k = 0;
                 }
                 if (fast_subtract_rotations_cf(&data->yaw_b) != 0 && k != ((Moby *)moby)->prev_seq) {
-                    MobyBlendAnimation(moby, (void *)k, 0, (void *)scale_ticks(0xA));
-                    data->yaw_b = scale_ticks(0xF);
+                    MobyBlendAnimation(moby, (void *)k, 0, (void *)scale_ticks(10));
+                    data->yaw_b = scale_ticks(15);
                 }
                 if (data->attack_timer == 0) {
                     if (dist < 1.0f &&
@@ -2570,7 +2569,7 @@ void BlargTrooperUpdate(char *moby) {
                     ((Moby *)moby)->state = 5;
                     MobyBlendAnimation(moby, (void *)3, 0, (void *)scale_ticks(7));
                 } else if (best < 1.0f) {
-                    MobyBlendAnimation(moby, 0, 0, (void *)scale_ticks(0xA));
+                    MobyBlendAnimation(moby, 0, 0, (void *)scale_ticks(10));
                     ((Moby *)moby)->state = 1;
                 } else {
                     {
@@ -2591,7 +2590,7 @@ void BlargTrooperUpdate(char *moby) {
                 MobyBlendAnimation(moby, (void *)2, 0, (void *)scale_ticks(7));
                 data->fall_speed = -(g_frame_time * 7.668f);
             } else if (((Moby *)moby)->anim_flags & 2) {
-                MobyBlendAnimation(moby, 0, 0, (void *)scale_ticks(0xA));
+                MobyBlendAnimation(moby, 0, 0, (void *)scale_ticks(10));
                 ((Moby *)moby)->state = 1;
             }
             break;
@@ -2605,12 +2604,12 @@ void BlargTrooperUpdate(char *moby) {
             }
             if (!flag && dist > 2.5f && best > 1.0f) {
                 if (dist > 14.0f) {
-                    MobyBlendAnimation(moby, (void *)0xA, 0, (void *)scale_ticks(9));
+                    MobyBlendAnimation(moby, (void *)10, 0, (void *)scale_ticks(9));
                     ((Moby *)moby)->state = 2;
                     break;
                 }
                 if (dist < 8.0f && data->swing_timer == 0) {
-                    MobyBlendAnimation(moby, (void *)0xB, 0, (void *)scale_ticks(5));
+                    MobyBlendAnimation(moby, (void *)11, 0, (void *)scale_ticks(5));
                     ((Moby *)moby)->state = 3;
                     break;
                 }
@@ -2629,15 +2628,15 @@ void BlargTrooperUpdate(char *moby) {
                                                                    st.v50[1] - ((Moby *)moby)->pos.y)) < 0.7853982f) {
                     ((Moby *)moby)->state = 6;
                     MobyBlendAnimation(moby, (void *)5, 0, (void *)scale_ticks(7));
-                    data->attack_timer = scale_ticks(0x1E);
+                    data->attack_timer = scale_ticks(30);
                     data->yaw_a = 3;
                     break;
                 }
             }
             if (dist > 14.0f) {
                 ((Moby *)moby)->state = flag ? 3 : 1;
-                MobyBlendAnimation(moby, (void *)6, 0, (void *)scale_ticks(0xA));
-                data->attack_timer = scale_ticks(0x1E);
+                MobyBlendAnimation(moby, (void *)6, 0, (void *)scale_ticks(10));
+                data->attack_timer = scale_ticks(30);
             }
             break;
         case 6: {
@@ -2666,9 +2665,9 @@ void BlargTrooperUpdate(char *moby) {
                                                truncate_float_to_s32(14.0f / (g_frame_time * 10.0f)));
                 fast_subtract_rotations_cf(&data->yaw_a);
             } else if ((((Moby *)moby)->anim_flags & 2) && data->attack_timer == 0 && data->yaw_a == 0) {
-                data->attack_timer = scale_ticks(0xB4);
+                data->attack_timer = scale_ticks(180);
                 ((Moby *)moby)->state = 5;
-                MobyBlendAnimation(moby, (void *)4, 0, (void *)scale_ticks(0xA));
+                MobyBlendAnimation(moby, (void *)4, 0, (void *)scale_ticks(10));
             }
             break;
         }
@@ -2701,7 +2700,7 @@ void BlargTrooperUpdate(char *moby) {
             }
             if (((Moby *)moby)->anim_flags & 2) {
                 ((Moby *)moby)->state = 5;
-                data->attack_timer = scale_ticks(0x14);
+                data->attack_timer = scale_ticks(20);
                 MobyBlendAnimation(moby, (void *)4, 0, (void *)scale_ticks(7));
             }
             break;
@@ -2721,7 +2720,7 @@ void BlargTrooperUpdate(char *moby) {
                 *(unsigned short *)&data->path_toggle ^= 1;
                 MobyBlendAnimation(moby, (void *)(((Moby *)moby)->state == 9 ? 9 : 0), 0, (void *)scale_ticks(9));
                 ((Moby *)moby)->state = 1;
-                data->swing_timer = scale_ticks(0x78);
+                data->swing_timer = scale_ticks(120);
             }
             break;
         case 11:
@@ -2810,11 +2809,11 @@ typedef struct {
     s32 voice; /* playing loop sound, -1 for none */
 } SwitchFollowerVars;
 typedef struct {
-    u8 pad0[0xE];
+    u8 pad0[14];
     u8 unkE;
     u8 padF;
     u32 unk10;
-    u8 pad14[0x10];
+    u8 pad14[16];
     f32 scale; /* 0x24 */
 } MobyClassHeader;
 extern char *eudora_mobys_r __asm__("D_L04_00160058") MACRO_ADDR;
@@ -2848,10 +2847,10 @@ void eudora_bridge_update(struct Moby *m) {
             m->anim_speed = 0;
             v->voice = -1;
             if (m->oclass == MOBY_CLASS_EUDORA_BRIDGE) {
-                m->oclass = 0x41C;
+                m->oclass = 1052;
                 m->class_slot = level04_moby_class_slot_by_oclass[0x41C];
                 m->pclass = eudora_moby_class_headers[m->class_slot];
-                m->unk71 = 0xFF;
+                m->unk71 = 255;
                 m->scale = ((MobyClassHeader *)m->pclass)->scale;
                 update_moby_animation_state(m);
                 m->unk72 = ((MobyClassHeader *)m->pclass)->unkE;
@@ -2873,7 +2872,7 @@ void eudora_bridge_update(struct Moby *m) {
                     if (Sound_IsPlaying_r2(m, v->voice)) {
                         s32 h = v->voice;
                         if (h != -1) {
-                            char *e = (char *)voice_pool_r2 + h * 0x70;
+                            char *e = (char *)voice_pool_r2 + h * 112;
                             if (*(struct Moby **)(e + 0x88) == m && *(u8 *)(e + 0x74) != 0)
                                 Sound_StopSlot(h);
                         }
@@ -2881,10 +2880,10 @@ void eudora_bridge_update(struct Moby *m) {
                     }
                     Moby_PlaySound_r2(1, 0, m);
                     if (m->oclass == MOBY_CLASS_BRIDGE_1052 && *pos == 1.0f) {
-                        m->oclass = 0x1B0;
+                        m->oclass = 432;
                         m->class_slot = level04_moby_class_slot_by_oclass[0x1B0];
                         m->pclass = eudora_moby_class_headers[m->class_slot];
-                        m->unk71 = 0xFF;
+                        m->unk71 = 255;
                         m->scale = ((MobyClassHeader *)m->pclass)->scale;
                         update_moby_animation_state(m);
                         m->unk72 = ((MobyClassHeader *)m->pclass)->unkE;
@@ -2899,7 +2898,7 @@ void eudora_bridge_update(struct Moby *m) {
                 if (Sound_IsPlaying_r2(m, v->voice)) {
                     s32 h = v->voice;
                     if (h != -1) {
-                        char *e = (char *)voice_pool_r2 + h * 0x70;
+                        char *e = (char *)voice_pool_r2 + h * 112;
                         if (*(struct Moby **)(e + 0x88) == m && *(u8 *)(e + 0x74) != 0)
                             Sound_StopSlot(h);
                     }
@@ -2911,7 +2910,7 @@ void eudora_bridge_update(struct Moby *m) {
             if (Sound_IsPlaying_r2(m, v->voice)) {
                 s32 h = v->voice;
                 if (h != -1) {
-                    char *e = (char *)voice_pool_r2 + h * 0x70;
+                    char *e = (char *)voice_pool_r2 + h * 112;
                     if (*(struct Moby **)(e + 0x88) == m && *(u8 *)(e + 0x74) != 0)
                         Sound_StopSlot(h);
                 }
@@ -2936,9 +2935,9 @@ typedef struct {
 } DoorVars;
 typedef struct {
     f32 travel; /* 0x00: 0..1 */
-    u8 pad4[0x14];
+    u8 pad4[20];
     f32 spin; /* 0x18 */
-    u8 pad1C[0x14];
+    u8 pad1C[20];
     f32 rate; /* 0x30 */
 } LeverVars;
 
@@ -2991,7 +2990,7 @@ void platform_booster_update(struct Moby *m) {
                 } else {
                     if (voice_is_playing(m, v->voice) != 0) {
                         if (v->voice != -1) {
-                            slot = voice_pool + v->voice * 0x70;
+                            slot = voice_pool + v->voice * 112;
                             if (*(struct Moby **)(slot + 0x88) == m && slot[0x74] != 0) {
                                 Sound_StopSlot(v->voice);
                             }
@@ -3002,7 +3001,7 @@ void platform_booster_update(struct Moby *m) {
                 }
             } else if (voice_is_playing(m, v->voice) != 0) {
                 if (v->voice != -1) {
-                    slot = voice_pool + v->voice * 0x70;
+                    slot = voice_pool + v->voice * 112;
                     if (*(struct Moby **)(slot + 0x88) == m && slot[0x74] != 0) {
                         Sound_StopSlot(v->voice);
                     }
@@ -3037,7 +3036,7 @@ void platform_booster_update(struct Moby *m) {
                 if (link_vars->travel == 1.0f || link_vars->travel == 0.0f) {
                     if (voice_is_playing(m, v->voice) != 0) {
                         if (v->voice != -1) {
-                            slot = voice_pool + v->voice * 0x70;
+                            slot = voice_pool + v->voice * 112;
                             if (*(struct Moby **)(slot + 0x88) == m && slot[0x74] != 0) {
                                 Sound_StopSlot(v->voice);
                             }
@@ -3050,7 +3049,7 @@ void platform_booster_update(struct Moby *m) {
                 }
             } else if (voice_is_playing(m, v->voice) != 0) {
                 if (v->voice != -1) {
-                    slot = voice_pool + v->voice * 0x70;
+                    slot = voice_pool + v->voice * 112;
                     if (*(struct Moby **)(slot + 0x88) == m && slot[0x74] != 0) {
                         Sound_StopSlot(v->voice);
                     }

@@ -78,19 +78,19 @@ s32 upload_mip_texture(MipTexture *tex, u64 *regs) {
 
     FastMemSet(&upload, 0, sizeof(upload));
     switch (tex->psm) {
-        case 0x0:
-        case 0x2:
+        case 0:
+        case 2:
             upload.palette_address = 0;
             upload.palette_size = 0;
             break;
-        case 0x13:
-        case 0x14:
+        case 19:
+        case 20:
             upload.palette_address = (s32)tex->data;
-            if (tex->psm == 0x14) {
+            if (tex->psm == 20) {
                 if (tex->palette_psm == 0) {
-                    upload.palette_size = 0x40;
+                    upload.palette_size = 64;
                 } else {
-                    upload.palette_size = 0x20;
+                    upload.palette_size = 32;
                 }
             } else {
                 if (tex->palette_psm == 0) {
@@ -107,22 +107,22 @@ s32 upload_mip_texture(MipTexture *tex, u64 *regs) {
     upload.height_log2 = log2dim(tex->height);
     upload.mip_addresses[0] = (s32)tex->data + upload.palette_size;
     switch (tex->psm) {
-        case 0x0:
+        case 0:
             upload.mip_sizes[0] = tex->width * tex->height * 4;
             break;
-        case 0x2:
+        case 2:
             upload.mip_sizes[0] = tex->width * tex->height * 2;
             break;
-        case 0x13:
+        case 19:
             upload.mip_sizes[0] = tex->width * tex->height;
             break;
-        case 0x14:
+        case 20:
             upload.mip_sizes[0] = (tex->width * tex->height) >> 1;
             break;
     }
-    if (tex->psm == 0x13 || tex->psm == 0x14) {
+    if (tex->psm == 19 || tex->psm == 20) {
         upload.palette_block = g_gs_texture_allocation_cursor >> 8;
-        if (tex->psm == 0x14) {
+        if (tex->psm == 20) {
             g_gs_texture_allocation_cursor += 0x100;
             sceGsSetDefLoadImage(&load_image, upload.palette_block, 1, tex->palette_psm, 0, 0, 8, 2);
         } else {
@@ -149,7 +149,7 @@ s32 upload_mip_texture(MipTexture *tex, u64 *regs) {
         sceGsExecLoadImage(&load_image, (void *)upload.mip_addresses[i]);
         wait_for_graphics_pipeline_idle(0, 0);
         bytes = upload.mip_sizes[0] >> (i * 2);
-        if (bytes <= 0xFF) {
+        if (bytes <= 255) {
             bytes = 0x100;
         }
         g_gs_texture_allocation_cursor += bytes;
@@ -253,11 +253,11 @@ typedef struct {
    then one record per item whose first word is an offset to relocate. */
 typedef struct {
     char *ptr;
-    char pad04[0x1C];
+    char pad04[28];
 } SkyShellItemL;
 typedef struct SkyShellL {
     int count;
-    char pad04[0x1C];
+    char pad04[28];
 } SkyShellL;
 typedef struct {
     int unk00;
@@ -334,7 +334,7 @@ typedef struct {
 } BankSrc;
 
 typedef struct {
-    char pad00[0x20];
+    char pad00[32];
     BankSrc bank[6];
 } SrcHdr;
 
@@ -344,13 +344,13 @@ typedef struct {
     int unk08;
     int unk0C;
     int unk10;
-    char pad14[0x40];
+    char pad14[64];
     int unk54;
     int unk58;
     int unk5C;
     int unk60;
     int unk64;
-    char pad68[0x2C];
+    char pad68[44];
     int unk94;
     int pad98;
     int unk9C;
@@ -359,7 +359,7 @@ typedef struct {
 } HudHdr;
 
 typedef struct {
-    char pad00[0x18];
+    char pad00[24];
     HudHdr *header;
     void *unk1C;
     void *unk20;
@@ -412,7 +412,7 @@ void LoadHudBanks(void) {
     fname = hud_bank_alloc_file;
     d941c0 = level_resource_buffers;
     size24 = ALIGN64(base->bank[0].size);
-    header = (HudHdr *)Hud_HeapAlloc(size24, 0, fname, 0x23B);
+    header = (HudHdr *)Hud_HeapAlloc(size24, 0, fname, 571);
     FastMemCopy(header, (void *)(base->bank[0].off + (int)base), size24);
 
     hud_state_arena.header = header;
@@ -432,7 +432,7 @@ void LoadHudBanks(void) {
 
     size58 = hud_state_arena.header->unk58;
     if (size58 != 0) {
-        bank58 = Hud_HeapAlloc(size58, 0, fname, 0x262);
+        bank58 = Hud_HeapAlloc(size58, 0, fname, 610);
         LoadCompressedHudBank(1, (int)bank58);
         flush_cache(0);
         LinkHudBank(1, (int)bank58);
@@ -672,24 +672,24 @@ void upload_texture_images(int base, int count, Chunk *list) {
         int w = packed & 0xFFFF;
         int h = packed >> 16;
 
-        if (list->type == 0x13) {
+        if (list->type == 19) {
             int dbw = w >> 6;
             int sz;
 
             if (dbw < 1) {
                 dbw = 1;
             }
-            sceGsSetDefLoadImage(&li, t >> 8, dbw, 0x13, 0, 0, w, h);
+            sceGsSetDefLoadImage(&li, t >> 8, dbw, 19, 0, 0, w, h);
             sz = w * h;
             if (sz < 0x100) {
                 sz = 0x100;
             }
             g_gs_texture_allocation_cursor += sz;
         } else if (list->type == 2) {
-            sceGsSetDefLoadImage(&li, t >> 8, 1, 2, 0, 0, 0x10, 0x10);
+            sceGsSetDefLoadImage(&li, t >> 8, 1, 2, 0, 0, 16, 16);
             g_gs_texture_allocation_cursor += 0x200;
         } else if (list->type == 0) {
-            sceGsSetDefLoadImage(&li, t >> 8, 1, 0, 0, 0, 0x10, 0x10);
+            sceGsSetDefLoadImage(&li, t >> 8, 1, 0, 0, 0, 16, 16);
             g_gs_texture_allocation_cursor += 0x400;
         }
         flush_cache(0);
@@ -728,12 +728,12 @@ typedef union MaterialMap {
 typedef struct {
     s32 draw_high;
     s32 draw_shift;
-    u8 pad8[0x8];
+    u8 pad8[8];
     s32 material_base;
     s32 material_shift;
-    u8 pad18[0x8];
+    u8 pad18[8];
     s32 material_index;
-    u8 pad24[0x1C];
+    u8 pad24[28];
 } ResidentRenderPacket;
 typedef struct {
     s32 blocks;
@@ -743,11 +743,11 @@ typedef struct {
 } ResidentRenderGroup;
 typedef struct {
     u8 first_selector;
-    u8 pad1[0xB];
+    u8 pad1[11];
     s32 target;
 } MaterialRun;
 typedef struct {
-    u8 pad0[0x10];
+    u8 pad0[16];
     u8 count;
     u8 pad11[3];
     s32 optional_data_14;
@@ -769,7 +769,7 @@ typedef struct {
     s32 material_runs;
     u8 pad24[4];
     s32 runtime_table;
-    u8 pad2C[0x1C];
+    u8 pad2C[28];
     s32 nested_tables[1];
 } ResidentClassRenderHeader;
 extern u8 resident_class_slot_by_id_r[] __asm__("D_001B3E40");
@@ -843,11 +843,11 @@ void func_00203B70_r(ResidentClassRenderHeader *header, u8 *textures, u8 *materi
         do {
             material_run->target += (s32)header;
             selector = &material_run->first_selector;
-            if (material_run->first_selector != 0xFF) {
+            if (material_run->first_selector != 255) {
                 do {
                     *selector = material_map[*selector];
                     selector++;
-                } while (*selector != 0xFF);
+                } while (*selector != 255);
             }
         } while (material_run->target >= 0 && (material_run++, 1));
     }
@@ -1015,7 +1015,7 @@ void register_object_render_class(ObjectRenderClass *self, ResidentRenderTexture
     dest = object_render_class_material_maps + ((*(unsigned char *)(object_render_class_slot_by_id + a3)) << 4);
     qcopy(dest, src);
 
-    for (j = 0, cur = m; j < self->packet_count; j++, cur += 0x50) {
+    for (j = 0, cur = m; j < self->packet_count; j++, cur += 80) {
         local4 = *(int *)(cur + 0x10);
         idx = *(unsigned char *)(dest + j);
         t23 = *(int *)(cur + 0x14);
@@ -1101,10 +1101,10 @@ typedef struct {
     s32 material_shift;
     u8 pad18[8];
     s32 material_index;
-    u8 pad24[0x1C];
+    u8 pad24[28];
 } ShrubRenderPacket;
 typedef struct {
-    u8 pad0[0x10];
+    u8 pad0[16];
     union {
         u64 d;
         s32 w[2];
@@ -1123,7 +1123,7 @@ typedef struct {
     s32 prefix_record_count;
 } ShrubRenderGroupHeader;
 typedef struct {
-    u8 pad0[0x10];
+    u8 pad0[16];
     ShrubRenderGroupHeader group_header;
 } ShrubRenderGroup;
 typedef struct {
@@ -1131,7 +1131,7 @@ typedef struct {
     s32 pad4;
 } ShrubRenderGroupReference;
 typedef struct {
-    u8 pad0[0x10];
+    u8 pad0[16];
     f32 scale;
     u8 pad14[2];
     u16 instance_count;
@@ -1142,17 +1142,17 @@ typedef struct {
     s16 group_count;
     u8 pad2A[2];
     s32 packed_geometry;
-    u8 pad30[0x10];
+    u8 pad30[16];
     ShrubRenderGroupReference groups[1];
 } ShrubRenderClass;
 extern ShrubRenderClass *shrub_render_classes[64];
 extern s16 shrub_render_class_ids[64];
-extern u8 shrub_render_class_slot_by_id[0x400];
+extern u8 shrub_render_class_slot_by_id[1024];
 extern s32 shrub_render_class_fixed_thresholds[64];
 extern MaterialMap_04340 shrub_render_class_material_maps[64];
 extern s32 registered_shrub_render_class_count MACRO_ADDR;
 extern s32 g_gs_texture_allocation_base MACRO_ADDR;
-extern u64 resident_material_templates_r[0x30] __asm__("D_0019E640");
+extern u64 resident_material_templates_r[48] __asm__("D_0019E640");
 extern s32 truncate_float_to_s32(f32);
 
 /* Registers a shrub render class in the next free slot: slot and id tables, the class's distance threshold
@@ -1360,23 +1360,23 @@ typedef struct {
     float scale;
 } FontHdr;
 typedef struct {
-    char pad0[0x10];
+    char pad0[16];
     int glyphs; /* 0x10 */
     char pad14[8];
     unsigned short off1C; /* 0x1C */
-    char pad1E[0xA];
+    char pad1E[10];
     unsigned char count; /* 0x28 */
-    char pad29[0x17];
+    char pad29[23];
 } FontRun;
 typedef struct {
     int x0;
-    char pad4[0xC];
+    char pad4[12];
     int x10;
     int x14;
     char pad18[8];
     int x20;
     int x24;
-    char pad28[0x28];
+    char pad28[40];
 } Glyph;
 typedef struct {
     long lo;
@@ -1421,7 +1421,7 @@ void initialize_tfrag_render_data(FontHdr *hdr, char *tbl) {
     for (i = 0; i < tfrag_render_record_count; i++) {
         for (j = 0; j < ((FontRun *)tfrag_render_records)[i].count; j++) {
             FontRun *run = (FontRun *)((i << 6) + (int)tfrag_render_records);
-            unsigned long *o = (unsigned long *)((char *)run->glyphs + run->off1C + j * 0x50);
+            unsigned long *o = (unsigned long *)((char *)run->glyphs + run->off1C + j * 80);
             int k0 = ((Glyph *)o)->x0;
             int k10 = ((Glyph *)o)->x10;
             int k14 = ((Glyph *)o)->x14;
@@ -1479,13 +1479,13 @@ int load_level_chunk_from_disc(void) {
     int want = ((hdr[0x13F] << 11) + 0x1057) & 0xFFFFF000;
 
     level_root = (int *)(((int)D_1FF7FF0 - want) & -0x10);
-    *level_root = 0x60;
+    *level_root = 96;
     submit_audio_stream_io_request((int)level_root + *level_root, hdr[0x13E], hdr[0x13F]);
     return 1;
 }
 
 struct LevelArchiveDiscEntry {
-    u8 pad_0[0x12C8];
+    u8 pad_0[4808];
     s32 start_sector;
     s32 sector_count;
 };
@@ -1544,7 +1544,7 @@ s32 service_level_archive_load(void) {
     if (sce_cd_sync_s(1) != 0) {
         cd_read_wait_frames = cd_read_wait_frames + 1;
         if (cd_read_spindle_speed == 1) {
-            if (cd_read_wait_frames >= 0x2D1) {
+            if (cd_read_wait_frames >= 721) {
                 cd_read_slowdown_applied = cd_read_spindle_speed;
                 retry_stage = level_archive_load_state.stage - 1;
                 cd_read_spindle_speed = 0;
@@ -1662,17 +1662,17 @@ struct PartList {
     unsigned char flag; /* 0x06 */
     unsigned char pad07[5];
     unsigned char used; /* 0x0C */
-    unsigned char pad0D[0x3B];
+    unsigned char pad0D[59];
     int entries[1]; /* 0x48 */
 };
 
 struct ColorSrc {
-    unsigned char pad00[0x38];
+    unsigned char pad00[56];
     unsigned long color; /* 0x38 */
 };
 
 struct GlobalIndex {
-    unsigned char pad00[0x26];
+    unsigned char pad00[38];
     short slot; /* 0x26 */
 };
 
@@ -1689,7 +1689,7 @@ struct ModelRec {
 };
 
 struct TransferState {
-    unsigned char pad00[0x38];
+    unsigned char pad00[56];
     int unk38; /* 0x38 */
     unsigned char pad3C[4];
     unsigned short unk40; /* 0x40 */
@@ -1702,7 +1702,7 @@ struct TransferState {
     int unk54; /* 0x54 */
     struct ModelRec *rec; /* 0x58 */
     int unk5C; /* 0x5C */
-    unsigned char pad60[0x118];
+    unsigned char pad60[280];
     struct Moby *slots[1]; /* 0x178 */
 };
 
@@ -1755,7 +1755,7 @@ void update_world_object_animation(void *arg0) {
         sp = (int *)((unsigned char *)sp + 0xC);
         endp = (int)rec + sp[0];
         sp = (int *)((unsigned char *)sp + 4);
-        if (g_game_mode == 6 && i == 0 && id == 0x215) {
+        if (g_game_mode == 6 && i == 0 && id == 533) {
             id = cutscene_moby_ids_by_content_variant[level_render_state.slot];
         }
         mob = render_sequence_t.slots[i];
@@ -1765,9 +1765,9 @@ void update_world_object_animation(void *arg0) {
             ((struct PartList *)mob->pclass)->used = idx + 1;
             mob->seq = idx;
             mob->prev_seq = idx;
-            mob->draw_dist = 0x1FF;
+            mob->draw_dist = 511;
             mob->flags |= 6;
-            mob->unk72 = 0xFF;
+            mob->unk72 = 255;
             mob->collision = 0;
             if (((struct ColorSrc *)g_hero.moby) == 0) {
                 mob->spawn_frame = 0x38383800000000;
@@ -1775,7 +1775,7 @@ void update_world_object_animation(void *arg0) {
                 mob->spawn_frame = ((struct ColorSrc *)g_hero.moby)->color;
             }
             if (((struct PartList *)mob->pclass)->flag) {
-                mob->unk73 = 0x18;
+                mob->unk73 = 24;
             }
             render_sequence_t.slots[i] = mob;
         }
@@ -1810,12 +1810,12 @@ void parse_space_scene_chunk(int arg0) {
 }
 
 typedef struct {
-    char pad00[0x10];
+    char pad00[16];
     int class_id;
-    char pad14[0x38];
+    char pad14[56];
 } GadgetRec;
 typedef struct {
-    char pad00[0x1A];
+    char pad00[26];
     short runtime_index;
     int resource_tag;
 } ClassRuntimeEntry;
@@ -1829,7 +1829,7 @@ typedef struct {
     char pad04[2];
     unsigned char third_render_group_count;
     unsigned char patch_group_index;
-    char pad08[0x20];
+    char pad08[32];
     ClassRuntimeEntry *runtime_table;
     int original_field_2c;
 } ClassResourceHeader;
@@ -1904,7 +1904,7 @@ void select_world_object_resource_tables(int class_id, int buffer_index) {
                 resource_tag;
         }
     }
-    for (vendor_item_index = 0; vendor_item_index < 0x25; vendor_item_index++) {
+    for (vendor_item_index = 0; vendor_item_index < 37; vendor_item_index++) {
         if (((GadgetRec *)((char *)item_info_table + 0x10 - 0x10))[vendor_item_index].class_id == class_id) {
             ClassResourceHeader *rh;
             ClassRenderGroup *rg;
@@ -1915,7 +1915,7 @@ void select_world_object_resource_tables(int class_id, int buffer_index) {
             if (rh->third_render_group_count == 0)
                 return;
             rg = &rh->render_groups[rh->patch_group_index];
-            pp = rg->packet_data + (rg->packed_packet_extent - 4) * 0x10;
+            pp = rg->packet_data + (rg->packed_packet_extent - 4) * 16;
             *(long *)(pp + 0x20) = gold_weapon_texture_state[0];
             *(long *)(pp + 0x30) = gold_weapon_texture_state[2];
             return;

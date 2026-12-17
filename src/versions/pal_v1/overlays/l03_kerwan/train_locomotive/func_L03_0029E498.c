@@ -11,7 +11,7 @@ void update_spline_moby_destruction_and_respawn(char *moby, void *vel_in, int fl
     hit = MobyGetHitMessage(moby, 0xA30000, 0);
     if (hit != 0 && *(unsigned short *)(hit + 0x28) != 0x102) {
         clear_u64_value(spot);
-        if (*(short *)(moby + 0xA6) == 0x4B) {
+        if (*(short *)(moby + 0xA6) == 75) {
             spot[0] = FastCos(*(float *)(moby + 0x48)) * -2.747f;
             spot[1] = FastSin(*(float *)(moby + 0x48)) * -2.747f;
             spot[2] = 0.0f;
@@ -29,64 +29,64 @@ void update_spline_moby_destruction_and_respawn(char *moby, void *vel_in, int fl
         FastVecScale(push, moby + 0xC0, frame_scale * 0.075f);
         push[2] += frame_scale * 0.08f;
         switch (*(short *)(moby + 0xA6)) {
-            case 0x73:
-                spawn_debris_0029E498(moby, 0x6A9, (float *)(moby + 0x10), moby + 0x40, scale_ticks(90), 0,
+            case 115:
+                spawn_debris_0029E498(moby, 1705, (float *)(moby + 0x10), moby + 0x40, scale_ticks(90), 0,
                                       g_frame_time_sq * 12.0f, push, kerwan_zero_vec, kerwan_zero_vec);
-                spawn_debris_0029E498(moby, 0x6AA, (float *)(moby + 0x10), moby + 0x40, scale_ticks(90), 0,
+                spawn_debris_0029E498(moby, 1706, (float *)(moby + 0x10), moby + 0x40, scale_ticks(90), 0,
                                       g_frame_time_sq * 12.0f, push, kerwan_zero_vec, kerwan_zero_vec);
-                spawn_debris_0029E498(moby, 0x6AB, (float *)(moby + 0x10), moby + 0x40, scale_ticks(90), 0,
-                                      g_frame_time_sq * 12.0f, push, kerwan_zero_vec, kerwan_zero_vec);
-                break;
-            case 0x74:
-                spawn_debris_0029E498(moby, 0x6AC, (float *)(moby + 0x10), moby + 0x40, scale_ticks(90), 0,
-                                      g_frame_time_sq * 12.0f, push, kerwan_zero_vec, kerwan_zero_vec);
-                spawn_debris_0029E498(moby, 0x6AD, (float *)(moby + 0x10), moby + 0x40, scale_ticks(90), 0,
-                                      g_frame_time_sq * 12.0f, push, kerwan_zero_vec, kerwan_zero_vec);
-                spawn_debris_0029E498(moby, 0x6AE, (float *)(moby + 0x10), moby + 0x40, scale_ticks(90), 0,
+                spawn_debris_0029E498(moby, 1707, (float *)(moby + 0x10), moby + 0x40, scale_ticks(90), 0,
                                       g_frame_time_sq * 12.0f, push, kerwan_zero_vec, kerwan_zero_vec);
                 break;
-            case 0x75:
-                spawn_debris_0029E498(moby, 0x6AF, (float *)(moby + 0x10), moby + 0x40, scale_ticks(90), 0,
+            case 116:
+                spawn_debris_0029E498(moby, 1708, (float *)(moby + 0x10), moby + 0x40, scale_ticks(90), 0,
                                       g_frame_time_sq * 12.0f, push, kerwan_zero_vec, kerwan_zero_vec);
-                spawn_debris_0029E498(moby, 0x6B0, (float *)(moby + 0x10), moby + 0x40, scale_ticks(90), 0,
+                spawn_debris_0029E498(moby, 1709, (float *)(moby + 0x10), moby + 0x40, scale_ticks(90), 0,
                                       g_frame_time_sq * 12.0f, push, kerwan_zero_vec, kerwan_zero_vec);
-                spawn_debris_0029E498(moby, 0x6B1, (float *)(moby + 0x10), moby + 0x40, scale_ticks(90), 0,
-                                      g_frame_time_sq * 12.0f, push, kerwan_zero_vec, kerwan_zero_vec);
-                break;
-            case 0x76:
-                spawn_debris_0029E498(moby, 0x6B2, (float *)(moby + 0x10), moby + 0x40, scale_ticks(90), 0,
-                                      g_frame_time_sq * 12.0f, push, kerwan_zero_vec, kerwan_zero_vec);
-                spawn_debris_0029E498(moby, 0x6B3, (float *)(moby + 0x10), moby + 0x40, scale_ticks(90), 0,
-                                      g_frame_time_sq * 12.0f, push, kerwan_zero_vec, kerwan_zero_vec);
-                spawn_debris_0029E498(moby, 0x6B4, (float *)(moby + 0x10), moby + 0x40, scale_ticks(90), 0,
+                spawn_debris_0029E498(moby, 1710, (float *)(moby + 0x10), moby + 0x40, scale_ticks(90), 0,
                                       g_frame_time_sq * 12.0f, push, kerwan_zero_vec, kerwan_zero_vec);
                 break;
-            case 0x77:
-                spawn_debris_0029E498(moby, 0x6B5, (float *)(moby + 0x10), moby + 0x40, scale_ticks(90), 0,
+            case 117:
+                spawn_debris_0029E498(moby, 1711, (float *)(moby + 0x10), moby + 0x40, scale_ticks(90), 0,
                                       g_frame_time_sq * 12.0f, push, kerwan_zero_vec, kerwan_zero_vec);
-                spawn_debris_0029E498(moby, 0x6B6, (float *)(moby + 0x10), moby + 0x40, scale_ticks(90), 0,
+                spawn_debris_0029E498(moby, 1712, (float *)(moby + 0x10), moby + 0x40, scale_ticks(90), 0,
                                       g_frame_time_sq * 12.0f, push, kerwan_zero_vec, kerwan_zero_vec);
-                spawn_debris_0029E498(moby, 0x6B7, (float *)(moby + 0x10), moby + 0x40, scale_ticks(90), 0,
-                                      g_frame_time_sq * 12.0f, push, kerwan_zero_vec, kerwan_zero_vec);
-                break;
-            case 0x78:
-                spawn_debris_0029E498(moby, 0x6B8, (float *)(moby + 0x10), moby + 0x40, scale_ticks(90), 0,
-                                      g_frame_time_sq * 12.0f, push, kerwan_zero_vec, kerwan_zero_vec);
-                spawn_debris_0029E498(moby, 0x6B9, (float *)(moby + 0x10), moby + 0x40, scale_ticks(90), 0,
-                                      g_frame_time_sq * 12.0f, push, kerwan_zero_vec, kerwan_zero_vec);
-                spawn_debris_0029E498(moby, 0x6BA, (float *)(moby + 0x10), moby + 0x40, scale_ticks(90), 0,
+                spawn_debris_0029E498(moby, 1713, (float *)(moby + 0x10), moby + 0x40, scale_ticks(90), 0,
                                       g_frame_time_sq * 12.0f, push, kerwan_zero_vec, kerwan_zero_vec);
                 break;
-            case 0x84:
-                spawn_debris_0029E498(moby, 0x6BC, (float *)(moby + 0x10), moby + 0x40, scale_ticks(90), 0,
+            case 118:
+                spawn_debris_0029E498(moby, 1714, (float *)(moby + 0x10), moby + 0x40, scale_ticks(90), 0,
                                       g_frame_time_sq * 12.0f, push, kerwan_zero_vec, kerwan_zero_vec);
-                spawn_debris_0029E498(moby, 0x6BE, (float *)(moby + 0x10), moby + 0x40, scale_ticks(90), 0,
+                spawn_debris_0029E498(moby, 1715, (float *)(moby + 0x10), moby + 0x40, scale_ticks(90), 0,
                                       g_frame_time_sq * 12.0f, push, kerwan_zero_vec, kerwan_zero_vec);
-                spawn_debris_0029E498(moby, 0x6BF, (float *)(moby + 0x10), moby + 0x40, scale_ticks(90), 0,
+                spawn_debris_0029E498(moby, 1716, (float *)(moby + 0x10), moby + 0x40, scale_ticks(90), 0,
+                                      g_frame_time_sq * 12.0f, push, kerwan_zero_vec, kerwan_zero_vec);
+                break;
+            case 119:
+                spawn_debris_0029E498(moby, 1717, (float *)(moby + 0x10), moby + 0x40, scale_ticks(90), 0,
+                                      g_frame_time_sq * 12.0f, push, kerwan_zero_vec, kerwan_zero_vec);
+                spawn_debris_0029E498(moby, 1718, (float *)(moby + 0x10), moby + 0x40, scale_ticks(90), 0,
+                                      g_frame_time_sq * 12.0f, push, kerwan_zero_vec, kerwan_zero_vec);
+                spawn_debris_0029E498(moby, 1719, (float *)(moby + 0x10), moby + 0x40, scale_ticks(90), 0,
+                                      g_frame_time_sq * 12.0f, push, kerwan_zero_vec, kerwan_zero_vec);
+                break;
+            case 120:
+                spawn_debris_0029E498(moby, 1720, (float *)(moby + 0x10), moby + 0x40, scale_ticks(90), 0,
+                                      g_frame_time_sq * 12.0f, push, kerwan_zero_vec, kerwan_zero_vec);
+                spawn_debris_0029E498(moby, 1721, (float *)(moby + 0x10), moby + 0x40, scale_ticks(90), 0,
+                                      g_frame_time_sq * 12.0f, push, kerwan_zero_vec, kerwan_zero_vec);
+                spawn_debris_0029E498(moby, 1722, (float *)(moby + 0x10), moby + 0x40, scale_ticks(90), 0,
+                                      g_frame_time_sq * 12.0f, push, kerwan_zero_vec, kerwan_zero_vec);
+                break;
+            case 132:
+                spawn_debris_0029E498(moby, 1724, (float *)(moby + 0x10), moby + 0x40, scale_ticks(90), 0,
+                                      g_frame_time_sq * 12.0f, push, kerwan_zero_vec, kerwan_zero_vec);
+                spawn_debris_0029E498(moby, 1726, (float *)(moby + 0x10), moby + 0x40, scale_ticks(90), 0,
+                                      g_frame_time_sq * 12.0f, push, kerwan_zero_vec, kerwan_zero_vec);
+                spawn_debris_0029E498(moby, 1727, (float *)(moby + 0x10), moby + 0x40, scale_ticks(90), 0,
                                       g_frame_time_sq * 12.0f, push, kerwan_zero_vec, kerwan_zero_vec);
                 break;
         }
-        if (*(short *)(moby + 0xA6) == 0x31B && gSkillPoints_r[4] == 0) {
+        if (*(short *)(moby + 0xA6) == 795 && gSkillPoints_r[4] == 0) {
             gSkillPoints_r[4] = 1;
             allocate_voice_for_bank_entry(1, 0, 0);
             queue_dialogue_message(0x53D6, -1);
@@ -94,7 +94,7 @@ void update_spline_moby_destruction_and_respawn(char *moby, void *vel_in, int fl
         allocate_voice_for_group_entry_r(0, 0, moby);
     }
     kerwan_red_ship_update_slot = (void *)red_ship_1_update;
-    ((unsigned char *)moby)[0xA4] = 0xFF;
+    ((unsigned char *)moby)[0xA4] = 255;
     if (*(short *)(data + 0x14A) != 0) {
         if (FastDecTimer(data + 0x14A) && flag) {
             *(int *)(moby + 0x94) = *(int *)(*(char **)(moby + 0x24) + 0x10);
@@ -104,7 +104,7 @@ void update_spline_moby_destruction_and_respawn(char *moby, void *vel_in, int fl
             *(unsigned short *)(moby + 0x34) |= 0x41;
             idx = *(int *)(data + 0x150);
             if (idx != -1) {
-                e = (unsigned char *)voice_pool_r2 + idx * 0x70;
+                e = (unsigned char *)voice_pool_r2 + idx * 112;
                 if (*(char **)(e + 0x88) == moby && e[0x74]) {
                     Sound_StopSlot(idx);
                 }

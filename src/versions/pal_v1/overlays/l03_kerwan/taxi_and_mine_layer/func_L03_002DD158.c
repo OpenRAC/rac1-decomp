@@ -44,7 +44,7 @@ void robot_qwark_update(unsigned char *m) {
         kerwan_moby_killed_bits[(short)*(unsigned short *)(m + 0xB2) >> 5] |= 1
                                                                               << (*(unsigned short *)(m + 0xB2) & 0x1F);
     }
-    m[0xA4] = 0xFF;
+    m[0xA4] = 255;
     if (gHaveHeliPack[0xA] != 0 && m[0x20] != 3) {
         return;
     }
@@ -87,7 +87,7 @@ void robot_qwark_update(unsigned char *m) {
             add_vectors(tmp, pos, m + 0x10);
             if (random_integer_below(3) == 0) {
                 spawn_effect_particle_with_target_scalar(pos, vel, 0x20202020, 0x7F7F7F, 157500.0f,
-                                                         scale_ticks(random_int_between(0x3C, 0x78)));
+                                                         scale_ticks(random_int_between(60, 120)));
             }
             break;
     }

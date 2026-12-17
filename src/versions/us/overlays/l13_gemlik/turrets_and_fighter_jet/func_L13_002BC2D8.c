@@ -2,7 +2,7 @@ void JetFighterUpdateL13(Jet47 *m) {
     JetData47 *d;
     JVec47 impulse_value;
     int state, initial_state;
-    if (((JetPlayer47 *)(hero_globals_base + 0xE1D))->state == 0x72)
+    if (((JetPlayer47 *)(hero_globals_base + 0xE1D))->state == 114)
         return;
     d = m->data;
     d->hit_class = 0;
@@ -47,7 +47,7 @@ void JetFighterUpdateL13(Jet47 *m) {
             }
         }
     }
-    m->status = 0xFF;
+    m->status = 255;
     if (((JetPlayer47 *)(hero_globals_base + 0xE1D))->craft == m)
         ((JetPlayer47 *)(hero_globals_base + 0xE1D))->health_meter =
             (int)(((JetPlayer47 *)(hero_globals_base + 0xE1D))->health * 0.00390625f * 200.0f);
@@ -85,8 +85,7 @@ void JetFighterUpdateL13(Jet47 *m) {
             jet_palette_ready47 = 1;
             d->wait_timer = 1;
             d->energy = 1;
-            if (m->persistent != 0xFF &&
-                (help_stats_base + 0xAA35)[m->persistent + (g_current_level_index << 4)] == 0xFF)
+            if (m->persistent != 255 && (help_stats_base + 0xAA35)[m->persistent + (g_current_level_index << 4)] == 255)
                 m->state = 9;
             if (d->group_a > 0)
                 jet_group_state(d->group_a, 0, 0, 0);
@@ -101,8 +100,7 @@ void JetFighterUpdateL13(Jet47 *m) {
         }
         case 1: {
             short enter = 0;
-            if (m->persistent != 0xFF &&
-                (help_stats_base + 0xAA35)[m->persistent + (g_current_level_index << 4)] == 0xFF)
+            if (m->persistent != 255 && (help_stats_base + 0xAA35)[m->persistent + (g_current_level_index << 4)] == 255)
                 m->state = 9;
             else if (d->trigger != -1 &&
                      is_point_inside_clip_volume(&((struct Hero *)((char *)&hero_globals_base + 0xE1D))->motion.pos,
@@ -215,7 +213,7 @@ void JetFighterUpdateL13(Jet47 *m) {
             }
             force_help_message(6, 0);
             gemlik_play_mode = 2;
-            audio = hero_globals_base + 0x1D + d->engine_sound * 0x70;
+            audio = hero_globals_base + 0x1D + d->engine_sound * 112;
             if (*(Jet47 **)(audio + 0x88) != m || !audio[0x74]) {
                 d->engine_sound = -1;
                 d->engine_sound = Moby_PlaySound(0, 4, (int)m);
@@ -255,14 +253,14 @@ void JetFighterUpdateL13(Jet47 *m) {
                 int id = d->engine_sound;
                 unsigned char *audio;
                 if (id != -1) {
-                    audio = hero_globals_base + 0x1D + id * 0x70;
+                    audio = hero_globals_base + 0x1D + id * 112;
                     if (*(Jet47 **)(audio + 0x88) == m && audio[0x74])
                         Sound_StopSlot(id);
                 }
                 d->engine_sound = -1;
                 id = d->weapon_sound;
                 if (id != -1) {
-                    audio = hero_globals_base + 0x1D + id * 0x70;
+                    audio = hero_globals_base + 0x1D + id * 112;
                     if (*(Jet47 **)(audio + 0x88) == m && audio[0x74])
                         Sound_StopSlot(id);
                 }
@@ -279,14 +277,14 @@ void JetFighterUpdateL13(Jet47 *m) {
                 int id = d->engine_sound;
                 unsigned char *audio;
                 if (id != -1) {
-                    audio = hero_globals_base + 0x1D + id * 0x70;
+                    audio = hero_globals_base + 0x1D + id * 112;
                     if (*(Jet47 **)(audio + 0x88) == m && audio[0x74])
                         Sound_StopSlot(id);
                 }
                 d->engine_sound = -1;
                 id = d->weapon_sound;
                 if (id != -1) {
-                    audio = hero_globals_base + 0x1D + id * 0x70;
+                    audio = hero_globals_base + 0x1D + id * 112;
                     if (*(Jet47 **)(audio + 0x88) == m && audio[0x74])
                         Sound_StopSlot(id);
                 }
@@ -311,14 +309,14 @@ void JetFighterUpdateL13(Jet47 *m) {
                             int id = d->engine_sound;
                             unsigned char *audio;
                             if (id != active) {
-                                audio = hero_globals_base + 0x1D + id * 0x70;
+                                audio = hero_globals_base + 0x1D + id * 112;
                                 if (*(Jet47 **)(audio + 0x88) == m && audio[0x74])
                                     Sound_StopSlot(id);
                             }
                             d->engine_sound = -1;
                             id = d->weapon_sound;
                             if (id != -1) {
-                                audio = hero_globals_base + 0x1D + id * 0x70;
+                                audio = hero_globals_base + 0x1D + id * 112;
                                 if (*(Jet47 **)(audio + 0x88) == m && audio[0x74])
                                     Sound_StopSlot(id);
                             }
@@ -362,20 +360,20 @@ void JetFighterUpdateL13(Jet47 *m) {
                 path = &gemlik_scene_points[d->destination_path];
                 set_race_camera(path->position, path->rotation, 0, 1);
             }
-            if (m->persistent != 0xFF)
+            if (m->persistent != 255)
                 jet_clear_persistent(m->persistent);
             {
                 int id = d->engine_sound;
                 unsigned char *audio;
                 if (id != -1) {
-                    audio = hero_globals_base + 0x1D + id * 0x70;
+                    audio = hero_globals_base + 0x1D + id * 112;
                     if (*(Jet47 **)(audio + 0x88) == m && audio[0x74])
                         Sound_StopSlot(id);
                 }
                 d->engine_sound = -1;
                 id = d->weapon_sound;
                 if (id != -1) {
-                    audio = hero_globals_base + 0x1D + id * 0x70;
+                    audio = hero_globals_base + 0x1D + id * 112;
                     if (*(Jet47 **)(audio + 0x88) == m && audio[0x74])
                         Sound_StopSlot(id);
                 }

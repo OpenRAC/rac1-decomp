@@ -1,4 +1,5 @@
 #include "common.h"
+#include "enums/text_id.h"
 #include "structs/hero.h"
 #include "callees.h"
 #include "structs/records.h"
@@ -49,11 +50,11 @@ int update_mission_list(void) {
         } else {
             *(short *)(node + 0x24) = 2;
         }
-        node += 0x28;
+        node += 40;
     }
     {
         char *p = mission_list_state;
-        for (node = *(char **)(p + 0x10); *(short *)node != 0; node += 0x28) {
+        for (node = *(char **)(p + 0x10); *(short *)node != 0; node += 40) {
             if (*(int (**)(int))(node + 0x1C) != 0) {
                 *(short *)(node + 0x26) = (*(int (**)(int))(node + 0x1C))(*(int *)(node + 0x20));
             }
@@ -62,7 +63,7 @@ int update_mission_list(void) {
     {
         char *p = mission_list_state;
         *(int *)(p + 0xC) = 0;
-        for (node = *(char **)(p + 0x10); *(short *)node != 0; node += 0x28) {
+        for (node = *(char **)(p + 0x10); *(short *)node != 0; node += 40) {
             if (*(short *)(node + 0x24) == 1 && !(*(unsigned short *)(node + 0x10) & 2)) {
                 *(int *)(p + 0xC) += 1;
             }
@@ -96,11 +97,11 @@ int check_mission_condition(short type, int arg) {
         case 3:
             return items_acquired[arg] != 0;
         case 4:
-            if (arg < 0x79)
+            if (arg < 121)
                 return race_gates_r[arg].d != 0;
             break;
         case 5:
-            if (arg < 0x79)
+            if (arg < 121)
                 return race_gates_r[arg].d >= 2;
             break;
         case 6:
@@ -117,7 +118,7 @@ int check_mission_condition(short type, int arg) {
 
 typedef struct {
     short id;             /* 0x00 */
-    char _pad02[0xE];
+    char _pad02[14];
     unsigned short flags; /* 0x10 */
     short base;           /* 0x12 */
     short ids[8];         /* 0x14 */
@@ -159,7 +160,7 @@ int collect_mission_ids(int *out, int *mask, int *nums, int arg3) {
         if (!(f & 2) && t != 0 && !((f & 1) && t == 2)) {
             out[count] = p->id;
             if (arg3 != 0) {
-                out[count] = (p->status == 2) ? 0x5243 : p->ids[p->sel];
+                out[count] = (p->status == 2) ? TEXT_MISSION_COMPLETED : p->ids[p->sel];
             }
             if (mask != 0 && p->status == 2) {
                 *mask |= 1 << count;
@@ -310,7 +311,7 @@ int Mission_GetHologuiseOrMapStatus(void) {
 }
 
 typedef struct {
-    u8 pad0[0x24];
+    u8 pad0[36];
     s16 active;
     u8 pad26[2];
 } MapIconLink;
@@ -323,10 +324,10 @@ typedef struct {
 } MapPoint;
 
 typedef struct {
-    u8 pad0[0x10];
+    u8 pad0[16];
     f32 x;
     f32 y;
-    u8 pad18[0x30];
+    u8 pad18[48];
     f32 z;
 } MapWorldObject;
 
@@ -357,7 +358,7 @@ struct MapIcon {
     u16 label_height; /* 0x10 */
     s16 label_offset_x; /* 0x12 */
     s16 label_offset_y; /* 0x14 */
-    u8 pad16[0x2];
+    u8 pad16[2];
     f32 x; /* 0x18: map position 0..1 */
     f32 y; /* 0x1C */
     f32 angle; /* 0x20 */
@@ -365,9 +366,9 @@ struct MapIcon {
 };
 /* Map screen state at level_map_selection, as far as this function reads it. */
 struct MapState {
-    u8 pad0[0x20];
+    u8 pad0[32];
     struct MapIcon *icons; /* 0x020: icon list of the shown level */
-    u8 pad24[0xE0];
+    u8 pad24[224];
     s32 pan_x[20]; /* 0x104 */
     s32 pan_y[20]; /* 0x154 */
 };
@@ -382,7 +383,7 @@ extern MapWorldObject *menu_action_messages[];
 extern MapPoint race_gates_r2[] __asm__("D_0013D6B8");
 extern s32 map_icon_flags_table[];
 extern struct {
-    u8 pad0[0x10];
+    u8 pad0[16];
     MapIconLink *links;
 } D_001A2F90_0CDE0 __asm__("D_001A2F90");
 
@@ -486,7 +487,7 @@ void update_map_icons(s32 level, s32 flag) {
             level_map_selection_r.icons[icon_index].flags |= 0x10;
             FormatMenuItemText(icon_index, label_text);
             {
-                struct TextRegion text_window = {0, icon->label_height, 0, icon->label_width, 4, 4, 0, 0, 0xF, 4};
+                struct TextRegion text_window = {0, icon->label_height, 0, icon->label_width, 4, 4, 0, 0, 15, 4};
                 font_print_window_small(&text_window, 0x80FFA888L, label_text, -1);
                 icon->label_height = text_window.rendered_height + 8;
                 previous_label_height = text_window.rendered_height;

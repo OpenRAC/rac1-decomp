@@ -2,7 +2,7 @@ void apply_hero_selected_flags_and_state_transitions(void) {
     char *g = (char *)hero_globals_base + 0xE1D;
     unsigned char keep = *(unsigned char *)(g + 0x12ED);
     int s = *(short *)(g + 0x12E0);
-    FastMemZero16(g + 0x12E0, 0x10);
+    FastMemZero16(g + 0x12E0, 16);
     *(unsigned char *)(g + 0x12ED) = keep;
     *(short *)(g + 0x12E0) = -1;
     *(unsigned char *)(g + 0x20A9) = 0;
@@ -14,13 +14,13 @@ void apply_hero_selected_flags_and_state_transitions(void) {
             *(unsigned char *)(g + 0x12E7) = 1;
             if (*(unsigned char *)(g + 0x20A4) == 0) {
                 int p = *(int *)(g + 0x10E0);
-                if (p != 0 && *(short *)(p + 0xA6) == 0xAD) {
+                if (p != 0 && *(short *)(p + 0xA6) == 173) {
                     *(short *)(g + 0x308) = 1;
                 }
             }
         }
     }
-    if (s == 0xE) {
+    if (s == 14) {
         struct Hero *g = (struct Hero *)((char *)hero_globals_base + 0xE1D);
         g->base_condition = 1;
         g->water_depth = 0.2f;
@@ -44,14 +44,14 @@ void apply_hero_selected_flags_and_state_transitions(void) {
         struct Hero *g = (struct Hero *)((char *)hero_globals_base + 0xE1D);
         if (g->state.current != HERO_STATE_HEIGHT_OR_TIMEOUT_RESPAWN_WAIT) {
             if (coll_sphere(g->capsule_radius + 0.03f, &g->motion.body_center, 2, 0)) {
-                if (CollType() == 0xB) {
+                if (CollType() == 11) {
                     HeroEnterMoveState(HERO_STATE_HEIGHT_OR_TIMEOUT_RESPAWN_WAIT, 1);
                     return;
                 }
             }
         }
     }
-    if (s == 0xB) {
+    if (s == 11) {
         struct Hero *g = (struct Hero *)((char *)hero_globals_base + 0xE1D);
         g->selector_11 = 1;
     }
@@ -67,7 +67,7 @@ void apply_hero_selected_flags_and_state_transitions(void) {
         struct Hero *g = (struct Hero *)((char *)hero_globals_base + 0xE1D);
         g->on_ice_ground = 1;
     }
-    if (s == 0xD) {
+    if (s == 13) {
         struct Hero *g = (struct Hero *)((char *)hero_globals_base + 0xE1D);
         g->selector_13 = 1;
     }
@@ -83,7 +83,7 @@ void apply_hero_selected_flags_and_state_transitions(void) {
         struct Hero *g = (struct Hero *)((char *)hero_globals_base + 0xE1D);
         g->unk12EE = 1;
     }
-    if (s == 0xC) {
+    if (s == 12) {
         struct Hero *g = (struct Hero *)((char *)hero_globals_base + 0xE1D);
         g->on_slip_ground = 1;
     }
@@ -91,7 +91,7 @@ void apply_hero_selected_flags_and_state_transitions(void) {
         struct Hero *g = (struct Hero *)((char *)hero_globals_base + 0xE1D);
         if (g->selector_4 != 0 && g->grounded_frames != 0) {
             int v = g->state.control_mode;
-            if (v != 0x10 && v != 0x14 && v != 7) {
+            if (v != 16 && v != 20 && v != 7) {
                 HeroEnterMoveState(HERO_STATE_VOICE_SLOT_CLEANUP_IDLE_EXIT, 1);
                 return;
             }
@@ -100,18 +100,18 @@ void apply_hero_selected_flags_and_state_transitions(void) {
     {
         char *g = (char *)hero_globals_base + 0xE1D;
         if (*(unsigned char *)(g + 0x12E5) != 0) {
-            if (*(int *)(g + 0x300) != 0 && *(unsigned char *)(g + 0x20A4) == 1 && *(int *)(g + 0x2084) != 0x7D) {
-                HeroEnterMoveState(0x7D, 1);
+            if (*(int *)(g + 0x300) != 0 && *(unsigned char *)(g + 0x20A4) == 1 && *(int *)(g + 0x2084) != 125) {
+                HeroEnterMoveState(125, 1);
                 return;
             }
             {
                 struct Hero *g = (struct Hero *)((char *)hero_globals_base + 0xE1D);
                 if (g->selector_1 != 0) {
                     if (g->grounded_frames != 0) {
-                        if (!(g->state.current == 0x3C && g->past_jump_apex == 0)) {
+                        if (!(g->state.current == 60 && g->past_jump_apex == 0)) {
                             exit_hero_vehicle_mode_if_mode_three();
                             if (g->health.hp != 0) {
-                                HeroEnterMoveState(0x3C, 1);
+                                HeroEnterMoveState(60, 1);
                                 return;
                             }
                             HeroEnterMoveState(HERO_STATE_DEATH_DESCENT, 1);

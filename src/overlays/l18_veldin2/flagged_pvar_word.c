@@ -8,12 +8,12 @@
 extern Hero g_hero;
 
 typedef struct {
-    char pad0[0xA];
+    char pad0[10];
     unsigned char alpha;
 } Level18Effect;
 
 typedef struct {
-    char pad0[0x10];
+    char pad0[16];
     float position[4];
 } Level18Moby;
 

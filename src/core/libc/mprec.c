@@ -35,7 +35,7 @@ void __malloc_unlock(void) {
  */
 
 typedef struct {
-    char pad[0x4C];
+    char pad[76];
     Bigint_1154D0 **freelist;
 } Reent;
 
@@ -292,7 +292,7 @@ extern void *__multadd(void *ptr, void *b, int m, int a); /* multadd */
 extern int small_powers_of_five[3];
 
 typedef struct {
-    char pad[0x48];
+    char pad[72];
     Bigint_1154D0 *p5s;
 } Reent_115A70;
 

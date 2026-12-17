@@ -43,7 +43,7 @@ void elevator_685_update(char *moby) {
                              (hw & 0x1F)) ^
                             1) &
                            1) {
-                    if (saved_mission_state_r[data->mission + (g_current_level_index_m << 4)] != 0xFF) {
+                    if (saved_mission_state_r[data->mission + (g_current_level_index_m << 4)] != 255) {
                         data->locked = 0;
                     } else {
                         data->locked = 1;
@@ -52,7 +52,7 @@ void elevator_685_update(char *moby) {
                     data->locked = 0;
                 }
             }
-            ((unsigned char *)moby)[0x30] = 0xFF;
+            ((unsigned char *)moby)[0x30] = 255;
             ((Moby *)moby)->glow_color = 0x80303030;
             data->voice = -1;
             data->pitch_base = -1;

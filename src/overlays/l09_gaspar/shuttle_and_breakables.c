@@ -32,12 +32,12 @@ struct AnimSeq;
 void interpolate_rotation_angle(float *dst, float a, float b, float scale);
 typedef struct {
     s32 count;
-    u8 pad4[0xC];
+    u8 pad4[12];
     Vec4 node[1];
 } PathNodes;
 typedef struct {
-    u8 pad0[0x70];
-    u8 unk70[0x38];
+    u8 pad0[112];
+    u8 unk70[56];
     f32 speed; /* 0xA8 */
     s32 path; /* 0xAC: index into D_L09_001B0630 */
     u8 padB0[8];
@@ -134,8 +134,8 @@ void BreakableL09_Update(char *m) {
         case 2:
             Moby_PlaySound(0, 0, (int)m);
             spawn_proximity_gated_bolts(m);
-            spawn_moby_break_fragments(m, 0x73B, 1, 0x73B, 1, 7, 2);
-            spawn_moby_from_placement(m, 0x73A);
+            spawn_moby_break_fragments(m, 1851, 1, 1851, 1, 7, 2);
+            spawn_moby_from_placement(m, 1850);
             DeleteMoby(m);
             break;
     }

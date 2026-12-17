@@ -1,7 +1,7 @@
 typedef struct {
     float a[4];
     float b[4];
-    char pad20[0x16];
+    char pad20[22];
     short f36;
 } Shared36;
 void update_resort_owner_state_transitions(void *mp) {
@@ -28,21 +28,21 @@ void update_resort_owner_state_transitions(void *mp) {
     switch (moby->state) {
         case 0:
             DialogRequest_Init(moby, d->f20);
-            moby->update_dist = 0xFF;
+            moby->update_dist = 255;
             build_symmetric_adjacency_masks(&d->a[0], 1, d->b[0]);
             build_symmetric_adjacency_masks(&d->a[1], 1, d->b[1]);
             build_symmetric_adjacency_masks(&d->a[2], 1, d->b[2]);
             clear_u64_value(d->f130);
             clear_u64_value(d->f140);
             if (gHavePersuader[0xB] != 0) {
-                if (saved_mission_state[d->f10C + (g_current_level_index << 4)] == 0xFF) {
+                if (saved_mission_state[d->f10C + (g_current_level_index << 4)] == 255) {
                     BossL11_SetPartFlag_r((char *)pokitaru_mobys_d + (d->fF0[0] << 8));
                     BossL11_SetPartFlag_r((char *)pokitaru_mobys_d + (d->fF0[1] << 8));
                     trigger_pokitaru_paired_rotation_r((char *)pokitaru_mobys_d + (d->f104 << 8));
                     DeleteMoby(moby);
                     return;
                 }
-            } else if (saved_mission_state[d->f10C + (g_current_level_index << 4)] == 0xFF) {
+            } else if (saved_mission_state[d->f10C + (g_current_level_index << 4)] == 255) {
                 int ofs;
                 int base;
                 d->idx = 3;
@@ -51,13 +51,13 @@ void update_resort_owner_state_transitions(void *mp) {
                 qcopy(&moby->pos, (char *)(ofs + base + 0x30));
                 qcopy(&moby->rot, (char *)(ofs + base + 0x70));
                 trigger_pokitaru_paired_rotation_r((char *)pokitaru_mobys_d + (d->f104 << 8));
-                set_resort_owner_state_r(moby, 0xE);
+                set_resort_owner_state_r(moby, 14);
                 d->f2C = 10.0f;
                 BossL11_SetPartFlag_r((char *)pokitaru_mobys_d + (d->fF0[0] << 8));
                 BossL11_SetPartFlag_r((char *)pokitaru_mobys_d + (d->fF0[1] << 8));
                 return;
             }
-            if (saved_mission_state[d->f108 + (g_current_level_index << 4)] == 0xFF &&
+            if (saved_mission_state[d->f108 + (g_current_level_index << 4)] == 255 &&
                 fast_vec_dist(&g_hero.motion.pos, path_points_14b0_r[d->fE0[1]].pos) < 12.0f) {
                 int ofs;
                 int base;
@@ -146,11 +146,11 @@ void update_resort_owner_state_transitions(void *mp) {
                         break;
                     }
                     case 2:
-                        set_resort_owner_state_r(moby, 0xB);
+                        set_resort_owner_state_r(moby, 11);
                         break;
                     case 3:
                         path_points_14b0_r[d->f114].pos[2] += 500.0f;
-                        set_resort_owner_state_r(moby, 0xC);
+                        set_resort_owner_state_r(moby, 12);
                         break;
                 }
             }
@@ -176,13 +176,13 @@ void update_resort_owner_state_transitions(void *mp) {
                 qcopy(pokitaru_cutscene_pose_request.b, w);
                 ((Shared36 *)&pokitaru_cutscene_pose_request)->f36 = 1;
                 begin_dialogue_camera_transition(2.5f, moby);
-                set_resort_owner_state_r(moby, 0xD);
+                set_resort_owner_state_r(moby, 13);
             }
             break;
         case 13:
             if (pokitaru_cinematic_mode != 2) {
                 trigger_pokitaru_paired_rotation_r((char *)pokitaru_mobys_d + (d->f104 << 8));
-                set_resort_owner_state_r(moby, 0xE);
+                set_resort_owner_state_r(moby, 14);
             }
             break;
         case 7:
@@ -198,7 +198,7 @@ void update_resort_owner_state_transitions(void *mp) {
         case 9: {
             int k = d->idx != 0;
             if (is_moby_in_state_five_r((char *)pokitaru_mobys_d + (d->fF0[k] << 8))) {
-                set_resort_owner_state_r(moby, 0xA);
+                set_resort_owner_state_r(moby, 10);
             }
             break;
         }
@@ -217,17 +217,17 @@ void update_resort_owner_state_transitions(void *mp) {
             }
             break;
         case 14:
-            if (saved_mission_state[d->f118 + (g_current_level_index << 4)] == 0xFF && g_hero.state.current != 0x32 &&
+            if (saved_mission_state[d->f118 + (g_current_level_index << 4)] == 255 && g_hero.state.current != 50 &&
                 Npc_TryStartDialog(moby, d->f20)) {
                 begin_dialogue_camera_transition(2.5f, moby);
-                set_resort_owner_state_r(moby, 0xF);
+                set_resort_owner_state_r(moby, 15);
             }
             break;
         case 15:
             if (pokitaru_cinematic_mode != 2) {
                 grant_inventory_item(6, 1);
                 memcard_Save(0, -1);
-                help_request(0x2AF8, 0x3A);
+                help_request(0x2AF8, 58);
                 DeleteMoby(moby);
             }
             break;

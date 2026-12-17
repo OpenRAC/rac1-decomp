@@ -6,11 +6,11 @@
 #include "enums/level.h"
 
 typedef struct {
-    char pad0[0x30];
+    char pad0[48];
     int state;
-    char pad34[0x10];
+    char pad34[16];
     short count;
-    char pad46[0x132];
+    char pad46[306];
     void *mobys[1];
 } Level15State;
 

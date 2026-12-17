@@ -26,10 +26,10 @@ int update_menu_cycle_selection(struct MenuScreen *arg0) {
     }
     if (w & 0x2040) {
         arg0->data.cycle.selection = (arg0->data.cycle.selection + 1) % 12;
-        Moby_PlaySound(1, 0x11, arg0->moby);
+        Moby_PlaySound(1, 17, arg0->moby);
     } else if (w & 0x8020) {
         arg0->data.cycle.selection = (arg0->data.cycle.selection + 11) % 12;
-        Moby_PlaySound(1, 0x11, arg0->moby);
+        Moby_PlaySound(1, 17, arg0->moby);
     }
     return 0;
 }

@@ -6,12 +6,12 @@
 #include "structs/records.h"
 
 typedef struct {
-    char _pad00[0x48];
+    char _pad00[72];
     AnimSeq *seqs[1]; /* 0x48 */
 } AnimClass;
 
 typedef struct {
-    char _pad00[0x24];
+    char _pad00[36];
     AnimClass *pClass; /* 0x24 */
     char _pad28[0x50 - 0x28];
     unsigned char frame; /* 0x50 */

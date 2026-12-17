@@ -17,9 +17,9 @@ typedef struct O0024ed18Key {
 } O0024ed18Key;
 
 typedef struct O0024ed18 {
-    u8 pad_00[0x10];
+    u8 pad_00[16];
     u8 n; /* 0x10 */
-    u8 pad_11[0xB];
+    u8 pad_11[11];
     O0024ed18Key *k[1]; /* 0x1C */
 } O0024ed18;
 
@@ -87,7 +87,7 @@ typedef struct Slot {
     int p14;
     char pad18[4];
     void *p1C;
-    char pad20[0x20];
+    char pad20[32];
 } Slot;
 extern Slot moby_animation_slots[];
 extern char slot_buffers[];
@@ -114,11 +114,11 @@ Slot *allocate_moby_animation_slot(char *o, int id) {
 }
 typedef struct ListNode ListNode;
 struct ListNode {
-    u8 pad0[0x1C];
+    u8 pad0[28];
     ListNode *next; /* 0x1C */
 };
 typedef struct {
-    u8 pad0[0x60];
+    u8 pad0[96];
     ListNode *head; /* 0x60 */
 } ListOwner;
 
@@ -137,7 +137,7 @@ void release_moby_animation_slot(ListOwner *owner, ListNode **slot) {
         if (p->next == *slot)
             p->next = (*slot)->next;
     }
-    FastMemSet(*slot, 0, 0x40);
+    FastMemSet(*slot, 0, 64);
     *slot = 0;
 }
 extern void Moby_BuildFramePacket(void *, int, int, int);
@@ -202,14 +202,14 @@ void MobyAnim_StepBlend(void *unused, unsigned char *a) {
     moby_blend_anim_frames_to_spr(a);
 }
 typedef struct {
-    u8 pad[0x20];
+    u8 pad[32];
     u8 b20, b21, b22, b23;
     s32 i24;
     f32 f28;
     f32 f2c;
 } S;
 typedef struct {
-    u8 pad[0x51];
+    u8 pad[81];
     u8 b51, b52, b53;
 } A;
 extern void advance_moby_animation_blend_r(void *, void *) __asm__("func_L00_002501C8");
@@ -247,19 +247,19 @@ typedef struct {
 } Packet_50478p;
 
 typedef struct {
-    char pad0[0x1C];
+    char pad0[28];
     Frame_50478p *frames[1];
 } Sequence_50478p;
 typedef struct {
     char pad0[8];
     unsigned char count;
-    char pad9[0x13];
+    char pad9[19];
     unsigned char *map;
-    char pad20[0x28];
+    char pad20[40];
     Sequence_50478p *sequences[1];
 } Model_50478p;
 typedef struct {
-    char pad0[0x14];
+    char pad0[20];
     Model_50478p *first, *second;
 } Object_50478p;
 
@@ -340,7 +340,7 @@ INCLUDE_ASM("asm/overlays", func_L00_00250700);
 
 /* Writes the world position of joint arg1 of moby arg0 to arg2. */
 void moby_point_position(char *arg0, int arg1, void *arg2) {
-    char buf[0x40];
+    char buf[64];
     int n;
     float s;
 
@@ -354,7 +354,7 @@ void moby_point_position(char *arg0, int arg1, void *arg2) {
 
 // Builds a matrix from the object's rotation, then rescales and offsets each entry of an attach list.
 void compute_selected_world_matrices(char *o, int n, int *arg2, char *out) {
-    char buf[0x40];
+    char buf[64];
     float s;
     int i;
 
@@ -362,7 +362,7 @@ void compute_selected_world_matrices(char *o, int n, int *arg2, char *out) {
     copy_matrix_rotation(buf, o + 0xC0);
     get_moby_joint_matrices(o, n, arg2, out);
     for (i = 0; i < n; i++) {
-        multiply_matrix(out + i * 0x40, buf, out + i * 0x40);
+        multiply_matrix(out + i * 64, buf, out + i * 64);
         FastVecScale(out + i * 0x40 + 0x30, out + i * 0x40 + 0x30, s);
         FastVecAdd(out + i * 0x40 + 0x30, out + i * 0x40 + 0x30, o + 0x10);
     }
@@ -388,7 +388,7 @@ void apply_nearest_environment_sample(char *o) {
     unsigned char *h;
 
     for (i = 0; i < environment_sample_count; i++) {
-        FastVecSub(vec, o + 0x10, environment_samples + i * 0x30);
+        FastVecSub(vec, o + 0x10, environment_samples + i * 48);
         d = FastVecLength(vec);
         if (d <= 8.0f && d < best) {
             best = d;
@@ -399,7 +399,7 @@ void apply_nearest_environment_sample(char *o) {
         STUB_printf(no_environment_sample_message);
         return;
     }
-    off = idx * 0x30;
+    off = idx * 48;
     e1 = (char *)(off + (int)environment_samples);
     pack_render_command_fields(
         o, *(int *)(o + 0x80) = (*(int *)(e1 + 0x18) << 16) + (*(int *)(e1 + 0x14) << 8) + *(int *)(e1 + 0x10), 0, 0,
@@ -428,8 +428,8 @@ extern int g_current_level_index MACRO_ADDR;
 extern unsigned char saved_mission_state[];
 /* Clears saved mission state entry idx of the current level, unless idx is 0xFF. */
 void jet_clear_persistent(int idx) {
-    if (idx != 0xFF) {
-        saved_mission_state[idx + g_current_level_index * 16] = 0xFF;
+    if (idx != 255) {
+        saved_mission_state[idx + g_current_level_index * 16] = 255;
     }
 }
 ASM_FUNC("asm/overlays", func_L00_00251328);

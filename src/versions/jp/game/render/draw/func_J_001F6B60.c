@@ -11,7 +11,7 @@ int func_J_001F6B60(unsigned char *str, int count, signed char *table) {
             int w = table[(c << 2) + 3];
 
             if (w != 0) {
-                int is_mark = (unsigned char)c == 0xBD || (unsigned char)c == 0xBE;
+                int is_mark = (unsigned char)c == 189 || (unsigned char)c == 190;
                 int mark = c;
 
                 if (is_mark) {
@@ -19,7 +19,7 @@ int func_J_001F6B60(unsigned char *str, int count, signed char *table) {
                     int sum;
 
                     c = table[prev * 4 + 0x203] - table[prev * 4 + 3] + 4;
-                    if (mark == 0xBE) {
+                    if (mark == 190) {
                         sum = width + 1;
                         sum += c;
                     } else {

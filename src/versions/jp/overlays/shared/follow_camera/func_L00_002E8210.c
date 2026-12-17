@@ -98,7 +98,7 @@ void follow_camera_setup(Camera *m) {
     ((Cam220_2E8210 *)q3)->fC = D_L00_00161DEC_2E8210;
 
     d = (Cam_2E8210 *)m->state_buf;
-    r = scale_ticks(0x7D0);
+    r = scale_ticks(2000);
     g = &d->g;
     g->f30 = 0.0f;
     g->h3A = 0;

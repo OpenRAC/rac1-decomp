@@ -31,7 +31,7 @@ void hoverboard_girl_update(Moby *moby) {
             initialize_moby_grounding_r(moby);
             break;
         case 1:
-            if ((*(Hero *)(hero_globals_base + 0xE1D)).state.current != 0x1D) {
+            if ((*(Hero *)(hero_globals_base + 0xE1D)).state.current != 29) {
                 if (update_npc_dialogue(moby, state) != 0) {
                     begin_dialogue_camera_transition_fn(2.0f, moby);
                     moby->state = 3;

@@ -3,7 +3,7 @@ int Menu_GoBackWithFlag(void) {
     int state = mode_freeze_state;
     unsigned int pressed;
 
-    if (state != 0x10 && state != 1) {
+    if (state != 16 && state != 1) {
         D_J_001B9E70.next = D_J_001B9E70.current->back;
         return 0;
     }

@@ -97,12 +97,12 @@ void draw_level_sky(void) {
 }
 
 typedef struct {
-    u8 pad0[0x30];
+    u8 pad0[48];
     s32 state;
     s32 timer;
-    u8 pad38[0xC];
+    u8 pad38[12];
     s16 count;
-    u8 pad46[0x132];
+    u8 pad46[306];
     Moby *mobys[1];
     Moby *unk17C;
     u8 pad180[4];
@@ -156,9 +156,9 @@ void apply_level_specific_cutscene_moby_effects(void) {
                 a = random_angle_radians();
                 b = random_angle_radians();
                 BuildSphericalOffset(v, random_float_between(g_frame_time * 0.7f, g_frame_time * 2.2f), a, b);
-                r = scale_ticks(0xC);
+                r = scale_ticks(12);
                 spawn_effect_particle_with_target_scalar_v(buf, v, 0x80808080, 0x808080,
-                                                           random_int_between(r, scale_ticks(0x23)), 147000.0f);
+                                                           random_int_between(r, scale_ticks(35)), 147000.0f);
             }
         }
     }

@@ -4,7 +4,7 @@ void clip_volume_dialogue_trigger_update(char *moby) {
         case 0: {
             char *g = hero_pos;
             if (is_point_inside_clip_volume(g, *(int *)data) != 0) {
-                if (*(int *)(g + 0x200C) == 0xF) {
+                if (*(int *)(g + 0x200C) == 15) {
                     *(int *)(data + 8) = 1;
                 }
             }
@@ -12,7 +12,7 @@ void clip_volume_dialogue_trigger_update(char *moby) {
         }
         case 1: {
             char *h = (char *)&g_hero;
-            if (*(int *)(h + 0x2084) == 0x42) {
+            if (*(int *)(h + 0x2084) == 66) {
                 *(int *)(data + 8) = 0;
             } else if (is_point_inside_clip_volume(h + 0x80, *(int *)(data + 4)) != 0) {
                 unsigned char *f = gSkillPoints;

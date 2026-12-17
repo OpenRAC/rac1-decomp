@@ -40,7 +40,7 @@ extern int resident_moby_class_count MACRO_ADDR;
    resident_moby_class_count is read at every use, not cached in a local: CSE then
    reproduces retail's load order and its surviving register copy. */
 struct Obj {
-    u8 pad_00[0x2C];
+    u8 pad_00[44];
     s32 extra;                       /* 0x2C */
 };
 
@@ -150,12 +150,12 @@ void MobyBlendAnimation(MobyAnim *arg0, int arg1, int arg2, int arg3) {
         slot = find_or_allocate_moby_render_slot((int)arg0);
         if (slot >= 0) {
             capture_moby_blend_pose(arg0, slot | 0x300);
-            qcopy(moby_blend_slot_poses + slot * 0x10, (char *)arg0 + 0xF0);
+            qcopy(moby_blend_slot_poses + slot * 16, (char *)arg0 + 0xF0);
             oldSeq = arg0->seq;
-            if (oldSeq != 0xFF) {
+            if (oldSeq != 255) {
                 *(unsigned char *)((char *)arg0 + 0xA5) = oldSeq;
             }
-            arg0->seq = 0xFF;
+            arg0->seq = 255;
             arg0->frame = slot;
         }
     }
@@ -193,12 +193,12 @@ void blend_moby_animation_ex(MobyAnim *arg0, int arg1, int arg2, int arg3, int a
         if (slot >= 0) {
             flags = (arg4 & 1) ? (slot | 0x100) : slot;
             capture_moby_blend_pose(arg0, (arg4 & 2) ? (flags | 0x200) : flags);
-            qcopy(moby_blend_slot_poses + slot * 0x10, (char *)arg0 + 0xF0);
+            qcopy(moby_blend_slot_poses + slot * 16, (char *)arg0 + 0xF0);
             oldSeq = arg0->seq;
-            if (oldSeq != 0xFF) {
+            if (oldSeq != 255) {
                 *(unsigned char *)((char *)arg0 + 0xA5) = oldSeq;
             }
-            arg0->seq = 0xFF;
+            arg0->seq = 255;
             arg0->frame = slot;
         }
     }
@@ -400,7 +400,7 @@ int select_damage_reaction(char *a, char *B, char *an, unsigned int btn, int *ou
 
     if (B != 0 && *(char **)(B + 0x20) != 0) {
         int cls = *(short *)(*(char **)(B + 0x20) + 0xA6);
-        if ((cls == 0x131 || cls == 0xA8) && an != 0)
+        if ((cls == 305 || cls == 168) && an != 0)
             *(float *)(B + 0x2C) = ((float *)&damage_class_131_a8_float_table)[(unsigned char)an[8]];
     }
 
@@ -431,14 +431,14 @@ int select_damage_reaction(char *a, char *B, char *an, unsigned int btn, int *ou
         *outA = 1;
         if (outF != 0)
             *outF = 0;
-        return 0xB;
+        return 11;
     }
 
     if (*(float *)(B + 0x1C) == 5627.9248f) {
         FastVecScale(B + 0x10, B + 0x10, *(float *)(damage_reaction_scale_table + (unsigned char)B[0x28] * 4 + k * 32));
         a22 = *(unsigned short *)(B + 0x2A);
         *(float *)(B + 0x1C) = 5627.9248f;
-        if (a22 == 0x47) {
+        if (a22 == 71) {
             struct Hero *h = (struct Hero *)g_hero;
 
             v[0] = FastCos(
@@ -454,7 +454,7 @@ int select_damage_reaction(char *a, char *B, char *an, unsigned int btn, int *ou
         }
     } else {
         if (*(char **)(B + 0x20) == 0) {
-            a22 = 0x47;
+            a22 = 71;
             B[0x28] = 8;
         } else {
             a22 = *(short *)(*(char **)(B + 0x20) + 0xA6);
@@ -475,7 +475,7 @@ int select_damage_reaction(char *a, char *B, char *an, unsigned int btn, int *ou
         case 1:
             if ((unsigned char)B[0x29] < 2) {
                 *outA = 2;
-                s21 = 0xB;
+                s21 = 11;
             } else if ((unsigned char)B[0x29] == 2) {
                 *outA = 2;
                 s21 = 5;
@@ -490,27 +490,27 @@ int select_damage_reaction(char *a, char *B, char *an, unsigned int btn, int *ou
                 s21 = 8;
             } else {
                 *outA = 2;
-                s21 = 0xD;
+                s21 = 13;
             }
             break;
         case 3:
             c = (unsigned char)B[0x29];
             if (c < 2) {
                 *outA = 2;
-                s21 = 0xA;
+                s21 = 10;
             } else if (c < 3) {
                 *outA = 2;
-                s21 = 0xF;
+                s21 = 15;
             } else {
                 *outA = 2;
-                s21 = 0x10;
+                s21 = 16;
                 *(short *)(an + 0x14) = -1;
                 *(short *)(an + 0x1C) = 0;
             }
             break;
         case 4:
             *outA = 2;
-            s21 = 0xE;
+            s21 = 14;
             break;
         case 5:
             if ((unsigned char)B[0x29] < 2) {
@@ -524,10 +524,10 @@ int select_damage_reaction(char *a, char *B, char *an, unsigned int btn, int *ou
         case 7:
             if ((unsigned char)B[0x29] < 2) {
                 *outA = 2;
-                s21 = 0xC;
+                s21 = 12;
             } else {
                 *outA = 2;
-                s21 = 0x11;
+                s21 = 17;
             }
             break;
         default:
@@ -546,25 +546,25 @@ int select_damage_reaction(char *a, char *B, char *an, unsigned int btn, int *ou
     if (FastDecTimer(an + 0x1C) != 0) {
         switch (s21) {
             case 0:
-                *(short *)(an + 0x1C) = scale_game_frame_count(0x25);
+                *(short *)(an + 0x1C) = scale_game_frame_count(37);
                 break;
             case 1:
-                *(short *)(an + 0x1C) = scale_game_frame_count(0xF);
+                *(short *)(an + 0x1C) = scale_game_frame_count(15);
                 break;
             case 4:
-                *(short *)(an + 0x1C) = scale_game_frame_count(0x3C);
+                *(short *)(an + 0x1C) = scale_game_frame_count(60);
                 break;
             case 7:
                 if (hero_globals_base[0] != 0)
-                    *(short *)(an + 0x1C) = scale_game_frame_count(0x2D);
+                    *(short *)(an + 0x1C) = scale_game_frame_count(45);
                 else
-                    *(short *)(an + 0x1C) = scale_game_frame_count(0x3C);
+                    *(short *)(an + 0x1C) = scale_game_frame_count(60);
                 break;
             case 11:
-                *(short *)(an + 0x1C) = scale_game_frame_count(0x3C);
+                *(short *)(an + 0x1C) = scale_game_frame_count(60);
                 break;
             default:
-                *(short *)(an + 0x1C) = scale_game_frame_count(0x1E);
+                *(short *)(an + 0x1C) = scale_game_frame_count(30);
                 break;
         }
     } else {
@@ -592,11 +592,11 @@ int select_damage_reaction(char *a, char *B, char *an, unsigned int btn, int *ou
                 *(float *)(B + 0x2C) = 0.0f;
                 break;
             case 11:
-                u17 = 0xC;
+                u17 = 12;
                 break;
             default:
                 *(float *)(B + 0x2C) = 0.0f;
-                u17 = 0xD;
+                u17 = 13;
                 break;
         }
     }
@@ -829,7 +829,7 @@ extern void matrix_to_quaternion(void *, void *);
 /* copy_matrix_rotation takes two arguments: arg1 is passed on to it untouched,
    which gives arg1 three references and retail's $s0. */
 void extract_matrix_rotation_quaternion(void *arg0, void *arg1) {
-    char buf[0x40];
+    char buf[64];
     copy_matrix_rotation(buf, arg1);
     matrix_to_quaternion(arg0, buf);
     copy_matrix3x4(arg1, buf);
@@ -896,7 +896,7 @@ __asm__(".section .text\n\tnop\n\tnop\n\tnop\n");
 LINKER_REMNANT("asm/remnants/text", func_00215518);
 
 typedef struct {
-    char pad[0x30];
+    char pad[48];
     float pos[4]; /* 0x30 */
     float mtx[4][4]; /* 0x40 */
 } ViewBox;
@@ -1020,7 +1020,7 @@ void pack_vector_xyz_with_shared_scale(float *v, int *out) {
     }
     m = (c < b) ? b : c;
     n = truncate_float_to_s32(m * 10000.0f / 63.0f);
-    n = (n < 0x100) ? n : 0xFF;
+    n = (n < 0x100) ? n : 255;
     if (n <= 0) {
         n = 1;
     }
@@ -1108,7 +1108,7 @@ typedef struct {
 } __attribute__((aligned(16))) PathPt;
 typedef struct {
     int count;
-    char pad[0xC];
+    char pad[12];
     PathPt pts[1]; /* 0x10 */
 } Path;
 
@@ -1231,7 +1231,7 @@ int count_unspent_gold_bolts(void) {
     int v = a - b * 4;
     if (v < 0)
         v = 0;
-    return (v < 0x29) ? v : 0x28;
+    return (v < 41) ? v : 40;
 }
 
 extern unsigned char gold_bolts_collected[];
@@ -1240,7 +1240,7 @@ extern unsigned char gold_bolts_collected[];
 int count_gold_bolts(void) {
     int count = 0;
     int row;
-    for (row = 0; row < 0x14; row++) {
+    for (row = 0; row < 20; row++) {
         unsigned char *p = &gold_bolts_collected[row * 4];
         int k;
         for (k = 3; k >= 0; k--) {
@@ -1251,7 +1251,7 @@ int count_gold_bolts(void) {
     }
     if (count < 0)
         count = 0;
-    return (count < 0x29) ? count : 0x28;
+    return (count < 41) ? count : 40;
 }
 
 extern unsigned char gold_weapon_purchased[];
@@ -1260,13 +1260,13 @@ extern unsigned char gold_weapon_purchased[];
 int count_gold_weapons(void) {
     int count = 0;
     int i;
-    for (i = 0; i < 0x25; i++) {
+    for (i = 0; i < 37; i++) {
         if (gold_weapon_purchased[i] != 0)
             count = count + 1;
     }
     if (count < 0)
         count = 0;
-    return (count < 0xB) ? count : 0xA;
+    return (count < 11) ? count : 10;
 }
 
 extern unsigned char gSkillPoints[];
@@ -1275,11 +1275,11 @@ extern unsigned char gSkillPoints[];
 int count_skill_points(void) {
     int count = 0;
     int i;
-    for (i = 0; i < 0x20; i++) {
+    for (i = 0; i < 32; i++) {
         if (gSkillPoints[i] != 0)
             count = count + 1;
     }
     if (count < 0)
         count = 0;
-    return (count < 0x1F) ? count : 0x1E;
+    return (count < 31) ? count : 30;
 }

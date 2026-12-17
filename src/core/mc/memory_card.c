@@ -15,7 +15,7 @@ extern void libc_memset(void *, int, int);
 extern void scePrintf();
 
 typedef struct {
-    char pad[0x24];
+    char pad[36];
     void *serve;
 } SifRpcClientData;
 
@@ -276,7 +276,7 @@ int sce_mc_read(int fd, void *buf, int nbyte) {
 }
 
 struct McClient {
-    unsigned char reserved_00[0x24];
+    unsigned char reserved_00[36];
     int is_initialized;
 };
 struct McWriteReq {
@@ -288,7 +288,7 @@ struct McWriteReq {
     unsigned int origin;
     int buffer;
     int reserved_1c;
-    unsigned char data[0x10];
+    unsigned char data[16];
 };
 extern struct McClient mc_rpc_client_c __asm__("D_00159B00");
 extern struct McWriteReq mc_rpc_request_r __asm__("D_00159B80");
@@ -825,7 +825,7 @@ typedef struct {
     int unk_04;
     int unk_08;
     char *unk_0C;
-    char unk_10[0x320];
+    char unk_10[800];
 } Ent330;
 extern Ent330 pad2_sockets[];
 

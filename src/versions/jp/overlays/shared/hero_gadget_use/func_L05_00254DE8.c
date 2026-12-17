@@ -26,11 +26,11 @@ void update_hero_hoverboard_race_progress(void) {
         v0[1] = 119.0f;
         v0[2] = 80.0f;
         if (fast_vec_dist(g_hero.motion.pos.f, v0) < 11.0f) {
-            if (g_hero.race_path_node < 3 || g_hero.race_path_node > 0x46) {
+            if (g_hero.race_path_node < 3 || g_hero.race_path_node > 70) {
                 if (g_hero.race_path_node >= 3) {
                     g_hero.race_lap++;
                 }
-                g_hero.race_path_node = 0xD;
+                g_hero.race_path_node = 13;
             }
         }
         *(u128_254DE8 *)v1 = 0;
@@ -38,8 +38,8 @@ void update_hero_hoverboard_race_progress(void) {
         v1[1] = 281.0f;
         v1[2] = 93.0f;
         if (fast_vec_dist(g_hero.motion.pos.f, v1) < 7.0f) {
-            if (g_hero.race_path_node < 0x3B) {
-                g_hero.race_path_node = 0x3B;
+            if (g_hero.race_path_node < 59) {
+                g_hero.race_path_node = 59;
             }
         }
     }
@@ -64,8 +64,8 @@ void update_hero_hoverboard_race_progress(void) {
     if (g_current_level_index_r == LEVEL_KALEBO3) {
         if (g_hero.motion.pos.f[2] < path->p[g_hero.race_path_node].z - 2.0f) {
             near = 1;
-            if (g_hero.off_course_frames < scale_ticks(0x46)) {
-                g_hero.off_course_frames = scale_ticks(0x46);
+            if (g_hero.off_course_frames < scale_ticks(70)) {
+                g_hero.off_course_frames = scale_ticks(70);
             }
         }
     }
@@ -81,7 +81,7 @@ void update_hero_hoverboard_race_progress(void) {
     }
     if (near != 0 || (FastDiffRots(g_hero.motion.rot.f[2], dir) > 1.5707964f && g_hero.trick_input == 0)) {
         g_hero.off_course_frames++;
-        if (g_hero.off_course_frames > scale_ticks(0xB4)) {
+        if (g_hero.off_course_frames > scale_ticks(180)) {
             if (race_respawn_request_active == 0) {
                 race_respawn_request_active = 1;
                 race_respawn_gate_state = 0;
@@ -93,7 +93,7 @@ void update_hero_hoverboard_race_progress(void) {
                 compute_hero_hoverboard_respawn_transform_r(v0, v1);
                 g_hero.off_course_frames = 0;
                 g_hero.board_air_yaw = v1[2];
-                set_race_camera(v0, v1, 0x6B, 1);
+                set_race_camera(v0, v1, 107, 1);
                 if (((Path *)g_hero.race_path) != 0) {
                     int r = select_point_index_by_distance(g_hero.motion.pos.f, (Path *)g_hero.race_path, 0.0f);
 
@@ -181,16 +181,16 @@ void update_hero_hoverboard_race_progress(void) {
         }
         if (race_best_times_r[0] == 0) {
             race_best_times_r[0] = g_hero.race_time_frames;
-            gBolts_r += 0x3E8;
+            gBolts_r += 1000;
         } else if (g_hero.race_time_frames < race_best_times_r[0]) {
             race_best_times_r[0] = g_hero.race_time_frames;
-            gBolts_r += 0x3E8;
+            gBolts_r += 1000;
         }
         if (race_best_records_r[0] < g_hero.race_score) {
             race_best_records_r[0] = g_hero.race_score;
-            gBolts_r += 0x3E8;
+            gBolts_r += 1000;
         }
-        moby_pool_4f60_r2[d->f28].f30 = 0xFF;
+        moby_pool_4f60_r2[d->f28].f30 = 255;
         if (g_hero.trick_hud_handle != -1) {
             set_animation_parameter(g_hero.trick_hud_handle, 0);
             g_hero.trick_hud_handle = -1;
@@ -208,16 +208,16 @@ void update_hero_hoverboard_race_progress(void) {
         }
         if (race_best_times_r[1] == 0) {
             race_best_times_r[1] = g_hero.race_time_frames;
-            gBolts_r += 0x3E8;
+            gBolts_r += 1000;
         } else if (g_hero.race_time_frames < race_best_times_r[1]) {
             race_best_times_r[1] = g_hero.race_time_frames;
-            gBolts_r += 0x3E8;
+            gBolts_r += 1000;
         }
         if (race_best_records_r[1] < g_hero.race_score) {
             race_best_records_r[1] = g_hero.race_score;
-            gBolts_r += 0x3E8;
+            gBolts_r += 1000;
         }
-        moby_pool_4f60_r2[d->f28].f30 = 0xFF;
+        moby_pool_4f60_r2[d->f28].f30 = 255;
         if (g_hero.trick_hud_handle != -1) {
             set_animation_parameter(g_hero.trick_hud_handle, 0);
             g_hero.trick_hud_handle = -1;

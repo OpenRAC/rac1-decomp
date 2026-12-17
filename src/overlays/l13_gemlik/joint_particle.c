@@ -14,7 +14,7 @@ extern unsigned char *gemlik_part_type68_textures;
 /* Allocates and fills a particle-process record attached to a moby. */
 unsigned char *create_moby_joint_particle(char *moby, unsigned char a, int b, int c, unsigned char d, float x, float y,
                                           float z) {
-    unsigned char *e = create_part(0x44);
+    unsigned char *e = create_part(68);
     if (e != 0) {
         char *p;
         int v;
@@ -25,7 +25,7 @@ unsigned char *create_moby_joint_particle(char *moby, unsigned char a, int b, in
         p = (unsigned char *)&((struct PartBase *)e)->pos;
         v = truncate_float_to_s32(0.4f);
         ((struct PartBase *)e)->unk_09 = (((short)*(unsigned short *)&((struct Moby *)moby)->draw_dist >> 5) << 4) + v;
-        ((struct PartBase *)e)->blend = 0x48;
+        ((struct PartBase *)e)->blend = 72;
         ((struct PartBase *)e)->unk_01 = 3;
         ((struct PartBase *)e)->texture = *gemlik_part_type68_textures;
         moby_point_position(moby, a, p);

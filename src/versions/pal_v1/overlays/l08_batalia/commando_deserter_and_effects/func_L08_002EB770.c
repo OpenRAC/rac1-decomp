@@ -17,7 +17,7 @@ void GroupClearUpdate(char *m) {
                 break;
             o = (char *)((i << 8) + *(int *)&batalia_mobys);
         }
-            if (((Moby *)o)->oclass == MOBY_CLASS_TRESSPASSER_PAD || ((Moby *)o)->oclass == 0x23F) {
+            if (((Moby *)o)->oclass == MOBY_CLASS_TRESSPASSER_PAD || ((Moby *)o)->oclass == 575) {
                 if (((Moby *)o)->state != 4)
                     break;
                 g2 = special_items_base + 0x13B;

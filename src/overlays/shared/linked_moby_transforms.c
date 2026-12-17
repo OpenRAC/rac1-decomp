@@ -20,7 +20,7 @@ void capture_linked_moby_relative_transforms(char *moby, char *arr, int n) {
     euler_rotation_basis(m0, moby + 0x40);
     matrix_from_basis_rows(m1, m0);
     for (i = 0; i < n; i++) {
-        char *p = arr + i * 0x30;
+        char *p = arr + i * 48;
         int idx = *(int *)(p + 0x20);
         if (idx != -1) {
             char *o = hoven_mobys + (idx << 8);
@@ -48,7 +48,7 @@ void apply_linked_moby_relative_transforms(char *parent, char *list, int n) {
             euler_to_matrix(m1, (float *)(list + i * 0x30 + 0x10));
             multiply_matrix(m1, m0, m1);
             matrix_to_euler(m1, p + 0x40);
-            transform_vector(m2, list + i * 0x30, m0);
+            transform_vector(m2, list + i * 48, m0);
             FastVecAdd(p + 0x10, parent + 0x10, m2);
             moby_build_matrix(p);
         }

@@ -11,13 +11,13 @@ void update_blarg_elite_commando_damage_and_pursuit(char *m) {
     if (hit) {
         if (*(char **)(hit + 0x20)) {
             char *source = *(char **)(hit + 0x20);
-            hit = *(short *)(source + 0xA6) != 0x31 ? hit : 0;
+            hit = *(short *)(source + 0xA6) != 49 ? hit : 0;
         }
     }
     response = ComputeHitResponse(m, hit, &d->health, 0, &scratch.status, &scratch.amount, 0, 4);
     if (scratch.status != 1 && ((unsigned char *)m)[0x20] != 9) {
-        randomize_blarg_elite_commando_group_pursuit_timers(m, 0x12C, 0x168);
-        if (hit && *(char **)(hit + 0x20) && *(short *)(*(char **)(hit + 0x20) + 0xA6) != 0x47) {
+        randomize_blarg_elite_commando_group_pursuit_timers(m, 300, 360);
+        if (hit && *(char **)(hit + 0x20) && *(short *)(*(char **)(hit + 0x20) + 0xA6) != 71) {
             d->reward_hits = 0;
         }
         d->health -= scratch.amount;
@@ -32,7 +32,7 @@ void update_blarg_elite_commando_damage_and_pursuit(char *m) {
         switch (response) {
             case 9:
             case 10:
-                d->animation = 0xFA;
+                d->animation = 250;
                 break;
             case 3:
             case 4:
@@ -56,7 +56,7 @@ void update_blarg_elite_commando_damage_and_pursuit(char *m) {
                 trooper_knockback_arc(&scratch.vector, &scratch.angle, &d->forward_impulse, &d->lateral_impulse);
                 InitKnockback_v(scratch.angle, m, d->knockback, 6, 1, 0);
                 m[0x20] = 8;
-                d->animation = 0x78;
+                d->animation = 120;
                 break;
             }
             case 1:
@@ -97,7 +97,7 @@ void update_blarg_elite_commando_damage_and_pursuit(char *m) {
                 trooper_knockback_arc(&scratch.vector, &scratch.fatal_angle, &d->forward_impulse, &d->lateral_impulse);
                 InitKnockback_v(scratch.fatal_angle, m, d->knockback, 7, 1, 0);
                 m[0x20] = 9;
-                d->animation = 0xF0;
+                d->animation = 240;
                 SetDeathBits(m, 0, -1);
                 break;
             }
@@ -108,7 +108,7 @@ void update_blarg_elite_commando_damage_and_pursuit(char *m) {
         }
         RerollEffectCounter(m, d->damage);
     }
-    ((unsigned char *)m)[0xA4] = 0xFF;
+    ((unsigned char *)m)[0xA4] = 255;
     StepColorFade(m, d->damage);
     fast_dec_timer(&d->pursuit_timer);
     if (d->reset_timer) {

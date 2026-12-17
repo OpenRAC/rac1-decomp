@@ -58,12 +58,12 @@ void MovingMobyL07_Update(struct Moby *moby) {
     u8 spawn_id;
     int no_spawn;
 
-    if (moby->mission != 0xff && saved_mission_state[moby->mission + g_current_level_index * 16] == 0xff)
+    if (moby->mission != 255 && saved_mission_state[moby->mission + g_current_level_index * 16] == 255)
         vars->target = -1;
     spawn_id = moby->mission;
     force_end = 0;
     /* KEPT: retail loads 0xFF before the byte. A local does that, and it is ordinary C. */
-    no_spawn = 0xff;
+    no_spawn = 255;
     force_start = 0;
     if (umbris_mission_group_state[spawn_id] == no_spawn) {
         if (vars->forceReturn != 0)
@@ -84,7 +84,7 @@ void MovingMobyL07_Update(struct Moby *moby) {
             if (force_start)
                 return;
             if (!force_end && vars->target != -1 && (target = &level_mobys[vars->target]) != 0 &&
-                target->state != 0xfe && target->state != 0xfd && target->state != vars->openState)
+                target->state != 254 && target->state != 253 && target->state != vars->openState)
                 return;
             start.q = 0;
             start.f[0] = vars->destination.x;
@@ -98,7 +98,7 @@ void MovingMobyL07_Update(struct Moby *moby) {
             break;
         case 2:
             if (force_start || (!force_end && vars->target != -1 && (target = &level_mobys[vars->target]) != 0 &&
-                                target->state != 0xfe && target->state != 0xfd && target->state == vars->shutState)) {
+                                target->state != 254 && target->state != 253 && target->state == vars->shutState)) {
                 if (vars->startSound != -1)
                     Moby_PlaySound(vars->startSound, 0, (int)moby);
                 moby->state = 4;
@@ -126,7 +126,7 @@ void MovingMobyL07_Update(struct Moby *moby) {
             return;
         case 3:
             if (!force_start && (force_end || vars->target == -1 || (target = &level_mobys[vars->target]) == 0 ||
-                                 target->state == 0xfe || target->state == 0xfd || target->state != vars->shutState))
+                                 target->state == 254 || target->state == 253 || target->state != vars->shutState))
                 return;
             vars->home.w = 0;
             if (vars->startSound != -1)
@@ -135,7 +135,7 @@ void MovingMobyL07_Update(struct Moby *moby) {
             break;
         case 4:
             if (!force_start && (force_end || vars->target == -1 || (target = &level_mobys[vars->target]) == 0 ||
-                                 target->state == 0xfe || target->state == 0xfd || target->state == vars->openState)) {
+                                 target->state == 254 || target->state == 253 || target->state == vars->openState)) {
                 if (vars->startSound != -1)
                     Moby_PlaySound(vars->startSound, 0, (int)moby);
                 moby->state = 2;
@@ -179,13 +179,13 @@ typedef struct {
     EaseWord1C7C0 value;
 } EaseData1C7C0;
 typedef struct {
-    char pad[0x20];
+    char pad[32];
     unsigned char state;
-    char pad1[0x23];
+    char pad1[35];
     EaseWord1C7C0 angle;
-    char pad2[0x30];
+    char pad2[48];
     EaseData1C7C0 *data;
-    char pad3[0x84];
+    char pad3[132];
 } EaseMoby1C7C0;
 
 extern float g_frame_time MACRO_ADDR;
@@ -204,8 +204,8 @@ void Moby1133Update(EaseMoby1C7C0 *moby) {
                 d->value.i = 0;
                 break;
             case 1:
-                if (d->target != -1 && (o = level_mobys_ease + d->target) != 0 && o->state != 0xFE &&
-                    o->state != 0xFD && o->state != d->startState) {
+                if (d->target != -1 && (o = level_mobys_ease + d->target) != 0 && o->state != 254 && o->state != 253 &&
+                    o->state != d->startState) {
                     return;
                 }
                 {
@@ -222,7 +222,7 @@ void Moby1133Update(EaseMoby1C7C0 *moby) {
                 moby->angle.f = FastAddRots(moby->angle.f, d->value.f);
                 o = level_mobys_ease + d->target;
                 d->value.f = d->value.f * d->decay;
-                if (o != 0 && o->state != 0xFE && o->state != 0xFD) {
+                if (o != 0 && o->state != 254 && o->state != 253) {
                     if (o->state != d->endState) {
                         return;
                     }
@@ -230,8 +230,8 @@ void Moby1133Update(EaseMoby1C7C0 *moby) {
                 }
                 break;
             case 4:
-                if (d->target == -1 || (o = level_mobys_ease + d->target) == 0 || o->state == 0xFE ||
-                    o->state == 0xFD || o->state == d->startState) {
+                if (d->target == -1 || (o = level_mobys_ease + d->target) == 0 || o->state == 254 || o->state == 253 ||
+                    o->state == d->startState) {
                     Moby_PlaySound(0, 0, (int)moby);
                     moby->state = 2;
                 } else {
@@ -275,24 +275,24 @@ typedef struct {
 } SparkVars;
 
 typedef struct {
-    char pad00[0x20];
+    char pad00[32];
     unsigned char state; /* 0x20 */
-    char pad21[0x57];
+    char pad21[87];
     SparkVars *vars; /* 0x78 */
-    char pad7C[0x36];
+    char pad7C[54];
     short oclass; /* 0xB2 */
 } SparkMoby;
 
 typedef struct {
-    char pad00[0x10];
+    char pad00[16];
     float pos[4]; /* 0x10 */
-    char pad20[0xE0];
+    char pad20[224];
 } Moby256_31E6B0;
 
 typedef struct {
-    char pad00[0xE];
+    char pad00[14];
     unsigned short max; /* 0x0E */
-    char pad10[0x8];
+    char pad10[8];
 } Ent;
 
 extern int truncate_float_to_s32(float);
@@ -412,7 +412,7 @@ void equalizer_ammo_spawner_update(SparkMoby *moby) {
     }
 }
 typedef struct {
-    char pad[0x178];
+    char pad[376];
     int arr[8];
 } L07SparkState;
 
@@ -434,7 +434,7 @@ void cutscene_effects_update(struct Moby *m) {
     float buf[4];
     switch (state) {
         case 0:
-            m->update_dist = 0xFF;
+            m->update_dist = 255;
             m->state = 1;
             break;
         case 1:
@@ -450,9 +450,9 @@ void cutscene_effects_update(struct Moby *m) {
             if (*(int *)(S + 0x30) != a)
                 return;
             k = 7;
-            if (*(int *)(S + 0x34) != scale_ticks(0xA8A))
+            if (*(int *)(S + 0x34) != scale_ticks(2698))
                 k = 0;
-            if (*(int *)(S + 0x34) == scale_ticks(0xACE))
+            if (*(int *)(S + 0x34) == scale_ticks(2766))
                 k = 6;
             if (k != 0) {
                 mob = (char *)((L07SparkState *)S)->arr[k];
@@ -460,7 +460,7 @@ void cutscene_effects_update(struct Moby *m) {
                     moby_point_position(mob, i, buf);
                     for (j = 9; j >= 0; j--) {
                         float d = random_float_between(20000.0f, 200000.0f);
-                        int col = (random_int_between(0x20, 0x80) << 24) | 0x7F7F7F;
+                        int col = (random_int_between(32, 128) << 24) | 0x7F7F7F;
                         int v = random_int_between(0, 4);
                         char *p;
                         char *q;
@@ -469,7 +469,7 @@ void cutscene_effects_update(struct Moby *m) {
                         p = PartType23Spawn_v(buf, v, umbris_zero_vec, col, 0.6f, 1.0f, 1.01f, d);
                         if (p != 0) {
                             q = p + 0x20;
-                            *(short *)(p + 0xA) = scale_ticks(random_int_between(0x3C, 0x5A));
+                            *(short *)(p + 0xA) = scale_ticks(random_int_between(60, 90));
                             *(int *)(q + 4) = 2;
                             *(char *)(q + 0xA) = col >> 24;
                             *(char *)(q + 0xB) = *(unsigned char *)(p + 0xA);
@@ -505,13 +505,13 @@ void mushroom_update(char *m) {
             spawn_proximity_gated_bolts(m);
             p = m + 0x10;
             q = m + 0x40;
-            SpawnBreakFragment(m, 0x674, p, q, 0, 0, 0.0f, d, d, d);
-            SpawnBreakFragment(m, 0x675, p, q, 0, 0, 0.0f, d, d, d);
-            SpawnBreakFragment(m, 0x676, p, q, 0, 0, 0.0f, d, d, d);
-            n = (struct Moby *)CreateMoby(0x673);
+            SpawnBreakFragment(m, 1652, p, q, 0, 0, 0.0f, d, d, d);
+            SpawnBreakFragment(m, 1653, p, q, 0, 0, 0.0f, d, d, d);
+            SpawnBreakFragment(m, 1654, p, q, 0, 0, 0.0f, d, d, d);
+            n = (struct Moby *)CreateMoby(1651);
             if (n != 0) {
                 n->visible = 1;
-                n->draw_dist = 0xFF;
+                n->draw_dist = 255;
                 qcopy(&n->pos, p);
                 qcopy(&n->rot, q);
                 *(long *)&n->spawn_frame = *(long *)(m + 0x38);
@@ -543,16 +543,16 @@ void robot_head_update(char *self) {
             char *m;
             Moby_PlaySound(0, 0, (int)self);
             spawn_proximity_gated_bolts(self);
-            SpawnBreakFragment(self, 0x68E, self + 0x10, self + 0x40, 0, 0, 0.0f, umbris_zero_vec, umbris_zero_vec,
+            SpawnBreakFragment(self, 1678, self + 0x10, self + 0x40, 0, 0, 0.0f, umbris_zero_vec, umbris_zero_vec,
                                umbris_zero_vec);
-            SpawnBreakFragment(self, 0x68F, self + 0x10, self + 0x40, 0, 0, 0.0f, umbris_zero_vec, umbris_zero_vec,
+            SpawnBreakFragment(self, 1679, self + 0x10, self + 0x40, 0, 0, 0.0f, umbris_zero_vec, umbris_zero_vec,
                                umbris_zero_vec);
-            SpawnBreakFragment(self, 0x690, self + 0x10, self + 0x40, 0, 0, 0.0f, umbris_zero_vec, umbris_zero_vec,
+            SpawnBreakFragment(self, 1680, self + 0x10, self + 0x40, 0, 0, 0.0f, umbris_zero_vec, umbris_zero_vec,
                                umbris_zero_vec);
-            m = mk_a(0x68D);
+            m = mk_a(1677);
             if (m != 0) {
                 m[0x31] = 1;
-                *(short *)(m + 0x32) = 0xFF;
+                *(short *)(m + 0x32) = 255;
                 qcopy(m + 0x10, self + 0x10);
                 qcopy(m + 0x40, self + 0x40);
                 *(long *)(m + 0x38) = *(long *)(self + 0x38);
@@ -589,9 +589,9 @@ void seashell_update(unsigned char *m) {
             pos = m + 0x10;
             spawn_proximity_gated_bolts(m);
             vel = m + 0x40;
-            SpawnBreakFragment(m, 0x698, pos, vel, 0, 0, z, p, p, p);
-            SpawnBreakFragment(m, 0x699, pos, vel, 0, 0, z, p, p, p);
-            SpawnBreakFragment(m, 0x69A, pos, vel, 0, 0, z, p, p, p);
+            SpawnBreakFragment(m, 1688, pos, vel, 0, 0, z, p, p, p);
+            SpawnBreakFragment(m, 1689, pos, vel, 0, 0, z, p, p, p);
+            SpawnBreakFragment(m, 1690, pos, vel, 0, 0, z, p, p, p);
             DeleteMoby(m);
             break;
     }
@@ -607,7 +607,7 @@ extern float scene_trail_first_spawn_particle_value SDATA(scene_trail_first_spaw
 void Moby1789Update(unsigned char *moby) {
     switch (moby[0x20]) {
         case 0:
-            moby[0x30] = 0xFF;
+            moby[0x30] = 255;
             moby[0x20] = 1;
             break;
         case 1:

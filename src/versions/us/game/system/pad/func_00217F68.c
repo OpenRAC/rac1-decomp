@@ -1,6 +1,6 @@
 void poll_pad_device_state(void *arg0) {
     PadState *p = arg0;
-    unsigned char buf[0x40];
+    unsigned char buf[64];
     int n, i;
 
     p->held = 0;
@@ -13,7 +13,7 @@ void poll_pad_device_state(void *arg0) {
             case 0:
                 n = sce_pad2_get_button_profile(p->socket, buf);
                 if (*(unsigned int *)buf == 0xFFFFFFFF) {
-                    p->unk1DC = 0x79;
+                    p->unk1DC = 121;
                 } else {
                     p->unk1DC = 0;
                 }

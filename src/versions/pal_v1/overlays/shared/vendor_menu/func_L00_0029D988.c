@@ -105,11 +105,11 @@ void update_vendor_menu(void) {
             if (G1248_d == 0 && *(s16 *)cd_read_active == 0 && G124C_d != 0) {
                 d_0029a330();
                 vendor_menu_r.f24 = vendor_menu_r.f14;
-                d_0020c5f0(vendor_menu_r.f24, 0xC);
-                vendor_menu_r.f24->h32 = 0x40;
+                d_0020c5f0(vendor_menu_r.f24, 12);
+                vendor_menu_r.f24->h32 = 64;
                 vendor_menu_r.f24->rot.f[2] = vendor_menu_r.f1c->rot.f[2];
                 d_00250df8(vendor_menu_r.f24);
-                d_0020d4f0(vendor_menu_r.f24, 0x202020, 0xE, 0xE, 0);
+                d_0020d4f0(vendor_menu_r.f24, 0x202020, 14, 14, 0);
                 G1248_d = 1;
                 G124C_d = 0;
                 d_0029b4d8(1);
@@ -192,7 +192,7 @@ void update_vendor_menu(void) {
                             vendor_menu_r.f50 = -1;
                             if ((vendor_menu_r.fD0[vendor_menu_r.f58]).fD4 == 1) {
                                 vendor_menu_r.f50 = d_meter(
-                                    0x30, (vendor_menu_r.fD0[vendor_menu_r.f58]).fD0 + 0xEA60, d_cb1, d_cb2, d_cb3,
+                                    48, (vendor_menu_r.fD0[vendor_menu_r.f58]).fD0 + 0xEA60, d_cb1, d_cb2, d_cb3,
                                     &((*(s32 *)((char *)&weapon_ammo_counts +
                                                 ((vendor_menu_r.fD0[vendor_menu_r.f58]).fD0) * 4))),
                                     item_price_table[(vendor_menu_r.fD0[vendor_menu_r.f58]).fD0].max_ammo);
@@ -212,7 +212,7 @@ void update_vendor_menu(void) {
                             vendor_menu_r.f50 = -1;
                             if ((vendor_menu_r.fD0[vendor_menu_r.f58]).fD4 == 1) {
                                 vendor_menu_r.f50 = d_meter(
-                                    0x30, (vendor_menu_r.fD0[vendor_menu_r.f58]).fD0 + 0xEA60, d_cb1, d_cb2, d_cb3,
+                                    48, (vendor_menu_r.fD0[vendor_menu_r.f58]).fD0 + 0xEA60, d_cb1, d_cb2, d_cb3,
                                     &((*(s32 *)((char *)&weapon_ammo_counts +
                                                 ((vendor_menu_r.fD0[vendor_menu_r.f58]).fD0) * 4))),
                                     item_price_table[(vendor_menu_r.fD0[vendor_menu_r.f58]).fD0].max_ammo);
@@ -221,9 +221,9 @@ void update_vendor_menu(void) {
                     }
                 } else {
                     if ((pad_state.pressed & PAD_RIGHT) && !(D_E1_L00_00161E30 & PAD_RIGHT)) {
-                        if (vendor_menu_r.f4c <= 0x38) {
+                        if (vendor_menu_r.f4c <= 56) {
                             G1F34_d = 1;
-                            vendor_menu_r.f4c += 0x38;
+                            vendor_menu_r.f4c += 56;
                             d_voice(1, 0, vendor_menu_r.f1c);
                             d_0029b4d8(0);
                             if (vendor_menu_r.f58 < vendor_menu_r.f210 - 1) {
@@ -238,7 +238,7 @@ void update_vendor_menu(void) {
                             vendor_menu_r.f50 = -1;
                             if ((vendor_menu_r.fD0[vendor_menu_r.f58]).fD4 == 1) {
                                 vendor_menu_r.f50 = d_meter(
-                                    0x30, (vendor_menu_r.fD0[vendor_menu_r.f58]).fD0 + 0xEA60, d_cb1, d_cb2, d_cb3,
+                                    48, (vendor_menu_r.fD0[vendor_menu_r.f58]).fD0 + 0xEA60, d_cb1, d_cb2, d_cb3,
                                     &((*(s32 *)((char *)&weapon_ammo_counts +
                                                 ((vendor_menu_r.fD0[vendor_menu_r.f58]).fD0) * 4))),
                                     item_price_table[(vendor_menu_r.fD0[vendor_menu_r.f58]).fD0].max_ammo);
@@ -248,7 +248,7 @@ void update_vendor_menu(void) {
                     if ((pad_state.pressed & PAD_LEFT) && !(D_E1_L00_00161E30 & PAD_LEFT)) {
                         if (vendor_menu_r.f4c >= -0x38) {
                             G1F34_d = 1;
-                            vendor_menu_r.f4c -= 0x38;
+                            vendor_menu_r.f4c -= 56;
                             d_voice(1, 0, vendor_menu_r.f1c);
                             d_0029b4d8(0);
                             if (vendor_menu_r.f58 > 0) {
@@ -263,7 +263,7 @@ void update_vendor_menu(void) {
                             vendor_menu_r.f50 = -1;
                             if ((vendor_menu_r.fD0[vendor_menu_r.f58]).fD4 == 1) {
                                 vendor_menu_r.f50 = d_meter(
-                                    0x30, (vendor_menu_r.fD0[vendor_menu_r.f58]).fD0 + 0xEA60, d_cb1, d_cb2, d_cb3,
+                                    48, (vendor_menu_r.fD0[vendor_menu_r.f58]).fD0 + 0xEA60, d_cb1, d_cb2, d_cb3,
                                     &((*(s32 *)((char *)&weapon_ammo_counts +
                                                 ((vendor_menu_r.fD0[vendor_menu_r.f58]).fD0) * 4))),
                                     item_price_table[(vendor_menu_r.fD0[vendor_menu_r.f58]).fD0].max_ammo);
@@ -357,7 +357,7 @@ void update_vendor_menu(void) {
                 }
                 break;
             }
-            lim = G15EE80_d ? 0x50 : 0x60;
+            lim = G15EE80_d ? 80 : 96;
             if (cs->f38 >= lim) {
                 cs->f3C++;
                 d_002049f0(cs->f3C);
@@ -401,7 +401,7 @@ void update_vendor_menu(void) {
                 d_mtx_apply(&mb->pos, &mb->pos, vendor_menu_r.f80);
                 d_vadd(&mb->pos, &mb->pos, &vendor_menu_r.fC0);
                 mb->rot.f[2] = vendor_menu_r.f80[3].f[2];
-                mb->b71 = 0xFF;
+                mb->b71 = 255;
                 d_00250df8(mb);
                 if (mb->b7F) {
                     d_00213700(mb);

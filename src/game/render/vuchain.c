@@ -26,13 +26,13 @@ extern void VU1_addGSregister(int, long);
  * go idle again. */
 void VU0_loadMicroProgram(long *prog) {
     while (*VIF0_STAT & 0x100) {
-        spin_wait(0x10);
+        spin_wait(16);
     }
     *VIF0_FBRST = 0;
     *VIF0_BASE = (unsigned int)prog & 0x0FFFFFFF;
-    *VIF0_STAT = 0x145;
+    *VIF0_STAT = 325;
     while (*VIF0_STAT & 0x100) {
-        spin_wait(0x10);
+        spin_wait(16);
     }
 }
 
@@ -46,7 +46,7 @@ extern int vu_chain_table[];
    load and the $gp store in the jr slot. */
 void select_level_vu_chain(void) {
     int idx = g_current_level_index;
-    if (idx >= 0x13) {
+    if (idx >= 19) {
         idx = 0;
     }
     current_vu_chain = vu_chain_table[idx];
@@ -208,12 +208,12 @@ void VU1_addGSregister(int arg0, long arg1) {
     g_render_packet_cursor[3] = 0x50000002;
     g_render_packet_cursor[4] = 0x8001;
     g_render_packet_cursor[5] = 0x10000000;
-    g_render_packet_cursor[6] = 0xE;
+    g_render_packet_cursor[6] = 14;
     g_render_packet_cursor[7] = 0;
     *(long *)((char *)g_render_packet_cursor + 0x20) = arg1;
     g_render_packet_cursor[10] = arg0;
     g_render_packet_cursor[11] = 0;
-    g_render_packet_cursor += 0xC;
+    g_render_packet_cursor += 12;
 }
 
 LINKER_REMNANT("asm/remnants/text", func_00234D50);
@@ -241,12 +241,12 @@ void VU1_setScissor(int x0, int x1, int y0, int y1) {
     g_render_packet_cursor[3] = 0x50000002;
     g_render_packet_cursor[4] = 0x8001;
     g_render_packet_cursor[5] = 0x10000000;
-    g_render_packet_cursor[6] = 0xE;
+    g_render_packet_cursor[6] = 14;
     g_render_packet_cursor[7] = 0;
     *(long *)(g_render_packet_cursor + 8) = (long)x0 | ((long)x1 << 16) | ((long)y0 << 32) | ((long)y1 << 48);
-    g_render_packet_cursor[10] = 0x40;
+    g_render_packet_cursor[10] = 64;
     g_render_packet_cursor[11] = 0;
-    g_render_packet_cursor += 0xC;
+    g_render_packet_cursor += 12;
 }
 
 __asm__(".section .text\n\tnop\n");

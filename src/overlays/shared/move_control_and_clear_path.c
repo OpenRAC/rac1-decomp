@@ -32,9 +32,9 @@ LINKER_REMNANT("asm/overlays", func_L01_0026EFA8);
 
 extern char *novalis_mobys MACRO_ADDR;
 typedef struct {
-    char pad0[0x20];
+    char pad0[32];
     signed char state;
-    char pad21[0xDF];
+    char pad21[223];
 } O_26e008;
 
 /* Count the live members of moby group i that are not in state st (st -1: count all). */
@@ -164,7 +164,7 @@ int expand_path_mask_to_intersection(int idx, int a, int mask);
 typedef int OvlQuad __attribute__((mode(TI)));
 typedef struct {
     s32 count;
-    u8 pad04[0xC];
+    u8 pad04[12];
     Vec4 pts[1];
 } Path;
 extern Path *novalis_paths_r[] __asm__("D_L01_001B0C30");
@@ -254,11 +254,11 @@ int is_hero_on_moby(char *m) {
 }
 INCLUDE_ASM("asm/overlays", func_L01_00278FE0);
 typedef struct {
-    char pad0[0x10];
+    char pad0[16];
     float p[4];
     float q[2];
     float a;
-    char pad1[0x1E];
+    char pad1[30];
     char f;
 } GG;
 extern GG fx_cutscene;
@@ -287,7 +287,7 @@ LINKER_REMNANT("asm/overlays", func_L01_00279AC0);
 void spawn_moby_from_placement(struct Moby *src, int oClass) {
     struct Moby *m = (struct Moby *)CreateMoby(oClass);
     if (m != 0) {
-        m->draw_dist = 0xFF;
+        m->draw_dist = 255;
         m->visible = 1;
         m->scale = m->scale * (src->scale / *(float *)(*(char **)&src->pclass + 0x24));
         qcopy(&m->pos, &src->pos);

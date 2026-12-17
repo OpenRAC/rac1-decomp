@@ -132,7 +132,7 @@ s32 update_menu_grid_selection(MenuScreen *grid) {
     }
 
     if (grid->data.grid.selected_cell != cursor || menu_system_C840.current->pending_focus != 0) {
-        play_menu_sound_C840(1, 0x11, grid->moby);
+        play_menu_sound_C840(1, 17, grid->moby);
     }
 
     if ((controller_state_C840.pressed_unmasked & 0x60) && ((grid->data.grid.flags ^ 1) & 1)) {
@@ -142,13 +142,13 @@ s32 update_menu_grid_selection(MenuScreen *grid) {
         entry = &grid->data.grid.cells[grid->data.grid.selected_cell];
         if (entry->id != 0 && item_available_C840[entry->id] != 0) {
             slot = menu_item_info_C840[entry->id].slot;
-            play_menu_sound_C840(0, 0x11, grid->moby);
+            play_menu_sound_C840(0, 17, grid->moby);
             menu_system_C840.select_cooldown = 10;
             if (menu_system_C840.equipped[slot] == entry->id && slot != 0 && slot != 3) {
                 menu_system_C840.equipped[slot] = 0;
-            } else if (entry->id == 0x18) {
-                if (noop_callback_p(0x18) != 0 && menu_system_C840.state == 3) {
-                    next_columns = noop_callback_p(0x18);
+            } else if (entry->id == 24) {
+                if (noop_callback_p(24) != 0 && menu_system_C840.state == 3) {
+                    next_columns = noop_callback_p(24);
                     hero_C840.unk1FF5 = 1;
                     total = hero_C840.ammo_capacity + next_columns;
                     if (total > 6) {
@@ -160,7 +160,7 @@ s32 update_menu_grid_selection(MenuScreen *grid) {
                 menu_system_C840.equipped[slot] = entry->id;
             }
         } else {
-            play_menu_sound_C840(2, 0x11, grid->moby);
+            play_menu_sound_C840(2, 17, grid->moby);
         }
     }
     return 0;

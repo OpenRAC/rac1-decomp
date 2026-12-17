@@ -27,7 +27,7 @@ void DmaShrubTextures(void) {
     int *p = (int *)g_render_packet_cursor;
     int size;
 
-    g_render_packet_cursor += 0x10;
+    g_render_packet_cursor += 16;
     ((int *)shrub_tex_dma_tag)[0] = 0x20000000;
     ((int *)shrub_tex_dma_tag)[1] = g_render_packet_cursor;
     ((int *)shrub_tex_dma_tag)[2] = 0;
@@ -46,7 +46,7 @@ void DmaShrubTextures(void) {
     ((int *)g_render_packet_cursor)[1] = shrub_tex_dma_tag + 0x10;
     ((int *)g_render_packet_cursor)[2] = 0;
     ((int *)g_render_packet_cursor)[3] = 0;
-    g_render_packet_cursor += 0x10;
+    g_render_packet_cursor += 16;
     p[0] = 0x20000000;
     p[1] = g_render_packet_cursor;
     p[2] = 0;
@@ -80,7 +80,7 @@ void patch_shrub_gifs(void) {
                     *(int *)(e + 0x30) = (*(int *)(e + 0x30) & 0xFFFFC000) | ent[0];
                 if (ent[1] != 0)
                     *(int *)(e + 0x20) = (*(int *)(e + 0x20) & 0xFFFFC000) | ent[1];
-                e += 0x40;
+                e += 64;
             }
         }
     }
@@ -102,7 +102,7 @@ void DrawShrubs(void) {
 
     shrub_tex_dma_tag = p;
     g_gs_texture_allocation_cursor = g_gs_texture_allocation_start;
-    p += 0x10;
+    p += 16;
     g_render_packet_cursor = p;
     noop_core_callback_secondary(shrub_textures_label, 1);
     if (shrub_draw_submission_state != 0) {

@@ -7,16 +7,16 @@ void water_tile_update(struct Moby *m) {
 
     switch (m->state) {
         case 0:
-            m->update_dist = 0xFF;
+            m->update_dist = 255;
             {
                 int sl = D_L11_00161F64_pv;
                 pv[1] = sl;
                 D_L11_00161F64_pv = sl + 1;
-                if (sl + 1 >= 0x80) {
+                if (sl + 1 >= 128) {
                     STUB_printf(D_L11_0021B4C0_pv);
                 }
             }
-            m->update_dist = 0xFF;
+            m->update_dist = 255;
             m->flags |= 1;
             m->scale = ((struct MobyClass_pv *)m->pclass)->scale + ((struct MobyClass_pv *)m->pclass)->scale;
             if (pv[1] == 0) {
@@ -40,10 +40,10 @@ void water_tile_update(struct Moby *m) {
                 l->unk30 = FastCos(a) * 0.57735f;
                 l->unk34 = FastSin(a) * 0.57735f;
                 l->unk38 = -0.57735f;
-                l->unk28 = 0x38;
-                l->unk2C = 0x39;
-                l->unk3C = 0x1C;
-                l->unk3D = 0x40;
+                l->unk28 = 56;
+                l->unk2C = 57;
+                l->unk3C = 28;
+                l->unk3D = 64;
                 pokitaru_pool_draw_tiles = D_L11_001DA880_pv;
                 l11_water_tile_binding_record_base = D_E1_L11_001DA640;
                 pokitaru_pool_draw_count = 20;
@@ -55,10 +55,10 @@ void water_tile_update(struct Moby *m) {
             D_L11_001DA880_pv[pv[1]].x = m->pos.x;
             D_L11_001DA880_pv[pv[1]].y = m->pos.y;
             D_L11_001DA880_pv[pv[1]].z = m->pos.z;
-            D_L11_001DA880_pv[pv[1]].unk14 = 0x38;
-            D_L11_001DA880_pv[pv[1]].unk18 = 0x39;
-            D_L11_001DA880_pv[pv[1]].unk1C = 0x1C;
-            D_L11_001DA880_pv[pv[1]].unk1D = 0x44;
+            D_L11_001DA880_pv[pv[1]].unk14 = 56;
+            D_L11_001DA880_pv[pv[1]].unk18 = 57;
+            D_L11_001DA880_pv[pv[1]].unk1C = 28;
+            D_L11_001DA880_pv[pv[1]].unk1D = 68;
             D_L11_001DA880_pv[pv[1]].unk1E = 0xFFFF;
             pool_bind_tile(&D_L11_001DA880_pv[pv[1]], D_E1_L11_001DA640 + pv[1] * 16);
             m->state = 1;

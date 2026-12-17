@@ -165,7 +165,7 @@ struct Mmio {
     u8 unk6;
     s8 unk7; /* CallDebugCharacter mode byte (read with `lb`) */
     u32 unk8;
-    u8 data[0xF4]; /* payload window, addressed at block + 0xC */
+    u8 data[244]; /* payload window, addressed at block + 0xC */
 };
 extern struct TtyState tty_info_r __asm__("D_00154B50");
 extern u8 tty_send_packet[];

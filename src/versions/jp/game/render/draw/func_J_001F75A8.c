@@ -29,7 +29,7 @@ void func_J_001F75A8(u64 color, u8 *str, f32 x, s32 n, s64 tex, struct Glyph *g,
             top = IntToFloat(g[*s].top) * scale;
             character = *s;
             if (g[character].adv != 0) {
-                if (*s < 0x20) {
+                if (*s < 32) {
                     avg = (s32)((color & 0xFF) + ((color >> 8) & 0xFF) + ((color >> 16) & 0xFF)) / 3;
                     mk = (s32)(color & 0xFF000000);
                     mk += avg << 16;
@@ -46,14 +46,14 @@ void func_J_001F75A8(u64 color, u8 *str, f32 x, s32 n, s64 tex, struct Glyph *g,
                     emit_textured_rectangle_r(x + (mark->adv - g[prev].adv) * scale, y + mark->top * scale, size, size,
                                               g[*s].u, g[*s].v, 16, 16, color, tex);
                     d = mark->adv - g[s[-1]].adv + 4;
-                    if (*s == 0xBE) {
+                    if (*s == 190) {
                         sum = x + (d + 1) * scale;
                     } else {
                         sum = x + d * scale;
                     }
                     x = sum;
                     goto next;
-                } else if (*s > 0x20) {
+                } else if (*s > 32) {
                     emit_textured_rectangle_r(x, y + top, size, size, g[*s].u, g[*s].v, 16, 16, color, tex);
                 }
                 x += IntToFloat(g[*s].adv) * scale;

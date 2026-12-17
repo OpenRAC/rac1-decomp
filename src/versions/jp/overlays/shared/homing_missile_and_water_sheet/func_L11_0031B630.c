@@ -2,9 +2,9 @@ void update_moby_hit_stats_and_state(char *m) {
     char *d = *(char **)(m + 0x78);
     char *info = MobyGetHitMessage(m, 0x330000, 0);
     char *g;
-    ((unsigned char *)m)[0xA4] = 0xFF;
+    ((unsigned char *)m)[0xA4] = 255;
     g = (char *)&g_hero;
-    if (*(int *)(g + 0x2084) != 0x32) {
+    if (*(int *)(g + 0x2084) != 50) {
         *(unsigned short *)(m + 0x34) &= 0xEFFF;
     } else {
         *(unsigned short *)(m + 0x34) |= 0x1000;
@@ -21,7 +21,7 @@ void update_moby_hit_stats_and_state(char *m) {
         }
         *(int *)(st + 0x157EC) = *(int *)(st + 0x157EC) | (1 << g_current_level_index_r) | 0x80000000;
         if (g_current_level_index_r == LEVEL_POKITARU && *(char **)(info + 0x20) != 0 &&
-            *(short *)(*(char **)(info + 0x20) + 0xA6) == 0xAC) {
+            *(short *)(*(char **)(info + 0x20) + 0xA6) == 172) {
             if (++skill_point_18_kill_count >= 3 && gSkillPoints[0x12] == 0) {
                 gSkillPoints[0x12] = 1;
                 allocate_voice_for_bank_entry(1, 0, 0);
@@ -43,7 +43,7 @@ void update_moby_hit_stats_and_state(char *m) {
         }
     } else if (((unsigned char *)m)[0x20] == 5) {
         char *g2 = (char *)&g_hero;
-        if (*(int *)(g2 + 0x2084) != 0x32) {
+        if (*(int *)(g2 + 0x2084) != 50) {
             m[0x20] = 4;
             *(int *)(m + 0x94) = 0;
             *(unsigned short *)(m + 0x34) |= 1;

@@ -4,11 +4,11 @@ void func_J_00239ED0(unsigned char *src) {
     unsigned char *d;
     int i;
 
-    FastMemSet(*(char **)(st + 0x2C), 0x20202020, 0x24);
+    FastMemSet(*(char **)(st + 0x2C), 0x20202020, 36);
     d = (unsigned char *)(*(char **)(st + 0x2C) + 0x24);
     for (i = 0; src[i] != 0; i++) {
         if (src[i] == 'b') {
-            *d = 0xF;
+            *d = 15;
             i++;
             d++;
             *d = src[i];

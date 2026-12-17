@@ -9,19 +9,19 @@ void update_slideshow(void) {
     if (f < 0.0f) {
         *(float *)&gFadeLvl = 0.0f;
     }
-    s0 = *(unsigned char *)(pad_globals_base + 0x2CF2) == 0x41;
+    s0 = *(unsigned char *)(pad_globals_base + 0x2CF2) == 65;
     one = 1;
     if (IST == 0) {
         if (ITMR >= slideshow_image_end_times[IIDX] - 0x24) {
             if (*(short *)cd_read_active != 0) {
                 update_audio_stream_until_idle(1);
             }
-            if (!s0 && IIDX == 0x27) {
+            if (!s0 && IIDX == 39) {
             quit:
                 end_slideshow();
                 return;
             }
-            if (IIDX >= 0x2B)
+            if (IIDX >= 43)
                 goto quit;
             ICNT = -1;
             IST = 1;
@@ -29,29 +29,29 @@ void update_slideshow(void) {
     } else if (IST == one) {
         VU1_syncChain(1);
         t = ICNT;
-        if (t < 0x20) {
+        if (t < 32) {
             src = (int *)slideshow[3];
             dst = (int *)slideshow[2];
             src += t;
             dst += t;
-            for (i = 0; i <= 0x37FFF; i += 0x20) {
+            for (i = 0; i <= 0x37FFF; i += 32) {
                 *dst = *src;
-                dst += 0x20;
-                src += 0x20;
+                dst += 32;
+                src += 32;
             }
-        } else if (t >= 0x24) {
+        } else if (t >= 36) {
             if (!s0) {
                 if (IIDX == 8) {
-                    IIDX = 0x11;
+                    IIDX = 17;
                     ITMR = 0x1590;
                 }
             } else {
-                if (IIDX == 0x11) {
-                    IIDX = 0x1B;
+                if (IIDX == 17) {
+                    IIDX = 27;
                     ITMR = 0x2238;
                 }
-                if (IIDX == 0x25) {
-                    IIDX = 0x27;
+                if (IIDX == 37) {
+                    IIDX = 39;
                     ITMR = 0x32B4;
                 }
             }

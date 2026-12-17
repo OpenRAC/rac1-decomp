@@ -28,7 +28,7 @@ int remove_help_message_for_selector(int a) {
  */
 
 typedef struct MobyRecord {
-    char pad0[0x20];
+    char pad0[32];
     signed char state; /* +0x20 */
     char pad1[0x28 - 0x21];
     struct MobyRecord *next; /* +0x28 */
@@ -55,7 +55,7 @@ void link_and_update_all_mobys(void) {
     m = moby_array_start;
     prev = 0;
     st = m->state;
-    if (st != 0xFF) {
+    if (st != 255) {
         do {
             if (!(st & 0x80)) {
                 if (!(m->flags & 0x2)) {
@@ -68,7 +68,7 @@ void link_and_update_all_mobys(void) {
             }
             m = (MobyRecord *)((char *)m + 0x100);
             st = m->state;
-        } while (st != 0xFF);
+        } while (st != 255);
     }
     if (prev != 0)
         prev->next = 0;

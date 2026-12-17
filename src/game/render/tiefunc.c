@@ -25,7 +25,7 @@ void DmaTieTextures(void) {
     int *p = (int *)g_render_packet_cursor;
     int size;
 
-    g_render_packet_cursor += 0x10;
+    g_render_packet_cursor += 16;
     ((int *)tie_tex_dma_tag_slot)[0] = 0x20000000;
     ((int *)tie_tex_dma_tag_slot)[1] = g_render_packet_cursor;
     ((int *)tie_tex_dma_tag_slot)[2] = 0;
@@ -44,7 +44,7 @@ void DmaTieTextures(void) {
     ((int *)g_render_packet_cursor)[1] = tie_tex_dma_tag_slot + 0x10;
     ((int *)g_render_packet_cursor)[2] = 0;
     ((int *)g_render_packet_cursor)[3] = 0;
-    g_render_packet_cursor += 0x10;
+    g_render_packet_cursor += 16;
     p[0] = 0x20000000;
     p[1] = g_render_packet_cursor;
     p[2] = 0;
@@ -71,7 +71,7 @@ void PatchTieGifs(void) {
                 *(int *)r = (*(int *)r & 0xFFFFC000) | ent[0];
             if (ent[1] != 0)
                 *(int *)(r + 0x20) = (*(int *)(r + 0x20) & 0xFFFFC000) | ent[1];
-            r += 0x50;
+            r += 80;
         }
     }
 }
@@ -112,7 +112,7 @@ void DrawTies_1(void) {
 
     tie_tex_dma_tag_slot = p;
     g_gs_texture_allocation_cursor = g_gs_texture_allocation_start;
-    p += 0x10;
+    p += 16;
     g_render_packet_cursor = p;
     noop_core_callback_secondary(str_tie_texs, 1);
     if (tie_proc_enabled != 0) {
@@ -122,7 +122,7 @@ void DrawTies_1(void) {
     }
     noop_core_callback_secondary(str_tie_draw, 5);
     DmaTieTextures();
-    FastMemCopy((void *)g_render_packet_cursor, tie_packet_tail_tags, 0x20);
+    FastMemCopy((void *)g_render_packet_cursor, tie_packet_tail_tags, 32);
     noop_core_callback(str_tie_draw, 5);
 }
 
@@ -153,7 +153,7 @@ void DrawTies_2(void) {
         int p = g_render_packet_cursor;
         tie_tex_dma_tag_slot = p;
         g_gs_texture_allocation_cursor = g_gs_texture_allocation_start;
-        p += 0x10;
+        p += 16;
         g_render_packet_cursor = p;
     }
     noop_core_callback_secondary(str_tie_texs, 1);
@@ -187,7 +187,7 @@ void DrawTies_2(void) {
         int p = g_render_packet_cursor;
         tie_tex_dma_tag_slot = p;
         g_gs_texture_allocation_cursor = g_gs_texture_allocation_start;
-        p += 0x10;
+        p += 16;
         g_render_packet_cursor = p;
         if (d->unk18 != 0) {
             flush_cache(0);
@@ -204,6 +204,6 @@ void DrawTies_2(void) {
             object_render_classes[i]->flags &= ~8;
         }
     }
-    FastMemCopy((void *)g_render_packet_cursor, tie_packet_tail_tags, 0x20);
+    FastMemCopy((void *)g_render_packet_cursor, tie_packet_tail_tags, 32);
     noop_core_callback(str_tie_draw, 5);
 }

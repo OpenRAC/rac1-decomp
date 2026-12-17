@@ -21,7 +21,7 @@ void falling_moby_group_update(unsigned char *moby) {
                     return;
                 while (j < 16) {
                     int idx = (unsigned short)*t & 0x7FFF;
-                    if (*(short *)((idx << 8) + (int)veldin2_moby_table + 0xA6) == 0x630) {
+                    if (*(short *)((idx << 8) + (int)veldin2_moby_table + 0xA6) == 1584) {
                         d->ent[j].idx = idx;
                         j++;
                     }
@@ -64,7 +64,7 @@ void falling_moby_group_update(unsigned char *moby) {
                 p = ((VG *)(&g_hero))->p2FC;
                 if (p != 0) {
                     short s = *(short *)(p + 0xA6);
-                    if (s == 0x764)
+                    if (s == 1892)
                         v9 = 1;
                 }
                 if (d->f348 != 0 && v9 == 0 && ((VG *)(&g_hero))->s30E == 0) {
@@ -108,8 +108,8 @@ void falling_moby_group_update(unsigned char *moby) {
                     v[2] = 15.0f;
                     FastVecAdd(v, v, &g_hero.motion.pos);
                     n = scale_ticks(240);
-                    spawn_debris_moby_v(v, veldin2_zero_vec, 0x2B8, n, veldin2_moby_group_debris_scale, 2.0f, 1.0f,
-                                        0.75f, 0);
+                    spawn_debris_moby_v(v, veldin2_zero_vec, 696, n, veldin2_moby_group_debris_scale, 2.0f, 1.0f, 0.75f,
+                                        0);
                 }
             }
         }

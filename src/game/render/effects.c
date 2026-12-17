@@ -15,7 +15,7 @@
  */
 
 typedef struct {
-    u8 pad_0[0x10];
+    u8 pad_0[16];
     f32 pos[4];
     u8 flags;
 } FlareMoby;
@@ -31,7 +31,7 @@ typedef struct {
     f32 scale[16];
 } LensFlare;
 typedef struct {
-    u8 pad_0[0x8];
+    u8 pad_0[8];
     s32 cx;
     s32 cy;
     s32 ox;
@@ -82,7 +82,7 @@ void draw_lens_flare(void) {
     d[1] = ctr[1] - scr[1];
     for (i = 0; i < 16; i++) {
         tex = get_effect_texture(effect_ribbon.tex[i] + 6);
-        size = (i != 0) ? 0x20 : 0x40;
+        size = (i != 0) ? 32 : 64;
         off[0] = d[0] * effect_ribbon.dist[i];
         off[1] = d[1] * effect_ribbon.dist[i];
         at[0] = ctr[0] + off[0];
@@ -146,7 +146,7 @@ void spawn_particle_burst(void *arg0, float arg1, float arg2) {
         case 0:
             for (i = 0; i < *(short *)(p + 0x26); i++) {
                 append_rotated_sprite_quad(arg1, arg2, forty * *(float *)(p + 0x10), forty * *(float *)(p + 0x10),
-                                           angle, 0x3F, 0x3F, handle, 0xFFFFF3, *(int *)(p + 0x14), 0, 0, 0.0f, 0.0f);
+                                           angle, 63, 63, handle, 0xFFFFF3, *(int *)(p + 0x14), 0, 0, 0.0f, 0.0f);
                 angle = FastAddRots(angle, *(float *)(p + 0x28));
             }
             break;
@@ -159,29 +159,29 @@ void spawn_particle_burst(void *arg0, float arg1, float arg2) {
             tmp[5] = FastSin(angle) * -forty * *(float *)(p + 0x10);
 
             k = *(float *)(p + 0x10) * forty;
-            append_rotated_sprite_quad(arg1, arg2, k, k, angle, 0x3F, 0x3F, handle, 0xFFFFF3, *(int *)(p + 0x14), 0, 0,
+            append_rotated_sprite_quad(arg1, arg2, k, k, angle, 63, 63, handle, 0xFFFFF3, *(int *)(p + 0x14), 0, 0,
                                        0.0f, 0.0f);
 
             k = *(float *)(p + 0x10);
             k *= forty;
-            append_rotated_sprite_quad(arg1 + tmp[4], arg2 + tmp[5], k, k, angle, 0x3F, 0x3F, handle, 0xFFFFF3,
+            append_rotated_sprite_quad(arg1 + tmp[4], arg2 + tmp[5], k, k, angle, 63, 63, handle, 0xFFFFF3,
                                        *(int *)(p + 0x14), 1, 0, 0.0f, 0.0f);
 
             k = *(float *)(p + 0x10);
             k *= forty;
-            append_rotated_sprite_quad(arg1 - tmp[0], arg2 - tmp[1], k, k, angle, 0x3F, 0x3F, handle, 0xFFFFF3,
+            append_rotated_sprite_quad(arg1 - tmp[0], arg2 - tmp[1], k, k, angle, 63, 63, handle, 0xFFFFF3,
                                        *(int *)(p + 0x14), 0, 1, 0.0f, 0.0f);
 
             k = *(float *)(p + 0x10);
             k *= forty;
-            append_rotated_sprite_quad(arg1 + tmp[4] - tmp[0], arg2 + tmp[5] - tmp[1], k, k, angle, 0x3F, 0x3F, handle,
+            append_rotated_sprite_quad(arg1 + tmp[4] - tmp[0], arg2 + tmp[5] - tmp[1], k, k, angle, 63, 63, handle,
                                        0xFFFFF3, *(int *)(p + 0x14), 1, 1, 0.0f, 0.0f);
             break;
         }
         case 2:
             k = *(float *)(p + 0x10);
             k *= forty;
-            append_rotated_sprite_quad(arg1, arg2, k, k, angle, 0x3F, 0x3F, handle, 0xFFFFF3, *(int *)(p + 0x14), 0, 0,
+            append_rotated_sprite_quad(arg1, arg2, k, k, angle, 63, 63, handle, 0xFFFFF3, *(int *)(p + 0x14), 0, 0,
                                        0.5f, 0.5f);
             break;
     }
@@ -192,10 +192,10 @@ LINKER_REMNANT("asm/remnants/text", func_001EE6D0);
 /* The queue of glows to draw this frame: 0x30-byte records, the count
    at +0xC0. */
 typedef struct {
-    char pad00[0x20];
+    char pad00[32];
     unsigned char *moby; /* 0x20 */
     short onScreen; /* 0x24 */
-    char pad26[0xA];
+    char pad26[10];
 } GlowSlot;
 
 typedef struct {
@@ -218,7 +218,7 @@ void render_queued_rotated_sprites(void) {
     float pos[4];
     int i;
 
-    if (hero_current_state == 0x72) {
+    if (hero_current_state == 114) {
         rotated_sprite_queue.count = 0;
     }
     if (rotated_sprite_queue.count != 0) {
@@ -227,7 +227,7 @@ void render_queued_rotated_sprites(void) {
         for (i = 0; i < rotated_sprite_queue.count; i++) {
             GlowSlot *s = &rotated_sprite_queue.slot[i];
 
-            if (s->moby == 0 || s->moby[0x20] == 0xFE || s->moby[0x20] == 0xFD) {
+            if (s->moby == 0 || s->moby[0x20] == 254 || s->moby[0x20] == 253) {
                 continue;
             }
             if (s->onScreen != 0) {

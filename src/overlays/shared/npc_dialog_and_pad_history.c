@@ -112,7 +112,7 @@ int Npc_TryStartDialog(char *p, char *q) {
     float f, f0;
     int r, i, m;
     int *ptr;
-    if (g->state.current == 0x1D || g->health.hp == 0)
+    if (g->state.current == 29 || g->health.hp == 0)
         return 0;
     if (*(unsigned char *)(q + 9) == 0)
         DialogRequest_Init(p, q);
@@ -122,7 +122,7 @@ int Npc_TryStartDialog(char *p, char *q) {
         return 0;
     if (*(short *)(q + 0x36) == -1)
         return 0;
-    if (*(unsigned char *)(q + 8) == 0xFF)
+    if (*(unsigned char *)(q + 8) == 255)
         return 0;
     f0 = fast_vec_dist(p + 0x10, &g->motion.pos);
     f = *(float *)(q + 0xC);
@@ -152,7 +152,7 @@ int Npc_TryStartDialog(char *p, char *q) {
             *ptr = 1;
         *(int *)(x + 8) = (int)p;
         *(int *)(x + 0xC) = (int)q;
-        e = (char *)*(int *)(q + 0x3C) + *(short *)(q + 0x36) * 0x1C;
+        e = (char *)*(int *)(q + 0x3C) + *(short *)(q + 0x36) * 28;
         if (*(unsigned short *)(e + 0x10) & 8) {
             if (*(short *)(e + 8) == 1)
                 gBolts = gBolts - item_price_table[*(short *)(e + 0xA)].price;
@@ -178,17 +178,17 @@ int Npc_TryStartDialog(char *p, char *q) {
         start_scene(h4);
         return 1;
     }
-    if (hud_keep_visible(bolt_hud_item, 0xA)) {
-        bolt_hud_item = queue_animation_update(0xC, 0, (void *)initialize_numeric_hud_element,
+    if (hud_keep_visible(bolt_hud_item, 10)) {
+        bolt_hud_item = queue_animation_update(12, 0, (void *)initialize_numeric_hud_element,
                                                (void *)DefaultVtbl_DeleteMoby, (void *)draw_hud_text_panel, 0, 0);
     }
     {
-        char *e2 = (char *)*(int *)(q + 0x3C) + *(short *)(q + 0x36) * 0x1C;
+        char *e2 = (char *)*(int *)(q + 0x3C) + *(short *)(q + 0x36) * 28;
         if (*(short *)(e2 + 8) == 1 || *(short *)(e2 + 8) == 6) {
             m = queue_animation_update(2, 0x754E, (void *)initialize_bolt_counter_hud,
                                        (void *)update_bolt_counter_hud_animation_and_visibility,
                                        (void *)draw_bolt_counter_hud_panel, &gBolts, 0x98967F);
-            hud_keep_visible(m, scale_ticks(0x3C));
+            hud_keep_visible(m, scale_ticks(60));
         }
     }
     return 0;
@@ -202,7 +202,7 @@ s32 get_dialogue_entry(s32 p, s32 unused) {
     s32 lo;
     s32 hi;
     s32 i;
-    if ((u32)n >= 0x13) {
+    if ((u32)n >= 19) {
         return 0;
     }
     lo = dialogue_entry_level_starts[n];
@@ -235,7 +235,7 @@ typedef struct {
     u8 pad6[2];
     u8 f08;
     u8 f09;
-    u8 padA[0x2C];
+    u8 padA[44];
     s16 f36;
     u32 f38;
     u32 f3C;
@@ -280,7 +280,7 @@ s32 DialogRequest_Init(void *p, u8 *out_p) {
     if (level_object_states[i].d != 0 && q->f08 == 0) {
         out->f36 = q->f06;
     }
-    out->f08 = ((u8 *)out->f3C)[out->f36 * 0x1C + (k = 0x10)] & 1;
+    out->f08 = ((u8 *)out->f3C)[out->f36 * 0x1C + (k = 16)] & 1;
     return i;
 }
 extern PadState g_controller_state;

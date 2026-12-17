@@ -31,7 +31,7 @@ void func_J_001F6EE8(void *x_arg, void *y_arg, void *color_arg, void *text_arg, 
         } else {
             character = *cursor;
             if (glyphs[character].adv != 0) {
-                if (*cursor < 0x20) {
+                if (*cursor < 32) {
                     gray_value = (s32)((color & 0xFF) + ((color >> 8) & 0xFF) + ((color >> 16) & 0xFF)) / 3;
                     gray_color = (s32)(color & 0xFF000000);
                     gray_color += gray_value << 16;
@@ -48,7 +48,7 @@ void func_J_001F6EE8(void *x_arg, void *y_arg, void *color_arg, void *text_arg, 
                     DrawTexturedQuad_r(x - glyphs[prev].adv + mark->adv, y + mark->top, 16, 16, glyphs[*cursor].u,
                                        glyphs[*cursor].v, 16, 16, color, texture);
                     d = mark->adv - glyphs[cursor[-1]].adv + 4;
-                    if (*cursor == 0xBE) {
+                    if (*cursor == 190) {
                         s32 next_x = x + 1;
 
                         sum = next_x + d;
@@ -57,7 +57,7 @@ void func_J_001F6EE8(void *x_arg, void *y_arg, void *color_arg, void *text_arg, 
                     }
                     x = sum;
                     goto next;
-                } else if (*cursor > 0x20) {
+                } else if (*cursor > 32) {
                     DrawTexturedQuad_r(x, y + glyphs[*cursor].top, 16, 16, glyphs[*cursor].u, glyphs[*cursor].v, 16, 16,
                                        color, texture);
                 }

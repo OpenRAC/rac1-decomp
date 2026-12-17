@@ -139,7 +139,11 @@ top:
 - **Every number other than 0 and 1 has a name or a comment.**
 - **A mask or offset used twice in a file becomes a macro or enum.**
 - **Hex** for masks, flags, addresses, offsets and struct offset comments.
-- **Decimal** for counts, timers, sizes, array indexes and colours.
+- **Decimal** for counts, timers, sizes, array indexes, ids and colours.
+  `tools/tidy/decimal_numbers.py --write` does this. A constant index on a raw pointer (`moby[0x20]`)
+  stays hex until it becomes a field.
+- **A text id gets its name:** `msg_string(TEXT_QUIT_GAME)`, see [names.md](names.md#name-a-text).
+- **A character is written as one:** `c < ' '`, not `c < 0x20`.
 - Small numbers under 10 need no `0x`.
 - **Floats carry `f`:** `1.0f`, never `1.0`. On the EE a `double` is done in software, so a missing
   `f` changes the code (the Majora's Mask guide says the same of IDO).

@@ -65,7 +65,7 @@ int memcard_RestoreData(void *src, int slot, int *table) {
         }
     }
     ((struct {
-        char pad[0xAC];
+        char pad[172];
         int errors;
         char pad2[8];
     } *)memory_card_state_i)[memory_card_state_i[0x31]]

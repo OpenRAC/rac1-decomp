@@ -6,7 +6,7 @@ int DrawQuitGameMenu(char *arg0) {
     int y1, y2, y3;
     int a, b, x;
 
-    libc_memset(box, 0, 0x18);
+    libc_memset(box, 0, 24);
     cx = w / 2;
     y1 = h - 0x40;
     y2 = h - 0x28;
@@ -17,7 +17,7 @@ int DrawQuitGameMenu(char *arg0) {
     box[5] = 6;
     box[6] = w;
     box[7] = h;
-    box[8] = 0x10;
+    box[8] = 16;
     box[9] = 1;
     box[1] = h;
     SetupGifPaging(0);

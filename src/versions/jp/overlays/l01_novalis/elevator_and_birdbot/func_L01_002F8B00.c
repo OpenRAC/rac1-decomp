@@ -17,7 +17,7 @@ void bomber_jet_update(Moby *m) {
         s = k * dist + (1.0f - k * x0);
     }
     hit = MobyGetHitMessage(m, 0x800000, 0);
-    m->hit_slot = 0xFF;
+    m->hit_slot = 255;
     if (hit != 0) {
         if ((&menu_item_enabled_115_k)[1] == 0) {
             (&menu_item_enabled_115_k)[1] = 1;
@@ -26,7 +26,7 @@ void bomber_jet_update(Moby *m) {
         }
         FastVecSub(&b, d->vD0, d->vE0);
         *(u128 *)&a = *(u128 *)&b;
-        spawn_explosion(m, &a, &m->pos, 0.0f, 0.0f, 0x14, 3, 4, 4.0f, 2.0f, 100000.0f, 3.0f, 1, 15.0f, 1, 1, -1, 0);
+        spawn_explosion(m, &a, &m->pos, 0.0f, 0.0f, 20, 3, 4, 4.0f, 2.0f, 100000.0f, 3.0f, 1, 15.0f, 1, 1, -1, 0);
         SpawnDebrisMoby((char *)m, &a, s * 2.0f);
         for (i = 0; i < 4; i++) {
             if (d->tethers[i] != -1) {
@@ -62,8 +62,8 @@ void bomber_jet_update(Moby *m) {
                 STUB_printf(novalis_bomber_jet_no_path_msg, m->oclass,
                             truncate_float_to_s32_r((float)(((int)m - novalis_mobys_r3) >> 8)));
             }
-            m->update_dist = 0xFF;
-            m->draw_dist = 0xFF;
+            m->update_dist = 255;
+            m->draw_dist = 255;
         }
         if (1.0f < s)
             s = 1.0f;
@@ -76,7 +76,7 @@ void bomber_jet_update(Moby *m) {
         } else if (125.0f < m->pos.z && m->pos.z < 175.0f) {
             m->alpha = truncate_float_to_s32_r((175.0f - m->pos.z) * 128.0f / 50.0f);
         } else if (m->pos.z <= 125.0f) {
-            m->alpha = 0x80;
+            m->alpha = 128;
         }
         if (d->flag170 != -1) {
             if (m->state == 0) {
@@ -88,7 +88,7 @@ void bomber_jet_update(Moby *m) {
                     for (j = 0; j < 4; j++) {
                         if (d->turrets[j] != -1) {
                             Moby *o = (Moby *)(novalis_mobys_r3 + (d->turrets[j] << 8));
-                            if (o != 0 && o->oclass == MOBY_CLASS_BIRDBOT && o->state != 0xFE && o->state != 0xFD) {
+                            if (o != 0 && o->oclass == MOBY_CLASS_BIRDBOT && o->state != 254 && o->state != 253) {
                                 Turret *t = (void *)o->pvars;
                                 t->f1E8 = 1;
                                 t->f1EC = scale_ticks(2);
@@ -100,13 +100,13 @@ void bomber_jet_update(Moby *m) {
                 }
                 m->flags &= 0xFFBE;
                 if (d->cam174 != -1) {
-                    l01_hero_set_state(0x72, 0);
+                    l01_hero_set_state(114, 0);
                     jet_mount(camera_points + (d->cam174 << 7) + 0x30, camera_points + (d->cam174 << 7) + 0x70, 0, 0,
                               0);
                     cutscene_active = 1;
                     m->collision = 0;
                     m->flags &= 0xEFFF;
-                    d->timer = scale_ticks(0x1FE);
+                    d->timer = scale_ticks(510);
                 }
             } else if (d->timer != -1) {
                 if (FastDecTimer(&d->timer)) {
@@ -118,7 +118,7 @@ void bomber_jet_update(Moby *m) {
                     DeleteMoby(m);
                     return;
                 }
-                if (d->timer == scale_ticks(0x3C)) {
+                if (d->timer == scale_ticks(60)) {
                     for (j = 0; j < 4; j++) {
                         if (d->turrets[j] != -1) {
                             Moby *o = (Moby *)((d->turrets[j] << 8) + novalis_mobys_r3);
@@ -140,7 +140,7 @@ void bomber_jet_update(Moby *m) {
         }
         m->flags |= 0x1000;
         d->b2B = 1;
-        d->b2C = 0x2F;
+        d->b2C = 47;
         if (d->last != d->sub.cur) {
             int found = -1;
             for (i = 0; i < 4; i++) {
@@ -205,9 +205,9 @@ void bomber_jet_update(Moby *m) {
                         for (i = 0; i < 8; i++) {
                             if (d->guards[i] != -1) {
                                 Moby *o = (Moby *)((d->guards[i] << 8) + novalis_mobys_r3);
-                                if (o->oclass == 0x2BC) {
+                                if (o->oclass == 700) {
                                     Guard *g = (void *)o->pvars;
-                                    if (g->f4 == 0 && g->f0 == 0 && random_integer_below(0x64) < 0x64 &&
+                                    if (g->f4 == 0 && g->f0 == 0 && random_integer_below(100) < 100 &&
                                         is_point_inside_clip_volume(hero_pos, g->f8) &&
                                         is_point_inside_clip_volume(camera_pos, g->f8)) {
                                         out[k] = d->guards[i];
@@ -222,5 +222,5 @@ void bomber_jet_update(Moby *m) {
                 }
             }
         }
-    } while (d->timer > scale_ticks(0x1FE) - scale_ticks(0x78));
+    } while (d->timer > scale_ticks(510) - scale_ticks(120));
 }

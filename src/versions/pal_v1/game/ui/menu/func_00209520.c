@@ -7,14 +7,14 @@ void CardMenu_State11MarkSlotChoose(void) {
     }
     v = b->card[0].x14;
     if (v == -2) {
-        if (b->card[0].free < 0x15E) {
-            mode_freeze_state = 0x13;
+        if (b->card[0].free < 350) {
+            mode_freeze_state = 19;
         } else {
-            mode_freeze_state = 0xC;
+            mode_freeze_state = 12;
         }
         return;
     }
     if (v >= -1) {
-        mode_freeze_state = 0x10;
+        mode_freeze_state = 16;
     }
 }

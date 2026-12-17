@@ -29,7 +29,7 @@ void breakable_window_update(char *moby) {
                     int base;
                     ((struct Moby *)moby)->state = 3;
                     D_L06_0015F404_ff = 1;
-                    D_L06_0015F408_ff = 0x12;
+                    D_L06_0015F408_ff = 18;
                     state = ((struct {
                                 int p[5];
                                 int s;
@@ -66,7 +66,7 @@ void breakable_window_update(char *moby) {
                     }
                     state = data[4];
                     state <<= 7;
-                    FUN_L00_00216f90_ff((void *)(base + state + 0x30), (void *)(base + state + 0x70), 0x72, 0);
+                    FUN_L00_00216f90_ff((void *)(base + state + 0x30), (void *)(base + state + 0x70), 114, 0);
                 }
             }
             if (data[9] < D_L06_001620D4_ff)

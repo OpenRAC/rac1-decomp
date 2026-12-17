@@ -17,26 +17,26 @@ void create_type_49_particle(void *pos, int kind, void *vel, float f) {
     unsigned char *p;
     float *vp = v;
     *(u128 *)v = *(u128 *)vel;
-    p = create_part(0x49);
+    p = create_part(73);
     if (p != 0) {
         float s = 0.0f;
         int c = 0;
         switch (kind) {
             case 0:
-                c = 0x20;
+                c = 32;
                 s = 0.12f;
                 random_float_between(0.25f, 0.25f);
                 break;
             case 1:
-                c = 0xD;
+                c = 13;
                 s = 0.5f;
                 random_float_between(1.0f, 1.0f);
                 break;
         }
-        ((struct PartBase *)p)->timer = scale_ticks(0x37);
+        ((struct PartBase *)p)->timer = scale_ticks(55);
         ((struct PartBase *)p)->color = (c << 24) | 0xFFFFFF;
         ((struct PartBase *)p)->unk_09 = truncate_float_to_s32(4.0f) + 0x20;
-        ((struct PartBase *)p)->blend = 0x48;
+        ((struct PartBase *)p)->blend = 72;
         ((struct PartBase *)p)->unk_01 = 0;
         ((struct PartBase *)p)->texture = batalia_part_type49_textures[kind];
         ((struct PartBase *)p)->size = s * 210000.0f;

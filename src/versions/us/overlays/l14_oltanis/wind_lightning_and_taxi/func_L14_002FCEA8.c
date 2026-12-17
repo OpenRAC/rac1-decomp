@@ -4,7 +4,7 @@ void qwark_oltanis_update(char *m) {
     if (*(unsigned char *)(m + 0x31) != 0) {
         if (fast_vec_dist(m + 0x10, oltanis_camera_pos) < 28.0f) {
             set_ground_height_band(m);
-            m[0x7F] = 0x16;
+            m[0x7F] = 22;
         }
     }
     switch (*(unsigned char *)(m + 0x20)) {
@@ -30,7 +30,7 @@ void qwark_oltanis_update(char *m) {
         case 1:
             if (*(unsigned char *)(d + 8) == 1 && is_point_inside_clip_volume(hero_pos, *(int *)(d + 0x40)) != 0) {
                 if ((help_stats_base_r + 0xAA35)[*(unsigned char *)(m + 0xB0) + (g_current_level_index_m << 4)] !=
-                    0xFF) {
+                    255) {
                     char *t;
                     jet_clear_persistent((unsigned char)m[0xB0]);
                     t = oltanis_clip_volumes_r + (*(int *)(d + 0x48) << 7);
@@ -57,7 +57,7 @@ void qwark_oltanis_update(char *m) {
             } else {
                 queue_dialogue_message(0x36B3, -1);
             }
-            grant_inventory_item(0x20, 1);
+            grant_inventory_item(32, 1);
             mark_elevator_collected(oltanis_mobys_r + (*(int *)(d + 0x44) << 8));
             *(int *)(help_stats_base_r + 0xAB75 +
                      (((short)*(unsigned short *)(m + 0xB2) >> 5) * 4 + (g_current_level_index_m << 8))) |=
@@ -85,7 +85,7 @@ void qwark_oltanis_update(char *m) {
                                                               *(float *)(a_ + 0xD4) - *(float *)(m + 0x14))) <
                     1.5707964f) {
                 if (0.01f < FastVecLength(g + 0x80)) {
-                    *(int *)(d + 0x194) = scale_ticks(0x78);
+                    *(int *)(d + 0x194) = scale_ticks(120);
                 } else {
                     fast_dec_timer((int *)(d + 0x194));
                 }

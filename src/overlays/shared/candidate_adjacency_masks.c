@@ -6,7 +6,7 @@
 #include "overlays/shared/moby_path_and_manipulators.h"
 
 typedef struct {
-    char pad[0x2C];
+    char pad[44];
     float f;
 } O_28aa68;
 

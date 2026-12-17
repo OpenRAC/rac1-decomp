@@ -28,7 +28,7 @@ extern void register_audio_stream_callback(void);
 void reset_music(void) {
     char *s = (char *)cd_read_state;
 
-    *(char *)(s + 0x30) = 0x20;
+    *(char *)(s + 0x30) = 32;
     *(int *)(s + 0x00) = 0;
     *(char *)(s + 0x31) = 0;
     *(char *)(s + 0x32) = 0;
@@ -74,7 +74,7 @@ typedef struct {
     int unk_04;
 } SndRec;
 typedef struct {
-    char _pad0000[0x1A0];
+    char _pad0000[416];
     SndRec ids10000[1]; /* 0x01A0 */
     char _pad01A8[0xF00 - 0x1A8];
     int ids50000[1][6]; /* 0x0F00 */
@@ -101,7 +101,7 @@ typedef struct {
     s16 fade_flags;             /* 0x0C */
     s16 unkE;                   /* 0x0E */
     s16 crossfade_enabled;      /* 0x10 */
-    u8 pad_12[0x2];
+    u8 pad_12[2];
     s32 poll_interval;          /* 0x14 */
     s32 remaining_time;         /* 0x18 */
 } SndSecondaryChannel;
@@ -109,7 +109,7 @@ typedef struct {
 /* 0x1C */
 
 typedef struct {
-    u8 pad_00[0x50];
+    u8 pad_00[80];
     SndSecondaryChannel secondary;  /* 0x50: the secondary record in cd_read_state */
 } SndStreamBlock;
 
@@ -136,17 +136,17 @@ void music_start_track_60000(int arg0, int arg1, int arg2) {
     s->secondary.remaining_time = 0xBB80;
     s->secondary.volume = arg2;
     s->secondary.crossfade_enabled = 0;
-    snd_PlayVAGStreamByLocEx_CB(h, 0, 0, 0, arg2, 0, 2, 0, 0x21, music_secondary_start_callback,
+    snd_PlayVAGStreamByLocEx_CB(h, 0, 0, 0, arg2, 0, 2, 0, 33, music_secondary_start_callback,
                                 (long)(unsigned int)&s->secondary);
 }
 
 typedef struct {
-    u8 pad_00[0x50];
+    u8 pad_00[80];
     struct MusicStreamChannel secondary;     /* 0x50 */
 } TrackStreamState;
 
 typedef struct {
-    u8 pad_0000[0xF00];
+    u8 pad_0000[3840];
     s32 music_50000[40][6];     /* 0xF00: tracks 50000.., one handle per language */
 } TrackDiscTable;
 
@@ -173,12 +173,12 @@ void music_start_track_50000(int track, int flags, int volume) {
     music_stream_state->secondary.remaining_time = 48000;
     music_stream_state->secondary.volume = volume;
     music_stream_state->secondary.crossfade_enabled = 0;
-    snd_PlayVAGStreamByLocEx_CB(handle, 0, 0, 0, (s16)volume, 0, 2, 0, 0x21, music_secondary_start_callback,
+    snd_PlayVAGStreamByLocEx_CB(handle, 0, 0, 0, (s16)volume, 0, 2, 0, 33, music_secondary_start_callback,
                                 (long)(unsigned int)&music_stream_state->secondary);
 }
 
 typedef struct {
-    u8 pad_00[0x50];
+    u8 pad_00[80];
     struct MusicStreamChannel secondary;
 } MusicStreamTail;
 
@@ -205,7 +205,7 @@ void music_start_track_40000(int track, int track_flags, int volume) {
     s->secondary.remaining_time = 0xBB80;
     s->secondary.volume = volume;
     s->secondary.crossfade_enabled = 0;
-    snd_PlayVAGStreamByLocEx_CB(location, 0, 0, 0, volume, 0, 2, 0, 0x21, music_secondary_start_callback,
+    snd_PlayVAGStreamByLocEx_CB(location, 0, 0, 0, volume, 0, 2, 0, 33, music_secondary_start_callback,
                                 (long)(unsigned int)&s->secondary);
 }
 
@@ -217,7 +217,7 @@ extern char music_player_dialogue[];
 /* The same through a per-language table at dialogue_track_table_by_lang; volume only
    when the gHelpDeskVoice flag is set. */
 void music_start_track_30000(int arg0, int arg1, int arg2) {
-    int *p = (int *)(dialogue_track_table_by_lang + (arg0 * 4 + g_game_language * 0x258));
+    int *p = (int *)(dialogue_track_table_by_lang + (arg0 * 4 + g_game_language * 600));
     char *s;
 
     if (*p == 0) {
@@ -235,7 +235,7 @@ void music_start_track_30000(int arg0, int arg1, int arg2) {
     *(int *)(s + 0x68) = 0xBB80;
     *(short *)(s + 0x56) = arg2;
     *(short *)(s + 0x60) = 0;
-    snd_PlayVAGStreamByLocEx_CB(*p, 0, 0, 0, *(unsigned char *)&gHelpDeskVoice_w ? arg2 : 0, 0, 2, 0, 0x21,
+    snd_PlayVAGStreamByLocEx_CB(*p, 0, 0, 0, *(unsigned char *)&gHelpDeskVoice_w ? arg2 : 0, 0, 2, 0, 33,
                                 music_secondary_start_callback, (long)(unsigned int)music_player_dialogue);
 }
 
@@ -248,13 +248,13 @@ typedef struct {
     s16 fade_flags;          /* 0x0C */
     s16 unkE;                /* 0x0E */
     s16 crossfade_enabled;   /* 0x10 */
-    u8 pad_12[0x2];
+    u8 pad_12[2];
     s32 poll_interval;       /* 0x14 */
     s32 remaining_time;      /* 0x18 */
 } MusicTrackChannel;
 
 typedef struct {
-    u8 pad_00[0x50];
+    u8 pad_00[80];
     MusicTrackChannel secondary; /* 0x50 */
 } MusicStreamLayout;
 
@@ -281,7 +281,7 @@ void music_start_track_20000(int track, int track_flags, int volume) {
     state->secondary.remaining_time = 0xBB80;
     state->secondary.volume = volume;
     state->secondary.crossfade_enabled = 0;
-    snd_PlayVAGStreamByLocEx_CB(handle, 0, 0, 0, volume, 0, 2, 0, 0x21, music_secondary_start_callback,
+    snd_PlayVAGStreamByLocEx_CB(handle, 0, 0, 0, volume, 0, 2, 0, 33, music_secondary_start_callback,
                                 (long)(unsigned int)&state->secondary);
 }
 
@@ -296,13 +296,13 @@ typedef struct {
     s16 fade_flags;        /* 0x0C */
     s16 unkE;              /* 0x0E */
     s16 crossfade_enabled; /* 0x10 */
-    u8 pad_12[0x2];
+    u8 pad_12[2];
     s32 poll_interval;     /* 0x14 */
     s32 remaining_time;    /* 0x18 */
 } PalStreamChannel;
 
 typedef struct {
-    u8 pad_00[0x50];
+    u8 pad_00[80];
     PalStreamChannel secondary; /* 0x50 */
 } PalStreamState;
 
@@ -329,7 +329,7 @@ void music_start_track_10000(int track, int flags, int volume) {
     rec->secondary.remaining_time = 0xBB80;
     rec->secondary.volume = volume;
     rec->secondary.crossfade_enabled = 0;
-    snd_PlayVAGStreamByLocEx_CB(stream, 0, 0, 0, volume, 0, 2, 0, 0x21, music_secondary_start_callback,
+    snd_PlayVAGStreamByLocEx_CB(stream, 0, 0, 0, volume, 0, 2, 0, 33, music_secondary_start_callback,
                                 (long)(unsigned int)&rec->secondary);
 }
 
@@ -341,7 +341,7 @@ extern char scene_sounds[];
    handle read from scene_sounds[arg0][g_game_language] (stride 0x250) instead of
    a SndToc table. */
 typedef struct {
-    u8 pad_00[0x50];
+    u8 pad_00[80];
     struct MusicStreamChannel secondary;
 } MusicStateSecondaryView;
 
@@ -390,7 +390,7 @@ void music_start_track_by_id(int track, int track_flags, int volume) {
     s->secondary.remaining_time = 0xBB80;
     s->secondary.volume = volume;
     s->secondary.crossfade_enabled = 0;
-    snd_PlayVAGStreamByLocEx_CB(handle, 0, 0, 0, volume, 0, 2, 0, 0x21, music_secondary_start_callback,
+    snd_PlayVAGStreamByLocEx_CB(handle, 0, 0, 0, volume, 0, 2, 0, 33, music_secondary_start_callback,
                                 (long)(unsigned int)&s->secondary);
 }
 
@@ -422,13 +422,13 @@ typedef struct {
     s16 fade_flags;        /* 0x0C */
     s16 unkE;              /* 0x0E */
     s16 crossfade_enabled; /* 0x10 */
-    u8 pad_12[0x2];
+    u8 pad_12[2];
     s32 poll_interval;     /* 0x14 */
     s32 remaining_time;    /* 0x18 */
 } PreseekChannel;
 
 typedef struct {
-    u8 pad_00[0x34];
+    u8 pad_00[52];
     PreseekChannel primary; /* 0x34 */
 } PreseekStreamState;
 
@@ -454,7 +454,7 @@ void music_PreseekTrack(int arg0, int arg1, int arg2) {
             music_stream_state->primary.volume = arg2;
             music_stream_state->primary.crossfade_enabled = 0;
             stream_location = *entry;
-            snd_PlayVAGStreamByLocEx_CB(stream_location, 0, 0, 0, arg2, 0, 1, 0, 0x21, music_primary_preseek_callback,
+            snd_PlayVAGStreamByLocEx_CB(stream_location, 0, 0, 0, arg2, 0, 1, 0, 33, music_primary_preseek_callback,
                                         (long)(unsigned int)&music_stream_state->primary.handle);
         }
     }
@@ -464,15 +464,15 @@ extern void music_primary_start_callback(int, long);
 
 /* music_StartTrack(int, int, int) */
 typedef struct {
-    u8 pad_00[0x34];
+    u8 pad_00[52];
     u32 handle;                /* 0x34: 0 none, 0xFFFFFFFF starting */
     s16 track;                 /* 0x38 */
     s16 volume;                /* 0x3A */
     s16 flags;                 /* 0x3C */
     s16 state;                 /* 0x3E: 1 on start */
-    u8 pad_40[0x4];
+    u8 pad_40[4];
     s16 crossfade_enabled;     /* 0x44 */
-    u8 pad_46[0x2];
+    u8 pad_46[2];
     s32 poll_interval;         /* 0x48 */
     s32 remaining_time;        /* 0x4C */
 } MusicPrimaryStream;
@@ -501,7 +501,7 @@ void music_StartTrack(int arg0, int arg1, int arg2) {
     s->flags = arg1;
     s->volume = arg2;
     s->crossfade_enabled = 0;
-    snd_PlayVAGStreamByLocEx_CB(h, 0, 0, 0, arg2, 0, 1, 0, 0x20, music_primary_start_callback,
+    snd_PlayVAGStreamByLocEx_CB(h, 0, 0, 0, arg2, 0, 1, 0, 32, music_primary_start_callback,
                                 (long)(unsigned int)&s->handle);
 }
 
@@ -539,7 +539,7 @@ void music_StartTrackBody(int arg0, int arg1, int arg2) {
         return;
     }
     h = tbl[i];
-    flags = (arg1 & 1) ? 0x24 : 0x20;
+    flags = (arg1 & 1) ? 36 : 32;
     *(short *)(s + 0x38) = arg0;
     *(short *)(s + 0x3C) = arg1;
     *(short *)(s + 0x3E) = 9;
@@ -559,7 +559,7 @@ extern void music_transition_start_callback(int, long);
 /* The success path ends in the call, so `return 1` does not break the
    block's trailing call run (the scheduler then keeps retail's order). */
 typedef struct {
-    u8 pad_0[0x2AA8];
+    u8 pad_0[10920];
     s32 music_tracks[1];               /* 0x2AA8, by track number */
 } MusicTrackTable;
 
@@ -573,14 +573,14 @@ typedef struct {
     s16 fade_flags;                    /* 0x0C */
     s16 unkE;                          /* 0x0E */
     s16 crossfade_enabled;             /* 0x10 */
-    u8 pad_12[0x2];
+    u8 pad_12[2];
     s32 poll_interval;                 /* 0x14 */
     s32 remaining_time;                /* 0x18 */
 } MusicTransitionSlot;
 
 /* The stream state up to the transition record at 0x6C. */
 typedef struct {
-    u8 pad_00[0x6C];
+    u8 pad_00[108];
     MusicTransitionSlot transition;    /* 0x6C */
 } MusicTransitionBlock;
 
@@ -604,7 +604,7 @@ int music_Transition(int arg0, int arg1, int arg2, int arg3) {
             s->transition.state = 1;
             s->transition.crossfade_enabled = 1;
             s->transition.volume = arg3;
-            snd_PlayVAGStreamByLocEx_CB(h, 0, 0, 0, arg3, 0, 1, 0, 0x20, music_transition_start_callback,
+            snd_PlayVAGStreamByLocEx_CB(h, 0, 0, 0, arg3, 0, 1, 0, 32, music_transition_start_callback,
                                         (long)(unsigned int)&s->transition.handle);
         } else {
             return 0;
@@ -650,11 +650,11 @@ void Music_QueueTrack(int arg0, int arg1) {
 /* 0x1C */
 
 typedef struct {
-    u8 pad00[0x20];
+    u8 pad00[32];
     s16 crossfade_state;           /* 0x20 */
     s8 requested_track;            /* 0x22: -1 = none */
     s8 requested_transition_track; /* 0x23 */
-    u8 pad24[0x10];
+    u8 pad24[16];
     struct MusicStreamChannel primary;    /* 0x34 */
     struct MusicStreamChannel secondary;  /* 0x50 */
     struct MusicStreamChannel transition; /* 0x6C */
@@ -806,14 +806,14 @@ void music_UpdateStream(MusicPlaying *p) {
 
 struct MusicStreamState {
     s32 unk0; /* 0x00: cleared by reset_music */
-    u8 pad_4[0x4];
+    u8 pad_4[4];
     s16 read_state; /* 0x08: 0 idle, 1 reading, 2 done */
     u8 break_requested; /* 0x0A: set by request_audio_stream_break */
     u8 updates_suspended; /* 0x0B: set around space transitions */
     s32 read_sector; /* 0x0C */
     s32 read_sector_count; /* 0x10 */
     s32 read_dst; /* 0x14 */
-    u8 pad_18[0x4];
+    u8 pad_18[4];
     s32 queued_secondary_track; /* 0x1C: -1 = none; overlays queue track + 40000 (l13 lines: + 50000) and wait for secondary.state == 3 */
     s16 crossfade_state; /* 0x20: 1 -> 2 in music_remaining_time_callback */
     s8 requested_track; /* 0x22: -1 = none */

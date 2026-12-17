@@ -7,10 +7,10 @@
 #include "game/render/draw.h"
 
 typedef struct {
-    char pad0[0x30];
+    char pad0[48];
     int state;
     int phase;
-    char pad38[0x144];
+    char pad38[324];
     void *moby;
 } Level14State;
 

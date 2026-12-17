@@ -25,7 +25,7 @@ void noop_graphics_callback(void) {
 
 #include "structs/vector.h"
 typedef struct {
-    char unk_000[0x190];
+    char unk_000[400];
     float scale[2];
 } ViewCtx;
 typedef struct {
@@ -126,7 +126,7 @@ void set_scrolling_status_message(int arg0) {
 }
 
 typedef struct {
-    u8 pad0[0x34];
+    u8 pad0[52];
     s32 timer;
     s32 base;
     s32 pick;
@@ -134,7 +134,7 @@ typedef struct {
 typedef struct {
     u8 pad0;
     u8 active;
-    u8 pad2[0x1E];
+    u8 pad2[30];
     f32 x;
     f32 y;
     f32 z;
@@ -178,7 +178,7 @@ void update_resident_dialogue_animation_state(Moby *m) {
                 resident_dialogue_started = 1;
                 resident_stream_pending = 0;
                 if (m->prev_seq != 2) {
-                    MobyBlendAnimation(m, 2, 0, scale_game_frame_count(0x12));
+                    MobyBlendAnimation(m, 2, 0, scale_game_frame_count(18));
                 }
                 m->state = 12;
                 vendor_state_r.timer = 0;
@@ -188,7 +188,7 @@ void update_resident_dialogue_animation_state(Moby *m) {
         case 2:
             if (vendor_state_r.timer > scale_game_frame_count(600)) {
                 if (m->prev_seq != 3) {
-                    MobyBlendAnimation(m, 3, 0, scale_game_frame_count(0x12));
+                    MobyBlendAnimation(m, 3, 0, scale_game_frame_count(18));
                 }
                 m->state = 3;
                 vendor_state_r.timer = 0;
@@ -198,7 +198,7 @@ void update_resident_dialogue_animation_state(Moby *m) {
         case 3:
             if (m->anim_flags & 2) {
                 if (m->prev_seq != 0) {
-                    MobyBlendAnimation(m, 0, 0, scale_game_frame_count(0x12));
+                    MobyBlendAnimation(m, 0, 0, scale_game_frame_count(18));
                 }
                 m->state = 0;
             }
@@ -212,7 +212,7 @@ void update_resident_dialogue_animation_state(Moby *m) {
             }
             if (m->anim_flags & 2) {
                 if (m->prev_seq != 2) {
-                    MobyBlendAnimation(m, 2, 0, scale_game_frame_count(0x12));
+                    MobyBlendAnimation(m, 2, 0, scale_game_frame_count(18));
                 }
                 m->state = 2;
                 vendor_state_r.timer = 0;
@@ -227,7 +227,7 @@ void update_resident_dialogue_animation_state(Moby *m) {
             }
             if (m->anim_flags & 2) {
                 if (m->prev_seq != 2) {
-                    MobyBlendAnimation(m, 2, 0, scale_game_frame_count(0x12));
+                    MobyBlendAnimation(m, 2, 0, scale_game_frame_count(18));
                 }
                 m->state = 2;
                 vendor_state_r.timer = 0;
@@ -242,7 +242,7 @@ void update_resident_dialogue_animation_state(Moby *m) {
             }
             if (m->anim_flags & 2) {
                 if (m->prev_seq != 2) {
-                    MobyBlendAnimation(m, 2, 0, scale_game_frame_count(0x12));
+                    MobyBlendAnimation(m, 2, 0, scale_game_frame_count(18));
                 }
                 m->state = 2;
                 vendor_state_r.timer = 0;
@@ -256,7 +256,7 @@ void update_resident_dialogue_animation_state(Moby *m) {
             if (m->anim_flags & 2) {
                 a = vendor_state_dialogue_pick * 3 + 4;
                 if (m->prev_seq != a) {
-                    MobyBlendAnimation(m, a, 0, scale_game_frame_count(0xC));
+                    MobyBlendAnimation(m, a, 0, scale_game_frame_count(12));
                 }
                 m->state = 4;
             }
@@ -267,7 +267,7 @@ void update_resident_dialogue_animation_state(Moby *m) {
                 resident_dialogue_started = 0;
                 a = vendor_state_dialogue_pick * 3 + 5;
                 if (m->prev_seq != a) {
-                    MobyBlendAnimation(m, a, 0, scale_game_frame_count(0x12));
+                    MobyBlendAnimation(m, a, 0, scale_game_frame_count(18));
                 }
                 m->state = 5;
             }
@@ -278,7 +278,7 @@ void update_resident_dialogue_animation_state(Moby *m) {
                 resident_dialogue_started = 0;
                 a = vendor_state_dialogue_pick * 3 + 6;
                 if (m->prev_seq != a) {
-                    MobyBlendAnimation(m, a, 0, scale_game_frame_count(0x12));
+                    MobyBlendAnimation(m, a, 0, scale_game_frame_count(18));
                 }
                 m->state = 6;
             }

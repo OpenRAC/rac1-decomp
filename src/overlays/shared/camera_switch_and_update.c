@@ -334,12 +334,12 @@ extern int D_L00_0015F05C_g SDATA(D_L00_0015F05C);
 void Camera_PickCollisionMasksLvl(void) {
     CameraFollow *d = &gCameraLvl.follow;
 
-    D_L00_0015F05C_g = 0x14;
+    D_L00_0015F05C_g = 20;
     /* In water (HERO_MODE_SWIM, HERO_MODE_WATER_SURFACE) the probes also hit what bit 0x20 stands for: the surface
        (assumed). */
     {
         Hero *g = &g_hero;
-        if ((unsigned int)(g->state.control_mode - HERO_MODE_SWIM) < 2 || g->state.current == 0x73) {
+        if ((unsigned int)(g->state.control_mode - HERO_MODE_SWIM) < 2 || g->state.current == 115) {
             gCamSphereMaskLvl_w = 0x34;
         }
     }

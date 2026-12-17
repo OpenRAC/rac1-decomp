@@ -50,16 +50,16 @@ void update_screamer_hit_reactions_and_targeting(struct Moby *moby) {
                 else
                     ang = fast_atan2(moby->pos.x - r->x, moby->pos.y - r->y);
                 InitKnockback(moby, data->f60, ang, 5, 1, 0);
-                data->f117 = 0x78;
+                data->f117 = 120;
                 RerollEffectCounter(moby, data->f110);
                 spawn_randomized_bolt_drop(moby, 1, 3, 0, -1);
             } else {
                 data->f20 = data->f20 - r->f2C;
-                data->f117 = 0xFA;
+                data->f117 = 250;
                 data->f26 = scale_ticks(60);
                 RerollEffectCounter(moby, data->f110);
             }
-            moby->hit_slot = 0xFF;
+            moby->hit_slot = 255;
         }
     }
     StepColorFade(moby, data->f110);

@@ -31,7 +31,7 @@ int handle_cyclic_menu_selection_input(struct MenuScreen *arg0) {
         arg0->data.list.selected = (old + 29) % 30;
     }
     if (arg0->data.list.selected != old) {
-        Moby_PlaySound(1, 0x11, arg0->moby);
+        Moby_PlaySound(1, 17, arg0->moby);
     }
     return 0;
 }

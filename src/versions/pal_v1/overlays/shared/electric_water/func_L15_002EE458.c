@@ -31,7 +31,7 @@ void giant_clank_pad_update(char *m) {
             p0->collision = 0;
             p0->visible = 0;
             if (D_E1_L15_0015ED84 != LEVEL_VELDIN2 ||
-                (b = saved_mission_state, x = b + ((unsigned char *)m)[0xB0], x[0x120] != 0xFF)) {
+                (b = saved_mission_state, x = b + ((unsigned char *)m)[0xB0], x[0x120] != 255)) {
                 ns = 1;
                 m[0x20] = ns;
             } else {
@@ -50,7 +50,7 @@ void giant_clank_pad_update(char *m) {
                 break;
             if (D_E1_0015F5A4 == st)
                 break;
-            if (g_hero_r.state.current == 0x1D)
+            if (g_hero_r.state.current == 29)
                 break;
             v = g_hero_r.vehicle_mode;
             if (v == 0) {
@@ -63,7 +63,7 @@ void giant_clank_pad_update(char *m) {
                 return;
             if (D_E1_L15_0015F574 != 4)
                 return;
-            if (g_hero_r.vehicle_mode == 2 && (gm = D_E1_L15_0015ED84) == 0xF) {
+            if (g_hero_r.vehicle_mode == 2 && (gm = D_E1_L15_0015ED84) == 15) {
                 other = D_E1_L15_0015FF58;
                 other += data->target_idx;
                 other->flags = other->flags | 1;
@@ -90,7 +90,7 @@ void giant_clank_pad_update(char *m) {
             other->collision = *(int *)(o3 + 0x10);
             other->visible = 1;
             other->flags = other->flags & 0xFFFE;
-            enter_hero_vehicle_mode(2, 0x5A, (char *)other);
+            enter_hero_vehicle_mode(2, 90, (char *)other);
             if (D_E1_L15_0015ED84 == LEVEL_QUARTU) {
                 start_scene(8);
                 *(u128_2EE458 *)g_hero_r.saved_pos_rot = *(u128_2EE458 *)&g_hero_r.motion.pos;

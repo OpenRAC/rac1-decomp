@@ -14,7 +14,7 @@ void rocket_strike_fighter_update(Moby *m) {
     }
     {
         void *r = MobyGetHitMessage(m, 0x800000, 0);
-        m->hit_slot = 0xFF;
+        m->hit_slot = 255;
         if (r != 0 && d->f8C == -1 && m->state != 3) {
             if (g_current_level_index_m == LEVEL_OLTANIS) {
                 fighter_skill_hit_count_r2 = fighter_skill_hit_count_r2 + 1;
@@ -28,8 +28,8 @@ void rocket_strike_fighter_update(Moby *m) {
             cart_burst(m, (*(Vec_2FE038 *)&m->pos), -1, 5.0f, 13.0f);
             m->flags |= 0x41;
             m->collision = 0;
-            if (d->f6C != -1 && ((VoicePoolRow *)(voice_pool_r + d->f6C * 0x70))->owner == m &&
-                ((VoicePoolRow *)(voice_pool_r + d->f6C * 0x70))->state != 0) {
+            if (d->f6C != -1 && ((VoicePoolRow *)(voice_pool_r + d->f6C * 112))->owner == m &&
+                ((VoicePoolRow *)(voice_pool_r + d->f6C * 112))->state != 0) {
                 Sound_StopSlot(d->f6C);
             }
             d->f6C = -1;
@@ -54,23 +54,23 @@ void rocket_strike_fighter_update(Moby *m) {
             initialize_flight_path_state_r2(m);
             if (d->f8C != 0) {
                 m->state = 1;
-                m->update_dist = 0xFF;
+                m->update_dist = 255;
                 m->flags |= 0x41;
                 m->collision = 0;
                 ((Moby *)(oltanis_mobys_r + (d->f8C << 8)))->flags |= 0x41;
                 d->f94 = 0;
             } else {
                 m->state = 2;
-                m->update_dist = 0x80;
+                m->update_dist = 128;
             }
-            m->draw_dist = 0x80;
+            m->draw_dist = 128;
             d->f6C = -1;
             d->f7C = scale_ticks(D_L14_0016205C_2FE038);
             break;
         case 1: {
             unsigned char a, b, c;
             a = saved_mission_state_r[d->f98 + (g_current_level_index_m << 4)];
-            if (a == 0xFF) {
+            if (a == 255) {
                 b = saved_mission_state_r[d->f9C + (g_current_level_index_m << 4)];
                 if (b == a) {
                     c = saved_mission_state_r[d->fA0 + (g_current_level_index_m << 4)];
@@ -99,8 +99,8 @@ void rocket_strike_fighter_update(Moby *m) {
                             jet->flags &= 0xFFBE;
                             m->state = 2;
                             activate_descriptor(d->f90);
-                            seat->draw_dist = 0xFF;
-                            seat->update_dist = 0xFF;
+                            seat->draw_dist = 255;
+                            seat->update_dist = 255;
                         }
                     }
                 }
@@ -112,7 +112,7 @@ void rocket_strike_fighter_update(Moby *m) {
                 return;
             }
             if (d->f8C != 0 && d->f94 < 2) {
-                if (d->f94 == 0 && d->f60 >= 0x38) {
+                if (d->f94 == 0 && d->f60 >= 56) {
                     d->f94 = 1;
                 }
                 FastVecScale(vb, (*(Vec_2FE038 *)&m->rot_row0), 0.21f);

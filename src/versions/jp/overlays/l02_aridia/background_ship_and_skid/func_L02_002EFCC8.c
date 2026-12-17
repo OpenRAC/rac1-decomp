@@ -1,6 +1,6 @@
 void TutorialHintUpdate(unsigned char *moby) {
     int *data = *(int **)(moby + 0x78);
-    moby[0x30] = 0xFF;
+    moby[0x30] = 255;
 
     if (is_point_inside_clip_volume(hero_globals_base + 0xE9D, data[0x17]) != 0 &&
         *(unsigned int *)(hero_globals_base + 0xE9D + 0x200C) < 2) {
@@ -16,7 +16,7 @@ void TutorialHintUpdate(unsigned char *moby) {
                 }
             }
             if (count >= 2) {
-                help_request(0x4E25, 0x4F);
+                help_request(0x4E25, 79);
             }
         }
     }
@@ -24,7 +24,7 @@ void TutorialHintUpdate(unsigned char *moby) {
     switch (data[0x15]) {
         case 0:
             if (is_point_inside_clip_volume(hero_globals_base + 0xE9D, data[0x12]) != 0) {
-                if (*(int *)(hero_globals_base + 0xE9D + 0x2004) == 0x2C) {
+                if (*(int *)(hero_globals_base + 0xE9D + 0x2004) == 44) {
                     data[0x15] = 1;
                 }
             }
@@ -50,12 +50,12 @@ void TutorialHintUpdate(unsigned char *moby) {
         if (*(unsigned short *)(b + 0x60) == 0) {
             if (is_point_inside_clip_volume(hero_globals_base + 0xE9D, data[4]) != 0) {
                 int lvl = data[0];
-                if (saved_mission_state[g_current_level_index][lvl] != 0xFF) {
+                if (saved_mission_state[g_current_level_index][lvl] != 255) {
                     unsigned char *f = menu_item_enabled_115 + 0xB9;
                     if (f[0x10] != 0 && ((int *)(help_stats_base + 0xD875))[lvl] >= 6) {
                         int t = scale_ticks(gameplay_event_frame_count) - item_usage_entry36_last_time * 600;
                         if (scale_ticks(0x4650) < t) {
-                            help_request(0x7D2, 0xC);
+                            help_request(2002, 12);
                         }
                     }
                 }
@@ -70,13 +70,13 @@ void TutorialHintUpdate(unsigned char *moby) {
         if (usage_stats_entry8_count < 3) {
             char *b = help_stats_base + 0x34D;
             if (!(*(unsigned int *)(b + 0x264) & (1 << g_current_level_index))) {
-                help_request(0x4E22, 0x4C);
+                help_request(0x4E22, 76);
             }
         }
         if (invert52[0] != 0 && opt_cam_invert[0] != 0) {
             char *b = help_stats_base + 0x34D;
             if (!(*(unsigned int *)(b + 0x3B4) & (1 << g_current_level_index))) {
-                help_request(0x4E2C, 0x76);
+                help_request(0x4E2C, 118);
             }
         } else {
             char *b = help_stats_base + 0x34D;
@@ -89,10 +89,10 @@ void TutorialHintUpdate(unsigned char *moby) {
         if (*(unsigned short *)(b + 0x68) == 0) {
             if (is_point_inside_clip_volume(hero_globals_base + 0xE9D, data[4]) != 0) {
                 int lvl = data[0];
-                if (saved_mission_state[g_current_level_index][lvl] != 0xFF) {
+                if (saved_mission_state[g_current_level_index][lvl] != 255) {
                     unsigned char *f = menu_item_enabled_115 + 0xB9;
                     if (f[0x10] == 0 && (float)((int *)(help_stats_base + 0xD875))[lvl] >= 3.0f) {
-                        help_request(0x7D3, 0xD);
+                        help_request(2003, 13);
                     }
                 }
             }
@@ -107,12 +107,12 @@ void TutorialHintUpdate(unsigned char *moby) {
                 *(unsigned short *)(b + 0x80) = 0xFFFF;
             }
             h = hero_globals_base + 0xE1D;
-            if (*(int *)(h + 0x2084) != 0x2C && *(int *)(h + 0x2090) == 0x2C && *(int *)(h + 0x198) == 1) {
+            if (*(int *)(h + 0x2084) != 44 && *(int *)(h + 0x2090) == 44 && *(int *)(h + 0x198) == 1) {
                 data[0xC]++;
             }
             if (data[0xC] >= 2) {
                 if (is_point_inside_clip_volume(hero_globals_base + 0xE9D, data[7]) != 0) {
-                    help_request(0x7D6, 0x10);
+                    help_request(2006, 16);
                 }
             }
         }
@@ -122,8 +122,8 @@ void TutorialHintUpdate(unsigned char *moby) {
         if (is_point_inside_clip_volume(hero_globals_base + 0xE9D, data[5]) != 0) {
             char *b = help_stats_base + 0x34D;
             int t = scale_ticks(gameplay_event_frame_count) - *(unsigned short *)(b + 0x8A) * 600;
-            if ((int)(scale_ticks(0x12) * 60.0f) < t || *(unsigned short *)(b + 0x8A) * 600 == 0) {
-                help_request(0x7D7, 0x11);
+            if ((int)(scale_ticks(18) * 60.0f) < t || *(unsigned short *)(b + 0x8A) * 600 == 0) {
+                help_request(2007, 17);
             } else {
                 int n = scale_ticks(gameplay_event_frame_count) / 600;
                 if (*(unsigned short *)(b + 0x8A) < n) {
@@ -137,8 +137,8 @@ void TutorialHintUpdate(unsigned char *moby) {
         char *b = help_stats_base + 0x34D;
         if (*(unsigned short *)(b + 0x90) != 0) {
             int t = scale_ticks(gameplay_event_frame_count) - *(unsigned short *)(b + 0x92) * 600;
-            if ((int)(scale_ticks(0x12) * 60.0f) < t || *(unsigned short *)(b + 0x92) * 600 == 0) {
-                help_request(0x7D8, 0x12);
+            if ((int)(scale_ticks(18) * 60.0f) < t || *(unsigned short *)(b + 0x92) * 600 == 0) {
+                help_request(2008, 18);
             } else {
                 int n = scale_ticks(gameplay_event_frame_count) / 600;
                 if (*(unsigned short *)(b + 0x92) < n) {
@@ -164,15 +164,15 @@ void TutorialHintUpdate(unsigned char *moby) {
         unsigned short v = *(unsigned short *)(b + 0x230);
         if (v == 0 || *(unsigned short *)(b + 0x238) == 0) {
             char *h = hero_globals_base + 0xE1D;
-            if (*(int *)(h + 0x2084) == 0x72) {
+            if (*(int *)(h + 0x2084) == 114) {
                 char *p = *(char **)(h + 0x2FC);
-                if (p != 0 && *(short *)(p + 0xA6) == 0x267) {
+                if (p != 0 && *(short *)(p + 0xA6) == 615) {
                     if (v == 0) {
-                        help_request(0x7DB, 0x46);
+                        help_request(2011, 70);
                     } else if (*(unsigned short *)(b + 0x238) == 0) {
                         data[0x14]++;
                         if (scale_ticks(600) < data[0x14]) {
-                            help_request(0x7DC, 0x47);
+                            help_request(2012, 71);
                         }
                     }
                 }

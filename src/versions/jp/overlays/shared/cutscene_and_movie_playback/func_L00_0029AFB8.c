@@ -14,7 +14,7 @@ void update_slideshow(void) {
             if (*(short *)cd_read_active != 0) {
                 update_audio_stream_until_idle(1);
             }
-            if (IIDX < 0x25) {
+            if (IIDX < 37) {
                 ICNT = -1;
                 IST = 1;
             } else {
@@ -25,17 +25,17 @@ void update_slideshow(void) {
     } else if (IST == 1) {
         VU1_syncChain(1);
         t = ICNT;
-        if (t < 0x20) {
+        if (t < 32) {
             src = (int *)slideshow[3];
             dst = (int *)slideshow[2];
             src += t;
             dst += t;
-            for (i = 0; i <= 0x37FFF; i += 0x20) {
+            for (i = 0; i <= 0x37FFF; i += 32) {
                 *dst = *src;
-                dst += 0x20;
-                src += 0x20;
+                dst += 32;
+                src += 32;
             }
-        } else if (t >= 0x24) {
+        } else if (t >= 36) {
             IST = 0;
             ICNT = -1;
             IIDX = IIDX + 1;

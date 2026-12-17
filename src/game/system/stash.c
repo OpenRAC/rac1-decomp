@@ -42,7 +42,7 @@ void init_stash(void) {
     int i;
 
     for (;;) {
-        if (sceSifBindRpc(stash_state_alias.cd, 0x11, 1) < 0) {
+        if (sceSifBindRpc(stash_state_alias.cd, 17, 1) < 0) {
             for (;;) {
             }
         }
@@ -56,12 +56,12 @@ void init_stash(void) {
         while (i--) {
         }
     }
-    sif_call_rpc(stash_state_alias.cd, 2, 0, 0, 0, reply, 0x10, 0, 0);
+    sif_call_rpc(stash_state_alias.cd, 2, 0, 0, 0, reply, 16, 0, 0);
     stash_state_alias.base = reply[0];
     stash_state_alias.size = reply[1];
     stash_state_alias.free = reply[0];
     stash_state_alias.block = 0;
-    for (i = 0; i < 0x40; i++) {
+    for (i = 0; i < 64; i++) {
         stash_entries_alias[i].ram = 0;
         stash_entries_alias[i].qwc = 0;
     }
@@ -87,7 +87,7 @@ int Stash_SendData(int arg0, int arg1, int arg2, int arg3) {
     if (h->size - (h->free - h->base) < arg2 * 16) {
         return -1;
     }
-    if (h->block == 0x40) {
+    if (h->block == 64) {
         return -2;
     }
     dma[0] = arg0;
@@ -121,7 +121,7 @@ int stash_receive_data(void *dest, unsigned int slot, int offset, int size, int 
     if (size == -1) {
         size = stash_get_reserved_qwords(slot);
     }
-    if (slot >= 0x40) {
+    if (slot >= 64) {
         return -3;
     }
     if (stash_entries[slot].qwc == 0) {
@@ -133,7 +133,7 @@ int stash_receive_data(void *dest, unsigned int slot, int offset, int size, int 
     src = stash_entries[slot].ram + offset * 16;
     while (size != 0) {
         chunk = (size > 0xFFFF) ? 0xFFFF : size;
-        sif_call_rpc(stash_rpc_client_address, IOP_STASH_FETCH, mode, &src, 0x10, dest, chunk * 16, 0, 0);
+        sif_call_rpc(stash_rpc_client_address, IOP_STASH_FETCH, mode, &src, 16, dest, chunk * 16, 0, 0);
         size -= chunk;
         dest = (char *)dest + chunk * 16;
         src += chunk * 16;
@@ -142,7 +142,7 @@ int stash_receive_data(void *dest, unsigned int slot, int offset, int size, int 
 }
 
 int stash_get_reserved_qwords(unsigned int arg0) {
-    if (arg0 >= 0x40) {
+    if (arg0 >= 64) {
         return -3;
     }
     return stash_entries[arg0].qwc;

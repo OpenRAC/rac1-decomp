@@ -36,7 +36,7 @@ void spawner_1885_update(char *moby) {
                 FindNearestEligibleMoby_r2(moby, &d->target_pos, d->range, a6, a7, a8, a9);
             } else {
                 char *p = d->target;
-                if (p != 0 && (unsigned char)p[0x20] != 0xFE && (unsigned char)p[0x20] != 0xFD) {
+                if (p != 0 && (unsigned char)p[0x20] != 254 && (unsigned char)p[0x20] != 253) {
                     qcopy(&d->target_pos, p + 0x10);
                 } else {
                     *(int *)&d->target = 0;
@@ -131,11 +131,11 @@ void spawner_1885_update(char *moby) {
         case 2:
             spawn_explosion(moby, d->explosion_pos, 0, 0.0f, 0.0f, 30, 8, 20, 8.0f, 4.0f, 18.0f, 1.0f, 1, 15.0f, 1, 1,
                             -1, 0);
-            SpawnBreakFragment(moby, 0x6C5, moby + 0x10, moby + 0x40, 0, 0, 0.0f, gaspar_zero_vec, gaspar_zero_vec,
+            SpawnBreakFragment(moby, 1733, moby + 0x10, moby + 0x40, 0, 0, 0.0f, gaspar_zero_vec, gaspar_zero_vec,
                                gaspar_zero_vec);
-            SpawnBreakFragment(moby, 0x6C6, moby + 0x10, moby + 0x40, 0, 0, 0.0f, gaspar_zero_vec, gaspar_zero_vec,
+            SpawnBreakFragment(moby, 1734, moby + 0x10, moby + 0x40, 0, 0, 0.0f, gaspar_zero_vec, gaspar_zero_vec,
                                gaspar_zero_vec);
-            SpawnBreakFragment(moby, 0x6C7, moby + 0x10, moby + 0x40, 0, 0, 0.0f, gaspar_zero_vec, gaspar_zero_vec,
+            SpawnBreakFragment(moby, 1735, moby + 0x10, moby + 0x40, 0, 0, 0.0f, gaspar_zero_vec, gaspar_zero_vec,
                                gaspar_zero_vec);
             DeleteMoby(moby);
             return;

@@ -18,12 +18,12 @@ void start_scene(int arg) {
     music_Pause(0);
     update_audio_stream_until_idle(0);
     skip_frame_gp = 1;
-    FastMemSet(cutscene_state, 0, 0x1C0);
-    FastMemSet(extra_scale_manipulator, 0, 0x40);
-    FastMemSet(hero_scale_manipulator, 0, 0x40);
-    FastMemSet(cheat_scale_manipulator, 0, 0x40);
-    FastMemSet(cheat_scale_manipulator_class_555, 0, 0x40);
-    FastMemSet(cheat_scale_manipulator_giant_clank, 0, 0x40);
+    FastMemSet(cutscene_state, 0, 448);
+    FastMemSet(extra_scale_manipulator, 0, 64);
+    FastMemSet(hero_scale_manipulator, 0, 64);
+    FastMemSet(cheat_scale_manipulator, 0, 64);
+    FastMemSet(cheat_scale_manipulator_class_555, 0, 64);
+    FastMemSet(cheat_scale_manipulator_giant_clank, 0, 64);
     *(int *)(cutscene_state + 0x30) = arg;
     v = lvl_vu_chain_buffer_size - 0x3C000;
     one = 1.0f;
@@ -38,7 +38,7 @@ void start_scene(int arg) {
     *(float *)&gFadeLvl = one;
     cinematic_mode = 2;
     level_white_fade_level = 0;
-    HeroEnterMoveState(0x64, 2);
+    HeroEnterMoveState(100, 2);
     *(char *)&d->unk20A5 = 1;
     set_hero_item_moby_flag_bit0();
     if (active_scene_trigger_target != 0)
@@ -49,10 +49,10 @@ void start_scene(int arg) {
     FadeToBlack(scale_ticks(6));
     update_audio_stream_until_idle(1);
     update_world_object_animation();
-    for (p = level_mobys_end; p->st != 0xFF; p++) {
+    for (p = level_mobys_end; p->st != 255; p++) {
         if (p->st & 0x80)
             continue;
-        if (p->type == 0x4A || p->type == 0xCB) {
+        if (p->type == 74 || p->type == 203) {
             p->flags |= 0x80;
         }
     }

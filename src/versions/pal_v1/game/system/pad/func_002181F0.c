@@ -14,19 +14,19 @@ void func_002181F0_r(PadState *p, u8 *buf, s32 len) {
             s32 d = buf[i + 2] - 0x7F;
             if (d < 0)
                 d = -d;
-            if (d >= 0x30) {
-                float f = IntToFloat(d - 0x30) / IntToFloat(0x4C);
+            if (d >= 48) {
+                float f = IntToFloat(d - 0x30) / IntToFloat(76);
                 p->analog[i] = f;
                 if (f > 1.0f) {
                     p->analog[i] = 1.0f;
                 }
-                if (buf[i + 2] < 0x7F) {
+                if (buf[i + 2] < 127) {
                     p->analog[i] = -p->analog[i];
                 }
             }
         }
     }
-    if (len >= 0x12) {
+    if (len >= 18) {
         for (i = 4; i < 16; i++) {
             p->analog[i] = IntToFloat(buf[i + 2]) * 0.003921569f;
         }
@@ -156,7 +156,7 @@ void func_002181F0_r(PadState *p, u8 *buf, s32 len) {
         cur = p->held;
         if (cur != 0 && cur == p->prev_held) {
             u8 t = --p->rep_timer;
-            if (0 == t || t == 0xFF) {
+            if (0 == t || t == 255) {
                 p->rep_timer = p->rep_rate;
                 p->pressed = cur;
             }

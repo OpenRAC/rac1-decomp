@@ -21,7 +21,7 @@ void visibomb_missile_update(Moby *m) {
     force_help_message(6, 0);
     d->f10--;
     if (!(-scale_ticks(100) < d->f10) || ((Hero *)g_hero_r3)->state.current == HERO_STATE_HURT ||
-        ((Hero *)g_hero_r3)->state.current == HERO_STATE_DYING || ((Hero *)g_hero_r3)->state.current == 0x72 ||
+        ((Hero *)g_hero_r3)->state.current == HERO_STATE_DYING || ((Hero *)g_hero_r3)->state.current == 114 ||
         ((Hero *)g_hero_r3)->state.control_mode == HERO_MODE_FALL ||
         ((Hero *)g_hero_r3)->state.control_mode == HERO_MODE_JUMP ||
         ((Hero *)g_hero_r3)->state.control_mode == HERO_MODE_LEDGE || ((Hero *)g_hero_r3)->state.control_mode > 12 ||
@@ -29,8 +29,8 @@ void visibomb_missile_update(Moby *m) {
         ((Hero *)g_hero_r3)->state.control_mode == 16 || ((Hero *)g_hero_r3)->state.control_mode == HERO_MODE_LAND ||
         ((Hero *)g_hero_r3)->state.current == HERO_STATE_APPROACH_TARGET_POSE ||
         ((Hero *)g_hero_r3)->grounded_frames == 0 ||
-        (((Tgt *)((Hero *)g_hero_r3)->ground_moby) != 0 && (((Tgt *)((Hero *)g_hero_r3)->ground_moby)->hA6 == 0x13E ||
-                                                            ((Tgt *)((Hero *)g_hero_r3)->ground_moby)->hA6 == 0x46F))) {
+        (((Tgt *)((Hero *)g_hero_r3)->ground_moby) != 0 && (((Tgt *)((Hero *)g_hero_r3)->ground_moby)->hA6 == 318 ||
+                                                            ((Tgt *)((Hero *)g_hero_r3)->ground_moby)->hA6 == 1135))) {
         terminate_visibomb_missile_r(m, d);
         return;
     }
@@ -55,7 +55,7 @@ void visibomb_missile_update(Moby *m) {
                                                                        D_L00_0016156C_2B7430 * g_frame_time_r)) *
                                                         D_L00_00161568_2B7430));
     if (d->f10 > 0) {
-        if (d->f10 < scale_ticks(0xBB8) - scale_ticks(5)) {
+        if (d->f10 < scale_ticks(3000) - scale_ticks(5)) {
             float ang;
             float dx = ((Hero *)g_hero_r3)->stick_x - d->f18;
             float dy = ((Hero *)g_hero_r3)->stick_y - d->f1C;
@@ -79,7 +79,7 @@ void visibomb_missile_update(Moby *m) {
     BuildSphericalOffset(&v50, d->f4, m->rot.z, -m->rot.y);
     qcopy(&v20, &m->pos);
     FastVecAdd(&m->pos, &m->pos, &v50);
-    if (scale_ticks(0xBB8) - scale_ticks(0x3C) < d->f10) {
+    if (scale_ticks(3000) - scale_ticks(60) < d->f10) {
         float t = probe_ground_height(&m->pos, 0, 0.5f) + d->f44;
         if (m->pos.z < t) {
             if (g_coll_hit_moby_r2 == 0 || (g_coll_hit_moby_r2->f24 != 0 && g_coll_hit_moby_r2->f24->h46 == 5)) {
@@ -113,7 +113,7 @@ void visibomb_missile_update(Moby *m) {
         ev.pos.z = 1.0f;
         ev.b19 = 2;
         ev.h1A = (*(unsigned short *)&m->oclass);
-        if (scale_ticks(0xBB8) - 40 < d->f10)
+        if (scale_ticks(3000) - 40 < d->f10)
             skip = ((Hero *)g_hero_r3)->moby;
         if (coll_line_r3(&v20, &m->pos, 0, skip, &ev)) {
             if (((Hit_2B7430 *)coll_hit_result)->f18 != 0) {
@@ -128,7 +128,7 @@ void visibomb_missile_update(Moby *m) {
                 vec_scale_to_length(&k30, &k30, g_frame_time_r + g_frame_time_r);
                 vec_scale_to_length(&k40, &((Hit_2B7430 *)coll_hit_result)->v40, 1.0f);
                 if (d->f2C != -1) {
-                    VoicePoolRow *e = (VoicePoolRow *)(voice_pool_r + d->f2C * 0x70);
+                    VoicePoolRow *e = (VoicePoolRow *)(voice_pool_r + d->f2C * 112);
                     if (e->owner == m) {
                         if (e->state != 0)
                             Sound_StopSlot(d->f2C);
@@ -144,7 +144,7 @@ void visibomb_missile_update(Moby *m) {
                 vec_scale_to_length(&k30, &k30, g_frame_time_r + g_frame_time_r);
                 vec_scale_to_length(&k40, &((Hit_2B7430 *)coll_hit_result)->v40, 1.0f);
                 if (d->f2C != -1) {
-                    VoicePoolRow *e = (VoicePoolRow *)(voice_pool_r + d->f2C * 0x70);
+                    VoicePoolRow *e = (VoicePoolRow *)(voice_pool_r + d->f2C * 112);
                     if (e->owner == m) {
                         if (e->state != 0)
                             Sound_StopSlot(d->f2C);
@@ -157,11 +157,11 @@ void visibomb_missile_update(Moby *m) {
             return;
         }
     }
-    if (d->f10 < scale_ticks(0xBB8) - scale_ticks(0x3C)) {
+    if (d->f10 < scale_ticks(3000) - scale_ticks(60)) {
         if (((PadState *)g_controller_state_r)->pressed & 0x20) {
             m->command = 1;
             if (d->f2C != -1) {
-                VoicePoolRow *e = (VoicePoolRow *)(voice_pool_r + d->f2C * 0x70);
+                VoicePoolRow *e = (VoicePoolRow *)(voice_pool_r + d->f2C * 112);
                 if (e->owner == m) {
                     if (e->state != 0)
                         Sound_StopSlot(d->f2C);
@@ -182,7 +182,7 @@ void visibomb_missile_update(Moby *m) {
         m->flags |= 1;
         d->f4 = frame_scale_r * 0.0199999996f;
         d->f18 = d->f18 * 0.00999999978f;
-        if (scale_ticks(0xBB8) - scale_ticks(0x1E) < d->f10) {
+        if (scale_ticks(3000) - scale_ticks(30) < d->f10) {
             d->f10 = -scale_ticks(100);
         } else {
             d->f10 = -1;

@@ -366,7 +366,7 @@ typedef struct {
     f32 f4C;
 } Ctl;
 typedef struct {
-    u8 pad00[0x10];
+    u8 pad00[16];
     Vec4 pos;
     u8 pad20[0x48 - 0x20];
     f32 f48;
@@ -457,7 +457,7 @@ s32 MobySteerToward(Obj *m, Ctl *c, void *v, Vec4 *out, f32 f) {
             }
         }
     } else {
-        mask = (c->i38 & 8) ? 8 : 0x22;
+        mask = (c->i38 & 8) ? 8 : 34;
     }
 done:
     if (!(mask & 2)) {
@@ -677,7 +677,7 @@ int solve_quadratic_equation(float *r0, float *r1, float a, float b, float c) {
 
 /* Probes the ground height below a point with collision mask 0x20. */
 void probe_ground_height_flag20(void *arg) {
-    probe_ground_height(arg, 0x20, 0.5f);
+    probe_ground_height(arg, 32, 0.5f);
 }
 // Point-in-polygon test by ray crossing over 16-byte vertices.
 int point_in_path_xy(float *p, float *v, int n) {
@@ -707,7 +707,7 @@ int test_moby_linked_record_word8(char *a) {
 }
 /* A hit descriptor, 0x30 bytes, passed to coll_sphere_mobys. */
 struct HitDescriptor {
-    u8 vec[0x10]; /* 0x00: direction (qcopy'd) */
+    u8 vec[16]; /* 0x00: direction (qcopy'd) */
     s32 id_a; /* 0x10 */
     s32 id_b; /* 0x14 */
     u8 unk_18; /* 0x18 */
@@ -715,7 +715,7 @@ struct HitDescriptor {
     u16 oclass; /* 0x1A */
     f32 scale; /* 0x1C */
     s32 directional; /* 0x20: 1 when vec holds a direction */
-    u8 pad_24[0xC];
+    u8 pad_24[12];
 };
 
 /* Fills a hit query with two ids and a scale, marking it as having no direction. */
@@ -803,7 +803,7 @@ void record_moby_hit(unsigned char *m, L_t *src) {
     ((u128_t *)&l)[1] = ((u128_t *)src)[1];
     ((u128_t *)&l)[2] = ((u128_t *)src)[2];
     src = &l;
-    if (m[0xA4] != 0xFF) {
+    if (m[0xA4] != 255) {
         T_t *c = &D_T_00178200[m[0xA4]];
         if (c->owner == m && l.f < c->f)
             return;
@@ -841,7 +841,7 @@ extern E moby_hits[];
 void PostHitMessage(char *m, float t, int a, int b, void *pos, void *vel) {
     int i = coll_hit_result[5];
     E *e;
-    if (*(unsigned char *)(m + 0xA4) != 0xFF) {
+    if (*(unsigned char *)(m + 0xA4) != 255) {
         E *p = moby_hits + *(unsigned char *)(m + 0xA4);
         if (p->owner == m && t < p->t) {
             return;
@@ -978,7 +978,7 @@ T_t *MobyGetHitMessage(unsigned char *m, int mask, int keep) {
     T_t *e;
     unsigned char *a = m + 0xA4;
     unsigned char i = load_u8_0025B478(a);
-    if (load_u8_0025B478(a) == 0xFF)
+    if (load_u8_0025B478(a) == 255)
         return 0;
     e = &D_T_00178200[i];
     if (e->owner != m)
@@ -986,16 +986,16 @@ T_t *MobyGetHitMessage(unsigned char *m, int mask, int keep) {
     if (e->y & mask)
         return e;
     if (!keep)
-        ((unsigned char *)e->owner)[0xA4] = 0xFF;
+        ((unsigned char *)e->owner)[0xA4] = 255;
     return 0;
 }
 INCLUDE_ASM("asm/overlays", func_L00_0025B4AC);
 typedef struct {
-    unsigned char pad0[0xA6];
+    unsigned char pad0[166];
     short hA6;
 } T_25a478;
 typedef struct {
-    unsigned char pad0[0x10];
+    unsigned char pad0[16];
     union {
         Vec4 pos;
         struct {
@@ -1021,7 +1021,7 @@ typedef struct {
     unsigned char b2E;
 } Q_25a478;
 typedef struct {
-    unsigned char pad0[0x10];
+    unsigned char pad0[16];
     float x, y;
 } O_25a478;
 extern Hero G_25a478v __asm__("D_0013F450");
@@ -1044,7 +1044,7 @@ int ComputeHitResponse(O_25a478 *obj, P_25a478 *p, Q_25a478 *q, unsigned int fla
     *out = 0;
     if (kp)
         *kp = -1;
-    if (p && p->tgt && (p->tgt->hA6 == 0x131 || p->tgt->hA6 == 0xA8) && q) {
+    if (p && p->tgt && (p->tgt->hA6 == 305 || p->tgt->hA6 == 168) && q) {
         p->f2C = ((float *)&hit_damage_by_reaction_class)[q->b8];
     }
     if (!obj) {
@@ -1073,14 +1073,14 @@ int ComputeHitResponse(O_25a478 *obj, P_25a478 *p, Q_25a478 *q, unsigned int fla
         *out = 1;
         if (fp)
             *fp = 0;
-        return 0xB;
+        return 11;
     }
     if (p->u.s.f1C == 5627.9248f) {
         Vec4 *pv = &p->u.pos;
         FastVecScale(pv, pv, hit_push_scale_table[idx][p->state]);
         kind = p->kind;
         p->u.s.f1C = 5627.9248f;
-        if (kind == 0x47) {
+        if (kind == 71) {
             v.f[0] = FastCos(fast_atan2(obj->x - G_25a478v.motion.pos.f[0], obj->y - G_25a478v.motion.pos.f[1]));
             v.f[1] = FastSin(fast_atan2(obj->x - G_25a478v.motion.pos.f[0], obj->y - G_25a478v.motion.pos.f[1]));
             v.f[2] = 1.0f;
@@ -1093,7 +1093,7 @@ int ComputeHitResponse(O_25a478 *obj, P_25a478 *p, Q_25a478 *q, unsigned int fla
     } else {
         if (!p->tgt) {
             p->state = 8;
-            kind = 0x47;
+            kind = 71;
         } else {
             kind = p->tgt->hA6;
             p->state = 8;
@@ -1110,7 +1110,7 @@ int ComputeHitResponse(O_25a478 *obj, P_25a478 *p, Q_25a478 *q, unsigned int fla
         case 1:
             if (p->sub < 2) {
                 *out = 2;
-                r = 0xB;
+                r = 11;
                 break;
             }
             if (p->sub == 2) {
@@ -1128,27 +1128,27 @@ int ComputeHitResponse(O_25a478 *obj, P_25a478 *p, Q_25a478 *q, unsigned int fla
                 break;
             }
             *out = 2;
-            r = 0xD;
+            r = 13;
             break;
         case 3:
             if (p->sub < 2) {
                 *out = 2;
-                r = 0xA;
+                r = 10;
                 break;
             }
             if (p->sub < 3) {
                 *out = 2;
-                r = 0xF;
+                r = 15;
                 break;
             }
             *out = 2;
-            r = 0x10;
+            r = 16;
             q->h14 = -1;
             q->h1C = 0;
             break;
         case 4:
             *out = 2;
-            r = 0xE;
+            r = 14;
             break;
         case 5:
             if (p->sub < 2) {
@@ -1162,11 +1162,11 @@ int ComputeHitResponse(O_25a478 *obj, P_25a478 *p, Q_25a478 *q, unsigned int fla
         case 7:
             if (p->sub < 2) {
                 *out = 2;
-                r = 0xC;
+                r = 12;
                 break;
             }
             *out = 2;
-            r = 0x11;
+            r = 17;
             break;
         default:
         dflt:
@@ -1182,25 +1182,25 @@ int ComputeHitResponse(O_25a478 *obj, P_25a478 *p, Q_25a478 *q, unsigned int fla
     if (FastDecTimer(&q->h1C)) {
         switch (r) {
             case 0:
-                q->h1C = scale_ticks(0x25);
+                q->h1C = scale_ticks(37);
                 break;
             case 1:
-                q->h1C = scale_ticks(0xF);
+                q->h1C = scale_ticks(15);
                 break;
             case 4:
-                q->h1C = scale_ticks(0x3C);
+                q->h1C = scale_ticks(60);
                 break;
             case 7:
                 if (hero_globals_base[0])
-                    q->h1C = scale_ticks(0x2D);
+                    q->h1C = scale_ticks(45);
                 else
-                    q->h1C = scale_ticks(0x3C);
+                    q->h1C = scale_ticks(60);
                 break;
             case 11:
-                q->h1C = scale_ticks(0x3C);
+                q->h1C = scale_ticks(60);
                 break;
             default:
-                q->h1C = scale_ticks(0x1E);
+                q->h1C = scale_ticks(30);
                 break;
         }
     } else {
@@ -1227,11 +1227,11 @@ int ComputeHitResponse(O_25a478 *obj, P_25a478 *p, Q_25a478 *q, unsigned int fla
                 p->f2C = 0;
                 break;
             case 11:
-                res = 0xC;
+                res = 12;
                 break;
             default:
                 p->f2C = 0;
-                res = 0xD;
+                res = 13;
                 break;
         }
     }
@@ -1368,7 +1368,7 @@ int func_L00_0025BCF8_r(float density, unsigned char *entity, int maximum, Vec4 
         count = 0;
         index = 0;
         total = 0.0f;
-        entry += 0x10;
+        entry += 16;
         {
             unsigned char *list;
             list = entry + 4;
@@ -1428,8 +1428,8 @@ int func_L00_0025BCF8_r(float density, unsigned char *entity, int maximum, Vec4 
                     count++;
                 }
                 index++;
-                list += 0x20;
-                entry += 0x20;
+                list += 32;
+                entry += 32;
             } while (!last);
         }
     }
@@ -1524,23 +1524,23 @@ int func_L00_0025BCF8_r(float density, unsigned char *entity, int maximum, Vec4 
 LINKER_REMNANT("asm/overlays", func_L00_0025C488);
 
 typedef struct O_25b440 {
-    u8 pad00[0x10];
+    u8 pad00[16];
     Vec4 pos; /* 0x10: pos.f[2] is z at 0x18 */
-    u8 pad20[0x32];
+    u8 pad20[50];
     u8 b52; /* 0x52 */
-    u8 pad53[0x1D];
+    u8 pad53[29];
     u8 b70; /* 0x70 */
 } O_25b440;
 
 typedef struct S_25b440 {
-    u8 pad00[0x8];
+    u8 pad00[8];
     f32 f8; /* 0x08 */
-    u8 pad0C[0x4];
+    u8 pad0C[4];
     f32 f10; /* 0x10 */
     f32 f14; /* 0x14 */
     f32 f18; /* 0x18 */
     f32 f1C; /* 0x1C */
-    u8 pad20[0x4];
+    u8 pad20[4];
     f32 f24; /* 0x24 */
     f32 f28; /* 0x28 */
     u8 b2C; /* 0x2C */
@@ -1871,7 +1871,7 @@ void spawn_particles_at_shape_points(void *a0, void *a1, void *a2) {
         } else {
             a = scale_ticks(random_int_between(20, 35));
             b = random_int_between(40, 60);
-            spawn_effect(&buf[i], tmp, 0x7000A0FF, 0xFF, a, 30, b, 1);
+            spawn_effect(&buf[i], tmp, 0x7000A0FF, 255, a, 30, b, 1);
         }
     }
 }
@@ -1922,7 +1922,7 @@ struct FallState {
     u8 unk_2E; /* 0x2E */
     u8 unk_2F; /* 0x2F */
     f32 unk_30; /* 0x30 */
-    u8 pad_34[0xA];
+    u8 pad_34[10];
     s16 mode; /* 0x3E: 2 stops the horizontal motion */
     f32 unk_40; /* 0x40 */
     f32 unk_44; /* 0x44 */
@@ -2121,7 +2121,7 @@ int step_moby_motion(char *moby, struct FallState *st) {
     return flags;
 }
 typedef struct {
-    u8 pad[0x38];
+    u8 pad[56];
     s64 v;
 } S;
 extern u8 g_hero_moby[];
@@ -2556,7 +2556,7 @@ int is_nonnull_moby_outside_table_or_class_range_500_to_540_or_class_502(char *a
     } else if (is_moby_in_class_range_500_to_540(a) == 0) {
         r = 1;
     } else {
-        r = *(short *)(a + 0xA6) == 0x1F6;
+        r = *(short *)(a + 0xA6) == 502;
     }
     return r;
 }
@@ -2571,13 +2571,13 @@ int is_moby_in_class_range_500_to_540(void *moby) {
     if ((unsigned int)moby < (unsigned int)moby_array_start || (unsigned int)moby_array_last < (unsigned int)moby) {
         return 0;
     }
-    return (unsigned int)*(unsigned short *)&((struct Moby *)moby)->oclass - 0x1F4 < 0x29;
+    return (unsigned int)*(unsigned short *)&((struct Moby *)moby)->oclass - 0x1F4 < 41;
 }
 INCLUDE_ASM("asm/overlays", func_L00_0025F420);
 /* True when the moby is one of eight specific classes. */
 int is_bomb_glove_ammo_cc_de_3ee_d6_e1_d5_or_df(void *p) {
     short v = *(short *)((char *)p + 0xA6);
-    if (v == 0xE2 || v == 0xCC || v == 0xDE || v == 0x3EE || v == 0xD6 || v == 0xE1 || v == 0xD5 || v == 0xDF) {
+    if (v == 226 || v == 204 || v == 222 || v == 1006 || v == 214 || v == 225 || v == 213 || v == 223) {
         return 1;
     }
     return 0;
@@ -2587,17 +2587,17 @@ typedef struct {
     float f[4];
 } Q_25F4A8;
 typedef struct {
-    char p0[0x18];
+    char p0[24];
     unsigned char b18;
     unsigned char b19;
     unsigned short h1A;
-    char p1C[0x14];
+    char p1C[20];
 } Ev;
 typedef struct {
     int v[6];
 } S6_25F4A8;
 typedef struct {
-    char pad[0x160];
+    char pad[352];
     float f160;
     int f164;
     int f168;
@@ -2680,7 +2680,7 @@ void spawn_explosion(struct Moby *m, void *unused, char *pos, float fA, float fB
             spawn_shrinking_effect_particle_with_gravity_and_secondary_spawns_v(
                 pos, &dir, swap_packed_color_channels_r(0x4F007FFF, flag),
                 swap_packed_color_channels_r(0x1F00007F, flag),
-                rand_range_r(scale_ticks(0x3C), scale_ticks(0x78)) - s18 * 10, 1, -1, -1, dist);
+                rand_range_r(scale_ticks(60), scale_ticks(120)) - s18 * 10, 1, -1, -1, dist);
         }
     }
     FastVecSub(&v0, g_debug_camera, pos);
@@ -2701,7 +2701,7 @@ void spawn_explosion(struct Moby *m, void *unused, char *pos, float fA, float fB
                 vec_scale_to_length(&v0, &v0, (dist + dist) * g_frame_time_r);
                 FastVecAdd(&d2, &d2, &v0);
                 clamp_vec_length(&d2, &d2, g_frame_time_r * 10.0f);
-                SpawnFallingSpark_r(pos, &d2, rand_range_r(scale_ticks(0x3C), scale_ticks(0x5A)), 0, 0);
+                SpawnFallingSpark_r(pos, &d2, rand_range_r(scale_ticks(60), scale_ticks(90)), 0, 0);
             }
             s16 = s16 - 1;
             if (free_moby_slot_count < 11) {
@@ -2721,7 +2721,7 @@ void spawn_explosion(struct Moby *m, void *unused, char *pos, float fA, float fB
                 sel = 0;
                 if (i % 3 == 0)
                     sel = 1;
-                SpawnFallingSpark_r(pos, &rnd, rand_range_r(scale_ticks(0x3C), scale_ticks(0x5A)), sel, 0);
+                SpawnFallingSpark_r(pos, &rnd, rand_range_r(scale_ticks(60), scale_ticks(90)), sel, 0);
             }
         }
     }
@@ -2746,11 +2746,11 @@ void spawn_explosion(struct Moby *m, void *unused, char *pos, float fA, float fB
             sp = sp * fF;
             PartType11Spawn(pos, &vb, swap_packed_color_channels_r(c0.v[random_integer_below(6)], flag),
                             swap_packed_color_channels_r(c1.v[random_integer_below(6)], flag), fF * 400000.0f,
-                            rand_range_r(scale_ticks(0xF), scale_ticks(0x14)) - s18 * 3,
-                            rand_range_r(scale_ticks(0x1E), scale_ticks(0x2D)) - s18 * 5, 0, 0, sp);
+                            rand_range_r(scale_ticks(15), scale_ticks(20)) - s18 * 3,
+                            rand_range_r(scale_ticks(30), scale_ticks(45)) - s18 * 5, 0, 0, sp);
             PartType11Spawn(pos, &vb, 0x7FFFFFFF, 0xFFFFFF, fF * 400000.0f,
-                            rand_range_r(scale_ticks(5), scale_ticks(0xA)) - s18 * 2,
-                            rand_range_r(scale_ticks(0xF), scale_ticks(0x14)) - s18 * 3, 0, 0, sp * 0.5f);
+                            rand_range_r(scale_ticks(5), scale_ticks(10)) - s18 * 2,
+                            rand_range_r(scale_ticks(15), scale_ticks(20)) - s18 * 3, 0, 0, sp * 0.5f);
         }
     }
     {
@@ -2770,7 +2770,7 @@ void spawn_explosion(struct Moby *m, void *unused, char *pos, float fA, float fB
             vec_scale_to_length(&vel, &vel, fF * (random_float_between(0.0f, 3.0f) * g_frame_time_r));
             p1 = swap_packed_color_channels_r(c0.v[random_integer_below(6)], flag);
             p2 = swap_packed_color_channels_r(c1.v[random_integer_below(6)], flag);
-            spawn_particle_alt_9768(pos, &vel, p1, p2, rand_range_r(scale_ticks(0x1E), scale_ticks(0x2D)) - s18 * 5,
+            spawn_particle_alt_9768(pos, &vel, p1, p2, rand_range_r(scale_ticks(30), scale_ticks(45)) - s18 * 5,
                                     200000.0f);
         }
     }
@@ -2786,13 +2786,13 @@ void spawn_explosion(struct Moby *m, void *unused, char *pos, float fA, float fB
         }
         u = r3 & 0xFF;
         if (cpu_frame_load < 0.95f && fE < dist) {
-            spawn_glow_particle_r(m, pos, &vb, fC, scale_ticks(0x10), r1, 0x96, r2, 0x20);
-            spawn_glow_particle_r(m, pos, &vb, fC, scale_ticks(0x16), u, 0x7F, 0x50, 0x20);
+            spawn_glow_particle_r(m, pos, &vb, fC, scale_ticks(16), r1, 150, r2, 32);
+            spawn_glow_particle_r(m, pos, &vb, fC, scale_ticks(22), u, 127, 80, 32);
         }
-        spawn_glow_particle_r(m, pos, &vb, fC, scale_ticks(0x1E), u, 0x7F, 0, 0x30);
+        spawn_glow_particle_r(m, pos, &vb, fC, scale_ticks(30), u, 127, 0, 48);
     }
     if (m != 0 && fD > 0.0f) {
-        spawn_glow_particle_r(m, pos, &vb, fD, scale_ticks(0x1B), 0xFF, 0xFF, 0xFF, 0x20);
+        spawn_glow_particle_r(m, pos, &vb, fD, scale_ticks(27), 255, 255, 255, 32);
     }
     {
         if (k11) {
@@ -2801,7 +2801,7 @@ void spawn_explosion(struct Moby *m, void *unused, char *pos, float fA, float fB
             v.f[3] = 2.0f;
             if (FastBSphereCheck(&v, 10.0f) != -1) {
                 ((Cam *)player_camera_r)->f160 = (dist < 20.0f) ? 0.4f - dist * 0.0175f : 0.050000012f;
-                ((Cam *)player_camera_r)->f168 = scale_ticks(0x19);
+                ((Cam *)player_camera_r)->f168 = scale_ticks(25);
             }
         }
     }
@@ -2861,14 +2861,14 @@ void cart_burst(char *a, char *b, int snd, float sc, float fl) {
         c0 = color_swapped_burst_colors_r2;
         c1 = color_swapped_burst_fade_colors_r2;
         PartType11Spawn(b, &m, c0.v[random_integer_below(6)], c1.v[random_integer_below(6)], big,
-                        random_int_between(scale_ticks(0xF), scale_ticks(0x14)),
-                        random_int_between(scale_ticks(0x19), scale_ticks(0x1E)), 0, 0, sp * sc);
+                        random_int_between(scale_ticks(15), scale_ticks(20)),
+                        random_int_between(scale_ticks(25), scale_ticks(30)), 0, 0, sp * sc);
     }
     if (a != 0) {
         t1 = sc * 4.0f;
-        spawn_glow_particle(a, b, &m, t1, scale_ticks(0x14), 0x7F, 0x40, 0, 0x30);
+        spawn_glow_particle(a, b, &m, t1, scale_ticks(20), 127, 64, 0, 48);
         t2 = sc * 3.0f;
-        spawn_glow_particle(a, b, &m, t2, scale_ticks(0x1D), 0x60, 0x20, 0, 0x20);
+        spawn_glow_particle(a, b, &m, t2, scale_ticks(29), 96, 32, 0, 32);
     }
     {
         Vy10_60108 v;
@@ -2877,10 +2877,10 @@ void cart_burst(char *a, char *b, int snd, float sc, float fl) {
         if (FastBSphereCheck(&v, 10.0f) != -1) {
             CameraSystem *g = &player_camera_r2;
             g->shake[0].amplitude = sc * 0.1f;
-            g->shake[0].frames = scale_ticks(0x14);
+            g->shake[0].frames = scale_ticks(20);
         }
     }
-    if (a != 0 && ((unsigned char *)a)[0x20] != 0xFE && ((unsigned char *)a)[0x20] != 0xFD && snd != -1) {
+    if (a != 0 && ((unsigned char *)a)[0x20] != 254 && ((unsigned char *)a)[0x20] != 253 && snd != -1) {
         Moby_PlaySound_r2(snd, 0, a);
     }
     if (fl != 0.0f) {
@@ -2923,24 +2923,24 @@ void spawn_color_swapped_explosion_burst(char *a, char *b, float sc, float fl) {
         c1 = burst_second_color_palette;
         PartType11Spawn(b, &m, swap_packed_color_channels(c0.v[random_integer_below(6)], 1),
                         swap_packed_color_channels(c1.v[random_integer_below(6)], 1), big,
-                        random_int_between(scale_ticks(0xF), scale_ticks(0x14)),
-                        random_int_between(scale_ticks(0x19), scale_ticks(0x1E)), 0, 0, sp * sc);
+                        random_int_between(scale_ticks(15), scale_ticks(20)),
+                        random_int_between(scale_ticks(25), scale_ticks(30)), 0, 0, sp * sc);
     }
     if (a != 0) {
-        r[0] = 0x7F;
-        r[1] = 0x40;
+        r[0] = 127;
+        r[1] = 64;
         r[2] = 0;
         swap_color_channel_words(&r[0], &r[1], &r[2], 1);
         t1 = sc * 4.0f;
-        spawn_glow_particle(a, b, &m, t1, scale_ticks(0x14), *(unsigned char *)&r[0], *(unsigned char *)&r[1],
-                            *(unsigned char *)&r[2], 0x30);
-        r[0] = 0x60;
-        r[1] = 0x20;
+        spawn_glow_particle(a, b, &m, t1, scale_ticks(20), *(unsigned char *)&r[0], *(unsigned char *)&r[1],
+                            *(unsigned char *)&r[2], 48);
+        r[0] = 96;
+        r[1] = 32;
         r[2] = 0;
         swap_color_channel_words(&r[0], &r[1], &r[2], 1);
         t2 = sc * 3.0f;
-        spawn_glow_particle(a, b, &m, t2, scale_ticks(0x1D), *(unsigned char *)&r[0], *(unsigned char *)&r[1],
-                            *(unsigned char *)&r[2], 0x20);
+        spawn_glow_particle(a, b, &m, t2, scale_ticks(29), *(unsigned char *)&r[0], *(unsigned char *)&r[1],
+                            *(unsigned char *)&r[2], 32);
     }
     if (fl != 0.0f) {
         if (fl > 0.0f) {
@@ -2992,11 +2992,11 @@ void moby_index_list_remove(s32 p, s16 *a) {
 }
 INCLUDE_ASM("asm/overlays", func_L00_002608D0);
 typedef struct {
-    u8 pad[0x18];
+    u8 pad[24];
     s32 id;
 } V25f878;
 typedef struct {
-    u8 pad[0x78];
+    u8 pad[120];
     V25f878 *p78;
     u8 pad7c[0x100 - 0x7C];
 } M25f878;
@@ -3087,7 +3087,7 @@ int FindNearestTargetMoby(Moby *a, struct TargetLock *o, float best) {
 
     m = *(char **)&g->moby;
     res = 0;
-    if (g->state.control_mode == 0x18 || g->state.current == 0x72) {
+    if (g->state.control_mode == 24 || g->state.current == 114) {
         m = 0;
         res = 2;
     }
@@ -3097,9 +3097,9 @@ int FindNearestTargetMoby(Moby *a, struct TargetLock *o, float best) {
             continue;
         if (p->oclass != MOBY_CLASS_DECOY && p->oclass != MOBY_CLASS_GOLD_DECOY)
             continue;
-        if (p->state == 0xFE)
+        if (p->state == 254)
             continue;
-        if (p->state == 0xFD)
+        if (p->state == 253)
             continue;
         if (p->state != 3)
             continue;
@@ -3116,9 +3116,9 @@ int FindNearestTargetMoby(Moby *a, struct TargetLock *o, float best) {
             continue;
         if (p->oclass != MOBY_CLASS_MORPHORAY_CHICKEN)
             continue;
-        if (p->state == 0xFE)
+        if (p->state == 254)
             continue;
-        if (p->state == 0xFD)
+        if (p->state == 253)
             continue;
         if (p->command == 0)
             continue;
@@ -3171,7 +3171,7 @@ int FindNearestEligibleMoby(Moby *a, struct TargetLock *o, float best, int *list
 
     m = *(char **)&g->moby;
     res = 0;
-    if (g->state.control_mode == 0x18 || g->state.current == 0x72) {
+    if (g->state.control_mode == 24 || g->state.current == 114) {
         m = 0;
         res = 2;
     } else if (n > 0) {
@@ -3194,9 +3194,9 @@ int FindNearestEligibleMoby(Moby *a, struct TargetLock *o, float best, int *list
             continue;
         if (p->oclass != MOBY_CLASS_DECOY && p->oclass != MOBY_CLASS_GOLD_DECOY)
             continue;
-        if (p->state == 0xFE)
+        if (p->state == 254)
             continue;
-        if (p->state == 0xFD)
+        if (p->state == 253)
             continue;
         if (p->state != 3)
             continue;
@@ -3227,9 +3227,9 @@ int FindNearestEligibleMoby(Moby *a, struct TargetLock *o, float best, int *list
             continue;
         if (q->oclass != MOBY_CLASS_MORPHORAY_CHICKEN)
             continue;
-        if (q->state == 0xFE)
+        if (q->state == 254)
             continue;
-        if (q->state == 0xFD)
+        if (q->state == 253)
             continue;
         if (q->command == 0)
             continue;
@@ -3401,7 +3401,7 @@ extern VendorItemPrice item_price_table[] NOT_SDA;
 typedef struct {
     char pad[8];
     int t;
-    char pad2[0x40];
+    char pad2[64];
 } ItemDef;
 extern ItemDef item_defs[] NOT_SDA;
 
@@ -3421,7 +3421,7 @@ void grant_inventory_item(int id, int flag) {
     p = &item_pickup_banner_ids[idx];
     *pb = 1;
     if (*p != -1) {
-        queue_dialogue_message(*p, scale_ticks(0x12C));
+        queue_dialogue_message(*p, scale_ticks(300));
     }
     if (*pa == 0) {
         VendorItemPrice *r;
@@ -3441,7 +3441,7 @@ void grant_inventory_item(int id, int flag) {
                 int j;
                 for (j = 0;; j++) {
                     unsigned char b = vendor_stock[j];
-                    if ((b & 0x3F) == id || b == 0xFF) {
+                    if ((b & 0x3F) == id || b == 255) {
                         vendor_stock[j] = id | 0x40;
                         break;
                     }

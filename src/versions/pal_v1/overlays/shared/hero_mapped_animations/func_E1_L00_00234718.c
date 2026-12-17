@@ -7,7 +7,7 @@ void func_E1_L00_00234718(char *obj) {
     }
     s0 = hero_scale_manipulator;
     if (*(unsigned char *)(s0 + 1) == 0) {
-        AttachManipulator(obj, 0x18, s0);
+        AttachManipulator(obj, 24, s0);
         *(float *)(s0 + 0x20) = f20;
         *(float *)(s0 + 0x24) = f20;
         *(float *)(s0 + 0x28) = f20;
@@ -20,7 +20,7 @@ void func_E1_L00_00234718(char *obj) {
             struct Moby *m = (struct Moby *)(((char **)(cutscene_state + 0x178))[i]);
             if (m != 0) {
                 int h = m->oclass;
-                if (h == 0x1B1 || h == 0x50A || h == 0x509) {
+                if (h == 433 || h == 1290 || h == 1289) {
                     m->scale = *(float *)(*(char **)&m->pclass + 0x24) * f20;
                 }
             }

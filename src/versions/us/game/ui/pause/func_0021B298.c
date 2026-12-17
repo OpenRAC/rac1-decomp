@@ -1,7 +1,7 @@
 int render_configured_text_label(MenuScreen *w) {
     extern void disable_font_color_codes(void);
     extern void enable_font_color_codes(void);
-    char buf[0x40];
+    char buf[64];
     int id;
     Win win;
     Win tmp;
@@ -23,12 +23,12 @@ int render_configured_text_label(MenuScreen *w) {
         glyphs = small_font_metrics;
     }
     VU1_addGSregister(0x42, 0x44);
-    ((void (*)(int, long))VU1_addGSregister)(0x47, 0x2004B);
+    ((void (*)(int, long))VU1_addGSregister)(71, 0x2004B);
 
     flags = w->data.label.flags;
     if (flags & 0x20) {
         content = g_current_level_index - 1;
-        if ((unsigned int)content >= 0x12) {
+        if ((unsigned int)content >= 18) {
             content = -1;
         }
     } else if (flags & 0x40) {
@@ -141,7 +141,7 @@ int render_configured_text_label(MenuScreen *w) {
     a21 = 4;
     if ((f & 0x4004) == 0x4004 && w->data.label.text_id == 0x523E) {
         f |= 1;
-        a21 = 0xC;
+        a21 = 12;
     }
     if ((old_flags & 0x800) && gSkillPoints[content] == 0) {
         text = TEXT(0x4F54);
@@ -162,7 +162,7 @@ int render_configured_text_label(MenuScreen *w) {
 
     SetupGifPaging(0);
     tex = GetEffectTex(font);
-    ((void *(*)(void *, int, int))libc_memset)(&tmp, 0, 0x18);
+    ((void *(*)(void *, int, int))libc_memset)(&tmp, 0, 24);
     tmp.s[0] = menu_label_text_inset;
     tmp.s[1] = *(unsigned short *)&w->height - menu_label_text_inset;
     tmp.s[2] = 1;

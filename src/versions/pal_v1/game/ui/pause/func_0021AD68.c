@@ -34,15 +34,15 @@ int update_menu_icon_list(MenuScreen *arg0) {
             }
         }
         if (arg0->data.icons.cursor != old) {
-            Moby_PlaySound(1, 0x11, arg0->moby);
+            Moby_PlaySound(1, 17, arg0->moby);
         }
     }
     {
         int t = arg0->height * 16;
-        if (t / 0x260 >= arg0->data.icons.count) {
-            arg0->data.icons.first_y = 0x60;
+        if (t / 608 >= arg0->data.icons.count) {
+            arg0->data.icons.first_y = 96;
         } else {
-            int q = (t - 0x28) / 0x260;
+            int q = (t - 0x28) / 608;
             int n;
             if (arg0->data.stream.read_offset >= arg0->data.icons.cursor) {
                 arg0->data.stream.read_offset = arg0->data.icons.cursor - 1;
@@ -54,7 +54,7 @@ int update_menu_icon_list(MenuScreen *arg0) {
             if (arg0->data.stream.read_offset < arg0->data.icons.cursor - n) {
                 arg0->data.stream.read_offset = arg0->data.icons.cursor - n;
             }
-            arg0->data.icons.first_y = 0x190 - arg0->data.stream.read_offset * 0x260;
+            arg0->data.icons.first_y = 0x190 - arg0->data.stream.read_offset * 608;
         }
     }
     return 0;

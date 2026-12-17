@@ -45,24 +45,24 @@ typedef struct {
     unsigned int flags;
 } Planet;
 typedef struct {
-    char pad0[0x8];
+    char pad0[8];
     int f8;
     int fC;
-    char pad10[0x8];
+    char pad10[8];
     int f18;
-    char pad1C[0x14];
+    char pad1C[20];
     int f30;
     char pad34[4];
     int f38;
-    char pad3C[0xB8];
+    char pad3C[184];
     int actuator_enabled; /* the debug menu's Actuator row */
 } Cam;
 typedef struct {
-    char pad0[0x38];
+    char pad0[56];
     short track;
 } Music;
 typedef struct {
-    char pad0[0x13C];
+    char pad0[316];
     int f13C;
 } Gs;
 extern char level_bss_end_r[] __asm__("D_L00_001660B0");
@@ -252,17 +252,16 @@ void run_level_main_loop(void) {
                 size = 272.0f;
                 VU1_addGSregister(0x47, 0x3004B);
                 t = GetIconFrame(0x755D, 0);
-                draw_hud_sprite(t, 0x32, 0x12C, 0x40, 0x40, 0x80);
+                draw_hud_sprite(t, 50, 300, 64, 64, 128);
                 ang = (float)(rendered_frame_count_r % n) * -6.2831855f / (float)n;
-                draw_rotated_sprite_r(1312.0f, 5312.0f, 0x40, 0x40, GetFrameTex(GetIconFrame(0x755D, 1)), size, size,
-                                      ang);
+                draw_rotated_sprite_r(1312.0f, 5312.0f, 64, 64, GetFrameTex(GetIconFrame(0x755D, 1)), size, size, ang);
                 DoGifPaging();
             }
         }
         ((Gs *)level_menu_system_r)->f13C = 0;
         flush_debug_text_queue();
-        Profile_MarkL00_b(level_main_loop_profile_label_r, 0x10);
-        Profile_MarkL00_c(level_main_loop_profile_label_r, 0x10);
+        Profile_MarkL00_b(level_main_loop_profile_label_r, 16);
+        Profile_MarkL00_c(level_main_loop_profile_label_r, 16);
         VU1_syncChain(1);
         {
             cpu_frame_load_r = IntToFloat(*(volatile int *)0x10000800) / (pal_mode_r != 0 ? 11520.0f : 9600.0f);
@@ -397,20 +396,20 @@ void initialize_level_map_archive(void) {
         fast_decompress((int)archive, (int)archive_base);
         archive = archive_base;
         first_size = archive[1] - archive[0];
-        gl[0] = Hud_HeapAlloc(first_size, 0, (char *)heap_tag, 0x2DB);
+        gl[0] = Hud_HeapAlloc(first_size, 0, (char *)heap_tag, 731);
         FastMemCopy((void *)gl[0], (char *)archive + archive[0], first_size);
         gl[0] += 8;
         gl[1] = gl[0];
         second_size = archive[2] - archive[1];
-        gl[5] = Hud_HeapAlloc(second_size, 0, (char *)heap_tag, 0x2EC);
+        gl[5] = Hud_HeapAlloc(second_size, 0, (char *)heap_tag, 748);
         FastMemCopy((void *)gl[5], (char *)archive + archive[1], second_size);
-        gl[2] = Hud_HeapAlloc(0x1000, 0, (char *)heap_tag, 0x2F3);
+        gl[2] = Hud_HeapAlloc(0x1000, 0, (char *)heap_tag, 755);
         for (i = 0; i < 8; i++) {
             map_menu_state[12 + i * 4] = -1;
             map_menu_state[13 + i * 4] = -1;
             map_menu_state[14 + i * 4] = map_menu_state[2] + i * 0x200;
         }
-        w = Hud_HeapAlloc(0x8000, 0, render_archive_source_file, 0x2FC);
+        w = Hud_HeapAlloc(0x8000, 0, render_archive_source_file, 764);
         level_data = map_coverage_pages + map_menu_state[0x89] * 0x800;
         map_menu_state[3] = w;
         if (level_data[0] != 0) {
@@ -453,16 +452,16 @@ struct GameState {
     s32 unkC;
     s32 unk10;
     s32 unk14;
-    u8 pad18[0x28];
+    u8 pad18[40];
     Vec4 v40;
     Vec4 v50;
-    u8 pad60[0x70];
+    u8 pad60[112];
     struct Own *unkD0;
-    u8 padD4[0x10];
+    u8 padD4[16];
     void *unkE4;
     f32 unkE8;
     void *unkEC;
-    u8 padF0[0xC];
+    u8 padF0[12];
     s32 first_base; /* 0xFC: render archive allocation */
     s32 second_base; /* 0x100 */
     s32 unk104;
@@ -482,9 +481,9 @@ extern struct GameState level_menu_system;
 extern s32 g_current_level_index MACRO_ADDR;
 
 typedef struct {
-    u8 pad0[0x24];
+    u8 pad0[36];
     s32 active;
-    u8 pad28[0x1fc];
+    u8 pad28[508];
     s32 archive_index;
     s32 load_state;
     s32 file_handle;
@@ -492,7 +491,7 @@ typedef struct {
     s32 transfer_bytes;
     u8 pad238[4];
     s32 old_base;
-    u8 pad240[0x38];
+    u8 pad240[56];
     s32 start;
     s32 buffer;
     s32 old_end;
@@ -587,7 +586,7 @@ int Map_FindUnsetKeySlot(int reverse) {
 }
 INCLUDE_ASM("asm/overlays", func_L00_002474C4);
 typedef struct {
-    char pad0[0x278];
+    char pad0[632];
     int active[5];
     int key[5];
 } ArchiveSlots;
@@ -630,11 +629,11 @@ typedef struct {
 typedef s32 (*MapFilterCallback)(f32, f32, f32, s32, s32);
 
 typedef struct {
-    u8 pad0[0xC];
+    u8 pad0[12];
     u8 *mask;
-    u8 pad10[0x28];
+    u8 pad10[40];
     u8 *packed;
-    u8 pad3C[0x168];
+    u8 pad3C[360];
     u8 exclusion[32][4];
 } MapBitGrid;
 

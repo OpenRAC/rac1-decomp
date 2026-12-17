@@ -24,7 +24,7 @@
 extern struct Hero g_hero;
 /* Break fragment: velocity, spin, life and gravity. */
 struct BreakFragmentVars {
-    u8 pad_00[0x10];
+    u8 pad_00[16];
     Vec4 velocity; /* 0x10 */
     Vec4 spin; /* 0x20 */
     s32 life; /* 0x30 */
@@ -74,8 +74,8 @@ void spawn_randomized_bolt_drop(Moby *a, int b, int c, int flags, int idx) {
     c30 = 0;
     clear_u64_value(s0);
     if (!(flags & 0x20)) {
-        if (a->mission != 0xFF && (unsigned)(*(unsigned short *)&a->oclass - 0x1F4) >= 0x29) {
-            current_moby_mission_complete = mission_state[a->mission] == 0xFF;
+        if (a->mission != 255 && (unsigned)(*(unsigned short *)&a->oclass - 0x1F4) >= 41) {
+            current_moby_mission_complete = mission_state[a->mission] == 255;
         }
     }
     f84 = 0;
@@ -103,14 +103,14 @@ void spawn_randomized_bolt_drop(Moby *a, int b, int c, int flags, int idx) {
     if (challenge_mode || D_0015EF20) {
         n <<= 1;
     }
-    if (n < 0x1F4) {
+    if (n < 500) {
         if (f84 && active_play_frame_count) {
-            m = (int)((float)scale_ticks(0x3C) * 60.0f) * game_clock_ticks[2] / game_clock_ticks[1];
+            m = (int)((float)scale_ticks(60) * 60.0f) * game_clock_ticks[2] / game_clock_ticks[1];
             if (challenge_mode || D_0015EF20) {
                 m /= 2;
             }
-            if (m < 0x96) {
-                if (m < 0x5B) {
+            if (m < 150) {
+                if (m < 91) {
                     STUB_printf(bolt_drop_scale_five_message);
                     n *= 5;
                 } else {
@@ -118,14 +118,14 @@ void spawn_randomized_bolt_drop(Moby *a, int b, int c, int flags, int idx) {
                     n *= (0xBE - m) / 20;
                 }
                 if (challenge_mode) {
-                    if (n > 0x3E8)
-                        n = 0x3E8;
+                    if (n > 1000)
+                        n = 1000;
                 } else {
-                    if (n > 0x1F4)
-                        n = 0x1F4;
+                    if (n > 500)
+                        n = 500;
                 }
-            } else if (m >= 0x12D) {
-                if (m >= 0x160) {
+            } else if (m >= 301) {
+                if (m >= 352) {
                     STUB_printf(bolt_drop_float_scale_format, 0x3FB99999A0000000L);
                     n /= 10;
                 } else {
@@ -139,22 +139,22 @@ void spawn_randomized_bolt_drop(Moby *a, int b, int c, int flags, int idx) {
         }
     }
     k = n;
-    if (n >= 0x12C) {
+    if (n >= 300) {
         do {
             k -= 50;
             c30++;
-        } while (k >= 0x12C);
+        } while (k >= 300);
     }
-    while (k >= 0xC8) {
+    while (k >= 200) {
         k -= 20;
         c22++;
     }
-    if (k >= 0x1E) {
+    if (k >= 30) {
         do {
             k -= 25;
             c22++;
             c23++;
-        } while (k >= 0x1E);
+        } while (k >= 30);
     }
     if (k >= 7) {
         do {
@@ -173,7 +173,7 @@ void spawn_randomized_bolt_drop(Moby *a, int b, int c, int flags, int idx) {
         c10 = 0;
         c12 = 0;
         c20 = 0;
-        c11 = 0x96;
+        c11 = 150;
         c5 = 3;
         if (ones + c23 + c22 + c30 >= 4) {
             if (n < c11) {
@@ -205,7 +205,7 @@ void spawn_randomized_bolt_drop(Moby *a, int b, int c, int flags, int idx) {
                         c20++;
                     }
                     c5 = c20 * 50 + c12 * 20 + c10 * 5 + c15;
-                } while (c5 < n && c5 < 0x96);
+                } while (c5 < n && c5 < 150);
             }
         }
         if ((c11 - n) < (n - c5)) {
@@ -313,7 +313,7 @@ typedef int u128 __attribute__((mode(TI)));
 struct WanderState {
     f32 home_x; /* 0x00: home point */
     f32 home_y; /* 0x04 */
-    u8 pad_08[0x8];
+    u8 pad_08[8];
     f32 unk_10; /* 0x10: passed to move_moby_xy_with_collision_constraints */
     f32 speed; /* 0x14: step length per frame */
     f32 turn_rate; /* 0x18 */
@@ -352,8 +352,8 @@ void update_object_wander_movement(Moby *moby, struct WanderState *d, float a, f
     dist = vec_distance_xy(pos, &d->home_x);
     if (r == 0 || d->max_dist < dist) {
         d->heading = fast_atan2(d->home_x - moby->pos.x, d->home_y - moby->pos.y);
-        t = scale_ticks(0x1E);
-        d->timer = random_int_between(t, scale_ticks(0x5A));
+        t = scale_ticks(30);
+        d->timer = random_int_between(t, scale_ticks(90));
         d->wandering = 1;
     } else {
         char *g = &g_hero.motion.pos;
@@ -409,7 +409,7 @@ s32 test_path_segment_strict_crossing(s32 path_index, Vec4 *start, Vec4 *end) {
     previous = &first;
     current = &next;
     if (i < (*entry)->count) {
-        offset = 0x20;
+        offset = 32;
         zero = 0.0f;
         do {
             FastVecSub_r(current, (Vec4 *)((u8 *)*entry + offset), start);
@@ -423,7 +423,7 @@ s32 test_path_segment_strict_crossing(s32 path_index, Vec4 *start, Vec4 *end) {
             }
             qcopy(previous, current);
             i++;
-            offset += 0x10;
+            offset += 16;
         } while (i < (*entry)->count);
     }
     return 0;
@@ -453,7 +453,7 @@ int path_8808(int idx, void *a, void *b, void *c) {
     prev = t;
     cur = u;
     if (i < level_paths_r[idx]->count) {
-        offset = 0x20;
+        offset = 32;
         zero = 0.0f;
         do {
             FastVecSub(cur, (char *)level_paths_r[idx] + offset, a);
@@ -472,7 +472,7 @@ int path_8808(int idx, void *a, void *b, void *c) {
             qcopy(prev, cur);
         next:
             i++;
-            offset += 0x10;
+            offset += 16;
         } while (i < level_paths_r[idx]->count);
     }
     lerp_vector(c, a, b, best);
@@ -633,7 +633,7 @@ s32 resolve_point_path_segment_clearance(f32 distance, s32 path_index, Vec4 *poi
 }
 typedef struct {
     s32 count; /* 0x00 */
-    u8 pad4[0xC];
+    u8 pad4[12];
     Vec4 points[1]; /* 0x10 */
 } PointPath;
 extern s32 truncate_float_to_s32(f32);
@@ -738,7 +738,7 @@ void update_moby_transform_history(struct TransformHistory *s, int dec) {
     if (!s->active)
         return;
     src = s->src;
-    if (!src || src->state == 0xFE || src->state == 0xFD) {
+    if (!src || src->state == 254 || src->state == 253) {
         clear_moby_transform_history(s);
         return;
     }
@@ -806,10 +806,10 @@ extern float SpringAngle_v(char *, char *, float, float, float, float, int) __as
 struct ManipState {
     u8 pad_00;
     u8 attached; /* 0x01: AttachManipulator done */
-    u8 pad_02[0xE];
+    u8 pad_02[14];
     f32 quat[4]; /* 0x10: built from euler */
     f32 scale[3]; /* 0x20 */
-    u8 pad_2C[0x14];
+    u8 pad_2C[20];
     f32 euler[3]; /* 0x40: eased offsets */
     u8 pad_4C[4];
     f32 euler_vel[3]; /* 0x50 */
@@ -830,7 +830,7 @@ void update_joint_animation(int m, struct ManipState *p, int c, float fa, float 
     if (!o) {
         *(int *)&p->target = m;
     } else if ((int)o != m) {
-        if (p->attached && o[0x20] < 0x7F)
+        if (p->attached && o[0x20] < 127)
             DetachManipulator((int)o, p);
         p->attached = 0;
         *(int *)&p->target = m;
@@ -894,12 +894,12 @@ void queue_planet_unlock_message(int a) {
         a = 0;
     if (a > 18)
         a = 18;
-    queue_dialogue_message(t.v[a], scale_ticks(0x49C));
+    queue_dialogue_message(t.v[a], scale_ticks(1180));
 }
 LINKER_REMNANT("asm/overlays", func_L00_00264130);
 extern struct Hero g_hero;
 typedef struct MobyBound {
-    u8 pad0[0xA];
+    u8 pad0[10];
     u8 size; /* 0x0A: radius in eighths */
     u8 padb[5];
     f32 height; /* 0x10: aim height above the moby position */
@@ -991,7 +991,7 @@ float ground_height_at(V *p) {
     return (height_map_max_height - height_map_min_height) * (1.0f - t) + height_map_min_height;
 }
 typedef struct {
-    char pad[0x140];
+    char pad[320];
     V pos;
 } S166D;
 extern S166D gCameraLvl;
@@ -1086,7 +1086,7 @@ typedef struct {
     u8 b8;
     u8 b9;
     s16 hA;
-    u8 padC[0x14];
+    u8 padC[20];
     EffectTail tail;
 } Effect;
 
@@ -1114,11 +1114,11 @@ void cutscene_set_camera_target(struct Moby *m) {
             w24 = 2;
             vec_scale_to_length(&scaled, &vectors[2], scale);
             FastVecAdd(&pos, &vectors[3], &scaled);
-            b2A = 0x50;
+            b2A = 80;
             count = 1;
             do {
                 s32 n;
-                n = random_integer_below(0x10);
+                n = random_integer_below(16);
                 if (random_integer_below(2) != 0)
                     n = -n;
                 effect = PartType23Spawn(&pos, size, 1.0f, 0.75f, n, veldin1_zero_vec_r, lifetime, 0x503030ff);
@@ -1138,16 +1138,16 @@ void cutscene_set_camera_target(struct Moby *m) {
             lifetime = fraction * 25000.0f + 5000.0f;
             size = fraction * 0.015000001f + 0.01f;
             w24 = 2;
-            b2A = 0x7f;
+            b2A = 127;
             vec_scale_to_length(&scaled, &vectors[2], scale);
             FastVecAdd(&pos, &vectors[3], &scaled);
             count = 4;
             do {
-                effect = PartType23Spawn(&pos, size, 1.0f, 1.0f, 0x10, veldin1_zero_vec_r, lifetime, 0x7fffffff);
+                effect = PartType23Spawn(&pos, size, 1.0f, 1.0f, 16, veldin1_zero_vec_r, lifetime, 0x7fffffff);
                 if (effect) {
                     EffectTail *tail = &effect->tail;
                     effect->hA = scale_ticks(2);
-                    effect->b8 = random_integer_below(0xff);
+                    effect->b8 = random_integer_below(255);
                     tail->w24 = w24;
                     tail->b2A = b2A;
                     tail->b2B = effect->hA;
@@ -1198,7 +1198,7 @@ typedef struct {
     unsigned char b8;
     unsigned char b9;
     short hA;
-    char pad1[0x14];
+    char pad1[20];
     PartTail tail;
 } Part;
 
@@ -1211,18 +1211,18 @@ void draw_trail(void *p0, void *p1, void *vel, float a, float b) {
     PartTail *tail;
     int i, j, m;
     for (i = 0; i < 2; i++) {
-        int n = random_integer_below(0x10);
+        int n = random_integer_below(16);
         part = PartType23Spawn_c(p0, random_integer_below(2) == 0 ? n : -n, vel, 0.1f, 1.0f, 0.9f, a, 0x7F204080);
         if (part) {
             tail = &part->tail;
-            part->hA = scale_ticks(0x1E);
+            part->hA = scale_ticks(30);
             part->b9 = truncate_float_to_s32_r(4.0f) + 0x40;
             tail->w4 = 2;
-            tail->bA = 0x7F;
+            tail->bA = 127;
             tail->bB = part->hA;
         }
     }
-    m = 0x10;
+    m = 16;
     for (j = 0; j < 3; j++) {
         part = PartType23Spawn_c(p1, m, vel, 0.05f, 1.0f, 0.97f, b, 0x7FFFFFFF);
         m = -m;
@@ -1230,9 +1230,9 @@ void draw_trail(void *p0, void *p1, void *vel, float a, float b) {
             tail = &part->tail;
             part->b9 = truncate_float_to_s32_r(4.0f) + 0x40;
             part->hA = scale_ticks(6);
-            part->b8 = random_integer_below(0xFF);
+            part->b8 = random_integer_below(255);
             tail->w4 = 2;
-            tail->bA = 0x7F;
+            tail->bA = 127;
             tail->bB = part->hA;
         }
     }
@@ -1243,7 +1243,7 @@ extern char l00_dialogue_message_text_buffer[];
 /* Shows message arg0 in the on-screen text box for arg1 ticks. */
 void queue_dialogue_message(int arg0, int arg1) {
     if (arg1 == -1) {
-        arg1 = scale_ticks(0xB4);
+        arg1 = scale_ticks(180);
     }
     libc_strcpy(l00_dialogue_message_text_buffer, msg_string(arg0));
     banner_display_ticks = arg1;
@@ -1253,7 +1253,7 @@ extern char l00_dialogue_message_text_buffer[] NOT_SDA;
 /* Like queue_dialogue_message_fn, but draws message a with parameter b. */
 void queue_formatted_dialogue_message(int a, int b, int c) {
     if (c == -1)
-        c = scale_ticks(0xB4);
+        c = scale_ticks(180);
     sprintf(l00_dialogue_message_text_buffer, msg_string(a), b);
     banner_display_ticks = c;
 }
@@ -1312,8 +1312,8 @@ void *SpawnBreakFragment(char *src, int cls, float *pos, void *mat, int a8, int 
         m->state = 1;
         qcopy(&m->pos, pos);
         euler_rotation_basis(&m->rot_row0, mat);
-        m->update_dist = 0xFF;
-        m->draw_dist = 0x80;
+        m->update_dist = 255;
+        m->draw_dist = 128;
         *(int *)&m->collision = 0;
         if (a8 == 0)
             d->life = truncate_float_to_s32_r(multiply_global_factor(random_float_between(60.0f, 120.0f)));
@@ -1373,9 +1373,9 @@ void update_timed_hud_visibility(void) {
         (*(int *)&timed_hud_handle) = -1;
     } else if ((*(int *)&timed_hud_handle) == -1) {
         (*(int *)&timed_hud_handle) =
-            queue_animation_update(0xC, 0, (void *)((char *)draw_uniform_size_hud_stars + 0x340),
-                                   DefaultVtbl_DeleteMoby, draw_hud_text_panel, 0, 0);
+            queue_animation_update(12, 0, (void *)((char *)draw_uniform_size_hud_stars + 0x340), DefaultVtbl_DeleteMoby,
+                                   draw_hud_text_panel, 0, 0);
     } else {
-        hud_keep_visible((*(int *)&timed_hud_handle), 0xA);
+        hud_keep_visible((*(int *)&timed_hud_handle), 10);
     }
 }

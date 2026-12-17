@@ -23,7 +23,7 @@ typedef struct ViBuf {
     int f10;                /* 0x10 */
     int f14;                /* 0x14 */
     int f18;
-    char pad1C[0x24];
+    char pad1C[36];
     int sema;               /* 0x40 */
     int f44;                /* 0x44 */
     char pad48[8];
@@ -67,9 +67,9 @@ typedef struct VB {
     int f0;             /* 0x0 */
     unsigned int f4;    /* 0x4 uncached address of the tag array */
     int count;          /* 0x8 */
-    char padC[0xC];
+    char padC[12];
     int f18;            /* 0x18 count * 0x800 */
-    char pad1C[0x24];
+    char pad1C[36];
     int sema;           /* 0x40 */
     int f44;
     long f48;           /* 0x48 cleared with one sd */
@@ -128,7 +128,7 @@ int viBufReset(ViBuf *vb) {
 
     for (i = 0; i < vb->count; i++) {
         unsigned int mask = 0x0FFFFFFF;
-        scTag2((unsigned long *)(vb->tags + i * 16), ((i << 11) + vb->base) & mask, 3, 0x80);
+        scTag2((unsigned long *)(vb->tags + i * 16), ((i << 11) + vb->base) & mask, 3, 128);
     }
     {
         unsigned int mask = 0x0FFFFFFF;
@@ -209,7 +209,7 @@ int viBufAddDMA(ViBuf *vb) {
     if (n > 0) {
         int last = vb->count - 1;
         int prev = (vb->fC + vb->f10 + last) % vb->count;
-        scTag2((unsigned long *)(vb->tags + prev * 16), vb->base + (prev << 11), 3, 0x80);
+        scTag2((unsigned long *)(vb->tags + prev * 16), vb->base + (prev << 11), 3, 128);
         ok = 1;
     }
     idx = pos;
@@ -218,7 +218,7 @@ int viBufAddDMA(ViBuf *vb) {
         if (i != n - 1) {
             t = 3;
         }
-        scTag2((unsigned long *)(vb->tags + idx * 16), vb->base + (idx << 11), t, 0x80);
+        scTag2((unsigned long *)(vb->tags + idx * 16), vb->base + (idx << 11), t, 128);
         idx = (idx + 1) % vb->count;
     }
     vb->f10 += n;
@@ -235,7 +235,7 @@ extern void setD3_CHCR(unsigned int);
 
 /* Saved DMA/IPU register words at 0x1C-0x3C of the buffer. */
 typedef struct VbDmaSave {
-    char pad0[0x1C];
+    char pad0[28];
     unsigned int d4_madr;   /* 0x1C */
     unsigned int d4_tadr;   /* 0x20 */
     unsigned int d4_qwc;    /* 0x24 */

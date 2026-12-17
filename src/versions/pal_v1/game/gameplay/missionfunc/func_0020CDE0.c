@@ -94,7 +94,7 @@ void update_map_icons(s32 level, s32 flag) {
             level_map_selection_r.icons[icon_index].flags |= 0x10;
             FormatMenuItemText(icon_index, label_text);
             {
-                struct TextRegion text_window = {0, icon->label_height, 0, icon->label_width, 4, 4, 0, 0, 0xF, 4};
+                struct TextRegion text_window = {0, icon->label_height, 0, icon->label_width, 4, 4, 0, 0, 15, 4};
                 font_print_window_small(&text_window, 0x80FFA888L, label_text, -1);
                 previous_label_height = text_window.rendered_height;
                 icon->label_height = text_window.rendered_height + 8;

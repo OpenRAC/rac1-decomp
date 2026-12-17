@@ -13,7 +13,7 @@ void update_toxic_crab_hit_reactions_and_targeting(void *mv) {
     Moby *q;
     int v21;
 
-    if (g_hero.items[0].item_id == 0x15) {
+    if (g_hero.items[0].item_id == 21) {
         if (((D_2E52B0 *)g_hero.items[0].moby->pvars)->f10 == m) {
             activate_waiting_moby_group_members(m);
             if (m->state == 1)
@@ -31,8 +31,8 @@ void update_toxic_crab_hit_reactions_and_targeting(void *mv) {
     r = MobyGetHitMessage_r(m, 0xB30000, 0);
     v21 = ComputeHitResponse_r(m, r, &d->f20, 0, &A, &B, 0, 4);
     FastDecTimer(&d->h26);
-    if ((unsigned int)A >= 2 && m->state != 0xB && m->state != 0xC) {
-        if (g_current_level_index_m == LEVEL_ORXON && r != 0 && r->f20 != 0 && r->f20->oclass == 0x31A) {
+    if ((unsigned int)A >= 2 && m->state != 11 && m->state != 12) {
+        if (g_current_level_index_m == LEVEL_ORXON && r != 0 && r->f20 != 0 && r->f20->oclass == 794) {
             if (d->f1AC != 0 && ((Flags *)gSkillPoints)->b11 == 0) {
                 ((Flags *)gSkillPoints)->b11 = 1;
                 PlayBankSound_r(1, 0, 0);
@@ -59,7 +59,7 @@ void update_toxic_crab_hit_reactions_and_targeting(void *mv) {
                 v21 = 11;
             }
         }
-        if (r->h2A == 0x47) {
+        if (r->h2A == 71) {
             *(u128_2E52B0 *)&vA = *(u128_2E52B0 *)hero_pos;
             *(u128_2E52B0 *)&vB = *(u128_2E52B0 *)((V_2E52B0 *)&m->pos);
             vA.z += 1.0f;
@@ -110,7 +110,7 @@ void update_toxic_crab_hit_reactions_and_targeting(void *mv) {
                 *(u128_2E52B0 *)&vA = *(u128_2E52B0 *)&r->pos;
                 HeadingFromVector_r(&vA, &fx, &d->f88, &d->f8C);
                 InitKnockback_r(m, d->a70, 9, 1, 0, fx);
-                d->b67 = 0xFA;
+                d->b67 = 250;
                 RerollEffectCounter(m, d->a60);
                 break;
             case 4:
@@ -126,7 +126,7 @@ void update_toxic_crab_hit_reactions_and_targeting(void *mv) {
                 *(u128_2E52B0 *)&vA = *(u128_2E52B0 *)&r->pos;
                 HeadingFromVector_r(&vA, &fx, &d->f88, &d->f8C);
                 InitKnockback_r(m, d->a70, 9, 1, 0, fast_atan2(r->pos.x, r->pos.y));
-                d->b67 = 0xFA;
+                d->b67 = 250;
                 RerollEffectCounter(m, d->a60);
                 break;
             }
@@ -140,7 +140,7 @@ void update_toxic_crab_hit_reactions_and_targeting(void *mv) {
                 break;
         }
     }
-    m->hit_slot = 0xFF;
+    m->hit_slot = 255;
     StepColorFade(m, d->a60);
     if ((unsigned char)(m->state - 10) < 3) {
         d->f1D4 = 0;

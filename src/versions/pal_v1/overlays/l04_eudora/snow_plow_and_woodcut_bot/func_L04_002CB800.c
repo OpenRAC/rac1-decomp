@@ -19,15 +19,15 @@ void snow_plow_update(VehicleMoby *m) {
             STUB_printf(eudora_snow_plow_no_path_msg, m->cls,
                         truncate_float_to_s32((float)((s32)((char *)m - (char *)MOBYS) >> 8)));
         }
-        m->shield = 0x7F;
-        m->alpha = 0xFF;
+        m->shield = 127;
+        m->alpha = 255;
         d->start_speed = d->speed;
         d->shield = m->shield;
     }
     izero = 0;
     zero = *(float *)&izero;
     gunship_follow_path(m);
-    if (m->cls != 0x1E4) {
+    if (m->cls != 484) {
         FastDecTimer(&d->phase_timer);
         switch (d->phase) {
             case 0: {
@@ -138,9 +138,9 @@ void snow_plow_update(VehicleMoby *m) {
     }
     if (d->partner != -1) {
         VehicleMoby *other = MOBYS + d->partner;
-        other->shield = 0x7F;
+        other->shield = 127;
         switch (m->cls) {
-            case 0x1E0:
+            case 480:
                 delta.quad = 0;
                 delta.f[0] = 0.5f;
                 delta.f[2] = -5.0f;
@@ -153,7 +153,7 @@ void snow_plow_update(VehicleMoby *m) {
                 refresh_moby_spatial_bounds_from_basis(other);
                 other->flags |= 6;
                 break;
-            case 0x1EE:
+            case 494:
                 delta.quad = 0;
                 delta.f[2] = -2.0f;
                 transform_vector_by_basis(&delta, &delta, m->matrix);
@@ -201,9 +201,9 @@ void snow_plow_update(VehicleMoby *m) {
                     clear_u64_value(none);
                     FastVecAdd(&delta, &delta, &m->pos);
                     spawn_explosion(m, none, &delta, 0.0f, 0.0f, 10, 3, 4, 2, 1, 100000, 3, -1, 15, 1, 1, -1, 0);
-                    if (m->cls == 0x1F2 || m->cls == 0x22B)
+                    if (m->cls == 498 || m->cls == 555)
                         Moby_PlaySound(0, 0, (s32)m);
-                    else if (m->cls != 0x1E6)
+                    else if (m->cls != 486)
                         Moby_PlaySound(1, 0, (s32)m);
                     d->visibility_timer = scale_ticks(600);
                     d->visibility_active = 1;
@@ -239,73 +239,73 @@ void snow_plow_update(VehicleMoby *m) {
         }
         FastVecScale(&delta, m->matrix, frame_scale * 0.075f);
         delta.f[2] += frame_scale * 0.08f;
-        if (m->cls == 0x1D2) {
-            SpawnBreakFragment(m, 0x63F, &m->pos, &m->rot, scale_ticks(90), 0, g_frame_time_sq * 12.0f, &delta,
+        if (m->cls == 466) {
+            SpawnBreakFragment(m, 1599, &m->pos, &m->rot, scale_ticks(90), 0, g_frame_time_sq * 12.0f, &delta,
                                eudora_zero_vector, eudora_zero_vector);
-            SpawnBreakFragment(m, 0x641, &m->pos, &m->rot, scale_ticks(90), 0, g_frame_time_sq * 12.0f, &delta,
+            SpawnBreakFragment(m, 1601, &m->pos, &m->rot, scale_ticks(90), 0, g_frame_time_sq * 12.0f, &delta,
                                eudora_zero_vector, eudora_zero_vector);
-            SpawnBreakFragment(m, 0x642, &m->pos, &m->rot, scale_ticks(90), 0, g_frame_time_sq * 12.0f, &delta,
+            SpawnBreakFragment(m, 1602, &m->pos, &m->rot, scale_ticks(90), 0, g_frame_time_sq * 12.0f, &delta,
                                eudora_zero_vector, eudora_zero_vector);
-        } else if (m->cls == 0x1E0) {
-            SpawnBreakFragment(m, 0x642, &m->pos, &m->rot, scale_ticks(90), 0, g_frame_time_sq * 12.0f, &delta,
+        } else if (m->cls == 480) {
+            SpawnBreakFragment(m, 1602, &m->pos, &m->rot, scale_ticks(90), 0, g_frame_time_sq * 12.0f, &delta,
                                eudora_zero_vector, eudora_zero_vector);
-            SpawnBreakFragment(m, 0x643, &m->pos, &m->rot, scale_ticks(90), 0, g_frame_time_sq * 12.0f, &delta,
+            SpawnBreakFragment(m, 1603, &m->pos, &m->rot, scale_ticks(90), 0, g_frame_time_sq * 12.0f, &delta,
                                eudora_zero_vector, eudora_zero_vector);
-            SpawnBreakFragment(m, 0x644, &m->pos, &m->rot, scale_ticks(90), 0, g_frame_time_sq * 12.0f, &delta,
+            SpawnBreakFragment(m, 1604, &m->pos, &m->rot, scale_ticks(90), 0, g_frame_time_sq * 12.0f, &delta,
                                eudora_zero_vector, eudora_zero_vector);
-        } else if (m->cls == 0x1E6) {
+        } else if (m->cls == 486) {
             s32 i;
-            SpawnBreakFragment(m, 0x645, &m->pos, &m->rot, scale_ticks(90), 0, g_frame_time_sq * 12.0f, &delta,
+            SpawnBreakFragment(m, 1605, &m->pos, &m->rot, scale_ticks(90), 0, g_frame_time_sq * 12.0f, &delta,
                                eudora_zero_vector, eudora_zero_vector);
             for (i = 0; i < 6; i++) {
-                SpawnBreakFragment(m, 0x646, &m->pos, &m->rot, scale_ticks(90), 0, g_frame_time_sq * 12.0f, &delta,
+                SpawnBreakFragment(m, 1606, &m->pos, &m->rot, scale_ticks(90), 0, g_frame_time_sq * 12.0f, &delta,
                                    eudora_zero_vector, eudora_zero_vector);
             }
-        } else if (m->cls == 0x1EA) {
-            SpawnBreakFragment(m, 0x647, &m->pos, &m->rot, scale_ticks(90), 0, g_frame_time_sq * 12.0f, &delta,
+        } else if (m->cls == 490) {
+            SpawnBreakFragment(m, 1607, &m->pos, &m->rot, scale_ticks(90), 0, g_frame_time_sq * 12.0f, &delta,
                                eudora_zero_vector, eudora_zero_vector);
-            SpawnBreakFragment(m, 0x648, &m->pos, &m->rot, scale_ticks(90), 0, g_frame_time_sq * 12.0f, &delta,
+            SpawnBreakFragment(m, 1608, &m->pos, &m->rot, scale_ticks(90), 0, g_frame_time_sq * 12.0f, &delta,
                                eudora_zero_vector, eudora_zero_vector);
-            SpawnBreakFragment(m, 0x649, &m->pos, &m->rot, scale_ticks(90), 0, g_frame_time_sq * 12.0f, &delta,
+            SpawnBreakFragment(m, 1609, &m->pos, &m->rot, scale_ticks(90), 0, g_frame_time_sq * 12.0f, &delta,
                                eudora_zero_vector, eudora_zero_vector);
-        } else if (m->cls == 0x1EE) {
-            SpawnBreakFragment(m, 0x64D, &m->pos, &m->rot, scale_ticks(90), 0, g_frame_time_sq * 12.0f, &delta,
+        } else if (m->cls == 494) {
+            SpawnBreakFragment(m, 1613, &m->pos, &m->rot, scale_ticks(90), 0, g_frame_time_sq * 12.0f, &delta,
                                eudora_zero_vector, eudora_zero_vector);
-            SpawnBreakFragment(m, 0x64E, &m->pos, &m->rot, scale_ticks(90), 0, g_frame_time_sq * 12.0f, &delta,
+            SpawnBreakFragment(m, 1614, &m->pos, &m->rot, scale_ticks(90), 0, g_frame_time_sq * 12.0f, &delta,
                                eudora_zero_vector, eudora_zero_vector);
-        } else if (m->cls == 0x1EF) {
-            SpawnBreakFragment(m, 0x64F, &m->pos, &m->rot, scale_ticks(90), 0, g_frame_time_sq * 12.0f, &delta,
+        } else if (m->cls == 495) {
+            SpawnBreakFragment(m, 1615, &m->pos, &m->rot, scale_ticks(90), 0, g_frame_time_sq * 12.0f, &delta,
                                eudora_zero_vector, eudora_zero_vector);
-            SpawnBreakFragment(m, 0x650, &m->pos, &m->rot, scale_ticks(90), 0, g_frame_time_sq * 12.0f, &delta,
+            SpawnBreakFragment(m, 1616, &m->pos, &m->rot, scale_ticks(90), 0, g_frame_time_sq * 12.0f, &delta,
                                eudora_zero_vector, eudora_zero_vector);
-            SpawnBreakFragment(m, 0x651, &m->pos, &m->rot, scale_ticks(90), 0, g_frame_time_sq * 12.0f, &delta,
+            SpawnBreakFragment(m, 1617, &m->pos, &m->rot, scale_ticks(90), 0, g_frame_time_sq * 12.0f, &delta,
                                eudora_zero_vector, eudora_zero_vector);
-            SpawnBreakFragment(m, 0x658, &m->pos, &m->rot, scale_ticks(90), 0, g_frame_time_sq * 12.0f, &delta,
+            SpawnBreakFragment(m, 1624, &m->pos, &m->rot, scale_ticks(90), 0, g_frame_time_sq * 12.0f, &delta,
                                eudora_zero_vector, eudora_zero_vector);
-        } else if (m->cls == 0x1F2) {
-            SpawnBreakFragment(m, 0x652, &m->pos, &m->rot, scale_ticks(90), 0, g_frame_time_sq * 12.0f, &delta,
+        } else if (m->cls == 498) {
+            SpawnBreakFragment(m, 1618, &m->pos, &m->rot, scale_ticks(90), 0, g_frame_time_sq * 12.0f, &delta,
                                eudora_zero_vector, eudora_zero_vector);
-            SpawnBreakFragment(m, 0x653, &m->pos, &m->rot, scale_ticks(90), 0, g_frame_time_sq * 12.0f, &delta,
+            SpawnBreakFragment(m, 1619, &m->pos, &m->rot, scale_ticks(90), 0, g_frame_time_sq * 12.0f, &delta,
                                eudora_zero_vector, eudora_zero_vector);
-            SpawnBreakFragment(m, 0x654, &m->pos, &m->rot, scale_ticks(90), 0, g_frame_time_sq * 12.0f, &delta,
+            SpawnBreakFragment(m, 1620, &m->pos, &m->rot, scale_ticks(90), 0, g_frame_time_sq * 12.0f, &delta,
                                eudora_zero_vector, eudora_zero_vector);
-        } else if (m->cls == 0x1ED) {
+        } else if (m->cls == 493) {
             s32 j, k;
-            SpawnBreakFragment(m, 0x793, &m->pos, &m->rot, scale_ticks(90), 0, g_frame_time_sq * 12.0f, &delta,
+            SpawnBreakFragment(m, 1939, &m->pos, &m->rot, scale_ticks(90), 0, g_frame_time_sq * 12.0f, &delta,
                                eudora_zero_vector, eudora_zero_vector);
-            SpawnBreakFragment(m, 0x794, &m->pos, &m->rot, scale_ticks(90), 0, g_frame_time_sq * 12.0f, &delta,
+            SpawnBreakFragment(m, 1940, &m->pos, &m->rot, scale_ticks(90), 0, g_frame_time_sq * 12.0f, &delta,
                                eudora_zero_vector, eudora_zero_vector);
             for (j = 0; j < 3; j++) {
-                SpawnBreakFragment(m, 0x795, &m->pos, &m->rot, scale_ticks(90), 0, g_frame_time_sq * 12.0f, &delta,
+                SpawnBreakFragment(m, 1941, &m->pos, &m->rot, scale_ticks(90), 0, g_frame_time_sq * 12.0f, &delta,
                                    eudora_zero_vector, eudora_zero_vector);
             }
             for (k = 0; k < 3; k++) {
-                SpawnBreakFragment(m, 0x796, &m->pos, &m->rot, scale_ticks(90), 0, g_frame_time_sq * 12.0f, &delta,
+                SpawnBreakFragment(m, 1942, &m->pos, &m->rot, scale_ticks(90), 0, g_frame_time_sq * 12.0f, &delta,
                                    eudora_zero_vector, eudora_zero_vector);
             }
         }
     }
-    m->draw_alpha = 0xFF;
+    m->draw_alpha = 255;
     if (d->visibility_active) {
         if (fast_dec_timer(&d->visibility_timer) &&
             FastDiffRots(eudora_camera.angle,

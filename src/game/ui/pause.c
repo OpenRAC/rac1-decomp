@@ -1,4 +1,5 @@
 #include "common.h"
+#include "enums/text_id.h"
 #include "structs/data/game_ui_pause.h"
 #include "structs/disc.h"
 #include "structs/camera.h"
@@ -113,14 +114,14 @@ extern int g_game_mode MACRO_ADDR;
    its own `char *` local (retail's saved %hi); snd_FlushSoundCommands and
    update_mission_list return values, which moves the next temporary to $v1. */
 void PauseAllSounds(int arg0) {
-    snd_PauseAllSoundsInGroup(0x1D);
+    snd_PauseAllSoundsInGroup(29);
     music_Pause(0);
     snd_FlushSoundCommands();
     if (camera_position_publication_suppressed != 0) {
         pause_blocked_by_camera = 1;
         return;
     }
-    if (last_weapon_id == 0x24) {
+    if (last_weapon_id == 36) {
         last_weapon_id = 0;
     }
     {
@@ -138,7 +139,7 @@ void PauseAllSounds(int arg0) {
     {
         struct MenuSystem *g = (struct MenuSystem *)menu_system;
         MenuScreen *a = (MenuScreen *)pause_menu_chain_head;
-        g->unkDC = arg0 == 0x23;
+        g->unkDC = arg0 == 35;
         a->data.list.up = g->unkD8 ? (MenuScreen *)pause_goodies_tab : (MenuScreen *)pause_menu_chain_tail;
     }
     {
@@ -175,7 +176,7 @@ LINKER_REMNANT("asm/remnants/text", func_00219E48);
 void enter_main_menu(void) {
     MenuSystem *p = (MenuSystem *)menu_system;
     g_game_mode = 3;
-    p->state = 0x2D;
+    p->state = 45;
     p->close_request = 0;
     p->unk10 = 0;
     p->update_count = 0;
@@ -186,23 +187,23 @@ extern s32 g_gs_texture_allocation_start_r __asm__("D_0015EF78") MACRO_ADDR;
 extern MenuSystem menu_system_r __asm__("D_001D5F70");
 
 struct P_19E90 {
-    u8 pad_0[0x10];
+    u8 pad_0[16];
     u8 f10;
 };
 struct T_19E90 {
-    u8 pad_0[0x48];
+    u8 pad_0[72];
     struct P_19E90 *tbl[1];
 };
 struct O2_19E90 {
-    u8 pad_0[0x10];
+    u8 pad_0[16];
     float f10, f14, f18;
     u8 pad_1C[8];
     struct T_19E90 *f24;
-    u8 pad_28[0xC];
+    u8 pad_28[12];
     u16 f34;
-    u8 pad_36[0xA];
+    u8 pad_36[10];
     s32 f40, f44, f48;
-    u8 pad_4C[0x28];
+    u8 pad_4C[40];
     s32 *f74;
 };
 extern MenuPage pause_menu_start_page; /* page made current and next at init */
@@ -255,7 +256,7 @@ void initialize_menu_preview_scene(void) {
     menu_system_r.saved_texture_start = g_gs_texture_allocation_start_r;
     if (menu_system_r.current != 0) {
         for (i = 0; i < 14; i++) {
-            struct O2_19E90 *o = (struct O2_19E90 *)create_menu_preview_moby_r(0x472);
+            struct O2_19E90 *o = (struct O2_19E90 *)create_menu_preview_moby_r(1138);
             panel_slots_r[i] = o;
             if (o != 0) {
                 s32 k;
@@ -317,7 +318,7 @@ void close_menu_system(void) {
     }
     {
         struct MenuSystem *g4 = (struct MenuSystem *)menu_system;
-        g4->state = 0x14;
+        g4->state = 20;
         g4->timer = 2;
     }
 }
@@ -331,19 +332,19 @@ extern MemoryCardState memory_card_state_r __asm__("D_0013D390");
 extern MenuSystem menu_system_r2 __asm__("D_001D5F70");
 
 struct Ent3_1A1A0 {
-    u8 pad0[0x10];
+    u8 pad0[16];
     u8 unk10;
 };
 
 struct Ent2_1A1A0 {
-    u8 pad0[0x48];
+    u8 pad0[72];
     struct Ent3_1A1A0 *unk48[1];
 };
 
 struct Ent {
-    u8 pad0[0x24];
+    u8 pad0[36];
     struct Ent2_1A1A0 *unk24;
-    u8 pad28[0x30];
+    u8 pad28[48];
     f32 unk58;
 };
 
@@ -387,7 +388,7 @@ void update_menu_system(void) {
     } else {
         menu_system_r2.unk154 = 0;
     }
-    if (menu_system_r2.state == 0x14) {
+    if (menu_system_r2.state == 20) {
         if (menu_system_r2.timer != 0) {
             menu_system_r2.timer = menu_system_r2.timer - 1;
             if (menu_system_r2.timer != 0) {
@@ -408,7 +409,7 @@ void update_menu_system(void) {
         g_game_mode_r = 0;
         return;
     }
-    if (menu_system_r2.state == 0 || menu_system_r2.state == 0x2D) {
+    if (menu_system_r2.state == 0 || menu_system_r2.state == 45) {
         initialize_menu_preview_scene_r();
     }
     if (mode_freeze_flags_r & 1) {
@@ -431,9 +432,9 @@ void update_menu_system(void) {
         }
     } else if (menu_system_r2.next != 0) {
         if (menu_system_r2.current == menu_system_r2.next) {
-            Moby_PlaySound_r(3, 0x11, panel_slots_r2[0]);
+            Moby_PlaySound_r(3, 17, panel_slots_r2[0]);
         } else {
-            Moby_PlaySound_r(4, 0x11, panel_slots_r2[0]);
+            Moby_PlaySound_r(4, 17, panel_slots_r2[0]);
         }
         for (i = 0; i < 14; i++) {
             obj = menu_system_r2.current->screens[i];
@@ -790,15 +791,15 @@ int update_menu_icon_list(MenuScreen *arg0) {
             }
         }
         if (arg0->data.icons.cursor != old) {
-            Moby_PlaySound(1, 0x11, arg0->moby);
+            Moby_PlaySound(1, 17, arg0->moby);
         }
     }
     {
         int t = arg0->height * 16;
-        if (t / 0x252 >= arg0->data.icons.count) {
-            arg0->data.icons.first_y = 0x52;
+        if (t / 594 >= arg0->data.icons.count) {
+            arg0->data.icons.first_y = 82;
         } else {
-            int q = (t - 0x28) / 0x252;
+            int q = (t - 0x28) / 594;
             int n;
             if (arg0->data.stream.read_offset >= arg0->data.icons.cursor) {
                 arg0->data.stream.read_offset = arg0->data.icons.cursor - 1;
@@ -810,7 +811,7 @@ int update_menu_icon_list(MenuScreen *arg0) {
             if (arg0->data.stream.read_offset < arg0->data.icons.cursor - n) {
                 arg0->data.stream.read_offset = arg0->data.icons.cursor - n;
             }
-            arg0->data.icons.first_y = 0x182 - arg0->data.stream.read_offset * 0x252;
+            arg0->data.icons.first_y = 0x182 - arg0->data.stream.read_offset * 594;
         }
     }
     return 0;
@@ -842,16 +843,16 @@ int draw_menu_icon_list(MenuScreen *arg0) {
                 1);
             append_screen_rect_packet(x - 0x10, y - 0x10, x + 0x210, y + 0x210, *(int *)&panel_clear_color, 1);
         }
-        draw_hud_sprite_subpixel(GetIconFrame(*(unsigned short *)e, *(short *)(e + 2)), x, y, 0x200, 0x200, 0x80);
-        y += 0x252;
+        draw_hud_sprite_subpixel(GetIconFrame(*(unsigned short *)e, *(short *)(e + 2)), x, y, 0x200, 0x200, 128);
+        y += 594;
     }
     if (top < 0) {
-        append_screen_rect_packet(0, 0, arg0->width, 0x14, *(int *)&panel_clear_color, 0);
-        draw_hud_sprite(GetIconFrame(0xE99E, 6), x >> 4, 2, 0x20, 0x10, 0x80);
+        append_screen_rect_packet(0, 0, arg0->width, 20, *(int *)&panel_clear_color, 0);
+        draw_hud_sprite(GetIconFrame(0xE99E, 6), x >> 4, 2, 32, 16, 128);
     }
     if (arg0->height * 16 < y) {
         append_screen_rect_packet(0, arg0->height - 0x14, arg0->width, arg0->height, *(int *)&panel_clear_color, 0);
-        draw_hud_sprite_flipped(GetIconFrame(0xE99E, 6), x >> 4, arg0->height - 0x12, 0x20, 0x10, 0x80);
+        draw_hud_sprite_flipped(GetIconFrame(0xE99E, 6), x >> 4, arg0->height - 0x12, 32, 16, 128);
     }
     DoGifPaging();
     return 2;
@@ -901,8 +902,8 @@ int rebuild_configured_text_label_list(void) {
         if (selector_available[ids[i]] != 0) {
             cheat_toggle_menu_items[n].val = names[i];
             cheat_toggle_menu_items[n].addr = &gCheats[ids[i]];
-            cheat_toggle_menu_items[n].c1 = 0x4F5A;
-            cheat_toggle_menu_items[n].c2 = 0x4F5B;
+            cheat_toggle_menu_items[n].c1 = TEXT_ON;
+            cheat_toggle_menu_items[n].c2 = TEXT_OFF;
             cheat_toggle_menu_items[n].zero = 0;
             n++;
         }
@@ -981,7 +982,7 @@ static inline void win_unshift(Win *p) {
 int render_configured_text_label(MenuScreen *w) {
     extern void disable_font_color_codes(void);
     extern void enable_font_color_codes(void);
-    char buf[0x40];
+    char buf[64];
     int id;
     Win win;
     Win tmp;
@@ -1003,12 +1004,12 @@ int render_configured_text_label(MenuScreen *w) {
         glyphs = small_font_metrics;
     }
     VU1_addGSregister(0x42, 0x44);
-    ((void (*)(int, long))VU1_addGSregister)(0x47, 0x2004B);
+    ((void (*)(int, long))VU1_addGSregister)(71, 0x2004B);
 
     flags = w->data.label.flags;
     if (flags & 0x20) {
         content = g_current_level_index - 1;
-        if ((unsigned int)content >= 0x12) {
+        if ((unsigned int)content >= 18) {
             content = -1;
         }
     } else if (flags & 0x40) {
@@ -1110,20 +1111,20 @@ int render_configured_text_label(MenuScreen *w) {
         unsigned int at = (unsigned int)(content * *(int *)&w->data.label.text_stride) >> 2 << 2;
         char *table = *(char **)&w->data.label.text_id;
         int id = *(int *)(at + (unsigned int)table);
-        if (id != 0x4ED2 && id != 0x4ED9 && id != 0x4EDD) {
-            sprintf(buf, fmt_two_strings, TEXT(0x4ECC), text);
+        if (id != TEXT_NEBULA_G34 && id != TEXT_OLTANIS_ORBIT && id != TEXT_VELDIN_ORBIT) {
+            sprintf(buf, fmt_two_strings, TEXT(TEXT_PLANET), text);
             text = buf;
         }
     }
     f = w->data.label.flags;
     a23 = 4;
     a21 = 4;
-    if ((f & 0x4004) == 0x4004 && w->data.label.text_id == 0x5243) {
+    if ((f & 0x4004) == 0x4004 && w->data.label.text_id == TEXT_MISSION_COMPLETED) {
         f |= 1;
-        a21 = 0xC;
+        a21 = 12;
     }
     if ((w->data.label.flags & 0x800) && gSkillPoints[content] == 0) {
-        text = TEXT(0x4F54);
+        text = TEXT(TEXT_UNKNOWN_NAME);
         f |= 3;
     }
     if (text == 0) {
@@ -1141,7 +1142,7 @@ int render_configured_text_label(MenuScreen *w) {
 
     SetupGifPaging(0);
     tex = GetEffectTex(font);
-    ((void *(*)(void *, int, int))libc_memset)(&tmp, 0, 0x18);
+    ((void *(*)(void *, int, int))libc_memset)(&tmp, 0, 24);
     tmp.s[0] = menu_label_text_inset;
     tmp.s[1] = *(unsigned short *)&w->height - menu_label_text_inset;
     tmp.s[2] = 1;
@@ -1282,13 +1283,13 @@ s32 update_menu_entry_actions(MenuScreen *menu) {
                 menu_system_r3.next = (MenuPage *)menu->data.list.items[menu->data.list.selected].param.value;
                 break;
             case 4:
-                Moby_PlaySound(0, 0x11, menu->moby);
+                Moby_PlaySound(0, 17, menu->moby);
                 menu_system_r3.unk150 = 0;
                 mode_freeze_flags_r = (mode_freeze_flags_r | 2) & ~4;
                 mode_freeze_init_r2(3, menu->data.list.items[menu->data.list.selected].param.value, 0);
                 break;
             case 5:
-                Moby_PlaySound(0, 0x11, menu->moby);
+                Moby_PlaySound(0, 17, menu->moby);
                 mode_freeze_flags_r = (mode_freeze_flags_r | 4) & ~2;
                 mode_freeze_init_r2(3, menu->data.list.items[menu->data.list.selected].param.value, 0);
                 menu_system_r3.unk150 = 1;
@@ -1303,40 +1304,40 @@ s32 update_menu_entry_actions(MenuScreen *menu) {
                 menu_system_r3.unkF0 = menu_system_r3.current;
                 menu_system_r3.unkF4 = 0;
                 menu_system_r3.unkE4 = menu->data.list.items[menu->data.list.selected].param.half.lo;
-                Moby_PlaySound(0, 0x11, menu->moby);
+                Moby_PlaySound(0, 17, menu->moby);
                 return 0;
             case 7:
                 menu_system_r3.unkF4 = 2;
                 menu_system_r3.unkF0 = menu_system_r3.current;
                 menu_system_r3.close_request = 3;
                 menu_system_r3.unkE4 = menu->data.list.items[menu->data.list.selected].param.value;
-                Moby_PlaySound(0, 0x11, menu->moby);
+                Moby_PlaySound(0, 17, menu->moby);
                 return 0;
             case 8:
                 menu_system_r3.unkF4 = 2;
                 menu_system_r3.unkF0 = menu_system_r3.current;
                 menu_system_r3.close_request = 4;
                 menu_system_r3.unkE4 = menu->data.list.items[menu->data.list.selected].param.value;
-                Moby_PlaySound(0, 0x11, menu->moby);
+                Moby_PlaySound(0, 17, menu->moby);
                 return 0;
             case 10:
                 menu_system_r3.unkF4 = 2;
                 menu_system_r3.unkF0 = menu_system_r3.current;
                 menu_system_r3.close_request = 6;
                 menu_system_r3.unkE4 = menu->data.list.items[menu->data.list.selected].param.value;
-                Moby_PlaySound(0, 0x11, menu->moby);
+                Moby_PlaySound(0, 17, menu->moby);
                 return 0;
             case 11:
                 menu_system_r3.unkF0 = menu_system_r3.current;
                 menu_system_r3.unkF4 = 2;
                 menu_system_r3.close_request = 7;
-                Moby_PlaySound(0, 0x11, menu->moby);
+                Moby_PlaySound(0, 17, menu->moby);
                 return 0;
             case 9:
                 g_game_language_r = menu->data.list.items[menu->data.list.selected].param.value;
                 return 0;
             case 2:
-                Moby_PlaySound(2, 0x11, menu->moby);
+                Moby_PlaySound(2, 17, menu->moby);
                 break;
         }
     }
@@ -1371,7 +1372,7 @@ s32 update_menu_entry_actions(MenuScreen *menu) {
         }
     }
     if (menu->data.list.selected != previous_selection || menu_system_r3.current->pending_focus != 0) {
-        Moby_PlaySound(1, 0x11, menu->moby);
+        Moby_PlaySound(1, 17, menu->moby);
         if (menu->data.list.flags & 0x20) {
             selected_level_index_r[0] = D_001602E0_1BB90[menu->data.list.selected];
         }
@@ -1387,7 +1388,7 @@ typedef struct {
     s16 fade_timer;
 } MenuItem_1C1B0;
 typedef struct {
-    u8 pad0[0x20];
+    u8 pad0[32];
     s32 width;
     s32 height;
     u8 pad28[8];
@@ -1514,7 +1515,7 @@ s32 render_localized_ui_entry_list(MenuDescriptor *menu) {
             }
             text_id = msg_string_r(menu->items[entry_index].text_id);
             if (menu->items[entry_index].enabled == 2) {
-                text_id = msg_string_r(0x4F54);
+                text_id = msg_string_r(TEXT_UNKNOWN_NAME);
             }
             x = half_width - (measure_text_width(text_id, -1, glyphs) >> 1);
             if (menu->flags & 0x40) {
@@ -1631,9 +1632,9 @@ int find_next_pause_page(MenuScreen *arg0, int arg1) {
 }
 
 typedef struct {
-    char pad0[0x8];
+    char pad0[8];
     s32 slot;
-    char padC[0x40];
+    char padC[64];
 } MenuItemInfo_C840;
 
 extern MenuSystem menu_system_C840 __asm__("D_001D5F70");
@@ -1779,7 +1780,7 @@ s32 update_menu_grid_selection(MenuScreen *grid) {
     }
 
     if (grid->data.grid.selected_cell != cursor || menu_system_C840.current->pending_focus != 0) {
-        play_menu_sound_C840(1, 0x11, grid->moby);
+        play_menu_sound_C840(1, 17, grid->moby);
     }
 
     if ((controller_state_C840.pressed_unmasked & 0x40) && ((grid->data.grid.flags ^ 1) & 1)) {
@@ -1789,13 +1790,13 @@ s32 update_menu_grid_selection(MenuScreen *grid) {
         entry = &grid->data.grid.cells[grid->data.grid.selected_cell];
         if (entry->id != 0 && item_available_C840[entry->id] != 0) {
             slot = menu_item_info_C840[entry->id].slot;
-            play_menu_sound_C840(0, 0x11, grid->moby);
+            play_menu_sound_C840(0, 17, grid->moby);
             menu_system_C840.select_cooldown = 10;
             if (menu_system_C840.equipped[slot] == entry->id && slot != 0 && slot != 3) {
                 menu_system_C840.equipped[slot] = 0;
-            } else if (entry->id == 0x18) {
-                if (noop_callback_p(0x18) != 0 && menu_system_C840.state == 3) {
-                    next_columns = noop_callback_p(0x18);
+            } else if (entry->id == 24) {
+                if (noop_callback_p(24) != 0 && menu_system_C840.state == 3) {
+                    next_columns = noop_callback_p(24);
                     hero_C840.unk1FF5 = 1;
                     total = hero_C840.ammo_capacity + next_columns;
                     if (total > 6) {
@@ -1807,7 +1808,7 @@ s32 update_menu_grid_selection(MenuScreen *grid) {
                 menu_system_C840.equipped[slot] = entry->id;
             }
         } else {
-            play_menu_sound_C840(2, 0x11, grid->moby);
+            play_menu_sound_C840(2, 17, grid->moby);
         }
     }
     return 0;
@@ -1877,10 +1878,10 @@ struct MapMarker_1CE60;
 struct MapHdr;
 
 struct MapState {
-    u8 pad0[0x8];
+    u8 pad0[8];
     s32 unk8;
     u8 *mask;
-    u8 pad10[0x4];
+    u8 pad10[4];
     s32 unk14;
     s32 z;
     struct MapMarker_1CE60 *markers;
@@ -1890,30 +1891,30 @@ struct MapState {
     s32 unk2C;
     struct {
         s32 unk0;
-        u8 pad4[0xC];
+        u8 pad4[12];
     } unk30[8];
     s32 marker_count;
     f32 zoom[20];
     s32 pan_x[20];
     s32 pan_y[20];
-    u8 pad1A4[0x80];
+    u8 pad1A4[128];
     s32 level;
     s32 loaded;
     s32 unk22C;
     s32 unk230;
     s32 unk234;
-    u8 pad238[0x4];
+    u8 pad238[4];
     struct MapHdr *hdr;
     s32 map_image_vram;
     s32 tex_clut_vram;
     s32 tex0_vram;
     s32 tex1_vram;
     s32 tex2_vram;
-    u8 pad254[0x4];
+    u8 pad254[4];
     s64 tex0;
     s64 tex1;
     s64 tex2;
-    u8 pad270[0x8];
+    u8 pad270[8];
     s32 slot[5];
     s32 slot_id[5];
     s32 sel;
@@ -1940,7 +1941,7 @@ struct MapEntry {
 };
 
 struct Hdr16_1CE60 {
-    u8 pad0[0x8];
+    u8 pad0[8];
     s16 unk8;
 };
 
@@ -2022,16 +2023,16 @@ s32 DrawMapScreen(MenuScreen *screen) {
         }
         if ((g_controller_state_r.pressed_unmasked & 0x20) && level_map_selection_r.level != 0) {
             menu_system_r4.unkF0 = (MenuPage *)map_menu_page;
-            menu_system_r4.unkF4 = 0xB;
+            menu_system_r4.unkF4 = 11;
             menu_system_r4.close_request = 3;
             menu_system_r4.unkE4 = level_map_selection_r.level;
-            Moby_PlaySound_r3(0, 0x11, screen->moby);
+            Moby_PlaySound_r3(0, 17, screen->moby);
             return 0;
         }
         idx = find_id_in_terminated_table(level_map_selection_r.level);
         if (idx >= 0) {
             if (g_controller_state_r.pressed_unmasked & 8) {
-                if (idx < 0x13) {
+                if (idx < 19) {
                     t = menu_level_indices_r[idx + 1];
                     if (t != 0) {
                         level_map_selection_r.level = t;
@@ -2045,7 +2046,7 @@ s32 DrawMapScreen(MenuScreen *screen) {
             }
         }
         if (level_map_selection_r.level != prev) {
-            Moby_PlaySound_r3(1, 0x11, screen->moby);
+            Moby_PlaySound_r3(1, 17, screen->moby);
             update_mission_list_r();
         }
     }
@@ -2172,14 +2173,14 @@ int enter_menu_mission_list(void *arg0) {
 struct Menu;
 
 struct Menu {
-    char pad0[0x14];
+    char pad0[20];
     int unk14;
-    char pad18[0x18];
+    char pad18[24];
     int choice[19];
     int count;
 };
 typedef struct {
-    char pad0[0x224];
+    char pad0[548];
     int level;
 } LevelG;
 extern MenuSystem menu_system_g __asm__("D_001D5F70") NOT_SDA;
@@ -2190,7 +2191,7 @@ extern unsigned char level_available[];
 /* Pause slot-select tick. Adapted from Lombyte's project (GPL-3.0) for PAL: src/ui/menus/fun_0021c4c0.c, FUN_0021c4c0. */
 /* Map selection at level_map_selection (fields used here only). */
 struct MapSelection {
-    u8 pad_0[0x224];
+    u8 pad_0[548];
     s32 level; /* 0x224: selected level 0..19 */
 };
 
@@ -2234,7 +2235,7 @@ int update_menu_mission_list(struct Menu *menu_screen) {
         }
     }
     if (((struct MapSelection *)&level_map_selection_lv)->level != old) {
-        Moby_PlaySound(1, 0x11, menu_screen->unk14);
+        Moby_PlaySound(1, 17, menu_screen->unk14);
         update_mission_list_i();
     }
     if (menu_screen->count != 0) {
@@ -2251,7 +2252,7 @@ int update_menu_mission_list(struct Menu *menu_screen) {
         }
         if (menu_screen->choice[((struct MapSelection *)&level_map_selection_lv)->level] !=
             previous_mission_choice_index) {
-            Moby_PlaySound(1, 0x11, menu_screen->unk14);
+            Moby_PlaySound(1, 17, menu_screen->unk14);
         }
         if ((pad & (PAD_UP | PAD_DOWN)) || ((struct MapSelection *)&level_map_selection_lv)->level != old) {
             menu_screen->count = collect_mission_ids((void *)(7 << 28), (void *)0, (void *)((7 << 28) + 0x100), 1);
@@ -2274,16 +2275,16 @@ extern char *current_menu_page NOT_SDA;
 extern int gameplay_event_frame_count MACRO_ADDR;
 
 typedef struct {
-    char pad[0xA8];
+    char pad[168];
     unsigned short count; /* 0xA8 */
     unsigned short best; /* 0xAA */
     unsigned int mask; /* 0xAC */
 } Stats_0021D7A0;
 extern Stats_0021D7A0 usage_stats;
 typedef struct {
-    char pad[0x14];
+    char pad[20];
     int id; /* 0x14 */
-    char pad18[0x18];
+    char pad18[24];
     int list[8]; /* 0x30 */
     int idx; /* 0x50 */
 } SelList_0021D7A0;
@@ -2310,7 +2311,7 @@ int update_menu_item_slots(SelList_0021D7A0 *arg0) {
         arg0->idx = (arg0->idx + 7) % 8;
     }
     if (arg0->idx != old) {
-        Moby_PlaySound(1, 0x11, arg0->id);
+        Moby_PlaySound(1, 17, arg0->id);
     }
     if (item != 0 && ((unsigned char *)&item_available)[item] != 0 && (*(int *)&pad->pressed_unmasked & 0x40)) {
         Stats_0021D7A0 *s = &usage_stats;
@@ -2337,7 +2338,7 @@ int update_menu_item_slots(SelList_0021D7A0 *arg0) {
 }
 
 typedef struct {
-    char pad[0x30];
+    char pad[48];
     int list[8]; /* 0x30 */
     int idx; /* 0x50 */
 } SelList_0021D9C8;
@@ -2408,7 +2409,7 @@ int set_pause_sound_volume(void) {
 extern MenuSystem menu_system_r5 __asm__("D_001D5F70");
 
 struct SoundMenuMixer {
-    u8 pad_0[0x48];
+    u8 pad_0[72];
     s32 group_0_volume;
     s32 group_1_volume;
     s32 group_2_volume;
@@ -2418,11 +2419,11 @@ struct SoundMenuMixer {
 };
 
 struct SoundMenu {
-    u8 pad_0[0x14];
+    u8 pad_0[20];
     s32 sound_owner;
-    u8 pad_18[0x18];
+    u8 pad_18[24];
     s32 flags;
-    u8 pad_34[0xC];
+    u8 pad_34[12];
     s32 selected_option;
 };
 
@@ -2466,7 +2467,7 @@ s32 sound_options_menu(struct SoundMenu *menu) {
         menu->selected_option = (menu->selected_option + 1) % 3;
     }
     if ((menu->selected_option != previous_selection) || (menu_system_r5.current->pending_focus != 0)) {
-        Moby_PlaySound(1, 0x11, menu->sound_owner);
+        Moby_PlaySound(1, 17, menu->sound_owner);
         if (menu->flags & 0x20) {
             selected_level_index_r2 = menu_level_indices_r[menu->selected_option];
         }
@@ -2503,16 +2504,16 @@ s32 sound_options_menu(struct SoundMenu *menu) {
             playback_mode_r = !playback_mode_r;
         }
         snd_SetPlaybackMode(!playback_mode_r);
-        Moby_PlaySound(0, 0x11, menu->sound_owner);
+        Moby_PlaySound(0, 17, menu->sound_owner);
     }
     return 0;
 }
 
 typedef struct {
-    u8 pad0[0x20];
+    u8 pad0[32];
     s32 width;
     s32 height;
-    u8 pad28[0x18];
+    u8 pad28[24];
     s32 selected_option;
 } SoundMenu_1DE08;
 
@@ -2543,26 +2544,27 @@ s32 DrawSoundMenu(SoundMenu_1DE08 *menu) {
     slider_padding = center_x + 0x4A;
 
     font_print_right_r(label_right, row_height - 8, menu->selected_option == 0 ? 0x8020FFFF : 0x80FFA888,
-                       msg_string(0x5217), -1);
+                       msg_string(TEXT_SOUND_VOLUME), -1);
     draw_hud_rect_blended_r(border_left, row_height - 8, menu->width - 0x3F, row_height + 8, 0x80696969, 0);
     draw_hud_rect_blended_r(slider_left, row_height - 6, menu->width - 0x41, row_height + 6, 0x80383838, 0);
     slider_length = (menu->width - slider_padding) * sound_volume_r / 1024;
     draw_hud_sprite_rect(GetIconFrame(0xE99E, 8), slider_left << 4, (row_height - 6) << 4,
-                         (center_x + 8 + slider_length) << 4, (row_height + 5) << 4, 0, 0xA0, 0x1F0, 0x150, 0x80);
+                         (center_x + 8 + slider_length) << 4, (row_height + 5) << 4, 0, 160, 496, 336, 128);
 
     second_row = row_height + row_height;
     font_print_right_r(label_right, second_row - 8, menu->selected_option == 1 ? 0x8020FFFF : 0x80FFA888,
-                       msg_string(0x5218), -1);
+                       msg_string(TEXT_MUSIC_VOLUME), -1);
     draw_hud_rect_blended_r(border_left, second_row - 8, menu->width - 0x3F, second_row + 8, 0x80696969, 0);
     draw_hud_rect_blended_r(slider_left, second_row - 6, menu->width - 0x41, second_row + 6, 0x80383838, 0);
     slider_length = (menu->width - slider_padding) * music_volume_r / 1024;
     draw_hud_sprite_rect(GetIconFrame(0xE99E, 9), slider_left << 4, (second_row - 6) << 4,
-                         (center_x + 8 + slider_length) << 4, (second_row + 5) << 4, 0, 0xA0, 0x1F0, 0x150, 0x80);
+                         (center_x + 8 + slider_length) << 4, (second_row + 5) << 4, 0, 160, 496, 336, 128);
 
     second_row += row_height;
     font_print_right_r(label_right, second_row - 8, menu->selected_option == 2 ? 0x8020FFFF : 0x80FFA888,
-                       msg_string(0x5219), -1);
-    FontPrintLarge_r(center_x + 8, second_row - 8, 0x80FFA888, msg_string(playback_mode_r != 0 ? 0x521B : 0x521A), -1);
+                       msg_string(TEXT_TOGGLE_STEREO), -1);
+    FontPrintLarge_r(center_x + 8, second_row - 8, 0x80FFA888,
+                     msg_string(playback_mode_r != 0 ? TEXT_STEREO : TEXT_MONO), -1);
     DoGifPaging();
     return 2;
 }
@@ -2716,7 +2718,7 @@ int update_menu_help_text_load(MenuScreen *arg0) {
                 help_msgs = (int)t;
                 for (i = 0; i < pauseSlotCount(); i++) {
                     int d = (int)t - 8;
-                    *(int *)((char *)t + i * 0x10) += d;
+                    *(int *)((char *)t + i * 16) += d;
                 }
                 arg0->unk10 &= ~4;
                 arg0->data.raw.load_state = 2;
@@ -2744,7 +2746,7 @@ typedef struct {
 } MenuItem;
 
 typedef struct {
-    char pad00[0x20];
+    char pad00[32];
     int width;
     int height;
     char pad28[8];
@@ -2828,7 +2830,7 @@ int draw_menu_text_list(Menu *menu) {
                 menu->scroll -= 4;
             }
             text = msg_string(menu->items[i].text);
-            box.s[4] = (menu->flags & 0xA00) ? 0x20 : 4;
+            box.s[4] = (menu->flags & 0xA00) ? 32 : 4;
             if (menu->flags & 0x400) {
                 box.s[9] = 1;
                 box.s[4] = menu->width >> 1;
@@ -2841,15 +2843,15 @@ int draw_menu_text_list(Menu *menu) {
                 enable_font_color_codes();
             }
             if (menu->flags & 0x200) {
-                draw_menu_selection_marker(0xF, box.s[5] + 9, gSkillPoints[i] != 0);
+                draw_menu_selection_marker(15, box.s[5] + 9, gSkillPoints[i] != 0);
             }
             if (menu->flags & 0x800) {
-                draw_menu_selection_marker(0xF, box.s[5] + 9, g_game_language == menu->items[i].id);
+                draw_menu_selection_marker(15, box.s[5] + 9, g_game_language == menu->items[i].id);
             }
             box.s[5] += box.s[7];
             if (menu->items[i].subtext != 0) {
                 text = msg_string(menu->items[i].subtext);
-                box.s[4] = 0x14;
+                box.s[4] = 20;
                 FontPrintWindow_a(&box, color, text, -1, glyphs, font);
                 box.s[5] += rowh;
             }
@@ -2876,7 +2878,7 @@ int draw_menu_text_list(Menu *menu) {
 
 typedef struct {
     s32 slot;
-    u8 pad_4[0x48];
+    u8 pad_4[72];
 } ItemInfo;
 
 extern MenuSystem D_001D5F70_1E950 __asm__("D_001D5F70");
@@ -2979,7 +2981,7 @@ s32 draw_menu_item_grid(MenuScreen *grid) {
                     }
                 }
                 draw_hud_sprite_subpixel(GetIconFrame(cell->icon, cell->frame + frame_offset), left, top, icon_width,
-                                         icon_height, 0x80);
+                                         icon_height, 128);
             }
             cell++;
             x += column_step;
@@ -3031,7 +3033,7 @@ int draw_menu_preview_objects(char *arg0) {
         if (menu_preview_slot_draw_enabled[i] == 0) {
             continue;
         }
-        if (i == 7 && *(short *)(*(char **)&((MenuScreen *)arg0)->data.stream.read_offset + 0xA6) == 0x4A) {
+        if (i == 7 && *(short *)(*(char **)&((MenuScreen *)arg0)->data.stream.read_offset + 0xA6) == 74) {
             unsigned char *o = *(unsigned char **)&((MenuScreen *)arg0)->data.stream.state;
             if (o[0x52] != o[0x53]) {
                 continue;
@@ -3047,7 +3049,7 @@ int draw_menu_preview_objects(char *arg0) {
             case 11:
             case 12: {
                 unsigned char *o = *(unsigned char **)&((MenuScreen *)arg0)->data.stream.state;
-                if ((*(long *)(o + 0x50) & 0xFFFF0000L) == 0x99990000L && o[0x50] >= 0x4D && o[0x50] < 0x92) {
+                if ((*(long *)(o + 0x50) & 0xFFFF0000L) == 0x99990000L && o[0x50] >= 77 && o[0x50] < 146) {
                     continue;
                 }
                 break;
@@ -3095,27 +3097,27 @@ extern void rotate_item_preview_moby(struct Moby *);
    front of the camera focus when there is none yet, or respawn it with
    the old one's position and orientation when the class changed. */
 typedef struct ItemPreviewScreen {
-    u8 pad_00[0x44];
+    u8 pad_00[68];
     struct Moby *moby; /* 0x44: preview moby (create_menu_preview_moby) */
 } ItemPreviewScreen;
 
 typedef struct PreviewGridScreen {
-    u8 pad_00[0x3C];
+    u8 pad_00[60];
     s32 selected_cell; /* 0x3C */
-    u8 pad_40[0x8];
+    u8 pad_40[8];
     struct MenuGridCell *cells; /* 0x48: rows * cols */
 } PreviewGridScreen;
 
 typedef struct ItemPreviewInfo {
-    u8 pad_00[0x3A];
+    u8 pad_00[58];
     s16 preview_class; /* 0x3A: preview moby class, -1 for none */
-    u8 pad_3C[0x10];
+    u8 pad_3C[16];
 } ItemPreviewInfo;
 
 /* 0x4C bytes per item */
 
 typedef struct ItemPreviewCamera {
-    u8 pad_000[0x140];
+    u8 pad_000[320];
     Vec4f pos; /* 0x140: eye position */
 } ItemPreviewCamera;
 
@@ -3189,9 +3191,9 @@ int draw_item_preview_screen(MenuScreen *arg0) {
     }
     SetupGifPaging(0);
     pack_image_descriptor(buf, arg0);
-    buf[8] = 0x10;
+    buf[8] = 16;
     buf[9] = 3;
-    font_print_window_regular(buf, 0x80FFA888L, msg_string(0x4F4D), -1);
+    font_print_window_regular(buf, 0x80FFA888L, msg_string(TEXT_USES_NO_AMMO), -1);
     DoGifPaging();
     return 2;
 }
@@ -3208,9 +3210,9 @@ struct ItemPreviewVars_1F238 {
     s32 item_index;
 };
 struct ItemPreviewBinding_1F238 {
-    u8 pad0[0x14];
+    u8 pad0[20];
     s32 variant;
-    u8 pad18[0x18];
+    u8 pad18[24];
     s32 flags;
     s32 state;
     f32 rotation_angle;
@@ -3223,7 +3225,7 @@ struct PreviewItemDefinition {
     s32 item_type;
     u8 padC[4];
     s32 oclass;
-    u8 pad14[0x38];
+    u8 pad14[56];
 };
 struct ItemPreviewPlacement_1F238 {
     f32 alternate_x;
@@ -3235,7 +3237,7 @@ struct ItemPreviewPlacement_1F238 {
     u8 pad18[8];
 };
 struct PreviewClassResource {
-    u8 pad0[0xD];
+    u8 pad0[13];
     u8 state_0d;
 };
 extern struct PreviewItemDefinition item_info_table_r[] __asm__("D_001864D0");
@@ -3285,8 +3287,8 @@ s32 update_item_preview_binding(struct ItemPreviewBinding_1F238 *preview) {
     }
     load_class = 0;
     oclass = item_info_table_r[item_index].oclass;
-    if (item_index == 0x18) {
-        oclass = 0x1DF;
+    if (item_index == 24) {
+        oclass = 479;
     }
     preview->rotation_angle = FastAddRots(preview->rotation_angle, 0.01f);
     item_type = item_info_table_r[item_index].item_type;
@@ -3296,7 +3298,7 @@ s32 update_item_preview_binding(struct ItemPreviewBinding_1F238 *preview) {
     if (!is_type2 && !has_secondary_moby && !is_type1) {
         load_class = 1;
     }
-    if (item_index == 0x18) {
+    if (item_index == 24) {
         load_class = 0;
     }
     use_alternate_x = preview->flags & 1;
@@ -3398,7 +3400,7 @@ extern char *current_menu_page NOT_SDA;
    draw_item_preview_screen; a `char *e` local swapped the addu. */
 /* Item preview screen (draw_available_item_preview_mobys): the two moby words, as the original int temporaries. */
 typedef struct PreviewScreenWords {
-    u8 pad_00[0x44];
+    u8 pad_00[68];
     s32 moby; /* 0x44: preview moby, drawn when nonzero */
     s32 second_moby; /* 0x48: optional, drawn after moby */
 } PreviewScreenWords;
@@ -3435,7 +3437,7 @@ struct ItemPreviewPlacement {
     f32 forward_offset;
 };
 struct ItemPreviewBinding {
-    u8 pad0[0x30];
+    u8 pad0[48];
     s32 flags;
     u8 pad34[4];
     f32 rotation_angle;
@@ -3543,7 +3545,7 @@ int DrawQuitGameMenu(MenuScreen *arg0) {
     int y1, y2, y3;
     int a, b, x;
 
-    libc_memset(box, 0, 0x18);
+    libc_memset(box, 0, 24);
     cx = w / 2;
     y1 = h - 0x40;
     y2 = h - 0x28;
@@ -3554,21 +3556,21 @@ int DrawQuitGameMenu(MenuScreen *arg0) {
     box[5] = 6;
     box[6] = w;
     box[7] = h;
-    box[8] = 0x10;
+    box[8] = 16;
     box[9] = 1;
     box[1] = h;
     SetupGifPaging(0);
     VU1_addGSregister(0x47, 0x2004B);
-    font_print_window_regular(box, 0x80FFA888L, msg_string(0x4F6D), -1);
-    FontPrintCenter(cx, y1, 0x80FFA888L, msg_string(0x4F3F), -1);
-    a = measure_text_width_regular(msg_string(0x5250), -1);
-    b = measure_text_width_regular(msg_string(0x5254), -1);
+    font_print_window_regular(box, 0x80FFA888L, msg_string(TEXT_CONFIRM_QUIT_GAME), -1);
+    FontPrintCenter(cx, y1, 0x80FFA888L, msg_string(TEXT_QUIT_GAME), -1);
+    a = measure_text_width_regular(msg_string(TEXT_NO_TRIANGLE), -1);
+    b = measure_text_width_regular(msg_string(TEXT_YES_CIRCLE), -1);
     if (b >= a) {
         a = b;
     }
     x = (arg0->width - a) >> 1;
-    FontPrintLarge(x, y2, 0x80FFA888L, msg_string(0x5250), -1);
-    FontPrintLarge(x, y3, 0x80FFA888L, msg_string(0x5254), -1);
+    FontPrintLarge(x, y2, 0x80FFA888L, msg_string(TEXT_NO_TRIANGLE), -1);
+    FontPrintLarge(x, y3, 0x80FFA888L, msg_string(TEXT_YES_CIRCLE), -1);
     DoGifPaging();
     return 2;
 }
@@ -3581,18 +3583,18 @@ extern void *create_menu_preview_moby_a(int) __asm__("func_00226720");
    focus in gCamera's 0x140 block, and point it back at its owner
    through the node at +0x78. Always returns 0. */
 struct RotatingPreviewCamera {
-    u8 pad_000[0x140];
+    u8 pad_000[320];
     Vec4 pos; /* 0x140 eye position */
 };
 
 struct RotatingPreviewOwner {
-    u8 pad_00[0x44];
+    u8 pad_00[68];
     struct Moby *preview_moby; /* 0x44 */
 };
 
 /* Spawns the rotating preview moby (Gold Bolt) in front of the menu camera. */
 int create_rotating_preview_moby(void *owner) {
-    struct Moby *moby = (struct Moby *)create_menu_preview_moby_a(0x46E);
+    struct Moby *moby = (struct Moby *)create_menu_preview_moby_a(1134);
     struct RotatingPreviewCamera *preview_camera;
 
     if (moby != 0) {
@@ -3643,10 +3645,10 @@ struct TextRegion {
     s16 subpixel_y_sixteenths;
 };
 typedef struct {
-    u8 pad0[0x20];
+    u8 pad0[32];
     s32 width;
     u16 height;
-    u8 pad26[0x1E];
+    u8 pad26[30];
     s32 help_tip;
 } ItemsMenu;
 extern s32 g_game_language_r2[] __asm__("D_0015EE88") MACRO_ADDR;
@@ -3672,7 +3674,7 @@ static inline int divide_coordinate(s32 a, int n) {
 
 /* Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py: src/textbin/ui/menus/inventory/draw_items_menu.c, draw_items_menu. */
 s32 DrawItemsMenu(ItemsMenu *menu) {
-    char text_buffer[0x80];
+    char text_buffer[128];
     char *hyphen;
     char *source_end;
     char *destination_end;
@@ -3697,13 +3699,13 @@ s32 DrawItemsMenu(ItemsMenu *menu) {
         window_fields.bottom = menu->height;
         window_fields.left = 8;
         window_fields.right = divide_coordinate(menu->width, column_divisor);
-        window_fields.line_advance = 0x10;
+        window_fields.line_advance = 16;
         window_fields.flags = 5;
         text_window = window_fields;
         text_window.anchor_x = add_offset(text_window.left, text_window.right) >> 1;
-        libc_strcpy_r(text_buffer, msg_string_r3(0x4F4E));
+        libc_strcpy_r(text_buffer, msg_string_r3(TEXT_GOLD_BOLTS));
         if (g_game_language_r2[0] == column_divisor) {
-            hyphen = libc_strchr(text_buffer, 0x2D);
+            hyphen = libc_strchr(text_buffer, 45);
             if (hyphen != 0) {
                 text_length = libc_strlen_r(text_buffer);
                 source_end = text_buffer + text_length;
@@ -3716,7 +3718,7 @@ s32 DrawItemsMenu(ItemsMenu *menu) {
                         source_end = destination_end;
                     } while (hyphen < source_end);
                 }
-                text_buffer[add_offset(text_length, 1)] = 0x20;
+                text_buffer[add_offset(text_length, 1)] = 32;
             }
         }
         font_print_window_regular_r(&text_window, 0x8000C0C0L, text_buffer, -1);
@@ -3724,35 +3726,35 @@ s32 DrawItemsMenu(ItemsMenu *menu) {
         text_window.anchor_y = (g_screen_extent_r.height - text_window.rendered_height) >> 1;
         font_print_window_regular_r(&text_window, 0x8000C0C0L, text_buffer, -1);
     }
-    x = add_offset((*(s32 *)&text_shadow_x), 0xC8);
-    y = add_offset((*(s32 *)&text_shadow_y), 0x1D);
-    font_print_right_v(x, y, 0x80000000L, msg_string_r3(0x4F4F), -1);
-    x = add_offset((*(s32 *)&text_shadow_x), 0xC8);
-    y = add_offset((*(s32 *)&text_shadow_y), 0x36);
-    font_print_right_v(x, y, 0x80000000L, msg_string_r3(0x4F50), -1);
-    x = add_offset((*(s32 *)&text_shadow_x), 0xC8);
-    y = add_offset((*(s32 *)&text_shadow_y), 0x54);
-    font_print_right_v(x, y, 0x80000000L, msg_string_r3(0x4F51), -1);
-    font_print_right_v(0xC8, 0x1D, 0x80FFA888L, msg_string_r3(0x4F4F), -1);
-    font_print_right_v(0xC8, 0x36, 0x80FFA888L, msg_string_r3(0x4F50), -1);
-    font_print_right_v(0xC8, 0x54, 0x80FFA888L, msg_string_r3(0x4F51), -1);
+    x = add_offset((*(s32 *)&text_shadow_x), 200);
+    y = add_offset((*(s32 *)&text_shadow_y), 29);
+    font_print_right_v(x, y, 0x80000000L, msg_string_r3(TEXT_BOLTS_FOUND), -1);
+    x = add_offset((*(s32 *)&text_shadow_x), 200);
+    y = add_offset((*(s32 *)&text_shadow_y), 54);
+    font_print_right_v(x, y, 0x80000000L, msg_string_r3(TEXT_BOLTS_USED), -1);
+    x = add_offset((*(s32 *)&text_shadow_x), 200);
+    y = add_offset((*(s32 *)&text_shadow_y), 84);
+    font_print_right_v(x, y, 0x80000000L, msg_string_r3(TEXT_BOLTS_REMAIN), -1);
+    font_print_right_v(200, 29, 0x80FFA888L, msg_string_r3(TEXT_BOLTS_FOUND), -1);
+    font_print_right_v(200, 54, 0x80FFA888L, msg_string_r3(TEXT_BOLTS_USED), -1);
+    font_print_right_v(200, 84, 0x80FFA888L, msg_string_r3(TEXT_BOLTS_REMAIN), -1);
     collected_count = count_gold_bolts();
     sprintf(text_buffer, fmt_decimal, collected_count);
-    font_print_right_large(add_offset((*(s32 *)&text_shadow_x), 0xF0), add_offset((*(s32 *)&text_shadow_y), 0x1D),
+    font_print_right_large(add_offset((*(s32 *)&text_shadow_x), 240), add_offset((*(s32 *)&text_shadow_y), 29),
                            0x80000000L, text_buffer, -1);
-    font_print_right_large(0xF0, 0x1D, 0x80FFA888L, text_buffer, -1);
+    font_print_right_large(240, 29, 0x80FFA888L, text_buffer, -1);
     sprintf(text_buffer, fmt_decimal, count_gold_weapons() * 4);
-    font_print_right_large(add_offset((*(s32 *)&text_shadow_x), 0xF0), add_offset((*(s32 *)&text_shadow_y), 0x36),
+    font_print_right_large(add_offset((*(s32 *)&text_shadow_x), 240), add_offset((*(s32 *)&text_shadow_y), 54),
                            0x80000000L, text_buffer, -1);
-    font_print_right_large(0xF0, 0x36, 0x80FFA888L, text_buffer, -1);
+    font_print_right_large(240, 54, 0x80FFA888L, text_buffer, -1);
     sprintf(text_buffer, fmt_decimal, count_unspent_gold_bolts());
-    font_print_right_large(add_offset((*(s32 *)&text_shadow_x), 0xF0), add_offset((*(s32 *)&text_shadow_y), 0x54),
+    font_print_right_large(add_offset((*(s32 *)&text_shadow_x), 240), add_offset((*(s32 *)&text_shadow_y), 84),
                            0x80000000L, text_buffer, -1);
-    font_print_right_large(0xF0, 0x54, 0x80FFA888L, text_buffer, -1);
-    draw_hud_rect_blended_r3(add_offset((*(s32 *)&text_shadow_x), 0xD0), add_offset((*(s32 *)&text_shadow_y), 0x4D),
-                             add_offset((*(s32 *)&text_shadow_x), 0xF2), add_offset((*(s32 *)&text_shadow_y), 0x50),
+    font_print_right_large(240, 84, 0x80FFA888L, text_buffer, -1);
+    draw_hud_rect_blended_r3(add_offset((*(s32 *)&text_shadow_x), 208), add_offset((*(s32 *)&text_shadow_y), 77),
+                             add_offset((*(s32 *)&text_shadow_x), 242), add_offset((*(s32 *)&text_shadow_y), 80),
                              0x80000000L, 0);
-    draw_hud_rect_blended_r3(0xD0, 0x4D, 0xF2, 0x50, 0x80FFA888L, 0);
+    draw_hud_rect_blended_r3(208, 77, 242, 80, 0x80FFA888L, 0);
     DoGifPaging();
     return 8;
 }
@@ -3775,7 +3777,7 @@ extern void font_print_right_c(int, int, long, char *, int) __asm__("func_001F6C
    second read, as retail has it (a pointer set before the loop leaves a
    copy). */
 int DrawGBsShipMenu__maybe(char *arg0) {
-    char buf[0x100];
+    char buf[256];
     CameraSystem *t = (CameraSystem *)gCamera;
     MenuScreen *screen = (MenuScreen *)arg0;
     Moby *o = screen->data.preview.moby;
@@ -3797,7 +3799,7 @@ int DrawGBsShipMenu__maybe(char *arg0) {
             }
         }
     }
-    sprintf(buf, setup_menu_text_format, msg_string(0x4F4F), count, msg_string(0x4F53),
+    sprintf(buf, setup_menu_text_format, msg_string(TEXT_BOLTS_FOUND), count, msg_string(TEXT_OF),
             menu_display_value_by_level[level_map_selection[0x89]]);
     font_print_right_c(screen->width - 0x10, (g_screen_extent[1] >> 1) - 8, 0x80000000L, buf, -1);
     font_print_right_c(screen->width - 0x11, (g_screen_extent[1] >> 1) - 9, 0x80FFA888L, buf, -1);
@@ -3828,7 +3830,7 @@ extern char fmt_number_thousands[]; /* "%d,%03d" */
    arm (`q = text + sprintf(...)`) lets gcc merge the two into one addu at
    the join, as retail has it. */
 int draw_selected_item_ammo(char *arg0) {
-    char text[0x50];
+    char text[80];
     short box[10];
     MenuScreen *p = ((MenuPage *)current_menu_page)->focus;
     int id = p->data.grid.cells[p->data.grid.selected_cell].id;
@@ -3844,7 +3846,7 @@ int draw_selected_item_ammo(char *arg0) {
     VU1_addGSregister(0x42, 0x44);
     VU1_addGSregister(0x47, 0xB);
     if (rec->ammo_price == 0) {
-        sprintf(text, msg_string(0x4F52));
+        sprintf(text, msg_string(TEXT_NO_AMMO));
     } else {
         char *q;
         if (have < 1000) {
@@ -3860,7 +3862,7 @@ int draw_selected_item_ammo(char *arg0) {
     }
     SetupGifPaging(0);
     pack_image_descriptor(box, arg0);
-    box[8] = 0x10;
+    box[8] = 16;
     box[9] = 3;
     font_print_window_regular(box, 0x80FFA888L, text, -1);
     DoGifPaging();
@@ -3892,26 +3894,26 @@ int DrawMissionsMenu(char *arg0) {
     VU1_addGSregister(0x42, 0x44);
     VU1_addGSregister(0x47, 0xB);
     SetupGifPaging(0);
-    w = measure_text_width_small(msg_string(0x4EEE), -1);
-    text_width = measure_text_width_small(msg_string(0x4EFA), -1);
+    w = measure_text_width_small(msg_string(TEXT_VIEW_MISSIONS), -1);
+    text_width = measure_text_width_small(msg_string(TEXT_PREVIOUS_MAP), -1);
     if (text_width >= w) {
         w = text_width;
     }
     if (g_current_level_index != LEVEL_VELDIN1) {
-        text_width = measure_text_width_small(msg_string(0x4EEF), -1);
+        text_width = measure_text_width_small(msg_string(TEXT_PLAY_INFOBOT), -1);
         if (text_width >= w) {
             w = text_width;
         }
     }
-    text_width = measure_text_width_small(msg_string(0x4EFB), -1);
+    text_width = measure_text_width_small(msg_string(TEXT_NEXT_MAP), -1);
     if (text_width >= w) {
         w = text_width;
     }
-    text_width = measure_text_width_small(msg_string(0x4EFC), -1);
+    text_width = measure_text_width_small(msg_string(TEXT_TRACK_ZOOM), -1);
     if (text_width >= w) {
         w = text_width;
     }
-    text_width = measure_text_width_small(msg_string(0x4EE0), -1);
+    text_width = measure_text_width_small(msg_string(TEXT_EXIT), -1);
     if (text_width >= w) {
         w = text_width;
     }
@@ -3922,19 +3924,19 @@ int DrawMissionsMenu(char *arg0) {
     step = ((Menu *)arg0)->height / (g_current_level_index != LEVEL_VELDIN1 ? 7 : 6);
     disable_font_color_codes();
     y = step - 6;
-    FontPrintSmall(x, y, 0x80FFA888L, msg_string(0x4EEE), -1);
+    FontPrintSmall(x, y, 0x80FFA888L, msg_string(TEXT_VIEW_MISSIONS), -1);
     if (g_current_level_index != LEVEL_VELDIN1) {
         y += step;
-        FontPrintSmall(x, y, 0x80FFA888L, msg_string(0x4EEF), -1);
+        FontPrintSmall(x, y, 0x80FFA888L, msg_string(TEXT_PLAY_INFOBOT), -1);
     }
     y += step;
-    FontPrintSmall(x, y, 0x80FFA888L, msg_string(0x4EFA), -1);
+    FontPrintSmall(x, y, 0x80FFA888L, msg_string(TEXT_PREVIOUS_MAP), -1);
     y += step;
-    FontPrintSmall(x, y, 0x80FFA888L, msg_string(0x4EFB), -1);
+    FontPrintSmall(x, y, 0x80FFA888L, msg_string(TEXT_NEXT_MAP), -1);
     y += step;
-    FontPrintSmall(x, y, 0x80FFA888L, msg_string(0x4EFC), -1);
+    FontPrintSmall(x, y, 0x80FFA888L, msg_string(TEXT_TRACK_ZOOM), -1);
     y += step;
-    FontPrintSmall(x, y, 0x80FFA888L, msg_string(0x4EE0), -1);
+    FontPrintSmall(x, y, 0x80FFA888L, msg_string(TEXT_EXIT), -1);
     enable_font_color_codes();
     DoGifPaging();
     return 2;
@@ -3953,8 +3955,8 @@ int draw_mission_menu_labels(void) {
     VU1_addGSregister(0x42, 0x44);
     VU1_addGSregister(0x47, 0xB);
     SetupGifPaging(0);
-    FontPrintLarge(4, 7, 0x80FFA888L, msg_string(0x4EE0), -1);
-    FontPrintLarge(4, 0x17, 0x80FFA888L, msg_string(0x4F05), -1);
+    FontPrintLarge(4, 7, 0x80FFA888L, msg_string(TEXT_EXIT), -1);
+    FontPrintLarge(4, 23, 0x80FFA888L, msg_string(TEXT_SELECT), -1);
     DoGifPaging();
     return 2;
 }
@@ -3982,18 +3984,18 @@ int MissionMenu_DrawObjectives(char *arg) {
     int *list;
     int *ids;
 
-    y = 0x18;
+    y = 24;
     i = 0;
     mask = 0;
     SetupGifPaging(0);
     n = collect_mission_ids((void *)0x70000000, &mask, (void *)0, 0);
     VU1_addGSregister(0x42, 0x44);
     VU1_addGSregister(0x47, 0x10B);
-    FP68E8(4, 4, 0x80FFA888L, MSGS(0x4F59), -1);
-    ((void *(*)(void *, int, int))libc_memset)(s.f, 0, 0x18);
+    FP68E8(4, 4, 0x80FFA888L, MSGS(TEXT_MISSIONS), -1);
+    ((void *(*)(void *, int, int))libc_memset)(s.f, 0, 24);
     s.f[1] = *(unsigned short *)(arg + 0x24);
     s.f[3] = *(unsigned short *)(arg + 0x20);
-    s.f[8] = 0x10;
+    s.f[8] = 16;
     t = s;
     if (i < n) {
         list = (int *)(arg + 0x30);
@@ -4008,7 +4010,7 @@ int MissionMenu_DrawObjectives(char *arg) {
             if (sel)
                 disable_font_color_codes();
             t.f[5] = y;
-            t.f[4] = 0x10;
+            t.f[4] = 16;
             font_print_window_small(t.f, color, MSGS(*ids), -1);
             if (sel)
                 enable_font_color_codes();
@@ -4024,7 +4026,7 @@ int MissionMenu_DrawObjectives(char *arg) {
         t.f[9] = 1;
         t.f[5] = y + 8;
         t.f[4] = *(int *)(arg + 0x24) >> 1;
-        font_print_window_small(t.f, 0x8020FFFFL, MSGS(0x5242), -1);
+        font_print_window_small(t.f, 0x8020FFFFL, MSGS(TEXT_ALL_MISSIONS_COMPLETE), -1);
     }
     DoGifPaging();
     return 2;
@@ -4039,7 +4041,7 @@ void draw_menu_selection_marker(int x, int y, int flag) {
     append_screen_rect_packet(x - 4, y - 4, x + 4, y + 4, *(int *)&panel_clear_color, 0);
     if (flag != 0) {
         int c = GetIconFrame(0xE99E, 1);
-        draw_hud_sprite(c, x - 0xD, y - 0x12, 0x1E, 0x1E, 0x80);
+        draw_hud_sprite(c, x - 0xD, y - 0x12, 30, 30, 128);
     }
 }
 
@@ -4050,10 +4052,10 @@ struct MapMarker_209A0;
 struct MapHdr_209A0;
 
 struct MapState_209A0 {
-    u8 pad0[0x8];
+    u8 pad0[8];
     s32 unk8;
     u8 *mask;
-    u8 pad10[0x4];
+    u8 pad10[4];
     s32 unk14;
     s32 z;
     struct MapMarker_209A0 *markers;
@@ -4063,30 +4065,30 @@ struct MapState_209A0 {
     s32 unk2C;
     struct {
         s32 unk0;
-        u8 pad4[0xC];
+        u8 pad4[12];
     } unk30[8];
     s32 marker_count;
     f32 zoom[20];
     s32 pan_x[20];
     s32 pan_y[20];
-    u8 pad1A4[0x80];
+    u8 pad1A4[128];
     s32 level;
     s32 loaded;
     s32 unk22C;
     s32 unk230;
     s32 unk234;
-    u8 pad238[0x4];
+    u8 pad238[4];
     struct MapHdr_209A0 *hdr;
     s32 map_image_vram;
     s32 tex_clut_vram;
     s32 tex0_vram;
     s32 tex1_vram;
     s32 tex2_vram;
-    u8 pad254[0x4];
+    u8 pad254[4];
     s64 tex0;
     s64 tex1;
     s64 tex2;
-    u8 pad270[0x8];
+    u8 pad270[8];
     s32 slot[5];
     s32 slot_id[5];
     s32 sel;
@@ -4096,11 +4098,11 @@ struct MapState_209A0 {
 extern struct MapState_209A0 level_map_selection_r2 __asm__("D_001A01F0");
 
 struct ClutImage {
-    u8 pad0[0x8];
+    u8 pad0[8];
     s32 width;
     s32 height;
-    u8 pad10[0x10];
-    u8 clut[0x400];
+    u8 pad10[16];
+    u8 clut[1024];
     u8 pixels[1];
 };
 
@@ -4146,7 +4148,7 @@ s32 update_menu_stream_image(MenuScreen *stream) {
         if (idx >= 5) {
             idx = 4;
         }
-        if (memory_card_state_r2.state < 3 && memory_card_state_r2.err < 0 && D_001D5F70_209A0.unk154 >= 0xB) {
+        if (memory_card_state_r2.state < 3 && memory_card_state_r2.err < 0 && D_001D5F70_209A0.unk154 >= 11) {
             if (stream->data.stream.state == -1) {
                 stream->data.stream.state = 0;
             }
@@ -4235,25 +4237,25 @@ int draw_transition_overlay(MenuScreen *arg0) {
     }
     DrawTexturedQuad(0, 0, fs_aa_buffer[0xB0], fs_aa_buffer[0xB1], 0, 0, arg0->data.stream.texture_width,
                      arg0->data.stream.texture_height, 0x80808080L, transition_overlay_tex0);
-    return 0x10;
+    return 16;
 }
 
 /* Sibling of leave_menu_stream_image below: the same slot set (0x44/0x48/0x4C/
    0x50/0x54/0x5C) on the same object, seeded here instead of torn down.
    The tail stores go 5C, 50, 54. */
 typedef struct MenuStreamData_220D08 {
-    u8 pad_00[0x4]; /* 0x30 entries */
+    u8 pad_00[4]; /* 0x30 entries */
     s32 flags; /* 0x34: 0x200 is the acquire_menu_stream_buffer argument */
-    u8 pad_38[0xC]; /* 0x38 texture size, language base */
+    u8 pad_38[12]; /* 0x38 texture size, language base */
     s32 state; /* 0x44 */
     s32 buffer[2]; /* 0x48: stream buffers */
     s32 loaded_entry[2]; /* 0x50: entry held by each buffer, -1 none */
-    u8 pad_58[0x4]; /* 0x58 fixed_entry */
+    u8 pad_58[4]; /* 0x58 fixed_entry */
     s32 elapsed_frames; /* 0x5C: updates since enter */
 } MenuStreamData_220D08;
 
 typedef struct StreamScreen {
-    u8 pad_00[0x30];
+    u8 pad_00[48];
     struct {
         MenuStreamData_220D08 stream;
     } data; /* 0x30 */
@@ -4283,14 +4285,14 @@ int enter_menu_stream_image(void *arg0) {
 extern int release_menu_stream_buffer(int);
 
 typedef struct MenuStreamData_220DA0 {
-    u8 pad_00[0x14]; /* 0x00 (MenuScreen 0x30): entries, flags, texture size, language base */
+    u8 pad_00[20]; /* 0x00 (MenuScreen 0x30): entries, flags, texture size, language base */
     s32 state; /* 0x14 (MenuScreen 0x44): see the stream screen flags */
     s32 buffer[2]; /* 0x18 (MenuScreen 0x48): stream buffers */
     s32 loaded_entry[2]; /* 0x20 (MenuScreen 0x50): entry held by each buffer, -1 none */
 } MenuStreamData_220DA0;
 
 typedef struct StreamScreen_220DA0 {
-    u8 pad_00[0x30];
+    u8 pad_00[48];
     struct {
         MenuStreamData_220DA0 stream;
     } data; /* 0x30 */
@@ -4388,7 +4390,7 @@ s32 update_menu_resource_stream(MenuScreen *stream) {
                 resource_index = 4;
             }
             if (memory_card_state_r3.state < 3) {
-                if (memory_card_state_r3.err < 0 && D_001D5F70_20DF0.unk154 >= 0xB) {
+                if (memory_card_state_r3.err < 0 && D_001D5F70_20DF0.unk154 >= 11) {
                     if (stream->data.stream.state == -1) {
                         stream->data.stream.state = 0;
                     }
@@ -4407,7 +4409,7 @@ s32 update_menu_resource_stream(MenuScreen *stream) {
             }
         } else if (selection_flags & 8) {
             group_selection = D_001D5F70_20DF0.current->focus;
-            resource_index = (s32) * (s16 *)((u8 *)((group_selection->data.grid.selected_cell * 0xA) +
+            resource_index = (s32) * (s16 *)((u8 *)((group_selection->data.grid.selected_cell * 10) +
                                                     (s32)group_selection->data.grid.cells) +
                                              0x8);
             if (group_selection->data.grid.rows == 0) {
@@ -4415,7 +4417,7 @@ s32 update_menu_resource_stream(MenuScreen *stream) {
                 stream->data.stream.state = -1;
             }
         } else if (selection_flags & 0x400) {
-            resource_index = (s32)((s32)stream->data.stream.elapsed_frames / scale_game_frame_count_r2(0x12C)) % 19;
+            resource_index = (s32)((s32)stream->data.stream.elapsed_frames / scale_game_frame_count_r2(300)) % 19;
         } else if (selection_flags & 0x1000) {
             language_offsets = language_resource_offsets;
             resource_index = *stream->data.stream.language_base + language_offsets.values[g_game_language_r];
@@ -4427,13 +4429,13 @@ s32 update_menu_resource_stream(MenuScreen *stream) {
             }
             if (selection_flags & 0x4000) {
                 item_table_entry = (u8 *)item_selection->data.list.items;
-                item_table_entry += resource_index * 0xC;
+                item_table_entry += resource_index * 12;
                 resource_index = (*(s16 *)(item_table_entry + 2) == 2) ? 9 : resource_index;
             }
         }
     process_stream_state:
         if (stream->data.stream.flags & 0x2000) {
-            resource_index = (gSkillPoints_r[resource_index] == 0) ? 0x1E : resource_index;
+            resource_index = (gSkillPoints_r[resource_index] == 0) ? 30 : resource_index;
         }
         stream_state = stream->data.stream.state;
         switch (stream_state) {
@@ -4446,8 +4448,7 @@ s32 update_menu_resource_stream(MenuScreen *stream) {
                         if (stream->data.stream.flags & 0x20) {
                             primary_read_offset =
                                 get_menu_stream_buffer_size_r2(primary_buffer) -
-                                (*(s32 *)((u8 *)(primary_entry_offset + (s32)stream->data.stream.entries) + 0x4)
-                                 << 0xB);
+                                (*(s32 *)((u8 *)(primary_entry_offset + (s32)stream->data.stream.entries) + 0x4) << 11);
                             stream->data.stream.read_offset = primary_read_offset;
                             primary_read_address += primary_read_offset;
                         }
@@ -4511,7 +4512,7 @@ s32 update_menu_resource_stream(MenuScreen *stream) {
                                         get_menu_stream_buffer_size_r2(secondary_buffer) -
                                         (*(s32 *)((u8 *)(secondary_entry_offset + (s32)stream->data.stream.entries) +
                                                   0x4)
-                                         << 0xB);
+                                         << 11);
                                     stream->data.stream.read_offset = secondary_read_offset;
                                     secondary_read_address += secondary_read_offset;
                                 }
@@ -4557,7 +4558,7 @@ s32 update_menu_resource_stream(MenuScreen *stream) {
                                         get_menu_stream_buffer_size_r2(replacement_buffer) -
                                         (*(s32 *)((u8 *)(replacement_entry_offset + (s32)stream->data.stream.entries) +
                                                   0x4)
-                                         << 0xB);
+                                         << 11);
                                     stream->data.stream.read_offset = replacement_read_offset;
                                     replacement_read_address += replacement_read_offset;
                                 }
@@ -4605,18 +4606,18 @@ struct Cell {
     short se;
 };
 struct Grid {
-    char pad0[0x48];
+    char pad0[72];
     struct Cell *cells;
 };
 struct Focus {
-    char pad0[0x40];
+    char pad0[64];
     struct Grid *focus;
 };
 struct Stream {
-    char pad0[0x20];
+    char pad0[32];
     int width;
     int height;
-    char pad28[0xC];
+    char pad28[12];
     int flags;
     int tw;
     int th;
@@ -4628,10 +4629,10 @@ struct Stream {
 struct MS {
     char pad0[4];
     struct Focus *current;
-    char pad8[0x120];
+    char pad8[288];
     int card_op_pending;
     int card_op_text;
-    char pad130[0x24];
+    char pad130[36];
     int ticks;
 };
 extern long load_texture_file_v(int) __asm__("func_00205520");
@@ -4657,12 +4658,13 @@ int draw_checking_memory_card_data_menu(struct Stream *menu) {
             goto done;
         }
         if (((MemoryCardState *)memory_card_state)->state < 3 && ((MemoryCardState *)memory_card_state)->err < 0 &&
-            ((struct MS *)menu_system)->ticks >= 0xB) {
+            ((struct MS *)menu_system)->ticks >= 11) {
             goto done;
         }
         SetupGifPaging(0);
-        text = ((char *(*)(int))msg_string)(
-            ((struct MS *)menu_system)->card_op_pending ? ((struct MS *)menu_system)->card_op_text : 0x4FB9);
+        text = ((char *(*)(int))msg_string)(((struct MS *)menu_system)->card_op_pending
+                                                ? ((struct MS *)menu_system)->card_op_text
+                                                : TEXT_CARD_CHECKING);
         ((void *(*)(void *, int, unsigned int))libc_memset)(window_fields, 0, sizeof(window_fields));
         window_fields[1] = menu->height + 1;
         window_fields[0] = 1;
@@ -4705,7 +4707,7 @@ int draw_checking_memory_card_data_menu(struct Stream *menu) {
     }
     DrawTexturedQuad(0, 0, fs_aa_buffer[0xB0], fs_aa_buffer[0xB1], 0, 0, menu->tw, menu->th, 0x80808080L, texture);
     DoGifPaging();
-    return 0x10;
+    return 16;
 done:
     return 2;
 }
@@ -4794,9 +4796,9 @@ extern int map_layer_screen_insets[];
    pointers, which gives retail's registers. */
 /* The map-selection block at level_map_selection: only the fields this function reads. */
 typedef struct LevelMapSelection {
-    u8 pad000[0x228];
+    u8 pad000[552];
     s32 loaded; /* 0x228: index of the loaded map, -1 none */
-    u8 pad22C[0x2C];
+    u8 pad22C[44];
     long tex0; /* 0x258: TEX0 of the image at hdr +0x10, passed as a 64-bit long */
     long tex1; /* 0x260: TEX0 of the image at hdr +0x14 */
     long tex2; /* 0x268: TEX0 of the image at hdr +0x18 */
@@ -4804,7 +4806,7 @@ typedef struct LevelMapSelection {
 
 /* The full-screen AA buffer at fs_aa_buffer: only the render target size is read here. */
 typedef struct FsAaBuffer {
-    u8 pad000[0x160];
+    u8 pad000[352];
     s16 target_width; /* 0x160 */
     s16 target_height; /* 0x162 */
 } FsAaBuffer;
@@ -4830,20 +4832,20 @@ int draw_map_screen_layers(void) {
         g2 = (LevelMapSelection *)level_map_selection_c;
         fb = (FsAaBuffer *)fs_aa_buffer_c;
         append_power_of_two_textured_screen_sprite(g2->tex0, 0, 0, 7, 7, fb->target_width << 4, fb->target_height << 4,
-                                                   0, 0, 0x80);
+                                                   0, 0, 128);
         VU1_addGSregister(0x47, 0x360B);
         if (game_frame_counter % 60 < 40) {
             append_power_of_two_textured_screen_sprite(g2->tex1, 0, 0, 7, 7, fb->target_width << 4,
-                                                       fb->target_height << 4, 0, 0, 0x80);
+                                                       fb->target_height << 4, 0, 0, 128);
         }
         if (game_frame_counter % 150 < 90) {
             append_power_of_two_textured_screen_sprite(g2->tex2, 0, 0, 7, 7, fb->target_width << 4,
-                                                       fb->target_height << 4, 0, 0, 0x80);
+                                                       fb->target_height << 4, 0, 0, 128);
         }
     } else {
         FsAaBuffer *fb;
 
-        map_adjusted_frame_count = game_frame_counter + loaded_map_index * 0x2AB;
+        map_adjusted_frame_count = game_frame_counter + loaded_map_index * 683;
         size = map_layer_screen_insets[loaded_map_index];
         screen_extent_reduction = size * 2;
         ph = map_adjusted_frame_count % 0x800;
@@ -4852,15 +4854,15 @@ int draw_map_screen_layers(void) {
         fb = (FsAaBuffer *)fs_aa_buffer_c;
         append_power_of_two_textured_screen_sprite(g->tex0, size, size, 7, 7,
                                                    (fb->target_width << 4) - screen_extent_reduction,
-                                                   (fb->target_height << 4) - screen_extent_reduction, ph, 0, 0x80);
+                                                   (fb->target_height << 4) - screen_extent_reduction, ph, 0, 128);
         VU1_addGSregister(0x47, 0x360B);
         VU1_addGSregister(8, 5);
         append_power_of_two_textured_screen_sprite(g->tex1, size, size, 7, 7,
                                                    (fb->target_width << 4) - screen_extent_reduction,
-                                                   (fb->target_height << 4) - screen_extent_reduction, 0, 0, 0x80);
+                                                   (fb->target_height << 4) - screen_extent_reduction, 0, 0, 128);
         append_power_of_two_textured_screen_sprite(g->tex2, size, size, 7, 7,
                                                    (fb->target_width << 4) - screen_extent_reduction,
-                                                   (fb->target_height << 4) - screen_extent_reduction, 0, 0, 0x80);
+                                                   (fb->target_height << 4) - screen_extent_reduction, 0, 0, 128);
     }
     return 4;
 }
@@ -4882,26 +4884,26 @@ extern short panel_clear_color; /* SDA, gp -0x6A50 */
 /* The pause page state (arg0 of draw_pause_ring): viewport size, the ring's
    icon slots and the selected ring position. */
 struct PauseState {
-    u8 pad_00[0x20];
+    u8 pad_00[32];
     s32 w; /* 0x20 viewport width */
     s32 h; /* 0x24 viewport height */
-    u8 pad_28[0x8];
+    u8 pad_28[8];
     s32 slots[8]; /* 0x30 item slot per ring position */
     s32 sel; /* 0x50 selected ring position */
 };
 
 /* One 0x4C-byte icon-info record (the item_info_table table). */
 struct MenuItemInfo {
-    u8 pad_00[0x38];
+    u8 pad_00[56];
     union {
         u16 unk38; /* 0x38: icon id for GetIconFrame */
         u16 icon;
     };
-    u8 pad_3A[0x6];
+    u8 pad_3A[6];
     s16 unk40; /* 0x40 */
     s16 unk42; /* 0x42 */
     s16 unk44; /* 0x44 */
-    u8 pad_46[0x6];
+    u8 pad_46[6];
 };
 
 /* Draws the pause/quick-select ring of item icons around the screen center. */
@@ -4952,15 +4954,15 @@ int draw_pause_ring(char *arg0) {
             int id =
                 GetIconFrame(iconTab[icon_entry_index].unk38, gold_weapon_purchased[icon_entry_index] == 0 ? 0 : 4);
 
-            draw_hud_sprite(id, (int)x - 0x11, (int)y - 0x11, 0x20, 0x20, 0x80);
+            draw_hud_sprite(id, (int)x - 0x11, (int)y - 0x11, 32, 32, 128);
         }
         i += 1;
         flag = 0xE99E;
     } while (i < 8);
-    draw_hud_sprite(GetIconFrame(0xE99E, 0), 8, 0x27, 0x20, -0x20, 0x80);
-    draw_hud_sprite(GetIconFrame(0xE99E, 0), pause_state->w - 0xA, 0x27, -0x20, -0x20, 0x80);
-    FontPrintLarge(0x28, 0xF, 0x80FFA888L, pause_ring_left_label_text, -1);
-    FontPrintLarge(pause_state->w - 0x3C, 0xF, 0x80FFA888L, pause_ring_right_label_text, -1);
+    draw_hud_sprite(GetIconFrame(0xE99E, 0), 8, 39, 32, -0x20, 128);
+    draw_hud_sprite(GetIconFrame(0xE99E, 0), pause_state->w - 0xA, 39, -0x20, -0x20, 128);
+    FontPrintLarge(40, 15, 0x80FFA888L, pause_ring_left_label_text, -1);
+    FontPrintLarge(pause_state->w - 0x3C, 15, 0x80FFA888L, pause_ring_right_label_text, -1);
     DoGifPaging();
     return 2;
 }
@@ -5035,14 +5037,14 @@ int update_menu_option_list(struct MenuScreen *arg0) {
         {
             PadState *pad5 = (PadState *)g_controller_state;
             if (*(int *)&pad5->pressed_unmasked & 0x40) {
-                Moby_PlaySound(0, 0x11, arg0->moby);
+                Moby_PlaySound(0, 17, arg0->moby);
                 if ((*(Row14 **)&arg0->data.options.list)[arg0->data.options.selection].flags & 1) {
                     if (*(unsigned char *)&requested_video_mode_i) {
                         struct MenuSystem *g3 = (struct MenuSystem *)menu_system;
                         mode_freeze_init(6, *(void **)&g3->current, 0);
                     } else {
                         FadeToBlack(4);
-                        arg0->data.options.fade_timer = scale_game_frame_count(0x10);
+                        arg0->data.options.fade_timer = scale_game_frame_count(16);
                         *(unsigned char *)&requested_video_mode_i = !*(unsigned char *)&requested_video_mode_i;
                     }
                 } else {
@@ -5054,7 +5056,7 @@ int update_menu_option_list(struct MenuScreen *arg0) {
             }
         }
         if (arg0->data.options.selection != old) {
-            Moby_PlaySound(1, 0x11, arg0->moby);
+            Moby_PlaySound(1, 17, arg0->moby);
         }
     }
     return 0;
@@ -5070,7 +5072,7 @@ struct CheatMenuEntry {
     s32 reserved10;
 };
 struct CheatsMenu {
-    u8 pad0[0x20];
+    u8 pad0[32];
     s32 width;
     s32 height;
     u8 pad28[8];
@@ -5111,7 +5113,7 @@ s32 DrawCheatsMenu(struct CheatsMenu *menu) {
         window_fields[9] = 1;
 
         text_window = *(FontWindow *)window_fields;
-        font_print_window_regular_r2(&text_window, 0x80FFA888, msg_string_r4(0x4FC0), -1);
+        font_print_window_regular_r2(&text_window, 0x80FFA888, msg_string_r4(TEXT_NO_CHEATS), -1);
     }
     /* Entries end at a zero text ID; each retail entry occupies 0x14 bytes. */
     entry_count = 0;
@@ -5130,7 +5132,7 @@ s32 DrawCheatsMenu(struct CheatsMenu *menu) {
             if (entry->enabled_flag != 0) {
                 enabled = *entry->enabled_flag;
             }
-            FontPrintLarge_r2(0xC, draw_y, color, msg_string_r4(entry->text_id), -1);
+            FontPrintLarge_r2(12, draw_y, color, msg_string_r4(entry->text_id), -1);
             font_print_right_v(menu->width - 0xC, draw_y, 0x80FFA888,
                                msg_string_r4(enabled ? entry->enabled_text_id : entry->disabled_text_id), -1);
             draw_y += line_spacing;
@@ -5201,7 +5203,7 @@ int update_menu_choice_list(struct MenuScreen *arg0) {
             }
         }
         if (old != arg0->data.choices.selection) {
-            Moby_PlaySound(1, 0x11, arg0->moby);
+            Moby_PlaySound(1, 17, arg0->moby);
         }
     }
     {
@@ -5221,7 +5223,7 @@ int update_menu_choice_list(struct MenuScreen *arg0) {
             unsigned char *buf = rec->buf;
             if (buf != 0) {
                 buf[0] = (buf[0] + 1) % n;
-                Moby_PlaySound(0, 0x11, arg0->moby);
+                Moby_PlaySound(0, 17, arg0->moby);
             }
         }
     }
@@ -5234,10 +5236,10 @@ struct OptItem {
     int names[4];
 };
 struct OptMenu {
-    unsigned char pad0[0x20];
+    unsigned char pad0[32];
     int x;
     int height;
-    unsigned char pad28[0xC];
+    unsigned char pad28[12];
     struct OptItem *items;
     int selected;
 };
@@ -5268,7 +5270,7 @@ int draw_menu_choice_list(struct OptMenu *m) {
         } else {
             color = 0x80FFA888;
         }
-        FontPrintLarge(0xC, y, color, msg_string(it->text), -1);
+        FontPrintLarge(12, y, color, msg_string(it->text), -1);
         font_print_right_c(m->x - 0xC, y, 0x80FFA888, msg_string(it->names[*it->value]), -1);
         y += step;
     }
@@ -5294,7 +5296,7 @@ int build_pause_item_list(void) {
         int id = pause_item_candidate_entries[i].id;
         if (((unsigned char *)&item_available)[id] != 0) {
             Item0A *out = &pause_item_list_entries[n];
-            struct MenuItemInfo *rec = (struct MenuItemInfo *)(item_info_table + id * 0x4C);
+            struct MenuItemInfo *rec = (struct MenuItemInfo *)(item_info_table + id * 76);
             unsigned char b = gold_weapon_purchased[id];
             int f = b != 0;
             out->a = rec->icon;
@@ -5373,9 +5375,9 @@ extern Out0C planet_select_items[];
 extern int *menu_level_indices_m SDATA(D_001602E0);
 
 typedef struct {
-    char pad00[0x30];
+    char pad00[48];
     int flags; /* +0x30 */
-    char pad34[0xC];
+    char pad34[12];
     int sel; /* +0x40 */
 } MenuObj40;
 
@@ -5441,15 +5443,15 @@ int handle_menu_action_buttons(MenuScreen *arg0) {
         selected_level_index = g_current_level_index;
         return 1;
     } else if (v & 0x40) {
-        Moby_PlaySound(0, 0x11, arg0->moby);
+        Moby_PlaySound(0, 17, arg0->moby);
         return 1;
     } else if (v & 0x20) {
         struct MenuSystem *g = (struct MenuSystem *)menu_system;
         g->unkE4 = selected_level_index;
         *(int *)&g->unkF0 = *(int *)&g->current;
         g->close_request = 3;
-        g->unkF4 = 0xF;
-        Moby_PlaySound(0, 0x11, arg0->moby);
+        g->unkF4 = 15;
+        Moby_PlaySound(0, 17, arg0->moby);
     }
     return 0;
 }
@@ -5498,7 +5500,7 @@ extern char menu_system[] NOT_SDA;
 /* Prompt input: outside modes 1 and 0x10 just goes back; otherwise pad bit 0x20
    confirms (page +0x84 = 1) and 0x10 cancels, both going back. */
 int Menu_ConfirmPromptInput(void) {
-    if (mode_freeze_state != 0x10 && mode_freeze_state != 1) {
+    if (mode_freeze_state != 16 && mode_freeze_state != 1) {
         struct MenuSystem *g = (struct MenuSystem *)menu_system;
         g->next = g->current->back;
         return 0;
@@ -5544,14 +5546,14 @@ int draw_prompt_box(struct MenuScreen *arg0) {
         case 0:
         case 1:
         case 2:
-            text = msg_string(0x4FB3);
+            text = msg_string(TEXT_CARD_OVERWRITE);
             break;
         case 3:
-            text = msg_string(0x4FB5);
+            text = msg_string(TEXT_CARD_SAVING);
             break;
     }
     {
-        TextBox c = {{1, arg0->height + 1, 1, arg0->width + 1, arg0->width >> 1, 5, 0, 0, 0x10, 5}};
+        TextBox c = {{1, arg0->height + 1, 1, arg0->width + 1, arg0->width >> 1, 5, 0, 0, 16, 5}};
 
         font_print_window_small(&c, 0x80000000L, text, -1);
         c.s[5] = (arg0->height - c.s[7]) >> 1;
@@ -5613,7 +5615,7 @@ int handle_cyclic_menu_selection_input(struct MenuScreen *arg0) {
         arg0->data.list.selected = (old + 29) % 30;
     }
     if (arg0->data.list.selected != old) {
-        Moby_PlaySound(1, 0x11, arg0->moby);
+        Moby_PlaySound(1, 17, arg0->moby);
     }
     return 0;
 }
@@ -5648,10 +5650,10 @@ int update_menu_cycle_selection(struct MenuScreen *arg0) {
     }
     if (w & 0x2040) {
         arg0->data.cycle.selection = (arg0->data.cycle.selection + 1) % 12;
-        Moby_PlaySound(1, 0x11, arg0->moby);
+        Moby_PlaySound(1, 17, arg0->moby);
     } else if (w & 0x8020) {
         arg0->data.cycle.selection = (arg0->data.cycle.selection + 11) % 12;
-        Moby_PlaySound(1, 0x11, arg0->moby);
+        Moby_PlaySound(1, 17, arg0->moby);
     }
     return 0;
 }
@@ -5677,12 +5679,12 @@ int draw_menu_side_indicator(MenuScreen *arg0) {
     if (arg0->data.options.selection != 0) {
         buf = *(Glyph2 *)menu_side_indicator_set_glyph_string;
         FontPrintLarge(4, arg0->height / 2 - 8, 0x80FFA888L, &buf, -1);
-        draw_rotated_sprite_v(640.0f, (float)(arg0->height << 3), 0x20, 0x10, GetFrameTex_v(GetIconFrame(0xE99E, 6)),
+        draw_rotated_sprite_v(640.0f, (float)(arg0->height << 3), 32, 16, GetFrameTex_v(GetIconFrame(0xE99E, 6)),
                               128.0f, 256.0f, 0.0f);
     } else {
         buf = *(Glyph2 *)menu_side_indicator_clear_glyph_string;
         FontPrintLarge(arg0->width - 0x18, arg0->height / 2 - 8, 0x80FFA888L, &buf, -1);
-        draw_rotated_sprite_v(192.0f, (float)(arg0->height << 3), 0x20, 0x10, GetFrameTex_v(GetIconFrame(0xE99E, 6)),
+        draw_rotated_sprite_v(192.0f, (float)(arg0->height << 3), 32, 16, GetFrameTex_v(GetIconFrame(0xE99E, 6)),
                               128.0f, 256.0f, 3.14159274f);
     }
     DoGifPaging();
@@ -5710,7 +5712,7 @@ int draw_selected_menu_item_text(MenuScreen *arg0) {
 
     SetupGifPaging(0);
     if (row == -1) {
-        FontPrintCenter(arg0->width / 2, arg0->height / 2 - 8, 0x80FFA888L, msg_string(0x5019), -1);
+        FontPrintCenter(arg0->width / 2, arg0->height / 2 - 8, 0x80FFA888L, msg_string(TEXT_ALL_LEVELS), -1);
     } else {
         FontPrintCenter(arg0->width / 2, arg0->height / 3 - 8, 0x80FFA888L, msg_string(planet_icon_rows_i[row].a), -1);
         FontPrintCenter(arg0->width / 2, arg0->height * 2 / 3 - 8, 0x80FFA888L, msg_string(planet_icon_rows_i[row].b),
@@ -5748,8 +5750,8 @@ int process_global_state_flags(void) {
     }
     if (v & 0x40) {
         unsigned char save[4];
-        char tbl0[0xC];
-        char tbl1[0xC];
+        char tbl0[12];
+        char tbl1[12];
         unsigned char tag;
         int i;
 
@@ -5760,8 +5762,8 @@ int process_global_state_flags(void) {
         for (i = 0; i < 4; i++) {
             save[i] = gold_bolts_collected_18[i];
         }
-        copy_memory_aligned(tbl0, gCheats, 0xC);
-        copy_memory_aligned(tbl1, selector_available, 0xC);
+        copy_memory_aligned(tbl0, gCheats, 12);
+        copy_memory_aligned(tbl1, selector_available, 12);
         {
             struct MenuSystem *g = (struct MenuSystem *)menu_system;
             memcard_RestoreGame(g->unkE0);
@@ -5773,13 +5775,13 @@ int process_global_state_flags(void) {
         for (i = 0; i < 4; i++) {
             gold_bolts_collected_18[i] = save[i];
         }
-        copy_memory_aligned(gCheats, tbl0, 0xC);
-        copy_memory_aligned(selector_available, tbl1, 0xC);
+        copy_memory_aligned(gCheats, tbl0, 12);
+        copy_memory_aligned(selector_available, tbl1, 12);
         challenge_mode = 1;
         pause_restart_reset_flag = 0;
         memcard_Save(0, -1);
         clear_scene_state_buffers();
-        FadeToBlack(scale_game_frame_count(0x10));
+        FadeToBlack(scale_game_frame_count(16));
         g_hero[0x20B1] = 1;
         return -1;
     }
@@ -5847,9 +5849,9 @@ int update_timed_menu_sequence(char *arg0) {
     switch (*(int *)(arg0 + 0x50)) {
         case 0:
             *(int *)(arg0 + 0x50) = *(int *)(arg0 + 0x50) + 1;
-            *(int *)(arg0 + 0x40) = scale_game_frame_count(0xB4);
+            *(int *)(arg0 + 0x40) = scale_game_frame_count(180);
             *(int *)(arg0 + 0x3C) = 0;
-            timed_sequence_title_id = 0x50A9;
+            timed_sequence_title_id = TEXT_CREDITS_INSOMNIAC;
             *(char **)(arg0 + 0x34) = timed_sequence_page1;
             break;
         case 1:
@@ -5876,7 +5878,7 @@ int update_timed_menu_sequence(char *arg0) {
             if (*(int *)(arg0 + 0x54) == 0) {
                 return 0;
             }
-            *(int *)(arg0 + 0x40) = scale_game_frame_count(0xB4);
+            *(int *)(arg0 + 0x40) = scale_game_frame_count(180);
             *(int *)(arg0 + 0x50) = *(int *)(arg0 + 0x50) + 1;
             break;
         case 4:
@@ -5884,18 +5886,18 @@ int update_timed_menu_sequence(char *arg0) {
                 return 0;
             }
             *(int *)(arg0 + 0x50) = 5;
-            *(int *)(arg0 + 0x40) = scale_game_frame_count(0xB4);
+            *(int *)(arg0 + 0x40) = scale_game_frame_count(180);
             *(int *)(arg0 + 0x3C) = 0;
-            timed_sequence_title_id = 0x50D6;
+            timed_sequence_title_id = TEXT_CREDITS_SONY_AMERICA;
             *(char **)(arg0 + 0x34) = timed_sequence_page2;
             break;
         case 3:
             if (*(int *)(arg0 + 0x40) != 0) {
                 return 0;
             }
-            timed_sequence_title_id = 0x50D4;
-            *(int *)(arg0 + 0x34) = 0x50D5;
-            *(int *)(arg0 + 0x40) = scale_game_frame_count(0xF0);
+            timed_sequence_title_id = TEXT_CREDITS_CERNY_GAMES;
+            *(int *)(arg0 + 0x34) = TEXT_CREDITS_MARK_CERNY;
+            *(int *)(arg0 + 0x40) = scale_game_frame_count(240);
             *(int *)(arg0 + 0x3C) = 0;
             *(int *)(arg0 + 0x50) = *(int *)(arg0 + 0x50) + 1;
             break;
@@ -5903,9 +5905,9 @@ int update_timed_menu_sequence(char *arg0) {
             if (*(int *)(arg0 + 0x40) != 0) {
                 return 0;
             }
-            timed_sequence_title_id = 0x510B;
+            timed_sequence_title_id = TEXT_CREDITS_SONY_EUROPE;
             *(char **)(arg0 + 0x34) = timed_sequence_page3;
-            *(int *)(arg0 + 0x40) = scale_game_frame_count(0xF0);
+            *(int *)(arg0 + 0x40) = scale_game_frame_count(240);
             *(int *)(arg0 + 0x3C) = 0;
             *(int *)(arg0 + 0x50) = *(int *)(arg0 + 0x50) + 1;
             break;
@@ -5913,9 +5915,9 @@ int update_timed_menu_sequence(char *arg0) {
             if (*(int *)(arg0 + 0x40) != 0) {
                 return 0;
             }
-            timed_sequence_title_id = 0x513B;
-            *(int *)(arg0 + 0x34) = 0x513C;
-            *(int *)(arg0 + 0x40) = scale_game_frame_count(0xF0);
+            timed_sequence_title_id = TEXT_CREDITS_MUSIC_BY;
+            *(int *)(arg0 + 0x34) = TEXT_CREDITS_COMPOSER;
+            *(int *)(arg0 + 0x40) = scale_game_frame_count(240);
             *(int *)(arg0 + 0x3C) = 0;
             *(int *)(arg0 + 0x50) = *(int *)(arg0 + 0x50) + 1;
             break;
@@ -5923,9 +5925,9 @@ int update_timed_menu_sequence(char *arg0) {
             if (*(int *)(arg0 + 0x40) != 0) {
                 return 0;
             }
-            *(int *)(arg0 + 0x40) = scale_game_frame_count(0xB4);
+            *(int *)(arg0 + 0x40) = scale_game_frame_count(180);
             *(int *)(arg0 + 0x3C) = 0;
-            timed_sequence_title_id = 0x513D;
+            timed_sequence_title_id = TEXT_CREDITS_VOICE_ACTORS;
             *(char **)(arg0 + 0x34) = timed_sequence_page4;
             *(int *)(arg0 + 0x50) = 12;
             break;
@@ -5934,8 +5936,8 @@ int update_timed_menu_sequence(char *arg0) {
                 return 0;
             }
             timed_sequence_title_id = 0;
-            *(int *)(arg0 + 0x34) = 0x5148;
-            *(int *)(arg0 + 0x40) = scale_game_frame_count(0xF0);
+            *(int *)(arg0 + 0x34) = TEXT_CREDITS_NAUGHTY_DOG;
+            *(int *)(arg0 + 0x40) = scale_game_frame_count(240);
             *(int *)(arg0 + 0x3C) = 0;
             *(int *)(arg0 + 0x50) = *(int *)(arg0 + 0x50) + 1;
             break;
@@ -5943,9 +5945,9 @@ int update_timed_menu_sequence(char *arg0) {
             if (*(int *)(arg0 + 0x40) != 0) {
                 return 0;
             }
-            *(int *)(arg0 + 0x40) = scale_game_frame_count(0xB4);
+            *(int *)(arg0 + 0x40) = scale_game_frame_count(180);
             *(int *)(arg0 + 0x3C) = 0;
-            timed_sequence_title_id = 0x5149;
+            timed_sequence_title_id = TEXT_CREDITS_SPECIAL_THANKS;
             *(char **)(arg0 + 0x34) = timed_sequence_page5;
             *(int *)(arg0 + 0x50) = 16;
             break;
@@ -5954,7 +5956,7 @@ int update_timed_menu_sequence(char *arg0) {
                 return 0;
             }
             timed_sequence_title_id = 0;
-            *(int *)(arg0 + 0x34) = 0x517A;
+            *(int *)(arg0 + 0x34) = TEXT_CREDITS_NO_CHICKENS_HARMED;
             *(int *)(arg0 + 0x50) = *(int *)(arg0 + 0x50) + 1;
             *(int *)(arg0 + 0x40) = scale_game_frame_count(300);
             break;
@@ -6063,28 +6065,28 @@ int ObtainAllGoldWeaponsMenu(MenuScreen *arg0) {
     Box18 tmp;
     int x, y;
 
-    libc_memset(&tmp, 0, 0x18);
+    libc_memset(&tmp, 0, 24);
     tmp.f2 = *(unsigned short *)&arg0->height;
     tmp.f6 = *(unsigned short *)&arg0->width;
-    tmp.f10 = 0x10;
+    tmp.f10 = 16;
     buf = tmp;
-    x = 0x18;
+    x = 24;
     y = 4;
     SetupGifPaging(0);
-    draw_hud_sprite(GetIconFrame(0xE99A, 6), 4, y + 8, 0x10, 0x10, 0x80);
+    draw_hud_sprite(GetIconFrame(0xE99A, 6), 4, y + 8, 16, 16, 128);
     buf.x = x;
     buf.y = y;
-    font_print_window_regular(&buf, 0x80FFA888L, msg_string(0x5187), -1);
+    font_print_window_regular(&buf, 0x80FFA888L, msg_string(TEXT_BUY_GOLD_WEAPONS), -1);
     y = (short)buf.fE + 0x10;
     buf.y = y;
-    draw_hud_sprite(GetIconFrame(0xE99A, 6), 4, y + 8, 0x10, 0x10, 0x80);
-    font_print_window_regular(&buf, 0x80FFA888L, msg_string(0x5188), -1);
+    draw_hud_sprite(GetIconFrame(0xE99A, 6), 4, y + 8, 16, 16, 128);
+    font_print_window_regular(&buf, 0x80FFA888L, msg_string(TEXT_OBTAIN_ALL_FOR_GOODIES), -1);
     DoGifPaging();
     return 2;
 }
 
 struct ThreeOptionMenu {
-    u8 pad0[0x20];
+    u8 pad0[32];
     s32 menu_width;
     s32 height;
     s32 spacing_divisor;
@@ -6108,7 +6110,7 @@ extern void FontPrint_r2(s32, s32, u64, char *, s32, s64, u8 *) __asm__("func_00
    tick mark when complete.
    Adapted from Lombyte's project (GPL-3.0) for PAL: src/textbin/ui/menus/draw_localized_three_option_menu.c, draw_localized_three_option_menu. */
 s32 DrawEndScreenMenuMaybe(struct ThreeOptionMenu *menu) {
-    char text_buffer[0x50];
+    char text_buffer[80];
     s32 font_texture_index;
     u8 *glyphs;
     s32 maximum_text_width;
@@ -6121,17 +6123,17 @@ s32 DrawEndScreenMenuMaybe(struct ThreeOptionMenu *menu) {
     line_spacing = menu->height / 5;
     draw_y = menu->height / 5 - 8;
     maximum_text_width = 0;
-    sprintf_r(text_buffer, msg_string_r5(0x5234), count_gold_bolts(), 0x28);
+    sprintf_r(text_buffer, msg_string_r5(TEXT_COUNT_GOLD_BOLTS), count_gold_bolts(), 40);
     measured_width = measure_text_width_regular_r(text_buffer, -1);
     if (maximum_text_width < measured_width) {
         maximum_text_width = measured_width;
     }
-    sprintf_r(text_buffer, msg_string_r5(0x5235), count_gold_weapons(), 10);
+    sprintf_r(text_buffer, msg_string_r5(TEXT_COUNT_GOLD_WEAPONS), count_gold_weapons(), 10);
     measured_width = measure_text_width_regular_r(text_buffer, -1);
     if (maximum_text_width < measured_width) {
         maximum_text_width = measured_width;
     }
-    sprintf_r(text_buffer, msg_string_r5(0x5236), count_skill_points(), 0x1E);
+    sprintf_r(text_buffer, msg_string_r5(TEXT_COUNT_SKILL_POINTS), count_skill_points(), 30);
     measured_width = measure_text_width_regular_r(text_buffer, -1);
     if (maximum_text_width < measured_width) {
         maximum_text_width = measured_width;
@@ -6142,19 +6144,19 @@ s32 DrawEndScreenMenuMaybe(struct ThreeOptionMenu *menu) {
         glyphs = small_font_metrics_r;
     }
     disable_font_color_codes();
-    FontPrintCenter_r(menu->menu_width >> 1, draw_y, 0x80FFA888, msg_string_r5(0x5233), -1);
+    FontPrintCenter_r(menu->menu_width >> 1, draw_y, 0x80FFA888, msg_string_r5(TEXT_YOU_HAVE), -1);
     draw_y += line_spacing;
-    draw_menu_selection_marker_r(0xB, draw_y + 9, count_gold_bolts() == 0x28);
-    sprintf_r(text_buffer, msg_string_r5(0x5234), count_gold_bolts(), 0x28);
-    FontPrint_r2(0x14, draw_y, 0x80FFA888, text_buffer, -1, GetEffectTex_r(font_texture_index), glyphs);
+    draw_menu_selection_marker_r(11, draw_y + 9, count_gold_bolts() == 40);
+    sprintf_r(text_buffer, msg_string_r5(TEXT_COUNT_GOLD_BOLTS), count_gold_bolts(), 40);
+    FontPrint_r2(20, draw_y, 0x80FFA888, text_buffer, -1, GetEffectTex_r(font_texture_index), glyphs);
     draw_y += line_spacing;
-    draw_menu_selection_marker_r(0xB, draw_y + 9, count_gold_weapons() == 10);
-    sprintf_r(text_buffer, msg_string_r5(0x5235), count_gold_weapons(), 10);
-    FontPrint_r2(0x14, draw_y, 0x80FFA888, text_buffer, -1, GetEffectTex_r(font_texture_index), glyphs);
+    draw_menu_selection_marker_r(11, draw_y + 9, count_gold_weapons() == 10);
+    sprintf_r(text_buffer, msg_string_r5(TEXT_COUNT_GOLD_WEAPONS), count_gold_weapons(), 10);
+    FontPrint_r2(20, draw_y, 0x80FFA888, text_buffer, -1, GetEffectTex_r(font_texture_index), glyphs);
     draw_y += line_spacing;
-    draw_menu_selection_marker_r(0xB, draw_y + 9, count_skill_points() == 0x1E);
-    sprintf_r(text_buffer, msg_string_r5(0x5236), count_skill_points(), 0x1E);
-    FontPrint_r2(0x14, draw_y, 0x80FFA888, text_buffer, -1, GetEffectTex_r(font_texture_index), glyphs);
+    draw_menu_selection_marker_r(11, draw_y + 9, count_skill_points() == 30);
+    sprintf_r(text_buffer, msg_string_r5(TEXT_COUNT_SKILL_POINTS), count_skill_points(), 30);
+    FontPrint_r2(20, draw_y, 0x80FFA888, text_buffer, -1, GetEffectTex_r(font_texture_index), glyphs);
     enable_font_color_codes();
     DoGifPaging();
     return 2;
@@ -6171,12 +6173,12 @@ int draw_menu_selection_text(MenuScreen *arg0) {
     int row = b->card[0].slots[*(int *)(*(char **)(*(char **)&((struct MenuSystem *)g)->current + 0x40) + 0x40)].id;
 
     SetupGifPaging(0);
-    if (b->state < 3 && b->err < 0 && *(int *)(g + 0x154) >= 0xB && b->card[0].type == 2) {
+    if (b->state < 3 && b->err < 0 && *(int *)(g + 0x154) >= 11 && b->card[0].type == 2) {
         if (row == -1) {
-            FontPrintCenter(arg0->width / 2, arg0->height / 2 - 8, 0x80FFA888L, msg_string(0x521C), -1);
+            FontPrintCenter(arg0->width / 2, arg0->height / 2 - 8, 0x80FFA888L, msg_string(TEXT_EMPTY), -1);
         } else {
             FontPrintCenter(arg0->width / 2, 4, 0x80FFA888L, msg_string(planet_icon_rows_i[row].a), -1);
-            FontPrintCenter(arg0->width / 2, 0x14, 0x80FFA888L, msg_string(planet_icon_rows_i[row].b), -1);
+            FontPrintCenter(arg0->width / 2, 20, 0x80FFA888L, msg_string(planet_icon_rows_i[row].b), -1);
         }
     }
     DoGifPaging();
@@ -6243,7 +6245,7 @@ int saving_data_menu(struct MenuScreen *arg0) {
 
         prepare_save_game(arg0->data.save.save_data, arg0->data.save.slot);
         g2 = (struct MenuSystem *)menu_system;
-        g2->card_op_text = 0x4FB5;
+        g2->card_op_text = TEXT_CARD_SAVING;
         g2->card_op_pending = 1;
         memory_card_error_latch = 0;
     }
@@ -6277,11 +6279,11 @@ int saving_data_menu(struct MenuScreen *arg0) {
             }
             e = d + 0x30;
             *(int *)(d + 0xFC) = 1;
-            *(int *)(d + 0x24 + *(int *)(d + 0x14) * 0x1C) = gBolts;
-            *(int *)(d + 0x20 + *(int *)(d + 0x14) * 0x1C) = g_current_level_index_mm;
-            *(int *)(d + 0x2C + *(int *)(d + 0x14) * 0x1C) = game_clock_ticks;
-            *(SaveWord2 *)(e + *(int *)(d + 0x14) * 0x1C) = save_clock_time_s;
-            *(int *)(d + 0x28 + *(int *)(d + 0x14) * 0x1C) = D_0015EF20;
+            *(int *)(d + 0x24 + *(int *)(d + 0x14) * 28) = gBolts;
+            *(int *)(d + 0x20 + *(int *)(d + 0x14) * 28) = g_current_level_index_mm;
+            *(int *)(d + 0x2C + *(int *)(d + 0x14) * 28) = game_clock_ticks;
+            *(SaveWord2 *)(e + *(int *)(d + 0x14) * 28) = save_clock_time_s;
+            *(int *)(d + 0x28 + *(int *)(d + 0x14) * 28) = D_0015EF20;
         }
     }
     {
@@ -6307,7 +6309,7 @@ int saving_data_menu(struct MenuScreen *arg0) {
             }
         }
     }
-    if (mode_freeze_state != 0x10 && mode_freeze_state != 1) {
+    if (mode_freeze_state != 16 && mode_freeze_state != 1) {
         struct MenuSystem *g2 = (struct MenuSystem *)menu_system;
         g2->next = g2->current->back;
         return 0;
@@ -6352,7 +6354,7 @@ int saving_data_menu(struct MenuScreen *arg0) {
             char *d2 = memory_card_state;
 
             if (*(int *)(d2 + 8) == 2) {
-                if (*(int *)(d2 + 0x20 + memcard_selected_slot * 0x1C) != -1) {
+                if (*(int *)(d2 + 0x20 + memcard_selected_slot * 28) != -1) {
                     struct MenuSystem *g2 = (struct MenuSystem *)menu_system;
 
                     g2->unkD4 = 0;
@@ -6365,7 +6367,7 @@ int saving_data_menu(struct MenuScreen *arg0) {
         }
     }
     if (arg0->data.save.slot != old) {
-        Moby_PlaySound(1, 0x11, arg0->moby);
+        Moby_PlaySound(1, 17, arg0->moby);
     }
     return 0;
 }
@@ -6439,7 +6441,7 @@ int loading_data_menu(struct MenuScreen *arg0) {
             }
         }
     }
-    if (mode_freeze_state != 0x10 && mode_freeze_state != 1) {
+    if (mode_freeze_state != 16 && mode_freeze_state != 1) {
         struct MenuSystem *g2 = (struct MenuSystem *)menu_system;
         g2->next = g2->current->back;
         return 0;
@@ -6484,26 +6486,26 @@ int loading_data_menu(struct MenuScreen *arg0) {
             char *d2 = memory_card_state;
 
             if (*(int *)(d2 + 8) == 2) {
-                if (*(int *)(d2 + 0x20 + memcard_selected_slot * 0x1C) >= 0) {
+                if (*(int *)(d2 + 0x20 + memcard_selected_slot * 28) >= 0) {
                     struct MenuSystem *g2;
 
-                    Moby_PlaySound(0, 0x11, arg0->moby);
+                    Moby_PlaySound(0, 17, arg0->moby);
                     *(int *)(d2 + 0xC8) = 0;
                     *(int *)(d2 + 0x14) = arg0->data.save.slot;
                     if (((MemoryCardState *)d2)->err < 0) {
                         *(int *)(d2 + 0xE8) = 0;
-                        ((MemoryCardState *)d2)->err = 0xD;
+                        ((MemoryCardState *)d2)->err = 13;
                     }
                     g2 = (struct MenuSystem *)menu_system;
                     g2->card_op_pending = 1;
-                    g2->card_op_text = 0x4FB6;
+                    g2->card_op_text = TEXT_CARD_LOADING;
                     memory_card_error_latch = 0;
                 }
             }
         }
     }
     if (arg0->data.save.slot != old) {
-        Moby_PlaySound(1, 0x11, arg0->moby);
+        Moby_PlaySound(1, 17, arg0->moby);
     }
     return 0;
 }
@@ -6551,13 +6553,13 @@ s32 saving_data_menu2(MenuScreen *w) {
             start_memory_card_save(w->data.save.save_data, w->data.save.slot);
         }
         menu_system_pv.card_op_pending = 1;
-        menu_system_pv.card_op_text = 0x4FB5;
+        menu_system_pv.card_op_text = TEXT_CARD_SAVING;
         memory_card_error_latch = 0;
     }
     w->data.save.step = 2;
 
     if (menu_system_pv.card_op_pending != 0) {
-        if (memory_card_state_pv.state >= 3 || memory_card_state_pv.err >= 0 || menu_system_pv.ticks < 0xB) {
+        if (memory_card_state_pv.state >= 3 || memory_card_state_pv.err >= 0 || menu_system_pv.ticks < 11) {
             return 0;
         }
         menu_system_pv.card_op_pending = 0;
@@ -6599,11 +6601,11 @@ s32 saving_data_menu2(MenuScreen *w) {
             return -1;
         }
     }
-    if (mode_freeze_state != 0x10 && mode_freeze_state != 1) {
+    if (mode_freeze_state != 16 && mode_freeze_state != 1) {
         menu_system_pv.next = menu_system_pv.current->back;
         return 0;
     }
-    if (memory_card_state_pv.state >= 3 || memory_card_state_pv.err >= 0 || menu_system_pv.ticks < 0xB ||
+    if (memory_card_state_pv.state >= 3 || memory_card_state_pv.err >= 0 || menu_system_pv.ticks < 11 ||
         memory_card_state_pv.card[0].type != 2) {
         return 0;
     }
@@ -6658,7 +6660,7 @@ s32 saving_data_menu2(MenuScreen *w) {
     }
 moved:
     if (w->data.save.slot != old) {
-        Moby_PlaySound(1, 0x11, w->moby);
+        Moby_PlaySound(1, 17, w->moby);
     }
 out:
     return 0;
@@ -6686,7 +6688,7 @@ extern s32 sprintf_r2(char *, const char *, ...) __asm__("func_00116248");
    one once the card is idle, then per slot "empty" or play time, gold bolts, bolts and date.
    Adapted from Lombyte's project (GPL-3.0) for PAL: src/ui/menus/draw_save_slot_list.c, draw_save_slot_list. */
 s32 draw_save_slot_list(MenuScreen *menu) {
-    char text[0x50];
+    char text[80];
     McSaveSlot *slot;
     s32 color;
     s32 width;
@@ -6711,21 +6713,21 @@ s32 draw_save_slot_list(MenuScreen *menu) {
         inner_right = width - 3;
         inner_top = y - 1;
         inner_bottom = y + 0x31;
-        if (memory_card_state_r4.state < 3 && memory_card_state_r4.err < 0 && D_001D5F70_24C30.unk154 >= 0xB &&
+        if (memory_card_state_r4.state < 3 && memory_card_state_r4.err < 0 && D_001D5F70_24C30.unk154 >= 11 &&
             menu->data.save.slot == i) {
             draw_hud_rect_blended_r4(0, highlight_top, width, highlight_bottom, 0x8020FFFF, 0);
             draw_hud_rect_blended_r4(3, inner_top, inner_right, inner_bottom, panel_clear_color_r, 0);
         }
         draw_hud_rect_blended_r4(3, inner_top, inner_right, inner_bottom, 0x80303030, 0);
         slot = &memory_card_state_r4.card[0].slots[i];
-        if (memory_card_state_r4.state >= 3 || memory_card_state_r4.err >= 0 || D_001D5F70_24C30.unk154 < 0xB ||
+        if (memory_card_state_r4.state >= 3 || memory_card_state_r4.err >= 0 || D_001D5F70_24C30.unk154 < 11 ||
             memory_card_state_r4.card[0].type != 2) {
-            y += 0x30;
+            y += 48;
         } else {
             if (slot->id == -1) {
-                y += 0x10;
-                FontPrintCenterSmall_r(menu->width / 2, y, 0x80FFA888, func_001FE540_24C30(0x521C), -1);
-                y += 0x20;
+                y += 16;
+                FontPrintCenterSmall_r(menu->width / 2, y, 0x80FFA888, func_001FE540_24C30(TEXT_EMPTY), -1);
+                y += 32;
             } else {
                 play_ticks = slot->time;
                 hours = play_ticks / 216000;
@@ -6736,18 +6738,18 @@ s32 draw_save_slot_list(MenuScreen *menu) {
                     minutes = 59;
                 }
                 sprintf_r2(text, fmt_save_play_time_r, hours, minutes);
-                draw_hud_sprite(GetIconFrame(0xE99E, 3), 4, y, 0x10, 0x10, 0x80);
-                FontPrintSmall_r(0x16, y, color, text, -1);
+                draw_hud_sprite(GetIconFrame(0xE99E, 3), 4, y, 16, 16, 128);
+                FontPrintSmall_r(22, y, color, text, -1);
                 if (slot->gold_bolts != 0) {
-                    draw_hud_sprite(GetIconFrame(0xE99E, 4), 0x4E, y, 0x10, 0x10, 0x80);
+                    draw_hud_sprite(GetIconFrame(0xE99E, 4), 78, y, 16, 16, 128);
                     sprintf_r2(text, fmt_decimal_r, slot->gold_bolts < 100 ? slot->gold_bolts : 99);
-                    FontPrintSmall_r(0x60, y, color, text, -1);
+                    FontPrintSmall_r(96, y, color, text, -1);
                 }
                 bolts = slot->bolts;
                 if (bolts > 9999999) {
                     bolts = 9999999;
                 }
-                y += 0x10;
+                y += 16;
                 if (bolts < 1000) {
                     sprintf_r2(text, fmt_decimal_r, bolts);
                 } else if (bolts < 1000000) {
@@ -6755,19 +6757,19 @@ s32 draw_save_slot_list(MenuScreen *menu) {
                 } else {
                     sprintf_r2(text, fmt_save_bolt_count_r, bolts / 1000000, bolts % 1000000 / 1000, bolts % 1000);
                 }
-                draw_hud_sprite(GetIconFrame(0x754F, 0xF), 4, y, 0x10, 0x10, 0x80);
-                FontPrintSmall_r(0x16, y, color, text, -1);
-                y += 0x10;
+                draw_hud_sprite(GetIconFrame(0x754F, 15), 4, y, 16, 16, 128);
+                FontPrintSmall_r(22, y, color, text, -1);
+                y += 16;
                 sprintf_r2(text, fmt_save_date_r, slot->name.date.b16, slot->name.date.b15, slot->name.date.b17);
-                draw_hud_sprite(GetIconFrame(0xE99E, 2), 4, y, 0x10, 0x10, 0x80);
-                FontPrintSmall_r(0x16, y, color, text, -1);
-                y += 0x10;
+                draw_hud_sprite(GetIconFrame(0xE99E, 2), 4, y, 16, 16, 128);
+                FontPrintSmall_r(22, y, color, text, -1);
+                y += 16;
             }
         }
         if (pal_mode_r != 0) {
-            y += 0x24;
+            y += 36;
         } else {
-            y += 0x1B;
+            y += 27;
         }
     }
     DoGifPaging();
@@ -6775,7 +6777,7 @@ s32 draw_save_slot_list(MenuScreen *menu) {
 }
 
 struct MenuFlashingPanel {
-    u8 pad0[0x48];
+    u8 pad0[72];
     s32 active;
     s32 time;
     s32 x;
@@ -6784,7 +6786,7 @@ struct MenuFlashingPanel {
     s32 height;
 };
 struct MenuPanelOwner {
-    u8 pad0[0x78];
+    u8 pad0[120];
     struct MenuFlashingPanel *flash;
 };
 extern short pal_mode_r2 __asm__("D_0015EE80");
@@ -6821,12 +6823,12 @@ void draw_menu_flashing_panel(struct MenuPanelOwner *owner) {
     if (x >= 0x200 || x + width < 0) {
         return;
     }
-    if (!((*(s32 *)&pal_mode_r2) != 0 ? y < 0x1C1 : y < 0x1A1) || y + height < 0) {
+    if (!((*(s32 *)&pal_mode_r2) != 0 ? y < 449 : y < 417) || y + height < 0) {
         return;
     }
     VU1_addGSregister_r4(8, 0);
     VU1_addGSregister_r4(0x42, 0x8000000044ULL);
-    draw_hud_sprite_subpixel(GetIconFrame(0xE99E, 7), x << 4, y << 4, width << 4, height << 4, 0x80);
+    draw_hud_sprite_subpixel(GetIconFrame(0xE99E, 7), x << 4, y << 4, width << 4, height << 4, 128);
     if (panel->active) {
         panel->time += 2;
         u = random_integer_below(200);
@@ -6834,8 +6836,8 @@ void draw_menu_flashing_panel(struct MenuPanelOwner *owner) {
         alpha = 0x80 - subtract_integer_with_clamp(panel->time - 0x80);
         VU1_addGSregister_r4(8, 0);
         alpha = alpha * 2;
-        VU1_addGSregister_r4(0x42, ((u64)(alpha > 0x80 ? 0x80 : alpha) << 32) | 0x68);
-        DrawTexturedQuad(x, y, width, height, u, v, width, height, 0x808080, GetEffectTex_r2(0x1A));
+        VU1_addGSregister_r4(0x42, ((u64)(alpha > 128 ? 128 : alpha) << 32) | 0x68);
+        DrawTexturedQuad(x, y, width, height, u, v, width, height, 0x808080, GetEffectTex_r2(26));
         if (panel->time >= 0x100) {
             panel->active = 0;
         }
@@ -6847,21 +6849,21 @@ void draw_menu_flashing_panel(struct MenuPanelOwner *owner) {
     VU1_addGSregister_r4(0x42, 0x8000000044ULL);
     width_adjustment = -2;
     height_adjustment = -2;
-    DrawTexturedQuad(x, y, width, height, 0, 0, width, (height * 3) >> 1, 0x50606060, GetEffectTex_r2(0x1C));
-    if (width >= 0x4C) {
+    DrawTexturedQuad(x, y, width, height, 0, 0, width, (height * 3) >> 1, 0x50606060, GetEffectTex_r2(28));
+    if (width >= 76) {
         width_adjustment = -1;
     }
-    if (height >= 0x4C) {
+    if (height >= 76) {
         height_adjustment = -1;
     }
-    if (width >= 0x97) {
+    if (width >= 151) {
         width_adjustment = 0;
     }
-    if (height >= 0x97) {
+    if (height >= 151) {
         height_adjustment = 0;
     }
-    DrawTexturedQuad(x + 1, y + 1, width + width_adjustment, height + height_adjustment, 1, 1, 0x3E, 0x3E, 0x80808080,
-                     GetEffectTex_r2(0x19));
+    DrawTexturedQuad(x + 1, y + 1, width + width_adjustment, height + height_adjustment, 1, 1, 62, 62, 0x80808080,
+                     GetEffectTex_r2(25));
 }
 
 extern int clear_preview_animation_queue(void);
@@ -6882,11 +6884,11 @@ extern void update_menu_preview_animation_pose(void *);
    saved register with %lo rebuilt; the -1 stores are written in the
    order that gives retail's schedule. */
 struct MenuPreviewScreen {
-    u8 pad_00[0x44];
+    u8 pad_00[68];
     struct Moby *gadget_moby; /* 0x44: gadget preview moby (create_menu_preview_moby_a(0)) */
     struct Moby *pose_moby; /* 0x48: pose moby (create_menu_preview_moby_a(0x259)) */
-    u8 pad_4C[0x58];
-    char flags[0x18]; /* 0xA4: 24 flag bytes cleared on setup, ending at 0xBB */
+    u8 pad_4C[88];
+    char flags[24]; /* 0xA4: 24 flag bytes cleared on setup, ending at 0xBB */
 };
 
 /* Sets up the menu preview stream buffers, animation queue and preview objects. */
@@ -6907,8 +6909,8 @@ int initialize_menu_preview_objects(char *arg0) {
         g->unk120 = -1;
         g->stream_buffer[0] = acquire_menu_stream_buffer(1);
         g->stream_buffer[1] = acquire_menu_stream_buffer(1);
-        g->loaded_animation[0] = 0xFF;
-        g->loaded_animation[1] = 0xFF;
+        g->loaded_animation[0] = 255;
+        g->loaded_animation[1] = 255;
         g->read_buffer_index = 0;
         resource_buffer_slot = g->unkB0;
         for (i = 2; i >= 0; i--) {
@@ -6947,10 +6949,10 @@ int initialize_menu_preview_objects(char *arg0) {
         object_variables[2] = 0;
         g = (struct MenuSystem *)menu_system;
         g->unkC0 = -1;
-        FastMemSet(level_init_cleared_block, 0, 0x40);
+        FastMemSet(level_init_cleared_block, 0, 64);
         noop_callback_e(object);
     }
-    object = create_menu_preview_moby_a(0x259);
+    object = create_menu_preview_moby_a(601);
     if (object != 0) {
         *(int *)object->pvars = (int)arg0;
         object->update = (void (*)(struct Moby *))update_menu_preview_animation_pose;
@@ -6973,7 +6975,7 @@ extern int release_menu_stream_buffer(int);
 extern void clear_preview_resource_bindings(void);
 
 typedef struct MenuPreviewObjects {
-    u8 pad_00[0x44];
+    u8 pad_00[68];
     s32 objects[24]; /* 0x44: preview object handles, freed by delete_moby */
 } MenuPreviewObjects;
 
@@ -6994,8 +6996,8 @@ int release_menu_preview_objects(void *arg0) {
     resources = (struct MenuSystem *)menu_system;
     resources->stream_buffer[0] = release_menu_stream_buffer(resources->stream_buffer[0]);
     resources->stream_buffer[1] = release_menu_stream_buffer(resources->stream_buffer[1]);
-    resources->loaded_animation[0] = 0xFF;
-    resources->loaded_animation[1] = 0xFF;
+    resources->loaded_animation[0] = 255;
+    resources->loaded_animation[1] = 255;
     resources->read_buffer_index = 0;
     clear_preview_resource_bindings();
     resource_slot = &resources->unkB0[0];
@@ -7007,7 +7009,7 @@ int release_menu_preview_objects(void *arg0) {
 }
 
 typedef struct HandGadgetState {
-    u8 pad00[0x44];
+    u8 pad00[68];
     s32 source_moby_address;
     u8 pad48[4];
     Moby *pose_moby;
@@ -7022,18 +7024,18 @@ typedef struct HandGadgetState {
     Moby *class_0266_moby;
     Moby *class_026a_moby;
     Moby *ammo_mobys[8];
-    u8 pad98[0xC];
-    u8 timers[0x18];
+    u8 pad98[12];
+    u8 timers[24];
 } HandGadgetState;
 typedef struct HandGadgetDefinition {
-    u8 pad00[0x10];
+    u8 pad00[16];
     s32 oclass;
-    u8 pad14[0x38];
+    u8 pad14[56];
 } HandGadgetDefinition;
 typedef struct HandGadgetManipulator {
     u8 pad0;
     u8 active;
-    u8 pad2[0x1E];
+    u8 pad2[30];
     float rotation_x;
     float rotation_y;
     float rotation_z;
@@ -7115,7 +7117,7 @@ s32 LoadHandGadget(HandGadgetState *hand) {
             *((void **)moby->pvars) = hand;
             (*(void **)&moby->update) = update_menu_preview_class_pose;
             moby->flags = 4;
-            if (loaded_gadget == 0x12) {
+            if (loaded_gadget == 18) {
                 AttachManipulator_r(hand->source_moby_address, 0, &class_pose_manipulator_r);
                 class_pose_manipulator_r.rotation_x = 0;
                 class_pose_manipulator_r.rotation_y = 0;
@@ -7158,8 +7160,8 @@ s32 LoadHandGadget(HandGadgetState *hand) {
                 *((void **)moby->pvars) = hand;
                 (*(void **)&moby->update) = update_menu_preview_pose_and_attachments;
                 moby->flags = 4;
-                AttachManipulator_r(hand->source_moby_address, 0x16, &first_attachment_manipulator_r);
-                AttachManipulator_r(hand->source_moby_address, 0x17, &second_attachment_manipulator_r);
+                AttachManipulator_r(hand->source_moby_address, 22, &first_attachment_manipulator_r);
+                AttachManipulator_r(hand->source_moby_address, 23, &second_attachment_manipulator_r);
                 second_attachment_manipulator_r.rotation_z =
                     (first_attachment_manipulator_r.rotation_z =
                          (second_attachment_manipulator_r.rotation_y =
@@ -7203,7 +7205,7 @@ s32 LoadHandGadget(HandGadgetState *hand) {
     }
     moby = hand->class_0197_moby;
     previous_class_0197 = (moby != 0) ? (moby->oclass) : (-1);
-    requested_class = (item_available_r[0x23]) ? (0x197) : (-1);
+    requested_class = (item_available_r[0x23]) ? (407) : (-1);
     if (previous_class_0197 != requested_class) {
         moby = delete_moby_r2(moby);
         if (requested_class != (-1)) {
@@ -7218,7 +7220,7 @@ s32 LoadHandGadget(HandGadgetState *hand) {
     }
     moby = hand->class_0266_moby;
     previous_class_0266 = (moby != 0) ? (moby->oclass) : (-1);
-    requested_class = (item_available_r[0x21]) ? (0x266) : (-1);
+    requested_class = (item_available_r[0x21]) ? (614) : (-1);
     if (previous_class_0266 != requested_class) {
         moby = delete_moby_r2(moby);
         if (requested_class != (-1)) {
@@ -7233,7 +7235,7 @@ s32 LoadHandGadget(HandGadgetState *hand) {
     }
     moby = hand->class_026a_moby;
     previous_class = (moby != 0) ? (moby->oclass) : (-1);
-    requested_class = (item_available_r[0x22]) ? (0x26A) : (-1);
+    requested_class = (item_available_r[0x22]) ? (618) : (-1);
     if (previous_class != requested_class) {
         moby = delete_moby_r2(moby);
         if (requested_class != (-1)) {
@@ -7252,7 +7254,7 @@ s32 LoadHandGadget(HandGadgetState *hand) {
     do {
         moby = *ammo_moby_slot;
         previous_class = (moby != 0) ? (moby->oclass) : (-1);
-        requested_class = (slot_index < g_hero_r.ammo_capacity) ? (0x1DF) : (-1);
+        requested_class = (slot_index < g_hero_r.ammo_capacity) ? (479) : (-1);
         if (previous_class != requested_class) {
             moby = delete_moby_r2(moby);
             if (requested_class != (-1)) {
@@ -7273,7 +7275,7 @@ s32 LoadHandGadget(HandGadgetState *hand) {
         ammo_moby_slot++;
         ammo_offset++;
     } while (slot_index < 8);
-    if (((loaded_gadget != D_001D5F70_255F8.current_gadget) && (loaded_gadget > 0)) && (loaded_gadget < 0x24)) {
+    if (((loaded_gadget != D_001D5F70_255F8.current_gadget) && (loaded_gadget > 0)) && (loaded_gadget < 36)) {
         D_001D5F70_255F8.current_gadget = loaded_gadget;
         clear_preview_animation_queue();
         queue_preview_animation(
@@ -7290,7 +7292,7 @@ s32 LoadHandGadget(HandGadgetState *hand) {
                                     2, 0, loaded_gadget, 1, -1, 0, -1, 0, -1, 0, 0, 0);
         }
     }
-    for (slot_index = 0; slot_index < 0x18; slot_index++) {
+    for (slot_index = 0; slot_index < 24; slot_index++) {
         if (hand->timers[slot_index] != 0) {
             hand->timers[slot_index]--;
         }
@@ -7313,32 +7315,32 @@ extern char item_info_table_a[] __asm__("D_001864D0");
 
 /* The pause-screen mobys these updates drive. */
 typedef struct {
-    char pad00[0x10];
+    char pad00[16];
     float pos[4]; /* 0x10 */
     char pad20[4];
     int sound; /* 0x24 */
-    char pad28[0x28];
+    char pad28[40];
     int x50; /* 0x50 */
     int x54; /* 0x54 */
-    char pad58[0x10];
+    char pad58[16];
     char *x68; /* 0x68 */
     char *x6C; /* 0x6C */
     char pad70[8];
     char **cls; /* 0x78 */
-    char pad7C[0x2A];
+    char pad7C[42];
     short oclass; /* 0xA6 */
-    char padA8[0x18];
+    char padA8[24];
     float mtx[16]; /* 0xC0 */
 } PauseMoby;
 
 /* item_info_table's 0x4C-byte per-class records. */
 typedef struct {
-    char pad00[0xC];
+    char pad00[12];
     int bone; /* 0x0C */
     int cls; /* 0x10 */
     char pad14[4];
     int still; /* 0x18 */
-    char pad1C[0x30];
+    char pad1C[48];
 } PauseClassRec;
 
 extern PauseClassRec item_info_table_r_r[] __asm__("D_001864D0");
@@ -7361,7 +7363,7 @@ void update_menu_preview_class_pose(void *arg0) {
     if ((b[0x70] & 2) && b[0x53] != 1) {
         MobyBlendAnimation(m, 1, 0, 0);
     }
-    for (i = 0; i < 0x25; i++) {
+    for (i = 0; i < 37; i++) {
         if (item_info_table_r_r[i].cls == m->oclass) {
             break;
         }
@@ -7424,21 +7426,21 @@ void update_menu_preview_animation_transform(PauseMoby *m) {
 }
 
 typedef struct {
-    char pad00[0x10];
+    char pad00[16];
     f32 pos[4];
     char pad20[4];
     s32 resource_address;
-    char pad28[0x28];
+    char pad28[40];
     s32 binding_state;
     s32 binding_blend_word;
-    char pad58[0x10];
+    char pad58[16];
     char *primary_binding;
     char *secondary_binding;
     char pad70[8];
     char **vars;
-    char pad7C[0x2A];
+    char pad7C[42];
     s16 oclass;
-    char padA8[0x18];
+    char padA8[24];
     f32 basis[12];
     f32 cached_vector[4];
 } PauseMoby_260A8;
@@ -7481,13 +7483,13 @@ void update_menu_preview_pose_and_attachments(void *preview) {
         moby->secondary_binding = item_info_table_a;
     }
     if (first_attachment_active) {
-        AttachManipulator(source_moby_address, 0x17, second_attachment_manipulator);
+        AttachManipulator(source_moby_address, 23, second_attachment_manipulator);
         *(int *)(second_attachment_manipulator + 0x20) = 0;
         *(int *)(second_attachment_manipulator + 0x24) = 0;
         *(int *)(second_attachment_manipulator + 0x28) = 0;
     }
     if (second_attachment_active) {
-        AttachManipulator(source_moby_address, 0x16, first_attachment_manipulator);
+        AttachManipulator(source_moby_address, 22, first_attachment_manipulator);
         *(int *)(first_attachment_manipulator + 0x20) = 0;
         *(int *)(first_attachment_manipulator + 0x24) = 0;
         *(int *)(first_attachment_manipulator + 0x28) = 0;
@@ -7539,7 +7541,7 @@ void update_menu_preview_class_transform(PauseMoby *m) {
 
     advance_moby_animation(m);
     refresh_moby_spatial_bounds(m);
-    build_moby_bone_transform(id, m->oclass == 0x197 ? 0x1E : 0x1D, mtx);
+    build_moby_bone_transform(id, m->oclass == 407 ? 30 : 29, mtx);
     qcopy(m->pos, &mtx[12]);
     copy_matrix3x4(m->mtx, mtx);
     normalize_vector_triplet(m->mtx);
@@ -7548,26 +7550,26 @@ void update_menu_preview_class_transform(PauseMoby *m) {
 
 struct AmmoPreviewMoby;
 struct AmmoPreviewOwner {
-    u8 pad00[0x44];
+    u8 pad00[68];
     struct AmmoPreviewMoby *source_moby;
 };
 struct AmmoPreviewVars {
     struct AmmoPreviewOwner *owner;
 };
 struct AmmoPreviewResource {
-    u8 pad00[0x24];
+    u8 pad00[36];
     f32 scale;
 };
 struct AmmoPreviewMoby {
-    u8 pad00[0x10];
+    u8 pad00[16];
     f32 position[4];
     u8 pad20[4];
     struct AmmoPreviewResource *resource;
     u8 pad28[4];
     f32 scale;
-    u8 pad30[0x48];
+    u8 pad30[72];
     struct AmmoPreviewVars *preview_vars;
-    u8 pad7C[0x40];
+    u8 pad7C[64];
     u8 slot;
     u8 padBD[3];
     f32 basis[12];
@@ -7650,19 +7652,19 @@ extern unsigned char resident_class_slot_by_id[] NOT_SDA;
 void *create_menu_preview_moby(int arg0) {
     char *o;
 
-    if (resident_class_slot_by_id[arg0] == 0xFF) {
+    if (resident_class_slot_by_id[arg0] == 255) {
         return 0;
     }
     o = (char *)CreateMoby(arg0);
     if (o != 0) {
-        ((struct Moby *)o)->update_dist = 0xFF;
-        ((struct Moby *)o)->draw_dist = 0xFF;
+        ((struct Moby *)o)->update_dist = 255;
+        ((struct Moby *)o)->draw_dist = 255;
         ((struct Moby *)o)->state = 0;
         ((struct Moby *)o)->visible = 1;
         refresh_moby_spatial_bounds(o);
-        pack_render_command_fields(o, 0x202020, 0xE, 0xE, 0);
+        pack_render_command_fields(o, 0x202020, 14, 14, 0);
         if (*(unsigned char *)(*(int *)&((struct Moby *)o)->pclass + 6) != 0) {
-            ((struct Moby *)o)->unk73 = 0x18;
+            ((struct Moby *)o)->unk73 = 24;
         }
     }
     return o;
@@ -7698,7 +7700,7 @@ int HelperMobyMenu_Init(MenuScreen *h) {
     int *v;
     int r;
 
-    m = (struct Moby *)create_menu_preview_moby(0x7A5);
+    m = (struct Moby *)create_menu_preview_moby(1957);
     h->data.raw.unk34 = 0;
     if (m != 0) {
         h->data.raw.slots[0] = (s32)m;
@@ -7730,11 +7732,11 @@ typedef struct MusicStreamChannel {
     s16 volume; /* 0x06 */
     s16 flags; /* 0x08 */
     u16 state; /* 0x0A: unsigned, read with lhu */
-    u8 pad_0C[0x10];
+    u8 pad_0C[16];
 } MusicStreamChannel;
 
 typedef struct MusicStreamState {
-    u8 pad_00[0x50];
+    u8 pad_00[80];
     MusicStreamChannel secondary; /* 0x50 */
 } MusicStreamState;
 
@@ -7750,7 +7752,7 @@ int leave_streamed_moby_screen(void *arg0) {
     MusicStreamState *music;
     s32 remaining;
 
-    for (remaining = 0x17; remaining >= 0; remaining--) {
+    for (remaining = 23; remaining >= 0; remaining--) {
         *slot = delete_moby(*slot);
         slot++;
     }
@@ -7766,7 +7768,7 @@ int leave_streamed_moby_screen(void *arg0) {
    yet), carried to PAL's names by OpenRAC's tools/port.py. Never compared with retail's bytes here. */
 
 typedef struct {
-    u8 pad_0[0x20];
+    u8 pad_0[32];
     u8 moby_state;
     u8 pad_21[0x52 - 0x21];
     u8 primary_animation;
@@ -7777,7 +7779,7 @@ typedef struct {
     u8 animation_frame_counter;
 } StreamedAnimationMoby;
 typedef struct {
-    u8 pad_0[0x48];
+    u8 pad_0[72];
     u8 *animation_tables[4];
 } StreamedClassResource;
 typedef struct {
@@ -7785,7 +7787,7 @@ typedef struct {
     s32 reserved4;
 } AnimationTableHeader;
 typedef struct {
-    u8 pad_0[0x34];
+    u8 pad_0[52];
     s32 state;
     s32 pad_38;
     u8 *buffer;
@@ -7871,10 +7873,10 @@ s32 update_streamed_moby_animation(MobyAnimationStream *stream) {
                         queued_dialogue_id[0] = animation_index * 6 + dialogue_column + 60000;
                     }
                     moby->animation_frame_counter++;
-                    if (moby->animation_frame_counter > scale_game_frame_count(0x78)) {
-                        moby->animation_frame_counter = scale_game_frame_count(0x78);
+                    if (moby->animation_frame_counter > scale_game_frame_count(120)) {
+                        moby->animation_frame_counter = scale_game_frame_count(120);
                     }
-                    if (moby->animation_frame_counter < scale_game_frame_count(0x78)) {
+                    if (moby->animation_frame_counter < scale_game_frame_count(120)) {
                         return 0;
                     }
                     if (dialogue_playback_phase[0] != 3) {
@@ -7882,7 +7884,7 @@ s32 update_streamed_moby_animation(MobyAnimationStream *stream) {
                     }
                     moby->animation_frame_counter = 0;
                     moby->moby_state++;
-                    MobyBlendAnimation(moby, animation_index + 1, 0, scale_game_frame_count(0x18));
+                    MobyBlendAnimation(moby, animation_index + 1, 0, scale_game_frame_count(24));
                     break;
                 case 1:
                 case 3:
@@ -7898,16 +7900,16 @@ s32 update_streamed_moby_animation(MobyAnimationStream *stream) {
                             moby->moby_state = 6;
                         }
                         moby->animation_frame_counter = 0;
-                        MobyBlendAnimation(moby, 0, 0, scale_game_frame_count(0x18));
+                        MobyBlendAnimation(moby, 0, 0, scale_game_frame_count(24));
                         break;
                     }
                     break;
                 case 6:
                     moby->animation_frame_counter++;
-                    if (moby->animation_frame_counter > scale_game_frame_count(0xF0)) {
-                        moby->animation_frame_counter = scale_game_frame_count(0xF0);
+                    if (moby->animation_frame_counter > scale_game_frame_count(240)) {
+                        moby->animation_frame_counter = scale_game_frame_count(240);
                     }
-                    if (moby->animation_frame_counter < scale_game_frame_count(0xF0)) {
+                    if (moby->animation_frame_counter < scale_game_frame_count(240)) {
                         return 0;
                     }
                     if (D_0015EF20 == 0) {
@@ -7926,7 +7928,7 @@ s32 update_streamed_moby_animation(MobyAnimationStream *stream) {
 /* Draws the 24 moby lists held at arg0+0x44. Returns 4. */
 int draw_moby_entries_from_object(void *arg0) {
     int *p = (int *)((char *)arg0 + 0x44);
-    int i = 0x17;
+    int i = 23;
     do {
         if (*p != 0) {
             DrawMobyList(*p, 1);
@@ -8108,11 +8110,11 @@ extern struct Hdr16_1CE60 cd_read_state_q[] __asm__("D_001517D0");
 extern Rec38_q current_preview_animation_request[];
 extern int preview_animation_request_count MACRO_ADDR;
 typedef struct {
-    u8 pad0[0x48];
+    u8 pad0[72];
     int anim[1];
 } Cls_q;
 typedef struct {
-    u8 pad0[0x18];
+    u8 pad0[24];
     struct {
         int a;
         int b;
@@ -8188,7 +8190,7 @@ int func_00227100_r(char *moby, char *m1, char *m2, char **o0, char **o1, char *
                 }
                 mark_menu_stream_buffer_read_active(buf);
                 menu_system_q[0].pending_buffer = menu_system_q[0].read_buffer_index + 1;
-                ld[menu_system_q[0].read_buffer_index] = 0xFF;
+                ld[menu_system_q[0].read_buffer_index] = 255;
                 preview_animation_requests_q[0].unk00 = 1;
                 (*(s32 *)&menu_system_q[0].pad_14C) = preview_animation_requests_q[0].arg[0];
             }
@@ -8243,7 +8245,7 @@ int func_00227100_r(char *moby, char *m1, char *m2, char **o0, char **o1, char *
                     p = *o0;
                     qcopy(p + 0x10, moby + 0x10);
                     qcopy(p + 0x40, moby + 0x40);
-                    if (*(short *)(p + 0xA6) == 0x4A) {
+                    if (*(short *)(p + 0xA6) == 74) {
                         *(float *)(p + 0x2C) = *(float *)(p + 0x2C) * 3.0f;
                     }
                     refresh_moby_spatial_bounds(*o0);
@@ -8258,7 +8260,7 @@ int func_00227100_r(char *moby, char *m1, char *m2, char **o0, char **o1, char *
                     p = *o1;
                     qcopy(p + 0x10, moby + 0x10);
                     qcopy(p + 0x40, moby + 0x40);
-                    if (*(short *)(p + 0xA6) == 0x4A) {
+                    if (*(short *)(p + 0xA6) == 74) {
                         *(float *)(p + 0x2C) = *(float *)(p + 0x2C) * 3.0f;
                     }
                     refresh_moby_spatial_bounds(*o1);
@@ -8273,7 +8275,7 @@ int func_00227100_r(char *moby, char *m1, char *m2, char **o0, char **o1, char *
                     p = *o2;
                     qcopy(p + 0x10, moby + 0x10);
                     qcopy(p + 0x40, moby + 0x40);
-                    if (*(short *)(p + 0xA6) == 0x4A) {
+                    if (*(short *)(p + 0xA6) == 74) {
                         *(float *)(p + 0x2C) = *(float *)(p + 0x2C) * 3.0f;
                     }
                     refresh_moby_spatial_bounds(*o2);
@@ -8360,7 +8362,7 @@ void pack_image_descriptor(void *arg0, char *src) {
     w0 >>= 1;
     *(short *)(d + 8) = w0;
     w1 = *(int *)(src + 0x24);
-    *(short *)(d + 0x10) = 0x10;
+    *(short *)(d + 0x10) = 16;
     w1 >>= 1;
     *(short *)(d + 0x12) = 0;
     *(short *)(d + 0xA) = w1;
@@ -8463,7 +8465,7 @@ void load_preview_resource_bindings(s32 first_resource, s32 resource_count) {
             binding += 1;
             resource_id = *((s32 *)(preview_resource_ids + resource_offset));
             resource_offset += 4;
-            compressed_size = stash_get_reserved_qwords(resource_id) * 0x10;
+            compressed_size = stash_get_reserved_qwords(resource_id) * 16;
             buffer_offset = (resource_index + buffer_skip) * 4;
             resource_index += 1;
             buffer_address = *((s32 *)((u8 *)D_001D5F70_27A70.unkB0 + buffer_offset));
@@ -8496,7 +8498,7 @@ void prepare_save_game(int arg0, int arg1) {
     b->xC8 = 0;
     if (b->err < 0) {
         b->errCard = 0;
-        b->err = 0x13;
+        b->err = 19;
     }
 }
 
@@ -8519,7 +8521,7 @@ void start_memory_card_save(int arg0, int arg1) {
         b->padF4 = arg0;
         if (b->err < 0) {
             b->errCard = 0;
-            b->err = 0x13;
+            b->err = 19;
         }
     }
 }
@@ -8563,35 +8565,35 @@ void load_level_zero_preserving_progress(s32 slot) {
     s32 i;
     s32 j;
 
-    copy_memory_aligned((void *)0x70000000, gold_weapon_purchased_r, 0x28);
-    copy_memory_aligned((void *)0x70000030, item_available_r, 0x25);
-    copy_memory_aligned((void *)0x70000060, weapon_ammo_counts_r, 0x94);
-    copy_memory_aligned((void *)0x70000100, gold_bolts_collected_r, 0x50);
-    copy_memory_aligned((void *)0x70000150, pause_iop_sprite_lists_r, 0x20);
-    copy_memory_aligned((void *)0x70000170, vendor_stock, 0xC);
-    copy_memory_aligned((void *)0x70000180, gSkillPoints_r, 0x20);
-    copy_memory_aligned((void *)0x700001A0, gCheats_r, 0xC);
-    copy_memory_aligned((void *)0x700001B0, selector_available_r, 0xC);
+    copy_memory_aligned((void *)0x70000000, gold_weapon_purchased_r, 40);
+    copy_memory_aligned((void *)0x70000030, item_available_r, 37);
+    copy_memory_aligned((void *)0x70000060, weapon_ammo_counts_r, 148);
+    copy_memory_aligned((void *)0x70000100, gold_bolts_collected_r, 80);
+    copy_memory_aligned((void *)0x70000150, pause_iop_sprite_lists_r, 32);
+    copy_memory_aligned((void *)0x70000170, vendor_stock, 12);
+    copy_memory_aligned((void *)0x70000180, gSkillPoints_r, 32);
+    copy_memory_aligned((void *)0x700001A0, gCheats_r, 12);
+    copy_memory_aligned((void *)0x700001B0, selector_available_r, 12);
     saved = gBolts_r;
     count = D_0015EF20_27DB0;
     flag4 = gSpecialItems_r[4] != 0;
     flag5 = gSpecialItems_r[5] != 0;
     bytes = (u8 *)0x70000030;
     load_and_initialize_level_chunk();
-    copy_memory_aligned(gold_weapon_purchased_r, (void *)0x70000000, 0x28);
+    copy_memory_aligned(gold_weapon_purchased_r, (void *)0x70000000, 40);
     for (j = 0; preserved_item_available_indices[j] != -1; j++) {
         item_available_r[preserved_item_available_indices[j]] = bytes[preserved_item_available_indices[j]];
     }
-    copy_memory_aligned(weapon_ammo_counts_r, (void *)0x70000060, 0x94);
-    copy_memory_aligned(gold_bolts_collected_r, (void *)0x70000100, 0x50);
+    copy_memory_aligned(weapon_ammo_counts_r, (void *)0x70000060, 148);
+    copy_memory_aligned(gold_bolts_collected_r, (void *)0x70000100, 80);
     for (i = 0; i < 8; i++) {
         s32 item = items[i];
         pause_iop_sprite_lists_r[i] = item_available_r[item] ? item : 0;
     }
-    copy_memory_aligned(vendor_stock, (void *)0x70000170, 0xC);
-    copy_memory_aligned(gSkillPoints_r, (void *)0x70000180, 0x20);
-    copy_memory_aligned(gCheats_r, (void *)0x700001A0, 0xC);
-    copy_memory_aligned(selector_available_r, (void *)0x700001B0, 0xC);
+    copy_memory_aligned(vendor_stock, (void *)0x70000170, 12);
+    copy_memory_aligned(gSkillPoints_r, (void *)0x70000180, 32);
+    copy_memory_aligned(gCheats_r, (void *)0x700001A0, 12);
+    copy_memory_aligned(selector_available_r, (void *)0x700001B0, 12);
     gBolts_r = saved;
     if (flag4) {
         gSpecialItems_r[4] = 1;
@@ -8614,7 +8616,7 @@ void load_level_zero_preserving_progress(s32 slot) {
         memory_card_state_r5.xC8 = 0;
         if (memory_card_state_r5.err < 0) {
             memory_card_state_r5.errCard = 0;
-            memory_card_state_r5.err = 0x13;
+            memory_card_state_r5.err = 19;
         }
     }
 }
@@ -8671,10 +8673,10 @@ void update_skill_point_and_gold_weapon_menu_entries(void) {
     }
     {
         char *h = reward_menu_page;
-        *(int *)(h + 0x14) = a ? 0x4FD3 : 0x4FD9;
-        *(int *)(h + 0x18) = b ? 0x4FD4 : 0x4FDA;
-        *(int *)(h + 0x1C) = c ? 0x4FD7 : 0x4FDB;
-        *(int *)(h + 0x20) = c ? 0x4FD8 : 0x4FDB;
+        *(int *)(h + 0x14) = a ? TEXT_GOODIE_ART : TEXT_NEED_15_SKILL_POINTS;
+        *(int *)(h + 0x18) = b ? TEXT_GOODIE_EPILOGUE : TEXT_NEED_ALL_SKILL_POINTS;
+        *(int *)(h + 0x1C) = c ? TEXT_GOODIE_BEHIND_THE_SCENES : TEXT_NEED_ALL_GOLD_WEAPONS;
+        *(int *)(h + 0x20) = c ? TEXT_GOODIE_COMMERCIALS : TEXT_NEED_ALL_GOLD_WEAPONS;
     }
     if (pause_action_list_mode != 0) {
         char *g = reward_menu_items;
@@ -8689,8 +8691,8 @@ extern int scene_state_reset_buffer[];
 
 /* Clears the three scene state buffers. */
 void clear_scene_state_buffers(void) {
-    FastMemSet(scene_state_buffer_0, 0, 0xC60);
-    FastMemSet(scene_state_buffer_1, 0, 0xC60);
+    FastMemSet(scene_state_buffer_0, 0, 3168);
+    FastMemSet(scene_state_buffer_1, 0, 3168);
     FastMemSet(scene_state_reset_buffer, 0, 0x100);
 }
 
@@ -8771,10 +8773,10 @@ void *parse_typed_resource_record(char *p) {
     short v = *(short *)p;
     if (v == 0) {
         build_shadow_sphere_outline(p);
-        p += 0x20;
+        p += 32;
     } else if (v == 1) {
         build_shadow_capsule_outline(p);
-        p += 0x30;
+        p += 48;
     }
     return p;
 }
@@ -8787,7 +8789,7 @@ extern short graphics_packet_payload_words_by_slot; /* SDA, gp -0x68A0 */
    of graphics_packet_payload_words_by_slot through emit_setup_strips_of_kind. */
 void emit_selected_graphics_dma_packets(int arg0, int idx, int n) {
     g_render_packet_cursor[0] = 0x30000003;
-    g_render_packet_cursor[1] = (int)(graphics_dma_reference_records + n * 0x30);
+    g_render_packet_cursor[1] = (int)(graphics_dma_reference_records + n * 48);
     g_render_packet_cursor[2] = 0x13000000;
     g_render_packet_cursor[3] = 0x50000003;
     g_render_packet_cursor += 4;
@@ -8795,7 +8797,7 @@ void emit_selected_graphics_dma_packets(int arg0, int idx, int n) {
 }
 
 struct DisplayDims {
-    u8 pad_0[0x150];
+    u8 pad_0[336];
     s16 display_width; /* 0x150 */
     s16 display_height; /* 0x152 */
 };
@@ -8838,15 +8840,15 @@ void append_fullscreen_setup_strips(void) {
     commands = (s64 *)(base + 4);
     g_render_packet_cursor_r = (s32 *)commands;
     ((s64 *)base)[2] = 0x1000000000000001;
-    commands[1] = 0xE;
+    commands[1] = 14;
     commands[2] = 0x31001;
-    commands[3] = 0x47;
+    commands[3] = 71;
     commands[4] = 0x2400000000008001;
-    commands[5] = 0x10;
-    commands[6] = 0x146;
+    commands[5] = 16;
+    commands[6] = 326;
     commands[7] = 0x7F808080;
     commands[8] = (s64)(strip_count | 0x8000) | 0x2400000000000000;
-    commands[9] = 0x44;
+    commands[9] = 68;
     if (strip_index < strip_count) {
         bottom_y = display_height * 8 + 0x7FF0;
         top_y = 0x8000 - display_height * 8;
@@ -8873,7 +8875,7 @@ void append_fullscreen_setup_strips(void) {
 
 /* The display mode block: only the two sizes this function reads. */
 struct DisplayDims_28690 {
-    u8 pad_0[0x150];
+    u8 pad_0[336];
     s16 display_width; /* 0x150 */
     s16 display_height; /* 0x152 */
 };
@@ -8917,15 +8919,15 @@ void append_fullscreen_clear_strips(s64 color) {
     commands = (s64 *)(base + 4);
     g_render_packet_cursor_r2 = (s32 *)commands;
     ((s64 *)base)[2] = 0x1000000000000001;
-    commands[1] = 0xE;
+    commands[1] = 14;
     commands[2] = 0x3D801;
-    commands[3] = 0x47;
+    commands[3] = 71;
     commands[4] = 0x2400000000000001;
-    commands[5] = 0x10;
-    commands[6] = 0x146;
+    commands[5] = 16;
+    commands[6] = 326;
     commands[7] = color;
     commands[8] = (s64)(strip_count | 0x8000) | 0x2400000000000000;
-    commands[9] = 0x44;
+    commands[9] = 68;
     if (strip_index < strip_count) {
         bottom_y = display_height * 8 + 0x7FF0;
         top_y = 0x8000 - display_height * 8;
@@ -8999,7 +9001,7 @@ void submit_graphics_setup_command_stream(u8 *command_stream) {
     second_vector[1] = first_vector[1] = second_vector[0] = first_vector[0] = 0.0f;
     g_render_packet_cursor_r3 += 16;
     while (record->command_count != 0) {
-        command_stream += 0x20;
+        command_stream += 32;
         *(u128 *)direction = record->direction;
         prepare_scaled_direction_and_perpendicular_r(direction, 1000.0f);
         first_vector[2] = record->first_depth;

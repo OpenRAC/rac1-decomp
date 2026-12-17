@@ -27,7 +27,7 @@ int draw_hud_text_panel(char *e) {
     if (hud_text_panel_string[0] >= 2) {
         do {
             i++;
-        } while (hud_text_panel_string[i] >= 2 && i < 0x80);
+        } while (hud_text_panel_string[i] >= 2 && i < 128);
     }
     if (hud_text_panel_string[i] == 1) {
         hud_text_panel_string[i] = 0;
@@ -42,13 +42,13 @@ int draw_hud_text_panel(char *e) {
             left = l1;
             width = w1;
         }
-        draw_hud_sprite(GetIconFrame(0x7580, 0), left + 0x20, y, width, 0x36, alpha);
+        draw_hud_sprite(GetIconFrame(0x7580, 0), left + 0x20, y, width, 54, alpha);
         c = color;
-        draw_hud_sprite(GetIconFrame(0x7580, 1), left, y, 0x20, 0x36, alpha);
+        draw_hud_sprite(GetIconFrame(0x7580, 1), left, y, 32, 54, alpha);
         tex = GetIconFrame(0x7580, 1);
         {
             int t = width + 0x20;
-            draw_hud_sprite_flipped(tex, left + t, y, 0x20, 0x36, alpha);
+            draw_hud_sprite_flipped(tex, left + t, y, 32, 54, alpha);
         }
         FontPrintCenter(0x100, text_y, c, hud_text_panel_string, -1);
         FontPrintCenter(0x100, y + 0x1b, c, &hud_text_panel_string[1] + i, -1);
@@ -56,17 +56,17 @@ int draw_hud_text_panel(char *e) {
         int w, x;
         w = measure_text_width_regular((const char *)hud_text_panel_string, -1);
         x = 0xe0 - (w >> 1);
-        draw_hud_sprite(GetIconFrame(0x7580, 1), x, y, 0x20, 0x20, alpha);
-        draw_hud_sprite(GetIconFrame(0x7580, 0), x + 0x20, y, w, 0x20, alpha);
+        draw_hud_sprite(GetIconFrame(0x7580, 1), x, y, 32, 32, alpha);
+        draw_hud_sprite(GetIconFrame(0x7580, 0), x + 0x20, y, w, 32, alpha);
         tex = GetIconFrame(0x7580, 1);
         {
             int t = w + 0x20;
-            draw_hud_sprite_flipped(tex, x + t, y, 0x20, 0x20, alpha);
+            draw_hud_sprite_flipped(tex, x + t, y, 32, 32, alpha);
         }
         FontPrintCenter(0x100, text_y, color, hud_text_panel_string, -1);
     }
     level = g_current_level_index;
-    if (level == 5 || level == 0x10) {
+    if (level == 5 || level == 16) {
         typedef unsigned int quadword __attribute__((mode(TI), aligned(16)));
         *(quadword *)&points[0] = 0;
         *(quadword *)&points[1] = 0;

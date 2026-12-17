@@ -27,7 +27,7 @@ struct __sbuf {
     int _size;
 };
 struct _reent {
-    char _pad[0x38];
+    char _pad[56];
     int __sdidinit;             /* 0x38 */
 };
 typedef struct {

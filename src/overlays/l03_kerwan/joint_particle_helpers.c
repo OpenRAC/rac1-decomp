@@ -13,9 +13,9 @@ extern void spawn_effect_particle_with_target_scalar_v(void *, void *, int, int,
 extern int g_current_level_index MACRO_ADDR;
 extern float g_frame_time MACRO_ADDR;
 typedef struct {
-    char pad0[0x44];
+    char pad0[68];
     short n;
-    char pad1[0x132];
+    char pad1[306];
     char *m[1];
 } G_2DC848;
 extern G_2DC848 kerwan_cutscene_state;

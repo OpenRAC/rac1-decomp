@@ -14,7 +14,7 @@ void follow_camera_apply_overrides(O_y *o) {
     u8 *e;
 
     s = (S220_y *)((u8 *)o->m + 0x220);
-    if (hero74.unk2284 == 0xD && s->i10 != 0x14D) {
+    if (hero74.unk2284 == 13 && s->i10 != 333) {
         f = FastAddRots(hero74.ledge_normal_yaw, 3.14159265f);
         v[0] = FastCos(f);
         v[1] = FastSin(f);
@@ -39,7 +39,7 @@ void follow_camera_apply_overrides(O_y *o) {
             }
         }
     }
-    if (hero74.state.control_mode == 0x10)
+    if (hero74.state.control_mode == 16)
         o->m->fF0 = 0.25f;
     if (hero74.vehicle_mode == 1) {
         if (s->i0 == 0) {
@@ -139,21 +139,21 @@ void follow_camera_apply_overrides(O_y *o) {
             c = 1.0f;
         c = 1.0f - c;
         if (c < g54)
-            m->h12 = scale_ticks(0x20);
+            m->h12 = scale_ticks(32);
     }
     if (m->h12 != 0) {
         if (FastDecTimer(&m->h12))
-            m->h14 = scale_ticks(0x2D);
+            m->h14 = scale_ticks(45);
         follow_camera_start_slide();
         k = ++m->h16;
-        if (scale_ticks(0x1E) < k)
-            m->h16 = scale_ticks(0x1E);
-        f = IntToFloat(m->h16) / IntToFloat(scale_ticks(0x1E));
+        if (scale_ticks(30) < k)
+            m->h16 = scale_ticks(30);
+        f = IntToFloat(m->h16) / IntToFloat(scale_ticks(30));
         follow_camera_set_lateral_spring((g58 - 0.015f) * f + 0.015f, 0.2f);
         g40 = 0.0f;
     } else if (m->h14 != 0) {
         FastDecTimer(&m->h14);
-        f = IntToFloat(m->h14) / IntToFloat(scale_ticks(0x2D));
+        f = IntToFloat(m->h14) / IntToFloat(scale_ticks(45));
         f *= -0.7f;
         f += 0.7f;
         g40 = f;

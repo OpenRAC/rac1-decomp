@@ -25,7 +25,7 @@ typedef struct {
 typedef struct {
     char pad[8];
     short n;
-    char pad2[0x12];
+    char pad2[18];
     E *list;
 } Sky;
 extern Sky *D_sky __asm__("D_L00_001605DC") MACRO_ADDR;
@@ -45,22 +45,22 @@ void sky_particles_init(int a, int b) {
             e->hC = func_001160D8() >> 16;
             h[1] = func_001160D8() >> 16;
             e->b2 = 1;
-            e->b3 = 0x48;
+            e->b3 = 72;
             e->f1C = 0.16f;
         } else {
             e->b0 = 1;
             e->hC = random_integer_below(0x100);
             e->b2 = (func_001160D8() >> 16) & 1;
-            e->b3 = 0x48;
+            e->b3 = 72;
             e->f8 = random_angle_radians();
-            e->f1C = IntToFloat(random_integer_below(0x30) + 0x20) * 0.00390625f;
+            e->f1C = IntToFloat(random_integer_below(48) + 0x20) * 0.00390625f;
             x = random_angle_radians();
             y = random_angle_radians();
             e->f10 = FastCos(x) * FastSin(y) * 50.0f;
             e->f14 = FastSin(x) * FastSin(y) * 50.0f;
             e->f18 = FastCos(y) * FastCos(y) * 36.0f + 16.0f;
-            t = random_integer_below(0x18);
-            u = random_integer_below(0x20) << 24;
+            t = random_integer_below(24);
+            u = random_integer_below(32) << 24;
             if ((func_001160D8() >> 16) & 1) {
                 c = t << 16;
                 c += 0x30505050;
@@ -187,7 +187,7 @@ typedef struct {
     s16 s4;
     u8 pad6[2];
     s16 count;
-    u8 padA[0x12];
+    u8 padA[18];
     SkyStar *stars;
 } SkyData;
 #define SKY ((SkyData *)D_L00_001605DC)
@@ -206,32 +206,32 @@ void draw_four_sky_shells_with_animated_particles(void) {
         SKY->count = 0x100;
         for (i = 0; i < SKY->count; i++) {
             s = &SKY->stars[i];
-            if (i >= 0xF6) {
+            if (i >= 246) {
                 u16 *h;
                 s->type = 0;
                 h = &s->c.h.a;
                 h[0] = func_001160D8() >> 16;
                 h[1] = func_001160D8() >> 16;
                 s->b2 = 3;
-                s->b3 = 0x48;
+                s->b3 = 72;
                 s->f1C = 0.16f;
             } else {
                 s->type = 3;
                 s->c.h.a = random_integer_below(0x100);
                 {
                     int q = func_001160D8() >> 16;
-                    s->b3 = 0x48;
+                    s->b3 = 72;
                     s->b2 = (q & 1) + 2;
                 }
                 s->f8 = random_angle_radians();
-                s->f1C = IntToFloat(random_integer_below(0x30) + 0x20) * (1.0f / 256.0f);
+                s->f1C = IntToFloat(random_integer_below(48) + 0x20) * (1.0f / 256.0f);
                 a = random_angle_radians();
                 b = random_angle_radians();
                 s->x = FastCos(a) * FastSin(b) * 50.0f;
                 s->y = FastSin(a) * FastSin(b) * 50.0f;
                 s->z = FastCos(b) * FastCos(b) * 36.0f + 16.0f;
-                t16 = random_integer_below(0x18);
-                t18 = random_integer_below(0x20) << 24;
+                t16 = random_integer_below(24);
+                t18 = random_integer_below(32) << 24;
                 {
                     u32 u, w;
                     if ((func_001160D8() >> 16) & 1) {
@@ -331,7 +331,7 @@ void draw_sky_shells_with_particles_and_modulo_50000_rotation(void) {
     set_identity_matrix(sky_shell_matrix);
     SkyDrawShell(0);
     if (*(short *)(sky_data + 8) == 0)
-        sky_particles_init(0x78, 8);
+        sky_particles_init(120, 8);
     sky_particles_update();
     SkySpriteProc();
     VU1_addGSregister(0x42, (0x8000L << 24) | 0x44);
@@ -406,20 +406,20 @@ void draw_three_sky_shells_with_three_particle_types(void) {
         sky_data_r->count = 0x100;
         for (i = 0; i < sky_data_r->count; i++) {
             p = &sky_data_r->parts[i];
-            if (i >= 0xF0) {
+            if (i >= 240) {
                 p->type = 0;
                 q = &p->u;
                 q->h.h0 = func_001160D8() >> 16;
                 q->h.h2 = func_001160D8() >> 16;
-                p->b3 = 0x48;
+                p->b3 = 72;
                 p->b2 = 1;
                 p->f1C = 0.18f;
                 p->col = (((u32 *)&sky_star_colors))[(func_001160D8() >> 16) & 3];
-            } else if (i >= 0xEA) {
+            } else if (i >= 234) {
                 r = i - 0xEA;
                 p->b2 = 2;
                 k = r >> 1;
-                p->b3 = 0x48;
+                p->b3 = 72;
                 j = r & 1;
                 p->f8 = random_angle_radians();
                 p->type = 2;
@@ -435,22 +435,22 @@ void draw_three_sky_shells_with_three_particle_types(void) {
                 {
                     PU *qq = &p->u;
                     qq->c.c1 = j;
-                    qq->c.c2 = j * 0x18;
+                    qq->c.c2 = j * 24;
                 }
             } else {
                 p->type = 3;
                 p->u.h.h0 = random_integer_below(0x100);
                 p->b2 = (func_001160D8() >> 16) & 1;
-                p->b3 = 0x48;
+                p->b3 = 72;
                 p->f8 = random_angle_radians();
-                p->f1C = IntToFloat(random_integer_below(0x30) + 0x20) * 0.00390625f;
+                p->f1C = IntToFloat(random_integer_below(48) + 0x20) * 0.00390625f;
                 a = random_angle_radians();
                 b = random_angle_radians();
                 p->f10 = FastCos(a) * FastSin(b) * 50.0f;
                 p->f14 = FastSin(a) * FastSin(b) * 50.0f;
                 p->f18 = FastCos(b) * 50.0f;
-                r1 = random_integer_below(0x18) + 8;
-                r2 = random_integer_below(0x20) << 24;
+                r1 = random_integer_below(24) + 8;
+                r2 = random_integer_below(32) << 24;
                 if ((func_001160D8() >> 16) & 1) {
                     {
                         u32 t = (r1 << 16) + 0x30505050;
@@ -484,12 +484,12 @@ void draw_three_sky_shells_with_three_particle_types(void) {
             }
         } else if (p2->type == 2) {
             q2 = &p2->u;
-            q2->c.c2 = (q2->c.c2 + 1) % 0x30;
+            q2->c.c2 = (q2->c.c2 + 1) % 48;
             if (q2->c.c2 == 0) {
                 p2->f8 = IntToFloat((q2->c.c1 << 5) + ((func_001160D8() >> 16) & 0xF) - 8) * 0.024543693f;
             }
             k2 = q2->c.c2 * 4;
-            if (k2 > 0x60)
+            if (k2 > 96)
                 k2 = 0xC0 - k2;
             {
                 s32 rr = func_001160D8() >> 16;
@@ -528,7 +528,7 @@ void draw_three_sky_shells_with_particles_and_modulo_50000_rotation(void) {
     set_identity_matrix(sky_shell_matrix);
     SkyDrawShell(0);
     if (*(short *)(sky_data + 8) == 0)
-        sky_particles_init(0x78, 8);
+        sky_particles_init(120, 8);
     sky_particles_update();
     SkySpriteProc();
     VU1_addGSregister(0x42, (0x8000L << 24) | 0x44);
@@ -652,7 +652,7 @@ void draw_three_sky_shells_with_particles(void) {
     SkyDrawShell(0);
     SkyDrawShell(1);
     if (*(short *)(sky_data + 8) == 0)
-        sky_particles_init(0x78, 8);
+        sky_particles_init(120, 8);
     sky_particles_update();
     SkySpriteProc();
     VU1_addGSregister(0x42, 0x8000000044L);
@@ -677,7 +677,7 @@ void draw_two_sky_shells_with_particles(void) {
     set_identity_matrix(sky_shell_matrix);
     SkyDrawShell(0);
     if (*(short *)(sky_data + 8) == 0)
-        sky_particles_init(0x78, 8);
+        sky_particles_init(120, 8);
     sky_particles_update();
     SkySpriteProc();
     VU1_addGSregister(0x42, 0x8000000044L);
@@ -697,14 +697,14 @@ void render_three_shell_particle_sky(void) {
         SKY->count = 0x100;
         for (i = 0; i < SKY->count; i++) {
             s = &SKY->stars[i];
-            if (i >= 0xF0) {
+            if (i >= 240) {
                 u16 *h;
                 s->type = 0;
                 h = &s->c.h.a;
                 h[0] = func_001160D8() >> 16;
                 h[1] = func_001160D8() >> 16;
                 s->b2 = 1;
-                s->b3 = 0x48;
+                s->b3 = 72;
                 s->f1C = 0.18f;
                 {
                     int k = ((func_001160D8() >> 16) & 3) * 4;
@@ -715,18 +715,18 @@ void render_three_shell_particle_sky(void) {
                 s->c.h.a = random_integer_below(0x100);
                 {
                     int q = func_001160D8() >> 16;
-                    s->b3 = 0x48;
+                    s->b3 = 72;
                     s->b2 = q & 1;
                 }
                 s->f8 = random_angle_radians();
-                s->f1C = IntToFloat(random_integer_below(0x30) + 0x20) * (1.0f / 256.0f);
+                s->f1C = IntToFloat(random_integer_below(48) + 0x20) * (1.0f / 256.0f);
                 a = random_angle_radians();
                 b = random_angle_radians();
                 s->x = FastCos(a) * FastSin(b) * 50.0f;
                 s->y = FastSin(a) * FastSin(b) * 50.0f;
                 s->z = FastCos(b) * 50.0f;
-                t16 = random_integer_below(0x18) + 8;
-                t18 = random_integer_below(0x20) << 24;
+                t16 = random_integer_below(24) + 8;
+                t18 = random_integer_below(32) << 24;
                 {
                     u32 u, w;
                     if ((func_001160D8() >> 16) & 1) {
@@ -796,7 +796,7 @@ void draw_seven_sky_shells_with_modulo_40000_and_60000_rotation(void) {
 typedef int q_28b1a0 __attribute__((mode(TI)));
 typedef struct {
     short h0, h2, h4, h6;
-    unsigned char pad[0x18];
+    unsigned char pad[24];
     unsigned char *e[1];
 } S_28b1a0;
 extern S_28b1a0 *sky_data_r3 __asm__("D_L00_001605DC") MACRO_ADDR;

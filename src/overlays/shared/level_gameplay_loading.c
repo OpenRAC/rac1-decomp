@@ -37,14 +37,14 @@
 #include "overlays/shared/help_message_removal.h"
 
 typedef struct G137C80_240398 {
-    char pad[0x12CC];
+    char pad[4812];
     struct {
         int a;
         int b;
     } e[1];
 } G137C80_240398;
 typedef struct Lvl {
-    char pad0[0x26];
+    char pad0[38];
     short f26;
 } Lvl;
 typedef struct Hdr {
@@ -101,19 +101,19 @@ char *load_level_texture_bank(char *buf, int *tbl) {
     c = ((Hdr *)buf)->c;
     do {
         if (i == 0) {
-            sceGsSetDefLoadImage(img, (depth_buffer_address[1] + tbl[0x2B]) >> 8, 1, 0x13, 0, 0, 0x40, 0x40);
+            sceGsSetDefLoadImage(img, (depth_buffer_address[1] + tbl[0x2B]) >> 8, 1, 19, 0, 0, 64, 64);
             src = buf + off;
             dst = p + 0x14430;
         } else if (i == 1) {
-            sceGsSetDefLoadImage(img, (depth_buffer_address[1] + tbl[0x2C]) >> 8, 1, 0x13, 0, 0, 0x20, 0x20);
+            sceGsSetDefLoadImage(img, (depth_buffer_address[1] + tbl[0x2C]) >> 8, 1, 19, 0, 0, 32, 32);
             src = buf + off;
             dst = p + 0x15430;
         } else if (i == 2) {
-            sceGsSetDefLoadImage(img, (depth_buffer_address[1] + tbl[0x2D]) >> 8, 1, 0, 0, 0, 0x10, 0x10);
+            sceGsSetDefLoadImage(img, (depth_buffer_address[1] + tbl[0x2D]) >> 8, 1, 0, 0, 0, 16, 16);
             dst = p + 0x30;
             src = buf + off;
         } else {
-            sceGsSetDefLoadImage(img, (depth_buffer_address[1] + tbl[0x2E]) >> 8, 1, 0, 0, 0, 0x10, 0x10);
+            sceGsSetDefLoadImage(img, (depth_buffer_address[1] + tbl[0x2E]) >> 8, 1, 0, 0, 0, 16, 16);
             src = buf + off;
             dst = buf + c + 0x30;
         }
@@ -133,7 +133,7 @@ char *load_level_texture_bank(char *buf, int *tbl) {
     FastMemCopy(buf, base + off + 0x430, 0x14000);
     buf += 0x14000;
     D_L00_0015FCE0_240398 = moby_texture_count_r;
-    if (g_class_slot_r[first_class_ids_r[((Lvl *)(level_render_state_base_r + 0x2C2))->f26]] == 0xFF) {
+    if (g_class_slot_r[first_class_ids_r[((Lvl *)(level_render_state_base_r + 0x2C2))->f26]] == 255) {
         register_moby_class(base + a, &D_L00_0015FCC0_240398 - moby_texture_count_r, &D_L00_0015FCE0_240398,
                             first_class_ids_r[((Lvl *)(level_render_state_base_r + 0x2C2))->f26]);
     }
@@ -145,7 +145,7 @@ char *load_level_texture_bank(char *buf, int *tbl) {
     FastMemCopy(buf, base + c + 0x430, 0x4000);
     buf += 0x4000;
     D_L00_0015FCE0_240398 = moby_texture_count_r;
-    if (g_class_slot_r[second_class_ids[((Lvl *)(level_render_state_base_r + 0x2C2))->f26]] == 0xFF) {
+    if (g_class_slot_r[second_class_ids[((Lvl *)(level_render_state_base_r + 0x2C2))->f26]] == 255) {
         register_moby_class(base + b, &D_L00_0015FCD0_240398 - moby_texture_count_r, &D_L00_0015FCE0_240398,
                             second_class_ids[((Lvl *)(level_render_state_base_r + 0x2C2))->f26]);
     }
@@ -314,7 +314,7 @@ typedef struct {
 typedef struct {
     char pad0[4];
     Hdr_422D8 *f4;
-    char pad8[0x10];
+    char pad8[16];
     char *f18;
 } Lvl173F00_422D8;
 typedef struct {
@@ -326,7 +326,7 @@ typedef struct {
     int f14;
 } Lvl173F40_422D8;
 typedef struct {
-    char pad0[0x23C];
+    char pad0[572];
     int f23C;
     int f240;
     int f244;
@@ -345,8 +345,8 @@ typedef struct TieMtx {
     float f2C;
     float m3[3];
     float f3C;
-    char pad40[0x100];
-    char f140[0x80];
+    char pad40[256];
+    char f140[128];
 } TieMtx;
 typedef struct TieInst {
     float f0[3];
@@ -360,7 +360,7 @@ typedef struct TieInst {
     unsigned short f1E;
 } TieInst;
 typedef struct {
-    char pad0[0x26];
+    char pad0[38];
     unsigned short f26;
     TieInst *f28;
     char pad2C[4];
@@ -391,7 +391,7 @@ typedef struct ShrubInst {
     unsigned short f1E;
 } ShrubInst;
 typedef struct {
-    char pad0[0xC];
+    char pad0[12];
     float fC;
     char pad10[6];
     unsigned short f16;
@@ -400,7 +400,7 @@ typedef struct {
     float f20;
 } ShrubClass;
 typedef struct {
-    char pad0[0x36];
+    char pad0[54];
     unsigned short f36;
     char pad38[2];
     unsigned short f3A;
@@ -409,17 +409,17 @@ typedef struct {
     char pad3E[2];
 } Tfrag;
 typedef struct {
-    char pad0[0x48];
+    char pad0[72];
     int f48;
     int f4C;
-    char pad50[0x30];
+    char pad50[48];
 } Light;
 typedef struct {
     int f0;
     int pad4[3];
 } Text;
 typedef struct {
-    char pad0[0x2C];
+    char pad0[44];
     int f2C;
 } TextHdr;
 typedef struct {
@@ -435,10 +435,10 @@ typedef struct {
 typedef struct {
     char pad0[8];
     int f8;
-    char padC[0x84];
+    char padC[132];
 } SndInst;
 typedef struct {
-    char pad0[0xD90];
+    char pad0[3472];
     int fD90;
     SndInst *fD94;
 } SndGlob;
@@ -450,7 +450,7 @@ typedef struct {
 } Spline;
 typedef struct {
     Moby *f0;
-    char pad4[0x22];
+    char pad4[34];
     short f26;
     char pad28[8];
     int f30;
@@ -628,9 +628,9 @@ char *load_level_gameplay(int arg0) {
     fast_decompress(level_root[1], hdr);
     flush_cache(0);
     FastMemSet(&g_hero, 0, 0x2310);
-    FastMemSet(gCameraLvl, 0, 0x3A0);
+    FastMemSet(gCameraLvl, 0, 928);
     FastMemSet(moby_animation_slots, 0, 0x180);
-    srand(0x4D2);
+    srand(1234);
     if (pal_mode != 0) {
         if (frame_scale == 1.0f) {
             SetUpdateModeTiming(1);
@@ -646,7 +646,7 @@ char *load_level_gameplay(int arg0) {
     coll_hit_result.f10 = 0;
     coll_hit_result.f14 = 0;
     FastMemZero16(coll_cell_grid, 0x10000);
-    FastMemZero16(coll_cell_slot_bitmap, 0x60);
+    FastMemZero16(coll_cell_slot_bitmap, 96);
     {
         int *p = (int *)((char *)hdr + hdr->f0);
         int *c;
@@ -684,7 +684,7 @@ char *load_level_gameplay(int arg0) {
         char *p = (char *)hdr + hdr->f4;
         int n = *(int *)p;
 
-        p += 0x10;
+        p += 16;
         if (n >= 12) {
             STUB_printf(too_many_moby_lights_msg);
             n = 12;
@@ -697,7 +697,7 @@ char *load_level_gameplay(int arg0) {
         char *p = (char *)hdr + hdr->f80;
 
         env_zone_count = *(int *)p;
-        p += 0x10;
+        p += 16;
         if (env_zone_count != 0) {
             Light *l;
             int i;
@@ -731,7 +731,7 @@ char *load_level_gameplay(int arg0) {
             unsigned short *q = (unsigned short *)0x70003000;
             int j;
 
-            for (j = 0; j < 0x3FF && i < tfrag_count; j++) {
+            for (j = 0; j < 1023 && i < tfrag_count; j++) {
                 *q = i;
                 q++;
                 i++;
@@ -770,7 +770,7 @@ char *load_level_gameplay(int arg0) {
         int last;
 
         level_tie_instances = (TieInst *)mem;
-        p += 0x10;
+        p += 16;
         tie_instance_count = n;
         CHECK_LEVEL_HEAP(mem, (u64)n << 5);
         mem += n << 5;
@@ -780,9 +780,9 @@ char *load_level_gameplay(int arg0) {
         mem = (char *)(((u32)mem + 0x3F) & 0xFFFFFFC0);
         level_tie_matrices = (TieMtx *)mem;
         CHECK_LEVEL_HEAP(mem, (u64)tie_instance_count * 0x1C0);
-        mem += tie_instance_count * 0x1C0;
+        mem += tie_instance_count * 448;
         if (tie_instance_count != 0) {
-            FastMemSet(level_tie_matrices, 0, tie_instance_count * 0x1C0);
+            FastMemSet(level_tie_matrices, 0, tie_instance_count * 448);
         }
         last = -1;
         tie_instances_end = level_tie_instances + tie_instance_count;
@@ -810,7 +810,7 @@ char *load_level_gameplay(int arg0) {
             qcopy(mtx->m2, p + 0x30);
             qcopy(mtx->m3, p + 0x40);
             inst->f18 = id;
-            p += 0x50;
+            p += 80;
             mtx->f3C = level_tie_classes[inst->f1A]->f40;
             transform_vector_by_basis(inst, level_tie_classes[inst->f1A]->f30, mtx);
             scale = FastVecLength(mtx);
@@ -821,10 +821,10 @@ char *load_level_gameplay(int arg0) {
             level_tie_matrices[i].fC = 1.0f / FastVecLength(&level_tie_matrices[i]);
             level_tie_matrices[i].f1C = 1.0f / FastVecLength(level_tie_matrices[i].m1);
             level_tie_matrices[i].f2C = 1.0f / FastVecLength(level_tie_matrices[i].m2);
-            copy_memory_by_alignment_v(mtx->f140, p, 0x80);
-            p += 0x80;
+            copy_memory_by_alignment_v(mtx->f140, p, 128);
+            p += 128;
             inst->f1C = *(unsigned short *)p;
-            p += 0x10;
+            p += 16;
         }
     }
     {
@@ -844,7 +844,7 @@ char *load_level_gameplay(int arg0) {
         int i;
 
         level_shrub_instances = (ShrubInst *)mem;
-        p += 0x10;
+        p += 16;
         level_shrub_count = n;
         CHECK_LEVEL_HEAP(mem, (u64)n << 5);
         mem += n << 5;
@@ -860,10 +860,10 @@ char *load_level_gameplay(int arg0) {
         }
         shrub_vertex_colors = (unsigned char *)mem;
         CHECK_LEVEL_HEAP(mem, (u64)level_shrub_count * 0x60);
-        mem += level_shrub_count * 0x60;
+        mem += level_shrub_count * 96;
         mem = (char *)(((u32)mem + 0x3F) & 0xFFFFFFC0);
         if (level_shrub_count != 0) {
-            FastMemSet(shrub_vertex_colors, 0, level_shrub_count * 0x60);
+            FastMemSet(shrub_vertex_colors, 0, level_shrub_count * 96);
         }
         last = -1;
         shrub_color_buffer_descriptor[1] = (int)shrub_vertex_colors;
@@ -901,7 +901,7 @@ char *load_level_gameplay(int arg0) {
             qcopy(mtx->m1, p + 0x20);
             qcopy(mtx->m2, p + 0x30);
             qcopy(mtx->m3, p + 0x40);
-            p += 0x50;
+            p += 80;
             mtx->f3C = shrub_class_table[cls]->f20;
             {
                 float a = (FastVecLength(mtx) + FastVecLength(mtx->m1)) * 0.5f;
@@ -932,7 +932,7 @@ char *load_level_gameplay(int arg0) {
                 mtx->fC = (b << 16) | g | r;
             }
             inst->f1C = *(unsigned short *)p;
-            p += 0x10;
+            p += 16;
             transform_vector_by_basis(inst, shrub_class_table[cls], mtx);
             scale = FastVecLength(mtx);
             scale = max_float(scale, FastVecLength(mtx->m1));
@@ -955,7 +955,7 @@ char *load_level_gameplay(int arg0) {
         int i;
 
         for (i = 0; i < level_shrub_count; i++) {
-            unsigned char *q = shrub_vertex_colors + i * 0x60;
+            unsigned char *q = shrub_vertex_colors + i * 96;
             int r = 0;
             int g = 0;
             int b = 0;
@@ -980,7 +980,7 @@ char *load_level_gameplay(int arg0) {
         int i;
 
         camera_descriptors = (Cuboid *)mem;
-        p += 0x10;
+        p += 16;
         gCameraDefCountLvl = n;
         CHECK_LEVEL_HEAP(mem, (u64)n << 5);
         mem += n << 5;
@@ -994,11 +994,11 @@ char *load_level_gameplay(int arg0) {
             camera_descriptors[i].f0 = ((float *)p)[0];
             camera_descriptors[i].f4 = ((float *)p)[1];
             camera_descriptors[i].f8 = ((float *)p)[2];
-            p += 0xC;
+            p += 12;
             camera_descriptors[i].f10 = ((float *)p)[0];
             camera_descriptors[i].f14 = ((float *)p)[1];
             camera_descriptors[i].f18 = ((float *)p)[2];
-            p += 0xC;
+            p += 12;
             camera_descriptors[i].f1C = *(int *)p;
             p += 4;
         }
@@ -1007,10 +1007,10 @@ char *load_level_gameplay(int arg0) {
         char *p = (char *)hdr + hdr->fC;
         int n = *(int *)p;
 
-        p += 0x10;
+        p += 16;
         voice_pool.fD90 = n;
         if (n != 0) {
-            int size = n * 0x90;
+            int size = n * 144;
             int i;
 
             voice_pool.fD94 = (SndInst *)mem;
@@ -1021,8 +1021,8 @@ char *load_level_gameplay(int arg0) {
             for (i = 0; i < voice_pool.fD90; i++) {
                 SndInst *e = voice_pool.fD94 + i;
 
-                copy_memory_by_alignment_v(e, p, 0x90);
-                p += 0x90;
+                copy_memory_by_alignment_v(e, p, 144);
+                p += 144;
                 resolve_lookup_record((short *)e);
             }
         } else {
@@ -1040,7 +1040,7 @@ char *load_level_gameplay(int arg0) {
         n = *(int *)p;
         p += 4;
         n2 = *(int *)p;
-        p += 0xC;
+        p += 12;
         /* Keep the retail overlay buffer in use for the vanilla arena. Expanded
          * mod streams can give larger file-order maps their own level memory. */
         if (EXPANDED_LEVEL_RAM && n > 64) {
@@ -1059,7 +1059,7 @@ char *load_level_gameplay(int arg0) {
             int bolts2;
             int b1;
             int b2;
-            unsigned char vis = 0xFE;
+            unsigned char vis = 254;
             int skip = 0;
 
             next = p + ((*(int *)p >> 2) << 2);
@@ -1081,12 +1081,12 @@ char *load_level_gameplay(int arg0) {
                 if (flags & 0x10) {
                     vis = find_or_assign_bolt_source_slot(tmp, uid);
                 } else {
-                    vis = 0xFF;
+                    vis = 255;
                 }
                 if (checkpoint_level_state_moby_flags[uid] != 0) {
                     skip = 1;
                 } else if (flags & 3) {
-                    if (mission_state[mission] == 0xFF) {
+                    if (mission_state[mission] == 255) {
                         if (flags & 2) {
                             b1 = bolts2;
                             if ((session_moby_killed[uid >> 5] >> (uid & 0x1F)) & 1) {
@@ -1144,15 +1144,15 @@ char *load_level_gameplay(int arg0) {
                 m->draw_dist = *(unsigned short *)p;
                 p += 4;
                 m->update_dist = *(unsigned char *)p;
-                p += 0xC;
+                p += 12;
                 m->pos.x = ((float *)p)[0];
                 m->pos.y = ((float *)p)[1];
                 m->pos.z = ((float *)p)[2];
-                p += 0xC;
+                p += 12;
                 m->rot.x = ((float *)p)[0];
                 m->rot.y = ((float *)p)[1];
                 m->rot.z = ((float *)p)[2];
-                p += 0xC;
+                p += 12;
                 m->group = *(unsigned char *)p;
                 p += 4;
                 a = *(int *)p;
@@ -1202,7 +1202,7 @@ char *load_level_gameplay(int arg0) {
             p = next;
         }
         level_mobys_end = moby_array_start + count;
-        level_mobys_end->state = 0xFF;
+        level_mobys_end->state = 255;
         CHECK_LEVEL_HEAP(mem, ((u64)count + (u64)n2) << 8);
         mem += (count + n2) << 8;
         l00_active_moby_pool_end = mem;
@@ -1323,7 +1323,7 @@ char *load_level_gameplay(int arg0) {
         if (size != 0) {
             FastMemCopy(base, q, size);
         }
-        FastMemSet(level_moby_groups, 0, 0x1C0);
+        FastMemSet(level_moby_groups, 0, 448);
         for (i = 0; i < n; i++, offs++) {
             tmp = *offs;
             if (tmp >= 0) {
@@ -1371,7 +1371,7 @@ char *load_level_gameplay(int arg0) {
         size = *(int *)q;
         q += 4;
         n = *(int *)q;
-        q += 0xC;
+        q += 12;
         CHECK_LEVEL_HEAP(mem, size);
         mem += size;
         mem = (char *)(((u32)mem + 0x3F) & 0xFFFFFFC0);
@@ -1403,7 +1403,7 @@ char *load_level_gameplay(int arg0) {
         level_path_data = mem;
         CHECK_LEVEL_HEAP(mem, size);
         mem += size;
-        q += 0x10;
+        q += 16;
         mem = (char *)(((u32)mem + 0x3F) & 0xFFFFFFC0);
         if (size != 0) {
             FastMemCopy(level_path_data, src, size);
@@ -1428,7 +1428,7 @@ char *load_level_gameplay(int arg0) {
         level_rails = (Spline *)mem;
         CHECK_LEVEL_HEAP(mem, (u64)n << 5);
         mem += n << 5;
-        q += 0x10;
+        q += 16;
         mem = (char *)(((u32)mem + 0x3F) & 0xFFFFFFC0);
         if (n > 0) {
             Spline *e = level_rails;
@@ -1436,9 +1436,9 @@ char *load_level_gameplay(int arg0) {
             i = n;
             do {
                 qcopy(e, q);
-                q += 0x10;
+                q += 16;
                 e->f14 = *(int *)q;
-                q += 0x10;
+                q += 16;
                 e++;
             } while (--i != 0);
         }
@@ -1461,16 +1461,16 @@ char *load_level_gameplay(int arg0) {
 
         level_clip_volumes = mem;
         level_clip_volume_count = n;
-        q += 0x10;
+        q += 16;
         CHECK_LEVEL_HEAP(mem, (u64)n * 0x90);
-        mem += n * 0x90;
+        mem += n * 144;
         mem = (char *)(((u32)mem + 0x3F) & 0xFFFFFFC0);
         if (n != 0) {
-            FastMemSet(level_clip_volumes, 0, n * 0x90);
+            FastMemSet(level_clip_volumes, 0, n * 144);
         }
         for (i = 0; i < level_clip_volume_count; i++) {
-            copy_memory_by_alignment_v(level_clip_volumes + i * 0x90, q, 0x90);
-            q += 0x80;
+            copy_memory_by_alignment_v(level_clip_volumes + i * 144, q, 144);
+            q += 128;
         }
     }
     if (hdr->f60 != 0) {
@@ -1479,7 +1479,7 @@ char *load_level_gameplay(int arg0) {
         int i;
 
         level_cuboids = mem;
-        q += 0x10;
+        q += 16;
         level_cuboid_count = n;
         CHECK_LEVEL_HEAP(mem, (u64)n << 7);
         mem += n << 7;
@@ -1488,8 +1488,8 @@ char *load_level_gameplay(int arg0) {
             FastMemSet(level_cuboids, 0, n << 7);
         }
         for (i = 0; i < level_cuboid_count; i++) {
-            copy_memory_by_alignment_v(level_cuboids + (i << 7), q, 0x80);
-            q += 0x80;
+            copy_memory_by_alignment_v(level_cuboids + (i << 7), q, 128);
+            q += 128;
         }
     }
     if (hdr->f64 != 0) {
@@ -1498,7 +1498,7 @@ char *load_level_gameplay(int arg0) {
         int i;
 
         level_spheres = mem;
-        q += 0x10;
+        q += 16;
         level_sphere_count = n;
         CHECK_LEVEL_HEAP(mem, (u64)n << 7);
         mem += n << 7;
@@ -1507,8 +1507,8 @@ char *load_level_gameplay(int arg0) {
             FastMemSet(level_spheres, 0, n << 7);
         }
         for (i = 0; i < level_sphere_count; i++) {
-            copy_memory_by_alignment_v(level_spheres + (i << 7), q, 0x80);
-            q += 0x80;
+            copy_memory_by_alignment_v(level_spheres + (i << 7), q, 128);
+            q += 128;
         }
     }
     if (hdr->f68 != 0) {
@@ -1517,7 +1517,7 @@ char *load_level_gameplay(int arg0) {
         int i;
 
         level_cylinders = mem;
-        q += 0x10;
+        q += 16;
         level_cylinder_count = n;
         CHECK_LEVEL_HEAP(mem, (u64)n << 7);
         mem += n << 7;
@@ -1526,8 +1526,8 @@ char *load_level_gameplay(int arg0) {
             FastMemSet(level_cylinders, 0, n << 7);
         }
         for (i = 0; i < level_cylinder_count; i++) {
-            copy_memory_by_alignment_v(level_cylinders + (i << 7), q, 0x80);
-            q += 0x80;
+            copy_memory_by_alignment_v(level_cylinders + (i << 7), q, 128);
+            q += 128;
         }
     }
     if (hdr->f84 != 0) {
@@ -1535,7 +1535,7 @@ char *load_level_gameplay(int arg0) {
         int size = *(int *)q;
 
         camera_collision_grid = mem;
-        q += 0x10;
+        q += 16;
         size += 0x4000;
         CHECK_LEVEL_HEAP(mem, size);
         mem += size;
@@ -1547,7 +1547,7 @@ char *load_level_gameplay(int arg0) {
         int size = *(int *)q;
 
         level_circle_zone_grid = mem;
-        q += 0x10;
+        q += 16;
         size += 0x4000;
         CHECK_LEVEL_HEAP(mem, size);
         mem += size;
@@ -1559,7 +1559,7 @@ char *load_level_gameplay(int arg0) {
         int n = *(int *)q;
 
         level_circle_zones = mem;
-        q += 0x10;
+        q += 16;
         level_circle_zone_count = n;
         CHECK_LEVEL_HEAP(mem, (u64)n << 5);
         mem += n << 5;
@@ -1574,12 +1574,12 @@ char *load_level_gameplay(int arg0) {
 
         environment_samples = mem;
         environment_sample_count = n;
-        q += 0x10;
+        q += 16;
         CHECK_LEVEL_HEAP(mem, (u64)n * 0x30);
-        mem += n * 0x30;
+        mem += n * 48;
         mem = (char *)(((u32)mem + 0x3F) & 0xFFFFFFC0);
         if (n != 0) {
-            copy_memory_by_alignment_v(environment_samples, q, n * 0x30);
+            copy_memory_by_alignment_v(environment_samples, q, n * 48);
         }
     }
     particle_pool = mem;
@@ -1595,7 +1595,7 @@ char *load_level_gameplay(int arg0) {
 
         if (g_current_level_index == LEVEL_GEMLIK && level_render_state.f26 == 2) {
             if (ship_level_entry_active != 0) {
-                for (m = moby_array_start; m->state != 0xFF; m++) {
+                for (m = moby_array_start; m->state != 255; m++) {
                     if (m->oclass == first_class_ids[level_render_state.f26]) {
                         initialize_moby_state_record((char *)m);
                         MobySetAnimation(m, 1, 0);
@@ -1613,9 +1613,9 @@ char *load_level_gameplay(int arg0) {
             m->pos.z = ship[2];
             rot = ship[3];
             (*(void **)&m->update) = update_moby_proximity_interaction;
-            m->draw_dist = 0xFF;
+            m->draw_dist = 255;
             m->rot.z = rot;
-            m->update_dist = 0x10;
+            m->update_dist = 16;
             m->flags &= ~2;
             MobySetAnimation(m, 1, 0);
             moby_build_matrix(m);
@@ -1672,7 +1672,7 @@ char *load_level_gameplay(int arg0) {
             int cnt = 0;
             int k = 0;
 
-            for (m = moby_array_start; m->state != 0xFF; m++) {
+            for (m = moby_array_start; m->state != 255; m++) {
                 if (m->occlusion != 0x7F80) {
                     int uid = (*(short *)&m->save_id);
                     int j;
@@ -1822,17 +1822,17 @@ typedef struct {
     char *f1C;
 } Load244110;
 typedef struct {
-    u8 pad0[0x1A];
+    u8 pad0[26];
     s16 sound;
     s32 time;
 } Slot244110;
 typedef struct {
-    u8 pad0[0xC];
+    u8 pad0[12];
     u8 seq_count;
     u8 count0D;
-    u8 pad0E[0x1A];
+    u8 pad0E[26];
     Slot244110 *f28;
-    u8 pad2C[0x1C];
+    u8 pad2C[28];
     char *seqs[1];
 } Class244110;
 typedef struct {
@@ -1846,7 +1846,7 @@ typedef struct {
     s16 count;
 } Span244110;
 typedef struct {
-    s32 v[0x40];
+    s32 v[64];
 } Hdr244;
 typedef int Q244110 __attribute__((mode(TI)));
 typedef struct {
@@ -1990,7 +1990,7 @@ s32 load_level_archive_resources(s32 full, s32 keep) {
     if (full) {
         FastMemCopy(h, (char *)(src[4] + (s32)src), src[5]);
         level_texture_data_base = 0;
-        copy_memory_by_alignment_v(mission_state, saved_mission_state + g_current_level_index * 16, 0x10);
+        copy_memory_by_alignment_v(mission_state, saved_mission_state + g_current_level_index * 16, 16);
         upload_texture_images((char *)(src[6] + (s32)src), h->v[0], (char *)h + h->v[1]);
         saved_sound_bank_handle = sound_bank_handle;
         flush_cache(0);
@@ -1998,21 +1998,21 @@ s32 load_level_archive_resources(s32 full, s32 keep) {
 
         level_texture_data_base = (s32)(base + h->v[0x18]);
         level_texture_128x128_descriptor[0] =
-            (((u64)((g_gs_texture_allocation_base + h->v[0x24]) >> 8) | ((u64)(2) << 14) | ((u64)(0x13) << 20) |
+            (((u64)((g_gs_texture_allocation_base + h->v[0x24]) >> 8) | ((u64)(2) << 14) | ((u64)(19) << 20) |
               ((u64)(7) << 26) | ((u64)(7) << 30) | ((u64)(1) << 34) | ((u64)(0) << 35) |
               ((u64)((g_gs_texture_allocation_base + h->v[0x25]) >> 8) << 37) | ((u64)(0) << 51) | ((u64)(0) << 55) |
               ((u64)(0) << 56) | ((u64)(4) << 61)));
         level_texture_128x128_descriptor[1] = 0x0000FFA0000000E0;
         level_texture_128x128_descriptor[2] = 0x0040000400004000;
         level_texture_64x64_descriptor[0] =
-            (((u64)((g_gs_texture_allocation_base + h->v[0x26]) >> 8) | ((u64)(1) << 14) | ((u64)(0x13) << 20) |
+            (((u64)((g_gs_texture_allocation_base + h->v[0x26]) >> 8) | ((u64)(1) << 14) | ((u64)(19) << 20) |
               ((u64)(6) << 26) | ((u64)(6) << 30) | ((u64)(1) << 34) | ((u64)(0) << 35) |
               ((u64)((g_gs_texture_allocation_base + h->v[0x27]) >> 8) << 37) | ((u64)(0) << 51) | ((u64)(0) << 55) |
               ((u64)(0) << 56) | ((u64)(4) << 61)));
         level_texture_64x64_descriptor[1] = 0x0000FFA0000000E0;
         level_texture_64x64_descriptor[2] = 0x0040000400004000;
         level_tex0_regs_128b[0] = (((u64)((g_gs_texture_allocation_base + h->v[0x30]) >> 8) | ((u64)(2) << 14) |
-                                    ((u64)(0x13) << 20) | ((u64)(7) << 26) | ((u64)(7) << 30) | ((u64)(1) << 34) |
+                                    ((u64)(19) << 20) | ((u64)(7) << 26) | ((u64)(7) << 30) | ((u64)(1) << 34) |
                                     ((u64)(0) << 35) | ((u64)((g_gs_texture_allocation_base + h->v[0x31]) >> 8) << 37) |
                                     ((u64)(0) << 51) | ((u64)(0) << 55) | ((u64)(0) << 56) | ((u64)(4) << 61)));
         level_tex0_regs_128b[1] = 0x0000FFA0000000E0;
@@ -2046,7 +2046,7 @@ s32 load_level_archive_resources(s32 full, s32 keep) {
         else
             sky_data = 0;
         resolve_level_asset_block_pointers(base + h->v[5]);
-        for (i = 0, q2 = (char *)h + h->v[7]; i < h->v[6]; i++, q2 += 0x20)
+        for (i = 0, q2 = (char *)h + h->v[7]; i < h->v[6]; i++, q2 += 32)
             register_moby_class(*(s32 *)q2 ? base + *(s32 *)q2 : 0, (char *)h + h->v[0xF], q2 + 0x10, *(s32 *)(q2 + 4));
         print_moby_class_sizes((int *)((char *)h + h->v[7]), h->v[7]);
         for (sq = 0, p = (char *)h + h->v[0x1E]; sq < moby_class_headers[0]->seq_count; sq++, p += 4) {
@@ -2059,7 +2059,7 @@ s32 load_level_archive_resources(s32 full, s32 keep) {
         q = (char *)h + h->v[0x21];
         swap_moby_class_block_field_8 = 0;
         moby_class_reference_count = h->v[0x20];
-        for (m = 0; m < h->v[0x20]; m++, q += 0x10) {
+        for (m = 0; m < h->v[0x20]; m++, q += 16) {
             moby_reference_class_ids[m] = *(s32 *)(q + 4);
             moby_reference_data_bases[m] = base + *(s32 *)q;
             swap_moby_class_params[m] = *(s32 *)(q + 8);
@@ -2068,10 +2068,10 @@ s32 load_level_archive_resources(s32 full, s32 keep) {
                 qcopy(&l00_moby_reference_texture_slot_maps[m], (char *)h + h->v[7] + o);
             }
         }
-        for (i = 0, q2 = (char *)h + h->v[9]; i < h->v[8]; i++, q2 += 0x20)
+        for (i = 0, q2 = (char *)h + h->v[9]; i < h->v[8]; i++, q2 += 32)
             register_object_render_class(base + *(s32 *)q2, (char *)h + h->v[0x11], q2 + 0x10, *(s32 *)(q2 + 4));
         Profile_Mark_v((char *)h + h->v[9], h->v[8]);
-        for (i = 0, q2 = (char *)h + h->v[0xB]; i < h->v[0xA]; i++, q2 += 0x30)
+        for (i = 0, q2 = (char *)h + h->v[0xB]; i < h->v[0xA]; i++, q2 += 48)
             register_shrub_render_class(base + *(s32 *)q2, (char *)h + h->v[0x13], q2 + 0x10, q2 + 0x20,
                                         *(s32 *)(q2 + 4));
         effect_texture_data_base = base + h->v[0x1A];
@@ -2130,7 +2130,7 @@ s32 load_level_archive_resources(s32 full, s32 keep) {
                     if (moby_reference_class_ids[j] == moby_class_ids[ci])
                         break;
                 if (j < moby_class_reference_count) {
-                    FastMemSet(moby_reference_sound_ids[j], -1, 0x20);
+                    FastMemSet(moby_reference_sound_ids[j], -1, 32);
                     e = tbl + span->off;
                     for (k = 0; k < span->count && k < 15; k++, e += 4)
                         moby_reference_sound_ids[j][k] = *(u16 *)e;
@@ -2302,13 +2302,13 @@ struct SectorListPair {
     s32 y[77]; /* 0x11C: used while snd_current_buffer is set */
 };
 struct SectorListTable {
-    u8 pad0[0x2AFC];
+    u8 pad0[11004];
     struct SectorListPair lists[1]; /* 0x2AFC, 0x250 apart */
 };
 struct StreamLoader {
-    u8 pad0[0x30];
+    u8 pad0[48];
     s32 list; /* 0x30 */
-    u8 pad34[0x28];
+    u8 pad34[40];
     u8 *buf; /* 0x5C */
 };
 extern s32 pal_mode MACRO_ADDR;
@@ -2341,7 +2341,7 @@ s32 start_cutscene_chunk_read(s32 i) {
 extern int pal_mode MACRO_ADDR;
 extern DiscTable disc_table_g __asm__("D_00137C80");
 typedef struct {
-    char pad0[0x5C];
+    char pad0[92];
     char *base;
     int out[70];
 } Load;
@@ -2371,7 +2371,7 @@ void load_scene_chunks_with_fade(int arg) {
             cutscene_state.out[i] = (int)cutscene_state.base + off;
             i++;
             q += 2;
-        } while (i < 0x46 && q[1] != 0);
+        } while (i < 70 && q[1] != 0);
     }
 }
 extern s32 pal_mode MACRO_ADDR;
@@ -2382,12 +2382,12 @@ typedef struct {
     s32 a, b;
 } P2_245610;
 typedef struct {
-    u8 pad[0x12E8];
+    u8 pad[4840];
     P2_245610 x[10];
     P2_245610 y[1];
 } Tab;
 typedef struct {
-    u8 pad[0x5C];
+    u8 pad[92];
     u8 *buf;
     s32 ptr[70];
 } H_245610;

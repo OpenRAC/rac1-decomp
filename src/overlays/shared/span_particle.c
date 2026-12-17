@@ -33,17 +33,17 @@ void spawn_span_particle(float *pos, int kind, float *vec, float scale) {
         s = f20;
         switch (k) {
             case 0:
-                c = 0x14;
+                c = 20;
                 f20 = 0.015f;
                 s = random_float_between(0.01f, 1.0f);
                 break;
             case 1:
-                c = 0xD;
+                c = 13;
                 f20 = 0.5f;
                 s = random_float_between(1.0f, 5.0f);
                 break;
             case 2:
-                c = 0xD;
+                c = 13;
                 f20 = 1.0f;
                 k = 1;
                 s = random_float_between(20.0f, 30.0f);
@@ -55,7 +55,7 @@ void spawn_span_particle(float *pos, int kind, float *vec, float scale) {
         ((struct PartBase *)p)->color = ((c >> 2) << 24) | 0x606060;
         *(int *)&((struct PartBase *)p)->size = (c << 24) | 0x907070;
         ((struct PartBase *)p)->unk_09 = truncate_float_to_s32(4.0f) + 0x60;
-        ((struct PartBase *)p)->blend = 0x44;
+        ((struct PartBase *)p)->blend = 68;
         ((struct PartBase *)p)->unk_01 = 3;
         ((struct PartBase *)p)->texture = batalia_span_particle_textures_ptr[k];
         *(u128 *)&((struct PartBase *)p)->pos = *(u128 *)pos;

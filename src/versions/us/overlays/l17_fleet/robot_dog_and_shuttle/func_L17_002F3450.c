@@ -25,8 +25,8 @@ void shuttle_1448_update(unsigned char *m) {
                 v->dir = 0;
                 v->side = 0;
             }
-            ((Moby *)m)->update_dist = 0xFF;
-            ((Moby *)m)->draw_dist = 0x80;
+            ((Moby *)m)->update_dist = 255;
+            ((Moby *)m)->draw_dist = 128;
             *(long *)(m + 0x38) = *(long *)(*(char **)&g_hero.moby + 0x38);
             ((Moby *)m)->state = 1;
             if (((Moby *)m)->prev_seq != 2) {
@@ -97,7 +97,7 @@ void shuttle_1448_update(unsigned char *m) {
                 set_camera_position(a);
                 set_camera_rotation(rot);
                 set_race_camera(fleet_camera_points + (v->cut << 7) + 0x30, fleet_camera_points + (v->cut << 7) + 0x70,
-                                0x72, 0);
+                                114, 0);
             } else if (l17_save_id_collection_state.collected[(short)((Moby *)m)->save_id] != 0 ||
                        (*(int *)(level_moby_killed +
                                  (((short)((Moby *)m)->save_id >> 5) * 4 + (g_current_level_index_m << 8))) >>

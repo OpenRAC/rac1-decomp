@@ -1,5 +1,5 @@
 typedef struct {
-    char pad[0x148];
+    char pad[328];
     int o[20];
 } OutV1;
 void load_misc_animations_into_stash(void) {

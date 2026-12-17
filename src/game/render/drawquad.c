@@ -70,9 +70,9 @@ typedef struct {
     f32 radius_scale;
 } BillboardRecord;
 typedef struct {
-    u8 pad0[0x1A8];
+    u8 pad0[424];
     f32 depth_offset;
-    u8 pad1AC[0x64];
+    u8 pad1AC[100];
     f32 projection_scale;
 } BillboardViewContext;
 struct DmaTag {
@@ -124,7 +124,7 @@ void append_billboard_batch(void) {
         transform_vector(&projected_position, &projected_position, camera_position - 0x100);
         multiply_vector_components(&clip_position, &projected_position, (char *)&view_context + 0x180);
         if (is_vector_outside_clip(&clip_position) != 0) {
-            FastMemSet(record, 0, 0x20);
+            FastMemSet(record, 0, 32);
             continue;
         }
         FastVecScale(&projected_position, &projected_position, view_context.projection_scale / projected_position.w);
@@ -152,8 +152,8 @@ void append_billboard_batch(void) {
         packet_words = (s64 *)(tag + 2);
         g_render_packet_cursor.p = tag + 2;
         packet_words[0] = 5;
-        packet_words[1] = GetEffectTex(0x13);
-        packet_words[2] = 0x154;
+        packet_words[1] = GetEffectTex(19);
+        packet_words[2] = 340;
         packet_words[3] = color;
         packet_words[4] = 0;
         packet_words[5] = packed_position + (cosine_offset << 16) + sine_offset;

@@ -22,7 +22,7 @@ void draw_sky_shells_with_particles_and_rotating_shell(void) {
     SkyDrawShell(0);
     SkyDrawShell(1);
     if (*(short *)(sky_data + 8) == 0)
-        sky_particles_init(0xF4, 0xC);
+        sky_particles_init(244, 12);
     sky_particles_update();
     SkySpriteProc();
     VU1_addGSregister(0x42, 0x8000000044L);

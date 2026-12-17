@@ -64,9 +64,9 @@ void build_beam_and_arc_points(u8 *o) {
                 if (candidate == v->target || candidate == v->second_target || !candidate || !candidate->cls ||
                     *(short *)((char *)candidate->cls + 0x46) != 5)
                     continue;
-                if (candidate->state == 0xfe)
+                if (candidate->state == 254)
                     goto next_candidate;
-                if (candidate->state == 0xfd)
+                if (candidate->state == 253)
                     goto next_candidate;
                 if (!GetFlaggedPvarWord(candidate))
                     continue;

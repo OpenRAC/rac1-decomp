@@ -1,4 +1,5 @@
 #include "common.h"
+#include "enums/text_id.h"
 #include "structs/data/game_gameplay_freeze.h"
 #include "structs/memcard.h"
 #include "structs/hero.h"
@@ -47,7 +48,7 @@ void mode_freeze_init(int arg0, int arg1, int arg2) {
 
     *(int *)(s + 0x30) = arg2;
     if (g_game_mode != 3) {
-        snd_PauseAllSoundsInGroup(0x1D);
+        snd_PauseAllSoundsInGroup(29);
         music_Pause(0);
     }
     *(int *)(s + 0x18) = arg1;
@@ -58,9 +59,9 @@ void mode_freeze_init(int arg0, int arg1, int arg2) {
     switch (arg0) {
         case 0: {
             char *p = mode_freeze_info;
-            *(int *)(p + 8) = msg_string(0x4F6E);
-            *(int *)(p + 0xC) = msg_string(0x524D);
-            *(int *)(p + 0x10) = msg_string(0x524E);
+            *(int *)(p + 8) = msg_string(TEXT_QUIT_RACE);
+            *(int *)(p + 0xC) = msg_string(TEXT_QUIT_CROSS);
+            *(int *)(p + 0x10) = msg_string(TEXT_CONTINUE_CIRCLE);
             *(int *)(p + 4) = 0;
             *(int *)(p + 0x1C) = 0;
             *(int *)(p + 0x20) = 0;
@@ -69,7 +70,7 @@ void mode_freeze_init(int arg0, int arg1, int arg2) {
             break;
         }
         case 2: {
-            int v = msg_string(0x524F);
+            int v = msg_string(TEXT_CONTINUE_CROSS);
             char *p = mode_freeze_info;
             *(int *)(p + 8) = v;
             *(int *)(p + 0xC) = 0;
@@ -79,46 +80,46 @@ void mode_freeze_init(int arg0, int arg1, int arg2) {
         case 1:
         case 4: {
             char *p = mode_freeze_info;
-            *(int *)(p + 8) = msg_string(0x522E);
-            *(int *)(p + 0xC) = msg_string(0x4EE0);
-            *(int *)(p + 0x10) = msg_string(0x524F);
+            *(int *)(p + 8) = msg_string(TEXT_QUIT_QUESTION);
+            *(int *)(p + 0xC) = msg_string(TEXT_EXIT);
+            *(int *)(p + 0x10) = msg_string(TEXT_CONTINUE_CROSS);
             *(int *)(p + 4) = 0;
             break;
         }
         case 5: {
             char *p = mode_freeze_info;
-            push_help_history(0x4E2B);
-            *(int *)(p + 4) = scale_game_frame_count(0x1E);
+            push_help_history(HELP_SAVE_ICON);
+            *(int *)(p + 4) = scale_game_frame_count(30);
             *(int *)(p + 0x20) = 0;
-            *(int *)(p + 0x24) = scale_game_frame_count(0x1E);
+            *(int *)(p + 0x24) = scale_game_frame_count(30);
             break;
         }
         case 7:
         case 8: {
             char *p = mode_freeze_info;
-            *(int *)(p + 4) = scale_game_frame_count(0x1E);
+            *(int *)(p + 4) = scale_game_frame_count(30);
             *(int *)(p + 0x20) = -1;
-            *(int *)(p + 0x24) = scale_game_frame_count(0x1E);
+            *(int *)(p + 0x24) = scale_game_frame_count(30);
             break;
         }
         case 3: {
             char *p = mode_freeze_info;
-            *(int *)(p + 4) = scale_game_frame_count(0x1E);
+            *(int *)(p + 4) = scale_game_frame_count(30);
             *(int *)(p + 0x20) = -1;
-            *(int *)(p + 0x24) = scale_game_frame_count(0x1E);
+            *(int *)(p + 0x24) = scale_game_frame_count(30);
             memory_card_request = 3;
-            *(int *)(p + 0x2C) = scale_game_frame_count(0xA);
+            *(int *)(p + 0x2C) = scale_game_frame_count(10);
             break;
         }
         case 6: {
-            int v = scale_game_frame_count(0x1E);
+            int v = scale_game_frame_count(30);
             char *p = mode_freeze_info;
             *(int *)(p + 4) = v;
             *(int *)(p + 0x1C) = 0;
             break;
         }
         default:
-            *(int *)(s + 4) = 0x78;
+            *(int *)(s + 4) = 120;
             *(int *)(s + 0xC) = 0;
             *(int *)(s + 0x10) = 0;
             *(int *)(s + 8) = 0;
@@ -207,17 +208,17 @@ static __inline__ void draw_box_p(char *text, s32 left, s32 mid, s32 right, stru
     box.anchor_y = y + 4;
     box.top = y;
     alpha = 1.0f - (f32)((MessageBoxP *)mode_freeze_info)->timer / (f32)scale_game_frame_count(30);
-    DrawUIFrame(box.top, box.bottom, 0x60, 0x1A0, (s32)(alpha * 80.0f));
+    DrawUIFrame(box.top, box.bottom, 96, 416, (s32)(alpha * 80.0f));
     box.flags ^= 4;
     font_print_window_regular(&box, FastTweenColor(freeze_text_fade_color_start, freeze_text_fade_color_end, alpha),
                               text, -1);
     tint = FastTweenColor(0x20FFFF, 0x8020FFFF,
                           1.0f - (f32)((MessageBoxP *)mode_freeze_info)->unk24 / (f32)scale_game_frame_count(30));
     if (left != 0) {
-        FontPrintCenter(0xCA, box.bottom - 0x14, tint, msg_string(left), -1);
+        FontPrintCenter(202, box.bottom - 0x14, tint, msg_string(left), -1);
     }
     if (right != 0) {
-        FontPrintCenter(0x135, box.bottom - 0x14, tint, msg_string(right), -1);
+        FontPrintCenter(309, box.bottom - 0x14, tint, msg_string(right), -1);
     }
     if (mid != 0) {
         FontPrintCenter(0x100, box.bottom - 0x14, tint, msg_string(mid), -1);
@@ -226,9 +227,9 @@ static __inline__ void draw_box_p(char *text, s32 left, s32 mid, s32 right, stru
 
 /* Draws the freeze-mode message box for its current state. */
 void draw_freeze_message_box(void) {
-    char buf[0x200];
+    char buf[512];
 
-    emit_rgba_draw_packet(0, 0, 0, 0x30);
+    emit_rgba_draw_packet(0, 0, 0, 48);
     if (((MessageBoxP *)mode_freeze_info)->unk2C != 0) {
         return;
     }
@@ -238,7 +239,7 @@ void draw_freeze_message_box(void) {
             f32 alpha;
 
             alpha = 1.0f - (f32)((MessageBoxP *)mode_freeze_info)->timer / (f32)scale_game_frame_count(30);
-            DrawUIFrame(0x50, 0x154, 0x60, 0x1A0, (s32)(alpha * 80.0f));
+            DrawUIFrame(80, 340, 96, 416, (s32)(alpha * 80.0f));
             {
                 struct TextRegionP box = freeze_info_text_region;
                 u8 *p;
@@ -252,7 +253,7 @@ void draw_freeze_message_box(void) {
                 f32 pivot;
 
                 color = FastTweenColor(freeze_text_fade_color_start, freeze_text_fade_color_end, alpha);
-                libc_strncpy((void *)0x70000000, msg_string(0x4E2B), 0x400);
+                libc_strncpy((void *)0x70000000, msg_string(HELP_SAVE_ICON), 0x400);
                 p = (u8 *)0x70000000;
                 while (*p >= 2) {
                     p++;
@@ -274,15 +275,14 @@ void draw_freeze_message_box(void) {
                 tint = FastTweenColor(0x20FFFF, 0x8020FFFF,
                                       1.0f - (f32)((MessageBoxP *)mode_freeze_info)->unk24 /
                                                  (f32)scale_game_frame_count(30));
-                FontPrintCenter(0x100, 0x140, tint, msg_string(0x524F), -1);
+                FontPrintCenter(0x100, 0x140, tint, msg_string(TEXT_CONTINUE_CROSS), -1);
                 mid = (y + box.anchor_y) >> 1;
                 VU1_addGSregister(0x47, 0x3004B);
                 top = mid - 0x20;
-                draw_hud_sprite(GetIconFrame(0x755D, 0), 0xE0, top, 0x40, 0x40, 0x80);
+                draw_hud_sprite(GetIconFrame(0x755D, 0), 224, top, 64, 64, 128);
                 pos = (f32)(mid << 4);
                 angle = (f32)(game_frame_counter % 55) * -6.2831855f / 55.0f;
-                draw_rotated_sprite(4096.0f, pos, pivot, pivot, angle, 0x40, 0x40,
-                                    GetFrameTex(GetIconFrame(0x755D, 1)));
+                draw_rotated_sprite(4096.0f, pos, pivot, pivot, angle, 64, 64, GetFrameTex(GetIconFrame(0x755D, 1)));
             }
             break;
         }
@@ -293,7 +293,7 @@ void draw_freeze_message_box(void) {
             if (((MessageBoxP *)mode_freeze_info)->unk20 <= 0) {
                 break;
             }
-            text = libc_strncpy((void *)0x70000000, msg_string(0x4FA6), 0x400);
+            text = libc_strncpy((void *)0x70000000, msg_string(TEXT_CARD_REMOVED), 0x400);
             p = (u8 *)0x70000000;
             while (*p >= 2) {
                 p++;
@@ -304,9 +304,8 @@ void draw_freeze_message_box(void) {
                 } while (*p == 1);
             }
             text = (char *)p;
-            draw_box_p(
-                text, 0, ((MessageBoxP *)mode_freeze_info)->timer != 0 ? 0 : 0x524F, 0,
-                (struct TextRegionP){0, ((ScreenP *)g_screen_extent)->height, 0x60, 0x1A0, 0x100, 0x68, 0, 0, 0x10, 5});
+            draw_box_p(text, 0, ((MessageBoxP *)mode_freeze_info)->timer != 0 ? 0 : TEXT_CONTINUE_CROSS, 0,
+                       (struct TextRegionP){0, ((ScreenP *)g_screen_extent)->height, 96, 416, 0x100, 104, 0, 0, 16, 5});
             break;
         }
         case 8: {
@@ -315,10 +314,10 @@ void draw_freeze_message_box(void) {
             if (((MessageBoxP *)mode_freeze_info)->unk20 <= 0) {
                 break;
             }
-            text = msg_string(((MessageBoxP *)mode_freeze_info)->unk30 != 0 ? 0x4FBD : 0x4FBC);
-            draw_box_p(
-                text, 0, ((MessageBoxP *)mode_freeze_info)->timer != 0 ? 0 : 0x524F, 0,
-                (struct TextRegionP){0, ((ScreenP *)g_screen_extent)->height, 0x60, 0x1A0, 0x100, 0x68, 0, 0, 0x10, 5});
+            text = msg_string(((MessageBoxP *)mode_freeze_info)->unk30 != 0 ? TEXT_CARD_AUTO_SAVE_FAILED
+                                                                            : TEXT_CARD_SAVE_FAILED);
+            draw_box_p(text, 0, ((MessageBoxP *)mode_freeze_info)->timer != 0 ? 0 : TEXT_CONTINUE_CROSS, 0,
+                       (struct TextRegionP){0, ((ScreenP *)g_screen_extent)->height, 96, 416, 0x100, 104, 0, 0, 16, 5});
             break;
         }
         case 3: {
@@ -340,99 +339,101 @@ void draw_freeze_message_box(void) {
             right = 0;
             switch (*(s32 *)&mode_freeze_state) {
                 case 6:
-                    left = 0x5254;
-                    right = 0x5250;
-                    text = msg_string(0x4FAF);
+                    left = TEXT_YES_CIRCLE;
+                    right = TEXT_NO_TRIANGLE;
+                    text = msg_string(TEXT_CARD_UNFORMATTED_A);
                     break;
                 case 12:
                     if (freeze_prompt_override_flag != 0) {
-                        mid = 0x4FA8;
-                        text = msg_string(0x4FA7);
+                        mid = TEXT_GO_BACK;
+                        text = msg_string(TEXT_CARD_INSERT_WITH_SAVE);
                         break;
                     }
                     /* fall through */
                 case 13:
-                    left = 0x5254;
-                    right = 0x5250;
-                    text = msg_string(0x4FAD);
+                    left = TEXT_YES_CIRCLE;
+                    right = TEXT_NO_TRIANGLE;
+                    text = msg_string(TEXT_CARD_CREATE_SAVE);
                     break;
                 case 7:
                 case 8:
-                    text = msg_string(0x4FB7);
+                    text = msg_string(TEXT_CARD_FORMATTING);
                     break;
                 case 14:
                 case 15:
-                    text = msg_string(0x4FB8);
+                    text = msg_string(TEXT_CARD_CREATING_SAVE);
                     break;
                 case 17:
-                    mid = 0x524F;
-                    text = msg_string(0x4FBA);
+                    mid = TEXT_CONTINUE_CROSS;
+                    text = msg_string(TEXT_CARD_FORMAT_FAILED);
                     break;
                 case 18:
-                    mid = 0x524F;
-                    text = msg_string(0x4FBC);
+                    mid = TEXT_CONTINUE_CROSS;
+                    text = msg_string(TEXT_CARD_SAVE_FAILED);
                     break;
                 case 2:
-                    mid = 0x524F;
-                    text = msg_string(0x4FA6);
+                    mid = TEXT_CONTINUE_CROSS;
+                    text = msg_string(TEXT_CARD_REMOVED);
                     if (((MessageBoxP *)mode_freeze_info)->timer != 0) {
                         mid = 0;
                     }
                     break;
                 case 19:
                     if (freeze_prompt_override_flag != 0) {
-                        mid = 0x4FA8;
-                        text = msg_string(0x4FA7);
+                        mid = TEXT_GO_BACK;
+                        text = msg_string(TEXT_CARD_INSERT_WITH_SAVE);
                     } else if (boot_level_active != 0) {
-                        left = 0x5253;
-                        right = 0x5250;
-                        sprintf(buf, freeze_prompt_number_format, msg_string(0x4FA9), 1, 1, msg_string(0x4FAA));
+                        left = TEXT_YES_CROSS;
+                        right = TEXT_NO_TRIANGLE;
+                        sprintf(buf, freeze_prompt_number_format, msg_string(TEXT_CARD_FULL), 1, 1,
+                                msg_string(TEXT_CONTINUE_ANYWAY));
                         text = buf;
                     } else {
-                        mid = 0x4FA8;
-                        text = msg_string(0x4FA9);
+                        mid = TEXT_GO_BACK;
+                        text = msg_string(TEXT_CARD_FULL);
                     }
                     break;
                 case 21:
-                    mid = 0x524F;
-                    text = msg_string(0x4FBD);
+                    mid = TEXT_CONTINUE_CROSS;
+                    text = msg_string(TEXT_CARD_AUTO_SAVE_FAILED);
                     break;
                 case 20:
-                    mid = 0x524F;
-                    text = msg_string(0x4FBB);
+                    mid = TEXT_CONTINUE_CROSS;
+                    text = msg_string(TEXT_CARD_LOAD_FAILED);
                     break;
                 case 24:
-                    left = 0x5253;
-                    right = 0x5250;
-                    sprintf(buf, freeze_prompt_number_format, msg_string(0x4FAE), 1, 1, msg_string(0x4FAA));
+                    left = TEXT_YES_CROSS;
+                    right = TEXT_NO_TRIANGLE;
+                    sprintf(buf, freeze_prompt_number_format, msg_string(TEXT_CARD_NO_SAVE_WARNING), 1, 1,
+                            msg_string(TEXT_CONTINUE_ANYWAY));
                     text = buf;
                     break;
                 case 23:
-                    left = 0x5253;
-                    right = 0x5250;
-                    text = msg_string(0x4FB1);
+                    left = TEXT_YES_CROSS;
+                    right = TEXT_NO_TRIANGLE;
+                    text = msg_string(TEXT_CARD_UNFORMATTED_B);
                     break;
                 case 3:
                 case 4:
                     if (boot_level_active != 0 && freeze_prompt_override_flag == 0) {
-                        left = 0x5253;
-                        right = 0x5250;
-                        text = msg_string(0x4FAB);
+                        left = TEXT_YES_CROSS;
+                        right = TEXT_NO_TRIANGLE;
+                        text = msg_string(TEXT_CARD_MISSING_A);
                     } else if (pause_restart_reset_flag != 0) {
-                        left = 0x5254;
-                        right = 0x5250;
-                        text = msg_string(0x4FAB);
+                        left = TEXT_YES_CIRCLE;
+                        right = TEXT_NO_TRIANGLE;
+                        text = msg_string(TEXT_CARD_MISSING_A);
                     } else if (freeze_prompt_override_flag == 0) {
-                        mid = 0x4FA8;
-                        text = msg_string(0x4FAC);
+                        mid = TEXT_GO_BACK;
+                        text = msg_string(TEXT_CARD_MISSING_B);
                     } else {
-                        mid = 0x4FA8;
-                        text = msg_string(0x4FA7);
+                        mid = TEXT_GO_BACK;
+                        text = msg_string(TEXT_CARD_INSERT_WITH_SAVE);
                     }
                     break;
                 case 5:
-                    mid = 0x4FA8;
-                    text = msg_string(0x4FA7);
+                    mid = TEXT_GO_BACK;
+                    text = msg_string(TEXT_CARD_INSERT_WITH_SAVE);
                     break;
                 case 9:
                 case 10:
@@ -442,9 +443,9 @@ void draw_freeze_message_box(void) {
                     break;
             }
             if (draw) {
-                draw_box_p(text, left, mid, right,
-                           (struct TextRegionP){0, ((ScreenP *)g_screen_extent)->height, 0x60, 0x1A0, 0x100, 0x68, 0, 0,
-                                                0x10, 5});
+                draw_box_p(
+                    text, left, mid, right,
+                    (struct TextRegionP){0, ((ScreenP *)g_screen_extent)->height, 96, 416, 0x100, 104, 0, 0, 16, 5});
             }
             break;
         }
@@ -457,24 +458,24 @@ void draw_freeze_message_box(void) {
 
             box = freeze_choice_text_region;
             alpha = 1.0f - (f32)((MessageBoxP *)mode_freeze_info)->timer / (f32)scale_game_frame_count(30);
-            DrawUIFrame(0x64, 0x12C, 0x60, 0x1A0, (s32)(alpha * 80.0f));
+            DrawUIFrame(100, 300, 96, 416, (s32)(alpha * 80.0f));
             text_color = FastTweenColor(freeze_text_fade_color_start, freeze_text_fade_color_end, alpha);
             button_color = FastTweenColor(0x20FFFF, 0x8020FFFF, alpha);
             switch (((MessageBoxP *)mode_freeze_info)->choice) {
                 case 0:
                 case 1:
-                    FontPrintCenter(0xCA, 0x118, button_color, msg_string(0x5253), -1);
-                    FontPrintCenter(0x135, 0x118, button_color, msg_string(0x5250), -1);
-                    id = 0x522F;
+                    FontPrintCenter(202, 280, button_color, msg_string(TEXT_YES_CROSS), -1);
+                    FontPrintCenter(309, 280, button_color, msg_string(TEXT_NO_TRIANGLE), -1);
+                    id = TEXT_60HZ_WARNING;
                     break;
                 case 2:
-                    FontPrintCenter(0xCA, 0x118, button_color, msg_string(0x5253), -1);
-                    FontPrintCenter(0x135, 0x118, button_color, msg_string(0x5250), -1);
-                    id = 0x5230;
+                    FontPrintCenter(202, 280, button_color, msg_string(TEXT_YES_CROSS), -1);
+                    FontPrintCenter(309, 280, button_color, msg_string(TEXT_NO_TRIANGLE), -1);
+                    id = TEXT_60HZ_KEEP;
                     break;
                 case 3:
-                    FontPrintCenter(0x100, 0x118, button_color, msg_string(0x524F), -1);
-                    id = 0x5231;
+                    FontPrintCenter(0x100, 280, button_color, msg_string(TEXT_CONTINUE_CROSS), -1);
+                    id = TEXT_50HZ_RESTORED;
                     break;
                 default:
                     id = 0;
@@ -487,7 +488,7 @@ void draw_freeze_message_box(void) {
             break;
         }
         case 0: {
-            char line[0x40];
+            char line[64];
             s32 pulse;
             s32 c1;
             s32 c2;
@@ -536,9 +537,9 @@ void draw_freeze_message_box(void) {
                     freeze_short_box_center_y + truncate_float_to_s32((f32)freeze_short_box_half_height * scale),
                     freeze_short_box_center_x - truncate_float_to_s32((f32)freeze_short_box_half_width * scale),
                     freeze_short_box_center_x + truncate_float_to_s32((f32)freeze_short_box_half_width * scale), pulse);
-                FontPrintCenter(0x100, freeze_short_box_text_y, c1, msg_string(0x4F6E), -1);
-                FontPrintCenter(0x100, freeze_short_box_text_y + 0x18, c1, msg_string(0x524E), -1);
-                FontPrintCenter(0x100, freeze_short_box_text_y + 0x30, c1, msg_string(0x524D), -1);
+                FontPrintCenter(0x100, freeze_short_box_text_y, c1, msg_string(TEXT_QUIT_RACE), -1);
+                FontPrintCenter(0x100, freeze_short_box_text_y + 0x18, c1, msg_string(TEXT_CONTINUE_CIRCLE), -1);
+                FontPrintCenter(0x100, freeze_short_box_text_y + 0x30, c1, msg_string(TEXT_QUIT_CROSS), -1);
             } else {
                 draw_outlined_rect(
                     freeze_long_box_center_y - truncate_float_to_s32((f32)freeze_long_box_half_height * scale),
@@ -549,7 +550,7 @@ void draw_freeze_message_box(void) {
                 if (!(sel < 5)) {
                     sel = 4;
                 }
-                sprintf(line, freeze_rank_line_format, msg_string(sel + 0x5229), msg_string(0x5245));
+                sprintf(line, freeze_rank_line_format, msg_string(sel + TEXT_PLACE_FIRST), msg_string(TEXT_PLACE));
                 if (((Hero *)g_hero)->race_position == 1) {
                     FontPrintCenter(0x100, freeze_long_box_text_y, c2, line, -1);
                 } else {
@@ -563,38 +564,38 @@ void draw_freeze_message_box(void) {
                     rem = best - min * unit;
                     sec = rem / per;
                     hund = (rem - sec * per) * 100 / per;
-                    sprintf(line, freeze_text_line_format, msg_string(0x50A3));
+                    sprintf(line, freeze_text_line_format, msg_string(TEXT_NEW_BEST_TIME));
                     FontPrintCenter(0x100, freeze_long_box_text_y + 0x26, c2, line, -1);
                     sprintf(line, freeze_race_time_format, min, sec, hund);
                     FontPrintCenter(0x100, freeze_long_box_text_y + 0x3A, c2, line, -1);
                 } else {
-                    sprintf(line, freeze_text_line_format, msg_string(0x50A2));
+                    sprintf(line, freeze_text_line_format, msg_string(TEXT_NO_NEW_TIME));
                     FontPrintCenter(0x100, freeze_long_box_text_y + 0x30, c3, line, -1);
                 }
                 record = race_best_records[(g_current_level_index ^ 0x10) ? 0 : 1];
                 if (record != 0 && record == ((Hero *)g_hero)->race_score) {
-                    sprintf(line, freeze_text_line_format, msg_string(0x50A5));
+                    sprintf(line, freeze_text_line_format, msg_string(TEXT_NEW_HIGH_SCORE));
                     FontPrintCenter(0x100, freeze_long_box_text_y + 0x56, c2, line, -1);
                     sprintf(line, freeze_record_value_format, ((Hero *)g_hero)->race_score);
                     FontPrintCenter(0x100, freeze_long_box_text_y + 0x6A, c2, line, -1);
                 } else {
-                    sprintf(line, freeze_text_line_format, msg_string(0x50A4));
+                    sprintf(line, freeze_text_line_format, msg_string(TEXT_NO_NEW_SCORE));
                     FontPrintCenter(0x100, freeze_long_box_text_y + 0x60, c3, line, -1);
                 }
-                FontPrintCenter(0x100, freeze_long_box_text_y + 0x90, c1, msg_string(0x524E), -1);
-                FontPrintCenter(0x100, freeze_long_box_text_y + 0xA8, c1, msg_string(0x524D), -1);
+                FontPrintCenter(0x100, freeze_long_box_text_y + 0x90, c1, msg_string(TEXT_CONTINUE_CIRCLE), -1);
+                FontPrintCenter(0x100, freeze_long_box_text_y + 0xA8, c1, msg_string(TEXT_QUIT_CROSS), -1);
             }
             break;
         }
         case 2:
-            draw_outlined_rect(0x64, 0xA0, 0xB0, 0x150,
+            draw_outlined_rect(100, 160, 176, 336,
                                FastTweenColor(freeze_box_pulse_color_a, freeze_box_pulse_color_b,
                                               FastSin((f32)(game_frame_counter % freeze_box_pulse_period) /
                                                           IntToFloat(freeze_box_pulse_period) * 6.28318f -
                                                       3.14159f) *
                                                       0.5f +
                                                   0.5f));
-            FontPrintCenter(0x100, 0x7A, 0x8000C0C0, ((MessageBoxP *)mode_freeze_info)->title, -1);
+            FontPrintCenter(0x100, 122, 0x8000C0C0, ((MessageBoxP *)mode_freeze_info)->title, -1);
             break;
         default: {
             s32 pulse;
@@ -605,9 +606,9 @@ void draw_freeze_message_box(void) {
                                            3.14159f) *
                                            0.5f +
                                        0.5f);
-            draw_outlined_rect(0x50, freeze_box_line2_y + 0x1A, 0xB0, 0x150, pulse);
+            draw_outlined_rect(80, freeze_box_line2_y + 0x1A, 176, 336, pulse);
             if (((MessageBoxP *)mode_freeze_info)->title != 0) {
-                FontPrintCenter(0x100, 0x5A, 0x8000C0C0, ((MessageBoxP *)mode_freeze_info)->title, -1);
+                FontPrintCenter(0x100, 90, 0x8000C0C0, ((MessageBoxP *)mode_freeze_info)->title, -1);
             }
             if (((MessageBoxP *)mode_freeze_info)->line1 != 0) {
                 FontPrintCenter(0x100, freeze_box_line1_y, 0x80FFA888, ((MessageBoxP *)mode_freeze_info)->line1, -1);
@@ -689,12 +690,12 @@ void update_mode_freeze(void) {
     switch (R.kind) {
         case 5:
             R.x20++;
-            t = scale_game_frame_count(0x5A);
+            t = scale_game_frame_count(90);
             if (t < R.x20 && R.x24 != 0) {
                 R.x24--;
             }
             r5 = &R;
-            t = scale_game_frame_count(0x78);
+            t = scale_game_frame_count(120);
             if (t < r5->x20 && (PAD & 0x40)) {
                 g_game_mode = 0;
                 if (g_current_level_index == LEVEL_NOVALIS) {
@@ -704,7 +705,7 @@ void update_mode_freeze(void) {
             break;
         case 8:
             R.x20++;
-            t = scale_game_frame_count(0x1E);
+            t = scale_game_frame_count(30);
             if (t < R.x20 && R.x24 != 0) {
                 R.x24--;
             }
@@ -718,7 +719,7 @@ void update_mode_freeze(void) {
             break;
         case 7:
             R.x20++;
-            t = scale_game_frame_count(0x1E);
+            t = scale_game_frame_count(30);
             if (t < R.x20 && R.x24 != 0) {
                 R.x24--;
             }
@@ -759,7 +760,7 @@ void update_mode_freeze(void) {
                         FadeToBlack(4);
                         requested_video_mode[0] = 0;
                         R.x1C = 2;
-                        R.x20 = scale_game_frame_count(0x258);
+                        R.x20 = scale_game_frame_count(600);
                     }
                     break;
                 case 2:
@@ -873,7 +874,7 @@ void update_mode_freeze(void) {
                 break;
             }
             R.x20++;
-            t = scale_game_frame_count(0x1E);
+            t = scale_game_frame_count(30);
             if (t < R.x20 && R.x24 != 0) {
                 R.x24--;
             }
@@ -1128,7 +1129,7 @@ void update_mode_freeze(void) {
             break;
     }
     if ((unsigned int)(g_game_mode - 3) >= 2) {
-        snd_ContinueAllSoundsInGroup(0x1D);
+        snd_ContinueAllSoundsInGroup(29);
         music_Unpause();
         snd_FlushSoundCommands();
     }

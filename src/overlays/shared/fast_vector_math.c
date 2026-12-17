@@ -88,7 +88,7 @@ void setup_fs_aa_buffer_level(int display_width, int display_height, int storage
     fs_aa_buffer.storage_psm = 0;
     fs_aa_buffer.psm = 0;
     fs_aa_buffer.target_psm = 0;
-    fs_aa_buffer.zpsm = 0x31;
+    fs_aa_buffer.zpsm = 49;
     fs_aa_buffer.fbp1 = display_buffer_address >> 13;
     fs_aa_buffer.fbp0 = draw_buffer_address >> 13;
     fs_aa_buffer.zbp = depth_buffer_address >> 13;
@@ -102,7 +102,7 @@ void setup_fs_aa_buffer_level(int display_width, int display_height, int storage
     FA->giftag0.NLOOP = 8;
     FA->giftag0.EOP = 1;
     FA->giftag0.NREG = 1;
-    FA->giftag0.REGS0 = 0xE;
+    FA->giftag0.REGS0 = 14;
     sce_gs_set_def_draw_env(&FA->frame1, fs_aa_buffer.storage_psm, fs_aa_buffer.storage_width,
                             fs_aa_buffer.storage_height, 0, 0);
     FA->frame1.FBP = fs_aa_buffer.fbp1;
@@ -111,17 +111,17 @@ void setup_fs_aa_buffer_level(int display_width, int display_height, int storage
     FA->giftag1.NLOOP = 8;
     FA->giftag1.EOP = 1;
     FA->giftag1.NREG = 1;
-    FA->giftag1.REGS0 = 0xE;
+    FA->giftag1.REGS0 = 14;
 
     q = (unsigned long *)fs_aa_transfer_packet;
     q[0] = 0x408B400000000001UL;
     q[1] = 0xEEEE;
     q[2] = 0x30000;
-    q[3] = 0x47;
+    q[3] = 71;
     q[4] = 5;
     q[5] = 8;
     q[6] = 0x100000261UL;
-    q[7] = 0x14;
+    q[7] = 20;
     q[8] = ((long)FA->fbp0 << 5) | ((unsigned long)((FA->display_width >> 6) & 0x3F) << 14) | ((long)FA->psm << 20) |
            0xEA8000000UL;
     q[9] = 6;
@@ -141,18 +141,18 @@ void setup_fs_aa_buffer_level(int display_width, int display_height, int storage
     }
     q[76] = 0x4400000000008001UL;
     q[77] = 0x4410;
-    q[78] = 0x181;
+    q[78] = 385;
     q[79] = 0x80000000UL;
     q[80] = 0x6FF8 | ((long)(0x7FF8 - FA->storage_height * 8) << 16);
     q[81] = 0x6FF8 | ((long)(FA->storage_height * 8 + 0x7FF8) << 16);
 
     q = (unsigned long *)fs_aa_resample_packet;
     q[0] = 0x308B400000000001UL;
-    q[1] = 0xEEE;
+    q[1] = 3822;
     q[2] = 0x30000;
-    q[3] = 0x47;
+    q[3] = 71;
     q[4] = 0x100000261UL;
-    q[5] = 0x14;
+    q[5] = 20;
     q[6] = ((long)FA->fbp0 << 5) | ((unsigned long)((FA->display_width >> 6) & 0x3F) << 14) | ((long)FA->psm << 20) |
            0xEA8000000UL;
     q[7] = 6;
@@ -173,11 +173,11 @@ void setup_fs_aa_buffer_level(int display_width, int display_height, int storage
     q[0] = 0x408B400000000001UL;
     q[1] = 0xEEEE;
     q[2] = 0x30000;
-    q[3] = 0x47;
+    q[3] = 71;
     q[4] = 5;
     q[5] = 8;
     q[6] = 0x100000261UL;
-    q[7] = 0x14;
+    q[7] = 20;
     q[8] = ((long)FA->fbp0 << 5) | ((unsigned long)((FA->display_width >> 6) & 0x3F) << 14) | ((long)FA->psm << 20) |
            0xEA8000000UL;
     q[9] = 6;
@@ -196,15 +196,15 @@ void setup_fs_aa_buffer_level(int display_width, int display_height, int storage
 
     q = (unsigned long *)fs_aa_clear_packet;
     q[0] = 0x1000000000000001UL;
-    q[1] = 0xE;
+    q[1] = 14;
     q[2] = 0x30000;
-    q[3] = 0x47;
+    q[3] = 71;
     q[4] = 0x2400000000008001UL;
-    q[5] = 0x10;
-    q[6] = 0x106;
+    q[5] = 16;
+    q[6] = 262;
     q[7] = 0x80008000UL;
     q[8] = 0x2400000000008010UL;
-    q[9] = 0x44;
+    q[9] = 68;
     {
         unsigned long *p = q + 10;
         int i;

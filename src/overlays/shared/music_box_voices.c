@@ -21,7 +21,7 @@ typedef struct {
     int handle;
 } Inst_0031AD00;
 typedef struct {
-    char pad0[0xC];
+    char pad0[12];
     int fC;
     char pad10[8];
     unsigned char f18;
@@ -32,7 +32,7 @@ typedef struct {
     Inst_0031AD00 *inst;
     float radius;
     float f10[4];
-    char pad20[0x20];
+    char pad20[32];
     float pos[4];
     float mtx[4];
 } Moby_0031AD00;
@@ -91,7 +91,7 @@ void update_box_emitter(Moby_0031AD00 *m) {
             t = FastVecLength(b);
             vol = calculate_voice_distance_volume((char *)novalis_level_sound_slots + (p->cls << 5), inner, t, outer);
         }
-        e = voice_pool + p->handle * 0x70;
+        e = voice_pool + p->handle * 112;
         if (novalis_level_sound_slots[p->cls].f18) {
             flags = 0x14;
         }
@@ -109,12 +109,12 @@ void update_box_emitter(Moby_0031AD00 *m) {
             Sound_SetPitchBend(p->handle, vol);
             transform_vector_by_basis(d, b, m->f10);
             FastVecAdd(d, d, m->pos);
-            qcopy(voice_positions_r + p->handle * 0x70, d);
+            qcopy(voice_positions_r + p->handle * 112, d);
         }
     } else {
         idx = p->handle;
         if (idx != -1) {
-            char *e2 = voice_pool + idx * 0x70;
+            char *e2 = voice_pool + idx * 112;
             if (*(Moby_0031AD00 **)(e2 + 0x8C) == m && *(unsigned char *)(e2 + 0x74)) {
                 Sound_StopSlot(idx);
             }
@@ -158,12 +158,12 @@ void update_listener_emitter(int a0) {
     int n = *(int *)(p + 4);
     char *r;
     int flag;
-    qcopy(voice_positions + n * 0x70, camera_pos);
-    r = voice_positions - 0x90 + n * 0x70;
+    qcopy(voice_positions + n * 112, camera_pos);
+    r = voice_positions - 0x90 + n * 112;
     flag = *(int *)(r + 0x8C) == a0 && *(unsigned char *)(r + 0x74) != 0;
     if (*(int *)(camera_pos + 0x254) != 0) {
         if (!flag) {
-            *(int *)(p + 4) = play_voice(*(int *)p, 0x15, a0, 0x400);
+            *(int *)(p + 4) = play_voice(*(int *)p, 21, a0, 0x400);
         }
     } else {
         if (flag) {

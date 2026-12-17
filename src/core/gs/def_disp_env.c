@@ -29,7 +29,7 @@ extern char romver_path[];
  * open/read/close triplet as scf_read_romver above. */
 int checkModelVersion(void) {
     int fd;
-    char buf[0x100];
+    char buf[256];
     char *p;
     unsigned int n;
 

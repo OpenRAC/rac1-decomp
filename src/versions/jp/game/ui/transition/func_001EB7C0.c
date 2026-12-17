@@ -8,7 +8,7 @@ void Transition_DefaultDraw(s32 *arg0) {
     if (level_sky_effect_data == 0 || level_sky_effect_data->unk4 != 0) {
         append_gif_transfer_packet();
     }
-    FastMemSet(occl_visibility, -1, 0x80);
+    FastMemSet(occl_visibility, -1, 128);
     Transition_UpdateMovieCamera_r2();
     update_camera_view_matrices();
     prune_moby_references();
@@ -45,21 +45,20 @@ void Transition_DefaultDraw(s32 *arg0) {
     AA_BlurPass();
     ResetGsRegisters();
     if (D_J_0015F050 != 0) {
-        DrawTexturedQuad(0xEC, 0x10, 0x100, 0x80, 0, 0, 0x100, 0x80, (long)(D_J_0015F050 << 24 | 0x808080),
-                         (D_J_0015F048));
+        DrawTexturedQuad(236, 16, 0x100, 128, 0, 0, 0x100, 128, (long)(D_J_0015F050 << 24 | 0x808080), (D_J_0015F048));
     }
     if (D_J_0015F054 != 0) {
         n = (g_game_language)-1;
         if (n < 0) {
             n = 0;
         }
-        DrawTexturedQuad(0xEA, 0x64, 0x100, 0x80, 0, 0, 0x100, 0x80, (long)(D_J_0015F054 << 24 | 0x808080),
+        DrawTexturedQuad(234, 100, 0x100, 128, 0, 0, 0x100, 128, (long)(D_J_0015F054 << 24 | 0x808080),
                          GetEffectTex_v(n + 4));
     }
     if (D_J_0015F05C != 0) {
-        DrawTexturedQuad(0x60, 0x134, 0x100, 0x80, 0, 0, 0x100, 0x80, (long)(D_J_0015F05C << 24 | 0x808080),
+        DrawTexturedQuad(96, 308, 0x100, 128, 0, 0, 0x100, 128, (long)(D_J_0015F05C << 24 | 0x808080),
                          GetEffectTex_v(5));
-        DrawTexturedQuad(0x160, 0x134, 0x100, 0x80, 0, 0, 0x100, 0x80, (long)(D_J_0015F05C << 24 | 0x808080),
+        DrawTexturedQuad(352, 308, 0x100, 128, 0, 0, 0x100, 128, (long)(D_J_0015F05C << 24 | 0x808080),
                          GetEffectTex_v(6));
     }
     DoGifPaging();
@@ -83,7 +82,7 @@ void Transition_DefaultDraw(s32 *arg0) {
     VU1_syncChain(8);
     LightShrubs(shrub_scratchpad_copy);
     patch_shrub_gifs();
-    VU1_syncChain(0x10);
+    VU1_syncChain(16);
     PatchMobyGifs();
     UpdateFog();
 }

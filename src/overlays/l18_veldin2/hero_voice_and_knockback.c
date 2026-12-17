@@ -28,7 +28,7 @@ void HeroL18_UpdateStateFlags(void) {
     int c = g->ground_sound_class;
     int s = g->ground_type;
     int t;
-    FastMemZero16(&g->ground_type, 0x10);
+    FastMemZero16(&g->ground_type, 16);
     g->ground_sound_class = c;
     g->ground_type = -1;
     g->wading = 0;
@@ -40,13 +40,13 @@ void HeroL18_UpdateStateFlags(void) {
             g->on_magnet_ground = 1;
             if (g->vehicle_mode == 0) {
                 struct Moby *m = (struct Moby *)(*(char **)&g->items[1].moby);
-                if (m != 0 && m->oclass == 0xAD) {
+                if (m != 0 && m->oclass == 173) {
                     g->unk308 = 1;
                 }
             }
         }
     }
-    if (s == 0xE) {
+    if (s == 14) {
         struct Hero *p = &g_hero;
         p->base_condition = 1;
         p->water_depth = 0.2f;
@@ -70,14 +70,14 @@ void HeroL18_UpdateStateFlags(void) {
         struct Hero *p = &g_hero;
         if (p->state.current != HERO_STATE_HEIGHT_OR_TIMEOUT_RESPAWN_WAIT) {
             if (coll_sphere(p->capsule_radius + 0.03f, &p->motion.body_center, 2, 0) != 0) {
-                if (CollType() == 0xB) {
+                if (CollType() == 11) {
                     HeroL18_SetMoveState(HERO_STATE_HEIGHT_OR_TIMEOUT_RESPAWN_WAIT, 1);
                     return;
                 }
             }
         }
     }
-    if (s == 0xB) {
+    if (s == 11) {
         struct Hero *p = &g_hero;
         p->selector_11 = 1;
     }
@@ -97,7 +97,7 @@ void HeroL18_UpdateStateFlags(void) {
         struct Hero *p = &g_hero;
         p->unk12EE = 1;
     }
-    if (s == 0xC) {
+    if (s == 12) {
         struct Hero *p = &g_hero;
         p->on_slip_ground = 1;
     }
@@ -105,7 +105,7 @@ void HeroL18_UpdateStateFlags(void) {
         struct Hero *p = &g_hero;
         if (p->selector_4 != 0 && p->grounded_frames != 0) {
             t = p->state.control_mode;
-            if (t != 0x10 && t != 0x14 && t != 7) {
+            if (t != 16 && t != 20 && t != 7) {
                 HeroL18_SetMoveState(HERO_STATE_VOICE_SLOT_CLEANUP_IDLE_EXIT, 1);
                 return;
             }
@@ -115,7 +115,7 @@ void HeroL18_UpdateStateFlags(void) {
         struct Hero *p = &g_hero;
         if (p->selector_3 != 0) {
             t = p->state.current;
-            if (t != 0x68 && t != 0x7B) {
+            if (t != 104 && t != 123) {
                 if (absolute_float(p->sink_surface_z - (p->motion.pos.f[2] + 0.25f)) < 1.0f) {
                     if (0.0f < p->sink_surface_z - p->motion.pos.f[2]) {
                         if (p->state.current != HERO_STATE_JUMP_FROM_RESPAWN_WAIT || p->past_jump_apex != 0) {
@@ -156,7 +156,7 @@ void HeroL18_UpdateStateFlags(void) {
 }
 typedef int Q_210ce8 __attribute__((mode(TI)));
 typedef struct {
-    u8 pad0[0x10];
+    u8 pad0[16];
     Q_210ce8 v10;
     u8 *p20;
     s32 i24;
@@ -194,7 +194,7 @@ s32 HeroL18_TryTakeHit(s32 arg) {
     if (g_hero.state.control_mode == HERO_MODE_HURT) {
         return 0;
     }
-    if (g_hero.state.current == 0x32) {
+    if (g_hero.state.current == 50) {
         return 0;
     }
     if (g_hero.invulnerable_frames != 0) {
@@ -205,7 +205,7 @@ s32 HeroL18_TryTakeHit(s32 arg) {
     }
     g_hero.damage_source_moby = 0;
     m = (u8 *)g_hero.moby;
-    if (m[0xA4] == 0xFF) {
+    if (m[0xA4] == 255) {
         return 0;
     }
     tbl = &l18_moby_hurt_response_records[m[0xA4]];
@@ -252,43 +252,42 @@ s32 HeroL18_TryTakeHit(s32 arg) {
     switch (g_hero.vehicle_mode) {
         case 0:
             mob = (struct Moby *)((u8 *)g_hero.damage_source_moby);
-            if (mob != 0 && (mob->oclass == 0x4EB || mob->oclass == 0x558)) {
-                id = 0x80;
+            if (mob != 0 && (mob->oclass == 1259 || mob->oclass == 1368)) {
+                id = 128;
             call_ret:
                 HeroL18_SetMoveState(id, 1);
                 return 1;
             }
-            if (g_hero.state.control_mode == 0x16) {
-                HeroL18_SetMoveState(0x6D, 1);
+            if (g_hero.state.control_mode == 22) {
+                HeroL18_SetMoveState(109, 1);
                 g_hero.motion.resolved_velocity_z.f[2] = g_frame_time * 7.0f;
                 return 1;
             }
             if (g_hero.state.control_mode == HERO_MODE_WATER_SURFACE) {
                 mob = (struct Moby *)((u8 *)g_hero.damage_source_moby);
-                if (mob != 0 && mob->oclass == 0x28F) {
-                    id = 0x82;
+                if (mob != 0 && mob->oclass == 655) {
+                    id = 130;
                     goto call_ret;
                 }
                 HeroL18_SetMoveState(HERO_STATE_WATER_SURFACE_HURT, 1);
             } else if (g_hero.state.control_mode == HERO_MODE_SWIM) {
                 mob = (struct Moby *)((u8 *)g_hero.damage_source_moby);
-                if (mob != 0 && mob->oclass == 0x28F) {
-                    id = 0x82;
+                if (mob != 0 && mob->oclass == 655) {
+                    id = 130;
                     goto call_ret;
                 }
                 if (g_current_level_index == LEVEL_QUARTU || g_current_level_index == LEVEL_FLEET) {
                     mob = (struct Moby *)((u8 *)g_hero.damage_source_moby);
-                    if (mob != 0 &&
-                        (mob->oclass == 0x28F || mob->oclass == MOBY_CLASS_SPIDERBOT || mob->oclass == 0x29D)) {
-                        allocate_hero_voice_for_entry(0x1C, 0);
+                    if (mob != 0 && (mob->oclass == 655 || mob->oclass == MOBY_CLASS_SPIDERBOT || mob->oclass == 669)) {
+                        allocate_hero_voice_for_entry(28, 0);
                     }
                 }
-                HeroL18_SetMoveState(0x76, 1);
+                HeroL18_SetMoveState(118, 1);
             } else if (g_hero.state.control_mode == HERO_MODE_LEDGE) {
                 mob = (struct Moby *)((u8 *)g_hero.damage_source_moby);
                 if (mob != 0) {
-                    id = 0x82;
-                    if (mob->oclass == 0x28F) {
+                    id = 130;
+                    if (mob->oclass == 655) {
                         goto call_ret;
                     }
                 }
@@ -310,7 +309,7 @@ s32 HeroL18_TryTakeHit(s32 arg) {
             break;
         case 2:
             if ((tbl->i24 & 4) || g_hero.vehicle_hp <= 0) {
-                HeroL18_SetMoveState(0x5D, 1);
+                HeroL18_SetMoveState(93, 1);
                 remove_giant_clank_charged_blast();
                 if (g_hero.air_frames.s == 0) {
                     hero_knockback(&v, flag, g_frame_time * 7.0f, g_frame_time * 3.5f);

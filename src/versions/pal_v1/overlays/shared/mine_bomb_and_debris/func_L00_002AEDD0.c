@@ -14,7 +14,7 @@ void bomb_update(M_2aedd0 *m) {
     b.q = 0;
     b.f[2] = 1.0f;
     d = m->d;
-    if ((((M910 *)D_G910.items[0].moby) == 0 || ((M910 *)D_G910.items[0].moby)->cls != 0xC0) && m->state == 0) {
+    if ((((M910 *)D_G910.items[0].moby) == 0 || ((M910 *)D_G910.items[0].moby)->cls != 192) && m->state == 0) {
         DeleteMoby(m);
         return;
     }
@@ -27,7 +27,7 @@ void bomb_update(M_2aedd0 *m) {
     } else {
         m->flags &= ~0x41;
     }
-    if (d->owner->cls == 0xC0 && d->h56 == 0 && FastVecLength(d) > 0.0f) {
+    if (d->owner->cls == 192 && d->h56 == 0 && FastVecLength(d) > 0.0f) {
         if (((unsigned char *)D_G910.ground_moby) == 0 ||
             get_moby_pvars_link((unsigned char *)D_G910.ground_moby) == 0) {
             predict_throw_landing(d, m, 1);
@@ -48,7 +48,7 @@ void bomb_update(M_2aedd0 *m) {
         c.f[2] = 128.0f;
         c.f[3] = 255.0f;
         FastDecTimer(&d->h6a);
-        t = IntToFloat(d->h6a) / IntToFloat(scale_ticks(0x1E));
+        t = IntToFloat(d->h6a) / IntToFloat(scale_ticks(30));
         cr = truncate_float_to_s32((c.f[0] - 255.0f) * t + 255.0f);
         cg = truncate_float_to_s32((c.f[1] - 64.0f) * t + 64.0f);
         cb = truncate_float_to_s32((c.f[2] - 64.0f) * t + 64.0f);
@@ -110,7 +110,7 @@ void bomb_update(M_2aedd0 *m) {
             }
             q.moby = m;
             q.flags = 0x830000;
-            if (d->h54 < scale_ticks(0x12C) - scale_ticks(0xA)) {
+            if (d->h54 < scale_ticks(300) - scale_ticks(10)) {
                 q.flags |= 1;
             }
             q.iE0 = 1;
@@ -141,7 +141,7 @@ void bomb_update(M_2aedd0 *m) {
                     p.f[2] = collision_hit_z[0];
                     s = spawn_burst_moby(&p, 2.0f);
                     if (s != 0) {
-                        s[0x23] = 0x70;
+                        s[0x23] = 112;
                     }
                     for (i = 0; i < 16; i++) {
                         float ang = random_angle_radians();
@@ -151,15 +151,14 @@ void bomb_update(M_2aedd0 *m) {
                         vel.f[0] = FastCos(ang) * r;
                         vel.f[1] = FastSin(ang) * r;
                         vel.f[2] = random_float_between(g_frame_time * 3.0f, g_frame_time * 6.5f);
-                        n = random_int_between(0x5A, 0x78);
+                        n = random_int_between(90, 120);
                         PartType35Spawn(&p, &vel, random_integer_below(2), n);
                     }
                 } else if (d->h68 != 0 || CollType() != 0) {
                     if (D_H910.moby != 0) {
                         if ((D_H910.moby != ((M910 *)D_G910.moby) && D_H910.moby != d->owner) ||
-                            d->h54 < scale_ticks(0x12C) - scale_ticks(0xA)) {
-                            if (((M_2aedd0 *)D_H910.moby)->f74 != bomb_hit_skip_update_fn ||
-                                D_H910.moby->cls == 0x336) {
+                            d->h54 < scale_ticks(300) - scale_ticks(10)) {
+                            if (((M_2aedd0 *)D_H910.moby)->f74 != bomb_hit_skip_update_fn || D_H910.moby->cls == 822) {
                                 H910 *h = &D_H910;
 
                                 m->bBC = 1;
@@ -192,7 +191,7 @@ void bomb_update(M_2aedd0 *m) {
                 FastVecScale(&a, &a, s);
                 FastVecSub(&delta, g_debug_camera, &m->pos);
                 dist = FastVecLength(&delta);
-                if (d->h68 < scale_ticks(0x14)) {
+                if (d->h68 < scale_ticks(20)) {
                     int n;
 
                     n = coll_sphere_mobys_v(&m->pos, 0x10, m, 0, s * 0.5f);
@@ -219,11 +218,11 @@ void bomb_update(M_2aedd0 *m) {
                         vec_scale_to_length(&v, &v, s * random_float_between(3.5f, 6.5f) * g_frame_time);
                         FastVecAdd(&v, &v, &a);
                         SpawnFallingSpark((char *)&m->pos, (char *)&v,
-                                          random_int_between(scale_ticks(0x3C), scale_ticks(0x78)), 0,
+                                          random_int_between(scale_ticks(60), scale_ticks(120)), 0,
                                           (unsigned char)D_E910.p0[0xA]);
                     }
                 }
-                if (d->h68 < scale_ticks(0x14)) {
+                if (d->h68 < scale_ticks(20)) {
                     V2AE110 t;
                     float g;
                     int r2;
@@ -249,7 +248,7 @@ void bomb_update(M_2aedd0 *m) {
                             vec_scale_to_length(&v, &v, s * random_float_between(6.5f, 10.0f) * g_frame_time);
                             FastVecAdd(&v, &v, &a);
                             SpawnFallingSpark((char *)&m->pos, (char *)&v,
-                                              random_int_between(scale_ticks(0x3C), scale_ticks(0x5A)), 1,
+                                              random_int_between(scale_ticks(60), scale_ticks(90)), 1,
                                               (unsigned char)D_E910.p0[0xA]);
                         }
                     }
@@ -263,9 +262,8 @@ void bomb_update(M_2aedd0 *m) {
                     vec_scale_to_length(&delta, &delta, dist * 2.0f * g_frame_time);
                     FastVecAdd(&v, &v, &delta);
                     clamp_vec_length(&v, &v, g_frame_time * 10.0f);
-                    SpawnFallingSpark((char *)&m->pos, (char *)&v,
-                                      random_int_between(scale_ticks(0x3C), scale_ticks(0x5A)), 1,
-                                      (unsigned char)D_E910.p0[0xA]);
+                    SpawnFallingSpark((char *)&m->pos, (char *)&v, random_int_between(scale_ticks(60), scale_ticks(90)),
+                                      1, (unsigned char)D_E910.p0[0xA]);
                     if (dist < 6.0f) {
                         cnt = truncate_float_to_s32(dist) + 1;
                     } else {
@@ -284,40 +282,39 @@ void bomb_update(M_2aedd0 *m) {
                             &m->pos, &a,
                             swap_packed_color_channels(c1.c[random_integer_below(6)], (unsigned char)D_E910.p0[0xA]),
                             swap_packed_color_channels(c2.c[random_integer_below(6)], (unsigned char)D_E910.p0[0xA]),
-                            s * 400000.0f, random_int_between(scale_ticks(0xF), scale_ticks(0x14)),
-                            random_int_between(scale_ticks(0x19), scale_ticks(0x1E)), 0, 0, spd);
+                            s * 400000.0f, random_int_between(scale_ticks(15), scale_ticks(20)),
+                            random_int_between(scale_ticks(25), scale_ticks(30)), 0, 0, spd);
                     }
                     if (dist > 9.0f) {
                         int r;
                         int gg;
                         int bb;
 
-                        spawn_randomly_rotated_colored_moby(m, &m->pos, &a, s * 4.0f, scale_ticks(0xF), 0x7F, 0x7F,
-                                                            0x7F, 0x20);
-                        r = 0x7F;
-                        gg = 0x20;
+                        spawn_randomly_rotated_colored_moby(m, &m->pos, &a, s * 4.0f, scale_ticks(15), 127, 127, 127,
+                                                            32);
+                        r = 127;
+                        gg = 32;
                         bb = 0;
                         swap_color_channel_words(&r, &gg, &bb, (unsigned char)D_E910.p0[0xA]);
-                        spawn_randomly_rotated_colored_moby(m, &m->pos, &a, s * 4.0f, scale_ticks(0x18), r, gg, bb,
-                                                            0x20);
+                        spawn_randomly_rotated_colored_moby(m, &m->pos, &a, s * 4.0f, scale_ticks(24), r, gg, bb, 32);
                     }
-                    r2 = 0x7F;
-                    g2 = 0x3F;
+                    r2 = 127;
+                    g2 = 63;
                     b2 = 0;
                     swap_color_channel_words(&r2, &g2, &b2, (unsigned char)D_E910.p0[0xA]);
-                    spawn_randomly_rotated_colored_moby(m, &m->pos, &a, s * 4.0f, scale_ticks(0x14), r2, g2, b2, 0x30);
-                    r2 = 0x60;
-                    g2 = 0x10;
+                    spawn_randomly_rotated_colored_moby(m, &m->pos, &a, s * 4.0f, scale_ticks(20), r2, g2, b2, 48);
+                    r2 = 96;
+                    g2 = 16;
                     b2 = 0;
                     swap_color_channel_words(&r2, &g2, &b2, (unsigned char)D_E910.p0[0xA]);
-                    spawn_randomly_rotated_colored_moby(m, &m->pos, &a, s * 3.5f, scale_ticks(0x1B), r2, g2, b2, 0x40);
-                    r2 = 0x20;
+                    spawn_randomly_rotated_colored_moby(m, &m->pos, &a, s * 3.5f, scale_ticks(27), r2, g2, b2, 64);
+                    r2 = 32;
                     g2 = 0;
                     b2 = 0;
                     swap_color_channel_words(&r2, &g2, &b2, (unsigned char)D_E910.p0[0xA]);
-                    spawn_randomly_rotated_colored_moby(m, &m->pos, &a, s * 3.0f, scale_ticks(0x1D), r2, g2, b2, 0x20);
+                    spawn_randomly_rotated_colored_moby(m, &m->pos, &a, s * 3.0f, scale_ticks(29), r2, g2, b2, 32);
                 }
-                if (d->h68 >= scale_ticks(0x14)) {
+                if (d->h68 >= scale_ticks(20)) {
                     float h;
 
                     m->pos.f[2] += 1.0f;
@@ -343,8 +340,8 @@ void bomb_update(M_2aedd0 *m) {
                 }
                 d->v.f[0] = 0.0f;
                 m->bBC = 0;
-                if (d->h68 >= scale_ticks(0x14)) {
-                    Sound_PlayClassSound(0x16, 0, (int)m, 0);
+                if (d->h68 >= scale_ticks(20)) {
+                    Sound_PlayClassSound(22, 0, (int)m, 0);
                 } else if ((unsigned char)D_E910.p0[0xA] != 0) {
                     Moby_PlaySound(1, 0, (int)m);
                 } else {
@@ -353,9 +350,9 @@ void bomb_update(M_2aedd0 *m) {
                 if (d->h68 != 0) {
                     float gz;
                     float wz;
-                    int cr = 0x60;
-                    int cg = 0x60;
-                    int cb = 0x7F;
+                    int cr = 96;
+                    int cg = 96;
+                    int cb = 127;
                     int delay = 0;
 
                     v.q = m->pos.q;
@@ -405,14 +402,14 @@ void bomb_update(M_2aedd0 *m) {
                             v2.q = m->pos.q;
                             v2.f[2] = gz;
                             sz = random_float_between(31500.002f, 52500.0f);
-                            life = random_int_between(scale_ticks(0x5A), scale_ticks(0x96));
+                            life = random_int_between(scale_ticks(90), scale_ticks(150));
                             spawn_shrinking_effect_particle_with_gravity_and_secondary_spawns(
                                 &v2, &w, c0, c1, sz, life, 1, part_type_textures[11][0], -1);
                         }
                     }
                 }
                 gCameraLvl.f160 = dist < 20.0f ? 0.4f - dist * 0.0175f : 0.4f - 20.0f * 0.0175f;
-                gCameraLvl.i168 = scale_ticks(0x19);
+                gCameraLvl.i168 = scale_ticks(25);
                 fast_vec_dist(&m->pos, D_G910.motion.pos.f);
                 mine_camera_blast((char *)&rec, (char *)&m->pos, 0, 0);
                 if (m->state != 2) {
@@ -435,11 +432,11 @@ void bomb_update(M_2aedd0 *m) {
 
         m->flags |= 0x41;
         r = interpolate_scalar_linear(0.5f, (IntToFloat((unsigned char)D_E910.p0[0xA]) + 1.0f) * 3.0f - 0.5f,
-                                      IntToFloat(m->bBC) / (float)scale_ticks(0xF));
+                                      IntToFloat(m->bBC) / (float)scale_ticks(15));
         n = coll_sphere_mobys_v(&m->pos, 0x10, m, 0, r);
         p.q = m->pos.q;
         SendRadialMessageToMobys(m, &p, coll_sphere_moby_hits, n, 0, 0x830000, 2, 1, 2.0f, 1.0f, 1.0f);
-        if (++m->bBC > scale_ticks(0xF)) {
+        if (++m->bBC > scale_ticks(15)) {
             DeleteMoby(m);
         }
     }

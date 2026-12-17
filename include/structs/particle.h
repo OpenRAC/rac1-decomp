@@ -16,7 +16,7 @@ struct PartBase {
     s16 timer;     /* 0x0A: ticks left (FastDecTimer) */
     f32 size;      /* 0x0C */
     Vec4 pos;      /* 0x10 */
-    u8 data[0x40]; /* 0x20: the type's own data */
+    u8 data[64]; /* 0x20: the type's own data */
 };
 
 #endif /* STRUCTS_PARTICLE_H */

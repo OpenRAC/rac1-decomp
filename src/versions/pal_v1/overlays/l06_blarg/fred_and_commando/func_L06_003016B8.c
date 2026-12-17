@@ -4,8 +4,8 @@ void spawn_moby_breakup_effect(char *m, int burst) {
     float v[4];
     int i;
     *(int *)(((char *)((Moby *)m)->pvars) + 4) = 0;
-    n = (struct Moby *)CreateMoby(0x43C);
-    n->draw_dist = 0x40;
+    n = (struct Moby *)CreateMoby(1084);
+    n->draw_dist = 64;
     n->visible = 1;
     *(long *)&n->spawn_frame = *(long *)(m + 0x38);
     n->flags = ((Moby *)m)->flags;

@@ -31,8 +31,8 @@ extern Hero g_hero;
 
 /* Spawner: picks a target, then throws eggs (Spawner Egg) towards it, up to max_eggs alive. */
 struct SpawnerVars {
-    u8 pad_00[0x70];
-    u8 explosion_pos[0x10]; /* 0x70: explosion origin */
+    u8 pad_00[112];
+    u8 explosion_pos[16]; /* 0x70: explosion origin */
     f32 range; /* 0x80: min spread radius for the target */
     s32 path_a; /* 0x84: -1 none */
     s32 path_b; /* 0x88: index into the path table, -1 none */
@@ -43,11 +43,11 @@ struct SpawnerVars {
     u8 nearest_first; /* 0x92: pick the nearest slot instead of a random one */
     u8 egg_kind; /* 0x93 */
     s32 group; /* 0x94: moby group of the eggs */
-    u8 pad_98[0x8];
+    u8 pad_98[8];
     s32 target_slots[4]; /* 0xA0: indices into the target table, -1 none */
     char *eggs[20]; /* 0xB0: live eggs by slot */
     Vec4A target_pos; /* 0x100 */
-    u8 pad_110[0x30];
+    u8 pad_110[48];
     char *target; /* 0x140 */
     s32 target_state; /* 0x144: 2 when there is none */
 };
@@ -65,28 +65,28 @@ struct SpawnerEggVars {
 
 /* Per-instance variables of the oClass 52 moby (moby->pvars). */
 typedef struct {
-    u8 pad0[0x20];
+    u8 pad0[32];
     f32 unk20;
     s16 unk24;
     u8 pad26[2];
     u8 unk28;
-    u8 pad29[0x2F];
+    u8 pad29[47];
     u8 unk58;
     u8 pad59;
     u8 unk5A;
-    u8 pad5B[0x15];
+    u8 pad5B[21];
     Vec4 vel;
-    u8 pad80[0x50];
+    u8 pad80[80];
     s32 unkD0;
     u8 padD4[4];
     f32 unkD8;
     f32 unkDC;
-    u8 padE0[0x14];
+    u8 padE0[20];
     f32 speed;
-    u8 padF8[0x68];
+    u8 padF8[104];
     struct Moby *target;
     s32 unk164;
-    u8 pad168[0x18];
+    u8 pad168[24];
     s32 unk180;
     s32 timer;
     u8 pad188[4];
@@ -94,7 +94,7 @@ typedef struct {
     u8 pad190[4];
     s32 voice;
     s32 moving;
-    u8 pad19C[0xE4];
+    u8 pad19C[228];
     u8 unk280[1];
 } SeekerVars;
 
@@ -153,7 +153,7 @@ void seeker_update(struct Moby *moby) {
     Manipulator_ApplyScale_r(moby, 0, vars->unk280, 2.7f);
     if (moby->visible != 0 && fast_vec_dist(&moby->pos, &gaspar_camera_pos_r) < 29.0f) {
         set_ground_height_band_r(moby);
-        moby->shadow_range = 0x17;
+        moby->shadow_range = 23;
     }
     mode = seeker_state_dispatch_mode;
     if (mode == 2) {
@@ -188,7 +188,7 @@ void seeker_update(struct Moby *moby) {
                                      &vars->heading_speed, g_frame_time_sq_r * 8.726646f, g_frame_time_sq_r * 8.726646f,
                                      g_frame_time_r * 12.566371f);
             if (moby->anim_flags & 2) {
-                if (random_integer_below(0x13) == 0) {
+                if (random_integer_below(19) == 0) {
                     if (moby->prev_seq != 2) {
                         MobyBlendAnimation_r(moby, 2, 0, random_int_between(7, 12));
                     }
@@ -198,7 +198,7 @@ void seeker_update(struct Moby *moby) {
                 moby->anim_speed = random_float_between(0.95f, 1.05f);
             }
             if (vars->unk164 != 2) {
-                if (moby->group != 0xFF) {
+                if (moby->group != 255) {
                     alert_group_e81e0(moby->group, 1);
                 }
                 if (vars->voice == -1) {
@@ -210,7 +210,7 @@ void seeker_update(struct Moby *moby) {
             break;
         case 3:
             if (moby->anim_flags & 2) {
-                if (moby->group != 0xFF) {
+                if (moby->group != 255) {
                     alert_group_e81e0(moby->group, 1);
                 }
                 vars->moving = 1;
@@ -306,7 +306,7 @@ void seeker_update(struct Moby *moby) {
         case 6:
             voice = vars->voice;
             if (voice != -1) {
-                slot = (VoicePoolRow *)(voice_pool + voice * 0x70);
+                slot = (VoicePoolRow *)(voice_pool + voice * 112);
                 if (slot->owner == moby && slot->state != 0) {
                     Sound_StopSlot(voice);
                 }
@@ -321,30 +321,30 @@ void seeker_update(struct Moby *moby) {
             SetDeathBits_r(moby, 0, -1);
             voice = vars->voice;
             if (voice != -1) {
-                slot = (VoicePoolRow *)(voice_pool + voice * 0x70);
+                slot = (VoicePoolRow *)(voice_pool + voice * 112);
                 if (slot->owner == moby && slot->state != 0) {
                     Sound_StopSlot(voice);
                 }
             }
             vars->voice = -1;
             clear_u64_value_r(&vel);
-            func_L00_0025F4A8_2C6B30(moby, &vel, &moby->pos, 10, 2.0f, 1.0f, 4.0f, 2.0f, 9.0f, 1.0f, 15.0f, 3, 0x10, 0,
-                                     0, 0, -1, 0);
+            func_L00_0025F4A8_2C6B30(moby, &vel, &moby->pos, 10, 2.0f, 1.0f, 4.0f, 2.0f, 9.0f, 1.0f, 15.0f, 3, 16, 0, 0,
+                                     0, -1, 0);
             DeleteMoby_r(moby);
             break;
     }
 }
 typedef int Q_2C73D0 __attribute__((mode(TI)));
 typedef struct {
-    char p0[0x24];
+    char p0[36];
     float scale;
 } Cls;
 typedef struct Data_2C73D0 {
-    char p0[0x20];
+    char p0[32];
     float health;
-    char p24[0x14];
+    char p24[20];
     int f38;
-    char p3C[0x24];
+    char p3C[36];
     char react[7];
     unsigned char reactTime;
     char p68[8];
@@ -356,17 +356,17 @@ typedef struct Data_2C73D0 {
     int f90;
     int f94;
     float f98;
-    char p9C[0x11];
+    char p9C[17];
     unsigned char bAD;
-    char pAE[0x12];
+    char pAE[18];
     float fC0;
     float fC4;
-    char pC8[0x58];
+    char pC8[88];
     float target[4];
-    char p130[0x30];
+    char p130[48];
     Moby *f160;
     int f164;
-    char p168[0x18];
+    char p168[24];
     int path;
     int timer;
     float reach;
@@ -374,7 +374,7 @@ typedef struct Data_2C73D0 {
     int retreat;
 } Data_2C73D0;
 typedef struct {
-    char p0[0x10];
+    char p0[16];
     Q_2C73D0 pos;
     Moby *owner;
 } Hit_2C73D0;
@@ -425,9 +425,9 @@ void update_seeker_damage_and_target(Moby *m) {
         m->state = 7;
         return;
     }
-    if (d->timer == scale_ticks(0xA) || d->timer == scale_ticks(0x14) || d->timer == scale_ticks(0x28) ||
-        d->timer == scale_ticks(0x3C) || d->timer == scale_ticks(0x78) || d->timer == scale_ticks(0xB3)) {
-        d->reactTime = 0xF0;
+    if (d->timer == scale_ticks(10) || d->timer == scale_ticks(20) || d->timer == scale_ticks(40) ||
+        d->timer == scale_ticks(60) || d->timer == scale_ticks(120) || d->timer == scale_ticks(179)) {
+        d->reactTime = 240;
         RerollEffectCounter(m, d->react);
     }
     a1 = 0.0f;
@@ -449,7 +449,7 @@ void update_seeker_damage_and_target(Moby *m) {
         switch (st) {
             case 9:
             case 10:
-                d->reactTime = 0xFA;
+                d->reactTime = 250;
                 break;
             case 3:
             case 4:
@@ -466,10 +466,10 @@ void update_seeker_damage_and_target(Moby *m) {
                 trooper_knockback_arc(vec, &ang1, &d->f88, &d->f8C);
                 InitKnockback(m, d->f70, ang1, 4, 1, 0);
                 m->state = 5;
-                if (m->group != 0xFF) {
+                if (m->group != 255) {
                     alert_group_e81e0(m->group, 1);
                 }
-                d->reactTime = 0x78;
+                d->reactTime = 120;
                 break;
             case 1:
             case 2:
@@ -485,7 +485,7 @@ void update_seeker_damage_and_target(Moby *m) {
                 InitKnockback(m, d->f70, ang2, 4, 1, 0);
                 SetDeathBits(m, 0, -1);
                 m->state = 6;
-                d->reactTime = 0xF0;
+                d->reactTime = 240;
                 break;
             case 0:
             case 11:
@@ -494,7 +494,7 @@ void update_seeker_damage_and_target(Moby *m) {
         }
         RerollEffectCounter(m, d->react);
     }
-    m->hit_slot = 0xFF;
+    m->hit_slot = 255;
     StepColorFade(m, d->react);
     if (d->f38 != 0 || m->command == 1) {
         d->retreat = truncate_float_to_s32_r2(multiply_global_factor(random_float_between(180.0f, 240.0f)));
@@ -526,7 +526,7 @@ void update_seeker_damage_and_target(Moby *m) {
         }
     } else {
         Moby *q = d->f160;
-        if (q != 0 && q->state != 0xFE && q->state != 0xFD) {
+        if (q != 0 && q->state != 254 && q->state != 253) {
             qcopy(d->target, &q->pos);
         } else {
             d->f160 = 0;
@@ -541,36 +541,36 @@ typedef struct {
     float x, y, z, w;
 } __attribute__((aligned(16))) V_2E39E0;
 typedef struct {
-    char pad0[0x20];
+    char pad0[32];
     float health;
     short f24;
     short cooldown;
     char pad28[1];
     unsigned char f29;
-    char pad2A[0xE];
+    char pad2A[14];
     int hurt;
-    char pad3C[0x1C];
+    char pad3C[28];
     unsigned char f58;
     char pad59[1];
     unsigned char f5A;
-    char pad5B[0x6D];
+    char pad5B[109];
     short fC8;
     char padCA[6];
     unsigned char *settings;
-    char padD4[0x3C];
+    char padD4[60];
     char effects[7];
     unsigned char f117;
     char pad118[8];
-    char motion[0x10];
+    char motion[16];
     float f130;
     float f134;
     float up;
     float back;
     char pad140[4];
     int f144;
-    char pad148[0x15];
+    char pad148[21];
     unsigned char f15D;
-    char pad15E[0x12];
+    char pad15E[18];
     float f170;
     float f174;
     char pad178[8];
@@ -583,9 +583,9 @@ typedef struct {
     float fall;
     char pad19C[8];
     float f1A4;
-    char pad1A8[0x28];
+    char pad1A8[40];
     V_2E39E0 home;
-    char pad1E0[0x10];
+    char pad1E0[16];
     char turn[4];
     float side;
     float side_deg;
@@ -606,7 +606,7 @@ typedef struct {
     char sound[4];
 } Data_2E39E0;
 typedef struct {
-    char pad0[0x20];
+    char pad0[32];
     Moby *moby;
     char pad24[6];
     unsigned short kind;
@@ -614,9 +614,9 @@ typedef struct {
 } Hit_2E39E0;
 typedef struct {
     float x, y, z;
-    char padC[0x34];
+    char padC[52];
     Moby *who;
-    char pad44[0xC];
+    char pad44[12];
 } __attribute__((aligned(16))) Target;
 
 extern float gaspar_camera_pos_r2[] __asm__("D_L09_00166FC0");
@@ -675,7 +675,7 @@ void ground_melee_enemy_update(Moby *m) {
                 else
                     hit->damage = 1.0f;
             }
-            if (m->group != 0xFF)
+            if (m->group != 255)
                 alert_group_e81e0(m->group, 1);
             if (hit->damage != 0.0f) {
                 float health = d->health - hit->damage;
@@ -724,7 +724,7 @@ void ground_melee_enemy_update(Moby *m) {
                 }
             }
         }
-        m->hit_slot = 0xFF;
+        m->hit_slot = 255;
         sound_2E39E0(2.1f, m, 0, d->sound);
         if (m->visible != 0 && fast_vec_dist(&m->pos, gaspar_camera_pos_r2) < 38.0f) {
             wake_2E39E0(m);
@@ -734,14 +734,14 @@ void ground_melee_enemy_update(Moby *m) {
             return;
         if (d->hidden != 0) {
             if ((*(unsigned char *)&((Hero *)(&g_hero.motion.pos))->unk2020[1]) != 2) {
-                m->update_dist = 0xFF;
+                m->update_dist = 255;
                 m->collision = 0;
                 m->flags = (m->flags | 0x41) & 0xEFFF;
                 return;
             }
             m->flags &= 0xFFBE;
             m->collision = *(int *)(((char *)m->pclass) + 0x10);
-            m->update_dist = 0x40;
+            m->update_dist = 64;
             m->flags |= 0x1000;
         }
         if (d->hurt != 0)
@@ -769,7 +769,7 @@ void ground_melee_enemy_update(Moby *m) {
             d->alert = 0;
             d->f208 = 0;
             steer_init_2E39E0(&d->steer);
-            d->steer = 0x38D;
+            d->steer = 909;
             d->f188 = d->f18C = 2.0f;
             d->f1A4 = d->speed * g_frame_time_r2;
             if (func_001160D8() & 1)
@@ -805,7 +805,7 @@ void ground_melee_enemy_update(Moby *m) {
             FastVecSub(&step, &query, &m->pos);
             if ((kind < 2 || FastVecLength(&step) < d->range) && absolute_float(m->pos.z - query.z) < 8.0f &&
                 !random_integer_below(19)) {
-                if (m->group != 0xFF)
+                if (m->group != 255)
                     alert_group_e81e0(m->group, 1);
                 if (random_integer_below(0x100) & 1)
                     d->side_deg = -d->side_deg;
@@ -856,7 +856,7 @@ void ground_melee_enemy_update(Moby *m) {
                 d->home_timer = scale_ticks(50);
                 m->state = 5;
             } else if (FastVecLength(&away) < d->range + 4.0f && absolute_float(m->pos.z - query.z) < 8.0f) {
-                if (m->group != 0xFF)
+                if (m->group != 255)
                     alert_group_e81e0(m->group, 1);
             } else if (m->command != 1) {
                 m->state = 5;
@@ -908,7 +908,7 @@ void ground_melee_enemy_update(Moby *m) {
             }
             FastVecSub(&away, &query, &d->home);
             if (expired && FastVecLength(&away) < d->range) {
-                if (m->group != 0xFF)
+                if (m->group != 255)
                     alert_group_e81e0(m->group, 1);
                 m->state = 3;
                 if (m->prev_seq != 0)
@@ -1088,14 +1088,14 @@ struct Moby *spawn_turret_shot(void *owner, Vec4 *pos, Vec4 *vel, s32 life) {
 
     p.q = pos->q;
     v.q = vel->q;
-    m = CreateMoby_r(0x4EA);
+    m = CreateMoby_r(1258);
     if (m != 0) {
         pv = (ShotVars *)m->pvars;
         pv->owner = owner;
         m->rot.x = 0.0f;
         m->scale *= 4.0f;
-        m->update_dist = 0xFF;
-        m->draw_dist = 0xFF;
+        m->update_dist = 255;
+        m->draw_dist = 255;
         m->visible = 1;
         m->rot.y = -fast_atan2(vec_length_xy_r(vp), vp->f[2]);
         m->rot.z = fast_atan2(v.f[0], vp->f[1]);
@@ -1111,7 +1111,7 @@ struct Moby *spawn_turret_shot(void *owner, Vec4 *pos, Vec4 *vel, s32 life) {
         pv->unk28 = 0;
         trail = life * 5 / 4;
         m->flags |= 0x200;
-        m->alpha = 0x40;
+        m->alpha = 64;
         spawn_source_attached_fading_effect_particle_v(400000.0f, m, 0x2F7F4F4F, trail, -1);
         spawn_source_attached_fading_effect_particle_v(160000.0f, m, 0x4F7F7F7F, trail, -1);
         moby_build_matrix_r(m);
@@ -1237,9 +1237,9 @@ extern char gaspar_spawner_no_respawn_moby_fmt[];
 extern s32 gaspar_frame_count MACRO_ADDR;
 
 struct RespawnSpawnerChildVars {
-    u8 pad_00[0x91];
+    u8 pad_00[145];
     u8 unk_91;
-    u8 pad_92[0x1];
+    u8 pad_92[1];
     u8 unk_93;
     s32 unk_94;
 };
@@ -1271,17 +1271,17 @@ struct Moby *respawn_spawner_child(struct Moby *owner, Vec4 *pos) {
         m->command = 0;
         m->flags = m->pclass->flags;
         m->scale = m->pclass->scale;
-        m->update_dist = 0xff;
-        m->draw_dist = 0xff;
+        m->update_dist = 255;
+        m->draw_dist = 255;
         m->visible = 1;
         if (*(s32 *)((u8 *)m->pclass + 0x40) != 0)
             m->flags |= 0x10;
         if (*((u8 *)m->pclass + 0x0f) != 0)
             m->flags |= 0x400;
         m->occlusion = 0x7f80;
-        m->unk71 = 0xff;
-        m->unk72 = 0xff;
-        m->hit_slot = 0xff;
+        m->unk71 = 255;
+        m->unk72 = 255;
+        m->hit_slot = 255;
         if (owner_vars->unk_93 != 0)
             m->scale = m->pclass->scale * 0.1f;
         MobySetAnimation(m, 0, 0);
@@ -1326,7 +1326,7 @@ void process_spawner_hit_record(char *moby, char *d) {
         float v = *(float *)(d + 0x20) - m->damage;
         *(float *)(d + 0x20) = v;
         if (v > 0.0f) {
-            d[0x67] = 0x5A;
+            d[0x67] = 90;
             RerollEffectCounter(moby, (short *)(d + 0x60));
         } else {
             if (g_current_level_index == LEVEL_GEMLIK && absolute_float(g_hero.motion.pos.f[2] - 248.0f) < 4.0f) {
@@ -1335,11 +1335,11 @@ void process_spawner_hit_record(char *moby, char *d) {
                 SetDeathBits(moby, 0, -1);
             }
             moby[0x20] = 2;
-            d[0x67] = 0x78;
+            d[0x67] = 120;
             RerollEffectCounter(moby, (short *)(d + 0x60));
         }
     }
-    ((unsigned char *)moby)[0xA4] = 0xFF;
+    ((unsigned char *)moby)[0xA4] = 255;
     StepColorFade(moby, d + 0x60);
 }
 
@@ -1351,8 +1351,7 @@ int refresh_spawner_population_and_find_free_slot(int unused, char *m) {
     m[0x91] = count_active_moby_group_members(*(int *)(m + 0x94), -1);
     for (i = 0, slot = (char **)(m + 0xB0); i < 20; i++, slot++) {
         char *o = *slot;
-        if (o != 0 && *(short *)(o + 0xA6) == 0x75E && (unsigned char)o[0x20] != 0xFE &&
-            (unsigned char)o[0x20] != 0xFD) {
+        if (o != 0 && *(short *)(o + 0xA6) == 1886 && (unsigned char)o[0x20] != 254 && (unsigned char)o[0x20] != 253) {
             m[0x91]++;
         } else {
             last = i;
@@ -1376,7 +1375,7 @@ extern float gaspar_zero_vec[] MACRO_ADDR;
 
 /* spawner update (moby Spawner): picks a slot target, spawns a 0x75E moby, and steers the slot */
 typedef struct {
-    char pad0[0xB0];
+    char pad0[176];
     char *slots[4];
 } Sp;
 
@@ -1422,7 +1421,7 @@ void spawner_1885_update(char *moby) {
                 FindNearestEligibleMoby_r2(moby, &d->target_pos, d->range, a6, a7, a8, a9);
             } else {
                 char *p = d->target;
-                if (p != 0 && (unsigned char)p[0x20] != 0xFE && (unsigned char)p[0x20] != 0xFD) {
+                if (p != 0 && (unsigned char)p[0x20] != 254 && (unsigned char)p[0x20] != 253) {
                     qcopy(&d->target_pos, p + 0x10);
                 } else {
                     *(int *)&d->target = 0;
@@ -1523,11 +1522,11 @@ void spawner_1885_update(char *moby) {
         case 2:
             spawn_explosion(moby, d->explosion_pos, 0, 0.0f, 0.0f, 30, 8, 20, 8.0f, 4.0f, 18.0f, 1.0f, 1, 15.0f, 1, 1,
                             -1, 0);
-            SpawnBreakFragment(moby, 0x6C5, moby + 0x10, moby + 0x40, 0, 0, 0.0f, gaspar_zero_vec, gaspar_zero_vec,
+            SpawnBreakFragment(moby, 1733, moby + 0x10, moby + 0x40, 0, 0, 0.0f, gaspar_zero_vec, gaspar_zero_vec,
                                gaspar_zero_vec);
-            SpawnBreakFragment(moby, 0x6C6, moby + 0x10, moby + 0x40, 0, 0, 0.0f, gaspar_zero_vec, gaspar_zero_vec,
+            SpawnBreakFragment(moby, 1734, moby + 0x10, moby + 0x40, 0, 0, 0.0f, gaspar_zero_vec, gaspar_zero_vec,
                                gaspar_zero_vec);
-            SpawnBreakFragment(moby, 0x6C7, moby + 0x10, moby + 0x40, 0, 0, 0.0f, gaspar_zero_vec, gaspar_zero_vec,
+            SpawnBreakFragment(moby, 1735, moby + 0x10, moby + 0x40, 0, 0, 0.0f, gaspar_zero_vec, gaspar_zero_vec,
                                gaspar_zero_vec);
             DeleteMoby(moby);
             return;
@@ -1538,7 +1537,7 @@ void spawner_1885_update(char *moby) {
 
 /* Spawns a Spawner Egg moby and initialises its data. */
 char *spawn_spawner_egg(int owner, void *pos, void *rot, unsigned char a, unsigned char b) {
-    char *m = (char *)CreateMoby(0x75E);
+    char *m = (char *)CreateMoby(1886);
     if (m) {
         struct SpawnerEggVars *d = (struct SpawnerEggVars *)((Moby *)m)->pvars;
         *(int *)&d->owner = owner;
@@ -1548,8 +1547,8 @@ char *spawn_spawner_egg(int owner, void *pos, void *rot, unsigned char a, unsign
         ((Moby *)m)->rot.y = random_float_between(-3.1415927f, 3.1415927f);
         d->unk_14 = 0;
         d->timer = scale_ticks(500);
-        ((Moby *)m)->update_dist = 0xFF;
-        ((Moby *)m)->draw_dist = 0x40;
+        ((Moby *)m)->update_dist = 255;
+        ((Moby *)m)->draw_dist = 64;
         ((struct Moby *)m)->visible = 1;
         ((struct Moby *)m)->state = 0;
         ((Moby *)m)->scale = *(float *)(*(char **)&((struct Moby *)m)->pclass + 0x24) * 0.3f;
@@ -1564,8 +1563,8 @@ char *spawn_spawner_egg(int owner, void *pos, void *rot, unsigned char a, unsign
 /* Clear the egg's slot in its live spawner, then delete the egg moby. */
 void remove_spawner_egg(void *moby, char *data) {
     char *other = *(char **)(data + 0x10);
-    if (other != 0 && ((Moby *)other)->oclass == MOBY_CLASS_SPAWNER_1885 && (unsigned char)other[0x20] != 0xFE &&
-        (unsigned char)other[0x20] != 0xFD) {
+    if (other != 0 && ((Moby *)other)->oclass == MOBY_CLASS_SPAWNER_1885 && (unsigned char)other[0x20] != 254 &&
+        (unsigned char)other[0x20] != 253) {
         int index = (unsigned char)data[0x1C];
         char *base = ((char *)((Moby *)other)->pvars);
         base += index * 4;
@@ -1588,7 +1587,7 @@ typedef struct {
     u8 slot; /* 0x1C: index in the owner's bubble list */
 } BubbleVars;
 typedef struct {
-    u8 pad0[0xB0];
+    u8 pad0[176];
     struct Moby *bubbles[20];
 } BubbleOwnerVars;
 extern f32 frame_scale MACRO_ADDR;
@@ -1660,8 +1659,8 @@ void spawner_egg_update(struct Moby *moby) {
             owner = (BubbleOwnerVars *)vars->owner->pvars;
             for (i = 0; i < 20; i++) {
                 other = owner->bubbles[i];
-                if (other != moby && other != 0 && other->oclass == MOBY_CLASS_SPAWNER_EGG && other->state != 0xFE &&
-                    other->state != 0xFD) {
+                if (other != moby && other != 0 && other->oclass == MOBY_CLASS_SPAWNER_EGG && other->state != 254 &&
+                    other->state != 253) {
                     FastVecSub(&away, &moby->pos, &other->pos);
                     away.f[2] = 0.0f;
                     dist = FastVecLength(&away);

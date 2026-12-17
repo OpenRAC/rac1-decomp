@@ -9,8 +9,8 @@ Use button names instead of numbers for the pad's masks.
 `g_controller_state.pressed & 0x40` becomes `g_controller_state.pressed & PAD_CROSS`, and `& 0xC0` becomes
 `& (PAD_CROSS | PAD_SQUARE)`. A macro has the same value, so the bytes do not change.
 
-Only expressions that are certainly the pad are rewritten. `held` and `pressed` alone are common words, so a local
-variable with one of those names stays as it is. Bits above 0xFFFF are not buttons (include/structs/pad.h).
+The first argument of `pad_pressed_within` is such a mask too. Only expressions that are certainly the pad are
+rewritten. `held` and `pressed` alone are common words, so a local variable with one of those names stays as it is. Bits above 0xFFFF are not buttons (include/structs/pad.h).
 """
 import re
 import sys
@@ -29,7 +29,7 @@ BITS = {0x0001: "PAD_L2", 0x0002: "PAD_R2", 0x0004: "PAD_L1", 0x0008: "PAD_R1", 
 # The global, under any of its names, then the field. Also the two fields with their own global name.
 PAD = (r"(?:\b(?:g_controller_state\w*|gPad\w*|C940\w*|pad_state\w*)(?:\[[^\]]*\])?(?:\.|->)(?:pressed|held|repeat\w*)"
        r"|\bpad0_(?:pressed|held)\w*|\bpad_held\b)")
-MASK = re.compile(r"(" + PAD + r"\s*&\s*)(0[xX][0-9A-Fa-f]+|[0-9]+)\b")
+MASK = re.compile(r"(" + PAD + r"\s*&\s*|\bpad_pressed_within\(\s*)(0[xX][0-9A-Fa-f]+|[0-9]+)\b")
 # More than this many buttons is a group, and spelling it out does not help.
 MAX_BITS = 4
 

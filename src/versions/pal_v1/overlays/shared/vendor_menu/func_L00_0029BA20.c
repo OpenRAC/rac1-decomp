@@ -9,10 +9,10 @@ void open_vendor_menu(VendorMoby_pv *m) {
     VendorSlot_pv *slot;
 
     FastMemSet((Vendor_pv *)vendor_menu, 0, 0x220);
-    FastMemSet(vendor_extra, 0, 0x40);
+    FastMemSet(vendor_extra, 0, 64);
     if (m == 0) {
-        m = CreateMoby(0xB);
-        *(s16 *)((char *)m + 0x32) = 0x40;
+        m = CreateMoby(11);
+        *(s16 *)((char *)m + 0x32) = 64;
         *(f32 *)((char *)m + 0x10) = gCameraLvl.x + *(f32 *)&vendor_camera_eye_local_offset;
         *(f32 *)((char *)m + 0x14) = gCameraLvl.y;
         *(f32 *)((char *)m + 0x18) = gCameraLvl.z - vendor_camera_eye_local_offset_z;
@@ -34,7 +34,7 @@ void open_vendor_menu(VendorMoby_pv *m) {
     VP.f5C = 0;
     vendor_buy_quantity = 0;
     D_E1_L00_00161E24 = 0;
-    snd_PauseAllSoundsInGroup(0x1D);
+    snd_PauseAllSoundsInGroup(29);
     music_Pause(0);
     snd_FlushSoundCommands();
     build_vendor_menu_rows(VP.mode != 0);
@@ -43,15 +43,15 @@ void open_vendor_menu(VendorMoby_pv *m) {
     if (half < 3)
         sel = 1;
     VP.cursor = half / 2;
-    VP.scroll = (sel - half / 2) * 0x28;
+    VP.scroll = (sel - half / 2) * 40;
     reset_hud_and_suspend_weapon_updates();
-    VP.title_text = queue_animation_update(0x12, 0x754E, initialize_bolt_counter_hud,
+    VP.title_text = queue_animation_update(18, 0x754E, initialize_bolt_counter_hud,
                                            update_bolt_counter_hud_animation_and_visibility,
                                            draw_bolt_counter_hud_panel, &gBolts, 0x98967F);
     if (VP.entries[VP.cursor].selected == 1) {
         s32 item = VP.entries[VP.cursor].item;
 
-        VP.item_text = queue_animation_update(0x30, item + 0xEA60, initialize_numeric_hud_timer_and_base_dimensions,
+        VP.item_text = queue_animation_update(48, item + 0xEA60, initialize_numeric_hud_timer_and_base_dimensions,
                                               Hud_UpdateCounter, draw_weapon_ammo_hud_panel, &weapon_ammo_counts[item],
                                               item_price_table[item].max_ammo);
     }
@@ -104,9 +104,9 @@ void open_vendor_menu(VendorMoby_pv *m) {
     }
     if (VP.count < 8) {
         k = 7 - VP.count;
-        vendor_slot_manipulators[0].offset = k * 0x681;
+        vendor_slot_manipulators[0].offset = k * 1665;
         vendor_slot_manipulators[1].offset = k * -0x681;
-        vendor_slot_manipulators[2].offset = k * 0x681;
+        vendor_slot_manipulators[2].offset = k * 1665;
         vendor_slot_manipulators[3].offset = k * -0x681;
     } else {
         vendor_slot_manipulators[0].offset = 0;

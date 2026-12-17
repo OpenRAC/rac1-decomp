@@ -60,7 +60,7 @@ int ChooseDropItem(struct Moby *m, int *item) {
            (m->save_id & 31)) &
           1))) {
         {
-            for (scan_index = 0; scan_index < 12 && vendor_stock[scan_index] != 0xFF; scan_index++) {
+            for (scan_index = 0; scan_index < 12 && vendor_stock[scan_index] != 255; scan_index++) {
                 id = vendor_stock[scan_index] & 0x3F;
                 if (item_available[id]) {
                     VendorItemPrice *entry = &item_price_table[id];
@@ -128,7 +128,7 @@ extern unsigned char saved_mission_state[][16];
 extern short bolt_source_stats[][64][2];
 
 typedef struct {
-    unsigned char p[0x454];
+    unsigned char p[1108];
     unsigned char a[1];
 } S_257470;
 extern S_257470 current_level_state;
@@ -155,7 +155,7 @@ void SetDeathBits(unsigned char *m, int flags, int arg) {
     amt = ((struct Moby *)m)->unkB4;
     STUB_printf(death_bits_moby_debug_format, ((struct Moby *)m)->oclass, *(short *)&((struct Moby *)m)->save_id,
                 ((struct Moby *)m)->unkB4, ((struct Moby *)m)->unkB6);
-    if (((struct Moby *)m)->unkB1 == 0xFE) {
+    if (((struct Moby *)m)->unkB1 == 254) {
         return;
     }
     if (*(short *)&((struct Moby *)m)->save_id < 0) {
@@ -168,7 +168,7 @@ void SetDeathBits(unsigned char *m, int flags, int arg) {
     k = ((struct Moby *)m)->mission;
     {
         unsigned int u = k & 0xFF;
-        if (k == 0xFF || (mission_state[u] != 0xFF && saved_mission_state[lvl][u] == 0xFF)) {
+        if (k == 255 || (mission_state[u] != 255 && saved_mission_state[lvl][u] == 255)) {
             checkpoint_level_state.a[*(short *)&((struct Moby *)m)->save_id] = k + 2;
         }
     }

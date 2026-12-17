@@ -39,7 +39,7 @@ struct FireBoltVars {
     s32 owner_group; /* 0x10: collision group to skip */
     char *target; /* 0x14: moby it was fired at */
     s32 life; /* 0x18: ticks left */
-    u8 pad_1C[0xC];
+    u8 pad_1C[12];
     s32 unk_28; /* 0x28 */
     s32 big_blast; /* 0x2C: 1 = always spawn the big explosion */
 };
@@ -81,24 +81,24 @@ struct RadialParticleVars {
 };
 
 typedef struct Data_3DF8 {
-    char pad0[0x20];
+    char pad0[32];
     float health; /* 0x20: hit response block */
     char pad24[5];
     unsigned char b29;
-    char pad2A[0x16];
+    char pad2A[22];
     float v40[4];
     char pad50[8];
     unsigned char b58;
     char pad59;
     unsigned char b5A;
-    char pad5B[0x6D];
+    char pad5B[109];
     short hC8;
     char padCA[6];
     void *pD0;
-    char padD4[0x3C];
-    char f110[0x60];
+    char padD4[60];
+    char f110[96];
     float v170[4];
-    char pad180[0x30];
+    char pad180[48];
     Moby *f1B0;
     int f1B4;
     char pad1B8[8];
@@ -115,8 +115,8 @@ typedef struct Data_3DF8 {
     short h216;
     Moby *f218;
     int f21C;
-    char f220[0x10];
-    char f230[0x10];
+    char f220[16];
+    char f230[16];
 } Data_3DF8;
 extern void sound_3DF8(float, void *, int, void *) __asm__("func_L00_00264B40");
 
@@ -148,7 +148,7 @@ void scoutbot_update(Moby *moby) {
     sound_3DF8(3.6f, moby, 2, d->f230);
     if (moby->visible != 0 && fast_vec_dist(&moby->pos, batalia_hero_pos) < 28.0f) {
         set_ground_height_band(moby);
-        moby->shadow_range = 0x16;
+        moby->shadow_range = 22;
     }
     update_scoutbot_health_and_target((char *)moby);
     d->f218 = d->f1B0;
@@ -355,18 +355,18 @@ void update_scoutbot_health_and_target(char *m) {
     int idx;
     dmg = 0.0f;
     idx = ComputeHitResponse(m, MobyGetHitMessage(m, 0x330000, 0), &d->health, 0, &hit, &dmg, 0, 4);
-    if (hit != 1 && ((unsigned char *)m)[0x20] != 0x63) {
+    if (hit != 1 && ((unsigned char *)m)[0x20] != 99) {
         d->health -= dmg;
         if (d->health <= 0.0f)
             idx = 1;
         if (idx < 12) {
             if (idx >= 0) {
                 SetDeathBits(m, 0, -1);
-                m[0x20] = 0x63;
+                m[0x20] = 99;
             }
         }
     }
-    ((unsigned char *)m)[0xA4] = 0xFF;
+    ((unsigned char *)m)[0xA4] = 255;
     if (((unsigned char *)m)[0x20] != 0 && ((unsigned char *)m)[0x20] != 4) {
         char *e = l08_paths[d->f21C];
         if (FindNearestEligibleMoby_f(m, d->v170, 14.0f, 0, 0, e + 0x10, *(int *)e) != 2) {
@@ -601,11 +601,11 @@ void update_scoutbot_movement(char *m) {
 }
 
 struct EnterScoutbotReturnHomeStateVars {
-    u8 pad_00[0xC8];
+    u8 pad_00[200];
     s16 unk_C8;
-    u8 pad_CA[0x136];
+    u8 pad_CA[310];
     f32 unk_200;
-    u8 pad_204[0x4];
+    u8 pad_204[4];
     f32 unk_208;
 };
 
@@ -648,7 +648,7 @@ void draw_scoutbot_glow_quad(char *arg) {
     *(ti_002d4108 *)up = z;
     up[2] = 1.0f;
     up[3] = 1.0f;
-    pk.b = GetEffectTex(0xB);
+    pk.b = GetEffectTex(11);
     pk.d = 0x8000000048ULL;
     pk.c = 0x0000FF9000000260ULL;
     pk.a = 5;
@@ -700,7 +700,7 @@ extern float moby_creation_particle_primary_motion_w_gp SDATA(moby_creation_part
 extern float moby_creation_particle_secondary_motion_w_gp SDATA(moby_creation_particle_secondary_motion_w_gp);
 
 struct CreateMobyWithParticlesVars {
-    u8 pad_00[0x10];
+    u8 pad_00[16];
     s32 unk_10;
     s32 unk_14;
     s32 unk_18;
@@ -725,15 +725,15 @@ char *spawn_turret_rocket(int owner, float *position, float *rotation, int value
     *(u128_E9288 *)rotation_copy = *(u128_E9288 *)rotation;
     position = position_copy;
     rotation = rotation_copy;
-    moby = CreateMoby(0x1ca);
+    moby = CreateMoby(458);
     if (moby != 0) {
         data = ((char *)((Moby *)moby)->pvars);
         ((struct CreateMobyWithParticlesVars *)data)->unk_14 = owner;
         ((struct CreateMobyWithParticlesVars *)data)->unk_10 = value;
-        set_moby_color(moby, 0xa0, 0xa0, 0xa0);
+        set_moby_color(moby, 160, 160, 160);
         *(int *)&((struct Moby *)moby)->rot.x = 0;
-        ((Moby *)moby)->update_dist = 0xff;
-        ((Moby *)moby)->draw_dist = 0xff;
+        ((Moby *)moby)->update_dist = 255;
+        ((Moby *)moby)->draw_dist = 255;
         ((Moby *)moby)->visible = 1;
         ((Moby *)moby)->rot.y = -fast_atan2(vector_length_xy(rotation_copy), rotation[2]);
         ((Moby *)moby)->rot.z = fast_atan2(rotation[0], rotation[1]);
@@ -811,9 +811,9 @@ extern float homing_projectile_trail_secondary_motion_w_gp SDATA(homing_projecti
 extern float batalia_coll_hit_point[4];
 
 struct Rocket458UpdateVars {
-    u8 pad_00[0x10];
+    u8 pad_00[16];
     char *unk_10; /* 0x10 also s32; 4 uses */
-    u8 pad_14[0x4];
+    u8 pad_14[4];
     s32 unk_18;
     s32 unk_1C;
     Vec4 unk_20;
@@ -873,9 +873,9 @@ void rocket_458_update(char *moby) {
                                                (float)((struct Rocket458UpdateVars *)data)->unk_1C);
     target = ((struct Rocket458UpdateVars *)data)->unk_10;
     if (target != 0) {
-        if ((unsigned char)target[0x20] == 0xfe)
+        if ((unsigned char)target[0x20] == 254)
             goto clear_target;
-        if ((unsigned char)target[0x20] == 0xfd)
+        if ((unsigned char)target[0x20] == 253)
             goto clear_target;
         if (((Moby *)target)->oclass != MOBY_CLASS_ROCKET_435)
             goto clear_target;
@@ -1197,64 +1197,64 @@ extern int ray302618(void *, void *, int, void *, int) __asm__("func_L00_001EFFF
 extern char *projectile302618(void *, void *, void *, void *, int, int) __asm__("func_L08_00308650");
 
 typedef struct Paratrooper302618 {
-    char pad0[0x20];
+    char pad0[32];
     float f20;
     short f24;
-    char pad26[0x2];
+    char pad26[2];
     unsigned char f28;
     unsigned char f29;
-    char pad2A[0x4];
+    char pad2A[4];
     unsigned char f2E;
-    char pad2F[0x9];
+    char pad2F[9];
     s32 hit_pending; /* 0x38 */
-    char pad3C[0x1C];
+    char pad3C[28];
     unsigned char f58;
-    char pad59[0x1];
+    char pad59[1];
     unsigned char f5A;
-    char pad5B[0x5];
+    char pad5B[5];
     short color_fade; /* 0x60: StepColorFade block */
-    char pad62[0x5];
+    char pad62[5];
     unsigned char flash; /* 0x67: hit flash strength */
-    char pad68[0x8];
-    char knockback[0x10]; /* 0x70: InitKnockback state */
+    char pad68[8];
+    char knockback[16]; /* 0x70: InitKnockback state */
     float knock_lift; /* 0x80 */
-    char pad84[0x4];
+    char pad84[4];
     float knock_dir_x; /* 0x88 */
     float knock_dir_y; /* 0x8C */
     s32 knock_a; /* 0x90 */
     s32 knock_b; /* 0x94 */
     float knock_decay; /* 0x98 */
-    char pad9C[0x11];
+    char pad9C[17];
     unsigned char unk_AD; /* 0xAD */
-    char padAE[0x12];
+    char padAE[18];
     float unk_C0; /* 0xC0 */
     float unk_C4; /* 0xC4 */
-    char padC8[0x8];
+    char padC8[8];
     int fD0;
-    char padD4[0x4];
+    char padD4[4];
     float fD8;
     float fDC;
     float fE0;
-    char padE4[0x10];
+    char padE4[16];
     float unk_F4; /* 0xF4 */
     float fF8;
     float fFC;
-    char pad100[0xC];
+    char pad100[12];
     float f10C;
     float f110;
     float f114;
-    char pad118[0x8];
+    char pad118[8];
     float target_pos[4]; /* 0x120: z at 0x128 */
-    char pad130[0x30];
+    char pad130[48];
     char *f160;
     int f164;
-    char pad168[0x68];
+    char pad168[104];
     int f1D0;
     int f1D4;
     short alert_timer; /* 0x1D8 */
     short f1DA;
     float sight_range; /* 0x1DC */
-    char pad1E0[0x4];
+    char pad1E0[4];
     float base_range; /* 0x1E4 */
     float f1E8;
     int f1EC;
@@ -1262,7 +1262,7 @@ typedef struct Paratrooper302618 {
     int f1F4;
     char *f1F8;
     int f1FC;
-    char pad200[0xC];
+    char pad200[12];
     short f20C;
     short f20E;
 } Paratrooper302618;
@@ -1275,7 +1275,7 @@ void blarg_paratrooper_update(char *m) {
     Hero *hero;
     float pos[4] __attribute__((aligned(16)));
     float dir[4] __attribute__((aligned(16)));
-    char hit[0x30] __attribute__((aligned(16)));
+    char hit[48] __attribute__((aligned(16)));
     if ((*(unsigned char *)((char *)(m) + 0x31)) == 0 && fast_vec_dist(m + 0x10, batalia_hero_pos) > 40.0f)
         return;
     sound302618(2.5f, m, 6, (char *)d + 0x170);
@@ -1601,9 +1601,9 @@ void blarg_paratrooper_update(char *m) {
                 SetDeathBits(m, 0, -1);
                 cart_burst(m, m + 0x10, 0, 0.5f, 13.0f);
                 rotation = m + 0x40;
-                SpawnBreakFragment(m, 0x69C, m + 0x10, rotation, 0, 0, 0.0f, color, color, color);
-                SpawnBreakFragment(m, 0x69D, m + 0x10, rotation, 0, 0, 0.0f, color, color, color);
-                SpawnBreakFragment(m, 0x69E, m + 0x10, rotation, 0, 0, 0.0f, color, color, color);
+                SpawnBreakFragment(m, 1692, m + 0x10, rotation, 0, 0, 0.0f, color, color, color);
+                SpawnBreakFragment(m, 1693, m + 0x10, rotation, 0, 0, 0.0f, color, color, color);
+                SpawnBreakFragment(m, 1694, m + 0x10, rotation, 0, 0, 0.0f, color, color, color);
                 DeleteMoby(m);
                 if (d->f1F8)
                     DeleteMoby(d->f1F8);
@@ -1646,8 +1646,8 @@ void update_blarg_paratrooper_damage_and_state(char *m) {
         t = CreateMoby(0x401);
         ((struct Paratrooper302618 *)d)->f1F8 = t;
         if (t != 0) {
-            *(short *)(t + 0x32) = 0x40;
-            *(unsigned char *)(((struct Paratrooper302618 *)d)->f1F8 + 0x30) = 0x40;
+            *(short *)(t + 0x32) = 64;
+            *(unsigned char *)(((struct Paratrooper302618 *)d)->f1F8 + 0x30) = 64;
             *(unsigned char *)(((struct Paratrooper302618 *)d)->f1F8 + 0x31) = 1;
             *(unsigned short *)(((struct Paratrooper302618 *)d)->f1F8 + 0x34) |= 0x100;
             moby_point_position(m, 4, S);
@@ -1666,11 +1666,11 @@ void update_blarg_paratrooper_damage_and_state(char *m) {
     fz = 0.0f;
     Y = MobyGetHitMessage(m, 0x330000, 0);
     r = ComputeHitResponse(m, Y, &((struct Paratrooper302618 *)d)->f20, 0, &s50, &fz, 0, 4);
-    if (s50 != 1 && ((Moby *)m)->state != 0x0B) {
+    if (s50 != 1 && ((Moby *)m)->state != 11) {
         {
             float t = ((struct Paratrooper302618 *)d)->f20 - fz;
             ((struct Paratrooper302618 *)d)->f20 = t;
-            if (*(short *)(*(char **)(Y + 0x20) + 0xA6) == 0x47)
+            if (*(short *)(*(char **)(Y + 0x20) + 0xA6) == 71)
                 r = 3;
             if (t <= 0.0f)
                 r = 1;
@@ -1693,7 +1693,7 @@ void update_blarg_paratrooper_damage_and_state(char *m) {
                     break;
                 case 9:
                 case 10:
-                    ((struct Paratrooper302618 *)d)->flash = 0xFA;
+                    ((struct Paratrooper302618 *)d)->flash = 250;
                     break;
                 case 3:
                 case 4:
@@ -1720,7 +1720,7 @@ void update_blarg_paratrooper_damage_and_state(char *m) {
                                           &((struct Paratrooper302618 *)d)->knock_dir_y);
                     InitKnockback(m, ((struct Paratrooper302618 *)d)->knockback, q58, 8, 1, 0);
                     ((Moby *)m)->state = 10;
-                    ((struct Paratrooper302618 *)d)->flash = 0x78;
+                    ((struct Paratrooper302618 *)d)->flash = 120;
                     break;
                 case 1:
                 case 2: {
@@ -1752,9 +1752,9 @@ void update_blarg_paratrooper_damage_and_state(char *m) {
                     q5c = f;
                     trooper_knockback_arc(S, &q5c, &((struct Paratrooper302618 *)d)->knock_dir_x,
                                           &((struct Paratrooper302618 *)d)->knock_dir_y);
-                    InitKnockback(m, ((struct Paratrooper302618 *)d)->knockback, q5c, 0xC, 1, 0);
+                    InitKnockback(m, ((struct Paratrooper302618 *)d)->knockback, q5c, 12, 1, 0);
                     ((Moby *)m)->state = 11;
-                    ((struct Paratrooper302618 *)d)->flash = 0xF0;
+                    ((struct Paratrooper302618 *)d)->flash = 240;
                     spawn_randomized_bolt_drop(m, 2, 3, 0, -1);
                     break;
                 default:
@@ -1763,7 +1763,7 @@ void update_blarg_paratrooper_damage_and_state(char *m) {
         }
         RerollEffectCounter(m, &((struct Paratrooper302618 *)d)->color_fade);
     }
-    ((Moby *)m)->hit_slot = 0xFF;
+    ((Moby *)m)->hit_slot = 255;
     StepColorFade(m, &((struct Paratrooper302618 *)d)->color_fade);
 
     if (((struct Paratrooper302618 *)d)->hit_pending != 0) {
@@ -1792,7 +1792,7 @@ void update_blarg_paratrooper_damage_and_state(char *m) {
         }
     } else {
         p = ((struct Paratrooper302618 *)d)->f160;
-        if (p != 0 && *(unsigned char *)(p + 0x20) != 0xFE && *(unsigned char *)(p + 0x20) != 0xFD) {
+        if (p != 0 && *(unsigned char *)(p + 0x20) != 254 && *(unsigned char *)(p + 0x20) != 253) {
             qcopy(((struct Paratrooper302618 *)d)->target_pos, p + 0x10);
         } else {
             ((struct Paratrooper302618 *)d)->f160 = 0;
@@ -1812,11 +1812,11 @@ void update_blarg_paratrooper_damage_and_state(char *m) {
 
 // Create a moby (class 0x50C) at pos with an orientation vector, and two ints and an angle arg stored in its data.
 char *spawn_paratrooper_projectile(char *pos, char *dir, int a2, int a3, int a4, int a5) {
-    char *m = CreateMoby(0x50C);
+    char *m = CreateMoby(1292);
     if (m != 0) {
         struct FireBoltVars *d;
-        ((Moby *)m)->update_dist = 0xFF;
-        ((Moby *)m)->draw_dist = 0x7E;
+        ((Moby *)m)->update_dist = 255;
+        ((Moby *)m)->draw_dist = 126;
         d = (struct FireBoltVars *)((Moby *)m)->pvars;
         m[0x31] = 1;
         m[0x20] = 1;
@@ -1847,7 +1847,7 @@ void fire_bolt_update(char *m) {
         case 1:
             qcopy(prev, m + 0x10);
             o = d->target;
-            if (o == 0 || ((unsigned char *)o)[0x20] == 0xFE || ((unsigned char *)o)[0x20] == 0xFD) {
+            if (o == 0 || ((unsigned char *)o)[0x20] == 254 || ((unsigned char *)o)[0x20] == 253) {
                 m[0x20] = 2;
             }
             if (batalia_draw_frame_load < 0.9f && batalia_frame_cpu_load < 0.9f) {
@@ -1856,8 +1856,8 @@ void fire_bolt_update(char *m) {
                 FastVecScale(sc, &d->vel, f);
                 vec_scale_to_length(off, &d->vel, -0.1f);
                 add_vectors(tmp, off, m + 0x10);
-                a = scale_ticks(random_int_between(0xF, 0x14));
-                spawn_effect(off, sc, 0x6F00AFFF, 0xFF, a, 0x28, scale_ticks(random_int_between(7, 0xA)), 1);
+                a = scale_ticks(random_int_between(15, 20));
+                spawn_effect(off, sc, 0x6F00AFFF, 255, a, 40, scale_ticks(random_int_between(7, 10)), 1);
             }
             FastVecAdd(m + 0x10, m + 0x10, &d->vel);
             if (coll_line(m + 0x10, prev, 0x10, d->owner_group, 0) != 0) {
@@ -1925,14 +1925,14 @@ typedef struct {
     float x, y, z, w;
 } __attribute__((aligned(16))) V_3091B0;
 typedef struct {
-    char p0[0x148];
+    char p0[328];
     float f148;
     char p14C[8];
     float f154;
     float f158;
 } Cam;
 typedef struct {
-    char p0[0x30];
+    char p0[48];
     V_3091B0 v30;
 } Obj;
 extern int g_current_level_index_r __asm__("D_0015EE84") MACRO_ADDR;
@@ -2006,7 +2006,7 @@ void ground_particle_scatter_update(Moby *m) {
     switch (m->state) {
         case 0:
             m->state = 2;
-            m->update_dist = 0xFF;
+            m->update_dist = 255;
             randomize_ground_particle_scatter_parameters_r(flag);
             break;
         case 2:
@@ -2233,18 +2233,18 @@ void update_ground_height_modulated_voice(char *m) {
         smoothed_below_reference_ground_fraction_gp = 0.0f;
     }
     {
-        char *e = hero_globals_base + 0x1D + *(int *)(d + 8) * 0x70;
+        char *e = hero_globals_base + 0x1D + *(int *)(d + 8) * 112;
         if (*(char **)(e + 0x8C) == m && ((unsigned char *)e)[0x74] != 0) {
             Sound_SetPitchBend(*(int *)(d + 8),
                                (int)((*(float *)(d + 4) + smoothed_below_reference_ground_fraction_gp) /
                                      (*(float *)(d + 4) + 1.0f) * 1024.0f));
         }
     }
-    qcopy_nc(hero_globals_base + 0xAD + *(int *)(d + 8) * 0x70, batalia_hero_pos);
+    qcopy_nc(hero_globals_base + 0xAD + *(int *)(d + 8) * 112, batalia_hero_pos);
     {
-        char *e = hero_globals_base + 0x1D + *(int *)(d + 8) * 0x70;
+        char *e = hero_globals_base + 0x1D + *(int *)(d + 8) * 112;
         if (*(char **)(e + 0x8C) != m || ((unsigned char *)e)[0x74] == 0) {
-            *(int *)(d + 8) = play_voice(*(int *)d, 0x15, (int)m, 0x400);
+            *(int *)(d + 8) = play_voice(*(int *)d, 21, (int)m, 0x400);
         }
     }
 }

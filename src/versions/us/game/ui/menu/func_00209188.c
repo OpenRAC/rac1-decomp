@@ -11,12 +11,12 @@ void save_card_state_good_save(void) {
         return;
     }
     if (flags & 0x80) {
-        mode_freeze_state = 0x15;
+        mode_freeze_state = 21;
         mode_freeze_flags = (nf ^ 0x80) | 0x40;
         return;
     }
     if (flags & 0x100) {
-        mode_freeze_state = 0x14;
+        mode_freeze_state = 20;
         mode_freeze_flags = (nf ^ 0x100) | 0x40;
         return;
     }
@@ -28,6 +28,6 @@ void save_card_state_good_save(void) {
     }
     if (flags & 0x200) {
         mode_freeze_flags = nf ^ 0x200;
-        mode_freeze_state = 0x16;
+        mode_freeze_state = 22;
     }
 }

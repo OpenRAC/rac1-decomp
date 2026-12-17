@@ -35,7 +35,7 @@ int read_cd_stream_sectors(void *arg0, int arg1, int arg2, int arg3) {
     int r = 0;
     int n = arg2 >> 11;
 
-    mode.retries = 0x64;
+    mode.retries = 100;
     mode.speed = 0;
     mode.pattern = 0;
     sce_cd_read(*(int *)((char *)arg0 + 4), n, arg1, &mode);

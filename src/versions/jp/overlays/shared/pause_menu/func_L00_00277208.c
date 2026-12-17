@@ -21,18 +21,18 @@ void initialize_pause_menu(void) {
         m->page = page;
         m->next = page;
         queued = 1;
-    } else if (s == 0x21) {
-        (*(Menu *)level_menu_system).state = 0x22;
+    } else if (s == 33) {
+        (*(Menu *)level_menu_system).state = 34;
         page = (int *)&pause_menu_state_21_page;
         m->page = page;
         m->next = page;
         m->unk124 = 1;
         pause_menu_state_21_opened = 1;
-    } else if (s == 0x23) {
+    } else if (s == 35) {
         page = pause_menu_state_23_page;
         m->page = page;
         m->next = page;
-    } else if (s == 0x2D) {
+    } else if (s == 45) {
         page = pause_menu_state_2d_page;
         (*(Menu *)level_menu_system).state = 2;
         m->page = page;
@@ -63,7 +63,7 @@ void initialize_pause_menu(void) {
         char *r = (char *)level_moby_lights_14_direction;
         FastVecScale(r, &pause_menu_light_direction, 1.0f);
         qcopy(r - 0x10, &pause_menu_light_color);
-        r += 0x20;
+        r += 32;
         qzero(r);
     }
     qzero((char *)level_moby_lights_14_direction + 0x10);
@@ -128,7 +128,7 @@ void initialize_pause_menu(void) {
     }
     apply_group_entry_adjustment(0);
     if ((*(Menu *)level_menu_system).state == 11 || (*(Menu *)level_menu_system).state == 15 ||
-        (*(Menu *)level_menu_system).state == 0x12) {
+        (*(Menu *)level_menu_system).state == 18) {
         decompress_and_relocate_selected_groups(1);
     } else {
         decompress_and_relocate_selected_groups(0);
@@ -158,14 +158,14 @@ void initialize_pause_menu(void) {
     }
     select_moby_context(1);
     (*(Menu *)level_menu_system).unkCC = moby_class_headers[0]->seq_count;
-    moby_class_headers[0]->seq_count += 0x1C;
+    moby_class_headers[0]->seq_count += 28;
     for (n = 0; n < 4; n++) {
         (*(Menu *)level_menu_system).unk30[n] = ((int *)last_weapon_id)[n];
     }
 
     if ((*(Menu *)level_menu_system).page != 0) {
         for (i = 0; i < 14; i++) {
-            Moby_277208 *o = create_menu_preview_moby(0x472);
+            Moby_277208 *o = create_menu_preview_moby(1138);
             ((Moby_277208 **)l00_pause_menu_page_mobys)[i] = o;
             if (o != 0) {
                 char *mtx;

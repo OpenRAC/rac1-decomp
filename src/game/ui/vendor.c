@@ -1,4 +1,5 @@
 #include "common.h"
+#include "enums/text_id.h"
 #include "structs/moby.h"
 #include "callees.h"
 #include "structs/records.h"
@@ -66,16 +67,16 @@ void render_capture_scrolling_text(char *text, s32 start_x, s32 start_y, f32 sca
         character = (u8)*cursor_text++;
         glyph_index = (s32)character - 0x20;
 
-        if (glyph_index == 0x42) {
+        if (glyph_index == 66) {
             blink_next_glyph = 1;
         }
         /* Retail retains this branch even though an unsigned byte minus 0x20 cannot reach 0xEA. */
-        if (glyph_index == 0xEA) {
+        if (glyph_index == 234) {
             cursor_x = start_x;
             cursor_y += 9;
         }
 
-        if (glyph_index < 0x3B) {
+        if (glyph_index < 59) {
             {
                 s32 *glyph_entry;
                 glyph_entry = capture_glyph_coordinates + glyph_index;
@@ -83,11 +84,11 @@ void render_capture_scrolling_text(char *text, s32 start_x, s32 start_y, f32 sca
                     if (blink_next_glyph != 0) {
                         skip_draw = 0;
                         blink_next_glyph = 0;
-                        long_blink_period = scale_game_frame_count(0x1E);
-                        short_blink_period = scale_game_frame_count(0xA);
+                        long_blink_period = scale_game_frame_count(30);
+                        short_blink_period = scale_game_frame_count(10);
                         blink_period = long_blink_period + short_blink_period;
                         blink_remainder = game_frame_counter % blink_period;
-                        long_blink_period = scale_game_frame_count(0xA);
+                        long_blink_period = scale_game_frame_count(10);
                         if (blink_remainder < long_blink_period) {
                             skip_draw = 1;
                         }
@@ -95,7 +96,7 @@ void render_capture_scrolling_text(char *text, s32 start_x, s32 start_y, f32 sca
 
                     if (glyph_index != 0 && skip_draw == 0) {
                         packed_coordinates = *glyph_entry;
-                        texture_v = (u32)packed_coordinates >> 0x14;
+                        texture_v = (u32)packed_coordinates >> 20;
                         texture_u = (packed_coordinates & 0xFFFF) >> 4;
 
                         if (cursor_x + 9 > 0) {
@@ -125,17 +126,17 @@ extern void render_capture_scrolling_text(char *, int, int, float);
 void update_scrolling_status_message(void) {
     char *v;
     char *w;
-    draw_framebuffer_rect(0, 0, 0x200, 0x80, 0x200, 0x80, 0);
+    draw_framebuffer_rect(0, 0, 0x200, 128, 0x200, 128, 0);
     v = vendor_state;
     if (libc_strlen(*(char **)(v + 0x2C)) - *(int *)(v + 0x44) / 20 > 0) {
         *(int *)(v + 0x44) += 2;
     } else {
-        set_scrolling_status_message(msg_string(scrolling_status_message_ids[random_integer_below(0x18)]));
+        set_scrolling_status_message(msg_string(scrolling_status_message_ids[random_integer_below(24)]));
     }
     w = vendor_state;
     render_capture_scrolling_text(*(char **)(w + 0x2C), -*(int *)(w + 0x44), 8, 2.0f);
-    draw_framebuffer_rect(0, 0, 4, 0x40, 0x200, 0x80, 0);
-    draw_framebuffer_rect(0xE2, 0, 0xE6, 0x40, 0x200, 0x80, 0);
+    draw_framebuffer_rect(0, 0, 4, 64, 0x200, 128, 0);
+    draw_framebuffer_rect(226, 0, 230, 64, 0x200, 128, 0);
 }
 
 extern int capture_moby_pass_enabled MACRO_ADDR;
@@ -143,7 +144,7 @@ extern int capture_effect_source_address;
 
 /* Draws the capture framebuffer rect and its moby list when enabled. */
 void render_capture_effect_pass(void) {
-    draw_framebuffer_rect(0, 0, 0x200, 0x80, 0x200, 0x80, 0);
+    draw_framebuffer_rect(0, 0, 0x200, 128, 0x200, 128, 0);
     if (capture_moby_pass_enabled == 1) {
         DrawMobyList(capture_effect_source_address, 1);
     }
@@ -163,18 +164,18 @@ void format_scaled_display_value(void *arg0, int arg1) {
 }
 
 struct VendorMenuState {
-    u8 pad_0[0x4];
+    u8 pad_0[4];
     s32 pulseTick;
-    u8 pad_8[0x44];
+    u8 pad_8[68];
     s32 scrollOffset;
-    u8 pad_50[0x8];
+    u8 pad_50[8];
     s32 selectedIndex;
-    u8 pad_5C[0x1B4];
+    u8 pad_5C[436];
     s32 slotCount;
 };
 
 struct VendorItemResource {
-    u8 pad_0[0x38];
+    u8 pad_0[56];
     u16 iconId;
 };
 
@@ -200,27 +201,26 @@ void render_vendor_item_icon_strip_pass(void) {
     s32 *slotKind;
     s32 pulseColor;
 
-    draw_framebuffer_rect(0, 0, 0x200, 0x80, 0x200, 0x80, 0);
+    draw_framebuffer_rect(0, 0, 0x200, 128, 0x200, 128, 0);
     if (vendor_state_ui.slotCount < 8) {
-        itemX = 0xC;
+        itemX = 12;
         itemIndex = 0;
-        selectedOffset = vendor_state_ui.selectedIndex * 0x38;
+        selectedOffset = vendor_state_ui.selectedIndex * 56;
         pulseColor = ((subtract_integer_with_clamp(((vendor_state_ui.pulseTick * 4) & 0x3F) - 0x20) + 0x40) * 0x10202) |
                      0x80000000;
-        draw_framebuffer_rect(selectedOffset + 8, 2, selectedOffset + 0x40, 0x3A, 0x200, 0x80, pulseColor);
-        func_001FBAB8_u(selectedOffset + 0xA, 4, selectedOffset + 0x3E, 0x38, 0x200, 0x80, 0x80000000);
+        draw_framebuffer_rect(selectedOffset + 8, 2, selectedOffset + 0x40, 58, 0x200, 128, pulseColor);
+        func_001FBAB8_u(selectedOffset + 0xA, 4, selectedOffset + 0x3E, 56, 0x200, 128, 0x80000000);
         if (vendor_state_ui.slotCount > 0) {
             do {
-                slotKind = (s32 *)(void *)((u8 *)&vendor_state_ui + 0xD4 + itemIndex * 0x14);
-                itemIconId =
-                    ((struct VendorItemResource *)(void *)((u8 *)item_info_table + slotKind[-1] * 0x4C))->iconId;
+                slotKind = (s32 *)(void *)((u8 *)&vendor_state_ui + 0xD4 + itemIndex * 20);
+                itemIconId = ((struct VendorItemResource *)(void *)((u8 *)item_info_table + slotKind[-1] * 76))->iconId;
                 if (slotKind[0] == 1) {
                     itemIcon = GetIconFrame(itemIconId, 2);
                 } else {
                     itemIcon = GetIconFrame(itemIconId, 0);
                 }
-                draw_hud_sprite(itemIcon, itemX, 6, 0x30, 0x30, 0x80);
-                itemX += 0x38;
+                draw_hud_sprite(itemIcon, itemX, 6, 48, 48, 128);
+                itemX += 56;
                 itemIndex += 1;
             } while (itemIndex < vendor_state_ui.slotCount);
         }
@@ -231,22 +231,21 @@ void render_vendor_item_icon_strip_pass(void) {
             vendor_state_ui.scrollOffset = (s32)(vendor_state_ui.scrollOffset - 4);
         } else {
             draw_framebuffer_rect(
-                0xB0, 2, 0xE8, 0x3A, 0x200, 0x80,
+                176, 2, 232, 58, 0x200, 128,
                 ((subtract_integer_with_clamp(((vendor_state_ui.pulseTick * 4) & 0x3F) - 0x20) + 0x40) * 0x10202) -
                     (s32)0x80000000);
-            func_001FBAB8_u(0xB2, 4, 0xE6, 0x38, 0x200, 0x80, 0x80000000);
+            func_001FBAB8_u(178, 4, 230, 56, 0x200, 128, 0x80000000);
         }
         x = vendor_state_ui.scrollOffset - 0x64;
         i = -2;
         do {
             selectedMinusThree = vendor_state_ui.selectedIndex - 3;
             slotOffset =
-                ((s32)((vendor_state_ui.slotCount * 2) + i + selectedMinusThree) % (s32)vendor_state_ui.slotCount) *
-                0x14;
+                ((s32)((vendor_state_ui.slotCount * 2) + i + selectedMinusThree) % (s32)vendor_state_ui.slotCount) * 20;
             displayIconId =
                 ((struct VendorItemResource *)(void *)((u8 *)item_info_table +
                                                        *(s32 *)(void *)(slotOffset + ((u8 *)&vendor_state_ui + 0xD0)) *
-                                                           0x4C))
+                                                           76))
                     ->iconId;
             if (*(s32 *)(void *)(slotOffset + ((u8 *)&vendor_state_ui + 0xD4)) == 1) {
                 displayIcon = GetIconFrame(displayIconId, 2);
@@ -254,20 +253,20 @@ void render_vendor_item_icon_strip_pass(void) {
                 displayIcon = GetIconFrame(displayIconId, 0);
             }
             i += 1;
-            draw_hud_sprite(displayIcon, x, 6, 0x30, 0x30, 0x80808080);
-            x += 0x38;
+            draw_hud_sprite(displayIcon, x, 6, 48, 48, 0x80808080);
+            x += 56;
         } while (i < 9);
     }
 }
 
 struct VM239 {
-    char pad0[0x20];
+    char pad0[32];
     int f20;
-    char pad24[0x1C];
+    char pad24[28];
     int f40;
-    char pad44[0x14];
+    char pad44[20];
     int idx;
-    char pad5C[0x74];
+    char pad5C[116];
     struct {
         int id;
         int kind;
@@ -276,7 +275,7 @@ struct VM239 {
 };
 struct T239 {
     int text;
-    char pad[0x48];
+    char pad[72];
 };
 struct P239 {
     int a;
@@ -295,50 +294,50 @@ extern unsigned char item_available_b[] __asm__("D_0013D5C8") NOT_SDA;
 
 /* Vendor item panel: draws the selected item's name and description, and for the ammo/alt slots a pulsing price shadow. Adapted from Lombyte's project (GPL-3.0) for PAL: src/ui/menus/fun_002389e0.c, fun_002389e0. */
 void render_vendor_item_details_pass(void) {
-    char buf[0x100];
+    char buf[256];
     int w;
 
-    draw_framebuffer_rect(0, 0, 0x200, 0x80, 0x200, 0x80, 0);
+    draw_framebuffer_rect(0, 0, 0x200, 128, 0x200, 128, 0);
     DrawMobyList(vendor_state_m.f20 + 0x100, 1);
     DrawMobyList(vendor_state_m.f20, 1);
     if (vendor_state_m.slots[vendor_state_m.idx].kind == 1) {
         FontPrintSmall(6, 8, 0x80F0F0F0L,
                        msg_string(item_info_table_t[vendor_state_m.slots[vendor_state_m.idx].id].text), -1);
-        FontPrintSmall(0x18, 0x18, 0x80F0F0F0L, msg_string(0x4F5D), -1);
+        FontPrintSmall(24, 24, 0x80F0F0F0L, msg_string(TEXT_AMMO), -1);
         format_scaled_display_value(buf, vendor_item_prices_p[vendor_state_m.slots[vendor_state_m.idx].id].c);
-        font_print_right_small(0x76, 0x65, 0x80F0F0F0L, buf, -1);
+        font_print_right_small(118, 101, 0x80F0F0F0L, buf, -1);
         if (vendor_state_m.f40 != 0) {
             w = measure_text_width_regular((unsigned char *)buf, -1);
-            append_screen_rect_packet(0x75 - w, 0x6D, 0x7B, 0x70, 0x20959544L, 0);
-            append_screen_rect_packet(0x76 - w, 0x6D, 0x7A, 0x70, 0x30959544L, 0);
-            append_screen_rect_packet(0x77 - w, 0x6D, 0x79, 0x70, 0x40959544L, 0);
-            append_screen_rect_packet(0x78 - w, 0x6D, 0x78, 0x70, 0x50959544L, 0);
-            append_screen_rect_packet(0x79 - w, 0x6D, 0x77, 0x70, 0x60959544L, 0);
-            append_screen_rect_packet(0x7A - w, 0x6D, 0x76, 0x70, 0x70959544L, 0);
-            append_screen_rect_packet(0x7B - w, 0x6D, 0x75, 0x70, 0x80959544L, 0);
+            append_screen_rect_packet(0x75 - w, 109, 123, 112, 0x20959544L, 0);
+            append_screen_rect_packet(0x76 - w, 109, 122, 112, 0x30959544L, 0);
+            append_screen_rect_packet(0x77 - w, 109, 121, 112, 0x40959544L, 0);
+            append_screen_rect_packet(0x78 - w, 109, 120, 112, 0x50959544L, 0);
+            append_screen_rect_packet(0x79 - w, 109, 119, 112, 0x60959544L, 0);
+            append_screen_rect_packet(0x7A - w, 109, 118, 112, 0x70959544L, 0);
+            append_screen_rect_packet(0x7B - w, 109, 117, 112, 0x80959544L, 0);
             format_scaled_display_value(buf, vendor_state_m.f40
                                                  ? vendor_item_prices_p[vendor_state_m.slots[vendor_state_m.idx].id].d
                                                  : vendor_item_prices_p[vendor_state_m.slots[vendor_state_m.idx].id].c);
-            font_print_right_small(0x76, 0x55, 0x80F0F0F0L, buf, -1);
+            font_print_right_small(118, 85, 0x80F0F0F0L, buf, -1);
         }
     } else {
         FontPrintSmall(6, 8, 0x80F0F0F0L,
                        msg_string(item_info_table_t[vendor_state_m.slots[vendor_state_m.idx].id].text), -1);
         format_scaled_display_value(buf, vendor_item_prices_p[vendor_state_m.slots[vendor_state_m.idx].id].a);
-        font_print_right_small(0x76, 0x65, item_available_b[0x23] ? 0x80808080L : 0x80F0F0F0L, buf, -1);
+        font_print_right_small(118, 101, item_available_b[0x23] ? 0x80808080L : 0x80F0F0F0L, buf, -1);
         if (item_available_b[0x23] != 0) {
             w = measure_text_width_regular((unsigned char *)buf, -1);
-            append_screen_rect_packet(0x75 - w, 0x6D, 0x7B, 0x70, 0x20959544L, 0);
-            append_screen_rect_packet(0x76 - w, 0x6D, 0x7A, 0x70, 0x30959544L, 0);
-            append_screen_rect_packet(0x77 - w, 0x6D, 0x79, 0x70, 0x40959544L, 0);
-            append_screen_rect_packet(0x78 - w, 0x6D, 0x78, 0x70, 0x50959544L, 0);
-            append_screen_rect_packet(0x79 - w, 0x6D, 0x77, 0x70, 0x60959544L, 0);
-            append_screen_rect_packet(0x7A - w, 0x6D, 0x76, 0x70, 0x70959544L, 0);
-            append_screen_rect_packet(0x7B - w, 0x6D, 0x75, 0x70, 0x80959544L, 0);
+            append_screen_rect_packet(0x75 - w, 109, 123, 112, 0x20959544L, 0);
+            append_screen_rect_packet(0x76 - w, 109, 122, 112, 0x30959544L, 0);
+            append_screen_rect_packet(0x77 - w, 109, 121, 112, 0x40959544L, 0);
+            append_screen_rect_packet(0x78 - w, 109, 120, 112, 0x50959544L, 0);
+            append_screen_rect_packet(0x79 - w, 109, 119, 112, 0x60959544L, 0);
+            append_screen_rect_packet(0x7A - w, 109, 118, 112, 0x70959544L, 0);
+            append_screen_rect_packet(0x7B - w, 109, 117, 112, 0x80959544L, 0);
             format_scaled_display_value(buf, item_available_b[0x23]
                                                  ? vendor_item_prices_p[vendor_state_m.slots[vendor_state_m.idx].id].b
                                                  : vendor_item_prices_p[vendor_state_m.slots[vendor_state_m.idx].id].a);
-            font_print_right_small(0x76, 0x55, 0x80F0F0F0L, buf, -1);
+            font_print_right_small(118, 85, 0x80F0F0F0L, buf, -1);
         }
     }
 }
@@ -349,12 +348,12 @@ typedef struct {
     int pad[3];
 } VSlotA;
 typedef struct {
-    char pad0[0x40];
+    char pad0[64];
     int alt;
-    char pad1[0x14];
+    char pad1[20];
     int idx;
     int sel;
-    char pad2[0x70];
+    char pad2[112];
     VSlotA slots[1];
 } VendorA;
 typedef struct {
@@ -374,20 +373,20 @@ extern void libc_memset(void *, int, int);
 
 /* Draws the vendor's buy label and price for the selected slot. */
 void render_vendor_buy_label_pass(char *unused, int x, int y) {
-    char sp[0x18];
+    char sp[24];
     VendorA *v;
     int idx;
     int m;
     int price;
-    int sz = 0x18;
+    int sz = 24;
 
-    draw_framebuffer_rect(0, 0, 0x200, 0x80, 0x200, 0x80, 0);
-    ((void *(*)(void *, int, int))libc_memset)(sp, 0, 0x18);
+    draw_framebuffer_rect(0, 0, 0x200, 128, 0x200, 128, 0);
+    ((void *(*)(void *, int, int))libc_memset)(sp, 0, 24);
     *(short *)(sp + 0x2) = y;
     *(short *)(sp + 0x6) = x;
     *(short *)(sp + 0x8) = x >> 1;
     *(short *)(sp + 0xA) = (y >> 1) - 7;
-    *(short *)(sp + 0x10) = 0x10;
+    *(short *)(sp + 0x10) = 16;
     *(short *)(sp + 0x12) = 1;
     if (((VendorA *)vendor_state)->sel != 0) {
         if (((VendorA *)vendor_state)->slots[((VendorA *)vendor_state)->idx].kind == 1 &&
@@ -395,30 +394,30 @@ void render_vendor_buy_label_pass(char *unused, int x, int y) {
                 ((WeaponInfoA *)(vendor_item_prices +
                                  ((VendorA *)vendor_state)->slots[((VendorA *)vendor_state)->idx].type * sz))
                     ->max) {
-            m = 0x5238;
+            m = TEXT_BACK;
         } else {
             v = (VendorA *)vendor_state;
             if (v->slots[v->idx].kind == 1) {
                 if (v->alt) {
-                    price = ((WeaponInfoA *)(vendor_item_prices + v->slots[v->idx].type * 0x18))->priceAlt;
+                    price = ((WeaponInfoA *)(vendor_item_prices + v->slots[v->idx].type * 24))->priceAlt;
                 } else {
-                    price = ((WeaponInfoA *)(vendor_item_prices + v->slots[v->idx].type * 0x18))->price;
+                    price = ((WeaponInfoA *)(vendor_item_prices + v->slots[v->idx].type * 24))->price;
                 }
-                m = 0x5238;
+                m = TEXT_BACK;
                 if (gBolts >= price)
-                    m = 0x5239;
+                    m = TEXT_BUY;
             } else {
                 int cost;
                 if (gHavePersuader[0] != 0) {
                     cost = ((struct { WeaponInfoA a[1]; } *)vendor_item_prices)->a[v->slots[v->idx].type].second;
                 } else {
-                    cost = ((WeaponInfoA *)(vendor_item_prices + v->slots[v->idx].type * 0x18))->first;
+                    cost = ((WeaponInfoA *)(vendor_item_prices + v->slots[v->idx].type * 24))->first;
                 }
-                m = gBolts < cost ? 0x5238 : 0;
+                m = gBolts < cost ? TEXT_BACK : 0;
             }
         }
     } else {
-        m = 0x5239;
+        m = TEXT_BUY;
     }
     if (m != 0) {
         *(unsigned short *)(sp + 0x12) |= 4;
@@ -440,12 +439,12 @@ typedef struct {
 } VendorSlot;
 
 typedef struct {
-    char pad0[0x40];
+    char pad0[64];
     int alt; /* +0x40 */
-    char pad1[0x14];
+    char pad1[20];
     int idx; /* +0x58 */
     int sel; /* +0x5C */
-    char pad2[0x70];
+    char pad2[112];
     VendorSlot slots[1]; /* +0xD0 */
 } Vendor;
 extern Vendor vendor_state_v __asm__("D_001E66C0");
@@ -473,26 +472,26 @@ void VendorDrawAmmoPrompt(void) {
     int idx;
     int price;
 
-    draw_framebuffer_rect(0, 0, 0x200, 0x80, 0x200, 0x80, 0);
+    draw_framebuffer_rect(0, 0, 0x200, 128, 0x200, 128, 0);
     v = &vendor_state_v;
     if (v->sel != 0) {
         idx = v->idx;
         if (v->slots[idx].kind == 1 && weapon_ammo_counts[v->slots[idx].type] >=
-                                           ((WeaponInfo *)(vendor_item_prices + v->slots[idx].type * 0x18))->max) {
+                                           ((WeaponInfo *)(vendor_item_prices + v->slots[idx].type * 24))->max) {
             return;
         }
         if (v->slots[idx].kind == 1) {
             if (v->alt) {
-                price = ((WeaponInfo *)(vendor_item_prices + v->slots[idx].type * 0x18))->priceAlt;
+                price = ((WeaponInfo *)(vendor_item_prices + v->slots[idx].type * 24))->priceAlt;
             } else {
-                price = ((WeaponInfo *)(vendor_item_prices + v->slots[idx].type * 0x18))->price;
+                price = ((WeaponInfo *)(vendor_item_prices + v->slots[idx].type * 24))->price;
             }
             if (gBolts >= price) {
-                FontPrintCenterSmall(0x28, 0x14, 0x80F0F0F0L, msg_string(0x4EE0), -1);
+                FontPrintCenterSmall(40, 20, 0x80F0F0F0L, msg_string(TEXT_EXIT), -1);
             }
         }
     } else {
-        FontPrintCenterSmall(0x28, 0x14, 0x80F0F0F0L, msg_string(0x4EE0), -1);
+        FontPrintCenterSmall(40, 20, 0x80F0F0F0L, msg_string(TEXT_EXIT), -1);
     }
 }
 
@@ -525,8 +524,8 @@ void render_vendor_capture_texture_overlays_pass(s32 pass_index, f32 capture_wid
         flash_timer = vendor_flash_timers[pass_index];
         if (pass_index == 0) {
             /* The floor changes this frame's opacity, not the stored timer. */
-            if (flash_timer < 0x18) {
-                flash_timer = 0x18;
+            if (flash_timer < 24) {
+                flash_timer = 24;
             }
         }
         random_u = random_integer_below(200);
@@ -535,12 +534,12 @@ void render_vendor_capture_texture_overlays_pass(s32 pass_index, f32 capture_wid
         flash_opacity = 0x80 - subtract_integer_with_clamp(flash_timer - 0x80);
         VU1_addGSregister_r(8, 0);
         flash_opacity *= 2;
-        if (flash_opacity > 0x80)
-            flash_opacity = 0x80;
+        if (flash_opacity > 128)
+            flash_opacity = 128;
         VU1_addGSregister_r(0x42, ((u64)flash_opacity << 32) | 0x68);
         append_subpixel_textured_screen_quad(0.0f, 0.0f, capture_width, capture_height, random_u + zero_offset,
                                              random_v + zero_offset, capture_width + random_u,
-                                             capture_height + random_v, 0x808080, GetEffectTex(0x1A));
+                                             capture_height + random_v, 0x808080, GetEffectTex(26));
         if (vendor_flash_timers[pass_index] >= 0x100) {
             vendor_flash_timers[pass_index] = 0;
         }
@@ -555,14 +554,14 @@ void render_vendor_capture_texture_overlays_pass(s32 pass_index, f32 capture_wid
             vendor_scroll_timers[pass_index] += 2;
             overlay_width = capture_width;
             scroll_opacity = 0x100 - subtract_integer_with_clamp(vendor_scroll_timers[pass_index] - 0x100);
-            if (scroll_opacity > 0x50) {
-                scroll_opacity = 0x50;
+            if (scroll_opacity > 80) {
+                scroll_opacity = 80;
             }
             scroll_offset = -(IntToFloat(0x200 - vendor_scroll_timers[pass_index]) * 0.03125f);
             overlay_height = capture_height + 16.0f;
             append_subpixel_textured_screen_quad(0.0f, scroll_offset, capture_width, overlay_height, 0, 0,
                                                  overlay_width, (s32)(overlay_height * 1.5f),
-                                                 (scroll_opacity << 24) | 0x505050, GetEffectTex(0x1C));
+                                                 (scroll_opacity << 24) | 0x505050, GetEffectTex(28));
             if (vendor_scroll_timers[pass_index] >= 0x200) {
                 vendor_scroll_timers[pass_index] = 0;
             }
@@ -572,8 +571,8 @@ void render_vendor_capture_texture_overlays_pass(s32 pass_index, f32 capture_wid
     }
     if (pass_index == 6) {
         /* The known capture coordinator supplies only passes zero through five. */
-        append_subpixel_textured_screen_quad(0.0f, 0.0f, capture_width, capture_height, 0, 0, 0x40, 0x40, 0x80808080,
-                                             GetEffectTex(0x19));
+        append_subpixel_textured_screen_quad(0.0f, 0.0f, capture_width, capture_height, 0, 0, 64, 64, 0x80808080,
+                                             GetEffectTex(25));
     }
 }
 
@@ -779,18 +778,18 @@ LINKER_REMNANT("asm/remnants/text", func_0023B1E8);
 
 typedef struct {
     f32 samples[16][16];
-    f32 pad_400[0x20];
+    f32 pad_400[32];
     f32 bottom_edge[16];
     f32 right_edge[16];
-    f32 pad_500[0x23];
+    f32 pad_500[35];
     f32 corner;
-    f32 pad_590[0xC];
+    f32 pad_590[12];
 } SurfaceHeightLayer;
 typedef struct {
     f32 x;
     f32 y;
     f32 z;
-    u8 pad_C[0x44];
+    u8 pad_C[68];
     SurfaceHeightLayer layers[3];
 } SurfaceHeightTile;
 typedef struct {
@@ -908,16 +907,16 @@ void settle_attachment_weight_and_update(char *arg0) {
 }
 
 typedef struct {
-    char b[0x10];
+    char b[16];
 } Cfg16;
 
 extern Cfg16 attachment_point_indices NOT_SDA;
 
 struct UpdateInstanceAttachmentPointsAndLengthsVars {
-    u8 pad_00[0x10];
+    u8 pad_00[16];
     Vec4 unk_10;
     Vec4 unk_20;
-    u8 pad_30[0x10];
+    u8 pad_30[16];
     f32 unk_40;
     f32 unk_44;
 };

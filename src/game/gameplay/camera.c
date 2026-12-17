@@ -227,7 +227,7 @@ void switch_active_camera_record(Camera *next_camera) {
 }
 
 typedef struct {
-    char unk_00[0x10];
+    char unk_00[16];
     int rail_spline; /* 0x10: Hero.rail_spline of the rail this row belongs to */
     char unk14[8];
     int unk1C;
@@ -798,7 +798,7 @@ void update_camera_tracking_state(void) {
     FastVecScale(&f->hero_delta_side, &f->hero_delta_side, 1.0f / f->side_dist);
     qcopy(&f->hero_prev, &g_hero_r.motion.pos);
 
-    if (g_hero_r.unk2284 != 0x50 || g_hero_r.state.current == HERO_STATE_WALL_JUMP) {
+    if (g_hero_r.unk2284 != 80 || g_hero_r.state.current == HERO_STATE_WALL_JUMP) {
         f->pos.f[0] = g_hero_r.motion.pos.f[0];
         f->pos.f[1] = g_hero_r.motion.pos.f[1];
         f->pos.f[2] = Cam_InterpValues_r(&f->z_vel, f->pos.f[2], g_hero_r.motion.pos.f[2], 0.0075f, 0.175f, 0.0f);
@@ -891,7 +891,7 @@ void refresh_camera_control_flags(void) {
     cam_coll_flag = 0x14;
     st = g->state.control_mode;
     /* In water the probes also hit what bit 0x20 stands for: the surface (assumed). */
-    if (st == HERO_MODE_SWIM || st == HERO_MODE_WATER_SURFACE || g->state.current == 0x73) {
+    if (st == HERO_MODE_SWIM || st == HERO_MODE_WATER_SURFACE || g->state.current == 115) {
         cam_coll_flag = 0x34;
     }
     {

@@ -40,7 +40,7 @@ void start_level(int level) {
     sce_gs_sync_v(0);
     wait_for_graphics_pipeline_idle(0, 0);
     sceGsSyncVCallback(vsync_callback);
-    Hud_sendTexture(0x1000000, depth_buffer_address, 0x1B, 6, 6, 1);
+    Hud_sendTexture(0x1000000, depth_buffer_address, 27, 6, 6, 1);
     decode_mode = 0;
     FadeToBlack(4);
     g_game_mode = 0;

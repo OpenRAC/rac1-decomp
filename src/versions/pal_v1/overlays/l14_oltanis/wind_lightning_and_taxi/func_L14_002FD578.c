@@ -4,7 +4,7 @@ void enemy_fighter_update(struct Moby *moby) {
     int index;
     int path_index;
     char *path;
-    moby->hit_slot = 0xff;
+    moby->hit_slot = 255;
     if (hit && moby->state != 2) {
         if (g_current_level_index_r == LEVEL_OLTANIS) {
             fighter_skill_hit_count_r = fighter_skill_hit_count_r + 1;
@@ -20,7 +20,7 @@ void enemy_fighter_update(struct Moby *moby) {
         moby->flags |= 0x41;
         index = data->sound;
         if (index != -1) {
-            char *entry = voice_pool_r2 + index * 0x70;
+            char *entry = voice_pool_r2 + index * 112;
             if (*(struct Moby **)(entry + 0x88) == moby && *(unsigned char *)(entry + 0x74) != 0)
                 Sound_StopSlot(index);
         }
@@ -41,8 +41,8 @@ void enemy_fighter_update(struct Moby *moby) {
             }
             initialize_flight_path_state_r(moby);
             moby->state = 1;
-            moby->update_dist = 0xff;
-            moby->draw_dist = 0xff;
+            moby->update_dist = 255;
+            moby->draw_dist = 255;
             data->sound = -1;
             data->timer = scale_ticks(D_L14_0016202C_FD578);
             break;

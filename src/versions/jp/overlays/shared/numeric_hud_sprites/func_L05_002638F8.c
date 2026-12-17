@@ -1,6 +1,6 @@
 int draw_trick_combo_hud(char *a) {
     unsigned char *u = (unsigned char *)(a + 0x70);
-    char buf[0x80];
+    char buf[128];
     int out[4];
     int xa, xb;
     float f20, f21, f0, f12;
@@ -12,11 +12,11 @@ int draw_trick_combo_hud(char *a) {
         f21 = 1.0f;
     }
     E = (char *)&g_hero;
-    if (*(int *)(E + 0x208C) != 0x16) {
+    if (*(int *)(E + 0x208C) != 22) {
         return *(int *)(a + 0x58);
     }
     if (u[2] != 0) {
-        sprintf_r(buf, rilgar_fmt_number, trick_combo_spins * 0x168);
+        sprintf_r(buf, rilgar_fmt_number, trick_combo_spins * 360);
         f20 = IntToFloat(u[1]);
         r = scale_ticks(*(int *)&trick_combo_flash_ticks);
         f12 = f20 / (float)r;
@@ -83,7 +83,7 @@ int draw_trick_combo_hud(char *a) {
                     sprintf_r(buf, rilgar_fmt_number, trick_combo_score);
                     draw_framed_text(trick_combo_result_x, trick_combo_result_y - 0x18, acc, (int)buf);
                     sprintf_r(buf, rilgar_fmt_single_trick_line, msg_string_r(out[0] + 0x51D4), trick_combo_spins,
-                              msg_string_r(trick_combo_spins == 0x168 ? 0x50A8 : 0x50A9));
+                              msg_string_r(trick_combo_spins == 360 ? 0x50A8 : 0x50A9));
                     draw_framed_text(trick_combo_result_x, trick_combo_result_y, acc, (int)buf);
                 } else {
                     trick_combo_score = trick_combo_spins * 20;
@@ -100,17 +100,17 @@ int draw_trick_combo_hud(char *a) {
     xa = *(int *)(a + 0x50);
     xb = *(int *)(a + 0x54);
     *(int *)(a + 0x58) = 0x100;
-    *(int *)(a + 0x5C) = 0x40;
+    *(int *)(a + 0x5C) = 64;
     hud_screen_position(a, &xa, &xb);
-    s16 = (*(int *)(a + 0x74) * 0xDD) / *(int *)(a + 0x8) + 0x1B;
+    s16 = (*(int *)(a + 0x74) * 221) / *(int *)(a + 0x8) + 0x1B;
     id = GetIconFrame(0x7558, 1);
-    draw_cropped_hud_sprite(id, xa, xb, s16, 0x40, 0x80);
+    draw_cropped_hud_sprite(id, xa, xb, s16, 64, 128);
     id2 = GetIconFrame(0x7558, 0);
-    draw_hud_sprite(id2, xa, xb, 0x100, 0x40, 0x80);
+    draw_hud_sprite(id2, xa, xb, 0x100, 64, 128);
     E = (char *)&g_hero;
     t = (unsigned char)E[0x8AE];
-    if (scale_ticks(0x78) < t) {
-        r3 = scale_ticks(0x3C);
+    if (scale_ticks(120) < t) {
+        r3 = scale_ticks(60);
         f0 = IntToFloat(rilgar_frame_count % r3) / (float)r3;
         f0 = FastSin(f0 * 6.283180236816406f - 3.141590118408203f);
         r3 = FastTweenColor(trick_combo_banner_color_from, trick_combo_banner_color_to, f0 * 0.5f + 0.5f);

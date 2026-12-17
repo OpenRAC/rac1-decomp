@@ -13,7 +13,7 @@ typedef struct {
 
 /* The slot tables of the pad-driven selector state at D_001A01F0. */
 typedef struct {
-    int _pad0[0x9E];
+    int _pad0[158];
     int use[5];
     int flags[5];
     int sel;
@@ -22,7 +22,7 @@ typedef struct {
 
 /* An animation sequence header. */
 typedef struct AnimSeq {
-    u8 _pad00[0x10];
+    u8 _pad00[16];
     u8 nframes;
     u8 unk11;
     u8 trigger_count;
@@ -36,14 +36,14 @@ typedef struct AnimSeq {
 typedef struct ObjectRenderClass {
     s32 lod_tables[3];          /* 0x00: relative offsets to LOD tables */
     s32 f0C;                    /* 0x0C */
-    u8 pad10[0x10];             /* 0x10 */
+    u8 pad10[16];             /* 0x10 */
     u8 lod_counts[3];           /* 0x20: count for each LOD table */
     u8 packet_count;            /* 0x23: count of render packets */
     s16 flags;                  /* 0x24 */
     s16 instance_count;         /* 0x26 */
     void *first_instance;       /* 0x28 */
     s32 packets_offset;         /* 0x2C: relative offset to packets */
-    u8 pad30[0x16];             /* 0x30 */
+    u8 pad30[22];             /* 0x30 */
     s16 class_slot;             /* 0x46 */
     f32 scale;                  /* 0x48 */
 } ObjectRenderClass;
@@ -63,7 +63,7 @@ typedef struct VendorItemPrice {
 
 /* Level collectible/save state (gold bolts, level-specific items). */
 typedef struct {
-    u8 pad0[0x454];
+    u8 pad0[1108];
     u8 collected[1];
 } LevelState;
 

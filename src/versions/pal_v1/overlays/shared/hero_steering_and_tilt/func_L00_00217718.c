@@ -29,7 +29,7 @@ void set_race_camera(void *a, void *b, int c, int d) {
         HeroEnterMoveState(c, 1);
     HeroStartSequenceInBank(*(unsigned char *)(*(char **)(q + 0x2080) + 0x53),
                             *(unsigned char *)(*(char **)(q + 0x2080) + 0x51));
-    if (*(int *)(q + 0x208C) == 0x11)
+    if (*(int *)(q + 0x208C) == 17)
         hero_control_mode_11_flag = 1;
     else
         hero_control_mode_11_flag = 0;

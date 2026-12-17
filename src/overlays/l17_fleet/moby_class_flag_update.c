@@ -4,12 +4,12 @@
 #include "include_asm.h"
 
 typedef struct {
-    char pad0[0x10];
+    char pad0[16];
     int value;
 } Level17MobyLink;
 
 typedef struct {
-    char pad0[0x20];
+    char pad0[32];
     signed char state;
     char pad21[3];
     Level17MobyLink *link;
@@ -17,11 +17,11 @@ typedef struct {
     unsigned char active;
     char pad32[2];
     unsigned short flags;
-    char pad36[0x5E];
+    char pad36[94];
     int linked_value;
-    char pad98[0xE];
+    char pad98[14];
     short class_id;
-    char padA8[0x58];
+    char padA8[88];
 } Level17Moby;
 
 extern Level17Moby *fleet_mobys MACRO_ADDR;

@@ -45,11 +45,11 @@ int saving_data_menu(struct MenuScreen *arg0) {
                 return 0;
             }
             e = d + 0x30;
-            *(int *)(d + 0x24 + *(int *)(d + 0x14) * 0x1C) = gBolts;
-            *(int *)(d + 0x20 + *(int *)(d + 0x14) * 0x1C) = g_current_level_index_mm;
-            *(int *)(d + 0x2C + *(int *)(d + 0x14) * 0x1C) = game_clock_ticks;
-            *(SaveWord2 *)(e + *(int *)(d + 0x14) * 0x1C) = save_clock_time_s;
-            *(int *)(d + 0x28 + *(int *)(d + 0x14) * 0x1C) = D_0015EF20;
+            *(int *)(d + 0x24 + *(int *)(d + 0x14) * 28) = gBolts;
+            *(int *)(d + 0x20 + *(int *)(d + 0x14) * 28) = g_current_level_index_mm;
+            *(int *)(d + 0x2C + *(int *)(d + 0x14) * 28) = game_clock_ticks;
+            *(SaveWord2 *)(e + *(int *)(d + 0x14) * 28) = save_clock_time_s;
+            *(int *)(d + 0x28 + *(int *)(d + 0x14) * 28) = D_0015EF20;
         }
     }
     {
@@ -73,7 +73,7 @@ int saving_data_menu(struct MenuScreen *arg0) {
             }
         }
     }
-    if (mode_freeze_state != 0x10 && mode_freeze_state != 1) {
+    if (mode_freeze_state != 16 && mode_freeze_state != 1) {
         struct MenuSystem *g2 = (struct MenuSystem *)menu_system;
         g2->next = g2->current->back;
         return 0;
@@ -112,7 +112,7 @@ int saving_data_menu(struct MenuScreen *arg0) {
             char *d2 = memory_card_state;
 
             if (*(int *)(d2 + 8) == 2) {
-                if (*(int *)(d2 + 0x20 + memcard_selected_slot * 0x1C) != -1) {
+                if (*(int *)(d2 + 0x20 + memcard_selected_slot * 28) != -1) {
                     struct MenuSystem *g2 = (struct MenuSystem *)menu_system;
 
                     g2->unkD4 = 0;
@@ -125,7 +125,7 @@ int saving_data_menu(struct MenuScreen *arg0) {
         }
     }
     if (arg0->data.save.slot != old) {
-        Moby_PlaySound(1, 0x11, arg0->moby);
+        Moby_PlaySound(1, 17, arg0->moby);
     }
     return 0;
 }

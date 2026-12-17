@@ -21,7 +21,7 @@ void SkidMcMarxAridiaUpdate(char *m) {
             d->state = 0;
             d->dialogue_name = skid_mcmarx_dialogue_name;
             ((Moby *)m)->state = 1;
-            ((Moby *)m)->update_dist = 0xFF;
+            ((Moby *)m)->update_dist = 255;
             DialogRequest_Init(m, ((char *)d));
             initialize_moby_grounding(m);
             break;
@@ -36,8 +36,8 @@ void SkidMcMarxAridiaUpdate(char *m) {
                 ((Moby *)m)->state = 2;
             }
             if (d->dialog_result == 2) {
-                help_request(0x7D0, 0xA);
-                grant_inventory_item(0x1E, 1);
+                help_request(2000, 10);
+                grant_inventory_item(30, 1);
                 jet_clear_persistent(((Moby *)m)->mission);
                 jet_reset_camera(&g_hero.motion.pos, &g_hero.motion.rot);
                 memcard_Save(0, -1);

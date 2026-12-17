@@ -57,7 +57,7 @@ void startlevel(void) {
         frames++;
     }
     if (prev != 0) {
-        FadeToBlack(0xA);
+        FadeToBlack(10);
     }
     decode_mode_r = -1;
     code = hdr->code + (s32)hdr;
@@ -70,7 +70,7 @@ void startlevel(void) {
                      (code + 0x2C003F) & ~0x3F, 0);
     }
     decode_mode_r = 0;
-    FadeToBlack(scale_game_frame_count(0x12));
+    FadeToBlack(scale_game_frame_count(18));
     flush_cache(0);
     if (pal_mode_r != 0) {
         fast_decompress(hdr->gfx_alt + (s32)hdr, hdr->code + (s32)hdr);

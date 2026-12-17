@@ -9,9 +9,9 @@
 #include "game/system/space.h"
 
 typedef struct {
-    char pad0[0x30];
+    char pad0[48];
     int state;
-    char pad34[0x154];
+    char pad34[340];
     Moby *moby;
 } Level07State;
 

@@ -40,7 +40,7 @@ typedef struct {
     int a;
 } LevelLoad;
 typedef struct {
-    char pad0[0x1A78];
+    char pad0[6776];
     LevelLoad normal[4];
     LevelLoad alt[4];
 } Globals137C80;
@@ -95,7 +95,7 @@ void start_level(int level) {
     sce_gs_sync_v(0);
     wait_for_graphics_pipeline_idle(0, 0);
     sceGsSyncVCallback(vsync_callback);
-    Hud_sendTexture(0x1000000, depth_buffer_address, 0x1B, 6, 6, 1);
+    Hud_sendTexture(0x1000000, depth_buffer_address, 27, 6, 6, 1);
     decode_mode = 0;
     FadeToBlack(4);
     g_game_mode = 0;
@@ -186,7 +186,7 @@ void startlevel(void) {
     }
     prev = 0;
     frames = 0;
-    fade = 0x80;
+    fade = 128;
     VU1_initChain();
     DMAC_VIF1_Enable();
     reset_draw_config();
@@ -225,7 +225,7 @@ void startlevel(void) {
         VU1_syncChain(1);
         sce_gs_sync_v(0);
         prev = cur;
-        fade -= 0x10;
+        fade -= 16;
         UpdatePad();
         frames++;
     }
@@ -243,7 +243,7 @@ void startlevel(void) {
                      (code + 0x2C003F) & ~0x3F, 0);
     }
     decode_mode_r = 0;
-    FadeToBlack(scale_game_frame_count(0xC));
+    FadeToBlack(scale_game_frame_count(12));
     flush_cache(0);
     if (pal_mode_r != 0) {
         fast_decompress(hdr->gfx_alt + (s32)hdr, hdr->code + (s32)hdr);

@@ -12,7 +12,7 @@ void HovenChallengeUpdate(char *m) {
         char *h = help_records;
         if (*(unsigned short *)(h + 0x368) == 0) {
             char *q = (char *)&g_hero;
-            if (*(int *)(q + 0x2084) == 0x81) {
+            if (*(int *)(q + 0x2084) == 129) {
                 *(unsigned short *)(h + 0x368) = *(unsigned short *)(h + 0x368) + 1;
             }
             if (scale_ticks(gameplay_event_frame_count_e) / 600 > *(unsigned short *)(h + 0x36A)) {
@@ -20,7 +20,7 @@ void HovenChallengeUpdate(char *m) {
             }
             *(unsigned int *)(h + 0x36C) = *(unsigned int *)(h + 0x36C) | (1 << g_current_level_index_e) | 0x80000000;
             if (is_point_inside_clip_volume(q + 0x80, d[0])) {
-                help_request(0x2EE3, 0x6D);
+                help_request(0x2EE3, 109);
             }
         }
     }
@@ -30,14 +30,14 @@ void HovenChallengeUpdate(char *m) {
             (*(unsigned short *)(h + 0x370) < 2 &&
              scale_ticks(gameplay_event_frame_count_e) - *(unsigned short *)(h + 0x372) * 600 > scale_ticks(72000))) {
             char *q = (char *)&g_hero;
-            if (*(int *)(q + 0x2084) == 0x81) {
+            if (*(int *)(q + 0x2084) == 129) {
                 d[1]++;
                 if ((pad_globals_base_e[0x2600 / 4] & 3) && 0.3f < *(float *)(q + 0x229C)) {
                     d[2]++;
                 } else {
                     d[2] = 0;
                 }
-                if (scale_ticks(0x28) < d[2]) {
+                if (scale_ticks(40) < d[2]) {
                     char *g = help_records;
                     d[1] = 0;
                     if (*(unsigned short *)(g + 0x370) <= 0xFFFE) {
@@ -51,10 +51,10 @@ void HovenChallengeUpdate(char *m) {
                 }
                 {
                     int a = scale_ticks(0x1C20);
-                    int b = scale_ticks(0x708);
+                    int b = scale_ticks(1800);
                     char *k = help_records;
                     if (*(unsigned short *)(k + 0x370) * a + b < d[1]) {
-                        help_request(0x2EE4, 0x6E);
+                        help_request(0x2EE4, 110);
                     }
                 }
             }
@@ -63,7 +63,7 @@ void HovenChallengeUpdate(char *m) {
     if (gHaveHeliPack_e[2] != 0) {
         char *k = help_records;
         if (*(unsigned short *)(k + 0x1F0) == 0) {
-            help_request(0x2EE0, 0x3E);
+            help_request(0x2EE0, 62);
         }
     }
 }

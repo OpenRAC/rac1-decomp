@@ -26,8 +26,8 @@ void magnetboots_update(Moby *m) {
         case 2:
             if (orxon_cinematic_mode_r != 2) {
                 queue_dialogue_message(0x271B, -1);
-                dialogue_message_duration_r = 0xB4;
-                grant_inventory_item(0x1C, 1);
+                dialogue_message_duration_r = 180;
+                grant_inventory_item(28, 1);
                 if (*(int *)(d + 4) != -1) {
                     char *o = orxon_mobys_r + (*(int *)(d + 4) << 8);
                     jet_reset_camera(o + 0x10, o + 0x40);

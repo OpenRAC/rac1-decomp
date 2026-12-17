@@ -6,15 +6,15 @@ void process_spawner_hit_record(char *moby, char *d) {
         float v = *(float *)(d + 0x20) - m->damage;
         *(float *)(d + 0x20) = v;
         if (v > 0.0f) {
-            d[0x67] = 0x5A;
+            d[0x67] = 90;
             RerollEffectCounter(moby, (short *)(d + 0x60));
         } else {
             SetDeathBits(moby, 0, -1);
             moby[0x20] = 2;
-            d[0x67] = 0x78;
+            d[0x67] = 120;
             RerollEffectCounter(moby, (short *)(d + 0x60));
         }
     }
-    ((unsigned char *)moby)[0xA4] = 0xFF;
+    ((unsigned char *)moby)[0xA4] = 255;
     StepColorFade(moby, d + 0x60);
 }

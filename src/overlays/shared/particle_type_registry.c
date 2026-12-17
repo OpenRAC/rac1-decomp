@@ -180,7 +180,7 @@ void register_part_types(void) {
 }
 typedef u32 u128 __attribute__((mode(TI), aligned(16)));
 typedef struct {
-    u8 pad_00[0xA];
+    u8 pad_00[10];
     s16 unk0A; /* 2 skips the ground test (a timer in sibling kinds) */
     u8 pad_0C[4];
     Vec4 pos; /* 0x10: drawn position */
@@ -249,25 +249,25 @@ void spawn_timed_effect_particle(char *pos, int a1) {
         qcopy(&((struct PartBase *)p)->pos, pos);
         ((struct PartBase *)p)->color = (a1 << 24) | 0x907070;
         ((struct PartBase *)p)->unk_09 = truncate_float_to_s32(2.0f) + 0x40;
-        ((struct PartBase *)p)->blend = 0x48;
+        ((struct PartBase *)p)->blend = 72;
         ((struct PartBase *)p)->unk_01 = 0;
         ((struct PartBase *)p)->texture = part_type01_textures[0];
         ((struct PartBase *)p)->size = 31500.002f;
-        ((struct PartBase *)p)->spin = 0xA0;
-        ((struct PartBase *)p)->timer = scale_ticks(0x1B);
+        ((struct PartBase *)p)->spin = 160;
+        ((struct PartBase *)p)->timer = scale_ticks(27);
         *(int *)(p + 0x20) = a1;
     }
 }
 
 /* Particle update: fade alpha and step the texture frame over the lifetime; kill at timer end. */
 void update_timed_effect_particle(char *m) {
-    int t = *(short *)(m + 0xA) * *(int *)(m + 0x20) / scale_ticks(0x1B);
+    int t = *(short *)(m + 0xA) * *(int *)(m + 0x20) / scale_ticks(27);
     int a;
     *(int *)(m + 4) = (*(int *)(m + 4) & 0xFFFFFF) | (t << 24);
     if (FastDecTimer(m + 0xA)) {
         KillPart(m);
     } else {
-        a = scale_ticks(0x1B);
-        m[2] = part_type01_textures[(a - *(short *)(m + 0xA)) * 9 / scale_ticks(0x1B)];
+        a = scale_ticks(27);
+        m[2] = part_type01_textures[(a - *(short *)(m + 0xA)) * 9 / scale_ticks(27)];
     }
 }

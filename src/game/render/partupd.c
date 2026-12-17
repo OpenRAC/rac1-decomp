@@ -56,14 +56,14 @@ struct Obj *PartType02Spawn(u128 *arg0, f32 *arg1, f32 *arg2, s32 arg3, s32 arg4
         o->b9 = truncate_float_to_s32(4.0f) + 0x40;
         o->fC = 0.0f;
         o->b1 = 0;
-        o->b3 = 0x44;
+        o->b3 = 68;
         o->b8 = truncate_float_to_s32(random_float_between(o->fC, 255.0f));
         if (arg8 == -1) {
             o->b2 = *default_spark_lookup[0];
         } else {
             o->b2 = *particle_texture_ptrs[(u16)arg8];
             if (arg8 & 0x10000) {
-                o->b3 = 0x48;
+                o->b3 = 72;
             }
         }
         o->hA = arg5;

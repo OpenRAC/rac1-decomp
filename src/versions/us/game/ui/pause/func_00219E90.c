@@ -28,7 +28,7 @@ void initialize_menu_preview_scene(void) {
     menu_system_r.saved_texture_start = g_gs_texture_allocation_start_r;
     if (menu_system_r.current != 0) {
         for (i = 0; i < 14; i++) {
-            struct O2_19E90 *o = (struct O2_19E90 *)create_menu_preview_moby_r(0x472);
+            struct O2_19E90 *o = (struct O2_19E90 *)create_menu_preview_moby_r(1138);
             panel_slots_r[i] = o;
             if (o != 0) {
                 s32 k;

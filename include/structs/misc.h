@@ -48,7 +48,7 @@ typedef struct Node1E4 {
     /* 0x24 */ void *fn24;
     /* 0x28 */ void *fn28;
     /* 0x2C */ void *fn2C;
-    /* 0x30 */ char unk30[0x20];
+    /* 0x30 */ char unk30[32];
     /* 0x50 */ int pos;       /* accumulated by the dispatch routines */
     /* 0x54 */ void *owner;     /* the parent object this is embedded in */
 } Node1E4;
@@ -70,10 +70,10 @@ typedef struct Node1E4 {
  */
 typedef struct Obj23C {
     /* 0x00 */ int state;
-    /* 0x04 */ char unk04[0x10];
+    /* 0x04 */ char unk04[16];
     /* 0x14 */ int unk14;
     /* 0x18 */ int unk18;
-    /* 0x1C */ char unk1C[0x14];
+    /* 0x1C */ char unk1C[20];
     /* 0x30 */ int unk30;
     /* 0x34 */ int unk34;
     /* 0x38 */ int unk38;
@@ -186,22 +186,22 @@ typedef struct Handler {
 } Handler;  /* 0x8 */
 
 typedef struct Obj40 {
-    /* 0x000 */ char unk000[0x4];
+    /* 0x000 */ char unk000[4];
     /* 0x004 */ int unk004;
     /* 0x008 */ int unk008;
-    /* 0x00C */ Handler handlers[0x14];
+    /* 0x00C */ Handler handlers[20];
     /* 0x0AC */ int unk0AC;
-    /* 0x0B0 */ char unk0B0[0x68];
+    /* 0x0B0 */ char unk0B0[104];
     /* 0x118 */ int unk118;
-    /* 0x11C */ char unk11C[0x4];
+    /* 0x11C */ char unk11C[4];
     /* 0x120 */ int unk120;
-    /* 0x124 */ char unk124[0x2C];
+    /* 0x124 */ char unk124[44];
     /* 0x150 */ int unk150;
-    /* 0x154 */ char unk154[0x20];
+    /* 0x154 */ char unk154[32];
     /* 0x174 */ int unk174;
-    /* 0x178 */ char unk178[0x40];
+    /* 0x178 */ char unk178[64];
     /* 0x1B8 */ Slot1B8 slots[3];
-    /* 0x1E8 */ char unk1E8[0x638];
+    /* 0x1E8 */ char unk1E8[1592];
     /* 0x820 */ int unk820;
 } Obj40;
 
@@ -213,9 +213,9 @@ typedef struct Obj40 {
  * passing it straight to func_0012C278.
  */
 typedef struct Wrapper {
-    /* 0x00 */ char unk00[0x8];
+    /* 0x00 */ char unk00[8];
     /* 0x08 */ int unk08;
-    /* 0x0C */ char unk0C[0x34];
+    /* 0x0C */ char unk0C[52];
     /* 0x40 */ Obj40 *obj;
 } Wrapper;
 

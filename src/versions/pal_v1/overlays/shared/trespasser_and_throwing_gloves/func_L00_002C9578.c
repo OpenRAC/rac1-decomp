@@ -1,12 +1,12 @@
 char *spawn_glove_of_doom_held_moby(int a0, char *pos, char *vec) {
-    char *m = CreateMoby_m(0xE6);
+    char *m = CreateMoby_m(230);
     struct GloveHeldVars *d;
     struct Hero *g;
 
     if (m != 0) {
         d = (struct GloveHeldVars *)((Moby *)m)->pvars;
-        ((Moby *)m)->update_dist = 0xFF;
-        ((Moby *)m)->draw_dist = 0xFF;
+        ((Moby *)m)->update_dist = 255;
+        ((Moby *)m)->draw_dist = 255;
         ((struct Moby *)m)->visible = 1;
         ((struct Moby *)m)->state = 0;
         qcopy(&((struct Moby *)m)->pos, pos);

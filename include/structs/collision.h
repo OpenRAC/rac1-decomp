@@ -7,7 +7,7 @@
 
 /* coll_hit_result: what the last collision test hit. */
 struct CollisionHit {
-    u8 pad0[0x18];
+    u8 pad0[24];
     s32 moby;     /* 0x18: the moby hit, or 0 */
     s32 unk1C;    /* 0x1C: > 0 means there is a hit */
     Vec4 point;   /* 0x20: collision_hit_point */

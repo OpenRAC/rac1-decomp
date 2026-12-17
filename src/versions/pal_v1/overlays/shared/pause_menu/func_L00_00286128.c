@@ -7,11 +7,11 @@ void jet_reset_camera(void *a0, void *a1) {
 
     copy_memory_by_alignment((int)&D_E1_L00_001BB280, &current_moby_states, 0x404);
     lvl = g_current_level_index_m;
-    for (src = current_moby_states.f, i = 0; i < 0x7FF; i++, src++) {
+    for (src = current_moby_states.f, i = 0; i < 2047; i++, src++) {
         int v = *src;
         if ((unsigned char)v == 0)
             continue;
-        if ((unsigned char)v != 1 && saved_mission_state[lvl][(unsigned char)v - 2] != 0xFF)
+        if ((unsigned char)v != 1 && saved_mission_state[lvl][(unsigned char)v - 2] != 255)
             continue;
         D_E1_L00_001BB280.f[i] = v;
         level_moby_killed[lvl][i >> 5] |= 1 << (i & 0x1F);

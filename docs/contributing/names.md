@@ -77,6 +77,18 @@ instead, so the name stays free. After `local`, run `header`, then
 5. **Name what belongs to it the same way:** private data is the class name and `Vars` (`BlargGunnerVars`), functions
    start with it (`blarg_gunner_update`).
 
+## Name a text
+
+The game shows a text by its id: `msg_string(TEXT_QUIT_GAME)`. The names are in `include/enums/text_id.h`.
+
+1. Find out what the English text of that id says, on your own disc or in the game.
+2. Add a short name to the header: `HELP_` for a Helpdesk message, `TEXT_ASK_` for an action on the triangle
+   button, `TEXT_` for the rest. Say what the text is about. Do not copy the text into the repo.
+3. `python3 tools/tidy/text_ids.py --write` uses it in the code.
+
+The ids are those of PAL v2.00. The other versions number many texts differently, so `src/versions` keeps its
+numbers.
+
 ## The NTSC decomp's names
 
 We are converging on the NTSC decomp's conventions (Lombyte's project, read

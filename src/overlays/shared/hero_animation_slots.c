@@ -365,7 +365,7 @@ void update_hero_offset_rail_candidate(void) {
 }
 /* the moby of item slot i while the slot is ready (state 2), else 0 */
 char *hero_slot_moby(int i) {
-    char *e = (hero_globals_base + 0xE1D) + i * 0x50;
+    char *e = (hero_globals_base + 0xE1D) + i * 80;
 
     if (*(int *)(e + 0x10B4) == 2) {
         return *(char **)(e + 0x1090);
@@ -378,7 +378,7 @@ int Hero_GetSlotMoby(char *arg) {
 }
 // Returns the module id in slot ARG of the hero's module table when the slot is in state 2, or -1.
 int hero_slot_item_id(int arg) {
-    char *e = (hero_globals_base + 0xE1D) + arg * 0x50;
+    char *e = (hero_globals_base + 0xE1D) + arg * 80;
 
     if (*(int *)(e + 0x10B4) == 2) {
         return *(int *)(e + 0x10B8);
@@ -391,7 +391,7 @@ extern int hero_slot_item_id(int);
 int is_hero_slot_item_id_10_17_20_or_25(int arg) {
     int v = hero_slot_item_id(arg);
 
-    if (v == 0x11 || v == 10 || v == 0x14 || v == 0x19) {
+    if (v == 17 || v == 10 || v == 20 || v == 25) {
         return 1;
     }
     return 0;
@@ -409,7 +409,7 @@ int is_hero_slot_item_id_5_to_7(int arg) {
 int is_hero_slot_item_id_28_or_29(int arg) {
     int v = hero_slot_item_id(arg);
 
-    if (v >= 0x1C && v <= 0x1D) {
+    if (v >= 28 && v <= 29) {
         return 1;
     }
     return 0;
@@ -418,8 +418,8 @@ int is_hero_slot_item_id_28_or_29(int arg) {
 int hero_is_in_special_state(void) {
     struct Hero *h = (struct Hero *)(hero_globals_base + 0xE1D);
 
-    if ((h->state.control_mode >= 0x11 && h->state.control_mode <= 0x12) || h->state.current == HERO_STATE_DROWN ||
-        h->state.current == HERO_STATE_DYING_ZERO_HEALTH || h->state.current == 0x76 ||
+    if ((h->state.control_mode >= 17 && h->state.control_mode <= 18) || h->state.current == HERO_STATE_DROWN ||
+        h->state.current == HERO_STATE_DYING_ZERO_HEALTH || h->state.current == 118 ||
         h->state.current == HERO_STATE_WATER_SURFACE_HURT) {
         return 1;
     }
@@ -427,7 +427,7 @@ int hero_is_in_special_state(void) {
 }
 // Returns b, or the byte at 0xA5 of a when b is 0xFF.
 int resolve_moby_animation_id(char *a, int b) {
-    if (b == 0xFF) {
+    if (b == 255) {
         b = *(unsigned char *)(a + 0xA5);
     }
     return b;
@@ -436,21 +436,21 @@ int resolve_moby_animation_id(char *a, int b) {
 int hero_get_state_aim_pitch(int id, float *out) {
     *out = 0.0f;
     switch (id) {
-        case 0x37:
+        case 55:
             *out = -0.95993108f;
             return 1;
-        case 0x31:
-        case 0x32:
-        case 0x4A:
-        case 0x4B:
-        case 0x50:
-        case 0x60:
-        case 0x6D:
-        case 0x6E:
+        case 49:
+        case 50:
+        case 74:
+        case 75:
+        case 80:
+        case 96:
+        case 109:
+        case 110:
             return 1;
-        case 0x1C:
-        case 0x1D:
-        case 0x1F:
+        case 28:
+        case 29:
+        case 31:
             if (25.0f < *(float *)(hero_globals_base + 0x18C5))
                 *out = -1.30899692f;
             return 1;
@@ -461,7 +461,7 @@ INCLUDE_ASM("asm/overlays", func_L00_0020DCB4);
 extern char g_hero[];
 
 typedef struct {
-    char pad0[0x2128];
+    char pad0[8488];
     float ring[32];
     int head;
     int count;
@@ -553,21 +553,21 @@ char *find_best_hero_heading_target(float a, float b, float c, float d) {
 int select_hero_condition_animation_id(int k) {
     switch (k) {
         case 1:
-            return 0x79;
+            return 121;
         case 2:
-            return 0x77;
+            return 119;
         case 3:
-            return 0x75;
+            return 117;
     }
     return 0;
 }
 // Returns constant value
 int HeroAnimLookup_Part2(void) {
-    return 0x77;
+    return 119;
 }
 // Returns the constant 0x75.
 int HeroAnimLookup_Part3(void) {
-    return 0x75;
+    return 117;
 }
 extern unsigned char gHaveHeliPack[] NOT_SDA;
 extern float frame_scale MACRO_ADDR;
@@ -586,7 +586,7 @@ void update_hero_condition_animation(void) {
         char *c;
         flag = 1;
         c = GetFlaggedPvarWord(*(void **)&p->unk2274);
-        id = 0x79;
+        id = 121;
         if (c != 0) {
             if (*(unsigned char *)(c + 0x3C) != 0) {
                 id = select_hero_condition_animation_id(*(unsigned char *)(c + 0x3C));
@@ -605,21 +605,21 @@ void update_hero_condition_animation(void) {
         if (q->health.hp == 1) {
             int u = *(unsigned char *)(*(char **)&q->moby + 0x53);
             flag = 1;
-            if (u == 0x54 || u == 0x82 || u == 0x5A) {
+            if (u == 84 || u == 130 || u == 90) {
                 struct Hero *b = (struct Hero *)(hero_globals_base + 0xE1D);
                 if (b->anim_changing == 0) {
                     flag = 0;
                 }
             }
             spd = 0.8f;
-            id = 0x7B;
+            id = 123;
         }
     }
     {
         struct Hero *r = (struct Hero *)(hero_globals_base + 0xE1D);
         if (r->state.control_mode == HERO_MODE_SWIM && gHaveHeliPack[4] == 0) {
             flag = 1;
-            id = 0x78;
+            id = 120;
             t = IntToFloat(r->underwater_air) / IntToFloat(10000);
             t = 1.0f - t;
             spd = t + 0.25f;
@@ -629,19 +629,19 @@ void update_hero_condition_animation(void) {
         }
     }
     x = hero_slot_item_id(0);
-    if ((x >= 0xF && x <= 0x10) || x == 0x13) {
+    if ((x >= 15 && x <= 16) || x == 19) {
         struct Hero *s = (struct Hero *)(hero_globals_base + 0xE1D);
         if (s->item_anim_active != 0) {
             spd = 0.8f;
             flag = 1;
-            id = 0x76;
+            id = 118;
         }
     }
     {
         struct Hero *w = (struct Hero *)(hero_globals_base + 0xE1D);
         if (flag) {
             if (*(int *)&w->unkD10 == 0) {
-                char *m = allocate_moby_animation_slot(*(char **)&w->moby, 0x18);
+                char *m = allocate_moby_animation_slot(*(char **)&w->moby, 24);
                 *(char **)&w->unkD10 = m;
                 *(int *)(m + 8) = 0;
             }
@@ -684,7 +684,7 @@ struct AnimBlendSlot {
     u8 unk_00[6]; /* 0x00 */
     u8 has_pose[2]; /* 0x06: 1 when seq[j] < 0x17 got a pose buffer */
     f32 weight; /* 0x08: eased to 1 while the item is held, to 0 before release */
-    u8 pad_0C[0xC];
+    u8 pad_0C[12];
     void *class_header; /* 0x18: moby class header of the item */
     u8 pad_1C[4];
     u8 frame; /* 0x20 */
@@ -811,7 +811,7 @@ void update_hero_item_slot_blends(void) {
                     o->next_seq = 0;
                     o->next_frame = 0;
                     o->unk_28 = 1.0f;
-                    o->blend_rate = 1.0f / (float)scale_ticks(0xF);
+                    o->blend_rate = 1.0f / (float)scale_ticks(15);
                     o->blending = 1;
                     o->blend_started = 0;
                 }
@@ -840,7 +840,7 @@ void update_hero_item_slot_blends(void) {
             for (j = 0; j < 2; j++) {
                 unsigned char *id = &o->seq;
                 char *e = (char *)o->has_pose;
-                if (id[j] < 0x17) {
+                if (id[j] < 23) {
                     e[j] = 1;
                     *(char **)((char *)o + 0x38 + j * 4) = hero_item_blend_pose_buffers + (i * 0x800 + j * 0x400);
                 } else {
@@ -883,7 +883,7 @@ void update_hero_item_slot_blends(void) {
             for (j = 0; j < 2; j++) {
                 unsigned char *id = &o->seq;
                 char *e = (char *)o->has_pose;
-                if (id[j] < 0x17) {
+                if (id[j] < 23) {
                     e[j] = 1;
                     *(char **)((char *)o + 0x38 + j * 4) = hero_item_blend_pose_buffers + (i * 0x800 + j * 0x400);
                 } else {
@@ -895,9 +895,9 @@ void update_hero_item_slot_blends(void) {
     }
 }
 typedef struct {
-    char pad[0x28];
+    char pad[40];
     int v;
-    char pad2[0x20];
+    char pad2[32];
 } Rec;
 extern Rec item_defs[] __attribute__((section(".data")));
 extern char hero_globals_base[];
@@ -937,7 +937,7 @@ void create_missing_hero_item_slot_animations(int a, int b) {
             if (s != 0) {
                 ((struct Hero *)h)->unkD14 = 0;
                 *(int *)(s + 8) = 0;
-                initialize_moby_animation_blend(*(int *)&((struct Hero *)h)->moby, s, t, 0, scale_ticks(0xF), 1);
+                initialize_moby_animation_blend(*(int *)&((struct Hero *)h)->moby, s, t, 0, scale_ticks(15), 1);
                 *(float *)(s + 0x28) = 1.0f;
             }
         }
@@ -945,7 +945,7 @@ void create_missing_hero_item_slot_animations(int a, int b) {
     }
 }
 typedef struct {
-    u8 p0[0x18];
+    u8 p0[24];
     s32 f18;
     u8 p1[0x24 - 0x1C];
     s32 f24;
@@ -1131,13 +1131,13 @@ void update_hero_held_items_and_orientation(void) {
 }
 #include "structs/moby.h"
 typedef struct {
-    unsigned char pad0[0x8];
+    unsigned char pad0[8];
     int slot;
-    unsigned char padC[0x4];
+    unsigned char padC[4];
     int cls;
     int cls2;
     int unk18;
-    unsigned char pad1C[0x30];
+    unsigned char pad1C[48];
 } ItemDef_F118;
 
 #define HERO ((struct Hero *)(D_0013E633 + 0xE1D))
@@ -1165,7 +1165,7 @@ void spawn_hero_item_mobies(void) {
     int t;
 
     if (HERO->items[0].moby == 0 && rendered_frame_count > HERO->items[0].respawn_frame &&
-        (HERO->pending_item[0] == 0 || HERO->pending_item[0] == 0x24)) {
+        (HERO->pending_item[0] == 0 || HERO->pending_item[0] == 36)) {
         id = HERO->selected_item[0];
         if (id == 0) {
             if (g_game_language[2] != 0 || (t = INV(0)) == 0)
@@ -1183,11 +1183,11 @@ void spawn_hero_item_mobies(void) {
         h = (struct Hero *)((char *)HERO + slot * sizeof(struct HeroItemSlot));
         m = CreateMoby(DEFS[h->items[0].item_id].cls);
         if (m != 0) {
-            m->draw_dist = 0x20;
+            m->draw_dist = 32;
             m->visible = 1;
             m->spawn_frame = HERO->moby->spawn_frame;
             if (((unsigned char *)m->pclass)[6] != 0)
-                m->unk73 = 0x18;
+                m->unk73 = 24;
             h->items[0].moby = m;
             h->items[0].state = 2;
             if (id == 8) {
@@ -1211,11 +1211,11 @@ void spawn_hero_item_mobies(void) {
         HERO->items[3].item_id = id3;
         m = CreateMoby(DEFA[id3].cls);
         if (m != 0) {
-            m->draw_dist = 0x20;
+            m->draw_dist = 32;
             m->visible = 1;
             m->spawn_frame = HERO->moby->spawn_frame;
             if (((unsigned char *)m->pclass)[6] != 0)
-                m->unk73 = 0x18;
+                m->unk73 = 24;
             HERO->items[3].state = 2;
             HERO->items[3].moby = m;
             if (HERO->pack_disabled != 0)
@@ -1230,11 +1230,11 @@ void spawn_hero_item_mobies(void) {
     if (HERO->items[3].moby2 == 0) {
         m = CreateMoby(DEFA[1].cls);
         if (m != 0) {
-            m->draw_dist = 0x20;
+            m->draw_dist = 32;
             m->visible = 1;
             m->spawn_frame = HERO->moby->spawn_frame;
             if (((unsigned char *)m->pclass)[6] != 0)
-                m->unk73 = 0x18;
+                m->unk73 = 24;
             HERO->items[3].state = 2;
             HERO->items[3].moby2 = m;
             if (HERO->pack_disabled != 0)
@@ -1249,13 +1249,13 @@ void spawn_hero_item_mobies(void) {
             HERO->items[2].item_id = INV(2);
         m2 = CreateMoby(DEFA[HERO->items[2].item_id].cls);
         if (m2 != 0) {
-            m2->draw_dist = 0x20;
+            m2->draw_dist = 32;
             m2->visible = 1;
             m2->spawn_frame = HERO->moby->spawn_frame;
             m2->flags |= 2;
             m2->update = 0;
             if (((unsigned char *)m2->pclass)[6] != 0)
-                m2->unk73 = 0x18;
+                m2->unk73 = 24;
             m2->flags |= 0x800;
             HERO->items[2].moby = m2;
             HERO->items[2].state = 2;
@@ -1266,21 +1266,21 @@ void spawn_hero_item_mobies(void) {
         HERO->items[1].item_id = INVA[1];
         m = CreateMoby(DEFA[INVA[1]].cls);
         if (m != 0) {
-            m->draw_dist = 0x20;
+            m->draw_dist = 32;
             m->visible = 1;
             m->spawn_frame = HERO->moby->spawn_frame;
             if (((unsigned char *)m->pclass)[6] != 0)
-                m->unk73 = 0x18;
+                m->unk73 = 24;
             HERO->items[1].moby = m;
             HERO->items[1].state = 2;
         }
         m = CreateMoby(DEFA[INVA[1]].cls2);
         if (m != 0) {
-            m->draw_dist = 0x20;
+            m->draw_dist = 32;
             m->visible = 1;
             m->spawn_frame = HERO->moby->spawn_frame;
             if (((unsigned char *)m->pclass)[6] != 0)
-                m->unk73 = 0x18;
+                m->unk73 = 24;
             HERO->items[1].moby2 = m;
             HERO->items[1].state = 2;
         }
@@ -1288,13 +1288,13 @@ void spawn_hero_item_mobies(void) {
 
     if (HERO->items[4].moby == 0 && gHaveMapOMatic[0] != 0) {
         m4 = CreateMoby(DEFA[0x21].cls);
-        HERO->items[4].item_id = 0x21;
+        HERO->items[4].item_id = 33;
         if (m4 != 0) {
-            m4->draw_dist = 0x20;
+            m4->draw_dist = 32;
             m4->visible = 1;
             m4->spawn_frame = HERO->moby->spawn_frame;
             if (((unsigned char *)m4->pclass)[6] != 0)
-                m4->unk73 = 0x18;
+                m4->unk73 = 24;
             HERO->items[4].moby = m4;
             HERO->items[4].state = 2;
         }
@@ -1302,9 +1302,9 @@ void spawn_hero_item_mobies(void) {
 
     if (HERO->items[4].moby2 == 0 && gHaveMapOMatic[1] != 0) {
         m5 = CreateMoby(DEFA[0x22].cls);
-        HERO->items[4].item_id = 0x22;
+        HERO->items[4].item_id = 34;
         if (m5 != 0) {
-            m5->draw_dist = 0x20;
+            m5->draw_dist = 32;
             m5->visible = 1;
             m5->spawn_frame = HERO->moby->spawn_frame;
             HERO->items[4].moby2 = m5;
@@ -1314,9 +1314,9 @@ void spawn_hero_item_mobies(void) {
 
     if (HERO->items[5].moby == 0 && gHaveMapOMatic[2] != 0) {
         m6 = CreateMoby(DEFA[0x23].cls);
-        HERO->items[5].item_id = 0x23;
+        HERO->items[5].item_id = 35;
         if (m6 != 0) {
-            m6->draw_dist = 0x20;
+            m6->draw_dist = 32;
             m6->visible = 1;
             m6->spawn_frame = HERO->moby->spawn_frame;
             HERO->items[5].moby = m6;
@@ -1364,8 +1364,8 @@ void update_hero_item_rotation_from_history(char *arg, void *mat) {
 
     {
         char *b = hero_globals_base + 0xE1D;
-        copy_matrix3x4(hero_globals_base + 0xE1D + 0x12F0 + *(int *)(b + 0x21B8) * 0x30, mat);
-        normalize_vector_triplet(hero_globals_base + 0xE1D + 0x12F0 + *(int *)(b + 0x21B8) * 0x30);
+        copy_matrix3x4(hero_globals_base + 0xE1D + 0x12F0 + *(int *)(b + 0x21B8) * 48, mat);
+        normalize_vector_triplet(hero_globals_base + 0xE1D + 0x12F0 + *(int *)(b + 0x21B8) * 48);
 
         *(int *)(b + 0x21B8) = (*(int *)(b + 0x21B8) + 1) % 16;
         *(int *)(b + 0x21BC) = *(int *)(b + 0x21BC) + 1;
@@ -1380,7 +1380,7 @@ void update_hero_item_rotation_from_history(char *arg, void *mat) {
 
     {
         struct Hero *b = (struct Hero *)(hero_globals_base + 0xE1D);
-        if (b->state.control_mode == 0x16) {
+        if (b->state.control_mode == 22) {
             hero_item_history_delay_target = 14;
         } else if (b->state.current == HERO_STATE_RUN) {
             hero_item_history_delay_target = 5;
@@ -1424,8 +1424,8 @@ void update_hero_item_rotation_from_history(char *arg, void *mat) {
                 int u = k - 15;
                 int rj = (*(int *)(b + 0x21B8) - u) % 16;
                 *(float *)((char *)fp - (-(i * 4))) +=
-                    sum_basis_absolute_differences((float *)(hero_globals_base + 0xE1D + 0x12F0 + ri * 0x30),
-                                                   (float *)(hero_globals_base + 0xE1D + 0x12F0 + rj * 0x30));
+                    sum_basis_absolute_differences((float *)(hero_globals_base + 0xE1D + 0x12F0 + ri * 48),
+                                                   (float *)(hero_globals_base + 0xE1D + 0x12F0 + rj * 48));
             }
         }
     }
@@ -1465,9 +1465,9 @@ void update_hero_item_rotation_from_history(char *arg, void *mat) {
     matrix_to_euler(vv, out);
 }
 typedef struct {
-    u8 pad0[0xC];
+    u8 pad0[12];
     s32 joint; /* 0x0C */
-    u8 pad10[0x8];
+    u8 pad10[8];
     s32 unk18; /* 0x18 */
     u8 pad1C[0x4C - 0x1C];
 } ItemDef_FC18;
@@ -1518,7 +1518,7 @@ void update_hero_item_mobys(void) {
     for (i = 0; i < 7; i++) {
         if (((cinematic_mode == 2) || (cinematic_mode == 6)) && (i != 4) && (i != 5))
             continue;
-        slot_offset = i * 0x50;
+        slot_offset = i * 80;
         joint_mtx = (u8 *)(hero_globals_base + 0x18DD);
         for (j = 0; j < 2; j++) {
             if ((j > 0) && (i != 1) && (i != 3) && (i != 4))
@@ -1535,14 +1535,14 @@ void update_hero_item_mobys(void) {
                     joint = 3;
                 if ((*((u8 *)(slot + 0x10aa))) != 0) {
                     slot_vec = (((u8 *)(hero_globals_base + 0xE1D)) + 0x1070) + slot_offset;
-                    qcopy(slot_vec, (((u8 *)(hero_globals_base + 0xE1D)) + 0xaf0) + (joint * 0x40));
+                    qcopy(slot_vec, (((u8 *)(hero_globals_base + 0xE1D)) + 0xaf0) + (joint * 64));
                     slot_vec = (((u8 *)(hero_globals_base + 0xE1D)) + 0x1080) + slot_offset;
-                    matrix_to_euler(((u8 *)(hero_globals_base + 0x18DD)) + (joint * 0x40), slot_vec);
+                    matrix_to_euler(((u8 *)(hero_globals_base + 0x18DD)) + (joint * 64), slot_vec);
                     MobyAnimAdvance(moby);
                     moby_build_matrix(moby);
                     moby->flags &= 0xfffb;
                 } else {
-                    qcopy(&moby->pos, (((u8 *)(hero_globals_base + 0xE1D)) + 0xaf0) + (joint * 0x40));
+                    qcopy(&moby->pos, (((u8 *)(hero_globals_base + 0xE1D)) + 0xaf0) + (joint * 64));
                     if (((*(int *)&D_L00_0015F770) == 0) ||
                         (((struct { ItemDef_FC18 a[1]; } *)item_defs_r)->a[item_id].unk18 == 0)) {
                         first = is_hero_slot_item_id_10_17_20_or_25(i);
@@ -1551,7 +1551,7 @@ void update_hero_item_mobys(void) {
                         if (((first == 0) && (second == 0)) && (third == 0))
                             MobyAnimAdvance(moby);
                         moby_build_matrix(moby);
-                        copy_matrix3x4(&moby->rot_row0, ((u8 *)(hero_globals_base + 0x18DD)) + (joint * 0x40));
+                        copy_matrix3x4(&moby->rot_row0, ((u8 *)(hero_globals_base + 0x18DD)) + (joint * 64));
                         if (((first == 0) && (second == 0)) && (third == 0))
                             normalize_vector_triplet(&moby->rot_row0);
                         scratch.direction[0] = 1.0f;
@@ -1570,7 +1570,7 @@ void update_hero_item_mobys(void) {
                             moby->cur_frame_data = l00_hero_item_10_17_20_25_packed_pose;
                             moby->prev_frame_data = l00_hero_item_10_17_20_25_packed_pose;
                         } else if (second != 0) {
-                            if ((moby->oclass) == 0x1b1)
+                            if ((moby->oclass) == 433)
                                 pack_pose(source_bone4_joints_class1b1, source_bone4_pose_buffer, *(s32 *)&moby->pclass,
                                           6, 0);
                             else
@@ -1608,10 +1608,10 @@ void update_hero_item_mobys(void) {
                     } else {
                         MobyAnimAdvance(moby);
                         if (((*(int *)&D_L00_0015F770) == 0) || (i != 0))
-                            matrix_to_euler(((u8 *)(hero_globals_base + 0x18DD)) + (joint * 0x40), &moby->rot);
+                            matrix_to_euler(((u8 *)(hero_globals_base + 0x18DD)) + (joint * 64), &moby->rot);
                         else
                             update_hero_item_rotation_from_history((char *)moby,
-                                                                   (u8 *)((joint * 0x40) + ((s32)joint_mtx)));
+                                                                   (u8 *)((joint * 64) + ((s32)joint_mtx)));
                         moby_build_matrix(moby);
                         if (draw_map51[1])
                             FastVecCross(&moby->rot_row2, &moby->rot_row0, &moby->rot_row1);
@@ -1623,13 +1623,13 @@ void update_hero_item_mobys(void) {
             if ((i == 3) && (j == 1) && (moby != 0)) {
                 struct Hero *p = (struct Hero *)(hero_globals_base + 0xE1D);
                 if ((*((s32 *)(((u8 *)p) + 0x118c))) == 0) {
-                    *((s32 *)(((u8 *)p) + 0x118c)) = (s32)CreateMoby(0x4b4);
+                    *((s32 *)(((u8 *)p) + 0x118c)) = (s32)CreateMoby(1204);
                     if ((*((s32 *)(((u8 *)p) + 0x118c))) != 0) {
                         *((u32 *)(((u8 *)(*((s32 *)(((u8 *)p) + 0x118c)))) + 0x90)) = 0x801432d7;
                         created = (u8 *)(*((s32 *)(((u8 *)p) + 0x118c)));
                         qcopy(created + 0x10, &p->motion.pos);
                         qcopy(created + 0x40, &p->motion.rot);
-                        *((u16 *)(created + 0x32)) = 0x40;
+                        *((u16 *)(created + 0x32)) = 64;
                         *((u8 *)(((u8 *)(*((s32 *)(((u8 *)p) + 0x118c)))) + 0x31)) = 1;
                         *((u8 *)(((u8 *)(*((s32 *)(((u8 *)p) + 0x118c)))) + 0x30)) = 0;
                         *((u16 *)(((u8 *)(*((s32 *)(((u8 *)p) + 0x118c)))) + 0x34)) = 0;
@@ -1647,7 +1647,7 @@ void update_hero_item_mobys(void) {
                         copy_matrix3x4(effect + 0xc0, mtx);
                         moby_build_matrix(effect);
                         *((u64 *)(effect + 0x38)) = *((u64 *)(((u8 *)p->moby) + 0x38));
-                        random_range = scale_ticks(0x78);
+                        random_range = scale_ticks(120);
                         angle =
                             FastSin((((((f32)(level_frame_counter % random_range)) / IntToFloat(random_range)) * 2.0f) *
                                      3.1415927f) +
@@ -1656,8 +1656,8 @@ void update_hero_item_mobys(void) {
                         color_green = truncate_float_to_s32(angle * 50.0f);
                         color_blue = truncate_float_to_s32(angle * 10.0f);
                         red = color_red + 0xd7;
-                        if (red > 0xff)
-                            red = 0xff;
+                        if (red > 255)
+                            red = 255;
                         *((u16 *)(effect + 0x34)) |= 0x10;
                         *((u32 *)(effect + 0x90)) =
                             (((color_blue + 0x14) << 16) | (0x80000000 | ((color_green + 0x32) << 8))) | red;
@@ -1671,7 +1671,7 @@ extern char hero_globals_base[];
 
 // Ends slot i: records val, runs the object's 0x74 handler, then deletes its objects.
 void clear_hero_item_slot(int i, int val) {
-    Hero *r = (Hero *)(hero_globals_base + 0xE1D + i * 0x50);
+    Hero *r = (Hero *)(hero_globals_base + 0xE1D + i * 80);
     Hero *s;
     r->items[0].respawn_frame = val;
     if (r->items[0].state != 3) {
@@ -1679,8 +1679,8 @@ void clear_hero_item_slot(int i, int val) {
         r->items[0].state = 3;
         if (o != 0) {
             int t = (unsigned char)*(char *)&((Moby *)o)->state;
-            if (t != 0xFE) {
-                if (t != 0xFD) {
+            if (t != 254) {
+                if (t != 253) {
                     void (*fn)(void *) = *(void (**)(void *))(o + 0x74);
                     if (fn != 0)
                         fn(o);
@@ -1688,7 +1688,7 @@ void clear_hero_item_slot(int i, int val) {
             }
         }
     }
-    s = (Hero *)(hero_globals_base + 0xE1D + i * 0x50);
+    s = (Hero *)(hero_globals_base + 0xE1D + i * 80);
     s->items[0].state = 0;
     s->items[0].item_id = 0;
     if (*(int *)&s->items[0].moby != 0) {
@@ -1716,7 +1716,7 @@ void set_hero_condition_animation_timer_for_item(int id) {
         case 23:
             base = (struct Hero *)g_hero;
             base->unk22CE = 3;
-            base->unk1DC = scale_ticks(0x46);
+            base->unk1DC = scale_ticks(70);
             break;
     }
 }
@@ -1735,7 +1735,7 @@ void set_hero_item_switch_timer_for_item(int id) {
         case 22:
         case 23:
         case 26:
-            *(short *)(g_hero + 0x1DA) = scale_ticks(0x46);
+            *(short *)(g_hero + 0x1DA) = scale_ticks(70);
             break;
     }
 }
@@ -1767,7 +1767,7 @@ extern HeroItemDefView item_defs_r_r[] __asm__("D_L00_00179BC0") __attribute__((
 extern int hero_slot3_mode_3_selected MACRO_ADDR;
 
 typedef struct {
-    char pad0[0x10B8];
+    char pad0[4280];
     int f10B8;
     char pad4[0x1108 - 0x10BC];
     int f1108;
@@ -1804,7 +1804,7 @@ void hero_switch_item(int i) {
         int v;
         char *g = hero_globals_base + 0xE1D;
         v = ((struct Hero *)g)->items[0].item_id;
-        if (v != 8 && v != 0x17 && v != 9 && ((struct Hero *)g)->items[0].switch_lock == 2) {
+        if (v != 8 && v != 23 && v != 9 && ((struct Hero *)g)->items[0].switch_lock == 2) {
             ((struct Hero *)g)->items[0].switch_lock = 0;
         }
     }
@@ -1817,10 +1817,10 @@ void hero_switch_item(int i) {
     if (i == 0) {
         Sel *g = (Sel *)(hero_globals_base + 0xE1D);
         if (g->f20A7 != 0 && ((Hero *)g)->items[0].item_id == 8) {
-            if (g->a[0] == 0x1F) {
+            if (g->a[0] == 31) {
                 g->a[0] = 0;
             }
-            if (g->a[0] != 0x18 && g->a[0] != 0x24) {
+            if (g->a[0] != 24 && g->a[0] != 36) {
                 return;
             }
         }
@@ -1843,7 +1843,7 @@ void hero_switch_item(int i) {
                 Sel *g = (Sel *)(hero_globals_base + 0xE1D);
                 v = ((Hero *)g)->items[0].item_id;
                 if (v != 8) {
-                    if (g->f20A6 != 0 && v != 0 && v != 0x1F) {
+                    if (g->f20A6 != 0 && v != 0 && v != 31) {
                         g->c[0] = v;
                     }
                     ((Sel *)(hero_globals_base + 0xE1D))->b[i] = 8;
@@ -1866,38 +1866,38 @@ void hero_switch_item(int i) {
     }
     if (i == 1) {
         Sel *g;
-        if (hero_is_in_special_state() || ((Sel *)(hero_globals_base + 0xE1D))->f2084 == 0x12) {
+        if (hero_is_in_special_state() || ((Sel *)(hero_globals_base + 0xE1D))->f2084 == 18) {
             int v;
             g = (Sel *)(hero_globals_base + 0xE1D);
             v = ((Hero *)g)->items[1].item_id;
             if (v != 0) {
                 g->c[1] = v;
-                g->a[1] = 0x26;
+                g->a[1] = 38;
             }
         }
         g = (Sel *)(hero_globals_base + 0xE1D);
-        if (g->f208C == 0xF && (&gHaveMorphORay)[8] != 0) {
-            if (*(int *)(help_stats_base + 0x49) != 0x1D || *(int *)((char *)g + i * 0x50 + 0x10B8) == 0) {
+        if (g->f208C == 15 && (&gHaveMorphORay)[8] != 0) {
+            if (*(int *)(help_stats_base + 0x49) != 29 || *(int *)((char *)g + i * 0x50 + 0x10B8) == 0) {
                 int v;
-                g->a[1] = 0x1D;
+                g->a[1] = 29;
                 v = *(int *)((char *)g + i * 0x50 + 0x10B8);
                 if (v != 0) {
                     g->c[i] = v;
                 } else {
-                    g->c[i] = 0x26;
+                    g->c[i] = 38;
                 }
             }
         }
         g = (Sel *)(hero_globals_base + 0xE1D);
         if (((Hero *)g)->on_magnet_ground != 0 && (&gHaveMorphORay)[7] != 0) {
-            if (*(int *)(help_stats_base + 0x49) != 0x1C || *(int *)((char *)g + i * 0x50 + 0x10B8) == 0) {
+            if (*(int *)(help_stats_base + 0x49) != 28 || *(int *)((char *)g + i * 0x50 + 0x10B8) == 0) {
                 int v;
-                g->a[1] = 0x1C;
+                g->a[1] = 28;
                 v = *(int *)((char *)g + i * 0x50 + 0x10B8);
                 if (v != 0) {
                     g->c[i] = v;
                 } else {
-                    g->c[i] = 0x26;
+                    g->c[i] = 38;
                 }
             }
         }
@@ -1907,8 +1907,7 @@ void hero_switch_item(int i) {
         Sel *g = (Sel *)(hero_globals_base + 0xE1D);
         Sel *h;
         Sel *h2;
-        if (g->f208C == 0x11 || g->f2084 == 0x76 || g->f2084 == 0x6A || g->f2084 == 0x82 ||
-            ((Hero *)g)->vent_updraft != 0) {
+        if (g->f208C == 17 || g->f2084 == 118 || g->f2084 == 106 || g->f2084 == 130 || ((Hero *)g)->vent_updraft != 0) {
             if (((int *)(help_stats_base + 0x45))[i] != 6 ||
                 (h2 = (Sel *)(hero_globals_base + 0xE1D), *(int *)((char *)h2 + i * 0x50 + 0x10B8) == 0)) {
                 h = (Sel *)(hero_globals_base + 0xE1D);
@@ -1920,7 +1919,7 @@ void hero_switch_item(int i) {
                     if (v != 0) {
                         h->c[i] = v;
                     } else {
-                        h->c[i] = 0x26;
+                        h->c[i] = 38;
                     }
                 }
             }
@@ -1931,7 +1930,7 @@ void hero_switch_item(int i) {
     flag4 = 0;
     if (i == 3) {
         Sel *g;
-        if (hero_is_in_special_state() || ((Sel *)(hero_globals_base + 0xE1D))->f2084 == 0x12) {
+        if (hero_is_in_special_state() || ((Sel *)(hero_globals_base + 0xE1D))->f2084 == 18) {
             if (*(int *)(help_stats_base + 0x51) != 4) {
                 int v;
                 g = (Sel *)(hero_globals_base + 0xE1D);
@@ -1963,14 +1962,14 @@ void hero_switch_item(int i) {
             r = rb + i;
             w = *r;
             if (w != 0 && w != *(int *)((char *)g + i * 0x50 + 0x10B8)) {
-                if (w == 0x26) {
+                if (w == 38) {
                     w = 0;
                 }
                 *r = 0;
                 ((int *)(help_stats_base + 0x45))[i] = w;
                 g->b[i] = w;
                 if (i == 0) {
-                    item_defs_r_r[g->b[0]].f20 = 0x20;
+                    item_defs_r_r[g->b[0]].f20 = 32;
                 }
                 changed = 1;
             }
@@ -1986,12 +1985,12 @@ void hero_switch_item(int i) {
         }
         sb = g->a;
         s = sb + i;
-        if (*s == 0x1F) {
+        if (*s == 31) {
             if (Hero_CanUseGadget()) {
                 int v;
                 if (((Hero *)g)->vehicle_toggle_timer == 0) {
-                    allocate_hero_voice_for_entry(0x18, 0);
-                    ((Hero *)g)->vehicle_toggle_timer = 0x12;
+                    allocate_hero_voice_for_entry(24, 0);
+                    ((Hero *)g)->vehicle_toggle_timer = 18;
                     ((Hero *)g)->unk22DC = 1;
                 }
                 changed = 1;
@@ -2013,24 +2012,24 @@ void hero_switch_item(int i) {
             int *bb = g->b;
             int *b = bb + i;
             if (v != *b) {
-                if (v == 0x26) {
+                if (v == 38) {
                     *b = 0;
                     ((int *)(help_stats_base + 0x45))[i] = 0;
                 } else {
                     Sel *h;
                     int u;
-                    if (i == 0 && g->a[0] != 0x24 && ((Hero *)g)->items[0].item_id != 8) {
+                    if (i == 0 && g->a[0] != 36 && ((Hero *)g)->items[0].item_id != 8) {
                         g_game_language_m[1] = *(int *)(help_stats_base + 0x45);
                     }
                     h = (Sel *)(hero_globals_base + 0xE1D);
                     u = h->a[i];
                     h->b[i] = u;
-                    if (u != 0x24 && (flag6 == 0 || u != 6) && (flag4 == 0 || u != 4)) {
+                    if (u != 36 && (flag6 == 0 || u != 6) && (flag4 == 0 || u != 4)) {
                         ((int *)(help_stats_base + 0x45))[i] = u;
                     }
                     if (i == 0) {
                         Sel *k = (Sel *)(hero_globals_base + 0xE1D);
-                        item_defs_r_r[k->b[0]].f20 = 0x20;
+                        item_defs_r_r[k->b[0]].f20 = 32;
                     }
                 }
                 changed = 1;
@@ -2040,7 +2039,7 @@ void hero_switch_item(int i) {
         }
     }
     {
-        char *s = hero_globals_base + 0xE1D + i * 0x50;
+        char *s = hero_globals_base + 0xE1D + i * 80;
         st = *(unsigned char *)(s + 0x10AC);
         if (st == 2) {
             changed = 0;
@@ -2049,14 +2048,14 @@ void hero_switch_item(int i) {
             *(short *)(s + 0x10A8) = *(unsigned char *)(s + 0x10AD);
         }
     }
-    if (FastDecTimer(hero_globals_base + 0xE1D + 0x10A8 + i * 0x50) == 0) {
+    if (FastDecTimer(hero_globals_base + 0xE1D + 0x10A8 + i * 80) == 0) {
         changed = 0;
     }
     if (changed) {
         Sel *g = (Sel *)(hero_globals_base + 0xE1D);
         *(int *)((char *)g + i * 0x50 + 0x10B0) = 3;
         clear_hero_idle_rotation_targets();
-        ((Hero *)g)->unk1010 = random_int_between(scale_ticks(0x32), scale_ticks(0x5A));
+        ((Hero *)g)->unk1010 = random_int_between(scale_ticks(50), scale_ticks(90));
         set_hero_item_switch_timer_for_item(*((int *)(hero_globals_base + 0xE1D + 0x20D4) + i));
         set_hero_condition_animation_timer_for_item(*((int *)(hero_globals_base + 0xE1D + 0x20D4) + i));
         if (g->f20A8 != 0) {
@@ -2078,7 +2077,7 @@ void hero_switch_item(int i) {
         }
         {
             Sel *k = (Sel *)(hero_globals_base + 0xE1D);
-            char *s = (char *)k + i * 0x50;
+            char *s = (char *)k + i * 80;
             *(unsigned char *)(s + 0x10AA) = 0;
             k->a[i] = 0;
             k->f20A6 = 0;
@@ -2138,7 +2137,7 @@ void hero_update_items(void) {
                     }
                     break;
             }
-            if (obj != 0 && ((struct Moby *)obj)->state != 0xFE && ((struct Moby *)obj)->state != 0xFD) {
+            if (obj != 0 && ((struct Moby *)obj)->state != 254 && ((struct Moby *)obj)->state != 253) {
                 if (i != 6 && *(int *)(obj + 0x74) != 0) {
                     (*(void (**)(char *))(obj + 0x74))(obj);
                 }
@@ -2169,8 +2168,8 @@ void update_hero_equipped_items(void) {
         *(char *)&q->unk20AE = 1;
     } else {
         struct Hero *h = (struct Hero *)(hero_globals_base + 0xE1D);
-        if (h->state.control_mode == 0x15 ||
-            (h->state.control_mode == 0x16 || h->state.control_mode == HERO_MODE_LEDGE) || h->state.current == 0x12) {
+        if (h->state.control_mode == 21 || (h->state.control_mode == 22 || h->state.control_mode == HERO_MODE_LEDGE) ||
+            h->state.current == 18) {
             struct Hero *q = (struct Hero *)(hero_globals_base + 0xE1D);
             *(char *)&q->unk20AE = 1;
         } else {
@@ -2222,7 +2221,7 @@ void enter_hero_vehicle_mode(int mode, int id, char *obj) {
             p->health.hp = p->health.vehicle_mode_hp;
             break;
         case 2:
-            p->vehicle_hp = 0xC8;
+            p->vehicle_hp = 200;
             break;
     }
     HeroEnterMoveState(id, 1);
@@ -2300,7 +2299,7 @@ void hero_knockback(float *v, int each, float s, float z) {
 }
 typedef int Q_210ce8 __attribute__((mode(TI)));
 typedef struct {
-    u8 pad0[0x10];
+    u8 pad0[16];
     Q_210ce8 v10;
     u8 *p20;
     s32 i24;
@@ -2342,7 +2341,7 @@ s32 hero_check_damage(s32 arg) {
     if (g_hero_r4.state.control_mode == HERO_MODE_HURT) {
         return 0;
     }
-    if (g_hero_r4.state.current == 0x32) {
+    if (g_hero_r4.state.current == 50) {
         return 0;
     }
     if (g_hero_r4.invulnerable_frames != 0) {
@@ -2353,7 +2352,7 @@ s32 hero_check_damage(s32 arg) {
     }
     g_hero_r4.damage_source_moby = 0;
     m = (u8 *)g_hero_r4.moby;
-    if (((Moby *)m)->hit_slot == 0xFF) {
+    if (((Moby *)m)->hit_slot == 255) {
         return 0;
     }
     tbl = &moby_hits[((Moby *)m)->hit_slot];
@@ -2400,43 +2399,42 @@ s32 hero_check_damage(s32 arg) {
     switch (g_hero_r4.vehicle_mode) {
         case 0:
             mob = (Moby *)g_hero_r4.damage_source_moby;
-            if (mob != 0 && (mob->oclass == 0x4EB || mob->oclass == 0x558)) {
-                id = 0x80;
+            if (mob != 0 && (mob->oclass == 1259 || mob->oclass == 1368)) {
+                id = 128;
             call_ret:
                 HeroEnterMoveState(id, 1);
                 return 1;
             }
-            if (g_hero_r4.state.control_mode == 0x16) {
-                HeroEnterMoveState(0x6D, 1);
+            if (g_hero_r4.state.control_mode == 22) {
+                HeroEnterMoveState(109, 1);
                 g_hero_r4.motion.resolved_velocity_z.f[2] = g_frame_time * 7.0f;
                 return 1;
             }
             if (g_hero_r4.state.control_mode == HERO_MODE_WATER_SURFACE) {
                 mob = (Moby *)g_hero_r4.damage_source_moby;
-                if (mob != 0 && mob->oclass == 0x28F) {
-                    id = 0x82;
+                if (mob != 0 && mob->oclass == 655) {
+                    id = 130;
                     goto call_ret;
                 }
                 HeroEnterMoveState(HERO_STATE_WATER_SURFACE_HURT, 1);
             } else if (g_hero_r4.state.control_mode == HERO_MODE_SWIM) {
                 mob = (Moby *)g_hero_r4.damage_source_moby;
-                if (mob != 0 && mob->oclass == 0x28F) {
-                    id = 0x82;
+                if (mob != 0 && mob->oclass == 655) {
+                    id = 130;
                     goto call_ret;
                 }
                 if (g_current_level_index == LEVEL_QUARTU || g_current_level_index == LEVEL_FLEET) {
                     mob = (Moby *)g_hero_r4.damage_source_moby;
-                    if (mob != 0 &&
-                        (mob->oclass == 0x28F || mob->oclass == MOBY_CLASS_SPIDERBOT || mob->oclass == 0x29D)) {
-                        func_L00_00217570_113A0(0x1C, 0);
+                    if (mob != 0 && (mob->oclass == 655 || mob->oclass == MOBY_CLASS_SPIDERBOT || mob->oclass == 669)) {
+                        func_L00_00217570_113A0(28, 0);
                     }
                 }
-                HeroEnterMoveState(0x76, 1);
+                HeroEnterMoveState(118, 1);
             } else if (g_hero_r4.state.control_mode == HERO_MODE_LEDGE) {
                 mob = (Moby *)g_hero_r4.damage_source_moby;
                 if (mob != 0) {
-                    id = 0x82;
-                    if (mob->oclass == 0x28F) {
+                    id = 130;
+                    if (mob->oclass == 655) {
                         goto call_ret;
                     }
                 }
@@ -2462,7 +2460,7 @@ s32 hero_check_damage(s32 arg) {
             break;
         case 2:
             if ((tbl->i24 & 4) || g_hero_r4.vehicle_hp <= 0) {
-                HeroEnterMoveState(0x5D, 1);
+                HeroEnterMoveState(93, 1);
                 remove_giant_clank_charged_blast();
                 if (g_hero_r4.air_frames.s == 0) {
                     func_L00_00211338_113A0(&v, flag, g_frame_time * 7.0f, g_frame_time * 3.5f);
@@ -2494,17 +2492,17 @@ void hero_respawn(void) {
     u32 t;
     hero_respawn_counts_by_level[lvl]++;
     hero_death_count++;
-    if (((char *)g_hero_r5.damage_source_moby) != 0 &&
-        *(s16 *)(((char *)g_hero_r5.damage_source_moby) + 0xA6) == 0x4D && lvl == 15) {
+    if (((char *)g_hero_r5.damage_source_moby) != 0 && *(s16 *)(((char *)g_hero_r5.damage_source_moby) + 0xA6) == 77 &&
+        lvl == 15) {
         level_15_mine_77_respawn_flag = 1;
     }
     clear_help_record_high_bits();
     m = (char *)g_hero_r5.damage_source_moby;
-    if (m != 0 && *(u8 *)(m + 0xB0) != 0xFF) {
+    if (m != 0 && *(u8 *)(m + 0xB0) != 255) {
         hero_respawn_counts_by_level_and_source_category[g_current_level_index][*(u8 *)(m + 0xB0)]++;
         mission_death_counts[*(u8 *)(m + 0xB0)]++;
     }
-    FadeToBlack(scale_ticks(0x10));
+    FadeToBlack(scale_ticks(16));
     g_hero_r5.fall_fade_pending = 1;
 }
 /* whether the moby Wrench is (0 for none) */
@@ -2563,7 +2561,7 @@ void update_hero_collision_capsule_dimensions(void) {
             h->capsule_bottom_target = 0.5f;
         } else if (w == 4) {
             h->capsule_top_target = 0.35000002f;
-        } else if (v == 0x11 || v == 0x12) {
+        } else if (v == 17 || v == 18) {
             *(int *)&h->capsule_top_target = 0;
             *(int *)&h->capsule_bottom_target = 0;
         } else if (h->on_ice_ground != 0 && h->grounded_frames != 0) {
@@ -2627,14 +2625,14 @@ void hero_update(void) {
     D_0013F450_211D28.yaw_history[D_0013F450_211D28.yaw_history_index] = D_0013F450_211D28.motion.rot.f[2];
     D_0013F450_211D28.yaw_history_index = (D_0013F450_211D28.yaw_history_index + 1) % 32;
     D_0013F450_211D28.yaw_ring_count = D_0013F450_211D28.yaw_ring_count + 1;
-    if (D_0013F450_211D28.yaw_ring_count > 0x20) {
-        D_0013F450_211D28.yaw_ring_count = 0x20;
+    if (D_0013F450_211D28.yaw_ring_count > 32) {
+        D_0013F450_211D28.yaw_ring_count = 32;
     }
     qcopy_nc(&D_0013F450_211D28.pos_history[D_0013F450_211D28.pos_history_index], &D_0013F450_211D28.motion.pos);
     D_0013F450_211D28.pos_history_index = (D_0013F450_211D28.pos_history_index + 1) % 32;
     D_0013F450_211D28.pos_history_count = D_0013F450_211D28.pos_history_count + 1;
-    if (D_0013F450_211D28.pos_history_count > 0x20) {
-        D_0013F450_211D28.pos_history_count = 0x20;
+    if (D_0013F450_211D28.pos_history_count > 32) {
+        D_0013F450_211D28.pos_history_count = 32;
     }
     euler_to_matrix(&D_0013F450_211D28, &D_0013F450_211D28.motion.rot);
     set_identity_matrix(D_0013F450_211D28.inv_rot_matrix);
@@ -2760,7 +2758,7 @@ void update_hero_target_speed_from_stick(void) {
     struct Hero *x;
     stick_target(1.0f, 0);
     x = (struct Hero *)(hero_globals_base + 0xE1D);
-    if (x->state.current == 0x3F) {
+    if (x->state.current == 63) {
         float v = g_frame_time * 3.5f * x->target_speed;
         float m = g_frame_time + g_frame_time;
         x->target_speed = v;
@@ -2778,7 +2776,7 @@ void update_hero_target_speed_from_stick(void) {
     }
     {
         struct Hero *y = (struct Hero *)(hero_globals_base + 0xE1D);
-        if (y->state.current == 0x73) {
+        if (y->state.current == 115) {
             float v = y->target_speed * 0.8f;
             float m = g_frame_time * 2.5f;
             y->target_speed = v;
@@ -3135,7 +3133,7 @@ void update_hero_ground_contact_and_surface_slopes(void) {
         }
         D_0013F450_12E70.ground_sound_class = r;
     }
-    if (D_0013F450_12E70.ground_type == 0xD) {
+    if (D_0013F450_12E70.ground_type == 13) {
         D_0013F450_12E70.water_surface_z = collision_hit_z;
         v10.f[2] = collision_hit_z - 0.01f;
         if (coll_line(&v10, &v0, 4, (s32)D_0013F450_12E70.moby, 0) == 0) {
@@ -3149,7 +3147,7 @@ void update_hero_ground_contact_and_surface_slopes(void) {
             goto d1;
         }
     }
-    if (D_0013F450_12E70.ground_type == 0xB) {
+    if (D_0013F450_12E70.ground_type == 11) {
         D_0013F450_12E70.sink_surface_z = collision_hit_z;
         goto d1;
     }
@@ -3182,7 +3180,7 @@ void update_hero_ground_contact_and_surface_slopes(void) {
         if (D_0013F450_12E70.ground_distance < 0.02f) {
             D_0013F450_12E70.frames_off_ground.s = 0;
             if (D_0013F450_12E70.ground_slope.f <= 0.87266463f || D_0013F450_12E70.gravity_mode == 1 ||
-                D_0013F450_12E70.state.control_mode == 0x16) {
+                D_0013F450_12E70.state.control_mode == 22) {
                 D_0013F450_12E70.air_frames.s = 0;
                 D_0013F450_12E70.last_landed_moby = coll_hit_result_r2.moby;
             }
@@ -3222,7 +3220,7 @@ d1:
     D_0013F450_12E70.unk2C8.i[1] = 0;
     D_0013F450_12E70.unk2C0.i[0] = 0;
     D_0013F450_12E70.unk2C0.i[1] = 0;
-    if (D_0013F450_12E70.state.control_mode == HERO_MODE_GRIND || D_0013F450_12E70.state.control_mode == 0x15 ||
+    if (D_0013F450_12E70.state.control_mode == HERO_MODE_GRIND || D_0013F450_12E70.state.control_mode == 21 ||
         D_0013F450_12E70.state.control_mode == HERO_MODE_ATTACK ||
         D_0013F450_12E70.state.control_mode == HERO_MODE_JUMP ||
         D_0013F450_12E70.state.control_mode == HERO_MODE_LAND ||
@@ -3283,7 +3281,7 @@ void correct_hero_ground_penetration(void) {
         f1 = ((struct Hero *)g)->ground_distance;
         if (!(f1 < 0.0f))
             return;
-        if (f1 < f2 + 0.0001f || ((struct Hero *)g)->state.current == 0x3E) {
+        if (f1 < f2 + 0.0001f || ((struct Hero *)g)->state.current == 62) {
             qcopy(&((struct Hero *)g)->motion.pos, &((struct Hero *)g)->ground_point);
             return;
         }
@@ -3409,9 +3407,9 @@ int resolve_hero_current_position_collisions(int arg) {
     }
     g2 = (char *)&hero_pos;
     FastVecAdd(g2, g2, v1);
-    r = 0x24;
-    if (*(int *)(g2 + 0x2004) == 0x7F)
-        r = 0xD24;
+    r = 36;
+    if (*(int *)(g2 + 0x2004) == 127)
+        r = 3364;
     for (i = 0; i < 8; i++) {
         g = (Hero *)((char *)hero_globals_base + 0xE1D);
         if (g->gravity_mode != 0) {
@@ -3446,7 +3444,7 @@ int resolve_hero_current_position_collisions(int arg) {
     FastVecSub(v2, &g->rot_matrix[0], v0);
     len = FastVecLength(v2);
     if (*(float *)&g->wall_jump_window * 1.5f < len) {
-        if (arg == 0xF) {
+        if (arg == 15) {
             if (v2[0] > 512.0f)
                 v2[0] = 512.0f;
             else if (v2[0] < -512.0f)
@@ -3765,7 +3763,7 @@ void steer_hero_planar_velocity(float step) {
             x = gravity_length_xy((float *)v);
             ApproachValue(&x,
                           ((struct {
-                              char pad[0xB0];
+                              char pad[176];
                               float f;
                           } *)v)
                               ->f,
@@ -3783,7 +3781,7 @@ typedef struct {
     int h;
 } Ent;
 typedef struct {
-    char pad[0x14];
+    char pad[20];
     Ent *arr;
     int idx;
     int cnt;
@@ -3854,7 +3852,7 @@ void hero_integrate_velocity(void) {
         z = 0;
         if (((struct Hero *)g)->unk428 == 0.0f && ((struct Hero *)g)->unk42C == 0.0f)
             z = 1;
-        if ((pad_held & PAD_CROSS) || z != 0 || (k = hero_globals_base + 0xE1D, *(int *)(k + 0x2084) == 0x12)) {
+        if ((pad_held & PAD_CROSS) || z != 0 || (k = hero_globals_base + 0xE1D, *(int *)(k + 0x2084) == 18)) {
             struct Hero *h = (struct Hero *)(hero_globals_base + 0xE1D);
             if (h->unk430 < h->unk48C) {
                 if (h->state_timer <= scale_ticks(15)) {
@@ -3901,7 +3899,7 @@ void hero_integrate_velocity(void) {
     {
         struct Hero *h = (struct Hero *)(hero_globals_base + 0xE1D);
         int st = h->state.current;
-        if ((st == 0x1C || st == 0x4C) && h->state_timer < scale_ticks(10)) {
+        if ((st == 28 || st == 76) && h->state_timer < scale_ticks(10)) {
             return;
         }
     }

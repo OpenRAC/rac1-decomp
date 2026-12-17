@@ -17,7 +17,7 @@ struct _atexit_nl {
 };
 
 struct _reent_nl {
-    char _pad0[0x38];
+    char _pad0[56];
     int __sdidinit;                             /* 0x38 */
     void (*__cleanup)(struct _reent_nl *);      /* 0x3C */
     char _pad40[0x148 - 0x40];

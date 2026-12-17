@@ -44,8 +44,8 @@ struct DoorVars {
 
 /* Bridge: same motion as the door, plus an entity matrix block. */
 struct BridgeVars {
-    u8 pad_00[0x60];
-    u8 entity[0x40]; /* 0x60: update_entity_matrix block */
+    u8 pad_00[96];
+    u8 entity[64]; /* 0x60: update_entity_matrix block */
     Vec3f closed_pos; /* 0xA0 */
     f32 travel; /* 0xAC */
     s32 trigger; /* 0xB0 */
@@ -68,8 +68,8 @@ void moby_draw_registration_update(unsigned char *moby) {
     switch (moby[0x20]) {
         case 0:
             moby[0x20] = 1;
-            moby[0x30] = 0xFF;
-            prepare_scaled_float_table_with_target_byte_v(umbris_ambient_stream_scaled_table, 0x80, 1.0f);
+            moby[0x30] = 255;
+            prepare_scaled_float_table_with_target_byte_v(umbris_ambient_stream_scaled_table, 128, 1.0f);
             break;
         case 1:
             AddDrawCallback(register_audio_stream_callback, moby);
@@ -101,8 +101,8 @@ void timed_activation_pads_update(unsigned char *moby) {
 
     flag = 0;
     if (((Moby *)moby)->state < 6) {
-        if (((Moby *)moby)->mission != 0xFF) {
-            if (saved_mission_state_r[((Moby *)moby)->mission + (D_0015EE84_30D370 << 4)] == 0xFF)
+        if (((Moby *)moby)->mission != 255) {
+            if (saved_mission_state_r[((Moby *)moby)->mission + (D_0015EE84_30D370 << 4)] == 255)
                 set_moby_list_state(((Moby *)moby)->group, 6);
         }
     }
@@ -139,29 +139,29 @@ void timed_activation_pads_update(unsigned char *moby) {
                 set_moby_list_state(((Moby *)moby)->group, 8);
             } else if (fast_dec_timer(&d->step_timer)) {
                 Moby_PlaySound_r(0, 0, (int)moby);
-                d->step_timer = scale_ticks(0x2D) < scale_ticks(5) + d->timer / scale_ticks(0x28)
-                                    ? scale_ticks(0x2D)
-                                    : scale_ticks(5) + d->timer / scale_ticks(0x28);
+                d->step_timer = scale_ticks(45) < scale_ticks(5) + d->timer / scale_ticks(40)
+                                    ? scale_ticks(45)
+                                    : scale_ticks(5) + d->timer / scale_ticks(40);
             }
         }
     }
 
     switch (((Moby *)moby)->state) {
         case 0:
-            set_moby_color(moby, 0x80, 0x80, 0x80);
+            set_moby_color(moby, 128, 128, 128);
             alert_group_e81e0(((Moby *)moby)->group, 0);
             set_moby_list_state(((Moby *)moby)->group, 1);
             break;
         case 1:
             d->active = 0;
-            set_moby_color(moby, 0x80, 0x80, 0x80);
+            set_moby_color(moby, 128, 128, 128);
             if (flag) {
                 if (d->duration > 0)
                     d->timer = scale_ticks(d->duration * 60);
                 else
                     d->timer = scale_ticks(900);
                 on = 1;
-                set_moby_color(moby, 0, 0xFF, 0);
+                set_moby_color(moby, 0, 255, 0);
                 d->active = on;
                 alert_group_e81e0(((Moby *)moby)->group, 0);
                 ((Moby *)moby)->command = on;
@@ -175,7 +175,7 @@ void timed_activation_pads_update(unsigned char *moby) {
         case 3:
             if (flag) {
                 d->active = 1;
-                set_moby_color(moby, 0, 0xFF, 0);
+                set_moby_color(moby, 0, 255, 0);
                 Moby_PlaySound_r(3, 0, (int)moby);
                 set_moby_list_state(((Moby *)moby)->group, 4);
             }
@@ -186,31 +186,31 @@ void timed_activation_pads_update(unsigned char *moby) {
         case 5:
             if (flag) {
                 d->active = 1;
-                set_moby_color(moby, 0, 0xFF, 0);
+                set_moby_color(moby, 0, 255, 0);
                 set_moby_list_state(((Moby *)moby)->group, 6);
                 Moby_PlaySound_r(1, 0, (int)moby);
             }
             break;
         case 6:
-            d->blink_timer = scale_ticks(0x14);
+            d->blink_timer = scale_ticks(20);
             d->blink_phase = 0;
-            set_moby_color(moby, 0x80, 0xFF, 0x80);
+            set_moby_color(moby, 128, 255, 128);
             ((Moby *)moby)->state = 7;
             break;
         case 7:
-            if (((Moby *)moby)->mission != 0xFF) {
-                if (saved_mission_state_r[((Moby *)moby)->mission + (D_0015EE84_30D370 << 4)] != 0xFF)
+            if (((Moby *)moby)->mission != 255) {
+                if (saved_mission_state_r[((Moby *)moby)->mission + (D_0015EE84_30D370 << 4)] != 255)
                     jet_clear_persistent(((Moby *)moby)->mission);
             }
             if (FastDecTimer(&d->blink_timer)) {
-                d->blink_timer = scale_ticks(0x14);
+                d->blink_timer = scale_ticks(20);
                 switch (d->blink_phase) {
                     case 0:
-                        set_moby_color(moby, 0, 0xFF, 0);
+                        set_moby_color(moby, 0, 255, 0);
                         d->blink_phase = 1;
                         break;
                     case 1:
-                        set_moby_color(moby, 0xFF, 0xFF, 0xFF);
+                        set_moby_color(moby, 255, 255, 255);
                         d->blink_phase = 0;
                         break;
                     case 2 ... 5:
@@ -220,7 +220,7 @@ void timed_activation_pads_update(unsigned char *moby) {
             }
             break;
         case 8:
-            set_moby_color(moby, 0x80, 0x80, 0x80);
+            set_moby_color(moby, 128, 128, 128);
             ((Moby *)moby)->command = 0;
             ((Moby *)moby)->state = 1;
             break;
@@ -245,8 +245,8 @@ void door_update(u8 *moby) {
     u8 state;
     typedef u32 quadword __attribute__((mode(TI), aligned(16)));
 
-    if (((Moby *)moby)->mission != 0xff &&
-        saved_mission_state[((Moby *)moby)->mission + g_current_level_index * 16] == 0xff)
+    if (((Moby *)moby)->mission != 255 &&
+        saved_mission_state[((Moby *)moby)->mission + g_current_level_index * 16] == 255)
         data->trigger = -1;
 
     state = ((Moby *)moby)->state;
@@ -263,7 +263,7 @@ void door_update(u8 *moby) {
                 umbris_indicator_states[data->indicator] = 0;
             if (data->trigger != -1) {
                 other = level_mobys + data->trigger * 0x100;
-                if (other != 0 && other[0x20] != 0xfe && other[0x20] != 0xfd && other[0x20] != data->closed_cmd)
+                if (other != 0 && other[0x20] != 254 && other[0x20] != 253 && other[0x20] != data->closed_cmd)
                     return;
             }
             *(quadword *)(vectors + 4) = 0;
@@ -281,7 +281,7 @@ void door_update(u8 *moby) {
                 umbris_indicator_states[data->indicator] = 1;
             if (data->trigger != -1) {
                 other = level_mobys + data->trigger * 0x100;
-                if (other != 0 && other[0x20] != 0xfe && other[0x20] != 0xfd && other[0x20] == data->open_cmd) {
+                if (other != 0 && other[0x20] != 254 && other[0x20] != 253 && other[0x20] == data->open_cmd) {
                     if (data->sound_move != -1)
                         Moby_PlaySound(data->sound_move, 0, moby);
                     ((Moby *)moby)->state = 4;
@@ -311,7 +311,7 @@ void door_update(u8 *moby) {
             if (data->trigger == -1)
                 return;
             other = level_mobys + data->trigger * 0x100;
-            if (other == 0 || other[0x20] == 0xfe || other[0x20] == 0xfd || other[0x20] != data->open_cmd)
+            if (other == 0 || other[0x20] == 254 || other[0x20] == 253 || other[0x20] != data->open_cmd)
                 return;
             *(s32 *)&data->travel = 0;
             if (data->sound_move != -1)
@@ -321,8 +321,8 @@ void door_update(u8 *moby) {
         case 4:
             if (data->indicator != -1)
                 umbris_indicator_states[data->indicator] = 0;
-            if (data->trigger == -1 || (other = level_mobys + data->trigger * 0x100) == 0 || other[0x20] == 0xfe ||
-                other[0x20] == 0xfd || other[0x20] == data->closed_cmd) {
+            if (data->trigger == -1 || (other = level_mobys + data->trigger * 0x100) == 0 || other[0x20] == 254 ||
+                other[0x20] == 253 || other[0x20] == data->closed_cmd) {
                 if (data->sound_move != -1)
                     Moby_PlaySound(data->sound_move, 0, moby);
                 ((Moby *)moby)->state = 2;
@@ -376,8 +376,8 @@ void bridge_update(u8 *moby) {
     FastVecScale_v(-1.0f, delta, moby + 0x10);
     qcopy(old_rotation, moby + 0x40);
 
-    if (((Moby *)moby)->mission != 0xff &&
-        saved_mission_state[((Moby *)moby)->mission + g_current_level_index * 16] == 0xff)
+    if (((Moby *)moby)->mission != 255 &&
+        saved_mission_state[((Moby *)moby)->mission + g_current_level_index * 16] == 255)
         data->trigger = -1;
 
     state = ((Moby *)moby)->state;
@@ -392,7 +392,7 @@ void bridge_update(u8 *moby) {
         case 1:
             if (data->trigger != -1) {
                 other = level_mobys + data->trigger * 0x100;
-                if (other != 0 && other[0x20] != 0xfe && other[0x20] != 0xfd && other[0x20] != data->closed_cmd)
+                if (other != 0 && other[0x20] != 254 && other[0x20] != 253 && other[0x20] != data->closed_cmd)
                     break;
             }
             *(quadword *)(vectors + 4) = 0;
@@ -408,7 +408,7 @@ void bridge_update(u8 *moby) {
         case 2:
             if (data->trigger != -1) {
                 other = level_mobys + data->trigger * 0x100;
-                if (other != 0 && other[0x20] != 0xfe && other[0x20] != 0xfd && other[0x20] == data->open_cmd) {
+                if (other != 0 && other[0x20] != 254 && other[0x20] != 253 && other[0x20] == data->open_cmd) {
                     if (data->sound_move != -1)
                         Moby_PlaySound(data->sound_move, 0, moby);
                     ((Moby *)moby)->state = 4;
@@ -437,7 +437,7 @@ void bridge_update(u8 *moby) {
         case 3:
             if (data->trigger != -1) {
                 other = level_mobys + data->trigger * 0x100;
-                if (other != 0 && other[0x20] != 0xfe && other[0x20] != 0xfd && other[0x20] == data->open_cmd) {
+                if (other != 0 && other[0x20] != 254 && other[0x20] != 253 && other[0x20] == data->open_cmd) {
                     *(s32 *)&data->travel = 0;
                     if (data->sound_move != -1)
                         Moby_PlaySound(data->sound_move, 0, moby);
@@ -446,8 +446,8 @@ void bridge_update(u8 *moby) {
             }
             break;
         case 4:
-            if (data->trigger == -1 || (other = level_mobys + data->trigger * 0x100) == 0 || other[0x20] == 0xfe ||
-                other[0x20] == 0xfd || other[0x20] == data->closed_cmd) {
+            if (data->trigger == -1 || (other = level_mobys + data->trigger * 0x100) == 0 || other[0x20] == 254 ||
+                other[0x20] == 253 || other[0x20] == data->closed_cmd) {
                 if (data->sound_move != -1)
                     Moby_PlaySound(data->sound_move, 0, moby);
                 ((Moby *)moby)->state = 2;

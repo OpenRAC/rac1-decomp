@@ -61,7 +61,7 @@ s32 saving_data_menu2(MenuScreen *w) {
             return -1;
         }
     }
-    if (mode_freeze_state != 0x10 && mode_freeze_state != 1) {
+    if (mode_freeze_state != 16 && mode_freeze_state != 1) {
         menu_system_pv.next = menu_system_pv.current->back;
         return 0;
     }
@@ -104,7 +104,7 @@ s32 saving_data_menu2(MenuScreen *w) {
         screen_globals_base[0] = 1;
     }
     if (w->data.save.slot != old) {
-        Moby_PlaySound(1, 0x11, w->moby);
+        Moby_PlaySound(1, 17, w->moby);
     }
     return 0;
 }

@@ -68,7 +68,7 @@ s32 *find_camera_collision_volume_for_point(q128 *v, f32 rad) {
     t.q = *v;
     i = truncate_float_to_s32(t.f[0] * 0.0625f);
     j = truncate_float_to_s32(t.f[1] * 0.0625f);
-    if (i < 0 || j < 0 || i > 0x40 || j > 0x40) {
+    if (i < 0 || j < 0 || i > 64 || j > 64) {
         STUB_printf(camera_collision_grid_out_of_bounds_warning);
         return 0;
     }
@@ -78,7 +78,7 @@ s32 *find_camera_collision_volume_for_point(q128 *v, f32 rad) {
     }
     p += (s32)camera_collision_grid;
     for (k = 0; k < *(s32 *)p; k++) {
-        e = p + 0x10 + k * 0x30;
+        e = p + 0x10 + k * 48;
         FastVecSub(&d, e, tp);
         f = *(f32 *)(e + 0xC);
         d.f[3] = 1.0f;
@@ -140,7 +140,7 @@ int test_point_in_camera_collision_volume(Vec4 *pt, int *vol, float rad) {
         }
         case 7: {
             unsigned char *e;
-            e = level_clip_volumes + vol[5] * 0x90;
+            e = level_clip_volumes + vol[5] * 144;
             FastVecSub(&d, pt, e + 0x30);
             d.i[3] = 0;
             transform_vector_by_basis(&l, &d, e + 0x40);

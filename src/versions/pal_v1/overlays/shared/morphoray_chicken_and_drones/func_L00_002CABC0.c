@@ -26,7 +26,7 @@ void morphoray_chicken_update(Moby *m) {
         m->state = 1;
         d->h66 = 0;
         d->i70 = -1;
-        d->h64 = random_int_between(scale_ticks(0x78), scale_ticks(0x12C));
+        d->h64 = random_int_between(scale_ticks(120), scale_ticks(300));
         d->f78 = 1.0f;
     }
     if (m->state == 6) {
@@ -44,20 +44,20 @@ void morphoray_chicken_update(Moby *m) {
     }
     if (d->i70 >= 0) {
         if ((0.9f < level_draw_frame_load || 0.9f < cpu_frame_load) && m->visible == 0 && d->i70 != -1) {
-            if (random_integer_below(0xC7) == 0) {
+            if (random_integer_below(199) == 0) {
                 del_CB(m);
                 return;
             }
-            d->i70 = random_int_between(0x14, 0x1E);
+            d->i70 = random_int_between(20, 30);
         }
         if (1.0f < level_draw_frame_load || 1.0f < cpu_frame_load) {
             if (m->visible != 0) {
-                if (random_integer_below(0x63) == 0) {
+                if (random_integer_below(99) == 0) {
                     d->f78 = 0.0f;
                 } else {
-                    d->i70 = random_int_between(0x14, 0x1E);
+                    d->i70 = random_int_between(20, 30);
                 }
-            } else if (random_integer_below(0x18) == 0) {
+            } else if (random_integer_below(24) == 0) {
                 del_CB(m);
                 return;
             }
@@ -72,10 +72,10 @@ void morphoray_chicken_update(Moby *m) {
         if (o != 0) {
             sound_CB(1, 0, m);
             d->f78 -= o->scale;
-            d->i7C = scale_ticks(0x19);
+            d->i7C = scale_ticks(25);
         }
     }
-    m->hit_slot = 0xFF;
+    m->hit_slot = 255;
     if (d->f78 < 1.0f) {
         if (d->i74 == 0) {
             for (i = 0; i < ftoi_CB(s) * 20; i++) {
@@ -88,7 +88,7 @@ void morphoray_chicken_update(Moby *m) {
                 a = random_angle_radians();
                 BuildSphericalOffset(&W, r, a, random_angle_radians());
                 spawn_effect_particle_with_target_scalar(&V, &W, 0x3F7F7F7F, 0x2F2F2F, s * 150000.0f,
-                                                         random_int_between(scale_ticks(0x1E), scale_ticks(0x39)));
+                                                         random_int_between(scale_ticks(30), scale_ticks(57)));
             }
         } else {
             *(VecQuad *)&V = 0;
@@ -98,7 +98,7 @@ void morphoray_chicken_update(Moby *m) {
             *(VecQuad *)&W = *(VecQuad *)&V;
             spawn_explosion(m, &W, 0, 0.0f, 2.0f, 0, 0, 0, 4.0f, 3.0f, 9.0f, 1.0f, -1, 12.0f, 1, 1, -1,
                             (unsigned char)d->i74);
-            n = f1F2BE8_CB(&m->pos, 3.0f, 0x10, m, 0);
+            n = f1F2BE8_CB(&m->pos, 3.0f, 16, m, 0);
             *(VecQuad *)&V = *(VecQuad *)&m->pos;
             SendRadialMessageToMobys(m, &V, coll_sphere_moby_hits, n, 0, 0x830000, 2, 1, 1.0f, 1.0f, 1.0f);
         }
@@ -135,7 +135,7 @@ void morphoray_chicken_update(Moby *m) {
     }
     if (t16_CB(&d->h64) != 0) {
         sound_CB(random_integer_below(100) >= 75, 0, m);
-        d->h64 = random_int_between(scale_ticks(0x78), scale_ticks(0x12C));
+        d->h64 = random_int_between(scale_ticks(120), scale_ticks(300));
     }
     if (d->i70 >= 0) {
         speed = (E6C_CB + E6C_CB) * s;
@@ -160,7 +160,7 @@ void morphoray_chicken_update(Moby *m) {
                     m->state = 3;
                     MobyBlendAnimation(m, 3, 0, scale_ticks(10));
                 } else {
-                    d->h66 = random_int_between(scale_ticks(0x3C), scale_ticks(0xB4));
+                    d->h66 = random_int_between(scale_ticks(60), scale_ticks(180));
                 }
             } else if (vec_distance_xy(&m->pos, g_hero_CB + 0x80) < s * 5.0f &&
                        0.5235988f < FastDiffRots(ang, m->rot.z)) {
@@ -186,14 +186,14 @@ void morphoray_chicken_update(Moby *m) {
             } else if (FastDiffRots(ang, m->rot.z) < 0.08726646f ||
                        vec_distance_xy(&m->pos, g_hero_CB + 0x80) > s * 6.0f) {
                 m->state = 1;
-                d->h66 = random_int_between(scale_ticks(0x3C), scale_ticks(0xB4));
+                d->h66 = random_int_between(scale_ticks(60), scale_ticks(180));
                 MobyBlendAnimation(m, random_integer_below(2) == 0, 0, scale_ticks(5));
             }
             break;
         case 3:
             if (vec_distance_xy(&m->pos, g_hero_CB + 0x80) > s * 6.0f) {
                 m->state = 1;
-                d->h66 = random_int_between(scale_ticks(0x3C), scale_ticks(0xB4));
+                d->h66 = random_int_between(scale_ticks(60), scale_ticks(180));
                 MobyBlendAnimation(m, random_integer_below(2) == 0, 0, scale_ticks(5));
                 move_moby_xy_with_collision_constraints(m, &T, &T, 0, s * 0.2f, s * 0.5f, speed, 0.2617994f);
             } else if (vec_distance_xy(&m->pos, g_hero_CB + 0x80) < s * 3.0f) {
@@ -206,7 +206,7 @@ void morphoray_chicken_update(Moby *m) {
                 if (hit == 0 && (1.5707964f < FastDiffRots(m->rot.z, fast_atan2(T.x - m->pos.x, T.y - m->pos.y)) ||
                                  fast_vec_dist(&m->pos, &T) < s * 0.01f)) {
                     m->state = 1;
-                    d->h66 = random_int_between(scale_ticks(0x3C), scale_ticks(0xB4));
+                    d->h66 = random_int_between(scale_ticks(60), scale_ticks(180));
                     MobyBlendAnimation(m, random_integer_below(2) == 0, 0, scale_ticks(5));
                 } else {
                     m->state = 4;
@@ -222,7 +222,7 @@ void morphoray_chicken_update(Moby *m) {
                 if (hit == 0 && (1.5707964f < FastDiffRots(m->rot.z, fast_atan2(T.x - m->pos.x, T.y - m->pos.y)) ||
                                  fast_vec_dist(&m->pos, &T) < s * 0.01f)) {
                     m->state = 1;
-                    d->h66 = random_int_between(scale_ticks(0x3C), scale_ticks(0xB4));
+                    d->h66 = random_int_between(scale_ticks(60), scale_ticks(180));
                     MobyBlendAnimation(m, random_integer_below(2) == 0, 0, scale_ticks(5));
                 }
             }
@@ -238,7 +238,7 @@ void morphoray_chicken_update(Moby *m) {
                 if (hit == 0 && (1.5707964f < FastDiffRots(m->rot.z, fast_atan2(T.x - m->pos.x, T.y - m->pos.y)) ||
                                  fast_vec_dist(&m->pos, &T) < s * 0.01f)) {
                     m->state = 1;
-                    d->h66 = random_int_between(scale_ticks(0x3C), scale_ticks(0xB4));
+                    d->h66 = random_int_between(scale_ticks(60), scale_ticks(180));
                     MobyBlendAnimation(m, random_integer_below(2) == 0, 0, scale_ticks(5));
                 } else {
                     m->state = 3;
@@ -254,7 +254,7 @@ void morphoray_chicken_update(Moby *m) {
                 if (hit == 0 && (1.5707964f < FastDiffRots(m->rot.z, fast_atan2(T.x - m->pos.x, T.y - m->pos.y)) ||
                                  fast_vec_dist(&m->pos, &T) < s * 0.01f)) {
                     m->state = 1;
-                    d->h66 = random_int_between(scale_ticks(0x3C), scale_ticks(0xB4));
+                    d->h66 = random_int_between(scale_ticks(60), scale_ticks(180));
                     MobyBlendAnimation(m, random_integer_below(2) == 0, 0, scale_ticks(5));
                 }
             }

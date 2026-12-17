@@ -49,14 +49,14 @@ int update_menu_option_list(struct MenuScreen *arg0) {
         {
             PadState *pad5 = (PadState *)g_controller_state;
             if (*(int *)&pad5->pressed_unmasked & 0x40) {
-                Moby_PlaySound(0, 0x11, arg0->moby);
+                Moby_PlaySound(0, 17, arg0->moby);
                 if ((*(Row14 **)&arg0->data.options.list)[arg0->data.options.selection].flags & 1) {
                     if (*(unsigned char *)&requested_video_mode_i) {
                         struct MenuSystem *g3 = (struct MenuSystem *)menu_system;
                         ((int (*)(int, void *))mode_freeze_init)(6, *(void **)&g3->current);
                     } else {
                         FadeToBlack(4);
-                        arg0->data.options.fade_timer = scale_game_frame_count(0x10);
+                        arg0->data.options.fade_timer = scale_game_frame_count(16);
                         *(unsigned char *)&requested_video_mode_i = !*(unsigned char *)&requested_video_mode_i;
                     }
                 } else {
@@ -68,7 +68,7 @@ int update_menu_option_list(struct MenuScreen *arg0) {
             }
         }
         if (arg0->data.options.selection != old) {
-            Moby_PlaySound(1, 0x11, arg0->moby);
+            Moby_PlaySound(1, 17, arg0->moby);
         }
     }
     return 0;

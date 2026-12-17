@@ -5,7 +5,7 @@
 #include "game/system/memcard.h"
 
 typedef struct {
-    char pad0[0xE0];
+    char pad0[224];
     char *save_data;
 } Level18PauseState;
 

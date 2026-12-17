@@ -2,6 +2,7 @@
    Starts at 0x002E1660 (was vendor_002E1660.c). */
 #include "common.h"
 #include "callees.h"
+#include "enums/text_id.h"
 #include "include_asm.h"
 #include "structs/usage_stats.h"
 #include "structs/vector.h"
@@ -44,7 +45,7 @@ extern char pad_held[];
 
 /* Hydrodisplacer effect emitter: only a spawn countdown. */
 struct HydroEffectVars {
-    u8 pad_00[0x4];
+    u8 pad_00[4];
     s32 spawn_timer; /* 0x04: ticks until the next spawn */
 };
 
@@ -52,7 +53,7 @@ struct HydroEffectVars {
 struct RobotArmVars {
     Vec4A velocity; /* 0x00 */
     Vec4A spin; /* 0x10: euler spin angles */
-    u8 offset[0xC]; /* 0x20: sphere centre offset in the moby frame */
+    u8 offset[12]; /* 0x20: sphere centre offset in the moby frame */
     f32 radius; /* 0x2C: collision sphere radius */
     s32 timer; /* 0x30: ticks until the state changes */
     s32 flags; /* 0x34: bit 0 picks state 3, bit 1 the colour-swapped burst */
@@ -62,15 +63,15 @@ struct RobotArmVars {
 /* Follow camera state (Camera.state_buf), parts at 0x40, 0x130 and 0x1D0. */
 /* Follow point block, at state + 0x40. */
 struct FollowCamTarget {
-    u8 pad_00[0x10];
+    u8 pad_00[16];
     Vec4 unk_10; /* 0x10 */
     Vec4 unk_20; /* 0x20 */
     Vec4 unk_30; /* 0x30 */
-    u8 pad_40[0x20];
+    u8 pad_40[32];
     Vec4 unk_60; /* 0x60 */
-    u8 pad_70[0x20];
+    u8 pad_70[32];
     Vec4 unk_90; /* 0x90 */
-    u8 pad_A0[0x10];
+    u8 pad_A0[16];
     f32 eye_height; /* 0xB0 */
     f32 unk_B4; /* 0xB4 */
     f32 unk_B8; /* 0xB8 */
@@ -91,7 +92,7 @@ struct FollowCamTarget {
 
 /* Orbit block, at state + 0x130. */
 struct FollowCamOrbit {
-    u8 pad_00[0x10];
+    u8 pad_00[16];
     Vec4 unk_10; /* 0x10 */
     f32 unk_20; /* 0x20 */
     f32 unk_24; /* 0x24 */
@@ -112,7 +113,7 @@ struct FollowCamOrbit {
 
 /* Second block, at state + 0x1D0. */
 struct FollowCamOrbitB {
-    u8 pad_00[0x30];
+    u8 pad_00[48];
     f32 unk_30; /* 0x30 */
     s16 unk_34; /* 0x34 */
     u8 pad_36[2];
@@ -137,8 +138,8 @@ void emit_hydrodisplacer_effect(Moby *m) {
         b[0] += pad->motion.displacement.f[0] * 0.8f;
         b[1] += pad->motion.displacement.f[1] * 0.8f;
         b[2] += pad->motion.displacement.f[2] + random_float_between(g_frame_time * -0.5f, g_frame_time + g_frame_time);
-        PartType35Spawn(a, b, 2, random_int_between(0x5A, 0x78));
-        d->spawn_timer = random_int_between(scale_ticks(5), scale_ticks(0xF));
+        PartType35Spawn(a, b, 2, random_int_between(90, 120));
+        d->spawn_timer = random_int_between(scale_ticks(5), scale_ticks(15));
     }
 }
 extern u8 *moby_array_start_r __asm__("D_L00_00160098") MACRO_ADDR;
@@ -177,33 +178,33 @@ void end_hydrodisplacer_interaction(char *a) {
         gFadeLvl = 0;
         jet_end_mount(3);
     }
-    if (((struct Hero *)g_hero)->state.control_mode == 0x13) {
+    if (((struct Hero *)g_hero)->state.control_mode == 19) {
         HeroEnterMoveState(HERO_STATE_IDLE, 1);
     }
 }
 typedef struct {
-    u8 pad[0xB0];
+    u8 pad[176];
     u8 b0;
     u8 pad1;
     s16 h;
-    u8 pad2[0x4C];
+    u8 pad2[76];
 } E_2e03a0_2e03a0;
 typedef struct {
     s32 fa_2e03a0;
     s32 b;
 } P_2e03a0_2e03a0;
 typedef struct {
-    u8 pad[0x18];
+    u8 pad[24];
     f32 z;
     u8 pad1[4];
     u8 state;
-    u8 pad2[0x13];
+    u8 pad2[19];
     u16 fl;
-    u8 pad3[0x12];
+    u8 pad3[18];
     f32 ang;
-    u8 pad4[0x2C];
+    u8 pad4[44];
     P_2e03a0_2e03a0 *p;
-    u8 pad5[0x34];
+    u8 pad5[52];
     u8 b0;
     u8 pad6;
     s16 h;
@@ -218,7 +219,7 @@ extern s32 banner_display_ticks MACRO_ADDR;
 extern u16 pilots_helmet_help_record[];
 extern E_2e03a0_2e03a0 *moby_array_start SDATA(moby_array_start);
 typedef struct {
-    u8 pad[0x454];
+    u8 pad[1108];
     u8 arr[1];
 } T_2e03a0_2e03a0;
 extern T_2e03a0_2e03a0 current_level_state;
@@ -257,7 +258,7 @@ void pilots_helmet_update(M_2e03a0_2e03a0 *m) {
             emit_moby_color_cycling_particles_r(m);
             g = hero_pos;
             if (vec_distance_xy((char *)m + 0x10, g) < 3.0f) {
-                g -= 0x80;
+                g -= 128;
                 if (absolute_float(m->z - *(f32 *)(g + 0x88)) < 2.0f && *(s32 *)(g + 0x22A8)) {
                     m->fl |= 0x41;
                     if (p->fa_2e03a0 != -1)
@@ -272,23 +273,22 @@ void pilots_helmet_update(M_2e03a0_2e03a0 *m) {
             if (cinematic_mode == 2)
                 return;
             STUB_printf(pilots_helmet_acquired_message);
-            queue_dialogue_message(0x232A, -1);
-            banner_display_ticks = 0xB4;
+            queue_dialogue_message(TEXT_FOUND_PILOTS_HELMET, -1);
+            banner_display_ticks = 180;
             grant_inventory_item(7, 1);
             if (pilots_helmet_help_record[0] == 0)
-                help_request(0x2328, 0x34);
+                help_request(HELP_GOT_PILOTS_HELMET, 52);
             if (p->b != -1) {
                 current_level_state.arr[(moby_array_start)[p->b].h] = (moby_array_start)[p->b].b0 + 2;
-                if ((moby_array_start)[p->b].b0 == 0xFF ||
-                    (mission_state[(moby_array_start)[p->b].b0] != 0xFF &&
-                     saved_mission_state[(moby_array_start)[p->b].b0 + (*(s32 *)&g_current_level_index) * 16] ==
-                         0xFF)) {
+                if ((moby_array_start)[p->b].b0 == 255 ||
+                    (mission_state[(moby_array_start)[p->b].b0] != 255 &&
+                     saved_mission_state[(moby_array_start)[p->b].b0 + (*(s32 *)&g_current_level_index) * 16] == 255)) {
                     checkpoint_level_state.arr[(moby_array_start)[p->b].h] = (moby_array_start)[p->b].b0 + 2;
                 }
             } else {
                 STUB_printf(pilots_helmet_missing_segment_switch_format, m->h);
             }
-            if (m->b0 != 0xFF)
+            if (m->b0 != 255)
                 jet_clear_persistent(m->b0);
             g_hero_pending_item_2[0] = 7;
             m->state = 3;
@@ -306,7 +306,7 @@ extern unsigned char *PartType59Spawn_v(float f, void *pos, int a1, unsigned cha
                                         int mode) __asm__("func_L00_00273E08");
 
 typedef struct {
-    char pad[0x10];
+    char pad[16];
     float a[4];
     float b[4];
     int t[4];
@@ -322,7 +322,7 @@ void emit_moby_color_cycling_particles(char *p) {
     int i, j, c, k;
     float f, g;
     j = 0;
-    p += 0x10;
+    p += 16;
     FastVecSub(v, g_debug_camera, (float *)p);
     t = m->t;
     a = m->a;
@@ -345,7 +345,7 @@ void emit_moby_color_cycling_particles(char *p) {
         g = g / (float)scale_ticks(255);
         c = FastTweenColor(0x4040FFFF, 0x1040FFFF, absolute_float(0.5f - g));
         k = truncate_float_to_s32(*a++);
-        PartType59Spawn_v(m->c[j], v, c, k, 0x35, 1, 2, 0);
+        PartType59Spawn_v(m->c[j], v, c, k, 53, 1, 2, 0);
         j++;
         FastVecAdd(v, v, &v[4]);
     }
@@ -431,10 +431,10 @@ void release_beam_slot(int i) {
     }
 }
 typedef struct {
-    unsigned char b[0x40];
+    unsigned char b[64];
 } B002E3640;
 typedef struct {
-    unsigned char b[0x10];
+    unsigned char b[16];
 } Q002E3640;
 extern B002E3640 beam_transforms[];
 extern Q002E3640 beam_endpoints[];
@@ -448,7 +448,7 @@ int set_beam_origin_transform_and_endpoint(int id, void *src, void *v) {
                 beam_slot_state[i] = 2;
             else if (beam_slot_state[i] == 4)
                 beam_slot_state[i] = 3;
-            FastMemCopy(&beam_transforms[i], src, 0x40);
+            FastMemCopy(&beam_transforms[i], src, 64);
             qcopy(&beam_endpoints[i], v);
             return 1;
         }
@@ -460,32 +460,32 @@ typedef struct {
     float x, y, z, w;
 } Pt;
 typedef struct {
-    char pad0[0x30];
+    char pad0[48];
     float v30[4];
 } Slot;
 typedef struct {
     float v[4];
-    char pad10[0x30];
+    char pad10[48];
 } End;
 typedef struct {
     float v[4];
 } Q_2E3700;
 typedef struct {
-    char pad0[0x10];
+    char pad0[16];
     float f10;
     short f14;
     short f16;
     int f18;
 } PartSub;
 typedef struct {
-    char pad0[0xA];
+    char pad0[10];
     short fA;
     float fC;
-    char pad10[0x10];
+    char pad10[16];
     PartSub sub;
 } Part;
 typedef struct {
-    char pad0[0x10];
+    char pad0[16];
     float v10[3];
     float f1C;
 } Snd;
@@ -607,14 +607,14 @@ void update_slot_panes_and_effects(int unused, int idx) {
         vel.f[0] = r * FastCos(a);
         vel.f[1] = r * FastSin(a);
         transform_vector_by_basis(&vel, &vel, &beam_origin_transforms_r[idx]);
-        spawn_mode_controlled_rotating_alpha_fade_particle_r(beam_origin_transforms_r[idx].v30, &vel, 0x7F,
+        spawn_mode_controlled_rotating_alpha_fade_particle_r(beam_origin_transforms_r[idx].v30, &vel, 127,
                                                              beam_slot_ids_r[idx]);
         if (random_integer_below(3) == 0) {
             Part *p;
 
             FastVecScale(pos, &beam_origin_transforms_r[idx], 0.3f);
             FastVecAdd(pos, pos, beam_origin_transforms_r[idx].v30);
-            p = spawn_mode_controlled_rotating_alpha_fade_particle_r(pos, veldin1_zero_vec_r, 0x7F,
+            p = spawn_mode_controlled_rotating_alpha_fade_particle_r(pos, veldin1_zero_vec_r, 127,
                                                                      beam_slot_ids_r[idx]);
             if (p != 0) {
                 PartSub *q = &p->sub;
@@ -629,9 +629,9 @@ void update_slot_panes_and_effects(int unused, int idx) {
         }
         random_float_between(0.01f, 0.05f);
         random_spherical_offset(&vel, 0.01f, 0.05f);
-        spawn_mode_controlled_rotating_alpha_fade_particle_r(tip, &vel, 0x7F, beam_slot_ids_r[idx]);
+        spawn_mode_controlled_rotating_alpha_fade_particle_r(tip, &vel, 127, beam_slot_ids_r[idx]);
         if (random_integer_below(3) == 0) {
-            Part *p = spawn_mode_controlled_rotating_alpha_fade_particle_r(tip, veldin1_zero_vec_r, 0x7F,
+            Part *p = spawn_mode_controlled_rotating_alpha_fade_particle_r(tip, veldin1_zero_vec_r, 127,
                                                                            beam_slot_ids_r[idx]);
 
             if (p != 0) {
@@ -677,7 +677,7 @@ void update_slot_panes_and_effects(int unused, int idx) {
     }
 }
 typedef struct {
-    char b[0x140];
+    char b[320];
 } Pane;
 extern float beam_texture_scroll_f[] __asm__("D_L00_00161D48") MACRO_ADDR;
 extern float frame_scale MACRO_ADDR;
@@ -706,8 +706,8 @@ void draw_active_beam_slots(char *m) {
         draw_beam_endpoint_quads_with_glow(beam_slot_id[i], i);
         a = d[1] + 0x28;
         b = d[0] + 0x28;
-        draw_beam_strand_with_glow(a, b, &beam_strands[k], 0x80, 0x40, i);
-        draw_beam_strand_with_glow(a, b, &beam_strands[k1], 0x30, 0x10, i);
+        draw_beam_strand_with_glow(a, b, &beam_strands[k], 128, 64, i);
+        draw_beam_strand_with_glow(a, b, &beam_strands[k1], 48, 16, i);
     }
 }
 
@@ -876,7 +876,7 @@ typedef struct {
 } Q_e3388;
 typedef struct {
     f32 v[4];
-    u8 pad[0x30];
+    u8 pad[48];
 } T_e3388;
 extern T_e3388 beam_origins[];
 extern f32 beam_tip_positions[][4];
@@ -904,7 +904,7 @@ void draw_beam_endpoint_quads_with_glow(s32 unused, s32 idx) {
     FastVecCross(b, a, hero_gravity_dir);
     vec_scale_to_length(b, b, -1.0f);
     FastVecCross(c, b, a);
-    q.r78 = GetEffectTex_v(0xB);
+    q.r78 = GetEffectTex_v(11);
     q.r88 = 0xFF00000044;
     q.r80 = 0xFF9000000260;
     q.r70 = 5;
@@ -970,7 +970,7 @@ void draw_beam_endpoint_quads_with_glow(s32 unused, s32 idx) {
     draw_world_quad(&q, 0, 0);
 }
 typedef struct {
-    char pad0[0x60];
+    char pad0[96];
     int path;
     float f64;
     float f68;
@@ -1004,7 +1004,7 @@ void pterodactyl_update(unsigned char *m) {
             d->f6C = d->f68 * (float)*p;
             ((Moby *)m)->state = 1;
             ((Moby *)m)->scale *= pterodactyl_scale_multiplier_gp;
-            ((Moby *)m)->update_dist = 0xFF;
+            ((Moby *)m)->update_dist = 255;
             /* fall through */
         case 1:
             y = ((Moby *)m)->pos.z;
@@ -1232,7 +1232,7 @@ void follow_camera_reset(Camera *m) {
     FastVecSub((float *)q, a, b);
     qcopy(p + 0x50, b);
     FastVecAdd(q, q, p + 0x50);
-    g += 0x20;
+    g += 32;
     FastVecScale(c, g, ((struct FollowCamTarget *)q)->eye_height);
     FastVecAdd(p + 0x80, c, q);
     FastVecAdd(p + 0xD0, c, q);
@@ -1294,7 +1294,7 @@ void apply_follow_camera_translation(Camera *a) {
     if (((struct Hero *)g)->unk308 == 0) {
         char *p = *(char **)&((struct Hero *)g)->ground_moby;
         char *q;
-        if (p == 0 || *(short *)(p + 0xA6) != 0x22D || ((q = b - 0x190), scale_ticks(0x1E)) < *(int *)(q + 0x398)) {
+        if (p == 0 || *(short *)(p + 0xA6) != 557 || ((q = b - 0x190), scale_ticks(30)) < *(int *)(q + 0x398)) {
             struct Hero *g2 = (struct Hero *)(hero_globals_base + 0xE1D);
             *(float *)(*(char **)&a->state_buf + 0x1C8) = g2->motion.platform_carry.f[3];
         }
@@ -1361,7 +1361,7 @@ typedef struct {
     float v10[4];
     float v20[4];
     float v30[4];
-    char pad40[0x84];
+    char pad40[132];
     unsigned char state;
     unsigned char prev;
     short timer;
@@ -1390,7 +1390,7 @@ void CamAttach_UpdateMode(char *m) {
             e->invTimer = 1.0f / IntToFloat(e->timer);
         } else {
             struct Hero *p1 = (struct Hero *)g_hero;
-            if (p1->state.current == 0xF && camera_view_field_dc == 0.0f) {
+            if (p1->state.current == 15 && camera_view_field_dc == 0.0f) {
                 e->prev = e->state;
                 e->state = 3;
                 e->moveTimer = scale_ticks(follow_camera_project_hero_focus_blend_base_frames_gp);
@@ -1405,7 +1405,7 @@ void CamAttach_UpdateMode(char *m) {
                 qcopy(e->v20, e->v10);
             } else {
                 struct Hero *p2 = (struct Hero *)g_hero;
-                if (p2->state.current == 0xC && camera_view_field_dc == 0.0f) {
+                if (p2->state.current == 12 && camera_view_field_dc == 0.0f) {
                     e->prev = e->state;
                     e->state = 8;
                     e->timer = follow_camera_hold_focus_transition_frames_gp;
@@ -1427,7 +1427,7 @@ void CamAttach_UpdateMode(char *m) {
                         qcopy(e->v20, e->v10);
                     } else {
                         struct Hero *p4 = (struct Hero *)g_hero;
-                        if ((p4->state.current == 0xD || p4->state.current == HERO_STATE_DOUBLE_JUMP) &&
+                        if ((p4->state.current == 13 || p4->state.current == HERO_STATE_DOUBLE_JUMP) &&
                             camera_view_field_dc == 0.0f) {
                             e->prev = e->state;
                             e->state = 5;
@@ -1456,7 +1456,7 @@ void CamAttach_UpdateMode(char *m) {
         }
         return;
     }
-    if (e->state != 9 && e->state != 1 && hero_current_state == 0x14) {
+    if (e->state != 9 && e->state != 1 && hero_current_state == 20) {
         float r;
         e->prev = e->state;
         e->state = 9;
@@ -1519,7 +1519,7 @@ void CamAttach_UpdateMode(char *m) {
         }
         return;
     }
-    if (e->state == 3 && hero_current_state == 0xB) {
+    if (e->state == 3 && hero_current_state == 11) {
         e->prev = e->state;
         e->state = 6;
         e->moveTimer = scale_ticks(follow_cam_high_jump_move_time);
@@ -1534,21 +1534,21 @@ void CamAttach_UpdateMode(char *m) {
         qcopy(e->v20, e->v10);
         return;
     }
-    if (e->state == 5 && hero_current_state == 0xC) {
+    if (e->state == 5 && hero_current_state == 12) {
         e->prev = e->state;
         e->state = 8;
         e->timer = follow_camera_hold_focus_transition_frames_gp;
         e->invTimer = 1.0f / IntToFloat(e->timer);
         return;
     }
-    if (e->state == 8 && hero_current_state != 0xC) {
+    if (e->state == 8 && hero_current_state != 12) {
         e->prev = e->state;
         e->state = 0;
         e->timer = scale_ticks(follow_camera_hold_focus_exit_base_frames_gp);
         e->invTimer = 1.0f / IntToFloat(e->timer);
         return;
     }
-    if (e->state == 6 && hero_current_state != 0xB) {
+    if (e->state == 6 && hero_current_state != 11) {
         e->prev = e->state;
         e->state = 0;
         e->timer = scale_ticks(*(int *)&l00_follow_camera_post_blend_focus_transition_frames_gp);
@@ -1564,13 +1564,13 @@ void CamAttach_UpdateMode(char *m) {
     }
     if (e->state == 9) {
         struct Hero *p = (struct Hero *)g_hero;
-        if (p->state.control_mode == HERO_MODE_FALL || p->frames_off_ground.s >= scale_ticks(0x37)) {
+        if (p->state.control_mode == HERO_MODE_FALL || p->frames_off_ground.s >= scale_ticks(55)) {
             goto to_one;
         }
     }
-    if (e->state == 0xA) {
+    if (e->state == 10) {
         struct Hero *p = (struct Hero *)g_hero;
-        if (p->state.control_mode == HERO_MODE_FALL || p->frames_off_ground.s >= scale_ticks(0x37)) {
+        if (p->state.control_mode == HERO_MODE_FALL || p->frames_off_ground.s >= scale_ticks(55)) {
             float r;
         to_one:
             e->prev = e->state;
@@ -1585,21 +1585,21 @@ void CamAttach_UpdateMode(char *m) {
             return;
         }
     }
-    if (e->state == 9 && hero_current_state != 0x14) {
+    if (e->state == 9 && hero_current_state != 20) {
         e->prev = e->state;
-        e->state = 0xA;
+        e->state = 10;
         e->timer = follow_camera_continue_projected_focus_transition_frames_gp;
         e->invTimer = 1.0f / IntToFloat(e->timer);
         return;
     }
-    if (e->state == 0xA && FastDecTimer(&e->moveTimer)) {
+    if (e->state == 10 && FastDecTimer(&e->moveTimer)) {
         e->prev = e->state;
         e->state = 0;
         e->timer = scale_ticks(*(int *)&l00_follow_camera_post_blend_focus_transition_frames_gp);
         e->invTimer = 1.0f / IntToFloat(e->timer);
         return;
     }
-    if (e->state == 5 && hero_current_state == 0x10) {
+    if (e->state == 5 && hero_current_state == 16) {
         e->prev = e->state;
         e->state = 0;
         e->timer = scale_ticks(follow_camera_hold_focus_exit_base_frames_gp);
@@ -1638,8 +1638,8 @@ void CamAttach_EasePose(char *m, float *v2) {
         y = FastVecDot(&g->up_target, d + 0xA0);
         FastVecScale(v2, &g->up_target, y);
         qcopy(d + 0x50, v2);
-        if (e->mode != 0xB) {
-            e->mode = 0xB;
+        if (e->mode != 11) {
+            e->mode = 11;
             qcopy(m + 0x40, m);
             q = *(char **)(m + 0x70);
             *(short *)(q + 0x20) = scale_ticks(follow_cam_view_blend_time);
@@ -1663,7 +1663,7 @@ void CamAttach_EasePose(char *m, float *v2) {
             padc = (struct Hero *)g_hero;
             flag = 0;
             if (padc->frames_off_ground.s != 0 && g->ground_dz == 0.0f &&
-                (padc->past_jump_apex == 0 || padc->frames_to_land >= 0x10)) {
+                (padc->past_jump_apex == 0 || padc->frames_to_land >= 16)) {
                 flag = 1;
             } else {
                 if (compute_follow_camera_ground_aware_target_position_r(tmp, 1) == 1) {
@@ -1711,7 +1711,7 @@ void CamAttach_EasePose(char *m, float *v2) {
             FastVecSub((char *)e, cam, tmp);
             if (FastDecTimer(&e->unk_D4)) {
                 if (e->mode == 9) {
-                    e->mode = 0xA;
+                    e->mode = 10;
                     e->unk_D4 = scale_ticks(follow_cam_wrench_slam_move_time);
                     qcopy(&e->unk_20, &e->unk_10);
                     FastVecScale(tmp, &g->up_target, e->unk_D0);
@@ -1835,11 +1835,11 @@ void follow_camera_transition(char *m, float *in) {
 typedef struct Q_2E6CE0 {
     float v0[4];
     float v10[4];
-    char pad20[0x30];
+    char pad20[48];
     float v50[4];
-    char pad60[0x50];
+    char pad60[80];
     float fB0;
-    char padB4[0x22];
+    char padB4[34];
     unsigned char bD6;
     char padD7;
     short hD8;
@@ -1850,17 +1850,17 @@ typedef struct Q_2E6CE0 {
     float fE8;
 } Q_2E6CE0;
 typedef struct R_2E6CE0 {
-    char pad0[0x30];
+    char pad0[48];
     float f30;
 } R_2E6CE0;
 typedef struct CamD {
-    char pad0[0x20C];
+    char pad0[524];
     float f20C;
     float f210;
     float f214;
 } CamD;
 typedef struct Cam {
-    char pad0[0x70];
+    char pad0[112];
     CamD *d;
 } Cam;
 extern void Cam_GetHeroPosition_r(char *, void *) __asm__("func_L00_002E5618");
@@ -1985,7 +1985,7 @@ extern float D_L00_00161DB0_2E72E8 SDATA(D_L00_00161DB0);
 extern float D_L00_00161DB4_2E72E8 SDATA(D_L00_00161DB4);
 extern float D_L00_00161DEC_2E72E8 SDATA(D_L00_00161DEC);
 typedef struct {
-    char pad0[0x2C];
+    char pad0[44];
     float unk2C;
     float unk30;
     char pad34[8];
@@ -2006,7 +2006,7 @@ typedef struct {
     float unk58;
 } CamOrbit;
 typedef struct {
-    char pad0[0xB0];
+    char pad0[176];
     float unkB0;
     union {
         int bits;
@@ -2014,7 +2014,7 @@ typedef struct {
     } unkB4;
     float unkB8;
     float unkBC;
-    char padC0[0x16];
+    char padC0[22];
     unsigned char unkD6;
     char padD7[3];
     short unkDA;
@@ -2024,26 +2024,26 @@ typedef struct {
     float unkE8;
 } CamTarget;
 typedef struct {
-    char pad0[0x10];
+    char pad0[16];
     short unk10;
-    char pad12[0x10];
+    char pad12[16];
     short unk22;
 } Cam_2E72E8;
 typedef struct {
-    char pad0[0x3C];
+    char pad0[60];
     float unk3C;
     float unk40;
     float unk44;
     int unk48;
 } CamSpring;
 typedef struct {
-    char pad0[0x6];
+    char pad0[6];
     short unk6;
     char pad8[4];
     float unkC;
 } CamEnd;
 typedef struct {
-    char pad0[0x10];
+    char pad0[16];
     int unk10;
     float unk14;
     char pad18[4];
@@ -2054,7 +2054,7 @@ typedef struct {
     int unk20, unk24;
 } CamInit;
 typedef struct {
-    char pad0[0x70];
+    char pad0[112];
     unsigned char *cam;
 } CamObject;
 float cam_interp_values(void *, float, float, float, float, float) __asm__("func_001EC120");
@@ -2129,22 +2129,22 @@ void follow_camera_approach(unsigned char *moby) {
     ((CamEnd *)reset)->unk6 = 0;
 }
 typedef struct {
-    u8 pad[0xB0];
+    u8 pad[176];
     f32 fB0;
 } S40_y;
 typedef struct {
-    u8 pad[0x3C];
+    u8 pad[60];
     f32 f3C;
     u8 pad2[4];
     f32 f44;
 } S1D0_y;
 typedef struct {
     s32 i0;
-    u8 pad[0xC];
+    u8 pad[12];
     s32 i10;
 } S220_y;
 typedef struct {
-    u8 pad0[0x12];
+    u8 pad0[18];
     s16 h12;
     s16 h14;
     s16 h16;
@@ -2152,11 +2152,11 @@ typedef struct {
     f32 fF0;
 } M_y;
 typedef struct {
-    u8 pad[0x70];
+    u8 pad[112];
     M_y *m;
 } O_y;
 typedef struct {
-    u8 pad0[0x10];
+    u8 pad0[16];
     void (*fn)(void);
     u8 pad1[0x25C - 0x14];
     u8 *p25C;
@@ -2164,12 +2164,12 @@ typedef struct {
     u8 pad2[0x380 - 0x264];
 } A_y;
 typedef struct {
-    u8 pad[0x100];
+    u8 pad[256];
     f32 f100;
     f32 f104;
 } C_y;
 typedef struct {
-    u8 pad[0x2000];
+    u8 pad[8192];
     s32 i2000;
 } L_y;
 #define hero74 (*(Hero *)D_0013F450)
@@ -2230,7 +2230,7 @@ void follow_camera_apply_overrides(O_y *o) {
     u8 *e;
 
     s = (S220_y *)((u8 *)o->m + 0x220);
-    if (hero74.unk2284 == 0xD && s->i10 != 0x14D) {
+    if (hero74.unk2284 == 13 && s->i10 != 333) {
         f = FastAddRots(hero74.ledge_normal_yaw, 3.14159265f);
         v[0] = FastCos(f);
         v[1] = FastSin(f);
@@ -2255,7 +2255,7 @@ void follow_camera_apply_overrides(O_y *o) {
             }
         }
     }
-    if (hero74.state.control_mode == 0x10)
+    if (hero74.state.control_mode == 16)
         o->m->fF0 = 0.25f;
     if (hero74.vehicle_mode == 1) {
         if (s->i0 == 0) {
@@ -2355,21 +2355,21 @@ void follow_camera_apply_overrides(O_y *o) {
             c = 1.0f;
         c = 1.0f - c;
         if (c < g54)
-            m->h12 = scale_ticks(0x20);
+            m->h12 = scale_ticks(32);
     }
     if (m->h12 != 0) {
         if (FastDecTimer(&m->h12))
-            m->h14 = scale_ticks(0x2D);
+            m->h14 = scale_ticks(45);
         follow_camera_start_slide();
         k = ++m->h16;
-        if (scale_ticks(0x1E) < k)
-            m->h16 = scale_ticks(0x1E);
-        f = IntToFloat(m->h16) / IntToFloat(scale_ticks(0x1E));
+        if (scale_ticks(30) < k)
+            m->h16 = scale_ticks(30);
+        f = IntToFloat(m->h16) / IntToFloat(scale_ticks(30));
         follow_camera_set_lateral_spring((g58 - 0.015f) * f + 0.015f, 0.2f);
         g40 = 0.0f;
     } else if (m->h14 != 0) {
         FastDecTimer(&m->h14);
-        f = IntToFloat(m->h14) / IntToFloat(scale_ticks(0x2D));
+        f = IntToFloat(m->h14) / IntToFloat(scale_ticks(45));
         f *= -0.75f;
         f += 0.75f;
         g40 = f;
@@ -2508,7 +2508,7 @@ void reset_follow_camera_state_from_position(Camera *m) {
         b = *(char **)&m->state_buf;
         d = b;
         c = b + 0x130;
-        b += 0x40;
+        b += 64;
         e = b;
         FastVecScale(dn, hero_gravity_dir_r, -1.0f);
         qcopy(e, hero_gravity_dir_r - 0x210);
@@ -2543,9 +2543,9 @@ typedef struct CamE {
 } CamE;
 typedef struct CamA {
     float pos[4]; /* 0x00 */
-    char pad10[0x40];
+    char pad10[64];
     float f50[4]; /* 0x50 */
-    char pad60[0x50];
+    char pad60[80];
     float fB0; /* 0xB0 */
     int iB4; /* 0xB4 */
     float fB8; /* 0xB8 */
@@ -2554,7 +2554,7 @@ typedef struct CamA {
     unsigned char bC4; /* 0xC4 */
     char padC5;
     short hC6; /* 0xC6 */
-    char padC8[0xE];
+    char padC8[14];
     unsigned char bD6; /* 0xD6 */
     char padD7;
     short hD8; /* 0xD8 */
@@ -2607,7 +2607,7 @@ typedef struct Cam1A8_2E8210 {
     int i24; /* 0x24 */
 } Cam1A8_2E8210;
 typedef struct CamG {
-    char pad0[0x10];
+    char pad0[16];
     float v10[4]; /* 0x10 */
     float v20[4]; /* 0x20 */
     float f30; /* 0x30 */
@@ -2628,7 +2628,7 @@ typedef struct Cam220_2E8210 {
     float f8; /* 0x08 */
     float fC; /* 0x0C */
     int i10; /* 0x10 */
-    char pad14[0xC];
+    char pad14[12];
 } Cam220_2E8210;
 typedef struct Cam240_2E8210 {
     float v0[4]; /* 0x00 */
@@ -2654,7 +2654,7 @@ typedef struct Cam_2E8210 {
     Cam240_2E8210 p240; /* 0x240 */
 } Cam_2E8210;
 typedef struct Ctl {
-    char pad0[0x86];
+    char pad0[134];
     short h86; /* 0x86 */
 } Ctl;
 extern Hero g_hero_r __asm__("D_0013F450");
@@ -2777,7 +2777,7 @@ void follow_camera_setup(Camera *m) {
     ((Cam220_2E8210 *)q3)->fC = D_L00_00161DEC_2E8210;
 
     d = (Cam_2E8210 *)m->state_buf;
-    r = scale_ticks(0x7D0);
+    r = scale_ticks(2000);
     g = &d->g;
     g->f30 = 0.0f;
     g->h3A = 0;
@@ -2846,7 +2846,7 @@ int update_follow_camera_orbit_after_collision(unsigned char *m, void *b, int c,
     dist = FastVecLength(A);
     if (g_hero_r2.vehicle_mode != 2 && absolute_float(g_controller_state_analog) > 0.05f && d) {
         dist -= (follow_cam_collision_pull_in_speed)*frame_scale;
-        B->unk_34 = func_001F9850_E85E8(0x884);
+        B->unk_34 = func_001F9850_E85E8(2180);
     }
     k = (follow_cam_min_eye_distance);
     if (!c && g_hero_r2.state.control_mode != HERO_MODE_FALL && len < dist) {
@@ -2866,27 +2866,27 @@ int update_follow_camera_orbit_after_collision(unsigned char *m, void *b, int c,
 }
 typedef unsigned int Q002e7318 __attribute__((mode(TI)));
 typedef struct X002e7318 {
-    u8 pad[0x20];
+    u8 pad[32];
     Vec4 m;
     u8 pad30[8];
     s16 s38;
-    u8 pad3a[0xe];
+    u8 pad3a[14];
     s32 i48;
 } X002e7318;
 typedef struct P002e7318 {
-    u8 pad[0x20c];
+    u8 pad[524];
     f32 a;
     f32 b;
     f32 c;
 } P002e7318;
 typedef struct O002e7318 {
-    u8 pad[0x70];
+    u8 pad[112];
     u8 *p70;
 } O002e7318;
 typedef struct G002e7318 {
-    u8 pad[0x30];
+    u8 pad[48];
     Vec4 v40;
-    u8 pad50[0x84];
+    u8 pad50[132];
     s32 i114;
 } G002e7318;
 extern G002e7318 camera_view_r2 __asm__("D_L00_00166F10");
@@ -2952,7 +2952,7 @@ s32 resolve_follow_camera_endpoint_collisions(O002e7318 *o) {
 }
 // returns zero, with a 0x50 byte frame
 long return_follow_camera_no_collision(void) {
-    char buf[0x50];
+    char buf[80];
     return 0;
 }
 
@@ -2964,7 +2964,7 @@ void compute_follow_camera_collision_delta(char *m, float *out, float *b, float 
     float v3[4];
     char *p = *(char **)(m + 0x70);
     FastVecSub(v0, b, c);
-    p += 0x90;
+    p += 144;
     vec_scale_to_length(v1, v0, s0);
     FastVecAdd(b, b, v1);
     FastVecSub(v2, b, (float *)p);
@@ -2974,17 +2974,17 @@ void compute_follow_camera_collision_delta(char *m, float *out, float *b, float 
 }
 typedef float V4_2E8AC8[4] __attribute__((aligned(16)));
 typedef struct Cam_2E8AC8 {
-    char pad0[0x20C];
+    char pad0[524];
     float f20C;
     float f210;
     float f214;
 } Cam_2E8AC8;
 typedef struct Mdata {
-    char pad0[0x90];
+    char pad0[144];
     V4_2E8AC8 v90; /* 0x90 */
-    char padA0[0x90];
+    char padA0[144];
     V4_2E8AC8 v130; /* 0x130 */
-    char pad140[0x90];
+    char pad140[144];
     V4_2E8AC8 v1D0; /* 0x1D0 */
 } Mdata;
 
@@ -3118,7 +3118,7 @@ int resolve_follow_camera_orbit_path_collisions(char *m) {
                             FastVecSub(w, t, u);
                             vec_scale_to_length(w, w, 1.0f);
                             if (absolute_float(FastVecDot(camera_view_vertical_axis, w)) < 0.75f) {
-                                int snd = scale_ticks(0x884);
+                                int snd = scale_ticks(2180);
                                 float lim = follow_cam_min_eye_distance;
                                 *(float *)(s18 + 0x30) += follow_cam_collision_pull_in_speed * frame_scale;
                                 *(short *)(s18 + 0x34) = snd;
@@ -3149,14 +3149,14 @@ typedef union {
     s32 i[4];
 } V_2e7d20;
 typedef struct {
-    u8 pad0[0x18];
+    u8 pad0[24];
     u8 b18;
     u8 b19;
     u16 h1A;
-    u8 pad1C[0x14];
+    u8 pad1C[20];
 } W_2e7d20;
 typedef struct {
-    u8 pad80[0x2080];
+    u8 pad80[8320];
     u8 *p2080;
     s32 i2084;
     u8 pad2088[0x20A4 - 0x2088];
@@ -3173,15 +3173,15 @@ extern float g_frame_scale_sq MACRO_ADDR;
 #define D_0015EE84_ANCH (*(int *)((char *)&D_0015EE64 + 0x20))
 #define D_0015EE84_x (*(int *)&D_0015EE84)
 typedef struct {
-    u8 pad[0x100];
+    u8 pad[256];
     f32 x;
     f32 y;
 } C940_2e7d20_t;
 typedef struct {
-    u8 pad[0x18];
+    u8 pad[24];
     s32 p18;
     s32 p1C;
-    u8 v20[0x10];
+    u8 v20[16];
 } E40_2e7d20_t;
 #define D_L00_00173F60_x (*(E40_2e7d20_t *)((u8 *)&D_L00_00173F60 - 0x20))
 #define CAST_func_001F9C08 ((void (*)(void *, void *, void *, f32))lerp_vector_v)
@@ -3231,7 +3231,7 @@ void follow_camera_avoid_mobies(int mi) {
     cnt = 0;
     any = 0;
     probe_diameter = ((CamB *)orbit_state)->f2C - collision->f30 + 1.5f;
-    if (D_0015EE84_ANCH == 0xF) {
+    if (D_0015EE84_ANCH == 15) {
         any = D_0013F450_x.b20A4 == 2;
     }
     CAST_func_001F9C08(&probe_center, x + 0x90, base - 0x50, 0.5f);
@@ -3248,9 +3248,9 @@ void follow_camera_avoid_mobies(int mi) {
                 goto next;
             }
             nearby_moby_type_id = nearby_moby->oclass;
-            if (nearby_moby_type_id != 0x72 && nearby_moby_type_id != 0xB && nearby_moby_type_id != 0x2C &&
-                nearby_moby_type_id != 0x9A && nearby_moby_type_id != 0xFF && nearby_moby_type_id != 0x392 &&
-                nearby_moby_type_id != 0x452 && nearby_moby_type_id != 0x353) {
+            if (nearby_moby_type_id != 114 && nearby_moby_type_id != 11 && nearby_moby_type_id != 44 &&
+                nearby_moby_type_id != 154 && nearby_moby_type_id != 255 && nearby_moby_type_id != 914 &&
+                nearby_moby_type_id != 1106 && nearby_moby_type_id != 851) {
                 follow_cam_hidden_collision_mobies[cnt] = (u8 *)nearby_moby;
                 cnt++;
                 nearby_moby->collision = 0;
@@ -3275,7 +3275,7 @@ void follow_camera_avoid_mobies(int mi) {
             j++;
         } while (--i != 0);
     }
-    if (D_0013F450_x.i2084 != 0x7F && (D_0015EE84_x != 0xD || D_0013F450_x.i2084 != 0x7B)) {
+    if (D_0013F450_x.i2084 != 127 && (D_0015EE84_x != 13 || D_0013F450_x.i2084 != 123)) {
         hit = CAST_func_L00_002E8EE0(camera_moby) != 0;
     }
     hit = CAST_func_L00_002E89D0(camera_moby) == 0 ? hit : 1;
@@ -3324,10 +3324,10 @@ slow:
 move:
     vec_scale_to_length(orbit_state, orbit_state, ((CamB *)orbit_state)->f2C - collision->f30);
     FastVecAdd(&moby_offset_or_camera_endpoint, orbit_state, (x + 0x90));
-    if (D_0013F450_x.i2084 == 0x7F) {
+    if (D_0013F450_x.i2084 == 127) {
         goto clear;
     }
-    if (D_0015EE84_x == 0xD && D_0013F450_x.i2084 == 0x7B) {
+    if (D_0015EE84_x == 13 && D_0013F450_x.i2084 == 123) {
         goto clear;
     }
     if (!CAST_func_L00_001EFFF0((x + 0x90), &moby_offset_or_camera_endpoint, camera_collision_mask, D_0013F450_x.p2080,
@@ -3349,7 +3349,7 @@ move:
         record_moby_hit(D_L00_00173F60_x.p18, &hit_descriptor);
     }
     collision->i4C++;
-    if (collision->i4C >= scale_ticks(0x1E)) {
+    if (collision->i4C >= scale_ticks(30)) {
         init_camera_system();
     }
     goto fin;
@@ -3367,14 +3367,14 @@ fin:
 }
 /* Empty function that only reserves 0x50 bytes of stack. Adapted from Lombyte's project (GPL-3.0), FUN_L00_002e8378; the volatile buffer is what keeps the frame. */
 void run_follow_camera_noop(int a) {
-    char buf[0x50];
+    char buf[80];
 }
 typedef struct {
-    u8 pad[0x220];
+    u8 pad[544];
     s32 cur;
 } Owner_2E9838;
 typedef struct {
-    u8 pad[0x70];
+    u8 pad[112];
     Owner_2E9838 *p;
     u8 pad2[0x86 - 0x74];
     s16 f86;
@@ -3395,19 +3395,19 @@ s32 clear_follow_camera_volume_if_current(s32 id) {
 INCLUDE_ASM("asm/overlays", func_L00_002E9854);
 extern u32 camera_descriptors MACRO_ADDR;
 typedef struct {
-    char pad00[0x86];
+    char pad00[134];
     short f86;
 } B842e83c0;
 typedef struct {
-    char pad00[0x70];
+    char pad00[112];
     u32 f70;
 } B2842e83c0;
 typedef struct {
-    char pad00[0x220];
+    char pad00[544];
     u32 f220;
 } C842e83c0;
 typedef struct {
-    char pad00[0x84];
+    char pad00[132];
     short f84;
 } O842e83c0;
 /* Grants camera ARG1 the lock word (+0x220) of the current camera's state: 1 when it is free or already ARG1's, or
@@ -3628,7 +3628,7 @@ void set_follow_camera_angle_blend_from_position(int a, float x, float y) {
 }
 extern s32 g_current_level_index_r __asm__("D_0015EE84") MACRO_ADDR;
 typedef struct {
-    unsigned char pad0[0x10];
+    unsigned char pad0[16];
     int flags;
     float f14;
     unsigned char pad18[4];
@@ -3671,7 +3671,7 @@ void func_L00_002E9E60_r(char *o, float *a, float *b) {
         g = &usage_stats_r;
         if (g->e[8].count < 3) {
             D_L00_00161E5C_2E9E60++;
-            if (D_L00_00161E60_2E9E60 == 0 && scale_ticks(0x3C) < D_L00_00161E5C_2E9E60) {
+            if (D_L00_00161E60_2E9E60 == 0 && scale_ticks(60) < D_L00_00161E5C_2E9E60) {
                 if (g->e[8].count <= 0xFFFE) {
                     g->e[8].count++;
                 }
@@ -3706,7 +3706,7 @@ extern float follow_camera_pitch_angle_step_limit SDATA(follow_camera_pitch_angl
 
 typedef struct TurnPitchVec {
     Vec4 vec; /* 0x00: vector the look-at matrix is built in */
-    u8 pad_10[0x24];
+    u8 pad_10[36];
     f32 angle; /* 0x34: turn_pitch_gain * turn_pitch */
     union {
         f32 f;
@@ -3719,20 +3719,20 @@ typedef struct TurnPitchState {
     f32 turn_pitch_spring; /* 0x04: spring state Cam_InterpValues takes */
     f32 turn_rate; /* 0x08: eased stick turn value */
     f32 turn_rate_spring; /* 0x0C: spring state Cam_InterpValues takes */
-    u8 pad_10[0x4];
+    u8 pad_10[4];
     f32 turn_pitch_gain; /* 0x14: multiplies turn_pitch */
-    u8 pad_18[0x8];
+    u8 pad_18[8];
     f32 turn_hold_pitch; /* 0x20: pitch used while the camera is not moving */
 } TurnPitchState;
 
 typedef struct CamTurnPitch {
-    u8 pad_00[0x22];
+    u8 pad_00[34];
     s16 unk22; /* 0x22: set to 1 when the pitch goes negative */
-    u8 pad_24[0x10C];
+    u8 pad_24[268];
     TurnPitchVec turn_vec; /* 0x130: vector the look-at matrix is built in */
-    u8 pad_170[0x38];
+    u8 pad_170[56];
     TurnPitchState turn_state; /* 0x1A8 */
-    u8 pad_1CC[0x3C];
+    u8 pad_1CC[60];
     s16 unk208; /* 0x208: negative while the camera is on its way down */
 } CamTurnPitch;
 
@@ -3866,7 +3866,7 @@ void follow_camera_build_view(int a_) {
     q = *(u8 **)(p + 0x70);
     q40 = q + 0x40;
     q20 = q + 0x20;
-    if (q40[0xC4] == 0xB) {
+    if (q40[0xC4] == 11) {
         FastVecSub((float *)p, (float *)hero_pos, (float *)(p + 0x30));
         p10 = p + 0x10;
         vec_scale_to_length(p, p, 1.0f);
@@ -3959,16 +3959,16 @@ typedef struct PullBackBlock {
     s16 h6; /* 0x06: pull back only while 0 */
     f32 f8; /* 0x08: current pull-back distance */
     f32 fC; /* 0x0C: default pull-back target */
-    u8 pad10[0x10];
+    u8 pad10[16];
 } PullBackBlock;
 
 typedef struct PullCamState {
-    u8 pad000[0x220];
+    u8 pad000[544];
     PullBackBlock pull_back; /* 0x220 */
 } PullCamState;
 
 typedef struct PullRefOrbit {
-    u8 pad00[0x58];
+    u8 pad00[88];
     f32 unk58; /* 0x58 (state +0x188) */
 } PullRefOrbit;
 
@@ -3988,7 +3988,7 @@ void follow_camera_pull_back(char *camera_object, float *x, float *y) {
         ((pull_back_state->h4 != 0 && g->side_dist == 0.0f &&
           FastVecDot(*(char **)g_hero_moby + 0xC0, camera_object) <= -0.3f) ||
          (absolute_float(g->side_dist) > 0.0001f && FastVecDot(&g->hero_delta_side, camera_object) <= -0.3f))) {
-        pull_back_state->h4 = scale_ticks(0x78);
+        pull_back_state->h4 = scale_ticks(120);
         k = g->side_dist * 14.2857f;
         if (k > 1.0f)
             k = 1.0f;
@@ -4090,8 +4090,8 @@ extern char *camera_collision_grid MACRO_ADDR;
 // Walk the 64x64 grid of entries and call the update for each type-5 element.
 void run_type5_grid_record_noop_callbacks(int a) {
     int i, j, k;
-    for (i = 0; i < 0x40; i++) {
-        for (j = 0; j < 0x40; j++) {
+    for (i = 0; i < 64; i++) {
+        for (j = 0; j < 64; j++) {
             int idx = i * 0x40 + j;
             char *tbl = camera_collision_grid;
             char *e = *(char **)(idx * 4 + tbl);
@@ -4099,7 +4099,7 @@ void run_type5_grid_record_noop_callbacks(int a) {
                 continue;
             e += (int)tbl;
             for (k = 0; k < *(int *)e; k++) {
-                char *it = e + 0x10 + k * 0x30;
+                char *it = e + 0x10 + k * 48;
                 if (*(int *)(it + 0x10) == 5) {
                     char *b = (char *)level_spheres + (*(int *)(it + 0x14) << 7);
                     Profile_Mark_v(b + 0x30, FastVecLength(b));

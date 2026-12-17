@@ -12,14 +12,14 @@ void update_pause_menu(void) {
 
     GS.progress = GS.progress + 1;
     switch (GS.state) {
-        case 0x2:
-        case 0x1A:
-        case 0x1E:
-        case 0x1F:
+        case 2:
+        case 26:
+        case 30:
+        case 31:
             level_game_clock_paused = 1;
             break;
     }
-    if (GS.state == 0x14) {
+    if (GS.state == 20) {
         if (GS.unk14 != 0) {
             GS.unk14 = GS.unk14 - 1;
             if (GS.unk14 != 0) {
@@ -53,40 +53,40 @@ void update_pause_menu(void) {
             tmp = decode_mode;
             decode_mode = 2;
             GS.unk130 = tmp;
-            FadeToBlack(scale_ticks(0x10));
+            FadeToBlack(scale_ticks(16));
             cinematic_mode = 0;
             PlayMovieEntryIfIdle((int)GS.unkE4);
         } else if (GS.unkC == 4) {
             tmp = decode_mode;
             decode_mode = 1;
             GS.unk130 = tmp;
-            FadeToBlack(scale_ticks(0x10));
+            FadeToBlack(scale_ticks(16));
             cinematic_mode = 0;
             queue_movie_with_game_language((int)GS.unkE4);
         } else if (GS.unkC == 6) {
             tmp = decode_mode;
             decode_mode = 1;
             GS.unk130 = tmp;
-            FadeToBlack(scale_ticks(0x10));
+            FadeToBlack(scale_ticks(16));
             cinematic_mode = 0;
             queue_language_zero_movie((int)GS.unkE4);
         } else if (GS.unkC == 5) {
             tmp = decode_mode;
             decode_mode = 1;
             GS.unk130 = tmp;
-            FadeToBlack(scale_ticks(0x10));
+            FadeToBlack(scale_ticks(16));
             cinematic_mode = 0;
             start_scene((int)GS.unkE4);
         } else if (GS.unkC == 7) {
             tmp = decode_mode;
             GS.unk130 = tmp;
-            FadeToBlack(scale_ticks(0x10));
+            FadeToBlack(scale_ticks(16));
             cinematic_mode = 0;
             start_slideshow();
         } else {
             cinematic_mode = 0;
         }
-        snd_ContinueAllSoundsInGroup(0x1D);
+        snd_ContinueAllSoundsInGroup(29);
         if (GS.unkC != 2) {
             music_Unpause();
         }
@@ -95,7 +95,7 @@ void update_pause_menu(void) {
         return;
     }
     v = GS.state;
-    if (v == 0 || v == 0xA || v == 0xE || v == 0x11 || v == 0x21 || v == 0x2D || v == 0x23) {
+    if (v == 0 || v == 10 || v == 14 || v == 17 || v == 33 || v == 45 || v == 35) {
         initialize_pause_menu();
     }
     if ((mode_freeze_flags & 1) && !(cinematic_mode_frames < 8)) {
@@ -120,9 +120,9 @@ void update_pause_menu(void) {
         }
     } else if (GS.unk8 != 0) {
         if (GS.owner == GS.unk8) {
-            Moby_PlaySound(3, 0x11, l00_pause_menu_page_mobys[0]);
+            Moby_PlaySound(3, 17, l00_pause_menu_page_mobys[0]);
         } else {
-            Moby_PlaySound(4, 0x11, l00_pause_menu_page_mobys[0]);
+            Moby_PlaySound(4, 17, l00_pause_menu_page_mobys[0]);
         }
         for (i = 0; i < 14; i++) {
             obj = GS.owner->objs[i];
@@ -135,7 +135,7 @@ void update_pause_menu(void) {
             GS.owner != &pause_menu_no_toggle_page_5 &&
             GS.owner != &l00_pause_menu_self_transition_animation_guard_page_owner &&
             GS.owner != &pause_menu_no_toggle_page_3 && GS.owner != &pause_menu_no_toggle_page_2) {
-            if (GS.state != 0x23) {
+            if (GS.state != 35) {
                 flag = flag ^ 1;
             }
         }

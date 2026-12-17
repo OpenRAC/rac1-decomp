@@ -65,23 +65,23 @@ void deactivate_recorded_moby(void) {
     }
 }
 typedef struct {
-    char pad[0x20];
+    char pad[32];
     unsigned char st;
-    char pad21[0x13];
+    char pad21[19];
     unsigned short flags;
-    char pad36[0x70];
+    char pad36[112];
     short type;
-    char pada8[0x58];
+    char pada8[88];
 } O_28e9c8;
 typedef struct {
-    char pad[0x34];
+    char pad[52];
     unsigned short flags;
 } F_28e9c8;
 typedef struct {
     F_28e9c8 *x0;
     int x4;
     int x8;
-    char padc[0x14];
+    char padc[20];
     int x20;
     short x24;
     short x26;
@@ -89,7 +89,7 @@ typedef struct {
     short x2c;
 } E_28e9c8;
 typedef struct {
-    char pad[0x58];
+    char pad[88];
     int x58;
     int x5c;
 } C_28e9c8;
@@ -108,9 +108,9 @@ extern unsigned char g_hero_field_20a5[] NOT_SDA;
 extern O_28e9c8 *level_mobys_end MACRO_ADDR;
 extern unsigned char gHaveHeliPack[] NOT_SDA;
 typedef struct {
-    char pad[0x1C];
+    char pad[28];
     int x1c;
-    char pad20[0x3A];
+    char pad20[58];
     short x5a;
 } S_171b;
 
@@ -123,9 +123,9 @@ void initialize_level_transition_with_audio(int a) {
     skip_frame_m = 1;
     level_render_state_s.x20 = a;
     level_render_state_s.x8 = 0;
-    FastMemSet(&cutscene_state_s, 0, 0x1C0);
-    FastMemSet(hero_scale_manipulator, 0, 0x40);
-    FastMemSet(cheat_scale_manipulator, 0, 0x40);
+    FastMemSet(&cutscene_state_s, 0, 448);
+    FastMemSet(hero_scale_manipulator, 0, 64);
+    FastMemSet(cheat_scale_manipulator, 0, 64);
     select_level_vu_chain();
     u = lvl_vu_chain_buffer_size - 0x60000;
     cutscene_state_s.x58 = D_L00_00173F00_s.x4 + u;
@@ -138,8 +138,8 @@ void initialize_level_transition_with_audio(int a) {
     g_hero_field_20a5[0] = 1;
     set_hero_item_moby_flag_bit0();
     level_render_state_s.x0->flags |= 1;
-    for (o = level_mobys_end; o->st != 0xFF; o++) {
-        if (!(o->st & 0x80) && (o->type == 0x4A || o->type == 0xCB))
+    for (o = level_mobys_end; o->st != 255; o++) {
+        if (!(o->st & 0x80) && (o->type == 74 || o->type == 203))
             o->flags |= 0x80;
     }
     if (a == 0) {
@@ -240,12 +240,12 @@ void prepare_target_level_transition(int dest) {
     *(int *)(h + 0x5C) = q[2] + base;
     *(int *)&lvl_vu_chain_buffer_size = base;
     if (g_current_level_index_m == dest) {
-        int d = 0x60;
+        int d = 96;
         int v;
         int t;
         initialize_level_transition_with_audio(8);
         if (pal_mode)
-            d = 0x50;
+            d = 80;
         v = scale_ticks(((int *)&transition_sequence_positions)[*(short *)(g + 0x26)]);
         *(int *)(h + 0x34) = v;
         t = v / d;
@@ -260,7 +260,7 @@ void prepare_target_level_transition(int dest) {
     }
 }
 typedef struct {
-    char p0[0x20];
+    char p0[32];
     s32 x20;
     s16 x24;
     s16 p26;
@@ -273,7 +273,7 @@ extern struct {
     int x0, x4, x8_c;
 } D_L00_00173F00_901A8 __asm__("D_L00_00173F00");
 extern struct {
-    char p[0x58];
+    char p[88];
     int x58, x5c;
 } D_L00_0016C960_901A8 __asm__("D_L00_0016C960");
 extern int lvl_vu_chain_buffer_size_r __asm__("D_L00_0016128C") MACRO_ADDR;
@@ -298,11 +298,11 @@ void prepare_level_entry_transition(void) {
         return;
     }
     if (m != 0) {
-        if (m == 0xE) {
+        if (m == 14) {
             if (level_14_entry_transition_gate[0] == 0)
                 goto out;
         }
-        if (m < 0x14)
+        if (m < 20)
             goto in;
     }
 out:
@@ -326,7 +326,7 @@ typedef struct {
 
 typedef struct {
     char *p0;
-    char pad[0x22];
+    char pad[34];
     short h26;
 } G_28efc8;
 extern G_28efc8 level_render_state_r2 __asm__("D_0013E130");
@@ -380,7 +380,7 @@ void build_variant_effect_quads(unsigned char *quad_source) {
             quad_alpha += random_integer_below(*(short *)(quad_source + 0xB2));
         quad_scale = IntToFloat(quad_alpha) * (selected_quad_offsets[i].f[3] / 40.0f);
         col = (quad_alpha << 24) | 0x2058B0;
-        if (*(short *)(quad_source + 0xA6) == 0x215)
+        if (*(short *)(quad_source + 0xA6) == 533)
             col = (quad_alpha << 24) | 0x308000;
         for (k = 0; k < 4; k++) {
             quad.colors[k] = col;

@@ -2,7 +2,7 @@ void mode_freeze_init(int arg0, int arg1) {
     char *s;
 
     if (g_game_mode != 3) {
-        snd_PauseAllSoundsInGroup(0x1D);
+        snd_PauseAllSoundsInGroup(29);
         music_Pause(0);
     }
     s = mode_freeze_info;
@@ -43,27 +43,27 @@ void mode_freeze_init(int arg0, int arg1) {
         case 5: {
             char *p = mode_freeze_info;
             push_help_history(0x4E2B);
-            *(int *)(p + 4) = scale_game_frame_count(0x1E);
+            *(int *)(p + 4) = scale_game_frame_count(30);
             *(int *)(p + 0x20) = 0;
-            *(int *)(p + 0x24) = scale_game_frame_count(0x1E);
+            *(int *)(p + 0x24) = scale_game_frame_count(30);
             break;
         }
         case 3: {
             char *p = mode_freeze_info;
-            *(int *)(p + 4) = scale_game_frame_count(0x1E);
+            *(int *)(p + 4) = scale_game_frame_count(30);
             *(int *)(p + 0x20) = 0;
-            *(int *)(p + 0x24) = scale_game_frame_count(0x1E);
+            *(int *)(p + 0x24) = scale_game_frame_count(30);
             break;
         }
         case 6: {
-            int v = scale_game_frame_count(0x1E);
+            int v = scale_game_frame_count(30);
             char *p = mode_freeze_info;
             *(int *)(p + 4) = v;
             *(int *)(p + 0x1C) = 0;
             break;
         }
         default:
-            *(int *)(s + 4) = 0x78;
+            *(int *)(s + 4) = 120;
             *(int *)(s + 0xC) = 0;
             *(int *)(s + 0x10) = 0;
             *(int *)(s + 8) = 0;

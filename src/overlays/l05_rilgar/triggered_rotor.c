@@ -7,9 +7,9 @@
 #include "game/audio/sound.h"
 
 typedef struct {
-    char pad[0xBC];
+    char pad[188];
     unsigned char flag;
-    char pad2[0x43];
+    char pad2[67];
 } RotorPoolMoby17B68;
 extern RotorPoolMoby17B68 *moby_pool_4f60 MACRO_ADDR;
 extern float g_frame_time_sq MACRO_ADDR;

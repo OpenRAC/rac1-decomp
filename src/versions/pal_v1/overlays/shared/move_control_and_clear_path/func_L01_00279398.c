@@ -1,9 +1,9 @@
 typedef struct {
-    char pad0[0x10];
+    char pad0[16];
     float p[4];
     float q[2];
     float a;
-    char pad1[0x1A];
+    char pad1[26];
     short f;
 } GGv1;
 void begin_dialogue_camera_transition(float scale, char *moby) {

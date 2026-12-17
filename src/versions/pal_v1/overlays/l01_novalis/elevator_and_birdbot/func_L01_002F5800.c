@@ -4,7 +4,7 @@ void TetheredMineUpdate(char *m) {
     char *d = *(char **)(m + 0x78);
     void *hit = MobyGetHitMessage(m, 0x800000, 0);
     float s;
-    ((unsigned char *)m)[0xA4] = 0xFF;
+    ((unsigned char *)m)[0xA4] = 255;
     if (((unsigned char *)m)[0x20] == 0) {
         *(float *)(d + 0x170) = *(float *)(m + 0x2C);
         *(float *)(d + 0x174) = *(float *)(d + 0xFC);
@@ -25,7 +25,7 @@ void TetheredMineUpdate(char *m) {
     if (hit != 0) {
         int i;
         int *t;
-        if (((unsigned char *)m)[0x20] == 0x65)
+        if (((unsigned char *)m)[0x20] == 101)
             return;
         if ((&menu_item_enabled_115_k)[1] == 0) {
             (&menu_item_enabled_115_k)[1] = 1;
@@ -33,9 +33,9 @@ void TetheredMineUpdate(char *m) {
             queue_dialogue_message(0x53D6, -1);
         }
         FastVecSub(tmp, d + 0xD0, d + 0xE0);
-        m[0x20] = 0x65;
+        m[0x20] = 101;
         *(u128 *)dir = *(u128 *)tmp;
-        spawn_explosion(m, dir, m + 0x10, 0.0f, 0.0f, 0x14, 3, 4, 4.0f, 2.0f, 100000.0f, 3.0f, 1, 15.0f, 1, 1, -1, 0);
+        spawn_explosion(m, dir, m + 0x10, 0.0f, 0.0f, 20, 3, 4, 4.0f, 2.0f, 100000.0f, 3.0f, 1, 15.0f, 1, 1, -1, 0);
         SpawnDebrisMoby(m, dir, s);
         t = (int *)(d + 0x140);
         for (i = 0; i < 4; i++) {
@@ -46,17 +46,17 @@ void TetheredMineUpdate(char *m) {
         DeleteMoby(m);
         return;
     }
-    if (((unsigned char *)m)[0x20] == 0x65)
+    if (((unsigned char *)m)[0x20] == 101)
         return;
     gunship_follow_path(m);
     *(unsigned short *)(m + 0x34) |= 0x1000;
     d[0x2B] = 1;
-    d[0x2C] = 0x64;
+    d[0x2C] = 100;
     if (175.0f <= *(float *)(m + 0x18)) {
         m[0x23] = 0;
     } else if (125.0f < *(float *)(m + 0x18) && *(float *)(m + 0x18) < 175.0f) {
         m[0x23] = truncate_float_to_s32_r((175.0f - *(float *)(m + 0x18)) * 128.0f / 50.0f);
     } else if (*(float *)(m + 0x18) <= 125.0f) {
-        ((unsigned char *)m)[0x23] = 0x80;
+        ((unsigned char *)m)[0x23] = 128;
     }
 }

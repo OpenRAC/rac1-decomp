@@ -25,8 +25,8 @@
 
 /* Moby that drags a child moby along with it. */
 struct ChildCarrierVars {
-    u8 pad_00[0x20];
-    u8 matrix[0x40]; /* 0x20: update_entity_matrix block */
+    u8 pad_00[32];
+    u8 matrix[64]; /* 0x20: update_entity_matrix block */
     Vec4A last_pos; /* 0x60 */
     Vec4A last_rot; /* 0x70 */
     s32 has_child_class; /* 0x80: nonzero allows a child to spawn */
@@ -35,31 +35,31 @@ struct ChildCarrierVars {
 
 /* Gadgebot: walks to its target, gets launched and glows. */
 struct GadgebotVars {
-    u8 pad_00[0x20];
+    u8 pad_00[32];
     f32 health; /* 0x20 */
     s16 unk_24; /* 0x24 */
-    u8 pad_26[0xA];
+    u8 pad_26[10];
     f32 unk_30; /* 0x30 */
-    u8 pad_34[0xC];
+    u8 pad_34[12];
     Vec4A unk_40; /* 0x40 */
-    u8 pad_50[0x8];
+    u8 pad_50[8];
     u8 unk_58; /* 0x58 */
-    u8 pad_59[0x3];
+    u8 pad_59[3];
     u8 unk_5C; /* 0x5C */
-    u8 pad_5D[0x13];
-    u8 carry[0x10]; /* 0x70: CarriedMobyUpdate / step_moby_motion state */
-    u8 pad_80[0xB8];
+    u8 pad_5D[19];
+    u8 carry[16]; /* 0x70: CarriedMobyUpdate / step_moby_motion state */
+    u8 pad_80[184];
     s16 unk_138; /* 0x138 */
-    u8 pad_13A[0x6];
+    u8 pad_13A[6];
     void *params; /* 0x140 */
-    u8 pad_144[0x3C];
+    u8 pad_144[60];
     Vec4A target_pos; /* 0x180 */
-    u8 pad_190[0x34];
+    u8 pad_190[52];
     s32 mode; /* 0x1C4: 2 walks to the target */
-    u8 pad_1C8[0x8];
+    u8 pad_1C8[8];
     Vec4A fall_vel; /* 0x1D0: z (0x1D8) falls with gravity */
     void *path; /* 0x1E0 */
-    u8 pad_1E4[0x4];
+    u8 pad_1E4[4];
     f32 turn_vel; /* 0x1E8 */
     f32 heading_offset; /* 0x1EC */
     f32 speed; /* 0x1F0 */
@@ -69,10 +69,10 @@ struct GadgebotVars {
 
 typedef int u128_9D48 __attribute__((mode(TI)));
 typedef struct {
-    char pad0[0x30];
+    char pad0[48];
     int state;
     int timer;
-    char pad38[0x140];
+    char pad38[320];
     Moby *objs[8];
 } ML_9D48;
 typedef struct {
@@ -81,7 +81,7 @@ typedef struct {
 typedef struct {
     float pos[4];
     int f10;
-    char pad14[0x34];
+    char pad14[52];
     float f48;
     float f4C;
 } V_9D48;
@@ -139,13 +139,13 @@ extern void draw_moby_three_scaled_two_tint_quads_r(void *) __asm__("func_L18_00
 void deplanetizer_effects_update(Moby *moby) {
     switch (moby->state) {
         case 0:
-            *(int *)&deplanetizer_quads_start_tick = 0x163;
-            deplanetizer_glow_start_tick = 0x3C;
-            deplanetizer_glow_end_tick = 0xC8;
-            deplanetizer_streak_start_tick = 0xBE;
-            deplanetizer_camera_quad_ramp_end_tick = 0x16D;
-            deplanetizer_streak_end_tick = 0x16D;
-            moby->update_dist = 0xFF;
+            *(int *)&deplanetizer_quads_start_tick = 355;
+            deplanetizer_glow_start_tick = 60;
+            deplanetizer_glow_end_tick = 200;
+            deplanetizer_streak_start_tick = 190;
+            deplanetizer_camera_quad_ramp_end_tick = 365;
+            deplanetizer_streak_end_tick = 365;
+            moby->update_dist = 255;
             moby->state = 1;
             break;
         case 1:
@@ -155,14 +155,14 @@ void deplanetizer_effects_update(Moby *moby) {
                 if (veldin2_cutscene_state_r.timer == 1) {
                     Moby *m;
                     for (m = l18_moby_list_head; m != 0; m = m->next) {
-                        if (m->oclass == 0x59B) {
+                        if (m->oclass == 1435) {
                             l18_deplanetizer_class_059b_glow_moby = m;
                             break;
                         }
                     }
                 }
                 if (veldin2_cutscene_state_r.timer >= scale_ticks(500) &&
-                    veldin2_cutscene_state_r.timer <= scale_ticks(0x35C)) {
+                    veldin2_cutscene_state_r.timer <= scale_ticks(860)) {
                     union {
                         F5_9D48 s;
                         float a[8];
@@ -176,16 +176,16 @@ void deplanetizer_effects_update(Moby *moby) {
                             continue;
                         moby_point_position(veldin2_cutscene_state_r.objs[k], 0, v);
                         f = t.s.f[k - 3];
-                        if (k == 3 && veldin2_cutscene_state_r.timer >= scale_ticks(0x285) &&
-                            veldin2_cutscene_state_r.timer <= scale_ticks(0x2E0))
+                        if (k == 3 && veldin2_cutscene_state_r.timer >= scale_ticks(645) &&
+                            veldin2_cutscene_state_r.timer <= scale_ticks(736))
                             continue;
-                        if (k == 5 && veldin2_cutscene_state_r.timer >= scale_ticks(0x285) &&
-                            veldin2_cutscene_state_r.timer <= scale_ticks(0x2DA))
+                        if (k == 5 && veldin2_cutscene_state_r.timer >= scale_ticks(645) &&
+                            veldin2_cutscene_state_r.timer <= scale_ticks(730))
                             f = 300000.0f;
                         draw_trail(v, v, veldin2_zero_vec, f, f * 0.4f);
                     }
                 }
-                if (veldin2_cutscene_state_r.timer == scale_ticks(0x2C2)) {
+                if (veldin2_cutscene_state_r.timer == scale_ticks(706)) {
                     Moby *m = veldin2_cutscene_state_r.objs[7];
                     if (m != 0) {
                         float pos[4];
@@ -193,11 +193,11 @@ void deplanetizer_effects_update(Moby *moby) {
                         moby_point_position(m, 0, pos);
                         clear_u64_value(up);
                         up[2] = 1.0f;
-                        spawn_explosion(m, up, pos, 0.0f, 0.0f, 0x32, 0x19, 0x19, 8.0f, 4.0f, 9.0f, 1.0f, -1, 30.0f, 0,
-                                        0xF, -1, 0);
+                        spawn_explosion(m, up, pos, 0.0f, 0.0f, 50, 25, 25, 8.0f, 4.0f, 9.0f, 1.0f, -1, 30.0f, 0, 15,
+                                        -1, 0);
                     }
                 }
-                if (veldin2_cutscene_state_r.timer == scale_ticks(0x2C6)) {
+                if (veldin2_cutscene_state_r.timer == scale_ticks(710)) {
                     Moby *m = veldin2_cutscene_state_r.objs[4];
                     if (m != 0) {
                         float pos[4];
@@ -205,11 +205,11 @@ void deplanetizer_effects_update(Moby *moby) {
                         moby_point_position(m, 0, pos);
                         clear_u64_value(up);
                         up[2] = 1.0f;
-                        spawn_explosion(m, up, pos, 0.0f, 0.0f, 0x32, 0x19, 0x19, 8.0f, 4.0f, 9.0f, 1.0f, -1, 30.0f, 0,
-                                        0xF, -1, 0);
+                        spawn_explosion(m, up, pos, 0.0f, 0.0f, 50, 25, 25, 8.0f, 4.0f, 9.0f, 1.0f, -1, 30.0f, 0, 15,
+                                        -1, 0);
                     }
                 }
-                if (veldin2_cutscene_state_r.timer == scale_ticks(0x2D0)) {
+                if (veldin2_cutscene_state_r.timer == scale_ticks(720)) {
                     Moby *m = veldin2_cutscene_state_r.objs[6];
                     if (m != 0) {
                         float pos[4];
@@ -217,11 +217,11 @@ void deplanetizer_effects_update(Moby *moby) {
                         moby_point_position(m, 0, pos);
                         clear_u64_value(up);
                         up[2] = 1.0f;
-                        spawn_explosion(m, up, pos, 0.0f, 0.0f, 0x32, 0x19, 0x19, 8.0f, 4.0f, 9.0f, 1.0f, -1, 30.0f, 0,
-                                        0xF, -1, 0);
+                        spawn_explosion(m, up, pos, 0.0f, 0.0f, 50, 25, 25, 8.0f, 4.0f, 9.0f, 1.0f, -1, 30.0f, 0, 15,
+                                        -1, 0);
                     }
                 }
-                if (veldin2_cutscene_state_r.timer == scale_ticks(0x2DA)) {
+                if (veldin2_cutscene_state_r.timer == scale_ticks(730)) {
                     Moby *m = veldin2_cutscene_state_r.objs[5];
                     if (m != 0) {
                         float pos[4];
@@ -229,11 +229,11 @@ void deplanetizer_effects_update(Moby *moby) {
                         moby_point_position(m, 0, pos);
                         clear_u64_value(up);
                         up[2] = 1.0f;
-                        spawn_explosion(m, up, pos, 0.0f, 0.0f, 0x32, 0x19, 0x19, 8.0f, 4.0f, 9.0f, 1.0f, -1, 30.0f, 0,
-                                        0xF, -1, 0);
+                        spawn_explosion(m, up, pos, 0.0f, 0.0f, 50, 25, 25, 8.0f, 4.0f, 9.0f, 1.0f, -1, 30.0f, 0, 15,
+                                        -1, 0);
                     }
                 }
-                if (veldin2_cutscene_state_r.timer == scale_ticks(0x2EC)) {
+                if (veldin2_cutscene_state_r.timer == scale_ticks(748)) {
                     float pos[4];
                     float up[4];
                     *(u128_9D48 *)pos = 0;
@@ -243,8 +243,8 @@ void deplanetizer_effects_update(Moby *moby) {
                     pos[3] = 1.0f;
                     clear_u64_value(up);
                     up[2] = 1.0f;
-                    spawn_explosion(moby, up, pos, 0.0f, 0.0f, 0x12C, 0xC8, 0xC8, 12.0f, 6.0f, 9.0f, 1.0f, -1, 60.0f, 0,
-                                    0x3C, -1, 0);
+                    spawn_explosion(moby, up, pos, 0.0f, 0.0f, 300, 200, 200, 12.0f, 6.0f, 9.0f, 1.0f, -1, 60.0f, 0, 60,
+                                    -1, 0);
                 }
                 if (veldin2_cutscene_state_r.timer >= scale_ticks(deplanetizer_glow_start_tick) &&
                     veldin2_cutscene_state_r.timer < scale_ticks(deplanetizer_glow_end_tick)) {
@@ -291,7 +291,7 @@ void deplanetizer_effects_update(Moby *moby) {
                         deplanetizer_camera_quad_ramp_end_tick =
                             deplanetizer_state_7_camera_quad_scale_ramp_end_frame_gp;
                         for (m = l18_moby_list_head; m != 0; m = m->next) {
-                            if (m->oclass == 0x59B) {
+                            if (m->oclass == 1435) {
                                 l18_deplanetizer_class_059b_glow_moby = m;
                                 break;
                             }
@@ -330,11 +330,11 @@ void deplanetizer_effects_update(Moby *moby) {
                 if (veldin2_cutscene_state_r.state == 1 && veldin2_cutscene_state_r.objs[3] != 0) {
                     AddDrawCallback(draw_moby_color_cycling_bone_glows, veldin2_cutscene_state_r.objs[3]);
                 }
-                if (veldin2_cutscene_state_r.state == 5 && veldin2_cutscene_state_r.timer >= scale_ticks(0x8A) &&
+                if (veldin2_cutscene_state_r.state == 5 && veldin2_cutscene_state_r.timer >= scale_ticks(138) &&
                     veldin2_cutscene_state_r.timer <= scale_ticks(0x108)) {
                     Moby *m = veldin2_cutscene_state_r.objs[2];
                     if (m != 0) {
-                        if (veldin2_cutscene_state_r.timer > scale_ticks(0x8C)) {
+                        if (veldin2_cutscene_state_r.timer > scale_ticks(140)) {
                             float x[4];
                             float e[4];
                             int j;
@@ -359,8 +359,8 @@ void deplanetizer_effects_update(Moby *moby) {
                         }
                     }
                 }
-                if (veldin2_cutscene_state_r.state == 1 && veldin2_cutscene_state_r.timer >= scale_ticks(0x1BE) &&
-                    veldin2_cutscene_state_r.timer < scale_ticks(0x1F6)) {
+                if (veldin2_cutscene_state_r.state == 1 && veldin2_cutscene_state_r.timer >= scale_ticks(446) &&
+                    veldin2_cutscene_state_r.timer < scale_ticks(502)) {
                     Moby *m = veldin2_cutscene_state_r.objs[4];
                     if (m != 0) {
                         V_9D48 *v = (V_9D48 *)moby->pvars;
@@ -386,12 +386,12 @@ void deplanetizer_effects_update(Moby *moby) {
                     }
                 }
                 if (veldin2_cutscene_state_r.state == 2 || veldin2_cutscene_state_r.state == 0 ||
-                    (veldin2_cutscene_state_r.state == 3 && veldin2_cutscene_state_r.timer < scale_ticks(0x24A))) {
+                    (veldin2_cutscene_state_r.state == 3 && veldin2_cutscene_state_r.timer < scale_ticks(586))) {
                     if (veldin2_cutscene_state_r.objs[2] != 0) {
                         AddDrawCallback(draw_moby_color_cycling_bone_glows, veldin2_cutscene_state_r.objs[2]);
                     }
                 }
-                if (veldin2_cutscene_state_r.state == 3 && veldin2_cutscene_state_r.timer == scale_ticks(0x24A)) {
+                if (veldin2_cutscene_state_r.state == 3 && veldin2_cutscene_state_r.timer == scale_ticks(586)) {
                     char *target;
                     int i;
                     target = deplanetizer_camera_rotation_basis;
@@ -408,10 +408,10 @@ void deplanetizer_effects_update(Moby *moby) {
                                               deplanetizer_burst_particle_size_gp, 0x7F7F7F7F);
                         if (p != 0) {
                             char *e = p + 0x20;
-                            *(short *)(p + 0xA) = scale_ticks(0x3C);
+                            *(short *)(p + 0xA) = scale_ticks(60);
                             p[9] = truncate_float_to_s32_r(4.0f) + 0x40;
                             *(int *)(e + 4) = 2;
-                            e[0xA] = 0x7F;
+                            e[0xA] = 127;
                             e[0xB] = p[0xA];
                         }
                     }
@@ -428,7 +428,7 @@ typedef struct {
     unsigned long a, b, c, d;
 } Pk_9780;
 typedef struct {
-    char pad[0x30];
+    char pad[48];
     int state;
     int n;
 } ML_9780;
@@ -475,7 +475,7 @@ void draw_three_scaled_camera_facing_quads(void) {
         deplanetizer_flare_cam_offset_z = tilt;
         deplanetizer_flare_cam_offset_w = 1.0f;
     }
-    pk.b = GetEffectTex_v(0xB);
+    pk.b = GetEffectTex_v(11);
     pk.c = 0x0000FF9000000260ULL;
     pk.d = 0x8000000048ULL;
     pk.a = 0;
@@ -538,7 +538,7 @@ typedef struct {
     unsigned long a, b, c, d;
 } Pk_9c20;
 typedef struct {
-    char pad[0x34];
+    char pad[52];
     int n;
 } ML_9c20;
 extern ML_9c20 veldin2_cutscene_state_r2 __asm__("D_L18_0016D2E0");
@@ -570,7 +570,7 @@ void draw_moby_two_tint_glow_quads(struct Moby *m) {
         deplanetizer_glow_local_offset_x = 0;
         deplanetizer_glow_local_offset_y = 0;
     }
-    pk.b = GetEffectTex_v(0xB);
+    pk.b = GetEffectTex_v(11);
     pk.c = 0x0000FF9000000260ULL;
     pk.d = 0x8000000048ULL;
     pk.a = 0;
@@ -639,7 +639,7 @@ void draw_moby_three_scaled_two_tint_quads(struct Moby *m) {
     int i = 0;
     int color;
 
-    pk.b = GetEffectTex_v(0xB);
+    pk.b = GetEffectTex_v(11);
     pk.c = 0x0000FF9000000260ULL;
     pk.d = 0x8000000048ULL;
     pk.a = 0;
@@ -743,13 +743,13 @@ void spawn_deplanetizer_gun_trail_effects(void *a, void *b, void *c, float f0, f
             *(short *)(m + 0xA) = scale_ticks(15);
             m[9] = truncate_float_to_s32_r(4.0f) + 0x40;
             *(int *)(p + 4) = 2;
-            p[0xA] = 0x7F;
+            p[0xA] = 127;
             p[0xB] = m[0xA];
         }
     }
     x = 16;
     k2 = 2;
-    k7f = 0x7F;
+    k7f = 127;
     i = 2;
     do {
         int y = x;
@@ -759,7 +759,7 @@ void spawn_deplanetizer_gun_trail_effects(void *a, void *b, void *c, float f0, f
         if (m) {
             m[9] = truncate_float_to_s32_r(4.0f) + 0x40;
             *(short *)(m + 0xA) = scale_ticks(4);
-            m[8] = random_integer_below(0xFF);
+            m[8] = random_integer_below(255);
             *(int *)(p + 4) = k2;
             p[0xA] = k7f;
             p[0xB] = m[0xA];
@@ -810,7 +810,7 @@ void child_carrier_update(char *moby) {
             break;
     }
     if (((Moby *)moby)->command != 0 && data->has_child_class != 0 && *(int *)&data->child == 0) {
-        char *c = CreateMoby(0x764);
+        char *c = CreateMoby(1892);
         data->child = c;
         if (c != 0) {
             ((struct Moby *)c)->draw_dist = *(unsigned short *)&((Moby *)moby)->draw_dist;
@@ -839,20 +839,20 @@ void set_group_child_carrier_byte_bc(int idx, int value) {
         unsigned short *p = table;
         do {
             struct Moby *moby = (struct Moby *)((unsigned char *)(((p[0] & 0x7FFF) << 8) + (int)veldin2_moby_table_m));
-            if (moby->oclass == 0x630) {
+            if (moby->oclass == 1584) {
                 moby->command = value;
             }
         } while ((short)*p++ >= 0);
     }
 }
 typedef struct {
-    char pad0[0x84];
+    char pad0[132];
     void *child;
 } Level18VendorData;
 
 /* Remove a vendor moby and any child it owns. */
 void remove_child_carrier_and_child(Moby *moby) {
-    if (moby->oclass == 0x630) {
+    if (moby->oclass == 1584) {
         void *child = ((Level18VendorData *)moby->pvars)->child;
         if (child != 0) {
             DeleteMoby(child);
@@ -867,7 +867,7 @@ extern float cutscene_joint_trail_first_spawn_particle_value_gp
 extern float cutscene_joint_trail_second_spawn_particle_value_gp
     SDATA(cutscene_joint_trail_second_spawn_particle_value_gp);
 typedef struct {
-    char pad[0x30];
+    char pad[48];
     unsigned int n;
     char pad2[0x178 - 0x34];
     char *arr[5];
@@ -875,9 +875,9 @@ typedef struct {
 /* KEPT: the views place n at 0x30 and 0x34: this record is not understood yet. */
 extern ML veldin2_cutscene_state;
 typedef struct {
-    char pad[0x20];
+    char pad[32];
     unsigned char state;
-    char pad2[0xF];
+    char pad2[15];
     unsigned char v;
 } M2;
 
@@ -890,7 +890,7 @@ void cutscene_joint_trail_update(M2 *m) {
     char *p;
     switch (m->state) {
         case 0:
-            m->v = 0xFF;
+            m->v = 255;
             m->state = 1;
             break;
         case 1:
@@ -951,9 +951,9 @@ void gadgebot_1906_update(unsigned char *m) {
             e->unk_5C = 1;
             e->unk_30 = 0.5f;
             e->phase = random_angle_radians();
-            ((Moby *)m)->update_dist = 0xFF;
+            ((Moby *)m)->update_dist = 255;
             h = ((Moby *)m)->flags;
-            ((Moby *)m)->draw_dist = 0xFF;
+            ((Moby *)m)->draw_dist = 255;
             h |= 1;
             ((Moby *)m)->visible = 0;
             h &= 0xEFFF;
@@ -1069,13 +1069,13 @@ void gadgebot_1906_update(unsigned char *m) {
     }
 }
 typedef struct {
-    char pad0[0x20];
+    char pad0[32];
     float health;
-    char pad24[0x3C];
-    char anim[0x7];
+    char pad24[60];
+    char anim[7];
     unsigned char anim_flags;
     char pad68[8];
-    char fall[0x10];
+    char fall[16];
     float unk80;
     float unk84;
     float unk88;
@@ -1083,20 +1083,20 @@ typedef struct {
     int unk90;
     int unk94;
     float unk98;
-    char pad9C[0x11];
+    char pad9C[17];
     unsigned char unkAD;
-    char padAE[0xE];
+    char padAE[14];
     float unkBC;
     float unkC0;
     float unkC4;
-    char padC8[0xB8];
+    char padC8[184];
     u128 target;
-    char pad190[0x30];
+    char pad190[48];
     void *target_moby;
     int target_mode;
-    char pad1C8[0x18];
+    char pad1C8[24];
     int path;
-    char pad1E4[0x14];
+    char pad1E4[20];
     float spin;
 } SentryVars_5C0;
 
@@ -1156,7 +1156,7 @@ void update_gadgebot_damage_target_and_glow(void *m_) {
         moby->state = 6;
     }
     moby->scale = moby->pclass->scale * F(gadgebot_scale);
-    if (hero.state.current == 0x72 || veldin2_cinematic_mode == 2) {
+    if (hero.state.current == 114 || veldin2_cinematic_mode == 2) {
         if (moby->state != 7) {
             moby->state = 8;
             if (moby->prev_seq != 0) {
@@ -1206,7 +1206,7 @@ void update_gadgebot_damage_target_and_glow(void *m_) {
             }
         }
     }
-    moby->hit_slot = 0xFF;
+    moby->hit_slot = 255;
     StepColorFade(moby, sentry_vars->anim);
     fall_setup_value_or_path_slot_address = (int)&veldin2_paths[sentry_vars->path];
     reaction_value_or_path_address = *(int *)fall_setup_value_or_path_slot_address;
@@ -1257,9 +1257,9 @@ float move_gadgebot_toward_target(char *self, float *src) {
 extern int veldin2_moby_groups_r[] __asm__("D_L18_001AC540");
 extern struct Moby *veldin2_moby_table MACRO_ADDR;
 typedef struct {
-    u8 pad0[0x1D0];
+    u8 pad0[464];
     f32 velocity[4]; /* 0x1D0: launch direction scaled to speed; [2] replaced by the arc speed */
-    u8 pad1E0[0xC];
+    u8 pad1E0[12];
     f32 spin; /* 0x1EC: random 15..45 degrees, in radians */
     u8 pad1F0[4];
     f32 unk1F4; /* 0x1F4: set to 1.0 on launch */
@@ -1399,7 +1399,7 @@ void draw_group_gadgebot_1906_joint_glows(unsigned char *moby) {
         while (1) {
             unsigned char *obj = veldin2_moby_table_m + ((p[0] & 0x7FFF) << 8);
             unsigned short *next = p + 1;
-            if (*(short *)(obj + 0xA6) == 0x772 && obj[0x20] != 0 && obj[0x20] < 6) {
+            if (*(short *)(obj + 0xA6) == 1906 && obj[0x20] != 0 && obj[0x20] < 6) {
                 int i;
                 int col = (*(int *)(obj + 0x90) & 0xFFFFFF) + (gadgebot_joint_glow_alpha_gp << 24);
                 float v[4];
@@ -1432,7 +1432,7 @@ int gadgebot_1906_hit_check(char *a, void *pos, void *target, float h) {
 /* Puts a moby into the inactive state (8). */
 void hide_moby_and_clear_collision(unsigned char *arg) {
     u16 flags;
-    ((struct Moby *)arg)->state = 0x8;
+    ((struct Moby *)arg)->state = 8;
     if (((struct Moby *)arg)->prev_seq != 0) {
         MobyBlendAnimation(arg, 0, 0, scale_ticks(10));
     }

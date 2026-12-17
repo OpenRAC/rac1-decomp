@@ -37,18 +37,18 @@ void jet_fighter_update(Moby *moby) {
                     build_spherical_offset(v, d->f64, d->v30[2], -d->v30[1]);
                     g->t = 0.0f;
                     moby->state = 7;
-                    d->t62 = 0xB4;
+                    d->t62 = 180;
                     g->f88 = g->f88 + 0.2f;
                     g->p2080->motion.rot.i[2] = 0;
                     Hero_TrySetMoveStateL11(HERO_STATE_IDLE, 1);
                     g->cur = 0;
                     g->id = -1;
-                    spawn_explosion_v(moby, v, 0, 0.0f, 0.0f, 0xA, 3, 0x10, 4.0f, 2.0f, 9.0f, -1, 1.0f, 15.0f, 1, 1, -1,
+                    spawn_explosion_v(moby, v, 0, 0.0f, 0.0f, 10, 3, 16, 4.0f, 2.0f, 9.0f, -1, 1.0f, 15.0f, 1, 1, -1,
                                       0);
                 }
             }
         }
-        moby->hit_slot = 0xFF;
+        moby->hit_slot = 255;
         {
             Glob *g = (Glob *)g_hero;
             if (g->cur == (int)moby) {
@@ -81,7 +81,7 @@ void jet_fighter_update(Moby *moby) {
                 d->tF8 = 1;
                 d->hE8 = 1;
                 d->f130 = 0.0f;
-                if (moby->mission != 0xFF && saved_mission_state[g_current_level_index][moby->mission] == 0xFF) {
+                if (moby->mission != 255 && saved_mission_state[g_current_level_index][moby->mission] == 255) {
                     moby->state = 9;
                     *(int *)&moby->collision = 0;
                     moby->flags |= 1;
@@ -101,7 +101,7 @@ void jet_fighter_update(Moby *moby) {
                         statistics = (HelpTab *)help_records;
                         elapsed -= statistics->r[0x3C].best * period;
                         if (elapsed > (int)((float)scale_ticks(18) * 60.0f) || statistics->r[0x3C].best * period == 0) {
-                            help_request(0x2AFA, 0x3C);
+                            help_request(0x2AFA, 60);
                         } else if (scale_ticks(gameplay_event_frame_count) / 600 > statistics->r[0x3C].best) {
                             statistics->r[0x3C].best = scale_ticks(gameplay_event_frame_count) / 600;
                         }
@@ -125,16 +125,16 @@ void jet_fighter_update(Moby *moby) {
                 f = d->f130;
                 pokitaru_fade_level = f;
                 if (f == 1.0f) {
-                    Hero_TrySetMoveStateL11(0x32, 1);
+                    Hero_TrySetMoveStateL11(50, 1);
                     moby->pos.z = moby->pos.z + 30.0f;
                     request_music_track(2, 6);
                     clear_u64_value(d->v30);
                     clear_u64_value(d->v20);
                     d->v20[2] = moby->rot.z;
                     d->v30[2] = d->v20[2];
-                    d->t114 = scale_ticks(0x708);
+                    d->t114 = scale_ticks(1800);
                     if (*(unsigned short *)(help_stats_base + 0x5F5) == 0) {
-                        help_request(0x2AFC, 0x55);
+                        help_request(0x2AFC, 85);
                     }
                     moby->state = 4;
                     {
@@ -147,7 +147,7 @@ void jet_fighter_update(Moby *moby) {
                         g->n8 = ship_max_missiles;
                         g->t = ship_start_hp;
                         d->iF0 = 0;
-                        d->iF4 = 0xFF;
+                        d->iF4 = 255;
                         g->f1600 = ship_max_hp;
                         g->f1604 = 100.0f;
                         g->n9 = 3;
@@ -163,8 +163,8 @@ void jet_fighter_update(Moby *moby) {
                         d->i80 = 0;
                         d->iD4 = 0;
                         d->iD8 = 0;
-                        moby->draw_dist = 0xFF;
-                        moby->update_dist = 0xFF;
+                        moby->draw_dist = 255;
+                        moby->update_dist = 255;
                         d->fB4 = D_E1_L11_00161FA4 * ship_camera_offset_scale;
                         d->fBC = D_E1_L11_00161FA8 * ship_camera_offset_scale;
                         d->iB8 = 0;
@@ -186,7 +186,7 @@ void jet_fighter_update(Moby *moby) {
                 n = count_listed_blarg_ships_in_state_5(d->i10C);
                 if (d->hEA != 0 && n < 5 - d->hE8 && fast_dec_timer(&d->t114) != 0 &&
                     activate_listed_blarg_ship(d->i10C) != 0) {
-                    d->t114 = scale_ticks(0xF0);
+                    d->t114 = scale_ticks(240);
                 }
                 if (d->hE8 <= 0) {
                     d->tF8 = ship_mission_end_ticks;
@@ -216,14 +216,14 @@ void jet_fighter_update(Moby *moby) {
                 e = path_points_14b0 + d->iFC * 128;
                 set_race_camera(e + 0x30, e + 0x70, 0, 1);
                 if (d->h12C != -1) {
-                    char *e = voice_pool + d->h12C * 0x70;
+                    char *e = voice_pool + d->h12C * 112;
                     if (*(void **)(e + 0x88) == moby && *(unsigned char *)(e + 0x74) != 0) {
                         Sound_StopSlot(d->h12C);
                     }
                 }
                 d->h12C = -1;
                 if (d->h12E != -1) {
-                    char *e = voice_pool + d->h12E * 0x70;
+                    char *e = voice_pool + d->h12E * 112;
                     if (*(void **)(e + 0x88) == moby && *(unsigned char *)(e + 0x74) != 0) {
                         Sound_StopSlot(d->h12E);
                     }
@@ -277,7 +277,7 @@ void jet_fighter_update(Moby *moby) {
                             e = path_points_14b0 + d->iFC * 128;
                             set_race_camera(e + 0x30, e + 0x70, 0, 1);
                         }
-                        if (moby->mission != 0xFF) {
+                        if (moby->mission != 255) {
                             jet_clear_persistent(moby->mission);
                         }
                         moby->state = 9;
@@ -319,7 +319,7 @@ void jet_fighter_update(Moby *moby) {
             }
         } else {
             if (d->h12C != -1) {
-                char *e = voice_pool + d->h12C * 0x70;
+                char *e = voice_pool + d->h12C * 112;
                 if (*(void **)(e + 0x88) == moby && *(unsigned char *)(e + 0x74) != 0) {
                     Sound_StopSlot(d->h12C);
                 }

@@ -26,12 +26,12 @@ void create_spark_particle(int owner, float *pos, int snd, unsigned char arg, un
         if (p != 0) {
             u = (unsigned char *)p->data;
             qcopy(&p->pos, tmp);
-            if (mode == 0xFF) {
+            if (mode == 255) {
                 p->unk_09 = ((arg >> 5) << 4) + truncate_float_to_s32(4.0f);
                 if (arg & 1)
                     p->blend = 0x48;
                 else
-                    p->blend = 0x44;
+                    p->blend = 68;
             } else {
                 p->unk_09 = arg;
                 p->blend = mode;
@@ -59,15 +59,15 @@ extern char *pool_bubble_texture_table;
 
 /* Spawns a particle at a, with a random tint, offset b and scale f. */
 unsigned char *pool_bubble(void *a, void *b, float f) {
-    unsigned char *r = create_part(0x38);
+    unsigned char *r = create_part(56);
     int c, m;
     if (r != 0) {
         qcopy(&((struct PartBase *)r)->pos, a);
-        c = random_integer_below(0x10) * 2 + 0x60;
+        c = random_integer_below(16) * 2 + 0x60;
         m = (c << 8) | 0x40000000;
         ((struct PartBase *)r)->color = (c << 16) | m | c;
         ((struct PartBase *)r)->unk_09 = truncate_float_to_s32(4.0f) + 0x20;
-        ((struct PartBase *)r)->blend = 0x48;
+        ((struct PartBase *)r)->blend = 72;
         ((struct PartBase *)r)->unk_01 = 0;
         ((struct PartBase *)r)->texture = *(unsigned char *)pool_bubble_texture_table;
         ((struct PartBase *)r)->size = f;
@@ -80,19 +80,19 @@ extern char *pool_bubbles_texture_table;
 
 // Spawns a particle at a with offset b, a random tint and scale f, with extra parameter g at +0x34.
 unsigned char *pool_bubbles(void *a, void *b, float f, float g) {
-    unsigned char *r = create_part(0x39);
+    unsigned char *r = create_part(57);
     char *q;
     int c;
     if (r != 0) {
         qcopy(&((struct PartBase *)r)->pos, a);
         q = (unsigned char *)((struct PartBase *)r)->data;
-        c = random_integer_below(0x10);
+        c = random_integer_below(16);
         ((struct PartBase *)r)->color = (c << 25) | 0x808080;
         ((struct PartBase *)r)->unk_09 = truncate_float_to_s32(12.0f) + 0x20;
-        ((struct PartBase *)r)->blend = 0x48;
+        ((struct PartBase *)r)->blend = 72;
         ((struct PartBase *)r)->unk_01 = 1;
         ((struct PartBase *)r)->texture = *(unsigned char *)pool_bubbles_texture_table;
-        ((struct PartBase *)r)->timer = 0x80;
+        ((struct PartBase *)r)->timer = 128;
         ((struct PartBase *)r)->size = f * 210000.0f;
         qcopy(q, b);
         *(float *)(q + 0x10) = random_float_between(0.0f, 256.0f);

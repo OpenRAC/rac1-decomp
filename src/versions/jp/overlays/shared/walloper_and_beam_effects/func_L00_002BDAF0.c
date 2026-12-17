@@ -69,10 +69,10 @@ void morphoray_update(Moby *m) {
         hit = select_morphoray_target_and_adjust_aim_r(m, &v[0], &p->yaw, &p->pitch);
         fast_dec_timer(&p->delay);
         if (p->target != 0) {
-            if (p->target->state == 0xFE) {
+            if (p->target->state == 254) {
                 p->target = 0;
                 p->delay = 0;
-            } else if (p->target->state == 0xFD) {
+            } else if (p->target->state == 253) {
                 p->target = 0;
                 p->delay = 0;
             }
@@ -160,8 +160,8 @@ void morphoray_update(Moby *m) {
         }
         if (morphoray_beam_voice_r >= 0) {
             if (morphoray_beam_voice_r != -1 &&
-                ((VoicePoolRow *)(voice_pool_r + morphoray_beam_voice_r * 0x70))->owner == m &&
-                ((VoicePoolRow *)(voice_pool_r + morphoray_beam_voice_r * 0x70))->state != 0) {
+                ((VoicePoolRow *)(voice_pool_r + morphoray_beam_voice_r * 112))->owner == m &&
+                ((VoicePoolRow *)(voice_pool_r + morphoray_beam_voice_r * 112))->state != 0) {
                 Sound_StopSlot(morphoray_beam_voice_r);
             }
             morphoray_beam_voice_r = -1;

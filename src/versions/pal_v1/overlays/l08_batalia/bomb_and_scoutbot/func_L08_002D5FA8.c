@@ -22,7 +22,7 @@ void update_bomber_tank_damage_and_aim(Moby *m) {
     t = select_candidate_by_max_float_2c(t, u, c, 0);
     if (t != 0 && t->moby != 0) {
         short h = t->moby->oclass;
-        if (h == 0x1A9 || h == 0x47)
+        if (h == 425 || h == 71)
             t = 0;
     }
     damage_2D5FA8(m, t, &d->health, 0, &hit, &damage, 0, 4);
@@ -33,39 +33,39 @@ void update_bomber_tank_damage_and_aim(Moby *m) {
             event_2D5FA8(4, 0, m);
         if (d->health > 0.0f) {
             if (damage < 4.0f) {
-                d->tint = 0x78;
+                d->tint = 120;
                 if ((unsigned short)(t->moby->oclass - 0xB0) < 2) {
-                    d->timer = scale_ticks(0x3C);
+                    d->timer = scale_ticks(60);
                 } else {
-                    d->timer = scale_ticks(0x1E);
+                    d->timer = scale_ticks(30);
                 }
             } else if (damage < 6.0f) {
-                d->tint = 0xC8;
-                d->timer = scale_ticks(0x1E);
+                d->tint = 200;
+                d->timer = scale_ticks(30);
             } else {
-                d->tint = 0xE6;
-                d->timer = scale_ticks(0x1E);
+                d->tint = 230;
+                d->timer = scale_ticks(30);
             }
-            if (m->state == 0xC && m->prev_seq != 1) {
+            if (m->state == 12 && m->prev_seq != 1) {
                 animate_2D5FA8(m, 1, 0, 0);
             }
         } else {
-            int dead = 0x63;
+            int dead = 99;
             if (m->state != dead) {
                 qcopy(vec, &m->pos);
                 vec[2] += 3.0f;
-                d->tint = 0xFA;
+                d->tint = 250;
                 clear_u64_value(d->f120);
                 burst_2D5FA8(m, d->f40, vec, 0.0f, 0.0f, 20, 8, 20, 4.0f, 2.0f, 9.0f, 1.0f, -1, 15.0f, 1, one, -1, 0);
-                spawn_2D5FA8(m, 0x6C0, (float *)&m->pos, (float *)&m->rot, 0, 0, 0.0f, batalia_zero_vec_r2,
+                spawn_2D5FA8(m, 1728, (float *)&m->pos, (float *)&m->rot, 0, 0, 0.0f, batalia_zero_vec_r2,
                              batalia_zero_vec_r2, batalia_zero_vec_r2);
-                spawn_2D5FA8(m, 0x6C1, (float *)&m->pos, (float *)&m->rot, 0, 0, 0.0f, batalia_zero_vec_r2,
+                spawn_2D5FA8(m, 1729, (float *)&m->pos, (float *)&m->rot, 0, 0, 0.0f, batalia_zero_vec_r2,
                              batalia_zero_vec_r2, batalia_zero_vec_r2);
-                spawn_2D5FA8(m, 0x6C2, (float *)&m->pos, (float *)&m->rot, 0, 0, 0.0f, batalia_zero_vec_r2,
+                spawn_2D5FA8(m, 1730, (float *)&m->pos, (float *)&m->rot, 0, 0, 0.0f, batalia_zero_vec_r2,
                              batalia_zero_vec_r2, batalia_zero_vec_r2);
-                spawn_2D5FA8(m, 0x6C3, (float *)&m->pos, (float *)&m->rot, 0, 0, 0.0f, batalia_zero_vec_r2,
+                spawn_2D5FA8(m, 1731, (float *)&m->pos, (float *)&m->rot, 0, 0, 0.0f, batalia_zero_vec_r2,
                              batalia_zero_vec_r2, batalia_zero_vec_r2);
-                spawn_2D5FA8(m, 0x6C4, (float *)&m->pos, (float *)&m->rot, 0, 0, 0.0f, batalia_zero_vec_r2,
+                spawn_2D5FA8(m, 1732, (float *)&m->pos, (float *)&m->rot, 0, 0, 0.0f, batalia_zero_vec_r2,
                              batalia_zero_vec_r2, batalia_zero_vec_r2);
                 if (m->prev_seq != one)
                     animate_2D5FA8(m, 1, 0, 3);
@@ -75,7 +75,7 @@ void update_bomber_tank_damage_and_aim(Moby *m) {
             } else {
                 if (g_current_level_index_r == LEVEL_BATALIA) {
                     int k = d->part_id;
-                    if (k != 0 && t != 0 && t->moby != 0 && t->moby->oclass == 0x661) {
+                    if (k != 0 && t != 0 && t->moby != 0 && t->moby->oclass == 1633) {
                         if (k == one)
                             bomber_tank_part1_destroyed_r = one;
                         if (k == 2)
@@ -99,15 +99,15 @@ void update_bomber_tank_damage_and_aim(Moby *m) {
                 SetDeathBits(m, 0, -1);
                 event_2D5FA8(2, 0, m);
                 burst_2D5FA8(m, d->f40, vec, 0.0f, 0.0f, 20, 8, 20, 4.0f, 2.0f, 9.0f, 1.0f, -1, 15.0f, 1, 1, -1, 0);
-                spawn_2D5FA8(m, 0x6FE, (float *)&m->pos, (float *)&m->rot, 0, 0, 0.0f, batalia_zero_vec_r2,
+                spawn_2D5FA8(m, 1790, (float *)&m->pos, (float *)&m->rot, 0, 0, 0.0f, batalia_zero_vec_r2,
                              batalia_zero_vec_r2, batalia_zero_vec_r2);
-                spawn_2D5FA8(m, 0x6FE, (float *)&m->pos, (float *)&m->rot, 0, 0, 0.0f, batalia_zero_vec_r2,
+                spawn_2D5FA8(m, 1790, (float *)&m->pos, (float *)&m->rot, 0, 0, 0.0f, batalia_zero_vec_r2,
                              batalia_zero_vec_r2, batalia_zero_vec_r2);
-                spawn_2D5FA8(m, 0x6FF, (float *)&m->pos, (float *)&m->rot, 0, 0, 0.0f, batalia_zero_vec_r2,
+                spawn_2D5FA8(m, 1791, (float *)&m->pos, (float *)&m->rot, 0, 0, 0.0f, batalia_zero_vec_r2,
                              batalia_zero_vec_r2, batalia_zero_vec_r2);
-                spawn_2D5FA8(m, 0x6FF, (float *)&m->pos, (float *)&m->rot, 0, 0, 0.0f, batalia_zero_vec_r2,
+                spawn_2D5FA8(m, 1791, (float *)&m->pos, (float *)&m->rot, 0, 0, 0.0f, batalia_zero_vec_r2,
                              batalia_zero_vec_r2, batalia_zero_vec_r2);
-                spawn_2D5FA8(m, 0x6FF, (float *)&m->pos, (float *)&m->rot, 0, 0, 0.0f, batalia_zero_vec_r2,
+                spawn_2D5FA8(m, 1791, (float *)&m->pos, (float *)&m->rot, 0, 0, 0.0f, batalia_zero_vec_r2,
                              batalia_zero_vec_r2, batalia_zero_vec_r2);
                 if (d->partA != 0)
                     delete_2D5FA8(d->partA);
@@ -120,11 +120,11 @@ void update_bomber_tank_damage_and_aim(Moby *m) {
         effects_start_2D5FA8(m, &d->anim0);
     }
 
-    m->hit_slot = 0xFF;
+    m->hit_slot = 255;
     if (d->partA != 0)
-        d->partA->hit_slot = 0xFF;
+        d->partA->hit_slot = 255;
     if (d->partB != 0)
-        d->partB->hit_slot = 0xFF;
+        d->partB->hit_slot = 255;
 
     follow_2D5FA8(100.0f, m, d->target, 0, 0, batalia_path_table_r[d->path]->list,
                   batalia_path_table_r[d->path]->count);

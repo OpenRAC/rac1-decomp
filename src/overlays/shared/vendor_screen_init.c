@@ -21,7 +21,7 @@ extern char cd_read_state[];
 extern Hero g_hero;
 
 typedef struct {
-    char p0[0x10];
+    char p0[16];
     int f10;
     char p14[0x4C - 0x14];
 } R_2afd00;
@@ -51,7 +51,7 @@ void initialize_vendor_screen(char *m, int lvl) {
     char *qq;
     int n;
     int r;
-    snd_PauseAllSoundsInGroup(0x1D);
+    snd_PauseAllSoundsInGroup(29);
     music_Pause(0);
     snd_FlushSoundCommands();
     novalis_skip_frame = 1;
@@ -73,8 +73,8 @@ void initialize_vendor_screen(char *m, int lvl) {
     clear_u64_value(s + 0xB0);
     *(float *)(s + 0xB8) = FastAddRots(*(float *)(m + 0x48), -1.5707964f);
     euler_rotation_basis(s + 0x80, s + 0xB0);
-    FastMemSet(c, 0, 0x1C0);
-    FastMemSet(novalis_hero_scale_manipulator, 0, 0x40);
+    FastMemSet(c, 0, 448);
+    FastMemSet(novalis_hero_scale_manipulator, 0, 64);
     select_level_vu_chain();
     n = relocated_address_base + (int)0xFFFC0000;
     *(int *)(c + 0x58) = vendor_relocation_offsets[1] + n;

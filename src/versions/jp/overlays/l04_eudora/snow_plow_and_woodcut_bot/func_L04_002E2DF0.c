@@ -29,10 +29,10 @@ void suck_cannon_update(Moby *moby) {
             if (eudora_game_mode_r == 2)
                 break;
             if (!*(gHaveHeliPack_r + 7))
-                queue_dialogue_message(0xFA7, -1);
+                queue_dialogue_message(4007, -1);
             else
                 queue_dialogue_message(0x5436, -1);
-            dialogue_message_duration_frames_r = 0xB4;
+            dialogue_message_duration_frames_r = 180;
             grant_inventory_item(9, 1);
             if (vars->exitMoby != -1) {
                 exit = &portal_mobys_002E2DF0[vars->exitMoby];

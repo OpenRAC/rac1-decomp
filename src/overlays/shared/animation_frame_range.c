@@ -12,7 +12,7 @@ extern MobyClass *eudora_moby_class_headers[];
 float animation_start(int a, unsigned int b) {
     MobyClass *cls;
     AnimSeq *seq;
-    if (b >= 0xFF)
+    if (b >= 255)
         return 0.0f;
     cls = eudora_moby_class_headers[a];
     seq = cls->seqs[b];
@@ -22,7 +22,7 @@ float animation_start(int a, unsigned int b) {
 float animation_end(int a, unsigned int b) {
     MobyClass *cls;
     AnimSeq *seq;
-    if (b >= 0xFF)
+    if (b >= 255)
         return 0.0f;
     cls = eudora_moby_class_headers[a];
     seq = cls->seqs[b];

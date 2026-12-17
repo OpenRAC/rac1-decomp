@@ -9,13 +9,13 @@ extern int truncate_float_to_s32(float);
 
 // Spawns a particle (type 0x31) with given vectors, colour source and flags.
 void create_type_31_part(int a, int *b, int *c, float *d, int e) {
-    unsigned char *p = create_part(0x31);
+    unsigned char *p = create_part(49);
     if (p != 0) {
         float *q;
         ((struct PartBase *)p)->color = 0x7FFFFFFF;
         *(int *)&((struct PartBase *)p)->size = 0xFFFFFFF;
         ((struct PartBase *)p)->unk_09 = truncate_float_to_s32(2.0f) + 0x70;
-        ((struct PartBase *)p)->blend = 0x44;
+        ((struct PartBase *)p)->blend = 68;
         q = (float *)(p + 0x30);
         ((struct PartBase *)p)->unk_01 = 2;
         qcopy(&((struct PartBase *)p)->pos, c);

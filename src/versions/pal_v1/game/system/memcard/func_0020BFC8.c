@@ -45,7 +45,7 @@ int memcard_Save(int slot, int flags) {
         *(int *)(q + *(int *)(q + 0x14) * 0x1C + 0x24) = gBolts;
         *(int *)(q + *(int *)(q + 0x14) * 0x1C + 0x20) = g_current_level_index_m;
         *(int *)(q + *(int *)(q + 0x14) * 0x1C + 0x2C) = game_clock_ticks;
-        memcpy(names + *(int *)(q + 0x14) * 0x1C, save_clock_time, 8);
+        memcpy(names + *(int *)(q + 0x14) * 28, save_clock_time, 8);
         *(int *)(q + *(int *)(q + 0x14) * 0x1C + 0x28) = D_0015EF20;
         memcard_PrepData(memcard_game_data_buffer, 0, mc_gamedata);
         memcard_PrepData(D_E1_001506D0, ((struct MemoryCardState *)q)->xC8, mc_leveldata);
@@ -54,12 +54,12 @@ int memcard_Save(int slot, int flags) {
             g_current_level_index_m = ((struct MemoryCardState *)q)->xC8;
         }
         if (((struct MemoryCardState *)q)->state < 0) {
-            ((struct MemoryCardState *)q)->state = 0xF;
+            ((struct MemoryCardState *)q)->state = 15;
             ((struct MemoryCardState *)q)->sub = ((struct MemoryCardState *)q)->cmd;
         }
     }
 done: {
     struct MemoryCardState *r = (struct MemoryCardState *)memory_card_state;
-    return r->state == 0xF;
+    return r->state == 15;
 }
 }

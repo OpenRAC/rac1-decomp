@@ -20,7 +20,7 @@ int find_nearest_point_index_xy(char *a, char *b, int n) {
     int i;
     float m = 32767.0f;
     for (i = 0; i < n; i++) {
-        float d = vec_distance_xy(a + 0x10, b + i * 0x10);
+        float d = vec_distance_xy(a + 0x10, b + i * 16);
         if (d < m) {
             m = d;
             best = i;
@@ -52,11 +52,11 @@ typedef struct {
     float scale[8];
 } Steer;
 typedef struct {
-    char pad0[0x1C];
+    char pad0[28];
     int hit;
     char pad20[8];
     float z;
-    char pad2C[0x14];
+    char pad2C[20];
     Vec4A normal;
 } Coll;
 

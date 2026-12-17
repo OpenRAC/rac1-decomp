@@ -32,7 +32,7 @@ s32 saving_data_menu2(MenuScreen *w) {
     w->data.save.step = 2;
 
     if (menu_system_pv.card_op_pending != 0) {
-        if (memory_card_state_pv.state >= 3 || memory_card_state_pv.err >= 0 || menu_system_pv.ticks < 0xB) {
+        if (memory_card_state_pv.state >= 3 || memory_card_state_pv.err >= 0 || menu_system_pv.ticks < 11) {
             return 0;
         }
         menu_system_pv.card_op_pending = 0;
@@ -74,11 +74,11 @@ s32 saving_data_menu2(MenuScreen *w) {
             return -1;
         }
     }
-    if (mode_freeze_state != 0x10 && mode_freeze_state != 1) {
+    if (mode_freeze_state != 16 && mode_freeze_state != 1) {
         menu_system_pv.next = menu_system_pv.current->back;
         return 0;
     }
-    if (memory_card_state_pv.state >= 3 || memory_card_state_pv.err >= 0 || menu_system_pv.ticks < 0xB ||
+    if (memory_card_state_pv.state >= 3 || memory_card_state_pv.err >= 0 || menu_system_pv.ticks < 11 ||
         memory_card_state_pv.card[0].type != 2) {
         return 0;
     }
@@ -133,7 +133,7 @@ s32 saving_data_menu2(MenuScreen *w) {
     }
 moved:
     if (w->data.save.slot != old) {
-        Moby_PlaySound(1, 0x11, w->moby);
+        Moby_PlaySound(1, 17, w->moby);
     }
 out:
     return 0;

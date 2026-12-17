@@ -99,7 +99,7 @@ struct LevelSkyEffectData {
     s16 relocation_state;
     u8 pad_6[2];
     s16 effect_count;
-    u8 pad_A[0x12];
+    u8 pad_A[18];
     struct SkyEffect *effects;
 };
 union SkyEffectColorOrAngles {
@@ -161,11 +161,11 @@ void SkyLevelGeneric___maybe(void) {
             effect_flags = 0x48;
             base_color = 0x30505050;
             effect = &level_sky_effect_data_r2->effects[initialization_index];
-            if (initialization_index >= 0xF6) {
+            if (initialization_index >= 246) {
                 effect->randomize_color = 0;
                 angles = &effect->state.angles.azimuth;
-                effect->state.angles.azimuth = (s16)(func_001160D8() >> 0x10);
-                angles[1] = (s16)(func_001160D8() >> 0x10);
+                effect->state.angles.azimuth = (s16)(func_001160D8() >> 16);
+                angles[1] = (s16)(func_001160D8() >> 16);
                 /* Retail stores the float bits 0x3E23D70A. */
                 effect->size = 0.16f;
                 effect->flags = effect_flags;
@@ -177,7 +177,7 @@ void SkyLevelGeneric___maybe(void) {
                 effect->flags = effect_flags;
                 effect->state.angles.azimuth = color_delta;
                 effect->angle = random_angle_radians();
-                effect->size = IntToFloat(random_integer_below(0x18) + 0x20) * 0.00390625f;
+                effect->size = IntToFloat(random_integer_below(24) + 0x20) * 0.00390625f;
                 azimuth = FastAddRots(-3.0f, random_angle_radians() * 0.2f);
                 elevation = random_angle_radians();
                 elevation = elevation * 0.09f;
@@ -191,10 +191,10 @@ void SkyLevelGeneric___maybe(void) {
                 trig_product = trig_product * radius;
                 effect->position_y = trig_product;
                 effect->position_z = FastCos(elevation) * radius;
-                color_delta = random_integer_below(0x18);
-                alpha_delta = random_integer_below(0x20) << 0x18;
-                if ((func_001160D8() >> 0x10) & 1) {
-                    effect->state.base_color = alpha_delta + ((color_delta << 0x10) + base_color);
+                color_delta = random_integer_below(24);
+                alpha_delta = random_integer_below(32) << 24;
+                if ((func_001160D8() >> 16) & 1) {
+                    effect->state.base_color = alpha_delta + ((color_delta << 16) + base_color);
                 } else {
                     effect->state.base_color = (alpha_delta + ((color_delta << 8) + base_color)) | color_delta;
                 }
@@ -227,8 +227,8 @@ void SkyLevelGeneric___maybe(void) {
         } else {
             u32 color_value;
             u32 color_offset;
-            random_bits = func_001160D8() >> 0x10;
-            color_offset = ((random_bits & 0x1F00) << 0xA) + 0xFFDFDFE0;
+            random_bits = func_001160D8() >> 16;
+            color_offset = ((random_bits & 0x1F00) << 10) + 0xFFDFDFE0;
             color_value = effect->state.base_color + color_offset;
             color_value += (random_bits & 0x1F0) << 6;
             color_value += (random_bits & 0x1F) << 2;
@@ -236,7 +236,7 @@ void SkyLevelGeneric___maybe(void) {
         }
     }
     SkySpriteProc();
-    VU1_addGSregister_r(0x42, (0x8000ULL << 0x18) | 0x44);
+    VU1_addGSregister_r(0x42, (0x8000ULL << 24) | 0x44);
     SkyDrawShell(2);
     SkyDrawShell(3);
 }
@@ -247,7 +247,7 @@ struct SkyShellSet {
     s16 shell_count;
 };
 struct SkyTransform {
-    u8 pad[0x30];
+    u8 pad[48];
     u64 translation;
 };
 extern f32 D_00160504_2C5A0 SDATA(D_00160504);
@@ -307,7 +307,7 @@ void draw_sky_shells(void) {
             scale_vector(transform_row, transform_row, shell_scale);
             scale_vector(transform_row + 0x10, transform_row + 0x10, shell_scale);
             scale_vector(transform_row + 0x20, transform_row + 0x20, shell_scale);
-            transform_row += 0x30;
+            transform_row += 48;
             qcopy(transform_row, sky_shell_translation_r2);
             SkyDrawShell(shell_index);
             shell_index++;
@@ -336,7 +336,7 @@ typedef struct {
     short npages; /* 0xC: GIF pages */
     short unk_0E;
     SkyGifPage *pages; /* 0x10 */
-    char unk_14[0xC];
+    char unk_14[12];
     void *shells[1]; /* 0x20 */
 } SkyDef;
 extern SkyDef *level_sky_effect_data MACRO_ADDR;
@@ -356,7 +356,7 @@ void SetupSkyGifPaging(void) {
 
     p = g_render_packet_cursor;
     sky_gif_paging_tag = p;
-    p += 0x10;
+    p += 16;
     g_render_packet_cursor = p;
     noop_core_callback_secondary(sky_textures_label, 1);
     s = level_sky_effect_data;
@@ -458,7 +458,7 @@ struct SkyTile {
 };
 struct Shell {
     s32 count;
-    u8 pad4[0xC];
+    u8 pad4[12];
     struct SkyTile tiles[1];
 };
 extern s32 sky_tile_spr_buffers SDATA(sky_tile_spr_buffers);
@@ -545,7 +545,7 @@ struct SkyTile_2CC40 {
 };
 struct Shell_2CC40 {
     s32 count;
-    u8 pad4[0xC];
+    u8 pad4[12];
     struct SkyTile_2CC40 tiles[1];
 };
 extern s32 D_00160510_2CC40 SDATA(D_00160510);

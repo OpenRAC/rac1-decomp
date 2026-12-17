@@ -7,9 +7,9 @@
 extern Hero g_hero;
 
 typedef struct {
-    char pad[0x24];
+    char pad[36];
     int v;
-    char pad2[0x24];
+    char pad2[36];
 } Rec4C;
 
 extern Rec4C quartu_item_defs[];
@@ -26,7 +26,7 @@ int HelpL15_GetRecordValue(int a) {
     {
         struct Hero *g2 = &g_hero;
         if (g2->health.hp == 1) {
-            return 0x54;
+            return 84;
         }
         if (a == 0) {
             return 0;

@@ -13,6 +13,6 @@ void prepare_save_game(int arg0, int arg1) {
     b->cmd = 0;
     if (b->state < 0) {
         b->sub = 0;
-        b->state = 0x13;
+        b->state = 19;
     }
 }

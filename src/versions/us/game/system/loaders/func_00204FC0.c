@@ -36,7 +36,7 @@ void update_world_object_animation(void *arg0) {
         sp = (int *)((unsigned char *)sp + 0xC);
         endp = (int)rec + sp[0];
         sp = (int *)((unsigned char *)sp + 4);
-        if (g_game_mode == 6 && i == 0 && id == 0x215) {
+        if (g_game_mode == 6 && i == 0 && id == 533) {
             id = cutscene_moby_ids_by_content_variant[level_render_state.slot];
         }
         mob = render_sequence_t.slots[i];
@@ -46,9 +46,9 @@ void update_world_object_animation(void *arg0) {
             ((struct PartList *)mob->pclass)->used = idx + 1;
             mob->seq = idx;
             mob->prev_seq = idx;
-            mob->draw_dist = 0x1FF;
+            mob->draw_dist = 511;
             mob->flags |= 6;
-            mob->unk72 = 0xFF;
+            mob->unk72 = 255;
             mob->collision = 0;
             if (((struct ColorSrc *)g_hero.moby) == 0) {
                 mob->spawn_frame = 0x38383800000000;
@@ -56,7 +56,7 @@ void update_world_object_animation(void *arg0) {
                 mob->spawn_frame = ((struct ColorSrc *)g_hero.moby)->color;
             }
             if (((struct PartList *)mob->pclass)->flag) {
-                mob->unk73 = 0x18;
+                mob->unk73 = 24;
             }
             render_sequence_t.slots[i] = mob;
         }

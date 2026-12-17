@@ -25,9 +25,9 @@ void process_blarg_space_commando_hits(char *m) {
     *(int *)&dt = 0;
     t = MobyGetHitMessage(m, 0x330000, 0);
     r = ComputeHitResponse(m, t, d + 0x20, 0, &hit, &dt, 0, 4);
-    if (hit != 1 && (unsigned char)m[0x20] != 0x10) {
+    if (hit != 1 && (unsigned char)m[0x20] != 16) {
         if (g_current_level_index == LEVEL_ORXON && t != 0 && *(char **)(t + 0x20) != 0 &&
-            *(short *)(*(char **)(t + 0x20) + 0xA6) == 0x31A && gSkillPoints[0x11] == 0) {
+            *(short *)(*(char **)(t + 0x20) + 0xA6) == 794 && gSkillPoints[0x11] == 0) {
             gSkillPoints[0x11] = 1;
             allocate_voice_for_bank_entry(1, 0, 0);
             queue_dialogue_message(0x53D6, -1);
@@ -36,7 +36,7 @@ void process_blarg_space_commando_hits(char *m) {
         *(float *)(d + 0x20) = f;
         if (f <= 0.0f)
             r = 1;
-        *(int *)(d + 0x80) = 0x1F4;
+        *(int *)(d + 0x80) = 500;
         *(float *)(d + 0x88) = 0.5f;
         switch (r) {
             case 3:
@@ -50,9 +50,9 @@ void process_blarg_space_commando_hits(char *m) {
                 char *q;
                 int n;
                 float b, a;
-                m[0x20] = 0xF;
+                m[0x20] = 15;
                 q = d + 0x60;
-                n = scale_ticks(0x3C);
+                n = scale_ticks(60);
                 a = space_commando_hit_knockback_speed * g_frame_time;
                 b = space_commando_hit_knockback_lift * g_frame_time;
                 *(short *)(d + 0x26) = n;
@@ -61,14 +61,14 @@ void process_blarg_space_commando_hits(char *m) {
                 *(float *)(d + 0xB0) = 8.0f;
                 *(float *)(d + 0xB4) = 15.0f;
                 InitKnockback(m, q, fast_atan2(*(float *)(t + 0x10), *(float *)(t + 0x14)), 7, 1, 0);
-                *(unsigned char *)(d + 0x117) = 0xFA;
+                *(unsigned char *)(d + 0x117) = 250;
                 break;
             }
             case 1:
             case 2: {
                 char *q;
                 float a, b;
-                m[0x20] = 0x10;
+                m[0x20] = 16;
                 q = d + 0x60;
                 a = space_commando_death_knockback_speed * g_frame_time;
                 b = space_commando_death_knockback_lift * g_frame_time;
@@ -109,7 +109,7 @@ void process_blarg_space_commando_hits(char *m) {
                         *(float *)(p + 0x2C) = *(float *)(p + 0x2C) * 0.4f;
                     }
                 }
-                *(unsigned char *)(d + 0x117) = 0xFA;
+                *(unsigned char *)(d + 0x117) = 250;
                 SetDeathBits(m, 0, -1);
                 break;
             }
@@ -120,7 +120,7 @@ void process_blarg_space_commando_hits(char *m) {
         }
         RerollEffectCounter(m, (short *)(d + 0x110));
     }
-    *(unsigned char *)(m + 0xA4) = 0xFF;
+    *(unsigned char *)(m + 0xA4) = 255;
     StepColorFade(m, d + 0x110);
     if (*(int *)(d + 0x188) != 0) {
         *(float *)(d + 0x198) = space_commando_sight_range + 6.0f;

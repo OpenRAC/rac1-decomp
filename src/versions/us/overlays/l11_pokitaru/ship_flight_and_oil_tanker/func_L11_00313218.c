@@ -29,11 +29,11 @@ void draw_ship_hud(char *moby) {
     float q;
 
     VU1_addGSregister(0x42, 0x8000000044L);
-    DrawTexturedQuad(0x170, (s = g_screen_extent, *(int *)(s + 4)) - 0x90, 0x80, 0x80, 0, 0, 0x80, 0x80, 0x70808080,
-                     GetEffectTex_l(0x3C));
-    DrawTexturedQuad(0x170, *(int *)(s + 4) - 0x90, 0x80, 0x80, 0, 0, 0x80, 0x80, 0x70808080, GetEffectTex_l(0x3D));
+    DrawTexturedQuad(368, (s = g_screen_extent, *(int *)(s + 4)) - 0x90, 128, 128, 0, 0, 128, 128, 0x70808080,
+                     GetEffectTex_l(60));
+    DrawTexturedQuad(368, *(int *)(s + 4) - 0x90, 128, 128, 0, 0, 128, 128, 0x70808080, GetEffectTex_l(61));
     VU1_addGSregister(0x42, 0x8000000048L);
-    GetEffectTex(0x3E);
+    GetEffectTex(62);
     p = pokitaru_moby_groups[*(short *)(d + 0x108)];
     if (p != 0) {
         do {
@@ -48,35 +48,35 @@ void draw_ship_hud(char *moby) {
             }
         } while (*p++ >= 0);
     }
-    y = 0x40;
-    x = 0x18;
+    y = 64;
+    x = 24;
     base = g_hero;
     i = 0;
     if (base[0x15F7] != 0) {
         do {
             g = g_hero;
             if (i < g[0x15F6]) {
-                append_scaled_screen_triangle_strip(x, y, 0.5f, ship_hud_missile_pip, 0x19, 0xFFFFF3, 0x50008F00);
+                append_scaled_screen_triangle_strip(x, y, 0.5f, ship_hud_missile_pip, 25, 0xFFFFF3, 0x50008F00);
             } else {
-                append_scaled_screen_triangle_strip(x, y, 0.5f, ship_hud_missile_pip, 0x19, 0xFFFFF3, 0x20004F00);
+                append_scaled_screen_triangle_strip(x, y, 0.5f, ship_hud_missile_pip, 25, 0xFFFFF3, 0x20004F00);
             }
             n = g[0x15F7];
             if (i == n >> 1) {
-                y = 0x2E;
-                x += 0x1E;
+                y = 46;
+                x += 30;
             }
-            y += 0x12;
+            y += 18;
             i++;
         } while (i < n);
     }
     ex = *(int *)(d + 0xE0);
     ey = *(int *)(d + 0xE4);
-    tex = GetEffectTex(0x11);
-    append_rotated_sprite_quad(ex, ey, 40.0f, 40.0f, 0.0f, 0x3F, 0x3F, tex, 0xFFFFF3, 0xFF20FF20, 0, 0, 0.5f, 0.5f);
-    tex = GetEffectTex(0x12);
-    append_rotated_sprite_quad(ex, ey, 40.0f, 40.0f, 0.0f, 0x3F, 0x3F, tex, 0xFFFFF3, 0xFF20FF20, 0, 0, 0.5f, 0.5f);
+    tex = GetEffectTex(17);
+    append_rotated_sprite_quad(ex, ey, 40.0f, 40.0f, 0.0f, 63, 63, tex, 0xFFFFF3, 0xFF20FF20, 0, 0, 0.5f, 0.5f);
+    tex = GetEffectTex(18);
+    append_rotated_sprite_quad(ex, ey, 40.0f, 40.0f, 0.0f, 63, 63, tex, 0xFFFFF3, 0xFF20FF20, 0, 0, 0.5f, 0.5f);
     tex = GetEffectTex(8);
-    append_rotated_sprite_quad(ex, ey, 10.0f, 10.0f, 0.0f, 0x1F, 0x1F, tex, 0xFFFFF3, 0xFF20FF20, 0, 0, 0.5f, 0.5f);
+    append_rotated_sprite_quad(ex, ey, 10.0f, 10.0f, 0.0f, 31, 31, tex, 0xFFFFF3, 0xFF20FF20, 0, 0, 0.5f, 0.5f);
     update_ship_lock_on_target((int)moby, d);
     if (*(int *)(d + 0x88) != 0) {
         project_world_point_to_screen_pixels(*(char **)(d + 0x88) + 0x10, &sp40, &sp44, 0);
@@ -89,13 +89,13 @@ void draw_ship_hud(char *moby) {
                 m = 1.0f;
             c = truncate_float_to_s32_r(m * 96.0f);
             draw_quarter_turn_textured_quads(IntToFloat(sp40), IntToFloat(sp44), k,
-                                             normalize_angle(IntToFloat(level_frame) / 30.0f), 0, 0xFF, 0, c);
+                                             normalize_angle(IntToFloat(level_frame) / 30.0f), 0, 255, 0, c);
             *(int *)(d + 0xEC) = 0;
         } else {
-            a = 0xFF;
-            if ((*(int *)(d + 0x8C) / scale_ticks(0x14)) & 1)
+            a = 255;
+            if ((*(int *)(d + 0x8C) / scale_ticks(20)) & 1)
                 a = 0;
-            draw_quarter_turn_textured_quads(IntToFloat(sp40), IntToFloat(sp44), 1.0f, 0.0f, 0xFF, a, 0, 0x60);
+            draw_quarter_turn_textured_quads(IntToFloat(sp40), IntToFloat(sp44), 1.0f, 0.0f, 255, a, 0, 96);
             *(int *)(d + 0xEC) = *(int *)(d + 0x88);
         }
     }
@@ -104,11 +104,11 @@ void draw_ship_hud(char *moby) {
         if (*(float *)(b + 0x15FC) < *(float *)(b + 0x1600) * 0.25f) {
             int cnt = ((HelpTab *)help_records)->r[0x58].count;
             if (cnt == 0) {
-                help_request(0x2AFF, 0x58);
+                help_request(0x2AFF, 88);
             } else if (cnt < 2) {
                 *(int *)(d + 0x11C) += 1;
-                if (*(int *)(d + 0x11C) > scale_ticks(0x708)) {
-                    help_request(0x2AFF, 0x58);
+                if (*(int *)(d + 0x11C) > scale_ticks(1800)) {
+                    help_request(0x2AFF, 88);
                 }
             }
         } else if (*(int *)(d + 0x11C) != 0) {
@@ -129,17 +129,17 @@ void draw_ship_hud(char *moby) {
         unsigned char *g2 = g_hero;
         if ((g2[0x15F6] < 5 && ((HelpTab *)help_records)->r[0x57].count == 0) ||
             (g2[0x15F6] == 0 && ((HelpTab *)help_records)->r[0x57].count < 2 && *(int *)(d + 0x120) == 0)) {
-            help_request(0x2AFE, 0x57);
-            *(int *)(d + 0x120) = scale_ticks(0x4B0);
+            help_request(0x2AFE, 87);
+            *(int *)(d + 0x120) = scale_ticks(1200);
         }
     }
     if (((HelpTab *)help_records)->r[0x56].count == 0) {
-        if ((*(int *)(d + 0x128))++ > scale_ticks(0xE10)) {
-            help_request(0x2AFD, 0x56);
+        if ((*(int *)(d + 0x128))++ > scale_ticks(3600)) {
+            help_request(0x2AFD, 86);
         }
     }
     if (*(unsigned char *)(moby + 0x20) == 8) {
-        FontPrintCenterLarge_c(0x100, 0xC8, 0x80005080L, msg_string(0x523E), 0x11);
+        FontPrintCenterLarge_c(0x100, 200, 0x80005080L, msg_string(0x523E), 17);
     }
     {
         unsigned char *h = g_hero;
@@ -150,8 +150,8 @@ void draw_ship_hud(char *moby) {
             f /= q;
         *(float *)(d + 0xF0) += f;
         v = truncate_float_to_s32_r(*(float *)(d + 0xF0) * 251.0f / *(float *)(h + 0x1600)) + 2;
-        if (v > 0xFD)
-            v = 0xFD;
+        if (v > 253)
+            v = 253;
         if (v < 2)
             v = 2;
         lo = *(int *)(d + 0xF4) <= v ? *(int *)(d + 0xF4) : v;

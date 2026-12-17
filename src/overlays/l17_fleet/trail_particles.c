@@ -14,8 +14,8 @@ extern unsigned char *fleet_trail_texture_ptr;
 unsigned char *spawn_fleet_beam_particle(char *parent, void *pos, float *vec) {
     int r = random_integer_below(5);
     unsigned char a = scale_ticks(r + 2);
-    unsigned char b = random_integer_below(0xFF);
-    unsigned char *p = create_part(0x4F);
+    unsigned char b = random_integer_below(255);
+    unsigned char *p = create_part(79);
     if (p != 0) {
         char *d = (char *)p + 0x20;
         qcopy(p + 0x10, pos);
@@ -31,7 +31,7 @@ unsigned char *spawn_fleet_beam_particle(char *parent, void *pos, float *vec) {
         *(char **)(d + 0x1C) = parent;
         *(int *)(p + 4) = 0x604040FF;
         p[9] = truncate_float_to_s32(1.0f) + 0x20;
-        p[3] = 0x48;
+        p[3] = 72;
         *(float *)(p + 0xC) = 42000.0f;
         p[8] = b;
         p[1] = 0;
@@ -49,7 +49,7 @@ unsigned char *create_drone_flight_trail_record(char *pos, int mode, int step) {
     else
         n = 0xF - step;
     if (n >= 0) {
-        p = create_part(0x50);
+        p = create_part(80);
         if (p != 0) {
             qcopy(&((struct PartBase *)p)->pos, pos);
             ((struct PartBase *)p)->unk_09 = truncate_float_to_s32(1.0f) + 0x70;
@@ -57,7 +57,7 @@ unsigned char *create_drone_flight_trail_record(char *pos, int mode, int step) {
             if (mode == 0) {
                 int d = 0xF - step;
                 ((struct PartBase *)p)->color = 0x60FF3020;
-                ((struct PartBase *)p)->blend = 0x48;
+                ((struct PartBase *)p)->blend = 72;
                 ((struct PartBase *)p)->size = 630000.0f;
                 ((struct PartBase *)p)->timer = d;
                 if (step != 0) {
@@ -68,7 +68,7 @@ unsigned char *create_drone_flight_trail_record(char *pos, int mode, int step) {
             } else {
                 int d = 5 - step;
                 ((struct PartBase *)p)->color = 0x80D0A080;
-                ((struct PartBase *)p)->blend = 0x44;
+                ((struct PartBase *)p)->blend = 68;
                 ((struct PartBase *)p)->size = 420000.0f;
                 ((struct PartBase *)p)->timer = d;
                 if (step != 0) {
@@ -78,7 +78,7 @@ unsigned char *create_drone_flight_trail_record(char *pos, int mode, int step) {
                 }
             }
             ((struct PartBase *)p)->unk_01 = 0;
-            ((struct PartBase *)p)->spin = random_integer_below(0xFF);
+            ((struct PartBase *)p)->spin = random_integer_below(255);
             ((struct PartBase *)p)->texture = *fleet_trail_texture_ptr;
         }
         return p;

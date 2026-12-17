@@ -45,7 +45,7 @@ void spawn_explosion(struct Moby *m, void *unused, char *pos, float fA, float fB
             spawn_shrinking_effect_particle_with_gravity_and_secondary_spawns_v(
                 pos, &dir, swap_packed_color_channels_r(0x4F007FFF, flag),
                 swap_packed_color_channels_r(0x1F00007F, flag),
-                rand_range_r(scale_ticks(0x3C), scale_ticks(0x78)) - s18 * 10, 1, -1, -1, dist);
+                rand_range_r(scale_ticks(60), scale_ticks(120)) - s18 * 10, 1, -1, -1, dist);
         }
     }
     FastVecSub(&v0, g_debug_camera, pos);
@@ -66,7 +66,7 @@ void spawn_explosion(struct Moby *m, void *unused, char *pos, float fA, float fB
                 vec_scale_to_length(&v0, &v0, (dist + dist) * g_frame_time_r);
                 FastVecAdd(&d2, &d2, &v0);
                 clamp_vec_length(&d2, &d2, g_frame_time_r * 10.0f);
-                SpawnFallingSpark_r(pos, &d2, rand_range_r(scale_ticks(0x3C), scale_ticks(0x5A)), 0, 0);
+                SpawnFallingSpark_r(pos, &d2, rand_range_r(scale_ticks(60), scale_ticks(90)), 0, 0);
             }
             s16 = s16 - 1;
             for (i = 0; i < s16; i++) {
@@ -80,7 +80,7 @@ void spawn_explosion(struct Moby *m, void *unused, char *pos, float fA, float fB
                 sel = 0;
                 if (i % 3 == 0)
                     sel = 1;
-                SpawnFallingSpark_r(pos, &rnd, rand_range_r(scale_ticks(0x3C), scale_ticks(0x5A)), sel, 0);
+                SpawnFallingSpark_r(pos, &rnd, rand_range_r(scale_ticks(60), scale_ticks(90)), sel, 0);
             }
         }
     }
@@ -105,11 +105,11 @@ void spawn_explosion(struct Moby *m, void *unused, char *pos, float fA, float fB
             sp = sp * fF;
             PartType11Spawn(pos, &vb, swap_packed_color_channels_r(c0.v[random_integer_below(6)], flag),
                             swap_packed_color_channels_r(c1.v[random_integer_below(6)], flag), fF * 400000.0f,
-                            rand_range_r(scale_ticks(0xF), scale_ticks(0x14)) - s18 * 3,
-                            rand_range_r(scale_ticks(0x1E), scale_ticks(0x2D)) - s18 * 5, 0, 0, sp);
+                            rand_range_r(scale_ticks(15), scale_ticks(20)) - s18 * 3,
+                            rand_range_r(scale_ticks(30), scale_ticks(45)) - s18 * 5, 0, 0, sp);
             PartType11Spawn(pos, &vb, 0x7FFFFFFF, 0xFFFFFF, fF * 400000.0f,
-                            rand_range_r(scale_ticks(5), scale_ticks(0xA)) - s18 * 2,
-                            rand_range_r(scale_ticks(0xF), scale_ticks(0x14)) - s18 * 3, 0, 0, sp * 0.5f);
+                            rand_range_r(scale_ticks(5), scale_ticks(10)) - s18 * 2,
+                            rand_range_r(scale_ticks(15), scale_ticks(20)) - s18 * 3, 0, 0, sp * 0.5f);
         }
     }
     {
@@ -129,7 +129,7 @@ void spawn_explosion(struct Moby *m, void *unused, char *pos, float fA, float fB
             vec_scale_to_length(&vel, &vel, fF * (random_float_between(0.0f, 3.0f) * g_frame_time_r));
             p1 = swap_packed_color_channels_r(c0.v[random_integer_below(6)], flag);
             p2 = swap_packed_color_channels_r(c1.v[random_integer_below(6)], flag);
-            spawn_particle_alt_9768(pos, &vel, p1, p2, rand_range_r(scale_ticks(0x1E), scale_ticks(0x2D)) - s18 * 5,
+            spawn_particle_alt_9768(pos, &vel, p1, p2, rand_range_r(scale_ticks(30), scale_ticks(45)) - s18 * 5,
                                     200000.0f);
         }
     }
@@ -145,13 +145,13 @@ void spawn_explosion(struct Moby *m, void *unused, char *pos, float fA, float fB
         }
         u = r3 & 0xFF;
         if (cpu_frame_load < 0.95f && fE < dist) {
-            spawn_glow_particle_r(m, pos, &vb, fC, scale_ticks(0x10), r1, 0x96, r2, 0x20);
-            spawn_glow_particle_r(m, pos, &vb, fC, scale_ticks(0x16), u, 0x7F, 0x50, 0x20);
+            spawn_glow_particle_r(m, pos, &vb, fC, scale_ticks(16), r1, 150, r2, 32);
+            spawn_glow_particle_r(m, pos, &vb, fC, scale_ticks(22), u, 127, 80, 32);
         }
-        spawn_glow_particle_r(m, pos, &vb, fC, scale_ticks(0x1E), u, 0x7F, 0, 0x30);
+        spawn_glow_particle_r(m, pos, &vb, fC, scale_ticks(30), u, 127, 0, 48);
     }
     if (m != 0 && fD > 0.0f) {
-        spawn_glow_particle_r(m, pos, &vb, fD, scale_ticks(0x1B), 0xFF, 0xFF, 0xFF, 0x20);
+        spawn_glow_particle_r(m, pos, &vb, fD, scale_ticks(27), 255, 255, 255, 32);
     }
     {
         if (k11) {
@@ -160,7 +160,7 @@ void spawn_explosion(struct Moby *m, void *unused, char *pos, float fA, float fB
             v.f[3] = 2.0f;
             if (FastBSphereCheck(&v, 10.0f) != -1) {
                 ((Cam *)player_camera_r)->f160 = (dist < 20.0f) ? 0.4f - dist * 0.0175f : 0.050000012f;
-                ((Cam *)player_camera_r)->f168 = scale_ticks(0x19);
+                ((Cam *)player_camera_r)->f168 = scale_ticks(25);
             }
         }
     }

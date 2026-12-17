@@ -17,7 +17,7 @@
 
 /* Snagglebeast sphere effect: only the draw state is read here. */
 struct SnaggleSphereVars {
-    u8 pad_00[0x1C6];
+    u8 pad_00[454];
     u8 brightness;                  /* 0x1C6 */
 };
 
@@ -57,7 +57,7 @@ void draw_snagglebeast_sphere_quad_strips(char *moby, int arg2, float fa, float 
     float da, alpha, spin, step, ustep, angle, next, wrapped, theta, ph;
 
     VU1_addGSregister(0x4E, (u64)(depth_buffer_address >> 13) | 0x1000000L | (0x8000L << 17));
-    texture = GetEffectTex(0x3C);
+    texture = GetEffectTex(60);
     ph = fd;
     color = truncate_float_to_s32(IntToFloat(0) * ph) << 24;
     color |= fx_tint(col);

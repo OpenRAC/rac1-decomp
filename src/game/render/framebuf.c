@@ -51,7 +51,7 @@ void SetupFS_AA_buffer(int display_width, int display_height, int storage_width,
     fs_aa_buffer.storage_psm = 0;
     fs_aa_buffer.psm = 0;
     fs_aa_buffer.target_psm = 0;
-    fs_aa_buffer.zpsm = 0x31;
+    fs_aa_buffer.zpsm = 49;
     fs_aa_buffer.fbp1 = display_buffer_address >> 13;
     fs_aa_buffer.fbp0 = draw_buffer_address >> 13;
     fs_aa_buffer.zbp = depth_buffer_address >> 13;
@@ -65,7 +65,7 @@ void SetupFS_AA_buffer(int display_width, int display_height, int storage_width,
     FA->giftag0.NLOOP = 8;
     FA->giftag0.EOP = 1;
     FA->giftag0.NREG = 1;
-    FA->giftag0.REGS0 = 0xE;
+    FA->giftag0.REGS0 = 14;
     sce_gs_set_def_draw_env(&FA->frame1, fs_aa_buffer.storage_psm, fs_aa_buffer.storage_width,
                             fs_aa_buffer.storage_height, 0, 0);
     FA->frame1.FBP = fs_aa_buffer.fbp1;
@@ -74,17 +74,17 @@ void SetupFS_AA_buffer(int display_width, int display_height, int storage_width,
     FA->giftag1.NLOOP = 8;
     FA->giftag1.EOP = 1;
     FA->giftag1.NREG = 1;
-    FA->giftag1.REGS0 = 0xE;
+    FA->giftag1.REGS0 = 14;
 
     q = (unsigned long *)fs_aa_transfer_packet;
     q[0] = 0x408B400000000001UL;
     q[1] = 0xEEEE;
     q[2] = 0x30000;
-    q[3] = 0x47;
+    q[3] = 71;
     q[4] = 5;
     q[5] = 8;
     q[6] = 0x100000261UL;
-    q[7] = 0x14;
+    q[7] = 20;
     q[8] = ((long)FA->fbp0 << 5) | ((unsigned long)((FA->display_width >> 6) & 0x3F) << 14) | ((long)FA->psm << 20) |
            0xEA8000000UL;
     q[9] = 6;
@@ -104,18 +104,18 @@ void SetupFS_AA_buffer(int display_width, int display_height, int storage_width,
     }
     q[76] = 0x4400000000008001UL;
     q[77] = 0x4410;
-    q[78] = 0x181;
+    q[78] = 385;
     q[79] = 0x80000000UL;
     q[80] = 0x6FF8 | ((long)(0x7FF8 - FA->storage_height * 8) << 16);
     q[81] = 0x6FF8 | ((long)(FA->storage_height * 8 + 0x7FF8) << 16);
 
     q = (unsigned long *)fs_aa_resample_packet;
     q[0] = 0x308B400000000001UL;
-    q[1] = 0xEEE;
+    q[1] = 3822;
     q[2] = 0x30000;
-    q[3] = 0x47;
+    q[3] = 71;
     q[4] = 0x100000261UL;
-    q[5] = 0x14;
+    q[5] = 20;
     q[6] = ((long)FA->fbp0 << 5) | ((unsigned long)((FA->display_width >> 6) & 0x3F) << 14) | ((long)FA->psm << 20) |
            0xEA8000000UL;
     q[7] = 6;
@@ -136,11 +136,11 @@ void SetupFS_AA_buffer(int display_width, int display_height, int storage_width,
     q[0] = 0x408B400000000001UL;
     q[1] = 0xEEEE;
     q[2] = 0x30000;
-    q[3] = 0x47;
+    q[3] = 71;
     q[4] = 5;
     q[5] = 8;
     q[6] = 0x100000261UL;
-    q[7] = 0x14;
+    q[7] = 20;
     q[8] = ((long)FA->fbp0 << 5) | ((unsigned long)((FA->display_width >> 6) & 0x3F) << 14) | ((long)FA->psm << 20) |
            0xEA8000000UL;
     q[9] = 6;
@@ -159,15 +159,15 @@ void SetupFS_AA_buffer(int display_width, int display_height, int storage_width,
 
     q = (unsigned long *)fs_aa_clear_packet;
     q[0] = 0x1000000000000001UL;
-    q[1] = 0xE;
+    q[1] = 14;
     q[2] = 0x30000;
-    q[3] = 0x47;
+    q[3] = 71;
     q[4] = 0x2400000000008001UL;
-    q[5] = 0x10;
-    q[6] = 0x106;
+    q[5] = 16;
+    q[6] = 262;
     q[7] = 0x80008000UL;
     q[8] = 0x2400000000008010UL;
-    q[9] = 0x44;
+    q[9] = 68;
     {
         unsigned long *p = q + 10;
         int i;
@@ -250,7 +250,7 @@ void PutDrawBufferSmall(void) {
 }
 
 typedef struct {
-    char unk_000[0x160];
+    char unk_000[352];
     short w;        /* 0x160 */
     short h;        /* 0x162 */
     short psm;      /* 0x164 */
@@ -295,7 +295,7 @@ void setup_render_target(int a, int b, int c) {
     fs_aa_buffer_f.h = 1 << b;
     capture_texture_tex0 = (unsigned long)(c >> 8) | ((unsigned long)(1 << x) << 14) | ((unsigned long)0 << 20) |
                            ((unsigned long)a << 26) | ((unsigned long)b << 30) | ((unsigned long)1 << 34);
-    FastMemZero16(g_render_packet_cursor, 0xF0);
+    FastMemZero16(g_render_packet_cursor, 240);
     g_render_packet_cursor[0] = 0x1000000E;
     g_render_packet_cursor[1] = 0;
     g_render_packet_cursor[2] = 0;
@@ -303,25 +303,25 @@ void setup_render_target(int a, int b, int c) {
     g_render_packet_cursor += 4;
     q = (long *)g_render_packet_cursor;
     q[0] = 0x1000000000000008L;
-    q[1] = 0xE;
+    q[1] = 14;
     g_render_packet_cursor += 4;
     d = (unsigned long *)g_render_packet_cursor;
     sce_gs_set_def_draw_env(d, fs_aa_buffer_f.psm, fs_aa_buffer_f.w, fs_aa_buffer_f.h, 3, 0);
     ((GsFrame *)d)->FBP = fs_aa_buffer_f.fbp;
     d[2] = fs_aa_buffer_f.zbp | ((unsigned long)(fs_aa_buffer_f.zpsm & 0xF) << 24);
-    g_render_packet_cursor += 0x20;
+    g_render_packet_cursor += 32;
     r = (long *)g_render_packet_cursor;
     r[0] = 0x1000000000000001L;
-    r[1] = 0xE;
+    r[1] = 14;
     r[2] = 0x30003;
-    r[3] = 0x47;
+    r[3] = 71;
     r[4] = 0x4400000000008001L;
     r[5] = 0x4410;
-    r[6] = 0x106;
+    r[6] = 262;
     r[7] = 0;
     r[8] = (long)(0x8000 - fs_aa_buffer_f.w * 8) | ((long)(0x8000 - fs_aa_buffer_f.h * 8) << 16);
     r[9] = (long)(fs_aa_buffer_f.w * 8 + 0x8000) | ((long)(fs_aa_buffer_f.h * 8 + 0x7FF0) << 16);
-    g_render_packet_cursor += 0x14;
+    g_render_packet_cursor += 20;
 }
 
 /* Retail carries 4 bytes of inter-function padding after this endlabel. */
@@ -370,15 +370,15 @@ void draw_centered_capture_background(int w, int h) {
     g_render_packet_cursor = tag + 4;
     zero = 0;
     q[zero] = 0x1000000000000001L;
-    q[1] = 0xE;
+    q[1] = 14;
     q[2] = 0x32003;
-    q[3] = 0x47;
+    q[3] = 71;
     q[4] = 0x2400000000000001L;
-    q[5] = 0x10;
-    q[6] = 0x146;
+    q[5] = 16;
+    q[6] = 326;
     q[7] = 0x80008080L;
     q[8] = (long)(n | 0x8000) | 0x2400000000000000L;
-    q[9] = 0x44;
+    q[9] = 68;
     i = zero;
     if (n > zero) {
         lo = (long)(0x8000 - h * 8) << 16;
@@ -427,15 +427,15 @@ void draw_framebuffer_rect(int x0, int y0, int x1, int y1, int w, int h, unsigne
     g_render_packet_cursor += 4;
     q = (long *)g_render_packet_cursor;
     q[0] = 0x1000000000000001L;
-    q[1] = 0xE;
+    q[1] = 14;
     q[2] = 0x33003;
-    q[3] = 0x47;
+    q[3] = 71;
     q[4] = 0x2400000000000001L;
-    q[5] = 0x10;
-    q[6] = 0x106;
+    q[5] = 16;
+    q[6] = 262;
     q[7] = rgba;
     q[8] = 0x2400000000008001L;
-    q[9] = 0x44;
+    q[9] = 68;
     {
         long X1 = bx - hw;
         long X0 = ax - hw;
@@ -445,7 +445,7 @@ void draw_framebuffer_rect(int x0, int y0, int x1, int y1, int w, int h, unsigne
         q[10] = X0 | (Y0 << 16);
         q[11] = X1 | (Y1 << 16);
     }
-    g_render_packet_cursor += 0x18;
+    g_render_packet_cursor += 24;
     VU1_addGSregister(0x42, 0x8000000044L);
     vu1_add_vif_code(0x13000000);
 }

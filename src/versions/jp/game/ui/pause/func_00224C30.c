@@ -1,5 +1,5 @@
 s32 draw_save_slot_list(MenuScreen *menu) {
-    char text[0x50];
+    char text[80];
     McSaveSlot *slot;
     s32 color;
     s32 width;
@@ -24,21 +24,21 @@ s32 draw_save_slot_list(MenuScreen *menu) {
         inner_right = width - 3;
         inner_top = y - 1;
         inner_bottom = y + 0x31;
-        if (memory_card_state_r4.state < 3 && memory_card_state_r4.err < 0 && D_001D5F70_24C30.unk154 >= 0xB &&
+        if (memory_card_state_r4.state < 3 && memory_card_state_r4.err < 0 && D_001D5F70_24C30.unk154 >= 11 &&
             menu->data.save.slot == i) {
             draw_hud_rect_blended_r4(0, highlight_top, width, highlight_bottom, 0x8020FFFF, 0);
             draw_hud_rect_blended_r4(3, inner_top, inner_right, inner_bottom, panel_clear_color_r, 0);
         }
         draw_hud_rect_blended_r4(3, inner_top, inner_right, inner_bottom, 0x80303030, 0);
         slot = &memory_card_state_r4.card[0].slots[i];
-        if (memory_card_state_r4.state >= 3 || memory_card_state_r4.err >= 0 || D_001D5F70_24C30.unk154 < 0xB ||
+        if (memory_card_state_r4.state >= 3 || memory_card_state_r4.err >= 0 || D_001D5F70_24C30.unk154 < 11 ||
             memory_card_state_r4.card[0].type != 2) {
-            y += 0x30;
+            y += 48;
         } else {
             if (slot->id == -1) {
-                y += 0x10;
+                y += 16;
                 FontPrintCenterSmall_r(menu->width / 2, y, 0x80FFA888, func_001FE540_24C30(0x526D), -1);
-                y += 0x20;
+                y += 32;
             } else {
                 play_ticks = slot->time;
                 hours = play_ticks / 216000;
@@ -49,18 +49,18 @@ s32 draw_save_slot_list(MenuScreen *menu) {
                     minutes = 59;
                 }
                 sprintf_r2(text, fmt_save_play_time_r, hours, minutes);
-                draw_hud_sprite(GetIconFrame(0xE99E, 3), 4, y, 0x10, 0x10, 0x80);
-                FontPrintSmall_r(0x16, y, color, text, -1);
+                draw_hud_sprite(GetIconFrame(0xE99E, 3), 4, y, 16, 16, 128);
+                FontPrintSmall_r(22, y, color, text, -1);
                 if (slot->gold_bolts != 0) {
-                    draw_hud_sprite(GetIconFrame(0xE99E, 4), 0x4E, y, 0x10, 0x10, 0x80);
+                    draw_hud_sprite(GetIconFrame(0xE99E, 4), 78, y, 16, 16, 128);
                     sprintf_r2(text, fmt_decimal_r, slot->gold_bolts < 100 ? slot->gold_bolts : 99);
-                    FontPrintSmall_r(0x60, y, color, text, -1);
+                    FontPrintSmall_r(96, y, color, text, -1);
                 }
                 bolts = slot->bolts;
                 if (bolts > 9999999) {
                     bolts = 9999999;
                 }
-                y += 0x10;
+                y += 16;
                 if (bolts < 1000) {
                     sprintf_r2(text, fmt_decimal_r, bolts);
                 } else if (bolts < 1000000) {
@@ -68,19 +68,19 @@ s32 draw_save_slot_list(MenuScreen *menu) {
                 } else {
                     sprintf_r2(text, fmt_save_bolt_count_r, bolts / 1000000, bolts % 1000000 / 1000, bolts % 1000);
                 }
-                draw_hud_sprite(GetIconFrame(0x754F, 0xF), 4, y, 0x10, 0x10, 0x80);
-                FontPrintSmall_r(0x16, y, color, text, -1);
-                y += 0x10;
+                draw_hud_sprite(GetIconFrame(0x754F, 15), 4, y, 16, 16, 128);
+                FontPrintSmall_r(22, y, color, text, -1);
+                y += 16;
                 sprintf_r2(text, fmt_save_date_r, slot->name.date.b16, slot->name.date.b15, slot->name.date.b17);
-                draw_hud_sprite(GetIconFrame(0xE99E, 2), 4, y, 0x10, 0x10, 0x80);
-                FontPrintSmall_r(0x16, y, color, text, -1);
-                y += 0x10;
+                draw_hud_sprite(GetIconFrame(0xE99E, 2), 4, y, 16, 16, 128);
+                FontPrintSmall_r(22, y, color, text, -1);
+                y += 16;
             }
         }
         if (pal_mode_r != 0) {
-            y += 0x24;
+            y += 36;
         } else {
-            y += 0x1B;
+            y += 27;
         }
     }
     DoGifPaging();

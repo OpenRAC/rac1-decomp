@@ -71,13 +71,13 @@ void func_L09_0021E410_r(int a, int b, float t) {
         g[2] = (long)(g_gs_texture_allocation_cursor >> 8) | 0x18100000 | (0xB000L << 19);
         g[3] = 6;
         g[4] = (long)(g_gs_texture_allocation_cursor >> 8) << 32 | 0x1000000000000L;
-        g[5] = 0x50;
+        g[5] = 80;
         g[6] = 0;
-        g[7] = 0x51;
+        g[7] = 81;
         g[8] = 0x4000000040L;
-        g[9] = 0x52;
+        g[9] = 82;
         g[10] = 0;
-        g[11] = 0x53;
+        g[11] = 83;
         l09_packet_r = q + 28;
         l09_packet_r[0] = 0x30000401;
         l09_packet_r[1] = (int)level09_strip_texture_transfer_packet;
@@ -92,9 +92,9 @@ void func_L09_0021E410_r(int a, int b, float t) {
         q = l09_packet_r;
         g = (long *)q;
         g[0] = 0x1000000000008001L;
-        g[1] = 0xE;
+        g[1] = 14;
         g[2] = 0;
-        g[3] = 0x3F;
+        g[3] = 63;
         l09_packet_r = q + 8;
         VU1_addGSregister(7, (long)(g_gs_texture_allocation_cursor >> 8) | 0x18100000 | (0xB000L << 19));
         g_gs_texture_allocation_cursor += 0x4000;
@@ -107,7 +107,7 @@ extern int gaspar_frame_count MACRO_ADDR;
 
 extern void queue_level09_strip_texture_packets_t(int, int, float) __asm__("func_L09_0021E410");
 typedef struct {
-    char pad[0x20];
+    char pad[32];
     short idx[16];
 } Strip;
 
@@ -131,7 +131,7 @@ void draw_level09_scrolling_textured_strips(char *list, float t, int count, long
     s1 = s0 + s0 + 0.5f;
     sp = (int *)0x70000000;
     for (i = 0; i < 256; i++) {
-        sp[i] = ((i * 0x89) & 0xF) * 0x20200 + 0x80787070;
+        sp[i] = ((i * 137) & 0xF) * 0x20200 + 0x80787070;
     }
     for (i = 0; i < count; i++) {
         char *e = list + i * 64;

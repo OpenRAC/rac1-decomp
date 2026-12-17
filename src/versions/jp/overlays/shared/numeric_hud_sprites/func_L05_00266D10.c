@@ -1,5 +1,5 @@
 int draw_hud_progress_and_rank(char *e) {
-    char buf[0x50] __attribute__((aligned(16)));
+    char buf[80] __attribute__((aligned(16)));
     int x, y, y1, tx, px, py, w;
     int pal;
     char *hd;
@@ -48,17 +48,17 @@ int draw_hud_progress_and_rank(char *e) {
     if (g_current_level_index != LEVEL_KALEBO3)
         return *(int *)(e + 0x58);
     sprintf(buf + 0x40, rilgar_fmt_number, *(unsigned char *)(hd + 0x8CE));
-    py = pal_mode ? 0xA : 0x12;
+    py = pal_mode ? 10 : 18;
     px = *(int *)(e + 0x50);
     if (*(unsigned char *)gSpecialItems == 0) {
-        py = pal_mode ? 0xA : 0x12;
+        py = pal_mode ? 10 : 18;
     } else {
         px = *(int *)&(rilgar_counter_box_alt_x);
         py = *(int *)&(rilgar_counter_box_alt_y);
     }
-    draw_stretchable_ui_frame(px - 0x18, py, *(int *)&(rilgar_counter_frame_width), 0x20, 0x60);
+    draw_stretchable_ui_frame(px - 0x18, py, *(int *)&(rilgar_counter_frame_width), 32, 96);
     w = GetIconFrame(0x7558, 2);
-    draw_hud_sprite(w, px, py, 0x20, 0x20, 0x80);
+    draw_hud_sprite(w, px, py, 32, 32, 128);
     print_text_with_texture_3_v(px + 0x29, py + 8, 0x80000000L, buf + 0x40, -1);
     h2 = (char *)&g_hero;
     if (*(unsigned char *)(h2 + 0x8CE) != 0)

@@ -3,7 +3,7 @@ void handle_pause_input(void) {
     unsigned char *r;
     if (gDebugFreeCamLvl.wEC) {
         if (--gDebugFreeCamLvl.wEC == 0)
-            gDebugFreeCamLvl.w8 = 0x10;
+            gDebugFreeCamLvl.w8 = 16;
     }
     if ((gDebugFreeCamLvl.w8 & 0x10) && (((PadS *)(&g_controller_state))->w1A4 & 0x200)) {
         ((PadS *)(&g_controller_state))->w1A4 = ~gDebugFreeCamLvl.wA0 & ((PadS *)(&g_controller_state))->w1A0;
@@ -22,64 +22,63 @@ void handle_pause_input(void) {
     }
     area = g_current_level_index;
     if (area == 15 && cinematic_mode_frames >= 8 && g_hero.vehicle_mode == 2 &&
-        ((((PadS *)(&g_controller_state))->w1A4 & 0x800) || noctl) && g_hero.state.current != 0x72) {
-        if (g_current_follow_cam->h86 == 0x13)
+        ((((PadS *)(&g_controller_state))->w1A4 & 0x800) || noctl) && g_hero.state.current != 114) {
+        if (g_current_follow_cam->h86 == 19)
             return;
         ((void (*)(int, int))mode_freeze_init)(4, 0);
         return;
     }
     special = 0;
-    if (g_hero.state.control_mode == 9 && g_hero.state.current == 0x32 && ((ObjS *)g_hero.ship_moby)) {
+    if (g_hero.state.control_mode == 9 && g_hero.state.current == 50 && ((ObjS *)g_hero.ship_moby)) {
         int k = ((ObjS *)g_hero.ship_moby)->hA6;
-        if (k == 0x45 || k == 0x563 || k == 0x4DA)
+        if (k == 69 || k == 1379 || k == 1242)
             special = 1;
     }
     if (special && cinematic_mode_frames >= 8 && ((((PadS *)(&g_controller_state))->w1A4 & 0x800) || noctl) &&
-        g_hero.state.current != 0x72 && g_current_follow_cam->h86 != 0x13) {
+        g_hero.state.current != 114 && g_current_follow_cam->h86 != 19) {
         ((void (*)(int, int))mode_freeze_init)(1, 0);
         return;
     }
-    if (lvl == 0 && (area == 8 || area == 0xC) && ((((PadS *)(&g_controller_state))->w1A4 & 0x800) || noctl) &&
-        g_hero.state.current == 0x32) {
+    if (lvl == 0 && (area == 8 || area == 12) && ((((PadS *)(&g_controller_state))->w1A4 & 0x800) || noctl) &&
+        g_hero.state.current == 50) {
         ((void (*)(int, int))mode_freeze_init)(1, 0);
         return;
     }
     if (((((PadS *)(&g_controller_state))->w1A4 & 0x800) || noctl) && cinematic_mode_frames >= 8 &&
-        g_hero.state.current != 0x72 && g_hero.state.control_mode == 0x16) {
+        g_hero.state.current != 114 && g_hero.state.control_mode == 22) {
         ((void (*)(int, int))mode_freeze_init)(0, 0);
         return;
     }
     if (((((PadS *)(&g_controller_state))->w1A4 & 0x800) || noctl) && cinematic_mode_frames >= 8 &&
-        g_hero.state.current != 0x72 && g_hero.items[0].switch_lock != 2 && g_hero.state.current != 0x32 &&
-        g_hero.state.current != 0x1D && !g_hero.fall_fade_pending && g_hero.health.hp && lvl == 0) {
+        g_hero.state.current != 114 && g_hero.items[0].switch_lock != 2 && g_hero.state.current != 50 &&
+        g_hero.state.current != 29 && !g_hero.fall_fade_pending && g_hero.health.hp && lvl == 0) {
         PauseAllSounds(0);
         return;
     }
     if (!(gDebugFreeCamLvl.w8 & 0x10) && cinematic_mode_frames >= 8 &&
-        (((PadS *)(&g_controller_state))->w1A4 & 0x500) && g_hero.state.control_mode != 0x16 &&
-        g_hero.state.current != 0x72 && g_hero.state.current != 0x32 && g_hero.state.current != 0x1D &&
+        (((PadS *)(&g_controller_state))->w1A4 & 0x500) && g_hero.state.control_mode != 22 &&
+        g_hero.state.current != 114 && g_hero.state.current != 50 && g_hero.state.current != 29 &&
         !g_hero.fall_fade_pending && g_hero.health.hp && lvl == 0 && !special && !gDebugFreeCamLvl.wEC) {
         PauseAllSounds(10);
         return;
     }
     if (((AreaS *)memory_card_state)->wFC && !(r = (unsigned char *)gSpecialItems)[0x10] &&
         cinematic_mode_frames >= 8 && !D_0015EF20 && !g_hero.fall_fade_pending && g_hero.health.hp &&
-        scale_ticks(0x1E) < level_frame_counter && g_current_level_index) {
+        scale_ticks(30) < level_frame_counter && g_current_level_index) {
         ((void (*)(int, int))mode_freeze_init)(5, 0);
         r[0x10] = 1;
         return;
     }
-    if (g_hero.state.current != 0x1D && g_hero.state.current != 0x32)
+    if (g_hero.state.current != 29 && g_hero.state.current != 50)
         update_timed_hud_visibility();
-    if ((((PadS *)(&g_controller_state))->w1A4 & 0x200) && g_hero.state.current != 0x1D &&
-        g_hero.state.current != 0x32) {
+    if ((((PadS *)(&g_controller_state))->w1A4 & 0x200) && g_hero.state.current != 29 && g_hero.state.current != 50) {
         int x;
         x = show_health_hud();
-        hud_keep_visible(x, scale_ticks(0xB4));
+        hud_keep_visible(x, scale_ticks(180));
         x = queue_animation_update(2, 0x754E, (int)initialize_bolt_counter_hud,
                                    (int)update_bolt_counter_hud_animation_and_visibility,
                                    (int)draw_bolt_counter_hud_panel, (int)&gBolts, 9999999);
-        hud_keep_visible(x, scale_ticks(0xB4));
+        hud_keep_visible(x, scale_ticks(180));
     }
     if (map_menu_state_field_24) {
         HitS *h = (HitS *)usage_stats;

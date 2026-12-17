@@ -20,7 +20,7 @@ extern int pad_held;
 extern Hero g_hero;
 
 typedef struct {
-    char pad0[0x44];
+    char pad0[68];
     int use_state_40;
     char pad48[8];
     int item_id;
@@ -28,7 +28,7 @@ typedef struct {
     float interval;
     char pad5c[4];
     int duration_frames;
-    char pad64[0xC];
+    char pad64[12];
 } Ent;
 extern Ent idle_fidgets[] NOT_SDA;
 extern int idle_fidgets_field_220 NOT_SDA;
@@ -139,8 +139,8 @@ void update_hero_locomotion_state(void) {
     stick_target_v(0, 1.0f);
     if (*(int *)(&pad_held) & 0xA) {
         HeroEnterMoveState(HERO_STATE_CROUCH, 0);
-        set_hero_animation(0xD, 2, -2.0f);
-        hero_queue_sequence(3, 0x12);
+        set_hero_animation(13, 2, -2.0f);
+        hero_queue_sequence(3, 18);
         return;
     }
     c = (char *)&g_hero;
@@ -161,7 +161,7 @@ void update_hero_locomotion_state(void) {
     }
     d = (char *)&g_hero;
     if ((*(float *)&g_frame_time_r * 3.0f < *(float *)(d + 0x168) && scale_ticks(3) < *(int *)(d + 0x418)) ||
-        *(int *)(d + 0x2084) == 0x10) {
+        *(int *)(d + 0x2084) == 16) {
         if (HeroEnterMoveState(HERO_STATE_STOP, 0)) {
             set_hero_animation(5, 0, -1.0f);
             ClampVectorLength(&g_hero.motion.momentum, *(float *)((char *)&g_frame_scale_sq + 8) * 5.0f);
@@ -170,7 +170,7 @@ void update_hero_locomotion_state(void) {
     }
     if (scale_ticks(12) < *(int *)(d + 0x418) || (*(int *)(d + 0xA98) & 2)) {
         if (HeroEnterMoveState(HERO_STATE_IDLE, 0)) {
-            if (hero_idle_sequence(0) == 0x54) {
+            if (hero_idle_sequence(0) == 84) {
                 n = hero_idle_sequence(0);
                 set_hero_animation(n, 0, (float)scale_ticks(15));
             } else if (*(int *)(d + 0xA98) & 2) {
@@ -196,8 +196,8 @@ int hero_handle_jump_press(void) {
     }
     n = get_hero_high_jump_input_window_frames();
     t = scale_ticks(5);
-    if ((pad_held & (PAD_R2 | PAD_R1)) != 0 && n > 0 && check_pad_press_separation(0x40, 0x1F000, t + n, n) != 0) {
-        m = 0xB;
+    if ((pad_held & (PAD_R2 | PAD_R1)) != 0 && n > 0 && check_pad_press_separation(64, 0x1F000, t + n, n) != 0) {
+        m = 11;
     found:
         HeroEnterMoveState(m, 1);
         return 1;
@@ -205,13 +205,13 @@ int hero_handle_jump_press(void) {
     k = scale_ticks(9);
     p = &g_hero;
     if (scale_ticks(6) < p->state_timer) {
-        if (pad_pressed_within(0x40, k, 0) == 0) {
+        if (pad_pressed_within(PAD_CROSS, k, 0) == 0) {
             return 0;
         }
         if (hero_slot_item_id(3) == 2 && gHaveHeliPack != 0 && p->pack_disabled == 0 &&
             (2.5f < p->wall_probe_distance || p->wall_normal_pitch < 0.785398185f) && 0.7f < p->stick_magnitude &&
             g_frame_time * 0.9f < p->motion.forward_speed) {
-            m = 0xA;
+            m = 10;
             goto found;
         }
         if (hero_slot_item_id(3) == 3) {
@@ -222,21 +222,21 @@ int hero_handle_jump_press(void) {
                 if (q->long_jump_lockout != 0) {
                     return 1;
                 }
-                m = 0x10;
+                m = 16;
                 goto found;
             }
         }
         if (hero_slot_item_id(3) == 3) {
             struct Hero *r = &g_hero;
             if (r->pack_disabled == 0) {
-                m = 0xD;
+                m = 13;
                 goto found;
             }
         }
         if (hero_slot_item_id(3) == 2) {
             struct Hero *s = &g_hero;
             if (s->pack_disabled == 0 && gHaveHeliPack != 0) {
-                m = 0xF;
+                m = 15;
                 goto found;
             }
         }
@@ -253,7 +253,7 @@ int check_hero_forward_collision_height(void) {
     struct Hero *g = &g_hero;
     Vec4A a, b;
     float t, d;
-    if (g->motion.flat_speed < g->capsule_radius / (float)scale_ticks(0x14))
+    if (g->motion.flat_speed < g->capsule_radius / (float)scale_ticks(20))
         return 0;
     t = FastDiffRots(fast_atan2(g->motion.displacement.f[0], g->motion.displacement.f[1]), g->motion.rot.f[2]);
     if (0.5235988f < t)
@@ -273,9 +273,9 @@ int check_hero_forward_collision_height(void) {
     return 0;
 }
 typedef struct {
-    char pad[0x24];
+    char pad[36];
     int v;
-    char pad2[0x24];
+    char pad2[36];
 } Rec;
 extern Rec item_defs[] __attribute__((section(".data")));
 

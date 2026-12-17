@@ -33,10 +33,10 @@ void render_level_frame(void) {
         ((g_current_level_index_r != LEVEL_NOVALIS) || (level_available_base[0] != 0))) {
         build_resident_indexed_texture_warp_meshes(render_sequence_slots[0]);
     }
-    if ((level_render_state_r2.mode == 4) && (render_sequence_time[0] >= 0x3D)) {
+    if ((level_render_state_r2.mode == 4) && (render_sequence_time[0] >= 61)) {
         overlay_alpha = (render_sequence_time[0] - 0x3C) * 2;
-        if (overlay_alpha >= 0x81) {
-            overlay_alpha = 0x80;
+        if (overlay_alpha >= 129) {
+            overlay_alpha = 128;
         }
         draw_resident_textured_banner(overlay_alpha);
     }
@@ -49,12 +49,12 @@ void render_level_frame(void) {
         quad_extent = 272.0f;
         texture = GetEffectTex_r(2);
         display_state = &g_screen_extent_r;
-        DrawTexturedQuad(0x2C, display_state->screen_height - 0x60, 0x40, 0x40, 0, 0, 0x40, 0x40, 0x80808080, texture);
+        DrawTexturedQuad(44, display_state->screen_height - 0x60, 64, 64, 0, 0, 64, 64, 0x80808080, texture);
         screen_y = (f32)((display_state->screen_height - 0x40) * 16);
         rotation_angle = ((game_frame_counter % 55) * (-6.2831855f)) / 55.0f;
         /* The frame counter contributes only the sprite angle modulo 55. */
         /* Retail passes the full texture value in a2 and the five floats in f12-f16. */
-        draw_rotated_sprite_v(1216.0f, screen_y, quad_extent, 272.0f, 0x40, 0x40, GetEffectTex_r(3), rotation_angle);
+        draw_rotated_sprite_v(1216.0f, screen_y, quad_extent, 272.0f, 64, 64, GetEffectTex_r(3), rotation_angle);
     }
     DoGifPaging();
     if (gFade > 0.0f) {
@@ -63,6 +63,6 @@ void render_level_frame(void) {
         }
         emit_rgba_draw_packet(0, 0, 0, truncate_float_to_s32(gFade * 128.0f));
     }
-    VU1_syncChain(0x10);
+    VU1_syncChain(16);
     PatchMobyGifs();
 }

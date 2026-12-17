@@ -16,8 +16,8 @@ void background_ship_2_update(char *moby) {
     switch (*(unsigned char *)(moby + 0x20)) {
         case 0: {
             int m1;
-            *(unsigned char *)(moby + 0x30) = 0xFF;
-            *(short *)(moby + 0x32) = 0xFF;
+            *(unsigned char *)(moby + 0x30) = 255;
+            *(short *)(moby + 0x32) = 255;
             if (g_current_level_index_r == LEVEL_ORXON) {
                 *(float *)(moby + 0x2C) = *(float *)(moby + 0x2C) * 0.5f;
             }
@@ -33,7 +33,7 @@ void background_ship_2_update(char *moby) {
                 return;
             }
             f70 = fast_vec_dist(aridia_paths[*(int *)(d + 0x60)] + 0x10, aridia_paths[*(int *)(d + 0x60)] + 0x20);
-            *(unsigned char *)(d + 0x2C) = 0x28;
+            *(unsigned char *)(d + 0x2C) = 40;
             *(float *)(d + 0x70) = f70;
             *(unsigned char *)(d + 0x2B) = 1;
             qcopy(moby + 0x10, aridia_paths[*(int *)(d + 0x60)] + 0x10);
@@ -100,7 +100,7 @@ void background_ship_2_update(char *moby) {
                 }
             }
             if (g_current_level_index_r == LEVEL_GASPAR) {
-                if (*(int *)hero_current_state == 0x32) {
+                if (*(int *)hero_current_state == 50) {
                     gaspar_skill_ship_kills = gaspar_skill_ship_kills + 1;
                     if (gaspar_skill_ship_kills >= 5) {
                         unsigned char *p = gSkillPoints;
@@ -116,13 +116,13 @@ void background_ship_2_update(char *moby) {
             FastVecScale(tv, moby + 0xC0, background_ship_2_debris_speed * frame_scale);
             tv[2] = tv[2] + background_ship_2_debris_lift * frame_scale;
             r1 = scale_ticks(90);
-            SpawnBreakFragment(moby, 0x5F6, (float *)(moby + 0x10), (void *)(moby + 0x40), r1, 0,
+            SpawnBreakFragment(moby, 1526, (float *)(moby + 0x10), (void *)(moby + 0x40), r1, 0,
                                g_frame_time_sq * 12.0f, tv, aridia_zero_vec, aridia_zero_vec);
             r2 = scale_ticks(90);
-            SpawnBreakFragment(moby, 0x5F8, (float *)(moby + 0x10), (void *)(moby + 0x40), r2, 0,
+            SpawnBreakFragment(moby, 1528, (float *)(moby + 0x10), (void *)(moby + 0x40), r2, 0,
                                g_frame_time_sq * 12.0f, tv, aridia_zero_vec, aridia_zero_vec);
             r3 = scale_ticks(90);
-            SpawnBreakFragment(moby, 0x5F9, (float *)(moby + 0x10), (void *)(moby + 0x40), r3, 0,
+            SpawnBreakFragment(moby, 1529, (float *)(moby + 0x10), (void *)(moby + 0x40), r3, 0,
                                g_frame_time_sq * 12.0f, tv, aridia_zero_vec, aridia_zero_vec);
             DeleteMoby(moby);
             return;

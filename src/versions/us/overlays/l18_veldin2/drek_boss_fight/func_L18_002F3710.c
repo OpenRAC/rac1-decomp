@@ -11,7 +11,7 @@ void Moby1402Update(unsigned char *m) {
                 *(int *)((char *)d + 0x1C) = c;
                 fl = ((Moby *)m)->flags;
                 veldin2_lift_count = c + 1;
-                ((Moby *)m)->update_dist = 0xFF;
+                ((Moby *)m)->update_dist = 255;
                 ((Moby *)m)->state = 1;
                 ((Moby *)m)->flags = fl | 1;
             }

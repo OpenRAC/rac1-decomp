@@ -26,7 +26,7 @@ void jet_group_switch(short *ids, int a, int b, int c) {
     char *m;
     for (m = moby_base; m <= l13_moby_scan_inclusive_end; m += 0x100) {
         int n;
-        for (n = 0; ids[n] != 0 && ids[n] < 0x800 && n < 0xE0; n++) {
+        for (n = 0; ids[n] != 0 && ids[n] < 0x800 && n < 224; n++) {
             if (*(short *)(m + 0xA6) == ids[n] && m[0x20] >= 0) {
                 unsigned short f;
                 if (a != -1) {

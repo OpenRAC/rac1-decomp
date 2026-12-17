@@ -38,7 +38,7 @@ s32 load_level_archive_resources(s32 full, s32 keep) {
     if (full) {
         FastMemCopy(h, (char *)(src[4] + (s32)src), src[5]);
         level_texture_data_base = 0;
-        copy_memory_by_alignment_v(mission_state, saved_mission_state + g_current_level_index * 16, 0x10);
+        copy_memory_by_alignment_v(mission_state, saved_mission_state + g_current_level_index * 16, 16);
         upload_texture_images((char *)(src[6] + (s32)src), h->v[0], (char *)h + h->v[1]);
         saved_sound_bank_handle = sound_bank_handle;
         flush_cache(0);
@@ -46,21 +46,21 @@ s32 load_level_archive_resources(s32 full, s32 keep) {
 
         level_texture_data_base = (s32)(base + h->v[0x18]);
         level_texture_128x128_descriptor[0] =
-            (((u64)((g_gs_texture_allocation_base + h->v[0x24]) >> 8) | ((u64)(2) << 14) | ((u64)(0x13) << 20) |
+            (((u64)((g_gs_texture_allocation_base + h->v[0x24]) >> 8) | ((u64)(2) << 14) | ((u64)(19) << 20) |
               ((u64)(7) << 26) | ((u64)(7) << 30) | ((u64)(1) << 34) | ((u64)(0) << 35) |
               ((u64)((g_gs_texture_allocation_base + h->v[0x25]) >> 8) << 37) | ((u64)(0) << 51) | ((u64)(0) << 55) |
               ((u64)(0) << 56) | ((u64)(4) << 61)));
         level_texture_128x128_descriptor[1] = 0x0000FFA0000000E0;
         level_texture_128x128_descriptor[2] = 0x0040000400004000;
         level_texture_64x64_descriptor[0] =
-            (((u64)((g_gs_texture_allocation_base + h->v[0x26]) >> 8) | ((u64)(1) << 14) | ((u64)(0x13) << 20) |
+            (((u64)((g_gs_texture_allocation_base + h->v[0x26]) >> 8) | ((u64)(1) << 14) | ((u64)(19) << 20) |
               ((u64)(6) << 26) | ((u64)(6) << 30) | ((u64)(1) << 34) | ((u64)(0) << 35) |
               ((u64)((g_gs_texture_allocation_base + h->v[0x27]) >> 8) << 37) | ((u64)(0) << 51) | ((u64)(0) << 55) |
               ((u64)(0) << 56) | ((u64)(4) << 61)));
         level_texture_64x64_descriptor[1] = 0x0000FFA0000000E0;
         level_texture_64x64_descriptor[2] = 0x0040000400004000;
         level_tex0_regs_128b[0] = (((u64)((g_gs_texture_allocation_base + h->v[0x30]) >> 8) | ((u64)(2) << 14) |
-                                    ((u64)(0x13) << 20) | ((u64)(7) << 26) | ((u64)(7) << 30) | ((u64)(1) << 34) |
+                                    ((u64)(19) << 20) | ((u64)(7) << 26) | ((u64)(7) << 30) | ((u64)(1) << 34) |
                                     ((u64)(0) << 35) | ((u64)((g_gs_texture_allocation_base + h->v[0x31]) >> 8) << 37) |
                                     ((u64)(0) << 51) | ((u64)(0) << 55) | ((u64)(0) << 56) | ((u64)(4) << 61)));
         level_tex0_regs_128b[1] = 0x0000FFA0000000E0;
@@ -94,7 +94,7 @@ s32 load_level_archive_resources(s32 full, s32 keep) {
         else
             sky_data = 0;
         resolve_level_asset_block_pointers(base + h->v[5]);
-        for (i = 0, q2 = (char *)h + h->v[7]; i < h->v[6]; i++, q2 += 0x20)
+        for (i = 0, q2 = (char *)h + h->v[7]; i < h->v[6]; i++, q2 += 32)
             register_moby_class(*(s32 *)q2 ? base + *(s32 *)q2 : 0, (char *)h + h->v[0xF], q2 + 0x10, *(s32 *)(q2 + 4));
         print_moby_class_sizes((int *)((char *)h + h->v[7]), h->v[7]);
         for (sq = 0, p = (char *)h + h->v[0x1E]; sq < moby_class_headers[0]->seq_count; sq++, p += 4) {
@@ -107,7 +107,7 @@ s32 load_level_archive_resources(s32 full, s32 keep) {
         q = (char *)h + h->v[0x21];
         swap_moby_class_block_field_8 = 0;
         moby_class_reference_count = h->v[0x20];
-        for (m = 0; m < h->v[0x20]; m++, q += 0x10) {
+        for (m = 0; m < h->v[0x20]; m++, q += 16) {
             moby_reference_class_ids[m] = *(s32 *)(q + 4);
             moby_reference_data_bases[m] = base + *(s32 *)q;
             D_E1_L00_001AFC80[m] = *(s32 *)(q + 8);
@@ -116,10 +116,10 @@ s32 load_level_archive_resources(s32 full, s32 keep) {
                 qcopy(&l00_moby_reference_texture_slot_maps[m], (char *)h + h->v[7] + o);
             }
         }
-        for (i = 0, q2 = (char *)h + h->v[9]; i < h->v[8]; i++, q2 += 0x20)
+        for (i = 0, q2 = (char *)h + h->v[9]; i < h->v[8]; i++, q2 += 32)
             register_object_render_class(base + *(s32 *)q2, (char *)h + h->v[0x11], q2 + 0x10, *(s32 *)(q2 + 4));
         Profile_Mark_v((char *)h + h->v[9], h->v[8]);
-        for (i = 0, q2 = (char *)h + h->v[0xB]; i < h->v[0xA]; i++, q2 += 0x30)
+        for (i = 0, q2 = (char *)h + h->v[0xB]; i < h->v[0xA]; i++, q2 += 48)
             register_shrub_render_class(base + *(s32 *)q2, (char *)h + h->v[0x13], q2 + 0x10, q2 + 0x20,
                                         *(s32 *)(q2 + 4));
         effect_texture_data_base = base + h->v[0x1A];
@@ -178,7 +178,7 @@ s32 load_level_archive_resources(s32 full, s32 keep) {
                     if (moby_reference_class_ids[j] == moby_class_ids[ci])
                         break;
                 if (j < moby_class_reference_count) {
-                    FastMemSet(moby_reference_sound_ids[j], -1, 0x20);
+                    FastMemSet(moby_reference_sound_ids[j], -1, 32);
                     e = tbl + span->off;
                     for (k = 0; k < span->count && k < 15; k++, e += 4)
                         moby_reference_sound_ids[j][k] = *(u16 *)e;

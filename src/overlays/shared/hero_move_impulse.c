@@ -27,10 +27,10 @@ int hero_get_gadget_anim_id(int a) {
         return 0;
     }
     if (base->health.hp == 1) {
-        return 0x54;
+        return 84;
     }
     if (base->on_ice_ground != 0) {
-        return 0x6E;
+        return 110;
     }
     if (a == 0) {
         return 0;
@@ -44,7 +44,7 @@ int hero_get_gadget_anim_id(int a) {
     if (base->unk22C8 != 0) {
         return 0;
     }
-    i = hero_slot_item_id(0) * 0x4C;
+    i = hero_slot_item_id(0) * 76;
     p = hoven_item_defs - (-i);
     return *(int *)(p + 0x24);
 }
@@ -76,10 +76,10 @@ void hero_update_hop_movement(void) {
         qcopy(&g_hero.motion.momentum, &g_hero.move_impulse);
         g_hero.ground_speed = g_hero.motion.flat_speed;
     } else if (state == 16) {
-        if (scale_ticks(0x36) < g_hero.state_timer) {
+        if (scale_ticks(54) < g_hero.state_timer) {
             ApproachValue(&g_hero.jump_gravity, g_frame_time_sq * 25.0f, g_frame_time_sq * 7.0f);
         }
-        if (g_hero.state_timer < scale_ticks(0x37)) {
+        if (g_hero.state_timer < scale_ticks(55)) {
             g_hero.target_speed = g_hero.long_jump_speed;
         } else {
             g_hero.target_speed = g_frame_time * 3.5f;
@@ -87,8 +87,8 @@ void hero_update_hop_movement(void) {
         speed_step(g_frame_time_sq * 44.0f, g_frame_time_sq * 45.0f);
         set_gravity_relative_vector_length_xy(g_hero.motion.velocity.f, g_hero.motion.velocity.f, 0.0f);
         add_hero_forward_offset(&g_hero.motion.velocity, &g_hero.motion.velocity, g_hero.ground_speed);
-    } else if (state == 0x1C) {
-        if (scale_ticks(0x28) < g_hero.state_timer) {
+    } else if (state == 28) {
+        if (scale_ticks(40) < g_hero.state_timer) {
             turn_to(0, g_frame_scale_sq * 0.04f, g_frame_scale_sq * 0.2f, g_frame_time * 15.009831f);
             steer_hero_planar_velocity(g_frame_time_sq * 20.0f);
         }
@@ -114,7 +114,7 @@ void hero_update_hop_movement(void) {
             g_hero.ground_speed = 0.0f;
         }
         if (g_hero.state.current == HERO_STATE_HIGH_JUMP) {
-            if (g_hero.past_jump_apex != 0 && g_hero.frames_to_land < scale_ticks(0xC)) {
+            if (g_hero.past_jump_apex != 0 && g_hero.frames_to_land < scale_ticks(12)) {
                 ApproachValue(&g_hero.high_jump_drift_speed, 0.0f, g_frame_time_sq * 8.0f);
             } else {
                 ApproachValue(&g_hero.high_jump_drift_speed, g_frame_time * 4.2f, g_frame_time_sq * 8.0f);
@@ -127,7 +127,7 @@ void hero_update_hop_movement(void) {
         g_hero.motion.velocity.f[1] += FastSin(g_hero.takeoff_yaw) * a;
         build_scaled_hero_move_impulse(0.7f, g_frame_time * 0.0f);
         qcopy(&g_hero.motion.momentum, &g_hero.move_impulse);
-    } else if (state == 0x11) {
+    } else if (state == 17) {
         g_hero.motion.move_yaw = g_hero.unk470.f[3];
         qcopy(&g_hero.motion.move_dir, &g_hero.unk470);
         if (scale_ticks(9) < g_hero.state_timer) {
@@ -145,7 +145,7 @@ void hero_update_hop_movement(void) {
         }
         g_hero.ground_speed = g_hero.motion.flat_speed;
     } else {
-        if (state == 0x2D) {
+        if (state == 45) {
             x = g_hero.motion.rot.f[2];
             g_hero.motion.yaw_error =
                 spring_angle(&x, g_hero.motion.move_yaw, &g_hero.motion.yaw_rate, 0, g_frame_scale_sq * 0.018f,

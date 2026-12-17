@@ -4,7 +4,7 @@
 #include "common.h"
 
 typedef struct {
-    char b[0x20];
+    char b[32];
 } Blk32;
 
 typedef struct {

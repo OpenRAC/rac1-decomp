@@ -25,7 +25,7 @@ extern char voice_pool[];
    (taking that slot moves the mark to the next one); a freed slot is not
    reused before frame unk38 (DeleteMoby sets it two frames ahead). */
 typedef struct {
-    char _pad00[0x11];
+    char _pad00[17];
     unsigned char unk11; /* 0x11: copied to a moby's +0x7C */
     unsigned char unk12; /* 0x12: copied to a moby's +0x7E */
     char _pad13[0x1C - 0x13];
@@ -45,13 +45,13 @@ Moby *CreateMoby(int oClass) {
     Moby *m;
 
     for (m = (Moby *)moby_instance_end; m < (Moby *)moby_instance_perm_end; m++) {
-        if (m->state >= 0xFE && (unsigned int)world_update_time >= m->spawn_frame) {
-            if (m->state == 0xFF) {
-                m[1].state = 0xFF;
+        if (m->state >= 254 && (unsigned int)world_update_time >= m->spawn_frame) {
+            if (m->state == 255) {
+                m[1].state = 255;
             }
             InitMobyInstance(m, oClass);
-            m->pvars = (u8 *)(g_moby_vars + (m - (Moby *)moby_instance_end) * 0x80);
-            FastMemSet((char *)m->pvars, 0, 0x80);
+            m->pvars = (u8 *)(g_moby_vars + (m - (Moby *)moby_instance_end) * 128);
+            FastMemSet((char *)m->pvars, 0, 128);
             if (num_spawnable_mobys != 0) {
                 num_spawnable_mobys--;
             }
@@ -69,7 +69,7 @@ extern int resident_object_pool MACRO_ADDR;
 extern void update_moby_animation_state_p(void *) __asm__("func_0020D6D0");
 
 typedef struct {
-    char _pad00[0x10];
+    char _pad00[16];
     unsigned char nframes; /* 0x10 */
     signed char unk11;     /* 0x11 */
 } MobyISeq;
@@ -83,9 +83,9 @@ typedef struct {
     unsigned char unk0E; /* 0x0E */
     unsigned char unk0F; /* 0x0F */
     int unk10;           /* 0x10 */
-    char _pad14[0x10];
+    char _pad14[16];
     float unk24;         /* 0x24 */
-    char _pad28[0x18];
+    char _pad28[24];
     int unk40;           /* 0x40 */
     unsigned short unk44; /* 0x44 */
     char _pad46[2];
@@ -93,7 +93,7 @@ typedef struct {
 } MobyIClass;
 
 typedef struct {
-    char _pad00[0x21];
+    char _pad00[33];
     unsigned char unk21;   /* 0x21 */
     unsigned char oClass;  /* 0x22 */
     unsigned char unk23;   /* 0x23 */
@@ -104,10 +104,10 @@ typedef struct {
     unsigned short flags;  /* 0x34 */
     unsigned short unk36;  /* 0x36 */
     unsigned long unk38;   /* 0x38 */
-    char _pad40[0x18];
+    char _pad40[24];
     float unk58;           /* 0x58 */
     float unk5C;           /* 0x5C */
-    char _pad60[0x11];
+    char _pad60[17];
     unsigned char unk71;   /* 0x71 */
     unsigned char unk72;   /* 0x72 */
     unsigned char unk73;   /* 0x73 */
@@ -133,9 +133,9 @@ typedef struct {
     short unkA6;           /* 0xA6 */
     int unkA8;             /* 0xA8 */
     int unkAC;             /* 0xAC */
-    char _padB0[0xD];
+    char _padB0[13];
     unsigned char unkBD;   /* 0xBD */
-    char _padBE[0x42];
+    char _padBE[66];
 } MobyI;
 
 /* InitMobyInstance: clears the 0x100-byte moby, fills its defaults (class
@@ -156,12 +156,12 @@ void InitMobyInstance(void *arg0, int oClass) {
 
     FastMemSet(m, 0, 0x100);
     c = resident_class_slot_by_id[oClass];
-    m->unk23 = 0x80;
+    m->unk23 = 128;
     m->oClass = c;
-    m->unkA4 = 0xFF;
-    m->unk21 = 0xFF;
-    m->unk71 = 0xFF;
-    m->unk72 = 0xFF;
+    m->unkA4 = 255;
+    m->unk21 = 255;
+    m->unk71 = 255;
+    m->unk72 = 255;
     m->unkA6 = oClass;
     m->unk38 = 0x40404000000000L;
     m->unk36 = 0x7F80;
@@ -169,12 +169,12 @@ void InitMobyInstance(void *arg0, int oClass) {
     m->unkA8 = idx << 16;
     m->unkAC = idx;
     m->unk7E = 0;
-    m->unk7C = 0xFF;
-    m->unkA0 = 0x7F;
-    m->unkA2 = 0x80;
-    m->unk7D = 0xFF;
-    m->unkA1 = 0x7F;
-    m->unkA3 = 0x80;
+    m->unk7C = 255;
+    m->unkA0 = 127;
+    m->unkA2 = 128;
+    m->unk7D = 255;
+    m->unkA1 = 127;
+    m->unkA3 = 128;
     m->unk74 = moby_class_updates[m->oClass];
     if (m->unk74 == 0) {
         m->flags |= 2;
@@ -195,14 +195,14 @@ void InitMobyInstance(void *arg0, int oClass) {
             m->unk90 = pClass->unk40;
         }
         if (m->pClass->unk0F != 0) {
-            m->unk7F = 0x18;
+            m->unk7F = 24;
             m->flags |= 0x400;
             m->unk84 = 0;
             m->unk88 = 0;
             m->unkBD = 0;
         }
         if (m->pClass->unk06 != 0) {
-            m->unk73 = 0x18;
+            m->unk73 = 24;
         }
         if (m->pClass->seq == 0) {
             return;
@@ -228,7 +228,7 @@ void InitMobyInstance(void *arg0, int oClass) {
 }
 
 typedef struct {
-    char _pad00[0x20];
+    char _pad00[32];
     unsigned char state; /* 0x20 */
     char _pad21[0x38 - 0x21];
     long unk38; /* 0x38 */
@@ -237,9 +237,9 @@ typedef struct {
 /* DeleteMoby */
 void DeleteMoby(MobyDel *m) {
     if ((char *)m < moby_instance_end) {
-        m->state = 0xFD;
+        m->state = 253;
     } else {
-        m->state = 0xFE;
+        m->state = 254;
     }
     m->unk38 = world_update_time + 2;
     update_moby_grids(m, 0x80807F7F);
@@ -255,7 +255,7 @@ void DeleteMoby(MobyDel *m) {
    the three index loads into `andi`s of the compare register. */
 void update_moby_animation_state(Moby *m) {
     MobyClass *mc;
-    if (m->seq != 0xFF) {
+    if (m->seq != 255) {
         mc = m->pclass;
         m->cur_frame_data = (void *)(((MobySeq *)mc->seqs[m->seq])->frames[m->frame]);
         m->anim_trigger_count = ((MobySeq *)mc->seqs[m->seq])->unk12;
@@ -275,16 +275,16 @@ void update_moby_animation_state(Moby *m) {
    first load, the copy (live across blocks) becomes CSE's canonical
    register for the index and the call. */
 void update_moby_voice(unsigned char *s) {
-    if (s[0x7D] != 0xFF) {
+    if (s[0x7D] != 255) {
         int id = s[0x7D];
-        char *e = voice_pool + id * 0x70;
+        char *e = voice_pool + id * 112;
         if (*(unsigned char **)(e + 0x88) != s) {
-            s[0x7D] = 0xFF;
+            s[0x7D] = 255;
         } else if (*(short *)(e + 0x7E) != s[0x7C]) {
             release_voice_slot(id);
-            s[0x7D] = 0xFF;
+            s[0x7D] = 255;
         }
-    } else if (s[0x7C] != 0xFF) {
+    } else if (s[0x7C] != 255) {
         s[0x7D] = Moby_PlaySound(s[0x7C], 4, (int)s);
     }
 }
@@ -300,7 +300,7 @@ LINKER_REMNANT("asm/remnants/text", func_0020D828);
 float compute_interpolated_record_value(Moby *m) {
     int fd;
 
-    if (m->seq != 0xFF) {
+    if (m->seq != 255) {
         fd = (int)m->cur_frame_data;
     } else {
         fd = (int)m->prev_frame_data;
@@ -367,7 +367,7 @@ void DetachManipulator(void *arg0, void *arg1) {
             *(char **)(cur + 8) = *(char **)(node + 8);
         }
     }
-    FastMemSet(node, 0, 0x40);
+    FastMemSet(node, 0, 64);
 }
 
 extern int moby_render_slots[];
@@ -383,15 +383,15 @@ int find_or_allocate_moby_render_slot(int v) {
         }
         i++;
         p++;
-    } while (i < 0x10);
+    } while (i < 16);
     return -1;
 }
 
 /* Clears render slots whose moby is dead or no longer in its expected state. */
 void prune_moby_references(void) {
-    int sentinel = 0xFF;
+    int sentinel = 255;
     char **p = (char **)moby_render_slots;
-    int i = 0xF;
+    int i = 15;
     do {
         char *e = *p;
         i--;
@@ -411,7 +411,7 @@ void prune_moby_references(void) {
    in 1/1024 units, then run it through the two per-object transforms at
    arg0+0xC0 and arg0+0x10. 0x3A800000 is exactly 2^-10. */
 void build_moby_bone_transform(char *arg0, int arg1, char *arg2) {
-    char buf[0x40];
+    char buf[64];
     int n;
     char *v;
     float s;
@@ -441,7 +441,7 @@ void transform_scaled_vertex_batch(char *arg0, int arg1, void *arg2, char *arg3)
             n--;
             transform_vector_by_basis(v, v, arg0 + 0xC0);
             FastVecAdd(v, v, arg0 + 0x10);
-            v += 0x10;
+            v += 16;
         } while (n != 0);
     }
 }
@@ -459,7 +459,7 @@ extern int g_gs_texture_allocation_cursor MACRO_ADDR;
 void DmaMobyTextures(void) {
     int *p = (int *)g_render_packet_cursor;
 
-    g_render_packet_cursor += 0x10;
+    g_render_packet_cursor += 16;
     ((int *)moby_texture_tag_slot)[0] = 0x20000000;
     ((int *)moby_texture_tag_slot)[1] = g_render_packet_cursor;
     ((int *)moby_texture_tag_slot)[2] = 0;
@@ -472,7 +472,7 @@ void DmaMobyTextures(void) {
     ((int *)g_render_packet_cursor)[1] = moby_texture_tag_slot + 0x10;
     ((int *)g_render_packet_cursor)[2] = 0;
     ((int *)g_render_packet_cursor)[3] = 0;
-    g_render_packet_cursor += 0x10;
+    g_render_packet_cursor += 16;
     p[0] = 0x20000000;
     p[1] = g_render_packet_cursor;
     p[2] = 0;
@@ -486,7 +486,7 @@ extern short moby_gs_loc_stash[];
    bytes, 0xFF-terminated, then the address of its first 0x40-byte GIF
    entry, whose sign bit marks the last joint. */
 typedef struct {
-    unsigned char tags[0xC];
+    unsigned char tags[12];
     int entry;
 } MobyJoint;
 
@@ -499,7 +499,7 @@ typedef struct {
    a do/while the increment is an expression GCSE hoists to the loop top. */
 /* The class header's GIF table pointer (MobyClass.gifs at +0x20). The rest of the class is not read here. */
 typedef struct {
-    u8 pad_00[0x20];
+    u8 pad_00[32];
     MobyJoint *gifs;
 } MobyClassGifs;
 
@@ -527,7 +527,7 @@ void PatchMobyGifs(void) {
         for (;; gif_entry++) {
             gif = (u32 *)(gif_entry->entry & 0x7FFFFFFF);
             tex = gif_entry->tags;
-            if (*tex != 0xFF) {
+            if (*tex != 255) {
                 do {
                     texture_remap = &((struct TexRemap *)moby_gs_loc_stash)[*tex];
                     if (texture_remap->lo != 0) {
@@ -538,7 +538,7 @@ void PatchMobyGifs(void) {
                     }
                     tex++;
                     gif += 16;
-                } while (*tex != 0xFF);
+                } while (*tex != 255);
             }
             if (gif_entry->entry < 0) {
                 break;
@@ -586,7 +586,7 @@ void configure_graphics_setup_dma_chain(void) {
     }
     t = g_render_packet_cursor;
     p = (int *)t;
-    t += 0x10;
+    t += 16;
     g_render_packet_cursor = t;
     ((int *)graphics_setup_tag_slot)[0] = 0x20000000;
     ((int *)graphics_setup_tag_slot)[1] = g_render_packet_cursor;
@@ -598,7 +598,7 @@ void configure_graphics_setup_dma_chain(void) {
     ((int *)g_render_packet_cursor)[1] = graphics_setup_tag_slot + 0x10;
     ((int *)g_render_packet_cursor)[2] = 0;
     ((int *)g_render_packet_cursor)[3] = 0;
-    g_render_packet_cursor += 0x10;
+    g_render_packet_cursor += 16;
     p[0] = 0x20000000;
     p[1] = g_render_packet_cursor;
     p[2] = 0;
@@ -621,19 +621,19 @@ void ProcessMobyAnimData(void) {
 
 /* InitMobyClassDists(void) */
 void InitMobyClassDists(void) {
-    FastMemSet((void *)0x70003A00, (void *)0x40000000, 0x380);
+    FastMemSet((void *)0x70003A00, (void *)0x40000000, 896);
 }
 
 extern char moby_backup_buffer[];
 
 /* StashMobyClassDists(void) */
 void StashMobyClassDists(void) {
-    FastMemCopy(moby_backup_buffer, (void *)0x70003A00, 0x380);
+    FastMemCopy(moby_backup_buffer, (void *)0x70003A00, 896);
 }
 
 /* RestoreMobyClassDists(void) */
 void RestoreMobyClassDists(void) {
-    FastMemCopy((void *)0x70003A00, moby_backup_buffer, 0x380);
+    FastMemCopy((void *)0x70003A00, moby_backup_buffer, 896);
 }
 
 extern unsigned short moby_vu1_data_qwc NOT_SDA;
@@ -660,7 +660,7 @@ void DrawMobysSetup(void) {
     p = g_render_packet_cursor;
     moby_texture_tag_slot = p;
     g_gs_texture_allocation_cursor = g_gs_texture_allocation_start;
-    p += 0x10;
+    p += 16;
     g_render_packet_cursor = p;
     noop_core_callback_secondary(moby_texture_label, 1);
     graphics_setup_tag_slot = 0;
@@ -675,7 +675,7 @@ void DrawMobyList(int arg0, int arg1) {
     RestoreMobyClassDists();
     moby_anim_head = moby_proc(arg0, moby_anim_head, arg1, 0);
     StashMobyClassDists();
-    moby_anim_head -= 0x10;
+    moby_anim_head -= 16;
 }
 
 extern void DmaMobyTextures(void);

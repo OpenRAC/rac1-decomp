@@ -7,7 +7,7 @@ void lieutenant_update(char *m) {
     if (((Moby *)m)->visible != 0) {
         if (fast_vec_dist(m + 0x10, eudora_camera_pos) < 30.0f) {
             set_ground_height_band(m);
-            ((Moby *)m)->shadow_range = 0x18;
+            ((Moby *)m)->shadow_range = 24;
         }
     }
     attach_big_head_cheat_manipulator_to_matching_moby(m);
@@ -15,7 +15,7 @@ void lieutenant_update(char *m) {
         case 0:
             c = ((Moby *)m)->mission;
             g = g_current_level_index;
-            if (saved_mission_state[c + (g << 4)] == 0xFF)
+            if (saved_mission_state[c + (g << 4)] == 255)
                 goto done;
             ((Moby *)m)->state = 1;
             DialogRequest_Init(m, data);

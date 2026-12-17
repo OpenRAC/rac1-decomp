@@ -38,7 +38,7 @@ void update_resident_gameplay_state(void) {
             if (resident_data_0015F53C < 0.0f) {
                 resident_data_0015F53C = 0.0f;
             }
-            ticks_per_bank = resident_data_0015EE80 ? 0x50 : 0x60;
+            ticks_per_bank = resident_data_0015EE80 ? 80 : 96;
             skip = resident_data_0013E130.skip;
             if ((resident_data_0013CBE4[0] & 0x50) && scale_game_frame_count(30) < resident_data_0018CC20.time &&
                 resident_data_0015F53C == 0.0f) {
@@ -93,15 +93,15 @@ void update_resident_gameplay_state(void) {
                     }
                 }
                 resident_data_0013E130.player->flags &= ~1;
-                for (object_cursor = resident_data_0016001C; object_cursor->state != 0xFF; object_cursor++) {
+                for (object_cursor = resident_data_0016001C; object_cursor->state != 255; object_cursor++) {
                     if (!(object_cursor->state & 0x80) &&
-                        (object_cursor->class_id == 0x4A || object_cursor->class_id == 0xCB)) {
+                        (object_cursor->class_id == 74 || object_cursor->class_id == 203)) {
                         object_cursor->flags &= ~0x80;
                     }
                 }
                 if (resident_data_0013E130.state == 0) {
                     PauseAllSounds(0);
-                    resident_data_001D5F70 = 0xE;
+                    resident_data_001D5F70 = 14;
                     resident_data_0015F6FC[0] = 1;
                     return;
                 }
@@ -117,7 +117,7 @@ void update_resident_gameplay_state(void) {
                 noop_callback_k(&resident_data_0013E130.unk60, &resident_data_0013E130.unk70, 0, 1);
                 return;
             }
-            bank_tick_limit = resident_data_0015EE80 ? 0x50 : 0x60;
+            bank_tick_limit = resident_data_0015EE80 ? 80 : 96;
             if (resident_data_0018CC20.frame >= bank_tick_limit) {
                 parse_space_scene_chunk(++resident_data_0018CC20.sequence_frame);
             }
@@ -168,14 +168,14 @@ void update_resident_gameplay_state(void) {
                                           resident_data_0013E130.player->transform);
                 FastVecAdd(&object->position, &object->position, &resident_data_0013E130.player->position);
                 object->rotation.components[2] = resident_data_0013E130.player->rotation.components[2];
-                object->cached_selector = 0xFF;
+                object->cached_selector = 255;
                 resident_call_0020ED48(object);
                 if (object->class_id == 0) {
                     if (resident_data_0013E130.state == 0) {
                         if (g_current_level_index_r == LEVEL_ORXON && resident_data_0013D5C8[6] == 0) {
                             object->unk7F = 0;
-                        } else if (resident_data_0018CC20.time <= scale_game_frame_count(0x3E)) {
-                            object->unk7F = 0x18;
+                        } else if (resident_data_0018CC20.time <= scale_game_frame_count(62)) {
+                            object->unk7F = 24;
                         } else {
                             object->unk7F = 0;
                         }
@@ -183,7 +183,7 @@ void update_resident_gameplay_state(void) {
                         if (g_current_level_index_r == LEVEL_ORXON && resident_data_0013D5C8[6] == 0) {
                             object->unk7F = 0;
                         } else {
-                            object->unk7F = 0x18;
+                            object->unk7F = 24;
                         }
                     } else {
                         object->unk7F = 0;
@@ -191,14 +191,14 @@ void update_resident_gameplay_state(void) {
                 } else if (object->class_id == 10) {
                     if (resident_data_0013E130.state == 0) {
                         if (resident_data_0018CC20.time <= scale_game_frame_count(350)) {
-                            object->unk7F = 0x18;
+                            object->unk7F = 24;
                         } else {
                             object->unk7F = 0;
                         }
                     } else if (resident_data_0018CC20.time <= scale_game_frame_count(524)) {
                         object->unk7F = 0;
                     } else {
-                        object->unk7F = 0x18;
+                        object->unk7F = 24;
                     }
                 }
                 if (object->unk7F != 0) {
@@ -212,12 +212,12 @@ void update_resident_gameplay_state(void) {
                     if ((g_current_level_index_r == LEVEL_ORXON && resident_data_0013D5C8[6] != 0) ||
                         g_current_level_index_r == LEVEL_GEMLIK) {
                         if (resident_data_0013E130.attachment == 0) {
-                            resident_data_0013E130.attachment = resident_call_0020D348(0x509);
-                            resident_data_0013E130.attachment->selected_index = 0x40;
+                            resident_data_0013E130.attachment = resident_call_0020D348(1289);
+                            resident_data_0013E130.attachment->selected_index = 64;
                             resident_data_0013E130.attachment->flags |= 0x806;
                             resident_data_0013E130.attachment->lifetime_stamp = object->lifetime_stamp;
                             if (resident_data_0013E130.attachment->model->unk6 != 0) {
-                                resident_data_0013E130.attachment->unk73 = 0x18;
+                                resident_data_0013E130.attachment->unk73 = 24;
                             }
                         }
                         noop_callback_m(object, resident_data_0013E130.attachment);
@@ -232,32 +232,32 @@ void update_resident_gameplay_state(void) {
                                 (s32)(FastCos(IntToFloat((resident_data_0018CC20.time & 0x3F) - 32) * 0.09817477f) *
                                       80.0f) +
                                 120;
-                            if (object->class_id == 0x215) {
+                            if (object->class_id == 533) {
                                 object->color =
                                     (color_intensity >> 1) | (color_intensity << 8) | (color_intensity << 16);
                             } else {
                                 object->color = color_intensity | (color_intensity << 8) | (color_intensity << 16);
                             }
-                        } else if (resident_data_0018CC20.time < scale_game_frame_count(0x1F8)) {
+                        } else if (resident_data_0018CC20.time < scale_game_frame_count(504)) {
                             s32 color_intensity =
                                 (s32)(((f32)resident_data_0018CC20.time - multiply_global_scale(360.0f)) *
                                       (resident_data_0015EE60 * 1.25f));
                             if (color_intensity >= 256) {
                                 color_intensity = 255;
                             }
-                            if (object->class_id == 0x215) {
+                            if (object->class_id == 533) {
                                 object->color = (color_intensity << 8) | (color_intensity << 16);
                             } else {
                                 object->color = color_intensity | (color_intensity << 8) | (color_intensity << 16);
                             }
-                            if (scale_game_frame_count(0x1A4) < resident_data_0018CC20.time) {
+                            if (scale_game_frame_count(420) < resident_data_0018CC20.time) {
                                 resident_data_0013E130.player->unkBC =
                                     (s32)(((f32)resident_data_0018CC20.time - multiply_global_scale(420.0f)) *
                                           (resident_data_0015EE60 * 1.2f));
                                 resident_data_0013E130.player->unkB2 = 0;
                                 resident_call_001F49B0(resident_effect_entry + 8, resident_data_0013E130.player);
                             }
-                            if (scale_game_frame_count(0x1D0) < resident_data_0018CC20.time) {
+                            if (scale_game_frame_count(464) < resident_data_0018CC20.time) {
                                 resident_data_0015F540 += 0.025f;
                                 if (resident_data_0015F540 > 1.0f) {
                                     resident_data_0015F540 = 1.0f;
@@ -270,9 +270,9 @@ void update_resident_gameplay_state(void) {
                                 resident_data_0015F540 = 0.0f;
                             }
                         }
-                    } else if (resident_data_0018CC20.time < scale_game_frame_count(0xF0)) {
+                    } else if (resident_data_0018CC20.time < scale_game_frame_count(240)) {
                         s32 color_intensity;
-                        if (resident_data_0018CC20.time < scale_game_frame_count(0xC8)) {
+                        if (resident_data_0018CC20.time < scale_game_frame_count(200)) {
                             resident_call_002308C8(object, resident_data_0015EE6C * -4.0f);
                             resident_call_002308C8(object, resident_data_0015EE6C * -3.0f);
                         }
@@ -280,12 +280,12 @@ void update_resident_gameplay_state(void) {
                             (s32)(FastCos(IntToFloat((resident_data_0018CC20.time & 0x3F) - 32) * 0.09817477f) *
                                   80.0f) +
                             120;
-                        if (object->class_id == 0x215) {
+                        if (object->class_id == 533) {
                             object->color = (color_intensity >> 1) | (color_intensity << 8) | (color_intensity << 16);
                         } else {
                             object->color = color_intensity | (color_intensity << 8) | (color_intensity << 16);
                         }
-                        object->unkBC = 0x32;
+                        object->unkBC = 50;
                         object->unkB2 = 10;
                         resident_call_001F49B0(resident_effect_entry + 8, object);
                     } else if (resident_data_0018CC20.time <= scale_game_frame_count(360)) {
@@ -299,7 +299,7 @@ void update_resident_gameplay_state(void) {
                         }
                         color_intensity = (s32)((multiply_global_scale(360.0f) - (f32)resident_data_0018CC20.time) *
                                                 (resident_data_0015EE60 * 1.25f));
-                        if (object->class_id == 0x215) {
+                        if (object->class_id == 533) {
                             object->color = (color_intensity << 8) | (color_intensity << 16);
                         } else {
                             object->color = color_intensity | (color_intensity << 8) | (color_intensity << 16);
@@ -309,7 +309,7 @@ void update_resident_gameplay_state(void) {
                             (s32)(FastCos(IntToFloat((resident_data_0018CC20.time & 0x3F) - 32) * 0.09817477f) *
                                   80.0f) +
                             120;
-                        if (object->class_id == 0x215) {
+                        if (object->class_id == 533) {
                             object->color = (color_intensity >> 1) | (color_intensity << 8) | (color_intensity << 16);
                         } else {
                             object->color = color_intensity | (color_intensity << 8) | (color_intensity << 16);
@@ -343,19 +343,19 @@ void update_resident_gameplay_state(void) {
                 resident_data_0013E130.player->selected_b = 2;
                 resident_data_0013E130.player->blend = 0.0f;
                 resident_call_0020D6D0(resident_data_0013E130.player);
-                resident_data_0013E130.player->opacity = 0xFF;
+                resident_data_0013E130.player->opacity = 255;
                 resident_data_0013E130.player->unk94 = 0;
                 if (resident_data_0013E130.path >= 0) {
                     resident_data_0013E130.companion_a = resident_call_0020D348(0);
-                    resident_data_0013E130.companion_a->selected_index = 0x1FF;
-                    resident_data_0013E130.companion_a->opacity = 0xFF;
+                    resident_data_0013E130.companion_a->selected_index = 511;
+                    resident_data_0013E130.companion_a->opacity = 255;
                     resident_data_0013E130.companion_a->unk94 = 0;
                     resident_data_0013E130.companion_a->flags |= 6;
                     resident_data_0013E130.companion_a->lifetime_stamp =
                         resident_data_0013F450.reference_object->lifetime_stamp;
                     resident_data_0013E130.companion_b = resident_call_0020D348(10);
-                    resident_data_0013E130.companion_b->selected_index = 0x1FF;
-                    resident_data_0013E130.companion_b->opacity = 0xFF;
+                    resident_data_0013E130.companion_b->selected_index = 511;
+                    resident_data_0013E130.companion_b->opacity = 255;
                     resident_data_0013E130.companion_b->unk94 = 0;
                     resident_data_0013E130.companion_b->flags |= 6;
                     resident_data_0013E130.companion_b->lifetime_stamp =
@@ -479,7 +479,7 @@ void update_resident_gameplay_state(void) {
                         resident_data_0015F53C = 0.0625f;
                     }
                     if (resident_data_0013E130.content_variant < 2) {
-                        resident_data_0013E130.player->unkBC = 0x32;
+                        resident_data_0013E130.player->unkBC = 50;
                         resident_data_0013E130.player->unkB2 = 10;
                         resident_call_001F49B0(resident_effect_entry + 8, resident_data_0013E130.player);
                     }
@@ -496,7 +496,7 @@ void update_resident_gameplay_state(void) {
                         resident_data_0013E130.player->rotation.components[0] =
                             resident_data_0013E130.player->rotation.components[3];
                         resident_data_0013E130.trail = (resident_data_0013E130.trail + 1) & 0x1F;
-                        if (resident_data_0013E130.history_count < 0x20) {
+                        if (resident_data_0013E130.history_count < 32) {
                             resident_data_0013E130.history_count++;
                         }
                         transform_vector_by_basis(&resident_data_0013E130.trailA[resident_data_0013E130.trail],

@@ -38,8 +38,8 @@ typedef struct VideoDec {
     int width; /* 0x0, dimensions passed to the frame-copy routine */
     int height; /* 0x4 */
     int f08; /* 0x8, controls the frame-copy path */
-    char pad0C[0x3C];
-    char viBuf[0x60]; /* ViBuf, the video input buffer */
+    char pad0C[60];
+    char viBuf[96]; /* ViBuf, the video input buffer */
     int state; /* 0xA8 */
 } VideoDec;
 
@@ -170,7 +170,7 @@ void videoDecMain(VideoDec *dec) {
 extern char *movie_state_gp SDATA(D_0016130C);
 /* View from movie state +0xD8000; the last five words form the decoded-frame ring. */
 typedef struct MovieFrameState {
-    char pad[0x1168];
+    char pad[4456];
     char *frames;
     char *entries;
     int wr;
@@ -194,7 +194,7 @@ int sceMpegGetPicture(VideoDec *dec) {
         }
         while ((frame = voBufGetData(decoder_state + 0xD9168)) == 0)
             switchThread();
-        if (sce_mpeg_get_picture(dec, frame, 0x340) < 0)
+        if (sce_mpeg_get_picture(dec, frame, 832) < 0)
             ErrMessage(mpeg_get_picture_decode_error_message);
         {
             char *ringState;

@@ -83,7 +83,7 @@ typedef struct {
 typedef struct Camera {
     VecQuad basis[3];          /* 0x00 rotation rows; update_camera copies them to gCamera.matrix */
     Vec4f pos;                 /* 0x30 position */
-    u8 type_data[0x24];        /* 0x40 per-type state (read by the type's hooks) */
+    u8 type_data[36];        /* 0x40 per-type state (read by the type's hooks) */
     CameraVec3 prev_pos;       /* 0x64 pos as of the last frame or switch */
     void *state_buf;           /* 0x70 the type's 0x280-byte state: gCamCurState while current */
     s32 activation;            /* 0x74 enum CameraActivationMode, from CameraInfo.activation */
@@ -100,7 +100,7 @@ typedef struct Camera {
     s16 snap;                  /* 0x8A nonzero: resolve_camera_movement_collisions jumps to the target once */
     s16 type;                  /* 0x8C index into camera_types (find_camera_table_index_by_id(id)) */
     s16 hard_cut;              /* 0x8E 1 when it became current without a blend */
-    u8 pad90[0x10];
+    u8 pad90[16];
 } Camera;
 CAMERA_AT(Camera, pos, 0x30);
 CAMERA_AT(Camera, prev_pos, 0x64);
@@ -133,7 +133,7 @@ typedef struct CameraInfo {
     Camera *slot;              /* 0x04 the slot setup_level_cameras gave it */
     u8 pad08[4];
     s32 clip_volume;           /* 0x0C rule 4: active while the hero is inside it */
-    u8 pad10[0xC];
+    u8 pad10[12];
     u8 priority;               /* 0x1C copied to Camera.priority */
     u8 blend_kind;             /* 0x1D enum CameraSwitchKind */
     u8 pad1E;
@@ -148,7 +148,7 @@ CAMERA_AT(CameraInfo, rule7_index, 0x24);
 /* One row of the level's camera table (gCameraDefs, D_0015F090; level
    D_L00_0015F050, gCameraDefCountLvl rows). */
 typedef struct CameraDef {
-    u8 pad00[0xC];
+    u8 pad00[12];
     u16 id;                    /* 0x0C copied to Camera.id */
     u8 pad0E[2];
     s32 unk10;                 /* 0x10 */
@@ -173,7 +173,7 @@ CAMERA_SIZE(CameraShake, 0x10);
 typedef struct CameraFollow {
     Vec4 pos;                  /* 0x00 hero position, z sprung (w: raw z) */
     f32 z_vel;                 /* 0x10 spring velocity of pos.z */
-    u8 pad14[0xC];
+    u8 pad14[12];
     Vec4 up;                   /* 0x20 sprung up direction (minus the hero's gravity_dir) */
     Vec4 up_target;            /* 0x30 this frame's up */
     Vec4 up_target_prev;       /* 0x40 last frame's up */
@@ -241,7 +241,7 @@ typedef struct CamBlend {
     s16 phase;                 /* 0x00 enum CamBlendPhase */
     u8 kind;                   /* 0x02 enum CamBlendKind of the running blend */
     u8 next_kind;              /* 0x03 the kind the switch asked for */
-    u8 pad04[0xC];
+    u8 pad04[12];
     CamBlendLerp lerp;         /* 0x10 */
     CamBlendOrbit orbit;       /* 0x70 */
 } CamBlend;
@@ -252,9 +252,9 @@ CAMERA_SIZE(CamBlend, 0xE0);
 /* The camera block, 0x3A0 bytes: gCamera (D_00187040; level 00
    D_L00_00166D80, gCameraLvl). transition.c clears it on a level load. */
 typedef struct CameraSystem {
-    u8 pad000[0x40];
+    u8 pad000[64];
     f32 view_matrix[4][4];     /* 0x040 the renderer's view matrix (draw.c) */
-    u8 pad080[0xC0];
+    u8 pad080[192];
     Vec4 pos;                  /* 0x140 eye position (D_00187180) */
     Vec4 rot;                  /* 0x150 Euler angles of matrix; z is the yaw (D_00187198) */
     CameraShake shake[2];      /* 0x160 (D_001871A0) */
@@ -315,7 +315,7 @@ enum PoseCameraMode {
 
 typedef struct PoseCameraTurn {
     f32 vel[3];                /* 0x00 */
-    u8 pad0C[0x14];
+    u8 pad0C[20];
     f32 stiffness;             /* 0x20 */
     f32 damping;               /* 0x24 */
     f32 max_speed;             /* 0x28 */
@@ -352,13 +352,13 @@ typedef struct PoseCameraState {
     f32 pos_damping;           /* 0x14 */
     f32 pos_max_speed;         /* 0x18 */
     s16 pos_enabled;           /* 0x1C */
-    u8 pad1E[0x12];
+    u8 pad1E[18];
     PoseCameraTurn turn;       /* 0x30 */
-    u8 pad60[0x20];
+    u8 pad60[32];
     PoseCameraGoal goal;       /* 0x80 */
-    u8 padA0[0x20];
+    u8 padA0[32];
     s32 unkC0;                 /* 0xC0 set to 4, never read here */
-    u8 padC4[0x1C];
+    u8 padC4[28];
     PoseCameraMove move;       /* 0xE0 */
 } PoseCameraState;
 CAMERA_AT(PoseCameraState, goal, 0x80);
@@ -396,7 +396,7 @@ typedef struct OrbitCameraState {
     f32 origin_max_speed;        /* 0xA8 */
     f32 roll;                    /* 0xAC */
     OrbitCameraOrigin origin;    /* 0xB0 */
-    u8 padD0[0x20];
+    u8 padD0[32];
     s32 unkF0;                   /* 0xF0 cleared by initialize_orbit_camera_state */
 } OrbitCameraState;
 CAMERA_AT(OrbitCameraState, start, 0x64);
@@ -406,7 +406,7 @@ CAMERA_AT(OrbitCameraState, origin, 0xB0);
 CAMERA_AT(OrbitCameraState, unkF0, 0xF0);
 
 typedef struct TargetCameraFollow {
-    u8 pad00[0x30];
+    u8 pad00[48];
     Vec4 dir;                  /* 0x30 level direction from the camera to the target */
     s32 use_hero_moby_yaw;     /* 0x40 1: turn to hero_moby's yaw, not the hero's motion yaw */
     struct Moby *hero_moby;    /* 0x44 */
@@ -427,7 +427,7 @@ typedef struct TargetCameraState {
     s32 unk18;                 /* 0x18 */
     s16 unk1C;                 /* 0x1C */
     s16 unk1E;                 /* 0x1E */
-    u8 pad20[0x10];
+    u8 pad20[16];
     f32 view_turn;             /* 0x30 turn speed toward the hero; a 0..1 share of the turn in state 0x25 */
     f32 unk34;                 /* 0x34 */
     f32 unk38;                 /* 0x38 */

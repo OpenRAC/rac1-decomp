@@ -36,7 +36,7 @@ void draw_three_scaled_camera_facing_quads(void) {
         deplanetizer_flare_cam_offset_z = tilt;
         D_J_L18_001625DC = 1.0f;
     }
-    pk.b = GetEffectTex_v(0xB);
+    pk.b = GetEffectTex_v(11);
     pk.c = 0x0000FF9000000260ULL;
     pk.d = 0x8000000048ULL;
     pk.a = 0;

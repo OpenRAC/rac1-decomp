@@ -35,20 +35,20 @@ void update_hud_counter_transition(char *m) {
     *(int *)(m + 0x74) = **(int **)(m + 0xC);
 }
 typedef struct {
-    char pad0[0x8];
+    char pad0[8];
     int unk08;
     int *unk0C;
-    char pad10[0x34];
+    char pad10[52];
     int icon; /* 0x44: icon sprite id */
     short unk48;
     short unk4A;
-    char pad4C[0x4];
+    char pad4C[4];
     int unk50;
     int unk54;
     int w;
     int h;
     int flags;
-    char pad64[0x8];
+    char pad64[8];
     int unk6C;
     unsigned char cnt[4];
     int unk74;
@@ -129,24 +129,24 @@ s32 draw_hud_counter(HudElem *m) {
     width = truncate_float_to_s32((f32)len * grow);
     if (left) {
         frame = GetIconFrame(0x7580, 1);
-        draw_hud_sprite(frame, px - 0x1C, y, 0x20, 0x20, alpha);
+        draw_hud_sprite(frame, px - 0x1C, y, 32, 32, alpha);
         frame = GetIconFrame(0x7580, 0);
-        draw_hud_sprite(frame, bar, y, width, 0x20, alpha);
+        draw_hud_sprite(frame, bar, y, width, 32, alpha);
         frame = GetIconFrame(0x7580, 1);
-        draw_hud_sprite_flipped(frame, bar + width, y, 0x20, 0x20, alpha);
+        draw_hud_sprite_flipped(frame, bar + width, y, 32, 32, alpha);
     } else {
         frame = GetIconFrame(0x7580, 1);
-        draw_hud_sprite_flipped(frame, bar, y, 0x20, 0x20, alpha);
+        draw_hud_sprite_flipped(frame, bar, y, 32, 32, alpha);
         px = bar - width;
         frame = GetIconFrame(0x7580, 0);
-        draw_hud_sprite(frame, px, y, width, 0x20, alpha);
+        draw_hud_sprite(frame, px, y, width, 32, alpha);
         frame = GetIconFrame(0x7580, 1);
-        draw_hud_sprite(frame, px - 0x20, y, 0x20, 0x20, alpha);
+        draw_hud_sprite(frame, px - 0x20, y, 32, 32, alpha);
     }
     if (left) {
-        hud_frame(m, m->icon, x, y, 0, 0x80);
+        hud_frame(m, m->icon, x, y, 0, 128);
     } else {
-        hud_frame(m, m->icon, x - 0x16, y, 0, 0x80);
+        hud_frame(m, m->icon, x - 0x16, y, 0, 128);
     }
     bright = FastTweenColor((l02_hud_counter_text_fade_start_color), (l02_hud_counter_text_fade_end_color), shade);
     dark = FastTweenColor(0, 0x80000000, shade);

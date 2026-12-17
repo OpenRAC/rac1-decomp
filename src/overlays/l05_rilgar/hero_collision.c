@@ -34,7 +34,7 @@ void HeroL05_ProcessContactType(void) {
     char *g = g_hero;
     unsigned char keep = GB(0x12ED);
     int s = GH(0x12E0);
-    FastMemZero16(g + 0x12E0, 0x10);
+    FastMemZero16(g + 0x12E0, 16);
     GB(0x12ED) = keep;
     GH(0x12E0) = -1;
     GB(0x20A9) = 0;
@@ -46,13 +46,13 @@ void HeroL05_ProcessContactType(void) {
             GB(0x12E7) = 1;
             if (GB(0x20A4) == 0) {
                 int p = GW(0x10E0);
-                if (p != 0 && *(short *)(p + 0xA6) == 0xAD) {
+                if (p != 0 && *(short *)(p + 0xA6) == 173) {
                     GH(0x308) = 1;
                 }
             }
         }
     }
-    if (s == 0xE) {
+    if (s == 14) {
         char *g = g_hero;
         GB(0x12E4) = 1;
         GF(0x22A4) = 0.2f;
@@ -74,16 +74,16 @@ void HeroL05_ProcessContactType(void) {
     }
     if (g_current_level_index_m == LEVEL_GEMLIK) {
         char *g = g_hero;
-        if (GW(0x2084) != 0x7B) {
+        if (GW(0x2084) != 123) {
             if (coll_sphere(GF(0x234) + 0.03f, g + 0xD0, 2, 0)) {
-                if (CollType() == 0xB) {
+                if (CollType() == 11) {
                     Hero_TryMoveStateL05(HERO_STATE_HEIGHT_OR_TIMEOUT_RESPAWN_WAIT, 1);
                     return;
                 }
             }
         }
     }
-    if (s == 0xB) {
+    if (s == 11) {
         char *g = g_hero;
         GB(0x12EB) = 1;
     }
@@ -99,7 +99,7 @@ void HeroL05_ProcessContactType(void) {
         char *g = g_hero;
         GB(0x12E3) = 1;
     }
-    if (s == 0xD) {
+    if (s == 13) {
         char *g = g_hero;
         GB(0x12EC) = 1;
     }
@@ -115,7 +115,7 @@ void HeroL05_ProcessContactType(void) {
         char *g = g_hero;
         GB(0x12EE) = 1;
     }
-    if (s == 0xC) {
+    if (s == 12) {
         char *g = g_hero;
         GB(0x12EA) = 1;
     }
@@ -123,7 +123,7 @@ void HeroL05_ProcessContactType(void) {
         char *g = g_hero;
         if (GB(0x12E3) != 0 && GW(0x300) != 0) {
             int v = GW(0x208C);
-            if (v != 0x10 && v != 0x14 && v != 7) {
+            if (v != 16 && v != 20 && v != 7) {
                 Hero_TryMoveStateL05(HERO_STATE_VOICE_SLOT_CLEANUP_IDLE_EXIT, 1);
                 return;
             }
@@ -133,10 +133,10 @@ void HeroL05_ProcessContactType(void) {
         char *g = g_hero;
         if (GB(0x12E5) != 0) {
             if (GW(0x300) != 0) {
-                if (!(GW(0x2084) == 0x3C && GH(0x41E) == 0)) {
+                if (!(GW(0x2084) == 60 && GH(0x41E) == 0)) {
                     exit_hero_vehicle_mode_if_mode_three();
                     if (GW(0x22A8) != 0) {
-                        Hero_TryMoveStateL05(0x3C, 1);
+                        Hero_TryMoveStateL05(60, 1);
                         return;
                     }
                     Hero_TryMoveStateL05(HERO_STATE_DEATH_DESCENT, 1);
@@ -147,7 +147,7 @@ void HeroL05_ProcessContactType(void) {
     }
     {
         char *g = g_hero;
-        if (GB(0x12EC) != 0 && GW(0x2084) != 0x7F) {
+        if (GB(0x12EC) != 0 && GW(0x2084) != 127) {
             if (absolute_float(GF(0x2F0) - (GF(0x88) + 0.25f)) < 1.0f && GF(0x2F0) - GF(0x88) > 0.0f &&
                 GF(0x108) < 0.0f) {
                 exit_hero_vehicle_mode_if_mode_three();
@@ -158,9 +158,9 @@ void HeroL05_ProcessContactType(void) {
     }
     {
         char *g = g_hero;
-        if (GB(0x12E6) != 0 && GW(0x2084) != 0x68 && GW(0x2084) != 0x7B) {
+        if (GB(0x12E6) != 0 && GW(0x2084) != 104 && GW(0x2084) != 123) {
             if (absolute_float(GF(0x2F4) - (GF(0x88) + 0.25f)) < 1.0f && GF(0x2F4) - GF(0x88) > 0.0f) {
-                if ((GW(0x2084) != 0x69 || GH(0x41E) != 0) && GF(0x108) < 0.0f) {
+                if ((GW(0x2084) != 105 || GH(0x41E) != 0) && GF(0x108) < 0.0f) {
                     exit_hero_vehicle_mode_if_mode_three();
                     if (GW(0x22A8) != 0) {
                         Hero_TryMoveStateL05(HERO_STATE_WAIT_FOR_JUMP_OR_RESPAWN, 1);
@@ -174,7 +174,7 @@ void HeroL05_ProcessContactType(void) {
     }
     {
         char *g = g_hero;
-        if (GB(0x12EB) != 0 && GW(0x2084) != 0x7B) {
+        if (GB(0x12EB) != 0 && GW(0x2084) != 123) {
             if (absolute_float(GF(0x2F4) - (GF(0x88) + 0.25f)) < 1.0f && GF(0x2F4) - GF(0x88) > 0.0f &&
                 GF(0x108) < 0.0f) {
                 if ((unsigned)(GB(0x20A4) - 1) < 2) {
@@ -254,7 +254,7 @@ void HeroL05_GroundProbe(void) {
         }
         g_hero_r.ground_sound_class = r;
     }
-    if (g_hero_r.ground_type == 0xD) {
+    if (g_hero_r.ground_type == 13) {
         g_hero_r.water_surface_z = rilgar_coll_hit_z;
         v10.f[2] = rilgar_coll_hit_z - 0.01f;
         if (coll_line(&v10, &v0, 4, (s32)g_hero_r.moby, 0) == 0) {
@@ -268,7 +268,7 @@ void HeroL05_GroundProbe(void) {
             goto d1;
         }
     }
-    if (g_hero_r.ground_type == 0xB) {
+    if (g_hero_r.ground_type == 11) {
         g_hero_r.sink_surface_z = rilgar_coll_hit_z;
         goto d1;
     }
@@ -302,7 +302,7 @@ void HeroL05_GroundProbe(void) {
         if (g_hero_r.ground_distance < 0.02f) {
             g_hero_r.frames_off_ground.s = 0;
             if (g_hero_r.ground_slope.f <= 0.87266463f || g_hero_r.gravity_mode == 1 ||
-                g_hero_r.state.control_mode == 0x16) {
+                g_hero_r.state.control_mode == 22) {
                 g_hero_r.air_frames.s = 0;
                 g_hero_r.last_landed_moby = rilgar_coll_hit.moby;
             }
@@ -341,7 +341,7 @@ d1:
     g_hero_r.unk2C8.i[1] = 0;
     g_hero_r.unk2C0.i[0] = 0;
     g_hero_r.unk2C0.i[1] = 0;
-    if (g_hero_r.state.control_mode == HERO_MODE_GRIND || g_hero_r.state.control_mode == 0x15 ||
+    if (g_hero_r.state.control_mode == HERO_MODE_GRIND || g_hero_r.state.control_mode == 21 ||
         g_hero_r.state.control_mode == HERO_MODE_ATTACK || g_hero_r.state.control_mode == HERO_MODE_JUMP ||
         g_hero_r.state.control_mode == HERO_MODE_LAND || g_hero_r.state.control_mode == HERO_MODE_LEDGE) {
         return;
@@ -410,8 +410,8 @@ int Camera_MoveWithCollision(int mode) {
         a->path_constrain_pending = 0;
     }
     m = a->state.control_mode;
-    if (m == 0x11) {
-    } else if (m == 0x16) {
+    if (m == 17) {
+    } else if (m == 22) {
         transform_hero_local_offset_to_world(tmp, 0.0f, 0.0f, 0.7f);
         FastVecSub(tmp, tmp, &a->motion.pos);
     } else {
@@ -427,9 +427,9 @@ int Camera_MoveWithCollision(int mode) {
         }
     }
     FastVecAdd(hero_pos, hero_pos, tmp);
-    r = 0x24;
-    if (*(int *)(hero_pos + 0x2004) == 0x7F)
-        r = 0xD24;
+    r = 36;
+    if (*(int *)(hero_pos + 0x2004) == 127)
+        r = 3364;
     for (i = 0; i < 8; i++) {
         a = (struct Hero *)g_hero;
         if (a->gravity_mode != 0) {
@@ -438,11 +438,11 @@ int Camera_MoveWithCollision(int mode) {
         } else {
             int hit;
             m = a->state.control_mode;
-            if (m == 0x11) {
+            if (m == 17) {
                 hit = coll_sphere(0.6f, &a->motion.pos, r, *(void **)&a->moby);
                 if (hit == 0)
                     break;
-            } else if (m == 0x16) {
+            } else if (m == 22) {
                 hit = coll_sphere(*(float *)((char *)&g_frame_scale_sq - 4) * 0.5f, &a->motion.pos, r,
                                   *(void **)&a->moby);
                 if (hit == 0)
@@ -460,7 +460,7 @@ int Camera_MoveWithCollision(int mode) {
         qcopy(p, rilgar_coll_resolved_pos);
         qcopy(p + 0x180, rilgar_coll_resolved_pos + 0x10);
         qcopy(p + 0x190, rilgar_coll_resolved_pos - 0x10);
-        p -= 0x80;
+        p -= 128;
         *(unsigned char *)(p + 0x257) = 1;
         *(int *)(p + 0x23C) = *(int *)(rilgar_coll_resolved_pos - 0x18);
     }
@@ -469,7 +469,7 @@ int Camera_MoveWithCollision(int mode) {
     FastVecSub(d, b, saved);
     len = FastVecLength(d);
     if (*(float *)(b + 0x1B4) * 1.5f < len) {
-        if (mode == 0xF) {
+        if (mode == 15) {
             if (d[0] > 512.0f)
                 d[0] = 512.0f;
             else if (d[0] < -512.0f)
@@ -547,7 +547,7 @@ void integrate_hero_motion_with_collisions(void) {
         if (coll_line(position, plane.f, 2, 0, 0)) {
             char *hit = collision_hit_moby;
 
-            if (!hit || *(short *)(hit + 0xA6) == 0x1F6 || *(short *)(hit + 0xA6) == 0x59F) {
+            if (!hit || *(short *)(hit + 0xA6) == 502 || *(short *)(hit + 0xA6) == 1439) {
                 player = (Hero *)g_hero;
                 if (!player->collision_off_frames) {
                     float length;

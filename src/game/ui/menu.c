@@ -19,7 +19,7 @@ extern int level_map_selection[];
 
 /* Map hit test: point_is_clockwise of (x1, y1) against one fixed map edge. */
 int Menu_IsPointInFixedQuad(int x1, int y1) {
-    return point_is_clockwise(x1, y1, 0xD3, 0xDB, 0x129, 0xF9);
+    return point_is_clockwise(x1, y1, 211, 219, 297, 249);
 }
 
 extern unsigned char menu_item_enabled_0 NOT_SDA;
@@ -56,11 +56,11 @@ int map_filter_l01_3(void *unused_input, int reveal_test_selector, float unused1
                                              hero_ptr->state.control_mode == HERO_MODE_WATER_SURFACE ||
                                              hero_ptr->base_condition == 1;
 
-    if (reveal_test_selector < 0xC8 && reveal_test_value >= 39.5f && reveal_test_value <= 42.5f &&
+    if (reveal_test_selector < 200 && reveal_test_value >= 39.5f && reveal_test_value <= 42.5f &&
         !hero_state_blocks_low_range_reveal) {
         return 1;
     }
-    if (reveal_test_selector >= 0xC8 && reveal_test_value >= 87.0f && !hero_state_blocks_high_range_reveal) {
+    if (reveal_test_selector >= 200 && reveal_test_value >= 87.0f && !hero_state_blocks_high_range_reveal) {
         return 1;
     }
     return 0;
@@ -73,7 +73,7 @@ extern unsigned char menu_item_enabled_2 NOT_SDA;
    flag test a beqz with the li in its slot; a result variable or a
    return 0 per arm becomes sltu. */
 int map_filter_l01_4(int arg0, float unused1, float unused2, float arg1) {
-    int is16 = hero_control_mode_early == 0x10;
+    int is16 = hero_control_mode_early == 16;
 
     if (arg0 < 0x100) {
         if (menu_item_enabled_2 != 0) {
@@ -153,15 +153,15 @@ s32 map_filter_l07_0(s32 projected_x, s32 projected_y, f32 x, f32 y, f32 z);
 s32 map_filter_l07_0(s32 projected_x, s32 projected_y, f32 x, f32 y, f32 z) {
     s32 special_state;
 
-    if (point_is_clockwise(projected_x, projected_y, 0x189, 0x16F, 0x87, 0xED)) {
-        if (point_is_clockwise(projected_x, projected_y, 0x75, 0x146, 0x18B, 0x1CC) &&
-            point_is_clockwise(projected_x, projected_y, 0x141, 0x130, 0xB0, 0x130)) {
+    if (point_is_clockwise(projected_x, projected_y, 393, 367, 135, 237)) {
+        if (point_is_clockwise(projected_x, projected_y, 117, 326, 395, 460) &&
+            point_is_clockwise(projected_x, projected_y, 321, 304, 176, 304)) {
             if (43.9f <= z) {
                 return 1;
             }
             return 0;
         }
-    } else if (point_is_clockwise(projected_x, projected_y, 0x191, 0xCD, 0xD2, 0x13B)) {
+    } else if (point_is_clockwise(projected_x, projected_y, 401, 205, 210, 315)) {
         union RegionVector position;
         union RegionVector region_center;
 
@@ -174,7 +174,7 @@ s32 map_filter_l07_0(s32 projected_x, s32 projected_y, f32 x, f32 y, f32 z) {
         if (vec_distance_xy_r(&position, &region_center) <= 7.0f) {
             return 1;
         }
-        if (point_is_clockwise(projected_x, projected_y, 0x142, 0x12A, 0x173, 0xFC) && region_enabled[0]) {
+        if (point_is_clockwise(projected_x, projected_y, 322, 298, 371, 252) && region_enabled[0]) {
             return 1;
         }
         return 0;
@@ -183,10 +183,10 @@ s32 map_filter_l07_0(s32 projected_x, s32 projected_y, f32 x, f32 y, f32 z) {
         if ((u32)(g_hero_r.state.control_mode - 0x11) < 2 || g_hero_r.base_condition == 1) {
             special_state = 1;
         }
-        if (special_state && point_is_clockwise(projected_x, projected_y, 0x12B, 0xB8, 0x13A, 0xF2) &&
-            point_is_clockwise(projected_x, projected_y, 0x130, 0xED, 0x165, 0xCB) &&
-            point_is_clockwise(projected_x, projected_y, 0x161, 0xDC, 0x13B, 0xB0) &&
-            point_is_clockwise(projected_x, projected_y, 0x156, 0xA8, 0x119, 0xD1)) {
+        if (special_state && point_is_clockwise(projected_x, projected_y, 299, 184, 314, 242) &&
+            point_is_clockwise(projected_x, projected_y, 304, 237, 357, 203) &&
+            point_is_clockwise(projected_x, projected_y, 353, 220, 315, 176) &&
+            point_is_clockwise(projected_x, projected_y, 342, 168, 281, 209)) {
             return 1;
         }
     }
@@ -205,16 +205,16 @@ int map_filter_l07_1(int arg0, int arg1, float unused1, float unused2, float arg
     int a = s->state.control_mode == HERO_MODE_SWIM || s->state.control_mode == HERO_MODE_WATER_SURFACE ||
             s->base_condition == 1;
 
-    if (point_is_clockwise(arg0, arg1, 0x93, 0x168, 0x182, 0x168) != 0 && arg1 >= 0x135 && map_region_enabled_0 != 0 &&
+    if (point_is_clockwise(arg0, arg1, 147, 360, 386, 360) != 0 && arg1 >= 309 && map_region_enabled_0 != 0 &&
         arg3 >= 47.7f) {
         return 1;
     }
     if (!a) {
         return 0;
     }
-    if (point_is_clockwise(arg0, arg1, 0xC5, 0x9A, 0x13C, 0xE1) != 0 &&
-        point_is_clockwise(arg0, arg1, 0xD6, 0xC3, 0x157, 0xC5) != 0 &&
-        point_is_clockwise(arg0, arg1, 0x107, 0xDA, 0x171, 0xA0) != 0) {
+    if (point_is_clockwise(arg0, arg1, 197, 154, 316, 225) != 0 &&
+        point_is_clockwise(arg0, arg1, 214, 195, 343, 197) != 0 &&
+        point_is_clockwise(arg0, arg1, 263, 218, 369, 160) != 0) {
         return 1;
     }
     return 0;
@@ -229,32 +229,30 @@ int map_filter_l07_1(int arg0, int arg1, float unused1, float unused2, float arg
    compound conditions (`&&` chain, `!a && !b`) keep the return values
    as branches instead of an sltu. */
 int map_filter_l07_2(int arg0, int arg1) {
-    if (arg1 < 0xE9) {
-        if (point_is_clockwise(arg0, arg1, 0x132, 0xA0, 0x15F, 0xD8) &&
-            point_is_clockwise(arg0, arg1, 0x14D, 0xD8, 0x181, 0x9A) &&
-            point_is_clockwise(arg0, arg1, 0x182, 0xB4, 0x137, 0x93) &&
-            point_is_clockwise(arg0, arg1, 0x157, 0x8C, 0x130, 0xAA)) {
+    if (arg1 < 233) {
+        if (point_is_clockwise(arg0, arg1, 306, 160, 351, 216) && point_is_clockwise(arg0, arg1, 333, 216, 385, 154) &&
+            point_is_clockwise(arg0, arg1, 386, 180, 311, 147) && point_is_clockwise(arg0, arg1, 343, 140, 304, 170)) {
             return 1;
         }
         return 0;
     }
     {
-        int a = point_is_clockwise(arg0, arg1, 0x8F, 0x115, 0x148, 0x14B);
-        int b = point_is_clockwise(arg0, arg1, 0xE7, 0x108, 0x127, 0x164);
+        int a = point_is_clockwise(arg0, arg1, 143, 277, 328, 331);
+        int b = point_is_clockwise(arg0, arg1, 231, 0x108, 295, 356);
         if (a == 0 && b == 0) {
             return 0;
         }
     }
     {
-        int a = point_is_clockwise(arg0, arg1, 0xED, 0x15F, 0x154, 0x10E);
-        int b = point_is_clockwise(arg0, arg1, 0xA2, 0x12B, 0x16F, 0x147);
+        int a = point_is_clockwise(arg0, arg1, 237, 351, 340, 270);
+        int b = point_is_clockwise(arg0, arg1, 162, 299, 367, 327);
         if (a == 0 && b == 0) {
             return 0;
         }
     }
     {
-        int a = point_is_clockwise(arg0, arg1, 0x132, 0x163, 0x141, 0xCC);
-        int b = point_is_clockwise(arg0, arg1, 0xC2, 0x108, 0x1A0, 0x12E);
+        int a = point_is_clockwise(arg0, arg1, 306, 355, 321, 204);
+        int b = point_is_clockwise(arg0, arg1, 194, 0x108, 416, 302);
         if (!a && !b) {
             return 0;
         }
@@ -272,7 +270,7 @@ extern int map_region_enabled_5 NOT_SDA;
    there too, which gives retail's registers and lets the arm be
    cross-jumped into the second one. */
 int map_filter_l07_3(int px, int py, float unused1, float unused2, float reveal_test_value) {
-    if (py < 0xBB) {
+    if (py < 187) {
         Hero *hero_ptr = (Hero *)&g_hero;
         int hero_state_blocks_low_y_reveal = hero_ptr->state.control_mode == HERO_MODE_SWIM ||
                                              hero_ptr->state.control_mode == HERO_MODE_WATER_SURFACE ||
@@ -284,7 +282,7 @@ int map_filter_l07_3(int px, int py, float unused1, float unused2, float reveal_
         return 0;
     }
     if (reveal_test_value >= 51.5f && reveal_test_value <= 54.0f &&
-        point_is_clockwise(px, py, 0x10A, 0xE5, 0x124, 0xF9) != 0) {
+        point_is_clockwise(px, py, 266, 229, 292, 249) != 0) {
         return 1;
     }
     return 0;
@@ -299,8 +297,8 @@ extern int map_region_enabled_3 NOT_SDA;
    into an sltu only when the store sets a whole register, and a subreg
    store keeps retail's beqz. */
 int map_filter_l07_4(int x1, int y1) {
-    int a = point_is_clockwise(x1, y1, 0x99, 0xED, 0x160, 0x117);
-    int b = point_is_clockwise(x1, y1, 0x10E, 0xF7, 0x13D, 0x119);
+    int a = point_is_clockwise(x1, y1, 153, 237, 352, 279);
+    int b = point_is_clockwise(x1, y1, 270, 247, 317, 281);
     int r = 0;
 
     if (map_region_enabled_3 != 0) {
@@ -323,7 +321,7 @@ extern int map_region_enabled_4 NOT_SDA;
    map_region_enabled_4 set. Written as `<`/`>` rejections so they compile to retail's
    c.lt/bc1t; the second arm's `return 0` cross-jumps into the first's. */
 int map_filter_l07_5(void *arg0, int arg1, float unused1, float unused2, float arg3) {
-    if (arg1 < 0x9D) {
+    if (arg1 < 157) {
         if (arg3 < 73.5f || arg3 > 80.0f || map_region_enabled_6 == 0) {
             return 0;
         }
@@ -349,17 +347,17 @@ int map_filter_l07_6(int px, int py, float fparg0, float fparg1, float reveal_te
               hero->base_condition == 1;
     int result;
 
-    if (py >= 0x105) {
+    if (py >= 261) {
         if (map_region_enabled_1 == 0) {
             return 0;
         }
         return (reveal_test_value >= 47.7f) ? 1 : 0;
     }
-    if (py < 0xC1) {
+    if (py < 193) {
         return hit;
     }
     result = hit;
-    if (point_is_clockwise(px, py, 0xD9, 0xB8, 0x156, 0xD2) != 0) {
+    if (point_is_clockwise(px, py, 217, 184, 342, 210) != 0) {
         result = 0;
     }
     return result;
@@ -379,10 +377,10 @@ s32 map_filter_l07_7(s32 px, s32 py, f32 fparg0, f32 fparg1, f32 reveal_test_val
     if (reveal_test_value < 71.5f) {
         return 0;
     }
-    if (point_is_clockwise(px, py, 0x131, 0xE2, 0xC6, 0x93) != 0) {
+    if (point_is_clockwise(px, py, 305, 226, 198, 147) != 0) {
         return 0;
     }
-    return point_is_clockwise(px, py, 0x190, 0x89, 0xD1, 0xFB) == 0;
+    return point_is_clockwise(px, py, 400, 137, 209, 251) == 0;
 }
 
 extern unsigned char menu_item_enabled_41 NOT_SDA;
@@ -400,7 +398,7 @@ int map_filter_l08_0(int arg0, int arg1) {
    $f14 (floats count consecutively from $f12). The nops after the mtc1
    and the compare are ps2eeas's (tools/ps2eeas_nops.py). */
 int map_filter_l08_1(int arg0, float unused1, float unused2, float arg1) {
-    if (arg0 < 0xE0) {
+    if (arg0 < 224) {
         return (arg1 >= 47.75f) ? 1 : 0;
     }
     return (arg1 < 29.0f) ? 1 : 0;
@@ -409,7 +407,7 @@ int map_filter_l08_1(int arg0, float unused1, float unused2, float arg1) {
 /* `(a && b) ? 1 : 0` gives retail's bc1f then bc1tl; the other arm is
    a plain `? 1 : 0`. */
 int map_filter_l08_2(int arg0, float unused1, float unused2, float arg1) {
-    if (arg0 < 0xE0) {
+    if (arg0 < 224) {
         return (arg1 >= 44.0f && arg1 <= 45.0f) ? 1 : 0;
     }
     return (arg1 >= 37.0f) ? 1 : 0;
@@ -417,7 +415,7 @@ int map_filter_l08_2(int arg0, float unused1, float unused2, float arg1) {
 
 /* map_filter_l08_2's twin. */
 int map_filter_l08_3(int arg0, float unused1, float unused2, float arg1) {
-    if (arg0 < 0xE0) {
+    if (arg0 < 224) {
         return (arg1 >= 42.0f && arg1 <= 43.0f) ? 1 : 0;
     }
     return (arg1 >= 39.0f) ? 1 : 0;
@@ -427,7 +425,7 @@ int map_filter_l08_3(int arg0, float unused1, float unused2, float arg1) {
    slot; folded into `&&` it becomes bc1tl. The two nops, after the mtc1
    and after the compare, are ps2eeas's (tools/ps2eeas_nops.py). */
 int map_filter_l08_4(int arg0, float unused1, float unused2, float arg1) {
-    if (arg0 >= 0xE0) {
+    if (arg0 >= 224) {
         return 0;
     }
     return (arg1 <= 38.0f) ? 1 : 0;
@@ -474,7 +472,7 @@ extern unsigned char menu_item_enabled_68 NOT_SDA;
 /* The recorded C was right; the two ps2eeas nops were the only
    residual. */
 int map_filter_l10_0(int arg0, float unused1, float unused2, float arg1) {
-    if (arg0 >= 0xBE)
+    if (arg0 >= 190)
         return menu_item_enabled_68 != 0;
     return (arg1 >= 58.5f) ? 1 : 0;
 }
@@ -514,7 +512,7 @@ extern unsigned char menu_item_enabled_74 NOT_SDA;
 
 /* Map filter: height band 232-235 plus flag 74 below 0xDD, else height at most 180. */
 int map_filter_l11_0(int arg0, float unused1, float unused2, float arg1) {
-    if (arg0 < 0xDD) {
+    if (arg0 < 221) {
         return arg1 >= 232.0f && arg1 <= 235.0f && menu_item_enabled_74 != 0;
     }
     return (arg1 <= 180.0f) ? 1 : 0;
@@ -524,7 +522,7 @@ extern unsigned char menu_item_enabled_75 NOT_SDA;
 
 /* Map filter: height at least 242 below 0xDD, else height at most 180 plus flag 75. */
 int map_filter_l11_1(int arg0, float unused1, float unused2, float arg1) {
-    if (arg0 < 0xDD) {
+    if (arg0 < 221) {
         return (arg1 >= 242.0f) ? 1 : 0;
     }
     return arg1 <= 180.0f && menu_item_enabled_75 != 0;
@@ -534,7 +532,7 @@ extern unsigned char menu_item_enabled_76 NOT_SDA;
 
 /* Map filter: height band 238-241 below 0xDD, else height at most 180 plus flag 76. */
 int map_filter_l11_2(int arg0, float unused1, float unused2, float arg1) {
-    if (arg0 < 0xDD) {
+    if (arg0 < 221) {
         return (arg1 >= 238.0f && arg1 <= 241.0f) ? 1 : 0;
     }
     return arg1 <= 180.0f && menu_item_enabled_76 != 0;
@@ -551,7 +549,7 @@ int map_filter_l11_3(int reveal_test_selector, float unused1, float unused2, flo
                                    hero_ptr->state.control_mode == HERO_MODE_WATER_SURFACE ||
                                    hero_ptr->base_condition == 1;
 
-    if (reveal_test_selector < 0x15F) {
+    if (reveal_test_selector < 351) {
         return (reveal_test_value >= 200.0f) ? hero_state_allows_reveal : 0;
     }
     return reveal_test_value >= 233.0f && reveal_test_value <= 235.0f && menu_item_enabled_78 != 0;
@@ -561,7 +559,7 @@ extern unsigned char menu_item_enabled_79 NOT_SDA;
 
 /* Map filter: height band 228-230 below 0x15F, else band 233-235 plus flag 79. */
 int map_filter_l11_4(int arg0, float unused1, float unused2, float arg1) {
-    if (arg0 < 0x15F) {
+    if (arg0 < 351) {
         return (arg1 >= 228.0f && arg1 <= 230.0f) ? 1 : 0;
     }
     return arg1 >= 233.0f && arg1 <= 235.0f && menu_item_enabled_79 != 0;
@@ -582,7 +580,7 @@ int map_filter_l11_5(void) {
 int map_filter_l12_0(void *arg0, int arg1, float unused1, float unused2, float arg3) {
     int r = 1;
 
-    if (arg1 < 0x141 && !(63.5f <= arg3)) {
+    if (arg1 < 321 && !(63.5f <= arg3)) {
         r = 0;
     }
     return r;
@@ -796,7 +794,7 @@ void expand_map_coverage(void *dst, unsigned char *src) {
     for (i = 0; i < 256; i++) {
         table[i] = 0;
         if (i & 1) {
-            table[i] = 0xF;
+            table[i] = 15;
         }
         if (i & 0x2) {
             table[i] |= 0xF0;
@@ -825,13 +823,13 @@ void expand_map_coverage(void *dst, unsigned char *src) {
         for (j = 0; j < 16; j++) {
             *p++ = table[*src++];
         }
-        FastMemCopy(dst, rowbuf, 0x40);
+        FastMemCopy(dst, rowbuf, 64);
         dst = (char *)dst + 0x40;
-        FastMemCopy(dst, rowbuf, 0x40);
+        FastMemCopy(dst, rowbuf, 64);
         dst = (char *)dst + 0x40;
-        FastMemCopy(dst, rowbuf, 0x40);
+        FastMemCopy(dst, rowbuf, 64);
         dst = (char *)dst + 0x40;
-        FastMemCopy(dst, rowbuf, 0x40);
+        FastMemCopy(dst, rowbuf, 64);
         dst = (char *)dst + 0x40;
     }
 }
@@ -923,7 +921,7 @@ void FormatMenuItemText(int bank, unsigned char *dst) {
     if (*src == 'b') {
         char *t2 = (char *)level_map_selection;
         sprintf_3(buf, menu_item_decimal_format,
-                  *(int *)(vendor_item_prices + *(short *)(*(char **)(t2 + 0x20) + bank * 0x28 + 0xC) * 0x18));
+                  *(int *)(vendor_item_prices + *(short *)(*(char **)(t2 + 0x20) + bank * 0x28 + 0xC) * 24));
     } else {
         sprintf_2(buf, menu_token_error_text);
     }
@@ -966,7 +964,7 @@ void world_to_map_coords(float *out0, float *out1, int arg2, float arg3, float a
     if (idx < 0) {
         idx = 0;
     }
-    if (idx >= 0x13) {
+    if (idx >= 19) {
         idx = 0;
     }
 
@@ -1029,7 +1027,7 @@ void draw_map_markers(int left, int top, int right, int bottom) {
 
             draw_hud_sprite_subpixel(tex, sx - (int)(scale * (float)(1 << (e[6] + 3))),
                                      sy - (int)(scale * (float)(1 << (e[7] + 3))), (int)w,
-                                     (int)(scale * (float)(1 << (e[7] + 4))), 0x80);
+                                     (int)(scale * (float)(1 << (e[7] + 4))), 128);
         }
         m++;
     }
@@ -1045,7 +1043,7 @@ extern char level_object_states[];
    two bases to locals in retail's order orders their %hi halves. */
 void copy_level_object_positions(void) {
     int i = g_current_level_index;
-    if ((unsigned int)i < 0x13) {
+    if ((unsigned int)i < 19) {
         int start = level_object_index_boundaries[i];
         int end = level_object_index_boundaries[i + 1];
         if (start < end) {
@@ -1117,11 +1115,11 @@ void Menu_RunStateHandler(void) {
     }
     old = mode_freeze_state;
     if (mode_freeze_flags & 0x80) {
-        mode_freeze_state = 0x15;
+        mode_freeze_state = 21;
         mode_freeze_flags = (mode_freeze_flags & ~0x80) | 0x40;
     }
     if (mode_freeze_flags & 0x100) {
-        mode_freeze_state = 0x14;
+        mode_freeze_state = 20;
         mode_freeze_flags = (mode_freeze_flags & ~0x100) | 0x40;
     }
     menu_state_handlers[mode_freeze_state]();
@@ -1168,12 +1166,12 @@ void save_card_state_good_save(void) {
         return;
     }
     if (flags & 0x80) {
-        mode_freeze_state = 0x15;
+        mode_freeze_state = 21;
         mode_freeze_flags = (nf ^ 0x80) | 0x40;
         return;
     }
     if (flags & 0x100) {
-        mode_freeze_state = 0x14;
+        mode_freeze_state = 20;
         mode_freeze_flags = (nf ^ 0x100) | 0x40;
         return;
     }
@@ -1185,7 +1183,7 @@ void save_card_state_good_save(void) {
     }
     if (flags & 0x200) {
         mode_freeze_flags = nf ^ 0x200;
-        mode_freeze_state = 0x16;
+        mode_freeze_state = 22;
     }
 }
 
@@ -1266,7 +1264,7 @@ void save_card_state_prompt_format(void) {
     if (flags & 0x20) {
         mode_freeze_flags = flags ^ 0x20;
         if (boot_level_active != 0) {
-            mode_freeze_state = 0x17;
+            mode_freeze_state = 23;
             return;
         }
         mode_freeze_state = 5;
@@ -1294,11 +1292,11 @@ void save_card_state_formatting(void) {
     MemoryCardState *s = (MemoryCardState *)memory_card_state;
     if (s->state == 2 && s->err < 0) {
         if (s->buf != 0) {
-            mode_freeze_state = 0x11;
+            mode_freeze_state = 17;
             mode_freeze_flags |= 0x40;
             return;
         }
-        mode_freeze_state = 0xE;
+        mode_freeze_state = 14;
     }
 }
 
@@ -1309,7 +1307,7 @@ void save_card_state_formatted(void) {
         return;
     }
     if (mode_freeze_flags & 6) {
-        mode_freeze_state = 0xA;
+        mode_freeze_state = 10;
     }
 }
 
@@ -1319,7 +1317,7 @@ void save_card_state_check_save(void) {
     if (s->state == 2 && s->err < 0) {
         s->err = 7;
         s->errCard = 0;
-        mode_freeze_state = 0xB;
+        mode_freeze_state = 11;
     }
 }
 
@@ -1352,15 +1350,15 @@ void CardMenu_State11MarkSlotChoose(void) {
     }
     v = b->card[0].x14;
     if (v == -2) {
-        if (b->card[0].free + b->card[0].used_blocks < 0x15E) {
-            mode_freeze_state = 0x13;
+        if (b->card[0].free + b->card[0].used_blocks < 350) {
+            mode_freeze_state = 19;
         } else {
-            mode_freeze_state = 0xC;
+            mode_freeze_state = 12;
         }
         return;
     }
     if (v >= -1) {
-        mode_freeze_state = 0x10;
+        mode_freeze_state = 16;
     }
 }
 
@@ -1371,7 +1369,7 @@ void save_card_state_no_save(void) {
         return;
     }
     if (mode_freeze_flags & 2) {
-        mode_freeze_state = 0xD;
+        mode_freeze_state = 13;
     }
 }
 
@@ -1386,15 +1384,15 @@ void save_card_state_prompt_create_save(void) {
     if (flags & 0x20) {
         mode_freeze_flags = flags ^ 0x20;
         if (boot_level_active != 0) {
-            mode_freeze_state = 0x18;
+            mode_freeze_state = 24;
             return;
         }
-        mode_freeze_state = 0xC;
+        mode_freeze_state = 12;
         return;
     }
     if (flags & 0x10) {
         mode_freeze_flags = flags ^ 0x10;
-        mode_freeze_state = 0xE;
+        mode_freeze_state = 14;
     }
 }
 
@@ -1404,7 +1402,7 @@ void save_card_state_create_save_pending(void) {
     if (s->state == 2 && s->err < 0) {
         s->err = 9;
         s->errCard = 0;
-        mode_freeze_state = 0xF;
+        mode_freeze_state = 15;
     }
 }
 
@@ -1413,7 +1411,7 @@ void save_card_state_creating_save(void) {
     MemoryCardState *s = (MemoryCardState *)memory_card_state;
     if (s->state == 2 && s->err < 0) {
         if (s->buf != 0) {
-            mode_freeze_state = 0x12;
+            mode_freeze_state = 18;
             mode_freeze_flags |= 0x40;
             return;
         }
@@ -1421,7 +1419,7 @@ void save_card_state_creating_save(void) {
         s->xC8 = 0;
         s->card[0].x14 = 0;
         s->errCard = 0;
-        mode_freeze_state = 0x10;
+        mode_freeze_state = 16;
     }
 }
 
@@ -1439,12 +1437,12 @@ void CardMenu_State16NextState(void) {
     }
     flags = mode_freeze_flags;
     if (flags & 0x80) {
-        mode_freeze_state = 0x15;
+        mode_freeze_state = 21;
         mode_freeze_flags = (flags ^ 0x80) | 0x40;
         return;
     }
     if (flags & 0x100) {
-        mode_freeze_state = 0x14;
+        mode_freeze_state = 20;
         mode_freeze_flags = (flags ^ 0x100) | 0x40;
         return;
     }
@@ -1527,7 +1525,7 @@ void CardMenu_State22StartOrFinish(void) {
     if (b->state < 3 && b->err < 0) {
         if (b->buf != 0) {
             b->field_fc = 0;
-            mode_freeze_state = 0x15;
+            mode_freeze_state = 21;
             mode_freeze_flags |= 0x440;
             return;
         }
@@ -1559,6 +1557,6 @@ void save_card_state_prompt_begin_no_save(void) {
     flags = mode_freeze_flags;
     if (flags & 0x20) {
         mode_freeze_flags = flags ^ 0x20;
-        mode_freeze_state = 0xC;
+        mode_freeze_state = 12;
     }
 }

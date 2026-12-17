@@ -63,7 +63,7 @@ int draw_checking_memory_card_data_menu(struct Stream *menu) {
     }
     DrawTexturedQuad(0, 0, fs_aa_buffer[0xB0], fs_aa_buffer[0xB1], 0, 0, menu->tw, menu->th, 0x80808080L, texture);
     DoGifPaging();
-    return 0x10;
+    return 16;
 done:
     return 2;
 }

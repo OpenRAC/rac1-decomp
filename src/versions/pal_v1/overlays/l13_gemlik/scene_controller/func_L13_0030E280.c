@@ -29,15 +29,15 @@ void blarg_ship_1805_update(void *moby) {
                     m[0x20] = 2;
                 } else {
                     *(float *)(data + 0x20) = a - b;
-                    ((unsigned char *)data)[0x67] = 0xFA;
+                    ((unsigned char *)data)[0x67] = 250;
                     RerollEffectCounter(moby, (short *)p);
                 }
-                ((unsigned char *)m)[0xA4] = 0xFF;
+                ((unsigned char *)m)[0xA4] = 255;
             }
             StepColorFade(moby, p);
             break;
         case 2: {
-            if (((unsigned char *)m)[0x21] != 0xFF) {
+            if (((unsigned char *)m)[0x21] != 255) {
                 int r = count_active_moby_group_members(((unsigned char *)m)[0x21], -1);
                 if (r == 1) {
                     unsigned char *t = (unsigned char *)gSkillPoints;
@@ -55,7 +55,7 @@ void blarg_ship_1805_update(void *moby) {
             blarg_ship_destroyed_save_id_bits[(short)*(unsigned short *)(m + 0xB2) >> 5] |=
                 1 << (*(unsigned short *)(m + 0xB2) & 0x1F);
             for (n = 0; n < 2; n++) {
-                for (k = 0x709; k < 0x70D; k++) {
+                for (k = 1801; k < 1805; k++) {
                     qzero(tmp);
                     add_random_offset_to_vector_xyz(tmp, 1.5f);
                     tmp[2] += 1.7f;
@@ -64,8 +64,7 @@ void blarg_ship_1805_update(void *moby) {
                                          gemlik_zero_vec);
                 }
             }
-            spawn_explosion_v(moby, m + 0x10, 0, 0.0f, 0.0f, 0xA, 3, 0x10, 6.0f, 3.0f, 9.0f, 0, 1.1f, 15.0f, 1, 3, -1,
-                              0);
+            spawn_explosion_v(moby, m + 0x10, 0, 0.0f, 0.0f, 10, 3, 16, 6.0f, 3.0f, 9.0f, 0, 1.1f, 15.0f, 1, 3, -1, 0);
             DeleteMoby(moby);
             break;
         }

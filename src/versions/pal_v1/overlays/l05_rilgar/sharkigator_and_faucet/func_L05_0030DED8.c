@@ -11,7 +11,7 @@ void WaterSurfaceUpdate(Moby *moby) {
                 rilgar_flood_water_z = moby->pos.z;
                 rilgar_flood_stage = 0;
                 rilgar_flood_checkpoint_reached = 0;
-                pool_init_tiles(water_records_r, 0x30);
+                pool_init_tiles(water_records_r, 48);
                 pool_set_scale(1.0f);
                 g_light.f0 = 16.0f;
                 g_light.f4 = 16.0f;
@@ -25,25 +25,25 @@ void WaterSurfaceUpdate(Moby *moby) {
                 g_light.f30 = FastCos(a) * 0.57735002f;
                 g_light.f34 = FastSin(a) * 0.57735002f;
                 g_light.f38 = -0.57735002f;
-                g_light.f28 = 0x29;
-                g_light.f2C = 0x2A;
-                g_light.b3C = 0x1C;
-                g_light.b3D = 0x40;
+                g_light.f28 = 41;
+                g_light.f2C = 42;
+                g_light.b3C = 28;
+                g_light.b3D = 64;
                 rilgar_water_patches = water_records_r;
                 rilgar_water_patch_position_table = rilgar_water_patch_positions;
-                rilgar_water_patch_count = 0x30;
+                rilgar_water_patch_count = 48;
                 rilgar_zone_tint2_red[0] = 0;
-                rilgar_zone_tint2_green[0] = 0xB;
-                rilgar_zone_tint2_blue[0] = 0x3E;
+                rilgar_zone_tint2_green[0] = 11;
+                rilgar_zone_tint2_blue[0] = 62;
                 rilgar_water_ripple_params_0 = 0;
                 rilgar_water_ripple_params_1 = 20480.0f;
                 rilgar_water_ripple_params_2 = 255.0f;
                 rilgar_water_ripple_params_3 = 26.0f;
-                for (i = 0; i < 0x30; i++) {
+                for (i = 0; i < 48; i++) {
                     pool_bind_tile(&water_records_r[i].x, rilgar_water_patch_positions[i]);
                     water_records_r[d->f14].h1E = rilgar_water_patch_h1e[d->f14];
                 }
-                for (j = 0; j < 0x30; j++) {
+                for (j = 0; j < 48; j++) {
                     record_grid_entry_neighbor_indices(j);
                 }
             }
@@ -51,7 +51,7 @@ void WaterSurfaceUpdate(Moby *moby) {
             moby->flags |= 1;
             if (d->fC != 0) {
                 if (d->f10 >= 0) {
-                    moby->update_dist = 0xFF;
+                    moby->update_dist = 255;
                     if (rilgar_flood_slowdown_count >= 2) {
                         int k;
                         float s = (float)(rilgar_flood_slowdown_count - 1) * 0.014285714f + 1.0f;
@@ -65,12 +65,12 @@ void WaterSurfaceUpdate(Moby *moby) {
                         }
                     }
                 }
-                if ((help_stats_base + 0xAA35)[moby->mission + (g_current_level_index << 4)] == 0xFF) {
+                if ((help_stats_base + 0xAA35)[moby->mission + (g_current_level_index << 4)] == 255) {
                     moby->state = 7;
                     moby->pos.z = 44.0f;
                 } else {
                     moby->state = 3;
-                    d->f18 = scale_ticks(0x3C);
+                    d->f18 = scale_ticks(60);
                     if (moby->pos.z < d->f4) {
                         water_records_r[d->f14].h1E = 0;
                     }
@@ -92,7 +92,7 @@ void WaterSurfaceUpdate(Moby *moby) {
                     moby->pos.z = d->f4;
                 }
             }
-            if (d->f14 == 0x2F) {
+            if (d->f14 == 47) {
                 *(int *)&moby->collision = 0;
             }
             break;
@@ -101,7 +101,7 @@ void WaterSurfaceUpdate(Moby *moby) {
                 d->f24 = 1;
                 set_moby_list_state(moby->group, 1);
             } else if (d->f10 >= 0) {
-                if ((help_stats_base + 0xAA35)[moby->mission + (g_current_level_index << 4)] == 0xFF) {
+                if ((help_stats_base + 0xAA35)[moby->mission + (g_current_level_index << 4)] == 255) {
                     moby->state = 1;
                     moby->pos.z = d->f0;
                 }
@@ -113,7 +113,7 @@ void WaterSurfaceUpdate(Moby *moby) {
                 synchronize_group_water_heights((char *)moby);
             }
             moby->command = 1;
-            if (random_integer_below(0xC8) == 0) {
+            if (random_integer_below(200) == 0) {
                 float x = water_records_r[d->f14].x + random_float_between(-4.0f, 4.0f);
                 float r = random_float_between(-4.0f, 4.0f);
                 Rec_0030DED8 *e = &water_records_r[d->f14];
@@ -133,7 +133,7 @@ void WaterSurfaceUpdate(Moby *moby) {
                                      rilgar_water_gate_max_speed * g_frame_time);
                 synchronize_group_water_heights((char *)moby);
             }
-            if (random_integer_below(0xC8) == 0) {
+            if (random_integer_below(200) == 0) {
                 float x = water_records_r[d->f14].x + random_float_between(-4.0f, 4.0f);
                 float r = random_float_between(-4.0f, 4.0f);
                 Rec_0030DED8 *e = &water_records_r[d->f14];
@@ -164,7 +164,7 @@ void WaterSurfaceUpdate(Moby *moby) {
                     }
                 }
             }
-            if (random_integer_below(0x32) == 0) {
+            if (random_integer_below(50) == 0) {
                 float x = water_records_r[d->f14].x + random_float_between(-4.0f, 4.0f);
                 float r = random_float_between(-4.0f, 4.0f);
                 Rec_0030DED8 *e = &water_records_r[d->f14];
@@ -236,7 +236,7 @@ void WaterSurfaceUpdate(Moby *moby) {
             water_records_r[d->f14].h1E = rilgar_water_patch_h1e[d->f14];
         }
         if (d->f14 == 0) {
-            pool_flush((char *)water_records_r, 0x30);
+            pool_flush((char *)water_records_r, 48);
             AddDrawCallback(DrawRipplePatches, moby);
         }
         if (d->f14 == rilgar_water_override_patch) {

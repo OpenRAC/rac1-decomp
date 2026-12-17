@@ -9,7 +9,7 @@ int draw_menu_selection_text(MenuScreen *arg0) {
             FontPrintCenter(arg0->width / 2, arg0->height / 2 - 8, 0x80FFA888L, msg_string(0x5217), -1);
         } else {
             FontPrintCenter(arg0->width / 2, 4, 0x80FFA888L, msg_string(planet_icon_rows_i[row].a), -1);
-            FontPrintCenter(arg0->width / 2, 0x14, 0x80FFA888L, msg_string(planet_icon_rows_i[row].b), -1);
+            FontPrintCenter(arg0->width / 2, 20, 0x80FFA888L, msg_string(planet_icon_rows_i[row].b), -1);
         }
     }
     DoGifPaging();

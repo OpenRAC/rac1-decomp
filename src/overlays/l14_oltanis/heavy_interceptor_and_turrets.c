@@ -41,27 +41,27 @@ extern char hero_pos[];
 /* Blarg heavy interceptor: flies a patrol path while its light beam sweeps an
    aim path, calls the turrets of its group when the beam finds the hero. */
 struct HeavyInterceptorVars {
-    u8 pad_00[0x20];
+    u8 pad_00[32];
     f32 health; /* 0x20: hit response block, ComputeHitResponse */
     s16 unk_24; /* 0x24 */
-    u8 pad_26[0x2];
+    u8 pad_26[2];
     s8 unk_28; /* 0x28 */
-    u8 pad_29[0x5];
+    u8 pad_29[5];
     s8 hit_state; /* 0x2E: 2 deletes the moby */
-    u8 pad_2F[0x11];
-    u8 explosion[0x18]; /* 0x40: passed to spawn_explosion */
+    u8 pad_2F[17];
+    u8 explosion[24]; /* 0x40: passed to spawn_explosion */
     s8 unk_58; /* 0x58 */
-    u8 pad_59[0x1];
+    u8 pad_59[1];
     s8 unk_5A; /* 0x5A */
-    u8 pad_5B[0x5];
+    u8 pad_5B[5];
     s16 color_fade; /* 0x60: StepColorFade block */
-    u8 pad_62[0x5];
+    u8 pad_62[5];
     u8 flash; /* 0x67: hit flash strength */
-    u8 pad_68[0x8];
+    u8 pad_68[8];
     s32 turret_group; /* 0x70: group of turrets it calls */
     s32 patrol_path; /* 0x74: path the body flies */
     s32 aim_path; /* 0x78: path the beam sweeps */
-    u8 pad_7C[0x4];
+    u8 pad_7C[4];
     s32 patrol_seg; /* 0x80: segment on the return path */
     s32 aim_seg; /* 0x84: segment on the aim path */
     s16 unk_88; /* 0x88 */
@@ -70,13 +70,13 @@ struct HeavyInterceptorVars {
     Vec4A glow_pos; /* 0x90: where the beam glow is drawn */
     Vec4A ring_basis[3]; /* 0xA0: light ring frame */
     Vec4A beam_origin; /* 0xD0 */
-    u8 yaw_manip[0x10]; /* 0xE0: manipulator 0 */
+    u8 yaw_manip[16]; /* 0xE0: manipulator 0 */
     Vec4A yaw_rot; /* 0xF0 */
-    u8 pad_100[0x20]; /* 0x100: rest of manipulator 0 */
-    u8 pitch_manip[0x10]; /* 0x120: manipulator 1 */
+    u8 pad_100[32]; /* 0x100: rest of manipulator 0 */
+    u8 pitch_manip[16]; /* 0x120: manipulator 1 */
     Vec4A pitch_rot; /* 0x130 */
     Vec4A pitch_scale; /* 0x140 */
-    u8 pad_150[0x10];
+    u8 pad_150[16];
     f32 beam_angle; /* 0x160: spinning beam rotation */
     f32 ring_blink; /* 0x164: light ring blink phase */
     f32 aim_speed; /* 0x168: sign flips at the path ends */
@@ -120,20 +120,20 @@ struct HeavyInterceptorVars {
 /* Machine gun turret: waits under the floor until its group is activated,
    rises, sweeps its gun across a clip volume, then retracts. */
 struct TurretVars {
-    u8 pad_00[0x20];
+    u8 pad_00[32];
     f32 health; /* 0x20: hit response block, ComputeHitResponse */
-    u8 pad_24[0x1C];
-    u8 explosion[0x18]; /* 0x40: passed to spawn_explosion */
-    u8 pad_58[0x8];
+    u8 pad_24[28];
+    u8 explosion[24]; /* 0x40: passed to spawn_explosion */
+    u8 pad_58[8];
     s16 color_fade; /* 0x60: StepColorFade block */
-    u8 pad_62[0x5];
+    u8 pad_62[5];
     u8 flash; /* 0x67: hit flash strength */
-    u8 pad_68[0x8];
+    u8 pad_68[8];
     f32 base_z; /* 0x70: height when raised */
     s16 timer; /* 0x74 */
     s16 idle_timer; /* 0x76: frames before it may retract */
     f32 inv_move_time; /* 0x78: 1 / rise or retract frames */
-    u8 pad_7C[0x4];
+    u8 pad_7C[4];
     s32 sweep_volume; /* 0x80: clip volume the gun sweeps */
     f32 base_yaw; /* 0x84 */
     s16 activated; /* 0x88: set by activate_waiting_turrets_in_group */
@@ -151,35 +151,35 @@ struct TurretVars {
    minibomber_update reads the same block as Data_2B5938, the path reset
    as Mover. */
 struct MinibomberVars {
-    u8 pad_00[0x20];
+    u8 pad_00[32];
     f32 health; /* 0x20: hit response block, ComputeHitResponse */
-    u8 pad_24[0x3C];
+    u8 pad_24[60];
     s16 color_fade; /* 0x60: StepColorFade block */
-    u8 pad_62[0x5];
+    u8 pad_62[5];
     u8 flash; /* 0x67: hit flash strength */
-    u8 pad_68[0x8];
-    u8 target_search[0x40]; /* 0x70: FindNearestEligibleMoby state */
+    u8 pad_68[8];
+    u8 target_search[64]; /* 0x70: FindNearestEligibleMoby state */
     struct Moby *target; /* 0xB0: defaults to the hero */
-    u8 pad_B4[0xC];
+    u8 pad_B4[12];
     f32 bob_offset; /* 0xC0 */
     f32 bob_phase; /* 0xC4 */
     f32 wobble_a; /* 0xC8 */
     f32 wobble_b; /* 0xCC */
     s32 path_a; /* 0xD0: flight path */
     s32 target_path; /* 0xD4: targets are searched along it */
-    u8 pad_D8[0x4];
+    u8 pad_D8[4];
     s32 path_c; /* 0xDC */
-    u8 pad_E0[0x4];
+    u8 pad_E0[4];
     f32 seg_t; /* 0xE4 */
     s32 seg; /* 0xE8 */
     f32 seg_frac; /* 0xEC */
     Vec4A offset; /* 0xF0 */
-    u8 pad_100[0x8];
+    u8 pad_100[8];
     s32 voice; /* 0x108: sound slot, -1 when none */
     s32 use_path_b; /* 0x10C */
-    u8 pad_110[0x40];
+    u8 pad_110[64];
     s32 path_b; /* 0x150 */
-    u8 pad_154[0xC];
+    u8 pad_154[12];
     f32 tilt; /* 0x160 */
     f32 tilt_vel; /* 0x164 */
     f32 bob_rate; /* 0x168 */
@@ -190,7 +190,7 @@ struct MinibomberVars {
    spins, smokes and glows until it hits something or times out. */
 struct FlyingDebrisVars {
     Vec3f vel; /* 0x00 */
-    u8 pad_0C[0x4];
+    u8 pad_0C[4];
     s16 life_timer; /* 0x10 */
     s16 light_slot; /* 0x12: point light, -1 when none */
     Vec3f spin; /* 0x14: rotation per frame */
@@ -199,8 +199,8 @@ struct FlyingDebrisVars {
 
 /* Tilting platform: leans toward where the hero stands on it. */
 struct TiltingPlatformVars {
-    u8 pad_00[0x20];
-    u8 carry[0x3C]; /* 0x20: update_entity_matrix carries riders here */
+    u8 pad_00[32];
+    u8 carry[60]; /* 0x20: update_entity_matrix carries riders here */
     s32 unk_5C; /* 0x5C: set to 1 on init */
     Vec4A tilt_vel; /* 0x60: spring velocity of the tilt */
     s32 settle_timer; /* 0x70 */
@@ -208,7 +208,7 @@ struct TiltingPlatformVars {
 
 /* Ribbon effect: plays its sound while the hero rides one of its three rails. */
 struct RibbonEffectVars {
-    u8 pad_00[0x1F4];
+    u8 pad_00[500];
     s32 rail[3]; /* 0x1F4: race paths of the rails */
     s32 unk_200; /* 0x200: must be >= 0 */
     s32 voice; /* 0x204: sound slot, -1 when none */
@@ -227,17 +227,17 @@ extern int truncate_float_to_s32_r(float) __asm__("func_001FA898");
 extern void ease_path_mover_to_endpoint(char *moby);
 
 typedef struct PathMoverVars {
-    u8 pad_00[0x20];
+    u8 pad_00[32];
     s32 unk20; /* 0x20 */
     s16 unk24; /* 0x24 */
-    u8 pad_26[0x2];
+    u8 pad_26[2];
     u8 unk28; /* 0x28 */
-    u8 pad_29[0x15];
+    u8 pad_29[21];
     s16 unk3E; /* 0x3E */
-    u8 pad_40[0x20];
-    u8 carry[0x40]; /* 0x60: update_entity_matrix builds here */
+    u8 pad_40[32];
+    u8 carry[64]; /* 0x60: update_entity_matrix builds here */
     s8 start_end; /* 0xA0: signed in the matched code */
-    u8 pad_A1[0x3];
+    u8 pad_A1[3];
     f32 t; /* 0xA4 */
     f32 speed; /* 0xA8 */
     f32 target_speed; /* 0xAC */
@@ -255,7 +255,7 @@ typedef struct PathMoverVars {
 
 /* platform update: rides a keyframe path, switches direction on hits, eases its position toward the path point */
 extern Hero hero __asm__("D_0013F450");
-extern s32 D_0014C290[][0x40] __asm__("D_0014C290");
+extern s32 D_0014C290[][64] __asm__("D_0014C290");
 
 void KeyframePlatformUpdate(unsigned char *moby) {
     enum {
@@ -266,7 +266,7 @@ void KeyframePlatformUpdate(unsigned char *moby) {
     typedef int VecQuad __attribute__((mode(TI), aligned(16)));
     typedef struct {
         s32 count;
-        u8 pad4[0xC];
+        u8 pad4[12];
         Vec4 points[1];
     } MoverPath;
     typedef struct {
@@ -284,10 +284,10 @@ void KeyframePlatformUpdate(unsigned char *moby) {
         Vec4 position;
         Vec4 position_offset;
         s32 history_position;
-        u8 history_storage[0x2C];
+        u8 history_storage[44];
     } VoiceSlot;
     typedef struct {
-        u8 header[0x70];
+        u8 header[112];
         VoiceSlot voice;
     } VoicePoolWindow;
     struct Moby *m = (struct Moby *)moby;
@@ -305,7 +305,7 @@ void KeyframePlatformUpdate(unsigned char *moby) {
     path = (MoverPath *)l14_paths[vars->path];
     if (vars->show_volume != -1) {
         if (is_point_inside_clip_volume(&hero.motion.pos, vars->show_volume) == 0) {
-            m->update_dist = 0xFF;
+            m->update_dist = 255;
             m->collision = 0;
             m->flags |= 0x41;
             return;
@@ -352,8 +352,8 @@ void KeyframePlatformUpdate(unsigned char *moby) {
         vars->speed = 0.0f;
         vars->rise = 0.0f;
         m->state = 1;
-        m->update_dist = 0xFF;
-        m->draw_dist = 0xFF;
+        m->update_dist = 255;
+        m->draw_dist = 255;
         vars->voice = -1;
     }
     switch (m->command) {
@@ -399,7 +399,7 @@ void KeyframePlatformUpdate(unsigned char *moby) {
                 voice = vars->voice;
                 vars->speed = 0.0f;
                 if (voice != -1) {
-                    VoicePoolWindow *slot = (VoicePoolWindow *)((u8 *)(hero_globals_base + 0x1D) + voice * 0x70);
+                    VoicePoolWindow *slot = (VoicePoolWindow *)((u8 *)(hero_globals_base + 0x1D) + voice * 112);
 
                     if (slot->voice.owner == m && slot->voice.state != 0) {
                         Sound_StopSlot(voice);
@@ -434,7 +434,7 @@ void KeyframePlatformUpdate(unsigned char *moby) {
                     vars->wait = scale_ticks(15);
                     voice = vars->voice;
                     if (voice != -1) {
-                        VoicePoolWindow *slot = (VoicePoolWindow *)((u8 *)(hero_globals_base + 0x1D) + voice * 0x70);
+                        VoicePoolWindow *slot = (VoicePoolWindow *)((u8 *)(hero_globals_base + 0x1D) + voice * 112);
 
                         if (slot->voice.owner == m && slot->voice.state != 0) {
                             Sound_StopSlot(voice);
@@ -502,7 +502,7 @@ extern void AddDrawCallback_v(void *, void *) __asm__("func_001F49B0");
 
 void activate_waiting_turrets_in_group(s32 index);
 typedef struct {
-    u8 pad0[0x10];
+    u8 pad0[16];
     s32 pitch_bend_min;
     s32 pitch_bend_max;
     u8 source_state;
@@ -511,9 +511,9 @@ typedef struct {
     s32 pad1C;
 } VoiceDefinition;
 typedef struct {
-    u8 pad0[0x10];
+    u8 pad0[16];
     Vec4 position;
-    u8 pad20[0x86];
+    u8 pad20[134];
     s16 class_id;
 } VoiceMoby;
 typedef struct {
@@ -531,20 +531,20 @@ typedef struct {
     Vec4 position;
     Vec4 position_offset;
     s32 history_position;
-    u8 history[0x2C];
+    u8 history[44];
 } VoiceSlot;
 typedef struct {
-    u8 header[0x70];
+    u8 header[112];
     VoiceSlot voices[30];
 } VoicePool;
 typedef struct {
-    u8 header[0x70];
+    u8 header[112];
     VoiceSlot voice;
 } VoicePoolWindow;
 extern VoicePool voice_pool;
 typedef struct {
     s32 count;
-    u8 pad4[0xC];
+    u8 pad4[12];
     Vec4 points[1];
 } MoverPath;
 extern s32 truncate_float_to_s32(f32 f);
@@ -581,7 +581,7 @@ extern s32 Moby_PlaySound_r(s32, s32, void *) __asm__("func_0022ED80");
 extern f32 IntToFloat_r(s16) __asm__("func_001FA888");
 extern s32 FastBSphereCheck_r(u8 *, f32) __asm__("func_L00_00200290");
 typedef struct {
-    u8 pad0[0x18];
+    u8 pad0[24];
     struct Moby *target; /* 0x18 */
 } LockOn_c618;
 extern LockOn_c618 oltanis_coll_hit;
@@ -670,7 +670,7 @@ void blarg_heavy_interceptor_update(struct Moby *m) {
             if (d->group_drawer == 1) {
                 m->flags = (m->flags | 0x41) & 0xEFFF;
                 m->collision = 0;
-                m->update_dist = 0xFF;
+                m->update_dist = 255;
                 m->state = 8;
                 d->unk_58 = truncate_float_to_s32(17.0f);
                 d->unk_5A = truncate_float_to_s32(6.0f);
@@ -683,7 +683,7 @@ void blarg_heavy_interceptor_update(struct Moby *m) {
                 DeleteMoby(m);
                 return;
             }
-            m->shadow_range = 0x20;
+            m->shadow_range = 32;
             d->health = 4.0f;
             d->unk_24 = 4;
             d->unk_28 = 3;
@@ -704,8 +704,8 @@ void blarg_heavy_interceptor_update(struct Moby *m) {
             d->heading = m->rot.z;
             d->heading_timer = 0;
             d->heading_vel = 0.0f;
-            FastMemSet(d->yaw_manip, 0, 0x40);
-            FastMemSet(d->pitch_manip, 0, 0x40);
+            FastMemSet(d->yaw_manip, 0, 64);
+            FastMemSet(d->pitch_manip, 0, 64);
             AttachManipulator(m, 0, d->yaw_manip);
             AttachManipulator(m, 1, d->pitch_manip);
             d->pitch_vel = d->yaw_vel = 0.0f;
@@ -756,7 +756,7 @@ void blarg_heavy_interceptor_update(struct Moby *m) {
             s32 voice = d->voice;
 
             if (voice != -1) {
-                VoicePoolWindow *slot = (VoicePoolWindow *)((u8 *)&voice_pool + voice * 0x70);
+                VoicePoolWindow *slot = (VoicePoolWindow *)((u8 *)&voice_pool + voice * 112);
 
                 if ((struct Moby *)slot->voice.owner == m && slot->voice.state != 0) {
                     Sound_StopSlot(voice);
@@ -915,7 +915,7 @@ void blarg_heavy_interceptor_update(struct Moby *m) {
             activate_waiting_turrets_in_group(d->turret_group);
             voice = d->voice;
             if (voice != -1) {
-                VoicePoolWindow *slot = (VoicePoolWindow *)((u8 *)&voice_pool + voice * 0x70);
+                VoicePoolWindow *slot = (VoicePoolWindow *)((u8 *)&voice_pool + voice * 112);
 
                 if ((struct Moby *)slot->voice.owner == m && slot->voice.state != 0) {
                     Sound_StopSlot(voice);
@@ -995,17 +995,17 @@ void blarg_heavy_interceptor_update(struct Moby *m) {
                     a = -a;
                 }
                 size = random_float_between(40000.0f, 100000.0f);
-                c = random_int_between(0x30, 0xFF);
+                c = random_int_between(48, 255);
                 p = PartType23Spawn_r(&m->pos, 0.025f, 1.0f, 1.0f, a, oltanis_zero_vector_r, size,
                                       c | (0x60000000 | (c << 16) | (c << 8)));
                 if (p != 0) {
                     unsigned char *q;
 
-                    p[3] = 0x44;
+                    p[3] = 68;
                     q = p + 0x20;
                     *(s16 *)(p + 0xA) = scale_ticks(60);
                     *(int *)(q + 4) = 2;
-                    q[0xA] = 0x60;
+                    q[0xA] = 96;
                     q[0xB] = p[0xA];
                 }
             }
@@ -1048,7 +1048,7 @@ void process_blarg_heavy_interceptor_hit_reactions(char *moby) {
         switch (v) {
             case 9:
             case 10:
-                data->flash = 0x64;
+                data->flash = 100;
                 MobyBlendAnimation(moby, 1, 0, 5);
                 break;
             case 3:
@@ -1057,7 +1057,7 @@ void process_blarg_heavy_interceptor_hit_reactions(char *moby) {
             case 6:
             case 7:
             case 8:
-                data->flash = 0xC8;
+                data->flash = 200;
                 MobyBlendAnimation(moby, 1, 0, 5);
                 break;
             case 1:
@@ -1072,7 +1072,7 @@ void process_blarg_heavy_interceptor_hit_reactions(char *moby) {
         }
         RerollEffectCounter(moby, &data->color_fade);
     }
-    ((unsigned char *)moby)[0xA4] = 0xFF;
+    ((unsigned char *)moby)[0xA4] = 255;
     StepColorFade(moby, &data->color_fade);
 }
 struct AnimSeq;
@@ -1104,7 +1104,7 @@ void draw_blarg_heavy_interceptor_light_ring(char *moby) {
     FastVecCross(f.mat[2], f.mat[1], f.mat[0]);
     qcopy(f.mat[3], &d->beam_origin);
     f.mat[3][3] = 1.0f;
-    VU1_addGSregister(6, GetEffectTex_r(0x16));
+    VU1_addGSregister(6, GetEffectTex_r(22));
     VU1_addGSregister(0x42, 0x8000000048);
     VU1_addGSregister(8, 5);
     VU1_addGSregister(0x14, 0xFF9000000260);
@@ -1206,7 +1206,7 @@ void draw_blarg_heavy_interceptor_spinning_beam(char *moby) {
     src[0][1] = FastSin(d->beam_angle);
     src[0][2] = 0.0f;
     d->beam_angle = FastAddRots(d->beam_angle, -0.06981317f);
-    pk.b = GetEffectTex(0xB);
+    pk.b = GetEffectTex(11);
     pk.c = 0x0000FF9000000260ULL;
     pk.d = 0x8000000048ULL;
     pk.a = 0;
@@ -1303,7 +1303,7 @@ void draw_blarg_heavy_interceptor_camera_facing_glow(char *moby) {
     glow_quad_transform[3][3] = 1.0f;
     FastVecScale(glow_position_offset, d->ring_basis, interceptor_glow_forward_offset);
     FastVecAdd(glow_quad_transform[3], glow_quad_transform[3], glow_position_offset);
-    r = GetEffectTex(0xB);
+    r = GetEffectTex(11);
     pk.b = r;
     pk.c = 0xFF9000000260L;
     pk.d = 0x8000000048L;
@@ -1340,9 +1340,9 @@ void draw_blarg_heavy_interceptor_camera_facing_glow(char *moby) {
     q = interceptor_quad_corners;
     for (i = 3; i >= 0; i--) {
         FastVecScale(v, q, interceptor_glow_size);
-        q += 0x10;
+        q += 16;
         transform_vector(v, v, glow_quad_transform);
-        v += 0x10;
+        v += 16;
     }
     draw_world_quad(base, 0, 0);
 }
@@ -1371,7 +1371,7 @@ void draw_blarg_heavy_interceptor_camera_pulled_glow(char *m) {
     qcopy(pos, &d->glow_pos);
     pos[2] += 0.01f;
     pos[3] = 1.0f;
-    pk.b = GetEffectTex(0xB);
+    pk.b = GetEffectTex(11);
     pk.c = 0x0000FF9000000260ULL;
     pk.d = 0x8000000048ULL;
     pk.a = 0;
@@ -1650,10 +1650,10 @@ void update_blarg_heavy_interceptor_light_ring_alpha(char *moby) {
         int v = blarg_heavy_interceptor_light_ring_fade_values[i];
         if (v != 0) {
             v += step;
-            if (v > 0x90)
-                v -= 0x80;
+            if (v > 144)
+                v -= 128;
             blarg_heavy_interceptor_light_ring_fade_values[i] = v;
-            if (v > 0x50)
+            if (v > 80)
                 v = 0xA0 - v;
             blarg_heavy_interceptor_light_ring_vertex_colors[i] =
                 (blarg_heavy_interceptor_light_ring_vertex_colors[i] & 0xFFFFFF) | (v << 24);
@@ -1908,7 +1908,7 @@ void machinegun_turret_update(char *moby) {
                 FastVecAdd(v30, v30, &((struct Moby *)moby)->pos);
                 vec_scale_to_length(v40, &((struct Moby *)moby)->rot_row0, D_L14_001615E4_2B4E40 * g_frame_time_r);
                 if (data->fire_timer == 0) {
-                    set_moby_color(spawn_flying_bolt(v30, v40, (int)moby, 1), 0xE0, 0xE0, 0xE0);
+                    set_moby_color(spawn_flying_bolt(v30, v40, (int)moby, 1), 224, 224, 224);
                 }
             }
             r = FindNearestTargetMoby(moby, v70, 34.0f);
@@ -1978,7 +1978,7 @@ void process_machinegun_turret_hit_reactions(unsigned char *m) {
     if (q != 0) {
         if (*(int *)(q + 0x20) != 0) {
             int a = *(short *)(*(int *)(q + 0x20) + 0xA6);
-            if (a == ((Moby *)m)->oclass || a == 0x2A9)
+            if (a == ((Moby *)m)->oclass || a == 681)
                 q = 0;
         }
     }
@@ -2008,13 +2008,13 @@ void process_machinegun_turret_hit_reactions(unsigned char *m) {
             case 2:
                 ((Moby *)m)->state = 6;
                 ((Moby *)m)->flags &= 0xEFFF;
-                d->flash = 0xF0;
+                d->flash = 240;
                 SetDeathBits(m, 0, -1);
                 break;
         }
         RerollEffectCounter(m, &d->color_fade);
     }
-    ((Moby *)m)->hit_slot = 0xFF;
+    ((Moby *)m)->hit_slot = 255;
     StepColorFade(m, &d->color_fade);
 }
 extern int *oltanis_moby_groups[];
@@ -2122,18 +2122,18 @@ typedef union PathNode {
 struct Data_2B5938;
 
 typedef struct Class_2B5938 {
-    char pad00[0x10];
+    char pad00[16];
     int f10;
 } Class_2B5938;
 
 typedef struct Data_2B5938 {
-    char pad00[0x40];
+    char pad00[64];
     float f40[2]; /* 0x40 */
     float f48; /* 0x48 */
-    char pad4C[0x64];
+    char pad4C[100];
     Moby *fB0; /* 0xB0 */
     int fB4; /* 0xB4 */
-    char padB8[0x18];
+    char padB8[24];
     int fD0; /* 0xD0 */
     int fD4; /* 0xD4 */
     int fD8; /* 0xD8 */
@@ -2148,8 +2148,8 @@ typedef struct Data_2B5938 {
     float f104; /* 0x104 */
     int f108; /* 0x108 */
     int f10C; /* 0x10C */
-    char f110[0x10]; /* 0x110 */
-    char f120[0x30]; /* 0x120 */
+    char f110[16]; /* 0x110 */
+    char f120[48]; /* 0x120 */
     int f150; /* 0x150 */
     float f154; /* 0x154 */
     float f158; /* 0x158 */
@@ -2300,12 +2300,12 @@ void minibomber_update(Moby *moby) {
             d->f16C = 0.0f;
             initialize_minibomber_path_segment_lengths((char *)moby);
             d->f108 = -1;
-            moby->update_dist = 0x80;
+            moby->update_dist = 128;
             moby->state = 1;
             hide_minibomber_and_release_voice((char *)moby);
-            FastMemSet(buf, 0, 0x40);
+            FastMemSet(buf, 0, 64);
             AttachManipulator(moby, 0, buf);
-            moby->shadow_range = 0x20;
+            moby->shadow_range = 32;
             break;
         }
         case 1:
@@ -2491,7 +2491,7 @@ void minibomber_update(Moby *moby) {
                             0);
             i = d->f108;
             if (i != -1) {
-                char *e = hero_globals_base + 0x1D + i * 0x70;
+                char *e = hero_globals_base + 0x1D + i * 112;
                 if (*(Moby **)(e + 0x88) == moby && *(unsigned char *)(e + 0x74) != 0) {
                     Sound_StopSlot(i);
                 }
@@ -2527,7 +2527,7 @@ void process_minibomber_hit_reactions(unsigned char *m) {
     if (q != 0) {
         if (*(int *)(q + 0x20) != 0) {
             int a = *(short *)(*(int *)(q + 0x20) + 0xA6);
-            if (a == ((Moby *)m)->oclass || a == 0x370)
+            if (a == ((Moby *)m)->oclass || a == 880)
                 q = 0;
         }
     }
@@ -2552,19 +2552,19 @@ void process_minibomber_hit_reactions(unsigned char *m) {
                 /* fall through */
             case 9:
             case 10:
-                d->flash = 0xFA;
+                d->flash = 250;
                 break;
             case 1:
             case 2:
                 ((Moby *)m)->state = 9;
                 ((Moby *)m)->flags &= 0xEFFF;
-                d->flash = 0xFA;
+                d->flash = 250;
                 SetDeathBits(m, 0, -1);
                 break;
         }
         RerollEffectCounter(m, &d->color_fade);
     }
-    ((Moby *)m)->hit_slot = 0xFF;
+    ((Moby *)m)->hit_slot = 255;
     StepColorFade(m, &d->color_fade);
 }
 extern float minibomber_vertical_oscillation_amplitude_gp SDATA(minibomber_vertical_oscillation_amplitude_gp);
@@ -2617,15 +2617,15 @@ void initialize_minibomber_path_segment_lengths(char *moby) {
     int i;
     p = l14_paths[data->path_a];
     for (i = 0; i < *(int *)p - 1; i++) {
-        *(float *)(p + 0x1C + i * 0x10) = fast_vec_dist(p + 0x10 + i * 0x10, p + 0x20 + i * 0x10);
+        *(float *)(p + 0x1C + i * 16) = fast_vec_dist(p + 0x10 + i * 16, p + 0x20 + i * 16);
     }
     p = l14_paths[data->path_b];
     for (i = 0; i < *(int *)p - 1; i++) {
-        *(float *)(p + 0x1C + i * 0x10) = fast_vec_dist(p + 0x10 + i * 0x10, p + 0x20 + i * 0x10);
+        *(float *)(p + 0x1C + i * 16) = fast_vec_dist(p + 0x10 + i * 16, p + 0x20 + i * 16);
     }
     p = l14_paths[data->path_c];
     for (i = 0; i < *(int *)p - 1; i++) {
-        *(float *)(p + 0x1C + i * 0x10) = fast_vec_dist(p + 0x10 + i * 0x10, p + 0x20 + i * 0x10);
+        *(float *)(p + 0x1C + i * 16) = fast_vec_dist(p + 0x10 + i * 16, p + 0x20 + i * 16);
     }
     data->use_path_b = 0;
 }
@@ -2713,7 +2713,7 @@ void emit_minibomber_bomb_release_effects(char *m, float *input, float angle) {
     mine_camera_blast(l14_minibomber_bomb_release_blast_template, saved, 0, 0);
 }
 typedef struct {
-    char pad00[0xD0];
+    char pad00[208];
     int pathA;
     char padD4[0xE4 - 0xD4];
     int t;
@@ -2751,7 +2751,7 @@ void hide_minibomber_and_release_voice(char *moby) {
     *(int *)&((Moby *)moby)->collision = 0;
     idx = data->voice;
     if (idx != -1) {
-        char *e = hero_globals_base + 0x1D + idx * 0x70;
+        char *e = hero_globals_base + 0x1D + idx * 112;
         if (*(char **)(e + 0x88) == moby && *(unsigned char *)(e + 0x74) != 0) {
             Sound_StopSlot(idx);
         }
@@ -2797,7 +2797,7 @@ typedef struct {
     unsigned char b8;
     unsigned char b9;
     short hA;
-    unsigned char padC[0x14];
+    unsigned char padC[20];
     T_2B7028 tail;
 } P_2B7028;
 
@@ -2822,20 +2822,20 @@ void func_L14_002B7028_r(struct Moby *m) {
     for (i = 0; i < 2; i++) {
         P_2B7028 *part;
         T_2B7028 *tail;
-        n = random_integer_below(0x10);
+        n = random_integer_below(16);
         part = PartType23Spawn_r2(pos, 0.2f, 1.0f, 0.75f, random_integer_below(2) == 0 ? n : -n, oltanis_zero_vector_r2,
                                   160000.0f, 0x7F3030FF);
         if (part) {
             tail = &part->tail;
             part->hA = scale_ticks(6);
             tail->w4 = 2;
-            tail->bA = 0x7F;
+            tail->bA = 127;
             tail->bB = part->hA;
         }
     }
     FastVecScale(off, &m->rot_row0, -1.0f);
     FastVecAdd(pos, &m->pos, off);
-    n = 0x10;
+    n = 16;
     life = scale_ticks(2);
     size = 100000.0f;
     for (j = 0; j < 3; j++) {
@@ -2845,9 +2845,9 @@ void func_L14_002B7028_r(struct Moby *m) {
         if (part) {
             tail = &part->tail;
             part->hA = life;
-            part->b8 = random_integer_below(0xFF);
+            part->b8 = random_integer_below(255);
             tail->w4 = 2;
-            tail->bA = 0x7F;
+            tail->bA = 127;
             tail->bB = part->hA;
         }
         n = -n;
@@ -2928,14 +2928,14 @@ void flying_debris_update(struct Moby *m) {
         if (random_integer_below(2) != 0)
             n = -n;
         size = random_float_between(20000.0f, 100000.0f);
-        c = random_int_between(0x10, 0xFF);
+        c = random_int_between(16, 255);
         p = PartType23Spawn_r(at, 0.025f, 1.0f, 1.0f, n, oltanis_zero_vector_r, size,
                               c | (0x60000000 | (c << 16) | (c << 8)));
         if (p != NULL) {
-            p[3] = 0x44;
+            p[3] = 68;
             q = p + 0x20;
             *(s16 *)(p + 0xA) = scale_ticks(60);
-            q[0xA] = 0x60;
+            q[0xA] = 96;
             *(s32 *)(q + 4) = 2;
             q[0xB] = p[0xA];
         }
@@ -2971,15 +2971,15 @@ unsigned char *spawn_flying_debris(char *owner, float angle, char *posp) {
     float *v0 = vec;
     float *v1;
     *(u128_2BC560 *)v0 = *(u128_2BC560 *)posp;
-    m = (unsigned char *)CreateMoby(0x51);
+    m = (unsigned char *)CreateMoby(81);
     if (m != 0) {
         d = (struct FlyingDebrisVars *)((Moby *)m)->pvars;
         qcopy(m + 0x10, v0);
         v1 = vec + 4;
         ((Moby *)m)->rot.z = angle;
         ((Moby *)m)->state = 0;
-        ((Moby *)m)->update_dist = 0xFF;
-        ((Moby *)m)->draw_dist = 0xFF;
+        ((Moby *)m)->update_dist = 255;
+        ((Moby *)m)->draw_dist = 255;
         ((Moby *)m)->visible = 1;
         FastVecSub(v1, v0, owner + 0x10);
         vec[6] = 0.0f;
@@ -3013,24 +3013,24 @@ void remove_flying_debris(char *moby) {
 void func_00213DE0_D7250(MobyAnim *arg0, int arg1, int arg2, int arg3) __asm__("func_00213DE0");
 
 struct L14PathRec {
-    u8 pad0[0x10];
+    u8 pad0[16];
     s32 *points; /* 0x10: first word is the point count */
-    u8 pad14[0xC];
+    u8 pad14[12];
 };
 /* An animation manipulator block (AttachManipulator). */
 struct RacerManip {
-    u8 pad_00[0x3];
+    u8 pad_00[3];
     u8 absolute; /* 0x03 */
-    u8 pad_04[0x8];
+    u8 pad_04[8];
     f32 interp; /* 0x0C */
     Vec4A rot; /* 0x10: quaternion */
     Vec4A scale; /* 0x20 */
     Vec4A trans; /* 0x30 */
 };
 struct L14RacerVars {
-    u8 pad0[0x40];
+    u8 pad0[64];
     Vec4 trail; /* 0x40: effect state (FUN_L00_0025e450) */
-    u8 pad50[0x10];
+    u8 pad50[16];
     s32 path; /* 0x60: index into D_L14_0015F70C (-1: none) */
     s32 seg; /* 0x64: segment on the race path */
     f32 seg_t; /* 0x68 */
@@ -3038,14 +3038,14 @@ struct L14RacerVars {
     f32 inv_time; /* 0x70: 1 / timer at the start of the run */
     f32 path_step; /* 0x74: distance kept ahead along the path */
     f32 run_len; /* 0x78: path length between the start and end points */
-    u8 pad7C[0x4];
+    u8 pad7C[4];
     s32 delay; /* 0x80: frames to wait once the race starts */
     s32 end_point; /* 0x84: D_L14_001B0BB0 entry the run ends at */
     s32 start_point; /* 0x88: D_L14_001B0BB0 entry the run starts from (-1: none) */
     s16 seg_end; /* 0x8C */
     s16 seg_start; /* 0x8E */
     Vec3f pos_vel; /* 0x90: position spring velocity */
-    u8 pad9C[0x4];
+    u8 pad9C[4];
     Vec4A beam_mtx[4]; /* 0xA0: gun joint matrix, row 3 is the muzzle */
     Vec4A glow_pos; /* 0xE0 */
     s32 light_slot; /* 0xF0: point light, -1 when none */
@@ -3059,11 +3059,11 @@ struct L14RacerVars {
     s32 volume; /* 0x1CC: clip volume where the racer leaves (-1: none) */
     Vec4A beam_quat; /* 0x1D0 */
     Vec4A beam_end; /* 0x1E0 */
-    u8 pad1F0[0x10];
+    u8 pad1F0[16];
     Vec4A head_pos; /* 0x200: joint 6 */
 };
 struct L14RaceState {
-    u8 pad0[0x86];
+    u8 pad0[134];
     s16 phase; /* 0x86 */
 };
 extern short race_paths_r __asm__("D_L14_0015F7EC");
@@ -3103,15 +3103,15 @@ void level14_racer_update(struct Moby *m) {
             m->collision = 0;
             d->unkF4 = -1;
             d->light_slot = -1;
-            FastMemSet(&d->manips[0], 0, 0x40);
+            FastMemSet(&d->manips[0], 0, 64);
             AttachManipulator(m, 2, &d->manips[0]);
-            FastMemSet(&d->manips[1], 0, 0x40);
+            FastMemSet(&d->manips[1], 0, 64);
             AttachManipulator(m, 3, &d->manips[1]);
-            FastMemSet(&d->manips[2], 0, 0x40);
+            FastMemSet(&d->manips[2], 0, 64);
             AttachManipulator(m, 4, &d->manips[2]);
             return;
         case 1:
-            if (race_state->phase == 0x14) {
+            if (race_state->phase == 20) {
                 d->timer = scale_ticks(d->delay);
                 m->state = 2;
             }
@@ -3229,11 +3229,11 @@ extern char *race_paths_r2 __asm__("D_L14_0015F7EC") MACRO_ADDR;
 extern char *oltanis_paths_r2[] __asm__("D_L14_001B0F30");
 extern float D_L14_00161B08_D7880 SDATA(D_L14_00161B08);
 typedef struct {
-    char p[0x48];
+    char p[72];
     float f48;
 } M_6570;
 typedef struct {
-    char p0[0x80];
+    char p0[128];
     float f80;
     float f84;
     char p1[0x560 - 0x88];
@@ -3278,7 +3278,7 @@ void reset_racer_group_to_hero_path_position(struct Moby *m) {
             rot[3] = 0.0f;
             g_hero.f564 = idx;
             g_hero.f568 = 0.0f;
-            set_race_camera(path + (idx * 16 + 0x10), rot, 0x28, 0);
+            set_race_camera(path + (idx * 16 + 0x10), rot, 40, 0);
         }
         *out++ = o;
     } while ((short)*p++ >= 0);
@@ -3510,7 +3510,7 @@ void update_racer_path_and_weapon(struct Moby *m) {
             FastVecScale(&ray, d->beam_mtx, D_L14_00161A44);
             FastVecAdd(&ray, &ray, muzzle);
             p = ((char *(*)(void *, void *, int, struct Moby *))spawn_mode_controlled_rotating_alpha_fade_particle)(
-                &ray, ((char *)oltanis_zero_vector), 0x7F, m);
+                &ray, ((char *)oltanis_zero_vector), 127, m);
             if (p != 0) {
                 char *q = p + 0x20;
                 int n;
@@ -3592,7 +3592,7 @@ void draw_racer_glow_quads(struct Moby *m) {
     FastVecCross(mat[1], mat[0], &g_hero_r2.gravity_dir);
     vec_scale_to_length(mat[1], mat[1], -1.0f);
     FastVecCross(mat[2], mat[1], mat[0]);
-    pk.b = GetEffectTex_r2(0xB);
+    pk.b = GetEffectTex_r2(11);
     pk.d = 0x8000000048ULL;
     pk.c = 0x0000FF9000000260ULL;
     pk.a = 5;
@@ -3658,14 +3658,14 @@ void update_moby_joint_visual_effects(char *m) {
         p[2] -= 1.0f;
     }
     random_spherical_offset(w, 0.005f, 0.03f);
-    q = spawn_mode_controlled_rotating_alpha_fade_particle(p, w, 0x7F, m);
+    q = spawn_mode_controlled_rotating_alpha_fade_particle(p, w, 127, m);
     if (q != 0) {
         *(float *)(q + 0xC) = random_float_between(6000.0f, 32000.0f);
     }
     for (i = 0; i < 3; i++) {
         char *e;
         int t;
-        q = spawn_mode_controlled_rotating_alpha_fade_particle(p, oltanis_zero_vector, 0x7F, m);
+        q = spawn_mode_controlled_rotating_alpha_fade_particle(p, oltanis_zero_vector, 127, m);
         if (q == 0)
             continue;
         e = q + 0x20;
@@ -3823,7 +3823,7 @@ void ribbon_effect_moby_update(char *moby) {
                     goto end;
             }
             if (voice_is_playing(moby, data->voice) == 0) {
-                data->voice = Sound_PlayClassSound(6, 4, (int)moby, 0xD3);
+                data->voice = Sound_PlayClassSound(6, 4, (int)moby, 211);
             }
             register_hero_hit_in_clip_volume(moby);
             forward_point[0] = FastCos(m->rot.z) * 3.125f;
@@ -3841,7 +3841,7 @@ end:
     voice_slot_index = data->voice;
     if (voice_slot_index >= 0) {
         if (voice_slot_index != -1) {
-            char *voice_slot_entry = hero_globals_base + 0x1D + voice_slot_index * 0x70;
+            char *voice_slot_entry = hero_globals_base + 0x1D + voice_slot_index * 112;
             if (*(char **)(voice_slot_entry + 0x88) == moby && *(unsigned char *)(voice_slot_entry + 0x74) != 0) {
                 Sound_StopSlot(voice_slot_index);
             }

@@ -444,7 +444,7 @@ typedef struct {
     int *a7;
 } CmdData;
 typedef struct {
-    char pad[0xC];
+    char pad[12];
     int pad2;
     void *u10;
 } CmdPkt;
@@ -942,14 +942,14 @@ typedef struct {
     int unk0;
     int unk4;
     int unk8;
-    char pad_C[0x4];
+    char pad_C[4];
     int unk10;
-    char pad_14[0x10];
+    char pad_14[16];
     int unk24;
 } BindClient;
 
 typedef struct {
-    char pad_0[0x14];
+    char pad_0[20];
     int unk14;
     int unk18;
     int unk1C;
@@ -1064,15 +1064,15 @@ struct SifRpcClient {
     volatile s32 packet;
     volatile s32 request_id;
     s32 semaphore_id;
-    u8 pad_C[0x8];
+    u8 pad_C[8];
     s32 server_buffer;
-    u8 pad_18[0x4];
+    u8 pad_18[4];
     s32 end_callback;
     volatile s32 end_argument;
     s32 server;
 };
 struct SifRpcPacket {
-    u8 pad_0[0x14];
+    u8 pad_0[20];
     s32 packet_address;
     s32 request_id;
     s32 client;
@@ -1286,16 +1286,16 @@ typedef struct {
     s32 n2;
     u8 *d1;
     u8 *d2;
-    u8 buf1[0x40];
-    u8 buf2[0x40];
+    u8 buf1[64];
+    u8 buf2[64];
 } FsRcvRead;
 
 typedef struct {
-    u8 b[0x144];
+    u8 b[324];
 } __attribute__((packed)) FsDirent;
 
 typedef struct {
-    u8 b[0x40];
+    u8 b[64];
 } __attribute__((packed)) FsStat;
 
 extern volatile s32 fio_async_semas[];
@@ -1527,7 +1527,7 @@ struct FsOpenRequest {
     s32 result_size;
     s32 flags;
     s32 mode;
-    char path[0x400];
+    char path[1024];
     s32 slot;
 };
 struct SemaphoreParameters {
@@ -1738,7 +1738,7 @@ extern struct FsSeekRequest fs_rpc_send_buffer_r2 __asm__("D_00156980");
 extern volatile s32 fio_async_semas[];
 extern s32 fs_iob_sema_2_r[] __asm__("D_0012FDA4");
 struct SifClient {
-    u8 pad[0x28];
+    u8 pad[40];
 };
 extern struct SifClient fs_rpc_client_r2 __asm__("D_00158080");
 extern struct SifFileSlot *fs_get_iob_r(s32 fd) __asm__("func_0011B7F8");
@@ -1913,7 +1913,7 @@ struct FsWriteRequest {
     void *buffer;
     s32 length;
     s32 prefix_length;
-    u8 prefix[0x10];
+    u8 prefix[16];
     s32 slot;
 };
 extern struct FsWriteRequest fs_rpc_send_buffer_r4 __asm__("D_00156980");

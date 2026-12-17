@@ -63,7 +63,7 @@ int loading_data_menu(struct MenuScreen *arg0) {
             }
         }
     }
-    if (mode_freeze_state != 0x10 && mode_freeze_state != 1) {
+    if (mode_freeze_state != 16 && mode_freeze_state != 1) {
         struct MenuSystem *g2 = (struct MenuSystem *)menu_system;
         g2->next = g2->current->back;
         return 0;
@@ -108,15 +108,15 @@ int loading_data_menu(struct MenuScreen *arg0) {
             char *d2 = memory_card_state;
 
             if (*(int *)(d2 + 8) == 2) {
-                if (*(int *)(d2 + 0x20 + memcard_selected_slot * 0x1C) >= 0) {
+                if (*(int *)(d2 + 0x20 + memcard_selected_slot * 28) >= 0) {
                     struct MenuSystem *g2;
 
-                    Moby_PlaySound(0, 0x11, arg0->moby);
+                    Moby_PlaySound(0, 17, arg0->moby);
                     *(int *)(d2 + 0xC8) = 0;
                     *(int *)(d2 + 0x14) = arg0->data.save.slot;
                     if (((MemoryCardState *)d2)->err < 0) {
                         *(int *)(d2 + 0xE8) = 0;
-                        ((MemoryCardState *)d2)->err = 0xD;
+                        ((MemoryCardState *)d2)->err = 13;
                     }
                     g2 = (struct MenuSystem *)menu_system;
                     g2->card_op_pending = 1;
@@ -127,7 +127,7 @@ int loading_data_menu(struct MenuScreen *arg0) {
         }
     }
     if (arg0->data.save.slot != old) {
-        Moby_PlaySound(1, 0x11, arg0->moby);
+        Moby_PlaySound(1, 17, arg0->moby);
     }
     return 0;
 }

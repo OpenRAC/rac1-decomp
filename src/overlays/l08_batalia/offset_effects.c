@@ -19,7 +19,7 @@ extern float moby_offset_effect_size_gp SDATA(moby_offset_effect_size_gp);
 /* Spawns an effect moby at the position of moby a. */
 unsigned char *spawn_moby_offset_effect(char *a) {
     float v[4];
-    unsigned char *m = create_part(0x27);
+    unsigned char *m = create_part(39);
     char *p;
     char *q;
     if (m != 0) {
@@ -30,11 +30,11 @@ unsigned char *spawn_moby_offset_effect(char *a) {
         FastVecAdd(&((struct PartBase *)m)->pos, p, v);
         ((struct PartBase *)m)->color = moby_offset_effect_color_gp;
         ((struct PartBase *)m)->unk_09 = truncate_float_to_s32(4.0f) + 0x40;
-        ((struct PartBase *)m)->blend = 0x48;
+        ((struct PartBase *)m)->blend = 72;
         ((struct PartBase *)m)->unk_01 = 0;
         ((struct PartBase *)m)->texture = *batalia_part_type39_textures;
         ((struct PartBase *)m)->size = moby_offset_effect_size_gp;
-        ((struct PartBase *)m)->timer = scale_ticks(0x1E);
+        ((struct PartBase *)m)->timer = scale_ticks(30);
         *(float *)(m + 0x20) = 255.0f;
         *(char **)(q + 4) = a;
         *(int *)(q + 8) = 0;
@@ -47,7 +47,7 @@ extern unsigned char *batalia_part_type43_textures;
 /* Spawns a coloured effect at pos with the given vector, size and lifetime. */
 unsigned char *func_L08_0027C218(int owner, void *pos, void *vec, short ticks, unsigned char r, unsigned char g,
                                  unsigned char b, unsigned char a, float size) {
-    unsigned char *m = create_part(0x2B);
+    unsigned char *m = create_part(43);
     unsigned char *q;
     if (m != 0) {
         q = (unsigned char *)((struct PartBase *)m)->data;
@@ -59,7 +59,7 @@ unsigned char *func_L08_0027C218(int owner, void *pos, void *vec, short ticks, u
         q[0x17] = a;
         ((struct PartBase *)m)->color = (b << 16) | (g << 8) | r;
         ((struct PartBase *)m)->unk_09 = truncate_float_to_s32(4.0f) + 0x40;
-        ((struct PartBase *)m)->blend = 0x48;
+        ((struct PartBase *)m)->blend = 72;
         ((struct PartBase *)m)->unk_01 = 0;
         ((struct PartBase *)m)->spin = func_001160D8();
         ((struct PartBase *)m)->texture = *batalia_part_type43_textures;
@@ -76,7 +76,7 @@ extern unsigned char *batalia_part_type77_textures;
 typedef int U128 __attribute__((mode(TI)));
 // Spawns a Mine particle moby at a position.
 void spawn_effect_with_initial_motion(char *a, char *b, int c, float f) {
-    unsigned char *m = create_part(0x4D);
+    unsigned char *m = create_part(77);
     char *q;
     int t;
     if (m != 0) {
@@ -84,10 +84,10 @@ void spawn_effect_with_initial_motion(char *a, char *b, int c, float f) {
         q = (unsigned char *)((struct PartBase *)m)->data;
         ((struct PartBase *)m)->color = 0x50504040;
         ((struct PartBase *)m)->unk_09 = truncate_float_to_s32(2.0f) + 0x40;
-        ((struct PartBase *)m)->blend = 0x48;
+        ((struct PartBase *)m)->blend = 72;
         ((struct PartBase *)m)->unk_01 = 0;
         ((struct PartBase *)m)->texture = *batalia_part_type77_textures;
-        ((struct PartBase *)m)->spin = 0xA0;
+        ((struct PartBase *)m)->spin = 160;
         ((struct PartBase *)m)->size = f * 210000.0f;
         t = scale_ticks(c);
         ((struct PartBase *)m)->timer = t;

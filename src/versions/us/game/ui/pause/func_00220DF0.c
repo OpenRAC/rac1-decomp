@@ -73,7 +73,7 @@ s32 update_menu_resource_stream(MenuScreen *stream) {
             }
         } else if (selection_flags & 8) {
             group_selection = D_001D5F70_20DF0.current->focus;
-            resource_index = (s32) * (s16 *)((u8 *)((group_selection->data.grid.selected_cell * 0xA) +
+            resource_index = (s32) * (s16 *)((u8 *)((group_selection->data.grid.selected_cell * 10) +
                                                     (s32)group_selection->data.grid.cells) +
                                              0x8);
             if (group_selection->data.grid.rows == 0) {
@@ -81,7 +81,7 @@ s32 update_menu_resource_stream(MenuScreen *stream) {
                 stream->data.stream.state = -1;
             }
         } else if (selection_flags & 0x400) {
-            resource_index = (s32)((s32)stream->data.stream.elapsed_frames / scale_game_frame_count_r2(0x12C)) % 19;
+            resource_index = (s32)((s32)stream->data.stream.elapsed_frames / scale_game_frame_count_r2(300)) % 19;
         } else if (selection_flags & 0x1000) {
             language_offsets = language_resource_offsets;
             resource_index = *stream->data.stream.language_base + language_offsets.values[g_game_language_r];
@@ -93,13 +93,13 @@ s32 update_menu_resource_stream(MenuScreen *stream) {
             }
             if (selection_flags & 0x4000) {
                 item_table_entry = (u8 *)item_selection->data.list.items;
-                item_table_entry += resource_index * 0xC;
+                item_table_entry += resource_index * 12;
                 resource_index = (*(s16 *)(item_table_entry + 2) == 2) ? 9 : resource_index;
             }
         }
     process_stream_state:
         if (stream->data.stream.flags & 0x2000) {
-            resource_index = (gSkillPoints_r[resource_index] == 0) ? 0x1E : resource_index;
+            resource_index = (gSkillPoints_r[resource_index] == 0) ? 30 : resource_index;
         }
         stream_state = stream->data.stream.state;
         switch (stream_state) {
@@ -112,8 +112,7 @@ s32 update_menu_resource_stream(MenuScreen *stream) {
                         if (stream->data.stream.flags & 0x20) {
                             primary_read_offset =
                                 get_menu_stream_buffer_size_r2(primary_buffer) -
-                                (*(s32 *)((u8 *)(primary_entry_offset + (s32)stream->data.stream.entries) + 0x4)
-                                 << 0xB);
+                                (*(s32 *)((u8 *)(primary_entry_offset + (s32)stream->data.stream.entries) + 0x4) << 11);
                             stream->data.stream.read_offset = primary_read_offset;
                             primary_read_address += primary_read_offset;
                         }
@@ -177,7 +176,7 @@ s32 update_menu_resource_stream(MenuScreen *stream) {
                                         get_menu_stream_buffer_size_r2(secondary_buffer) -
                                         (*(s32 *)((u8 *)(secondary_entry_offset + (s32)stream->data.stream.entries) +
                                                   0x4)
-                                         << 0xB);
+                                         << 11);
                                     stream->data.stream.read_offset = secondary_read_offset;
                                     secondary_read_address += secondary_read_offset;
                                 }
@@ -223,7 +222,7 @@ s32 update_menu_resource_stream(MenuScreen *stream) {
                                         get_menu_stream_buffer_size_r2(replacement_buffer) -
                                         (*(s32 *)((u8 *)(replacement_entry_offset + (s32)stream->data.stream.entries) +
                                                   0x4)
-                                         << 0xB);
+                                         << 11);
                                     stream->data.stream.read_offset = replacement_read_offset;
                                     replacement_read_address += replacement_read_offset;
                                 }

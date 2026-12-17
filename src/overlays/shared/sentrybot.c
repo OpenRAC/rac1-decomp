@@ -42,20 +42,20 @@ extern struct Hero g_hero;
 /* Sentrybot: patrols a path, turns toward what it notices, raises its
    linked alarm and shoots when it sees the hero. */
 struct SentrybotVars {
-    u8 pad_00[0x20];
+    u8 pad_00[32];
     f32 health; /* 0x20: hit response block, ComputeHitResponse */
     s16 unk_24; /* 0x24 */
-    u8 pad_26[0x2];
+    u8 pad_26[2];
     u8 unk_28; /* 0x28 */
     u8 unk_29; /* 0x29 */
-    u8 pad_2A[0xE];
+    u8 pad_2A[14];
     s32 reset_idle; /* 0x38: nonzero rolls a new idle countdown */
-    u8 pad_3C[0x24];
+    u8 pad_3C[36];
     s16 color_fade; /* 0x60: StepColorFade block */
-    u8 pad_62[0x5];
+    u8 pad_62[5];
     u8 flash; /* 0x67: hit flash strength */
-    u8 pad_68[0x8];
-    u8 knockback[0x10]; /* 0x70: InitKnockback / step_moby_motion state */
+    u8 pad_68[8];
+    u8 knockback[16]; /* 0x70: InitKnockback / step_moby_motion state */
     f32 kb_gravity; /* 0x80 */
     f32 kb_approach; /* 0x84 */
     f32 kb_forward; /* 0x88 */
@@ -63,18 +63,18 @@ struct SentrybotVars {
     s32 kb_amount; /* 0x90 */
     s32 kb_mode; /* 0x94 */
     f32 kb_unk_98; /* 0x98 */
-    u8 pad_9C[0x11];
+    u8 pad_9C[17];
     u8 kb_unk_AD; /* 0xAD */
-    u8 pad_AE[0x12];
+    u8 pad_AE[18];
     f32 kb_unk_C0; /* 0xC0 */
     f32 kb_unk_C4; /* 0xC4 */
-    u8 pad_C8[0x8];
+    u8 pad_C8[8];
     Vec4A target_pos; /* 0xD0: from FindNearestEligibleMoby */
-    u8 pad_E0[0x20];
+    u8 pad_E0[32];
     Vec4A aim_point; /* 0x100: where it shoots */
     char *target; /* 0x110: defaults to the hero */
     s32 sight; /* 0x114: 1 sees, 2 lost */
-    u8 pad_118[0x8];
+    u8 pad_118[8];
     s32 search_path; /* 0x120: targets are searched along it */
     s32 patrol_path; /* 0x124: -1 stands still */
     s32 alarm; /* 0x128: linked alarm moby, -1 when none */
@@ -83,7 +83,7 @@ struct SentrybotVars {
     f32 speed; /* 0x134 */
     f32 turn_vel; /* 0x138 */
     s32 patrol_point; /* 0x13C */
-    u8 pad_140[0x4];
+    u8 pad_140[4];
     s32 at_point; /* 0x144 */
     s32 wait_frames; /* 0x148: at least 5 */
     s32 wait_timer; /* 0x14C */
@@ -100,7 +100,7 @@ struct SentrybotVars {
     Vec3f home_pos; /* 0x160 */
     f32 home_yaw; /* 0x16C */
     f32 turn_yaw; /* 0x170: yaw the turn animations start from */
-    u8 pad_174[0x8];
+    u8 pad_174[8];
     s32 attention_group; /* 0x17C */
     s32 wake_mobys[4]; /* 0x180: it wakes when one is up, -1 when unused */
     char *attention; /* 0x190: moby it looks at */
@@ -110,13 +110,13 @@ struct SentrybotVars {
     s16 noticed_timer; /* 0x19C */
     u8 fired; /* 0x19E */
     u8 sees_aim_point; /* 0x19F */
-    u8 head_manip[0x64]; /* 0x1A0: update_joint_animation_fn block */
+    u8 head_manip[100]; /* 0x1A0: update_joint_animation_fn block */
     f32 head_pitch; /* 0x204 */
     f32 head_yaw; /* 0x208 */
-    u8 pad_20C[0x14];
-    u8 body_manip[0x68]; /* 0x220: update_joint_animation_fn block */
+    u8 pad_20C[20];
+    u8 body_manip[104]; /* 0x220: update_joint_animation_fn block */
     f32 body_yaw; /* 0x288 */
-    u8 pad_28C[0x14];
+    u8 pad_28C[20];
     Vec4A effect_quads[3]; /* 0x2A0: drawn by draw_sentrybot_effect_quads */
     s32 show_volume[2]; /* 0x2D0: shown only inside these clip volumes */
     s32 hide_volume[2]; /* 0x2D8: hidden inside these clip volumes */
@@ -151,14 +151,14 @@ struct SpiderbotVars {
 
 /* Spiderbot effect: the quad drawn at effect_pos. */
 struct SpiderbotEffectVars {
-    u8 pad_00[0x10];
+    u8 pad_00[16];
     Vec4A effect_pos; /* 0x10 */
 };
 
 typedef struct {
-    char pad0[0x2084];
+    char pad0[8324];
     int f2084;
-    char pad1[0x258];
+    char pad1[600];
     short f22E0;
 } Hero98BB8;
 
@@ -240,7 +240,7 @@ void sentrybot_update(unsigned char *moby) {
         }
     }
     update_sentrybot_hit_response_and_target_visibility(moby, flag);
-    if (flag != 0 && ((Moby *)moby)->state != 0x15 && ((Moby *)moby)->state != 0x17) {
+    if (flag != 0 && ((Moby *)moby)->state != 21 && ((Moby *)moby)->state != 23) {
         *(int *)&((Moby *)moby)->collision = 0;
         ((Moby *)moby)->flags = (((Moby *)moby)->flags | 0x41) & 0xEFFF;
         return;
@@ -251,9 +251,9 @@ void sentrybot_update(unsigned char *moby) {
     manipulator_set_scale(data->head_manip, 2.5f);
     if (((Moby *)moby)->visible != 0 && fast_vec_dist(&((struct Moby *)moby)->pos, quartu_camera_pos) < 28.0f) {
         set_ground_height_band(moby);
-        ((Moby *)moby)->shadow_range = 0x16;
+        ((Moby *)moby)->shadow_range = 22;
     }
-    if (((Hero98BB8 *)(&g_hero))->f2084 == 0x65)
+    if (((Hero98BB8 *)(&g_hero))->f2084 == 101)
         data->alert_timer = 0;
     FastDecTimer(&data->linked_cooldown);
     FastDecTimer(&data->alert_timer);
@@ -261,7 +261,7 @@ void sentrybot_update(unsigned char *moby) {
     if (data->alert_timer != 0 && data->alarm != -1) {
         char *o = (char *)((data->alarm << 8) + quartu_moby_array_m);
         if (*(int *)(((char *)((Moby *)o)->pvars) + 8) != 0)
-            set_sentrybot_alarm_duration(o, 0xB4);
+            set_sentrybot_alarm_duration(o, 180);
     }
     if (((Moby *)moby)->command == 0)
         data->woke = 0;
@@ -308,21 +308,21 @@ void sentrybot_update(unsigned char *moby) {
             if (data->sight != 2) {
                 ((Moby *)moby)->command = 1;
                 if (data->woke != 0) {
-                    ((Moby *)moby)->state = 0x10;
+                    ((Moby *)moby)->state = 16;
                     if (((Moby *)moby)->prev_seq != 3)
                         MobyBlendAnimation(moby, 3, 0, scale_ticks(10));
                 } else {
                     data->woke = 1;
-                    ((Moby *)moby)->state = 0xB;
-                    data->next_state = 0x10;
+                    ((Moby *)moby)->state = 11;
+                    data->next_state = 16;
                     data->next_anim = 3;
                     if (((Moby *)moby)->prev_seq != 1)
                         MobyBlendAnimation(moby, 1, 0, scale_ticks(10));
                 }
             } else if (data->alert_timer != 0 && data->lost_target == 0) {
                 if (data->can_see != 0 || data->patrol_path == -1) {
-                    begin_sentrybot_turn_toward_point((char *)moby, ((unsigned char *)data), &target->pos.x,
-                                                      (void *)0x10, (void *)3);
+                    begin_sentrybot_turn_toward_point((char *)moby, ((unsigned char *)data), &target->pos.x, (void *)16,
+                                                      (void *)3);
                 } else {
                     if (data->at_point != 0) {
                         data->patrol_point = (data->patrol_point + 1) % *quartu_paths[data->patrol_path];
@@ -330,35 +330,35 @@ void sentrybot_update(unsigned char *moby) {
                     data->at_point = 0;
                     ((Moby *)moby)->command = 1;
                     if (data->woke != 0) {
-                        ((Moby *)moby)->state = 0xD;
-                        if (((Moby *)moby)->prev_seq != 0xE)
-                            MobyBlendAnimation(moby, 0xE, 0, scale_ticks(10));
+                        ((Moby *)moby)->state = 13;
+                        if (((Moby *)moby)->prev_seq != 14)
+                            MobyBlendAnimation(moby, 14, 0, scale_ticks(10));
                     } else {
                         data->woke = 1;
-                        ((Moby *)moby)->state = 0xB;
-                        data->next_state = 0xD;
-                        data->next_anim = 0xE;
+                        ((Moby *)moby)->state = 11;
+                        data->next_state = 13;
+                        data->next_anim = 14;
                         if (((Moby *)moby)->prev_seq != 1)
                             MobyBlendAnimation(moby, 1, 0, scale_ticks(10));
                     }
                 }
             } else if (data->noticed_timer != 0) {
                 begin_sentrybot_turn_toward_point((char *)moby, ((unsigned char *)data),
-                                                  (float *)(data->noticed + 0x10), (void *)0xA, (void *)0xF);
+                                                  (float *)(data->noticed + 0x10), (void *)10, (void *)15);
             } else if (FastDecTimer(&data->attention_timer) != 0 &&
                        (*(int *)&data->attention = find_sentrybot_attention_target((char *)moby)) != 0 &&
-                       (data->attention_locked != 0 || random_integer_below(scale_ticks(0x96)) == 0)) {
+                       (data->attention_locked != 0 || random_integer_below(scale_ticks(150)) == 0)) {
                 begin_sentrybot_turn_toward_point((char *)moby, ((unsigned char *)data),
-                                                  (float *)(data->attention + 0x10), (void *)0xA, (void *)0xF);
+                                                  (float *)(data->attention + 0x10), (void *)10, (void *)15);
             } else if (((Moby *)moby)->state == 2) {
                 if (data->patrol_path != -1) {
                     if (data->at_point == 0 || can_sentrybot_advance_patrol(moby) != 0) {
                         data->wait_timer = scale_ticks(data->wait_frames);
                         ((Moby *)moby)->state = 3;
                     }
-                } else if (data->hero_spotted != 0 && ((Hero98BB8 *)(&g_hero))->f2084 == 0x59) {
+                } else if (data->hero_spotted != 0 && ((Hero98BB8 *)(&g_hero))->f2084 == 89) {
                     if (data->linked_b != -1 || data->linked_a != -1 ||
-                        (data->linked_cooldown == 0 && random_integer_below(0x78) == 0)) {
+                        (data->linked_cooldown == 0 && random_integer_below(120) == 0)) {
                         data->next_anim = 0;
                         data->next_state = 2;
                         ((Moby *)moby)->state = 5;
@@ -377,7 +377,7 @@ void sentrybot_update(unsigned char *moby) {
                     begin_sentrybot_turn_toward_point(
                         (char *)moby, ((unsigned char *)data),
                         (float *)((char *)quartu_paths[data->patrol_path] + (data->patrol_point * 0x10 + 0x10)),
-                        (void *)4, (void *)0xD);
+                        (void *)4, (void *)13);
                 }
             }
             break;
@@ -385,13 +385,13 @@ void sentrybot_update(unsigned char *moby) {
             if (data->sight != 2) {
                 ((Moby *)moby)->command = 1;
                 if (data->woke != 0) {
-                    ((Moby *)moby)->state = 0x10;
+                    ((Moby *)moby)->state = 16;
                     if (((Moby *)moby)->prev_seq != 3)
                         MobyBlendAnimation(moby, 3, 0, scale_ticks(10));
                 } else {
                     data->woke = 1;
-                    ((Moby *)moby)->state = 0xB;
-                    data->next_state = 0x10;
+                    ((Moby *)moby)->state = 11;
+                    data->next_state = 16;
                     data->next_anim = 3;
                     if (((Moby *)moby)->prev_seq != 1)
                         MobyBlendAnimation(moby, 1, 0, scale_ticks(10));
@@ -400,13 +400,13 @@ void sentrybot_update(unsigned char *moby) {
                 ((Moby *)moby)->state = 2;
                 if (((Moby *)moby)->prev_seq != 0)
                     MobyBlendAnimation(moby, 0, 0, scale_ticks(10));
-                data->attention_timer = scale_ticks(0x168);
+                data->attention_timer = scale_ticks(360);
                 data->attention_locked = 0;
             }
             break;
         case 5:
             if (((Moby *)moby)->anim_flags & 2) {
-                data->linked_cooldown = scale_ticks(0xF0);
+                data->linked_cooldown = scale_ticks(240);
                 if (data->linked_b != -1) {
                     mark_moby_killed_and_release_owned_voice(quartu_moby_array_m + (data->linked_b << 8));
                     data->linked_b = -1;
@@ -422,8 +422,8 @@ void sentrybot_update(unsigned char *moby) {
                             MobyBlendAnimation(moby, 0, 0, scale_ticks(10));
                         break;
                     case 4:
-                        if (((Moby *)moby)->prev_seq != 0xD)
-                            MobyBlendAnimation(moby, 0xD, 0, scale_ticks(10));
+                        if (((Moby *)moby)->prev_seq != 13)
+                            MobyBlendAnimation(moby, 13, 0, scale_ticks(10));
                         break;
                 }
             }
@@ -436,13 +436,13 @@ void sentrybot_update(unsigned char *moby) {
                                                             data->target_pos.y - ((Moby *)moby)->pos.y)) < 0.5235988f) {
                 ((Moby *)moby)->command = 1;
                 if (data->woke != 0) {
-                    ((Moby *)moby)->state = 0x10;
+                    ((Moby *)moby)->state = 16;
                     if (((Moby *)moby)->prev_seq != 3)
                         MobyBlendAnimation(moby, 3, 0, scale_ticks(10));
                 } else {
                     data->woke = 1;
-                    ((Moby *)moby)->state = 0xB;
-                    data->next_state = 0x10;
+                    ((Moby *)moby)->state = 11;
+                    data->next_state = 16;
                     data->next_anim = 3;
                     if (((Moby *)moby)->prev_seq != 1)
                         MobyBlendAnimation(moby, 1, 0, scale_ticks(10));
@@ -490,53 +490,53 @@ void sentrybot_update(unsigned char *moby) {
             } else if (data->sight != 2) {
                 ((Moby *)moby)->command = 1;
                 if (data->woke != 0) {
-                    ((Moby *)moby)->state = 0x10;
+                    ((Moby *)moby)->state = 16;
                     if (((Moby *)moby)->prev_seq != 3)
                         MobyBlendAnimation(moby, 3, 0, scale_ticks(10));
                 } else {
                     data->woke = 1;
-                    ((Moby *)moby)->state = 0xB;
-                    data->next_state = 0x10;
+                    ((Moby *)moby)->state = 11;
+                    data->next_state = 16;
                     data->next_anim = 3;
                     if (((Moby *)moby)->prev_seq != 1)
                         MobyBlendAnimation(moby, 1, 0, scale_ticks(10));
                 }
             } else if (data->alert_timer != 0 && data->lost_target == 0) {
                 if (data->can_see != 0) {
-                    begin_sentrybot_turn_toward_point((char *)moby, ((unsigned char *)data), &target->pos.x,
-                                                      (void *)0x10, (void *)3);
+                    begin_sentrybot_turn_toward_point((char *)moby, ((unsigned char *)data), &target->pos.x, (void *)16,
+                                                      (void *)3);
                 } else {
-                    data->wait_timer = scale_ticks(0x3C);
+                    data->wait_timer = scale_ticks(60);
                     ((Moby *)moby)->command = 1;
                     if (data->woke != 0) {
-                        ((Moby *)moby)->state = 0xD;
-                        if (((Moby *)moby)->prev_seq != 0xE)
-                            MobyBlendAnimation(moby, 0xE, 0, scale_ticks(10));
+                        ((Moby *)moby)->state = 13;
+                        if (((Moby *)moby)->prev_seq != 14)
+                            MobyBlendAnimation(moby, 14, 0, scale_ticks(10));
                     } else {
                         data->woke = 1;
-                        ((Moby *)moby)->state = 0xB;
-                        data->next_state = 0xD;
-                        data->next_anim = 0xE;
+                        ((Moby *)moby)->state = 11;
+                        data->next_state = 13;
+                        data->next_anim = 14;
                         if (((Moby *)moby)->prev_seq != 1)
                             MobyBlendAnimation(moby, 1, 0, scale_ticks(10));
                     }
                 }
             } else if (data->noticed_timer != 0) {
                 begin_sentrybot_turn_toward_point((char *)moby, ((unsigned char *)data),
-                                                  (float *)(data->noticed + 0x10), (void *)0xA, (void *)0xF);
-            } else if (data->hero_spotted != 0 && ((Hero98BB8 *)(&g_hero))->f2084 == 0x59) {
+                                                  (float *)(data->noticed + 0x10), (void *)10, (void *)15);
+            } else if (data->hero_spotted != 0 && ((Hero98BB8 *)(&g_hero))->f2084 == 89) {
                 if (data->linked_b != -1 || data->linked_a != -1 || data->linked_cooldown == 0) {
                     data->next_state = ((Moby *)moby)->state;
-                    data->next_anim = 0xD;
+                    data->next_anim = 13;
                     ((Moby *)moby)->state = 5;
                     if (((Moby *)moby)->prev_seq != 2)
                         MobyBlendAnimation(moby, 2, 0, scale_ticks(10));
                 }
             } else if (FastDecTimer(&data->attention_timer) != 0 &&
                        (*(int *)&data->attention = find_sentrybot_attention_target((char *)moby)) != 0 &&
-                       (data->attention_locked != 0 || random_integer_below(scale_ticks(0x96)) == 0)) {
+                       (data->attention_locked != 0 || random_integer_below(scale_ticks(150)) == 0)) {
                 begin_sentrybot_turn_toward_point((char *)moby, ((unsigned char *)data),
-                                                  (float *)(data->attention + 0x10), (void *)0xA, (void *)0xF);
+                                                  (float *)(data->attention + 0x10), (void *)10, (void *)15);
             }
             break;
         }
@@ -545,34 +545,34 @@ void sentrybot_update(unsigned char *moby) {
             if (move_sentrybot_toward_point(
                     (char *)moby,
                     (float *)((char *)quartu_paths[data->patrol_path] + (data->patrol_point * 0x10 + 0x10)), sp)) {
-                ((Moby *)moby)->state = 0xC;
+                ((Moby *)moby)->state = 12;
                 data->at_point = 1;
                 if (((Moby *)moby)->prev_seq != 0)
                     MobyBlendAnimation(moby, 0, 0, scale_ticks(10));
             } else if (data->sight != 2 && data->lost_target == 0) {
                 ((Moby *)moby)->command = 1;
                 if (data->woke != 0) {
-                    ((Moby *)moby)->state = 0x10;
+                    ((Moby *)moby)->state = 16;
                     if (((Moby *)moby)->prev_seq != 3)
                         MobyBlendAnimation(moby, 3, 0, scale_ticks(10));
                 } else {
                     data->woke = 1;
-                    ((Moby *)moby)->state = 0xB;
-                    data->next_state = 0x10;
+                    ((Moby *)moby)->state = 11;
+                    data->next_state = 16;
                     data->next_anim = 3;
                     if (((Moby *)moby)->prev_seq != 1)
                         MobyBlendAnimation(moby, 1, 0, scale_ticks(10));
                 }
             } else if (data->alert_timer != 0) {
-                data->wait_timer = scale_ticks(0x3C);
+                data->wait_timer = scale_ticks(60);
             } else {
                 ((Moby *)moby)->state = 9;
-                if (((Moby *)moby)->prev_seq != 0xD)
-                    MobyBlendAnimation(moby, 0xD, 0, scale_ticks(10));
+                if (((Moby *)moby)->prev_seq != 13)
+                    MobyBlendAnimation(moby, 13, 0, scale_ticks(10));
                 if (data->alarm != -1) {
                     char *o = (char *)((data->alarm << 8) + quartu_moby_array_m);
                     if (*(int *)(((char *)((Moby *)o)->pvars) + 8) != 0)
-                        set_sentrybot_alarm_duration(o, scale_ticks(0x1E));
+                        set_sentrybot_alarm_duration(o, scale_ticks(30));
                 }
             }
             break;
@@ -613,9 +613,9 @@ void sentrybot_update(unsigned char *moby) {
                            0.7853982f &&
                        data->lost_target == 0) {
                 begin_sentrybot_turn_toward_point((char *)moby, ((unsigned char *)data), &data->target_pos.x,
-                                                  (void *)0x10, (void *)3);
+                                                  (void *)16, (void *)3);
             } else {
-                ((Moby *)moby)->state = 0xC;
+                ((Moby *)moby)->state = 12;
                 if (((Moby *)moby)->prev_seq != 0)
                     MobyBlendAnimation(moby, 0, 0, scale_ticks(10));
             }
@@ -626,8 +626,8 @@ void sentrybot_update(unsigned char *moby) {
                 prepare_sentrybot_alarm((unsigned char *)(quartu_moby_array_m + (data->alarm << 8)));
             }
             if (((Moby *)moby)->anim_flags & 2) {
-                if (((Hero98BB8 *)(&g_hero))->f2084 == 0x65) {
-                    ((Moby *)moby)->state = 0xC;
+                if (((Hero98BB8 *)(&g_hero))->f2084 == 101) {
+                    ((Moby *)moby)->state = 12;
                     if (((Moby *)moby)->prev_seq != 0)
                         MobyBlendAnimation(moby, 0, 0, scale_ticks(10));
                 } else {
@@ -635,16 +635,16 @@ void sentrybot_update(unsigned char *moby) {
                     if (data->alarm != -1 &&
                         *(int *)(*(char **)((char *)((data->alarm << 8) + quartu_moby_array_m) + 0x78) + 8) == 0 &&
                         can_sentrybot_approach_linked_moby(moby) != 0) {
-                        ((Moby *)moby)->state = 0xE;
-                        if (((Moby *)moby)->prev_seq != 0xE)
-                            MobyBlendAnimation(moby, 0xE, 0, scale_ticks(0x14));
-                    } else if (data->next_state == 0x10) {
+                        ((Moby *)moby)->state = 14;
+                        if (((Moby *)moby)->prev_seq != 14)
+                            MobyBlendAnimation(moby, 14, 0, scale_ticks(20));
+                    } else if (data->next_state == 16) {
                         begin_sentrybot_turn_toward_point((char *)moby, ((unsigned char *)data), &target->pos.x,
-                                                          (void *)0x10, (void *)3);
+                                                          (void *)16, (void *)3);
                     } else {
-                        if (data->next_state != 0xFF)
+                        if (data->next_state != 255)
                             ((Moby *)moby)->state = data->next_state;
-                        if (data->next_anim != 0xFF && ((Moby *)moby)->prev_seq != data->next_anim)
+                        if (data->next_anim != 255 && ((Moby *)moby)->prev_seq != data->next_anim)
                             MobyBlendAnimation(moby, data->next_anim, 0, scale_ticks(10));
                     }
                 }
@@ -656,19 +656,19 @@ void sentrybot_update(unsigned char *moby) {
             vec_scale_to_length(va, va, FastVecLength(va) - 1.5f);
             FastVecAdd(va, va, &((struct Moby *)moby)->pos);
             if (move_sentrybot_toward_point((char *)moby, va, g_frame_time * 4.0f)) {
-                ((Moby *)moby)->state = 0xF;
+                ((Moby *)moby)->state = 15;
                 if (((Moby *)moby)->prev_seq != 9)
                     MobyBlendAnimation(moby, 9, 0, scale_ticks(10));
             }
             break;
         case 15:
             if (((Moby *)moby)->seq == ((Moby *)moby)->prev_seq && compute_interpolated_record_value(moby) >= 12.0f) {
-                set_sentrybot_alarm_duration((char *)(quartu_moby_array_m + (data->alarm << 8)), 0xB4);
+                set_sentrybot_alarm_duration((char *)(quartu_moby_array_m + (data->alarm << 8)), 180);
             }
             if (((Moby *)moby)->anim_flags & 2) {
-                set_sentrybot_alarm_duration((char *)(quartu_moby_array_m + (data->alarm << 8)), 0xB4);
-                begin_sentrybot_turn_toward_point((char *)moby, ((unsigned char *)data), &target->pos.x, (void *)0x14,
-                                                  (void *)0xE);
+                set_sentrybot_alarm_duration((char *)(quartu_moby_array_m + (data->alarm << 8)), 180);
+                begin_sentrybot_turn_toward_point((char *)moby, ((unsigned char *)data), &target->pos.x, (void *)20,
+                                                  (void *)14);
             }
             break;
         case 18:
@@ -676,12 +676,12 @@ void sentrybot_update(unsigned char *moby) {
             data->attention_locked = 0;
             alert_visible_group_sentrybots(moby);
             if (((Moby *)moby)->anim_flags & 2) {
-                if (((Hero98BB8 *)(&g_hero))->f2084 == 0x65) {
-                    ((Moby *)moby)->state = 0xC;
+                if (((Hero98BB8 *)(&g_hero))->f2084 == 101) {
+                    ((Moby *)moby)->state = 12;
                     if (((Moby *)moby)->prev_seq != 0)
                         MobyBlendAnimation(moby, 0, 0, scale_ticks(10));
                 } else {
-                    ((Moby *)moby)->state = 0x13;
+                    ((Moby *)moby)->state = 19;
                     data->fired = 0;
                     if (((Moby *)moby)->prev_seq != 6)
                         MobyBlendAnimation(moby, 6, 0, scale_ticks(10));
@@ -693,12 +693,12 @@ void sentrybot_update(unsigned char *moby) {
             data->attention_locked = 0;
             alert_visible_group_sentrybots(moby);
             if (((Moby *)moby)->anim_flags & 2) {
-                if (((Hero98BB8 *)(&g_hero))->f2084 == 0x65) {
-                    ((Moby *)moby)->state = 0xC;
+                if (((Hero98BB8 *)(&g_hero))->f2084 == 101) {
+                    ((Moby *)moby)->state = 12;
                     if (((Moby *)moby)->prev_seq != 0)
                         MobyBlendAnimation(moby, 0, 0, scale_ticks(10));
                 } else {
-                    ((Moby *)moby)->state = 0x11;
+                    ((Moby *)moby)->state = 17;
                     data->fired = 0;
                     if (((Moby *)moby)->prev_seq != 4)
                         MobyBlendAnimation(moby, 4, 0, scale_ticks(10));
@@ -729,27 +729,27 @@ void sentrybot_update(unsigned char *moby) {
                 }
             }
             if (((Moby *)moby)->anim_flags & 2) {
-                if (((Hero98BB8 *)(&g_hero))->f2084 == 0x65) {
-                    ((Moby *)moby)->state = 0xC;
+                if (((Hero98BB8 *)(&g_hero))->f2084 == 101) {
+                    ((Moby *)moby)->state = 12;
                     if (((Moby *)moby)->prev_seq != 0)
                         MobyBlendAnimation(moby, 0, 0, scale_ticks(10));
                 } else if (data->alarm != -1 &&
                            *(int *)(*(char **)((char *)((data->alarm << 8) + quartu_moby_array_m) + 0x78) + 8) == 0 &&
                            can_sentrybot_approach_linked_moby(moby) != 0) {
-                    ((Moby *)moby)->state = 0xE;
-                    if (((Moby *)moby)->prev_seq != 0xE)
-                        MobyBlendAnimation(moby, 0xE, 0, scale_ticks(0x14));
+                    ((Moby *)moby)->state = 14;
+                    if (((Moby *)moby)->prev_seq != 14)
+                        MobyBlendAnimation(moby, 14, 0, scale_ticks(20));
                 } else if (FastDiffRots(((Moby *)moby)->rot.z, fast_atan2(data->target_pos.x - ((Moby *)moby)->pos.x,
                                                                           data->target_pos.y - ((Moby *)moby)->pos.y)) >
                            0.7853982f) {
                     begin_sentrybot_turn_toward_point((char *)moby, ((unsigned char *)data), &data->target_pos.x,
-                                                      (void *)0x10, (void *)3);
+                                                      (void *)16, (void *)3);
                 } else if (data->sight == 2) {
-                    ((Moby *)moby)->state = 0xC;
+                    ((Moby *)moby)->state = 12;
                     if (((Moby *)moby)->prev_seq != 0)
                         MobyBlendAnimation(moby, 0, 0, scale_ticks(10));
                 } else {
-                    ((Moby *)moby)->state = 0x10;
+                    ((Moby *)moby)->state = 16;
                     if (((Moby *)moby)->prev_seq != 3)
                         MobyBlendAnimation(moby, 3, 0, scale_ticks(10));
                 }
@@ -780,27 +780,27 @@ void sentrybot_update(unsigned char *moby) {
                 }
             }
             if (((Moby *)moby)->anim_flags & 2) {
-                if (((Hero98BB8 *)(&g_hero))->f2084 == 0x65) {
-                    ((Moby *)moby)->state = 0xC;
+                if (((Hero98BB8 *)(&g_hero))->f2084 == 101) {
+                    ((Moby *)moby)->state = 12;
                     if (((Moby *)moby)->prev_seq != 0)
                         MobyBlendAnimation(moby, 0, 0, scale_ticks(10));
                 } else if (data->alarm != -1 &&
                            *(int *)(*(char **)((char *)((data->alarm << 8) + quartu_moby_array_m) + 0x78) + 8) == 0 &&
                            can_sentrybot_approach_linked_moby(moby) != 0) {
-                    ((Moby *)moby)->state = 0xE;
-                    if (((Moby *)moby)->prev_seq != 0xE)
-                        MobyBlendAnimation(moby, 0xE, 0, scale_ticks(0x14));
+                    ((Moby *)moby)->state = 14;
+                    if (((Moby *)moby)->prev_seq != 14)
+                        MobyBlendAnimation(moby, 14, 0, scale_ticks(20));
                 } else if (FastDiffRots(((Moby *)moby)->rot.z, fast_atan2(data->target_pos.x - ((Moby *)moby)->pos.x,
                                                                           data->target_pos.y - ((Moby *)moby)->pos.y)) >
                            0.7853982f) {
                     begin_sentrybot_turn_toward_point((char *)moby, ((unsigned char *)data), &data->target_pos.x,
-                                                      (void *)0x12, (void *)5);
+                                                      (void *)18, (void *)5);
                 } else if (data->sight == 2) {
-                    ((Moby *)moby)->state = 0xC;
+                    ((Moby *)moby)->state = 12;
                     if (((Moby *)moby)->prev_seq != 0)
                         MobyBlendAnimation(moby, 0, 0, scale_ticks(10));
                 } else {
-                    ((Moby *)moby)->state = 0x12;
+                    ((Moby *)moby)->state = 18;
                     if (((Moby *)moby)->prev_seq != 5)
                         MobyBlendAnimation(moby, 5, 0, scale_ticks(10));
                 }
@@ -808,10 +808,10 @@ void sentrybot_update(unsigned char *moby) {
             }
             break;
         case 12:
-            if (((Hero98BB8 *)(&g_hero))->f2084 == 0x65) {
+            if (((Hero98BB8 *)(&g_hero))->f2084 == 101) {
                 ((Moby *)moby)->state = 9;
-                if (((Moby *)moby)->prev_seq != 0xD)
-                    MobyBlendAnimation(moby, 0xD, 0, scale_ticks(10));
+                if (((Moby *)moby)->prev_seq != 13)
+                    MobyBlendAnimation(moby, 13, 0, scale_ticks(10));
                 if (data->alarm != -1) {
                     char *o = (char *)((data->alarm << 8) + quartu_moby_array_m);
                     if (*(int *)(((char *)((Moby *)o)->pvars) + 8) != 0)
@@ -821,40 +821,40 @@ void sentrybot_update(unsigned char *moby) {
                 int mode = data->sight;
                 if (mode != 2 && data->lost_target == 0) {
                     begin_sentrybot_turn_toward_point((char *)moby, ((unsigned char *)data), &data->target_pos.x,
-                                                      (void *)0x10, (void *)3);
+                                                      (void *)16, (void *)3);
                 } else if (data->alert_timer == 0) {
                     ((Moby *)moby)->state = 9;
-                    if (((Moby *)moby)->prev_seq != 0xD)
-                        MobyBlendAnimation(moby, 0xD, 0, scale_ticks(10));
+                    if (((Moby *)moby)->prev_seq != 13)
+                        MobyBlendAnimation(moby, 13, 0, scale_ticks(10));
                     if (data->alarm != -1) {
                         char *o = (char *)((data->alarm << 8) + quartu_moby_array_m);
                         if (*(int *)(((char *)((Moby *)o)->pvars) + 8) != 0)
-                            set_sentrybot_alarm_duration(o, scale_ticks(0x1E));
+                            set_sentrybot_alarm_duration(o, scale_ticks(30));
                     }
                 } else if (data->can_see != 0) {
                     if (mode != 2 && data->lost_target == 0) {
                         begin_sentrybot_turn_toward_point((char *)moby, ((unsigned char *)data), &target->pos.x,
-                                                          (void *)0x10, (void *)3);
+                                                          (void *)16, (void *)3);
                     } else {
                         begin_sentrybot_turn_toward_point((char *)moby, ((unsigned char *)data), &target->pos.x,
-                                                          (void *)0xC, (void *)0);
+                                                          (void *)12, (void *)0);
                     }
                 } else if (data->patrol_path != -1) {
                     if (data->at_point != 0) {
                         data->patrol_point = (data->patrol_point + 1) % *quartu_paths[data->patrol_path];
                     }
                     data->at_point = 0;
-                    data->wait_timer = scale_ticks(0x3C);
+                    data->wait_timer = scale_ticks(60);
                     ((Moby *)moby)->command = 1;
                     if (data->woke != 0) {
-                        ((Moby *)moby)->state = 0xD;
-                        if (((Moby *)moby)->prev_seq != 0xE)
-                            MobyBlendAnimation(moby, 0xE, 0, scale_ticks(10));
+                        ((Moby *)moby)->state = 13;
+                        if (((Moby *)moby)->prev_seq != 14)
+                            MobyBlendAnimation(moby, 14, 0, scale_ticks(10));
                     } else {
                         data->woke = 1;
-                        ((Moby *)moby)->state = 0xB;
-                        data->next_state = 0xD;
-                        data->next_anim = 0xE;
+                        ((Moby *)moby)->state = 11;
+                        data->next_state = 13;
+                        data->next_anim = 14;
                         if (((Moby *)moby)->prev_seq != 1)
                             MobyBlendAnimation(moby, 1, 0, scale_ticks(10));
                     }
@@ -866,20 +866,20 @@ void sentrybot_update(unsigned char *moby) {
             if (r & 0x40) {
                 probe_ground_height(&((struct Moby *)moby)->pos, 0, 0.5f);
                 if (CollType() == -1 && data->home_pos.z - 5.0f < ((Moby *)moby)->pos.z) {
-                    if (((Hero98BB8 *)(&g_hero))->f2084 == 0x65) {
-                        ((Moby *)moby)->state = 0xC;
+                    if (((Hero98BB8 *)(&g_hero))->f2084 == 101) {
+                        ((Moby *)moby)->state = 12;
                         if (((Moby *)moby)->prev_seq != 0)
                             MobyBlendAnimation(moby, 0, 0, scale_ticks(10));
                     } else {
                         ((Moby *)moby)->command = 1;
                         if (data->woke != 0) {
-                            ((Moby *)moby)->state = 0x10;
+                            ((Moby *)moby)->state = 16;
                             if (((Moby *)moby)->prev_seq != 3)
                                 MobyBlendAnimation(moby, 3, 0, scale_ticks(10));
                         } else {
                             data->woke = 1;
-                            ((Moby *)moby)->state = 0xB;
-                            data->next_state = 0x10;
+                            ((Moby *)moby)->state = 11;
+                            data->next_state = 16;
                             data->next_anim = 3;
                             if (((Moby *)moby)->prev_seq != 1)
                                 MobyBlendAnimation(moby, 1, 0, scale_ticks(10));
@@ -895,7 +895,7 @@ void sentrybot_update(unsigned char *moby) {
                     mark_moby_killed_and_release_owned_voice(quartu_moby_array_m + (data->linked_b << 8));
                     data->linked_b = -1;
                 }
-                Moby_PlaySound(0xD, 0, (int)moby);
+                Moby_PlaySound(13, 0, (int)moby);
                 cart_burst(moby, &((struct Moby *)moby)->pos, -1, 0.5f, 13.0f);
                 SetDeathBits(moby, 0, -1);
                 DeleteMoby(moby);
@@ -916,7 +916,7 @@ void sentrybot_update(unsigned char *moby) {
                     mark_moby_killed_and_release_owned_voice(quartu_moby_array_m + (data->linked_b << 8));
                     data->linked_b = -1;
                 }
-                Moby_PlaySound(0xD, 0, (int)moby);
+                Moby_PlaySound(13, 0, (int)moby);
                 cart_burst(moby, &((struct Moby *)moby)->pos, -1, 0.5f, 13.0f);
                 SetDeathBits(moby, 0, -1);
                 DeleteMoby(moby);
@@ -937,12 +937,12 @@ void sentrybot_update(unsigned char *moby) {
         sentrybot_alert_level_frame_stamp_gp = tick;
         ((Hero98BB8 *)(&g_hero))->f22E0 = lvl;
     }
-    alpha = 0x80;
-    n = scale_ticks(0xAA);
+    alpha = 128;
+    n = scale_ticks(170);
     if (lvl == 2) {
-        n = scale_ticks(0x32);
+        n = scale_ticks(50);
     } else if (lvl == 1) {
-        n = scale_ticks(0x5A);
+        n = scale_ticks(90);
     }
     s = FastSin((float)(quartu_frame_count % n) / IntToFloat(n) * 2.0f * 3.1415927f + -3.1415927f);
     {
@@ -952,10 +952,10 @@ void sentrybot_update(unsigned char *moby) {
         int cr = r0 + 0x32;
         int cb = b0 + 0x14;
         int cg = g0 + 0xB4;
-        if (cr > 0xFF)
-            cr = 0xFF;
-        if (cg > 0xFF)
-            cg = 0xFF;
+        if (cr > 255)
+            cr = 255;
+        if (cg > 255)
+            cg = 255;
         if (lvl == 2) {
             color = (alpha << 24) | (cb << 16) | ((cr / 2) << 8) | cg;
         } else {
@@ -968,7 +968,7 @@ void sentrybot_update(unsigned char *moby) {
         int i;
         for (i = 0; i < 3; i++) {
             moby_point_position(moby, i + 4, p);
-            p += 0x10;
+            p += 16;
         }
     }
     AddDrawCallback((void (*)(void))draw_sentrybot_effect_quads, moby);
@@ -991,20 +991,20 @@ int begin_sentrybot_turn_toward_heading(unsigned char *moby, char *d, int a, int
         if (v > 0.0f) {
             *(float *)(d + 0x178) = v + -6.2831855f;
         }
-        if (moby[0x53] != 0xC) {
-            MobyBlendAnimation(moby, 0xC, 0, scale_ticks(10));
+        if (moby[0x53] != 12) {
+            MobyBlendAnimation(moby, 12, 0, scale_ticks(10));
         }
 
     } else if (n < -0.7853982f) {
         moby[0x20] = 6;
-        if (moby[0x53] != 0xA) {
-            MobyBlendAnimation(moby, 0xA, 0, scale_ticks(10));
+        if (moby[0x53] != 10) {
+            MobyBlendAnimation(moby, 10, 0, scale_ticks(10));
         }
 
     } else if (n > 0.7853982f) {
         moby[0x20] = 7;
-        if (moby[0x53] != 0xB) {
-            MobyBlendAnimation(moby, 0xB, 0, scale_ticks(10));
+        if (moby[0x53] != 11) {
+            MobyBlendAnimation(moby, 11, 0, scale_ticks(10));
         }
 
     } else {
@@ -1060,7 +1060,7 @@ int can_sentrybot_approach_linked_moby(void *mm) {
     t = (char *)quartu_moby_array_m + (idx << 8);
     if (*(int *)(((char *)((Moby *)t)->pvars) + 8) != 0)
         return 0;
-    if (((unsigned char *)m)[0x21] == 0xFF)
+    if (((unsigned char *)m)[0x21] == 255)
         return 1;
     d = vec_distance_xy((float *)(m + 0x10), (float *)(t + 0x10));
     p = (short *)l15_moby_group_member_lists[((unsigned char *)m)[0x21]];
@@ -1068,7 +1068,7 @@ int can_sentrybot_approach_linked_moby(void *mm) {
         return 1;
     do {
         char *o = (char *)(((*(unsigned short *)p & 0x7FFF) << 8) + quartu_moby_array_m);
-        if (((unsigned char *)o)[0x20] == 0xE)
+        if (((unsigned char *)o)[0x20] == 14)
             return 0;
         if (((unsigned char *)o)[0xBC] == 1) {
             int j = ((struct SentrybotVars *)((Moby *)o)->pvars)->alarm;
@@ -1101,11 +1101,11 @@ int find_sentrybot_attention_target(char *m) {
     do {
         int id = *(unsigned short *)p & 0x7FFF;
         Moby *o = (Moby *)((char *)((id << 8) + quartu_moby_array_m));
-        if (o->oclass == 0x27B && o->state >= 6 && o->state < 0x10) {
+        if (o->oclass == 635 && o->state >= 6 && o->state < 16) {
             float f = FastDiffRots(((Moby *)m)->rot.z,
                                    fast_atan2(o->pos.x - ((Moby *)m)->pos.x, o->pos.y - ((Moby *)m)->pos.y));
             unsigned char st = ((char *)((id << 8) + quartu_moby_array_m))[0x20];
-            if (st == 7 || st == 0xF)
+            if (st == 7 || st == 15)
                 d->attention_locked = 1;
             if (d->attention_locked != 0 || f < 1.2217305f) {
                 qcopy(b, (char *)((id << 8) + quartu_moby_array_m) + 0x10);
@@ -1130,7 +1130,7 @@ int find_sentrybot_attention_target(char *m) {
 int can_sentrybot_advance_patrol(void *mm) {
     char *m = mm;
     unsigned short *p;
-    if (((unsigned char *)m)[0x21] == 0xFF)
+    if (((unsigned char *)m)[0x21] == 255)
         return 1;
     p = (unsigned short *)l15_moby_group_member_lists[((unsigned char *)m)[0x21]];
     m = ((char *)((Moby *)m)->pvars);
@@ -1138,8 +1138,8 @@ int can_sentrybot_advance_patrol(void *mm) {
         return 1;
     do {
         char *o = (char *)(((*p & 0x7FFF) << 8) + quartu_moby_array_m);
-        if (((Moby *)o)->oclass == MOBY_CLASS_SENTRYBOT && o != 0 && ((unsigned char *)o)[0x20] != 0xFE &&
-            ((unsigned char *)o)[0x20] != 0xFD && ((unsigned char *)o)[0xBC] == 0) {
+        if (((Moby *)o)->oclass == MOBY_CLASS_SENTRYBOT && o != 0 && ((unsigned char *)o)[0x20] != 254 &&
+            ((unsigned char *)o)[0x20] != 253 && ((unsigned char *)o)[0xBC] == 0) {
             struct SentrybotVars *d = (struct SentrybotVars *)((Moby *)o)->pvars;
             if (d->at_point == 0 && d->patrol_path != -1 && d->patrol_point >= *(int *)(m + 0x13C))
                 return 0;
@@ -1149,7 +1149,7 @@ int can_sentrybot_advance_patrol(void *mm) {
 }
 INCLUDE_ASM("asm/overlays", func_L15_0029B210);
 typedef struct {
-    char pad0[0x156];
+    char pad0[342];
     short timer;
     char pad158[3];
     char active;
@@ -1172,8 +1172,8 @@ void alert_visible_group_sentrybots(void *mobyv) {
         d->alert_timer = 0;
         return;
     }
-    if ((unsigned char)moby[0x21] == 0xFF) {
-        d->alert_timer = scale_ticks(0xB4);
+    if ((unsigned char)moby[0x21] == 255) {
+        d->alert_timer = scale_ticks(180);
         return;
     }
     list = (unsigned short *)l15_moby_group_member_lists[(unsigned char)moby[0x21]];
@@ -1189,7 +1189,7 @@ void alert_visible_group_sentrybots(void *mobyv) {
             b[2] = b[2] + 1.0f;
             if (coll_line(b, a, 2, 0, 0) == 0) {
                 SpawnResetData *reset = *(SpawnResetData **)(idx + quartu_moby_array + 0x78);
-                r = scale_ticks(0x12C);
+                r = scale_ticks(300);
                 reset->active = 0;
                 reset->timer = r;
                 set_sentrybot_attention_target(moby, (char *)(quartu_moby_array + idx));
@@ -1204,9 +1204,9 @@ void set_sentrybot_attention_target(char *a, char *b) {
     char *d;
     if (a != b) {
         d = *(char **)(b + 0x78);
-        if (*(short *)(d + 0x19C) == 0 || random_integer_below(0x10) == 0) {
+        if (*(short *)(d + 0x19C) == 0 || random_integer_below(16) == 0) {
             *(char **)(d + 0x198) = a;
-            *(short *)(d + 0x19C) = scale_ticks(0xB4);
+            *(short *)(d + 0x19C) = scale_ticks(180);
         }
     }
 }
@@ -1303,7 +1303,7 @@ extern float sentrybot_death_knockback_horizontal_speed_approach_rate_gp
     SDATA(sentrybot_death_knockback_horizontal_speed_approach_rate_gp);
 /* The hit message MobyGetHitMessage returns: the hit point and the moby that struck. */
 typedef struct {
-    u8 pad_00[0x10];
+    u8 pad_00[16];
     VecQuad point; /* 0x10 hit position */
     struct Moby *other; /* 0x20 moby that made the hit */
 } SentryHitMessage;
@@ -1345,7 +1345,7 @@ void update_sentrybot_hit_response_and_target_visibility(void *object, int flag)
     impact = 0.0f;
     hit = (SentryHitMessage *)MobyGetHitMessage(moby, 0x330000, 0);
     code = ComputeHitResponse(moby, hit, &data->health, 0, &kind, &impact, 0, 4);
-    if (kind != 1 && moby->state != 0x17) {
+    if (kind != 1 && moby->state != 23) {
         if (g_hero.vehicle_mode == 0)
             alert_visible_group_sentrybots(moby);
         data->health -= impact;
@@ -1366,7 +1366,7 @@ void update_sentrybot_hit_response_and_target_visibility(void *object, int flag)
                 break;
             case SENTRYBOT_FIRST_CHANNEL_BLEND_HIT_RESPONSE:
             case SENTRYBOT_FIRST_CHANNEL_BLEND_TARGET_HIT_RESPONSE:
-                data->flash = 0xFA;
+                data->flash = 250;
                 break;
             case NONLETHAL_KNOCKBACK_HIT_RESPONSE:
             case NONLETHAL_ARC_HIT_RESPONSE:
@@ -1401,9 +1401,9 @@ void update_sentrybot_hit_response_and_target_visibility(void *object, int flag)
                 }
                 trooper_knockback_arc(hit_vector_or_sight_line_origin, &angle, &data->kb_forward, &data->kb_up);
                 InitKnockback_v(moby, data->knockback, 7, 1, 0, angle);
-                moby->state = 0x15;
+                moby->state = 21;
                 moby->command = 2;
-                data->flash = 0x78;
+                data->flash = 120;
                 break;
             case LETHAL_HIT_RESPONSE:
             case DEATH_KNOCKBACK_HIT_RESPONSE: {
@@ -1435,14 +1435,14 @@ void update_sentrybot_hit_response_and_target_visibility(void *object, int flag)
                 }
                 trooper_knockback_arc(hit_vector_or_sight_line_origin, &fall_angle, &data->kb_forward, &data->kb_up);
                 InitKnockback_v(moby, data->knockback, 8, 1, 0, fall_angle);
-                moby->state = 0x17;
+                moby->state = 23;
                 moby->command = 2;
-                data->flash = 0xF0;
+                data->flash = 240;
                 break;
         }
         RerollEffectCounter(moby, &data->color_fade);
     }
-    moby->hit_slot = 0xFF;
+    moby->hit_slot = 255;
     StepColorFade(moby, &data->color_fade);
     if (flag != 0)
         return;
@@ -1473,7 +1473,7 @@ void update_sentrybot_hit_response_and_target_visibility(void *object, int flag)
         target_angle = fast_atan2(data->target_pos.x - moby->pos.x, data->target_pos.y - moby->pos.y);
         if ((FastDiffRots(moby->rot.z, target_angle) < 1.5707964f &&
              (g_hero.unk308 == 0 || absolute_float(moby->pos.z - data->target_pos.z) < 4.0f)) ||
-            moby->state == 0x10 || moby->state == 0x11) {
+            moby->state == 16 || moby->state == 17) {
             seen = data->can_see;
         }
         if (data->sight == 1)
@@ -1520,7 +1520,7 @@ void draw_sentrybot_effect_quads(char *m) {
     int i;
     for (i = 2; i >= 0; i--) {
         draw_offset_textured_effect_quad(p, v, 0.2f, 0.08f);
-        p += 0x10;
+        p += 16;
     }
 }
 extern char quartu_camera_pos_r[] __asm__("D_L15_00167440");
@@ -1535,11 +1535,11 @@ void blarg_elite_commando_rocket_update(unsigned char *m) {
     struct RocketVars *d = (struct RocketVars *)((Moby *)m)->pvars;
     float next[4];
     float back[4];
-    char col[0x30];
+    char col[48];
     float s;
     if (d->sound_played == 0) {
         if (fast_vec_dist(m + 0x10, quartu_camera_pos_r) < 15.0f) {
-            Sound_PlayClassSound(9, 0, m, 0x27E);
+            Sound_PlayClassSound(9, 0, m, 638);
             d->sound_played = 1;
         }
     }
@@ -1556,7 +1556,7 @@ void blarg_elite_commando_rocket_update(unsigned char *m) {
     *(short *)(col + 0x1A) = ((Moby *)m)->oclass;
     if (coll_line(back, next, 0x10, m, col) != 0 || fast_dec_timer(&d->life_timer) != 0) {
         if (quartu_coll_hit_moby[0] != d->owner) {
-            Sound_PlayClassSound(8, 0, m, 0x27E);
+            Sound_PlayClassSound(8, 0, m, 638);
             spawn_rocket_detonation_glow((char *)m);
             DeleteMoby(m);
             return;
@@ -1666,16 +1666,16 @@ typedef struct {
     short f3E;
 } D_29E8A0;
 typedef struct M_29E8A0 {
-    char pad0[0x10];
+    char pad0[16];
     float pos[4];
     signed char state;
-    char pad21[0x1F];
+    char pad21[31];
     float rot[4];
-    char pad50[0x28];
+    char pad50[40];
     D_29E8A0 *data;
-    char pad7C[0x2A];
+    char pad7C[42];
     unsigned short id;
-    char padA8[0x14];
+    char padA8[20];
     unsigned char bc;
     char padBD[3];
     float mtx[16];
@@ -1739,9 +1739,9 @@ void giant_clank_missile_update(M_29E8A0 *m) {
             float f = fast_vec_dist(quartu_camera_pos, t->pos) / 50.0f;
             qcopy(delta, t->pos);
             delta[2] = delta[2] + d->zoff;
-            EffectQueue_Add(m, 0xFF0FFFFF, absolute_float(0.5f - f * 0.35f), 0.0f, delta, 0xD, -1, 90.0f, 4);
+            EffectQueue_Add(m, 0xFF0FFFFF, absolute_float(0.5f - f * 0.35f), 0.0f, delta, 13, -1, 90.0f, 4);
         }
-        if (t != 0 && d->timer < scale_ticks(0x96) - scale_ticks(0) && t->state >= 0) {
+        if (t != 0 && d->timer < scale_ticks(150) - scale_ticks(0) && t->state >= 0) {
             float s = 0.0f;
             qcopy(tp, t->pos);
             tp[2] = tp[2] + d->zoff;
@@ -1771,7 +1771,7 @@ void giant_clank_missile_update(M_29E8A0 *m) {
                     s = -1.0f;
                 }
             }
-            if (s > 0.0f && s < (float)scale_ticks(0x96)) {
+            if (s > 0.0f && s < (float)scale_ticks(150)) {
                 FastVecScale(ip, dv, s);
                 FastVecAdd(ip, ip, delta);
                 yaw = fast_atan2(ip[0], ip[1]);
@@ -1781,7 +1781,7 @@ void giant_clank_missile_update(M_29E8A0 *m) {
                 pitch = -fast_atan2(vector_length_xy(delta), delta[2]);
             }
         } else {
-            if (d->timer < scale_ticks(0x96) - scale_ticks(0)) {
+            if (d->timer < scale_ticks(150) - scale_ticks(0)) {
                 yaw = d->yaw0;
                 pitch = d->pitch0;
             } else {
@@ -1813,13 +1813,13 @@ void giant_clank_missile_update(M_29E8A0 *m) {
             FastVecAdd(delta, delta, v90);
             vec_scale_to_length(v90, vel, random_float_between(0.0f, 1.0f) * d->speed);
             FastVecAdd(v90, v90, m->pos);
-            p = (Part *)PartType44Spawn(v90, delta, scale_ticks(0x3C), 0x7F, 0x606060, 3, 40000.0f, 1000.0f, 1.0f,
+            p = (Part *)PartType44Spawn(v90, delta, scale_ticks(60), 127, 0x606060, 3, 40000.0f, 1000.0f, 1.0f,
                                         -0.0002f, 0.0f);
             if (p != 0) {
                 p->f2 = *quartu_missile_smoke_texture_ptr;
-                p->f3 = 0x44;
+                p->f3 = 68;
             }
-            PartType44Spawn(m->pos, delta, scale_ticks(6), 0x7F, 0xB0B0B0, 3, 40000.0f, 1000.0f, 1.0f, -0.0004f, 0.0f);
+            PartType44Spawn(m->pos, delta, scale_ticks(6), 127, 0xB0B0B0, 3, 40000.0f, 1000.0f, 1.0f, -0.0004f, 0.0f);
             *(u128_29E8A0 *)dv = 0;
             dv[2] = 0.02f;
             transform_vector_by_basis(dv, dv, m->mtx);
@@ -1930,7 +1930,7 @@ void giant_clank_missile_update(M_29E8A0 *m) {
                     FastVecAdd(v100, v100, v70);
                     spawn_shrinking_effect_particle_with_gravity_and_secondary_spawns(
                         m->pos, v100, 0x4F007FFF, 0x1F00007F, 40000.0f,
-                        random_int_between(scale_ticks(0x3C), scale_ticks(0x78)), 1, -1, -1);
+                        random_int_between(scale_ticks(60), scale_ticks(120)), 1, -1, -1);
                 }
                 {
                     float r4[4];
@@ -1949,8 +1949,8 @@ void giant_clank_missile_update(M_29E8A0 *m) {
                 vec_scale_to_length(v50, v50, (dist + dist) * g_frame_time);
                 FastVecAdd(v100, v100, v50);
                 clamp_vec_length(v100, v100, g_frame_time * 10.0f);
-                SpawnFallingSpark((char *)m->pos, (char *)v100,
-                                  random_int_between(scale_ticks(0x3C), scale_ticks(0x5A)), 0, 0);
+                SpawnFallingSpark((char *)m->pos, (char *)v100, random_int_between(scale_ticks(60), scale_ticks(90)), 0,
+                                  0);
                 {
                     int n;
                     float under;
@@ -1969,12 +1969,12 @@ void giant_clank_missile_update(M_29E8A0 *m) {
                         Cols c2 = l15_missile_burst_secondary_color_palette;
                         int *p1 = &c1.c[random_integer_below(6)];
                         int *p2 = &c2.c[random_integer_below(6)];
-                        int l1 = random_int_between(scale_ticks(0xF), scale_ticks(0x14));
-                        int l2 = random_int_between(scale_ticks(0x19), scale_ticks(0x1E));
+                        int l1 = random_int_between(scale_ticks(15), scale_ticks(20));
+                        int l2 = random_int_between(scale_ticks(25), scale_ticks(30));
                         int l3, l4;
                         PartType11Spawn_v(m->pos, v70, *p1, *p2, 400000.0f, l1, l2, sz, 0, 0);
-                        l3 = random_int_between(scale_ticks(5), scale_ticks(0xA));
-                        l4 = random_int_between(scale_ticks(0xF), scale_ticks(0x14));
+                        l3 = random_int_between(scale_ticks(5), scale_ticks(10));
+                        l4 = random_int_between(scale_ticks(15), scale_ticks(20));
                         PartType11Spawn_v(m->pos, v70, 0x7FFFFFFF, 0xFFFFFF, 400000.0f, l3, l4, sz * 0.5f, 0, 0);
                         i++;
                     }
@@ -1996,19 +1996,19 @@ void giant_clank_missile_update(M_29E8A0 *m) {
                         int *p1 = &c1.c[random_integer_below(6)];
                         int *p2 = &c2.c[random_integer_below(6)];
                         spawn_particle_alt_9768(m->pos, dir, *p1, *p2,
-                                                random_int_between(scale_ticks(0x14), scale_ticks(0x23)), 200000.0f);
+                                                random_int_between(scale_ticks(20), scale_ticks(35)), 200000.0f);
                     }
                 }
                 if (missile_distant_gray_glow_gate < 0.95f && 9.0f < dist) {
                     ((void (*)(void *, void *, void *, float, int, int, int, int, int))spawn_glow_particle_v)(
-                        m, m->pos, v70, 4.0f, scale_ticks(0xF), 0x7F, 0x7F, 0x7F, 0x20);
+                        m, m->pos, v70, 4.0f, scale_ticks(15), 127, 127, 127, 32);
                     ((void (*)(void *, void *, void *, float, int, int, int, int, int))spawn_glow_particle_v)(
-                        m, m->pos, v70, 4.0f, scale_ticks(0x18), 0x7F, 0x7F, 0x7F, 0x20);
+                        m, m->pos, v70, 4.0f, scale_ticks(24), 127, 127, 127, 32);
                 }
                 ((void (*)(void *, void *, void *, float, int, int, int, int, int))spawn_glow_particle_v)(
-                    m, m->pos, v70, 4.0f, scale_ticks(0x14), 0x7F, 0x7F, 0, 0x30);
+                    m, m->pos, v70, 4.0f, scale_ticks(20), 127, 127, 0, 48);
                 ((void (*)(void *, void *, void *, float, int, int, int, int, int))spawn_glow_particle_v)(
-                    m, m->pos, v70, 2.0f, scale_ticks(0x13), 0xFF, 0xFF, 0xFF, 0x20);
+                    m, m->pos, v70, 2.0f, scale_ticks(19), 255, 255, 255, 32);
                 vel[0] = 0.0f;
                 cam = l15_camera;
                 m->bc = 0;
@@ -2018,7 +2018,7 @@ void giant_clank_missile_update(M_29E8A0 *m) {
                     *(float *)(cam + 0x160) = 0.050000012f;
                 }
                 {
-                    int sh = scale_ticks(0x19);
+                    int sh = scale_ticks(25);
                     char *cam2 = l15_camera;
                     *(int *)(cam2 + 0x168) = sh;
                 }
@@ -2035,7 +2035,7 @@ extern void MobySphereHitDirectional_v(float, char *, char *, float, float, int,
 
 typedef struct HitSphereState {
     f32 offset; /* 0x00: added to the half-scale each frame */
-    u8 pad_04[0x4];
+    u8 pad_04[4];
     s32 frames; /* 0x08: countdown; the sphere fades over scale_ticks(0x28) of it */
     f32 radius; /* 0x0C: passed through truncate_float_to_s32_r to the hit sphere */
 } HitSphereState;
@@ -2055,8 +2055,8 @@ void giant_clank_hit_sphere_update(char *param) {
     half_relative_scale = half_relative_scale + state->offset;
     moby->scale = half_relative_scale + half_relative_scale;
     moby->scale = moby->scale * moby_class->scale;
-    if (state->frames < scale_ticks(0x28))
-        moby->alpha = state->frames * 127 / scale_ticks(0x28);
+    if (state->frames < scale_ticks(40))
+        moby->alpha = state->frames * 127 / scale_ticks(40);
     globals = &g_hero;
     pos = (char *)&moby->pos;
     MobySphereHitDirectional_v(half_relative_scale, *(char **)&globals->moby, pos,
@@ -2069,15 +2069,15 @@ typedef struct {
     float vel[4];
     int f10;
     int f14;
-    char pad18[0x14];
+    char pad18[20];
     short light;
     short active;
 } Data29FF90;
 typedef struct {
-    char pad0[0x10];
+    char pad0[16];
     float pos[4];
     unsigned char state;
-    char pad21[0x57];
+    char pad21[87];
     Data29FF90 *data;
 } Moby29FF90;
 typedef struct {
@@ -2090,17 +2090,17 @@ typedef struct {
     float f1C;
 } Light29FF90;
 typedef struct {
-    char pad0[0x10];
+    char pad0[16];
     float f10;
     short f14;
     short f16;
     int f18;
 } PartSub29FF90;
 typedef struct {
-    char pad0[0xA];
+    char pad0[10];
     short fA;
     float fC;
-    char pad10[0x10];
+    char pad10[16];
     PartSub29FF90 sub;
 } Part29FF90;
 
@@ -2155,25 +2155,25 @@ void giant_clank_charged_blast_update(Moby29FF90 *moby) {
                     v[1] = random_float_between(-1.0f, 1.0f);
                     v[2] = random_float_between(-1.0f, 1.0f);
                     *(u128_29FF90 *)w = *(u128_29FF90 *)v;
-                    g = random_int_between(0x4F, 0xAF);
-                    r = random_int_between(0x4F, 0xFF);
-                    rc = r > 0xFF ? 0xFF : r;
-                    if (g > 0xFF)
-                        g = 0xFF;
+                    g = random_int_between(79, 175);
+                    r = random_int_between(79, 255);
+                    rc = r > 255 ? 255 : r;
+                    if (g > 255)
+                        g = 255;
                     vec_scale_to_length(w, w, random_float_between(20.0f, 40.0f));
                     add_vectors(v, w, moby->pos);
                     spawn_owner_target_particle((0x7F << 24) | (rc << 16) | (g << 8) | 0x4F, w, (char *)moby);
                 }
-                if (d->f10 < 0x32) {
+                if (d->f10 < 50) {
                     int a = quartu_screen_overlay.col.b[3];
 
-                    if (quartu_screen_overlay.reg == 0 && a == 0xFF)
-                        a = 0x25;
+                    if (quartu_screen_overlay.reg == 0 && a == 255)
+                        a = 37;
                     quartu_screen_overlay.reg = 0x1F00000042L;
                     if (a < 0x25 - scale_ticks(1))
                         a = a + scale_ticks(1);
                     else
-                        a = 0x25;
+                        a = 37;
                     quartu_screen_overlay.col.rgba = (quartu_screen_overlay.col.rgba & 0xFFFF00) | (a << 24);
                 } else {
                     quartu_screen_overlay.col.rgba = quartu_screen_overlay.col.rgba | 0xFF000000;
@@ -2186,17 +2186,17 @@ void giant_clank_charged_blast_update(Moby29FF90 *moby) {
                     (quartu_lights + d->light)->f14 = moby->pos[1];
                     (quartu_lights + d->light)->f18 = moby->pos[2];
                     n = d->f10;
-                    if (n > 0x32)
-                        n = 0x32;
+                    if (n > 50)
+                        n = 50;
                     if (n < 0)
                         n = 0;
                     (quartu_lights + d->light)->f1C = IntToFloat(n) * 7.0f / 50.0f;
                     s = IntToFloat(d->f10) / multiply_global_factor(30.0f);
                     if (s > 1.0f)
                         s = 1.0f;
-                    PartType05Spawn(&quartu_lights[d->light].f10, random_int_between(0xF, 0x2F),
-                                    random_int_between(0x2F, 0x3F), random_int_between(0x3F, 0x7F),
-                                    s * 4.0f * 210000.0f, 0.0f, scale_ticks(0x14));
+                    PartType05Spawn(&quartu_lights[d->light].f10, random_int_between(15, 47),
+                                    random_int_between(47, 63), random_int_between(63, 127), s * 4.0f * 210000.0f, 0.0f,
+                                    scale_ticks(20));
                     (quartu_lights + d->light)->f0 = random_float_between(
                         (quartu_lights + d->light)->f0 * 0.8f, (quartu_lights + d->light)->f1C * 2.0f / 7.0f);
                     (quartu_lights + d->light)->f4 =
@@ -2232,7 +2232,7 @@ void giant_clank_charged_blast_update(Moby29FF90 *moby) {
                     d->light = -1;
                 }
             }
-            if (scale_ticks(0x3C) < d->f14 || g_hero.vehicle_mode != 2 ||
+            if (scale_ticks(60) < d->f14 || g_hero.vehicle_mode != 2 ||
                 (add_vectors(v2, moby->pos, d), moby->pos[0] < 2.0f) || moby->pos[0] > 1021.0f || moby->pos[1] < 2.0f ||
                 moby->pos[1] > 1021.0f || moby->pos[2] < 2.0f || moby->pos[2] > 1021.0f) {
                 DeleteMoby(charged_blast_removal_target);
@@ -2242,17 +2242,17 @@ void giant_clank_charged_blast_update(Moby29FF90 *moby) {
             n = coll_sphere_mobys_r(moby->pos, r, 0x10, moby, 0);
             *(u128_29FF90 *)v2 = *(u128_29FF90 *)moby->pos;
             SendRadialMessageToMobys(moby, v2, quartu_coll_sphere_moby_hits, n, 0, 0x8B0000, 2, 1, 20.0f, 1.0f, 1.0f);
-            cnt = scale_ticks(0x3C) - d->f14 < scale_ticks(5) ? scale_ticks(0x3C) - d->f14 : scale_ticks(5);
+            cnt = scale_ticks(60) - d->f14 < scale_ticks(5) ? scale_ticks(60) - d->f14 : scale_ticks(5);
             spawn_source_attached_fading_effect_particle_v(r * 0.5f * 210000.0f, (char *)moby,
-                                                           (0x4F << 24) | (random_int_between(0x3F, 0x7F) << 16) |
-                                                               (random_int_between(0x2F, 0x3F) << 8) |
-                                                               random_int_between(0xF, 0x2F),
+                                                           (0x4F << 24) | (random_int_between(63, 127) << 16) |
+                                                               (random_int_between(47, 63) << 8) |
+                                                               random_int_between(15, 47),
                                                            cnt, -1);
             random_spherical_offset(w, r * g_frame_time, r * 2.0f * g_frame_time);
-            col = (0x7F << 24) | (random_int_between(0x3F, 0x7F) << 16) | (random_int_between(0x2F, 0x3F) << 8) |
-                  random_int_between(0xF, 0x2F);
+            col = (0x7F << 24) | (random_int_between(63, 127) << 16) | (random_int_between(47, 63) << 8) |
+                  random_int_between(15, 47);
             spawn_shrinking_effect_particle_with_gravity_and_secondary_spawns(
-                moby->pos, w, col, 0x4F7F4F2F, 210000.0f, scale_ticks(0x2D), 1, *quartu_charged_blast_texture_ptr, -1);
+                moby->pos, w, col, 0x4F7F4F2F, 210000.0f, scale_ticks(45), 1, *quartu_charged_blast_texture_ptr, -1);
             {
                 int i;
 
@@ -2262,7 +2262,7 @@ void giant_clank_charged_blast_update(Moby29FF90 *moby) {
                     random_spherical_offset(w, r * g_frame_time, r * 2.0f * g_frame_time);
                     random_spherical_offset(v, 0.0f, r * 0.5f);
                     add_vectors(v2, v, moby->pos);
-                    p = (Part29FF90 *)spawn_mode_controlled_rotating_alpha_fade_particle(v, w, 0x7F, moby);
+                    p = (Part29FF90 *)spawn_mode_controlled_rotating_alpha_fade_particle(v, w, 127, moby);
                     if (p != 0) {
                         p->fC = random_float_between(6000.0f, 32000.0f) * r * 0.4f;
                     }
@@ -2273,7 +2273,7 @@ void giant_clank_charged_blast_update(Moby29FF90 *moby) {
 
                 for (i = 0; i < 12; i++) {
                     Part29FF90 *p = (Part29FF90 *)spawn_mode_controlled_rotating_alpha_fade_particle(
-                        moby->pos, quartu_zero_vec, 0x7F, moby);
+                        moby->pos, quartu_zero_vec, 127, moby);
 
                     if (p != 0) {
                         PartSub29FF90 *q = &p->sub;
@@ -2308,7 +2308,7 @@ extern float group_moby_effect_z_offset_gp SDATA(group_moby_effect_z_offset_gp);
 extern float group_moby_seeking_speed_gp SDATA(group_moby_seeking_speed_gp);
 
 typedef struct GroupMobyData {
-    u8 pad_00[0x64];
+    u8 pad_00[100];
     f32 yaw; /* 0x64 */
     s32 timer; /* 0x68 */
     char *frame_stamp; /* 0x6C */
@@ -2342,7 +2342,7 @@ void hero_seeking_mine_update(char *moby) {
     data = (GroupMobyData *)((struct Moby *)moby)->pvars;
     if (MobyGetHitMessage(moby, 0x330000, 0) != 0) {
         ((struct Moby *)moby)->state = 4;
-        ((struct Moby *)moby)->hit_slot = 0xFF;
+        ((struct Moby *)moby)->hit_slot = 255;
     }
     if (((struct Moby *)moby)->state != 1) {
         random_vector(va, 0.0f, g_frame_time + g_frame_time);
@@ -2355,7 +2355,7 @@ void hero_seeking_mine_update(char *moby) {
         particle_lifetime_frames = scale_ticks(group_moby_particle_lifetime_frames_gp);
         converted_particle_lifetime_frames = truncate_float_to_s32_r((float)particle_lifetime_frames);
         life = (unsigned char)converted_particle_lifetime_frames;
-        particle_initial_rotation = random_integer_below(0xFF);
+        particle_initial_rotation = random_integer_below(255);
         spawn_moving_hero_relative_alpha_fade_particle(pb, (char *)va, group_moby_particle_color_gp, life,
                                                        (unsigned char)particle_initial_rotation, 0,
                                                        group_moby_particle_scale_gp);
@@ -2390,7 +2390,7 @@ s2:
         animation_blend_frames = scale_ticks(10);
         MobyBlendAnimation(moby, 1, 0, animation_blend_frames);
     }
-    data->timer = scale_ticks(0xF0);
+    data->timer = scale_ticks(240);
     return;
 
 s3:
@@ -2438,7 +2438,7 @@ tailA:
 
 // wakes the first idle moby in a list and initialises it at a position
 struct ActivateFirstInactiveGroupMobyVars {
-    u8 pad_00[0x64];
+    u8 pad_00[100];
     f32 unk_64;
     s32 unk_68;
 };
@@ -2458,7 +2458,7 @@ int activate_first_inactive_group_moby(int idx, void *pos) {
             data = (struct ActivateFirstInactiveGroupMobyVars *)((Moby *)m)->pvars;
             *(int *)&((Moby *)m)->collision = *(int *)(*(char **)&((struct Moby *)m)->pclass + 0x10);
             data->unk_64 = random_float_between(-15.0f, 15.0f) * 0.017453292f;
-            data->unk_68 = scale_ticks(0x3C);
+            data->unk_68 = scale_ticks(60);
             qcopy(&((struct Moby *)m)->pos, pos);
             ((Moby *)m)->pos.z -= 1.0f;
             ((Moby *)m)->rot.z =
@@ -2480,7 +2480,7 @@ extern short quartu_hero_seeker_spark_height_x __asm__("D_L15_00161544");
 /* Draw callback: for each moby in the room's list (not one in state 1), turns it to face the camera at
    l15_camera + 0x140 and sends its model matrix, one row of four at a time, to draw_world_quad. */
 typedef struct {
-    u8 pad_000[0x140];
+    u8 pad_000[320];
     Vec4 pos; /* 0x140 eye position */
 } CameraBlock;
 
@@ -2541,7 +2541,7 @@ void draw_group_moby_effect_quads(char *moby) {
     } while (*group_moby_entry++ >= 0);
 }
 typedef struct {
-    unsigned char pad[0x454];
+    unsigned char pad[1108];
     unsigned char killed[1];
 } KillFlags_2A3DD0;
 extern KillFlags_2A3DD0 quartu_collected_flags_base_r __asm__("D_L15_001BBB40");
@@ -2550,9 +2550,9 @@ extern int level_moby_killed[][64];
 extern unsigned char voice_pool_r[] __asm__("D_0013E650");
 extern int g_current_level_index_r __asm__("D_0015EE84") MACRO_ADDR;
 typedef struct {
-    unsigned char pad0[0x20];
+    unsigned char pad0[32];
     unsigned char state;
-    unsigned char pad21[0xDF];
+    unsigned char pad21[223];
 } Moby256_2A3DD0;
 extern Moby256_2A3DD0 *D_L15_00160058_2A3DD0 SDATA(D_L15_00160058);
 
@@ -2587,7 +2587,7 @@ void linked_spark_emitter_update(Moby *moby) {
             if (quartu_collected_flags_base_r.killed[(short)id] == 0 && save_flag_clear_2A3DD0(id)) {
                 moby->state = 1;
             } else {
-                moby->command = 0xFF;
+                moby->command = 255;
                 *(int *)&moby->collision = 0;
                 moby->state = 3;
             }
@@ -2596,10 +2596,10 @@ void linked_spark_emitter_update(Moby *moby) {
         case 1: {
             int idx = d->linked_moby;
             if ((idx != -1 && D_L15_00160058_2A3DD0[idx].state == 2) ||
-                saved_mission_state_r[g_current_level_index_r][moby->mission] == 0xFF) {
+                saved_mission_state_r[g_current_level_index_r][moby->mission] == 255) {
                 mark_moby_killed_and_release_owned_voice_r(moby);
             } else {
-                VoicePoolRow *e = (VoicePoolRow *)(voice_pool_r + moby->command * 0x70);
+                VoicePoolRow *e = (VoicePoolRow *)(voice_pool_r + moby->command * 112);
                 float lo, hi, z, one;
                 int i;
                 if (e->owner != (char *)moby || e->state == 0) {
@@ -2634,9 +2634,9 @@ void linked_spark_emitter_update(Moby *moby) {
                     vec_scale_to_length(C, C, one / (float)scale_ticks(30));
                     B[3] = 0.125f;
                     {
-                        int ra = random_integer_below(0x10);
-                        int rb = random_integer_below(0x20);
-                        int rc = random_integer_below(0x20);
+                        int ra = random_integer_below(16);
+                        int rb = random_integer_below(32);
+                        int rc = random_integer_below(32);
                         int m = ((rb + 0x60) << 8) | 0x60000000;
                         col = ((ra + 0x20) << 16) | m;
                         col |= rc + 0x60;
@@ -2657,7 +2657,7 @@ void linked_spark_emitter_update(Moby *moby) {
             break;
         }
         case 2:
-            if ((d->fade_frames)++ >= 0x3D) {
+            if ((d->fade_frames)++ >= 61) {
                 moby->state = 3;
             } else {
                 qzero(&d->spark_pos);
@@ -2704,10 +2704,10 @@ void draw_spark_emitter_effect_quads(unsigned char *moby) {
     copy_matrix_rotation(transform, moby + 0xC0);
     qcopy(position, moby + 0x10);
     position[3] = 1.0f;
-    first.tex = ((long (*)(int))GetEffectTex)(0x2C);
+    first.tex = ((long (*)(int))GetEffectTex)(44);
     first.unk80 = 0xFF9000000260L;
     first.unk70 = 0;
-    second.tex = ((long (*)(int))GetEffectTex)(0x2C);
+    second.tex = ((long (*)(int))GetEffectTex)(44);
     secondVertices = second.corner;
     firstUv = first.uv;
     secondUv0 = second.uv[0];
@@ -2799,7 +2799,7 @@ void draw_spark_emitter_effect_quads(unsigned char *moby) {
 }
 extern s32 g_current_level_index SDATA(g_current_level_index);
 typedef struct {
-    u8 pad[0x454];
+    u8 pad[1108];
     u8 killed[1]; /* per spawn id: spawn slot + 2 */
 } KillFlags;
 extern KillFlags quartu_moby_state_bytes_base;
@@ -2815,19 +2815,19 @@ void mark_moby_killed_and_release_owned_voice(int addr) {
     s32 slot;
     m->collision = 0;
     quartu_moby_state_bytes_base.killed[(s16)m->save_id] = m->mission + 2;
-    if (m->mission == 0xFF || (secondary_kill_record_gate_by_mission[m->mission] != 0xFF &&
-                               saved_mission_state[(g_current_level_index)][m->mission] == 0xFF)) {
+    if (m->mission == 255 || (secondary_kill_record_gate_by_mission[m->mission] != 255 &&
+                              saved_mission_state[(g_current_level_index)][m->mission] == 255)) {
         l15_save_state.killed[(s16)m->save_id] = m->mission + 2;
     }
-    if (m->command != 0xFF) {
+    if (m->command != 255) {
         VoicePoolRow *e;
         slot = m->command;
-        e = (VoicePoolRow *)(voice_pool + slot * 0x70);
+        e = (VoicePoolRow *)(voice_pool + slot * 112);
         if (e->owner == m && e->state != 0) {
             Sound_StopSlot(slot);
         }
     }
-    m->command = 0xFF;
+    m->command = 255;
     m->state = 2;
 }
 typedef int u128_2A8090 __attribute__((mode(TI)));
@@ -2989,7 +2989,7 @@ void spiderbot_update(Moby *moby) {
             FastVecScale(B, B, random_float_between(0.0f, 0.9f));
             add_vectors(T2, A, B);
             vec_scale_to_length(B, B, random_float_between(g_frame_time * 10.0f, len / IntToFloat(k * 4)));
-            spawn_moving_hero_relative_alpha_fade_particle_r(A, (char *)B, 0x604040FF, life, random_integer_below(0xFF),
+            spawn_moving_hero_relative_alpha_fade_particle_r(A, (char *)B, 0x604040FF, life, random_integer_below(255),
                                                              0, spiderbot_effect_scale_gp);
         }
     }
@@ -3030,7 +3030,7 @@ void draw_spiderbot_effect_quad(char *moby) {
     vec_scale_to_length(A, A, 0.1f);
     FastVecCross(F, F, E);
     vec_scale_to_length(F, F, 0.1f);
-    q.b = GetEffectTex(0xE);
+    q.b = GetEffectTex(14);
     q.c = 0xFF9000000260L;
     q.d = 0x8000000048L;
     q.a = 0;
@@ -3056,7 +3056,7 @@ typedef u32 u128_BEFF8 __attribute__((mode(TI), aligned(16)));
 extern f32 g_frame_time MACRO_ADDR;
 struct AnimSeq_BEFF8;
 typedef struct {
-    char _pad00[0x10];
+    char _pad00[16];
     unsigned char nframes; /* 0x10 */
 } AnimSeq_BEFF8;
 typedef struct {
@@ -3360,7 +3360,7 @@ void set_sentrybot_alarm_duration(char *m, int a) {
         a = 0;
     }
     flag = a != 0;
-    if (((unsigned char *)m)[0x21] == 0xFF) {
+    if (((unsigned char *)m)[0x21] == 255) {
         d->timer = scale_ticks(a);
         d->f8 = flag;
         return;
@@ -3389,7 +3389,7 @@ void prepare_sentrybot_alarm(unsigned char *moby) {
     }
     if (((Moby *)moby)->state == 3) {
         if (data->f8 == 0) {
-            data->timer = scale_ticks(0x78);
+            data->timer = scale_ticks(120);
         }
     }
 }
@@ -3415,7 +3415,7 @@ void update_sentrybot_alarm_effect(void *moby) {
     if (*(float *)&quartu_alarm_intensity != 0.0f) {
         quartu_alarm_on = 1;
         if (voice_is_playing(*(void **)&sentrybot_alarm_voice_owner_gp, sentrybot_alarm_voice_slot_index_gp) == 0) {
-            sentrybot_alarm_voice_slot_index_gp = Moby_PlaySound(5, 0x11, (int)moby);
+            sentrybot_alarm_voice_slot_index_gp = Moby_PlaySound(5, 17, (int)moby);
             *(void **)&sentrybot_alarm_voice_owner_gp = moby;
         }
         AddDrawCallback(emit_sine_modulated_rgba_draw_packet, moby);

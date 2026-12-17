@@ -6,10 +6,10 @@ void scan_hero_input_sequences(void) {
         return;
     g = (char *)hero_globals_base + 0xE1D;
     s = 0;
-    if (*(int *)(g + 0x198) == scale_ticks(0xF)) {
+    if (*(int *)(g + 0x198) == scale_ticks(15)) {
         if (*(int *)(g + 0x208C) == 4) {
             int b = *(int *)(g + 0x2084);
-            if (b == 0xB) {
+            if (b == 11) {
                 int c = *(int *)(g + 0x450);
                 if (c == 0) {
                     s = 1;
@@ -22,26 +22,26 @@ void scan_hero_input_sequences(void) {
                 } else if (c == 3) {
                     s = 3;
                 }
-            } else if (b == 0x11) {
+            } else if (b == 17) {
                 s = 9;
-            } else if (b == 0xA) {
-                s = 0xA;
-            } else if (b == 0xE) {
+            } else if (b == 10) {
+                s = 10;
+            } else if (b == 14) {
                 s = 5;
             }
         } else if (*(int *)(g + 0x208C) == 6) {
             int b = *(int *)(g + 0x2084);
-            if (b == 0x14) {
+            if (b == 20) {
                 s = 6;
-            } else if (b == 0x13) {
+            } else if (b == 19) {
                 s = *(int *)(g + 0xA60) + 0xC;
-            } else if (b == 0x15) {
+            } else if (b == 21) {
                 s = 4;
             }
-        } else if (*(int *)(g + 0x2084) == 0x22) {
-            s = 0xB;
+        } else if (*(int *)(g + 0x2084) == 34) {
+            s = 11;
         }
-    } else if (*(int *)(g + 0x198) == scale_ticks(0x3C)) {
+    } else if (*(int *)(g + 0x198) == scale_ticks(60)) {
         if (*(int *)(g + 0x2084) == 4) {
             s = 7;
         } else if (*(int *)(g + 0x2084) == 8) {

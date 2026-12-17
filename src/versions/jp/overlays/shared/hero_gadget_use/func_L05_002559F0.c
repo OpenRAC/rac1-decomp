@@ -43,17 +43,17 @@ int hero_pick_help_mode(void) {
     if (!(FastDiffRots(fast_atan2(g->fE0[0], g->fE0[1]), g->f8A4) < 0.7853982f))
         goto L_BAC;
     if (g->f2DC < 1.0f) {
-        Hero_TryMoveStateL05(0x6F, 1);
+        Hero_TryMoveStateL05(111, 1);
         return 1;
     }
-    Hero_TryMoveStateL05(0x6D, 1);
+    Hero_TryMoveStateL05(109, 1);
     return 1;
 
 L_BAC:
     if (((H_9F0 *)(&g_hero))->b257 != 0) {
         f20 = vector_length_xy(((H_9F0 *)(&g_hero))->f100);
         if (f20 < vector_length_xy(((H_9F0 *)(&g_hero))->fE0) * 0.25f) {
-            Hero_TryMoveStateL05(0x6D, 1);
+            Hero_TryMoveStateL05(109, 1);
             return 1;
         }
     }
@@ -61,19 +61,19 @@ L_BAC:
     if (ee == 5) {
         if (((H_9F0 *)(&g_hero))->f80[2] < 61.4f) {
             ((H_9F0 *)(&g_hero))->f8A0 = 61.4f;
-            Hero_TryMoveStateL05(0x6E, 1);
+            Hero_TryMoveStateL05(110, 1);
             return 1;
         }
     }
-    if (ee == 0x10) {
+    if (ee == 16) {
         if (((H_9F0 *)(&g_hero))->f80[2] < 76.0f) {
             ((H_9F0 *)(&g_hero))->f8A0 = 76.0f;
-            Hero_TryMoveStateL05(0x6E, 1);
+            Hero_TryMoveStateL05(110, 1);
             return 1;
         }
         if (((H_9F0 *)(&g_hero))->b12EA != 0) {
             if (((H_9F0 *)(&g_hero))->f2DC < 0.1f) {
-                Hero_TryMoveStateL05(0x6D, 1);
+                Hero_TryMoveStateL05(109, 1);
                 return 1;
             }
         }
@@ -99,7 +99,7 @@ L_BAC:
     f2 = vec_distance_xy(vp, pts[r16 + 1]);
     if (0.5f < f20 - ((H_9F0 *)(&g_hero))->f80[2]) {
         if (4.0f < f2) {
-            Hero_TryMoveStateL05(0x6D, 1);
+            Hero_TryMoveStateL05(109, 1);
             return 1;
         }
     }
@@ -112,9 +112,9 @@ L_D68:
     if (((H_9F0 *)(&g_hero))->s89C != 0)
         goto L_DEC;
     m = ((H_9F0 *)(&g_hero))->p2080;
-    if (m[0x53] != 0x55 && m[0x53] != 0x7F)
+    if (m[0x53] != 85 && m[0x53] != 127)
         goto L_DEC;
-    if (m[0x51] < 0xD) {
+    if (m[0x51] < 13) {
         int r = select_hero_hoverboard_animation_variant();
         int t = scale_ticks(7);
         set_hero_animation(r, 14, (float)t);
@@ -134,20 +134,20 @@ L_DEC:
         return 0;
     f20 = 1.0471976f;
     if (f20 < absolute_float(((H_9F0 *)(&g_hero))->f94)) {
-        Hero_TryMoveStateL05(0x6D, 1);
+        Hero_TryMoveStateL05(109, 1);
         return 1;
     }
     if (f20 < absolute_float(((H_9F0 *)(&g_hero))->f90)) {
-        Hero_TryMoveStateL05(0x6D, 1);
+        Hero_TryMoveStateL05(109, 1);
         return 1;
     }
     if (1.3962634f < FastDiffRots(((H_9F0 *)(&g_hero))->f98, ((H_9F0 *)(&g_hero))->f874)) {
-        Hero_TryMoveStateL05(0x6D, 1);
+        Hero_TryMoveStateL05(109, 1);
         return 1;
     }
-    if (((H_9F0 *)(&g_hero))->p2080[0x53] >= 0x69 && ((H_9F0 *)(&g_hero))->p2080[0x53] <= 0x6C) {
+    if (((H_9F0 *)(&g_hero))->p2080[0x53] >= 105 && ((H_9F0 *)(&g_hero))->p2080[0x53] <= 108) {
         if (((H_9F0 *)(&g_hero))->fAA8 < (float)((int *)&hoverboard_trick_min_frames)[((H_9F0 *)(&g_hero))->b88F]) {
-            Hero_TryMoveStateL05(0x6D, 1);
+            Hero_TryMoveStateL05(109, 1);
             return 1;
         }
     }
@@ -165,10 +165,10 @@ L_DEC:
         ((H_9F0 *)(&g_hero))->i714 = 0;
     }
 
-    if (((H_9F0 *)(&g_hero))->i2084 == 0x6C) {
-        Hero_TryMoveStateL05(0x6B, 0);
+    if (((H_9F0 *)(&g_hero))->i2084 == 108) {
+        Hero_TryMoveStateL05(107, 0);
         ee = (int)((H_9F0 *)(&g_hero))->p2080;
-        if (((unsigned char *)ee)[0x53] != 0x55 && ((unsigned char *)ee)[0x53] != 0x7F) {
+        if (((unsigned char *)ee)[0x53] != 85 && ((unsigned char *)ee)[0x53] != 127) {
             int r = select_hero_hoverboard_animation_variant();
             int t = scale_ticks(7);
             set_hero_animation(r, 14, (float)t);
@@ -176,7 +176,7 @@ L_DEC:
         return 1;
     }
     c = ((H_9F0 *)(&g_hero))->p2080[0x53];
-    if (c != 0x55 && c != 0x7F) {
+    if (c != 85 && c != 127) {
         int r = select_hero_hoverboard_animation_variant();
         int t = scale_ticks(7);
         set_hero_animation(r, 14, (float)t);

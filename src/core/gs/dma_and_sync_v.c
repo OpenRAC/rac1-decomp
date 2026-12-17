@@ -139,7 +139,7 @@ extern int DmaChannelsUsed[];
 extern int sceDmaPutEnv(void *);
 
 int sceDmaReset(int arg0) {
-    char buf[0x14];
+    char buf[20];
     int flag;
     int i;
 

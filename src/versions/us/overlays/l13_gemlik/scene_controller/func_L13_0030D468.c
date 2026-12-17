@@ -1,9 +1,9 @@
 char *spawn_hit_proxy(char *owner, void *position, float scale) {
-    char *moby = CreateMoby(0x660);
+    char *moby = CreateMoby(1632);
     if (moby != 0) {
         char *data = ((char *)((Moby *)moby)->pvars);
-        ((struct Moby *)moby)->update_dist = 0xFF;
-        ((Moby *)moby)->draw_dist = 0xFF;
+        ((struct Moby *)moby)->update_dist = 255;
+        ((Moby *)moby)->draw_dist = 255;
         ((struct Moby *)moby)->visible = 1;
         ((struct Moby *)moby)->state = 0;
         ((struct HitProxyVars *)data)->owner = owner;

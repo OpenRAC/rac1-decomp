@@ -50,7 +50,7 @@ void SetTfragDists(void) {
     c = tfrag_render_ranges[2] * fog_params;
     ab = 1.0f / (a - b);
     bc = 1.0f / (b - c);
-    FastMemZero16(tfrag_range_coefficients, 0x40);
+    FastMemZero16(tfrag_range_coefficients, 64);
     tfrag_range_coefficients[0][0] = ab * 0.5f;
     tfrag_range_coefficients[0][1] = -ab;
     tfrag_range_coefficients[1][0] = bc * 0.5f;
@@ -77,7 +77,7 @@ void DmaTfragTextures(void) {
     int *p = (int *)g_render_packet_cursor;
     int size;
 
-    g_render_packet_cursor += 0x10;
+    g_render_packet_cursor += 16;
     ((int *)tfrag_tex_dma_tag_slot)[0] = 0x20000000;
     ((int *)tfrag_tex_dma_tag_slot)[1] = g_render_packet_cursor;
     ((int *)tfrag_tex_dma_tag_slot)[2] = 0;
@@ -97,7 +97,7 @@ void DmaTfragTextures(void) {
     ((int *)g_render_packet_cursor)[1] = tfrag_tex_dma_tag_slot + 0x10;
     ((int *)g_render_packet_cursor)[2] = 0;
     ((int *)g_render_packet_cursor)[3] = 0;
-    g_render_packet_cursor += 0x10;
+    g_render_packet_cursor += 16;
     p[0] = 0x20000000;
     p[1] = g_render_packet_cursor;
     p[2] = 0;
@@ -136,7 +136,7 @@ void PatchTfragGifs(void) {
             if (e->b != 0) {
                 *(int *)(r + 0x30) = (*(int *)(r + 0x30) & 0xFFFFC000) | e->b;
             }
-            r += 0x50;
+            r += 80;
         }
         c++;
     }
@@ -156,7 +156,7 @@ void DrawTfrag(void) {
 
     tfrag_tex_dma_tag_slot = p;
     g_gs_texture_allocation_cursor = g_gs_texture_allocation_start;
-    p += 0x10;
+    p += 16;
     g_render_packet_cursor = p;
     noop_core_callback_secondary(tfrag_textures_callback_label, 1);
     set_identity_matrix(m);
@@ -164,7 +164,7 @@ void DrawTfrag(void) {
     m[3][3] = 1.0f;
     multiply_matrix(m, camera_position - 0x100, m);
     write_vif_unpack_packet(5, m, 4);
-    write_vif_unpack_packet(0x14D, m, 4);
+    write_vif_unpack_packet(333, m, 4);
     if (draw_config[4] != 0) {
         flush_cache(0);
         TfragProc();

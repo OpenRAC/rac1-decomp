@@ -2,6 +2,7 @@
    matched. Starts at 0x002EDB50 (was vendor_002EDB50.c). */
 #include "common.h"
 #include "callees.h"
+#include "enums/text_id.h"
 #include "include_asm.h"
 #include "structs/pad.h"
 #include "structs/hero.h"
@@ -48,15 +49,15 @@ extern unsigned char gCheats[] MACRO_ADDR;
 /* Update function of moby Ultramech Scientist (ultramech scientist): state switch, then the head look-at block shaped
    like bob_update's (doit flag guards the vector part). */
 struct UltramechScientistVars {
-    u8 pad_00[0x4];
+    u8 pad_00[4];
     s16 unk_04;
-    u8 pad_06[0x2];
+    u8 pad_06[2];
     u8 unk_08;
-    u8 pad_09[0x3];
+    u8 pad_09[3];
     f32 unk_0C;
-    u8 pad_10[0x26];
+    u8 pad_10[38];
     s16 unk_36;
-    u8 pad_38[0x108];
+    u8 pad_38[264];
     s32 unk_140;
     s32 group_144;
     s32 group_148;
@@ -66,18 +67,18 @@ struct UltramechScientistVars {
     s32 spawned_slot;
     s32 delay_timer;
     Vec4 manip_160;
-    u8 pad_170[0x54];
+    u8 pad_170[84];
     f32 unk_1C4;
     f32 unk_1C8;
-    u8 pad_1CC[0x4];
+    u8 pad_1CC[4];
     f32 unk_1D0;
-    u8 pad_1D4[0xC];
+    u8 pad_1D4[12];
     Vec4 manip_1E0;
-    u8 pad_1F0[0x58];
+    u8 pad_1F0[88];
     f32 unk_248;
-    u8 pad_24C[0x14];
+    u8 pad_24C[20];
     Vec4 look_target;
-    u8 pad_270[0x4];
+    u8 pad_270[4];
     s32 look_timer;
     s32 unk_278;
     s32 clip_volume;
@@ -133,10 +134,10 @@ void ultramech_scientist_update(char *moby) {
     switch (((struct Moby *)moby)->state) {
         case ULTRAMECH_SCIENTIST_INITIALIZE:
             ((struct Moby *)moby)->state = 1;
-            ((struct Moby *)moby)->update_dist = 0xFF;
+            ((struct Moby *)moby)->update_dist = 255;
             data->unk_0C = 20.0f;
             DialogRequest_Init(moby, data);
-            if (((unsigned char *)saved_mission_state)[data->jet_group + (g_current_level_index << 4)] != 0xFF) {
+            if (((unsigned char *)saved_mission_state)[data->jet_group + (g_current_level_index << 4)] != 255) {
                 break;
             }
             if (*(unsigned char *)(gemlik_available + 3) != 0) {
@@ -149,8 +150,8 @@ void ultramech_scientist_update(char *moby) {
                 break;
             }
             {
-                int dead_state = 0xFE;
-                int gone_state = 0xFD;
+                int dead_state = 254;
+                int gone_state = 253;
                 for (; other != 0; other = (Moby *)(*(char **)&other->next)) {
                     if (other->mission != data->jet_group) {
                         continue;
@@ -191,8 +192,8 @@ void ultramech_scientist_update(char *moby) {
                 break;
             }
             {
-                int dead_state = 0xFE;
-                int gone_state = 0xFD;
+                int dead_state = 254;
+                int gone_state = 253;
                 for (; other != 0; other = (Moby *)(*(char **)&other->next)) {
                     if (other->mission != data->jet_group) {
                         continue;
@@ -238,18 +239,18 @@ void ultramech_scientist_update(char *moby) {
                 char *spawned = (char *)quartu_moby_array + (data->spawned_slot << 8);
                 if (spawned != 0) {
                     int state = *(unsigned char *)(spawned + 0x20);
-                    if (state != 0xFE) {
-                        if (state != 0xFD) {
+                    if (state != 254) {
+                        if (state != 253) {
                             DeleteMoby(spawned);
                             data->spawned_slot = -1;
                         }
                     }
                 }
             }
-            if (count_active_moby_group_members(data->group_144, 0x40) != 0) {
+            if (count_active_moby_group_members(data->group_144, 64) != 0) {
                 break;
             }
-            if (count_active_moby_group_members(data->group_148, 0x40) != 0) {
+            if (count_active_moby_group_members(data->group_148, 64) != 0) {
                 break;
             }
             ((struct Moby *)moby)->state = 4;
@@ -264,7 +265,7 @@ void ultramech_scientist_update(char *moby) {
             data->unk_140 = 1;
             data->unk_36 = 1;
             data->unk_08 = 1;
-            unlock_planet(0x10);
+            unlock_planet(16);
             jet_clear_persistent(data->jet_clear_id);
             request_music_track(0, 5);
             if (data->hero_path != -1) {
@@ -285,12 +286,12 @@ void ultramech_scientist_update(char *moby) {
             if (quartu_game_mode == 2) {
                 break;
             }
-            PlayMovieEntryIfIdle(0x10);
+            PlayMovieEntryIfIdle(16);
             ((struct Moby *)moby)->state = 7;
             break;
         case ULTRAMECH_SCIENTIST_START_SECOND_SCENE_AND_SAVE:
             if (quartu_game_mode != 2) {
-                queue_planet_unlock_message(0x10);
+                queue_planet_unlock_message(16);
                 start_scene(2);
                 ((struct Moby *)moby)->state = 8;
             }
@@ -415,7 +416,7 @@ typedef struct Help_2EE7E8 {
     int cur;
 } Help_2EE7E8;
 typedef struct Stats {
-    char p0[0x3DA];
+    char p0[986];
     unsigned short t3DA;
     char p1[0x3E0 - 0x3DC];
     unsigned short n3E0;
@@ -423,7 +424,7 @@ typedef struct Stats {
     int lv3E4;
 } Stats;
 typedef struct Items {
-    char p0[0x6E];
+    char p0[110];
     unsigned char f6E;
     unsigned char f6F;
 } Items;
@@ -450,14 +451,14 @@ void Moby1469Update(Moby *m) {
 
     switch (st) {
         case 0:
-            m->update_dist = 0xFF;
-            t->wait = scale_ticks(0x4B0);
+            m->update_dist = 255;
+            t->wait = scale_ticks(1200);
             m->state = 1;
             break;
         case 1:
             if (t->npc[0] != -1) {
                 e = (Moby *)(quartu_moby_array_r + (t->npc[0] << 8));
-                if (e != 0 && e->oclass == 0x4E && e->state != 0xFE && e->state != 0xFD && e->state != 3 &&
+                if (e != 0 && e->oclass == 78 && e->state != 254 && e->state != 253 && e->state != 3 &&
                     is_point_inside_clip_volume(&g_hero.motion.pos, t->zone[3]) != 0 &&
                     (g_hero.state.control_mode < 2u || g_hero.state.control_mode == 9) &&
                     ((Help_2EE7E8 *)quartu_help_message_state)->busy == 0 &&
@@ -466,8 +467,8 @@ void Moby1469Update(Moby *m) {
                         int lim, now;
                         now = scale_ticks(gameplay_event_frame_count);
                         lim = now - ((Stats *)help_records)->t3DA * 600;
-                        if ((int)((float)scale_ticks(0x12) * 60.0f) < lim || ((Stats *)help_records)->t3DA * 600 == 0) {
-                            help_request(0x3A98, 0x7B);
+                        if ((int)((float)scale_ticks(18) * 60.0f) < lim || ((Stats *)help_records)->t3DA * 600 == 0) {
+                            help_request(HELP_NEED_HOLOGUISE, 123);
                         } else {
                             now = scale_ticks(gameplay_event_frame_count);
                             if (now / 600 > ((Stats *)help_records)->t3DA) {
@@ -478,8 +479,8 @@ void Moby1469Update(Moby *m) {
                         int lim, now;
                         now = scale_ticks(gameplay_event_frame_count);
                         lim = now - ((Stats *)help_records)->t3E2 * 600;
-                        if ((int)((float)scale_ticks(0x12) * 60.0f) < lim || ((Stats *)help_records)->t3E2 * 600 == 0) {
-                            help_request(0x3A99, 0x7C);
+                        if ((int)((float)scale_ticks(18) * 60.0f) < lim || ((Stats *)help_records)->t3E2 * 600 == 0) {
+                            help_request(HELP_USE_HOLOGUISE, 124);
                         } else {
                             now = scale_ticks(gameplay_event_frame_count);
                             if (now / 600 > ((Stats *)help_records)->t3E2) {
@@ -501,13 +502,13 @@ void Moby1469Update(Moby *m) {
             if (quartu_pending_help_flag != 0 && ((Help_2EE7E8 *)quartu_help_message_state)->busy == 0 &&
                 ((Help_2EE7E8 *)quartu_help_message_state)->cur == -1 &&
                 *(unsigned short *)(help_stats_base + 0x795) == 0) {
-                help_request(0x3A9F, 0x89);
+                help_request(HELP_SENTRY_BOT_ALARM, 137);
                 quartu_pending_help_flag = 0;
             }
             if (is_point_inside_clip_volume(&g_hero.motion.pos, t->vol54) != 0 && g_hero.vehicle_mode == 3 &&
                 g_hero.glow_pulse_level == 0 && quartu_alarm_on == 0 &&
                 *(unsigned short *)(help_stats_base + 0x78D) == 0) {
-                help_request(0x3A9E, 0x88);
+                help_request(HELP_DESTROY_SENTRY_BOTS, 136);
             }
             pick = -1;
             npc = -1;
@@ -528,32 +529,32 @@ void Moby1469Update(Moby *m) {
             }
             if (npc != -1) {
                 e = (Moby *)(quartu_moby_array_r + (npc << 8));
-                if (e != 0 && e->oclass == 0x4E && e->state != 0xFE && e->state != 0xFD && e->state != 3 &&
+                if (e != 0 && e->oclass == 78 && e->state != 254 && e->state != 253 && e->state != 3 &&
                     t->hold3C > t->wait && pick != -1 && pick != t->last &&
                     (g_hero.state.control_mode < 2u || g_hero.state.control_mode == 9) &&
                     ((Help_2EE7E8 *)quartu_help_message_state)->busy == 0 &&
                     ((Help_2EE7E8 *)quartu_help_message_state)->cur == -1 && gHaveHologuise[0] != 0) {
-                    t->wait = scale_ticks(0x708);
+                    t->wait = scale_ticks(1800);
                     if (*(int *)(help_stats_base + 0x739) >= 0) {
-                        help_request(0x3A9A, 0x7D);
+                        help_request(HELP_HOLOGUISE_WAVE, 125);
                     }
                     t->last = pick;
                     t->hold3C = 0;
                 }
             }
-            if (g_hero.moby->seq == 0xC && g_hero.vehicle_mode == 2) {
+            if (g_hero.moby->seq == 12 && g_hero.vehicle_mode == 2) {
                 ((Items *)gSpecialItems)->f6F = 1;
             }
             if (is_point_inside_clip_volume(&g_hero.motion.pos, t->vol1C) != 0 && g_hero.vehicle_mode == 2 &&
                 ((Items *)gSpecialItems)->f6F == 0 && ((Help_2EE7E8 *)quartu_help_message_state)->busy == 0 &&
                 ((Help_2EE7E8 *)quartu_help_message_state)->cur == -1 && *(int *)(help_stats_base + 0x751) >= 0) {
-                help_request(0x3A9C, 0x80);
+                help_request(HELP_GIANT_CLANK_BLAST, 128);
             }
             if (is_point_inside_clip_volume(&g_hero.motion.pos, t->vol20[0]) != 0 &&
                 ((Help_2EE7E8 *)quartu_help_message_state)->busy == 0 &&
                 ((Help_2EE7E8 *)quartu_help_message_state)->cur == -1 && gHaveHeliPack[2] == 0 &&
                 !(*(unsigned int *)(help_stats_base + 0x761) & (1 << g_current_level_index_r))) {
-                help_request(0x3A9D, 0x82);
+                help_request(HELP_NEED_HYDRO_PACK, 130);
             }
             pick = -1;
             found = 0;
@@ -576,10 +577,10 @@ void Moby1469Update(Moby *m) {
                     t->last = -1;
                 }
             }
-            if (scale_ticks(0xE10) < t->hold38 && pick != -1 && hero_is_in_special_state() != 0 &&
+            if (scale_ticks(3600) < t->hold38 && pick != -1 && hero_is_in_special_state() != 0 &&
                 ((Help_2EE7E8 *)quartu_help_message_state)->busy == 0 &&
                 ((Help_2EE7E8 *)quartu_help_message_state)->cur == -1 && gHaveHeliPack[2] != 0) {
-                help_request(0x4E2E, 0x78);
+                help_request(HELP_HYDRO_PACK_JETS, 120);
                 t->last = pick;
                 t->hold38 = 0;
             }
@@ -590,7 +591,7 @@ void Moby1469Update(Moby *m) {
     }
 }
 struct L15MissionState {
-    char pad0[0x30];
+    char pad0[48];
     int mode;
     char pad1[0x178 - 0x34];
     int slot[5];
@@ -601,7 +602,7 @@ extern struct L15MissionState g_mission;
 void BossSlotEffectUpdate(struct Moby *m) {
     switch (m->state) {
         case 0:
-            m->update_dist = 0xFF;
+            m->update_dist = 255;
             m->state = 1;
             break;
         case 1:
@@ -790,7 +791,7 @@ extern float codebot_slot_effect_spawn_gate MACRO_ADDR;
 extern char *moby_slot_entry_table MACRO_ADDR;
 
 typedef struct {
-    char pad[0x1C];
+    char pad[28];
     char *sub;
 } Entry_F8D30;
 
@@ -801,7 +802,7 @@ int can_spawn_codebot_slot_effect(int index) {
     char *sub;
     char *moby;
     char *data;
-    if (*(short *)(other + 0x86) != 0x13)
+    if (*(short *)(other + 0x86) != 19)
         return 1;
     entries = (Entry_F8D30 *)moby_slot_entry_table;
     sub = entries[index].sub;

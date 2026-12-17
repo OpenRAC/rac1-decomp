@@ -73,11 +73,11 @@ void draw_debug_text(int x, int y, int color, int s_) {
     dma_packet_cursor = (int *)(packet + 2);
     packet[2] = 0x10AB400000000001UL;
     cursor = packet + 2;
-    cursor[1] = 0xE;
+    cursor[1] = 14;
     cursor[2] = 1;
-    cursor[3] = 0x14;
+    cursor[3] = 20;
     cursor[4] = 0x2400000000000001UL;
-    cursor[5] = 0x61;
+    cursor[5] = 97;
     cursor[6] = color & 0xFFFFFFFFUL;
     cursor[7] = debug_font_pif_header;
     cursor[8] = 0x4400000000008003UL;
@@ -88,8 +88,8 @@ void draw_debug_text(int x, int y, int color, int s_) {
     while (*text != 0) {
         cursor = (u64 *)dma_packet_cursor;
         glyph = (u8)(*text - 0x20);
-        if (glyph >= 0x60)
-            glyph = 0x20;
+        if (glyph >= 96)
+            glyph = 32;
         texture_coordinates = debug_font_glyph_texture_coordinates[glyph];
         text++;
         if (texture_coordinates != -1) {
@@ -113,11 +113,11 @@ void draw_debug_text(int x, int y, int color, int s_) {
 }
 LINKER_REMNANT("asm/overlays", func_L00_001F3DF0);
 typedef struct {
-    char pad0[0x8];
+    char pad0[8];
     int f8;
-    char padC[0x8];
+    char padC[8];
     int f14;
-    char pad18[0x58];
+    char pad18[88];
     float f70;
     float f74;
     float f78;
@@ -125,14 +125,14 @@ typedef struct {
     float f80;
 } Cam;
 typedef struct {
-    char pad0[0x140];
+    char pad0[320];
     float f140;
     float f144;
     float f148;
-    char pad14C[0x8];
+    char pad14C[8];
     float f154;
     float f158;
-    char pad15C[0x24];
+    char pad15C[36];
     char *p180;
 } View;
 extern char g_controller_state_r[] __asm__("D_0013CA40");
@@ -149,7 +149,7 @@ extern void multiply_matrix(void *, void *, void *);
    camera mode is 2, else on the ground plane), turn it about three axes with eased speeds, and when the camera
    mode is 2 copy the result into the view object. */
 void update_debug_camera(void) {
-    float s[0x34] __attribute__((aligned(16)));
+    float s[52] __attribute__((aligned(16)));
     int moved = 0;
     int k;
     float a;
@@ -407,7 +407,7 @@ void update_hero_from_debug_camera(void) {
     m = *(char **)&((struct Hero *)b)->moby;
     qcopy(m + 0x10, &((struct Hero *)b)->motion.pos);
     qcopy(m + 0x40, &((struct Hero *)b)->motion.rot);
-    copy_memory_by_alignment((int)(m + 0xC0), b, 0x30);
+    copy_memory_by_alignment((int)(m + 0xC0), b, 48);
     moby_build_matrix(*(void **)&((struct Hero *)b)->moby);
 }
 
@@ -417,18 +417,18 @@ typedef struct {
 typedef struct {
     s32 f0, bits, draw_bits, group, item, camera_mode, display_mode, occl_mode;
     s32 f20, f24, f28, f2C, f30, f34, selection, mission;
-    char pad40[0x44];
+    char pad40[68];
     float rot, angle, distance, height;
     s32 x, y, z;
     char padA0[4];
     s32 buffer_mode;
-    char padA8[0x48];
+    char padA8[72];
     s32 fF0;
     s32 actuator_enabled; /* the Actuator row; run_level_main_loop turns it on */
     u8 saved_timer, point_timer;
 } DebugMenu;
 typedef struct {
-    char pad[0x1A0];
+    char pad[416];
     union {
         u64 all;
         struct {
@@ -444,9 +444,9 @@ typedef union {
     s32 i;
 } ViewField;
 typedef struct {
-    char pad[0x200];
+    char pad[512];
     ViewField x, y, x4, y4;
-    char pad210[0x2C];
+    char pad210[44];
     s32 a, b, c;
 } Context;
 extern Context render_view_params;
@@ -457,7 +457,7 @@ extern u8 level_fog_color_green[] MACRO_ADDR;
 extern u8 level_fog_color_blue[] MACRO_ADDR;
 extern u8 saved_mission_state[][16];
 typedef struct {
-    char pad[0x150];
+    char pad[336];
     s16 x, y;
 } Options;
 extern Options fs_aa_buffer;
@@ -877,7 +877,7 @@ void update_debug_menu(void) {
                 sprintf(buf.points.text, add_sample_format, func_00120778(((CameraSystem *)gCameraLvl)->pos.f[0]),
                         func_00120778(((CameraSystem *)gCameraLvl)->pos.f[1]),
                         func_00120778(((CameraSystem *)gCameraLvl)->pos.f[2]));
-                fd = sceOpen(buf.points.path, 0x303);
+                fd = sceOpen(buf.points.path, 771);
                 if (fd >= 0) {
                     sceLseek(fd, 0, 2);
                     sceWrite(fd, buf.points.text, libc_strlen(buf.points.text));
@@ -888,7 +888,7 @@ void update_debug_menu(void) {
                     float *p = g_occlusion_samples;
                     sprintf(buf.points.path, dev, fmt, g_current_level_index, occlusion_samples_file_name,
                             iso_version_suffix);
-                    fd = sceOpen(buf.points.path, 0x303);
+                    fd = sceOpen(buf.points.path, 771);
                     if (fd >= 0) {
                         sceLseek(fd, 0, 2);
                         sceWrite(fd, &((CameraSystem *)gCameraLvl)->pos.f[0], 4);
@@ -915,7 +915,7 @@ void update_debug_menu(void) {
                 sprintf(buf.saved.text, start_point_format, func_00120778(((CameraSystem *)gCameraLvl)->pos.f[0]),
                         func_00120778(((CameraSystem *)gCameraLvl)->pos.f[1]),
                         func_00120778(((CameraSystem *)gCameraLvl)->pos.f[2]));
-                fd = sceOpen(buf.saved.path, 0x303);
+                fd = sceOpen(buf.saved.path, 771);
                 if (fd >= 0) {
                     sceLseek(fd, 0, 2);
                     sceWrite(fd, buf.saved.text, libc_strlen(buf.saved.text));
@@ -929,14 +929,14 @@ void update_debug_menu(void) {
 typedef struct {
     s32 mode, bits, draw_bits, group, item, camera_mode, display_mode, occl_mode;
     s32 f20, f24, f28, f2C, f30, f34, selection, mission;
-    char pad40[0xB0];
+    char pad40[176];
     s32 fF0;
     s32 actuator_enabled; /* the Actuator row; run_level_main_loop turns it on */
     u8 saved_timer, point_timer;
 } DebugMenu60;
 extern DebugMenu60 debug_menu60 __asm__("D_L00_0016C158");
 typedef struct {
-    char pad0[0x28];
+    char pad0[40];
     s32 ammo28, ammo2C, unused30, ammo34, unused38, ammo3C, ammo40, ammo44;
     s32 unused48, ammo4C, ammo50, unused54, unused58, ammo5C, ammo60;
 } AmmoDisplay60;
@@ -1042,205 +1042,205 @@ void draw_debug_menu(void) {
 
     append_gif_transfer_packet();
     if (skip_frame == 0) {
-        print_debug_text_centered(0x100, 0x10, 0x80C0C000, debug_menu_title_text);
-        print_debug_text_centered(0x100, 0x18, 0x80C0C000, debug_menu_title_underline);
-        print_debug_text(0xC, 0x2C, 0x8000C000, debug_menu_update_heading);
-        print_debug_text(0xC, 0x32, 0x8000C000, debug_menu_update_heading_underline);
-        print_debug_text(0x14, 0x40, 0x8000C0C0, debug_menu_ratchet_update_label);
-        print_debug_text(0x6C, 0x40, 0x80F0F0F0,
+        print_debug_text_centered(0x100, 16, 0x80C0C000, debug_menu_title_text);
+        print_debug_text_centered(0x100, 24, 0x80C0C000, debug_menu_title_underline);
+        print_debug_text(12, 44, 0x8000C000, debug_menu_update_heading);
+        print_debug_text(12, 50, 0x8000C000, debug_menu_update_heading_underline);
+        print_debug_text(20, 64, 0x8000C0C0, debug_menu_ratchet_update_label);
+        print_debug_text(108, 64, 0x80F0F0F0,
                          *(char **)((char *)debug_menu_toggle_value_texts + flag_offset60(debug_menu60.draw_bits & 1)));
-        print_debug_text(0x14, 0x4F, 0x8000C0C0, debug_menu_mobys_update_label);
-        print_debug_text(0x6C, 0x4F, 0x80F0F0F0,
+        print_debug_text(20, 79, 0x8000C0C0, debug_menu_mobys_update_label);
+        print_debug_text(108, 79, 0x80F0F0F0,
                          *(char **)((char *)debug_menu_toggle_value_texts + flag_offset60(debug_menu60.draw_bits & 2)));
-        print_debug_text(0x14, 0x5E, 0x8000C0C0, debug_menu_parts_update_label);
-        print_debug_text(0x6C, 0x5E, 0x80F0F0F0,
+        print_debug_text(20, 94, 0x8000C0C0, debug_menu_parts_update_label);
+        print_debug_text(108, 94, 0x80F0F0F0,
                          *(char **)((char *)debug_menu_toggle_value_texts + flag_offset60(debug_menu60.draw_bits & 4)));
-        print_debug_text(0x14, 0x6D, 0x8000C0C0, debug_menu_camera_update_label);
-        print_debug_text(0x6C, 0x6D, 0x80F0F0F0,
+        print_debug_text(20, 109, 0x8000C0C0, debug_menu_camera_update_label);
+        print_debug_text(108, 109, 0x80F0F0F0,
                          *(char **)((char *)debug_menu_toggle_value_texts + flag_offset60(debug_menu60.draw_bits & 8)));
-        print_debug_text(0x14, 0x7C, 0x8000C0C0, debug_menu_step_update_label);
+        print_debug_text(20, 124, 0x8000C0C0, debug_menu_step_update_label);
         print_debug_text(
-            0x6C, 0x7C, 0x80F0F0F0,
+            108, 124, 0x80F0F0F0,
             *(char **)((char *)debug_menu_toggle_value_texts + flag_offset60(debug_menu60.draw_bits & 0x10)));
         if (debug_menu60.group == 0) {
-            print_debug_text(9, (debug_menu60.item * 0xF) + 0x40, 0x800000C0, debug_menu_selection_marker);
+            print_debug_text(9, (debug_menu60.item * 15) + 0x40, 0x800000C0, debug_menu_selection_marker);
         }
-        print_debug_text(0xA8, 0x2C, 0x8000C000, debug_menu_mode_heading);
-        print_debug_text(0xA8, 0x32, 0x8000C000, debug_menu_section_heading_underline);
-        print_debug_text(0xB0, 0x40, 0x8000C0C0, debug_menu_control_mode_label);
-        print_debug_text(0x108, 0x40, 0x80F0F0F0, debug_menu_control_mode_texts[debug_menu60.camera_mode]);
-        print_debug_text(0xB0, 0x4F, 0x8000C0C0, debug_menu_profiler_mode_label);
-        print_debug_text(0x108, 0x4F, 0x80F0F0F0, debug_menu_profiler_mode_texts[debug_menu60.display_mode]);
-        print_debug_text(0xB0, 0x5E, 0x8000C0C0, debug_menu_occlusion_mode_label);
-        print_debug_text(0x108, 0x5E, 0x80F0F0F0, debug_menu_occlusion_mode_texts[debug_menu60.occl_mode]);
-        print_debug_text(0xB0, 0x6D, 0x8000C0C0, debug_menu_bookmark_label);
-        print_debug_text(0x108, 0x6D, 0x80F0F0F0, debug_menu_toggle_value_texts[(debug_menu60.f20 != 0) ? 0 : 1]);
-        print_debug_text(0xB0, 0x7C, 0x8000C0C0, debug_menu_invincibility_label);
-        print_debug_text(0x108, 0x7C, 0x80F0F0F0, debug_menu_toggle_value_texts[debug_menu60.f24]);
-        print_debug_text(0xB0, 0x8B, 0x8000C0C0, debug_menu_draw_distance_override_label);
-        print_debug_text(0x108, 0x8B, 0x80F0F0F0, debug_menu_draw_distance_override_texts[debug_menu60.f28]);
-        print_debug_text(0xB0, 0x9A, 0x8000C0C0, debug_menu_collision_mode_label);
-        print_debug_text(0x108, 0x9A, 0x80F0F0F0, debug_menu_collision_mode_texts[debug_menu60.f2C]);
-        print_debug_text(0xB0, 0xA9, 0x8000C0C0, debug_menu_television_mode_label);
-        print_debug_text(0x108, 0xA9, 0x80F0F0F0, debug_menu_television_mode_texts[debug_menu60.f30]);
-        print_debug_text(0xB0, 0xB8, 0x8000C0C0, debug_menu_screen_mode_label);
-        print_debug_text(0x108, 0xB8, 0x80F0F0F0, debug_menu_screen_mode_texts[debug_menu60.f34]);
-        print_debug_text(0xB0, 0xC7, 0x8000C0C0, debug_menu_scene_label);
+        print_debug_text(168, 44, 0x8000C000, debug_menu_mode_heading);
+        print_debug_text(168, 50, 0x8000C000, debug_menu_section_heading_underline);
+        print_debug_text(176, 64, 0x8000C0C0, debug_menu_control_mode_label);
+        print_debug_text(0x108, 64, 0x80F0F0F0, debug_menu_control_mode_texts[debug_menu60.camera_mode]);
+        print_debug_text(176, 79, 0x8000C0C0, debug_menu_profiler_mode_label);
+        print_debug_text(0x108, 79, 0x80F0F0F0, debug_menu_profiler_mode_texts[debug_menu60.display_mode]);
+        print_debug_text(176, 94, 0x8000C0C0, debug_menu_occlusion_mode_label);
+        print_debug_text(0x108, 94, 0x80F0F0F0, debug_menu_occlusion_mode_texts[debug_menu60.occl_mode]);
+        print_debug_text(176, 109, 0x8000C0C0, debug_menu_bookmark_label);
+        print_debug_text(0x108, 109, 0x80F0F0F0, debug_menu_toggle_value_texts[(debug_menu60.f20 != 0) ? 0 : 1]);
+        print_debug_text(176, 124, 0x8000C0C0, debug_menu_invincibility_label);
+        print_debug_text(0x108, 124, 0x80F0F0F0, debug_menu_toggle_value_texts[debug_menu60.f24]);
+        print_debug_text(176, 139, 0x8000C0C0, debug_menu_draw_distance_override_label);
+        print_debug_text(0x108, 139, 0x80F0F0F0, debug_menu_draw_distance_override_texts[debug_menu60.f28]);
+        print_debug_text(176, 154, 0x8000C0C0, debug_menu_collision_mode_label);
+        print_debug_text(0x108, 154, 0x80F0F0F0, debug_menu_collision_mode_texts[debug_menu60.f2C]);
+        print_debug_text(176, 169, 0x8000C0C0, debug_menu_television_mode_label);
+        print_debug_text(0x108, 169, 0x80F0F0F0, debug_menu_television_mode_texts[debug_menu60.f30]);
+        print_debug_text(176, 184, 0x8000C0C0, debug_menu_screen_mode_label);
+        print_debug_text(0x108, 184, 0x80F0F0F0, debug_menu_screen_mode_texts[debug_menu60.f34]);
+        print_debug_text(176, 199, 0x8000C0C0, debug_menu_scene_label);
         if (debug_menu60.selection >= 0) {
             sprintf(buf, debug_menu_integer_format, debug_menu60.selection);
-            print_debug_text(0x108, 0xC7, 0x80F0F0F0, buf);
+            print_debug_text(0x108, 199, 0x80F0F0F0, buf);
         } else {
-            print_debug_text(0x108, 0xC7, 0x80F0F0F0, debug_menu_no_scene_text);
+            print_debug_text(0x108, 199, 0x80F0F0F0, debug_menu_no_scene_text);
         }
         stride = 16;
-        print_debug_text(0xB0, 0xD6, 0x8000C0C0, debug_menu_segment_label);
+        print_debug_text(176, 214, 0x8000C0C0, debug_menu_segment_label);
         {
             int mission = debug_menu60.mission;
             sprintf(buf, debug_menu_segment_visited_format, mission,
                     (help_stats_base + 0xAA35)[mission + g_current_level_index * stride]);
         }
-        print_debug_text(0x108, 0xD6, 0x80F0F0F0, buf);
+        print_debug_text(0x108, 214, 0x80F0F0F0, buf);
         if (debug_menu60.group == 1) {
-            print_debug_text(0xA5, (debug_menu60.item * 0xF) + 0x40, 0x800000C0, debug_menu_selection_marker);
+            print_debug_text(165, (debug_menu60.item * 15) + 0x40, 0x800000C0, debug_menu_selection_marker);
         }
-        print_debug_text(0x158, 0x2C, 0x8000C000, debug_menu_draw_heading);
-        print_debug_text(0x158, 0x32, 0x8000C000, debug_menu_section_heading_underline);
-        print_debug_text(0x160, 0x40, 0x8000C0C0, debug_menu_darken_draw_label);
-        print_debug_text(0x1CC, 0x40, 0x80F0F0F0,
+        print_debug_text(344, 44, 0x8000C000, debug_menu_draw_heading);
+        print_debug_text(344, 50, 0x8000C000, debug_menu_section_heading_underline);
+        print_debug_text(352, 64, 0x8000C0C0, debug_menu_darken_draw_label);
+        print_debug_text(460, 64, 0x80F0F0F0,
                          *(char **)((char *)debug_menu_toggle_value_texts + flag_offset60(debug_menu60.bits & 1)));
-        print_debug_text(0x160, 0x4F, 0x8000C0C0, debug_menu_environment_collision_draw_label);
-        print_debug_text(0x1CC, 0x4F, 0x80F0F0F0,
+        print_debug_text(352, 79, 0x8000C0C0, debug_menu_environment_collision_draw_label);
+        print_debug_text(460, 79, 0x80F0F0F0,
                          *(char **)((char *)debug_menu_toggle_value_texts + flag_offset60(debug_menu60.bits & 2)));
-        print_debug_text(0x160, 0x5E, 0x8000C0C0, debug_menu_moby_collision_draw_label);
-        print_debug_text(0x1CC, 0x5E, 0x80F0F0F0,
+        print_debug_text(352, 94, 0x8000C0C0, debug_menu_moby_collision_draw_label);
+        print_debug_text(460, 94, 0x80F0F0F0,
                          *(char **)((char *)debug_menu_toggle_value_texts + flag_offset60(debug_menu60.bits & 4)));
-        print_debug_text(0x160, 0x6D, 0x8000C0C0, debug_menu_hero_collision_draw_label);
-        print_debug_text(0x1CC, 0x6D, 0x80F0F0F0,
+        print_debug_text(352, 109, 0x8000C0C0, debug_menu_hero_collision_draw_label);
+        print_debug_text(460, 109, 0x80F0F0F0,
                          *(char **)((char *)debug_menu_toggle_value_texts + flag_offset60(debug_menu60.bits & 8)));
-        print_debug_text(0x160, 0x7C, 0x8000C0C0, debug_menu_bounding_spheres_draw_label);
-        print_debug_text(0x1CC, 0x7C, 0x80F0F0F0,
+        print_debug_text(352, 124, 0x8000C0C0, debug_menu_bounding_spheres_draw_label);
+        print_debug_text(460, 124, 0x80F0F0F0,
                          *(char **)((char *)debug_menu_toggle_value_texts + flag_offset60(debug_menu60.bits & 0x10)));
-        print_debug_text(0x160, 0x8B, 0x8000C0C0, debug_menu_cameras_draw_label);
-        print_debug_text(0x1CC, 0x8B, 0x80F0F0F0,
+        print_debug_text(352, 139, 0x8000C0C0, debug_menu_cameras_draw_label);
+        print_debug_text(460, 139, 0x80F0F0F0,
                          *(char **)((char *)debug_menu_toggle_value_texts + flag_offset60(debug_menu60.bits & 0x20)));
-        print_debug_text(0x160, 0x9A, 0x8000C0C0, debug_menu_cuboids_draw_label);
-        print_debug_text(0x1CC, 0x9A, 0x80F0F0F0,
+        print_debug_text(352, 154, 0x8000C0C0, debug_menu_cuboids_draw_label);
+        print_debug_text(460, 154, 0x80F0F0F0,
                          *(char **)((char *)debug_menu_toggle_value_texts + flag_offset60(debug_menu60.bits & 0x40)));
-        print_debug_text(0x160, 0xA9, 0x8000C0C0, debug_menu_samples_draw_label);
-        print_debug_text(0x1CC, 0xA9, 0x80F0F0F0,
+        print_debug_text(352, 169, 0x8000C0C0, debug_menu_samples_draw_label);
+        print_debug_text(460, 169, 0x80F0F0F0,
                          *(char **)((char *)debug_menu_toggle_value_texts + flag_offset60(debug_menu60.bits & 0x80)));
-        print_debug_text(0x160, 0xB8, 0x8000C0C0, debug_menu_text_draw_label);
-        print_debug_text(0x1CC, 0xB8, 0x80F0F0F0,
+        print_debug_text(352, 184, 0x8000C0C0, debug_menu_text_draw_label);
+        print_debug_text(460, 184, 0x80F0F0F0,
                          *(char **)((char *)debug_menu_toggle_value_texts + flag_offset60(debug_menu60.bits & 0x100)));
         if (debug_menu60.group == 2) {
-            print_debug_text(0x155, (debug_menu60.item * 0xF) + 0x3E, 0x800000C0, debug_menu_selection_marker);
+            print_debug_text(341, (debug_menu60.item * 15) + 0x3E, 0x800000C0, debug_menu_selection_marker);
         }
-        print_debug_text(0xC, 0xA6, 0x8000C000, debug_menu_ammo_heading);
-        print_debug_text(0xC, 0xAC, 0x8000C000, debug_menu_section_heading_underline);
+        print_debug_text(12, 166, 0x8000C000, debug_menu_ammo_heading);
+        print_debug_text(12, 172, 0x8000C000, debug_menu_section_heading_underline);
         if (debug_menu60.group == 3) {
-            print_debug_text(9, (debug_menu60.item * 0xF) + 0xB8, 0x800000C0, debug_menu_selection_marker);
+            print_debug_text(9, (debug_menu60.item * 15) + 0xB8, 0x800000C0, debug_menu_selection_marker);
         }
-        print_debug_text(0x14, 0xBA, 0x8000C0C0, debug_menu_suck_cannon_label);
+        print_debug_text(20, 186, 0x8000C0C0, debug_menu_suck_cannon_label);
         weapon_order = (u8 *)screen_globals_base + 0x4C6;
         sprintf(buf, debug_menu_integer_format, (s32)weapon_order[0x9]);
-        print_debug_text(0x7A, 0xBA, 0x80406080, buf);
-        print_debug_text(0x14, 0xC9, 0x8000C0C0, debug_menu_morph_ray_label);
+        print_debug_text(122, 186, 0x80406080, buf);
+        print_debug_text(20, 201, 0x8000C0C0, debug_menu_morph_ray_label);
         sprintf(buf, debug_menu_integer_format, (s32)weapon_order[0x15]);
-        print_debug_text(0x7A, 0xC9, 0x80406080, buf);
-        print_debug_text(0x14, 0xD8, 0x8000C0C0, debug_menu_inflato_r_label);
+        print_debug_text(122, 201, 0x80406080, buf);
+        print_debug_text(20, 216, 0x8000C0C0, debug_menu_inflato_r_label);
         sprintf(buf, debug_menu_integer_format, (s32)weapon_order[0x19]);
-        print_debug_text(0x7A, 0xD8, 0x80406080, buf);
-        print_debug_text(0x14, 0xE7, 0x8000C0C0, debug_menu_ryno_label);
+        print_debug_text(122, 216, 0x80406080, buf);
+        print_debug_text(20, 231, 0x8000C0C0, debug_menu_ryno_label);
         ammo = (AmmoDisplay60 *)(menu_item_enabled_115 + 0x21);
         sprintf(buf, debug_menu_integer_format, ammo->ammo5C);
-        print_debug_text(0x8C, 0xE7, 0x80F0F0F0, buf);
-        print_debug_text(0x14, 0xF6, 0x8000C0C0, debug_menu_droids_label);
+        print_debug_text(140, 231, 0x80F0F0F0, buf);
+        print_debug_text(20, 246, 0x8000C0C0, debug_menu_droids_label);
         sprintf(buf, debug_menu_integer_format, ammo->ammo60);
-        print_debug_text(0x8C, 0xF6, 0x80F0F0F0, buf);
-        print_debug_text(0x14, 0x105, 0x8000C0C0, debug_menu_bomb_label);
+        print_debug_text(140, 246, 0x80F0F0F0, buf);
+        print_debug_text(20, 261, 0x8000C0C0, debug_menu_bomb_label);
         sprintf(buf, debug_menu_integer_format, ammo->ammo28);
-        print_debug_text(0x8C, 0x105, 0x80F0F0F0, buf);
+        print_debug_text(140, 261, 0x80F0F0F0, buf);
         sprintf(buf, debug_menu_integer_format, (s32)weapon_order[0xA]);
-        print_debug_text(0x7A, 0x105, 0x80406080, buf);
-        print_debug_text(0x14, 0x114, 0x8000C0C0, debug_menu_devastator_label);
+        print_debug_text(122, 261, 0x80406080, buf);
+        print_debug_text(20, 276, 0x8000C0C0, debug_menu_devastator_label);
         sprintf(buf, debug_menu_integer_format, ammo->ammo2C);
-        print_debug_text(0x8C, 0x114, 0x80F0F0F0, buf);
+        print_debug_text(140, 276, 0x80F0F0F0, buf);
         sprintf(buf, debug_menu_integer_format, (s32)weapon_order[0xB]);
-        print_debug_text(0x7A, 0x114, 0x80406080, buf);
-        print_debug_text(0x14, 0x123, 0x8000C0C0, debug_menu_visibomb_label);
+        print_debug_text(122, 276, 0x80406080, buf);
+        print_debug_text(20, 291, 0x8000C0C0, debug_menu_visibomb_label);
         sprintf(buf, debug_menu_integer_format, ammo->ammo34);
-        print_debug_text(0x8C, 0x123, 0x80F0F0F0, buf);
-        print_debug_text(0x14, 0x132, 0x8000C0C0, debug_menu_agents_label);
+        print_debug_text(140, 291, 0x80F0F0F0, buf);
+        print_debug_text(20, 306, 0x8000C0C0, debug_menu_agents_label);
         sprintf(buf, debug_menu_integer_format, ammo->ammo50);
-        print_debug_text(0x8C, 0x132, 0x80F0F0F0, buf);
+        print_debug_text(140, 306, 0x80F0F0F0, buf);
         sprintf(buf, debug_menu_integer_format, (s32)weapon_order[0x14]);
-        print_debug_text(0x7A, 0x132, 0x80406080, buf);
-        print_debug_text(0x14, 0x141, 0x8000C0C0, debug_menu_pyrocitor_label);
+        print_debug_text(122, 306, 0x80406080, buf);
+        print_debug_text(20, 321, 0x8000C0C0, debug_menu_pyrocitor_label);
         sprintf(buf, debug_menu_integer_format, ammo->ammo40);
-        print_debug_text(0x8C, 0x141, 0x80F0F0F0, buf);
+        print_debug_text(140, 321, 0x80F0F0F0, buf);
         sprintf(buf, debug_menu_integer_format, (s32)weapon_order[0x10]);
-        print_debug_text(0x7A, 0x141, 0x80406080, buf);
-        print_debug_text(0x14, 0x150, 0x8000C0C0, debug_menu_tesla_label);
+        print_debug_text(122, 321, 0x80406080, buf);
+        print_debug_text(20, 336, 0x8000C0C0, debug_menu_tesla_label);
         sprintf(buf, debug_menu_integer_format, ammo->ammo4C);
-        print_debug_text(0x8C, 0x150, 0x80F0F0F0, buf);
+        print_debug_text(140, 336, 0x80F0F0F0, buf);
         sprintf(buf, debug_menu_integer_format, (s32)weapon_order[0x13]);
-        print_debug_text(0x7A, 0x150, 0x80406080, buf);
-        print_debug_text(0x14, 0x15F, 0x8000C0C0, debug_menu_mine_glove_label);
+        print_debug_text(122, 336, 0x80406080, buf);
+        print_debug_text(20, 351, 0x8000C0C0, debug_menu_mine_glove_label);
         sprintf(buf, fmt = debug_menu_integer_format, ammo->ammo44);
-        print_debug_text(0x8C, 0x15F, 0x80F0F0F0, buf);
+        print_debug_text(140, 351, 0x80F0F0F0, buf);
         sprintf(buf, fmt, (s32)weapon_order[0x11]);
-        print_debug_text(0x7A, 0x15F, 0x80406080, buf);
-        print_debug_text(0x14, 0x16E, 0x8000C0C0, debug_menu_blaster_label);
+        print_debug_text(122, 351, 0x80406080, buf);
+        print_debug_text(20, 366, 0x8000C0C0, debug_menu_blaster_label);
         sprintf(buf, fmt, ammo->ammo3C);
-        print_debug_text(0x8C, 0x16E, 0x80F0F0F0, buf);
+        print_debug_text(140, 366, 0x80F0F0F0, buf);
         sprintf(buf, fmt, (s32)weapon_order[0xF]);
-        print_debug_text(0x7A, 0x16E, 0x80406080, buf);
-        print_debug_text(0x14, 0x17D, 0x8000C0C0, debug_menu_bolts_label);
+        print_debug_text(122, 366, 0x80406080, buf);
+        print_debug_text(20, 381, 0x8000C0C0, debug_menu_bolts_label);
         sprintf(buf, fmt, gBolts);
-        print_debug_text(0x8C, 0x17D, 0x80F0F0F0, buf);
-        print_debug_text(0xBC, 0x100, 0x8000C000, debug_menu_fog_heading);
-        print_debug_text(0xBC, 0x106, 0x8000C000, debug_menu_fog_heading_underline);
+        print_debug_text(140, 381, 0x80F0F0F0, buf);
+        print_debug_text(188, 0x100, 0x8000C000, debug_menu_fog_heading);
+        print_debug_text(188, 262, 0x8000C000, debug_menu_fog_heading_underline);
         if (debug_menu60.group == 4) {
-            print_debug_text(0xB9, (debug_menu60.item * 0xF) + 0x112, 0x800000C0, debug_menu_selection_marker);
+            print_debug_text(185, (debug_menu60.item * 15) + 0x112, 0x800000C0, debug_menu_selection_marker);
         }
-        print_debug_text(0xC4, 0x114, 0x8000C0C0, debug_menu_fog_near_distance_label);
+        print_debug_text(196, 276, 0x8000C0C0, debug_menu_fog_near_distance_label);
         sprintf(buf, debug_menu_fog_float_format, func_00120778(level_fog_near_distance * 0.0009765625f));
-        print_debug_text(0x11C, 0x114, 0x80F0F0F0, buf);
-        print_debug_text(0xC4, 0x123, 0x8000C0C0, debug_menu_fog_near_intensity_label);
+        print_debug_text(284, 276, 0x80F0F0F0, buf);
+        print_debug_text(196, 291, 0x8000C0C0, debug_menu_fog_near_intensity_label);
         sprintf(buf, debug_menu_fog_float_format, func_00120778(100.0f - (level_fog_near_intensity / 2.55f)));
-        print_debug_text(0x11C, 0x123, 0x80F0F0F0, buf);
-        print_debug_text(0xC4, 0x132, 0x8000C0C0, debug_menu_fog_far_distance_label);
+        print_debug_text(284, 291, 0x80F0F0F0, buf);
+        print_debug_text(196, 306, 0x8000C0C0, debug_menu_fog_far_distance_label);
         sprintf(buf, debug_menu_fog_float_format, func_00120778(level_fog_far_distance * 0.0009765625f));
-        print_debug_text(0x11C, 0x132, 0x80F0F0F0, buf);
-        print_debug_text(0xC4, 0x141, 0x8000C0C0, debug_menu_fog_far_intensity_label);
+        print_debug_text(284, 306, 0x80F0F0F0, buf);
+        print_debug_text(196, 321, 0x8000C0C0, debug_menu_fog_far_intensity_label);
         sprintf(buf, debug_menu_fog_float_format, func_00120778(100.0f - (level_fog_far_intensity / 2.55f)));
-        print_debug_text(0x11C, 0x141, 0x80F0F0F0, buf);
-        print_debug_text(0xC4, 0x150, 0x8000C0C0, debug_menu_fog_red_label);
+        print_debug_text(284, 321, 0x80F0F0F0, buf);
+        print_debug_text(196, 336, 0x8000C0C0, debug_menu_fog_red_label);
         sprintf(buf, fmt, (s32)level_fog_color_red[0]);
-        print_debug_text(0x11C, 0x150, 0x80F0F0F0, buf);
-        print_debug_text(0xC4, 0x15F, 0x8000C0C0, debug_menu_fog_green_label);
+        print_debug_text(284, 336, 0x80F0F0F0, buf);
+        print_debug_text(196, 351, 0x8000C0C0, debug_menu_fog_green_label);
         sprintf(buf, fmt, (s32)level_fog_color_green[0]);
-        print_debug_text(0x11C, 0x15F, 0x80F0F0F0, buf);
-        print_debug_text(0xC4, 0x16E, 0x8000C0C0, debug_menu_fog_blue_label);
+        print_debug_text(284, 351, 0x80F0F0F0, buf);
+        print_debug_text(196, 366, 0x8000C0C0, debug_menu_fog_blue_label);
         sprintf(buf, fmt, (s32)level_fog_color_blue[0]);
-        print_debug_text(0x11C, 0x16E, 0x80F0F0F0, buf);
-        print_debug_text(0x160, 0x100, 0x8000C000, debug_menu_misc_heading);
-        print_debug_text(0x160, 0x106, 0x8000C000, debug_menu_section_heading_underline);
+        print_debug_text(284, 366, 0x80F0F0F0, buf);
+        print_debug_text(352, 0x100, 0x8000C000, debug_menu_misc_heading);
+        print_debug_text(352, 262, 0x8000C000, debug_menu_section_heading_underline);
         if (debug_menu60.group == 5) {
-            print_debug_text(0x15D, (debug_menu60.item * 0xF) + 0x112, 0x800000C0, debug_menu_selection_marker);
+            print_debug_text(349, (debug_menu60.item * 15) + 0x112, 0x800000C0, debug_menu_selection_marker);
         }
-        print_debug_text(0x168, 0x114, 0x8000C0C0, debug_menu_battle_camera_label);
-        print_debug_text(0x1CA, 0x114, 0x80F0F0F0, debug_menu_toggle_value_texts[(debug_menu60.fF0 != 0) ? 0 : 1]);
-        print_debug_text(0x168, 0x123, 0x8000C0C0, debug_menu_actuator_label);
-        print_debug_text(0x1CA, 0x123, 0x80F0F0F0, debug_menu_toggle_value_texts[debug_menu60.actuator_enabled]);
-        print_debug_text(0x168, 0x132, 0x8000C0C0, debug_menu_sample_capture_label);
+        print_debug_text(360, 276, 0x8000C0C0, debug_menu_battle_camera_label);
+        print_debug_text(458, 276, 0x80F0F0F0, debug_menu_toggle_value_texts[(debug_menu60.fF0 != 0) ? 0 : 1]);
+        print_debug_text(360, 291, 0x8000C0C0, debug_menu_actuator_label);
+        print_debug_text(458, 291, 0x80F0F0F0, debug_menu_toggle_value_texts[debug_menu60.actuator_enabled]);
+        print_debug_text(360, 306, 0x8000C0C0, debug_menu_sample_capture_label);
         buf[1] = 0;
         buf[0] = debug_menu60.point_timer;
-        print_debug_text(0x1CA, 0x132, 0x80F0F0F0, buf);
-        print_debug_text(0x168, 0x141, 0x8000C0C0, debug_menu_start_capture_label);
+        print_debug_text(458, 306, 0x80F0F0F0, buf);
+        print_debug_text(360, 321, 0x8000C0C0, debug_menu_start_capture_label);
         buf[1] = 0;
         buf[0] = debug_menu60.saved_timer;
-        print_debug_text(0x1CA, 0x141, 0x80F0F0F0, buf);
+        print_debug_text(458, 321, 0x80F0F0F0, buf);
         flush_debug_text_queue();
         while (debug_text_flush_wait_flag & 1) {
         }
@@ -1453,7 +1453,7 @@ void draw_timed_text_line(int x, int y, int mode, unsigned char *p, float scale,
             r = x + (off >> 1);
             break;
     }
-    draw_stretchable_ui_frame(l - 0x20, y - 0xE, r - l + 0x40, 0x1C, truncate_float_to_s32_r(scale * 112.0f));
+    draw_stretchable_ui_frame(l - 0x20, y - 0xE, r - l + 0x40, 28, truncate_float_to_s32_r(scale * 112.0f));
     disable_font_color_codes();
     c = (int)(alpha * 128.0f) << 24;
     d = c + 0xE0E0E0;
@@ -1504,9 +1504,9 @@ void draw_timed_text(void *rv, int t) {
     again:
         while (*p != 0) {
             if (*p == 1) {
-                *d++ = 0x20;
-                *d++ = 0x2D;
-                *d++ = 0x20;
+                *d++ = 32;
+                *d++ = 45;
+                *d++ = 32;
                 while (*p == 1)
                     p++;
                 if (*p != 0)
@@ -1531,7 +1531,7 @@ void draw_timed_text(void *rv, int t) {
                 *d = 0;
                 ((LabelFn)draw_timed_text_line)(*(short *)(r + 4), y, *(short *)(r + 0xC), f21, f20,
                                                 (unsigned char *)buf);
-                y += 0x1A;
+                y += 26;
                 d = buf;
                 while (*p == 1)
                     p++;

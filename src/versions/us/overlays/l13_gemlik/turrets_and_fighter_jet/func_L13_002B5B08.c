@@ -1,5 +1,5 @@
 char *spawn_blarg_turret_child(char *parent) {
-    Moby *m = (Moby *)CreateMoby(0x24);
+    Moby *m = (Moby *)CreateMoby(36);
     if (m) {
         struct TurretChildVars *d = (struct TurretChildVars *)m->pvars;
         d->parent = parent;

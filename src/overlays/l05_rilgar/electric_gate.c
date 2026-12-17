@@ -2,6 +2,7 @@
    matched. Starts at 0x0030EB68 (was vendor_0030EB68.c). */
 #include "common.h"
 #include "callees.h"
+#include "enums/text_id.h"
 #include "include_asm.h"
 #include "structs/hero.h"
 #include "structs/moby.h"
@@ -62,7 +63,7 @@ struct FogZoneVars {
     u8 in_red; /* 0x23 */
     u8 in_green; /* 0x24 */
     u8 in_blue; /* 0x25 */
-    u8 pad_26[0x2];
+    u8 pad_26[2];
     s32 volume_out; /* 0x28: volume that restores the outside fog (and caps the hero) */
     s32 volume_in; /* 0x2C: volume that sets the inside fog */
     s32 tint_a; /* 0x30: tint colour at one side of the gate */
@@ -81,7 +82,7 @@ struct SlideLowerVars {
 
 /* Drain cover: tilts and wobbles under the hero. */
 struct DrainCoverVars {
-    u8 pad_00[0x90];
+    u8 pad_00[144];
     f32 tilt_x_vel; /* 0x90 */
     f32 tilt_y_vel; /* 0x94 */
     f32 wobble_x; /* 0x98 */
@@ -92,20 +93,20 @@ struct DrainCoverVars {
 
 /* Flying piece of a broken grating (classes 0x3D4 and 0x3D5). */
 struct GratingPieceVars {
-    u8 pad_00[0xC];
+    u8 pad_00[12];
     s32 unk_0C; /* 0x0C: set to 0x200 */
 };
 
 /* Marker ring: index of the path whose points it fills. */
 struct MarkerRingVars {
-    u8 pad_00[0x68];
+    u8 pad_00[104];
     s32 path; /* 0x68 */
 };
 
 /* Taxi pickup (class with five stops): blends to the route start, follows the path, blends to the stop. */
 struct TaxiVars {
-    u8 pad_00[0x20];
-    u8 entity_matrix[0x40]; /* 0x20: update_entity_matrix block */
+    u8 pad_00[32];
+    u8 entity_matrix[64]; /* 0x20: update_entity_matrix block */
     Vec4A blend_pos; /* 0x60: position at the blend end */
     Vec4A blend_rot; /* 0x70: rotation at the blend end */
     s32 stop[5]; /* 0x80: cuboid index of each stop */
@@ -119,7 +120,7 @@ struct TaxiVars {
     s32 mission_b; /* 0xBC */
     f32 blend; /* 0xC0: 0..1 */
     f32 blend_vel; /* 0xC4 */
-    u8 pad_C8[0xC];
+    u8 pad_C8[12];
     f32 path_speed; /* 0xD4 */
     f32 path_accel; /* 0xD8 */
 };
@@ -128,8 +129,8 @@ typedef struct {
     float x;
     float y;
     int pad;
-    char n[0x14];
-    char rest[0x1170];
+    char n[20];
+    char rest[4464];
 } Ent;
 extern Ent l05_water_grids[];
 
@@ -208,7 +209,7 @@ void electric_gate_update(char *m) {
                     base = hero_globals_base + 0x1D;
                     o = *(char **)(base + idx * 0x70 + 0x88);
                     if (o != 0) {
-                        if (*(short *)(o + 0xA6) == 0x346) {
+                        if (*(short *)(o + 0xA6) == 838) {
                             if (o != m) {
                                 if (*(unsigned char *)(o + 0x20) == state) {
                                     d = fast_vec_dist(pos, tab);
@@ -268,7 +269,7 @@ typedef struct {
 /* Fills ten 0x90-byte entries from the float tables, then runs the id list at a[0x21] against them. */
 void draw_electric_gate_beams(char *a) {
     Quad arr[2][5];
-    char tmp[0x40];
+    char tmp[64];
     int tex, i, j, k, n, nx, nj, r1, r2, off;
     float ang, t;
     unsigned short *p;
@@ -324,7 +325,7 @@ void draw_electric_gate_beams(char *a) {
         off = (*p & 0x7FFF) << 8;
         base = (char *)(off + (int)moby_pool_4f60_r);
         nxt = p + 1;
-        if (*(short *)(base + 0xA6) == 0x346 && *(unsigned char *)(base + 0x20) == 1) {
+        if (*(short *)(base + 0xA6) == 838 && *(unsigned char *)(base + 0x20) == 1) {
             copy_matrix_rotation(tmp, base + 0xC0);
             qcopy(tmp + 0x30, (char *)(off + (int)moby_pool_4f60_r) + 0x10);
             *(float *)(tmp + 0x3C) = 1.0f;
@@ -375,9 +376,9 @@ void fog_zone_update(Moby *m) {
                 d->out_near_intensity = f2;
                 d->out_far_intensity = f3;
             }
-            d->in_red = 0x49;
-            d->in_green = 0x53;
-            d->in_blue = 0xC;
+            d->in_red = 73;
+            d->in_green = 83;
+            d->in_blue = 12;
             d->in_far = 33792.0f;
             d->in_near_intensity = 255.0f;
             *(int *)&d->in_near = 0;
@@ -516,17 +517,17 @@ void triggered_slide_update(Moby *moby) {
     }
 }
 typedef struct {
-    char pad00[0x10];
+    char pad00[16];
     float pos[4];
-    char pad20[0x10];
+    char pad20[16];
     unsigned char f30;
     unsigned char f31;
     short f32;
     unsigned short flags;
 } Lid_0030FCC0;
 typedef struct {
-    char pad00[0x20];
-    char f20[0x40];
+    char pad00[32];
+    char f20[64];
     float vel[4];
     float home[4];
     float f80;
@@ -597,7 +598,7 @@ void drain_cover_update(Moby *moby) {
     } else if (voice_is_playing(moby, d->sound) != 0) {
         h = d->sound;
         if (h != -1) {
-            e = hero_globals_base + 0x1D + h * 0x70;
+            e = hero_globals_base + 0x1D + h * 112;
             if (*(Moby **)(e + 0x88) == moby && *(unsigned char *)(e + 0x74) != 0) {
                 Sound_StopSlot(h);
             }
@@ -607,8 +608,8 @@ void drain_cover_update(Moby *moby) {
     switch (moby->state) {
         case 0:
             moby->state = 1;
-            d->timer = scale_ticks(0x78);
-            d->sound = 0xFF;
+            d->timer = scale_ticks(120);
+            d->sound = 255;
             qcopy(d->home, &moby->pos);
             d->f98 = random_angle_radians();
             d->f9C = random_angle_radians();
@@ -654,7 +655,7 @@ void drain_cover_update(Moby *moby) {
                         FastVecAdd(v60, &moby->pos, v60);
                         v60[2] = random_float_between(moby->pos.z - 0.25f, moby->pos.z + 0.5f);
                         v40[3] = v50[3] = random_float_between(0.5f, 1.0f);
-                        PartType02Spawn(v60, v40, v50, a, b, r, g, bl, 0x30);
+                        PartType02Spawn(v60, v40, v50, a, b, r, g, bl, 48);
                     }
                 }
             }
@@ -701,7 +702,7 @@ void drain_cover_update(Moby *moby) {
             if (moby->pos.z < d->home[2]) {
                 Moby_PlaySound_i(1, 0, moby);
                 moby->state = 1;
-                d->timer = scale_ticks(0x78);
+                d->timer = scale_ticks(120);
                 qcopy(&moby->pos, d->home);
                 d->f98 = random_angle_radians();
                 d->f9C = random_angle_radians();
@@ -723,7 +724,7 @@ void drain_cover_update(Moby *moby) {
     FastVecSub(v30, &moby->pos, v10);
     update_entity_matrix(d->f20, v30, v20, &moby->rot);
     if (d->lid == 0) {
-        d->lid = CreateMoby_r(0x388);
+        d->lid = CreateMoby_r(904);
         if (d->lid != 0) {
             d->lid->f30 = 0;
             d->lid->flags |= 1;
@@ -851,14 +852,14 @@ void pipe_mounted_grating_update(struct Moby *moby) {
     float speed;
     int j, spin;
     if (MobyGetHitMessage(moby, 0xB30000, 0) != 0) {
-        piece = CreateMoby(0x3D4);
+        piece = CreateMoby(980);
         if (piece != 0) {
             struct GratingPieceVars *vars;
             piece->spawn_frame = moby->spawn_frame;
             piece->visible = 1;
             vars = (struct GratingPieceVars *)piece->pvars;
-            piece->draw_dist = 0x40;
-            piece->update_dist = 0x40;
+            piece->draw_dist = 64;
+            piece->update_dist = 64;
             qcopy(&piece->pos, &moby->pos);
             qcopy(&piece->rot, &moby->rot);
             speed = random_float_between(5.0f, 12.0f);
@@ -873,7 +874,7 @@ void pipe_mounted_grating_update(struct Moby *moby) {
             int i;
             for (i = 0; i < 6; i++) {
                 angle = FastAddRots(angle, 1.0471976f);
-                piece = CreateMoby(0x3D5);
+                piece = CreateMoby(981);
                 if (piece != 0) {
                     struct GratingPieceVars *vars = (struct GratingPieceVars *)piece->pvars;
                     *(u128_10A90 *)spin_vel = 0;
@@ -900,9 +901,9 @@ void pipe_mounted_grating_update(struct Moby *moby) {
                                         0.0f);
                     }
                     piece->spawn_frame = moby->spawn_frame;
-                    piece->draw_dist = 0x40;
+                    piece->draw_dist = 64;
                     piece->visible = 1;
-                    piece->update_dist = 0x40;
+                    piece->update_dist = 64;
                     qcopy(&piece->pos, &moby->pos);
                     qcopy(&piece->rot, &moby->rot);
                     speed = random_float_between(0.0f, 24.0f);
@@ -971,7 +972,7 @@ void rising_gate_update(struct Moby *m) {
                 ApproachWithVelocity_v(d->topZ, (triggered_gate_rise_accel)*g_frame_time_sq,
                                        (triggered_gate_rise_decel)*g_frame_time_sq,
                                        (triggered_gate_rise_max_speed)*g_frame_time, &m->pos.z, &d->riseSpeed);
-                if (m->oclass == 0x355 && absolute_float(m->pos.z - d->topZ) < 3.0f &&
+                if (m->oclass == 853 && absolute_float(m->pos.z - d->topZ) < 3.0f &&
                     3.0f < absolute_float(d->topZ - m->pos.z + d->riseSpeed))
                     Moby_PlaySound(0, 0, m);
             }
@@ -982,7 +983,7 @@ void rising_gate_update(struct Moby *m) {
                                        (triggered_gate_swing_max_speed) * 0.017453292f * g_frame_time);
                 if (m->rot.y == 0.0f)
                     m->state = 3;
-            } else if (d->swingTimer == 1 && m->oclass == 0x354) {
+            } else if (d->swingTimer == 1 && m->oclass == 852) {
                 Moby_PlaySound(0, 0, m);
             }
             break;
@@ -1043,7 +1044,7 @@ void triggered_spray_emitter_update(struct Moby *m) {
     }
     switch (state = m->state) {
         case 0:
-            if (saved_mission_state_r[(*(int *)&D_0015EE84_165B8)][m->mission] != 0xFF) {
+            if (saved_mission_state_r[(*(int *)&D_0015EE84_165B8)][m->mission] != 255) {
                 m->state = 1;
             } else {
                 m->state = 3;
@@ -1058,19 +1059,19 @@ void triggered_spray_emitter_update(struct Moby *m) {
             d->age++;
             if (fast_vec_dist(&m->pos, rilgar_camera_pos_r) < 64.0f) {
                 struct Moby *o;
-                if (*d->voice >= 0 && (o = ((VoicePoolRow *)(voice_pool_r + *d->voice * 0x70))->owner) != 0 &&
-                    o->oclass == 0x357) {
+                if (*d->voice >= 0 && (o = ((VoicePoolRow *)(voice_pool_r + *d->voice * 112))->owner) != 0 &&
+                    o->oclass == 855) {
                     if (o != m && (o->state != state || fast_vec_dist(&m->pos, rilgar_camera_pos_r) <
                                                             fast_vec_dist(&o->pos, rilgar_camera_pos_r))) {
                         vec_scale_to_length(v, &m->rot_row0, 2.5f);
-                        FastVecAdd(&((VoicePoolRow *)(voice_pool_r + *d->voice * 0x70))->position, v, &m->pos);
-                        ((VoicePoolRow *)(voice_pool_r + *d->voice * 0x70))->owner = m;
+                        FastVecAdd(&((VoicePoolRow *)(voice_pool_r + *d->voice * 112))->position, v, &m->pos);
+                        ((VoicePoolRow *)(voice_pool_r + *d->voice * 112))->owner = m;
                     }
                 } else {
-                    *d->voice = Moby_PlaySound_r(0, 0xD, m);
+                    *d->voice = Moby_PlaySound_r(0, 13, m);
                     if (*d->voice >= 0) {
                         vec_scale_to_length(v, &m->rot_row0, 2.5f);
-                        FastVecAdd(&((VoicePoolRow *)(voice_pool_r + *d->voice * 0x70))->position, v, &m->pos);
+                        FastVecAdd(&((VoicePoolRow *)(voice_pool_r + *d->voice * 112))->position, v, &m->pos);
                     }
                 }
             }
@@ -1137,8 +1138,8 @@ typedef u32 u128 __attribute__((mode(TI), aligned(16)));
 
 extern s32 truncate_float_to_s32(f32);
 typedef struct {
-    u8 pad0[0x20];
-    char rider[0x40]; /* 0x20: carried-object state for FUN_L00_00260738 */
+    u8 pad0[32];
+    char rider[64]; /* 0x20: carried-object state for FUN_L00_00260738 */
     f32 top; /* 0x60 */
     f32 bottom; /* 0x64 */
     s32 marker; /* 0x68: marker ring in D_L05_001B0930 and camera id, -1: none */
@@ -1152,22 +1153,22 @@ typedef struct {
     f32 speed; /* 0x88 */
 } LiftVars;
 typedef struct {
-    u8 pad0[0x70];
+    u8 pad0[112];
     Vec4f rot; /* 0x70: z: yaw at the top */
 } LiftPose;
 typedef struct {
     u32 handle;
     u8 state;
-    u8 pad5[0x13];
+    u8 pad5[19];
     struct Moby *owner; /* 0x18 */
-    u8 pad1C[0x54];
+    u8 pad1C[84];
 } LiftVoice;
 typedef struct {
-    u8 header[0x70];
+    u8 header[112];
     LiftVoice voices[30];
 } LiftVoicePool;
 typedef struct {
-    u8 header[0x70];
+    u8 header[112];
     LiftVoice voice;
 } LiftVoiceWindow;
 extern LiftVoicePool voice_pool;
@@ -1291,10 +1292,10 @@ void elevator_with_button_update(struct Moby *moby) {
             }
             vars->phase = FastAddRots(vars->phase, g_frame_time * 6.2831855f);
             level = truncate_float_to_s32((FastSin(vars->phase) * 4.0f - 3.0f) * 128.0f);
-            if (level > 0x80) {
-                level = 0x80;
-            } else if (level < 0x20) {
-                level = 0x20;
+            if (level > 128) {
+                level = 128;
+            } else if (level < 32) {
+                level = 32;
             }
             moby->glow_color = 0x80000000 | (level << 16) | (level << 8) | level;
             if (g_hero.ground_moby == moby && g_hero.air_frames.s == 0 &&
@@ -1312,10 +1313,10 @@ void elevator_with_button_update(struct Moby *moby) {
         case 5:
             vars->phase = FastAddRots(vars->phase, g_frame_time * 6.2831855f);
             level = truncate_float_to_s32((FastSin(vars->phase) * 4.0f - 3.0f) * 128.0f);
-            if (level > 0x80) {
-                level = 0x80;
-            } else if (level < 0x20) {
-                level = 0x20;
+            if (level > 128) {
+                level = 128;
+            } else if (level < 32) {
+                level = 32;
             }
             moby->glow_color = 0x80000000 | (level << 16) | (level << 8) | level;
             if (g_hero.ground_moby == moby && g_hero.air_frames.s == 0 &&
@@ -1413,10 +1414,10 @@ void ocean_rilgar_update(char *moby) {
         case OCEAN_RILGAR_INITIALIZE:
             prepare_scaled_table_with_byte_128(rilgar_ocean_grid_r, 1.0f);
             ((Moby *)moby)->state = 1;
-            ((Moby *)moby)->update_dist = 0xFF;
+            ((Moby *)moby)->update_dist = 255;
             break;
         case OCEAN_RILGAR_UPDATE_BOBBING:
-            if (g_hero.state.control_mode == 0x16) {
+            if (g_hero.state.control_mode == 22) {
                 rilgar_ocean_grid_r[2] =
                     FastSin((float)(*(int *)&rilgar_frame_count % 360) * 0.017444444f - 3.14f) * 0.25f + 61.5f;
             } else {
@@ -1437,7 +1438,7 @@ struct ElectricGateData {
     Vec4 saved_pos; /* 0x00: moby position saved at setup (qcopy); the target it returns to */
     Vec4 unk10; /* 0x10: passed to attach_manipulator */
     Vec4 unk20; /* 0x20: passed to build_axis_rotation_quaternion */
-    u8 pad_30[0x20]; /* 0x30 */
+    u8 pad_30[32]; /* 0x30 */
     s32 unk50; /* 0x50: nonzero flips the offset direction */
     s32 unk54; /* 0x54: nonzero starts the move to the offset position */
     s32 unk58; /* 0x58: moby pool index; byte 0xBC of its 256-byte record is the trigger */
@@ -1562,15 +1563,15 @@ extern float g_frame_scale_sq MACRO_ADDR;
 extern int g_breast_growth_count SDATA(g_breast_growth_count);
 
 typedef struct TrailEffect {
-    char pad0[0x64];
+    char pad0[100];
     float pulse;
     char pad68[8];
     float width;
-    char pad74[0xC];
+    char pad74[12];
 } TrailEffect;
 
 typedef struct TrailFields {
-    char pad0[0x140];
+    char pad0[320];
     TrailEffect trail;
 } TrailFields;
 
@@ -1579,7 +1580,7 @@ void update_hoverboard_girl_boobs_animation(char *moby, int data_addr) {
     char *t = (char *)data_addr;
     int i;
     for (i = 0; i < 2; i++) {
-        TrailFields *e = (TrailFields *)(t + i * 0x80);
+        TrailFields *e = (TrailFields *)(t + i * 128);
         if (g_breast_growth_count != 0) {
             float value = g_breast_growth_count * 0.15f + 1.0f;
             int frame;
@@ -1596,9 +1597,9 @@ void update_hoverboard_girl_boobs_animation(char *moby, int data_addr) {
     }
 }
 typedef struct {
-    char pad0[0x44];
+    char pad0[68];
     short n;
-    char pad1[0x132];
+    char pad1[306];
     char *m[1];
 } G;
 extern unsigned char gCheats[] MACRO_ADDR;
@@ -1637,7 +1638,7 @@ typedef union {
 } HGVec;
 typedef struct {
     unsigned char attached_flags[2];
-    unsigned char pad02[0x5E];
+    unsigned char pad02[94];
     float target_rotation[3];
     unsigned char pad6C[4];
     float target_scale;
@@ -1650,9 +1651,9 @@ typedef struct {
     short previous_dialogue_state;
     unsigned char pad06[2];
     unsigned char race_return_pending;
-    unsigned char pad09[0x17];
+    unsigned char pad09[23];
     const char *dialogue_name;
-    unsigned char pad24[0x12];
+    unsigned char pad24[18];
     short dialogue_state;
     int dialogue_state_frame;
     unsigned char pad3C[4];
@@ -1665,9 +1666,9 @@ typedef struct {
     int breast_growth_count_gp;
 } HGState;
 typedef struct {
-    unsigned char pad00[0x10C];
+    unsigned char pad00[268];
     int first_gate;
-    unsigned char pad110[0xC];
+    unsigned char pad110[12];
     int second_gate;
 } HGGates;
 typedef struct {
@@ -1756,7 +1757,7 @@ void hoverboard_girl_update(Moby *moby) {
             initialize_moby_grounding_r(moby);
             break;
         case 1:
-            if ((*(Hero *)&g_hero.rot_matrix[0]).state.current != 0x1D) {
+            if ((*(Hero *)&g_hero.rot_matrix[0]).state.current != 29) {
                 if (update_npc_dialogue(moby, state) != 0) {
                     begin_dialogue_camera_transition_fn(2.0f, moby);
                     moby->state = 3;
@@ -1813,10 +1814,10 @@ void hoverboard_girl_update(Moby *moby) {
                 moby->state = 1;
                 if (state->previous_dialogue_state == 4) {
                     (*(unsigned char *)(special_items_base + 0x13B)) = 1;
-                    queue_dialogue_message_fn(0x1395, scale_frame_count(300));
+                    queue_dialogue_message_fn(TEXT_WON_ZOOMERATOR, scale_frame_count(300));
                     if (menu_item_enabled_115[0xA] != 0) {
                         func_0022EE28_x(1, 0, 0);
-                        queue_dialogue_message_fn(0x53DB, -1);
+                        queue_dialogue_message_fn(TEXT_GOT_SKILL_POINT, -1);
                     }
                     func_0020BFC8_x(0, -1);
                 }
@@ -1961,26 +1962,26 @@ enum QwarksBouncerState { QWARKS_BOUNCER_INITIALIZE = 0, QWARKS_BOUNCER_UPDATE_D
 
 /* One pose block of the bouncer data: body at 0x40, head at 0xC0. */
 typedef struct QwarksBouncerPose {
-    u8 pad_00[0x64];
+    u8 pad_00[100];
     f32 pitch; /* 0x64 */
     f32 yaw; /* 0x68 */
-    u8 pad_6C[0x4];
+    u8 pad_6C[4];
     f32 height; /* 0x70 (body only; 2.75 when the cheat flag is set) */
-    u8 pad_74[0xC];
+    u8 pad_74[12];
 } QwarksBouncerPose;
 
 /* The bouncer's per-moby data block, Moby.pvars (0x140+ used). */
 typedef struct QwarksBouncerData {
-    u8 pad_00[0x4];
+    u8 pad_00[4];
     s16 sub; /* 0x04 dialogue sub-state */
-    u8 pad_06[0x6];
+    u8 pad_06[6];
     f32 fC; /* 0x0C */
-    u8 pad_10[0x10];
+    u8 pad_10[16];
     void *ptr20; /* 0x20 */
-    u8 pad_24[0x1C];
+    u8 pad_24[28];
     QwarksBouncerPose body; /* 0x40 */
     QwarksBouncerPose head; /* 0xC0 */
-    u8 pad_140[0x4];
+    u8 pad_140[4];
     s32 idle_timer; /* 0x144 */
     s32 moving_timer; /* 0x148 */
     s32 target_timer; /* 0x14C */
@@ -1991,9 +1992,9 @@ typedef struct QwarksBouncerData {
 
 pl = player - 0x80 in this function. */
 typedef struct QwarksWatchPlayer {
-    u8 pad_00[0x80];
+    u8 pad_00[128];
     f32 position[4]; /* 0x80 */
-    u8 pad_90[0x40];
+    u8 pad_90[64];
     f32 aim[4]; /* 0xD0 */
 } QwarksWatchPlayer;
 
@@ -2113,30 +2114,30 @@ void qwarks_bouncer_update(char *m) {
 extern char shady_salesman_dialogue_name[];
 
 typedef struct ShadySalesmanNpc {
-    u8 pad_00[0x4];
+    u8 pad_00[4];
     u16 sub; /* 0x04: dialogue sub-state; 3 or 4 ends the talk */
-    u8 pad_06[0x1A];
+    u8 pad_06[26];
     void *ptr20; /* 0x20 */
-    u8 pad_24[0x1C];
-    u8 body[0x64]; /* 0x40: body joint record, passed to update_joint_animation_fn */
+    u8 pad_24[28];
+    u8 body[100]; /* 0x40: body joint record, passed to update_joint_animation_fn */
     f32 pitch; /* 0xA4 */
     f32 yaw; /* 0xA8 */
-    u8 pad_AC[0x4];
+    u8 pad_AC[4];
     f32 height; /* 0xB0 */
-    u8 pad_B4[0xC];
-    u8 head[0x64]; /* 0xC0: head joint record */
-    u8 pad_124[0x4];
+    u8 pad_B4[12];
+    u8 head[100]; /* 0xC0: head joint record */
+    u8 pad_124[4];
     f32 head_yaw; /* 0x128 */
-    u8 pad_12C[0x14];
+    u8 pad_12C[20];
     f32 target[4]; /* 0x140: point the salesman looks at */
-    u8 pad_150[0x4];
+    u8 pad_150[4];
     s32 idle_timer; /* 0x154 */
     s32 moving_timer; /* 0x158 */
     s32 target_timer; /* 0x15C */
 } ShadySalesmanNpc;
 
 typedef struct ShadyWatchPlayer {
-    u8 pad_00[0xD0];
+    u8 pad_00[208];
     f32 aim[4]; /* 0xD0 */
 } ShadyWatchPlayer;
 
@@ -2158,7 +2159,7 @@ void shady_salesman_update(char *m) {
     if (moby->visible != 0) {
         if (fast_vec_dist(&moby->pos, rilgar_camera_pos) < 40.0f) {
             set_ground_height_band(m);
-            moby->shadow_range = 0x20;
+            moby->shadow_range = 32;
         }
     }
     switch (moby->state) {
@@ -2177,8 +2178,8 @@ void shady_salesman_update(char *m) {
             if (Npc_TryStartDialog(m, npc_data))
                 begin_dialogue_camera_transition(2.0f, m);
             if (npc_data->sub >= 3 && npc_data->sub <= 4) {
-                grant_inventory_item(0x17, 1);
-                queue_dialogue_message(0x1396, -1);
+                grant_inventory_item(23, 1);
+                queue_dialogue_message(TEXT_BOUGHT_RYNO, -1);
                 memcard_Save(0, -1);
                 DeleteMoby(m);
                 return;
@@ -2267,7 +2268,7 @@ void hero_clip_volume_outputs_update(char *m) {
         case 0:
             ((Moby *)m)->state = 1;
             ((Moby *)m)->flags |= 1;
-            ((Moby *)m)->update_dist = 0xFF;
+            ((Moby *)m)->update_dist = 255;
             *(int *)&((Moby *)m)->collision = 0;
             break;
         case 1:
@@ -2329,9 +2330,9 @@ extern void SamplePathAt_r(float, int *, int, void *, float *, int) __asm__("fun
 extern int Moby_PlaySound_i(int, int, void *) __asm__("func_0022ED80");
 
 typedef struct {
-    char pad00[0x30];
+    char pad00[48];
     float position[4];
-    char pad40[0x30];
+    char pad40[48];
     float direction[4];
 } L05PickupPose;
 extern L05PickupPose *l05_cuboids MACRO_ADDR;
@@ -2454,7 +2455,7 @@ void PickupL05_Update(char *moby) {
         case TAXI_WAIT_FOR_ACTIVATION:
             t = saved_mission_state;
             k = g_current_level_index * 16;
-            if (t[taxi_data->mission_a + k] == 0xFF || t[taxi_data->mission_b + k] == 0xFF) {
+            if (t[taxi_data->mission_a + k] == 255 || t[taxi_data->mission_b + k] == 255) {
                 struct MobyClass *model = ((struct Moby *)moby)->pclass;
                 unsigned short flags = ((struct Moby *)moby)->flags;
                 int value = model->collision;
@@ -2477,7 +2478,7 @@ void PickupL05_Update(char *moby) {
     } else if (voice_is_playing(moby, taxi_data->voice) != 0) {
         voice_slot_index = taxi_data->voice;
         if (voice_slot_index != -1) {
-            voice_slot = hero_globals_base + 0x1D + voice_slot_index * 0x70;
+            voice_slot = hero_globals_base + 0x1D + voice_slot_index * 112;
             if (*(char **)(voice_slot + 0x88) == moby && *(unsigned char *)(voice_slot + 0x74) != 0) {
                 Sound_StopSlot(voice_slot_index);
             }
@@ -2503,8 +2504,8 @@ void PickNearestTargetSlot(char *moby) {
     }
     switch (data->start_stop) {
         case 2:
-            if (saved_mission_state[g_current_level_index][data->mission_a] == 0xFF ||
-                saved_mission_state[g_current_level_index][data->mission_b] == 0xFF) {
+            if (saved_mission_state[g_current_level_index][data->mission_a] == 255 ||
+                saved_mission_state[g_current_level_index][data->mission_b] == 255) {
                 int v = *(int *)(*(char **)&((Moby *)moby)->pclass + 0x10);
                 ((Moby *)moby)->visible = 1;
                 *(int *)&((Moby *)moby)->collision = v;
@@ -2553,7 +2554,7 @@ void select_taxi_route(char *moby) {
             d->end_stop = 0;
             break;
         case 2:
-            if (saved_mission_state[g_current_level_index][d->mission_a] != 0xFF) {
+            if (saved_mission_state[g_current_level_index][d->mission_a] != 255) {
                 d->path = l05_paths[d->route[2]];
                 d->end_stop = 3;
             } else {
@@ -2717,19 +2718,19 @@ void ChallengeUpdate(unsigned char *moby) {
     int *data = (int *)((struct Moby *)moby)->pvars;
     int value, elapsed, limit;
     char *pp;
-    ((struct Moby *)moby)->update_dist = 0xff;
+    ((struct Moby *)moby)->update_dist = 255;
 
     if (is_point_inside_clip_volume(D_0013F3D0, data[20])) {
-        if (*(int *)(D_0013F3D0 + 0x200c) == 0x12 && data[26]++ > scale_game_frames(0x168)) {
+        if (*(int *)(D_0013F3D0 + 0x200c) == 18 && data[26]++ > scale_game_frames(360)) {
             if ((unsigned int)(D_00141B8C & (1 << D_L05_0015ED84)) < 1)
                 FUN_L00_00203908(0x3f0, 0x44);
-        } else if (D_001413DC == 0x11 || menu_item_enabled_1) {
+        } else if (D_001413DC == 17 || menu_item_enabled_1) {
             D_00141B88 = 0xffff;
         }
     }
     if (is_point_inside_clip_volume(D_0013F3D0, data[16])) {
         elapsed = scale_game_frames(D_L05_0015EEA4) - D_00141892 * 600;
-        limit = (int)((float)scale_game_frames(0xe10) * 60.0f);
+        limit = (int)((float)scale_game_frames(3600) * 60.0f);
         if (limit < elapsed && (unsigned int)(D_00141BAC & (1 << D_L05_0015ED84)) < 1)
             FUN_L00_00203908(0x7dd, 0x48);
     }
@@ -2775,11 +2776,11 @@ void ChallengeUpdate(unsigned char *moby) {
                 D_00141A8C = D_00141A8C | (1 << D_L05_0015ED84) | 0x80000000;
             }
         }
-        if (D_001413DC == 0x13)
+        if (D_001413DC == 19)
             D_00141A88 = -1;
     }
     if (D_00141A98 < 2) {
-        if (saved_mission_state[D_L05_0015ED84][data[8]] == 0xff) {
+        if (saved_mission_state[D_L05_0015ED84][data[8]] == 255) {
             if (D_00141A90 < 0xffff)
                 D_00141A90 = D_00141A90 + 1;
             value = scale_game_frames(D_L05_0015EEA4) / 600;
@@ -2804,7 +2805,7 @@ void ChallengeUpdate(unsigned char *moby) {
             }
         }
     }
-    if (D_0013D388 && D_00141A78 == 0 && D_001413DC == 0x16)
+    if (D_0013D388 && D_00141A78 == 0 && D_001413DC == 22)
         FUN_L00_00203908(0x1389, 0x22);
     if (D_00141C58 == 0) {
         if (hero.state.current == HERO_STATE_PACK_JUMP && (is_point_inside_clip_volume(&hero.motion.pos, data[13]) ||
@@ -2829,8 +2830,8 @@ void ChallengeUpdate(unsigned char *moby) {
         D_0013D464 >= 20)
         FUN_L00_00203908(20000, 0x4a);
     value = data[21];
-    if (value != -1 && saved_mission_state[D_L05_0015ED84][data[22]] == 0xff &&
-        saved_mission_state[D_L05_0015ED84][data[8]] == 0xff &&
+    if (value != -1 && saved_mission_state[D_L05_0015ED84][data[22]] == 255 &&
+        saved_mission_state[D_L05_0015ED84][data[8]] == 255 &&
         (frame_number < 5 || (D_0013F64C && (((struct Moby *)D_0013F64C)->oclass == MOBY_CLASS_TAXI_998 ||
                                              ((struct Moby *)D_0013F64C)->oclass == MOBY_CLASS_FLOOR_BUTTON)))) {
         FUN_L00_002d5830((void *)(D_L05_0015FFD8 + value * 256));
@@ -2852,7 +2853,7 @@ void Moby1550Update(unsigned char *m) {
     G *g;
     switch (s) {
         case 0:
-            m[0x30] = 0xFF;
+            m[0x30] = 255;
             m[0x20] = 1;
             break;
         case 1:

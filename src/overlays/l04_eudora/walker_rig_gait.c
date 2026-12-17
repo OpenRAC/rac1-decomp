@@ -42,9 +42,9 @@ void initialize_leg_rig_angle_defaults(void *unused, char *arg) {
 typedef struct {
     unsigned char unk0;
     unsigned char attached;
-    unsigned char pad2[0xE];
+    unsigned char pad2[14];
     float rot[4];
-    unsigned char pad20[0x20];
+    unsigned char pad20[32];
 } LegRigManip_p;
 typedef struct {
     unsigned char joint;
@@ -59,7 +59,7 @@ typedef struct {
     float upper_turn_speed;
     float angle_min;
     float angle_max;
-    unsigned char pad24[0xC];
+    unsigned char pad24[12];
     LegRigManip_p manip_a;
     LegRigManip_p manip_b;
 } LegRigLeg_p;
@@ -74,14 +74,14 @@ typedef struct {
     float rate;
     float start;
     float len;
-    unsigned char pad14[0xC];
+    unsigned char pad14[12];
     LegRigPhase_p phase[2];
 } LegRigAnim_p;
 typedef struct {
     float pts[6][4];
-    unsigned char pad60[0x10];
+    unsigned char pad60[16];
     LegRigAnim_p *anims[13];
-    unsigned char padA4[0xC];
+    unsigned char padA4[12];
     unsigned char unkB0;
     unsigned char unkB1;
     unsigned char unkB2;
@@ -148,7 +148,7 @@ void initialize_leg_rig(struct Moby *moby, LegRig_p *rig) {
     joints[5] = rig->jointB5;
     transform_scaled_vertex_batch(moby, 6, joints, rig);
     for (k = 0; k < 2; k++) {
-        char *p = (char *)rig + k * 0xB0;
+        char *p = (char *)rig + k * 176;
         build_moby_bone_transform(moby, ((unsigned char *)p)[0xF0], matrix[0]);
         *(int *)(p + 0x104) = 0;
         *(int *)(p + 0xFC) = 0;
@@ -169,7 +169,7 @@ void initialize_leg_rig(struct Moby *moby, LegRig_p *rig) {
     rig->unkE4 = 0;
     rig->unkEC = 0;
     rig->mode = 5;
-    STUB_printf(rig_size_message, 0x250);
+    STUB_printf(rig_size_message, 592);
 }
 
 // Finds the entry of arg1's 13-pointer table whose first word equals arg0's byte at 0x52, then calls on it or returns
@@ -190,23 +190,23 @@ int rig_pick_mode(char *arg0, char *arg1, float t) {
 
 typedef struct {
     Vec4f pts[6]; /* 0x00: probe points */
-    char pad60[0x2C];
+    char pad60[44];
     float *f8C; /* 0x8C */
-    char pad90[0x26];
+    char pad90[38];
     unsigned char mask; /* 0xB6 */
     unsigned char kind; /* 0xB7 */
     float tilt; /* 0xB8 */
-    char padBC[0x1C];
+    char padBC[28];
     float vel; /* 0xD8 */
     float accel; /* 0xDC */
-    char padE0[0x4];
+    char padE0[4];
     float ground; /* 0xE4 */
-    char padE8[0x6];
+    char padE8[6];
     unsigned short flags; /* 0xEE */
 } Steer;
 
 typedef struct {
-    char pad00[0x40];
+    char pad00[64];
     Vec4f v40; /* 0x40 */
 } StTab;
 
@@ -281,7 +281,7 @@ int update_leg_rig_height_and_tilt(Moby *m, Steer *a) {
         if (0.785398f < absolute_float(a->tilt)) {
             ret = 2;
         }
-        if (a->kind == 0xD && 0.0f < a->ground && (a->mask & 0xF) == 0) {
+        if (a->kind == 13 && 0.0f < a->ground && (a->mask & 0xF) == 0) {
             t = -fast_atan2(a->f8C[1], a->ground - m->pos.z);
             if (absolute_float(t) < 0.5235988f) {
                 pinned = 1;
@@ -318,9 +318,9 @@ int update_leg_rig_height_and_tilt(Moby *m, Steer *a) {
 typedef struct {
     /* 0x00 */ u8 unk0;
     /* 0x01 */ u8 attached;
-    /* 0x02 */ u8 pad2[0xE];
+    /* 0x02 */ u8 pad2[14];
     /* 0x10 */ f32 rot[4]; /* quaternion, turned by FUN_L04_00292d48 */
-    /* 0x20 */ u8 pad20[0x20];
+    /* 0x20 */ u8 pad20[32];
 } LegRigManip_93F08;
 typedef struct {
     /* 0x00 */ u8 joint;
@@ -335,7 +335,7 @@ typedef struct {
     /* 0x18 */ f32 upper_turn_speed;
     /* 0x1C */ f32 angle_min; /* set by FUN_L04_00292370 */
     /* 0x20 */ f32 angle_max;
-    /* 0x24 */ u8 pad24[0xC];
+    /* 0x24 */ u8 pad24[12];
     /* 0x30 */ LegRigManip_93F08 manip_a;
     /* 0x70 */ LegRigManip_93F08 manip_b;
 } LegRigLeg_93F08;
@@ -350,14 +350,14 @@ typedef struct {
     /* 0x08 */ f32 rate; /* unk4 / FUN_001f96b0(len * 2) */
     /* 0x0C */ f32 start; /* FUN_L04_002418b0(class slot, id) */
     /* 0x10 */ f32 len; /* FUN_L04_00241910(class slot, id) - start */
-    /* 0x14 */ u8 pad14[0xC];
+    /* 0x14 */ u8 pad14[12];
     /* 0x20 */ LegRigPhase_93F08 phase[2];
 } LegRigAnim_93F08;
 typedef struct {
     /* 0x000 */ f32 pts[6][4]; /* joint positions from FUN_0020cd48 */
-    /* 0x060 */ u8 pad60[0x10];
+    /* 0x060 */ u8 pad60[16];
     /* 0x070 */ LegRigAnim_93F08 *anims[13];
-    /* 0x0A4 */ u8 padA4[0xC];
+    /* 0x0A4 */ u8 padA4[12];
     /* 0x0B0 */ u8 unkB0;
     /* 0x0B1 */ u8 unkB1;
     /* 0x0B2 */ u8 unkB2;
@@ -478,7 +478,7 @@ int leg_walker_update(Moby *m, char *s, float speed, float ang, float accel) {
     char **pp;
     float *f;
 
-    if (m->seq != 0xFF) {
+    if (m->seq != 255) {
         t = compute_interpolated_record_value((struct Moby *)m);
     } else {
         t = IntToFloat(m->prev_frame) + animation_start(m->class_slot, m->prev_seq);
@@ -515,7 +515,7 @@ int leg_walker_update(Moby *m, char *s, float speed, float ang, float accel) {
         for (i = 0; i < 6; i++) {
             if (mask & bit) {
                 cnt = cnt + one;
-                FastVecAdd(v80, v80, s + i * 0x10);
+                FastVecAdd(v80, v80, s + i * 16);
                 FastVecSub(v80, v80, &v20[i * 4]);
             }
             bit <<= 1;
@@ -527,7 +527,7 @@ int leg_walker_update(Moby *m, char *s, float speed, float ang, float accel) {
         v80[2] = 0.0f;
     }
     for (i = 0; i < 6; i++) {
-        FastVecAdd(s + i * 0x10, &v20[i * 4], v80);
+        FastVecAdd(s + i * 16, &v20[i * 4], v80);
     }
     FastVecAdd(&m->pos, &m->pos, v80);
 
@@ -579,7 +579,7 @@ int leg_walker_update(Moby *m, char *s, float speed, float ang, float accel) {
     ((int *)buf)[5] = *(unsigned char *)(s + 0xB5);
     transform_scaled_vertex_batch((struct Moby *)m, 6, (int *)buf, s);
 
-    if (*(unsigned char *)(s + 0xB7) == 0x12 && m->seq == **(int **)(s + 0xA0)) {
+    if (*(unsigned char *)(s + 0xB7) == 18 && m->seq == **(int **)(s + 0xA0)) {
         return res;
     }
     m->anim_speed = 1.0f;
@@ -605,7 +605,7 @@ int leg_walker_update(Moby *m, char *s, float speed, float ang, float accel) {
 typedef struct {
     /* 0x00 */ u8 unk0;
     /* 0x01 */ u8 attached;
-    /* 0x02 */ u8 pad2[0x3E];
+    /* 0x02 */ u8 pad2[62];
 } LegRigManip;
 typedef struct {
     /* 0x00 */ u8 joint;
@@ -620,7 +620,7 @@ typedef struct {
     /* 0x18 */ u8 pad18[4];
     /* 0x1C */ f32 angle_min; /* set by FUN_L04_00292370 */
     /* 0x20 */ f32 angle_max;
-    /* 0x24 */ u8 pad24[0xC];
+    /* 0x24 */ u8 pad24[12];
     /* 0x30 */ LegRigManip manip_a;
     /* 0x70 */ LegRigManip manip_b;
 } LegRigLeg;
@@ -635,14 +635,14 @@ typedef struct {
     /* 0x08 */ f32 rate; /* unk4 / FUN_001f96b0(len * 2) */
     /* 0x0C */ f32 start; /* FUN_L04_002418b0(class slot, id) */
     /* 0x10 */ f32 len; /* FUN_L04_00241910(class slot, id) - start */
-    /* 0x14 */ u8 pad14[0xC];
+    /* 0x14 */ u8 pad14[12];
     /* 0x20 */ LegRigPhase phase[2];
 } LegRigAnim;
 typedef struct {
     /* 0x000 */ f32 pts[6][4]; /* joint positions from FUN_0020cd48 */
-    /* 0x060 */ u8 pad60[0x10];
+    /* 0x060 */ u8 pad60[16];
     /* 0x070 */ LegRigAnim *anims[13];
-    /* 0x0A4 */ u8 padA4[0xC];
+    /* 0x0A4 */ u8 padA4[12];
     /* 0x0B0 */ u8 unkB0;
     /* 0x0B1 */ u8 unkB1;
     /* 0x0B2 */ u8 unkB2;
@@ -698,7 +698,7 @@ void reset_leg_rig_from_animation(struct Moby *m, LegRig *rig) {
         if (rig->legs[i].manip_a.attached == 0)
             AttachManipulator(m, rig->legs[i].slot_a, &rig->legs[i].manip_a);
     }
-    if (m->seq != 0xFF) {
+    if (m->seq != 255) {
         t = compute_interpolated_record_value(m);
     } else {
         t = IntToFloat(m->prev_frame);

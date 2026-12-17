@@ -20,7 +20,7 @@ void fleet_camera_box_watcher_update(char *moby) {
     switch (st) {
         case 0:
             if (is_point_inside_clip_volume(hero_globals_base + 0xE9D, *(int *)(d + 0x60))) {
-                if (*(int *)(hero_globals_base + 0x2EA9) == 0x11) {
+                if (*(int *)(hero_globals_base + 0x2EA9) == 17) {
                     *(int *)(d + 0x6C) = 1;
                 }
             }
@@ -28,7 +28,7 @@ void fleet_camera_box_watcher_update(char *moby) {
         case 1: {
             char *h = hero_globals_base + 0xE1D;
             int v = *(int *)(h + 0x2084);
-            if (v == 0x76 || v == 0x32) {
+            if (v == 118 || v == 50) {
                 *(int *)(d + 0x6C) = 0;
             } else if (is_point_inside_clip_volume(h + 0x80, *(int *)(d + 0x64)) ||
                        is_point_inside_clip_volume(h + 0x80, *(int *)(d + 0x68))) {
@@ -47,7 +47,7 @@ void fleet_camera_box_watcher_update(char *moby) {
             char *mb;
             sk = gSkillPoints;
             mb = fleet_mobys + (*(int *)(d + 0x70) << 8);
-            if ((*(short *)(mb + 0xA6) == 0x2C || *(short *)(mb + 0xA6) == 0x566) && *(signed char *)(mb + 0x20) >= 0 &&
+            if ((*(short *)(mb + 0xA6) == 44 || *(short *)(mb + 0xA6) == 1382) && *(signed char *)(mb + 0x20) >= 0 &&
                 !is_point_inside_clip_volume(mb + 0x10, *(int *)(d + 0x78))) {
                 *(int *)(d + 0x74) += 1;
             }
@@ -68,7 +68,7 @@ void fleet_camera_box_watcher_update(char *moby) {
 
     switch (*(unsigned char *)(moby + 0x20)) {
         case 0:
-            *(unsigned char *)(moby + 0x30) = 0xFF;
+            *(unsigned char *)(moby + 0x30) = 255;
             *(int *)(d + 0x38) = scale_ticks(600);
             *(unsigned char *)(d + 0x4C) = 0;
             if (*(int *)(d + 0x44) == -1 || *(int *)(d + 0x40) == -1 || *(int *)(d + 0x3C) == -1 ||
@@ -105,11 +105,11 @@ void fleet_camera_box_watcher_update(char *moby) {
                 m = fleet_mobys + (idx << 8);
                 if (m == 0)
                     goto skip1;
-                if (*(short *)(m + 0xA6) != 0x4E)
+                if (*(short *)(m + 0xA6) != 78)
                     goto skip1;
-                if (*(unsigned char *)(m + 0x20) == 0xFE)
+                if (*(unsigned char *)(m + 0x20) == 254)
                     goto skip1;
-                if (*(unsigned char *)(m + 0x20) == 0xFD)
+                if (*(unsigned char *)(m + 0x20) == 253)
                     goto skip1;
                 if (*(unsigned char *)(m + 0x20) == 3)
                     goto skip1;
@@ -118,9 +118,9 @@ void fleet_camera_box_watcher_update(char *moby) {
                 ((unsigned int)*(int *)(hero_globals_base + 0x2EA9) < 2 || *(int *)(hero_globals_base + 0x2EA9) == 9) &&
                 fleet_help_request_gate_state[0] == 0 && fleet_help_request_gate_state[9] == -1 &&
                 gHaveHologuise != 0) {
-                *(int *)(d + 0x38) = scale_ticks(0x708);
+                *(int *)(d + 0x38) = scale_ticks(1800);
                 if (*(int *)(help_stats_base + 0x739) >= 0) {
-                    help_request(0x3A9A, 0x7D);
+                    help_request(0x3A9A, 125);
                 }
                 *(int *)(d + 0x30) = tgt;
                 *(int *)(d + 0xC) = 0;
@@ -132,7 +132,7 @@ void fleet_camera_box_watcher_update(char *moby) {
                 int w = *(int *)(help_stats_base + 0x761);
                 mask = 1 << g_current_level_index;
                 if (!(w & mask)) {
-                    help_request(0x3A9D, 0x82);
+                    help_request(0x3A9D, 130);
                 }
             }
             tgt = -1;
@@ -148,32 +148,32 @@ void fleet_camera_box_watcher_update(char *moby) {
                     break;
                 }
             }
-            if (!found || (*(int *)(d + 0x2C) += 1, *(int *)(hero_globals_base + 0x2EA1) == 0x35)) {
+            if (!found || (*(int *)(d + 0x2C) += 1, *(int *)(hero_globals_base + 0x2EA1) == 53)) {
                 *(int *)(d + 0x2C) = 0;
                 *(int *)(d + 0x30) = -1;
             }
-            if (scale_ticks(0xE10) < *(int *)(d + 0x2C) && tgt != -1 && hero_is_in_special_state() &&
+            if (scale_ticks(3600) < *(int *)(d + 0x2C) && tgt != -1 && hero_is_in_special_state() &&
                 fleet_help_request_gate_state[0] == 0 && fleet_help_request_gate_state[9] == -1 &&
                 gHaveHeliPack[2] != 0) {
-                help_request(0x4E2E, 0x78);
+                help_request(0x4E2E, 120);
                 *(int *)(d + 0x30) = tgt;
                 *(int *)(d + 0x2C) = 0;
             }
-            if (*(int *)(d + 0x58) != 0xFF &&
-                (help_stats_base + 0xAA35)[*(int *)(d + 0x58) + (g_current_level_index << 4)] == 0xFF) {
+            if (*(int *)(d + 0x58) != 255 &&
+                (help_stats_base + 0xAA35)[*(int *)(d + 0x58) + (g_current_level_index << 4)] == 255) {
                 *(unsigned char *)(d + 0x4C) = 1;
             }
             if (*(unsigned char *)(d + 0x4C) == 0 &&
                 is_point_inside_clip_volume(hero_globals_base + 0xE9D, *(int *)(d + 0x3C))) {
                 clear_active_help_record();
                 if (*(int *)(help_stats_base + 0x7A9) >= 0) {
-                    help_request(0x4268, 0x8B);
+                    help_request(0x4268, 139);
                 }
                 if (fleet_help_request_gate_state[0] != 0 || fleet_help_request_gate_state[9] != -1) {
                     *(int *)(d + 0x50) = 0;
                     *(unsigned char *)(moby + 0x20) = 2;
-                    *(int *)(d + 0x5C) = scale_ticks(0xB4);
-                    HeroL17_SetMoveState(0x72, 0);
+                    *(int *)(d + 0x5C) = scale_ticks(180);
+                    HeroL17_SetMoveState(114, 0);
                 }
             }
             break;
@@ -188,7 +188,7 @@ void fleet_camera_box_watcher_update(char *moby) {
                 *(float *)(fleet_camera_points + ((*(int *)(d + 0x44) << 7) + 0x34)) - *(float *)(cam + 0x144));
             if (FastDiffRots(*(float *)(cam + 0x158), f) < 0.034906585f) {
                 *(unsigned char *)(moby + 0x20) = 3;
-                *(int *)(d + 0x5C) = scale_ticks(0x3C);
+                *(int *)(d + 0x5C) = scale_ticks(60);
             }
             break;
         }

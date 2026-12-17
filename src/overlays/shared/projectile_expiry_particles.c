@@ -14,7 +14,7 @@ extern unsigned char *umbris_part_type51_textures;
 
 // Spawns a short-lived particle at a position with a given velocity.
 unsigned char *spawn_projectile_expiry_particle(char *pos, char *vec) {
-    unsigned char *p = create_part(0x33);
+    unsigned char *p = create_part(51);
     if (p != 0) {
         char *b = (unsigned char *)((struct PartBase *)p)->data;
         char *a = (unsigned char *)&((struct PartBase *)p)->pos;
@@ -22,11 +22,11 @@ unsigned char *spawn_projectile_expiry_particle(char *pos, char *vec) {
         qcopy(b, vec);
         ((struct PartBase *)p)->color = 0x5E806040;
         ((struct PartBase *)p)->unk_09 = truncate_float_to_s32_r(4.0f) + 0x40;
-        ((struct PartBase *)p)->blend = 0x48;
+        ((struct PartBase *)p)->blend = 72;
         ((struct PartBase *)p)->unk_01 = 0;
         ((struct PartBase *)p)->spin = 0;
         ((struct PartBase *)p)->texture = *umbris_part_type51_textures;
-        ((struct PartBase *)p)->timer = 0x78;
+        ((struct PartBase *)p)->timer = 120;
         ((struct PartBase *)p)->size = 6300.0f;
     }
     return p;
@@ -41,11 +41,11 @@ extern float debris_far_point[];
 unsigned char *spawn_moby_point_offset_particle(void *m, short index, float amount, float factor) {
     float v[4];
     float t[4];
-    unsigned char *p = create_part(0x3d);
+    unsigned char *p = create_part(61);
     if (p != 0) {
         unsigned char *q = (unsigned char *)((struct PartBase *)p)->data;
         *(void **)q = m;
-        ((struct PartBase *)p)->timer = scale_ticks(0x50);
+        ((struct PartBase *)p)->timer = scale_ticks(80);
         *(float *)(q + 4) = 0.0f;
         *(float *)(q + 8) = random_float_between(*(float *)(q + 4), 1.0f);
         {
@@ -58,7 +58,7 @@ unsigned char *spawn_moby_point_offset_particle(void *m, short index, float amou
         /* FAKEMATCH: volatile: store order unk_09, blend, unk_01, size (10/376 bytes differ without it). */
         *(volatile unsigned char *)&((struct PartBase *)p)->unk_09 = truncate_float_to_s32(4.0f) + 0x40;
         /* FAKEMATCH: volatile: store order unk_09, blend, unk_01, size (4/376 bytes differ without it). */
-        *(volatile unsigned char *)&((struct PartBase *)p)->blend = 0x48;
+        *(volatile unsigned char *)&((struct PartBase *)p)->blend = 72;
         /* FAKEMATCH: volatile: store order unk_09, blend, unk_01, size (6/376 bytes differ without it). */
         *(volatile unsigned char *)&((struct PartBase *)p)->unk_01 = 0;
         /* FAKEMATCH: volatile: store order unk_09, blend, unk_01, size (6/376 bytes differ without it). */

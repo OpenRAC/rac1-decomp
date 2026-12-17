@@ -7,7 +7,7 @@ void ocean_pokitaru_update(Moby *moby) {
 
     if (moby->state == 0) {
         moby->state = 1;
-        moby->update_dist = 0xFF;
+        moby->update_dist = 255;
         for (k = 0; k < 2; k++) {
             wave_offset_r[k].u = 0.0f;
             wave_offset_r[k].v = 0.0f;

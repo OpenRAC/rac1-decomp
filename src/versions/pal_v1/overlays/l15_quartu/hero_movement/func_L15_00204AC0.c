@@ -3,7 +3,7 @@ void Hero_UpdateAimFlags(void) {
     int c = g->ground_sound_class;
     int s = g->ground_type;
     int t;
-    FastMemZero16(&g->ground_type, 0x10);
+    FastMemZero16(&g->ground_type, 16);
     g->ground_sound_class = c;
     g->ground_type = -1;
     g->wading = 0;
@@ -15,13 +15,13 @@ void Hero_UpdateAimFlags(void) {
             g->on_magnet_ground = 1;
             if (g->vehicle_mode == 0) {
                 struct Moby *m = (struct Moby *)(*(char **)&g->items[1].moby);
-                if (m != 0 && m->oclass == 0xAD) {
+                if (m != 0 && m->oclass == 173) {
                     g->unk308 = 1;
                 }
             }
         }
     }
-    if (s == 0xE) {
+    if (s == 14) {
         struct Hero *p = &g_hero;
         p->base_condition = 1;
         p->water_depth = 0.2f;
@@ -45,14 +45,14 @@ void Hero_UpdateAimFlags(void) {
         struct Hero *p = &g_hero;
         if (p->state.current != HERO_STATE_HEIGHT_OR_TIMEOUT_RESPAWN_WAIT) {
             if (coll_sphere(p->capsule_radius + 0.03f, &p->motion.body_center, 2, 0) != 0) {
-                if (CollType() == 0xB) {
+                if (CollType() == 11) {
                     HeroQuartu_TrySetMoveState(HERO_STATE_HEIGHT_OR_TIMEOUT_RESPAWN_WAIT, 1);
                     return;
                 }
             }
         }
     }
-    if (s == 0xB) {
+    if (s == 11) {
         struct Hero *p = &g_hero;
         p->selector_11 = 1;
     }
@@ -68,7 +68,7 @@ void Hero_UpdateAimFlags(void) {
         struct Hero *p = &g_hero;
         p->unk12EE = 1;
     }
-    if (s == 0xC) {
+    if (s == 12) {
         struct Hero *p = &g_hero;
         p->on_slip_ground = 1;
     }
@@ -76,7 +76,7 @@ void Hero_UpdateAimFlags(void) {
         struct Hero *p = &g_hero;
         if (p->selector_4 != 0 && p->grounded_frames != 0) {
             t = p->state.control_mode;
-            if (t != 0x10 && t != 0x14 && t != 7) {
+            if (t != 16 && t != 20 && t != 7) {
                 HeroQuartu_TrySetMoveState(HERO_STATE_VOICE_SLOT_CLEANUP_IDLE_EXIT, 1);
                 return;
             }
@@ -86,7 +86,7 @@ void Hero_UpdateAimFlags(void) {
         struct Hero *p = &g_hero;
         if (p->selector_3 != 0) {
             t = p->state.current;
-            if (t != 0x68 && t != 0x7B) {
+            if (t != 104 && t != 123) {
                 if (absolute_float(p->sink_surface_z - (p->motion.pos.f[2] + 0.25f)) < 1.0f) {
                     if (0.0f < p->sink_surface_z - p->motion.pos.f[2]) {
                         if (p->state.current != HERO_STATE_JUMP_FROM_RESPAWN_WAIT || p->past_jump_apex != 0) {

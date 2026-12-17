@@ -5,13 +5,13 @@
 extern char voice_pool[];
 
 typedef struct {
-    char pad0[0x75];
+    char pad0[117];
     unsigned char flags;
 } Level13SoundEffectTarget;
 
 /* Enable a sound effect and copy its 16-byte parameter vector. */
 int set_voice_position(int index, const void *vector) {
-    int offset = index * 0x70;
+    int offset = index * 112;
     char *base = voice_pool;
     char *vector_base = base + 0xA0;
     Level13SoundEffectTarget *effect = (Level13SoundEffectTarget *)(base + offset);

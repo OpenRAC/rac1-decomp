@@ -41,16 +41,16 @@ s32 DrawMapScreen(MenuScreen *screen) {
         }
         if ((g_controller_state_r.pressed_unmasked & 0x20) && level_map_selection_r.level != 0) {
             menu_system_r4.unkF0 = (MenuPage *)map_menu_page;
-            menu_system_r4.unkF4 = 0xB;
+            menu_system_r4.unkF4 = 11;
             menu_system_r4.close_request = 3;
             menu_system_r4.unkE4 = level_map_selection_r.level;
-            Moby_PlaySound_r3(0, 0x11, screen->moby);
+            Moby_PlaySound_r3(0, 17, screen->moby);
             return 0;
         }
         idx = find_id_in_terminated_table(level_map_selection_r.level);
         if (idx >= 0) {
             if (g_controller_state_r.pressed_unmasked & 8) {
-                if (idx < 0x13) {
+                if (idx < 19) {
                     t = menu_level_indices_r[idx + 1];
                     if (t != 0) {
                         level_map_selection_r.level = t;
@@ -64,7 +64,7 @@ s32 DrawMapScreen(MenuScreen *screen) {
             }
         }
         if (level_map_selection_r.level != prev) {
-            Moby_PlaySound_r3(1, 0x11, screen->moby);
+            Moby_PlaySound_r3(1, 17, screen->moby);
             update_mission_list_r();
         }
     }

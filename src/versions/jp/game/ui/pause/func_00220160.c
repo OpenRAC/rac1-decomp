@@ -1,5 +1,5 @@
 int draw_selected_item_ammo(char *arg0) {
-    char text[0x50];
+    char text[80];
     short box[10];
     char *p = *(char **)(current_menu_page + 0x40);
     int id = *(short *)(*(int *)(p + 0x3C) * 10 + *(char **)(p + 0x48) + 6);
@@ -10,7 +10,7 @@ int draw_selected_item_ammo(char *arg0) {
         return 0;
     }
     have = weapon_ammo_counts[id];
-    rec = vendor_item_prices + id * 0x18;
+    rec = vendor_item_prices + id * 24;
     total = *(unsigned short *)(rec + 0xE);
     VU1_addGSregister(0x42, 0x44);
     VU1_addGSregister(0x47, 0xB);
@@ -31,7 +31,7 @@ int draw_selected_item_ammo(char *arg0) {
     }
     SetupGifPaging(0);
     pack_image_descriptor(box, arg0);
-    box[8] = 0x10;
+    box[8] = 16;
     box[9] = 3;
     font_print_window_regular(box, 0x80FFA888L, text, -1);
     DoGifPaging();

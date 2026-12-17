@@ -43,7 +43,7 @@ extern int disc_table[];
    disc_table. The nop after `jal sce_cd_sync_s` in the poll loop is
    ps2eeas's short-loop padding (tools/ps2eeas_nops.py). */
 int load_disc_sectors_into_global_buffer(void) {
-    char buf[0x3000];
+    char buf[12288];
     StreamHdr hdr;
     unsigned int i;
 
@@ -75,7 +75,7 @@ extern int pad_globals_base[];
    does. */
 int read_file_entry_with_retry(int arg0) {
     int *entry;
-    char buf[0x2800];
+    char buf[10240];
     StreamHdr hdr;
     unsigned int i;
 

@@ -42,7 +42,7 @@ void update_cutscene_playback(void) {
         continue_audio_stream_if_ready();
     }
     done = cs->f34 >= cs->h40;
-    if (cs->f34 >= scale_ticks(0x12) && gFadeLvl_r == 0.0f) {
+    if (cs->f34 >= scale_ticks(18) && gFadeLvl_r == 0.0f) {
 
         if (((challenge_mode) || D_0015EF20 || decode_mode || g_current_level_index <= 0) &&
             (g_controller_state_r.buttons.w.pressed & 0x800)) {
@@ -54,7 +54,7 @@ void update_cutscene_playback(void) {
     if (done) {
         finish_cutscene();
     } else {
-        lim = pal_mode ? 0x50 : 0x60;
+        lim = pal_mode ? 80 : 96;
         if (cutscene_state_r.f38 >= lim) {
             update_audio_stream_until_idle(1);
             cutscene_state_r.f3C++;
@@ -76,7 +76,7 @@ void update_cutscene_playback(void) {
             FastVecScale(a, &keys[m->frame], 1.0f - m->anim_time);
             FastVecScale(b, &keys[m->prev_frame], m->anim_time);
             FastVecAdd(&m->pos, a, b);
-            m->unk71 = 0xFF;
+            m->unk71 = 255;
             moby_build_matrix(m);
             if (m->shadow_range) {
                 update_moby_shadow_range(m);
@@ -84,7 +84,7 @@ void update_cutscene_playback(void) {
             if (m->oclass == MOBY_CLASS_RATCHET) {
                 HeroAttachManipulators(m);
             }
-            if (m->oclass == 10 || m->oclass == MOBY_CLASS_GIANT_CLANK || m->oclass == 0x555) {
+            if (m->oclass == 10 || m->oclass == MOBY_CLASS_GIANT_CLANK || m->oclass == 1365) {
                 update_moby_pulsing_glow_effects(m);
             }
         }

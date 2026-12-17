@@ -31,16 +31,16 @@ void initialize_level_runtime(void) {
     init_mem_slots();
     gs_texture_allocation_cursor = gs_texture_allocation_base;
     gs_texture_allocation_start = gs_texture_allocation_base;
-    fill_transfer_words(D_00194180, 0x87654321, 0x10);
+    fill_transfer_words(D_00194180, 0x87654321, 16);
     fill_transfer_words(resident_class_slot_by_id_r, -1, 0x800);
-    fill_transfer_words(resident_class_material_maps, -1, 0xE00);
-    fill_transfer_words(D_001B6180, 0, 0xE0);
+    fill_transfer_words(resident_class_material_maps, -1, 3584);
+    fill_transfer_words(D_001B6180, 0, 224);
     init_view_context();
     update_view_context();
     vu1_init_chain();
     submit_audio_stream_io_request(D_001941C0_q.buffer + 0x400000, disc_table_r.unk13B8.sector,
                                    disc_table_r.unk13B8.size);
-    fade_to_black(scale_game_frames(0xC));
+    fade_to_black(scale_game_frames(12));
     sceCdSync(0);
     FlushCache(0);
     archive_size = func_0020B618(D_001941C0_q.buffer + 0x400000, D_001941C0_q.buffer);
@@ -91,12 +91,12 @@ void initialize_level_runtime(void) {
     clear_blocks_16(point_lights, 0x100);
     clear_blocks_16(point_light_data, 0x180);
     clear_blocks_16(dir_lights, 0x400);
-    copy_blocks_16_forward(dir_lights, D_001D9740, 0x40);
+    copy_blocks_16_forward(dir_lights, D_001D9740, 64);
     D_0015FF18 = allocation_cursor;
     fill_transfer_words(allocation_cursor, 0, 0x4000);
     allocation_cursor += 0x4000;
     moby_instance_end_r = D_0015FF18;
-    D_0015FF18[0x20] = 0xFF;
+    D_0015FF18[0x20] = 255;
     moby_vars = allocation_cursor;
     allocation_cursor += 0x2000;
     D_001600AC = allocation_cursor;
@@ -106,7 +106,7 @@ void initialize_level_runtime(void) {
     D_001600B8 = 0;
     clear_blocks_16(D_001CD780, 0x200);
     reset_draw_globals();
-    occl_fog_count = 0x1F4;
+    occl_fog_count = 500;
     part_clip_dist = 0x1F4000;
     scene_variant = (rand() >> 16) & 3;
     level_render_state_r.scene_state = 0;
@@ -118,9 +118,9 @@ void initialize_level_runtime(void) {
         level_render_state_r.scene_mode = 4;
         level_render_state_r.scene_state = 2;
     }
-    fill_transfer_words(&D_0018CB20, 0, 0x1C0);
-    fill_transfer_words(D_00186310, 0, 0x40);
-    fill_transfer_words(D_00186350, 0, 0x40);
+    fill_transfer_words(&D_0018CB20, 0, 448);
+    fill_transfer_words(D_00186310, 0, 64);
+    fill_transfer_words(D_00186350, 0, 64);
     scene_offsets = header->scenes;
     workspace_offset = current_vu_chain - 0x60000;
     scene_offset = &scene_offsets[level_render_state_r.scene_mode];

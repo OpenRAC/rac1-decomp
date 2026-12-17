@@ -42,14 +42,14 @@ struct Moby *spawn_blarg_trooper_projectile(struct Moby *owner, void *pos, void 
 
     pos_q = *(OvlQuad_B0068 *)pos;
     dir_q = *(OvlQuad_B0068 *)dir;
-    m = CreateMoby_r(0xB8);
+    m = CreateMoby_r(184);
     if (m != 0) {
         vars = (ShotVars_B0068 *)m->pvars;
         vars->owner = owner;
-        m->update_dist = 0xFF;
-        m->draw_dist = 0xFF;
+        m->update_dist = 255;
+        m->draw_dist = 255;
         m->visible = 1;
-        if (owner->oclass != 0xFF)
+        if (owner->oclass != 255)
             m->scale = m->scale * 0.5f;
         m->rot.x = 0.0f;
         m->rot.y = 0.0f;
@@ -63,7 +63,7 @@ struct Moby *spawn_blarg_trooper_projectile(struct Moby *owner, void *pos, void 
         vars->hero_dist = fast_vec_dist(&m->pos, &g_hero_r.motion.pos);
         vars->unk24 = 0;
         vars->unk28 = 0;
-        if (owner->oclass == 0xFF) {
+        if (owner->oclass == 255) {
             spawn_source_attached_fading_effect_particle(m, 0x2F7F4F4F, life * 5 / 4, -1, 100000.0f);
             spawn_source_attached_fading_effect_particle(m, 0x4F7F7F7F, life * 5 / 4, -1, 40000.0f);
         } else {
@@ -126,7 +126,7 @@ void blarg_trooper_projectile_update(struct Moby *m) {
     s32 i;
 
     range = 64.0f;
-    if (v->owner->oclass == 0xFF)
+    if (v->owner->oclass == 255)
         range = 128.0f;
     if ((g_current_level_index) == 12)
         range = 100.0f;
@@ -148,7 +148,7 @@ void blarg_trooper_projectile_update(struct Moby *m) {
     probe = 0;
     if (m->command == 0) {
         pr.self = m;
-        if (v->owner->oclass == 0xFF || v->owner->oclass == MOBY_CLASS_TURRET) {
+        if (v->owner->oclass == 255 || v->owner->oclass == MOBY_CLASS_TURRET) {
             pr.mask = 0x50001;
             pr.radius = 3.0f;
         } else {
@@ -249,10 +249,10 @@ extern char *CreateMoby_m(int) __asm__("func_0020D348");
 char *spawn_moby_attachment(char *a, char *b) {
     u128 v = *(u128 *)b;
     u128 *p = &v;
-    char *moby = (char *)CreateMoby_m(0x1F3);
+    char *moby = (char *)CreateMoby_m(499);
 
     if (moby != 0) {
-        ((unsigned char *)moby)[0x30] = 0xFF;
+        ((unsigned char *)moby)[0x30] = 255;
         *(unsigned short *)(moby + 0x32) = *(unsigned short *)(a + 0x32);
         moby[0x31] = 1;
         *(int *)(moby + 0x40) = 0;

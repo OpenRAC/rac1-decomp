@@ -50,10 +50,10 @@ struct MapIcon;
 struct MapMarker;
 struct MapHdr;
 struct MapState {
-    u8 pad0[0x8];
+    u8 pad0[8];
     s32 unk8; /* 0x008: draw_map_overlay draft tests it with unk2C */
     u8 *mask; /* 0x00C: 512x512 1-bit explored mask of the current level */
-    u8 pad10[0x4];
+    u8 pad10[4];
     s32 unk14; /* 0x014: passed with mask to func_001FA860 */
     s32 z; /* 0x018: GS Z of the map quads (draw_map_overlay packets) */
     struct MapMarker *markers; /* 0x01C: drawn by draw_map_markers, may be null */
@@ -63,30 +63,30 @@ struct MapState {
     s32 unk2C; /* 0x02C: see unk8 */
     struct {
         s32 unk0; /* draw_map_overlay draft: <0 skipped */
-        u8 pad4[0xC];
+        u8 pad4[12];
     } unk30[8]; /* 0x030 */
     s32 marker_count; /* 0x0B0: entries in markers */
     f32 zoom[20]; /* 0x0B4: per-map zoom, 0.65..4 */
     s32 pan_x[20]; /* 0x104 */
     s32 pan_y[20]; /* 0x154 */
-    u8 pad1A4[0x80];
+    u8 pad1A4[128];
     s32 level; /* 0x224: selected level 0..19 */
     s32 loaded; /* 0x228: index of the loaded map, -1 none */
     s32 unk22C; /* 0x22C: stash_receive_data argument */
     s32 unk230; /* 0x230: compared with -current_level_index (draw_map_screen) */
     s32 unk234; /* 0x234: stash_receive_data byte count */
-    u8 pad238[0x4];
+    u8 pad238[4];
     struct MapHdr *hdr; /* 0x23C */
     s32 map_image_vram; /* 0x240: TBP0 of the 512x512 composed map */
     s32 tex_clut_vram; /* 0x244: CBP shared by tex0..tex2 */
     s32 tex0_vram; /* 0x248: TBP0 of tex0 */
     s32 tex1_vram; /* 0x24C: TBP0 of tex1 */
     s32 tex2_vram; /* 0x250: TBP0 of tex2 */
-    u8 pad254[0x4];
+    u8 pad254[4];
     s64 tex0; /* 0x258: TEX0 of the image at hdr +0x10 */
     s64 tex1; /* 0x260: hdr +0x14 */
     s64 tex2; /* 0x268: hdr +0x18 */
-    u8 pad270[0x8];
+    u8 pad270[8];
     s32 slot[5]; /* 0x278: decoded map buffer per slot, 0 if free */
     s32 slot_id[5]; /* 0x28C: map id held by each slot, -1 if none */
     s32 sel; /* 0x2A0: slot being filled, -1 none */
@@ -136,14 +136,14 @@ void draw_level_selection_map(s32 left, s32 right, s32 top, s32 bottom) {
     SetupGifPaging(0);
     VU1_addGSregister(0x42, 0x8000000044);
     VU1_addGSregister(0x47, 0x4B);
-    append_screen_rect_packet(0, 0, 0x200, 0x1C0, 0x80000000, 0);
-    texture_index = GetIconFrame(0xE99A, 0xE);
+    append_screen_rect_packet(0, 0, 0x200, 448, 0x80000000, 0);
+    texture_index = GetIconFrame(0xE99A, 14);
     screen_width_subpixels = (right - left) * 16;
     screen_height_subpixels = (bottom - top) * 16;
-    draw_hud_sprite_uv(texture_index, 0, 0, screen_width_subpixels, screen_height_subpixels, 0, 0, 0x80);
+    draw_hud_sprite_uv(texture_index, 0, 0, screen_width_subpixels, screen_height_subpixels, 0, 0, 128);
     VU1_addGSregister(8, 0);
-    draw_hud_sprite_uv(GetIconFrame(0xE99A, 0xF), 0, 0, screen_width_subpixels, screen_height_subpixels,
-                       game_frame_counter & 0xFFF, 0, 0x80);
+    draw_hud_sprite_uv(GetIconFrame(0xE99A, 15), 0, 0, screen_width_subpixels, screen_height_subpixels,
+                       game_frame_counter & 0xFFF, 0, 128);
     VU1_addGSregister(8, 5);
     for (level_index = 1; level_index < 20; level_index++) {
         if (level_map_markers[level_index].x == 0) {
@@ -156,12 +156,12 @@ void draw_level_selection_map(s32 left, s32 right, s32 top, s32 bottom) {
         marker_x = level_map_markers[level_index].x;
         marker_y = level_map_markers[level_index].y;
         if (pal_mode != 0) {
-            marker_y = marker_y * 0x1C0 / 0x1A0;
+            marker_y = marker_y * 448 / 416;
         }
         if (availability == 3 ||
-            (availability == 2 && game_frame_counter % (scale_game_frame_count(0x16) + scale_game_frame_count(8)) <
-                                      scale_game_frame_count(0x16))) {
-            draw_hud_sprite(GetIconFrame(0xE99A, 0xC), marker_x - 5, marker_y - 5, 10, 10, 0x80);
+            (availability == 2 && game_frame_counter % (scale_game_frame_count(22) + scale_game_frame_count(8)) <
+                                      scale_game_frame_count(22))) {
+            draw_hud_sprite(GetIconFrame(0xE99A, 12), marker_x - 5, marker_y - 5, 10, 10, 128);
         }
         if (level_index == level_map_selection.level) {
             label_x = marker_x + level_map_markers[level_index].label_offset_x;
@@ -186,7 +186,7 @@ void draw_level_selection_map(s32 left, s32 right, s32 top, s32 bottom) {
             draw_hud_rect(line_start_x, line_start_y, label_x, label_y, 0x80F0F0F0, 0);
             draw_hud_rect(label_x, label_y, line_end_x, label_y, 0x80F0F0F0, 0);
             FontPrintLarge(text_x, label_y - (map_label_text_y_offset), 0x80F0F0F0, label_text, -1);
-            draw_hud_sprite(GetIconFrame(0xE99A, 0xD), marker_x - 10, marker_y - 10, 20, 20, 0x80);
+            draw_hud_sprite(GetIconFrame(0xE99A, 13), marker_x - 10, marker_y - 10, 20, 20, 128);
         }
     }
     DoGifPaging();
@@ -295,7 +295,7 @@ void link_localized_display_text(void) {
 
     idx = ((HelpState *)g_help_state)->pad[6];
     text = help_msgs[idx].text;
-    FontSetWindow((void *)win, 0xF0, 0x1E0, 0x2C, 0x1D4, 0x100, 0x168, 0x10, 7);
+    FontSetWindow((void *)win, 240, 480, 44, 468, 0x100, 360, 16, 7);
     font_print_window_small((void *)win, 0x80FFA888L, text, -1);
 
     screenY = frame_size;
@@ -346,12 +346,12 @@ typedef struct {
 } HelpRecord;
 
 typedef struct {
-    unsigned char pad00[0x1C];
+    unsigned char pad00[28];
     int unk1C;
-    unsigned char pad20[0x30];
+    unsigned char pad20[48];
     int unk50;
     short unk54;
-    unsigned char pad56[0x4];
+    unsigned char pad56[4];
     short unk5A;
 } PlayerHud;
 
@@ -380,7 +380,7 @@ void Help_Update(void) {
             HS.delay = 1;
         }
         if (HS.delay != 0) {
-            if (++HS.delay >= scale_game_frame_count(0x78)) {
+            if (++HS.delay >= scale_game_frame_count(120)) {
                 HS.started = 1;
             }
         }
@@ -457,7 +457,7 @@ void Help_Update(void) {
                 HS.state = 7;
                 HS.timer = 0;
                 RECORD_FLAGS();
-            } else if (HS.timer >= scale_game_frame_count(0x18)) {
+            } else if (HS.timer >= scale_game_frame_count(24)) {
                 if (cd_read_state.unk5A == 3 || (id = help_msgs[HS.msg].unk_08) == -1 ||
                     id != cd_read_state.unk54 - 0x7530) {
                     HS.state = 3;
@@ -506,7 +506,7 @@ void Help_Update(void) {
             int id;
 
             force_help_message(5, 0);
-            if ((HS.timer >= scale_game_frame_count(0x1A4) &&
+            if ((HS.timer >= scale_game_frame_count(420) &&
                  ((id = help_msgs[HS.msg].unk_08) == -1 || id != cd_read_state.unk54 - 0x7530 ||
                   (cd_read_state.unk50 == 0 && cd_read_state.unk1C == -1))) ||
                 (pad0_pressed & PAD_TRIANGLE)) {
@@ -561,20 +561,20 @@ extern long GetEffectTex_v(int) __asm__("func_001F4868");
 void Help_DrawPrompt(void) {
     int alpha;
 
-    ((HelpState *)g_help_state)->pad[4] = 0x20;
-    ((HelpState *)g_help_state)->pad[5] = 0x20;
+    ((HelpState *)g_help_state)->pad[4] = 32;
+    ((HelpState *)g_help_state)->pad[5] = 32;
     DrawUIFrame(((HelpState *)g_help_state)->pad[3] - 0x20, ((HelpState *)g_help_state)->pad[3] + 0x20,
-                ((HelpState *)g_help_state)->pad[2] - 0x20, ((HelpState *)g_help_state)->pad[2] + 0x20, 0x60);
+                ((HelpState *)g_help_state)->pad[2] - 0x20, ((HelpState *)g_help_state)->pad[2] + 0x20, 96);
     if (((HelpState *)g_help_state)->state == 1 || ((HelpState *)g_help_state)->state == 7) {
-        alpha = ((HelpState *)g_help_state)->x04 * 0x15;
+        alpha = ((HelpState *)g_help_state)->x04 * 21;
     } else {
-        alpha = 0x7E;
+        alpha = 126;
     }
-    if (alpha > 0x80) {
-        alpha = 0x80;
+    if (alpha > 128) {
+        alpha = 128;
     }
-    DrawTexturedQuad(((HelpState *)g_help_state)->pad[2] - 0x20, ((HelpState *)g_help_state)->pad[3] - 0x20, 0x40, 0x40,
-                     0, 0, 0x40, 0x40, (alpha << 24) | 0x808080, GetEffectTex_v(4));
+    DrawTexturedQuad(((HelpState *)g_help_state)->pad[2] - 0x20, ((HelpState *)g_help_state)->pad[3] - 0x20, 64, 64, 0,
+                     0, 64, 64, (alpha << 24) | 0x808080, GetEffectTex_v(4));
 }
 
 __asm__(".section .text\n\tnop\n");
@@ -604,7 +604,7 @@ void draw_help(void) {
                 ((HelpState *)g_help_state)->pad[4] = s;
                 ((HelpState *)g_help_state)->pad[5] = s;
                 DrawUIFrame(((HelpState *)g_help_state)->pad[3] - s, ((HelpState *)g_help_state)->pad[3] + s,
-                            ((HelpState *)g_help_state)->pad[2] - s, ((HelpState *)g_help_state)->pad[2] + s, 0x60);
+                            ((HelpState *)g_help_state)->pad[2] - s, ((HelpState *)g_help_state)->pad[2] + s, 96);
             }
             break;
         case 2:
@@ -621,13 +621,13 @@ void draw_help(void) {
                 ((HelpState *)g_help_state)->pad[4] = a;
                 ((HelpState *)g_help_state)->pad[5] = b;
                 DrawUIFrame(((HelpState *)g_help_state)->pad[3] - b, ((HelpState *)g_help_state)->pad[3] + b,
-                            ((HelpState *)g_help_state)->pad[2] - a, ((HelpState *)g_help_state)->pad[2] + a, 0x60);
+                            ((HelpState *)g_help_state)->pad[2] - a, ((HelpState *)g_help_state)->pad[2] + a, 96);
                 alpha = (8 - ((HelpState *)g_help_state)->x04) * 16;
                 if (alpha < 0) {
                     alpha = 0;
                 }
                 DrawTexturedQuad(((HelpState *)g_help_state)->pad[2] - 0x20, ((HelpState *)g_help_state)->pad[3] - 0x20,
-                                 0x40, 0x40, 0, 0, 0x40, 0x40, (alpha << 24) | 0x808080, GetEffectTex_v(4));
+                                 64, 64, 0, 0, 64, 64, (alpha << 24) | 0x808080, GetEffectTex_v(4));
             }
             break;
         case 4:
@@ -643,15 +643,14 @@ void draw_help(void) {
                 DrawUIFrame(((HelpState *)g_help_state)->pad[3] - ((HelpState *)g_help_state)->pad[1],
                             ((HelpState *)g_help_state)->pad[3] + ((HelpState *)g_help_state)->pad[1],
                             ((HelpState *)g_help_state)->pad[2] - ((HelpState *)g_help_state)->pad[0],
-                            ((HelpState *)g_help_state)->pad[2] + ((HelpState *)g_help_state)->pad[0], 0x60);
+                            ((HelpState *)g_help_state)->pad[2] + ((HelpState *)g_help_state)->pad[0], 96);
                 if (((HelpState *)g_help_state)->state == 4) {
                     col = 0xFFA888 | (((HelpState *)g_help_state)->x04 << 29);
                 } else if (((HelpState *)g_help_state)->state == 6) {
                     col = ((4 - ((HelpState *)g_help_state)->x04) << 29) | 0xFFA888;
                 }
                 text = help_msgs[((HelpState *)g_help_state)->pad[6]].text;
-                FontSetWindow((void *)win, 0xF0, 0x1E0, 0x2C, 0x1D4, 0x100, ((HelpState *)g_help_state)->pad[3], 0x10,
-                              3);
+                FontSetWindow((void *)win, 240, 480, 44, 468, 0x100, ((HelpState *)g_help_state)->pad[3], 16, 3);
                 font_print_window_small((void *)win, col, text, -1);
             }
             break;

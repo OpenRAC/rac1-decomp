@@ -1,10 +1,10 @@
 typedef struct {
-    char pad[0x10];
+    char pad[16];
     float v[4];
-    char pad2[0x24];
+    char pad2[36];
     short n;
     short x46;
-    char pad4[0x130];
+    char pad4[304];
     Mob *m[1];
 } CTv1;
 extern int skip_frame_gp SDATA(skip_frame);
@@ -31,15 +31,15 @@ void finish_cutscene(void) {
             DeleteMoby(m);
         }
     }
-    for (o = level_mobys_end; o->st != 0xFF; o++) {
-        if (!(o->st & 0x80) && (o->type == 0x4A || o->type == 0xCB))
+    for (o = level_mobys_end; o->st != 255; o++) {
+        if (!(o->st & 0x80) && (o->type == 74 || o->type == 203))
             o->flags &= 0xFF7F;
     }
     p = &g_hero.motion.pos;
     HeroEnterMoveState(HERO_STATE_IDLE, 1);
     g = probe_ground_height(p, 0, 0.5f);
     if (2.0f < g) {
-        p -= 0x80;
+        p -= 128;
         if (absolute_float(*(float *)(p + 0x88) - g) < 4.5f)
             *(float *)(p + 0x88) = g;
     }

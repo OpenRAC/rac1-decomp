@@ -2,6 +2,7 @@
    Starts at 0x002A1B58 (was vendor_002A1B58.c). */
 #include "common.h"
 #include "callees.h"
+#include "enums/text_id.h"
 #include "include_asm.h"
 #include "structs/vector.h"
 #include "structs/moby.h"
@@ -32,34 +33,34 @@ extern char voice_pool[];
 
 /* One aimed joint of the elite commando: manipulator block plus the eased pitch and yaw. */
 struct EliteJointAim {
-    u8 manip[0x64]; /* 0x00: update_joint_animation_fn */
+    u8 manip[100]; /* 0x00: update_joint_animation_fn */
     f32 pitch; /* 0x64 */
     f32 yaw; /* 0x68 */
-    u8 pad_6C[0x14];
+    u8 pad_6C[20];
 };
 
 /* Blarg elite commando: follows a path, sways, aims three joints at its target. */
 struct EliteCommandoVars {
-    u8 pad_00[0x20];
+    u8 pad_00[32];
     f32 health; /* 0x20 */
     s16 unk_24; /* 0x24 */
-    u8 pad_26[0x2];
+    u8 pad_26[2];
     u8 unk_28; /* 0x28 */
     u8 unk_29; /* 0x29 */
-    u8 pad_2A[0x6];
+    u8 pad_2A[6];
     f32 unk_30; /* 0x30 */
-    u8 pad_34[0x3C];
-    u8 fall[0x10]; /* 0x70: step_moby_motion state */
-    u8 pad_80[0x50];
+    u8 pad_34[60];
+    u8 fall[16]; /* 0x70: step_moby_motion state */
+    u8 pad_80[80];
     Vec4A aim_fallback; /* 0xD0 */
-    u8 pad_E0[0x30];
+    u8 pad_E0[48];
     char *owner; /* 0x110: moby it aims for when set */
     s32 mode; /* 0x114 */
-    u8 pad_118[0x8];
+    u8 pad_118[8];
     s32 path_index; /* 0x120: index in kalebo3_path_table */
-    u8 pad_124[0x4];
+    u8 pad_124[4];
     s32 unk_128; /* 0x128 */
-    u8 pad_12C[0x4];
+    u8 pad_12C[4];
     struct EliteJointAim joints[3]; /* 0x130 */
     Vec4A target_pos; /* 0x2B0: w (0x2BC) keeps the old z */
     Vec4A home_pos; /* 0x2C0: w (0x2CC) is the parent yaw */
@@ -68,7 +69,7 @@ struct EliteCommandoVars {
     f32 turn_vel; /* 0x2D8 */
     s16 timer; /* 0x2DC */
     u16 count; /* 0x2DE */
-    u8 pad_2E0[0x4];
+    u8 pad_2E0[4];
     f32 sway_rate_x; /* 0x2E4 */
     f32 sway_phase_x; /* 0x2E8 */
     f32 sway_amp; /* 0x2EC */
@@ -92,7 +93,7 @@ struct EliteRocketVars {
 
 /* Homing projectile: steers toward its target with a yaw and pitch rate. */
 struct HomingProjectileVars {
-    u8 pad_00[0x10];
+    u8 pad_00[16];
     Vec4A target_pos; /* 0x10 */
     s32 timer; /* 0x20 */
     f32 length; /* 0x24 */
@@ -104,30 +105,30 @@ struct HomingProjectileVars {
 
 /* Armed transport: drives along a path and shoots from three children. */
 struct ArmedTransportVars {
-    u8 pad_00[0x20];
+    u8 pad_00[32];
     f32 health; /* 0x20: ComputeHitResponse */
     s16 unk_24; /* 0x24 */
-    u8 pad_26[0x2];
+    u8 pad_26[2];
     u8 unk_28; /* 0x28 */
-    u8 pad_29[0x37];
+    u8 pad_29[55];
     s16 color_fade; /* 0x60: RerollEffectCounter block */
-    u8 pad_62[0x5];
+    u8 pad_62[5];
     u8 flash; /* 0x67: hit flash strength */
-    u8 pad_68[0x8];
+    u8 pad_68[8];
     Vec4A target; /* 0x70: nearest eligible target */
-    u8 pad_80[0x30];
+    u8 pad_80[48];
     s32 owner; /* 0xB0 */
     s32 mode; /* 0xB4 */
-    u8 pad_B8[0x8];
+    u8 pad_B8[8];
     s32 children[3]; /* 0xC0 */
-    u8 pad_CC[0x4];
+    u8 pad_CC[4];
     s32 unk_D0; /* 0xD0 */
     s32 unk_D4; /* 0xD4 */
     s32 path_a; /* 0xD8: index in kalebo3_path_table */
     s32 path_b; /* 0xDC: index in kalebo3_path_table */
-    u8 turret_manip[0x64]; /* 0xE0: update_joint_animation_fn */
+    u8 turret_manip[100]; /* 0xE0: update_joint_animation_fn */
     f32 turret_pitch; /* 0x144 */
-    u8 pad_148[0x18];
+    u8 pad_148[24];
     s32 timer_a; /* 0x160 */
     s32 timer_b; /* 0x164 */
     s32 path_node; /* 0x168 */
@@ -146,7 +147,7 @@ struct ArmedTransportVars {
 
 /* Grindrail barrier: pulsing ring (same layout as RingData below, defined after use). */
 struct GrindrailBarrierVars {
-    u8 pad_00[0x8];
+    u8 pad_00[8];
     f32 yaw; /* 0x08 */
     f32 phase; /* 0x0C: pulse cycle 0..1 */
     f32 cardinal_angles[4]; /* 0x10 */
@@ -156,13 +157,13 @@ struct GrindrailBarrierVars {
 
 // Creates a Rocket moby that looks along a direction, copying owner data and position.
 char *spawn_blarg_elite_commando_rocket(char *owner, float *pos, char *vec) {
-    char *moby = CreateMoby(0x31);
+    char *moby = CreateMoby(49);
     if (moby != 0) {
         struct EliteRocketVars *data;
         float a;
         float b;
-        ((struct Moby *)moby)->update_dist = 0xFF;
-        ((Moby *)moby)->draw_dist = 0xFF;
+        ((struct Moby *)moby)->update_dist = 255;
+        ((Moby *)moby)->draw_dist = 255;
         ((struct Moby *)moby)->visible = 1;
         ((struct Moby *)moby)->state = 0;
         *(unsigned long *)&((struct Moby *)moby)->spawn_frame = *(unsigned long *)(owner + 0x38);
@@ -170,7 +171,7 @@ char *spawn_blarg_elite_commando_rocket(char *owner, float *pos, char *vec) {
         qcopy(&((struct Moby *)moby)->pos, vec);
         data = (struct EliteRocketVars *)((Moby *)moby)->pvars;
         qcopy(&data->pos, pos);
-        data->timer = scale_ticks(0xF0);
+        data->timer = scale_ticks(240);
         data->owner = owner;
         data->unk_10 = 0;
         ((Moby *)moby)->rot.z = fast_atan2(pos[0], pos[1]);
@@ -195,7 +196,7 @@ void armed_transport_rocket_update(char *m) {
     float yaw, pitch;
     if (d->unk_34 == 0 && fast_vec_dist(m + 0x10, kalebo3_camera_pos) < 15.0f) {
         d->unk_34 = 1;
-        Sound_PlayClassSound(5, 0, (int)m, 0x54C);
+        Sound_PlayClassSound(5, 0, (int)m, 1356);
     }
     if (((Moby *)m)->state != 0)
         return;
@@ -226,7 +227,7 @@ void armed_transport_rocket_update(char *m) {
     if (coll_line((m + 0x10), next, 0, m, 0) != 0 || FastVecLength(remaining) < d->length) {
         if (g_hero.vehicle_mode == 2)
             MobySphereHitDirectional((int)m, 2.0f, (m + 0x10), 3, 2.0f, 1.0f, 0, 1, 0);
-        Sound_PlayClassSound(4, 0, (int)m, 0x54C);
+        Sound_PlayClassSound(4, 0, (int)m, 1356);
         spawn_explosion_v(m, ((char *)d), (m + 0x10), 4.0f, 4.0f, 10, 3, 16, 4.0f, 2.0f, 9.0f, -1, 1.0f, 15.0f, 1, 1,
                           -1, 0);
         DeleteMoby(m);
@@ -240,12 +241,12 @@ extern float rocket_50_spawn_max_pitch_deg SDATA(rocket_50_spawn_max_pitch_deg);
 
 /* spawn a Rocket moby thrown along a vector with random spin */
 char *spawn_rocket_50_moby(char *owner, char *vec, void *pos, void *vel, int c) {
-    char *m = (char *)CreateMoby_m(0x32);
+    char *m = (char *)CreateMoby_m(50);
     struct HomingProjectileVars *d;
     float len, x, t, y;
     if (m) {
-        ((Moby *)m)->update_dist = 0xFF;
-        ((Moby *)m)->draw_dist = 0xFF;
+        ((Moby *)m)->update_dist = 255;
+        ((Moby *)m)->draw_dist = 255;
         m[0x31] = 1;
         m[0x20] = 0;
         *(long *)(m + 0x38) = *(long *)(owner + 0x38);
@@ -311,7 +312,7 @@ void blarg_elite_commando_update(char *m) {
     update_blarg_elite_commando_damage_and_pursuit(m);
     owner = d->owner;
     cls = *(short *)(owner + 0xA6);
-    if (cls == 0 || cls == 0x1A3) {
+    if (cls == 0 || cls == 419) {
         qcopy(target, &g_hero.motion.near_ground_point);
     } else {
         qcopy(target, owner + 0x10);
@@ -550,11 +551,11 @@ extern int elite_commando_reward_hit_count SDATA(elite_commando_reward_hit_count
 extern char hero_globals_base[];
 
 typedef struct {
-    char pad00[0x20];
+    char pad00[32];
     float health;
-    char pad24[0x14];
+    char pad24[20];
     int reset_timer;
-    char pad3C[0x24];
+    char pad3C[36];
     short damage[3];
     unsigned char pad66;
     unsigned char animation;
@@ -567,23 +568,23 @@ typedef struct {
     int sound_timer;
     int active;
     float damping;
-    char pad9C[0x11];
+    char pad9C[17];
     unsigned char pending;
-    char padAE[0x12];
+    char padAE[18];
     float blend_start;
     float blend_end;
     char padC8[8];
     float target[4];
-    char padE0[0x30];
+    char padE0[48];
     int owner;
     int pursuit_mode;
-    char pad118[0xC];
+    char pad118[12];
     float pursuit_range;
     char pad128[4];
     int path_index;
-    char pad130[0x1B0];
+    char pad130[432];
     int pursuit_timer;
-    char pad2E4[0x24];
+    char pad2E4[36];
     int reward_hits;
 } L16DamageData;
 typedef struct {
@@ -594,15 +595,15 @@ typedef struct {
     float fatal_angle;
 } L16DamageScratch;
 typedef struct {
-    char pad00[0x2080];
+    char pad00[8320];
     int owner;
     char pad2084[8];
     int mode;
-    char pad2090[0x14];
+    char pad2090[20];
     unsigned char difficulty;
 } L16DamageResident;
 typedef struct {
-    unsigned char pad00[0x1D];
+    unsigned char pad00[29];
     unsigned char awarded;
 } L16DamageReward;
 extern L16DamageResident D_L16DamageState __asm__("D_0013E633");
@@ -620,13 +621,13 @@ void update_blarg_elite_commando_damage_and_pursuit(char *m) {
     if (hit) {
         if (*(char **)(hit + 0x20)) {
             char *source = *(char **)(hit + 0x20);
-            hit = *(short *)(source + 0xA6) != 0x31 ? hit : 0;
+            hit = *(short *)(source + 0xA6) != 49 ? hit : 0;
         }
     }
     response = ComputeHitResponse(m, hit, &d->health, 0, &scratch.status, &scratch.amount, 0, 4);
     if (scratch.status != 1 && ((struct Moby *)m)->state != 9) {
-        randomize_blarg_elite_commando_group_pursuit_timers(m, 0x12C, 0x168);
-        if (hit && *(char **)(hit + 0x20) && *(short *)(*(char **)(hit + 0x20) + 0xA6) != 0x47) {
+        randomize_blarg_elite_commando_group_pursuit_timers(m, 300, 360);
+        if (hit && *(char **)(hit + 0x20) && *(short *)(*(char **)(hit + 0x20) + 0xA6) != 71) {
             d->reward_hits = 0;
         }
         d->health -= scratch.amount;
@@ -641,7 +642,7 @@ void update_blarg_elite_commando_damage_and_pursuit(char *m) {
         switch (response) {
             case 9:
             case 10:
-                d->animation = 0xFA;
+                d->animation = 250;
                 break;
             case 3:
             case 4:
@@ -665,7 +666,7 @@ void update_blarg_elite_commando_damage_and_pursuit(char *m) {
                 trooper_knockback_arc(&scratch.vector, &scratch.angle, &d->forward_impulse, &d->lateral_impulse);
                 InitKnockback_v(scratch.angle, m, d->knockback, 6, 1, 0);
                 ((struct Moby *)m)->state = 8;
-                d->animation = 0x78;
+                d->animation = 120;
                 break;
             }
             case 1:
@@ -677,7 +678,7 @@ void update_blarg_elite_commando_damage_and_pursuit(char *m) {
                         if (((L16DamageReward *)gSkillPoints)->awarded == 0) {
                             ((L16DamageReward *)gSkillPoints)->awarded = 1;
                             allocate_voice_for_bank_entry(1, 0, 0);
-                            queue_dialogue_message(0x53DB, -1);
+                            queue_dialogue_message(TEXT_GOT_SKILL_POINT, -1);
                         }
                     }
                 }
@@ -706,7 +707,7 @@ void update_blarg_elite_commando_damage_and_pursuit(char *m) {
                 trooper_knockback_arc(&scratch.vector, &scratch.fatal_angle, &d->forward_impulse, &d->lateral_impulse);
                 InitKnockback_v(scratch.fatal_angle, m, d->knockback, 7, 1, 0);
                 ((struct Moby *)m)->state = 9;
-                d->animation = 0xF0;
+                d->animation = 240;
                 SetDeathBits(m, 0, -1);
                 break;
             }
@@ -717,7 +718,7 @@ void update_blarg_elite_commando_damage_and_pursuit(char *m) {
         }
         RerollEffectCounter(m, d->damage);
     }
-    ((struct Moby *)m)->hit_slot = 0xFF;
+    ((struct Moby *)m)->hit_slot = 255;
     StepColorFade(m, d->damage);
     fast_dec_timer(&d->pursuit_timer);
     if (d->reset_timer) {
@@ -754,7 +755,7 @@ void start_blarg_elite_commando_return_to_initial_position(char *moby, int arg) 
     if (((struct Moby *)moby)->state == 10) {
         ((struct Moby *)moby)->state = 1;
         if (((struct Moby *)moby)->prev_seq != 1) {
-            MobyBlendAnimation(moby, 1, 0, scale_ticks(0x14));
+            MobyBlendAnimation(moby, 1, 0, scale_ticks(20));
         }
         ((struct Moby *)moby)->visible = 1;
         ((Moby *)moby)->flags &= 0xFFFE;
@@ -787,14 +788,14 @@ extern char *kalebo3_moby_array MACRO_ADDR;
 
 extern int truncate_float_to_s32_timer(float) __asm__("func_001FA898");
 typedef struct {
-    char pad00[0x2E0];
+    char pad00[736];
     int timer;
 } L16GroupTimer;
 typedef struct {
-    char pad00[0x20];
+    char pad00[32];
     signed char state;
     unsigned char group;
-    char pad22[0x56];
+    char pad22[86];
     L16GroupTimer *data;
 } L16GroupMoby;
 /* Randomize the timers of active mobys in the selected linked group. */
@@ -830,22 +831,22 @@ void select_blarg_elite_commando_movement_animation(char *moby) {
     float delta = FastSubRots(angle, ((Moby *)moby)->rot.z);
     if (delta < 0.78539819f && -0.78539819f < delta) {
         if ((unsigned char)moby[0x53] != 1) {
-            MobyBlendAnimation(moby, 1, 0, scale_ticks(0x14));
+            MobyBlendAnimation(moby, 1, 0, scale_ticks(20));
         }
     } else if (delta < 0.0f) {
         if (((Moby *)moby)->flags & 0x8000) {
             if ((unsigned char)moby[0x53] != 4)
-                MobyBlendAnimation(moby, 4, 0, scale_ticks(0x14));
+                MobyBlendAnimation(moby, 4, 0, scale_ticks(20));
         } else {
             if ((unsigned char)moby[0x53] != 5)
-                MobyBlendAnimation(moby, 5, 0, scale_ticks(0x14));
+                MobyBlendAnimation(moby, 5, 0, scale_ticks(20));
         }
     } else if (((Moby *)moby)->flags & 0x8000) {
         if ((unsigned char)moby[0x53] != 5)
-            MobyBlendAnimation(moby, 5, 0, scale_ticks(0x14));
+            MobyBlendAnimation(moby, 5, 0, scale_ticks(20));
     } else {
         if ((unsigned char)moby[0x53] != 4)
-            MobyBlendAnimation(moby, 4, 0, scale_ticks(0x14));
+            MobyBlendAnimation(moby, 4, 0, scale_ticks(20));
     }
 }
 
@@ -1190,11 +1191,11 @@ void armed_transport_update(char *m) {
             if (fast_dec_timer(&d->timer_a) || hero_vehicle_mode[0] == 2) {
                 spawn_explosion_v(m, kalebo3_zero_vec, &((struct Moby *)m)->pos, 0.0f, 0.0f, 20, 12, 8, 4.0f, 2.5f,
                                   9.0f, -1, 2.0f, 0.0f, 0, 0, -1, 0);
-                SpawnBreakFragment(m, 0x634, &((struct Moby *)m)->pos.x, &((struct Moby *)m)->rot, 0, 0, 0.0f,
+                SpawnBreakFragment(m, 1588, &((struct Moby *)m)->pos.x, &((struct Moby *)m)->rot, 0, 0, 0.0f,
                                    kalebo3_zero_vec, kalebo3_zero_vec, kalebo3_zero_vec);
-                SpawnBreakFragment(m, 0x635, &((struct Moby *)m)->pos.x, &((struct Moby *)m)->rot, 0, 0, 0.0f,
+                SpawnBreakFragment(m, 1589, &((struct Moby *)m)->pos.x, &((struct Moby *)m)->rot, 0, 0, 0.0f,
                                    kalebo3_zero_vec, kalebo3_zero_vec, kalebo3_zero_vec);
-                SpawnBreakFragment(m, 0x636, &((struct Moby *)m)->pos.x, &((struct Moby *)m)->rot, 0, 0, 0.0f,
+                SpawnBreakFragment(m, 1590, &((struct Moby *)m)->pos.x, &((struct Moby *)m)->rot, 0, 0, 0.0f,
                                    kalebo3_zero_vec, kalebo3_zero_vec, kalebo3_zero_vec);
                 SetDeathBits(m, 0, -1);
                 DeleteMoby(m);
@@ -1213,9 +1214,9 @@ extern int Moby_PlaySound_r(int, int, void *) __asm__("func_0022ED80");
 
 extern float armed_transport_bounds_scale SDATA(armed_transport_bounds_scale);
 typedef struct {
-    char pad[0x80];
+    char pad[128];
     float position[4];
-    char pad90[0x1FF0];
+    char pad90[8176];
     int owner;
 } L16PursuitPlayer;
 typedef struct {
@@ -1229,15 +1230,15 @@ void update_armed_transport_damage_and_targeting(char *m) {
     float zero;
     char *record;
     int response;
-    (*(float *)((char *)(m) + (0x2C))) =
-        (*(float *)((char *)(*(char **)&((struct Moby *)m)->pclass) + (0x24))) * (armed_transport_bounds_scale);
-    if ((unsigned int)((*(unsigned char *)((char *)(m) + (0x20))) - 2) < 4) {
+    (*(float *)((char *)(m) + (44))) =
+        (*(float *)((char *)(*(char **)&((struct Moby *)m)->pclass) + (36))) * (armed_transport_bounds_scale);
+    if ((unsigned int)((*(unsigned char *)((char *)(m) + (32))) - 2) < 4) {
         if (!voice_is_playing(m, (d->sound_slot)))
             (d->sound_slot) = Moby_PlaySound_r(0, 4, m);
     } else if (voice_is_playing(m, (d->sound_slot))) {
         int slot = (d->sound_slot);
         if (slot != -1) {
-            VoicePoolRow *s = (VoicePoolRow *)(voice_pool + slot * 0x70);
+            VoicePoolRow *s = (VoicePoolRow *)(voice_pool + slot * 112);
             if (s->owner == m && s->state != 0)
                 Sound_StopSlot(slot);
         }
@@ -1246,7 +1247,7 @@ void update_armed_transport_damage_and_targeting(char *m) {
     hit.amount = zero = 0.0f;
     record = MobyGetHitMessage(m, 0x330000, 0);
     response = ComputeHitResponse(m, record, &d->health, 0, &hit.status, &hit.amount, 0, 4);
-    if (hit.status != 1 && (*(unsigned char *)((char *)(m) + (0x20))) != 8) {
+    if (hit.status != 1 && (*(unsigned char *)((char *)(m) + (32))) != 8) {
         (d->health) -= hit.amount;
         if ((d->health) <= zero ||
             ((*(unsigned char *)((char *)(hero_globals_base) + (0x2EC1))) == 2 && hit.amount >= 2.0f))
@@ -1271,14 +1272,14 @@ void update_armed_transport_damage_and_targeting(char *m) {
                         child++;
                     } while (--count >= 0);
                 }
-                (*(unsigned char *)((char *)(m) + (0x20))) = 8;
+                (*(unsigned char *)((char *)(m) + (32))) = 8;
                 (d->timer_a) = scale_ticks(90);
                 (d->flash) = 120;
             }
         }
         RerollEffectCounter(m, &d->color_fade);
     }
-    (*(unsigned char *)((char *)(m) + (0xA4))) = 255;
+    (*(unsigned char *)((char *)(m) + (164))) = 255;
     StepColorFade(m, &d->color_fade);
     if ((d->unk_D0) != -1 && (*(int *)((char *)(hero_globals_base) + (0x2EA9))) != 22) {
         char *path = kalebo3_path_table[(d->unk_D0)];
@@ -1378,7 +1379,7 @@ void grindrail_barrier_update(unsigned char *m) {
     switch (barrier_moby->state) {
         case GRINDRAIL_BARRIER_STATE_INITIALIZE:
             barrier_moby->state = 1;
-            barrier_moby->update_dist = 0xFF;
+            barrier_moby->update_dist = 255;
             break;
         case GRINDRAIL_BARRIER_STATE_COLLISION_ENABLED:
             cycle = barrier_data->phase + grindrail_barrier_ring_phase_speed * g_frame_time;

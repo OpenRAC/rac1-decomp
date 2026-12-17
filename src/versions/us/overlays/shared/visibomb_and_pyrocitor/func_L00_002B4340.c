@@ -14,17 +14,17 @@ void visibomb_update(char *m) {
     pad = (char *)&g_controller_state;
     if ((*(int *)(pad + 0x1A4) & g->items[0].button_mask) != 0 && p[0] == 0 && p[1] == 0 && g->item_use_locked == 0) {
         int st = g->state.control_mode;
-        if (st != 7 && st != 2 && st != 3 && st != 4 && st != 5 && st != 6 && st != 0x10 && st != 0xE && st != 9 &&
-            st != 0xA && st != 0xB && st < 0xD) {
+        if (st != 7 && st != 2 && st != 3 && st != 4 && st != 5 && st != 6 && st != 16 && st != 14 && st != 9 &&
+            st != 10 && st != 11 && st < 13) {
             int w = g->state.current;
-            if (w != 0x72 && w != 0x65) {
+            if (w != 114 && w != 101) {
                 int x;
                 g2 = gCameraLvl;
                 x = *(int *)(g2 + 0x180);
                 if (x == 0 || *(short *)(x + 0x86) != 5) {
                     if (g->grounded_frames != 0) {
                         int y = *(int *)&g->ground_moby;
-                        if (y == 0 || (*(short *)(y + 0xA6) != 0x13E && *(short *)(y + 0xA6) != 0x46F)) {
+                        if (y == 0 || (*(short *)(y + 0xA6) != 318 && *(short *)(y + 0xA6) != 1135)) {
                             if (use_ammo(-1, 1) != 0) {
                                 f21 = 0;
                                 f20 = g->held_pose_yaw;
@@ -63,7 +63,7 @@ void visibomb_update(char *m) {
                                     }
                                     *(unsigned int *)(h + 0x6C) =
                                         *(unsigned int *)(h + 0x6C) | (1 << g_current_level_index) | 0x80000000;
-                                    p[0] = scale_ticks(0x3C);
+                                    p[0] = scale_ticks(60);
                                 }
                             } else if ((*(int *)(pad + 0x1A4) & g->items[0].button_mask) != 0) {
                                 Moby_PlaySound(0, 0, (int)m);

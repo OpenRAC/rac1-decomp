@@ -14,14 +14,14 @@ extern unsigned char *umbris_part_type65_textures;
 
 /* Spawn a particle moby at pos with a colour, lifetime and size. */
 void spawn_white_particle_with_payload(void *pos, void *pos2) {
-    unsigned char *p = create_part(0x41);
+    unsigned char *p = create_part(65);
     if (p) {
         float *f = (float *)(p + 0x20);
         qcopy(p + 0x10, pos);
         *(int *)(p + 4) = PackColorRGBA(1.0f, 1.0f, 1.0f, 0.6f);
         p[9] = truncate_float_to_s32(4.0f) + 0x40;
         p[1] = 0;
-        p[3] = 0x48;
+        p[3] = 72;
         *(float *)(p + 0xC) = random_float_between(20000.0f, 120000.0f);
         p[8] = 0;
         p[2] = *umbris_part_type65_textures;
@@ -29,7 +29,7 @@ void spawn_white_particle_with_payload(void *pos, void *pos2) {
         f[5] = 1.0f;
         f[6] = 1.0f;
         f[7] = 0.6f;
-        *(short *)(p + 0xA) = scale_ticks(0x50);
+        *(short *)(p + 0xA) = scale_ticks(80);
         qcopy(f, pos2);
     }
 }

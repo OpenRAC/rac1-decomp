@@ -78,7 +78,7 @@ void update_hero_aligned_camera_position(char *p) {
     } else {
         FastVecScale(b, a, 1.6f);
     }
-    p += 0x30;
+    p += 48;
     FastVecAdd(p, (char *)&hero_pos, b);
     FastVecAdd(p, (char *)&hero_pos + 0xC0, p);
 }
@@ -245,13 +245,13 @@ typedef struct {
 } V_2eb938;
 /* The level's parameters for this camera, as far as the check uses them. */
 typedef struct {
-    u8 pad00[0x20];
+    u8 pad00[32];
     s16 asked_frames; /* 0x20: frames the hero has asked for the camera in a row */
     s16 asked; /* 0x22: nonzero after a frame in which the hero asked */
     s32 turn_frames; /* 0x24: frames left to turn the follow camera back behind the hero */
 } FirstPersonCheckInfo;
 typedef struct {
-    u8 pad00[0x1C];
+    u8 pad00[28];
     FirstPersonCheckInfo *info; /* 0x1C */
 } FirstPersonCheckDef;
 extern Hero g_hero_r2 __asm__("D_0013F450") NOT_SDA;
@@ -280,7 +280,7 @@ int camera_transition_update(u8 *m, char *a1) {
     q = camera_descriptors_r[((Camera *)m)->def_index].info;
     g = &P;
     st = g->unk2284;
-    if (st == ((Camera *)m)->id || st == 0x51) {
+    if (st == ((Camera *)m)->id || st == 81) {
         o = g_current_follow_cam_r;
         /* Only from a camera that follows the hero, and only after 7 ticks in a row. */
         t = ((Camera *)a1)->id;
@@ -377,7 +377,7 @@ void select_camera_mode_by_hero_vector_alignment(char *m) {
     char *v;
     float len, t;
     int st = p->unk2284;
-    if (st == 0x51 || st == 4)
+    if (st == 81 || st == 4)
         return;
     g = &gCameraLvl;
     if (g->blend.phase == CAM_BLEND_NONE) {
@@ -636,11 +636,11 @@ void update_camera_pose_with_optional_collision(Camera *a) {
 
 /* An orbit camera slot: a Camera whose type_data holds the view angles and the five orbit values. */
 typedef struct OrbitCamObj {
-    u8 pad_00[0x30];
+    u8 pad_00[48];
     f32 pos[4]; /* 0x30 */
     f32 rot[4]; /* 0x40: Euler angles of the view */
     f32 values[ORBIT_VALUES]; /* 0x50: indexed by ORBIT_YAW and so on */
-    u8 pad_64[0xC];
+    u8 pad_64[12];
     OrbitCameraState *state; /* 0x70 */
 } OrbitCamObj;
 
@@ -925,7 +925,7 @@ void initialize_target_tracking_camera(void *arg) {
     r->unk18 = 0;
     r->unk10 = 0.01f;
     r->unk14 = 0.3f;
-    r->unk1E = scale_ticks(0x78);
+    r->unk1E = scale_ticks(120);
     r->unk1C = 0;
     clear_u64_value(r);
     q = (TargetCameraState *)m->state_buf;
@@ -964,7 +964,7 @@ void initialize_target_tracking_camera(void *arg) {
     gg = (char *)&gCameraLvl;
     ((CameraSystem *)gg)->blend.next_kind = CAM_BLEND_ORBIT_HERO;
     ((CameraSystem *)gg)->blend.phase = CAM_BLEND_START;
-    ((CameraSystem *)gg)->blend.orbit.frames = scale_ticks(0x3C);
+    ((CameraSystem *)gg)->blend.orbit.frames = scale_ticks(60);
 }
 typedef int OvlQuad_2ED320 __attribute__((mode(TI)));
 
@@ -1183,7 +1183,7 @@ void update_target_tracking_camera(char *m) {
         qcopy(&r->basis[1], &cam->basis[1]);
         qcopy(&r->basis[2], &cam->basis[2]);
         initialize_target_tracking_camera(m);
-        g->blend.orbit.frames = scale_ticks(0x2D);
+        g->blend.orbit.frames = scale_ticks(45);
     }
 done:
     RefreshPointLight((int)m);
@@ -1247,7 +1247,7 @@ typedef struct {
 typedef struct {
     u8 pad00[8];
     VolumeCameraVolumes volumes; /* 0x08 */
-    u8 pad14[0xC];
+    u8 pad14[12];
     s32 timer; /* 0x20: frames it has been active */
     s16 keep_orbit_clamp; /* 0x24 */
     s16 done; /* 0x26: the hero has left it, so it does not come back */
@@ -1265,7 +1265,7 @@ typedef struct {
 /* A row of the level's camera table (CameraDef), with the fields a volume camera uses. */
 typedef struct {
     f32 pos[3]; /* 0x00 */
-    u8 pad0C[0xC];
+    u8 pad0C[12];
     f32 yaw; /* 0x18 */
     void *params; /* 0x1C */
 } VolumeCameraDef;
@@ -1314,16 +1314,16 @@ typedef float CameraVec[4] __attribute__((aligned(16)));
 typedef struct {
     f32 focus[4];
     f32 velocity[4];
-    u8 pad60[0x20];
+    u8 pad60[32];
     f32 look_target[4];
     f32 eye[4];
     f32 offset[4];
     f32 lateral_ease[4];
     f32 up_ease[4];
     f32 unkD0[4];
-    u8 padE0[0x10];
+    u8 padE0[16];
     f32 look_height;
-    u8 padF4[0x22];
+    u8 padF4[34];
     u8 blending_in;
     u8 pad117;
     s16 blend_timer;
@@ -1341,7 +1341,7 @@ typedef struct {
     s32 flags;
 } FollowCamFlags;
 typedef struct {
-    u8 pad1D0[0x20];
+    u8 pad1D0[32];
     f32 unk1F0[4];
     f32 unk200;
     u8 pad204[8];
@@ -1349,19 +1349,19 @@ typedef struct {
 typedef struct {
     f32 unk130[4];
     f32 unk140[4];
-    u8 pad150[0xC];
+    u8 pad150[12];
     f32 unk15C;
     f32 distance;
     f32 unk164;
-    u8 pad168[0x40];
+    u8 pad168[64];
     FollowCamFlags ctl;
-    u8 pad1BC[0x10];
+    u8 pad1BC[16];
     f32 unk1CC;
     FollowCamSnap snap;
     f32 zoom_scale;
     f32 zoom;
     f32 zoom_range;
-    u8 pad218[0xE];
+    u8 pad218[14];
     s16 unk226;
     u8 pad228[4];
     f32 unk22C;
@@ -1381,26 +1381,26 @@ typedef struct {
 typedef struct FollowCamState {
     f32 position[4];
     s16 unk10;
-    u8 pad12[0xE];
+    u8 pad12[14];
     FollowCamReset reset;
     FollowCamBlock follow;
     FollowCamTail tail;
 } FollowCamState;
 /* A camera slot whose state is the follow camera's (Camera in structs/camera.h). */
 struct UpdateCam {
-    u8 pad0[0x30];
+    u8 pad0[48];
     Vec4f pos;
-    u8 pad40[0x24];
+    u8 pad40[36];
     f32 prev_pos[3];
     void *saved_state;
-    u8 pad74[0x10];
+    u8 pad74[16];
     s16 descriptor_index;
     s16 id;
-    u8 pad88[0x14];
+    u8 pad88[20];
 };
 #define FOLLOW_CAM_STATE(cam) ((FollowCamState *)(cam)->saved_state)
 typedef struct {
-    u8 pad0[0x100];
+    u8 pad0[256];
     f32 analog[4];
 } PadSt;
 
@@ -1514,7 +1514,7 @@ void volume_camera_swing(char *arg) {
     params->timer++;
     if (params->type.s == 10) {
         set_follow_camera_blend_output_flags();
-        FOLLOW_CAM_STATE(((struct UpdateCam *)g_current_follow_cam))->tail.mode = 0x14D;
+        FOLLOW_CAM_STATE(((struct UpdateCam *)g_current_follow_cam))->tail.mode = 333;
     }
     if (params->type.s == SWING_CAMERA_VEHICLE) {
         set_follow_camera_blend_output_flags();
@@ -1840,7 +1840,7 @@ typedef struct {
 
 /* A place in the level that plays a sound again and again. */
 typedef struct SoundEmitter {
-    u8 pad_00[0x8];
+    u8 pad_00[8];
     SoundEmitterPlayback *playback; /* 0x08 playback state */
     f32 range; /* 0x0C how far it is heard, or half the size of its box */
     f32 basis[3][4]; /* 0x10 rows that turn the random offset into world space */
@@ -1850,7 +1850,7 @@ typedef struct SoundEmitter {
 
 /* The level's table of sounds. */
 typedef struct {
-    u8 pad00[0x18];
+    u8 pad00[24];
     u8 unk18; /* 0x18: nonzero plays the sound with flag 4 */
     u8 pad19[7];
 } LevelSoundSlot;
@@ -1870,7 +1870,7 @@ void update_sound_emitter_playback_by_distance(u8 *m) {
     d = fast_vec_dist(g_debug_camera_r2, ((SoundEmitter *)m)->pos);
     r = ((SoundEmitter *)m)->range;
     if (d < r) {
-        VoicePoolRow *e = ((VoicePoolRow *)((u8 *)voice_pool + (s->h) * 0x70));
+        VoicePoolRow *e = ((VoicePoolRow *)((u8 *)voice_pool + (s->h) * 112));
         s32 fl = 0;
         s32 four = 4;
         if (level_sound_slots[s->snd].unk18)
@@ -1887,7 +1887,7 @@ void update_sound_emitter_playback_by_distance(u8 *m) {
         /* The extra 1 stops it from starting and stopping at the edge. */
         s32 h = s->h;
         if (h != -1) {
-            VoicePoolRow *e = ((VoicePoolRow *)((u8 *)voice_pool + (h) * 0x70));
+            VoicePoolRow *e = ((VoicePoolRow *)((u8 *)voice_pool + (h) * 112));
             if (e->reserved8C == m && e->state)
                 Sound_StopSlot(h);
         }
@@ -1902,7 +1902,7 @@ typedef struct {
 
 /* One 0x70-byte entry of the sound slot table at hero_globals_base + 0x1D. */
 typedef struct SoundSlot {
-    u8 pad_00[0x74];
+    u8 pad_00[116];
     u8 flag74; /* 0x74 nonzero while the slot is active */
     u8 pad_75[0x8C - 0x75];
     char *owner; /* 0x8C emitter that started the sound */
@@ -1937,7 +1937,7 @@ void update_sound_emitter_playback_at_random_position(char *m) {
         return;
     if (!(absolute_float(transformed_reference_position_delta.f[2]) <= absolute_float(b.f[2]) + 1.0f))
         return;
-    sound_slot_entry = (SoundSlot *)((u8 *)hero_globals_base + 0x1D + playback_state->h * 0x70);
+    sound_slot_entry = (SoundSlot *)((u8 *)hero_globals_base + 0x1D + playback_state->h * 112);
     if (sound_slot_entry->owner == m && sound_slot_entry->flag74 != 0)
         return;
     if (fast_dec_timer(&playback_state->timer)) {
@@ -1949,7 +1949,7 @@ void update_sound_emitter_playback_at_random_position(char *m) {
             p = r.f;
             transform_vector_by_basis(p, p, ((SoundEmitter *)m)->basis);
             FastVecAdd(p, p, ((SoundEmitter *)m)->pos);
-            qcopy(((SoundSlot *)((u8 *)hero_globals_base + 0x1D + playback_state->h * 0x70))->pos, p);
+            qcopy(((SoundSlot *)((u8 *)hero_globals_base + 0x1D + playback_state->h * 112))->pos, p);
         }
         if (playback_state->hi > 0) {
             int t = random_integer_below(playback_state->hi - playback_state->lo);

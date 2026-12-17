@@ -29,11 +29,11 @@ void draw_level11_layered_effect_batches(void) {
     VU1_addGSregister(0x14, 0xFF9000000260L);
     VU1_addGSregister(0x47, 0x513F1);
     font_queue_vu_state();
-    VU1_addGSregister(6, GetEffectTex(0x2C));
+    VU1_addGSregister(6, GetEffectTex(44));
     VU1_addGSregister(0x42, (long)layered_effect_texture_2c_fixed_alpha << 32 | 0x44);
     emit_level11_layered_effect_batches_with_pair_offset(0);
     if (*(unsigned char *)&l11_layered_effect_texture_29_distance_fade_alpha != 0) {
-        VU1_addGSregister(6, GetEffectTex(0x29));
+        VU1_addGSregister(6, GetEffectTex(41));
         VU1_addGSregister(0x42, (long)((layered_effect_texture_29_fixed_alpha_scale *
                                         *(unsigned char *)&l11_layered_effect_texture_29_distance_fade_alpha) >>
                                        8)
@@ -47,12 +47,12 @@ void draw_level11_layered_effect_batches(void) {
                                     0x62);
         emit_level11_layered_effect_batches_with_pair_offset(2);
     }
-    VU1_addGSregister(6, GetEffectTex(0x2A));
+    VU1_addGSregister(6, GetEffectTex(42));
     VU1_addGSregister(0x42, (long)layered_effect_texture_2a_pair_zero_fixed_alpha << 32 | 0x48);
     emit_pair_offset_render_batch(0);
     VU1_addGSregister(0x42, (long)layered_effect_texture_2a_pair_one_fixed_alpha << 32 | 0x48);
     emit_pair_offset_render_batch(1);
-    VU1_addGSregister(6, GetEffectTex(0x2B));
+    VU1_addGSregister(6, GetEffectTex(43));
     VU1_addGSregister(0x42, (long)layered_effect_texture_2b_fixed_alpha << 32 | 0x48);
     draw_eleven_entry_scrolled_texture_batch(0);
     VU1_addGSregister(0x47, 0x5360B);
@@ -146,7 +146,7 @@ void layered_scroll_effect_update(unsigned char *moby) {
                                           pokitaru_layered_wobble_phase);
                 advance_scroll_offsets(2);
                 if (effect_distance < 15.0f) {
-                    *(unsigned char *)&l11_layered_effect_texture_29_distance_fade_alpha = 0xFF;
+                    *(unsigned char *)&l11_layered_effect_texture_29_distance_fade_alpha = 255;
                 } else if (effect_distance < 35.0f) {
                     *(char *)&l11_layered_effect_texture_29_distance_fade_alpha =
                         truncate_float_to_s32((1.0f - (effect_distance - 15.0f) / 20.0f) * 255.0f);
@@ -224,12 +224,12 @@ void draw_level11_distance_faded_effect_batches(char *m) {
         flag = 1;
     }
     if (flag) {
-        VU1_addGSregister(6, GetEffectTex(0x2C));
+        VU1_addGSregister(6, GetEffectTex(44));
         VU1_addGSregister(0x42, ((long)distance_faded_effect_texture_2c_fixed_alpha_gp << 32) | 0x44);
         emit_render_batches_with_pair_offset(0);
     }
     if (*(unsigned char *)&distance_faded_effect_fade_alpha != 0 && flag) {
-        VU1_addGSregister(6, GetEffectTex(0x29));
+        VU1_addGSregister(6, GetEffectTex(41));
         VU1_addGSregister(0x42, ((long)((distance_faded_effect_texture_29_fixed_alpha_scale *
                                          *(unsigned char *)&distance_faded_effect_fade_alpha) >>
                                         8)
@@ -243,13 +243,13 @@ void draw_level11_distance_faded_effect_batches(char *m) {
                                     0x62);
         emit_render_batches_with_pair_offset(2);
     }
-    VU1_addGSregister(6, GetEffectTex(0x2A));
+    VU1_addGSregister(6, GetEffectTex(42));
     VU1_addGSregister(0x42, ((long)distance_faded_effect_texture_2a_pair_zero_fixed_alpha_gp << 32) | 0x48);
     emit_oil_tanker_render_batches_with_pair_offset(0);
     VU1_addGSregister(0x42, ((long)distance_faded_effect_texture_2a_pair_one_fixed_alpha << 32) | 0x48);
     emit_oil_tanker_render_batches_with_pair_offset(1);
     if (flag) {
-        VU1_addGSregister(6, GetEffectTex(0x2B));
+        VU1_addGSregister(6, GetEffectTex(43));
         VU1_addGSregister(0x42, ((long)distance_faded_effect_texture_2b_fixed_alpha_gp << 32) | 0x48);
         queue_oil_tanker_front_texture_2b_batches(0);
     }
@@ -270,7 +270,7 @@ extern int distance_faded_effect_color_tables_initialized SDATA(distance_faded_e
 extern float distance_faded_effect_position_x SDATA(distance_faded_effect_position_x);
 
 struct Level11Reference {
-    u8 pad_000[0x140];
+    u8 pad_000[320];
     f32 pos[4]; /* 0x140: pos[2] is the z at 0x148 */
 };
 
@@ -333,7 +333,7 @@ void distance_faded_effect_update(unsigned char *moby) {
                                                       distance_faded_effect_sine_phases);
                             advance_scroll_offsets(2);
                             if (effect_distance < 80.0f) {
-                                *(unsigned char *)&distance_faded_effect_fade_alpha = 0xFF;
+                                *(unsigned char *)&distance_faded_effect_fade_alpha = 255;
                             } else if (effect_distance < 100.0f) {
                                 *(char *)&distance_faded_effect_fade_alpha =
                                     truncate_float_to_s32((1.0f - (effect_distance - 80.0f) / 20.0f) * 255.0f);

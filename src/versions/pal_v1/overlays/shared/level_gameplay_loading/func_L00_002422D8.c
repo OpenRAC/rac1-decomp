@@ -22,9 +22,9 @@ char *load_level_gameplay(int arg0) {
     fast_decompress(level_root[1], hdr);
     flush_cache(0);
     FastMemSet(&g_hero, 0, 0x2310);
-    FastMemSet(gCameraLvl, 0, 0x3A0);
+    FastMemSet(gCameraLvl, 0, 928);
     FastMemSet(moby_animation_slots, 0, 0x180);
-    srand(0x4D2);
+    srand(1234);
     if (pal_mode != 0) {
         if (frame_scale == 1.0f) {
             SetUpdateModeTiming(1);
@@ -40,7 +40,7 @@ char *load_level_gameplay(int arg0) {
     coll_hit_result.f10 = 0;
     coll_hit_result.f14 = 0;
     FastMemZero16(coll_cell_grid, 0x10000);
-    FastMemZero16(coll_cell_slot_bitmap, 0x60);
+    FastMemZero16(coll_cell_slot_bitmap, 96);
     {
         int *p = (int *)((char *)hdr + hdr->f0);
         int *c;
@@ -78,7 +78,7 @@ char *load_level_gameplay(int arg0) {
         char *p = (char *)hdr + hdr->f4;
         int n = *(int *)p;
 
-        p += 0x10;
+        p += 16;
         if (n >= 12) {
             STUB_printf(too_many_moby_lights_msg);
             n = 12;
@@ -91,7 +91,7 @@ char *load_level_gameplay(int arg0) {
         char *p = (char *)hdr + hdr->f80;
 
         env_zone_count = *(int *)p;
-        p += 0x10;
+        p += 16;
         if (env_zone_count != 0) {
             Light *l;
             int i;
@@ -125,7 +125,7 @@ char *load_level_gameplay(int arg0) {
             unsigned short *q = (unsigned short *)0x70003000;
             int j;
 
-            for (j = 0; j < 0x3FF && i < tfrag_count; j++) {
+            for (j = 0; j < 1023 && i < tfrag_count; j++) {
                 *q = i;
                 q++;
                 i++;
@@ -163,7 +163,7 @@ char *load_level_gameplay(int arg0) {
         int last;
 
         level_tie_instances = (TieInst *)mem;
-        p += 0x10;
+        p += 16;
         tie_instance_count = n;
         mem += n << 5;
         if (n != 0) {
@@ -171,9 +171,9 @@ char *load_level_gameplay(int arg0) {
         }
         mem = (char *)(((u32)mem + 0x3F) & 0xFFFFFFC0);
         level_tie_matrices = (TieMtx *)mem;
-        mem += tie_instance_count * 0x1C0;
+        mem += tie_instance_count * 448;
         if (tie_instance_count != 0) {
-            FastMemSet(level_tie_matrices, 0, tie_instance_count * 0x1C0);
+            FastMemSet(level_tie_matrices, 0, tie_instance_count * 448);
         }
         last = -1;
         tie_instances_end = level_tie_instances + tie_instance_count;
@@ -201,7 +201,7 @@ char *load_level_gameplay(int arg0) {
             qcopy(mtx->m2, p + 0x30);
             qcopy(mtx->m3, p + 0x40);
             inst->f18 = id;
-            p += 0x50;
+            p += 80;
             mtx->f3C = level_tie_classes[inst->f1A]->f40;
             transform_vector_by_basis(inst, level_tie_classes[inst->f1A]->f30, mtx);
             scale = FastVecLength(mtx);
@@ -212,10 +212,10 @@ char *load_level_gameplay(int arg0) {
             level_tie_matrices[i].fC = 1.0f / FastVecLength(&level_tie_matrices[i]);
             level_tie_matrices[i].f1C = 1.0f / FastVecLength(level_tie_matrices[i].m1);
             level_tie_matrices[i].f2C = 1.0f / FastVecLength(level_tie_matrices[i].m2);
-            copy_memory_by_alignment_v(mtx->f140, p, 0x80);
-            p += 0x80;
+            copy_memory_by_alignment_v(mtx->f140, p, 128);
+            p += 128;
             inst->f1C = *(unsigned short *)p;
-            p += 0x10;
+            p += 16;
         }
     }
     {
@@ -235,7 +235,7 @@ char *load_level_gameplay(int arg0) {
         int i;
 
         level_shrub_instances = (ShrubInst *)mem;
-        p += 0x10;
+        p += 16;
         level_shrub_count = n;
         mem += n << 5;
         if (n != 0) {
@@ -248,10 +248,10 @@ char *load_level_gameplay(int arg0) {
             FastMemSet(shrub_matrices, 0, level_shrub_count << 6);
         }
         shrub_vertex_colors = (unsigned char *)mem;
-        mem += level_shrub_count * 0x60;
+        mem += level_shrub_count * 96;
         mem = (char *)(((u32)mem + 0x3F) & 0xFFFFFFC0);
         if (level_shrub_count != 0) {
-            FastMemSet(shrub_vertex_colors, 0, level_shrub_count * 0x60);
+            FastMemSet(shrub_vertex_colors, 0, level_shrub_count * 96);
         }
         last = -1;
         shrub_color_buffer_descriptor[1] = (int)shrub_vertex_colors;
@@ -289,7 +289,7 @@ char *load_level_gameplay(int arg0) {
             qcopy(mtx->m1, p + 0x20);
             qcopy(mtx->m2, p + 0x30);
             qcopy(mtx->m3, p + 0x40);
-            p += 0x50;
+            p += 80;
             mtx->f3C = shrub_class_table[cls]->f20;
             {
                 float a = (FastVecLength(mtx) + FastVecLength(mtx->m1)) * 0.5f;
@@ -320,7 +320,7 @@ char *load_level_gameplay(int arg0) {
                 mtx->fC = (b << 16) | g | r;
             }
             inst->f1C = *(unsigned short *)p;
-            p += 0x10;
+            p += 16;
             transform_vector_by_basis(inst, shrub_class_table[cls], mtx);
             scale = FastVecLength(mtx);
             scale = max_float(scale, FastVecLength(mtx->m1));
@@ -343,7 +343,7 @@ char *load_level_gameplay(int arg0) {
         int i;
 
         for (i = 0; i < level_shrub_count; i++) {
-            unsigned char *q = shrub_vertex_colors + i * 0x60;
+            unsigned char *q = shrub_vertex_colors + i * 96;
             int r = 0;
             int g = 0;
             int b = 0;
@@ -368,7 +368,7 @@ char *load_level_gameplay(int arg0) {
         int i;
 
         camera_descriptors = (Cuboid *)mem;
-        p += 0x10;
+        p += 16;
         gCameraDefCountLvl = n;
         mem += n << 5;
         if (n != 0) {
@@ -381,11 +381,11 @@ char *load_level_gameplay(int arg0) {
             camera_descriptors[i].f0 = ((float *)p)[0];
             camera_descriptors[i].f4 = ((float *)p)[1];
             camera_descriptors[i].f8 = ((float *)p)[2];
-            p += 0xC;
+            p += 12;
             camera_descriptors[i].f10 = ((float *)p)[0];
             camera_descriptors[i].f14 = ((float *)p)[1];
             camera_descriptors[i].f18 = ((float *)p)[2];
-            p += 0xC;
+            p += 12;
             camera_descriptors[i].f1C = *(int *)p;
             p += 4;
         }
@@ -394,10 +394,10 @@ char *load_level_gameplay(int arg0) {
         char *p = (char *)hdr + hdr->fC;
         int n = *(int *)p;
 
-        p += 0x10;
+        p += 16;
         voice_pool.fD90 = n;
         if (n != 0) {
-            int size = n * 0x90;
+            int size = n * 144;
             int i;
 
             voice_pool.fD94 = (SndInst *)mem;
@@ -407,8 +407,8 @@ char *load_level_gameplay(int arg0) {
             for (i = 0; i < voice_pool.fD90; i++) {
                 SndInst *e = voice_pool.fD94 + i;
 
-                copy_memory_by_alignment_v(e, p, 0x90);
-                p += 0x90;
+                copy_memory_by_alignment_v(e, p, 144);
+                p += 144;
                 resolve_lookup_record((short *)e);
             }
         } else {
@@ -426,7 +426,7 @@ char *load_level_gameplay(int arg0) {
         n = *(int *)p;
         p += 4;
         n2 = *(int *)p;
-        p += 0xC;
+        p += 12;
         moby_array_start = (Moby *)mem;
         FastMemSet(mem, 0, (n + n2) << 8);
         for (i = 0; i < n; i++) {
@@ -437,7 +437,7 @@ char *load_level_gameplay(int arg0) {
             int bolts2;
             int b1;
             int b2;
-            unsigned char vis = 0xFE;
+            unsigned char vis = 254;
             int skip = 0;
 
             next = p + ((*(int *)p >> 2) << 2);
@@ -459,12 +459,12 @@ char *load_level_gameplay(int arg0) {
                 if (flags & 0x10) {
                     vis = find_or_assign_bolt_source_slot(tmp, uid);
                 } else {
-                    vis = 0xFF;
+                    vis = 255;
                 }
                 if (D_E1_L00_001BB684[uid] != 0) {
                     skip = 1;
                 } else if (flags & 3) {
-                    if (mission_state[mission] == 0xFF) {
+                    if (mission_state[mission] == 255) {
                         if (flags & 2) {
                             b1 = bolts2;
                             if ((session_moby_killed[uid >> 5] >> (uid & 0x1F)) & 1) {
@@ -522,15 +522,15 @@ char *load_level_gameplay(int arg0) {
                 m->draw_dist = *(unsigned short *)p;
                 p += 4;
                 m->update_dist = *(unsigned char *)p;
-                p += 0xC;
+                p += 12;
                 m->pos.x = ((float *)p)[0];
                 m->pos.y = ((float *)p)[1];
                 m->pos.z = ((float *)p)[2];
-                p += 0xC;
+                p += 12;
                 m->rot.x = ((float *)p)[0];
                 m->rot.y = ((float *)p)[1];
                 m->rot.z = ((float *)p)[2];
-                p += 0xC;
+                p += 12;
                 m->group = *(unsigned char *)p;
                 p += 4;
                 a = *(int *)p;
@@ -580,7 +580,7 @@ char *load_level_gameplay(int arg0) {
             p = next;
         }
         level_mobys_end = moby_array_start + count;
-        level_mobys_end->state = 0xFF;
+        level_mobys_end->state = 255;
         mem += (count + n2) << 8;
         l00_active_moby_pool_end = mem;
         mem += n2 << 7;
@@ -692,7 +692,7 @@ char *load_level_gameplay(int arg0) {
         if (size != 0) {
             FastMemCopy(base, q, size);
         }
-        FastMemSet(level_moby_groups, 0, 0x1C0);
+        FastMemSet(level_moby_groups, 0, 448);
         for (i = 0; i < n; i++, offs++) {
             tmp = *offs;
             if (tmp >= 0) {
@@ -740,7 +740,7 @@ char *load_level_gameplay(int arg0) {
         size = *(int *)q;
         q += 4;
         n = *(int *)q;
-        q += 0xC;
+        q += 12;
         mem += size;
         mem = (char *)(((u32)mem + 0x3F) & 0xFFFFFFC0);
         if (size != 0) {
@@ -770,7 +770,7 @@ char *load_level_gameplay(int arg0) {
         size = *(int *)(q + 8);
         level_path_data = mem;
         mem += size;
-        q += 0x10;
+        q += 16;
         mem = (char *)(((u32)mem + 0x3F) & 0xFFFFFFC0);
         if (size != 0) {
             FastMemCopy(level_path_data, src, size);
@@ -794,7 +794,7 @@ char *load_level_gameplay(int arg0) {
         size = *(int *)(q + 8);
         level_rails = (Spline *)mem;
         mem += n << 5;
-        q += 0x10;
+        q += 16;
         mem = (char *)(((u32)mem + 0x3F) & 0xFFFFFFC0);
         if (n > 0) {
             Spline *e = level_rails;
@@ -802,9 +802,9 @@ char *load_level_gameplay(int arg0) {
             i = n;
             do {
                 qcopy(e, q);
-                q += 0x10;
+                q += 16;
                 e->f14 = *(int *)q;
-                q += 0x10;
+                q += 16;
                 e++;
             } while (--i != 0);
         }
@@ -826,15 +826,15 @@ char *load_level_gameplay(int arg0) {
 
         level_clip_volumes = mem;
         level_clip_volume_count = n;
-        q += 0x10;
-        mem += n * 0x90;
+        q += 16;
+        mem += n * 144;
         mem = (char *)(((u32)mem + 0x3F) & 0xFFFFFFC0);
         if (n != 0) {
-            FastMemSet(level_clip_volumes, 0, n * 0x90);
+            FastMemSet(level_clip_volumes, 0, n * 144);
         }
         for (i = 0; i < level_clip_volume_count; i++) {
-            copy_memory_by_alignment_v(level_clip_volumes + i * 0x90, q, 0x90);
-            q += 0x80;
+            copy_memory_by_alignment_v(level_clip_volumes + i * 144, q, 144);
+            q += 128;
         }
     }
     if (hdr->f60 != 0) {
@@ -843,7 +843,7 @@ char *load_level_gameplay(int arg0) {
         int i;
 
         level_cuboids = mem;
-        q += 0x10;
+        q += 16;
         level_cuboid_count = n;
         mem += n << 7;
         mem = (char *)(((u32)mem + 0x3F) & 0xFFFFFFC0);
@@ -851,8 +851,8 @@ char *load_level_gameplay(int arg0) {
             FastMemSet(level_cuboids, 0, n << 7);
         }
         for (i = 0; i < level_cuboid_count; i++) {
-            copy_memory_by_alignment_v(level_cuboids + (i << 7), q, 0x80);
-            q += 0x80;
+            copy_memory_by_alignment_v(level_cuboids + (i << 7), q, 128);
+            q += 128;
         }
     }
     if (hdr->f64 != 0) {
@@ -861,7 +861,7 @@ char *load_level_gameplay(int arg0) {
         int i;
 
         level_spheres = mem;
-        q += 0x10;
+        q += 16;
         level_sphere_count = n;
         mem += n << 7;
         mem = (char *)(((u32)mem + 0x3F) & 0xFFFFFFC0);
@@ -869,8 +869,8 @@ char *load_level_gameplay(int arg0) {
             FastMemSet(level_spheres, 0, n << 7);
         }
         for (i = 0; i < level_sphere_count; i++) {
-            copy_memory_by_alignment_v(level_spheres + (i << 7), q, 0x80);
-            q += 0x80;
+            copy_memory_by_alignment_v(level_spheres + (i << 7), q, 128);
+            q += 128;
         }
     }
     if (hdr->f68 != 0) {
@@ -879,7 +879,7 @@ char *load_level_gameplay(int arg0) {
         int i;
 
         level_cylinders = mem;
-        q += 0x10;
+        q += 16;
         level_cylinder_count = n;
         mem += n << 7;
         mem = (char *)(((u32)mem + 0x3F) & 0xFFFFFFC0);
@@ -887,8 +887,8 @@ char *load_level_gameplay(int arg0) {
             FastMemSet(level_cylinders, 0, n << 7);
         }
         for (i = 0; i < level_cylinder_count; i++) {
-            copy_memory_by_alignment_v(level_cylinders + (i << 7), q, 0x80);
-            q += 0x80;
+            copy_memory_by_alignment_v(level_cylinders + (i << 7), q, 128);
+            q += 128;
         }
     }
     if (hdr->f84 != 0) {
@@ -896,7 +896,7 @@ char *load_level_gameplay(int arg0) {
         int size = *(int *)q;
 
         camera_collision_grid = mem;
-        q += 0x10;
+        q += 16;
         size += 0x4000;
         mem += size;
         copy_memory_by_alignment_v(camera_collision_grid, q, size);
@@ -907,7 +907,7 @@ char *load_level_gameplay(int arg0) {
         int size = *(int *)q;
 
         level_circle_zone_grid = mem;
-        q += 0x10;
+        q += 16;
         size += 0x4000;
         mem += size;
         copy_memory_by_alignment_v(level_circle_zone_grid, q, size);
@@ -918,7 +918,7 @@ char *load_level_gameplay(int arg0) {
         int n = *(int *)q;
 
         level_circle_zones = mem;
-        q += 0x10;
+        q += 16;
         level_circle_zone_count = n;
         mem += n << 5;
         mem = (char *)(((u32)mem + 0x3F) & 0xFFFFFFC0);
@@ -932,11 +932,11 @@ char *load_level_gameplay(int arg0) {
 
         environment_samples = mem;
         environment_sample_count = n;
-        q += 0x10;
-        mem += n * 0x30;
+        q += 16;
+        mem += n * 48;
         mem = (char *)(((u32)mem + 0x3F) & 0xFFFFFFC0);
         if (n != 0) {
-            copy_memory_by_alignment_v(environment_samples, q, n * 0x30);
+            copy_memory_by_alignment_v(environment_samples, q, n * 48);
         }
     }
     particle_pool = mem;
@@ -951,7 +951,7 @@ char *load_level_gameplay(int arg0) {
 
         if (g_current_level_index == LEVEL_GEMLIK && level_render_state.f26 == 2) {
             if (ship_level_entry_active != 0) {
-                for (m = moby_array_start; m->state != 0xFF; m++) {
+                for (m = moby_array_start; m->state != 255; m++) {
                     if (m->oclass == first_class_ids[level_render_state.f26]) {
                         initialize_moby_state_record((char *)m);
                         MobySetAnimation(m, 1, 0);
@@ -969,9 +969,9 @@ char *load_level_gameplay(int arg0) {
             m->pos.z = ship[2];
             rot = ship[3];
             (*(void **)&m->update) = update_moby_proximity_interaction;
-            m->draw_dist = 0xFF;
+            m->draw_dist = 255;
             m->rot.z = rot;
-            m->update_dist = 0x10;
+            m->update_dist = 16;
             m->flags &= ~2;
             MobySetAnimation(m, 1, 0);
             moby_build_matrix(m);
@@ -1028,7 +1028,7 @@ char *load_level_gameplay(int arg0) {
             int cnt = 0;
             int k = 0;
 
-            for (m = moby_array_start; m->state != 0xFF; m++) {
+            for (m = moby_array_start; m->state != 255; m++) {
                 if (m->occlusion != 0x7F80) {
                     int uid = (*(short *)&m->save_id);
                     int j;

@@ -4,13 +4,13 @@
 #include "include_asm.h"
 
 typedef struct VuChainSlot {
-    char data[0x400];
-    char blocks[6][0x40];
-    char tail[0x18];
-    char pad[0x28];
+    char data[1024];
+    char blocks[6][64];
+    char tail[24];
+    char pad[40];
 } VuChainSlot;
 typedef struct VuChainRecord {
-    char pad0[0x20];
+    char pad0[32];
     int f20, f24;
     float f28, f2C, f30, f34, f38, f3C, f40;
     int f44;
@@ -25,13 +25,13 @@ void pool_init_tiles(VuChainRecord *records, int count) {
         int j;
         for (j = 0; j < 3; j++) {
             libc_memset(records[i].slots[j].data, 0, 0x400);
-            libc_memset(records[i].slots[j].blocks[0], 0, 0x40);
-            libc_memset(records[i].slots[j].blocks[1], 0, 0x40);
-            libc_memset(records[i].slots[j].blocks[2], 0, 0x40);
-            libc_memset(records[i].slots[j].blocks[4], 0, 0x40);
-            libc_memset(records[i].slots[j].blocks[3], 0, 0x40);
-            libc_memset(records[i].slots[j].blocks[5], 0, 0x40);
-            libc_memset(records[i].slots[j].tail, 0, 0x18);
+            libc_memset(records[i].slots[j].blocks[0], 0, 64);
+            libc_memset(records[i].slots[j].blocks[1], 0, 64);
+            libc_memset(records[i].slots[j].blocks[2], 0, 64);
+            libc_memset(records[i].slots[j].blocks[4], 0, 64);
+            libc_memset(records[i].slots[j].blocks[3], 0, 64);
+            libc_memset(records[i].slots[j].blocks[5], 0, 64);
+            libc_memset(records[i].slots[j].tail, 0, 24);
         }
         records[i].f30 = 1.57079637f;
         records[i].f34 = -1.57079637f;

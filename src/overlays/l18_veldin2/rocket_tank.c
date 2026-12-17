@@ -21,30 +21,30 @@ extern Hero g_hero;
 
 /* Rocket tank: aims its turret at the hero, drives along a path and owns two child mobys. */
 struct RocketTankVars {
-    u8 pad_00[0x20];
+    u8 pad_00[32];
     f32 health; /* 0x20: hit response block */
-    u8 pad_24[0x1C];
-    u8 explosion[0x10]; /* 0x40: spawn_explosion_alt */
-    u8 pad_50[0x10];
+    u8 pad_24[28];
+    u8 explosion[16]; /* 0x40: spawn_explosion_alt */
+    u8 pad_50[16];
     s16 color_fade; /* 0x60: StepColorFade block */
-    u8 pad_62[0x5];
+    u8 pad_62[5];
     u8 flash; /* 0x67: hit flash strength */
-    u8 pad_68[0x8];
+    u8 pad_68[8];
     Vec4A aim_pos; /* 0x70: point the turret aims at */
-    u8 pad_80[0x30];
+    u8 pad_80[48];
     char *target; /* 0xB0: moby being aimed at */
     s32 target_state; /* 0xB4: 2 = no target */
-    u8 pad_B8[0x18];
+    u8 pad_B8[24];
     Vec4A turret_rot; /* 0xD0 */
-    u8 pad_E0[0x20];
+    u8 pad_E0[32];
     s32 path_id; /* 0x100 */
-    u8 pad_104[0xC];
+    u8 pad_104[12];
     f32 turret_yaw; /* 0x110 */
     f32 turret_yaw_vel; /* 0x114 */
     f32 turret_pitch; /* 0x118 */
     f32 turret_pitch_vel; /* 0x11C */
     s32 path_index; /* 0x120: current path point */
-    u8 pad_124[0x4];
+    u8 pad_124[4];
     f32 turn_vel; /* 0x128 */
     f32 speed; /* 0x12C */
     f32 aim_range; /* 0x130: max distance of the aim vector */
@@ -72,15 +72,15 @@ extern int veldin2_frame_count MACRO_ADDR;
 
 extern int drek_boss_camera_reset_done MACRO_ADDR;
 typedef struct {
-    char pad0[0x18];
+    char pad0[24];
     float f18;
     char pad1C[4];
     unsigned char state;
-    char pad21[0x10];
+    char pad21[16];
     unsigned char substate;
     char pad32[2];
     unsigned short flags;
-    char pad36[0x0A];
+    char pad36[10];
     float f40;
 } M;
 
@@ -117,8 +117,8 @@ extern short rocket_tank_shot_speed_b __asm__("D_L18_0016250C");
 extern void update_rocket_tank_damage_and_aim(void *);
 
 typedef struct {
-    char pad0[0xC0];
-    char buf[0x50];
+    char pad0[192];
+    char buf[80];
     float f110;
     float pad114;
     float f118;
@@ -133,11 +133,11 @@ typedef struct {
 } D1454;
 
 typedef struct {
-    char pad0[0x20];
+    char pad0[32];
     unsigned char state;
-    char pad21[0x32];
+    char pad21[50];
     unsigned char b53;
-    char pad54[0x24];
+    char pad54[36];
     D1454 *data;
 } M1454;
 
@@ -158,10 +158,10 @@ void rocket_tank_update(M1454 *m) {
             d->w124 = scale_ticks(240);
             d->w120 = 0;
             if (d->c138 == 0) {
-                char *c = CreateMoby(0x14B);
+                char *c = CreateMoby(331);
                 d->c138 = c;
-                c[0x30] = 0x40;
-                *(short *)(d->c138 + 0x32) = 0x40;
+                c[0x30] = 64;
+                *(short *)(d->c138 + 0x32) = 64;
                 d->c138[0x31] = 1;
                 {
                     char *pl = *(char **)&g_hero.moby;
@@ -178,10 +178,10 @@ void rocket_tank_update(M1454 *m) {
                 moby_build_matrix(d->c138);
             }
             if (d->c13c == 0) {
-                char *c = CreateMoby(0x14B);
+                char *c = CreateMoby(331);
                 d->c13c = c;
-                c[0x30] = 0x40;
-                *(short *)(d->c13c + 0x32) = 0x40;
+                c[0x30] = 64;
+                *(short *)(d->c13c + 0x32) = 64;
                 d->c13c[0x31] = 1;
                 {
                     char *pl = *(char **)&g_hero.moby;
@@ -265,7 +265,7 @@ void update_rocket_tank_damage_and_aim(void *mv) {
         float t = d->health - dist;
         d->health = t;
         if (t > 0.0f) {
-            d->flash = 0x78;
+            d->flash = 120;
         } else {
             float *pa;
             float *dv;
@@ -274,15 +274,15 @@ void update_rocket_tank_damage_and_aim(void *mv) {
             pa = (float *)(m + 0x10);
             spawn_explosion(m, d->explosion, v, 0.0f, 0.0f, 20, 8, 20, 4.0f, 2.0f, 9.0f, 1.0f, -1, 15.0f, 1, 1, -1, 0);
             dv = veldin2_zero_vec;
-            SpawnBreakFragment(m, 0x700, pa, m + 0x40, 0, 0, 0.0f, dv, dv, dv);
-            SpawnBreakFragment(m, 0x701, pa, m + 0x40, 0, 0, 0.0f, dv, dv, dv);
-            SpawnBreakFragment(m, 0x702, pa, m + 0x40, 0, 0, 0.0f, dv, dv, dv);
-            SpawnBreakFragment(m, 0x704, pa, m + 0x40, 0, 0, 0.0f, dv, dv, dv);
-            SpawnBreakFragment(m, 0x6FE, pa, m + 0x40, 0, 0, 0.0f, dv, dv, dv);
-            SpawnBreakFragment(m, 0x6FE, pa, m + 0x40, 0, 0, 0.0f, dv, dv, dv);
-            SpawnBreakFragment(m, 0x6FF, pa, m + 0x40, 0, 0, 0.0f, dv, dv, dv);
-            SpawnBreakFragment(m, 0x6FF, pa, m + 0x40, 0, 0, 0.0f, dv, dv, dv);
-            SpawnBreakFragment(m, 0x6FF, pa, m + 0x40, 0, 0, 0.0f, dv, dv, dv);
+            SpawnBreakFragment(m, 1792, pa, m + 0x40, 0, 0, 0.0f, dv, dv, dv);
+            SpawnBreakFragment(m, 1793, pa, m + 0x40, 0, 0, 0.0f, dv, dv, dv);
+            SpawnBreakFragment(m, 1794, pa, m + 0x40, 0, 0, 0.0f, dv, dv, dv);
+            SpawnBreakFragment(m, 1796, pa, m + 0x40, 0, 0, 0.0f, dv, dv, dv);
+            SpawnBreakFragment(m, 1790, pa, m + 0x40, 0, 0, 0.0f, dv, dv, dv);
+            SpawnBreakFragment(m, 1790, pa, m + 0x40, 0, 0, 0.0f, dv, dv, dv);
+            SpawnBreakFragment(m, 1791, pa, m + 0x40, 0, 0, 0.0f, dv, dv, dv);
+            SpawnBreakFragment(m, 1791, pa, m + 0x40, 0, 0, 0.0f, dv, dv, dv);
+            SpawnBreakFragment(m, 1791, pa, m + 0x40, 0, 0, 0.0f, dv, dv, dv);
             SetDeathBits(m, 0, -1);
             DeleteMoby(m);
             if (d->child_a) {
@@ -295,7 +295,7 @@ void update_rocket_tank_damage_and_aim(void *mv) {
         }
         RerollEffectCounter(m, &d->color_fade);
     }
-    ((Moby *)m)->hit_slot = 0xFF;
+    ((Moby *)m)->hit_slot = 255;
     if (FindNearestTargetMoby(m, (char *)&d->aim_pos, 30.0f) != 2) {
         float *pa = (float *)(m + 0x10);
         char *pl = &g_hero.motion.pos;

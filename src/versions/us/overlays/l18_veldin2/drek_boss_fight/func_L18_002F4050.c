@@ -1,10 +1,10 @@
 typedef struct BossShared46 {
-    char p0[0x10];
+    char p0[16];
     float f10[4];
     float f20[4];
     int f30;
     int f34;
-    char p38[0xE];
+    char p38[14];
     short f46;
 } BossShared46;
 void drek_final_boss_robot_update(Moby *moby) {
@@ -33,15 +33,15 @@ void drek_final_boss_robot_update(Moby *moby) {
     }
     if (moby->visible != 0 && fast_vec_dist(((f32 *)&moby->pos), veldin2_camera_pos) < 32.0f) {
         set_ground_height_band(moby);
-        moby->shadow_range = 0x1A;
+        moby->shadow_range = 26;
     }
     switch (moby->state) {
-        case 0x0: {
+        case 0: {
             int i;
 
             qcopy(d->f3C0, ((f32 *)&moby->pos));
             moby->state = 1;
-            moby->update_dist = 0xFF;
+            moby->update_dist = 255;
             moby->draw_dist = 0x200;
             moby->flags |= 0x41;
             moby->collision = 0;
@@ -62,7 +62,7 @@ void drek_final_boss_robot_update(Moby *moby) {
             }
             break;
         }
-        case 0x7:
+        case 7:
             if (veldin2_cinematic_mode != 2) {
                 moby->flags &= 0xFFBE;
                 moby->collision = (*(int **)&moby->pclass)[4];
@@ -70,29 +70,29 @@ void drek_final_boss_robot_update(Moby *moby) {
                 if (moby->state == 5) {
                     veldin2_screen_fade = 1.0f;
                 }
-                if (moby->state == 0x19) {
+                if (moby->state == 25) {
                     hero_respawn();
                 }
                 break;
             }
             if (((BossShared *)&veldin2_cutscene_state)->f30 == 2) {
-                if (scale_ticks(0xA28) <= ((BossShared *)&veldin2_cutscene_state)->f34 &&
-                    ((BossShared *)&veldin2_cutscene_state)->f34 <= scale_ticks(0xB36)) {
+                if (scale_ticks(2600) <= ((BossShared *)&veldin2_cutscene_state)->f34 &&
+                    ((BossShared *)&veldin2_cutscene_state)->f34 <= scale_ticks(2870)) {
                     moby_init_action_mode(d->f330);
                 }
             } else if (((BossShared *)&veldin2_cutscene_state)->f30 == 3) {
-                if (scale_ticks(0x3B6) < ((BossShared *)&veldin2_cutscene_state)->f34 &&
-                    ((BossShared *)&veldin2_cutscene_state)->f34 < scale_ticks(0x3C0)) {
+                if (scale_ticks(950) < ((BossShared *)&veldin2_cutscene_state)->f34 &&
+                    ((BossShared *)&veldin2_cutscene_state)->f34 < scale_ticks(960)) {
                     set_thruster_pack_lock_green_list_data_fields(d->f200);
                 }
                 if (drek_boss_camera_reset_done == 0) {
-                    char *b = veldin2_arena_nodes + d->f294 * 0x80;
+                    char *b = veldin2_arena_nodes + d->f294 * 128;
                     jet_reset_camera(b + 0x30, b + 0x70);
                     drek_boss_camera_reset_done = 1;
                 }
             }
             break;
-        case 0x1:
+        case 1:
             if (is_point_inside_clip_volume(g_hero.motion.pos.f, d->f274) != 0 && g_hero.vehicle_mode == 2) {
                 moby->state = 7;
                 moby->flags |= 0x41;
@@ -120,7 +120,7 @@ void drek_final_boss_robot_update(Moby *moby) {
                 } else if (fast_vec_dist(g_hero.motion.pos.f, veldin2_arena_nodes + (d->f250[0] << 7) + 0x30) < 50.0f) {
                     moby->flags &= 0xFFBE;
                     moby->collision = (*(int **)&moby->pclass)[4];
-                    moby->state = 0xC;
+                    moby->state = 12;
                     {
                         int *p = veldin2_paths[d->f260[0]];
                         d->f340 = p;
@@ -133,7 +133,7 @@ void drek_final_boss_robot_update(Moby *moby) {
                     moby->collision = (*(int **)&moby->pclass)[4];
                     d->f34C = 1;
                     d->f38C = d->f38C * 0.71428573f;
-                    moby->state = 0xC;
+                    moby->state = 12;
                     {
                         int *p = veldin2_paths[d->f260[1]];
                         d->f340 = p;
@@ -146,14 +146,14 @@ void drek_final_boss_robot_update(Moby *moby) {
                         if (voice_is_playing(moby, d->f3B0) != 0) {
                             int i = d->f3B0;
                             if (i != -1) {
-                                char *e = voice_pool + i * 0x70;
+                                char *e = voice_pool + i * 112;
                                 if (*(Moby **)(e + 0x88) == moby && *(unsigned char *)(e + 0x74) != 0) {
                                     Sound_StopSlot(i);
                                 }
                             }
                             d->f3B0 = -1;
                         }
-                        moby->state = 0x1B;
+                        moby->state = 27;
                         moby->collision = 0;
                         moby->flags |= 0x41;
                         d->f34C = 7;
@@ -162,19 +162,19 @@ void drek_final_boss_robot_update(Moby *moby) {
                         moby->collision = (*(int **)&moby->pclass)[4];
                         d->f34C = 2;
                         d->f38C = d->f38C * 0.5714286f;
-                        moby->state = 0xC;
+                        moby->state = 12;
                         {
                             int *p = veldin2_paths[d->f260[2]];
                             d->f340 = p;
                             qcopy(d->f3C0, (char *)p + *p * 16);
                         }
                         d->f344 = d->f250[2];
-                        d->f358 = scale_ticks(0x168);
+                        d->f358 = scale_ticks(360);
                     }
                 }
             }
             break;
-        case 0x2:
+        case 2:
             aim = &moby->rot.z;
             ang = fast_atan2(g_hero.motion.pos.f[0] - moby->pos.x, g_hero.motion.pos.f[1] - moby->pos.y);
             SteerAngleWithVelocity(aim, &d->f370, ang, g_frame_time_sq * 6.2831855f, g_frame_time_sq * 6.2831855f,
@@ -187,7 +187,7 @@ void drek_final_boss_robot_update(Moby *moby) {
                 }
                 restore_saved_hero_moby_and_clear_vehicle_mode();
                 {
-                    char *b = veldin2_arena_nodes + d->f2A0 * 0x80;
+                    char *b = veldin2_arena_nodes + d->f2A0 * 128;
                     set_race_camera(b + 0x30, b + 0x70, 0, 1);
                 }
                 jet_clear_persistent(d->f2B0);
@@ -197,7 +197,7 @@ void drek_final_boss_robot_update(Moby *moby) {
                 moby->state = 7;
                 moby->flags |= 0x41;
                 if (moby->prev_seq != 10) {
-                    MobyBlendAnimation(moby, 10, 0, scale_ticks(0x14));
+                    MobyBlendAnimation(moby, 10, 0, scale_ticks(20));
                 }
                 d->f39C = 10;
                 d->f348 = 0;
@@ -235,10 +235,10 @@ void drek_final_boss_robot_update(Moby *moby) {
                 }
             }
             if ((moby->anim_flags & 2) != 0 && moby->prev_seq != 10) {
-                MobyBlendAnimation(moby, 10, 0, scale_ticks(0x14));
+                MobyBlendAnimation(moby, 10, 0, scale_ticks(20));
             }
             break;
-        case 0x9: {
+        case 9: {
             float lvl;
             int hit;
 
@@ -275,7 +275,7 @@ void drek_final_boss_robot_update(Moby *moby) {
                 int i;
 
                 if (moby->prev_seq != 0) {
-                    MobyBlendAnimation(moby, 0, 0, scale_ticks(0x14));
+                    MobyBlendAnimation(moby, 0, 0, scale_ticks(20));
                 }
                 if (hit != 0) {
                     moby->state = 10;
@@ -298,7 +298,7 @@ void drek_final_boss_robot_update(Moby *moby) {
             }
             break;
         }
-        case 0xA: {
+        case 10: {
             unsigned char *h;
 
             aim = &moby->rot.z;
@@ -326,18 +326,18 @@ void drek_final_boss_robot_update(Moby *moby) {
                 {
                     float a = randf_sym(0.5235988f, 0.7853982f);
                     float c = -random_float_between(0.34906584f, 0.5235988f);
-                    create_rocket_moby(v0, v1, v2, a, c, scale_ticks(0x3C), 5);
+                    create_rocket_moby(v0, v1, v2, a, c, scale_ticks(60), 5);
                 }
             }
             if (d->f348 == *d->f340 - 2) {
                 if (moby->prev_seq != 0) {
-                    MobyBlendAnimation(moby, 0, 0, scale_ticks(0x14));
+                    MobyBlendAnimation(moby, 0, 0, scale_ticks(20));
                 }
-                moby->state = 0xB;
+                moby->state = 11;
             }
             break;
         }
-        case 0xB:
+        case 11:
             if (d->f348 != *d->f340) {
                 ApproachValue(&d->f374, g_frame_time * 10.0f, g_frame_time_sq * 20.0f);
                 FastVecSub(v0, (char *)d->f340 + (d->f348 * 0x10 + 0x10), d->f3C0);
@@ -360,16 +360,16 @@ void drek_final_boss_robot_update(Moby *moby) {
                     if (drek_boss_intro_started == 0) {
                         moby->state = 4;
                     } else {
-                        moby->state = 0x15;
+                        moby->state = 21;
                         d->f330 = find_thruster_pack_lock_green_moby_with_largest_xy_angle_in_list(
                             d->f3C0, g_hero.motion.pos.f, d->f200);
                     }
                     break;
                 }
-                moby->state = 0xC;
+                moby->state = 12;
             }
             break;
-        case 0x4:
+        case 4:
             if (g_hero.air_frames.s == 0 &&
                 (g_hero.ground_moby == 0 || g_hero.ground_moby->oclass != MOBY_CLASS_FLOATING_PLATFORM_587)) {
                 int i;
@@ -385,10 +385,10 @@ void drek_final_boss_robot_update(Moby *moby) {
                 }
             }
             break;
-        case 0x5: {
+        case 5: {
             unsigned char *b = veldin2_moby_table + d->f21C * 0x100;
 
-            b += 0x10;
+            b += 16;
             *(int *)&drek_boss_camera_move_request = 0;
             v0[0] = FastCos(0.0f) * 6.0f;
             v0[1] = FastSin(0.0f) * 6.0f;
@@ -418,16 +418,16 @@ void drek_final_boss_robot_update(Moby *moby) {
                                     drek_boss_camera_move_hold_ticks, 1);
             g_hero.pending_item[3] = 3;
             moby->state = 8;
-            request_thruster_pack_lock_red_wait(veldin2_moby_table + d->f21C * 0x100, scale_ticks(0x708));
+            request_thruster_pack_lock_red_wait(veldin2_moby_table + d->f21C * 0x100, scale_ticks(1800));
             break;
         }
-        case 0x3:
+        case 3:
             if (classify_moby_state_two_or_three(d->f334) == 2) {
                 qcopy(d->f3C0, d->f300);
                 qcopy(((f32 *)&moby->rot), d->f310);
                 moby->state = 9;
                 if (moby->prev_seq != 7) {
-                    MobyBlendAnimation(moby, 7, 0, scale_ticks(0x14));
+                    MobyBlendAnimation(moby, 7, 0, scale_ticks(20));
                 }
                 show_drek_boss_moby_group((int)moby, d->f398);
                 hide_drek_boss_moby_group((int)moby, d->f204[d->f34C - 1]);
@@ -435,27 +435,27 @@ void drek_final_boss_robot_update(Moby *moby) {
                 d->f33C = (unsigned char *)spawn_drek_boss_electric_ball(moby, v0, 300);
             }
             break;
-        case 0x8:
+        case 8:
             moby->flags |= 0x41;
             if (get_camera_transition_progress(d->f334) >= 1.0f) {
-                moby->state = 0xC;
+                moby->state = 12;
                 moby->flags &= 0xFFBE;
                 if (moby->prev_seq != 0) {
                     MobyBlendAnimation(moby, 0, 0, scale_ticks(10));
                 }
             }
             break;
-        case 0x14:
+        case 20:
             if (fast_dec_timer(&d->f354) != 0) {
-                d->f354 = scale_ticks(0x14);
+                d->f354 = scale_ticks(20);
                 qcopy(v0, d->f3C0);
                 v0[2] = v0[2] + 4.0f;
                 if (activate_drek_fight_missiles_in_group((char *)moby, d->f214, v0) != 0) {
-                    moby->state = 0xC;
+                    moby->state = 12;
                 }
             }
             break;
-        case 0xC:
+        case 12:
             aim = &moby->rot.z;
             ang = fast_atan2(tgt->pos.x - moby->pos.x, tgt->pos.y - moby->pos.y);
             SteerAngleWithVelocity(aim, &d->f370, ang, g_frame_time_sq * 6.2831855f, g_frame_time_sq * 6.2831855f,
@@ -465,45 +465,45 @@ void drek_final_boss_robot_update(Moby *moby) {
                 break;
             }
             switch (select_drek_boss_next_action((char *)moby)) {
-                case 0xF:
-                    moby->state = 0xF;
+                case 15:
+                    moby->state = 15;
                     if (moby->prev_seq != 10) {
-                        MobyBlendAnimation(moby, 10, 0, scale_ticks(0x14));
+                        MobyBlendAnimation(moby, 10, 0, scale_ticks(20));
                     }
                     d->f354 = 0;
                     d->f358 = scale_ticks(600);
-                    d->f35C = scale_ticks(0x168);
+                    d->f35C = scale_ticks(360);
                     break;
-                case 0xD:
-                    moby->state = 0xD;
+                case 13:
+                    moby->state = 13;
                     if (moby->prev_seq != 2) {
-                        MobyBlendAnimation(moby, 2, 0, scale_ticks(0x14));
+                        MobyBlendAnimation(moby, 2, 0, scale_ticks(20));
                     }
                     d->f354 = 0;
                     d->f358 = scale_ticks(random_integer_below(3) * 0x5A + 0x14A);
-                    d->f35C = scale_ticks((6 - d->f34C) * 0x1E);
+                    d->f35C = scale_ticks((6 - d->f34C) * 30);
                     d->f3BC = random_float_between(-0.333f, 0.333f);
                     break;
-                case 0x11:
-                    moby->state = 0x11;
+                case 17:
+                    moby->state = 17;
                     if (moby->prev_seq != 11) {
-                        MobyBlendAnimation(moby, 0xB, 0, scale_ticks(0x14));
+                        MobyBlendAnimation(moby, 11, 0, scale_ticks(20));
                     }
                     d->f354 = scale_ticks(10);
                     d->f358 = scale_ticks(600);
                     break;
                 default:
-                    moby->state = 0x10;
+                    moby->state = 16;
                     if (moby->prev_seq != 6) {
-                        MobyBlendAnimation(moby, 6, 0, scale_ticks(0x14));
+                        MobyBlendAnimation(moby, 6, 0, scale_ticks(20));
                     }
-                    d->f354 = scale_ticks(0xF);
-                    d->f358 = scale_ticks(0x168);
+                    d->f354 = scale_ticks(15);
+                    d->f358 = scale_ticks(360);
                     break;
-                case 0xE:
-                    moby->state = 0x12;
+                case 14:
+                    moby->state = 18;
                     if (moby->prev_seq != 0) {
-                        MobyBlendAnimation(moby, 0, 0, scale_ticks(0x14));
+                        MobyBlendAnimation(moby, 0, 0, scale_ticks(20));
                     }
                     {
                         float best = 0.0f;
@@ -523,15 +523,15 @@ void drek_final_boss_robot_update(Moby *moby) {
                         }
                     }
                     d->f358 = scale_ticks(900);
-                    d->f354 = scale_ticks(0xB4);
+                    d->f354 = scale_ticks(180);
                     break;
-                case 0x13:
-                    moby->state = 0x13;
+                case 19:
+                    moby->state = 19;
                     if (moby->prev_seq != 1) {
-                        MobyBlendAnimation(moby, 1, 0, scale_ticks(0x14));
+                        MobyBlendAnimation(moby, 1, 0, scale_ticks(20));
                     }
                     if (vec_distance_xy(((f32 *)&moby->pos), g_hero.motion.pos.f) < 16.0f) {
-                        d->f354 = scale_ticks(0x5A);
+                        d->f354 = scale_ticks(90);
                     } else {
                         d->f354 = 0;
                     }
@@ -541,17 +541,17 @@ void drek_final_boss_robot_update(Moby *moby) {
                     break;
             }
             break;
-        case 0xE:
+        case 14:
             aim = &moby->rot.z;
             ang = fast_atan2(d->f320[0] - moby->pos.x, d->f320[1] - moby->pos.y);
             SteerAngleWithVelocity(aim, &d->f370, ang, g_frame_time_sq * 6.2831855f, g_frame_time_sq * 6.2831855f,
                                    g_frame_time * 6.2831855f);
-            moby_point_position(moby, 0x13, v0);
+            moby_point_position(moby, 19, v0);
             *(BossQ *)v1 = *(BossQ *)d->f320;
             set_drek_boss_relative_aim_yaw((char *)moby, d->f140, v0, v1);
             d->f3D8 = -3.0f;
             if ((moby->anim_flags & 2) != 0 && moby->prev_seq != 8) {
-                MobyBlendAnimation(moby, 8, 0, scale_ticks(0x14));
+                MobyBlendAnimation(moby, 8, 0, scale_ticks(20));
             }
             if (d->f354 != 0) {
                 if (d->f33C == 0) {
@@ -562,7 +562,7 @@ void drek_final_boss_robot_update(Moby *moby) {
                     if (moby->prev_seq != 9) {
                         MobyBlendAnimation(moby, 9, 0, 0);
                     }
-                    d->f354 = scale_ticks(0x78);
+                    d->f354 = scale_ticks(120);
                     moby_point_position(moby, 1, v1);
                     FastVecSub(v2, d->f320, v1);
                     v2[2] = 2.0f;
@@ -571,8 +571,8 @@ void drek_final_boss_robot_update(Moby *moby) {
                     refresh_moby_position_and_activate(d->f33C, v1, v2, 1, 1.0f);
                     d->f33C = 0;
                     if (d->f358 == 0) {
-                        d->f350 = 0xE;
-                        moby->state = 0xC;
+                        d->f350 = 14;
+                        moby->state = 12;
                     }
                 } else {
                     float f = 1.0f - IntToFloat(d->f354) / multiply_global_factor(90.0f);
@@ -584,14 +584,14 @@ void drek_final_boss_robot_update(Moby *moby) {
                     }
                     moby_point_position(moby, 1, v1);
                     refresh_moby_position_and_activate(d->f33C, v1, d->f320, 0, f);
-                    if (scale_ticks(0xF) < d->f354) {
+                    if (scale_ticks(15) < d->f354) {
                         qcopy(d->f320, ((f32 *)&tgt->pos));
                     }
                 }
             }
             fast_dec_timer(&d->f358);
             break;
-        case 0xF:
+        case 15:
             aim = &moby->rot.z;
             ang = fast_atan2(tgt->pos.x - moby->pos.x, tgt->pos.y - moby->pos.y);
             SteerAngleWithVelocity(aim, &d->f370, ang, g_frame_time_sq * 6.2831855f, g_frame_time_sq * 6.2831855f,
@@ -650,11 +650,11 @@ void drek_final_boss_robot_update(Moby *moby) {
                 }
             }
             if (fast_dec_timer(&d->f358) != 0 || (d->f390 > 25.0f && (float)d->f34C < 4.0f)) {
-                d->f350 = 0xF;
-                moby->state = 0xC;
+                d->f350 = 15;
+                moby->state = 12;
             }
             break;
-        case 0xD:
+        case 13:
             aim = &moby->rot.z;
             ang = fast_atan2(tgt->pos.x - moby->pos.x, tgt->pos.y - moby->pos.y);
             SteerAngleWithVelocity(aim, &d->f370, ang, g_frame_time_sq * 6.2831855f, g_frame_time_sq * 6.2831855f,
@@ -665,16 +665,16 @@ void drek_final_boss_robot_update(Moby *moby) {
             }
             if (moby->prev_seq == 2) {
                 if ((moby->anim_flags & 2) != 0) {
-                    MobyBlendAnimation(moby, 4, 0, scale_ticks(0x14));
+                    MobyBlendAnimation(moby, 4, 0, scale_ticks(20));
                 }
             } else if (fast_dec_timer(&d->f354) != 0 && d->f358 != 0 && moby->prev_seq != 4) {
-                MobyBlendAnimation(moby, 4, 0, scale_ticks(0x14));
+                MobyBlendAnimation(moby, 4, 0, scale_ticks(20));
             }
             if (moby->prev_seq == 4) {
                 if (is_value_within_interpolated_window((char *)moby, 1.0f) != 0) {
                     float f;
 
-                    d->f354 = scale_ticks(0x5A);
+                    d->f354 = scale_ticks(90);
                     d->f360 = scale_ticks(300);
                     moby_point_position(moby, 0, v0);
                     qcopy(v1, ((f32 *)&moby->rot_row0));
@@ -691,18 +691,18 @@ void drek_final_boss_robot_update(Moby *moby) {
                     spawn_drek_boss_firing_effects((char *)moby, v0);
                     d->f3BC = randf_sym(0.133f, 0.333f);
                 } else if ((moby->anim_flags & 2) != 0 && moby->prev_seq != 3) {
-                    MobyBlendAnimation(moby, 3, 0, scale_ticks(0x14));
+                    MobyBlendAnimation(moby, 3, 0, scale_ticks(20));
                 }
             }
             if (fast_dec_timer(&d->f358) != 0 && fast_dec_timer(&d->f35C) != 0) {
-                d->f350 = 0xD;
-                moby->state = 0xC;
+                d->f350 = 13;
+                moby->state = 12;
                 if (moby->prev_seq != 5) {
-                    MobyBlendAnimation(moby, 5, 0, scale_ticks(0x14));
+                    MobyBlendAnimation(moby, 5, 0, scale_ticks(20));
                 }
             }
             break;
-        case 0x10:
+        case 16:
             aim = &moby->rot.z;
             ang = fast_atan2(g_hero.motion.pos.f[0] - moby->pos.x, g_hero.motion.pos.f[1] - moby->pos.y);
             SteerAngleWithVelocity(aim, &d->f370, ang, g_frame_time_sq * 6.2831855f, g_frame_time_sq * 6.2831855f,
@@ -725,20 +725,20 @@ void drek_final_boss_robot_update(Moby *moby) {
                 v2[2] = v2[2] + 5.0f;
                 v2[2] = probe_ground_height(v2, 0, 0.5f);
                 if (absolute_float(v2[2] - d->f3C0[2]) < 5.0f) {
-                    float speed = vec_distance_xy(v2, v1) / (float)scale_ticks(0x3C);
+                    float speed = vec_distance_xy(v2, v1) / (float)scale_ticks(60);
                     float w = random_float_between(18.0f, 20.0f);
 
                     launch_mine_568_moby_from_list((int)moby, d->f29C, v1, v2, speed,
                                                    truncate_float_to_s32(multiply_global_factor(w * 60.0f)));
                 }
-                d->f354 = scale_ticks(0xF);
+                d->f354 = scale_ticks(15);
             }
             if (fast_dec_timer(&d->f358) != 0) {
-                d->f350 = 0x10;
-                moby->state = 0xC;
+                d->f350 = 16;
+                moby->state = 12;
             }
             break;
-        case 0x11: {
+        case 17: {
             int n;
 
             aim = &moby->rot.z;
@@ -747,9 +747,9 @@ void drek_final_boss_robot_update(Moby *moby) {
                                    g_frame_time * 6.2831855f);
             update_drek_boss_arena_circling_movement((char *)moby);
             if ((moby->anim_flags & 2) != 0 && moby->prev_seq != 12) {
-                MobyBlendAnimation(moby, 0xC, 0, scale_ticks(0x14));
+                MobyBlendAnimation(moby, 12, 0, scale_ticks(20));
             }
-            if ((moby->prev_seq == 12 && fast_dec_timer(&d->f354) != 0) || d->f354 == scale_ticks(0x1E)) {
+            if ((moby->prev_seq == 12 && fast_dec_timer(&d->f354) != 0) || d->f354 == scale_ticks(30)) {
                 float f = d->f354 != 0 ? 4.3f : -4.3f;
 
                 vec_scale_to_length(v0, ((f32 *)&moby->rot_row1), f);
@@ -757,29 +757,29 @@ void drek_final_boss_robot_update(Moby *moby) {
                 v0[2] = probe_ground_height(v0, 0, 0.5f);
                 if (absolute_float(v0[2] - d->f3C0[2]) < 1.0f) {
                     /* v1 is not written in this state; retail passes it all the same. */
-                    float speed = vec_distance_xy(v0, v1) / (float)scale_ticks(0x3C);
+                    float speed = vec_distance_xy(v0, v1) / (float)scale_ticks(60);
 
                     if (launch_first_idle_group_gadgebot_1906_moby(d->f210, v0, v0, speed) != 0 && d->f354 == 0) {
-                        d->f354 = scale_ticks(0x3C);
+                        d->f354 = scale_ticks(60);
                     }
                 }
             }
             n = count_group_gadgebot_1906_mobys_not_in_state_8(d->f210);
-            if (n >= 11 && scale_ticks(0x3C) > d->f354) {
+            if (n >= 11 && scale_ticks(60) > d->f354) {
                 d->f354 = scale_ticks(1000);
-            } else if (n < 3 && scale_ticks(0x3C) < d->f354) {
+            } else if (n < 3 && scale_ticks(60) < d->f354) {
                 d->f358 = 0;
             }
             if (fast_dec_timer(&d->f358) != 0) {
-                d->f350 = 0x11;
-                moby->state = 0xC;
+                d->f350 = 17;
+                moby->state = 12;
                 if (moby->prev_seq != 13) {
-                    MobyBlendAnimation(moby, 0xD, 0, scale_ticks(0x14));
+                    MobyBlendAnimation(moby, 13, 0, scale_ticks(20));
                 }
             }
             break;
         }
-        case 0x13: {
+        case 19: {
             int fire;
 
             aim = &moby->rot.z;
@@ -791,7 +791,7 @@ void drek_final_boss_robot_update(Moby *moby) {
             }
             refresh_ring_effect(d->f338, d->f3C0, 5.8f);
             if (voice_is_playing(moby, d->f3B0) == 0) {
-                d->f3B0 = Moby_PlaySound(0xE, 4, (int)moby);
+                d->f3B0 = Moby_PlaySound(14, 4, (int)moby);
             }
             fire = 0;
             if (fast_dec_timer(&d->f358) != 0 &&
@@ -817,40 +817,40 @@ void drek_final_boss_robot_update(Moby *moby) {
                 int i = d->f3B0;
 
                 if (i != -1) {
-                    char *e = voice_pool + i * 0x70;
+                    char *e = voice_pool + i * 112;
                     if (*(Moby **)(e + 0x88) == moby && *(unsigned char *)(e + 0x74) != 0) {
                         Sound_StopSlot(i);
                     }
                 }
                 d->f3B0 = -1;
-                moby->state = 0xC;
+                moby->state = 12;
                 if (moby->prev_seq != 0) {
-                    MobyBlendAnimation(moby, 0, 0, scale_ticks(0x14));
+                    MobyBlendAnimation(moby, 0, 0, scale_ticks(20));
                 }
-                d->f350 = 0x13;
+                d->f350 = 19;
             }
             break;
         }
-        case 0x12:
+        case 18:
             aim = &moby->rot.z;
             ang = fast_atan2(d->f70[0] - moby->pos.x, d->f70[1] - moby->pos.y);
             SteerAngleWithVelocity(aim, &d->f370, ang, g_frame_time_sq * 6.2831855f, g_frame_time_sq * 6.2831855f,
                                    g_frame_time * 6.2831855f);
             {
                 /* Retail scales the index before it sets up the call. */
-                int off = d->f3A8 * 0x80;
+                int off = d->f3A8 * 128;
 
                 if (advance_drek_boss_planar_position_toward_target((char *)moby, g_frame_time * 12.0f,
                                                                     veldin2_arena_nodes + off + 0x30) != 0) {
-                    moby->state = 0xE;
+                    moby->state = 14;
                     if (moby->prev_seq != 7) {
-                        MobyBlendAnimation(moby, 7, 0, scale_ticks(0x14));
+                        MobyBlendAnimation(moby, 7, 0, scale_ticks(20));
                     }
                     qcopy(d->f320, ((f32 *)&tgt->pos));
                 }
             }
             break;
-        case 0x15:
+        case 21:
             aim = &moby->rot.z;
             ang = fast_atan2(d->f330->pos.x - moby->pos.x, d->f330->pos.y - moby->pos.y);
             SteerAngleWithVelocity(aim, &d->f370, ang, g_frame_time_sq * 6.2831855f, g_frame_time_sq * 6.2831855f,
@@ -862,16 +862,16 @@ void drek_final_boss_robot_update(Moby *moby) {
 
                 switch (d->f34C) {
                     case 0:
-                        ticks = scale_ticks(0xE10);
+                        ticks = scale_ticks(3600);
                         break;
                     case 1:
-                        ticks = scale_ticks(0xA8C);
+                        ticks = scale_ticks(2700);
                         break;
                     case 2:
-                        ticks = scale_ticks(0x708);
+                        ticks = scale_ticks(1800);
                         break;
                     case 3:
-                        ticks = scale_ticks(0x4B0);
+                        ticks = scale_ticks(1200);
                         break;
                     case 4:
                         ticks = scale_ticks(900);
@@ -884,9 +884,9 @@ void drek_final_boss_robot_update(Moby *moby) {
                 request_thruster_pack_lock_red_wait(veldin2_moby_table + d->f21C * 0x100, scale_ticks(ticks));
                 d->f354 = 0;
                 if (d->f34C == 4) {
-                    moby->state = 0x14;
+                    moby->state = 20;
                 } else {
-                    moby->state = 0xC;
+                    moby->state = 12;
                 }
                 d->f364 = 1;
                 d->f34C = d->f34C + 1;
@@ -895,7 +895,7 @@ void drek_final_boss_robot_update(Moby *moby) {
                 moby->state = 5;
             }
             break;
-        case 0x1A: {
+        case 26: {
             int n;
 
             aim = &moby->rot.z;
@@ -904,7 +904,7 @@ void drek_final_boss_robot_update(Moby *moby) {
                                    g_frame_time * 6.2831855f);
             update_drek_boss_arena_circling_movement((char *)moby);
             d->f358 = d->f358 + 1;
-            n = scale_ticks(0x14);
+            n = scale_ticks(20);
             if (d->f358 % n == 0) {
                 float a = FastAddRots(moby->rot.z, random_float_between(-30.0f, 30.0f) * 0.017453292f);
 
@@ -913,28 +913,28 @@ void drek_final_boss_robot_update(Moby *moby) {
                 v0[2] = 0.0f;
                 v0[2] = random_float_between(3.0f, 8.0f);
                 FastVecAdd(v0, v0, d->f3C0);
-                spawn_explosion(moby, veldin2_zero_vec, v0, 0.0f, 0.0f, 0x14, 6, 0x20, 1.0f, 2.5f, 9.0f, 1.0f, -1, 0.0f,
-                                0, 0, -1, 0);
+                spawn_explosion(moby, veldin2_zero_vec, v0, 0.0f, 0.0f, 20, 6, 32, 1.0f, 2.5f, 9.0f, 1.0f, -1, 0.0f, 0,
+                                0, -1, 0);
             }
-            if (d->f358 == scale_ticks(0x78)) {
+            if (d->f358 == scale_ticks(120)) {
                 if (moby->prev_seq != 14) {
-                    MobyBlendAnimation(moby, 0xE, 5, 1);
+                    MobyBlendAnimation(moby, 14, 5, 1);
                 }
                 v0[0] = FastCos(moby->rot.z) * 3.0f;
                 v0[1] = FastSin(moby->rot.z) * 3.0f;
                 v0[2] = 6.0f;
                 FastVecAdd(v0, v0, d->f3C0);
-                spawn_explosion(moby, veldin2_zero_vec, v0, 0.0f, 0.0f, 0x28, 0xA, 0x20, 2.5f, 5.0f, 9.0f, 2.0f, -1,
-                                10.0f, 0, 0, -1, 0);
+                spawn_explosion(moby, veldin2_zero_vec, v0, 0.0f, 0.0f, 40, 10, 32, 2.5f, 5.0f, 9.0f, 2.0f, -1, 10.0f,
+                                0, 0, -1, 0);
             }
             if (moby->seq == moby->prev_seq && moby->seq == 14 &&
                 is_value_within_interpolated_window((char *)moby, 30.0f) != 0) {
-                moby->state = 0x1B;
+                moby->state = 27;
                 end_thruster_pack_lock_red_wait(veldin2_moby_table + d->f21C * 0x100);
             }
             break;
         }
-        case 0x1B:
+        case 27:
             moby->collision = 0;
             moby->flags |= 0x41;
             moby->flags &= 0xEFFF;
@@ -951,7 +951,7 @@ void drek_final_boss_robot_update(Moby *moby) {
                     qcopy(((BossShared *)&veldin2_cutscene_state)->f20, recs + idx * 0x80 + 0x70);
                 }
                 moby->state = 7;
-                d->f39C = 0x1B;
+                d->f39C = 27;
             } else if (d->f34C == 7) {
                 if (g_hero.ground_moby != 0 && g_hero.air_frames.s == 0 &&
                     g_hero.ground_moby->oclass == MOBY_CLASS_THRUSTER_PACK_LOCK_GREEN &&
@@ -965,11 +965,11 @@ void drek_final_boss_robot_update(Moby *moby) {
                 if (d->f3AC != 0) {
                     int n = d->f3AC++;
 
-                    if (scale_ticks(0x28) < n) {
+                    if (scale_ticks(40) < n) {
                         start_scene(4);
                         d->f34C = 8;
                         moby->state = 7;
-                        d->f39C = 0x1B;
+                        d->f39C = 27;
                     }
                 }
             } else if (d->f34C == 8) {
@@ -990,12 +990,12 @@ void drek_final_boss_robot_update(Moby *moby) {
                 int k = d->f34C;
 
                 if (k == 10 && veldin2_cinematic_mode == 0) {
-                    queue_movie_with_game_language(0xB);
-                    d->f34C = 0xB;
-                } else if (k == 0xB && veldin2_cinematic_mode == 0) {
+                    queue_movie_with_game_language(11);
+                    d->f34C = 11;
+                } else if (k == 11 && veldin2_cinematic_mode == 0) {
                     drek_boss_intro_started = 0;
                     drek_boss_camera_reset_done = 0;
-                    PauseAllSounds(0x21);
+                    PauseAllSounds(33);
                     DeleteMoby(d->f3A0);
                     if (d->f3A4 != 0) {
                         DeleteMoby(d->f3A4);
@@ -1026,7 +1026,7 @@ void drek_final_boss_robot_update(Moby *moby) {
     moby->pos.z = moby->pos.z + d->f3DC;
     d->f3D8 = 0.0f;
     update_joint_animation((char *)moby, d->fC0, 7, g_frame_scale_sq * fast, g_frame_scale_sq * slow);
-    update_joint_animation((char *)moby, d->f140, 0x13, g_frame_scale_sq * fast, g_frame_scale_sq * slow);
+    update_joint_animation((char *)moby, d->f140, 19, g_frame_scale_sq * fast, g_frame_scale_sq * slow);
     d->f3B4 = FastAddRots(d->f3B4, g_frame_time * 3.4906585f);
     {
         int c = FastTweenColor(0x30C8C8C8, 0x1C393939, FastSin(d->f3B4) * 0.5f + 0.5f);

@@ -20,11 +20,11 @@ int allocate_glint_slot(u128_pt *v, int b, float x) {
     int i;
     *tp = *v;
     e = glints_r;
-    for (i = 0; i < 16; i++, e += 0x20) {
+    for (i = 0; i < 16; i++, e += 32) {
         if (*(short *)(e + 0x10) <= 0) {
             qcopy(e, tp);
             *(float *)(e + 0x1c) = x;
-            *(short *)(e + 0x10) = 0x18;
+            *(short *)(e + 0x10) = 24;
             *(short *)(e + 0x14) = b;
             *(float *)(e + 0x18) = func_00214158_001fe990();
             return i;
@@ -33,7 +33,7 @@ int allocate_glint_slot(u128_pt *v, int b, float x) {
     return -1;
 }
 typedef struct {
-    char pad[0x10];
+    char pad[16];
     short life;
     unsigned short ang;
     char pad2[4];
@@ -57,7 +57,7 @@ void update_glints(void) {
             }
             p->life = p->life - 1;
             if (p->life <= 0) {
-                FastMemSet(p, 0, 0x20);
+                FastMemSet(p, 0, 32);
             }
         }
     }

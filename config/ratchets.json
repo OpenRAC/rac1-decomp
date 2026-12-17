@@ -6,7 +6,7 @@
   "fakematch_tags": 29,
   "float_int_casts": 596,
   "generated_names": 2979,
-  "hex_compares": 3532,
+  "hex_compares": 144,
   "ids_in_comments": 110,
   "include_asm": 205,
   "local_struct_typedefs": 2729,

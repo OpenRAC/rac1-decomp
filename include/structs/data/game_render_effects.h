@@ -4,7 +4,7 @@
 #include "common.h"
 
 struct CameraEnvironmentRegion {
-    u8 pad0[0x50];
+    u8 pad0[80];
     s32 flags;
     s32 negative_color;
     s32 positive_color;

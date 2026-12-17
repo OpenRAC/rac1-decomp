@@ -36,7 +36,7 @@ void glow_quads_draw(char *moby) {
     float sc;
     long tex;
 
-    tex = GetEffectTex(0xE);
+    tex = GetEffectTex(14);
     pk.c[0] = 0x3FF08080;
     pk.c[1] = 0x3FF08080;
     pk.c[2] = 0x3FF08030;
@@ -181,11 +181,11 @@ void emit_moby_particle_pairs(void *p) {
         pos[0] += randf_sym(0.0f, 0.15f);
         pos[1] += randf_sym(0.0f, 0.15f);
         pos[2] += randf_sym(0.0f, 0.15f);
-        r = PartType53Spawn(pos, scale_ticks(0x3C), s * 0.1f, s, 0.009f, 0x7F7F2020, 0, k, dir);
+        r = PartType53Spawn(pos, scale_ticks(60), s * 0.1f, s, 0.009f, 0x7F7F2020, 0, k, dir);
         if (r)
             r[9] = truncate_float_to_s32(4.0f) + 0x70;
         k = -k;
-        r = PartType53Spawn(pos, scale_ticks(0x3C), s * 0.07f, s * 0.7f, 0.009f, 0x7F7F7F7F, 1, k, dir);
+        r = PartType53Spawn(pos, scale_ticks(60), s * 0.07f, s * 0.7f, 0.009f, 0x7F7F7F7F, 1, k, dir);
         if (r)
             r[9] = truncate_float_to_s32(4.0f) + 0x70;
     }
@@ -205,7 +205,7 @@ int allocate_packed_color_point_light_slot(float *pos, float radius, float inten
         return -1;
     }
     for (i = 0; i < 8; i++) {
-        q = level_point_light_data + i * 0x30;
+        q = level_point_light_data + i * 48;
         if (*(int *)(q + 0x10) == 0) {
             break;
         }
@@ -213,15 +213,15 @@ int allocate_packed_color_point_light_slot(float *pos, float radius, float inten
     if (i == 8) {
         return -1;
     }
-    e = level_point_lights + i * 0x20;
-    s = level_point_light_data + i * 0x30;
+    e = level_point_lights + i * 32;
+    s = level_point_light_data + i * 48;
     qcopy(e + 0x10, pos);
     *(float *)(e + 0x1C) = radius;
     *(float *)(e + 0) = IntToFloat(color & 0xFF) * 0.0078125f;
     *(float *)(e + 4) = IntToFloat((color >> 8) & 0xFF) * 0.0078125f;
     *(float *)(e + 8) = IntToFloat((color >> 16) & 0xFF) * 0.0078125f;
     *(float *)(e + 0xC) = intensity;
-    FastMemZero16(s, 0x30);
+    FastMemZero16(s, 48);
     *(int *)(s + 0x10) = 1;
     *(int *)(s + 0xC) = (int)(l00_point_light_slot_buffers + i * 0x400);
     return i;
@@ -232,7 +232,7 @@ typedef struct {
     Vec4 pos;
 } P_0023e738;
 typedef struct {
-    char pad[0xc];
+    char pad[12];
     char *buf;
     int used;
     char pad2[0x30 - 0x14];
@@ -262,7 +262,7 @@ int allocate_colored_effect_slot(u128_pt *v, float a, float b_0023e738, float c,
     p->y = d;
     p->z = e;
     p->b_0023e738 = b_0023e738;
-    FastMemZero16(t, 0x30);
+    FastMemZero16(t, 48);
     t->used = 1;
     t->buf = level_point_light_link_buffers_r + i * 1024;
     return i;
@@ -273,6 +273,6 @@ extern unsigned char level_point_lights[];
 /* release_point_light_slot: detaches point light index and clears its slots. */
 void release_point_light_slot(int index) {
     DetachPointLight(index);
-    FastMemZero16(level_point_lights + index * 0x20, 0x20);
-    FastMemZero16(level_point_light_data + index * 0x30, 0x30);
+    FastMemZero16(level_point_lights + index * 32, 32);
+    FastMemZero16(level_point_light_data + index * 48, 48);
 }

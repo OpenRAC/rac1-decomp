@@ -21,16 +21,16 @@ void vendor_update(char *moby) {
             p->unk_04 = 0;
             i = 0;
             q = (char *)p + 0x10;
-            p->ring = CreateMoby(0x477);
+            p->ring = CreateMoby(1143);
             *(unsigned short *)(p->ring + 0x34) |= 2;
-            *(short *)(p->ring + 0x32) = 0x40;
+            *(short *)(p->ring + 0x32) = 64;
             *(float *)(p->ring + 0x10) = ((Moby *)moby)->pos.x;
             *(float *)(p->ring + 0x14) = ((Moby *)moby)->pos.y;
             *(float *)(p->ring + 0x18) = ((Moby *)moby)->pos.z + 2.95f;
             c = p->ring;
-            *(unsigned char *)(c + 0x73) = 0x20;
+            *(unsigned char *)(c + 0x73) = 32;
             *(int *)&p->glow = 0;
-            for (; i < 2; i++, q += 0x40) {
+            for (; i < 2; i++, q += 64) {
                 AttachManipulator(p->ring, i, q);
             }
             moby_build_matrix(p->ring);
@@ -98,7 +98,7 @@ void vendor_update(char *moby) {
                 a = 0;
                 b = 0;
             }
-            if (G_pp.i2084 == 0x1D || G_pp.i2084 == 0x32) {
+            if (G_pp.i2084 == 29 || G_pp.i2084 == 50) {
                 a = 0;
                 b = 0;
             }

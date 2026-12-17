@@ -42,7 +42,7 @@ s32 handle_hero_hit(s32 arg) {
     if (g_hero.state.control_mode == HERO_MODE_HURT) {
         return 0;
     }
-    if (g_hero.state.current == 0x32) {
+    if (g_hero.state.current == 50) {
         return 0;
     }
     if (g_hero.invulnerable_frames != 0) {
@@ -53,7 +53,7 @@ s32 handle_hero_hit(s32 arg) {
     }
     g_hero.damage_source_moby = 0;
     m = (u8 *)g_hero.moby;
-    if (m[0xA4] == 0xFF) {
+    if (m[0xA4] == 255) {
         return 0;
     }
     tbl = &l08_moby_hit_records[m[0xA4]];
@@ -90,43 +90,42 @@ s32 handle_hero_hit(s32 arg) {
     switch (g_hero.vehicle_mode) {
         case 0:
             mob = (struct Moby *)((u8 *)g_hero.damage_source_moby);
-            if (mob != 0 && (mob->oclass == 0x4EB || mob->oclass == 0x558)) {
-                id = 0x80;
+            if (mob != 0 && (mob->oclass == 1259 || mob->oclass == 1368)) {
+                id = 128;
             call_ret:
                 Hero_TryMoveStateL08(id, 1);
                 return 1;
             }
-            if (g_hero.state.control_mode == 0x16) {
-                Hero_TryMoveStateL08(0x6D, 1);
+            if (g_hero.state.control_mode == 22) {
+                Hero_TryMoveStateL08(109, 1);
                 g_hero.motion.resolved_velocity_z.f[2] = g_frame_time * 7.0f;
                 return 1;
             }
             if (g_hero.state.control_mode == HERO_MODE_WATER_SURFACE) {
                 mob = (struct Moby *)((u8 *)g_hero.damage_source_moby);
-                if (mob != 0 && mob->oclass == 0x28F) {
-                    id = 0x82;
+                if (mob != 0 && mob->oclass == 655) {
+                    id = 130;
                     goto call_ret;
                 }
                 Hero_TryMoveStateL08(HERO_STATE_WATER_SURFACE_HURT, 1);
             } else if (g_hero.state.control_mode == HERO_MODE_SWIM) {
                 mob = (struct Moby *)((u8 *)g_hero.damage_source_moby);
-                if (mob != 0 && mob->oclass == 0x28F) {
-                    id = 0x82;
+                if (mob != 0 && mob->oclass == 655) {
+                    id = 130;
                     goto call_ret;
                 }
                 if (g_current_level_index == LEVEL_QUARTU || g_current_level_index == LEVEL_FLEET) {
                     mob = (struct Moby *)((u8 *)g_hero.damage_source_moby);
-                    if (mob != 0 &&
-                        (mob->oclass == 0x28F || mob->oclass == MOBY_CLASS_SPIDERBOT || mob->oclass == 0x29D)) {
-                        allocate_hero_voice_for_entry(0x1C, 0);
+                    if (mob != 0 && (mob->oclass == 655 || mob->oclass == MOBY_CLASS_SPIDERBOT || mob->oclass == 669)) {
+                        allocate_hero_voice_for_entry(28, 0);
                     }
                 }
-                Hero_TryMoveStateL08(0x76, 1);
+                Hero_TryMoveStateL08(118, 1);
             } else if (g_hero.state.control_mode == HERO_MODE_LEDGE) {
                 mob = (struct Moby *)((u8 *)g_hero.damage_source_moby);
                 if (mob != 0) {
-                    id = 0x82;
-                    if (mob->oclass == 0x28F) {
+                    id = 130;
+                    if (mob->oclass == 655) {
                         goto call_ret;
                     }
                 }

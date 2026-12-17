@@ -375,7 +375,7 @@ void encode_bcd_time_fields(unsigned char *p) {
 }
 
 typedef struct {
-    char b[0xC];
+    char b[12];
 } Cfg12;
 extern Cfg12 MonthLengths NOT_SDA;
 

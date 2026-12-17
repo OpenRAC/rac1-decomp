@@ -36,7 +36,7 @@ extern int electric_beam_blend_addend_selector_gp SDATA(electric_beam_blend_adde
 
 typedef struct {
     int idx;
-    char pad4[0x10];
+    char pad4[16];
     int color;
     unsigned char cnt[4];
     char pad1c[4];
@@ -128,7 +128,7 @@ void draw_electric_beam(char *m) {
     for (j = 0; j < 4; j++) {
         clear_u64_value(v250);
         c = d->cnt[j];
-        if (c >= 0x1F)
+        if (c >= 31)
             continue;
         if (c <= -1)
             continue;

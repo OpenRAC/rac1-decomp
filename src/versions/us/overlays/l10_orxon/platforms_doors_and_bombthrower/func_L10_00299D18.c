@@ -1,7 +1,7 @@
 void hero_relocation_trigger_update(char *m) {
     char *d = *(char **)(m + 0x78);
     unsigned short id;
-    ((unsigned char *)m)[0x30] = 0xFF;
+    ((unsigned char *)m)[0x30] = 255;
     if (orxon_relocation_reset_flag == 1) {
         *(short *)(help_stats_base + 0x32D) = 0;
         orxon_relocation_reset_flag = 0;
@@ -9,11 +9,11 @@ void hero_relocation_trigger_update(char *m) {
     if (*(int *)(d + 0x18) != -1) {
         int b = *(int *)(d + 0x1C);
         if (b != -1) {
-            if (*(short *)((*(int *)(d + 0x18) << 8) + (int)orxon_mobys_r + 0xA6) == 0x325 &&
-                *(short *)((b << 8) + (int)orxon_mobys_r + 0xA6) == 0x325) {
+            if (*(short *)((*(int *)(d + 0x18) << 8) + (int)orxon_mobys_r + 0xA6) == 805 &&
+                *(short *)((b << 8) + (int)orxon_mobys_r + 0xA6) == 805) {
                 char *f1 = *(char **)((*(int *)(d + 0x18) << 8) + (int)orxon_mobys_r + 0x78);
                 char *f2 = *(char **)((b << 8) + (int)orxon_mobys_r + 0x78);
-                if (saved_mission_state[((unsigned char *)m)[0xB0] + (g_current_level_index << 4)] == 0xFF) {
+                if (saved_mission_state[((unsigned char *)m)[0xB0] + (g_current_level_index << 4)] == 255) {
                     *(int *)(f1 + 8) |= 8;
                     *(int *)(f2 + 8) &= ~8;
                 } else {
@@ -36,7 +36,7 @@ void hero_relocation_trigger_update(char *m) {
             if (*(int *)&orxon_cinematic_mode == 0) {
                 unsigned char *T = usage_stats;
                 unsigned short t0 = *(unsigned short *)(T + 0x100);
-                int r = scale_ticks(0x12C);
+                int r = scale_ticks(300);
                 if (t0 < r) {
                     unsigned short t1 = *(unsigned short *)(T + 0x100);
                     int r2;
@@ -77,14 +77,14 @@ void hero_relocation_trigger_update(char *m) {
         int k;
         *(int *)(e + 0x94) = *(int *)(*(char **)(e + 0x24) + 0x10);
         byte = saved_mission_state[((unsigned char *)m)[0xB0] + eo];
-        if (byte == 0xFF || *(int *)(d + 0x14) == -1) {
+        if (byte == 255 || *(int *)(d + 0x14) == -1) {
             k = *(int *)(d + 0x14);
             set_race_camera(l10_cuboids + (k << 7) + 0x30, l10_cuboids + (k << 7) + 0x70, 0, 1);
         } else {
             k = *(int *)(d + 8);
             set_race_camera(l10_cuboids + (k << 7) + 0x30, l10_cuboids + (k << 7) + 0x70, 0, 1);
         }
-        enter_hero_vehicle_mode(1, 0x43, orxon_mobys_r + (*(int *)d << 8));
+        enter_hero_vehicle_mode(1, 67, orxon_mobys_r + (*(int *)d << 8));
         request_music_track(2, 4);
     } else {
         unsigned char *h = (char *)&g_hero;

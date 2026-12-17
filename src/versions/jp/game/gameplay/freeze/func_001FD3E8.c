@@ -20,12 +20,12 @@ void update_mode_freeze(void) {
     switch (R.kind) {
         case 5:
             R.x20++;
-            t = scale_game_frame_count(0x5A);
+            t = scale_game_frame_count(90);
             if (t < R.x20 && R.x24 != 0) {
                 R.x24--;
             }
             r5 = &R;
-            t = scale_game_frame_count(0x78);
+            t = scale_game_frame_count(120);
             if (t < r5->x20 && (PAD & 0x60)) {
                 g_game_mode = 0;
                 if (g_current_level_index == LEVEL_NOVALIS) {
@@ -35,7 +35,7 @@ void update_mode_freeze(void) {
             break;
         case 8:
             R.x20++;
-            t = scale_game_frame_count(0x1E);
+            t = scale_game_frame_count(30);
             if (t < R.x20 && R.x24 != 0) {
                 R.x24--;
             }
@@ -49,7 +49,7 @@ void update_mode_freeze(void) {
             break;
         case 7:
             R.x20++;
-            t = scale_game_frame_count(0x1E);
+            t = scale_game_frame_count(30);
             if (t < R.x20 && R.x24 != 0) {
                 R.x24--;
             }
@@ -90,7 +90,7 @@ void update_mode_freeze(void) {
                         FadeToBlack(4);
                         requested_video_mode[0] = 0;
                         R.x1C = 2;
-                        R.x20 = scale_game_frame_count(0x258);
+                        R.x20 = scale_game_frame_count(600);
                     }
                     break;
                 case 2:
@@ -204,7 +204,7 @@ void update_mode_freeze(void) {
                 break;
             }
             R.x20++;
-            t = scale_game_frame_count(0x1E);
+            t = scale_game_frame_count(30);
             if (t < R.x20 && R.x24 != 0) {
                 R.x24--;
             }
@@ -459,7 +459,7 @@ void update_mode_freeze(void) {
             break;
     }
     if ((unsigned int)(g_game_mode - 3) >= 2) {
-        snd_ContinueAllSoundsInGroup(0x1D);
+        snd_ContinueAllSoundsInGroup(29);
         music_Unpause();
         snd_FlushSoundCommands();
     }

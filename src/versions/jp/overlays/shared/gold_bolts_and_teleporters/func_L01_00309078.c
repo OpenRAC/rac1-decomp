@@ -66,7 +66,7 @@ void gold_bolt_update(Moby *moby) {
             if (hero_00309078.vehicle_mode == 3) {
                 exit_hero_vehicle_mode_and_restore_moby();
             }
-            set_race_camera(&at, &look, 0x72, 0);
+            set_race_camera(&at, &look, 114, 0);
             voice_00309078(0, 0, moby);
             at2.x = FastCos(vars->home.w) * 1.25f;
             at2.y = FastSin(vars->home.w) * 1.25f;
@@ -85,7 +85,7 @@ void gold_bolt_update(Moby *moby) {
             if (moby->prev_seq != 1) {
                 set_seq_00309078(moby, 1, 0, 0);
             }
-            set_hero_animation_r(0.0f, 0x82, 0);
+            set_hero_animation_r(0.0f, 130, 0);
             if (draw_map51_r[1]) {
                 moby->flags |= 0x8000;
             }

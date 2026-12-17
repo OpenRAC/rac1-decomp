@@ -30,7 +30,7 @@ typedef struct {
 typedef struct {
     int counter;
     unsigned int pad;
-    TopThreadEntry entries[0x200];
+    TopThreadEntry entries[512];
 } TopThreadContext;
 
 extern int top_thread_semaphore;

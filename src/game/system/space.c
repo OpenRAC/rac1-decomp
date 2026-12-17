@@ -108,7 +108,7 @@ unsigned char build_object_rotation_matrix(void) {
 typedef struct {
     float v[4][4];     /* 0x00 */
     int rgba[4];       /* 0x40 */
-    char uv[0x20];     /* 0x50 */
+    char uv[32];     /* 0x50 */
     long gs[4];        /* 0x70 */
 } Quad_FBE0;
 
@@ -117,7 +117,7 @@ extern char unit_quad_texture_coordinates[];
 extern int g_game_mode MACRO_ADDR;
 
 typedef struct {
-    char pad[0x20];
+    char pad[32];
     int mode;
     short level;
     short set;
@@ -153,7 +153,7 @@ void draw_light_flare(char *arg0) {
     q.gs[2] = 0xFF9000000260;
     q.gs[3] = 0x8000000044;
     q.gs[0] = 0;
-    FastMemCopy(q.uv, unit_quad_texture_coordinates, 0x20);
+    FastMemCopy(q.uv, unit_quad_texture_coordinates, 32);
     FastVecScale(b, arg0, 1.0f / 1024.0f);
     z = *(float *)(arg0 + 0x18) + 0.1f;
     if (g_game_mode == 6) {
@@ -207,7 +207,7 @@ typedef struct {
 
 typedef struct {
     char *player;                    /* 0x00 */
-    u8 pad4[0x22];
+    u8 pad4[34];
     s16 content_variant;             /* 0x26 */
 } LevelRenderState;
 
@@ -272,12 +272,12 @@ void DrawResidentEffectQuads(struct Moby *m) {
 
 /* Engine trail ribbons, reconstructed from retail instructions. */
 typedef struct {
-    char pad[0x20];
+    char pad[32];
     int mode;
     short level, ship;
-    char pad28[0x28];
+    char pad28[40];
     int newest, count;
-    char pad58[0x68];
+    char pad58[104];
     Vec4 ring[2][32];
 } TrailState;
 extern TrailState trail_state_2F738 __asm__("D_0013E130");
@@ -313,7 +313,7 @@ void build_resident_indexed_texture_warp_meshes(int unused) {
     if (g_game_mode == 6 && trail_state_2F738.mode == 4) {
         q.texture = func_001F4868_2F4C8(0);
     } else {
-        q.texture = func_001F4868_2F4C8(0x13);
+        q.texture = func_001F4868_2F4C8(19);
     }
     q.texture_state = 0xFF9000000260UL;
     q.primitive = 0x8000000048UL;
@@ -426,7 +426,7 @@ void draw_resident_textured_quad(void) {
     q.gs[1] = resident_quad_texture;
     q.gs[2] = 0xFF9000000260;
     q.gs[3] = 0x8000000044;
-    FastMemCopy(q.uv, unit_quad_texture_coordinates, 0x20);
+    FastMemCopy(q.uv, unit_quad_texture_coordinates, 32);
     if ((unsigned)g_current_level_index_m < LEVEL_COUNT)
         s = resident_quad_scale_by_level[g_current_level_index_m];
     for (i = 0; i < 4; i++) {
@@ -450,7 +450,7 @@ extern long resident_banner_texture MACRO_ADDR;
 void draw_resident_textured_banner(int arg0) {
     VU1_addGSregister(0x47, 0x31801);
     VU1_addGSregister(0x42, ((long)0x8000 << 24) | 0x44);
-    DrawTexturedQuad(0x20, frame_size - 0x58, 0x100, 0x20, 0, 0, 0x100, 0x20, (arg0 << 24) | 0x808080,
+    DrawTexturedQuad(32, frame_size - 0x58, 0x100, 32, 0, 0, 0x100, 32, (arg0 << 24) | 0x808080,
                      resident_banner_texture);
     VU1_addGSregister(0x47, 0x5360B);
 }
@@ -465,7 +465,7 @@ typedef struct {
 } LevelFrame_M4;
 
 typedef struct {
-    u8 pad00[0xC];
+    u8 pad00[12];
     u8 count; /* 0x0C */
     u8 pad0D[0x24 - 0x0D];
     f32 base_scale; /* 0x24 */
@@ -474,8 +474,8 @@ typedef struct {
 } LevelFrame_RM;
 
 typedef struct {
-    u8 pad00[0x10];
-    u8 position[0x14];  /* 0x10 */
+    u8 pad00[16];
+    u8 position[20];  /* 0x10 */
     LevelFrame_RM *model; /* 0x24 */
     u8 pad28[4];
     f32 fade; /* 0x2C */
@@ -499,7 +499,7 @@ typedef struct {
 } LevelFrame_LRO;
 
 typedef struct {
-    u8 pad00[0x34];
+    u8 pad00[52];
     s32 time;           /* 0x34 */
     s32 frame;          /* 0x38 */
     s32 sequence_frame; /* 0x3C */
@@ -509,12 +509,12 @@ typedef struct {
     u8 pad46[0x58 - 0x46];
     s32 source_begin;              /* 0x58 */
     s32 source_end;                /* 0x5C */
-    s32 prepared_frames[0x46];     /* 0x60 */
+    s32 prepared_frames[70];     /* 0x60 */
     LevelFrame_LRO *objects[1]; /* 0x178 */
 } LevelFrame_LGS;
 
 typedef struct {
-    u8 pad00[0x50];
+    u8 pad00[80];
     s32 history_index; /* 0x50 */
     s32 history_count; /* 0x54 */
     s32 mode;          /* 0x58 */
@@ -525,7 +525,7 @@ typedef struct {
 } LevelFrame_LRS;
 
 typedef struct {
-    u8 pad00[0xB0];
+    u8 pad00[176];
     f32 projection_scale;
 } LevelFrame_LPS;
 
@@ -652,7 +652,7 @@ void update_level_gameplay_frame(void) {
             ((*(LevelFrame_LRS *)&level_render_state)).history_count = 0;
             ((*(LevelFrame_LRS *)&level_render_state)).state++;
             qcopy(&D_001605F0_gp, &D_001605E0_gp);
-            FastMemSet(&((*(LevelFrame_LGS *)&render_sequence)), 0, 0x1C0);
+            FastMemSet(&((*(LevelFrame_LGS *)&render_sequence)), 0, 448);
             ((*(LevelFrame_LGS *)&render_sequence)).source_begin =
                 ((*(LevelFrame_LRA *)&level_resource_buffers)).source_begin_offset + current_vu_chain;
             ((*(LevelFrame_LGS *)&render_sequence)).source_end =
@@ -662,7 +662,7 @@ void update_level_gameplay_frame(void) {
             archive_entry =
                 (LevelFrame_RAE *)(archive_data +
                                    archive_table->scene_offsets[((*(LevelFrame_LRS *)&level_render_state)).mode]);
-            for (prepared_frame_index = 0; prepared_frame_index < 0x46 && archive_entry->available != 0;
+            for (prepared_frame_index = 0; prepared_frame_index < 70 && archive_entry->available != 0;
                  prepared_frame_index++, archive_entry++) {
                 payload_offset = archive_entry->offset + 0x800;
                 ((*(LevelFrame_LGS *)&render_sequence)).prepared_frames[prepared_frame_index] =
@@ -678,7 +678,7 @@ void update_level_gameplay_frame(void) {
             space_load_in_progress_m = 1;
             return;
         }
-    } else if (((*(LevelFrame_LGS *)&render_sequence)).frame >= 0x60) {
+    } else if (((*(LevelFrame_LGS *)&render_sequence)).frame >= 96) {
         parse_space_scene_chunk(++((*(LevelFrame_LGS *)&render_sequence)).sequence_frame);
     }
     build_object_rotation_matrix();
@@ -697,7 +697,7 @@ void update_level_gameplay_frame(void) {
     }
     FastVecScale(sky_shell_translation,
                  &level_render_motion_vectors_by_mode[((*(LevelFrame_LRS *)&level_render_state)).mode],
-                 (f32)(((*(LevelFrame_LGS *)&render_sequence)).time - scale_game_frame_count(0x78)) * 20.0f * scale);
+                 (f32)(((*(LevelFrame_LGS *)&render_sequence)).time - scale_game_frame_count(120)) * 20.0f * scale);
     sky_shell_base_rot_z = level_render_depth_by_mode[((*(LevelFrame_LRS *)&level_render_state)).mode];
     for (object_index = 0; object_index < ((*(LevelFrame_LGS *)&render_sequence)).count; object_index++) {
         object = (((LevelFrame_LRO **)render_sequence_slots))[object_index];
@@ -724,11 +724,11 @@ void update_level_gameplay_frame(void) {
             object->state_a = 0;
             object->state_b = 0;
             update_moby_animation_state(object);
-            FastMemCopy(object->frame_data_a + 0x10, (void *)current_frame_payload, 0x20);
-            FastMemCopy(object->frame_data_b + 0x10, (void *)next_frame_payload, 0x20);
-            object->opacity = 0xFF;
-            object->selected_index = 0x1FF;
-            object->cached_selector = 0xFF;
+            FastMemCopy(object->frame_data_a + 0x10, (void *)current_frame_payload, 32);
+            FastMemCopy(object->frame_data_b + 0x10, (void *)next_frame_payload, 32);
+            object->opacity = 255;
+            object->selected_index = 511;
+            object->cached_selector = 255;
             refresh_moby_spatial_bounds(object);
             object->selected_a = object->model->count - 1;
             object->selected_b = object->model->count - 1;
@@ -736,7 +736,7 @@ void update_level_gameplay_frame(void) {
             build_moby_bone_transform(object, 2, &second_transform);
             ((*(LevelFrame_LRS *)&level_render_state)).history_index =
                 (((*(LevelFrame_LRS *)&level_render_state)).history_index + 1) & 0x1F;
-            if (((*(LevelFrame_LRS *)&level_render_state)).history_count < 0x20) {
+            if (((*(LevelFrame_LRS *)&level_render_state)).history_count < 32) {
                 ((*(LevelFrame_LRS *)&level_render_state)).history_count++;
             }
             history_slot = ((*(LevelFrame_LRS *)&level_render_state)).history_index;
@@ -774,15 +774,15 @@ void update_level_gameplay_frame(void) {
 
 extern s32 g_current_level_index_r __asm__("D_0015EE84") MACRO_ADDR;
 struct LevelRenderState_305A0 {
-    u8 pad_0[0x58];
+    u8 pad_0[88];
     s32 mode;
 };
 struct LevelDisplayState {
-    u8 pad_0[0x4];
+    u8 pad_0[4];
     s32 screen_height;
 };
 struct LevelProjectionState {
-    u8 pad_0[0xB0];
+    u8 pad_0[176];
     f32 projection_scale;
 };
 /* PAL: the two fields tested sit 8 bytes further than in the US build. */
@@ -842,10 +842,10 @@ void render_level_frame(void) {
         ((g_current_level_index_r != LEVEL_NOVALIS) || (level_available_base[0] != 0))) {
         build_resident_indexed_texture_warp_meshes(render_sequence_slots[0]);
     }
-    if ((level_render_state_r2.mode == 4) && (render_sequence_time[0] >= 0x3D)) {
+    if ((level_render_state_r2.mode == 4) && (render_sequence_time[0] >= 61)) {
         overlay_alpha = (render_sequence_time[0] - 0x3C) * 2;
-        if (overlay_alpha >= 0x81) {
-            overlay_alpha = 0x80;
+        if (overlay_alpha >= 129) {
+            overlay_alpha = 128;
         }
         draw_resident_textured_banner(overlay_alpha);
     }
@@ -858,12 +858,12 @@ void render_level_frame(void) {
         quad_extent = 272.0f;
         texture = GetEffectTex_r(2);
         display_state = &g_screen_extent_r;
-        DrawTexturedQuad(0x2C, display_state->screen_height - 0x60, 0x40, 0x40, 0, 0, 0x40, 0x40, 0x80808080, texture);
+        DrawTexturedQuad(44, display_state->screen_height - 0x60, 64, 64, 0, 0, 64, 64, 0x80808080, texture);
         screen_y = (f32)((display_state->screen_height - 0x40) * 16);
         rotation_angle = ((game_frame_counter % 55) * (-6.2831855f)) / 55.0f;
         /* The frame counter contributes only the sprite angle modulo 55. */
         /* Retail passes the full texture value in a2 and the five floats in f12-f16. */
-        draw_rotated_sprite_v(1216.0f, screen_y, quad_extent, 272.0f, 0x40, 0x40, GetEffectTex_r(3), rotation_angle);
+        draw_rotated_sprite_v(1216.0f, screen_y, quad_extent, 272.0f, 64, 64, GetEffectTex_r(3), rotation_angle);
     }
     DoGifPaging();
     if (gFade > 0.0f) {
@@ -872,7 +872,7 @@ void render_level_frame(void) {
         }
         emit_rgba_draw_packet(0, 0, 0, truncate_float_to_s32(gFade * 128.0f));
     }
-    VU1_syncChain(0x10);
+    VU1_syncChain(16);
     PatchMobyGifs();
 }
 
@@ -926,12 +926,12 @@ typedef struct {
 } RenderModel;
 
 typedef struct ResidentRenderObject {
-    u8 pad0[0x10];
+    u8 pad0[16];
     Vector4_230A90 position; /* 0x10 */
     u8 state; /* 0x20 */
     u8 pad21[3];
     RenderModel *model; /* 0x24 */
-    u8 pad28[0xA];
+    u8 pad28[10];
     s16 selected_index; /* 0x32 */
     u16 flags; /* 0x34 */
     u8 pad36[2];
@@ -950,12 +950,12 @@ typedef struct ResidentRenderObject {
     u8 *animation_positions; /* 0x78 */
     u8 pad7C[3];
     u8 unk7F;
-    u8 pad80[0x10];
+    u8 pad80[16];
     s32 color; /* 0x90 */
     s32 unk94; /* 0x94 */
-    u8 pad98[0xE];
+    u8 pad98[14];
     s16 class_id; /* 0xA6 */
-    u8 padA8[0xA];
+    u8 padA8[10];
     s16 unkB2; /* 0xB2 */
     u8 padB4[8];
     u8 unkBC; /* 0xBC */
@@ -969,7 +969,7 @@ typedef struct {
 } CameraKeyframe;
 
 typedef struct {
-    u8 pad0[0x34];
+    u8 pad0[52];
     s32 time; /* 0x34 */
     s32 frame; /* 0x38 */
     s32 sequence_frame; /* 0x3C */
@@ -1028,16 +1028,16 @@ typedef struct {
 } ScriptedPath;
 
 typedef struct {
-    u8 pad0[0x30];
+    u8 pad0[48];
     Vector4_230A90 position; /* 0x30 */
-    u8 pad40[0x34];
+    u8 pad40[52];
     f32 rotY; /* 0x74 */
     f32 rotZ; /* 0x78 */
     u8 pad7C[4];
 } CameraBlendNode;
 
 typedef struct {
-    u8 pad0[0x140];
+    u8 pad0[320];
     Vector4_230A90 position; /* 0x140 */
     Vector4_230A90 unk150; /* 0x150 */
     u8 pad160[0x350 - 0x160];
@@ -1047,14 +1047,14 @@ typedef struct {
 } ResidentCameraState;
 
 typedef struct {
-    u8 pad0[0x1C];
+    u8 pad0[28];
     s32 unk1C;
-    u8 pad20[0x3A];
+    u8 pad20[58];
     u16 unk5A;
 } DialoguePlaybackState;
 
 typedef struct {
-    u8 pad0[0x2080];
+    u8 pad0[8320];
     ResidentRenderObject *reference_object;
 } LevelObjectState;
 
@@ -1162,7 +1162,7 @@ void update_resident_gameplay_state(void) {
             if (resident_data_0015F53C < 0.0f) {
                 resident_data_0015F53C = 0.0f;
             }
-            ticks_per_bank = resident_data_0015EE80 ? 0x50 : 0x60;
+            ticks_per_bank = resident_data_0015EE80 ? 80 : 96;
             skip = resident_data_0013E130.skip;
             if ((resident_data_0013CBE4[0] & 0x70) && scale_game_frame_count(30) < resident_data_0018CC20.time &&
                 resident_data_0015F53C == 0.0f) {
@@ -1217,15 +1217,15 @@ void update_resident_gameplay_state(void) {
                     }
                 }
                 resident_data_0013E130.player->flags &= ~1;
-                for (object_cursor = resident_data_0016001C; object_cursor->state != 0xFF; object_cursor++) {
+                for (object_cursor = resident_data_0016001C; object_cursor->state != 255; object_cursor++) {
                     if (!(object_cursor->state & 0x80) &&
-                        (object_cursor->class_id == 0x4A || object_cursor->class_id == 0xCB)) {
+                        (object_cursor->class_id == 74 || object_cursor->class_id == 203)) {
                         object_cursor->flags &= ~0x80;
                     }
                 }
                 if (resident_data_0013E130.state == 0) {
                     PauseAllSounds(0);
-                    resident_data_001D5F70 = 0xE;
+                    resident_data_001D5F70 = 14;
                     resident_data_0015F6FC[0] = 1;
                     return;
                 }
@@ -1241,7 +1241,7 @@ void update_resident_gameplay_state(void) {
                 noop_callback_k(&resident_data_0013E130.unk60, &resident_data_0013E130.unk70, 0, 1);
                 return;
             }
-            bank_tick_limit = resident_data_0015EE80 ? 0x50 : 0x60;
+            bank_tick_limit = resident_data_0015EE80 ? 80 : 96;
             if (resident_data_0018CC20.frame >= bank_tick_limit) {
                 parse_space_scene_chunk(++resident_data_0018CC20.sequence_frame);
             }
@@ -1292,14 +1292,14 @@ void update_resident_gameplay_state(void) {
                                           resident_data_0013E130.player->transform);
                 FastVecAdd(&object->position, &object->position, &resident_data_0013E130.player->position);
                 object->rotation.components[2] = resident_data_0013E130.player->rotation.components[2];
-                object->cached_selector = 0xFF;
+                object->cached_selector = 255;
                 resident_call_0020ED48(object);
                 if (object->class_id == 0) {
                     if (resident_data_0013E130.state == 0) {
                         if (g_current_level_index_r == LEVEL_ORXON && resident_data_0013D5C8[6] == 0) {
                             object->unk7F = 0;
-                        } else if (resident_data_0018CC20.time <= scale_game_frame_count(0x3E)) {
-                            object->unk7F = 0x18;
+                        } else if (resident_data_0018CC20.time <= scale_game_frame_count(62)) {
+                            object->unk7F = 24;
                         } else {
                             object->unk7F = 0;
                         }
@@ -1307,7 +1307,7 @@ void update_resident_gameplay_state(void) {
                         if (g_current_level_index_r == LEVEL_ORXON && resident_data_0013D5C8[6] == 0) {
                             object->unk7F = 0;
                         } else {
-                            object->unk7F = 0x18;
+                            object->unk7F = 24;
                         }
                     } else {
                         object->unk7F = 0;
@@ -1315,14 +1315,14 @@ void update_resident_gameplay_state(void) {
                 } else if (object->class_id == 10) {
                     if (resident_data_0013E130.state == 0) {
                         if (resident_data_0018CC20.time <= scale_game_frame_count(350)) {
-                            object->unk7F = 0x18;
+                            object->unk7F = 24;
                         } else {
                             object->unk7F = 0;
                         }
                     } else if (resident_data_0018CC20.time <= scale_game_frame_count(524)) {
                         object->unk7F = 0;
                     } else {
-                        object->unk7F = 0x18;
+                        object->unk7F = 24;
                     }
                 }
                 if (object->unk7F != 0) {
@@ -1336,12 +1336,12 @@ void update_resident_gameplay_state(void) {
                     if ((g_current_level_index_r == LEVEL_ORXON && resident_data_0013D5C8[6] != 0) ||
                         g_current_level_index_r == LEVEL_GEMLIK) {
                         if (resident_data_0013E130.attachment == 0) {
-                            resident_data_0013E130.attachment = resident_call_0020D348(0x509);
-                            resident_data_0013E130.attachment->selected_index = 0x40;
+                            resident_data_0013E130.attachment = resident_call_0020D348(1289);
+                            resident_data_0013E130.attachment->selected_index = 64;
                             resident_data_0013E130.attachment->flags |= 0x806;
                             resident_data_0013E130.attachment->lifetime_stamp = object->lifetime_stamp;
                             if (resident_data_0013E130.attachment->model->unk6 != 0) {
-                                resident_data_0013E130.attachment->unk73 = 0x18;
+                                resident_data_0013E130.attachment->unk73 = 24;
                             }
                         }
                         noop_callback_m(object, resident_data_0013E130.attachment);
@@ -1356,32 +1356,32 @@ void update_resident_gameplay_state(void) {
                                 (s32)(FastCos(IntToFloat((resident_data_0018CC20.time & 0x3F) - 32) * 0.09817477f) *
                                       80.0f) +
                                 120;
-                            if (object->class_id == 0x215) {
+                            if (object->class_id == 533) {
                                 object->color =
                                     (color_intensity >> 1) | (color_intensity << 8) | (color_intensity << 16);
                             } else {
                                 object->color = color_intensity | (color_intensity << 8) | (color_intensity << 16);
                             }
-                        } else if (resident_data_0018CC20.time < scale_game_frame_count(0x1F8)) {
+                        } else if (resident_data_0018CC20.time < scale_game_frame_count(504)) {
                             s32 color_intensity =
                                 (s32)(((f32)resident_data_0018CC20.time - multiply_global_scale(360.0f)) *
                                       (resident_data_0015EE60 * 1.25f));
                             if (color_intensity >= 256) {
                                 color_intensity = 255;
                             }
-                            if (object->class_id == 0x215) {
+                            if (object->class_id == 533) {
                                 object->color = (color_intensity << 8) | (color_intensity << 16);
                             } else {
                                 object->color = color_intensity | (color_intensity << 8) | (color_intensity << 16);
                             }
-                            if (scale_game_frame_count(0x1A4) < resident_data_0018CC20.time) {
+                            if (scale_game_frame_count(420) < resident_data_0018CC20.time) {
                                 resident_data_0013E130.player->unkBC =
                                     (s32)(((f32)resident_data_0018CC20.time - multiply_global_scale(420.0f)) *
                                           (resident_data_0015EE60 * 1.2f));
                                 resident_data_0013E130.player->unkB2 = 0;
                                 resident_call_001F49B0(resident_effect_entry + 8, resident_data_0013E130.player);
                             }
-                            if (scale_game_frame_count(0x1D0) < resident_data_0018CC20.time) {
+                            if (scale_game_frame_count(464) < resident_data_0018CC20.time) {
                                 resident_data_0015F540 += 0.025f;
                                 if (resident_data_0015F540 > 1.0f) {
                                     resident_data_0015F540 = 1.0f;
@@ -1394,9 +1394,9 @@ void update_resident_gameplay_state(void) {
                                 resident_data_0015F540 = 0.0f;
                             }
                         }
-                    } else if (resident_data_0018CC20.time < scale_game_frame_count(0xF0)) {
+                    } else if (resident_data_0018CC20.time < scale_game_frame_count(240)) {
                         s32 color_intensity;
-                        if (resident_data_0018CC20.time < scale_game_frame_count(0xC8)) {
+                        if (resident_data_0018CC20.time < scale_game_frame_count(200)) {
                             resident_call_002308C8(object, resident_data_0015EE6C * -4.0f);
                             resident_call_002308C8(object, resident_data_0015EE6C * -3.0f);
                         }
@@ -1404,12 +1404,12 @@ void update_resident_gameplay_state(void) {
                             (s32)(FastCos(IntToFloat((resident_data_0018CC20.time & 0x3F) - 32) * 0.09817477f) *
                                   80.0f) +
                             120;
-                        if (object->class_id == 0x215) {
+                        if (object->class_id == 533) {
                             object->color = (color_intensity >> 1) | (color_intensity << 8) | (color_intensity << 16);
                         } else {
                             object->color = color_intensity | (color_intensity << 8) | (color_intensity << 16);
                         }
-                        object->unkBC = 0x32;
+                        object->unkBC = 50;
                         object->unkB2 = 10;
                         resident_call_001F49B0(resident_effect_entry + 8, object);
                     } else if (resident_data_0018CC20.time <= scale_game_frame_count(360)) {
@@ -1423,7 +1423,7 @@ void update_resident_gameplay_state(void) {
                         }
                         color_intensity = (s32)((multiply_global_scale(360.0f) - (f32)resident_data_0018CC20.time) *
                                                 (resident_data_0015EE60 * 1.25f));
-                        if (object->class_id == 0x215) {
+                        if (object->class_id == 533) {
                             object->color = (color_intensity << 8) | (color_intensity << 16);
                         } else {
                             object->color = color_intensity | (color_intensity << 8) | (color_intensity << 16);
@@ -1433,7 +1433,7 @@ void update_resident_gameplay_state(void) {
                             (s32)(FastCos(IntToFloat((resident_data_0018CC20.time & 0x3F) - 32) * 0.09817477f) *
                                   80.0f) +
                             120;
-                        if (object->class_id == 0x215) {
+                        if (object->class_id == 533) {
                             object->color = (color_intensity >> 1) | (color_intensity << 8) | (color_intensity << 16);
                         } else {
                             object->color = color_intensity | (color_intensity << 8) | (color_intensity << 16);
@@ -1467,19 +1467,19 @@ void update_resident_gameplay_state(void) {
                 resident_data_0013E130.player->selected_b = 2;
                 resident_data_0013E130.player->blend = 0.0f;
                 resident_call_0020D6D0(resident_data_0013E130.player);
-                resident_data_0013E130.player->opacity = 0xFF;
+                resident_data_0013E130.player->opacity = 255;
                 resident_data_0013E130.player->unk94 = 0;
                 if (resident_data_0013E130.path >= 0) {
                     resident_data_0013E130.companion_a = resident_call_0020D348(0);
-                    resident_data_0013E130.companion_a->selected_index = 0x1FF;
-                    resident_data_0013E130.companion_a->opacity = 0xFF;
+                    resident_data_0013E130.companion_a->selected_index = 511;
+                    resident_data_0013E130.companion_a->opacity = 255;
                     resident_data_0013E130.companion_a->unk94 = 0;
                     resident_data_0013E130.companion_a->flags |= 6;
                     resident_data_0013E130.companion_a->lifetime_stamp =
                         resident_data_0013F450.reference_object->lifetime_stamp;
                     resident_data_0013E130.companion_b = resident_call_0020D348(10);
-                    resident_data_0013E130.companion_b->selected_index = 0x1FF;
-                    resident_data_0013E130.companion_b->opacity = 0xFF;
+                    resident_data_0013E130.companion_b->selected_index = 511;
+                    resident_data_0013E130.companion_b->opacity = 255;
                     resident_data_0013E130.companion_b->unk94 = 0;
                     resident_data_0013E130.companion_b->flags |= 6;
                     resident_data_0013E130.companion_b->lifetime_stamp =
@@ -1603,7 +1603,7 @@ void update_resident_gameplay_state(void) {
                         resident_data_0015F53C = 0.0625f;
                     }
                     if (resident_data_0013E130.content_variant < 2) {
-                        resident_data_0013E130.player->unkBC = 0x32;
+                        resident_data_0013E130.player->unkBC = 50;
                         resident_data_0013E130.player->unkB2 = 10;
                         resident_call_001F49B0(resident_effect_entry + 8, resident_data_0013E130.player);
                     }
@@ -1620,7 +1620,7 @@ void update_resident_gameplay_state(void) {
                         resident_data_0013E130.player->rotation.components[0] =
                             resident_data_0013E130.player->rotation.components[3];
                         resident_data_0013E130.trail = (resident_data_0013E130.trail + 1) & 0x1F;
-                        if (resident_data_0013E130.history_count < 0x20) {
+                        if (resident_data_0013E130.history_count < 32) {
                             resident_data_0013E130.history_count++;
                         }
                         transform_vector_by_basis(&resident_data_0013E130.trailA[resident_data_0013E130.trail],
@@ -1751,7 +1751,7 @@ typedef struct {
     s32 offset;
     s32 oclass;
     s32 pad8[2];
-    u8 body[0x10];
+    u8 body[16];
 } MobyEntry;
 
 typedef struct {
@@ -1769,7 +1769,7 @@ typedef struct {
 } MemInfo;
 
 typedef struct {
-    u8 pad0[0x58];
+    u8 pad0[88];
     s32 unk58;
     s32 unk5C;
     s32 chunks[70];
@@ -1780,15 +1780,15 @@ typedef struct {
     s32 size;
 } DiscFile_q;
 typedef struct {
-    u8 pad[0x13B8];
+    u8 pad[5048];
     DiscFile_q unk13B8;
 } DiscTable_q;
 
 typedef struct {
-    u8 pad0[0x20];
+    u8 pad0[32];
     s32 state;
     s16 timer;
-    u8 pad26[0x2A];
+    u8 pad26[42];
     s32 history_index;
     s32 history_count;
     s32 scene_mode;
@@ -1800,7 +1800,7 @@ extern s32 g_gs_texture_allocation_cursor MACRO_ADDR;
 extern s32 g_gs_texture_allocation_start MACRO_ADDR;
 extern s32 g_game_language MACRO_ADDR;
 extern u8 coll_output_aux_buffer[];
-extern u8 resident_class_material_maps[0xE00];
+extern u8 resident_class_material_maps[3584];
 
 struct CommonArchiveMemory;
 extern struct DiscTable disc_table;
@@ -1809,7 +1809,7 @@ extern s32 resident_indexed_texture_count MACRO_ADDR;
 extern s32 moby_texture_lookup_table[];
 extern s32 resident_moby_class_count MACRO_ADDR;
 extern s32 level_texture_payload_address MACRO_ADDR;
-extern char resident_indexed_textures[0x1000];
+extern char resident_indexed_textures[4096];
 extern u8 point_lights[];
 extern u8 point_light_data[];
 extern char dir_lights[];
@@ -1925,16 +1925,16 @@ void initialize_level_runtime(void) {
     init_mem_slots();
     gs_texture_allocation_cursor = gs_texture_allocation_base;
     gs_texture_allocation_start = gs_texture_allocation_base;
-    fill_transfer_words(D_00194180, 0x87654321, 0x10);
+    fill_transfer_words(D_00194180, 0x87654321, 16);
     fill_transfer_words(resident_class_slot_by_id_r, -1, 0x800);
-    fill_transfer_words(resident_class_material_maps, -1, 0xE00);
-    fill_transfer_words(D_001B6180, 0, 0xE0);
+    fill_transfer_words(resident_class_material_maps, -1, 3584);
+    fill_transfer_words(D_001B6180, 0, 224);
     init_view_context();
     update_view_context();
     vu1_init_chain();
     submit_audio_stream_io_request(D_001941C0_q.buffer + 0x400000, disc_table_r.unk13B8.sector,
                                    disc_table_r.unk13B8.size);
-    fade_to_black(scale_game_frames(0xC));
+    fade_to_black(scale_game_frames(12));
     sceCdSync(0);
     FlushCache(0);
     archive_size = func_0020B618(D_001941C0_q.buffer + 0x400000, D_001941C0_q.buffer);
@@ -1988,12 +1988,12 @@ void initialize_level_runtime(void) {
     clear_blocks_16(point_lights, 0x100);
     clear_blocks_16(point_light_data, 0x180);
     clear_blocks_16(dir_lights, 0x400);
-    copy_blocks_16_forward(dir_lights, D_001D9740, 0x40);
+    copy_blocks_16_forward(dir_lights, D_001D9740, 64);
     D_0015FF18 = allocation_cursor;
     fill_transfer_words(allocation_cursor, 0, 0x4000);
     allocation_cursor += 0x4000;
     moby_instance_end_r = D_0015FF18;
-    D_0015FF18[0x20] = 0xFF;
+    D_0015FF18[0x20] = 255;
     moby_vars = allocation_cursor;
     allocation_cursor += 0x2000;
     D_001600AC = allocation_cursor;
@@ -2003,7 +2003,7 @@ void initialize_level_runtime(void) {
     D_001600B8 = 0;
     clear_blocks_16(D_001CD780, 0x200);
     reset_draw_globals();
-    occl_fog_count = 0x1F4;
+    occl_fog_count = 500;
     part_clip_dist = 0x1F4000;
     scene_variant = (rand() >> 16) & 3;
     level_render_state_r.scene_state = 0;
@@ -2015,9 +2015,9 @@ void initialize_level_runtime(void) {
         level_render_state_r.scene_mode = 4;
         level_render_state_r.scene_state = 2;
     }
-    fill_transfer_words(&D_0018CB20, 0, 0x1C0);
-    fill_transfer_words(D_00186310, 0, 0x40);
-    fill_transfer_words(D_00186350, 0, 0x40);
+    fill_transfer_words(&D_0018CB20, 0, 448);
+    fill_transfer_words(D_00186310, 0, 64);
+    fill_transfer_words(D_00186350, 0, 64);
     scene_offsets = header->scenes;
     workspace_offset = current_vu_chain - 0x60000;
     scene_offset = &scene_offsets[level_render_state_r.scene_mode];
@@ -2116,7 +2116,7 @@ void append_scrolling_textured_quad(int x, int y, int w, int h, unsigned long rg
     p = (long *)(base + 8);
     g_render_packet_cursor = base + 8;
     p[0] = tex;
-    p[1] = 0x54;
+    p[1] = 84;
     p[2] = (rgba & 0xFFFFFFFFL) | (0xFE00L << 46);
     p[3] = uv[0].bits;
     p[4] = x0 | ((long)y0 << 16) | ((long)0xFFFFF0 << 32);
@@ -2135,7 +2135,7 @@ typedef struct {
 } sceGsLoadImage __attribute__((aligned(16)));
 
 struct CommonArchiveMemory {
-    u8 pad_0[0x14];
+    u8 pad_0[20];
     s32 archive_base;
 };
 
@@ -2174,27 +2174,27 @@ void prepare_loading_slide_textures(s32 language_index, s32 first_slide, s32 sec
     texture_base_output = texture_bases;
     for (upload_index = 0; upload_index < 6; upload_index++) {
         if (upload_index == 0) {
-            sceGsSetDefLoadImage(&load_image, (g_gs_texture_allocation_cursor << 8) >> 16, 1, 0, 0, 0, 0x10, 0x10);
+            sceGsSetDefLoadImage(&load_image, (g_gs_texture_allocation_cursor << 8) >> 16, 1, 0, 0, 0, 16, 16);
             upload_bytes = 0x400;
             image_address = (s32)((u8 *)archive_base + *(s32 *)((u8 *)archive_base + 4)) + 0x20;
         } else if (upload_index == 1) {
-            sceGsSetDefLoadImage(&load_image, (g_gs_texture_allocation_cursor << 8) >> 16, 1, 0x13, 0, 0, 0x40, 0x40);
+            sceGsSetDefLoadImage(&load_image, (g_gs_texture_allocation_cursor << 8) >> 16, 1, 19, 0, 0, 64, 64);
             upload_bytes = 0x1000;
             image_address = (s32)((u8 *)archive_base + *(s32 *)((u8 *)archive_base + 4)) + 0x420;
         } else if (upload_index == 2) {
-            sceGsSetDefLoadImage(&load_image, (g_gs_texture_allocation_cursor << 8) >> 16, 1, 0, 0, 0, 0x10, 0x10);
+            sceGsSetDefLoadImage(&load_image, (g_gs_texture_allocation_cursor << 8) >> 16, 1, 0, 0, 0, 16, 16);
             upload_bytes = 0x400;
             image_address = (s32)((u8 *)archive_base + *(s32 *)((u8 *)archive_base + first_slide * 4 + 8)) + 0x20;
         } else if (upload_index == 3) {
-            sceGsSetDefLoadImage(&load_image, (g_gs_texture_allocation_cursor << 8) >> 16, 8, 0x13, 0, 0, 0x200, 0x40);
+            sceGsSetDefLoadImage(&load_image, (g_gs_texture_allocation_cursor << 8) >> 16, 8, 19, 0, 0, 0x200, 64);
             upload_bytes = 0x8000;
             image_address = (s32)((u8 *)archive_base + *(s32 *)((u8 *)archive_base + first_slide * 4 + 8)) + 0x420;
         } else if (upload_index == 4) {
-            sceGsSetDefLoadImage(&load_image, (g_gs_texture_allocation_cursor << 8) >> 16, 1, 0, 0, 0, 0x10, 0x10);
+            sceGsSetDefLoadImage(&load_image, (g_gs_texture_allocation_cursor << 8) >> 16, 1, 0, 0, 0, 16, 16);
             upload_bytes = 0x400;
             image_address = (s32)((u8 *)archive_base + *(s32 *)((u8 *)archive_base + second_slide * 4 + 8)) + 0x20;
         } else {
-            sceGsSetDefLoadImage(&load_image, (g_gs_texture_allocation_cursor << 8) >> 16, 8, 0x13, 0, 0, 0x200, 0x40);
+            sceGsSetDefLoadImage(&load_image, (g_gs_texture_allocation_cursor << 8) >> 16, 8, 19, 0, 0, 0x200, 64);
             upload_bytes = 0x8000;
             image_address = (s32)((u8 *)archive_base + *(s32 *)((u8 *)archive_base + second_slide * 4 + 8)) + 0x420;
         }
@@ -2224,7 +2224,7 @@ void prepare_loading_slide_textures(s32 language_index, s32 first_slide, s32 sec
 }
 
 typedef struct {
-    u8 pad_0[0xC];
+    u8 pad_0[12];
     s32 half_height;
 } ScreenOfs;
 extern u8 second_clear_packet[];
@@ -2279,14 +2279,14 @@ void play_level_loading_slides(s32 language_index, s32 first_slide, s32 second_s
     sce_gs_sync_v(0);
     VU1_initChain();
     for (frame = 0; frame < duration_ticks && memory_card_state_r.state < 3 && memory_card_state_r.err < 0; frame++) {
-        alpha = 0x80;
+        alpha = 128;
         ResetGsRegisters();
         PutDrawBufferSmall();
         VU1_addGSregister_r2(1, (u64)0x8000 << 16);
         VU1_addGSregister_r2(8, 0);
         g_render_packet_cursor_r.words[0] = 0x30000014;
         fade_in_alpha = frame * 4;
-        if (frame <= 0x1F) {
+        if (frame <= 31) {
             alpha = fade_in_alpha;
         }
         g_render_packet_cursor_r.words[1] = (s32)second_clear_packet;
@@ -2298,27 +2298,26 @@ void play_level_loading_slides(s32 language_index, s32 first_slide, s32 second_s
         }
         scroll_offset = IntToFloat(frame % 600) * 0.0016666667f;
         if (first_slide == second_slide) {
-            append_scrolling_textured_quad_r(0, g_screen_extent_r2.half_height - 0x20, 0x200, 0x40,
+            append_scrolling_textured_quad_r(0, g_screen_extent_r2.half_height - 0x20, 0x200, 64,
                                              (alpha << 24) | 0x808080, shared_texture, 0.0f, 4.0f, scroll_offset + 0.0f,
                                              scroll_offset + 0.4f);
-            DrawTexturedQuad_r(0, g_screen_extent_r2.half_height - 0x20, 0x200, 0x40, 0, 0, 0x200, 0x40, 0x80808080,
+            DrawTexturedQuad_r(0, g_screen_extent_r2.half_height - 0x20, 0x200, 64, 0, 0, 0x200, 64, 0x80808080,
                                first_texture);
         } else {
             scroll_start = scroll_offset + 0.0f;
             scroll_end = scroll_offset + 0.4f;
-            append_scrolling_textured_quad_r(0, g_screen_extent_r2.half_height - 0x2E, 0x200, 0x40,
+            append_scrolling_textured_quad_r(0, g_screen_extent_r2.half_height - 0x2E, 0x200, 64,
                                              (alpha << 24) | 0x808080, shared_texture, 0.0f, 4.0f, scroll_start,
                                              scroll_end);
-            DrawTexturedQuad_r(0, g_screen_extent_r2.half_height - 0x2E, 0x200, 0x40, 0, 0, 0x200, 0x40, 0x80808080,
+            DrawTexturedQuad_r(0, g_screen_extent_r2.half_height - 0x2E, 0x200, 64, 0, 0, 0x200, 64, 0x80808080,
                                first_texture);
-            if (frame > 0x40) {
-                if (frame < 0x60) {
+            if (frame > 64) {
+                if (frame < 96) {
                     alpha = (frame - 0x40) * 4;
                 }
-                append_scrolling_textured_quad_r(0, g_screen_extent_r2.half_height, 0x200, 0x40,
-                                                 (alpha << 24) | 0x808080, shared_texture, 0.0f, 4.0f, scroll_start,
-                                                 scroll_end);
-                DrawTexturedQuad_r(0, g_screen_extent_r2.half_height, 0x200, 0x40, 0, 0, 0x200, 0x40, 0x80808080,
+                append_scrolling_textured_quad_r(0, g_screen_extent_r2.half_height, 0x200, 64, (alpha << 24) | 0x808080,
+                                                 shared_texture, 0.0f, 4.0f, scroll_start, scroll_end);
+                DrawTexturedQuad_r(0, g_screen_extent_r2.half_height, 0x200, 64, 0, 0, 0x200, 64, 0x80808080,
                                    second_texture);
             }
         }
@@ -2357,12 +2356,12 @@ typedef struct {
 extern Blk3E48 level_available_b __asm__("D_0013DE48");
 extern unsigned char level_visit_state[];
 typedef struct {
-    char pad0[0xB];
+    char pad0[11];
     char fB;
 } Blk17D0;
 extern Blk17D0 cd_read_state_b __asm__("D_001517D0");
 typedef struct {
-    char pad0[0x218];
+    char pad0[536];
     int f218;
     float f21C;
     char pad220[8];
@@ -2374,7 +2373,7 @@ typedef struct {
 } Blk8CE00;
 extern Blk8CE00 view_context_b __asm__("D_0018CE00");
 typedef struct {
-    char pad0[0xDC];
+    char pad0[220];
     int fDC;
     char padE0[4];
     int fE4;
@@ -2562,10 +2561,10 @@ typedef struct {
     QuadCornerIndex corners[4];
 } IndexedQuad;
 typedef struct {
-    u8 pad0[0x10];
+    u8 pad0[16];
     float position_x;
     float position_y;
-    u8 pad18[0x8E];
+    u8 pad18[142];
     s16 class_id;
 } EnvironmentMappedObject;
 extern s32 ship_substate_r[] __asm__("D_0013E150");
@@ -2619,7 +2618,7 @@ void render_environment_mapped_object(EnvironmentMappedObject *object) {
     if (g_game_mode == 6 && ship_substate_r[0] == 4) {
         quad_state[1] = GetEffectTex_r2(1);
     } else {
-        quad_state[1] = GetEffectTex_r2(0x15);
+        quad_state[1] = GetEffectTex_r2(21);
     }
     mapping_enabled = 0;
     color = ((&environment_mesh_colors))[class_index];
@@ -2641,7 +2640,7 @@ void render_environment_mapped_object(EnvironmentMappedObject *object) {
     if (mapping_enabled != 0 || (environment_mapping_uv_refresh_state) == 1) {
         (env_map_was_active) = 1;
         fast_dec_timer(&(env_map_blend_timer));
-        transition_fraction = IntToFloat((env_map_blend_timer)) / IntToFloat(scale_game_frame_count(0x3C));
+        transition_fraction = IntToFloat((env_map_blend_timer)) / IntToFloat(scale_game_frame_count(60));
         for (element_index = 0; element_index < vertex_count; element_index++) {
             transform_vector(&environment_mapping_transformed_vertex_positions[element_index],
                              &positions[element_index], object_transform);
@@ -2689,7 +2688,7 @@ void render_environment_mapped_object(EnvironmentMappedObject *object) {
                                  &positions[element_index], object_transform);
             }
         }
-        (env_map_blend_timer) = scale_game_frame_count(0x3C);
+        (env_map_blend_timer) = scale_game_frame_count(60);
     }
     for (element_index = 0; element_index < quad_count; element_index++) {
         for (corner_index = 0; corner_index < 4; corner_index++) {

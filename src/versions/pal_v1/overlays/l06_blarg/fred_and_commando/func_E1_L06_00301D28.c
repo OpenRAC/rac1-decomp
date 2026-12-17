@@ -4,7 +4,7 @@ extern int D_E1_L06_001516EC;
 extern int D_E1_L06_0016203C MACRO_ADDR;
 extern int D_E1_L06_00162040 MACRO_ADDR;
 typedef struct {
-    char pad[0x38];
+    char pad[56];
     int a[6];
     int b[6];
     int c[3][6];

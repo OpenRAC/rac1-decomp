@@ -22,7 +22,7 @@ void update_gameplay_frame(void) {
         render_sequence_r2.time = 0;
         render_sequence_r2.sequence_frame = 0;
         parse_space_scene_chunk(0);
-    } else if (render_sequence_r2.frame >= 0x60) {
+    } else if (render_sequence_r2.frame >= 96) {
         parse_space_scene_chunk(++render_sequence_r2.sequence_frame);
     }
     Transition_UpdateMovieCamera_r();
@@ -38,7 +38,7 @@ void update_gameplay_frame(void) {
         FastVecScale_r(&first_position, &animation_positions[actor->current_frame], 1.0f - actor->frame_fraction);
         FastVecScale_r(&next_position, &animation_positions[actor->next_frame], actor->frame_fraction);
         FastVecAdd_r(&actor->position, &first_position, &next_position);
-        actor->cached_frame = 0xFF;
+        actor->cached_frame = 255;
         refresh_moby_spatial_bounds_r(actor);
         actor->update_enabled = 0;
         if (actor->class_id == 0) {
@@ -48,23 +48,23 @@ void update_gameplay_frame(void) {
     noop_callback_h();
     if (g_game_mode_r == 0) {
         D_J_0015F058++;
-        if (scale_game_frame_count(0x1E) < D_J_0015F058) {
-            if (++D_J_0015F050 > 0x40) {
-                D_J_0015F050 = 0x40;
+        if (scale_game_frame_count(30) < D_J_0015F058) {
+            if (++D_J_0015F050 > 64) {
+                D_J_0015F050 = 64;
             }
         }
-        if (scale_game_frame_count(0x78) < D_J_0015F058) {
+        if (scale_game_frame_count(120) < D_J_0015F058) {
             D_J_0015F054 =
-                (s32)(FastCos((D_J_0015F058 - scale_game_frame_count(0x78)) % 60 * 0.10471976f + -3.1415927f) * 32.0f) +
+                (s32)(FastCos((D_J_0015F058 - scale_game_frame_count(120)) % 60 * 0.10471976f + -3.1415927f) * 32.0f) +
                 0x60;
         }
-        if (scale_game_frame_count(0xB4) < D_J_0015F058) {
+        if (scale_game_frame_count(180) < D_J_0015F058) {
             if ((D_J_0015F05C -= 4) < 4) {
                 D_J_0015F05C = 4;
             }
-        } else if (scale_game_frame_count(0x1E) < D_J_0015F058) {
-            if ((D_J_0015F050 += 2) > 0x80) {
-                D_J_0015F050 = 0x80;
+        } else if (scale_game_frame_count(30) < D_J_0015F058) {
+            if ((D_J_0015F050 += 2) > 128) {
+                D_J_0015F050 = 128;
             }
         }
         if (pad0_pressed_r[0] & 0x860) {
@@ -72,14 +72,14 @@ void update_gameplay_frame(void) {
         }
         sound_update();
     } else if (g_game_mode_r == 3) {
-        D_J_0015F058 = scale_game_frame_count(0x3C);
-        if ((D_J_0015F050 -= 0x10) < 0) {
+        D_J_0015F058 = scale_game_frame_count(60);
+        if ((D_J_0015F050 -= 16) < 0) {
             D_J_0015F050 = 0;
         }
-        if ((D_J_0015F054 -= 0x10) < 0) {
+        if ((D_J_0015F054 -= 16) < 0) {
             D_J_0015F054 = 0;
         }
-        if ((D_J_0015F05C -= 0x10) < 0) {
+        if ((D_J_0015F05C -= 16) < 0) {
             D_J_0015F05C = 0;
         }
         update_menu_system();

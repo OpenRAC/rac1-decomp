@@ -4,35 +4,35 @@
 #include "common.h"
 
 typedef struct {
-    char p0[0x44];
+    char p0[68];
     int f44;
     int f48;
-    char p1[0x10];
+    char p1[16];
     float f5C;
     int f60;
-    char p2[0xC];
+    char p2[12];
 } HeroIdleFidget;
 
 typedef struct {
-    char p0[0x158];
+    char p0[344];
     float f158;
     char p15C[4];
     float f160;
     char p164[4];
     int f168;
-    char p16C[0x1E4];
+    char p16C[484];
     float f350[4];
 } HeroPlayerCameraView;
 
 typedef struct {
-    char p0[0x60];
+    char p0[96];
     float f60[4];
-    char p70[0x30];
+    char p70[48];
     float fA0[4];
 } HeroBoneRow;
 
 typedef struct {
-    char p0[0x254];
+    char p0[596];
     float f254;
     float f258;
 } HeroBoneScalars;
@@ -59,12 +59,12 @@ typedef struct {
 } HeroAttackRecord;
 
 typedef struct {
-    char p0[0x18];
+    char p0[24];
     int f18;
     char p1C[4];
     int f20;
     int f24;
-    char p28[0x24];
+    char p28[36];
 } HeroItemDefView;
 
 #endif /* STRUCTS_HERO_VIEWS_H */

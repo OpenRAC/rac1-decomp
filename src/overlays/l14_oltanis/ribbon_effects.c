@@ -31,11 +31,11 @@ typedef struct RibbonPoint {
 
 typedef struct RibbonVars {
     RibbonPoint pts[29];                /* 0x000: ring points 0..9; sweep points 10..28 (their fields sit at +0xA0) */
-    u8 pad_1D0[0x10];
+    u8 pad_1D0[16];
     f32 ripple_phase;                   /* 0x1E0 */
     f32 sweep_phase_a;                  /* 0x1E4 */
     f32 sweep_phase_b;                  /* 0x1E8 */
-    u8 pad_1EC[0x4];
+    u8 pad_1EC[4];
     f32 ring_step;                      /* 0x1F0 */
 } RibbonVars;
 

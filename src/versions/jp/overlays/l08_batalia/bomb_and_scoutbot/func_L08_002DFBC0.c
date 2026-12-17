@@ -20,7 +20,7 @@ void path_following_moby_update(char *m) {
                 *(float *)(d + 0xC) = randf_sym(0.0f, 5.0f);
             }
             m[0x20] = 1;
-            *(unsigned char *)(m + 0x30) = 0xFF;
+            *(unsigned char *)(m + 0x30) = 255;
             /* fall through */
         case 1: {
             float f;
@@ -51,7 +51,7 @@ void path_following_moby_update(char *m) {
                 return;
             }
             if (coll_sphere(1.25f, pos, 0, m)) {
-                spawn_explosion(m, v, pos, 0.0f, 0.0f, 0x14, 0x28, 0x10, c10, 5.0f, 9.0f, 1.0f, -1, c15, 1, 1, -1, 0);
+                spawn_explosion(m, v, pos, 0.0f, 0.0f, 20, 40, 16, c10, 5.0f, 9.0f, 1.0f, -1, c15, 1, 1, -1, 0);
                 DeleteMoby(m);
                 return;
             }
@@ -66,7 +66,7 @@ void path_following_moby_update(char *m) {
         *(int *)(m + 0x94) = *(int *)(*(char **)(m + 0x24) + 0x10);
     }
     if (MobyGetHitMessage(m, 0x10000, 0) != 0 && *(unsigned char *)(m + 0x20) != 2) {
-        if (hero_current_state == 0x32 && gSkillPoints[0xC] == 0) {
+        if (hero_current_state == 50 && gSkillPoints[0xC] == 0) {
             gSkillPoints[0xC] = 1;
             allocate_voice_for_bank_entry(1, 0, 0);
             queue_dialogue_message(0x542D, -1);
@@ -74,10 +74,10 @@ void path_following_moby_update(char *m) {
         FastVecSub(b, m + 0x10, a);
         qcopy(d + 0x10, b);
         *(float *)(d + 0x18) = *(float *)(d + 0x18) + (g_frame_time + g_frame_time);
-        spawn_explosion(m, b, m + 0x10, 0.0f, 0.0f, 0x14, 0x28, 0x10, 10.0f, 5.0f, 9.0f, 1.0f, -1, 15.0f, 1, 1, -1, 0);
+        spawn_explosion(m, b, m + 0x10, 0.0f, 0.0f, 20, 40, 16, 10.0f, 5.0f, 9.0f, 1.0f, -1, 15.0f, 1, 1, -1, 0);
         m[0x20] = 2;
     }
-    *(unsigned char *)(m + 0xA4) = 0xFF;
+    *(unsigned char *)(m + 0xA4) = 255;
     if (*(unsigned char *)(m + 0x31) != 0) {
         spawn_moby_motion_spark(m, (char *)a);
     }

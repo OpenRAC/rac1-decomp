@@ -14,16 +14,16 @@ struct DiscFile {
 
 /* disc_table: where every file is on the disc, loaded at boot. */
 struct DiscTable {
-    u8 pad_0[0x8];
+    u8 pad_0[8];
     struct DiscFile debug_font; /* 0x8 */
     struct DiscFile memcard_data; /* 0x10, read by memcard_update_state and memcard_restore_game */
     struct DiscFile animation_streams[49]; /* 0x18, streamed animations by archive index */
     struct DiscFile music_10000[37]; /* 0x1A0, music tracks 10000.. */
     struct DiscFile unk2C8[6]; /* 0x2C8, one per language */
     struct DiscFile unk2F8[6]; /* 0x2F8, one per language */
-    u8 pad_328[0x1D0];
+    u8 pad_328[464];
     struct DiscFile level_chunk; /* 0x4F8, read by load_level_chunk_from_disc */
-    u8 pad_500[0x3B8];
+    u8 pad_500[952];
     /* 0x8B8: render archive sector/length records; extent reaches the next
        known field, not a proven count of valid archives. */
     struct DiscFile render_archives[201];
@@ -36,7 +36,7 @@ struct DiscTable {
     s32 sound_bank; /* 0x14E0, passed to load_audio_bank_by_location */
     s32 pad_14E4;
     struct DiscFile unk14E8; /* 0x14E8 */
-    u8 pad_14F0[0x8];
+    u8 pad_14F0[8];
     struct DiscFile wad_chunks[6]; /* 0x14F8, level wad chunks */
     struct DiscFile help_text; /* 0x1528, per-language archive read by update_menu_help_text_load */
     struct DiscFile unk1530[14]; /* 0x1530, overlays: x of an x/y pair picked by D_0015ED80 */
@@ -53,11 +53,11 @@ struct DiscTable {
     struct DiscFile unk1A50[5]; /* 0x1A50, the y half of the 0x1A28 pair */
     struct DiscFile start_movies[4]; /* 0x1A78, played by start_level */
     struct DiscFile start_movies_alt[4]; /* 0x1A98, while D_0015ED80 is set */
-    u8 pad_1AB8[0xEB0];
+    u8 pad_1AB8[3760];
     struct DiscFile shared_archive; /* 0x2968 */
     struct DiscFile sound_archive; /* 0x2970 */
     struct DiscFile sound_archive_alt; /* 0x2978, while D_0015ED80 is set */
-    u8 pad_2980[0x8];
+    u8 pad_2980[8];
     struct DiscFile music_20000[36]; /* 0x2988, music tracks 20000.. */
     s32 music_tracks[1]; /* 0x2AA8, by track number */
 };

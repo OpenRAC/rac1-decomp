@@ -31,7 +31,7 @@ void Moby1000Update(char *moby) {
         }
         *(int *)(b + 0x2DC) = *(int *)(b + 0x2DC) | (1 << g_current_level_index_m) | 0x80000000;
         if (is_point_inside_clip_volume(hero_pos, *data) != 0) {
-            help_request(0x2329, 0x5B);
+            help_request(0x2329, 91);
         }
     }
 }

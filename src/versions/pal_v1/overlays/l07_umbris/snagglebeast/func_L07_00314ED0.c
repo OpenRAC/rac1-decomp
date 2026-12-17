@@ -26,7 +26,7 @@ int update_snagglebeast_chase_movement(char *m, char *a, void *p6, float *p7, fl
         if (probe_vertical_ground_collision(mp2, (int)m, 0, 0.1f, 1.0f)) {
             int *t = umbris_coll_hit;
             Moby *q = (Moby *)(*(unsigned char **)(t + 6));
-            if (q != 0 && t[7] > 0 && q->oclass == 0x42D && q->command == 0) {
+            if (q != 0 && t[7] > 0 && q->oclass == 1069 && q->command == 0) {
                 if (((struct SnagglebeastVars *)q->pvars)->unk_BE != 0) {
                     FastVecSub(v, &q->pos, mp2);
                     v[2] = 0;

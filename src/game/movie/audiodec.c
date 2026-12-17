@@ -7,7 +7,7 @@
 extern char *movie_adpcm_staging_buf MACRO_ADDR;
 /* Clears the header, sets buffer parameters, and acquires the sound transport handle. */
 int audioDecCreate(char *dec, void *buffer, int size, char *staging) {
-    FastMemZero16(dec + 8, 0x20);
+    FastMemZero16(dec + 8, 32);
     *(void **)(dec + 0x34) = buffer;
     *(int *)(dec + 0x40) = size;
     *(int *)(dec + 4) = 3;
@@ -31,10 +31,10 @@ int audioDecCreate(char *dec, void *buffer, int size, char *staging) {
 typedef struct AudioDec {
     int pending;        /* non-zero while data waits for the SPU; audioDecStart sets it to 2 */
     int mode;           /* 0x4 */
-    char pad8[0xC];
+    char pad8[12];
     int f14;            /* 0x14 */
     int f18;            /* 0x18 */
-    char pad1C[0x14];
+    char pad1C[20];
     int fill;           /* 0x30 */
     unsigned char *buf; /* 0x34 */
     int rd;             /* 0x38 */
@@ -116,7 +116,7 @@ void audioDecEndPut(AudioDec *dec, int count) {
                 used = header;
             }
             dec->fill += used;
-            if (dec->fill >= 0x28)
+            if (dec->fill >= 40)
                 dec->pending = 1;
             count -= used;
         } else {
@@ -165,17 +165,17 @@ void sendToSPU(AudioDec *dec, unsigned char *src, int len, int flag) {
 }
 typedef struct AdpcmDec_0023C390 {
     int mode;           /* 0x0 */
-    char pad4[0x14];
+    char pad4[20];
     int nch;            /* 0x18 */
     int chunk;          /* 0x1C */
-    char pad20[0x14];
+    char pad20[20];
     unsigned char *buf; /* 0x34 */
     int rd;             /* 0x38 */
     int cnt;            /* 0x3C */
     int size;           /* 0x40 */
-    char pad44[0xC];
+    char pad44[12];
     int bytes;          /* 0x50 */
-    char pad54[0xC];
+    char pad54[12];
     int pos;            /* 0x60 */
 } AdpcmDec_0023C390;
 

@@ -52,7 +52,7 @@ void transition_do_transition(void) {
     snd_reset_BB48();
     while (snd_FlushSoundCommands() != 0) {
     }
-    D_J_0015F05C = 0x80;
+    D_J_0015F05C = 128;
     snd_reenable_command_flush();
     level = 1;
     wait = 0;
@@ -94,7 +94,7 @@ void transition_do_transition(void) {
         default_draw_BB48();
         if (game_mode_BB48 != 0) {
             wait = 0;
-        } else if (++wait >= scale_game_frame_count(0x5DC)) {
+        } else if (++wait >= scale_game_frame_count(1500)) {
             start_level(level);
             wait = 0;
             level = (level + 1) % 4;
@@ -106,7 +106,7 @@ void transition_do_transition(void) {
             transfer_BB48.f3C = 0;
             parse_space_scene_chunk(0);
             D_J_0015F050 = 0;
-            D_J_0015F05C = 0x80;
+            D_J_0015F05C = 128;
             D_J_0015F054 = 0;
             D_J_0015F058 = 0;
             VU1_initChain();

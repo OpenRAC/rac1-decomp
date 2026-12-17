@@ -20,14 +20,14 @@ void play_level_loading_slides(s32 language_index, s32 first_slide, s32 second_s
     sce_gs_sync_v(0);
     VU1_initChain();
     for (frame = 0; frame < duration_ticks && memory_card_state_r.busy < 3 && memory_card_state_r.state < 0; frame++) {
-        alpha = 0x80;
+        alpha = 128;
         ResetGsRegisters();
         PutDrawBufferSmall();
         VU1_addGSregister_r2(1, (u64)0x8000 << 16);
         VU1_addGSregister_r2(8, 0);
         g_render_packet_cursor_r.words[0] = 0x30000014;
         fade_in_alpha = frame * 4;
-        if (frame <= 0x1F) {
+        if (frame <= 31) {
             alpha = fade_in_alpha;
         }
         g_render_packet_cursor_r.words[1] = (s32)second_clear_packet;
@@ -39,27 +39,26 @@ void play_level_loading_slides(s32 language_index, s32 first_slide, s32 second_s
         }
         scroll_offset = IntToFloat(frame % 600) * 0.0016666667f;
         if (first_slide == second_slide) {
-            append_scrolling_textured_quad_r(0, g_screen_extent_r2.half_height - 0x20, 0x200, 0x40,
+            append_scrolling_textured_quad_r(0, g_screen_extent_r2.half_height - 0x20, 0x200, 64,
                                              (alpha << 24) | 0x808080, shared_texture, 0.0f, 4.0f, scroll_offset + 0.0f,
                                              scroll_offset + 0.4f);
-            DrawTexturedQuad_r(0, g_screen_extent_r2.half_height - 0x20, 0x200, 0x40, 0, 0, 0x200, 0x40, 0x80808080,
+            DrawTexturedQuad_r(0, g_screen_extent_r2.half_height - 0x20, 0x200, 64, 0, 0, 0x200, 64, 0x80808080,
                                first_texture);
         } else {
             scroll_start = scroll_offset + 0.0f;
             scroll_end = scroll_offset + 0.4f;
-            append_scrolling_textured_quad_r(0, g_screen_extent_r2.half_height - 0x2E, 0x200, 0x40,
+            append_scrolling_textured_quad_r(0, g_screen_extent_r2.half_height - 0x2E, 0x200, 64,
                                              (alpha << 24) | 0x808080, shared_texture, 0.0f, 4.0f, scroll_start,
                                              scroll_end);
-            DrawTexturedQuad_r(0, g_screen_extent_r2.half_height - 0x2E, 0x200, 0x40, 0, 0, 0x200, 0x40, 0x80808080,
+            DrawTexturedQuad_r(0, g_screen_extent_r2.half_height - 0x2E, 0x200, 64, 0, 0, 0x200, 64, 0x80808080,
                                first_texture);
-            if (frame > 0x40) {
-                if (frame < 0x60) {
+            if (frame > 64) {
+                if (frame < 96) {
                     alpha = (frame - 0x40) * 4;
                 }
-                append_scrolling_textured_quad_r(0, g_screen_extent_r2.half_height, 0x200, 0x40,
-                                                 (alpha << 24) | 0x808080, shared_texture, 0.0f, 4.0f, scroll_start,
-                                                 scroll_end);
-                DrawTexturedQuad_r(0, g_screen_extent_r2.half_height, 0x200, 0x40, 0, 0, 0x200, 0x40, 0x80808080,
+                append_scrolling_textured_quad_r(0, g_screen_extent_r2.half_height, 0x200, 64, (alpha << 24) | 0x808080,
+                                                 shared_texture, 0.0f, 4.0f, scroll_start, scroll_end);
+                DrawTexturedQuad_r(0, g_screen_extent_r2.half_height, 0x200, 64, 0, 0, 0x200, 64, 0x80808080,
                                    second_texture);
             }
         }

@@ -24,7 +24,7 @@ void sam_update(char *m) {
             if (d->started == 1 &&
                 is_point_inside_clip_volume(&((struct Hero *)((char *)&hero_globals_base + 0xE1D))->motion.pos,
                                             d->clip_volume) != 0) {
-                if ((help_stats_base + 0xAA35)[((Moby *)m)->mission + (g_current_level_index << 4)] != 0xFF) {
+                if ((help_stats_base + 0xAA35)[((Moby *)m)->mission + (g_current_level_index << 4)] != 255) {
                     char *t;
                     jet_clear_persistent((unsigned char)*(char *)&((Moby *)m)->mission);
                     t = l14_cuboids + (d->clip_start << 7);
@@ -50,8 +50,8 @@ void sam_update(char *m) {
             ((Moby *)m)->state = 1;
             if (d->dialog_state != 4)
                 break;
-            unlock_planet(0xF);
-            queue_planet_unlock_message(0xF);
+            unlock_planet(15);
+            queue_planet_unlock_message(15);
             *(int *)(help_stats_base + 0xAB75 +
                      (((short)((Moby *)m)->save_id >> 5) * 4 + (g_current_level_index << 8))) |=
                 1 << (((Moby *)m)->save_id & 0x1F);
@@ -75,7 +75,7 @@ void sam_update(char *m) {
                 FastDiffRots(((Moby *)m)->rot.z, fast_atan2(*(float *)((a_ = g - 0x80) + 0xD0) - ((Moby *)m)->pos.x,
                                                             *(float *)(a_ + 0xD4) - ((Moby *)m)->pos.y)) < 1.5707964f) {
                 if (0.01f < FastVecLength(g + 0x80)) {
-                    d->aim_timer = scale_ticks(0x78);
+                    d->aim_timer = scale_ticks(120);
                 } else {
                     fast_dec_timer_r(&d->aim_timer);
                 }

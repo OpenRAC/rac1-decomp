@@ -39,15 +39,15 @@ extern unsigned char *hud_bank_end MACRO_ADDR;
 extern unsigned char *hud_bank_aux MACRO_ADDR;
 typedef struct {
     int unk00, unk04;
-    char pad08[0x18];
+    char pad08[24];
     int unk20, unk24;
     int unk28, unk2C, unk30, unk34, unk38;
-    char pad3C[0x28];
+    char pad3C[40];
     int unk64, unk68, unk6C;
     int unk70;
     char pad74[8];
     int unk7C;
-    char pad80[0x10];
+    char pad80[16];
 } HudBank;
 extern HudBank hud_chan_slots_b[] __asm__("D_00199C60") NOT_SDA;
 
@@ -84,7 +84,7 @@ void init_hud(void) {
     hud_bank_end = buf + 0x2800;
     hud_bank_cursor = buf;
     FastMemZero16(buf, 0x2800);
-    hud_bank_main[0x20] = 0xFF;
+    hud_bank_main[0x20] = 255;
 }
 
 /* Retail carries 4 bytes of inter-function padding after this endlabel. */
@@ -96,16 +96,16 @@ typedef struct {
 } HudEntry;
 
 typedef struct {
-    char pad0[0x14];
+    char pad0[20];
     int limits1[1];
-    char pad18[0x1C];
+    char pad18[28];
     int limits2[1];
-    char pad38[0x3C];
+    char pad38[60];
     int banks[1];
 } HudBankHeader;
 
 typedef struct {
-    char pad0[0x18];
+    char pad0[24];
     HudBankHeader *header;
     char pad1C[8];
     HudEntry *table2;
@@ -177,7 +177,7 @@ struct HudTexPage {
     u8 height_log2;
 };
 struct HudTexCounts {
-    u8 pad0[0x14];
+    u8 pad0[20];
     s32 mid_ends[8];
     s32 ends[16];
     s32 loaded[16];
@@ -188,13 +188,13 @@ struct HudBank {
     s32 off8;
     s32 offC;
     s32 off10;
-    u8 pad14[0x40];
+    u8 pad14[64];
     s32 has54;
     s32 size58;
     s32 has5C;
     s32 has60;
     s32 has64;
-    u8 pad68[0x2C];
+    u8 pad68[44];
     s32 unk94;
     s32 unk98;
     s32 unk9C;
@@ -254,7 +254,7 @@ void Hud_SendResidentBank(s32 bank, s32 base, s32 immediate) {
         width_log2 = hud_state_r.image_pages[i].width_log2;
         height_log2 = hud_state_r.image_pages[i].height_log2;
         size = 1 << (width_log2 + height_log2);
-        Hud_sendTexture_r(hud_state_r.image_pages[i].source_address, page, 0x1B, width_log2, height_log2, immediate);
+        Hud_sendTexture_r(hud_state_r.image_pages[i].source_address, page, 27, width_log2, height_log2, immediate);
         address += size * 4;
         hud_state_r.image_pages[i].gs_block_offset = page;
     }
@@ -316,7 +316,7 @@ extern void apply_pending_animation(void *arg0);
    in this file, which use the same record layout. */
 int queue_animation_update(int arg0, int arg1, int arg2, int arg3, int arg4, int arg5, int arg6) {
     int idx = arg0 & 0xF;
-    HudBank *p = (HudBank *)(hud_chan_slots_raw + idx * 0x90);
+    HudBank *p = (HudBank *)(hud_chan_slots_raw + idx * 144);
     int masked0 = arg0 & 0xFFF0;
     int r3;
     int cur;
@@ -358,14 +358,14 @@ extern void load_animation_definition(void *, int);
    the +0x10 copy is unconditional (retail stores it in the beqz's delay
    slot), which also makes the scheduler load +0x30 first. */
 typedef struct AnimRec {
-    u8 pad_00[0x4];
+    u8 pad_00[4];
     s32 a; /* 0x04 */
     s32 d; /* 0x08 */
     s32 e; /* 0x0C */
     void (*fn)(void *); /* 0x10: handler, called with the record if nonzero */
     s32 c; /* 0x14 */
     s32 b; /* 0x18 */
-    u8 pad_1C[0x4];
+    u8 pad_1C[4];
     s32 next_id; /* 0x20: definition id for load_animation_definition */
     s32 next_a; /* 0x24 */
     s32 next_d; /* 0x28 */
@@ -373,7 +373,7 @@ typedef struct AnimRec {
     void (*next_fn)(void *); /* 0x30 */
     s32 next_c; /* 0x34 */
     s32 next_b; /* 0x38 */
-    u8 pad_3C[0x2C];
+    u8 pad_3C[44];
     s32 pending; /* 0x68: cleared once the pending values are applied */
 } AnimRec;
 
@@ -397,11 +397,11 @@ void apply_pending_animation(void *arg0) {
 /* The 13 0x90-byte records at hud_chan_slots, looked up by their +0x64. */
 typedef struct {
     int unk00, unk04;
-    char pad08[0x1C];
+    char pad08[28];
     int unk24;
-    char pad28[0x3C];
+    char pad28[60];
     int unk64, unk68;
-    char pad6C[0x24];
+    char pad6C[36];
 } HudRec90;
 extern HudRec90 hud_chan_slots[] NOT_SDA;
 /* queue_animation_update returns the bank id; this caller ignores it, and its
@@ -471,7 +471,7 @@ void set_animation_parameter(int arg0, int arg1) {
 LINKER_REMNANT("asm/remnants/text", func_001FFE18);
 
 typedef struct {
-    char b[0x13];
+    char b[19];
 } Cfg13;
 
 extern Cfg13 message_text_buffer NOT_SDA;
@@ -483,7 +483,7 @@ extern Cfg13 message_too_long_label NOT_SDA;
 
 /* Copies text into the shared message buffer, preloading the too-long label when under 80 chars. */
 void copy_text_to_shared_buffer(void *arg0) {
-    if ((unsigned int)libc_strlen(arg0) < 0x50) {
+    if ((unsigned int)libc_strlen(arg0) < 80) {
         message_text_buffer = message_too_long_label;
     }
     libc_strcpy(&message_text_buffer, arg0);
@@ -504,9 +504,9 @@ void decrement_resource_counter(void) {
 /* hud_chan_slots's 0x90-byte bank records, seen through their +0x18 update
    callback. */
 typedef struct HudBankCb {
-    char pad00[0x18];
+    char pad00[24];
     void (*update)(struct HudBankCb *);
-    char pad1C[0x74];
+    char pad1C[116];
 } HudBankCb;
 
 extern char hud_state_raw[] __asm__("D_0019A4E8");
@@ -638,7 +638,7 @@ extern s32 g_gs_texture_allocation_base MACRO_ADDR;
 extern s32 pending_texture_upload_count MACRO_ADDR;
 extern struct TextureUpload pending_texture_uploads[];
 struct FrameTextureTables {
-    u8 pad00[0x20];
+    u8 pad00[32];
     s32 frame_references_address;
     s32 image_pages_address;
     s32 palette_pages_address;
@@ -676,7 +676,7 @@ u64 func_00200248_r(s32 frame_id) {
 
     if (palette_page->gs_block_offset == 0 || image_page->gs_block_offset == 0) {
         /* Retail fills this first packet even when the queue is already full. */
-        packet_offset = pending_texture_upload_count * 0x10;
+        packet_offset = pending_texture_upload_count * 16;
         palette_source_address = palette_page->source_address;
         initial_packet = pending_texture_uploads + pending_texture_upload_count;
         initial_packet->clut_data = palette_source_address;
@@ -691,7 +691,7 @@ u64 func_00200248_r(s32 frame_id) {
     if (palette_page->gs_block_offset == 0) {
         palette_page->gs_block_offset = g_gs_texture_allocation_cursor >> 8;
         g_gs_texture_allocation_cursor += 0x400;
-        if (pending_texture_upload_count < 0x40) {
+        if (pending_texture_upload_count < 64) {
             queued_transfer = 1;
             palette_packet = pending_texture_uploads + pending_texture_upload_count;
             palette_packet->clut_data = palette_page->source_address;
@@ -710,7 +710,7 @@ u64 func_00200248_r(s32 frame_id) {
         }
         g_gs_texture_allocation_cursor = allocation_cursor + (1 << (height_log2 * 2));
         image_upload_count = pending_texture_upload_count;
-        if (image_upload_count < 0x40) {
+        if (image_upload_count < 64) {
             queued_transfer = 1;
             packet = pending_texture_uploads + image_upload_count;
             *(s32 *)((u8 *)pending_texture_uploads + image_upload_count * 0x10 + 8) = image_page->source_address;
@@ -728,9 +728,9 @@ u64 func_00200248_r(s32 frame_id) {
     if (return_shift < 0) {
         return_shift = 0;
     }
-    return_mode = 0x13;
+    return_mode = 19;
     if (image_page->gs_block_offset < (g_gs_texture_allocation_base >> 8)) {
-        return_mode = 0x1B;
+        return_mode = 27;
     }
     return_shift = 1 << return_shift;
     tex0_word = image_page->gs_block_offset | ((u64)return_shift << 14);
@@ -774,7 +774,7 @@ void draw_hud_sprite(int tex, int x, int y, int w, int h, int alpha) {
     p[0] = 0x7400000000008001L;
     p[1] = 0x5353106;
     p[2] = GetFrameTex(tex);
-    p[3] = 0x156;
+    p[3] = 342;
     p[4] = ((long)alpha << 24) | 0x7F7F7F;
     p[5] = 0;
     p[6] = (x * 16 + g_screen_extent[4] - 8) | ((long)(y * 16 + g_screen_extent[5] - 8) << 16) |
@@ -811,7 +811,7 @@ void draw_hud_sprite_flipped(int tex, int x, int y, int w, int h, int alpha) {
     p[0] = 0xB400000000008001L;
     p[1] = 0x53535353106L;
     p[2] = GetFrameTex(tex);
-    p[3] = 0x154;
+    p[3] = 340;
     p[4] = ((long)alpha << 24) | 0x7F7F7F;
     p[5] = tw * 16;
     p[6] = (x * 16 + g_screen_extent[4] - 8) | ((long)((y + h) * 16 + g_screen_extent[5] - 8) << 16) |
@@ -854,7 +854,7 @@ void draw_hud_sprite_subpixel(int tex, int x, int y, int w, int h, int alpha) {
     p[0] = 0x7400000000008001L;
     p[1] = 0x5353106;
     p[2] = GetFrameTex(tex);
-    p[3] = 0x156;
+    p[3] = 342;
     p[4] = ((long)alpha << 24) | 0x7F7F7F;
     p[5] = 0;
     p[6] =
@@ -890,7 +890,7 @@ void draw_hud_sprite_uv(int tex, int x, int y, int w, int h, int u, int v, int a
     p[0] = 0x7400000000008001L;
     p[1] = 0x5353106;
     p[2] = GetFrameTex(tex);
-    p[3] = 0x156;
+    p[3] = 342;
     p[4] = ((long)alpha << 24) | 0x7F7F7F;
     p[5] = u | ((long)v << 16);
     p[6] = (x + g_screen_extent[4] - 8) | ((long)(y + g_screen_extent[5] - 8) << 16) | ((long)hud->z << 32);
@@ -925,7 +925,7 @@ typedef struct {
 
 /* The HUD arena's depth word at +0xC (sprite_depth_state.z_and_fog in the NTSC decomp). */
 struct SpriteDepthState {
-    u8 pad_00[0xC];
+    u8 pad_00[12];
     s32 z_and_fog; /* 0x0C */
 };
 
@@ -949,7 +949,7 @@ void append_power_of_two_textured_screen_sprite(long texture_register_value, s32
     packet_words[1] = 0x5353106;
     packet_words[2] = texture_register_value;
     packet_words[4] = ((s64)alpha << 24) | 0x7F7F7F;
-    packet_words[3] = 0x156;
+    packet_words[3] = 342;
     packet_words[5] = texture_u | ((s64)texture_v << 16);
     packet_words[6] = (screen_x + g_screen_extent[4] - 8) | ((s64)(screen_y + g_screen_extent[5] - 8) << 16) |
                       ((long)arena->z_and_fog << 32);
@@ -1009,7 +1009,7 @@ void draw_rotated_sprite(int u, int v, long tex, float x, float y, float w, floa
     p[0] = 0xB400000000008001L;
     p[1] = 0x53535353106L;
     p[2] = tex;
-    p[3] = 0x154;
+    p[3] = 340;
     p[4] = 0x807F7F7FL;
     p[5] = u * 16;
     p[6] = ((int)c0[0] + vp[4] - 8) | ((long)((int)c0[1] + vp[5] - 8) << 16) | ((long)*(int *)(arena + 0xC) << 32);
@@ -1024,7 +1024,7 @@ void draw_rotated_sprite(int u, int v, long tex, float x, float y, float w, floa
 }
 
 typedef struct {
-    char pad0[0xC];
+    char pad0[12];
     int depth;
 } HudDepthView;
 
@@ -1044,7 +1044,7 @@ void draw_hud_sprite_rect(int tex, int x0, int y0, int x1, int y1, int u0, int v
     p[0] = ((long)0xE800 << 47) | 0x8001;
     p[1] = 0x5353106;
     p[2] = GetFrameTex(tex);
-    p[3] = 0x156;
+    p[3] = 342;
     p[4] = ((long)alpha << 24) | 0x7F7F7F;
     p[5] = u0 | ((long)v0 << 16);
     arena = (HudDepthView *)hud_state_raw;
@@ -1070,7 +1070,7 @@ extern void sceGsSetDefLoadImage_v(void *, int, int, int, int, int, int, int) __
    p7 is set before the branch, as retail does in its delay slot, but
    truncated to short after it, with the other short arguments. */
 void Hud_sendTexture(char *arg0, int arg1, int arg2, int arg3, int arg4, int arg5) {
-    char buf[0x60];
+    char buf[96];
     int nloop2;
     int levels;
     int p7;
@@ -1145,7 +1145,7 @@ void draw_hud_rect(int x0, int y0, int x1, int y1, long prim, int pixels) {
     g_render_packet_cursor = (int *)(packet_words + 2);
     packet_words[2] = 0x4400000000000001UL;
     packet_words[3] = 0x4410;
-    packet_words[4] = 0x41;
+    packet_words[4] = 65;
     packet_words[5] = prim;
     if (pixels != 0) {
         packet_words[6] =
@@ -1179,7 +1179,7 @@ void append_screen_rect_packet(int arg0, int arg1, int arg2, int arg3, long arg4
     g_render_packet_cursor = base + 4;
     *(long *)((char *)base + 0x10) = 0x4400000000000001UL;
     *(long *)((char *)base + 0x18) = 0x4410;
-    *(long *)((char *)base + 0x20) = 0x46;
+    *(long *)((char *)base + 0x20) = 70;
     *(long *)((char *)base + 0x28) = arg4;
     if (arg5 != 0) {
         *(long *)((char *)base + 0x30) =
@@ -1217,7 +1217,7 @@ void draw_hud_rect_depth(int arg0, int arg1, int arg2, int arg3, long arg4, int 
     g_render_packet_cursor = base + 4;
     *(long *)((char *)base + 0x10) = 0x4400000000000001UL;
     *(long *)((char *)base + 0x18) = 0x4410;
-    *(long *)((char *)base + 0x20) = 0x46;
+    *(long *)((char *)base + 0x20) = 70;
     *(long *)((char *)base + 0x28) = arg4;
     if (arg6 != 0) {
         *(long *)((char *)base + 0x30) =
@@ -1246,10 +1246,10 @@ void draw_stretchable_ui_frame(int a0, int a1, int a2, int a3, int a4) {
     int v0 = GetIconFrame(0x7580, 0);
     int v1 = GetIconFrame(0x7580, 1);
 
-    draw_hud_sprite(v1, a0, a1, 0x20, a3, a4);
+    draw_hud_sprite(v1, a0, a1, 32, a3, a4);
     draw_hud_sprite(v0, a0 + 0x20, a1, a2 - 0x40, a3, a4);
     a0 = a0 + a2;
-    draw_hud_sprite_flipped(v1, a0 - 0x20, a1, 0x20, a3, a4);
+    draw_hud_sprite_flipped(v1, a0 - 0x20, a1, 32, a3, a4);
 }
 
 extern s32 FontPrintCenterLarge_r(s32, s32, u64, s32, s32) __asm__("func_001F6FD8");
@@ -1262,12 +1262,12 @@ void draw_framed_text(s32 x, s32 y, s32 color, s32 text) {
     s32 text_left;
     s32 left;
 
-    if (alpha > 0x50) {
-        alpha = 0x50;
+    if (alpha > 80) {
+        alpha = 80;
     }
     text_left = FontPrintCenterLarge_r(x + 1, y + 1, (s64)color & (s64)(s32)0xFF000000, text, -1);
     left = text_left - 0x20;
-    draw_stretchable_ui_frame(left, y - 8, (x - left) * 2, 0x20, alpha);
+    draw_stretchable_ui_frame(left, y - 8, (x - left) * 2, 32, alpha);
     FontPrintCenterLarge_r(x, y, color, text, -1);
 }
 
@@ -1298,11 +1298,11 @@ void draw_boot_image(u32 image_address) {
     s32 rows_after_upload;
     s64 image_quadword_count;
 
-    remaining_rows = pal_mode ? 0x1C0 : 0x1A0;
+    remaining_rows = pal_mode ? 448 : 416;
     destination_block = draw_buffer_address >> 8;
     do {
         rows_after_upload = remaining_rows - 0x80;
-        upload_rows = 0x80;
+        upload_rows = 128;
         if (rows_after_upload < 0) {
             upload_rows = remaining_rows;
         }
@@ -1317,13 +1317,13 @@ void draw_boot_image(u32 image_address) {
         register_words[0] = 0x4000000000000001;
         register_words[1] = 0xEEEEEEE;
         register_words[2] = ((u64)destination_block << 32) | 0x0008000000000000;
-        register_words[3] = 0x50;
+        register_words[3] = 80;
         register_words[4] = 0;
-        register_words[5] = 0x51;
+        register_words[5] = 81;
         register_words[6] = ((u64)upload_rows << 32) | 0x200;
-        register_words[7] = 0x52;
+        register_words[7] = 82;
         register_words[8] = 0;
-        register_words[9] = 0x53;
+        register_words[9] = 83;
         image_quadword_count = upload_rows << 7;
         register_words[10] = ((u64)image_quadword_count) | 0x0800000000008000;
         register_words[11] = 0;
@@ -1357,9 +1357,9 @@ void draw_boot_image(u32 image_address) {
         final_words = (u64 *)(final_tag + 1);
         g_render_packet_cursor_r.p = final_tag + 1;
         final_words[0] = 0x1000000000008001;
-        final_words[1] = 0xE;
+        final_words[1] = 14;
         final_words[2] = 0;
-        final_words[3] = 0x3F;
+        final_words[3] = 63;
         g_render_packet_cursor_r.p = final_next;
     }
 }

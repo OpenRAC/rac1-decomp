@@ -86,7 +86,7 @@ void reset_frame_counters(void) {
     level_reset_counter_3f4 = 0;
 }
 struct P {
-    char pad[0x100];
+    char pad[256];
     float a, b, c, d;
     char pad2[0x1A0 - 0x110];
     int busy;
@@ -125,22 +125,22 @@ typedef struct {
     int wEC;
 } CfgS;
 typedef struct {
-    char pad0[0x19C];
+    char pad0[412];
     int w19C;
     int w1A0;
     int w1A4;
     int w1A8;
 } PadS;
 typedef struct {
-    char pad0[0xA6];
+    char pad0[166];
     short hA6;
 } ObjS;
 typedef struct {
-    char pad0[0x86];
+    char pad0[134];
     short h86;
 } PtrS;
 typedef struct {
-    char pad0[0xDC];
+    char pad0[220];
     int wDC;
     char pad0E0[4];
     int wE4;
@@ -148,7 +148,7 @@ typedef struct {
     int wFC;
 } AreaS;
 typedef struct {
-    char pad0[0x48];
+    char pad0[72];
     unsigned short h48;
     unsigned short h4A;
     unsigned int w4C;
@@ -182,7 +182,7 @@ void handle_pause_input(void) {
     unsigned char *r;
     if (gDebugFreeCamLvl.wEC) {
         if (--gDebugFreeCamLvl.wEC == 0)
-            gDebugFreeCamLvl.w8 = 0x10;
+            gDebugFreeCamLvl.w8 = 16;
     }
     if ((gDebugFreeCamLvl.w8 & 0x10) && (((PadS *)(&g_controller_state))->w1A4 & 0x200)) {
         ((PadS *)(&g_controller_state))->w1A4 = ~gDebugFreeCamLvl.wA0 & ((PadS *)(&g_controller_state))->w1A0;
@@ -190,7 +190,7 @@ void handle_pause_input(void) {
         gDebugFreeCamLvl.wA0 = ((PadS *)(&g_controller_state))->w1A0 & ~0x200;
     }
     lvl = cinematic_mode;
-    if (lvl == 0 && (mode_freeze_flags & 0x401) && cinematic_mode_frames >= 8 && g_hero.state.current != 0x1D) {
+    if (lvl == 0 && (mode_freeze_flags & 0x401) && cinematic_mode_frames >= 8 && g_hero.state.current != 29) {
         mode_freeze_init(3, 0, 0);
         return;
     }
@@ -201,43 +201,43 @@ void handle_pause_input(void) {
     }
     area = g_current_level_index;
     if (area == 15 && cinematic_mode_frames >= 8 && g_hero.vehicle_mode == 2 &&
-        ((((PadS *)(&g_controller_state))->w1A4 & 0x800) || noctl) && g_hero.state.current != 0x72) {
-        if (g_current_follow_cam->h86 == 0x13)
+        ((((PadS *)(&g_controller_state))->w1A4 & 0x800) || noctl) && g_hero.state.current != 114) {
+        if (g_current_follow_cam->h86 == 19)
             return;
         mode_freeze_init(4, 0, 0);
         return;
     }
     special = 0;
-    if (g_hero.state.control_mode == 9 && g_hero.state.current == 0x32 && ((ObjS *)g_hero.ship_moby)) {
+    if (g_hero.state.control_mode == 9 && g_hero.state.current == 50 && ((ObjS *)g_hero.ship_moby)) {
         int k = ((ObjS *)g_hero.ship_moby)->hA6;
-        if (k == 0x45 || k == 0x563 || k == 0x4DA)
+        if (k == 69 || k == 1379 || k == 1242)
             special = 1;
     }
     if (special && cinematic_mode_frames >= 8 && ((((PadS *)(&g_controller_state))->w1A4 & 0x800) || noctl) &&
-        g_hero.state.current != 0x72 && g_current_follow_cam->h86 != 0x13) {
+        g_hero.state.current != 114 && g_current_follow_cam->h86 != 19) {
         mode_freeze_init(1, 0, 0);
         return;
     }
-    if (lvl == 0 && (area == 8 || area == 0xC) && ((((PadS *)(&g_controller_state))->w1A4 & 0x800) || noctl) &&
-        g_hero.state.current == 0x32) {
+    if (lvl == 0 && (area == 8 || area == 12) && ((((PadS *)(&g_controller_state))->w1A4 & 0x800) || noctl) &&
+        g_hero.state.current == 50) {
         mode_freeze_init(1, 0, 0);
         return;
     }
     if (((((PadS *)(&g_controller_state))->w1A4 & 0x800) || noctl) && cinematic_mode_frames >= 8 &&
-        g_hero.state.current != 0x72 && g_hero.state.control_mode == 0x16) {
+        g_hero.state.current != 114 && g_hero.state.control_mode == 22) {
         mode_freeze_init(0, 0, 0);
         return;
     }
     if (((((PadS *)(&g_controller_state))->w1A4 & 0x800) || noctl) && cinematic_mode_frames >= 8 &&
-        g_hero.state.current != 0x72 && g_hero.items[0].switch_lock != 2 && g_hero.state.current != 0x32 &&
-        g_hero.state.current != 0x1D && !g_hero.fall_fade_pending && g_hero.health.hp &&
+        g_hero.state.current != 114 && g_hero.items[0].switch_lock != 2 && g_hero.state.current != 50 &&
+        g_hero.state.current != 29 && !g_hero.fall_fade_pending && g_hero.health.hp &&
         ((AreaS *)memory_card_state)->wDC < 3 && ((AreaS *)memory_card_state)->wE4 < 0 && lvl == 0) {
         PauseAllSounds(0);
         return;
     }
     if (!(gDebugFreeCamLvl.w8 & 0x10) && cinematic_mode_frames >= 8 &&
-        (((PadS *)(&g_controller_state))->w1A4 & 0x500) && g_hero.state.control_mode != 0x16 &&
-        g_hero.state.current != 0x72 && g_hero.state.current != 0x32 && g_hero.state.current != 0x1D &&
+        (((PadS *)(&g_controller_state))->w1A4 & 0x500) && g_hero.state.control_mode != 22 &&
+        g_hero.state.current != 114 && g_hero.state.current != 50 && g_hero.state.current != 29 &&
         !g_hero.fall_fade_pending && g_hero.health.hp && ((AreaS *)memory_card_state)->wDC < 3 &&
         ((AreaS *)memory_card_state)->wE4 < 0 && lvl == 0 && !special && !gDebugFreeCamLvl.wEC) {
         PauseAllSounds(10);
@@ -245,22 +245,21 @@ void handle_pause_input(void) {
     }
     if (((AreaS *)memory_card_state)->wFC && !(r = (unsigned char *)gSpecialItems)[0x10] &&
         cinematic_mode_frames >= 8 && !D_0015EF20 && !g_hero.fall_fade_pending && g_hero.health.hp &&
-        scale_ticks(0x1E) < level_frame_counter && g_current_level_index) {
+        scale_ticks(30) < level_frame_counter && g_current_level_index) {
         mode_freeze_init(5, 0, 0);
         r[0x10] = 1;
         return;
     }
-    if (g_hero.state.current != 0x1D && g_hero.state.current != 0x32)
+    if (g_hero.state.current != 29 && g_hero.state.current != 50)
         update_timed_hud_visibility();
-    if ((((PadS *)(&g_controller_state))->w1A4 & 0x200) && g_hero.state.current != 0x1D &&
-        g_hero.state.current != 0x32) {
+    if ((((PadS *)(&g_controller_state))->w1A4 & 0x200) && g_hero.state.current != 29 && g_hero.state.current != 50) {
         int x;
         x = show_health_hud();
-        hud_keep_visible(x, scale_ticks(0xB4));
+        hud_keep_visible(x, scale_ticks(180));
         x = queue_animation_update(2, 0x754E, (int)initialize_bolt_counter_hud,
                                    (int)update_bolt_counter_hud_animation_and_visibility,
                                    (int)draw_bolt_counter_hud_panel, (int)&gBolts, 9999999);
-        hud_keep_visible(x, scale_ticks(0xB4));
+        hud_keep_visible(x, scale_ticks(180));
     }
     if (map_menu_state_field_24) {
         HitS *h = (HitS *)usage_stats;
@@ -325,13 +324,13 @@ void handle_pause_input(void) {
         Profile_Mark_b();
 }
 typedef struct {
-    char p0[0x20];
+    char p0[32];
     unsigned char st;
-    char p1[0x13];
+    char p1[19];
     unsigned short flags;
-    char p2[0x70];
+    char p2[112];
     short type;
-    char p3[0x58];
+    char p3[88];
 } Obj;
 extern int skip_frame MACRO_ADDR;
 extern int gFadeLvl MACRO_ADDR;
@@ -350,7 +349,7 @@ extern char *level_menu_system_target;
 extern int update_audio_stream_until_idle(int);
 
 typedef struct {
-    char pad[0x30];
+    char pad[48];
     int a30;
 } Vd;
 
@@ -376,12 +375,12 @@ void start_scene(int arg) {
     music_Pause(0);
     update_audio_stream_until_idle(0);
     skip_frame = 1;
-    FastMemSet(cutscene_state, 0, 0x1C0);
-    FastMemSet(extra_scale_manipulator, 0, 0x40);
-    FastMemSet(hero_scale_manipulator, 0, 0x40);
-    FastMemSet(cheat_scale_manipulator, 0, 0x40);
-    FastMemSet(cheat_scale_manipulator_class_555, 0, 0x40);
-    FastMemSet(cheat_scale_manipulator_giant_clank, 0, 0x40);
+    FastMemSet(cutscene_state, 0, 448);
+    FastMemSet(extra_scale_manipulator, 0, 64);
+    FastMemSet(hero_scale_manipulator, 0, 64);
+    FastMemSet(cheat_scale_manipulator, 0, 64);
+    FastMemSet(cheat_scale_manipulator_class_555, 0, 64);
+    FastMemSet(cheat_scale_manipulator_giant_clank, 0, 64);
     *(int *)(cutscene_state + 0x30) = arg;
     v = lvl_vu_chain_buffer_size - 0x3C000;
     one = 1.0f;
@@ -398,7 +397,7 @@ void start_scene(int arg) {
     cutscene_state[0x4B] = gCameraLvl[0x394];
     *(int *)(gCameraLvl + 0x394) = 0;
     level_white_fade_level = 0;
-    HeroEnterMoveState(0x64, 2);
+    HeroEnterMoveState(100, 2);
     *(char *)&d->unk20A5 = 1;
     set_hero_item_moby_flag_bit0();
     if (active_scene_trigger_target != 0)
@@ -409,10 +408,10 @@ void start_scene(int arg) {
     FadeToBlack(scale_ticks(6));
     update_audio_stream_until_idle(1);
     update_world_object_animation();
-    for (p = level_mobys_end; p->st != 0xFF; p++) {
+    for (p = level_mobys_end; p->st != 255; p++) {
         if (p->st & 0x80)
             continue;
-        if (p->type == 0x4A || p->type == 0xCB) {
+        if (p->type == 74 || p->type == 203) {
             p->flags |= 0x80;
         }
     }
@@ -434,33 +433,33 @@ void start_scene(int arg) {
 extern void reset_frame_counters(void);
 
 typedef struct {
-    char pad[0x5A];
+    char pad[90];
     unsigned short x5a;
 } O5A;
 
 typedef struct {
-    char pad[0xC];
+    char pad[12];
     unsigned char n;
-    char pad2[0x3B];
+    char pad2[59];
     int x48[1];
 } MCls;
 typedef struct {
-    char pad[0x24];
+    char pad[36];
     MCls *cls;
 } Mob;
 typedef struct {
-    char pad[0x10];
+    char pad[16];
     float v[4];
-    char pad2[0x24];
+    char pad2[36];
     short n;
     char pad3[4];
     unsigned char x4a;
     unsigned char x4b;
-    char pad4[0x12A];
+    char pad4[298];
     Mob *m[1];
 } CT;
 typedef struct {
-    char pad[0x34];
+    char pad[52];
     unsigned short flags;
 } Fl;
 typedef struct {
@@ -469,7 +468,7 @@ typedef struct {
     void *b;
 } AB;
 typedef struct {
-    char pad[0xEC];
+    char pad[236];
     Fl *p;
 } PP;
 
@@ -506,15 +505,15 @@ void finish_cutscene(void) {
             DeleteMoby(m);
         }
     }
-    for (o = level_mobys_end; o->st != 0xFF; o++) {
-        if (!(o->st & 0x80) && (o->type == 0x4A || o->type == 0xCB))
+    for (o = level_mobys_end; o->st != 255; o++) {
+        if (!(o->st & 0x80) && (o->type == 74 || o->type == 203))
             o->flags &= 0xFF7F;
     }
     p = &g_hero.motion.pos;
     HeroEnterMoveState(HERO_STATE_IDLE, 1);
     g = probe_ground_height(p, 0, 0.5f);
     if (2.0f < g) {
-        p -= 0x80;
+        p -= 128;
         if (absolute_float(*(float *)(p + 0x88) - g) < 4.5f)
             *(float *)(p + 0x88) = g;
     }
@@ -550,26 +549,26 @@ extern unsigned char draw_map51[4] MACRO_ADDR;
 extern float big_head_cutscene_camera_pullback SDATA(big_head_cutscene_camera_pullback);
 
 typedef struct CutsceneCamKey {
-    u8 pad_00[0xC];
+    u8 pad_00[12];
     s8 flag; /* 0x0C: read as a signed byte (lb) */
-    u8 pad_0D[0x3];
+    u8 pad_0D[3];
     f32 values[4]; /* 0x10: rotation angles x, y, z, then the unscaled value */
 } CutsceneCamKey;
 
 typedef struct {
-    u8 pad_00[0x38];
+    u8 pad_00[56];
     s32 key_index; /* 0x38 */
-    u8 pad_3C[0x18];
+    u8 pad_3C[24];
     CutsceneCamKey *keys; /* 0x54: 32-byte key rows */
 } CutsceneCamCtl;
 
 typedef struct {
-    u8 pad_00[0xB0];
+    u8 pad_00[176];
     f32 unkB0; /* 0xB0 */
 } CutsceneCamVars;
 
 typedef struct {
-    u8 pad_000[0x350];
+    u8 pad_000[848];
     Vec4f matrix[3]; /* 0x350: view rotation rows, x/y/z per row */
 } CameraBlock;
 
@@ -626,7 +625,7 @@ extern s32 g_current_level_index MACRO_ADDR;
 extern s32 pal_mode MACRO_ADDR;
 typedef u32 u128 __attribute__((mode(TI), aligned(16)));
 struct PadStateWords {
-    char pad0[0x100];
+    char pad0[256];
     f32 analog[4]; /* 0x100: stick axes */
     char pad110[0x1A0 - 0x110];
     union {
@@ -727,7 +726,7 @@ typedef struct {
     f32 rot[4];
 } CutsceneCameraKey;
 typedef struct {
-    char pad0[0x34];
+    char pad0[52];
     s32 f34;
     s32 f38;
     s32 f3C;
@@ -736,9 +735,9 @@ typedef struct {
     s16 h44;
     s16 h46; /* 0x46: PAL reads its continue_audio_stream_if_ready frame here (US: 0x48) */
     s16 h48; /* 0x48: frame at which FUN_00215b10 runs */
-    char pad4A[0xA];
+    char pad4A[10];
     CutsceneCameraKey *f54;
-    char pad58[0x120];
+    char pad58[288];
     Moby *f178[1];
 } VendorCutscene;
 extern f32 gFadeLvl_r __asm__("D_L00_0015F4FC") MACRO_ADDR;
@@ -796,7 +795,7 @@ void update_cutscene_playback(void) {
         continue_audio_stream_if_ready();
     }
     done = cs->f34 >= cs->h40;
-    if (cs->f34 >= scale_ticks(0x12) && gFadeLvl_r == 0.0f) {
+    if (cs->f34 >= scale_ticks(18) && gFadeLvl_r == 0.0f) {
 
         if (((challenge_mode) || D_0015EF20 || decode_mode || g_current_level_index <= 0) &&
             (g_controller_state_r.buttons.w.pressed & 0x800)) {
@@ -808,7 +807,7 @@ void update_cutscene_playback(void) {
     if (done) {
         finish_cutscene();
     } else {
-        lim = pal_mode ? 0x50 : 0x60;
+        lim = pal_mode ? 80 : 96;
         if (cutscene_state_r.f38 >= lim) {
             update_audio_stream_until_idle(1);
             cutscene_state_r.f3C++;
@@ -830,7 +829,7 @@ void update_cutscene_playback(void) {
             FastVecScale(a, &keys[m->frame], 1.0f - m->anim_time);
             FastVecScale(b, &keys[m->prev_frame], m->anim_time);
             FastVecAdd(&m->pos, a, b);
-            m->unk71 = 0xFF;
+            m->unk71 = 255;
             moby_build_matrix(m);
             if (m->shadow_range) {
                 update_moby_shadow_range(m);
@@ -838,7 +837,7 @@ void update_cutscene_playback(void) {
             if (m->oclass == MOBY_CLASS_RATCHET) {
                 HeroAttachManipulators(m);
             }
-            if (m->oclass == 10 || m->oclass == MOBY_CLASS_GIANT_CLANK || m->oclass == 0x555) {
+            if (m->oclass == 10 || m->oclass == MOBY_CLASS_GIANT_CLANK || m->oclass == 1365) {
                 update_moby_pulsing_glow_effects(m);
             }
         }
@@ -944,13 +943,13 @@ void prepare_movie_playback(int sector, int size, int arg2) {
     cinematic_mode = 1;
     queued_movie_request_m.buf0 = movie_work_buffer;
     queued_movie_request_m.buf1 = level_texture_data_base;
-    big = pal_mode != 0 ? 0xE : 0xD;
-    small = pal_mode != 0 ? 0xE : 0x11;
+    big = pal_mode != 0 ? 14 : 13;
+    small = pal_mode != 0 ? 14 : 17;
     src = queued_movie_request_m.buf1;
     gs_addr = g_gs_texture_allocation_start[4];
     i = 0;
     while (i < big) {
-        sceGsSetDefLoadImage(image, gs_addr >> 8, 2, 1, 0, 0, 0x80, 0x80);
+        sceGsSetDefLoadImage(image, gs_addr >> 8, 2, 1, 0, 0, 128, 128);
         i++;
         gs_addr += 0x10000;
         flush_cache(0);
@@ -961,7 +960,7 @@ void prepare_movie_playback(int sector, int size, int arg2) {
     gs_addr = g_gs_texture_allocation_start[0];
     j = 0;
     while (j < small) {
-        sceGsSetDefLoadImage(image, gs_addr >> 8, 1, 0, 0, 0, 0x40, 0x40);
+        sceGsSetDefLoadImage(image, gs_addr >> 8, 1, 0, 0, 0, 64, 64);
         j++;
         gs_addr += 0x4000;
         flush_cache(0);
@@ -978,7 +977,7 @@ extern int movie_request_decoder_state MACRO_ADDR;
 
 /* Leaves movie playback: restores the GS and draw buffers and returns to the game. */
 void movie_exit_to_gameplay(void) {
-    char sp[0x70] __attribute__((aligned(16)));
+    char sp[112] __attribute__((aligned(16)));
     int source, destination, big, small, i, j;
     AB *cb;
 
@@ -988,11 +987,11 @@ void movie_exit_to_gameplay(void) {
     sceGsSyncVCallback(vsync_callback);
     destination = movie_request_decoder_state;
     source = g_gs_texture_allocation_start[4];
-    big = pal_mode != 0 ? 0xE : 0xD;
-    small = pal_mode != 0 ? 0xE : 0x11;
+    big = pal_mode != 0 ? 14 : 13;
+    small = pal_mode != 0 ? 14 : 17;
     i = 0;
     while (i < big) {
-        sceGsSetDefStoreImage(sp, (source << 8) >> 16, 2, 1, 0, 0, 0x80, 0x80);
+        sceGsSetDefStoreImage(sp, (source << 8) >> 16, 2, 1, 0, 0, 128, 128);
         i++;
         source += 0x10000;
         flush_cache(0);
@@ -1003,7 +1002,7 @@ void movie_exit_to_gameplay(void) {
     source = g_gs_texture_allocation_start[0];
     j = 0;
     while (j < small) {
-        sceGsSetDefStoreImage(sp, (source << 8) >> 16, 1, 0, 0, 0, 0x40, 0x40);
+        sceGsSetDefStoreImage(sp, (source << 8) >> 16, 1, 0, 0, 0, 64, 64);
         j++;
         source += 0x4000;
         flush_cache(0);
@@ -1065,7 +1064,7 @@ typedef struct {
     int b;
 } LL9;
 typedef struct {
-    char pad[0x16A8];
+    char pad[5800];
     LL9 normal[20];
     LL9 alt[20];
 } G9;
@@ -1105,7 +1104,7 @@ void start_slideshow(void) {
 /* Ends the slideshow: syncs VU1, fades to black, stops the audio stream and leaves cinematic mode. */
 void end_slideshow(void) {
     VU1_syncChain(1);
-    FadeToBlack(0xC);
+    FadeToBlack(12);
     request_audio_stream_break();
     cinematic_mode = 0;
     skip_frame = 1;
@@ -1131,19 +1130,19 @@ void update_slideshow(void) {
     if (f < 0.0f) {
         *(float *)&gFadeLvl = 0.0f;
     }
-    s0 = *(unsigned char *)(pad_globals_base + 0x2CF2) == 0x41;
+    s0 = *(unsigned char *)(pad_globals_base + 0x2CF2) == 65;
     one = 1;
     if (IST == 0) {
         if (ITMR >= slideshow_slide_durations[IIDX] - 0x24) {
             if (*(short *)cd_read_active != 0) {
                 update_audio_stream_until_idle(1);
             }
-            if (!s0 && IIDX == 0x29) {
+            if (!s0 && IIDX == 41) {
             quit:
                 end_slideshow();
                 return;
             }
-            if (IIDX >= 0x2D)
+            if (IIDX >= 45)
                 goto quit;
             ICNT = -1;
             IST = 1;
@@ -1151,29 +1150,29 @@ void update_slideshow(void) {
     } else if (IST == one) {
         VU1_syncChain(1);
         t = ICNT;
-        if (t < 0x20) {
+        if (t < 32) {
             src = (int *)slideshow[3];
             dst = (int *)slideshow[2];
             src += t;
             dst += t;
-            for (i = 0; i <= 0x37FFF; i += 0x20) {
+            for (i = 0; i <= 0x37FFF; i += 32) {
                 *dst = *src;
-                dst += 0x20;
-                src += 0x20;
+                dst += 32;
+                src += 32;
             }
-        } else if (t >= 0x24) {
+        } else if (t >= 36) {
             if (!s0) {
                 if (IIDX == 8) {
-                    IIDX = 0x11;
+                    IIDX = 17;
                     ITMR = 0x1590;
                 }
             } else {
-                if (IIDX == 0x11) {
-                    IIDX = 0x1B;
+                if (IIDX == 17) {
+                    IIDX = 27;
                     ITMR = 0x2238;
                 }
-                if (IIDX == 0x27) {
-                    IIDX = 0x29;
+                if (IIDX == 39) {
+                    IIDX = 41;
                     ITMR = 0x32B4;
                 }
             }

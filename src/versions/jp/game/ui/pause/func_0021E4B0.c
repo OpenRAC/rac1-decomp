@@ -68,7 +68,7 @@ int draw_menu_text_list(Menu *menu) {
                 menu->scroll -= 4;
             }
             text = msg_string(menu->items[i].text);
-            box[4] = (menu->flags & 0xA00) ? 0x20 : 4;
+            box[4] = (menu->flags & 0xA00) ? 32 : 4;
             if (menu->flags & 0x400) {
                 box[9] = 1;
                 box[4] = menu->width >> 1;
@@ -81,15 +81,15 @@ int draw_menu_text_list(Menu *menu) {
                 enable_font_color_codes();
             }
             if (menu->flags & 0x200) {
-                draw_menu_selection_marker(0xF, box[5] + 9, gSkillPoints[i] != 0);
+                draw_menu_selection_marker(15, box[5] + 9, gSkillPoints[i] != 0);
             }
             if (menu->flags & 0x800) {
-                draw_menu_selection_marker(0xF, box[5] + 9, g_game_language == menu->items[i].id);
+                draw_menu_selection_marker(15, box[5] + 9, g_game_language == menu->items[i].id);
             }
             box[5] += box[7];
             if (menu->items[i].subtext != 0) {
                 text = msg_string(menu->items[i].subtext);
-                box[4] = 0x14;
+                box[4] = 20;
                 ((void (*)(void *, long, char *, int, int, void *))func_J_001F81F8)(box, color, text, -1, glyphs, font);
                 box[5] += rowh;
             }

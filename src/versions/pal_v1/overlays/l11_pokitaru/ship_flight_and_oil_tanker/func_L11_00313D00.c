@@ -29,7 +29,7 @@ void update_player_ship_flight(void *a0, void *a1) {
     float pv[2];
     float f8;
     float rate, r;
-    int boost = 0x40;
+    int boost = 64;
 
     up.q = 0;
     up.f[2] = g_frame_time_r * 8.0f * D_L11_00162120_313D00;
@@ -180,7 +180,7 @@ void update_player_ship_flight(void *a0, void *a1) {
             o->tF8 = scale_ticks(90);
         } else {
             short t = jet_fighter_collision_query_result.moby->oclass;
-            if (t != 0 && t != 0x192 && t != 0x4C2 && t != 0x4C3) {
+            if (t != 0 && t != 402 && t != 1218 && t != 1219) {
                 float f;
                 qcopy(((float *)&moby->pos), jet_fighter_collision_query_result.pos.f);
                 reflect_vector(ofs.f, ofs.f, jet_fighter_collision_query_result.dir.f);
@@ -208,7 +208,7 @@ void update_player_ship_flight(void *a0, void *a1) {
         }
     }
     if (*(unsigned short *)(help_stats_base_r + 0x5F5) == 0) {
-        help_request(0x2AFC, 0x55);
+        help_request(0x2AFC, 85);
     }
     AddDrawCallback(draw_313D00, moby);
     exhaust_313D00(moby, o);

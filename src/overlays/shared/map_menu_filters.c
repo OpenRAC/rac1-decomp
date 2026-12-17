@@ -67,7 +67,7 @@ extern int map_menu_state_field_2c8;
 
 /* Level 7 map filter: true when x is in the range for b's side and that side's flag is set. */
 int ovl_map_filter_l07_5(float c, float d, float x, int a, int b) {
-    if (b < 0x9D) {
+    if (b < 157) {
         if (x < 73.5f || 80.0f < x || map_menu_state_field_2d0 == 0)
             return 0;
         return 1;
@@ -359,7 +359,7 @@ void card_menu_advance_on_ready_flags(void) {
     if (flags & 0x20) {
         mode_freeze_flags = flags ^ 0x20;
         if (memcard_menu_alt_route != 0) {
-            mode_freeze_state = 0x17;
+            mode_freeze_state = 23;
             return;
         }
         mode_freeze_state = 5;

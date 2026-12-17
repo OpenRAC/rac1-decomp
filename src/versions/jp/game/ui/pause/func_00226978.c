@@ -64,10 +64,10 @@ s32 update_streamed_moby_animation(MobyAnimationStream *stream) {
                         queued_dialogue_id[0] = animation_index * 6 + 60005;
                     }
                     moby->animation_frame_counter++;
-                    if (moby->animation_frame_counter > scale_game_frame_count(0x78)) {
-                        moby->animation_frame_counter = scale_game_frame_count(0x78);
+                    if (moby->animation_frame_counter > scale_game_frame_count(120)) {
+                        moby->animation_frame_counter = scale_game_frame_count(120);
                     }
-                    if (moby->animation_frame_counter < scale_game_frame_count(0x78)) {
+                    if (moby->animation_frame_counter < scale_game_frame_count(120)) {
                         return 0;
                     }
                     if (dialogue_playback_phase[0] != 3) {
@@ -75,7 +75,7 @@ s32 update_streamed_moby_animation(MobyAnimationStream *stream) {
                     }
                     moby->animation_frame_counter = 0;
                     moby->moby_state++;
-                    MobyBlendAnimation(moby, animation_index + 1, 0, scale_game_frame_count(0x18));
+                    MobyBlendAnimation(moby, animation_index + 1, 0, scale_game_frame_count(24));
                     break;
                 case 1:
                 case 3:
@@ -91,16 +91,16 @@ s32 update_streamed_moby_animation(MobyAnimationStream *stream) {
                             moby->moby_state = 6;
                         }
                         moby->animation_frame_counter = 0;
-                        MobyBlendAnimation(moby, 0, 0, scale_game_frame_count(0x18));
+                        MobyBlendAnimation(moby, 0, 0, scale_game_frame_count(24));
                         break;
                     }
                     break;
                 case 6:
                     moby->animation_frame_counter++;
-                    if (moby->animation_frame_counter > scale_game_frame_count(0xF0)) {
-                        moby->animation_frame_counter = scale_game_frame_count(0xF0);
+                    if (moby->animation_frame_counter > scale_game_frame_count(240)) {
+                        moby->animation_frame_counter = scale_game_frame_count(240);
                     }
-                    if (moby->animation_frame_counter < scale_game_frame_count(0xF0)) {
+                    if (moby->animation_frame_counter < scale_game_frame_count(240)) {
                         return 0;
                     }
                     if (D_0015EF20 == 0) {

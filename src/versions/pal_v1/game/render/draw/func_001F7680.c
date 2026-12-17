@@ -10,10 +10,10 @@ void queue_framebuffer_upload(unsigned int source) {
 
     do {
         count = (long)remaining;
-        if (count > 0x80)
-            count = 0x80;
+        if (count > 128)
+            count = 128;
         *(unsigned int *)(((unsigned char *)D_E1_00161180) + 0) = 0x10000006;
-        remaining -= 0x80;
+        remaining -= 128;
         *(unsigned int *)(((unsigned char *)D_E1_00161180) + 4) = 0;
         *(unsigned int *)(((unsigned char *)D_E1_00161180) + 8) = 0;
         *(unsigned int *)(((unsigned char *)D_E1_00161180) + 12) = 0x50000006;
@@ -24,13 +24,13 @@ void queue_framebuffer_upload(unsigned int source) {
         words[0] = 0x4000000000000001UL;
         words[1] = 0x0eeeeeee;
         words[2] = ((unsigned long)(unsigned int)destination << 32) | 0x8000000000000UL;
-        words[3] = 0x50;
+        words[3] = 80;
         words[4] = 0;
-        words[5] = 0x51;
+        words[5] = 81;
         words[6] = ((unsigned long)count << 32) | 0x200;
-        words[7] = 0x52;
+        words[7] = 82;
         words[8] = 0;
-        words[9] = 0x53;
+        words[9] = 83;
         words[10] = transfer | 0x0800000000008000UL;
         words[11] = 0;
         D_E1_00161180 = (int *)(packet + 0x70);

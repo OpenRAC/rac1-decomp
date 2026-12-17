@@ -43,7 +43,7 @@
 #define PAD_LEFT 0x8000
 
 struct PadState {
-    u8 pad_0[0x100] __attribute__((aligned(16)));
+    u8 pad_0[256] __attribute__((aligned(16)));
     f32 analog[16];                     /* 0x100: [0..3] stick axes (-1..1), [4..15] pressure (0..1) */
     f32 analog_prev[16];                /* 0x140: copy of analog */
     u8 profile[4];                      /* 0x180: button profile block UpdatePad reads (func_00124DF0) */
@@ -53,7 +53,7 @@ struct PadState {
        (src/core/input/vib_profile.c). */
     u8 small_motor; /* 0x188 */
     u8 large_motor; /* 0x189: copied by metal_detector_update on spawn */
-    u8 pad_18A[0x2];
+    u8 pad_18A[2];
     s16 unk18C; /* 0x18C: counted down by UpdatePad; on pad 0, nonzero suppresses pressed/released (PAL) */
     s16 hist_idx; /* 0x18E: next slot of the 30-poll history; cleared with hist_count by ResetGlobalStateFields */
     s32 hist_count; /* 0x190: history entries filled, up to 30 */
@@ -97,7 +97,7 @@ typedef struct PadState PadState;
  * so those two readers cast the pad to this view.
  */
 typedef struct {
-    u8 pad_0[0x1A0];
+    u8 pad_0[416];
     union {
         s64 l;
         s32 i;
@@ -106,7 +106,7 @@ typedef struct {
             s32 hi;
         } w;
     } held_pressed; /* 0x1A0: held (lo), pressed (hi) */
-    u8 pad_1A8[0x18];
+    u8 pad_1A8[24];
     union {
         s64 l;
         s32 i;

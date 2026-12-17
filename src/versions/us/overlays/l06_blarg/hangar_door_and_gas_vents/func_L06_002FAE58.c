@@ -9,23 +9,23 @@ void alien_queen_update(unsigned char *moby) {
     if ((unsigned char)((Moby *)moby)->visible != 0 &&
         fast_vec_dist(&((struct Moby *)moby)->pos, blarg_camera_pos_q) < 45.0f) {
         set_ground_height_band(moby);
-        ((Moby *)moby)->shadow_range = 0x24;
+        ((Moby *)moby)->shadow_range = 36;
     }
     if ((unsigned char)((Moby *)moby)->state >= 3 && (unsigned char)((Moby *)moby)->state <= 13) {
-        data->hud_handle = queue_animation_update_q(0x16, 0xFFFF, reset_numeric_hud_element_q, Hud_UpdateCounter,
-                                                    draw_segmented_hud_meter_base_q + 0x20, &data->hud_value, 0x1EF);
+        data->hud_handle = queue_animation_update_q(22, 0xFFFF, reset_numeric_hud_element_q, Hud_UpdateCounter,
+                                                    draw_segmented_hud_meter_base_q + 0x20, &data->hud_value, 495);
     }
     switch ((unsigned char)((Moby *)moby)->state) {
         case 0: {
             int *p;
             data->health = 30.0f;
-            data->unk_24 = 0x1E;
+            data->unk_24 = 30;
             data->unk_29 = 1;
             data->unk_28 = 3;
             data->hit_state = 1;
             data->unk_58 = truncate_float_to_s32_q(14.0f);
             data->unk_5A = truncate_float_to_s32_q(18.4f);
-            data->timer = scale_ticks(0x4B0);
+            data->timer = scale_ticks(1200);
             data->unk_178 = 0;
             qcopy(&data->home_x, &((struct Moby *)moby)->pos);
             data->hud_handle = -1;
@@ -34,7 +34,7 @@ void alien_queen_update(unsigned char *moby) {
             lerp_vector(data->path_mid, p + 4, (char *)p + ((*p / 2) * 16 + 16), 0.5f);
             data->path_mid_dist = vec_distance_xy(&data->home_x, data->path_mid);
             data->angle = random_angle_radians();
-            data->timer2 = scale_ticks(0x1E);
+            data->timer2 = scale_ticks(30);
             *(int *)&((Moby *)moby)->collision = 0;
             ((Moby *)moby)->flags = (((Moby *)moby)->flags | 0x4001) & 0xEFFF;
             ((Moby *)moby)->pos.z = ((Moby *)moby)->pos.z + 17.5f;
@@ -85,9 +85,9 @@ void alien_queen_update(unsigned char *moby) {
                 }
                 if (((Moby *)moby)->anim_time == 0.0f && (((Moby *)moby)->anim_flags & 2)) {
                     if ((unsigned char)((Moby *)moby)->prev_seq == 9) {
-                        MobyBlendAnimation(moby, 6, 0, scale_ticks(0x1E));
+                        MobyBlendAnimation(moby, 6, 0, scale_ticks(30));
                     } else if ((unsigned char)((Moby *)moby)->prev_seq != 1) {
-                        MobyBlendAnimation(moby, 1, 0, scale_ticks(0x1E));
+                        MobyBlendAnimation(moby, 1, 0, scale_ticks(30));
                     }
                 }
             }
@@ -100,7 +100,7 @@ void alien_queen_update(unsigned char *moby) {
         case 3:
             if ((unsigned char)((Moby *)moby)->prev_seq == 6 && ((Moby *)moby)->anim_time == 0.0f &&
                 (((Moby *)moby)->anim_flags & 2)) {
-                MobyBlendAnimation(moby, 1, 0, scale_ticks(0x14));
+                MobyBlendAnimation(moby, 1, 0, scale_ticks(20));
                 activate_listed_state_15_mobys_at_raised_positions_q(moby);
             }
             if (update_alien_queen_first_recovery_camera_q(moby) != 0) {
@@ -112,7 +112,7 @@ void alien_queen_update(unsigned char *moby) {
         case 5:
             if ((unsigned char)((Moby *)moby)->prev_seq == 6 && ((Moby *)moby)->anim_time == 0.0f &&
                 (((Moby *)moby)->anim_flags & 2)) {
-                MobyBlendAnimation(moby, 1, 0, scale_ticks(0x14));
+                MobyBlendAnimation(moby, 1, 0, scale_ticks(20));
                 clear_moby_list_state_18_q(data->list_f4);
             }
             if (update_alien_queen_second_recovery_camera(moby) != 0) {
@@ -130,9 +130,9 @@ void alien_queen_update(unsigned char *moby) {
                 ((unsigned char)((Moby *)moby)->state == 6 &&
                  count_active_moby_group_members(data->list_f4, -1) == 0)) {
                 ((Moby *)moby)->state = 8;
-                data->timer = scale_ticks(0x4B0);
+                data->timer = scale_ticks(1200);
                 if ((unsigned char)((Moby *)moby)->prev_seq != 3) {
-                    MobyBlendAnimation(moby, 3, 0, scale_ticks(0x14));
+                    MobyBlendAnimation(moby, 3, 0, scale_ticks(20));
                 }
             }
             return;
@@ -142,7 +142,7 @@ void alien_queen_update(unsigned char *moby) {
             ((Moby *)moby)->state = 8;
             if ((unsigned char)((Moby *)moby)->prev_seq == 3)
                 break;
-            MobyBlendAnimation(moby, 3, 0, scale_ticks(0x14));
+            MobyBlendAnimation(moby, 3, 0, scale_ticks(20));
             return;
         case 8: {
             float dist = vec_distance_xy(&((struct Moby *)moby)->pos, &target->pos);
@@ -168,19 +168,19 @@ void alien_queen_update(unsigned char *moby) {
             resolve_point_path_segment_xy_clearance_q(data->path, &((struct Moby *)moby)->pos, 1.0f,
                                                       &((struct Moby *)moby)->pos);
             if (data->phase == 2) {
-                ((Moby *)moby)->state = 0xD;
+                ((Moby *)moby)->state = 13;
                 break;
             }
             if (fast_dec_timer(&data->timer) != 0) {
-                data->timer = scale_ticks(0x168);
-                ((Moby *)moby)->state = 0xC;
+                data->timer = scale_ticks(360);
+                ((Moby *)moby)->state = 12;
                 break;
             }
             if (dist < alien_queen_attack_range && turn < alien_queen_attack_arc * 0.017453292f) {
                 ((Moby *)moby)->state = 9;
                 ((Moby *)moby)->command = 7;
                 if ((unsigned char)((Moby *)moby)->prev_seq != 4) {
-                    MobyBlendAnimation(moby, 4, 0, scale_ticks(0x14));
+                    MobyBlendAnimation(moby, 4, 0, scale_ticks(20));
                     return;
                 }
             }
@@ -189,11 +189,11 @@ void alien_queen_update(unsigned char *moby) {
         case 12:
             update_alien_queen_orbit_movement_q(moby);
             if (fast_dec_timer(&data->timer) != 0) {
-                data->timer = scale_ticks(0x4B0);
-                ((Moby *)moby)->state = 0xB;
+                data->timer = scale_ticks(1200);
+                ((Moby *)moby)->state = 11;
                 ((Moby *)moby)->command = 7;
                 if ((unsigned char)((Moby *)moby)->prev_seq != 6) {
-                    MobyBlendAnimation(moby, 6, 0, scale_ticks(0x14));
+                    MobyBlendAnimation(moby, 6, 0, scale_ticks(20));
                 }
             }
             return;
@@ -203,9 +203,9 @@ void alien_queen_update(unsigned char *moby) {
                                      g_frame_time_sq_q * 6.2831855f, g_frame_time_sq_q * 6.2831855f,
                                      g_frame_time_q * 3.1415927f);
             if (((Moby *)moby)->anim_flags & 2) {
-                ((Moby *)moby)->state = 0xA;
+                ((Moby *)moby)->state = 10;
                 if ((unsigned char)((Moby *)moby)->prev_seq != 5) {
-                    MobyBlendAnimation(moby, 5, 0, scale_ticks(0x14));
+                    MobyBlendAnimation(moby, 5, 0, scale_ticks(20));
                     return;
                 }
             }
@@ -244,7 +244,7 @@ void alien_queen_update(unsigned char *moby) {
             if (((Moby *)moby)->anim_flags & 2) {
                 ((Moby *)moby)->state = ((Moby *)moby)->command;
                 if ((unsigned char)((Moby *)moby)->prev_seq != 1) {
-                    MobyBlendAnimation(moby, 1, 0, scale_ticks(0x14));
+                    MobyBlendAnimation(moby, 1, 0, scale_ticks(20));
                 }
             }
             return;
@@ -253,7 +253,7 @@ void alien_queen_update(unsigned char *moby) {
             if (((Moby *)moby)->anim_flags & 2) {
                 ((Moby *)moby)->state = ((Moby *)moby)->command;
                 if ((unsigned char)((Moby *)moby)->prev_seq != 1) {
-                    MobyBlendAnimation(moby, 1, 0, scale_ticks(0x14));
+                    MobyBlendAnimation(moby, 1, 0, scale_ticks(20));
                 }
             }
             return;
@@ -281,7 +281,7 @@ void alien_queen_update(unsigned char *moby) {
             if (dist < 1.0f) {
                 ((Moby *)moby)->state = 7;
                 if ((unsigned char)((Moby *)moby)->prev_seq != 1) {
-                    MobyBlendAnimation(moby, 1, 0, scale_ticks(0x14));
+                    MobyBlendAnimation(moby, 1, 0, scale_ticks(20));
                     return;
                 }
             }
@@ -291,16 +291,16 @@ void alien_queen_update(unsigned char *moby) {
             unsigned char *flag;
             menu_item_enabled_19_q[4] = 1;
             data->hud_value = 0;
-            ((Moby *)moby)->update_dist = 0xFF;
+            ((Moby *)moby)->update_dist = 255;
             if (data->hit_state == 2) {
                 set_moby_and_links_to_states_4_and_5_q(level_mobys_q_q + (data->door_b << 8));
                 set_listed_class_16f_state_2_and_clear_data_28_q(data->list_16f);
                 ((Moby *)moby)->flags |= 1;
-                ((Moby *)moby)->state = 0xF;
+                ((Moby *)moby)->state = 15;
                 ((Moby *)moby)->visible = 0;
                 *(int *)&((Moby *)moby)->collision = 0;
                 if ((unsigned char)((Moby *)moby)->prev_seq != 1) {
-                    MobyBlendAnimation(moby, 1, 0, scale_ticks(0x14));
+                    MobyBlendAnimation(moby, 1, 0, scale_ticks(20));
                     return;
                 }
                 break;
@@ -310,12 +310,12 @@ void alien_queen_update(unsigned char *moby) {
             qcopy(v, &((struct Moby *)moby)->pos);
             v[2] = v[2] + 1.0f;
             spawn_color_swapped_explosion_burst(moby, v, -1, 2.0f, 20.0f);
-            spawn_moby_break_fragments(moby, 0x6A2, 1, 0x6A3, 3, 6, 2);
+            spawn_moby_break_fragments(moby, 1698, 1, 1699, 3, 6, 2);
             set_moby_and_links_to_states_4_and_5_q(level_mobys_q_q + (data->door_b << 8));
             set_listed_class_16f_state_2_and_clear_data_28_q(data->list_16f);
-            ((Moby *)moby)->state = 0xF;
+            ((Moby *)moby)->state = 15;
             if ((unsigned char)((Moby *)moby)->prev_seq != 1) {
-                MobyBlendAnimation(moby, 1, 0, scale_ticks(0x14));
+                MobyBlendAnimation(moby, 1, 0, scale_ticks(20));
             }
             *(int *)&((Moby *)moby)->collision = 0;
             ((Moby *)moby)->visible = 0;
@@ -333,10 +333,10 @@ void alien_queen_update(unsigned char *moby) {
         case 15: {
             int i;
             char *m = 0;
-            for (i = 0; i < 0x30; i++) {
+            for (i = 0; i < 48; i++) {
                 if (l06_post_death_scan_record_gates[i] != 0) {
-                    m = l06_post_death_scan_records + i * 0xA0;
-                    if (*(short *)(m + 0x86) == 0x12) {
+                    m = l06_post_death_scan_records + i * 160;
+                    if (*(short *)(m + 0x86) == 18) {
                         release_moby_camera_control(m);
                         break;
                     }

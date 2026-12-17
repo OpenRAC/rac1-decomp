@@ -52,7 +52,7 @@ int func_00227100_r(char *moby, char *m1, char *m2, char **o0, char **o1, char *
                 }
                 mark_menu_stream_buffer_read_active(buf);
                 menu_system_q[0].pending_buffer = menu_system_q[0].read_buffer_index + 1;
-                ld[menu_system_q[0].read_buffer_index] = 0xFF;
+                ld[menu_system_q[0].read_buffer_index] = 255;
                 preview_animation_requests_q[0].unk00 = 1;
             }
         }
@@ -106,7 +106,7 @@ int func_00227100_r(char *moby, char *m1, char *m2, char **o0, char **o1, char *
                     p = *o0;
                     qcopy(p + 0x10, moby + 0x10);
                     qcopy(p + 0x40, moby + 0x40);
-                    if (*(short *)(p + 0xA6) == 0x4A) {
+                    if (*(short *)(p + 0xA6) == 74) {
                         *(float *)(p + 0x2C) = *(float *)(p + 0x2C) * 3.0f;
                     }
                     refresh_moby_spatial_bounds(*o0);
@@ -121,7 +121,7 @@ int func_00227100_r(char *moby, char *m1, char *m2, char **o0, char **o1, char *
                     p = *o1;
                     qcopy(p + 0x10, moby + 0x10);
                     qcopy(p + 0x40, moby + 0x40);
-                    if (*(short *)(p + 0xA6) == 0x4A) {
+                    if (*(short *)(p + 0xA6) == 74) {
                         *(float *)(p + 0x2C) = *(float *)(p + 0x2C) * 3.0f;
                     }
                     refresh_moby_spatial_bounds(*o1);
@@ -136,7 +136,7 @@ int func_00227100_r(char *moby, char *m1, char *m2, char **o0, char **o1, char *
                     p = *o2;
                     qcopy(p + 0x10, moby + 0x10);
                     qcopy(p + 0x40, moby + 0x40);
-                    if (*(short *)(p + 0xA6) == 0x4A) {
+                    if (*(short *)(p + 0xA6) == 74) {
                         *(float *)(p + 0x2C) = *(float *)(p + 0x2C) * 3.0f;
                     }
                     refresh_moby_spatial_bounds(*o2);

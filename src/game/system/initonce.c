@@ -91,7 +91,7 @@ extern char unsupported_lang_message[]; /* "Unsupported language %d\n" */
  * current-language global.
  * Adapted from Lombyte's project (GPL-3.0) for PAL: runtime/startup/init_once.c, init_once. */
 void InitOnce(void) {
-    unsigned char buf[0x800];
+    unsigned char buf[2048];
     char *seg;
     int base;
     int *tbl;
@@ -116,10 +116,10 @@ void InitOnce(void) {
     sce_cd_disk_ready(0);
     sce_cd_mmode(2);
     sce_fs_reset();
-    wad_GetSectors_FiiPv(0x121, 1, buf);
+    wad_GetSectors_FiiPv(289, 1, buf);
     flush_cache(0);
 
-    region = buf[0x33] != 0x4E;
+    region = buf[0x33] != 78;
     pause_action_list_mode = pal_mode = region;
     memcard_get_name(buf);
 
@@ -131,7 +131,7 @@ void InitOnce(void) {
 
     base = (int)image_end_round_16k & 0xFFFFC000;
     tbl = (int *)(base + 0x2C0000);
-    seg = D_1FF8000 - (disc_table[0x4B1] << 0xB);
+    seg = D_1FF8000 - (disc_table[0x4B1] << 11);
     wad_GetSectors_FiiPv(disc_table[0x4B0], disc_table[0x4B1], seg);
     flush_cache(0);
     fast_decompress(seg, tbl);
@@ -166,7 +166,7 @@ void InitOnce(void) {
     sceGsExecLoadImage(buf, image_clear_buffer);
     wait_for_graphics_pipeline_idle(0, 0);
     LoadDebugFont();
-    *(volatile int *)0x10000810 = 0x82;
+    *(volatile int *)0x10000810 = 130;
     *(volatile int *)0x10000800 = 0;
     initialize_sif_rpc();
     initialize_alpha_lookup_table();

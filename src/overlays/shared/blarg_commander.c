@@ -17,10 +17,10 @@
 
 /* Blarg commander shot (Blarg Commander): thrown by the commander, falls with step_moby_motion and bursts. */
 struct CommanderShotVars {
-    u8 pad_00[0x10];
+    u8 pad_00[16];
     s32 mine_ptr; /* 0x10: address of mine_state */
-    u8 pad_14[0xC];
-    u8 mine_state[0x10]; /* 0x20: step_moby_motion state */
+    u8 pad_14[12];
+    u8 mine_state[16]; /* 0x20: step_moby_motion state */
 };
 
 extern int *l12_render_packet_cursor MACRO_ADDR;
@@ -41,7 +41,7 @@ void draw_textured_effect_list(void *list_, int count, int tex0, int tex1) {
     l12_render_packet_cursor += 4;
     font_queue_vu_state();
     sp = (int *)0x70000000;
-    for (i = 0xB3; i >= 0; i--) {
+    for (i = 179; i >= 0; i--) {
         *sp++ = 0x80808080;
     }
     if (count > 0) {
@@ -53,14 +53,14 @@ void draw_textured_effect_list(void *list_, int count, int tex0, int tex1) {
                 emit_textured_strip_packet(*(int *)(list + 0x1C), *(int *)(list + 0x10), 0x70000000,
                                            *(int *)(list + 0x14), 0x70001000, idx == 0);
             }
-            list += 0x20;
+            list += 32;
         }
     }
 }
 typedef struct {
-    char pad0[0x44];
+    char pad0[68];
     short count;
-    char pad46[0x132];
+    char pad46[306];
     char *mobys[1];
 } Level12MobyList;
 
@@ -94,23 +94,23 @@ extern char level_12_effect_entries[];
 
 /* calls draw_textured_effect_list with two looked-up ids */
 void draw_level_12_effects(void) {
-    draw_textured_effect_list(level_12_effect_entries, 0x2F, GetEffectTex(0x2C), GetEffectTex(0x2D));
+    draw_textured_effect_list(level_12_effect_entries, 47, GetEffectTex(44), GetEffectTex(45));
 }
 typedef int u128_8670 __attribute__((mode(TI)));
 
 /* Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py: src/overlays/shared/gameplay_vendor_00308670.c, FUN_L12_00308670. */
 char *create_blarg_commander_moby_from_source(char *a0) {
-    unsigned char *m = (unsigned char *)CreateMoby(0x55B);
+    unsigned char *m = (unsigned char *)CreateMoby(1371);
     if (m != 0) {
         char *d = ((char *)((Moby *)m)->pvars);
-        ((Moby *)m)->update_dist = 0xFF;
-        ((Moby *)m)->draw_dist = 0x7F;
+        ((Moby *)m)->update_dist = 255;
+        ((Moby *)m)->draw_dist = 127;
         ((Moby *)m)->visible = 1;
         ((Moby *)m)->state = 0;
         *(u128_8670 *)&((struct Moby *)m)->pos = *(u128_8670 *)(a0 + 0x10);
         *(u128_8670 *)&((struct Moby *)m)->rot = *(u128_8670 *)(a0 + 0x40);
         *(char **)&((struct Moby *)m)->parent = a0;
-        FastMemZero16(d, 0x20);
+        FastMemZero16(d, 32);
         ((struct CommanderShotVars *)d)->mine_ptr = (int)((struct CommanderShotVars *)d)->mine_state;
         moby_build_matrix(m);
     }
@@ -124,7 +124,7 @@ extern int truncate_float_to_s32(float);
 extern void InitKnockback_v(float, void *, void *, int, int, int) __asm__("func_L00_0025D5B0");
 
 typedef struct {
-    u8 pad0[0x20];
+    u8 pad0[32];
     Vec4f arc; /* 0x20: filled by FUN_L00_0025c558 */
     f32 rise; /* 0x30: D_0015ED70 * 40 */
     f32 fall; /* 0x34: D_0015ED70 * 100 */
@@ -133,9 +133,9 @@ typedef struct {
     s32 timer; /* 0x40 */
     s32 unk44; /* 0x44: set to 1 on launch */
     f32 unk48; /* 0x48: 0.7 on launch */
-    u8 pad4C[0x11];
+    u8 pad4C[17];
     u8 unk5D;
-    u8 pad5E[0xE];
+    u8 pad5E[14];
     f32 unk6C; /* 0x6C */
     f32 unk70; /* 0x70: -1 on launch */
     f32 unk74; /* 0x74: -1 on launch */
@@ -151,12 +151,12 @@ void start_blarg_commander_knockback(void *unused, struct Moby *m) {
     float g;
 
     if (random_integer_below(3) == 0) {
-        Moby_PlaySound(1, 0x20, m);
+        Moby_PlaySound(1, 32, m);
     }
     d->unk48 = 0.7f;
     d->timer = truncate_float_to_s32(716.8f);
     d->unk6C = 0.0f;
-    m->update_dist = 0xFF;
+    m->update_dist = 255;
     m->flags &= ~6;
     ang = FastAddRots(m->rot.z, 3.1415927f);
     dir[0] = FastCos(ang);

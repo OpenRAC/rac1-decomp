@@ -238,7 +238,7 @@ err:
 #undef GETIOV
 
 typedef struct {
-    char pad0[0xC];
+    char pad0[12];
     short _flags;
     char pad1[0x58 - 0xE];
 } Fwalk_FILE;
@@ -248,7 +248,7 @@ typedef struct Fwalk_glue {
     Fwalk_FILE *_iobs;
 } Fwalk_glue;
 typedef struct {
-    char pad[0x1D8];
+    char pad[472];
     Fwalk_glue __sglue;
 } Fwalk_reent;
 

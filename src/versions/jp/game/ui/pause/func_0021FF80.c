@@ -1,5 +1,5 @@
 int DrawGBsShipMenu__maybe(char *arg0) {
-    char buf[0x100];
+    char buf[256];
     char *t = gCamera;
     char *o = *(char **)(arg0 + 0x44);
     int count;

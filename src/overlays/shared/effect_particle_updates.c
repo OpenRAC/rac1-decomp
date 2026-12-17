@@ -113,9 +113,9 @@ void update_drifting_effect_particle_with_distance_fade(struct PartBase *m) {
     t = p->collision_timer;
     if (t >= 3) {
         s = m->timer;
-        if (s > scale_ticks(0x78) && coll_sphere(7.99f, &m->pos, 0x12, 0)) {
+        if (s > scale_ticks(120) && coll_sphere(7.99f, &m->pos, 0x12, 0)) {
             p->fade_mode = 1;
-            m->timer = scale_ticks(0x78);
+            m->timer = scale_ticks(120);
             p->collision_timer = -1;
         } else {
             p->collision_timer = 0;
@@ -152,14 +152,14 @@ after:
     if ((level_frame_counter & 3) == 0)
         (*(char *)&m->spin)++;
     s = m->timer;
-    if (scale_ticks(0x78) >= s) {
+    if (scale_ticks(120) >= s) {
         if (p->fade_mode) {
-            k = m->timer * 0x14 / scale_ticks(0x78);
+            k = m->timer * 20 / scale_ticks(120);
         } else {
-            k = (scale_ticks(0x78) - m->timer) * 0x14 / scale_ticks(0x78);
+            k = (scale_ticks(120) - m->timer) * 20 / scale_ticks(120);
         }
     } else {
-        k = 0x14;
+        k = 20;
     }
     if (d < 8.0f || d > 96.0f)
         goto kill;
@@ -176,7 +176,7 @@ after:
             KillPart(m);
         } else {
             p->fade_mode = 1;
-            m->timer = random_int_between(scale_ticks(0x78) * 3, scale_ticks(0x78) * 9);
+            m->timer = random_int_between(scale_ticks(120) * 3, scale_ticks(120) * 9);
         }
     }
 }
@@ -202,7 +202,7 @@ void spawn_effect(void *a, void *b, int c, int d, int n, int s1, int s2, int fla
         p = (unsigned char *)&m->pos;
         m->color = c;
         m->unk_09 = truncate_float_to_s32_r(4.0f) - 0x60;
-        m->blend = flag ? 0x48 : 0x44;
+        m->blend = flag ? 72 : 68;
         m->unk_01 = 0;
         m->texture = *part_type04_textures;
         m->spin = func_001160D8();
@@ -253,7 +253,7 @@ void PartType05Spawn(void *pos, unsigned char c0, unsigned char c1, unsigned cha
             p->color = 0x7F000000 | (c2 << 16) | (c1 << 8) | c0;
             q = (PartType05Data *)p->data;
             p->unk_09 = truncate_float_to_s32_r(4.0f) - 0x60;
-            p->blend = 0x48;
+            p->blend = 72;
             p->size = b;
             p->unk_01 = 0;
             p->spin = 0;
@@ -507,7 +507,7 @@ void spawn_particle_alt_9768(void *pos, void *vel, int color, int tag, int life,
             q = (PartType08Data *)p->data;
             p->color = color;
             p->unk_09 = truncate_float_to_s32_r(4.0f) - 0x60;
-            p->blend = 0x48;
+            p->blend = 72;
             p->unk_01 = 0;
             *(int *)&p->size = 0;
             p->spin = 0;
@@ -568,7 +568,7 @@ void update_rotating_grayscale_effect_particle(struct PartBase *particle) {
     } else {
         faded_alpha = particle_data->max_alpha;
     }
-    particle->color = (faded_alpha << 24) + (particle->blend == 0x48 ? 0x4F4F4F : 0x7F7F7F);
+    particle->color = (faded_alpha << 24) + (particle->blend == 72 ? 0x4F4F4F : 0x7F7F7F);
 }
 
 typedef struct PartType10Data {
@@ -643,14 +643,14 @@ void PartType11Spawn(void *pos, void *dir, int col, int d, int n, int b1A, int b
             return;
         }
     }
-    m = (struct PartBase *)create_part(0xB);
+    m = (struct PartBase *)create_part(11);
     if (m == 0) {
         return;
     }
     qcopy(&m->pos, pos);
     m->color = col;
     m->unk_09 = truncate_float_to_s32_r(4.0f) - 0x60;
-    m->blend = (random_integer_below(100) < 0x14) ? 0x44 : 0x48;
+    m->blend = (random_integer_below(100) < 20) ? 68 : 72;
     m->unk_01 = 0;
     q = (PartType11Data *)m->data;
     *(int *)&m->size = 0;
@@ -740,7 +740,7 @@ void update_branching_and_fading_effect_particle(struct PartBase *m) {
             } else {
                 int r;
                 p->color_start = p->color_end;
-                p->color_end = ((unsigned char)*(char *)&m->blend == 0x48) ? 0 : 0xF2F3F3F;
+                p->color_end = ((unsigned char)*(char *)&m->blend == 72) ? 0 : 0xF2F3F3F;
                 p->flags |= 1;
                 r = random_int_between(p->max_timer * 2, p->max_timer * 3);
                 if (p->flags & 8)
@@ -759,7 +759,7 @@ void update_branching_and_fading_effect_particle(struct PartBase *m) {
         life = m->timer;
         if (n1 < life) {
             m->color = FastTweenColor(p->color_end, p->color_start, (float)(life - n1) / (float)n2);
-        } else if ((unsigned char)*(char *)&m->blend == 0x48) {
+        } else if ((unsigned char)*(char *)&m->blend == 72) {
             m->timer = 0;
         } else {
             m->color = (m->color & 0xFFFFFF) | ((life * 15 / n1) << 24);
@@ -806,7 +806,7 @@ typedef struct PartType12Data {
 /* Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py: src/overlays/shared/rendering/00269290.c, FUN_L00_0026b230. */
 unsigned char *spawn_spinning_and_fading_effect_particle(void *pos, void *vel, unsigned char flags, float size) {
     void *source = pos;
-    struct PartBase *particle = (struct PartBase *)create_part2(0xC, 0);
+    struct PartBase *particle = (struct PartBase *)create_part2(12, 0);
     if (particle) {
         unsigned char *motion = (unsigned char *)particle->data;
         qcopy(&particle->pos, source);
@@ -827,7 +827,7 @@ unsigned char *spawn_spinning_and_fading_effect_particle(void *pos, void *vel, u
                                                      (spin_particle_alt_end_color_to), random_float_between(zero, one));
             {
                 unsigned char texture = *part_type24_textures;
-                particle->blend = 0x48;
+                particle->blend = 72;
                 particle->texture = texture;
             }
         } else {
@@ -850,11 +850,11 @@ unsigned char *spawn_spinning_and_fading_effect_particle(void *pos, void *vel, u
                     offset = 0;
             }
             particle->texture = effect_texture_ids[random_integer_below(8) + offset];
-            particle->blend = 0x44;
+            particle->blend = 68;
         }
         particle->unk_09 = truncate_float_to_s32(4.0f) + 0x40;
         particle->unk_01 = 0;
-        particle->spin = random_integer_below(0xFF);
+        particle->spin = random_integer_below(255);
         motion[0x1E] = truncate_float_to_s32(randf_sym(1.0f, 4.0f));
         *(float *)(motion + 0x10) = size;
         motion[0x1F] = flags;
@@ -927,14 +927,14 @@ typedef struct PartType13Data {
 /* Spawns a type-13 particle at pos with randomised offset, sign-flipped spin and a packed colour. */
 unsigned char *spawn_spinning_fade_in_out_effect_particle(void *pos, int spin, int col, float range, float f1, float f2,
                                                           float f3, float scale) {
-    unsigned char *r = create_part(0xD);
+    unsigned char *r = create_part(13);
     unsigned char *u;
     if (r != 0) {
         qcopy(r + 0x10, pos);
         u = r + 0x20;
         *(int *)(r + 4) = col;
         r[9] = truncate_float_to_s32_r(4.0f) + 0x40;
-        r[3] = 0x48;
+        r[3] = 72;
         *(float *)(r + 0xC) = scale;
         r[1] = 0;
         r[8] = 0;
@@ -1032,7 +1032,7 @@ void *spawn_shrinking_effect_particle_with_gravity_and_secondary_spawns(void *po
     PartType15Data *q;
     if (cnt == 0)
         return 0;
-    p = (struct PartBase *)create_part(0xF);
+    p = (struct PartBase *)create_part(15);
     if (p != 0) {
         qcopy(&p->pos, pos);
         p->color = a2;
@@ -1040,7 +1040,7 @@ void *spawn_shrinking_effect_particle_with_gravity_and_secondary_spawns(void *po
         if (col != -1) {
             p->blend = col;
         } else {
-            p->blend = 0x48;
+            p->blend = 72;
         }
         p->unk_01 = 0;
         p->size = f;
@@ -1099,7 +1099,7 @@ void update_shrinking_effect_particle_with_gravity_and_secondary_spawns(struct P
         vec_scale_to_length(&t, &t, b * random_float_between(0.15f, 0.25f));
         FastVecAdd(&t, &t, o);
         FastVecScale(&t, &t, random_float_between(0.75f, 0.95f));
-        func_L00_0026CA10_26bca8(p, &t, m->color, o->color_end, scale_ticks(random_int_between(0xF, 0x1E)), m->size, 0,
+        func_L00_0026CA10_26bca8(p, &t, m->color, o->color_end, scale_ticks(random_int_between(15, 30)), m->size, 0,
                                  m->texture, m->blend);
     } else {
         FastVecScale(o, o, 0.96f);
@@ -1132,14 +1132,14 @@ char *mine_debris(float f, char *a, char *b, int c, int d, int e, int g) {
         return 0;
     if (cpu_frame_load > 1.0f && random_integer_below(1) == 0)
         return 0;
-    p = (struct PartBase *)create_part(0x10);
+    p = (struct PartBase *)create_part(16);
     if (p != 0) {
         qcopy(&p->pos, a);
         p->color = c;
         r = truncate_float_to_s32_r(4.0f);
         p->unk_01 = 0;
         p->size = f;
-        p->blend = 0x44;
+        p->blend = 68;
         p->unk_09 = r + 0x40;
         p->spin = func_001160D8();
         q = (PartType16Data *)p->data;
@@ -1209,8 +1209,8 @@ void update_fading_debris_particle_with_landing_spawn(struct PartBase *m) {
                 w = DefaultVtbl_DeleteMoby_r(0, 0x5F5F5F, random_float_between(0.5f, 1.0f));
                 p->vel[2] = 0;
                 f = random_float_between(200000.0f, 300000.0f);
-                t = scale_ticks(0x5A);
-                r = random_int_between(t, scale_ticks(0x96));
+                t = scale_ticks(90);
+                r = random_int_between(t, scale_ticks(150));
                 mine_debris_r(&m->pos, p, u, w, f, r, 3);
             }
             KillPart(m);
@@ -1226,7 +1226,7 @@ extern int truncate_float_to_s32(float);
 
 /* Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py: src/overlays/shared/rendering_00269290.c, FUN_L00_0026c3d0. */
 void spawn_effect_particle_with_transformed_random_offset(void *pos, u128_6D270 *mat) {
-    struct PartBase *m = (struct PartBase *)create_part_r(0x12);
+    struct PartBase *m = (struct PartBase *)create_part_r(18);
     if (m) {
         float *q = (float *)m->data;
         u128_6D270 out[1];
@@ -1244,12 +1244,12 @@ void spawn_effect_particle_with_transformed_random_offset(void *pos, u128_6D270 
         m->color = 0x806040;
         m->unk_09 = truncate_float_to_s32(4.0f) + 0x40;
         m->unk_01 = 0;
-        m->blend = 0x48;
+        m->blend = 72;
         m->spin = func_001160D8();
         m->texture = *part_type18_textures;
         q[1] = 0.08f;
         m->size = random_float_between(27993.002f, 49980.0f);
-        m->timer = scale_ticks(0xD2);
+        m->timer = scale_ticks(210);
         q[3] = 1.0f;
     }
 }
@@ -1293,14 +1293,14 @@ extern unsigned char *part_type19_textures;
 
 /* spawn particle type 19 at a position with a velocity */
 void spawn_two_point_effect_particle(char *pos, char *vel) {
-    char *p = create_part(0x13);
+    char *p = create_part(19);
     int t;
     if (p) {
         t = (random_integer_below(6) * 6 + 0x40) | 0x78404000;
         ((struct PartBase *)p)->color = t;
         *(int *)&((struct PartBase *)p)->size = t;
         ((struct PartBase *)p)->unk_09 = truncate_float_to_s32_r(2.0f) + 0x20;
-        ((struct PartBase *)p)->blend = 0x48;
+        ((struct PartBase *)p)->blend = 72;
         ((struct PartBase *)p)->unk_01 = 3;
         ((struct PartBase *)p)->texture = *part_type19_textures;
         qcopy(&((struct PartBase *)p)->pos, pos);
@@ -1414,14 +1414,14 @@ char *spawn_burst(void *pos, void *dir, int c, int d, int n, int k, float f) {
     int v;
     if (n == 0)
         return 0;
-    p = (struct PartBase *)create_part(0x15);
+    p = (struct PartBase *)create_part(21);
     if (p) {
         qcopy(&p->pos, pos);
         p->color = c;
         v = truncate_float_to_s32_r(4.0f) - 0x60;
         p->unk_01 = 0;
         p->size = f;
-        p->blend = 0x48;
+        p->blend = 72;
         p->unk_09 = v;
         p->spin = func_001160D8();
         q = (PartType21Data *)p->data;
@@ -1493,7 +1493,7 @@ typedef struct PartType22Data {
 
 /* spawns a type 22 particle with the given position, velocity, colour and lifetime */
 void spawn_effect_particle_with_target_scalar(void *pos, void *vel, int c, int d, int e, float x) {
-    struct PartBase *m = (struct PartBase *)create_part(0x16);
+    struct PartBase *m = (struct PartBase *)create_part(22);
     PartType22Data *p;
     int r;
     if (m != 0) {
@@ -1501,7 +1501,7 @@ void spawn_effect_particle_with_target_scalar(void *pos, void *vel, int c, int d
         m->color = c;
         r = truncate_float_to_s32_r(4.0f) + 0x70;
         m->unk_01 = 0;
-        m->blend = 0x44;
+        m->blend = 68;
         m->unk_09 = r;
         m->size = x * 0.2f;
         m->spin = func_001160D8();
@@ -1519,14 +1519,14 @@ void spawn_effect_particle_with_target_scalar(void *pos, void *vel, int c, int d
 
 /* spawn a type-0x17 particle with a random jitter and a randomly signed speed */
 void *PartType23Spawn(void *pos, int spd, void *pos2, int col, float a, float b, float c, float d) {
-    char *p = create_part(0x17);
+    char *p = create_part(23);
     if (p != 0) {
         char *v;
         qcopy(p + 0x10, pos);
         *(int *)(p + 4) = col | 0x20000000;
         v = p + 0x20;
         p[9] = truncate_float_to_s32_r(4.0f) + 0x70;
-        p[3] = 0x48;
+        p[3] = 72;
         *(float *)(p + 0xC) = d;
         p[1] = 0;
         p[8] = 0;
@@ -1572,11 +1572,11 @@ void update_moving_spinning_fade_in_out_effect_particle(struct PartBase *m) {
     if (t == 0) {
         if (FastDecTimer(&m->timer)) {
             p->state = 1;
-            m->timer = scale_ticks(0x14);
+            m->timer = scale_ticks(20);
             m->color = p->color | 0x7F000000;
         } else {
-            int a = scale_ticks(0xA);
-            float r = 96.0f / (float)scale_ticks(0xA);
+            int a = scale_ticks(10);
+            float r = 96.0f / (float)scale_ticks(10);
             x = truncate_float_to_s32_r((float)(a - m->timer) * r);
             m->color = ((x + 0x20) << 24) | p->color;
         }
@@ -1592,20 +1592,20 @@ void update_moving_spinning_fade_in_out_effect_particle(struct PartBase *m) {
         float f;
         FastDecTimer(&m->timer);
         f = IntToFloat(p->max_timer - m->timer);
-        f = f / IntToFloat(scale_ticks(0x1E));
+        f = f / IntToFloat(scale_ticks(30));
         if (f > 1.0f) {
             f = 1.0f;
         }
         x = truncate_float_to_s32_r((float)p->alpha_scale * f + 0.0f);
         m->color = (x << 24) | (p->color & 0xFFFFFF);
-        if (p->max_timer - m->timer >= scale_ticks(0x1E)) {
-            p->max_timer -= scale_ticks(0x1E);
+        if (p->max_timer - m->timer >= scale_ticks(30)) {
+            p->max_timer -= scale_ticks(30);
             p->state = 2;
         }
     } else if (FastDecTimer(&m->timer)) {
         KillPart(m);
     } else {
-        float r = 127.0f / (float)scale_ticks(0x14);
+        float r = 127.0f / (float)scale_ticks(20);
         x = truncate_float_to_s32_r((float)m->timer * r);
         m->color = (x << 24) | p->color;
     }
@@ -1679,7 +1679,7 @@ extern unsigned char *part_type25_textures;
 
 /* spawns a type-25 particle at a position with a velocity */
 void spawn_color_decaying_effect_particle(char *pos, char *vel, int flag) {
-    char *p = create_part(0x19);
+    char *p = create_part(25);
     float *u;
     float one;
     if (p) {
@@ -1699,12 +1699,12 @@ void spawn_color_decaying_effect_particle(char *pos, char *vel, int flag) {
         }
         p[9] = truncate_float_to_s32_r(4.0f) + 0x40;
         p[1] = 0;
-        p[3] = 0x48;
+        p[3] = 72;
         *(float *)(p + 0xC) = random_float_between(5000.0f, 30000.0f);
         p[8] = 0;
         p[2] = *part_type25_textures;
         u[7] = 0.6f;
-        *(short *)(p + 0xA) = scale_ticks(0x50);
+        *(short *)(p + 0xA) = scale_ticks(80);
         qcopy(u, vel);
     }
 }
@@ -1809,7 +1809,7 @@ typedef struct PartType26Data {
 
 /* spawns a type 26 particle attached to a moby, with colour, lifetime and size */
 char *spawn_source_attached_fading_effect_particle(char *src, int col, int w, int v, float x) {
-    char *m = create_part(0x1A);
+    char *m = create_part(26);
     PartType26Data *p;
     if (m != 0) {
         float a[4];
@@ -1831,7 +1831,7 @@ char *spawn_source_attached_fading_effect_particle(char *src, int col, int w, in
         m[8] = func_001160D8();
         *(int *)(m + 4) = col;
         m[9] = truncate_float_to_s32_r(4.0f) + 0x70;
-        m[3] = 0x48;
+        m[3] = 72;
         *(float *)(m + 0xC) = x;
         m[1] = 0;
         m[2] = *part_type26_textures;
@@ -1878,14 +1878,14 @@ typedef struct PartType27Data {
 
 /* spawns a type-0x1B particle with the given position, velocity and timers */
 char *PartType27Spawn(char *pos, char *vel, int c, int d, float f) {
-    char *p = create_part(0x1B);
+    char *p = create_part(27);
     if (p != 0) {
         PartType27Data *q = (PartType27Data *)(p + 0x20);
         qcopy(p + 0x10, pos);
         p[8] = func_001160D8();
         *(int *)(p + 4) = c;
         p[9] = truncate_float_to_s32_r(4.0f) + 0x40;
-        p[3] = 0x48;
+        p[3] = 72;
         *(float *)(p + 0xC) = f;
         p[1] = 0;
         p[2] = *l00_lifetime_fading_particle_texture_id_source;
@@ -1931,7 +1931,7 @@ void spawn_jittered_effect_particle_with_optional_basis(void *pos, void *dir, f3
     X_26de90 x;
     s32 r, g, b;
     PartType28Data *q;
-    m = func_00218928_6ED30(0x1C);
+    m = func_00218928_6ED30(28);
     if (m) {
         q = (PartType28Data *)m->data;
         d.f[0] = random_float_between(-0.03f, 0.03f);
@@ -1945,23 +1945,23 @@ void spawn_jittered_effect_particle_with_optional_basis(void *pos, void *dir, f3
             FastVecAdd(&m->pos, &d, pos);
         }
         m->pos.f[2] -= 0.05f;
-        r = func_001160D8() % 0x60;
+        r = func_001160D8() % 96;
         if (!r)
             r = 1;
         g = func_001160D8() % r % 64;
         if (!g)
             g = 1;
-        b = func_001160D8() % g % 0x30;
+        b = func_001160D8() % g % 48;
         m->color = (r + 0x8F) | ((g + 0x8F) << 8) | ((b + 0x6F) << 16);
         m->unk_09 = truncate_float_to_s32(4.0f) + 0x40;
-        m->blend = 0x48;
+        m->blend = 72;
         m->unk_01 = 0;
         m->spin = 0;
         m->texture = *part_type28_textures;
         q->size = random_float_between(0.0f, 0.0223456f) + 1e-05f;
         m->size = random_float_between(10080.0f, 19950.0f);
         q->phase = 0.0f;
-        m->timer = scale_ticks(0xFC);
+        m->timer = scale_ticks(252);
         q->vel = 1.0f;
         qzero(&t);
         if (dir) {
@@ -2227,7 +2227,7 @@ void update_target_relative_two_point_effect_particle(unsigned char *p) {
     V31 b[1];
     V31 a;
     Moby *m = (Moby *)(*(unsigned char **)(p + 0x30));
-    if (m == 0 || m->state == 0xFE || m->state == 0xFD || FastDecTimer(&((struct PartBase *)p)->timer)) {
+    if (m == 0 || m->state == 254 || m->state == 253 || FastDecTimer(&((struct PartBase *)p)->timer)) {
         KillPart(p);
         return;
     }
@@ -2264,7 +2264,7 @@ typedef struct PartType32Data {
    fade speed from the frame time (frame_scale * 0.016), random brightness and unit colour channels at +0x30..+0x38.
    Returns the particle, 0 when none is free. */
 void *spawn_moby_bound_effect_particle(void *arg0) {
-    struct PartBase *p = (struct PartBase *)create_part(0x20);
+    struct PartBase *p = (struct PartBase *)create_part(32);
 
     if (p != 0) {
         float scaled = frame_scale * 0.016f;
@@ -2282,7 +2282,7 @@ void *spawn_moby_bound_effect_particle(void *arg0) {
         p->color = PackColorRGBA(1.0f, 1.0f, 1.0f, q->alpha);
         p->unk_09 = (char)(truncate_float_to_s32_r(4.0f) + 0x40);
         p->unk_01 = 0;
-        p->blend = 0x48;
+        p->blend = 72;
         p->size = random_float_between(50000.0f, 50000.0f);
         p->spin = (char)truncate_float_to_s32_r(q->phase * 255.0f);
         p->texture = *part_type08_textures;
@@ -2350,7 +2350,7 @@ extern float g_frame_time MACRO_ADDR;
 
 /* spawns a type-34 particle at a position with random colour, size and velocity */
 char *PartType34Spawn(char *vec, float *pos, float sc, float vy) {
-    struct PartBase *p = (struct PartBase *)create_part(0x22);
+    struct PartBase *p = (struct PartBase *)create_part(34);
     char *q;
     int r, a, b;
     float lo, hi, t;
@@ -2359,15 +2359,15 @@ char *PartType34Spawn(char *vec, float *pos, float sc, float vy) {
         p->color = 0x88A0A0A0;
         r = truncate_float_to_s32_r(4.0f);
         p->unk_01 = 0;
-        p->blend = 0x44;
+        p->blend = 68;
         p->unk_09 = r + 0x40;
         *(float *)(q + 0xC) = random_float_between(0.75f, 1.25f) * sc;
         p->size = 5250.0f;
         r = random_int_between(-10, 10);
         p->spin = r - 0x80;
         p->texture = *part_type34_textures;
-        a = scale_ticks(0x46);
-        b = scale_ticks(0x8C);
+        a = scale_ticks(70);
+        b = scale_ticks(140);
         p->timer = random_int_between(a, b);
         if (vy == -1.0f) {
             struct Hero *x = &g_hero;
@@ -2413,19 +2413,19 @@ void update_swaying_and_fading_effect_particle(struct PartBase *m) {
         int s;
         *(int *)(p + 8) = 0;
         s = m->timer;
-        if (scale_ticks(0xE) - 2 < s)
-            m->timer = scale_ticks(0xE) - 2;
+        if (scale_ticks(14) - 2 < s)
+            m->timer = scale_ticks(14) - 2;
     }
     if (*(float *)(p + 0x10) < m->pos.f[2] + g_frame_time * 1.3f * 40.0f) {
-        if (random_integer_below(0x14) == 0) {
+        if (random_integer_below(20) == 0) {
             int s = m->timer;
-            if (scale_ticks(0xE) - 2 < s)
-                m->timer = scale_ticks(0xE) - 2;
+            if (scale_ticks(14) - 2 < s)
+                m->timer = scale_ticks(14) - 2;
         }
     }
-    if (m->timer < scale_ticks(0xE)) {
+    if (m->timer < scale_ticks(14)) {
         int r = *(unsigned char *)((char *)m + 7);
-        m->color = ((r * m->timer / scale_ticks(0xE)) << 24) | (m->color & 0xFFFFFF);
+        m->color = ((r * m->timer / scale_ticks(14)) << 24) | (m->color & 0xFFFFFF);
     }
     m->size += frame_scale * 840.00006f;
     if (*(float *)(p + 0xC) < m->size)
@@ -2463,7 +2463,7 @@ typedef struct BallisticParticleData {
 
 /* spawns a type 35 particle at a position with a velocity vector */
 void PartType35Spawn(void *pos, void *vel, int mode, int life) {
-    char *p = create_part(0x23);
+    char *p = create_part(35);
 
     if (p != 0) {
         BallisticParticleData *q;
@@ -2473,7 +2473,7 @@ void PartType35Spawn(void *pos, void *vel, int mode, int life) {
         q = (BallisticParticleData *)(p + 0x20);
         p[9] = (char)(truncate_float_to_s32_r(2.0f) + 0x10);
         p[1] = 0;
-        p[3] = 0x44;
+        p[3] = 68;
         *(float *)(p + 0xC) = random_float_between(10500.0f, 16800.0f);
         p[2] = *part_type35_textures;
         qcopy(q, vel);
@@ -2676,7 +2676,7 @@ void update_animated_offset_effect_particle(struct PartBase *particle) {
     FastVecAdd(&particle->pos, &s->target->pos, position_offset);
     particle->texture = part_type39_textures[truncate_float_to_s32_r((float)(s->frame_counter / 2))];
     s->frame_counter += 1;
-    if (s->frame_counter >= 0x1F)
+    if (s->frame_counter >= 31)
         s->frame_counter = 0;
     if (particle->timer == 0)
         KillPart(particle);
@@ -2695,7 +2695,7 @@ typedef struct PartType40Data {
 
 /* Spawns a particle at a with velocity b, colour class c and tag d. */
 void *spawn_splitting_effect_particle_with_collision_response_and_fade(char *a, char *b, unsigned char c, int d) {
-    struct PartBase *p = (struct PartBase *)create_part(0x28);
+    struct PartBase *p = (struct PartBase *)create_part(40);
 
     if (p != 0) {
         PartType40Data *q = (PartType40Data *)p->data;
@@ -2707,7 +2707,7 @@ void *spawn_splitting_effect_particle_with_collision_response_and_fade(char *a, 
         p->color = PackColorRGBA(0.7f, 0.7f, 0.7f, 0.08f);
         p->unk_09 = (char)(truncate_float_to_s32_r(4.0f) + 0x40);
         p->unk_01 = 0;
-        p->blend = 0x44;
+        p->blend = 68;
         f = random_angle_radians();
         q->t = f;
         p->spin = (char)(int)(f * 256.0f);
@@ -2744,7 +2744,7 @@ typedef struct {
     s32 f18;
     f32 f1C;
     s32 f20;
-    char pad[0xC];
+    char pad[12];
 } S_26ff10;
 extern u8 *effect_texture_ids;
 extern f32 coll_hit_normal[];
@@ -2796,7 +2796,7 @@ void update_splitting_effect_particle_with_collision_response_and_fade(struct Pa
         v0u.f[0] = v0u.f[0] + random_float_between(-pv->x * sc, pv->x * sc);
         v0u.f[1] = v0u.f[1] + random_float_between(-pv->y * sc, pv->y * sc);
         v0u.f[2] = v0u.f[2] + random_float_between(-pv->z * sc, zero);
-        r = spawn_splitting_effect_particle_with_collision_response_and_fade_r(v1u.f, v0u.f, 0x88, pv->f1C);
+        r = spawn_splitting_effect_particle_with_collision_response_and_fade_r(v1u.f, v0u.f, 136, pv->f1C);
         if (r != 0) {
             r->timer = scale_ticks(2);
             r->size = p->size;
@@ -2934,7 +2934,7 @@ typedef struct PartType42Data {
 
 /* Spawns a particle of type 0x2A at a with velocity b, class c and tag d. */
 void *spawn_splitting_effect_particle_with_collision_and_fade(char *a, char *b, unsigned char c, int d) {
-    struct PartBase *p = (struct PartBase *)create_part(0x2A);
+    struct PartBase *p = (struct PartBase *)create_part(42);
 
     if (p != 0) {
         PartType42Data *q = (PartType42Data *)p->data;
@@ -2946,7 +2946,7 @@ void *spawn_splitting_effect_particle_with_collision_and_fade(char *a, char *b, 
         p->color = PackColorRGBA(0.7f, 0.7f, 0.7f, 0.08f);
         p->unk_09 = (char)(truncate_float_to_s32_r(4.0f) + 0x40);
         p->unk_01 = 0;
-        p->blend = 0x44;
+        p->blend = 68;
         f = random_float_between(0.0f, 1.0f);
         q->x10 = f;
         p->spin = (char)(int)(f * 256.0f);
@@ -3012,7 +3012,7 @@ void update_splitting_effect_particle_with_collision_and_fade(struct PartBase *m
         v.f[0] += random_float_between(-e->v.f[0] * 0.2f, e->v.f[0] * 0.2f);
         v.f[1] += random_float_between(-e->v.f[1] * 0.2f, e->v.f[1] * 0.2f);
         v.f[2] += random_float_between(-e->v.f[2] * 0.2f, 0.0f);
-        n = spawn_splitting_effect_particle_with_collision_and_fade_r(&p, &v, 0x88, e->x1C);
+        n = spawn_splitting_effect_particle_with_collision_and_fade_r(&p, &v, 136, e->x1C);
         if (n) {
             n->timer = scale_ticks(2);
             n->size = m->size;
@@ -3078,7 +3078,7 @@ void update_splitting_effect_particle_with_collision_and_fade(struct PartBase *m
         a /= (f32)e->h16 / 7.0f + 1.0f;
     m->color = (m->color & 0xFFFFFF) | (truncate_float_to_s32(a * 256.0f) << 24);
     e->v.f[2] += g_frame_scale_sq * 0.008f;
-    if (e->h14 > scale_ticks(0x19) || (e->b18 & 8)) {
+    if (e->h14 > scale_ticks(25) || (e->b18 & 8)) {
         e->v.f[0] *= 0.95f;
         e->v.f[1] *= 0.95f;
     }
@@ -3127,14 +3127,14 @@ void update_accelerating_fade_in_out_effect_particle(struct PartBase *p) {
     r = truncate_float_to_s32_r(IntToFloat(q->r) + f * -0.001f);
     g = truncate_float_to_s32_r(IntToFloat(q->g) + f * -0.0011f);
     b = truncate_float_to_s32_r(IntToFloat(q->b) + f * -0.00111f);
-    if (p->timer < scale_ticks(0x1E)) {
+    if (p->timer < scale_ticks(30)) {
         f = IntToFloat(p->timer);
-        f = f / IntToFloat(scale_ticks(0x1E));
+        f = f / IntToFloat(scale_ticks(30));
         x = IntToFloat(q->a);
         a = truncate_float_to_s32_r(x * f);
     } else {
-        f = IntToFloat(p->timer - scale_ticks(0x1E));
-        f = f / IntToFloat(q->max_timer - scale_ticks(0x1E));
+        f = IntToFloat(p->timer - scale_ticks(30));
+        f = f / IntToFloat(q->max_timer - scale_ticks(30));
         x = IntToFloat(q->a);
         f = 1.0f - f;
         a = truncate_float_to_s32_r(x * f);

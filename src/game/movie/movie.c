@@ -52,7 +52,7 @@ extern int g_current_level_index MACRO_ADDR;
 extern PadState g_controller_state;
 /* global block at voice_pool: word at 0x5C */
 typedef struct MvGlobals {
-    char pad0[0x5C];
+    char pad0[92];
     int f5C;
 } __attribute__((aligned(16))) MvGlobals;
 extern MvGlobals voice_pool;
@@ -179,7 +179,7 @@ int isAudioOK(void) {
     return audio_dec_is_preset(decoder_state + 0xD9100);
 }
 struct AudioDecoderState {
-    char pad0[0xD90F8];
+    char pad0[889080];
     int dmac_handler_id;
     int intc_handler_id;
 };
@@ -192,7 +192,7 @@ struct AudioDecoderThreadArgs {
     int priority;
     char pad18[8];
     int gs_tag;
-    char pad24[0xC];
+    char pad24[12];
 };
 extern int decoder_thread MACRO_ADDR;
 extern char movie_open_error_text[];

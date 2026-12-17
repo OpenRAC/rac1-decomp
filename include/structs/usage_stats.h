@@ -12,7 +12,7 @@ struct MoveUsage {
 
 /* usage_stats: one record per move or item. */
 struct MoveUsageTable {
-    struct MoveUsage e[0x40];
+    struct MoveUsage e[64];
 };
 
 typedef struct MoveUsage MoveUsage;

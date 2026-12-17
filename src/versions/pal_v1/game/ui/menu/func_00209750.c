@@ -7,12 +7,12 @@ void CardMenu_State16NextState(void) {
     flags = mode_freeze_flags & ~2;
     mode_freeze_flags = flags;
     if (old & 0x80) {
-        mode_freeze_state = 0x15;
+        mode_freeze_state = 21;
         mode_freeze_flags = (flags ^ 0x80) | 0x40;
         return;
     }
     if (old & 0x100) {
-        mode_freeze_state = 0x14;
+        mode_freeze_state = 20;
         mode_freeze_flags = (flags ^ 0x100) | 0x40;
         return;
     }

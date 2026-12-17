@@ -21,7 +21,7 @@ void startlevel(void) {
     }
     prev = 0;
     frames = 0;
-    fade = 0x80;
+    fade = 128;
     VU1_initChain();
     DMAC_VIF1_Enable();
     reset_draw_config();
@@ -60,7 +60,7 @@ void startlevel(void) {
         VU1_syncChain(1);
         sce_gs_sync_v(0);
         prev = cur;
-        fade -= 0x10;
+        fade -= 16;
         UpdatePad();
         frames++;
     }
@@ -69,7 +69,7 @@ void startlevel(void) {
     }
     start_audio_stream_read(0x1400000, disc_table_r.unk14E8.sector, disc_table_r.unk14E8.size);
     prev = 0;
-    cur = 0x80;
+    cur = 128;
     flush_cache(0);
     fast_decompress(hdr->gfx_alt + (s32)hdr, hdr->code + (s32)hdr);
     flush_cache(0);
@@ -79,7 +79,7 @@ void startlevel(void) {
         PutDrawBufferLarge();
         append_gif_transfer_packet();
         queue_framebuffer_upload(hdr->code + (s32)hdr);
-        if (prev < 0x20) {
+        if (prev < 32) {
             VU1_addGSregister(0x42, 0x8000000044);
             emit_rgba_draw_packet(0, 0, 0, cur);
         }
@@ -92,10 +92,10 @@ void startlevel(void) {
         VU1_syncChain(1);
         sce_gs_sync_v(0);
         game_frame_counter++;
-    } while (prev < 0x78);
-    FadeToBlack(0x1E);
+    } while (prev < 120);
+    FadeToBlack(30);
     prev = 0;
-    cur = 0x80;
+    cur = 128;
     flush_cache(0);
     fast_decompress(hdr->intro[2].off + (s32)hdr, hdr->code + (s32)hdr);
     flush_cache(0);
@@ -104,7 +104,7 @@ void startlevel(void) {
         PutDrawBufferLarge();
         append_gif_transfer_packet();
         queue_framebuffer_upload(hdr->code + (s32)hdr);
-        if (prev < 0x20) {
+        if (prev < 32) {
             VU1_addGSregister(0x42, 0x8000000044);
             emit_rgba_draw_packet(0, 0, 0, cur);
         }
@@ -117,8 +117,8 @@ void startlevel(void) {
         VU1_syncChain(1);
         sce_gs_sync_v(0);
         game_frame_counter++;
-    } while (prev < 0x78);
-    FadeToBlack(0x1E);
+    } while (prev < 120);
+    FadeToBlack(30);
     update_audio_stream_until_idle(1);
     decode_mode_r = -1;
     code = hdr->code + (s32)hdr;
@@ -131,7 +131,7 @@ void startlevel(void) {
                      (code + 0x2C003F) & ~0x3F, 0);
     }
     decode_mode_r = 0;
-    FadeToBlack(scale_game_frame_count(0xC));
+    FadeToBlack(scale_game_frame_count(12));
     STUB_printf(str_loading_sound_bank);
     bank = load_audio_bank_by_location(disc_table_r.sound_bank);
     snd_ResolveBankXREFS();

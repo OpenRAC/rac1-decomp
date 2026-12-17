@@ -9,7 +9,7 @@ void update_menu_system(void) {
 
     menu_system_r2.update_count = menu_system_r2.update_count + 1;
     reset_active_camera_position_and_basis_r();
-    if (menu_system_r2.state == 0x14) {
+    if (menu_system_r2.state == 20) {
         if (menu_system_r2.timer != 0) {
             menu_system_r2.timer = menu_system_r2.timer - 1;
             if (menu_system_r2.timer != 0) {
@@ -30,7 +30,7 @@ void update_menu_system(void) {
         g_game_mode_r = 0;
         return;
     }
-    if (menu_system_r2.state == 0 || menu_system_r2.state == 0x2D) {
+    if (menu_system_r2.state == 0 || menu_system_r2.state == 45) {
         initialize_menu_preview_scene_r();
     }
     if (mode_freeze_flags_r & 1) {
@@ -53,9 +53,9 @@ void update_menu_system(void) {
         }
     } else if (menu_system_r2.next != 0) {
         if (menu_system_r2.current == menu_system_r2.next) {
-            Moby_PlaySound_r(3, 0x11, panel_slots_r2[0]);
+            Moby_PlaySound_r(3, 17, panel_slots_r2[0]);
         } else {
-            Moby_PlaySound_r(4, 0x11, panel_slots_r2[0]);
+            Moby_PlaySound_r(4, 17, panel_slots_r2[0]);
         }
         for (i = 0; i < 14; i++) {
             obj = menu_system_r2.current->screens[i];

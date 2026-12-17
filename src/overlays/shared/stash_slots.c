@@ -11,7 +11,7 @@ extern StashBlock l00_stash_slots[];
 int send_dma_to_stash_slot(int arg, unsigned int slot, int off, int size) {
     int req[4];
     int lim;
-    if (slot >= 0x40)
+    if (slot >= 64)
         return -3;
     lim = l00_stash_slots[slot].qwc;
     if (lim == 0)
@@ -28,7 +28,7 @@ int send_dma_to_stash_slot(int arg, unsigned int slot, int off, int size) {
 /* The quadword count of stash slot SLOT, or -3 when there is no such slot. The catalogue splits
  * the `return -3` off as GetStashSlotSize_Tail (config/overlays/joined.tsv). */
 int GetStashSlotSize(unsigned int slot) {
-    if (slot >= 0x40)
+    if (slot >= 64)
         return -3;
     return l00_stash_slots[slot].qwc;
 }

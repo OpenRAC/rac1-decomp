@@ -27,7 +27,7 @@ void process_unlock_code_input(void) {
             return;
         code = -1;
         index = 2;
-        lim0 = 0x93;
+        lim0 = 147;
         lim = *(int *)&lim0;
         for (; index < lim; index++) {
             matched = 1;
@@ -47,15 +47,15 @@ void process_unlock_code_input(void) {
         va = code - 0x24;
         vb = code - 0x37;
         vc = code - 0x3d;
-        if (code < 0x25) {
+        if (code < 37) {
             (item_available)[code] = 1;
             (gHavePersuader + 5)[code] = 1;
-        } else if ((unsigned)(code - 0x25) < 0x12) {
+        } else if ((unsigned)(code - 0x25) < 18) {
             unlock_planet(va);
         } else if ((unsigned)vb < 6) {
             char *p3 = gSpecialItems;
             p3[vb] = 1;
-        } else if ((unsigned)vc < 0x1e) {
+        } else if ((unsigned)vc < 30) {
             unsigned char *q = gSkillPoints + vc;
             if (!*q) {
                 *q = 1;

@@ -17,7 +17,7 @@ struct MusicStreamChannel {
     s16 fade_flags; /* 0x0C: -0x8000 on music_pause, 4 on music_unpause */
     s16 unkE; /* 0x0E: cleared by music_pause */
     s16 crossfade_enabled; /* 0x10: remaining-time callback starts the crossfade */
-    u8 pad_12[0x2];
+    u8 pad_12[2];
     s32 poll_interval; /* 0x14 */
     s32 remaining_time; /* 0x18: set by music_remaining_time_callback */
 };

@@ -16,7 +16,7 @@ int draw_checking_memory_card_data_menu(struct Stream *menu) {
             goto done;
         }
         if (((MemoryCardState *)memory_card_state)->state < 3 && ((MemoryCardState *)memory_card_state)->err < 0 &&
-            ((struct MS *)menu_system)->ticks >= 0xB) {
+            ((struct MS *)menu_system)->ticks >= 11) {
             goto done;
         }
         SetupGifPaging(0);
@@ -64,7 +64,7 @@ int draw_checking_memory_card_data_menu(struct Stream *menu) {
     }
     DrawTexturedQuad(0, 0, fs_aa_buffer[0xB0], fs_aa_buffer[0xB1], 0, 0, menu->tw, menu->th, 0x80808080L, texture);
     DoGifPaging();
-    return 0x10;
+    return 16;
 done:
     return 2;
 }

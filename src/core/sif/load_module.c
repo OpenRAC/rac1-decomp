@@ -115,7 +115,7 @@ int _sceSifLoadModuleBuffer(int arg0, int arg1, int arg2, void *out) {
 extern int _sceSifLoadModuleBuffer(int arg0, int arg1, int arg2, void *arg3);
 
 int sif_load_iop_module_buffer(int arg0, int arg1, int arg2) {
-    char buf[0x10];
+    char buf[16];
     return _sceSifLoadModuleBuffer(arg0, arg1, arg2, buf);
 }
 

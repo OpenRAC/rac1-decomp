@@ -42,7 +42,7 @@
 void reset_draw_config(void) {
     int *p = draw_config;
     int val = 1;
-    int i = 0x13;
+    int i = 19;
     p = (int *)((char *)p + 0x4C);
     for (; i >= 0; i--, p--) {
         *p = val;
@@ -93,10 +93,10 @@ int print_debug_text_centered(int x, int y, int color, char *str) {
     unsigned char *p = (unsigned char *)str;
 
     while (*p != 0) {
-        unsigned char ch = *p++ - 0x20;
+        unsigned char ch = *p++ - ' ';
         int idx = ch;
-        if (ch >= 0x60) {
-            idx = 0x20;
+        if (ch >= 96) {
+            idx = 32;
         }
         w += font_char_widths[idx];
     }
@@ -114,7 +114,7 @@ LINKER_REMNANT("asm/remnants/text", func_001F10A0);
 /* A fog preset: an RGB byte triple and four floats. */
 
 typedef struct {
-    char pad0[0x1A0];
+    char pad0[416];
     int held;        /* 0x1A0 */
     int pressed;     /* 0x1A4 */
 } __attribute__((aligned(16))) Pad1088;
@@ -127,11 +127,11 @@ typedef struct {
     int page;        /* 0x0C */
     int cursor;      /* 0x10 */
     int a14, a18, a1C, a20, a24, a28, a2C, a30, a34, a38, a3C;
-    char pad40[0x44];
+    char pad40[68];
     float f84, f88, f8C, f90;  /* 0x84 */
     int x94, y98, z9C;         /* 0x94 */
     int uA0, uA4;              /* 0xA0 */
-    char padA8[0x48];
+    char padA8[72];
     int aF0, aF4;              /* 0xF0 */
     unsigned char bF8, bF9;    /* 0xF8 */
 } Dbg1088;
@@ -152,9 +152,9 @@ extern float fog_far_intensity MACRO_ADDR;
 extern VendorItemPrice vendor_item_prices[];
 
 typedef struct {
-    char pad0[0x3E];
+    char pad0[62];
     short cap;           /* 0x3E */
-    char pad40[0xC];
+    char pad40[12];
 } Gadget1088;
 extern Gadget1088 item_info_table[];
 
@@ -200,8 +200,8 @@ void update_render_debug_menu(void) {
     if (g_controller_state.pressed & (PAD_SELECT | PAD_R3)) {
         g_game_mode = occl_cam_state.uA4;
         SetBackgroundColor(view_context[0x8F], view_context[0x90], view_context[0x91]);
-        occl_cam_state.bF8 = 0x6E;
-        occl_cam_state.bF9 = 0x6E;
+        occl_cam_state.bF8 = 110;
+        occl_cam_state.bF9 = 110;
         occl_cam_state.x94 = (int)gCamera.pos.f[0] >> 2;
         occl_cam_state.y98 = (int)gCamera.pos.f[1] >> 2;
         occl_cam_state.z9C = (int)gCamera.pos.f[2] >> 2;
@@ -249,7 +249,7 @@ void update_render_debug_menu(void) {
             if (g_controller_state.pressed & PAD_CROSS) {
                 int bit = 1 << occl_cam_state.cursor;
                 occl_cam_state.flags8 ^= bit;
-                if (bit == 0x10) {
+                if (bit == 16) {
                     if (occl_cam_state.flags8 & 0x10) {
                         occl_cam_state.flags8 = bit;
                     } else {
@@ -339,7 +339,7 @@ void update_render_debug_menu(void) {
                             tfrag_draw_distance = 65536.0f;
                             tie_draw_distance = 64.0f;
                             occl_fog_density_set = 40.0f;
-                            occl_fog_count = 0x40;
+                            occl_fog_count = 64;
                             part_clip_dist = 0x40000;
                         } else {
                             tfrag_draw_distance = 512000.0f;
@@ -390,13 +390,13 @@ void update_render_debug_menu(void) {
                     if (g_controller_state.pressed & (PAD_TRIANGLE | PAD_CROSS)) {
                         if (g_controller_state.pressed & PAD_CROSS) {
                             occl_cam_state.a38++;
-                            while (occl_cam_state.a38 == 0x24) {
+                            while (occl_cam_state.a38 == 36) {
                                 occl_cam_state.a38 = -1;
                             }
                         } else {
                             occl_cam_state.a38--;
                             while (occl_cam_state.a38 < -1) {
-                                occl_cam_state.a38 = 0x23;
+                                occl_cam_state.a38 = 35;
                             }
                         }
                     }
@@ -410,19 +410,19 @@ void update_render_debug_menu(void) {
                     if (g_controller_state.pressed & (PAD_TRIANGLE | PAD_CROSS)) {
                         if (g_controller_state.pressed & PAD_CROSS) {
                             occl_cam_state.a3C++;
-                            while (occl_cam_state.a3C == 0x10) {
+                            while (occl_cam_state.a3C == 16) {
                                 occl_cam_state.a3C = 0;
                             }
                         } else {
                             occl_cam_state.a3C--;
                             while (occl_cam_state.a3C < 0) {
-                                occl_cam_state.a3C = 0xF;
+                                occl_cam_state.a3C = 15;
                             }
                         }
                     } else if (g_controller_state.pressed & PAD_CIRCLE) {
                         int i = occl_cam_state.a3C;
                         unsigned char *e = &saved_mission_state[i + g_current_level_index * 16];
-                        *e = (*e == 0) ? 0xFF : 0;
+                        *e = (*e == 0) ? 255 : 0;
                         debug_mission_state_mirror[i] = *e;
                     }
                     break;
@@ -548,7 +548,7 @@ void update_render_debug_menu(void) {
                 }
             }
             if (occl_cam_state.cursor == 4) {
-                if (fog_color_red.r < 0xFF &&
+                if (fog_color_red.r < 255 &&
                     ((g_controller_state.held & PAD_CROSS) || (g_controller_state.pressed & PAD_R1))) {
                     fog_color_red.r++;
                 }
@@ -558,7 +558,7 @@ void update_render_debug_menu(void) {
                 }
             }
             if (occl_cam_state.cursor == 5) {
-                if (fog_color_green[0] < 0xFF &&
+                if (fog_color_green[0] < 255 &&
                     ((g_controller_state.held & PAD_CROSS) || (g_controller_state.pressed & PAD_R1))) {
                     fog_color_green[0]++;
                 }
@@ -568,7 +568,7 @@ void update_render_debug_menu(void) {
                 }
             }
             if (occl_cam_state.cursor == 6) {
-                if (fog_color_blue[0] < 0xFF &&
+                if (fog_color_blue[0] < 255 &&
                     ((g_controller_state.held & PAD_CROSS) || (g_controller_state.pressed & PAD_R1))) {
                     fog_color_blue[0]++;
                 }
@@ -615,16 +615,16 @@ void update_render_debug_menu(void) {
                     sprintf(path, dev, fmt, g_current_level_index, camera_sample_text_name, camera_sample_path_suffix);
                     sprintf(line, camera_sample_line_format, func_00120778(gCamera.pos.f[0]),
                             func_00120778(gCamera.pos.f[1]), func_00120778(gCamera.pos.f[2]));
-                    fd = sceOpen(path, 0x303);
+                    fd = sceOpen(path, 771);
                     if (fd >= 0) {
                         sceLseek(fd, 0, 2);
                         sceWrite(fd, line, libc_strlen(line));
                         sceClose(fd);
-                        occl_cam_state.bF9 = 0x79;
+                        occl_cam_state.bF9 = 121;
                     }
                     samples = camera_sample_points;
                     sprintf(path, dev, fmt, g_current_level_index, camera_sample_bin_name, camera_sample_path_suffix);
-                    fd = sceOpen(path, 0x303);
+                    fd = sceOpen(path, 771);
                     if (fd >= 0) {
                         sceLseek(fd, 0, 2);
                         sceWrite(fd, &gCamera.pos.f[0], 4);
@@ -655,12 +655,12 @@ void update_render_debug_menu(void) {
                         camera_sample_text_name, camera_sample_path_suffix);
                 sprintf(line, camera_sample_alt_line_format, func_00120778(gCamera.pos.f[0]),
                         func_00120778(gCamera.pos.f[1]), func_00120778(gCamera.pos.f[2]));
-                fd = sceOpen(path, 0x303);
+                fd = sceOpen(path, 771);
                 if (fd >= 0) {
                     sceLseek(fd, 0, 2);
                     sceWrite(fd, line, libc_strlen(line));
                     sceClose(fd);
-                    occl_cam_state.bF8 = 0x79;
+                    occl_cam_state.bF8 = 121;
                 }
             }
             break;
@@ -757,7 +757,7 @@ extern char view_context_field_c0[];
 extern char sky_view_mtx[];
 
 typedef struct {
-    float f[0x50];
+    float f[80];
 } SceneG;
 extern SceneG gCamera_g __asm__("D_00187040");
 
@@ -965,7 +965,7 @@ void BuildOcclVisibility(void) {
     vis = (char *)ParseOcclGrid(x, y, z);
     if (vis != 0) {
         occl_invalid_grid = 0;
-        FastMemCopy(occl_visibility, vis, 0x80);
+        FastMemCopy(occl_visibility, vis, 128);
         occl_previous_grid = vis;
     } else {
         occl_invalid_grid = 1;
@@ -974,32 +974,32 @@ void BuildOcclVisibility(void) {
             gy = (char *)GetOcclGridFromPair(x, y - 1, z, x, y + 1, z, gCamera_cam.pos.f[1] * scale - IntToFloat(y));
             gz = (char *)GetOcclGridFromPair(x, y, z - 1, x, y, z + 1, gCamera_cam.pos.f[2] * scale - IntToFloat(z));
             if (gx != 0 || gy != 0 || gz != 0) {
-                FastMemZero16(occl_visibility_merged, 0x80);
+                FastMemZero16(occl_visibility_merged, 128);
                 if (gx != 0) {
-                    fast_mem_or16(occl_visibility_merged, occl_visibility_merged, gx, 0x80);
+                    fast_mem_or16(occl_visibility_merged, occl_visibility_merged, gx, 128);
                 }
                 if (gy != 0) {
-                    fast_mem_or16(occl_visibility_merged, occl_visibility_merged, gy, 0x80);
+                    fast_mem_or16(occl_visibility_merged, occl_visibility_merged, gy, 128);
                 }
                 if (gz != 0) {
-                    fast_mem_or16(occl_visibility_merged, occl_visibility_merged, gz, 0x80);
+                    fast_mem_or16(occl_visibility_merged, occl_visibility_merged, gz, 128);
                 }
                 vis = occl_visibility_merged;
                 occl_previous_grid = vis;
-                FastMemCopy(occl_visibility, vis, 0x80);
+                FastMemCopy(occl_visibility, vis, 128);
             }
         }
         if (vis == 0) {
             switch (occl_fallback_mode) {
                 case 0:
                     if (camera_position_publication_suppressed == 0 && occl_previous_grid != 0) {
-                        FastMemCopy(occl_visibility, occl_previous_grid, 0x80);
+                        FastMemCopy(occl_visibility, occl_previous_grid, 128);
                     } else {
-                        FastMemSet(occl_visibility, -1, 0x80);
+                        FastMemSet(occl_visibility, -1, 128);
                     }
                     break;
                 case 1:
-                    FastMemSet(occl_visibility, -1, 0x80);
+                    FastMemSet(occl_visibility, -1, 128);
                     break;
                 case 2:
                     p = occl_oct;
@@ -1007,11 +1007,11 @@ void BuildOcclVisibility(void) {
                         bx = 0.0f < gCamera_cam.pos.f[0] - p[0];
                         by = 0.0f < gCamera_cam.pos.f[1] - p[1];
                         bz = 0.0f < gCamera_cam.pos.f[2] - p[2];
-                        FastMemCopy(occl_visibility, (char *)p + ((bz + by * 2 + bx * 4) * 0x80 + 0x10), 0x80);
+                        FastMemCopy(occl_visibility, (char *)p + ((bz + by * 2 + bx * 4) * 0x80 + 0x10), 128);
                     } else if (camera_position_publication_suppressed == 0 && occl_previous_grid != 0) {
-                        FastMemCopy(occl_visibility, occl_previous_grid, 0x80);
+                        FastMemCopy(occl_visibility, occl_previous_grid, 128);
                     } else {
-                        FastMemSet(occl_visibility, -1, 0x80);
+                        FastMemSet(occl_visibility, -1, 128);
                     }
                     break;
             }
@@ -1034,7 +1034,7 @@ extern int occl_update NOT_SDA;
 void UpdateOcclusion(void) {
     int state = occl_update;
     if (state == 0) {
-        FastMemSet(occl_visibility, -1, 0x80);
+        FastMemSet(occl_visibility, -1, 128);
     } else if (state == 2) {
         BuildOcclVisibility();
     }
@@ -1111,7 +1111,7 @@ struct ViewP {
 extern s32 pal_mode MACRO_ADDR;
 #define pal_mode_p D_0015EE80
 struct FogRegs2P {
-    u8 pad0[0x28];
+    u8 pad0[40];
     s32 mul;
     s32 max;
     s32 far_int;
@@ -1128,13 +1128,13 @@ extern struct FogRegs2P view_fog_register_constants;
 extern Vec4 view_screen_scale_bias_constants[2];
 extern Vec4 view_screen_bias_scale_aspect_constants[3];
 extern struct {
-    u8 pad0[0x10];
+    u8 pad0[16];
     s32 mul;
     s32 far_int;
     s32 near_int;
-    u8 pad1c[0x44];
+    u8 pad1c[68];
     Vec4 constants[3];
-    u8 pad90[0x10];
+    u8 pad90[16];
     s32 x;
     s32 y;
 } D_001DEAC0;
@@ -1259,9 +1259,9 @@ void UpdateViewContext(void) {
     view->proj[14] = -2.0f * projection_near_clip * far_clip /
                      (projection_near_clip * (far_clip - projection_near_clip)) * depth_scale;
     view->proj[15] = 0;
-    copy_memory_aligned(view->proj2, view->proj, 0x40);
+    copy_memory_aligned(view->proj2, view->proj, 64);
     view->proj2[11] = 1.0f / view->near_clip;
-    copy_memory_aligned(view->proj3, view->proj2, 0x40);
+    copy_memory_aligned(view->proj3, view->proj2, 64);
     view->proj3[0] /= view->scr_x;
     view->proj3[5] /= view->scr_y;
     view->proj3[10] /= depth_scale;
@@ -1288,26 +1288,26 @@ void UpdateViewContext(void) {
     view->viewport_aspect.f[3] = 1.0f;
     view->fog_color = *(s32 *)&view->fog_far_int;
     view->unk4 = 0x103E4000;
-    view->unk8 = 0xE;
+    view->unk8 = 14;
     view->unkC = 0;
     qzero(&view->regs[0]);
 
     packet_view = &view_context_p;
     packet_view->gif[0].i[0] = *(s32 *)&packet_view->fog_mul;
     packet_view->gif[0].i[1] = 0x303E4000;
-    packet_view->gif[0].i[2] = 0x412;
+    packet_view->gif[0].i[2] = 1042;
     packet_view->gif[0].i[3] = 0x303EC000;
     packet_view->gif[1].i[0] = *(s32 *)&packet_view->fog_mul;
     packet_view->gif[1].i[1] = 0x302E4000;
-    packet_view->gif[1].i[2] = 0x412;
+    packet_view->gif[1].i[2] = 1042;
     packet_view->gif[1].i[3] = 0x302EC000;
     packet_view->gif[2].i[0] = *(s32 *)&packet_view->fog_mul;
     packet_view->gif[2].i[1] = 0x20364000;
-    packet_view->gif[2].i[2] = 0x41;
+    packet_view->gif[2].i[2] = 65;
     packet_view->gif[2].i[3] = 0;
     packet_view->gif[3].i[0] = *(s32 *)&packet_view->fog_mul;
     packet_view->gif[3].i[1] = 0x20264000;
-    packet_view->gif[3].i[2] = 0x41;
+    packet_view->gif[3].i[2] = 65;
     packet_view->gif[3].i[3] = 0;
     qcopy(&packet_view->regs[0], &packet_view->gif[0]);
     qcopy(&packet_view->regs[1], &packet_view->viewport_aspect);
@@ -1370,7 +1370,7 @@ void configure_graphics_projection(int w, int h, float a2, float a3, float a4, f
 }
 
 typedef struct {
-    char disp_and_contexts[0x150];
+    char disp_and_contexts[336];
     s16 display_width;
     s16 display_height;
     s16 psm;
@@ -1410,7 +1410,7 @@ typedef struct {
 } GsDrawEnvRegs;
 
 typedef struct {
-    char b[0x60];
+    char b[96];
 } GsLoadImage;
 
 extern FsAaBuf fs_aa_buffer_3890 __asm__("D_00151880");
@@ -1441,13 +1441,13 @@ void SetPalMode(void) {
         depth_buffer_address = 0x1E0000;
         display_buffer_address = 0;
         g_gs_texture_allocation_base = 0x2C0000;
-        SetupFS_AA_buffer(0x200, 0x1C0, 0x200, 0x200, 4, 0);
+        SetupFS_AA_buffer(0x200, 448, 0x200, 0x200, 4, 0);
     } else {
         draw_buffer_address = 0xE0000;
         depth_buffer_address = 0x1B0000;
         display_buffer_address = 0;
         g_gs_texture_allocation_base = 0x280000;
-        SetupFS_AA_buffer(0x200, 0x1A0, 0x200, 0x1C0, 0, 0);
+        SetupFS_AA_buffer(0x200, 416, 0x200, 448, 0, 0);
     }
     w = fs_aa_buffer_3890.display_width;
     screen_extent_3890.width = w;
@@ -1644,14 +1644,14 @@ void DrawDebugProfiler(void) {
     UpdateOcclusion();
     ResetGsRegisters();
     font_state = -1;
-    ProfileMarker_End_a(render_setup_label, 0xF);
-    ProfileMarker_Begin_a(render_setup_label, 0xF);
+    ProfileMarker_End_a(render_setup_label, 15);
+    ProfileMarker_Begin_a(render_setup_label, 15);
     if (level_sky_effect_data != 0 && (draw_enable_mask_f & 1)) {
         if (draw_config[2] != 0) {
             Transition_DrawSky();
         }
-        ProfileMarker_Begin_a(sky_draw_label, 0xE);
-        ProfileMarker_End_a(sky_draw_label, 0xE);
+        ProfileMarker_Begin_a(sky_draw_label, 14);
+        ProfileMarker_End_a(sky_draw_label, 14);
     }
     if (draw_enable_mask_f & 2) {
         DrawTfrag();
@@ -1743,7 +1743,7 @@ void DrawDebugProfiler(void) {
     if (draw_config[0x48 / 4] != 0) {
         AA_BlurPass();
     }
-    ProfileMarker_Begin_a(aa_blur_label, 0xF);
+    ProfileMarker_Begin_a(aa_blur_label, 15);
     vu1_gs_regs_alt();
     if (draw_enable_mask_f & 0x10000) {
         noop_graphics_callback();
@@ -1756,8 +1756,8 @@ void DrawDebugProfiler(void) {
     if (g_game_mode == 2 && subtitles_enabled[0] != 0) {
         draw_subtitles();
     }
-    ProfileMarker_Begin_a(hud_label, 0xE);
-    ProfileMarker_End_a(hud_label, 0xE);
+    ProfileMarker_Begin_a(hud_label, 14);
+    ProfileMarker_End_a(hud_label, 14);
     DoGifPaging();
     if (draw_enable_mask_f & 0x40) {
         if (draw_config[0x44 / 4] != 0) {
@@ -1776,20 +1776,20 @@ void DrawDebugProfiler(void) {
                 if (white_fade_level > 1.0f) {
                     white_fade_level = 1.0f;
                 }
-                emit_rgba_draw_packet(0xFF, 0xFF, 0xFF, truncate_float_to_s32_r(white_fade_level * 128.0f));
+                emit_rgba_draw_packet(255, 255, 255, truncate_float_to_s32_r(white_fade_level * 128.0f));
             }
             if (screen_overlay_enabled != 0 && screen_color_effect_now != 0) {
                 draw_screen_effect();
             }
         }
-        ProfileMarker_Begin_a(screen_overlays_label, 0xA);
+        ProfileMarker_Begin_a(screen_overlays_label, 10);
     }
     VU0_loadMicroProgram(frame_vu0_micro_program);
     flush_cache(0);
     t = IntToFloat(*(volatile int *)0x10000800);
     draw_frame_time_ratio = t / (pal_mode != 0 ? 11520.0f : 9600.0f);
     VU1_syncChain(2);
-    ProfileMarker_End_a(dma_sync_empty_label, 0x11);
+    ProfileMarker_End_a(dma_sync_empty_label, 17);
     if (draw_enable_mask_f & 2) {
         if (draw_config[0x10 / 4] != 0) {
             LightTfrags(tfrag_dma_block);
@@ -1798,7 +1798,7 @@ void DrawDebugProfiler(void) {
         ProfileMarker_End_a(tfrag_patch_light_label, 2);
     }
     VU1_syncChain(4);
-    ProfileMarker_End_a(dma_sync_empty_label, 0x11);
+    ProfileMarker_End_a(dma_sync_empty_label, 17);
     if (draw_enable_mask_f & 4) {
         if (draw_config[0x18 / 4] != 0) {
             if (pal_mode != 0) {
@@ -1812,7 +1812,7 @@ void DrawDebugProfiler(void) {
         ProfileMarker_End_a(tie_patch_light_label, 5);
     }
     VU1_syncChain(8);
-    ProfileMarker_End_a(dma_sync_empty_label, 0x11);
+    ProfileMarker_End_a(dma_sync_empty_label, 17);
     if (draw_enable_mask_f & 8) {
         if (draw_config[0x20 / 4] != 0) {
             LightShrubs(shrub_scratchpad_copy);
@@ -1820,8 +1820,8 @@ void DrawDebugProfiler(void) {
         }
         ProfileMarker_End_a(shrub_patch_light_label, 7);
     }
-    VU1_syncChain(0x10);
-    ProfileMarker_End_a(dma_sync_empty_label, 0x11);
+    VU1_syncChain(16);
+    ProfileMarker_End_a(dma_sync_empty_label, 17);
     if (draw_enable_mask_f & 0x10) {
         if (draw_config[0x28 / 4] != 0) {
             PatchMobyGifs();
@@ -1962,7 +1962,7 @@ struct TextureUpload_et {
 };
 
 extern struct EffectTextureDefinition_et effect_texture_definitions_et[] __asm__("D_0018D540");
-extern struct TextureUpload_et pending_texture_uploads[0x40];
+extern struct TextureUpload_et pending_texture_uploads[64];
 extern s32 pending_texture_upload_count_et __asm__("D_0015F558") MACRO_ADDR;
 extern s32 level_texture_payload_address MACRO_ADDR;
 extern s32 gs_texture_allocation_cursor_et __asm__("D_0015EF74") MACRO_ADDR;
@@ -2008,13 +2008,13 @@ u64 func_001F4868_r(s32 index) {
         tex0_word |= (u64)1 << 63;
         gs_texture_allocation_cursor_et = texel_address + (1 << width_log2);
         texture->tex0 = tex0_word;
-        if (pending_texture_upload_count_snapshot < 0x40) {
+        if (pending_texture_upload_count_snapshot < 64) {
             upload = &pending_texture_uploads[pending_texture_upload_count_snapshot];
-            upload->clut_data = level_texture_payload_address + texture->palette_offset_quadwords * 0x10;
+            upload->clut_data = level_texture_payload_address + texture->palette_offset_quadwords * 16;
             upload->cbp = palette_block_offset;
             upload->unk4 = 0;
             *(s32 *)((u8 *)pending_texture_uploads + pending_texture_upload_count_snapshot * 0x10 + 8) =
-                level_texture_payload_address + texture->texel_offset_quadwords * 0x10;
+                level_texture_payload_address + texture->texel_offset_quadwords * 16;
             upload->tw = (u8)texture->width_log2;
             upload->th = (u8)texture->height_log2;
             upload->tbp = texel_block_offset;
@@ -2043,7 +2043,7 @@ extern void *draw_callback4_args[];
 /* AddDrawCallback: appends fn(arg) to the first draw-callback list. */
 void AddDrawCallback(DrawCallback fn, void *arg) {
     int count = draw_callback_count;
-    if (count < 0x40) {
+    if (count < 64) {
         draw_callback_funcs[count] = fn;
         draw_callback_args[count] = arg;
         draw_callback_count = count + 1;
@@ -2077,7 +2077,7 @@ void dispatch_callback_list_3(void) {
 /* Appends fn(arg) to the fourth draw-callback list. */
 void enqueue_callback_list_4(DrawCallback fn, void *arg) {
     int count = draw_callback2_count;
-    if (count < 0x40) {
+    if (count < 64) {
         draw_callback2_funcs[count] = fn;
         draw_callback2_args[count] = arg;
         draw_callback2_count = count + 1;
@@ -2177,7 +2177,7 @@ void FadeToBlack(int frames) {
         do {
             PutDrawBufferLarge();
             append_gif_transfer_packet();
-            emit_rgba_draw_packet(0, 0, 0, 0x80);
+            emit_rgba_draw_packet(0, 0, 0, 128);
             PutDrawBufferSmall();
 
             q = (n << 7) / (n + 1);
@@ -2213,9 +2213,9 @@ typedef struct {
     short text[6]; /* 0x4: string offsets, one per language */
 } Subtitle;
 typedef struct {
-    char pad00[0x34];
+    char pad00[52];
     int time; /* 0x34 */
-    char pad38[0x14];
+    char pad38[20];
     char *subs; /* 0x4C */
 } SubState;
 extern SubState render_sequence;
@@ -2256,7 +2256,7 @@ void draw_subtitles(void) {
             short w, h;
             int hw, hh;
 
-            FontSetWindow(win, 0xC8, 0x208, 0x28, 0x1D8, 0x100, g_screen_extent[1] - 0x38, 0x12, 7);
+            FontSetWindow(win, 200, 0x208, 40, 472, 0x100, g_screen_extent[1] - 0x38, 18, 7);
             font_print_window_regular_l(win, 0x80B0B0B0, render_sequence.subs + p->text[idx], -1);
             win[5] = g_screen_extent[1] - 0x3C;
             w = win[6];
@@ -2266,7 +2266,7 @@ void draw_subtitles(void) {
             if (win[5] + hh > g_screen_extent[1] - 0x14) {
                 win[5] = g_screen_extent[1] - 0x14 - hh;
             }
-            DrawUIFrame(win[5] - hh, win[5] + hh, 0x100 - hw, 0x100 + hw, 0x60);
+            DrawUIFrame(win[5] - hh, win[5] + hh, 0x100 - hw, 0x100 + hw, 96);
             win[9] &= ~4;
             font_print_window_regular_l(win, 0x80B0B0B0, render_sequence.subs + p->text[idx], -1);
             return;
@@ -2381,7 +2381,7 @@ void draw_screen_effect(void) {
     }
     c = STRIPES->color;
     if (c & 0xFF000000) {
-        DrawRectOverlay_FiiiiUl(0, w, 0, fs_aa_buffer[0xA8], (unsigned long)((long)c << 0x20) >> 0x20);
+        DrawRectOverlay_FiiiiUl(0, w, 0, fs_aa_buffer[0xA8], (unsigned long)((long)c << 32) >> 32);
     }
     if (w > 0) {
         mask = 0xFF000000FFL;
@@ -2393,7 +2393,7 @@ void draw_screen_effect(void) {
             v14 = STRIPES->color0;
             if (v14 & 0xFF000000) {
                 DrawRectOverlay_FiiiiUl(i, (i + STRIPES->step0 < w - 1) ? i + STRIPES->step0 : w - 1, 0,
-                                        fs_aa_buffer[0xA8], (unsigned long)((long)v14 << 0x20) >> 0x20);
+                                        fs_aa_buffer[0xA8], (unsigned long)((long)v14 << 32) >> 32);
             }
             i = i + STRIPES->step0;
             e28 = STRIPES->enable1;
@@ -2403,7 +2403,7 @@ void draw_screen_effect(void) {
             v24 = STRIPES->color1;
             if (v24 & 0xFF000000) {
                 DrawRectOverlay_FiiiiUl(i, (i + STRIPES->step1 < w - 1) ? i + STRIPES->step1 : w - 1, 0,
-                                        fs_aa_buffer[0xA8], (unsigned long)((long)v24 << 0x20) >> 0x20);
+                                        fs_aa_buffer[0xA8], (unsigned long)((long)v24 << 32) >> 32);
             }
             i = i + STRIPES->step1;
         } while (i < w);
@@ -2470,7 +2470,7 @@ void DrawRectOverlay_FiiiiUl(int y0, int y1, int x0, int x1, unsigned long rgba)
         long *p;
         g_render_packet_cursor = base + 4;
         p = (long *)g_render_packet_cursor;
-        p[0] = 0x144;
+        p[0] = 324;
         p[1] = rgba;
     }
     {
@@ -2524,7 +2524,7 @@ void DrawTexturedQuad(int x, int y, int w, int h, int u, int v, int uw, int vh, 
     p = (long *)(base + 8);
     g_render_packet_cursor = base + 8;
     p[0] = tex;
-    p[1] = 0x154;
+    p[1] = 340;
     p[2] = rgba;
     p[3] = (v << 20) + s0;
     p[4] = x0 | ((long)y0 << 16) | ((long)0xFFFFF0 << 32);
@@ -2564,7 +2564,7 @@ void append_subpixel_textured_screen_quad(float x, float y, float w, float h, in
     p = (long *)(base + 8);
     g_render_packet_cursor = base + 8;
     p[0] = tex;
-    p[1] = 0x154;
+    p[1] = 340;
     p[2] = rgba;
     p[3] = (v << 20) + s0;
     p[4] = x0 | ((long)y0 << 16) | ((long)0xFFFFF0 << 32);
@@ -2613,7 +2613,7 @@ void emit_textured_rectangle(float x, float y, float w, float h, int u, int v, i
     p = (long *)(base + 8);
     g_render_packet_cursor = base + 8;
     p[0] = tex;
-    p[1] = 0x154;
+    p[1] = 340;
     p[2] = 0xA | ((long)u << 4) | ((long)ub << 14) | ((long)v << 24) | ((long)vb << 34);
     p[3] = rgba;
     p[4] = (v << 20) + s0;
@@ -2681,10 +2681,10 @@ void append_rotated_sprite_quad(f32 center_x, f32 center_y, f32 quad_width, f32 
 
     if (flip_u != 0) {
         texture_left = ((u32)texture_width << 4);
-        texture_right = 0x10;
+        texture_right = 16;
     } else {
         texture_right = ((u32)texture_width << 4);
-        texture_left = 0x10;
+        texture_left = 16;
     }
     if (flip_v != 0) {
         texture_top = ((u32)texture_height << 20);
@@ -2727,7 +2727,7 @@ void append_rotated_sprite_quad(f32 center_x, f32 center_y, f32 quad_width, f32 
     packet_words[0] = 0xB400000000008001;
     packet_words[1] = 0x53535353106;
     packet_words[2] = texture_tex0;
-    packet_words[3] = 0x154;
+    packet_words[3] = 340;
     packet_words[4] = color;
     packet_words[5] = texture_left | texture_top;
     packet_words[6] = (truncate_float_to_s32(top_left.x * 16.0f) + g_screen_extent_r.left - 8) |
@@ -2929,13 +2929,13 @@ void func_001F6668_r(s32 x, s32 y, u64 color, u8 *text, s32 character_limit, s64
             character = *cursor;
             if (glyphs[character].adv != 0) {
                 /* Characters 0x80..0xa7 also draw the glyph 0x40 entries later. */
-                if ((u8)(character + 0x80) < 0x28) {
+                if ((u8)(character + 0x80) < 40) {
                     overlay_glyph = (struct Glyph_F6668 *)(((character + 0x40) << 2) + (s32)glyphs);
                     DrawTexturedQuad_r(x + overlay_glyph->adv, y + overlay_glyph->top, 16, 16, overlay_glyph->u,
                                        overlay_glyph->v, 16, 16, color, texture);
                 }
                 /* Control glyphs use 24-pixel grayscale sprites. */
-                if (*cursor < 0x20) {
+                if (*cursor < ' ') {
                     gray_value = (s32)((color & 0xFF) + ((color >> 8) & 0xFF) + ((color >> 16) & 0xFF)) / 3;
                     gray_color = (s32)(color & 0xFF000000);
                     gray_color += gray_value << 16;
@@ -2943,7 +2943,7 @@ void func_001F6668_r(s32 x, s32 y, u64 color, u8 *text, s32 character_limit, s64
                     gray_value += gray_color;
                     DrawTexturedQuad_r(x, y + glyphs[*cursor].top, 24, 16, glyphs[*cursor].u, glyphs[*cursor].v, 24, 16,
                                        gray_value, texture);
-                } else if (*cursor > 0x20) {
+                } else if (*cursor > ' ') {
                     DrawTexturedQuad_r(x, y + glyphs[*cursor].top, 16, 16, glyphs[*cursor].u, glyphs[*cursor].v, 16, 16,
                                        color, texture);
                 }
@@ -3020,20 +3020,20 @@ void process_bgm_display_text_event(u64 color, u8 *str, f32 x, s32 n, s64 tex, s
             }
         } else if (g[*s].adv != 0) {
             top = IntToFloat(g[*s].top) * scale;
-            if ((u8)(*s + 0x80) < 0x28) {
+            if ((u8)(*s + 0x80) < 40) {
                 e = (struct Glyph *)(((*s + 0x40) << 2) + (s32)g);
                 dx = IntToFloat(e->adv) * scale;
                 dy = IntToFloat(e->top) * scale;
                 emit_textured_rectangle_r(x + dx, y + dy, size, size, e->u, e->v, 16, 16, color, tex);
             }
-            if (*s < 0x20) {
+            if (*s < ' ') {
                 avg = (s32)((color & 0xFF) + ((color >> 8) & 0xFF) + ((color >> 16) & 0xFF)) / 3;
                 mk = (s32)(color & 0xFF000000);
                 mk += avg << 16;
                 mk += avg << 8;
                 avg += mk;
                 emit_textured_rectangle_r(x, y + top, scale * 24.0f, scale * 16.0f, g[*s].u, g[*s].v, 24, 16, avg, tex);
-            } else if (*s > 0x20) {
+            } else if (*s > ' ') {
                 emit_textured_rectangle_r(x, y + top, size, size, g[*s].u, g[*s].v, 16, 16, color, tex);
             }
             x += IntToFloat(g[*s].adv) * scale;
@@ -3156,7 +3156,7 @@ void FontPrintWindow(void *win_p, long a1, void *text_p, int len, long a4, unsig
                 brk = i;
                 {
                     while (width < W) {
-                        if (text[i] == 0x20 || text[i] < 0x10)
+                        if (text[i] == 32 || text[i] < 16)
                             brk = i;
                         if (*(int *)&font_color_codes_enabled != 0 && (unsigned char)(text[i] - 8) < 8)
                             colr = text[i] - 8;
@@ -3172,7 +3172,7 @@ void FontPrintWindow(void *win_p, long a1, void *text_p, int len, long a4, unsig
                 if ((short)brk == start[line])
                     endi[line] = i;
                 i = endi[line];
-                if (text[i] == 0x20 || text[i] < 0x10)
+                if (text[i] == 32 || text[i] < 16)
                     endi[line] = endi[line] - 1;
                 line++;
                 if (text[i] == 0) {
@@ -3291,10 +3291,10 @@ void queue_framebuffer_upload(unsigned int source) {
 
     do {
         count = (long)remaining;
-        if (count > 0x80)
-            count = 0x80;
+        if (count > 128)
+            count = 128;
         *(unsigned int *)(PK + 0) = 0x10000006;
-        remaining -= 0x80;
+        remaining -= 128;
         *(unsigned int *)(PK + 4) = 0;
         *(unsigned int *)(PK + 8) = 0;
         *(unsigned int *)(PK + 12) = 0x50000006;
@@ -3305,13 +3305,13 @@ void queue_framebuffer_upload(unsigned int source) {
         words[0] = 0x4000000000000001UL;
         words[1] = 0x0eeeeeee;
         words[2] = ((unsigned long)(unsigned int)destination << 32) | 0x8000000000000UL;
-        words[3] = 0x50;
+        words[3] = 80;
         words[4] = 0;
-        words[5] = 0x51;
+        words[5] = 81;
         words[6] = ((unsigned long)count << 32) | 0x200;
-        words[7] = 0x52;
+        words[7] = 82;
         words[8] = 0;
-        words[9] = 0x53;
+        words[9] = 83;
         words[10] = transfer | 0x0800000000008000UL;
         words[11] = 0;
         g_render_packet_cursor = (int *)(packet + 0x70);
@@ -3369,7 +3369,7 @@ void font_queue_vu_state(void) {
     g = (char *)view_context;
     base[0x28] = 0x8000;
     base[0x29] = 0x303EC000;
-    base[0x2A] = 0x412;
+    base[0x2A] = 1042;
     *(float *)(base + 0x2B) = *(float *)(g + 0x210);
     p = base + 0x2C;
     qcopy(p, g + 0x190);

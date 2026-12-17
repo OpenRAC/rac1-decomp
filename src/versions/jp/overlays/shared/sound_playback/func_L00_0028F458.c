@@ -6,11 +6,11 @@ void update_moby_proximity_interaction(unsigned char *m) {
     int one;
     unsigned char *q;
 
-    if (m[0x20] != 0x2A) {
+    if (m[0x20] != 42) {
         if (m[0x31] != 0) {
             m[0xBC] += 2;
             v = (int)(FastCos(IntToFloat((unsigned char)m[0xBC] - 0x80) * 0.024543693f) * 50.0f) + 0x96;
-            if (*(short *)(m + 0xA6) == 0x215) {
+            if (*(short *)(m + 0xA6) == 533) {
                 *(int *)(m + 0x90) = (v >> 1) | (v << 8) | (v << 16);
             } else {
                 *(int *)(m + 0x90) = v | (v << 8) | (v << 16);
@@ -44,7 +44,7 @@ void update_moby_proximity_interaction(unsigned char *m) {
             int r = try_set_help_message(2, 0x543B) != 0;
             if ((*(int *)pad0_pressed & PAD_TRIANGLE) && r) {
                 if (g_current_level_index_m == LEVEL_ORXON && *(unsigned char *)hero_vehicle_mode == 1) {
-                    m[0x20] = 0x2A;
+                    m[0x20] = 42;
                     *(unsigned short *)(m + 0x34) |= 0x41;
                     start_scene(9);
                 } else {
@@ -64,7 +64,7 @@ void update_moby_proximity_interaction(unsigned char *m) {
                 start_scene(5);
                 q[0x49] = 1;
             } else if ((q = gSpecialItems)[0x4A] == 0 && level_available_base[8] != 0) {
-                PlayMovieEntryIfIdle(0xB);
+                PlayMovieEntryIfIdle(11);
                 q[0x4A] = 1;
             } else if ((q = gSpecialItems)[0x4B] == 0 && level_available_base[8] != 0) {
                 start_scene(6);

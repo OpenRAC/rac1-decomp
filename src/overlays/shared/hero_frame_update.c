@@ -22,7 +22,7 @@ void update_hero_frame_pipeline(void) {
     if (g->motion.pos.f[0] < 2.0f || g->motion.pos.f[1] < 2.0f || g->motion.pos.f[0] > 1022.0f ||
         g->motion.pos.f[1] > 1022.0f) {
         struct Hero *q;
-        FadeToBlack(scale_ticks(0x10));
+        FadeToBlack(scale_ticks(16));
         q = &g_hero;
         *(char *)&q->fall_fade_pending = 1;
         return;
@@ -63,7 +63,7 @@ void update_hero_frame_pipeline(void) {
     dispatch_hero_animation_timed_events();
     scan_hero_input_sequences();
     Profile_Mark(*(void **)&g->moby);
-    if (g->state.control_mode != 0x16 && g->state.current != 0x32) {
+    if (g->state.control_mode != 22 && g->state.current != 50) {
         reveal_map_around_position(&g->motion.pos);
     }
     {

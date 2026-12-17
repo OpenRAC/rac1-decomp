@@ -20,7 +20,7 @@ void decoy_update(Moby *moby) {
         return;
     }
     {
-        if (((char *)g_hero_r4.items[0].moby == 0 || *(short *)((char *)g_hero_r4.items[0].moby + 0xA6) != 0x232) &&
+        if (((char *)g_hero_r4.items[0].moby == 0 || *(short *)((char *)g_hero_r4.items[0].moby + 0xA6) != 562) &&
             moby->state == 1) {
             moby_index_list_remove(moby, decoy_list);
             DeleteMoby(moby);
@@ -39,7 +39,7 @@ void decoy_update(Moby *moby) {
         moby->flags = moby->flags | 0x41;
     else
         moby->flags = moby->flags & 0xFFBE;
-    if (*(short *)(vars->target + 0xA6) == 0x232 && vars->flag == 0 && FastVecLength(vars->vel_xy) > 0.0f) {
+    if (*(short *)(vars->target + 0xA6) == 562 && vars->flag == 0 && FastVecLength(vars->vel_xy) > 0.0f) {
         ground = (char *)g_hero_r4.ground_moby;
         if (ground == 0 || get_moby_pvars_link(ground) == 0) {
             predict_thrown_moby_landing(((char *)vars), (char *)moby, 1);
@@ -60,7 +60,7 @@ void decoy_update(Moby *moby) {
             {
                 char *t = vars->target;
                 if (t != 0 && (*(unsigned char *)(t + 0x20) & 0xF0) != 0xF0 &&
-                    (t = (char *)g_hero_r4.items[0].moby) != 0 && *(short *)(t + 0xA6) == 0x232)
+                    (t = (char *)g_hero_r4.items[0].moby) != 0 && *(short *)(t + 0xA6) == 562)
                     return;
             }
             moby_index_list_remove(moby, decoy_list);
@@ -75,7 +75,7 @@ void decoy_update(Moby *moby) {
                 ids = (short *)decoy_list + i;
                 target = (char *)moby_array_start + *ids * 0x100;
                 if (target != ((char *)moby) && *(unsigned char *)(target + 0x20) > 1 && target != 0 &&
-                    *(unsigned char *)(target + 0x20) != 0xFE && *(unsigned char *)(target + 0x20) != 0xFD) {
+                    *(unsigned char *)(target + 0x20) != 254 && *(unsigned char *)(target + 0x20) != 253) {
                     FastVecSub(wv, &moby->pos, target + 0x10);
                     wv[2] = 0.0f;
                     {
@@ -197,7 +197,7 @@ void decoy_update(Moby *moby) {
                         }
                         Moby_PlaySound(0, 0, moby);
                         fx = *(float *)(found + 0x2C);
-                        vars->flash = 0xFA;
+                        vars->flash = 250;
                         vars->health = vars->health - fx;
                         RerollEffectCounter(moby, ((char *)vars));
                         if (vars->health < 0.0f) {
@@ -226,7 +226,7 @@ void decoy_update(Moby *moby) {
                 }
             }
         skip:
-            moby->hit_slot = 0xFF;
+            moby->hit_slot = 255;
             StepColorFade(moby, ((char *)vars));
             if ((moby->anim_flags & 2) != 0) {
                 if (moby->prev_seq != 2)

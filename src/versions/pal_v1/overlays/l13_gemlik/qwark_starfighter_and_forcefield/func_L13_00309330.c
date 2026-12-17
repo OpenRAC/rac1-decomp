@@ -14,7 +14,7 @@ void BlargSpaceCommandoUpdate(struct Moby *moby) {
     Manipulator_ApplyScale(2.5f, moby, 1, vars->unk400);
     if (moby->visible != 0 && fast_vec_dist(&moby->pos, gemlik_camera_pos) < 28.0f) {
         set_ground_height_band(moby);
-        moby->shadow_range = 0x16;
+        moby->shadow_range = 22;
     }
     switch (moby->state) {
         case 0:

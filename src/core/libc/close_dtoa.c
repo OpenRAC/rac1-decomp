@@ -119,7 +119,7 @@ typedef struct _Bigint {
     u32 _x[1];
 } _Bigint;
 struct _reent {
-    u8 prefix[0x40];
+    u8 prefix[64];
     _Bigint *_result;
     s32 _result_k;
 };

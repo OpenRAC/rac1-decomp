@@ -41,18 +41,18 @@ extern int pad_held;
 extern char weapon_ammo_counts[];
 /* Trespasser: set once the pickup was collected. */
 struct TrespasserVars {
-    u8 pad_00[0x4];
+    u8 pad_00[4];
     s32 picked_up; /* 0x04 */
 };
 
 /* Decoy: thrown, bounces, then hunts a nearby target and turns toward it. */
 struct DecoyVars {
-    u8 pad_00[0x7];
+    u8 pad_00[7];
     u8 flash; /* 0x07 */
-    u8 pad_08[0x8];
-    u8 vel_xy[0x8]; /* 0x10 */
+    u8 pad_08[8];
+    u8 vel_xy[8]; /* 0x10 */
     f32 fall_speed; /* 0x18 */
-    u8 pad_1C[0x24];
+    u8 pad_1C[36];
     char *target; /* 0x40 */
     s16 timer; /* 0x44 */
     s16 flag; /* 0x46 */
@@ -62,7 +62,7 @@ struct DecoyVars {
     s32 counter; /* 0x54 */
     s32 found_id; /* 0x58 */
     s32 found_timer; /* 0x5C */
-    u8 pad_60[0x8];
+    u8 pad_60[8];
     s32 unk_68; /* 0x68 */
     s16 hold_timer; /* 0x6C */
     u8 holding; /* 0x6E */
@@ -71,7 +71,7 @@ struct DecoyVars {
 
 /* Swingshot: the hook moby it fires. */
 struct SwingshotVars {
-    u8 pad_00[0x14];
+    u8 pad_00[20];
     char *hook; /* 0x14 */
     f32 cable_a; /* 0x18 */
     f32 cable_b; /* 0x1C */
@@ -81,7 +81,7 @@ struct SwingshotVars {
 /* Held moby of the glove of doom: launch velocity and owner. */
 struct GloveHeldVars {
     Vec4A velocity; /* 0x00 */
-    u8 pad_10[0x20];
+    u8 pad_10[32];
     s32 owner; /* 0x30 */
     s32 state; /* 0x34 */
     s16 timer; /* 0x38 */
@@ -89,11 +89,11 @@ struct GloveHeldVars {
 
 /* Ammo pickup: amount and weapon (same block as AmmoPickup_6720, which is an anonymous typedef). */
 struct AmmoCollectVars {
-    u8 pad_00[0x8];
+    u8 pad_00[8];
     s32 weapon; /* 0x08 */
-    u8 pad_0C[0x4];
+    u8 pad_0C[4];
     Vec4 velocity; /* 0x10 */
-    u8 pad_20[0x4];
+    u8 pad_20[4];
     f32 rise_speed; /* 0x24 */
 };
 
@@ -106,9 +106,9 @@ typedef union {
 } V44;
 typedef struct M44 M44;
 typedef struct {
-    char pad0[0x24];
+    char pad0[36];
     float base_scale;
-    char pad28[0x1E];
+    char pad28[30];
     short category;
 } Class44;
 typedef struct {
@@ -129,7 +129,7 @@ typedef struct {
     unsigned char mode;
 } Doom44;
 struct M44 {
-    char pad0[0x10];
+    char pad0[16];
     V44 position;
     unsigned char state;
     char pad21[3];
@@ -144,11 +144,11 @@ struct M44 {
     unsigned char anim_primary, anim_secondary;
     char pad54[4];
     float anim_speed;
-    char pad5C[0x14];
+    char pad5C[20];
     unsigned char anim_flags;
     char pad71[7];
     Doom44 *data;
-    char pad7C[0x2A];
+    char pad7C[42];
     short class_id;
 };
 typedef struct {
@@ -158,7 +158,7 @@ typedef struct {
     float f30, speed, rate, max;
 } Config44;
 typedef struct {
-    char pad0[0x1EC0];
+    char pad0[7872];
     int damage;
     float f1EC4, f1EC8, f1ECC, turn_velocity, movement_velocity;
     int f1ED8;
@@ -170,11 +170,11 @@ typedef struct {
     int f1F08;
     char pad1F0C[4];
     Config44 config;
-    char pad1F50[0x130];
+    char pad1F50[304];
     M44 *moby;
 } Hero44;
 typedef struct {
-    char pad0[0x14];
+    char pad0[20];
     unsigned char gold;
 } Order44;
 
@@ -278,7 +278,7 @@ void doom_bot_update(M44 *moby) {
                 MobyBlendAnimation(moby, 5, 0, scale_ticks(5));
         }
         if (moby->state == 13) {
-            if (!data->owner || data->owner->state == 0xFE || data->owner->state == 0xFD || moby->position.v.x < 2.0f ||
+            if (!data->owner || data->owner->state == 254 || data->owner->state == 253 || moby->position.v.x < 2.0f ||
                 moby->position.v.x > 1021.0f || moby->position.v.y < 2.0f || moby->position.v.y > 1021.0f ||
                 moby->position.v.z < 2.0f || moby->position.v.z > 1021.0f) {
                 DeleteMoby(moby);
@@ -361,7 +361,7 @@ void doom_bot_update(M44 *moby) {
         case 4:
         case 5: {
             target = data->target_moby;
-            if (target && target->state != 0xFE && target->state != 0xFD) {
+            if (target && target->state != 254 && target->state != 253) {
                 height = target->position.v.z;
                 aim = (Aim44 *)GetFlaggedPvarWord_r((struct Moby *)data->target_moby);
                 reach = speed;
@@ -404,7 +404,7 @@ void doom_bot_update(M44 *moby) {
                     clearance = 5.0f;
             }
             if (data->target_moby && data->target_moby != ((Hero44 *)g_hero)->moby &&
-                (!data->target_moby || data->target_moby->state == 0xFE || data->target_moby->state == 0xFD ||
+                (!data->target_moby || data->target_moby->state == 254 || data->target_moby->state == 253 ||
                  !data->target_moby->cls || data->target_moby->cls->category != 5 ||
                  !(data->target_moby->flags & 0x1000))) {
                 data->target_moby = 0;
@@ -564,7 +564,7 @@ void doom_bot_update(M44 *moby) {
                                                                   4, 2.0f * speed, speed, 9.0f, 1.0f, -1, 15.0f, 1, 5,
                                                                   -1, order->gold);
                 scratch[1].v.z += scale * 0.5f;
-                count = ((int (*)(void *, float, int, void *, void *))coll_sphere_mobys)(&moby->position, speed, 0x15,
+                count = ((int (*)(void *, float, int, void *, void *))coll_sphere_mobys)(&moby->position, speed, 21,
                                                                                          moby, 0);
                 scratch[3].q = moby->position.q;
                 SendRadialMessageToMobys(moby, &scratch[3], coll_sphere_moby_hits, count, 0, 0x10000, 2, 3, 3.0f, 1.0f,
@@ -680,7 +680,7 @@ void update_trespasser_pickup(void *mv) {
                 if (P->health.hp) {
                     if (vec_distance_xy(&m->pos, &P->motion) < 1.0f) {
                         if (absolute_float(m->pos.z - P->motion.pos.f[2]) < 2.0f) {
-                            grant_inventory_item(0x1A, 1);
+                            grant_inventory_item(26, 1);
                             m->state = 2;
                         }
                     }
@@ -726,17 +726,17 @@ extern struct Hero g_hero_r2 __asm__("D_0013F450");
 extern struct PadState g_controller_state_r __asm__("D_0013CA40");
 extern u32 pad0_pressed;
 extern struct {
-    u8 pad0[0x11];
+    u8 pad0[17];
     u8 unk11;
 } D_0013E620_2DD8 __asm__("D_0013E620");
 extern struct {
-    u8 pad0[0x88];
+    u8 pad0[136];
     u16 deliveries;
     u16 unk8A;
     u32 levels;
 } D_00141780_2DD8 __asm__("D_00141780");
 extern struct {
-    u8 pad0[0x18];
+    u8 pad0[24];
     s32 moby;
     u8 pad1C[4];
     Vec4 point;
@@ -753,7 +753,7 @@ extern int g_current_level_index_r __asm__("D_0015EE84") MACRO_ADDR;
 extern int coll_line_r(void *, void *, int, void *, int) __asm__("func_L00_001EFFF0");
 
 typedef struct {
-    u8 pad0[0x40];
+    u8 pad0[64];
     Vec4 grip;
     struct Moby *held;
     s32 timer54;
@@ -799,12 +799,12 @@ void mine_glove_update(struct Moby *moby) {
     if (g_hero_r2.state.current == HERO_STATE_LOOK)
         HeroEnterMoveState(HERO_STATE_LOOK_RELEASE_WAIT, 1);
     if (fast_dec_timer(&vars->timer58) && !g_hero_r2.item_use_locked) {
-        if ((g_hero_r2.item_anim_active && g_hero_r2.item_anim_frames == scale_ticks(0x11)) ||
+        if ((g_hero_r2.item_anim_active && g_hero_r2.item_anim_frames == scale_ticks(17)) ||
             ((pad0_pressed & g_hero_r2.items[0].button_mask) &&
              g_hero_r2.state.current == HERO_STATE_LOOK_RELEASE_WAIT && get_ammo(-1)) ||
             (g_hero_r2.state.current == HERO_STATE_ANIMATION_RECOVERY_WITH_JUMP_CANCEL &&
-             g_hero_r2.state_timer == scale_ticks(0x10))) {
-            allocate_hero_voice_for_entry(0x1A, 0);
+             g_hero_r2.state_timer == scale_ticks(16))) {
+            allocate_hero_voice_for_entry(26, 0);
             use_ammo(-1, 1);
             moby->state = 3;
         }
@@ -910,12 +910,12 @@ void mine_glove_update(struct Moby *moby) {
                         D_00141780_2DD8.unk8A = scale_ticks(gameplay_event_frame_count_r) / 600;
                 }
                 D_00141780_2DD8.levels = (D_00141780_2DD8.levels | (1u << g_current_level_index_r)) | 0x80000000;
-                append_unique_moby_index(vars->held, thrown_mine_list, 0x3F);
+                append_unique_moby_index(vars->held, thrown_mine_list, 63);
                 vars->held = 0;
                 vars->timer54 = scale_ticks(10);
             }
             moby->state = 4;
-            vars->timer58 = scale_ticks(0x14);
+            vars->timer58 = scale_ticks(20);
             break;
         case 4:
             if (g_hero_r2.state.current != HERO_STATE_ANIMATION_RECOVERY_WITH_JUMP_CANCEL &&
@@ -991,14 +991,14 @@ extern struct Hero g_hero_r3 __asm__("D_0013F450");
 extern s32 g_current_level_index MACRO_ADDR;
 typedef int OvlQuad_C39D0 __attribute__((mode(TI)));
 typedef struct {
-    u8 pad0[0x18];
+    u8 pad0[24];
     s32 moby; /* 0x18: passed to FUN_002141f8 (reads moby+0x34, moby+0x78); 0 when no moby was hit */
     s32 unk1C; /* 0x1C: > 0 gates copying point and the normal into the hero (shared/ui/help/00226f10.c) */
     union {
         OvlQuad_C39D0 q;
         f32 f[4];
     } point; /* 0x20: f[2] is read as the ground height */
-    u8 pad30[0x10]; /* 0x30: position after push-out (copied into hero.motion.pos) */
+    u8 pad30[16]; /* 0x30: position after push-out (copied into hero.motion.pos) */
     f32 normal_x; /* 0x40: start of the surface normal; its angle is tested against 50 degrees (0.87266463) */
     f32 normal_y; /* 0x44: FUN_001f9e90 (atan2) of normal_x, normal_y is stored in the hero */
     f32 normal_z; /* 0x48: ledge probes compare atan2(normal_z, xy length) with 20 degrees */
@@ -1009,14 +1009,14 @@ extern u8 bomb_glove_aimed_range_modifier[];
 extern void func_L00_002C3790_C39D0(Vec4 *pos, Vec4 *tgt, f32 *out, f32 speed, f32 unused,
                                     f32 range) __asm__("func_L00_002C3790");
 typedef struct {
-    u8 pad0[0x40];
+    u8 pad0[64];
     Vec4 grip;
     struct Moby *held;
     s32 timer;
     s32 delay;
 } CarrierVars;
 typedef struct {
-    u8 pad0[0x50];
+    u8 pad0[80];
     u16 deliveries; /* D_001416D0: saturates at 0xFFFF */
     u16 unkA2;
     u32 levels;
@@ -1073,12 +1073,12 @@ void bomb_glove_update(struct Moby *moby) {
     if (g_hero_r3.state.current == HERO_STATE_LOOK)
         HeroEnterMoveState(HERO_STATE_LOOK_RELEASE_WAIT, 1);
     if (fast_dec_timer(&vars->timer) && !g_hero_r3.item_use_locked) {
-        if ((g_hero_r3.item_anim_active && g_hero_r3.item_anim_frames == scale_ticks(0x11)) ||
+        if ((g_hero_r3.item_anim_active && g_hero_r3.item_anim_frames == scale_ticks(17)) ||
             ((pad0_pressed & g_hero_r3.items[0].button_mask) &&
              g_hero_r3.state.current == HERO_STATE_LOOK_RELEASE_WAIT && get_ammo(-1)) ||
             (g_hero_r3.state.current == HERO_STATE_ANIMATION_RECOVERY_WITH_JUMP_CANCEL &&
-             g_hero_r3.state_timer == scale_ticks(0x10))) {
-            allocate_hero_voice_for_entry(0x1A, 0);
+             g_hero_r3.state_timer == scale_ticks(16))) {
+            allocate_hero_voice_for_entry(26, 0);
             use_ammo(-1, 1);
             moby->state = 3;
         }
@@ -1217,7 +1217,7 @@ void bomb_glove_update(struct Moby *moby) {
                 item_usage.levels = (item_usage.levels | (1u << g_current_level_index)) | 0x80000000;
                 vars->held = 0;
                 moby->state = 4;
-                vars->timer = scale_ticks(0x14);
+                vars->timer = scale_ticks(20);
             }
             break;
         case 4:
@@ -1251,7 +1251,7 @@ typedef struct {
 } Quad;
 
 typedef struct {
-    u8 pad_00[0x20];
+    u8 pad_00[32];
     Vec4 pos; /* 0x20 */
     f32 f20; /* 0x30 */
     f32 f24; /* 0x34 */
@@ -1295,7 +1295,7 @@ void draw_moby_oscillating_textured_quads(char *m) {
         quad.c[1] = 0x80808080;
         quad.c[2] = 0x80808080;
         quad.c[3] = 0x80808080;
-        quad.q1 = GetEffectTex((i & 1) ? 0x12 : 0x11);
+        quad.q1 = GetEffectTex((i & 1) ? 18 : 17);
         quad.q2 = 0xFF9000000260L;
         quad.q3 = 0x8000000048L;
         quad.q0 = 0;
@@ -1371,10 +1371,10 @@ u8 *spawn_decoy(s32 value, u128_C48C8 *position, u128_C48C8 *other_position) {
     s32 current_value;
     f32 speed;
 
-    m = func_0020D348_C48C8(flags[0x19] ? 0x76c : 0xcb);
+    m = func_0020D348_C48C8(flags[0x19] ? 1900 : 203);
     if (m != 0) {
-        ((Moby *)m)->update_dist = 0xff;
-        *(u16 *)&((Moby *)m)->draw_dist = 0xff;
+        ((Moby *)m)->update_dist = 255;
+        *(u16 *)&((Moby *)m)->draw_dist = 255;
         ((Moby *)m)->visible = 1;
         data = ((u8 *)((Moby *)m)->pvars);
         ((Moby *)m)->state = 0;
@@ -1418,10 +1418,10 @@ u8 *spawn_decoy(s32 value, u128_C48C8 *position, u128_C48C8 *other_position) {
         *(u16 *)data = 0;
         data[8] = 0;
         data[9] = 0;
-        data[7] = 0x80;
+        data[7] = 128;
         *(u16 *)(data + 0x0c) = 4;
-        *(u16 *)(data + 0x0e) = 0xf;
-        append_unique_moby_index(m, decoy_list_r, 0x1f);
+        *(u16 *)(data + 0x0e) = 15;
+        append_unique_moby_index(m, decoy_list_r, 31);
         if (g_hero_r4.unk20A5 != 0 || g_hero_r4.unk20AF != 0)
             ((Moby *)m)->flags |= 0x41;
     }
@@ -1437,11 +1437,11 @@ extern struct {
     float vector[4];
 } D_L00_00173F40_v __asm__("D_L00_00173F40");
 typedef struct {
-    u8 pad_00[0x10];
+    u8 pad_00[16];
     Vec4 vel; /* 0x10: velocity the moby is released with */
-    u8 pad_20[0x24];
+    u8 pad_20[36];
     s16 timer; /* 0x44: frames, scale_ticks(30) */
-    u8 pad_46[0x6];
+    u8 pad_46[6];
     f32 target_rot_x; /* 0x4C: pitch the moby turns toward */
     f32 target_rot_y; /* 0x50: yaw the moby turns toward */
 } ReleaseVars;
@@ -1504,7 +1504,7 @@ typedef int OvlQuad __attribute__((mode(TI)));
 
 extern f32 g_frame_time MACRO_ADDR;
 typedef struct {
-    u8 pad_00[0x10];
+    u8 pad_00[16];
     Vec4 vel; /* 0x10: velocity per step */
     Vec4 landing; /* 0x20: predicted landing point */
     Vec4 normal; /* 0x30: surface normal there */
@@ -1534,7 +1534,7 @@ s32 predict_thrown_moby_landing(ThrowVars *v, struct Moby *m, s32 mode) {
     s32 found = 0;
     s32 i;
 
-    if (g_hero_r4.state.current == 0x72)
+    if (g_hero_r4.state.current == 114)
         return 0;
     if (cinematic_mode != 0)
         return 0;
@@ -1639,7 +1639,7 @@ extern float g_frame_scale_sq MACRO_ADDR;
 extern short g_frame_time_sq_s __asm__("D_0015EE70");
 
 typedef struct {
-    u8 pad_00[0x60];
+    u8 pad_00[96];
     f32 f60; /* 0x60 spring state of the horizontal error */
     f32 f64; /* 0x64 vertical velocity */
     s32 i68; /* 0x68 armed flag */
@@ -1740,7 +1740,7 @@ void decoy_update(Moby *moby) {
         return;
     }
     {
-        if (((char *)g_hero_r4.items[0].moby == 0 || *(short *)((char *)g_hero_r4.items[0].moby + 0xA6) != 0x232) &&
+        if (((char *)g_hero_r4.items[0].moby == 0 || *(short *)((char *)g_hero_r4.items[0].moby + 0xA6) != 562) &&
             moby->state == 1) {
             moby_index_list_remove(moby, decoy_list);
             DeleteMoby(moby);
@@ -1759,7 +1759,7 @@ void decoy_update(Moby *moby) {
         moby->flags = moby->flags | 0x41;
     else
         moby->flags = moby->flags & 0xFFBE;
-    if (*(short *)(vars->target + 0xA6) == 0x232 && vars->flag == 0 && FastVecLength(vars->vel_xy) > 0.0f) {
+    if (*(short *)(vars->target + 0xA6) == 562 && vars->flag == 0 && FastVecLength(vars->vel_xy) > 0.0f) {
         ground = (char *)g_hero_r4.ground_moby;
         if (ground == 0 || get_moby_pvars_link(ground) == 0) {
             predict_thrown_moby_landing(((char *)vars), (char *)moby, 1);
@@ -1780,7 +1780,7 @@ void decoy_update(Moby *moby) {
             {
                 char *t = vars->target;
                 if (t != 0 && (*(unsigned char *)(t + 0x20) & 0xF0) != 0xF0 &&
-                    (t = (char *)g_hero_r4.items[0].moby) != 0 && *(short *)(t + 0xA6) == 0x232)
+                    (t = (char *)g_hero_r4.items[0].moby) != 0 && *(short *)(t + 0xA6) == 562)
                     return;
             }
             moby_index_list_remove(moby, decoy_list);
@@ -1795,7 +1795,7 @@ void decoy_update(Moby *moby) {
                 ids = (short *)decoy_list + i;
                 target = (char *)moby_array_start + *ids * 0x100;
                 if (target != ((char *)moby) && *(unsigned char *)(target + 0x20) > 1 && target != 0 &&
-                    *(unsigned char *)(target + 0x20) != 0xFE && *(unsigned char *)(target + 0x20) != 0xFD) {
+                    *(unsigned char *)(target + 0x20) != 254 && *(unsigned char *)(target + 0x20) != 253) {
                     FastVecSub(wv, &moby->pos, target + 0x10);
                     wv[2] = 0.0f;
                     {
@@ -1921,7 +1921,7 @@ void decoy_update(Moby *moby) {
                         }
                         Moby_PlaySound(0, 0, moby);
                         fx = *(float *)(found + 0x2C);
-                        vars->flash = 0xFA;
+                        vars->flash = 250;
                         vars->health = vars->health - fx;
                         RerollEffectCounter(moby, ((char *)vars));
                         if (vars->health < 0.0f) {
@@ -1950,7 +1950,7 @@ void decoy_update(Moby *moby) {
                 }
             }
         skip:
-            moby->hit_slot = 0xFF;
+            moby->hit_slot = 255;
             StepColorFade(moby, ((char *)vars));
             if ((moby->anim_flags & 2) != 0) {
                 if (moby->prev_seq != 2)
@@ -2025,7 +2025,7 @@ void decoy_update(Moby *moby) {
     }
 }
 typedef struct Rec {
-    char pad[0x3A];
+    char pad[58];
     short cnt;
     char pad2[0x4C - 0x3C];
 } Rec;
@@ -2042,8 +2042,8 @@ char *spawn_on_path(void *pos, int idx, int a2, int a3) {
             m = (Moby *)CreateMoby(e->cnt);
     }
     if (m != 0) {
-        m->update_dist = 0xFF;
-        m->draw_dist = 0xFF;
+        m->update_dist = 255;
+        m->draw_dist = 255;
         d = ((int *)m->pvars);
         m->visible = 1;
         m->state = 1;
@@ -2056,7 +2056,7 @@ char *spawn_on_path(void *pos, int idx, int a2, int a3) {
         }
         d[2] = idx;
         *(float *)(d + 3) = (float)a3;
-        d[8] = scale_ticks(0x10);
+        d[8] = scale_ticks(16);
         *(float *)(d + 10) = m->pos.z;
         moby_build_matrix(m);
         copy_hero_moby_field_38(m);
@@ -2070,10 +2070,10 @@ typedef struct {
     float w;
 } __attribute__((aligned(16))) FxVec;
 typedef struct {
-    char pad[0x34];
+    char pad[52];
     short sound_multiple;
     short sound_single;
-    char pad2[0x14];
+    char pad2[20];
 } FxAmmoRecord;
 
 extern char item_defs_r[] __asm__("D_L00_00179BC0");
@@ -2209,13 +2209,13 @@ void devestator_ammo_update(Moby *m) {
                 p->rise_speed = g_frame_time * 8.0f;
                 random = subtract_integer_with_clamp(elapsed);
                 if (scale_ticks(10) < random) {
-                    Sound_PlayClassSound(0, 0, (int)m, 0xD5);
+                    Sound_PlayClassSound(0, 0, (int)m, 213);
                     ammo_pickup_sound_frame = level_frame_counter;
                 }
                 return;
             }
         pickup_failed:
-            if (m->alpha < 0xFF)
+            if (m->alpha < 255)
                 ++m->alpha;
             if (jet_distance(m, ((Hero *)g_hero)->moby) <= -0.2f) {
                 m->state = 3;
@@ -2303,10 +2303,10 @@ void devestator_ammo_update(Moby *m) {
 LINKER_REMNANT("asm/overlays", func_L00_002C6F40);
 
 typedef struct {
-    char pad[0x34];
+    char pad[52];
     short a;
     short b;
-    char pad2[0x14];
+    char pad2[20];
 } Rec_2C6F48;
 
 extern Rec_2C6F48 item_defs_r2[] __asm__("D_L00_00179BC0");
@@ -2327,9 +2327,9 @@ int try_collect_ammo_pickup(char *m) {
     if (a >= b)
         goto fail;
     if (b - a == 1)
-        r = ((Rec_2C6F48 *)((char *)item_defs_r2 + p->weapon * 0x4C))->b;
+        r = ((Rec_2C6F48 *)((char *)item_defs_r2 + p->weapon * 76))->b;
     else
-        r = ((Rec_2C6F48 *)((char *)item_defs_r2 + p->weapon * 0x4C))->a;
+        r = ((Rec_2C6F48 *)((char *)item_defs_r2 + p->weapon * 76))->a;
     queue_formatted_dialogue_message(r, b - a, -1);
     if (f < (float)*(int *)((char *)p)) {
         *(int *)(level_render_state_base + 0xA2 + p->weapon * 4) += *(int *)(weapon_ammo_counts + p->weapon * 4) - a;
@@ -2341,7 +2341,7 @@ int try_collect_ammo_pickup(char *m) {
         {
             int r = subtract_integer_with_clamp(d);
             if (scale_ticks(10) < r) {
-                Sound_PlayClassSound(0, 0, (int)m, 0xD5);
+                Sound_PlayClassSound(0, 0, (int)m, 213);
                 ammo_pickup_sound_frame = level_frame_counter;
             }
         }
@@ -2364,7 +2364,7 @@ void draw_swingshot_cable(char *m) {
     d = (struct SwingshotVars *)((Moby *)m)->pvars;
     if (((char *)d) == 0)
         return;
-    quad.q1 = GetEffectTex(0xF);
+    quad.q1 = GetEffectTex(15);
     quad.c[3] = 0x80808080;
     quad.c[2] = 0x80808080;
     quad.c[1] = 0x80808080;
@@ -2441,7 +2441,7 @@ typedef struct HookData {
     float speed;
 } HookData;
 typedef struct Data_2C74B8 {
-    char pad0[0x14];
+    char pad0[20];
     Moby *hook;
     float spin;
     float scale;
@@ -2489,13 +2489,12 @@ void swingshot_update(Moby *m) {
     if ((((Hero *)g_hero_r5)->state.current == HERO_STATE_LOOK ||
          ((Hero *)g_hero_r5)->state.current == HERO_STATE_LOOK_RELEASE_WAIT) &&
         ((Hero *)g_hero_r5)->state_timer >= 2) {
-        EffectQueue_Add((int)m, 0xFF0000FF, 1.0f, 0, 0x24, 0.0f, -1, 90.0f, 4);
+        EffectQueue_Add((int)m, 0xFF0000FF, 1.0f, 0, 36, 0.0f, -1, 90.0f, 4);
         if (((Hero *)g_hero_r5)->grapple_target_in_sight && ((Hero *)g_hero_r5)->grapple_target)
-            EffectQueue_Add((int)m, 0xFF00FF00, 0.5f, &((Hero *)g_hero_r5)->grapple_target->pos, 0x24, 0.0f, -1, 90.0f,
+            EffectQueue_Add((int)m, 0xFF00FF00, 0.5f, &((Hero *)g_hero_r5)->grapple_target->pos, 36, 0.0f, -1, 90.0f,
                             4);
         else if (((Hero *)g_hero_r5)->swing_target)
-            EffectQueue_Add((int)m, 0xFF00FF00, 0.5f, &((Hero *)g_hero_r5)->swing_target->pos, 0x24, 0.0f, -1, 90.0f,
-                            4);
+            EffectQueue_Add((int)m, 0xFF00FF00, 0.5f, &((Hero *)g_hero_r5)->swing_target->pos, 36, 0.0f, -1, 90.0f, 4);
     }
     switch (m->state) {
         case 0:
@@ -2745,15 +2744,15 @@ extern void MobyBlendAnimation_r2(unsigned char *, int, int, int) __asm__("func_
 extern void moby_build_matrix_r(unsigned char *) __asm__("func_L00_00251E30");
 /* Spawns the type-0xD1 moby for an owner: links the owner and a float into its data, copies three quadwords of the owner's transform and finalizes it. Adapted from Lombyte's project (GPL-3.0) for PAL: overlays/shared/unclassified_002bffa8.c, FUN_L00_002c6f88. */
 unsigned char *spawn_swingshot_hook(unsigned char *src, float f) {
-    unsigned char *m = CreateMoby_r(0xd1);
+    unsigned char *m = CreateMoby_r(209);
     if (m) {
         char *q = ((char *)((Moby *)m)->pvars);
         *(float *)(q + 4) = f;
         *(unsigned char **)q = src;
-        ((Moby *)m)->update_dist = 0xff;
-        ((Moby *)m)->draw_dist = 0xff;
+        ((Moby *)m)->update_dist = 255;
+        ((Moby *)m)->draw_dist = 255;
         ((Moby *)m)->visible = 1;
-        set_moby_color(m, 0x80, 0x80, 0x80);
+        set_moby_color(m, 128, 128, 128);
         Moby_GetJointWorldPos_r2(src, 0, m + 0x10);
         *(u128_pt *)(m + 0xc0) = *(u128_pt *)(src + 0xc0);
         *(u128_pt *)(m + 0xd0) = *(u128_pt *)(src + 0xd0);
@@ -2779,8 +2778,8 @@ void swingshot_hook_update(unsigned char *m) {
     if (p == 0)
         return;
     o = *(unsigned char **)p;
-    if (o == 0 || ((Moby *)o)->oclass != MOBY_CLASS_SWINGSHOT || ((Moby *)o)->state == 0xFE ||
-        ((Moby *)o)->state == 0xFD || *(unsigned char **)(((unsigned char *)((Moby *)o)->pvars) + 0x14) != m) {
+    if (o == 0 || ((Moby *)o)->oclass != MOBY_CLASS_SWINGSHOT || ((Moby *)o)->state == 254 ||
+        ((Moby *)o)->state == 253 || *(unsigned char **)(((unsigned char *)((Moby *)o)->pvars) + 0x14) != m) {
         DeleteMoby(m);
         return;
     }
@@ -2906,7 +2905,7 @@ void compute_glove_of_doom_launch_velocity(float *pos, float *tgt, float *out, f
 }
 
 typedef struct Hit_2C88A8 {
-    char pad0[0x18];
+    char pad0[24];
     void *moby;
     int pad1C;
     float point[4];
@@ -3014,14 +3013,14 @@ void compute_glove_of_doom_throw_velocity(int a0, Moby *m, float *a2) {
 typedef int u128_2C8DB8 __attribute__((mode(TI)));
 /* Vars of the carrier moby that picks up and holds another moby. */
 typedef struct {
-    u8 pad0[0x40];
+    u8 pad0[64];
     Vec4 grip;
     struct Moby *held;
     s32 timer;
 } CarrierVars_2C8DB8;
 /* Counters kept at help_stats_base + 0x65 for the carrier's deliveries. */
 typedef struct {
-    u8 pad0[0xA0];
+    u8 pad0[160];
     u16 deliveries;
     u16 unkA2;
     u32 levels;
@@ -3070,12 +3069,12 @@ void glove_of_doom_update(struct Moby *moby) {
         HeroEnterMoveState(HERO_STATE_LOOK_RELEASE_WAIT, 1);
     }
     if (fast_dec_timer_r(&vars->timer) && !((Hero *)g_hero_r5)->item_use_locked) {
-        if ((((Hero *)g_hero_r5)->item_anim_active && ((Hero *)g_hero_r5)->item_anim_frames == scale_ticks(0x11)) ||
+        if ((((Hero *)g_hero_r5)->item_anim_active && ((Hero *)g_hero_r5)->item_anim_frames == scale_ticks(17)) ||
             ((pad0_pressed_r & ((Hero *)g_hero_r5)->items[0].button_mask) &&
              ((Hero *)g_hero_r5)->state.current == HERO_STATE_LOOK_RELEASE_WAIT && get_ammo(-1)) ||
             (((Hero *)g_hero_r5)->state.current == HERO_STATE_ANIMATION_RECOVERY_WITH_JUMP_CANCEL &&
-             ((Hero *)g_hero_r5)->state_timer == scale_ticks(0x10))) {
-            allocate_hero_voice_for_entry(0x1A, 0);
+             ((Hero *)g_hero_r5)->state_timer == scale_ticks(16))) {
+            allocate_hero_voice_for_entry(26, 0);
             use_ammo(-1, 1);
             moby->state = 3;
         }
@@ -3117,7 +3116,7 @@ void glove_of_doom_update(struct Moby *moby) {
                 Moby_PlaySound_r2(0, 0, moby);
             }
             moby->state = 4;
-            vars->timer = scale_ticks(0x14);
+            vars->timer = scale_ticks(20);
             break;
         case 4:
             if (((Hero *)g_hero_r5)->state.current != HERO_STATE_ANIMATION_RECOVERY_WITH_JUMP_CANCEL &&
@@ -3182,15 +3181,15 @@ extern int glove_of_doom_ring_index SDATA(glove_of_doom_ring_index);
 
 // Spawns a Bomb moby at a position, registers it in a 20-entry ring.
 char *spawn_glove_of_doom_held_moby(int a0, char *pos, char *vec) {
-    char *m = CreateMoby_m(0xE6);
+    char *m = CreateMoby_m(230);
     struct GloveHeldVars *d;
     struct Hero *g;
     char *old;
 
     if (m != 0) {
         d = (struct GloveHeldVars *)((Moby *)m)->pvars;
-        ((Moby *)m)->update_dist = 0xFF;
-        ((Moby *)m)->draw_dist = 0xFF;
+        ((Moby *)m)->update_dist = 255;
+        ((Moby *)m)->draw_dist = 255;
         ((struct Moby *)m)->visible = 1;
         ((struct Moby *)m)->state = 0;
         qcopy(&((struct Moby *)m)->pos, pos);
@@ -3205,8 +3204,7 @@ char *spawn_glove_of_doom_held_moby(int a0, char *pos, char *vec) {
         }
         old = (char *)glove_of_doom_ring[glove_of_doom_ring_index];
         if (old != 0) {
-            if (*(short *)(old + 0xA6) == 0xE6 && (unsigned char)old[0x20] != 0xFE &&
-                (unsigned char)old[0x20] != 0xFD) {
+            if (*(short *)(old + 0xA6) == 230 && (unsigned char)old[0x20] != 254 && (unsigned char)old[0x20] != 253) {
                 old[0x20] = 4;
             }
         }

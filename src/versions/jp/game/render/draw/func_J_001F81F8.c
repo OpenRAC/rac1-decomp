@@ -33,7 +33,7 @@ void func_J_001F81F8(void *win_p, long a1, void *text_p, int len, long a4, unsig
             brk = i;
             {
                 while (width < W) {
-                    if (text[i] == 0x20 || text[i] < 0x10)
+                    if (text[i] == 32 || text[i] < 16)
                         brk = i;
                     if (*(int *)&font_color_codes_enabled != 0 && (unsigned char)(text[i] - 8) < 8)
                         colr = text[i] - 8;
@@ -49,7 +49,7 @@ void func_J_001F81F8(void *win_p, long a1, void *text_p, int len, long a4, unsig
             if ((short)brk == start[line])
                 endi[line] = i;
             i = endi[line];
-            if (text[i] == 0x20 || text[i] < 0x10)
+            if (text[i] == 32 || text[i] < 16)
                 endi[line] = endi[line] - 1;
             line++;
             if (text[i] == 0) {

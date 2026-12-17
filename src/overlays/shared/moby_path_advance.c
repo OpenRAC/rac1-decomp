@@ -13,7 +13,7 @@ struct GifEntry;
 struct AnimSeq;
 typedef struct {
     s32 count;
-    u8 pad4[0xC];
+    u8 pad4[12];
     Vec4 point[1];
 } PathPoints;
 

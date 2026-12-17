@@ -12,7 +12,7 @@ void start_memory_card_save(int arg0, int arg1) {
         b->err_latch = arg0;
         if (b->state < 0) {
             b->sub = 0;
-            b->state = 0x13;
+            b->state = 19;
         }
     }
 }

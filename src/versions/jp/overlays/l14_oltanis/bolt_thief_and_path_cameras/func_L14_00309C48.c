@@ -13,7 +13,7 @@ void SkillPointUpdate(unsigned char *moby) {
     }
     switch (moby[0x20]) {
         case 0:
-            moby[0x30] = 0xFF;
+            moby[0x30] = 255;
             moby[0x20] = 1;
             break;
         case 1:

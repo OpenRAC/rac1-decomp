@@ -148,7 +148,7 @@ void blend_hero_slot3_mapped_animation_pair(int id, int arg, float t) {
     seq = scale_ticks(7);
     blk3 = (struct Hero *)g_hero;
     if (blk3->state.prev == HERO_STATE_PACK_GLIDE && hero_slot_item_id(3) == 2) {
-        seq = scale_ticks(0x13);
+        seq = scale_ticks(19);
     }
     if (*(unsigned char *)(a + 0x53) != 1) {
         MobyBlendAnimation(a, 1, 0, seq);
@@ -285,21 +285,21 @@ void sync_hero_mapped_moby_animation_speed(void) {
     }
 }
 typedef struct {
-    char pad0[0x10];
+    char pad0[16];
     unsigned char count;
-    char pad11[0xB];
+    char pad11[11];
     int ids[1];
 } AnimBank;
 
 typedef struct {
-    char pad0[0x48];
+    char pad0[72];
     AnimBank *banks[1];
 } AnimModel;
 
 typedef struct {
-    char pad0[0x24];
+    char pad0[36];
     AnimModel *model;
-    char pad28[0x28];
+    char pad28[40];
     unsigned char seq[2];
     unsigned char bank[2];
     float f54;
@@ -353,10 +353,10 @@ void set_hero_animation(int a0, int a1, float t) {
         *(int *)(obj + 0x54) = 0;
     }
     if (draw_map51[1] != 0) {
-        if (a0 == 0x31) {
-            a0 = 0x32;
-        } else if (a0 == 0x32) {
-            a0 = 0x31;
+        if (a0 == 49) {
+            a0 = 50;
+        } else if (a0 == 50) {
+            a0 = 49;
         }
     }
     slot = SlotTable_Insert(obj);
@@ -365,11 +365,11 @@ void set_hero_animation(int a0, int a1, float t) {
         flush_cache(0);
         e = hero_anim_slot_positions + slot * 16;
         qcopy(e, obj);
-        if (*(unsigned char *)(obj + 0x52) != 0xFF) {
+        if (*(unsigned char *)(obj + 0x52) != 255) {
             *(unsigned char *)(obj + 0xA5) = *(unsigned char *)(obj + 0x52);
         }
         qcopy(e, obj + 0xF0);
-        *(unsigned char *)(obj + 0x52) = 0xFF;
+        *(unsigned char *)(obj + 0x52) = 255;
         *(unsigned char *)(obj + 0x50) = slot;
     }
     *(unsigned char *)(obj + 0x51) = a1;
@@ -455,7 +455,7 @@ void hero_set_attack_ticks(int id) {
 #include "structs/voice.h"
 extern char voice_pool[];
 typedef struct {
-    u8 pad0[0x10];
+    u8 pad0[16];
     u8 frame_count; /* 0x10 */
     u8 unk11;
     u8 trigger_count; /* 0x12 */
@@ -549,15 +549,15 @@ void advance_hero_animation(void) {
             }
         }
     }
-    if (m->sound_slot != 0xFF) {
-        VoicePoolRow *v = (VoicePoolRow *)(voice_pool + m->sound_slot * 0x70);
+    if (m->sound_slot != 255) {
+        VoicePoolRow *v = (VoicePoolRow *)(voice_pool + m->sound_slot * 112);
         if (v->owner != m) {
-            m->sound_slot = 0xFF;
+            m->sound_slot = 255;
         } else if (v->linked_index != m->unk7C) {
             Sound_StopSlot(m->sound_slot);
-            m->sound_slot = 0xFF;
+            m->sound_slot = 255;
         }
-    } else if (m->unk7C != 0xFF && cinematic_mode != 2 && cinematic_mode != 6) {
+    } else if (m->unk7C != 255 && cinematic_mode != 2 && cinematic_mode != 6) {
         m->sound_slot = Moby_PlaySound(m->unk7C, 4, m);
     }
     sync_hero_slot3_animation_speed();
@@ -663,7 +663,7 @@ f32 predict_hero_trajectory_intercept_time(f32 a, f32 b, f32 c) {
 typedef struct {
     char *a;
     char *b;
-    char pad8[0x48];
+    char pad8[72];
 } ObjPair;
 
 /* Sets bit 0 of the flags (0x34) of every object the block at g_hero
@@ -861,7 +861,7 @@ int resolve_hero_gravity_mode(void) {
     int state = base->state.current;
     int r = base->unk308;
 
-    if (state == 0x3F || state == 0x71 || state == 0x70 ||
+    if (state == 63 || state == 113 || state == 112 ||
         (base->on_magnet_ground != 0 && gHaveMagneboots != 0 && state == 0 && base->air_frames.s < scale_ticks(4))) {
         r = 1;
     }
@@ -887,7 +887,7 @@ void add_hero_gravity_offset(float *dst, float *src, float h) {
             FastVecAdd(dst, src, d);
             break;
         case 2:
-            if (base->state.current == 0x3E && base->air_frames.s == 0) {
+            if (base->state.current == 62 && base->air_frames.s == 0) {
                 vec_scale_to_length(d, &base->ground_normal, -h);
             } else {
                 vec_scale_to_length(d, g_hero + 0x290, h);
@@ -1220,7 +1220,7 @@ void request_hero_target_pose(float *pos, int arg, float t) {
     state = base->state.current;
     base->unk1650 = arg;
     base->target_pose.f[3] = t;
-    if (state < 0x65 || state > 0x67) {
+    if (state < 101 || state > 103) {
         HeroEnterMoveState(HERO_STATE_APPROACH_TARGET_POSE, 1);
     }
 }
@@ -1242,7 +1242,7 @@ int shared_return_two(void) {
 }
 
 typedef struct {
-    char p0[0x3C];
+    char p0[60];
     int i3C;
 } Plat;
 extern void scale_ticks_r2(int) __asm__("func_001F9850");
@@ -1539,7 +1539,7 @@ void HeroAttachManipulators(char *obj) {
     }
     s0 = hero_scale_manipulator;
     if (*(unsigned char *)(s0 + 1) == 0) {
-        AttachManipulator(obj, 0x18, s0);
+        AttachManipulator(obj, 24, s0);
         *(float *)(s0 + 0x20) = f20;
         *(float *)(s0 + 0x24) = f20;
         *(float *)(s0 + 0x28) = f20;
@@ -1552,7 +1552,7 @@ void HeroAttachManipulators(char *obj) {
             struct Moby *m = (struct Moby *)(((char **)(cutscene_state + 0x178))[i]);
             if (m != 0) {
                 int h = m->oclass;
-                if (h == 0x1B1 || h == 0x50A || h == 0x509) {
+                if (h == 433 || h == 1290 || h == 1289) {
                     m->scale = *(float *)(*(char **)&m->pclass + 0x24) * f20;
                 }
             }
@@ -1565,8 +1565,8 @@ void HeroAttachManipulators(char *obj) {
     if (g_current_level_index == LEVEL_VELDIN1) {
         b = cutscene_state;
         if (*(int *)(b + 0x30) == 0) {
-            if (*(int *)(b + 0x34) >= scale_ticks(0x343)) {
-                if (*(int *)(b + 0x34) <= scale_ticks(0x438)) {
+            if (*(int *)(b + 0x34) >= scale_ticks(835)) {
+                if (*(int *)(b + 0x34) <= scale_ticks(1080)) {
                     c1 = 0x806EAAFA;
                     c0 = 0x80326E5A;
                     q->glow_phase = FastAddRots(q->glow_phase, g_frame_time * 5.9341192245f);
@@ -1596,7 +1596,7 @@ void configure_moby_from_source_bone4(int id, char *moby) {
     qcopy(moby + 0x10, &m[12]);
     copy_matrix3x4(moby + 0xC0, m);
     refresh_moby_spatial_bounds_from_basis(moby);
-    if (*(short *)(moby + 0xA6) == 0x1B1) {
+    if (*(short *)(moby + 0xA6) == 433) {
         pack_pose(source_bone4_joints_class1b1, source_bone4_pose_buffer, *(void **)(moby + 0x24), 6, id);
     } else {
         pack_pose(source_bone4_joints_default, source_bone4_pose_buffer, *(void **)(moby + 0x24), 0, id);

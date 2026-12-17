@@ -2,7 +2,7 @@ void process_hero_ground_material_effects(void) {
     struct Hero *g = &g_hero;
     int keep = g->ground_sound_class;
     int st = g->ground_type;
-    FastMemZero16(&g->ground_type, 0x10);
+    FastMemZero16(&g->ground_type, 16);
     g->ground_sound_class = keep;
     g->ground_type = -1;
     g->wading = 0;
@@ -14,7 +14,7 @@ void process_hero_ground_material_effects(void) {
             g->on_magnet_ground = 1;
             if (g->vehicle_mode == 0) {
                 char *p = *(char **)&g->items[1].moby;
-                if (p != 0 && *(short *)(p + 0xA6) == 0xAD) {
+                if (p != 0 && *(short *)(p + 0xA6) == 173) {
                     g->unk308 = 1;
                 }
             }
@@ -28,14 +28,14 @@ void process_hero_ground_material_effects(void) {
         struct Hero *q = &g_hero;
         if (q->state.current != HERO_STATE_HEIGHT_OR_TIMEOUT_RESPAWN_WAIT) {
             if (coll_sphere(q->capsule_radius + 0.03f, &q->motion.body_center, 2, 0) != 0) {
-                if (CollType() == 0xB) {
+                if (CollType() == 11) {
                     HeroL02_SetMoveState(HERO_STATE_HEIGHT_OR_TIMEOUT_RESPAWN_WAIT, 1);
                     return;
                 }
             }
         }
     }
-    if (st == 0xB) {
+    if (st == 11) {
         struct Hero *q = &g_hero;
         q->selector_11 = 1;
     }
@@ -43,7 +43,7 @@ void process_hero_ground_material_effects(void) {
         struct Hero *q = &g_hero;
         q->on_magnet_ground = 1;
     }
-    if (st == 0xD) {
+    if (st == 13) {
         struct Hero *q = &g_hero;
         q->selector_13 = 1;
     }
@@ -55,7 +55,7 @@ void process_hero_ground_material_effects(void) {
         struct Hero *q = &g_hero;
         q->unk12EE = 1;
     }
-    if (st == 0xC) {
+    if (st == 12) {
         struct Hero *q = &g_hero;
         q->on_slip_ground = 1;
     }

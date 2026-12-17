@@ -120,8 +120,8 @@ typedef struct {
     int n1;
     char *dst0;
     char *dst1;
-    char buf0[0x40];
-    char buf1[0x40];
+    char buf0[64];
+    char buf1[64];
 } CdRecv;
 
 void cd_read_end_callback(int arg0) {
@@ -252,7 +252,7 @@ int cd_install_poweroff_handler(void) {
 LINKER_REMNANT("asm/remnants/core_text", func_00120D18);
 
 typedef struct {
-    char pad[0x24];
+    char pad[36];
     void *serve;
 } SifRpcClientData;
 

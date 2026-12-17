@@ -19,14 +19,14 @@
 
 // Copies the frame buffer out in 0x4000-sized strips.
 void transfer_draw_buffer_chunks(int a, int b, int n) {
-    char buf[0x70];
+    char buf[112];
     int i;
     n = (n + 0x3FFF) & -0x4000;
     for (i = 0; n > 0; n -= 0x4000) {
         int t = b + i;
         t <<= 8;
         t >>= 16;
-        sceGsSetDefStoreImage(buf, t, 1, 0, 0, 0, 0x40, 0x40);
+        sceGsSetDefStoreImage(buf, t, 1, 0, 0, 0, 64, 64);
         flush_cache(0);
         sceGsExecStoreImage(buf, a + i);
         i += 0x4000;
@@ -47,7 +47,7 @@ void append_draw_buffer_upload_packets(int a, int b, int n) {
         dma_packet_cursor[2] = 0;
         dma_packet_cursor[3] = 0x50000006;
         k -= 0x4000;
-        sceGsSetDefLoadImage(dma_packet_cursor = dma_packet_cursor + 4, (b + i) >> 8, 1, 0, 0, 0, 0x40, 0x40);
+        sceGsSetDefLoadImage(dma_packet_cursor = dma_packet_cursor + 4, (b + i) >> 8, 1, 0, 0, 0, 64, 64);
         p = dma_packet_cursor;
         dma_packet_cursor = p + 0x18;
         p[0x18] = 0x30000400;
@@ -100,7 +100,7 @@ int walker_gait_mask(struct WalkAnim *anim, float v) {
 void reset_walker_gait_helpers(char *a) {
     int i;
     for (i = 0; i < 2; i++) {
-        char *p = a + i * 0xB0;
+        char *p = a + i * 176;
         if (((unsigned char *)p)[0x161] != 0)
             build_axis_rotation_quaternion(p + 0x170, 2, 0.0f);
         if (((unsigned char *)p)[0x121] != 0)
@@ -131,7 +131,7 @@ float compute_walker_time_to_landing(char *a, char *b) {
     return res;
 }
 typedef struct WalkSeqClass {
-    char pad00[0x48];
+    char pad00[72];
     char *seqs[1]; /* 0x48 */
 } WalkSeqClass;
 
@@ -142,7 +142,7 @@ typedef struct WalkAnim {
     float f0C;
     float f10;
     int i14;
-    char pad18[0x20];
+    char pad18[32];
     float f38;
     float f3C;
     float f40;
@@ -152,14 +152,14 @@ typedef struct WalkAnim {
 } WalkAnim;
 
 typedef struct WalkData {
-    char pad00[0x10];
+    char pad00[16];
     float m10[8]; /* 0x10 */
     float m30[8]; /* 0x30 */
-    char pad50[0x10];
+    char pad50[16];
     float v60[3]; /* 0x60 */
     float f6C;
     WalkAnim *anim[13]; /* 0x70 */
-    char padA4[0xC];
+    char padA4[12];
     unsigned char bB0;
     unsigned char bB1;
     unsigned char bB2;
@@ -171,7 +171,7 @@ typedef struct WalkData {
     float fB8;
     float fBC;
     float fC0;
-    char padC4[0x14];
+    char padC4[20];
     float fD8;
     float fDC;
     float fE0;
@@ -206,7 +206,7 @@ void walker_update_gait(Moby *m, WalkData *d, int flags, float speed, float ang,
                     MobyBlendAnimation(m, a->id, f, 10);
                     reset_walker_gait_helpers((char *)d);
                 }
-                d->bB7 = 0xD;
+                d->bB7 = 13;
                 d->bB6 = walker_gait_mask(d->anim[7], (float)d->anim[7]->i14);
                 d->sEC = 0;
             } else if (speed > g_frame_time * 0.21f || FastDiffRots(m->rot.z, ang) > 0.10471976f) {
@@ -269,7 +269,7 @@ void walker_update_gait(Moby *m, WalkData *d, int flags, float speed, float ang,
                         MobyBlendAnimation(m, a->id, f, bl);
                         reset_walker_gait_helpers((char *)d);
                     }
-                    d->bB7 = 0xD;
+                    d->bB7 = 13;
                 } else if (flags & 5) {
                     if (d->uEE & 1) {
                         d->uEE = (d->uEE & 0xFFFE) | 2;
@@ -284,7 +284,7 @@ void walker_update_gait(Moby *m, WalkData *d, int flags, float speed, float ang,
                                                                           (float)fr);
                             MobyBlendAnimation(m, a->id, f, bl);
                             reset_walker_gait_helpers((char *)d);
-                            d->bB7 = 0xF;
+                            d->bB7 = 15;
                         } else {
                             int bl = truncate_float_to_s32(d->anim[9]->f3C * 0.25f / (speed / d->anim[9]->f08));
                             int fr =
@@ -295,7 +295,7 @@ void walker_update_gait(Moby *m, WalkData *d, int flags, float speed, float ang,
                                                                           (float)fr);
                             MobyBlendAnimation(m, a->id, f, bl);
                             reset_walker_gait_helpers((char *)d);
-                            d->bB7 = 0xE;
+                            d->bB7 = 14;
                         }
                     } else {
                         float h;
@@ -759,7 +759,7 @@ void walker_update_gait(Moby *m, WalkData *d, int flags, float speed, float ang,
                                                                           (float)fr);
                             MobyBlendAnimation(m, a->id, f, bl);
                             reset_walker_gait_helpers((char *)d);
-                            d->bB7 = 0xF;
+                            d->bB7 = 15;
                         } else {
                             int bl = truncate_float_to_s32(d->anim[9]->f3C * 0.25f / (speed / d->anim[9]->f08));
                             int fr =
@@ -770,7 +770,7 @@ void walker_update_gait(Moby *m, WalkData *d, int flags, float speed, float ang,
                                                                           (float)fr);
                             MobyBlendAnimation(m, a->id, f, bl);
                             reset_walker_gait_helpers((char *)d);
-                            d->bB7 = 0xE;
+                            d->bB7 = 14;
                         }
                     } else {
                         vec[0] = FastCos(ang) * d->anim[0]->f04 * 0.5f;
@@ -807,7 +807,7 @@ void walker_update_gait(Moby *m, WalkData *d, int flags, float speed, float ang,
             if (compute_interpolated_record_value(m) >= d->anim[11]->f0C + d->anim[11]->f10 - m->anim_speed) {
                 MobyBlendAnimation(m, d->bB3, 0, 10);
                 reset_walker_gait_helpers((char *)d);
-                d->bB7 = 0x10;
+                d->bB7 = 16;
             } else if ((d->uEE & 4) && d->fD8 < 0.0f) {
                 float t = compute_walker_time_to_landing((char *)m, (char *)d);
                 float len = (d->anim[12]->f44 - d->anim[12]->f0C) * 2.0f;
@@ -822,7 +822,7 @@ void walker_update_gait(Moby *m, WalkData *d, int flags, float speed, float ang,
                     f = find_nearest_animation_sequence_entry(((WalkSeqClass *)m->pclass)->seqs[a->id], 0.0f);
                     MobyBlendAnimation(m, a->id, f, bl);
                     reset_walker_gait_helpers((char *)d);
-                    d->bB7 = 0x12;
+                    d->bB7 = 18;
                 }
             }
             break;
@@ -837,7 +837,7 @@ void walker_update_gait(Moby *m, WalkData *d, int flags, float speed, float ang,
             if (compute_interpolated_record_value(m) >= d->anim[9]->f0C + d->anim[9]->f10 - m->anim_speed) {
                 MobyBlendAnimation(m, d->bB3, 0, 10);
                 reset_walker_gait_helpers((char *)d);
-                d->bB7 = 0x10;
+                d->bB7 = 16;
             } else if ((d->uEE & 4) && d->fD8 < 0.0f) {
                 float t = compute_walker_time_to_landing((char *)m, (char *)d);
                 float len = (d->anim[10]->f44 - d->anim[10]->f0C) * 2.0f;
@@ -852,7 +852,7 @@ void walker_update_gait(Moby *m, WalkData *d, int flags, float speed, float ang,
                     f = find_nearest_animation_sequence_entry(((WalkSeqClass *)m->pclass)->seqs[a->id], 0.0f);
                     MobyBlendAnimation(m, a->id, f, bl);
                     reset_walker_gait_helpers((char *)d);
-                    d->bB7 = 0x11;
+                    d->bB7 = 17;
                 }
             }
             break;
@@ -866,7 +866,7 @@ void walker_update_gait(Moby *m, WalkData *d, int flags, float speed, float ang,
                     int f = find_nearest_animation_sequence_entry(((WalkSeqClass *)m->pclass)->seqs[a->id], 0.0f);
                     MobyBlendAnimation(m, a->id, f, bl);
                     reset_walker_gait_helpers((char *)d);
-                    d->bB7 = 0x12;
+                    d->bB7 = 18;
                 }
             }
             break;
@@ -888,7 +888,7 @@ void walker_update_gait(Moby *m, WalkData *d, int flags, float speed, float ang,
                     }
                     m->anim_speed = inv_frame_scale * (t - base);
                     {
-                        int ns = 0x14;
+                        int ns = 20;
                         int fl = 4;
                         d->bB6 = fl;
                         d->bB7 = ns;
@@ -915,7 +915,7 @@ void walker_update_gait(Moby *m, WalkData *d, int flags, float speed, float ang,
                     }
                     m->anim_speed = inv_frame_scale * (t - base);
                     {
-                        int ns = 0x13;
+                        int ns = 19;
                         int fl = 4;
                         d->bB6 = fl;
                         d->bB7 = ns;
@@ -934,7 +934,7 @@ void walker_update_gait(Moby *m, WalkData *d, int flags, float speed, float ang,
                 MobyBlendAnimation(m, a->id, f, bl);
                 reset_walker_gait_helpers((char *)d);
                 d->fD8 = 0.0f;
-                d->bB7 = 0xD;
+                d->bB7 = 13;
                 d->bB6 = 1;
                 d->uEE &= 0xFFFD;
                 vec[0] = FastCos(ang) * d->anim[7]->f04 * 0.5f;
@@ -955,7 +955,7 @@ void walker_update_gait(Moby *m, WalkData *d, int flags, float speed, float ang,
                 MobyBlendAnimation(m, a->id, f, bl);
                 reset_walker_gait_helpers((char *)d);
                 d->fD8 = 0.0f;
-                d->bB7 = 0xD;
+                d->bB7 = 13;
                 d->bB6 = 1;
                 d->uEE &= 0xFFFD;
                 vec[0] = FastCos(ang) * d->anim[7]->f04 * 0.5f;

@@ -58,9 +58,9 @@ long mpeg_type2id(int id, int value) {
 LINKER_REMNANT("asm/remnants/core_text", func_0012AD08);
 
 typedef struct {
-    u8 pad0[0x18];
+    u8 pad0[24];
     u64 pos;
-    u8 pad20[0x10];
+    u8 pad20[16];
 } SysBit;
 typedef struct {
     s32 v[6];
@@ -96,12 +96,12 @@ typedef struct {
     void *data;
 } StreamCb;
 typedef struct {
-    u8 pad0[0x44];
+    u8 pad0[68];
     StreamCb *tbl;
     s32 n;
 } MpegSys;
 typedef struct {
-    u8 pad0[0x40];
+    u8 pad0[64];
     MpegSys *sys;
 } sceMpeg;
 
@@ -303,7 +303,7 @@ extern char pes_header_skip_bit_counts[];
 extern char invalid_pack_header_field_message[];
 
 struct PES_BS {
-    unsigned char pad_0[0x18];
+    unsigned char pad_0[24];
     long stamp;
 };
 
@@ -702,7 +702,7 @@ typedef struct {
     void *data;
 } MpegCbEnt;
 typedef struct {
-    char pad[0xC];
+    char pad[12];
     MpegCbEnt cb[1];
 } MpegCbTbl;
 
@@ -947,21 +947,21 @@ struct MpegFieldDec {
     int unk0;
     int unk4;
     int unk8;
-    unsigned char pad_C[0xA0];
+    unsigned char pad_C[160];
     int unkAC;
-    unsigned char pad_B0[0x24];
+    unsigned char pad_B0[36];
     int unkD4;
-    unsigned char pad_D8[0x40];
+    unsigned char pad_D8[64];
     int unk118;
     int unk11C;
     int unk120;
-    unsigned char pad_124[0x50];
+    unsigned char pad_124[80];
     int unk174;
 };
 struct MpegHandle {
-    unsigned char pad_0[0x8];
+    unsigned char pad_0[8];
     int unk8;
-    unsigned char pad_C[0x34];
+    unsigned char pad_C[52];
     struct MpegFieldDec *unk40;
 };
 
@@ -1060,13 +1060,13 @@ void mpeg_set_mpeg1_mode(void *arg0) {
    frame count - 1; then clear the pending-field flag.
    Adapted from Lombyte's project (GPL-3.0): src/sdk/library/_lastFrame.c, _lastFrame. */
 typedef struct {
-    u8 pad0[0x118];
+    u8 pad0[280];
     s32 frame_count; /* 0x118 */
     u8 pad11C[4];
     s32 second_field; /* 0x120 */
-    u8 pad124[0x50];
+    u8 pad124[80];
     s32 picture_structure; /* 0x174 */
-    u8 pad178[0x40];
+    u8 pad178[64];
     void *ref_images[10]; /* 0x1B8 */
 } MpegDecoder;
 
@@ -1173,7 +1173,7 @@ void mpeg_print_error(void *arg0) {
 extern int sprintf_f(char *, char *, int) __asm__("func_00116248");
 
 void _errMessage(void *arg0, char *fmt, int code) {
-    char buf[0x100];
+    char buf[256];
     sprintf_f(buf, fmt, code);
     _Error(arg0, buf);
 }

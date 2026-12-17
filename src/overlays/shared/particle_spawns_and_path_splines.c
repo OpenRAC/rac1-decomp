@@ -25,7 +25,7 @@ void spawn_type_10_particle(char *pos, char *vel) {
         *(int *)(p + 4) = PackColorRGBA(0.425f, 0.425f, 0.225f, 1.0f);
         p[9] = truncate_float_to_s32_r(8.0f) - 0x60;
         p[1] = 0;
-        p[3] = 0x48;
+        p[3] = 72;
         *(float *)(p + 0xC) = random_float_between(60900.0f, 90300.0f);
         p[8] = 0;
         p[2] = *novalis_part_type10_textures;
@@ -33,7 +33,7 @@ void spawn_type_10_particle(char *pos, char *vel) {
         *(float *)(q + 0x14) = 0.425f;
         *(float *)(q + 0x18) = 0.225f;
         *(float *)(q + 0x1C) = 1.0f;
-        *(short *)(p + 0xA) = scale_ticks(0x57);
+        *(short *)(p + 0xA) = scale_ticks(87);
         qcopy(q, vel);
     }
 }
@@ -42,7 +42,7 @@ extern unsigned char *novalis_part_type14_textures;
 
 /* spawns a type 14 particle at the given position with jitter */
 char *spawn_type_14_particle(int a, char *b) {
-    char *p = create_part(0xE);
+    char *p = create_part(14);
     int r;
     int *q;
     if (p) {
@@ -54,9 +54,9 @@ char *spawn_type_14_particle(int a, char *b) {
         r = truncate_float_to_s32_r(4.0f);
         ((struct PartBase *)p)->unk_09 = r - 0x60;
         ((struct PartBase *)p)->unk_01 = 0;
-        ((struct PartBase *)p)->blend = 0x48;
+        ((struct PartBase *)p)->blend = 72;
         ((struct PartBase *)p)->size = 29400.0f;
-        ((struct PartBase *)p)->spin = random_integer_below(0xFF);
+        ((struct PartBase *)p)->spin = random_integer_below(255);
         ((struct PartBase *)p)->texture = *novalis_part_type14_textures;
         ((struct PartBase *)p)->timer = scale_ticks(6);
         q = (int *)((struct PartBase *)p)->data;
@@ -80,17 +80,17 @@ extern int truncate_float_to_s32(float);
    of two blend modes.
    Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py: src/overlays/shared/rendering/0027f660.c, FUN_L01_00285768. */
 char *draw_number(float scale, void *pos, int a, int idx, int b, unsigned char flags, short h, unsigned char kind) {
-    char *r = create_part_r(0x29);
+    char *r = create_part_r(41);
     if (r != 0) {
         int *tail = (int *)(r + 0x20);
         qcopy(r + 0x10, pos);
         *(int *)(r + 4) = b;
-        if (kind == 0xFF) {
+        if (kind == 255) {
             r[9] = (flags >> 5) * 16 + truncate_float_to_s32(4.0f);
             if (flags & 1) {
-                r[3] = 0x48;
+                r[3] = 72;
             } else {
-                r[3] = 0x44;
+                r[3] = 68;
             }
         } else {
             r[9] = flags;
@@ -100,7 +100,7 @@ char *draw_number(float scale, void *pos, int a, int idx, int b, unsigned char f
         r[2] = number_particle_lookup_tables[0][idx];
         *(float *)(r + 0xC) = scale * 210000.0f;
         *(short *)(r + 0xA) = h;
-        ((unsigned char *)r)[8] = 0xA0;
+        ((unsigned char *)r)[8] = 160;
         /* taking the address changes register allocation to match */
         *tail = *&a;
     }
@@ -112,19 +112,19 @@ extern unsigned char *novalis_part_type52_textures;
 
 /* spawns a type-0x34 particle at a with colour b, links c, lifetime d, scale f and drag g */
 unsigned char *spawn_type_52_particle(void *a, int b, int c, int d, float f, float g) {
-    unsigned char *r = create_part(0x34);
+    unsigned char *r = create_part(52);
     if (r != 0) {
         char *v = (unsigned char *)((struct PartBase *)r)->data;
         qcopy(&((struct PartBase *)r)->pos, a);
         ((struct PartBase *)r)->pos.f[2] += 0.05f;
         ((struct PartBase *)r)->color = b;
-        ((struct PartBase *)r)->blend = 0x44;
+        ((struct PartBase *)r)->blend = 68;
         ((struct PartBase *)r)->unk_09 = truncate_float_to_s32(4.0f) + 0x20;
         ((struct PartBase *)r)->unk_01 = 1;
         ((struct PartBase *)r)->texture = *novalis_part_type52_textures;
         ((struct PartBase *)r)->timer = d;
         ((struct PartBase *)r)->size = f * 210000.0f;
-        ((struct PartBase *)r)->spin = random_integer_below(0xFF);
+        ((struct PartBase *)r)->spin = random_integer_below(255);
         *(int *)(v + 8) = b;
         *(int *)(v + 0xC) = c;
         *(float *)v = f;
@@ -146,7 +146,7 @@ unsigned char *spawn_type_74_particle(char *m, char *pos, float *vel, char *cfg,
         if (flag)
             ((struct PartBase *)p)->blend = 0x48;
         else
-            ((struct PartBase *)p)->blend = 0x44;
+            ((struct PartBase *)p)->blend = 68;
         ((struct PartBase *)p)->unk_01 = 0;
         q = (unsigned char *)((struct PartBase *)p)->data;
         ((struct PartBase *)p)->texture = **(unsigned char **)novalis_part_type74_textures;
@@ -396,7 +396,7 @@ float compute_sampled_spline_path_lengths(float a, float b, T_28b828 *path, int 
     *(int *)path = 0;
     nextNode.q = *(OvlQuad *)((char *)path->f10 + 0x10);
     if (particles) {
-        draw_number(0.666f, &nextNode, (int)moby, 0, 0x80101080, 0x7f, -1, 0xff);
+        draw_number(0.666f, &nextNode, (int)moby, 0, 0x80101080, 127, -1, 255);
     }
     /* The SN ABI assigns float arguments independently of the integer arguments.
      * Keep the retail argument setup order without changing the shared helper. */
@@ -411,7 +411,7 @@ float compute_sampled_spline_path_lengths(float a, float b, T_28b828 *path, int 
         currentNode.q = nextNode.q;
         previousTangent.q = nextTangent.q;
         if (particles) {
-            draw_number(1.0f, &currentNode, (int)moby, index % 15 + 2, 0x80108010, 0x7f, -1, 0xff);
+            draw_number(1.0f, &currentNode, (int)moby, index % 15 + 2, 0x80108010, 127, -1, 255);
         }
         t = 0.05f;
         nextIndex = func_L01_0028C5F0_8C958(path, index + 1);
@@ -423,7 +423,7 @@ float compute_sampled_spline_path_lengths(float a, float b, T_28b828 *path, int 
         step = t;
         do {
             if (particles) {
-                draw_number(0.2f, &previousPoint, (int)moby, 0, 0x80404080, 0x7f, -1, 0xff);
+                draw_number(0.2f, &previousPoint, (int)moby, 0, 0x80404080, 127, -1, 255);
             }
             evaluate_cubic_hermite_segment(t, &point, &currentNode, &nextNode, &previousTangent, &nextTangent);
             t += step;

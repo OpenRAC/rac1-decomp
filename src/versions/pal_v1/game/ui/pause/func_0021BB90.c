@@ -53,8 +53,8 @@ s32 update_menu_entry_actions(MenuScreen *menu) {
                 menu_system_r3.next = (MenuPage *)menu->data.list.items[menu->data.list.selected].param.value;
                 break;
             case 4:
-                Moby_PlaySound(0, 0x11, menu->moby);
-                if (mode_freeze_state == 1 || mode_freeze_state == 0x10) {
+                Moby_PlaySound(0, 17, menu->moby);
+                if (mode_freeze_state == 1 || mode_freeze_state == 16) {
                     menu_system_r3.next = (MenuPage *)menu->data.list.items[menu->data.list.selected].param.value;
                     break;
                 }
@@ -63,8 +63,8 @@ s32 update_menu_entry_actions(MenuScreen *menu) {
                                                           menu->data.list.items[menu->data.list.selected].param.value);
                 break;
             case 5:
-                Moby_PlaySound(0, 0x11, menu->moby);
-                if (mode_freeze_state == 1 || mode_freeze_state == 0x10) {
+                Moby_PlaySound(0, 17, menu->moby);
+                if (mode_freeze_state == 1 || mode_freeze_state == 16) {
                     menu_system_r3.next = (MenuPage *)menu->data.list.items[menu->data.list.selected].param.value;
                     break;
                 }
@@ -82,40 +82,40 @@ s32 update_menu_entry_actions(MenuScreen *menu) {
                 menu_system_r3.unkF0 = menu_system_r3.current;
                 menu_system_r3.unkF4 = 0;
                 menu_system_r3.unkE4 = menu->data.list.items[menu->data.list.selected].param.half.lo;
-                Moby_PlaySound(0, 0x11, menu->moby);
+                Moby_PlaySound(0, 17, menu->moby);
                 return 0;
             case 7:
                 menu_system_r3.unkF4 = 2;
                 menu_system_r3.unkF0 = menu_system_r3.current;
                 menu_system_r3.close_request = 3;
                 menu_system_r3.unkE4 = menu->data.list.items[menu->data.list.selected].param.value;
-                Moby_PlaySound(0, 0x11, menu->moby);
+                Moby_PlaySound(0, 17, menu->moby);
                 return 0;
             case 8:
                 menu_system_r3.unkF4 = 2;
                 menu_system_r3.unkF0 = menu_system_r3.current;
                 menu_system_r3.close_request = 4;
                 menu_system_r3.unkE4 = menu->data.list.items[menu->data.list.selected].param.value;
-                Moby_PlaySound(0, 0x11, menu->moby);
+                Moby_PlaySound(0, 17, menu->moby);
                 return 0;
             case 10:
                 menu_system_r3.unkF4 = 2;
                 menu_system_r3.unkF0 = menu_system_r3.current;
                 menu_system_r3.close_request = 6;
                 menu_system_r3.unkE4 = menu->data.list.items[menu->data.list.selected].param.value;
-                Moby_PlaySound(0, 0x11, menu->moby);
+                Moby_PlaySound(0, 17, menu->moby);
                 return 0;
             case 11:
                 menu_system_r3.unkF0 = menu_system_r3.current;
                 menu_system_r3.unkF4 = 2;
                 menu_system_r3.close_request = 7;
-                Moby_PlaySound(0, 0x11, menu->moby);
+                Moby_PlaySound(0, 17, menu->moby);
                 return 0;
             case 9:
                 g_game_language_r = menu->data.list.items[menu->data.list.selected].param.value;
                 return 0;
             case 2:
-                Moby_PlaySound(2, 0x11, menu->moby);
+                Moby_PlaySound(2, 17, menu->moby);
                 break;
         }
     }
@@ -150,7 +150,7 @@ s32 update_menu_entry_actions(MenuScreen *menu) {
         }
     }
     if (menu->data.list.selected != previous_selection || menu_system_r3.current->pending_focus != 0) {
-        Moby_PlaySound(1, 0x11, menu->moby);
+        Moby_PlaySound(1, 17, menu->moby);
         if (menu->data.list.flags & 0x20) {
             selected_level_index_r[0] = D_001602E0_1BB90[menu->data.list.selected];
         }

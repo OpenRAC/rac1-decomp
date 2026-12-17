@@ -19,12 +19,12 @@
  * The compiler output is assembled unchanged. */
 struct StartSoundWork {
     volatile s32 read_active;
-    u8 pad_4[0xC];
+    u8 pad_4[12];
     volatile s32 read_error;
 };
 extern struct StartSoundWork sound_read_work_r __asm__("D_00137C00");
 struct SifClientDataStartSound {
-    u8 pad_0[0x24];
+    u8 pad_0[36];
     void *volatile server;
 };
 extern u8 snd_command_buffer1[];

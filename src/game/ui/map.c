@@ -23,12 +23,12 @@ extern TexSlot pending_texture_uploads[];
 typedef struct {
     char *clut;          /* 0x00 */
     char *pix;           /* 0x04 */
-    char pad08[0xC];
+    char pad08[12];
     int clutSize;        /* 0x14 */
-    char pad18[0x34];
+    char pad18[52];
     int tw;              /* 0x4C */
     int th;              /* 0x50 */
-    char pad54[0xC];
+    char pad54[12];
 } TexDesc;
 
 /* Loads a 256-colour texture file p (width at +8, height at +0xC, CLUT
@@ -63,7 +63,7 @@ long load_texture_file(char *p) {
     w = 1 << w;
     reg = (long)tbp | ((long)w << 14) | ((long)0x13 << 20) | ((long)t.tw << 26) | ((long)t.th << 30) | ((long)1 << 34) |
           ((long)cbp << 37) | ((long)4 << 61);
-    if (pending_texture_upload_count < 0x40) {
+    if (pending_texture_upload_count < 64) {
         pending_texture_uploads[pending_texture_upload_count].addr = (int)t.clut;
         pending_texture_uploads[pending_texture_upload_count].cbp = cbp;
         pending_texture_uploads[pending_texture_upload_count].unk4 = 0;
@@ -93,7 +93,7 @@ long register_8bit_texture(int tw, int th, int a2, int a3, int clut, int tex) {
     w = 1 << w;
     reg = (long)tbp | ((long)w << 14) | ((long)0x13 << 20) | ((long)tw << 26) | ((long)th << 30) | ((long)1 << 34) |
           ((long)cbp << 37) | ((long)4 << 61);
-    if (pending_texture_upload_count < 0x40) {
+    if (pending_texture_upload_count < 64) {
 
         pending_texture_uploads[pending_texture_upload_count].addr = a2;
         pending_texture_uploads[pending_texture_upload_count].cbp = cbp;
@@ -459,7 +459,7 @@ typedef struct {
 } MapIdFlags;
 
 struct ScreenOffsets {
-    u8 pad0[0x10];
+    u8 pad0[16];
     s32 x;
     s32 y;
 };
@@ -488,23 +488,23 @@ typedef struct {
 } MapHighlightedCell;
 
 typedef struct {
-    u8 pad0[0x8];
+    u8 pad0[8];
     s32 marks_enabled; /* 0x08 */
-    u8 padC[0xC];
+    u8 padC[12];
     s32 z;          /* 0x18 */
     s32 grid;       /* 0x1C */
     MapIcon *icons; /* 0x20 */
     s32 enabled;    /* 0x24 */
-    u8 pad28[0x4];
+    u8 pad28[4];
     s32 show_markers;            /* 0x2C */
     MapHighlightedCell marks[8]; /* 0x30 */
-    u8 padB0[0x4];
+    u8 padB0[4];
     f32 zoom[20];     /* 0xB4 */
     s32 offset_x[20]; /* 0x104 */
     s32 offset_y[20]; /* 0x154 */
-    u8 pad1A4[0x84];
+    u8 pad1A4[132];
     s32 selected_map; /* 0x228 */
-    u8 pad22C[0x14];
+    u8 pad22C[20];
     s32 texture_address; /* 0x240 */
 } MapOverlayState;
 
@@ -520,7 +520,7 @@ typedef struct {
 } MapTextureInfo;
 
 typedef struct {
-    u8 pad0[0x20];
+    u8 pad0[32];
     MapTextureReference *references; /* 0x20 */
     MapTextureInfo *textures;        /* 0x24 */
 } MapTextureTables;
@@ -564,7 +564,7 @@ extern void *libc_memset(void *, s32, u32);
 /* UNK_NoMapAvailable */
 void draw_map_overlay(void) {
     union {
-        u8 b[0x80];
+        u8 b[128];
         f32 f[2];
     } label_buffer;
     FontWindow text_window;
@@ -654,7 +654,7 @@ void draw_map_overlay(void) {
     packet_words[0] = 0x7400000000008001;
     packet_words[1] = 0x5353106;
     packet_words[2] = background_tex0;
-    packet_words[3] = 0x156;
+    packet_words[3] = 342;
     packet_words[4] = 0x80808080;
     packet_words[5] = 0;
     packet_words[6] =
@@ -680,7 +680,7 @@ void draw_map_overlay(void) {
     packet_words[0] = 0x7400000000008001;
     packet_words[1] = 0x5353106;
     packet_words[2] = map_tex0;
-    packet_words[3] = 0x156;
+    packet_words[3] = 342;
     packet_words[4] = 0x80808080;
     packet_words[5] = 0;
     packet_words[6] = ((rx0 + g_screen_extent.x) - 8) | ((u64)((ry0 + g_screen_extent.y) - 8) << 16) |
@@ -840,12 +840,12 @@ void draw_map_overlay(void) {
                             }
                             if (map_data_001A01F0.icons[i].flags & 0x100) {
                                 angle = map_data_001A01F0.icons[i].angle;
-                                texture_width = 0x20;
+                                texture_width = 32;
                                 sprite_height = s * 256.0f;
                                 sprite_width = sprite_height;
                                 if (map_data_001A01F0.icons[i].flags & 0x400) {
                                     angle = FastAddRots(angle, 1.5707964f);
-                                    texture_width = 0x40;
+                                    texture_width = 64;
                                     sprite_width = s * map_data_0015FE48;
                                     sprite_height = s * map_data_0015FE4C;
                                     if (map_icon_flags_table[map_data_001A01F0.icons[i].id].flags & 2) {
@@ -854,7 +854,7 @@ void draw_map_overlay(void) {
                                 }
                                 if (map_data_001A01F0.icons[i].flags & 0x800) {
                                     angle = FastAddRots(angle, 1.5707964f);
-                                    texture_width = 0x40;
+                                    texture_width = 64;
                                     sprite_width = s * map_data_0015FE40;
                                     sprite_height = s * map_data_0015FE44;
                                     if (map_icon_flags_table[map_data_001A01F0.icons[i].id].flags & 2) {
@@ -869,11 +869,11 @@ void draw_map_overlay(void) {
                                 center_x = (f32)(icon_bounds[i].x0 + icon_bounds[i].x1) * 0.5f;
                                 center_y = (f32)(icon_bounds[i].y0 + icon_bounds[i].y1) * 0.5f;
                                 draw_rotated_sprite(center_x, center_y, sprite_width, sprite_height, angle,
-                                                    texture_width, 0x20, GetFrameTex(GetIconFrame(id, sprite_word)));
+                                                    texture_width, 32, GetFrameTex(GetIconFrame(id, sprite_word)));
                             } else {
                                 draw_hud_sprite_subpixel(GetIconFrame(id, sprite_word), icon_bounds[i].x0,
                                                          icon_bounds[i].y0, icon_bounds[i].x1 - icon_bounds[i].x0,
-                                                         icon_bounds[i].y1 - icon_bounds[i].y0, 0x80);
+                                                         icon_bounds[i].y1 - icon_bounds[i].y0, 128);
                             }
                             if (map_data_001A01F0.icons[i].flags & 0x10) {
                                 label_width = map_data_001A01F0.icons[i].label_width;
@@ -898,14 +898,14 @@ void draw_map_overlay(void) {
                                         label_y = (icon_bounds[i].y0 >> 4) - label_height / 2 + sprite_word;
                                     }
                                 }
-                                DrawUIFrame(label_y, label_y + label_height, label_x, label_x + label_width, 0x40);
+                                DrawUIFrame(label_y, label_y + label_height, label_x, label_x + label_width, 64);
                                 FormatMenuItemText(i, &label_buffer);
                                 libc_memset(&text_window, 0, sizeof(text_window));
                                 text_window.s[1] = label_y + label_height;
                                 text_window.s[3] = label_x + label_width;
                                 text_window.s[4] = label_x + label_width / 2;
                                 text_window.s[5] = label_y + 4;
-                                text_window.s[8] = 0xF;
+                                text_window.s[8] = 15;
                                 text_window.s[9] = 1;
                                 text_window.s[0] = label_y;
                                 text_window.s[2] = label_x;
@@ -951,7 +951,7 @@ void draw_map_overlay(void) {
             {
                 f32 sz = s * 256.0f;
 
-                draw_rotated_sprite(label_buffer.f[0], label_buffer.f[1], sz, sz, angle, 0x40, 0x40,
+                draw_rotated_sprite(label_buffer.f[0], label_buffer.f[1], sz, sz, angle, 64, 64,
                                     GetFrameTex(image_index));
             }
         }

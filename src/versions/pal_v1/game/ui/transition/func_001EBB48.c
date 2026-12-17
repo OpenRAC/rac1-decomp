@@ -13,7 +13,7 @@ void transition_do_transition(void) {
     DiscTable *tbl;
 
     g_current_level_index = 0;
-    *(volatile u32 *)0x10000010 = 0x83;
+    *(volatile u32 *)0x10000010 = 131;
     *(volatile u32 *)0x10000000 = 0;
     load_and_initialize_level_chunk();
     transition_load_wad_BB48();
@@ -46,7 +46,7 @@ void transition_do_transition(void) {
     init_stash();
     init_hud();
     LoadHudBanks();
-    for (n = *(volatile u32 *)0x10000000 / 0x109; n < scale_game_frame_count(0xB4); n++) {
+    for (n = *(volatile u32 *)0x10000000 / 265; n < scale_game_frame_count(180); n++) {
         sce_gs_sync_v(0);
     }
     snd_reset_BB48();
@@ -92,7 +92,7 @@ void transition_do_transition(void) {
         default_draw_BB48();
         if (game_mode_BB48 != 0) {
             wait = 0;
-        } else if (++wait >= scale_game_frame_count(0x5DC)) {
+        } else if (++wait >= scale_game_frame_count(1500)) {
             start_level(level);
             wait = 0;
             level = (level + 1) % 4;

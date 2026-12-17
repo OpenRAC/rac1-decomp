@@ -23,7 +23,7 @@ struct sceMpeg {
     s32 width;
     s32 height;
     s32 frameCount;
-    u8 pad_C[0x4];
+    u8 pad_C[4];
     s64 pts;
     s64 dts;
     u64 flags;
@@ -84,14 +84,14 @@ struct MpegDecoder {
     s32 unk0;
     s32 unk4; /* non-zero: _outputFrame displays a frame */
     s32 unk8;
-    u8 pad_C[0x40];
+    u8 pad_C[64];
     u8 ipu_dma_state; /* &ipu_dma_state passed to suspend_mpeg_decoder_ipu_dma */
-    u8 pad_4D[0x23];
+    u8 pad_4D[35];
     s32 unk70;
-    u8 pad_74[0x4];
+    u8 pad_74[4];
     s64 unk78;
     s32 unk80;
-    u8 pad_84[0x4];
+    u8 pad_84[4];
     u64 unk88;
     s32 unk90;
     s32 unk94;
@@ -123,7 +123,7 @@ struct MpegDecoder {
     s64 unkF0;
     s32 unkF8; /* 1 -> 2 in _outputFrame */
     s32 frame_buffers[3]; /* reserved in _sequenceHeader, passed to _initRefImages */
-    u8 pad_108[0x10];
+    u8 pad_108[16];
     s32 frame_count; /* +1 per decoded frame (_decodeOrSkipFrame) */
     s32 unk11C;
     s32 second_field; /* toggled per field picture (_decodeOrSkipFrame); set at
@@ -171,7 +171,7 @@ struct MpegDecoder {
     s32 dc_reset; /* DCR bit of the IPU BDEC command (_decMB0); set by _skipMB0 */
     s32 quantiser_scale_code; /* 5 bits from the slice header (_sliceB); QSC of BDEC */
     struct MpegRefImage *ref_images[12]; /* chosen by picture_structure / picture_coding_type in _outputFrame */
-    u8 pad_1E8[0x3A8];
+    u8 pad_1E8[936];
     struct MpegMbBuffer mb_buf[2];
     s32 mb_buf_index; /* toggled per slice in _slice0 */
     s32 unk814;
@@ -1889,7 +1889,7 @@ extern void _Error(void *, void *);
    against +0xE4. On a refusal, format the two figures into the message
    at str_mpeg_buffer_too_small_fmt and report it. Returns whether it fits. */
 int _isOutSizeOK(void *arg0, void *arg1) {
-    char buf[0x100];
+    char buf[256];
     struct MpegDecoder *h = (struct MpegDecoder *)arg0;
     struct MpegRefImage *q = (struct MpegRefImage *)arg1;
     int e = h->out_max_height;

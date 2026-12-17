@@ -26,7 +26,7 @@ void AppendDisplayListEntry(long *a, int *b, int *c, long d, int on) {
         w[0] = 0;
     }
     w[1] = d;
-    w[2] = 0x154;
+    w[2] = 340;
     w[3] = c[0];
     w[4] = b[0];
     w[5] = a[0];

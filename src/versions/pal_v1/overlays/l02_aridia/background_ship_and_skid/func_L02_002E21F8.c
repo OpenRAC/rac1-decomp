@@ -16,8 +16,8 @@ void skids_agent_update(Moby *m) {
             m->state = 1;
             DialogRequest_Init(m, d);
             initialize_moby_grounding(m);
-            d->f178 = (Moby *)CreateMoby(0x38);
-            d->f178->draw_dist = 0x40;
+            d->f178 = (Moby *)CreateMoby(56);
+            d->f178->draw_dist = 64;
             d->f178->visible = 1;
             *(long *)&d->f178->spawn_frame = *(long *)&m->spawn_frame;
             d->f178->flags |= 0x100;
@@ -42,7 +42,7 @@ void skids_agent_update(Moby *m) {
                     period = 600;
                     elapsed -= stats->f72 * period;
                     if (elapsed > (int)((float)scale_ticks(18) * 60.0f) || stats->f72 * period == 0) {
-                        help_request(0x7D4, 0xE);
+                        help_request(2004, 14);
                     } else if (scale_ticks(gameplay_event_frame_count) / 600 > stats->f72) {
                         stats->f72 = scale_ticks(gameplay_event_frame_count) / 600;
                     }

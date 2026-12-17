@@ -6,7 +6,7 @@ void morphoray_pickup_update(struct Moby *moby) {
 
     switch (state) {
         case 0:
-            if (saved_mission_state_r[moby->mission + g_current_level_index_r * 16] == 0xFF) {
+            if (saved_mission_state_r[moby->mission + g_current_level_index_r * 16] == 255) {
                 DeleteMoby(moby);
                 return;
             }
@@ -34,13 +34,13 @@ void morphoray_pickup_update(struct Moby *moby) {
                 *(s32 *)(d + 0x18) = state;
             else
                 *(s32 *)(d + 0x18) = 0;
-            grant_inventory_item(0x15, 1);
+            grant_inventory_item(21, 1);
             start_scene(6);
             moby->state = 2;
             break;
         case 2:
             if (oltanis_game_mode_r != state) {
-                if (saved_mission_state_r[moby->mission + g_current_level_index_r * 16] != 0xFF) {
+                if (saved_mission_state_r[moby->mission + g_current_level_index_r * 16] != 255) {
                     jet_clear_persistent(moby->mission);
                     memcard_Save(0, -1);
                 }
@@ -48,7 +48,7 @@ void morphoray_pickup_update(struct Moby *moby) {
                     queue_dialogue_message(0x5437, -1);
                 else
                     queue_dialogue_message(0x36b2, -1);
-                help_request(0x36b0, 0x7a);
+                help_request(0x36b0, 122);
                 DeleteMoby(moby);
                 return;
             }

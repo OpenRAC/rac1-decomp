@@ -42,7 +42,7 @@ int update_menu_choice_list(char *arg0) {
             }
         }
         if (old != *(int *)(arg0 + 0x38)) {
-            Moby_PlaySound(1, 0x11, *(int *)(arg0 + 0x14));
+            Moby_PlaySound(1, 17, *(int *)(arg0 + 0x14));
         }
     }
     {
@@ -62,7 +62,7 @@ int update_menu_choice_list(char *arg0) {
             unsigned char *buf = rec->buf;
             if (buf != 0) {
                 buf[0] = (buf[0] + 1) % n;
-                Moby_PlaySound(0, 0x11, *(int *)(arg0 + 0x14));
+                Moby_PlaySound(0, 17, *(int *)(arg0 + 0x14));
             }
         }
     }

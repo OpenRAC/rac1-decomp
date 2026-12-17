@@ -50,7 +50,7 @@ void draw_hoven_jittered_quad_layers(char *m) {
     copy_matrix_rotation(M, m + 0xC0);
     qcopy(&M[12], m + 0x10);
     M[15] = 1.0f;
-    tex = GetEffectTex_v(0xE);
+    tex = GetEffectTex_v(14);
     P[0].tex = P[1].tex = tex;
     c0 = hoven_jitter_quad_color;
     c1 = hoven_jitter_quad_back_color;

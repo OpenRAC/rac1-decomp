@@ -18,18 +18,18 @@ void vendor_update(char *moby) {
             *(unsigned char *)(moby + 0x20) = 1;
             *(int *)(p + 0) = 0;
             *(int *)(p + 4) = 0;
-            *(char **)(p + 0xC) = CreateMoby(0x477);
+            *(char **)(p + 0xC) = CreateMoby(1143);
             *(unsigned short *)(*(char **)(p + 0xC) + 0x34) |= 2;
-            *(short *)(*(char **)(p + 0xC) + 0x32) = 0x40;
+            *(short *)(*(char **)(p + 0xC) + 0x32) = 64;
             *(float *)(*(char **)(p + 0xC) + 0x10) = *(float *)(moby + 0x10);
             *(float *)(*(char **)(p + 0xC) + 0x14) = *(float *)(moby + 0x14);
             *(float *)(*(char **)(p + 0xC) + 0x18) = *(float *)(moby + 0x18) + 2.95f;
             c = *(char **)(p + 0xC);
             if (*(unsigned char *)(*(char **)(c + 0x24) + 6) != 0)
-                *(unsigned char *)(c + 0x73) = 0x20;
+                *(unsigned char *)(c + 0x73) = 32;
             *(int *)(p + 0x90) = 0;
             for (i = 0; i < 2; i++) {
-                AttachManipulator(*(char **)(p + 0xC), i, p + 0x10 + i * 0x40);
+                AttachManipulator(*(char **)(p + 0xC), i, p + 0x10 + i * 64);
             }
             moby_build_matrix(*(char **)(p + 0xC));
             break;
@@ -96,7 +96,7 @@ void vendor_update(char *moby) {
                 a = 0;
                 b = 0;
             }
-            if (G_pp.i2084 == 0x1D || G_pp.i2084 == 0x32) {
+            if (G_pp.i2084 == 29 || G_pp.i2084 == 50) {
                 a = 0;
                 b = 0;
             }

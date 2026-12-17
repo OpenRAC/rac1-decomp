@@ -3,7 +3,7 @@ extern struct TextRegionP D_E1_001E77F0;
 extern struct TextRegionP D_E1_001E7808;
 
 void draw_freeze_message_box(void) {
-    char buf[0x200];
+    char buf[512];
 
     SetupGifPaging(0);
     switch (((MessageBoxP *)mode_freeze_info)->state) {
@@ -11,7 +11,7 @@ void draw_freeze_message_box(void) {
             f32 alpha;
 
             alpha = 1.0f - (f32)((MessageBoxP *)mode_freeze_info)->timer / (f32)scale_game_frame_count(30);
-            DrawUIFrame(0x50, 0x154, 0x60, 0x1A0, (s32)(alpha * 80.0f));
+            DrawUIFrame(80, 340, 96, 416, (s32)(alpha * 80.0f));
             {
                 struct TextRegionP box = D_E1_001E77F0;
                 u8 *p;
@@ -54,11 +54,10 @@ void draw_freeze_message_box(void) {
                 mid = (y + box.anchor_y) >> 1;
                 VU1_addGSregister(0x47, 0x3004B);
                 top = mid - 0x20;
-                draw_hud_sprite(GetIconFrame(0x755D, 0), 0xE0, top, 0x40, 0x40, 0x80);
+                draw_hud_sprite(GetIconFrame(0x755D, 0), 224, top, 64, 64, 128);
                 pos = (f32)(mid << 4);
                 angle = (f32)(game_frame_counter % 55) * -6.2831855f / 55.0f;
-                draw_rotated_sprite(4096.0f, pos, pivot, pivot, angle, 0x40, 0x40,
-                                    GetFrameTex(GetIconFrame(0x755D, 1)));
+                draw_rotated_sprite(4096.0f, pos, pivot, pivot, angle, 64, 64, GetFrameTex(GetIconFrame(0x755D, 1)));
             }
             break;
         }
@@ -172,9 +171,8 @@ void draw_freeze_message_box(void) {
                     text = buf;
                     break;
             }
-            draw_box_p(
-                text, left, mid, right,
-                (struct TextRegionP){0, ((ScreenP *)g_screen_extent)->height, 0x60, 0x1A0, 0x100, 0x68, 0, 0, 0x10, 5});
+            draw_box_p(text, left, mid, right,
+                       (struct TextRegionP){0, ((ScreenP *)g_screen_extent)->height, 96, 416, 0x100, 104, 0, 0, 16, 5});
             break;
         }
         case 6: {
@@ -186,23 +184,23 @@ void draw_freeze_message_box(void) {
 
             box = D_E1_001E7808;
             alpha = 1.0f - (f32)((MessageBoxP *)mode_freeze_info)->timer / (f32)scale_game_frame_count(30);
-            DrawUIFrame(0x64, 0x12C, 0x60, 0x1A0, (s32)(alpha * 80.0f));
+            DrawUIFrame(100, 300, 96, 416, (s32)(alpha * 80.0f));
             text_color = FastTweenColor(freeze_text_fade_color_start, freeze_text_fade_color_end, alpha);
             button_color = FastTweenColor(0x20FFFF, 0x8020FFFF, alpha);
             switch (((MessageBoxP *)mode_freeze_info)->choice) {
                 case 0:
                 case 1:
-                    FontPrintCenter(0xCA, 0x118, button_color, msg_string(0x524E), -1);
-                    FontPrintCenter(0x135, 0x118, button_color, msg_string(0x524B), -1);
+                    FontPrintCenter(202, 280, button_color, msg_string(0x524E), -1);
+                    FontPrintCenter(309, 280, button_color, msg_string(0x524B), -1);
                     id = 0x522A;
                     break;
                 case 2:
-                    FontPrintCenter(0xCA, 0x118, button_color, msg_string(0x524E), -1);
-                    FontPrintCenter(0x135, 0x118, button_color, msg_string(0x524B), -1);
+                    FontPrintCenter(202, 280, button_color, msg_string(0x524E), -1);
+                    FontPrintCenter(309, 280, button_color, msg_string(0x524B), -1);
                     id = 0x522B;
                     break;
                 case 3:
-                    FontPrintCenter(0x100, 0x118, button_color, msg_string(0x524A), -1);
+                    FontPrintCenter(0x100, 280, button_color, msg_string(0x524A), -1);
                     id = 0x522C;
                     break;
                 default:
@@ -216,7 +214,7 @@ void draw_freeze_message_box(void) {
             break;
         }
         case 0: {
-            char line[0x40];
+            char line[64];
             s32 pulse;
             s32 c1;
             s32 c2;
@@ -316,14 +314,14 @@ void draw_freeze_message_box(void) {
             break;
         }
         case 2:
-            draw_outlined_rect(0x64, 0xA0, 0xB0, 0x150,
+            draw_outlined_rect(100, 160, 176, 336,
                                FastTweenColor(freeze_box_pulse_color_a, freeze_box_pulse_color_b,
                                               FastSin((f32)(game_frame_counter % freeze_box_pulse_period) /
                                                           IntToFloat(freeze_box_pulse_period) * 6.28318f -
                                                       3.14159f) *
                                                       0.5f +
                                                   0.5f));
-            FontPrintCenter(0x100, 0x7A, 0x8000C0C0, ((MessageBoxP *)mode_freeze_info)->title, -1);
+            FontPrintCenter(0x100, 122, 0x8000C0C0, ((MessageBoxP *)mode_freeze_info)->title, -1);
             break;
         default: {
             s32 pulse;
@@ -334,9 +332,9 @@ void draw_freeze_message_box(void) {
                                            3.14159f) *
                                            0.5f +
                                        0.5f);
-            draw_outlined_rect(0x50, freeze_box_line2_y + 0x1A, 0xB0, 0x150, pulse);
+            draw_outlined_rect(80, freeze_box_line2_y + 0x1A, 176, 336, pulse);
             if (((MessageBoxP *)mode_freeze_info)->title != 0) {
-                FontPrintCenter(0x100, 0x5A, 0x8000C0C0, ((MessageBoxP *)mode_freeze_info)->title, -1);
+                FontPrintCenter(0x100, 90, 0x8000C0C0, ((MessageBoxP *)mode_freeze_info)->title, -1);
             }
             if (((MessageBoxP *)mode_freeze_info)->line1 != 0) {
                 FontPrintCenter(0x100, freeze_box_line1_y, 0x80FFA888, ((MessageBoxP *)mode_freeze_info)->line1, -1);

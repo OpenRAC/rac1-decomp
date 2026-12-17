@@ -7,7 +7,7 @@
 #include "asm_functions/executable.h"
 
 typedef struct {
-    char pad[0x10];
+    char pad[16];
     float pos[4];
 } Owner5F0A0;
 typedef union {
@@ -42,7 +42,7 @@ void spawn_owner_target_particle(int a0, void *a1, char *a2) {
     Particle5F0A0 *p;
     Owner5F0A0 *owner = (Owner5F0A0 *)a2;
     scratch.pos = *(u128 *)a1;
-    p = (Particle5F0A0 *)create_part(0x1F);
+    p = (Particle5F0A0 *)create_part(31);
     if (p != 0) {
         u128 *dp = &scratch.d;
         float *q = owner->pos;
@@ -57,7 +57,7 @@ void spawn_owner_target_particle(int a0, void *a1, char *a2) {
             p->color = a0;
             p->rgb = a0 & 0xFFFFFF;
             p->alpha = truncate_float_to_s32(4.0f) + 0x70;
-            p->type = 0x44;
+            p->type = 68;
             p->flags = 2;
             {
                 p->life = scale_ticks(quartu_owner_target_particle_life);
@@ -70,7 +70,7 @@ extern int *quartu_part_type71_textures;
 
 // spawns a particle moby (Wrench) at a position and fills in its two sub-records
 unsigned char *create_type_47_particle(void *pos, float *p, float *c, int d, int e, int f, int g, int h, char *owner) {
-    unsigned char *r = create_part(0x47);
+    unsigned char *r = create_part(71);
     if (r != 0) {
         int *q, *q2;
         float t0[4], t1[4];
@@ -79,10 +79,10 @@ unsigned char *create_type_47_particle(void *pos, float *p, float *c, int d, int
         q2 = (int *)(r + 0x24);
         ((struct PartBase *)r)->color = d;
         ((struct PartBase *)r)->unk_09 = truncate_float_to_s32(4.0f) + 0x40;
-        ((struct PartBase *)r)->blend = 0x44;
+        ((struct PartBase *)r)->blend = 68;
         ((struct PartBase *)r)->unk_01 = 0;
         ((struct PartBase *)r)->size = truncate_float_to_s32(p[3] * 210000.0f);
-        ((struct PartBase *)r)->spin = random_integer_below(0xFF);
+        ((struct PartBase *)r)->spin = random_integer_below(255);
         ((struct PartBase *)r)->texture = *(unsigned char *)quartu_part_type71_textures;
         ((struct PartBase *)r)->timer = f;
         pack_vector_xyz_with_shared_scale(p, q);

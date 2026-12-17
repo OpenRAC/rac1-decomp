@@ -39,8 +39,8 @@ void UpdateAllPointLights(void) {
     *(float *)(l + 0x358) = -0.5f;
     *(int *)(l + 0x35C) = 0;
     for (i = 0; i < 8; i++) {
-        char *src = point_lights + i * 0x20;
-        char *dst = point_light_data + i * 0x30;
+        char *src = point_lights + i * 32;
+        char *dst = point_light_data + i * 48;
 
         if (*(int *)(dst + 0x10) != 0 && fast_vec_dist(src + 0x10, dst + 0x20) > 8.0f) {
             qcopy(dst + 0x20, src + 0x10);
@@ -66,21 +66,21 @@ typedef struct {
     short n1;
     short c1;
     short *buf;
-    unsigned char pad[0x20];
+    unsigned char pad[32];
 } LtSlot;
 
 typedef struct {
-    unsigned char pad0[0x10];
+    unsigned char pad0[16];
     LtVec sphere;
 } LtDef;
 
 typedef struct {
-    unsigned char pad[0x1E];
+    unsigned char pad[30];
     unsigned short lights;
 } LtObj20;
 
 typedef struct {
-    unsigned char pad[0x36];
+    unsigned char pad[54];
     unsigned short lights;
     unsigned char pad38[8];
 } LtObj40;
@@ -203,22 +203,22 @@ void RefreshPointLight(int arg0) {
 __asm__(".align 4");
 
 struct LightRecord32C {
-    u8 pad_0[0x1B];
+    u8 pad_0[27];
     u8 unk1B;
-    u8 pad_1C[0x2];
+    u8 pad_1C[2];
     u16 unk1E;
 };
 
 struct LightRecord64 {
-    u8 pad_0[0x35];
+    u8 pad_0[53];
     u8 unk35;
     u16 unk36;
 };
 
 struct LightRecord32A {
-    u8 pad_0[0x1B];
+    u8 pad_0[27];
     u8 unk1B;
-    u8 pad_1C[0x2];
+    u8 pad_1C[2];
     u16 unk1E;
 };
 
@@ -266,12 +266,12 @@ void DetachPointLight(s32 arg0) {
     struct PointLightLinks *links;
 
     firstNibble = arg0 & 0xFFFF;
-    links = (arg0 * 0x30) + point_light_data;
-    secondNibble = (arg0 * 0x10) & 0xFFFF;
+    links = (arg0 * 48) + point_light_data;
+    secondNibble = (arg0 * 16) & 0xFFFF;
     thirdNibble = (arg0 << 8) & 0xFFFF;
     firstLinks = links->unkC + (links->unk0 * 2);
     firstEnd = firstLinks + links->unk2;
-    fourthNibble = (arg0 << 0xC) & 0xFFFF;
+    fourthNibble = (arg0 << 12) & 0xFFFF;
     if (firstLinks != firstEnd) {
         do {
             firstRecord = ties + (*firstLinks << 5);

@@ -40,7 +40,7 @@ int update_menu_choice_list(struct MenuScreen *arg0) {
             }
         }
         if (old != arg0->data.choices.selection) {
-            Moby_PlaySound(1, 0x11, arg0->moby);
+            Moby_PlaySound(1, 17, arg0->moby);
         }
     }
     {
@@ -60,7 +60,7 @@ int update_menu_choice_list(struct MenuScreen *arg0) {
             unsigned char *buf = rec->buf;
             if (buf != 0) {
                 buf[0] = (buf[0] + 1) % n;
-                Moby_PlaySound(0, 0x11, arg0->moby);
+                Moby_PlaySound(0, 17, arg0->moby);
             }
         }
     }

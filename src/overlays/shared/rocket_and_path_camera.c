@@ -31,9 +31,9 @@ struct RocketVars {
     s32 owner_a; /* 0x10 */
     s32 owner_b; /* 0x14 */
     s32 life; /* 0x18 */
-    u8 pad_1C[0xC];
+    u8 pad_1C[12];
     s32 hit_flag; /* 0x28 */
-    u8 pad_2C[0x4];
+    u8 pad_2C[4];
     s32 unk_30; /* 0x30 */
     s32 unk_34; /* 0x34 */
     f32 start_dist; /* 0x38 */
@@ -73,24 +73,24 @@ void emit_moby_sprite_particles(char *m) {
             p->a[i] = h + 255.0f;
         }
         if (fast_dec_timer(&p->c[i])) {
-            p->c[i] = scale_ticks(0xFF);
+            p->c[i] = scale_ticks(255);
         }
-        f = IntToFloat(scale_ticks(0xFF) - p->c[i]);
-        f = f / (float)scale_ticks(0xFF);
+        f = IntToFloat(scale_ticks(255) - p->c[i]);
+        f = f / (float)scale_ticks(255);
         col = FastTweenColor(0x4040FFFF, 0x1040FFFF, absolute_float(0.5f - f));
-        spawn_timed_hero_relative_particle(d, col, truncate_float_to_s32(p->a[i]) & 0xFF, 0x35, 1, 2, 0, p->d[i]);
+        spawn_timed_hero_relative_particle(d, col, truncate_float_to_s32(p->a[i]) & 0xFF, 53, 1, 2, 0, p->d[i]);
         FastVecAdd(d, d, e);
     }
 }
 
 /* spawn a Rocket moby with position, velocity vector and aim angles */
 char *spawn_blarg_ship_rocket(float scale, void *vel, void *pos, int a, int b, int c) {
-    Moby *m = (Moby *)((char *)CreateMoby(0x333));
+    Moby *m = (Moby *)((char *)CreateMoby(819));
     struct RocketVars *d;
     if (m) {
         m->scale = m->scale * scale;
-        m->update_dist = 0xFF;
-        m->draw_dist = 0x7E;
+        m->update_dist = 255;
+        m->draw_dist = 126;
         d = (struct RocketVars *)m->pvars;
         m->visible = 1;
         m->state = 1;
@@ -154,7 +154,7 @@ void rocket_819_update(Moby *m) {
     switch ((unsigned char)*(char *)&m->state) {
         case 1:
             qcopy(pos0, &m->pos);
-            if (d->target == 0 || (unsigned char)d->target[0x20] == 0xFE || (unsigned char)d->target[0x20] == 0xFD)
+            if (d->target == 0 || (unsigned char)d->target[0x20] == 254 || (unsigned char)d->target[0x20] == 253)
                 m->state = 2;
             p = (char *)&m->pos;
             g = (struct Hero *)g_hero;
@@ -202,9 +202,9 @@ void rocket_819_update(Moby *m) {
                 BuildSphericalOffset_v(speed, m->rot.z, -m->rot.y, d);
             }
             clear_u64_value(c);
-            spawn_effect(p, c, 0x6F00AFFF, 0xFF, scale_ticks(random_int_between(15, 22)), 0x28,
-                         random_int_between(20, 35), 1);
-            spawn_effect(p, c, 0x1FFFFFFF, 0x4F4F4F, scale_ticks(random_int_between(30, 60)), 0x28,
+            spawn_effect(p, c, 0x6F00AFFF, 255, scale_ticks(random_int_between(15, 22)), 40, random_int_between(20, 35),
+                         1);
+            spawn_effect(p, c, 0x1FFFFFFF, 0x4F4F4F, scale_ticks(random_int_between(30, 60)), 40,
                          random_int_between(50, 75), 0);
             dist = fast_vec_dist(p, hero_pos);
             FastVecAdd(p, p, d);
@@ -234,7 +234,7 @@ void rocket_819_update(Moby *m) {
                 cart_burst(m, &m->pos, -1, 0.25f, 13.0f);
             else
                 cart_burst(m, &m->pos, -1, 0.25f, 0.0f);
-            Sound_PlayClassSound(0, 0, m, 0x99);
+            Sound_PlayClassSound(0, 0, m, 153);
             DeleteMoby(m);
             break;
     }
@@ -349,10 +349,10 @@ void draw_moby_animated_quad_layers(unsigned char *m) {
     copy_matrix_rotation(transform, m + 0xC0);
     qcopy(position, m + 0x10);
     position[3] = 1.0f;
-    first.tex = GetEffectTex_v(0x2C);
+    first.tex = GetEffectTex_v(44);
     first.unk80 = 0xFF9000000260L;
     first.unk70 = 0;
-    second.tex = GetEffectTex_v(0x2C);
+    second.tex = GetEffectTex_v(44);
     second.unk80 = 0xFF9000000260L;
     second.unk70 = 0;
     second.col[3] = 0;
@@ -471,15 +471,15 @@ extern char l10_camera_view[];
 
 /* The vendor camera record: the table row at l10_descriptor_table holds a pointer to it at +0x1C. */
 typedef struct CamPathRec {
-    u8 pad00[0x20];
+    u8 pad00[32];
     s32 path; /* 0x20: path list index, < 0 none */
     s32 look_path; /* 0x24: look path list index, < 0 none */
-    u8 pad28[0x10];
+    u8 pad28[16];
     u8 done; /* 0x38: set to 1 */
     u8 pad39;
     s16 frames; /* 0x3A */
     f32 speed; /* 0x3C: path length per second, times 60 */
-    u8 pad40[0xC];
+    u8 pad40[12];
     s32 unk4C; /* 0x4C: 0 lets the switch go on */
 } CamPathRec;
 
@@ -507,7 +507,7 @@ typedef struct PathCam {
     f32 m1[4]; /* 0x10 */
     f32 m2[4]; /* 0x20 */
     f32 pos[4]; /* 0x30 */
-    u8 pad40[0x24]; /* 0x40 per-type state */
+    u8 pad40[36]; /* 0x40 per-type state */
     f32 prev_pos[3]; /* 0x64 */
     void *saved_state; /* 0x70 */
     u8 state; /* 0x74 */
@@ -522,7 +522,7 @@ typedef struct PathCam {
     u8 pad88[4];
     s16 type; /* 0x8C */
     s16 activation_blocked; /* 0x8E */
-    u8 pad90[0x10];
+    u8 pad90[16];
 } PathCam;
 
 // Camera 19 activate: builds the two path length tables and copies the start state.
@@ -632,7 +632,7 @@ void initialize_path_camera(char *cam) {
     qcopy(m2, source + 0x20);
 
     if (rec->unk4C == 0) {
-        HeroEnterMoveState(0x72, 1);
+        HeroEnterMoveState(114, 1);
     }
 }
 extern char *l10_descriptor_table MACRO_ADDR;
@@ -833,7 +833,7 @@ void update_path_flythrough_camera(char *moby) {
 extern char *l10_descriptor_table MACRO_ADDR;
 
 typedef struct UpdateCam {
-    u8 pad00[0x7C];
+    u8 pad00[124];
     u8 active; /* 0x7C */
     u8 pad7D;
     s16 transition_state; /* 0x7E */
@@ -851,7 +851,7 @@ int evaluate_descriptor_eligibility(char *descriptor_owner, char *comparison_obj
     if (descriptor_record[0x39] != 0) {
         return -1;
     }
-    if (descriptor_record[0x38] != 0 && ((UpdateCam *)comparison_object)->unk86 != 0x13) {
+    if (descriptor_record[0x38] != 0 && ((UpdateCam *)comparison_object)->unk86 != 19) {
         return 1;
     }
     if (comparison_object != 0 && ((UpdateCam *)comparison_object)->transition_state == 0 &&

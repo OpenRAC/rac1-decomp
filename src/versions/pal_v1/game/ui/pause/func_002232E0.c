@@ -3,7 +3,7 @@ int process_global_state_flags(void) {
     int v = pad0_pressed;
 
     if (v & 0x20) {
-        if (mode_freeze_state == 1 || mode_freeze_state == 0x10) {
+        if (mode_freeze_state == 1 || mode_freeze_state == 16) {
             ((struct MenuSystem *)menu_system)->next = (MenuPage *)restart_confirm_page;
         } else {
             load_level_zero_preserving_progress(-1);
@@ -38,7 +38,7 @@ int process_global_state_flags(void) {
         challenge_mode = 1;
         memcard_Save(0, -1);
         clear_scene_state_buffers();
-        FadeToBlack(scale_game_frame_count(0x10));
+        FadeToBlack(scale_game_frame_count(16));
         g_hero[0x20B1] = 1;
         return -1;
     }

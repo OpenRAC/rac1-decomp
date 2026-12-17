@@ -23,7 +23,7 @@
  */
 
 typedef struct {
-    char b[0x13];
+    char b[19];
 } Cfg13;
 
 extern unsigned char gSpecialItems[];
@@ -142,7 +142,7 @@ int Load(int arg0, int arg1, int arg2) {
    it into `daddu $s0,$a0,$0`. A second, separate local for the return keeps
    its base a temp ($v1) sharing the %hi with the guard through $s1. */
 struct MusicStreamState {
-    u8 pad_0[0x8];
+    u8 pad_0[8];
     s16 read_state;            /* 0x08: 0 idle, 1 reading, 2 done */
 };
 
@@ -336,11 +336,11 @@ typedef struct {
 } MenuItem;
 
 typedef struct {
-    u8 pad0[0x4];
+    u8 pad0[4];
     u16 unk4;
-    u8 pad6[0x2];
+    u8 pad6[2];
     u8 unk8;
-    u8 pad9[0x2D];
+    u8 pad9[45];
     s16 unk36;
     s32 unk38;
     u8 *unk3C;
@@ -348,9 +348,9 @@ typedef struct {
 
 typedef struct {
     s32 unk0;
-    u8 pad4[0x10];
+    u8 pad4[16];
     u16 unk14;
-    u8 pad16[0x2];
+    u8 pad16[2];
 } Weapon;
 
 typedef struct {
@@ -376,9 +376,9 @@ void process_menu_entry(void *arg0, Menu *menu, s32 arg2);
 
 /* Handle menu cursor moves and build the help text for the selected entry (arg2: cursor moved). */
 void process_menu_entry(void *arg0, Menu *menu, s32 arg2) {
-    char buf[0x100];
+    char buf[256];
     Suffixes sfx;
-    char num[0x20];
+    char num[32];
     MenuItem *e;
     char *p;
     s32 ok;
@@ -388,7 +388,7 @@ void process_menu_entry(void *arg0, Menu *menu, s32 arg2) {
     s16 kind;
     s32 t;
 
-    e = (MenuItem *)(menu->unk3C + menu->unk36 * 0x1C);
+    e = (MenuItem *)(menu->unk3C + menu->unk36 * 28);
     if (menu->unk3C == 0) {
         return;
     }
@@ -399,7 +399,7 @@ void process_menu_entry(void *arg0, Menu *menu, s32 arg2) {
         if (menu->unk36 != n) {
             flags = e->unk10;
             menu->unk36 = e->unk6;
-            e = (MenuItem *)(menu->unk3C + n * 0x1C);
+            e = (MenuItem *)(menu->unk3C + n * 28);
             menu->unk8 = *(u8 *)&e->unk10 & 1;
             if (flags & 4) {
                 menu_entry_context[2] = (s32)arg0;
@@ -476,7 +476,7 @@ void process_menu_entry(void *arg0, Menu *menu, s32 arg2) {
     if (next != menu->unk36) {
         menu->unk36 = next;
         menu->unk38 = world_update_time_far;
-        e = (MenuItem *)(menu->unk3C + next * 0x1C);
+        e = (MenuItem *)(menu->unk3C + next * 28);
         menu->unk8 = *(u8 *)&e->unk10 & 1;
         process_menu_entry(arg0, menu, 0);
     }

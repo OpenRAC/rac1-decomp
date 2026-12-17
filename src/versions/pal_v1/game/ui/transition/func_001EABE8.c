@@ -1,6 +1,6 @@
 extern u8 D_E1_00186160[];
 void transition_load_wad(void) {
-    u8 li[0x60];
+    u8 li[96];
     WadHeader *hdr;
     u8 *data;
     u8 *base;
@@ -32,10 +32,10 @@ void transition_load_wad(void) {
     g_gs_texture_allocation_base_r = 0x2C0000;
     g_gs_texture_allocation_start_r = 0x2C0000;
     g_gs_texture_allocation_cursor_r = 0x2C0000;
-    FastMemSet(coll_output_aux_buffer_r, 0x87654321, 0x10);
+    FastMemSet(coll_output_aux_buffer_r, 0x87654321, 16);
     FastMemSet(resident_class_slot_by_id, -1, k_800);
-    FastMemSet(resident_class_material_maps, -1, 0xE00);
-    FastMemSet(resident_class_original_field_2c_r, 0, 0xE0);
+    FastMemSet(resident_class_material_maps, -1, 3584);
+    FastMemSet(resident_class_original_field_2c_r, 0, 224);
     InitViewContext();
     UpdateViewContext();
     VU1_initChain();
@@ -113,7 +113,7 @@ void transition_load_wad(void) {
     new_var3 = data + hdr->x64;
     new_var4 = hdr->x54;
     ParseParticleTexs(((u8 *)hdr) + (new_var = hdr->x6C), new_var3, ((u8 *)hdr) + new_var4, hdr->x50);
-    sceGsSetDefLoadImage(li, (g_gs_texture_allocation_cursor_r << 8) >> 16, 4, 0, 0, 0, 0x100, 0x80);
+    sceGsSetDefLoadImage(li, (g_gs_texture_allocation_cursor_r << 8) >> 16, 4, 0, 0, 0, 0x100, 128);
     flush_cache(0);
     sceGsExecLoadImage(li, data + hdr->x84);
     wait_for_graphics_pipeline_idle(0, 0);
@@ -123,8 +123,8 @@ void transition_load_wad(void) {
     g_gs_texture_allocation_cursor_r = v + 0x20000;
     g_gs_texture_allocation_start_r = v + 0x20000;
     level_resource_buffers.x1C = initialize_level_render_state_r(data + hdr->x7C);
-    FastMemSet(&render_sequence_r, 0, 0x1C0);
-    FastMemSet(level_init_cleared_block, 0, 0x40);
+    FastMemSet(&render_sequence_r, 0, 448);
+    FastMemSet(level_init_cleared_block, 0, 64);
     render_sequence_r.x58 = level_resource_buffers.x1C;
     render_sequence_r.x5C = (level_resource_buffers.x1C += 0x40000);
     level_resource_buffers.x1C += 0x40000;
@@ -137,7 +137,7 @@ void transition_load_wad(void) {
             *out = ((s32)(data + hdr->x80)) + (snd->offset + k_800);
             snd++;
             out++;
-        } while ((cnt < 0x46) && (snd->size != 0));
+        } while ((cnt < 70) && (snd->size != 0));
     }
     parse_space_scene_chunk(0);
     help_msg_data_r = level_resource_buffers.x1C;

@@ -61,10 +61,10 @@ extern int truncate_float_to_s32_i(float) __asm__("func_001FA898");
    move the last arm's return block to the end. It returns int, and its
    one caller here uses a void alias. */
 struct VoiceVolumeDefinition {
-    u8 pad_00[0x8];
+    u8 pad_00[8];
     s32 far_volume;               /* 0x08 */
     s32 near_volume;              /* 0x0C */
-    u8 pad_10[0x9];
+    u8 pad_10[9];
     u8 attenuation_flags;         /* 0x19: bit 0 selects the squared falloff */
 };
 
@@ -129,14 +129,14 @@ typedef u32 u128_2DBE8 __attribute__((mode(TI), aligned(16)));
 typedef struct {
     s32 x0;
     u8 x4;
-    u8 pad5[0x6B];
+    u8 pad5[107];
 } SndVoice_2DBE8;
 typedef struct {
     u128_2DBE8 q[4];
     s32 x40;
     s32 x44;
     s32 vol[6];
-    u8 pad60[0x10];
+    u8 pad60[16];
     SndVoice_2DBE8 voices[30];
 } SndState_2DBE8;
 extern int playback_mode MACRO_ADDR;
@@ -160,15 +160,15 @@ void initialize_gameplay_sound_system(void) {
     do {
         ((SndVoice_2DBE8 *)p)[1].x0 = 0;
         ((SndVoice_2DBE8 *)p)[1].x4 = 0;
-        p += 0x70;
+        p += 112;
     } while (p < end);
     snd_StartSoundSystem();
     snd_SetPlaybackMode(playback_mode == 0);
     snd_set_mixer_mode(0, 1);
     snd_PreAllocReverbWorkArea(2, 4);
-    snd_SetGroupVoiceRange(1, 0x18, 0x2F);
-    snd_SetGroupVoiceRange(2, 0x18, 0x2F);
-    snd_SetGroupVoiceRange(4, 0x18, 0x2F);
+    snd_SetGroupVoiceRange(1, 24, 47);
+    snd_SetGroupVoiceRange(2, 24, 47);
+    snd_SetGroupVoiceRange(4, 24, 47);
     v = sound_volume;
     ((SndState_2DBE8 *)voice_pool)->vol[0] = (v * 8) / 10;
     ((SndState_2DBE8 *)voice_pool)->vol[1] = music_volume;
@@ -188,7 +188,7 @@ void initialize_gameplay_sound_system(void) {
 typedef unsigned int u128_DD68 __attribute__((mode(TI), aligned(16)));
 
 typedef struct {
-    u8 pad00[0x18];
+    u8 pad00[24];
     u8 source_state;
     u8 attenuation_flags;
     s16 sound_index;
@@ -196,10 +196,10 @@ typedef struct {
 } VoiceDefinition_DD68;
 
 typedef struct {
-    u8 pad00[0x10];
+    u8 pad00[16];
     Vec4 position;
     u8 state;
-    u8 pad21[0x9F];
+    u8 pad21[159];
     Vec4 rotation;
 } VoiceMoby_DD68;
 
@@ -325,7 +325,7 @@ s32 func_0022DD68_r(void) {
         snd_set_reverb_ex(2, voice_pool_DD68.reverb_type, voice_pool_DD68.reverb_depth, voice_pool_DD68.reverb_delay,
                           voice_pool_DD68.reverb_feedback);
     } else if (voice_pool_DD68.reverb_commands & 4) {
-        snd_AutoReverb(2, voice_pool_DD68.reverb_depth, 0xC, 3);
+        snd_AutoReverb(2, voice_pool_DD68.reverb_depth, 12, 3);
     }
     voice_pool_DD68.reverb_commands = 0;
 
@@ -379,9 +379,9 @@ s32 func_0022DD68_r(void) {
 
     voice_flags = flags;
     volumes = voice_volumes;
-    FastMemSet(voice_flags, 0, 0x78);
-    FastMemSet(volumes, 0, 0x78);
-    FastMemSet(radial_velocities, 0, 0x78);
+    FastMemSet(voice_flags, 0, 120);
+    FastMemSet(volumes, 0, 120);
+    FastMemSet(radial_velocities, 0, 120);
 
     for (slot_index = 0; slot_index < 30; slot_index++) {
         {
@@ -400,9 +400,9 @@ s32 func_0022DD68_r(void) {
         /* FAKEMATCH: the goto pair keeps retail's branch order for the two removal states. */
         if (moby != 0) {
             u8 owner_state = moby->state;
-            if (owner_state == 0xFE)
+            if (owner_state == 254)
                 goto owner_removed_label;
-            if (owner_state != 0xFD)
+            if (owner_state != 253)
                 goto owner_checked_label;
         owner_removed_label:
             owner_removed = 1;
@@ -465,8 +465,7 @@ s32 func_0022DD68_r(void) {
             volumes[slot_index] /= 2;
         }
         voice_flags[slot_index] |= 1;
-        if (distance_volume < 0x20 && voice_volumes[slot_index] < 0x20 &&
-            (voice_pool_DD68.voices[slot_index].flags & 4)) {
+        if (distance_volume < 32 && voice_volumes[slot_index] < 32 && (voice_pool_DD68.voices[slot_index].flags & 4)) {
             voice_flags[slot_index] = 0x20;
             continue;
         }
@@ -579,7 +578,7 @@ s32 func_0022DD68_r(void) {
             snd_SoundIsStillPlaying_CB(handle, Sound_StoreHandleReset_DD68, &voice_pool_DD68.voices[slot_index]);
         } else {
             pitch_bend = voice_pool_DD68.voices[slot_index].pitch_bend;
-            parameter_mask = pitch_bend ? 0x11 : 1;
+            parameter_mask = pitch_bend ? 17 : 1;
             pan = 0;
             pitch_modifier = 0;
             if (command_flags & 2) {
@@ -594,7 +593,7 @@ s32 func_0022DD68_r(void) {
             }
             if (underwater && !(voice_pool_DD68.voices[slot_index].definition->attenuation_flags & 8)) {
                 parameter_mask |= 8;
-                pitch_modifier -= 0x5F4;
+                pitch_modifier -= 1524;
             }
             {
                 s32 state = voice_pool_DD68.voices[slot_index].state;
@@ -648,7 +647,7 @@ __asm__(".section .text\n\tnop\n\tnop\n\tnop\n");
 /* Stop a voice slot: free a queued one at once, else mark it for stopping (idx < 0: no-op). */
 void release_voice_slot(int idx) {
     if (idx >= 0) {
-        char *e = voice_pool + idx * 0x70;
+        char *e = voice_pool + idx * 112;
         unsigned char st = *(unsigned char *)(e + 0x74);
         if (st == 7) {
             *(int *)(e + 0x88) = 0;
@@ -662,7 +661,7 @@ void release_voice_slot(int idx) {
 
 typedef int u128_2EB08 __attribute__((mode(TI)));
 typedef struct {
-    u8 pad0[0x10];
+    u8 pad0[16];
     s32 pitch_bend_min;
     s32 pitch_bend_max;
     u8 source_state;
@@ -671,9 +670,9 @@ typedef struct {
     s32 pad1C;
 } VoiceDefinition;
 typedef struct {
-    u8 pad0[0x10];
+    u8 pad0[16];
     Vec4 position;
-    u8 pad20[0x86];
+    u8 pad20[134];
     s16 class_id;
 } VoiceMoby;
 typedef struct {
@@ -691,20 +690,20 @@ typedef struct {
     Vec4 position;
     Vec4 position_offset;
     s32 history_position;
-    u8 history[0x2C];
+    u8 history[44];
 } VoiceSlot;
 typedef struct {
-    u8 header[0x70];
+    u8 header[112];
     VoiceSlot voices[30];
 } VoicePool;
 /* Each selected voice is reached relative to the pool base. */
 typedef struct {
-    u8 header[0x70];
+    u8 header[112];
     VoiceSlot voice;
 } VoicePoolWindow;
 typedef struct {
     Vec4 value;
-    u8 pad10[0x60];
+    u8 pad10[96];
 } VoicePositionRecord;
 extern VoicePool voice_pool_r __asm__("D_0013E650");
 extern Hero g_hero;
@@ -739,14 +738,14 @@ s32 func_0022EB08_r(VoiceDefinition *definition, u32 flags, VoiceMoby *moby, Vec
             result = -1;
             goto return_result;
         }
-        slot_limit = 0x1A;
+        slot_limit = 26;
         goto check_moby;
     } else {
         if (source_inactive) {
             result = -1;
             goto return_result;
         }
-        slot_limit = 0x1A;
+        slot_limit = 26;
     }
 check_moby:
     if (moby == 0) {
@@ -758,11 +757,11 @@ check_moby:
     if (((VoiceMoby *)g_hero.items[0].moby) == moby) {
         goto use_extended_pool;
     }
-    if (moby->class_id != 0x472) {
+    if (moby->class_id != 1138) {
         goto find_free_slot;
     }
 use_extended_pool:
-    slot_limit = 0x1E;
+    slot_limit = 30;
 find_free_slot:
     for (slot_index = 0; slot_index < slot_limit; slot_index++) {
         if (voice_pool_r.voices[slot_index].state == 0) {
@@ -772,7 +771,7 @@ find_free_slot:
     if (slot_index >= slot_limit) {
         goto allocation_failed;
     }
-    slot = (VoicePoolWindow *)((u8 *)&voice_pool_r + slot_index * 0x70);
+    slot = (VoicePoolWindow *)((u8 *)&voice_pool_r + slot_index * 112);
     slot->voice.definition = definition;
     slot->voice.source_value = (u16)definition->source_value;
     slot->voice.linked_index = -1;
@@ -804,18 +803,18 @@ calculate_volume:
     if (flags & 0x10) {
         goto commit_if_audible;
     }
-    volume_offset = slot_index * 0x70;
+    volume_offset = slot_index * 112;
     result = calculate_voice_volume_r((VoiceSlot *)(D_0013E6C0_2EB08 + volume_offset),
                                       (Vec4 *)(D_0013E6C0_2EB08 + volume_offset + 0x20));
     goto check_calculated_volume;
 commit_if_audible:
     result = volume;
 check_calculated_volume:
-    if (result < 0x20) {
+    if (result < 32) {
         result = -1;
         goto return_result;
     }
-    committed_slot = (VoicePoolWindow *)((u8 *)&voice_pool_r + slot_index * 0x70);
+    committed_slot = (VoicePoolWindow *)((u8 *)&voice_pool_r + slot_index * 112);
     committed_slot->voice.flags = flags;
     committed_slot->voice.state = 7;
     committed_slot->voice.history_position = 0;
@@ -826,7 +825,7 @@ check_calculated_volume:
     } else {
         pitch_bend = pitch_bend_max;
     }
-    pitch_slot = (VoicePoolWindow *)((u8 *)&voice_pool_r + slot_index * 0x70);
+    pitch_slot = (VoicePoolWindow *)((u8 *)&voice_pool_r + slot_index * 112);
     pitch_slot->voice.pitch_bend = pitch_bend;
     pitch_slot->voice.handle = 0xFFFFFFFF;
     goto return_index;
@@ -861,7 +860,7 @@ int Moby_PlaySound(int idx, int arg1, int arg2) {
     }
     h = allocate_voice_slot(tbl + idx * 32, arg1, arg2, 0, 0x400);
     if (h >= 0) {
-        char *rec = voice_pool + h * 0x70;
+        char *rec = voice_pool + h * 112;
         *(int *)(rec + 0x88) = arg2;
         *(short *)(rec + 0x7E) = idx;
     }
@@ -879,7 +878,7 @@ int allocate_voice_for_bank_entry(int idx, int arg1, int arg2) {
     }
     h = allocate_voice_slot(level_sound_defs + idx * 32, arg1, arg2, 0, 0x400);
     if (h >= 0) {
-        char *rec = voice_pool + h * 0x70;
+        char *rec = voice_pool + h * 112;
         *(int *)(rec + 0x88) = arg2;
         *(short *)(rec + 0x7E) = idx;
     }
@@ -900,7 +899,7 @@ int allocate_voice_for_group_entry(int group_entry_index, int flags, int owner) 
     }
     slot_index = allocate_voice_slot(level_sound_defs + entry_index * 32, flags, owner, 0, 0x400);
     if (slot_index >= 0) {
-        slot = (VoicePoolRow *)(voice_pool + slot_index * 0x70);
+        slot = (VoicePoolRow *)(voice_pool + slot_index * 112);
         slot->owner = owner;
         slot->linked_index = entry_index;
     }
@@ -917,11 +916,11 @@ static inline char *SndSys(void) {
 typedef struct VoiceRequest {
     u8 pad_00[4];
     void (*fn)(struct VoiceRequest *);
-    u8 pad_08[0x88];
+    u8 pad_08[136];
 } VoiceRequest;
 
 typedef struct VoiceRequestTable {
-    u8 pad_000[0xD90];
+    u8 pad_000[3472];
     s32 count;
     VoiceRequest *handlers;
 } VoiceRequestTable;
@@ -954,12 +953,12 @@ typedef u32 u128 __attribute__((mode(TI), aligned(16)));
 typedef struct {
     s32 x0;
     u8 x4;
-    u8 pad5[0x6B];
+    u8 pad5[107];
 } SndVoice;
 typedef struct {
     u128 q[4];
     s32 x40;
-    u8 pad44[0x2C];
+    u8 pad44[44];
     SndVoice voices[30];
 } SndState;
 extern SndState voice_pool_r2 __asm__("D_0013E650");
@@ -990,7 +989,7 @@ void sound_StopAllSounds(void) {
     do {
         ((SndVoice *)p)[1].x0 = 0;
         ((SndVoice *)p)[1].x4 = 0;
-        p += 0x70;
+        p += 112;
     } while (p < end);
 }
 
