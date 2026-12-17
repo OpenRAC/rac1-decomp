@@ -250,13 +250,14 @@ extern unsigned char *PartType59Spawn_v(float f, void *pos, int a1, unsigned cha
 
 typedef struct {
     char pad[16];
-    float a[4];
-    float b[4];
-    int t[4];
-    float c[4];
+    float spin[4]; /* a turn is 255 */
+    float spin_speed[4]; /* per frame */
+    int timer[4]; /* frames left of the colour */
+    float size[4];
 } FxData;
 
-/* Scrolls the four hue values of a moby's effect and spawns a coloured streak for each. Adapted from Lombyte's project (GPL-3.0) for PAL: src/overlays/shared/gameplay_vendor_002df730.c, FUN_L00_002e0788. */
+/* Draws the four spinning sprites of a moby's effect.
+   Adapted from Lombyte's project (GPL-3.0) for PAL: src/overlays/shared/gameplay_vendor_002df730.c, FUN_L00_002e0788. */
 void emit_moby_color_cycling_particles(char *p) {
     float v[8];
     FxData *m = ((FxData *)((Moby *)p)->pvars);
@@ -267,13 +268,13 @@ void emit_moby_color_cycling_particles(char *p) {
     j = 0;
     p += 16;
     FastVecSub(v, g_debug_camera, (float *)p);
-    t = m->t;
-    a = m->a;
+    t = m->timer;
+    a = m->spin;
     vec_scale_to_length(v, v, -0.3f);
     vec_scale_to_length(&v[4], v, 0.1f);
     FastVecAdd(v, v, p);
     for (i = 3; i >= 0; i--) {
-        f = *a + m->b[j];
+        f = *a + m->spin_speed[j];
         *a = f;
         if (f >= 255.0f) {
             *a = f - 255.0f;
@@ -281,14 +282,14 @@ void emit_moby_color_cycling_particles(char *p) {
             *a = f + 255.0f;
         }
         if (fast_dec_timer(t)) {
-            m->t[j] = scale_ticks(255);
+            m->timer[j] = scale_ticks(255);
         }
         t++;
-        g = IntToFloat(scale_ticks(255) - m->t[j]);
+        g = IntToFloat(scale_ticks(255) - m->timer[j]);
         g = g / (float)scale_ticks(255);
         c = FastTweenColor(0x4040FFFF, 0x1040FFFF, absolute_float(0.5f - g));
         k = truncate_float_to_s32(*a++);
-        PartType59Spawn_v(m->c[j], v, c, k, 53, 1, 2, 0);
+        PartType59Spawn_v(m->size[j], v, c, k, 53, 1, 2, 0);
         j++;
         FastVecAdd(v, v, &v[4]);
     }

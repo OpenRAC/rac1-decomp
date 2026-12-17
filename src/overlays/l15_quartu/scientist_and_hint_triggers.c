@@ -7,6 +7,7 @@
 #include "structs/pad.h"
 #include "structs/hero.h"
 #include "structs/moby.h"
+#include "structs/camera.h"
 #include "game/render/draw.h"
 #include "overlays/shared/blarg_commander.h"
 #include "overlays/shared/hero_update_bone_attachment.h"
@@ -790,53 +791,49 @@ extern char *quartu_camera_moby;
 extern float codebot_slot_effect_spawn_gate MACRO_ADDR;
 extern char *moby_slot_entry_table MACRO_ADDR;
 
-typedef struct {
-    char pad[28];
-    char *sub;
-} Entry_F8D30;
-
-/* Tests whether the selected vendor entry is available (joined with func_L15_002F8D9C). */
+/* Whether the slot effect of a Codebot may start. While the path camera (id 19) is the current one, it must be
+   flying or have finished. index is the row of that camera. Retail has this function joined with func_L15_002F8D9C. */
 int can_spawn_codebot_slot_effect(int index) {
     char *other = quartu_camera_moby;
-    Entry_F8D30 *entries;
-    char *sub;
-    char *moby;
-    char *data;
-    if (*(short *)(other + 0x86) != 19)
+    CameraDef *entries;
+    CameraInfo *sub;
+    Camera *moby;
+    PathCameraRun *data;
+    if (((Camera *)other)->id != CAMERA_ID_PATH)
         return 1;
-    entries = (Entry_F8D30 *)moby_slot_entry_table;
-    sub = entries[index].sub;
-    moby = *(char **)(sub + 4);
-    data = *(char **)(moby + 0x70) + 0x40;
-    if (*(short *)(data + 0x14) == 1 && codebot_slot_effect_spawn_gate != 0.0f)
+    entries = (CameraDef *)moby_slot_entry_table;
+    sub = entries[index].info;
+    moby = sub->slot;
+    data = &((PathCameraState *)moby->state_buf)->run;
+    if (data->stage == PATH_CAMERA_FLY && codebot_slot_effect_spawn_gate != 0.0f)
         return 1;
-    return *(short *)(data + 0x14) == 3;
+    return data->stage == PATH_CAMERA_DONE;
 }
 INCLUDE_ASM("asm/overlays", func_L15_002F8D9C);
 
 extern int *quartu_paths[];
-/* tests several indexed conditions of a moby's entry in the table */
+/* Whether the hero is in the place where look camera moby works. */
 int is_hero_in_moby_follow_camera_region(char *moby) {
-    int *e = *(int **)(moby_slot_entry_table + *(short *)(moby + 0x84) * 32 + 0x1C);
+    LookCameraInfo *e = CAMERA_INFO(LookCameraInfo, moby_slot_entry_table, moby);
     int r;
     int i;
-    if (e[10] >= 0 && test_point_in_transformed_unit_cylinder(&g_hero.motion.pos, e[10])) {
+    if (e->keep_out >= 0 && test_point_in_transformed_unit_cylinder(&g_hero.motion.pos, e->keep_out)) {
         return 0;
     }
-    if (e[3] >= 0) {
-        if (is_point_inside_clip_volume(&g_hero.motion.pos, e[3])) {
+    if (e->clip_volume >= 0) {
+        if (is_point_inside_clip_volume(&g_hero.motion.pos, e->clip_volume)) {
             return 1;
         }
-    } else if (e[4] >= 0) {
-        if (test_point_in_transformed_unit_cylinder(&g_hero.motion.pos, e[4])) {
+    } else if (e->cylinder >= 0) {
+        if (test_point_in_transformed_unit_cylinder(&g_hero.motion.pos, e->cylinder)) {
             return 1;
         }
-    } else if (e[2] >= 0) {
-        if (test_point_in_transformed_unit_sphere((float *)(&g_hero.motion.pos), e[2])) {
+    } else if (e->sphere >= 0) {
+        if (test_point_in_transformed_unit_sphere((float *)(&g_hero.motion.pos), e->sphere)) {
             return 1;
         }
-    } else if (e[5] >= 0) {
-        i = e[5];
+    } else if (e->area_path >= 0) {
+        i = e->area_path;
         if (point_in_path_xy((float *)(&g_hero.motion.pos), (float *)(quartu_paths[i] + 4), quartu_paths[i][0])) {
             return 1;
         }
@@ -846,13 +843,14 @@ int is_hero_in_moby_follow_camera_region(char *moby) {
 
 extern char angular_limit_projection_axis_record[];
 extern char l15_camera[];
-/* tests whether the target lies within a cone of the player's axis */
+/* Whether the view is on the target of look camera moby: within b degrees up or down and a degrees sideways. 0
+   leaves an angle out. */
 int check_moby_target_angular_limits(char *moby, float a, float b) {
     float d[4];
     float p[4];
     float q[4];
     float r[4];
-    char *data;
+    LookCameraInfo *data;
     char *vec = angular_limit_projection_axis_record;
     char *g;
     float dot1;
@@ -864,8 +862,8 @@ int check_moby_target_angular_limits(char *moby, float a, float b) {
     char *tbl = moby_slot_entry_table;
     char *src;
 
-    data = *(char **)(tbl + *(short *)(moby + 0x84) * 32 + 0x1C);
-    src = quartu_cuboids + *(int *)(data + 0x48) * 128;
+    data = CAMERA_INFO(LookCameraInfo, tbl, moby);
+    src = quartu_cuboids + data->target_cuboid * 128;
     if (a == 0.0f && b == 0.0f) {
         return 1;
     }
@@ -917,11 +915,12 @@ extern void follow_camera_set_offset_scale(int, float, float);
 
 void func_L15_002F9D38_r(char *m) __asm__("func_L15_002F9D38");
 
-/* Runs the aim timer while the player holds the target in view; spins the target once aimed.
+/* Turns the follow camera to the target of look camera m, faster and faster over 200 ticks. When the player moves
+   the stick it lets go. It comes back after 400 ticks if the view is within 30 degrees of the target.
    Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py: src/overlays/l15/gameplay/vendor/002e73c0.c, FUN_L15_002f88e8. */
 void func_L15_002F9D38_r(char *m) {
-    char *s = *(char **)(quartu_camera_descriptors_r + *(short *)(m + 0x84) * 32 + 0x1C);
-    char *o = quartu_cuboids_r + (*(int *)(s + 0x48) << 7);
+    LookCameraInfo *s = CAMERA_INFO(LookCameraInfo, quartu_camera_descriptors_r, m);
+    char *o = quartu_cuboids_r + (s->target_cuboid << 7);
     int done;
     int t1;
     int t2;
@@ -930,51 +929,51 @@ void func_L15_002F9D38_r(char *m) {
     float r;
     float a;
     if (try_select_follow_camera_volume(m) <= 0) {
-        *(short *)(s + 0x20) = 0;
+        s->frames = 0;
         return;
     }
     if (func_L15_002F99F8_2F9D38(m) == 0) {
-        *(short *)(s + 0x20) = 0;
+        s->frames = 0;
         clear_follow_camera_volume_if_current(m);
         return;
     }
-    *(int *)(*(char **)(quartu_camera_moby_r + 0x70) + 0x230) = 2;
+    ((FollowCameraState *)((Camera *)quartu_camera_moby_r)->state_buf)->control.mode = 2;
     done = 1;
-    (*(short *)(s + 0x20))++;
+    (s->frames)++;
     t1 = scale_ticks(300);
     t2 = scale_ticks(400);
     t3 = scale_ticks(560);
     t4 = scale_ticks(200);
     set_nonzero_follow_camera_parameters(1.0f, 12.0f, 0.11f);
     if (g_controller_state.analog[0] != 0.0f)
-        *(short *)(s + 0x20) = t1;
+        s->frames = t1;
     else if (g_controller_state.analog[1] != 0.0f)
-        *(short *)(s + 0x20) = t1;
-    if (*(short *)(s + 0x20) >= t1) {
-        if (++*(int *)(s + 0x3C) >= t2 && func_L15_002F9AE8_2F9D38(m, 30.0f, 0.0f))
-            *(short *)(s + 0x20) = t3;
+        s->frames = t1;
+    if (s->frames >= t1) {
+        if (++s->stick_frames >= t2 && func_L15_002F9AE8_2F9D38(m, 30.0f, 0.0f))
+            s->frames = t3;
         else
             done = 0;
     }
-    if (*(short *)(s + 0x20) >= t3) {
+    if (s->frames >= t3) {
         done = 1;
-        *(int *)(s + 0x3C) = 0;
-        *(short *)(s + 0x20) = 1;
+        s->stick_frames = 0;
+        s->frames = 1;
     }
-    if (t4 < *(short *)(s + 0x20) && *(short *)(s + 0x20) < t1) {
-        *(int *)(s + 0x3C) = t1;
-        *(short *)(s + 0x20) = t4;
+    if (t4 < s->frames && s->frames < t1) {
+        s->stick_frames = t1;
+        s->frames = t4;
     }
-    r = IntToFloat(*(short *)(s + 0x20)) / IntToFloat(t4);
-    a = *(float *)s * 0.017453292f * r;
+    r = IntToFloat(s->frames) / IntToFloat(t4);
+    a = s->turn_speed * 0.017453292f * r;
     if (done)
         set_follow_camera_angle_blend_from_position(o + 0x30, a, 0.0f);
-    if (*(float *)(s + 0x34) != 0.0f) {
-        follow_camera_set_distance(0, *(float *)(s + 0x34), 0.003f);
+    if (s->distance != 0.0f) {
+        follow_camera_set_distance(0, s->distance, 0.003f);
         set_follow_camera_flag_226();
     }
-    if (*(float *)(s + 0x38) != 0.0f)
-        follow_camera_set_height(*(float *)(s + 0x38), 0.003f);
-    if (*(float *)(s + 0x44) != 0.0f)
-        follow_camera_set_offset_scale(0, *(float *)(s + 0x44), 0.005f);
+    if (s->height != 0.0f)
+        follow_camera_set_height(s->height, 0.003f);
+    if (s->look_height != 0.0f)
+        follow_camera_set_offset_scale(0, s->look_height, 0.005f);
 }

@@ -32,6 +32,9 @@ struct Moby;
 #define CAMERA_ID_BEHIND_HERO 0
 #define CAMERA_ID_POSE 5     /* held at a pose by scripts (PoseCameraState) */
 #define CAMERA_ID_NO_SHAKE 6 /* the orbit camera (OrbitCameraState); also skips the underwater test */
+#define CAMERA_ID_PATH 19          /* flies along a path (PathCameraState) */
+#define CAMERA_ID_RACE_INTRO 20    /* the same, before the grind race on Oltanis */
+#define CAMERA_ID_RACE 21          /* that race (RaceCameraState) */
 
 /* CamBlend.phase. */
 enum CamBlendPhase {
@@ -613,6 +616,166 @@ CAMERA_AT(FollowCameraState, turn, 0x1A8);
 CAMERA_AT(FollowCameraState, collision, 0x1D0);
 CAMERA_AT(FollowCameraState, control, 0x220);
 CAMERA_AT(FollowCameraState, unk240, 0x240);
+
+
+/* A path of the level: points joined by straight pieces. */
+typedef struct CameraPath {
+    s32 count;
+    s32 pad04[3];
+    Vec4f points[1];           /* 0x10 count of them. w is the length of the piece that starts here; until the camera
+                                  starts it can be a field of view in degrees (0 for none) */
+} CameraPath;
+CAMERA_AT(CameraPath, points, 0x10);
+
+/* CameraInfo of the cameras that fly along a path (ids 19 and 20). */
+typedef struct PathCameraInfo {
+    u8 pad00[8];
+    s32 sphere;                /* 0x08 the hero must be in one of these places; < 0 for none */
+    s32 clip_volume;           /* 0x0C */
+    s32 cylinder;              /* 0x10 */
+    s32 area_path;             /* 0x14 a path used as the outline of an area */
+    u8 pad18[8];
+    s32 path;                  /* 0x20 the path of the camera */
+    s32 look_path;             /* 0x24 the path of the point looked at, used without look_moby */
+    s32 look_moby;             /* 0x28 index of the moby looked at; < 0 for none */
+    f32 look_offset[3];        /* 0x2C from that moby */
+    u8 started;                /* 0x38 */
+    u8 finished;               /* 0x39 ends the flight */
+    s16 frames;                /* 0x3A how long the flight takes; 0 uses speed as it is */
+    f32 speed;                 /* 0x3C per second */
+    s32 move_in_fade;          /* 0x40 keeps flying while the picture fades at the end */
+    s32 required_hero_state;   /* 0x44 < 0 for any */
+    s32 required_control_mode; /* 0x48 < 0 for any */
+    s32 keep_hero_state;       /* 0x4C 0: the hero waits during the flight and is idle after it */
+    s32 racer_moby;            /* 0x50 id 20: the moby whose group goes to the hero's rail at the end */
+    s32 hero_cuboid;           /* 0x54 id 20: where the hero is put */
+} PathCameraInfo;
+CAMERA_AT(PathCameraInfo, path, 0x20);
+CAMERA_AT(PathCameraInfo, started, 0x38);
+CAMERA_AT(PathCameraInfo, speed, 0x3C);
+CAMERA_AT(PathCameraInfo, hero_cuboid, 0x54);
+
+/* A spring the path cameras set up. Nothing seen here reads it. */
+typedef struct PathCameraSpring {
+    f32 stiffness;             /* 0x00 */
+    f32 damping;               /* 0x04 */
+    u8 pad08[8];
+    u8 vel[16];                /* 0x10 */
+} PathCameraSpring;
+
+/* How far the flight is. */
+typedef struct PathCameraRun {
+    s32 segment;               /* 0x00 piece of the path */
+    f32 segment_dist;          /* 0x04 distance on it */
+    f32 path_length;           /* 0x08 */
+    f32 look_path_length;      /* 0x0C */
+    f32 dist;                  /* 0x10 flown so far */
+    s16 stage;                 /* 0x14 enum PathCameraStage */
+    s16 timer;                 /* 0x16 frames left */
+} PathCameraRun;
+
+/* The path's points that set a field of view. */
+typedef struct PathCameraZoom {
+    s16 point[8];              /* 0x00 -1 ends the list */
+    f32 fov[8];                /* 0x10 degrees */
+    f32 old_fov;               /* 0x30 radians, from before the flight; put back at the end */
+} PathCameraZoom;
+
+enum PathCameraStage {
+    PATH_CAMERA_START = 0,     /* id 19 first fades out */
+    PATH_CAMERA_FLY = 1,
+    PATH_CAMERA_FADE = 2,      /* id 19 only, as the next one */
+    PATH_CAMERA_DONE = 3
+};
+
+/* State of the cameras that fly along a path (ids 19 and 20). */
+typedef struct PathCameraState {
+    PathCameraSpring spring[2]; /* 0x00 */
+    PathCameraRun run;         /* 0x40 */
+    PathCameraZoom zoom;       /* 0x58 */
+} PathCameraState;
+CAMERA_AT(PathCameraState, run, 0x40);
+CAMERA_AT(PathCameraState, zoom, 0x58);
+
+/* CameraInfo of the grind race camera on Oltanis (id 21). */
+typedef struct RaceCameraInfo {
+    u8 pad00[0x20];
+    s32 stage;                 /* 0x20 0 waiting, 1 ready (camera 20 ran), 2 started */
+    s32 mobys[3];              /* 0x24 one racer for each rail */
+    s16 racer_event;           /* 0x30 next row of the racer events */
+    s16 lean_event;            /* 0x32 next row of the lean events */
+    s32 rails[3];              /* 0x34 */
+} RaceCameraInfo;
+CAMERA_AT(RaceCameraInfo, rails, 0x34);
+
+/* Where the race camera is, seen from the hero. */
+typedef struct RaceCameraPose {
+    f32 yaw;                   /* 0x00 radians, from the hero's heading */
+    f32 elevation;             /* 0x04 */
+    f32 distance;              /* 0x08 */
+    f32 tilt;                  /* 0x0C turn of the view around its right axis */
+    f32 turn;                  /* 0x10 turn of the view around the up axis */
+} RaceCameraPose;
+
+/* A row of the race camera's table. Angles in degrees. */
+typedef struct RaceCameraKey {
+    RaceCameraPose pose;       /* 0x00 */
+    s32 duration;              /* 0x14 RACE_KEY_NO_DURATION when the level gives none: do not move on to this row */
+    f32 heading[3];            /* 0x18 for each rail: heading to look along (radians), 0 for the hero's own */
+    f32 progress[3];           /* 0x24 for each rail: part of the rail done when this row starts */
+} RaceCameraKey;
+CAMERA_SIZE(RaceCameraKey, 0x30);
+#define RACE_KEY_NO_DURATION 10000
+
+/* The row in use. */
+typedef struct RaceCameraRun {
+    s32 frames;                /* 0x00 */
+    s32 key;                   /* 0x04 */
+    f32 heading_from;          /* 0x08 */
+    f32 heading_to;            /* 0x0C */
+    f32 heading_blend;         /* 0x10 0 the hero's heading, 1 the row's */
+} RaceCameraRun;
+
+/* State of the race camera (id 21). */
+typedef struct RaceCameraState {
+    u8 pad00[0x60];
+    RaceCameraPose pose;       /* 0x60 */
+    f32 vel[5];                /* 0x74 spring speeds of the pose */
+    RaceCameraRun run;         /* 0x88 */
+} RaceCameraState;
+CAMERA_AT(RaceCameraState, pose, 0x60);
+CAMERA_AT(RaceCameraState, run, 0x88);
+
+/* CameraInfo of the camera on Quartu that turns the follow camera to a target. It never becomes current itself. */
+typedef struct LookCameraInfo {
+    f32 turn_speed;            /* 0x00 degrees, at its fastest */
+    u8 pad04[4];
+    s32 sphere;                /* 0x08 the hero must be in one of these places; < 0 for none */
+    s32 clip_volume;           /* 0x0C */
+    s32 cylinder;              /* 0x10 */
+    s32 area_path;             /* 0x14 */
+    u8 pad18[4];
+    u8 priority;               /* 0x1C */
+    u8 pad1D[3];
+    s16 frames;                /* 0x20 how long it has been turning; < 0 turns this camera off */
+    u8 pad22[6];
+    s32 keep_out;              /* 0x28 a cylinder where it does not work; < 0 for none */
+    u8 pad2C[8];
+    f32 distance;              /* 0x34 of the follow camera; 0 leaves it alone, as the next two */
+    f32 height;                /* 0x38 */
+    s32 stick_frames;          /* 0x3C how long the player has had the camera */
+    u8 pad40[4];
+    f32 look_height;           /* 0x44 */
+    s32 target_cuboid;         /* 0x48 its centre is the target */
+} LookCameraInfo;
+CAMERA_AT(LookCameraInfo, priority, 0x1C);
+CAMERA_AT(LookCameraInfo, frames, 0x20);
+CAMERA_AT(LookCameraInfo, keep_out, 0x28);
+CAMERA_AT(LookCameraInfo, distance, 0x34);
+CAMERA_AT(LookCameraInfo, target_cuboid, 0x48);
+
+/* The parameters of camera cam in the level's table. */
+#define CAMERA_INFO(type, table, cam) ((type *)((CameraDef *)(table))[((Camera *)(cam))->def_index].info)
 
 #undef CAMERA_AT
 #undef CAMERA_SIZE

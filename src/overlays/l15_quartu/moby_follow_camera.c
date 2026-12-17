@@ -6,17 +6,20 @@
 #include "common.h"
 #include "include_asm.h"
 #include "asm_functions/level_15.h"
+#include "structs/hero.h"
+#include "structs/camera.h"
 
-extern char hero_globals_base[];
+extern Hero g_hero;
 extern char *moby_slot_entry_table MACRO_ADDR;
 extern char *quartu_camera_moby;
 
-/* Runs the moby follow camera when the camera is free and in vehicle mode 2; returns -1. */
+/* The check of the camera that looks at a target. It never becomes current (-1): it turns the follow camera instead,
+   while that is the current one and the hero is in a vehicle of kind 2. */
 int dispatch_moby_follow_camera_update(char *moby) {
-    char *entry = moby_slot_entry_table + (*(short *)(moby + 0x84) << 5);
+    CameraDef *entry = (CameraDef *)moby_slot_entry_table + ((Camera *)moby)->def_index;
     char *other = quartu_camera_moby;
-    char *sub = *(char **)(entry + 0x1C);
-    if (*(short *)(other + 0x86) == 0 && *(short *)(sub + 0x20) >= 0 && (unsigned char)hero_globals_base[0x2EC1] == 2) {
+    LookCameraInfo *sub = (LookCameraInfo *)entry->info;
+    if (((Camera *)other)->id == CAMERA_ID_BEHIND_HERO && sub->frames >= 0 && g_hero.vehicle_mode == 2) {
         update_moby_follow_camera(moby);
     }
     return -1;

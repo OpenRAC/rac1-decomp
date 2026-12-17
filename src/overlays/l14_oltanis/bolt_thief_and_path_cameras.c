@@ -104,16 +104,10 @@ struct CollectibleVars {
 /* Morphoray: random start phases and per-axis timers. */
 struct MorphorayVars {
     u8 pad_00[32];
-    f32 phase[4]; /* 0x20: random 0..254 */
-    f32 unk_30; /* 0x30 */
-    f32 unk_34; /* 0x34 */
-    f32 unk_38; /* 0x38 */
-    f32 unk_3C; /* 0x3C */
-    s32 timers[4]; /* 0x40 */
-    f32 unk_50; /* 0x50 */
-    f32 unk_54; /* 0x54 */
-    f32 unk_58; /* 0x58 */
-    f32 unk_5C; /* 0x5C */
+    f32 spin[4]; /* 0x20 a turn is 255 */
+    f32 spin_speed[4]; /* 0x30 per frame */
+    s32 timer[4]; /* 0x40 frames left of the colour */
+    f32 size[4]; /* 0x50 */
 };
 
 /* Moby 1397. */
@@ -1113,24 +1107,24 @@ void morphoray_pickup_update(struct Moby *moby) {
     }
 }
 
-/* initialises a moby's data block: random floats, constants and sound ids */
+/* Sets up the four spinning sprites of the Morph-o-Ray pickup: a random angle each, and fixed speeds and sizes. */
 void initialize_morphoray_private_state(char *moby) {
     struct MorphorayVars *d = (struct MorphorayVars *)((Moby *)moby)->pvars;
     int i;
     for (i = 0; i < 4; i++) {
         *(float *)(((char *)d) + 0x20 + i * 4) = (float)random_integer_below(255);
     }
-    d->unk_30 = -1.0f;
-    d->unk_34 = -2.25f;
-    d->unk_38 = 1.25f;
-    d->unk_3C = 2.5f;
+    d->spin_speed[0] = -1.0f;
+    d->spin_speed[1] = -2.25f;
+    d->spin_speed[2] = 1.25f;
+    d->spin_speed[3] = 2.5f;
     for (i = 0; i < 4; i++) {
         *(int *)(((char *)d) + 0x40 + i * 4) = scale_ticks(0x3F + i * 64);
     }
-    d->unk_50 = 2.0f;
-    d->unk_54 = 2.5f;
-    d->unk_5C = 2.0f;
-    d->unk_58 = 2.5f;
+    d->size[0] = 2.0f;
+    d->size[1] = 2.5f;
+    d->size[3] = 2.0f;
+    d->size[2] = 2.5f;
 }
 
 extern int fast_dec_timer_r(int *arg0) __asm__("func_001F9908");
@@ -1142,13 +1136,13 @@ typedef struct {
     float pad[2];
     float z;
     float pad2[5];
-    float a[4];
-    float b[4];
-    int t[4];
-    float c[4];
+    float spin[4]; /* a turn is 255 */
+    float spin_speed[4]; /* per frame */
+    int timer[4]; /* frames left of the colour */
+    float size[4];
 } FxData14;
 
-/* Updates and draws four scrolling particle streaks for an Oltanis moby. */
+/* Draws the four spinning sprites of the Morph-o-Ray pickup. */
 void update_morphoray_particles(char *p) {
     float v[8];
     FxData14 *m = ((FxData14 *)((Moby *)p)->pvars);
@@ -1159,14 +1153,14 @@ void update_morphoray_particles(char *p) {
     j = 0;
     m->z += 0.1f;
     FastVecSub(v, oltanis_camera_pos, m);
-    t = m->t;
-    a = m->a;
+    t = m->timer;
+    a = m->spin;
     vec_scale_to_length(v, v, -0.3f);
     vec_scale_to_length(&v[4], v, 0.1f);
     FastVecAdd(v, v, m);
     m->z -= 0.1f;
     for (i = 3; i >= 0; i--) {
-        f = *a + m->b[j];
+        f = *a + m->spin_speed[j];
         *a = f;
         if (f >= 255.0f) {
             *a = f - 255.0f;
@@ -1174,14 +1168,14 @@ void update_morphoray_particles(char *p) {
             *a = f + 255.0f;
         }
         if (fast_dec_timer_r(t)) {
-            m->t[j] = scale_ticks(255);
+            m->timer[j] = scale_ticks(255);
         }
         t++;
-        g = IntToFloat(scale_ticks(255) - m->t[j]);
+        g = IntToFloat(scale_ticks(255) - m->timer[j]);
         g = g / (float)scale_ticks(255);
         c = FastTweenColor(0x4040FFFF, 0x1040FFFF, absolute_float(0.5f - g));
         k = truncate_float_to_s32_r(*a++);
-        PartType59Spawn_v(m->c[j], v, c, k, 53, 1, 2, 0);
+        PartType59Spawn_v(m->size[j], v, c, k, 53, 1, 2, 0);
         j++;
         FastVecAdd(v, v, &v[4]);
     }
@@ -1900,7 +1894,7 @@ extern char *race_state;
 /* Sets the camera state block when the global camera record's descriptor is 7. */
 void seed_linked_record_for_flying_car(int value) {
     char *moby = race_state;
-    if (*(short *)(moby + 0x86) == 7) {
+    if (((Camera *)moby)->id == 7) {
         char *data = *(char **)(moby + 0x70) + 0x40;
         char *again;
         *(int *)(data + 0x40) = 1;
@@ -1925,35 +1919,15 @@ typedef struct {
 } View;
 extern View oltanis_view_params_v __asm__("D_L14_0016D240");
 typedef int u128_316388 __attribute__((mode(TI)));
-typedef struct {
-    int n;
-    int pad[3];
-    float pts[1][4];
-} Path_316388;
-typedef struct {
-    s32 seg;
-    f32 t;
-    f32 len_a;
-    f32 len_b;
-    f32 dist;
-    s16 started;
-    s16 timer;
-} Run;
-typedef struct {
-    s16 seg[8];
-    f32 fov[8];
-    f32 fov_end;
-} Stops;
-
-/* Activate function of camera 20 (level 14): clears the record, builds the path tables and copies the camera vectors.
-   */
+/* Starts the camera that flies along the rails before the grind race (id 20): measures both paths, keeps the points
+   that set a field of view, takes over the current view, and puts the hero at the start. */
 void setup_path_camera(Camera *cam) {
     float v[4] __attribute__((aligned(16)));
-    char *obj;
-    char *data;
-    Run *q;
-    Stops *s;
-    Path_316388 *ent;
+    PathCameraInfo *obj;
+    PathCameraState *data;
+    PathCameraRun *q;
+    PathCameraZoom *s;
+    CameraPath *ent;
     char *p;
     char *p10, *p20, *p30;
     int i, k, m;
@@ -1961,67 +1935,67 @@ void setup_path_camera(Camera *cam) {
     short *so;
     float d, f0, f20, f21;
 
-    obj = *(char **)(oltanis_camera_descriptors + cam->def_index * 32 + 0x1C);
-    obj[0x38] = 3;
-    q = (Run *)(*(char **)&cam->state_buf + 0x40);
-    q->seg = 0;
-    q->t = 0;
-    q->len_a = 0;
-    q->len_b = 0;
+    obj = CAMERA_INFO(PathCameraInfo, oltanis_camera_descriptors, cam);
+    obj->started = 3;
+    q = &((PathCameraState *)cam->state_buf)->run;
+    q->segment = 0;
+    q->segment_dist = 0;
+    q->path_length = 0;
+    q->look_path_length = 0;
     q->dist = 0;
-    q->started = 0;
-    q->timer = scale_ticks(*(short *)(obj + 0x3A));
+    q->stage = PATH_CAMERA_START;
+    q->timer = scale_ticks(obj->frames);
 
-    s = (Stops *)(*(char **)&cam->state_buf + 0x58);
+    s = &((PathCameraState *)cam->state_buf)->zoom;
     for (k = 0; k < 8; k++) {
         s->fov[k] = 0;
-        s->seg[k] = -1;
+        s->point[k] = -1;
     }
 
     p30 = (char *)&cam->pos;
     p10 = (char *)&cam->basis[1];
     p20 = (char *)&cam->basis[2];
-    s->fov_end = fast_atan2(1.0f, oltanis_view_params_v.fB0) * 2.0f;
+    s->old_fov = fast_atan2(1.0f, oltanis_view_params_v.fB0) * 2.0f;
 
-    if (*(int *)(obj + 0x20) >= 0) {
-        ent = (Path_316388 *)l14_paths[*(int *)(obj + 0x20)];
+    if (obj->path >= 0) {
+        ent = (CameraPath *)l14_paths[obj->path];
         k = 0;
-        for (i = 0; i < ent->n; i = m) {
+        for (i = 0; i < ent->count; i = m) {
             {
                 row = (float *)((char *)ent + i * 16);
                 f0 = row[7];
                 if (0.0f < f0) {
                     s->fov[k] = f0;
-                    s->seg[k] = i;
+                    s->point[k] = i;
                     k++;
                 }
                 m = i + 1;
-                d = fast_vec_dist(ent->pts[i], ent->pts[m % ent->n]);
+                d = fast_vec_dist(&ent->points[i], &ent->points[m % ent->count]);
                 row[7] = d;
-                if (i < ent->n - 1) {
-                    q->len_a += d;
+                if (i < ent->count - 1) {
+                    q->path_length += d;
                 }
             }
         }
     }
 
-    if (*(short *)(obj + 0x3A) > 0) {
-        f0 = IntToFloat(scale_ticks(*(short *)(obj + 0x3A)));
-        *(float *)(obj + 0x3C) = q->len_a / f0 * 60.0f;
+    if (obj->frames > 0) {
+        f0 = IntToFloat(scale_ticks(obj->frames));
+        obj->speed = q->path_length / f0 * 60.0f;
     }
 
-    if (*(int *)(obj + 0x24) >= 0) {
-        ent = (Path_316388 *)l14_paths[*(int *)(obj + 0x24)];
-        for (i = 0; i < ent->n;) {
+    if (obj->look_path >= 0) {
+        ent = (CameraPath *)l14_paths[obj->look_path];
+        for (i = 0; i < ent->count;) {
             {
                 float *r;
                 int n;
                 n = i + 1;
-                d = fast_vec_dist(ent->pts[i], ent->pts[n % ent->n]);
+                d = fast_vec_dist(&ent->points[i], &ent->points[n % ent->count]);
                 r = (float *)((char *)ent + i * 16);
                 r[7] = d;
-                if (i < ent->n - 1) {
-                    q->len_b += d;
+                if (i < ent->count - 1) {
+                    q->look_path_length += d;
                 }
                 i = n;
             }
@@ -2030,14 +2004,14 @@ void setup_path_camera(Camera *cam) {
 
     f20 = 0.03f;
     f21 = 0.2f;
-    data = *(char **)&cam->state_buf;
-    *(float *)(data + 0) = f20;
-    *(float *)(data + 4) = f21;
-    clear_u64_value(data + 0x10);
-    data = *(char **)&cam->state_buf;
-    *(float *)(data + 0x20) = f20;
-    *(float *)(data + 0x24) = f21;
-    clear_u64_value(data + 0x30);
+    data = (PathCameraState *)cam->state_buf;
+    data->spring[0].stiffness = f20;
+    data->spring[0].damping = f21;
+    clear_u64_value(data->spring[0].vel);
+    data = (PathCameraState *)cam->state_buf;
+    data->spring[1].stiffness = f20;
+    data->spring[1].damping = f21;
+    clear_u64_value(data->spring[1].vel);
 
     p = l14_camera.p184;
     qcopy(p30, p + 0x30);
@@ -2045,48 +2019,11 @@ void setup_path_camera(Camera *cam) {
     qcopy(p10, p + 0x10);
     qcopy(p20, p + 0x20);
 
-    p = l14_cuboids + *(int *)(obj + 0x54) * 128 + 0x30;
+    p = l14_cuboids + obj->hero_cuboid * 128 + 0x30;
     *(u128_316388 *)v = 0;
     v[3] = 1.0f;
     set_race_camera(p, v, 114, 0);
 }
-typedef u32 u128 __attribute__((mode(TI), aligned(16)));
-struct UpdateCam {
-    u128 m0;
-    u128 m1;
-    u128 m2;
-    Vec4f pos;
-    u8 pad40[36];
-    Vec3f prev_pos;
-    void *saved_state;
-    u8 state; /* activation rule, see camera_activation_check_priority */
-    u8 pad75[3];
-    f32 transition_duration;
-    u8 active;
-    u8 handoff_state;
-    s16 transition_state;
-    u8 pad80[4];
-    s16 descriptor_index;
-    s16 unk86; /* 0 lets the hero collision moby spawn; 6 disables shake */
-    u8 pad88[4];
-    s16 type; /* index into camera_types (shrub_texture_overflow_message) */
-    s16 activation_blocked;
-    u8 pad90[16];
-};
-typedef struct {
-    s16 seg[8]; /* 0x00: path segment of each stop (-1 ends the list) */
-    f32 fov[8]; /* 0x10: field of view at each stop, degrees */
-    f32 fov_end; /* 0x30: field of view handed back at the end */
-} VendorCamStops_5290;
-typedef struct {
-    s32 seg; /* 0x40 */
-    f32 t; /* 0x44 */
-    f32 len_a; /* 0x48: length of the camera path */
-    f32 len_b; /* 0x4C: length of the look path */
-    f32 dist; /* 0x50: distance travelled */
-    s16 started; /* 0x54 */
-    s16 timer; /* 0x56 */
-} VendorCamRun_5290;
 extern s32 path_camera_active MACRO_ADDR;
 extern char path_camera_target_offset_basis[];
 extern float oltanis_player_camera_field_258;
@@ -2100,7 +2037,9 @@ extern int Spline_AdvanceByDistance_r2(char *path, float *out, void *seg, void *
                                        float step) __asm__("func_L00_0025E860");
 
 /* Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py: src/overlays/l14/gameplay/vendor/00300e00.c, FUN_L14_00315290. */
-void update_path_camera(struct UpdateCam *cam) {
+/* Flies the camera before the race along its path, looking at a moby or along the second path, and changes the field of
+   view between the points that set one. At the end it cuts to a view of the hero. */
+void update_path_camera(Camera *cam) {
     float dir[4];
     float t[4];
     float u[4];
@@ -2109,23 +2048,23 @@ void update_path_camera(struct UpdateCam *cam) {
     f32 tt;
     s32 seg2;
     f32 tt2;
-    char *p = (char *)cam->saved_state;
-    char *rec = *(char **)(oltanis_camera_descriptors + cam->descriptor_index * 32 + 0x1C);
-    VendorCamRun_5290 *q = (VendorCamRun_5290 *)(p + 0x40);
-    VendorCamStops_5290 *s = (VendorCamStops_5290 *)(p + 0x58);
+    PathCameraState *p = (PathCameraState *)cam->state_buf;
+    PathCameraInfo *rec = CAMERA_INFO(PathCameraInfo, oltanis_camera_descriptors, cam);
+    PathCameraRun *q = &p->run;
+    PathCameraZoom *s = &p->zoom;
     char *path;
     int done;
     int i;
 
-    if (q->started == 0) {
-        char *pa = l14_paths[*(int *)(rec + 0x20)];
-        char *pb = l14_paths[*(int *)(rec + 0x24)];
+    if (q->stage == PATH_CAMERA_START) {
+        char *pa = l14_paths[rec->path];
+        char *pb = l14_paths[rec->look_path];
         path_camera_active = 1;
-        q->started = 1;
-        qcopy(&cam->pos, pa + 0x10);
-        if (*(int *)(rec + 0x28) >= 0) {
-            struct Moby *o = (struct Moby *)(oltanis_mobys + *(int *)(rec + 0x28) * 256);
-            float *ofs = (float *)(rec + 0x2C);
+        q->stage = PATH_CAMERA_FLY;
+        qcopy(&cam->pos, &((CameraPath *)pa)->points[0]);
+        if (rec->look_moby >= 0) {
+            struct Moby *o = (struct Moby *)(oltanis_mobys + rec->look_moby * 256);
+            float *ofs = rec->look_offset;
             t[0] = ofs[0];
             t[1] = ofs[1];
             t[2] = ofs[2];
@@ -2134,33 +2073,34 @@ void update_path_camera(struct UpdateCam *cam) {
             FastVecAdd(u, &o->pos, t);
             FastVecSub(dir, u, &cam->pos);
         } else {
-            FastVecSub(dir, pb + 0x10, &cam->pos);
+            FastVecSub(dir, &((CameraPath *)pb)->points[0], &cam->pos);
         }
         FastVecScale(t, hero_gravity_dir, -1.0f);
-        vec_scale_to_length(&cam->m0, dir, 1.0f);
-        FastVecCross(&cam->m1, &cam->m0, t);
-        vec_scale_to_length(&cam->m1, &cam->m1, 1.0f);
-        FastVecCross(&cam->m2, &cam->m1, &cam->m0);
+        vec_scale_to_length(&cam->basis[0], dir, 1.0f);
+        FastVecCross(&cam->basis[1], &cam->basis[0], t);
+        vec_scale_to_length(&cam->basis[1], &cam->basis[1], 1.0f);
+        FastVecCross(&cam->basis[2], &cam->basis[1], &cam->basis[0]);
         return;
     }
-    path = l14_paths[*(int *)(rec + 0x20)];
+    path = l14_paths[rec->path];
     qcopy(dir, &cam->pos);
-    done = Spline_AdvanceByDistance_r2(path, &cam->pos.x, &q->seg, &q->t, 0, *(float *)(rec + 0x3C) * g_frame_time);
+    done = Spline_AdvanceByDistance_r2(path, &cam->pos.x, &q->segment, &q->segment_dist, 0, rec->speed * g_frame_time);
     if (q->timer != 0 && FastDecTimer(&q->timer) != 0)
         done = 1;
-    if (*(u8 *)(rec + 0x39) != 0)
+    if (rec->finished != 0)
         done = 1;
     if (done) {
-        float ang = s->fov_end * 0.5f;
+        float ang = s->old_fov * 0.5f;
         char *hp;
         char *mb;
         l14_camera_projection_state.fB0 = FastSin(ang) / FastCos(ang);
         UpdateViewContext();
         oltanis_player_camera_field_258 = 0.25f;
-        cam->transition_state = 4;
+        cam->transition_state = CAMERA_TRANSITION_CUT;
         path_camera_active = 0;
+        /* Start the race: send the racers to the hero's rail, and look along it from 10 further on. */
         mb = oltanis_mobys;
-        reset_racer_group_to_hero_path_position((struct Moby *)(mb + *(int *)(rec + 0x50) * 256));
+        reset_racer_group_to_hero_path_position((struct Moby *)(mb + rec->racer_moby * 256));
         hp = (char *)g_hero.rail_spline;
         seg = g_hero.rail_segment;
         tt = g_hero.rail_seg_frac;
@@ -2171,25 +2111,25 @@ void update_path_camera(struct UpdateCam *cam) {
         Spline_AdvanceByDistance_r2(hp, u, &seg, &tt, 0, 0.0f);
         u[2] += 1.5f;
         FastVecSub(t, u, &cam->pos);
-        vec_scale_to_length(&cam->m0, t, 1.0f);
-        FastVecCross(&cam->m1, &cam->m0, &g_hero.gravity_dir);
-        vec_scale_to_length(&cam->m1, &cam->m1, -1.0f);
-        FastVecCross(&cam->m2, &cam->m1, &cam->m0);
+        vec_scale_to_length(&cam->basis[0], t, 1.0f);
+        FastVecCross(&cam->basis[1], &cam->basis[0], &g_hero.gravity_dir);
+        vec_scale_to_length(&cam->basis[1], &cam->basis[1], -1.0f);
+        FastVecCross(&cam->basis[2], &cam->basis[1], &cam->basis[0]);
         return;
     }
-    for (i = 0; i < 7 && s->seg[i] >= 0 && s->seg[i + 1] >= 0; i++) {
-        int lo = s->seg[i];
-        if (q->seg >= lo && q->seg < s->seg[i + 1]) {
+    for (i = 0; i < 7 && s->point[i] >= 0 && s->point[i + 1] >= 0; i++) {
+        int lo = s->point[i];
+        if (q->segment >= lo && q->segment < s->point[i + 1]) {
             float sum = 0.0f;
             float total;
             float ang;
             int m;
             int n;
-            for (m = lo; m < q->seg; m++)
+            for (m = lo; m < q->segment; m++)
                 sum += *(float *)(path + (m * 16 + 0x1C));
             total = sum;
-            sum += q->t;
-            for (n = q->seg; n < s->seg[i + 1]; n++)
+            sum += q->segment_dist;
+            for (n = q->segment; n < s->point[i + 1]; n++)
                 total += *(float *)(path + (n * 16 + 0x1C));
             ang = cosine_interpolate(s->fov[i], s->fov[i + 1], sum / total) * 0.017453292f * 0.5f;
             l14_camera_projection_state.fB0 = FastSin(ang) / FastCos(ang);
@@ -2197,9 +2137,9 @@ void update_path_camera(struct UpdateCam *cam) {
         }
     }
     q->dist += fast_vec_dist(dir, &cam->pos);
-    if (*(int *)(rec + 0x28) >= 0) {
-        struct Moby *o = (struct Moby *)(oltanis_mobys + *(int *)(rec + 0x28) * 256);
-        float *ofs = (float *)(rec + 0x2C);
+    if (rec->look_moby >= 0) {
+        struct Moby *o = (struct Moby *)(oltanis_mobys + rec->look_moby * 256);
+        float *ofs = rec->look_offset;
         u[0] = ofs[0];
         u[1] = ofs[1];
         u[2] = ofs[2];
@@ -2208,51 +2148,29 @@ void update_path_camera(struct UpdateCam *cam) {
         FastVecAdd(v, &o->pos, u);
         FastVecSub(t, v, &cam->pos);
     } else {
-        char *look = l14_paths[*(int *)(rec + 0x24)];
+        char *look = l14_paths[rec->look_path];
         seg2 = 0;
         tt2 = 0.0f;
-        Spline_AdvanceByDistance_r2(look, u, &seg2, &tt2, 0, q->dist / q->len_a * q->len_b);
+        Spline_AdvanceByDistance_r2(look, u, &seg2, &tt2, 0, q->dist / q->path_length * q->look_path_length);
         FastVecSub(t, u, &cam->pos);
     }
     FastVecScale(u, hero_gravity_dir, -1.0f);
-    vec_scale_to_length(&cam->m0, t, 1.0f);
-    FastVecCross(&cam->m1, &cam->m0, u);
-    vec_scale_to_length(&cam->m1, &cam->m1, 1.0f);
-    FastVecCross(&cam->m2, &cam->m1, &cam->m0);
+    vec_scale_to_length(&cam->basis[0], t, 1.0f);
+    FastVecCross(&cam->basis[1], &cam->basis[0], u);
+    vec_scale_to_length(&cam->basis[1], &cam->basis[1], 1.0f);
+    FastVecCross(&cam->basis[2], &cam->basis[1], &cam->basis[0]);
 }
 
-typedef struct CameraRule {
-    u8 pad00[56];
-    u8 disabled; /* 0x38 nonzero: the camera never activates (-1) */
-    u8 pad39[11];
-    s32 required_hero_state; /* 0x44 -1 for any state */
-    s32 required_control_mode; /* 0x48 -1 for any control mode */
-} CameraRule;
-
-typedef struct CameraDefRow {
-    u8 pad00[28];
-    CameraRule *info; /* 0x1C */
-} CameraDefRow;
-
-/* The two camera fields this function reads: transition_state at 0x7E, descriptor_index at 0x84. */
-typedef struct CameraRecord {
-    u8 pad00[126];
-    s16 transition_state; /* 0x7E */
-    u8 pad80[4];
-    s16 descriptor_index; /* 0x84 row of the camera table */
-} CameraRecord;
-
-/* Returns 1 when the record selected by the moby's index matches the current targets, -1 when that record is disabled.
-   */
 extern Hero hero __asm__("D_0013F450");
 
+/* Whether the camera before the race wants to be current: -1 never (it has run), 0 no, 1 yes. */
 int check_path_camera_priority(char *camera, char *control_mode_gate_object) {
-    CameraDefRow *defs = (CameraDefRow *)oltanis_camera_descriptors;
-    CameraRule *rec = defs[((CameraRecord *)camera)->descriptor_index].info;
+    PathCameraInfo *rec = CAMERA_INFO(PathCameraInfo, oltanis_camera_descriptors, camera);
     int required_control_mode, required_hero_state;
-    if (rec->disabled != 0)
+    if (rec->started != 0)
         return -1;
-    if (control_mode_gate_object != 0 && ((CameraRecord *)control_mode_gate_object)->transition_state == 0) {
+    if (control_mode_gate_object != 0 &&
+        ((Camera *)control_mode_gate_object)->transition_state == CAMERA_TRANSITION_NONE) {
         if (hero.state.control_mode != HERO_MODE_GRIND)
             return 0;
     }
@@ -2266,9 +2184,7 @@ int check_path_camera_priority(char *camera, char *control_mode_gate_object) {
         return 0;
     return 1;
 }
-/* Starts the vendor camera: measures the three camera paths of the slot record into the length tables,
- * resets the camera's blend state, loads the default angles and aims the camera at the hero.
- * Adapted from Lombyte's project (GPL-3.0): src/overlays/l14/gameplay/entities/morphoray.c, FUN_L14_003159d8. */
+/* Adapted from Lombyte's project (GPL-3.0): src/overlays/l14/gameplay/entities/morphoray.c, FUN_L14_003159d8. */
 extern char *oltanis_camera_descriptors_r __asm__("D_L14_0015F050") MACRO_ADDR;
 extern char *race_paths_r __asm__("D_L14_0015F7EC") MACRO_ADDR;
 /* the third path read goes through a volatile alias (retail reloads the zone table there) */
@@ -2277,16 +2193,17 @@ extern float oltanis_key_cam_path_distances_r[][1000] __asm__("D_L14_001F6FC0");
 extern float oltanis_path_camera_keys_r[] __asm__("D_L14_001F67C8");
 extern float D_L14_00162578_16E60 SDATA(D_L14_00162578);
 
-/* Start a path-key camera: sum its three paths' lengths, aim it at the hero, set key durations. */
-void initialize_path_key_camera(struct UpdateCam *cam) {
+/* Starts the race camera (id 21): measures the three rails, starts at the first row of the table, and looks at the
+   hero. */
+void initialize_path_key_camera(Camera *cam) {
     float ang[4];
     float pad[4]; /* unused; keeps the frame layout */
     float dir[4];
     float up[4];
-    char *rec = *(char **)(oltanis_camera_descriptors_r + cam->descriptor_index * 32 + 0x1C);
+    RaceCameraInfo *rec = CAMERA_INFO(RaceCameraInfo, oltanis_camera_descriptors_r, cam);
     char *path;
     char *tbl;
-    char *p;
+    RaceCameraState *p;
     float *v;
     int *q;
     int j;
@@ -2297,45 +2214,45 @@ void initialize_path_key_camera(struct UpdateCam *cam) {
     int i;
 
     tbl = race_paths_r;
-    *(int *)(rec + 0x20) = 2;
-    *(short *)(rec + 0x30) = 0;
-    *(short *)(rec + 0x32) = 0;
-    path = *(char **)(tbl + *(int *)(rec + 0x34) * 32 + 0x10);
+    rec->stage = 2;
+    rec->racer_event = 0;
+    rec->lean_event = 0;
+    path = *(char **)(tbl + rec->rails[0] * 32 + 0x10);
     sum = 0.0f;
-    for (i = 0; i < *(int *)path - 1; i++) {
+    for (i = 0; i < ((CameraPath *)path)->count - 1; i++) {
         oltanis_key_cam_path_distances_r[0][i] = sum;
-        sum += *(float *)(path + i * 16 + 0x1C);
+        sum += ((CameraPath *)path)->points[i].w;
     }
     oltanis_key_cam_path_distances_r[0][i] = sum;
-    path = *(char **)(race_paths_r + *(int *)(rec + 0x38) * 32 + 0x10);
+    path = *(char **)(race_paths_r + rec->rails[1] * 32 + 0x10);
     sum = 0.0f;
-    for (i = 0; i < *(int *)path - 1; i++) {
+    for (i = 0; i < ((CameraPath *)path)->count - 1; i++) {
         oltanis_key_cam_path_distances_r[1][i] = sum;
-        sum += *(float *)(path + i * 16 + 0x1C);
+        sum += ((CameraPath *)path)->points[i].w;
     }
     oltanis_key_cam_path_distances_r[1][i] = sum;
-    path = *(char **)(race_paths_16E60v + *(int *)(rec + 0x3C) * 32 + 0x10);
+    path = *(char **)(race_paths_16E60v + rec->rails[2] * 32 + 0x10);
     sum = 0.0f;
-    for (i = 0; i < *(int *)path - 1; i++) {
+    for (i = 0; i < ((CameraPath *)path)->count - 1; i++) {
         oltanis_key_cam_path_distances_r[2][i] = sum;
-        sum += *(float *)(path + i * 16 + 0x1C);
+        sum += ((CameraPath *)path)->points[i].w;
     }
     oltanis_key_cam_path_distances_r[2][i] = sum;
-    p = cam->saved_state;
-    *(int *)(p + 0x88) = 1;
-    q = (int *)(p + 0x88);
+    p = (RaceCameraState *)cam->state_buf;
+    p->run.frames = 1;
+    q = &p->run.frames;
     q[1] = 0;
     q[2] = 0;
     q[3] = 0;
     q[4] = 0;
     D_L14_00162578_16E60 = 1.0f;
-    v = (float *)((char *)cam->saved_state + 0x60);
+    v = &((RaceCameraState *)cam->state_buf)->pose.yaw;
     v[0] = oltanis_path_camera_keys_r[0] * 0.017453292f;
     v[1] = oltanis_path_camera_keys_r[1] * 0.017453292f;
     v[2] = oltanis_path_camera_keys_r[2];
     v[3] = oltanis_path_camera_keys_r[3] * 0.017453292f;
     v[4] = oltanis_path_camera_keys_r[4] * 0.017453292f;
-    w = (int *)((char *)cam->saved_state + 0x74);
+    w = (int *)((RaceCameraState *)cam->state_buf)->vel;
     *w = 0;
     w[1] = 0;
     w[2] = 0;
@@ -2349,65 +2266,19 @@ void initialize_path_key_camera(struct UpdateCam *cam) {
     FastVecSub(dir, &g_hero.motion, &cam->pos);
     FastVecScale(up, &g_hero.gravity_dir, -1.5f);
     FastVecAdd(dir, dir, up);
-    vec_scale_to_length(&cam->m0, dir, 1.0f);
-    FastVecCross(&cam->m1, &cam->m0, up);
-    vec_scale_to_length(&cam->m1, &cam->m1, 1.0f);
-    FastVecCross(&cam->m2, &cam->m1, &cam->m0);
-    /* give every key without a duration (+0x44) the default 10000 */
+    vec_scale_to_length(&cam->basis[0], dir, 1.0f);
+    FastVecCross(&cam->basis[1], &cam->basis[0], up);
+    vec_scale_to_length(&cam->basis[1], &cam->basis[1], 1.0f);
+    FastVecCross(&cam->basis[2], &cam->basis[1], &cam->basis[0]);
+    /* Mark the rows that have no duration, from the second one on. */
     r = (int *)&oltanis_path_camera_keys_r[0x11];
     for (j = 38; j >= 0; j--) {
         if (*r == 0) {
-            *r = 10000;
+            *r = RACE_KEY_NO_DURATION;
         }
         r += 12;
     }
 }
-typedef struct {
-    char pad0[36];
-    int m24;
-    int m28;
-    int m2C;
-    short n30;
-    short n32;
-    int p34;
-    int p38;
-} CamRec171D0;
-
-typedef struct {
-    int count;
-    int idx;
-    float f8;
-    float fC;
-    float f10;
-} CamState171D0;
-
-typedef struct {
-    float f0;
-    float f4;
-    float f8;
-    float fC;
-    float f10;
-} CamAngles171D0;
-
-typedef struct {
-    char pad0[96];
-    CamAngles171D0 cur;
-    float vel[5];
-    CamState171D0 st;
-} CamData171D0;
-
-typedef struct {
-    char pad0[112];
-    CamData171D0 *data;
-    char pad1[16];
-    short slot;
-} CamObj171D0;
-
-typedef struct {
-    char pad0[28];
-    CamRec171D0 *rec;
-} CamSlot171D0;
-
 typedef struct {
     char pad0[16];
     int id;
@@ -2429,27 +2300,12 @@ typedef struct {
 } CamMoby171D0;
 
 typedef struct {
-    float a0;
-    float a4;
-    float a8;
-    float aC;
-    float a10;
-    int n14;
-    float t18;
-    float t1C;
-    float t20;
-    float t24;
-    float t28;
-    float t2C;
-} CamKey171D0;
-
-typedef struct {
     char pad0[628];
     float f274;
     float f278;
 } CamBones171D0;
 
-extern CamSlot171D0 *oltanis_camera_descriptors_s __asm__("D_L14_0015F050") MACRO_ADDR;
+extern CameraDef *oltanis_camera_descriptors_s __asm__("D_L14_0015F050") MACRO_ADDR;
 extern CamZone171D0 *race_paths_z __asm__("D_L14_0015F7EC") MACRO_ADDR;
 extern int oltanis_key_cam_key_count MACRO_ADDR;
 extern int oltanis_key_cam_key_index MACRO_ADDR;
@@ -2466,18 +2322,18 @@ extern float oltanis_key_cam_lean_first_deg SDATA(oltanis_key_cam_lean_first_deg
 extern float path_key_camera_rail_distances[][1000];
 extern float path_key_camera_angle_override_progress_thresholds[][3];
 extern float path_key_camera_linked_moby_event_progress_thresholds[][3];
-extern CamKey171D0 oltanis_path_camera_keys[];
+extern RaceCameraKey oltanis_path_camera_keys[];
 extern char oltanis_lean_state[];
 
 extern float Cam_InterpValues_v(void *, float, float, float, float, float) __asm__("func_001EC120");
 
-/* Camera 21 update (level 14): follows keyed angles along the hero's path progress, triggers three mobys, builds the
-   camera matrix. */
+/* Race camera (id 21): moves around the hero by the rows of its table, which go by how much of the rail is done. Along
+   the way it sends the racers of the other rails off, and changes how far the hero leans. */
 void update_path_key_camera(char *cam) {
-    CamData171D0 *data = ((CamObj171D0 *)cam)->data;
-    CamState171D0 *st = &data->st;
-    CamRec171D0 *rec = oltanis_camera_descriptors_s[((CamObj171D0 *)cam)->slot].rec;
-    CamAngles171D0 *cur = &data->cur;
+    RaceCameraState *data = (RaceCameraState *)((Camera *)cam)->state_buf;
+    RaceCameraRun *st = &data->run;
+    RaceCameraInfo *rec = (RaceCameraInfo *)oltanis_camera_descriptors_s[((Camera *)cam)->def_index].info;
+    RaceCameraPose *cur = &data->pose;
     float *vel = data->vel;
     int side;
     float t;
@@ -2491,46 +2347,46 @@ void update_path_key_camera(char *cam) {
     float v2[4];
     float v3[4];
 
-    oltanis_key_cam_key_count = data->st.count;
-    oltanis_key_cam_key_index = st->idx;
-    if (g_hero.rail_spline == race_paths_z[rec->p34].id) {
+    oltanis_key_cam_key_count = data->run.frames;
+    oltanis_key_cam_key_index = st->key;
+    if (g_hero.rail_spline == race_paths_z[rec->rails[0]].id) {
         side = 0;
-    } else if (g_hero.rail_spline == race_paths_z[rec->p38].id) {
+    } else if (g_hero.rail_spline == race_paths_z[rec->rails[1]].id) {
         side = 1;
     } else {
         side = 2;
     }
     oltanis_key_cam_path_progress = (path_key_camera_rail_distances[side][g_hero.rail_segment] + g_hero.rail_seg_frac) /
                                     path_key_camera_rail_distances[side][999];
-    if (rec->n32 < 2 &&
-        path_key_camera_angle_override_progress_thresholds[rec->n32][side] <= oltanis_key_cam_path_progress) {
-        rec->n32++;
+    if (rec->lean_event < 2 &&
+        path_key_camera_angle_override_progress_thresholds[rec->lean_event][side] <= oltanis_key_cam_path_progress) {
+        rec->lean_event++;
     }
-    if (rec->n32 == 1) {
+    if (rec->lean_event == 1) {
         ((CamBones171D0 *)oltanis_lean_state)->f274 = oltanis_key_cam_lean_first_deg * 0.017453292f;
         ((CamBones171D0 *)oltanis_lean_state)->f278 = oltanis_key_cam_lean_second_deg * 0.017453292f;
     }
-    if (rec->n30 < 3 &&
-        path_key_camera_linked_moby_event_progress_thresholds[rec->n30][side] <= oltanis_key_cam_path_progress) {
-        CamMoby171D0 *m0 = (CamMoby171D0 *)(oltanis_mobys + (rec->m24 << 8));
-        CamMoby171D0 *m1 = (CamMoby171D0 *)(oltanis_mobys + (rec->m28 << 8));
-        CamMoby171D0 *m2 = (CamMoby171D0 *)(oltanis_mobys + (rec->m2C << 8));
+    if (rec->racer_event < 3 && path_key_camera_linked_moby_event_progress_thresholds[rec->racer_event][side] <=
+                                    oltanis_key_cam_path_progress) {
+        CamMoby171D0 *m0 = (CamMoby171D0 *)(oltanis_mobys + (rec->mobys[0] << 8));
+        CamMoby171D0 *m1 = (CamMoby171D0 *)(oltanis_mobys + (rec->mobys[1] << 8));
+        CamMoby171D0 *m2 = (CamMoby171D0 *)(oltanis_mobys + (rec->mobys[2] << 8));
 
         if (g_hero.rail_spline == race_paths_z[m0->data->zone].id) {
             m0->state = 1;
-            if (rec->n30 > 0) {
+            if (rec->racer_event > 0) {
                 {
                     CamMobyData171D0 *d = m1->data;
 
                     m1->state = 5;
-                    if (rec->n30 == 2) {
+                    if (rec->racer_event == 2) {
                         CamMobyData171D0 *d2;
 
                         d->timer = scale_ticks(45);
                         m2->state = 5;
                         d2 = m2->data;
                         d2->timer = scale_ticks(110);
-                    } else if (rec->n30 == 3) {
+                    } else if (rec->racer_event == 3) {
                         d->timer = scale_ticks(45);
                     } else {
                         d->timer = scale_ticks(80);
@@ -2539,20 +2395,20 @@ void update_path_key_camera(char *cam) {
             }
         } else if (g_hero.rail_spline == race_paths_z[m1->data->zone].id) {
             m1->state = 1;
-            if (rec->n30 > 0) {
+            if (rec->racer_event > 0) {
                 if (random_integer_below(2)) {
                     {
                         CamMobyData171D0 *d = m0->data;
 
                         m0->state = 5;
-                        if (rec->n30 == 2) {
+                        if (rec->racer_event == 2) {
                             CamMobyData171D0 *d2;
 
                             d->timer = scale_ticks(45);
                             m2->state = 5;
                             d2 = m2->data;
                             d2->timer = scale_ticks(110);
-                        } else if (rec->n30 == 3) {
+                        } else if (rec->racer_event == 3) {
                             d->timer = scale_ticks(45);
                         } else {
                             d->timer = scale_ticks(80);
@@ -2563,14 +2419,14 @@ void update_path_key_camera(char *cam) {
                         CamMobyData171D0 *d = m2->data;
 
                         m2->state = 5;
-                        if (rec->n30 == 2) {
+                        if (rec->racer_event == 2) {
                             CamMobyData171D0 *d2;
 
                             d->timer = scale_ticks(45);
                             m0->state = 5;
                             d2 = m0->data;
                             d2->timer = scale_ticks(110);
-                        } else if (rec->n30 == 3) {
+                        } else if (rec->racer_event == 3) {
                             d->timer = scale_ticks(45);
                         } else {
                             d->timer = scale_ticks(80);
@@ -2580,19 +2436,19 @@ void update_path_key_camera(char *cam) {
             }
         } else {
             m2->state = 1;
-            if (rec->n30 > 0) {
+            if (rec->racer_event > 0) {
                 {
                     CamMobyData171D0 *d = m1->data;
 
                     m1->state = 5;
-                    if (rec->n30 == 2) {
+                    if (rec->racer_event == 2) {
                         CamMobyData171D0 *d2;
 
                         d->timer = scale_ticks(45);
                         m0->state = 5;
                         d2 = m0->data;
                         d2->timer = scale_ticks(110);
-                    } else if (rec->n30 == 3) {
+                    } else if (rec->racer_event == 3) {
                         d->timer = scale_ticks(45);
                     } else {
                         d->timer = scale_ticks(80);
@@ -2600,133 +2456,130 @@ void update_path_key_camera(char *cam) {
                 }
             }
         }
-        rec->n30++;
+        rec->racer_event++;
     }
-    if (side == 0 && oltanis_path_camera_keys[st->idx + 1].t24 <= oltanis_key_cam_path_progress) {
-        st->idx++;
-    } else if (side == 1 && oltanis_path_camera_keys[st->idx + 1].t28 <= oltanis_key_cam_path_progress) {
-        st->idx++;
-    } else if (side == 2 && oltanis_path_camera_keys[st->idx + 1].t2C <= oltanis_key_cam_path_progress) {
-        st->idx++;
+    if (side == 0 && oltanis_path_camera_keys[st->key + 1].progress[0] <= oltanis_key_cam_path_progress) {
+        st->key++;
+    } else if (side == 1 && oltanis_path_camera_keys[st->key + 1].progress[1] <= oltanis_key_cam_path_progress) {
+        st->key++;
+    } else if (side == 2 && oltanis_path_camera_keys[st->key + 1].progress[2] <= oltanis_key_cam_path_progress) {
+        st->key++;
     }
-    if (oltanis_path_camera_keys[st->idx + 1].n14 == 0x2710) {
+    if (oltanis_path_camera_keys[st->key + 1].duration == RACE_KEY_NO_DURATION) {
         t = 1.0f;
-        st->idx--;
+        st->key--;
     } else {
         float num;
         float den;
 
         if (side == 0) {
-            den = oltanis_path_camera_keys[st->idx + 1].t24 - oltanis_path_camera_keys[st->idx].t24;
-            num = oltanis_key_cam_path_progress - oltanis_path_camera_keys[st->idx].t24;
+            den = oltanis_path_camera_keys[st->key + 1].progress[0] - oltanis_path_camera_keys[st->key].progress[0];
+            num = oltanis_key_cam_path_progress - oltanis_path_camera_keys[st->key].progress[0];
         } else if (side == 1) {
-            den = oltanis_path_camera_keys[st->idx + 1].t28 - oltanis_path_camera_keys[st->idx].t28;
-            num = oltanis_key_cam_path_progress - oltanis_path_camera_keys[st->idx].t28;
+            den = oltanis_path_camera_keys[st->key + 1].progress[1] - oltanis_path_camera_keys[st->key].progress[1];
+            num = oltanis_key_cam_path_progress - oltanis_path_camera_keys[st->key].progress[1];
         } else {
-            den = oltanis_path_camera_keys[st->idx + 1].t2C - oltanis_path_camera_keys[st->idx].t2C;
-            num = oltanis_key_cam_path_progress - oltanis_path_camera_keys[st->idx].t2C;
+            den = oltanis_path_camera_keys[st->key + 1].progress[2] - oltanis_path_camera_keys[st->key].progress[2];
+            num = oltanis_key_cam_path_progress - oltanis_path_camera_keys[st->key].progress[2];
         }
         t = num / den;
     }
     k = path_key_camera_heading_offset_spring_gain;
-    x = interpolate_angle(oltanis_path_camera_keys[st->idx].a0 * 0.017453292f,
-                          oltanis_path_camera_keys[st->idx + 1].a0 * 0.017453292f, t);
-    cur->f0 = rope_spring_turn(vel, cur->f0, x, k, 0.2f, 0.0f);
+    x = interpolate_angle(oltanis_path_camera_keys[st->key].pose.yaw * 0.017453292f,
+                          oltanis_path_camera_keys[st->key + 1].pose.yaw * 0.017453292f, t);
+    cur->yaw = rope_spring_turn(vel, cur->yaw, x, k, 0.2f, 0.0f);
     k = path_key_camera_placement_elevation_spring_gain;
-    x = interpolate_angle(oltanis_path_camera_keys[st->idx].a4 * 0.017453292f,
-                          oltanis_path_camera_keys[st->idx + 1].a4 * 0.017453292f, t);
-    cur->f4 = rope_spring_turn(vel + 1, cur->f4, x, k, 0.2f, 0.0f);
-    cur->f8 =
-        Cam_InterpValues_v(vel + 2, cur->f8,
-                           oltanis_path_camera_keys[st->idx].a8 +
-                               (oltanis_path_camera_keys[st->idx + 1].a8 - oltanis_path_camera_keys[st->idx].a8) * t,
-                           path_key_camera_placement_distance_spring_gain, 0.2f, 0.0f);
+    x = interpolate_angle(oltanis_path_camera_keys[st->key].pose.elevation * 0.017453292f,
+                          oltanis_path_camera_keys[st->key + 1].pose.elevation * 0.017453292f, t);
+    cur->elevation = rope_spring_turn(vel + 1, cur->elevation, x, k, 0.2f, 0.0f);
+    cur->distance = Cam_InterpValues_v(
+        vel + 2, cur->distance,
+        oltanis_path_camera_keys[st->key].pose.distance +
+            (oltanis_path_camera_keys[st->key + 1].pose.distance - oltanis_path_camera_keys[st->key].pose.distance) * t,
+        path_key_camera_placement_distance_spring_gain, 0.2f, 0.0f);
     k = path_key_camera_lateral_axis_rotation_spring_gain;
-    x = interpolate_angle(oltanis_path_camera_keys[st->idx].aC * 0.017453292f,
-                          oltanis_path_camera_keys[st->idx + 1].aC * 0.017453292f, t);
-    cur->fC = rope_spring_turn(vel + 3, cur->fC, x, k, 0.2f, 0.0f);
+    x = interpolate_angle(oltanis_path_camera_keys[st->key].pose.tilt * 0.017453292f,
+                          oltanis_path_camera_keys[st->key + 1].pose.tilt * 0.017453292f, t);
+    cur->tilt = rope_spring_turn(vel + 3, cur->tilt, x, k, 0.2f, 0.0f);
     k = path_key_camera_up_axis_rotation_spring_gain;
-    x = interpolate_angle(oltanis_path_camera_keys[st->idx].a10 * 0.017453292f,
-                          oltanis_path_camera_keys[st->idx + 1].a10 * 0.017453292f, t);
-    cur->f10 = rope_spring_turn(vel + 4, cur->f10, x, k, 0.2f, 0.0f);
-    ang = FastAddRots(fast_atan2(((float *)g_hero.moby)[0x34], ((float *)g_hero.moby)[0x35]), cur->f0);
+    x = interpolate_angle(oltanis_path_camera_keys[st->key].pose.turn * 0.017453292f,
+                          oltanis_path_camera_keys[st->key + 1].pose.turn * 0.017453292f, t);
+    cur->turn = rope_spring_turn(vel + 4, cur->turn, x, k, 0.2f, 0.0f);
+    ang = FastAddRots(fast_atan2(g_hero.moby->rot_row1.x, g_hero.moby->rot_row1.y), cur->yaw);
     oltanis_key_cam_yaw = ang;
     if (side == 0) {
-        a = oltanis_path_camera_keys[st->idx].t18;
-        b = oltanis_path_camera_keys[st->idx + 1].t18;
+        a = oltanis_path_camera_keys[st->key].heading[0];
+        b = oltanis_path_camera_keys[st->key + 1].heading[0];
     } else if (side == 1) {
-        a = oltanis_path_camera_keys[st->idx].t1C;
-        b = oltanis_path_camera_keys[st->idx + 1].t1C;
+        a = oltanis_path_camera_keys[st->key].heading[1];
+        b = oltanis_path_camera_keys[st->key + 1].heading[1];
     } else {
-        a = oltanis_path_camera_keys[st->idx].t20;
-        b = oltanis_path_camera_keys[st->idx + 1].t20;
+        a = oltanis_path_camera_keys[st->key].heading[2];
+        b = oltanis_path_camera_keys[st->key + 1].heading[2];
     }
     if (b == 0.0f && a == 0.0f) {
-        b = (st->fC != 0.0f) ? st->fC : st->f8;
-        st->f10 += (0.0f - st->f10) * path_key_camera_heading_blend_step_factor;
-        ang = interpolate_angle(ang, b, cubic_hermite_scalar(1.0f, 0.0f, 1.0f, 0.0f, st->f10));
+        b = (st->heading_to != 0.0f) ? st->heading_to : st->heading_from;
+        st->heading_blend += (0.0f - st->heading_blend) * path_key_camera_heading_blend_step_factor;
+        ang = interpolate_angle(ang, b, cubic_hermite_scalar(1.0f, 0.0f, 1.0f, 0.0f, st->heading_blend));
     } else {
         if (b != 0.0f) {
-            st->f10 += (1.0f - st->f10) * path_key_camera_heading_blend_step_factor;
-            ang = interpolate_angle(ang, b, cubic_hermite_scalar(1.0f, 0.0f, 1.0f, 0.0f, st->f10));
-            st->f8 = a;
-            st->fC = b;
+            st->heading_blend += (1.0f - st->heading_blend) * path_key_camera_heading_blend_step_factor;
+            ang = interpolate_angle(ang, b, cubic_hermite_scalar(1.0f, 0.0f, 1.0f, 0.0f, st->heading_blend));
+            st->heading_from = a;
+            st->heading_to = b;
         } else {
-            st->f10 += (0.0f - st->f10) * path_key_camera_heading_blend_step_factor;
-            ang = interpolate_angle(ang, a, cubic_hermite_scalar(1.0f, 0.0f, 1.0f, 0.0f, st->f10));
-            st->f8 = a;
-            st->fC = b;
+            st->heading_blend += (0.0f - st->heading_blend) * path_key_camera_heading_blend_step_factor;
+            ang = interpolate_angle(ang, a, cubic_hermite_scalar(1.0f, 0.0f, 1.0f, 0.0f, st->heading_blend));
+            st->heading_from = a;
+            st->heading_to = b;
         }
     }
-    v0[1] = cur->f4;
+    v0[1] = cur->elevation;
     v0[0] = ang;
-    v0[2] = cur->f8;
-    compute_position_from_spherical_offset(cam + 0x30, v0, hero_pos);
-    FastVecSub(v2, hero_pos, cam + 0x30);
+    v0[2] = cur->distance;
+    compute_position_from_spherical_offset(&((Camera *)cam)->pos, v0, hero_pos);
+    FastVecSub(v2, hero_pos, &((Camera *)cam)->pos);
     FastVecScale(v3, hero_pos + 0x210, -1.5f);
     FastVecAdd(v2, v2, v3);
     vec_scale_to_length(cam, v2, 1.0f);
-    FastVecCross(cam + 0x10, cam, v3);
-    if (cur->fC != 0.0f) {
-        build_look_at_matrix(cam, cam, cam + 0x10, cur->fC);
+    FastVecCross(&((Camera *)cam)->basis[1], cam, v3);
+    if (cur->tilt != 0.0f) {
+        build_look_at_matrix(cam, cam, &((Camera *)cam)->basis[1], cur->tilt);
         vec_scale_to_length(cam, cam, 1.0f);
-        FastVecCross(cam + 0x10, cam, v3);
+        FastVecCross(&((Camera *)cam)->basis[1], cam, v3);
     }
-    if (cur->f10 != 0.0f) {
-        build_look_at_matrix(cam, cam, v3, cur->f10);
+    if (cur->turn != 0.0f) {
+        build_look_at_matrix(cam, cam, v3, cur->turn);
         vec_scale_to_length(cam, cam, 1.0f);
-        FastVecCross(cam + 0x10, cam, v3);
+        FastVecCross(&((Camera *)cam)->basis[1], cam, v3);
     }
-    vec_scale_to_length(cam + 0x10, cam + 0x10, 1.0f);
-    FastVecCross(cam + 0x20, cam + 0x10, cam);
-    st->count++;
+    vec_scale_to_length(&((Camera *)cam)->basis[1], &((Camera *)cam)->basis[1], 1.0f);
+    FastVecCross(&((Camera *)cam)->basis[2], &((Camera *)cam)->basis[1], cam);
+    st->frames++;
 }
-/* InitCamera_21 (level 14). Sets the init flag of the camera record the
-   moby's index selects, once, while the moby at race_state is at height
-   0x14. Retail has this function joined with the 28-byte piece after it
-   (camera21_init_tail_piece): one function of 152 bytes with the nops the build pads
-   its short backward branch with. Every "return 0" arm leaves through the one
-   shared exit at the end. */
+/* Whether the race camera wants to be current: once, right after the camera before it (id 20). Retail has this function
+   joined with the 28-byte piece after it (camera21_init_tail_piece): one function of 152 bytes with the nops the build
+   pads its short backward branch with. KEPT: every "return 0" leaves through the one shared exit at the end. */
 int check_path_key_camera_priority(char *moby, char *b) {
-    char *rec = *(char **)(oltanis_camera_descriptors + *(short *)(moby + 0x84) * 32 + 0x1C);
+    RaceCameraInfo *rec = CAMERA_INFO(RaceCameraInfo, oltanis_camera_descriptors, moby);
 
-    if (*(int *)(rec + 0x20) == 0 && *(short *)(race_state + 0x86) == 20) {
-        *(int *)(rec + 0x20) = 1;
+    if (rec->stage == 0 && ((Camera *)race_state)->id == CAMERA_ID_RACE_INTRO) {
+        rec->stage = 1;
         goto done;
     }
-    if (*(int *)(rec + 0x20) != 1)
+    if (rec->stage != 1)
         goto done;
-    if (*(short *)(race_state + 0x86) != 20)
+    if (((Camera *)race_state)->id != CAMERA_ID_RACE_INTRO)
         return 1;
-    if (b == 0 || *(short *)(b + 0x7E) != 0)
+    if (b == 0 || ((Camera *)b)->transition_state != CAMERA_TRANSITION_NONE)
         return 1;
 done:
     return 0;
 }
 INCLUDE_ASM("asm/overlays", func_L14_00317C4C);
-// Sets the exit camera's state field to 3 unless the global is 0xF.
+/* Leaves the race camera with a handoff, unless the hero is still on a rail. */
 void exit_path_key_camera(char *moby) {
     if (g_hero.state.control_mode != HERO_MODE_GRIND) {
-        *(short *)(moby + 0x7E) = 3;
+        ((Camera *)moby)->transition_state = CAMERA_TRANSITION_HANDOFF;
     }
 }
