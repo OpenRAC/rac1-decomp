@@ -919,7 +919,7 @@ int allocate_hero_voice_for_entry(int a, int b) {
     struct Hero *p = (struct Hero *)VIA_BASE(g_hero);
     int c;
     if (p->vehicle_mode == 3) {
-        c = *(int *)&p->unkA88;
+        c = *(int *)&p->own_moby;
         if (c != 0) {
             qcopy((char *)c + 0x10, &p->motion.pos);
             return Moby_PlaySound(a, b, c);

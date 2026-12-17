@@ -21,6 +21,7 @@
 #include "enums/hero_state.h"
 
 struct Moby;
+struct MobyAnimSlot;
 
 /*
  * A trail of moby copies following a source moby (shared/gameplay/state/00261968.c):
@@ -88,11 +89,18 @@ struct HeroManipulator {
     Vec4 translation;              /* 0x30 */
 };
 
+/* Values of HeroItemSlot.state. */
+enum HeroItemState {
+    HERO_ITEM_EMPTY = 0,
+    HERO_ITEM_READY = 2,
+    HERO_ITEM_RELEASED = 3 /* being put away */
+};
+
 struct HeroItemSlot {
     struct Moby *moby;             /* 0x00: item moby */
     struct Moby *moby2;            /* 0x04: second item moby */
     u8 pad_08[4];
-    u8 *unk0C;                     /* 0x0C */
+    struct Moby *glow_moby;        /* 0x0C: items[3]: the glow of the pack */
     s32 button_mask;               /* 0x10: pad buttons that hold the gadget states */
     s32 respawn_frame;             /* 0x14: set on release */
     s16 timer;                     /* 0x18: counts down; a slot change waits for 0 */
@@ -118,15 +126,26 @@ struct HeroItemSlot {
 };
 
 /*
- * One key of the hero's per-state vertical velocity curve (hero.unk3E4[i]),
- * run by hero_integrate_velocity between state frames unk3D0 and unk3D4. Entering a
- * key sets hero.unk3F0 to value * D_0015ED70 (-1000000 keeps it); each later
+ * One key of the hero's per-state vertical velocity curve (hero.velocity_keys[i]),
+ * run by hero_integrate_velocity between state frames velocity_keys_start_frame and unk3D4. Entering a
+ * key sets hero.key_velocity to value * D_0015ED70 (-1000000 keeps it); each later
  * frame adds delta * D_0015ED70. A key lasts scale_game_frames(frames).
  */
 struct HeroVelocityKey {
     f32 value;
     f32 delta;
     s32 frames;
+};
+
+/* The fields of a keyed velocity together (hero + 0x3D0), for code that takes their address. */
+struct HeroKeyedVelocity {
+    s32 start_frame; /* 0x3D0 */
+    s32 end_frame;   /* 0x3D4 */
+    f32 pad_08[3];
+    struct HeroVelocityKey *keys; /* 0x3E4 */
+    s32 key;         /* 0x3E8 */
+    s32 frames;      /* 0x3EC */
+    f32 velocity;    /* 0x3F0 */
 };
 
 /* Position, rotation and velocities (hero + 0x80) */
@@ -179,7 +198,7 @@ struct HeroState {
 struct HeroHealth {
     s32 hp; /* 0x22A8: hit points; 0 = dead */
     s32 vehicle_mode_hp; /* 0x22AC: swapped with health.hp */
-    s16 unk22B0; /* 0x22B0: s16 copy of health.hp */
+    s16 saved_hp; /* 0x22B0: s16 copy of health.hp */
     s16 unk22B2; /* 0x22B2 */
 };
 
@@ -225,7 +244,7 @@ struct Hero {
     s32 jump_buffer_lockout; /* 0x1D4 */
     s16 jump_lockout_timer; /* 0x1D8 */
     s16 unk1DA; /* 0x1DA */
-    s16 unk1DC; /* 0x1DC */
+    s16 unk1DC; /* 0x1DC: frames left of condition_anim */
     s16 unk1DE; /* 0x1DE */
     s16 unk1E0; /* 0x1E0 */
     s16 still_frames; /* 0x1E2 */
@@ -249,7 +268,7 @@ struct Hero {
     f32 capsule_bottom_target; /* 0x22C */
     f32 capsule_radius_target; /* 0x230 */
     f32 capsule_radius; /* 0x234 */
-    f32 unk238; /* 0x238: velocity of the unk234 spring (FUN_L00_00211380) */
+    f32 capsule_radius_velocity; /* 0x238: velocity of the unk234 spring (FUN_L00_00211380) */
     u8 *coll_hit_moby; /* 0x23C: moby of the last push-out collision hit */
     s32 unk240; /* 0x240 */
     union {
@@ -275,15 +294,15 @@ struct Hero {
     union {
         f32 f[2];
         s32 i[2];
-    } unk2C0; /* 0x2C0: written as floats and zeroed as ints */
+    } foot_height; /* 0x2C0: written as floats and zeroed as ints */
     union {
         f32 f[2];
         s32 i[2];
-    } unk2C8; /* 0x2C8: written as floats and zeroed as ints */
+    } foot_pitch; /* 0x2C8: written as floats and zeroed as ints */
     union {
         f32 f[2];
         s32 i[2];
-    } unk2D0; /* 0x2D0: written as floats and zeroed as ints */
+    } foot_roll; /* 0x2D0: written as floats and zeroed as ints */
     union {
         f32 f;
         s32 i;
@@ -300,7 +319,7 @@ struct Hero {
     union {
         f32 f;
         s32 i;
-    } unk2E8; /* 0x2E8: written as a float and zeroed as an int */
+    } ground_roll; /* 0x2E8: written as a float and zeroed as an int */
     f32 downhill_yaw; /* 0x2EC */
     f32 water_surface_z; /* 0x2F0 */
     f32 sink_surface_z; /* 0x2F4 */
@@ -336,15 +355,15 @@ struct Hero {
     s16 run_start_blending; /* 0x3BC */
     s16 unk3BE; /* 0x3BE */
     u8 pad_3C0[16];
-    s32 unk3D0; /* 0x3D0 */
+    s32 velocity_keys_start_frame; /* 0x3D0 */
     s32 velocity_keys_end_frame; /* 0x3D4 */
     f32 keyed_move_target_frame; /* 0x3D8 */
     f32 unk3DC; /* 0x3DC */
     s32 keyed_anim_target_frame; /* 0x3E0 */
-    struct HeroVelocityKey *unk3E4; /* 0x3E4: keys run by hero_integrate_velocity while unk41C is set */
-    s32 unk3E8; /* 0x3E8: current key in unk3E4, -1 before the first */
-    s32 unk3EC; /* 0x3EC: frames spent in the current key */
-    f32 unk3F0; /* 0x3F0: value added to velocity.z each frame */
+    struct HeroVelocityKey *velocity_keys; /* 0x3E4: keys run by hero_integrate_velocity while unk41C is set */
+    s32 velocity_key; /* 0x3E8: current key in velocity_keys, -1 before the first */
+    s32 velocity_key_frames; /* 0x3EC: frames spent in the current key */
+    f32 key_velocity; /* 0x3F0: value added to velocity.z each frame */
     f32 long_jump_speed; /* 0x3F4 */
     f32 fall_gravity; /* 0x3F8 */
     u8 pad_3FC[4];
@@ -356,10 +375,10 @@ struct Hero {
     s16 past_jump_apex; /* 0x41E: set to 1 when gravity_z(velocity) < 0.001 */
     s32 takeoff_frame; /* 0x420: per-state scale_game_frames(N), compared with state_timer */
     f32 air_stick_speed; /* 0x424 */
-    f32 unk428; /* 0x428 */
-    f32 unk42C; /* 0x42C */
-    f32 unk430; /* 0x430 */
-    f32 unk434; /* 0x434 */
+    f32 jump_push; /* 0x428 */
+    f32 jump_push_total; /* 0x42C */
+    f32 jump_height; /* 0x430 */
+    f32 jump_capsule_bottom; /* 0x434 */
     f32 high_jump_drift_yaw; /* 0x438 */
     f32 takeoff_yaw; /* 0x43C */
     f32 apex_anim_frame; /* 0x440 */
@@ -375,10 +394,10 @@ struct Hero {
     f32 air_speed_step_up; /* 0x480 */
     f32 jump_decel; /* 0x484 */
     f32 jump_height_start; /* 0x488 */
-    f32 unk48C; /* 0x48C */
+    f32 jump_height_max; /* 0x48C */
     f32 fall_start_distance; /* 0x490 */
     f32 jump_anim_retime_scale; /* 0x494 */
-    s16 unk498; /* 0x498 */
+    s16 jump_rise_frames; /* 0x498 */
     s16 jump_max_frames; /* 0x49A */
     s16 unk49C; /* 0x49C */
     s16 unk49E; /* 0x49E */
@@ -638,8 +657,8 @@ struct Hero {
     f32 aim_pitch; /* 0xA78: gadget aim pitch */
     s32 unkA7C; /* 0xA7C */
     s32 last_landed_moby; /* 0xA80 */
-    u8 *unkA84; /* 0xA84 */
-    u8 *unkA88; /* 0xA88 */
+    u8 *vehicle_moby; /* 0xA84 */
+    u8 *own_moby; /* 0xA88 */
     void *vehicle_mode3_moby; /* 0xA8C */
     f32 anim_speed; /* 0xA90 */
     f32 anim_frame_rate; /* 0xA94 */
@@ -653,11 +672,10 @@ struct Hero {
     s32 queued_anim_frame; /* 0xAB4 */
     s32 queued_frame_request; /* 0xAB8 */
     u8 pad_ABC[580];
-    u8 *unkD00; /* 0xD00 */
-    u8 *unkD04; /* 0xD04 */
-    u8 *held_item_anim_blend[2]; /* 0xD08: per item slot 0/1: moby from FUN_L00_0024f028 */
-    u8 *unkD10; /* 0xD10 */
-    s32 unkD14; /* 0xD14 */
+    struct MobyAnimSlot *hand_anim_slot[2]; /* 0xD00: hold the item in slot 0, one for each hand */
+    struct MobyAnimSlot *held_item_anim_blend[2]; /* 0xD08: animation of using the item, one for each hand */
+    struct MobyAnimSlot *condition_anim_slot; /* 0xD10: animation of being tired, short of air or hurt */
+    s32 item_anim_fade; /* 0xD14: 1 fades held_item_anim_blend out, 2 does it fast */
     u8 pad_D18[8];
     f32 unkD20; /* 0xD20 */
     u8 pad_D24[12];
@@ -700,7 +718,8 @@ struct Hero {
     u8 selector_13; /* 0x12EC */
     u8 ground_sound_class; /* 0x12ED */
     u8 unk12EE; /* 0x12EE */
-    u8 pad_12EF[769];
+    u8 pad_12EF;
+    f32 item_history[16][3][4]; /* 0x12F0: rotations of the item in the hand, in the last frames */
     struct Moby *ship_moby; /* 0x15F0: the ship the hero is flying (l17 fighter_jet_update) */
     s16 ship_oclass; /* 0x15F4: its oclass, -1 when none */
     u8 ship_ammo; /* 0x15F6: shots left in the space levels; firing needs one and takes it (FUN_L11_003126f8) */
@@ -724,7 +743,7 @@ struct Hero {
     f32 glow_phase; /* 0x1628: phase of the hero moby's colour pulse (func_L00_002086C8) */
     f32 unk162C; /* 0x162C */
     s32 vehicle_hp; /* 0x1630 */
-    s16 unk1634; /* 0x1634 */
+    s16 vehicle_anim_param; /* 0x1634 */
     s16 vehicle_triangle_cooldown; /* 0x1636 */
     u8 pad_1638[8];
     Vec4 target_pose; /* 0x1640 */
@@ -794,8 +813,8 @@ struct Hero {
     u8 item_select_blocked; /* 0x20A7 */
     u8 item_anim_active; /* 0x20A8 */
     u8 wading; /* 0x20A9 */
-    u8 unk20AA; /* 0x20AA */
-    u8 unk20AB; /* 0x20AB */
+    u8 item_anim_held; /* 0x20AA: ItemDef.anim_held of the item in use */
+    u8 item_hands; /* 0x20AB: ItemDef.hands of the item in slot 0 */
     u8 item_use_locked; /* 0x20AC */
     u8 tilt_disabled; /* 0x20AD */
     u8 unk20AE; /* 0x20AE */
@@ -816,7 +835,10 @@ struct Hero {
     s32 yaw_ring_count; /* 0x21AC: unk2128 ring count */
     s32 pos_history_index; /* 0x21B0: unk1B00 ring index */
     s32 pos_history_count; /* 0x21B4: unk1B00 ring count */
-    u8 pad_21B8[32];
+    s32 item_history_index; /* 0x21B8: next row of item_history */
+    s32 item_history_count; /* 0x21BC */
+    s32 item_history_delay; /* 0x21C0: how many of the last rows count */
+    u8 pad_21C4[20];
     s16 unk21D8[8][4]; /* 0x21D8: 8 slots of four s16 */
     union {
         struct {
@@ -859,8 +881,8 @@ struct Hero {
     s16 unk22C8; /* 0x22C8 */
     u8 unk22CA; /* 0x22CA */
     u8 vent_updraft; /* 0x22CB */
-    s16 unk22CC; /* 0x22CC */
-    s16 unk22CE; /* 0x22CE */
+    s16 vehicle_start_state; /* 0x22CC */
+    s16 condition_anim; /* 0x22CE: which one (select_hero_condition_animation_id) */
     u8 pad_22D0[2];
     s16 item_selector_timer; /* 0x22D2 */
     s16 quick_swap_tap_timer; /* 0x22D4: countdown set on pad bit 0x10 press */

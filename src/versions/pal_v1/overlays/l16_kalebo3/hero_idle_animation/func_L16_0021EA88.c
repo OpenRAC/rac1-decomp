@@ -525,7 +525,7 @@ int Hero_TryMoveState(int a, int b) {
             p->state.control_mode = HERO_MODE_IDLE;
             p->unk2284 = 4;
             *(int *)&kalebo3_look_stat_timer = scale_ticks(60);
-            if (p->unk20AA == 0) {
+            if (p->item_anim_held == 0) {
                 t = get_hero_idle_animation_index(1);
                 if (*(unsigned char *)(*(char **)&p->moby + 0x53) != t && b) {
                     set_hero_animation(t, 0, (float)scale_ticks(18));
@@ -1089,14 +1089,14 @@ int Hero_TryMoveState(int a, int b) {
                 struct Hero *u = &g_hero;
                 u->smoothed_ground_z = u->motion.pos.f[2];
                 u->jump_gravity = g_frame_time_sq * 29.7f;
-                u->unk3E8 = -1;
+                u->velocity_key = -1;
                 u->air_speed_step_up = g_frame_time_sq * 20.0f;
                 u->jump_decel = g_frame_time_sq * 11.0f;
                 u->unk4A8 = u->on_ice_ground;
                 u->past_jump_apex = 0;
                 u->rail_land_frames = 0;
-                u->unk428 = 0.0f;
-                u->unk42C = 0.0f;
+                u->jump_push = 0.0f;
+                u->jump_push_total = 0.0f;
                 u->velocity_keys_active = 0;
                 u->fall_start_distance = 2.5f;
                 u->jump_blocked_ahead = 0;
@@ -1112,115 +1112,115 @@ int Hero_TryMoveState(int a, int b) {
                 u->fall_gravity = 0.0f;
                 u->unk22B4 = 0;
                 if (u->state.current == HERO_STATE_JUMP) {
-                    u->unk430 = 1.47f;
+                    u->jump_height = 1.47f;
                     u->takeoff_frame = scale_ticks(5);
-                    u->unk434 = 0.6f;
+                    u->jump_capsule_bottom = 0.6f;
                     u->apex_anim_frame = 18.0f;
                     u->target_anim_frame = 30.0f;
                     u->jump_land_anim_frame = 12.0f;
-                    u->unk48C = 2.62f;
+                    u->jump_height_max = 2.62f;
                     u->jump_height_start = 1.47f;
-                    u->unk498 = scale_ticks(15);
+                    u->jump_rise_frames = scale_ticks(15);
                     u->unk4AC = 1;
                     u->can_chain_high_jump = 1;
                     u->can_double_jump = 1;
                     u->fall_gravity = u->jump_gravity * 1.17f;
                 } else if (u->state.current == 18) {
-                    u->unk430 = 0.1f;
+                    u->jump_height = 0.1f;
                     u->takeoff_frame = scale_ticks(2);
-                    u->unk434 = 0.6f;
+                    u->jump_capsule_bottom = 0.6f;
                     u->apex_anim_frame = 18.0f;
                     u->target_anim_frame = 28.0f;
                     u->jump_land_anim_frame = 14.0f;
-                    u->unk48C = 0.2f;
+                    u->jump_height_max = 0.2f;
                     u->jump_height_start = 0.1f;
-                    u->unk498 = scale_ticks(10);
+                    u->jump_rise_frames = scale_ticks(10);
                     if (u->water_depth < 1.25f) {
                         u->takeoff_frame = scale_ticks(15);
                         u->jump_height_start = 1.95f;
-                        u->unk48C = 1.98f;
-                        u->unk430 = 1.95f;
+                        u->jump_height_max = 1.98f;
+                        u->jump_height = 1.95f;
                     } else {
                         gravity_set_z((float *)&u->motion.velocity, (float *)&u->motion.velocity, 0.0f);
                         u->velocity_keys_active = 1;
-                        u->unk3D0 = scale_ticks(2);
-                        u->velocity_keys_end_frame = scale_ticks(35) + u->unk3D0;
+                        u->velocity_keys_start_frame = scale_ticks(2);
+                        u->velocity_keys_end_frame = scale_ticks(35) + u->velocity_keys_start_frame;
                         u->keyed_move_target_frame = 0.0f;
                         u->unk3DC = 18.0f;
                         u->keyed_anim_target_frame = scale_ticks(40);
-                        *(char **)&u->unk3E4 = kalebo3_hero_state_12_jump_velocity_keys;
+                        *(char **)&u->velocity_keys = kalebo3_hero_state_12_jump_velocity_keys;
                     }
                     {
                         struct Hero *w = &g_hero;
                         w->item_select_blocked = 1;
                     }
                 } else if (u->state.current == HERO_STATE_GRIND_JUMP) {
-                    u->unk430 = 2.4f;
+                    u->jump_height = 2.4f;
                     u->takeoff_frame = scale_ticks(5);
-                    u->unk434 = 0.8f;
+                    u->jump_capsule_bottom = 0.8f;
                     u->apex_anim_frame = 18.0f;
                     u->target_anim_frame = 28.0f;
                     u->jump_land_anim_frame = 14.0f;
-                    u->unk48C = 2.45f;
+                    u->jump_height_max = 2.45f;
                     u->jump_height_start = 2.4f;
-                    u->unk498 = scale_ticks(17);
+                    u->jump_rise_frames = scale_ticks(17);
                     u->state.control_mode = HERO_MODE_GRIND;
                     u->rail_gap_jump = 0;
                     u->jump_gravity = g_frame_time_sq * 27.0f;
                     if (u->selector_5 != 0) {
                         float k = 4.7f;
                         *(u128 *)vec = 0;
-                        u->unk430 = u->unk430 + k;
+                        u->jump_height = u->jump_height + k;
                         u->jump_height_start = u->jump_height_start + k;
-                        u->unk48C = u->unk48C + k;
+                        u->jump_height_max = u->jump_height_max + k;
                         u->jump_gravity = g_frame_time_sq * 14.0f;
                         vec[0] = 331.0f;
                         vec[1] = 104.0f;
                         vec[2] = 145.0f;
                         if (fast_vec_dist(&u->motion.pos, vec) < 10.0f) {
                             k = 0.7f;
-                            u->unk430 = u->unk430 + k;
+                            u->jump_height = u->jump_height + k;
                             u->jump_height_start = u->jump_height_start + k;
-                            u->unk48C = u->unk48C + k;
+                            u->jump_height_max = u->jump_height_max + k;
                         }
                     }
                 } else if (u->state.current == HERO_STATE_GRIND_RAIL_TRANSFER) {
-                    u->unk430 = 2.5f;
+                    u->jump_height = 2.5f;
                     u->takeoff_frame = scale_ticks(2);
-                    u->unk434 = 0.8f;
+                    u->jump_capsule_bottom = 0.8f;
                     u->apex_anim_frame = 18.0f;
                     u->target_anim_frame = 31.0f;
                     u->jump_land_anim_frame = 14.0f;
-                    u->unk48C = 2.55f;
+                    u->jump_height_max = 2.55f;
                     u->jump_height_start = 2.5f;
-                    u->unk498 = scale_ticks(10);
+                    u->jump_rise_frames = scale_ticks(10);
                     u->state.control_mode = HERO_MODE_GRIND;
                     u->rail_gap_jump = 0;
                     u->jump_gravity = g_frame_time_sq * 24.0f;
                 } else if (u->state.current == HERO_STATE_RUN_JUMP) {
-                    u->unk430 = 1.0f;
+                    u->jump_height = 1.0f;
                     u->takeoff_frame = scale_ticks(5);
-                    u->unk434 = 0.6f;
+                    u->jump_capsule_bottom = 0.6f;
                     u->apex_anim_frame = 18.0f;
                     u->target_anim_frame = 29.0f;
                     u->jump_land_anim_frame = 11.0f;
-                    u->unk48C = 2.7f;
+                    u->jump_height_max = 2.7f;
                     u->jump_height_start = 1.0f;
-                    u->unk498 = scale_ticks(15);
+                    u->jump_rise_frames = scale_ticks(15);
                     u->air_stick_speed = g_frame_time * 5.7f;
                     u->unk4AC = 1;
                     u->can_chain_high_jump = 1;
                     u->can_double_jump = 1;
                 } else if (u->state.current == HERO_STATE_PACK_JUMP) {
-                    u->unk430 = 1.9f;
+                    u->jump_height = 1.9f;
                     u->takeoff_frame = scale_ticks(5);
-                    u->unk434 = 0.6f;
+                    u->jump_capsule_bottom = 0.6f;
                     u->apex_anim_frame = 18.0f;
                     u->target_anim_frame = 29.0f;
                     u->jump_land_anim_frame = 10.0f;
-                    u->unk48C = 1.95f;
+                    u->jump_height_max = 1.95f;
                     u->jump_height_start = 1.9f;
-                    u->unk498 = scale_ticks(14);
+                    u->jump_rise_frames = scale_ticks(14);
                     u->can_chain_high_jump = 1;
                     u->jump_gravity = g_frame_time_sq * 11.0f;
                     u->jump_max_frames = scale_ticks(120);
@@ -1228,18 +1228,18 @@ int Hero_TryMoveState(int a, int b) {
                     u->unk4A6 = scale_ticks(70);
                 } else if (u->state.current == HERO_STATE_PACK_LONG_JUMP) {
                     char *x = (char *)&u->trail;
-                    u->unk430 = 1.5f;
+                    u->jump_height = 1.5f;
                     u->takeoff_frame = scale_ticks(5);
-                    u->unk434 = 0.8f;
+                    u->jump_capsule_bottom = 0.8f;
                     u->apex_anim_frame = 18.0f;
                     u->target_anim_frame = 30.0f;
                     u->jump_land_anim_frame = 11.0f;
-                    u->unk48C = 1.55f;
+                    u->jump_height_max = 1.55f;
                     u->jump_height_start = 1.5f;
-                    u->unk498 = scale_ticks(1);
-                    u->unk430 = 0.4f;
+                    u->jump_rise_frames = scale_ticks(1);
+                    u->jump_height = 0.4f;
                     u->jump_height_start = 0.4f;
-                    u->unk48C = 0.9f;
+                    u->jump_height_max = 0.9f;
                     initialize_moby_transform_history(*(int *)&u->moby, x);
                     create_moby_transform_history_entry(x, 40, 2);
                     create_moby_transform_history_entry(x, 20, 4);
@@ -1252,30 +1252,30 @@ int Hero_TryMoveState(int a, int b) {
                     u->air_speed_step_up = g_frame_time_sq * 44.0f;
                     u->jump_decel = g_frame_time_sq * 50.0f;
                 } else if (u->state.current == HERO_STATE_LEDGE_JUMP) {
-                    u->unk430 = 2.0f;
+                    u->jump_height = 2.0f;
                     u->takeoff_frame = scale_ticks(10);
-                    u->unk434 = 0.85f;
+                    u->jump_capsule_bottom = 0.85f;
                     u->apex_anim_frame = 20.0f;
                     u->target_anim_frame = 29.0f;
                     u->jump_land_anim_frame = 19.0f;
-                    u->unk48C = 2.05f;
+                    u->jump_height_max = 2.05f;
                     u->jump_height_start = 2.0f;
-                    u->unk498 = scale_ticks(1);
+                    u->jump_rise_frames = scale_ticks(1);
                     u->jump_anim_retime_scale = 1.0f;
                     u->jump_gravity = g_frame_time_sq * 25.0f;
                     *(int *)&u->ledge_jump_speed = 0;
                     u->item_select_blocked = 1;
                     u->can_chain_high_jump = 1;
                 } else if (u->state.current == HERO_STATE_WALL_JUMP) {
-                    u->unk430 = 3.3f;
+                    u->jump_height = 3.3f;
                     u->takeoff_frame = scale_ticks(9);
-                    u->unk434 = 0.6f;
+                    u->jump_capsule_bottom = 0.6f;
                     u->apex_anim_frame = 12.0f;
                     u->target_anim_frame = 20.0f;
                     u->jump_land_anim_frame = 10.0f;
-                    u->unk48C = 3.35f;
+                    u->jump_height_max = 3.35f;
                     u->jump_height_start = 3.3f;
-                    u->unk498 = scale_ticks(12);
+                    u->jump_rise_frames = scale_ticks(12);
                     u->fall_delay_frames = scale_ticks(80);
                     u->jump_gravity = g_frame_time_sq * 29.0f;
                     qcopy(&u->unk470, &u->unk460);
@@ -1284,15 +1284,15 @@ int Hero_TryMoveState(int a, int b) {
                     u->unk4AC = 1;
                 } else if (u->state.current == 13) {
                     char *x = (char *)&u->trail;
-                    u->unk430 = 0.1f;
+                    u->jump_height = 0.1f;
                     u->takeoff_frame = scale_ticks(9);
-                    u->unk434 = 0.6f;
+                    u->jump_capsule_bottom = 0.6f;
                     u->apex_anim_frame = 26.0f;
                     u->target_anim_frame = 38.0f;
                     u->jump_land_anim_frame = 18.0f;
-                    u->unk48C = 0.2f;
+                    u->jump_height_max = 0.2f;
                     u->jump_height_start = 0.1f;
-                    u->unk498 = scale_ticks(14);
+                    u->jump_rise_frames = scale_ticks(14);
                     u->fall_start_distance = 4.5f;
                     u->jump_max_frames = scale_ticks(120);
                     u->air_stick_speed = g_frame_time * 1.9f;
@@ -1300,23 +1300,23 @@ int Hero_TryMoveState(int a, int b) {
                     create_moby_transform_history_entry(x, 40, 3);
                     create_moby_transform_history_entry(x, 20, 5);
                     u->velocity_keys_active = 1;
-                    u->unk3D0 = scale_ticks(9);
-                    u->velocity_keys_end_frame = scale_ticks(35) + u->unk3D0;
+                    u->velocity_keys_start_frame = scale_ticks(9);
+                    u->velocity_keys_end_frame = scale_ticks(35) + u->velocity_keys_start_frame;
                     u->unk3DC = 26.0f;
                     u->keyed_move_target_frame = 0.0f;
                     u->keyed_anim_target_frame = scale_ticks(45);
-                    *(char **)&u->unk3E4 = kalebo3_hero_state_d_jump_velocity_keys;
+                    *(char **)&u->velocity_keys = kalebo3_hero_state_d_jump_velocity_keys;
                     u->can_chain_high_jump = 1;
                 } else if (u->state.current == 15) {
-                    u->unk430 = 1.9f;
+                    u->jump_height = 1.9f;
                     u->takeoff_frame = scale_ticks(9);
-                    u->unk434 = 0.6f;
+                    u->jump_capsule_bottom = 0.6f;
                     u->apex_anim_frame = 50.0f;
                     u->target_anim_frame = 64.0f;
                     u->jump_land_anim_frame = 28.0f;
-                    u->unk48C = 1.95f;
+                    u->jump_height_max = 1.95f;
                     u->jump_height_start = 1.9f;
-                    u->unk498 = scale_ticks(5);
+                    u->jump_rise_frames = scale_ticks(5);
                     u->fall_start_distance = 4.5f;
                     u->jump_max_frames = scale_ticks(130);
                     u->air_stick_speed = g_frame_time * 3.3f;
@@ -1324,45 +1324,45 @@ int Hero_TryMoveState(int a, int b) {
                     u->ledge_probe_cooldown = scale_ticks(70);
                     u->velocity_keys_active = 1;
                     if (pal_mode != 0) {
-                        u->unk3D0 = scale_ticks(34);
+                        u->velocity_keys_start_frame = scale_ticks(34);
                     } else {
-                        u->unk3D0 = scale_ticks(35);
+                        u->velocity_keys_start_frame = scale_ticks(35);
                     }
                     {
                         struct Hero *w = &g_hero;
-                        w->velocity_keys_end_frame = scale_ticks(36) + w->unk3D0;
+                        w->velocity_keys_end_frame = scale_ticks(36) + w->velocity_keys_start_frame;
                         w->keyed_move_target_frame = 29.0f;
                         w->unk3DC = 50.0f;
                         w->keyed_anim_target_frame = scale_ticks(86);
-                        *(char **)&w->unk3E4 = (char *)&kalebo3_hero_state_f_jump_velocity_keys;
+                        *(char **)&w->velocity_keys = (char *)&kalebo3_hero_state_f_jump_velocity_keys;
                         w->can_chain_high_jump = 1;
                     }
                 } else if (u->state.current == HERO_STATE_DOUBLE_JUMP) {
                     float v = 0.7f;
                     if (u->ground_distance < 2.0f)
                         v = (2.5f - u->ground_distance) * 0.5f + 0.7f;
-                    u->unk434 = 0.6f;
+                    u->jump_capsule_bottom = 0.6f;
                     u->apex_anim_frame = 32.0f;
                     u->target_anim_frame = 43.0f;
                     u->jump_land_anim_frame = 19.0f;
-                    u->unk48C = v + 0.05f;
-                    u->unk430 = v;
+                    u->jump_height_max = v + 0.05f;
+                    u->jump_height = v;
                     u->jump_height_start = v;
                     u->takeoff_frame = -1;
-                    u->unk498 = scale_ticks(14);
+                    u->jump_rise_frames = scale_ticks(14);
                     u->jump_anim_retime_scale = 1.0f;
                     u->air_stick_speed = g_frame_time * 3.5f;
                     u->unk4A6 = scale_ticks(30);
                 } else if (u->state.current == HERO_STATE_HIGH_JUMP) {
-                    u->unk430 = 3.2f;
+                    u->jump_height = 3.2f;
                     u->takeoff_frame = scale_ticks(5);
-                    u->unk434 = 0.6f;
+                    u->jump_capsule_bottom = 0.6f;
                     u->apex_anim_frame = 18.0f;
                     u->target_anim_frame = 31.0f;
                     u->jump_land_anim_frame = 24.0f;
-                    u->unk48C = 3.25f;
+                    u->jump_height_max = 3.25f;
                     u->jump_height_start = 3.2f;
-                    u->unk498 = scale_ticks(14);
+                    u->jump_rise_frames = scale_ticks(14);
                     u->fall_start_distance = 4.5f;
                     u->fall_delay_frames = scale_ticks(50);
                     u->jump_anim_retime_scale = 1.0f;
@@ -1385,7 +1385,7 @@ int Hero_TryMoveState(int a, int b) {
             {
                 struct Hero *q = &g_hero;
                 if (q->fall_start_distance == 0.0f)
-                    q->fall_start_distance = q->unk430 * 1.5f;
+                    q->fall_start_distance = q->jump_height * 1.5f;
                 if (b) {
                     int s = q->state.current;
                     if (s == 7) {

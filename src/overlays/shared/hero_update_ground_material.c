@@ -54,7 +54,7 @@ int get_hero_idle_animation_index(int a) {
         return 0;
     if (g->item_anim_active == 0)
         return 0;
-    if (g->unk20AA == 0)
+    if (g->item_anim_held == 0)
         return 0;
     if (g->unk22C8 != 0)
         return 0;
@@ -730,14 +730,14 @@ void enter_hero_vehicle_mode_and_set_moby(int a, int b, int c) {
     g = &g_hero;
     *(char *)&g->force_slot0_item8 = 1;
     hero_update_items();
-    *(int *)&g->moby = *(int *)&g->unkA88;
+    *(int *)&g->moby = *(int *)&g->own_moby;
     clear_moby_transform_history(&g->trail);
     *(int *)(*(char **)&g->moby + 0x98) = -1;
     set_hero_item_moby_flag_bit0();
     release_and_clear_hero_voice_slots();
     reset_hero_easing_records();
     *(char *)&g->vehicle_mode = a;
-    *(int *)&g->unkA84 = c;
+    *(int *)&g->vehicle_moby = c;
     *(int *)&g->moby = c;
     HeroSetCollisionSize();
     g->capsule_top = g->capsule_top_target;
@@ -748,9 +748,9 @@ void enter_hero_vehicle_mode_and_set_moby(int a, int b, int c) {
     clear_hero_queued_animation();
     apply_env_zone_lighting(*(void **)&g->moby);
     apply_hero_and_item_scale_sequence();
-    g->unk22CC = b;
+    g->vehicle_start_state = b;
     if (a == 1) {
-        *(unsigned short *)&g->health.unk22B0 = *(unsigned short *)&g->health.hp;
+        *(unsigned short *)&g->health.saved_hp = *(unsigned short *)&g->health.hp;
         g->health.hp = g->health.vehicle_mode_hp;
     }
     l01_hero_set_state(b, 1);
@@ -766,19 +766,19 @@ void exit_hero_vehicle_mode_and_restore_moby(void) {
     char *a;
     reset_hero_easing_records();
     g = &g_hero;
-    p = *(char **)&g->unkA84;
+    p = *(char **)&g->vehicle_moby;
     *(char *)&g->vehicle_mode = 0;
     if (p != 0) {
         *(unsigned short *)(p + 0x34) &= 0xFFF9;
     }
-    *(int *)&g->unkA84 = 0;
+    *(int *)&g->vehicle_moby = 0;
     m = *(char **)&g->vehicle_mode3_moby;
     if (m != 0) {
         DeleteMoby(m);
         *(int *)&g->vehicle_mode3_moby = 0;
     }
     release_and_clear_hero_voice_slots();
-    a = *(char **)&g->unkA88;
+    a = *(char **)&g->own_moby;
     *(char **)&g->moby = a;
     qcopy(a + 0x10, &g->motion.pos);
     *(int *)(a + 0x98) = 0;
@@ -949,7 +949,7 @@ void HeroSetCollisionSize(void) {
     }
     if (g_hero_r4.state.control_mode == HERO_MODE_JUMP) {
         if (g_hero_r4.state_timer > g_hero_r4.takeoff_frame && g_hero_r4.past_jump_apex == 0)
-            g_hero_r4.capsule_bottom_target = g_hero_r4.unk434;
+            g_hero_r4.capsule_bottom_target = g_hero_r4.jump_capsule_bottom;
     } else if (g_hero_r4.state.current == HERO_STATE_FALL) {
         g_hero_r4.capsule_bottom_target = 0.5f;
     } else if (g_hero_r4.state.current == HERO_STATE_CROUCH) {
@@ -1212,13 +1212,13 @@ d1:
             break;
     }
     g_hero.ground_pitch.i = 0;
-    g_hero.unk2E8.i = 0;
-    g_hero.unk2D0.i[0] = 0;
-    g_hero.unk2D0.i[1] = 0;
-    g_hero.unk2C8.i[0] = 0;
-    g_hero.unk2C8.i[1] = 0;
-    g_hero.unk2C0.i[0] = 0;
-    g_hero.unk2C0.i[1] = 0;
+    g_hero.ground_roll.i = 0;
+    g_hero.foot_roll.i[0] = 0;
+    g_hero.foot_roll.i[1] = 0;
+    g_hero.foot_pitch.i[0] = 0;
+    g_hero.foot_pitch.i[1] = 0;
+    g_hero.foot_height.i[0] = 0;
+    g_hero.foot_height.i[1] = 0;
     if (g_hero.state.control_mode == HERO_MODE_GRIND || g_hero.state.control_mode == 21 ||
         g_hero.state.control_mode == HERO_MODE_ATTACK || g_hero.state.control_mode == HERO_MODE_JUMP ||
         g_hero.state.control_mode == HERO_MODE_LAND || g_hero.state.control_mode == HERO_MODE_LEDGE) {
@@ -1232,7 +1232,7 @@ d1:
         g_hero.ground_pitch.f = v20.f[1];
     }
     if (-0.78539819f < v20.f[0] && v20.f[0] < 0.78539819f) {
-        g_hero.unk2E8.f = v20.f[0];
+        g_hero.ground_roll.f = v20.f[0];
     }
     for (i = 0; i < 2; i++) {
         a = 1.5707964f;
@@ -1243,22 +1243,22 @@ d1:
         transform_hero_polar_offset_to_world(&v40, 0.2f, a, -0.45f);
         if (coll_line(&v30, &v0, 0x22, (s32)g_hero.moby, 0)) {
             f = novalis_coll_hit_r3.point.f[2] - g_hero.ground_z.f;
-            g_hero.unk2C0.f[i] = f;
+            g_hero.foot_height.f[i] = f;
             if (0.4f < absolute_float(f)) {
-                g_hero.unk2C0.f[i] = 0.0f;
+                g_hero.foot_height.f[i] = 0.0f;
             }
             sceVu0Normalize(&v60, (u8 *)&novalis_coll_hit_r3.normal.f[0]);
             compute_rotated_vector_angles(&v60, &v50);
             if (-0.78539819f < v50.f[1] && v50.f[1] < 0.78539819f) {
-                g_hero.unk2C8.f[i] = v50.f[1];
+                g_hero.foot_pitch.f[i] = v50.f[1];
             }
             if (-0.78539819f < v50.f[0] && v50.f[0] < 0.78539819f) {
-                g_hero.unk2D0.f[i] = v50.f[0];
+                g_hero.foot_roll.f[i] = v50.f[0];
             }
         } else {
-            g_hero.unk2C0.i[i] = 0;
-            g_hero.unk2C8.f[i] = g_hero.ground_pitch.f;
-            g_hero.unk2D0.f[i] = g_hero.unk2E8.f;
+            g_hero.foot_height.i[i] = 0;
+            g_hero.foot_pitch.f[i] = g_hero.ground_pitch.f;
+            g_hero.foot_roll.f[i] = g_hero.ground_roll.f;
         }
     }
 }

@@ -1,0 +1,25 @@
+#ifndef STRUCTS_ITEM_DEF_H
+#define STRUCTS_ITEM_DEF_H
+
+#include "common.h"
+
+/* What the game knows of an item: item_defs[ITEM_...]. */
+typedef struct ItemDef {
+    s32 unk00;       /* 0x00 */
+    s32 unk04;       /* 0x04 */
+    s32 slot;        /* 0x08 the hero slot it goes in: 0 hand, 1 feet, 2 head, 3 back, 4 and 5 always on; -1 none */
+    s32 joint;       /* 0x0C the hero's joint it hangs on */
+    s32 oclass;      /* 0x10 class of its moby */
+    s32 oclass2;     /* 0x14 and of the second one (the other boot), -1 none */
+    s32 hands;       /* 0x18 how it is held: 0 loose, 1 one hand, 2 both hands */
+    s32 unk1C;       /* 0x1C */
+    s32 unk20;       /* 0x20 */
+    s32 idle_anim;   /* 0x24 animation of the hero who uses it; -1 none */
+    s32 move_anim;   /* 0x28 the same while the hero moves */
+    s32 crouch_anim; /* 0x2C */
+    s32 anim_held;   /* 0x30 1: the animation goes on until the player lets go */
+    u8 pad34[0x18];
+} ItemDef;
+typedef char item_def_size[(sizeof(ItemDef) == 0x4C) ? 1 : -1];
+
+#endif /* STRUCTS_ITEM_DEF_H */

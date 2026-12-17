@@ -150,7 +150,7 @@ void Hero_ChooseStateTransition(void) {
                                 }
                             } else if (g_hero.anim_flags & 2) {
                                 int keep = 0;
-                                if (g_hero.item_anim_active != 0 && g_hero.unk20AA != 0) {
+                                if (g_hero.item_anim_active != 0 && g_hero.item_anim_held != 0) {
                                     if (((unsigned char *)g_hero.moby)[0x53] == g_hero.item_hold_anim ||
                                         ((int)g_hero.held_item_anim_blend[0]) != 0) {
                                         keep = 1;
@@ -179,7 +179,7 @@ void Hero_ChooseStateTransition(void) {
                                 }
                             }
                         }
-                        if (g_hero.item_anim_active != 0 && g_hero.anim_changing == 0 && g_hero.unk20AA != 0 &&
+                        if (g_hero.item_anim_active != 0 && g_hero.anim_changing == 0 && g_hero.item_anim_held != 0 &&
                             g_hero.unk22C8 == 0) {
                             int id = hero_slot_item_id(0);
                             if (id != g_hero.item_anim_item_id) {
@@ -188,7 +188,7 @@ void Hero_ChooseStateTransition(void) {
                                 int anim = kalebo3_item_defs[id].f24;
                                 if (((unsigned char *)g_hero.moby)[0x53] != anim) {
                                     if (((int)g_hero.held_item_anim_blend[0]) != 0) {
-                                        g_hero.unkD14 = 1;
+                                        g_hero.item_anim_fade = 1;
                                     }
                                     g_hero.item_hold_anim = anim;
                                     set_hero_animation(g_hero.item_hold_anim, 0, scale_ticks(11));
@@ -483,7 +483,7 @@ void Hero_ChooseStateTransition(void) {
                         break;
                     case HERO_STATE_LOOK:
                         if (g_hero.vehicle_mode == 0) {
-                            if (g_hero.unk20AA == 0 || g_hero.unk20A5 != 0) {
+                            if (g_hero.item_anim_held == 0 || g_hero.unk20A5 != 0) {
                                 if (g_controller_state.held & (PAD_R2 | PAD_R1)) {
                                     if (((unsigned char *)g_hero.moby)[0x53] != 13) {
                                         set_hero_animation(13, 0, scale_ticks(8));
@@ -694,13 +694,13 @@ void Hero_ChooseStateTransition(void) {
                         }
                         if (g_hero.state_timer > scale_ticks(15) || (g_hero.state.prev_control_mode != HERO_MODE_IDLE &&
                                                                      g_hero.state.prev_control_mode != HERO_MODE_RUN)) {
-                            if ((g_controller_state.pressed & 0x10000) && g_hero.unk20AA == 0) {
+                            if ((g_controller_state.pressed & 0x10000) && g_hero.item_anim_held == 0) {
                                 g_hero.unk3BE = 1;
                             }
                         }
                         if (g_hero.state.current == HERO_STATE_RUN) {
                             if (g_hero.stick_magnitude < 0.17f) {
-                                if (g_frame_time * 2.7f < g_hero.motion.speed_xy && g_hero.unk20AA == 0) {
+                                if (g_frame_time * 2.7f < g_hero.motion.speed_xy && g_hero.item_anim_held == 0) {
                                     if (g_hero.motion.speed_xy < g_frame_time * 4.4f ||
                                         read_pad_float_history(4) < 0.8f) {
                                         if (Hero_TryMoveState(HERO_STATE_STOP, 0) == 0) {
@@ -1151,8 +1151,8 @@ void Hero_ChooseStateTransition(void) {
                                     *(u128 *)v1 = 0;
                                     v1[2] = h;
                                     t = calculate_triangular_corrected_scalar(v0, v1, 0, g_hero.jump_gravity);
-                                    g_hero.unk48C = t + 0.05f;
-                                    g_hero.unk430 = t;
+                                    g_hero.jump_height_max = t + 0.05f;
+                                    g_hero.jump_height = t;
                                     g_hero.jump_gravity = g_hero.rail_jump_gravity;
                                     g_hero.jump_height_start = t;
                                 }
@@ -1799,7 +1799,7 @@ void Hero_ChooseStateTransition(void) {
                             }
                             if (g_hero.state_timer == g_hero.takeoff_frame + 1) {
                                 if (g_hero.velocity_keys_active != 0) {
-                                    float d = g_hero.unk3D0 - g_hero.state_timer;
+                                    float d = g_hero.velocity_keys_start_frame - g_hero.state_timer;
                                     if (0.0f < d) {
                                         adjust_hero_animation_speed_for_target_frame(
                                             g_hero.keyed_move_target_frame, d, g_hero.jump_anim_retime_scale, -1.0f);
@@ -1818,9 +1818,10 @@ void Hero_ChooseStateTransition(void) {
                                 }
                                 break;
                             }
-                            if (g_hero.velocity_keys_active != 0 && !(g_hero.state_timer < g_hero.unk3D0) &&
+                            if (g_hero.velocity_keys_active != 0 &&
+                                !(g_hero.state_timer < g_hero.velocity_keys_start_frame) &&
                                 g_hero.state_timer < g_hero.velocity_keys_end_frame) {
-                                float d = g_hero.keyed_anim_target_frame - g_hero.unk3D0;
+                                float d = g_hero.keyed_anim_target_frame - g_hero.velocity_keys_start_frame;
                                 if (0.0f < d) {
                                     adjust_hero_animation_speed_for_target_frame(g_hero.apex_anim_frame, d,
                                                                                  g_hero.jump_anim_retime_scale, -1.0f);
@@ -2358,7 +2359,7 @@ void Hero_ChooseStateTransition(void) {
                         break;
                     case HERO_STATE_LOOK_RELEASE_WAIT:
                         if (g_hero.vehicle_mode == 0) {
-                            if (g_hero.unk20AA == 0 || g_hero.unk20A5 != 0) {
+                            if (g_hero.item_anim_held == 0 || g_hero.unk20A5 != 0) {
                                 if (g_controller_state.held & (PAD_R2 | PAD_R1)) {
                                     if (((unsigned char *)g_hero.moby)[0x53] != 13) {
                                         set_hero_animation(13, 0, scale_ticks(8));

@@ -57,7 +57,7 @@ int get_hero_help_value(int a) {
         if (g2->item_anim_active == 0) {
             return 0;
         }
-        if (g2->unk20AA == 0) {
+        if (g2->item_anim_held == 0) {
             return 0;
         }
         if (g2->unk22C8 != 0) {
@@ -345,7 +345,7 @@ void restore_hero_from_vehicle_mode(void) {
     Moby *m;
     if (g->vehicle_mode == 1) {
         g->health.vehicle_mode_hp = g->health.hp;
-        g->health.hp = g->health.unk22B0;
+        g->health.hp = g->health.saved_hp;
         if (g->unk1620) {
             DeleteMoby(g->unk1620);
             g->unk1620 = 0;
@@ -359,18 +359,18 @@ void restore_hero_from_vehicle_mode(void) {
         Hero *g2 = (Hero *)g_hero;
         reset_hero_easing_records();
         g2->vehicle_mode = 0;
-        m = (Moby *)g2->unkA84;
+        m = (Moby *)g2->vehicle_moby;
         if (m) {
             m->flags &= ~6;
         }
-        g2->unkA84 = 0;
+        g2->vehicle_moby = 0;
         if (g2->vehicle_mode3_moby) {
             DeleteMoby(g2->vehicle_mode3_moby);
             g2->vehicle_mode3_moby = 0;
         }
         release_and_clear_hero_voice_slots();
         {
-            Moby *o = (Moby *)g2->unkA88;
+            Moby *o = (Moby *)g2->own_moby;
             g2->moby = o;
             qcopy(&o->pos, &g2->motion.pos);
             o->collision_disable = 0;

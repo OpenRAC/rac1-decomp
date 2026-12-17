@@ -682,7 +682,7 @@ void set_hero_item_moby_flag_bit0(void) {
     char *obj;
     int i;
 
-    *(unsigned short *)(*(char **)&base->unkA88 + 0x34) |= 1;
+    *(unsigned short *)(*(char **)&base->own_moby + 0x34) |= 1;
     for (i = 0; i < 7; i++) {
         if (((ObjPair *)base->items)[i].a != 0) {
             *(unsigned short *)(((ObjPair *)base->items)[i].a + 0x34) |= 1;
@@ -692,7 +692,7 @@ void set_hero_item_moby_flag_bit0(void) {
         }
     }
     tail = (struct Hero *)g_hero;
-    obj = *(char **)&tail->items[3].unk0C;
+    obj = *(char **)&tail->items[3].glow_moby;
     if (obj != 0) {
         *(unsigned short *)(obj + 0x34) |= 1;
     }
@@ -725,7 +725,7 @@ void update_hero_item_moby_flags(void) {
     char *obj;
     int i;
 
-    *(unsigned short *)(*(char **)&base->unkA88 + 0x34) &= ~1;
+    *(unsigned short *)(*(char **)&base->own_moby + 0x34) &= ~1;
     for (i = 0; i < 7; i++) {
         if (((ObjPair *)base->items)[i].a != 0) {
             *(unsigned short *)(((ObjPair *)base->items)[i].a + 0x34) &= ~1;
@@ -735,7 +735,7 @@ void update_hero_item_moby_flags(void) {
         }
     }
     blk2 = (struct Hero *)g_hero;
-    obj = *(char **)&blk2->items[3].unk0C;
+    obj = *(char **)&blk2->items[3].glow_moby;
     if (obj != 0) {
         *(unsigned short *)(obj + 0x34) &= ~1;
     }
@@ -755,7 +755,7 @@ void update_hero_item_moby_flags(void) {
         if (obj != 0) {
             *(unsigned short *)(obj + 0x34) |= 0x41;
         }
-        obj = *(char **)&blk3->items[3].unk0C;
+        obj = *(char **)&blk3->items[3].glow_moby;
         if (obj != 0) {
             *(unsigned short *)(obj + 0x34) |= 0x41;
         }

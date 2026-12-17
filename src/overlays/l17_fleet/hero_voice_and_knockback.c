@@ -49,7 +49,7 @@ int select_hero_help_value(int a) {
         if (g2->item_anim_active == 0) {
             return 0;
         }
-        if (g2->unk20AA == 0) {
+        if (g2->item_anim_held == 0) {
             return 0;
         }
         if (g2->unk22C8 != 0) {
@@ -237,7 +237,7 @@ void update_hero_smoothing(void) {
     if (b->state.control_mode == HERO_MODE_JUMP) {
         if (b->state_timer > b->takeoff_frame) {
             if (b->past_jump_apex == 0) {
-                b->capsule_bottom_target = b->unk434;
+                b->capsule_bottom_target = b->jump_capsule_bottom;
             }
         }
     } else if (b->state.current == HERO_STATE_FALL) {

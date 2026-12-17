@@ -1432,7 +1432,7 @@ void jet_reset_camera(void *a0, void *a1) {
         g->unk_38 = *(int *)((char *)p + 0x80);
         g->vehicle_mode = hero->vehicle_mode;
         g->unk_48 = (int)p;
-        g->unk_4C = hero->unk22CC;
+        g->unk_4C = hero->vehicle_start_state;
         g->unk_3C = *(int *)(stat + 0x64);
         g->unk_40 = *(unsigned char *)(stat + 0x68);
         g->unk_41 = *(unsigned char *)(stat + 0x69);

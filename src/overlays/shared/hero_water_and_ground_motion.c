@@ -1770,7 +1770,7 @@ void hero_update_movement(void) {
             }
             aim = 0;
             if (hasW) {
-                aim = g_hero.unk20AA != 0;
+                aim = g_hero.item_anim_held != 0;
             }
             moby_point_position(g_hero.moby, 9, g_hero.joint9_world_pos.f);
             moby_point_position(g_hero.moby, 14, g_hero.joint14_world_pos.f);

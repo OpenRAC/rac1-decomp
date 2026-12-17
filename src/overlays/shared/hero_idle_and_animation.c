@@ -219,7 +219,7 @@ void initialize_hero(void) {
             if (z > 0.0f)
                 g_hero_r.moby->pos.z = z;
             g_hero_r.moby->flags |= 2;
-            g_hero_r.unkA88 = (u8 *)g_hero_r.moby;
+            g_hero_r.own_moby = (u8 *)g_hero_r.moby;
             g_hero_r.motion.rot.f[2] = g_hero_r.moby->rot.z;
             qcopy(&g_hero_r.motion.pos, &g_hero_r.moby->pos);
             update_hero_ground_contact_and_surface_slopes();
@@ -254,7 +254,7 @@ void initialize_hero(void) {
     g_hero_r.reach_distance = 2.125f;
     g_hero_r.reach_height = 1.25f;
     g_hero_r.health.vehicle_mode_hp = 4;
-    g_hero_r.health.unk22B0 = g_hero_r.health.hp;
+    g_hero_r.health.saved_hp = g_hero_r.health.hp;
     g_hero_r.unk1010 = random_int_between(scale_ticks(180), scale_ticks(300));
     g_hero_r.idle_look_ease_rate = 0.007f;
     g_hero_r.unk1018 = 0.3f;
@@ -305,7 +305,7 @@ int hero_idle_sequence(int a) {
         if (g2->item_anim_active == 0) {
             return 0;
         }
-        if (g2->unk20AA == 0) {
+        if (g2->item_anim_held == 0) {
             return 0;
         }
         if (g2->unk22C8 != 0) {
@@ -804,7 +804,7 @@ void dispatch_hero_animation_timed_events(void) {
 void update_hero_bone_attachment(void) {
     long buf[8];
     Hero *g = (Hero *)g_hero;
-    char *m = *(char **)&g->unkA88;
+    char *m = *(char **)&g->own_moby;
     char *a;
     m[0x7F] = 0;
     a = *(char **)&g->moby;
@@ -2606,7 +2606,7 @@ void update_hero_collision_ease_target(void) {
     struct Hero *g2;
     float f12, f13, f, s, s2;
     g->unk22C8 = 0;
-    if (g->unk20AB == 0)
+    if (g->item_hands == 0)
         return;
     if (hero_slot_item_id(0) == ITEM_TRESPASSER)
         return;
@@ -2946,17 +2946,17 @@ void update_hero_easing_targets_and_point_effects(void) {
     s32 i;
     if (hero_is_in_special_state())
         return;
-    if (0.03f < absolute_float(D_0013F450_20b1d8.unk2C0.f[0]) ||
-        0.03f < absolute_float(D_0013F450_20b1d8.unk2C0.f[1]) ||
-        0.06981317f < absolute_float(D_0013F450_20b1d8.unk2C8.f[0]) ||
-        0.06981317f < absolute_float(D_0013F450_20b1d8.unk2C8.f[1]) ||
-        0.06981317f < absolute_float(D_0013F450_20b1d8.unk2D0.f[0]) ||
-        0.06981317f < absolute_float(D_0013F450_20b1d8.unk2D0.f[1])) {
+    if (0.03f < absolute_float(D_0013F450_20b1d8.foot_height.f[0]) ||
+        0.03f < absolute_float(D_0013F450_20b1d8.foot_height.f[1]) ||
+        0.06981317f < absolute_float(D_0013F450_20b1d8.foot_pitch.f[0]) ||
+        0.06981317f < absolute_float(D_0013F450_20b1d8.foot_pitch.f[1]) ||
+        0.06981317f < absolute_float(D_0013F450_20b1d8.foot_roll.f[0]) ||
+        0.06981317f < absolute_float(D_0013F450_20b1d8.foot_roll.f[1])) {
         if (D_0013F450_20b1d8.unk308 != 1) {
-            lean_state_r3.f324 = -D_0013F450_20b1d8.unk2C8.f[0];
-            lean_state_r3.f3D4 = -D_0013F450_20b1d8.unk2C8.f[1];
-            a = fast_atan2(0.2f, D_0013F450_20b1d8.unk2C0.f[0]) * 1.2f;
-            b = -fast_atan2(0.2f, D_0013F450_20b1d8.unk2C0.f[1]) * 1.2f;
+            lean_state_r3.f324 = -D_0013F450_20b1d8.foot_pitch.f[0];
+            lean_state_r3.f3D4 = -D_0013F450_20b1d8.foot_pitch.f[1];
+            a = fast_atan2(0.2f, D_0013F450_20b1d8.foot_height.f[0]) * 1.2f;
+            b = -fast_atan2(0.2f, D_0013F450_20b1d8.foot_height.f[1]) * 1.2f;
             if (0.7853982f < a)
                 a = 0.7853982f;
             if (a < -0.17453292f)
@@ -2967,8 +2967,8 @@ void update_hero_easing_targets_and_point_effects(void) {
                 b = -0.7853982f;
             lean_state_r3.f480 = a;
             lean_state_r3.f530 = b;
-            lean_state_r3.f320 = -FastSubRots(D_0013F450_20b1d8.unk2D0.f[0], -a);
-            lean_state_r3.f3D0 = -FastSubRots(D_0013F450_20b1d8.unk2D0.f[1], -b);
+            lean_state_r3.f320 = -FastSubRots(D_0013F450_20b1d8.foot_roll.f[0], -a);
+            lean_state_r3.f3D0 = -FastSubRots(D_0013F450_20b1d8.foot_roll.f[1], -b);
         }
     }
     if (D_0013F450_20b1d8.items[1].moby) {

@@ -2459,7 +2459,7 @@ void update_weapon_hud_state(void) {
                 set_animation_parameter(D_hud_pair[1], 0);
                 D_hud_pair[1] = -1;
             }
-            base->unk1634 =
+            base->vehicle_anim_param =
                 queue_animation_update(16, 0xFFFF, (int)reset_numeric_hud_element, (int)Hud_UpdateCounter,
                                        (int)draw_hud_cropped_gauge_panel, (int)((char *)&base->vehicle_hp), 200);
         } else {

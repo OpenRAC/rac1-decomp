@@ -252,7 +252,7 @@ void HeroL14_UpdateMoveBlendTargets(void) {
     }
     if (g_hero_r2.state.control_mode == HERO_MODE_JUMP) {
         if (g_hero_r2.state_timer > g_hero_r2.takeoff_frame && g_hero_r2.past_jump_apex == 0)
-            g_hero_r2.capsule_bottom_target = g_hero_r2.unk434;
+            g_hero_r2.capsule_bottom_target = g_hero_r2.jump_capsule_bottom;
     } else if (g_hero_r2.state.current == HERO_STATE_FALL) {
         g_hero_r2.capsule_bottom_target = 0.5f;
     } else if (g_hero_r2.state.current == HERO_STATE_CROUCH) {
@@ -1485,7 +1485,7 @@ void HeroL14_UpdateStatePhysics(void) {
             }
             aim = 0;
             if (hasW) {
-                aim = g_hero.unk20AA != 0;
+                aim = g_hero.item_anim_held != 0;
             }
             moby_point_position(g_hero.moby, 9, g_hero.joint9_world_pos.f);
             moby_point_position(g_hero.moby, 14, g_hero.joint14_world_pos.f);

@@ -294,7 +294,7 @@ sizeof = 0x20
 |---|---|---|---|
 | 0x000 | `s32` | `hp` | hit points; 0 = dead |
 | 0x004 | `s32` | `unk22AC` | swapped with health.hp |
-| 0x008 | `s16` | `unk22B0` | s16 copy of health.hp |
+| 0x008 | `s16` | `saved_hp` | s16 copy of health.hp |
 | 0x00A | `s16` | `unk22B2` |  |
 
 sizeof = 0xC

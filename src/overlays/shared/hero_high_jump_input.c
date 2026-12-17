@@ -283,7 +283,7 @@ extern Rec item_defs[] __attribute__((section(".data")));
 /* starts the pending global action if conditions hold; returns 1 on success */
 int try_start_hero_item_idle_animation(void) {
     struct Hero *p = &g_hero;
-    if (p->item_anim_active != 0 && p->unk20AA != 0 && p->unk22C8 == 0) {
+    if (p->item_anim_active != 0 && p->item_anim_held != 0 && p->unk22C8 == 0) {
         int i = hero_slot_item_id(0);
         int v;
         if (i != p->item_anim_item_id) {
@@ -295,7 +295,7 @@ int try_start_hero_item_idle_animation(void) {
             return 0;
         set_hero_animation(v, 0, (float)scale_ticks(11));
         if (*(int *)&p->held_item_anim_blend[0] != 0)
-            p->unkD14 = 1;
+            p->item_anim_fade = 1;
         p->item_hold_anim = v;
         return 1;
     }

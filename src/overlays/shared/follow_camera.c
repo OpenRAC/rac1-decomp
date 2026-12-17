@@ -2088,7 +2088,7 @@ void follow_camera_apply_overrides(Camera *o) {
             t->probe_scale = w;
         }
     }
-    if (hero74.unk20AA != 0 && hero74.state.control_mode != HERO_MODE_GRIND) {
+    if (hero74.item_anim_held != 0 && hero74.state.control_mode != HERO_MODE_GRIND) {
         set_follow_camera_orbit_clamp_mode(0);
         follow_camera_start_slide();
         follow_camera_set_lateral_spring(0.04f, 0.2f);

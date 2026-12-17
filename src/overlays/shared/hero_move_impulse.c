@@ -39,7 +39,7 @@ int hero_get_gadget_anim_id(int a) {
     if (base->item_anim_active == 0) {
         return 0;
     }
-    if (base->unk20AA == 0) {
+    if (base->item_anim_held == 0) {
         return 0;
     }
     if (base->unk22C8 != 0) {

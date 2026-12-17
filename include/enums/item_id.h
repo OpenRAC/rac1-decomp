@@ -52,7 +52,9 @@ enum ItemId {
     ITEM_PERSUADER = 35,
     /* A second record with the Devastator's moby, held only in control mode 22: in any other, the hero goes back to the
        wrench. */
-    ITEM_DEVASTATOR_36 = 36
+    ITEM_DEVASTATOR_36 = 36,
+    /* Not an item: in Hero.pending_item and Hero.saved_item it stands for "nothing in this slot". */
+    ITEM_TAKE_OFF = 38
 };
 
 #endif /* ITEM_ID_H */
