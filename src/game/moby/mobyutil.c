@@ -208,14 +208,14 @@ LINKER_REMNANT("asm/remnants/text", func_00214080);
 
 /* A random number from 0 to count - 1. */
 int random_integer_below(int count) {
-    return ((func_001160D8() >> 16) & 0x7FFF) % count;
+    return ((rand() >> 16) & 0x7FFF) % count;
 }
 
 LINKER_REMNANT("asm/remnants/text", func_002140F0);
 
 /* A random number from a up to b. */
 float random_float_between(float a, float b) {
-    int v = func_001160D8();
+    int v = rand();
     float range = b - a;
     v = (v >> 16) & 0x7FFF;
     return a + (float)v * range * (1.0f / 32768.0f);
@@ -223,7 +223,7 @@ float random_float_between(float a, float b) {
 
 /* A random angle from -180 to 180 degrees. */
 float random_angle_radians(void) {
-    int v = ((func_001160D8() >> 16) & 4095) - 2048;
+    int v = ((rand() >> 16) & 4095) - 2048;
     return (float)v * DEG(180) * (1.0f / 2048.0f);
 }
 

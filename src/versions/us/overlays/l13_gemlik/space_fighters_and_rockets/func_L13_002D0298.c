@@ -54,17 +54,17 @@ void forcefield_tower_update(Moby *moby) {
         done:
             v = moby->visible;
             if (v != 0 && random_integer_below(9) == 0) {
-                int s17 = func_001160D8();
+                int s17 = rand();
                 int s16, s18, e, m;
                 float f20;
                 s17 = (s17 + 0x30) & 0x3F;
-                s16 = func_001160D8();
+                s16 = rand();
                 s16 = (s16 + 0x20) & 0x3F;
-                s18 = func_001160D8() & 0x2F;
+                s18 = rand() & 0x2F;
                 moby_point_position(moby, 0, vec);
                 vec[2] = vec[2] + 0.5f;
                 f20 = random_float_between(900000.0f, 1800000.0f);
-                e = func_001160D8();
+                e = rand();
                 m = scale_ticks(e % 40 + 40);
                 func_L00_0026AA10_C4748(vec, s17, s16, s18, f20, 0.0f, m);
             }

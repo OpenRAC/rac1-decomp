@@ -380,7 +380,7 @@ void sand_shark_update(Moby *moby) {
             d->i180 = 512;
             d->f184 = 0.5f;
             d->f1A4 = d->f254 * g_frame_time;
-            if (func_001160D8() & 1) {
+            if (rand() & 1) {
                 moby->flags |= 0x8000;
             }
             d->pD0 = &sand_shark_spawn_d0_record;
@@ -1266,9 +1266,9 @@ void launch_sand_shark(unsigned char *moby, void *position, float *direction) {
 
 extern int D_L02_00160058_g SDATA(D_L02_00160058);
 
-/* Checks a moby's associated object; sets state 9 and decrements a counter, or restores state 1. */
 extern void *store_moby_in_suck_cannon(void *, void *);
 
+/* Checks a moby's associated object; sets state 9 and decrements a counter, or restores state 1. */
 void *handle_sand_shark_suck_cannon_storage(Moby *moby, void *v) {
     void *r = store_moby_in_suck_cannon(moby, v);
     if (r) {
@@ -1438,7 +1438,7 @@ void constructorbot_update(unsigned char *raw) {
     handle_constructorbot_damage_and_retargeting(moby);
     switch (moby->state) {
         case L02_BOT_INITIALIZE:
-            if (func_001160D8() & 1) {
+            if (rand() & 1) {
                 moby->flags |= 0x8000;
             }
             moby->flags |= MOBY_IS_TARGET;

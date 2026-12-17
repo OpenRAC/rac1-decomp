@@ -32,6 +32,7 @@ extern int __mcmp_v(void *, void *) __asm__("func_00115CE8"); /* cmp */
 #define STOREINC(xc, hi, lo) \
     (((unsigned short *)(xc))[1] = (unsigned short)(hi), ((unsigned short *)(xc))[0] = (unsigned short)(lo), (xc)++)
 
+/* newlib quorem: B mod S, returning the quotient (at most 9). */
 int dtoa_quorem(Bigint_1154D0 *b, Bigint_1154D0 *S) {
     int n;
     int borrow, y, z;

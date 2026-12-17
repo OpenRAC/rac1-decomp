@@ -1974,7 +1974,7 @@ void ultramech_unlimited_update(UMoby *m) {
             d->snd = -1;
             d->turnVel = 0.0f;
             d->f174 = 90.0f;
-            if (func_001160D8() & 1)
+            if (rand() & 1)
                 m->flags |= 0x8000;
             m->w94 = 0;
             m->flags = (m->flags | 0x41) & 0xEFFF;

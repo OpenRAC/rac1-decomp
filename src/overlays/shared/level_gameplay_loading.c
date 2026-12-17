@@ -1849,6 +1849,8 @@ typedef struct {
     s32 v[64];
 } Hdr244;
 typedef int Q244110 __attribute__((mode(TI)));
+/* KEPT: active_scene_trigger (a SceneTrigger, structs/dialog.h) seen as a packed struct; with the real type the
+   function below comes out 4 bytes longer. f8 is moby, fC dialog, f10 wait_until. */
 typedef struct {
     s32 f0;
     char pad4[4];

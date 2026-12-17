@@ -840,7 +840,7 @@ void process_plasmabot_hit_reaction(char *m) {
     struct PlasmabotVars *d = (struct PlasmabotVars *)((Moby *)m)->pvars;
     int hit;
     float dmg;
-    char *h;
+    struct HitMessage *h;
     int r;
     if (((Moby *)m)->state == 0 || ((Moby *)m)->state == 11) {
         if (((Moby *)m)->state == 11) {
@@ -851,9 +851,8 @@ void process_plasmabot_hit_reaction(char *m) {
     }
     dmg = 0.0f;
     h = MobyGetHitMessage(m, HIT_HURTS_ENEMIES, 0);
-    if (h != 0 && *(char **)(h + 0x20) != 0 &&
-        (*(short *)(*(char **)(h + 0x20) + 0xA6) == ((Moby *)m)->oclass ||
-         *(short *)(*(char **)(h + 0x20) + 0xA6) == 880)) {
+    if (h != 0 && h->source != 0 &&
+        (((Moby *)h->source)->oclass == ((Moby *)m)->oclass || ((Moby *)h->source)->oclass == 880)) {
         h = 0;
     }
     r = ComputeHitResponse(m, h, &d->health, 0, &hit, &dmg, 0, 4);
@@ -884,14 +883,14 @@ void process_plasmabot_hit_reaction(char *m) {
                 d->unk_7C = g;
                 d->hit_fx_a = 11.0f;
                 d->hit_fx_b = 29.0f;
-                InitKnockback(m, p60, fast_atan2(*(float *)(h + 0x10), *(float *)(h + 0x14)), 7, 1, 0);
+                InitKnockback(m, p60, fast_atan2(h->push.f[0], h->push.f[1]), 7, 1, 0);
             }
                 d->flash = 250;
                 break;
             case 1:
             case 2: {
                 float y;
-                if (*(int *)(h + 0x24) & 0x800000) {
+                if (h->flags & 0x800000) {
                     ((Moby *)m)->state = 12;
                 } else {
                     ((Moby *)m)->state = 11;
@@ -907,7 +906,7 @@ void process_plasmabot_hit_reaction(char *m) {
                     d->unk_80 = r80;
                     d->hit_fx_b = 15.0f;
                 }
-                y = fast_atan2(*(float *)(h + 0x10), *(float *)(h + 0x14));
+                y = fast_atan2(h->push.f[0], h->push.f[1]);
                 InitKnockback(m, &d->color_fade, y, 8, scale_ticks(5), 0);
                 d->flash = 250;
                 if (((unsigned char *)hero_globals_base_x)[0x2EC1] == 2) {

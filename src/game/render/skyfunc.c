@@ -136,8 +136,8 @@ void SkyLevelGeneric___maybe(void) {
             if (n >= SKY_STARS - SKY_WHITE_STARS) {
                 star->is_spark = 0;
                 yaw_at = &star->u.place.yaw;
-                star->u.place.yaw = (s16)(func_001160D8() >> 16);
-                yaw_at[1] = (s16)(func_001160D8() >> 16);
+                star->u.place.yaw = (s16)(rand() >> 16);
+                yaw_at[1] = (s16)(rand() >> 16);
                 star->size = 0.16f;
                 star->flags = flags;
                 star->texture = one;
@@ -164,7 +164,7 @@ void SkyLevelGeneric___maybe(void) {
                 star->pos[2] = FastCos(pitch) * radius;
                 color = random_integer_below(24);
                 alpha = random_integer_below(32) << 24;
-                if ((func_001160D8() >> 16) & 1) {
+                if ((rand() >> 16) & 1) {
                     star->u.color = alpha + ((color << 16) + base_color);
                 } else {
                     star->u.color = (alpha + ((color << 8) + base_color)) | color;
@@ -198,7 +198,7 @@ void SkyLevelGeneric___maybe(void) {
         } else {
             u32 new_color;
             u32 change;
-            random_bits = func_001160D8() >> 16;
+            random_bits = rand() >> 16;
             change = ((random_bits & 0x1F00) << 10) + 0xFFDFDFE0;
             new_color = star->u.color + change;
             new_color += (random_bits & 0x1F0) << 6;

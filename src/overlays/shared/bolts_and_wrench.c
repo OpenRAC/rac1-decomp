@@ -1722,6 +1722,7 @@ typedef union WrenchWork {
     } flight;
 } WrenchWork;
 
+/* The hero. */
 static __inline__ Hero *get_hero(void) {
     return &g_hero;
 }
@@ -1733,6 +1734,7 @@ static __inline__ float *wrench_tip(void) {
 
 #define WRENCH_HANDLE (wrench_tip() - 4) /* g_hero.wrench_handle */
 
+/* The hero, found back from its wrench tip. */
 static __inline__ Hero *hero_from_tip(void) {
     return (Hero *)((char *)wrench_tip() - 2560);
 }

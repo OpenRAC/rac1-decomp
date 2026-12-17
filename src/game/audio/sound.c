@@ -207,6 +207,7 @@ typedef struct {
 #define ACTION_ASK 0x10 /* only whether it still plays */
 #define ACTION_STOP 0x20
 
+s32 func_0022DD68_r(void) __asm__("func_0022DD68");
 /* sound_update: each frame. Sends the echo and the group volumes, and measures how fast the camera moves from its
    last four places. Then it works out for each voice how loud it is at its distance, how fast it comes nearer (for
    the Doppler effect) and whether walls stand between it and the camera, and starts, changes or stops its sound.
@@ -217,7 +218,6 @@ typedef struct {
 
    Adapted from Lombyte's project (GPL-3.0) for PAL: src/audio/voices/sound_update.c, sound_update (FUN_0022ca50).
    KEPT: the copy as history[offset + i] = history[offset], and the sample loop with a counter of its own. */
-s32 func_0022DD68_r(void) __asm__("func_0022DD68");
 s32 func_0022DD68_r(void) {
     SoundVoice *voices;
     Vec4 listener_occlusion_position;
@@ -585,7 +585,6 @@ int load_audio_bank_by_location(void *sector) {
 __asm__(".section .text\n\tnop\n\tnop\n\tnop\n");
 
 /* KEPT: a row of the pool starts 112 bytes before its voice. */
-#define VOICE_ROW(index) ((VoicePoolRow *)((char *)&voice_pool + (index) * sizeof(SoundVoice)))
 
 /* Stops the sound of a voice. INDEX may be -1: none. */
 void release_voice_slot(int index) {

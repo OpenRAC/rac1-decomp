@@ -64,7 +64,7 @@ unsigned char *spawn_rising_cloud_particle(int owner, void *pos, void *vel, shor
         part->unk_09 = truncate_float_to_s32(4.0f) + 64;
         part->blend = PART_ADDS;
         part->unk_01 = 0;
-        part->spin = func_001160D8();
+        part->spin = rand();
         part->texture = *batalia_part_type43_textures;
         part->size = size;
         part->timer = 0;

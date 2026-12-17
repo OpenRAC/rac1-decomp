@@ -485,9 +485,9 @@ typedef struct {
     s32 pressed; /* 0x2604 */
 } PadWords;
 
-/* Updates the mounted Batalia cannon: entry/exit, aiming, alternating barrels, waves, and attached visuals. */
 extern PadWords pad_globals_base;
 
+/* Updates the mounted Batalia cannon: entry/exit, aiming, alternating barrels, waves, and attached visuals. */
 void batalia_cannon_update(Moby *moby) {
     enum { CANNON_INITIALIZE = 0, CANNON_UNMOUNTED_IDLE = 4, CANNON_MOUNTED_CONTROL = 5, CANNON_REMOVE = 6 };
     enum {

@@ -162,6 +162,7 @@ ASM_FUNC("asm/handwritten/core_text", func_00118EB0);
 
 extern int tty_initialized NOT_SDA;
 
+/* Marks the TTY as not set up. */
 void tty_reset_init_flag(void) {
     tty_initialized = 0;
 }
@@ -271,10 +272,12 @@ int libc_glue_lseek(void *a, void *b, void *c) {
 
 ASM_FUNC("asm/handwritten/core_text", func_00119110);
 
+/* isatty for newlib: every file is a TTY. */
 int libc_glue_isatty(void) {
     return 1;
 }
 
+/* fstat for newlib: a character device of size 0. */
 int libc_glue_fstat(void *arg0, void *arg1) {
     char *p = (char *)arg1;
     *(long *)(p + 0x48) = 0;

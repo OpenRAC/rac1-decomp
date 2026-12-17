@@ -163,7 +163,7 @@ void BlargSpaceCommandoUpdate(struct Moby *moby) {
             a.f[1] = 2.0f * FastSin(moby->rot.z);
             a.f[2] = 0.0f;
             if (MobySteerToward(moby, &vars->ctl, &a, &b, 1.0f) & 2) {
-                func_001160D8();
+                rand();
                 vars->unk1A8 = IntToFloat(-1) * DEG(63);
             } else {
                 vars->unk1A8 = 0.0f;

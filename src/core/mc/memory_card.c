@@ -4,6 +4,7 @@
 #include "core/mc/memory_card.h"
 #include "asm_functions/executable.h"
 #include "core/kernel/kprintf.h"
+#include "core/sif/rpc.h"
 
 /*
  * core_text object 0x1236F0-0x125218. Boundaries are retail's linker fill
@@ -14,15 +15,11 @@ extern void libc_memset(void *, int, int);
 
 extern void scePrintf();
 
-typedef struct {
-    char pad[36];
-    void *serve;
-} SifRpcClientData;
 
 extern int mc_sema;
 
 extern int sceSifInitRpc(int);
-extern char mc_rpc_client[];
+extern struct SifRpcClient mc_rpc_client;
 extern int mc_rpc_request;
 extern char mc_rpc_result[];
 extern int sceSifBindRpc(void *, int, int);
@@ -31,17 +28,30 @@ extern char mc_rpc_bind_error_message[];
 extern char mcserv_old_release_message[];
 extern char mcman_old_release_message[];
 
+/* The calls of the memory card server on the IOP. */
+enum McRpc {
+    MC_RPC_GET_INFO = 1,
+    MC_RPC_OPEN = 2,
+    MC_RPC_CLOSE = 3,
+    MC_RPC_SEEK = 4,
+    MC_RPC_READ = 5,
+    MC_RPC_WRITE = 6,
+    MC_RPC_CHDIR = 12, /* PAL v1.00 only */
+    MC_RPC_GET_DIR = 13,
+    MC_RPC_DELETE = 15,
+    MC_RPC_FORMAT = 16,
+    MC_RPC_UNFORMAT = 17,
+    MC_RPC_INIT = 254
+};
+
 /* sceMcInit (libmc): one-shot init. Creates the module semaphore
    mc_sema if not already valid, resets any pending command
    (sce_mc_sync, sceMcSync), takes the semaphore, brings up the SIF RPC
    layer (sceSifInitRpc) and loops binding the IOP memory-card RPC server
-   (0x80000400) until mc_rpc_client's SifRpcClientData.serve is set,
-   busy-waiting between binds; a bind failure prints and hangs forever.
-   Once bound, issues RPC 0xFE (a handshake/version query) and validates
-   the two version words in the reply, printing and clearing serve on any
-   failure. Each ->serve access is a fresh cast of mc_rpc_client, matching
-   the local SifRpcClientData idiom already used in
-   src/core/cdvd/callbacks.c, rather than a cached pointer local. */
+   (0x80000400) until mc_rpc_client.server is set, busy-waiting between
+   binds; a bind failure prints and hangs forever. Once bound, issues RPC
+   0xFE (a handshake/version query) and checks the two version words in
+   the reply, printing and clearing server on any failure. */
 int sce_mc_init(void) {
     int buf[8];
     int *rbuf;
@@ -58,31 +68,31 @@ int sce_mc_init(void) {
     wait_semaphore(mc_sema);
     sceSifInitRpc(0);
     for (;;) {
-        if (sceSifBindRpc(mc_rpc_client, 0x80000400, 0) < 0) {
+        if (sceSifBindRpc(&mc_rpc_client, 0x80000400, 0) < 0) {
             scePrintf(mc_rpc_bind_error_message);
             for (;;)
                 ;
         }
-        if (((SifRpcClientData *)mc_rpc_client)->serve != 0)
+        if (mc_rpc_client.server != 0)
             break;
         for (i = 0x100000; i != 0; i--)
             ;
     }
-    r = sif_call_rpc(mc_rpc_client, 0xFE, 0, &mc_rpc_request, 0x30, mc_rpc_result, 0xC, 0, 0);
+    r = sif_call_rpc(&mc_rpc_client, MC_RPC_INIT, 0, &mc_rpc_request, 0x30, mc_rpc_result, 0xC, 0, 0);
     signal_semaphore(mc_sema);
     if (r < 0) {
-        ((SifRpcClientData *)mc_rpc_client)->serve = 0;
+        mc_rpc_client.server = 0;
         return r - 100;
     }
     rbuf = (int *)mc_rpc_result;
     if (rbuf[1] < 0x20A) {
         scePrintf(mcserv_old_release_message);
-        ((SifRpcClientData *)mc_rpc_client)->serve = 0;
+        mc_rpc_client.server = 0;
         return -0x78;
     }
     if (rbuf[2] < 0x20E) {
         scePrintf(mcman_old_release_message);
-        ((SifRpcClientData *)mc_rpc_client)->serve = 0;
+        mc_rpc_client.server = 0;
         return -0x79;
     }
     return *(int *)mc_rpc_result;
@@ -90,9 +100,17 @@ int sce_mc_init(void) {
 
 LINKER_REMNANT("asm/remnants/core_text", func_001238A8);
 
-extern char mc_rpc_client[];
 
-extern char mc_rpc_path_request[];
+/* The request of the RPC calls that take a path (open, getdir, delete). */
+struct McPathRequest {
+    int port; /* 0x00 */
+    int slot; /* 0x04 */
+    int flags; /* 0x08: open mode, or getdir's flags */
+    int max_entries; /* 0x0C: getdir */
+    void *table; /* 0x10: getdir */
+    char name[1024]; /* 0x14 */
+};
+extern struct McPathRequest mc_rpc_path_request;
 
 extern int mc_current_func;
 
@@ -100,12 +118,12 @@ extern int mc_current_func;
    sceMcDelete (sce_mc_delete) but with the flags/mode argument stored to
    the descriptor's +0x8 word instead of a hardcoded 0, and RPC command 2. */
 int sce_mc_open(int port, int slot, int fname_, int mode) {
-    char *cd = mc_rpc_client;
+    struct SifRpcClient *cd = &mc_rpc_client;
     char *fname = (char *)fname_;
-    char *fp;
+    struct McPathRequest *fp;
     int r;
 
-    if (*(int *)(cd + 0x24) == 0) {
+    if (cd->server == 0) {
         return -100;
     }
     if (poll_semaphore(mc_sema) < 0) {
@@ -115,13 +133,13 @@ int sce_mc_open(int port, int slot, int fname_, int mode) {
         signal_semaphore(mc_sema);
         return -210;
     }
-    libc_strncpy(mc_rpc_path_request + 0x14, fname, 0x3FF);
-    fp = mc_rpc_path_request;
-    *(int *)(fp + 0x0) = port;
-    fp[0x413] = 0;
-    *(int *)(fp + 0x8) = mode;
-    *(int *)(fp + 0x4) = slot;
-    r = sif_call_rpc(cd, 2, 1, fp, 0x414, mc_rpc_result, 4, 0, 0);
+    libc_strncpy(mc_rpc_path_request.name, fname, sizeof(mc_rpc_path_request.name) - 1);
+    fp = &mc_rpc_path_request;
+    fp->port = port;
+    fp->name[1023] = 0;
+    fp->flags = mode;
+    fp->slot = slot;
+    r = sif_call_rpc(cd, MC_RPC_OPEN, 1, fp, sizeof(struct McPathRequest), mc_rpc_result, 4, 0, 0);
     if (r == 0) {
         mc_current_func = 2;
     } else {
@@ -132,6 +150,7 @@ int sce_mc_open(int port, int slot, int fname_, int mode) {
 
 extern int sce_mc_open(int, int, int, int);
 
+/* sceMcMkdir: makes directory ARG2 on the card in port ARG0, slot ARG1. */
 int sce_mc_mkdir(int arg0, int arg1, int arg2) {
     int r = sce_mc_open(arg0, arg1, arg2, 0x40);
     if (r == 0) {
@@ -140,23 +159,22 @@ int sce_mc_mkdir(int arg0, int arg1, int arg2) {
     return r;
 }
 
-extern char mc_rpc_client[];
 extern int mc_rpc_request;
 
 /* RPC 3 on the client mc_rpc_client, in sce_mc_mkdir's shape: -100 with
    no server bound, -200 when the semaphore wait fails. */
 int sce_mc_close(int arg0) {
-    char *cd = mc_rpc_client;
+    struct SifRpcClient *cd = &mc_rpc_client;
     int r;
 
-    if (*(int *)(cd + 0x24) == 0) {
+    if (cd->server == 0) {
         return -100;
     }
     if (poll_semaphore(mc_sema) < 0) {
         return -200;
     }
     mc_rpc_request = arg0;
-    r = sif_call_rpc(cd, 3, 1, &mc_rpc_request, 0x30, mc_rpc_result, 4, 0, 0);
+    r = sif_call_rpc(cd, MC_RPC_CLOSE, 1, &mc_rpc_request, 0x30, mc_rpc_result, 4, 0, 0);
     if (r == 0) {
         mc_current_func = 3;
     } else {
@@ -165,17 +183,16 @@ int sce_mc_close(int arg0) {
     return r;
 }
 
-extern char mc_rpc_client[];
 extern int mc_rpc_request;
 
 /* RPC 4, the same shape with three request words. `buf` is assigned
    after the semaphore call, so retail builds its address in a temp. */
 int sce_mc_seek(int arg0, int arg1, int arg2) {
-    char *cd = mc_rpc_client;
+    struct SifRpcClient *cd = &mc_rpc_client;
     int *buf;
     int r;
 
-    if (*(int *)(cd + 0x24) == 0) {
+    if (cd->server == 0) {
         return -100;
     }
     if (poll_semaphore(mc_sema) < 0) {
@@ -185,7 +202,7 @@ int sce_mc_seek(int arg0, int arg1, int arg2) {
     buf[0] = arg0;
     buf[4] = arg1;
     buf[5] = arg2;
-    r = sif_call_rpc(cd, 4, 1, buf, 0x30, mc_rpc_result, 4, 0, 0);
+    r = sif_call_rpc(cd, MC_RPC_SEEK, 1, buf, 0x30, mc_rpc_result, 4, 0, 0);
     if (r == 0) {
         mc_current_func = 4;
     } else {
@@ -204,7 +221,7 @@ int sce_mc_seek(int arg0, int arg1, int arg2) {
  *
  * The explicit zero-trip guard around each do/while is what makes this
  * match, and it is worth knowing why. Written as a plain `for`, the
- * source base (p + 0x10) is loop-invariant, so GCC hoists it ABOVE the
+ * source base (p->buf0) is loop-invariant, so GCC hoists it ABOVE the
  * guard; retail computes it BELOW, between the guard and the loop head.
  * That one position shifts the loop head by a word, which in turn costs
  * the alignment nop retail carries -- two instructions per loop, 16
@@ -213,48 +230,48 @@ int sce_mc_seek(int arg0, int arg1, int arg2) {
  * offset instead of keeping a base pointer costs another 8.)
  */
 void mc_read_fix_align(void *arg0) {
-    char *p = (char *)((unsigned int)arg0 | 0x20000000);
+    CdRecv *p = (CdRecv *)((unsigned int)arg0 | 0x20000000);
     unsigned char *src;
     char *d;
     int i;
 
-    if (*(int *)(p + 0x0) != 0) {
-        d = *(char **)(p + 0x8);
+    if (p->n0 != 0) {
+        d = p->dst0;
         i = 0;
-        if (i < *(int *)(p + 0x0)) {
-            src = (unsigned char *)(p + 0x10);
+        if (i < p->n0) {
+            src = (unsigned char *)p->buf0;
             do {
                 *d++ = src[i];
                 i++;
-            } while (i < *(int *)(p + 0x0));
+            } while (i < p->n0);
         }
     }
-    if (*(int *)(p + 0x4) != 0) {
-        d = *(char **)(p + 0xC);
+    if (p->n1 != 0) {
+        d = p->dst1;
         i = 0;
-        if (i < *(int *)(p + 0x4)) {
-            src = (unsigned char *)(p + 0x50);
+        if (i < p->n1) {
+            src = (unsigned char *)p->buf1;
             do {
                 *d++ = src[i];
                 i++;
-            } while (i < *(int *)(p + 0x4));
+            } while (i < p->n1);
         }
     }
 }
 
-extern char mc_rpc_client[];
 extern int mc_rpc_request;
 extern char mc_rpc_end_data[];
 extern int sceSifWriteBackDCache(void *, int);
 extern void mc_read_fix_align(void *);
 
+/* sceMcRead: reads NBYTE bytes of the open file FD into BUF; the parts not 64-byte aligned come back apart. */
 int sce_mc_read(int fd, void *buf, int nbyte) {
-    char *cd = mc_rpc_client;
+    struct SifRpcClient *cd = &mc_rpc_client;
     int *p;
     char *next;
     int r;
 
-    if (*(int *)(cd + 0x24) == 0) {
+    if (cd->server == 0) {
         return -100;
     }
     if (poll_semaphore(mc_sema) < 0) {
@@ -266,7 +283,7 @@ int sce_mc_read(int fd, void *buf, int nbyte) {
     p[7] = (int)next;
     sceSifWriteBackDCache((void *)(p[6] = (int)buf), p[3] = nbyte);
     sceSifWriteBackDCache(next, 0xC0);
-    r = sif_call_rpc(cd, 5, 1, p, 0x30, mc_rpc_result, 4, mc_read_fix_align, next);
+    r = sif_call_rpc(cd, MC_RPC_READ, 1, p, 0x30, mc_rpc_result, 4, mc_read_fix_align, next);
     if (r == 0) {
         mc_current_func = 5;
     } else {
@@ -275,10 +292,6 @@ int sce_mc_read(int fd, void *buf, int nbyte) {
     return r;
 }
 
-struct McClient {
-    unsigned char reserved_00[36];
-    int is_initialized;
-};
 struct McWriteReq {
     int file_descriptor;
     int port;
@@ -290,7 +303,6 @@ struct McWriteReq {
     int reserved_1c;
     unsigned char data[16];
 };
-extern struct McClient mc_rpc_client_c __asm__("D_00159B00");
 extern struct McWriteReq mc_rpc_request_r __asm__("D_00159B80");
 
 /* sceMcWrite: copies the unaligned lead of the buffer into the request, sends RPC 6. Adapted from Lombyte's project (GPL-3.0) for PAL: src/sdk/storage/memory_card/sce_mc_write.c, sceMcWrite. */
@@ -300,7 +312,7 @@ int sce_mc_write_buffer(int fd, unsigned char *buffer, int size) {
     int root_off;
     int base;
 
-    if (mc_rpc_client_c.is_initialized == 0) {
+    if (mc_rpc_client.server == 0) {
         return -0x64;
     }
     if (poll_semaphore(mc_sema) < 0) {
@@ -322,7 +334,7 @@ int sce_mc_write_buffer(int fd, unsigned char *buffer, int size) {
         mc_rpc_request_r.data[i] = buffer[i];
     }
     flush_cache(0);
-    rpc_result = sif_call_rpc(&mc_rpc_client_c, 6, 1, &mc_rpc_request_r, 0x30, mc_rpc_result, 4, 0, 0);
+    rpc_result = sif_call_rpc(&mc_rpc_client, MC_RPC_WRITE, 1, &mc_rpc_request_r, 0x30, mc_rpc_result, 4, 0, 0);
     if (rpc_result == 0) {
         mc_current_func = 6;
     } else {
@@ -341,7 +353,6 @@ void mc_delay_thread(int time) {
     sleep_thread();
 }
 
-extern char mc_rpc_client[];
 extern void mc_delay_thread(int);
 
 /* sceMcSync(mode, &cmd, &result): polls the pending memory card command
@@ -353,9 +364,9 @@ int sce_mc_sync(int mode, int *cmd, int *result) {
     if (mc_current_func == 0) {
         return -1;
     }
-    r = sce_sif_check_stat_rpc(mc_rpc_client);
+    r = sce_sif_check_stat_rpc(&mc_rpc_client);
     if (mode == 0 && r != 0) {
-        while (sce_sif_check_stat_rpc(mc_rpc_client) != 0) {
+        while (sce_sif_check_stat_rpc(&mc_rpc_client) != 0) {
             mc_delay_thread(0x3C);
         }
         r = 0;
@@ -378,14 +389,23 @@ extern int *mc_get_info_type_out;
 extern int *mc_get_info_free_out;
 extern int *mc_get_info_format_out;
 
+/* What the IOP sends back for sceMcGetInfo. */
+typedef struct {
+    int type; /* 0x00 */
+    int free; /* 0x04: free clusters */
+    u8 pad_08[136];
+    int format; /* 0x90 */
+} McInfoResult;
+
+/* End of sceMcGetInfo: copies the type, free space and format state the IOP sent to the caller's outputs. */
 void mc_get_info_end(int arg0) {
-    char *p = (char *)(arg0 | 0x20000000);
+    McInfoResult *p = (McInfoResult *)(arg0 | 0x20000000);
     if (mc_get_info_type_out != 0)
-        *mc_get_info_type_out = *(int *)(p + 0x0);
+        *mc_get_info_type_out = p->type;
     if (mc_get_info_free_out != 0)
-        *mc_get_info_free_out = *(int *)(p + 0x4);
+        *mc_get_info_free_out = p->free;
     if (mc_get_info_format_out != 0)
-        *mc_get_info_format_out = *(int *)(p + 0x90);
+        *mc_get_info_format_out = p->format;
 }
 
 extern int mc_rpc_request_a[] __asm__("D_00159B80");
@@ -397,8 +417,8 @@ int sce_mc_get_info(int port, int slot, int *type, int *free, int *format) {
     int r;
 
     {
-        char *cd = mc_rpc_client;
-        if (*(int *)(cd + 0x24) == 0) {
+        struct SifRpcClient *cd = &mc_rpc_client;
+        if (cd->server == 0) {
             return -100;
         }
     }
@@ -427,7 +447,8 @@ int sce_mc_get_info(int port, int slot, int *type, int *free, int *format) {
     mc_get_info_free_out = free;
     mc_get_info_format_out = format;
     sceSifWriteBackDCache(mc_rpc_end_data, 0xC0);
-    r = sif_call_rpc(mc_rpc_client, 1, 1, mc_rpc_request_a, 0x30, mc_rpc_result, 4, mc_get_info_end, mc_rpc_end_data);
+    r = sif_call_rpc(&mc_rpc_client, MC_RPC_GET_INFO, 1, mc_rpc_request_a, 0x30, mc_rpc_result, 4, mc_get_info_end,
+                     mc_rpc_end_data);
     if (r == 0) {
         mc_current_func = 1;
     } else {
@@ -442,11 +463,11 @@ LINKER_REMNANT("asm/remnants/core_text", func_001241E8);
    size and the table, whose cache is written back first (sceSifWriteBackDCache)
    when count >= 0. Shape as sceMcOpen (sce_mc_open). */
 int sce_mc_get_dir(int port, int slot, char *name, int mode, int count, void *table) {
-    char *cd = mc_rpc_client;
-    char *fp;
+    struct SifRpcClient *cd = &mc_rpc_client;
+    struct McPathRequest *fp;
     int r;
 
-    if (*(int *)(cd + 0x24) == 0) {
+    if (cd->server == 0) {
         return -100;
     }
     if (poll_semaphore(mc_sema) < 0) {
@@ -456,18 +477,18 @@ int sce_mc_get_dir(int port, int slot, char *name, int mode, int count, void *ta
         signal_semaphore(mc_sema);
         return -210;
     }
-    fp = mc_rpc_path_request;
-    *(int *)(fp + 0x0) = port;
-    *(int *)(fp + 0x4) = slot;
-    *(int *)(fp + 0x8) = mode;
-    *(int *)(fp + 0xC) = count;
-    *(void **)(fp + 0x10) = table;
-    libc_strncpy(fp + 0x14, name, 0x3FF);
-    fp[0x413] = 0;
+    fp = &mc_rpc_path_request;
+    fp->port = port;
+    fp->slot = slot;
+    fp->flags = mode;
+    fp->max_entries = count;
+    fp->table = table;
+    libc_strncpy(fp->name, name, sizeof(fp->name) - 1);
+    fp->name[1023] = 0;
     if (count >= 0) {
         sceSifWriteBackDCache(table, count << 6);
     }
-    r = sif_call_rpc(cd, 0xD, 1, fp, 0x414, mc_rpc_result, 4, 0, 0);
+    r = sif_call_rpc(cd, MC_RPC_GET_DIR, 1, fp, sizeof(struct McPathRequest), mc_rpc_result, 4, 0, 0);
     if (r == 0) {
         mc_current_func = 0xD;
     } else {
@@ -480,11 +501,11 @@ LINKER_REMNANT("asm/remnants/core_text", func_00124338);
 
 /* RPC 0x10 with two request words, as sce_mc_unformat below. */
 int sce_mc_format(int arg0, int arg1) {
-    char *cd = mc_rpc_client;
+    struct SifRpcClient *cd = &mc_rpc_client;
     int *buf;
     int r;
 
-    if (*(int *)(cd + 0x24) == 0) {
+    if (cd->server == 0) {
         return -100;
     }
     if (poll_semaphore(mc_sema) < 0) {
@@ -493,7 +514,7 @@ int sce_mc_format(int arg0, int arg1) {
     buf = &mc_rpc_request;
     buf[1] = arg0;
     buf[2] = arg1;
-    r = sif_call_rpc(cd, 0x10, 1, buf, 0x30, mc_rpc_result, 4, 0, 0);
+    r = sif_call_rpc(cd, MC_RPC_FORMAT, 1, buf, 0x30, mc_rpc_result, 4, 0, 0);
     if (r == 0) {
         mc_current_func = 0x10;
     } else {
@@ -502,21 +523,20 @@ int sce_mc_format(int arg0, int arg1) {
     return r;
 }
 
-extern char mc_rpc_client[];
 
 /* sceMcDelete(port, slot, fname): rejects a null/empty fname (SignalSema,
    return -210), else strncpy's it into the shared sifParamFname
-   descriptor's name field (mc_rpc_path_request+0x14), fills in port/slot/flags
+   descriptor's name field (mc_rpc_path_request.name), fills in port/slot/flags
    and force-terminates at the max length, then runs RPC 0xF (delete)
    through cd_base. Nonzero (queued) result SignalSemas and returns the
    handle; 0 records the command and returns 0 -- the same idiom as
    sce_mc_read/sceMcRead. */
 int sce_mc_delete(int port, int slot, char *fname) {
-    char *cd = mc_rpc_client;
-    char *fp;
+    struct SifRpcClient *cd = &mc_rpc_client;
+    struct McPathRequest *fp;
     int r;
 
-    if (*(int *)(cd + 0x24) == 0) {
+    if (cd->server == 0) {
         return -100;
     }
     if (poll_semaphore(mc_sema) < 0) {
@@ -526,13 +546,13 @@ int sce_mc_delete(int port, int slot, char *fname) {
         signal_semaphore(mc_sema);
         return -210;
     }
-    libc_strncpy(mc_rpc_path_request + 0x14, fname, 0x3FF);
-    fp = mc_rpc_path_request;
-    *(int *)(fp + 0x0) = port;
-    *(int *)(fp + 0x4) = slot;
-    fp[0x413] = 0;
-    *(int *)(fp + 0x8) = 0;
-    r = sif_call_rpc(cd, 0xF, 1, fp, 0x414, mc_rpc_result, 4, 0, 0);
+    libc_strncpy(mc_rpc_path_request.name, fname, sizeof(mc_rpc_path_request.name) - 1);
+    fp = &mc_rpc_path_request;
+    fp->port = port;
+    fp->slot = slot;
+    fp->name[1023] = 0;
+    fp->flags = 0;
+    r = sif_call_rpc(cd, MC_RPC_DELETE, 1, fp, sizeof(struct McPathRequest), mc_rpc_result, 4, 0, 0);
     if (r == 0) {
         mc_current_func = 0xF;
     } else {
@@ -541,16 +561,15 @@ int sce_mc_delete(int port, int slot, char *fname) {
     return r;
 }
 
-extern char mc_rpc_client[];
 extern int mc_rpc_request;
 
 /* RPC 0x11, the same shape with two request words. */
 int sce_mc_unformat(int arg0, int arg1) {
-    char *cd = mc_rpc_client;
+    struct SifRpcClient *cd = &mc_rpc_client;
     int *buf;
     int r;
 
-    if (*(int *)(cd + 0x24) == 0) {
+    if (cd->server == 0) {
         return -100;
     }
     if (poll_semaphore(mc_sema) < 0) {
@@ -559,7 +578,7 @@ int sce_mc_unformat(int arg0, int arg1) {
     buf = &mc_rpc_request;
     buf[1] = arg0;
     buf[2] = arg1;
-    r = sif_call_rpc(cd, 0x11, 1, buf, 0x30, mc_rpc_result, 4, 0, 0);
+    r = sif_call_rpc(cd, MC_RPC_UNFORMAT, 1, buf, 0x30, mc_rpc_result, 4, 0, 0);
     if (r == 0) {
         mc_current_func = 0x11;
     } else {
@@ -568,15 +587,16 @@ int sce_mc_unformat(int arg0, int arg1) {
     return r;
 }
 
-extern char RpcQueueData[];
+extern struct SifRpcClient RpcQueueData;
 extern int RpcReceiveData;
 
+/* The version of the DBC module on the IOP. */
 int sce_dbc_get_mod_version(void) {
-    sif_call_rpc(RpcQueueData, 0x80000963, 0, &RpcReceiveData, 0x400, &RpcReceiveData, 0x400, 0, 0);
+    sif_call_rpc(&RpcQueueData, 0x80000963, 0, &RpcReceiveData, 0x400, &RpcReceiveData, 0x400, 0, 0);
     return RpcReceiveData;
 }
 
-extern char dbc_transfer_rpc_client[];
+extern struct SifRpcClient dbc_transfer_rpc_client;
 extern char dbc_rpc_bind_failure_message[];
 extern char dbc_module_version_mismatch_message[];
 extern char str_dbc_version_pair_fmt[];
@@ -598,11 +618,11 @@ int sce_dbc_init(void) {
 
     sceSifInitRpc(0);
     for (;;) {
-        if (sceSifBindRpc(RpcQueueData, 0x80000900, 0) < 0) {
+        if (sceSifBindRpc(&RpcQueueData, 0x80000900, 0) < 0) {
             debug_print_stub(dbc_rpc_bind_failure_message);
             libc_exit(-1);
         }
-        if (*(int *)(RpcQueueData + 0x24) != 0) {
+        if (RpcQueueData.server != 0) {
             break;
         }
         i = 0x10000;
@@ -610,11 +630,11 @@ int sce_dbc_init(void) {
         }
     }
     for (;;) {
-        if (sceSifBindRpc(dbc_transfer_rpc_client, 0x8000091B, 0) < 0) {
+        if (sceSifBindRpc(&dbc_transfer_rpc_client, 0x8000091B, 0) < 0) {
             debug_print_stub(dbc_rpc_bind_failure_message);
             libc_exit(-1);
         }
-        if (*(int *)(dbc_transfer_rpc_client + 0x24) != 0) {
+        if (dbc_transfer_rpc_client.server != 0) {
             break;
         }
         i = 0x10000;
@@ -653,7 +673,7 @@ int sceDbcSetWorkAddr(int arg0) {
     int *buf = &RpcReceiveData;
 
     buf[1] = arg0;
-    if (sif_call_rpc(RpcQueueData, 0x80000904, 0, buf, 0x400, buf, 0x400, 0, 0) >= 0) {
+    if (sif_call_rpc(&RpcQueueData, 0x80000904, 0, buf, 0x400, buf, 0x400, 0, 0) >= 0) {
         return RpcReceiveData;
     } else {
         debug_print_stub(dbc_set_work_address_rpc_error_message);
@@ -691,7 +711,7 @@ int sceDbcCreateSocket(void *arg0, int arg1, int arg2) {
     for (i = 0; i < 0x10; i++) {
         namedst[i] = namesrc[i];
     }
-    if (sif_call_rpc(RpcQueueData, 0x80000901, 0, &RpcReceiveData, 0x400, &RpcReceiveData, 0x400, 0, 0) < 0) {
+    if (sif_call_rpc(&RpcQueueData, 0x80000901, 0, &RpcReceiveData, 0x400, &RpcReceiveData, 0x400, 0, 0) < 0) {
         debug_print_stub(socket_create_rpc_error_message);
         return 0;
     }
@@ -729,7 +749,7 @@ int sceDbcGetDepNumber(int port) {
     }
     buf = &RpcReceiveData;
     buf[0] = port;
-    if (sif_call_rpc(RpcQueueData, 0x80000903, 0, &RpcReceiveData, 0x400, &RpcReceiveData, 0x400, 0, 0) < 0) {
+    if (sif_call_rpc(&RpcQueueData, 0x80000903, 0, &RpcReceiveData, 0x400, &RpcReceiveData, 0x400, 0, 0) < 0) {
         debug_print_stub(dbc_get_dep_number_rpc_error_message);
         return 0;
     }
@@ -753,7 +773,7 @@ int sceDbcReceiveData(int arg0, int arg1, int *arg2, char *arg3) {
     buf[0] = arg0;
     buf[1] = arg1;
     buf[2] = *arg2;
-    if (sif_call_rpc(RpcQueueData, 0x8000091A, 0, buf, 0x400, buf, 0x400, 0, 0) < 0) {
+    if (sif_call_rpc(&RpcQueueData, 0x8000091A, 0, buf, 0x400, buf, 0x400, 0, 0) < 0) {
         debug_print_stub(dbc_receive_rpc_error_message);
         return 0;
     }
@@ -829,6 +849,7 @@ typedef struct {
 } Ent330;
 extern Ent330 pad2_sockets[];
 
+/* scePad2Init: marks every pad socket as free. */
 int sce_pad2_init(void) {
     int p;
     int end;

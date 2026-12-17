@@ -21,6 +21,7 @@ typedef struct {
 } Pulse;
 extern Pulse pulse_waveform_slots[8];
 
+/* Moves the pulse waveforms on by a frame and writes the two outputs. Returns whether one still runs (assumed). */
 int tick_pulse_waveforms(int *out) {
     int aa[3][4];
     int *q2;

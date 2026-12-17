@@ -1,4 +1,5 @@
 #include "common.h"
+#include "core/newlib_types.h"
 #include "structs/misc.h"
 #include "asm_functions/executable.h"
 #include "core/libc/write_wsetup.h"
@@ -34,22 +35,6 @@
 /* newlib's __sfvwrite, from its own source. Adapted from Lombyte's project (GPL-3.0)
    for PAL. */
 /* newlib's FILE and uio, as __sfvwrite uses them. */
-struct __sbuf_fvw {
-    unsigned char *_base;
-    int _size;
-};
-typedef struct {
-    unsigned char *_p;          /* 0x00 */
-    int _r;
-    int _w;                     /* 0x08 */
-    short _flags;               /* 0x0C */
-    short _file;
-    struct __sbuf_fvw _bf;      /* 0x10 */
-    int _lbfsize;
-    void *_cookie;              /* 0x1C */
-    int (*_read)(void *, char *, int);
-    int (*_write)(void *, const char *, int);   /* 0x24 */
-} FILE_fvw;
 struct __siov {
     const void *iov_base;
     unsigned int iov_len;
@@ -61,7 +46,7 @@ struct __suio {
 };
 
 #define _CONST const
-#define FILE FILE_fvw
+#define FILE FILE_nl
 #define size_t unsigned int
 #define BUFSIZ 1024
 #define EOF (-1)
@@ -75,7 +60,7 @@ struct __suio {
 #define __swsetup func_00118928
 #define cantwrite(fp) ((((fp)->_flags & 8) == 0 || (fp)->_bf._base == 0) && __swsetup(fp))
 
-extern int libc_fflush_f(FILE_fvw *) __asm__("func_00113968");
+extern int libc_fflush_f(FILE_nl *) __asm__("func_00113968");
 
 #define MIN(a, b) ((a) < (b) ? (a) : (b))
 #define COPY(n) (void)memmove((void *)fp->_p, (void *)p, (size_t)(n))
@@ -237,29 +222,15 @@ err:
 #undef COPY
 #undef GETIOV
 
-typedef struct {
-    char pad0[12];
-    short _flags;
-    char pad1[0x58 - 0xE];
-} Fwalk_FILE;
-typedef struct Fwalk_glue {
-    struct Fwalk_glue *_next;
-    int _niobs;
-    Fwalk_FILE *_iobs;
-} Fwalk_glue;
-typedef struct {
-    char pad[472];
-    Fwalk_glue __sglue;
-} Fwalk_reent;
 
 /* newlib's _fwalk (findfp.c), verbatim: call function on every FILE in
    use (_flags != 0) in every glue block of ptr->__sglue (+0x1D8), or-ing
    the results. It returns int; the shared preamble's void declaration is
    gone from this file. */
-int _fwalk(Fwalk_reent *ptr, int (*function)()) {
-    register Fwalk_FILE *fp;
+int _fwalk(struct _reent_nl *ptr, int (*function)()) {
+    register FILE_nl *fp;
     register int n, ret = 0;
-    register Fwalk_glue *g;
+    register struct _glue_nl *g;
 
     for (g = &ptr->__sglue; g != 0; g = g->_next)
         for (fp = g->_iobs, n = g->_niobs; --n >= 0; fp++)

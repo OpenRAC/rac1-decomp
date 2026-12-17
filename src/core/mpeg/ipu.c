@@ -40,6 +40,7 @@ void set_d3_chcr(unsigned int chcr) {
     enable_interrupts();
 }
 
+/* Writes D4_CHCR (DMA to the IPU) with the DMA held, so the write cannot race it. */
 void set_d4_chcr(unsigned int chcr) {
     disable_interrupts();
     *(volatile unsigned int *)0x1000F590 = *(volatile unsigned int *)0x1000F520 | 0x10000;
@@ -56,6 +57,7 @@ void set_d4_chcr(unsigned int chcr) {
 extern void set_d4_chcr(unsigned int);
 extern void set_d3_chcr(unsigned int);
 
+/* sceIpuStopDMA: stops the DMA to the IPU and keeps its registers in ENV. */
 void sce_ipu_stop_dma(unsigned int *env) {
     set_d4_chcr(1);
     env[0] = *(volatile unsigned int *)0x1000B410;
@@ -117,6 +119,7 @@ void sce_ipu_restart_dma(unsigned int *env) {
     set_d4_chcr(env[3] | 0x100);
 }
 
+/* sceIpuSync: waits until the IPU is idle (ARG0 = 0) or returns at once whether it is busy. */
 int sce_ipu_sync(int arg0) {
     int ret = 0;
 
@@ -218,6 +221,7 @@ extern void sceClose(int);
 extern signed char RomNameStateData[];
 extern char scf_romver_path[], rom_version_open_error_message[], rom_version_read_error_message[];
 
+/* Reads rom0:ROMVER once and returns it. */
 char *scf_read_romver(void) {
     int fd;
     if (RomNameStateData[0] == 0) {
@@ -235,6 +239,7 @@ char *scf_read_romver(void) {
 
 extern char *scf_read_romver(void);
 
+/* 1 on a T10000 development machine (ROMVER has 'T' after the version). */
 int scf_is_t10k(void) {
     if (RomNameStateData[0] == 0) {
         scf_read_romver();
@@ -329,6 +334,7 @@ int sce_scf_get_summer_time(void) {
     return r;
 }
 
+/* A byte in binary as BCD. */
 int scf_bin_to_bcd(int arg0) {
     unsigned int v = arg0 & 0xFF;
     return ((v / 10) * 6 + v) & 0xFF;

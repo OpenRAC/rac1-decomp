@@ -516,7 +516,7 @@ struct Moby *spawn_debris_moby(Vec4f *pos, Vec4f *vel, s32 oclass, s32 a3, s32 a
         qcopy(&m->pos, pp);
         qcopy(&pv->vel, vp);
         r = random_float_between(g_frame_time_r * DEG(90), g_frame_time_r * DEG(360));
-        if (func_001160D8() & 1) {
+        if (rand() & 1) {
             s = -r * spin;
         } else {
             s = r * spin;
@@ -2953,11 +2953,11 @@ void sandmouse_update(Moby *m) {
                 f32 size;
                 qcopy(&pos, &m->pos);
                 add_random_offset_to_vector_xyz(&pos, sandmouse_fade_particle_position_offset_distance_gp);
-                c0 = (func_001160D8() + 0x30) & 0x3F;
-                c1 = (func_001160D8() + 0x20) & 0x3F;
-                c2 = func_001160D8() & 0x2F;
+                c0 = (rand() + 0x30) & 0x3F;
+                c1 = (rand() + 0x20) & 0x3F;
+                c2 = rand() & 0x2F;
                 color = c0 | (c1 << 8) | (c2 << 16) | (sandmouse_fade_particle_color_high_byte_gp << 24);
-                spin = func_001160D8() % 2;
+                spin = rand() % 2;
                 if (p->timer & 1)
                     spin = -spin;
                 life = random_int_between(sandmouse_fade_particle_min_lifetime_gp,

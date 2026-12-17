@@ -18,6 +18,7 @@
 void __malloc_lock(void) {
 }
 
+/* newlib __malloc_unlock: no threads, nothing to do. */
 void __malloc_unlock(void) {
 }
 
@@ -34,23 +35,20 @@ void __malloc_unlock(void) {
  * ptr->_freelist after the calloc NULL test gives retail's order.
  */
 
-typedef struct {
-    char pad[76];
-    Bigint_1154D0 **freelist;
-} Reent;
 
+/* newlib _Balloc: a Bigint of 1 << K words, from the free list when it has one. */
 void *_Balloc(void *arg0, int k) {
-    Reent *ptr = arg0;
+    struct _reent_nl *ptr = arg0;
     Bigint_1154D0 **fl;
     int x;
     Bigint_1154D0 *rv;
 
-    if ((fl = ptr->freelist) == 0) {
-        ptr->freelist = _calloc_r(ptr, sizeof(Bigint_1154D0 *), 16);
-        if (ptr->freelist == 0) {
+    if ((fl = ptr->_freelist) == 0) {
+        ptr->_freelist = _calloc_r(ptr, sizeof(Bigint_1154D0 *), 16);
+        if (ptr->_freelist == 0) {
             return 0;
         }
-        fl = ptr->freelist;
+        fl = ptr->_freelist;
     }
     if ((rv = fl[k]) != 0) {
         fl[k] = rv->next;
@@ -80,8 +78,8 @@ void *_Balloc(void *arg0, int k) {
  */
 void _Bfree(void *arg0, void *arg1) {
     if (arg1 != 0) {
-        int idx = *(int *)((char *)arg1 + 4);
-        void **table = *(void ***)((char *)arg0 + 0x4C);
+        int idx = ((Bigint_1154D0 *)arg1)->k;
+        void **table = (void **)((struct _reent_nl *)arg0)->_freelist;
         *(void **)arg1 = table[idx];
         table[idx] = arg1;
     }
@@ -126,6 +124,7 @@ void *__multadd(void *ptr, void *arg1, int m, int a) {
     return arg1;
 }
 
+/* newlib hi0bits: the number of zero bits above the highest set bit. */
 int __hi0bits(unsigned int arg0) {
     int count;
     if ((arg0 & 0xFFFF0000u) != 0) {
@@ -155,6 +154,7 @@ int __hi0bits(unsigned int arg0) {
     return count;
 }
 
+/* newlib lo0bits: shifts *ARG0 right to its lowest set bit and returns by how much. */
 int __lo0bits(unsigned int *arg0) {
     unsigned int v = *arg0;
     unsigned int count;
@@ -211,9 +211,9 @@ extern void *_Balloc(void *ptr, int k);
 /* newlib's i2b (mprec.c): a one-word Bigint holding i. It returns b;
    that return is where retail's $v1 copy comes from. */
 void *__i2b(void *ptr, int i) {
-    char *b = _Balloc(ptr, 1);
-    *(int *)(b + 0x14) = i;
-    *(int *)(b + 0x10) = 1;
+    Bigint_1154D0 *b = _Balloc(ptr, 1);
+    b->x[0] = i;
+    b->wds = 1;
     return b;
 }
 
@@ -225,6 +225,7 @@ extern void *_Balloc(void *ptr, int k); /* Balloc */
 #define STOREINC(xc, hi, lo) \
     (((unsigned short *)(xc))[1] = (unsigned short)(hi), ((unsigned short *)(xc))[0] = (unsigned short)(lo), (xc)++)
 
+/* newlib multiply: A * B. */
 Bigint_1154D0 *__multiply(void *ptr, Bigint_1154D0 *a, Bigint_1154D0 *b) {
     Bigint_1154D0 *c;
     int k, wa, wb, wc;
@@ -291,13 +292,10 @@ Bigint_1154D0 *__multiply(void *ptr, Bigint_1154D0 *a, Bigint_1154D0 *b) {
 extern void *__multadd(void *ptr, void *b, int m, int a); /* multadd */
 extern int small_powers_of_five[3];
 
-typedef struct {
-    char pad[72];
-    Bigint_1154D0 *p5s;
-} Reent_115A70;
 
+/* newlib pow5mult: B * 5^K, with the powers of 5 kept for later. */
 void *__pow5mult(void *ptr, void *b, int k) {
-    Reent_115A70 *r = ptr;
+    struct _reent_nl *r = ptr;
     Bigint_1154D0 *p5, *p51, *b1;
     int i;
 
@@ -306,8 +304,8 @@ void *__pow5mult(void *ptr, void *b, int k) {
 
     if (!(k >>= 2))
         return b;
-    if (!(p5 = r->p5s)) {
-        p5 = r->p5s = __i2b(ptr, 625);
+    if (!(p5 = r->_p5s)) {
+        p5 = r->_p5s = __i2b(ptr, 625);
         p5->next = 0;
     }
     for (;;) {
@@ -332,6 +330,7 @@ void *__pow5mult(void *ptr, void *b, int k) {
 extern void *_Balloc(void *ptr, int k);       /* Balloc */
 extern void _Bfree(void *ptr, void *b);      /* Bfree */
 
+/* newlib lshift: B << K bits, in a new Bigint; B is freed. */
 Bigint_1154D0 *__lshift(void *ptr, Bigint_1154D0 *b, int k) {
     int i, k1, n, n1;
     Bigint_1154D0 *b1;
@@ -406,6 +405,7 @@ extern void *_Balloc(void *ptr, int k);        /* Balloc */
 #define STOREINC(xc, hi, lo) \
     (((unsigned short *)(xc))[1] = (unsigned short)(hi), ((unsigned short *)(xc))[0] = (unsigned short)(lo), (xc)++)
 
+/* newlib diff: |A - B|, with the sign in c->sign. */
 void *__mdiff(void *ptr, Bigint_1154D0 *a, Bigint_1154D0 *b) {
     Bigint_1154D0 *c;
     unsigned int *xa, *xae, *xb, *xbe, *xc;
@@ -472,6 +472,7 @@ typedef union {
 extern void *_Balloc(void *ptr, int k);  /* Balloc */
 extern int __lo0bits(unsigned int *y);     /* lo0bits */
 
+/* newlib d2b: the double D as a Bigint, with its exponent in *E and its number of bits in *BITS. */
 Bigint_1154D0 *__d2b(void *ptr, double _d, int *e, int *bits) {
     DUnion d;
     Bigint_1154D0 *b;

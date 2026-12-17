@@ -638,7 +638,7 @@ void hoven_anklebiter_update(Moby *m) {
                 qcopy(work.v0, &m->pos);
                 work.v0[2] += 0.8f;
                 m->pos.z = probe_ground_height(work.v0, 0, 0.5f);
-                if (func_001160D8() & 1)
+                if (rand() & 1)
                     m->flags |= 0x8000;
                 d->tuning = &D_L12_00161968_2E2EF0;
             }
@@ -1902,7 +1902,7 @@ void blarg_trooper_294_update(char *moby) {
                 }
                 *(int *)M_P(data, 588) = (*(int *)M_P(data, 588) == 0);
             } else {
-                if (func_001160D8() & 1) {
+                if (rand() & 1) {
                     M_U16(moby, 52) = M_U16(moby, 0x34) | 0x8000;
                 }
             }
@@ -2401,6 +2401,7 @@ struct SetBlargTrooperAimYawOffsetsVars {
     f32 unk_208;
 };
 
+/* Turns a trooper's aim toward POS: part with the body, more with the gun, at most 70 degrees. */
 void set_blarg_trooper_aim_yaw_offsets(char *moby, float *pos) {
     struct Moby *m = (struct Moby *)moby;
     struct SetBlargTrooperAimYawOffsetsVars *data = (struct SetBlargTrooperAimYawOffsetsVars *)m->pvars;

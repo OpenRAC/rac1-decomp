@@ -157,7 +157,7 @@ unsigned char *spawn_spark_on_moby_particle(Moby *moby, char *pos, float *vel, M
         part->unk_01 = 0;
         data = (MobySparkData *)part->data;
         part->texture = **(unsigned char **)novalis_part_type74_textures;
-        part->spin = func_001160D8();
+        part->spin = rand();
         *(int *)&part->size = 0;
         qcopy(&part->pos, pos);
         data->vel[0] = vel[0];

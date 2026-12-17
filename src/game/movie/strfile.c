@@ -10,8 +10,7 @@
  */
 
 #include "structs/movie.h"
-
-#define SECTOR_LOG2 11 /* a sector of the disc has 2048 bytes */
+#include "structs/disc.h"
 
 /* Starts with the file of a movie. */
 int mpeg_cd_stream_open(StrFile *file, int sector, int size) {

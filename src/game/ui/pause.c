@@ -3140,6 +3140,7 @@ extern char *libc_strcpy_r(char *, const char *) __asm__("func_001166FC");
 static inline int add_offset(s32 a, int b) {
     return a + b;
 }
+/* A / N, as an inline so the division stays where retail has it. */
 static inline int divide_coordinate(s32 a, int n) {
     return a / n;
 }
@@ -3275,8 +3276,9 @@ void rotate_preview_moby_x(Moby *moby) {
 
 extern VendorItemPrice vendor_item_prices[];
 extern char ammo_count_decimal_format[]; /* "%d/" */
-extern char ammo_count_grouped_decimal_format
-    []; /* Draws the ammo of the chosen item, as "what there is/what fits", or that it uses none. */
+extern char ammo_count_grouped_decimal_format[];
+
+/* Draws the ammo of the chosen item, as "what there is/what fits", or that it uses none. */
 int draw_selected_item_ammo(MenuScreen *screen) {
     char text[80];
     short window[10]; /* a FontWindow, without the last two fields */

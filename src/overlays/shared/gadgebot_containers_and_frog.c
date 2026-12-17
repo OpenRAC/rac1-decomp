@@ -1114,10 +1114,10 @@ typedef struct {
 
 void func_00213DE0_EBA10(MobyAnim_EBA10 *arg0, int arg1, int arg2, int arg3) __asm__("func_00213DE0");
 
+extern int process_moby_suck_cannon_suction(void *, void *, void *);
 /* Grabbed check: while process_moby_suck_cannon_suction holds the moby, park it in state 0x10 (remembering the state it
    came from) unless it is in a state that cannot be grabbed; once released, drop it back to state 8.
    Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py: src/overlays/shared/gameplay/entities/00297d10.c, FUN_L06_002ea5e0. */
-extern int process_moby_suck_cannon_suction(void *, void *, void *);
 int update_moby_grab_state(struct Moby *moby, void *position, void *target) {
     int r = process_moby_suck_cannon_suction(moby, position, target);
     if (r != 0) {
@@ -3010,9 +3010,9 @@ void update_energy_sphere_holder_beam_effects(char *m) {
     }
 }
 
-/* Watches the moby's two 32-entry trigger lists against the hero and fires the matching events. */
 extern struct Hero hero_global __asm__("D_0013F450");
 
+/* Watches the moby's two 32-entry trigger lists against the hero and fires the matching events. */
 void respawn_volume_update(char *m) {
     enum { INITIALIZE_TRIGGER_MONITOR = 0, CHECK_HERO_TRIGGER_VOLUMES = 1 };
     struct Moby *moby = (struct Moby *)m;

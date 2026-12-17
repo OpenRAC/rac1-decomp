@@ -6,7 +6,7 @@ extern u32 D_00152A48[];
 
 int D_0012FCFC DATA_SECTION(D_0012FCFC) = {0};
 
-void *kprintf_putchar_hook DATA_SECTION(D_0012FD00) = serialPutchar;
+void (*kprintf_putchar_hook)(s32) DATA_SECTION(D_0012FD00) = (void (*)(s32))serialPutchar;
 
 int sif_cmd_init_done DATA_SECTION(D_0012FD04) = {0};
 

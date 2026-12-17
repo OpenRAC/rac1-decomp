@@ -55,6 +55,8 @@ typedef struct {
     LiGifTag giftag1;
 } LiLoadImage __attribute__((aligned(16)));
 
+/* sceGsSetDefLoadImage: fills the DMA packet that sends a W x H image to the GS at DBP; the size depends on the pixel
+   format. */
 int sceGsSetDefLoadImage(LiLoadImage *lp, short dbp, short dbw, short dpsm, short x, short y, short w, short h) {
     int size = 0;
 

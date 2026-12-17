@@ -1,4 +1,5 @@
 #include "common.h"
+#include "core/gs/gparam.h"
 #include "callees.h"
 #include "structs/misc.h"
 #include "core/cdvd/read.h"
@@ -40,14 +41,6 @@ int sceGsPutDrawEnv(void *arg0) {
     return 0;
 }
 
-/* libgraph's sceGsGParam, as far as this reads it. */
-typedef struct {
-    short interlace; /* 0x00 */
-    short omode;     /* 0x02 */
-    short ffmode;    /* 0x04 */
-    short version;   /* 0x06 */
-    int unk_08;      /* 0x08 */
-} GsGParam;
 
 /* Returns the current field, bit 13 of the GS CSR (read directly at
    0x12001000, or through wait_vblank_csr), when the display is
@@ -57,7 +50,7 @@ int sce_gs_sync_v(void) {
     GsGParam *gp = sceGsGetGParam();
     long csr;
 
-    if (gp->unk_08 == 0) {
+    if (gp->vsync_callback == 0) {
         wait_vblank_start();
         if (gp->interlace != 1) {
             return 1;

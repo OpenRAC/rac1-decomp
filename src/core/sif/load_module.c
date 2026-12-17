@@ -1,4 +1,5 @@
 #include "common.h"
+#include "core/sif/rpc.h"
 #include "callees.h"
 #include "structs/misc.h"
 #include "asm_functions/executable.h"
@@ -18,7 +19,7 @@
 extern int sceSifBindRpc();
 
 extern int sif_load_module_bind_status;
-extern char lf_rpc_client[];
+extern struct SifRpcClient lf_rpc_client;
 extern char lf_rpc_buffer[];
 extern char lf_iop_version[];
 
@@ -39,12 +40,12 @@ int lf_bind(void) {
         goto done;
 
     for (;;) {
-        char *slot = lf_rpc_client;
+        struct SifRpcClient *slot = &lf_rpc_client;
 
         if (sceSifBindRpc(slot, 0x80000006, 0) < 0)
             return -1;
 
-        if (*(int *)(slot + 0x24) != 0) {
+        if (slot->server != 0) {
             sif_load_module_bind_status = 0;
             if (sif_call_rpc(slot, 0xFF, 0, 0, 0, lf_rpc_buffer, 4, 0, 0) < 0)
                 return 0xFFFEFFFF;
@@ -74,11 +75,12 @@ int lf_version_mismatch(void) {
     return r;
 }
 
+/* The start of the load request in lf_rpc_buffer; the IOP's reply comes back in the same words. */
 struct SifLoadCmd {
-    int unk0;
-    int unk4;
+    int addr; /* the module in EE memory; reply: the module id */
+    int arg_len; /* bytes of arguments, at +0x104; reply: the module's result */
 };
-#define SIFCMD ((struct SifLoadCmd *)D_00158300)
+#define SIFCMD ((struct SifLoadCmd *)lf_rpc_buffer)
 /* _sceSifLoadModuleBuffer. Adapted from Lombyte's project (GPL-3.0) for PAL. */
 int _sceSifLoadModuleBuffer(int arg0, int arg1, int arg2, void *out) {
     int *arg3 = out;
@@ -92,28 +94,29 @@ int _sceSifLoadModuleBuffer(int arg0, int arg1, int arg2, void *out) {
     if (lf_version_mismatch() != 0) {
         return 0xFFFEFFFC;
     }
-    SIFCMD->unk0 = arg0;
+    SIFCMD->addr = arg0;
     if (arg2 != 0) {
         if (arg1 >= 0xFD) {
             memcpy(lf_rpc_buffer + 0x104, (void *)arg2, 0xFC);
-            SIFCMD->unk4 = 0xFC;
+            SIFCMD->arg_len = 0xFC;
         } else {
             memcpy(lf_rpc_buffer + 0x104, (void *)arg2, arg1);
-            SIFCMD->unk4 = arg1;
+            SIFCMD->arg_len = arg1;
         }
     } else {
-        SIFCMD->unk4 = 0;
+        SIFCMD->arg_len = 0;
     }
-    if (sif_call_rpc(lf_rpc_client, 6, 0, lf_rpc_buffer, 0x200, lf_rpc_buffer, 8, 0, 0) < 0) {
+    if (sif_call_rpc(&lf_rpc_client, 6, 0, lf_rpc_buffer, 0x200, lf_rpc_buffer, 8, 0, 0) < 0) {
         return 0xFFFEFFFF;
     }
-    temp = SIFCMD->unk0;
-    *arg3 = SIFCMD->unk4;
+    temp = SIFCMD->addr;
+    *arg3 = SIFCMD->arg_len;
     return temp;
 }
 
 extern int _sceSifLoadModuleBuffer(int arg0, int arg1, int arg2, void *arg3);
 
+/* Loads an IOP module that is in EE memory. */
 int sif_load_iop_module_buffer(int arg0, int arg1, int arg2) {
     char buf[16];
     return _sceSifLoadModuleBuffer(arg0, arg1, arg2, buf);

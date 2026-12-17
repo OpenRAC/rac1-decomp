@@ -229,6 +229,7 @@ struct DrawWaterReservoirVars {
     f32 unk_08;
 };
 
+/* Draws the water surface of a reservoir. */
 void draw_water_reservoir(Moby *moby) {
     struct DrawWaterReservoirVars *data = ((char *)moby->pvars);
     Quad q;
@@ -788,6 +789,7 @@ struct UpdateHovenTurretCameraVars {
     f32 unk_74;
 };
 
+/* Puts the camera at the turret's seat, looking where the turret points. */
 void update_hoven_turret_camera(Moby *moby) {
     float m[8];
     struct UpdateHovenTurretCameraVars *data = (struct UpdateHovenTurretCameraVars *)moby->pvars;

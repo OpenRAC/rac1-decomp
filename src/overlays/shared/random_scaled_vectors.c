@@ -8,7 +8,7 @@
 
 /* Scale by 1 - r*r for a random r in [0, 1), so small results are rarer. */
 float scale_by_one_minus_random_squared(float scale) {
-    int x = (func_001160D8() >> 16) & 0xFFF;
+    int x = (rand() >> 16) & 0xFFF;
     float t = (float)x;
     t = t * (1.0f / 4096.0f);
     t = t * t;

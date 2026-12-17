@@ -1028,9 +1028,9 @@ void transform_moby_vector_table_to_world_space(Moby *a) {
 
 extern char rilgar_zero_vec[] MACRO_ADDR;
 
-/* Moby update: wakes up, then bursts particles when the player is near. */
 extern struct Hero hero __asm__("D_0013F450");
 
+/* Moby update: wakes up, then bursts particles when the player is near. */
 void hoverboard_ring_update(char *moby) {
     enum { HOVERBOARD_RING_STATE_INIT = 0, HOVERBOARD_RING_STATE_ACTIVE = 1 };
     switch (((struct Moby *)moby)->state) {

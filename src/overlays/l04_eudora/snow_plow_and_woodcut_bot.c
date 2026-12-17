@@ -1816,6 +1816,7 @@ struct LieutenantUpdateVars {
     s32 unk_140;
 };
 
+/* Update of a lieutenant (Eudora): shadow when near the camera, the big head cheat, then its states. */
 void lieutenant_update(Moby *m) {
     struct LieutenantUpdateVars *data = ((char *)m->pvars);
     float a[4];

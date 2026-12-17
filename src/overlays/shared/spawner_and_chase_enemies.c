@@ -754,7 +754,7 @@ void ground_melee_enemy_update(Moby *m) {
             d->steer = 909;
             d->f188 = d->f18C = 2.0f;
             d->f1A4 = d->speed * g_frame_time_r2;
-            if (func_001160D8() & 1)
+            if (rand() & 1)
                 m->flags |= 0x8000;
             d->settings = &settings_2E39E0;
             if (m->next_seq != 2)

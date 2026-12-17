@@ -1319,13 +1319,13 @@ void blarg_paratrooper_update(char *m) {
             d->f114 = g_frame_time * DEG(500);
             d->fF8 = DEG(20);
             d->fFC = 0.2f;
-            if (func_001160D8() & 1)
+            if (rand() & 1)
                 (*(unsigned short *)((char *)(m) + 0x34)) |= 0x8000;
             qcopy(m + 16, l08_paths[d->f1D4] + 16);
             if (path) {
                 int index;
                 short direction;
-                d->f20C = 2 * (func_001160D8() & 1) - 1;
+                d->f20C = 2 * (rand() & 1) - 1;
                 index = select_point_index_by_distance(m + 16, path, 0.0f) + d->f20C;
                 direction = d->f20C;
                 d->f1F4 = index;
@@ -1334,7 +1334,7 @@ void blarg_paratrooper_update(char *m) {
                     d->f1F4 = index + 2 * d->f20C;
                 }
                 if ((*(unsigned char *)((char *)(m) + 83)) != 2)
-                    MobyBlendAnimation(m, 2, 0, func_001160D8() % 4 + 7);
+                    MobyBlendAnimation(m, 2, 0, rand() % 4 + 7);
                 (*(unsigned char *)((char *)(m) + 32)) = 1;
             } else
                 (*(unsigned char *)((char *)(m) + 32)) = 3;
@@ -1368,7 +1368,7 @@ void blarg_paratrooper_update(char *m) {
             } else {
                 ClassifyTargetInCone(m, (char *)d + 208, l08_paths[d->f1D4] + 16 + d->f1F4 * 16, pos);
                 if ((*(unsigned char *)((char *)(m) + 83)) != 2)
-                    MobyBlendAnimation(m, 2, 0, func_001160D8() % 4 + 7);
+                    MobyBlendAnimation(m, 2, 0, rand() % 4 + 7);
             }
             break;
         }
@@ -1382,10 +1382,10 @@ void blarg_paratrooper_update(char *m) {
                                      g_frame_time_sq * DEG(500), g_frame_time * DEG(720));
             if ((*(unsigned char *)((char *)(m) + 0x70)) & 2) {
                 int oldanim = (*(unsigned char *)((char *)(m) + 83));
-                if (oldanim != (func_001160D8() & 1)) {
-                    int newanim = func_001160D8() & 1;
+                if (oldanim != (rand() & 1)) {
+                    int newanim = rand() & 1;
                     int ticks = scale_ticks(7);
-                    MobyBlendAnimation(m, newanim, 0, ticks + func_001160D8() % 7);
+                    MobyBlendAnimation(m, newanim, 0, ticks + rand() % 7);
                 }
             }
             if (hops302618 < d->f1DA) {
@@ -1444,7 +1444,7 @@ void blarg_paratrooper_update(char *m) {
                 if (hops302618 < d->f1DA) {
                     d->f1DA = 0;
                     if ((*(unsigned char *)((char *)(m) + 83)) != 10) {
-                        MobyBlendAnimation(m, 10, 2, func_001160D8() % 4 + 5);
+                        MobyBlendAnimation(m, 10, 2, rand() % 4 + 5);
                     }
                     (*(unsigned char *)((char *)(m) + 32)) = 9;
                 } else if (vec_distance_xy(m + 16, target + 16) < melee302618) {
@@ -1564,7 +1564,7 @@ void blarg_paratrooper_update(char *m) {
                     (*(unsigned char *)((char *)(m) + 32)) = 7;
                     if ((*(unsigned char *)((char *)(m) + 83)) != 13) {
                     animate_melee:
-                        MobyBlendAnimation(m, 13, 0, func_001160D8() % 4 + 8);
+                        MobyBlendAnimation(m, 13, 0, rand() % 4 + 8);
                     }
                 } else {
                     d->f1E8 = 1.0f;

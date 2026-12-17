@@ -92,6 +92,7 @@ typedef struct {
     long trxdiraddr;
 } SdStoreImage __attribute__((aligned(16)));
 
+/* sceGsSetDefStoreImage: fills the packet that reads a W x H image back from the GS at SBP. */
 int sceGsSetDefStoreImage(SdStoreImage *sp, short sbp, short sbw, short spsm, short x, short y, short w, short h) {
     sp->vifcode[0] = 0;
     *(unsigned long *)&sp->finish = 0;

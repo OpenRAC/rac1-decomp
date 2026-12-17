@@ -431,10 +431,10 @@ extern s32 g_gs_texture_allocation_base MACRO_ADDR;
 extern s32 pending_texture_upload_count MACRO_ADDR;
 extern struct TextureUpload pending_texture_uploads[];
 
+u64 func_00200248_r(s32 frame_id) __asm__("func_00200248");
 /* GetFrameTex: returns the value of the TEX0 register for a HUD picture. The first time it gives the picture and its
    palette a place in GS memory and queues their upload.
    Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py: src/textbin/gameplay/animation/get_frame_texture.c, get_frame_texture. */
-u64 func_00200248_r(s32 frame_id) __asm__("func_00200248");
 u64 func_00200248_r(s32 frame_id) {
     HudFrame *frame;
     HudTexture *palette;

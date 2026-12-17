@@ -1,5 +1,6 @@
 #include "common.h"
 #include "structs/misc.h"
+#include "core/newlib_types.h"
 #include "core/libc/stdio_ops.h"
 #include "core/libc/fvwrite_fwalk.h"
 #include "core/libc/exit_fflush.h"
@@ -10,20 +11,20 @@
  */
 
 void findfp_std(void *arg0, int arg1, int arg2, int arg3) {
-    Node1E4 *self = (Node1E4 *)arg0;
-    self->owner = (void *)arg3;
-    self->flags = arg1;
-    self->handle = arg2;
-    self->fn20 = __sread;
-    self->fn24 = __swrite;
-    self->fn28 = __sseek;
-    self->fn2C = __sclose;
-    self->unk04 = 0;
-    self->unk08 = 0;
-    self->unk10 = 0;
-    self->unk18 = 0;
-    self->self = self;
-    self->unk00 = 0;
+    FILE_nl *self = (FILE_nl *)arg0;
+    self->_data = (void *)arg3;
+    self->_flags = arg1;
+    self->_file = arg2;
+    self->_read = (int (*)(void *, char *, int))__sread;
+    self->_write = (int (*)(void *, const char *, int))__swrite;
+    self->_seek = (long (*)(void *, long, int))__sseek;
+    self->_close = (int (*)(void *))__sclose;
+    self->_r = 0;
+    self->_w = 0;
+    self->_bf._base = 0;
+    self->_lbfsize = 0;
+    self->_cookie = self;
+    self->_p = 0;
 }
 
 /* Retail is a bare tail jump: Sony's 2.9-ee, which builds this SDK object,
@@ -38,17 +39,17 @@ LINKER_REMNANT("asm/remnants/core_text", func_00113AD8);
    stdin, stdout and stderr through std() (findfp_std), then the glue
    list points at them; the cleanup hook is _cleanup_r. */
 void __sinit(void *arg0) {
-    char *p = (char *)arg0;
-    char *n0 = p + 0x1E4;
+    struct _reent_nl *p = arg0;
+    FILE_nl *n0 = &p->__sf[0];
 
-    *(void (**)(void *))(p + 0x3C) = _cleanup_r;
-    *(int *)(p + 0x38) = 1;
+    p->__cleanup = (void (*)(struct _reent_nl *))_cleanup_r;
+    p->__sdidinit = 1;
     findfp_std(n0, 4, 0, (int)p);
-    findfp_std(p + 0x23C, 9, 1, (int)p);
-    findfp_std(p + 0x294, 0xA, 2, (int)p);
-    *(void **)(p + 0x1E0) = n0;
-    *(int *)(p + 0x1DC) = 3;
-    *(int *)(p + 0x1D8) = 0;
+    findfp_std(&p->__sf[1], 9, 1, (int)p);
+    findfp_std(&p->__sf[2], 10, 2, (int)p);
+    p->__sglue._iobs = n0;
+    p->__sglue._niobs = 3;
+    p->__sglue._next = 0;
 }
 
 INCLUDE_ASM("asm/nonmatchings/core_text", func_00113B6C);

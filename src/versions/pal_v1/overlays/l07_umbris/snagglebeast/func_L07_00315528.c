@@ -231,8 +231,8 @@ void snagglebeast_update(unsigned char *m) {
             break;
         case 1:
             if (((Moby *)m)->anim_flags & 2) {
-                if (((Moby *)m)->next_seq != (func_001160D8() & 1)) {
-                    int r1 = func_001160D8() & 1;
+                if (((Moby *)m)->next_seq != (rand() & 1)) {
+                    int r1 = rand() & 1;
                     int r2 = random_int_between(0, 15);
                     MobyBlendAnimation(m, r1, r2, random_int_between(30, 42));
                 }
@@ -356,8 +356,8 @@ void snagglebeast_update(unsigned char *m) {
                         d->unk_19A += scale_ticks(60);
                 }
                 ((Moby *)m)->anim_speed = 1.0f;
-                if (((Moby *)m)->next_seq != (func_001160D8() & 1)) {
-                    int r1 = func_001160D8() & 1;
+                if (((Moby *)m)->next_seq != (rand() & 1)) {
+                    int r1 = rand() & 1;
                     int r2 = random_int_between(0, 15);
                     MobyBlendAnimation(m, r1, r2, random_int_between(30, 42));
                 }
@@ -498,8 +498,8 @@ void snagglebeast_update(unsigned char *m) {
                     spd = 2.0f;
                 if (hit == 4 || !moving) {
                     d->unk_1F7 = scale_ticks(90);
-                    if (((Moby *)m)->next_seq != (func_001160D8() & 1)) {
-                        int r1 = func_001160D8() & 1;
+                    if (((Moby *)m)->next_seq != (rand() & 1)) {
+                        int r1 = rand() & 1;
                         int r2 = random_int_between(0, 9);
                         MobyBlendAnimation(m, r1, r2, random_int_between(20, 40));
                     }
@@ -559,8 +559,8 @@ void snagglebeast_update(unsigned char *m) {
                 }
                 if (!see) {
                     ((Moby *)m)->anim_speed = 1.0f;
-                    if (((Moby *)m)->next_seq != (func_001160D8() & 1)) {
-                        int r1 = func_001160D8() & 1;
+                    if (((Moby *)m)->next_seq != (rand() & 1)) {
+                        int r1 = rand() & 1;
                         int r2 = random_int_between(0, 2);
                         MobyBlendAnimation(m, r1, r2, random_int_between(28, 40));
                     }
@@ -1055,8 +1055,8 @@ void snagglebeast_update(unsigned char *m) {
                     ((Moby *)m)->anim_speed = 1.0f;
                     d->phase = 0;
                     d->phase_timer = 0;
-                    if (((Moby *)m)->next_seq != (func_001160D8() & 1)) {
-                        int r1 = func_001160D8() & 1;
+                    if (((Moby *)m)->next_seq != (rand() & 1)) {
+                        int r1 = rand() & 1;
                         int r2 = random_int_between(0, 7);
                         MobyBlendAnimation(m, r1, r2, random_int_between(27, 45));
                     }

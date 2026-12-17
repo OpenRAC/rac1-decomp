@@ -15,6 +15,7 @@ typedef unsigned int u128_t __attribute__((mode(TI)));
 extern u128_t vif1_reset_fifo_qword_0;
 extern u128_t vif1_reset_fifo_qword_1;
 
+/* Resets VIF1 and VU1 (then sets VU1 running again). */
 void reset_vif1_gif(void) {
     *(volatile int *)0x10003C10 = 1;
     *(volatile int *)0x10003C20 = 2;
@@ -30,6 +31,7 @@ void reset_vif1_gif(void) {
     *(volatile int *)0x10003000 = 1;
 }
 
+/* Waits until the DMA channels to VIF1 and the GIF, VIF1, VU1 and the GIF are all idle. */
 int wait_for_graphics_pipeline_idle(void) {
     int busy;
     int stat;

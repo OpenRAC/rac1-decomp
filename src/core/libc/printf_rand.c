@@ -1,5 +1,6 @@
 #include <stdarg.h>
 #include "common.h"
+#include "core/newlib_types.h"
 #include "callees.h"
 #include "structs/misc.h"
 #include "core/libc/vfprintf.h"
@@ -23,28 +24,30 @@ LINKER_REMNANT("asm/remnants/core_text", func_00116070);
 int func_00116078(const char *fmt, ...) {
     int ret;
     va_list ap;
-    char *r = (char *)_impure_ptr;
+    struct _reent_nl *r = _impure_ptr;
 
-    *(void **)(*(char **)(r + 8) + 0x54) = r;
+    r->_stdout->_data = r;
     va_start(ap, fmt);
-    ret = vfprintf(*(void **)(r + 8), fmt, ap);
+    ret = vfprintf(r->_stdout, fmt, ap);
     va_end(ap);
     return ret;
 }
 
+/* srand: sets the rand seed of _impure_ptr. */
 void srand(int arg0) {
-    *(int *)((char *)_impure_ptr + 0x58) = arg0;
+    ((struct _reent_nl *)_impure_ptr)->_rand_next = arg0;
 }
 
 /* newlib's rand(), as newlib writes it: one expression that reads
-   _REENT (_impure_ptr) twice. +0x58 is _REENT->_next, which srand
+   _REENT (_impure_ptr) twice. _rand_next is the state, which srand
    (srand above) sets. */
 int func_001160D8(void) {
-    return (*(unsigned int *)((char *)_impure_ptr + 0x58) =
-                *(unsigned int *)((char *)_impure_ptr + 0x58) * 1103515245 + 12345) &
+    return (((struct _reent_nl *)_impure_ptr)->_rand_next =
+                ((struct _reent_nl *)_impure_ptr)->_rand_next * 1103515245 + 12345) &
            0x7FFFFFFF;
 }
 
+/* newlib _read_r: read, with its errno put in *ERROUT. */
 int reentrant_read(int *errOut, void *a, void *b, void *c) {
     int r;
     SbrkErrno = 0;
@@ -109,6 +112,7 @@ s32 libc_isnan(f64 x) {
     return (u32)hx >> 31;
 }
 
+/* newlib _sbrk_r: sbrk, with its errno put in *ERROUT. */
 int _sbrk_r(int *errOut, int arg1) {
     unsigned int r;
     SbrkErrno = 0;

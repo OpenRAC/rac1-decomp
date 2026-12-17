@@ -2107,7 +2107,6 @@ extern int Moby_PlaySound_r(int, int, Moby *) __asm__("func_0022ED80");
 extern void AddDrawCallback_r(void (*)(void), Moby *) __asm__("func_001F49B0");
 extern void draw_force_field_r(void) __asm__("func_L15_002A4318");
 
-#define VOICE_ROW(voice) ((VoicePoolRow *)(voice_pool + (voice) * 112))
 
 /* Moby.state of a force field */
 enum ForceFieldState { FORCE_FIELD_STARTS = 0, FORCE_FIELD_ON = 1, FORCE_FIELD_FADES = 2, FORCE_FIELD_OFF = 3 };
@@ -2539,7 +2538,7 @@ void spiderbot_update(Moby *m) {
             int time;
             u8 life;
             direction = -1.0f;
-            if (func_001160D8() & 1)
+            if (rand() & 1)
                 direction = 1.0f;
             time = truncate_float_to_s32(
                 multiply_global_factor(random_float_between(spiderbot_spark_time * 0.5f, spiderbot_spark_time)));

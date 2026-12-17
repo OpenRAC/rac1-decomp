@@ -89,6 +89,7 @@ struct UltramechScientistVars {
     s32 jet_clear_id;
 };
 
+/* Update of the scientist at the giant clank: talk, then the two scenes, then saves. */
 void ultramech_scientist_update(Moby *moby) {
     enum {
         ULTRAMECH_SCIENTIST_INITIALIZE = 0,

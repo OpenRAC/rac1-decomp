@@ -1931,6 +1931,7 @@ struct AccumulateMobyFramesInGroupBoundsVars {
     u16 unk_2F6;
 };
 
+/* During a race: gives the hoverboard the boosts of the dummies it passes (assumed). */
 void collect_hoverboard_dummy_boosts(Moby *moby) {
     struct AccumulateMobyFramesInGroupBoundsVars *data = (struct AccumulateMobyFramesInGroupBoundsVars *)moby->pvars;
     struct Hero *g = (struct Hero *)g_hero;
@@ -3756,7 +3757,7 @@ void chomper_update(char *m) {
             chomper_data->unk_28 = 0;
             chomper_data->health = 1.0f;
             chomper_data->move_params = (int)&chomper_move_params;
-            if (func_001160D8() & 1)
+            if (rand() & 1)
                 chomper_moby->flags |= 0x8000;
             qcopy(&chomper_data->last_pos, &chomper_moby->pos);
             chomper_moby->state = CHOMPER_WAIT_TO_APPROACH_TARGET;

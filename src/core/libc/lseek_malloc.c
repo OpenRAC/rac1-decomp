@@ -61,56 +61,41 @@ typedef struct {
     long st_spare4[2];
 } Stat;
 
-typedef struct {
-    void *_p;
-    char pad_04[0xC - 0x4];
-    short _flags;
-    short _file;
-    void *_bf_base;
-    unsigned int _bf_size;
-    char pad_18[0x28 - 0x18];
-    void *_seek;
-    char pad_2C[0x43 - 0x2C];
-    unsigned char _nbuf[1];
-    char pad_44[0x4C - 0x44];
-    unsigned int _blksize;
-    char pad_50[0x54 - 0x50];
-    void *_data;
-} File_114578;
 
-void __smakebuf(File_114578 *fp) {
+/* newlib __smakebuf: gives FP a buffer, the size of its device block; unbuffered when there is no memory. */
+void __smakebuf(FILE_nl *fp) {
     unsigned int size, couldbetty;
     void *p;
     Stat st;
 
     if (fp->_flags & 0x2) {
-        fp->_bf_base = fp->_p = fp->_nbuf;
-        fp->_bf_size = 1;
+        fp->_bf._base = fp->_p = fp->_nbuf;
+        fp->_bf._size = 1;
         return;
     }
     if (fp->_file < 0 || _fstat_r(fp->_data, fp->_file, &st) < 0) {
         couldbetty = 0;
-        size = 0x400;
+        size = 1024; /* BUFSIZ */
         fp->_flags |= 0x800;
     } else {
-        couldbetty = (st.st_mode & 0xF000) == 0x2000;
-        size = 0x400;
-        if ((st.st_mode & 0xF000) == 0x8000 && fp->_seek == (void *)__sseek) {
+        couldbetty = (st.st_mode & 0xF000) == 0x2000 /* S_IFCHR */;
+        size = 1024; /* BUFSIZ */
+        if ((st.st_mode & 0xF000) == 0x8000 /* S_IFREG */ && fp->_seek == (long (*)(void *, long, int))__sseek) {
             fp->_flags |= 0x400;
-            fp->_blksize = 0x400;
+            fp->_blksize = 1024; /* BUFSIZ */
         } else {
             fp->_flags |= 0x800;
         }
     }
     if ((p = _malloc_r(fp->_data, size)) == 0) {
         fp->_flags |= 0x2;
-        fp->_bf_base = fp->_p = fp->_nbuf;
-        fp->_bf_size = 1;
+        fp->_bf._base = fp->_p = fp->_nbuf;
+        fp->_bf._size = 1;
     } else {
-        *(void (**)(void))((char *)fp->_data + 0x3C) = _cleanup_r;
+        fp->_data->__cleanup = (void (*)(struct _reent_nl *))_cleanup_r;
         fp->_flags |= 0x80;
-        fp->_bf_base = fp->_p = p;
-        fp->_bf_size = size;
+        fp->_bf._base = fp->_p = p;
+        fp->_bf._size = size;
         if (couldbetty && libc_glue_isatty_v(fp->_file))
             fp->_flags |= 0x1;
     }

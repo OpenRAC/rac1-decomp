@@ -1101,11 +1101,11 @@ void destroy_decoy_with_particles(Moby *m) {
         pos[0] += random_float_between(-0.2f, 0.2f);
         pos[1] += random_float_between(-0.2f, 0.2f);
         pos[2] += random_float_between(-0.2f, 0.2f);
-        red = (func_001160D8() + 48) & 63;
-        green = (func_001160D8() + 32) & 63;
-        blue = func_001160D8() & 47;
+        red = (rand() + 48) & 63;
+        green = (rand() + 32) & 63;
+        blue = rand() & 47;
         size = random_float_between(100000.0f, 600000.0f);
-        spawn_flash_particle(pos, red, green, blue, size, 0.0f, scale_ticks(func_001160D8() % 40 + 10));
+        spawn_flash_particle(pos, red, green, blue, size, 0.0f, scale_ticks(rand() % 40 + 10));
     }
     moby_index_list_remove(m, decoy_list);
     DeleteMoby(m);
@@ -2758,11 +2758,11 @@ void spawn_moby_collision_particles(Moby *m) {
                 pos.x += random_float_between(-0.3f, 0.3f);
                 pos.y += random_float_between(-0.3f, 0.3f);
                 pos.z += random_float_between(-0.3f, 0.3f);
-                red = (func_001160D8() + 48) & 63;
-                green = (func_001160D8() + 32) & 63;
-                blue = func_001160D8() & 47;
+                red = (rand() + 48) & 63;
+                green = (rand() + 32) & 63;
+                blue = rand() & 47;
                 size = random_float_between(100000.0f, 800000.0f);
-                PartType05Spawn_v(&pos, red, green, blue, size, 0.0f, scale_ticks(func_001160D8() % life + 10));
+                PartType05Spawn_v(&pos, red, green, blue, size, 0.0f, scale_ticks(rand() % life + 10));
             } while (--i >= 0);
             m->state = DOOM_BALL_FADES;
             break;

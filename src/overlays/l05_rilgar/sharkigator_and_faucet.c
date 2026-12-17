@@ -253,6 +253,7 @@ extern float g_frame_time_sq MACRO_ADDR;
 
 #define HI(o) (*(int *)(h + (o)))
 #define HF(o) (*(float *)(h + (o)))
+/* 600 when C is set, else 180. */
 static inline short pick_2D28D0(int c) {
     if (c)
         return 600;
@@ -3323,6 +3324,7 @@ struct SynchronizeGroupWaterHeightsVars {
     s32 unk_14;
 };
 
+/* Sets the water mobys of the moby's group to its height, or to the same offset from their own base height. */
 void synchronize_group_water_heights(char *moby) {
     struct SynchronizeGroupWaterHeightsVars *data = (struct SynchronizeGroupWaterHeightsVars *)((Moby *)moby)->pvars;
     short *p = rilgar_moby_groups[((Moby *)moby)->group];

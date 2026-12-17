@@ -5,6 +5,8 @@
 #include "structs/vector.h"
 #include "structs/records.h"
 
+struct _reent_nl;
+
 struct __sbuf_nl {
     unsigned char *_base;
     int _size;
@@ -16,13 +18,6 @@ struct _atexit_nl {
     void (*_fns[32])(void);
 };
 
-struct _reent_nl {
-    char _pad0[56];
-    int __sdidinit;                             /* 0x38 */
-    void (*__cleanup)(struct _reent_nl *);      /* 0x3C */
-    char _pad40[0x148 - 0x40];
-    struct _atexit_nl *_atexit;                 /* 0x148 */
-};
 
 typedef struct {
     unsigned char *_p;          /* 0x00 */
@@ -47,6 +42,36 @@ typedef struct {
     int _offset;
     struct _reent_nl *_data;    /* 0x54 */
 } FILE_nl;
+
+struct Bigint_1154D0;
+
+/* newlib's list of FILE blocks. */
+struct _glue_nl {
+    struct _glue_nl *_next; /* 0x00 */
+    int _niobs; /* 0x04 */
+    FILE_nl *_iobs; /* 0x08 */
+};
+
+/* newlib's struct _reent: only the fields this code uses. */
+struct _reent_nl {
+    int _errno;                                 /* 0x00 */
+    FILE_nl *_stdin;                            /* 0x04 */
+    FILE_nl *_stdout;                           /* 0x08 */
+    FILE_nl *_stderr;                           /* 0x0C */
+    char _pad10[40];
+    int __sdidinit;                             /* 0x38 */
+    void (*__cleanup)(struct _reent_nl *);      /* 0x3C */
+    char _pad40[8];
+    struct Bigint_1154D0 *_p5s;                 /* 0x48 */
+    struct Bigint_1154D0 **_freelist;           /* 0x4C */
+    char _pad50[8];
+    unsigned int _rand_next;                    /* 0x58: rand's state */
+    char _pad5C[0x148 - 0x5C];
+    struct _atexit_nl *_atexit;                 /* 0x148 */
+    char _pad14C[0x1D8 - 0x14C];
+    struct _glue_nl __sglue;                    /* 0x1D8 */
+    FILE_nl __sf[3];                            /* 0x1E4: stdin, stdout, stderr */
+};
 
 typedef struct Bigint_1154D0 {
     struct Bigint_1154D0 *next;

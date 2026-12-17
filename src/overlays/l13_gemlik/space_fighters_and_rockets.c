@@ -1478,7 +1478,7 @@ void blarg_space_fighter_update(Moby *moby) {
             vec_scale_to_length(v30, v30, 4.0f);
             FastVecSub(v40, &moby->pos, v30);
             FastVecScale(v30, &d->vel, 0.5f);
-            switch (func_001160D8() % 10) {
+            switch (rand() % 10) {
                 case 0:
                     spawn_ship_pickup((char *)v40, 224);
                     break;
@@ -1982,17 +1982,17 @@ void forcefield_tower_update(Moby *moby) {
         done:
             v = moby->visible;
             if (v != 0 && random_integer_below(9) == 0) {
-                int s17 = func_001160D8();
+                int s17 = rand();
                 int s16, s18, e, m;
                 float f20;
                 s17 = (s17 + 0x30) & 0x3F;
-                s16 = func_001160D8();
+                s16 = rand();
                 s16 = (s16 + 0x20) & 0x3F;
-                s18 = func_001160D8() & 0x2F;
+                s18 = rand() & 0x2F;
                 moby_point_position(moby, 0, vec);
                 vec[2] = vec[2] + 0.5f;
                 f20 = random_float_between(900000.0f, 1800000.0f);
-                e = func_001160D8();
+                e = rand();
                 m = scale_ticks(e % 40 + 40);
                 func_L00_0026AA10_C4748(vec, s17, s16, s18, f20, 0.0f, m);
             }
@@ -2076,7 +2076,7 @@ char *spawn_asteroid_fragment(char *owner, char *pos, char *vec, int a3, float f
         d->splits_left = a3;
         moby->collision = 0;
         r = random_float_between(-30.0f, 30.0f) * DEG_TO_RAD * g_frame_time;
-        switch (func_001160D8() % 3) {
+        switch (rand() % 3) {
             case 0:
                 d->spin_x = r;
                 break;
@@ -2088,7 +2088,7 @@ char *spawn_asteroid_fragment(char *owner, char *pos, char *vec, int a3, float f
                 break;
         }
         r = random_float_between(-180.0f, 180.0f) * DEG_TO_RAD * g_frame_time;
-        switch (func_001160D8() % 3) {
+        switch (rand() % 3) {
             case 0:
                 d->spin_x = r;
                 break;
@@ -2232,7 +2232,6 @@ typedef struct {
 
 #define random_angle_p func_00214158
 
-#define rand_p func_001160D8
 
 #define normalize_p func_L00_001FF4B0
 
@@ -2357,7 +2356,7 @@ void DriftingBlobUpdate(struct MobyP *moby) {
             qcopy(&moby->pos, &vars->home);
             qzero(&vars->spin);
             spin = random_float_p(-30.0f, 30.0f) * DEG_TO_RAD * frame_time_p;
-            switch (rand_p() % 3) {
+            switch (rand() % 3) {
                 case SPIN_AXIS_X:
                     vars->spin.x = spin;
                     break;
@@ -2369,7 +2368,7 @@ void DriftingBlobUpdate(struct MobyP *moby) {
                     break;
             }
             spin = random_float_p(-180.0f, 180.0f) * DEG_TO_RAD * frame_time_p;
-            switch (rand_p() % 3) {
+            switch (rand() % 3) {
                 case SPIN_AXIS_X:
                     vars->spin.x = spin;
                     break;
@@ -2427,7 +2426,6 @@ void DriftingBlobUpdate(struct MobyP *moby) {
 #undef random_int_p
 #undef random_float_p
 #undef random_angle_p
-#undef rand_p
 #undef normalize_p
 #undef scale_vec_p
 #undef add_vec_p
@@ -2749,7 +2747,7 @@ extern unsigned char l13_starfighter_voice_line_ids[];
 
 /* Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py: src/overlays/l13/gameplay/entities/002c13b0.c, FUN_L13_002e86f8. */
 int queue_starfighter_voice_line(void *unused, unsigned char *p, int base, int n) {
-    int j = func_001160D8() % n;
+    int j = rand() % n;
     int id = l13_starfighter_voice_line_ids[base + j];
     int i;
     int lt;
@@ -3553,7 +3551,7 @@ unsigned char *fire_starfighter_homing_rocket(struct Moby *firing_moby, unsigned
     unsigned char *spawned_rocket_moby;
     struct Hero *hero_state;
     muzzle_joint_index = (starfighter_data[252] & 1) ? 18 : 16;
-    if (firing_moby->command != 6 || (func_001160D8() & 1)) {
+    if (firing_moby->command != 6 || (rand() & 1)) {
         starfighter_data[252] ^= 1;
     }
     Moby_GetJointWorldPos_r3(firing_moby, muzzle_joint_index, muzzle_position);

@@ -1,4 +1,5 @@
 #include "common.h"
+#include "structs/voice.h"
 #include "structs/menu.h"
 #include "structs/moby.h"
 #include "structs/camera.h"
@@ -547,7 +548,7 @@ void update_level_gameplay_frame(void) {
         }
         if (level_render_state.scenes_done < 2) {
             if (level_render_state.scenes_done == 0) {
-                more = (func_001160D8() >> 16) % 3 + 1;
+                more = (rand() >> 16) % 3 + 1;
                 level_render_state.scene = (level_render_state.scene + more) & 3;
             } else {
                 level_render_state.scene = SPACE_SCENE_ARRIVES;
@@ -1627,14 +1628,14 @@ void play_level_transition_movie(int movie) {
         sector = disc_table_t.movies[movie].sector;
         size = disc_table_t.movies[movie].size;
     }
-    voice_pool[0x6B] |= 8;
+    ((SoundVoices *)voice_pool)->reverb_commands |= REVERB_OFF;
     buf = level_resource_buffer_base;
     play_mpeg_movie(sector, size, (buf + 0x3F) & ~0x3F, (buf + 0x300000 + 0x3F) & ~0x3F, g_game_language);
     sce_gs_sync_v(0);
     wait_for_graphics_pipeline_idle(0, 0);
     sceGsSyncVCallback(vsync_callback);
     FadeToBlack(4);
-    voice_pool[0x6B] |= 0x10;
+    ((SoundVoices *)voice_pool)->reverb_commands |= REVERB_ON;
 }
 
 extern int *g_render_packet_cursor MACRO_ADDR;

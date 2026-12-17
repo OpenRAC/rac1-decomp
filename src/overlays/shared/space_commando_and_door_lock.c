@@ -1037,6 +1037,7 @@ extern float door_lock_glow_corner_uvs[][2];
 extern char door_lock_glow_corner_vertices[];
 extern int door_lock_glow_corner_colors[];
 
+/* Draws the glow of a bot door lock. */
 void draw_bot_door_lock_glow(char *o) {
     Pkt89B8 pk;
     float v[4][4] __attribute__((aligned(16)));

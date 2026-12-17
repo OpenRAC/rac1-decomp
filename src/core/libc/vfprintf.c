@@ -1,4 +1,5 @@
 #include "common.h"
+#include "core/newlib_types.h"
 #include "callees.h"
 #include "structs/misc.h"
 #include "core/libc/fvwrite_fwalk.h"
@@ -21,38 +22,6 @@
 
 extern void *_impure_ptr NOT_SDA;
 
-/* newlib's stdio types (sys/reent.h, 1999-2000), under local names. */
-struct __sbuf {
-    unsigned char *_base;
-    int _size;
-};
-struct _reent {
-    char _pad[56];
-    int __sdidinit;             /* 0x38 */
-};
-typedef struct {
-    unsigned char *_p;          /* 0x00 */
-    int _r;
-    int _w;
-    short _flags;               /* 0x0C */
-    short _file;
-    struct __sbuf _bf;    /* 0x10 */
-    int _lbfsize;
-    void *_cookie;              /* 0x1C */
-    int (*_read)(void *, char *, int);
-    int (*_write)(void *, const char *, int);
-    long (*_seek)(void *, long, int);
-    int (*_close)(void *);
-    struct __sbuf _ub;    /* 0x30 */
-    unsigned char *_up;
-    int _ur;
-    unsigned char _ubuf[3];
-    unsigned char _nbuf[1];
-    struct __sbuf _lb;    /* 0x44 */
-    int _blksize;
-    int _offset;
-    struct _reent *_data; /* 0x54 */
-} FILE;
 struct __siov {
     void *iov_base;
     int iov_len;
@@ -65,7 +34,7 @@ struct __suio {
 
 /* __sprint, newlib's text: flush the uio through __sfvwrite
    (__sfvwrite) if it holds anything. */
-int vfprintf_sprint(FILE *fp, struct __suio *uio) {
+int vfprintf_sprint(FILE_nl *fp, struct __suio *uio) {
     register int err;
 
     if (uio->uio_resid == 0) {
@@ -80,14 +49,14 @@ int vfprintf_sprint(FILE *fp, struct __suio *uio) {
 
 /* vfprintf and fflush return int; the declarations in scope above say
    void. */
-extern int vfprintf_f(FILE *, const char *, void *) __asm__("func_001170A0");
-extern int libc_fflush_f(FILE *) __asm__("func_00113968");
+extern int vfprintf_f(FILE_nl *, const char *, void *) __asm__("func_001170A0");
+extern int libc_fflush_f(FILE_nl *) __asm__("func_00113968");
 
 /* __sbprintf, newlib's text: printf to an unbuffered file through a
    temporary 1 KB buffer (BUFSIZ), then copy the error status back. */
-int vfprintf_sbprintf(FILE *fp, const char *fmt, void *ap) {
+int vfprintf_sbprintf(FILE_nl *fp, const char *fmt, void *ap) {
     int ret;
-    FILE fake;
+    FILE_nl fake;
     unsigned char buf[1024];
 
     /* copy the important variables */
@@ -111,7 +80,7 @@ int vfprintf_sbprintf(FILE *fp, const char *fmt, void *ap) {
     return (ret);
 }
 
-extern int func_00117118_i(struct _reent *, FILE *, const char *, void *) __asm__("func_00117118");
+extern int func_00117118_i(struct _reent_nl *, FILE_nl *, const char *, void *) __asm__("func_00117118");
 
 /*
  * vfprintf, newlib's text: CHECK_INIT (fault in the reent from
@@ -125,26 +94,26 @@ extern int func_00117118_i(struct _reent *, FILE *, const char *, void *) __asm_
  * spelling was the right size but 20/120, with $17/$18 swapped.) It
  * returns the callee's value, so 2.9-ee keeps the call.
  */
-int vfprintf(FILE *fp, const char *fmt0, void *ap) {
+int vfprintf(FILE_nl *fp, const char *fmt0, void *ap) {
     do {
         if ((fp)->_data == 0)
-            (fp)->_data = (struct _reent *)_impure_ptr;
+            (fp)->_data = (struct _reent_nl *)_impure_ptr;
         if (!(fp)->_data->__sdidinit)
             __sinit((fp)->_data);
     } while (0);
     return func_00117118_i(fp->_data, fp, fmt0, ap);
 }
 
-extern struct _reent *vfprintf_reent_117118[] __asm__("D_0012F86C") __attribute__((section(".data")));
+extern struct _reent_nl *vfprintf_reent_117118[] __asm__("D_0012F86C") __attribute__((section(".data")));
 extern s32 D_0012F870[] __attribute__((section(".data")));
 extern const char D_001525E0[];
 extern const char D_001525F0[];
 extern char **libc_localeconv(void);
 
-extern s32 __sbprintf(FILE *, const char *, char *) __asm__("func_00116FE8");
-extern s32 __sprint(FILE *, struct __suio *) __asm__("func_00116FA0");
+extern s32 __sbprintf(FILE_nl *, const char *, char *) __asm__("func_00116FE8");
+extern s32 __sprint(FILE_nl *, struct __suio *) __asm__("func_00116FA0");
 
-extern char *cvt(struct _reent *, f64, s32, s32, char *, s32 *, s32, s32 *) __asm__("func_00118630");
+extern char *cvt(struct _reent_nl *, f64, s32, s32, char *, s32 *, s32, s32 *) __asm__("func_00118630");
 extern s32 exponent(char *, s32, s32) __asm__("func_001187E0");
 
 extern char D_00152600[];
@@ -161,7 +130,7 @@ typedef char *va_list;
  * PRINT/PAD/FLUSH are expanded here to keep their scope local; the build
  * compiles this C directly. See THIRD_PARTY_NOTICES.md.
  */
-s32 _vfprintf_r(struct _reent *data, FILE *fp, const char *fmt0, va_list ap) {
+s32 _vfprintf_r(struct _reent_nl *data, FILE_nl *fp, const char *fmt0, va_list ap) {
     register char *fmt;
     register int ch;
     register int n, m;

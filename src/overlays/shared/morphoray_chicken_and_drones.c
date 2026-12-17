@@ -1230,11 +1230,11 @@ extern float g_jitter SDATA(g_jitter);
 extern float trail_speed SDATA(trail_speed);
 extern float trail_decay SDATA(trail_decay);
 
+extern char SHOT_HIT_POINT[] __asm__("D_L00_00173F60");
 /* Blaster shot: one frame.
    It turns towards the place where its target was when it was fired, 40 a second. Where it hits something it throws
    sparks and ends, but the gold one bounces, up to six times, not off water and other bad ground. Its trail of 16
    particles hangs behind it. */
-extern char SHOT_HIT_POINT[] __asm__("D_L00_00173F60");
 void homing_shot_update(Moby *m) {
     Vec4A last_pos;
     Vec4A step;
@@ -1501,7 +1501,7 @@ char *spawn_feather_moby(void *unused, void *pos, float *velocity) {
             vars->rock_way = -1;
             vars->rock_speed = rock_speed;
         }
-        if (func_001160D8() & 1) {
+        if (rand() & 1) {
             vars->rock_way = 1;
             m->rot.y = -m->rot.y;
         }
@@ -1847,8 +1847,8 @@ void ryno_update(Moby *m) {
                 qcopy(aim.f, camera_rotation.f);
                 aim.f[1] = -aim.f[1];
                 vars->target = select_ryno_target(&m->pos.x, aim.f, vars->done, DEG(180), DEG(180), 100.0f);
-                if (vars->target == 0 && vars->hit_count > 0 && (func_001160D8() & (vars->hit_count + 1)) == 0) {
-                    vars->target = vars->done[func_001160D8() % vars->hit_count];
+                if (vars->target == 0 && vars->hit_count > 0 && (rand() & (vars->hit_count + 1)) == 0) {
+                    vars->target = vars->done[rand() % vars->hit_count];
                 }
                 vars->aim_height = 0;
                 vars->target_timer = scale_ticks(20);
@@ -2192,10 +2192,10 @@ del:
 keep:
     if (vars->life % scale_ticks(32) != 0)
         return;
-    if (func_001160D8() & 1) {
+    if (rand() & 1) {
         vars->phase_speed = vars->phase_speed * random_float_between(-0.7f, -1.5f);
     }
-    if (func_001160D8() & 1) {
+    if (rand() & 1) {
         vars->phase2_speed = vars->phase2_speed * random_float_between(-0.6f, -1.6f);
     }
 }
@@ -2524,7 +2524,7 @@ void drone_update(Moby *m) {
                         old_pos.f[2] += info2->aim_height;
                     qcopy(&assigned->target_pos, &old_pos);
                     nearest->state = DRONE_ATTACKS;
-                    left = func_001160D8() % 3;
+                    left = rand() % 3;
                     Moby_PlaySound(left + (left > 0), 0, m);
                     g_hero.drone_targets[count] = assigned->target;
                 }

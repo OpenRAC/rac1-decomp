@@ -78,6 +78,7 @@ s32 sceSifResetIop(const char *arg, s32 mode) {
     return 0;
 }
 
+/* sceSifSyncIop: 1 when the IOP has finished its reset. */
 int sce_sif_sync_iop(void) {
     if (sce_sif_get_reg(0x4) & 0x40000) {
         tty_reset_init_flag();

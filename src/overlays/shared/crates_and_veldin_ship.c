@@ -2462,6 +2462,7 @@ extern float toad_kb_approach SDATA(D_L00_00161A44);
 extern float toad_kb_forward SDATA(D_L00_00161A48);
 extern float toad_kb_up SDATA(D_L00_00161A4C);
 
+/* How a horny toad reacts to a hit. */
 void process_horny_toad_hit_reaction(void *a0) {
     Moby *a = (char *)a0;
     char *d;
@@ -3459,6 +3460,7 @@ extern float smoke_fire_base_mesh_local_positions[][4];
 extern float smoke_fire_base_mesh_v_coordinates[];
 extern float smoke_fire_base_mesh_u_coordinates[];
 
+/* Draws the smoke and fire of a spawner in its volume. */
 void draw_smoke_fire_spawner(P *spawner) {
     Vec4 position, up;
     Vec4 facing[4], flipped[4];

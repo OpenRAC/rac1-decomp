@@ -1,4 +1,5 @@
 #include "common.h"
+#include "core/gs/gparam.h"
 #include "callees.h"
 #include "structs/misc.h"
 #include "core/cdvd/callbacks.h"
@@ -27,7 +28,17 @@ extern void scePrintf();
  * Sector size by mode->datapattern: 1 -> 0x918, 2 -> 0x924, else 0x800. */
 
 extern int cd_read_mode_flags NOT_SDA;
-extern char native_cd_read_request[];
+/* The request of a read, as the IOP takes it. */
+typedef struct {
+    int lba; /* 0x00 */
+    int sectors; /* 0x04 */
+    void *buf; /* 0x08 */
+    unsigned char mode[3]; /* 0x0C: tries, speed, sector size (sceCdRMode) */
+    unsigned char pad_0F;
+    void *recv; /* 0x10: where the unaligned parts go */
+    void *response; /* 0x14 */
+} CdReadRequest;
+extern CdReadRequest native_cd_read_request;
 extern char native_cd_read_completion_buffer[];
 extern int native_cd_read_response NOT_SDA;
 extern char native_cd_read_submit_debug_message[];
@@ -35,8 +46,9 @@ extern char native_cd_read_queued_debug_message[];
 extern volatile int cd_callback_num;
 extern void sceSifWriteBackDCache(void *, int);
 
+/* sceCdRead: asks the IOP to read SECTORS sectors from LBA into BUF. Returns 0 when the drive is busy or not ready. */
 int sce_cd_read(int lba, int sectors, void *buf, unsigned char *mode) {
-    char *req = native_cd_read_request;
+    CdReadRequest *req = &native_cd_read_request;
     int size;
     int r;
 
@@ -49,25 +61,25 @@ int sce_cd_read(int lba, int sectors, void *buf, unsigned char *mode) {
         return 0;
     }
 
-    *(int *)(req + 0x0) = lba;
-    *(int *)(req + 0x4) = sectors;
-    *(void **)(req + 0x8) = buf;
-    req[0xC] = mode[0];
-    req[0xD] = mode[1];
-    req[0xE] = mode[2];
-    *(void **)(req + 0x10) = native_cd_read_completion_buffer;
-    *(void **)(req + 0x14) = &native_cd_read_response;
+    req->lba = lba;
+    req->sectors = sectors;
+    req->buf = buf;
+    req->mode[0] = mode[0];
+    req->mode[1] = mode[1];
+    req->mode[2] = mode[2];
+    req->recv = native_cd_read_completion_buffer;
+    req->response = &native_cd_read_response;
 
     switch (mode[2]) {
         case 1:
-            size = sectors * 0x918;
+            size = sectors * 2328;
             break;
         case 2:
-            size = sectors * 0x924;
+            size = sectors * 2340;
             break;
         case 0:
         default:
-            size = sectors << 11;
+            size = sectors << 11; /* 2048 */
             break;
     }
 
@@ -76,7 +88,7 @@ int sce_cd_read(int lba, int sectors, void *buf, unsigned char *mode) {
         sceSifWriteBackDCache(buf, size);
     }
     sceSifWriteBackDCache(native_cd_read_completion_buffer, 0x90);
-    sceSifWriteBackDCache(req, 0x18);
+    sceSifWriteBackDCache(req, sizeof(CdReadRequest));
     sceSifWriteBackDCache(&native_cd_read_response, 4);
     if (cd_debug > 0) {
         scePrintf(native_cd_read_submit_debug_message);
@@ -84,7 +96,7 @@ int sce_cd_read(int lba, int sectors, void *buf, unsigned char *mode) {
 
     cd_callback_num = 1;
     *(volatile int *)&cd_read_pending = 1;
-    r = sif_call_rpc(cd_ncmd_client, 1, 1, req, 0x18, 0, 0, (void *)cd_read_end_callback,
+    r = sif_call_rpc(cd_ncmd_client, 1, 1, req, sizeof(CdReadRequest), 0, 0, (void *)cd_read_end_callback,
                      native_cd_read_completion_buffer);
     if (r < 0) {
         cd_callback_num = 0;
@@ -180,35 +192,27 @@ int sce_cd_read_clock(CdClock *out) {
     return r;
 }
 
-typedef struct {
-    short sceGsInterMode;
-    short sceGsOutMode;
-    short sceGsFFMode;
-    short sceGsVersion;
-    volatile int (*sceGsVSCfunc)(int);
-    int sceGsVSCid;
-} sceGsGParam;
 
 extern void *sceGsGetGParam(void);          /* sceGsGetGParam */
 
 /* sceGsResetGraph. Adapted from Lombyte's project (GPL-3.0) for PAL. */
 void sceGsResetGraph(short mode, short inter, short out, short ff) {
-    sceGsGParam *gp;
+    GsGParam *gp;
 
     switch (mode) {
         case 0:
-            gp = (sceGsGParam *)sceGsGetGParam();
+            gp = (GsGParam *)sceGsGetGParam();
             *(volatile unsigned long *)0x12001000 = 0x200;
-            gp->sceGsInterMode = inter;
-            gp->sceGsOutMode = out;
-            gp->sceGsVersion = (short)((*(volatile unsigned long *)0x12001000 >> 16) & 0xFF);
+            gp->interlace = inter;
+            gp->omode = out;
+            gp->version = (short)((*(volatile unsigned long *)0x12001000 >> 16) & 0xFF);
             gs_put_imr(0xFF00);
-            gp->sceGsFFMode = (ff != 0);
-            if (gp->sceGsVSCfunc != 0) {
+            gp->ffmode = (ff != 0);
+            if (gp->vsync_callback != 0) {
                 disable_intc_atomic(2);
-                remove_intc_handler(2, gp->sceGsVSCid);
-                gp->sceGsVSCfunc = 0;
-                gp->sceGsVSCid = 0;
+                remove_intc_handler(2, gp->vsync_handler_id);
+                gp->vsync_callback = 0;
+                gp->vsync_handler_id = 0;
             }
             set_gs_crt(inter & 1, out & 0xFF, ff & 1);
             break;
@@ -216,11 +220,11 @@ void sceGsResetGraph(short mode, short inter, short out, short ff) {
             *(volatile unsigned long *)0x12001000 = 0x100;
             break;
         case 5:
-            gp = (sceGsGParam *)sceGsGetGParam();
-            gp->sceGsFFMode = (ff != 0);
-            gp->sceGsInterMode = inter;
-            gp->sceGsOutMode = out;
-            gp->sceGsVersion = (short)((*(volatile unsigned long *)0x12001000 >> 16) & 0xFF);
+            gp = (GsGParam *)sceGsGetGParam();
+            gp->ffmode = (ff != 0);
+            gp->interlace = inter;
+            gp->omode = out;
+            gp->version = (short)((*(volatile unsigned long *)0x12001000 >> 16) & 0xFF);
             set_gs_crt(inter & 1, out & 0xFF, ff & 1);
             break;
     }
@@ -228,6 +232,7 @@ void sceGsResetGraph(short mode, short inter, short out, short ff) {
 
 extern char CoreDataTable[];
 
+/* sceGsGetGParam: the GS settings (interlace, mode, field or frame). */
 void *sceGsGetGParam(void) {
     return CoreDataTable;
 }

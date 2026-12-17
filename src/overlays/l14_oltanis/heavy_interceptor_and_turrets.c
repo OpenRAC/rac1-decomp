@@ -256,10 +256,10 @@ typedef struct PathMoverVars {
     f32 ease[3]; /* 0xD0 */
 } PathMoverVars;
 
-/* platform update: rides a keyframe path, switches direction on hits, eases its position toward the path point */
 extern Hero hero __asm__("D_0013F450");
 extern s32 level_moby_killed[][64];
 
+/* platform update: rides a keyframe path, switches direction on hits, eases its position toward the path point */
 void KeyframePlatformUpdate(unsigned char *moby) {
     enum {
         PATH_MOVER_COMMAND_WAIT_AT_LAST_POINT = 0,
@@ -3154,6 +3154,7 @@ void level14_racer_update(struct Moby *m) {
     }
     func_L14_002D87A0_D7250(m);
 }
+
 extern char *race_paths_p __asm__("D_L14_0015F7EC") MACRO_ADDR;
 extern float racer_path_lead_distance_gp SDATA(racer_path_lead_distance_gp);
 
@@ -3191,13 +3192,13 @@ void initialize_racer_path_tracking(Moby *m) {
         d->run_len += *(float *)(path + k * 16 + 28);
     }
 }
+extern char *race_paths_p __asm__("D_L14_0015F7EC") MACRO_ADDR;
+extern char *oltanis_paths_a[] __asm__("D_L14_001B0F30");
+
 /* Moves toward the table entry: looks up entry d[0x60] (32-byte records, pointer at +0x10), runs
  * fast_dec_timer on the data block's +0x6C and returns whether that was non-zero; then calls
  * lerp_vector with the moby position, the entry, the l14_paths target and
  * IntToFloat(+0x6C) * +0x70 as the factor. The index-first sum keeps retail's addu order. */
-extern char *race_paths_p __asm__("D_L14_0015F7EC") MACRO_ADDR;
-extern char *oltanis_paths_a[] __asm__("D_L14_001B0F30");
-
 int interpolate_racer_to_path_start(Moby *m) {
     struct L14RacerVars *d = (struct L14RacerVars *)m->pvars;
     char *ent = *(char **)((char *)((d->path << 5) + (int)race_paths_p) + 16);

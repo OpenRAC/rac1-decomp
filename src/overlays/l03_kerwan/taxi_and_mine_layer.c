@@ -1072,6 +1072,7 @@ struct ComputeInterpolatedRecordValueCfVars {
     s32 unk_28;
 };
 
+/* Makes a homing rocket at POS, fired by PARENT. Returns the moby, or 0. */
 char *spawn_homing_rocket(char *a, char *pos, char *parent, int n, float f0, float f1, float f2) {
     Moby *m = (Moby *)((char *)CreateMoby(833));
     struct ComputeInterpolatedRecordValueCfVars *d;
@@ -1534,6 +1535,7 @@ struct L03002DC560RVars {
     f32 unk_64;
 };
 
+/* Makes a moby that moves along PATH, starting DIST along it (assumed). */
 struct Moby *func_L03_002DC560_r(struct RailPath_DC560 *path, float dist) {
     struct Moby *m = CreateMoby(898);
     u8 *v;
@@ -1657,6 +1659,7 @@ struct GuideVars_gd {
 
 #define stage (VIA_BASE(saved_mission_state))
 #define BASE_gd ((char *)D_L03_00160058)
+/* item_available[2], read through a pointer. */
 static inline u8 flag2(void) {
     u8 *p = item_available;
     return p[2];

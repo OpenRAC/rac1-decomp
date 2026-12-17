@@ -7,7 +7,6 @@ src/game/audio/sound.c	-	kept	a moby as sound_update sees it: with 16-byte vecto
 src/game/audio/sound.c	-	kept	a row of the pool starts 112 bytes before its voice
 src/game/audio/sound.c	-	kept	camera_position as an address to another function
 src/game/audio/sound.c	-	kept	it returns 0, but callees.h has it as void, hence the alias
-src/game/audio/sound.c	-	kept	the copy as history[offset + i] = history[offset], and the sample loop with a counter of its own
 src/game/audio/sound.c	-	kept	these as void or int, unlike their definitions
 src/game/audio/sound.c	-	kept	without the result, as this caller leaves it in the register without naming it
 src/game/audio/sound.c	-	padding	retail's padding between functions
@@ -16,6 +15,7 @@ src/game/audio/sound.c	SndSys	kept	the pool through a function, as retail takes 
 src/game/audio/sound.c	calculate_voice_pan	kept	void, but the callers use the result of truncate_float_to_s32
 src/game/audio/sound.c	calculate_voice_volume	kept	void, but the callers use the result of the function it calls
 src/game/audio/sound.c	enqueue_voice_request	kept	the offset first
+src/game/audio/sound.c	func_0022DD68_r	kept	the copy as history[offset + i] = history[offset], and the sample loop with a counter of its own
 src/game/audio/sound.c	func_0022DD68_r	marked	the goto pair keeps retail's branch order for the two removal states
 src/game/audio/sound.c	func_0022DD68_r	marked	the xor test gives retail's xori/andi flag test
 src/game/audio/sound.c	initialize_gameplay_sound_system	kept	from row to row of the pool; the voice of a row lies behind it
@@ -370,6 +370,7 @@ src/overlays/shared/hero_vehicle_and_collision.c	update_hero_planar_distance_spr
 src/overlays/shared/hero_wrench_and_grapple.c	l02_apply_hero_motion_and_resolve_collisions	kept	the offsets below go from one field of Hero.motion to the next. With field names the registers change
 src/overlays/shared/homing_missile_and_water_sheet.c	-	kept	colours, a number of ticks, a size and a factor, declared as shorts
 src/overlays/shared/homing_missile_and_water_sheet.c	-	kept	declared as shorts
+src/overlays/shared/level_gameplay_loading.c	-	kept	active_scene_trigger (a SceneTrigger, structs/dialog.h) seen as a packed struct; with the real type the
 src/overlays/shared/level_runtime_and_menus.c	-	kept	the names that end in _r, with the symbol given apart. The compiler sorts the addresses by the spelling of the
 src/overlays/shared/mine_bomb_and_debris.c	-	kept	both, with the test for 0 inside: the compiler makes other code of !IS_GONE, or of that test outside
 src/overlays/shared/mine_bomb_and_debris.c	-	kept	one number with two names: it is compared as an int and subtracted as a byte

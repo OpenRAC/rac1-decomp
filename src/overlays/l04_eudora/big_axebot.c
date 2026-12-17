@@ -347,7 +347,7 @@ void random_interval_animation_update(Moby *m) {
             if (m->next_seq != 1) {
                 MobyBlendAnimation(m, (void *)1, 0, (void *)scale_ticks(3));
             }
-            *animation_countdown = scale_ticks((func_001160D8() + 0x1E) & 0xFF);
+            *animation_countdown = scale_ticks((rand() + 0x1E) & 0xFF);
         }
         if ((m->anim_flags & MOBY_ANIM_LOOPED) && m->next_seq != 0) {
             MobyBlendAnimation(m, 0, 0, (void *)scale_ticks(3));
@@ -1146,9 +1146,9 @@ extern void Sound_SetPitchBend_r(s32 voice, s32 volume) __asm__("func_L00_0028F2
 extern void Sound_SetPitchBend_r2(s32 voice, s32 pitch) __asm__("func_L00_0028F210");
 struct Moby;
 
+void func_L04_002C2F00_r(struct Moby *m) __asm__("func_L04_002C2F00");
 /* Keeps the moby's engine voice playing, easing its volume and pitch toward the animation's levels.
    Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py: src/overlays/l04/gameplay/entities/0029eb20.c, FUN_L04_002c1b80. */
-void func_L04_002C2F00_r(struct Moby *m) __asm__("func_L04_002C2F00");
 void func_L04_002C2F00_r(struct Moby *m) {
     EngineSoundVars *v = (EngineSoundVars *)m->pvars;
     f32 volume;
@@ -2433,20 +2433,20 @@ void BlargTrooperUpdate(Moby *moby) {
                 data->ground_z = z;
                 data->unk_5A = 10;
             }
-            if (func_001160D8() & 1) {
+            if (rand() & 1) {
                 moby->flags |= 0x8000;
             }
             if (data->unk_FC != 0) {
                 MobyBlendAnimation(moby, (void *)3, 0, (void *)scale_ticks(10));
                 moby->state = 5;
             } else {
-                MobyBlendAnimation(moby, (void *)((func_001160D8() ^ 1) & 1), 0, (void *)scale_ticks(10));
+                MobyBlendAnimation(moby, (void *)((rand() ^ 1) & 1), 0, (void *)scale_ticks(10));
                 moby->state = 1;
             }
             break;
         case 1:
             if (moby->anim_flags & MOBY_ANIM_LOOPED) {
-                MobyBlendAnimation(moby, (void *)((func_001160D8() ^ 1) & 1), 0, (void *)scale_ticks(10));
+                MobyBlendAnimation(moby, (void *)((rand() ^ 1) & 1), 0, (void *)scale_ticks(10));
             }
             {
                 float a = fast_atan2(st.v50[0] - moby->pos.x, st.v50[1] - moby->pos.y);

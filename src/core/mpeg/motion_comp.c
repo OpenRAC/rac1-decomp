@@ -2,6 +2,7 @@
 #include "callees.h"
 #include "structs/misc.h"
 #include "core/mpeg/motion_comp.h"
+#include "core/mpeg/mpeg.h"
 #include "core/mpeg/demux.h"
 #include "asm_functions/executable.h"
 #include "core/mpeg/csc.h"
@@ -17,182 +18,6 @@
  * wait loops that 2.95.3 hoisted into saved registers (_flushBuf,
  * _peepBit) are 2.9-ee's rematerialised constants.
  */
-
-struct MpegDecoder;
-struct sceMpeg {
-    s32 width;
-    s32 height;
-    s32 frameCount;
-    u8 pad_C[4];
-    s64 pts;
-    s64 dts;
-    u64 flags;
-    s64 pts2nd;
-    s64 dts2nd;
-    u64 flags2nd;
-    struct MpegDecoder *sys; /* private decoder state */
-};
-struct MpegRefImage {
-    u8 *data; /* picture base; _getRef0 adds macroblock index * 0x180 */
-    s32 width;
-    s32 height;
-    s32 unkC;
-    s32 unk10; /* non-zero: sized check in _isOutSizeOK;
-                                           _getRef0 macroblock index x * unk10 + y */
-    u8 pad_14[4];
-    s64 pts; /* 0x18 */
-    s64 dts; /* 0x20 */
-    s32 status; /* 0x28: 1: output by _dispRefImage; ClearMpegReferenceBuffer zeroes it */
-    s32 picture_coding_type; /* 0x2C */
-    s32 picture_structure;   /* 0x30 */
-    s32 unk13C;              /* 0x34 */
-    s32 progressive_frame;   /* 0x38 */
-    s32 top_field_first;     /* 0x3C */
-    s32 repeat_first_field;  /* 0x40 */
-    s32 frame_centre_horizontal_offset[3]; /* 0x44 */
-    s32 frame_centre_vertical_offset[3];   /* 0x50 */
-    s32 display_horizontal_size;           /* 0x5C */
-    s32 display_vertical_size;             /* 0x60 */
-};
-typedef void (*MpegMcFunc)(void *);
-struct MpegMcFetch {
-    u8 *addr;
-    s32 x;
-    s32 n0;
-    s32 n1;
-    s32 step;
-    u8 *p0;
-    u8 *p1;
-};
-struct MpegMbBuffer {
-    u32 spr_base; /* SPR 0x70000000 or 0x70001B00; fetch n at + n * 0x600 */
-    u32 ipu_out; /* spr_base + 0x1800; 0x300 bytes received from the IPU (_decMB0) */
-    u8 *luma_ref[4]; /* reference picture luma source per fetch */
-    u8 *chroma_ref[4]; /* reference picture chroma source per fetch */
-    MpegMcFunc luma_func[4]; /* D_00132E30[] copy routine per fetch */
-    MpegMcFunc chroma_func[4]; /* gs_store_image_vif1_restore_qword[] copy routine per fetch */
-    struct MpegMcFetch luma[4];
-    struct MpegMcFetch chroma[4];
-    s32 unk128; /* read by _doMC */
-    s32 fetch_count; /* queued fetches; loop count in _doMC */
-    s32 unk130; /* read by _doMC */
-    s32 unk134;
-    s32 unk138; /* _doMC skips the work when 0 */
-    s32 unk13C; /* set 1 by _decMB0/_skipMB0, 0 by _slice0 */
-};
-struct MpegDecoder {
-    s32 unk0;
-    s32 unk4; /* non-zero: _outputFrame displays a frame */
-    s32 unk8;
-    u8 pad_C[64];
-    u8 ipu_dma_state; /* &ipu_dma_state passed to suspend_mpeg_decoder_ipu_dma */
-    u8 pad_4D[35];
-    s32 unk70;
-    u8 pad_74[4];
-    s64 unk78;
-    s32 unk80;
-    u8 pad_84[4];
-    u64 unk88;
-    s32 unk90;
-    s32 unk94;
-    s32 unk98;
-    s32 unk9C;
-    s32 unkA0;
-    s32 unkA4;
-    s32 unkA8;
-    s32 frame_base; /* sceMpeg.frameCount = frame_count - frame_base (_sceMpegFlush) */
-    s32 unkB0; /* non-zero: _dispRefImage uses _csc_storeRefImage, else _cpr8 */
-    s32 unkB4;
-    s32 unkB8;
-    s32 unkBC;
-    s32 unkC0;
-    s32 unkC4;
-    s32 unkC8;
-    s32 unkCC;
-    s32 unkD0;
-    s32 unkD4; /* 0 in _sequenceHeader, set by _pictureCodingExtension */
-    s32 unkD8; /* output address (_cpr8 masks it to physical) */
-
-    /* Output size limits, checked by _isOutSizeOK against the picture. */
-    s32 out_max_width; /* >= picture width when out_max_height != 0 */
-    s32 out_max_height; /* >= picture height; 0: check out_max_size */
-    s32 out_max_size; /* >= unkC * unk10 of the picture */
-
-    s32 unkE8;
-    s32 pad_EC;
-    s64 unkF0;
-    s32 unkF8; /* 1 -> 2 in _outputFrame */
-    s32 frame_buffers[3]; /* reserved in _sequenceHeader, passed to _initRefImages */
-    u8 pad_108[16];
-    s32 frame_count; /* +1 per decoded frame (_decodeOrSkipFrame) */
-    s32 unk11C;
-    s32 second_field; /* toggled per field picture (_decodeOrSkipFrame); set at
-                                           _lastFrame: "the second field is missing" */
-
-    /* sequence_header (_sequenceHeader) */
-    u32 horizontal_size; /* 12 bits */
-    s32 vertical_size; /* 12 bits; > 2800 is an error */
-    s32 mb_width; /* (horizontal_size + 15) >> 4 */
-    s32 mb_height;
-    u32 bit_rate; /* 18 bits */
-    s32 vbv_buffer_size; /* 10 bits */
-    s32 unk13C; /* 0: mb_height rounded to 32-line pairs (_sequenceHeader) */
-    s32 unk140;
-
-    /* sequence_display_extension */
-    s32 matrix_coefficients; /* 3rd 8-bit colour_description field */
-    s32 display_horizontal_size; /* 14 bits */
-    s32 display_vertical_size; /* 14 bits */
-
-    s32 picture_coding_type; /* 1 I, 2 P (_skipMB0 zeroes motion), 3 B (_outputFrame) */
-    s32 unk154;
-    s32 unk158;
-    s32 unk15C;
-    s32 unk160;
-
-    /* picture_coding_extension */
-    s32 f_code_forward_h;
-    s32 f_code_forward_v;
-    s32 f_code_backward_h;
-    s32 f_code_backward_v;
-    s32 picture_structure; /* 3: frame picture */
-    s32 top_field_first;
-    s32 frame_pred_frame_dct;
-    s32 concealment_motion_vectors;
-    s32 repeat_first_field;
-    s32 progressive_frame;
-
-    /* picture_display_extension */
-    s32 frame_centre_horizontal_offset[3]; /* 0x18C */
-    s32 frame_centre_vertical_offset[3];   /* 0x198 */
-    s32 closed_gop;                        /* 0x1A4 */
-    s32 broken_link;                       /* 0x1A8 */
-    s32 temporal_reference_framenum;       /* 0x1AC */
-    s32 dc_reset; /* DCR bit of the IPU BDEC command (_decMB0); set by _skipMB0 */
-    s32 quantiser_scale_code; /* 5 bits from the slice header (_sliceB); QSC of BDEC */
-    struct MpegRefImage *ref_images[12]; /* chosen by picture_structure / picture_coding_type in _outputFrame */
-    u8 pad_1E8[936];
-    struct MpegMbBuffer mb_buf[2];
-    s32 mb_buf_index; /* toggled per slice in _slice0 */
-    s32 unk814;
-    s32 ipu_cmd_status; /* 0x818: set from IpuCommandTable */
-    u8 *mc_work; /* _getRef0: destination of the queued fetches */
-    s32 unk820;
-    s32 unk824;
-    s64 pts;
-    s64 dts;
-    s32 bit_buffer; /* 0x838: top bits cached from IPU */
-    s32 bit_count;  /* 0x83C: bits left in bit_buffer (0x20 = 32) */
-
-    /* quant_matrix_extension / sequence_header */
-    s32 load_intra_quantiser_matrix; /* set -> IPU SETIQ intra (0x50000000) */
-    s32 load_non_intra_quantiser_matrix;/* set -> IPU SETIQ non-intra (0x58000000) */
-    s32 unk848; /* 0: _sequenceHeader loads frame-picture defaults */
-    s32 temporal_reference_base;
-    s32 true_framenum_max;
-    s32 temporal_reference_gop_reset;
-    struct sceMpeg *mpeg; /* owning sceMpeg (_dispRefImage writes its pts/dts/flags) */
-};
 
 extern void _errMessage(void *, char *, int);
 extern void _getAllRefs(struct MpegDecoder *d, int bx, int by, int mb_type, int motion_type, int pmv[2][2][2],
@@ -218,37 +43,38 @@ int _motionComp0(void *arg0, int mbAddr, int arg2, int mbType, int motionType, v
     if (intra) {
         while ((*(volatile unsigned int *)0x1000D400 >> 8) & 1)
             ;
-        d->mb_buf[d->mb_buf_index].unk138 = 0;
+        d->mb_buf[d->mb_buf_index].predicted = 0;
     } else {
         if ((unsigned int)(motionType - 1) >= 3) {
             _errMessage(d, str_mpeg_invalid_motion_type, motionType);
-            d->unk11C = 1;
+            d->slice_error = 1;
             return 0;
         }
         _getAllRefs((struct MpegDecoder *)d, bx, by, mbType, motionType, pmv, mvfs, dmv);
         while ((*(volatile unsigned int *)0x1000D400 >> 8) & 1)
             ;
         dma_ref_image(d);
-        d->mb_buf[d->mb_buf_index].unk138 = 1;
+        d->mb_buf[d->mb_buf_index].predicted = 1;
     }
     if (arg2 == 1 && (mbType & 2)) {
         d->mb_buf[d->mb_buf_index].unk134 = arg2;
     } else {
         d->mb_buf[d->mb_buf_index].unk134 = 0;
     }
-    d->mb_buf[d->mb_buf_index].unk130 = intra;
+    d->mb_buf[d->mb_buf_index].intra = intra;
     if (d->picture_structure == 3) {
-        d->mb_buf[d->mb_buf_index].unk128 = (int)d->ref_images[2]->data + (x * d->ref_images[2]->unk10 + y) * 0x180;
+        d->mb_buf[d->mb_buf_index].dest = (int)d->ref_images[2]->data + (x * d->ref_images[2]->mb_height + y) * 0x180;
     } else {
         if (d->picture_structure == 2) {
             ref = d->ref_images[10];
         } else {
             ref = d->ref_images[6];
         }
-        d->mb_buf[d->mb_buf_index].unk128 = (int)ref->data + (x * ref->unk10 + y) * 0x180;
+        d->mb_buf[d->mb_buf_index].dest = (int)ref->data + (x * ref->mb_height + y) * 0x180;
     }
     return 1;
 }
+
 extern char str_mpeg_invalid_motion_type_a[];
 extern char str_mpeg_invalid_motion_type_b[];
 extern char str_mpeg_invalid_motion_type_c[];
@@ -344,6 +170,8 @@ void _getAllRefs(struct MpegDecoder *d, int bx, int by, int mb_type, int motion_
 extern MpegMcFunc mpeg_luma_mc_functions[];
 extern MpegMcFunc mpeg_chroma_mc_functions[];
 
+/* Fetches the reference block of one prediction (luma, then both chroma) from REF into the macroblock buffer for the
+   IPU, averaging with what is there when AVG is set. */
 void _getRef0(struct MpegDecoder *d, struct MpegRefImage *ref, int sfield, int dfield, int yofs, int h, int bx, int by,
               int dx, int dy, int fieldpred, int avg) {
     struct MpegMcFetch *fl;
@@ -367,7 +195,7 @@ void _getRef0(struct MpegDecoder *d, struct MpegRefImage *ref, int sfield, int d
     }
     mbx = x >> 4;
     mby = y >> 4;
-    mb = mbx * ref->unk10 + mby;
+    mb = mbx * ref->mb_height + mby;
     fl->x = x - (mbx << 4);
     fl->addr = mc + ((dfield + yofs) << 5);
     ly = y - (mby << 4);
@@ -448,7 +276,7 @@ void _getRef0(struct MpegDecoder *d, struct MpegRefImage *ref, int sfield, int d
         fc->p0 = a0;
     }
     d->mb_buf[d->mb_buf_index].luma_ref[n] = data + mb * 0x180;
-    d->mb_buf[d->mb_buf_index].chroma_ref[n] = data + (mb + ref->unk10) * 0x180;
+    d->mb_buf[d->mb_buf_index].chroma_ref[n] = data + (mb + ref->mb_height) * 0x180;
     d->mb_buf[d->mb_buf_index].chroma_func[n] = mpeg_chroma_mc_functions[(avg << 2) | (xh << 1) | yh];
     d->mb_buf[d->mb_buf_index].fetch_count++;
 }
@@ -462,21 +290,21 @@ void func_001263A8_r(void *arg0, int idx) {
     struct MpegDecoder *p = (struct MpegDecoder *)arg0;
     int i;
 
-    if (p->mb_buf[idx].unk138 != 0) {
+    if (p->mb_buf[idx].predicted != 0) {
         for (i = 0; i < p->mb_buf[idx].fetch_count; i++) {
             p->mb_buf[idx].luma_func[i](&p->mb_buf[idx].luma[i]);
             p->mb_buf[idx].chroma_func[i](&p->mb_buf[idx].chroma[i]);
         }
     }
-    if (p->mb_buf[idx].unk130 != 0 && p->mb_buf[idx].unk13C != 0) {
+    if (p->mb_buf[idx].intra != 0 && p->mb_buf[idx].skipped != 0) {
         _Error(p, intra_skip_mb_error_message);
     }
-    if (p->mb_buf[idx].unk130 != 0) {
-        mpeg_clamp_pack_block(p->mb_buf[idx].unk128, p->mb_buf[idx].ipu_out);
-    } else if (p->mb_buf[idx].unk13C != 0) {
-        mpeg_clamp_pack_block(p->mb_buf[idx].unk128, (int)p->mc_work);
+    if (p->mb_buf[idx].intra != 0) {
+        mpeg_clamp_pack_block(p->mb_buf[idx].dest, p->mb_buf[idx].ipu_out);
+    } else if (p->mb_buf[idx].skipped != 0) {
+        mpeg_clamp_pack_block(p->mb_buf[idx].dest, (int)p->mc_work);
     } else {
-        mpeg_add_block_clamp(p->mb_buf[idx].unk128, (int)p->mc_work, p->mb_buf[idx].ipu_out);
+        mpeg_add_block_clamp(p->mb_buf[idx].dest, (int)p->mc_work, p->mb_buf[idx].ipu_out);
     }
 }
 
@@ -516,6 +344,7 @@ ASM_FUNC("asm/handwritten/core_text", func_001272B8);
 
 ASM_FUNC("asm/handwritten/core_text", func_00127318);
 
+/* Sets the MPEG-1 bit of IPU_CTRL. */
 void ipu_set_mpeg1(int arg0) {
     unsigned int *p = (unsigned int *)0x10002010;
     *p = (*p & 0xFF7FFFFF) | (arg0 << 23);
@@ -567,10 +396,10 @@ int _waitBdecOut(void *arg0) {
     }
     if (*IPU_CTRL & 0x4000) {
         _Error(d, bdec_error_message);
-        cb2[0] = 2;
+        cb2[0] = MPEG_CB_STOP_DMA;
         dispatch_mpeg_callback((int)d->mpeg, cb2);
-        *(unsigned int *)0x10002010 = 0x40000000;
-        cb2[0] = 3;
+        *(unsigned int *)0x10002010 = 0x40000000; /* IPU_CTRL: reset */
+        cb2[0] = MPEG_CB_RESTART_DMA;
         dispatch_mpeg_callback((int)d->mpeg, cb2);
         intr = disable_interrupts();
         *D_ENABLEW = *D_ENABLER | 0x10000;
@@ -633,6 +462,7 @@ extern int _peepBit(void *, int);
 extern void _flushBuf(void *, int);
 extern void _errMessage(void *, char *, int);
 
+/* Reads macroblock_address_increment (with escapes and stuffing). Returns 1 on a bad code. */
 int mb_address_increment(void *arg0) {
     char *s = (char *)arg0;
     unsigned int code;
@@ -649,12 +479,12 @@ int mb_address_increment(void *arg0) {
                 break;
             case 0:
                 ret = _peepBit(s, 11);
-                if (((struct MpegDecoder *)s)->unk848 != 0 && ret == 15) {
+                if (((struct MpegDecoder *)s)->is_mpeg2 != 0 && ret == 15) {
                     _flushBuf(s, 11);
                     cont = 1;
                 } else {
                     _errMessage(s, str_mpeg_invalid_mb_addr_inc, code);
-                    ((struct MpegDecoder *)s)->unk11C = 1;
+                    ((struct MpegDecoder *)s)->slice_error = 1;
                     return 1;
                 }
                 break;
@@ -675,6 +505,7 @@ extern char skip_to_next_picture_error_message[];
 extern int _slice0(void *, int);
 extern int _waitBdecOut(void *);
 
+/* Decodes the slices of one picture, macroblock by macroblock. */
 int _pictureData0(void *arg0) {
     struct MpegDecoder *s = (struct MpegDecoder *)((char *)arg0);
     int count;
@@ -736,9 +567,9 @@ int _sliceA0(void *arg0, int arg1, int *arg2, int *arg3, void *arg4) {
     int mbInc;
     int row;
 
-    s->unk11C = 0;
+    s->slice_error = 0;
     next_start_code(s);
-    code = _peepBit(s, 0x20);
+    code = _peepBit(s, 32);
 
     if ((unsigned int)(code - 0x101) >= 0xAF) {
         _errMessage(s, str_mpeg_slice_start_code_range, code);
@@ -750,7 +581,7 @@ int _sliceA0(void *arg0, int arg1, int *arg2, int *arg3, void *arg4) {
     mbInc = mb_address_increment((char *)s);
     *arg3 = mbInc;
 
-    if (s->unk11C != 0) {
+    if (s->slice_error != 0) {
         _Error(s, slice_setup_error_message);
         return 1;
     }
@@ -808,7 +639,7 @@ int _slice0(void *arg0, int mbCount) {
     if (r != 0) {
         return r;
     }
-    s->unk11C = 0;
+    s->slice_error = 0;
 
     for (;;) {
         int mbIdx;
@@ -819,26 +650,26 @@ int _slice0(void *arg0, int mbCount) {
         }
 
         mbIdx = s->mb_buf_index;
-        s->mb_buf[mbIdx].unk13C = 0;
+        s->mb_buf[mbIdx].skipped = 0;
         r = _waitBdecOut(s);
         if (r == 0) {
             return 2;
         }
 
         if (mbInc == 0) {
-            int peeked = _peepBit(s, 0x17);
+            int peeked = _peepBit(s, 23);
             if (peeked == 0) {
-                s->unk11C = 0;
+                s->slice_error = 0;
                 return 3;
             }
-            if (s->unk11C != 0) {
-                s->unk11C = 0;
+            if (s->slice_error != 0) {
+                s->slice_error = 0;
                 return 3;
             }
 
             mbInc = mb_address_increment((char *)s);
-            if (s->unk11C != 0) {
-                s->unk11C = 0;
+            if (s->slice_error != 0) {
+                s->slice_error = 0;
                 return 1;
             }
         }
@@ -851,20 +682,20 @@ int _slice0(void *arg0, int mbCount) {
         if (mbInc == 1) {
             r = _decMB0(s, &local48, &local4C, &local50, local0, scratch20, scratch30);
             if (r == 0) {
-                s->unk11C = 0;
+                s->slice_error = 0;
                 return 1;
             }
         } else {
             r = _skipMB0((char *)s, local0, &local4C, scratch20, &local48);
             if (r == 0) {
-                s->unk11C = 0;
+                s->slice_error = 0;
                 return 2;
             }
         }
 
         r = _motionComp0(s, mbAddr, mbInc, local48, local4C, local0, scratch20, scratch30);
         if (r == 0) {
-            s->unk11C = 0;
+            s->slice_error = 0;
             return 2;
         }
 
@@ -896,7 +727,7 @@ int _skipMB0(void *a0, int *a1, int *a2, int *a3, int *a4) {
     int mask;
 
     idx = s->mb_buf_index;
-    s->mb_buf[idx].unk13C = 1;
+    s->mb_buf[idx].skipped = 1;
     s->dc_reset = 1;
 
     if (s->picture_coding_type == 2) {
@@ -958,7 +789,7 @@ int _decMB0(void *arg0, int *arg1, int *arg2, int *arg3, void *arg4, void *arg5,
     *arg1 = v;
     if (v == 0) {
         _Error(d, invalid_macroblock_type_error_message);
-        d->unk11C = 1;
+        d->slice_error = 1;
         return 0;
     }
     if (v & 0xC) {
@@ -994,27 +825,27 @@ int _decMB0(void *arg0, int *arg1, int *arg2, int *arg3, void *arg4, void *arg5,
         d->quantiser_scale_code = _nextBit(d, 5);
     }
     if ((*arg1 & 8) || ((*arg1 & 1) && d->concealment_motion_vectors != 0)) {
-        if (d->unk848 != 0) {
+        if (d->is_mpeg2 != 0) {
             motion_vectors_x(d, mb, arg6, sp24, 0, var19, var20, d->f_code_forward_h - 1, d->f_code_forward_v - 1,
                              motion_flag, var23);
         } else {
-            t7 = d->unk158 - 1;
-            motion_vector(d, mb, arg6, t7, t7, 0, 0, d->unk154);
+            t7 = d->forward_f_code - 1;
+            motion_vector(d, mb, arg6, t7, t7, 0, 0, d->full_pel_forward_vector);
         }
     }
-    if (d->unk11C != 0) {
+    if (d->slice_error != 0) {
         return 0;
     }
     if (*arg1 & 4) {
-        if (d->unk848 != 0) {
+        if (d->is_mpeg2 != 0) {
             motion_vectors_x(d, mb, arg6, sp24, 1, var19, var20, d->f_code_backward_h - 1, d->f_code_backward_v - 1, 0,
                              var23);
         } else {
-            t7b = d->unk160 - 1;
-            motion_vector(d, mb + 2, arg6, t7b, t7b, 0, 0, d->unk15C);
+            t7b = d->backward_f_code - 1;
+            motion_vector(d, mb + 2, arg6, t7b, t7b, 0, 0, d->full_pel_backward_vector);
         }
     }
-    if (d->unk11C != 0) {
+    if (d->slice_error != 0) {
         return 0;
     }
     if ((*arg1 & 1) && d->concealment_motion_vectors != 0) {
@@ -1027,10 +858,10 @@ int _decMB0(void *arg0, int *arg1, int *arg2, int *arg3, void *arg4, void *arg5,
         g2 = (d->dc_reset << 26) | 0x20000000;
         send_ipu_command((char *)d, (g1 | g2) | (*sp20 << 25));
     } else {
-        d->mb_buf[d->mb_buf_index].unk13C = 1;
+        d->mb_buf[d->mb_buf_index].skipped = 1;
     }
     d->dc_reset = 0;
-    if (d->unk11C != 0) {
+    if (d->slice_error != 0) {
         return 0;
     }
     if (((*arg1 & 1) || (d->dc_reset = 1, (*arg1 & 1) != 0)) && d->concealment_motion_vectors == 0) {
@@ -1142,6 +973,7 @@ void motion_vector(void *arg0, int *PMV, int *dmvector, int h_r_size, int v_r_si
 
 extern int IpuCommandTable[];
 
+/* Writes CMD to IPU_CMD and keeps what it returns from IpuCommandTable. */
 void send_ipu_command(char *arg0, unsigned int arg1) {
     volatile int *reg = (volatile int *)0x10002000;
     *reg = arg1;
@@ -1231,7 +1063,7 @@ short ipu_vdec(int arg0, int tbl) {
     } else {
         d->bit_count = 32;
     }
-    d->unk11C = (int)r == 0;
+    d->slice_error = (int)r == 0;
     return (short)r;
 }
 
@@ -1330,6 +1162,7 @@ int _nextBit(void *arg0, int n) {
     return result;
 }
 
+/* Skips to the byte boundary, then to the next start code prefix. */
 void next_start_code(void *arg0) {
     int pad;
 
@@ -1338,13 +1171,14 @@ void next_start_code(void *arg0) {
     if (pad != 0) {
         _flushBuf(arg0, pad);
     }
-    while (_peepBit(arg0, 0x18) != 1) {
+    while (_peepBit(arg0, 24) != 1) {
         _flushBuf(arg0, 8);
     }
 }
 
 extern void extra_bit_information(void *);
 
+/* The slice header after slice_vertical_position: quantiser_scale_code and the extra slice information. */
 int _sliceB(void *arg0) {
     ((struct MpegDecoder *)arg0)->quantiser_scale_code = _nextBit(arg0, 5);
     if (_nextBit(arg0, 1) != 0) {
@@ -1379,7 +1213,7 @@ int mpeg_next_header(void *arg0) {
 
     for (;;) {
         next_start_code(s);
-        code = _nextBit(s, 0x20);
+        code = _nextBit(s, 32);
         switch (code) {
             case 0x1B3:
                 _sequenceHeader(s);
@@ -1420,12 +1254,12 @@ void picture_header(void *arg0) {
     _nextBit(s, 16); /* vbv_delay, discarded */
 
     if ((unsigned int)(s->picture_coding_type - 2) < 2) {
-        s->unk154 = _nextBit(s, 1); /* full_pel_forward_vector */
-        s->unk158 = _nextBit(s, 3); /* forward_f_code */
+        s->full_pel_forward_vector = _nextBit(s, 1); /* full_pel_forward_vector */
+        s->forward_f_code = _nextBit(s, 3); /* forward_f_code */
     }
     if (s->picture_coding_type == 3) {
-        s->unk15C = _nextBit(s, 1); /* full_pel_backward_vector */
-        s->unk160 = _nextBit(s, 3); /* backward_f_code */
+        s->full_pel_backward_vector = _nextBit(s, 1); /* full_pel_backward_vector */
+        s->backward_f_code = _nextBit(s, 3); /* backward_f_code */
     }
 
     extra_bit_information(s); /* extra_bit_information */
@@ -1497,8 +1331,8 @@ void _pictureCodingExtension(void *arg) {
     *(int *)0x10002010 = (*(int *)0x10002010 & 0xFFFCFFFF) | (_nextBit(arg0, 2) << 0x10);
     temp_2_35 = _nextBit(arg0, 2);
     arg0->picture_structure = temp_2_35;
-    if (arg0->unkD4 == 0) {
-        arg0->unkD4 = temp_2_35;
+    if (arg0->first_picture_structure == 0) {
+        arg0->first_picture_structure = temp_2_35;
     }
     arg0->top_field_first = _nextBit(arg0, 1);
     arg0->frame_pred_frame_dct = _nextBit(arg0, 1);
@@ -1521,6 +1355,7 @@ void _pictureCodingExtension(void *arg) {
     }
 }
 
+/* Skips extra_information bytes while extra_bit is 1. */
 void extra_bit_information(void *arg0) {
     while (_nextBit(arg0, 1) != 0) {
         _flushBuf(arg0, 8);
@@ -1633,12 +1468,13 @@ void _quantMatrixExtension(void *arg0) {
     }
 }
 
+/* Reads the frame_centre offsets of picture_display_extension(); how many depends on the picture. */
 void picture_display_extension(void *arg0) {
     struct MpegDecoder *s = (struct MpegDecoder *)arg0;
     int count;
     int i;
 
-    if (s->unk13C != 0) {
+    if (s->progressive_sequence != 0) {
         if (s->repeat_first_field == 0) {
             count = 1;
         } else {
@@ -1653,9 +1489,9 @@ void picture_display_extension(void *arg0) {
     }
 
     for (i = 0; i < count; i++) {
-        s->frame_centre_horizontal_offset[i] = _nextBit(s, 0x10);
+        s->frame_centre_horizontal_offset[i] = _nextBit(s, 16);
         _nextBit(s, 1);
-        s->frame_centre_vertical_offset[i] = _nextBit(s, 0x10);
+        s->frame_centre_vertical_offset[i] = _nextBit(s, 16);
         _nextBit(s, 1);
     }
 }
@@ -1737,6 +1573,7 @@ int mpeg_dec_picture(void *arg0) {
 
 extern void _dispRefImage();
 
+/* Picks the picture to show from ref_images and shows it as a frame or as two fields. */
 void mpeg_output_frame(void *arg0, int arg1, int arg2) {
     struct MpegDecoder *s = (struct MpegDecoder *)arg0;
     struct MpegRefImage *v;
@@ -1767,49 +1604,47 @@ void mpeg_output_frame(void *arg0, int arg1, int arg2) {
 }
 
 /* libmpeg picture-buffer update: for a B picture refresh the current
-   frame pointers and decide from the ready flags (+0x28) of the
+   frame pointers and decide from the status of the
    reference frames whether the picture can be output; otherwise rotate
    forward/backward pairs (when arg1 is 0). Then stamp the selected
    frame record with the picture's parameters. */
-#define PP_(o) (*(char **)((char *)p + (o)))
-#define RDY_(o) (*(int *)(PP_(o) + 0x28))
 int mpeg_update_ref_image(void *p, int arg1) {
     struct MpegDecoder *s = (struct MpegDecoder *)p;
-    char *rec;
+    struct MpegRefImage *rec;
     int ret;
     int n;
-    char *tmp;
-    char *cur;
+    struct MpegRefImage *tmp;
+    struct MpegRefImage *cur;
 
     rec = 0;
     ret = 0;
     n = (s->picture_structure == 3) ? 2 : 4;
     if (s->picture_coding_type == 3) {
-        PP_(0x1C0) = PP_(0x1C4);
-        PP_(0x1D0) = PP_(0x1D4);
-        PP_(0x1E0) = PP_(0x1E4);
-        if (s->unkA0 + s->unkA4 >= n) {
+        s->ref_images[2] = s->ref_images[3];
+        s->ref_images[6] = s->ref_images[7];
+        s->ref_images[10] = s->ref_images[11];
+        if (s->i_count + s->p_count >= n) {
             s->unkE8 = 0;
             s->broken_link = 0;
             s->closed_gop = 0;
         }
         if ((s->unkE8 != 0 || s->broken_link != 0) && s->closed_gop == 0) {
-            RDY_(0x1B8) = 0;
-            RDY_(0x1C8) = 0;
-            RDY_(0x1D8) = 0;
+            s->ref_images[0]->status = 0;
+            s->ref_images[4]->status = 0;
+            s->ref_images[8]->status = 0;
         }
         s->unkE8 = 0;
         s->broken_link = 0;
         if (s->picture_structure == 3) {
-            if (RDY_(0x1B8) == 1 || s->closed_gop != 0) {
-                if (RDY_(0x1BC) == 1) {
+            if (s->ref_images[0]->status == 1 || s->closed_gop != 0) {
+                if (s->ref_images[1]->status == 1) {
                     ret = 1;
                 }
             }
         } else {
-            if ((RDY_(0x1C8) == 1 && RDY_(0x1D8) == 1) || s->closed_gop != 0) {
-                if (RDY_(0x1CC) == 1) {
-                    if (RDY_(0x1DC) == 1) {
+            if ((s->ref_images[4]->status == 1 && s->ref_images[8]->status == 1) || s->closed_gop != 0) {
+                if (s->ref_images[5]->status == 1) {
+                    if (s->ref_images[9]->status == 1) {
                         ret = 1;
                     }
                 }
@@ -1817,51 +1652,51 @@ int mpeg_update_ref_image(void *p, int arg1) {
         }
     } else {
         if (arg1 == 0) {
-            tmp = PP_(0x1B8);
-            PP_(0x1B8) = PP_(0x1BC);
-            PP_(0x1BC) = tmp;
-            tmp = PP_(0x1C8);
-            PP_(0x1C8) = PP_(0x1CC);
-            PP_(0x1CC) = tmp;
-            tmp = PP_(0x1D8);
-            PP_(0x1D8) = PP_(0x1DC);
-            PP_(0x1DC) = tmp;
+            tmp = s->ref_images[0];
+            s->ref_images[0] = s->ref_images[1];
+            s->ref_images[1] = tmp;
+            tmp = s->ref_images[4];
+            s->ref_images[4] = s->ref_images[5];
+            s->ref_images[5] = tmp;
+            tmp = s->ref_images[8];
+            s->ref_images[8] = s->ref_images[9];
+            s->ref_images[9] = tmp;
         }
-        PP_(0x1C0) = PP_(0x1BC);
-        PP_(0x1D0) = PP_(0x1CC);
-        PP_(0x1E0) = PP_(0x1DC);
+        s->ref_images[2] = s->ref_images[1];
+        s->ref_images[6] = s->ref_images[5];
+        s->ref_images[10] = s->ref_images[9];
         if (s->picture_structure == 3) {
-            if (s->picture_coding_type != 2 || RDY_(0x1B8) == 1) {
+            if (s->picture_coding_type != 2 || s->ref_images[0]->status == 1) {
                 ret = 1;
             }
         } else {
-            cur = (s->picture_structure == 1) ? PP_(0x1E0) : PP_(0x1D0);
-            if (s->picture_coding_type != 2 || (arg1 != 0 && *(int *)(cur + 0x28) == 1) ||
-                (RDY_(0x1C8) == 1 && RDY_(0x1D8) == 1)) {
+            cur = (s->picture_structure == 1) ? s->ref_images[10] : s->ref_images[6];
+            if (s->picture_coding_type != 2 || (arg1 != 0 && cur->status == 1) ||
+                (s->ref_images[4]->status == 1 && s->ref_images[8]->status == 1)) {
                 ret = 1;
             }
         }
     }
     switch (s->picture_structure) {
         case 3:
-            rec = PP_(0x1C0);
+            rec = s->ref_images[2];
             break;
         case 1:
-            rec = PP_(0x1D0);
+            rec = s->ref_images[6];
             break;
         case 2:
-            rec = PP_(0x1E0);
+            rec = s->ref_images[10];
             break;
     }
     {
-        struct MpegRefImage *r = (struct MpegRefImage *)rec;
+        struct MpegRefImage *r = rec;
         struct MpegDecoder *s = (struct MpegDecoder *)p;
         r->status = 0;
         r->pts = s->pts;
         r->picture_coding_type = s->picture_coding_type;
         r->dts = s->dts;
         r->picture_structure = s->picture_structure;
-        r->unk13C = s->unk13C;
+        r->progressive_sequence = s->progressive_sequence;
         r->progressive_frame = s->progressive_frame;
         r->top_field_first = s->top_field_first;
         r->repeat_first_field = s->repeat_first_field;
@@ -1876,8 +1711,6 @@ int mpeg_update_ref_image(void *p, int arg1) {
     }
     return ret;
 }
-#undef PP_
-#undef RDY_
 
 extern char str_mpeg_buffer_too_small_fmt[];
 extern void sprintf_4(void *, char *, int, int) __asm__("func_00116248");
@@ -1898,7 +1731,7 @@ int _isOutSizeOK(void *arg0, void *arg1) {
     if (e != 0) {
         ok = h->out_max_width >= q->width && e >= q->height;
     } else {
-        ok = h->out_max_size >= q->unkC * q->unk10;
+        ok = h->out_max_size >= q->mb_width * q->mb_height;
     }
     if (ok == 0) {
         sprintf_4(buf, str_mpeg_buffer_too_small_fmt, q->width, q->height);
@@ -1931,7 +1764,7 @@ void _cpr8(void *arg0, void *arg1) {
     m = (struct MpegDecoder *)arg0;
     pic = (struct MpegRefImage *)arg1;
     src = (int)pic->data & 0x0FFFFFFF;
-    base = m->unkD8 & 0x0FFFFFFF;
+    base = m->out_addr & 0x0FFFFFFF;
     if (m->picture_structure == 3) {
         goto block_3;
     }
@@ -1944,7 +1777,7 @@ void _cpr8(void *arg0, void *arg1) {
 block_3:
     w = m->out_max_height;
 block_4:
-    row = pic->unk10 * 0x180;
+    row = pic->mb_height * 0x180;
     qwc = row >> 4;
     if (w == 0) {
         goto block_6;
@@ -1958,14 +1791,14 @@ block_7:
     goto block_9;
 block_8:
     stride = (width >> 4) * 0xC0;
-    row = ((int)pic->unk10 >> 1) * 0x180;
+    row = ((int)pic->mb_height >> 1) * 0x180;
     fields = 2;
     qwc = row >> 4;
 block_9:
     f = 0;
     while (f < fields) {
         dst = base;
-        for (i = 0; i < pic->unkC; i++) {
+        for (i = 0; i < pic->mb_width; i++) {
             intr1 = disable_interrupts();
             *(volatile int *)0x1000D480 = 0;
             *(volatile int *)0x1000D410 = src;
@@ -2001,18 +1834,20 @@ block_9:
     return;
 }
 
+/* Notes that a picture was shown; the first one sets frame_base. */
 int mpeg_mark_picture_output(void *arg0) {
     struct MpegDecoder *s = (struct MpegDecoder *)arg0;
     int r = 1;
-    if (s->unk8 != 2) {
+    if (s->started != 2) {
         int v = s->frame_count;
-        s->unk8 = 2;
+        s->started = 2;
         s->frame_base = v;
     }
     s->unk820 = r;
     return r;
 }
 
+/* Writes the PTS (made up from last_pts when the picture has none), the DTS and the packed picture flags of T. */
 long _getPtsDtsFlags(void *arg0, void *arg1, void *arg2, void *arg3, void *arg4) {
     struct MpegDecoder *s = (struct MpegDecoder *)arg0;
     struct MpegRefImage *t = (struct MpegRefImage *)arg1;
@@ -2020,20 +1855,20 @@ long _getPtsDtsFlags(void *arg0, void *arg1, void *arg2, void *arg3, void *arg4)
     long v;
     long packed;
 
-    if (s->unk70 != 0) {
+    if (s->guess_pts != 0) {
         int base;
-        extern long func_0011EEC8(long, long);
+        extern long __muldi3(long, long); /* KEPT: called by name, as a * does not build the same */
         v = t->pts;
-        if (v >= 0 || (base = s->unk80) < 0) {
+        if (v >= 0 || (base = s->last_pts) < 0) {
             *o1 = v;
         } else {
-            int n = (long)s->unk88;
-            long r = func_0011EEC8(n & 1, s->unk78 & 1);
-            int cnt = s->unk90;
-            int a = func_0011EEC8(r, cnt & 1);
-            *o1 = base + ((int)(func_0011EEC8(s->unk78, n) >> 1) + a);
-            if (func_0011EEC8(n & 1, s->unk78 & 1)) {
-                s->unk90 = cnt + 1;
+            int n = (long)s->last_fields;
+            long r = __muldi3(n & 1, s->frame_period & 1);
+            int cnt = s->pts_rounding;
+            int a = __muldi3(r, cnt & 1);
+            *o1 = base + ((int)(__muldi3(s->frame_period, n) >> 1) + a);
+            if (__muldi3(n & 1, s->frame_period & 1)) {
+                s->pts_rounding = cnt + 1;
             }
         }
     } else {
@@ -2045,8 +1880,9 @@ long _getPtsDtsFlags(void *arg0, void *arg1, void *arg2, void *arg3, void *arg4)
         s->unkF0 = -1;
     }
     *(long *)arg3 = t->dts;
-    packed = ((long)t->unk13C << 8) | ((long)t->progressive_frame << 7) | ((long)t->top_field_first << 6) |
-             ((long)t->repeat_first_field << 5) | ((long)t->picture_structure << 3) | t->picture_coding_type;
+    packed = ((long)t->progressive_sequence << 8) | ((long)t->progressive_frame << 7) |
+             ((long)t->top_field_first << 6) | ((long)t->repeat_first_field << 5) | ((long)t->picture_structure << 3) |
+             t->picture_coding_type;
     *(long *)arg4 = packed;
     return packed;
 }
@@ -2054,6 +1890,7 @@ long _getPtsDtsFlags(void *arg0, void *arg1, void *arg2, void *arg3, void *arg4)
 extern long _getPtsDtsFlags(void *s, void *t, void *o1, void *o3, void *o4);
 extern unsigned int display_values_by_picture_flags[];
 
+/* Shows the frame picture T: copies its time and display values, then sends it out (csc or copy). */
 void _dispRefImage(char *s_arg, char *t_arg) {
     struct MpegDecoder *s = (struct MpegDecoder *)s_arg;
     struct MpegRefImage *t = (struct MpegRefImage *)t_arg;
@@ -2064,21 +1901,21 @@ void _dispRefImage(char *s_arg, char *t_arg) {
     _getPtsDtsFlags(s, t, &base->pts, &base->dts, &base->flags);
     base = s->mpeg;
     x = *(long *)&base->flags;
-    s->unk80 = *(int *)&base->pts;
-    s->unk88 = display_values_by_picture_flags[(int)(x >> 5) & 0xF];
-    s->unkCC = t->display_horizontal_size;
-    s->unkD0 = t->display_vertical_size;
-    s->unkB4 = t->frame_centre_horizontal_offset[0];
-    s->unkB8 = t->frame_centre_horizontal_offset[1];
-    s->unkBC = t->frame_centre_horizontal_offset[2];
-    s->unkC0 = t->frame_centre_vertical_offset[0];
-    s->unkC4 = t->frame_centre_vertical_offset[1];
-    s->unkC8 = t->frame_centre_vertical_offset[2];
+    s->last_pts = *(int *)&base->pts;
+    s->last_fields = display_values_by_picture_flags[(int)(x >> 5) & 0xF];
+    s->out_display_width = t->display_horizontal_size;
+    s->out_display_height = t->display_vertical_size;
+    s->out_horizontal_offset[0] = t->frame_centre_horizontal_offset[0];
+    s->out_horizontal_offset[1] = t->frame_centre_horizontal_offset[1];
+    s->out_horizontal_offset[2] = t->frame_centre_horizontal_offset[2];
+    s->out_vertical_offset[0] = t->frame_centre_vertical_offset[0];
+    s->out_vertical_offset[1] = t->frame_centre_vertical_offset[1];
+    s->out_vertical_offset[2] = t->frame_centre_vertical_offset[2];
     if (_isOutSizeOK(s, t) == 0)
         return;
     if (t->status != 1)
         return;
-    if (s->unkB0 != 0) {
+    if (s->csc_output != 0) {
         _csc_storeRefImage(s, t);
     } else {
         _cpr8((void *)s, (void *)t);
@@ -2094,14 +1931,14 @@ extern long _getPtsDtsFlags(void *s, void *t, void *o1, void *o3, void *o4);
    p1+0x10 with a tail call to mpeg_mark_picture_output, or an early return. Retail's $2 return
    value is not read by the caller (mpeg_output_frame declares this function void), so
    the early returns just return. */
-void _dispRefImageField(char *s, char *a1, char *a2) {
-    char *p1;
-    char *p2;
-    char *t1;
-    char *t2;
-    char *base;
-    char *base2;
-    char *base3;
+void _dispRefImageField(struct MpegDecoder *s, struct MpegRefImage *a1, struct MpegRefImage *a2) {
+    struct MpegRefImage *p1;
+    struct MpegRefImage *p2;
+    struct MpegRefImage *t1;
+    struct MpegRefImage *t2;
+    struct sceMpeg *base;
+    struct sceMpeg *base2;
+    struct sceMpeg *base3;
     long v2;
     long v3;
     int f22;
@@ -2112,7 +1949,7 @@ void _dispRefImageField(char *s, char *a1, char *a2) {
     p1 = a1;
     p2 = a2;
     f22 = 0;
-    if (*(int *)(s + 0x174) == 2) {
+    if (s->picture_structure == 2) {
         t1 = p1;
         t2 = p2;
         f22 = 0x40;
@@ -2120,49 +1957,49 @@ void _dispRefImageField(char *s, char *a1, char *a2) {
         t1 = p2;
         t2 = p1;
     }
-    base = *(char **)(s + 0x858);
-    _getPtsDtsFlags(s, t1, base + 0x10, base + 0x18, base + 0x20);
-    base2 = *(char **)(s + 0x858);
-    w = *(int *)(base2 + 0x10);
+    base = s->mpeg;
+    _getPtsDtsFlags(s, t1, &base->pts, &base->dts, &base->flags);
+    base2 = s->mpeg;
+    w = *(int *)&base2->pts;
     ((union {
         long l;
         int i;
-    } *)(s + 0x88))
+    } *)(&s->last_fields))
         ->l = 1;
-    *(int *)(s + 0x80) = w;
-    _getPtsDtsFlags(s, t2, base2 + 0x28, base2 + 0x30, base2 + 0x38);
-    base3 = *(char **)(s + 0x858);
-    w2 = *(int *)(base3 + 0x28);
+    s->last_pts = w;
+    _getPtsDtsFlags(s, t2, &base2->pts2nd, &base2->dts2nd, &base2->flags2nd);
+    base3 = s->mpeg;
+    w2 = *(int *)&base3->pts2nd;
     ((union {
         long l;
         int i;
-    } *)(s + 0x88))
+    } *)(&s->last_fields))
         ->l = 1;
-    *(int *)(s + 0x80) = w2;
-    v2 = *(long *)(base3 + 0x20) | f22;
-    *(int *)(s + 0xCC) = *(int *)(t1 + 0x5C);
-    *(long *)(base3 + 0x20) = v2;
-    v3 = *(long *)(base3 + 0x38) | f22;
-    *(int *)(s + 0xD0) = *(int *)(t1 + 0x60);
-    *(long *)(base3 + 0x38) = v3;
-    *(int *)(s + 0xB4) = *(int *)(t1 + 0x44);
-    *(int *)(s + 0xB8) = *(int *)(t2 + 0x48);
-    *(int *)(s + 0xC0) = *(int *)(t1 + 0x50);
-    *(int *)(s + 0xC4) = *(int *)(t2 + 0x54);
+    s->last_pts = w2;
+    v2 = base3->flags | f22;
+    s->out_display_width = t1->display_horizontal_size;
+    base3->flags = v2;
+    v3 = base3->flags2nd | f22;
+    s->out_display_height = t1->display_vertical_size;
+    base3->flags2nd = v3;
+    s->out_horizontal_offset[0] = t1->frame_centre_horizontal_offset[0];
+    s->out_horizontal_offset[1] = t2->frame_centre_horizontal_offset[1];
+    s->out_vertical_offset[0] = t1->frame_centre_vertical_offset[0];
+    s->out_vertical_offset[1] = t2->frame_centre_vertical_offset[1];
     r = _isOutSizeOK(s, p1);
     if (r == 0)
         return;
-    if (*(int *)(p1 + 0x28) != 1)
+    if (p1->status != 1)
         return;
-    if (*(int *)(p2 + 0x28) != 1)
+    if (p2->status != 1)
         return;
-    *(int *)(p1 + 0x10) = (int)((unsigned int)*(int *)(p1 + 0x10) << 1);
-    if (*(int *)(s + 0xB0) != 0) {
+    p1->mb_height = (int)((unsigned int)p1->mb_height << 1);
+    if (s->csc_output != 0) {
         _csc_storeRefImage(s, p1);
     } else {
         _cpr8((void *)s, (void *)p1);
     }
-    *(int *)(p1 + 0x10) = *(int *)(p1 + 0x10) >> 1;
+    p1->mb_height = p1->mb_height >> 1;
     mpeg_mark_picture_output(s);
 }
 

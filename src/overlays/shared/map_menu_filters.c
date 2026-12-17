@@ -26,6 +26,7 @@ extern int map_menu_state_field_2d0;
 extern int map_menu_state_field_2c8;
 extern Hero g_hero;
 
+/* 1 when FLAG is set. */
 static inline unsigned char is_flag_set(unsigned char flag) {
     if (flag != 0)
         return 1;

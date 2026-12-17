@@ -1,4 +1,5 @@
 #include "common.h"
+#include "core/gs/gparam.h"
 #include "callees.h"
 #include "structs/misc.h"
 #include "core/kernel/kprintf.h"
@@ -52,12 +53,6 @@ int checkModelVersion(void) {
 
 ASM_FUNC("asm/handwritten/core_text", func_00121DB8);
 
-typedef struct {
-    short interMode;
-    short outMode;
-    short ffMode;
-    short version;
-} GsGParam;
 
 typedef struct {
     unsigned long pmode;
@@ -69,6 +64,7 @@ typedef struct {
 
 extern char gs_def_disp_env_mode_error_msg[];
 
+/* sceGsDefDispEnv: fills DISP for a W x H picture at DX, DY, for the video mode in use. */
 void sceGsDefDispEnv(GsDispEnv *disp, short psm, short w, short h, short dx, short dy) {
     GsGParam *gp;
     int dx1, dy1, dx2, dy2;
@@ -77,18 +73,18 @@ void sceGsDefDispEnv(GsDispEnv *disp, short psm, short w, short h, short dx, sho
     unsigned short imode;
 
     gp = sceGsGetGParam();
-    if (gp->outMode != 2 && gp->outMode != 3 && checkModelVersion() != 0) {
-        _GetGsDxDyOffset(gp->outMode, &dx1, &dy1, &dx2, &dy2);
+    if (gp->omode != 2 && gp->omode != 3 && checkModelVersion() != 0) {
+        _GetGsDxDyOffset(gp->omode, &dx1, &dy1, &dx2, &dy2);
     } else {
         dy2 = 0;
         dx2 = 0;
         dy1 = 0;
         dx1 = 0;
     }
-    imode = gp->interMode;
+    imode = gp->interlace;
     disp->pmode = 0x66;
-    if (gp->interMode != 0) {
-        if (gp->ffMode != 0) {
+    if (gp->interlace != 0) {
+        if (gp->ffmode != 0) {
             disp->smode2 = 3;
         } else {
             disp->smode2 = 1;
@@ -97,14 +93,14 @@ void sceGsDefDispEnv(GsDispEnv *disp, short psm, short w, short h, short dx, sho
         disp->smode2 = 2;
     }
     disp->dispfb = ((unsigned long)(psm & 0xF) << 15) | ((unsigned long)(((w + 63) >> 6) & 0x3F) << 9);
-    omode = gp->outMode;
+    omode = gp->omode;
     if (omode == 2) {
         if ((short)imode == 1) {
             int magh = (w + 2559) / w;
             unsigned long dxo = (unsigned long)dx1 + 636;
             disp->display =
                 ((((unsigned long)(magh - 1) << 23) |
-                  (((dx * magh + dxo) & 0xFFF) | ((unsigned long)(gp->ffMode ? (h << 1) - 1 : h - 1) << 44))) |
+                  (((dx * magh + dxo) & 0xFFF) | ((unsigned long)(gp->ffmode ? (h << 1) - 1 : h - 1) << 44))) |
                  (((unsigned long)(dy + dy1 + 50) & 0xFFF) << 12)) |
                 ((unsigned long)(magh * w - 1) << 32);
         } else {
@@ -122,7 +118,7 @@ void sceGsDefDispEnv(GsDispEnv *disp, short psm, short w, short h, short dx, sho
             unsigned long dxo = (unsigned long)dx1 + 656;
             disp->display =
                 ((((unsigned long)(magh - 1) << 23) |
-                  (((dx * magh + dxo) & 0xFFF) | ((unsigned long)(gp->ffMode ? (h << 1) - 1 : h - 1) << 44))) |
+                  (((dx * magh + dxo) & 0xFFF) | ((unsigned long)(gp->ffmode ? (h << 1) - 1 : h - 1) << 44))) |
                  (((unsigned long)(dy + dy1 + 72) & 0xFFF) << 12)) |
                 ((unsigned long)(magh * w - 1) << 32);
         } else {

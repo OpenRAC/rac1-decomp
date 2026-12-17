@@ -116,6 +116,7 @@ typedef struct {
     unsigned int option;
 } SemaParam;
 
+/* InitThread: makes the top thread and its semaphore once. Returns -1 when done already. */
 int InitThread(void) {
     ThreadParam tp;
     SemaParam sp;
@@ -176,6 +177,7 @@ int sceDeci2Open(unsigned short arg0, void *arg1, void *arg2) {
 
 LINKER_REMNANT("asm/remnants/core_text", func_00119760);
 
+/* sceDeci2ReqSend: asks DECI2 to send on socket ARG0. */
 void sceDeci2ReqSend(int arg0, signed char arg1) {
     int buf[4];
     buf[0] = arg0;
@@ -183,11 +185,13 @@ void sceDeci2ReqSend(int arg0, signed char arg1) {
     Deci2Call(0x3, buf);
 }
 
+/* sceDeci2Poll: polls DECI2 socket ARG0. */
 void sceDeci2Poll(int arg0) {
     int local = arg0;
     Deci2Call(0x4, &local);
 }
 
+/* isceDeci2ExRecv: receives ARG2 bytes into ARG1 on DECI2 socket ARG0 (in an interrupt handler). */
 void isceDeci2ExRecv(int arg0, int arg1, unsigned short arg2) {
     int buf[4];
     buf[0] = arg0;
@@ -196,6 +200,7 @@ void isceDeci2ExRecv(int arg0, int arg1, unsigned short arg2) {
     Deci2Call(-0x5, buf);
 }
 
+/* isceDeci2ExSend: sends ARG2 bytes from ARG1 on DECI2 socket ARG0 (in an interrupt handler). */
 void isceDeci2ExSend(int arg0, int arg1, unsigned short arg2) {
     int buf[4];
     buf[0] = arg0;
@@ -206,6 +211,7 @@ void isceDeci2ExSend(int arg0, int arg1, unsigned short arg2) {
 
 LINKER_REMNANT("asm/remnants/core_text", func_00119830);
 
+/* kputs: prints a string through DECI2. */
 void kputs(int arg0) {
     int local = arg0;
     Deci2Call(0x10, &local);

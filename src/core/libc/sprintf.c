@@ -1,6 +1,7 @@
 #include <stdarg.h>
 #include "common.h"
 #include "structs/misc.h"
+#include "core/newlib_types.h"
 #include "core/libc/vfprintf.h"
 
 /*
@@ -14,29 +15,16 @@
 
 extern void *_impure_ptr NOT_SDA; /* _impure_ptr */
 
-/* newlib's FILE (struct __sFILE), 0x58 bytes. */
-typedef struct {
-    unsigned char *_p;          /* 0x00 */
-    int _r;                     /* 0x04 */
-    int _w;                     /* 0x08 */
-    short _flags;               /* 0x0C */
-    short _file;                /* 0x0E */
-    unsigned char *_bf_base;    /* 0x10 */
-    int _bf_size;               /* 0x14 */
-    char _pad18[0x54 - 0x18];
-    void *_data;                /* 0x54 */
-} NewlibFile;
-
 /* sprintf: vfprintf into a string FILE of unbounded size, then terminate
    the string. */
 int sprintf(char *str, const char *fmt, ...) {
     int ret;
     va_list ap;
-    NewlibFile f;
+    FILE_nl f;
 
-    f._flags = 0x208;
-    f._bf_base = f._p = (unsigned char *)str;
-    f._bf_size = f._w = 0x7FFFFFFF;
+    f._flags = 0x208; /* __SWR | __SSTR */
+    f._bf._base = f._p = (unsigned char *)str;
+    f._bf._size = f._w = 0x7FFFFFFF;
     f._data = _impure_ptr;
     va_start(ap, fmt);
     ret = vfprintf(&f, fmt, ap);

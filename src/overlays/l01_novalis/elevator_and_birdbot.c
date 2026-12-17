@@ -1425,7 +1425,7 @@ void peckbot_update(Moby *m) {
             v->f18C = 2.0f;
             v->f188 = 2.0f;
             v->f1A4 = v->f204 * g_frame_time;
-            if (func_001160D8() & 1) {
+            if (rand() & 1) {
                 m->flags |= 0x8000;
             }
             v->pD0 = &novalis_peckbot_spawn_d0_record;

@@ -312,9 +312,9 @@ typedef struct {
     s32 lock_timer; /* 0x8C */
 } ShipLockMoby;
 
-/* Per-frame target tracking: drops a dead target, re-picks one and restarts the timer on change. */
 extern Hero hero __asm__("D_0013F450");
 
+/* Per-frame target tracking: drops a dead target, re-picks one and restarts the timer on change. */
 void update_ship_lock_on_target(int a, char *moby) {
     float v[4];
     float ang = 0.19634955f;
@@ -1536,7 +1536,7 @@ void puffoid_update(struct Moby *moby) {
             d->unk180 = truncate_float_to_s32(512.0f);
             d->unk184 = 0.5f;
             d->unk1B8 |= 0x10;
-            if (func_001160D8() & 1) {
+            if (rand() & 1) {
                 moby->flags |= 0x8000;
             }
             if (d->mode == 2) {

@@ -2115,9 +2115,9 @@ extern int oltanis_shown_help_message MACRO_ADDR;
 extern Pose *oltanis_clip_volumes_r2 __asm__("D_L14_001601AC") MACRO_ADDR;
 extern float g_frame_time_sq MACRO_ADDR;
 
-/* Taxi update: waits at a station, flies the hero between stations along a path, and manages its sound. */
 extern PadState g_controller_state;
 
+/* Taxi update: waits at a station, flies the hero between stations along a path, and manages its sound. */
 void TaxiUpdate(Moby *moby) {
     enum {
         TAXI_STATE_INITIALIZE = 0,

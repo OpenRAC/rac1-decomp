@@ -14,6 +14,7 @@
  */
 
 LINKER_REMNANT("asm/remnants/core_text", func_001252A0);
+/* sceVu0Normalize: DST = SRC with xyz scaled to length 1. */
 void sceVu0Normalize(void *dst, void *src) {
     __asm__ __volatile__("lqc2 $vf4,0x0(%1)\n\t"
                          "vmul.xyz $vf5,$vf4,$vf4\n\t"
@@ -34,6 +35,7 @@ void sceVu0Normalize(void *dst, void *src) {
 }
 
 LINKER_REMNANT("asm/remnants/core_text", func_00125300);
+/* sceVu0ScaleVector: DST = SRC * S. */
 void sceVu0ScaleVector(float *dst, float *src, float s) {
     __asm__ __volatile__("lqc2 $vf4,0x0(%1)\n\t"
                          "mfc1 $8,%2\n\t"
@@ -47,6 +49,7 @@ void sceVu0ScaleVector(float *dst, float *src, float s) {
 
 LINKER_REMNANT("asm/remnants/core_text", func_00125340);
 
+/* sceVu0UnitMatrix: M = the identity matrix. */
 void sceVu0UnitMatrix(float *m) {
     __asm__ __volatile__("vsub.xyzw $vf4,$vf0,$vf0\n\t"
                          "vadd.w $vf4,$vf4,$vf0\n\t"

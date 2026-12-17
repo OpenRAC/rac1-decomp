@@ -12,6 +12,7 @@
 
 extern void *_impure_ptr NOT_SDA;
 
+/* __errno: newlib's errno lives at the start of the reent struct. */
 int __errno(void) {
     return (int)_impure_ptr;
 }

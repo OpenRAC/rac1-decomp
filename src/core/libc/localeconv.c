@@ -26,6 +26,7 @@ void *_localeconv_r(void *arg0) {
 
 LINKER_REMNANT("asm/remnants/core_text", func_001144E8);
 
+/* localeconv: the locale of _impure_ptr. */
 void *libc_localeconv(void) {
     return _localeconv_r(_impure_ptr);
 }

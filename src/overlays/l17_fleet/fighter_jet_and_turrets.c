@@ -786,7 +786,7 @@ void fleet_rotating_radial_effect_update(Moby *m) {
                         {
                             for (k = 0; k < fleet_radial_particles_per_emission; k++) {
                                 f20 = -1.0f;
-                                if (func_001160D8() & 1)
+                                if (rand() & 1)
                                     f20 = 1.0f;
                                 c = truncate_float_to_s32_r(multiply_global_factor(
                                     random_float_between(fleet_radial_particle_lifetime_range_end * 0.5f,

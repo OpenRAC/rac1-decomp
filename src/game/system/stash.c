@@ -13,6 +13,7 @@
 
 extern void sceSifInitRpc(int arg0);
 
+/* Sets up the SIF RPC layer. */
 void initialize_sif_rpc(void) {
     sceSifInitRpc(0);
 }
@@ -21,7 +22,7 @@ extern int sceSifBindRpc(void *client, int id, int mode);
 
 /*
  * Authentic structs from IOPSTASH.IRX STABS debug symbols:
- *   StashInfo: base, size, cd[10], free (cur), block (count)
+ *   StashInfo: base, size, cd (the RPC client), free (cur), block (count)
  *   StashBlock: ram (unk_00), qwc (unk_04), comment (unk_08), pad (unk_0C)
  */
 typedef StashInfo StashState_00234018;
@@ -42,21 +43,21 @@ void init_stash(void) {
     int i;
 
     for (;;) {
-        if (sceSifBindRpc(stash_state_alias.cd, 17, 1) < 0) {
+        if (sceSifBindRpc(&stash_state_alias.cd, 17, 1) < 0) {
             for (;;) {
             }
         }
-        while (sce_sif_check_stat_rpc(stash_state_alias.cd) != 0) {
+        while (sce_sif_check_stat_rpc(&stash_state_alias.cd) != 0) {
         }
         s = &stash_state_alias;
-        if (*(int *)((char *)s->cd + 0x24) != 0) {
+        if (s->cd.server != 0) {
             break;
         }
         i = 0xFFFF;
         while (i--) {
         }
     }
-    sif_call_rpc(stash_state_alias.cd, 2, 0, 0, 0, reply, 16, 0, 0);
+    sif_call_rpc(&stash_state_alias.cd, 2, 0, 0, 0, reply, 16, 0, 0);
     stash_state_alias.base = reply[0];
     stash_state_alias.size = reply[1];
     stash_state_alias.free = reply[0];
@@ -141,6 +142,7 @@ int stash_receive_data(void *dest, unsigned int slot, int offset, int size, int 
     return 0;
 }
 
+/* The size in qwords of stash block ARG0; -3 when there is no such block. */
 int stash_get_reserved_qwords(unsigned int arg0) {
     if (arg0 >= 64) {
         return -3;

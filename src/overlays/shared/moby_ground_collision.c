@@ -45,12 +45,12 @@ extern char gold_weapon_purchased[];
 
 /* A random number from lo to hi, both included. */
 int random_int_between(int lo, int hi) {
-    return ((func_001160D8() >> 16) & 0x7FFF) % (hi - lo + 1) + lo;
+    return ((rand() >> 16) & 0x7FFF) % (hi - lo + 1) + lo;
 }
 
 /* A random number from lo to hi, or from -hi to -lo. */
 float randf_sym(float lo, float hi) {
-    int v = func_001160D8() >> 16;
+    int v = rand() >> 16;
     float range = hi - lo;
     float value = lo + (float)(v & 4095) * range * (1.0f / 4096.0f);
 

@@ -3,6 +3,7 @@
 #include "structs/misc.h"
 #include "core/cdvd/callbacks.h"
 #include "core/kernel/kprintf.h"
+#include "core/sif/rpc.h"
 #include "data/executable.h"
 #include "asm_functions/executable.h"
 
@@ -49,6 +50,8 @@ extern int sce_cd_sync_s(int);
 
 extern void *cd_user_callback;
 
+/* sceCdCallback: sets the callback for the end of a command and returns the old one; 0 while a command is still
+   running. */
 void *sce_cd_callback(void *arg0) {
     void *old;
     int r;
@@ -89,6 +92,7 @@ extern volatile int cd_ncmd_sema_v __asm__("D_001313E8");
 extern volatile int cd_ncmd_busy_v __asm__("D_001313F0");
 extern void *volatile cd_user_callback_v __asm__("D_00159840");
 
+/* Called by the SIF when the IOP ends a CD command: frees the command, then runs the user callback in its thread. */
 void cd_ncmd_callback(int *arg0) {
     cd_callback_num_v = *arg0;
     native_cd_last_command_state = cd_callback_num_v;
@@ -115,15 +119,8 @@ LINKER_REMNANT("asm/remnants/core_text", func_00120A78);
    gives retail's doubled count test. */
 extern int cd_callback_num;
 
-typedef struct {
-    int n0;
-    int n1;
-    char *dst0;
-    char *dst1;
-    char buf0[64];
-    char buf1[64];
-} CdRecv;
 
+/* Called at the end of a read: copies the bytes the IOP sent apart (the parts not 64-byte aligned) into place. */
 void cd_read_end_callback(int arg0) {
     CdRecv *p = (CdRecv *)(arg0 | 0x20000000);
     int i;
@@ -226,6 +223,7 @@ extern int cd_poweroff_callback;
 extern int cd_poweroff_callback_arg;
 extern int cd_poweroff_installing;
 
+/* Called when the power button is pressed: runs the power-off callback. */
 void cd_poweroff_handler(void) {
     if (cd_poweroff_callback != 0 && cd_poweroff_installing == 0) {
         ((void (*)(int))cd_poweroff_callback)(cd_poweroff_callback_arg);
@@ -235,6 +233,7 @@ void cd_poweroff_handler(void) {
 extern int cd_poweroff_installing;
 extern int cd_poweroff_installed;
 
+/* Adds the SIF command handler for the power-off message. */
 int cd_install_poweroff_handler(void) {
     int r;
 
@@ -250,11 +249,6 @@ int cd_install_poweroff_handler(void) {
 }
 
 LINKER_REMNANT("asm/remnants/core_text", func_00120D18);
-
-typedef struct {
-    char pad[36];
-    void *serve;
-} SifRpcClientData;
 
 extern void cd_sema_init(void);
 
@@ -300,7 +294,7 @@ int cd_ncmd_prechk(int arg0) {
             for (i = 0x100000; i != -1; i--)
                 ;
         } else {
-            if (((SifRpcClientData *)cd_ncmd_client)->serve != 0) {
+            if (((struct SifRpcClient *)cd_ncmd_client)->server != 0) {
                 break;
             }
             for (i = 0x100000; i != -1; i--)
@@ -414,7 +408,7 @@ int cd_scmd_prechk(int arg0) {
             for (i = 0x100000; i != -1; i--)
                 ;
         } else {
-            if (((SifRpcClientData *)cd_scmd_client)->serve != 0) {
+            if (((struct SifRpcClient *)cd_scmd_client)->server != 0) {
                 break;
             }
             for (i = 0x100000; i != -1; i--)
@@ -482,7 +476,7 @@ int sce_cd_init(int mode) {
                 ;
             continue;
         }
-        if (((SifRpcClientData *)cd_init_rpc_client)->serve != 0) {
+        if (((struct SifRpcClient *)cd_init_rpc_client)->server != 0) {
             rd = &cd_scmd_result;
             cd_init_mode_request[0] = mode;
             cd_init_rpc_bind_state = 0;

@@ -279,10 +279,10 @@ extern float ApproachWithVelocity_v(float, float, float, float, float *, float *
 
 extern void update_veldin_robot_effects(char *);
 
-/* Vendor (level 0) update: walks a path, turns toward the player, attacks and self-destructs.
-   Adapted from Lombyte's project (GPL-3.0) for PAL: overlays/l00/gameplay_vendor_002e0988.c, FUN_L00_002e0b88. */
 extern Hero g_hero;
 
+/* Vendor (level 0) update: walks a path, turns toward the player, attacks and self-destructs.
+   Adapted from Lombyte's project (GPL-3.0) for PAL: overlays/l00/gameplay_vendor_002e0988.c, FUN_L00_002e0b88. */
 void veldin_robot_enemy_update(Moby *moby) {
     enum {
         VELDIN_ROBOT_STATE_INITIALIZE = 0,

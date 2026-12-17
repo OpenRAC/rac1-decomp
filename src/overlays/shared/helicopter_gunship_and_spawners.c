@@ -624,7 +624,7 @@ void bomb_spawner_update(Moby *moby) {
                         if (p[c] != -1)
                             n++;
                     }
-                    k = func_001160D8() % n + 1;
+                    k = rand() % n + 1;
                     for (j = 0; j < 4; j++) {
                         if (p[j] != -1)
                             k--;

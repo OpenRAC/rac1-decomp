@@ -59,6 +59,7 @@ typedef void (*EntryFn)(void);
 
 extern EntryFn ParseBin(void); /* ParseBin(void) */
 
+/* main: runs the start of the game, then each program that ParseBin loads next, for ever. */
 void func_0012DB18(void) { /* main */
     EntryFn entry;
 

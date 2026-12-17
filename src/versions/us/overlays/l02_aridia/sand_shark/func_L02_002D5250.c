@@ -53,7 +53,7 @@ void sand_shark_update(Moby *moby) {
             d->i180 = 512;
             d->f184 = 0.5f;
             d->f1A4 = d->f254 * g_frame_time;
-            if (func_001160D8() & 1) {
+            if (rand() & 1) {
                 moby->flags |= 0x8000;
             }
             d->pD0 = &sand_shark_spawn_d0_record;

@@ -24,6 +24,7 @@ ASM_FUNC("asm/handwritten/core_text", func_0011D9A8);
 extern int FirstSemaphore;
 extern int SecondSemaphore;
 
+/* Run by crt0: makes the semaphores the kernel library needs. */
 void supplement_crt0(void) {
     int a[8];
     int b[8];

@@ -208,7 +208,7 @@ void fan_update(SwayMoby *m) {
         copy_hero_light(m);
         m->state = 1;
         v->sway = random_float_between(-1.0f, 1.0f);
-        v->dir = (func_001160D8() & 1) ? 1.0f : -1.0f;
+        v->dir = (rand() & 1) ? 1.0f : -1.0f;
     }
     q.moby = m;
     q.flags = 0x10001;
@@ -374,6 +374,7 @@ extern s32 Moby_PlaySound_r(s32, s32, void *) __asm__("func_0022ED80");
  * Adapted from Lombyte's project (GPL-3.0) for PAL: overlays/l01/gameplay/entities/002f9810.c, FUN_L01_002fa1b0. */
 extern void func_L01_002FB588_r(struct Moby *moby, u128_2FB588 *where, s32 sound, f32 scale,
                                 f32 light) __asm__("func_L01_002FB588");
+/* A burst of particles at WHERE, with sound SOUND, sized by SCALE and lit by LIGHT. */
 void func_L01_002FB588_r(struct Moby *moby, u128_2FB588 *where, s32 sound, f32 scale, f32 light) {
     Vec4 pos;
     Vec4 vel;

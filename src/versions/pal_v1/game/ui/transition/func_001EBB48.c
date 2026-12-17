@@ -1,4 +1,3 @@
-extern int func_001160D8(void);
 extern SceneSoundCue D_E1_00186230[];
 /* The PAL v1.00 version. The shared one, in src/game/ui/transition.c, says what it does. */
 void transition_do_transition(void) {
@@ -53,7 +52,7 @@ void transition_do_transition(void) {
     while (snd_FlushSoundCommands() != 0) {
     }
     wait = 0;
-    level = func_001160D8() % 4;
+    level = rand() % 4;
     snd_reenable_command_flush();
     while (space_load_pending == 0) {
         VU1_sendChain();

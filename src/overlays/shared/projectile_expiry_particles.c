@@ -60,11 +60,11 @@ void *spawn_animated_glow_on_joint_particle(void *moby, short joint, float size,
         data->phase_start = 0.0f;
         data->phase = random_float_between(data->phase_start, 1.0f);
         {
-            int texture = func_001160D8() & 15;
+            int texture = rand() & 15;
             data->to_camera = to_camera;
             data->texture = texture;
         }
-        part->spin = func_001160D8();
+        part->spin = rand();
         part->color = 0x7F7F7F;
         /* FAKEMATCH: volatile: store order unk_09, blend, unk_01, size (10/376 bytes differ without it). */
         *(volatile unsigned char *)&part->unk_09 = truncate_float_to_s32(4.0f) + 64;

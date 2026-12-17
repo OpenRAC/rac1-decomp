@@ -206,7 +206,7 @@ void spawn_growing_spark_particle(void *pos, void *vel, int color_start, int col
         part->blend = adds ? PART_ADDS : PART_BLENDS;
         part->unk_01 = 0;
         part->texture = *part_type_textures[PART_TYPE_GROWING_SPARK];
-        part->spin = func_001160D8();
+        part->spin = rand();
         data = (GrowingSparkData *)part->data;
         *(int *)&part->size = 0;
         qcopy(part_pos, pos);
@@ -621,7 +621,7 @@ void spawn_fire_particle(void *pos, void *vel, int color_start, int color_end, i
     part->unk_01 = 0;
     data = (FireData *)part->data;
     *(int *)&part->size = 0;
-    part->spin = func_001160D8();
+    part->spin = rand();
     part->texture = *part_type_textures[PART_TYPE_FIRE];
     random.q = 0;
     random.f[0] = random_float_between(-1.0f, 1.0f);
@@ -1003,7 +1003,7 @@ void *spawn_falling_spark_particle(void *pos, void *vel, int color_start, int co
         }
         part->unk_01 = 0;
         part->size = size;
-        part->spin = func_001160D8();
+        part->spin = rand();
         if (texture == -1) {
             part->texture = *part_type_textures[PART_TYPE_FALLING_SPARK];
         } else {
@@ -1104,7 +1104,7 @@ char *spawn_debris_particle(float size, char *pos, char *vel, int color_start, i
         part->size = size;
         part->blend = PART_BLENDS;
         part->unk_09 = value + 64;
-        part->spin = func_001160D8();
+        part->spin = rand();
         data = (DebrisData *)part->data;
         textures = part_type_textures[PART_TYPE_DEBRIS];
         texture = textures + kind;
@@ -1208,7 +1208,7 @@ void spawn_sinking_dust_particle(void *pos, VecQuad *mat) {
         part->unk_09 = truncate_float_to_s32(4.0f) + 64;
         part->unk_01 = 0;
         part->blend = PART_ADDS;
-        part->spin = func_001160D8();
+        part->spin = rand();
         part->texture = *part_type_textures[PART_TYPE_SINKING_DUST];
         data->alpha = 0.08f;
         part->size = random_float_between(27993.002f, 49980.0f);
@@ -1392,7 +1392,7 @@ char *spawn_spark_particle(void *pos, void *dir, int color, int end_color, int l
         part->size = size;
         part->blend = PART_ADDS;
         part->unk_09 = value;
-        part->spin = func_001160D8();
+        part->spin = rand();
         data = (SparkData *)part->data;
         part->texture = *part_type_textures[PART_TYPE_SPARK];
         part->timer = life;
@@ -1471,7 +1471,7 @@ void spawn_growing_particle(void *pos, void *vel, int color_start, int color_end
         part->blend = PART_BLENDS;
         part->unk_09 = value;
         part->size = size * 0.2f;
-        part->spin = func_001160D8();
+        part->spin = rand();
         part->texture = *part_type_textures[PART_TYPE_GROWING];
         part->timer = life;
         data->max_timer = life;
@@ -1779,7 +1779,7 @@ char *spawn_glow_on_moby_particle(Moby *moby, int color, int life, int joint, fl
             vec_scale_to_length(to_camera, to_camera, 0.4f);
             FastVecAdd(&part->pos, place, to_camera);
         }
-        part->spin = func_001160D8();
+        part->spin = rand();
         part->color = color;
         part->unk_09 = truncate_float_to_s32_r(4.0f) + 112;
         part->blend = PART_ADDS;
@@ -1831,7 +1831,7 @@ char *spawn_fading_particle(char *pos, char *vel, int color, int life, float siz
     if (part != 0) {
         FadingData *data = (FadingData *)part->data;
         qcopy(&part->pos, pos);
-        part->spin = func_001160D8();
+        part->spin = rand();
         part->color = color;
         part->unk_09 = truncate_float_to_s32_r(4.0f) + 64;
         part->blend = PART_ADDS;
@@ -1889,13 +1889,13 @@ void spawn_small_cloud_particle(void *pos, void *matrix, f32 speed) {
             FastVecAdd(&part->pos, &local, pos);
         }
         part->pos.f[2] -= 0.05f;
-        red = func_001160D8() % 96;
+        red = rand() % 96;
         if (!red)
             red = 1;
-        green = func_001160D8() % red % 64;
+        green = rand() % red % 64;
         if (!green)
             green = 1;
-        blue = func_001160D8() % green % 48;
+        blue = rand() % green % 48;
         part->color = (red + 143) | ((green + 143) << 8) | ((blue + 111) << 16);
         part->unk_09 = truncate_float_to_s32(4.0f) + 64;
         part->blend = PART_ADDS;
@@ -2682,7 +2682,7 @@ void *spawn_fire_breath_particle(char *pos, char *vel, unsigned char flags, int 
         turn = random_angle_radians();
         data->turn = turn;
         part->spin = (char)(int)(turn * 256.0f);
-        part->texture = part_type_textures[PART_TYPE_FLAME][func_001160D8() & (FLAME_PICTURES - 1)];
+        part->texture = part_type_textures[PART_TYPE_FLAME][rand() & (FLAME_PICTURES - 1)];
         data->flags = flags;
         data->age = 0;
         data->end_age = 0;
@@ -2691,7 +2691,7 @@ void *spawn_fire_breath_particle(char *pos, char *vel, unsigned char flags, int 
             int max_less;
 
             part->size = random_float_between(7000.0f, 10000.0f);
-            random = func_001160D8();
+            random = rand();
             life = BREATH_LIFE;
             max_less = life * 6 / 7;
             part->timer = life - random % max_less;
@@ -2893,7 +2893,7 @@ void *spawn_light_fire_breath_particle(char *pos, char *vel, unsigned char flags
         turn = random_float_between(0.0f, 1.0f);
         data->turn = turn;
         part->spin = (char)(int)(turn * 256.0f);
-        part->texture = part_type_textures[PART_TYPE_FLAME][func_001160D8() & (FLAME_PICTURES - 1)];
+        part->texture = part_type_textures[PART_TYPE_FLAME][rand() & (FLAME_PICTURES - 1)];
         data->flags = flags;
         data->age = 0;
         data->end_age = 0;
@@ -2902,7 +2902,7 @@ void *spawn_light_fire_breath_particle(char *pos, char *vel, unsigned char flags
             int max_less;
 
             part->size = random_float_between(7000.0f, 10000.0f);
-            random = func_001160D8();
+            random = rand();
             life = BREATH_LIFE;
             max_less = life * 6 / 7;
             part->timer = life - random % max_less;

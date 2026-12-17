@@ -28,8 +28,8 @@ extern long level09_strip_texture_transfer_packet[];
 extern char *texture_vertices MACRO_ADDR;
 extern int g_gs_texture_allocation_cursor MACRO_ADDR;
 
-/* Queues the GS packet for a draw (a == b), or builds the strip between two table entries and queues it. */
 void func_L09_0021E410_r(int a, int b, float t) __asm__("func_L09_0021E410");
+/* Queues the GS packet for a draw (a == b), or builds the strip between two table entries and queues it. */
 void func_L09_0021E410_r(int a, int b, float t) {
     if (a == b) {
         int *q;

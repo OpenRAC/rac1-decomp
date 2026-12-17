@@ -160,7 +160,7 @@ unsigned char *spawn_ripple_particle(void *pos, int surface_z, int color, float 
         part->blend = PART_ADDS;
         part->unk_01 = 1;
         part->texture = *part_type_textures[PART_TYPE_RIPPLE];
-        part->spin = func_001160D8();
+        part->spin = rand();
         part->timer = 4;
         part->size = size * PART_SIZE_ONE;
         angle = random_angle_radians();
@@ -697,9 +697,9 @@ unsigned char *spawn_ground_fire_particle(float *pos, unsigned char kind, unsign
         part->unk_09 = truncate_float_to_s32(0.0f) + 112;
         part->unk_01 = 0;
         part->blend = PART_BLENDS;
-        part->texture = part_type_textures[PART_TYPE_GROUND_FIRE][func_001160D8() & (FIRE_PICTURES - 1)];
+        part->texture = part_type_textures[PART_TYPE_GROUND_FIRE][rand() & (FIRE_PICTURES - 1)];
         part->size = 21000.0f;
-        part->spin = func_001160D8();
+        part->spin = rand();
         data->kind = kind;
         data->burn_life = burn_life;
         data->flames = flames;
@@ -723,7 +723,7 @@ unsigned char *spawn_ground_fire_particle(float *pos, unsigned char kind, unsign
                 pitch = random_float_between(DEG(77), DEG(103));
                 BuildSphericalOffset(data, way, yaw, pitch);
                 part->size = 42000.0f;
-                data->alpha = (func_001160D8() & 31) + 16;
+                data->alpha = (rand() & 31) + 16;
                 part->color = (data->alpha << 24) | 0x808080;
                 part->timer = flame_life;
                 data->state = value;
@@ -800,7 +800,7 @@ void update_ground_fire_particle(Particle *part) {
             } else {
                 part->size -= frame_scale * 0.08f * PART_SIZE_ONE;
             }
-            part->texture = part_type_textures[PART_TYPE_GROUND_FIRE][func_001160D8() & (FIRE_PICTURES - 1)];
+            part->texture = part_type_textures[PART_TYPE_GROUND_FIRE][rand() & (FIRE_PICTURES - 1)];
             if ((((unsigned char *)part - particle_pool) >> 6) & 1) {
                 part->spin++;
             } else {
@@ -1247,7 +1247,7 @@ unsigned char *spawn_splat_particle(void *pos, int color, float size, float size
         } else {
             part->texture = part_type_textures[PART_TYPE_SPLAT][1];
         }
-        part->spin = func_001160D8();
+        part->spin = rand();
         data = (SplatData *)part->data;
         part->size = size * PART_SIZE_ONE;
         part->timer = 4;

@@ -1322,7 +1322,6 @@ typedef struct SkillPoints {
     u8 done[32];
 } SkillPoints;
 
-#define VOICE_ROW(voice) ((VoicePoolRow *)(voice_pool + (voice) * 112))
 
 #define METER_FULL 10000
 #define SKILL_POINT_CHICKEN_TANK 8 /* turn an Extermitank of Rilgar into a chicken */

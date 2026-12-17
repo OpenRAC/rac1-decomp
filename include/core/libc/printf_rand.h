@@ -8,7 +8,7 @@
 extern void *_sbrk_r(void *, int);
 extern int double_is_not_nan(double);
 extern int func_00116078(void *);
-extern int func_001160D8(void);
+extern int rand(void);
 extern int libc_isnan(double);
 extern long reentrant_read(void *, void *, void *, void *);
 extern void srand(s32);

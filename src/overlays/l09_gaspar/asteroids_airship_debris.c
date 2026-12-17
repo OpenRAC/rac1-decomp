@@ -1204,7 +1204,7 @@ char *spawn_breakable_stack_replacement(char *src, int cls) {
         copy_hero_light(moby);
         moby->flags = *(unsigned short *)(src + 52);
         if (cls == 1300) {
-            if (func_001160D8() & 1) {
+            if (rand() & 1) {
                 moby->flags |= 0x8000;
             }
         }

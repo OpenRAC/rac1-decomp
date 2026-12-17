@@ -139,4 +139,7 @@ typedef struct SoundVoices {
     Vec4f occlusion_samples[6]; /* 0xDA0 places around the camera */
 } SoundVoices;
 
+/* The row of voice_pool for voice N: see VoicePoolRow. */
+#define VOICE_ROW(n) ((VoicePoolRow *)((char *)&voice_pool + (n) * sizeof(SoundVoice)))
+
 #endif /* STRUCTS_VOICE_H */

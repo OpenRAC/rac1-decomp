@@ -75,7 +75,6 @@ extern Vec4 g_hero_body_center;
 extern int level_moby_killed[][64];
 extern unsigned char help_stats_base[] NOT_SDA;
 extern char voice_pool[];
-#define VOICE_ROW(number) ((VoicePoolRow *)(voice_pool + (number) * sizeof(SoundVoice)))
 extern unsigned char saved_mission_state[][16];
 extern unsigned char gCheats[] MACRO_ADDR;
 extern unsigned char menu_item_enabled_0 NOT_SDA;
@@ -321,7 +320,7 @@ enum SandMouseAnim {
     SAND_MOUSE_ANIM_FLY = 5
 };
 #define SAND_MOUSE_STAND_ANIMS 3
-#define RANDOM_STAND_ANIM (func_001160D8() % SAND_MOUSE_STAND_ANIMS)
+#define RANDOM_STAND_ANIM (rand() % SAND_MOUSE_STAND_ANIMS)
 
 /* Moby.command of a sand mouse that follows the hero */
 enum SandMouseCommand { SAND_MOUSE_STAYS = 0, SAND_MOUSE_FLIES = 2, SAND_MOUSE_FLIES_3 = 3 };
@@ -2101,11 +2100,11 @@ void sand_mouse_update(Moby *moby) {
                 *(VecQuad *)goal = 0;
                 qcopy(place, &moby->pos);
                 add_random_offset_to_vector_xyz(place, sand_mouse_fade_particle_position_jitter_gp);
-                red = (func_001160D8() + 0x30) & 0x3F;
-                green = (func_001160D8() + 0x20) & 0x3F;
-                blue = func_001160D8() & 0x2F;
+                red = (rand() + 0x30) & 0x3F;
+                green = (rand() + 0x20) & 0x3F;
+                blue = rand() & 0x2F;
                 color = red | (green << 8) | (blue << 16) | (sand_mouse_fade_particle_color_alpha_gp << 24);
-                spin = func_001160D8() % 2;
+                spin = rand() % 2;
                 if (vars->timer & 1) {
                     spin = -spin;
                 }

@@ -445,6 +445,7 @@ struct SpawnPoisonVesselEffectMobyVars {
     f32 unk_1C;
 };
 
+/* Makes a fragment of the poison vessel at A, moving by B, turning at a random speed. */
 char *spawn_poison_vessel_fragment(void *a, void *b, int c, int d) {
     Moby *m = (unsigned char *)CreateMoby(1634);
     if (m != 0) {

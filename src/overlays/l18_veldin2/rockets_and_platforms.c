@@ -324,9 +324,9 @@ typedef struct {
     int flags;
 } L18D;
 
-/* Moby update for a homing projectile created by create_rocket_moby. */
 extern Hero hero __asm__("D_0013F450");
 
+/* Moby update for a homing projectile created by create_rocket_moby. */
 void rocket_moby_update(Moby *moby) {
     L18D *moby_vars = (L18D *)moby->pvars;
     float target_movement_step[4];
@@ -1118,6 +1118,7 @@ struct SetThrusterPackLockGreenListDataFieldsVars {
     s32 unk_30;
 };
 
+/* Opens every green thruster-pack lock in moby group IDX. */
 void set_thruster_pack_lock_green_list_data_fields(int idx) {
     short *p = (short *)veldin2_moby_groups[idx];
     if (p != 0) {
@@ -1678,9 +1679,9 @@ extern int ring_projectile_spark_end_color_b SDATA(ring_projectile_spark_end_col
 extern int ring_projectile_spark_count SDATA(ring_projectile_spark_count);
 extern int ballistic_ring_trail_spark_resource_selector_gp SDATA(ballistic_ring_trail_spark_resource_selector_gp);
 
-/* Moby update for a falling fireball (class 0x270) created by spawn_drek_boss_ring_projectile. */
 extern Hero hero __asm__("D_0013F450");
 
+/* Moby update for a falling fireball (class 0x270) created by spawn_drek_boss_ring_projectile. */
 void drek_boss_ring_projectile_update(Moby *moby) {
     enum { STATE_BALLISTIC_FLIGHT = 0, STATE_GROUND_IMPACT_DELAY = 1, STATE_EXPANDING_RING = 2, STATE_REMOVE = 3 };
     float first_spark_vector[4];

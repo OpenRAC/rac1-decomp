@@ -1096,7 +1096,7 @@ void robosquawker_update(Moby *m) {
                 v->f13C = g_frame_time * 5.5f;
                 va = hit->pos;
                 split_hit_push(&va, &ang, &v->f138, &v->f13C);
-                InitKnockback_v(ang, m, v->x120, (func_001160D8() & 1) + 9, 1, 0);
+                InitKnockback_v(ang, m, v->x120, (rand() & 1) + 9, 1, 0);
                 v->f170 = 11.0f;
                 v->f174 = 18.0f;
                 m->state = 99;
@@ -1111,7 +1111,7 @@ void robosquawker_update(Moby *m) {
             } else {
                 va = hit->pos;
                 split_hit_push(&va, &ang, &v->f138, &v->f13C);
-                InitKnockback_v(ang, m, v->x120, (func_001160D8() & 1) + 9, 1, 0);
+                InitKnockback_v(ang, m, v->x120, (rand() & 1) + 9, 1, 0);
                 v->f170 = 5.0f;
                 v->f174 = 10.0f;
                 m->state = 6;
@@ -1152,7 +1152,7 @@ void robosquawker_update(Moby *m) {
             v->f188 = 2.0f;
             v->f1A4 = v->f204 * g_frame_time;
             v->w1B8 |= 0x30;
-            if (func_001160D8() & 1) {
+            if (rand() & 1) {
                 m->flags |= 0x8000;
             }
             v->pD0 = &robosquawker_move_params;
@@ -1430,8 +1430,8 @@ void robosquawker_update(Moby *m) {
                 if (m->group != 255) {
                     alert_group_e81e0(m->group, 2);
                 }
-                if (m->next_seq != (func_001160D8() & 1) + 9) {
-                    MobyBlendAnimation(m, (func_001160D8() & 1) + 9, 0, scale_ticks(3));
+                if (m->next_seq != (rand() & 1) + 9) {
+                    MobyBlendAnimation(m, (rand() & 1) + 9, 0, scale_ticks(3));
                 }
                 v->f134 = 0.0f;
                 v->f130 = robosquawker_jump_gravity;
@@ -1440,7 +1440,7 @@ void robosquawker_update(Moby *m) {
                                               -robosquawker_jump_gravity);
                 v->w144 = 13;
                 v->b15D = 0;
-                InitKnockback_v(m->rot.z, m, v->x120, (func_001160D8() & 1) + 9, 1, 0);
+                InitKnockback_v(m->rot.z, m, v->x120, (rand() & 1) + 9, 1, 0);
                 v->f170 = 5.0f;
                 v->f174 = 10.0f;
                 update_robosquawker_particle((unsigned char *)m, (char *)v);
@@ -1811,7 +1811,7 @@ void robosquawker_update(Moby *m) {
             if (random_integer_below(29) == 0 && m->visible == 0) {
                 int r;
 
-                r = func_001160D8() % 3;
+                r = rand() % 3;
                 if (m->group != 255) {
                     r = count_active_moby_group_members(m->group, -1);
                 }

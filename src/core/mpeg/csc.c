@@ -3,6 +3,7 @@
 #include "structs/misc.h"
 #include "asm_functions/executable.h"
 #include "core/mpeg/motion_comp.h"
+#include "core/mpeg/mpeg.h"
 
 /*
  * core_text object 0x12A2F0-0x12AC80. Boundaries are retail's linker fill
@@ -18,7 +19,7 @@ extern void dispatch_mpeg_callback();
    both land in one slot here (frame still 0x10 short of retail's 0x70,
    see c1-c4). */
 void do_csc(void *arg0, unsigned int arg1, int arg2) {
-    char *p = (char *)arg0;
+    struct MpegDecoder *p = (struct MpegDecoder *)((char *)arg0);
     int r;
     int event[8];
 
@@ -32,8 +33,8 @@ void do_csc(void *arg0, unsigned int arg1, int arg2) {
         enable_interrupts();
     }
     send_ipu_command(arg0, arg2 | 0x70000000);
-    event[0] = 4;
-    dispatch_mpeg_callback(*(int *)(p + 0x858), event);
+    event[0] = MPEG_CB_BACKGROUND;
+    dispatch_mpeg_callback((int)p->mpeg, event);
     while (((*(volatile unsigned int *)0x1000B000 >> 8) & 1) != 0) {
     }
     while (*(volatile int *)0x10002010 < 0) {
@@ -58,7 +59,7 @@ typedef struct {
 /* libmpeg chunked DMA copy: arm the channel-3 callback with a progress record, start the transfer, wait for all
    chunks. */
 void do_csc2(void *arg0, unsigned int arg1, int arg2) {
-    char *p = (char *)arg0;
+    struct MpegDecoder *p = (struct MpegDecoder *)((char *)arg0);
     int event[8];
     CscRec rec;
     CscRec *rp;
@@ -89,8 +90,8 @@ void do_csc2(void *arg0, unsigned int arg1, int arg2) {
         enable_interrupts();
     }
     *(volatile unsigned int *)0x10002000 = 0x700003FF;
-    event[0] = 4;
-    dispatch_mpeg_callback(*(void **)(p + 0x858), event);
+    event[0] = MPEG_CB_BACKGROUND;
+    dispatch_mpeg_callback(p->mpeg, event);
     while (rec.done < rec.total) {
     }
     if (rec.err != 0) {
@@ -111,17 +112,19 @@ extern void enable_dmac_atomic(int);
 extern void do_csc2(void *, unsigned int, int);
 extern void csc_store_ref_image_dma_handler();
 
+/* Converts the picture ARG1 to RGB with the IPU (CSC) and sends it to the output address, a strip of macroblocks at a
+   time. */
 void _csc_storeRefImage(void *arg0, int *arg1) {
-    char *p = (char *)arg0;
+    struct MpegDecoder *p = (struct MpegDecoder *)((char *)arg0);
     int ev[8];
     int loc[4];
     int n, small, r, addr;
     unsigned int mask;
     void *h;
 
-    ev[0] = 2;
+    ev[0] = MPEG_CB_STOP_DMA;
     n = arg1[3] * arg1[4];
-    dispatch_mpeg_callback_result(*(void **)(p + 0x858), ev);
+    dispatch_mpeg_callback_result(p->mpeg, ev);
     if ((*(volatile unsigned int *)0x10002010 & 0x4000) != 0) {
         *(volatile unsigned int *)0x10002010 = 0x40000000;
     }
@@ -149,9 +152,9 @@ void _csc_storeRefImage(void *arg0, int *arg1) {
         loc[1] = (loc[1] + 0xFFFF0) & mask;
         loc[0] = loc[0] - 0xFFFF;
         if (small) {
-            do_csc(arg0, *(int *)(p + 0xD8), n);
+            do_csc(arg0, p->out_addr, n);
         } else {
-            do_csc2(arg0, *(int *)(p + 0xD8), n);
+            do_csc2(arg0, p->out_addr, n);
         }
         disable_dmac_atomic(4);
         remove_dmac_handler(4, (int)h);
@@ -165,13 +168,13 @@ void _csc_storeRefImage(void *arg0, int *arg1) {
         }
         loc[0] = 0;
         if (small) {
-            do_csc(arg0, *(int *)(p + 0xD8), n);
+            do_csc(arg0, p->out_addr, n);
         } else {
-            do_csc2(arg0, *(int *)(p + 0xD8), n);
+            do_csc2(arg0, p->out_addr, n);
         }
     }
-    ev[0] = 3;
-    dispatch_mpeg_callback_result(*(void **)(p + 0x858), ev);
+    ev[0] = MPEG_CB_RESTART_DMA;
+    dispatch_mpeg_callback_result(p->mpeg, ev);
 }
 
 extern long sysbit_flush(void *, int);
@@ -181,15 +184,15 @@ extern long sysbit_flush(void *, int);
    load-bearing (levers.md lever 3): arg1's +0x8 store has to come before
    its +0xC store, after the other fields in retail's order. */
 void sysbit_init(void *arg0, int arg1, int arg2, int arg3) {
-    char *p = (char *)arg0;
-    *(int *)(p + 0x28) = arg3;
-    *(int *)(p + 0x8) = arg1;
-    *(long *)(p + 0x0) = 0;
-    *(int *)(p + 0x10) = 0;
-    *(long *)(p + 0x18) = 0;
-    *(int *)(p + 0x20) = arg2;
-    *(int *)(p + 0x24) = arg2 + arg3;
-    *(int *)(p + 0xC) = arg1;
+    BitStream *p = arg0;
+    p->len = arg3;
+    p->start0 = (unsigned char *)arg1;
+    p->acc = 0;
+    p->bits = 0;
+    p->total = 0;
+    p->start = (unsigned char *)arg2;
+    p->end = (unsigned char *)(arg2 + arg3);
+    p->cur = (unsigned char *)arg1;
     sysbit_flush(arg0, 0);
 }
 
@@ -200,18 +203,6 @@ int sysbit_show(void *arg0, int n) {
     unsigned long acc = *(unsigned long *)arg0;
     return (int)(acc >> (64 - n));
 }
-
-/* The bitstream reader's state (sysbit_init sets it up). */
-typedef struct {
-    unsigned long acc; /* 0x00: the next bits, top-aligned */
-    unsigned char *start0; /* 0x08 */
-    unsigned char *cur; /* 0x0C: next byte to load */
-    unsigned int bits; /* 0x10: valid bits in acc */
-    long total; /* 0x18: bits consumed so far */
-    unsigned char *start; /* 0x20: the ring buffer */
-    unsigned char *end; /* 0x24 */
-    int len; /* 0x28 */
-} BitStream;
 
 /* Consume n bits, then refill the accumulator a byte at a time from the
    ring buffer until more than 56 bits are buffered; returns the new
@@ -265,10 +256,11 @@ void sysbit_jump(void *arg0, int n) {
     sysbit_flush(p, 0);
 }
 
-unsigned int sysbit_ptr(char *arg0, int arg1) {
-    unsigned int v = *(int *)(arg0 + 0x8) + (arg1 >> 3);
-    if (v >= *(unsigned int *)(arg0 + 0x24)) {
-        v -= *(int *)(arg0 + 0x28);
+/* The address of bit ARG1 of the stream, wrapped around the ring buffer. */
+unsigned int sysbit_ptr(BitStream *arg0, int arg1) {
+    unsigned int v = (unsigned int)arg0->start0 + (arg1 >> 3);
+    if (v >= (unsigned int)arg0->end) {
+        v -= arg0->len;
     }
     return v;
 }

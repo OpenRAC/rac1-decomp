@@ -55,6 +55,7 @@ extern char gs_store_image_readback_timeout_msg[];
 extern char gs_store_image_vif1_short_msg[];
 extern u128_si gs_store_image_vif1_restore_qword;
 
+/* sceGsExecStoreImage: reads the image of SP from the GS into DSTADDR, through VIF1 and the FIFO. */
 int sceGsExecStoreImage(SiStoreImage *sp, u128_si *dstaddr) {
     unsigned int cnt = 0;
     int nfull = 0, nrem = 0, nbyte = 0, nrest = 0;

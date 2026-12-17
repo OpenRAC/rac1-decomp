@@ -15,7 +15,7 @@ void start_level(int level) {
         a = disc_table_g.normal[level].a;
     }
     decode_mode = 2;
-    voice_pool[0x6B] |= 8;
+    ((SoundVoices *)voice_pool)->reverb_commands |= REVERB_OFF;
     flush_cache(0);
     sound_StopAllSounds();
     music_Stop();
@@ -45,5 +45,5 @@ void start_level(int level) {
     decode_mode = 0;
     FadeToBlack(4);
     g_game_mode = 0;
-    voice_pool[0x6B] |= 0x10;
+    ((SoundVoices *)voice_pool)->reverb_commands |= REVERB_ON;
 }

@@ -1,0 +1,14 @@
+#ifndef CORE_GS_GPARAM_H
+#define CORE_GS_GPARAM_H
+
+/* libgraph's GS settings (sceGsGetGParam). */
+typedef struct {
+    short interlace; /* 0x00 */
+    short omode; /* 0x02: video mode: 2 NTSC, 3 PAL, ... */
+    short ffmode; /* 0x04: 1: frame mode, 0: field mode */
+    short version; /* 0x06: the GS revision */
+    volatile int (*vsync_callback)(int); /* 0x08 */
+    int vsync_handler_id; /* 0x0C */
+} GsGParam;
+
+#endif /* CORE_GS_GPARAM_H */

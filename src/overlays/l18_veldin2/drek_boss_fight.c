@@ -2297,10 +2297,10 @@ extern f32 D_L18_00162400_2F7F00 SDATA(D_L18_00162400);
 extern f32 D_L18_00162404_2F7F00 SDATA(D_L18_00162404);
 
 
+void func_L18_002F7F00_r(Moby *moby) __asm__("func_L18_002F7F00");
 /* Steers the boss around its node on the far side from the hero (at most 10 degrees per step), faster the closer
  * the hero is, and eases it to the node's height.
  * Adapted from Lombyte's project (GPL-3.0) for PAL: overlays/l18/gameplay/vendor/002efb88.c, FUN_L18_002f6aa0. */
-void func_L18_002F7F00_r(Moby *moby) __asm__("func_L18_002F7F00");
 void func_L18_002F7F00_r(Moby *moby) {
     BossCircleVars *v = (BossCircleVars *)moby->pvars;
     Vec4 goal;

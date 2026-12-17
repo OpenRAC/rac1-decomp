@@ -1672,7 +1672,7 @@ void robot_dog_573_update(Moby *moby) {
             data->f1AC = data->f1A4 * a;
             data->b58 = 8;
             data->b5A = 7;
-            if (func_001160D8() & 1) {
+            if (rand() & 1) {
                 moby->flags |= 0x8000;
             }
             data->pD0 = &kerwan_moby573_spawn_d0_record;

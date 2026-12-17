@@ -1,4 +1,5 @@
 #include "common.h"
+#include "core/gs/gparam.h"
 #include "callees.h"
 #include "structs/misc.h"
 #include "asm_functions/executable.h"
@@ -31,22 +32,22 @@ extern void scePrintf();
  * whatever the spelling, where retail (and 2.9-ee) has a1 first.
  */
 int sceGsSyncVCallback(void *arg0) {
-    char *g = (char *)sceGsGetGParam();
-    int lvl = 2;
-    int prev = *(int *)(g + 8);
+    GsGParam *g = sceGsGetGParam();
+    int lvl = 2; /* INTC_VBLANK_S */
+    int prev = (int)g->vsync_callback;
 
     if (arg0 == 0) {
         disable_intc_atomic(lvl);
-        remove_intc_handler(lvl, *(int *)(g + 0xC));
-        *(int *)(g + 0xC) = 0;
-        *(int *)(g + 8) = 0;
+        remove_intc_handler(lvl, g->vsync_handler_id);
+        g->vsync_handler_id = 0;
+        g->vsync_callback = 0;
     } else {
         if (prev != 0) {
             disable_intc_atomic(lvl);
-            remove_intc_handler(lvl, *(int *)(g + 0xC));
+            remove_intc_handler(lvl, g->vsync_handler_id);
         }
-        *(int *)(g + 8) = (int)arg0;
-        *(int *)(g + 0xC) = add_intc_handler(lvl, arg0, -1);
+        g->vsync_callback = arg0;
+        g->vsync_handler_id = add_intc_handler(lvl, arg0, -1);
         enable_intc_atomic(lvl);
     }
     return prev;
@@ -81,6 +82,7 @@ void dma_wait_channel(void *arg0) {
 
 LINKER_REMNANT("asm/remnants/core_text", func_00123278);
 
+/* A scratchpad address (0x7xxxxxxx) as DMA wants it: with the SPR bit set. */
 int dma_scratchpad_address(int arg0) {
     if ((unsigned int)arg0 >> 28 == 7) {
         arg0 &= 0x0FFFFFFF;
@@ -138,6 +140,7 @@ int sce_dma_get_chan(unsigned int arg0) {
 extern int DmaChannelsUsed[];
 extern int sceDmaPutEnv(void *);
 
+/* sceDmaReset: stops and clears all DMA channels; ARG0 turns DMA on again. Returns the old enable state. */
 int sceDmaReset(int arg0) {
     char buf[20];
     int flag;

@@ -16,6 +16,7 @@ extern long frm_clock_time MACRO_ADDR;
 extern long frm_vsync_cnt MACRO_ADDR;
 extern long frm_vsync_time MACRO_ADDR;
 
+/* VSync interrupt: counts frames and keeps the time of this one. */
 int vsync_callback(void) {
     frm_vsync_cnt++;
     frm_vsync_time = frm_clock_time + (unsigned int)EE_TIMER1_COUNT;
