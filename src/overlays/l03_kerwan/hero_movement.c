@@ -34,6 +34,7 @@
 #include "overlays/shared/effect_particle_updates.h"
 #include "overlays/shared/moby_frame_packet.h"
 #include "overlays/shared/bolts_and_wrench.h"
+#include "enums/moby_class.h"
 extern int g_controller_state_no_direction;
 
 typedef u32 u128_05E28 __attribute__((mode(TI), aligned(16)));
@@ -541,7 +542,7 @@ void HeroL03_UpdateStatePhysics(void) {
                     Moby *m;
 
                     m = g_hero.items[3].moby;
-                    if (m != 0 && m->oclass == 609) {
+                    if (m != 0 && m->oclass == MOBY_CLASS_HYDRO_PACK) {
                         int i;
 
                         for (i = 0; i < 4; i++) {
@@ -2047,9 +2048,9 @@ void HeroL03_UpdateStatePhysics(void) {
                 } else {
                     g_hero.target_speed = kerwan_hero_speed_bands.f18 * g_frame_time;
                 }
-                if (g_hero.vehicle_mode == 3) {
+                if (g_hero.vehicle_mode == HERO_AS_HOLOGUISE) {
                     g_hero.target_speed = g_frame_time * 1.5f;
-                } else if (g_hero.vehicle_mode == 1) {
+                } else if (g_hero.vehicle_mode == HERO_AS_CLANK) {
                     g_hero.target_speed = g_frame_time * 0.9f;
                 }
             } else {
@@ -2058,9 +2059,9 @@ void HeroL03_UpdateStatePhysics(void) {
                 g_hero.target_speed = 0.0f;
             }
             k = 1.0f;
-            if (g_hero.vehicle_mode == 3) {
+            if (g_hero.vehicle_mode == HERO_AS_HOLOGUISE) {
                 turn_to(0, g_frame_scale_sq * 0.03f, g_frame_scale_sq * 0.3f, g_frame_time * 5.5850534f);
-            } else if (g_hero.vehicle_mode == 1) {
+            } else if (g_hero.vehicle_mode == HERO_AS_CLANK) {
                 turn_to(0, g_frame_scale_sq * 0.03f, g_frame_scale_sq * 0.3f, g_frame_time * 7.8539815f);
             } else if (g_hero.vehicle_mode == 0) {
                 if (g_hero.state.step == 1) {

@@ -3298,7 +3298,7 @@ void CallableLiftUpdate(Moby *moby) {
                 ((Moby *)level_mobys_q)[d->f6C].flags |= 1;
                 ((Moby *)level_mobys_q)[d->f6C].flags |= 2;
                 ((Moby *)level_mobys_q)[d->f6C].collision = 0;
-            } else if (g_hero.vehicle_mode == 1) {
+            } else if (g_hero.vehicle_mode == HERO_AS_CLANK) {
                 set_moby_and_links_to_states_8_and_9(level_mobys_q + (d->f60 << 8));
             }
             set_moby_and_links_to_states_8_and_9(level_mobys_q + (d->f64 << 8));
@@ -3325,7 +3325,7 @@ void CallableLiftUpdate(Moby *moby) {
         case 4:
             if (fast_dec_timer(&d->f90) != 0 && is_point_inside_clip_volume(&g_hero.motion.pos, d->f70) != 0) {
                 int ok;
-                if (g_hero.vehicle_mode == 1) {
+                if (g_hero.vehicle_mode == HERO_AS_CLANK) {
                     ok = try_set_help_message(9, TEXT_ASK_RETURN_TO_RATCHET) != 0;
                 } else if (gHaveHeliPack[4] == 0) {
                     ok = try_set_help_message(9, TEXT_ASK_SEND_CLANK_OUTSIDE) != 0;
@@ -3337,7 +3337,7 @@ void CallableLiftUpdate(Moby *moby) {
                 if ((*(int *)pad0_pressed & PAD_TRIANGLE) && g_hero.state.current != 100 && ok) {
                     g_hero.jump_lock_timer = scale_ticks(60);
                     d->f90 = scale_ticks(120);
-                    if (g_hero.vehicle_mode == 1) {
+                    if (g_hero.vehicle_mode == HERO_AS_CLANK) {
                         FadeToBlack(scale_ticks(16));
                         set_moby_and_links_to_states_2_and_3(level_mobys_q + (d->f64 << 8));
                         set_moby_and_links_to_states_2_and_3(level_mobys_q + (d->f68 << 8));

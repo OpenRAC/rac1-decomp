@@ -3,6 +3,8 @@
 # its "moby-class-record" evidence, which joins each level's class dispatch table with the class
 # names of Wrench's moby_classes unpack (github.com/chaoticgd/wrench). Classes without an update
 # function in any level have no name here and show their number.
+# The worn boots, the packs and the gadgets (173, 195, 407, 601, 608, 609, 614, 619) are from the game itself: the
+# class field of each item's row in item_defs.
 0	ratchet
 8	blarg_heavy_interceptor
 11	vendor
@@ -60,6 +62,7 @@
 168	blaster
 170	forcefield_tower
 172	visibomb_missile
+173	magneboots
 175	taunter
 176	pyrocitor
 177	tesla_claw
@@ -71,6 +74,7 @@
 188	trespasser
 190	mine_glove
 192	bomb_glove
+195	grindboots
 196	door
 197	door
 203	decoy
@@ -154,6 +158,7 @@
 400	qwarks_starfighter_part
 404	forcefield
 405	forcefield
+407	persuader
 408	sentrybot_alarm
 409	rocket
 419	giant_clank
@@ -222,12 +227,17 @@
 585	metal_detector
 586	thruster_pack_lock_red
 587	floating_platform
+601	plain_pack
 604	sandmouse_house
 607	helipack
+608	thruster_pack
+609	hydro_pack
 612	constructorbot
 613	water_current
+614	map_o_matic
 615	tresspasser_pad
 618	armor_magnetizer
+619	pda
 623	extermibot
 625	extermitank
 627	mine

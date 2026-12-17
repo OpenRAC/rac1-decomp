@@ -94,7 +94,8 @@ void drek_final_boss_robot_update(Moby *moby) {
             }
             break;
         case 1:
-            if (is_point_inside_clip_volume(g_hero.motion.pos.f, d->f274) != 0 && g_hero.vehicle_mode == 2) {
+            if (is_point_inside_clip_volume(g_hero.motion.pos.f, d->f274) != 0 &&
+                g_hero.vehicle_mode == HERO_AS_GIANT_CLANK) {
                 moby->state = 7;
                 moby->flags |= 0x41;
                 start_scene(0);

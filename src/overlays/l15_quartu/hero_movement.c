@@ -61,7 +61,7 @@ void Hero_UpdateAimFlags(void) {
             g->on_magnet_ground = 1;
             if (g->vehicle_mode == 0) {
                 struct Moby *m = (struct Moby *)(*(char **)&g->items[1].moby);
-                if (m != 0 && m->oclass == 173) {
+                if (m != 0 && m->oclass == MOBY_CLASS_MAGNEBOOTS) {
                     g->unk308 = 1;
                 }
             }
@@ -229,7 +229,7 @@ s32 process_hero_incoming_hit(s32 arg) {
     if (tbl->p34 != m) {
         return 0;
     }
-    if (g_hero.vehicle_mode == 2) {
+    if (g_hero.vehicle_mode == HERO_AS_GIANT_CLANK) {
         if (!(tbl->i24 & 2)) {
             return 0;
         }
@@ -239,7 +239,7 @@ s32 process_hero_incoming_hit(s32 arg) {
     level_hero_hit_counts[g_current_level_index]++;
     g_hero.damage_source_moby = (struct Moby *)tbl->p20;
     hero_hit_count++;
-    if (g_hero.vehicle_mode == 2) {
+    if (g_hero.vehicle_mode == HERO_AS_GIANT_CLANK) {
         g_hero.vehicle_hp -= truncate_float_to_s32(tbl->f2C);
         if (g_hero.vehicle_hp < 0) {
             g_hero.vehicle_hp = 0;
@@ -753,7 +753,7 @@ void Hero_UpdateStatePhysicsL15(void) {
                     Moby *m;
 
                     m = g_hero.items[3].moby;
-                    if (m != 0 && m->oclass == 609) {
+                    if (m != 0 && m->oclass == MOBY_CLASS_HYDRO_PACK) {
                         int i;
 
                         for (i = 0; i < 4; i++) {
@@ -2191,9 +2191,9 @@ void Hero_UpdateStatePhysicsL15(void) {
                 } else {
                     g_hero.target_speed = quartu_hero_speed_bands.f18 * g_frame_time;
                 }
-                if (g_hero.vehicle_mode == 3) {
+                if (g_hero.vehicle_mode == HERO_AS_HOLOGUISE) {
                     g_hero.target_speed = g_frame_time * 1.5f;
-                } else if (g_hero.vehicle_mode == 1) {
+                } else if (g_hero.vehicle_mode == HERO_AS_CLANK) {
                     g_hero.target_speed = g_frame_time * 0.9f;
                 }
             } else {
@@ -2202,9 +2202,9 @@ void Hero_UpdateStatePhysicsL15(void) {
                 g_hero.target_speed = 0.0f;
             }
             k = 1.0f;
-            if (g_hero.vehicle_mode == 3) {
+            if (g_hero.vehicle_mode == HERO_AS_HOLOGUISE) {
                 turn_to(0, g_frame_scale_sq * 0.03f, g_frame_scale_sq * 0.3f, g_frame_time * 5.5850534f);
-            } else if (g_hero.vehicle_mode == 1) {
+            } else if (g_hero.vehicle_mode == HERO_AS_CLANK) {
                 turn_to(0, g_frame_scale_sq * 0.03f, g_frame_scale_sq * 0.3f, g_frame_time * 7.8539815f);
             } else if (g_hero.vehicle_mode == 0) {
                 if (g_hero.state.step == 1) {

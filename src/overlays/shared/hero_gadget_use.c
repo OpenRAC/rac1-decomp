@@ -871,7 +871,7 @@ int process_hero_primary_item_input(void) {
             }
             allocate_hero_voice_for_entry(24, 0);
             g_hero_h2523C8.vehicle_toggle_timer = 18;
-            g_hero_h2523C8.unk22DC = 1;
+            g_hero_h2523C8.scale_sequence_step = 1;
             break;
         case ITEM_PDA:
             if (g_hero_h2523C8.state.control_mode < 3U || g_hero_h2523C8.state.control_mode == HERO_MODE_JUMP ||

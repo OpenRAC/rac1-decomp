@@ -1347,7 +1347,7 @@ void giant_clank_pad_update(char *m) {
                 return;
             if (quartu_help_message_selector != 4)
                 return;
-            if (g_hero_r.vehicle_mode == 2 && (gm = g_current_level_index) == 15) {
+            if (g_hero_r.vehicle_mode == HERO_AS_GIANT_CLANK && (gm = g_current_level_index) == 15) {
                 other = quartu_moby_array_m;
                 other += data->target_idx;
                 other->flags = other->flags | 1;

@@ -111,7 +111,7 @@ void ultramech_scientist_update(char *moby) {
     }
     {
         struct Hero *player = &g_hero;
-        if (player->vehicle_mode != 2) {
+        if (player->vehicle_mode != HERO_AS_GIANT_CLANK) {
             int mobys = quartu_moby_array;
             *(int *)((data->scientist_slot << 8) + mobys + 0x94) = 0;
             *(unsigned short *)((data->scientist_slot << 8) + mobys + 0x34) |= 0x41;
@@ -232,7 +232,7 @@ void ultramech_scientist_update(char *moby) {
             break;
         case ULTRAMECH_SCIENTIST_WAIT_FOR_PRE_SCENE_CONDITIONS: {
             struct Hero *player = &g_hero;
-            if (player->vehicle_mode != 2) {
+            if (player->vehicle_mode != HERO_AS_GIANT_CLANK) {
                 break;
             }
         }
@@ -506,8 +506,8 @@ void Moby1469Update(Moby *m) {
                 help_request(HELP_SENTRY_BOT_ALARM, 137);
                 quartu_pending_help_flag = 0;
             }
-            if (is_point_inside_clip_volume(&g_hero.motion.pos, t->vol54) != 0 && g_hero.vehicle_mode == 3 &&
-                g_hero.glow_pulse_level == 0 && quartu_alarm_on == 0 &&
+            if (is_point_inside_clip_volume(&g_hero.motion.pos, t->vol54) != 0 &&
+                g_hero.vehicle_mode == HERO_AS_HOLOGUISE && g_hero.glow_pulse_level == 0 && quartu_alarm_on == 0 &&
                 *(unsigned short *)(help_stats_base + 0x78D) == 0) {
                 help_request(HELP_DESTROY_SENTRY_BOTS, 136);
             }
@@ -543,11 +543,12 @@ void Moby1469Update(Moby *m) {
                     t->hold3C = 0;
                 }
             }
-            if (g_hero.moby->seq == 12 && g_hero.vehicle_mode == 2) {
+            if (g_hero.moby->seq == 12 && g_hero.vehicle_mode == HERO_AS_GIANT_CLANK) {
                 ((Items *)gSpecialItems)->f6F = 1;
             }
-            if (is_point_inside_clip_volume(&g_hero.motion.pos, t->vol1C) != 0 && g_hero.vehicle_mode == 2 &&
-                ((Items *)gSpecialItems)->f6F == 0 && ((Help_2EE7E8 *)quartu_help_message_state)->busy == 0 &&
+            if (is_point_inside_clip_volume(&g_hero.motion.pos, t->vol1C) != 0 &&
+                g_hero.vehicle_mode == HERO_AS_GIANT_CLANK && ((Items *)gSpecialItems)->f6F == 0 &&
+                ((Help_2EE7E8 *)quartu_help_message_state)->busy == 0 &&
                 ((Help_2EE7E8 *)quartu_help_message_state)->cur == -1 && *(int *)(help_stats_base + 0x751) >= 0) {
                 help_request(HELP_GIANT_CLANK_BLAST, 128);
             }

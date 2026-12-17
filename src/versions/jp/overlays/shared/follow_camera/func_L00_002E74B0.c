@@ -32,7 +32,7 @@ void follow_camera_apply_overrides(Camera *o) {
         flag = 1;
         {
             FollowCameraTarget *q5 = &((FollowCameraState *)o->state_buf)->target;
-            if (hero74.vehicle_mode == 1) {
+            if (hero74.vehicle_mode == HERO_AS_CLANK) {
                 q5->look_height = 0.25f;
                 follow_camera_set_height(1.5f, 0.003f);
             } else {
@@ -43,7 +43,7 @@ void follow_camera_apply_overrides(Camera *o) {
     }
     if (hero74.state.control_mode == 16)
         ((FollowCameraState *)o->state_buf)->target.look_height = 0.25f;
-    if (hero74.vehicle_mode == 1) {
+    if (hero74.vehicle_mode == HERO_AS_CLANK) {
         if (s->volume == 0) {
             q = &((FollowCameraState *)o->state_buf)->target;
             follow_camera_set_distance(3.0f, 0.003f, 1);
@@ -54,7 +54,7 @@ void follow_camera_apply_overrides(Camera *o) {
         }
         ((FollowCameraState *)o->state_buf)->collision.step_growth = 0.6f;
     }
-    if (hero74.vehicle_mode == 2) {
+    if (hero74.vehicle_mode == HERO_AS_GIANT_CLANK) {
         if (s->mode < 2) {
             follow_camera_set_offset_scale(0, g68, 0.005f);
             follow_camera_set_distance(g6C, 0.003f, 1);

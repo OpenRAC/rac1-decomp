@@ -484,7 +484,7 @@ void hero_relocation_trigger_update(char *m) {
         request_music_track(2, 4);
     } else {
         struct Hero *h = &g_hero;
-        if (h->vehicle_mode == 1) {
+        if (h->vehicle_mode == HERO_AS_CLANK) {
             exit_hero_vehicle_mode();
             {
                 set_race_camera(l10_cuboids + (((struct RelocationTriggerVars *)d)->unk_04 << 7) + 0x30,

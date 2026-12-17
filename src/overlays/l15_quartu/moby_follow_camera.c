@@ -19,7 +19,8 @@ int dispatch_moby_follow_camera_update(char *moby) {
     CameraDef *entry = (CameraDef *)moby_slot_entry_table + ((Camera *)moby)->def_index;
     char *other = quartu_camera_moby;
     LookCameraInfo *sub = (LookCameraInfo *)entry->info;
-    if (((Camera *)other)->id == CAMERA_ID_BEHIND_HERO && sub->frames >= 0 && g_hero.vehicle_mode == 2) {
+    if (((Camera *)other)->id == CAMERA_ID_BEHIND_HERO && sub->frames >= 0 &&
+        g_hero.vehicle_mode == HERO_AS_GIANT_CLANK) {
         update_moby_follow_camera(moby);
     }
     return -1;

@@ -79,7 +79,7 @@ int probe_hero_ledge_edge(Vec4 *pos, f32 *dir) {
     up = 1.5f;
     reach = 1.15f;
     min_height = 1.8f;
-    if (g_hero_r.vehicle_mode == 1) {
+    if (g_hero_r.vehicle_mode == HERO_AS_CLANK) {
         min_height = 0.7f;
         drop = -0.4f;
         fwd = 0.25f;
@@ -581,10 +581,10 @@ void update_hero_condition_animation(void) {
     float spd = 1.0f;
     float t;
     int x;
-    if (p->unk2274 != 0) {
+    if (p->look_target != 0) {
         char *c;
         flag = 1;
-        c = GetFlaggedPvarWord(*(void **)&p->unk2274);
+        c = GetFlaggedPvarWord(*(void **)&p->look_target);
         id = 121;
         if (c != 0) {
             if (*(unsigned char *)(c + 0x3C) != 0) {
@@ -951,7 +951,7 @@ void start_equipped_item_animation(void) {
     v20 = scale_ticks(10);
     if (item_defs_r[t].hands == 0)
         v20 = scale_ticks(11);
-    if (((u8 *)P->state.control_mode) == 0 && P->unk22C8 == 0) {
+    if (((u8 *)P->state.control_mode) == 0 && P->item_near_wall == 0) {
         P->item_hold_anim = v19;
         set_hero_animation(v19, 0, (f32)v20);
         return;
@@ -1924,7 +1924,7 @@ void hero_switch_item(int i) {
                 if (g->vehicle_toggle_timer == 0) {
                     allocate_hero_voice_for_entry(24, 0);
                     g->vehicle_toggle_timer = 18;
-                    g->unk22DC = 1;
+                    g->scale_sequence_step = 1;
                 }
                 changed = 1;
                 g->selected_item[i] = *s;
@@ -1989,7 +1989,7 @@ void hero_switch_item(int i) {
         Hero *g = (Hero *)VIA_BASE(g_hero);
         ITEM_SLOT(g, i).ready_frames = 3;
         clear_hero_idle_rotation_targets();
-        g->unk1010 = random_int_between(scale_ticks(50), scale_ticks(90));
+        g->idle_look_timer = random_int_between(scale_ticks(50), scale_ticks(90));
         set_hero_item_switch_timer_for_item(((Hero *)VIA_BASE(g_hero))->selected_item[i]);
         set_hero_condition_animation_timer_for_item(((Hero *)VIA_BASE(g_hero))->selected_item[i]);
         if (g->item_anim_active != 0) {
@@ -2120,8 +2120,8 @@ extern void cancel_hero_item_animation(void);
 
 extern void update_hero_collision_capsule_dimensions();
 
-/* Puts the hero in vehicle obj. mode is 1 or 2, the kind of vehicle, and id the hero state to start in. The vehicle
-   takes the place of the hero's moby. */
+/* Makes the player somebody else than Ratchet: mode is HERO_AS_*, obj the moby to play as, and id the state to start
+   in. obj takes the place of Ratchet's moby. */
 void enter_hero_vehicle_mode(int mode, int id, char *obj) {
     struct Hero *p;
     char *o;
@@ -2162,7 +2162,7 @@ void enter_hero_vehicle_mode(int mode, int id, char *obj) {
     HeroEnterMoveState(id, 1);
 }
 
-/* Takes the hero out of the vehicle: gives the old health and the hero's own moby back, and lets them stand. */
+/* Makes the player Ratchet again: gives the old health and Ratchet's own moby back, and lets them stand. */
 void exit_hero_vehicle_mode(void) {
     Hero *g = (Hero *)VIA_BASE(g_hero);
     Hero *g2;
@@ -2170,24 +2170,24 @@ void exit_hero_vehicle_mode(void) {
     Moby *q;
     Moby *r;
     short s;
-    if (g->vehicle_mode == 1) {
+    if (g->vehicle_mode == HERO_AS_CLANK) {
         int a = g->health.hp;
         s = g->health.saved_hp;
         g->health.vehicle_mode_hp = a;
         g->health.hp = s;
-        p = g->unk1620;
+        p = g->clank_pack_moby;
         if (p) {
             DeleteMoby(p);
-            *(int *)&g->unk1620 = 0;
+            *(int *)&g->clank_pack_moby = 0;
         }
-        p = g->unk1624;
+        p = g->antenna_moby;
         if (p) {
             DeleteMoby(p);
-            *(int *)&g->unk1624 = 0;
+            *(int *)&g->antenna_moby = 0;
         }
     }
     g2 = (Hero *)VIA_BASE(g_hero);
-    if (g2->vehicle_mode == 2) {
+    if (g2->vehicle_mode == HERO_AS_GIANT_CLANK) {
         if (g2->vehicle_anim_param != -1) {
             set_animation_parameter(g2->vehicle_anim_param, 0);
             g2->vehicle_anim_param = -1;
@@ -2281,7 +2281,7 @@ s32 hero_check_damage(s32 arg) {
     if ((u8 *)tbl->target != m) {
         return 0;
     }
-    if (g_hero_r4.vehicle_mode == 2) {
+    if (g_hero_r4.vehicle_mode == HERO_AS_GIANT_CLANK) {
         if (!(tbl->flags & 2)) {
             return 0;
         }
@@ -2295,7 +2295,7 @@ s32 hero_check_damage(s32 arg) {
         g_hero_r4.unk5BE = 1;
         return 0;
     }
-    if (g_hero_r4.vehicle_mode == 2) {
+    if (g_hero_r4.vehicle_mode == HERO_AS_GIANT_CLANK) {
         g_hero_r4.vehicle_hp -= truncate_float_to_s32(tbl->damage);
         if (g_hero_r4.vehicle_hp < 0) {
             g_hero_r4.vehicle_hp = 0;
@@ -2883,10 +2883,10 @@ void clip_hero_velocity_against_probed_surfaces(int arg) {
         if ((unsigned)(g->state.control_mode - HERO_MODE_SWIM) < 2) {
             primary_probe_height_offset = 0.0f;
             k = 0.7f;
-        } else if (g->vehicle_mode == 1) {
+        } else if (g->vehicle_mode == HERO_AS_CLANK) {
             primary_probe_height_offset = 0.35f;
             k = 0.27f;
-        } else if (g->vehicle_mode == 2) {
+        } else if (g->vehicle_mode == HERO_AS_GIANT_CLANK) {
             primary_probe_height_offset = 1.5f;
             k = 5.0f;
         }

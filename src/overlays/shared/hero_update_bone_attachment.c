@@ -68,7 +68,7 @@ void update_hero_and_vehicle_mode_effects(void) {
     apply_hero_and_item_scale_sequence();
     reveal_map_around_position(&((struct Hero *)b0)->motion.pos);
 
-    if (((struct Hero *)b0)->vehicle_mode == 2) {
+    if (((struct Hero *)b0)->vehicle_mode == HERO_AS_GIANT_CLANK) {
         if (gCheats[3] != 0)
             quartu_hero_bones_28_scale = (*(float *)&sound_volume_10) * 1.4f;
         update_hero_glow_and_extra_manipulators();
@@ -206,7 +206,7 @@ void restore_saved_hero_moby_and_clear_vehicle_mode(void) {
     int p;
     void *q;
     char *m;
-    if (base->vehicle_mode == 2) {
+    if (base->vehicle_mode == HERO_AS_GIANT_CLANK) {
         int v = base->vehicle_anim_param;
         if (v != -1) {
             set_animation_parameter(v, 0);
@@ -618,7 +618,7 @@ void update_hero_timers_and_auxiliary_state(void) {
     }
     if (g_hero_r2.vehicle_toggle_timer != 0 && FastDecTimer(&g_hero_r2.vehicle_toggle_timer) != 0 &&
         g_hero_r2.health.hp != 0 && (*(s32 *)&quartu_game_mode_r) == 0) {
-        if (g_hero_r2.vehicle_mode == 3) {
+        if (g_hero_r2.vehicle_mode == HERO_AS_HOLOGUISE) {
             restore_saved_hero_moby_and_clear_vehicle_mode();
             if (pad_pressed_within(PAD_SQUARE, scale_ticks(18), 0)) {
                 g_hero_r2.force_slot0_item8 = 1;
@@ -638,7 +638,7 @@ void update_hero_timers_and_auxiliary_state(void) {
             }
         }
     }
-    if (g_hero_r2.vehicle_mode == 2) {
+    if (g_hero_r2.vehicle_mode == HERO_AS_GIANT_CLANK) {
         FastDecTimer(&g_hero_r2.vehicle_triangle_cooldown);
     }
     for (i = 0; i < 5; i++) {
@@ -668,7 +668,7 @@ void update_hero_timers_and_auxiliary_state(void) {
     g_hero_r2.still_frames = 0;
 skip:
     update_hero_planar_distance_spring_motion();
-    if (g_hero_r2.vehicle_mode == 2) {
+    if (g_hero_r2.vehicle_mode == HERO_AS_GIANT_CLANK) {
         transform_hero_local_offset_to_world(&g_hero_r2.motion.body_center, 0.0f, 0.0f, 4.0f);
         g_hero_r2.reach_distance = 15.0f;
         g_hero_r2.reach_height = 3.0f;

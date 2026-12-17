@@ -108,6 +108,9 @@ src/overlays/shared/hero_animation_slots.c	update_hero_item_mobys	kept	no field 
 src/overlays/shared/hero_animation_slots.c	update_hero_item_mobys	kept	the same
 src/overlays/shared/hero_animation_slots.c	update_hero_item_slot_blends	kept	seq, then prev_seq
 src/overlays/shared/hero_animation_slots.c	update_hero_offset_rail_candidate	kept	the rail point of the hero (+0x5E0); pad2 goes from it
+src/overlays/shared/hero_idle_and_animation.c	emit_hero_timed_effects	kept	the other fields go from it, base is the hero
+src/overlays/shared/hero_idle_and_animation.c	update_hero_idle_random_rotation_targets	kept	idle_joint_rot[1].f[2]
+src/overlays/shared/hero_idle_and_animation.c	update_hero_idle_random_rotation_targets	kept	idle_joint_rot[2].f[2]
 src/overlays/shared/level_runtime_and_menus.c	-	marked	a second view of map_menu_state. One view with casts matches, but reads worse
 src/overlays/shared/moby_drops_and_death.c	-	kept	short and MACRO_ADDR select how each function addresses this global
 src/overlays/shared/npc_dialog_and_pad_history.c	get_dialogue_entry	kept	the callers pass one argument, the definition takes two

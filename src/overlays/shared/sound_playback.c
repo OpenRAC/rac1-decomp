@@ -212,7 +212,7 @@ void update_moby_proximity_interaction(unsigned char *m) {
         if (d->near_entry != 0) {
             int r = try_set_help_message(2, TEXT_ASK_ENTER_SHIP) != 0;
             if ((*(int *)pad0_pressed & PAD_TRIANGLE) && r) {
-                if (g_current_level_index_m == LEVEL_ORXON && g_hero.vehicle_mode == 1) {
+                if (g_current_level_index_m == LEVEL_ORXON && g_hero.vehicle_mode == HERO_AS_CLANK) {
                     ((Moby *)m)->state = 42;
                     ((Moby *)m)->flags |= 0x41;
                     start_scene(9);

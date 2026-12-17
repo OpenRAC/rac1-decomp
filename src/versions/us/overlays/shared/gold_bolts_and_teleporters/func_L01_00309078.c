@@ -45,7 +45,7 @@ void gold_bolt_update(Moby *moby) {
             if (hero_00309078.health.hp == 0) {
                 return;
             }
-            if (hero_00309078.vehicle_mode != 3 && hero_00309078.vehicle_mode != 0) {
+            if (hero_00309078.vehicle_mode != HERO_AS_HOLOGUISE && hero_00309078.vehicle_mode != 0) {
                 return;
             }
             if (vars->unkC != 0) {
@@ -64,7 +64,7 @@ void gold_bolt_update(Moby *moby) {
             clear_u64_value(&look);
             look.z = FastAddRots(vars->home.w, 3.1415927f);
             FadeToBlack(scale_ticks(10));
-            if (hero_00309078.vehicle_mode == 3) {
+            if (hero_00309078.vehicle_mode == HERO_AS_HOLOGUISE) {
                 exit_hero_vehicle_mode_and_restore_moby();
             }
             set_race_camera(&at, &look, 114, 0);

@@ -22,7 +22,7 @@ void handle_pause_input(void) {
         return;
     }
     area = g_current_level_index;
-    if (area == 15 && cinematic_mode_frames >= 8 && g_hero.vehicle_mode == 2 &&
+    if (area == 15 && cinematic_mode_frames >= 8 && g_hero.vehicle_mode == HERO_AS_GIANT_CLANK &&
         ((((PadS *)(&g_controller_state))->w1A4 & 0x800) || noctl) && g_hero.state.current != 114) {
         if (g_current_follow_cam->h86 == 19)
             return;

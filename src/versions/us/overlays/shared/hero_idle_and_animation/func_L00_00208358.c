@@ -13,9 +13,9 @@ void draw_hero_glow_quads(void) {
         return;
     }
     g = (Hero *)VIA_BASE(g_hero);
-    if (g->vehicle_mode == 3) {
-        int v = g->unk22E4;
-        Vec4 *q = g->unk1D50;
+    if (g->vehicle_mode == HERO_AS_HOLOGUISE) {
+        int v = g->hologuise_glow_color;
+        Vec4 *q = g->glow_pos;
         int k = 2;
         while (k >= 0) {
             draw_offset_textured_effect_quad(q, v, 0.2f, 0.08f);
@@ -24,13 +24,13 @@ void draw_hero_glow_quads(void) {
         }
         return;
     }
-    if (g->vehicle_mode == 0) {
+    if (g->vehicle_mode == HERO_AS_RATCHET) {
         if ((hero_slot_item_id(3) == ITEM_THRUSTER_PACK || hero_slot_item_id(3) == ITEM_HELI_PACK) &&
             g->pack_disabled == 0) {
             u = 0.015f;
-            g->unk1D50[3].f[2] = g->unk1D50[3].f[2] + u;
-            draw_offset_textured_effect_quad(&g->unk1D50[3], 0x280000C0, 0.057f, 0.08f);
-            g->unk1D50[3].f[2] = g->unk1D50[3].f[2] - u;
+            g->glow_pos[3].f[2] = g->glow_pos[3].f[2] + u;
+            draw_offset_textured_effect_quad(&g->glow_pos[3], 0x280000C0, 0.057f, 0.08f);
+            g->glow_pos[3].f[2] = g->glow_pos[3].f[2] - u;
         }
         for (i = 0; i < ((Hero *)VIA_BASE(g_hero))->draw_queue_count; i++) {
             draw_offset_textured_effect_quad(
@@ -39,27 +39,27 @@ void draw_hero_glow_quads(void) {
         }
         return;
     }
-    if (g->vehicle_mode == 2) {
+    if (g->vehicle_mode == HERO_AS_GIANT_CLANK) {
         u = 0.07f;
-        g->unk1D50[3].f[2] = g->unk1D50[3].f[2] - u;
-        draw_offset_textured_effect_quad(&g->unk1D50[3], 0x300000C0, 0.25f, 0.08f);
-        g->unk1D50[3].f[2] = g->unk1D50[3].f[2] + u;
+        g->glow_pos[3].f[2] = g->glow_pos[3].f[2] - u;
+        draw_offset_textured_effect_quad(&g->glow_pos[3], 0x300000C0, 0.25f, 0.08f);
+        g->glow_pos[3].f[2] = g->glow_pos[3].f[2] + u;
         return;
     }
-    if (g->vehicle_mode == 1) {
+    if (g->vehicle_mode == HERO_AS_CLANK) {
         f = 0.07f;
-        if (g->unk22FC != 0)
+        if (g->antenna_flash_timer != 0)
             f = 0.101500005f;
-        if (gCheats[3] != 0) {
-            g->unk1D50[3].f[2] = g->unk1D50[3].f[2] - 0.01f;
+        if (gCheats[CHEAT_BIG_HEAD_CLANK] != 0) {
+            g->glow_pos[3].f[2] = g->glow_pos[3].f[2] - 0.01f;
             f = f * 1.7f;
         } else {
-            g->unk1D50[3].f[2] = g->unk1D50[3].f[2] - 0.02f;
+            g->glow_pos[3].f[2] = g->glow_pos[3].f[2] - 0.02f;
         }
-        ApproachValue((float *)(hero_globals_base + 0x2449), f, frame_scale * 0.003f);
+        ApproachValue(&((Hero *)VIA_BASE(g_hero))->antenna_glow_size, f, frame_scale * 0.003f);
         {
             Hero *h = (Hero *)VIA_BASE(g_hero);
-            draw_offset_textured_effect_quad(&h->unk1D50[3], h->unk2300, h->unk162C, 0.08f);
+            draw_offset_textured_effect_quad(&h->glow_pos[3], h->antenna_glow_color, h->antenna_glow_size, 0.08f);
         }
     }
 }

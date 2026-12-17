@@ -110,8 +110,8 @@ void hero_update_transitions(void) {
                    try_transition_hero_water_state() == 0 && try_start_hero_weapon_fire_state() == 0) {
             if ((g_controller_state.pressed & PAD_TRIANGLE) || (((int)g_controller_state.pressed_unmasked) & 0x10)) {
                 if (g_hero.items[0].switch_lock != 2 && timed_hud_visible == 0 &&
-                    (g_hero.item_use_locked == 0 || g_hero.vehicle_mode == 1 || g_hero.unk1B2 != 0) &&
-                    (g_hero.item_select_blocked == 0 || g_hero.vehicle_mode == 1 || g_hero.unk1B2 != 0)) {
+                    (g_hero.item_use_locked == 0 || g_hero.vehicle_mode == HERO_AS_CLANK || g_hero.unk1B2 != 0) &&
+                    (g_hero.item_select_blocked == 0 || g_hero.vehicle_mode == HERO_AS_CLANK || g_hero.unk1B2 != 0)) {
                     switch (g_hero.vehicle_mode) {
                         case 0:
                         case 3: {
@@ -170,7 +170,7 @@ void hero_update_transitions(void) {
                 }
             }
             if (veldin1_hero_fall_state_height > g_hero.motion.pos.f[2] && g_hero.ground_distance > 2.0f &&
-                g_hero.vehicle_mode != 2 && g_hero.state.current != HERO_STATE_FATAL_FALL) {
+                g_hero.vehicle_mode != HERO_AS_GIANT_CLANK && g_hero.state.current != HERO_STATE_FATAL_FALL) {
                 HeroEnterMoveState(HERO_STATE_FATAL_FALL, 1);
             } else {
                 switch (g_hero.state.current) {
@@ -268,7 +268,7 @@ void hero_update_transitions(void) {
                             }
                         }
                         if (g_hero.item_anim_active != 0 && g_hero.anim_changing == 0 && g_hero.item_anim_held != 0 &&
-                            g_hero.unk22C8 == 0) {
+                            g_hero.item_near_wall == 0) {
                             int id = hero_slot_item_id(0);
                             if (id != g_hero.item_anim_item_id) {
                                 cancel_hero_item_animation();
@@ -2261,11 +2261,11 @@ void hero_update_transitions(void) {
                         }
                         break;
                     case HERO_STATE_VEHICLE_MODE_1_IDLE:
-                        if (g_hero.unk22FC > scale_ticks(57) - scale_ticks(15)) {
+                        if (g_hero.antenna_flash_timer > scale_ticks(57) - scale_ticks(15)) {
                             set_hero_animation(18, 0, scale_ticks(10));
                             break;
                         }
-                        if (g_hero.unk22FC == 0 && (g_hero.anim_flags & 2)) {
+                        if (g_hero.antenna_flash_timer == 0 && (g_hero.anim_flags & 2)) {
                             if (((unsigned char *)g_hero.moby)[0x53] != 0) {
                                 set_hero_animation(0, 0, scale_ticks(12));
                             } else if (random_float_between(0.0f, 1.0f) < 0.5f) {
@@ -2297,7 +2297,7 @@ void hero_update_transitions(void) {
                             HeroEnterMoveState(HERO_STATE_VEHICLE_MODE_1_RUN, 1);
                             break;
                         }
-                        if (g_hero.unk22FC == 0 && ((unsigned char *)g_hero.moby)[0x53] == 18) {
+                        if (g_hero.antenna_flash_timer == 0 && ((unsigned char *)g_hero.moby)[0x53] == 18) {
                             set_hero_animation(0, 0, scale_ticks(12));
                         }
                         break;
@@ -2912,7 +2912,7 @@ void hero_update_transitions(void) {
                             if (g_hero.vehicle_toggle_timer == 0) {
                                 allocate_hero_voice_for_entry(25, 0);
                                 g_hero.vehicle_toggle_timer = 18;
-                                g_hero.unk22DC = 1;
+                                g_hero.scale_sequence_step = 1;
                             }
                             hero_switch_item(0);
                             break;
@@ -2985,7 +2985,7 @@ void hero_update_transitions(void) {
                             if (g_hero.vehicle_toggle_timer == 0) {
                                 allocate_hero_voice_for_entry(25, 0);
                                 g_hero.vehicle_toggle_timer = 18;
-                                g_hero.unk22DC = 1;
+                                g_hero.scale_sequence_step = 1;
                             }
                             hero_switch_item(0);
                             break;

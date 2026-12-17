@@ -2001,7 +2001,7 @@ void ultramech_unlimited_update(UMoby *m) {
             }
             if (d->w164 != 2 && d->path != -1) {
                 struct Hero *pl = &g_hero;
-                if (pl->vehicle_mode == 2 && (m->flags & 0x1000)) {
+                if (pl->vehicle_mode == HERO_AS_GIANT_CLANK && (m->flags & 0x1000)) {
                     if (d->w1D0 != -1 &&
                         !point_in_path_xy(&pl->motion.pos, quartu_paths[d->w1D0]->pt, quartu_paths[d->w1D0]->n)) {
                         m->w94 = 0;

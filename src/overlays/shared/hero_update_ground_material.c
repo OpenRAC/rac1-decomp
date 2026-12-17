@@ -46,7 +46,7 @@ int get_hero_idle_animation_index(int a) {
     struct Hero *g = &g_hero;
     char *r;
     int n;
-    if (g->vehicle_mode == 3)
+    if (g->vehicle_mode == HERO_AS_HOLOGUISE)
         return 0;
     if (g->health.hp == 1)
         return 84;
@@ -56,7 +56,7 @@ int get_hero_idle_animation_index(int a) {
         return 0;
     if (g->item_anim_held == 0)
         return 0;
-    if (g->unk22C8 != 0)
+    if (g->item_near_wall != 0)
         return 0;
     n = hero_slot_item_id(0);
     r = novalis_item_defs - (-(n * 76));
@@ -70,7 +70,7 @@ void request_hero_voice_if_enabled(int a0, int a1, int a2) {
         struct Moby *m = (struct Moby *)(*(char **)&g->items[1].moby);
         int flag = 0;
         if (m != 0) {
-            flag = m->oclass == 0xAD;
+            flag = m->oclass == MOBY_CLASS_MAGNEBOOTS;
         }
         request_grouped_voice(a0, a1, flag, 0, *(int *)&g->moby);
     }
@@ -222,8 +222,8 @@ void update_hero_frame(void) {
         *(char *)&q->fall_fade_pending = 1;
         return;
     }
-    g->unk1EB2 = 0;
-    g->unk1EB0 = 0;
+    g->glow_draw_queued = 0;
+    g->draw_queue_count = 0;
     if (g->vehicle_mode != 0) {
         hero_frame_update();
         return;
@@ -1508,7 +1508,7 @@ void update_hero_timers_and_vehicle_transitions(void) {
     }
     if (g_hero_r.vehicle_toggle_timer != 0 && FastDecTimer(&g_hero_r.vehicle_toggle_timer) != 0 &&
         g_hero_r.health.hp != 0 && (*(s32 *)&novalis_game_mode_r) == 0) {
-        if (g_hero_r.vehicle_mode == 3) {
+        if (g_hero_r.vehicle_mode == HERO_AS_HOLOGUISE) {
             exit_hero_vehicle_mode_and_restore_moby();
             if (pad_pressed_within(PAD_SQUARE, scale_ticks(18), 0)) {
                 g_hero_r.force_slot0_item8 = 1;

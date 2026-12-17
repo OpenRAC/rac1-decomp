@@ -37,6 +37,7 @@
 #include "overlays/shared/moby_frame_packet.h"
 #include "overlays/l14_oltanis/hero_idle_animation.h"
 #include "overlays/shared/effect_particle_updates.h"
+#include "enums/moby_class.h"
 extern int g_controller_state_no_direction;
 extern int pad_held;
 
@@ -62,7 +63,7 @@ void resolve_hero_surface_reactions(void) {
             hero_data->on_magnet_ground = 1;
             if (hero_data->vehicle_mode == 0) {
                 struct Moby *item_moby = hero_data->items[1].moby;
-                if (item_moby != 0 && item_moby->oclass == 173) {
+                if (item_moby != 0 && item_moby->oclass == MOBY_CLASS_MAGNEBOOTS) {
                     hero_data->unk308 = 1;
                 }
             }
@@ -2193,9 +2194,9 @@ void HeroL14_UpdateStatePhysics(void) {
                 } else {
                     g_hero.target_speed = oltanis_hero_speed_bands.f18 * g_frame_time;
                 }
-                if (g_hero.vehicle_mode == 3) {
+                if (g_hero.vehicle_mode == HERO_AS_HOLOGUISE) {
                     g_hero.target_speed = g_frame_time * 1.5f;
-                } else if (g_hero.vehicle_mode == 1) {
+                } else if (g_hero.vehicle_mode == HERO_AS_CLANK) {
                     g_hero.target_speed = g_frame_time * 0.9f;
                 }
             } else {
@@ -2204,9 +2205,9 @@ void HeroL14_UpdateStatePhysics(void) {
                 g_hero.target_speed = 0.0f;
             }
             k = 1.0f;
-            if (g_hero.vehicle_mode == 3) {
+            if (g_hero.vehicle_mode == HERO_AS_HOLOGUISE) {
                 turn_to(0, g_frame_scale_sq * 0.03f, g_frame_scale_sq * 0.3f, g_frame_time * 5.5850534f);
-            } else if (g_hero.vehicle_mode == 1) {
+            } else if (g_hero.vehicle_mode == HERO_AS_CLANK) {
                 turn_to(0, g_frame_scale_sq * 0.03f, g_frame_scale_sq * 0.3f, g_frame_time * 7.8539815f);
             } else if (g_hero.vehicle_mode == 0) {
                 if (g_hero.state.step == 1) {

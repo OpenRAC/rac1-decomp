@@ -225,7 +225,7 @@ void armed_transport_rocket_update(char *m) {
     }
     remaining = delta;
     if (coll_line((m + 0x10), next, 0, m, 0) != 0 || FastVecLength(remaining) < d->length) {
-        if (g_hero.vehicle_mode == 2)
+        if (g_hero.vehicle_mode == HERO_AS_GIANT_CLANK)
             MobySphereHitDirectional((int)m, 2.0f, (m + 0x10), 3, 2.0f, 1.0f, 0, 1, 0);
         Sound_PlayClassSound(4, 0, (int)m, 1356);
         spawn_explosion_v(m, ((char *)d), (m + 0x10), 4.0f, 4.0f, 10, 3, 16, 4.0f, 2.0f, 9.0f, -1, 1.0f, 15.0f, 1, 1,

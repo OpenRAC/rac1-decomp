@@ -696,8 +696,8 @@ void set_hero_item_moby_flag_bit0(void) {
     if (obj != 0) {
         *(unsigned short *)(obj + 0x34) |= 1;
     }
-    if (tail->vehicle_mode == 1) {
-        obj = *(char **)&tail->unk1624;
+    if (tail->vehicle_mode == HERO_AS_CLANK) {
+        obj = *(char **)&tail->antenna_moby;
         if (obj != 0) {
             *(unsigned short *)(obj + 0x34) |= 1;
         }
@@ -739,8 +739,8 @@ void update_hero_item_moby_flags(void) {
     if (obj != 0) {
         *(unsigned short *)(obj + 0x34) &= ~1;
     }
-    if (blk2->vehicle_mode == 1) {
-        obj = *(char **)&blk2->unk1624;
+    if (blk2->vehicle_mode == HERO_AS_CLANK) {
+        obj = *(char **)&blk2->antenna_moby;
         if (obj != 0) {
             *(unsigned short *)(obj + 0x34) &= ~1;
         }
@@ -777,7 +777,7 @@ void set_hero_moby_flag_bit0(void) {
     char *obj;
 
     *(unsigned short *)(*(char **)&base->moby + 0x34) |= 1;
-    obj = *(char **)&base->unk1620;
+    obj = *(char **)&base->clank_pack_moby;
     if (obj != 0) {
         *(unsigned short *)(obj + 0x34) |= 1;
     }
@@ -789,7 +789,7 @@ void clear_hero_moby_flag_bit0(void) {
     char *obj;
 
     *(unsigned short *)(*(char **)&base->moby + 0x34) &= ~1;
-    obj = *(char **)&base->unk1620;
+    obj = *(char **)&base->clank_pack_moby;
     if (obj != 0) {
         *(unsigned short *)(obj + 0x34) &= ~1;
     }

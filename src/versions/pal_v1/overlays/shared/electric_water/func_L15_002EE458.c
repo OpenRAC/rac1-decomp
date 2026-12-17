@@ -64,7 +64,7 @@ void giant_clank_pad_update(char *m) {
                 return;
             if (D_E1_L15_0015F574 != 4)
                 return;
-            if (g_hero_r.vehicle_mode == 2 && (gm = D_E1_L15_0015ED84) == 15) {
+            if (g_hero_r.vehicle_mode == HERO_AS_GIANT_CLANK && (gm = D_E1_L15_0015ED84) == 15) {
                 other = D_E1_L15_0015FF58;
                 other += data->target_idx;
                 other->flags = other->flags | 1;

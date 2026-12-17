@@ -1822,9 +1822,9 @@ void follow_camera_springs(char *m) {
         FastVecAdd(&p->target.look, f, g);
     }
     Cam_UpdateOffsetBlend_r(m, f);
-    if (((Hero *)g_hero)->vehicle_mode == 2) {
+    if (((Hero *)g_hero)->vehicle_mode == HERO_AS_GIANT_CLANK) {
         FastVecScale(f, &gl->up, 3.0f);
-    } else if (((Hero *)g_hero)->vehicle_mode == 1) {
+    } else if (((Hero *)g_hero)->vehicle_mode == HERO_AS_CLANK) {
         FastVecScale(f, &gl->up, 0.4f);
     } else {
         FastVecScale(f, &gl->up, 0.5f);
@@ -2052,7 +2052,7 @@ void follow_camera_apply_overrides(Camera *o) {
         flag = 1;
         {
             FollowCameraTarget *q5 = &((FollowCameraState *)o->state_buf)->target;
-            if (hero74.vehicle_mode == 1) {
+            if (hero74.vehicle_mode == HERO_AS_CLANK) {
                 q5->look_height = 0.25f;
                 follow_camera_set_height(1.5f, 0.003f);
             } else {
@@ -2063,7 +2063,7 @@ void follow_camera_apply_overrides(Camera *o) {
     }
     if (hero74.state.control_mode == 16)
         ((FollowCameraState *)o->state_buf)->target.look_height = 0.25f;
-    if (hero74.vehicle_mode == 1) {
+    if (hero74.vehicle_mode == HERO_AS_CLANK) {
         if (s->volume == 0) {
             q = &((FollowCameraState *)o->state_buf)->target;
             follow_camera_set_distance(3.0f, 0.003f, 1);
@@ -2074,7 +2074,7 @@ void follow_camera_apply_overrides(Camera *o) {
         }
         ((FollowCameraState *)o->state_buf)->collision.step_growth = 0.6f;
     }
-    if (hero74.vehicle_mode == 2) {
+    if (hero74.vehicle_mode == HERO_AS_GIANT_CLANK) {
         if (s->mode < 2) {
             follow_camera_set_offset_scale(0, g68, 0.005f);
             follow_camera_set_distance(g6C, 0.003f, 1);
@@ -2525,7 +2525,7 @@ int update_follow_camera_orbit_after_collision(unsigned char *m, void *b, int c,
         return d;
     }
     dist = FastVecLength(&A->offset);
-    if (g_hero_r2.vehicle_mode != 2 && absolute_float(g_controller_state_analog) > 0.05f && d) {
+    if (g_hero_r2.vehicle_mode != HERO_AS_GIANT_CLANK && absolute_float(g_controller_state_analog) > 0.05f && d) {
         dist -= (follow_cam_collision_pull_in_speed)*frame_scale;
         B->pull_in_frames = func_001F9850_E85E8(2180);
     }
@@ -2760,7 +2760,7 @@ int resolve_follow_camera_orbit_path_collisions(char *m) {
                 qcopy(u, v1);
                 if (adjust_follow_camera_orbit_probe_for_collisions(m, v1, i, f22, f20) != 0) {
                     ret = 1;
-                    if (base->vehicle_mode != 2) {
+                    if (base->vehicle_mode != HERO_AS_GIANT_CLANK) {
                         if (absolute_float(*(float *)(&g_controller_state_analog)) > 0.05f) {
                             FastVecSub(w, t, u);
                             vec_scale_to_length(w, w, 1.0f);

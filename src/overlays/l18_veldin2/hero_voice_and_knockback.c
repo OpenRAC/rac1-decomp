@@ -40,7 +40,7 @@ void HeroL18_UpdateStateFlags(void) {
             g->on_magnet_ground = 1;
             if (g->vehicle_mode == 0) {
                 struct Moby *m = (struct Moby *)(*(char **)&g->items[1].moby);
-                if (m != 0 && m->oclass == 173) {
+                if (m != 0 && m->oclass == MOBY_CLASS_MAGNEBOOTS) {
                     g->unk308 = 1;
                 }
             }
@@ -212,7 +212,7 @@ s32 HeroL18_TryTakeHit(s32 arg) {
     if (tbl->p34 != m) {
         return 0;
     }
-    if (g_hero.vehicle_mode == 2) {
+    if (g_hero.vehicle_mode == HERO_AS_GIANT_CLANK) {
         if (!(tbl->i24 & 2)) {
             return 0;
         }
@@ -226,7 +226,7 @@ s32 HeroL18_TryTakeHit(s32 arg) {
         g_hero.unk5BE = 1;
         return 0;
     }
-    if (g_hero.vehicle_mode == 2) {
+    if (g_hero.vehicle_mode == HERO_AS_GIANT_CLANK) {
         g_hero.vehicle_hp -= truncate_float_to_s32(tbl->f2C);
         if (g_hero.vehicle_hp < 0) {
             g_hero.vehicle_hp = 0;

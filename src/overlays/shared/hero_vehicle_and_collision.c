@@ -192,7 +192,7 @@ void update_hero_timers_and_reach_state(void) {
     }
     if (g_hero_r.vehicle_toggle_timer != 0 && FastDecTimer(&g_hero_r.vehicle_toggle_timer) != 0 &&
         g_hero_r.health.hp != 0 && (*(s32 *)&D_L00_0015F6A8_21D50) == 0) {
-        if (g_hero_r.vehicle_mode == 3) {
+        if (g_hero_r.vehicle_mode == HERO_AS_HOLOGUISE) {
             exit_hero_vehicle_mode();
             if (pad_pressed_within_r(128, scale_ticks(18), 0)) {
                 g_hero_r.force_slot0_item8 = 1;
@@ -212,7 +212,7 @@ void update_hero_timers_and_reach_state(void) {
             }
         }
     }
-    if (g_hero_r.vehicle_mode == 2) {
+    if (g_hero_r.vehicle_mode == HERO_AS_GIANT_CLANK) {
         FastDecTimer(&g_hero_r.vehicle_triangle_cooldown);
     }
     for (i = 0; i < 5; i++) {
@@ -608,7 +608,7 @@ int HeroEnterMoveState(int a, int b) {
             p->glow_pulse_level = 0;
             clear_moby_transform_history(&p->trail);
         }
-        if (p->vehicle_mode == 3) {
+        if (p->vehicle_mode == HERO_AS_HOLOGUISE) {
             int s = p->state.current;
             if (!(s >= 83 && s <= 89) && !(s >= 101 && s <= 103) && s != 0 && s != 1) {
                 exit_hero_vehicle_mode_if_mode_three();
@@ -626,7 +626,7 @@ int HeroEnterMoveState(int a, int b) {
             struct Hero *p = (struct Hero *)g_hero;
             p->state.control_mode = HERO_MODE_IDLE;
             p->unk2284 = 0;
-            p->unk1010 = random_int_between(scale_ticks(50), scale_ticks(100));
+            p->idle_look_timer = random_int_between(scale_ticks(50), scale_ticks(100));
             clear_hero_idle_rotation_targets();
             if (p->vehicle_mode != 0) {
                 set_hero_idle_state_for_vehicle_mode();
@@ -1098,9 +1098,9 @@ int HeroEnterMoveState(int a, int b) {
             if (p->vehicle_mode == 0)
                 cancel_hero_item_animation();
             if (b) {
-                if (p->vehicle_mode == 3) {
+                if (p->vehicle_mode == HERO_AS_HOLOGUISE) {
                     set_hero_animation(1, 0, (float)scale_ticks(8));
-                } else if (p->vehicle_mode == 1) {
+                } else if (p->vehicle_mode == HERO_AS_CLANK) {
                     set_hero_animation(2, 0, (float)scale_ticks(8));
                 } else if (p->vehicle_mode == 0) {
                     set_hero_animation(p->state.step + 3, ((int *)&hero_run_step_start_frames)[p->state.step],
@@ -1478,11 +1478,11 @@ int HeroEnterMoveState(int a, int b) {
                 q->state.step = 0;
                 qcopy(&q->motion.velocity, &q->motion.resolved_velocity);
                 if (b) {
-                    if (q->vehicle_mode == 1) {
+                    if (q->vehicle_mode == HERO_AS_CLANK) {
                         set_hero_animation(4, 0, (float)scale_ticks(8));
                         return 1;
                     }
-                    if (q->vehicle_mode == 3) {
+                    if (q->vehicle_mode == HERO_AS_HOLOGUISE) {
                         set_hero_animation(6, 0, (float)scale_ticks(8));
                         return 1;
                     }
@@ -3329,7 +3329,7 @@ int process_hero_equipped_item_input(void) {
             }
             allocate_hero_voice_for_entry(24, 0);
             g_hero_h228770.vehicle_toggle_timer = 18;
-            g_hero_h228770.unk22DC = 1;
+            g_hero_h228770.scale_sequence_step = 1;
             break;
         case ITEM_PDA:
             if (g_hero_h228770.state.control_mode < 3U || g_hero_h228770.state.control_mode == HERO_MODE_JUMP ||

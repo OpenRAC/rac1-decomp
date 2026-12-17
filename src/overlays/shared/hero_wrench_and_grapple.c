@@ -544,7 +544,7 @@ int process_hero_item_action_input(void) {
             }
             allocate_hero_voice_for_entry(24, 0);
             g_hero_h22F568.vehicle_toggle_timer = 18;
-            g_hero_h22F568.unk22DC = 1;
+            g_hero_h22F568.scale_sequence_step = 1;
             break;
         case ITEM_PDA:
             if (g_hero_h22F568.state.control_mode < 3U || g_hero_h22F568.state.control_mode == HERO_MODE_JUMP ||

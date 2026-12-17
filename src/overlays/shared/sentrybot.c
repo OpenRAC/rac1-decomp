@@ -1478,7 +1478,7 @@ void update_sentrybot_hit_response_and_target_visibility(void *object, int flag)
         }
         if (data->sight == 1)
             data->sight_count = data->lost_target + 1;
-        else if (g_hero.vehicle_mode != 3)
+        else if (g_hero.vehicle_mode != HERO_AS_HOLOGUISE)
             data->sight_count = 0;
         else if (data->sight_count >= 2)
             data->lost_target = 1;
@@ -1489,11 +1489,11 @@ void update_sentrybot_hit_response_and_target_visibility(void *object, int flag)
             data->sees_aim_point = 0;
             data->sight = 2;
             data->hero_spotted = 0;
-        } else if (((data->alert_timer == 0 || data->lost_target != 0) && g_hero.vehicle_mode == 3) ||
+        } else if (((data->alert_timer == 0 || data->lost_target != 0) && g_hero.vehicle_mode == HERO_AS_HOLOGUISE) ||
                    (data->sight_count != 0 && data->sight != 1)) {
             data->sight = 2;
             data->hero_spotted = 1;
-        } else if (g_hero.vehicle_mode != 3 && data->sight != 2) {
+        } else if (g_hero.vehicle_mode != HERO_AS_HOLOGUISE && data->sight != 2) {
             data->lost_target = 0;
         }
         if (quartu_game_mode == 2)
@@ -2132,7 +2132,7 @@ void giant_clank_charged_blast_update(Moby29FF90 *moby) {
 
     switch (moby->state) {
         case 0:
-            if (d->active != 0 && g_hero.vehicle_mode == 2) {
+            if (d->active != 0 && g_hero.vehicle_mode == HERO_AS_GIANT_CLANK) {
                 float t;
                 int i;
 
@@ -2232,7 +2232,7 @@ void giant_clank_charged_blast_update(Moby29FF90 *moby) {
                     d->light = -1;
                 }
             }
-            if (scale_ticks(60) < d->f14 || g_hero.vehicle_mode != 2 ||
+            if (scale_ticks(60) < d->f14 || g_hero.vehicle_mode != HERO_AS_GIANT_CLANK ||
                 (add_vectors(v2, moby->pos, d), moby->pos[0] < 2.0f) || moby->pos[0] > 1021.0f || moby->pos[1] < 2.0f ||
                 moby->pos[1] > 1021.0f || moby->pos[2] < 2.0f || moby->pos[2] > 1021.0f) {
                 DeleteMoby(charged_blast_removal_target);

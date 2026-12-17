@@ -42,7 +42,7 @@ int HeroL17_SetMoveState(int a, int b) {
             p->glow_pulse_level = 0;
             clear_moby_transform_history(&p->trail);
         }
-        if (p->vehicle_mode == 3) {
+        if (p->vehicle_mode == HERO_AS_HOLOGUISE) {
             int s = p->state.current;
             if (!(s >= 83 && s <= 89) && !(s >= 101 && s <= 103) && s != 0 && s != 1) {
                 exit_hero_vehicle_mode_if_mode_three();
@@ -59,7 +59,7 @@ int HeroL17_SetMoveState(int a, int b) {
             struct Hero *p = &g_hero;
             p->state.control_mode = HERO_MODE_IDLE;
             p->unk2284 = 0;
-            p->unk1010 = random_int_between(scale_ticks(50), scale_ticks(100));
+            p->idle_look_timer = random_int_between(scale_ticks(50), scale_ticks(100));
             clear_hero_idle_rotation_targets();
             if (p->vehicle_mode != 0) {
                 enter_hero_idle_state_for_current_vehicle_mode();
@@ -532,9 +532,9 @@ int HeroL17_SetMoveState(int a, int b) {
             if (p->vehicle_mode == 0)
                 cancel_hero_item_animation();
             if (b) {
-                if (p->vehicle_mode == 3) {
+                if (p->vehicle_mode == HERO_AS_HOLOGUISE) {
                     set_hero_animation(1, 0, (float)scale_ticks(8));
-                } else if (p->vehicle_mode == 1) {
+                } else if (p->vehicle_mode == HERO_AS_CLANK) {
                     set_hero_animation(2, 0, (float)scale_ticks(8));
                 } else if (p->vehicle_mode == 0) {
                     set_hero_animation(p->state.step + 3, ((int *)&fleet_hero_run_step_start_frames)[p->state.step],
@@ -913,11 +913,11 @@ int HeroL17_SetMoveState(int a, int b) {
                 q->state.step = 0;
                 qcopy(&q->motion.velocity, &q->motion.resolved_velocity);
                 if (b) {
-                    if (q->vehicle_mode == 1) {
+                    if (q->vehicle_mode == HERO_AS_CLANK) {
                         set_hero_animation(4, 0, (float)scale_ticks(8));
                         return 1;
                     }
-                    if (q->vehicle_mode == 3) {
+                    if (q->vehicle_mode == HERO_AS_HOLOGUISE) {
                         set_hero_animation(6, 0, (float)scale_ticks(8));
                         return 1;
                     }

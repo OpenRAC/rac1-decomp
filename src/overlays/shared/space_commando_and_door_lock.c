@@ -338,7 +338,7 @@ void blarg_space_commando_update(struct Moby *moby) {
             qcopy(&b, &moby->pos);
             b.f[2] += 0.3f;
             cur_frame = compute_interpolated_record_value(moby);
-            if (g_hero.vehicle_mode == 1 && cur_frame < 9.0f) {
+            if (g_hero.vehicle_mode == HERO_AS_CLANK && cur_frame < 9.0f) {
                 moby->anim_speed = D_L06_0016205C_FF000;
             }
             if (cur_frame >= 9.0f && cur_frame <= 15.0f) {
@@ -709,7 +709,7 @@ void update_blarg_space_commando_beam(void *arg) {
 
     for (i = 0; i < 16; i++) {
         char *e;
-        if (g_hero.vehicle_mode == 1) {
+        if (g_hero.vehicle_mode == HERO_AS_CLANK) {
             scale = (space_commando_beam_spread_speed * g_frame_time) * 0.5f;
         } else {
             scale = space_commando_beam_spread_speed * g_frame_time;

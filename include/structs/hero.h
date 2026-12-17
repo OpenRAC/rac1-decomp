@@ -52,41 +52,52 @@ struct MobyTrail {
  */
 /* A 0xB0-byte record FUN_L00_00205168 eases toward its targets; the
    D_L00_0017A780 table FUN_L00_002054e8 walks has the same layout. */
+/* What the records of the table are for, as far as known: 1 to 3 the neck and head, 4 and 5 the feet, 6 and 7 the
+   legs, 8 and 9 the arms, 12 the body, 13 to 16 idle turns, 17 Ratchet's big head, 18, 25 and 28 Clank's, 30 the
+   Hologuise's. */
 /* A manipulator record eased by FUN_L00_00205168: it moves rot and pos toward
    their targets, then rebuilds quat, scale3 and translation (the part
    attach_manipulator, FUN_0020cb10, hands to the moby) from them. */
 struct HeroEase {
-    u8 joint;                      /* 0x00 */
-    u8 attached;                   /* 0x01: attached to its moby (attach_manipulator / detach_manipulator) */
+    u8 joint; /* 0x00 */
+    u8 attached; /* 0x01: attached to its moby (attach_manipulator / detach_manipulator) */
     u8 pad_2[14];
-    Vec4 quat;                     /* 0x10: rotation built from rot (FUN_L00_00259f50) */
-    Vec4 scale3;                   /* 0x20: x/y/z = scale */
-    Vec4 translation;              /* 0x30: copy of pos */
-    Vec4 rot;                      /* 0x40: eased toward rot_target */
-    Vec4 rot_vel;                  /* 0x50 */
-    Vec4 rot_target;               /* 0x60: cleared every frame */
-    Vec4 pos;                      /* 0x70: eased toward pos_target */
-    Vec4 pos_vel;                  /* 0x80 */
-    Vec4 pos_target;               /* 0x90: cleared every frame */
-    s16 attach_joint;              /* 0xA0: -1 = unused */
-    s16 kind;                      /* 0xA2: picks the moby (FUN_L00_00205110) */
-    f32 accel;                     /* 0xA4 */
-    f32 max_speed;                 /* 0xA8 */
-    f32 scale;                     /* 0xAC: reset to 1 every frame */
+    Vec4 quat; /* 0x10: rotation built from rot (FUN_L00_00259f50) */
+    Vec4 scale3; /* 0x20: x/y/z = scale */
+    Vec4 translation; /* 0x30: copy of pos */
+    Vec4 rot; /* 0x40: eased toward rot_target */
+    Vec4 rot_vel; /* 0x50 */
+    Vec4 rot_target; /* 0x60: cleared every frame */
+    Vec4 pos; /* 0x70: eased toward pos_target */
+    Vec4 pos_vel; /* 0x80 */
+    Vec4 pos_target; /* 0x90: cleared every frame */
+    s16 attach_joint; /* 0xA0: -1 = unused */
+    s16 kind; /* 0xA2: picks the moby (FUN_L00_00205110) */
+    f32 accel; /* 0xA4 */
+    f32 max_speed; /* 0xA8 */
+    f32 scale; /* 0xAC: reset to 1 every frame */
 };
 
 /* A manipulator record: an eased transform attached to one of the hero's
    joints while rand_timer runs (FUN_L00_002056a8). */
 struct HeroManipulator {
-    u8 anim_joint;                 /* 0x00 */
-    u8 attached;                   /* 0x01 */
-    u8 unk2;                       /* 0x02 */
-    u8 absolute;                   /* 0x03 */
+    u8 anim_joint; /* 0x00 */
+    u8 attached; /* 0x01 */
+    u8 unk2; /* 0x02 */
+    u8 absolute; /* 0x03 */
     u8 pad_4[8];
-    f32 blend;                     /* 0x0C */
-    Vec4 quat;                     /* 0x10 */
-    Vec4 scale3;                   /* 0x20 */
-    Vec4 translation;              /* 0x30 */
+    f32 blend; /* 0x0C */
+    Vec4 quat; /* 0x10 */
+    Vec4 scale3; /* 0x20 */
+    Vec4 translation; /* 0x30 */
+};
+
+/* Values of Hero.vehicle_mode. */
+enum HeroForm {
+    HERO_AS_RATCHET = 0,
+    HERO_AS_CLANK = 1,
+    HERO_AS_GIANT_CLANK = 2,
+    HERO_AS_HOLOGUISE = 3 /* Ratchet dressed as a robot */
 };
 
 /* Values of HeroItemSlot.state. */
@@ -97,28 +108,28 @@ enum HeroItemState {
 };
 
 struct HeroItemSlot {
-    struct Moby *moby;             /* 0x00: item moby */
-    struct Moby *moby2;            /* 0x04: second item moby */
+    struct Moby *moby; /* 0x00: item moby */
+    struct Moby *moby2; /* 0x04: second item moby */
     u8 pad_08[4];
-    struct Moby *glow_moby;        /* 0x0C: items[3]: the glow of the pack */
-    s32 button_mask;               /* 0x10: pad buttons that hold the gadget states */
-    s32 respawn_frame;             /* 0x14: set on release */
-    s16 timer;                     /* 0x18: counts down; a slot change waits for 0 */
-    u8 thrown;                     /* 0x1A: cleared on a slot change */
-    u8 released_frames;            /* 0x1B: counts releases (hero_update_items, state 3) */
-    u8 switch_lock;                /* 0x1C: 2 blocks a slot change, 1 reloads timer */
-    u8 timer_reload;               /* 0x1D: timer reload value */
+    struct Moby *glow_moby; /* 0x0C: items[3]: the glow of the pack */
+    s32 button_mask; /* 0x10: pad buttons that hold the gadget states */
+    s32 respawn_frame; /* 0x14: set on release */
+    s16 timer; /* 0x18: counts down; a slot change waits for 0 */
+    u8 thrown; /* 0x1A: cleared on a slot change */
+    u8 released_frames; /* 0x1B: counts releases (hero_update_items, state 3) */
+    u8 switch_lock; /* 0x1C: 2 blocks a slot change, 1 reloads timer */
+    u8 timer_reload; /* 0x1D: timer reload value */
     u8 pad_1E[2];
-    s32 ready_frames;              /* 0x20 */
-    s32 state;                     /* 0x24: 0 empty, 2 ready, 3 released */
-    s32 item_id;                   /* 0x28: item in the slot */
-    f32 glow_phase;                 /* 0x2C: phase of the item moby's colour pulse (FUN_L00_002080b0) */
-    f32 unk30;                     /* 0x30 */
-    f32 unk34;                     /* 0x34 */
-    s32 unk38;                     /* 0x38 */
-    s16 unk3C;                     /* 0x3C */
-    u16 unk3E;                     /* 0x3E */
-    s32 locked_on;                 /* 0x40: items[6]: aim lock (func_L00_002B33E8) */
+    s32 ready_frames; /* 0x20 */
+    s32 state; /* 0x24: 0 empty, 2 ready, 3 released */
+    s32 item_id; /* 0x28: item in the slot */
+    f32 glow_phase; /* 0x2C: phase of the item moby's colour pulse (FUN_L00_002080b0) */
+    f32 unk30; /* 0x30 */
+    f32 unk34; /* 0x34 */
+    s32 unk38; /* 0x38 */
+    s16 unk3C; /* 0x3C */
+    u16 unk3E; /* 0x3E */
+    s32 locked_on; /* 0x40: items[6]: aim lock (func_L00_002B33E8) */
     u8 pad_44[4];
     struct Moby
         *lock_target; /* 0x48: items[6]: the moby the weapons lock on to while unk40 is set (func_L00_002B33E8) */
@@ -140,12 +151,12 @@ struct HeroVelocityKey {
 /* The fields of a keyed velocity together (hero + 0x3D0), for code that takes their address. */
 struct HeroKeyedVelocity {
     s32 start_frame; /* 0x3D0 */
-    s32 end_frame;   /* 0x3D4 */
+    s32 end_frame; /* 0x3D4 */
     f32 pad_08[3];
     struct HeroVelocityKey *keys; /* 0x3E4 */
-    s32 key;         /* 0x3E8 */
-    s32 frames;      /* 0x3EC */
-    f32 velocity;    /* 0x3F0 */
+    s32 key; /* 0x3E8 */
+    s32 frames; /* 0x3EC */
+    f32 velocity; /* 0x3F0 */
 };
 
 /* Position, rotation and velocities (hero + 0x80) */
@@ -584,9 +595,9 @@ struct Hero {
     f32 drown_sink_speed; /* 0x8FC */
     s16 cw_turn_frames; /* 0x900 */
     s16 swim_square_hold_frames; /* 0x902 */
-    s16 unk904; /* 0x904 */
-    s16 unk906; /* 0x906 */
-    s16 unk908; /* 0x908 */
+    s16 puff_count; /* 0x904 */
+    s16 spray_count; /* 0x906 */
+    s16 wake_count; /* 0x908 */
     s16 splash_effect_timer; /* 0x90A */
     s16 swim_hard_press_frames; /* 0x90C */
     s16 jump_button_frames; /* 0x90E */
@@ -677,31 +688,24 @@ struct Hero {
     struct MobyAnimSlot *condition_anim_slot; /* 0xD10: animation of being tired, short of air or hurt */
     s32 item_anim_fade; /* 0xD14: 1 fades held_item_anim_blend out, 2 does it fast */
     u8 pad_D18[8];
-    f32 unkD20; /* 0xD20 */
+    f32 height_probe_pitch; /* 0xD20: angle the shadow probe goes down at */
     u8 pad_D24[12];
     struct HeroManipulator manipulators[7]; /* 0xD30: attached by FUN_L00_002056a8 while rand_timer runs */
-    u8 pad_EF0[256];
+    struct HeroManipulator clank_manipulators[4]; /* 0xEF0: the same for Clank on the back */
     struct HeroRandTimer rand_timer; /* 0xFF0 */
-    u8 pad_FFC[8];
-    s32 unk1004; /* 0x1004 */
-    s32 unk1008; /* 0x1008 */
+    s16 clank_blink_delay; /* 0xFFC: frames to the next time clank_manipulators run */
+    s16 clank_blink_phase; /* 0xFFE: 0 off, else how far it is */
+    u8 pad_1000[4];
+    s32 idle_look_pitch; /* 0x1004: where the hero looks while standing still */
+    s32 idle_look_yaw; /* 0x1008 */
     u8 pad_100C[4];
-    s32 unk1010; /* 0x1010 */
+    s32 idle_look_timer; /* 0x1010: frames to the next look */
     f32 idle_look_ease_rate; /* 0x1014 */
-    f32 unk1018; /* 0x1018 */
-    u8 pad_101C[8];
-    s32 unk1024; /* 0x1024: cleared by FUN_L00_0020a500 */
-    s32 unk1028; /* 0x1028: cleared by FUN_L00_0020a500 */
-    u8 pad_102C[8];
-    s32 unk1034; /* 0x1034: cleared by FUN_L00_0020a500 */
-    s32 unk1038; /* 0x1038: cleared by FUN_L00_0020a500 */
-    u8 pad_103C[8];
-    s32 unk1044; /* 0x1044: cleared by FUN_L00_0020a500 */
-    s32 unk1048; /* 0x1048: cleared by FUN_L00_0020a500 */
-    u8 pad_104C[8];
-    s32 unk1054; /* 0x1054: cleared by FUN_L00_0020a500 */
-    s32 unk1058; /* 0x1058: cleared by FUN_L00_0020a500 */
-    u8 pad_105C[52];
+    f32 idle_look_damping; /* 0x1018 */
+    u8 pad_101C[4];
+    Vec4 idle_joint_rot[4]; /* 0x1020: random turns of four joints while the hero stands still (records 13 to 16) */
+    s32 idle_joint_timers[4]; /* 0x1060: frames to the next turn of each */
+    u8 pad_1070[32];
     struct HeroItemSlot items[7]; /* 0x1090: item slots; slot 0 is the equipped gadget */
     u8 pad_12C0[32];
     s16 ground_type; /* 0x12E0 */
@@ -738,10 +742,10 @@ struct Hero {
     u8 pad_1610[4];
     s32 unk1614; /* 0x1614 */
     u8 pad_1618[8];
-    void *unk1620; /* 0x1620 */
-    void *unk1624; /* 0x1624 */
+    struct Moby *clank_pack_moby; /* 0x1620: Clank's own pack, when you play as Clank (assumed) */
+    struct Moby *antenna_moby; /* 0x1624: glow of Clank's antenna, when you play as Clank */
     f32 glow_phase; /* 0x1628: phase of the hero moby's colour pulse (func_L00_002086C8) */
-    f32 unk162C; /* 0x162C */
+    f32 antenna_glow_size; /* 0x162C */
     s32 vehicle_hp; /* 0x1630 */
     s16 vehicle_anim_param; /* 0x1634 */
     s16 vehicle_triangle_cooldown; /* 0x1636 */
@@ -760,17 +764,14 @@ struct Hero {
     f32 stick_x; /* 0x1D20: stick vector (d-pad when the stick is idle) */
     f32 stick_y; /* 0x1D24 */
     u8 pad_1D28[40];
-    Vec4 unk1D50[4]; /* 0x1D50: joint positions */
+    Vec4 glow_pos[4]; /* 0x1D50: three points of the Hologuise; [3] the pack or the antenna */
     struct HeroManipulator unk1D90; /* 0x1D90: manipulator record (FUN_L00_00234808) */
     Vec4 draw_queue_vec[8]; /* 0x1DD0: quad positions */
     s32 draw_queue_val[8]; /* 0x1E50: colors/values */
     f32 draw_queue_f0[8]; /* 0x1E70: size/param0 */
     f32 draw_queue_f1[8]; /* 0x1E90: size/param1 */
-    union {
-        s16 draw_queue_count; /* 0x1EB0: queued quad count */
-        s16 unk1EB0;
-    };
-    s16 unk1EB2; /* 0x1EB2: once flag for queueing FUN_L00_00207d40 */
+    s16 draw_queue_count; /* 0x1EB0: queued quad count */
+    s16 glow_draw_queued; /* 0x1EB2: once flag for queueing FUN_L00_00207d40 */
     u8 pad_1EB4[28];
     f32 unk1ED0; /* 0x1ED0 */
     f32 unk1ED4; /* 0x1ED4 */
@@ -807,7 +808,7 @@ struct Hero {
     s32 suck_cannon_incoming; /* 0x207C */
     struct Moby *moby; /* 0x2080: the hero's moby */
     struct HeroState state; /* 0x2084 */
-    u8 vehicle_mode; /* 0x20A4 */
+    u8 vehicle_mode; /* 0x20A4: HERO_AS_*: who the player is */
     u8 unk20A5; /* 0x20A5 */
     u8 force_slot0_item8; /* 0x20A6: forces slot 0 to item 8 */
     u8 item_select_blocked; /* 0x20A7 */
@@ -838,7 +839,8 @@ struct Hero {
     s32 item_history_index; /* 0x21B8: next row of item_history */
     s32 item_history_count; /* 0x21BC */
     s32 item_history_delay; /* 0x21C0: how many of the last rows count */
-    u8 pad_21C4[20];
+    u8 cheat_moves[16]; /* 0x21C4: ring of the last moves, to find the cheat codes in */
+    s32 cheat_moves_index; /* 0x21D4 */
     s16 unk21D8[8][4]; /* 0x21D8: 8 slots of four s16 */
     union {
         struct {
@@ -859,7 +861,7 @@ struct Hero {
     };
     u8 pad_2258[24];
     s32 fidget_index; /* 0x2270 */
-    s32 unk2274; /* 0x2274 */
+    s32 look_target; /* 0x2274: moby the hero looks at (update_hero_target_tracking) */
     void *unk2278; /* 0x2278 */
     s32 unk227C; /* 0x227C */
     struct Moby *damage_source_moby; /* 0x2280 */
@@ -876,9 +878,9 @@ struct Hero {
     s32 unk22B4; /* 0x22B4 */
     f32 current_path_dist; /* 0x22B8: distance to the nearest carrying path this frame (water_current_update keeps the minimum) */
     u8 pad_22BC[4];
-    void *unk22C0; /* 0x22C0 */
+    void *antenna_flash_request; /* 0x22C0: flash to start: 1 to 4, also picks the sound */
     s32 slot3_anim_timer; /* 0x22C4 */
-    s16 unk22C8; /* 0x22C8 */
+    s16 item_near_wall; /* 0x22C8: 1 when a wall ahead makes the hero lift the item */
     u8 unk22CA; /* 0x22CA */
     u8 vent_updraft; /* 0x22CB */
     s16 vehicle_start_state; /* 0x22CC */
@@ -889,19 +891,19 @@ struct Hero {
     s16 quick_swap_tap_window; /* 0x22D6: countdown; nonzero with unk22D4 switches pending_item[0] */
     s16 pack_disabled; /* 0x22D8 */
     s16 path_constrain_pending; /* 0x22DA */
-    s16 unk22DC; /* 0x22DC */
+    s16 scale_sequence_step; /* 0x22DC: step in hero_scale_sequence_table, 0 off */
     s16 vehicle_toggle_timer; /* 0x22DE */
     s16 glow_pulse_level; /* 0x22E0 */
     s16 pad22E2; /* 0x22E2 */
-    s32 unk22E4; /* 0x22E4 */
+    s32 hologuise_glow_color; /* 0x22E4: colour of the Hologuise glow */
     f32 unk22E8; /* 0x22E8: phase for the items[4].moby colour */
     f32 unk22EC; /* 0x22EC: phase for the items[4].moby2 colour */
     f32 unk22F0; /* 0x22F0: phase for the items[5].moby colour */
     s32 color_fade_active; /* 0x22F4 */
     s32 tint_color; /* 0x22F8 */
-    s16 unk22FC; /* 0x22FC */
-    s16 unk22FE; /* 0x22FE */
-    s32 unk2300; /* 0x2300 */
+    s16 antenna_flash_timer; /* 0x22FC: frames left of the flash of Clank's antenna */
+    s16 antenna_flash_kind; /* 0x22FE: its colour: 1 to 4 */
+    s32 antenna_glow_color; /* 0x2300: colour of the antenna */
 };
 
 typedef struct Hero Hero;

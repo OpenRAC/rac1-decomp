@@ -2174,7 +2174,7 @@ int draw_hud_bolt_exclamation_panel(HudElem *m) {
             y = alternate_y;
     }
     x = m->unk50;
-    if (g->vehicle_mode == 2)
+    if (g->vehicle_mode == HERO_AS_GIANT_CLANK)
         return m->w;
     if (g->state.current == 50)
         return m->w;

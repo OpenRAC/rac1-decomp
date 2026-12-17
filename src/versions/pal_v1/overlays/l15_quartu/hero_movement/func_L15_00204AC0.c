@@ -16,7 +16,7 @@ void Hero_UpdateAimFlags(void) {
             g->on_magnet_ground = 1;
             if (g->vehicle_mode == 0) {
                 struct Moby *m = (struct Moby *)(*(char **)&g->items[1].moby);
-                if (m != 0 && m->oclass == 173) {
+                if (m != 0 && m->oclass == MOBY_CLASS_MAGNEBOOTS) {
                     g->unk308 = 1;
                 }
             }

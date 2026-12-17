@@ -1521,7 +1521,7 @@ void morphoray_update(Moby *m) {
             matrix_from_basis_rows(mt, v);
             v0.z = 1.0f;
             transform_vector(&v0, &v0, mt);
-        } else if (((Hero *)g_hero_r)->unk22C8 == 1) {
+        } else if (((Hero *)g_hero_r)->item_near_wall == 1) {
             FastVecScale(&v0, &m->rot_row1, -1.0f);
         } else {
             v0.x = 1.0f;

@@ -24,7 +24,7 @@ int hero_get_gadget_anim_id(int a) {
     struct Hero *base = &g_hero;
     int i;
     char *p;
-    if (base->vehicle_mode == 3) {
+    if (base->vehicle_mode == HERO_AS_HOLOGUISE) {
         return 0;
     }
     if (base->health.hp == 1) {
@@ -42,7 +42,7 @@ int hero_get_gadget_anim_id(int a) {
     if (base->item_anim_held == 0) {
         return 0;
     }
-    if (base->unk22C8 != 0) {
+    if (base->item_near_wall != 0) {
         return 0;
     }
     i = hero_slot_item_id(0) * 76;

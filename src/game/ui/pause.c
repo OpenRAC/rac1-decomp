@@ -7533,7 +7533,7 @@ void update_menu_preview_animation_pose(void *arg0) {
     refresh_moby_spatial_bounds_from_basis(m);
 }
 
-/* update_menu_preview_animation_transform's sibling: refresh the matrix from bone 0x1E (class 0x197) or 0x1D, copy its
+/* update_menu_preview_animation_transform's sibling: refresh the matrix from bone 0x1E (Persuader) or 0x1D, copy its
    translation row to the position and re-register. advance_moby_animation takes the moby, and the bone test is written
    == 0x197 so the movn picks 0x1D as retail does. */
 void update_menu_preview_class_transform(PauseMoby *m) {
@@ -7542,7 +7542,7 @@ void update_menu_preview_class_transform(PauseMoby *m) {
 
     advance_moby_animation(m);
     refresh_moby_spatial_bounds(m);
-    build_moby_bone_transform(id, m->oclass == 407 ? 30 : 29, mtx);
+    build_moby_bone_transform(id, m->oclass == MOBY_CLASS_PERSUADER ? 30 : 29, mtx);
     qcopy(m->pos, &mtx[12]);
     copy_matrix3x4(m->mtx, mtx);
     normalize_vector_triplet(m->mtx);

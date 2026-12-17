@@ -701,7 +701,7 @@ void ground_melee_enemy_update(Moby *m) {
                     knock_2E39E0(m, d->motion, fast_atan2(m->pos.x - query.x, m->pos.y - query.y), 5, 1, 0);
                     d->f170 = 11.0f;
                     d->f174 = 18.0f;
-                    if (g_hero.vehicle_mode == 2)
+                    if (g_hero.vehicle_mode == HERO_AS_GIANT_CLANK)
                         explode_2E39E0(m, 0x200, -1);
                     else
                         explode_2E39E0(m, 0, -1);

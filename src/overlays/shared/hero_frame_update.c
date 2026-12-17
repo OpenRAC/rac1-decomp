@@ -27,8 +27,8 @@ void update_hero_frame_pipeline(void) {
         *(char *)&q->fall_fade_pending = 1;
         return;
     }
-    g->unk1EB2 = 0;
-    g->unk1EB0 = 0;
+    g->glow_draw_queued = 0;
+    g->draw_queue_count = 0;
     if (g->vehicle_mode != 0) {
         hero_frame_update();
         return;

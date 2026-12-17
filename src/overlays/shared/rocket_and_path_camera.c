@@ -157,7 +157,7 @@ void rocket_819_update(Moby *m) {
                 *(Q_cc2e8 *)hv = *(Q_cc2e8 *)&g->motion.displacement;
                 hv[2] = 0.0f;
                 tp[2] = h;
-                if (g->vehicle_mode == 2)
+                if (g->vehicle_mode == HERO_AS_GIANT_CLANK)
                     tp[2] = h + 2.0f;
                 FastVecSub(diff, tp, p);
                 /* The times at which the rocket can meet the vehicle are the answers of a quadratic equation. */

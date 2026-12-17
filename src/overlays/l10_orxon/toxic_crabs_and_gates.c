@@ -969,7 +969,7 @@ void update_toxic_crab_hit_reactions_and_targeting(void *mv) {
             v21 = 11;
         }
         if ((unsigned int)(m->prev_seq - 6) < 2) {
-            if (g_hero.vehicle_mode == 1 && r->f20 == g_hero.moby) {
+            if (g_hero.vehicle_mode == HERO_AS_CLANK && r->f20 == g_hero.moby) {
                 B = 0.0f;
                 v21 = 11;
             }
@@ -1034,7 +1034,7 @@ void update_toxic_crab_hit_reactions_and_targeting(void *mv) {
                 m->state = 10;
                 d->h26 = scale_ticks(60);
                 d->f80 = D_L10_00161EAC_2E52B0 * g_frame_time_sq_r;
-                s = g_hero.vehicle_mode == 1 ? 1.0f : 3.0f;
+                s = g_hero.vehicle_mode == HERO_AS_CLANK ? 1.0f : 3.0f;
                 trooper_set_knockback_r(d->a70, s, 0.5f);
                 d->fC0 = 3.5f;
                 d->fC4 = 7.0f;
@@ -1069,7 +1069,7 @@ void update_toxic_crab_hit_reactions_and_targeting(void *mv) {
         } else {
             d->f1A0 = 0.0f;
         }
-        if (g_hero.vehicle_mode == 1)
+        if (g_hero.vehicle_mode == HERO_AS_CLANK)
             activate_waiting_moby_group_members(m);
     } else {
         d->f1A0 = D_L10_00161EC0_2E52B0;
@@ -1093,7 +1093,7 @@ void update_toxic_crab_hit_reactions_and_targeting(void *mv) {
                 m->state = 8;
                 if (m->prev_seq != 4)
                     MobyBlendAnimation(m, 4, 0, scale_ticks(12));
-            } else if (g_hero.vehicle_mode != 1) {
+            } else if (g_hero.vehicle_mode != HERO_AS_CLANK) {
                 m->state = 1;
                 if (m->prev_seq != 0)
                     MobyBlendAnimation(m, 0, 0, scale_ticks(20));
@@ -1338,7 +1338,7 @@ void BlargShipUpdate(Ship_5E48 *m) {
                 break;
             }
             *(u128_2E52B0 *)&A = *(u128_2E52B0 *)&tgt->pos;
-            if (g_hero.vehicle_mode != 1) {
+            if (g_hero.vehicle_mode != HERO_AS_CLANK) {
                 *(u128_2E52B0 *)&A = *(u128_2E52B0 *)&d->vF0;
                 coll_line(&m->pos, &A, 0, m, 0);
             } else {
@@ -1399,7 +1399,7 @@ void BlargShipUpdate(Ship_5E48 *m) {
                 break;
             }
             *(u128_2E52B0 *)&A = *(u128_2E52B0 *)&tgt->pos;
-            if (g_hero.vehicle_mode != 1) {
+            if (g_hero.vehicle_mode != HERO_AS_CLANK) {
                 *(u128_2E52B0 *)&A = *(u128_2E52B0 *)&d->vF0;
                 coll_line(&m->pos, &A, 0, m, 0);
             } else {

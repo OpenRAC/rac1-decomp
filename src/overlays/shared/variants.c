@@ -37,7 +37,7 @@ int HelpL15_GetRecordValue(int a) {
         if (g2->item_anim_held == 0) {
             return 0;
         }
-        if (g2->unk22C8 != 0) {
+        if (g2->item_near_wall != 0) {
             return 0;
         }
     }

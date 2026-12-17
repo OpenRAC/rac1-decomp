@@ -40,7 +40,7 @@ void visibomb_update(char *m) {
                                     FastVecAdd(t0, t0, g2 + 0x140);
                                 } else {
                                     struct Hero *q = &g_hero;
-                                    if (q->unk22C8 == 1) {
+                                    if (q->item_near_wall == 1) {
                                         f21 = fast_atan2(vector_length_xy(&((Moby *)m)->rot_row1),
                                                          ((Moby *)m)->rot_row1.z);
                                         BuildSphericalOffset(t0, 0.6f, f20, -f21);

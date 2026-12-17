@@ -345,7 +345,7 @@ void devastator_update(Moby *m) {
             if (scale_ticks(gameplay_event_frame_count_r) / 600 > stats->longest)
                 stats->longest = scale_ticks(gameplay_event_frame_count_r) / 600;
             stats->levels = (stats->levels | (1 << g_current_level_index_r)) | 0x80000000;
-            if (hero_2B33E8.unk22C8 == 1 && hero_2B33E8.state.current != HERO_STATE_LOOK_RELEASE_WAIT) {
+            if (hero_2B33E8.item_near_wall == 1 && hero_2B33E8.state.current != HERO_STATE_LOOK_RELEASE_WAIT) {
                 pitch = weapon_aim_mode1_launch_pitch;
                 yaw = m->rot.z;
                 r = GetFlaggedPvarWord_r(data->target);
@@ -476,7 +476,7 @@ void visibomb_update(char *m) {
                                     FastVecAdd(t0, t0, g2 + 0x140);
                                 } else {
                                     struct Hero *q = &g_hero;
-                                    if (q->unk22C8 == 1) {
+                                    if (q->item_near_wall == 1) {
                                         f21 = fast_atan2(vector_length_xy(&((Moby *)m)->rot_row1),
                                                          ((Moby *)m)->rot_row1.z);
                                         BuildSphericalOffset(t0, 0.6f, f20, -f21);
@@ -1224,7 +1224,7 @@ void blaster_update(Moby *m) {
     yaw0 = yaw;
     pitch0 = pitch;
     if (hero_2B33E8.state.current != HERO_STATE_LOOK_RELEASE_WAIT) {
-        if (hero_2B33E8.unk22C8 == 1) {
+        if (hero_2B33E8.item_near_wall == 1) {
             yaw = m->rot.z;
             yaw0 = yaw;
             pitch = weapon_aim_mode1_launch_pitch;
@@ -2876,7 +2876,7 @@ void tesla_claw_update(Moby *m) {
                     t.f.z = 0.0f;
                     transform_vector_by_basis(&t, &t, player_camera_matrix_r);
                     FastVecAdd(&s->tip, &s->pos, &t);
-                } else if (((Hero *)g_hero_r3)->unk22C8 == 1) {
+                } else if (((Hero *)g_hero_r3)->item_near_wall == 1) {
                     moby_point_position(m, 0, &s->pos);
                     t.f.x = 0.0f;
                     t.f.y = -s->reach;

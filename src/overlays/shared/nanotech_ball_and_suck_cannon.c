@@ -550,7 +550,7 @@ void nanotech_ball_update(Moby *m) {
             {
                 Hero *g = &g_hero;
                 int lim = hero_max_health;
-                if (g->vehicle_mode == 1)
+                if (g->vehicle_mode == HERO_AS_CLANK)
                     lim = 4;
                 if (m->state != 1 && primary_nanotech_ball_moby != 0 &&
                     ((D_2D9EA0 *)primary_nanotech_ball_moby->pvars) != 0 && g->health.hp != 0 &&
@@ -659,7 +659,7 @@ void nanotech_ball_update(Moby *m) {
             {
                 Hero *g = &g_hero;
                 int lim = hero_max_health;
-                if (g->vehicle_mode == 1)
+                if (g->vehicle_mode == HERO_AS_CLANK)
                     lim = 4;
                 if (g->health.hp == lim && g->invulnerable_frames != 0 && draw_map51[2] != 0) {
                     int r = scale_ticks(D_L00_00161B10_2D9EA0);
@@ -697,7 +697,7 @@ void nanotech_ball_update(Moby *m) {
                         if (d->h56 == 0) {
                             Hero *g = &g_hero;
                             int lim = hero_max_health;
-                            if (g->vehicle_mode == 1)
+                            if (g->vehicle_mode == HERO_AS_CLANK)
                                 lim = 4;
                             if (g->health.hp != 0) {
                                 int t = g->health.hp + 1;
@@ -1062,7 +1062,7 @@ void compute_suck_cannon_suction_aim_and_origin(Moby *m, float *a, float *b, flo
         c[2] = v[2] + m->pos.z;
         c[0] = v[0] + g->motion.pos.f[0];
         c[1] = v[1] + g->motion.pos.f[1];
-    } else if (g->unk22C8 == 1) {
+    } else if (g->item_near_wall == 1) {
         *a = g->held_pose_yaw;
         *b = m->rot.y;
     } else {
@@ -2634,7 +2634,7 @@ void suck_beam_build(char *a, char *b) {
         qcopy((char *)s + 0x20, player_camera_matrix + 0x20);
         v = (char *)s + 0x20;
     } else {
-        if (hero_2DF168.unk22C8 == 1) {
+        if (hero_2DF168.item_near_wall == 1) {
             FastVecScale(s, a + 0xD0, -1.0f);
             qcopy((char *)s + 0x10, a + 0xC0);
             qcopy((char *)s + 0x20, a + 0xE0);

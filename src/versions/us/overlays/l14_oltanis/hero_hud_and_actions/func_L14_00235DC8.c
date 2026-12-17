@@ -33,9 +33,9 @@ void HeroOltanis_UpdateStateTransitions(void) {
         } else if (process_hero_item_action_input() == 0 && try_start_hero_weapon_fire_state() == 0) {
             if ((g_controller_state.pressed & PAD_TRIANGLE) || (((int)g_controller_state.pressed_unmasked) & 0x10)) {
                 if (g_hero.items[0].switch_lock != 2 && oltanis_shown_help_message == 0 &&
-                    (g_hero.item_use_locked == 0 || g_hero.vehicle_mode == 1 || g_hero.unk1B2 != 0) &&
-                    (g_hero.item_select_blocked == 0 || g_hero.vehicle_mode == 1 || g_hero.unk1B2 != 0) &&
-                    (g_hero.vehicle_mode == 0 || g_hero.vehicle_mode == 3)) {
+                    (g_hero.item_use_locked == 0 || g_hero.vehicle_mode == HERO_AS_CLANK || g_hero.unk1B2 != 0) &&
+                    (g_hero.item_select_blocked == 0 || g_hero.vehicle_mode == HERO_AS_CLANK || g_hero.unk1B2 != 0) &&
+                    (g_hero.vehicle_mode == 0 || g_hero.vehicle_mode == HERO_AS_HOLOGUISE)) {
                     int id;
 
                     if (g_hero.quick_swap_tap_window != 0) {
@@ -84,7 +84,7 @@ void HeroOltanis_UpdateStateTransitions(void) {
                 }
             }
             if (oltanis_hero_fall_state_height > g_hero.motion.pos.f[2] && g_hero.ground_distance > 2.0f &&
-                g_hero.vehicle_mode != 2 && g_hero.state.current != HERO_STATE_FATAL_FALL) {
+                g_hero.vehicle_mode != HERO_AS_GIANT_CLANK && g_hero.state.current != HERO_STATE_FATAL_FALL) {
                 Hero_TryMoveStateL14(HERO_STATE_FATAL_FALL, 1);
             } else {
                 switch (g_hero.state.current) {
@@ -182,7 +182,7 @@ void HeroOltanis_UpdateStateTransitions(void) {
                             }
                         }
                         if (g_hero.item_anim_active != 0 && g_hero.anim_changing == 0 && g_hero.item_anim_held != 0 &&
-                            g_hero.unk22C8 == 0) {
+                            g_hero.item_near_wall == 0) {
                             int id = hero_slot_item_id(0);
                             if (id != g_hero.item_anim_item_id) {
                                 cancel_hero_item_animation();
@@ -1938,7 +1938,7 @@ void HeroOltanis_UpdateStateTransitions(void) {
                             if (g_hero.vehicle_toggle_timer == 0) {
                                 allocate_hero_voice_for_entry(25, 0);
                                 g_hero.vehicle_toggle_timer = 18;
-                                g_hero.unk22DC = 1;
+                                g_hero.scale_sequence_step = 1;
                             }
                             hero_switch_item(0);
                             break;
@@ -2003,7 +2003,7 @@ void HeroOltanis_UpdateStateTransitions(void) {
                             if (g_hero.vehicle_toggle_timer == 0) {
                                 allocate_hero_voice_for_entry(25, 0);
                                 g_hero.vehicle_toggle_timer = 18;
-                                g_hero.unk22DC = 1;
+                                g_hero.scale_sequence_step = 1;
                             }
                             hero_switch_item(0);
                             break;

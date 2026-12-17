@@ -58,7 +58,8 @@ void update_hero_surface_condition_flags(void) {
         if (hero_object_ptr->frames_off_ground.s == 0 || hero_object_ptr->ground_distance < 0.3f) {
             hero_object_ptr->on_magnet_ground = 1;
             if (hero_object_ptr->vehicle_mode == 0) {
-                if (hero_object_ptr->items[1].moby != 0 && hero_object_ptr->items[1].moby->oclass == 173)
+                if (hero_object_ptr->items[1].moby != 0 &&
+                    hero_object_ptr->items[1].moby->oclass == MOBY_CLASS_MAGNEBOOTS)
                     hero_object_ptr->unk308 = 1;
             }
         }
@@ -587,7 +588,7 @@ void HeroL11_UpdateMovement(void) {
                     Moby *m;
 
                     m = g_hero.items[3].moby;
-                    if (m != 0 && m->oclass == 609) {
+                    if (m != 0 && m->oclass == MOBY_CLASS_HYDRO_PACK) {
                         int i;
 
                         for (i = 0; i < 4; i++) {
@@ -1992,9 +1993,9 @@ void HeroL11_UpdateMovement(void) {
                 } else {
                     g_hero.target_speed = pokitaru_hero_speed_bands.f18 * g_frame_time;
                 }
-                if (g_hero.vehicle_mode == 3) {
+                if (g_hero.vehicle_mode == HERO_AS_HOLOGUISE) {
                     g_hero.target_speed = g_frame_time * 1.5f;
-                } else if (g_hero.vehicle_mode == 1) {
+                } else if (g_hero.vehicle_mode == HERO_AS_CLANK) {
                     g_hero.target_speed = g_frame_time * 0.9f;
                 }
             } else {
@@ -2003,9 +2004,9 @@ void HeroL11_UpdateMovement(void) {
                 g_hero.target_speed = 0.0f;
             }
             k = 1.0f;
-            if (g_hero.vehicle_mode == 3) {
+            if (g_hero.vehicle_mode == HERO_AS_HOLOGUISE) {
                 turn_to(0, g_frame_scale_sq * 0.03f, g_frame_scale_sq * 0.3f, g_frame_time * 5.5850534f);
-            } else if (g_hero.vehicle_mode == 1) {
+            } else if (g_hero.vehicle_mode == HERO_AS_CLANK) {
                 turn_to(0, g_frame_scale_sq * 0.03f, g_frame_scale_sq * 0.3f, g_frame_time * 7.8539815f);
             } else if (g_hero.vehicle_mode == 0) {
                 if (g_hero.state.step == 1) {

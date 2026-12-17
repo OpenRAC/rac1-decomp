@@ -7,6 +7,10 @@
 #include "include_asm.h"
 #include "structs/vector.h"
 #include "structs/hero.h"
+#include "structs/item_def.h"
+#include "structs/help.h"
+#include "structs/collision.h"
+#include "enums/cheat.h"
 #include "structs/moby.h"
 #include "game/render/draw.h"
 #include "game/ui/help.h"
@@ -42,35 +46,29 @@
 extern char cd_read_state[];
 
 extern char help_popup_state[] NOT_SDA;
-typedef struct {
-    int state;
-    int f4;
-    int pad[7];
-    int f24;
-} G179510;
-#define G (*(G179510 *)D_L00_00179510)
-/* Advances the help-popup state machine toward closing. */
+#define POPUP (*(HelpPopup *)D_L00_00179510)
+/* Sends the help box away, or forgets the message that waits. */
 void HelpPopup_StepClose(void) {
-    switch (G.state) {
+    switch (POPUP.state) {
         case 0:
-            G.f24 = -1;
+            POPUP.request = -1;
             break;
         case 1:
         case 2:
-            G.state = 7;
-            G.f4 = 0;
+            POPUP.state = 7;
+            POPUP.frames = 0;
             break;
         case 3:
-            G.state = 7;
-            G.f4 = 0;
+            POPUP.state = 7;
+            POPUP.frames = 0;
             break;
         case 4:
-            G.state = 6;
-            G.f4 = 4 - G.f4;
+            POPUP.state = 6;
+            POPUP.frames = 4 - POPUP.frames;
             break;
         case 5:
-            G.state = 6;
-            G.f4 = 0;
+            POPUP.state = 6;
+            POPUP.frames = 0;
             break;
         case 6:
         case 7:
@@ -82,13 +80,14 @@ INCLUDE_ASM("asm/overlays", func_L00_00203F08);
 extern char help_popup_state[] NOT_SDA;
 extern unsigned char help_stats_base[] NOT_SDA;
 
-/* help_request(msg, slot): queues help message msg; returns 1 on success, 0 if it cannot be queued. */
+/* Asks for help message a. b is its row of help_records. Returns 1 when it will show, 0 when the box is busy, a
+   voice still loads, or the message may not show any more. */
 int help_request(int a, int b) {
     int c;
     unsigned char *h;
-    if (*(int *)help_popup_state != 0)
+    if (((HelpPopup *)help_popup_state)->state != 0)
         return 0;
-    c = *(int *)(help_popup_state + 0x24);
+    c = ((HelpPopup *)help_popup_state)->request;
     if (c != -1)
         return 0;
     h = cd_read_state;
@@ -96,19 +95,19 @@ int help_request(int a, int b) {
         return 0;
     if (*(int *)(h + 0x1C) != c)
         return 0;
-    if (*(unsigned short *)(VIA_BASE(help_records) + b * 8) == 0xFFFF)
+    if (((HelpRecord *)VIA_BASE(help_records))[b].count == 0xFFFF)
         return 0;
-    *(int *)(help_popup_state + 0x28) = b;
-    *(int *)(help_popup_state + 0x24) = a;
+    ((HelpPopup *)help_popup_state)->request_slot = b;
+    ((HelpPopup *)help_popup_state)->request = a;
     push_help_history(a);
     return 1;
 }
 extern char help_popup_state[] NOT_SDA;
 extern char *help_text_entries MACRO_ADDR;
-/* Cancels the active help popup and resets its state. */
+/* Removes the help box at once, and stops its voice when that is the one that plays. */
 void clear_active_help_record(void) {
-    if (*(int *)(help_popup_state) != 0) {
-        int v = *(int *)((char *)(*(int *)(help_popup_state + 0x20) << 4) + (int)help_text_entries + 8);
+    if (((HelpPopup *)help_popup_state)->state != 0) {
+        int v = *(int *)((char *)(((HelpPopup *)help_popup_state)->entry << 4) + (int)help_text_entries + 8);
         if (v != -1) {
             char *g = cd_read_state;
             if (v == *(short *)(g + 0x54) - 0x7530) {
@@ -116,13 +115,13 @@ void clear_active_help_record(void) {
                     *(short *)(g + 0x5A) = 5;
             }
         }
-        *(int *)(help_popup_state) = 0;
-        *(int *)(help_popup_state + 0x24) = -1;
-        *(int *)(help_popup_state + 0x20) = -1;
-        *(int *)(help_popup_state + 4) = 0;
+        ((HelpPopup *)help_popup_state)->state = 0;
+        ((HelpPopup *)help_popup_state)->request = -1;
+        ((HelpPopup *)help_popup_state)->entry = -1;
+        ((HelpPopup *)help_popup_state)->frames = 0;
     }
 }
-/* clears the top bit of the second word in each of 0x94 eight-byte records */
+/* Clears the top flag of every help record. */
 void clear_help_record_high_bits(void) {
     unsigned int *base = (unsigned int *)VIA_BASE(help_records);
     unsigned int *p;
@@ -138,25 +137,25 @@ void clear_help_record_high_bits(void) {
 extern char help_popup_state[] NOT_SDA;
 
 extern void HelpPopup_StepClose(void);
-/* Asks the help popup to dismiss. */
+/* Starts the hint of the jet camera: for 60 ticks, in place of the help box. */
 void jet_camera_mode(void) {
-    char *g = help_popup_state;
-    if (*(short *)(g + 0x38) == 0) {
-        *(short *)(g + 0x38) = 1;
-        *(int *)(g + 0x3C) = scale_ticks(60);
+    HelpPopup *g = (HelpPopup *)help_popup_state;
+    if (g->jet_hint == 0) {
+        g->jet_hint = 1;
+        g->jet_hint_timer = scale_ticks(60);
         HelpPopup_StepClose();
-        if (*(int *)g == 0)
-            *(int *)g = 8;
+        if (g->state == 0)
+            g->state = 8;
     }
 }
 extern char jet_camera_mode_setup_latch[];
-// Clears a halfword global.
+/* Lets the jet camera set itself up again. */
 void clear_jet_camera_mode_latch(void) {
     *(short *)jet_camera_mode_setup_latch = 0;
 }
 extern unsigned char help_id_pair_table[];
 
-/* Finds id in column a1 of the 150-row help id pair table; returns the row, other id in *out. */
+/* Finds id in column a1 of the help id pairs. Returns its row, or -1; *out gets the id in the other column. */
 int lookup_help_id_pair(short id, int a1, unsigned short *out) {
     char *base = (char *)help_id_pair_table;
     int off;
@@ -176,7 +175,7 @@ int lookup_help_id_pair(short id, int a1, unsigned short *out) {
     return -1;
 }
 INCLUDE_ASM("asm/overlays", func_L00_00205158);
-// returns -1
+/* Always -1. */
 int func_L00_0020516C(void) {
     return -1;
 }
@@ -232,7 +231,7 @@ void initialize_hero(void) {
         }
     }
     if (last_weapon_id == 0)
-        last_weapon_id = 10;
+        last_weapon_id = ITEM_BOMB_GLOVE;
 
     for (i = 0; i < 31; i++) {
         lean_state_r[i].attached = 0;
@@ -243,28 +242,23 @@ void initialize_hero(void) {
         clear_u64_value(&lean_state_r[i].pos);
         clear_u64_value(&lean_state_r[i].pos_vel);
     }
-    /* the eight voice slots unk2218..unk2234 as one array, indexed from the hero base */
     for (i = 0; i < 8; i++)
-        ((struct {
-            u8 pad[8728];
-            s32 v[8];
-        } *)&g_hero_r)
-            ->v[i] = -1;
+        g_hero_r.sound_slots[i] = -1;
     g_hero_r.health.hp = hero_max_health;
     g_hero_r.reach_distance = 2.125f;
     g_hero_r.reach_height = 1.25f;
     g_hero_r.health.vehicle_mode_hp = 4;
     g_hero_r.health.saved_hp = g_hero_r.health.hp;
-    g_hero_r.unk1010 = random_int_between(scale_ticks(180), scale_ticks(300));
+    g_hero_r.idle_look_timer = random_int_between(scale_ticks(180), scale_ticks(300));
     g_hero_r.idle_look_ease_rate = 0.007f;
-    g_hero_r.unk1018 = 0.3f;
-    g_hero_r.unkD20 = 0.97f;
+    g_hero_r.idle_look_damping = 0.3f;
+    g_hero_r.height_probe_pitch = 0.97f;
 }
 extern unsigned char g_hero[] NOT_SDA;
 
-/* Resets the hero's tuning values and reinitialises the hero. */
+/* Stands the hero up: the size, the speed and the state of one who stands still. */
 void reset_hero_to_idle(void) {
-    struct Hero *hero_state = &g_hero_r;
+    Hero *hero_state = &g_hero_r;
     hero_state->capsule_top = 0.8f;
     hero_state->capsule_radius = 0.45f;
     hero_state->capsule_top_target = 0.8f;
@@ -272,23 +266,19 @@ void reset_hero_to_idle(void) {
     hero_state->capsule_bottom_target = 0.7f;
     hero_state->vent_updraft = 0;
     hero_state->state.current = HERO_STATE_IDLE;
-    *(int *)(help_stats_base + 0x4D) = 0;
+    *(int *)(VIA_BASE(last_weapon_id) + 8) = 0;
     hero_state->anim_frame_rate = 1.0f;
     clear_hero_queued_animation();
     HeroEnterMoveState(HERO_STATE_IDLE, 1);
 }
-typedef struct {
-    char pad[36];
-    int v;
-    char pad2[36];
-} Rec;
-extern Rec item_defs[] NOT_SDA;
+extern ItemDef item_defs[] NOT_SDA;
 
-/* Picks an id for the hero's current situation. */
+/* The animation for standing still: hurt, on ice, with the item in use (only when a is set), or 0 for the normal
+   one. */
 int hero_idle_sequence(int a) {
     Hero *g = (Hero *)g_hero;
     int c = g->vehicle_mode;
-    if (c == 2 || (c < 3 ? c == 1 : c == 3)) {
+    if (c == HERO_AS_GIANT_CLANK || (c < 3 ? c == HERO_AS_CLANK : c == HERO_AS_HOLOGUISE)) {
         return 0;
     }
     {
@@ -308,21 +298,22 @@ int hero_idle_sequence(int a) {
         if (g2->item_anim_held == 0) {
             return 0;
         }
-        if (g2->unk22C8 != 0) {
+        if (g2->item_near_wall != 0) {
             return 0;
         }
     }
     {
         int i = hero_slot_item_id(0);
-        return item_defs[i].v;
+        return item_defs[i].idle_anim;
     }
 }
-// Returns first argument
+/* Gives a back. */
 int return_hero_animation_id_unchanged(int a) {
     return a;
 }
 extern char g_hero_r2[] __asm__("D_0013F450");
 
+/* Takes n health from the hero (1 at most), and shows the health. */
 /* Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py: src/overlays/shared/ui_help_00203b18.c, FUN_L00_002050c0. */
 void hero_change_health(s32 n) {
     if (n) {
@@ -340,7 +331,7 @@ void hero_change_health(s32 n) {
 extern int g_hero_moby;
 extern int hero_slot_three_secondary_moby;
 extern int g_hero_item_slot0_moby;
-// Selects a help status by mode.
+/* The moby that a HeroEase record of this kind moves: the hero, Clank on the back, or the item in the hand. */
 int get_hero_easing_moby_by_kind(int mode) {
     if (mode == 0 || mode == 2 || mode == 3 || mode == 4)
         return g_hero_moby;
@@ -355,25 +346,6 @@ int get_hero_easing_moby_by_kind(int mode) {
 INCLUDE_ASM("asm/overlays", func_L00_00205754);
 INCLUDE_ASM("asm/overlays", func_L00_00205768);
 INCLUDE_ASM("asm/overlays", func_L00_00205778);
-typedef struct {
-    unsigned char b0;
-    unsigned char active;
-    char pad2[14];
-    float mat[4];
-    float scl[4];
-    float f30[4];
-    float pos[4];
-    float vel[4];
-    float tgt[4];
-    float rot[4];
-    float rvel[4];
-    float rtgt[4];
-    short hA0;
-    short type;
-    float fA4;
-    float fA8;
-    float scale;
-} Body_00205780;
 extern unsigned char hero_globals_base_r[] __asm__("D_0013E633");
 extern unsigned char draw_map51_r[] __asm__("D_0015EEB4") MACRO_ADDR;
 extern float g_frame_scale_sq_r __asm__("D_0015EE64") MACRO_ADDR;
@@ -384,110 +356,101 @@ extern float SpringAngle_v(void *, void *, float, float, float, float, int) __as
 
 extern void AttachManipulator_r(int, int, void *) __asm__("func_0020D960");
 
-/* Settles one held-object record: at rest it only releases it, otherwise it eases the offsets and angles and applies
-   them. */
+/* Eases one record to its targets and gives the result to the joint it moves. A record that is at rest lets its
+   joint go. The targets count for one frame. */
 void update_hero_easing_record(char *p) {
-    Body_00205780 *m = (Body_00205780 *)p;
-    int v = func_L00_00205728_00205780(m->type);
+    struct HeroEase *m = (struct HeroEase *)p;
+    int v = func_L00_00205728_00205780(m->kind);
 
     if (v == 0)
         return;
-    if (hero_globals_base_r[0x2EC1] == 0) {
-        if (m->type == 4 || m->type == 2 || m->type == 3)
+    if (((Hero *)(hero_globals_base_r + 0xE1D))->vehicle_mode == 0) {
+        if (m->kind == 4 || m->kind == 2 || m->kind == 3)
             return;
     } else {
-        if (m->type == 0)
+        if (m->kind == 0)
             return;
     }
-    if (m->tgt[0] == 0.0f && m->tgt[1] == 0.0f && m->tgt[2] == 0.0f && m->rtgt[0] == 0.0f && m->rtgt[1] == 0.0f &&
-        m->rtgt[2] == 0.0f && absolute_float(m->rot[0]) < 0.003f && absolute_float(m->rot[1]) < 0.003f &&
-        absolute_float(m->rot[2]) < 0.003f && m->scale == 1.0f && absolute_float(m->pos[0]) < 0.005f &&
-        absolute_float(m->pos[1]) < 0.005f && absolute_float(m->pos[2]) < 0.005f) {
-        if (m->active != 0)
+    if (m->rot_target.f[0] == 0.0f && m->rot_target.f[1] == 0.0f && m->rot_target.f[2] == 0.0f &&
+        m->pos_target.f[0] == 0.0f && m->pos_target.f[1] == 0.0f && m->pos_target.f[2] == 0.0f &&
+        absolute_float(m->pos.f[0]) < 0.003f && absolute_float(m->pos.f[1]) < 0.003f &&
+        absolute_float(m->pos.f[2]) < 0.003f && m->scale == 1.0f && absolute_float(m->rot.f[0]) < 0.005f &&
+        absolute_float(m->rot.f[1]) < 0.005f && absolute_float(m->rot.f[2]) < 0.005f) {
+        if (m->attached != 0)
             DetachManipulator_r(v, m);
     } else {
         if (draw_map51_r[1] != 0) {
-            m->tgt[0] = -m->tgt[0];
-            m->tgt[2] = -m->tgt[2];
-            m->rot[1] = -m->rot[1];
+            m->rot_target.f[0] = -m->rot_target.f[0];
+            m->rot_target.f[2] = -m->rot_target.f[2];
+            m->pos.f[1] = -m->pos.f[1];
         }
-        SpringAngle_v(&m->pos[0], &m->vel[0], m->tgt[0], m->fA4 * g_frame_scale_sq_r, m->fA8 * g_frame_scale_sq_r, 0.0f,
-                      2);
-        SpringAngle_v(&m->pos[1], &m->vel[1], m->tgt[1], m->fA4 * g_frame_scale_sq_r, m->fA8 * g_frame_scale_sq_r, 0.0f,
-                      2);
-        SpringAngle_v(&m->pos[2], &m->vel[2], m->tgt[2], m->fA4 * g_frame_scale_sq_r, m->fA8 * g_frame_scale_sq_r, 0.0f,
-                      2);
-        Spring(&m->rot[0], &m->rvel[0], m->rtgt[0], m->fA4, m->fA8, 0.0f);
-        Spring(&m->rot[1], &m->rvel[1], m->rtgt[1], m->fA4, m->fA8, 0.0f);
-        Spring(&m->rot[2], &m->rvel[2], m->rtgt[2], m->fA4, m->fA8, 0.0f);
-        if (m->active == 0)
-            AttachManipulator_r(v, m->hA0, m);
-        build_quaternion_from_axis_rotations(m->mat, m->pos);
-        qcopy(m->f30, m->rot);
-        m->scl[0] = m->scale;
-        m->scl[1] = m->scale;
-        m->scl[2] = m->scale;
+        SpringAngle_v(&m->rot.f[0], &m->rot_vel.f[0], m->rot_target.f[0], m->accel * g_frame_scale_sq_r,
+                      m->max_speed * g_frame_scale_sq_r, 0.0f, 2);
+        SpringAngle_v(&m->rot.f[1], &m->rot_vel.f[1], m->rot_target.f[1], m->accel * g_frame_scale_sq_r,
+                      m->max_speed * g_frame_scale_sq_r, 0.0f, 2);
+        SpringAngle_v(&m->rot.f[2], &m->rot_vel.f[2], m->rot_target.f[2], m->accel * g_frame_scale_sq_r,
+                      m->max_speed * g_frame_scale_sq_r, 0.0f, 2);
+        Spring(&m->pos.f[0], &m->pos_vel.f[0], m->pos_target.f[0], m->accel, m->max_speed, 0.0f);
+        Spring(&m->pos.f[1], &m->pos_vel.f[1], m->pos_target.f[1], m->accel, m->max_speed, 0.0f);
+        Spring(&m->pos.f[2], &m->pos_vel.f[2], m->pos_target.f[2], m->accel, m->max_speed, 0.0f);
+        if (m->attached == 0)
+            AttachManipulator_r(v, m->attach_joint, m);
+        build_quaternion_from_axis_rotations(&m->quat, &m->rot);
+        qcopy(&m->translation, &m->pos);
+        m->scale3.f[0] = m->scale;
+        m->scale3.f[1] = m->scale;
+        m->scale3.f[2] = m->scale;
     }
-    clear_u64_value(m->rtgt);
-    clear_u64_value(m->tgt);
+    clear_u64_value(&m->pos_target);
+    clear_u64_value(&m->rot_target);
     m->scale = 1.0f;
 }
-extern char D_L00_0017A780[];
+extern struct HeroEase D_L00_0017A780[];
 extern void update_hero_easing_record(char *p);
 
-/* runs update_hero_easing_record on each 0xB0-byte record of a table */
+/* Runs all 31 records. */
 void update_hero_easing_records(void) {
     int p = (int)D_L00_0017A780;
-    int end = (int)D_L00_0017A780 + 0x1550;
+    int end = (int)D_L00_0017A780 + 31 * sizeof(struct HeroEase);
 
     do {
         update_hero_easing_record((char *)p);
-        p += 176;
+        p += sizeof(struct HeroEase);
     } while (p < end);
 }
-typedef struct {
-    u8 a0;
-    u8 active;
-    char pad[62];
-    char m40[32];
-    char m60[48];
-    char m90[18];
-    s16 type;
-    char pad2[8];
-    f32 scale;
-} Ent;
-extern Ent lean_state_c[] __asm__("D_L00_0017A780");
+extern struct HeroEase lean_state_c[] __asm__("D_L00_0017A780");
 s32 func_L00_00205728_c(s32) __asm__("func_L00_00205728");
-extern void DetachManipulator_r2(s32, Ent *) __asm__("func_0020D9D8");
+extern void DetachManipulator_r2(s32, struct HeroEase *) __asm__("func_0020D9D8");
 
-/* Per-frame update over the 31-entry table at D_L00_0017A780: runs the type handler for active entries and resets their matrices and scale. Adapted from Lombyte's project (GPL-3.0) for PAL: overlays/shared/ui_help_00203b18.c, FUN_L00_00205538. */
+/* Lets all joints go and forgets the targets of all 31 records. */
+/* Adapted from Lombyte's project (GPL-3.0) for PAL: overlays/shared/ui_help_00203b18.c, FUN_L00_00205538. */
 void reset_hero_easing_records(void) {
     s32 i;
     char *tbl = (char *)lean_state_c;
-    char *c = tbl + 0x90;
-    char *b = tbl + 0x60;
+    char *c = (char *)&((struct HeroEase *)tbl)->pos_target;
+    char *b = (char *)&((struct HeroEase *)tbl)->rot_target;
     for (i = 0; i < 31; i++) {
-        Ent *e = &lean_state_c[i];
-        if (e->active != 0) {
-            s32 r = func_L00_00205728_c(e->type);
+        struct HeroEase *e = &lean_state_c[i];
+        if (e->attached != 0) {
+            s32 r = func_L00_00205728_c(e->kind);
             if (r != 0)
                 DetachManipulator_r2(r, e);
         }
-        clear_u64_value(lean_state_c[i].m40);
+        clear_u64_value(&lean_state_c[i].rot);
         clear_u64_value(b);
-        b += sizeof(Ent);
+        b += sizeof(struct HeroEase);
         clear_u64_value(c);
-        c += sizeof(Ent);
+        c += sizeof(struct HeroEase);
         e->scale = 1.0f;
     }
 }
 extern int level_frame_counter MACRO_ADDR;
 
-/* Runs the hero's random-interval timer (rand_timer). */
 extern struct Hero g_hero_r3 __asm__("D_0013F450");
 
+/* Starts rand_timer again and again, after a random time. */
 void update_hero_random_timer(void) {
-    struct Hero *hero_random_timer_owner = &g_hero_r3;
+    Hero *hero_random_timer_owner = &g_hero_r3;
     if (hero_random_timer_owner->rand_timer.fired == 0) {
         if (hero_random_timer_owner->rand_timer.range == 0) {
             hero_random_timer_owner->rand_timer.deadline = level_frame_counter + scale_ticks(30);
@@ -508,40 +471,42 @@ extern struct Hero g_hero_r3 __asm__("D_0013F450");
 void func_0020D960_05CC0(s32, s32, void *) __asm__("func_0020D960");
 void update_hero_random_timer(void);
 typedef u32 Quad_56a8 __attribute__((mode(TI), aligned(16)));
-extern u8 lean_state_r2[] __asm__("D_L00_0017A780");
+extern struct HeroEase lean_state_r2[] __asm__("D_L00_0017A780");
 extern Quad_56a8 l00_hero_random_manipulator_initial_quaternions[];
 extern Quad_56a8 l00_hero_random_manipulator_initial_scales[];
 extern Quad_56a8 l00_hero_random_manipulator_initial_translations[];
 extern s32 hero_random_manipulator_attachment_indices[];
 extern f32 hero_random_manipulator_blend_by_phase[];
 
+/* Turns the body a little with the head, less while walking. Then, now and then, it moves seven joints of the face
+   for 11 frames: a blink (assumed). */
 /* Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py: src/overlays/shared/ui/help/00203b18.c, FUN_L00_002056a8. */
 void update_hero_rotation_targets_and_random_manipulators(void) {
-    u8 *e;
+    struct HeroEase *e;
 
     {
-        u8 *e = lean_state_r2;
-        *(f32 *)(e + 0x8a8) = *(f32 *)(e + 0x278) * 0.25f;
-        if (*(f32 *)(e + 0x8a8) > 0.14835298f)
-            *(f32 *)(e + 0x8a8) = 0.14835298f;
-        else if (*(f32 *)(e + 0x8a8) < -0.14835298f)
-            *(f32 *)(e + 0x8a8) = -0.14835298f;
+        struct HeroEase *e = lean_state_r2;
+        e[12].rot_target.f[2] = e[3].rot_target.f[2] * 0.25f;
+        if (e[12].rot_target.f[2] > 0.14835298f)
+            e[12].rot_target.f[2] = 0.14835298f;
+        else if (e[12].rot_target.f[2] < -0.14835298f)
+            e[12].rot_target.f[2] = -0.14835298f;
     }
     e = lean_state_r2;
-    *(f32 *)(e + 0x8a4) = *(f32 *)(e + 0x274) / 2.8f;
-    if (*(f32 *)(e + 0x8a4) > 0.29670596f)
-        *(f32 *)(e + 0x8a4) = 0.29670596f;
-    if (*(f32 *)(e + 0x8a4) < -0.17453292f)
-        *(f32 *)(e + 0x8a4) = -0.17453292f;
-    if ((u32)(*((u8 *)g_hero_r3.moby + 0x53) - 1) < 2) {
-        if (*(f32 *)(e + 0x8a8) > 0.034906585f)
-            *(f32 *)(e + 0x8a8) = 0.034906585f;
-        if (*(f32 *)(e + 0x8a8) < -0.034906585f)
-            *(f32 *)(e + 0x8a8) = -0.034906585f;
-        if (*(f32 *)(e + 0x8a4) > 0.12217305f)
-            *(f32 *)(e + 0x8a4) = 0.12217305f;
-        if (*(f32 *)(e + 0x8a4) < -0.12217305f)
-            *(f32 *)(e + 0x8a4) = -0.12217305f;
+    e[12].rot_target.f[1] = e[3].rot_target.f[1] / 2.8f;
+    if (e[12].rot_target.f[1] > 0.29670596f)
+        e[12].rot_target.f[1] = 0.29670596f;
+    if (e[12].rot_target.f[1] < -0.17453292f)
+        e[12].rot_target.f[1] = -0.17453292f;
+    if ((u32)(g_hero_r3.moby->prev_seq - 1) < 2) {
+        if (e[12].rot_target.f[2] > 0.034906585f)
+            e[12].rot_target.f[2] = 0.034906585f;
+        if (e[12].rot_target.f[2] < -0.034906585f)
+            e[12].rot_target.f[2] = -0.034906585f;
+        if (e[12].rot_target.f[1] > 0.12217305f)
+            e[12].rot_target.f[1] = 0.12217305f;
+        if (e[12].rot_target.f[1] < -0.12217305f)
+            e[12].rot_target.f[1] = -0.12217305f;
     }
     update_hero_random_timer();
     {
@@ -574,17 +539,6 @@ void update_hero_rotation_targets_and_random_manipulators(void) {
         }
     }
 }
-/* hero + 0xEF0: four more manipulators after manipulators[7]; 0xFFC/0xFFE: random-delay timer */
-struct HeroManip4_5FF0 {
-    u8 pad[3824];
-    struct HeroManipulator m[4];
-    u8 pad2[12];
-    s16 delay;
-    s16 timer;
-};
-#define HV ((struct HeroManip4_5FF0 *)&g_hero_r3)
-#define HM (HV->m)
-
 extern s32 truncate_float_to_s32(f32);
 
 extern unsigned char gCheats[] MACRO_ADDR;
@@ -595,21 +549,22 @@ extern Quad_56a8 hero_extra_manipulator_initial_scales[];
 extern Quad_56a8 hero_extra_manipulator_initial_translations[];
 extern f32 hero_extra_manipulator_blend_by_phase[];
 
-/* Per-frame update of the helper/attached moby. */
+/* Lets Clank's antenna glow, red when one health is left, and lets Clank blink now and then like Ratchet (assumed). */
 void update_hero_glow_and_extra_manipulators(void) {
-    u8 *g, *g2;
+    u8 *g;
+    Hero *g2;
     Hero *h0;
     u8 *moby;
     s32 alpha, t3, k, r, b, gc, r12, g24, b12, period, low, a;
     f32 fp, fa, s, s24;
 
-    if (gCheats[3] != 0)
+    if (gCheats[CHEAT_BIG_HEAD_CLANK] != 0)
         ApproachValue((float *)((char *)&sound_volume + 0x28), 1.8f, 0.05f);
     else
         ApproachValue((float *)((char *)&sound_volume + 0x28), 1.0f, 0.05f);
 
     h0 = (Hero *)((u8 *)&g_hero_r3);
-    if ((u8)(h0->vehicle_mode - 1) < 2)
+    if ((u8)(h0->vehicle_mode - HERO_AS_CLANK) < 2)
         moby = *(u8 **)&h0->moby;
     else {
         if (h0->pack_disabled != 0)
@@ -661,51 +616,52 @@ void update_hero_glow_and_extra_manipulators(void) {
         gc = gc - truncate_float_to_s32(kk * 72.0f);
     }
     ((struct Moby *)moby)->glow_color = (alpha << 24) | (b << 16) | (gc << 8) | r;
-    g2 = (u8 *)&g_hero_r3;
-    if (g2[0x20A4] != 0)
+    g2 = &g_hero_r3;
+    if (g2->vehicle_mode != 0)
         return;
-    if (FastDecTimer(g2 + 0xFFC) && ((struct Moby *)moby)->prev_seq == 1) {
+    if (FastDecTimer(&g2->clank_blink_delay) && ((struct Moby *)moby)->prev_seq == 1) {
         low = scale_ticks(50);
         a = random_int_between(low, scale_ticks(200));
-        *(s16 *)(g2 + 0xFFC) = a;
-        *(s16 *)(g2 + 0xFFE) = 1;
+        g2->clank_blink_delay = a;
+        g2->clank_blink_phase = 1;
     }
-    if (HV->timer == 0)
+    if (g_hero_r3.clank_blink_phase == 0)
         return;
-    HV->timer++;
-    if (HV->timer > 21)
-        HV->timer = 0;
-    if (HV->timer == 0) {
+    g_hero_r3.clank_blink_phase++;
+    if (g_hero_r3.clank_blink_phase > 21)
+        g_hero_r3.clank_blink_phase = 0;
+    if (g_hero_r3.clank_blink_phase == 0) {
         s32 i;
         for (i = 0; i < 4; i++) {
-            if (HM[i].attached != 0)
-                DetachManipulator((s32)moby, &HM[i]);
+            if (g_hero_r3.clank_manipulators[i].attached != 0)
+                DetachManipulator((s32)moby, &g_hero_r3.clank_manipulators[i]);
         }
     } else {
         s32 i;
         s32 j;
         for (i = 0; i < 4; i++) {
-            if (HM[i].attached == 0) {
-                func_0020D960_05CC0((s32)moby, ((s32 *)&D_L00_0015F7D8)[i], &HM[i]);
-                HM[i].absolute = 1;
-                qcopy(&HM[i].quat, &hero_extra_manipulator_initial_quaternions[i]);
-                qcopy(&HM[i].scale3, &hero_extra_manipulator_initial_scales[i]);
-                qcopy(&HM[i].translation, &hero_extra_manipulator_initial_translations[i]);
-                FastVecScale(&HM[i].translation, &HM[i].translation, ((struct Moby *)moby)->scale);
+            if (g_hero_r3.clank_manipulators[i].attached == 0) {
+                func_0020D960_05CC0((s32)moby, ((s32 *)&D_L00_0015F7D8)[i], &g_hero_r3.clank_manipulators[i]);
+                g_hero_r3.clank_manipulators[i].absolute = 1;
+                qcopy(&g_hero_r3.clank_manipulators[i].quat, &hero_extra_manipulator_initial_quaternions[i]);
+                qcopy(&g_hero_r3.clank_manipulators[i].scale3, &hero_extra_manipulator_initial_scales[i]);
+                qcopy(&g_hero_r3.clank_manipulators[i].translation, &hero_extra_manipulator_initial_translations[i]);
+                FastVecScale(&g_hero_r3.clank_manipulators[i].translation, &g_hero_r3.clank_manipulators[i].translation,
+                             ((struct Moby *)moby)->scale);
             }
         }
         for (j = 0; j < 4; j++)
-            HM[j].blend = hero_extra_manipulator_blend_by_phase[HV->timer];
+            g_hero_r3.clank_manipulators[j].blend = hero_extra_manipulator_blend_by_phase[g_hero_r3.clank_blink_phase];
     }
 }
 extern unsigned char gHaveMorphORay[] NOT_SDA;
 extern unsigned char hero_globals_base[] NOT_SDA;
 
-/* Update of the nearby-item HUD alert. */
+/* Shows the exclamation mark of the Metal Detector while a hidden bolt spot is within 20 units. */
 void update_hero_bolt_exclamation_hud(void) {
     Hero *g;
     if (gHaveMorphORay[6] == 0) {
-        ((struct Hero *)VIA_BASE(g_hero))->nearby_moby_close = 0;
+        ((Hero *)VIA_BASE(g_hero))->nearby_moby_close = 0;
         return;
     }
     g = (Hero *)g_hero;
@@ -729,20 +685,21 @@ void update_hero_bolt_exclamation_hud(void) {
 
 extern int g_current_level_index_m __asm__("D_0015EE84") MACRO_ADDR;
 
-// place a marker effect at the player's aim point while state 12 is active
+/* A footstep of foot b on ground a: the sound (c), which is another one in the Magneboots, and a footprint
+   in the snow of Hoven. */
 void emit_hero_animation_voice_and_ground_particle(int a, int b, int c) {
-    struct Hero *g;
+    Hero *g;
     float v[3];
     if (c != 0) {
-        struct Hero *q = (struct Hero *)VIA_BASE(g_hero);
+        Hero *q = (Hero *)VIA_BASE(g_hero);
         int f = 0;
-        int p = *(int *)&q->items[1].moby;
+        Moby *p = q->items[1].moby;
         if (p != 0)
-            f = *(short *)(p + 0xA6) == 173;
+            f = p->oclass == MOBY_CLASS_MAGNEBOOTS;
         request_grouped_voice(a, b, f, 0, *(int *)&q->moby);
     }
     if (g_current_level_index_m == LEVEL_HOVEN) {
-        g = (struct Hero *)VIA_BASE(g_hero);
+        g = (Hero *)VIA_BASE(g_hero);
         if (g->ground_sound_class == 0 && *(int *)&g->ground_moby == 0) {
             float k = 0.15f;
             moby_point_position(*(void **)&g->moby, b + 0x16, v);
@@ -755,7 +712,7 @@ void emit_hero_animation_voice_and_ground_particle(int a, int b, int c) {
 }
 extern void emit_hero_animation_voice_and_ground_particle(int, int, int);
 
-/* fires the pickup/sound hooks for the player's current gadget state */
+/* Makes the footsteps of walking and running, at the frames where a foot comes down. */
 void dispatch_hero_animation_timed_events(void) {
     Hero *g = (Hero *)g_hero;
     int c;
@@ -773,7 +730,7 @@ void dispatch_hero_animation_timed_events(void) {
         }
     }
     g2 = (Hero *)g_hero;
-    t = *(unsigned char *)(*(char **)&g2->moby + 0x53);
+    t = g2->moby->prev_seq;
     switch (t) {
         case 3:
             if (g2->anim_changing != 0) {
@@ -800,25 +757,25 @@ void dispatch_hero_animation_timed_events(void) {
     }
 }
 
-/* Keeps the moby at hero+0xA88 in sync with the hero's own moby. */
+/* Keeps Ratchet on joint 5 of Giant Clank. */
 void update_hero_bone_attachment(void) {
     long buf[8];
     Hero *g = (Hero *)g_hero;
-    char *m = *(char **)&g->own_moby;
-    char *a;
-    m[0x7F] = 0;
-    a = *(char **)&g->moby;
-    if ((((*(unsigned short *)(a + 0x34)) ^ 1) & 1) != 0) {
+    Moby *m = *(Moby **)&g->own_moby;
+    Moby *a;
+    ((char *)m)[0x7F] = 0;
+    a = g->moby;
+    if (((a->flags ^ 1) & 1) != 0) {
         build_moby_bone_transform(a, 5, buf);
-        qcopy(m + 0x10, (char *)buf + 0x30);
-        copy_matrix3x4(m + 0xC0, buf);
-        matrix_to_euler(buf, m + 0x40);
-        *(unsigned short *)(m + 0x34) = *(unsigned short *)(m + 0x34) & 0xFFBE;
+        qcopy(&m->pos, (char *)buf + 0x30);
+        copy_matrix3x4(&m->rot_row0, buf);
+        matrix_to_euler(buf, &m->rot);
+        m->flags = m->flags & 0xFFBE;
         MobyBlendAnimation(m, 129, 0, scale_ticks(10));
         MobyAnimAdvance(m);
         moby_build_matrix(m);
     } else {
-        *(unsigned short *)(m + 0x34) = *(unsigned short *)(m + 0x34) | 0x41;
+        m->flags = m->flags | 0x41;
     }
 }
 
@@ -848,47 +805,10 @@ extern float lean_state_28_scale;
 extern float lean_state_30_scale;
 
 typedef int u128_68C8 __attribute__((mode(TI)));
-typedef struct {
-    char pad0[128];
-    float pos[4];
-    float rot[4];
-    char pad1[0x300 - 0xA0];
-    int grounded_frames;
-    char pad2[0x12E7 - 0x304];
-    unsigned char on_magnet_ground;
-    char pad3[0x1620 - 0x12E8];
-    char *unk1620;
-    char *unk1624;
-    float glow_phase;
-    char pad4[0x1D50 - 0x162C];
-    char joint_pos[48];
-    char glow_pos[16];
-    char pad5[0x2080 - 0x1D90];
-    char *moby;
-    int state_current;
-    char pad6[0x20A4 - 0x2088];
-    unsigned char vehicle_mode;
-    char pad7[0x20B8 - 0x20A5];
-    int pending_item0;
-    char pad8[0x22C0 - 0x20BC];
-    char *unk22C0;
-    char pad9[0x22DC - 0x22C4];
-    short unk22DC;
-    short vehicle_toggle_timer;
-    short glow_pulse_level;
-    short pad22E2;
-    int unk22E4;
-    char padA[0x22FC - 0x22E8];
-    short unk22FC;
-    short unk22FE;
-    int unk2300;
-} GS_68C8;
+#define G_HERO ((Hero *)VIA_BASE(g_hero))
 
-#define G_HERO ((GS_68C8 *)VIA_BASE(g_hero))
-
-/* Hero frame update for the help/panel states: runs the update chain; in state 1 keeps two companion mobys placed on
-   the hero and tints them, in state 2 refreshes the hero point, in state 3 pulses the hero tint and drives the fade
-   colour. */
+/* The hero's frame when the player is not plain Ratchet. Clank: the pack and the glow of the antenna, with its flashes.
+   Giant Clank: Ratchet on the back, and the glow. Hologuise: the pulse of its colour, and taking it off. */
 void update_hero_in_vehicle_mode(void) {
     int h2, v2, t;
     int v, h, i, r16, r17, r18, c20, color;
@@ -902,67 +822,67 @@ void update_hero_in_vehicle_mode(void) {
     advance_hero_animation();
     hero_update();
     apply_hero_selected_flags_and_state_transitions();
-    if (G_HERO->vehicle_mode == 1) {
+    if (G_HERO->vehicle_mode == HERO_AS_CLANK) {
         check_ledge_grab();
         update_hero_motion_response_parameters();
     }
     hero_update_transitions();
-    if (G_HERO->vehicle_mode == 0)
+    if (G_HERO->vehicle_mode == HERO_AS_RATCHET)
         return;
     update_hero_delayed_voice_requests();
     update_hero_easing_records();
-    if (G_HERO->vehicle_mode == 0)
+    if (G_HERO->vehicle_mode == HERO_AS_RATCHET)
         return;
     update_hero_vehicle_moby();
     update_hero_scalar_pulse();
     apply_hero_and_item_scale_sequence();
-    if (G_HERO->vehicle_mode == 1) {
+    if (G_HERO->vehicle_mode == HERO_AS_CLANK) {
         lean_state_25_scale = sound_volume_r[10];
         update_hero_glow_and_extra_manipulators();
-        if (G_HERO->unk1624 == 0) {
-            G_HERO->unk1624 = (char *)CreateMoby(1204);
-            if (G_HERO->unk1624 != 0) {
-                *(int *)(G_HERO->unk1624 + 0x90) = 0x801432D7;
-                G_HERO->unk2300 = 0x301432D7;
-                qcopy_nc(G_HERO->unk1624 + 0x10, G_HERO->pos);
-                qcopy_nc(G_HERO->unk1624 + 0x40, G_HERO->rot);
-                *(short *)(G_HERO->unk1624 + 0x32) = 64;
-                G_HERO->unk1624[0x31] = 1;
-                G_HERO->unk1624[0x30] = 0;
-                *(short *)(G_HERO->unk1624 + 0x34) = 0;
-                *(float *)(G_HERO->unk1624 + 0x2C) *= 1.7f;
-                *(unsigned short *)(G_HERO->unk1624 + 0x34) |= 0x10;
-                moby_build_matrix(G_HERO->unk1624);
+        if (G_HERO->antenna_moby == 0) {
+            G_HERO->antenna_moby = CreateMoby(1204);
+            if (G_HERO->antenna_moby != 0) {
+                G_HERO->antenna_moby->glow_color = 0x801432D7;
+                G_HERO->antenna_glow_color = 0x301432D7;
+                qcopy_nc(&G_HERO->antenna_moby->pos, &G_HERO->motion.pos);
+                qcopy_nc(&G_HERO->antenna_moby->rot, &G_HERO->motion.rot);
+                G_HERO->antenna_moby->draw_dist = 64;
+                G_HERO->antenna_moby->visible = 1;
+                G_HERO->antenna_moby->update_dist = 0;
+                G_HERO->antenna_moby->flags = 0;
+                G_HERO->antenna_moby->scale *= 1.7f;
+                G_HERO->antenna_moby->flags |= 0x10;
+                moby_build_matrix(G_HERO->antenna_moby);
             }
         }
-        if ((*(unsigned short *)(G_HERO->moby + 0x34) ^ 1) & 1) {
+        if ((G_HERO->moby->flags ^ 1) & 1) {
             moby_point_position(G_HERO->moby, 7, buf);
-            qcopy(G_HERO->glow_pos, buf);
+            qcopy(&G_HERO->glow_pos[3], buf);
             enqueue_hero_glow_draw_callback_once();
-            if (G_HERO->unk1624 != 0) {
+            if (G_HERO->antenna_moby != 0) {
                 build_moby_bone_transform(G_HERO->moby, 7, &buf[4]);
-                qcopy_nc(G_HERO->unk1624 + 0x10, &buf[16]);
-                copy_matrix3x4(G_HERO->unk1624 + 0xC0, &buf[4]);
+                qcopy_nc(&G_HERO->antenna_moby->pos, &buf[16]);
+                copy_matrix3x4(&G_HERO->antenna_moby->rot_row0, &buf[4]);
                 *(u128_68C8 *)off = 0;
                 off[2] = 0.0257f;
-                transform_vector_by_basis(off, off, G_HERO->unk1624 + 0xC0);
-                *(float *)(G_HERO->unk1624 + 0x18) -= off[2];
-                moby_build_matrix(G_HERO->unk1624);
+                transform_vector_by_basis(off, off, &G_HERO->antenna_moby->rot_row0);
+                G_HERO->antenna_moby->pos.z -= off[2];
+                moby_build_matrix(G_HERO->antenna_moby);
                 k = 1.7f;
-                if (gCheats[3] != 0)
+                if (gCheats[CHEAT_BIG_HEAD_CLANK] != 0)
                     k = 3.1f;
-                if (G_HERO->unk22FC != 0)
+                if (G_HERO->antenna_flash_timer != 0)
                     k *= 1.4f;
-                ApproachValue((float *)(G_HERO->unk1624 + 0x2C),
-                              *(float *)(*(char **)(G_HERO->unk1624 + 0x24) + 0x24) * k, 0.02f);
+                ApproachValue(&G_HERO->antenna_moby->scale, *(float *)((char *)G_HERO->antenna_moby->pclass + 0x24) * k,
+                              0.02f);
             }
         }
         ca = 0x281414C8;
         cb = 0x1E00004B;
         G_HERO->glow_phase = FastAddRots(G_HERO->glow_phase, g_frame_time * 2.96705961227417f);
-        if (FastDecTimer(&G_HERO->unk22FC) == 0) {
+        if (FastDecTimer(&G_HERO->antenna_flash_timer) == 0) {
             G_HERO->glow_phase = FastAddRots(G_HERO->glow_phase, g_frame_time * 12.217304229736328f);
-            switch (G_HERO->unk22FE) {
+            switch (G_HERO->antenna_flash_kind) {
                 case 1:
                     ca = 0x2814C814;
                     cb = 0x1E004B00;
@@ -982,67 +902,67 @@ void update_hero_in_vehicle_mode(void) {
             }
         }
         col = FastTweenColor(ca, cb, FastSin(G_HERO->glow_phase) * 0.5f + 0.5f);
-        if (G_HERO->unk1624 != 0) {
-            *(int *)(G_HERO->unk1624 + 0x90) =
-                FastTweenColor(*(int *)(G_HERO->unk1624 + 0x90), col, frame_scale * 0.1f);
+        if (G_HERO->antenna_moby != 0) {
+            G_HERO->antenna_moby->glow_color =
+                FastTweenColor(G_HERO->antenna_moby->glow_color, col, frame_scale * 0.1f);
         }
-        G_HERO->unk2300 = FastTweenColor(G_HERO->unk2300, col, frame_scale * 0.1f);
-        if (G_HERO->unk1620 == 0) {
+        G_HERO->antenna_glow_color = FastTweenColor(G_HERO->antenna_glow_color, col, frame_scale * 0.1f);
+        if (G_HERO->clank_pack_moby == 0) {
             m = (char *)CreateMoby(1146);
-            G_HERO->unk1620 = m;
+            G_HERO->clank_pack_moby = (Moby *)m;
             if (m == 0)
                 goto skip;
             {
-                qcopy_nc(&((struct Moby *)m)->pos, G_HERO->pos);
-                qcopy_nc(&((struct Moby *)m)->rot, G_HERO->rot);
+                qcopy_nc(&((struct Moby *)m)->pos, &G_HERO->motion.pos);
+                qcopy_nc(&((struct Moby *)m)->rot, &G_HERO->motion.rot);
                 ((struct Moby *)m)->draw_dist = 64;
-                G_HERO->unk1620[0x31] = 1;
-                G_HERO->unk1620[0x30] = 0;
-                *(short *)(G_HERO->unk1620 + 0x34) = 0;
-                moby_build_matrix(G_HERO->unk1620);
+                G_HERO->clank_pack_moby->visible = 1;
+                G_HERO->clank_pack_moby->update_dist = 0;
+                G_HERO->clank_pack_moby->flags = 0;
+                moby_build_matrix(G_HERO->clank_pack_moby);
             }
         }
-        if (G_HERO->unk1620 != 0) {
+        if (G_HERO->clank_pack_moby != 0) {
             build_moby_bone_transform(G_HERO->moby, 5, buf);
-            qcopy_nc(G_HERO->unk1620 + 0x10, &buf[12]);
-            moby_build_matrix(G_HERO->unk1620);
+            qcopy_nc(&G_HERO->clank_pack_moby->pos, &buf[12]);
+            moby_build_matrix(G_HERO->clank_pack_moby);
             clear_u64_value(&buf[16]);
-            buf[18] = -G_HERO->rot[2];
+            buf[18] = -G_HERO->motion.rot.f[2];
             euler_to_matrix(rm, &buf[16]);
             multiply_matrix(buf, buf, rm);
-            copy_matrix3x4(G_HERO->unk1620 + 0xC0, buf);
-            *(long *)(G_HERO->unk1620 + 0x38) = *(long *)(G_HERO->moby + 0x38);
-            if (G_HERO->state_current == 79) {
-                if (((unsigned char *)G_HERO->unk1620)[0x53] != 1) {
-                    MobyBlendAnimation(G_HERO->unk1620, 1, 0, scale_ticks(10));
+            copy_matrix3x4(&G_HERO->clank_pack_moby->rot_row0, buf);
+            G_HERO->clank_pack_moby->spawn_frame = G_HERO->moby->spawn_frame;
+            if (G_HERO->state.current == 79) {
+                if (G_HERO->clank_pack_moby->prev_seq != 1) {
+                    MobyBlendAnimation(G_HERO->clank_pack_moby, 1, 0, scale_ticks(10));
                 }
-            } else if (((unsigned char *)G_HERO->unk1620)[0x53] != 0) {
-                MobyBlendAnimation(G_HERO->unk1620, 0, 0, scale_ticks(17));
+            } else if (G_HERO->clank_pack_moby->prev_seq != 0) {
+                MobyBlendAnimation(G_HERO->clank_pack_moby, 0, 0, scale_ticks(17));
             }
         }
     skip:
-        if (G_HERO->unk22C0 != 0) {
-            Moby_PlaySound(G_HERO->unk22C0 + 0x10, 0, G_HERO->moby);
-            G_HERO->unk22FE = (short)(int)G_HERO->unk22C0;
-            G_HERO->unk22FC = scale_ticks(57);
+        if (G_HERO->antenna_flash_request != 0) {
+            Moby_PlaySound(G_HERO->antenna_flash_request + 0x10, 0, G_HERO->moby);
+            G_HERO->antenna_flash_kind = (short)(int)G_HERO->antenna_flash_request;
+            G_HERO->antenna_flash_timer = scale_ticks(57);
         }
-        G_HERO->unk22C0 = 0;
+        G_HERO->antenna_flash_request = 0;
     }
-    reveal_map_around_position(G_HERO->pos);
-    if (G_HERO->vehicle_mode == 2) {
-        if (gCheats[3] != 0) {
+    reveal_map_around_position(&G_HERO->motion.pos);
+    if (G_HERO->vehicle_mode == HERO_AS_GIANT_CLANK) {
+        if (gCheats[CHEAT_BIG_HEAD_CLANK] != 0) {
             lean_state_28_scale = *(float *)&sound_volume_10 * 1.4f;
         }
         update_hero_glow_and_extra_manipulators();
         update_hero_bone_attachment();
-        if ((*(unsigned short *)(G_HERO->moby + 0x34) ^ 1) & 1) {
+        if ((G_HERO->moby->flags ^ 1) & 1) {
             moby_point_position(G_HERO->moby, 6, buf);
-            qcopy(G_HERO->glow_pos, buf);
+            qcopy(&G_HERO->glow_pos[3], buf);
             enqueue_hero_glow_draw_callback_once();
         }
     }
-    if (G_HERO->vehicle_mode == 3) {
-        if (gCheats[1] != 0) {
+    if (G_HERO->vehicle_mode == HERO_AS_HOLOGUISE) {
+        if (gCheats[CHEAT_BIG_HEAD_RATCHET] != 0) {
             lean_state_30_scale = 1.9f;
         }
         c20 = 128;
@@ -1061,7 +981,7 @@ void update_hero_in_vehicle_mode(void) {
         r16 = truncate_float_to_s32(f20 * 20.0f) + 0x32;
         r17 = truncate_float_to_s32(f20 * 70.0f) + 0xB4;
         t = truncate_float_to_s32(f20 * 10.0f);
-        *(unsigned short *)(G_HERO->moby + 0x34) |= 0x10;
+        G_HERO->moby->flags |= 0x10;
         if (r16 >= 0x100)
             r16 = 255;
         if (r17 >= 0x100)
@@ -1072,40 +992,39 @@ void update_hero_in_vehicle_mode(void) {
         } else {
             color = (c20 << 24) | (r18 << 16) | (r17 << 8) | r16;
         }
-        *(int *)(G_HERO->moby + 0x90) = FastTweenColor(*(int *)(G_HERO->moby + 0x90), color, 0.1f);
+        G_HERO->moby->glow_color = FastTweenColor(G_HERO->moby->glow_color, color, 0.1f);
         for (i = 0; i < 3; i++) {
-            moby_point_position(G_HERO->moby, i, G_HERO->joint_pos + i * 16);
+            moby_point_position(G_HERO->moby, i, (char *)G_HERO->glow_pos + i * 16);
         }
         c20 = 48;
-        r18 = *(unsigned char *)(G_HERO->moby + 0x92);
-        r17 = *(unsigned char *)(G_HERO->moby + 0x91);
-        r16 = *(unsigned char *)(G_HERO->moby + 0x90);
+        r18 = ((u8 *)&G_HERO->moby->glow_color)[2];
+        r17 = ((u8 *)&G_HERO->moby->glow_color)[1];
+        r16 = *(u8 *)&G_HERO->moby->glow_color;
         h2 = G_HERO->vehicle_toggle_timer;
         if (h2 != 0) {
             f20 = IntToFloat(h2);
             f20 = f20 / IntToFloat(18);
             c20 = truncate_float_to_s32(f20 * (float)c20);
         }
-        G_HERO->unk22E4 = (c20 << 24) | (r18 << 16) | (r17 << 8) | r16;
+        G_HERO->hologuise_glow_color = (c20 << 24) | (r18 << 16) | (r17 << 8) | r16;
         enqueue_hero_glow_draw_callback_once();
         G_HERO->glow_pulse_level = 0;
-        if (G_HERO->vehicle_mode == 3) {
-            v2 = G_HERO->pending_item0;
-            if (v2 != 0 && v2 != 31) {
+        if (G_HERO->vehicle_mode == HERO_AS_HOLOGUISE) {
+            v2 = G_HERO->pending_item[0];
+            if (v2 != 0 && v2 != ITEM_HOLOGUISE) {
                 if (G_HERO->vehicle_toggle_timer == 0) {
                     allocate_hero_voice_for_entry(25, 0);
                     G_HERO->vehicle_toggle_timer = 18;
-                    G_HERO->unk22DC = 1;
+                    G_HERO->scale_sequence_step = 1;
                 }
             } else {
-                GS_68C8 *g = G_HERO;
+                Hero *g = G_HERO;
                 int e = g->on_magnet_ground;
-                g->pending_item0 = 0;
-                if (e != 0 && g->grounded_frames != 0 && *(unsigned char *)(gHaveMorphORay + 7) != 0 &&
-                    g->vehicle_toggle_timer == 0) {
+                g->pending_item[0] = 0;
+                if (e != 0 && g->grounded_frames != 0 && gHaveMorphORay[7] != 0 && g->vehicle_toggle_timer == 0) {
                     allocate_hero_voice_for_entry(25, 0);
                     g->vehicle_toggle_timer = 18;
-                    g->unk22DC = 1;
+                    g->scale_sequence_step = 1;
                 }
             }
         }
@@ -1162,25 +1081,12 @@ void release_and_clear_hero_voice_slots(void) {
         *p = none;
     }
 }
-typedef struct {
-    int pad0;
-    int pad4;
-    int active;
-    char padC[64];
-} ItemDefEntry;
-
-typedef struct {
-    unsigned short count;
-    unsigned short best;
-    unsigned int flags;
-} HelpRecord;
-
 extern HelpRecord help_records[];
 extern unsigned short usage_stats_entry21_count NOT_SDA;
 extern unsigned char item_available[] NOT_SDA;
 
-/* Periodic help-message check: tick-based hints for the pack and the unused-slot count. The two message tables sit
-   behind separate symbols (help_records and usage_stats_entry21_count) as in retail. */
+/* Asks for two help messages: the jets of the Hydro-Pack in water, and how to set up the quick select once the hero
+   has nine things for the hand. */
 void check_hero_item_reward_conditions(void) {
     int i, n;
     if (help_records[0x78].count == 0 && item_available[ITEM_HYDRO_PACK] != 0 && hero_is_in_special_state() != 0) {
@@ -1196,7 +1102,7 @@ void check_hero_item_reward_conditions(void) {
         return;
     n = 0;
     for (i = 0; i < 37; i++) {
-        if (((ItemDefEntry *)item_defs)[i].active == 0 && i != 8 && i != 24 && item_available[i] != 0)
+        if (item_defs[i].slot == 0 && i != ITEM_WRENCH && i != ITEM_DRONE_DEVICE && item_available[i] != 0)
             n++;
     }
     if (n >= 9)
@@ -1209,19 +1115,21 @@ extern unsigned char gCheats[] MACRO_ADDR;
 extern unsigned char selector_available[] MACRO_ADDR;
 extern unsigned char cheat_input_sequences[][16];
 
-// Records a pressed-input code in a 16-entry ring buffer and toggles any cheat whose sequence now ends the buffer.
+/* The cheat codes. Each flip, jump, crouch or swing of the hero is a move; the last 16 are kept, and when they end
+   with the moves of a cheat it goes on or off. Only in challenge mode. draw_map51[0] mirrors the level, so left and
+   right change. */
 void scan_hero_input_sequences(void) {
-    struct Hero *g;
+    Hero *g;
     int s;
     int i;
     if (challenge_mode == 0 && D_0015EF20 == 0)
         return;
-    g = (struct Hero *)VIA_BASE(g_hero);
+    g = (Hero *)VIA_BASE(g_hero);
     s = 0;
     if (g->state_timer == scale_ticks(15)) {
         if (g->state.control_mode == HERO_MODE_JUMP) {
             int b = g->state.current;
-            if (b == 11) {
+            if (b == HERO_STATE_HIGH_JUMP) {
                 int c = g->unk450;
                 if (c == 0) {
                     s = 1;
@@ -1234,20 +1142,20 @@ void scan_hero_input_sequences(void) {
                 } else if (c == 3) {
                     s = 3;
                 }
-            } else if (b == 17) {
+            } else if (b == HERO_STATE_WALL_JUMP) {
                 s = 9;
-            } else if (b == 10) {
+            } else if (b == HERO_STATE_PACK_JUMP) {
                 s = 10;
-            } else if (b == 14) {
+            } else if (b == HERO_STATE_DOUBLE_JUMP) {
                 s = 5;
             }
         } else if (g->state.control_mode == HERO_MODE_ATTACK) {
             int b = g->state.current;
-            if (b == 20) {
+            if (b == HERO_STATE_WRENCH_SLAM) {
                 s = 6;
-            } else if (b == 19) {
+            } else if (b == HERO_STATE_WRENCH_COMBO) {
                 s = g->attack_record + 0xC;
-            } else if (b == 21) {
+            } else if (b == HERO_STATE_CROUCH_SWING) {
                 s = 4;
             }
         } else if (g->state.current == HERO_STATE_RISE_THEN_FALL_WITH_AIRBORNE_HIT_QUERY) {
@@ -1263,13 +1171,13 @@ void scan_hero_input_sequences(void) {
     if (s == 0)
         return;
     {
-        char *q = (char *)VIA_BASE(g_hero);
-        unsigned char *b0 = (unsigned char *)q + 0x21C4;
-        b0[*(int *)(q + 0x21D4)] = s;
-        *(int *)(q + 0x21D4) += 1;
+        Hero *q = (Hero *)VIA_BASE(g_hero);
+        unsigned char *b0 = q->cheat_moves;
+        b0[q->cheat_moves_index] = s;
+        q->cheat_moves_index += 1;
         for (i = 0; i < 12; i++) {
-            char *g2 = (char *)VIA_BASE(g_hero);
-            unsigned char *b = (unsigned char *)g2 + 0x21C4;
+            Hero *g2 = (Hero *)VIA_BASE(g_hero);
+            unsigned char *b = g2->cheat_moves;
             int n = 0;
             int j;
             int k;
@@ -1277,7 +1185,7 @@ void scan_hero_input_sequences(void) {
                 n++;
             if (n == 0)
                 continue;
-            k = *(int *)(g2 + 0x21D4) - n;
+            k = g2->cheat_moves_index - n;
             if (k < 0)
                 k += 16;
             for (j = 0; j < n; j++) {
@@ -1299,9 +1207,9 @@ void scan_hero_input_sequences(void) {
         }
     }
     {
-        char *r = (char *)VIA_BASE(g_hero);
-        if (*(int *)(r + 0x21D4) >= 16)
-            *(int *)(r + 0x21D4) = 0;
+        Hero *r = (Hero *)VIA_BASE(g_hero);
+        if (r->cheat_moves_index >= 16)
+            r->cheat_moves_index = 0;
     }
 }
 
@@ -1330,19 +1238,19 @@ extern void scan_hero_input_sequences(void);
 
 extern void update_hero_color_and_item_tint(void);
 extern void update_hero_moby_probed_height_bounds(void);
-// Per-frame update of the resident game systems; fades out when the camera leaves bounds.
+/* The hero's whole frame. Out of the map the screen fades to black and the hero starts again. */
 void coordinate_hero_frame_update(void) {
-    struct Hero *g = (struct Hero *)VIA_BASE(g_hero);
+    Hero *g = (Hero *)VIA_BASE(g_hero);
     if (g->motion.pos.f[0] < 2.0f || g->motion.pos.f[1] < 2.0f || g->motion.pos.f[0] > 1022.0f ||
         g->motion.pos.f[1] > 1022.0f) {
-        struct Hero *q;
+        Hero *q;
         FadeToBlack(scale_ticks(16));
-        q = (struct Hero *)VIA_BASE(g_hero);
+        q = (Hero *)VIA_BASE(g_hero);
         *(char *)&q->fall_fade_pending = 1;
         return;
     }
-    g->unk1EB2 = 0;
-    g->unk1EB0 = 0;
+    g->glow_draw_queued = 0;
+    g->draw_queue_count = 0;
     if (g->vehicle_mode != 0) {
         update_hero_in_vehicle_mode();
         return;
@@ -1382,25 +1290,25 @@ void coordinate_hero_frame_update(void) {
         reveal_map_around_position(&g->motion.pos);
     }
     {
-        struct Hero *q = (struct Hero *)VIA_BASE(g_hero);
+        Hero *q = (Hero *)VIA_BASE(g_hero);
         apply_env_zone_lighting(*(void **)&q->moby);
     }
     update_hero_color_and_item_tint();
     update_hero_moby_probed_height_bounds();
 }
-/* Copies the hero moby's tint word to the item slots' attached mobys. */
+/* Gives the hero's colour to the mobys of all items. */
 void copy_hero_color_to_item_mobys(void) {
     int i, j;
     char *g = (char *)g_hero;
     for (i = 0; i < 7; i++) {
         for (j = 0; j < 2; j++) {
-            char *e = g + i * 80;
-            int p = *(int *)(e + 0x1090);
+            Hero *e = (Hero *)(g + i * sizeof(HeroItemSlot));
+            Moby *p = e->items[0].moby;
             if (j == 1) {
-                p = *(int *)(e + 0x1094);
+                p = e->items[0].moby2;
             }
             if (p != 0) {
-                *(long *)(p + 0x38) = *(long *)(*(int *)&((struct Hero *)g)->moby + 0x38);
+                p->spawn_frame = ((Hero *)g)->moby->spawn_frame;
             }
         }
     }
@@ -1410,7 +1318,7 @@ typedef struct {
 } Vx __attribute__((aligned(16)));
 extern char level_moby_lights_field_310[] NOT_SDA;
 
-/* Tint the effect from the moby's colour bytes, then set the four shape floats from its vector sum. */
+/* The shine of a gold weapon: sets up the draw of moby a from the colour and the light of moby m (the hero). */
 void update_item_tint_from_hero(void *a, char *m) {
     Vx v;
     float *f;
@@ -1434,13 +1342,13 @@ extern int truncate_float_to_s32(float);
 
 extern void enqueue_hero_glow_quad(void *vec, int a, float f0, float f1);
 
-// Sets up a vendor moby's draw color from a time-driven wave and spawns its glow particle.
+/* The antenna glow of a Clank who is not the hero (moby m, also Giant Clank), and the big head of the cheat. */
 void update_moby_pulsing_glow_effects(char *m) {
     float v[4];
     int col;
     int r, c1, c2, c3;
     float a, s, s2;
-    char *p;
+    struct HeroManipulator *p;
     float f;
     ((struct Moby *)m)->flags |= 0x10;
     r = scale_ticks(100);
@@ -1468,14 +1376,14 @@ void update_moby_pulsing_glow_effects(char *m) {
         v[2] = v[2] - 0.007f;
         enqueue_hero_glow_quad(v, 0x200000C0, 0.047f, 0.15f);
     }
-    p = cheat_scale_manipulator;
+    p = (struct HeroManipulator *)cheat_scale_manipulator;
     if (((struct Moby *)m)->oclass == MOBY_CLASS_GIANT_CLANK) {
-        p = cheat_scale_manipulator_giant_clank;
+        p = (struct HeroManipulator *)cheat_scale_manipulator_giant_clank;
     } else if (((struct Moby *)m)->oclass == 1365) {
-        p = cheat_scale_manipulator_class_555;
+        p = (struct HeroManipulator *)cheat_scale_manipulator_class_555;
     }
-    if (gCheats[3] != 0) {
-        if (*(unsigned char *)(p + 1) == 0) {
+    if (gCheats[CHEAT_BIG_HEAD_CLANK] != 0) {
+        if (p->attached == 0) {
             if (((struct Moby *)m)->oclass == MOBY_CLASS_GIANT_CLANK) {
                 AttachManipulator(m, 1, p);
                 f = *(float *)&sound_volume_10;
@@ -1483,9 +1391,9 @@ void update_moby_pulsing_glow_effects(char *m) {
                 AttachManipulator(m, 2, p);
                 f = *(float *)((char *)&sound_volume + 0x28);
             }
-            *(float *)(p + 0x20) = f;
-            *(float *)(p + 0x24) = f;
-            *(float *)(p + 0x28) = f;
+            p->scale3.f[0] = f;
+            p->scale3.f[1] = f;
+            p->scale3.f[2] = f;
         }
     }
 }
@@ -1497,9 +1405,11 @@ void update_item_tint_from_hero(void *a, char *m);
 
 extern u8 gold_weapon_purchased[];
 
+/* The hero's colour: fades a tint out, blinks black and blue while dying or shocked, and gives a gold weapon its
+   shine. */
 /* Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py: src/overlays/shared/ui/help/00203b18.c, FUN_L00_002076a8. */
 void update_hero_color_and_item_tint(void) {
-    struct Hero *player = &g_hero_r5;
+    Hero *player = &g_hero_r5;
     int blink;
 
     if (player->color_fade_active != 0) {
@@ -1552,14 +1462,15 @@ void update_hero_color_and_item_tint(void) {
         update_item_tint_from_hero(((void *)g_hero_r5.items[0].moby), ((char *)g_hero_r5.moby));
     }
 }
-extern struct Hero D_0013F450_07EC0 __asm__("D_0013F450");
+extern struct Hero g_hero_r11 __asm__("D_0013F450");
 extern float g_frame_time MACRO_ADDR;
 extern char hero_bob_attach_euler[];
 void update_moby_vertical_oscillation_v(char *, float *, float *, float, float) __asm__("func_L00_00263B78");
 
+/* Bobs the hero up and down: while sinking, and on the hoverboard, where the board goes along. */
 /* Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py: src/overlays/shared/ui_help_00203b18.c, FUN_L00_002078a8. */
 void apply_hero_vertical_oscillation(void) {
-    Hero *P = &D_0013F450_07EC0;
+    Hero *P = &g_hero_r11;
     Vec4 v;
     float m[16] __attribute__((aligned(16)));
     if (P->state.current == HERO_STATE_SINK) {
@@ -1568,21 +1479,21 @@ void apply_hero_vertical_oscillation(void) {
     if (P->state.current == 107 && P->hoverboard_airborne == 0) {
         update_moby_vertical_oscillation_v((char *)P->moby, &P->unk6A8, &P->unk6AC, 1.1f, g_frame_time * 5.2359877f);
         if (P->hoverboard_moby) {
-            char *s = (char *)P->moby;
-            qcopy(P->hoverboard_moby + 0x10, s + 0x10);
+            Moby *s = P->moby;
+            qcopy(&((Moby *)P->hoverboard_moby)->pos, &s->pos);
             v.q = 0;
             v.f[2] = 0.21f;
-            transform_vector_by_basis(&v, &v, s + 0xC0);
+            transform_vector_by_basis(&v, &v, &s->rot_row0);
             euler_to_matrix(m, hero_bob_attach_euler);
             transform_vector(&v, &v, m);
-            FastVecAdd(P->hoverboard_moby + 0x10, P->hoverboard_moby + 0x10, &v);
+            FastVecAdd(&((Moby *)P->hoverboard_moby)->pos, &((Moby *)P->hoverboard_moby)->pos, &v);
         }
     }
 }
 extern unsigned char g_hero[] NOT_SDA;
 extern float g_frame_time MACRO_ADDR;
 
-/* Steps the hero's two angle fields toward their targets while in state 0x7F. */
+/* Rocks the hero while sinking. */
 void apply_hero_rotation_oscillation(void) {
     Hero *g = (Hero *)g_hero;
     if (g->state.current == HERO_STATE_SINK) {
@@ -1592,45 +1503,45 @@ void apply_hero_rotation_oscillation(void) {
 }
 extern float hero_scale_sequence_table[];
 
-/* Advance the table-driven shake scale and apply it to the camera matrices and the tracked mobys. */
+/* Squashes and stretches the hero and the items, when the hero changes clothes (Hologuise). */
 void apply_hero_and_item_scale_sequence(void) {
-    struct Hero *base = (struct Hero *)VIA_BASE(g_hero);
+    Hero *base = (Hero *)VIA_BASE(g_hero);
     char *q;
     float f, g;
     float tmp[3];
     int i, j;
-    char *u;
-    if (base->unk22DC == 0)
+    Moby *u;
+    if (base->scale_sequence_step == 0)
         return;
-    base->unk22DC += 1;
-    f = hero_scale_sequence_table[base->unk22DC];
+    base->scale_sequence_step += 1;
+    f = hero_scale_sequence_table[base->scale_sequence_step];
     if (f == -1.0f) {
-        base->unk22DC = 0;
+        base->scale_sequence_step = 0;
         return;
     }
-    FastVecScale(*(char **)&base->moby + 0xC0, *(char **)&base->moby + 0xC0, f);
-    FastVecScale(*(char **)&base->moby + 0xD0, *(char **)&base->moby + 0xD0, f);
+    FastVecScale(&base->moby->rot_row0, &base->moby->rot_row0, f);
+    FastVecScale(&base->moby->rot_row1, &base->moby->rot_row1, f);
     if (base->vehicle_mode != 0)
         return;
     for (i = 0; i < 7; i++) {
         for (j = 0; j < 3; j++) {
             q = (char *)VIA_BASE(g_hero);
-            u = *(char **)(q + i * 0x50 + 0x1090);
+            u = ((Hero *)(q + i * sizeof(HeroItemSlot)))->items[0].moby;
             if (j == 1) {
-                u = *(char **)(q + i * 0x50 + 0x1094);
+                u = ((Hero *)(q + i * sizeof(HeroItemSlot)))->items[0].moby2;
             }
             g = f;
-            if (i == 0 && ((struct Hero *)q)->vehicle_mode == 0 && 1.0f < f) {
+            if (i == 0 && ((Hero *)q)->vehicle_mode == 0 && 1.0f < f) {
                 g = 1.0f;
             }
             if (u != 0) {
-                FastVecScale(u + 0xC0, u + 0xC0, g);
-                FastVecScale(u + 0xD0, u + 0xD0, g);
-                FastVecSub(tmp, u + 0x10, &((struct Hero *)VIA_BASE(g_hero))->motion.body_center);
+                FastVecScale(&u->rot_row0, &u->rot_row0, g);
+                FastVecScale(&u->rot_row1, &u->rot_row1, g);
+                FastVecSub(tmp, &u->pos, &((Hero *)VIA_BASE(g_hero))->motion.body_center);
                 gravity_set_z(tmp, tmp, 0.0f);
-                FastVecSub(u + 0x10, u + 0x10, tmp);
+                FastVecSub(&u->pos, &u->pos, tmp);
                 FastVecScale(tmp, tmp, f);
-                FastVecAdd(u + 0x10, u + 0x10, tmp);
+                FastVecAdd(&u->pos, &u->pos, tmp);
             }
         }
     }
@@ -1640,7 +1551,7 @@ extern float D_L00_0015F75C SDATA(D_L00_0015F75C);
 extern int D_L00_0015F760 SDATA(D_L00_0015F760);
 extern int D_L00_0015F764 SDATA(D_L00_0015F764);
 
-// steps a global float to 1.0, holds a frame, then back to 0.0 through a small state machine
+/* Fades the screen out and in again: out, one frame full, in. */
 void update_hero_scalar_pulse(void) {
     if (D_L00_0015F760 != 0) {
         int s = D_L00_0015F764;
@@ -1662,18 +1573,18 @@ void update_hero_scalar_pulse(void) {
 extern unsigned char g_hero[] NOT_SDA;
 
 extern void draw_hero_glow_quads(void);
-/* Queues the hero draw callback draw_hero_glow_quads, at most once per frame. */
+/* Asks for draw_hero_glow_quads at the end of the frame, once. */
 void enqueue_hero_glow_draw_callback_once(void) {
     Hero *g = (Hero *)g_hero;
-    if (g->unk1EB2 == 0) {
-        g->unk1EB2 = 1;
+    if (g->glow_draw_queued == 0) {
+        g->glow_draw_queued = 1;
         AddDrawCallback(draw_hero_glow_quads, *(int *)&g->moby);
     }
 }
 extern int cinematic_mode MACRO_ADDR;
 extern float frame_scale MACRO_ADDR;
 
-// Draws the queued effect particles and the per-state glow for the current game state.
+/* Draws the glows: those of the queue, and those of the pack, the antenna or the Hologuise. */
 void draw_hero_glow_quads(void) {
     Hero *g;
     int i;
@@ -1688,9 +1599,9 @@ void draw_hero_glow_quads(void) {
         return;
     }
     g = (Hero *)VIA_BASE(g_hero);
-    if (g->vehicle_mode == 3) {
-        int v = g->unk22E4;
-        Vec4 *q = g->unk1D50;
+    if (g->vehicle_mode == HERO_AS_HOLOGUISE) {
+        int v = g->hologuise_glow_color;
+        Vec4 *q = g->glow_pos;
         int k = 2;
         while (k >= 0) {
             draw_offset_textured_effect_quad(q, v, 0.2f, 0.08f);
@@ -1699,13 +1610,13 @@ void draw_hero_glow_quads(void) {
         }
         return;
     }
-    if (g->vehicle_mode == 0) {
+    if (g->vehicle_mode == HERO_AS_RATCHET) {
         if ((hero_slot_item_id(3) == ITEM_THRUSTER_PACK || hero_slot_item_id(3) == ITEM_HELI_PACK) &&
             g->pack_disabled == 0) {
             u = 0.015f;
-            g->unk1D50[3].f[2] = g->unk1D50[3].f[2] + u;
-            draw_offset_textured_effect_quad(&g->unk1D50[3], 0x280000C0, 0.057f, 0.08f);
-            g->unk1D50[3].f[2] = g->unk1D50[3].f[2] - u;
+            g->glow_pos[3].f[2] = g->glow_pos[3].f[2] + u;
+            draw_offset_textured_effect_quad(&g->glow_pos[3], 0x280000C0, 0.057f, 0.08f);
+            g->glow_pos[3].f[2] = g->glow_pos[3].f[2] - u;
         }
         for (i = 0; i < ((Hero *)VIA_BASE(g_hero))->draw_queue_count; i++) {
             draw_offset_textured_effect_quad(
@@ -1714,32 +1625,32 @@ void draw_hero_glow_quads(void) {
         }
         return;
     }
-    if (g->vehicle_mode == 2) {
+    if (g->vehicle_mode == HERO_AS_GIANT_CLANK) {
         u = 0.07f;
-        g->unk1D50[3].f[2] = g->unk1D50[3].f[2] - u;
-        draw_offset_textured_effect_quad(&g->unk1D50[3], 0x300000C0, 0.25f, 0.08f);
-        g->unk1D50[3].f[2] = g->unk1D50[3].f[2] + u;
+        g->glow_pos[3].f[2] = g->glow_pos[3].f[2] - u;
+        draw_offset_textured_effect_quad(&g->glow_pos[3], 0x300000C0, 0.25f, 0.08f);
+        g->glow_pos[3].f[2] = g->glow_pos[3].f[2] + u;
         return;
     }
-    if (g->vehicle_mode == 1) {
+    if (g->vehicle_mode == HERO_AS_CLANK) {
         f = 0.06f;
-        if (g->unk22FC != 0)
+        if (g->antenna_flash_timer != 0)
             f = 0.087f;
-        if (gCheats[3] != 0) {
-            g->unk1D50[3].f[2] = g->unk1D50[3].f[2] - 0.01f;
+        if (gCheats[CHEAT_BIG_HEAD_CLANK] != 0) {
+            g->glow_pos[3].f[2] = g->glow_pos[3].f[2] - 0.01f;
             f = f * 1.7f;
         } else {
-            g->unk1D50[3].f[2] = g->unk1D50[3].f[2] - 0.02f;
+            g->glow_pos[3].f[2] = g->glow_pos[3].f[2] - 0.02f;
         }
-        ApproachValue((float *)(hero_globals_base + 0x2449), f, frame_scale * 0.003f);
+        ApproachValue(&((Hero *)VIA_BASE(g_hero))->antenna_glow_size, f, frame_scale * 0.003f);
         {
             Hero *h = (Hero *)VIA_BASE(g_hero);
-            draw_offset_textured_effect_quad(&h->unk1D50[3], h->unk2300, h->unk162C, 0.08f);
+            draw_offset_textured_effect_quad(&h->glow_pos[3], h->antenna_glow_color, h->antenna_glow_size, 0.08f);
         }
     }
 }
 
-// Appends a (vector, int, float, float) entry to the draw queue and bumps the count.
+/* Adds a glow at vec to the queue: colour a, size f0, and f1 toward the camera (assumed). */
 void enqueue_hero_glow_quad(void *vec, int a, float f0, float f1) {
     Hero *d = (Hero *)VIA_BASE(g_hero);
     Vec4 *q = d->draw_queue_vec;
@@ -1761,18 +1672,19 @@ extern int cinematic_mode_r __asm__("D_L00_0015F6A8") MACRO_ADDR;
 extern float g_frame_time_r __asm__("D_0015EE6C") MACRO_ADDR;
 extern float frame_scale_r __asm__("D_0015EE60") MACRO_ADDR;
 extern int help_popup_state_r[] __asm__("D_L00_00179510");
-extern char D_0013F450_2086C8[] __asm__("D_0013F450");
+extern Hero g_hero_r12 __asm__("D_0013F450");
 
-// Hero gadget glow: pulses the colour of the hero's gadget moby (hero state 13, 16, 17, 19, 20) and
-// queues its glow sprites. c and g are shared by cases 17 and 20 (one pseudo each, retail's $s0/$s1).
+/* The glows of the hero and the item in the hand: the Sonic Summoner, the hero's own light (faster while a help message
+   shows), and a pulse of its own for the Mine Glove, Pyrocitor, Tesla Claw, Glove of Doom and Visibomb.
+   c and g are shared by two cases, for retail's registers. */
 void update_hero_and_equipped_item_glows(void) {
     Vec4 v;
     Moby *m;
     int i;
     int c, g;
 
-    if (((Hero *)D_0013F450_2086C8)->items[2].item_id == ITEM_SONIC_SUMMONER) {
-        Moby *w = ((Hero *)D_0013F450_2086C8)->items[2].moby;
+    if (g_hero_r12.items[2].item_id == ITEM_SONIC_SUMMONER) {
+        Moby *w = g_hero_r12.items[2].moby;
         if (w != 0 && ((w->flags ^ 1) & 1)) {
             for (i = 0; i < 2; i++) {
                 moby_point_position(w, i, &v);
@@ -1784,31 +1696,30 @@ void update_hero_and_equipped_item_glows(void) {
     if (cinematic_mode_r == 0) {
         int c18 = 0x806E8C6E;
         int c17 = 0x805A3232;
-        float t = FastAddRots(((Hero *)D_0013F450_2086C8)->glow_phase, g_frame_time_r * 2.26892805f);
-        ((Hero *)D_0013F450_2086C8)->glow_phase = t;
+        float t = FastAddRots(g_hero_r12.glow_phase, g_frame_time_r * 2.26892805f);
+        g_hero_r12.glow_phase = t;
         if (help_popup_state_r[0] != 0 && help_popup_state_r[0] != 8) {
             c18 = 0x806EAAFA;
             c17 = 0x80326E5A;
-            ((Hero *)D_0013F450_2086C8)->glow_phase = FastAddRots(t, g_frame_time_r * 5.58505344f);
+            g_hero_r12.glow_phase = FastAddRots(t, g_frame_time_r * 5.58505344f);
         }
-        ((Hero *)D_0013F450_2086C8)->moby->glow_color =
-            FastTweenColor(c18, c17, FastSin(((Hero *)D_0013F450_2086C8)->glow_phase) * 0.5f + 0.5f);
+        g_hero_r12.moby->glow_color = FastTweenColor(c18, c17, FastSin(g_hero_r12.glow_phase) * 0.5f + 0.5f);
     }
 
-    m = ((Hero *)D_0013F450_2086C8)->items[0].moby;
+    m = g_hero_r12.items[0].moby;
     if (m == 0)
         return;
     if (!((m->flags ^ 1) & 1))
         return;
 
-    switch (((Hero *)D_0013F450_2086C8)->items[0].item_id) {
+    switch (g_hero_r12.items[0].item_id) {
         case ITEM_MINE_GLOVE: {
             int c5;
             int x1, x2, col;
             float fr;
-            float f = FastAddRots(((Hero *)D_0013F450_2086C8)->items[0].glow_phase, g_frame_time_r * 4.36332321f);
+            float f = FastAddRots(g_hero_r12.items[0].glow_phase, g_frame_time_r * 4.36332321f);
             c5 = 0x28C8C8C8;
-            ((Hero *)D_0013F450_2086C8)->items[0].glow_phase = f;
+            g_hero_r12.items[0].glow_phase = f;
             if (0.0f < f && f < 2.26892805f)
                 c5 = 0x280A0A0A;
             m->glow_color = FastTweenColor(m->glow_color, c5, 0.07f);
@@ -1833,18 +1744,18 @@ void update_hero_and_equipped_item_glows(void) {
             break;
         }
         case ITEM_PYROCITOR:
-            if (scale_ticks(50) < ((Hero *)D_0013F450_2086C8)->items[0].ready_frames) {
+            if (scale_ticks(50) < g_hero_r12.items[0].ready_frames) {
                 float k, f;
                 int r, g, b, a, col, col1, bs, gs;
                 k = g_frame_time_r * 3.14159274f;
-                if (((Hero *)D_0013F450_2086C8)->item_anim_active != 0)
+                if (g_hero_r12.item_anim_active != 0)
                     k = g_frame_time_r * 4.71238899f;
-                f = FastAddRots(((Hero *)D_0013F450_2086C8)->items[0].glow_phase, k);
-                ((Hero *)D_0013F450_2086C8)->items[0].glow_phase = f;
+                f = FastAddRots(g_hero_r12.items[0].glow_phase, k);
+                g_hero_r12.items[0].glow_phase = f;
                 r = truncate_float_to_s32_r(FastSin(f) * 20.0f) + 30;
                 g = truncate_float_to_s32_r(FastSin(f) * 90.0f) + 150;
                 b = truncate_float_to_s32_r(FastSin(f) * 20.0f) + 30;
-                if (((Hero *)D_0013F450_2086C8)->item_anim_active != 0) {
+                if (g_hero_r12.item_anim_active != 0) {
                     int tmp = r;
                     r = g;
                     g = tmp;
@@ -1855,7 +1766,7 @@ void update_hero_and_equipped_item_glows(void) {
                 col1 |= gs;
                 col1 |= r;
                 m->glow_color = FastTweenColor(m->glow_color, col1, 0.13f);
-                a = ((Hero *)D_0013F450_2086C8)->items[0].ready_frames - scale_ticks(50);
+                a = g_hero_r12.items[0].ready_frames - scale_ticks(50);
                 if (a > 32)
                     a = 32;
                 col = (a << 24) | bs | gs | r;
@@ -1867,11 +1778,11 @@ void update_hero_and_equipped_item_glows(void) {
             float k, f;
             int r, g, b, col;
             k = g_frame_time_r * 2.26892805f;
-            if (((Hero *)D_0013F450_2086C8)->item_anim_active != 0)
+            if (g_hero_r12.item_anim_active != 0)
                 k = g_frame_time_r * 7.33038282f;
-            f = FastAddRots(((Hero *)D_0013F450_2086C8)->items[0].glow_phase, k);
-            ((Hero *)D_0013F450_2086C8)->items[0].glow_phase = f;
-            if (((Hero *)D_0013F450_2086C8)->item_anim_active != 0) {
+            f = FastAddRots(g_hero_r12.items[0].glow_phase, k);
+            g_hero_r12.items[0].glow_phase = f;
+            if (g_hero_r12.item_anim_active != 0) {
                 r = truncate_float_to_s32_r(FastSin(f) * 30.0f) + 50;
                 g = truncate_float_to_s32_r(FastSin(f) * 30.0f) + 50;
                 b = truncate_float_to_s32_r(FastSin(f) * 90.0f) + 170;
@@ -1891,9 +1802,9 @@ void update_hero_and_equipped_item_glows(void) {
             int c5;
             int x1, x2, col;
             float fr;
-            float f = FastAddRots(((Hero *)D_0013F450_2086C8)->items[0].glow_phase, g_frame_time_r * 4.36332321f);
+            float f = FastAddRots(g_hero_r12.items[0].glow_phase, g_frame_time_r * 4.36332321f);
             c5 = 0xDCDCDC;
-            ((Hero *)D_0013F450_2086C8)->items[0].glow_phase = f;
+            g_hero_r12.items[0].glow_phase = f;
             if (0.0f < f && f < 2.44346094f)
                 c5 = 0xA0A0A;
             m->glow_color = FastTweenColor(m->glow_color, c5, 0.07f);
@@ -1919,9 +1830,9 @@ void update_hero_and_equipped_item_glows(void) {
         }
         case ITEM_VISIBOMB: {
             int c5;
-            float f = FastAddRots(((Hero *)D_0013F450_2086C8)->items[0].glow_phase, g_frame_time_r * 4.71238899f);
+            float f = FastAddRots(g_hero_r12.items[0].glow_phase, g_frame_time_r * 4.71238899f);
             c5 = 0x2814D214;
-            ((Hero *)D_0013F450_2086C8)->items[0].glow_phase = f;
+            g_hero_r12.items[0].glow_phase = f;
             if (0.0f < f && f < 2.09439516f)
                 c5 = 0x281414D2;
             m->glow_color = FastTweenColor(m->glow_color, c5, frame_scale_r * 0.05f);
@@ -1941,49 +1852,47 @@ extern void apply_hero_rotation_oscillation(void);
 
 extern void set_moby_local_table_entry_r(void *, int, float, float, void *) __asm__("func_L00_0024FF10");
 
-// Syncs the hero moby with the hero state: pose, position, and the blend of its animation
+/* Puts the hero's moby where the hero is, and sets its two collision capsules. 0x8000 marks it for a mirrored level. */
 void update_hero_moby(void) {
-    struct Hero *g0 = (struct Hero *)VIA_BASE(g_hero);
+    Hero *g0 = (Hero *)VIA_BASE(g_hero);
     char *g;
-    struct Hero *g3;
+    Hero *g3;
     struct Moby *m;
     float f20, f13;
     Vq4 v;
-    *(unsigned char *)(*(char **)&g0->moby + 0xA4) = 255;
+    g0->moby->hit_slot = 255;
     if (g0->unk20A5 != 0) {
         set_hero_item_moby_flag_bit0();
     } else {
         update_hero_item_moby_flags();
     }
     g = (char *)VIA_BASE(g_hero);
-    qcopy(*(char **)&((struct Hero *)g)->moby + 0x10, &((struct Hero *)g)->motion.pos);
+    qcopy(&((Hero *)g)->moby->pos, &((Hero *)g)->motion.pos);
     apply_hero_vertical_oscillation();
-    qcopy(*(char **)&((struct Hero *)g)->moby + 0x40, &((struct Hero *)g)->motion.rot);
+    qcopy(&((Hero *)g)->moby->rot, &((Hero *)g)->motion.rot);
     apply_hero_rotation_oscillation();
-    copy_memory_by_alignment((int)(*(char **)&((struct Hero *)g)->moby + 0xC0), g, 48);
-    moby_build_matrix(*(void **)&((struct Hero *)g)->moby);
-    if (((struct Hero *)g)->collision_off_frames == 0 && *(int *)(*(char **)&((struct Hero *)g)->moby + 0x94) != 0) {
-        qcopy(&v, &((struct Hero *)g)->motion.pos);
-        offset_hero_position_against_gravity((float *)&v, (float *)&v, ((struct Hero *)g)->capsule_bottom);
-        f13 = ((struct Hero *)g)->capsule_top - ((struct Hero *)g)->capsule_bottom;
+    copy_memory_by_alignment((int)&((Hero *)g)->moby->rot_row0, g, 48);
+    moby_build_matrix(*(void **)&((Hero *)g)->moby);
+    if (((Hero *)g)->collision_off_frames == 0 && ((Hero *)g)->moby->collision != 0) {
+        qcopy(&v, &((Hero *)g)->motion.pos);
+        offset_hero_position_against_gravity((float *)&v, (float *)&v, ((Hero *)g)->capsule_bottom);
+        f13 = ((Hero *)g)->capsule_top - ((Hero *)g)->capsule_bottom;
         if (f13 < 0.05f)
             f13 = 0.05f;
-        set_moby_local_table_entry_r(*(void **)&((struct Hero *)g)->moby, 0, ((struct Hero *)g)->capsule_radius, f13,
-                                     &v);
-        f20 = ((struct Hero *)g)->capsule_radius + 0.05f;
-        if (((struct Hero *)g)->state.control_mode == HERO_MODE_JUMP)
+        set_moby_local_table_entry_r(*(void **)&((Hero *)g)->moby, 0, ((Hero *)g)->capsule_radius, f13, &v);
+        f20 = ((Hero *)g)->capsule_radius + 0.05f;
+        if (((Hero *)g)->state.control_mode == HERO_MODE_JUMP)
             f20 += 0.15f;
         if (hero_is_in_special_state() != 0)
-            f20 = ((struct Hero *)g)->capsule_bottom;
-        qcopy(&v, &((struct Hero *)g)->motion.pos);
+            f20 = ((Hero *)g)->capsule_bottom;
+        qcopy(&v, &((Hero *)g)->motion.pos);
         offset_hero_position_against_gravity((float *)&v, (float *)&v, f20);
-        f13 = ((struct Hero *)g)->capsule_top - f20;
+        f13 = ((Hero *)g)->capsule_top - f20;
         if (f13 < 0.05f)
             f13 = 0.05f;
-        set_moby_local_table_entry_r(*(void **)&((struct Hero *)g)->moby, 1, ((struct Hero *)g)->capsule_radius, f13,
-                                     &v);
+        set_moby_local_table_entry_r(*(void **)&((Hero *)g)->moby, 1, ((Hero *)g)->capsule_radius, f13, &v);
     }
-    g3 = (struct Hero *)VIA_BASE(g_hero);
+    g3 = (Hero *)VIA_BASE(g_hero);
     m = (struct Moby *)(*(char **)&g3->moby);
     if (m->oclass == MOBY_CLASS_RATCHET) {
         if (draw_map51_m[1] != 0) {
@@ -1994,11 +1903,11 @@ void update_hero_moby(void) {
     }
 }
 
-/* positions the help-screen moby and re-aims it twice */
+/* The same when the player is Clank, Giant Clank or in the Hologuise. */
 void update_hero_vehicle_moby(void) {
     unsigned char *g;
-    char *m;
-    struct Hero *q = (struct Hero *)VIA_BASE(g_hero);
+    Moby *m;
+    Hero *q = (Hero *)VIA_BASE(g_hero);
     float v[4];
     float f;
     if (q->unk20A5 != 0) {
@@ -2008,27 +1917,27 @@ void update_hero_vehicle_moby(void) {
     }
     set_hero_item_moby_flag_bit0();
     g = VIA_BASE(g_hero);
-    *(*(unsigned char **)&((struct Hero *)g)->moby + 0xA4) = 255;
-    m = *(char **)&((struct Hero *)g)->moby;
-    qcopy(m + 0x10, &((struct Hero *)g)->motion.pos);
-    qcopy(m + 0x40, &((struct Hero *)g)->motion.rot);
-    copy_memory_by_alignment((int)(m + 0xC0), g, 48);
-    moby_build_matrix(*(void **)&((struct Hero *)g)->moby);
-    if (((struct Hero *)g)->collision_off_frames == 0 && *(int *)(*(char **)&((struct Hero *)g)->moby + 0x94) != 0) {
-        qcopy(v, &((struct Hero *)g)->motion.pos);
-        offset_hero_position_against_gravity(v, v, ((struct Hero *)g)->capsule_bottom);
-        set_moby_local_table_entry(*(void **)&((struct Hero *)g)->moby, 0, v, ((struct Hero *)g)->capsule_radius,
-                                   ((struct Hero *)g)->capsule_top - ((struct Hero *)g)->capsule_bottom);
-        f = ((struct Hero *)g)->capsule_radius + 0.05f;
-        qcopy(v, &((struct Hero *)g)->motion.pos);
+    ((Hero *)g)->moby->hit_slot = 255;
+    m = ((Hero *)g)->moby;
+    qcopy(&m->pos, &((Hero *)g)->motion.pos);
+    qcopy(&m->rot, &((Hero *)g)->motion.rot);
+    copy_memory_by_alignment((int)(&m->rot_row0), g, 48);
+    moby_build_matrix(*(void **)&((Hero *)g)->moby);
+    if (((Hero *)g)->collision_off_frames == 0 && ((Hero *)g)->moby->collision != 0) {
+        qcopy(v, &((Hero *)g)->motion.pos);
+        offset_hero_position_against_gravity(v, v, ((Hero *)g)->capsule_bottom);
+        set_moby_local_table_entry(*(void **)&((Hero *)g)->moby, 0, v, ((Hero *)g)->capsule_radius,
+                                   ((Hero *)g)->capsule_top - ((Hero *)g)->capsule_bottom);
+        f = ((Hero *)g)->capsule_radius + 0.05f;
+        qcopy(v, &((Hero *)g)->motion.pos);
         offset_hero_position_against_gravity(v, v, f);
-        set_moby_local_table_entry(*(void **)&((struct Hero *)g)->moby, 1, v, ((struct Hero *)g)->capsule_radius,
-                                   ((struct Hero *)g)->capsule_top - f);
+        set_moby_local_table_entry(*(void **)&((Hero *)g)->moby, 1, v, ((Hero *)g)->capsule_radius,
+                                   ((Hero *)g)->capsule_top - f);
     }
 }
 
 extern char hero_globals_base_probe_091D8[] __asm__("D_0013E633");
-extern struct Hero D_0013F450_091D8 __asm__("D_0013F450");
+extern struct Hero g_hero_r6 __asm__("D_0013F450");
 extern Vec4 l00_hero_height_probe_direction;
 extern Vec4f l00_hero_height_probe_offsets[];
 extern CollisionHit coll_hit_result;
@@ -2040,7 +1949,8 @@ void func_001F9C30_091D8(Vec4 *, Moby *, f32) __asm__("func_001F9C30");
 void func_001F9BD8_091D8(Vec4 *, Vec4 *, Vec4 *) __asm__("func_001F9BD8");
 s32 func_L00_001EFFF0_091D8(Vec4 *, Vec4 *, s32, s32, s32) __asm__("func_L00_001EFFF0");
 
-/* Steers the player aim and probes four rays for vertical motion limits. Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py: src/overlays/shared/ui_help_00203b18.c, FUN_L00_00208b60. */
+/* Finds the lowest and highest ground where the hero's shadow falls, with four rays along the light.
+   Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py: src/overlays/shared/ui_help_00203b18.c, FUN_L00_00208b60. */
 void update_hero_moby_probed_height_bounds(void) {
     Vec4 v, w, x;
     f32 k, d, a, c, s, h, hi, lo, sc;
@@ -2048,45 +1958,45 @@ void update_hero_moby_probed_height_bounds(void) {
     CollisionHit *collision;
     Vec4 *pw, *px;
     s32 i;
-    if (D_0013F450_091D8.state.control_mode == HERO_MODE_WATER_SURFACE || D_0013F450_091D8.state.control_mode == 21 ||
-        D_0013F450_091D8.state.current == 125 || D_0013F450_091D8.state.control_mode == 22) {
-        D_0013F450_091D8.moby->flags &= ~0x400;
+    if (g_hero_r6.state.control_mode == HERO_MODE_WATER_SURFACE || g_hero_r6.state.control_mode == 21 ||
+        g_hero_r6.state.current == 125 || g_hero_r6.state.control_mode == 22) {
+        g_hero_r6.moby->flags &= ~0x400;
         return;
     }
-    D_0013F450_091D8.moby->flags |= 0x400;
-    D_0013F450_091D8.moby->unkBD = 1;
+    g_hero_r6.moby->flags |= 0x400;
+    g_hero_r6.moby->unkBD = 1;
     k = 0.97f;
-    if (D_0013F450_091D8.air_frames.s != 0 || D_0013F450_091D8.state.control_mode == HERO_MODE_JUMP)
+    if (g_hero_r6.air_frames.s != 0 || g_hero_r6.state.control_mode == HERO_MODE_JUMP)
         k = 1.5f;
-    d = FastSubRots(k, D_0013F450_091D8.unkD20);
+    d = FastSubRots(k, g_hero_r6.height_probe_pitch);
     if (0.052f < d)
         d = 0.052f;
     else if (d < -0.052f)
         d = -0.052f;
-    D_0013F450_091D8.unkD20 = FastAddRots(D_0013F450_091D8.unkD20, d);
-    func_L00_00251388_091D8(D_0013F450_091D8.moby, &v);
+    g_hero_r6.height_probe_pitch = FastAddRots(g_hero_r6.height_probe_pitch, d);
+    func_L00_00251388_091D8(g_hero_r6.moby, &v);
     a = fast_atan2(v.f[0], v.f[1]);
     c = FastCos(a);
     s = FastSin(a);
     {
-        f32 e = FastCos(D_0013F450_091D8.unkD20);
+        f32 e = FastCos(g_hero_r6.height_probe_pitch);
         v.f[0] = c * e;
         v.f[1] = s * e;
     }
-    v.f[2] = -FastSin(D_0013F450_091D8.unkD20);
+    v.f[2] = -FastSin(g_hero_r6.height_probe_pitch);
     qcopy(&l00_hero_height_probe_direction, &v);
-    h = D_0013F450_091D8.ground_z.f;
+    h = g_hero_r6.ground_z.f;
     if (h < 1.0f) {
-        f32 t = D_0013F450_091D8.water_surface_z;
+        f32 t = g_hero_r6.water_surface_z;
         if (1.0f <= t)
             h = t;
         else {
-            t = D_0013F450_091D8.sink_surface_z;
+            t = g_hero_r6.sink_surface_z;
             if (1.0f < t)
                 h = t;
             else {
-                D_0013F450_091D8.moby->height_min = 0.0f;
-                D_0013F450_091D8.moby->height_max = 0.0f;
+                g_hero_r6.moby->height_min = 0.0f;
+                g_hero_r6.moby->height_max = 0.0f;
                 return;
             }
         }
@@ -2111,10 +2021,10 @@ void update_hero_moby_probed_height_bounds(void) {
             hi = max_float(hi, collision->point.f[2]);
         }
     }
-    D_0013F450_091D8.moby->height_min = lo - 0.12f;
-    D_0013F450_091D8.moby->height_max = hi + 0.24f;
+    g_hero_r6.moby->height_min = lo - 0.12f;
+    g_hero_r6.moby->height_max = hi + 0.24f;
     {
-        Moby *m = D_0013F450_091D8.moby;
+        Moby *m = g_hero_r6.moby;
         f32 z = m->height_min + 3.0f;
         if (z < m->height_max)
             m->height_max = z;
@@ -2122,7 +2032,8 @@ void update_hero_moby_probed_height_bounds(void) {
 }
 extern u8 g_hero[] NOT_SDA;
 
-/* Retimes the hero animation playback rate. */
+/* Sets the speed of the animation so that it gets to frame a just when a move has b to go at c per frame (assumed).
+   d is how fast the speed may change, -1 at once. */
 f32 adjust_hero_animation_speed_for_target_frame(f32 a, f32 b, f32 c, f32 d) {
     Hero *g = (Hero *)g_hero;
     f32 thresh = g->anim_frame;
@@ -2140,9 +2051,9 @@ f32 adjust_hero_animation_speed_for_target_frame(f32 a, f32 b, f32 c, f32 d) {
         }
 
         {
-            void *obj = *(void **)&g->moby;
-            s32 idx = *(u8 *)((u8 *)obj + 0x53);
-            u8 *arr = *(u8 **)((u8 *)obj + 0x24);
+            Moby *obj = g->moby;
+            s32 idx = obj->prev_seq;
+            u8 *arr = (u8 *)obj->pclass;
             void *entry = *(void **)(arr + (idx << 2) + 0x48);
             s32 cnt = *(u8 *)((u8 *)entry + 0x10);
             step = a + (rate * (f32)cnt - thresh);
@@ -2154,7 +2065,7 @@ f32 adjust_hero_animation_speed_for_target_frame(f32 a, f32 b, f32 c, f32 d) {
         f32 rate2 = g2->anim_frame_rate;
 
         if (g2->anim_changing != 0) {
-            void *obj2 = *(void **)&g2->moby;
+            Moby *obj2 = g2->moby;
             rate2 = *(f32 *)(*(void **)((u8 *)obj2 + 0x6C));
         }
 
@@ -2176,10 +2087,10 @@ f32 adjust_hero_animation_speed_for_target_frame(f32 a, f32 b, f32 c, f32 d) {
 extern unsigned char hero_globals_base[] NOT_SDA;
 extern int truncate_float_to_s32(float);
 
-/* Interpolates a per-frame table at the hero's current animation position. */
+/* The value of table a (n frames) that belongs to this frame of the hero's animation. */
 float vector_length_xyz_cf(float *a, int n) {
     char buf[16] __attribute__((aligned(16)));
-    struct Hero *d = (struct Hero *)VIA_BASE(g_hero);
+    Hero *d = (Hero *)VIA_BASE(g_hero);
     int i = truncate_float_to_s32(d->anim_frame);
     int m = n - 1;
     int p = (i + m) % n;
@@ -2201,7 +2112,8 @@ void func_001FA540_002090d0(Mtx_002090d0 *, Mtx_002090d0 *, Mtx_002090d0 *) __as
 void func_001F9BF0_002090d0(Vec4A *, Vec4A *, Vec4A *) __asm__("func_001F9BF0");
 void func_001F9BD8_002090d0(Vec4A *, Vec4A *, Vec4A *) __asm__("func_001F9BD8");
 void func_002153E8_002090d0(Mtx_002090d0 *, Vec4A *) __asm__("func_002153E8");
-/* Camera-relative placement: transforms a position through the camera matrix and an offset rotation, then writes the difference back into the camera block. Adapted from Lombyte's project (GPL-3.0) for PAL: overlays/shared/ui_help_00203b18.c, FUN_L00_002090d0. */
+/* Turns the hero by x, y and z about a point of their own (inf) in place of the feet.
+   Adapted from Lombyte's project (GPL-3.0) for PAL: overlays/shared/ui_help_00203b18.c, FUN_L00_002090d0. */
 void rotate_hero_about_local_pivot(float *inf, float x, float y, float z) {
     u128_002090d0 *in = (u128_002090d0 *)inf;
     struct {
@@ -2231,8 +2143,7 @@ typedef float V[4] __attribute__((aligned(16)));
 
 extern void rotate_hero_about_local_pivot(float *, float, float, float);
 
-/* Builds a {0,0,0.6,0} param vector and forwards it (plus the caller's
-   position) to rotate_hero_about_local_pivot. */
+/* The same about the point 0.6 above the feet. */
 void rotate_hero_about_fixed_local_pivot(float x, float y, float z) {
     V buf;
 
@@ -2246,11 +2157,11 @@ typedef struct {
 extern T l00_hero_world_matrix_selection_indices;
 extern unsigned char hero_globals_base[] NOT_SDA;
 
-/* update_hero_world_matrices: computes the hero attach matrices for model a. */
+/* Works out where nine joints of the hero are. a is the moby to take them from, 0 the hero's. */
 void update_hero_world_matrices(int a) {
     T t;
     if (a == 0)
-        a = *(int *)&((struct Hero *)VIA_BASE(g_hero))->moby;
+        a = *(int *)&((Hero *)VIA_BASE(g_hero))->moby;
     t = l00_hero_world_matrix_selection_indices;
     compute_selected_world_matrices(a, 9, &t, VIA_BASE(hero_joint_world_matrices));
 }
@@ -2265,7 +2176,8 @@ typedef struct {
 #define SPR_JOINT_ROTATION 0x70000000
 #define SPR_JOINT_SCALE 0x70000010
 #define SPR_JOINT_TRANSLATION 0x70000020
-/* pack_pose: packs a keyframe pose from the scratchpad joint data. */
+/* Packs the pose that is in the scratchpad into one frame of animation: all rotations, and only the scales and
+   places that are not the model's own. padding adds empty rotations. */
 void pack_pose(int *joints, PackedPose *pose, unsigned char *model, int padding, int context) {
     unsigned long *out;
     int rotation_count;
@@ -2277,7 +2189,7 @@ void pack_pose(int *joints, PackedPose *pose, unsigned char *model, int padding,
     unsigned long value;
 
     if (context == 0)
-        context = *(int *)&((struct Hero *)VIA_BASE(g_hero))->moby;
+        context = *(int *)&((Hero *)VIA_BASE(g_hero))->moby;
     out = (unsigned long *)(pose + 1);
     func_L00_00255B90(context);
     pose->root_rotation = PACKED_IDENTITY;
@@ -2330,10 +2242,10 @@ void pack_pose(int *joints, PackedPose *pose, unsigned char *model, int padding,
     pose->unk0 = 0;
 }
 
-// Bump a counter; once it passes the limit spawn a random-offset particle and reset the counter.
+/* A puff on the water where the hero is, every b calls or sooner: a makes the next one come at random. */
 int emit_hero_periodic_surface_effect(char *a, int b) {
-    struct Hero *p = (struct Hero *)VIA_BASE(g_hero);
-    unsigned short *cnt = (unsigned short *)&p->unk904;
+    Hero *p = (Hero *)VIA_BASE(g_hero);
+    unsigned short *cnt = (unsigned short *)&p->puff_count;
     int n = *cnt + 1;
     float v[3];
     float c;
@@ -2348,7 +2260,8 @@ int emit_hero_periodic_surface_effect(char *a, int b) {
     }
 }
 
-// Emits a pair of sparks from the player's position each time the counter passes its limit. Adapted from Lombyte's project (GPL-3.0) for PAL: overlays/shared/ui_help_00203b18.c, FUN_L00_00209638.
+/* Two splashes to the sides of a hero who swims, every limit calls. seed makes the next ones come sooner, at random. */
+/* Adapted from Lombyte's project (GPL-3.0) for PAL: overlays/shared/ui_help_00203b18.c, FUN_L00_00209638. */
 void fast_sin_cf(int seed, int limit) {
     float v[4];
     float pos[4];
@@ -2356,7 +2269,7 @@ void fast_sin_cf(int seed, int limit) {
     int i;
     Hero *p;
 
-    if (limit < ++((Hero *)VIA_BASE(g_hero))->unk908) {
+    if (limit < ++((Hero *)VIA_BASE(g_hero))->wake_count) {
         for (i = 0; i < 2; i++) {
             if (i == 0) {
                 ang = FastAddRots(((Hero *)VIA_BASE(g_hero))->motion.rot.f[2], 0.785398f);
@@ -2380,18 +2293,19 @@ void fast_sin_cf(int seed, int limit) {
                 spawn_splash(pos, v, &p->water_surface_z, r, d);
             }
             if (seed) {
-                p->unk908 = random_integer_below(seed);
+                p->wake_count = random_integer_below(seed);
             } else {
-                p->unk908 = 0;
+                p->wake_count = 0;
             }
         }
     }
 }
 
-/* Every lim calls of the counter, sprays a dust particle at the player's position with a random velocity and resets the counter. Adapted from Lombyte's project (GPL-3.0) for PAL: overlays/shared/ui_help_00203b18.c, FUN_L00_00209848. */
+/* A drop that jumps up from the water at the hero, every lim calls; n as seed above. */
+/* Adapted from Lombyte's project (GPL-3.0) for PAL: overlays/shared/ui_help_00203b18.c, FUN_L00_00209848. */
 void emit_hero_periodic_surface_particles(int n, int lim) {
     Hero *P = (Hero *)VIA_BASE(g_hero);
-    if (lim < ++P->unk906) {
+    if (lim < ++P->spray_count) {
         Vec4 t, v;
         float a, r;
         int k;
@@ -2414,12 +2328,13 @@ void emit_hero_periodic_surface_particles(int n, int lim) {
         {
             short h = random_integer_below(n);
             Hero *Q = (Hero *)VIA_BASE(g_hero);
-            Q->unk906 = h;
+            Q->spray_count = h;
         }
     }
 }
-extern Hero D_0013F450_0A0B8 __asm__("D_0013F450");
+extern Hero g_hero_r7 __asm__("D_0013F450");
 
+/* n bubbles around the hero under water: mode 0 at the body, 1 at the hands, 2 at the feet (assumed). */
 /* Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py: src/overlays/shared/ui_help_00203b18.c, FUN_L00_00209a40. */
 void emit_hero_randomized_motion_effects(int n, int mode) {
     float pos[4];
@@ -2429,7 +2344,7 @@ void emit_hero_randomized_motion_effects(int n, int mode) {
     Vec4 *src;
 
     for (i = 0; i < n; i++) {
-        p = &D_0013F450_0A0B8;
+        p = &g_hero_r7;
         src = &p->motion.displacement;
         if (mode == 0) {
             pos[0] = p->motion.pos.f[0] + random_float_between(-0.1f, 0.1f);
@@ -2461,7 +2376,7 @@ void emit_hero_randomized_motion_effects(int n, int mode) {
     }
 }
 typedef u32 u128 __attribute__((mode(TI), aligned(16)));
-extern struct Hero D_0013F450_0A320 __asm__("D_0013F450");
+extern struct Hero g_hero_r8 __asm__("D_0013F450");
 
 extern f32 g_frame_time MACRO_ADDR;
 
@@ -2469,9 +2384,9 @@ extern void spawn_moving_resizing_height_snapped_alpha_fade_particle_r(Vec4 *, f
                                                                        f32) __asm__("func_L00_00272488");
 extern void PartType35Spawn_r(Vec4 *, Vec4 *, s32, s32) __asm__("func_L00_002703E8");
 
-/* Kicks up dust at the hero's feet (hero.height_threshold): with flash set, first a flash at the hero; then `puffs`
-   puffs within 0.3 of the hero and `debris` bits thrown out in random directions. The debris start point adds the x
-   velocity to both x and y, as in the original.
+/* The splash of going into the water: with flash set, first a big one at the hero; then `puffs` puffs within 0.3 of
+   the hero and `debris` bits thrown out in random directions. The debris start point adds the x velocity to both x
+   and y, as in the original.
    Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py: src/overlays/shared/ui/help/00203b18.c, FUN_L00_00209ca8. */
 void emit_hero_surface_effect_burst(s32 puffs, s32 debris, s32 flash) {
     Vec4 v;
@@ -2484,15 +2399,15 @@ void emit_hero_surface_effect_burst(s32 puffs, s32 debris, s32 flash) {
     s32 j;
 
     if (flash) {
-        qcopy(&v, &D_0013F450_0A320.motion.pos);
-        v.f[2] = D_0013F450_0A320.water_surface_z;
+        qcopy(&v, &g_hero_r8.motion.pos);
+        v.f[2] = g_hero_r8.water_surface_z;
         spawn_burst_moby(&v, 2.25f);
     }
     for (j = 0; j < puffs; j++) {
-        v.f[0] = D_0013F450_0A320.motion.pos.f[0] + random_float_between(-0.3f, 0.3f);
-        v.f[1] = D_0013F450_0A320.motion.pos.f[1] + random_float_between(-0.3f, 0.3f);
-        v.f[2] = D_0013F450_0A320.water_surface_z;
-        spawn_moving_resizing_height_snapped_alpha_fade_particle_r(&v, &D_0013F450_0A320.water_surface_z, -1,
+        v.f[0] = g_hero_r8.motion.pos.f[0] + random_float_between(-0.3f, 0.3f);
+        v.f[1] = g_hero_r8.motion.pos.f[1] + random_float_between(-0.3f, 0.3f);
+        v.f[2] = g_hero_r8.water_surface_z;
+        spawn_moving_resizing_height_snapped_alpha_fade_particle_r(&v, &g_hero_r8.water_surface_z, -1,
                                                                    random_float_between(0.3f, 0.6f), 5250.0f);
     }
     for (i = 0; i < debris; i++) {
@@ -2501,9 +2416,9 @@ void emit_hero_surface_effect_burst(s32 puffs, s32 debris, s32 flash) {
         v.f[0] = FastCos(ang) * speed;
         v.f[1] = FastSin(ang) * speed;
         v.f[2] = random_float_between(g_frame_time * 3.0f, g_frame_time * 8.0f);
-        start.f[0] = D_0013F450_0A320.motion.pos.f[0] + v.f[0] * 8.0f;
-        start.f[1] = D_0013F450_0A320.motion.pos.f[1] + v.f[0] * 8.0f;
-        start.f[2] = D_0013F450_0A320.water_surface_z - random_float_between(0.0f, 0.2f);
+        start.f[0] = g_hero_r8.motion.pos.f[0] + v.f[0] * 8.0f;
+        start.f[1] = g_hero_r8.motion.pos.f[1] + v.f[0] * 8.0f;
+        start.f[2] = g_hero_r8.water_surface_z - random_float_between(0.0f, 0.2f);
         color = random_integer_below(2);
         life = random_int_between(90, 120);
         PartType35Spawn_r(&start, &v, color, life);
@@ -2515,7 +2430,8 @@ typedef struct {
 
 extern float g_frame_time_sq MACRO_ADDR;
 
-/* Per-frame spark effect: emits a burst of particles around a saved position while a global timer runs down. Adapted from Lombyte's project (GPL-3.0) for PAL: overlays/shared/ui_help_00203b18.c, FUN_L00_00209ec8. */
+/* The smoke and sparks at the hero's feet, while the timers unk49C and unk49E run. */
+/* Adapted from Lombyte's project (GPL-3.0) for PAL: overlays/shared/ui_help_00203b18.c, FUN_L00_00209ec8. */
 void emit_hero_timed_effects(void) {
     V4 v;
     V4 w;
@@ -2524,18 +2440,18 @@ void emit_hero_timed_effects(void) {
     float a, r, r0, f, a1, a2;
     int t, c, col, life, n1, n2, k;
     V4 *pt;
-    g = &((struct Hero *)VIA_BASE(g_hero))->unk49E;
+    g = &((Hero *)VIA_BASE(g_hero))->unk49E; /* KEPT: the other fields go from it, base is the hero */
     if (FastDecTimer(g)) {
         qcopy(&v, g - 0x41E);
         base = g - 0x49E;
-        a = FastAddRots(*(float *)(base + 0x98), 1.5707963705062866f);
+        a = FastAddRots(((Hero *)base)->motion.rot.f[2], 1.5707963705062866f);
         r0 = randf_sym(g_frame_time * 0.2f, g_frame_time * 0.7f);
         w.f[0] = FastCos(a) * r0;
         w.f[1] = FastSin(a) * r0;
         ((int *)&w)[2] = 0;
         w.f[3] = g_frame_time_sq * -8.0f;
         spawn_color_decaying_effect_particle((char *)&v, (char *)&w, 0);
-        *(short *)(base + 0x49E) = random_int_between(2, 3);
+        ((Hero *)base)->unk49E = random_int_between(2, 3);
     }
     if (!FastDecTimer(g - 2))
         return;
@@ -2563,24 +2479,24 @@ void emit_hero_timed_effects(void) {
     }
     t = random_int_between(scale_ticks(3), scale_ticks(7));
     {
-        struct Hero *b2 = (struct Hero *)VIA_BASE(g_hero);
+        Hero *b2 = (Hero *)VIA_BASE(g_hero);
         b2->unk49C = t;
     }
 }
-extern char D_L00_0017A780[];
-// stores two floats into a global block
+extern struct HeroEase D_L00_0017A780[];
+/* How fast (a) and how damped (b) record 0 eases. */
 void Hero_SetTiltSpringParams(float a, float b) {
-    char *p = D_L00_0017A780;
-    *(float *)(p + 0xA4) = a;
-    *(float *)(p + 0xA8) = b;
+    struct HeroEase *p = D_L00_0017A780;
+    p[0].accel = a;
+    p[0].max_speed = b;
 }
 /* From Lombyte's project (GPL-3.0), FUN_L00_0020a240 (PR #66), adapted to PAL. */
 extern char D_00173F60_alias[] __asm__("D_L00_00173F60");
 
-/* Probes for an obstacle in front of the hero; returns 1 on a hit and stores its distance in *outp. */
+/* Whether there is a wall within b ahead of the hero, at height a. outp gets how far, 0 for none. */
 int probe_hero_forward_collision(int outp, float a, float b) {
     float *out = (float *)outp;
-    struct Hero *g = (struct Hero *)VIA_BASE(g_hero);
+    Hero *g = (Hero *)VIA_BASE(g_hero);
     Vec4f p;
     Vec4f q;
     transform_hero_polar_offset_to_world(&p, g->capsule_radius - 0.02f, 0.0f, a);
@@ -2597,15 +2513,15 @@ extern void *g_coll_hit_moby;
 extern V collision_hit_point;
 extern int probe_hero_forward_collision(int, float, float);
 
-// sets up the camera lag parameters for a zoom and records that it is active
+/* Lifts the arms with the item when a wall is near, the nearer the more, so that it does not go into the wall. */
 void update_hero_collision_ease_target(void) {
-    struct Hero *g = (struct Hero *)VIA_BASE(g_hero);
-    char *p;
-    char *p2;
+    Hero *g = (Hero *)VIA_BASE(g_hero);
+    struct HeroEase *p;
+    struct HeroEase *p2;
     char *h;
-    struct Hero *g2;
+    Hero *g2;
     float f12, f13, f, s, s2;
-    g->unk22C8 = 0;
+    g->item_near_wall = 0;
     if (g->item_hands == 0)
         return;
     if (hero_slot_item_id(0) == ITEM_TRESPASSER)
@@ -2613,12 +2529,12 @@ void update_hero_collision_ease_target(void) {
     if (g->state.current == HERO_STATE_THRUSTER_HOVER) {
         p = D_L00_0017A780;
         s = g_frame_scale_sq;
-        *(float *)(p + 0x694) = -0.349065840f;
-        *(float *)(p + 0x6D4) = s * 0.05f;
-        *(float *)(p + 0x6D8) = s * 0.3f;
+        p[9].rot_target.f[1] = -0.349065840f;
+        p[9].accel = s * 0.05f;
+        p[9].max_speed = s * 0.3f;
     }
     f13 = 1.29999995f;
-    if (g->unk22C8 != 0)
+    if (g->item_near_wall != 0)
         f13 = 1.5999999f;
     f12 = 0.569999993f;
     if (g->item_anim_active != 0)
@@ -2633,11 +2549,11 @@ void update_hero_collision_ease_target(void) {
     }
     s2 = g_frame_scale_sq;
     p2 = D_L00_0017A780;
-    *(float *)(p2 + 0x6D4) = s2 * 0.05f;
-    *(float *)(p2 + 0x6D8) = s2 * 0.3f;
-    h = &((struct Hero *)VIA_BASE(g_hero))->motion.pos;
+    p2[9].accel = s2 * 0.05f;
+    p2[9].max_speed = s2 * 0.3f;
+    h = &((Hero *)VIA_BASE(g_hero))->motion.pos;
     f = fast_vec_dist(h, collision_hit_point);
-    g2 = (struct Hero *)VIA_BASE(g_hero);
+    g2 = (Hero *)VIA_BASE(g_hero);
     f = f - g2->capsule_radius;
     f = (1.29999995f - f) / 1.29999995f;
     f = f * 1.25f;
@@ -2646,20 +2562,20 @@ void update_hero_collision_ease_target(void) {
         f = -0.523598790f;
     if (f < -1.22173047f)
         f = -1.22173047f;
-    *(float *)(p2 + 0x694) = f;
-    g2->unk22C8 = 1;
+    p2[9].rot_target.f[1] = f;
+    g2->item_near_wall = 1;
 }
-/* clears two words and four 16-byte slots of a table */
+/* Forgets where the idle hero looks and how the joints are turned. */
 void clear_hero_idle_rotation_targets(void) {
     char *b = (char *)VIA_BASE(g_hero);
     char *p;
     int i;
-    ((struct Hero *)b)->unk1004 = 0;
-    ((struct Hero *)b)->unk1008 = 0;
+    ((Hero *)b)->idle_look_pitch = 0;
+    ((Hero *)b)->idle_look_yaw = 0;
     p = b;
     for (i = 3; i >= 0; i--) {
-        *(int *)(p + 0x1024) = 0;
-        *(int *)(p + 0x1028) = 0;
+        ((Hero *)p)->idle_joint_rot[0].i[1] = 0;
+        ((Hero *)p)->idle_joint_rot[0].i[2] = 0;
         p += 16;
     }
 }
@@ -2669,17 +2585,18 @@ extern float sound_volume_p[] __asm__("D_0015EEF0") MACRO_ADDR;
 extern short g_frame_scale_sq_g __asm__("D_0015EE64");
 extern float g_frame_scale_sq_m __asm__("D_0015EE64") MACRO_ADDR;
 
-// per-frame update of the camera/cursor sway: eases a value and feeds two scaled values into a global block
+/* Where the head of the hero turns: down at an edge, and while standing still somewhere at random for a while. Also the
+   size of the head, for the two cheats. */
 void update_hero_pitch_and_yaw_easing_targets(void) {
-    struct Hero *g1;
-    char *h1;
-    char *h2;
-    struct Hero *ga;
-    char *h3;
-    struct Hero *q;
-    struct Hero *g3;
-    struct Hero *g4;
-    char *h4;
+    Hero *g1;
+    struct HeroEase *h1;
+    struct HeroEase *h2;
+    Hero *ga;
+    struct HeroEase *h3;
+    Hero *q;
+    Hero *g3;
+    Hero *g4;
+    struct HeroEase *h4;
     float a;
     float b;
     float lim;
@@ -2687,21 +2604,21 @@ void update_hero_pitch_and_yaw_easing_targets(void) {
     int t;
     float f1;
     float f2;
-    if (gCheats[3] != 0) {
-        g1 = (struct Hero *)VIA_BASE(g_hero);
+    if (gCheats[CHEAT_BIG_HEAD_CLANK] != 0) {
+        g1 = (Hero *)VIA_BASE(g_hero);
         if (*(int *)&g1->items[3].moby2 != 0) {
             h1 = D_L00_0017A780;
-            *(float *)(h1 + 0xD0C) = *(float *)&sound_volume_10;
+            h1[18].scale = *(float *)&sound_volume_10;
         }
     }
     h2 = D_L00_0017A780;
-    *(float *)(h2 + 0xC5C) = sound_volume_f[9];
-    if (gCheats[1] != 0) {
+    h2[17].scale = sound_volume_f[9];
+    if (gCheats[CHEAT_BIG_HEAD_RATCHET] != 0) {
         ApproachValue(&sound_volume_p[9], 1.57f, 0.05f);
     } else {
         ApproachValue(&sound_volume_p[9], 0.92f, 0.05f);
     }
-    ga = (struct Hero *)VIA_BASE(g_hero);
+    ga = (Hero *)VIA_BASE(g_hero);
     if (ga->edge_ahead != 0 && ga->edge_drop_depth > 1.4f && ga->wall_probe_distance > 1.0f) {
         b = *(float *)&g_frame_scale_sq_g;
         Hero_SetTiltSpringParams(b * 0.015f, b * 0.3f);
@@ -2713,55 +2630,55 @@ void update_hero_pitch_and_yaw_easing_targets(void) {
             a = lim;
         f1 = g_frame_scale_sq_m;
         h3 = D_L00_0017A780;
-        *(float *)(h3 + 0x274) = a;
+        h3[3].rot_target.f[1] = a;
         Hero_SetTiltSpringParams(f1 * 0.008f, f1 * 0.3f);
-        *(float *)(h3 + 0x114) = *(float *)(h3 + 0x274) * 0.7f;
+        h3[1].rot_target.f[1] = h3[3].rot_target.f[1] * 0.7f;
         return;
     }
-    q = (struct Hero *)VIA_BASE(g_hero);
+    q = (Hero *)VIA_BASE(g_hero);
     if (q->state.current != HERO_STATE_IDLE)
         return;
-    t = *(unsigned char *)(*(char **)&q->moby + 0x53);
+    t = q->moby->prev_seq;
     if ((unsigned char)t >= 3 && (unsigned char)t != 58)
         return;
-    if (q->unk2274 != 0)
+    if (q->look_target != 0)
         return;
     if ((unsigned)(t - 1) < 2) {
-        q->unk1010 = random_int_between(scale_ticks(40), scale_ticks(70));
+        q->idle_look_timer = random_int_between(scale_ticks(40), scale_ticks(70));
     }
-    if (fast_dec_timer((int *)&q->unk1010) != 0) {
-        *(float *)&q->unk1004 = -random_float_between(-0.157079637f, 0.436332315f);
-        *(float *)&q->unk1008 = randf_sym(0.349065840f, 0.994837642f);
+    if (fast_dec_timer((int *)&q->idle_look_timer) != 0) {
+        *(float *)&q->idle_look_pitch = -random_float_between(-0.157079637f, 0.436332315f);
+        *(float *)&q->idle_look_yaw = randf_sym(0.349065840f, 0.994837642f);
         f = random_float_between(0.0f, 1.0f);
         q->idle_look_ease_rate = interpolate_scalar_linear(0.015f, 0.007f, f);
-        q->unk1018 = interpolate_scalar_linear(0.29f, 0.3f, f);
-        q->unk1010 = random_int_between(scale_ticks(90), scale_ticks(200));
-        q->unk1010 += truncate_float_to_s32((float)scale_ticks(80) * f);
+        q->idle_look_damping = interpolate_scalar_linear(0.29f, 0.3f, f);
+        q->idle_look_timer = random_int_between(scale_ticks(90), scale_ticks(200));
+        q->idle_look_timer += truncate_float_to_s32((float)scale_ticks(80) * f);
     }
-    if ((unsigned)(*(unsigned char *)(*(char **)&q->moby + 0x53) - 1) < 2) {
-        if (*(float *)&q->unk1008 > 0.349065840f) {
-            *(float *)&q->unk1008 = 0.349065840f;
-        } else if (*(float *)&q->unk1008 < -0.349065840f) {
-            *(float *)&q->unk1008 = -0.349065840f;
+    if ((unsigned)(q->moby->prev_seq - 1) < 2) {
+        if (*(float *)&q->idle_look_yaw > 0.349065840f) {
+            *(float *)&q->idle_look_yaw = 0.349065840f;
+        } else if (*(float *)&q->idle_look_yaw < -0.349065840f) {
+            *(float *)&q->idle_look_yaw = -0.349065840f;
         }
-        g3 = (struct Hero *)VIA_BASE(g_hero);
-        if (*(float *)&g3->unk1004 > 0.261799395f)
-            *(float *)&g3->unk1004 = 0.261799395f;
-        if (*(float *)&g3->unk1004 < 0.0f)
-            *(float *)&g3->unk1004 = 0.0f;
+        g3 = (Hero *)VIA_BASE(g_hero);
+        if (*(float *)&g3->idle_look_pitch > 0.261799395f)
+            *(float *)&g3->idle_look_pitch = 0.261799395f;
+        if (*(float *)&g3->idle_look_pitch < 0.0f)
+            *(float *)&g3->idle_look_pitch = 0.0f;
     }
-    g4 = (struct Hero *)VIA_BASE(g_hero);
-    Hero_SetTiltSpringParams(g4->idle_look_ease_rate, g4->unk1018);
+    g4 = (Hero *)VIA_BASE(g_hero);
+    Hero_SetTiltSpringParams(g4->idle_look_ease_rate, g4->idle_look_damping);
     f2 = g_frame_scale_sq_m;
     h4 = D_L00_0017A780;
-    *(float *)(h4 + 0x278) = *(float *)&g4->unk1008;
-    *(float *)(h4 + 0x274) = *(float *)&g4->unk1004;
+    h4[3].rot_target.f[2] = *(float *)&g4->idle_look_yaw;
+    h4[3].rot_target.f[1] = *(float *)&g4->idle_look_pitch;
     Hero_SetTiltSpringParams(f2 * 0.008f, f2 * 0.3f);
-    *(float *)(h4 + 0x118) = *(float *)(h4 + 0x278) * 0.52f;
-    *(float *)(h4 + 0x114) = *(float *)(h4 + 0x274) * 0.55f;
+    h4[1].rot_target.f[2] = h4[3].rot_target.f[2] * 0.52f;
+    h4[1].rot_target.f[1] = h4[3].rot_target.f[1] * 0.55f;
 }
 
-/* Re-rolls four random motion parameters and copies each pair into its 0xB0-byte record. */
+/* While the hero stands still: turns four joints to a random angle, each at its own time. */
 void update_hero_idle_random_rotation_targets(void) {
     char *base = (char *)VIA_BASE(g_hero);
     int *q;
@@ -2771,92 +2688,97 @@ void update_hero_idle_random_rotation_targets(void) {
 
     if (((Hero *)base)->state.current != HERO_STATE_IDLE)
         return;
-    if (*(unsigned char *)(*(int *)&((Hero *)base)->moby + 0x53) != 0)
+    if (((Hero *)base)->moby->prev_seq != 0)
         return;
-    q = (int *)(base + 0x1060);
+    q = ((Hero *)base)->idle_joint_timers;
     g = base;
-    tbl = D_L00_0017A780;
+    tbl = (char *)D_L00_0017A780;
     for (i = 0; i < 4; i++) {
         char *f;
         if (fast_dec_timer(&q[i])) {
             if (i == 0) {
                 int *s;
-                *(float *)&((Hero *)g)->unk1028 = randf_sym(0.17453292f, 0.5235988f);
+                *(float *)&((Hero *)g)->idle_joint_rot[0].f[2] = randf_sym(0.17453292f, 0.5235988f);
                 s = (int *)VIA_BASE(hero_idle_rotation_timers);
                 *s = random_int_between(scale_ticks(70), scale_ticks(150));
             } else if (i == 1) {
-                *(float *)((char *)q - 0x28) = randf_sym(0.17453292f, 0.5235988f);
+                *(float *)((char *)q - 0x28) /* KEPT: idle_joint_rot[1].f[2] */ = randf_sym(0.17453292f, 0.5235988f);
                 q[1] = random_int_between(scale_ticks(40), scale_ticks(90));
             } else if (i == 2) {
-                *(float *)((char *)q - 0x18) = randf_sym(0.2617994f, 0.87266463f);
+                *(float *)((char *)q - 0x18) /* KEPT: idle_joint_rot[2].f[2] */ = randf_sym(0.2617994f, 0.87266463f);
                 q[2] = random_int_between(scale_ticks(40), scale_ticks(90));
             } else {
                 float old, nw;
-                *(float *)(g + i * 0x10 + 0x1024) = random_float_between(-0.08726646f, 0.5235988f);
-                old = *(float *)(g + i * 0x10 + 0x1028);
+                ((Hero *)(g + i * 0x10))->idle_joint_rot[0].f[1] = random_float_between(-0.08726646f, 0.5235988f);
+                old = ((Hero *)(g + i * 0x10))->idle_joint_rot[0].f[2];
                 nw = randf_sym(0.34906584f, 0.95993108f);
-                *(float *)(g + i * 0x10 + 0x1028) = nw;
+                ((Hero *)(g + i * 0x10))->idle_joint_rot[0].f[2] = nw;
                 if ((old <= 0 && nw <= 0) || (old >= 0 && nw >= 0))
-                    *(float *)(g + i * 0x10 + 0x1028) = -*(float *)(g + i * 0x10 + 0x1028);
+                    ((Hero *)(g + i * 0x10))->idle_joint_rot[0].f[2] =
+                        -((Hero *)(g + i * 0x10))->idle_joint_rot[0].f[2];
                 q[i] = random_int_between(scale_ticks(35), scale_ticks(70));
             }
         }
         f = g + i * 16;
         j = i + 13;
-        base = (char *)(j * 176);
+        base = (char *)(j * sizeof(struct HeroEase));
         {
             char *r = tbl + (int)base;
-            *(float *)(r + 0x68) = *(float *)(f + 0x1028);
-            *(float *)(r + 0x64) = *(float *)(f + 0x1024);
+            ((struct HeroEase *)r)->rot_target.f[2] = ((Hero *)f)->idle_joint_rot[0].f[2];
+            ((struct HeroEase *)r)->rot_target.f[1] = ((Hero *)f)->idle_joint_rot[0].f[1];
         }
     }
 }
 
 extern char *active_mobies[];
 
-// picks the best lock-on target for the hero's aim and tunes the camera toward it
+/* Turns the head of the hero to the moby that asks for it the most: near, ahead and in sight. Every seventh frame it
+   picks one again; the one it has gets a small bonus. The pvars of a moby say from how far (0x38), how much (0x39)
+   and how high to look (0x3A). */
 void update_hero_target_tracking(void) {
-    struct Hero *g1 = (struct Hero *)VIA_BASE(g_hero);
+    Hero *g1 = (Hero *)VIA_BASE(g_hero);
     char *g2, *g3, *g4, *g5, *g6;
     int i;
-    char *m;
+    Moby *m;
     char *best;
     float bestPri, bestDist;
     float v[8];
     Hero *q;
-    char *info, *info2, *p, *t;
+    char *info, *info2, *t;
+    struct HeroEase *p;
     float f20, f21, s;
     int mode = g1->state.control_mode;
-    if (mode != 1 && mode != 4 && mode != 2 && mode != 7 && mode != 0) {
-        g1->unk2274 = 0;
+    if (mode != HERO_MODE_RUN && mode != HERO_MODE_JUMP && mode != HERO_MODE_FALL && mode != HERO_MODE_HURT &&
+        mode != HERO_MODE_IDLE) {
+        g1->look_target = 0;
         return;
     }
     g2 = (char *)VIA_BASE(g_hero);
-    if (*(unsigned char *)(*(int *)&((struct Hero *)g2)->moby + 0x53) == 84)
+    if (((Hero *)g2)->moby->prev_seq == 84)
         return;
     if (level_frame_counter % 7 == 0) {
         bestDist = 100000000.0f;
         bestPri = 0.0f;
         best = 0;
-        for (i = 0; (m = active_mobies[i]) != 0; i++) {
+        for (i = 0; (m = (Moby *)active_mobies[i]) != 0; i++) {
             info = (char *)GetFlaggedPvarWord(m);
             if (info != 0) {
                 float d, a, sc, pri;
-                d = vec_distance_xy(&((struct Hero *)VIA_BASE(g_hero))->motion.pos, m + 0x10);
+                d = vec_distance_xy(&((Hero *)VIA_BASE(g_hero))->motion.pos, &m->pos);
                 if ((float)*(unsigned char *)(info + 0x38) < d)
                     continue;
                 g3 = (char *)VIA_BASE(g_hero);
-                a = FastDiffRots(fast_atan2(*(float *)(m + 0x10) - *(float *)(g3 + 0x80),
-                                            *(float *)(m + 0x14) - *(float *)(g3 + 0x84)),
-                                 *(float *)(g3 + 0x98));
+                a = FastDiffRots(
+                    fast_atan2(m->pos.x - ((Hero *)g3)->motion.pos.f[0], m->pos.y - ((Hero *)g3)->motion.pos.f[1]),
+                    ((Hero *)g3)->motion.rot.f[2]);
                 if (1.91986215f < a)
                     continue;
                 if (1.04719758f <
-                    absolute_float(fast_atan2(vec_distance_xy(m + 0x10, &((struct Hero *)VIA_BASE(g_hero))->motion.pos),
-                                              *(float *)(g3 + 0x88) - *(float *)(m + 0x18))))
+                    absolute_float(fast_atan2(vec_distance_xy(&m->pos, &((Hero *)VIA_BASE(g_hero))->motion.pos),
+                                              ((Hero *)g3)->motion.pos.f[2] - m->pos.z)))
                     continue;
                 sc = a * d + d;
-                if ((int)m == *(int *)(g3 + 0x2274)) {
+                if ((int)m == ((Hero *)g3)->look_target) {
                     sc -= 1.5f;
                     if (sc < 0.0f)
                         sc = 0.0f;
@@ -2869,31 +2791,31 @@ void update_hero_target_tracking(void) {
                     if (pri > bestPri)
                         bestPri = pri;
                     bestDist = sc;
-                    best = m;
+                    best = (char *)m;
                 }
             }
         }
         g4 = (char *)VIA_BASE(g_hero);
-        *(char **)(g4 + 0x2274) = best;
+        ((Hero *)g4)->look_target = (int)best;
     }
     g5 = (char *)VIA_BASE(g_hero);
-    if (*(int *)(g5 + 0x2274) == 0)
+    if (((Hero *)g5)->look_target == 0)
         return;
     transform_hero_local_offset_to_world(v, 0.0f, 0.0f, 1.2f);
     q = (Hero *)((char *)&v[4]);
-    qcopy(q->rot_matrix, *(char **)(g5 + 0x2274) + 0x10);
+    qcopy(q->rot_matrix, &(*(Moby **)&((Hero *)g5)->look_target)->pos);
     v[6] += 0.5f;
     if (coll_line(v, q, 2, 0, 0))
-        *(int *)(g5 + 0x2274) = 0;
-    t = *(char **)(g5 + 0x2274);
+        ((Hero *)g5)->look_target = 0;
+    t = (char *)((Hero *)g5)->look_target;
     if (t == 0)
         return;
-    qcopy(v, t + 0x10);
+    qcopy(v, &((Moby *)t)->pos);
     info2 = (char *)GetFlaggedPvarWord(t);
     if (info2 != 0)
         v[2] += (float)*(unsigned char *)(info2 + 0x3A) * 0.125f;
     transform_hero_local_offset_to_world(&v[4], 0.3f, 0.0f, 0.85f);
-    f20 = FastSubRots(fast_atan2(v[0] - v[4], v[1] - v[5]), *(float *)(g5 + 0x98));
+    f20 = FastSubRots(fast_atan2(v[0] - v[4], v[1] - v[5]), ((Hero *)g5)->motion.rot.f[2]);
     f21 = fast_atan2(vec_distance_xy(v, q->rot_matrix), v[6] - v[2]);
     if (f20 > 1.02974427f)
         f20 = 1.02974427f;
@@ -2904,7 +2826,7 @@ void update_hero_target_tracking(void) {
     if (f21 < -0.436332315f)
         f21 = -0.436332315f;
     g6 = (char *)VIA_BASE(g_hero);
-    if (scale_ticks(77) - scale_ticks(50) < *(int *)(g6 + 0x1C0)) {
+    if (scale_ticks(77) - scale_ticks(50) < ((Hero *)g6)->invulnerable_frames) {
         if (f20 > 0.296705961f)
             f20 = 0.296705961f;
         else if (f20 < -0.296705961f)
@@ -2913,32 +2835,20 @@ void update_hero_target_tracking(void) {
     }
     Hero_SetTiltSpringParams(g_frame_scale_sq * 0.021f, g_frame_scale_sq * 0.27f);
     p = D_L00_0017A780;
-    *(float *)(p + 0x274) = f21;
-    *(float *)(p + 0x278) = f20 * 0.7f;
+    p[3].rot_target.f[1] = f21;
+    p[3].rot_target.f[2] = f20 * 0.7f;
     Hero_SetTiltSpringParams(g_frame_scale_sq * 0.014f, g_frame_scale_sq * 0.3f);
-    *(float *)(p + 0x1C8) = *(float *)(p + 0x278) * 0.55f;
+    p[2].rot_target.f[2] = p[3].rot_target.f[2] * 0.55f;
 }
-typedef struct {
-    u8 p0[800];
-    f32 f320, f324;
-    u8 p328[0x36C - 0x328];
-    f32 f36C;
-    u8 p370[0x3D0 - 0x370];
-    f32 f3D0, f3D4;
-    u8 p3D8[0x41C - 0x3D8];
-    f32 f41C;
-    u8 p420[0x480 - 0x420];
-    f32 f480;
-    u8 p484[0x530 - 0x484];
-    f32 f530;
-} A_20b1d8;
-extern struct Hero D_0013F450_20b1d8 __asm__("D_0013F450");
-extern A_20b1d8 lean_state_r3 __asm__("D_L00_0017A780");
+extern struct Hero g_hero_r9 __asm__("D_0013F450");
+extern struct HeroEase lean_state_r3[] __asm__("D_L00_0017A780");
 
 extern void configure_hero_point_effect_emission_r(s32, s32, s32, s32, f32, f32) __asm__("func_L00_00233B08");
 
 extern void spawn_jittered_effect_particle_with_optional_basis_v(void *, void *, f32) __asm__("func_L00_0026ED30");
-/* Hero movement check: tests the six stick/velocity thresholds against the pad and the state word, then runs the transition tests. Adapted from Lombyte's project (GPL-3.0) for PAL: overlays/shared/ui_help_00203b18.c, FUN_L00_0020b1d8. */
+/* Puts the feet flat on uneven ground, and bends the legs for it. With boots on, the own feet are made tiny, to hide
+   them. Then the sparks and smoke of the feet, as configure_hero_point_effect_emission asked. */
+/* Adapted from Lombyte's project (GPL-3.0) for PAL: overlays/shared/ui_help_00203b18.c, FUN_L00_0020b1d8. */
 void update_hero_easing_targets_and_point_effects(void) {
     u8 buf[16] __attribute__((aligned(16)));
     f32 a, b;
@@ -2946,17 +2856,16 @@ void update_hero_easing_targets_and_point_effects(void) {
     s32 i;
     if (hero_is_in_special_state())
         return;
-    if (0.03f < absolute_float(D_0013F450_20b1d8.foot_height.f[0]) ||
-        0.03f < absolute_float(D_0013F450_20b1d8.foot_height.f[1]) ||
-        0.06981317f < absolute_float(D_0013F450_20b1d8.foot_pitch.f[0]) ||
-        0.06981317f < absolute_float(D_0013F450_20b1d8.foot_pitch.f[1]) ||
-        0.06981317f < absolute_float(D_0013F450_20b1d8.foot_roll.f[0]) ||
-        0.06981317f < absolute_float(D_0013F450_20b1d8.foot_roll.f[1])) {
-        if (D_0013F450_20b1d8.unk308 != 1) {
-            lean_state_r3.f324 = -D_0013F450_20b1d8.foot_pitch.f[0];
-            lean_state_r3.f3D4 = -D_0013F450_20b1d8.foot_pitch.f[1];
-            a = fast_atan2(0.2f, D_0013F450_20b1d8.foot_height.f[0]) * 1.2f;
-            b = -fast_atan2(0.2f, D_0013F450_20b1d8.foot_height.f[1]) * 1.2f;
+    if (0.03f < absolute_float(g_hero_r9.foot_height.f[0]) || 0.03f < absolute_float(g_hero_r9.foot_height.f[1]) ||
+        0.06981317f < absolute_float(g_hero_r9.foot_pitch.f[0]) ||
+        0.06981317f < absolute_float(g_hero_r9.foot_pitch.f[1]) ||
+        0.06981317f < absolute_float(g_hero_r9.foot_roll.f[0]) ||
+        0.06981317f < absolute_float(g_hero_r9.foot_roll.f[1])) {
+        if (g_hero_r9.unk308 != 1) {
+            lean_state_r3[4].rot_target.f[1] = -g_hero_r9.foot_pitch.f[0];
+            lean_state_r3[5].rot_target.f[1] = -g_hero_r9.foot_pitch.f[1];
+            a = fast_atan2(0.2f, g_hero_r9.foot_height.f[0]) * 1.2f;
+            b = -fast_atan2(0.2f, g_hero_r9.foot_height.f[1]) * 1.2f;
             if (0.7853982f < a)
                 a = 0.7853982f;
             if (a < -0.17453292f)
@@ -2965,47 +2874,45 @@ void update_hero_easing_targets_and_point_effects(void) {
                 b = 0.17453292f;
             if (b < -0.7853982f)
                 b = -0.7853982f;
-            lean_state_r3.f480 = a;
-            lean_state_r3.f530 = b;
-            lean_state_r3.f320 = -FastSubRots(D_0013F450_20b1d8.foot_roll.f[0], -a);
-            lean_state_r3.f3D0 = -FastSubRots(D_0013F450_20b1d8.foot_roll.f[1], -b);
+            lean_state_r3[6].rot_target.f[0] = a;
+            lean_state_r3[7].rot_target.f[0] = b;
+            lean_state_r3[4].rot_target.f[0] = -FastSubRots(g_hero_r9.foot_roll.f[0], -a);
+            lean_state_r3[5].rot_target.f[0] = -FastSubRots(g_hero_r9.foot_roll.f[1], -b);
         }
     }
-    if (D_0013F450_20b1d8.items[1].moby) {
-        lean_state_r3.f36C = 0.01f;
-        lean_state_r3.f41C = 0.01f;
+    if (g_hero_r9.items[1].moby) {
+        lean_state_r3[4].scale = 0.01f;
+        lean_state_r3[5].scale = 0.01f;
     }
-    if (!(D_0013F450_20b1d8.items[6].unk3E & 0x80)) {
-        if (D_0013F450_20b1d8.state.current == HERO_STATE_STOP)
+    if (!(g_hero_r9.items[6].unk3E & 0x80)) {
+        if (g_hero_r9.state.current == HERO_STATE_STOP)
             configure_hero_point_effect_emission_r(1, 2, 1, 0, 0.021f, 0.002f);
-        if (D_0013F450_20b1d8.state.control_mode == HERO_MODE_JUMP && D_0013F450_20b1d8.rail_land_frames > 0 &&
-            D_0013F450_20b1d8.rail_land_frames < scale_ticks(12))
+        if (g_hero_r9.state.control_mode == HERO_MODE_JUMP && g_hero_r9.rail_land_frames > 0 &&
+            g_hero_r9.rail_land_frames < scale_ticks(12))
             configure_hero_point_effect_emission_r(1, 2, 0, 1, 0.016f, 0.002f);
-        if (D_0013F450_20b1d8.items[6].unk38 <= 0)
+        if (g_hero_r9.items[6].unk38 <= 0)
             return;
-        if (D_0013F450_20b1d8.items[6].unk3C == 0)
+        if (g_hero_r9.items[6].unk3C == 0)
             return;
         q = 0;
-        if (D_0013F450_20b1d8.items[6].unk3E & 1)
-            q = (u8 *)D_0013F450_20b1d8.moby + 0xC0;
-        D_0013F450_20b1d8.items[6].unk38--;
-        moby_point_position(D_0013F450_20b1d8.moby, 22, buf);
-        for (i = 0; i < D_0013F450_20b1d8.items[6].unk3C; i++)
+        if (g_hero_r9.items[6].unk3E & 1)
+            q = (u8 *)&g_hero_r9.moby->rot_row0;
+        g_hero_r9.items[6].unk38--;
+        moby_point_position(g_hero_r9.moby, 22, buf);
+        for (i = 0; i < g_hero_r9.items[6].unk3C; i++)
             spawn_jittered_effect_particle_with_optional_basis_v(
                 buf, q,
-                D_0013F450_20b1d8.items[6].unk30 +
-                    random_float_between(-D_0013F450_20b1d8.items[6].unk34, D_0013F450_20b1d8.items[6].unk34));
-        moby_point_position(D_0013F450_20b1d8.moby, 23, buf);
-        for (i = 0; i < D_0013F450_20b1d8.items[6].unk3C; i++)
+                g_hero_r9.items[6].unk30 + random_float_between(-g_hero_r9.items[6].unk34, g_hero_r9.items[6].unk34));
+        moby_point_position(g_hero_r9.moby, 23, buf);
+        for (i = 0; i < g_hero_r9.items[6].unk3C; i++)
             spawn_jittered_effect_particle_with_optional_basis_v(
                 buf, q,
-                D_0013F450_20b1d8.items[6].unk30 +
-                    random_float_between(-D_0013F450_20b1d8.items[6].unk34, D_0013F450_20b1d8.items[6].unk34));
+                g_hero_r9.items[6].unk30 + random_float_between(-g_hero_r9.items[6].unk34, g_hero_r9.items[6].unk34));
     } else
-        D_0013F450_20b1d8.items[6].unk38 = 0;
+        g_hero_r9.items[6].unk38 = 0;
 }
 typedef unsigned int u128_20b5b8 __attribute__((mode(TI)));
-extern u8 D_0013F450_20b5b8[] __asm__("D_0013F450");
+extern u8 g_hero_r10[] __asm__("D_0013F450");
 extern f32 g_frame_time_r2 __asm__("D_0015EE6C") MACRO_ADDR;
 extern Vec4 coll_hit_normal[];
 
@@ -3014,7 +2921,9 @@ extern s32 probe_hero_forward_collision_r(s32, f32, f32) __asm__("func_L00_0020A
 
 extern s32 coll_line_r(void *, void *, s32, void *, void *) __asm__("func_L00_001EFFF0");
 
-/* Hero ledge-grab check: predicts a position with gravity, probes for a ledge and tests angle and dot thresholds before setting the grab state. Adapted from Lombyte's project (GPL-3.0) for PAL: overlays/shared/ui_help_00203b18.c, FUN_L00_0020b5b8. */
+/* Looks for a wall that the hero can jump from, in the air: steep, near, straight ahead and not a ledge to grab. Where
+   there is one, wall_jump_window runs for a few frames. */
+/* Adapted from Lombyte's project (GPL-3.0) for PAL: overlays/shared/ui_help_00203b18.c, FUN_L00_0020b5b8. */
 void probe_hero_airborne_wall_contact(void) {
     Vec4 v, w, z;
     Hero *g;
@@ -3028,7 +2937,7 @@ void probe_hero_airborne_wall_contact(void) {
     f32 s;
     f32 a, b, c, d;
 
-    g = (Hero *)D_0013F450_20b5b8;
+    g = (Hero *)g_hero_r10;
     if (g->ground_distance < 0.4f) {
         return;
     }
@@ -3065,7 +2974,7 @@ void probe_hero_airborne_wall_contact(void) {
             r = 3.0f;
         }
     }
-    k2 = (Hero *)D_0013F450_20b5b8;
+    k2 = (Hero *)g_hero_r10;
     transform_hero_polar_offset_to_world(&v, 0.0f, 0.0f, r);
     transform_hero_polar_offset_to_world(&w, k2->capsule_radius + 1.4f, 0.0f, r);
     if (coll_line_r(&v, &w, 2, 0, 0) == 0) {
@@ -3108,7 +3017,7 @@ void probe_hero_airborne_wall_contact(void) {
         k2->state.prev2_control_mode != HERO_MODE_JUMP) {
         return;
     }
-    h = (Hero *)D_0013F450_20b5b8;
+    h = (Hero *)g_hero_r10;
     if (h->unk22B4 != 0) {
         f = FastDiffRots(h->unk470.f[3], h->unk460.f[3]);
         if (f < 2.9670596f) {
@@ -3122,60 +3031,61 @@ void probe_hero_airborne_wall_contact(void) {
     }
 }
 
-/* Calls exit_hero_vehicle_mode when the hero is in vehicle mode 3. */
+/* Takes the Hologuise off. */
 void exit_hero_vehicle_mode_if_mode_three(void) {
-    if (*(unsigned char *)(g_hero + 0x20A4) == 3) {
+    if (((Hero *)g_hero)->vehicle_mode == HERO_AS_HOLOGUISE) {
         exit_hero_vehicle_mode();
     }
 }
 
 extern void exit_hero_vehicle_mode_if_mode_three(void);
 
-/* Per-frame update of the state flags for the current action, then the follow-up action it requests. */
+/* Acts on the kind of ground (ground_type) the hero is on. First a flag for it: water, magnet, ice, slippery and so on.
+   Then the states that such ground starts, as sinking, burning and falling to death. */
 void apply_hero_selected_flags_and_state_transitions(void) {
     char *g = (char *)VIA_BASE(g_hero);
-    unsigned char keep = *(unsigned char *)(g + 0x12ED);
-    int s = *(short *)(g + 0x12E0);
-    FastMemZero16(g + 0x12E0, 16);
-    *(unsigned char *)(g + 0x12ED) = keep;
-    *(short *)(g + 0x12E0) = -1;
-    *(unsigned char *)(g + 0x20A9) = 0;
-    *(short *)(g + 0x308) = 0;
+    unsigned char keep = ((Hero *)g)->ground_sound_class;
+    int s = ((Hero *)g)->ground_type;
+    FastMemZero16(&((Hero *)g)->ground_type, 16);
+    ((Hero *)g)->ground_sound_class = keep;
+    ((Hero *)g)->ground_type = -1;
+    ((Hero *)g)->wading = 0;
+    ((Hero *)g)->unk308 = 0;
     if (s == -1)
         return;
     if (s == 2) {
-        if (*(short *)(g + 0x30C) == 0 || *(float *)(g + 0x2DC) < 0.3f) {
-            *(unsigned char *)(g + 0x12E7) = 1;
-            if (*(unsigned char *)(g + 0x20A4) == 0) {
-                int p = *(int *)(g + 0x10E0);
-                if (p != 0 && *(short *)(p + 0xA6) == 173) {
-                    *(short *)(g + 0x308) = 1;
+        if (((Hero *)g)->frames_off_ground.s == 0 || ((Hero *)g)->ground_distance < 0.3f) {
+            ((Hero *)g)->on_magnet_ground = 1;
+            if (((Hero *)g)->vehicle_mode == 0) {
+                Moby *p = ((Hero *)g)->items[1].moby;
+                if (p != 0 && p->oclass == MOBY_CLASS_MAGNEBOOTS) {
+                    ((Hero *)g)->unk308 = 1;
                 }
             }
         }
     }
     if (s == 14) {
-        struct Hero *g = (struct Hero *)VIA_BASE(g_hero);
+        Hero *g = (Hero *)VIA_BASE(g_hero);
         g->base_condition = 1;
         g->water_depth = 0.2f;
         g->water_surface_z = g->ground_z.f + 0.2f;
     }
     if (s == 0) {
-        struct Hero *g = (struct Hero *)VIA_BASE(g_hero);
+        Hero *g = (Hero *)VIA_BASE(g_hero);
         float d = g->water_surface_z - g->ground_z.f;
         g->water_depth = d;
         if (d < 0.85f && 0.25f < d) {
             g->wading = 1;
         }
-        g = (struct Hero *)VIA_BASE(g_hero);
+        g = (Hero *)VIA_BASE(g_hero);
         g->base_condition = 1;
     }
     if (s == 3) {
-        struct Hero *g = (struct Hero *)VIA_BASE(g_hero);
+        Hero *g = (Hero *)VIA_BASE(g_hero);
         g->selector_3 = 1;
     }
     if (g_current_level_index_m == LEVEL_GEMLIK) {
-        struct Hero *g = (struct Hero *)VIA_BASE(g_hero);
+        Hero *g = (Hero *)VIA_BASE(g_hero);
         if (g->state.current != HERO_STATE_HEIGHT_OR_TIMEOUT_RESPAWN_WAIT) {
             if (coll_sphere(g->capsule_radius + 0.03f, &g->motion.body_center, 2, 0)) {
                 if (CollType() == 11) {
@@ -3186,43 +3096,43 @@ void apply_hero_selected_flags_and_state_transitions(void) {
         }
     }
     if (s == 11) {
-        struct Hero *g = (struct Hero *)VIA_BASE(g_hero);
+        Hero *g = (Hero *)VIA_BASE(g_hero);
         g->selector_11 = 1;
     }
     if (s == 2) {
-        struct Hero *g = (struct Hero *)VIA_BASE(g_hero);
+        Hero *g = (Hero *)VIA_BASE(g_hero);
         g->on_magnet_ground = 1;
     }
     if (s == 4) {
-        struct Hero *g = (struct Hero *)VIA_BASE(g_hero);
+        Hero *g = (Hero *)VIA_BASE(g_hero);
         g->selector_4 = 1;
     }
     if (s == 7) {
-        struct Hero *g = (struct Hero *)VIA_BASE(g_hero);
+        Hero *g = (Hero *)VIA_BASE(g_hero);
         g->on_ice_ground = 1;
     }
     if (s == 13) {
-        struct Hero *g = (struct Hero *)VIA_BASE(g_hero);
+        Hero *g = (Hero *)VIA_BASE(g_hero);
         g->selector_13 = 1;
     }
     if (s == 1) {
-        struct Hero *g = (struct Hero *)VIA_BASE(g_hero);
+        Hero *g = (Hero *)VIA_BASE(g_hero);
         g->selector_1 = 1;
     }
     if (s == 8) {
-        struct Hero *g = (struct Hero *)VIA_BASE(g_hero);
+        Hero *g = (Hero *)VIA_BASE(g_hero);
         g->on_slip_ground = 1;
     }
     if (s == 9) {
-        struct Hero *g = (struct Hero *)VIA_BASE(g_hero);
+        Hero *g = (Hero *)VIA_BASE(g_hero);
         g->unk12EE = 1;
     }
     if (s == 12) {
-        struct Hero *g = (struct Hero *)VIA_BASE(g_hero);
+        Hero *g = (Hero *)VIA_BASE(g_hero);
         g->on_slip_ground = 1;
     }
     {
-        struct Hero *g = (struct Hero *)VIA_BASE(g_hero);
+        Hero *g = (Hero *)VIA_BASE(g_hero);
         if (g->selector_4 != 0 && g->grounded_frames != 0) {
             int v = g->state.control_mode;
             if (v != 16 && v != 20 && v != 7) {
@@ -3233,13 +3143,14 @@ void apply_hero_selected_flags_and_state_transitions(void) {
     }
     {
         char *g = (char *)VIA_BASE(g_hero);
-        if (*(unsigned char *)(g + 0x12E5) != 0) {
-            if (*(int *)(g + 0x300) != 0 && *(unsigned char *)(g + 0x20A4) == 1 && *(int *)(g + 0x2084) != 125) {
+        if (((Hero *)g)->selector_1 != 0) {
+            if (((Hero *)g)->grounded_frames != 0 && ((Hero *)g)->vehicle_mode == HERO_AS_CLANK &&
+                ((Hero *)g)->state.current != 125) {
                 HeroEnterMoveState(125, 1);
                 return;
             }
             {
-                struct Hero *g = (struct Hero *)VIA_BASE(g_hero);
+                Hero *g = (Hero *)VIA_BASE(g_hero);
                 if (g->selector_1 != 0) {
                     if (g->grounded_frames != 0) {
                         if (!(g->state.current == 60 && g->past_jump_apex == 0)) {
@@ -3257,7 +3168,7 @@ void apply_hero_selected_flags_and_state_transitions(void) {
         }
     }
     {
-        struct Hero *g = (struct Hero *)VIA_BASE(g_hero);
+        Hero *g = (Hero *)VIA_BASE(g_hero);
         if (g->selector_13 != 0 && g->state.current != HERO_STATE_SINK) {
             if (absolute_float(g->water_surface_z - (g->motion.pos.f[2] + 0.25f)) < 1.0f &&
                 g->water_surface_z - g->motion.pos.f[2] > 0.0f && g->motion.displacement.f[2] < 0.0f) {
@@ -3268,7 +3179,7 @@ void apply_hero_selected_flags_and_state_transitions(void) {
         }
     }
     {
-        struct Hero *g = (struct Hero *)VIA_BASE(g_hero);
+        Hero *g = (Hero *)VIA_BASE(g_hero);
         if (g->selector_3 != 0 && g->state.current != HERO_STATE_WAIT_FOR_JUMP_OR_RESPAWN &&
             g->state.current != HERO_STATE_HEIGHT_OR_TIMEOUT_RESPAWN_WAIT) {
             if (absolute_float(g->sink_surface_z - (g->motion.pos.f[2] + 0.25f)) < 1.0f &&
@@ -3287,7 +3198,7 @@ void apply_hero_selected_flags_and_state_transitions(void) {
         }
     }
     {
-        struct Hero *g = (struct Hero *)VIA_BASE(g_hero);
+        Hero *g = (Hero *)VIA_BASE(g_hero);
         if (g->selector_11 != 0 && g->state.current != HERO_STATE_HEIGHT_OR_TIMEOUT_RESPAWN_WAIT) {
             if (absolute_float(g->sink_surface_z - (g->motion.pos.f[2] + 0.25f)) < 1.0f &&
                 g->sink_surface_z - g->motion.pos.f[2] > 0.0f && g->motion.displacement.f[2] < 0.0f) {
@@ -3304,21 +3215,13 @@ void apply_hero_selected_flags_and_state_transitions(void) {
     return;
 }
 typedef struct {
-    char p0[24];
-    char *m18;
-    char p1C[4];
-    float v20[4];
-    char p30[16];
-    float v40[4];
-} Hit_20C568;
-typedef struct {
     char p0[30];
     unsigned short h1E;
     char p20[28];
     int i3C;
 } Obj;
-extern char D_0013F450_20C568[] __asm__("D_0013F450");
-extern char coll_hit_result_r[] __asm__("D_L00_00173F40");
+extern Hero g_hero_r13 __asm__("D_0013F450");
+extern CollisionHit coll_hit_result_r __asm__("D_L00_00173F40");
 extern float g_frame_time_r3 __asm__("D_0015EE6C") MACRO_ADDR;
 
 extern Obj *GetFlaggedPvarWord_r(char *) __asm__("func_L00_0025D390");
@@ -3333,33 +3236,28 @@ void check_ledge_grab(void) {
     Obj *a;
     Obj *b;
 
-    if (((Hero *)D_0013F450_20C568)->unk308 == 2)
+    if (g_hero_r13.unk308 == 2)
         return;
-    ((Hero *)D_0013F450_20C568)->ledge_found = 0;
-    if (((Hero *)D_0013F450_20C568)->ledge_probe_cooldown != 0)
+    g_hero_r13.ledge_found = 0;
+    if (g_hero_r13.ledge_probe_cooldown != 0)
         return;
     go = 0;
-    if (((Hero *)D_0013F450_20C568)->vehicle_mode == 0) {
-        if ((((Hero *)D_0013F450_20C568)->state.control_mode == HERO_MODE_JUMP &&
-             (((Hero *)D_0013F450_20C568)->past_jump_apex != 0 ||
-              ((Hero *)D_0013F450_20C568)->motion.velocity.f[2] < g_frame_time_r3 * 3.5f)) ||
-            ((Hero *)D_0013F450_20C568)->state.control_mode == HERO_MODE_FALL ||
-            ((Hero *)D_0013F450_20C568)->state.current == HERO_STATE_PACK_GLIDE ||
-            ((Hero *)D_0013F450_20C568)->state.current == HERO_STATE_LEDGE_SHIMMY_POSITIVE_YAW ||
-            ((Hero *)D_0013F450_20C568)->state.current == HERO_STATE_LEDGE_SHIMMY_NEGATIVE_YAW)
+    if (g_hero_r13.vehicle_mode == 0) {
+        if ((g_hero_r13.state.control_mode == HERO_MODE_JUMP &&
+             (g_hero_r13.past_jump_apex != 0 || g_hero_r13.motion.velocity.f[2] < g_frame_time_r3 * 3.5f)) ||
+            g_hero_r13.state.control_mode == HERO_MODE_FALL || g_hero_r13.state.current == HERO_STATE_PACK_GLIDE ||
+            g_hero_r13.state.current == HERO_STATE_LEDGE_SHIMMY_POSITIVE_YAW ||
+            g_hero_r13.state.current == HERO_STATE_LEDGE_SHIMMY_NEGATIVE_YAW)
             go = 1;
-        if (((Hero *)D_0013F450_20C568)->state.current == HERO_STATE_DOUBLE_JUMP &&
-            ((Hero *)D_0013F450_20C568)->anim_frame < 37.0f)
+        if (g_hero_r13.state.current == HERO_STATE_DOUBLE_JUMP && g_hero_r13.anim_frame < 37.0f)
             go = 0;
     }
-    if (((Hero *)D_0013F450_20C568)->vehicle_mode == 1) {
-        if ((((Hero *)D_0013F450_20C568)->state.control_mode == HERO_MODE_JUMP &&
-             (((Hero *)D_0013F450_20C568)->past_jump_apex != 0 ||
-              ((Hero *)D_0013F450_20C568)->motion.velocity.f[2] < g_frame_time_r3 * 2.5f)) ||
-            ((Hero *)D_0013F450_20C568)->state.control_mode == HERO_MODE_FALL ||
-            ((Hero *)D_0013F450_20C568)->state.current == 79 ||
-            ((Hero *)D_0013F450_20C568)->state.current == HERO_STATE_ALT_LEDGE_SHIMMY_YAW_PLUS_90 ||
-            ((Hero *)D_0013F450_20C568)->state.current == HERO_STATE_ALT_LEDGE_SHIMMY_YAW_MINUS_90)
+    if (g_hero_r13.vehicle_mode == HERO_AS_CLANK) {
+        if ((g_hero_r13.state.control_mode == HERO_MODE_JUMP &&
+             (g_hero_r13.past_jump_apex != 0 || g_hero_r13.motion.velocity.f[2] < g_frame_time_r3 * 2.5f)) ||
+            g_hero_r13.state.control_mode == HERO_MODE_FALL || g_hero_r13.state.current == 79 ||
+            g_hero_r13.state.current == HERO_STATE_ALT_LEDGE_SHIMMY_YAW_PLUS_90 ||
+            g_hero_r13.state.current == HERO_STATE_ALT_LEDGE_SHIMMY_YAW_MINUS_90)
             go = 1;
     }
     if (!go)
@@ -3372,7 +3270,7 @@ void check_ledge_grab(void) {
     drop = -1.43f;
     rise = 1.8f;
     back = 0.45f;
-    if (((Hero *)D_0013F450_20C568)->vehicle_mode == 1) {
+    if (g_hero_r13.vehicle_mode == HERO_AS_CLANK) {
         down = -0.4f;
         fwd = 0.25f;
         up = 0.725f;
@@ -3381,27 +3279,26 @@ void check_ledge_grab(void) {
         rise = 0.7f;
         back = 0.32f;
     }
-    speed = ((Hero *)D_0013F450_20C568)->fall_state_gravity;
-    if (((Hero *)D_0013F450_20C568)->state.control_mode == HERO_MODE_JUMP)
-        speed = ((Hero *)D_0013F450_20C568)->jump_gravity;
+    speed = g_hero_r13.fall_state_gravity;
+    if (g_hero_r13.state.control_mode == HERO_MODE_JUMP)
+        speed = g_hero_r13.jump_gravity;
     r = scale_ticks(2);
-    predict_position_with_vertical_drop(v0, ((Hero *)D_0013F450_20C568)->motion.pos.f,
-                                        ((Hero *)D_0013F450_20C568)->motion.resolved_velocity.f, r, speed);
+    predict_position_with_vertical_drop(v0, g_hero_r13.motion.pos.f, g_hero_r13.motion.resolved_velocity.f, r, speed);
     found = 0;
-    v0[0] += FastCos(((Hero *)D_0013F450_20C568)->motion.rot.f[2]) * ((Hero *)D_0013F450_20C568)->capsule_radius;
-    v0[1] += FastSin(((Hero *)D_0013F450_20C568)->motion.rot.f[2]) * ((Hero *)D_0013F450_20C568)->capsule_radius;
+    v0[0] += FastCos(g_hero_r13.motion.rot.f[2]) * g_hero_r13.capsule_radius;
+    v0[1] += FastSin(g_hero_r13.motion.rot.f[2]) * g_hero_r13.capsule_radius;
     for (i = 0; !found && i < 4; i++) {
-        v0[0] += FastCos(((Hero *)D_0013F450_20C568)->motion.rot.f[2]) * fwd * 0.25f;
-        v0[1] += FastSin(((Hero *)D_0013F450_20C568)->motion.rot.f[2]) * fwd * 0.25f;
+        v0[0] += FastCos(g_hero_r13.motion.rot.f[2]) * fwd * 0.25f;
+        v0[1] += FastSin(g_hero_r13.motion.rot.f[2]) * fwd * 0.25f;
         qcopy(v10, v0);
         v10[2] += up + 0.15f;
         qcopy(v20, v0);
         v20[2] += top;
-        if (coll_line(v10, v20, 4, (int)((Hero *)D_0013F450_20C568)->moby, 0)) {
+        if (coll_line(v10, v20, 4, (int)g_hero_r13.moby, 0)) {
             hit = CollType();
             if (hit != 9 && hit != 12 && hit != 0) {
-                if (fast_atan2(((Hit_20C568 *)coll_hit_result_r)->v40[2],
-                               vector_length_xy(((Hit_20C568 *)coll_hit_result_r)->v40)) < 0.3490658402442932f)
+                if (fast_atan2(coll_hit_result_r.normal.f[2], vector_length_xy(&coll_hit_result_r.normal)) <
+                    0.3490658402442932f)
                     found = 1;
             }
         }
@@ -3409,10 +3306,10 @@ void check_ledge_grab(void) {
     if (!found)
         return;
 
-    if (((Hit_20C568 *)coll_hit_result_r)->m18 != 0) {
+    if ((char *)coll_hit_result_r.moby != 0) {
         ok = 0;
-        a = GetFlaggedPvarWord_r(((Hit_20C568 *)coll_hit_result_r)->m18);
-        b = get_moby_pvars_link(((Hit_20C568 *)coll_hit_result_r)->m18);
+        a = GetFlaggedPvarWord_r((char *)coll_hit_result_r.moby);
+        b = get_moby_pvars_link((char *)coll_hit_result_r.moby);
         if (a != 0 && (a->h1E & 1)) {
             ok = 1;
         } else if (b != 0) {
@@ -3421,51 +3318,48 @@ void check_ledge_grab(void) {
         if (!ok)
             return;
     }
-    ((Hero *)D_0013F450_20C568)->ledge_moby = (s32)(((Hit_20C568 *)coll_hit_result_r)->m18);
-    if (((Hero *)D_0013F450_20C568)->motion.pos.f[2] + up < ((Hit_20C568 *)coll_hit_result_r)->v20[2])
+    g_hero_r13.ledge_moby = (s32)((char *)coll_hit_result_r.moby);
+    if (g_hero_r13.motion.pos.f[2] + up < coll_hit_result_r.point.f[2])
         return;
-    qcopy(v10, ((Hit_20C568 *)coll_hit_result_r)->v20);
-    qcopy(v20, ((Hit_20C568 *)coll_hit_result_r)->v20);
+    qcopy(v10, &coll_hit_result_r.point);
+    qcopy(v20, &coll_hit_result_r.point);
     v20[2] += 0.05f;
-    qcopy_nc(v30, ((Hero *)D_0013F450_20C568)->motion.pos.f);
+    qcopy_nc(v30, g_hero_r13.motion.pos.f);
     v30[2] = v20[2];
-    if (coll_line(v30, v20, 4, (int)((Hero *)D_0013F450_20C568)->moby, 0))
+    if (coll_line(v30, v20, 4, (int)g_hero_r13.moby, 0))
         return;
-    qcopy(v40, ((Hit_20C568 *)coll_hit_result_r)->v20);
+    qcopy(v40, &coll_hit_result_r.point);
     v40[2] += 0.6f;
-    if (rig_probe(0.45f, 0.6f, v40, 4, (int)((Hero *)D_0013F450_20C568)->moby)) {
-        ((Hero *)D_0013F450_20C568)->ledge_flags |= 1;
+    if (rig_probe(0.45f, 0.6f, v40, 4, (int)g_hero_r13.moby)) {
+        g_hero_r13.ledge_flags |= 1;
     } else {
-        ((Hero *)D_0013F450_20C568)->ledge_flags &= 0xFFFFFFFE;
+        g_hero_r13.ledge_flags &= 0xFFFFFFFE;
     }
-    ang = fast_atan2(v10[0] - ((Hero *)D_0013F450_20C568)->motion.pos.f[0],
-                     v10[1] - ((Hero *)D_0013F450_20C568)->motion.pos.f[1]);
-    ((Hero *)D_0013F450_20C568)->ledge_top_z = v10[2];
-    if (v10[2] - ((Hero *)D_0013F450_20C568)->ground_z.f < rise)
+    ang = fast_atan2(v10[0] - g_hero_r13.motion.pos.f[0], v10[1] - g_hero_r13.motion.pos.f[1]);
+    g_hero_r13.ledge_top_z = v10[2];
+    if (v10[2] - g_hero_r13.ground_z.f < rise)
         return;
 
     edge = 0;
     for (j = 0; j < 5; j++) {
         float len;
 
-        qcopy(v50, ((Hero *)D_0013F450_20C568)->motion.pos.f);
+        qcopy(v50, g_hero_r13.motion.pos.f);
         qcopy(v60, v10);
-        len = ((Hero *)D_0013F450_20C568)->capsule_radius * 2.0f;
+        len = g_hero_r13.capsule_radius * 2.0f;
         v60[0] += FastCos(ang) * len;
         v60[1] += FastSin(ang) * len;
         v60[2] += down * (1.0f - (float)j / 5.0f);
         v50[2] = v60[2];
         if (coll_line(v50, v60, 2, 0, 0)) {
             edge = 1;
-            ((Hero *)D_0013F450_20C568)->ledge_normal_yaw =
-                fast_atan2(((Hit_20C568 *)coll_hit_result_r)->v40[0], ((Hit_20C568 *)coll_hit_result_r)->v40[1]);
+            g_hero_r13.ledge_normal_yaw = fast_atan2(coll_hit_result_r.normal.f[0], coll_hit_result_r.normal.f[1]);
             break;
         }
     }
     if (!edge)
         return;
-    if (!(FastDiffRots(((Hero *)D_0013F450_20C568)->motion.rot.f[2],
-                       FastAddRots(((Hero *)D_0013F450_20C568)->ledge_normal_yaw, 3.1415927f)) < 1.1344640f))
+    if (!(FastDiffRots(g_hero_r13.motion.rot.f[2], FastAddRots(g_hero_r13.ledge_normal_yaw, 3.1415927f)) < 1.1344640f))
         return;
     {
         float max = 2.4f;
@@ -3474,25 +3368,23 @@ void check_ledge_grab(void) {
         for (d = 0.0f; d < max; d += step) {
             qcopy(v60, v10);
             v60[2] = v10[2];
-            v60[0] += FastCos(((Hero *)D_0013F450_20C568)->ledge_normal_yaw) * d;
-            v60[1] += FastSin(((Hero *)D_0013F450_20C568)->ledge_normal_yaw) * d;
+            v60[0] += FastCos(g_hero_r13.ledge_normal_yaw) * d;
+            v60[1] += FastSin(g_hero_r13.ledge_normal_yaw) * d;
             qcopy(v50, v60);
             v60[2] += 0.5f;
             v50[2] -= 0.5f;
-            if (!coll_line(v60, v50, 4, (int)((Hero *)D_0013F450_20C568)->moby, 0)) {
+            if (!coll_line(v60, v50, 4, (int)g_hero_r13.moby, 0)) {
                 qcopy(v70, v60);
                 d = step * 0.5f;
                 d = -d;
                 v70[2] = v10[2];
-                v70[0] += FastCos(((Hero *)D_0013F450_20C568)->ledge_normal_yaw) * d;
-                v70[1] += FastSin(((Hero *)D_0013F450_20C568)->ledge_normal_yaw) * d;
-                qcopy(((Hero *)D_0013F450_20C568)->ledge_hang_pos.f, v70);
-                ((Hero *)D_0013F450_20C568)->ledge_hang_pos.f[0] +=
-                    FastCos(((Hero *)D_0013F450_20C568)->ledge_normal_yaw) * back;
-                ((Hero *)D_0013F450_20C568)->ledge_hang_pos.f[1] +=
-                    FastSin(((Hero *)D_0013F450_20C568)->ledge_normal_yaw) * back;
-                ((Hero *)D_0013F450_20C568)->ledge_found = 1;
-                ((Hero *)D_0013F450_20C568)->ledge_hang_pos.f[2] += drop;
+                v70[0] += FastCos(g_hero_r13.ledge_normal_yaw) * d;
+                v70[1] += FastSin(g_hero_r13.ledge_normal_yaw) * d;
+                qcopy(g_hero_r13.ledge_hang_pos.f, v70);
+                g_hero_r13.ledge_hang_pos.f[0] += FastCos(g_hero_r13.ledge_normal_yaw) * back;
+                g_hero_r13.ledge_hang_pos.f[1] += FastSin(g_hero_r13.ledge_normal_yaw) * back;
+                g_hero_r13.ledge_found = 1;
+                g_hero_r13.ledge_hang_pos.f[2] += drop;
                 return;
             }
         }

@@ -37,6 +37,7 @@
 #include "overlays/shared/moby_frame_packet.h"
 #include "overlays/l06_blarg/hero_idle_and_items.h"
 #include "overlays/shared/effect_particle_updates.h"
+#include "enums/moby_class.h"
 extern int g_controller_state_no_direction;
 extern Hero g_hero;
 
@@ -60,7 +61,7 @@ void apply_hero_ground_material_response(void) {
             hero_state->on_magnet_ground = 1;
             if (hero_state->vehicle_mode == 0) {
                 Moby *item_slot_1_moby = hero_state->items[1].moby;
-                if (item_slot_1_moby != 0 && item_slot_1_moby->oclass == 173)
+                if (item_slot_1_moby != 0 && item_slot_1_moby->oclass == MOBY_CLASS_MAGNEBOOTS)
                     hero_state->unk308 = 1;
             }
         }
@@ -87,7 +88,7 @@ void apply_hero_ground_material_response(void) {
     }
     g1 = &g_hero;
     if (g1->selector_1 != 0) {
-        if (g1->grounded_frames != 0 && g1->vehicle_mode == 1 && g1->state.current != 125) {
+        if (g1->grounded_frames != 0 && g1->vehicle_mode == HERO_AS_CLANK && g1->state.current != 125) {
             HeroL06_TrySetMoveState(125, 1);
             return;
         }
@@ -2301,7 +2302,7 @@ void HeroL06_UpdateMovement(void) {
             if (g_hero.vehicle_mode == 0) {
                 adjust_hero_pose_targets_from_motion();
             }
-            if (g_hero.vehicle_mode == 1) {
+            if (g_hero.vehicle_mode == HERO_AS_CLANK) {
                 update_hero_motion_response_parameters();
             }
             if (g_hero.state.current == HERO_STATE_PACK_LONG_JUMP || g_hero.state.current == 13) {
@@ -2371,9 +2372,9 @@ void HeroL06_UpdateMovement(void) {
                 } else {
                     g_hero.target_speed = blarg_hero_speed_bands[6] * g_frame_time;
                 }
-                if (g_hero.vehicle_mode == 3) {
+                if (g_hero.vehicle_mode == HERO_AS_HOLOGUISE) {
                     g_hero.target_speed = g_frame_time * 1.5f;
-                } else if (g_hero.vehicle_mode == 1) {
+                } else if (g_hero.vehicle_mode == HERO_AS_CLANK) {
                     g_hero.target_speed = g_frame_time * 0.9f;
                 }
             } else {
@@ -2382,9 +2383,9 @@ void HeroL06_UpdateMovement(void) {
                 g_hero.target_speed = 0.0f;
             }
             k = 1.0f;
-            if (g_hero.vehicle_mode == 3) {
+            if (g_hero.vehicle_mode == HERO_AS_HOLOGUISE) {
                 turn_to(0, g_frame_scale_sq * 0.03f, g_frame_scale_sq * 0.3f, g_frame_time * 5.5850534f);
-            } else if (g_hero.vehicle_mode == 1) {
+            } else if (g_hero.vehicle_mode == HERO_AS_CLANK) {
                 turn_to(0, g_frame_scale_sq * 0.03f, g_frame_scale_sq * 0.3f, g_frame_time * 7.8539815f);
             } else if (g_hero.vehicle_mode == 0) {
                 if (g_hero.state.step == 1) {

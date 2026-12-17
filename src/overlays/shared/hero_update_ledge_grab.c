@@ -60,7 +60,7 @@ int get_hero_help_value(int a) {
         if (g2->item_anim_held == 0) {
             return 0;
         }
-        if (g2->unk22C8 != 0) {
+        if (g2->item_near_wall != 0) {
             return 0;
         }
     }
@@ -92,8 +92,8 @@ typedef struct {
     char pad2[0x12E7 - 0x304];
     unsigned char on_magnet_ground;
     char pad3[0x1620 - 0x12E8];
-    char *unk1620;
-    char *unk1624;
+    char *clank_pack_moby;
+    char *antenna_moby;
     float glow_phase;
     char pad4[0x1D50 - 0x162C];
     char joint_pos[48];
@@ -106,17 +106,17 @@ typedef struct {
     char pad7[0x20B8 - 0x20A5];
     int pending_item0;
     char pad8[0x22C0 - 0x20BC];
-    char *unk22C0;
+    char *antenna_flash_request;
     char pad9[0x22DC - 0x22C4];
-    short unk22DC;
+    short scale_sequence_step;
     short vehicle_toggle_timer;
     short glow_pulse_level;
     short pad22E2;
-    int unk22E4;
+    int hologuise_glow_color;
     char padA[0x22FC - 0x22E8];
-    short unk22FC;
-    short unk22FE;
-    int unk2300;
+    short antenna_flash_timer;
+    short antenna_flash_kind;
+    int antenna_glow_color;
 } GS_E7B8;
 
 #define G_HERO ((GS_E7B8 *)g_hero)
@@ -137,7 +137,7 @@ void update_hero_vehicle_attachments_and_effects(void) {
     advance_hero_animation();
     hero_update();
     apply_hero_ground_material_response();
-    if (G_HERO->vehicle_mode == 1) {
+    if (G_HERO->vehicle_mode == HERO_AS_CLANK) {
         check_ledge_grab();
         update_hero_motion_response_parameters();
     }
@@ -151,53 +151,53 @@ void update_hero_vehicle_attachments_and_effects(void) {
     update_hero_vehicle_moby();
     update_hero_scalar_pulse();
     apply_hero_and_item_scale_sequence();
-    if (G_HERO->vehicle_mode == 1) {
+    if (G_HERO->vehicle_mode == HERO_AS_CLANK) {
         blarg_hero_bones_25_scale = sound_volume[10];
         update_hero_glow_and_extra_manipulators();
-        if (G_HERO->unk1624 == 0) {
-            G_HERO->unk1624 = (char *)CreateMoby(1204);
-            if (G_HERO->unk1624 != 0) {
-                *(int *)(G_HERO->unk1624 + 0x90) = 0x801432D7;
-                G_HERO->unk2300 = 0x301432D7;
-                qcopy_nc(G_HERO->unk1624 + 0x10, G_HERO->pos);
-                qcopy_nc(G_HERO->unk1624 + 0x40, G_HERO->rot);
-                *(short *)(G_HERO->unk1624 + 0x32) = 64;
-                G_HERO->unk1624[0x31] = 1;
-                G_HERO->unk1624[0x30] = 0;
-                *(short *)(G_HERO->unk1624 + 0x34) = 0;
-                *(float *)(G_HERO->unk1624 + 0x2C) *= 1.7f;
-                *(unsigned short *)(G_HERO->unk1624 + 0x34) |= 0x10;
-                moby_build_matrix((struct Moby *)G_HERO->unk1624);
+        if (G_HERO->antenna_moby == 0) {
+            G_HERO->antenna_moby = (char *)CreateMoby(1204);
+            if (G_HERO->antenna_moby != 0) {
+                *(int *)(G_HERO->antenna_moby + 0x90) = 0x801432D7;
+                G_HERO->antenna_glow_color = 0x301432D7;
+                qcopy_nc(G_HERO->antenna_moby + 0x10, G_HERO->pos);
+                qcopy_nc(G_HERO->antenna_moby + 0x40, G_HERO->rot);
+                *(short *)(G_HERO->antenna_moby + 0x32) = 64;
+                G_HERO->antenna_moby[0x31] = 1;
+                G_HERO->antenna_moby[0x30] = 0;
+                *(short *)(G_HERO->antenna_moby + 0x34) = 0;
+                *(float *)(G_HERO->antenna_moby + 0x2C) *= 1.7f;
+                *(unsigned short *)(G_HERO->antenna_moby + 0x34) |= 0x10;
+                moby_build_matrix((struct Moby *)G_HERO->antenna_moby);
             }
         }
         if ((*(unsigned short *)(G_HERO->moby + 0x34) ^ 1) & 1) {
             moby_point_position(G_HERO->moby, 7, buf);
             qcopy(G_HERO->glow_pos, buf);
             enqueue_hero_glow_draw_callback_once();
-            if (G_HERO->unk1624 != 0) {
+            if (G_HERO->antenna_moby != 0) {
                 build_moby_bone_transform(G_HERO->moby, 7, &buf[4]);
-                qcopy_nc(G_HERO->unk1624 + 0x10, &buf[16]);
-                copy_matrix3x4(G_HERO->unk1624 + 0xC0, &buf[4]);
+                qcopy_nc(G_HERO->antenna_moby + 0x10, &buf[16]);
+                copy_matrix3x4(G_HERO->antenna_moby + 0xC0, &buf[4]);
                 *(u128_E7B8 *)off = 0;
                 off[2] = 0.0257f;
-                transform_vector_by_basis(off, off, G_HERO->unk1624 + 0xC0);
-                *(float *)(G_HERO->unk1624 + 0x18) -= off[2];
-                moby_build_matrix((struct Moby *)G_HERO->unk1624);
+                transform_vector_by_basis(off, off, G_HERO->antenna_moby + 0xC0);
+                *(float *)(G_HERO->antenna_moby + 0x18) -= off[2];
+                moby_build_matrix((struct Moby *)G_HERO->antenna_moby);
                 k = 1.7f;
                 if (gCheats[3] != 0)
                     k = 3.1f;
-                if (G_HERO->unk22FC != 0)
+                if (G_HERO->antenna_flash_timer != 0)
                     k *= 1.4f;
-                ApproachValue((float *)(G_HERO->unk1624 + 0x2C),
-                              *(float *)(*(char **)(G_HERO->unk1624 + 0x24) + 0x24) * k, 0.02f);
+                ApproachValue((float *)(G_HERO->antenna_moby + 0x2C),
+                              *(float *)(*(char **)(G_HERO->antenna_moby + 0x24) + 0x24) * k, 0.02f);
             }
         }
         ca = 0x281414C8;
         cb = 0x1E00004B;
         G_HERO->glow_phase = FastAddRots(G_HERO->glow_phase, g_frame_time * 2.96705961227417f);
-        if (FastDecTimer(&G_HERO->unk22FC) == 0) {
+        if (FastDecTimer(&G_HERO->antenna_flash_timer) == 0) {
             G_HERO->glow_phase = FastAddRots(G_HERO->glow_phase, g_frame_time * 12.217304229736328f);
-            switch (G_HERO->unk22FE) {
+            switch (G_HERO->antenna_flash_kind) {
                 case 1:
                     ca = 0x2814C814;
                     cb = 0x1E004B00;
@@ -217,54 +217,54 @@ void update_hero_vehicle_attachments_and_effects(void) {
             }
         }
         col = FastTweenColor(ca, cb, FastSin(G_HERO->glow_phase) * 0.5f + 0.5f);
-        if (G_HERO->unk1624 != 0) {
-            *(int *)(G_HERO->unk1624 + 0x90) =
-                FastTweenColor(*(int *)(G_HERO->unk1624 + 0x90), col, frame_scale * 0.1f);
+        if (G_HERO->antenna_moby != 0) {
+            *(int *)(G_HERO->antenna_moby + 0x90) =
+                FastTweenColor(*(int *)(G_HERO->antenna_moby + 0x90), col, frame_scale * 0.1f);
         }
-        G_HERO->unk2300 = FastTweenColor(G_HERO->unk2300, col, frame_scale * 0.1f);
-        if (G_HERO->unk1620 == 0) {
+        G_HERO->antenna_glow_color = FastTweenColor(G_HERO->antenna_glow_color, col, frame_scale * 0.1f);
+        if (G_HERO->clank_pack_moby == 0) {
             m = (char *)CreateMoby(1146);
-            G_HERO->unk1620 = m;
+            G_HERO->clank_pack_moby = m;
             if (m == 0)
                 goto skip;
             {
                 qcopy_nc(&((struct Moby *)m)->pos, G_HERO->pos);
                 qcopy_nc(&((struct Moby *)m)->rot, G_HERO->rot);
                 ((struct Moby *)m)->draw_dist = 64;
-                G_HERO->unk1620[0x31] = 1;
-                G_HERO->unk1620[0x30] = 0;
-                *(short *)(G_HERO->unk1620 + 0x34) = 0;
-                moby_build_matrix((struct Moby *)G_HERO->unk1620);
+                G_HERO->clank_pack_moby[0x31] = 1;
+                G_HERO->clank_pack_moby[0x30] = 0;
+                *(short *)(G_HERO->clank_pack_moby + 0x34) = 0;
+                moby_build_matrix((struct Moby *)G_HERO->clank_pack_moby);
             }
         }
-        if (G_HERO->unk1620 != 0) {
+        if (G_HERO->clank_pack_moby != 0) {
             build_moby_bone_transform(G_HERO->moby, 5, buf);
-            qcopy_nc(G_HERO->unk1620 + 0x10, &buf[12]);
-            moby_build_matrix((struct Moby *)G_HERO->unk1620);
+            qcopy_nc(G_HERO->clank_pack_moby + 0x10, &buf[12]);
+            moby_build_matrix((struct Moby *)G_HERO->clank_pack_moby);
             clear_u64_value(&buf[16]);
             buf[18] = -G_HERO->rot[2];
             euler_to_matrix(rm, &buf[16]);
             multiply_matrix(buf, buf, rm);
-            copy_matrix3x4(G_HERO->unk1620 + 0xC0, buf);
-            *(long *)(G_HERO->unk1620 + 0x38) = *(long *)(G_HERO->moby + 0x38);
+            copy_matrix3x4(G_HERO->clank_pack_moby + 0xC0, buf);
+            *(long *)(G_HERO->clank_pack_moby + 0x38) = *(long *)(G_HERO->moby + 0x38);
             if (G_HERO->state_current == 79) {
-                if (((unsigned char *)G_HERO->unk1620)[0x53] != 1) {
-                    MobyBlendAnimation(G_HERO->unk1620, 1, 0, scale_ticks(10));
+                if (((unsigned char *)G_HERO->clank_pack_moby)[0x53] != 1) {
+                    MobyBlendAnimation(G_HERO->clank_pack_moby, 1, 0, scale_ticks(10));
                 }
-            } else if (((unsigned char *)G_HERO->unk1620)[0x53] != 0) {
-                MobyBlendAnimation(G_HERO->unk1620, 0, 0, scale_ticks(17));
+            } else if (((unsigned char *)G_HERO->clank_pack_moby)[0x53] != 0) {
+                MobyBlendAnimation(G_HERO->clank_pack_moby, 0, 0, scale_ticks(17));
             }
         }
     skip:
-        if (G_HERO->unk22C0 != 0) {
-            Moby_PlaySound(G_HERO->unk22C0 + 0x10, 0, G_HERO->moby);
-            G_HERO->unk22FE = (short)(int)G_HERO->unk22C0;
-            G_HERO->unk22FC = scale_ticks(57);
+        if (G_HERO->antenna_flash_request != 0) {
+            Moby_PlaySound(G_HERO->antenna_flash_request + 0x10, 0, G_HERO->moby);
+            G_HERO->antenna_flash_kind = (short)(int)G_HERO->antenna_flash_request;
+            G_HERO->antenna_flash_timer = scale_ticks(57);
         }
-        G_HERO->unk22C0 = 0;
+        G_HERO->antenna_flash_request = 0;
     }
     reveal_map_around_position(G_HERO->pos);
-    if (G_HERO->vehicle_mode == 3) {
+    if (G_HERO->vehicle_mode == HERO_AS_HOLOGUISE) {
         if (gCheats[1] != 0) {
             blarg_hero_bones_30_scale = 1.9f;
         }
@@ -309,16 +309,16 @@ void update_hero_vehicle_attachments_and_effects(void) {
             f20 = f20 / IntToFloat(18);
             c20 = truncate_float_to_s32(f20 * (float)c20);
         }
-        G_HERO->unk22E4 = (c20 << 24) | (r18 << 16) | (r17 << 8) | r16;
+        G_HERO->hologuise_glow_color = (c20 << 24) | (r18 << 16) | (r17 << 8) | r16;
         enqueue_hero_glow_draw_callback_once();
         G_HERO->glow_pulse_level = 0;
-        if (G_HERO->vehicle_mode == 3) {
+        if (G_HERO->vehicle_mode == HERO_AS_HOLOGUISE) {
             v2 = G_HERO->pending_item0;
             if (v2 != 0 && v2 != 31) {
                 if (G_HERO->vehicle_toggle_timer == 0) {
                     allocate_hero_voice_for_entry(25, 0);
                     G_HERO->vehicle_toggle_timer = 18;
-                    G_HERO->unk22DC = 1;
+                    G_HERO->scale_sequence_step = 1;
                 }
             } else {
                 GS_E7B8 *g = G_HERO;
@@ -328,7 +328,7 @@ void update_hero_vehicle_attachments_and_effects(void) {
                     g->vehicle_toggle_timer == 0) {
                     allocate_hero_voice_for_entry(25, 0);
                     g->vehicle_toggle_timer = 18;
-                    g->unk22DC = 1;
+                    g->scale_sequence_step = 1;
                 }
             }
         }
@@ -343,16 +343,16 @@ extern s32 level_game_mode_q MACRO_ADDR;
 void restore_hero_from_vehicle_mode(void) {
     Hero *g = (Hero *)g_hero;
     Moby *m;
-    if (g->vehicle_mode == 1) {
+    if (g->vehicle_mode == HERO_AS_CLANK) {
         g->health.vehicle_mode_hp = g->health.hp;
         g->health.hp = g->health.saved_hp;
-        if (g->unk1620) {
-            DeleteMoby(g->unk1620);
-            g->unk1620 = 0;
+        if (g->clank_pack_moby) {
+            DeleteMoby(g->clank_pack_moby);
+            g->clank_pack_moby = 0;
         }
-        if (g->unk1624) {
-            DeleteMoby(g->unk1624);
-            g->unk1624 = 0;
+        if (g->antenna_moby) {
+            DeleteMoby(g->antenna_moby);
+            g->antenna_moby = 0;
         }
     }
     {
@@ -414,7 +414,7 @@ void adjust_hero_velocity_from_collision_probes(int arg) {
     if ((unsigned)(p->state.control_mode - 0x11) < 2) {
         sa = 0.0f;
         sb = 0.7f;
-    } else if (p->vehicle_mode == 1) {
+    } else if (p->vehicle_mode == HERO_AS_CLANK) {
         sa = 0.35f;
         sb = 0.27f;
     }
@@ -638,7 +638,7 @@ void update_hero_timers_and_spatial_state(void) {
     }
     if (g_hero_r3.vehicle_toggle_timer != 0 && FastDecTimer(&g_hero_r3.vehicle_toggle_timer) != 0 &&
         g_hero_r3.health.hp != 0 && (*(s32 *)&level_game_mode_q_r) == 0) {
-        if (g_hero_r3.vehicle_mode == 3) {
+        if (g_hero_r3.vehicle_mode == HERO_AS_HOLOGUISE) {
             restore_hero_from_vehicle_mode();
             if (pad_pressed_within(PAD_SQUARE, scale_ticks(18), 0)) {
                 g_hero_r3.force_slot0_item8 = 1;
@@ -685,7 +685,7 @@ void update_hero_timers_and_spatial_state(void) {
     g_hero_r3.still_frames = 0;
 skip:
     update_hero_planar_distance_spring_motion();
-    if (g_hero_r3.vehicle_mode == 1) {
+    if (g_hero_r3.vehicle_mode == HERO_AS_CLANK) {
         transform_hero_local_offset_to_world(&g_hero_r3.motion.body_center, 0.0f, 0.0f, 0.4f);
         g_hero_r3.reach_distance = 2.125f;
         g_hero_r3.reach_height = 1.25f;

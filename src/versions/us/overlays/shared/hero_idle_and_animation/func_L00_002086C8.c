@@ -5,8 +5,8 @@ void update_hero_and_equipped_item_glows(void) {
     int i;
     int c, g;
 
-    if (((Hero *)D_0013F450_2086C8)->items[2].item_id == ITEM_SONIC_SUMMONER) {
-        Moby *w = ((Hero *)D_0013F450_2086C8)->items[2].moby;
+    if (g_hero_r12.items[2].item_id == ITEM_SONIC_SUMMONER) {
+        Moby *w = g_hero_r12.items[2].moby;
         if (w != 0 && ((w->flags ^ 1) & 1)) {
             for (i = 0; i < 2; i++) {
                 moby_point_position(w, i, &v);
@@ -15,25 +15,23 @@ void update_hero_and_equipped_item_glows(void) {
         }
     }
 
-    ((Hero *)D_0013F450_2086C8)->glow_phase =
-        FastAddRots(((Hero *)D_0013F450_2086C8)->glow_phase, g_frame_time_r * 2.26892805f);
-    ((Hero *)D_0013F450_2086C8)->moby->glow_color =
-        FastTweenColor(0x806E8C6E, 0x805A3232, FastSin(((Hero *)D_0013F450_2086C8)->glow_phase) * 0.5f + 0.5f);
+    g_hero_r12.glow_phase = FastAddRots(g_hero_r12.glow_phase, g_frame_time_r * 2.26892805f);
+    g_hero_r12.moby->glow_color = FastTweenColor(0x806E8C6E, 0x805A3232, FastSin(g_hero_r12.glow_phase) * 0.5f + 0.5f);
 
-    m = ((Hero *)D_0013F450_2086C8)->items[0].moby;
+    m = g_hero_r12.items[0].moby;
     if (m == 0)
         return;
     if (!((m->flags ^ 1) & 1))
         return;
 
-    switch (((Hero *)D_0013F450_2086C8)->items[0].item_id) {
+    switch (g_hero_r12.items[0].item_id) {
         case ITEM_MINE_GLOVE: {
             int c5;
             int x1, x2, col;
             float fr;
-            float f = FastAddRots(((Hero *)D_0013F450_2086C8)->items[0].glow_phase, g_frame_time_r * 4.36332321f);
+            float f = FastAddRots(g_hero_r12.items[0].glow_phase, g_frame_time_r * 4.36332321f);
             c5 = 0x28C8C8C8;
-            ((Hero *)D_0013F450_2086C8)->items[0].glow_phase = f;
+            g_hero_r12.items[0].glow_phase = f;
             if (0.0f < f && f < 2.26892805f)
                 c5 = 0x280A0A0A;
             m->glow_color = FastTweenColor(m->glow_color, c5, 0.07f);
@@ -58,18 +56,18 @@ void update_hero_and_equipped_item_glows(void) {
             break;
         }
         case ITEM_PYROCITOR:
-            if (scale_ticks(50) < ((Hero *)D_0013F450_2086C8)->items[0].ready_frames) {
+            if (scale_ticks(50) < g_hero_r12.items[0].ready_frames) {
                 float k, f;
                 int r, g, b, a, col, col1, bs, gs;
                 k = g_frame_time_r * 3.14159274f;
-                if (((Hero *)D_0013F450_2086C8)->item_anim_active != 0)
+                if (g_hero_r12.item_anim_active != 0)
                     k = g_frame_time_r * 4.71238899f;
-                f = FastAddRots(((Hero *)D_0013F450_2086C8)->items[0].glow_phase, k);
-                ((Hero *)D_0013F450_2086C8)->items[0].glow_phase = f;
+                f = FastAddRots(g_hero_r12.items[0].glow_phase, k);
+                g_hero_r12.items[0].glow_phase = f;
                 r = truncate_float_to_s32_r(FastSin(f) * 20.0f) + 30;
                 g = truncate_float_to_s32_r(FastSin(f) * 90.0f) + 150;
                 b = truncate_float_to_s32_r(FastSin(f) * 20.0f) + 30;
-                if (((Hero *)D_0013F450_2086C8)->item_anim_active != 0) {
+                if (g_hero_r12.item_anim_active != 0) {
                     int tmp = r;
                     r = g;
                     g = tmp;
@@ -80,7 +78,7 @@ void update_hero_and_equipped_item_glows(void) {
                 col1 |= gs;
                 col1 |= r;
                 m->glow_color = FastTweenColor(m->glow_color, col1, 0.13f);
-                a = ((Hero *)D_0013F450_2086C8)->items[0].ready_frames - scale_ticks(50);
+                a = g_hero_r12.items[0].ready_frames - scale_ticks(50);
                 if (a > 32)
                     a = 32;
                 col = (a << 24) | bs | gs | r;
@@ -92,11 +90,11 @@ void update_hero_and_equipped_item_glows(void) {
             float k, f;
             int r, g, b, col;
             k = g_frame_time_r * 2.26892805f;
-            if (((Hero *)D_0013F450_2086C8)->item_anim_active != 0)
+            if (g_hero_r12.item_anim_active != 0)
                 k = g_frame_time_r * 7.33038282f;
-            f = FastAddRots(((Hero *)D_0013F450_2086C8)->items[0].glow_phase, k);
-            ((Hero *)D_0013F450_2086C8)->items[0].glow_phase = f;
-            if (((Hero *)D_0013F450_2086C8)->item_anim_active != 0) {
+            f = FastAddRots(g_hero_r12.items[0].glow_phase, k);
+            g_hero_r12.items[0].glow_phase = f;
+            if (g_hero_r12.item_anim_active != 0) {
                 r = truncate_float_to_s32_r(FastSin(f) * 30.0f) + 50;
                 g = truncate_float_to_s32_r(FastSin(f) * 30.0f) + 50;
                 b = truncate_float_to_s32_r(FastSin(f) * 90.0f) + 170;
@@ -116,9 +114,9 @@ void update_hero_and_equipped_item_glows(void) {
             int c5;
             int x1, x2, col;
             float fr;
-            float f = FastAddRots(((Hero *)D_0013F450_2086C8)->items[0].glow_phase, g_frame_time_r * 4.36332321f);
+            float f = FastAddRots(g_hero_r12.items[0].glow_phase, g_frame_time_r * 4.36332321f);
             c5 = 0xDCDCDC;
-            ((Hero *)D_0013F450_2086C8)->items[0].glow_phase = f;
+            g_hero_r12.items[0].glow_phase = f;
             if (0.0f < f && f < 2.44346094f)
                 c5 = 0xA0A0A;
             m->glow_color = FastTweenColor(m->glow_color, c5, 0.07f);
@@ -144,9 +142,9 @@ void update_hero_and_equipped_item_glows(void) {
         }
         case ITEM_VISIBOMB: {
             int c5;
-            float f = FastAddRots(((Hero *)D_0013F450_2086C8)->items[0].glow_phase, g_frame_time_r * 4.71238899f);
+            float f = FastAddRots(g_hero_r12.items[0].glow_phase, g_frame_time_r * 4.71238899f);
             c5 = 0x2814D214;
-            ((Hero *)D_0013F450_2086C8)->items[0].glow_phase = f;
+            g_hero_r12.items[0].glow_phase = f;
             if (0.0f < f && f < 2.09439516f)
                 c5 = 0x281414D2;
             m->glow_color = FastTweenColor(m->glow_color, c5, frame_scale_r * 0.05f);
