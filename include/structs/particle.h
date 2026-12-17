@@ -24,4 +24,8 @@ typedef struct PartBase Particle;
 #define PART_BLENDS 68 /* over what is behind it */
 #define PART_ADDS 72 /* it makes that brighter */
 
+#define PART_RGB 0xFFFFFF /* PartBase.color without its alpha */
+#define PART_SIZE_ONE 210000.0f /* PartBase.size for a size of 1 */
+#define PART_FULL_TURN 255.0f /* PartBase.spin for a whole turn, as most types use it */
+
 #endif /* STRUCTS_PARTICLE_H */

@@ -11,7 +11,7 @@ void skids_agent_update(Moby *m) {
     attach_big_head_cheat_manipulator_to_matching_moby(m);
     switch (m->state) {
         case 0:
-            if (gHavePersuader[0xA] != 0)
+            if (gHavePersuader[10] != 0)
                 goto del;
             d->f20 = skids_agent_dialogue_name;
             m->state = 1;
@@ -21,11 +21,11 @@ void skids_agent_update(Moby *m) {
             d->f178->draw_dist = 64;
             d->f178->visible = 1;
             *(long *)&d->f178->spawn_frame = *(long *)&m->spawn_frame;
-            d->f178->flags |= 0x100;
+            d->f178->flags |= MOBY_OWN_MATRIX;
             break;
         case 1:
-            if (d->f8 == 1 && is_point_in_cuboid(&((struct Hero *)((char *)&hero_globals_base_r + 0xE1D))->motion.pos,
-                                                 d->f154) != 0) {
+            if (d->f8 == 1 &&
+                is_point_in_cuboid(&((struct Hero *)((char *)&hero_globals_base_r + 3613))->motion.pos, d->f154) != 0) {
                 d->fC = 255.0f;
             } else {
                 d->fC = 3.7f;
@@ -35,7 +35,7 @@ void skids_agent_update(Moby *m) {
                 m->state = 2;
             } else if (gHaveHeliPack[3] == 0 &&
                        vec_distance_xy(((float *)&m->pos),
-                                       &((struct Hero *)((char *)&hero_globals_base_r + 0xE1D))->motion.pos) < 3.0f) {
+                                       &((struct Hero *)((char *)&hero_globals_base_r + 3613))->motion.pos) < 3.0f) {
                 Stats *stats = (Stats *)help_records;
                 if (stats->f70 != 0) {
                     int elapsed, period;
@@ -63,7 +63,7 @@ void skids_agent_update(Moby *m) {
                 if (m->next_seq != 1) {
                     MobyBlendAnimation(m, 1, 0, scale_ticks(10));
                 }
-            } else if (m->next_seq == 1 && (m->anim_flags & 2)) {
+            } else if (m->next_seq == 1 && (m->anim_flags & MOBY_ANIM_LOOPED)) {
                 MobyBlendAnimation(m, 0, 0, scale_ticks(10));
             }
             break;
@@ -74,14 +74,14 @@ void skids_agent_update(Moby *m) {
                     jet_clear_persistent(m->mission);
                     if (d->f150 != -1) {
                         char *t = l02_cuboids + (d->f150 << 7);
-                        set_checkpoint(t + 0x30, t + 0x70);
+                        set_checkpoint(t + 48, t + 112);
                     }
                 } else if (d->f4 == 2) {
                     m->visible = 0;
-                    m->flags |= 1;
-                    *(int *)&m->collision = 0;
+                    m->flags |= MOBY_HIDDEN;
+                    m->collision = 0;
                     if (d->f178 != 0) {
-                        d->f178->flags |= 1;
+                        d->f178->flags |= MOBY_HIDDEN;
                         d->f178->visible = 0;
                     }
                     PlayMovieEntryIfIdle(2);
@@ -106,7 +106,7 @@ void skids_agent_update(Moby *m) {
         case 3:
             ApproachWithVelocity(&d->f180, &d->f184, 1.0f, g_frame_time_sq * 0.1f, g_frame_time_sq * 0.25f,
                                  g_frame_time * 0.5f);
-            lerp_vector(v0, l02_cuboids + (d->f158 << 7) + 0x30, l02_cuboids + (d->f15C << 7) + 0x30, d->f180);
+            lerp_vector(v0, l02_cuboids + (d->f158 << 7) + 48, l02_cuboids + (d->f15C << 7) + 48, d->f180);
             {
                 Node_2E21F8 *t = (Node_2E21F8 *)l02_cuboids;
                 qcopy(v2, t[d->f158].f70);
@@ -153,21 +153,20 @@ void skids_agent_update(Moby *m) {
     head_rate = 0.3f;
     tracking = 0;
     if (m->next_seq == 0) {
-        char *player = &((struct Hero *)((char *)&hero_globals_base_r + 0xE1D))->motion.pos;
+        char *player = &((struct Hero *)((char *)&hero_globals_base_r + 3613))->motion.pos;
         tracking = 1;
         if (vec_distance_xy(((float *)&m->pos), player) < 8.0f &&
-            FastDiffRots(
-                m->rot.z,
-                fast_atan2(((Hero *)((char *)&hero_globals_base_r + 0xE1D))->motion.body_center.f[0] - m->pos.x,
-                           ((Hero *)((char *)&hero_globals_base_r + 0xE1D))->motion.body_center.f[1] - m->pos.y)) <
-                DEG(90)) {
-            if (FastVecLength(player + 0x80) > 0.01f)
+            FastDiffRots(m->rot.z,
+                         fast_atan2(((Hero *)((char *)&hero_globals_base_r + 3613))->motion.body_center.f[0] - m->pos.x,
+                                    ((Hero *)((char *)&hero_globals_base_r + 3613))->motion.body_center.f[1] -
+                                        m->pos.y)) < DEG(90)) {
+            if (FastVecLength(player + 128) > 0.01f)
                 d->f174 = scale_ticks(120);
             else
                 FastDecTimer((int *)&d->f174);
         } else if (d->f174) {
             d->f174 = 0;
-            qcopy(d->f160, &((struct Hero *)((char *)&hero_globals_base_r + 0xE1D))->motion.body_center);
+            qcopy(d->f160, &((struct Hero *)((char *)&hero_globals_base_r + 3613))->motion.body_center);
         }
         if (FastDecTimer((int *)&d->f176)) {
             float heading;
@@ -177,7 +176,7 @@ void skids_agent_update(Moby *m) {
             FastVecAdd(d->f160, d->f160, ((float *)&m->pos));
         }
         if (d->f174) {
-            qcopy(v0, &((struct Hero *)((char *)&hero_globals_base_r + 0xE1D))->motion.body_center);
+            qcopy(v0, &((struct Hero *)((char *)&hero_globals_base_r + 3613))->motion.body_center);
             rate = 0.04f;
             head_rate = 0.3f;
         } else {

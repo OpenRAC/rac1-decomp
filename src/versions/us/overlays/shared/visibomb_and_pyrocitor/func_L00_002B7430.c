@@ -115,11 +115,10 @@ void visibomb_missile_update(Moby *m) {
         hit.push.f[3] = HIT_PUSH_MARK;
         hit.push.f[2] = 1.0f;
         hit.strength = 2;
-        hit.source_class = (*(unsigned short *)&m->oclass);
-        /* at the start it may not hit the hero */
+        hit.source_class = (*(unsigned short *)&m->oclass); /* at the start it may not hit the hero */
         if (MISSILE_FRAMES - 40 < vars->timer)
             ignored = g_hero.moby;
-        if (coll_line_r3(&last_pos, &m->pos, 0, ignored, &hit)) {
+        if (coll_line(&last_pos, &m->pos, 0, ignored, &hit)) {
             if (coll_hit_result.moby != 0) {
                 hit_hero = 0;
                 if (coll_hit_result.moby == (int)g_hero.moby)

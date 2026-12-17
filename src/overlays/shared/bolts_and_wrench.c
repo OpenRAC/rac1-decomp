@@ -53,6 +53,7 @@
 #include "structs/water_pool.h"
 #include "structs/wind.h"
 #include "structs/world_quad.h"
+#include "structs/moby_anim.h"
 
 extern Hero g_hero;
 extern PadState g_controller_state;
@@ -61,9 +62,6 @@ extern u32 pad0_pressed[]; /* g_controller_state.pressed */
 extern u32 pad_held; /* g_controller_state.held */
 
 LINKER_REMNANT("asm/overlays", func_L00_002A5138);
-
-/* What is where in l00_pool_height_grid_layout. */
-enum PoolLayout { POOL_FIRST_X = 2, POOL_FIRST_Y = 3, POOL_STEP_X = 4, POOL_STEP_Y = 5 };
 
 extern float l00_pool_height_grid_layout[];
 /* KEPT: both are words, but the code only matches when they are read through a short. */
@@ -816,7 +814,6 @@ extern unsigned char saved_mission_state[][16];
 
 extern void update_bolt_grounded_pose(Moby *, void *, void *);
 extern int begin_bolt_attraction_r(void *, void *, float, float) __asm__("func_L00_002A84B0");
-extern float ApproachValue_r(float *, float, float) __asm__("func_00214D28");
 extern void collect_bolt(Moby *);
 
 /* The little hop: 0 at both ends, 1/4 in the middle (t goes from 1 to 0). */
@@ -843,7 +840,7 @@ void bolt_update(Moby *m) {
             int on_ground;
             m->state = BOLT_LIES;
             m->unk73 = 20;
-            m->flags |= 0x100;
+            m->flags |= MOBY_OWN_MATRIX;
             m->update_dist = 32;
             m->draw_dist = 32;
             if (random_integer_below(2) == 0) {
@@ -853,7 +850,7 @@ void bolt_update(Moby *m) {
             FastVecAdd(work.ground.way, work.ground.way, &m->pos);
             vec_scale_to_length(work.ground.rot, &m->rot_row2, -3.0f);
             FastVecAdd(work.ground.rot, work.ground.rot, &m->pos);
-            on_ground = coll_line(work.ground.way, work.ground.rot, 0x22, 0, 0);
+            on_ground = coll_line(work.ground.way, work.ground.rot, 34, 0, 0);
             if (vars->no_ground == 0 && on_ground != 0) {
                 CollisionHit *hit;
                 qcopy(&vars->rest_pos, &coll_hit_result.point);
@@ -920,7 +917,7 @@ void bolt_update(Moby *m) {
                     break;
                 }
             }
-            if (coll_sphere(radius, &m->pos, 0x22, m) == 0) {
+            if (coll_sphere(radius, &m->pos, 34, m) == 0) {
                 break;
             }
             {
@@ -1053,7 +1050,7 @@ void bolt_update(Moby *m) {
                     vec_scale_to_length(work.ground.way, &vars->velocity, brake);
                     FastVecSub(&vars->velocity, &vars->velocity, work.ground.way);
                 }
-                ApproachValue_r(&vars->pull_speed, g_frame_time * 48.0f, g_frame_time_sq_r * 16.0f);
+                ApproachValue(&vars->pull_speed, g_frame_time * 48.0f, g_frame_time_sq_r * 16.0f);
                 {
                     Hero *hero = &g_hero;
                     if (g_frame_time * 8.0f < hero->motion.speed_xy) {
@@ -1154,9 +1151,9 @@ void collect_bolt(Moby *bolt) {
     if (spin == 0)
         spin--;
     size = random_float_between(0.4f, 0.5f);
-    PartType53Spawn(&pos, scale_ticks(25), size * 0.2f, size, 0x7F207F7F, 0, spin, &vel, 0.0f);
+    spawn_flare_particle(&pos, scale_ticks(25), size * 0.2f, size, 0x7F207F7F, 0, spin, &vel, 0.0f);
     spin = -spin;
-    PartType53Spawn(&pos, scale_ticks(25), size * 0.14f, size * scale, 0x7F7F7F7F, 1, spin, &vel, 0.0f);
+    spawn_flare_particle(&pos, scale_ticks(25), size * 0.14f, size * scale, 0x7F7F7F7F, 1, spin, &vel, 0.0f);
 }
 
 /* Puts a bolt where it lies, turning: at rest_pos, tilted with the ground, or on its carrier. When the carrier goes
@@ -1238,7 +1235,7 @@ void update_bolt_grounded_pose(Moby *moby, void *pos, void *rot) {
             if (carrier->state == 254 || vars->carrier->state == 253) {
                 falls = 1;
             } else {
-                falls = coll_sphere(radius, &moby->pos, 0x22, moby) == 0;
+                falls = coll_sphere(radius, &moby->pos, 34, moby) == 0;
             }
             if (falls) {
                 moby->state = BOLT_FALLS;
@@ -1361,7 +1358,7 @@ Moby *spawn_bolt_by_value(Moby *source, void *pos, void *vel, int flags, int val
         }
         m->parent = root;
         m->unk73 = 20;
-        m->flags |= 0x100;
+        m->flags |= MOBY_OWN_MATRIX;
         m->update_dist = 64;
         m->draw_dist = 64;
         m->visible = 1;
@@ -1424,8 +1421,8 @@ extern short uv_scale;
 
 /* Draws the trail behind the wrench: one for each of the three swings in a row, and a bluish one for the slam. It stays
    where the hero was when the swing began, but moves along with them. */
-void draw_wrench_swing_effect(void *moby) {
-    Moby *wrench = (Moby *)moby;
+void draw_wrench_swing_effect(Moby *moby) {
+    Moby *wrench = moby;
     WrenchVars *vars;
     SwingTrail *trail;
     WorldQuad quad;
@@ -1592,7 +1589,7 @@ int should_trigger_wrench_hit_reaction(void) {
     return 0;
 }
 
-/* KEPT: PartType53Spawn with its floats behind the rest; with the order of the header the code is different. */
+/* KEPT: spawn_flare_particle with its floats behind the rest; with the order of the header the code is different. */
 extern void PartType53Spawn_v(void *, int, int, int, int, void *, float, float, float) __asm__("func_L00_00272F00");
 
 /* Adds n pairs of sparkles, which fly off in any direction. Each one starts a bit away from the last one: `pos` moves. */
@@ -1793,13 +1790,13 @@ void wrench_update(Moby *m) {
             anim = m->next_seq;
             if ((unsigned char)anim != 0) {
                 if ((unsigned char)anim == 14) {
-                    if (m->anim_flags & 2)
+                    if (m->anim_flags & MOBY_ANIM_LOOPED)
                         MobyBlendAnimation(m, 1, 0, scale_ticks(5));
                     return;
                 } else if (get_hero()->hide_wrench) {
                     if (anims_after_15(anim) >= 2U)
                         MobyBlendAnimation(m, 15, 0, scale_ticks(4));
-                    else if ((m->anim_flags & 2) && (unsigned char)anim == 15)
+                    else if ((m->anim_flags & MOBY_ANIM_LOOPED) && (unsigned char)anim == 15)
                         MobyBlendAnimation(m, 16, 0, scale_ticks(5));
                     return;
                 } else if (anims_after_15(anim) < 2U) {
@@ -1807,7 +1804,7 @@ void wrench_update(Moby *m) {
                     return;
                 }
             }
-            if ((m->anim_flags & 2) && get_hero()->state.current != HERO_STATE_CRANK && m->next_seq != 1)
+            if ((m->anim_flags & MOBY_ANIM_LOOPED) && get_hero()->state.current != HERO_STATE_CRANK && m->next_seq != 1)
                 MobyBlendAnimation(m, 1, 0, scale_ticks(5));
             update_wrench_animation_from_hero_state(m);
             {
@@ -2115,7 +2112,7 @@ extern short active_homing_missiles[];
 /* Giant Clank fires a missile from `pos`: at `target`, or else at what is nearest within 20 degrees of the way it goes.
    What is aimed at can ask for a missile with another speed, or for one that does not aim ahead of it. If a wall is
    between Clank and `pos`, it starts at the wall and bursts at once. */
-char *spawn_giant_clank_missile(void *owner, void *pos, float aim_yaw, float aim_pitch, float aim_height, char *target,
+char *spawn_giant_clank_missile(Moby *owner, void *pos, float aim_yaw, float aim_pitch, float aim_height, Moby *target,
                                 float yaw, float pitch) {
     Moby *m;
     MissileVars *vars;
@@ -2143,7 +2140,7 @@ char *spawn_giant_clank_missile(void *owner, void *pos, float aim_yaw, float aim
         vars->yaw_velocity = 0.0f;
         vars->pitch_velocity = 0.0f;
         vars->speed = 0.0f;
-        vars->target = (Moby *)target;
+        vars->target = target;
         if (target != 0) {
             MobyTargetInfo *info = get_moby_target_info_lvl(target);
             if (info != 0) {
@@ -2158,7 +2155,7 @@ char *spawn_giant_clank_missile(void *owner, void *pos, float aim_yaw, float aim
         vars->pitch = aim_pitch;
         vars->life = scale_ticks(150);
         if (target != 0) {
-            qcopy(&vars->aim_pos, &((Moby *)target)->pos);
+            qcopy(&vars->aim_pos, &target->pos);
             vars->aim_pos.z += aim_height;
             vars->aim_height = aim_height;
         }
@@ -2174,7 +2171,7 @@ char *spawn_giant_clank_missile(void *owner, void *pos, float aim_yaw, float aim
                 vars->carry_timer = frames;
             }
         }
-        way = *(Vec4 *)&((Moby *)owner)->pos;
+        way = *(Vec4 *)&owner->pos;
         way.f[2] = ((float *)pos)[2];
         if (coll_line(&way, pos, 0, (int)g_hero.moby, 0) != 0) {
             m->command = 1;
@@ -2243,7 +2240,7 @@ void *spawn_giant_clank_charged_blast(int unused, float *pos) {
         m->visible = 1;
         vars = (ChargedBlastVars *)m->pvars;
         *(Vec4 *)&m->pos = *(Vec4 *)pos;
-        level_screen_fade_rgba = 0xFF;
+        level_screen_fade_rgba = 255;
         level_screen_overlay_rgba = 0xFFFFFF;
         level_screen_overlay_gs_reg = GS_BLEND_FIXED(31) | GS_BLEND_SUBTRACT;
         CHARGED_BLAST_WORD = (int)m;

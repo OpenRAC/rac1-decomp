@@ -57,9 +57,7 @@ void initialize_pause_menu(void) {
         }
         level_menu_system.return_page = 0;
         level_menu_system.return_state = 0;
-    }
-
-    /* The panels have one light of their own. */
+    } /* The panels have one light of their own. */
     {
         Vec4 *light = level_moby_lights_14_direction;
         FastVecScale(light, &pause_menu_light_direction, 1.0f);

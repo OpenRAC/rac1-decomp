@@ -150,7 +150,7 @@ void run_level_main_loop(void) {
         level_visit_state_r[g_current_level_index_r] = 1;
     }
     /* The visits are counted in the table of the items: the row of the item with the number of this level. */
-    if (item_usage_r[g_current_level_index_r].count < 0xFFFF) {
+    if (item_usage_r[g_current_level_index_r].count < 65535) {
         item_usage_r[g_current_level_index_r].count++;
     }
     per = 600;
@@ -164,8 +164,8 @@ void run_level_main_loop(void) {
     while (level_loop_exit_requested_r == 0) {
         reload = 0;
         respawn = 0;
-        frm_clock_time_r += (unsigned int)EE_TIMER0_COUNT;
-        EE_TIMER0_COUNT = 0;
+        frm_clock_time_r += (unsigned int)EE_TIMER1_COUNT;
+        EE_TIMER1_COUNT = 0;
         frame_roll_counter();
         skip_frame_r = 0;
         VU1_sendChain();
@@ -261,7 +261,7 @@ void run_level_main_loop(void) {
         VU1_syncChain(1);
         {
             cpu_frame_load_r =
-                IntToFloat(EE_TIMER0_COUNT) / (pal_mode_r != 0 ? (float)FRAME_TICKS_50HZ : (float)FRAME_TICKS_60HZ);
+                IntToFloat(EE_TIMER1_COUNT) / (pal_mode_r != 0 ? (float)FRAME_TICKS_50HZ : (float)FRAME_TICKS_60HZ);
         }
         if (cinematic_mode_r == GAME_MODE_PLAY && gDebugFreeCamLvl_r.profiler_mode != 0) {
             Profile_MarkL00_end();
@@ -276,7 +276,7 @@ void run_level_main_loop(void) {
                     frame_ticks = FRAME_TICKS_50HZ;
                 }
                 /* The frame took too long: runs the game once more without drawing, to keep its speed. */
-                if (frame_ticks < EE_TIMER0_COUNT) {
+                if (frame_ticks < EE_TIMER1_COUNT) {
                     if (now == GAME_MODE_PLAY) {
                         UpdatePadL00();
                         handle_pause_input();

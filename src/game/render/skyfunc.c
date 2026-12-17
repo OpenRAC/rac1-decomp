@@ -11,6 +11,8 @@
 #include "game/moby/mobyutil.h"
 #include "asm_functions/executable.h"
 #include "structs/gs_packet.h"
+#include "structs/draw.h"
+#include "structs/sky.h"
 
 /*
  * skyfunc.cpp in the original source; text 0x22BEB0-0x22CEB8.
@@ -20,220 +22,188 @@
 
 LINKER_REMNANT("asm/remnants/text", func_0022BEB0);
 
-/* Sky shell draw loop (a variant of draw_sky_shells): shell 0 re-reads the
-   base transform; shells 1-5 scroll their float by sky_shell_scroll_step times a
-   per-shell rate, get a per-shell spin and scale, rebuild the sky transform
-   from sky_matrix, scale its three rows, copy sky_shell_translation into the
-   translation, and every shell is drawn by SkyDrawShell. Each case does
-   its own add and store, and the shell table is indexed through its own
-   pointer, which gives retail's base-first address add. */
-extern char *level_sky_effect_data_r __asm__("D_0016055C") MACRO_ADDR;
+extern Sky *level_sky_effect_data MACRO_ADDR;
 extern f32 D_00160500_2BEB0 SDATA(D_00160500);
 extern u8 sky_matrix_r[] __asm__("D_001D9A70");
 extern u8 sky_shell_translation_r[] __asm__("D_00160560") MACRO_ADDR;
 
 extern void SkyDrawShell_r(s32) __asm__("func_0022C9A8");
 
-/* Draw the sky shells, each layer scrolling and rotating at its own rate. */
+/* Draws the sky with five shells that turn around on their own: those further in turn faster and are larger. */
 void DrawSkyShellsScrolling(void) {
     f32 rot[4];
     f32 scale;
-    f32 *p;
+    f32 *turn;
     f32 d;
-    u8 *t;
-    u8 **tab;
+    u8 *matrix;
+    SkyShell **shells;
     s32 i;
 
-    *(s16 *)(level_sky_effect_data_r + 4) = 0;
+    level_sky_effect_data->is_new = 0;
     set_identity_matrix(sky_matrix_r);
     clear_u64_value(rot);
-    for (i = 0; i < *(s16 *)(level_sky_effect_data_r + 6); i++) {
-        tab = (u8 **)(level_sky_effect_data_r + 0x20);
-        p = (f32 *)(tab[i] + 8);
+    for (i = 0; i < level_sky_effect_data->shell_count; i++) {
+        shells = level_sky_effect_data->shells;
+        turn = &shells[i]->turn;
         scale = 1.0f;
         switch (i) {
             case 1:
                 rot[1] = 0.02f;
                 scale = 3.0f;
-                *p += D_00160500_2BEB0 * 0.55f;
+                *turn += D_00160500_2BEB0 * 0.55f;
                 break;
             case 2:
                 rot[1] = -0.02f;
                 scale = 2.5f;
-                *p += D_00160500_2BEB0 * 0.6f;
+                *turn += D_00160500_2BEB0 * 0.6f;
                 break;
             case 3:
                 rot[1] = 0.01f;
                 scale = 2.0f;
-                *p += D_00160500_2BEB0 * 0.7f;
+                *turn += D_00160500_2BEB0 * 0.7f;
                 break;
             case 4:
                 rot[1] = -0.01f;
                 scale = 1.5f;
-                *p += D_00160500_2BEB0 * 0.75f;
+                *turn += D_00160500_2BEB0 * 0.75f;
                 break;
             case 5:
                 scale = 1.25f;
-                *p += D_00160500_2BEB0 * 0.8f;
+                *turn += D_00160500_2BEB0 * 0.8f;
                 break;
             default:
                 set_identity_matrix(sky_matrix_r);
                 break;
         }
         if (i > 0) {
-            f32 v = (f32)i * 2000.0f;
-            s32 n = (s32)(*p + v);
-            rot[2] = (f32)(n % 10000) * 0.00062831853f - DEG(180);
+            f32 start = (f32)i * 2000.0f;
+            s32 angle = (s32)(*turn + start);
+            rot[2] = (f32)(angle % 10000) * DEG(0.036f) - DEG(180);
             euler_to_matrix_ee(sky_matrix_r, rot);
-            t = sky_matrix_r;
-            scale_vector(t, t, scale);
-            scale_vector(t + 0x10, t + 0x10, scale);
-            scale_vector(t + 0x20, t + 0x20, scale);
-            qcopy(t + 0x30, sky_shell_translation_r);
+            matrix = sky_matrix_r;
+            scale_vector(matrix, matrix, scale);
+            scale_vector(matrix + 16, matrix + 16, scale);
+            scale_vector(matrix + 32, matrix + 32, scale);
+            qcopy(matrix + 48, sky_shell_translation_r);
         }
         SkyDrawShell_r(i);
     }
 }
 
-struct LevelSkyEffectData {
-    u8 pad_0[4];
-    s16 relocation_state;
-    u8 pad_6[2];
-    s16 effect_count;
-    u8 pad_A[18];
-    struct SkyEffect *effects;
-};
-union SkyEffectColorOrAngles {
-    struct SkyAngles {
-        s16 azimuth;
-        u16 elevation;
-    } angles;
-    u32 base_color;
-};
-struct SkyEffect {
-    u8 randomize_color;
-    u8 pad1[1];
-    u8 texture_index;
-    u8 flags;
-    u32 color;
-    f32 angle;
-    union SkyEffectColorOrAngles state;
-    f32 position_x;
-    f32 position_y;
-    f32 position_z;
-    f32 size;
-};
-extern struct LevelSkyEffectData *level_sky_effect_data_r2 __asm__("D_0016055C") MACRO_ADDR;
+#define SKY_STARS 256
+#define SKY_WHITE_STARS 10 /* the last ones; they move over the whole sky */
+#define SKY_RADIUS 50.0f
 extern u8 sky_matrix[];
 
 extern void SkyDrawShell(s32);
 
 extern void VU1_addGSregister_r(s32, u64) __asm__("func_00234C98");
 
-/* Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py: src/rendering/sky/update_sky_effects.c, update_sky_effects. */
+/* Draws a sky with sparks and stars between its shells. The sparks stand still, but their colours change all the
+   time.
+   Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
+   src/rendering/sky/update_sky_effects.c, update_sky_effects. */
 void SkyLevelGeneric___maybe(void) {
-    f32 trig_product;
-    f32 elevation;
-    f32 azimuth;
-    s32 color_delta;
+    f32 product;
+    f32 pitch;
+    f32 yaw;
+    s32 color;
     u32 base_color;
-    s32 initialization_index;
-    s32 effect_index;
-    s32 alpha_delta;
+    s32 n;
+    s32 i;
+    s32 alpha;
     s32 random_bits;
-    s32 random_color_enabled;
-    s32 effect_flags;
+    s32 one;
+    s32 flags;
     f32 radius;
-    struct SkyEffect *effect;
-    struct SkyAngles *orbit;
-    s16 *angles;
+    SkyStar *star;
+    s16 *yaw_at;
+    s16 *place;
 
-    level_sky_effect_data_r2->relocation_state = 0;
+    level_sky_effect_data->is_new = 0;
     set_identity_matrix(sky_matrix);
     SkyDrawShell(0);
     SkyDrawShell(1);
-    if (level_sky_effect_data_r2->effect_count == 0) {
-        level_sky_effect_data_r2->effect_count = 0x100;
-        srand(0x3039);
-        for (initialization_index = 0; initialization_index < level_sky_effect_data_r2->effect_count;
-             initialization_index++) {
+    if (level_sky_effect_data->star_count == 0) {
+        level_sky_effect_data->star_count = SKY_STARS;
+        srand(12345);
+        for (n = 0; n < level_sky_effect_data->star_count; n++) {
             radius = 50.0f;
-            random_color_enabled = 1;
-            effect_flags = 0x48;
+            one = 1;
+            flags = 0x48;
             base_color = 0x30505050;
-            effect = &level_sky_effect_data_r2->effects[initialization_index];
-            if (initialization_index >= 246) {
-                effect->randomize_color = 0;
-                angles = &effect->state.angles.azimuth;
-                effect->state.angles.azimuth = (s16)(func_001160D8() >> 16);
-                angles[1] = (s16)(func_001160D8() >> 16);
-                /* Retail stores the float bits 0x3E23D70A. */
-                effect->size = 0.16f;
-                effect->flags = effect_flags;
-                effect->texture_index = random_color_enabled;
+            star = &level_sky_effect_data->stars[n];
+            if (n >= SKY_STARS - SKY_WHITE_STARS) {
+                star->is_spark = 0;
+                yaw_at = &star->u.place.yaw;
+                star->u.place.yaw = (s16)(func_001160D8() >> 16);
+                yaw_at[1] = (s16)(func_001160D8() >> 16);
+                star->size = 0.16f;
+                star->flags = flags;
+                star->texture = one;
             } else {
-                effect->randomize_color = random_color_enabled;
-                color_delta = random_integer_below(0x100);
-                effect->texture_index = random_color_enabled;
-                effect->flags = effect_flags;
-                effect->state.angles.azimuth = color_delta;
-                effect->angle = random_angle_radians();
-                effect->size = IntToFloat(random_integer_below(24) + 0x20) * 0.00390625f;
-                azimuth = FastAddRots(-3.0f, random_angle_radians() * 0.2f);
-                elevation = random_angle_radians();
-                elevation = elevation * 0.09f;
-                elevation = elevation + 1.2f;
-                trig_product = FastCos(azimuth);
-                trig_product = trig_product * FastSin(elevation);
-                trig_product = trig_product * radius;
-                effect->position_x = trig_product;
-                trig_product = FastSin(azimuth);
-                trig_product = trig_product * FastSin(elevation);
-                trig_product = trig_product * radius;
-                effect->position_y = trig_product;
-                effect->position_z = FastCos(elevation) * radius;
-                color_delta = random_integer_below(24);
-                alpha_delta = random_integer_below(32) << 24;
+                star->is_spark = one;
+                color = random_integer_below(256);
+                star->texture = one;
+                star->flags = flags;
+                star->u.place.yaw = color;
+                star->angle = random_angle_radians();
+                star->size = IntToFloat(random_integer_below(24) + 32) * (1.0f / 256.0f);
+                yaw = FastAddRots(-3.0f, random_angle_radians() * 0.2f);
+                pitch = random_angle_radians();
+                pitch = pitch * 0.09f;
+                pitch = pitch + 1.2f;
+                product = FastCos(yaw);
+                product = product * FastSin(pitch);
+                product = product * radius;
+                star->pos[0] = product;
+                product = FastSin(yaw);
+                product = product * FastSin(pitch);
+                product = product * radius;
+                star->pos[1] = product;
+                star->pos[2] = FastCos(pitch) * radius;
+                color = random_integer_below(24);
+                alpha = random_integer_below(32) << 24;
                 if ((func_001160D8() >> 16) & 1) {
-                    effect->state.base_color = alpha_delta + ((color_delta << 16) + base_color);
+                    star->u.color = alpha + ((color << 16) + base_color);
                 } else {
-                    effect->state.base_color = (alpha_delta + ((color_delta << 8) + base_color)) | color_delta;
+                    star->u.color = (alpha + ((color << 8) + base_color)) | color;
                 }
             }
         }
     }
-    for (effect_index = 0; effect_index < level_sky_effect_data_r2->effect_count; effect_index++) {
-        effect = &level_sky_effect_data_r2->effects[effect_index];
-        if (effect->randomize_color == 0) {
-            orbit = &effect->state.angles;
-            angles = &effect->state.angles.azimuth;
-            effect->state.angles.azimuth = (s16)(effect->state.angles.azimuth + 1);
-            angles[1] = (u16)(angles[1] + 1);
-            azimuth = IntToFloat((orbit->azimuth & 0xFFF) - 0x800) * 0.0015339808f;
-            elevation = IntToFloat((angles[1] & 0xFFF) - 0x800) * 0.0015339808f;
-            trig_product = FastCos(azimuth);
-            trig_product = trig_product * FastSin(elevation);
-            trig_product = trig_product * 50.0f;
-            effect->position_x = trig_product;
-            trig_product = FastSin(azimuth);
-            trig_product = trig_product * FastSin(elevation);
-            trig_product = trig_product * 50.0f;
-            effect->position_y = trig_product;
-            effect->position_z = absolute_float(FastCos(elevation)) * 50.0f;
-            if ((u32)(orbit->azimuth & 0x3F) < 8U) {
-                effect->color = 0x702020F0;
+    for (i = 0; i < level_sky_effect_data->star_count; i++) {
+        star = &level_sky_effect_data->stars[i];
+        if (star->is_spark == 0) {
+            place = &star->u.place.yaw;
+            yaw_at = &star->u.place.yaw;
+            star->u.place.yaw = (s16)(star->u.place.yaw + 1);
+            yaw_at[1] = (u16)(yaw_at[1] + 1);
+            yaw = IntToFloat((*place & 4095) - 2048) * DEG(0.087890625f);
+            pitch = IntToFloat((yaw_at[1] & 4095) - 2048) * DEG(0.087890625f);
+            product = FastCos(yaw);
+            product = product * FastSin(pitch);
+            product = product * SKY_RADIUS;
+            star->pos[0] = product;
+            product = FastSin(yaw);
+            product = product * FastSin(pitch);
+            product = product * SKY_RADIUS;
+            star->pos[1] = product;
+            star->pos[2] = absolute_float(FastCos(pitch)) * SKY_RADIUS;
+            if ((u32)(*place & 63) < 8U) {
+                star->color = 0x702020F0;
             } else {
-                effect->color = 0x202020F0;
+                star->color = 0x202020F0;
             }
         } else {
-            u32 color_value;
-            u32 color_offset;
+            u32 new_color;
+            u32 change;
             random_bits = func_001160D8() >> 16;
-            color_offset = ((random_bits & 0x1F00) << 10) + 0xFFDFDFE0;
-            color_value = effect->state.base_color + color_offset;
-            color_value += (random_bits & 0x1F0) << 6;
-            color_value += (random_bits & 0x1F) << 2;
-            effect->color = color_value;
+            change = ((random_bits & 0x1F00) << 10) + 0xFFDFDFE0;
+            new_color = star->u.color + change;
+            new_color += (random_bits & 0x1F0) << 6;
+            new_color += (random_bits & 0x1F) << 2;
+            star->color = new_color;
         }
     }
     SkySpriteProc();
@@ -242,77 +212,73 @@ void SkyLevelGeneric___maybe(void) {
     SkyDrawShell(3);
 }
 
-struct SkyShellSet {
-    u8 pad_0[4];
-    u16 relocation_state;
-    s16 shell_count;
-};
 struct SkyTransform {
     u8 pad[48];
     u64 translation;
 };
 extern f32 D_00160504_2C5A0 SDATA(D_00160504);
-extern struct SkyShellSet *level_sky_effect_data_r3 __asm__("D_0016055C") MACRO_ADDR;
 extern u8 sky_shell_translation_r2[] __asm__("D_00160560") MACRO_ADDR;
 extern struct SkyTransform sky_matrix_r2 __asm__("D_001D9A70");
 extern s32 depth_buffer_address MACRO_ADDR;
 
-/* Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py: src/rendering/sky/draw_sky_shells.c, draw_sky_shells. */
+/* Draws a sky with six shells that turn together, each a bit more or less than the others.
+   Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py: src/rendering/sky/draw_sky_shells.c,
+   draw_sky_shells. */
 void draw_sky_shells(void) {
-    f32 rotation_angles[4];
-    f32 shell_scale;
-    u8 *transform_row;
-    s32 shell_index;
+    f32 rot[4];
+    f32 scale;
+    u8 *row;
+    s32 i;
 
-    shell_index = 0;
+    i = 0;
     SetupSkyGifPaging();
-    level_sky_effect_data_r3->relocation_state = 0;
+    level_sky_effect_data->is_new = 0;
     set_identity_matrix(&sky_matrix_r2);
-    clear_u64_value(rotation_angles);
-    if (level_sky_effect_data_r3->shell_count > 0) {
+    clear_u64_value(rot);
+    if (level_sky_effect_data->shell_count > 0) {
         do {
-            shell_scale = 1.0f;
-            switch (shell_index) {
+            scale = 1.0f;
+            switch (i) {
                 case 0:
-                    *(s32 *)&rotation_angles[1] = 0;
-                    rotation_angles[2] = D_00160504_2C5A0;
+                    *(s32 *)&rot[1] = 0;
+                    rot[2] = D_00160504_2C5A0;
                     /* fall through */
                 case 1:
-                    *(s32 *)&rotation_angles[1] = 0;
-                    rotation_angles[2] = FastAddRots(D_00160504_2C5A0, rotation_angles[1]);
-                    shell_scale = 1.0f;
+                    *(s32 *)&rot[1] = 0;
+                    rot[2] = FastAddRots(D_00160504_2C5A0, rot[1]);
+                    scale = 1.0f;
                     break;
                 case 2:
-                    rotation_angles[1] = -0.075f;
-                    rotation_angles[2] = FastAddRots(D_00160504_2C5A0, -0.15f);
-                    shell_scale = 1.25f;
+                    rot[1] = -0.075f;
+                    rot[2] = FastAddRots(D_00160504_2C5A0, -0.15f);
+                    scale = 1.25f;
                     break;
                 case 3:
-                    rotation_angles[1] = 0.05f;
-                    rotation_angles[2] = FastAddRots(D_00160504_2C5A0, 0.125f);
-                    shell_scale = 1.5f;
+                    rot[1] = 0.05f;
+                    rot[2] = FastAddRots(D_00160504_2C5A0, 0.125f);
+                    scale = 1.5f;
                     break;
                 case 4:
-                    rotation_angles[1] = 0.1f;
-                    rotation_angles[2] = FastAddRots(D_00160504_2C5A0, -0.05f);
-                    shell_scale = 1.75f;
+                    rot[1] = 0.1f;
+                    rot[2] = FastAddRots(D_00160504_2C5A0, -0.05f);
+                    scale = 1.75f;
                     break;
                 case 5:
-                    rotation_angles[1] = -0.15f;
-                    rotation_angles[2] = FastAddRots(D_00160504_2C5A0, 0.1f);
-                    shell_scale = 2.0f;
+                    rot[1] = -0.15f;
+                    rot[2] = FastAddRots(D_00160504_2C5A0, 0.1f);
+                    scale = 2.0f;
                     break;
             }
-            euler_to_matrix_ee(&sky_matrix_r2, rotation_angles);
-            transform_row = (u8 *)&sky_matrix_r2;
-            scale_vector(transform_row, transform_row, shell_scale);
-            scale_vector(transform_row + 0x10, transform_row + 0x10, shell_scale);
-            scale_vector(transform_row + 0x20, transform_row + 0x20, shell_scale);
-            transform_row += 48;
-            qcopy(transform_row, sky_shell_translation_r2);
-            SkyDrawShell(shell_index);
-            shell_index++;
-        } while (shell_index < level_sky_effect_data_r3->shell_count);
+            euler_to_matrix_ee(&sky_matrix_r2, rot);
+            row = (u8 *)&sky_matrix_r2;
+            scale_vector(row, row, scale);
+            scale_vector(row + 16, row + 16, scale);
+            scale_vector(row + 32, row + 32, scale);
+            row += 48;
+            qcopy(row, sky_shell_translation_r2);
+            SkyDrawShell(i);
+            i++;
+        } while (i < level_sky_effect_data->shell_count);
     }
     DoSkyGifPaging();
     VU1_addGSregister(GS_REG_TEST, GS_TEST_ALPHA(96) | GS_FAIL_COLOUR | GS_DEPTH_CLOSER);
@@ -326,33 +292,11 @@ extern int g_gs_texture_allocation_cursor MACRO_ADDR;
 extern int pending_texture_upload_count MACRO_ADDR;
 extern char sky_textures_label[];
 
-typedef struct {
-    long tag;
-    long unk_08;
-} SkyGifPage;
-typedef struct {
-    char unk_00[6];
-    short count; /* 0x6: shells */
-    char unk_08[4];
-    short npages; /* 0xC: GIF pages */
-    short unk_0E;
-    SkyGifPage *pages; /* 0x10 */
-    char unk_14[12];
-    void *shells[1]; /* 0x20 */
-} SkyDef;
-extern SkyDef *level_sky_effect_data MACRO_ADDR;
-
-/*
- * SetupSkyGifPaging(void): reserves 0x10 bytes of the VU1 chain at
- * sky_gif_paging_tag and clears the tag of each of the sky's GIF pages. Retail
- * loads the page count before the two global stores: read as a struct
- * field through a pointer it cannot alias a scalar global (gcc's
- * fixed_scalar_and_varying_struct_p), where a cast access would keep it
- * behind them.
- */
+/* Starts the packet for the sky: keeps room for a tag that DoSkyGifPaging fills in, and forgets which textures of the
+   sky are in the memory of the GS. */
 void SetupSkyGifPaging(void) {
     int p;
-    SkyDef *s;
+    Sky *sky;
     int i;
 
     p = g_render_packet_cursor;
@@ -360,11 +304,11 @@ void SetupSkyGifPaging(void) {
     p += 16;
     g_render_packet_cursor = p;
     noop_core_callback_secondary(sky_textures_label, 1);
-    s = level_sky_effect_data;
+    sky = level_sky_effect_data;
     g_gs_texture_allocation_cursor = g_gs_texture_allocation_start;
     pending_texture_upload_count = 0;
-    for (i = 0; i < s->npages; i++) {
-        s->pages[i].tag = 0;
+    for (i = 0; i < sky->texture_count; i++) {
+        sky->textures[i].tex0 = 0;
     }
 }
 
@@ -372,58 +316,45 @@ extern int *g_render_packet_cursor_p __asm__("D_00161000") MACRO_ADDR;
 extern int *sky_gif_paging_tag_p __asm__("D_00160570") MACRO_ADDR;
 extern int *sky_gif_paging_bypass_tag MACRO_ADDR;
 
-/* DoSkyGifPaging: DoGifPaging's twin (DoGifPaging) for the sky. Pushes
-   two 4-word GIF tags (0x20000000 in the first word) onto the g_render_packet_cursor
-   packet, sky_gif_paging_bypass_tag marking where it started and sky_gif_paging_tag's tag
-   pointing at the second; in between, when draw_config[1] is set,
-   flush_pending_texture_uploads and VU1_texFlush add their own. Then restores
-   g_gs_texture_allocation_cursor from g_gs_texture_allocation_start. The first advance goes through a local
-   advanced in place, which keeps the old and new pointer in one register
-   as retail does. */
+/* Ends what SetupSkyGifPaging started: the upload of the textures comes here, and the tag at the start of the packet
+   jumps to it. DoGifPaging does the same for the rest. KEPT: the first step goes through a variable. */
 void DoSkyGifPaging(void) {
     int *p = g_render_packet_cursor_p;
 
     sky_gif_paging_bypass_tag = p;
     p += 4;
     g_render_packet_cursor_p = p;
-    sky_gif_paging_tag_p[0] = 0x20000000;
+    sky_gif_paging_tag_p[0] = DMA_NEXT;
     sky_gif_paging_tag_p[1] = (int)g_render_packet_cursor_p;
     sky_gif_paging_tag_p[2] = 0;
     sky_gif_paging_tag_p[3] = 0;
-    if (draw_config[1] != 0) {
+    if (draw_config[DRAW_CONFIG_SKY_TEXTURES] != 0) {
         flush_pending_texture_uploads();
         VU1_texFlush();
     }
-    g_render_packet_cursor_p[0] = 0x20000000;
+    g_render_packet_cursor_p[0] = DMA_NEXT;
     g_render_packet_cursor_p[1] = (int)(sky_gif_paging_tag_p + 4);
     g_render_packet_cursor_p[2] = 0;
     g_render_packet_cursor_p[3] = 0;
     g_render_packet_cursor_p += 4;
-    sky_gif_paging_bypass_tag[0] = 0x20000000;
+    sky_gif_paging_bypass_tag[0] = DMA_NEXT;
     sky_gif_paging_bypass_tag[1] = (int)g_render_packet_cursor_p;
     sky_gif_paging_bypass_tag[2] = 0;
     sky_gif_paging_bypass_tag[3] = 0;
     g_gs_texture_allocation_cursor = g_gs_texture_allocation_start;
 }
 
-/* Retail carries 4 bytes of inter-function padding after this endlabel. */
 __asm__(".section .text\n\tnop\n");
 
 LINKER_REMNANT("asm/remnants/text", func_0022C9A0);
 
-/* Minimal layout for one sky shell: only the flag at +4 is read here. */
-struct SkyShell {
-    u8 pad_0[4];
-    s32 gouraud_enabled; /* 0x04: nonzero draws the Gouraud path */
-};
+/* Draws one shell of the sky. */
+void SkyDrawShell(s32 number) {
+    Sky *sky = level_sky_effect_data;
 
-/* SkyDrawShell(int) */
-void SkyDrawShell(s32 shell_index) {
-    SkyDef *def = level_sky_effect_data;
-
-    if (shell_index < def->count) {
-        struct SkyShell *shell = def->shells[shell_index];
-        if (shell->gouraud_enabled != 0) {
+    if (number < sky->shell_count) {
+        SkyShell *shell = sky->shells[number];
+        if (shell->has_no_texture != 0) {
             SkyDrawShellGouraud(shell);
         } else {
             SkyDrawShellTextured(shell);
@@ -431,177 +362,124 @@ void SkyDrawShell(s32 shell_index) {
     }
 }
 
-typedef u32 u128_2CA00 __attribute__((mode(TI), aligned(16)));
 struct DmaTag {
     u32 tag;
     u32 addr;
     u32 vif0;
     u32 vif1;
 };
-struct GifTag_2CA00;
 union PacketCursor {
     struct DmaTag *tag;
-    struct GifTag_2CA00 *gif;
     s32 *words;
     u8 *bytes;
     s32 addr;
 };
 extern union PacketCursor g_render_packet_cursor_r __asm__("D_00161000") MACRO_ADDR;
-struct SkyTile {
-    u128_2CA00 bounds; /* 16-byte aligned: tile fields are addressed from the tile base */
-    s32 address;
-    s16 unk4;
-    s16 unk6;
-    s16 unk8;
-    s16 unkA;
-    s16 unkC;
-    s16 unkE;
-};
-struct Shell {
-    s32 count;
-    u8 pad4[12];
-    struct SkyTile tiles[1];
-};
 extern s32 sky_tile_spr_buffers SDATA(sky_tile_spr_buffers);
-extern s32 D_00160510_2CA00 SDATA(D_00160510);
+extern s32 sky_part_buffer SDATA(D_00160510); /* which of the two is filled next */
 extern u8 sky_textured_gs_block[];
 
-/* Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py: src/rendering/sky/sky_draw_shell_textured.c, sky_draw_shell_textured. */
-void func_0022CA00_r(struct Shell *shell) __asm__("func_0022CA00");
-/* SkyDrawShellTextured */
-void func_0022CA00_r(struct Shell *shell) {
-    u8 visibility[shell->count];
+void func_0022CA00_r(SkyShell *shell) __asm__("func_0022CA00");
+/* Draws a shell of the sky that has textures. Two buffers in the scratchpad take turns: one is filled with the next
+   part while the other one is drawn. */
+void func_0022CA00_r(SkyShell *shell) {
+    u8 is_seen[shell->part_count];
     s32 i;
-    s32 dest;
-    s32 c_dest;
-    s32 a_dest;
+    s32 data;
+    s32 corners;
+    s32 faces;
     s32 next;
 
-    if (shell->count == 0) {
+    if (shell->part_count == 0) {
         return;
     }
 
-    sky_bsphere_check(shell->tiles, shell->count, visibility);
+    sky_bsphere_check(shell->parts, shell->part_count, is_seen);
 
-    g_render_packet_cursor_r.words[0] = 0x30000007;
+    g_render_packet_cursor_r.words[0] = DMA_REF(7);
     *(s32 *)((u32)g_render_packet_cursor_r.words + 4) = (s32)sky_textured_gs_block;
     *(s32 *)((u32)g_render_packet_cursor_r.words + 8) = 0;
-    *(s32 *)((u32)g_render_packet_cursor_r.words + 12) = 0x50000007;
+    *(s32 *)((u32)g_render_packet_cursor_r.words + 12) = VIF_DIRECT(7);
     g_render_packet_cursor_r.words += 4;
 
-    D_00160510_2CA00 = 1 - D_00160510_2CA00;
-    if (visibility[0] == 1) {
-        DmaToSpr(shell->tiles[0].address, shell->tiles[0].unkE >> 4, ((&sky_tile_spr_buffers))[D_00160510_2CA00]);
+    sky_part_buffer = 1 - sky_part_buffer;
+    if (is_seen[0] == 1) {
+        DmaToSpr(shell->parts[0].data, shell->parts[0].size >> 4, (&sky_tile_spr_buffers)[sky_part_buffer]);
     }
 
-    for (i = 0; i < shell->count; i++) {
-        if (visibility[i] == 1) {
+    for (i = 0; i < shell->part_count; i++) {
+        if (is_seen[i] == 1) {
             DmaToSprSync();
         }
 
         next = i + 1;
-        D_00160510_2CA00 = 1 - D_00160510_2CA00;
-        if (next < shell->count && visibility[next] == 1) {
-            DmaToSpr(shell->tiles[next].address, shell->tiles[next].unkE >> 4,
-                     ((&sky_tile_spr_buffers))[D_00160510_2CA00]);
+        sky_part_buffer = 1 - sky_part_buffer;
+        if (next < shell->part_count && is_seen[next] == 1) {
+            DmaToSpr(shell->parts[next].data, shell->parts[next].size >> 4, (&sky_tile_spr_buffers)[sky_part_buffer]);
         }
 
-        if (visibility[i] == 1) {
-            dest = ((&sky_tile_spr_buffers))[1 - D_00160510_2CA00];
-            c_dest = dest + shell->tiles[i].unkC;
-            a_dest = dest + shell->tiles[i].unkA;
-            if (sky_transform_vertices(dest + shell->tiles[i].unk8, (SCRATCHPAD + 0x2000), shell->tiles[i].unk4,
-                                       (&shell->tiles[i])->unkC) == 0) {
-                sky_build_gif_textured(shell->tiles[i].unk6, c_dest, a_dest, (SCRATCHPAD + 0x2000));
+        if (is_seen[i] == 1) {
+            data = (&sky_tile_spr_buffers)[1 - sky_part_buffer];
+            corners = data + shell->parts[i].corners;
+            faces = data + shell->parts[i].faces;
+            if (sky_transform_vertices(data + shell->parts[i].vertices, (SCRATCHPAD + 8192),
+                                       shell->parts[i].vertex_count, (&shell->parts[i])->corners) == 0) {
+                sky_build_gif_textured(shell->parts[i].face_count, corners, faces, (SCRATCHPAD + 8192));
             }
         }
     }
 }
 
-typedef u32 u128_2CC40 __attribute__((mode(TI), aligned(16)));
-struct DmaTag_2CC40 {
-    u32 tag;
-    u32 addr;
-    u32 vif0;
-    u32 vif1;
-};
-struct GifTag_2CC40;
-union PacketCursor_2CC40 {
-    struct DmaTag_2CC40 *tag;
-    struct GifTag_2CC40 *gif;
-    s32 *words;
-    u8 *bytes;
-    s32 addr;
-};
-extern union PacketCursor_2CC40 g_render_packet_cursor_r2 __asm__("D_00161000") MACRO_ADDR;
-struct SkyTile_2CC40 {
-    u128_2CC40 bounds; /* 16-byte aligned: tile fields are addressed from the tile base */
-    s32 address;
-    s16 unk4;
-    s16 unk6;
-    s16 unk8;
-    s16 unkA;
-    s16 unkC;
-    s16 unkE;
-};
-struct Shell_2CC40 {
-    s32 count;
-    u8 pad4[12];
-    struct SkyTile_2CC40 tiles[1];
-};
-extern s32 D_00160510_2CC40 SDATA(D_00160510);
 extern u8 sky_gouraud_gs_block[];
-extern void sky_bsphere_check_r2(struct SkyTile_2CC40 *tiles, s32 count, u8 *visibility) __asm__("func_0022D7E0");
+extern void sky_bsphere_check_r2(SkyPart *tiles, s32 count, u8 *visibility) __asm__("func_0022D7E0");
 
 extern s32 VU1_addGSregister_r3(s32, s64) __asm__("func_00234C98");
 
-/* Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py: src/rendering/sky/sky_draw_shell_gouraud.c, sky_draw_shell_gouraud. */
-void func_0022CC40_r(struct Shell_2CC40 *shell) __asm__("func_0022CC40");
-/* SkyDrawShellGouraud */
-void func_0022CC40_r(struct Shell_2CC40 *shell) {
-    u8 visibility[shell->count];
+void func_0022CC40_r(SkyShell *shell) __asm__("func_0022CC40");
+/* The same for a shell that has only colours. It is the last one, so the depths can be written again after it. */
+void func_0022CC40_r(SkyShell *shell) {
+    u8 is_seen[shell->part_count];
     s32 i;
-    s32 dest;
-    s32 c_dest;
-    s32 a_dest;
+    s32 data;
+    s32 corners;
+    s32 faces;
     s32 next;
 
-    if (shell->count == 0) {
+    if (shell->part_count == 0) {
         return;
     }
 
-    sky_bsphere_check_r2(shell->tiles, shell->count, visibility);
+    sky_bsphere_check_r2(shell->parts, shell->part_count, is_seen);
 
-    g_render_packet_cursor_r2.words[0] = 0x30000007;
-    *(s32 *)((u32)g_render_packet_cursor_r2.words + 4) = (s32)sky_gouraud_gs_block;
-    *(s32 *)((u32)g_render_packet_cursor_r2.words + 8) = 0;
-    *(s32 *)((u32)g_render_packet_cursor_r2.words + 12) = 0x50000007;
-    g_render_packet_cursor_r2.words += 4;
+    g_render_packet_cursor_r.words[0] = DMA_REF(7);
+    *(s32 *)((u32)g_render_packet_cursor_r.words + 4) = (s32)sky_gouraud_gs_block;
+    *(s32 *)((u32)g_render_packet_cursor_r.words + 8) = 0;
+    *(s32 *)((u32)g_render_packet_cursor_r.words + 12) = VIF_DIRECT(7);
+    g_render_packet_cursor_r.words += 4;
 
-    D_00160510_2CC40 = 1 - D_00160510_2CC40;
-    if (visibility[0] == 1) {
-        DmaToSpr(shell->tiles[0].address, shell->tiles[0].unkE >> 4, ((&sky_tile_spr_buffers))[D_00160510_2CC40]);
+    sky_part_buffer = 1 - sky_part_buffer;
+    if (is_seen[0] == 1) {
+        DmaToSpr(shell->parts[0].data, shell->parts[0].size >> 4, (&sky_tile_spr_buffers)[sky_part_buffer]);
     }
 
-    for (i = 0; i < shell->count; i++) {
-        if (visibility[i] == 1) {
+    for (i = 0; i < shell->part_count; i++) {
+        if (is_seen[i] == 1) {
             DmaToSprSync();
         }
 
         next = i + 1;
-        D_00160510_2CC40 = 1 - D_00160510_2CC40;
-        if (next < shell->count && visibility[next] == 1) {
-            DmaToSpr(shell->tiles[next].address, shell->tiles[next].unkE >> 4,
-                     ((&sky_tile_spr_buffers))[D_00160510_2CC40]);
+        sky_part_buffer = 1 - sky_part_buffer;
+        if (next < shell->part_count && is_seen[next] == 1) {
+            DmaToSpr(shell->parts[next].data, shell->parts[next].size >> 4, (&sky_tile_spr_buffers)[sky_part_buffer]);
         }
 
-        if (visibility[i] == 1) {
-            dest = ((&sky_tile_spr_buffers))[1 - D_00160510_2CC40];
-            c_dest = dest + shell->tiles[i].unkC;
-            a_dest = dest + shell->tiles[i].unkA;
-            if (sky_transform_vertices(dest + shell->tiles[i].unk8, (SCRATCHPAD + 0x2000), shell->tiles[i].unk4,
-                                       (&shell->tiles[i])->unkC) == 0) {
-                sky_build_gif_gouraud(shell->tiles[i].unk6, c_dest, a_dest, (SCRATCHPAD + 0x2000));
+        if (is_seen[i] == 1) {
+            data = (&sky_tile_spr_buffers)[1 - sky_part_buffer];
+            corners = data + shell->parts[i].corners;
+            faces = data + shell->parts[i].faces;
+            if (sky_transform_vertices(data + shell->parts[i].vertices, (SCRATCHPAD + 8192),
+                                       shell->parts[i].vertex_count, (&shell->parts[i])->corners) == 0) {
+                sky_build_gif_gouraud(shell->parts[i].face_count, corners, faces, (SCRATCHPAD + 8192));
             }
         }
     }

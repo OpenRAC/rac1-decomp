@@ -1,60 +1,62 @@
-/* The US version. The shared one, in src/game/system/pad.c, says what it does. */
-void poll_pad_device_state(void *arg0) {
-    PadState *p = arg0;
-    unsigned char buf[64];
-    int n, i;
+/* Reads a controller. The first time it is there its profile comes first: which buttons tell how hard they are
+   pressed, and which motors it has. The motors are never used: their levels are only set to 0.
+   KEPT: two loops for each profile. */
+void poll_pad_device_state(void *controller) {
+    PadState *pad = controller;
+    unsigned char data[64];
+    int size, i;
 
-    p->held = 0;
-    p->prev_held = p->unk348;
-    p->prev_raw_held = p->raw_held;
-    p->raw_held = 0;
-    p->device_state = sce_pad2_get_state(p->socket);
-    if (p->device_state == 1) {
-        switch (p->profile_state) {
-            case 0:
-                n = sce_pad2_get_button_profile(p->socket, buf);
-                if (*(unsigned int *)buf == 0xFFFFFFFF) {
-                    p->model = PAD_DUALSHOCK2;
+    pad->held = 0;
+    pad->prev_held = pad->last_held;
+    pad->prev_raw_held = pad->raw_held;
+    pad->raw_held = 0;
+    pad->device_state = sce_pad2_get_state(pad->socket);
+    if (pad->device_state == PAD_STATE_STABLE) {
+        switch (pad->profile_state) {
+            case PROFILE_ASK:
+                size = sce_pad2_get_button_profile(pad->socket, data);
+                if (*(unsigned int *)data == PROFILE_ALL_BUTTONS) {
+                    pad->model = PAD_DUALSHOCK2;
                 } else {
-                    p->model = 0;
+                    pad->model = 0;
                 }
-                if (n < 5) {
-                    for (i = 0; i < n; i++) {
-                        p->profile[i] = buf[i];
+                if (size <= 4) {
+                    for (i = 0; i < size; i++) {
+                        pad->profile[i] = data[i];
                     }
-                    p->profile_state = 1;
+                    pad->profile_state = PROFILE_OK;
                 } else {
-                    n = 0;
-                    p->profile_state = 2;
+                    size = 0;
+                    pad->profile_state = PROFILE_BAD;
                 }
-                for (i = n; i < 4; i++) {
-                    p->profile[i] = buf[i];
+                for (i = size; i < 4; i++) {
+                    pad->profile[i] = data[i];
                 }
-                n = sce_vib_get_profile(p->socket, buf);
-                if (n < 5) {
-                    for (i = 0; i < n; i++) {
-                        p->act[i] = buf[i];
+                size = sce_vib_get_profile(pad->socket, data);
+                if (size <= 4) {
+                    for (i = 0; i < size; i++) {
+                        pad->act[i] = data[i];
                     }
                 } else {
-                    n = 0;
+                    size = 0;
                 }
-                for (i = n; i < 4; i++) {
-                    p->act[i] = buf[i];
+                for (i = size; i < 4; i++) {
+                    pad->act[i] = data[i];
                 }
-                ClearPadInput(p);
+                ClearPadInput(pad);
                 break;
-            case 1:
-                n = scePad2Read(p->socket, buf);
-                process_pad_input(p, buf, n);
+            case PROFILE_OK:
+                size = scePad2Read(pad->socket, data);
+                process_pad_input(pad, data, size);
                 break;
-            case 2:
-                ClearPadInput(p);
+            case PROFILE_BAD:
+                ClearPadInput(pad);
                 break;
         }
     } else {
-        ClearPadInput(p);
-        p->profile_state = 0;
+        ClearPadInput(pad);
+        pad->profile_state = PROFILE_ASK;
     }
-    p->small_motor = 0;
-    p->large_motor = 0;
+    pad->small_motor = 0;
+    pad->large_motor = 0;
 }

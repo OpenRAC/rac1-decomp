@@ -17,7 +17,6 @@
 #include "overlays/l04_eudora/big_axebot.h"
 
 extern struct Hero g_hero_r __asm__("D_0013F450");
-extern struct Moby *CreateMoby_r(int oclass) __asm__("func_0020D348");
 extern float g_frame_time_r __asm__("D_0015EE6C") MACRO_ADDR;
 
 /* Moby.command of a shot */
@@ -54,7 +53,7 @@ void *spawn_blarg_trooper_projectile(void *owner_moby, void *pos, void *velocity
 
     start = *(Vec4 *)pos;
     way = *(Vec4 *)velocity;
-    m = CreateMoby_r(MOBY_CLASS_BLARG_SHOT);
+    m = CreateMoby(MOBY_CLASS_BLARG_SHOT);
     if (m != 0) {
         vars = (BlargShotVars *)m->pvars;
         vars->owner = owner;
@@ -231,13 +230,12 @@ void spawn_puffs_along_edges(void *moby) {
     spawn_puffs_along_edge(moby, 22, 23, eudora_puff_count_h);
 }
 
-extern Moby *CreateMoby_m(int) __asm__("func_0020D348");
 
 /* Makes the gun that `owner` holds at `pos`, in the light that the owner is in. 0 when there is no room for a moby. */
 void *spawn_gun(void *owner, void *pos) {
     Vec4 start = *(Vec4 *)pos;
     Vec4 *p = &start;
-    Moby *m = CreateMoby_m(MOBY_CLASS_GUN_499);
+    Moby *m = CreateMoby(MOBY_CLASS_GUN_499);
 
     if (m != 0) {
         m->update_dist = 255;

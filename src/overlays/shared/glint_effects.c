@@ -21,12 +21,12 @@ int allocate_glint_slot(u128_pt *v, int b, float x) {
     *tp = *v;
     e = glints_r;
     for (i = 0; i < 16; i++, e += 32) {
-        if (*(short *)(e + 0x10) <= 0) {
+        if (*(short *)(e + 16) <= 0) {
             qcopy(e, tp);
-            *(float *)(e + 0x1c) = x;
-            *(short *)(e + 0x10) = 24;
-            *(short *)(e + 0x14) = b;
-            *(float *)(e + 0x18) = func_00214158_001fe990();
+            *(float *)(e + 28) = x;
+            *(short *)(e + 16) = 24;
+            *(short *)(e + 20) = b;
+            *(float *)(e + 24) = func_00214158_001fe990();
             return i;
         }
     }

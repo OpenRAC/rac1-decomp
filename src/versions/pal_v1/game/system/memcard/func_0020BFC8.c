@@ -6,7 +6,7 @@ int memcard_Save(int slot, int flags) {
     sce_cd_read_clock(save_clock_time);
     sce_scf_get_local_time_from_rtc(save_clock_time);
     copy_level_object_positions();
-    save_map_coverage(map_coverage_pages + (g_current_level_index_m << 11));
+    save_map_coverage(map_coverage_pages + (g_current_level_index_m << SECTOR_LOG2));
     {
         char *p = memory_card_state;
         int active = ((struct MemoryCardState *)p)->xC8;
@@ -26,7 +26,7 @@ int memcard_Save(int slot, int flags) {
         if (((struct MemoryCardState *)p)->state >= 3) {
             goto done;
         }
-        if (((struct MemoryCardState *)p)->err >= 0) {
+        if (((struct MemoryCardState *)p)->job >= 0) {
             goto done;
         }
         ((struct MemoryCardState *)p)->xD0 = g_current_level_index_m;
@@ -54,13 +54,13 @@ int memcard_Save(int slot, int flags) {
             level_visit_state[g_current_level_index_m] = saved;
             g_current_level_index_m = ((struct MemoryCardState *)q)->xD0;
         }
-        if (((struct MemoryCardState *)q)->err < 0) {
-            ((struct MemoryCardState *)q)->err = 15;
-            ((struct MemoryCardState *)q)->errCard = ((struct MemoryCardState *)q)->xC8;
+        if (((struct MemoryCardState *)q)->job < 0) {
+            ((struct MemoryCardState *)q)->job = 15;
+            ((struct MemoryCardState *)q)->job_card = ((struct MemoryCardState *)q)->xC8;
         }
     }
 done: {
     struct MemoryCardState *r = (struct MemoryCardState *)memory_card_state;
-    return r->err == 15;
+    return r->job == 15;
 }
 }

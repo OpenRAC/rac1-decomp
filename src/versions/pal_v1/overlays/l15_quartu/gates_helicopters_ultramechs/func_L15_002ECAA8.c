@@ -8,36 +8,36 @@ void draw_quartu_cutscene_messages(void) {
     int n;
     char *s2;
     char *s3;
-    if (*(int *)(s + 0x30) == 3) {
-        if (scale_ticks(181) < *(int *)(s + 0x34)) {
-            if (*(int *)(s + 0x34) < scale_ticks(0x104)) {
+    if (*(int *)(s + 48) == 3) {
+        if (scale_ticks(181) < *(int *)(s + 52)) {
+            if (*(int *)(s + 52) < scale_ticks(260)) {
                 flag = 1;
                 sprintf(buf, quartu_cutscene_msg_format, msg_string(TEXT_QUARTU_SON));
-                val = (*(int *)(s + 0x34) - scale_ticks(181)) >> 2;
+                val = (*(int *)(s + 52) - scale_ticks(181)) >> 2;
             }
         }
         s2 = g_mission;
-        if (scale_ticks(450) < *(int *)(s2 + 0x34)) {
-            if (*(int *)(s2 + 0x34) < scale_ticks(0x280)) {
+        if (scale_ticks(450) < *(int *)(s2 + 52)) {
+            if (*(int *)(s2 + 52) < scale_ticks(640)) {
                 flag = 1;
                 sprintf(buf, quartu_cutscene_msg_format, msg_string(TEXT_QUARTU_DONE_WELL));
-                val = (*(int *)(s2 + 0x34) - scale_ticks(450)) >> 2;
+                val = (*(int *)(s2 + 52) - scale_ticks(450)) >> 2;
             }
         }
         s3 = g_mission;
-        if (scale_ticks(750) < *(int *)(s3 + 0x34)) {
-            if (*(int *)(s3 + 0x34) < scale_ticks(930)) {
+        if (scale_ticks(750) < *(int *)(s3 + 52)) {
+            if (*(int *)(s3 + 52) < scale_ticks(930)) {
                 flag = 1;
                 sprintf(buf, quartu_cutscene_msg_format, msg_string(TEXT_QUARTU_MORE_TO_DO));
-                val = (*(int *)(s3 + 0x34) - scale_ticks(750)) >> 2;
+                val = (*(int *)(s3 + 52) - scale_ticks(750)) >> 2;
             }
         }
-    } else if (*(int *)(s + 0x30) == 4) {
-        if (scale_ticks(2300) < *(int *)(s + 0x34)) {
-            if (*(int *)(s + 0x34) < scale_ticks(2400)) {
+    } else if (*(int *)(s + 48) == 4) {
+        if (scale_ticks(2300) < *(int *)(s + 52)) {
+            if (*(int *)(s + 52) < scale_ticks(2400)) {
                 flag = 1;
                 sprintf(buf, quartu_cutscene_msg_format, msg_string(TEXT_ALREADY_HAVE));
-                val = (*(int *)(s + 0x34) - scale_ticks(2300)) >> 2;
+                val = (*(int *)(s + 52) - scale_ticks(2300)) >> 2;
             }
         }
     }

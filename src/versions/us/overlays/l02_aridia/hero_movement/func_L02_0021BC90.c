@@ -14,8 +14,8 @@ void process_hero_ground_material_effects(void) {
         if (g->frames_off_ground.s == 0 || g->ground_distance < 0.3f) {
             g->on_magnet_ground = 1;
             if (g->vehicle_mode == 0) {
-                char *p = *(char **)&g->items[1].moby;
-                if (p != 0 && *(short *)(p + 0xA6) == 173) {
+                Moby *p = *(char **)&g->items[1].moby;
+                if (p != 0 && p->oclass == 173) {
                     g->magnet_mode = 1;
                 }
             }

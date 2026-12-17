@@ -16,6 +16,7 @@
 #include "overlays/shared/moby_ground_collision.h"
 #include "enums/cheat.h"
 #include "structs/gs_packet.h"
+#include "structs/hit_message.h"
 
 /* Blarg commander shot (Blarg Commander): thrown by the commander, falls with step_moby_motion and bursts. */
 struct CommanderShotVars {
@@ -50,10 +51,10 @@ void draw_textured_effect_list(void *list_, int count, int tex0, int tex1) {
         for (i = count; i != 0; i--) {
             idx = FastBSphereCheck(list, 256.0f);
             if (idx != -1) {
-                compute_reflection_env_uvs(*(int *)(list + 0x1C), *(int *)(list + 0x10), *(int *)(list + 0x18),
-                                           (SCRATCHPAD + 0x1000));
-                emit_textured_strip_packet(*(int *)(list + 0x1C), *(int *)(list + 0x10), SCRATCHPAD,
-                                           *(int *)(list + 0x14), (SCRATCHPAD + 0x1000), idx == 0);
+                compute_reflection_env_uvs(*(int *)(list + 28), *(int *)(list + 16), *(int *)(list + 24),
+                                           (SCRATCHPAD + 4096));
+                emit_textured_strip_packet(*(int *)(list + 28), *(int *)(list + 16), SCRATCHPAD, *(int *)(list + 20),
+                                           (SCRATCHPAD + 4096), idx == 0);
             }
             list += 32;
         }
@@ -73,18 +74,18 @@ extern unsigned char l12_npc_big_head_manipulator[];
 
 /* Re-arms the matching entry of the moby list when the level mode is 2
    (attach_big_head_cheat_manipulator_to_matching_moby with argument 1). */
-void apply_npc_big_head_cheat(char *moby) {
+void apply_npc_big_head_cheat(Moby *moby) {
     int i;
     if (hoven_cinematic_mode == 2 && gCheats[CHEAT_BIG_HEAD_NPCS] != 0) {
         for (i = 0; i < hoven_cutscene_state.count; i++) {
             Moby *e = (Moby *)hoven_cutscene_state.mobys[i];
-            if (e->oclass == ((Moby *)moby)->oclass) {
+            if (e->oclass == moby->oclass) {
                 unsigned char *s = l12_npc_big_head_manipulator;
                 if (s[1] == 0) {
                     AttachManipulator((char *)e, 1, s);
-                    *(float *)(s + 0x20) = 2.75f;
-                    *(float *)(s + 0x24) = 2.75f;
-                    *(float *)(s + 0x28) = 2.75f;
+                    *(float *)(s + 32) = 2.75f;
+                    *(float *)(s + 36) = 2.75f;
+                    *(float *)(s + 40) = 2.75f;
                 }
             }
         }
@@ -102,18 +103,18 @@ typedef int u128_8670 __attribute__((mode(TI)));
 
 /* Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py: src/overlays/shared/gameplay_vendor_00308670.c, FUN_L12_00308670. */
 char *create_blarg_commander_moby_from_source(char *a0) {
-    unsigned char *m = (unsigned char *)CreateMoby(1371);
+    Moby *m = (unsigned char *)CreateMoby(1371);
     if (m != 0) {
-        char *d = ((char *)((Moby *)m)->pvars);
-        ((Moby *)m)->update_dist = 255;
-        ((Moby *)m)->draw_dist = 127;
-        ((Moby *)m)->visible = 1;
-        ((Moby *)m)->state = 0;
-        *(u128_8670 *)&((struct Moby *)m)->pos = *(u128_8670 *)(a0 + 0x10);
-        *(u128_8670 *)&((struct Moby *)m)->rot = *(u128_8670 *)(a0 + 0x40);
-        *(char **)&((struct Moby *)m)->parent = a0;
+        struct CommanderShotVars *d = ((char *)m->pvars);
+        m->update_dist = 255;
+        m->draw_dist = 127;
+        m->visible = 1;
+        m->state = 0;
+        *(u128_8670 *)&m->pos = *(u128_8670 *)(a0 + 16);
+        *(u128_8670 *)&m->rot = *(u128_8670 *)(a0 + 64);
+        *(char **)&m->parent = a0;
         FastMemZero16(d, 32);
-        ((struct CommanderShotVars *)d)->mine_ptr = (int)((struct CommanderShotVars *)d)->mine_state;
+        d->mine_ptr = (int)d->mine_state;
         moby_build_matrix(m);
     }
     return (char *)m;
@@ -164,7 +165,7 @@ void start_blarg_commander_knockback(void *unused, struct Moby *m) {
     dir[0] = FastCos(ang);
     dir[1] = FastSin(ang);
     dir[2] = 1.0f;
-    dir[3] = 5627.925f;
+    dir[3] = HIT_PUSH_MARK;
     g = g_frame_time_sq;
     d->rise = g * 40.0f;
     d->fall = g * 100.0f;
@@ -184,27 +185,27 @@ void start_blarg_commander_knockback(void *unused, struct Moby *m) {
     MobyBlendAnimation(m, 1, 0, 0);
 }
 
-// updates a moby's velocity and either spawns an effect and deletes itself or expires by height
-void blarg_commander_update(char *m) {
+/* updates a moby's velocity and either spawns an effect and deletes itself or expires by height */
+void blarg_commander_update(Moby *m) {
     int st;
     struct CommanderShotVars *d;
     char *p;
     int r;
     char v[16];
-    st = ((Moby *)m)->next_seq;
-    d = (struct CommanderShotVars *)((Moby *)m)->pvars;
+    st = m->next_seq;
+    d = (struct CommanderShotVars *)m->pvars;
     if (st == 1) {
         p = (char *)d->mine_state;
         r = step_moby_motion(m, p);
-        ((Moby *)m)->rot.x = FastAddRots(((Moby *)m)->rot.x, g_frame_time * DEG(250));
-        ((Moby *)m)->rot.y = FastAddRots(((Moby *)m)->rot.y, g_frame_time * DEG(250));
-        ((Moby *)m)->flags &= 0xEFFF;
+        m->rot.x = FastAddRots(m->rot.x, g_frame_time * DEG(250));
+        m->rot.y = FastAddRots(m->rot.y, g_frame_time * DEG(250));
+        m->flags &= ~MOBY_IS_TARGET;
         if (r & 0x61) {
-            qcopy(v, m + 0x10);
+            qcopy(v, &m->pos);
             ((float *)v)[2] += 1.0f;
             spawn_explosion(m, p, v, 0.0f, 0.0f, 5, 2, 4, 2.0f, 1.0f, 9.0f, 1.0f, 0, 15.0f, 1, st, -1, 0);
             DeleteMoby(m);
-        } else if (((Moby *)m)->pos.z < 5.0f) {
+        } else if (m->pos.z < 5.0f) {
             DeleteMoby(m);
         }
     }

@@ -22,7 +22,7 @@ typedef struct {
     float angle;
 } RotorData17B68;
 
-extern float SteerAngleWithVelocity_v(float *, float, float *, float, float, float) __asm__("func_L00_0025CE58");
+extern float SteerAngleWithVelocity(float *, float, float *, float, float, float);
 /* Updates a triggered rotor: initialize its angle, wait for the target, then ease its rotation. */
 void triggered_moby_yaw_update(Moby *moby) {
     RotorData17B68 *p = (RotorData17B68 *)moby->pvars;
@@ -52,8 +52,8 @@ void triggered_moby_yaw_update(Moby *moby) {
             } else {
                 f = FastAddRots(p->angle, DEG(40));
             }
-            SteerAngleWithVelocity_v(&moby->rot.z, f, &p->velocity, g_frame_time_sq * DEG(720),
-                                     g_frame_time_sq * DEG(720), g_frame_time * DEG(720));
+            SteerAngleWithVelocity(&moby->rot.z, f, &p->velocity, g_frame_time_sq * DEG(720),
+                                   g_frame_time_sq * DEG(720), g_frame_time * DEG(720));
             break;
     }
 }

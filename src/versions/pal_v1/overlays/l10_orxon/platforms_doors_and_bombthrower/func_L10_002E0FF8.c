@@ -27,17 +27,17 @@ void update_screamer_hit_reactions_and_targeting(struct Moby *moby) {
     }
     fast_dec_timer(&data->f184);
     if (moby->state != 11) {
-        r = (Hit_2E0FF8 *)MobyGetHitMessage(moby, 0x330000, 0);
+        r = (Hit_2E0FF8 *)MobyGetHitMessage(moby, HIT_HURTS_ENEMIES, 0);
         ComputeHitResponse_v(moby, r, &data->f20, 5, &st, 0, 0, 4);
         if (r != 0) {
             if (data->f20 <= r->f2C) {
-                if (hero_inside_conditional_help_volume != 0 && (f = gSkillPoints, f[0x10]) == 0) {
-                    f[0x10] = 1;
+                if (hero_inside_conditional_help_volume != 0 && (f = gSkillPoints, f[16]) == 0) {
+                    f[16] = 1;
                     PlayBankSound_v(1, 0, 0);
                     queue_dialogue_message(TEXT_GOT_SKILL_POINT, -1);
                 }
                 data->f20 = 0.0f;
-                moby->flags &= 0xEFFF;
+                moby->flags &= ~MOBY_IS_TARGET;
                 if (moby->next_seq != 5)
                     MobyBlendAnimation(moby, 5, 0, scale_ticks(10));
                 moby->state = 11;

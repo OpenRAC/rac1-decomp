@@ -1,14 +1,13 @@
 extern char D_E1_L14_00161FA8[];
 /* The PAL v1.00 version. The shared one, in src/overlays/l14_oltanis/bolt_thief_and_path_cameras.c,
    says what it does. */
-void sam_update(char *m) {
-    struct SamVars *d = (struct SamVars *)((Moby *)m)->pvars;
+void sam_update(Moby *m) {
+    struct SamVars *d = (struct SamVars *)m->pvars;
     attach_big_head_cheat_manipulator_to_matching_moby(m);
-    switch (((Moby *)m)->state) {
+    switch (m->state) {
         case 0: {
             unsigned short id;
-            if (gemlik_available[2] != 0 ||
-                oltanis_collected_flags_base_r.collected[(short)(id = ((Moby *)m)->save_id)] != 0 ||
+            if (gemlik_available[2] != 0 || oltanis_collected_flags_base_r.collected[(short)(id = m->save_id)] != 0 ||
                 (*(int *)(VIA_BASE(level_moby_killed) + (((short)id >> 5) * 4 + (g_current_level_index << 8))) >>
                  (id & 0x1F)) &
                     1 ||
@@ -18,18 +17,18 @@ void sam_update(char *m) {
             }
             d->dialogue_name = D_E1_L14_00161FA8;
             DialogRequest_Init(m, ((char *)d));
-            ((Moby *)m)->state = 1;
+            m->state = 1;
             d->started = 1;
             break;
         }
         case 1:
             if (d->started == 1 &&
                 is_point_in_cuboid(&((struct Hero *)VIA_BASE(g_hero))->motion.pos, d->clip_volume) != 0) {
-                if ((VIA_BASE(saved_mission_state))[((Moby *)m)->mission + (g_current_level_index << 4)] != 255) {
+                if ((VIA_BASE(saved_mission_state))[m->mission + (g_current_level_index << 4)] != 255) {
                     char *t;
-                    jet_clear_persistent((unsigned char)*(char *)&((Moby *)m)->mission);
+                    jet_clear_persistent((unsigned char)m->mission);
                     t = l14_cuboids + (d->clip_start << 7);
-                    set_checkpoint(t + 0x30, t + 0x70);
+                    set_checkpoint(t + 48, t + 112);
                 }
                 d->talk_range = 255.0f;
             } else {
@@ -39,26 +38,24 @@ void sam_update(char *m) {
                 char *g = oltanis_cutscene_state_r;
                 char *t = l14_cuboids + (d->clip_end << 7);
                 *(short *)(g + 0x46) = 1;
-                qcopy(g + 0x10, t + 0x30);
-                clear_u64_value(g + 0x20);
-                *(float *)(g + 0x28) = *(float *)(t + 0x78);
-                ((Moby *)m)->state = 2;
+                qcopy(g + 16, t + 48);
+                clear_u64_value(g + 32);
+                *(float *)(g + 40) = *(float *)(t + 120);
+                m->state = 2;
             }
             break;
         case 2:
             if (oltanis_game_mode == 2)
                 break;
-            ((Moby *)m)->state = 1;
+            m->state = 1;
             if (d->dialog_state != 4)
                 break;
             unlock_planet(15);
             queue_planet_unlock_message(15);
-            *(int *)(VIA_BASE(level_moby_killed) +
-                     (((short)((Moby *)m)->save_id >> 5) * 4 + (g_current_level_index << 8))) |=
-                1 << (((Moby *)m)->save_id & 0x1F);
-            oltanis_moby_killed_bits[(short)((Moby *)m)->save_id >> 5] |= 1 << (((Moby *)m)->save_id & 0x1F);
-            memcard_Save(0, -1);
-            /* fall through */
+            *(int *)(VIA_BASE(level_moby_killed) + (((short)m->save_id >> 5) * 4 + (g_current_level_index << 8))) |=
+                1 << (m->save_id & 0x1F);
+            oltanis_moby_killed_bits[(short)m->save_id >> 5] |= 1 << (m->save_id & 0x1F);
+            memcard_Save(0, -1); /* fall through */
         case 3:
             DeleteMoby(m);
             return;
@@ -68,14 +65,14 @@ void sam_update(char *m) {
         float sx = 0.02f;
         float sy = 0.3f;
         int doit = 0;
-        if (((Moby *)m)->next_seq == 0) {
+        if (m->next_seq == 0) {
             char *g = &((struct Hero *)VIA_BASE(g_hero))->motion.pos;
             char *a_;
             doit = 1;
-            if (vec_distance_xy(&((Moby *)m)->pos, g) < 8.0f &&
-                FastDiffRots(((Moby *)m)->rot.z, fast_atan2(*(float *)((a_ = g - 0x80) + 0xD0) - ((Moby *)m)->pos.x,
-                                                            *(float *)(a_ + 0xD4) - ((Moby *)m)->pos.y)) < DEG(90)) {
-                if (0.01f < FastVecLength(g + 0x80)) {
+            if (vec_distance_xy(&m->pos, g) < 8.0f &&
+                FastDiffRots(m->rot.z, fast_atan2(*(float *)((a_ = g - 128) + 208) - m->pos.x,
+                                                  *(float *)(a_ + 212) - m->pos.y)) < DEG(90)) {
+                if (0.01f < FastVecLength(g + 128)) {
                     d->aim_timer = scale_ticks(120);
                 } else {
                     fast_dec_timer_r(&d->aim_timer);
@@ -89,10 +86,10 @@ void sam_update(char *m) {
                 float z;
                 float x = random_float_between(180.0f, 300.0f);
                 d->aim_retarget_timer = truncate_float_to_s32_r(multiply_global_factor(x));
-                y = FastAddRots(((Moby *)m)->rot.z, random_float_between(-90.0f, 90.0f) * DEG_TO_RAD);
+                y = FastAddRots(m->rot.z, random_float_between(-90.0f, 90.0f) * DEG_TO_RAD);
                 z = random_float_between(0.0f, 30.0f) * DEG_TO_RAD;
                 BuildSphericalOffset(&d->aim_target, 6.0f, y, z);
-                FastVecAdd(&d->aim_target, &d->aim_target, &((Moby *)m)->pos);
+                FastVecAdd(&d->aim_target, &d->aim_target, &m->pos);
             }
             if (d->aim_timer != 0) {
                 qcopy(b, &((struct Hero *)VIA_BASE(g_hero))->motion.body_center);
@@ -107,10 +104,10 @@ void sam_update(char *m) {
             float u[4];
             float f20;
             float f2;
-            qcopy(w, &((Moby *)m)->pos);
+            qcopy(w, &m->pos);
             w[2] = w[2] + 1.0f;
             FastVecSub(u, b, w);
-            f20 = FastSubRots(fast_atan2(u[0], u[1]), ((Moby *)m)->rot.z);
+            f20 = FastSubRots(fast_atan2(u[0], u[1]), m->rot.z);
             f2 = -fast_atan2(vector_length_xy(u), u[2]);
             if (f20 > DEG(90))
                 f20 = DEG(90);

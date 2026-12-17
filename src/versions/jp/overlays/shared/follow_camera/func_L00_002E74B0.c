@@ -78,7 +78,7 @@ void follow_camera_apply_overrides(Camera *o) {
         x->fn();
     a = &player_camera_y[0];
     if (a->p25C != 0 && s->mode < 2) {
-        if ((s8)a->p25C[0x20] < 0) {
+        if ((s8)a->p25C[32] < 0) {
             a->p25C = 0;
         } else {
             if (0.3f <= absolute_float(D_0013C940_y.f100) || 0.3f <= absolute_float(D_0013C940_y.f104)) {
@@ -89,7 +89,7 @@ void follow_camera_apply_overrides(Camera *o) {
             if (scale_ticks(400) < x->i260)
                 x->i260 = scale_ticks(400);
             f = IntToFloat(x->i260) / IntToFloat(scale_ticks(400));
-            set_follow_camera_angle_blend_from_position((s32)(x->p25C + 0x10), f * DEG(12), 0.0f);
+            set_follow_camera_angle_blend_from_position((s32)(x->p25C + 16), f * DEG(12), 0.0f);
         }
     }
     s->mode = 0;
@@ -98,7 +98,7 @@ void follow_camera_apply_overrides(Camera *o) {
         lp = (s32 *)coll_sphere_moby_hits;
         for (i = 0; i < n; lp++, i++) {
             e = get_moby_target_info_lvl(*lp);
-            if (e != 0 && (f32)e[0xD] != 0.0f) {
+            if (e != 0 && (f32)e[13] != 0.0f) {
                 s->mode = 1;
                 break;
             }
@@ -115,8 +115,7 @@ void follow_camera_apply_overrides(Camera *o) {
             mm->turn_fade_frames = 0;
         }
         return;
-    }
-    /* When the hero's heading changes fast, let the camera slide, and follow last frame's position less. */
+    } /* When the hero's heading changes fast, let the camera slide, and follow last frame's position less. */
     if (g64 == 0)
         return;
     m = (FollowCameraState *)o->state_buf;

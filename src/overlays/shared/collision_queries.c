@@ -15,7 +15,7 @@ void EffectQueue_Add(int a0, int a1, float f12, float f13, int *a2, int a3, int 
     int n;
     if (cinematic_mode == 2)
         return;
-    n = l00_reticle_submission_queue[0xC0 / 4];
+    n = l00_reticle_submission_queue[48];
     if (n >= 3)
         return;
     e = l00_reticle_submission_queue + n * 12;
@@ -44,7 +44,7 @@ void EffectQueue_Add(int a0, int a1, float f12, float f13, int *a2, int a3, int 
         *(float *)&e[10] = f14;
         e[11] = t0;
     }
-    l00_reticle_submission_queue[0xC0 / 4]++;
+    l00_reticle_submission_queue[48]++;
 }
 typedef int q128 __attribute__((mode(TI)));
 
@@ -78,9 +78,9 @@ s32 *find_camera_collision_volume_for_point(q128 *v, f32 rad) {
     }
     p += (s32)camera_collision_grid;
     for (k = 0; k < *(s32 *)p; k++) {
-        e = p + 0x10 + k * 48;
+        e = p + 16 + k * 48;
         FastVecSub(&d, e, tp);
-        f = *(f32 *)(e + 0xC);
+        f = *(f32 *)(e + 12);
         d.f[3] = 1.0f;
         if (vector_length_xy(&d) < f + rad) {
             if (test_point_in_camera_collision_volume_r(tp, (s32 *)e, rad) != 0) {
@@ -110,9 +110,9 @@ int test_point_in_camera_collision_volume(Vec4 *pt, int *vol, float rad) {
             unsigned char *e;
             e = level_cuboids;
             e += vol[5] << 7;
-            FastVecSub(&d, pt, e + 0x30);
+            FastVecSub(&d, pt, e + 48);
             d.i[3] = 0;
-            transform_vector_by_basis(&l, &d, e + 0x40);
+            transform_vector_by_basis(&l, &d, e + 64);
             return -1.0f <= l.f[0] && l.f[0] <= 1.0f && -1.0f <= l.f[1] && l.f[1] <= 1.0f && -1.0f <= l.f[2] &&
                    l.f[2] <= 1.0f;
         }
@@ -121,9 +121,9 @@ int test_point_in_camera_collision_volume(Vec4 *pt, int *vol, float rad) {
             e = level_cylinders;
             e += vol[5] << 7;
             r = 0;
-            FastVecSub(&d, pt, e + 0x30);
+            FastVecSub(&d, pt, e + 48);
             d.i[3] = 0;
-            transform_vector_by_basis(&l, &d, e + 0x40);
+            transform_vector_by_basis(&l, &d, e + 64);
             if (vector_length_xy(&l) < 1.0f && -1.0f <= l.f[2] && l.f[2] <= 1.0f) {
                 r = 1;
             }
@@ -135,15 +135,15 @@ int test_point_in_camera_collision_volume(Vec4 *pt, int *vol, float rad) {
             e += vol[5] << 7;
             {
                 float s = FastVecLength(e) + rad;
-                return fast_vec_dist(pt, e + 0x30) < s;
+                return fast_vec_dist(pt, e + 48) < s;
             }
         }
         case 7: {
             unsigned char *e;
             e = level_clip_volumes + vol[5] * 144;
-            FastVecSub(&d, pt, e + 0x30);
+            FastVecSub(&d, pt, e + 48);
             d.i[3] = 0;
-            transform_vector_by_basis(&l, &d, e + 0x40);
+            transform_vector_by_basis(&l, &d, e + 64);
             if (vector_length_xy(&l) < 1.0f && -1.0f <= l.f[2] && l.f[2] <= 1.0f) {
                 return 1;
             }
@@ -152,9 +152,9 @@ int test_point_in_camera_collision_volume(Vec4 *pt, int *vol, float rad) {
             c.f[2] = 1.0f;
             c.f[3] = 1.0f;
             transform_vector_by_basis(&l, &c, e);
-            FastVecAdd(&l, &l, e + 0x30);
+            FastVecAdd(&l, &l, e + 48);
             FastVecSub(&c, pt, &l);
-            if (FastVecLength(&c) < *(float *)(e + 0x80)) {
+            if (FastVecLength(&c) < *(float *)(e + 128)) {
                 return 1;
             }
             c.f[3] = 1.0f;
@@ -162,9 +162,9 @@ int test_point_in_camera_collision_volume(Vec4 *pt, int *vol, float rad) {
             c.i[0] = 0;
             c.i[1] = 0;
             transform_vector_by_basis(&l, &c, e);
-            FastVecAdd(&l, &l, e + 0x30);
+            FastVecAdd(&l, &l, e + 48);
             FastVecSub(&c, pt, &l);
-            if (FastVecLength(&c) < *(float *)(e + 0x80)) {
+            if (FastVecLength(&c) < *(float *)(e + 128)) {
                 return 1;
             }
             return 0;

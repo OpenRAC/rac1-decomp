@@ -6,7 +6,7 @@ void play_queued_movie(void) {
     snd_StreamSafeCdSync(0);
     for (;;) {
         MemoryCardState *card = (MemoryCardState *)memory_card_state;
-        if (card->state < 3 && card->err < 0) {
+        if (card->state < 3 && card->job < 0) {
             break;
         }
         memcard_update_state();

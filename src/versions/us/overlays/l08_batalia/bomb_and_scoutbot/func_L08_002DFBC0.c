@@ -21,8 +21,7 @@ void path_following_moby_update(char *m) {
                 *(float *)(d + 0xC) = randf_sym(0.0f, 5.0f);
             }
             m[0x20] = 1;
-            *(unsigned char *)(m + 0x30) = 255;
-            /* fall through */
+            *(unsigned char *)(m + 0x30) = 255; /* fall through */
         case 1: {
             float f;
             sample_camera_path(t, 1, m + 0x10, (float *)(m + 0x40), 0, *(float *)(d + 4));

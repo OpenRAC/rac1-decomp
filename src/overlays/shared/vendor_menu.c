@@ -250,7 +250,7 @@ void open_vendor_menu(Moby *moby) {
     }
     clear_active_help_record();
     gFadeLvl = 1.0f;
-    *(s32 *)((char *)&skip_frame - 0x14) = 5;
+    *(s32 *)((char *)&skip_frame - 20) = 5;
     level_white_fade_level = 0;
     HeroEnterMoveState(HERO_STATE_CUTSCENE, 1);
     {

@@ -11,7 +11,7 @@
 extern int g_current_level_index MACRO_ADDR;
 extern int depth_buffer_address MACRO_ADDR;
 
-// Level init: pick a setup by mode, then issue two draw commands.
+/* Level init: pick a setup by mode, then issue two draw commands. */
 void DrawSkyL01(void) {
     SetupSkyGifPaging();
     if (g_current_level_index == LEVEL_NOVALIS) {

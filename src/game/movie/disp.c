@@ -1,5 +1,8 @@
 #include "common.h"
 #include "structs/misc.h"
+#include "structs/dma_regs.h"
+#include "structs/gs.h"
+#include "structs/gs_packet.h"
 #include "data/executable.h"
 #include "core/gs/put_draw_env.h"
 
@@ -9,74 +12,81 @@
  * sizes -- see docs/history/decomp-progress.md. Compiled as C for now.
  */
 
-/* setImageTag (recovered name), written from the retail assembly: writes a DMA/GIF tag chain into p.
- * A 4-qword header (the destination from draw_buffer_address >> 8), then one 0x60-byte entry per 16x16
- * block of a (w >> 4) x (h >> 4) grid, each pointing at the next 0x400 bytes of image, then a
- * 0x20-byte trailer and the end tag. */
 extern int draw_buffer_address MACRO_ADDR;
-extern char *active_fs_aa_buffer MACRO_ADDR;
+extern DisplayBuffers *active_fs_aa_buffer MACRO_ADDR;
 
-/* Builds the DMA packet that uploads a w x h movie image to the frame buffer in 16x16 blocks. */
-void setImageTag(unsigned long *p, unsigned int image, int w, int h) {
-    int mbx, mby;
-    int i, j;
+#define BLOCK 16 /* the IPU gives blocks of 16 by 16 pixels, row by row from the top, then the next column */
+#define BLOCK_BYTES (BLOCK * BLOCK * 4)
+#define GIF_IMAGE (2UL << 58) /* GIF tag: the rows behind it are pixels */
+#define DMA_END 0x70000000
 
-    p[0] = 0x10000003;
-    p[1] = 0;
-    p[2] = 0x1000000000000002;
-    p[3] = 14;
-    p[4] = ((long)(draw_buffer_address >> 8) << 32) | 0x0008000000000000;
-    p[5] = 80;
-    p[6] = 0x0000001000000010;
-    p[7] = 82;
-    p += 8;
-    mbx = w >> 4;
-    mby = h >> 4;
-    for (i = 0; i < mbx; i++) {
-        for (j = 0; j < mby; j++) {
-            p[0] = 0x10000004;
-            p[1] = 0;
-            p[2] = 0x1000000000000002;
-            p[3] = 14;
-            p[4] = ((unsigned long)(i << 4) << 32) | ((unsigned long)(j << 4) << 48);
-            p[5] = 81;
-            p[6] = 0;
-            p[7] = 83;
-            p[8] = 0x0800000000000040;
-            p[9] = 0;
-            ((unsigned int *)p)[20] = 0x30000040;
-            ((unsigned int *)p)[21] = image & 0x0FFFFFFF;
-            p[11] = 0;
-            image += 0x400;
-            p += 12;
+/* Makes the packet that sends a picture of a movie to the GS, block by block, and then draws it in the picture that
+   the TV shows. */
+void setImageTag(unsigned long *packet, unsigned int image, int width, int height) {
+    int columns, rows;
+    int column, row;
+
+    packet[0] = DMA_CNT(3);
+    packet[1] = 0;
+    packet[2] = GIF_AD(2);
+    packet[3] = GIF_REGS_AD;
+    packet[4] = ((long)(draw_buffer_address >> 8) << 32) | (8UL << 48) /* 512 pixels wide */;
+    packet[5] = GS_REG_BITBLTBUF;
+    packet[6] = BLOCK | ((long)BLOCK << 32);
+    packet[7] = GS_REG_TRXREG;
+    packet += 8;
+    columns = width >> 4;
+    rows = height >> 4;
+    for (column = 0; column < columns; column++) {
+        for (row = 0; row < rows; row++) {
+            packet[0] = DMA_CNT(4);
+            packet[1] = 0;
+            packet[2] = GIF_AD(2);
+            packet[3] = GIF_REGS_AD;
+            packet[4] = ((unsigned long)(column << 4) << 32) | ((unsigned long)(row << 4) << 48);
+            packet[5] = GS_REG_TRXPOS;
+            packet[6] = 0;
+            packet[7] = GS_REG_TRXDIR;
+            packet[8] = GIF_IMAGE | (BLOCK_BYTES / 16);
+            packet[9] = 0;
+            ((unsigned int *)packet)[20] = DMA_REF(BLOCK_BYTES / 16);
+            ((unsigned int *)packet)[21] = image & PHYSICAL_ADDRESS;
+            packet[11] = 0;
+            image += BLOCK_BYTES;
+            packet += 12;
         }
     }
-    ((unsigned int *)p)[0] = 0x30000009;
-    ((unsigned int *)p)[1] = (unsigned int)(active_fs_aa_buffer + 0xC0) & 0x0FFFFFFF;
-    ((unsigned int *)p)[2] = 0;
-    ((unsigned int *)p)[3] = 0x50000009;
-    ((unsigned int *)p)[4] = 0x30000025;
-    ((unsigned int *)p)[5] = (unsigned int)fs_aa_resample_packet;
-    ((unsigned int *)p)[6] = 0;
-    ((unsigned int *)p)[7] = 0x50000025;
-    p += 4;
-    p[0] = SCRATCHPAD;
-    p[1] = 0;
+    ((unsigned int *)packet)[0] = DMA_REF(9);
+    ((unsigned int *)packet)[1] = (unsigned int)&active_fs_aa_buffer->storage_tag & PHYSICAL_ADDRESS;
+    ((unsigned int *)packet)[2] = 0;
+    ((unsigned int *)packet)[3] = VIF_DIRECT(9);
+    ((unsigned int *)packet)[4] = DMA_REF(37);
+    ((unsigned int *)packet)[5] = (unsigned int)fs_aa_resample_packet;
+    ((unsigned int *)packet)[6] = 0;
+    ((unsigned int *)packet)[7] = VIF_DIRECT(37);
+    packet += 4;
+    packet[0] = DMA_END;
+    packet[1] = 0;
 }
-ASM_FUNC("asm/handwritten/text", func_0023C7A8); /* vblankHandler */
-ASM_FUNC("asm/handwritten/text", func_0023C910); /* handler_endimage */
-extern volatile int movie_display_active MACRO_ADDR;   /* display-active flag, shared with the vblank handler */
+
+/* vblankHandler: the interrupt of each vertical blank. Sends the next picture that is ready. */
+ASM_FUNC("asm/handwritten/text", func_0023C7A8);
+
+/* handler_endimage: the interrupt when a picture was sent: it is free again. */
+ASM_FUNC("asm/handwritten/text", func_0023C910);
+
+extern volatile int movie_display_active MACRO_ADDR;   /* vblankHandler reads it */
 extern volatile int movie_vblank_count MACRO_ADDR;
 
-/* startDisplay(int) -- waits until the vertical-sync field differs from the given one, then
- * marks the display active. */
+/* Shows pictures from here on, starting with the other half picture than `field`. */
 void startDisplay(int field) {
     while (sce_gs_sync_v(0) == field) {
     }
     movie_display_active = 1;
     movie_vblank_count = 0;
 }
-/* endDisplay(void) -- clears the display-active flag. */
+
+/* Stops to show pictures. */
 void endDisplay(void) {
     movie_display_active = 0;
 }

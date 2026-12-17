@@ -7,7 +7,6 @@ void finish_cutscene(void) {
     Hero *hero;
     float ground, floor;
     int i;
-
     if ((unsigned short)(music->secondary.state - 6) >= 2)
         music->secondary.state = 5;
     skip_frame_gp = 1;
@@ -17,10 +16,9 @@ void finish_cutscene(void) {
     cinematic_mode = GAME_MODE_PLAY;
     gFadeLvl = 0;
     UpdateViewContext();
-    for (i = 0; i < cutscene_state_c.moby_count; i++) {
-        Moby *actor = cutscene_state_c.mobys[i];
-        if (actor) {
-            /* its animation is the last one of the class */
+    for (i = 0; i < cutscene_state.moby_count; i++) {
+        Moby *actor = cutscene_state.mobys[i];
+        if (actor) { /* its animation is the last one of the class */
             actor->pclass->seq_count--;
             actor->pclass->seqs[actor->pclass->seq_count] = 0;
             DeleteMoby(actor);
@@ -33,8 +31,7 @@ void finish_cutscene(void) {
     pos = &g_hero.motion.pos.f[0];
     HeroEnterMoveState(HERO_STATE_IDLE, 1);
     ground = probe_ground_height(pos, 0, 0.5f);
-    if (2.0f < ground) {
-        /* KEPT: back from the place to the start of the hero; with pos[2] the code is different. */
+    if (2.0f < ground) { /* KEPT: back from the place to the start of the hero; with pos[2] the code is different. */
         pos -= 32;
         if (absolute_float(((Hero *)pos)->motion.pos.f[2] - ground) < 4.5f)
             ((Hero *)pos)->motion.pos.f[2] = ground;
@@ -42,10 +39,10 @@ void finish_cutscene(void) {
     hero = &g_hero;
     hero->hide_hero = 0;
     update_hero_item_moby_flags();
-    if (cutscene_state_c.moves_hero) {
-        floor = probe_ground_height(&cutscene_state_c.hero_pos, 0, 0.5f);
-        if (2.0f < floor && absolute_float(cutscene_state_c.hero_pos.f[2] - floor) < 2.0f)
-            cutscene_state_c.hero_pos.f[2] = floor;
+    if (cutscene_state.moves_hero) {
+        floor = probe_ground_height(&cutscene_state.hero_pos, 0, 0.5f);
+        if (2.0f < floor && absolute_float(cutscene_state.hero_pos.f[2] - floor) < 2.0f)
+            cutscene_state.hero_pos.f[2] = floor;
         place_hero(cutscene_hero_pos, cutscene_hero_pos + 16, HERO_STATE_IDLE, 1);
     }
     if (active_scene_trigger.moby)
@@ -56,10 +53,10 @@ void finish_cutscene(void) {
     }
     if (active_scene_trigger.moby) {
         Moby *trigger = active_scene_trigger.moby;
-        void *entry = active_scene_trigger.entry;
+        DialogState *dialog = active_scene_trigger.dialog;
         active_scene_trigger.moby = 0;
-        active_scene_trigger.entry = 0;
-        process_menu_entry(trigger, entry, 1);
+        active_scene_trigger.dialog = 0;
+        process_menu_entry(trigger, dialog, 1);
     }
     music_set_active_track_value(scale_ticks(30));
 }

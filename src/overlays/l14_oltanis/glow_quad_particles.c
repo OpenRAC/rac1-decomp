@@ -24,7 +24,7 @@ void update_level14_cutscene_effects(void) {
         return;
     }
     moby = oltanis_cutscene_state.moby;
-    if (moby != 0 && (unsigned)(oltanis_cutscene_state.phase - 0x1C) < 6) {
+    if (moby != 0 && (unsigned)(oltanis_cutscene_state.phase - 28) < 6) {
         emit_moby_particle_pairs(moby);
         AddDrawCallback(glow_quads_draw, moby);
     }

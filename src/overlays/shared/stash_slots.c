@@ -7,7 +7,7 @@
 
 extern StashBlock l00_stash_slots[];
 
-// Starts a DMA transfer of size*16 bytes at offset*16 into a slot; -3 bad slot, -1 out of range.
+/* Starts a DMA transfer of size*16 bytes at offset*16 into a slot; -3 bad slot, -1 out of range. */
 int send_dma_to_stash_slot(int arg, unsigned int slot, int off, int size) {
     int req[4];
     int lim;
@@ -32,7 +32,7 @@ int GetStashSlotSize(unsigned int slot) {
         return -3;
     return l00_stash_slots[slot].qwc;
 }
-// Returns the constant -3.
+/* Returns the constant -3. */
 int GetStashSlotSize_Tail(void) {
     return -3;
 }

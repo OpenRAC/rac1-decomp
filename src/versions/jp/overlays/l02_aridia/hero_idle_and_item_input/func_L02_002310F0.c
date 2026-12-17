@@ -240,7 +240,7 @@ void HeroL02_UpdateStateTransitions(void) {
                                 }
                             }
                             if (ok && 0.22f < g_hero.stick_magnitude) {
-                                if (g_current_level_index_m == LEVEL_HOVEN) {
+                                if (g_current_level_index == LEVEL_HOVEN) {
                                     int slot = g_hero.ground_sound_class;
                                     request_hero_voice_if_enabled(slot, 0, 0);
                                     request_hero_voice_if_enabled(slot, 1, 0);
@@ -414,7 +414,7 @@ void HeroL02_UpdateStateTransitions(void) {
                             }
                         }
                         {
-                            HeroAttack *rec = &aridia_attack_records_rec[g_hero.attack_record];
+                            HeroAttack *rec = &aridia_attack_records[g_hero.attack_record];
                             int t = (truncate_float_to_s32(g_hero.anim_frame) - rec->buffer_frame) * 2;
                             if ((float)rec->jump_frame < g_hero.anim_frame && g_hero.anim_changing == 0 &&
                                 !(g_hero.state.current == HERO_STATE_CROUCH_SWING && g_hero.magnet_mode != 0)) {
@@ -648,7 +648,7 @@ void HeroL02_UpdateStateTransitions(void) {
                         }
                         break;
                     case HERO_STATE_MAGNET_ATTACK:
-                        if (g_hero.anim_frame > (float)aridia_attack_records_rec[g_hero.attack_record].end_frame) {
+                        if (g_hero.anim_frame > (float)aridia_attack_records[g_hero.attack_record].end_frame) {
                             HeroL02_SetMoveState(HERO_STATE_IDLE, 1);
                         }
                         break;
@@ -1052,9 +1052,9 @@ void HeroL02_UpdateStateTransitions(void) {
                         }
                         break;
                     case HERO_STATE_FATAL_FALL:
-                        if ((g_current_level_index_m == LEVEL_KERWAN && 5.0f > g_hero.motion.pos.f[2]) ||
-                            (g_current_level_index_m == LEVEL_BLARG && 50.0f > g_hero.motion.pos.f[2]) ||
-                            (g_current_level_index_m == LEVEL_KALEBO3 &&
+                        if ((g_current_level_index == LEVEL_KERWAN && 5.0f > g_hero.motion.pos.f[2]) ||
+                            (g_current_level_index == LEVEL_BLARG && 50.0f > g_hero.motion.pos.f[2]) ||
+                            (g_current_level_index == LEVEL_KALEBO3 &&
                              (77.0f > g_hero.motion.pos.f[2] || (g_hero.state_timer > 20 && g_hero.wall_hit != 0 &&
                                                                  g_hero.motion.displacement.f[2] >= 0.0f))) ||
                             g_hero.state_timer > scale_ticks(120)) {

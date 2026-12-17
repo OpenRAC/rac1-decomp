@@ -23,8 +23,8 @@
 #define l17_hero_update_transitions                                        func_L17_002260F0
 #define render_level_sky                                                   func_L17_00239660
 #define set_class_mobys_flags_and_collision                                func_L17_00254B40
-#define spawn_fleet_beam_particle                                          func_L17_00270A28
-#define create_drone_flight_trail_record                                   func_L17_00270C98
+#define spawn_beam_glow_particle                                           func_L17_00270A28
+#define spawn_jet_trail_particle                                           func_L17_00270C98
 #define draw_fleet_beam_quad                                               func_L17_002AA880
 #define SpreadCraftOnPath                                                  func_L17_002CD1B0
 #define fleet_rotating_radial_effect_update                                func_L17_002D8CC8

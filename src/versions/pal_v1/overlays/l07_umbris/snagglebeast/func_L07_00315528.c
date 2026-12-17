@@ -292,9 +292,9 @@ void snagglebeast_update(unsigned char *m) {
             float rot;
             rot = ((Moby *)m)->rot.z;
             if (umbris_frame_count % 6 == 0)
-                spawn_moby_point_offset_particle((char *)m, 0, 600000.0f, 5.0f);
+                spawn_animated_glow_on_joint_particle((char *)m, 0, 600000.0f, 5.0f);
             if ((umbris_frame_count - 2) % 6 == 0)
-                spawn_moby_point_offset_particle((char *)m, 1, 600000.0f, 5.0f);
+                spawn_animated_glow_on_joint_particle((char *)m, 1, 600000.0f, 5.0f);
             if (start_snagglebeast_turn_toward_target(m, ((unsigned char *)d), (float *)(g_hero + 0x80), 9, 0))
                 break;
             MobySpringTurn_v((char *)m, ang, (float *)&d->turn_vel, g_frame_time_sq * DEG(120),
@@ -341,7 +341,7 @@ void snagglebeast_update(unsigned char *m) {
                     vc.f[2] += 0.1f;
                     FastVecAdd(&vc, &vc, &va);
                     *(int *)&vb.f[3] = 0;
-                    spawn_white_particle_with_payload(&vc, &vb);
+                    spawn_white_spark_particle(&vc, &vb);
                 }
                 camera_shake_by_distance((char *)m);
             }
@@ -371,9 +371,9 @@ void snagglebeast_update(unsigned char *m) {
                 moby_point_position(m, 2, &va);
                 configure_timed_point_light(m, ((unsigned char *)d), 2, &va, scale_ticks(30), 0x800060FF, 0, 10.0f);
                 if ((umbris_frame_count & 7) == 0)
-                    spawn_moby_point_offset_particle((char *)m, 2, 0.0f, 0.2f);
+                    spawn_animated_glow_on_joint_particle((char *)m, 2, 0.0f, 0.2f);
                 if (((umbris_frame_count - 4) & 7) == 0)
-                    spawn_moby_point_offset_particle((char *)m, 3, 0.0f, 0.2f);
+                    spawn_animated_glow_on_joint_particle((char *)m, 3, 0.0f, 0.2f);
             }
             if (((Moby *)m)->seq == 5) {
                 qcopy(&va, &tgt);
@@ -680,7 +680,7 @@ void snagglebeast_update(unsigned char *m) {
                 moby_point_position(m, 10, &va);
                 va.f[2] = 34.6f;
                 if (random_integer_below(26) == 0)
-                    spawn_moving_resizing_height_snapped_alpha_fade_particle(&va, 0, 0x40103080, 1.6f, 14700.0f);
+                    spawn_ripple_particle(&va, 0, 0x40103080, 1.6f, 14700.0f);
             }
             if (((Moby *)m)->command == 8) {
                 float z = d->unk_108;
@@ -709,7 +709,7 @@ void snagglebeast_update(unsigned char *m) {
                 moby_point_position(m, 10, &va);
                 va.f[2] = 34.6f;
                 if (random_integer_below(26) == 0)
-                    spawn_moving_resizing_height_snapped_alpha_fade_particle(&va, 0, 0x40103080, 1.6f, 14700.0f);
+                    spawn_ripple_particle(&va, 0, 0x40103080, 1.6f, 14700.0f);
             }
             if (moby_anim_passes_frame(m, 168.0f)) {
                 moby_point_position(m, 5, &va);
@@ -1020,8 +1020,8 @@ void snagglebeast_update(unsigned char *m) {
                     }
                     if (fast_dec_timer(&d->phase_timer)) {
                         d->phase_timer = scale_ticks(10);
-                        spawn_moby_point_offset_particle((char *)m, 0, 800000.0f, 5.0f);
-                        spawn_moby_point_offset_particle((char *)m, 1, 800000.0f, 5.0f);
+                        spawn_animated_glow_on_joint_particle((char *)m, 0, 800000.0f, 5.0f);
+                        spawn_animated_glow_on_joint_particle((char *)m, 1, 800000.0f, 5.0f);
                     }
                     if (get_moby_anim_frame(m) >= 31.5f) {
                         d->rope_len = 0.0f;

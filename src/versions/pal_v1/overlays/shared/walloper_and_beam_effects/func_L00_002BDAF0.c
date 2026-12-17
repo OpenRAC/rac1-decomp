@@ -43,8 +43,8 @@ void morphoray_update(Moby *m) {
             HeroEnterMoveState(HERO_STATE_LOOK_RELEASE_WAIT, 1);
         }
         *(VecQuad *)&way = 0;
-        if (g_hero.state.current == HERO_STATE_LOOK_RELEASE_WAIT && (g_hero.moby->flags & MOBY_HIDDEN)) {
-            /* they look through the eyes of the hero */
+        if (g_hero.state.current == HERO_STATE_LOOK_RELEASE_WAIT &&
+            (g_hero.moby->flags & MOBY_HIDDEN)) { /* they look through the eyes of the hero */
             copy_matrix3x4(v, &gCameraLvl);
             matrix_from_basis_rows(view, v);
             way.z = 1.0f;
@@ -81,8 +81,8 @@ void morphoray_update(Moby *m) {
                         vars->health_left = 0.0f;
                     }
                     vars->meter =
-                        show_hud_element_v(HUD_SLOT_AIR, HUD_ICON_MORPHORAY_METER, init_hud_bubbles, update_hud_bubbles,
-                                           draw_morphoray_hud_meter, &morphoray_meter, METER_FULL);
+                        show_hud_element(HUD_SLOT_AIR, HUD_ICON_MORPHORAY_METER, init_hud_bubbles, update_hud_bubbles,
+                                         draw_morphoray_hud_meter, &morphoray_meter, METER_FULL);
                 }
             }
             {
@@ -120,7 +120,7 @@ void morphoray_update(Moby *m) {
             level_point_lights[morphoray_light_slot].pos.w = 7.5f;
         }
         if (voice_is_playing(m, morphoray_beam_voice) == 0) {
-            morphoray_beam_voice = Moby_PlaySound_v(0, 4, m);
+            morphoray_beam_voice = Moby_PlaySound(0, 4, m);
         }
     } else {
         vars->target = 0;

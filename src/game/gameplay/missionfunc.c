@@ -7,6 +7,9 @@
 #include "game/render/draw.h"
 #include "game/ui/menu.h"
 #include "structs/map.h"
+#include "structs/font_window.h"
+#include "enums/item_id.h"
+#include "enums/level.h"
 
 /*
  * missionfunc.cpp in the original source; text 0x20C7A0-0x20D348.
@@ -16,174 +19,200 @@
 
 extern MapState level_map_selection;
 
+/* A mission of a level. The list of a level ends with an id of 0. */
+typedef struct Mission {
+    s16 id; /* 0x00 its text */
+    s16 known_if; /* 0x02 MISSION_IF_..., and what it looks at */
+    s32 known_arg; /* 0x04 */
+    s16 done_if; /* 0x08 the same */
+    s32 done_arg; /* 0x0C */
+    u16 flags; /* 0x10 MISSION_... */
+    s16 first_map_point; /* 0x12 (assumed) */
+    s16 texts[4]; /* 0x14 what to do, for each step */
+    s32 (*get_step)(s32); /* 0x1C may be NULL */
+    s32 step_arg; /* 0x20 */
+    s16 status; /* 0x24 MISSION_... */
+    s16 step; /* 0x26 index of texts */
+} Mission;
+
+/* Mission.flags */
+#define MISSION_HIDE_WHEN_DONE 1
+#define MISSION_HIDDEN 2
+#define MISSION_NEEDS_VISIT 4 /* unknown until the hero was in the level */
+
+/* Mission.status */
+enum MissionStatus { MISSION_UNKNOWN = 0, MISSION_OPEN = 1, MISSION_DONE = 2 };
+
+/* What a mission looks at. */
+enum MissionCondition {
+    MISSION_IF_ALWAYS = 0,
+    MISSION_IF_LEVEL_OPEN = 1,
+    MISSION_IF_HAS_ITEM = 2,
+    MISSION_IF_GOT_ITEM = 3, /* items_acquired */
+    MISSION_IF_POINT_CHANGED = 4, /* a row of level_object_states */
+    MISSION_IF_POINT_DONE = 5,
+    MISSION_IF_SPECIAL_ITEM = 6,
+    MISSION_IF_FUNCTION = 7,
+    MISSION_IF_GOLD_BOLT = 8, /* level << 16 | its number */
+    MISSION_IF_NEVER = 9
+};
+
+/* mission_list_state: the missions of the level on the map screen. */
+typedef struct MissionList {
+    u8 pad00[12];
+    s32 open_count; /* 0x0C */
+    Mission *missions; /* 0x10 */
+} MissionList;
+
 extern int check_mission_condition(short type, int arg);
-extern char *mission_lists_by_level[];
+extern Mission *mission_lists_by_level[];
 extern unsigned char level_visit_state[];
 extern char mission_list_state[];
 
-/* Per-frame objective update over the 0x28-byte node list of the current
-   pad slot (mission_lists_by_level[level_map_selection.level], kept at mission_list_state+0x10):
-   status +0x24 = 0 when a gated node (+0x10 & 4) has its level_visit_state byte
-   clear or its first condition (check_mission_condition) fails, else 2 or 1 by the
-   second condition; then each +0x1C callback's result goes to +0x26; then
-   the count of status-1 nodes without +0x10 & 2 goes to mission_list_state+0xC.
-   Returns whether that count is 0. The head is stored and then read back
-   (CSE forwards it, leaving retail's copy into $s0 after the null test),
-   and each block reads mission_list_state through its own `char *` local. */
+/* Looks at all missions of the level on the map screen: which are known, which are done, and which step they are at.
+   Returns 1 when none is open. KEPT: `list` is a variable of each block. */
 int update_mission_list(void) {
-    char *node;
+    Mission *mission;
 
     {
-        char *p = mission_list_state;
-        *(char **)(p + 0x10) = mission_lists_by_level[level_map_selection.level];
-        if (*(char **)(p + 0x10) == 0) {
+        MissionList *list = (MissionList *)mission_list_state;
+        list->missions = mission_lists_by_level[level_map_selection.level];
+        if (list->missions == 0) {
             return 0;
         }
-        node = *(char **)(p + 0x10);
+        mission = list->missions;
     }
-    while (*(short *)node != 0) {
-        if ((*(unsigned short *)(node + 0x10) & 4) && level_visit_state[level_map_selection.level] == 0) {
-            *(short *)(node + 0x24) = 0;
-        } else if (!check_mission_condition(*(short *)(node + 2), *(int *)(node + 4))) {
-            *(short *)(node + 0x24) = 0;
-        } else if (!check_mission_condition(*(short *)(node + 8), *(int *)(node + 0xC))) {
-            *(short *)(node + 0x24) = 1;
+    while (mission->id != 0) {
+        if ((mission->flags & MISSION_NEEDS_VISIT) && level_visit_state[level_map_selection.level] == 0) {
+            mission->status = MISSION_UNKNOWN;
+        } else if (!check_mission_condition(mission->known_if, mission->known_arg)) {
+            mission->status = MISSION_UNKNOWN;
+        } else if (!check_mission_condition(mission->done_if, mission->done_arg)) {
+            mission->status = MISSION_OPEN;
         } else {
-            *(short *)(node + 0x24) = 2;
+            mission->status = MISSION_DONE;
         }
-        node += 40;
+        mission++;
     }
     {
-        char *p = mission_list_state;
-        for (node = *(char **)(p + 0x10); *(short *)node != 0; node += 40) {
-            if (*(int (**)(int))(node + 0x1C) != 0) {
-                *(short *)(node + 0x26) = (*(int (**)(int))(node + 0x1C))(*(int *)(node + 0x20));
+        MissionList *list = (MissionList *)mission_list_state;
+        for (mission = list->missions; mission->id != 0; mission++) {
+            if (mission->get_step != 0) {
+                mission->step = mission->get_step(mission->step_arg);
             }
         }
     }
     {
-        char *p = mission_list_state;
-        *(int *)(p + 0xC) = 0;
-        for (node = *(char **)(p + 0x10); *(short *)node != 0; node += 40) {
-            if (*(short *)(node + 0x24) == 1 && !(*(unsigned short *)(node + 0x10) & 2)) {
-                *(int *)(p + 0xC) += 1;
+        MissionList *list = (MissionList *)mission_list_state;
+        list->open_count = 0;
+        for (mission = list->missions; mission->id != 0; mission++) {
+            if (mission->status == MISSION_OPEN && !(mission->flags & MISSION_HIDDEN)) {
+                list->open_count += 1;
             }
         }
     }
     {
-        char *p = mission_list_state;
-        return *(int *)(p + 0xC) == 0;
+        MissionList *list = (MissionList *)mission_list_state;
+        return list->open_count == 0;
     }
 }
 
 extern unsigned char level_available[];
 extern unsigned char item_available_b[] __asm__("D_0013D5C8");
 extern unsigned char items_acquired[];
-typedef struct {
-    int a, b, c, d;
-} Rec16_C940;
-extern Rec16_C940 race_gates_r[] __asm__("D_0013D6B8");
+extern MapPoint map_points_by_name[] __asm__("D_0013D6B8"); /* KEPT: level_object_states is an int here too */
 extern unsigned char gSpecialItems[];
 extern unsigned char gold_bolts_collected[][4];
 
-/* A 10-case switch; the explicit `case 9: break;` keeps retail's table. */
+/* Whether something is true (MissionCondition). */
 int check_mission_condition(short type, int arg) {
     switch (type) {
-        case 0:
+        case MISSION_IF_ALWAYS:
             return 1;
-        case 1:
+        case MISSION_IF_LEVEL_OPEN:
             return level_available[arg] != 0;
-        case 2:
+        case MISSION_IF_HAS_ITEM:
             return item_available_b[arg] != 0;
-        case 3:
+        case MISSION_IF_GOT_ITEM:
             return items_acquired[arg] != 0;
-        case 4:
-            if (arg < 121)
-                return race_gates_r[arg].d != 0;
+        case MISSION_IF_POINT_CHANGED:
+            if (arg < MAP_POINTS)
+                return map_points_by_name[arg].state != 0;
             break;
-        case 5:
-            if (arg < 121)
-                return race_gates_r[arg].d >= 2;
+        case MISSION_IF_POINT_DONE:
+            if (arg < MAP_POINTS)
+                return map_points_by_name[arg].state >= 2;
             break;
-        case 6:
+        case MISSION_IF_SPECIAL_ITEM:
             return gSpecialItems[arg] != 0;
-        case 7:
+        case MISSION_IF_FUNCTION:
             return ((int (*)(void))arg)() != 0;
-        case 8:
+        case MISSION_IF_GOLD_BOLT:
             return gold_bolts_collected[arg >> 16][arg & 0xFFFF] != 0;
-        case 9:
+        case MISSION_IF_NEVER:
             break;
     }
     return 0;
 }
 
-typedef struct {
-    short id;             /* 0x00 */
-    char _pad02[14];
-    unsigned short flags; /* 0x10 */
-    short base;           /* 0x12 */
-    short ids[8];         /* 0x14 */
-    short status;         /* 0x24 */
-    short sel;            /* 0x26 */
-} MissionNode;
-extern MissionNode *current_mission_nodes;
+extern Mission *current_mission_nodes;
 
-/* Lists the current objectives (the 0x28-byte node list at current_mission_nodes,
-   ended by id 0): each node not hidden (flags & 2), with a status, and
-   not an optional (flags & 1) one already done (status 2) goes to
-   out[count] as its id (with arg3: 0x5243 when done, else ids[sel]),
-   sets bit count of *mask when done and puts base + sel in *nums++.
-   Bit 31 of *mask says every visible node is done. Returns the count.
-   out is indexed by count: loop strength reduction then gives retail's
-   pointer and its copy for the second store. */
-int collect_mission_ids(int *out, int *mask, int *nums, int arg3) {
-    MissionNode *p = current_mission_nodes;
+#define ALL_MISSIONS_DONE 0x80000000 /* in the mask of collect_mission_ids */
+
+/* Lists the missions to show: their texts go to `texts`, or with `want_steps` what to do now. done_mask has a bit for
+   each that is done, and ALL_MISSIONS_DONE. map_points gets the point of the map for each. Returns how many there
+   are. KEPT: texts is indexed with count. */
+int collect_mission_ids(int *texts, int *done_mask, int *map_points, int want_steps) {
+    Mission *mission = current_mission_nodes;
     int count = 0;
-    int all = 1;
+    int all_done = 1;
 
-    *out = 0;
-    if (mask != 0) {
-        *mask = 0;
+    *texts = 0;
+    if (done_mask != 0) {
+        *done_mask = 0;
     }
-    if (nums != 0) {
-        *nums = -1;
+    if (map_points != 0) {
+        *map_points = -1;
     }
-    if (p == 0) {
+    if (mission == 0) {
         return 0;
     }
-    while (p->id != 0) {
-        unsigned short f = p->flags;
-        short t = p->status;
+    while (mission->id != 0) {
+        unsigned short flags = mission->flags;
+        short status = mission->status;
 
-        if (t != 2 && !(f & 2)) {
-            all = 0;
+        if (status != MISSION_DONE && !(flags & MISSION_HIDDEN)) {
+            all_done = 0;
         }
-        if (!(f & 2) && t != 0 && !((f & 1) && t == 2)) {
-            out[count] = p->id;
-            if (arg3 != 0) {
-                out[count] = (p->status == 2) ? TEXT_MISSION_COMPLETED : p->ids[p->sel];
+        if (!(flags & MISSION_HIDDEN) && status != MISSION_UNKNOWN &&
+            !((flags & MISSION_HIDE_WHEN_DONE) && status == MISSION_DONE)) {
+            texts[count] = mission->id;
+            if (want_steps != 0) {
+                texts[count] =
+                    (mission->status == MISSION_DONE) ? TEXT_MISSION_COMPLETED : mission->texts[mission->step];
             }
-            if (mask != 0 && p->status == 2) {
-                *mask |= 1 << count;
+            if (done_mask != 0 && mission->status == MISSION_DONE) {
+                *done_mask |= 1 << count;
             }
-            if (nums != 0) {
-                *nums++ = p->base + p->sel;
+            if (map_points != 0) {
+                *map_points++ = mission->first_map_point + mission->step;
             }
             count++;
         }
-        p++;
+        mission++;
     }
-    if (mask != 0 && all != 0) {
-        *mask |= 0x80000000;
+    if (done_mask != 0 && all_done != 0) {
+        *done_mask |= ALL_MISSIONS_DONE;
     }
     return count;
 }
+
 __asm__(".section .text\n\tnop\n");
 
 extern int race_gates_24_status NOT_SDA;
 extern unsigned char menu_item_enabled_12 NOT_SDA;
 
-/* Predicate: true when race_gates_24_status and the flag byte menu_item_enabled_12 are both set. */
+/* Whether point 24 was reached and the hero has special item 24. */
 int MissionCond_Obj18AndSpecial18(void) {
     if (race_gates_24_status != 0 && menu_item_enabled_12 != 0)
         return 1;
@@ -192,9 +221,9 @@ int MissionCond_Obj18AndSpecial18(void) {
 
 extern int race_gates_47_flag NOT_SDA;
 
-/* Predicate: true when race_gates_47_flag and special items 0x20 and 0x21 are all set. */
+/* Whether point 47 was reached and the hero has special items 32 and 33. */
 int MissionCond_Obj2FAndSpecials(void) {
-    if (race_gates_47_flag != 0 && gSpecialItems[0x20] != 0 && gSpecialItems[0x21] != 0)
+    if (race_gates_47_flag != 0 && gSpecialItems[32] != 0 && gSpecialItems[33] != 0)
         return 1;
     return 0;
 }
@@ -202,10 +231,10 @@ int MissionCond_Obj2FAndSpecials(void) {
 extern unsigned char gHaveHeliPack NOT_SDA;
 extern int level_object_states NOT_SDA;
 
-/* Predicate: true when both mission words at level_object_states are non-zero. */
+/* Whether points 63 and 64 were reached. */
 int MissionCond_Obj3FAnd40(void) {
-    char *base = (char *)&level_object_states;
-    if (*(int *)(base + 0x40C) != 0 && *(int *)(base + 0x3FC) != 0)
+    MapPoint *points = (MapPoint *)&level_object_states;
+    if (points[64].state != 0 && points[63].state != 0)
         return 1;
     return 0;
 }
@@ -213,7 +242,7 @@ int MissionCond_Obj3FAnd40(void) {
 extern int race_gates_66_status NOT_SDA;
 extern unsigned char menu_item_enabled_73 NOT_SDA;
 
-/* Predicate: true when race_gates_66_status and the flag byte menu_item_enabled_73 are both set. */
+/* Whether point 66 was reached and the hero has special item 85. */
 int MissionCond_Obj42AndSpecial55(void) {
     if (race_gates_66_status != 0 && menu_item_enabled_73 != 0)
         return 1;
@@ -223,7 +252,7 @@ int MissionCond_Obj42AndSpecial55(void) {
 extern int race_gates_70_status NOT_SDA;
 extern unsigned char menu_item_enabled_85 NOT_SDA;
 
-/* Predicate: true when race_gates_70_status and the flag byte menu_item_enabled_85 are both set. */
+/* Whether point 70 was reached and the hero has special item 97. */
 int MissionCond_Obj46AndSpecial61(void) {
     if (race_gates_70_status != 0 && menu_item_enabled_85 != 0)
         return 1;
@@ -233,7 +262,7 @@ int MissionCond_Obj46AndSpecial61(void) {
 extern int race_gates_87_status NOT_SDA;
 extern unsigned char race_gates_base NOT_SDA;
 
-/* Predicate: true when race_gates_87_status and the flag byte race_gates_base are both set. */
+/* Whether point 87 was reached and the hero has item 61. */
 int MissionCond_Obj57AndItem3D(void) {
     if (race_gates_87_status != 0 && race_gates_base != 0)
         return 1;
@@ -242,27 +271,26 @@ int MissionCond_Obj57AndItem3D(void) {
 
 extern int item_available NOT_SDA;
 
-/* Predicate: true when two entries of the item_available table are both set. */
+/* Whether the hero has the Hologuise and the Map-O-Matic. */
 int MissionCond_Items1FAnd21(void) {
-    unsigned char *base = (unsigned char *)&item_available;
-    if (base[0x21] != 0 && base[0x1F] != 0)
+    unsigned char *items = (unsigned char *)&item_available;
+    if (items[ITEM_MAP_O_MATIC] != 0 && items[ITEM_HOLOGUISE] != 0)
         return 1;
     return 0;
 }
 
-/* Returns whether entry arg0 of the item_available table is set. */
-int is_item_available(int arg0) {
-    unsigned char *base = (unsigned char *)&item_available;
-    return base[arg0] != 0;
+/* Whether the hero has an item. */
+int is_item_available(int item) {
+    unsigned char *items = (unsigned char *)&item_available;
+    return items[item] != 0;
 }
 
-/* Two flat `&&` returns over race_gates_r[20/24/22].d; retail's reuse of
-   the %hi register comes out by itself. */
+/* The step of a mission with points 20, 24 and 22, and the Heli-Pack between the last two. */
 int get_map_point_mission_status(void) {
-    if (race_gates_r[20].d != 0 && race_gates_r[24].d == 0) {
+    if (map_points_by_name[20].state != 0 && map_points_by_name[24].state == 0) {
         return 1;
     }
-    if (race_gates_r[24].d != 0 && gHaveHeliPack != 0 && race_gates_r[22].d == 0) {
+    if (map_points_by_name[24].state != 0 && gHaveHeliPack != 0 && map_points_by_name[22].state == 0) {
         return 2;
     }
     return 0;
@@ -270,7 +298,7 @@ int get_map_point_mission_status(void) {
 
 extern unsigned char menu_item_enabled_20 NOT_SDA;
 
-/* Returns 0 when race_gates_47_flag is clear, else 2 or 1 depending on menu_item_enabled_20. */
+/* The step of a mission: 0 before point 47, then 1, and 2 with special item 32. */
 int MissionCond_Obj2FVariant(void) {
     if (race_gates_47_flag != 0) {
         return menu_item_enabled_20 ? 2 : 1;
@@ -280,7 +308,7 @@ int MissionCond_Obj2FVariant(void) {
 
 extern unsigned char gemlik_available NOT_SDA;
 
-/* Predicate: true when both menu_item_enabled_85 and gemlik_available are set. */
+/* Whether the hero has special item 97 and can go to Gemlik. */
 int MissionCond_Special61AndFlag0D(void) {
     if (menu_item_enabled_85 != 0 && gemlik_available != 0)
         return 1;
@@ -289,7 +317,7 @@ int MissionCond_Special61AndFlag0D(void) {
 
 extern unsigned char gHaveMorphORay NOT_SDA;
 
-/* Returns 2 when the Morph-o-Ray is owned, else whether race_gates_87_status is set. */
+/* The step of the mission for the Morph-o-Ray: 2 with it, else 1 once point 87 was reached. */
 int get_morph_o_ray_status(void) {
     if (gHaveMorphORay != 0)
         return 2;
@@ -298,99 +326,71 @@ int get_morph_o_ray_status(void) {
 
 extern unsigned char gHaveHologuise NOT_SDA;
 
-/* Returns whether the Hologuise is owned. */
+/* Whether the hero has the Hologuise. */
 int has_hologuise(void) {
     return gHaveHologuise != 0;
 }
 
-/* Returns 2 or the state of another entry of the item_available table, depending on the first. */
+/* The step of the mission for the Hologuise: 2 with it, else 1 with the Map-O-Matic. */
 int Mission_GetHologuiseOrMapStatus(void) {
-    unsigned char *base = (unsigned char *)&item_available;
-    if (base[0x1F] != 0)
+    unsigned char *items = (unsigned char *)&item_available;
+    if (items[ITEM_HOLOGUISE] != 0)
         return 2;
-    return base[0x21] != 0;
+    return items[ITEM_MAP_O_MATIC] != 0;
 }
 
-typedef struct {
-    u8 pad0[36];
-    s16 active;
-    u8 pad26[2];
-} MapIconLink;
-
-typedef struct {
-    f32 x;
-    f32 y;
-    f32 z;
-    s32 flag;
-} MapPoint;
-
-typedef struct {
+/* Moby, as far as the icons need it. */
+typedef struct MapMoby {
     u8 pad0[16];
     f32 x;
     f32 y;
     u8 pad18[48];
-    f32 z;
-} MapWorldObject;
+    f32 angle; /* 0x48 */
+} MapMoby;
 
-struct TextRegion {
-    s16 top;
-    s16 bottom;
-    s16 left;
-    s16 right;
-    s16 anchor_x;
-    s16 anchor_y;
-    s16 measured_width;
-    s16 rendered_height;
-    s16 line_advance;
-    u16 flags;
-    s16 subpixel_x_sixteenths;
-    s16 subpixel_y_sixteenths;
-};
-/* One entry of a level's map icon list; the list ends at the first entry with flags bit 4. */
-/* Map screen state at level_map_selection, as far as this function reads it. */
 extern struct Hero g_hero;
 extern s32 g_current_level_index MACRO_ADDR;
-extern u8 level_visit_state_r[] __asm__("D_0013DE60");
 extern MapIcon *map_icon_lists[];
-extern s32 D_001A02F4_0CDE0[] __asm__("D_001A02F4");
+extern s32 map_pan_x[] __asm__("D_001A02F4"); /* level_map_selection.pan_x */
 extern s32 map_use_alt_level_layout MACRO_ADDR;
-extern MapWorldObject *menu_action_messages[];
-extern MapPoint race_gates_r2[] __asm__("D_0013D6B8");
+extern MapMoby *menu_action_messages[];
 extern s32 map_icon_flags_table[];
-extern struct {
-    u8 pad0[16];
-    MapIconLink *links;
-} D_001A2F90_0CDE0 __asm__("D_001A2F90");
+extern MissionList mission_list __asm__("D_001A2F90");
 
-/* Map screen icon refresh: picks the level's icon list, centres the map on the hero when
-   it is the current level, places the fixed icons (-1..-9) and projects the others to map
-   coordinates, then sets each icon's active flag and sizes its label box.
+#define MAP_WHOLE 0x10000000 /* the whole map in MapState.pan_x and pan_y */
+#define MAP_WITH_ALT_LAYOUT 100 /* added to a level for world_to_map_coords */
+#define LABEL_COLOR 0x80FFA888L
+#define LABEL_BORDER 4
+
+/* Puts the icons on the map of a level. Nine icons have fixed places; the others are at a moby of this level, or at a
+   point of another one. An icon shows when its mission is open. Its label gets as narrow as it can be without one
+   more line. With center_on_hero the map moves to the hero.
+   Adapted from Lombyte's project (GPL-3.0) for PAL: src/ui/map/update_map_icons.c, update_map_icons.
    Adapted from Lombyte's project (GPL-3.0) for PAL: src/ui/map/update_map_icons.c, update_map_icons. */
-void update_map_icons(s32 level, s32 flag) {
-    char label_text[128];
+void update_map_icons(s32 level, s32 center_on_hero) {
+    char text[128];
     f32 map_x;
     f32 map_y;
     MapIcon *icon;
-    s32 icon_index;
+    s32 i;
 
-    if (level < 19 && level_visit_state_r[level] != 0) {
+    if (level < LEVEL_COUNT && level_visit_state[level] != 0) {
         level_map_selection.icons = map_icon_lists[level];
     } else {
         level_map_selection.icons = 0;
     }
 
-    if (g_hero.motion.pos.f[2] != 0.0f && level == g_current_level_index && flag) {
-        world_to_map_coords(&map_x, &map_y, map_use_alt_level_layout ? level + 100 : level, g_hero.motion.pos.f[0],
-                            g_hero.motion.pos.f[1]);
+    if (g_hero.motion.pos.f[2] != 0.0f && level == g_current_level_index && center_on_hero) {
+        world_to_map_coords(&map_x, &map_y, map_use_alt_level_layout ? level + MAP_WITH_ALT_LAYOUT : level,
+                            g_hero.motion.pos.f[0], g_hero.motion.pos.f[1]);
         level_map_selection.pan_x[level] = (s32)(map_x * 4096.0f) << 16;
         level_map_selection.pan_y[level] = (s32)(map_y * 4096.0f) << 16;
     } else {
-        /* D_001A02F4_0CDE0 is &level_map_selection.posx: a null-guarded reset that can
-           never run, but retail still emits it with p folded to 0. */
-        s32 *p = D_001A02F4_0CDE0;
+        /* BUG: this never runs, as the address is not 0. It was to put the map in the middle. */
+        s32 *p = map_pan_x;
         if (p == 0) {
-            p[level] = 0x8000000;
-            p[level + 20] = 0x8000000;
+            p[level] = MAP_WHOLE / 2;
+            p[level + 20] = MAP_WHOLE / 2;
         }
     }
 
@@ -399,9 +399,9 @@ void update_map_icons(s32 level, s32 flag) {
     }
 
     if (!(level_map_selection.icons->flags & MAP_ICON_END)) {
-        icon_index = 0;
+        i = 0;
         do {
-            icon = &level_map_selection.icons[icon_index];
+            icon = &level_map_selection.icons[i];
             if (icon->id == -1) {
                 icon->x = 0.234375f;
                 icon->y = 0.30078125f;
@@ -431,51 +431,53 @@ void update_map_icons(s32 level, s32 flag) {
                     if (menu_action_messages[icon->id] != 0) {
                         world_to_map_coords(&icon->x, &icon->y, level, menu_action_messages[icon->id]->x,
                                             menu_action_messages[icon->id]->y);
-                        level_map_selection.icons[icon_index].angle = menu_action_messages[icon->id]->z;
+                        level_map_selection.icons[i].angle = menu_action_messages[icon->id]->angle;
                     }
                 } else {
-                    world_to_map_coords(&icon->x, &icon->y, level, race_gates_r2[icon->id].x,
-                                        race_gates_r2[icon->id].y);
-                    level_map_selection.icons[icon_index].angle = race_gates_r2[icon->id].z;
+                    world_to_map_coords(&icon->x, &icon->y, level, map_points_by_name[icon->id].x,
+                                        map_points_by_name[icon->id].y);
+                    level_map_selection.icons[i].angle = map_points_by_name[icon->id].angle;
                 }
             }
-            icon_index++;
-        } while (!(level_map_selection.icons[icon_index].flags & MAP_ICON_END));
+            i++;
+        } while (!(level_map_selection.icons[i].flags & MAP_ICON_END));
     }
 
-    for (icon_index = 0; !(level_map_selection.icons[icon_index].flags & MAP_ICON_END); icon_index++) {
-        icon = &level_map_selection.icons[icon_index];
+    for (i = 0; !(level_map_selection.icons[i].flags & MAP_ICON_END); i++) {
+        icon = &level_map_selection.icons[i];
         icon->flags &= ~MAP_ICON_LABEL;
         icon->active = 0;
         if (icon->link == -1) {
             icon->active = 1;
         } else {
-            icon->active = D_001A2F90_0CDE0.links[icon->link].active == 1;
+            icon->active = mission_list.missions[icon->link].status == MISSION_OPEN;
         }
         if ((icon->flags & MAP_ICON_SHAPE_C) && (map_icon_flags_table[icon->id * 4] ^ 1) & 1) {
             icon->active = 0;
         }
-        if (level_map_selection.icons[icon_index].label_text_id != 0) {
-            s32 label_height_changed = 0;
-            s16 previous_label_height;
+        if (level_map_selection.icons[i].label_text_id != 0) {
+            s32 is_too_narrow = 0;
+            s16 height;
 
-            level_map_selection.icons[icon_index].flags |= MAP_ICON_LABEL;
-            FormatMenuItemText(icon_index, label_text);
+            level_map_selection.icons[i].flags |= MAP_ICON_LABEL;
+            FormatMenuItemText(i, text);
             {
-                struct TextRegion text_window = {0, icon->label_height, 0, icon->label_width, 4, 4, 0, 0, 15, 4};
-                font_print_window_small(&text_window, 0x80FFA888L, label_text, -1);
-                icon->label_height = text_window.rendered_height + 8;
-                previous_label_height = text_window.rendered_height;
+                FontWindow window = {0,  icon->label_height, 0, icon->label_width, LABEL_BORDER, LABEL_BORDER, 0, 0,
+                                     15, FONT_WINDOW_MEASURE};
+                font_print_window_small(&window, LABEL_COLOR, text, -1);
+                icon->label_height = window.text_height + 2 * LABEL_BORDER;
+                height = window.text_height;
                 do {
-                    text_window.right -= 4;
-                    font_print_window_small(&text_window, 0x80FFA888L, label_text, -1);
-                    if (text_window.rendered_height != previous_label_height) {
-                        label_height_changed = 1;
+                    window.right -= LABEL_BORDER;
+                    font_print_window_small(&window, LABEL_COLOR, text, -1);
+                    if (window.text_height != height) {
+                        is_too_narrow = 1;
                     }
-                } while (!label_height_changed);
-                icon->label_width = text_window.right + 4;
+                } while (!is_too_narrow);
+                icon->label_width = window.right + LABEL_BORDER;
             }
         }
     }
 }
+
 __asm__(".section .text\n\tnop\n\tnop\n");

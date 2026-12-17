@@ -15,12 +15,11 @@ extern char *quartu_camera_moby;
 
 /* The check of the camera that looks at a target. It never becomes current (-1): it turns the follow camera instead,
    while that is the current one and the hero is in a vehicle of kind 2. */
-int dispatch_moby_follow_camera_update(char *moby) {
-    CameraDef *entry = (CameraDef *)moby_slot_entry_table + ((Camera *)moby)->def_index;
-    char *other = quartu_camera_moby;
+int dispatch_moby_follow_camera_update(Camera *moby) {
+    CameraDef *entry = (CameraDef *)moby_slot_entry_table + moby->def_index;
+    Camera *other = quartu_camera_moby;
     LookCameraInfo *sub = (LookCameraInfo *)entry->info;
-    if (((Camera *)other)->id == CAMERA_ID_BEHIND_HERO && sub->frames >= 0 &&
-        g_hero.vehicle_mode == HERO_AS_GIANT_CLANK) {
+    if (other->id == CAMERA_ID_BEHIND_HERO && sub->frames >= 0 && g_hero.vehicle_mode == HERO_AS_GIANT_CLANK) {
         update_moby_follow_camera(moby);
     }
     return -1;

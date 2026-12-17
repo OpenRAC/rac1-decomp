@@ -15,18 +15,18 @@ void TutorialHintTriggerUpdate(Moby *moby) {
                 (((unsigned int)((Hero *)VIA_BASE(g_hero))->state.control_mode) < 2 ||
                  ((unsigned int)((Hero *)VIA_BASE(g_hero))->state.control_mode) == 9)) {
                 unsigned char *g = VIA_BASE(gSpecialItems);
-                g[0x1A] = 1;
+                g[26] = 1;
             }
 
             {
                 unsigned char *g = VIA_BASE(gSpecialItems);
-                if (g[0x1A] == 0) {
+                if (g[26] == 0) {
                     if (is_point_in_cuboid(VIA_BASE(hero_pos), data->f0) != 0 &&
                         (((unsigned int)((Hero *)VIA_BASE(g_hero))->state.control_mode) < 2 ||
                          ((unsigned int)((Hero *)VIA_BASE(g_hero))->state.control_mode) == 9) &&
                         l03_help_message_playback_state[0] == 0 && l03_help_message_playback_state[9] == -1) {
-                        Help_2E08E8 *b = help_records_r;
-                        if (!(b[0x14].mask & 0x80000000)) {
+                        Help_2E08E8 *b = help_records;
+                        if (!(b[20].mask & 0x80000000)) {
                             help_request(HELP_GLIDE, 20);
                         }
                     }
@@ -34,8 +34,8 @@ void TutorialHintTriggerUpdate(Moby *moby) {
                         (((unsigned int)((Hero *)VIA_BASE(g_hero))->state.control_mode) < 2 ||
                          ((unsigned int)((Hero *)VIA_BASE(g_hero))->state.control_mode) == 9) &&
                         l03_help_message_playback_state[0] == 0 && l03_help_message_playback_state[9] == -1) {
-                        Help_2E08E8 *b = help_records_r;
-                        if (!(b[0x15].mask & 0x80000000)) {
+                        Help_2E08E8 *b = help_records;
+                        if (!(b[21].mask & 0x80000000)) {
                             help_request(HELP_BOOST_JUMP, 21);
                         }
                     }
@@ -43,16 +43,15 @@ void TutorialHintTriggerUpdate(Moby *moby) {
                         (((unsigned int)((Hero *)VIA_BASE(g_hero))->state.control_mode) < 2 ||
                          ((unsigned int)((Hero *)VIA_BASE(g_hero))->state.control_mode) == 9) &&
                         l03_help_message_playback_state[0] == 0 && l03_help_message_playback_state[9] == -1) {
-                        Help_2E08E8 *b = help_records_r;
-                        if (!(b[0x17].mask & 0x80000000)) {
+                        Help_2E08E8 *b = help_records;
+                        if (!(b[23].mask & 0x80000000)) {
                             help_request(HELP_STRETCH_JUMP, 23);
                         }
                     }
                 }
             }
-
             if (is_point_in_cuboid(VIA_BASE(hero_pos), data->f30) != 0) {
-                Help_2E08E8 *h = usage_stats_r;
+                Help_2E08E8 *h = usage_stats;
                 if (h[3].count == 0 && (((unsigned int)((Hero *)VIA_BASE(g_hero))->state.control_mode) < 2 ||
                                         ((unsigned int)((Hero *)VIA_BASE(g_hero))->state.control_mode) == 9)) {
                     int n;
@@ -64,8 +63,7 @@ void TutorialHintTriggerUpdate(Moby *moby) {
                     h[3].mask = h[3].mask | (1 << g_current_level_index) | 0x80000000;
                 }
             }
-
-            if (is_point_in_cuboid(VIA_BASE(hero_pos), data->f24) != 0 && usage_stats_r[3].count == 0 &&
+            if (is_point_in_cuboid(VIA_BASE(hero_pos), data->f24) != 0 && usage_stats[3].count == 0 &&
                 ((unsigned int)((Hero *)VIA_BASE(g_hero))->state.control_mode) >= 2 &&
                 ((unsigned int)((Hero *)VIA_BASE(g_hero))->state.control_mode) != 9 && data->f58 == 0) {
                 data->f50++;
@@ -76,25 +74,23 @@ void TutorialHintTriggerUpdate(Moby *moby) {
                     data->f58 = 0;
                 }
             }
-
-            if (is_point_in_cuboid(VIA_BASE(hero_pos), data->f24) != 0 && usage_stats_r[3].count == 0 &&
+            if (is_point_in_cuboid(VIA_BASE(hero_pos), data->f24) != 0 && usage_stats[3].count == 0 &&
                 (((unsigned int)((Hero *)VIA_BASE(g_hero))->state.control_mode) < 2 ||
                  ((unsigned int)((Hero *)VIA_BASE(g_hero))->state.control_mode) == 9) &&
                 data->f50 % 6 == 0 && data->f50 != 0 && l03_help_message_playback_state[0] == 0 &&
                 l03_help_message_playback_state[9] == -1) {
-                Help_2E08E8 *b = help_records_r;
-                if (b[0x16].count == 0) {
+                Help_2E08E8 *b = help_records;
+                if (b[22].count == 0) {
                     help_request(HELP_JUMP_SLOT, 22);
                 }
             }
-
             if (is_point_in_cuboid(VIA_BASE(hero_pos), data->f28) != 0 &&
                 (((unsigned int)((Hero *)VIA_BASE(g_hero))->state.control_mode) < 2 ||
                  ((unsigned int)((Hero *)VIA_BASE(g_hero))->state.control_mode) == 9) &&
                 l03_help_message_playback_state[0] == 0 && l03_help_message_playback_state[9] == -1) {
-                Help_2E08E8 *b = help_records_r;
-                if (b[0x18].count == 0) {
-                    int t = scale_ticks(gameplay_event_frame_count) - usage_stats_r[9].time * 600;
+                Help_2E08E8 *b = help_records;
+                if (b[24].count == 0) {
+                    int t = scale_ticks(gameplay_event_frame_count) - usage_stats[9].time * 600;
                     if (scale_ticks(0x34BC0) < t) {
                         help_request(HELP_MAP_OF_PLANET, 24);
                     }
@@ -104,138 +100,130 @@ void TutorialHintTriggerUpdate(Moby *moby) {
             {
                 Node_2E08E8 *m;
                 int count = 0;
-                for (m = kerwan_moby_list_r; m != 0; m = m->next) {
+                for (m = kerwan_moby_list; m != 0; m = m->next) {
                     if (m->f24 != 0 && m->f24->f46 == 5 && vec_distance_xy(m->pos, VIA_BASE(hero_pos)) < 8.0f) {
                         count++;
                     }
                 }
-
                 if (is_point_in_cuboid(VIA_BASE(hero_pos), data->f3C) != 0 && count == 0 &&
                     (((unsigned int)((Hero *)VIA_BASE(g_hero))->state.control_mode) < 2 ||
                      ((unsigned int)((Hero *)VIA_BASE(g_hero))->state.control_mode) == 9) &&
                     ((Hero *)VIA_BASE(g_hero))->state.current != HERO_STATE_LOOK_RELEASE_WAIT &&
-                    (gHaveHeliPack + 0xD)[0] != 0 && get_ammo(ITEM_BLASTER) >= 21 &&
+                    (gHaveHeliPack + 13)[0] != 0 && get_ammo(ITEM_BLASTER) >= 21 &&
                     l03_help_message_playback_state[0] == 0 && l03_help_message_playback_state[9] == -1 &&
-                    (help_records_r)[0x4A].count == 0 && usage_stats_r[0x13].count == 0) {
+                    (help_records)[74].count == 0 && usage_stats[19].count == 0) {
                     help_request(HELP_AIM_BLASTER, 74);
                 } else if (((Hero *)VIA_BASE(g_hero))->state.current == HERO_STATE_LOOK_RELEASE_WAIT) {
-                    Help_2E08E8 *h = usage_stats_r;
-                    unsigned int c = h[0x13].count;
-                    if (c <= 0xFFFE) {
-                        h[0x13].count = c + 1;
+                    Help_2E08E8 *h = usage_stats;
+                    unsigned int c = h[19].count;
+                    if (c <= 65534) {
+                        h[19].count = c + 1;
                     }
-                    if (scale_ticks(gameplay_event_frame_count) / 600 > h[0x13].time) {
-                        h[0x13].time = scale_ticks(gameplay_event_frame_count) / 600;
+                    if (scale_ticks(gameplay_event_frame_count) / 600 > h[19].time) {
+                        h[19].time = scale_ticks(gameplay_event_frame_count) / 600;
                     }
-                    h[0x13].mask = h[0x13].mask | (1 << g_current_level_index) | 0x80000000;
+                    h[19].mask = h[19].mask | (1 << g_current_level_index) | 0x80000000;
                 }
             }
-
             if (is_point_in_cuboid(VIA_BASE(hero_pos), data->f38) != 0 &&
                 (((unsigned int)((Hero *)VIA_BASE(g_hero))->state.control_mode) < 2 ||
                  ((unsigned int)((Hero *)VIA_BASE(g_hero))->state.control_mode) == 9) &&
                 kerwan_usage_event_count < 3 && l03_help_message_playback_state[0] == 0 &&
                 l03_help_message_playback_state[9] == -1) {
-                Help_2E08E8 *b = help_records_r;
-                if (b[0x40].count == 0) {
+                Help_2E08E8 *b = help_records;
+                if (b[64].count == 0) {
                     help_request(HELP_LOOK_AROUND, 64);
                 }
             }
-
             if (is_point_in_cuboid(VIA_BASE(hero_pos), data->f38) != 0 &&
                 (((unsigned int)((Hero *)VIA_BASE(g_hero))->state.control_mode) < 2 ||
                  ((unsigned int)((Hero *)VIA_BASE(g_hero))->state.control_mode) == 9) &&
                 ((Hero *)VIA_BASE(g_hero))->state.current == HERO_STATE_LOOK && kerwan_usage_event_timer == -1 &&
                 l03_help_message_playback_state[0] == 0 && l03_help_message_playback_state[9] == -1) {
-                Help_2E08E8 *b = help_records_r;
-                if (b[0x40].count != 0 && b[0x41].count == 0) {
+                Help_2E08E8 *b = help_records;
+                if (b[64].count != 0 && b[65].count == 0) {
                     help_request(HELP_LOOK_AROUND_WEAPONS, 65);
                 }
             }
-
             if (is_point_in_cuboid(VIA_BASE(hero_pos), data->f40) != 0 &&
                 (((unsigned int)((Hero *)VIA_BASE(g_hero))->state.control_mode) < 2 ||
                  ((unsigned int)((Hero *)VIA_BASE(g_hero))->state.control_mode) == 9) &&
                 l03_help_message_playback_state[0] == 0 && l03_help_message_playback_state[9] == -1) {
-                Help_2E08E8 *b = help_records_r;
-                if (b[0x54].count == 0) {
+                Help_2E08E8 *b = help_records;
+                if (b[84].count == 0) {
                     help_request(HELP_MOVING_JUMP_SLOT, 84);
                 }
             }
 
-            if (kerwan_game_mode == 0 && (gHavePersuader + 0x11)[0] != 0 && l03_help_message_playback_state[0] == 0 &&
+            if (kerwan_game_mode == 0 && (gHavePersuader + 17)[0] != 0 && l03_help_message_playback_state[0] == 0 &&
                 l03_help_message_playback_state[9] == -1) {
-                Help_2E08E8 *b = help_records_r;
-                if (b[0x19].count == 0) {
+                Help_2E08E8 *b = help_records;
+                if (b[25].count == 0) {
                     help_request(HELP_GOT_SWINGSHOT, 25);
                 }
             }
-
             if (is_point_in_cuboid(VIA_BASE(hero_pos), data->f34) != 0) {
-                Help_2E08E8 *h = usage_stats_r;
-                if (h[0xF].count == 0 && (((unsigned int)((Hero *)VIA_BASE(g_hero))->state.control_mode) < 2 ||
-                                          ((unsigned int)((Hero *)VIA_BASE(g_hero))->state.control_mode) == 9)) {
+                Help_2E08E8 *h = usage_stats;
+                if (h[15].count == 0 && (((unsigned int)((Hero *)VIA_BASE(g_hero))->state.control_mode) < 2 ||
+                                         ((unsigned int)((Hero *)VIA_BASE(g_hero))->state.control_mode) == 9)) {
                     int n;
-                    h[0xF].count++;
+                    h[15].count++;
                     n = scale_ticks(gameplay_event_frame_count) / 600;
-                    if (h[0xF].time < n) {
-                        h[0xF].time = scale_ticks(gameplay_event_frame_count) / 600;
+                    if (h[15].time < n) {
+                        h[15].time = scale_ticks(gameplay_event_frame_count) / 600;
                     }
-                    h[0xF].mask = h[0xF].mask | (1 << g_current_level_index) | 0x80000000;
+                    h[15].mask = h[15].mask | (1 << g_current_level_index) | 0x80000000;
                 }
             }
 
-            if (((Hero *)VIA_BASE(g_hero))->swingshot_released != 0 && usage_stats_r[0xF].count == 0) {
+            if (((Hero *)VIA_BASE(g_hero))->swingshot_released != 0 && usage_stats[15].count == 0) {
                 ((Hero *)VIA_BASE(g_hero))->swingshot_released = 0;
                 data->f54++;
             }
-            if (usage_stats_r[0xF].count == 0 &&
+            if (usage_stats[15].count == 0 &&
                 (((unsigned int)((Hero *)VIA_BASE(g_hero))->state.control_mode) < 2 ||
                  ((unsigned int)((Hero *)VIA_BASE(g_hero))->state.control_mode) == 9) &&
                 data->f54 >= 3 && l03_help_message_playback_state[0] == 0 && l03_help_message_playback_state[9] == -1) {
-                Help_2E08E8 *b = help_records_r;
-                if (b[0x1A].count == 0) {
+                Help_2E08E8 *b = help_records;
+                if (b[26].count == 0) {
                     help_request(HELP_HOLD_SWINGSHOT, 26);
                 }
             }
 
             if (((Hero *)VIA_BASE(g_hero))->state.current == HERO_STATE_FOLLOW_PATH) {
-                Help_2E08E8 *h = usage_stats_r;
-                if (h[0x10].count == 0) {
+                Help_2E08E8 *h = usage_stats;
+                if (h[16].count == 0) {
                     int n;
-                    h[0x10].count++;
+                    h[16].count++;
                     n = scale_ticks(gameplay_event_frame_count) / 600;
-                    if (h[0x10].time < n) {
-                        h[0x10].time = scale_ticks(gameplay_event_frame_count) / 600;
+                    if (h[16].time < n) {
+                        h[16].time = scale_ticks(gameplay_event_frame_count) / 600;
                     }
-                    h[0x10].mask = h[0x10].mask | (1 << g_current_level_index) | 0x80000000;
+                    h[16].mask = h[16].mask | (1 << g_current_level_index) | 0x80000000;
                 }
             }
-
-            if (is_point_in_cuboid(VIA_BASE(hero_pos), data->f2C) != 0 && usage_stats_r[0x10].count == 0 &&
+            if (is_point_in_cuboid(VIA_BASE(hero_pos), data->f2C) != 0 && usage_stats[16].count == 0 &&
                 ((unsigned int)((Hero *)VIA_BASE(g_hero))->state.control_mode) == 6 &&
                 ((Hero *)VIA_BASE(g_hero))->items[0].item_id == ITEM_WRENCH &&
                 l03_help_message_playback_state[0] == 0 && l03_help_message_playback_state[9] == -1) {
-                Help_2E08E8 *b = help_records_r;
-                if (b[0x1B].count == 0) {
+                Help_2E08E8 *b = help_records;
+                if (b[27].count == 0) {
                     help_request(HELP_ZIPLINE, 27);
                 }
             }
-
             if (is_point_in_cuboid(VIA_BASE(hero_pos), data->f44) != 0 &&
                 (((unsigned int)((Hero *)VIA_BASE(g_hero))->state.control_mode) < 2 ||
                  ((unsigned int)((Hero *)VIA_BASE(g_hero))->state.control_mode) == 9) &&
                 l03_help_message_playback_state[0] == 0 && l03_help_message_playback_state[9] == -1) {
-                Help_2E08E8 *b = help_records_r;
-                if (b[0x79].count == 0) {
+                Help_2E08E8 *b = help_records;
+                if (b[121].count == 0) {
                     help_request(HELP_CENTER_CAMERA, 121);
                 }
             }
-
             if (is_point_in_cuboid(VIA_BASE(hero_pos), data->f7C) != 0 &&
                 ((unsigned int)((Hero *)VIA_BASE(g_hero))->state.control_mode) < 2) {
-                Help_2E08E8 *b = help_records_r;
-                if (b[0x4F].count == 0 && usage_stats_r[0x14].count == 0) {
+                Help_2E08E8 *b = help_records;
+                if (b[79].count == 0 && usage_stats[20].count == 0) {
                     int count = 0;
                     int i;
                     for (i = 0; i < 37; i++) {
@@ -250,10 +238,9 @@ void TutorialHintTriggerUpdate(Moby *moby) {
                     }
                 }
             }
-
             if (is_point_in_cuboid(VIA_BASE(hero_pos), data->f70) != 0) {
                 unsigned char *g = VIA_BASE(gSpecialItems);
-                g[0x18] = 1;
+                g[24] = 1;
             }
             if (is_point_in_cuboid(VIA_BASE(hero_pos), data->f74) != 0) {
                 unsigned char *q = VIA_BASE(gSkillPoints);

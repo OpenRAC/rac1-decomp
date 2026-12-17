@@ -21,7 +21,7 @@ int find_nearest_point_index_xy(char *a, char *b, int n) {
     int i;
     float m = 32767.0f;
     for (i = 0; i < n; i++) {
-        float d = vec_distance_xy(a + 0x10, b + i * 16);
+        float d = vec_distance_xy(a + 16, b + i * 16);
         if (d < m) {
             m = d;
             best = i;
@@ -63,11 +63,9 @@ typedef struct {
 
 extern PathEl *l04_paths[];
 extern Coll eudora_coll_hit;
-extern char eudora_coll_resolved_pos_r[] __asm__("D_L04_00174070");
-extern char g_hero[];
+extern Hero g_hero;
 
 extern int truncate_float_to_s32(float);
-extern int find_nearest_point_index_xy_r(Moby *, void *, int) __asm__("func_L04_001F2F68");
 
 /* Steering for a moby: pulls it along its path (c->path) and toward its target, pushes it away from the
  * listed mobys (and the hero's), and keeps it off the ground; f holds the gains. */
@@ -102,7 +100,7 @@ void steer_child_moby(Moby **list, int n, Moby *m, Steer *c, float *f) {
     mob = 0;
     if (c->path != -1) {
         path = l04_paths[c->path];
-        r = find_nearest_point_index_xy_r(m, &path[1], path[0].n);
+        r = find_nearest_point_index_xy(m, &path[1], path[0].n);
         flag = find_closest_polygon_edge_point(&o, &m->pos, &path[1], path[0].n);
         if (flag == 0) {
             FastVecSub(&w, &o, &m->pos);
@@ -192,7 +190,7 @@ void steer_child_moby(Moby **list, int n, Moby *m, Steer *c, float *f) {
             if (i < n) {
                 obj = list[i];
             } else {
-                obj = ((Hero *)g_hero)->moby;
+                obj = g_hero.moby;
             }
             ci = 0;
             if ((*(signed char *)&obj->state) < 0 || m == obj) {
@@ -249,7 +247,7 @@ void steer_child_moby(Moby **list, int n, Moby *m, Steer *c, float *f) {
         }
     } else {
         if (coll_sphere(f[4], &m->pos, 4, m) != 0) {
-            FastVecSub(&w, eudora_coll_resolved_pos_r, &m->pos);
+            FastVecSub(&w, eudora_coll_resolved_pos, &m->pos);
             w.z = w.z + f[3];
             vec_scale_to_length(&w, &w, f[3]);
             FastVecAdd(c, c, &w);
@@ -287,22 +285,22 @@ void steer_child_moby(Moby **list, int n, Moby *m, Steer *c, float *f) {
 void update_moby_movement_with_sphere_collision(char *a, char *b, char *c, float f) {
     int i;
     float v[4];
-    char *p = b + 0x10;
+    char *p = b + 16;
     FastVecAdd(p, p, b);
-    vec_scale_to_length(p, p, *(float *)(c + 0x1C));
-    *(float *)(b + 0x18) = *(float *)(b + 0x18) / *(float *)(b + 0x48);
-    FastVecAdd(a + 0x10, a + 0x10, p);
+    vec_scale_to_length(p, p, *(float *)(c + 28));
+    *(float *)(b + 24) = *(float *)(b + 24) / *(float *)(b + 72);
+    FastVecAdd(a + 16, a + 16, p);
     for (i = 0; i < 6; i++) {
-        qcopy(v, a + 0x10);
+        qcopy(v, a + 16);
         v[2] = v[2] + f;
-        if (coll_sphere(*(float *)(c + 0x10) * 0.25f, v, 4, a)) {
-            qcopy(a + 0x10, eudora_coll_resolved_pos);
-            *(float *)(a + 0x18) = *(float *)(a + 0x18) - f;
+        if (coll_sphere(*(float *)(c + 16) * 0.25f, v, 4, a)) {
+            qcopy(a + 16, eudora_coll_resolved_pos);
+            *(float *)(a + 24) = *(float *)(a + 24) - f;
         } else {
             break;
         }
     }
-    *(float *)(a + 0x48) = FastAddRots(fast_atan2(*(float *)(b + 0x10), *(float *)(b + 0x14)), DEG(180));
+    *(float *)(a + 72) = FastAddRots(fast_atan2(*(float *)(b + 16), *(float *)(b + 20)), DEG(180));
 }
 
 extern int g_current_level_index MACRO_ADDR;

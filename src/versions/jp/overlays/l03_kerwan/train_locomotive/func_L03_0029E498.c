@@ -7,10 +7,9 @@ void update_spline_moby_destruction_and_respawn(char *moby, void *vel_in, int fl
     char *hit;
     int idx;
     unsigned char *e;
-
     data = *(char **)(moby + 0x78);
     hit = MobyGetHitMessage(moby, 0xA30000, 0);
-    if (hit != 0 && *(unsigned short *)(hit + 0x28) != 0x102) {
+    if (hit != 0 && *(unsigned short *)(hit + 0x28) != 258) {
         clear_u64_value(spot);
         if (*(short *)(moby + 0xA6) == 75) {
             spot[0] = FastCos(*(float *)(moby + 0x48)) * -2.747f;
@@ -31,60 +30,60 @@ void update_spline_moby_destruction_and_respawn(char *moby, void *vel_in, int fl
         push[2] += frame_scale * 0.08f;
         switch (*(short *)(moby + 0xA6)) {
             case 115:
-                spawn_debris_0029E498(moby, 1705, (float *)(moby + 0x10), moby + 0x40, scale_ticks(90), 0,
-                                      g_frame_time_sq * 12.0f, push, kerwan_zero_vec, kerwan_zero_vec);
-                spawn_debris_0029E498(moby, 1706, (float *)(moby + 0x10), moby + 0x40, scale_ticks(90), 0,
-                                      g_frame_time_sq * 12.0f, push, kerwan_zero_vec, kerwan_zero_vec);
-                spawn_debris_0029E498(moby, 1707, (float *)(moby + 0x10), moby + 0x40, scale_ticks(90), 0,
-                                      g_frame_time_sq * 12.0f, push, kerwan_zero_vec, kerwan_zero_vec);
+                SpawnBreakFragment(moby, 1705, (float *)(moby + 0x10), moby + 0x40, scale_ticks(90), 0,
+                                   g_frame_time_sq * 12.0f, push, kerwan_zero_vec, kerwan_zero_vec);
+                SpawnBreakFragment(moby, 1706, (float *)(moby + 0x10), moby + 0x40, scale_ticks(90), 0,
+                                   g_frame_time_sq * 12.0f, push, kerwan_zero_vec, kerwan_zero_vec);
+                SpawnBreakFragment(moby, 1707, (float *)(moby + 0x10), moby + 0x40, scale_ticks(90), 0,
+                                   g_frame_time_sq * 12.0f, push, kerwan_zero_vec, kerwan_zero_vec);
                 break;
             case 116:
-                spawn_debris_0029E498(moby, 1708, (float *)(moby + 0x10), moby + 0x40, scale_ticks(90), 0,
-                                      g_frame_time_sq * 12.0f, push, kerwan_zero_vec, kerwan_zero_vec);
-                spawn_debris_0029E498(moby, 1709, (float *)(moby + 0x10), moby + 0x40, scale_ticks(90), 0,
-                                      g_frame_time_sq * 12.0f, push, kerwan_zero_vec, kerwan_zero_vec);
-                spawn_debris_0029E498(moby, 1710, (float *)(moby + 0x10), moby + 0x40, scale_ticks(90), 0,
-                                      g_frame_time_sq * 12.0f, push, kerwan_zero_vec, kerwan_zero_vec);
+                SpawnBreakFragment(moby, 1708, (float *)(moby + 0x10), moby + 0x40, scale_ticks(90), 0,
+                                   g_frame_time_sq * 12.0f, push, kerwan_zero_vec, kerwan_zero_vec);
+                SpawnBreakFragment(moby, 1709, (float *)(moby + 0x10), moby + 0x40, scale_ticks(90), 0,
+                                   g_frame_time_sq * 12.0f, push, kerwan_zero_vec, kerwan_zero_vec);
+                SpawnBreakFragment(moby, 1710, (float *)(moby + 0x10), moby + 0x40, scale_ticks(90), 0,
+                                   g_frame_time_sq * 12.0f, push, kerwan_zero_vec, kerwan_zero_vec);
                 break;
             case 117:
-                spawn_debris_0029E498(moby, 1711, (float *)(moby + 0x10), moby + 0x40, scale_ticks(90), 0,
-                                      g_frame_time_sq * 12.0f, push, kerwan_zero_vec, kerwan_zero_vec);
-                spawn_debris_0029E498(moby, 1712, (float *)(moby + 0x10), moby + 0x40, scale_ticks(90), 0,
-                                      g_frame_time_sq * 12.0f, push, kerwan_zero_vec, kerwan_zero_vec);
-                spawn_debris_0029E498(moby, 1713, (float *)(moby + 0x10), moby + 0x40, scale_ticks(90), 0,
-                                      g_frame_time_sq * 12.0f, push, kerwan_zero_vec, kerwan_zero_vec);
+                SpawnBreakFragment(moby, 1711, (float *)(moby + 0x10), moby + 0x40, scale_ticks(90), 0,
+                                   g_frame_time_sq * 12.0f, push, kerwan_zero_vec, kerwan_zero_vec);
+                SpawnBreakFragment(moby, 1712, (float *)(moby + 0x10), moby + 0x40, scale_ticks(90), 0,
+                                   g_frame_time_sq * 12.0f, push, kerwan_zero_vec, kerwan_zero_vec);
+                SpawnBreakFragment(moby, 1713, (float *)(moby + 0x10), moby + 0x40, scale_ticks(90), 0,
+                                   g_frame_time_sq * 12.0f, push, kerwan_zero_vec, kerwan_zero_vec);
                 break;
             case 118:
-                spawn_debris_0029E498(moby, 1714, (float *)(moby + 0x10), moby + 0x40, scale_ticks(90), 0,
-                                      g_frame_time_sq * 12.0f, push, kerwan_zero_vec, kerwan_zero_vec);
-                spawn_debris_0029E498(moby, 1715, (float *)(moby + 0x10), moby + 0x40, scale_ticks(90), 0,
-                                      g_frame_time_sq * 12.0f, push, kerwan_zero_vec, kerwan_zero_vec);
-                spawn_debris_0029E498(moby, 1716, (float *)(moby + 0x10), moby + 0x40, scale_ticks(90), 0,
-                                      g_frame_time_sq * 12.0f, push, kerwan_zero_vec, kerwan_zero_vec);
+                SpawnBreakFragment(moby, 1714, (float *)(moby + 0x10), moby + 0x40, scale_ticks(90), 0,
+                                   g_frame_time_sq * 12.0f, push, kerwan_zero_vec, kerwan_zero_vec);
+                SpawnBreakFragment(moby, 1715, (float *)(moby + 0x10), moby + 0x40, scale_ticks(90), 0,
+                                   g_frame_time_sq * 12.0f, push, kerwan_zero_vec, kerwan_zero_vec);
+                SpawnBreakFragment(moby, 1716, (float *)(moby + 0x10), moby + 0x40, scale_ticks(90), 0,
+                                   g_frame_time_sq * 12.0f, push, kerwan_zero_vec, kerwan_zero_vec);
                 break;
             case 119:
-                spawn_debris_0029E498(moby, 1717, (float *)(moby + 0x10), moby + 0x40, scale_ticks(90), 0,
-                                      g_frame_time_sq * 12.0f, push, kerwan_zero_vec, kerwan_zero_vec);
-                spawn_debris_0029E498(moby, 1718, (float *)(moby + 0x10), moby + 0x40, scale_ticks(90), 0,
-                                      g_frame_time_sq * 12.0f, push, kerwan_zero_vec, kerwan_zero_vec);
-                spawn_debris_0029E498(moby, 1719, (float *)(moby + 0x10), moby + 0x40, scale_ticks(90), 0,
-                                      g_frame_time_sq * 12.0f, push, kerwan_zero_vec, kerwan_zero_vec);
+                SpawnBreakFragment(moby, 1717, (float *)(moby + 0x10), moby + 0x40, scale_ticks(90), 0,
+                                   g_frame_time_sq * 12.0f, push, kerwan_zero_vec, kerwan_zero_vec);
+                SpawnBreakFragment(moby, 1718, (float *)(moby + 0x10), moby + 0x40, scale_ticks(90), 0,
+                                   g_frame_time_sq * 12.0f, push, kerwan_zero_vec, kerwan_zero_vec);
+                SpawnBreakFragment(moby, 1719, (float *)(moby + 0x10), moby + 0x40, scale_ticks(90), 0,
+                                   g_frame_time_sq * 12.0f, push, kerwan_zero_vec, kerwan_zero_vec);
                 break;
             case 120:
-                spawn_debris_0029E498(moby, 1720, (float *)(moby + 0x10), moby + 0x40, scale_ticks(90), 0,
-                                      g_frame_time_sq * 12.0f, push, kerwan_zero_vec, kerwan_zero_vec);
-                spawn_debris_0029E498(moby, 1721, (float *)(moby + 0x10), moby + 0x40, scale_ticks(90), 0,
-                                      g_frame_time_sq * 12.0f, push, kerwan_zero_vec, kerwan_zero_vec);
-                spawn_debris_0029E498(moby, 1722, (float *)(moby + 0x10), moby + 0x40, scale_ticks(90), 0,
-                                      g_frame_time_sq * 12.0f, push, kerwan_zero_vec, kerwan_zero_vec);
+                SpawnBreakFragment(moby, 1720, (float *)(moby + 0x10), moby + 0x40, scale_ticks(90), 0,
+                                   g_frame_time_sq * 12.0f, push, kerwan_zero_vec, kerwan_zero_vec);
+                SpawnBreakFragment(moby, 1721, (float *)(moby + 0x10), moby + 0x40, scale_ticks(90), 0,
+                                   g_frame_time_sq * 12.0f, push, kerwan_zero_vec, kerwan_zero_vec);
+                SpawnBreakFragment(moby, 1722, (float *)(moby + 0x10), moby + 0x40, scale_ticks(90), 0,
+                                   g_frame_time_sq * 12.0f, push, kerwan_zero_vec, kerwan_zero_vec);
                 break;
             case 132:
-                spawn_debris_0029E498(moby, 1724, (float *)(moby + 0x10), moby + 0x40, scale_ticks(90), 0,
-                                      g_frame_time_sq * 12.0f, push, kerwan_zero_vec, kerwan_zero_vec);
-                spawn_debris_0029E498(moby, 1726, (float *)(moby + 0x10), moby + 0x40, scale_ticks(90), 0,
-                                      g_frame_time_sq * 12.0f, push, kerwan_zero_vec, kerwan_zero_vec);
-                spawn_debris_0029E498(moby, 1727, (float *)(moby + 0x10), moby + 0x40, scale_ticks(90), 0,
-                                      g_frame_time_sq * 12.0f, push, kerwan_zero_vec, kerwan_zero_vec);
+                SpawnBreakFragment(moby, 1724, (float *)(moby + 0x10), moby + 0x40, scale_ticks(90), 0,
+                                   g_frame_time_sq * 12.0f, push, kerwan_zero_vec, kerwan_zero_vec);
+                SpawnBreakFragment(moby, 1726, (float *)(moby + 0x10), moby + 0x40, scale_ticks(90), 0,
+                                   g_frame_time_sq * 12.0f, push, kerwan_zero_vec, kerwan_zero_vec);
+                SpawnBreakFragment(moby, 1727, (float *)(moby + 0x10), moby + 0x40, scale_ticks(90), 0,
+                                   g_frame_time_sq * 12.0f, push, kerwan_zero_vec, kerwan_zero_vec);
                 break;
         }
         if (*(short *)(moby + 0xA6) == 795 && gSkillPoints_r[4] == 0) {
@@ -98,20 +97,21 @@ void update_spline_moby_destruction_and_respawn(char *moby, void *vel_in, int fl
     ((unsigned char *)moby)[0xA4] = 255;
     if (*(short *)(data + 0x14A) != 0) {
         if (FastDecTimer(data + 0x14A) && flag) {
-            *(int *)(moby + 0x94) = *(int *)(*(char **)(moby + 0x24) + 0x10);
-            *(unsigned short *)(moby + 0x34) = (*(unsigned short *)(moby + 0x34) & 0xFFBE) | 0x1000;
+            *(int *)(moby + 0x94) = *(int *)(*(char **)(moby + 0x24) + 16);
+            *(unsigned short *)(moby + 0x34) =
+                (*(unsigned short *)(moby + 0x34) & ~(MOBY_HIDDEN | MOBY_NO_ANIM)) | 0x1000;
         } else {
             *(int *)(moby + 0x94) = 0;
-            *(unsigned short *)(moby + 0x34) |= 0x41;
+            *(unsigned short *)(moby + 0x34) |= MOBY_HIDDEN | MOBY_NO_ANIM;
             idx = *(int *)(data + 0x150);
             if (idx != -1) {
                 e = (unsigned char *)voice_pool_r2 + idx * 112;
-                if (*(char **)(e + 0x88) == moby && e[0x74]) {
+                if (*(char **)(e + 136) == moby && e[116]) {
                     Sound_StopSlot(idx);
                 }
             }
             *(int *)(data + 0x150) = -1;
-            *(unsigned short *)(moby + 0x34) &= 0xEFFF;
+            *(unsigned short *)(moby + 0x34) &= ~MOBY_IS_TARGET;
         }
     }
 }

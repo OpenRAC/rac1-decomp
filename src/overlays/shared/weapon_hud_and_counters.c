@@ -45,7 +45,7 @@ extern int weapon_ammo_counts[];
 typedef struct {
     char pad[16];
     int unpack_buffer; /* 0x10 packed data is fetched to here */
-    char pad2[0x104 - 0x14];
+    char pad2[240];
     int bank_memory; /* 0x104 */
 } MenuBankMemory;
 extern HudState hud_state_lvl NOT_SDA;

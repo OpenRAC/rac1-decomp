@@ -13,7 +13,7 @@ typedef struct {
 int set_voice_position(int index, const void *vector) {
     int offset = index * 112;
     char *base = voice_pool;
-    char *vector_base = base + 0xA0;
+    char *vector_base = base + 160;
     Level13SoundEffectTarget *effect = (Level13SoundEffectTarget *)(base + offset);
     effect->flags |= 0x40;
     qcopy(vector_base + offset, vector);

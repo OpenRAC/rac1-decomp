@@ -33,8 +33,8 @@ struct ShipPickupVars {
 int voice_is_playing(int a, int i) {
     if (i >= 0) {
         char *p = voice_pool + i * 112;
-        if (*(int *)(p + 0x88) == a) {
-            int t = *(unsigned char *)(p + 0x74);
+        if (*(int *)(p + 136) == a) {
+            int t = *(unsigned char *)(p + 116);
             if (t == 1 || t == 2)
                 return 1;
         }
@@ -47,13 +47,13 @@ int voice_is_playing(int a, int i) {
 void Sound_StopSlot(int i) {
     if (i >= 0) {
         char *e = voice_pool + i * 112;
-        int t = *(unsigned char *)(e + 0x74);
+        int t = *(unsigned char *)(e + 116);
         if (t == 7) {
-            *(int *)(e + 0x88) = 0;
-            *(int *)(e + 0x8C) = 0;
-            *(unsigned char *)(e + 0x74) = 0;
+            *(int *)(e + 136) = 0;
+            *(int *)(e + 140) = 0;
+            *(unsigned char *)(e + 116) = 0;
         } else if (t != 0 && t != 6) {
-            *(unsigned char *)(e + 0x74) = 4;
+            *(unsigned char *)(e + 116) = 4;
         }
     }
 }
@@ -70,14 +70,14 @@ int Sound_PlayClassSound(int i, int a1, int v, int k) {
     if (t == 0) {
         return -1;
     }
-    if (i >= *(unsigned char *)(t + 0xD)) {
+    if (i >= *(unsigned char *)(t + 13)) {
         return -1;
     }
-    r = allocate_voice_slot(*(char **)(t + 0x28) + i * 32, a1, v, 0, 0x400);
+    r = allocate_voice_slot(*(char **)(t + 40) + i * 32, a1, v, 0, 1024);
     if (r >= 0) {
         e = voice_pool + r * 112;
-        *(int *)(e + 0x88) = v;
-        *(short *)(e + 0x7E) = i;
+        *(int *)(e + 136) = v;
+        *(short *)(e + 126) = i;
     }
     return r;
 }
@@ -88,11 +88,11 @@ int play_voice(int a, int b, int c, int d) {
     int r;
     if (a >= level_sound_slot_count)
         return -1;
-    r = allocate_voice_slot(level_sound_slots + a * 32, b, 0, c + 0x40, d);
+    r = allocate_voice_slot(level_sound_slots + a * 32, b, 0, c + 64, d);
     if (r >= 0) {
         char *e = voice_pool + r * 112;
-        *(int *)(e + 0x8C) = c;
-        *(short *)(e + 0x7E) = a;
+        *(int *)(e + 140) = c;
+        *(short *)(e + 126) = a;
     }
     return r;
 }
@@ -112,11 +112,11 @@ int request_grouped_voice(int a0, int a1, int a2, int a3, int a4) {
     if (idx >= level_sound_slot_count) {
         return -1;
     }
-    h = allocate_voice_slot(level_sound_slots + idx * 32, a3, a4, 0, 0x400);
+    h = allocate_voice_slot(level_sound_slots + idx * 32, a3, a4, 0, 1024);
     if (h >= 0) {
         char *rec = voice_pool + h * 112;
-        *(int *)(rec + 0x88) = a4;
-        *(short *)(rec + 0x7E) = idx;
+        *(int *)(rec + 136) = a4;
+        *(short *)(rec + 126) = idx;
     }
     return h;
 }
@@ -124,7 +124,7 @@ LINKER_REMNANT("asm/overlays", func_L00_0028F208);
 /* sets the pitch-bend word of sound slot i to v */
 int Sound_SetPitchBend(int i, int v) {
     char *e = voice_pool + i * 112;
-    *(int *)(e + 0x84) = v;
+    *(int *)(e + 132) = v;
     return 1;
 }
 typedef struct {
@@ -151,8 +151,8 @@ void Sound_SetEntryValue(int value, long long address) {
         if (entry[4] == 1)
             entry[4] = 2;
     } else {
-        *(int *)(entry + 0x18) = 0;
-        *(int *)(entry + 0x1C) = 0;
+        *(int *)(entry + 24) = 0;
+        *(int *)(entry + 28) = 0;
         entry[4] = 0;
     }
 }
@@ -167,31 +167,31 @@ extern int ship_level_exit_requested MACRO_ADDR;
 extern int cinematic_mode MACRO_ADDR;
 
 /* Per-frame update of a pickup-like moby: pulses its colour, tracks the player's range and collects items. */
-void update_moby_proximity_interaction(unsigned char *m) {
-    struct ShipPickupVars *d = (struct ShipPickupVars *)((Moby *)m)->pvars;
+void update_moby_proximity_interaction(Moby *m) {
+    struct ShipPickupVars *d = (struct ShipPickupVars *)m->pvars;
     float *p;
     float tmp[4];
     int v;
     int one;
     unsigned char *q;
 
-    if (((Moby *)m)->state != 42) {
-        if (((Moby *)m)->visible != 0) {
-            ((Moby *)m)->command += 2;
-            v = (int)(FastCos(IntToFloat((unsigned char)((Moby *)m)->command - 0x80) * 0.024543693f) * 50.0f) + 0x96;
-            if (((Moby *)m)->oclass == MOBY_CLASS_PURPLE_SHIP_533) {
-                ((Moby *)m)->glow_color = (v >> 1) | (v << 8) | (v << 16);
+    if (m->state != 42) {
+        if (m->visible != 0) {
+            m->command += 2;
+            v = (int)(FastCos(IntToFloat((unsigned char)m->command - 128) * 0.024543693f) * 50.0f) + 150;
+            if (m->oclass == MOBY_CLASS_PURPLE_SHIP_533) {
+                m->glow_color = (v >> 1) | (v << 8) | (v << 16);
             } else {
-                ((Moby *)m)->glow_color = v | (v << 8) | (v << 16);
+                m->glow_color = v | (v << 8) | (v << 16);
             }
             AddDrawCallback(render_environment_mapped_object, m);
-            if (vec_distance_xy(m + 0x10, g_debug_camera) < 32.0f) {
+            if (vec_distance_xy(&m->pos, g_debug_camera) < 32.0f) {
                 AddDrawCallback(draw_light_flare, m);
             }
         }
-        p = (float *)(m + 0x10);
+        p = (float *)(&m->pos);
         if (d->near_entry != 0) {
-            transform_vector_by_basis(tmp, ship_entry_point_offsets + ship_index[0] * 16, m + 0xC0);
+            transform_vector_by_basis(tmp, ship_entry_point_offsets + ship_index[0] * 16, &m->rot_row0);
             FastVecAdd(tmp, tmp, p);
             if (fast_vec_dist(tmp, &g_hero.motion.pos) > 4.1f) {
                 d->near_entry = 0;
@@ -199,22 +199,22 @@ void update_moby_proximity_interaction(unsigned char *m) {
         } else {
             q = &g_hero.motion.pos;
             if (vec_distance_xy(p, q) < 6.0f) {
-                transform_vector_by_basis(tmp, ship_entry_point_offsets + ship_index[0] * 16, m + 0xC0);
+                transform_vector_by_basis(tmp, ship_entry_point_offsets + ship_index[0] * 16, &m->rot_row0);
                 FastVecAdd(tmp, tmp, p);
                 if (fast_vec_dist(tmp, q) < 4.0f) {
                     d->near_entry = 1;
                 }
             }
         }
-        if (((Moby *)m)->flags & 1) {
+        if (m->flags & MOBY_HIDDEN) {
             d->near_entry = 0;
         }
         if (d->near_entry != 0) {
             int r = try_set_help_message(2, TEXT_ASK_ENTER_SHIP) != 0;
             if ((*(int *)pad0_pressed & PAD_TRIANGLE) && r) {
                 if (g_current_level_index_m == LEVEL_ORXON && g_hero.vehicle_mode == HERO_AS_CLANK) {
-                    ((Moby *)m)->state = 42;
-                    ((Moby *)m)->flags |= 0x41;
+                    m->state = 42;
+                    m->flags |= MOBY_HIDDEN | MOBY_NO_ANIM;
                     start_scene(9);
                 } else {
                     remove_help_message_for_selector(2);
@@ -226,21 +226,21 @@ void update_moby_proximity_interaction(unsigned char *m) {
     } else {
         if (cinematic_mode != 2) {
             q = gSpecialItems;
-            if (q[0x48] == 0 && gHaveMorphORay[7] != 0) {
+            if (q[72] == 0 && gHaveMorphORay[7] != 0) {
                 start_scene(4);
-                q[0x48] = 1;
-            } else if ((q = gSpecialItems)[0x49] == 0 && level_available_base[8] != 0) {
+                q[72] = 1;
+            } else if ((q = gSpecialItems)[73] == 0 && level_available_base[8] != 0) {
                 start_scene(5);
-                q[0x49] = 1;
-            } else if ((q = gSpecialItems)[0x4A] == 0 && level_available_base[8] != 0) {
+                q[73] = 1;
+            } else if ((q = gSpecialItems)[74] == 0 && level_available_base[8] != 0) {
                 PlayMovieEntryIfIdle(11);
-                q[0x4A] = 1;
-            } else if ((q = gSpecialItems)[0x4B] == 0 && level_available_base[8] != 0) {
+                q[74] = 1;
+            } else if ((q = gSpecialItems)[75] == 0 && level_available_base[8] != 0) {
                 start_scene(6);
-                q[0x4B] = 1;
+                q[75] = 1;
             } else {
-                ((Moby *)m)->state = 0;
-                ((Moby *)m)->flags &= 0xFFBE;
+                m->state = 0;
+                m->flags &= ~(MOBY_HIDDEN | MOBY_NO_ANIM);
                 one = 1;
                 ship_index[1] = one;
                 ship_level_exit_requested = one;

@@ -29,10 +29,10 @@ void FighterJetUpdate(FighterJet1379 *moby) {
                         FastVecAdd(moby->pos, moby->pos, p);
                         reflect_vector(v, v, p);
                         d->v30[2] = FastAddRots(d->v30[2], FastSubRots(fast_atan2(v[0], v[1]), d->v30[2]) *
-                                                               *(float *)&fleet_jet_bounce_yaw_blend_s * f);
+                                                               *(float *)&fighter_jet_impact_yaw_response_scale_gp * f);
                         d->v30[1] =
                             FastAddRots(d->v30[1], FastSubRots(fast_atan2(vector_length_xy(v), v[2]), d->v30[1]) *
-                                                       *(float *)&fleet_jet_bounce_pitch_blend_s * f);
+                                                       *(float *)&fighter_jet_impact_pitch_response_scale_gp * f);
                     }
                 } else {
                     Cam1379 *q;
@@ -65,7 +65,7 @@ void FighterJetUpdate(FighterJet1379 *moby) {
             case 0:
                 moby->state = 1;
                 d->b60 = 0;
-                moby->scale = *(float *)(moby->cls + 0x24);
+                moby->scale = *(float *)(moby->cls + 36);
                 d->v20[0] = d->v30[0];
                 d->v20[1] = d->v30[1];
                 {
@@ -79,7 +79,7 @@ void FighterJetUpdate(FighterJet1379 *moby) {
                 qcopy(d->v50, moby->rot);
                 qcopy(d->v40, moby->pos);
                 {
-                    int i = d->i104 + 0x28;
+                    int i = d->i104 + 40;
                     *(char **)&fleet_hud_health_clut =
                         fighter_jet_hp_bar_clut_lookup_base + (l17_fighter_jet_hp_bar_clut_entries + i)->h * 16;
                 }
@@ -95,7 +95,7 @@ void FighterJetUpdate(FighterJet1379 *moby) {
                 if (d->i11C > 0) {
                     jet_group_state(d->i11C, 0, 0, 0);
                 }
-                set_class_mobys_flags_and_collision(0x325, 1, 1, -1);
+                set_class_mobys_flags_and_collision(805, 1, 1, -1);
                 d->i124 = -1;
                 break;
             case 1: {
@@ -143,12 +143,12 @@ void FighterJetUpdate(FighterJet1379 *moby) {
                     request_music_track(2, 4);
                     if (d->i120 != -1) {
                         char *e = fleet_camera_points + d->i120 * 128;
-                        place_hero(e + 0x30, e + 0x70, HERO_STATE_RIDE, 1);
+                        place_hero(e + 48, e + 112, HERO_STATE_RIDE, 1);
                         {
                             int i = d->i120;
                             char *b2 = fleet_camera_points;
-                            qcopy(moby->pos, b2 + i * 128 + 0x30);
-                            qcopy(moby->rot, b2 + i * 128 + 0x70);
+                            qcopy(moby->pos, b2 + i * 128 + 48);
+                            qcopy(moby->rot, b2 + i * 128 + 112);
                         }
                     }
                     force_help_message(6, 0);
@@ -172,9 +172,9 @@ void FighterJetUpdate(FighterJet1379 *moby) {
                     if (d->i11C > 0) {
                         jet_group_state(d->i11C, 1, 1, 1);
                     }
-                    set_class_mobys_flags_and_collision(0x325, 0, 0, -1);
+                    set_class_mobys_flags_and_collision(805, 0, 0, -1);
                     moby->pos[2] = moby->pos[2] + 3.0f;
-                    moby->scale = *(float *)(moby->cls + 0x24) * fighter_jet_scale;
+                    moby->scale = *(float *)(moby->cls + 36) * fighter_jet_scale;
                     g->b20A5 = 1;
                     if (d->i108 == -1) {
                         d->i108 = Moby_PlaySound(0, 4, (int)moby);
@@ -191,7 +191,7 @@ void FighterJetUpdate(FighterJet1379 *moby) {
                 force_help_message(6, 0);
                 fleet_play_mode = 2;
                 e = voice_pool + d->i108 * 112;
-                if (*(void **)(e + 0x88) != moby || *(unsigned char *)(e + 0x74) == 0) {
+                if (*(void **)(e + 136) != moby || *(unsigned char *)(e + 116) == 0) {
                     d->i108 = -1;
                     d->i108 = Moby_PlaySound(0, 4, (int)moby);
                 }
@@ -222,21 +222,21 @@ void FighterJetUpdate(FighterJet1379 *moby) {
                 set_hud_element_flags(g->h160C, 0);
                 qcopy(moby->pos, d->v40);
                 qcopy(moby->rot, d->v50);
-                moby->scale = *(float *)(moby->cls + 0x24);
+                moby->scale = *(float *)(moby->cls + 36);
                 refresh_moby_spatial_bounds_from_basis(moby);
                 e = fleet_camera_points + d->iFC * 128;
-                place_hero(e + 0x30, e + 0x70, HERO_STATE_IDLE, 1);
+                place_hero(e + 48, e + 112, HERO_STATE_IDLE, 1);
                 request_music_track(0, 5);
                 if (d->i108 != -1) {
                     char *e = voice_pool + d->i108 * 112;
-                    if (*(void **)(e + 0x88) == moby && *(unsigned char *)(e + 0x74) != 0) {
+                    if (*(void **)(e + 136) == moby && *(unsigned char *)(e + 116) != 0) {
                         Sound_StopSlot(d->i108);
                     }
                 }
                 d->i108 = -1;
                 if (d->i10C != -1) {
                     char *e = voice_pool + d->i10C * 112;
-                    if (*(void **)(e + 0x88) == moby && *(unsigned char *)(e + 0x74) != 0) {
+                    if (*(void **)(e + 136) == moby && *(unsigned char *)(e + 116) != 0) {
                         Sound_StopSlot(d->i10C);
                     }
                 }
@@ -263,14 +263,14 @@ void FighterJetUpdate(FighterJet1379 *moby) {
                     refresh_moby_spatial_bounds_from_basis(moby);
                     if (d->i108 != -1) {
                         char *e = voice_pool + d->i108 * 112;
-                        if (*(void **)(e + 0x88) == moby && *(unsigned char *)(e + 0x74) != 0) {
+                        if (*(void **)(e + 136) == moby && *(unsigned char *)(e + 116) != 0) {
                             Sound_StopSlot(d->i108);
                         }
                     }
                     d->i108 = -1;
                     if (d->i10C != -1) {
                         char *e = voice_pool + d->i10C * 112;
-                        if (*(void **)(e + 0x88) == moby && *(unsigned char *)(e + 0x74) != 0) {
+                        if (*(void **)(e + 136) == moby && *(unsigned char *)(e + 116) != 0) {
                             Sound_StopSlot(d->i10C);
                         }
                     }
@@ -301,11 +301,11 @@ void FighterJetUpdate(FighterJet1379 *moby) {
                         qcopy(moby->rot, d->v50);
                     } else {
                         char *b2 = fleet_camera_points;
-                        qcopy(moby->pos, b2 + i * 128 + 0x30);
-                        qcopy(moby->rot, b2 + i * 128 + 0x70);
+                        qcopy(moby->pos, b2 + i * 128 + 48);
+                        qcopy(moby->rot, b2 + i * 128 + 112);
                         moby->pos[2] = moby->pos[2] + 0.57318f;
                     }
-                    moby->scale = *(float *)(moby->cls + 0x24);
+                    moby->scale = *(float *)(moby->cls + 36);
                     refresh_moby_spatial_bounds_from_basis(moby);
                     if (d->iFC == -1) {
                         STUB_printf(fleet_jet_err_no_exit_point);
@@ -314,28 +314,28 @@ void FighterJetUpdate(FighterJet1379 *moby) {
                         if (d->i11C > 0) {
                             jet_group_state(d->i11C, 0, 0, 0);
                         }
-                        set_class_mobys_flags_and_collision(0x325, 1, 1, -1);
+                        set_class_mobys_flags_and_collision(805, 1, 1, -1);
                         e = fleet_camera_points + d->iFC * 128;
-                        place_hero(e + 0x30, e + 0x70, HERO_STATE_IDLE, 1);
+                        place_hero(e + 48, e + 112, HERO_STATE_IDLE, 1);
                     }
                     if (moby->b0 != 255) {
                         jet_clear_persistent(moby->b0);
                     }
                     if (d->i108 != -1) {
                         char *e = voice_pool + d->i108 * 112;
-                        if (*(void **)(e + 0x88) == moby && *(unsigned char *)(e + 0x74) != 0) {
+                        if (*(void **)(e + 136) == moby && *(unsigned char *)(e + 116) != 0) {
                             Sound_StopSlot(d->i108);
                         }
                     }
                     d->i108 = -1;
                     if (d->i10C != -1) {
                         char *e = voice_pool + d->i10C * 112;
-                        if (*(void **)(e + 0x88) == moby && *(unsigned char *)(e + 0x74) != 0) {
+                        if (*(void **)(e + 136) == moby && *(unsigned char *)(e + 116) != 0) {
                             Sound_StopSlot(d->i10C);
                         }
                     }
                     d->i10C = -1;
-                    set_checkpoint(hero_pos, hero_pos + 0x10);
+                    set_checkpoint(hero_pos, hero_pos + 16);
                     moby->state = 9;
                 }
                 break;
@@ -367,7 +367,7 @@ void FighterJetUpdate(FighterJet1379 *moby) {
         s2 = moby->state;
         if (s2 == 4) {
             qcopy(hero_pos, moby->pos);
-            qcopy(hero_pos + 0x10, d->v30);
+            qcopy(hero_pos + 16, d->v30);
         }
         if (s2 >= 3 && s2 <= 4) {
             emit_type_74_particles_from_moby_joints(moby, d);

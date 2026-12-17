@@ -1,17 +1,17 @@
 /* The PAL v1.00 version. The shared one, in src/overlays/l13_gemlik/scene_controller.c, says what it does. */
 char *spawn_hit_proxy(char *owner, void *position, float scale) {
-    char *moby = CreateMoby(1632);
+    Moby *moby = CreateMoby(1632);
     if (moby != 0) {
-        char *data = ((char *)((Moby *)moby)->pvars);
-        ((struct Moby *)moby)->update_dist = 255;
-        ((Moby *)moby)->draw_dist = 255;
-        ((struct Moby *)moby)->visible = 1;
-        ((struct Moby *)moby)->state = 0;
-        ((struct HitProxyVars *)data)->owner = owner;
-        ((Moby *)moby)->scale = *(float *)(*(char **)&((struct Moby *)moby)->pclass + 0x24) * scale;
-        qcopy(&((struct Moby *)moby)->pos, position);
+        struct HitProxyVars *data = ((char *)moby->pvars);
+        moby->update_dist = 255;
+        moby->draw_dist = 255;
+        moby->visible = 1;
+        moby->state = 0;
+        data->owner = owner;
+        moby->scale = *(float *)(*(char **)&moby->pclass + 36) * scale;
+        qcopy(&moby->pos, position);
         if (owner != 0) {
-            ((struct HitProxyVars *)data)->owner_id = *(short *)(owner + 0xA6);
+            data->owner_id = *(short *)(owner + 166);
         }
         moby_build_matrix(moby);
     }

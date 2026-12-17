@@ -68,7 +68,7 @@ void BlargSpaceCommandoUpdate(struct Moby *moby) {
             }
             break;
         case 2:
-            if (moby->anim_flags & 2) {
+            if (moby->anim_flags & MOBY_ANIM_LOOPED) {
                 moby->state = 3;
                 initialize_gemlik_trail((char *)moby);
                 if (moby->next_seq != 5) {
@@ -77,7 +77,7 @@ void BlargSpaceCommandoUpdate(struct Moby *moby) {
             }
             break;
         case 3:
-            if (moby->anim_flags & 2) {
+            if (moby->anim_flags & MOBY_ANIM_LOOPED) {
                 f32 dist = vec_distance_xy(&moby->pos, &target->pos);
                 if (vars->unk164 != 2 && dist < 15.0f) {
                     moby->state = 4;
@@ -129,7 +129,7 @@ void BlargSpaceCommandoUpdate(struct Moby *moby) {
                     c.f[0] = FastCos(moby->rot.z);
                     c.f[1] = FastSin(moby->rot.z);
                     c.f[2] = 1.0f;
-                    c.f[3] = 5627.925f;
+                    c.f[3] = HIT_PUSH_MARK;
                     InitDirectionalHitQuery_r(&shot, moby, 1, &c, 1.0f);
                     shot.unk18 = 0;
                     shot.unk19 = 1;
@@ -138,7 +138,7 @@ void BlargSpaceCommandoUpdate(struct Moby *moby) {
                 }
             }
             qcopy(&vars->unk1E0, &a);
-            if (moby->anim_flags & 2) {
+            if (moby->anim_flags & MOBY_ANIM_LOOPED) {
                 moby->state = 6;
                 moby->command = 1;
                 if (moby->next_seq != 2) {
@@ -147,7 +147,7 @@ void BlargSpaceCommandoUpdate(struct Moby *moby) {
             }
             break;
         case 6:
-            if (moby->anim_flags & 2) {
+            if (moby->anim_flags & MOBY_ANIM_LOOPED) {
                 moby->state = moby->command;
                 if (moby->next_seq != 0) {
                     MobyBlendAnimation(moby, 0, 0, scale_ticks(20));
@@ -229,7 +229,7 @@ void BlargSpaceCommandoUpdate(struct Moby *moby) {
                     c.f[0] = FastCos(moby->rot.z);
                     c.f[1] = FastSin(moby->rot.z);
                     c.f[2] = 1.0f;
-                    c.f[3] = 5627.925f;
+                    c.f[3] = HIT_PUSH_MARK;
                     InitDirectionalHitQuery_r(&shot, moby, 1, &c, 1.0f);
                     shot.unk18 = 0;
                     shot.unk19 = 1;
@@ -238,7 +238,7 @@ void BlargSpaceCommandoUpdate(struct Moby *moby) {
                 }
             }
             qcopy(&vars->unk1E0, &a);
-            if (moby->anim_flags & 2) {
+            if (moby->anim_flags & MOBY_ANIM_LOOPED) {
                 moby->state = 11;
                 if (moby->next_seq != 1) {
                     MobyBlendAnimation(moby, 1, 0, scale_ticks(20));

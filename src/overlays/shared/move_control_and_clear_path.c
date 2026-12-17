@@ -13,20 +13,20 @@
 #include "game/moby/mobyfunc.h"
 extern Hero g_hero;
 
-// Fills a jump pattern record with its default constants.
+/* Fills a jump pattern record with its default constants. */
 void MoveCtl_Init(char *p) {
-    *(int *)(p + 0x0) = 0x280;
-    *(float *)(p + 0x4) = 1.0f;
-    *(float *)(p + 0x8) = 0.5f;
-    *(float *)(p + 0xC) = 0.5f;
-    *(int *)(p + 0x14) = 0;
-    *(int *)(p + 0x10) = 0;
-    *(int *)(p + 0x18) = 0;
-    *(float *)(p + 0x24) = 2.7f;
-    *(float *)(p + 0x20) = 0.3f;
-    *(float *)(p + 0x1C) = 0.3f;
-    *(float *)(p + 0x28) = 1.57f;
-    *(float *)(p + 0x2C) = 0.1f;
+    *(int *)(p + 0) = 640;
+    *(float *)(p + 4) = 1.0f;
+    *(float *)(p + 8) = 0.5f;
+    *(float *)(p + 12) = 0.5f;
+    *(int *)(p + 20) = 0;
+    *(int *)(p + 16) = 0;
+    *(int *)(p + 24) = 0;
+    *(float *)(p + 36) = 2.7f;
+    *(float *)(p + 32) = 0.3f;
+    *(float *)(p + 28) = 0.3f;
+    *(float *)(p + 40) = 1.57f;
+    *(float *)(p + 44) = 0.1f;
 }
 LINKER_REMNANT("asm/overlays", func_L01_0026EFA8);
 
@@ -59,20 +59,20 @@ INCLUDE_ASM("asm/overlays", func_L01_0026EFDC);
 
 extern char *novalis_mobys MACRO_ADDR;
 
-// Set byte 0xBC of each entry in a negative-terminated index list.
+/* Set byte 0xBC of each entry in a negative-terminated index list. */
 void alert_group_e81e0(int i, int v) {
     unsigned short *t = l01_moby_index_lists_by_group[i];
     unsigned short *p;
     if (t != 0) {
         p = t;
         do {
-            novalis_mobys[(*p & 0x7FFF) * 256 + 0xBC] = v;
+            novalis_mobys[(*p & 0x7FFF) * 256 + 188] = v;
         } while (*(short *)p++ >= 0);
     }
 }
 extern int novalis_mobys_m __asm__("D_L01_00160058") MACRO_ADDR;
 
-// Walks a list of moby indices and sets the state byte of each one that is non-negative.
+/* Walks a list of moby indices and sets the state byte of each one that is non-negative. */
 void set_moby_list_state(int list, int state) {
     unsigned short *p;
     unsigned short *q = (unsigned short *)l01_moby_index_lists_by_group[list];
@@ -80,8 +80,8 @@ void set_moby_list_state(int list, int state) {
         p = q;
         do {
             char *m = (char *)(((*p & 0x7FFF) << 8) + novalis_mobys_m);
-            if (m[0x20] >= 0) {
-                m[0x20] = state;
+            if (m[32] >= 0) {
+                m[32] = state;
             }
         } while (*(short *)p++ >= 0);
     }
@@ -96,7 +96,7 @@ void check_scaled_vector_bsphere(char *vec, float scale) {
 
 typedef int u128 __attribute__((mode(TI)));
 
-// Returns a bitmask of the table's spheres that no listed object touches, testing swept offsets.
+/* Returns a bitmask of the table's spheres that no listed object touches, testing swept offsets. */
 int compute_clear_path_point_mask(int *objs, int n, int idx, float f, float *pos) {
     char *t = novalis_paths[idx];
     int mask = 0;
@@ -113,7 +113,7 @@ int compute_clear_path_point_mask(int *objs, int n, int idx, float f, float *pos
         found = 0;
         for (j = 0; j < n; j++) {
             if (fz != 0.0f) {
-                char *e = t + (k * 16 + 0x10);
+                char *e = t + (k * 16 + 16);
                 *(u128 *)zv = 0;
                 zv[2] = 1.0f;
                 FastVecSub(v, pos, e);
@@ -127,7 +127,7 @@ int compute_clear_path_point_mask(int *objs, int n, int idx, float f, float *pos
                     found = 1;
                 }
             } else {
-                if (test_path_segment_strict_crossing(objs[j], pos, t + (k * 16 + 0x10)) != 0)
+                if (test_path_segment_strict_crossing(objs[j], pos, t + (k * 16 + 16)) != 0)
                     found = 1;
             }
             if (found)
@@ -139,7 +139,7 @@ int compute_clear_path_point_mask(int *objs, int n, int idx, float f, float *pos
     return mask;
 }
 
-// Expands a bit mask through a table of per-bit masks until it meets another mask.
+/* Expands a bit mask through a table of per-bit masks until it meets another mask. */
 int expand_path_mask_to_intersection(int idx, int a, int mask) {
     char *p = novalis_paths[idx];
     int i;
@@ -152,7 +152,7 @@ int expand_path_mask_to_intersection(int idx, int a, int mask) {
         m = mask;
         for (j = 0; j < 32; j++) {
             if ((mask >> j) & 1) {
-                m |= *(int *)(p + 0x1C + j * 16);
+                m |= *(int *)(p + 28 + j * 16);
             }
         }
         mask = m;
@@ -167,13 +167,7 @@ typedef struct {
     u8 pad04[12];
     Vec4 pts[1];
 } Path;
-extern Path *novalis_paths_r[] __asm__("D_L01_001B0C30");
-extern void FastVecSub_r(Vec4 *, Vec4 *, Vec4 *) __asm__("func_001F9BF0");
-extern void FastVecAdd_r(Vec4 *, Vec4 *, Vec4 *) __asm__("func_001F9BD8");
-extern void vec_scale_to_length_r(Vec4 *, Vec4 *, f32) __asm__("func_L00_001FF4B0");
-extern s32 test_path_segment_strict_crossing_r(s32, Vec4 *, Vec4 *) __asm__("func_L00_002629E0");
 s32 func_L01_00277A38_77FD8(s32 *ids, s32 n, f32 radius, s32 path_index, Vec4 *pos) __asm__("func_L01_00277A38");
-extern f32 vec_distance_xy_r(Vec4 *, Vec4 *) __asm__("func_001F9D48");
 
 /* Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py: src/overlays/shared/gameplay/state/00276a48.c, FUN_L01_00276fe8. */
 s32 follow_path(s32 *ids, s32 n, s32 path_index, f32 radius, Vec4 *pos, Vec4 *target, Vec4 *out) {
@@ -192,27 +186,27 @@ s32 follow_path(s32 *ids, s32 n, s32 path_index, f32 radius, Vec4 *pos, Vec4 *ta
 
     for (j = 0; j < n; j++) {
         if (radius != 0.0f) {
-            FastVecSub_r(&side, pos, target);
-            vec_scale_to_length_r(&side, &side, radius);
+            FastVecSub(&side, pos, target);
+            vec_scale_to_length(&side, &side, radius);
             x = side.f[0];
             side.f[3] = x;
             side.f[0] = side.f[1];
             side.f[1] = -x;
-            FastVecSub_r(&left, pos, &side);
-            FastVecAdd_r(&right, pos, &side);
-            if (test_path_segment_strict_crossing_r(ids[j], &left, target)) {
+            FastVecSub(&left, pos, &side);
+            FastVecAdd(&right, pos, &side);
+            if (test_path_segment_strict_crossing(ids[j], &left, target)) {
                 hit = 1;
-            } else if (test_path_segment_strict_crossing_r(ids[j], &right, target)) {
+            } else if (test_path_segment_strict_crossing(ids[j], &right, target)) {
                 hit = 1;
             }
-        } else if (test_path_segment_strict_crossing_r(ids[j], pos, target)) {
+        } else if (test_path_segment_strict_crossing(ids[j], pos, target)) {
             hit = 1;
         }
         if (hit)
             break;
     }
     if (hit) {
-        path = novalis_paths_r[path_index];
+        path = novalis_paths[path_index];
         from_mask = func_L01_00277A38_77FD8(ids, n, radius, path_index, pos);
         to_mask = func_L01_00277A38_77FD8(ids, n, radius, path_index, target);
         mask = expand_path_mask_to_intersection(path_index, from_mask, to_mask);
@@ -221,7 +215,7 @@ s32 follow_path(s32 *ids, s32 n, s32 path_index, f32 radius, Vec4 *pos, Vec4 *ta
             best = -1;
             for (i = 0; i < path->count; i++) {
                 if ((mask >> i) & 1) {
-                    f32 distance = vec_distance_xy_r(&path->pts[i], target);
+                    f32 distance = vec_distance_xy(&path->pts[i], target);
                     if (distance < nearest) {
                         nearest = distance;
                         best = i;
@@ -266,17 +260,17 @@ extern GG fx_cutscene;
 /* Places the marker at a moby's position offset along its heading by scale. */
 void begin_dialogue_camera_transition(float scale, char *moby) {
     fx_cutscene.f = 1;
-    qcopy(fx_cutscene.p, moby + 0x10);
-    fx_cutscene.p[0] += FastCos(*(float *)(moby + 0x48)) * scale;
-    fx_cutscene.p[1] += FastSin(*(float *)(moby + 0x48)) * scale;
+    qcopy(fx_cutscene.p, moby + 16);
+    fx_cutscene.p[0] += FastCos(*(float *)(moby + 72)) * scale;
+    fx_cutscene.p[1] += FastSin(*(float *)(moby + 72)) * scale;
     clear_u64_value(fx_cutscene.q);
-    fx_cutscene.a = FastAddRots(*(float *)(moby + 0x48), DEG(180));
+    fx_cutscene.a = FastAddRots(*(float *)(moby + 72), DEG(180));
 }
 
-// Breaks an object into fragments, with a flag when it is near the origin.
+/* Breaks an object into fragments, with a flag when it is near the origin. */
 void spawn_proximity_gated_bolts(char *moby) {
     int r = 0;
-    if (vec_distance_xy(moby + 0x10, &g_hero.motion.pos) < 7.0f) {
+    if (vec_distance_xy(moby + 16, &g_hero.motion.pos) < 7.0f) {
         r = 2;
     }
     spawn_randomized_bolt_drop(moby, 4, 7, r, -1);
@@ -289,7 +283,7 @@ void spawn_moby_from_placement(struct Moby *src, int oClass) {
     if (m != 0) {
         m->draw_dist = 255;
         m->visible = 1;
-        m->scale = m->scale * (src->scale / *(float *)(*(char **)&src->pclass + 0x24));
+        m->scale = m->scale * (src->scale / *(float *)(*(char **)&src->pclass + 36));
         qcopy(&m->pos, &src->pos);
         qcopy(&m->rot, &src->rot);
         *(long *)&m->spawn_frame = *(long *)&src->spawn_frame;

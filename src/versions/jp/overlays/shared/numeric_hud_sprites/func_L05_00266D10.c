@@ -18,8 +18,8 @@ int draw_hud_progress_and_rank(HudElement *e) {
                               *(int *)&(rilgar_progress_frame_height), *(int *)&(rilgar_progress_frame_alpha));
     tx = *(int *)&(rilgar_progress_label_x);
     sprintf(buf, rilgar_fmt_label, msg_string(TEXT_LAP));
-    print_text_with_texture_3_v(tx - 1, y1, 0x80000000L, buf, -1);
-    print_text_with_texture_3_v(tx, y, *(int *)&(rilgar_progress_label_color), buf, -1);
+    print_text_with_texture_3(tx - 1, y1, 0x80000000L, buf, -1);
+    print_text_with_texture_3(tx, y, *(int *)&(rilgar_progress_label_color), buf, -1);
     w = measure_text_width_regular(buf, -1);
     tx = tx + w;
     {
@@ -28,8 +28,8 @@ int draw_hud_progress_and_rank(HudElement *e) {
             n = 3;
         sprintf(buf, rilgar_fmt_progress_number, n);
     }
-    print_text_with_texture_3_v(tx - 1, y + 2, 0x80000000L, buf, -1);
-    print_text_with_texture_3_v(tx, y, *(int *)&(rilgar_progress_value_color), buf, -1);
+    print_text_with_texture_3(tx - 1, y + 2, 0x80000000L, buf, -1);
+    print_text_with_texture_3(tx, y, *(int *)&(rilgar_progress_value_color), buf, -1);
     {
         int n = *(int *)(hd + 0x8C0);
         tx = *(int *)&(rilgar_progress_rank_right_x);
@@ -40,13 +40,13 @@ int draw_hud_progress_and_rank(HudElement *e) {
     }
     w = measure_text_width_regular(buf, -1);
     tx = tx - w;
-    print_text_with_texture_3_v(tx + 1, y1, 0x80000000L, buf, -1);
-    print_text_with_texture_3_v(tx, y, *(int *)&(rilgar_progress_value_color), buf, -1);
+    print_text_with_texture_3(tx + 1, y1, 0x80000000L, buf, -1);
+    print_text_with_texture_3(tx, y, *(int *)&(rilgar_progress_value_color), buf, -1);
     sprintf(buf, rilgar_fmt_rank_label, msg_string(TEXT_PLACE));
     w = measure_text_width_regular(buf, -1);
     tx = tx - w;
-    print_text_with_texture_3_v(tx + 1, y1, 0x80000000L, buf, -1);
-    print_text_with_texture_3_v(tx, y, *(int *)&(rilgar_progress_label_color), buf, -1);
+    print_text_with_texture_3(tx + 1, y1, 0x80000000L, buf, -1);
+    print_text_with_texture_3(tx, y, *(int *)&(rilgar_progress_label_color), buf, -1);
     if (g_current_level_index != LEVEL_KALEBO3)
         return e->w;
     sprintf(buf + 0x40, rilgar_fmt_number, *(unsigned char *)(hd + 0x8CE));
@@ -61,11 +61,11 @@ int draw_hud_progress_and_rank(HudElement *e) {
     draw_stretchable_ui_frame(px - 0x18, py, *(int *)&(rilgar_counter_frame_width), 32, 96);
     w = GetIconFrame(HUD_ICON_GAUGE, 2);
     draw_hud_sprite(w, px, py, 32, 32, 128);
-    print_text_with_texture_3_v(px + 0x29, py + 8, 0x80000000L, buf + 0x40, -1);
+    print_text_with_texture_3(px + 0x29, py + 8, 0x80000000L, buf + 0x40, -1);
     hero = &g_hero;
     if (hero->race_ammo != 0)
-        print_text_with_texture_3_v(px + 0x28, py + 7, 0x80E08060L, buf + 0x40, -1);
+        print_text_with_texture_3(px + 0x28, py + 7, 0x80E08060L, buf + 0x40, -1);
     else
-        print_text_with_texture_3_v(px + 0x28, py + 7, 0x80202080L, buf + 0x40, -1);
+        print_text_with_texture_3(px + 0x28, py + 7, 0x80202080L, buf + 0x40, -1);
     return e->w;
 }

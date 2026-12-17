@@ -22,9 +22,9 @@ char *load_level_gameplay(int arg0) {
     flush_cache(0);
     fast_decompress(level_root[1], hdr);
     flush_cache(0);
-    FastMemSet(&g_hero, 0, 0x2310);
+    FastMemSet(&g_hero, 0, 8976);
     FastMemSet(gCameraLvl, 0, 928);
-    FastMemSet(moby_animation_slots, 0, 0x180);
+    FastMemSet(moby_animation_slots, 0, 384);
     srand(1234);
     if (pal_mode != 0) {
         if (frame_scale == 1.0f) {
@@ -72,9 +72,9 @@ char *load_level_gameplay(int arg0) {
     level_particle_clip_dist = 0x1F4000;
     SetBackgroundColor(render_view_params.f23C, render_view_params.f240, render_view_params.f244);
     VU0_loadMicroProgram(frame_vu0_micro_program);
-    FastMemZero16(level_point_lights, 0x100);
-    FastMemZero16(level_point_light_data, 0x180);
-    FastMemZero16(level_directional_lights, 0x400);
+    FastMemZero16(level_point_lights, 256);
+    FastMemZero16(level_point_light_data, 384);
+    FastMemZero16(level_directional_lights, 1024);
     {
         char *p = (char *)hdr + hdr->f4;
         int n = *(int *)p;
@@ -116,14 +116,14 @@ char *load_level_gameplay(int arg0) {
         int i;
 
         for (i = 0; i < tfrag_count; i++) {
-            tfrag_records[i].f36 = 0xFFFF;
+            tfrag_records[i].f36 = 65535;
         }
     }
     {
         int i = 0;
 
         while (i < tfrag_count) {
-            unsigned short *q = (unsigned short *)(SCRATCHPAD + 0x3000);
+            unsigned short *q = (unsigned short *)(SCRATCHPAD + 12288);
             int j;
 
             for (j = 0; j < 1023 && i < tfrag_count; j++) {
@@ -131,13 +131,13 @@ char *load_level_gameplay(int arg0) {
                 q++;
                 i++;
             }
-            *q = 0xFFFF;
-            LightTfrags((void *)(SCRATCHPAD + 0x3000));
+            *q = 65535;
+            LightTfrags((void *)(SCRATCHPAD + 12288));
         }
     }
     if (hdr->f10[0] != 0) {
         int lang = g_game_language * 4;
-        char *p = (char *)hdr + *(int *)((char *)hdr + lang + 0x10);
+        char *p = (char *)hdr + *(int *)((char *)hdr + lang + 16);
         int size;
         int i;
 
@@ -172,6 +172,7 @@ char *load_level_gameplay(int arg0) {
         }
         mem = (char *)(((u32)mem + 0x3F) & 0xFFFFFFC0);
         level_tie_matrices = (TieMtx *)mem;
+        CHECK_LEVEL_HEAP(mem, (u64)tie_instance_count * 448);
         mem += tie_instance_count * 448;
         if (tie_instance_count != 0) {
             FastMemSet(level_tie_matrices, 0, tie_instance_count * 448);
@@ -193,14 +194,14 @@ char *load_level_gameplay(int arg0) {
             level_tie_classes[inst->f1A]->f26++;
             inst->f10 = mtx;
             inst->f14 = (float)*(int *)(p + 4);
-            inst->f1E = 0xFFFF;
+            inst->f1E = 65535;
             inst->f1B = 0;
             inst->f1C = 0;
-            id = *(int *)(p + 0xC);
-            qcopy(mtx, p + 0x10);
-            qcopy(mtx->m1, p + 0x20);
-            qcopy(mtx->m2, p + 0x30);
-            qcopy(mtx->m3, p + 0x40);
+            id = *(int *)(p + 12);
+            qcopy(mtx, p + 16);
+            qcopy(mtx->m1, p + 32);
+            qcopy(mtx->m2, p + 48);
+            qcopy(mtx->m3, p + 64);
             inst->f18 = id;
             p += 80;
             mtx->f3C = level_tie_classes[inst->f1A]->f40;
@@ -226,7 +227,7 @@ char *load_level_gameplay(int arg0) {
         for (i = 0; i < tie_instance_count; i++) {
             *q++ = i;
         }
-        *q = 0xFFFF;
+        *q = 65535;
         LightTies((void *)SCRATCHPAD);
     }
     {
@@ -249,6 +250,7 @@ char *load_level_gameplay(int arg0) {
             FastMemSet(shrub_matrices, 0, level_shrub_count << 6);
         }
         shrub_vertex_colors = (unsigned char *)mem;
+        CHECK_LEVEL_HEAP(mem, (u64)level_shrub_count * 96);
         mem += level_shrub_count * 96;
         mem = (char *)(((u32)mem + 0x3F) & 0xFFFFFFC0);
         if (level_shrub_count != 0) {
@@ -276,7 +278,7 @@ char *load_level_gameplay(int arg0) {
                 inst->f10 = 16.0f;
             }
             inst->f1B = 0;
-            inst->f1E = 0xFFFF;
+            inst->f1E = 65535;
             if (shrub_class_table[cls]->f1C != 0) {
                 float d;
 
@@ -286,10 +288,10 @@ char *load_level_gameplay(int arg0) {
                     inst->f10 = d;
                 }
             }
-            qcopy(mtx, p + 0x10);
-            qcopy(mtx->m1, p + 0x20);
-            qcopy(mtx->m2, p + 0x30);
-            qcopy(mtx->m3, p + 0x40);
+            qcopy(mtx, p + 16);
+            qcopy(mtx->m1, p + 32);
+            qcopy(mtx->m2, p + 48);
+            qcopy(mtx->m3, p + 64);
             p += 80;
             mtx->f3C = shrub_class_table[cls]->f20;
             {
@@ -337,7 +339,7 @@ char *load_level_gameplay(int arg0) {
         for (i = 0; i < level_shrub_count; i++) {
             *q++ = i;
         }
-        *q = 0xFFFF;
+        *q = 65535;
         LightShrubs((void *)SCRATCHPAD);
     }
     {
@@ -360,7 +362,7 @@ char *load_level_gameplay(int arg0) {
             g /= n;
             b /= n;
             r /= n;
-            *(int *)((char *)shrub_matrices + i * 0x40 + 0x1C) = (b << 16) | (g << 8) | r;
+            *(int *)((char *)shrub_matrices + i * 64 + 28) = (b << 16) | (g << 8) | r;
         }
     }
     if (hdr->f8 != 0) {
@@ -547,7 +549,7 @@ char *load_level_gameplay(int arg0) {
                 }
                 p += 4;
                 pv = *(int *)p;
-                m->occlusion = 0x7F80;
+                m->occlusion = 32640;
                 p += 4;
                 (*(int *)&m->pvars) = pv;
                 if (*(int *)p == 0) {
@@ -586,7 +588,7 @@ char *load_level_gameplay(int arg0) {
         l00_active_moby_pool_end = mem;
         mem += n2 << 7;
         mem = (char *)(((u32)mem + 0x3F) & 0xFFFFFFC0);
-        moby_array_last = (Moby *)((int)moby_array_start + ((count + n2) << 8) - 0x100);
+        moby_array_last = (Moby *)((int)moby_array_start + ((count + n2) << 8) - 256);
     }
     if (hdr->f58 != 0) {
         char *pv = (char *)hdr + hdr->f58;
@@ -686,7 +688,7 @@ char *load_level_gameplay(int arg0) {
         n = *(int *)q;
         q += 4;
         size = *(int *)q;
-        offs = (int *)(q + 0xC);
+        offs = (int *)(q + 12);
         mem += size;
         q = (char *)offs + (n << 2);
         mem = (char *)(((u32)mem + 0x3F) & 0xFFFFFFC0);
@@ -712,7 +714,7 @@ char *load_level_gameplay(int arg0) {
                     tmp = *(short *)src;
                     g = (id & 0x7FFF) << 1; /* the entry's slot in the moby index, in two steps */
                     g += (int)idx;
-                    tmp &= 0x8000;
+                    tmp &= 32768;
                     t = *(short *)g;
                     if (t >= 0) {
                         *dst++ = t;
@@ -828,6 +830,7 @@ char *load_level_gameplay(int arg0) {
         level_clip_volumes = mem;
         level_clip_volume_count = n;
         q += 16;
+        CHECK_LEVEL_HEAP(mem, (u64)n * 144);
         mem += n * 144;
         mem = (char *)(((u32)mem + 0x3F) & 0xFFFFFFC0);
         if (n != 0) {
@@ -898,7 +901,7 @@ char *load_level_gameplay(int arg0) {
 
         camera_collision_grid = mem;
         q += 16;
-        size += 0x4000;
+        size += 16384;
         mem += size;
         copy_memory_by_alignment_v(camera_collision_grid, q, size);
         mem = (char *)(((u32)mem + 0x3F) & 0xFFFFFFC0);
@@ -909,7 +912,7 @@ char *load_level_gameplay(int arg0) {
 
         level_circle_zone_grid = mem;
         q += 16;
-        size += 0x4000;
+        size += 16384;
         mem += size;
         copy_memory_by_alignment_v(level_circle_zone_grid, q, size);
         mem = (char *)(((u32)mem + 0x3F) & 0xFFFFFFC0);
@@ -934,6 +937,7 @@ char *load_level_gameplay(int arg0) {
         environment_samples = mem;
         environment_sample_count = n;
         q += 16;
+        CHECK_LEVEL_HEAP(mem, (u64)n * 48);
         mem += n * 48;
         mem = (char *)(((u32)mem + 0x3F) & 0xFFFFFFC0);
         if (n != 0) {
@@ -945,7 +949,7 @@ char *load_level_gameplay(int arg0) {
     particle_pool_field_8 = -1;
     particle_pool_field_4 = 0;
     particle_pool_field_c = 0;
-    FastMemZero16(particle_slot_bitmap, 0x200);
+    FastMemZero16(particle_slot_bitmap, 512);
     level_render_state.f0 = 0;
     if (0.0f < ship[0]) {
         Moby *m;
@@ -1030,7 +1034,7 @@ char *load_level_gameplay(int arg0) {
             int k = 0;
 
             for (m = moby_array_start; m->state != 255; m++) {
-                if (m->occlusion != 0x7F80) {
+                if (m->occlusion != 32640) {
                     int uid = (*(short *)&m->save_id);
                     int j;
 
@@ -1041,7 +1045,7 @@ char *load_level_gameplay(int arg0) {
                         }
                     }
                     if (j == n3) {
-                        m->occlusion = 0x7F80;
+                        m->occlusion = 32640;
                         flag = 1;
                         cnt++;
                     } else {
@@ -1060,7 +1064,7 @@ char *load_level_gameplay(int arg0) {
 
             STUB_printf(occlusion_tfrag_mismatch_msg);
             for (i = 0; i < tfrag_count; i++) {
-                D_E1_L00_00160F0C[i].f3A = 0x7F80;
+                D_E1_L00_00160F0C[i].f3A = 32640;
             }
         } else {
             int i;
@@ -1090,7 +1094,7 @@ char *load_level_gameplay(int arg0) {
                     }
                 }
                 if (j == n2) {
-                    t->f18 = 0x7F80;
+                    t->f18 = 32640;
                     cnt++;
                 } else {
                     int w = q[j * 2];
@@ -1118,13 +1122,13 @@ char *load_level_gameplay(int arg0) {
 
         STUB_printf(no_occlusion_data_msg);
         for (m = moby_array_start; m != moby_array_last; m++) {
-            m->occlusion = 0x7F80;
+            m->occlusion = 32640;
         }
         for (t = level_tie_instances; t != tie_instances_end; t++) {
-            t->f18 = 0x7F80;
+            t->f18 = 32640;
         }
         for (i = 0; i < tfrag_count; i++) {
-            D_E1_L00_00160F0C[i].f3A = 0x7F80;
+            D_E1_L00_00160F0C[i].f3A = 32640;
         }
         gDebugFreeCamLvl[7] = 0;
     }
@@ -1140,6 +1144,7 @@ char *load_level_gameplay(int arg0) {
     decoy_list[0] = 0;
     level_frame_counter = 0;
     nanotech_main_ball = 0;
+
     if (level_render_state.f0 != 0) {
         *(long *)((int *)&level_render_state.f0->spawn_frame) = *(long *)((int *)&g_hero.moby->spawn_frame);
     }

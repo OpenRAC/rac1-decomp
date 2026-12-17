@@ -1,16 +1,16 @@
 /* The PAL v1.00 version. The shared one, in src/overlays/l08_batalia/commando_deserter_and_effects.c,
    says what it does. */
-void GroupClearUpdate(char *m) {
+void GroupClearUpdate(Moby *m) {
     extern unsigned char special_items_base[];
     extern char ApproachValue_b[] __asm__("func_00214D28");
-    struct HeightFollowerVars *d = (struct HeightFollowerVars *)((Moby *)m)->pvars;
-    char *o;
+    struct HeightFollowerVars *d = (struct HeightFollowerVars *)m->pvars;
+    Moby *o;
     int i;
     unsigned char *g2;
-    switch (((Moby *)m)->state) {
+    switch (m->state) {
         case 0:
-            d->base_z = ((Moby *)m)->pos.z;
-            ((Moby *)m)->state = 1;
+            d->base_z = m->pos.z;
+            m->state = 1;
             break;
         case 1: {
             extern short batalia_mobys;
@@ -19,21 +19,20 @@ void GroupClearUpdate(char *m) {
                 break;
             o = (char *)((i << 8) + *(int *)&batalia_mobys);
         }
-            if (((Moby *)o)->oclass == MOBY_CLASS_TRESSPASSER_PAD || ((Moby *)o)->oclass == 575) {
-                if (((Moby *)o)->state != 4)
+            if (o->oclass == MOBY_CLASS_TRESSPASSER_PAD || o->oclass == 575) {
+                if (o->state != 4)
                     break;
                 g2 = VIA_BASE(gSpecialItems);
-                g2[0x35] = 1;
-                Moby_PlaySound_r(0, 0, (struct Moby *)m);
-                ((Moby *)m)->state = 2;
+                g2[53] = 1;
+                Moby_PlaySound_r(0, 0, m);
+                m->state = 2;
             } else {
                 ((void (*)(char *, float, float))(void *)ApproachValue_b)(
-                    m + 0x18, (d->top_z - d->base_z) * *((float *)((Moby *)o)->pvars) + d->base_z,
-                    g_frame_time_r * 10.0f);
+                    (char *)m + 24, (d->top_z - d->base_z) * *((float *)o->pvars) + d->base_z, g_frame_time_r * 10.0f);
             }
             break;
         case 2:
-            ((void (*)(char *, float, float))(void *)ApproachValue_b)(m + 0x18, d->top_z, g_frame_time_r * 10.0f);
+            ((void (*)(char *, float, float))(void *)ApproachValue_b)((char *)m + 24, d->top_z, g_frame_time_r * 10.0f);
             break;
     }
 }

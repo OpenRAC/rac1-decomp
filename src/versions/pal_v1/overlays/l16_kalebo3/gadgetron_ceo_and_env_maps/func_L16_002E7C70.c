@@ -16,18 +16,18 @@ void gadgetron_ceo_update(Moby *m) {
             m->update_dist = 255;
             m->state = 1;
             DialogRequest_Init(m, activation);
-            *(float *)((char *)d + 0x2C) = 3.7f;
+            *(float *)((char *)d + 44) = 3.7f;
             d->initial_yaw = m->rot.z;
-            if (*(int *)(race_gates_base + 0x71F) == 0)
+            if (*(int *)(race_gates_base + 1823) == 0)
                 m->rot.z = FastAddRots(m->rot.z, DEG(180));
             restore_gadgetron_ceo_non_challenge_environment((char *)m);
             break;
         case 1: {
-            if (((L16ChallengePlayer *)((char *)&hero_globals_base_challenge + 0xE1D))->mode != 15)
+            if (((L16ChallengePlayer *)((char *)&hero_globals_base + 3613))->mode != 15)
                 *(float *)kalebo3_hero_fall_state_height_view = 115.0f;
             else
                 *(float *)kalebo3_hero_fall_state_height_view = 100.0f;
-            if (Npc_TryStartDialog(m, (char *)d + 0x20)) {
+            if (Npc_TryStartDialog(m, (char *)d + 32)) {
                 m->rot.z = d->initial_yaw;
                 begin_dialogue_camera_transition(3.5f, m);
                 m->state = 2;
@@ -38,12 +38,12 @@ void gadgetron_ceo_update(Moby *m) {
                 elapsed = scale_ticks(gameplay_event_frame_count);
                 period = 600;
                 statistics = help_records;
-                elapsed -= *(unsigned short *)(statistics + 0x43A) * period;
+                elapsed -= *(unsigned short *)(statistics + 1082) * period;
                 if (elapsed > (int)((float)scale_ticks(18) * 60.0f) ||
-                    *(unsigned short *)(statistics + 0x43A) * period == 0) {
+                    *(unsigned short *)(statistics + 1082) * period == 0) {
                     help_request(HELP_NEED_HOVERBOARD, 135);
-                } else if (scale_ticks(gameplay_event_frame_count) / 600 > *(unsigned short *)(statistics + 0x43A)) {
-                    *(unsigned short *)(statistics + 0x43A) = scale_ticks(gameplay_event_frame_count) / 600;
+                } else if (scale_ticks(gameplay_event_frame_count) / 600 > *(unsigned short *)(statistics + 1082)) {
+                    *(unsigned short *)(statistics + 1082) = scale_ticks(gameplay_event_frame_count) / 600;
                 }
             }
             if (activation->mode == 3) {
@@ -56,14 +56,14 @@ void gadgetron_ceo_update(Moby *m) {
                 activation->pending = pending;
                 m->command = 0;
                 pose = gadgetron_ceo_hero_and_camera_pose;
-                place_hero(pose, pose + 0x10, HERO_STATE_IDLE, 1);
+                place_hero(pose, pose + 16, HERO_STATE_IDLE, 1);
                 camera = g_hero.saved_pos_rot;
-                qcopy(camera, pose + 0x20);
-                qcopy(camera + 0x10, pose + 0x30);
+                qcopy(camera, pose + 32);
+                qcopy(camera + 16, pose + 48);
                 m->state = 3;
                 activate_gadgetron_ceo_challenge_environment((char *)m);
             }
-            if (((L16ChallengePlayer *)((char *)&hero_globals_base_challenge + 0xE1D))->mode == 22) {
+            if (((L16ChallengePlayer *)((char *)&hero_globals_base + 3613))->mode == 22) {
                 m->state = 3;
                 activate_gadgetron_ceo_challenge_environment((char *)m);
             }
@@ -89,28 +89,28 @@ void gadgetron_ceo_update(Moby *m) {
             break;
         case 3:
         default: {
-            L16ChallengePlayer *player = (L16ChallengePlayer *)((char *)&hero_globals_base_challenge + 0xE1D);
+            L16ChallengePlayer *player = (L16ChallengePlayer *)((char *)&hero_globals_base + 3613);
             unsigned char event;
             if (player->points >= 4500) {
                 unsigned char *flags = gSkillPoints;
-                if (!flags[0x1A]) {
-                    flags[0x1A] = 1;
+                if (!flags[26]) {
+                    flags[26] = 1;
                     allocate_voice_for_bank_entry(1, 0, 0);
                     queue_dialogue_message(TEXT_GOT_SKILL_POINT, -1);
                 }
-                if (race_best_records_challenge[1] < 4500)
-                    race_best_records_challenge[1] = player->points;
+                if (race_best_records[1] < 4500)
+                    race_best_records[1] = player->points;
             }
-            if (((L16ChallengePlayer *)((char *)&hero_globals_base_challenge + 0xE1D))->mode == 0) {
+            if (((L16ChallengePlayer *)((char *)&hero_globals_base + 3613))->mode == 0) {
                 m->state = 1;
                 restore_gadgetron_ceo_non_challenge_environment((char *)m);
             }
             event = m->command;
             if (event == 1) {
                 m->state = event;
-                place_hero(gadgetron_ceo_hero_return_pose, gadgetron_ceo_hero_return_pose + 0x10, HERO_STATE_IDLE, 1);
+                place_hero(gadgetron_ceo_hero_return_pose, gadgetron_ceo_hero_return_pose + 16, HERO_STATE_IDLE, 1);
                 m->command = 0;
-                if (!race_gates_base[0xA]) {
+                if (!race_gates_base[10]) {
                     int pending;
                     unsigned short previous;
                     previous = activation->mode;
@@ -124,7 +124,7 @@ void gadgetron_ceo_update(Moby *m) {
             }
             if (m->command == 2) {
                 m->state = 1;
-                place_hero(gadgetron_ceo_hero_return_pose, gadgetron_ceo_hero_return_pose + 0x10, HERO_STATE_IDLE, 1);
+                place_hero(gadgetron_ceo_hero_return_pose, gadgetron_ceo_hero_return_pose + 16, HERO_STATE_IDLE, 1);
                 m->command = 0;
                 restore_gadgetron_ceo_non_challenge_environment((char *)m);
             }
@@ -132,10 +132,10 @@ void gadgetron_ceo_update(Moby *m) {
                 char *camera;
                 char *pose = gadgetron_ceo_hero_and_camera_pose;
                 m->command = 0;
-                place_hero(pose, pose + 0x10, HERO_STATE_IDLE, 1);
+                place_hero(pose, pose + 16, HERO_STATE_IDLE, 1);
                 camera = g_hero.saved_pos_rot;
-                qcopy(camera, pose + 0x20);
-                qcopy(camera + 0x10, pose + 0x30);
+                qcopy(camera, pose + 32);
+                qcopy(camera + 16, pose + 48);
             }
             break;
         }
@@ -144,21 +144,20 @@ void gadgetron_ceo_update(Moby *m) {
     head_rate = 0.3f;
     tracking = 0;
     if (m->next_seq == 0) {
-        char *player = &((struct Hero *)((char *)&hero_globals_base_challenge + 0xE1D))->motion.pos;
+        char *player = &((struct Hero *)((char *)&hero_globals_base + 3613))->motion.pos;
         tracking = 1;
         if (vec_distance_xy(&m->pos, player) < 8.0f &&
-            FastDiffRots(
-                m->rot.z,
-                fast_atan2(((L16ChallengePlayer *)((char *)&hero_globals_base_challenge + 0xE1D))->aim[0] - m->pos.x,
-                           ((L16ChallengePlayer *)((char *)&hero_globals_base_challenge + 0xE1D))->aim[1] - m->pos.y)) <
+            FastDiffRots(m->rot.z,
+                         fast_atan2(((L16ChallengePlayer *)((char *)&hero_globals_base + 3613))->aim[0] - m->pos.x,
+                                    ((L16ChallengePlayer *)((char *)&hero_globals_base + 3613))->aim[1] - m->pos.y)) <
                 DEG(90)) {
-            if (FastVecLength(player + 0x80) > 0.01f)
+            if (FastVecLength(player + 128) > 0.01f)
                 d->moving_timer = scale_ticks(120);
             else
                 fast_dec_timer(&d->moving_timer);
         } else if (d->moving_timer) {
             d->moving_timer = 0;
-            qcopy(d->target, &((struct Hero *)((char *)&hero_globals_base_challenge + 0xE1D))->motion.body_center);
+            qcopy(d->target, &((struct Hero *)((char *)&hero_globals_base + 3613))->motion.body_center);
         }
         if (fast_dec_timer(&d->target_timer)) {
             float heading;
@@ -168,7 +167,7 @@ void gadgetron_ceo_update(Moby *m) {
             FastVecAdd(d->target, d->target, &m->pos);
         }
         if (d->moving_timer) {
-            qcopy(scratch.target, &((struct Hero *)((char *)&hero_globals_base_challenge + 0xE1D))->motion.body_center);
+            qcopy(scratch.target, &((struct Hero *)((char *)&hero_globals_base + 3613))->motion.body_center);
             rate = 0.04f;
             head_rate = 0.3f;
         } else {
@@ -195,8 +194,8 @@ void gadgetron_ceo_update(Moby *m) {
         d->yaw = yaw * 0.7f;
         d->head_yaw = yaw * 0.3f;
     }
-    if (*(unsigned char *)&gCheats_challenge)
-        *(float *)((char *)d + 0x150) = 2.75f;
+    if (*(unsigned char *)&gCheats)
+        *(float *)((char *)d + 336) = 2.75f;
     EaseManipulatorOffsets_v(rate * g_frame_scale_sq, head_rate * g_frame_scale_sq, m, d->body, 0);
     EaseManipulatorOffsets_v(rate * g_frame_scale_sq, head_rate * g_frame_scale_sq, m, d->head, 1);
 }

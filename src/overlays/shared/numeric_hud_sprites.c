@@ -129,7 +129,7 @@ void update_trick_combo_hud(HudElement *a) {
             {
                 int k;
                 for (k = 2; k >= 0; k--) {
-                    ((int *)(G + 0x700))[k] = 0;
+                    ((int *)(G + 1792))[k] = 0;
                 }
             }
             {
@@ -384,16 +384,16 @@ extern char rilgar_fmt_label[];
 extern char rilgar_fmt_progress_number[];
 extern char rilgar_fmt_rank_label[];
 
-extern void print_text_with_texture_3_v(int, int, long, char *, int) __asm__("func_L00_001FB7F8");
+extern void print_text_with_texture_3(int, int, long, char *, int);
 
 /* Screen-bottom offset minus a HUD element's Y, using the PAL or NTSC margin. */
 static inline int hud_sub_66D10(int d, int pal, short *p) {
     int o;
     if (pal) {
-        o = *(int *)&(*p) + 0xA;
+        o = *(int *)&(*p) + 10;
         return d - o;
     }
-    o = *(int *)&(*p) + 0x12;
+    o = *(int *)&(*p) + 18;
     return d - o;
 }
 
@@ -422,8 +422,8 @@ int draw_hud_progress_and_rank(HudElement *e) {
                               *(int *)&(rilgar_progress_frame_height), *(int *)&(rilgar_progress_frame_alpha));
     tx = *(int *)&(rilgar_progress_label_x);
     sprintf(buf, rilgar_fmt_label, msg_string(TEXT_LAP));
-    print_text_with_texture_3_v(tx - 1, y1, 0x80000000L, buf, -1);
-    print_text_with_texture_3_v(tx, y, *(int *)&(rilgar_progress_label_color), buf, -1);
+    print_text_with_texture_3(tx - 1, y1, 0x80000000L, buf, -1);
+    print_text_with_texture_3(tx, y, *(int *)&(rilgar_progress_label_color), buf, -1);
     w = measure_text_width_regular(buf, -1);
     tx = tx + w;
     {
@@ -432,8 +432,8 @@ int draw_hud_progress_and_rank(HudElement *e) {
             n = 3;
         sprintf(buf, rilgar_fmt_progress_number, n);
     }
-    print_text_with_texture_3_v(tx - 1, y + 2, 0x80000000L, buf, -1);
-    print_text_with_texture_3_v(tx, y, *(int *)&(rilgar_progress_value_color), buf, -1);
+    print_text_with_texture_3(tx - 1, y + 2, 0x80000000L, buf, -1);
+    print_text_with_texture_3(tx, y, *(int *)&(rilgar_progress_value_color), buf, -1);
     {
         int n = hd->race_position;
         tx = *(int *)&(rilgar_progress_rank_right_x);
@@ -444,13 +444,13 @@ int draw_hud_progress_and_rank(HudElement *e) {
     }
     w = measure_text_width_regular(buf, -1);
     tx = tx - w;
-    print_text_with_texture_3_v(tx + 1, y1, 0x80000000L, buf, -1);
-    print_text_with_texture_3_v(tx, y, *(int *)&(rilgar_progress_value_color), buf, -1);
+    print_text_with_texture_3(tx + 1, y1, 0x80000000L, buf, -1);
+    print_text_with_texture_3(tx, y, *(int *)&(rilgar_progress_value_color), buf, -1);
     sprintf(buf, rilgar_fmt_rank_label, msg_string(TEXT_PLACE));
     w = measure_text_width_regular(buf, -1);
     tx = tx - w;
-    print_text_with_texture_3_v(tx + 1, y1, 0x80000000L, buf, -1);
-    print_text_with_texture_3_v(tx, y, *(int *)&(rilgar_progress_label_color), buf, -1);
+    print_text_with_texture_3(tx + 1, y1, 0x80000000L, buf, -1);
+    print_text_with_texture_3(tx, y, *(int *)&(rilgar_progress_label_color), buf, -1);
     if (g_current_level_index != LEVEL_KALEBO3)
         return e->w;
     sprintf(buf + 64, rilgar_fmt_number, hd->race_ammo);
@@ -465,12 +465,12 @@ int draw_hud_progress_and_rank(HudElement *e) {
     draw_stretchable_ui_frame(px - 24, py, *(int *)&(rilgar_counter_frame_width), 32, 96);
     w = GetIconFrame(HUD_ICON_GAUGE, 2);
     draw_hud_sprite(w, px, py, 32, 32, 128);
-    print_text_with_texture_3_v(px + 41, py + 8, 0x80000000L, buf + 64, -1);
+    print_text_with_texture_3(px + 41, py + 8, 0x80000000L, buf + 64, -1);
     hero = &g_hero;
     if (hero->race_ammo != 0)
-        print_text_with_texture_3_v(px + 40, py + 7, 0x80E08060L, buf + 64, -1);
+        print_text_with_texture_3(px + 40, py + 7, 0x80E08060L, buf + 64, -1);
     else
-        print_text_with_texture_3_v(px + 40, py + 7, 0x80202080L, buf + 64, -1);
+        print_text_with_texture_3(px + 40, py + 7, 0x80202080L, buf + 64, -1);
     return e->w;
 }
 extern Hero hero_002670A0 __asm__("D_0013F450");
@@ -487,17 +487,14 @@ extern int D_L05_0015FAE4_002670A0 SDATA(D_L05_0015FAE4);
 extern int D_L05_0015FAE8_002670A0 SDATA(D_L05_0015FAE8);
 extern int D_L05_0015FAEC_002670A0 SDATA(D_L05_0015FAEC);
 extern int D_L05_0015FAFC_002670A0 SDATA(D_L05_0015FAFC);
-extern char rilgar_fmt_race_score_width_r[] __asm__("D_L05_0015F868");
-extern char rilgar_fmt_label_r[] __asm__("D_L05_0015FAB0");
-extern char rilgar_fmt_race_score_value_r[] __asm__("D_L05_0015FB08");
-extern char rilgar_fmt_race_time_width_r[] __asm__("D_L05_0015FB10");
-extern char rilgar_fmt_race_time_label_r[] __asm__("D_L05_0015FB20");
-extern char rilgar_fmt_race_time_value_r[] __asm__("D_L05_0015FB28");
+extern char rilgar_fmt_race_score_width[];
+extern char rilgar_fmt_race_score_value[];
+extern char rilgar_fmt_race_time_width[];
+extern char rilgar_fmt_race_time_label[];
+extern char rilgar_fmt_race_time_value[];
 
 extern char *msg_string_r(int) __asm__("func_001FE540");
 extern int sprintf_r(char *, const char *, ...) __asm__("func_00116248");
-extern int measure_text_width_regular_r(char *, int) __asm__("func_001F6600");
-extern void print_text_with_texture_3_r(int x, int y, u64 color, char *text, int len) __asm__("func_L00_001FB7F8");
 
 /* Draws the race timer HUD: the lap count line when laps are shown, then the time split into minutes, seconds and
    hundredths; returns the element's width.
@@ -528,25 +525,25 @@ int draw_hud_timer(HudElement *e) {
         draw_stretchable_ui_frame(D_L05_0015FACC_002670A0, y0, D_L05_0015FAD4_002670A0, D_L05_0015FAD8_002670A0,
                                   D_L05_0015FADC_002670A0);
         x = D_L05_0015FAE8_002670A0;
-        sprintf_r(buf, rilgar_fmt_race_score_width_r, msg_string_r(TEXT_SCORE), hero_002670A0.race_score);
-        x -= measure_text_width_regular_r(buf, -1) >> 1;
-        sprintf_r(buf, rilgar_fmt_label_r, msg_string_r(TEXT_SCORE));
-        print_text_with_texture_3_r(x + 1, y1 + 1, 0x80000000, buf, -1);
-        print_text_with_texture_3_r(x, y1, D_L05_0015FAE0_002670A0, buf, -1);
-        x += measure_text_width_regular_r(buf, -1);
-        sprintf_r(buf, rilgar_fmt_race_score_value_r, hero_002670A0.race_score);
-        print_text_with_texture_3_r(x + 1, y1 + 1, 0x80000000, buf, -1);
-        print_text_with_texture_3_r(x, y1, D_L05_0015FAE4_002670A0, buf, -1);
+        sprintf_r(buf, rilgar_fmt_race_score_width, msg_string_r(TEXT_SCORE), hero_002670A0.race_score);
+        x -= measure_text_width_regular(buf, -1) >> 1;
+        sprintf_r(buf, rilgar_fmt_label, msg_string_r(TEXT_SCORE));
+        print_text_with_texture_3(x + 1, y1 + 1, 0x80000000, buf, -1);
+        print_text_with_texture_3(x, y1, D_L05_0015FAE0_002670A0, buf, -1);
+        x += measure_text_width_regular(buf, -1);
+        sprintf_r(buf, rilgar_fmt_race_score_value, hero_002670A0.race_score);
+        print_text_with_texture_3(x + 1, y1 + 1, 0x80000000, buf, -1);
+        print_text_with_texture_3(x, y1, D_L05_0015FAE4_002670A0, buf, -1);
     }
     x = D_L05_0015FAE8_002670A0;
-    sprintf_r(buf, rilgar_fmt_race_time_width_r, msg_string_r(TEXT_TIME));
-    x -= measure_text_width_regular_r(buf, -1) >> 1;
-    sprintf_r(buf, rilgar_fmt_race_time_label_r, msg_string_r(TEXT_TIME));
-    print_text_with_texture_3_r(x + 1, y2 + 1, 0x80000000, buf, -1);
-    print_text_with_texture_3_r(x, y2, D_L05_0015FAE0_002670A0, buf, -1);
-    x += measure_text_width_regular_r(buf, -1);
-    sprintf_r(buf, rilgar_fmt_race_time_value_r, min, sec, hund);
-    print_text_with_texture_3_r(x + 1, y2 + 1, 0x80000000, buf, -1);
-    print_text_with_texture_3_r(x, y2, D_L05_0015FAE4_002670A0, buf, -1);
+    sprintf_r(buf, rilgar_fmt_race_time_width, msg_string_r(TEXT_TIME));
+    x -= measure_text_width_regular(buf, -1) >> 1;
+    sprintf_r(buf, rilgar_fmt_race_time_label, msg_string_r(TEXT_TIME));
+    print_text_with_texture_3(x + 1, y2 + 1, 0x80000000, buf, -1);
+    print_text_with_texture_3(x, y2, D_L05_0015FAE0_002670A0, buf, -1);
+    x += measure_text_width_regular(buf, -1);
+    sprintf_r(buf, rilgar_fmt_race_time_value, min, sec, hund);
+    print_text_with_texture_3(x + 1, y2 + 1, 0x80000000, buf, -1);
+    print_text_with_texture_3(x, y2, D_L05_0015FAE4_002670A0, buf, -1);
     return e->w;
 }

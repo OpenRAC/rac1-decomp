@@ -4,7 +4,7 @@
 #include "include_asm.h"
 #include "asm_functions/executable.h"
 
-// transforms a vector by two matrices built from a3/a4 and adds the result relative to a0
+/* transforms a vector by two matrices built from a3/a4 and adds the result relative to a0 */
 void reorient_position_about_pivot(void *a0, void *a1, void *a2, void *a3, void *a4) {
     float m0[16];
     float m1[16];

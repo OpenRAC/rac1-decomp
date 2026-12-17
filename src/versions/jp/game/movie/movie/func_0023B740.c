@@ -1,80 +1,79 @@
-/* No recovered name. Playback loop: feeds file data (*file bytes) through the
- * read buffer at `rb` into the video decoder `vd`, starts audio and display once
- * the output buffer fills, aborts on a pad combination, then drains the decoder.
- * movie_play_step records the step reached. Returns 1 if aborted. */
-int read_mpeg(char *vd, char *rb, int *file) {
+/* Plays the movie until it ends or the player skips it with Start: only one that was seen before, or with all four
+   shoulder buttons held. Returns 1 when it was skipped. */
+int read_mpeg(VideoDec *video, ReadBuf *ring, StrFile *file) {
     int aborted = 0;
     int started = 0;
-    int left = *file;
-    int toread;
+    int bytes_left = file->size;
+    int bytes_to_read;
     int space;
-    int got;
-    int avail;
+    int bytes_read;
+    int bytes_ready;
     int used;
-    int put;
-    int get;
+    int write_at;
+    int read_at;
 
     flush_cache(0);
-    toread = left;
+    bytes_to_read = bytes_left;
     flush_cache(2);
     sce_gs_sync_v(0);
 
-    while (left >= 5 && videoDecGetState(vd) != 3) {
-        int hit;
+    while (bytes_left >= 5 && videoDecGetState(video) != VIDEO_DONE) {
+        int is_skipped;
 
         UpdatePad();
-        if (decode_mode != -1) {
-            if (decode_mode == 2 && g_controller_state.pressed != 0) {
-                hit = 1;
+        if (decode_mode != MOVIE_NO_SKIP) {
+            if (decode_mode == MOVIE_ANY_BUTTON && g_controller_state.pressed != 0) {
+                is_skipped = 1;
             } else if ((challenge_mode || challenge_mode_count || decode_mode || g_current_level_index <= 0) &&
                        (g_controller_state.pressed & PAD_START)) {
-                hit = 1;
-            } else if ((g_controller_state.held & (PAD_L2 | PAD_R2 | PAD_L1 | PAD_R1)) == 0xF &&
+                is_skipped = 1;
+            } else if ((g_controller_state.held & (PAD_L2 | PAD_R2 | PAD_L1 | PAD_R1)) ==
+                           (PAD_L2 | PAD_R2 | PAD_L1 | PAD_R1) &&
                        (g_controller_state.pressed & PAD_START)) {
-                hit = 1;
+                is_skipped = 1;
             } else {
-                hit = 0;
+                is_skipped = 0;
             }
-            if (hit) {
+            if (is_skipped) {
                 aborted = 1;
-                videoDecAbort(movie_gp_base + 0xD9048);
+                videoDecAbort(&movie_gp_base->video);
             }
         }
-        space = readBufBeginPut(rb, &put);
-        if (toread > 0 && space > 0xFFFF) {
-            got = read_cd_stream_sectors(file, put, 0x10000, 0);
-            readBufEndPut(rb, got);
-            toread -= got;
+        space = readBufBeginPut(ring, &write_at);
+        if (bytes_to_read > 0 && space >= READ_BYTES) {
+            bytes_read = read_cd_stream_sectors(file, write_at, READ_BYTES, 0);
+            readBufEndPut(ring, bytes_read);
+            bytes_to_read -= bytes_read;
         }
         proceedAudio();
         switchThread();
-        avail = readBufBeginGet(rb, &get);
-        if (avail > 0) {
-            int size = *(int *)(rb + 0x50008);
+        bytes_ready = readBufBeginGet(ring, &read_at);
+        if (bytes_ready > 0) {
+            int size = ring->state.size;
 
-            used = sce_mpeg_demux_pss_ring_buffer(vd, get, avail, rb, size);
-            readBufEndGet(rb, used);
-            left -= used;
+            used = sce_mpeg_demux_pss_ring_buffer(video, read_at, bytes_ready, ring, size);
+            readBufEndGet(ring, used);
+            bytes_left -= used;
         }
         proceedAudio();
-        if (!started && voBufIsFull(decoder_state + 0xD9168) && isAudioOK()) {
+        if (!started && voBufIsFull(&decoder_state->output) && isAudioOK()) {
             started = 1;
             startDisplay(1);
-            audioDecStart(decoder_state + 0xD9100);
+            audioDecStart(&decoder_state->audio);
         }
     }
 
-    while (!videoDecFlush(vd)) {
+    while (!videoDecFlush(video)) {
         proceedAudio();
         switchThread();
     }
-    while (!videoDecIsFlushed(vd) && videoDecGetState(vd) != 3) {
+    while (!videoDecIsFlushed(video) && videoDecGetState(video) != VIDEO_DONE) {
         proceedAudio();
         switchThread();
     }
     endDisplay();
-    audioDecReset(decoder_state + 0xD9100);
-    snd_SetMasterVolume(5, voice_pool.f5C);
+    audioDecReset(&decoder_state->audio);
+    snd_SetMasterVolume(VOLUME_MOVIE, voice_pool.group_volume[VOLUME_MOVIE]);
     snd_FlushSoundCommands();
     return aborted;
 }

@@ -21,8 +21,8 @@ void bomber_jet_update(Moby *m) {
     hit = MobyGetHitMessage(m, 0x800000, 0);
     m->hit_slot = 255;
     if (hit != 0) {
-        if ((&menu_item_enabled_115_k)[1] == 0) {
-            (&menu_item_enabled_115_k)[1] = 1;
+        if ((&menu_item_enabled_115)[1] == 0) {
+            (&menu_item_enabled_115)[1] = 1;
             allocate_voice_for_bank_entry(1, 0, 0);
             queue_dialogue_message(TEXT_GOT_SKILL_POINT, -1);
         }
@@ -82,7 +82,7 @@ void bomber_jet_update(Moby *m) {
         }
         if (d->flag170 != -1) {
             if (m->state == 0) {
-                gunship_follow_path((char *)m);
+                follow_smooth_path((char *)m);
             }
             if (d->timer == -1 && is_point_in_cuboid(hero_pos, d->flag170)) {
                 if (D_E1_L01_001BBA84[(short)m->save_id] != 0 ||
@@ -132,13 +132,13 @@ void bomber_jet_update(Moby *m) {
                         }
                     }
                 }
-                gunship_follow_path((char *)m);
+                follow_smooth_path((char *)m);
             } else {
                 m->flags |= 0x41;
                 break;
             }
         } else {
-            gunship_follow_path((char *)m);
+            follow_smooth_path((char *)m);
         }
         m->flags |= 0x1000;
         d->b2B = 1;

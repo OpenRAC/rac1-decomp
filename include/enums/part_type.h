@@ -4,11 +4,14 @@
 /* The types of particles: the number create_part takes, the index of part_type_textures and of the table of their update
    functions. Types with no name here are written as a number. */
 enum PartType {
+    PART_TYPE_FALLING = 0, /* rain */
+    PART_TYPE_GROUND_SPLASH = 1,
     PART_TYPE_THREE_PHASE = 2,
     PART_TYPE_WIND_DUST = 3,
     PART_TYPE_GROWING_SPARK = 4,
     PART_TYPE_FLASH = 5,
     PART_TYPE_CONFIGURED = 6, /* a shared record tells how it moves */
+    PART_TYPE_FLASH_COPY = 7, /* the same as PART_TYPE_FLASH */
     PART_TYPE_SMOKE = 8,
     PART_TYPE_ROTATING_GRAY = 9,
     PART_TYPE_BLUE_SHIFT = 10,
@@ -18,6 +21,7 @@ enum PartType {
     PART_TYPE_ATTACHED = 14,
     PART_TYPE_FALLING_SPARK = 15,
     PART_TYPE_DEBRIS = 16,
+    PART_TYPE_NOTHING = 17, /* its function is empty */
     PART_TYPE_SINKING_DUST = 18,
     PART_TYPE_STREAK = 19,
     PART_TYPE_SPIRALING = 20,
@@ -41,9 +45,46 @@ enum PartType {
     PART_TYPE_SLOWING = 38,
     PART_TYPE_ANIMATED_ON_MOBY = 39,
     PART_TYPE_FIRE_BREATH = 40,
-    PART_TYPE_OPTIONALLY_TIMED = 41,
+    PART_TYPE_NUMBER = 41, /* a digit, for debugging */
     PART_TYPE_LIGHT_FIRE_BREATH = 42,
     PART_TYPE_RISING_CLOUD = 43,
+    PART_TYPE_CLOUD = 44,
+    PART_TYPE_RIPPLE = 45,
+    PART_TYPE_SPLASH = 46,
+    PART_TYPE_GRAY_SMOKE = 47,
+    PART_TYPE_TUMBLING = 48,
+    PART_TYPE_BEAM_SHOT = 49,
+    PART_TYPE_CHIP = 50,
+    PART_TYPE_PUFF = 51,
+    PART_TYPE_TWEEN = 52,
+    PART_TYPE_FLARE = 53,
+    PART_TYPE_PATH_FIRE = 54,
+    PART_TYPE_JOINT_TAIL = 55,
+    PART_TYPE_POOL_BUBBLE = 56,
+    PART_TYPE_POOL_BUBBLES = 57,
+    PART_TYPE_GROUND_FIRE = 58,
+    PART_TYPE_TIMED_SPRITE = 59,
+    PART_TYPE_FADING_GLOW = 60,
+    PART_TYPE_ANIMATED_GLOW_ON_JOINT = 61,
+    PART_TYPE_DOT = 62,
+    PART_TYPE_TIMED_COPY = 63, /* the same as PART_TYPE_TIMED */
+    PART_TYPE_EMBER = 64,
+    PART_TYPE_WHITE_SPARK = 65,
+    PART_TYPE_SPLAT = 66,
+    PART_TYPE_ORBIT_TRAIL = 67,
+    PART_TYPE_JOINT_RAY = 68,
+    PART_TYPE_FLICKER = 69,
+    PART_TYPE_FOOTPRINT = 70,
+    PART_TYPE_THREE_PHASE_PULLED = 71,
+    PART_TYPE_MORPH_SPARK = 72,
+    PART_TYPE_WEATHER = 73,
+    PART_TYPE_SPARK_ON_MOBY = 74,
+    PART_TYPE_DUST = 75,
+    PART_TYPE_TIMED_FADING = 76,
+    PART_TYPE_FAINT_SMOKE = 77,
+    PART_TYPE_GLOW_AROUND_MOBY = 78,
+    PART_TYPE_BEAM_GLOW = 79,
+    PART_TYPE_JET_TRAIL = 80,
 };
 
 #endif /* ENUMS_PART_TYPE_H */

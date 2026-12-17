@@ -262,7 +262,7 @@ u32 view_fog_multiplier_copy2[] DATA_SECTION(D_001E6E70) = {
 #include "data_inc/D_001E6E70.inc"
 };
 
-Tbl1088 render_debug_menu_row_counts DATA_SECTION(D_001E7AC0) = {
+DebugRows render_debug_menu_row_counts DATA_SECTION(D_001E7AC0) = {
 #include "data_inc/D_001E7AC0.inc"
 };
 

@@ -59,7 +59,7 @@ void func_L09_0021E410_r(int a, int b, float t) {
         level09_strip_texture_transfer_packet[1] = 0;
         vu0_lerp_vertex_table_pairs(&level09_strip_texture_transfer_packet[2], texture_vertices + (a0 << 4),
                                     texture_vertices + (a1 << 4), texture_vertices + (b0 << 4),
-                                    texture_vertices + (b1 << 4), 0x1000, t);
+                                    texture_vertices + (b1 << 4), 4096, t);
         l09_packet_r[0] = 0x10000006;
         l09_packet_r[1] = 0;
         l09_packet_r[2] = 0;
@@ -98,7 +98,7 @@ void func_L09_0021E410_r(int a, int b, float t) {
         g[3] = 63;
         l09_packet_r = q + 8;
         VU1_addGSregister(GS_REG_TEX0_2, (long)(g_gs_texture_allocation_cursor >> 8) | 0x18100000 | (0xB000L << 19));
-        g_gs_texture_allocation_cursor += 0x4000;
+        g_gs_texture_allocation_cursor += 16384;
     }
 }
 
@@ -135,17 +135,17 @@ void draw_level09_scrolling_textured_strips(char *list, float t, int count, long
         sp[i] = ((i * 137) & 0xF) * 0x20200 + 0x80787070;
     }
     for (i = 0; i < count; i++) {
-        char *e = list + i * 64;
+        Strip *e = list + i * 64;
         idx = FastBSphereCheck(e, 256.0f);
         if (idx == -1)
             continue;
-        for (j = 0; j < *(int *)(e + 0x1C); j++) {
+        for (j = 0; j < *(int *)((char *)e + 28); j++) {
             int n;
             float *src;
-            float *a = (float *)(SCRATCHPAD + 0x1000);
-            float *b = (float *)(SCRATCHPAD + 0x2000);
-            n = ((Strip *)e)->idx[j + 1] - ((Strip *)e)->idx[j];
-            src = (float *)(*(int *)(e + 0x14) + ((Strip *)e)->idx[j] * 8);
+            float *a = (float *)(SCRATCHPAD + 4096);
+            float *b = (float *)(SCRATCHPAD + 8192);
+            n = e->idx[j + 1] - e->idx[j];
+            src = (float *)(*(int *)((char *)e + 20) + e->idx[j] * 8);
             for (c = 0; c < n; c++) {
                 float f = *src++;
                 *b++ = f;
@@ -153,8 +153,8 @@ void draw_level09_scrolling_textured_strips(char *list, float t, int count, long
                 *a++ = *src + s0;
                 *b++ = *src++ + s1;
             }
-            emit_textured_strip_packet(n, *(int *)(e + 0x10) + ((Strip *)e)->idx[j] * 12, SCRATCHPAD,
-                                       (SCRATCHPAD + 0x1000), (SCRATCHPAD + 0x2000), idx == 0);
+            emit_textured_strip_packet(n, *(int *)((char *)e + 16) + e->idx[j] * 12, SCRATCHPAD, (SCRATCHPAD + 4096),
+                                       (SCRATCHPAD + 8192), idx == 0);
         }
     }
 }

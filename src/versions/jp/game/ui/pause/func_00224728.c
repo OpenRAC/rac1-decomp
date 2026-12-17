@@ -32,26 +32,26 @@ s32 saving_data_menu2(MenuScreen *screen) {
     screen->data.save.step = SAVE_STARTED;
 
     if (menu_system.card_op_pending != 0) {
-        if (memory_card_state.state >= 3 || memory_card_state.err >= 0 || menu_system.card_idle_frames < 11) {
+        if (memory_card_state.state >= 3 || memory_card_state.job >= 0 || menu_system.card_idle_frames < 11) {
             return 0;
         }
         menu_system.card_op_pending = 0;
-        if (memory_card_state.err_latch != 0 || memory_card_state.card[0].result != 0 || memory_card_error_latch != 0) {
+        if (memory_card_state.error != 0 || memory_card_state.card[0].result != 0 || memory_card_error_latch != 0) {
             if (pause_restart_reset_flag != 0) {
                 mode_freeze_flags |= CARD_FLAG_SAVE_FAILED;
-                mode_freeze_init(FREEZE_SAVE_FAILED, menu_system.current, memory_card_state.unkFC);
-                memory_card_state.unkFC = 0;
+                mode_freeze_init(FREEZE_SAVE_FAILED, menu_system.current, memory_card_state.save_requests);
+                memory_card_state.save_requests = 0;
                 return 0;
             } else {
                 mode_freeze_flags |= CARD_FLAG_SAVE_FAILED;
-                memory_card_state.unkFC = 0;
+                memory_card_state.save_requests = 0;
                 mode_freeze_init(FREEZE_CARD, menu_system.current, 0);
                 return 0;
             }
         }
-        memory_card_state.unkFC = 1;
+        memory_card_state.save_requests = 1;
         memory_card_state.card[0].slots[memory_card_state.card[0].save_index].bolts = gBolts;
-        memory_card_state.card[0].slots[memory_card_state.card[0].save_index].id = g_current_level_index;
+        memory_card_state.card[0].slots[memory_card_state.card[0].save_index].level = g_current_level_index;
         memory_card_state.card[0].slots[memory_card_state.card[0].save_index].time = game_clock_ticks;
         *(SaveDate *)&memory_card_state.card[0].slots[memory_card_state.card[0].save_index].name = save_clock_time_s;
         memory_card_state.card[0].slots[memory_card_state.card[0].save_index].challenge_mode_count =
@@ -77,7 +77,7 @@ s32 saving_data_menu2(MenuScreen *screen) {
         menu_system.next = menu_system.current->back;
         return 0;
     }
-    if (memory_card_state.state >= 3 || memory_card_state.err >= 0 || menu_system.card_idle_frames < 11 ||
+    if (memory_card_state.state >= 3 || memory_card_state.job >= 0 || menu_system.card_idle_frames < 11 ||
         memory_card_state.card[0].type != 2) {
         return 0;
     }
@@ -100,7 +100,7 @@ s32 saving_data_menu2(MenuScreen *screen) {
     cursor = screen->data.save.slot;
     memcard_selected_slot = cursor;
     if ((pressed & PAD_CIRCLE) && memory_card_state.card[0].type == 2) {
-        if (memory_card_state.card[0].slots[cursor].id != -1) {
+        if (memory_card_state.card[0].slots[cursor].level != -1) {
             menu_system.next = (screen->data.save.flags & SAVE_FOR_CHALLENGE) ? &save_menu_load_confirm_page
                                                                               : &save_menu_overwrite_confirm_page;
             menu_system.question = (screen->data.save.flags & SAVE_FOR_CHALLENGE) ? MENU_ASK_OVERWRITE_FOR_CHALLENGE
@@ -111,11 +111,11 @@ s32 saving_data_menu2(MenuScreen *screen) {
         }
     } else if (pressed & PAD_CROSS) {
         if (screen->data.save.flags & SAVE_FOR_CHALLENGE) {
-            if (memory_card_state.unkFC != 0) {
+            if (memory_card_state.save_requests != 0) {
                 mode_freeze_init(FREEZE_CARD_REMOVED, 0, 0);
                 goto sound;
             }
-            memory_card_state.unkFC = 0;
+            memory_card_state.save_requests = 0;
             load_level_zero_preserving_progress(-1);
         } else {
             goto no_save;
@@ -125,7 +125,7 @@ s32 saving_data_menu2(MenuScreen *screen) {
         screen_globals_base[0] = 1;
         return 0;
     no_save:
-        memory_card_state.unkFC = 0;
+        memory_card_state.save_requests = 0;
         flags = mode_freeze_flags & ~CARD_FLAG_SAVE;
         mode_freeze_flags = flags & ~CARD_FLAG_LOAD;
         load_and_initialize_level_chunk();

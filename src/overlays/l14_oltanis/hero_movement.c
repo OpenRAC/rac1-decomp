@@ -236,7 +236,7 @@ s32 process_hero_hit_reaction(s32 arg) {
             break;
     }
     FastVecAdd(hero_velocity, hero_velocity, &v);
-    FastVecAdd(hero_velocity + 0x20, hero_velocity + 0x20, &v);
+    FastVecAdd(hero_velocity + 32, hero_velocity + 32, &v);
     return 1;
 }
 
@@ -277,7 +277,7 @@ void l14_update_hero_collision_capsule_dimensions(void) {
         g_hero.state.control_mode == HERO_MODE_SWIM || g_hero.base_condition ||
         vec_distance_xy(g_hero.wall_contact_point.f, g_hero.motion.pos.f) > g_hero.capsule_radius * 0.5f) {
         f32 *q = g_hero_capsule_top;
-        Hero *b = (Hero *)((u8 *)q - 0x220);
+        Hero *b = (Hero *)((u8 *)q - 544);
         func_00214D28_235D0(b->capsule_top_target, frame_scale * 0.02f, q);
         func_00214D28_235D0(b->capsule_bottom_target, frame_scale * 0.02f, q + 1);
         func_L00_0025C918_235D0(q + 5, q + 6, b->capsule_radius_target, g_frame_scale_sq * 0.02f,
@@ -840,7 +840,7 @@ void HeroL14_UpdateStatePhysics(void) {
                     vec[4][1] = FastSin(g_hero.motion.rot.f[2]);
                     vec[4][2] = 0.0f;
                     make_hit_descriptor(vec[1], g_hero.moby, 0x30000, 1.0f, vec[4]);
-                    coll_sphere_mobys(0.8f, vec[0], 0x10, g_hero.moby, vec[1]);
+                    coll_sphere_mobys(0.8f, vec[0], 16, g_hero.moby, vec[1]);
                 }
             }
             if (g_hero.past_apex != 0.0f) {
@@ -920,11 +920,11 @@ void HeroL14_UpdateStatePhysics(void) {
                 vec[4][1] = FastSin(g_hero.motion.rot.f[2]) * 2.0f;
                 vec[4][2] = 0.0f;
                 make_hit_descriptor(vec[1], g_hero.moby, 0x10000, 2.0f, vec[4]);
-                ((Hit *)vec[1])->fC = 5627.925f;
+                ((Hit *)vec[1])->fC = HIT_PUSH_MARK;
                 ((Hit *)vec[1])->f19 = 1;
                 ((Hit *)vec[1])->f1A = 71;
                 ((Hit *)vec[1])->f18 = 0;
-                coll_sphere_mobys(0.4f, vec[0], 0x10, g_hero.moby, vec[1]);
+                coll_sphere_mobys(0.4f, vec[0], 16, g_hero.moby, vec[1]);
             }
             test_hero_animation_frame_window(27.0f);
             if (g_hero.state_timer < t0) {
@@ -1209,7 +1209,7 @@ void HeroL14_UpdateStatePhysics(void) {
                         vec[3][2] = 1.3f;
                         make_hit_descriptor(vec[0], g_hero.moby, 0x30000, 3.0f, vec[3]);
                         ((Hit *)vec[0])->f19 = 3;
-                        ((Hit *)vec[0])->fC = 5627.925f;
+                        ((Hit *)vec[0])->fC = HIT_PUSH_MARK;
                         ((Hit *)vec[0])->f18 = 0;
                         yaw = g_hero.motion.rot.f[2];
                         ((Hit *)vec[0])->f1A = w->oclass;
@@ -1804,7 +1804,7 @@ void HeroL14_UpdateStatePhysics(void) {
                     make_hit_descriptor(vec[2], g_hero.moby, 0x10000, 1.0f, vec[5]);
                     qcopy(vec[6], g_hero.motion.pos.f);
                     vec[6][2] += 0.6f;
-                    coll_sphere_mobys(1.0f, vec[6], 0x10, g_hero.moby, vec[2]);
+                    coll_sphere_mobys(1.0f, vec[6], 16, g_hero.moby, vec[2]);
                 }
             }
         } break;

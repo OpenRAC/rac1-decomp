@@ -18,16 +18,16 @@ void rocket_strike_fighter_update(Moby *m) {
         m->hit_slot = 255;
         if (r != 0 && d->f8C == -1 && m->state != 3) {
             if (g_current_level_index_m == LEVEL_OLTANIS) {
-                fighter_skill_hit_count_r2 = fighter_skill_hit_count_r2 + 1;
-                if (fighter_skill_hit_count_r2 >= 3 && ((Skill_2FE038 *)gSkillPoints_r)->f18 == 0) {
-                    ((Skill_2FE038 *)gSkillPoints_r)->f18 = 1;
+                fighter_skill_hit_count = fighter_skill_hit_count + 1;
+                if (fighter_skill_hit_count >= 3 && ((Skill_2FE038 *)gSkillPoints)->f18 == 0) {
+                    ((Skill_2FE038 *)gSkillPoints)->f18 = 1;
                     allocate_voice_for_bank_entry(1, 0, 0);
                     queue_dialogue_message(TEXT_GOT_SKILL_POINT, -1);
                 }
             }
             m->state = 3;
             spawn_small_explosion(m, (*(Vec_2FE038 *)&m->pos), -1, 5.0f, 13.0f);
-            m->flags |= 0x41;
+            m->flags |= MOBY_HIDDEN | MOBY_NO_ANIM;
             m->collision = 0;
             if (d->f6C != -1 && ((VoicePoolRow *)(voice_pool_r + d->f6C * 112))->owner == m &&
                 ((VoicePoolRow *)(voice_pool_r + d->f6C * 112))->state != 0) {
@@ -39,12 +39,12 @@ void rocket_strike_fighter_update(Moby *m) {
     switch (m->state) {
         case 0:
             if (d->f68 == -1) {
-                STUB_printf_r3(enemy_fighter_921_no_path_msg_r, (short)m->save_id);
+                STUB_printf_r3(enemy_fighter_921_no_path_msg, (short)m->save_id);
                 DeleteMoby(m);
                 return;
             }
             if (*(int *)oltanis_paths_r4[d->f68] == 0) {
-                STUB_printf_r3(enemy_fighter_921_path_unset_msg_r, (short)m->save_id);
+                STUB_printf_r3(enemy_fighter_921_path_unset_msg, (short)m->save_id);
                 DeleteMoby(m);
                 return;
             }
@@ -56,9 +56,9 @@ void rocket_strike_fighter_update(Moby *m) {
             if (d->f8C != 0) {
                 m->state = 1;
                 m->update_dist = 255;
-                m->flags |= 0x41;
+                m->flags |= MOBY_HIDDEN | MOBY_NO_ANIM;
                 m->collision = 0;
-                ((Moby *)(oltanis_mobys_r + (d->f8C << 8)))->flags |= 0x41;
+                ((Moby *)(oltanis_mobys_r + (d->f8C << 8)))->flags |= MOBY_HIDDEN | MOBY_NO_ANIM;
                 d->f94 = 0;
             } else {
                 m->state = 2;
@@ -90,14 +90,14 @@ void rocket_strike_fighter_update(Moby *m) {
                             fast_atan2((*(Vec_2FE038 *)&seat->pos)[0] - ((Cam *)oltanis_player_camera_r)->pos[0],
                                        (*(Vec_2FE038 *)&seat->pos)[1] - ((Cam *)oltanis_player_camera_r)->pos[1]));
                         if (yaw < DEG(28) && pitch < DEG(20) &&
-                            coll_line_r(((Cam *)oltanis_player_camera_r)->pos, vt, 0x12, seat, 0) == 0) {
+                            coll_line_r(((Cam *)oltanis_player_camera_r)->pos, vt, 18, seat, 0) == 0) {
                             *(int *)(level_moby_killed_r3 +
                                      (((short)m->save_id >> 5) * 4 + (g_current_level_index_m << 8))) |=
                                 1 << (m->save_id & 0x1F);
-                            oltanis_moby_killed_bits_r[(short)m->save_id >> 5] |= 1 << (m->save_id & 0x1F);
-                            m->flags &= 0xFFBE;
-                            m->collision = *(int *)((char *)((struct Moby *)m->pclass) + 0x10);
-                            jet->flags &= 0xFFBE;
+                            oltanis_moby_killed_bits[(short)m->save_id >> 5] |= 1 << (m->save_id & 0x1F);
+                            m->flags &= ~(MOBY_HIDDEN | MOBY_NO_ANIM);
+                            m->collision = *(int *)((char *)((struct Moby *)m->pclass) + 16);
+                            jet->flags &= ~(MOBY_HIDDEN | MOBY_NO_ANIM);
                             m->state = 2;
                             activate_descriptor(d->f90);
                             seat->draw_dist = 255;
@@ -134,15 +134,15 @@ void rocket_strike_fighter_update(Moby *m) {
         case 3:
             if (fast_dec_timer_r2(&d->f7C) != 0) {
                 Moby *p = oltanis_paths_r4[d->f68];
-                m->flags &= 0xFFBE;
-                m->collision = *(int *)((char *)((struct Moby *)m->pclass) + 0x10);
+                m->flags &= ~(MOBY_HIDDEN | MOBY_NO_ANIM);
+                m->collision = *(int *)((char *)((struct Moby *)m->pclass) + 16);
                 d->f7C = scale_ticks(D_L14_0016205C_2FE038);
                 m->state = 2;
                 d->f60 = 0;
                 d->f64 = 0;
                 qcopy((*(Vec_2FE038 *)&m->pos), (*(Vec_2FE038 *)&p->pos));
-                (*(Vec_2FE038 *)&m->rot)[2] = fast_atan2(*(float *)((char *)p + 0x20) - (*(Vec_2FE038 *)&p->pos)[0],
-                                                         *(float *)((char *)p + 0x24) - (*(Vec_2FE038 *)&p->pos)[1]);
+                (*(Vec_2FE038 *)&m->rot)[2] = fast_atan2(*(float *)((char *)p + 32) - (*(Vec_2FE038 *)&p->pos)[0],
+                                                         *(float *)((char *)p + 36) - (*(Vec_2FE038 *)&p->pos)[1]);
                 d->f80 = d->f84 = d->f88 = d->f70 = d->f74 = d->f78 = 0.0f;
             }
             break;

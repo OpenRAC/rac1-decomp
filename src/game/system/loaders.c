@@ -20,6 +20,15 @@
 #include "core/gs/def_load_image.h"
 #include "core/gs/load_image.h"
 #include "structs/hud.h"
+#include "enums/game_mode.h"
+#include "structs/cutscene.h"
+#include "structs/gs.h"
+#include "structs/gs_packet.h"
+#include "structs/item_def.h"
+#include "structs/level_geometry.h"
+#include "structs/level_memory.h"
+#include "structs/sky.h"
+#include "structs/space_flight.h"
 
 /*
  * loaders.cpp in the original source; text 0x202AA8-0x205520.
@@ -27,19 +36,14 @@
  * sizes -- see docs/history/decomp-progress.md. Compiled as C for now.
  */
 
-/*
- * upload_mip_texture: sends a texture (a header, then its palette and mip levels) to the GS at the
- * texture allocation cursor and writes its TEX0, MIPTBP1/TEX1 and MIPTBP1 values to regs[0..2].
- * Used for the planet pictures and area captions of the level transition. Adapted from Lombyte's project
- * (GPL-3.0): src/assembly/textbin/fun_00202270.c (US 0x00202270, the same function).
- */
-typedef struct {
-    u8 pad0[8];
-    s32 width;
+/* A picture with smaller copies of itself: the palette comes first, then the copies. */
+typedef struct MipTexture {
+    u8 pad00[8];
+    s32 width; /* 0x08 */
     s32 height;
-    s32 psm;
-    s32 palette_psm;
-    s32 pad18;
+    s32 pixels; /* 0x10 GS_PIXELS_... */
+    s32 palette_pixels;
+    s32 unk18;
     s32 mip_count;
     u8 data[4];
 } MipTexture;
@@ -56,48 +60,47 @@ typedef struct {
     s32 height_log2;
 } MipUpload;
 
-/* sceGsLoadImage: twelve doublewords. */
+/* The packet of sceGsSetDefLoadImage. */
 typedef struct {
     u64 q[12];
 } LoadImage __attribute__((aligned(16)));
 
-/* As loaders.c declares them further down (sceGsSetDefLoadImage, sceGsExecLoadImage, FlushCache,
- * sceGsSyncPath). */
 extern int g_gs_texture_allocation_cursor MACRO_ADDR; /* gs texture allocation cursor */
 
-/* Uploads a texture and its mip levels to GS memory (with the palette for the 4/8-bit formats
-   0x14/0x13) and writes the matching GS register words to regs. */
+/* Sends a texture, its palette and its smaller copies to the memory of the GS, and works out the values for TEX0,
+   TEX1 and MIPTBP1 (regs). For the pictures of the planets and the names of the areas.
+   Adapted from Lombyte's project (GPL-3.0): src/assembly/textbin/fun_00202270.c (US 0x00202270, the same function). */
 s32 upload_mip_texture(MipTexture *tex, u64 *regs) {
     MipUpload upload;
     LoadImage load_image;
     s32 i;
     s32 bytes;
     u64 tex0;
-    u64 mip;
-    u64 pal;
-    u64 lod;
+    u64 miptbp1;
+    u64 palette_bits;
+    u64 level_bits;
 
     FastMemSet(&upload, 0, sizeof(upload));
-    switch (tex->psm) {
-        case 0:
-        case 2:
+    switch (tex->pixels) {
+        case GS_PIXELS_32:
+        case GS_PIXELS_16:
             upload.palette_address = 0;
             upload.palette_size = 0;
             break;
-        case 19:
-        case 20:
+        case GS_PIXELS_8:
+        case GS_PIXELS_4:
             upload.palette_address = (s32)tex->data;
-            if (tex->psm == 20) {
-                if (tex->palette_psm == 0) {
+            if (tex->pixels == GS_PIXELS_4) {
+                if (tex->palette_pixels == GS_PIXELS_32) {
                     upload.palette_size = 64;
                 } else {
                     upload.palette_size = 32;
                 }
             } else {
-                if (tex->palette_psm == 0) {
-                    upload.palette_size = 0x400;
+                if (tex->palette_pixels == GS_PIXELS_32) {
+                    upload.palette_size = 1024;
                 } else {
-                    upload.palette_size = 0x200;
+                    upload.palette_size = 512;
                 }
             }
             break;
@@ -107,28 +110,28 @@ s32 upload_mip_texture(MipTexture *tex, u64 *regs) {
     upload.width_log2 = log2dim(tex->width);
     upload.height_log2 = log2dim(tex->height);
     upload.mip_addresses[0] = (s32)tex->data + upload.palette_size;
-    switch (tex->psm) {
-        case 0:
+    switch (tex->pixels) {
+        case GS_PIXELS_32:
             upload.mip_sizes[0] = tex->width * tex->height * 4;
             break;
-        case 2:
+        case GS_PIXELS_16:
             upload.mip_sizes[0] = tex->width * tex->height * 2;
             break;
-        case 19:
+        case GS_PIXELS_8:
             upload.mip_sizes[0] = tex->width * tex->height;
             break;
-        case 20:
+        case GS_PIXELS_4:
             upload.mip_sizes[0] = (tex->width * tex->height) >> 1;
             break;
     }
-    if (tex->psm == 19 || tex->psm == 20) {
+    if (tex->pixels == GS_PIXELS_8 || tex->pixels == GS_PIXELS_4) {
         upload.palette_block = g_gs_texture_allocation_cursor >> 8;
-        if (tex->psm == 20) {
-            g_gs_texture_allocation_cursor += 0x100;
-            sceGsSetDefLoadImage(&load_image, upload.palette_block, 1, tex->palette_psm, 0, 0, 8, 2);
+        if (tex->pixels == GS_PIXELS_4) {
+            g_gs_texture_allocation_cursor += 256;
+            sceGsSetDefLoadImage(&load_image, upload.palette_block, 1, tex->palette_pixels, 0, 0, 8, 2);
         } else {
             g_gs_texture_allocation_cursor += upload.palette_size;
-            sceGsSetDefLoadImage(&load_image, upload.palette_block, 1, tex->palette_psm, 0, 0, 16, 16);
+            sceGsSetDefLoadImage(&load_image, upload.palette_block, 1, tex->palette_pixels, 0, 0, 16, 16);
         }
         flush_cache(0);
         sceGsExecLoadImage(&load_image, (void *)upload.palette_address);
@@ -144,37 +147,37 @@ s32 upload_mip_texture(MipTexture *tex, u64 *regs) {
             upload.buffer_widths[i] = 1;
         }
         upload.blocks[i] = g_gs_texture_allocation_cursor >> 8;
-        sceGsSetDefLoadImage(&load_image, upload.blocks[i], upload.buffer_widths[i], tex->psm, 0, 0, tex->width >> i,
+        sceGsSetDefLoadImage(&load_image, upload.blocks[i], upload.buffer_widths[i], tex->pixels, 0, 0, tex->width >> i,
                              tex->height >> i);
         flush_cache(0);
         sceGsExecLoadImage(&load_image, (void *)upload.mip_addresses[i]);
         wait_for_graphics_pipeline_idle(0, 0);
         bytes = upload.mip_sizes[0] >> (i * 2);
         if (bytes <= 255) {
-            bytes = 0x100;
+            bytes = 256;
         }
         g_gs_texture_allocation_cursor += bytes;
     }
     tex0 = (u64)upload.blocks[0];
     tex0 |= (u64)upload.buffer_widths[0] << 14;
-    tex0 |= (u64)tex->psm << 20;
+    tex0 |= (u64)tex->pixels << 20;
     tex0 |= (u64)upload.width_log2 << 26;
     tex0 |= (u64)upload.height_log2 << 30;
-    pal = (u64)upload.palette_block << 37;
-    pal |= (u64)1 << 34;
-    tex0 |= pal;
-    tex0 |= (u64)tex->palette_psm << 51;
+    palette_bits = (u64)upload.palette_block << 37;
+    palette_bits |= GS_TEX0_HAS_ALPHA;
+    tex0 |= palette_bits;
+    tex0 |= (u64)tex->palette_pixels << 51;
     tex0 |= (u64)1 << 63;
     regs[0] = tex0;
-    mip = (u64)upload.blocks[1];
-    mip |= (u64)upload.buffer_widths[1] << 14;
-    mip |= (u64)upload.blocks[2] << 20;
-    mip |= (u64)upload.buffer_widths[2] << 34;
-    lod = (u64)(tex->mip_count - 1) << 2;
-    mip |= (u64)upload.blocks[3] << 40;
-    mip |= (u64)upload.buffer_widths[3] << 54;
-    regs[1] = lod | 0xFFA0000000E0ULL;
-    regs[2] = mip;
+    miptbp1 = (u64)upload.blocks[1];
+    miptbp1 |= (u64)upload.buffer_widths[1] << 14;
+    miptbp1 |= (u64)upload.blocks[2] << 20;
+    miptbp1 |= (u64)upload.buffer_widths[2] << 34;
+    level_bits = (u64)(tex->mip_count - 1) << 2;
+    miptbp1 |= (u64)upload.blocks[3] << 40;
+    miptbp1 |= (u64)upload.buffer_widths[3] << 54;
+    regs[1] = level_bits | 0xFFA0000000E0ULL;
+    regs[2] = miptbp1;
     return -1;
 }
 
@@ -185,12 +188,23 @@ extern char resident_lookup_payload[];
 extern int particle_texture_ptrs[];
 extern Pair_2F00 resident_particle_texture_ranges[];
 
-/* ParseParticleTexs */
-void ParseParticleTexs(int *hdr, int base, int *list, int count) {
-    int n = hdr[0];
-    int off = hdr[2];
-    int size = hdr[3];
-    int *p = hdr + 4;
+/* The start of the textures of the particles: where each frame of each texture is. */
+typedef struct ParticleTextures {
+    int count;
+    int unk04;
+    int data; /* 0x08 */
+    int size;
+    int frames[1]; /* 0x10 */
+} ParticleTextures;
+
+/* Copies the list of the textures of the particles to its place for this level, and makes a short row for each
+   picture. 0 in the list of frames stands for the first one. */
+void ParseParticleTexs(int *file_data, int first_image, int *rows, int count) {
+    ParticleTextures *file = (ParticleTextures *)file_data;
+    int n = file->count;
+    int off = file->data;
+    int size = file->size;
+    int *p = file->frames;
     int i;
 
     for (i = 0; i < n; i++, p++) {
@@ -199,152 +213,117 @@ void ParseParticleTexs(int *hdr, int base, int *list, int count) {
         else
             particle_texture_ptrs[i] = *p - (off - (int)resident_lookup_payload);
     }
-    copy_memory_aligned(resident_lookup_payload, (char *)hdr + off, size);
+    copy_memory_aligned(resident_lookup_payload, (char *)file_data + off, size);
     for (particle_texture_range_count = 0; particle_texture_range_count < count; particle_texture_range_count++) {
-        int a = base + *list++;
-        int b = *list++;
-        int c = base + *list++;
-        int d = *list++;
-        resident_particle_texture_ranges[particle_texture_range_count].a = (a << 4) + b;
-        resident_particle_texture_ranges[particle_texture_range_count].b = (c << 4) + log2dim(d);
+        int a = first_image + *rows++;
+        int a_low = *rows++;
+        int b = first_image + *rows++;
+        int b_low = *rows++;
+        resident_particle_texture_ranges[particle_texture_range_count].a = (a << 4) + a_low;
+        resident_particle_texture_ranges[particle_texture_range_count].b = (b << 4) + log2dim(b_low);
     }
 }
 
 extern int effect_tex_cnt MACRO_ADDR;
 
-typedef struct {
-    unsigned long flags;
-    short y;
-    short x;
-    short u;
-    short v;
-} LoadPoint;
-extern LoadPoint effect_texture_definitions[];
+extern EffectTexture effect_texture_definitions[];
 extern short log2dim_s(int) __asm__("func_001F9968");
 
-/* Unpack count point records (x, y, u, v words, 12.4 fixed point for
-   x/y) into effect_texture_definitions. Adapted from Lombyte's project (GPL-3.0) for PAL. */
-void unpack_point_records(int *src, int count) {
-    int x;
-    int y;
-    int u;
-    int v;
+/* Makes a short row for each texture of the effects. Adapted from Lombyte's project (GPL-3.0) for PAL. */
+void unpack_point_records(int *rows, int count) {
+    int palette;
+    int image;
+    int width;
+    int height;
 
     for (effect_tex_cnt = 0; effect_tex_cnt < count; effect_tex_cnt++) {
-        x = *src++;
-        y = *src++;
-        u = *src++;
-        v = *src++;
-        effect_texture_definitions[effect_tex_cnt].x = x >> 4;
-        effect_texture_definitions[effect_tex_cnt].y = y >> 4;
-        effect_texture_definitions[effect_tex_cnt].u = log2dim_s(u);
-        effect_texture_definitions[effect_tex_cnt].v = log2dim_s(v);
-        effect_texture_definitions[effect_tex_cnt].flags = 0;
+        palette = *rows++;
+        image = *rows++;
+        width = *rows++;
+        height = *rows++;
+        effect_texture_definitions[effect_tex_cnt].palette = palette >> 4;
+        effect_texture_definitions[effect_tex_cnt].image = image >> 4;
+        effect_texture_definitions[effect_tex_cnt].width_log2 = log2dim_s(width);
+        effect_texture_definitions[effect_tex_cnt].height_log2 = log2dim_s(height);
+        effect_texture_definitions[effect_tex_cnt].tex0 = 0;
     }
 }
 
-typedef struct {
-    long tag;
-    short unk08;
-    short unk0A;
-    short unk0C;
-    short unk0E;
-} SkyPageL;
-/* A shell is a row of 0x20-byte records: a header holding the count,
-   then one record per item whose first word is an offset to relocate. */
-typedef struct {
-    char *ptr;
-    char pad04[28];
-} SkyShellItemL;
-typedef struct SkyShellL {
-    int count;
-    char pad04[28];
-} SkyShellL;
-typedef struct {
-    int unk00;
-    short unk04;
-    short count;      /* 0x06: shells */
-    int unk08;
-    short npages;     /* 0x0C */
-    short unk0E;
-    SkyPageL *pages;  /* 0x10 */
-    char *unk14;
-    char *unk18;
-    char *unk1C;
-    struct SkyShellL *shells[1]; /* 0x20 */
-} SkyDefL;
-extern SkyDefL *level_sky_effect_data MACRO_ADDR;
+extern Sky *level_sky_effect_data MACRO_ADDR;
 
-/* Relocates the sky definition s just loaded (its pointers are offsets
-   from s) and makes it the current one (level_sky_effect_data): the page table and
-   the +0x14/+0x18/+0x1C blocks (+0x1C only when present), then each GIF
-   page, whose four words are rewritten in place as two 1/16 values, two
-   log2dim results and a cleared tag, then each shell and the items
-   in it. The pages are reached through level_sky_effect_data at every use, as
-   retail reloads it after each call. The item pointer is a separate
-   `sh + k` local: loop.c then reduces it to one register starting at sh
-   and reaches the item at +0x20 from it, as retail does. */
-void relocate_sky_definition(SkyDefL *s) {
+/* A shell as rows of 32 bytes: the address of the data of part n is at the start of row n + 1. */
+typedef struct SkyPartRow {
+    char *data;
+    char pad04[28];
+} SkyPartRow;
+
+/* Makes a sky from the disc the one of this level: offsets become addresses, and the textures get short rows. KEPT:
+   level_sky_effect_data each time, and the sum that finds a part. */
+void relocate_sky_definition(Sky *sky) {
     int i;
 
-    level_sky_effect_data = s;
-    s->unk04 = 1;
-    s->pages = (SkyPageL *)((char *)s->pages + (int)s);
-    s->unk14 = s->unk14 + (int)s;
-    s->unk18 = s->unk18 + (int)s;
-    if (s->unk1C != 0) {
-        s->unk1C = s->unk1C + (int)s;
+    level_sky_effect_data = sky;
+    sky->is_new = 1;
+    sky->textures = (EffectTexture *)((char *)sky->textures + (int)sky);
+    sky->unk14 = sky->unk14 + (int)sky;
+    sky->unk18 = sky->unk18 + (int)sky;
+    if (sky->stars != 0) {
+        sky->stars = (SkyStar *)((char *)sky->stars + (int)sky);
     }
     {
-        int *src = (int *)level_sky_effect_data->pages;
+        int *row = (int *)level_sky_effect_data->textures; /* TextureRow, in the same place */
 
-        for (i = 0; i < level_sky_effect_data->npages; i++) {
-            int a = *src++;
-            int b = *src++;
-            int c = *src++;
-            int d = *src++;
+        for (i = 0; i < level_sky_effect_data->texture_count; i++) {
+            int palette = *row++;
+            int image = *row++;
+            int width = *row++;
+            int height = *row++;
 
-            level_sky_effect_data->pages[i].unk0A = a >> 4;
-            level_sky_effect_data->pages[i].unk08 = b >> 4;
-            level_sky_effect_data->pages[i].unk0C = log2dim(c);
-            level_sky_effect_data->pages[i].unk0E = log2dim(d);
-            level_sky_effect_data->pages[i].tag = 0;
+            level_sky_effect_data->textures[i].palette = palette >> 4;
+            level_sky_effect_data->textures[i].image = image >> 4;
+            level_sky_effect_data->textures[i].width_log2 = log2dim(width);
+            level_sky_effect_data->textures[i].height_log2 = log2dim(height);
+            level_sky_effect_data->textures[i].tex0 = 0;
         }
     }
     {
         int j;
 
-        for (j = 0; j < level_sky_effect_data->count; j++) {
-            SkyShellL *sh;
+        for (j = 0; j < level_sky_effect_data->shell_count; j++) {
+            SkyShell *shell;
             int k;
 
-            level_sky_effect_data->shells[j] = (SkyShellL *)((char *)level_sky_effect_data->shells[j] + (int)s);
-            sh = level_sky_effect_data->shells[j];
-            for (k = 0; k < sh->count; k++) {
-                SkyShellItemL *it = (SkyShellItemL *)sh + k;
+            level_sky_effect_data->shells[j] = (SkyShell *)((char *)level_sky_effect_data->shells[j] + (int)sky);
+            shell = level_sky_effect_data->shells[j];
+            for (k = 0; k < shell->part_count; k++) {
+                SkyPartRow *row = (SkyPartRow *)shell + k;
 
-                it[1].ptr = it[1].ptr + (int)s;
+                row[1].data = row[1].data + (int)sky;
             }
         }
     }
 }
 
-typedef struct {
-    int off;
+/* A part of a file. */
+typedef struct FilePart {
+    int offset;
     int size;
-} BankSrc;
+} FilePart;
 
-typedef struct {
-    char pad00[32];
-    BankSrc bank[6];
-} SrcHdr;
-
-extern SrcHdr *level_root_src __asm__("D_0015EF4C") MACRO_ADDR;
+/* The start of the file that all levels have. */
+typedef struct CommonArchive {
+    char pad00[8];
+    int sound_bank; /* 0x08 */
+    char pad0C[20];
+    FilePart hud; /* 0x20 the list of the pictures */
+    FilePart hud_banks[5]; /* 0x28 */
+} CommonArchive;
+extern CommonArchive *level_root_src __asm__("D_0015EF4C") MACRO_ADDR;
 extern HudState hud_state;
 
 extern void LoadCompressedHudBank(int idx, int size);
 
-extern int level_resource_buffers[];
+extern LevelMemory level_resource_buffers;
 extern int hud_bank_sizes[];
 extern char hud_bank_alloc_file[];
 extern char hud_bank1_stash_comment[];
@@ -352,16 +331,17 @@ extern char hud_bank3_stash_comment[];
 extern char hud_bank4_stash_comment[];
 extern char hud_bank5_stash_comment[];
 
-#define ALIGN64(x) (((x) + 0x3F) & 0xFFFFFFC0)
+#define ALIGN64(x) (((x) + 63) & ~63U)
 
-/* Loads the head of the HUD file and its banks: 0 goes to GS memory, 1 stays in memory, and 2, 3 and 4 are kept
-   packed.
+/* Loads the pictures of the HUD. Bank 0 goes to the memory of the GS, 1 stays in the main memory, and 2, 3 and 4 are
+   kept packed until something needs them.
+   Adapted from Lombyte's project (GPL-3.0) for PAL: ui/hud/load_hud_banks.c, load_hud_banks.
    Adapted from Lombyte's project (GPL-3.0) for PAL: ui/hud/load_hud_banks.c, load_hud_banks. */
 void LoadHudBanks(void) {
-    SrcHdr *base;
-    int *out;
-    int *p;
-    int n;
+    CommonArchive *archive;
+    int *size;
+    int *packed_size;
+    int bank;
     int v;
     int header_size;
     HudFileHeader *header;
@@ -372,179 +352,197 @@ void LoadHudBanks(void) {
     unsigned int quadwords2;
     unsigned int quadwords3;
     unsigned int quadwords4;
-    char *fname;
-    int *buffers;
+    char *file_name;
+    LevelMemory *buffers;
 
-    base = level_root_src;
-    out = hud_bank_sizes;
-    p = &base->bank[1].size;
-    for (n = 0; n < 5; n++) {
-        *out++ = ALIGN64(*p);
-        p += 2;
+    archive = level_root_src;
+    size = hud_bank_sizes;
+    packed_size = &archive->hud_banks[0].size;
+    for (bank = 0; bank < 5; bank++) {
+        *size++ = ALIGN64(*packed_size);
+        packed_size += 2;
     }
 
-    fname = hud_bank_alloc_file;
-    buffers = level_resource_buffers;
-    header_size = ALIGN64(base->bank[0].size);
-    header = (HudFileHeader *)Hud_HeapAlloc(header_size, 0, fname, 571);
-    FastMemCopy(header, (void *)(base->bank[0].off + (int)base), header_size);
+    file_name = hud_bank_alloc_file;
+    buffers = &level_resource_buffers;
+    header_size = ALIGN64(archive->hud.size);
+    header = (HudFileHeader *)Hud_HeapAlloc(header_size, 0, file_name, 571);
+    FastMemCopy(header, (void *)(archive->hud.offset + (int)archive), header_size);
 
     hud_state.header = header;
     hud_state.icons = (HudIcon *)((char *)header + header->icons_offset);
-    bank0 = buffers[2] + 0x60000;
+    bank0 = buffers->draw_lists[1] + 393216;
     hud_state.frames = (HudFrame *)((char *)header + header->frames_offset);
     hud_state.palettes = (HudTexture *)((char *)header + header->palettes_offset);
     hud_state.images = (HudTexture *)((char *)header + header->images_offset);
 
     if (header->bank_size[0] != 0) {
-        quadwords0 = (unsigned int)ALIGN64(base->bank[1].size) >> 4;
+        quadwords0 = (unsigned int)ALIGN64(archive->hud_banks[0].size) >> 4;
         LoadCompressedHudBank(0, bank0);
-        hud_state.header->bank_packed[0] =
-            Stash_SendData(base->bank[1].off + (int)base, quadwords0, quadwords0, (int)hud_bank1_stash_comment);
+        hud_state.header->bank_packed[0] = Stash_SendData(archive->hud_banks[0].offset + (int)archive, quadwords0,
+                                                          quadwords0, (int)hud_bank1_stash_comment);
         Hud_SendResidentBank(0, (void *)bank0, 1);
     }
 
     bank1_size = hud_state.header->bank_size[1];
     if (bank1_size != 0) {
-        bank1 = Hud_HeapAlloc(bank1_size, 0, fname, 610);
+        bank1 = Hud_HeapAlloc(bank1_size, 0, file_name, 610);
         LoadCompressedHudBank(1, (int)bank1);
         flush_cache(0);
         LinkHudBank(1, (int)bank1);
     }
 
     if (hud_state.header->bank_size[2] != 0) {
-        quadwords2 = (unsigned int)ALIGN64(base->bank[3].size) >> 4;
-        hud_state.header->bank_packed[2] =
-            Stash_SendData(base->bank[3].off + (int)base, quadwords2, quadwords2, (int)hud_bank3_stash_comment);
+        quadwords2 = (unsigned int)ALIGN64(archive->hud_banks[2].size) >> 4;
+        hud_state.header->bank_packed[2] = Stash_SendData(archive->hud_banks[2].offset + (int)archive, quadwords2,
+                                                          quadwords2, (int)hud_bank3_stash_comment);
     }
 
     if (hud_state.header->bank_size[3] != 0) {
-        quadwords3 = (unsigned int)ALIGN64(base->bank[4].size) >> 4;
-        hud_state.header->bank_packed[3] =
-            Stash_SendData(base->bank[4].off + (int)base, quadwords3, quadwords3, (int)hud_bank4_stash_comment);
+        quadwords3 = (unsigned int)ALIGN64(archive->hud_banks[3].size) >> 4;
+        hud_state.header->bank_packed[3] = Stash_SendData(archive->hud_banks[3].offset + (int)archive, quadwords3,
+                                                          quadwords3, (int)hud_bank4_stash_comment);
     }
 
     if (hud_state.header->bank_size[4] != 0) {
-        quadwords4 = (unsigned int)ALIGN64(base->bank[5].size) >> 4;
-        hud_state.header->bank_packed[4] =
-            Stash_SendData(base->bank[5].off + (int)base, quadwords4, quadwords4, (int)hud_bank5_stash_comment);
+        quadwords4 = (unsigned int)ALIGN64(archive->hud_banks[4].size) >> 4;
+        hud_state.header->bank_packed[4] = Stash_SendData(archive->hud_banks[4].offset + (int)archive, quadwords4,
+                                                          quadwords4, (int)hud_bank5_stash_comment);
     }
 }
 
-/*
- * The heap cursor. Retail reaches it with the one-register macro form
- * (both the load and the $at store), so it is MACRO_ADDR; hud_bank_table_ptr
- * next to it is the ordinary split lui/%lo, so it stays plain.
- *
- * LoadCompressedHudBank is 3/100: two addu operand orders are reversed
- * (`addu $2,$4,$2` and the $3/$4 pair in the tail). Every spelling of
- * both address expressions -- base-first, index-first, array indexing
- * on a cast pointer, the base hoisted into a local -- compiles to the
- * identical instruction stream, so this is the known
- * operand-order-is-not-source-steerable case.
- */
 extern int *level_root MACRO_ADDR;
 extern char *hud_bank_table_ptr;
 
-/* LoadCompressedHudBank(int, char *). Each scaled index in its own local
-   gives retail's base-first addu; written inline, the multiply goes
-   first. */
-void LoadCompressedHudBank(int idx, int size) {
-    if (((size + 0xF) & 0xFFFFFFF0) != 0) {
-        int *base = level_root;
-        int off = idx * 8;
-        fast_decompress(*(int *)((char *)base + off + 0x28) + (int)base, (size + 0xF) & 0xFFFFFFF0);
+/* Unpacks a bank of the HUD to `dest`. KEPT: the offsets have a variable each, for the order of the sums. */
+void LoadCompressedHudBank(int bank, int dest) {
+    if (((dest + 15) & ~15U) != 0) {
+        int *archive = level_root;
+        int offset = bank * sizeof(FilePart);
+        fast_decompress(*(int *)((char *)archive + offset + 40) + (int)archive, (dest + 15) & ~15U); /* hud_banks */
     }
     {
-        int off = idx * 4;
-        *(int *)(hud_bank_table_ptr + off + 0x74) = 0;
+        int offset = bank * 4;
+        *(int *)(hud_bank_table_ptr + offset + 116) = 0; /* HudFileHeader.bank_address */
     }
 }
 
-typedef struct ResidentRenderTextureDefinition {
-    s32 unk0; /* unused here; a word, so the record is 4-byte aligned */
-    s16 width;
+/* A texture of the level. The places are blocks in the memory of the GS, from the start of the textures. */
+typedef struct LevelTexture {
+    s32 unk00;
+    s16 width; /* 0x04 */
     s16 height;
-    s16 draw_control_count;
-    s16 clut_block_offset; /* 0x0A: TEX0.CBP (bit 37) after adding the base */
-    s16 mip_block_offset_0;
-    s16 mip_block_offset_1;
-} ResidentRenderTextureDefinition;
+    s16 level_count; /* 0x08 itself and its smaller copies */
+    s16 palette_block;
+    s16 level_blocks[2]; /* 0x0C of the first two copies */
+} LevelTexture;
+
+/* A texture in a list for VU1: four registers of the GS. Until the class is registered there is only what differs from
+   one texture to the next, as integers. */
+typedef struct TexturePacket {
+    s32 lod_constant; /* 0x00 for TEX1 */
+    s32 filter;
+    s32 pad08[2];
+    s32 clamp_x; /* 0x10 for CLAMP */
+    s32 clamp_y;
+    s32 pad18[2];
+    s32 texture; /* 0x20 its number, or below 0 a special one */
+    s32 pad24[3];
+    s32 pad30[4];
+} TexturePacket;
+
+/* TexturePacket.texture: a mirror picture of the world (assumed). */
+#define TEXTURE_NONE (-1)
+#define TEXTURE_MIRROR (-2)
+#define TEXTURE_MIRROR_2 (-3)
+
+/* A list that says which texture of the level each texture of a class is. */
+typedef u32 MapQuad __attribute__((mode(TI), aligned(16)));
+typedef union MaterialMap {
+    MapQuad q;
+    u8 textures[16];
+} MaterialMap;
+
+#define GS_TEX1_SMOOTH_NEAR 0x20 /* TEX1: the texture is smooth when it is close */
+
 extern s32 g_gs_texture_allocation_base MACRO_ADDR;
 extern u64 special_material_template_r[3] __asm__("D_0019E7C0");
 extern u64 alternate_special_material_template_r[3] __asm__("D_0019E7D8");
 
-/* Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py: src/rendering/build_indexed_resident_render_packet.c, build_indexed_resident_render_packet. */
-void build_indexed_resident_render_packet(u64 *packet, struct ResidentRenderTextureDefinition *texture, s32 draw_high,
-                                          s32 draw_shift, s32 material_base, s32 material_shift, s32 material_index) {
-    s32 width_units_128;
-    s32 width_units_64;
+/* Writes the registers for a texture: TEX1, CLAMP, TEX0 and MIPTBP1, each with a word between that stays as it is.
+   Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
+   src/rendering/build_indexed_resident_render_packet.c, build_indexed_resident_render_packet.
+   Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
+   src/rendering/build_indexed_resident_render_packet.c, build_indexed_resident_render_packet. */
+void build_indexed_resident_render_packet(u64 *packet, LevelTexture *row, s32 lod_constant, s32 filter, s32 clamp_x,
+                                          s32 clamp_y, s32 texture) {
+    s32 half_width_units;
+    s32 width_units;
     s32 width_log2;
     s32 height_log2;
-    s32 gs_block_base;
-    s32 texture_block;
-    s32 mip_block_1;
-    s32 mip_block_0;
+    s32 first_block;
+    s32 palette_block;
+    s32 level_block_2;
+    s32 level_block_1;
     u64 *fallback_packet;
-    u64 draw_control_word;
-    u64 texture_word;
-    u64 texture_address_word;
-    u64 mip_word;
-    u64 mip_address_word;
-    s32 draw_control_count;
-    u64 filter;
+    u64 tex1;
+    u64 tex0;
+    u64 palette_bits;
+    u64 miptbp1;
+    u64 level_2_bits;
+    s32 level_count;
+    u64 filter_bits;
     u64 format;
 
-    width_units_64 = texture->width >> 6;
-    width_units_128 = texture->width >> 7;
-    if (width_units_64 <= 0) {
-        width_units_64 = 1;
+    width_units = row->width >> 6;
+    half_width_units = row->width >> 7;
+    if (width_units <= 0) {
+        width_units = 1;
     }
-    if (width_units_128 <= 0) {
-        width_units_128 = 1;
+    if (half_width_units <= 0) {
+        half_width_units = 1;
     }
-    width_log2 = log2dim(texture->width);
-    height_log2 = log2dim(texture->height);
-    gs_block_base = g_gs_texture_allocation_base >> 8;
-    mip_block_1 = texture->mip_block_offset_1 + gs_block_base;
-    texture_block = texture->clut_block_offset + gs_block_base;
-    mip_block_0 = texture->mip_block_offset_0 + gs_block_base;
-    /* Preserve sparse writes: every other 64-bit packet word is untouched. */
-    draw_control_count = texture->draw_control_count;
-    if (material_index >= 0) {
-        filter = ((u64)draw_shift << 6) | 0x20;
-        draw_control_word = ((u64)(draw_control_count - 1) << 2) | filter;
-        draw_control_word |= (u64)draw_high << 32;
-        packet[0] = draw_control_word;
+    width_log2 = log2dim(row->width);
+    height_log2 = log2dim(row->height);
+    first_block = g_gs_texture_allocation_base >> 8;
+    level_block_2 = row->level_blocks[1] + first_block;
+    palette_block = row->palette_block + first_block;
+    level_block_1 = row->level_blocks[0] + first_block;
+    level_count = row->level_count;
+    if (texture >= 0) {
+        filter_bits = ((u64)filter << 6) | GS_TEX1_SMOOTH_NEAR;
+        tex1 = ((u64)(level_count - 1) << 2) | filter_bits;
+        tex1 |= (u64)lod_constant << 32;
+        packet[0] = tex1;
         packet += 2;
-        packet[0] = material_base | ((u64)material_shift << 2) | ((u64)material_index << 24);
+        packet[0] = clamp_x | ((u64)clamp_y << 2) | ((u64)texture << 24);
         packet += 2;
-        format = ((u64)width_log2 << 26) | 0x1300000;
-        texture_word = (((u64)width_units_64 << 14) | format) | ((u64)height_log2 << 30);
-        texture_address_word = ((u64)0x8000 << 19) | ((u64)texture_block << 37);
-        mip_word = ((u64)width_units_128 << 14) | ((u64)mip_block_0 << 20);
-        mip_address_word = ((u64)mip_block_1 << 40) | ((u64)0x8000 << 19);
-        mip_word |= mip_address_word;
-        texture_word |= texture_address_word;
-        texture_word |= (u64)-1 << 63;
-        mip_word |= (u64)0x8000 << 39;
-        packet[0] = texture_word;
-        packet[2] = mip_word;
-    } else if (material_index < -1) {
+        format = ((u64)width_log2 << 26) | GS_TEX0_PIXELS(GS_PIXELS_8);
+        tex0 = (((u64)width_units << 14) | format) | ((u64)height_log2 << 30);
+        palette_bits = GS_TEX0_HAS_ALPHA | ((u64)palette_block << 37);
+        miptbp1 = ((u64)half_width_units << 14) | ((u64)level_block_1 << 20);
+        level_2_bits = ((u64)level_block_2 << 40) | GS_TEX0_HAS_ALPHA;
+        miptbp1 |= level_2_bits;
+        tex0 |= palette_bits;
+        tex0 |= (u64)-1 << 63;
+        miptbp1 |= (u64)0x8000 << 39;
+        packet[0] = tex0;
+        packet[2] = miptbp1;
+    } else if (texture < TEXTURE_NONE) {
         fallback_packet = special_material_template_r;
-        if (material_index == -3) {
+        if (texture == TEXTURE_MIRROR_2) {
             fallback_packet = alternate_special_material_template_r;
         }
-        packet[0] = ((u64)draw_shift << 6) | 0x20 | ((u64)draw_high << 32);
+        packet[0] = ((u64)filter << 6) | GS_TEX1_SMOOTH_NEAR | ((u64)lod_constant << 32);
         packet += 2;
-        packet[0] = 5;
+        packet[0] = GS_CLAMP_EDGE;
         packet += 2;
         packet[0] = fallback_packet[0];
         packet[2] = fallback_packet[2];
     } else {
-        packet[0] = ((u64)draw_shift << 6) | 0x20 | ((u64)draw_high << 32);
+        packet[0] = ((u64)filter << 6) | GS_TEX1_SMOOTH_NEAR | ((u64)lod_constant << 32);
         packet += 2;
-        packet[0] = 5;
+        packet[0] = GS_CLAMP_EDGE;
         packet += 2;
         packet[0] = ((((u64)0x8000 << 29) | 0x9980) << 19) | 0x7FFB;
         packet[2] = 0;
@@ -555,316 +553,295 @@ extern long resident_material_templates[];
 extern long special_material_template[];
 extern long alternate_special_material_template[];
 
-/* Fills four A+D qwords (low dwords only) at out: a TEX1-style word
-   (MXL bits from the second word of row arg5 of the 3-dword table
-   resident_material_templates, MMAG 1, MMIN arg2, K arg1), then arg3 | arg4 << 2 |
-   arg5 << 24, then the row's first and third words. A negative arg5 has
-   no row: -2 and -3 take the rows special_material_template and alternate_special_material_template (and 5 for
-   the second word), -1 a fixed constant and 0. The row is read before
-   the sign test, as in retail. The OR operands are named locals so fold
-   does not move the 0x20 to the end of the chain. */
-void SetUpVisGifViewer(long *out, int arg1, int arg2, int arg3, int arg4, int arg5) {
-    long f0 = resident_material_templates[arg5 * 3];
-    long f1 = resident_material_templates[arg5 * 3 + 1];
-    long f2 = resident_material_templates[arg5 * 3 + 2];
+#define GS_TEX1_LEVELS 0x1C /* TEX1: how many smaller copies there are */
+#define DUMMY_TEX0 0x80000004CC007FFBL /* 8 by 8 pixels at the end of the memory */
 
-    if (arg5 >= 0) {
-        long t = ((long)arg2 << 6) | 0x20;
+/* The same for a texture that has its registers ready (resident_material_templates): only the filter of TEX1 changes.
+   KEPT: the templates are read before the test of the number. */
+void SetUpVisGifViewer(long *packet, int lod_constant, int filter, int clamp_x, int clamp_y, int texture) {
+    long tex0 = resident_material_templates[texture * 3];
+    long tex1 = resident_material_templates[texture * 3 + 1];
+    long miptbp1 = resident_material_templates[texture * 3 + 2];
 
-        *out = (f1 & 0x1C) | t | ((long)arg1 << 32);
-        out += 2;
-        *out = arg3 | ((long)arg4 << 2) | ((long)arg5 << 24);
-        out += 2;
-        *out = f0;
-        out[2] = f2;
-    } else if (arg5 < -1) {
-        long *tpl = special_material_template;
+    if (texture >= 0) {
+        long filter_bits = ((long)filter << 6) | GS_TEX1_SMOOTH_NEAR;
 
-        if (arg5 == -3) {
-            tpl = alternate_special_material_template;
+        *packet = (tex1 & GS_TEX1_LEVELS) | filter_bits | ((long)lod_constant << 32);
+        packet += 2;
+        *packet = clamp_x | ((long)clamp_y << 2) | ((long)texture << 24);
+        packet += 2;
+        *packet = tex0;
+        packet[2] = miptbp1;
+    } else if (texture < TEXTURE_NONE) {
+        long *special = special_material_template;
+
+        if (texture == TEXTURE_MIRROR_2) {
+            special = alternate_special_material_template;
         }
         {
-            long v = (long)arg2 << 6;
-            long u = ((long)arg1 << 32) | 0x20;
-            *out = v | u;
+            long filter_bits = (long)filter << 6;
+            long other_bits = ((long)lod_constant << 32) | GS_TEX1_SMOOTH_NEAR;
+            *packet = filter_bits | other_bits;
         }
-        out += 2;
-        *out = 5;
-        out += 2;
-        *out = tpl[0];
-        out[2] = tpl[2];
+        packet += 2;
+        *packet = GS_CLAMP_EDGE;
+        packet += 2;
+        *packet = special[0];
+        packet[2] = special[2];
     } else {
         {
-            long v = (long)arg2 << 6;
-            long u = ((long)arg1 << 32) | 0x20;
-            *out = v | u;
+            long filter_bits = (long)filter << 6;
+            long other_bits = ((long)lod_constant << 32) | GS_TEX1_SMOOTH_NEAR;
+            *packet = filter_bits | other_bits;
         }
-        out += 2;
-        *out = 5;
-        out += 2;
-        *out = 0x80000004CC007FFBL;
-        out[2] = 0;
+        packet += 2;
+        *packet = GS_CLAMP_EDGE;
+        packet += 2;
+        *packet = DUMMY_TEX0;
+        packet[2] = 0;
     }
 }
+
 __asm__(".section .text\n\tnop\n");
 
 extern int g_gs_texture_allocation_base MACRO_ADDR;
 extern int g_gs_texture_allocation_start MACRO_ADDR;
 extern int g_gs_texture_allocation_cursor MACRO_ADDR;
-/* libgraph: sceGsSetDefLoadImage, sceGsExecLoadImage, sceGsSyncPath;
-   flush_cache is the kernel's FlushCache. */
+/* A picture for the memory of the GS. */
+typedef struct LevelImage {
+    int pixels; /* 0x00 GS_PIXELS_8, or 16 or 32 for a palette */
+    int size; /* 0x04 the width, and the height in the high half */
+    int unk08;
+    int data; /* 0x0C */
+} LevelImage;
 
-typedef struct {
-    int type; /* GS pixel format: 0x13 PSMT8, 2 PSMCT16, 0 PSMCT32 */
-    int packed; /* width in the low half, height in the high half */
-    int pad8;
-    int size; /* offset of the image data from the base */
-} Chunk;
-
-typedef struct {
-    long w[12];
-} GsLoadImage __attribute__((aligned(16)));
-
-/* Uploads `count` images described by `list` into GS memory, starting at
-   the VRAM cursor g_gs_texture_allocation_cursor (reset from g_gs_texture_allocation_base) and advancing it by
-   each image's size, then records the end in g_gs_texture_allocation_start. An 8-bit image
-   is w*h bytes (at least 0x100) with a buffer width of w/64 (at least 1);
-   the other two formats are fixed 16x16 uploads. The prototypes are the
-   SDK's (short arguments), the clamps are written `< 1` / `< 0x100` so the
-   loop pass hoists their constants into saved registers, and the pointer
-   advances in the for increment so the reversed counter's decrement
-   lands in FlushCache's delay slot. */
-void upload_texture_images(int base, int count, Chunk *list) {
-    GsLoadImage li;
+/* Sends pictures to the memory of the GS from the start of the textures on. The textures that come and go in each
+   frame start behind them. */
+void upload_texture_images(int data, int count, LevelImage *list) {
+    LoadImage load;
     int i;
 
     g_gs_texture_allocation_start = g_gs_texture_allocation_cursor = g_gs_texture_allocation_base;
     for (i = 0; i < count; i++, list++) {
-        int addr = base + list->size;
-        int packed = list->packed;
-        int t = g_gs_texture_allocation_cursor;
-        int w = packed & 0xFFFF;
-        int h = packed >> 16;
+        int image = data + list->data;
+        int size = list->size;
+        int address = g_gs_texture_allocation_cursor;
+        int width = size & 0xFFFF;
+        int height = size >> 16;
 
-        if (list->type == 19) {
-            int dbw = w >> 6;
-            int sz;
+        if (list->pixels == GS_PIXELS_8) {
+            int width_units = width >> 6;
+            int bytes;
 
-            if (dbw < 1) {
-                dbw = 1;
+            if (width_units < 1) {
+                width_units = 1;
             }
-            sceGsSetDefLoadImage(&li, t >> 8, dbw, 19, 0, 0, w, h);
-            sz = w * h;
-            if (sz < 0x100) {
-                sz = 0x100;
+            sceGsSetDefLoadImage(&load, address >> 8, width_units, GS_PIXELS_8, 0, 0, width, height);
+            bytes = width * height;
+            if (bytes < 256) {
+                bytes = 256;
             }
-            g_gs_texture_allocation_cursor += sz;
-        } else if (list->type == 2) {
-            sceGsSetDefLoadImage(&li, t >> 8, 1, 2, 0, 0, 16, 16);
-            g_gs_texture_allocation_cursor += 0x200;
-        } else if (list->type == 0) {
-            sceGsSetDefLoadImage(&li, t >> 8, 1, 0, 0, 0, 16, 16);
-            g_gs_texture_allocation_cursor += 0x400;
+            g_gs_texture_allocation_cursor += bytes;
+        } else if (list->pixels == GS_PIXELS_16) {
+            sceGsSetDefLoadImage(&load, address >> 8, 1, GS_PIXELS_16, 0, 0, 16, 16);
+            g_gs_texture_allocation_cursor += 512;
+        } else if (list->pixels == GS_PIXELS_32) {
+            sceGsSetDefLoadImage(&load, address >> 8, 1, GS_PIXELS_32, 0, 0, 16, 16);
+            g_gs_texture_allocation_cursor += 1024;
         }
         flush_cache(0);
-        sceGsExecLoadImage(&li, (void *)addr);
+        sceGsExecLoadImage(&load, (void *)image);
         wait_for_graphics_pipeline_idle(0, 0);
     }
     g_gs_texture_allocation_start = g_gs_texture_allocation_cursor;
 }
 
-/* Makes animation sequence idx of the class at cls (its seqs[] at +0x48) absolute: the pointer at
-   +0x14 and the frame pointer table at +0x1C (count at +0x10) become base + offset. */
-void relocate_asset_entry_pointers(MobyClass *cls, int idx) {
-    AnimSeq *obj;
-    int *p;
+/* Makes the offsets in an animation of a class into addresses. */
+void relocate_asset_entry_pointers(MobyClass *pclass, int number) {
+    AnimSeq *seq;
+    int *frame;
     int i;
-    obj = cls->seqs[idx];
-    if (obj->f14 != 0) {
-        obj->f14 = (int)((char *)obj + obj->f14);
+    seq = pclass->seqs[number];
+    if (seq->triggers != 0) {
+        seq->triggers = (int)((char *)seq + seq->triggers);
     }
-    if (obj->nframes != 0) {
+    if (seq->nframes != 0) {
         i = 0;
-        p = (int *)obj->frames;
+        frame = (int *)seq->frames;
         do {
-            *p = (int)((char *)obj + *p);
+            *frame = (int)((char *)seq + *frame);
             i++;
-            p++;
-        } while (i < obj->nframes);
+            frame++;
+        } while (i < seq->nframes);
     }
 }
 
-typedef u32 u128_03B70 __attribute__((mode(TI), aligned(16)));
-typedef union MaterialMap {
-    u128_03B70 q;
-    u8 b[16];
-} MaterialMap;
-typedef struct {
-    s32 draw_high;
-    s32 draw_shift;
-    u8 pad8[8];
-    s32 material_base;
-    s32 material_shift;
-    u8 pad18[8];
-    s32 material_index;
-    u8 pad24[28];
-} ResidentRenderPacket;
-typedef struct {
-    s32 blocks;
-    s32 count;
-    s32 auxiliary_data;
-    s32 unused_C;
-} ResidentRenderGroup;
-typedef struct {
-    u8 first_selector;
-    u8 pad1[11];
-    s32 target;
-} MaterialRun;
-typedef struct {
-    u8 pad0[16];
-    u8 count;
-    u8 pad11[3];
-    s32 optional_data_14;
-    u8 pad18[4];
-    s32 entry_offsets[1];
-} NestedRenderTable;
-typedef struct {
-    s32 groups;
-    u8 group_count_0;
-    u8 group_count_1;
-    u8 group_count_2;
-    u8 pad7[5];
-    u8 nested_table_count;
-    u8 padD[3];
-    s32 optional_table_10;
-    s32 optional_data_14;
-    s32 optional_table_18;
-    s32 *counted_pointers;
-    s32 material_runs;
+/* A part of the model of a class. */
+typedef struct MeshPart {
+    s32 packet; /* 0x00 for VU1 */
+    s32 packet_size; /* 0x04 in units of 16 bytes; in the high half how much of its end is textures */
+    s32 data; /* 0x08 */
+    s32 unk0C;
+} MeshPart;
+
+/* A list of textures of a class that can change. It goes on until the last one, which has the top bit of `target`. */
+typedef struct TextureRun {
+    u8 textures[12]; /* 0x00 ends with 255 */
+    s32 target; /* 0x0C */
+} TextureRun;
+
+/* A row of MobyClass.sound_defs (assumed). */
+typedef struct ClassSound {
+    char pad00[26];
+    short index; /* 0x1A */
+    int bank; /* 0x1C */
+} ClassSound;
+
+/* MobyClass with the parts that only the loader needs. */
+typedef struct MobyClassFile {
+    s32 parts; /* 0x00 MeshPart */
+    u8 part_counts[3]; /* 0x04 near, far, and the metal ones (assumed) */
+    u8 first_metal_part; /* 0x07 */
+    u8 pad08[4];
+    u8 seq_count; /* 0x0C */
+    u8 pad0D[3];
+    s32 collision; /* 0x10 */
+    s32 joints; /* 0x14 (assumed) */
+    s32 unk18;
+    s32 *retarget_table; /* 0x1C how many, then their offsets */
+    s32 gifs; /* 0x20 TextureRun */
     u8 pad24[4];
-    s32 runtime_table;
-    u8 pad2C[28];
-    s32 nested_tables[1];
-} ResidentClassRenderHeader;
+    ClassSound *sound_defs; /* 0x28 */
+    s32 callbacks; /* 0x2C */
+    u8 pad30[24];
+    s32 seqs[1]; /* 0x48 */
+} MobyClassFile;
+
+/* AnimSeq, with offsets. */
+typedef struct AnimSeqFile {
+    u8 pad00[16];
+    u8 frame_count; /* 0x10 */
+    u8 pad11[3];
+    s32 triggers; /* 0x14 */
+    u8 pad18[4];
+    s32 frames[1]; /* 0x1C */
+} AnimSeqFile;
+
 extern u8 resident_class_slot_by_id_r[] __asm__("D_001B3E40");
 extern MaterialMap resident_class_material_maps[];
-extern void build_indexed_resident_render_packet_r(ResidentRenderPacket *, void *, s32, s32, s32, s32,
+extern void build_indexed_resident_render_packet_r(TexturePacket *, void *, s32, s32, s32, s32,
                                                    s32) __asm__("func_002035B0");
-extern void SetUpVisGifViewer_r(ResidentRenderPacket *packet, s32 draw_high, s32 draw_shift, s32 material_base,
+extern void SetUpVisGifViewer_r(TexturePacket *packet, s32 draw_high, s32 draw_shift, s32 material_base,
                                 s32 material_shift, s32 material_index) __asm__("func_00203808");
 
-/* Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py: src/textbin/prepare_resident_class_render_data.c, prepare_resident_class_render_data. */
-extern void func_00203B70_r(ResidentClassRenderHeader *header, u8 *textures, u8 *material_map,
+extern void func_00203B70_r(MobyClassFile *header, u8 *textures, u8 *material_map,
                             s32 class_id) __asm__("func_00203B70");
-/* Prepares a resident class's render data: relocates its groups and binds its textures. */
-void func_00203B70_r(ResidentClassRenderHeader *header, u8 *textures, u8 *material_map, s32 class_id) {
-    s32 group_count;
+/* Makes the class of a moby ready: its offsets become addresses, and its textures become registers of the GS.
+   Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py: src/textbin/prepare_resident_class_render_data.c, prepare_resident_class_render_data. */
+void func_00203B70_r(MobyClassFile *pclass, u8 *textures, u8 *class_textures, s32 class_id) {
+    s32 part_count;
     s32 class_slot;
-    s32 group_index;
-    s32 packet_quadword;
-    s32 groups_remaining;
-    s32 packet_extent;
-    ResidentRenderGroup *group;
-    ResidentRenderGroup *relocation_group;
-    MaterialRun *material_run;
-    u8 *selector;
-    NestedRenderTable *nested_table;
-    s32 *entry_offset;
-    MaterialMap *slot_materials;
-    ResidentRenderPacket *packet;
-    s32 packed_extent;
-    s32 packet_start;
-    s32 material_index;
+    s32 part_index;
+    s32 n;
+    s32 parts_left;
+    s32 texture_size;
+    MeshPart *part;
+    MeshPart *part_to_fix;
+    TextureRun *run;
+    u8 *run_texture;
+    AnimSeqFile *seq;
+    s32 *frame_offset;
+    MaterialMap *map;
+    TexturePacket *packet;
+    s32 packed_size;
+    s32 size;
+    s32 texture;
     s32 pointer_count;
     s32 pointer_index;
-    s32 nested_table_index;
-    s32 nested_entry_index;
+    s32 seq_index;
+    s32 frame_index;
 
-    /* Serialized pointers are relative to the entire class blob. */
-    group_count = header->group_count_0 + header->group_count_1 + header->group_count_2;
-    if (header->groups != 0) {
-        header->groups = (s32)header + header->groups;
-        relocation_group = (ResidentRenderGroup *)header->groups;
-        if (group_count != 0) {
-            groups_remaining = group_count;
+    part_count = pclass->part_counts[0] + pclass->part_counts[1] + pclass->part_counts[2];
+    if (pclass->parts != 0) {
+        pclass->parts = (s32)pclass + pclass->parts;
+        part_to_fix = (MeshPart *)pclass->parts;
+        if (part_count != 0) {
+            parts_left = part_count;
             do {
-                relocation_group->blocks += (s32)header;
-                relocation_group->auxiliary_data += (s32)header;
-                groups_remaining--;
-                relocation_group++;
-            } while (groups_remaining != 0);
+                part_to_fix->packet += (s32)pclass;
+                part_to_fix->data += (s32)pclass;
+                parts_left--;
+                part_to_fix++;
+            } while (parts_left != 0);
         }
     }
-    if (header->optional_table_10 != 0) {
-        header->optional_table_10 = (s32)header + header->optional_table_10;
+    if (pclass->collision != 0) {
+        pclass->collision = (s32)pclass + pclass->collision;
     }
-    if (header->optional_data_14 != 0) {
-        header->optional_data_14 = (s32)header + header->optional_data_14;
+    if (pclass->joints != 0) {
+        pclass->joints = (s32)pclass + pclass->joints;
     }
-    if (header->optional_table_18 != 0) {
-        header->optional_table_18 = (s32)header + header->optional_table_18;
+    if (pclass->unk18 != 0) {
+        pclass->unk18 = (s32)pclass + pclass->unk18;
     }
-    if (header->counted_pointers != 0) {
-        header->counted_pointers = (s32 *)((u8 *)header + (s32)header->counted_pointers);
-        pointer_count = header->counted_pointers[0];
+    if (pclass->retarget_table != 0) {
+        pclass->retarget_table = (s32 *)((u8 *)pclass + (s32)pclass->retarget_table);
+        pointer_count = pclass->retarget_table[0];
         for (pointer_index = 0; pointer_index < pointer_count; pointer_index++) {
-            header->counted_pointers[pointer_index + 1] += (s32)header;
+            pclass->retarget_table[pointer_index + 1] += (s32)pclass;
         }
     }
-    if (header->material_runs != 0) {
-        header->material_runs = (s32)header + header->material_runs;
-        material_run = (MaterialRun *)header->material_runs;
+    if (pclass->gifs != 0) {
+        pclass->gifs = (s32)pclass + pclass->gifs;
+        run = (TextureRun *)pclass->gifs;
         do {
-            material_run->target += (s32)header;
-            selector = &material_run->first_selector;
-            if (material_run->first_selector != 255) {
+            run->target += (s32)pclass;
+            run_texture = &run->textures[0];
+            if (run->textures[0] != 255) {
                 do {
-                    *selector = material_map[*selector];
-                    selector++;
-                } while (*selector != 255);
+                    *run_texture = class_textures[*run_texture];
+                    run_texture++;
+                } while (*run_texture != 255);
             }
-        } while (material_run->target >= 0 && (material_run++, 1));
+        } while (run->target >= 0 && (run++, 1));
     }
-    if (header->runtime_table != 0) {
-        header->runtime_table = (s32)header + header->runtime_table;
+    if (pclass->sound_defs != 0) {
+        pclass->sound_defs = (ClassSound *)((s32)pclass + (s32)pclass->sound_defs);
     }
-    for (nested_table_index = 0; nested_table_index < header->nested_table_count; nested_table_index++) {
-        if (header->nested_tables[nested_table_index] != 0) {
-            nested_table = (NestedRenderTable *)((u8 *)header + header->nested_tables[nested_table_index]);
-            header->nested_tables[nested_table_index] = (s32)nested_table;
-            if (nested_table->optional_data_14 != 0) {
-                nested_table->optional_data_14 = (s32)header + nested_table->optional_data_14;
+    for (seq_index = 0; seq_index < pclass->seq_count; seq_index++) {
+        if (pclass->seqs[seq_index] != 0) {
+            seq = (AnimSeqFile *)((u8 *)pclass + pclass->seqs[seq_index]);
+            pclass->seqs[seq_index] = (s32)seq;
+            if (seq->triggers != 0) {
+                seq->triggers = (s32)pclass + seq->triggers;
             }
-            for (nested_entry_index = 0; nested_entry_index < nested_table->count; nested_entry_index++) {
-                nested_table->entry_offsets[nested_entry_index] =
-                    (s32)header + nested_table->entry_offsets[nested_entry_index];
+            for (frame_index = 0; frame_index < seq->frame_count; frame_index++) {
+                seq->frames[frame_index] = (s32)pclass + seq->frames[frame_index];
             }
         }
     }
 
     class_slot = resident_class_slot_by_id_r[class_id];
-    slot_materials = &resident_class_material_maps[class_slot];
-    qcopy(slot_materials, material_map);
-    group = (ResidentRenderGroup *)header->groups;
-    for (group_index = 0; group_index < group_count; group_index++, group++) {
-        /* High half counts encoded quadwords; low half locates the packet end. */
-        packed_extent = group->count;
-        packet_extent = packed_extent >> 16;
-        packet_start = packed_extent & 0xFFFF;
-        group->count = packet_start;
-        packet = (ResidentRenderPacket *)(group->blocks + (packet_start - packet_extent) * 16);
-        for (packet_quadword = 0; packet_quadword < packet_extent; packet_quadword += 4) {
-            material_index = packet->material_index;
-            if (material_index >= 0) {
-                material_index = slot_materials->b[material_index];
+    map = &resident_class_material_maps[class_slot];
+    qcopy(map, class_textures);
+    part = (MeshPart *)pclass->parts;
+    for (part_index = 0; part_index < part_count; part_index++, part++) {
+        packed_size = part->packet_size;
+        texture_size = packed_size >> 16;
+        size = packed_size & 0xFFFF;
+        part->packet_size = size;
+        packet = (TexturePacket *)(part->packet + (size - texture_size) * 16);
+        for (n = 0; n < texture_size; n += 4) {
+            texture = packet->texture;
+            if (texture >= 0) {
+                texture = map->textures[texture];
             }
             if (textures != 0) {
-                build_indexed_resident_render_packet_r(packet, textures + material_index * 16, packet->draw_high,
-                                                       packet->draw_shift, packet->material_base,
-                                                       packet->material_shift, material_index);
+                build_indexed_resident_render_packet_r(packet, textures + texture * 16, packet->lod_constant,
+                                                       packet->filter, packet->clamp_x, packet->clamp_y, texture);
             } else {
-                SetUpVisGifViewer_r(packet, packet->draw_high, packet->draw_shift, packet->material_base,
-                                    packet->material_shift, material_index);
+                SetUpVisGifViewer_r(packet, packet->lod_constant, packet->filter, packet->clamp_x, packet->clamp_y,
+                                    texture);
             }
             packet++;
         }
@@ -876,98 +853,87 @@ extern unsigned char resident_class_slot_by_id[] NOT_SDA;
 extern short resident_class_id_by_slot[];
 extern char *moby_class_resources[] NOT_SDA;
 
-/* Registers class arg3's data arg0 in the next moby-class slot
-   (resident_moby_class_count): class -> slot in resident_class_slot_by_id, slot -> class in
-   resident_class_id_by_slot, slot -> data in moby_class_resources; then assign_moby_class_data(arg3) and
-   the slot count is bumped. A non-null arg0 also has its +0x2C field
-   kept in resident_class_original_field_2c and is set up by prepare_resident_class_render_data once the count is
-   bumped. The slot byte is resident_moby_class_count read again as a byte. */
-void register_moby_class(void *arg0, int arg1, int arg2, int arg3) {
-    int idx = resident_moby_class_count;
+/* Puts a class of mobys in the next free slot. It may have no model. */
+void register_moby_class(void *pclass, int textures, int class_textures, int oclass) {
+    int slot = resident_moby_class_count;
 
-    resident_class_slot_by_id[arg3] = *(unsigned char *)&resident_moby_class_count;
-    resident_class_id_by_slot[idx] = arg3;
-    moby_class_resources[idx] = arg0;
-    if (arg0 == 0) {
-        assign_moby_class_data(arg3);
+    resident_class_slot_by_id[oclass] = *(unsigned char *)&resident_moby_class_count;
+    resident_class_id_by_slot[slot] = oclass;
+    moby_class_resources[slot] = pclass;
+    if (pclass == 0) {
+        assign_moby_class_data(oclass);
         resident_moby_class_count = resident_moby_class_count + 1;
     } else {
-        resident_class_original_field_2c[idx] = *(int *)((char *)arg0 + 0x2C);
-        assign_moby_class_data(arg3);
+        resident_class_original_field_2c[slot] = ((MobyClassFile *)pclass)->callbacks;
+        assign_moby_class_data(oclass);
         resident_moby_class_count = resident_moby_class_count + 1;
-        prepare_resident_class_render_data(arg0, arg1, arg2, arg3);
+        prepare_resident_class_render_data(pclass, textures, class_textures, oclass);
     }
 }
+
 __asm__(".section .text\n\tnop\n");
 
-/*
- * tie_ad_gif_convert (written from the assembly). Records the tie ad self in
- * the table object_render_classes at the count registered_object_render_class_count, stores the count and the ad's
- * index, scales the float at +0x48 by 1024 for truncate_float_to_s32, and relocates the
- * three pointers at +0 .. +8 and the pair at +0xC and +0x2C. Then, for each of
- * the self's entries (count at +0x23, 0x50 bytes each, from the pointer at +0x2C),
- * writes four 64-bit GIF words from the record at a1 (index idx in object_render_class_material_maps)
- * or, when a1 is 0, from resident_material_templates.
- */
+/* A texture in the list of a tie: the registers have the other order here. */
+typedef struct TieTexturePacket {
+    s32 texture; /* 0x00, then TEX0 */
+    s32 pad04[3];
+    s32 lod_constant; /* 0x10, then TEX1 */
+    s32 filter;
+    s32 pad18[2];
+    s32 pad20[4]; /* 0x20, then MIPTBP1 */
+    s32 clamp_x; /* 0x30, then CLAMP */
+    s32 clamp_y;
+    s32 pad38[2];
+    s32 pad40[4]; /* 0x40, then ALPHA */
+} TieTexturePacket;
+
 extern int registered_object_render_class_count MACRO_ADDR;
-extern char object_render_class_ids[] NOT_SDA;
-extern char object_render_class_slot_by_id[] NOT_SDA;
-extern char object_render_classes[] NOT_SDA;
-extern char object_render_class_fixed_thresholds[] NOT_SDA;
-extern char object_render_class_material_maps[] NOT_SDA;
+extern short object_render_class_ids[] NOT_SDA;
+extern unsigned char object_render_class_slot_by_id[] NOT_SDA;
+extern ObjectRenderClass *object_render_classes[] NOT_SDA;
+extern int object_render_class_fixed_thresholds[] NOT_SDA;
+extern MaterialMap object_render_class_material_maps[] NOT_SDA;
 extern int truncate_float_to_s32(float);
 
-/* Registers an object render class: assigns its slot, fixes pointers and sets thresholds. */
-void register_object_render_class(ObjectRenderClass *self, ResidentRenderTextureDefinition *textures, char *src,
-                                  int a3) {
-    int N;
-    int N2;
-    int R;
-    float f;
+/* Puts a class of ties in the next free slot: its offsets become addresses, and its textures become registers of the
+   GS. KEPT: the extra variables keep the order of the sums. */
+void register_object_render_class(ObjectRenderClass *self, LevelTexture *textures, char *class_textures, int class_id) {
+    int slot;
+    int threshold;
     int k;
     int j;
-    int P;
-    int v;
-    char *m;
-    char *cur;
-    char *dest;
-    int idx;
-    int local4;
-    int local8;
-    int local12;
-    int t23;
-    int F1;
-    int F2;
-    int H;
-    int W;
-    int t4;
-    int K;
-    int c7;
-    int c9;
-    int S8;
-    int i;
-    int jj;
-    unsigned long D0;
-    unsigned long T;
-    unsigned long D1;
-    unsigned long D2;
-    unsigned long D3;
-    unsigned long dw4;
-    unsigned long dw7;
-    unsigned long dw8;
-    unsigned long c4p;
-    unsigned long c7p;
-    ResidentRenderTextureDefinition *rec;
-    char *E;
+    int unk0C;
+    char *packets;
+    char *packet;
+    char *map;
+    int texture;
+    int lod_constant;
+    int clamp_x;
+    int clamp_y;
+    int filter;
+    int height_log2;
+    int block;
+    int first_block;
+    int level_block_1;
+    int level_block_2;
+    int level_count;
+    int template_index;
+    int n;
+    unsigned long tex1;
+    unsigned long clamp;
+    unsigned long template_tex0;
+    unsigned long template_tex1;
+    unsigned long template_mip;
+    LevelTexture *row;
 
-    *(short *)(object_render_class_ids + registered_object_render_class_count * 2) = a3;
-    *(unsigned char *)(object_render_class_slot_by_id + a3) = registered_object_render_class_count;
-    *(ObjectRenderClass **)(object_render_classes + registered_object_render_class_count * 4) = self;
+    object_render_class_ids[registered_object_render_class_count] = class_id;
+    object_render_class_slot_by_id[class_id] = registered_object_render_class_count;
+    object_render_classes[registered_object_render_class_count] = self;
     self->class_slot = registered_object_render_class_count;
-    R = truncate_float_to_s32(self->scale * 1024.0f);
-    N2 = registered_object_render_class_count;
-    registered_object_render_class_count = N2 + 1;
-    *(int *)(object_render_class_fixed_thresholds + 4 * N2) = R;
+    threshold = truncate_float_to_s32(self->scale * 1024.0f);
+    slot = registered_object_render_class_count;
+    registered_object_render_class_count = slot + 1;
+    object_render_class_fixed_thresholds[slot] = threshold;
 
     self->first_instance = 0;
     self->instance_count = 0;
@@ -975,256 +941,247 @@ void register_object_render_class(ObjectRenderClass *self, ResidentRenderTexture
     for (k = 0; k < 3; k++) {
         if (self->lod_tables[k] != 0) {
             self->lod_tables[k] += (int)self;
-            for (jj = 0; jj < self->lod_counts[k]; jj++) {
-                ((int *)self->lod_tables[k])[jj * 4] += self->lod_tables[k];
+            for (n = 0; n < self->lod_counts[k]; n++) {
+                ((int *)self->lod_tables[k])[n * 4] += self->lod_tables[k];
             }
         }
     }
 
-    v = self->f0C + (int)self;
-    m = (char *)(self->packets_offset + (int)self);
-    self->f0C = v;
-    self->packets_offset = (int)m;
+    unk0C = self->unk0C + (int)self;
+    packets = (char *)(self->packets_offset + (int)self);
+    self->unk0C = unk0C;
+    self->packets_offset = (int)packets;
 
-    dest = object_render_class_material_maps + ((*(unsigned char *)(object_render_class_slot_by_id + a3)) << 4);
-    qcopy(dest, src);
+    map = (char *)object_render_class_material_maps + (object_render_class_slot_by_id[class_id] << 4);
+    qcopy(map, class_textures);
 
-    for (j = 0, cur = m; j < self->packet_count; j++, cur += 80) {
-        local4 = *(int *)(cur + 0x10);
-        idx = *(unsigned char *)(dest + j);
-        t23 = *(int *)(cur + 0x14);
-        local8 = *(int *)(cur + 0x30);
-        local12 = *(int *)(cur + 0x34);
+    for (j = 0, packet = packets; j < self->packet_count; j++, packet += sizeof(TieTexturePacket)) {
+        lod_constant = ((TieTexturePacket *)packet)->lod_constant;
+        texture = *(unsigned char *)(map + j);
+        filter = ((TieTexturePacket *)packet)->filter;
+        clamp_x = ((TieTexturePacket *)packet)->clamp_x;
+        clamp_y = ((TieTexturePacket *)packet)->clamp_y;
 
         if (textures != 0) {
-            int h, w;
-            int f1;
-            long HH, WW;
-            long G;
-            rec = &textures[idx];
-            t4 = (int)((unsigned int)(unsigned short)rec->width << 16);
-            h = t4 >> 22;
-            w = t4 >> 23;
-            if (!(0 < h)) {
-                h = 1;
+            int width_units, half_width_units;
+            int width_log2;
+            long tex0, miptbp1;
+            row = &textures[texture];
+            block = (int)((unsigned int)(unsigned short)row->width << 16);
+            width_units = block >> 22;
+            half_width_units = block >> 23;
+            if (!(0 < width_units)) {
+                width_units = 1;
             }
-            if (!(0 < w)) {
-                w = 1;
+            if (!(0 < half_width_units)) {
+                half_width_units = 1;
             }
-            f1 = log2dim(t4 >> 16);
-            F2 = log2dim(rec->height);
-            K = g_gs_texture_allocation_base >> 8;
-            c7 = rec->mip_block_offset_1 + K;
-            c9 = rec->mip_block_offset_0 + K;
-            t4 = rec->clut_block_offset + K;
-            S8 = rec->draw_control_count;
+            width_log2 = log2dim(block >> 16);
+            height_log2 = log2dim(row->height);
+            first_block = g_gs_texture_allocation_base >> 8;
+            level_block_2 = row->level_blocks[1] + first_block;
+            level_block_1 = row->level_blocks[0] + first_block;
+            block = row->palette_block + first_block;
+            level_count = row->level_count;
 
-            HH = ((unsigned long)(long)h << 14) | ((unsigned long)0x13 << 20) | ((unsigned long)(long)f1 << 26) |
-                 ((unsigned long)(long)F2 << 30) | ((unsigned long)1 << 34) | ((unsigned long)(long)t4 << 37) |
-                 ((unsigned long)4 << 61);
-            D1 = ((unsigned long)(long)(S8 - 1) << 2) | ((unsigned long)1 << 5) | ((unsigned long)(long)t23 << 6) |
-                 ((unsigned long)(long)local4 << 32);
-            WW = ((unsigned long)(long)w << 14) | ((unsigned long)(long)c9 << 20) | ((unsigned long)1 << 34) |
-                 ((unsigned long)(long)c7 << 40) | ((unsigned long)1 << 54);
-            D3 = (unsigned long)(long)local8 | ((unsigned long)(long)local12 << 2) | ((unsigned long)(long)idx << 24);
+            tex0 = ((unsigned long)(long)width_units << 14) | ((unsigned long)GS_PIXELS_8 << 20) |
+                   ((unsigned long)(long)width_log2 << 26) | ((unsigned long)(long)height_log2 << 30) |
+                   GS_TEX0_HAS_ALPHA | ((unsigned long)(long)block << 37) | GS_TEX0_LOAD_PALETTE;
+            tex1 = ((unsigned long)(long)(level_count - 1) << 2) | ((unsigned long)1 << 5) |
+                   ((unsigned long)(long)filter << 6) | ((unsigned long)(long)lod_constant << 32);
+            miptbp1 = ((unsigned long)(long)half_width_units << 14) | ((unsigned long)(long)level_block_1 << 20) |
+                      ((unsigned long)1 << 34) | ((unsigned long)(long)level_block_2 << 40) | ((unsigned long)1 << 54);
+            clamp = (unsigned long)(long)clamp_x | ((unsigned long)(long)clamp_y << 2) |
+                    ((unsigned long)(long)texture << 24);
 
-            *(unsigned long *)(cur + 0x00) = HH;
-            *(unsigned long *)(cur + 0x10) = D1;
-            *(unsigned long *)(cur + 0x20) = WW;
-            *(unsigned long *)(cur + 0x30) = D3;
-            *(unsigned long *)(cur + 0x40) = 0;
+            *(unsigned long *)packet = tex0;
+            *(unsigned long *)(packet + 16) = tex1;
+            *(unsigned long *)(packet + 32) = miptbp1;
+            *(unsigned long *)(packet + 48) = clamp;
+            *(unsigned long *)(packet + 64) = 0;
             continue;
         } else {
-            unsigned long T2, E1, E3;
-            dw7 = *(unsigned long *)((char *)resident_material_templates + 24 * idx);
-            i = idx * 3;
-            dw4 = *(unsigned long *)((char *)resident_material_templates + ((i + 1) << 3));
-            dw8 = *(unsigned long *)((char *)resident_material_templates + ((i + 2) << 3));
-            T2 = ((unsigned long)(long)t23 << 6) | 0x20UL;
-            E1 = (dw4 & 0x1CUL) | T2 | ((unsigned long)(long)local4 << 32);
-            E3 = (unsigned long)(long)local8 | ((unsigned long)(long)local12 << 2) | ((unsigned long)(long)idx << 24);
-            *(unsigned long *)(cur + 0x00) = dw7;
-            *(unsigned long *)(cur + 0x10) = E1;
-            *(unsigned long *)(cur + 0x20) = dw8;
-            *(unsigned long *)(cur + 0x30) = E3;
-            *(unsigned long *)(cur + 0x40) = 0;
+            unsigned long filter_bits, tex1_word, clamp_word;
+            template_tex0 = *(unsigned long *)((char *)resident_material_templates + 24 * texture);
+            template_index = texture * 3;
+            template_tex1 = *(unsigned long *)((char *)resident_material_templates + ((template_index + 1) << 3));
+            template_mip = *(unsigned long *)((char *)resident_material_templates + ((template_index + 2) << 3));
+            filter_bits = ((unsigned long)(long)filter << 6) | (unsigned long)GS_TEX1_SMOOTH_NEAR;
+            tex1_word = (template_tex1 & (unsigned long)GS_TEX1_LEVELS) | filter_bits |
+                        ((unsigned long)(long)lod_constant << 32);
+            clamp_word = (unsigned long)(long)clamp_x | ((unsigned long)(long)clamp_y << 2) |
+                         ((unsigned long)(long)texture << 24);
+            *(unsigned long *)packet = template_tex0;
+            *(unsigned long *)(packet + 16) = tex1_word;
+            *(unsigned long *)(packet + 32) = template_mip;
+            *(unsigned long *)(packet + 48) = clamp_word;
+            *(unsigned long *)(packet + 64) = 0;
         }
     }
 }
 
-typedef u32 u128_04340 __attribute__((mode(TI), aligned(16)));
-typedef union MaterialMap_04340 {
-    u128_04340 q;
-    u8 b[16];
-} MaterialMap_04340;
-typedef struct {
+/* The flat picture of a shrub, with three smaller copies. */
+typedef struct FlatPicture {
     s16 width;
     s16 height;
-    s16 draw_control_count;
-    s16 texture_block_offset;
-    s16 palette_block_offset;
-    s16 mip_block_offset_0;
-    s16 mip_block_offset_1;
-    s16 mip_block_offset_2;
-} ShrubMipTextureDefinition;
-typedef struct {
-    s32 draw_high;
-    s32 draw_shift;
-    u8 pad8[8];
-    s32 material_base;
-    s32 material_shift;
-    u8 pad18[8];
-    s32 material_index;
-    u8 pad24[28];
-} ShrubRenderPacket;
-typedef struct {
-    u8 pad0[16];
+    s16 level_count;
+    s16 palette_block;
+    s16 block;
+    s16 level_blocks[3];
+} FlatPicture;
+
+typedef struct FlatPicturePacket {
+    u8 pad00[16];
     union {
-        u64 d;
-        s32 w[2];
-    } tex1;
-    u64 payload18;
+        u64 value;
+        s32 parts[2]; /* until it is registered: the constant of the levels, the filter */
+    } tex1; /* 0x10 */
+    u64 tex1_register;
     union {
-        u64 d;
-        s32 w[2];
-    } tex0;
-    u64 payload28;
-    u64 miptbp1;
-    u64 payload38;
-} ShrubMipPacket;
-typedef struct {
-    s32 count;
-    s32 prefix_record_count;
-} ShrubRenderGroupHeader;
-typedef struct {
-    u8 pad0[16];
-    ShrubRenderGroupHeader group_header;
-} ShrubRenderGroup;
-typedef struct {
-    ShrubRenderGroup *group;
-    s32 pad4;
-} ShrubRenderGroupReference;
-typedef struct {
-    u8 pad0[16];
-    f32 scale;
+        u64 value;
+        s32 parts[2];
+    } tex0; /* 0x20 */
+    u64 tex0_register;
+    u64 miptbp1; /* 0x30 */
+    u64 miptbp1_register;
+} FlatPicturePacket;
+
+/* A part of the model of a shrub: texture_count TexturePackets stand behind the first `size` rows. */
+typedef struct ShrubPartHeader {
+    s32 texture_count;
+    s32 size; /* in units of 16 bytes */
+} ShrubPartHeader;
+typedef struct ShrubPart {
+    u8 pad00[16];
+    ShrubPartHeader header;
+} ShrubPart;
+typedef struct ShrubPartReference {
+    ShrubPart *part;
+    s32 unk4;
+} ShrubPartReference;
+
+/* ShrubClass with the parts that only the loader needs. */
+typedef struct ShrubClassFile {
+    u8 pad00[16];
+    f32 scale; /* 0x10 */
     u8 pad14[2];
-    u16 instance_count;
+    u16 instance_count; /* 0x16 */
     void *first_instance;
-    ShrubMipPacket *mip_packet;
+    FlatPicturePacket *flat_picture; /* 0x1C */
     u8 pad20[6];
-    u16 class_slot;
-    s16 group_count;
+    u16 class_slot; /* 0x26 */
+    s16 part_count; /* 0x28 */
     u8 pad2A[2];
-    s32 packed_geometry;
+    s32 unk2C;
     u8 pad30[16];
-    ShrubRenderGroupReference groups[1];
-} ShrubRenderClass;
-extern ShrubRenderClass *shrub_render_classes[64];
+    ShrubPartReference parts[1]; /* 0x40 */
+} ShrubClassFile;
+
+extern ShrubClassFile *shrub_render_classes[64];
 extern s16 shrub_render_class_ids[64];
 extern u8 shrub_render_class_slot_by_id[1024];
 extern s32 shrub_render_class_fixed_thresholds[64];
-extern MaterialMap_04340 shrub_render_class_material_maps[64];
+extern MaterialMap shrub_render_class_material_maps[64];
 extern s32 registered_shrub_render_class_count MACRO_ADDR;
 extern s32 g_gs_texture_allocation_base MACRO_ADDR;
 extern u64 resident_material_templates_r[48] __asm__("D_0019E640");
 extern s32 truncate_float_to_s32(f32);
 
-/* Registers a shrub render class in the next free slot: slot and id tables, the class's distance threshold
-   (scale * 1024 as an integer), relocates its group and mip-packet pointers, builds the mip packet's TEX0/TEX1/
-   MIPTBP1 words from the mip texture (or from the resident material templates when there is none), copies the
-   class's material map and rewrites every packet's texture words. Adapted from Lombyte's project (GPL-3.0):
-   src/rendering/register_shrub_render_class.c, register_shrub_render_class (US 0x203B08). */
-void register_shrub_render_class(ShrubRenderClass *render_class, ResidentRenderTextureDefinition *textures,
-                                 u128_04340 *material_map, ShrubMipTextureDefinition *mip_texture, s32 class_id) {
-    s32 group_index;
+/* Puts a class of shrubs in the next free slot: its offsets become addresses, and its textures become registers of
+   the GS. Its flat picture may be a texture too, or it takes the last of the templates.
+   Adapted from Lombyte's project (GPL-3.0): src/rendering/register_shrub_render_class.c, register_shrub_render_class
+   (US 0x203B08).
+   Adapted from Lombyte's project (GPL-3.0): src/rendering/register_shrub_render_class.c, register_shrub_render_class
+   (US 0x203B08). */
+void register_shrub_render_class(ShrubClassFile *shrub, LevelTexture *textures, MapQuad *class_textures,
+                                 FlatPicture *flat, s32 class_id) {
+    s32 part_index;
     s32 index;
     s32 fixed_threshold;
-    MaterialMap_04340 *slot_materials;
-    ShrubMipPacket *packed_mip_packet;
-    ShrubMipPacket *mip_packet;
-    ShrubRenderGroupHeader *group_header;
-    ShrubRenderPacket *packet;
+    MaterialMap *map;
+    FlatPicturePacket *packed_flat;
+    FlatPicturePacket *flat_packet;
+    ShrubPartHeader *header;
+    TexturePacket *packet;
 
     shrub_render_class_slot_by_id[class_id] = registered_shrub_render_class_count;
     shrub_render_class_ids[registered_shrub_render_class_count] = class_id;
-    shrub_render_classes[registered_shrub_render_class_count] = render_class;
-    render_class->class_slot = registered_shrub_render_class_count;
-    fixed_threshold = truncate_float_to_s32(render_class->scale * 1024.0f);
+    shrub_render_classes[registered_shrub_render_class_count] = shrub;
+    shrub->class_slot = registered_shrub_render_class_count;
+    fixed_threshold = truncate_float_to_s32(shrub->scale * 1024.0f);
     shrub_render_class_fixed_thresholds[registered_shrub_render_class_count] = fixed_threshold;
     registered_shrub_render_class_count++;
-    render_class->first_instance = 0;
-    render_class->instance_count = 0;
-    if (render_class->packed_geometry != 0) {
-        render_class->packed_geometry += (s32)render_class;
+    shrub->first_instance = 0;
+    shrub->instance_count = 0;
+    if (shrub->unk2C != 0) {
+        shrub->unk2C += (s32)shrub;
     }
-    for (group_index = 0; group_index < render_class->group_count; group_index++) {
-        render_class->groups[group_index].group =
-            (ShrubRenderGroup *)(((s32)render_class->groups[group_index].group) + ((s32)render_class));
+    for (part_index = 0; part_index < shrub->part_count; part_index++) {
+        shrub->parts[part_index].part = (ShrubPart *)(((s32)shrub->parts[part_index].part) + ((s32)shrub));
     }
 
-    packed_mip_packet = render_class->mip_packet;
-    if (packed_mip_packet != 0) {
-        s32 material_base;
-        s32 material_shift;
+    packed_flat = shrub->flat_picture;
+    if (packed_flat != 0) {
+        s32 clamp_x;
+        s32 clamp_y;
 
-        mip_packet = (ShrubMipPacket *)((s32)packed_mip_packet + (s32)render_class);
-        render_class->mip_packet = mip_packet;
-        material_base = mip_packet->tex1.w[0];
-        material_shift = mip_packet->tex1.w[1];
-        if (mip_texture != 0) {
-            s32 mip_width_units[4];
+        flat_packet = (FlatPicturePacket *)((s32)packed_flat + (s32)shrub);
+        shrub->flat_picture = flat_packet;
+        clamp_x = flat_packet->tex1.parts[0];
+        clamp_y = flat_packet->tex1.parts[1];
+        if (flat != 0) {
+            s32 width_units[4];
             s32 width_log2;
             s32 height_log2;
-            s32 gs_block_base;
-            u64 draw_word;
+            s32 first_block;
+            u64 miptbp1;
             s32 width;
             s32 level;
-            s32 draw_control_count;
+            s32 level_count;
+            s32 block;
             s32 palette_block;
-            s32 texture_block;
-            s32 mip_block_0;
-            s32 mip_block_1;
-            s32 mip_block_2;
+            s32 level_block_1;
+            s32 level_block_2;
+            s32 level_block_3;
 
-            width = mip_texture->width;
+            width = flat->width;
             for (level = 0; level < 4; level++) {
-                mip_width_units[level] = width >> (level + 6);
-                if (mip_width_units[level] <= 0) {
-                    mip_width_units[level] = 1;
+                width_units[level] = width >> (level + 6);
+                if (width_units[level] <= 0) {
+                    width_units[level] = 1;
                 }
             }
 
-            width_log2 = log2dim(mip_texture->width);
-            height_log2 = log2dim(mip_texture->height);
-            draw_control_count = mip_texture->draw_control_count;
-            texture_block = mip_texture->texture_block_offset;
-            gs_block_base = g_gs_texture_allocation_base >> 8;
-            palette_block = mip_texture->palette_block_offset + gs_block_base;
-            mip_block_0 = mip_texture->mip_block_offset_0 + gs_block_base;
-            mip_block_1 = mip_texture->mip_block_offset_1 + gs_block_base;
-            mip_block_2 = mip_texture->mip_block_offset_2 + gs_block_base;
-            mip_packet->tex1.d =
-                (s64)(((u64)(draw_control_count - 1) << 2) | ((u64)1 << 5) | ((u64)material_shift << 6)) |
-                ((s64)material_base << 32);
-            mip_packet->tex0.d =
-                (s64)((u64)((s64)palette_block | ((s64)mip_width_units[0] << 14) | ((s64)0x13 << 20) |
+            width_log2 = log2dim(flat->width);
+            height_log2 = log2dim(flat->height);
+            level_count = flat->level_count;
+            palette_block = flat->palette_block;
+            first_block = g_gs_texture_allocation_base >> 8;
+            block = flat->block + first_block;
+            level_block_1 = flat->level_blocks[0] + first_block;
+            level_block_2 = flat->level_blocks[1] + first_block;
+            level_block_3 = flat->level_blocks[2] + first_block;
+            flat_packet->tex1.value =
+                (s64)(((u64)(level_count - 1) << 2) | ((u64)1 << 5) | ((u64)clamp_y << 6)) | ((s64)clamp_x << 32);
+            flat_packet->tex0.value =
+                (s64)((u64)((s64)block | ((s64)width_units[0] << 14) | ((s64)GS_PIXELS_8 << 20) |
                             ((s64)width_log2 << 26)) |
-                      ((u64)height_log2 << 30) | ((u64)1 << 34) | ((u64)(texture_block + gs_block_base) << 37)) |
+                      ((u64)height_log2 << 30) | GS_TEX0_HAS_ALPHA | ((u64)(palette_block + first_block) << 37)) |
                 ((s64)4 << 61);
-            draw_word = (u64)mip_block_0 | ((u64)mip_width_units[1] << 14);
-            draw_word |= (u64)mip_block_1 << 20;
-            draw_word |= (u64)mip_width_units[2] << 34;
-            draw_word |= (u64)mip_block_2 << 40;
-            draw_word |= (u64)mip_width_units[3] << 54;
-            mip_packet->miptbp1 = draw_word;
+            miptbp1 = (u64)level_block_1 | ((u64)width_units[1] << 14);
+            miptbp1 |= (u64)level_block_2 << 20;
+            miptbp1 |= (u64)width_units[2] << 34;
+            miptbp1 |= (u64)level_block_3 << 40;
+            miptbp1 |= (u64)width_units[3] << 54;
+            flat_packet->miptbp1 = miptbp1;
         } else {
             s32 template_index;
             s32 template_slot;
             u64 template_tex0;
             u64 template_tex1;
             u64 template_mip;
-            u64 draw_bits;
-            u64 template_draw_word;
+            u64 filter_bits;
+            u64 tex1;
 
             for (template_index = 0; resident_material_templates_r[(template_index + 1) * 3] != 0; template_index++) {
             }
@@ -1232,260 +1189,266 @@ void register_shrub_render_class(ShrubRenderClass *render_class, ResidentRenderT
             template_slot = template_index * 3;
             template_tex1 = resident_material_templates_r[template_slot + 1];
             template_mip = resident_material_templates_r[template_slot + 2];
-            draw_bits = ((u64)material_shift << 6) | 0x20;
-            template_draw_word = (template_tex1 & 0x1C) | draw_bits | ((u64)material_base << 32);
-            mip_packet->tex0.d = template_tex0;
-            mip_packet->miptbp1 = template_mip;
-            mip_packet->tex1.d = template_draw_word;
+            filter_bits = ((u64)clamp_y << 6) | GS_TEX1_SMOOTH_NEAR;
+            tex1 = (template_tex1 & GS_TEX1_LEVELS) | filter_bits | ((u64)clamp_x << 32);
+            flat_packet->tex0.value = template_tex0;
+            flat_packet->miptbp1 = template_mip;
+            flat_packet->tex1.value = tex1;
         }
     }
-    slot_materials = &shrub_render_class_material_maps[shrub_render_class_slot_by_id[class_id]];
-    qcopy(slot_materials, material_map);
-    for (group_index = 0; group_index < render_class->group_count; group_index++) {
-        group_header = &render_class->groups[group_index].group->group_header;
-        packet = (ShrubRenderPacket *)((((u8 *)group_header) + (group_header->prefix_record_count * 16)) + 0x10);
-        for (index = 0; index < group_header->count; index++) {
-            s32 material_index;
-            s32 material_base;
-            s32 draw_shift;
-            s32 draw_high;
-            s32 material_shift;
+    map = &shrub_render_class_material_maps[shrub_render_class_slot_by_id[class_id]];
+    qcopy(map, class_textures);
+    for (part_index = 0; part_index < shrub->part_count; part_index++) {
+        header = &shrub->parts[part_index].part->header;
+        packet = (TexturePacket *)((((u8 *)header) + (header->size * 16)) + 16);
+        for (index = 0; index < header->texture_count; index++) {
+            s32 texture;
+            s32 clamp_x;
+            s32 filter;
+            s32 lod_constant;
+            s32 clamp_y;
 
-            material_index = slot_materials->b[packet->material_index];
-            draw_high = packet->draw_high;
-            draw_shift = packet->draw_shift;
-            material_base = packet->material_base;
-            material_shift = packet->material_shift;
+            texture = map->textures[packet->texture];
+            lod_constant = packet->lod_constant;
+            filter = packet->filter;
+            clamp_x = packet->clamp_x;
+            clamp_y = packet->clamp_y;
             if (textures != 0) {
-                ResidentRenderTextureDefinition *texture;
-                s32 width_bits;
-                s32 width_units_64;
-                s32 width_units_128;
+                LevelTexture *row;
+                s32 block;
+                s32 row_width_units;
+                s32 half_width_units;
                 s32 width_log2;
                 s32 height_log2;
-                s32 gs_block_base;
-                s32 mip_block_1;
-                s32 mip_block_0;
-                s32 draw_control_count;
-                u64 tex0_word;
-                u64 tex1_word;
-                u64 mip_word;
-                u64 clamp_word;
+                s32 first_block;
+                s32 level_block_2;
+                s32 level_block_1;
+                s32 level_count;
+                u64 tex0;
+                u64 tex1;
+                u64 miptbp1_word;
+                u64 clamp;
 
-                texture = &textures[material_index];
-                width_bits = (u16)texture->width << 16;
-                width_units_64 = width_bits >> 22;
-                width_units_128 = width_bits >> 23;
-                if (width_units_64 <= 0) {
-                    width_units_64 = 1;
+                row = &textures[texture];
+                block = (u16)row->width << 16;
+                row_width_units = block >> 22;
+                half_width_units = block >> 23;
+                if (row_width_units <= 0) {
+                    row_width_units = 1;
                 }
-                if (width_units_128 <= 0) {
-                    width_units_128 = 1;
+                if (half_width_units <= 0) {
+                    half_width_units = 1;
                 }
-                width_log2 = log2dim(width_bits >> 16);
-                height_log2 = log2dim(texture->height);
-                gs_block_base = g_gs_texture_allocation_base >> 8;
-                draw_control_count = texture->draw_control_count;
-                width_bits = texture->clut_block_offset + gs_block_base;
-                mip_block_0 = texture->mip_block_offset_0 + gs_block_base;
-                mip_block_1 = texture->mip_block_offset_1 + gs_block_base;
-                tex1_word = (s64)(((u64)(draw_control_count - 1) << 2) | ((u64)1 << 5) | ((u64)draw_shift << 6)) |
-                            ((s64)draw_high << 32);
-                clamp_word = (u64)material_base | ((u64)material_shift << 2) | ((u64)material_index << 24);
-                mip_word = (s64)(((u64)width_units_128 << 14) | ((u64)mip_block_0 << 20) | ((u64)1 << 34) |
-                                 ((u64)mip_block_1 << 40)) |
-                           ((s64)1 << 54);
-                tex0_word = (s64)((u64)(((s64)width_units_64 << 14) | ((s64)0x13 << 20) | ((s64)width_log2 << 26)) |
-                                  ((u64)height_log2 << 30) | ((u64)1 << 34) | ((u64)width_bits << 37)) |
-                            ((s64)4 << 61);
-                *(u64 *)&packet->draw_high = tex1_word;
-                *(u64 *)&packet->material_base = clamp_word;
-                *(u64 *)&packet->material_index = mip_word;
-                *(u64 *)((u8 *)packet + 0x30) = tex0_word;
+                width_log2 = log2dim(block >> 16);
+                height_log2 = log2dim(row->height);
+                first_block = g_gs_texture_allocation_base >> 8;
+                level_count = row->level_count;
+                block = row->palette_block + first_block;
+                level_block_1 = row->level_blocks[0] + first_block;
+                level_block_2 = row->level_blocks[1] + first_block;
+                tex1 = (s64)(((u64)(level_count - 1) << 2) | ((u64)1 << 5) | ((u64)filter << 6)) |
+                       ((s64)lod_constant << 32);
+                clamp = (u64)clamp_x | ((u64)clamp_y << 2) | ((u64)texture << 24);
+                miptbp1_word = (s64)(((u64)half_width_units << 14) | ((u64)level_block_1 << 20) | ((u64)1 << 34) |
+                                     ((u64)level_block_2 << 40)) |
+                               ((s64)1 << 54);
+                tex0 = (s64)((u64)(((s64)row_width_units << 14) | ((s64)GS_PIXELS_8 << 20) | ((s64)width_log2 << 26)) |
+                             ((u64)height_log2 << 30) | ((u64)1 << 34) | ((u64)block << 37)) |
+                       ((s64)4 << 61);
+                *(u64 *)&packet->lod_constant = tex1;
+                *(u64 *)&packet->clamp_x = clamp;
+                *(u64 *)&packet->texture = miptbp1_word;
+                *(u64 *)((u8 *)packet + 48) = tex0;
             } else {
                 s32 template_index;
                 u64 template_tex0;
                 u64 template_tex1;
                 u64 template_mip;
-                u64 draw_bits;
-                u64 template_draw_word;
-                u64 template_clamp_word;
+                u64 filter_bits;
+                u64 tex1;
+                u64 clamp;
 
-                template_tex0 = resident_material_templates_r[material_index * 3];
-                template_index = material_index * 3;
+                template_tex0 = resident_material_templates_r[texture * 3];
+                template_index = texture * 3;
                 template_tex1 = resident_material_templates_r[template_index + 1];
                 template_mip = resident_material_templates_r[template_index + 2];
-                draw_bits = ((u64)draw_shift << 6) | 0x20;
-                template_draw_word = (template_tex1 & 0x1C) | draw_bits | ((u64)draw_high << 32);
-                template_clamp_word = (u64)material_base | ((u64)material_shift << 2) | ((u64)material_index << 24);
-                *(u64 *)&packet->draw_high = template_draw_word;
-                *(u64 *)&packet->material_base = template_clamp_word;
-                *(u64 *)&packet->material_index = template_mip;
-                *(u64 *)((u8 *)packet + 0x30) = template_tex0;
+                filter_bits = ((u64)filter << 6) | GS_TEX1_SMOOTH_NEAR;
+                tex1 = (template_tex1 & GS_TEX1_LEVELS) | filter_bits | ((u64)lod_constant << 32);
+                clamp = (u64)clamp_x | ((u64)clamp_y << 2) | ((u64)texture << 24);
+                *(u64 *)&packet->lod_constant = tex1;
+                *(u64 *)&packet->clamp_x = clamp;
+                *(u64 *)&packet->texture = template_mip;
+                *(u64 *)((u8 *)packet + 48) = template_tex0;
             }
             packet++;
         }
     }
 }
 
-typedef struct {
-    int x0;
-    int x4;
-    float scale;
-} FontHdr;
-typedef struct {
-    char pad0[16];
-    int glyphs; /* 0x10 */
+/* The ground of a level in its file. */
+typedef struct TfragFile {
+    int records; /* 0x00 */
+    int record_count;
+    float draw_distance; /* 0x08 */
+} TfragFile;
+
+/* TfragRecord with the parts that only the loader needs. */
+typedef struct TfragRecordFile {
+    char pad00[16];
+    int data; /* 0x10 */
     char pad14[8];
-    unsigned short off1C; /* 0x1C */
+    unsigned short textures; /* 0x1C in data */
     char pad1E[10];
-    unsigned char count; /* 0x28 */
+    unsigned char texture_count; /* 0x28 */
     char pad29[23];
-} FontRun;
-typedef struct {
-    int x0;
-    char pad4[12];
-    int x10;
-    int x14;
-    char pad18[8];
-    int x20;
-    int x24;
-    char pad28[40];
-} Glyph;
-typedef struct {
-    long lo;
-    long hi;
-} GifQ;
-typedef struct {
-    short x0;
-    short x2;
-    unsigned short x4;
-    short x6;
-    short x8;
-    short xA;
-    short xC;
-    short xE;
-} GlyphSrc;
+} TfragRecordFile;
+
+/* A texture in its list. */
+typedef struct TfragTexturePacket {
+    s32 texture; /* 0x00, then TEX0 */
+    s32 pad04[3];
+    s32 lod_constant; /* 0x10, then TEX1 */
+    s32 filter;
+    s32 pad18[2];
+    s32 clamp_x; /* 0x20, then CLAMP */
+    s32 clamp_y;
+    s32 pad28[2];
+    s32 pad30[4]; /* 0x30, then MIPTBP1 */
+    s32 pad40[4]; /* 0x40, then ALPHA */
+} TfragTexturePacket;
+
+/* The low half of a row. */
+typedef struct PacketRow {
+    long value;
+    long reg;
+} PacketRow;
 extern int tfrag_render_record_count MACRO_ADDR;
 
 extern char *tfrag_render_records MACRO_ADDR;
 
-/* Sets up the tfrag render records: stores their count and LOD distances from hdr, relocates each
-   record, and writes the GS texture words of every entry from the texture table tbl. */
-void initialize_tfrag_render_data(FontHdr *hdr, char *tbl) {
-    char *base;
-    float scale;
+/* Makes the ground of a level ready: the distances at which it gets simpler, the addresses, and the registers of its
+   textures. */
+void initialize_tfrag_render_data(TfragFile *file, char *textures) {
+    char *records;
+    float distance;
     int i;
     int j;
-    int n;
+    int count;
     int k;
 
-    tfrag_render_record_count = *(int *)((char *)hdr + 4);
-    scale = *(float *)((char *)hdr + 8);
-    tfrag_render_ranges[0] = scale * 6.0f;
-    tfrag_render_ranges[1] = scale * 4.0f;
-    tfrag_render_ranges[2] = scale + scale;
+    tfrag_render_record_count = *(int *)&file->record_count;
+    distance = *(float *)&file->draw_distance;
+    tfrag_render_ranges[0] = distance * 6.0f;
+    tfrag_render_ranges[1] = distance * 4.0f;
+    tfrag_render_ranges[2] = distance + distance;
     SetTfragDists();
-    base = (char *)hdr + *(int *)hdr;
-    tfrag_render_records = base;
-    n = tfrag_render_record_count;
-    for (k = 0; k < n; k++) {
-        *(int *)(base + k * 0x40 + 0x10) = (int)base + *(int *)(base + k * 0x40 + 0x10);
+    records = (char *)file + file->records;
+    tfrag_render_records = records;
+    count = tfrag_render_record_count;
+    for (k = 0; k < count; k++) {
+        *(int *)(records + k * 64 + 16) = (int)records + *(int *)(records + k * 64 + 16); /* data */
     }
     for (i = 0; i < tfrag_render_record_count; i++) {
-        for (j = 0; j < ((FontRun *)tfrag_render_records)[i].count; j++) {
-            FontRun *run = (FontRun *)((i << 6) + (int)tfrag_render_records);
-            unsigned long *o = (unsigned long *)((char *)run->glyphs + run->off1C + j * 80);
-            int k0 = ((Glyph *)o)->x0;
-            int k10 = ((Glyph *)o)->x10;
-            int k14 = ((Glyph *)o)->x14;
-            int k20 = ((Glyph *)o)->x20;
-            int k24 = ((Glyph *)o)->x24;
-            GlyphSrc *m = (GlyphSrc *)(tbl + k0 * 16);
-            int t = m->x4 << 16;
-            int a17 = t >> 22;
-            int a19 = t >> 23;
-            long u;
-            int v;
-            int gs;
-            unsigned long tex0, tex1, clamp, mip1;
+        for (j = 0; j < ((TfragRecordFile *)tfrag_render_records)[i].texture_count; j++) {
+            TfragRecordFile *record = (TfragRecordFile *)((i << 6) + (int)tfrag_render_records);
+            unsigned long *packet =
+                (unsigned long *)((char *)record->data + record->textures + j * sizeof(TfragTexturePacket));
+            int texture = ((TfragTexturePacket *)packet)->texture;
+            int lod_constant = ((TfragTexturePacket *)packet)->lod_constant;
+            int filter = ((TfragTexturePacket *)packet)->filter;
+            int clamp_x = ((TfragTexturePacket *)packet)->clamp_x;
+            int clamp_y = ((TfragTexturePacket *)packet)->clamp_y;
+            LevelTexture *row = (LevelTexture *)(textures + texture * 16);
+            int t = (unsigned short)row->width << 16;
+            int width_units = t >> 22;
+            int half_width_units = t >> 23;
+            long width_log2;
+            int height_log2;
+            int first_block;
+            unsigned long tex0, tex1, clamp, miptbp1;
 
-            if (!(0 < a17)) {
-                a17 = 1;
+            if (!(0 < width_units)) {
+                width_units = 1;
             }
-            if (!(0 < a19)) {
-                a19 = 1;
+            if (!(0 < half_width_units)) {
+                half_width_units = 1;
             }
-            u = log2dim(t >> 16);
-            v = log2dim(m->x6);
-            gs = g_gs_texture_allocation_base >> 8;
-            tex0 = (unsigned long)0 | ((unsigned long)a17 << 14) | ((unsigned long)0x13 << 20) |
-                   ((unsigned long)u << 26) | ((unsigned long)v << 30) | ((unsigned long)1 << 34) |
-                   ((unsigned long)0 << 35) | ((unsigned long)(m->xA + gs) << 37) | ((unsigned long)0 << 51) |
-                   ((unsigned long)0 << 55) | ((unsigned long)0 << 56) | ((unsigned long)4 << 61);
-            t = m->x8 - 1;
-            tex1 = (unsigned long)0 | ((unsigned long)t << 2) | ((unsigned long)1 << 5) | ((unsigned long)k14 << 6) |
-                   ((unsigned long)0 << 9) | ((unsigned long)0 << 19) | ((unsigned long)(unsigned int)k10 << 32);
-            clamp = (unsigned long)k20 | ((unsigned long)k24 << 2) | ((unsigned long)0 << 4) |
-                    ((unsigned long)0 << 14) | ((unsigned long)k0 << 24) | ((unsigned long)0 << 34);
-            mip1 = (unsigned long)0 | ((unsigned long)a19 << 14) | ((unsigned long)(m->xC + gs) << 20) |
-                   ((unsigned long)1 << 34) | ((unsigned long)(m->xE + gs) << 40) | ((unsigned long)1 << 54);
-            *o = tex0;
-            o += 2;
-            *o = tex1;
-            o += 2;
-            *o = clamp;
-            o += 2;
-            *o = mip1;
-            ((GifQ *)o)[1].lo = 0;
+            width_log2 = log2dim(t >> 16);
+            height_log2 = log2dim(row->height);
+            first_block = g_gs_texture_allocation_base >> 8;
+            tex0 = (unsigned long)0 | GS_TEX0_BUFFER_WIDTH(width_units) | GS_TEX0_PIXELS(GS_PIXELS_8) |
+                   GS_TEX0_WIDTH_LOG2(width_log2) | GS_TEX0_HEIGHT_LOG2(height_log2) | GS_TEX0_HAS_ALPHA |
+                   ((unsigned long)0 << 35) | GS_TEX0_PALETTE_BLOCK(row->palette_block + first_block) |
+                   ((unsigned long)0 << 51) | ((unsigned long)0 << 55) | ((unsigned long)0 << 56) |
+                   GS_TEX0_LOAD_PALETTE;
+            t = row->level_count - 1;
+            tex1 = (unsigned long)0 | ((unsigned long)t << 2) | ((unsigned long)1 << 5) | ((unsigned long)filter << 6) |
+                   ((unsigned long)0 << 9) | ((unsigned long)0 << 19) |
+                   ((unsigned long)(unsigned int)lod_constant << 32);
+            clamp = (unsigned long)clamp_x | ((unsigned long)clamp_y << 2) | ((unsigned long)0 << 4) |
+                    ((unsigned long)0 << 14) | ((unsigned long)texture << 24) | ((unsigned long)0 << 34);
+            miptbp1 = (unsigned long)0 | ((unsigned long)half_width_units << 14) |
+                      ((unsigned long)(row->level_blocks[0] + first_block) << 20) | ((unsigned long)1 << 34) |
+                      ((unsigned long)(row->level_blocks[1] + first_block) << 40) | ((unsigned long)1 << 54);
+            *packet = tex0;
+            packet += 2;
+            *packet = tex1;
+            packet += 2;
+            *packet = clamp;
+            packet += 2;
+            *packet = miptbp1;
+            ((PacketRow *)packet)[1].value = 0;
         }
     }
 }
 
-extern int disc_table[];
+/* The memory for some sectors, up to the next 4096. */
+#define SECTOR_BYTES(sectors) ((((sectors) << SECTOR_LOG2) + 4095) & ~4095U)
+#define DISC_STALL_FRAMES 720
+#define NO_SOUND_BANK 0xFFFFFFFFU
+
+extern DiscTable disc_table;
 extern char D_1FF7FF0[];
 extern int submit_audio_stream_io_request(int, int, int);
 
-/* Starts the disc read of the level chunk into the top of memory below D_1FF7FF0, sized from the
-   disc table, and returns 1. */
+/* Starts to read a file that is needed while a level loads, to the end of the memory. */
 int load_level_chunk_from_disc(void) {
-    int *hdr = disc_table;
-    int want = ((hdr[0x13F] << 11) + 0x1057) & 0xFFFFF000;
+    DiscTable *files = &disc_table;
+    int size = ((files->level_chunk.size << SECTOR_LOG2) + 4183) & ~4095U;
 
-    level_root = (int *)(((int)D_1FF7FF0 - want) & -0x10);
+    level_root = (int *)(((int)D_1FF7FF0 - size) & ~15);
     *level_root = 96;
-    submit_audio_stream_io_request((int)level_root + *level_root, hdr[0x13E], hdr[0x13F]);
+    submit_audio_stream_io_request((int)level_root + *level_root, files->level_chunk.sector, files->level_chunk.size);
     return 1;
 }
 
-struct LevelArchiveDiscEntry {
-    u8 pad_0[4808];
-    s32 start_sector;
-    s32 sector_count;
-};
-struct LevelArchiveHeader {
-    u8 pad_0[8];
-    s32 sound_bank_offset;
-};
-
-extern struct DiscTable disc_table_r __asm__("D_00137C80");
 extern s16 ship_index[];
 extern s32 cd_read_spindle_speed MACRO_ADDR;
 extern u32 sound_bank_handle MACRO_ADDR;
 extern s32 pal_mode MACRO_ADDR;
-/* The load's state is one small-data object: the stage at its start is reached in one
-   instruction (through $gp in a delay slot), the members behind it never are. */
+enum LevelLoadStage {
+    LEVEL_LOAD_COMMON = 0, /* what all levels have */
+    LEVEL_LOAD_LEVEL = 1,
+    LEVEL_LOAD_SOUND = 2,
+    LEVEL_LOAD_STOP_SOUNDS = 3,
+    LEVEL_LOAD_FREE_BANK = 4,
+    LEVEL_LOAD_LINK_SOUNDS = 5,
+    LEVEL_LOAD_SEND_BANK = 6,
+    LEVEL_LOAD_WAIT_FOR_BANK = 7
+};
+
+/* What is loaded for a level. KEPT: one object, for how its parts are addressed. */
 struct LevelArchiveLoad {
     u16 stage; /* level_archive_load_state */
     s16 busy; /* level_archive_load_busy */
-    struct LevelArchiveHeader *shared; /* level_root */
+    CommonArchive *shared; /* level_root */
     u8 *sound; /* sound_archive_base */
     u8 *level; /* level_archive_base */
 };
 extern struct LevelArchiveLoad level_archive_load_state MACRO_ADDR;
 extern s32 cd_read_wait_frames MACRO_ADDR;
 extern s32 cd_read_slowdown_applied MACRO_ADDR;
-extern u8 D_1FF8000_04C60[] __asm__("D_1FF8000");
+extern u8 memory_end[] __asm__("D_1FF8000");
 extern void store_sound_bank_handle_callback();
 
 extern void snd_StopAllSounds();
@@ -1493,36 +1456,34 @@ extern s32 Stream_SubmitRead_r(void *, u32, u32) __asm__("func_002175C8");
 
 extern s32 sce_cd_get_error_r() __asm__("func_00121930");
 
-/* One step of the level archive load: waits for the disc, steps back a stage on a read
-   error or a 720-frame stall, then by stage reads the shared, level and sound archives
-   below 0x1FF8000 and swaps the level's sound bank. Returns 1 when everything is in.
+/* One step of the load of a level; returns 1 when all is there. After an error, or when the disc does not answer for
+   12 seconds, the disc turns slower and the last file is read again. The sounds of the new level take the place of
+   the old ones.
+   Adapted from Lombyte's project (GPL-3.0) for PAL: src/gameplay/state/fun_00204428.c, service_level_archive_load.
    Adapted from Lombyte's project (GPL-3.0) for PAL: src/gameplay/state/fun_00204428.c, service_level_archive_load. */
 s32 service_level_archive_load(void) {
     s32 stage;
     u16 next_stage;
     s32 retry_stage;
-    s32 archive_start_or_bytes;
-    s32 sound_aligned_bytes;
-    s32 level_archive_sectors;
-    s32 archive_start_or_sectors;
-    s32 shared_start_sector;
-    u8 *sound_archive_buffer;
-    u8 *level_archive_buffer;
-    u8 *shared_archive_buffer;
-    struct LevelArchiveDiscEntry *disc_entry;
-    struct LevelArchiveDiscEntry *next_disc_entry;
+    s32 common_sector;
+    s32 bytes;
+    s32 level_sectors;
+    s32 common_sectors;
+    u8 *sound;
+    u8 *level;
+    u8 *common_start;
     s32 level_index;
-    struct LevelArchiveHeader *shared_header;
+    CommonArchive *common;
 
     level_index = ship_index[0] + 1;
     if (sce_cd_sync_s(1) != 0) {
         cd_read_wait_frames = cd_read_wait_frames + 1;
         if (cd_read_spindle_speed == 1) {
-            if (cd_read_wait_frames >= 721) {
+            if (cd_read_wait_frames > DISC_STALL_FRAMES) {
                 cd_read_slowdown_applied = cd_read_spindle_speed;
                 retry_stage = level_archive_load_state.stage - 1;
                 cd_read_spindle_speed = 0;
-                if ((u16)retry_stage < 3) {
+                if ((u16)retry_stage <= LEVEL_LOAD_SOUND) {
                     level_archive_load_state.stage = retry_stage;
                 }
                 sce_cd_break();
@@ -1535,52 +1496,49 @@ s32 service_level_archive_load(void) {
             cd_read_slowdown_applied = 1;
             retry_stage = level_archive_load_state.stage - 1;
             cd_read_spindle_speed = 0;
-            if ((u16)retry_stage < 3) {
+            if ((u16)retry_stage <= LEVEL_LOAD_SOUND) {
                 level_archive_load_state.stage = retry_stage;
             }
         }
     }
     stage = (s16)level_archive_load_state.stage;
     switch (stage) {
-        case 0:
+        case LEVEL_LOAD_COMMON:
             if (pal_mode != 0) {
-                sound_aligned_bytes = ((disc_table_r.sound_archive_alt.size << 11) + 0xFFF) & 0xFFFFF000;
+                bytes = SECTOR_BYTES(disc_table.sound_archive_alt.size);
             } else {
-                sound_aligned_bytes = ((disc_table_r.sound_archive.size << 11) + 0xFFF) & 0xFFFFF000;
+                bytes = SECTOR_BYTES(disc_table.sound_archive.size);
             }
-            disc_entry = (struct LevelArchiveDiscEntry *)((u8 *)&disc_table_r + level_index * 8);
-            level_archive_sectors = *(s32 *)((u8 *)&disc_table_r + level_index * 8 + 0x12CC);
-            sound_archive_buffer = D_1FF8000_04C60 - sound_aligned_bytes;
-            sound_aligned_bytes = ((level_archive_sectors << 11) + 0xFFF) & 0xFFFFF000;
-            level_archive_buffer = sound_archive_buffer - sound_aligned_bytes;
-            archive_start_or_sectors = disc_table_r.shared_archive.size;
-            sound_aligned_bytes = ((archive_start_or_sectors << 11) + 0xFFF) & 0xFFFFF000;
-            shared_archive_buffer = level_archive_buffer - sound_aligned_bytes;
-            archive_start_or_bytes = disc_table_r.shared_archive.sector;
-            level_archive_load_state.level = level_archive_buffer;
-            level_archive_load_state.sound = sound_archive_buffer;
-            level_archive_load_state.shared = (struct LevelArchiveHeader *)shared_archive_buffer;
-            Stream_SubmitRead_r(shared_archive_buffer, archive_start_or_bytes, archive_start_or_sectors);
+            level_sectors = disc_table.level_archives[level_index].size;
+            sound = memory_end - bytes;
+            bytes = SECTOR_BYTES(level_sectors);
+            level = sound - bytes;
+            common_sectors = disc_table.shared_archive.size;
+            bytes = SECTOR_BYTES(common_sectors);
+            common_start = level - bytes;
+            common_sector = disc_table.shared_archive.sector;
+            level_archive_load_state.level = level;
+            level_archive_load_state.sound = sound;
+            level_archive_load_state.shared = (CommonArchive *)common_start;
+            Stream_SubmitRead_r(common_start, common_sector, common_sectors);
             level_archive_load_state.stage = level_archive_load_state.stage + 1;
             break;
-        case 1:
-            next_disc_entry = (struct LevelArchiveDiscEntry *)((u8 *)&disc_table_r + level_index * 8);
-            Stream_SubmitRead_r(level_archive_load_state.level,
-                                *(s32 *)((s32)&disc_table_r + (level_index << 3) + 0x12C8),
-                                *(s32 *)((s32)&disc_table_r + (level_index << 3) + 0x12CC));
+        case LEVEL_LOAD_LEVEL:
+            Stream_SubmitRead_r(level_archive_load_state.level, disc_table.level_archives[level_index].sector,
+                                disc_table.level_archives[level_index].size);
             level_archive_load_state.stage = level_archive_load_state.stage + 1;
             break;
-        case 2:
+        case LEVEL_LOAD_SOUND:
             if (pal_mode != 0) {
-                Stream_SubmitRead_r(level_archive_load_state.sound, disc_table_r.sound_archive_alt.sector,
-                                    disc_table_r.sound_archive_alt.size);
+                Stream_SubmitRead_r(level_archive_load_state.sound, disc_table.sound_archive_alt.sector,
+                                    disc_table.sound_archive_alt.size);
             } else {
-                Stream_SubmitRead_r(level_archive_load_state.sound, disc_table_r.sound_archive.sector,
-                                    disc_table_r.sound_archive.size);
+                Stream_SubmitRead_r(level_archive_load_state.sound, disc_table.sound_archive.sector,
+                                    disc_table.sound_archive.size);
             }
             level_archive_load_state.stage = level_archive_load_state.stage + 1;
             break;
-        case 3:
+        case LEVEL_LOAD_STOP_SOUNDS:
             if (level_archive_load_state.busy != 0) {
                 return 0;
             }
@@ -1589,10 +1547,10 @@ s32 service_level_archive_load(void) {
                 next_stage = level_archive_load_state.stage;
                 level_archive_load_state.stage = next_stage + 1;
             } else {
-                level_archive_load_state.stage = 6;
+                level_archive_load_state.stage = LEVEL_LOAD_SEND_BANK;
             }
             break;
-        case 4:
+        case LEVEL_LOAD_FREE_BANK:
             if (snd_FlushSoundCommands() != 0) {
                 return 0;
             }
@@ -1601,28 +1559,28 @@ s32 service_level_archive_load(void) {
             sound_bank_handle = 0;
             level_archive_load_state.stage = next_stage + 1;
             break;
-        case 5:
+        case LEVEL_LOAD_LINK_SOUNDS:
             if (snd_FlushSoundCommands() != 0) {
                 return 0;
             }
             snd_ResolveBankXREFS();
             level_archive_load_state.stage = level_archive_load_state.stage + 1;
             break;
-        case 6:
+        case LEVEL_LOAD_SEND_BANK:
             if (snd_FlushSoundCommands() != 0) {
                 return 0;
             }
-            shared_header = level_archive_load_state.shared;
-            sound_bank_handle = 0xFFFFFFFFU;
-            snd_BankLoadFromEE_CB(shared_header->sound_bank_offset + (s32)shared_header,
-                                  (s32)store_sound_bank_handle_callback, (u32)&sound_bank_handle);
+            common = level_archive_load_state.shared;
+            sound_bank_handle = NO_SOUND_BANK;
+            snd_BankLoadFromEE_CB(common->sound_bank + (s32)common, (s32)store_sound_bank_handle_callback,
+                                  (u32)&sound_bank_handle);
             level_archive_load_state.stage = level_archive_load_state.stage + 1;
             break;
-        case 7:
+        case LEVEL_LOAD_WAIT_FOR_BANK:
             if (snd_FlushSoundCommands() != 0) {
                 return 0;
             }
-            if ((u32)sound_bank_handle == 0xFFFFFFFFU) {
+            if ((u32)sound_bank_handle == NO_SOUND_BANK) {
                 return 0;
             }
             snd_ResolveBankXREFS();
@@ -1631,134 +1589,103 @@ s32 service_level_archive_load(void) {
     return 0;
 }
 
-struct PartList {
-    unsigned char pad00[6];
-    unsigned char flag; /* 0x06 */
-    unsigned char pad07[5];
-    unsigned char used; /* 0x0C */
-    unsigned char pad0D[59];
-    int entries[1]; /* 0x48 */
-};
-
-struct ColorSrc {
-    unsigned char pad00[56];
-    unsigned long color; /* 0x38 */
-};
-
-struct GlobalIndex {
-    unsigned char pad00[38];
-    short slot; /* 0x26 */
-};
-
-struct ModelRec {
-    unsigned short flags; /* 0x00 */
+/* A part of a scene: what all its actors do in 96 frames. */
+typedef struct SceneChunkFile {
+    unsigned short length; /* 0x00 of the whole scene */
     unsigned char pad02[2];
-    int part_count; /* 0x04 */
-    unsigned short pad08;
+    int subtitles; /* 0x04 */
+    unsigned short sound_start; /* 0x08 */
     unsigned char pad0A[2];
-    unsigned short num_parts; /* 0x0C */
+    unsigned short moby_count; /* 0x0C */
     unsigned char pad0E[2];
-    int end_off; /* 0x10 */
-    int part_off[1]; /* 0x14 */
-};
+    int camera_path; /* 0x10 */
+    int actors[1]; /* 0x14 SceneActor */
+} SceneChunkFile;
 
-struct TransferState {
-    unsigned char pad00[56];
-    int unk38; /* 0x38 */
-    unsigned char pad3C[4];
-    unsigned short unk40; /* 0x40 */
-    unsigned char pad42[2];
-    short num_parts; /* 0x44 */
-    unsigned short unk46; /* 0x46 */
-    unsigned char pad48[4];
-    int unk4C; /* 0x4C */
-    int unk50; /* 0x50 */
-    int unk54; /* 0x54 */
-    struct ModelRec *rec; /* 0x58 */
-    int unk5C; /* 0x5C */
-    unsigned char pad60[280];
-    struct Moby *slots[1]; /* 0x178 */
-};
-
-extern struct TransferState render_sequence_t __asm__("D_0018CC20") NOT_SDA;
-extern struct GlobalIndex level_render_state;
+/* An actor: its class, its places (three for each half frame), and an animation. */
+typedef struct SceneActor {
+    int oclass; /* 0x00 */
+    int unk04[2];
+    int places; /* 0x0C */
+    /* 0x10 AnimSeq */
+} SceneActor;
+extern CutsceneState render_sequence_t __asm__("D_0018CC20") NOT_SDA;
+extern SpaceFlight level_render_state;
 extern struct Hero g_hero;
 extern int g_game_mode MACRO_ADDR;
 extern int cutscene_moby_ids_by_content_variant[];
 
-/* update_world_object_animation: relocate the model record loaded for the
-   current chunk (render_sequence+0x58) and hook each of its parts to a moby,
-   spawning (CreateMoby) and initialising the moby the first time; each
-   part's pointer table is made absolute. Adapted from Lombyte's project (GPL-3.0) for
-   PAL. */
-void update_world_object_animation(void *arg0) {
-    struct ModelRec *rec;
-    struct Moby *mob;
-    int *cp;
-    int *sp;
+/* Makes the next part of a scene ready: unpacks it, and gives each actor its animation and its places. Actors that are
+   not there yet are made. In the flight through space the first one is the ship, which is another class for each ship.
+   KEPT: the sums that find the animation. Adapted from Lombyte's project (GPL-3.0) for PAL. */
+void update_world_object_animation(void *unused) {
+    SceneChunkFile *chunk;
+    struct Moby *moby;
+    int *actor_offset;
+    int *actor;
     int i;
     int k;
-    int idx;
-    int id;
-    int off;
-    int endp;
-    int pc;
+    int seq;
+    int oclass;
+    int offset;
+    int places;
+    int subtitles;
 
     flush_cache(0);
-    fast_decompress(render_sequence_t.unk5C, (int)render_sequence_t.rec);
+    fast_decompress(render_sequence_t.memory2, render_sequence_t.memory);
     flush_cache(0);
 
-    rec = render_sequence_t.rec;
-    render_sequence_t.unk38 = 0;
-    cp = rec->part_off;
-    render_sequence_t.unk40 = rec->flags;
-    pc = rec->part_count;
-    render_sequence_t.unk46 = rec->pad08;
-    render_sequence_t.num_parts = rec->num_parts;
-    render_sequence_t.unk54 = (int)rec + rec->end_off;
-    if (pc < 0x400) {
-        render_sequence_t.unk4C = 0;
+    chunk = (SceneChunkFile *)render_sequence_t.memory;
+    render_sequence_t.camera_frame = 0;
+    actor_offset = chunk->actors;
+    render_sequence_t.length = chunk->length;
+    subtitles = chunk->subtitles;
+    render_sequence_t.sound_start = chunk->sound_start;
+    render_sequence_t.moby_count = chunk->moby_count;
+    render_sequence_t.camera_path = (CutsceneCameraKey *)((int)chunk + chunk->camera_path);
+    if (subtitles < 1024) {
+        render_sequence_t.subtitles = 0;
     } else {
-        render_sequence_t.unk4C = (int)rec + pc;
+        render_sequence_t.subtitles = (struct Subtitle *)((int)chunk + subtitles);
     }
 
-    for (i = 0; i < render_sequence_t.num_parts; i++) {
-        off = *cp++;
-        sp = (int *)((unsigned char *)rec + off);
-        id = sp[0];
-        sp = (int *)((unsigned char *)sp + 0xC);
-        endp = (int)rec + sp[0];
-        sp = (int *)((unsigned char *)sp + 4);
-        if (g_game_mode == 6 && i == 0 && id == 533) {
-            id = cutscene_moby_ids_by_content_variant[level_render_state.slot];
+    for (i = 0; i < render_sequence_t.moby_count; i++) {
+        offset = *actor_offset++;
+        actor = (int *)((unsigned char *)chunk + offset);
+        oclass = actor[0];
+        actor = (int *)((unsigned char *)actor + 12);
+        places = (int)chunk + actor[0];
+        actor = (int *)((unsigned char *)actor + 4);
+        if (g_game_mode == GAME_MODE_SPACE && i == 0 && oclass == MOBY_CLASS_PURPLE_SHIP_533) {
+            oclass = cutscene_moby_ids_by_content_variant[level_render_state.ship_model];
         }
-        mob = render_sequence_t.slots[i];
-        if (mob == 0) {
-            mob = CreateMoby(id);
-            idx = ((struct PartList *)mob->pclass)->used;
-            ((struct PartList *)mob->pclass)->used = idx + 1;
-            mob->seq = idx;
-            mob->next_seq = idx;
-            mob->draw_dist = 511;
-            mob->flags |= 6;
-            mob->unk72 = 255;
-            mob->collision = 0;
-            if (((struct ColorSrc *)g_hero.moby) == 0) {
-                mob->spawn_frame = 0x38383800000000;
+        moby = render_sequence_t.mobys[i];
+        if (moby == 0) {
+            moby = CreateMoby(oclass);
+            seq = moby->pclass->seq_count;
+            moby->pclass->seq_count = seq + 1;
+            moby->seq = seq;
+            moby->next_seq = seq;
+            moby->draw_dist = 511;
+            moby->flags |= MOBY_NO_UPDATE | MOBY_NO_BOUNDS;
+            moby->unk72 = 255;
+            moby->collision = 0;
+            if (g_hero.moby == 0) {
+                moby->spawn_frame = 0x38383800000000;
             } else {
-                mob->spawn_frame = ((struct ColorSrc *)g_hero.moby)->color;
+                moby->spawn_frame = g_hero.moby->spawn_frame;
             }
-            if (((struct PartList *)mob->pclass)->flag) {
-                mob->unk73 = 24;
+            if (moby->pclass->unk06) {
+                moby->unk73 = 24;
             }
-            render_sequence_t.slots[i] = mob;
+            render_sequence_t.mobys[i] = moby;
         }
-        mob->pvars = (u8 *)endp;
-        ((struct PartList *)mob->pclass)->entries[mob->seq] = sp;
-        for (k = 0; k < ((unsigned char *)sp)[0x10]; k++) {
-            int *w = (int *)((unsigned char *)sp + 0x1C);
+        moby->pvars = (u8 *)places;
+        moby->pclass->seqs[moby->seq] = (AnimSeq *)actor;
+        for (k = 0; k < ((unsigned char *)actor)[16]; k++) {
+            int *frames = (int *)((unsigned char *)actor + 28);
 
-            w[k] = (int)sp + w[k];
+            frames[k] = (int)actor + frames[k];
         }
     }
 }
@@ -1771,42 +1698,17 @@ extern int vu1_chain_buffer_2 NOT_SDA;
 
 extern int current_vu_chain MACRO_ADDR;
 
-/* parse_space_scene_chunk(int): run update_world_object_animation on chunk index's slot,
-   with the chunk's value as the current one meanwhile. The slot address is
-   written base - (-(index * 4)), which keeps retail's base-first addu
-   (adapted from Lombyte's project (GPL-3.0) for PAL). */
-void parse_space_scene_chunk(int arg0) {
-    char *base = (char *)&render_sequence;
-    char *p = base - (-(arg0 * 4));
-    *(int *)(base + 0x5C) = *(int *)(p + 0x60);
-    update_world_object_animation(p);
-    *(int *)(base + 0x5C) = vu1_chain_buffer_2 + current_vu_chain;
+/* Makes part `number` of the scene in memory ready. KEPT: the subtraction keeps the order of the sum.
+   Adapted from Lombyte's project (GPL-3.0) for PAL. */
+void parse_space_scene_chunk(int number) {
+    char *sequence = (char *)&render_sequence;
+    char *chunk = sequence - (-(number * 4));
+    ((CutsceneState *)sequence)->memory2 = ((CutsceneState *)chunk)->packed_chunks[0];
+    update_world_object_animation(chunk);
+    ((CutsceneState *)sequence)->memory2 = vu1_chain_buffer_2 + current_vu_chain;
 }
 
-typedef struct {
-    char pad00[16];
-    int class_id;
-    char pad14[56];
-} GadgetRec;
-typedef struct {
-    char pad00[26];
-    short runtime_index;
-    int resource_tag;
-} ClassRuntimeEntry;
-typedef struct {
-    char *packet_data;
-    int packed_packet_extent;
-    char pad08[8];
-} ClassRenderGroup;
-typedef struct {
-    ClassRenderGroup *render_groups;
-    char pad04[2];
-    unsigned char third_render_group_count;
-    unsigned char patch_group_index;
-    char pad08[32];
-    ClassRuntimeEntry *runtime_table;
-    int original_field_2c;
-} ClassResourceHeader;
+#define ITEM_DEFS 37
 
 extern int runtime_resource_tag MACRO_ADDR;
 extern int class_resource_count MACRO_ADDR;
@@ -1830,68 +1732,68 @@ extern short class_runtime_indices[][16];
 extern char class_material_maps[][16];
 #endif
 extern unsigned char resident_indexed_textures[];
-extern GadgetRec item_info_table[];
+extern ItemDef item_info_table[];
 extern unsigned char gold_weapon_purchased[];
 extern long gold_weapon_texture_state[];
 
-/* Decompresses the resources of moby class class_id into a decode buffer (buffer_index, or the
-   free one when -1), prepares its render data and fills its runtime and vendor item tables. */
-void select_world_object_resource_tables(int class_id, int buffer_index) {
-    int runtime_index;
-    int resource_table_index;
-    ClassResourceHeader *resource_data;
-    void **resource_table;
-    unsigned char class_slot;
-    int resource_tag;
-    int vendor_item_index;
+/* Unpacks a class that is not in the level all the time, such as the weapons in the vendor. There is room for two of
+   them: without a number it takes the one that was not used last. A gold weapon gets its own texture. KEPT: the sum
+   with item_info_table changes which registers are used. */
+void select_world_object_resource_tables(int oclass, int buffer) {
+    int n;
+    int resource;
+    MobyClassFile *pclass;
+    void **classes;
+    unsigned char slot;
+    int bank;
+    int item;
 
-    if (active_class_resource_index >= 0 && class_resource_ids[active_class_resource_index] == class_id) {
+    if (active_class_resource_index >= 0 && class_resource_ids[active_class_resource_index] == oclass) {
         return;
     }
     for (active_class_resource_index = 0; active_class_resource_index < class_resource_count;
          active_class_resource_index++) {
-        if (class_resource_ids[active_class_resource_index] == class_id) {
+        if (class_resource_ids[active_class_resource_index] == oclass) {
             break;
         }
     }
-    if (buffer_index == -1) {
-        buffer_index = active_decode_buffer == 0;
+    if (buffer == -1) {
+        buffer = active_decode_buffer == 0;
     }
-    active_decode_buffer = buffer_index;
-    resource_data = (ClassResourceHeader *)((char *)level_resource_buffers[4] + buffer_index * 0x18000);
+    active_decode_buffer = buffer;
+    pclass = (MobyClassFile *)((char *)level_resource_buffers.class_buffers + buffer * 98304);
     flush_cache(0);
-    ((void (*)(int, void *))fast_decompress)(compressed_class_resources[active_class_resource_index], resource_data);
+    ((void (*)(int, void *))fast_decompress)(compressed_class_resources[active_class_resource_index], pclass);
     flush_cache(0);
-    class_slot = resident_class_slot_by_id[class_id];
-    resource_table = moby_class_resources;
-    resource_table[class_slot] = resource_data;
-    resident_class_original_field_2c[class_slot] = resource_data->original_field_2c;
+    slot = resident_class_slot_by_id[oclass];
+    classes = moby_class_resources;
+    classes[slot] = pclass;
+    resident_class_original_field_2c[slot] = pclass->callbacks;
     ((void (*)(void *, void *, void *, int))prepare_resident_class_render_data)(
-        resource_data, resident_indexed_textures, class_material_maps[active_class_resource_index], class_id);
-    resource_table_index = active_class_resource_index;
-    resource_tag = runtime_resource_tag;
-    for (runtime_index = 0; runtime_index < 16; runtime_index++) {
-        short e = class_runtime_indices[resource_table_index][runtime_index];
-        if (e >= 0) {
-            ((ClassResourceHeader *)resource_table[class_slot])->runtime_table[runtime_index].runtime_index = e;
-            ((ClassResourceHeader *)resource_table[class_slot])->runtime_table[runtime_index].resource_tag =
-                resource_tag;
+        pclass, resident_indexed_textures, class_material_maps[active_class_resource_index], oclass);
+    resource = active_class_resource_index;
+    bank = runtime_resource_tag;
+    for (n = 0; n < 16; n++) {
+        short sound = class_runtime_indices[resource][n];
+        if (sound >= 0) {
+            ((MobyClassFile *)classes[slot])->sound_defs[n].index = sound;
+            ((MobyClassFile *)classes[slot])->sound_defs[n].bank = bank;
         }
     }
-    for (vendor_item_index = 0; vendor_item_index < 37; vendor_item_index++) {
-        if (((GadgetRec *)((char *)item_info_table + 0x10 - 0x10))[vendor_item_index].class_id == class_id) {
-            ClassResourceHeader *rh;
-            ClassRenderGroup *rg;
-            char *pp;
-            if (gold_weapon_purchased[vendor_item_index] == 0)
+    for (item = 0; item < ITEM_DEFS; item++) {
+        if (((ItemDef *)((char *)item_info_table + 16 - 16))[item].oclass == oclass) {
+            MobyClassFile *gold_class;
+            MeshPart *part;
+            char *packet;
+            if (gold_weapon_purchased[item] == 0)
                 return;
-            rh = (ClassResourceHeader *)moby_class_resources[class_slot];
-            if (rh->third_render_group_count == 0)
+            gold_class = (MobyClassFile *)moby_class_resources[slot];
+            if (gold_class->part_counts[2] == 0)
                 return;
-            rg = &rh->render_groups[rh->patch_group_index];
-            pp = rg->packet_data + (rg->packed_packet_extent - 4) * 16;
-            *(long *)(pp + 0x20) = gold_weapon_texture_state[0];
-            *(long *)(pp + 0x30) = gold_weapon_texture_state[2];
+            part = &((MeshPart *)gold_class->parts)[gold_class->first_metal_part];
+            packet = part->packet + (part->packet_size - 4) * 16;
+            *(long *)(packet + 32) = gold_weapon_texture_state[0];
+            *(long *)(packet + 48) = gold_weapon_texture_state[2];
             return;
         }
     }

@@ -6,6 +6,8 @@
 typedef struct DiscFile DiscFile;
 typedef struct DiscTable DiscTable;
 
+#define SECTOR_LOG2 11 /* a sector of the disc has 2048 bytes */
+
 /* Where a file is on the disc. */
 struct DiscFile {
     s32 sector;
@@ -29,7 +31,7 @@ struct DiscTable {
     struct DiscFile level_maps_with_secrets[19]; /* 0x8B8, the same with what the Map-O-Matic shows */
     u8 pad_950[1456];
     s32 music_50000[40][6]; /* 0xF00, tracks 50000.., one location per language */
-    struct DiscFile unk12C0; /* 0x12C0 */
+    struct DiscFile iop_modules; /* 0x12C0, the drivers for the IOP */
     struct DiscFile level_archives[24]; /* 0x12C8, by level index */
     struct DiscFile loading_slides[6]; /* 0x1388, one per language */
     struct DiscFile unk13B8; /* 0x13B8 */

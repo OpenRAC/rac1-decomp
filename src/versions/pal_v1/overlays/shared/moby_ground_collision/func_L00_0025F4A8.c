@@ -147,13 +147,13 @@ void spawn_explosion(Moby *m, void *unused, char *pos, float radius, float damag
         }
         red_part = red & 255;
         if (cpu_frame_load < 0.95f && glow_distance < distance) {
-            spawn_glow_particle_r(m, pos, &up, glow_size, scale_ticks(16), first_red, 150, first_blue, 32);
-            spawn_glow_particle_r(m, pos, &up, glow_size, scale_ticks(22), red_part, 127, 80, 32);
+            spawn_glow_particle(m, pos, &up, glow_size, scale_ticks(16), first_red, 150, first_blue, 32);
+            spawn_glow_particle(m, pos, &up, glow_size, scale_ticks(22), red_part, 127, 80, 32);
         }
-        spawn_glow_particle_r(m, pos, &up, glow_size, scale_ticks(30), red_part, 127, 0, 48);
+        spawn_glow_particle(m, pos, &up, glow_size, scale_ticks(30), red_part, 127, 0, 48);
     }
     if (m != 0 && white_glow_size > 0.0f) {
-        spawn_glow_particle_r(m, pos, &up, white_glow_size, scale_ticks(27), 255, 255, 255, 32);
+        spawn_glow_particle(m, pos, &up, white_glow_size, scale_ticks(27), 255, 255, 255, 32);
     }
     {
         if (shakes) {
@@ -167,7 +167,7 @@ void spawn_explosion(Moby *m, void *unused, char *pos, float radius, float damag
         }
     }
     if (m != 0 && sound != -1) {
-        Moby_PlaySound_r(sound, 0, m);
+        Moby_PlaySound(sound, 0, m);
     }
     if (light_size != 0.0f) {
         if (simpler == 0) {

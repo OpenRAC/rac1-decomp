@@ -31,11 +31,11 @@ void robosquawker_update(Moby *m) {
     }
     if (gemlik_game_mode == 2) {
         m->collision = 0;
-        m->flags |= 0x41;
+        m->flags |= MOBY_HIDDEN | MOBY_NO_ANIM;
         return;
     }
-    m->collision = *(int *)(((char *)m->pclass) + 0x10);
-    m->flags &= 0xFFBE;
+    m->collision = *(int *)(((char *)m->pclass) + 16);
+    m->flags &= ~(MOBY_HIDDEN | MOBY_NO_ANIM);
     FindNearestTargetMoby(m, &tgt, v->f1FC + 4.0f);
     tm = tgt.moby;
     if (tm == 0 || (v->h214 == 0 && v->w22C != -1 && is_point_in_cuboid(&tgt, v->w22C) == 0)) {
@@ -57,7 +57,7 @@ void robosquawker_update(Moby *m) {
         }
     }
     dmg = 0.0f;
-    hit = MobyGetHitMessage(m, 0x330000, 0);
+    hit = MobyGetHitMessage(m, HIT_HURTS_ENEMIES, 0);
     ComputeHitResponse(m, hit, &v->f20, 0, &hits, &dmg, 0, 4);
     FastDecTimer(&v->h26);
     if (v->h26 < scale_ticks(45) && hit != 0 && m->state != 99) {
@@ -71,7 +71,7 @@ void robosquawker_update(Moby *m) {
         if (hit->f2C != 0.0f) {
             ang = fast_atan2(m->pos.x - tgt.pos.f[0], m->pos.y - tgt.pos.f[1]);
             v->f148 = 0.5f;
-            v->w140 = 0x202;
+            v->w140 = 514;
             v->f20 -= hit->f2C;
             v->f130 = 0.0055f;
             v->f134 = 0.0011f;
@@ -80,7 +80,7 @@ void robosquawker_update(Moby *m) {
             v->w144 = 9;
             v->b15D = 0;
             if (v->f20 <= 0.0f) {
-                m->flags &= 0xEFFF;
+                m->flags &= ~MOBY_IS_TARGET;
                 v->f138 = g_frame_time * 10.0f;
                 v->f13C = g_frame_time * 5.5f;
                 va = hit->pos;
@@ -150,7 +150,7 @@ void robosquawker_update(Moby *m) {
 
             update_robosquawker_particle((unsigned char *)m, (char *)v);
             FastVecSub(&va, &tgt, &m->pos);
-            d = probe_ground_height(&m->pos, 0x120, 0.5f);
+            d = probe_ground_height(&m->pos, 288, 0.5f);
             if (d > 1.0f && vector_length_xy(&va) < v->f1FC + 4.0f && absolute_float(m->pos.z - tgt.pos.f[2]) < 10.0f &&
                 random_integer_below(19) == 0) {
                 if (m->next_seq != 0) {
@@ -198,7 +198,7 @@ void robosquawker_update(Moby *m) {
                     vb.f[2] = 0.0f;
                     vb.f[2] = random_float_between(5.0f, 7.0f);
                     FastVecAdd(&v->v1E0, &vb, &v->v1D0);
-                    if (probe_ground_height(&v->v1E0, 0x120, 0.5f) > 1.0f) {
+                    if (probe_ground_height(&v->v1E0, 288, 0.5f) > 1.0f) {
                         break;
                     }
                 }
@@ -269,7 +269,7 @@ void robosquawker_update(Moby *m) {
                     vb.f[2] = 0.0f;
                     vb.f[2] = random_float_between(5.0f, 7.0f);
                     FastVecAdd(&v->v1E0, &vb, &v->v1D0);
-                    if (probe_ground_height(&v->v1E0, 0x120, 0.5f) > 1.0f) {
+                    if (probe_ground_height(&v->v1E0, 288, 0.5f) > 1.0f) {
                         break;
                     }
                 }
@@ -290,7 +290,7 @@ void robosquawker_update(Moby *m) {
                 }
                 qcopy(&v->v1E0, path + v->w224 * 16 + 16);
                 v->v1E0.f[2] = v->v1E0.f[2] + random_float_between(-0.2f, 0.2f);
-                g = probe_ground_height(&m->pos, 0x120, 0.5f);
+                g = probe_ground_height(&m->pos, 288, 0.5f);
                 if (g > 1.0f && vector_length_xy(&vb) < v->f1FC + 4.0f &&
                     absolute_float(m->pos.z - tgt.pos.f[2]) < 10.0f && random_integer_below(19) == 0) {
                     if (m->next_seq != 0) {
@@ -321,7 +321,7 @@ void robosquawker_update(Moby *m) {
         case 17: {
             float g;
 
-            g = probe_ground_height(&m->pos, 0x120, 0.5f);
+            g = probe_ground_height(&m->pos, 288, 0.5f);
             ApproachValue(&v->v40.f[2], -(g_frame_time * 8.0f), g_frame_time_v[1] * 10.8f);
             move_4318_v(m, &v->v40, 0.6f, 0.5f, 0.0f, 0);
             if (m->next_seq != 2 && m->pos.z - g <= g_frame_time * 8.0f * multiply_global_factor(45.0f) &&
@@ -346,7 +346,7 @@ void robosquawker_update(Moby *m) {
         case 16: {
             float g;
 
-            g = probe_ground_height(&m->pos, 0x120, 0.5f);
+            g = probe_ground_height(&m->pos, 288, 0.5f);
             if (m->pos.z - g < 3.0f) {
                 ApproachValue(&v->v40.f[2], g_frame_time * 8.0f, g_frame_time_v[1] * 10.8f);
             } else {
@@ -486,7 +486,7 @@ void robosquawker_update(Moby *m) {
                 }
                 m->command = 0;
             }
-            if (m->next_seq == 4 && (m->anim_flags & 2)) {
+            if (m->next_seq == 4 && (m->anim_flags & MOBY_ANIM_LOOPED)) {
                 MobyBlendAnimation(m, 3, 0, scale_ticks(3));
             }
             update_robosquawker_ground_height((char *)m, (char *)v);
@@ -570,13 +570,13 @@ void robosquawker_update(Moby *m) {
                     PostHitMessage(tm, (int)m, 1, &vb, &va, 1.0f);
                 }
             }
-            if ((m->anim_flags & 2) && vec_distance_xy(&m->pos, &tgt) > 1.5f) {
+            if ((m->anim_flags & MOBY_ANIM_LOOPED) && vec_distance_xy(&m->pos, &tgt) > 1.5f) {
                 m->state = 3;
                 if (m->next_seq != 5) {
                     MobyBlendAnimation(m, 5, 0, scale_ticks(3));
                 }
             }
-            g = probe_ground_height(&m->pos, 0x120, 0.5f);
+            g = probe_ground_height(&m->pos, 288, 0.5f);
             v->f198 -= g_frame_time_v[1] * 9.8f;
             m->pos.z += v->f198;
             if (m->pos.z < g) {
@@ -660,7 +660,7 @@ void robosquawker_update(Moby *m) {
         case 99: {
             int t;
 
-            m->flags &= 0xEFFF;
+            m->flags &= ~MOBY_IS_TARGET;
             if (step_moby_motion(m, v->x120) & 0x140) {
                 clear_u64_value(&va);
                 t = (int)((float)scale_ticks(1) * 60.0f);
@@ -705,7 +705,7 @@ void robosquawker_update(Moby *m) {
                     MobyBlendAnimation(m, 5, 0, scale_ticks(3));
                 }
             } else {
-                if (m->anim_flags & 2) {
+                if (m->anim_flags & MOBY_ANIM_LOOPED) {
                     int anim;
 
                     anim = 4;
@@ -767,14 +767,14 @@ void robosquawker_update(Moby *m) {
                 }
             }
             qcopy(&m->pos, &vb);
-            g = probe_ground_height(&m->pos, 0x120, 0.5f);
+            g = probe_ground_height(&m->pos, 288, 0.5f);
             v->f198 -= g_frame_time_v[1] * 9.8f;
             m->pos.z += v->f198;
             if (m->pos.z < g) {
                 v->f198 = 0.0f;
                 m->pos.z = g;
             }
-            if (v->p218 == 0 || vec_distance_xy(&m->pos, v->p218 + 0x10) > IntToFloat(v->h216)) {
+            if (v->p218 == 0 || vec_distance_xy(&m->pos, v->p218 + 16) > IntToFloat(v->h216)) {
                 m->state = 5;
                 if (m->next_seq != 5) {
                     MobyBlendAnimation(m, 5, 0, scale_ticks(3));

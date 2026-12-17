@@ -72,6 +72,7 @@
 #include "enums/hud_icon.h"
 #include "enums/cheat.h"
 #include "enums/card_menu.h"
+#include "structs/dialog.h"
 extern char gSpecialItems[];
 extern char cd_read_active[];
 extern struct MusicStreamState cd_read_state;
@@ -146,8 +147,6 @@ extern char level_profile_mark_after_parts[];
 extern char level_profile_mark_after_camera[];
 extern char level_profile_mark_after_sound[];
 
-extern void Profile_Mark_a(void *, int) __asm__("func_001E9768");
-extern void Profile_Mark_b(void) __asm__("func_001E9768");
 
 /* Does this part of the game run in this frame? The debug menu can stop it, or let it go on step by step. */
 #define RUNS(part) RUNS_IN(gDebugFreeCamLvl, part, g_controller_state.pressed)
@@ -224,7 +223,7 @@ void handle_pause_input(void) {
         g_hero.state.current != HERO_STATE_STAND_STILL && g_hero.items[0].switch_lock != 2 &&
         g_hero.state.current != HERO_STATE_RIDE && g_hero.state.current != HERO_STATE_VISIBOMB &&
         !g_hero.fall_fade_pending && g_hero.health.hp && ((MemoryCardState *)memory_card_state)->state < 3 &&
-        ((MemoryCardState *)memory_card_state)->err < 0 && mode == GAME_MODE_PLAY) {
+        ((MemoryCardState *)memory_card_state)->job < 0 && mode == GAME_MODE_PLAY) {
         PauseAllSounds(MENU_OPEN);
         return;
     }
@@ -232,15 +231,16 @@ void handle_pause_input(void) {
         (g_controller_state.pressed & (PAD_SELECT | PAD_R3)) && g_hero.state.control_mode != HERO_MODE_HOVERBOARD &&
         g_hero.state.current != HERO_STATE_STAND_STILL && g_hero.state.current != HERO_STATE_RIDE &&
         g_hero.state.current != HERO_STATE_VISIBOMB && !g_hero.fall_fade_pending && g_hero.health.hp &&
-        ((MemoryCardState *)memory_card_state)->state < 3 && ((MemoryCardState *)memory_card_state)->err < 0 &&
+        ((MemoryCardState *)memory_card_state)->state < 3 && ((MemoryCardState *)memory_card_state)->job < 0 &&
         mode == GAME_MODE_PLAY && !on_rail_ship && !gDebugFreeCamLvl.step_delay) {
         PauseAllSounds(MENU_OPEN_MAP);
         return;
     }
     /* Tells once what the icon of the automatic save is. */
-    if (((MemoryCardState *)memory_card_state)->field_fc && !(special_items = (unsigned char *)gSpecialItems)[16] &&
-        cinematic_mode_frames >= MODE_START_FRAMES && !challenge_mode_count && !g_hero.fall_fade_pending &&
-        g_hero.health.hp && scale_ticks(30) < level_frame_counter && g_current_level_index) {
+    if (((MemoryCardState *)memory_card_state)->save_requests &&
+        !(special_items = (unsigned char *)gSpecialItems)[16] && cinematic_mode_frames >= MODE_START_FRAMES &&
+        !challenge_mode_count && !g_hero.fall_fade_pending && g_hero.health.hp &&
+        scale_ticks(30) < level_frame_counter && g_current_level_index) {
         mode_freeze_init(FREEZE_SAVE_ICON, 0, 0);
         special_items[16] = 1;
         return;
@@ -276,15 +276,15 @@ void handle_pause_input(void) {
         enqueue_voice_request();
         update_ambience_target_cycle();
     }
-    Profile_Mark_a(level_profile_mark_after_mobys, 3);
+    Profile_Mark(level_profile_mark_after_mobys, 3);
     if (RUNS(DEBUG_RUN_HERO))
         coordinate_hero_frame_update();
-    Profile_Mark_a(level_profile_mark_after_hero, 7);
+    Profile_Mark(level_profile_mark_after_hero, 7);
     if (RUNS(DEBUG_RUN_PARTS)) {
         UpdateParts();
         update_glints();
     }
-    Profile_Mark_a(level_profile_mark_after_parts, 5);
+    Profile_Mark(level_profile_mark_after_parts, 5);
     if (RUNS(DEBUG_RUN_CAMERA)) {
         Camera_UpdateFrame();
     } else if (gDebugFreeCamLvl.control) {
@@ -292,9 +292,9 @@ void handle_pause_input(void) {
         if (gDebugFreeCamLvl.control == DEBUG_CONTROL_CAMERA_WITH_HERO)
             update_hero_from_debug_camera();
     }
-    Profile_Mark_a(level_profile_mark_after_camera, 8);
+    Profile_Mark(level_profile_mark_after_camera, 8);
     sound_update();
-    Profile_Mark_a(level_profile_mark_after_sound, 6);
+    Profile_Mark(level_profile_mark_after_sound, 6);
     UpdateAllPointLights();
     update_shadow_direction();
     update_hud_elements(1);
@@ -302,15 +302,15 @@ void handle_pause_input(void) {
     if (RUNS(DEBUG_RUN_MOBYS))
         update_game_frame_and_idle_counters();
     if (gDebugFreeCamLvl.profiler_mode == 2)
-        Profile_Mark_b();
+        Profile_Mark();
     if (gDebugFreeCamLvl.profiler_mode == 3)
-        Profile_Mark_b();
+        Profile_Mark();
     if (gDebugFreeCamLvl.profiler_mode == 4)
-        Profile_Mark_b();
+        Profile_Mark();
     if (gDebugFreeCamLvl.profiler_mode == 5)
-        Profile_Mark_b();
+        Profile_Mark();
     if (gDebugFreeCamLvl.profiler_mode == 6)
-        Profile_Mark_b();
+        Profile_Mark();
 }
 extern int skip_frame MACRO_ADDR;
 extern float gFadeLvl MACRO_ADDR;
@@ -416,14 +416,6 @@ void start_scene(int scene) {
 
 extern void reset_frame_counters(void);
 
-/* Who started the scene: a moby that the hero talked to, and what comes after the scene. */
-typedef struct SceneTrigger {
-    u8 pad0[8];
-    Moby *moby; /* 0x8 */
-    void *entry; /* 0xC: for process_menu_entry */
-} SceneTrigger;
-
-extern CutsceneState cutscene_state_c __asm__("D_L00_0016C960");
 extern float render_view_tan_half_fov;
 extern int hero_control_mode_11_flag NOT_SDA; /* gCameraLvl.underwater */
 extern char cutscene_hero_pos[]; /* cutscene_state.hero_pos */
@@ -446,13 +438,13 @@ void finish_cutscene(void) {
     select_level_vu_chain();
     FadeToBlack(12);
     reset_frame_counters();
-    hero_control_mode_11_flag = cutscene_state_c.was_underwater;
+    hero_control_mode_11_flag = cutscene_state.was_underwater;
     render_view_tan_half_fov = 0.63f;
     cinematic_mode = GAME_MODE_PLAY;
     gFadeLvl = 0;
     UpdateViewContext();
-    for (i = 0; i < cutscene_state_c.moby_count; i++) {
-        Moby *actor = cutscene_state_c.mobys[i];
+    for (i = 0; i < cutscene_state.moby_count; i++) {
+        Moby *actor = cutscene_state.mobys[i];
         if (actor) {
             /* its animation is the last one of the class */
             actor->pclass->seq_count--;
@@ -476,10 +468,10 @@ void finish_cutscene(void) {
     hero = &g_hero;
     hero->hide_hero = 0;
     update_hero_item_moby_flags();
-    if (cutscene_state_c.moves_hero) {
-        floor = probe_ground_height(&cutscene_state_c.hero_pos, 0, 0.5f);
-        if (2.0f < floor && absolute_float(cutscene_state_c.hero_pos.f[2] - floor) < 2.0f)
-            cutscene_state_c.hero_pos.f[2] = floor;
+    if (cutscene_state.moves_hero) {
+        floor = probe_ground_height(&cutscene_state.hero_pos, 0, 0.5f);
+        if (2.0f < floor && absolute_float(cutscene_state.hero_pos.f[2] - floor) < 2.0f)
+            cutscene_state.hero_pos.f[2] = floor;
         place_hero(cutscene_hero_pos, cutscene_hero_pos + 16, HERO_STATE_IDLE, 1);
     }
     if (active_scene_trigger.moby)
@@ -490,10 +482,10 @@ void finish_cutscene(void) {
     }
     if (active_scene_trigger.moby) {
         Moby *trigger = active_scene_trigger.moby;
-        void *entry = active_scene_trigger.entry;
+        DialogState *dialog = active_scene_trigger.dialog;
         active_scene_trigger.moby = 0;
-        active_scene_trigger.entry = 0;
-        process_menu_entry(trigger, entry, 1);
+        active_scene_trigger.dialog = 0;
+        process_menu_entry(trigger, dialog, 1);
     }
     music_set_active_track_value(scale_ticks(30));
 }
@@ -531,7 +523,7 @@ unsigned char apply_cutscene_camera_key(void) {
     sceVu0RotMatrixX(m, m, key->rot[0]);
     sceVu0RotMatrixY(m, m, rot[1]);
     sceVu0RotMatrixZ(m, m, rot[2]);
-    camera = (CameraSystem *)(eye - 0x140);
+    camera = (CameraSystem *)(eye - 320);
     camera->matrix[0].f[0] = -m[8];
     camera->matrix[1].f[0] = -m[0];
     camera->matrix[2].f[0] = m[4];
@@ -543,12 +535,12 @@ unsigned char apply_cutscene_camera_key(void) {
     camera->matrix[2].f[2] = m[6];
     /* eye + 0x210, 0x220 and 0x230 are the rows of the matrix */
     if (gCheats[CHEAT_MIRRORED_LEVELS] != 0) {
-        FastVecCross(eye + 0x220, eye + 0x230, eye + 0x210);
+        FastVecCross(eye + 544, eye + 560, eye + 528);
     }
     if (gCheats[CHEAT_BIG_HEAD_NPCS] != 0) {
         float distance = big_head_cutscene_camera_pullback;
         if (distance != 0.0f) {
-            qcopy(back, eye + 0x210);
+            qcopy(back, eye + 528);
             vec_scale_to_length(back, back, distance);
             FastVecSub(eye, eye, back);
         }
@@ -561,29 +553,19 @@ extern s32 pal_mode MACRO_ADDR;
 void update_game_frame_and_idle_counters(void);
 extern s32 challenge_mode_count MACRO_ADDR;
 /* KEPT: the names that end in _r, with the symbol given apart: the compiler sorts the addresses by the spelling. */
-extern DebugMenu g_debug_menu_r __asm__("D_L00_0016C158");
-extern PadState g_controller_state_r __asm__("D_0013CA40");
-extern u8 level_profile_mark_after_mobys_r[] __asm__("D_L00_001610B8");
-extern u8 level_profile_mark_after_hero_r[] __asm__("D_L00_001610C8");
-extern u8 level_profile_mark_after_parts_r[] __asm__("D_L00_001610D8");
-extern u8 level_profile_mark_after_camera_r[] __asm__("D_L00_001610E8");
-extern u8 level_profile_mark_after_sound_r[] __asm__("D_L00_001610F8");
-extern void Profile_Mark_v(void *, s32) __asm__("func_001E9768");
 extern int apply_cutscene_camera_key_s(void) __asm__("func_L00_0029A158"); /* KEPT: called as if it gave an int */
-extern f32 gFadeLvl_r __asm__("D_L00_0015F4FC") MACRO_ADDR;
-extern CutsceneState cutscene_state_r __asm__("D_L00_0016C960");
 extern s32 challenge_mode SDATA(challenge_mode);
 extern s32 decode_mode MACRO_ADDR;
 
 extern s32 update_audio_stream_until_idle(s32);
 
-#define SCENE_RUNS(part) RUNS_IN(g_debug_menu_r, part, pad0_pressed)
+#define SCENE_RUNS(part) RUNS_IN(gDebugFreeCamLvl, part, pad0_pressed)
 
 /* At 50 Hz a part of a scene has fewer frames. */
 #define SCENE_CHUNK_FRAMES_50HZ 80
 
 /* These skip any scene, also when Start does not: L1, L2, R1 and R2 held, and Start pressed (assumed: for tests). */
-#define SCENE_PAD_KEYS (((PadDwords *)&g_controller_state_r)->held_pressed.l)
+#define SCENE_PAD_KEYS (((PadDwords *)&g_controller_state)->held_pressed.l)
 #define SKIP_SCENE_KEYS (PAD_L1 | PAD_L2 | PAD_R1 | PAD_R2 | ((s64)PAD_START << 32))
 
 /* GAME_MODE_CUTSCENE: one frame of a scene. The level goes on round it; the scene moves the camera and its actors,
@@ -607,37 +589,37 @@ void update_cutscene_playback(void) {
     if (SCENE_RUNS(DEBUG_RUN_MOBYS)) {
         reset_frame_counters();
     }
-    if (!(g_debug_menu_r.run_flags & DEBUG_RUN_STEPS) || (pad0_pressed & (PAD_CIRCLE | PAD_L3))) {
+    if (!(gDebugFreeCamLvl.run_flags & DEBUG_RUN_STEPS) || (pad0_pressed & (PAD_CIRCLE | PAD_L3))) {
         apply_level_specific_cutscene_moby_effects();
     }
     if (SCENE_RUNS(DEBUG_RUN_MOBYS)) {
         update_visible_resident_objects();
         enqueue_voice_request();
     }
-    Profile_Mark_v(level_profile_mark_after_mobys_r, 3);
+    Profile_Mark(level_profile_mark_after_mobys, 3);
     if (SCENE_RUNS(DEBUG_RUN_HERO)) {
         coordinate_hero_frame_update();
     }
-    Profile_Mark_v(level_profile_mark_after_hero_r, 7);
+    Profile_Mark(level_profile_mark_after_hero, 7);
     if (SCENE_RUNS(DEBUG_RUN_PARTS)) {
         UpdateParts();
     }
-    Profile_Mark_v(level_profile_mark_after_parts_r, 5);
-    cs = &cutscene_state_r;
-    fade = gFadeLvl_r - 0.34f;
+    Profile_Mark(level_profile_mark_after_parts, 5);
+    cs = &cutscene_state;
+    fade = gFadeLvl - 0.34f;
     cs->frame++;
     cs->camera_frame++;
-    gFadeLvl_r = fade;
-    if (gFadeLvl_r < 0.0f) {
-        gFadeLvl_r = 0.0f;
+    gFadeLvl = fade;
+    if (gFadeLvl < 0.0f) {
+        gFadeLvl = 0.0f;
     }
     if (cs->frame >= cs->sound_start) {
         continue_audio_stream_if_ready();
     }
     done = cs->frame >= cs->length;
-    if (cs->frame >= scale_ticks(18) && gFadeLvl_r == 0.0f) {
+    if (cs->frame >= scale_ticks(18) && gFadeLvl == 0.0f) {
         if ((challenge_mode || challenge_mode_count || decode_mode || g_current_level_index <= LEVEL_VELDIN1) &&
-            (g_controller_state_r.pressed & PAD_START)) {
+            (g_controller_state.pressed & PAD_START)) {
             done = 1;
         } else if ((SCENE_PAD_KEYS & SKIP_SCENE_KEYS) == SKIP_SCENE_KEYS) {
             done = 1;
@@ -647,21 +629,21 @@ void update_cutscene_playback(void) {
         finish_cutscene();
     } else {
         chunk_frames = pal_mode ? SCENE_CHUNK_FRAMES_50HZ : SCENE_CHUNK_FRAMES;
-        if (cutscene_state_r.camera_frame >= chunk_frames) {
+        if (cutscene_state.camera_frame >= chunk_frames) {
             update_audio_stream_until_idle(1);
-            cutscene_state_r.chunk++;
+            cutscene_state.chunk++;
             update_world_object_animation();
-            start_cutscene_chunk_read(cutscene_state_r.chunk + 1);
+            start_cutscene_chunk_read(cutscene_state.chunk + 1);
         }
         cut = apply_cutscene_camera_key_s();
-        for (i = 0; i < cutscene_state_r.moby_count; i++) {
-            actor = cutscene_state_r.mobys[i];
-            frame = cutscene_state_r.camera_frame >> 1;
+        for (i = 0; i < cutscene_state.moby_count; i++) {
+            actor = cutscene_state.mobys[i];
+            frame = cutscene_state.camera_frame >> 1;
             actor->frame = frame;
             actor->next_frame = frame + 1;
             update_moby_animation_state(actor);
-            actor->anim_time = IntToFloat(cutscene_state_r.camera_frame & 1) * 0.5f;
-            if (cut && (cutscene_state_r.camera_frame & 1)) {
+            actor->anim_time = IntToFloat(cutscene_state.camera_frame & 1) * 0.5f;
+            if (cut && (cutscene_state.camera_frame & 1)) {
                 actor->anim_time = 1.0f;
             }
             places = (Vec4 *)actor->pvars;
@@ -682,9 +664,9 @@ void update_cutscene_playback(void) {
             }
         }
     }
-    Profile_Mark_v(level_profile_mark_after_camera_r, 8);
+    Profile_Mark(level_profile_mark_after_camera, 8);
     sound_update();
-    Profile_Mark_v(level_profile_mark_after_sound_r, 6);
+    Profile_Mark(level_profile_mark_after_sound, 6);
     UpdateAllPointLights();
     update_shadow_direction();
     if (SCENE_RUNS(DEBUG_RUN_MOBYS)) {
@@ -886,10 +868,10 @@ void movie_exit_to_gameplay(void) {
     trigger = &active_scene_trigger;
     if (trigger->moby != 0) {
         Moby *moby = trigger->moby;
-        void *entry = trigger->entry;
+        DialogState *dialog = trigger->dialog;
         trigger->moby = 0;
-        trigger->entry = 0;
-        process_menu_entry(moby, entry, 1);
+        trigger->dialog = 0;
+        process_menu_entry(moby, dialog, 1);
     }
     {
         SoundVoices *voices = (SoundVoices *)voice_pool;
@@ -907,7 +889,7 @@ void play_queued_movie(void) {
     snd_StreamSafeCdSync(0);
     for (;;) {
         MemoryCardState *card = (MemoryCardState *)memory_card_state;
-        if (card->state < 3 && card->err < 0) {
+        if (card->state < 3 && card->job < 0) {
             break;
         }
         memcard_update_state();
@@ -987,7 +969,7 @@ void update_slideshow(void) {
     if (fade < 0.0f) {
         gFadeLvl = 0.0f;
     }
-    american = *(unsigned char *)(pad_globals_base + 0x2CF2) == 'A'; /* memcard_save_dir_name[2] */
+    american = *(unsigned char *)(pad_globals_base + 11506) == 'A'; /* memcard_save_dir_name[2] */
     changes = SLIDESHOW_CHANGES;
     if (slideshow.state == SLIDESHOW_SHOWS) {
         if (slideshow.time >= slideshow_slide_durations[slideshow.slide] - SLIDE_CHANGE_FRAMES) {

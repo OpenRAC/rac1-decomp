@@ -8,12 +8,12 @@ void start_memory_card_save(int save_data, int slot) {
         MemoryCardState *card = &memory_card_state;
         card->xC8 = 0;
         card->card[0].save_index = slot;
-        card->card[0].slots[slot].id = 0;
-        card->unkFC = 1;
-        card->save_data = save_data;
-        if (card->err < 0) {
-            card->errCard = 0;
-            card->err = CARD_JOB_SAVE;
+        card->card[0].slots[slot].level = 0;
+        card->save_requests = 1;
+        card->buf = save_data;
+        if (card->job < 0) {
+            card->job_card = 0;
+            card->job = CARD_JOB_SAVE;
         }
     }
 }

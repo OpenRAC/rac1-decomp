@@ -2,6 +2,7 @@
    are matched. Starts at 0x00254B40 (was mobyutil_00254B40.c). */
 #include "common.h"
 #include "include_asm.h"
+#include "structs/moby.h"
 
 typedef struct {
     char pad0[16];

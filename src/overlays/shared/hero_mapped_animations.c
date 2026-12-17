@@ -35,6 +35,7 @@
 #include "structs/hud.h"
 #include "enums/hud_icon.h"
 #include "enums/cheat.h"
+#include "structs/moby_anim.h"
 
 extern CollisionHit coll_hit_result;
 extern Hero g_hero;
@@ -307,7 +308,7 @@ void set_hero_animation(int a0, int a1, float t) {
     int slot;
     char *e;
 
-    if (g1->anim_flags & 2) {
+    if (g1->anim_flags & MOBY_ANIM_LOOPED) {
         *(int *)&obj->anim_time = 0;
     }
     /* Mirror mode swaps the two that lean left and right. */
@@ -615,24 +616,24 @@ void set_hero_item_moby_flag_bit0(void) {
     Moby *obj;
     int i;
 
-    base->own_moby->flags |= 1;
+    base->own_moby->flags |= MOBY_HIDDEN;
     for (i = 0; i < 7; i++) {
         if (((HeroItemSlot *)base->items)[i].moby != 0) {
-            ((HeroItemSlot *)base->items)[i].moby->flags |= 1;
+            ((HeroItemSlot *)base->items)[i].moby->flags |= MOBY_HIDDEN;
         }
         if (((HeroItemSlot *)base->items)[i].moby2 != 0) {
-            ((HeroItemSlot *)base->items)[i].moby2->flags |= 1;
+            ((HeroItemSlot *)base->items)[i].moby2->flags |= MOBY_HIDDEN;
         }
     }
     tail = &g_hero;
     obj = tail->items[3].glow_moby;
     if (obj != 0) {
-        obj->flags |= 1;
+        obj->flags |= MOBY_HIDDEN;
     }
     if (tail->vehicle_mode == HERO_AS_CLANK) {
         obj = tail->antenna_moby;
         if (obj != 0) {
-            obj->flags |= 1;
+            obj->flags |= MOBY_HIDDEN;
         }
     }
     last = &g_hero;
@@ -677,15 +678,15 @@ void update_hero_item_moby_flags(void) {
     if (blk3->pack_disabled != 0) {
         obj = blk3->items[3].moby;
         if (obj != 0) {
-            obj->flags |= 0x41;
+            obj->flags |= MOBY_HIDDEN | MOBY_NO_ANIM;
         }
         obj = blk3->items[3].moby2;
         if (obj != 0) {
-            obj->flags |= 0x41;
+            obj->flags |= MOBY_HIDDEN | MOBY_NO_ANIM;
         }
         obj = blk3->items[3].glow_moby;
         if (obj != 0) {
-            obj->flags |= 0x41;
+            obj->flags |= MOBY_HIDDEN | MOBY_NO_ANIM;
         }
     }
     blk4 = &g_hero;
@@ -694,7 +695,7 @@ void update_hero_item_moby_flags(void) {
 
         obj = blk5->items[0].moby;
         if (obj != 0) {
-            obj->flags |= 0x41;
+            obj->flags |= MOBY_HIDDEN | MOBY_NO_ANIM;
         }
     }
 }
@@ -703,10 +704,10 @@ void set_hero_moby_flag_bit0(void) {
     Hero *base = &g_hero;
     Moby *obj;
 
-    base->moby->flags |= 1;
+    base->moby->flags |= MOBY_HIDDEN;
     obj = base->clank_pack_moby;
     if (obj != 0) {
-        obj->flags |= 1;
+        obj->flags |= MOBY_HIDDEN;
     }
 }
 /* Shows them again. */
@@ -752,7 +753,7 @@ float compute_hero_ground_aligned_heading(void) {
     dir[0] = FastCos(zero);
     dir[1] = FastSin(zero);
     dir[2] = zero;
-    euler_to_matrix(m, (char *)&g_hero + 0x90); /* KEPT: motion.rot by its address, which base is then made from. */
+    euler_to_matrix(m, (char *)&g_hero + 144); /* KEPT: motion.rot by its address, which base is then made from. */
     base = &g_hero;
     transform_vector(dir, dir, m);
     if (base->ground_normal.f[0] != zero || base->ground_normal.f[1] != zero) {
@@ -807,7 +808,7 @@ void add_hero_gravity_offset(float *dst, float *src, float h) {
             if (base->state.current == HERO_STATE_HOVERBOARD_62 && base->air_frames.s == 0) {
                 vec_scale_to_length(d, &base->ground_normal, -h);
             } else {
-                vec_scale_to_length(d, (char *)&g_hero + 0x290, h); /* KEPT: gravity_dir by its address */
+                vec_scale_to_length(d, (char *)&g_hero + 656, h); /* KEPT: gravity_dir by its address */
             }
             FastVecAdd(dst, src, d);
             break;
@@ -823,7 +824,7 @@ void transform_hero_polar_offset_to_world(float *out, float r, float angle, floa
     base = (char *)&g_hero;
     out[2] = z;
     transform_vector(out, out, base);
-    FastVecAdd(out, out, base + 0x80);
+    FastVecAdd(out, out, base + 128);
 }
 
 /* The point x in front of the hero, y to the left and z above them, in the world. */
@@ -836,7 +837,7 @@ void transform_hero_local_offset_to_world(float *out, float x, float y, float z)
     out[1] = y;
     out[2] = z;
     transform_vector(out, out, base);
-    FastVecAdd(out, out, base + 0x80);
+    FastVecAdd(out, out, base + 128);
 }
 /* dst is src moved up by h: add_hero_gravity_offset the other way. */
 void offset_hero_position_against_gravity(float *dst, float *src, float h) {
@@ -1085,7 +1086,7 @@ void request_hero_target_pose(float *pos, int arg, float t) {
     struct Hero *base;
     int state;
 
-    qcopy((char *)&g_hero + 0x1640, pos); /* KEPT: target_pose by its address, which base is then made from. */
+    qcopy((char *)&g_hero + 5696, pos); /* KEPT: target_pose by its address, which base is then made from. */
     base = &g_hero;
     state = base->state.current;
     base->target_pose_quick = arg;
@@ -1367,15 +1368,15 @@ void update_hero_slot4_and_slot5_mobys(int a0) {
         base = &g_hero;
         t = base->items[4].moby;
         if (t != 0) {
-            t->flags &= 0xFFFE;
+            t->flags &= ~MOBY_HIDDEN;
         }
         t = base->items[4].moby2;
         if (t != 0) {
-            t->flags &= 0xFFFE;
+            t->flags &= ~MOBY_HIDDEN;
         }
         t = base->items[5].moby;
         if (t != 0) {
-            t->flags &= 0xFFFE;
+            t->flags &= ~MOBY_HIDDEN;
         }
     }
 }
@@ -1385,7 +1386,7 @@ extern int g_current_level_index MACRO_ADDR;
 /* The hero of a cutscene (obj): their size as the game has it (hero_scale, 1.33 at most in mode 6), the same for the
    Sonic Summoner, helmet and mask on the four levels where the scenes show them, and the glow, which turns red and
    fast for a part of the first scene on Veldin. */
-void HeroAttachManipulators(char *obj) {
+void HeroAttachManipulators(Moby *obj) {
     float f20 = hero_scale;
     Manip *s0;
     Hero *q;
@@ -1436,7 +1437,7 @@ void HeroAttachManipulators(char *obj) {
     }
     q2 = &g_hero;
     t = FastSin(q2->glow_phase);
-    ((Moby *)obj)->glow_color = FastTweenColor(c1, c0, t * 0.5f + 0.5f);
+    obj->glow_color = FastTweenColor(c1, c0, t * 0.5f + 0.5f);
     update_hero_slot4_and_slot5_mobys((int)obj);
 }
 
@@ -1446,9 +1447,9 @@ extern char source_bone4_joints_default[];
 
 /* Puts moby on joint 4 of the cutscene moby id, on the head, and gives it the pose of the head (the Sonic Summoner has
    more joints than the helmet and the mask). */
-void configure_moby_from_source_bone4(int id, char *moby) {
+void configure_moby_from_source_bone4(int id, Moby *moby) {
     float m[16] __attribute__((aligned(16)));
-    Moby *item = (Moby *)moby;
+    Moby *item = moby;
 
     get_moby_joint_matrix_in_level(id, 4, m);
     qcopy(&item->pos, &m[12]);

@@ -1328,9 +1328,8 @@ typedef struct {
     char p14[24];
 } Rec2C;
 extern PadState g_controller_state;
-extern int last_weapon_id_r __asm__("D_00141760");
+extern int last_weapon_id;
 extern unsigned char item_available[];
-extern Rec2C novalis_attack_records_r[] __asm__("D_L01_0017C128");
 extern int r1_double_tap_timer SDATA(r1_double_tap_timer);
 
 /* Gadget and weapon input for the current hero state: starts the matching move and returns 1 when the state changed. */
@@ -1427,7 +1426,7 @@ int l01_process_hero_equipped_item_input(void) {
                 }
             }
             if (g_hero.state.control_mode == HERO_MODE_ATTACK) {
-                Rec2C *rec = &novalis_attack_records_r[g_hero.attack_record];
+                Rec2C *rec = &novalis_attack_records[g_hero.attack_record];
                 int t;
 
                 if (g_hero.state.current == HERO_STATE_CROUCH_SWING) {
@@ -1482,7 +1481,7 @@ int l01_process_hero_equipped_item_input(void) {
             if (!pad_pressed_within(mask, scale_ticks(7), 0)) {
                 break;
             }
-            if (last_weapon_id_r != 31) {
+            if (last_weapon_id != 31) {
                 break;
             }
             if (((Moby *)g_hero.items[0].moby)->oclass != MOBY_CLASS_HOLOGUISE) {

@@ -64,7 +64,7 @@ struct PadState {
     u8 small_motor; /* 0x188 */
     u8 large_motor; /* 0x189: copied by metal_detector_update on spawn */
     u8 pad_18A[2];
-    s16 unk18C; /* 0x18C: counted down by UpdatePad; on pad 0, nonzero suppresses pressed/released (PAL) */
+    s16 ignore_polls; /* 0x18C: counted down by UpdatePad; on pad 0, nonzero suppresses pressed/released (PAL) */
     s16 hist_idx; /* 0x18E: next slot of the 30-poll history; cleared with hist_count by ResetGlobalStateFields */
     s32 hist_count; /* 0x190: history entries filled, up to 30 */
     s32 socket; /* 0x194: scePad2CreateSocket(&param, &D_0013C940) result, init_pads */
@@ -89,7 +89,7 @@ struct PadState {
     s32 hist_btn[30]; /* 0x1E0: pressed, per poll, for the stick flick detector */
     f32 hist_ang[30]; /* 0x258: stick angle, per poll */
     f32 hist_mag[30]; /* 0x2D0: stick magnitude, per poll */
-    s32 unk348; /* 0x348: held, latched by UpdatePad */
+    s32 last_held; /* 0x348: held, latched by UpdatePad */
     u8 pad_34C;
     u8 rep_delay; /* 0x34D: key repeat: frames before the first repeat */
     u8 rep_rate; /* 0x34E: frames between repeats */

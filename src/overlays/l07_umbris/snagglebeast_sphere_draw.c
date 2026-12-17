@@ -42,9 +42,9 @@ static inline int fx_tint(int col) {
     return k;
 }
 
-// Umbris effect: builds GS packets for a flare strip from the moby's data and draws its segments
-void draw_snagglebeast_sphere_quad_strips(char *moby, int arg2, float fa, float fb, float fc, float fd, float fe) {
-    struct SnaggleSphereVars *data = (struct SnaggleSphereVars *)((Moby *)moby)->pvars;
+/* Umbris effect: builds GS packets for a flare strip from the moby's data and draws its segments */
+void draw_snagglebeast_sphere_quad_strips(Moby *moby, int arg2, float fa, float fb, float fc, float fd, float fe) {
+    struct SnaggleSphereVars *data = (struct SnaggleSphereVars *)moby->pvars;
     int c = data->brightness;
     int col = (c << 24) | (c << 16) | (c << 8) | c;
     u64 ts = 0xFF9000000260L;

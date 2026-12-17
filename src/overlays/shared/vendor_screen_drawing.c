@@ -26,6 +26,7 @@
 #include "structs/font_window.h"
 #include "structs/camera.h"
 #include "structs/disc.h"
+#include "structs/moby.h"
 
 extern void *libc_memset(void *, int, int);
 
@@ -319,17 +320,12 @@ extern VecQuad camera_rotation[];
 extern VecQuad vendor_saved_camera_basis[];
 extern VecQuad camera_lateral_axis[];
 extern VecQuad player_camera_up_axis[];
-extern VecQuad player_camera_matrix_r[] __asm__("D_L00_001670D0");
+extern VecQuad player_camera_matrix[];
 extern CameraSystem gCameraLvl;
 extern VendorAmmoPlace vendor_item_slot2_placement[];
 
 extern s32 start_audio_stream_read(void *, s32, s32);
 
-extern void DrawMobyList_r(void *, s32) __asm__("func_0020E180");
-extern void draw_vendor_hologram_cone_r(void) __asm__("func_L00_002A11E8");
-
-extern void draw_vendor_purchase_panel_r(void *) __asm__("func_L00_002A0F60");
-extern void draw_vendor_inset_quads_r(char *) __asm__("func_L00_002A0C20");
 
 /* Draws the vendor instead of the level. The first time it keeps a copy of the screen, which is the background from
    then on, and sets up the mobys and starts to load the animations of the shopkeeper.
@@ -344,11 +340,11 @@ void draw_vendor_screen(void) {
     switch (vendor_menu.draw_ready) {
         case 0:
             if (vendor_menu.draw_wanted != 0) {
-                vendor_menu.moby->flags |= 1;
+                vendor_menu.moby->flags |= MOBY_HIDDEN;
             }
             debug_profiler_color = 0x100FF;
             if (vendor_menu.draw_wanted != 0 || vendor_menu.step == VENDOR_GIVES_ITEM) {
-                debug_profiler_color = 0x7F;
+                debug_profiler_color = 127;
             }
             DrawDebugProfiler();
             if (vendor_menu.draw_wanted == 0) {
@@ -363,7 +359,7 @@ void draw_vendor_screen(void) {
             VU1_swapChain();
             lvl_vu_chain_buffer_size = VENDOR_DRAW_LIST_SIZE;
             capture_draw_buffer(vendor_menu.screen_copy);
-            vendor_menu.moby->flags &= 0xFFFE;
+            vendor_menu.moby->flags &= ~MOBY_HIDDEN;
             vendor_menu.moby->scale = 0.141908f;
             if (vendor_menu.is_portable != 0) {
                 qcopy(&vendor_menu.camera_rot, &camera_rotation[0]);
@@ -382,10 +378,10 @@ void draw_vendor_screen(void) {
                 gCameraLvl.matrix[2].f[3] = 1.0f;
                 update_camera_view_matrices();
             } else {
-                vendor_saved_camera_basis[0] = player_camera_matrix_r[0];
-                vendor_saved_camera_basis[1] = player_camera_matrix_r[1];
-                vendor_saved_camera_basis[2] = player_camera_matrix_r[2];
-                FastVecCross(&player_camera_matrix_r[1], &player_camera_matrix_r[0], &player_camera_matrix_r[2]);
+                vendor_saved_camera_basis[0] = player_camera_matrix[0];
+                vendor_saved_camera_basis[1] = player_camera_matrix[1];
+                vendor_saved_camera_basis[2] = player_camera_matrix[2];
+                FastVecCross(&player_camera_matrix[1], &player_camera_matrix[0], &player_camera_matrix[2]);
             }
             vendor_menu.models = (Moby *)(vendor_menu.memory + sizeof(Moby));
             InitMobyInstance(vendor_menu.models, BOLT_CLASS_ONE);
@@ -427,21 +423,21 @@ void draw_vendor_screen(void) {
         if (vendor_menu.rows[vendor_menu.selected].is_ammo == 1) {
             place = &vendor_item_slot2_placement[vendor_menu.rows[vendor_menu.selected].item];
             if (place->oclass) {
-                DrawMobyList_r(&vendor_menu.models[VENDOR_MODEL_AMMO_HOLOGRAM], 1);
+                DrawMobyList(&vendor_menu.models[VENDOR_MODEL_AMMO_HOLOGRAM], 1);
             }
         } else {
-            DrawMobyList_r(&vendor_menu.models[VENDOR_MODEL_ITEM_HOLOGRAM], 1);
+            DrawMobyList(&vendor_menu.models[VENDOR_MODEL_ITEM_HOLOGRAM], 1);
         }
     }
-    DrawMobyList_r(vendor_menu.moby, 1);
+    DrawMobyList(vendor_menu.moby, 1);
     if (vendor_menu.is_portable == 0) {
-        draw_vendor_hologram_cone_r();
+        draw_vendor_hologram_cone();
     }
     render_vendor_capture_pass_sequence(vendor_menu.moby);
     if (vendor_menu.buy_step != 0) {
-        draw_vendor_purchase_panel_r(&vendor_menu.models[VENDOR_MODEL_BUY_PANEL]);
+        draw_vendor_purchase_panel(&vendor_menu.models[VENDOR_MODEL_BUY_PANEL]);
     }
-    draw_vendor_inset_quads_r(vendor_menu.moby);
+    draw_vendor_inset_quads(vendor_menu.moby);
     VU1_addGSregister(GS_REG_ALPHA, GS_BLEND_MIX | GS_BLEND_FIXED(128));
     update_hud();
     DoGifPaging();

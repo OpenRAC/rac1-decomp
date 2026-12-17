@@ -75,11 +75,11 @@ void update_toxic_crab_hit_reactions_and_targeting(void *mv) {
             vB.z += 1.0f;
             if (r->f20->oclass == MOBY_CLASS_DOOM_BOT || r->f20->oclass == MOBY_CLASS_RATCHET)
                 vA.z += 0.25f;
-            if (coll_line_r(&vA, &vB, 0x12, m, 0) != 0) {
+            if (coll_line_r(&vA, &vB, 18, m, 0) != 0) {
                 FastVecSub(&dst, &vB, &vA);
                 *(u128_2E52B0 *)&W = *(u128_2E52B0 *)&dst;
                 vec_scale_to_length(&W, &W, 1.0f);
-                vec_scale_to_length(&X, &orxon_ground_hit_normal_r, 1.0f);
+                vec_scale_to_length(&X, &orxon_ground_hit_normal, 1.0f);
                 if (0.5f < absolute_float(FastVecDot(&W, &X))) {
                     B = 0.0f;
                     v21 = 11;
@@ -104,7 +104,7 @@ void update_toxic_crab_hit_reactions_and_targeting(void *mv) {
             case 10:
                 m->state = 10;
                 d->h26 = scale_ticks(60);
-                d->f80 = D_L10_00161EAC_2E52B0 * g_frame_time_sq_r;
+                d->f80 = D_L10_00161EAC_2E52B0 * g_frame_time_sq;
                 trooper_set_knockback_r(d->a70, 0.5f, 0.5f);
                 d->fC0 = 8.0f;
                 d->fC4 = 10.0f;
@@ -119,7 +119,7 @@ void update_toxic_crab_hit_reactions_and_targeting(void *mv) {
                 float s;
                 m->state = 10;
                 d->h26 = scale_ticks(60);
-                d->f80 = D_L10_00161EAC_2E52B0 * g_frame_time_sq_r;
+                d->f80 = D_L10_00161EAC_2E52B0 * g_frame_time_sq;
                 s = g_hero.vehicle_mode == HERO_AS_CLANK ? 1.0f : 3.0f;
                 trooper_set_knockback_r(d->a70, s, 0.5f);
                 d->fC0 = 3.5f;
@@ -134,7 +134,7 @@ void update_toxic_crab_hit_reactions_and_targeting(void *mv) {
             case 1:
             case 2:
                 m->state = 11;
-                m->flags &= 0xEFFF;
+                m->flags &= ~MOBY_IS_TARGET;
                 break;
             case 0:
             case 11:

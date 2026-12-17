@@ -75,7 +75,7 @@ void hoverboard_girl_update(Moby *moby) {
                 if (moby->next_seq != 1) {
                     blend_moby_animation(moby, 1, 0, scale_frame_count(10));
                 }
-            } else if (moby->anim_flags & 2) {
+            } else if (moby->anim_flags & MOBY_ANIM_LOOPED) {
                 animation = random_remainder(2) != 0 ? 0 : 2;
                 if (moby->next_seq != animation) {
                     blend_moby_animation(moby, animation, 0, scale_frame_count(10));
@@ -88,7 +88,7 @@ void hoverboard_girl_update(Moby *moby) {
                 if (state->previous_dialogue_state == 4) {
                     (*(unsigned char *)VIA_BASE(gSpecialItems)) = 1;
                     queue_dialogue_message_fn(TEXT_WON_ZOOMERATOR, scale_frame_count(300));
-                    if (menu_item_enabled_115[0xA] != 0) {
+                    if (menu_item_enabled_115[10] != 0) {
                         func_0022EE28_x(1, 0, 0);
                         queue_dialogue_message_fn(TEXT_GOT_SKILL_POINT, -1);
                     }

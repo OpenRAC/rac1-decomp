@@ -18,7 +18,7 @@ int get_vu_chain_tail_buffers(unsigned int off, int *a, int *b) {
     *b = lvl_resource_buffers[2] + lvl_vu_chain_buffer_size - off;
     return 0;
 }
-// clears two out-parameters and returns -1
+/* clears two out-parameters and returns -1 */
 int vu_chain_tail_buffers_fail_stub(int a, int b, int *c, int d, int *e) {
     *e = 0;
     *c = 0;

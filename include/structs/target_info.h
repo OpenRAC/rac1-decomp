@@ -2,6 +2,7 @@
 #define STRUCTS_TARGET_INFO_H
 
 #include "common.h"
+#include "structs/vector.h"
 
 struct Moby;
 struct Knockback;
@@ -27,7 +28,8 @@ typedef struct MobyTargetInfo {
     struct Moby *taunter; /* 0x18 the Taunter that calls it, 0 none */
     s16 hit_timer; /* 0x1C while it runs, last_hit does not hurt it again */
     u16 flags; /* 0x1E MOBY_INFO_* */
-    u8 pad_20[24];
+    Vec4f velocity; /* 0x20 per frame */
+    u8 pad_30[8];
     u8 look_range; /* 0x38 the hero looks at it from this close */
     u8 look_priority; /* 0x39 the highest one wins */
     u8 look_height; /* 0x3A how far above Moby.pos to look, in eighths */

@@ -1,99 +1,99 @@
 /* The PAL v1.00 version. The shared one, in src/overlays/shared/trespasser_pad_and_background_ships.c,
    says what it does. */
-void background_ship_1_update(char *moby) {
-    char *d;
-    char *t;
-    int r;
-    int flag = 0;
-    float tv[4];
-    float f70;
-    float p2;
-    float x;
+void background_ship_1_update(Moby *moby) {
+    struct BackgroundShip1Vars *vars;
+    LevelPath *path;
+    HitMessage *hit;
+    int is_hit = 0;
+    float velocity[4];
+    float first_leg;
+    float step;
+    float glow;
     int r1;
     int r2;
     int r3;
-    d = *(char **)(moby + 0x78);
-    t = aridia_paths[*(int *)(d + 0x60)];
-    r = (int)MobyGetHitMessage(moby, 0x10000, 0);
-    switch (*(unsigned char *)(moby + 0x20)) {
-        case 0: {
-            int m1;
-            *(unsigned char *)(moby + 0x30) = 255;
-            *(short *)(moby + 0x32) = 255;
-            m1 = -1;
-            if (*(int *)(d + 0x60) == m1) {
-                STUB_printf(background_ship_1_no_path_msg, *(short *)(moby + 0xB2));
+    vars = (struct BackgroundShip1Vars *)moby->pvars;
+    path = PATH(vars->path);
+    hit = MobyGetHitMessage(moby, HIT_FROM_MOBY, 0);
+    switch (moby->state) {
+        case BACKGROUND_SHIP_STARTS: {
+            int none;
+            moby->update_dist = 255;
+            moby->draw_dist = 255;
+            none = -1;
+            if (vars->path == none) {
+                STUB_printf(background_ship_1_no_path_msg, (short)moby->save_id);
                 DeleteMoby(moby);
                 return;
             }
-            if (*(int *)aridia_paths[*(int *)(d + 0x60)] == 0) {
-                STUB_printf(background_ship_1_empty_path_msg, *(short *)(moby + 0xB2));
+            if (PATH(vars->path)->count == 0) {
+                STUB_printf(background_ship_1_empty_path_msg, (short)moby->save_id);
                 DeleteMoby(moby);
                 return;
             }
-            f70 = fast_vec_dist(aridia_paths[*(int *)(d + 0x60)] + 0x10, aridia_paths[*(int *)(d + 0x60)] + 0x20);
-            *(unsigned char *)(d + 0x2C) = 40;
-            *(float *)(d + 0x70) = f70;
-            *(unsigned char *)(d + 0x2B) = 1;
-            qcopy(moby + 0x10, aridia_paths[*(int *)(d + 0x60)] + 0x10);
-            *(float *)(d + 0x68) = random_angle_radians();
-            *(int *)(d + 0x6C) = m1;
-            *(unsigned char *)(moby + 0x20) = 1;
-            *(unsigned short *)(moby + 0x34) |= 0x10;
-            *(float *)(d + 0x64) = *(float *)(d + 0x74) * (float)*(int *)t;
+            first_leg = fast_vec_dist(&PATH(vars->path)->points[0], &PATH(vars->path)->points[1]);
+            vars->info.missile_speed = 40;
+            vars->first_leg = first_leg;
+            vars->info.no_aim_ahead = 1;
+            qcopy(&moby->pos, &PATH(vars->path)->points[0]);
+            vars->blink_angle = random_angle_radians();
+            vars->voice = none;
+            moby->state = BACKGROUND_SHIP_FLIES;
+            moby->flags |= MOBY_GLOWS;
+            vars->path_pos = vars->start_part * (float)path->count;
             break;
         }
-        case 1:
-            qcopy(tv, moby + 0x10);
-            if (voice_is_playing(moby, *(int *)(d + 0x6C)) == 0) {
-                *(int *)(d + 0x6C) = Moby_PlaySound(1, 4, (int)moby);
+        case BACKGROUND_SHIP_FLIES:
+            qcopy(velocity, &moby->pos);
+            if (voice_is_playing(moby, vars->voice) == 0) {
+                vars->voice = Moby_PlaySound(1, 4, (int)moby);
             }
-            p2 = background_ship_1_speed * g_frame_time;
-            *(float *)(d + 0x64) = *(float *)(d + 0x64) + p2 / *(float *)(d + 0x70);
-            if ((float)*(int *)t < *(float *)(d + 0x64)) {
-                *(float *)(d + 0x64) = *(float *)(d + 0x64) - (float)*(int *)t;
+            step = background_ship_1_speed * g_frame_time;
+            vars->path_pos = vars->path_pos + step / vars->first_leg;
+            if ((float)path->count < vars->path_pos) {
+                vars->path_pos = vars->path_pos - (float)path->count;
             }
             if (g_current_level_index_r == LEVEL_GASPAR) {
-                sample_camera_path((int *)t, 1, moby + 0x10, (float *)(moby + 0x40), 0, *(float *)(d + 0x64));
+                sample_camera_path((int *)path, 1, &moby->pos, &moby->rot.x, 0, vars->path_pos);
             } else {
-                sample_camera_path((int *)t, 0, moby + 0x10, (float *)(moby + 0x40), 0, *(float *)(d + 0x64));
+                sample_camera_path((int *)path, 0, &moby->pos, &moby->rot.x, 0, vars->path_pos);
             }
-            if (*(float *)(moby + 0x10) < 8.0f) {
-                *(int *)(moby + 0x94) = 0;
-            } else if (*(float *)(moby + 0x14) < 8.0f) {
-                *(int *)(moby + 0x94) = 0;
+            if (moby->pos.x < 8.0f) {
+                moby->collision = 0;
+            } else if (moby->pos.y < 8.0f) {
+                moby->collision = 0;
             } else {
-                *(int *)(moby + 0x94) = *(int *)(*(char **)(moby + 0x24) + 0x10);
+                moby->collision = moby->pclass->collision;
             }
-            if (*(unsigned char *)(moby + 0x31) != 0) {
-                spawn_background_ship_1_joint_sparks(moby, tv);
+            if (moby->visible != 0) {
+                spawn_background_ship_1_joint_sparks(moby, velocity);
             }
-            if (r != 0 && 0.0f < *(float *)(r + 0x2C)) {
-                flag = 1;
+            if (hit != 0 && 0.0f < hit->damage) {
+                is_hit = 1;
             }
-            if (flag) {
-                *(unsigned char *)(moby + 0x20) = 2;
+            if (is_hit) {
+                moby->state = BACKGROUND_SHIP_EXPLODES;
             }
             break;
-        case 2:
+        case BACKGROUND_SHIP_EXPLODES:
             if (g_current_level_index_r == LEVEL_ARIDIA) {
                 aridia_skill_ship_kills = aridia_skill_ship_kills + 1;
                 if (aridia_skill_ship_kills >= 3) {
-                    unsigned char *p = gSkillPoints;
-                    if (p[2] == 0) {
-                        p[2] = 1;
+                    unsigned char *skill_points = gSkillPoints;
+                    if (skill_points[SKILL_POINT_ARIDIA_SHIPS] == 0) {
+                        skill_points[SKILL_POINT_ARIDIA_SHIPS] = 1;
                         allocate_voice_for_bank_entry(1, 0, 0);
                         queue_dialogue_message(TEXT_GOT_SKILL_POINT, -1);
                     }
                 }
             }
             if (g_current_level_index_r == LEVEL_GASPAR) {
-                if (*(int *)hero_current_state == 50) {
+                if (*(int *)hero_current_state == HERO_STATE_RIDE) {
                     gaspar_skill_ship_kills = gaspar_skill_ship_kills + 1;
                     if (gaspar_skill_ship_kills >= 5) {
-                        unsigned char *p = gSkillPoints;
-                        if (p[0xF] == 0) {
-                            p[0xF] = 1;
+                        unsigned char *skill_points = gSkillPoints;
+                        if (skill_points[SKILL_POINT_GASPAR_SHIPS] == 0) {
+                            skill_points[SKILL_POINT_GASPAR_SHIPS] = 1;
                             allocate_voice_for_bank_entry(1, 0, 0);
                             queue_dialogue_message(TEXT_GOT_SKILL_POINT, -1);
                         }
@@ -101,36 +101,36 @@ void background_ship_1_update(char *moby) {
                 }
             }
             Moby_PlaySound(0, 0, (int)moby);
-            FastVecScale(tv, moby + 0xC0, background_ship_1_debris_speed * frame_scale);
-            tv[2] = tv[2] + background_ship_1_debris_lift * frame_scale;
+            FastVecScale(velocity, &moby->rot_row0, background_ship_1_debris_speed * frame_scale);
+            velocity[2] = velocity[2] + background_ship_1_debris_lift * frame_scale;
             r1 = scale_ticks(90);
-            SpawnBreakFragment(moby, 1522, (float *)(moby + 0x10), (void *)(moby + 0x40), r1, 0,
-                               g_frame_time_sq * 12.0f, tv, aridia_zero_vec, aridia_zero_vec);
+            SpawnBreakFragment(moby, 1522, &moby->pos.x, &moby->rot, r1, 0, g_frame_time_sq * 12.0f, velocity,
+                               aridia_zero_vec, aridia_zero_vec);
             r2 = scale_ticks(90);
-            SpawnBreakFragment(moby, 1525, (float *)(moby + 0x10), (void *)(moby + 0x40), r2, 0,
-                               g_frame_time_sq * 12.0f, tv, aridia_zero_vec, aridia_zero_vec);
+            SpawnBreakFragment(moby, 1525, &moby->pos.x, &moby->rot, r2, 0, g_frame_time_sq * 12.0f, velocity,
+                               aridia_zero_vec, aridia_zero_vec);
             r3 = scale_ticks(90);
-            SpawnBreakFragment(moby, 1936, (float *)(moby + 0x10), (void *)(moby + 0x40), r3, 0,
-                               g_frame_time_sq * 12.0f, tv, aridia_zero_vec, aridia_zero_vec);
+            SpawnBreakFragment(moby, 1936, &moby->pos.x, &moby->rot, r3, 0, g_frame_time_sq * 12.0f, velocity,
+                               aridia_zero_vec, aridia_zero_vec);
             DeleteMoby(moby);
             break;
         default:
             break;
     }
-    if (*(unsigned char *)(moby + 0x31) != 0) {
-        x = FastSin(*(float *)(d + 0x68)) * 4.0f - 3.0f;
-        if (1.0f < x) {
-            x = 1.0f;
-        } else if (x < 0.0f) {
-            x = 0.0f;
+    if (moby->visible != 0) {
+        glow = FastSin(vars->blink_angle) * 4.0f - 3.0f;
+        if (1.0f < glow) {
+            glow = 1.0f;
+        } else if (glow < 0.0f) {
+            glow = 0.0f;
         }
         {
-            int res;
-            float k;
-            res = FastTweenColor(background_ship_1_light_color_off, background_ship_1_light_color_on, x);
-            k = background_ship_1_light_spin_rate * DEG_TO_RAD * g_frame_time;
-            *(int *)(moby + 0x90) = res;
-            *(float *)(d + 0x68) = FastAddRots(*(float *)(d + 0x68), k);
+            int color;
+            float turn;
+            color = FastTweenColor(background_ship_1_light_color_off, background_ship_1_light_color_on, glow);
+            turn = background_ship_1_light_spin_rate * DEG_TO_RAD * g_frame_time;
+            moby->glow_color = color;
+            vars->blink_angle = FastAddRots(vars->blink_angle, turn);
         }
         prepare_background_ship_1_joint_billboards(moby);
     }

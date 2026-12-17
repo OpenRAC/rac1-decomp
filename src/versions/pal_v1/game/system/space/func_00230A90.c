@@ -1,319 +1,303 @@
 /* The PAL v1.00 version. The shared one, in src/game/system/space.c, says what it does. */
 void update_resident_gameplay_state(void) {
-    Vector4_230A90 scratch_vectors[4];
-    s32 keyframe_flags;
-    s32 ticks_per_bank;
+    Vec4 vec[4];
+    s32 cut;
+    s32 chunk_frames;
     s32 skip;
-    s32 object_index;
-    s32 point_index;
-    ResidentRenderObject *object;
-    ResidentRenderObject *object_cursor;
-    ResidentRenderObject *expired_object;
-    s32 release_index;
-    s32 bank_tick_limit;
-    ResidentRenderObject *player;
-    s32 path_point_index;
-    f32 camera_blend_step;
-    CameraKeyframe *keyframe;
-    f32 *keyframe_angles;
-    u8 *animation_positions;
-    s32 current_frame;
-    ScriptedPath *path;
-    f32 segment_angle;
+    s32 i;
+    s32 m;
+    Moby *moby;
+    Moby *other;
+    Moby *old_moby;
+    s32 old_index;
+    s32 frames_in_chunk;
+    Moby *ship;
+    s32 n;
+    f32 accel;
+    CutsceneCameraKey *key;
+    f32 *key_rot;
+    u8 *places;
+    s32 frame;
+    LevelPath *path;
+    f32 angle;
     f32 maximum_turn;
     f32 turn_scale;
     f32 blend;
 
-    resident_data_0013E130.timer++;
-    switch (resident_data_0013E130.state) {
-        case 0:
-        case 8:
+    level_render_state.timer++;
+    switch (level_render_state.stage) {
+        case SPACE_FLIGHT_LANDS:
+        case SPACE_FLIGHT_STARTS:
             noop_callback_i();
             update_visible_resident_objects();
             enqueue_voice_request();
             noop_callback_g();
             UpdateParts();
-            resident_data_0015F53C -= 0.125f;
-            resident_data_0018CC20.frame++;
-            resident_data_0018CC20.time++;
-            if (resident_data_0015F53C < 0.0f) {
-                resident_data_0015F53C = 0.0f;
+            gFade_s -= 0.125f;
+            sequence_s.camera_frame++;
+            sequence_s.frame++;
+            if (gFade_s < 0.0f) {
+                gFade_s = 0.0f;
             }
-            ticks_per_bank = resident_data_0015EE80 ? 80 : 96;
-            skip = resident_data_0013E130.skip;
-            if ((resident_data_0013CBE4[0] & 0x50) && scale_game_frame_count(30) < resident_data_0018CC20.time &&
-                resident_data_0015F53C == 0.0f) {
-                if (resident_data_0013E130.state == 0 &&
-                    resident_data_0018CC20.time <
-                        scale_game_frame_count(
-                            ((s32 *)&resident_duration_base)[resident_data_0013E130.content_variant] - 30)) {
+            chunk_frames = pal_mode_s ? 80 : SCENE_CHUNK_FRAMES;
+            skip = level_render_state.skip;
+            if ((pad0_pressed_s[0] & (PAD_TRIANGLE | PAD_CROSS)) && scale_game_frame_count(30) < sequence_s.frame &&
+                gFade_s == 0.0f) {
+                if (level_render_state.stage == SPACE_FLIGHT_LANDS &&
+                    sequence_s.frame <
+                        scale_game_frame_count(((s32 *)&resident_duration_base)[level_render_state.ship_model] - 30)) {
                     skip = 1;
                 }
-                if (resident_data_0013E130.state == 8 &&
-                    resident_data_0018CC20.time < resident_data_0018CC20.end - scale_game_frame_count(30)) {
+                if (level_render_state.stage == SPACE_FLIGHT_STARTS &&
+                    sequence_s.frame < sequence_s.length - scale_game_frame_count(30)) {
                     skip = 1;
                 }
             }
             if (skip) {
-                if (resident_data_001517D0.unk5A != 6 && resident_data_001517D0.unk5A != 7) {
-                    resident_data_001517D0.unk5A = 5;
+                if (cd_read_state_s.secondary.state != STREAM_STOPPING &&
+                    cd_read_state_s.secondary.state != STREAM_ENDED) {
+                    cd_read_state_s.secondary.state = STREAM_STOP;
                 }
-                if (resident_data_0013E130.state == 0) {
-                    resident_data_0018CC20.time = scale_game_frame_count(
-                        ((s32 *)&resident_duration_base)[resident_data_0013E130.content_variant]);
-                    resident_data_0018CC20.sequence_frame = resident_data_0018CC20.time / ticks_per_bank;
-                    parse_space_scene_chunk(resident_data_0018CC20.sequence_frame);
-                    resident_data_0018CC20.frame = resident_data_0018CC20.time % ticks_per_bank;
-                    if (resident_data_0013E130.skip) {
-                        resident_data_0013E130.skip = 0;
+                if (level_render_state.stage == SPACE_FLIGHT_LANDS) {
+                    sequence_s.frame =
+                        scale_game_frame_count(((s32 *)&resident_duration_base)[level_render_state.ship_model]);
+                    sequence_s.chunk = sequence_s.frame / chunk_frames;
+                    parse_space_scene_chunk(sequence_s.chunk);
+                    sequence_s.camera_frame = sequence_s.frame % chunk_frames;
+                    if (level_render_state.skip) {
+                        level_render_state.skip = 0;
                     } else {
                         FadeToBlack(4);
                     }
-                    resident_data_0015F53C = 1.0f;
+                    gFade_s = 1.0f;
                 } else {
-                    resident_data_0018CC20.time = resident_data_0018CC20.end;
+                    sequence_s.frame = sequence_s.length;
                 }
             }
-            if (resident_data_0018CC20.time >= resident_data_0018CC20.end) {
-                if (resident_data_001517D0.unk5A != 6 && resident_data_001517D0.unk5A != 7) {
-                    resident_data_001517D0.unk5A = 5;
+            if (sequence_s.frame >= sequence_s.length) {
+                if (cd_read_state_s.secondary.state != STREAM_STOPPING &&
+                    cd_read_state_s.secondary.state != STREAM_ENDED) {
+                    cd_read_state_s.secondary.state = STREAM_STOP;
                 }
                 select_level_vu_chain();
-                resident_data_0018CEB0[0] = 0.63f;
+                view_tan_half_fov_s[0] = SPACE_TAN_HALF_FOV;
                 UpdateViewContext();
-                /* Retail releases the attachment once per sequence object, even when that object is null. */
-                for (release_index = 0; release_index < resident_data_0018CC20.count; release_index++) {
-                    expired_object = resident_data_0018CC20.objects[release_index];
-                    if (expired_object != 0) {
-                        expired_object->model->count--;
-                        expired_object->model->frames[expired_object->model->count] = 0;
-                        resident_call_0020D678(expired_object);
+                /* BUG: gives the O2 Mask free once for each actor. */
+                for (old_index = 0; old_index < sequence_s.moby_count; old_index++) {
+                    old_moby = sequence_s.mobys[old_index];
+                    if (old_moby != 0) {
+                        old_moby->pclass->seq_count--;
+                        old_moby->pclass->seqs[old_moby->pclass->seq_count] = 0;
+                        DeleteMoby_s(old_moby);
                     }
-                    if (resident_data_0013E130.attachment != 0) {
-                        resident_call_0020D678(resident_data_0013E130.attachment);
-                    }
-                }
-                resident_data_0013E130.player->flags &= ~1;
-                for (object_cursor = resident_data_0016001C; object_cursor->state != 255; object_cursor++) {
-                    if (!(object_cursor->state & 0x80) &&
-                        (object_cursor->class_id == 74 || object_cursor->class_id == 203)) {
-                        object_cursor->flags &= ~0x80;
+                    if (level_render_state.mask != 0) {
+                        DeleteMoby_s(level_render_state.mask);
                     }
                 }
-                if (resident_data_0013E130.state == 0) {
+                level_render_state.ship->flags &= ~MOBY_HIDDEN;
+                for (other = moby_instance_end_s; other->state != MOBY_LIST_END; other++) {
+                    if (!(other->state & MOBY_GONE) &&
+                        (other->oclass == MOBY_CLASS_MINE_74 || other->oclass == MOBY_CLASS_DECOY)) {
+                        other->flags &= ~MOBY_HIDDEN_BY_SCENE;
+                    }
+                }
+                if (level_render_state.stage == SPACE_FLIGHT_LANDS) {
                     PauseAllSounds(MENU_OPEN);
-                    resident_data_001D5F70 = 14;
-                    resident_data_0015F6FC[0] = 1;
+                    menu_system_s = 14;
+                    space_load_in_progress_s[0] = 1;
                     return;
                 }
-                resident_data_0015F6E8 = 0;
+                g_game_mode_s = 0;
                 music_Unpause();
-                resident_data_0015F6FC[0] = 1;
-                resident_data_001414F5[0] = 0;
+                space_load_in_progress_s[0] = 1;
+                g_hero_field_20a5_s[0] = 0;
                 noop_callback_j();
-                if (resident_data_0013E130.unk2C != 0) {
+                if (level_render_state.keeps_hero_place != 0) {
                     noop_callback_d();
                     return;
                 }
-                noop_callback_k(&resident_data_0013E130.unk60, &resident_data_0013E130.unk70, 0, 1);
+                noop_callback_k(&level_render_state.hero_pos, &level_render_state.hero_rot, 0, 1);
                 return;
             }
-            bank_tick_limit = resident_data_0015EE80 ? 80 : 96;
-            if (resident_data_0018CC20.frame >= bank_tick_limit) {
-                parse_space_scene_chunk(++resident_data_0018CC20.sequence_frame);
+            frames_in_chunk = pal_mode_s ? 80 : SCENE_CHUNK_FRAMES;
+            if (sequence_s.camera_frame >= frames_in_chunk) {
+                parse_space_scene_chunk(++sequence_s.chunk);
             }
-            keyframe = &resident_data_0018CC20.frames[resident_data_0018CC20.frame];
-            keyframe_angles = keyframe->rotation;
-            keyframe_flags = keyframe->position.bytes[12];
-            resident_data_0018CEB0[0] = keyframe_angles[3];
+            key = &sequence_s.camera_path[sequence_s.camera_frame];
+            key_rot = key->rot;
+            cut = key->cut;
+            view_tan_half_fov_s[0] = key_rot[3];
             UpdateViewContext();
-            qcopy(&resident_data_00187040.position, &keyframe->position);
-            transform_vector_by_basis(&resident_data_00187040.position, &resident_data_00187040.position,
-                                      resident_data_0013E130.player->transform);
-            FastVecAdd(&resident_data_00187040.position, &resident_data_00187040.position,
-                       &resident_data_0013E130.player->position);
-            segment_angle = FastAddRots(keyframe_angles[2], resident_data_0013E130.player->rotation.components[2]);
-            resident_call_00125358(scratch_vectors);
-            resident_call_001254A0(scratch_vectors, scratch_vectors, keyframe->rotation[0]);
-            resident_call_00125548(scratch_vectors, scratch_vectors, keyframe_angles[1]);
-            resident_call_001253F8(scratch_vectors, scratch_vectors, segment_angle);
-            resident_data_00187040.forward.components[0] = -scratch_vectors[2].components[0];
-            resident_data_00187040.right.components[0] = -scratch_vectors[0].components[0];
-            resident_data_00187040.up.components[0] = scratch_vectors[1].components[0];
-            resident_data_00187040.forward.components[1] = -scratch_vectors[2].components[1];
-            resident_data_00187040.right.components[1] = -scratch_vectors[0].components[1];
-            resident_data_00187040.up.components[1] = scratch_vectors[1].components[1];
-            resident_data_00187040.forward.components[2] = -scratch_vectors[2].components[2];
-            resident_data_00187040.right.components[2] = -scratch_vectors[0].components[2];
-            resident_data_00187040.up.components[2] = scratch_vectors[1].components[2];
+            qcopy(&gCamera_s.pos, key->pos);
+            transform_vector_by_basis(&gCamera_s.pos, &gCamera_s.pos, &level_render_state.ship->rot_row0);
+            FastVecAdd(&gCamera_s.pos, &gCamera_s.pos, &level_render_state.ship->pos);
+            angle = FastAddRots(key_rot[2], level_render_state.ship->rot.z);
+            sceVu0UnitMatrix_s(vec);
+            sceVu0RotMatrixX_s(vec, vec, key->rot[0]);
+            sceVu0RotMatrixY_s(vec, vec, key_rot[1]);
+            sceVu0RotMatrixZ_s(vec, vec, angle);
+            gCamera_s.matrix[0].f[0] = -vec[2].f[0];
+            gCamera_s.matrix[1].f[0] = -vec[0].f[0];
+            gCamera_s.matrix[2].f[0] = vec[1].f[0];
+            gCamera_s.matrix[0].f[1] = -vec[2].f[1];
+            gCamera_s.matrix[1].f[1] = -vec[0].f[1];
+            gCamera_s.matrix[2].f[1] = vec[1].f[1];
+            gCamera_s.matrix[0].f[2] = -vec[2].f[2];
+            gCamera_s.matrix[1].f[2] = -vec[0].f[2];
+            gCamera_s.matrix[2].f[2] = vec[1].f[2];
             if (gCheats[CHEAT_MIRRORED_LEVELS] != 0) {
-                FastVecCross(&resident_data_00187040.right, &resident_data_00187040.up,
-                             &resident_data_00187040.forward);
+                FastVecCross(&gCamera_s.matrix[1], &gCamera_s.matrix[2], &gCamera_s.matrix[0]);
             }
-            for (object_index = 0; object_index < resident_data_0018CC20.count; object_index++) {
-                object = resident_data_0018CC20.objects[object_index];
-                current_frame = resident_data_0018CC20.frame >> 1;
-                object->current_frame = current_frame;
-                object->next_frame = current_frame + 1;
-                resident_call_0020D6D0(object);
-                object->blend = IntToFloat(resident_data_0018CC20.frame & 1) * 0.5f;
-                if (keyframe_flags != 0 && (resident_data_0018CC20.frame & 1)) {
-                    object->blend = 1.0f;
+            for (i = 0; i < sequence_s.moby_count; i++) {
+                moby = sequence_s.mobys[i];
+                frame = sequence_s.camera_frame >> 1;
+                moby->frame = frame;
+                moby->next_frame = frame + 1;
+                update_moby_animation_state_s(moby);
+                moby->anim_time = IntToFloat(sequence_s.camera_frame & 1) * 0.5f;
+                if (cut != 0 && (sequence_s.camera_frame & 1)) {
+                    moby->anim_time = 1.0f;
                 }
-                animation_positions = object->animation_positions;
-                FastVecScale(&scratch_vectors[0], animation_positions + object->current_frame * 16,
-                             1.0f - object->blend);
-                FastVecScale(&scratch_vectors[1], animation_positions + object->next_frame * 16, object->blend);
-                FastVecAdd(&object->position, &scratch_vectors[0], &scratch_vectors[1]);
-                transform_vector_by_basis(&object->position, &object->position,
-                                          resident_data_0013E130.player->transform);
-                FastVecAdd(&object->position, &object->position, &resident_data_0013E130.player->position);
-                object->rotation.components[2] = resident_data_0013E130.player->rotation.components[2];
-                object->cached_selector = 255;
-                resident_call_0020ED48(object);
-                if (object->class_id == 0) {
-                    if (resident_data_0013E130.state == 0) {
-                        if (g_current_level_index_r == LEVEL_ORXON && resident_data_0013D5C8[6] == 0) {
-                            object->unk7F = 0;
-                        } else if (resident_data_0018CC20.time <= scale_game_frame_count(62)) {
-                            object->unk7F = 24;
+                places = moby->pvars;
+                FastVecScale(&vec[0], places + moby->frame * 16, 1.0f - moby->anim_time);
+                FastVecScale(&vec[1], places + moby->next_frame * 16, moby->anim_time);
+                FastVecAdd(&moby->pos, &vec[0], &vec[1]);
+                transform_vector_by_basis(&moby->pos, &moby->pos, &level_render_state.ship->rot_row0);
+                FastVecAdd(&moby->pos, &moby->pos, &level_render_state.ship->pos);
+                moby->rot.z = level_render_state.ship->rot.z;
+                moby->unk71 = 255;
+                refresh_moby_spatial_bounds_s(moby);
+                if (moby->oclass == 0) {
+                    if (level_render_state.stage == SPACE_FLIGHT_LANDS) {
+                        if (g_current_level_index_r == LEVEL_ORXON && item_available_s[ITEM_O2_MASK] == 0) {
+                            moby->shadow_range = 0;
+                        } else if (sequence_s.frame <= scale_game_frame_count(62)) {
+                            moby->shadow_range = 24;
                         } else {
-                            object->unk7F = 0;
+                            moby->shadow_range = 0;
                         }
-                    } else if (scale_game_frame_count(360) < resident_data_0018CC20.time) {
-                        if (g_current_level_index_r == LEVEL_ORXON && resident_data_0013D5C8[6] == 0) {
-                            object->unk7F = 0;
+                    } else if (scale_game_frame_count(360) < sequence_s.frame) {
+                        if (g_current_level_index_r == LEVEL_ORXON && item_available_s[ITEM_O2_MASK] == 0) {
+                            moby->shadow_range = 0;
                         } else {
-                            object->unk7F = 24;
+                            moby->shadow_range = 24;
                         }
                     } else {
-                        object->unk7F = 0;
+                        moby->shadow_range = 0;
                     }
-                } else if (object->class_id == 10) {
-                    if (resident_data_0013E130.state == 0) {
-                        if (resident_data_0018CC20.time <= scale_game_frame_count(350)) {
-                            object->unk7F = 24;
+                } else if (moby->oclass == 10) {
+                    if (level_render_state.stage == SPACE_FLIGHT_LANDS) {
+                        if (sequence_s.frame <= scale_game_frame_count(350)) {
+                            moby->shadow_range = 24;
                         } else {
-                            object->unk7F = 0;
+                            moby->shadow_range = 0;
                         }
-                    } else if (resident_data_0018CC20.time <= scale_game_frame_count(524)) {
-                        object->unk7F = 0;
+                    } else if (sequence_s.frame <= scale_game_frame_count(524)) {
+                        moby->shadow_range = 0;
                     } else {
-                        object->unk7F = 24;
+                        moby->shadow_range = 24;
                     }
                 }
-                if (object->unk7F != 0) {
-                    resident_call_00214550(object);
+                if (moby->shadow_range != 0) {
+                    update_moby_shadow_range_s(moby);
                 }
-                if (object->class_id == 10) {
-                    noop_callback_f(object);
+                if (moby->oclass == 10) {
+                    noop_callback_f(moby);
                 }
-                if (object->class_id == 0) {
-                    resident_call_001E9790(object);
-                    if ((g_current_level_index_r == LEVEL_ORXON && resident_data_0013D5C8[6] != 0) ||
+                if (moby->oclass == 0) {
+                    noop_callback_e_s(moby);
+                    if ((g_current_level_index_r == LEVEL_ORXON && item_available_s[ITEM_O2_MASK] != 0) ||
                         g_current_level_index_r == LEVEL_GEMLIK) {
-                        if (resident_data_0013E130.attachment == 0) {
-                            resident_data_0013E130.attachment = resident_call_0020D348(1289);
-                            resident_data_0013E130.attachment->selected_index = 64;
-                            resident_data_0013E130.attachment->flags |= 0x806;
-                            resident_data_0013E130.attachment->lifetime_stamp = object->lifetime_stamp;
-                            if (resident_data_0013E130.attachment->model->unk6 != 0) {
-                                resident_data_0013E130.attachment->unk73 = 24;
+                        if (level_render_state.mask == 0) {
+                            level_render_state.mask = CreateMoby_s(MOBY_CLASS_O2_MASK);
+                            level_render_state.mask->draw_dist = 64;
+                            level_render_state.mask->flags |= 0x800 | MOBY_NO_UPDATE | MOBY_NO_BOUNDS;
+                            level_render_state.mask->spawn_frame = moby->spawn_frame;
+                            if (level_render_state.mask->pclass->unk06 != 0) {
+                                level_render_state.mask->unk73 = 24;
                             }
                         }
-                        noop_callback_m(object, resident_data_0013E130.attachment);
+                        noop_callback_m(moby, level_render_state.mask);
                     }
                 }
-                if ((u16)object->class_id - 0x213U < 3) {
-                    enqueue_callback_list_4(resident_call_00233AB8, object);
-                    resident_call_001F49B0(resident_call_0022F258, object);
-                    if (resident_data_0013E130.state == 0) {
-                        if (resident_data_0018CC20.time < scale_game_frame_count(360)) {
-                            s32 color_intensity =
-                                (s32)(FastCos(IntToFloat((resident_data_0018CC20.time & 0x3F) - 32) * 0.09817477f) *
-                                      80.0f) +
-                                120;
-                            if (object->class_id == 533) {
-                                object->color =
-                                    (color_intensity >> 1) | (color_intensity << 8) | (color_intensity << 16);
+                if ((u16)moby->oclass - 531U < 3 /* the three ships */) {
+                    enqueue_callback_list_4(render_environment_mapped_object_s, moby);
+                    AddDrawCallback_s(draw_light_flare_s, moby);
+                    if (level_render_state.stage == SPACE_FLIGHT_LANDS) {
+                        if (sequence_s.frame < scale_game_frame_count(360)) {
+                            s32 light = BLINK(sequence_s.frame);
+                            if (moby->oclass == MOBY_CLASS_PURPLE_SHIP_533) {
+                                moby->glow_color = (light >> 1) | (light << 8) | (light << 16);
                             } else {
-                                object->color = color_intensity | (color_intensity << 8) | (color_intensity << 16);
+                                moby->glow_color = GREY(light);
                             }
-                        } else if (resident_data_0018CC20.time < scale_game_frame_count(504)) {
-                            s32 color_intensity =
-                                (s32)(((f32)resident_data_0018CC20.time - multiply_global_scale(360.0f)) *
-                                      (resident_data_0015EE60 * 1.25f));
-                            if (color_intensity >= 256) {
-                                color_intensity = 255;
+                        } else if (sequence_s.frame < scale_game_frame_count(504)) {
+                            s32 light = (s32)(((f32)sequence_s.frame - multiply_global_scale(360.0f)) *
+                                              (frame_scale_s * 1.25f));
+                            if (light >= 256) {
+                                light = 255;
                             }
-                            if (object->class_id == 533) {
-                                object->color = (color_intensity << 8) | (color_intensity << 16);
+                            if (moby->oclass == MOBY_CLASS_PURPLE_SHIP_533) {
+                                moby->glow_color = (light << 8) | (light << 16);
                             } else {
-                                object->color = color_intensity | (color_intensity << 8) | (color_intensity << 16);
+                                moby->glow_color = GREY(light);
                             }
-                            if (scale_game_frame_count(420) < resident_data_0018CC20.time) {
-                                resident_data_0013E130.player->unkBC =
-                                    (s32)(((f32)resident_data_0018CC20.time - multiply_global_scale(420.0f)) *
-                                          (resident_data_0015EE60 * 1.2f));
-                                resident_data_0013E130.player->unkB2 = 0;
-                                resident_call_001F49B0(resident_effect_entry + 8, resident_data_0013E130.player);
+                            if (scale_game_frame_count(420) < sequence_s.frame) {
+                                level_render_state.ship->command =
+                                    (s32)(((f32)sequence_s.frame - multiply_global_scale(420.0f)) *
+                                          (frame_scale_s * 1.2f));
+                                level_render_state.ship->save_id = 0;
+                                AddDrawCallback_s(DRAW_FLAMES, level_render_state.ship);
                             }
-                            if (scale_game_frame_count(464) < resident_data_0018CC20.time) {
-                                resident_data_0015F540 += 0.025f;
-                                if (resident_data_0015F540 > 1.0f) {
-                                    resident_data_0015F540 = 1.0f;
+                            if (scale_game_frame_count(464) < sequence_s.frame) {
+                                white_fade_level_s += 0.025f;
+                                if (white_fade_level_s > 1.0f) {
+                                    white_fade_level_s = 1.0f;
                                 }
                             }
                         } else {
-                            object->color = 0xA0A0A0;
-                            resident_data_0015F540 -= 0.025f;
-                            if (resident_data_0015F540 < 0.0f) {
-                                resident_data_0015F540 = 0.0f;
+                            moby->glow_color = 0xA0A0A0;
+                            white_fade_level_s -= 0.025f;
+                            if (white_fade_level_s < 0.0f) {
+                                white_fade_level_s = 0.0f;
                             }
                         }
-                    } else if (resident_data_0018CC20.time < scale_game_frame_count(240)) {
-                        s32 color_intensity;
-                        if (resident_data_0018CC20.time < scale_game_frame_count(200)) {
-                            resident_call_002308C8(object, resident_data_0015EE6C * -4.0f);
-                            resident_call_002308C8(object, resident_data_0015EE6C * -3.0f);
+                    } else if (sequence_s.frame < scale_game_frame_count(240)) {
+                        s32 light;
+                        if (sequence_s.frame < scale_game_frame_count(200)) {
+                            emit_six_spark_effects_s(moby, g_frame_time_s * -4.0f);
+                            emit_six_spark_effects_s(moby, g_frame_time_s * -3.0f);
                         }
-                        color_intensity =
-                            (s32)(FastCos(IntToFloat((resident_data_0018CC20.time & 0x3F) - 32) * 0.09817477f) *
-                                  80.0f) +
-                            120;
-                        if (object->class_id == 533) {
-                            object->color = (color_intensity >> 1) | (color_intensity << 8) | (color_intensity << 16);
+                        light = BLINK(sequence_s.frame);
+                        if (moby->oclass == MOBY_CLASS_PURPLE_SHIP_533) {
+                            moby->glow_color = (light >> 1) | (light << 8) | (light << 16);
                         } else {
-                            object->color = color_intensity | (color_intensity << 8) | (color_intensity << 16);
+                            moby->glow_color = GREY(light);
                         }
-                        object->unkBC = 50;
-                        object->unkB2 = 10;
-                        resident_call_001F49B0(resident_effect_entry + 8, object);
-                    } else if (resident_data_0018CC20.time <= scale_game_frame_count(360)) {
-                        s32 color_intensity;
-                        if (resident_data_0018CC20.time < scale_game_frame_count(300)) {
-                            resident_data_0013E130.player->unkBC =
-                                (s32)((multiply_global_scale(300.0f) - (f32)resident_data_0018CC20.time) *
-                                      (resident_data_0015EE60 * 1.5f));
-                            resident_data_0013E130.player->unkB2 = 0;
-                            resident_call_001F49B0(resident_effect_entry + 8, resident_data_0013E130.player);
+                        moby->command = 50;
+                        moby->save_id = 10;
+                        AddDrawCallback_s(DRAW_FLAMES, moby);
+                    } else if (sequence_s.frame <= scale_game_frame_count(360)) {
+                        s32 light;
+                        if (sequence_s.frame < scale_game_frame_count(300)) {
+                            level_render_state.ship->command =
+                                (s32)((multiply_global_scale(300.0f) - (f32)sequence_s.frame) * (frame_scale_s * 1.5f));
+                            level_render_state.ship->save_id = 0;
+                            AddDrawCallback_s(DRAW_FLAMES, level_render_state.ship);
                         }
-                        color_intensity = (s32)((multiply_global_scale(360.0f) - (f32)resident_data_0018CC20.time) *
-                                                (resident_data_0015EE60 * 1.25f));
-                        if (object->class_id == 533) {
-                            object->color = (color_intensity << 8) | (color_intensity << 16);
+                        light =
+                            (s32)((multiply_global_scale(360.0f) - (f32)sequence_s.frame) * (frame_scale_s * 1.25f));
+                        if (moby->oclass == MOBY_CLASS_PURPLE_SHIP_533) {
+                            moby->glow_color = (light << 8) | (light << 16);
                         } else {
-                            object->color = color_intensity | (color_intensity << 8) | (color_intensity << 16);
+                            moby->glow_color = GREY(light);
                         }
                     } else {
-                        s32 color_intensity =
-                            (s32)(FastCos(IntToFloat((resident_data_0018CC20.time & 0x3F) - 32) * 0.09817477f) *
-                                  80.0f) +
-                            120;
-                        if (object->class_id == 533) {
-                            object->color = (color_intensity >> 1) | (color_intensity << 8) | (color_intensity << 16);
+                        s32 light = BLINK(sequence_s.frame);
+                        if (moby->oclass == MOBY_CLASS_PURPLE_SHIP_533) {
+                            moby->glow_color = (light >> 1) | (light << 8) | (light << 16);
                         } else {
-                            object->color = color_intensity | (color_intensity << 8) | (color_intensity << 16);
+                            moby->glow_color = GREY(light);
                         }
                     }
                 }
@@ -324,227 +308,204 @@ void update_resident_gameplay_state(void) {
             noop_callback_h();
             break;
 
-        case 3:
+        case SPACE_FLIGHT_LEAVES:
             noop_callback_i();
             update_visible_resident_objects();
             enqueue_voice_request();
             noop_callback_g();
             UpdateParts();
-            if (resident_data_0013E130.timer == 0) {
+            if (level_render_state.timer == 0) {
                 music_Pause(0);
                 update_audio_stream_until_idle(0);
-                resident_data_001517D0.unk1C = resident_data_0013E130.content_variant + 0x9C4F;
+                cd_read_state_s.queued_secondary_track = level_render_state.ship_model + 40015;
                 FadeToBlack(scale_game_frame_count(12));
-                while ((s16)resident_data_001517D0.unk5A != 3) {
+                while ((s16)cd_read_state_s.secondary.state != STREAM_READY) {
                     sound_update();
                     sce_gs_sync_v(0);
                 }
-                resident_call_00216960();
-                resident_data_0013E130.player->selected_a = 1;
-                resident_data_0013E130.player->selected_b = 2;
-                resident_data_0013E130.player->blend = 0.0f;
-                resident_call_0020D6D0(resident_data_0013E130.player);
-                resident_data_0013E130.player->opacity = 255;
-                resident_data_0013E130.player->unk94 = 0;
-                if (resident_data_0013E130.path >= 0) {
-                    resident_data_0013E130.companion_a = resident_call_0020D348(0);
-                    resident_data_0013E130.companion_a->selected_index = 511;
-                    resident_data_0013E130.companion_a->opacity = 255;
-                    resident_data_0013E130.companion_a->unk94 = 0;
-                    resident_data_0013E130.companion_a->flags |= 6;
-                    resident_data_0013E130.companion_a->lifetime_stamp =
-                        resident_data_0013F450.reference_object->lifetime_stamp;
-                    resident_data_0013E130.companion_b = resident_call_0020D348(10);
-                    resident_data_0013E130.companion_b->selected_index = 511;
-                    resident_data_0013E130.companion_b->opacity = 255;
-                    resident_data_0013E130.companion_b->unk94 = 0;
-                    resident_data_0013E130.companion_b->flags |= 6;
-                    resident_data_0013E130.companion_b->lifetime_stamp =
-                        resident_data_0013F450.reference_object->lifetime_stamp;
+                continue_audio_stream_if_ready_s();
+                level_render_state.ship->seq = 1;
+                level_render_state.ship->next_seq = 2;
+                level_render_state.ship->anim_time = 0.0f;
+                update_moby_animation_state_s(level_render_state.ship);
+                level_render_state.ship->unk72 = 255;
+                level_render_state.ship->collision = 0;
+                if (level_render_state.path >= 0) {
+                    level_render_state.ratchet = CreateMoby_s(0);
+                    level_render_state.ratchet->draw_dist = 511;
+                    level_render_state.ratchet->unk72 = 255;
+                    level_render_state.ratchet->collision = 0;
+                    level_render_state.ratchet->flags |= MOBY_NO_UPDATE | MOBY_NO_BOUNDS;
+                    level_render_state.ratchet->spawn_frame = g_hero_s.moby->spawn_frame;
+                    level_render_state.clank = CreateMoby_s(10);
+                    level_render_state.clank->draw_dist = 511;
+                    level_render_state.clank->unk72 = 255;
+                    level_render_state.clank->collision = 0;
+                    level_render_state.clank->flags |= MOBY_NO_UPDATE | MOBY_NO_BOUNDS;
+                    level_render_state.clank->spawn_frame = g_hero_s.moby->spawn_frame;
                 }
-                noop_callback_a(&resident_data_00187040.position, &resident_data_00187040.unk150, 1, 0, 0);
-                resident_data_0013E130.blend = 0.0f;
-                resident_data_0013E130.interpolation_velocity = 0.0f;
-                if (resident_data_0013E130.path >= 0) {
-                    path = resident_data_001CC730[resident_data_0013E130.path];
-                    maximum_turn = resident_data_0013E130.blend;
-                    path->p[0].components[3] = maximum_turn;
-                    for (path_point_index = 1; path_point_index < path->point_count - 1; path_point_index++) {
-                        segment_angle = fast_arc_tan(
-                            path->p[path_point_index].components[0] - path->p[path_point_index - 1].components[0],
-                            path->p[path_point_index].components[1] - path->p[path_point_index - 1].components[1]);
-                        path->p[path_point_index].components[3] = FastSubRots(
-                            fast_arc_tan(
-                                path->p[path_point_index + 1].components[0] - path->p[path_point_index].components[0],
-                                path->p[path_point_index + 1].components[1] - path->p[path_point_index].components[1]),
-                            segment_angle);
-                        if (maximum_turn < absolute_float(path->p[path_point_index].components[3])) {
-                            maximum_turn = absolute_float(path->p[path_point_index].components[3]);
+                noop_callback_a(&gCamera_s.pos, &gCamera_s.rot, 1, 0, 0);
+                level_render_state.camera_blend = 0.0f;
+                level_render_state.camera_blend_velocity = 0.0f;
+                if (level_render_state.path >= 0) {
+                    path = space_flight_paths_s[level_render_state.path];
+                    maximum_turn = level_render_state.camera_blend;
+                    path->points[0].w = maximum_turn;
+                    for (n = 1; n < path->count - 1; n++) {
+                        angle = fast_arc_tan(path->points[n].x - path->points[n - 1].x,
+                                             path->points[n].y - path->points[n - 1].y);
+                        path->points[n].w = FastSubRots(fast_arc_tan(path->points[n + 1].x - path->points[n].x,
+                                                                     path->points[n + 1].y - path->points[n].y),
+                                                        angle);
+                        if (maximum_turn < absolute_float(path->points[n].w)) {
+                            maximum_turn = absolute_float(path->points[n].w);
                         }
                     }
-                    segment_angle = fast_arc_tan(
-                        path->p[path->point_count - 1].components[0] - path->p[path->point_count - 2].components[0],
-                        path->p[path->point_count - 1].components[1] - path->p[path->point_count - 2].components[1]);
-                    path->p[path->point_count - 1].components[3] = FastSubRots(
-                        fast_arc_tan(path->p[0].components[0] - path->p[path->point_count - 1].components[0],
-                                     path->p[0].components[1] - path->p[path->point_count - 1].components[1]),
-                        segment_angle);
+                    angle = fast_arc_tan(path->points[path->count - 1].x - path->points[path->count - 2].x,
+                                         path->points[path->count - 1].y - path->points[path->count - 2].y);
+                    path->points[path->count - 1].w =
+                        FastSubRots(fast_arc_tan(path->points[0].x - path->points[path->count - 1].x,
+                                                 path->points[0].y - path->points[path->count - 1].y),
+                                    angle);
                     turn_scale = DEG(20) / maximum_turn;
-                    for (point_index = 0; point_index < path->point_count; point_index++) {
-                        path->p[point_index].components[3] *= turn_scale;
+                    for (m = 0; m < path->count; m++) {
+                        path->points[m].w *= turn_scale;
                     }
-                    resident_data_0013E130.path_segment_length = fast_vec_dist(&path->p[0], &path->p[1]);
-                    resident_data_0013E130.path_progress = 0.0f;
-                    resident_data_0013E130.speed = 0.0f;
-                    resident_data_0013E130.trail = 0;
-                    resident_data_0013E130.history_count = 0;
-                    player = resident_data_0013E130.player;
-                    qcopy(&resident_data_0013E130.startPos, &player->position);
-                    qcopy(&resident_data_0013E130.pathPos, &path->p[0]);
-                    qcopy(&resident_data_0013E130.startRot, &player->rotation);
-                    resident_data_0013E130.rotY =
-                        fast_arc_tan(resident_call_001F9D48(&path->p[1], &path->p[0], &resident_data_0013E130.startPos),
-                                     path->p[0].components[2] - path->p[1].components[2]);
-                    resident_data_0013E130.rotZ = fast_arc_tan(path->p[1].components[0] - path->p[0].components[0],
-                                                               path->p[1].components[1] - path->p[0].components[1]);
+                    level_render_state.first_leg = fast_vec_dist(&path->points[0], &path->points[1]);
+                    level_render_state.path_progress = 0.0f;
+                    level_render_state.speed = 0.0f;
+                    level_render_state.trail_newest = 0;
+                    level_render_state.trail_count = 0;
+                    ship = level_render_state.ship;
+                    qcopy(&level_render_state.start_pos, &ship->pos);
+                    qcopy(&level_render_state.path_pos, &path->points[0]);
+                    qcopy(&level_render_state.start_rot, &ship->rot);
+                    level_render_state.path_rot.y = fast_arc_tan(
+                        vec_distance_xy_s(&path->points[1], &path->points[0], &level_render_state.start_pos),
+                        path->points[0].z - path->points[1].z);
+                    level_render_state.path_rot.z =
+                        fast_arc_tan(path->points[1].x - path->points[0].x, path->points[1].y - path->points[0].y);
                 }
             }
-            if (resident_data_0013E130.source_camera_index >= 0 &&
-                resident_data_0013E130.destination_camera_index >= 0) {
-                camera_blend_step = resident_data_0015EE70 * 0.666f;
-                resident_call_00214D88(&resident_data_0013E130.blend, &resident_data_0013E130.interpolation_velocity,
-                                       1.0f, camera_blend_step, camera_blend_step, resident_data_0015EE6C * 0.5f);
-                lerp_vector(&scratch_vectors[0],
-                            &resident_data_00160134[resident_data_0013E130.source_camera_index].position,
-                            &resident_data_00160134[resident_data_0013E130.destination_camera_index].position,
-                            resident_data_0013E130.blend);
-                clear_u64_value(&scratch_vectors[1]);
-                scratch_vectors[1].components[1] =
-                    FastSubRots(resident_data_00160134[resident_data_0013E130.destination_camera_index].rotY,
-                                resident_data_00160134[resident_data_0013E130.source_camera_index].rotY) *
-                    resident_data_0013E130.blend;
-                scratch_vectors[1].components[1] =
-                    FastAddRots(resident_data_00160134[resident_data_0013E130.source_camera_index].rotY,
-                                scratch_vectors[1].components[1]);
-                scratch_vectors[1].components[2] =
-                    FastSubRots(resident_data_00160134[resident_data_0013E130.destination_camera_index].rotZ,
-                                resident_data_00160134[resident_data_0013E130.source_camera_index].rotZ) *
-                    resident_data_0013E130.blend;
-                scratch_vectors[1].components[2] =
-                    FastAddRots(resident_data_00160134[resident_data_0013E130.source_camera_index].rotZ,
-                                scratch_vectors[1].components[2]);
-                noop_callback_b(&scratch_vectors[0]);
-                noop_callback_c(&scratch_vectors[1]);
+            if (level_render_state.camera_from >= 0 && level_render_state.camera_to >= 0) {
+                accel = g_frame_time_sq_s * 0.666f;
+                ApproachWithVelocity_s(&level_render_state.camera_blend, &level_render_state.camera_blend_velocity,
+                                       1.0f, accel, accel, g_frame_time_s * 0.5f);
+                lerp_vector(&vec[0], &resident_cuboids_s[level_render_state.camera_from].pos,
+                            &resident_cuboids_s[level_render_state.camera_to].pos, level_render_state.camera_blend);
+                clear_u64_value(&vec[1]);
+                vec[1].f[1] = FastSubRots(resident_cuboids_s[level_render_state.camera_to].rot.f[1],
+                                          resident_cuboids_s[level_render_state.camera_from].rot.f[1]) *
+                              level_render_state.camera_blend;
+                vec[1].f[1] = FastAddRots(resident_cuboids_s[level_render_state.camera_from].rot.f[1], vec[1].f[1]);
+                vec[1].f[2] = FastSubRots(resident_cuboids_s[level_render_state.camera_to].rot.f[2],
+                                          resident_cuboids_s[level_render_state.camera_from].rot.f[2]) *
+                              level_render_state.camera_blend;
+                vec[1].f[2] = FastAddRots(resident_cuboids_s[level_render_state.camera_from].rot.f[2], vec[1].f[2]);
+                noop_callback_b(&vec[0]);
+                noop_callback_c(&vec[1]);
             }
-            if (resident_data_0013E130.path >= 0) {
-                if (resident_data_0013E130.timer < scale_game_frame_count(150)) {
-                    blend = (1.0f - FastCos(IntToFloat(resident_data_0013E130.timer) *
+            if (level_render_state.path >= 0) {
+                if (level_render_state.timer < scale_game_frame_count(150)) {
+                    blend = (1.0f - FastCos(IntToFloat(level_render_state.timer) *
                                             (DEG(180) / IntToFloat(scale_game_frame_count(120))))) *
                             0.5f;
-                    if (resident_data_0013E130.timer >= scale_game_frame_count(120)) {
+                    if (level_render_state.timer >= scale_game_frame_count(120)) {
                         blend = 1.0f;
                     }
-                    resident_data_0013E130.player->blend = blend;
-                    lerp_vector(&resident_data_0013E130.player->position, &resident_data_0013E130.startPos,
-                                &resident_data_0013E130.pathPos, blend);
-                    resident_data_0013E130.player->rotation.components[0] = 0.0f;
-                    resident_data_0013E130.player->rotation.components[1] = FastAddRots(
-                        resident_data_0013E130.startRot.components[1],
-                        FastSubRots(resident_data_0013E130.rotY, resident_data_0013E130.startRot.components[1]) *
-                            blend);
-                    resident_data_0013E130.player->rotation.components[2] = FastAddRots(
-                        resident_data_0013E130.startRot.components[2],
-                        FastSubRots(resident_data_0013E130.rotZ, resident_data_0013E130.startRot.components[2]) *
-                            blend);
-                    if (resident_data_0015F53C > 0.0f) {
-                        resident_data_0015F53C -= 0.125f;
-                        if (resident_data_0015F53C < 0.0f) {
-                            resident_data_0015F53C = 0.0f;
+                    level_render_state.ship->anim_time = blend;
+                    lerp_vector(&level_render_state.ship->pos, &level_render_state.start_pos,
+                                &level_render_state.path_pos, blend);
+                    level_render_state.ship->rot.x = 0.0f;
+                    level_render_state.ship->rot.y = FastAddRots(
+                        level_render_state.start_rot.f[1],
+                        FastSubRots(level_render_state.path_rot.y, level_render_state.start_rot.f[1]) * blend);
+                    level_render_state.ship->rot.z = FastAddRots(
+                        level_render_state.start_rot.f[2],
+                        FastSubRots(level_render_state.path_rot.z, level_render_state.start_rot.f[2]) * blend);
+                    if (gFade_s > 0.0f) {
+                        gFade_s -= 0.125f;
+                        if (gFade_s < 0.0f) {
+                            gFade_s = 0.0f;
                         }
                     }
                     if (blend < 1.0f) {
-                        resident_call_002308C8(resident_data_0013E130.player, resident_data_0015EE6C * -3.75f);
+                        emit_six_spark_effects_s(level_render_state.ship, g_frame_time_s * -3.75f);
                     }
                 } else {
-                    ScriptedPath *active_path;
-                    resident_data_0013E130.speed += 0.8f;
-                    active_path = resident_data_001CC730[resident_data_0013E130.path];
-                    if (resident_data_0013E130.speed > 100.0f) {
-                        resident_data_0013E130.speed = 100.0f;
+                    LevelPath *active_path;
+                    level_render_state.speed += 0.8f;
+                    active_path = space_flight_paths_s[level_render_state.path];
+                    if (level_render_state.speed > 100.0f) {
+                        level_render_state.speed = 100.0f;
                     }
-                    if ((resident_data_0013CBE4[0] & 0x50) && resident_data_0015F53C < 0.0625f) {
-                        resident_data_0015F53C = 0.0625f;
+                    if ((pad0_pressed_s[0] & (PAD_TRIANGLE | PAD_CROSS)) && gFade_s < 0.0625f) {
+                        gFade_s = 0.0625f;
                     }
-                    if ((f32)(active_path->point_count - 6) < resident_data_0013E130.path_progress &&
-                        resident_data_0015F53C < 0.0625f) {
-                        resident_data_0015F53C = 0.0625f;
+                    if ((f32)(active_path->count - 6) < level_render_state.path_progress && gFade_s < 0.0625f) {
+                        gFade_s = 0.0625f;
                     }
-                    if (resident_data_0013E130.content_variant < 2) {
-                        resident_data_0013E130.player->unkBC = 50;
-                        resident_data_0013E130.player->unkB2 = 10;
-                        resident_call_001F49B0(resident_effect_entry + 8, resident_data_0013E130.player);
+                    if (level_render_state.ship_model < 2) {
+                        level_render_state.ship->command = 50;
+                        level_render_state.ship->save_id = 10;
+                        AddDrawCallback_s(DRAW_FLAMES, level_render_state.ship);
                     }
-                    resident_data_0013E130.path_progress += resident_data_0013E130.speed * resident_data_0015EE6C /
-                                                            resident_data_0013E130.path_segment_length;
-                    if ((f32)(active_path->point_count - 1) < resident_data_0013E130.path_progress ||
-                        resident_data_0015F53C >= 1.0f) {
-                        *(s32 *)&resident_data_0015F690 = 1;
-                        resident_data_0015F6FC[0] = 1;
+                    level_render_state.path_progress +=
+                        level_render_state.speed * g_frame_time_s / level_render_state.first_leg;
+                    if ((f32)(active_path->count - 1) < level_render_state.path_progress || gFade_s >= 1.0f) {
+                        *(s32 *)&space_load_pending_s = 1;
+                        space_load_in_progress_s[0] = 1;
                     } else {
-                        resident_call_00215CA8(active_path, 1, &resident_data_0013E130.player->position,
-                                               &resident_data_0013E130.player->rotation, 0,
-                                               resident_data_0013E130.path_progress);
-                        resident_data_0013E130.player->rotation.components[0] =
-                            resident_data_0013E130.player->rotation.components[3];
-                        resident_data_0013E130.trail = (resident_data_0013E130.trail + 1) & 0x1F;
-                        if (resident_data_0013E130.history_count < 32) {
-                            resident_data_0013E130.history_count++;
+                        sample_path_s(active_path, 1, &level_render_state.ship->pos, &level_render_state.ship->rot, 0,
+                                      level_render_state.path_progress);
+                        level_render_state.ship->rot.x = level_render_state.ship->rot.w;
+                        level_render_state.trail_newest =
+                            (level_render_state.trail_newest + 1) & (SPACE_TRAIL_POINTS - 1);
+                        if (level_render_state.trail_count < SPACE_TRAIL_POINTS) {
+                            level_render_state.trail_count++;
                         }
-                        transform_vector_by_basis(&resident_data_0013E130.trailA[resident_data_0013E130.trail],
-                                                  &resident_data_001D9D40[resident_data_0013E130.content_variant].a,
-                                                  resident_data_0013E130.player->transform);
-                        FastVecAdd(&resident_data_0013E130.trailA[resident_data_0013E130.trail],
-                                   &resident_data_0013E130.trailA[resident_data_0013E130.trail],
-                                   &resident_data_0013E130.player->position);
-                        resident_data_0013E130.trailA[resident_data_0013E130.trail].components[3] = 1.0f;
-                        transform_vector_by_basis(&resident_data_0013E130.trailB[resident_data_0013E130.trail],
-                                                  &resident_data_001D9D40[resident_data_0013E130.content_variant].b,
-                                                  resident_data_0013E130.player->transform);
-                        FastVecAdd(&resident_data_0013E130.trailB[resident_data_0013E130.trail],
-                                   &resident_data_0013E130.trailB[resident_data_0013E130.trail],
-                                   &resident_data_0013E130.player->position);
-                        resident_data_0013E130.trailB[resident_data_0013E130.trail].components[3] = 1.0f;
-                        resident_call_001F49B0(resident_call_0022F738, resident_data_0013E130.player);
-                        if (resident_data_0015F53C > 0.0f) {
-                            resident_data_0015F53C += 0.0625f;
-                            if (resident_data_0015F53C > 1.0f) {
-                                resident_data_0015F53C = 1.0f;
+                        transform_vector_by_basis(&level_render_state.trail[0][level_render_state.trail_newest],
+                                                  &engine_places_s[level_render_state.ship_model][0],
+                                                  &level_render_state.ship->rot_row0);
+                        FastVecAdd(&level_render_state.trail[0][level_render_state.trail_newest],
+                                   &level_render_state.trail[0][level_render_state.trail_newest],
+                                   &level_render_state.ship->pos);
+                        level_render_state.trail[0][level_render_state.trail_newest].f[3] = 1.0f;
+                        transform_vector_by_basis(&level_render_state.trail[1][level_render_state.trail_newest],
+                                                  &engine_places_s[level_render_state.ship_model][1],
+                                                  &level_render_state.ship->rot_row0);
+                        FastVecAdd(&level_render_state.trail[1][level_render_state.trail_newest],
+                                   &level_render_state.trail[1][level_render_state.trail_newest],
+                                   &level_render_state.ship->pos);
+                        level_render_state.trail[1][level_render_state.trail_newest].f[3] = 1.0f;
+                        AddDrawCallback_s(draw_trails_s, level_render_state.ship);
+                        if (gFade_s > 0.0f) {
+                            gFade_s += 0.0625f;
+                            if (gFade_s > 1.0f) {
+                                gFade_s = 1.0f;
                             }
                         }
                     }
                 }
                 {
-                    ResidentRenderObject *p = resident_data_0013E130.player;
-                    ResidentRenderObject *scratch_vectors = resident_data_0013E130.companion_a;
-                    qcopy(&scratch_vectors->rotation, &p->rotation);
-                    transform_vector_by_basis(&scratch_vectors->position,
-                                              &resident_data_001DA010[resident_data_0013E130.content_variant],
-                                              p->transform);
+                    Moby *p = level_render_state.ship;
+                    Moby *vec = level_render_state.ratchet;
+                    qcopy(&vec->rot, &p->rot);
+                    transform_vector_by_basis(&vec->pos, &ratchet_places_s[level_render_state.ship_model],
+                                              &p->rot_row0);
                 }
-                FastVecAdd(&resident_data_0013E130.companion_a->position, &resident_data_0013E130.companion_a->position,
-                           &resident_data_0013E130.player->position);
-                resident_call_0020ED48(resident_data_0013E130.companion_a);
+                FastVecAdd(&level_render_state.ratchet->pos, &level_render_state.ratchet->pos,
+                           &level_render_state.ship->pos);
+                refresh_moby_spatial_bounds_s(level_render_state.ratchet);
                 {
-                    ResidentRenderObject *scratch_vectors = resident_data_0013E130.companion_b;
-                    ResidentRenderObject *p = resident_data_0013E130.player;
-                    qcopy(&scratch_vectors->rotation, &p->rotation);
-                    transform_vector_by_basis(&scratch_vectors->position,
-                                              &resident_data_001DA040[resident_data_0013E130.content_variant],
-                                              p->transform);
+                    Moby *vec = level_render_state.clank;
+                    Moby *p = level_render_state.ship;
+                    qcopy(&vec->rot, &p->rot);
+                    transform_vector_by_basis(&vec->pos, &clank_places_s[level_render_state.ship_model], &p->rot_row0);
                 }
-                FastVecAdd(&resident_data_0013E130.companion_b->position, &resident_data_0013E130.companion_b->position,
-                           &resident_data_0013E130.player->position);
-                resident_call_0020ED48(resident_data_0013E130.companion_b);
+                FastVecAdd(&level_render_state.clank->pos, &level_render_state.clank->pos,
+                           &level_render_state.ship->pos);
+                refresh_moby_spatial_bounds_s(level_render_state.clank);
             }
             update_camera();
             sound_update();
@@ -553,8 +514,8 @@ void update_resident_gameplay_state(void) {
             noop_callback_h();
             break;
 
-        case 4:
-            resident_call_0022FDC0();
+        case SPACE_FLIGHT_IN_SPACE:
+            update_level_gameplay_frame_s();
             break;
         case 1:
         case 2:

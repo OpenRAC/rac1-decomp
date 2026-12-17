@@ -1,24 +1,26 @@
 extern char music_track_table_by_language[];
-/* The PAL v1.00 version. The shared one, in src/game/audio/music.c, says what it does. */
-void music_start_track_30000(int arg0, int arg1, int arg2) {
-    int *p = (int *)(music_track_table_by_language + (arg0 * 4 + g_game_language * 600));
-    char *s;
+/* The PAL v1.00 version. The shared one, in src/game/audio/music.c, says what it does. Its help voices come from
+   music_track_table_by_language. */
+void music_start_track_30000(int track, int flags, int volume) {
+    int *stream = (int *)(music_track_table_by_language + (track * 4 + g_game_language * 600));
+    struct MusicStreamState *music;
 
-    if (*p == 0) {
+    if (*stream == 0) {
         return;
     }
-    s = (char *)cd_read_state;
-    if (*(int *)(s + 0x50) != 0) {
+    music = &cd_read_state;
+    if (music->secondary.handle != 0) {
         return;
     }
-    *(unsigned int *)(s + 0x50) = 0xFFFFFFFF;
-    *(short *)(s + 0x5A) = 1;
-    *(short *)(s + 0x54) = arg0;
-    *(short *)(s + 0x58) = arg1;
-    *(int *)(s + 0x64) = 10;
-    *(int *)(s + 0x68) = 0xBB80;
-    *(short *)(s + 0x56) = arg2;
-    *(short *)(s + 0x60) = 0;
-    snd_PlayVAGStreamByLocEx_CB(*p, 0, 0, 0, *(unsigned char *)&gHelpDeskVoice_w ? arg2 : 0, 0, 2, 0, 33,
-                                music_secondary_start_callback, (long)(unsigned int)music_player_dialogue);
+    music->secondary.handle = STREAM_PENDING;
+    music->secondary.state = STREAM_STARTING;
+    music->secondary.track = track;
+    music->secondary.flags = flags;
+    music->secondary.poll_interval = STREAM_POLL_FRAMES;
+    music->secondary.remaining_time = STREAM_TIME_UNKNOWN;
+    music->secondary.volume = volume;
+    music->secondary.crossfade_enabled = 0;
+    snd_PlayVAGStreamByLocEx_CB(*stream, 0, 0, 0, *(u8 *)&voice_help_enabled ? volume : 0, 0, STREAM_GROUP_SPEECH, 0,
+                                STREAM_FROM_CD | STREAM_START_PAUSED, music_secondary_start_callback,
+                                (long)(unsigned int)&music_player_dialogue);
 }

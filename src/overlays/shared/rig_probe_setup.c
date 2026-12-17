@@ -21,20 +21,20 @@ int rig_probe_setup(char *moby, int index, unsigned int *type, float *result, fl
     sceVu0FVECTOR second;
     short *joints;
 
-    entry = *(char **)(moby + 0x94);
+    entry = *(char **)(moby + 148);
     if (entry == 0) {
         return 0;
     }
-    entry += index * 0x20 + 0x10;
+    entry += index * 32 + 16;
     *type = *(unsigned char *)entry;
-    scale = *(float *)(moby + 0x2c) * 0.0009765625f;
-    euler_to_matrix(matrix, moby + 0x40);
+    scale = *(float *)(moby + 44) * 0.0009765625f;
+    euler_to_matrix(matrix, moby + 64);
 
     if (*type < 2 || *type == 3) {
-        qcopy(result, entry + 0x10);
+        qcopy(result, entry + 16);
         FastVecScale(result, result, scale);
         transform_vector(result, result, matrix);
-        FastVecAdd(result, result, moby + 0x10);
+        FastVecAdd(result, result, moby + 16);
         *radius = result[3] * scale;
         if (*type < 2) {
             *distance = 0.0f;
@@ -43,19 +43,19 @@ int rig_probe_setup(char *moby, int index, unsigned int *type, float *result, fl
         }
         return 1;
     } else if (*type == 2) {
-        short joint = *(short *)(*(char **)(moby + 0x94) + 2);
+        short joint = *(short *)(*(char **)(moby + 148) + 2);
         if (joint != 0) {
             moby_joints_to_scratchpad(moby, joint, 0);
         }
         qcopy(result, (void *)(SCRATCHPAD + *(int *)(entry + 4) * 16));
         FastVecScale(result, result, scale);
         transform_vector(result, result, matrix);
-        FastVecAdd(result, result, moby + 0x10);
-        *radius = *(float *)(entry + 0xc) * scale;
+        FastVecAdd(result, result, moby + 16);
+        *radius = *(float *)(entry + 12) * scale;
         *distance = 0.0f;
         return 1;
     } else if (*type == 4) {
-        short joint = *(short *)(*(char **)(moby + 0x94) + 2);
+        short joint = *(short *)(*(char **)(moby + 148) + 2);
         if (joint != 0) {
             moby_joints_to_scratchpad(moby, joint, 0);
         }
@@ -68,8 +68,8 @@ int rig_probe_setup(char *moby, int index, unsigned int *type, float *result, fl
             qcopy(result, second);
         }
         transform_vector(result, result, matrix);
-        FastVecAdd(result, result, moby + 0x10);
-        *radius = *(float *)(entry + 0xc) * scale;
+        FastVecAdd(result, result, moby + 16);
+        *radius = *(float *)(entry + 12) * scale;
         FastVecSub(second, second, first);
         *distance = FastVecLength(second);
         return 1;

@@ -1,29 +1,32 @@
-/* The JP version. The shared one, in src/game/gameplay/missionfunc.c, says what it does. */
-void update_map_icons(s32 level, s32 flag) {
-    char label_text[128];
+/* Puts the icons on the map of a level. Nine icons have fixed places; the others are at a moby of this level, or at a
+   point of another one. An icon shows when its mission is open. Its label gets as narrow as it can be without one
+   more line. With center_on_hero the map moves to the hero.
+   Adapted from Lombyte's project (GPL-3.0) for PAL: src/ui/map/update_map_icons.c, update_map_icons.
+   Adapted from Lombyte's project (GPL-3.0) for PAL: src/ui/map/update_map_icons.c, update_map_icons. */
+void update_map_icons(s32 level, s32 center_on_hero) {
+    char text[128];
     f32 map_x;
     f32 map_y;
     MapIcon *icon;
-    s32 icon_index;
+    s32 i;
 
-    if (level < 19 && level_visit_state_r[level] != 0) {
+    if (level < LEVEL_COUNT && level_visit_state[level] != 0) {
         level_map_selection.icons = map_icon_lists[level];
     } else {
         level_map_selection.icons = 0;
     }
 
-    if (g_hero.motion.pos.f[2] != 0.0f && level == g_current_level_index && flag) {
-        world_to_map_coords(&map_x, &map_y, map_use_alt_level_layout ? level + 100 : level, g_hero.motion.pos.f[0],
-                            g_hero.motion.pos.f[1]);
+    if (g_hero.motion.pos.f[2] != 0.0f && level == g_current_level_index && center_on_hero) {
+        world_to_map_coords(&map_x, &map_y, map_use_alt_level_layout ? level + MAP_WITH_ALT_LAYOUT : level,
+                            g_hero.motion.pos.f[0], g_hero.motion.pos.f[1]);
         level_map_selection.pan_x[level] = (s32)(map_x * 4096.0f) << 16;
         level_map_selection.pan_y[level] = (s32)(map_y * 4096.0f) << 16;
     } else {
-        /* D_001A02F4_0CDE0 is &level_map_selection.posx: a null-guarded reset that can
-           never run, but retail still emits it with p folded to 0. */
-        s32 *p = D_001A02F4_0CDE0;
+        /* BUG: this never runs, as the address is not 0. It was to put the map in the middle. */
+        s32 *p = map_pan_x;
         if (p == 0) {
-            p[level] = 0x8000000;
-            p[level + 20] = 0x8000000;
+            p[level] = MAP_WHOLE / 2;
+            p[level + 20] = MAP_WHOLE / 2;
         }
     }
 
@@ -32,9 +35,9 @@ void update_map_icons(s32 level, s32 flag) {
     }
 
     if (!(level_map_selection.icons->flags & MAP_ICON_END)) {
-        icon_index = 0;
+        i = 0;
         do {
-            icon = &level_map_selection.icons[icon_index];
+            icon = &level_map_selection.icons[i];
             if (icon->id == -1) {
                 icon->x = 0.234375f;
                 icon->y = 0.30078125f;
@@ -64,38 +67,40 @@ void update_map_icons(s32 level, s32 flag) {
                     if (menu_action_messages[icon->id] != 0) {
                         world_to_map_coords(&icon->x, &icon->y, level, menu_action_messages[icon->id]->x,
                                             menu_action_messages[icon->id]->y);
-                        level_map_selection.icons[icon_index].angle = menu_action_messages[icon->id]->z;
+                        level_map_selection.icons[i].angle = menu_action_messages[icon->id]->angle;
                     }
                 } else {
-                    world_to_map_coords(&icon->x, &icon->y, level, race_gates_r2[icon->id].x,
-                                        race_gates_r2[icon->id].y);
-                    level_map_selection.icons[icon_index].angle = race_gates_r2[icon->id].z;
+                    world_to_map_coords(&icon->x, &icon->y, level, map_points_by_name[icon->id].x,
+                                        map_points_by_name[icon->id].y);
+                    level_map_selection.icons[i].angle = map_points_by_name[icon->id].angle;
                 }
             }
-            icon_index++;
-        } while (!(level_map_selection.icons[icon_index].flags & MAP_ICON_END));
+            i++;
+        } while (!(level_map_selection.icons[i].flags & MAP_ICON_END));
     }
 
-    for (icon_index = 0; !(level_map_selection.icons[icon_index].flags & MAP_ICON_END); icon_index++) {
-        icon = &level_map_selection.icons[icon_index];
+    for (i = 0; !(level_map_selection.icons[i].flags & MAP_ICON_END); i++) {
+        icon = &level_map_selection.icons[i];
         icon->flags &= ~MAP_ICON_LABEL;
         icon->active = 0;
         if (icon->link == -1) {
             icon->active = 1;
         } else {
-            icon->active = D_001A2F90_0CDE0.links[icon->link].active == 1;
+            icon->active = mission_list.missions[icon->link].status == MISSION_OPEN;
         }
         if ((icon->flags & MAP_ICON_SHAPE_C) && (map_icon_flags_table[icon->id * 4] ^ 1) & 1) {
             icon->active = 0;
         }
-        if (level_map_selection.icons[icon_index].label_text_id != 0) {
-            level_map_selection.icons[icon_index].flags |= MAP_ICON_LABEL;
-            FormatMenuItemText(icon_index, label_text);
+        if (level_map_selection.icons[i].label_text_id != 0) {
+
+            level_map_selection.icons[i].flags |= MAP_ICON_LABEL;
+            FormatMenuItemText(i, text);
             {
-                struct TextRegion text_window = {0, icon->label_height, 0, icon->label_width, 4, 4, 0, 0, 15, 4};
-                font_print_window_small(&text_window, 0x80FFA888L, label_text, -1);
-                icon->label_height = text_window.rendered_height + 8;
-                icon->label_width = text_window.measured_width + 8;
+                FontWindow window = {0,  icon->label_height, 0, icon->label_width, LABEL_BORDER, LABEL_BORDER, 0, 0,
+                                     15, FONT_WINDOW_MEASURE};
+                font_print_window_small(&window, LABEL_COLOR, text, -1);
+                icon->label_height = window.text_height + 2 * LABEL_BORDER;
+                icon->label_width = window.text_width + 2 * LABEL_BORDER;
             }
         }
     }

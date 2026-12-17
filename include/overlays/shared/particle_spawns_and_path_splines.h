@@ -14,9 +14,9 @@ extern void initialize_path_descriptor(void *);
 extern int resolve_path_node_index(void *, int);
 extern int select_list_point_toward_target(void *, void *, void *, void *);
 extern int select_point_index_by_distance(void *, void *, float);
-extern void spawn_type_10_particle(void *, void *);
-extern void spawn_type_14_particle(int, void *);
-extern void spawn_type_52_particle(float *, float, float, int, int, int);
-extern void spawn_type_74_particle(void *, void *, void *, void *, int);
+extern void spawn_blue_shift_particle(void *, void *);
+extern void spawn_attached_particle(int, void *);
+extern void spawn_tween_particle(float *, float, float, int, int, int);
+extern void spawn_spark_on_moby_particle(void *, void *, void *, void *, int);
 
 #endif /* OVERLAYS_SHARED_PARTICLE_SPAWNS_AND_PATH_SPLINES_H */

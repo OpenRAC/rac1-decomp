@@ -4,31 +4,31 @@
 #include "include_asm.h"
 
 extern char cd_read_state[];
-// Requests a music track and stinger.
+/* Requests a music track and stinger. */
 void request_music_track(int track, int stinger) {
     char *b = cd_read_state;
-    if (*(short *)(b + 0x38) == track) {
-        if (*(signed char *)(b + 0x22) == -1)
+    if (*(short *)(b + 56) == track) {
+        if (*(signed char *)(b + 34) == -1)
             return;
     }
-    if (*(short *)(b + 0x3E))
+    if (*(short *)(b + 62))
         goto pending;
-    if (*(short *)(b + 0x76))
+    if (*(short *)(b + 118))
         goto pending;
-    *(short *)(b + 0x38) = track;
+    *(short *)(b + 56) = track;
     return;
 pending:
-    cd_read_state[0x22] = track;
-    cd_read_state[0x23] = stinger;
+    cd_read_state[34] = track;
+    cd_read_state[35] = stinger;
 }
 INCLUDE_ASM("asm/overlays", func_L00_002664F4);
 /* Sets the value of each active music track slot to v. */
 void music_set_active_track_value(int v) {
     char *b = cd_read_state;
     if (*(short *)(b + 0x40) & 0x8000)
-        *(short *)(b + 0x42) = v;
+        *(short *)(b + 66) = v;
     if (*(short *)(b + 0x78) & 0x8000)
-        *(short *)(b + 0x7A) = v;
+        *(short *)(b + 122) = v;
     if (*(short *)(b + 0x5C) & 0x8000)
-        *(short *)(b + 0x5E) = v;
+        *(short *)(b + 94) = v;
 }

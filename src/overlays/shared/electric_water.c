@@ -464,7 +464,6 @@ void electric_water_update(Moby *m) {
     }
 }
 
-extern int truncate_float_to_s32_r(float) __asm__("func_001FA898");
 extern int quartu_frame_count MACRO_ADDR;
 extern int electric_water_countdown_text_x SDATA(electric_water_countdown_text_x);
 extern int electric_water_countdown_text_y SDATA(electric_water_countdown_text_y);
@@ -503,7 +502,7 @@ void draw_electric_water_countdown(Moby *m) {
     text[4] = vars->off_timer % scale_ticks(600) / scale_ticks(60) + '0';
     text[5] = ':';
     text[6] = vars->off_timer % scale_ticks(60) / scale_ticks(6) + '0';
-    text[7] = truncate_float_to_s32_r((float)random_integer_below(10)) + '0';
+    text[7] = truncate_float_to_s32((float)random_integer_below(10)) + '0';
     FontPrintCenterLarge(electric_water_countdown_text_x, electric_water_countdown_text_y, color, (int)text, 8);
 }
 
@@ -602,7 +601,7 @@ extern float water_bolt_spark_speed SDATA(water_bolt_spark_speed);
 extern float water_bolt_wander_blend SDATA(water_bolt_wander_blend); /* how much each piece goes its own way */
 extern float frame_scale MACRO_ADDR;
 extern short water_bolt_branch_alpha_0[] MACRO_ADDR; /* of all four */
-extern float quartu_camera_pos_r[] __asm__("D_L15_00167440");
+extern float quartu_camera_pos[];
 extern float quartu_zero_vec[] MACRO_ADDR;
 
 /* A frame of the bolt from bolt_start to bolt_target, as update_tesla_beam does it, and three sparks. */
@@ -732,7 +731,7 @@ void update_water_bolt(Moby *m) {
             FastVecAdd(&water_bolt_branch_points[k][1], &work[8], &work[5]);
             length = 1.0f; /* from here on the sign of the turn */
             for (j = 2; j < BOLT_BRANCH_POINTS; j++) {
-                FastVecSub(&work[9], &water_bolt_branch_points_prev[k].before[j - 1], quartu_camera_pos_r);
+                FastVecSub(&work[9], &water_bolt_branch_points_prev[k].before[j - 1], quartu_camera_pos);
                 turn = random_float_between(DEG(10), DEG(55)) * length;
                 length = -length;
                 rotate_vector_around_axis(&work[5], &work[5], &work[9], turn);
@@ -763,7 +762,7 @@ void update_water_bolt(Moby *m) {
                 }
                 part = IntToFloat(off_peak);
                 part = part / IntToFloat(scale_ticks(15));
-                water_bolt_branch_alpha_0[k] = truncate_float_to_s32_r((1.0f - part) * 32.0f);
+                water_bolt_branch_alpha_0[k] = truncate_float_to_s32((1.0f - part) * 32.0f);
             }
         }
     }
@@ -777,16 +776,17 @@ void update_water_bolt(Moby *m) {
     if (random_integer_below(2))
         spin = -spin;
     turn = random_float_between(0.2f, 0.6f); /* from here on the size */
-    PartType53Spawn(&vars->bolt_start, scale_ticks(15), turn * 0.3f, turn, water_bolt_color | 0x7F000000, 0, spin,
-                    &work[5], 0.0f);
+    spawn_flare_particle(&vars->bolt_start, scale_ticks(15), turn * 0.3f, turn, water_bolt_color | 0x7F000000, 0, spin,
+                         &work[5], 0.0f);
     spin = -spin;
-    PartType53Spawn(&vars->bolt_start, scale_ticks(15), turn * 0.15f, turn * 0.5f, 0x307F7F7F, 0, spin, &work[5], 0.0f);
+    spawn_flare_particle(&vars->bolt_start, scale_ticks(15), turn * 0.15f, turn * 0.5f, 0x307F7F7F, 0, spin, &work[5],
+                         0.0f);
     spin = random_int_between(1, 8);
     if (random_integer_below(2))
         spin = -spin;
     turn = random_float_between(0.15f, 3.0f);
-    PartType53Spawn(&vars->bolt_target, scale_ticks(12), turn * 0.1f, turn, water_bolt_color | 0x7F000000, 0, spin,
-                    quartu_zero_vec, 0.0f);
+    spawn_flare_particle(&vars->bolt_target, scale_ticks(12), turn * 0.1f, turn, water_bolt_color | 0x7F000000, 0, spin,
+                         quartu_zero_vec, 0.0f);
 }
 
 extern short water_bolt_branch_alpha_1[] MACRO_ADDR;
@@ -834,26 +834,25 @@ void draw_water_bolt(Moby *m) {
 extern int water_bolt_glow_color SDATA(water_bolt_glow_color);
 extern float water_bolt_glow_outer_size SDATA(water_bolt_glow_outer_size);
 extern float water_bolt_glow_inner_size SDATA(water_bolt_glow_inner_size);
-extern float quartu_camera_pos_r2[] __asm__("D_L15_00167440") NOT_SDA;
 /* A square, two metres wide. */
-extern float water_bolt_glow_corners_r[][4] __asm__("D_L15_001D39C0") NOT_SDA;
-extern float water_bolt_glow_uvs_r[][2] __asm__("D_L15_001D3A00") NOT_SDA;
+extern float water_bolt_glow_corners[][4] NOT_SDA;
+extern float water_bolt_glow_uvs[][2] NOT_SDA;
 extern void FastVecScale_v(float, void *, void *) __asm__("func_001F9C30");
 
 /* Puts the quad, `size` metres to each side, on the matrix `view`, in one colour. */
-#define DRAW_GLOW_QUAD(quad_color, size)                                         \
-    color = quad_color;                                                          \
-    quad.color[3] = color;                                                       \
-    quad.color[2] = color;                                                       \
-    quad.color[1] = color;                                                       \
-    quad.color[0] = color;                                                       \
-    half_size = size;                                                            \
-    for (i = 0; i < 4; i++) {                                                    \
-        FastVecScale_v(half_size, quad.corner[i], water_bolt_glow_corners_r[i]); \
-        transform_vector(quad.corner[i], quad.corner[i], &view[0]);              \
-        quad.uv[i][0] = water_bolt_glow_uvs_r[i][0];                             \
-        quad.uv[i][1] = water_bolt_glow_uvs_r[i][1];                             \
-    }                                                                            \
+#define DRAW_GLOW_QUAD(quad_color, size)                                       \
+    color = quad_color;                                                        \
+    quad.color[3] = color;                                                     \
+    quad.color[2] = color;                                                     \
+    quad.color[1] = color;                                                     \
+    quad.color[0] = color;                                                     \
+    half_size = size;                                                          \
+    for (i = 0; i < 4; i++) {                                                  \
+        FastVecScale_v(half_size, quad.corner[i], water_bolt_glow_corners[i]); \
+        transform_vector(quad.corner[i], quad.corner[i], &view[0]);            \
+        quad.uv[i][0] = water_bolt_glow_uvs[i][0];                             \
+        quad.uv[i][1] = water_bolt_glow_uvs[i][1];                             \
+    }                                                                          \
     draw_world_quad(&quad, 0, 0);
 
 /* Draws the glow at the start of the bolt: two quads that face the camera, 0.3 m nearer to it, whose sizes tremble.
@@ -871,11 +870,11 @@ void draw_water_bolt_glow(Moby *m) {
     quad.alpha = GS_BLEND_ADD | GS_BLEND_FIXED(128);
     quad.tex1 = GS_TEX1_SMOOTH;
     quad.clamp = GS_CLAMP_REPEAT;
-    FastVecSub(&view[3], quartu_camera_pos_r2, pos);
+    FastVecSub(&view[3], quartu_camera_pos, pos);
     vec_scale_to_length(&view[3], &view[3], 0.3f);
     FastVecAdd(&view[3], &view[3], pos);
     view[3].f[3] = 1.0f;
-    FastVecSub(&view[0], quartu_camera_pos_r2, &view[3]);
+    FastVecSub(&view[0], quartu_camera_pos, &view[3]);
     vec_scale_to_length(&view[0], &view[0], 1.0f);
     FastVecCross(&view[1], &view[0], hero_gravity_dir);
     vec_scale_to_length(&view[1], &view[1], -1.0f);
@@ -957,7 +956,7 @@ char *spawn_sentrybot_projectile(char *owner, float *way, char *pos) {
         vars->life = scale_ticks(240);
         vars->owner = (Moby *)owner;
         m->alpha = 48;
-        m->flags |= 0x200;
+        m->flags |= MOBY_FADES;
         m->rot.z = fast_atan2(way[0], way[1]);
         m->rot.y = -fast_atan2(vector_length_xy(way), way[2]);
         moby_build_matrix(m);
@@ -1001,7 +1000,7 @@ void underwater_ring_update(Moby *m) {
     RingVars *vars = (RingVars *)m->pvars;
     unsigned char to_ring[16];
     unsigned char matrix[64];
-    int ring;
+    Moby *ring;
     unsigned short save_id;
     unsigned char *checkpoint;
     int longest;
@@ -1027,8 +1026,8 @@ void underwater_ring_update(Moby *m) {
                 vars->first_ring = m;
                 get_first_moby_in_group(&ring, m->group, 0, 0);
                 while (ring != 0) {
-                    if ((Moby *)ring != m && ((Moby *)ring)->oclass == MOBY_CLASS_UNDERWATER_RING) {
-                        RingVars *other = (RingVars *)((Moby *)ring)->pvars;
+                    if (ring != m && ring->oclass == MOBY_CLASS_UNDERWATER_RING) {
+                        RingVars *other = (RingVars *)ring->pvars;
                         other->first_ring = m;
                         other->has_first_ring = 1;
                         other->radius = vars->radius;

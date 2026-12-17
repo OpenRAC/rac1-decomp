@@ -7,6 +7,8 @@
 #include "core/cdvd/read.h"
 #include "core/gs/dma_and_sync_v.h"
 #include "core/startup/permcb.h"
+#include "structs/disc.h"
+#include "structs/level_memory.h"
 #include "game/render/draw.h"
 #include "game/render/vuchain.h"
 #include "asm_functions/executable.h"
@@ -31,36 +33,31 @@
 
 extern char image_end_round_16k[];
 extern int current_vu_chain MACRO_ADDR;
-extern int level_resource_buffers[];
+extern LevelMemory level_resource_buffers;
 
-/*
- * InitMemSlots(void): the memory slot table level_resource_buffers, from the
- * 16 KB-aligned end of the image up.
- *
- * The store order is the scheduler's, and it is predictable: before
- * reload, ties in priority go to the insn that frees a register. The
- * source's last store also frees the table base, so it goes first;
- * stores that are the last use of their value follow in source order,
- * and a value stored twice (d, into [5] and [6]) has its first store
- * emitted last. The allocation follows the schedule.
- */
+#define MEMORY_START(end_of_program) ((int)(end_of_program) & 0xFFFFC000) /* a multiple of 16384 */
+#define HUD_MEMORY 0x64000
+#define CLASS_BUFFERS_SIZE 0x30000
+#define DEBUG_MEMORY 0x7000000 /* what only the machines of the developers had */
+
+/* Divides the memory behind the program for the levels (LevelMemory). KEPT: the order. */
 void InitMemSlots(void) {
-    int base = (int)image_end_round_16k & 0xFFFFC000;
+    int start = MEMORY_START(image_end_round_16k);
     int size = current_vu_chain;
-    int a = base + size;
-    int b = a + size;
-    int c = b + 0x64000;
-    int d = c + 0x30000;
-    level_resource_buffers[0] = base;
-    level_resource_buffers[5] = d;
-    level_resource_buffers[6] = d;
-    level_resource_buffers[8] = 0x7000000;
-    level_resource_buffers[9] = 0x7100000;
-    level_resource_buffers[1] = base;
-    level_resource_buffers[2] = a;
-    level_resource_buffers[3] = b;
-    level_resource_buffers[4] = c;
-    level_resource_buffers[10] = 0x7200000;
+    int second_list = start + size;
+    int hud = second_list + size;
+    int class_buffers = hud + HUD_MEMORY;
+    int assets = class_buffers + CLASS_BUFFERS_SIZE;
+    level_resource_buffers.start = start;
+    level_resource_buffers.assets = (u8 *)assets;
+    level_resource_buffers.assets_end = assets;
+    level_resource_buffers.debug[0] = DEBUG_MEMORY;
+    level_resource_buffers.debug[1] = DEBUG_MEMORY + 0x100000;
+    level_resource_buffers.draw_lists[0] = start;
+    level_resource_buffers.draw_lists[1] = second_list;
+    level_resource_buffers.hud = hud;
+    level_resource_buffers.class_buffers = class_buffers;
+    level_resource_buffers.debug[2] = DEBUG_MEMORY + 0x200000;
 }
 
 extern void sceSifInitRpc(int);
@@ -76,28 +73,63 @@ extern char rebooted_iop_message[]; /* "Rebooted IOP\n" */
 extern int pause_action_list_mode MACRO_ADDR;
 extern int pal_mode MACRO_ADDR;
 extern int vu0_micro_program;
-extern int disc_table[];
+extern DiscTable disc_table;
 extern char D_1FF8000[];
 extern char image_clear_buffer[];
 extern char loaded_irx_modules_message[]; /* "loaded irx modules\n" */
 extern int g_game_language MACRO_ADDR;
 extern char unsupported_lang_message[]; /* "Unsupported language %d\n" */
 
-/* InitOnce(void). Boots the IOP with cdrom0:\IOPRP243.IMG, waits for it,
- * reads the boot-info sector (lba 0x121) into a stack buffer, sets the
- * NTSC/PAL-ish flag from byte 0x33 of that sector, sets up video and the
- * VU/DMA chain, loads a set of overlay segments from a table right below
- * the 16 KB-aligned end of the image, sets up memory slots, loads a
- * palette/font image, and finally maps sceCdGetDiskType's result to the
- * current-language global.
- * Adapted from Lombyte's project (GPL-3.0) for PAL: runtime/startup/init_once.c, init_once. */
+/* A part of a file. */
+typedef struct FilePart {
+    int offset;
+    int size;
+} FilePart;
+
+/* The drivers for the IOP, in one file. */
+typedef struct IopModules {
+    char pad00[112];
+    FilePart modules[9]; /* 0x70 */
+} IopModules;
+
+#define LOAD_IOP_MODULE(n) \
+    LoadIRXModule((void *)(files->modules[n].offset + (int)files), (void *)(int)files->modules[n].size)
+
+#define MEMORY_END D_1FF8000
+#define VOLUME_SECTOR 289
+#define VOLUME_REGION 51 /* a letter in that sector: 'N' for a disc for NTSC (assumed) */
+#define GS_MODE_NTSC 2
+#define GS_MODE_PAL 3
+#define CHAIN_SIZE 0x160000 /* select_level_vu_chain sets it for each level later */
+
+/* What sce_scf_get_language returns. */
+enum SystemLanguage {
+    SYSTEM_ENGLISH = 1,
+    SYSTEM_FRENCH = 2,
+    SYSTEM_SPANISH = 3,
+    SYSTEM_GERMAN = 4,
+    SYSTEM_ITALIAN = 5
+};
+
+/* g_game_language */
+enum GameLanguage {
+    LANGUAGE_ENGLISH = 0,
+    LANGUAGE_FRENCH = 2,
+    LANGUAGE_GERMAN = 3,
+    LANGUAGE_SPANISH = 4,
+    LANGUAGE_ITALIAN = 5
+};
+
+/* Starts everything, once: the IOP with its drivers, the video mode, the memory, the memory card, the sound and the
+   font for debugging. The language is the one of the PS2.
+   Adapted from Lombyte's project (GPL-3.0) for PAL: runtime/startup/init_once.c, init_once. */
 void InitOnce(void) {
     unsigned char buf[2048];
-    char *seg;
+    char *packed;
     int base;
-    int *tbl;
-    int region;
-    int lang;
+    IopModules *files;
+    int is_pal;
+    int language;
 
     reset_vif1_gif();
     sceDmaReset(1);
@@ -117,42 +149,42 @@ void InitOnce(void) {
     sce_cd_disk_ready(0);
     sce_cd_mmode(2);
     sce_fs_reset();
-    wad_GetSectors_FiiPv(289, 1, buf);
+    wad_GetSectors_FiiPv(VOLUME_SECTOR, 1, buf);
     flush_cache(0);
 
-    region = buf[0x33] != 78;
-    pause_action_list_mode = pal_mode = region;
+    is_pal = buf[VOLUME_REGION] != 'N';
+    pause_action_list_mode = pal_mode = is_pal;
     memcard_get_name(buf);
 
-    sceGsResetGraph(0, 1, (pal_mode != 0) ? 3 : 2, 0);
+    sceGsResetGraph(0, 1, (pal_mode != 0) ? GS_MODE_PAL : GS_MODE_NTSC, 0);
     InitDma();
     SetPalMode();
     VU0_loadMicroProgram(&vu0_micro_program);
     load_disc_sectors_into_global_buffer();
 
-    base = (int)image_end_round_16k & 0xFFFFC000;
-    tbl = (int *)(base + 0x2C0000);
-    seg = D_1FF8000 - (disc_table[0x4B1] << 11);
-    wad_GetSectors_FiiPv(disc_table[0x4B0], disc_table[0x4B1], seg);
+    base = MEMORY_START(image_end_round_16k);
+    files = (IopModules *)(base + 2 * CHAIN_SIZE);
+    packed = MEMORY_END - (disc_table.iop_modules.size << 11);
+    wad_GetSectors_FiiPv(disc_table.iop_modules.sector, disc_table.iop_modules.size, packed);
     flush_cache(0);
-    fast_decompress(seg, tbl);
+    fast_decompress(packed, files);
     flush_cache(0);
-    LoadIRXModule((void *)(tbl[0x1C] + (int)tbl), (void *)(int)tbl[0x1D]);
-    LoadIRXModule((void *)(tbl[0x1E] + (int)tbl), (void *)(int)tbl[0x1F]);
-    LoadIRXModule((void *)(tbl[0x20] + (int)tbl), (void *)(int)tbl[0x21]);
-    LoadIRXModule((void *)(tbl[0x22] + (int)tbl), (void *)(int)tbl[0x23]);
-    LoadIRXModule((void *)(tbl[0x24] + (int)tbl), (void *)(int)tbl[0x25]);
-    LoadIRXModule((void *)(tbl[0x26] + (int)tbl), (void *)(int)tbl[0x27]);
-    LoadIRXModule((void *)(tbl[0x26] + (int)tbl), (void *)(int)tbl[0x27]);
-    LoadIRXModule((void *)(tbl[0x2A] + (int)tbl), (void *)(int)tbl[0x2B]);
-    LoadIRXModule((void *)(tbl[0x2C] + (int)tbl), (void *)(int)tbl[0x2D]);
-    LoadIRXModule((void *)(tbl[0x28] + (int)tbl), (void *)(int)tbl[0x29]);
+    LOAD_IOP_MODULE(0);
+    LOAD_IOP_MODULE(1);
+    LOAD_IOP_MODULE(2);
+    LOAD_IOP_MODULE(3);
+    LOAD_IOP_MODULE(4);
+    LOAD_IOP_MODULE(5);
+    LOAD_IOP_MODULE(5);
+    LOAD_IOP_MODULE(7);
+    LOAD_IOP_MODULE(8);
+    LOAD_IOP_MODULE(6);
 
     STUB_printf(loaded_irx_modules_message);
     sce_cd_disk_ready(0);
     init_pads();
     sceGsSyncVCallback(vsync_callback);
-    current_vu_chain = 0x160000;
+    current_vu_chain = CHAIN_SIZE;
     InitMemSlots();
     sce_cd_disk_ready(0);
     memcard_Init();
@@ -161,36 +193,36 @@ void InitOnce(void) {
     VU1_initChain();
     sce_cd_disk_ready(0);
     initialize_gameplay_sound_system();
-    FastMemSet(image_clear_buffer, 0x80808080, 0x100);
-    sceGsSetDefLoadImage(buf, 0x3FFB, 1, 0, 0, 0, 8, 8);
+    FastMemSet(image_clear_buffer, 0x80808080, 256 /* grey */);
+    sceGsSetDefLoadImage(buf, 16379, 1, 0, 0, 0, 8, 8);
     flush_cache(0);
     sceGsExecLoadImage(buf, image_clear_buffer);
     wait_for_graphics_pipeline_idle(0, 0);
     LoadDebugFont();
-    *(volatile int *)0x10000810 = 130;
-    EE_TIMER0_COUNT = 0;
+    EE_TIMER1_MODE = EE_TIMER_RUN_SLOW;
+    EE_TIMER1_COUNT = 0;
     initialize_sif_rpc();
     initialize_alpha_lookup_table();
 
-    lang = sce_scf_get_language();
-    switch (lang) {
-        case 2:
-            g_game_language = 2;
+    language = sce_scf_get_language();
+    switch (language) {
+        case SYSTEM_FRENCH:
+            g_game_language = LANGUAGE_FRENCH;
             return;
-        case 4:
-            g_game_language = 3;
+        case SYSTEM_GERMAN:
+            g_game_language = LANGUAGE_GERMAN;
             return;
-        case 3:
-            g_game_language = 4;
+        case SYSTEM_SPANISH:
+            g_game_language = LANGUAGE_SPANISH;
             return;
-        case 5:
-            g_game_language = 5;
+        case SYSTEM_ITALIAN:
+            g_game_language = LANGUAGE_ITALIAN;
             return;
         default:
-            STUB_printf(unsupported_lang_message, lang);
+            STUB_printf(unsupported_lang_message, language);
         /* fallthrough */
-        case 1:
-            g_game_language = 0;
+        case SYSTEM_ENGLISH:
+            g_game_language = LANGUAGE_ENGLISH;
             return;
     }
 }

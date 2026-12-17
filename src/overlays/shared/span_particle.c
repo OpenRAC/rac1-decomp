@@ -12,13 +12,13 @@ extern unsigned char *batalia_span_particle_textures_ptr;
 
 extern int truncate_float_to_s32(float);
 
-// Spawns a particle at a position with a color and scale chosen by kind.
+/* Spawns a particle at a position with a color and scale chosen by kind. */
 void spawn_span_particle(float *pos, int kind, float *vec, float scale) {
     float v[4];
     float *vp = v;
     float w[4];
     float u[4];
-    unsigned char *p;
+    struct PartBase *p;
     int k2 = kind;
     int c;
     float s;
@@ -51,19 +51,19 @@ void spawn_span_particle(float *pos, int kind, float *vec, float scale) {
         }
         *(u128 *)w = *(u128 *)vp;
         vec_scale_to_length(w, w, s);
-        ((struct PartBase *)p)->timer = k2;
-        ((struct PartBase *)p)->color = ((c >> 2) << 24) | 0x606060;
-        *(int *)&((struct PartBase *)p)->size = (c << 24) | 0x907070;
-        ((struct PartBase *)p)->unk_09 = truncate_float_to_s32(4.0f) + 0x60;
-        ((struct PartBase *)p)->blend = 68;
-        ((struct PartBase *)p)->unk_01 = 3;
-        ((struct PartBase *)p)->texture = batalia_span_particle_textures_ptr[k];
-        *(u128 *)&((struct PartBase *)p)->pos = *(u128 *)pos;
+        p->timer = k2;
+        p->color = ((c >> 2) << 24) | 0x606060;
+        *(int *)&p->size = (c << 24) | 0x907070;
+        p->unk_09 = truncate_float_to_s32(4.0f) + 96;
+        p->blend = 68;
+        p->unk_01 = 3;
+        p->texture = batalia_span_particle_textures_ptr[k];
+        *(u128 *)&p->pos = *(u128 *)pos;
         FastVecAdd(u, pos, w);
-        *(u128 *)(p + 0x20) = *(u128 *)u;
-        ((struct PartBase *)p)->pos.f[3] = f20;
-        *(float *)(p + 0x2C) = 1.0f;
-        *(u128 *)(p + 0x30) = *(u128 *)vp;
-        *(float *)(p + 0x3C) = scale;
+        *(u128 *)((char *)p + 32) = *(u128 *)u;
+        p->pos.f[3] = f20;
+        *(float *)((char *)p + 44) = 1.0f;
+        *(u128 *)((char *)p + 48) = *(u128 *)vp;
+        *(float *)((char *)p + 60) = scale;
     }
 }

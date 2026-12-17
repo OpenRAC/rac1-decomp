@@ -27,7 +27,7 @@ void snow_plow_update(VehicleMoby *m) {
     }
     izero = 0;
     zero = *(float *)&izero;
-    gunship_follow_path(m);
+    follow_smooth_path(m);
     if (m->cls != 484) {
         FastDecTimer(&d->phase_timer);
         switch (d->phase) {

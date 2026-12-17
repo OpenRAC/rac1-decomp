@@ -33,6 +33,7 @@
 #include "asm_functions/level_05.h"
 #include "game/gameplay/camera.h"
 #include "enums/cheat.h"
+#include "structs/moby_anim.h"
 extern char g_hero[];
 /* Hydrodisplacer faucet: pulse phase and strength. */
 struct FaucetPulseVars {
@@ -87,13 +88,12 @@ struct GlowSpriteVars {
 
 LINKER_REMNANT("asm/overlays", func_L05_002CF2C0);
 LINKER_REMNANT("asm/overlays", func_L05_002D5398);
-extern struct Moby *CreateMoby_m(int) __asm__("func_0020D348");
 
 extern float g_frame_time MACRO_ADDR;
 
-// Spawns a Rocket moby with its owner, position, spin and lifetime.
+/* Spawns a Rocket moby with its owner, position, spin and lifetime. */
 char *create_rocket_1475_moby(int owner, char *pos, int arg, float f0, float f1) {
-    Moby *moby = (Moby *)((char *)CreateMoby_m(1475));
+    Moby *moby = (Moby *)((char *)CreateMoby(1475));
     if (moby != 0) {
         char *d = ((char *)moby->pvars);
         moby->update_dist = 255;
@@ -104,10 +104,10 @@ char *create_rocket_1475_moby(int owner, char *pos, int arg, float f0, float f1)
         moby->state = 0;
         *(int *)d = owner;
         qcopy(&moby->pos, pos);
-        *(float *)(d + 0x10) = g_frame_time * 30.0f * 0.7f;
+        *(float *)(d + 16) = g_frame_time * 30.0f * 0.7f;
         *(int *)(d + 8) = arg;
-        *(int *)(d + 0x14) = 0;
-        *(int *)(d + 0x18) = 0;
+        *(int *)(d + 20) = 0;
+        *(int *)(d + 24) = 0;
         *(short *)(d + 6) = 0;
         moby->scale *= 2.3f;
         *(short *)(d + 4) = scale_ticks(300);
@@ -118,7 +118,7 @@ LINKER_REMNANT("asm/overlays", func_L05_002D54C0);
 extern char *l05_cuboids MACRO_ADDR;
 /* Applies a trigger's switches to the moby at pool index. */
 void apply_spatial_trigger_to_moby(int index, int trigger_arg, int inside) {
-    Moby *moby = (Moby *)(*(int *)((char *)&l05_cuboids - 0x114) + index * 0x100);
+    Moby *moby = (Moby *)(*(int *)((char *)&l05_cuboids - 276) + index * 256);
     char *trigger = (char *)trigger_arg;
     short kind;
     unsigned int flags;
@@ -127,42 +127,42 @@ void apply_spatial_trigger_to_moby(int index, int trigger_arg, int inside) {
         return;
     }
     if (inside) {
-        if (trigger[0x7c] > 0) {
-            moby->flags &= 0xfffd;
-        } else if (trigger[0x7c] < 0) {
-            moby->flags |= 2;
+        if (trigger[124] > 0) {
+            moby->flags &= ~MOBY_NO_UPDATE;
+        } else if (trigger[124] < 0) {
+            moby->flags |= MOBY_NO_UPDATE;
         }
-        if (trigger[0x7d] > 0 && (kind = moby->oclass) != 902 && kind != 942 && kind != 1263 && kind != 1393) {
+        if (trigger[125] > 0 && (kind = moby->oclass) != 902 && kind != 942 && kind != 1263 && kind != 1393) {
             moby->visible = 1;
-            moby->flags &= 0xfffe;
-        } else if (trigger[0x7d] < 0 && (kind = moby->oclass) != 902 && kind != 942 && kind != 1263 && kind != 1393) {
+            moby->flags &= ~MOBY_HIDDEN;
+        } else if (trigger[125] < 0 && (kind = moby->oclass) != 902 && kind != 942 && kind != 1263 && kind != 1393) {
             moby->visible = 0;
-            flags = moby->flags | 1;
+            flags = moby->flags | MOBY_HIDDEN;
             moby->flags = flags;
         }
-        if (trigger[0x7f] > 0 && *(int *)&moby->pclass != 0) {
-            moby->collision = *(int *)(*(char **)&moby->pclass + 0x10);
-        } else if (trigger[0x7f] < 0 && *(int *)&moby->pclass != 0) {
+        if (trigger[127] > 0 && *(int *)&moby->pclass != 0) {
+            moby->collision = moby->pclass->collision;
+        } else if (trigger[127] < 0 && *(int *)&moby->pclass != 0) {
             moby->collision = 0;
         }
     } else {
-        if (trigger[0x7c] > 0 && (kind = moby->oclass) != 902 && kind != 942 && kind != 1263) {
-            moby->flags |= 2;
-        } else if (trigger[0x7c] < 0 && (kind = moby->oclass) != 902 && kind != 942 && kind != 1263) {
-            moby->flags &= 0xfffd;
+        if (trigger[124] > 0 && (kind = moby->oclass) != 902 && kind != 942 && kind != 1263) {
+            moby->flags |= MOBY_NO_UPDATE;
+        } else if (trigger[124] < 0 && (kind = moby->oclass) != 902 && kind != 942 && kind != 1263) {
+            moby->flags &= ~MOBY_NO_UPDATE;
         }
-        if (trigger[0x7d] > 0 && (kind = moby->oclass) != 902 && kind != 942 && kind != 1263 && kind != 1393) {
+        if (trigger[125] > 0 && (kind = moby->oclass) != 902 && kind != 942 && kind != 1263 && kind != 1393) {
             moby->visible = 0;
-            flags = moby->flags | 1;
+            flags = moby->flags | MOBY_HIDDEN;
             moby->flags = flags;
-        } else if (trigger[0x7d] < 0 && (kind = moby->oclass) != 902 && kind != 942 && kind != 1263 && kind != 1393) {
+        } else if (trigger[125] < 0 && (kind = moby->oclass) != 902 && kind != 942 && kind != 1263 && kind != 1393) {
             moby->visible = 1;
-            moby->flags &= 0xfffe;
+            moby->flags &= ~MOBY_HIDDEN;
         }
-        if (trigger[0x7f] > 0) {
+        if (trigger[127] > 0) {
             moby->collision = 0;
-        } else if (trigger[0x7f] < 0) {
-            moby->collision = *(int *)(*(char **)&moby->pclass + 0x10);
+        } else if (trigger[127] < 0) {
+            moby->collision = moby->pclass->collision;
         }
     }
 }
@@ -190,11 +190,8 @@ typedef struct {
     u8 pad7C[2];
     s8 use_alt_target; /* nonzero: test D_L05_001671C0 instead of the hero */
 } TriggerVars;
-extern Vec4 rilgar_camera_pos_r __asm__("D_L05_001672C0");
 extern s32 *rilgar_paths_r[] __asm__("D_L05_001B0CB0");
 
-extern void apply_spatial_trigger_to_moby_list_r(struct Moby *, TriggerVars *, s32, s32) __asm__("func_L05_002F6518");
-extern void apply_spatial_trigger_to_moby_r(s32, TriggerVars *, s32) __asm__("func_L05_002F62E8");
 
 /* Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py: src/overlays/shared/gameplay/entities/002b3840.c, FUN_L05_002f5200. */
 void moby_spatial_trigger_update(struct Moby *m) {
@@ -207,7 +204,7 @@ void moby_spatial_trigger_update(struct Moby *m) {
     m->update_dist = 255;
     inside = 0;
     if (v->use_alt_target != 0) {
-        qcopy(&target, &rilgar_camera_pos_r);
+        qcopy(&target, &rilgar_camera_pos);
     } else {
         qcopy(&target, &g_hero_r.motion.pos);
     }
@@ -235,12 +232,12 @@ void moby_spatial_trigger_update(struct Moby *m) {
         m->state = m->command + 1;
         for (i = 0; i < 12; i++) {
             if (v->on_lists[i] != -1) {
-                apply_spatial_trigger_to_moby_list_r(m, v, v->on_lists[i], inside);
+                apply_spatial_trigger_to_moby_list(m, v, v->on_lists[i], inside);
             }
         }
         for (i = 0; i < 11; i++) {
             if (v->on_mobys[i] != -1) {
-                apply_spatial_trigger_to_moby_r(v->on_mobys[i], v, inside);
+                apply_spatial_trigger_to_moby(v->on_mobys[i], v, inside);
             }
         }
     }
@@ -250,7 +247,7 @@ extern void update_hydrodisplacer_faucet_pulse_color(void *);
 extern int moby_pool_4f60 SDATA(moby_pool_4f60);
 
 /* Moby update: plays an animation when its state and a flag allow, then calls the next stage. */
-void hydrodisplacer_faucet_update(char *faucet_moby) {
+void hydrodisplacer_faucet_update(Moby *faucet_moby) {
     enum {
         HYDRODISPLACER_FAUCET_ANIM_WAIT_FOR_LINK_FLAG_1 = 0,
         HYDRODISPLACER_FAUCET_ANIM_TRANSITION_TO_LINK_FLAG_2_WAIT = 1,
@@ -259,11 +256,11 @@ void hydrodisplacer_faucet_update(char *faucet_moby) {
     };
     struct Hero *player_hero = (struct Hero *)g_hero;
     int hero_on_faucet_in_mode_13 = 0;
-    int *faucet_vars = (int *)((struct Moby *)faucet_moby)->pvars;
+    int *faucet_vars = (int *)faucet_moby->pvars;
     if ((char *)player_hero->ground_moby == faucet_moby) {
         hero_on_faucet_in_mode_13 = player_hero->state.control_mode == HERO_MODE_HYDRODISPLACER;
     }
-    switch ((unsigned char)((struct Moby *)faucet_moby)->next_seq) {
+    switch ((unsigned char)faucet_moby->next_seq) {
         case HYDRODISPLACER_FAUCET_ANIM_WAIT_FOR_LINK_FLAG_1:
             if (faucet_vars[0] >= 0 && (((struct Moby *)moby_pool_4f60)[faucet_vars[0]].command & 1) &&
                 !hero_on_faucet_in_mode_13)
@@ -275,18 +272,17 @@ void hydrodisplacer_faucet_update(char *faucet_moby) {
                 MobyBlendAnimation(faucet_moby, 3, 0, 0);
             break;
         case HYDRODISPLACER_FAUCET_ANIM_TRANSITION_TO_LINK_FLAG_1_WAIT:
-            if (*(char *)&((Moby *)faucet_moby)->anim_flags & 2)
+            if (faucet_moby->anim_flags & MOBY_ANIM_LOOPED)
                 MobyBlendAnimation(faucet_moby, 0, 0, 0);
             break;
         case HYDRODISPLACER_FAUCET_ANIM_TRANSITION_TO_LINK_FLAG_2_WAIT:
-            if (*(char *)&((Moby *)faucet_moby)->anim_flags & 2)
+            if (faucet_moby->anim_flags & MOBY_ANIM_LOOPED)
                 MobyBlendAnimation(faucet_moby, 2, 0, 0);
             break;
     }
     update_hydrodisplacer_faucet_pulse_color(faucet_moby);
 }
 
-extern short g_frame_time_s __asm__("D_0015EE6C");
 
 extern int faucet_base_color_gp SDATA(faucet_base_color_gp);
 extern int faucet_item_16_pulse_start_color_gp SDATA(faucet_item_16_pulse_start_color_gp);
@@ -312,7 +308,7 @@ void update_hydrodisplacer_faucet_pulse_color(void *mv) {
             moby->command = 0;
         }
     } else {
-        ApproachValue(&data->pulse, 0.0f, *(float *)&g_frame_time_s);
+        ApproachValue(&data->pulse, 0.0f, *(float *)&g_frame_time);
     }
     if (data->pulse != 0.0f) {
         s = FastAddRots(data->phase, g_frame_time * DEG(360));
@@ -349,7 +345,7 @@ extern unsigned char help_stats_base[];
  * From the staged near miss (nonmatching/shared/hoverboard_update.c); fixed: state 0 saves the
  * position into pvars +0x10 (the near miss copied the other way), and the state tests.
  * equiv: NEAR (all copies: retail rebuilds moby + 0x10 where this keeps it). */
-void hoverboard_update(unsigned char *moby) {
+void hoverboard_update(Moby *moby) {
     HoverboardVars *data;
     char *hero_position;
     struct Hero *player;
@@ -358,33 +354,33 @@ void hoverboard_update(unsigned char *moby) {
     int one = 1;
     int st;
 
-    data = (HoverboardVars *)((struct Moby *)moby)->pvars;
-    st = ((struct Moby *)moby)->state;
+    data = (HoverboardVars *)moby->pvars;
+    st = moby->state;
     switch (st) {
         case 0:
             hero_position = &((struct Hero *)g_hero)->motion.pos;
-            if (fast_vec_dist(hero_position, &((struct Moby *)moby)->pos) < 5.5f) {
+            if (fast_vec_dist(hero_position, &moby->pos) < 5.5f) {
                 if (rilgar_frame_count >= 4) {
                     int grp;
-                    player = (struct Hero *)(hero_position - 0x80);
+                    player = (struct Hero *)(hero_position - 128);
                     grp = player->state.control_mode;
                     if (grp != 21)
                         if (grp != 22) {
                             player->hoverboard_moby = moby;
                             ((int (*)(int, int))l05_HeroEnterMoveState)(107, 1);
                             if (data->keep_place == 0) {
-                                qcopy(&data->home_pos, &((struct Moby *)moby)->pos);
+                                qcopy(&data->home_pos, &moby->pos);
                             }
-                            ((struct Moby *)moby)->state = one;
-                            ((struct Moby *)moby)->update_dist = 255;
+                            moby->state = one;
+                            moby->update_dist = 255;
                         }
                 }
             }
             break;
         case 1: {
             if (data->keep_place == 0) {
-                if (special_items_base[0x13B] != 0) {
-                    if (*(unsigned short *)(help_stats_base + 0x31D) == 0) {
+                if (special_items_base[315] != 0) {
+                    if (*(unsigned short *)(help_stats_base + 797) == 0) {
                         if (hoverboard_race_finished != 0) {
                             struct Hero *h = (struct Hero *)g_hero;
                             int ret = scale_ticks(1200);
@@ -401,12 +397,12 @@ void hoverboard_update(unsigned char *moby) {
             {
                 struct Hero *h2 = (struct Hero *)g_hero;
                 if (h2->state.control_mode != HERO_MODE_HOVERBOARD) {
-                    ((struct Moby *)moby)->update_dist = 16;
+                    moby->update_dist = 16;
                     if (data->keep_place != 0) {
-                        ((struct Moby *)moby)->state = 0;
+                        moby->state = 0;
                     } else {
-                        qcopy(&((struct Moby *)moby)->pos, &data->home_pos);
-                        ((struct Moby *)moby)->state = 0;
+                        qcopy(&moby->pos, &data->home_pos);
+                        moby->state = 0;
                     }
                 }
             }
@@ -416,22 +412,22 @@ void hoverboard_update(unsigned char *moby) {
             break;
     }
 
-    FastVecSub(delta, &((struct Moby *)moby)->pos, data);
-    qcopy(&data->last_pos, &((struct Moby *)moby)->pos);
+    FastVecSub(delta, &moby->pos, data);
+    qcopy(&data->last_pos, &moby->pos);
     delta_length = FastVecLength(delta);
-    if (((struct Moby *)moby)->command != 2 && delta_length < 2.0f) {
+    if (moby->command != 2 && delta_length < 2.0f) {
         float distance_scale;
         float angle;
         moby_point_position(moby, rilgar_frame_count & 1, position);
         angle = random_angle_radians();
         distance_scale = g_frame_time * 0.25f;
-        vec_scale_to_length(effect_position, &((struct Moby *)moby)->rot_row2, distance_scale * FastCos(angle));
-        vec_scale_to_length(offset, &((struct Moby *)moby)->rot_row1, distance_scale * FastSin(angle));
+        vec_scale_to_length(effect_position, &moby->rot_row2, distance_scale * FastCos(angle));
+        vec_scale_to_length(offset, &moby->rot_row1, distance_scale * FastSin(angle));
         FastVecAdd(effect_position, effect_position, delta);
         FastVecAdd(effect_position, effect_position, offset);
         qcopy(effect_position, delta);
         effect_position[3] = (float)hoverboard_effect_displacement_w_gp;
-        if (((struct Moby *)moby)->command == 0) {
+        if (moby->command == 0) {
             int a;
             int b;
             int c;
@@ -462,7 +458,7 @@ void hoverboard_update(unsigned char *moby) {
             }
         }
     }
-    ((struct Moby *)moby)->command = 0;
+    moby->command = 0;
 }
 
 struct AddMobyFramesForGroupProximityVars {
@@ -478,10 +474,10 @@ struct AddMobyFramesForGroupProximityVars {
 };
 
 /* Scans two moby lists near the player and adds a timer bonus when one is in range. */
-void add_moby_frames_for_group_proximity(char *moby) {
-    struct AddMobyFramesForGroupProximityVars *d = (struct AddMobyFramesForGroupProximityVars *)((Moby *)moby)->pvars;
+void add_moby_frames_for_group_proximity(Moby *moby) {
+    struct AddMobyFramesForGroupProximityVars *d = (struct AddMobyFramesForGroupProximityVars *)moby->pvars;
     struct Hero *x = (struct Hero *)g_hero;
-    char *p;
+    Moby *p;
     struct AddMobyFramesForGroupProximityVars *e;
     float v0[4];
     int cur0;
@@ -493,20 +489,20 @@ void add_moby_frames_for_group_proximity(char *moby) {
     p = *(char **)&x->hoverboard_moby;
     if (p == 0)
         return;
-    e = (struct AddMobyFramesForGroupProximityVars *)((Moby *)p)->pvars;
+    e = (struct AddMobyFramesForGroupProximityVars *)p->pvars;
     if (e->unk_44 != -1) {
         get_first_moby_in_group(&cur0, e->unk_44, 0, 0);
         while (cur0 != 0) {
-            if (*(short *)(cur0 + 0xA6) == 1139) {
+            if (*(short *)(cur0 + 166) == 1139) {
                 float v1[4];
                 float m[16];
                 char *o = (char *)cur0;
                 qcopy(v1, &d->unk_200);
                 v1[2] += 0.8f;
-                FastVecSub(v0, o + 0x10, v1);
+                FastVecSub(v0, o + 16, v1);
                 if (!(FastVecLength(v0) > 8.0f)) {
                     set_identity_matrix(m);
-                    matrix_from_basis_rows(m, (char *)cur0 + 0xC0);
+                    matrix_from_basis_rows(m, (char *)cur0 + 192);
                     transform_vector(v0, v0, m);
                     if (absolute_float(v0[0]) < 0.5f && absolute_float(v0[1]) < 2.5f && absolute_float(v0[2]) < 2.5f) {
                         d->unk_25A += scale_ticks(120);
@@ -520,12 +516,12 @@ void add_moby_frames_for_group_proximity(char *moby) {
     if (e->unk_48 != -1) {
         get_first_moby_in_group(&cur1, e->unk_48, 0, 0);
         while (cur1 != 0) {
-            if (*(short *)(cur1 + 0xA6) == 1140) {
+            if (*(short *)(cur1 + 166) == 1140) {
                 float m[16];
-                FastVecSub(v0, (char *)cur1 + 0x10, &d->unk_200);
+                FastVecSub(v0, (char *)cur1 + 16, &d->unk_200);
                 if (!(FastVecLength(v0) > 8.0f)) {
                     set_identity_matrix(m);
-                    matrix_from_basis_rows(m, (char *)cur1 + 0xC0);
+                    matrix_from_basis_rows(m, (char *)cur1 + 192);
                     transform_vector(v0, v0, m);
                     if (absolute_float(v0[0]) < 2.8f && absolute_float(v0[1]) < 1.4f && absolute_float(v0[2]) < 0.5f) {
                         d->unk_25A += scale_ticks(120);
@@ -541,12 +537,12 @@ void add_moby_frames_for_group_proximity(char *moby) {
 extern void draw_moby_wobble_quads(unsigned char *m);
 
 /* UpdateMoby_823: pick random wobble parameters, then animate them each frame */
-void moby_wobble_update(unsigned char *m) {
-    struct MobyWobbleVars *d = (struct MobyWobbleVars *)((Moby *)m)->pvars;
+void moby_wobble_update(Moby *m) {
+    struct MobyWobbleVars *d = (struct MobyWobbleVars *)m->pvars;
     float r, lo, hi;
-    switch (((Moby *)m)->state) {
+    switch (m->state) {
         case 0:
-            d->base_yaw = ((Moby *)m)->rot.z;
+            d->base_yaw = m->rot.z;
             d->phase = random_angle_radians();
             r = random_angle_radians();
             lo = g_frame_time * 0.47123888f;
@@ -559,7 +555,7 @@ void moby_wobble_update(unsigned char *m) {
             d->sway_speed = randf_sym(lo, hi);
             set_moby_color(m, 128, 128, 128);
             AttachManipulator((char *)m, 0, ((char *)d));
-            ((Moby *)m)->state = 1;
+            m->state = 1;
             break;
         case 1: {
             float k = DEG(30);
@@ -567,7 +563,7 @@ void moby_wobble_update(unsigned char *m) {
             AddDrawCallback((void *)draw_moby_wobble_quads, m);
             t = FastAddRots(d->sway_phase, d->sway_speed);
             d->sway_phase = t;
-            ((Moby *)m)->rot.z = FastAddRots(d->base_yaw, FastSin(t) * k);
+            m->rot.z = FastAddRots(d->base_yaw, FastSin(t) * k);
             t = FastAddRots(d->phase, d->phase_speed);
             d->phase = t;
             build_axis_rotation_quaternion(&d->axis_rot, 1, FastSin(t) * k + k);
@@ -590,8 +586,6 @@ extern void f_norm_0D678(float *, float *, float) __asm__("func_L00_001FF4B0");
 extern void f_cross_0D678(float *, float *, float *) __asm__("func_001F9CA0");
 extern long f_tex_0D678(int) __asm__("func_001F4868");
 
-extern void f_draw_0D678(void *, float *, int) __asm__("func_L00_001FD1D8");
-extern float rilgar_camera_pos_r2[] __asm__("D_L05_001672C0");
 extern float wobble_quad_texcoords[][2];
 extern float wobble_quad_a_base_vertices[][4];
 extern float wobble_quad_b_base_vertices[][4];
@@ -634,7 +628,7 @@ void draw_moby_wobble_quads(unsigned char *m) {
     side = matrix;
     f_rot_0D678(side, rotation);
     direction = matrix + 4;
-    f_sub_0D678(direction, rilgar_camera_pos_r2, position);
+    f_sub_0D678(direction, rilgar_camera_pos, position);
     f_norm_0D678(direction, direction, 1.0f);
     up = matrix + 8;
     f_cross_0D678(side, direction, up);
@@ -684,8 +678,8 @@ void draw_moby_wobble_quads(unsigned char *m) {
             vertex_b[0] += offset_b_x;
             vertex_b[2] += offset_b_z;
         } while (++j < 4);
-        f_draw_0D678(&quad_a, matrix, 0);
-        f_draw_0D678(&quad_b, matrix, 0);
+        draw_world_quad(&quad_a, matrix, 0);
+        draw_world_quad(&quad_b, matrix, 0);
     }
 }
 typedef struct {
@@ -700,7 +694,6 @@ extern int g_current_level_index MACRO_ADDR;
 extern int truncate_float_to_s32(float);
 extern int level_moby_killed[][64];
 extern unsigned char saved_mission_state[];
-extern int Moby_PlaySound_r() __asm__("func_0022ED80");
 
 /* Floor button update: settles, checks whether it is already pressed, pulses and records the press. */
 void floor_button_update(struct Moby *moby) {
@@ -733,8 +726,8 @@ void floor_button_update(struct Moby *moby) {
                     if (*(int *)l05_paths[list] > 0) {
                         do {
                             p = l05_paths[list] + i * 16;
-                            if (*(float *)(p + 0x1C) == ((float *)d)[1])
-                                *(int *)(p + 0x1C) = 0;
+                            if (*(float *)(p + 28) == ((float *)d)[1])
+                                *(int *)(p + 28) = 0;
                             list = d[0];
                             i++;
                         } while (i < *(int *)l05_paths[list]);
@@ -749,9 +742,9 @@ void floor_button_update(struct Moby *moby) {
             *(float *)(d + 3) = angle;
             color = truncate_float_to_s32((FastSin(angle) * 4.0f - 3.0f) * 128.0f);
             if (color > 128)
-                color = 0x80;
+                color = 128;
             else if (color < 32)
-                color = 0x20;
+                color = 32;
             shade = 0x80000000 | (color << 8);
             high = color << 16;
             moby->glow_color = high | shade | color;
@@ -765,15 +758,15 @@ void floor_button_update(struct Moby *moby) {
                 moby->state = 2;
                 moby->command = 1;
                 moby->glow_color = 0x80208020;
-                Moby_PlaySound_r(0, 0, moby);
+                Moby_PlaySound(0, 0, moby);
                 list = d[0];
                 if (list != -1) {
                     i = 0;
                     if (*(int *)l05_paths[list] > 0) {
                         do {
                             p = l05_paths[list] + i * 16;
-                            if (*(float *)(p + 0x1C) == ((float *)d)[1])
-                                *(int *)(p + 0x1C) = 0;
+                            if (*(float *)(p + 28) == ((float *)d)[1])
+                                *(int *)(p + 28) = 0;
                             list = d[0];
                             i++;
                         } while (i < *(int *)l05_paths[list]);
@@ -800,14 +793,14 @@ void attach_big_head_cheat_manipulator(char *a) {
     if (game_mode == 2 && gCheats[CHEAT_BIG_HEAD_NPCS] != 0) {
         int i;
         for (i = 0; i < rilgar_cutscene_state.n; i++) {
-            char *moby = rilgar_cutscene_state.m[i];
-            if (((struct Moby *)moby)->oclass == *(short *)(a + 0xA6)) {
+            Moby *moby = rilgar_cutscene_state.m[i];
+            if (moby->oclass == *(short *)(a + 166)) {
                 unsigned char *q = rilgar_big_head_manipulator;
                 if (q[1] == 0) {
                     AttachManipulator(moby, 0, q);
-                    *(float *)(q + 0x20) = big_head_manipulator_scale_gp;
-                    *(float *)(q + 0x24) = big_head_manipulator_scale_gp;
-                    *(float *)(q + 0x28) = big_head_manipulator_scale_gp;
+                    *(float *)(q + 32) = big_head_manipulator_scale_gp;
+                    *(float *)(q + 36) = big_head_manipulator_scale_gp;
+                    *(float *)(q + 40) = big_head_manipulator_scale_gp;
                 }
             }
         }
@@ -820,12 +813,12 @@ typedef struct {
     float s[3];
 } Dat;
 
-// Initialises a moby's data: copies two vectors, sets a value and three random-ish speeds.
+/* Initialises a moby's data: copies two vectors, sets a value and three random-ish speeds. */
 void initialize_moby_launch_motion(Moby *m, int b, void *v1, void *v2, int a) {
     Dat *d = ((Dat *)m->pvars);
     m->state = 1;
-    qcopy((char *)d + 0x30, v1);
-    qcopy((char *)d + 0x10, v2);
+    qcopy((char *)d + 48, v1);
+    qcopy((char *)d + 16, v2);
     d->id = scale_ticks(a);
     d->s[0] = random_float_between(-(g_frame_time * DEG(240)), g_frame_time * DEG(240));
     d->s[1] = random_float_between(-(g_frame_time * DEG(240)), g_frame_time * DEG(240));
@@ -835,7 +828,7 @@ void initialize_moby_launch_motion(Moby *m, int b, void *v1, void *v2, int a) {
 extern char rilgar_coll_hit[];
 extern float g_frame_time_sq MACRO_ADDR;
 
-// Update for the blarg_gun class family: homes the moby toward its target and deletes it when its timer runs out.
+/* Update for the blarg_gun class family: homes the moby toward its target and deletes it when its timer runs out. */
 void blarg_gun_update(Moby *moby) {
     char *data = ((char *)moby->pvars);
     char buf[112];
@@ -852,35 +845,35 @@ void blarg_gun_update(Moby *moby) {
         case 1:
             n = *(int *)(data + 4);
             if (n > 0) {
-                moby_point_position(moby, n, buf + 0x40);
-                moby->rot.x = FastAddRots(moby->rot.x, *(float *)(data + 0x20));
-                moby->rot.y = FastAddRots(moby->rot.y, *(float *)(data + 0x24));
-                moby->rot.z = FastAddRots(moby->rot.z, *(float *)(data + 0x28));
+                moby_point_position(moby, n, buf + 64);
+                moby->rot.x = FastAddRots(moby->rot.x, *(float *)(data + 32));
+                moby->rot.y = FastAddRots(moby->rot.y, *(float *)(data + 36));
+                moby->rot.z = FastAddRots(moby->rot.z, *(float *)(data + 40));
                 euler_to_matrix(buf, &moby->rot);
                 copy_matrix3x4(&moby->rot_row0, buf);
-                moby_point_position(moby, *(int *)(data + 4), buf + 0x50);
-                FastVecSub(buf + 0x60, buf + 0x40, buf + 0x50);
+                moby_point_position(moby, *(int *)(data + 4), buf + 80);
+                FastVecSub(buf + 96, buf + 64, buf + 80);
             } else {
-                transform_vector_by_basis(buf + 0x40, data + 0x10, &moby->rot_row0);
-                moby->rot.x = FastAddRots(moby->rot.x, *(float *)(data + 0x20));
-                moby->rot.y = FastAddRots(moby->rot.y, *(float *)(data + 0x24));
-                moby->rot.z = FastAddRots(moby->rot.z, *(float *)(data + 0x28));
+                transform_vector_by_basis(buf + 64, data + 16, &moby->rot_row0);
+                moby->rot.x = FastAddRots(moby->rot.x, *(float *)(data + 32));
+                moby->rot.y = FastAddRots(moby->rot.y, *(float *)(data + 36));
+                moby->rot.z = FastAddRots(moby->rot.z, *(float *)(data + 40));
                 euler_to_matrix(buf, &moby->rot);
                 if (moby->flags & 0x8000)
-                    FastVecScale(buf + 0x10, buf + 0x10, -1.0f);
+                    FastVecScale(buf + 16, buf + 16, -1.0f);
                 copy_matrix3x4(&moby->rot_row0, buf);
-                transform_vector_by_basis(buf + 0x50, data + 0x10, &moby->rot_row0);
-                FastVecSub(buf + 0x60, buf + 0x40, buf + 0x50);
-                FastVecAdd(buf + 0x50, buf + 0x50, &moby->pos);
+                transform_vector_by_basis(buf + 80, data + 16, &moby->rot_row0);
+                FastVecSub(buf + 96, buf + 64, buf + 80);
+                FastVecAdd(buf + 80, buf + 80, &moby->pos);
             }
 
-            if (coll_sphere(IntToFloat(*(int *)(data + 0xC)) * 0.0009765625f, buf + 0x50, 0, moby)) {
+            if (coll_sphere(IntToFloat(*(int *)(data + 12)) * 0.0009765625f, buf + 80, 0, moby)) {
                 hs = rilgar_coll_hit;
-                if (*(int *)(hs + 0x18) == 0 || *(int *)(hs + 0x18) != *(int *)(data + 8)) {
+                if (*(int *)(hs + 24) == 0 || *(int *)(hs + 24) != *(int *)(data + 8)) {
                     *(int *)data = 0;
-                    if (FastVecDot(data + 0x30, hs + 0x40) < 0.0f) {
-                        reflect_vector(data + 0x30, data + 0x30, hs + 0x40);
-                        FastVecScale(data + 0x30, data + 0x30, 0.5f);
+                    if (FastVecDot(data + 48, hs + 64) < 0.0f) {
+                        reflect_vector(data + 48, data + 48, hs + 64);
+                        FastVecScale(data + 48, data + 48, 0.5f);
                     }
                 }
             }
@@ -893,9 +886,9 @@ void blarg_gun_update(Moby *moby) {
                     DeleteMoby(moby);
                 }
             }
-            *(float *)(data + 0x38) = *(float *)(data + 0x38) - g_frame_time_sq * 10.8f;
-            FastVecAdd(&moby->pos, &moby->pos, data + 0x30);
-            FastVecAdd(&moby->pos, &moby->pos, buf + 0x60);
+            *(float *)(data + 56) = *(float *)(data + 56) - g_frame_time_sq * 10.8f;
+            FastVecAdd(&moby->pos, &moby->pos, data + 48);
+            FastVecAdd(&moby->pos, &moby->pos, buf + 96);
             if (moby->pos.z < 5.0f)
                 DeleteMoby(moby);
             break;
@@ -905,20 +898,20 @@ extern char *FindMobyByDataId(void *, int);
 
 /* Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py: src/overlays/shared/unclassified_002b3840.c, FUN_L05_00319510. */
 void reset_selected_moby_to_current_placement(void *moby_v) {
-    char *moby = moby_v;
-    struct RilgarRideVars *data = (struct RilgarRideVars *)((Moby *)moby)->pvars;
+    Moby *moby = moby_v;
+    struct RilgarRideVars *data = (struct RilgarRideVars *)moby->pvars;
     char *spawn = FindMobyByDataId(moby, data->variant);
     char *position;
     if (spawn != 0) {
         int index;
         char *slot = ((char *)data);
         char *entry;
-        position = spawn + 0x10;
+        position = spawn + 16;
         slot += data->slot_idx << 2;
-        index = *(int *)(slot + 0x80) << 7;
+        index = *(int *)(slot + 128) << 7;
         entry = l05_cuboids;
-        qcopy(position, (void *)(index + (int)entry + 0x30));
-        qcopy(spawn + 0x40, (void *)(index + (int)entry + 0x70));
+        qcopy(position, (void *)(index + (int)entry + 48));
+        qcopy(spawn + 64, (void *)(index + (int)entry + 112));
         PickNearestTargetSlot(spawn);
     }
     data->slot_idx = *(unsigned short *)&data->variant;
@@ -931,14 +924,14 @@ typedef struct {
 #define POOL (*(char **)&D_L05_00160098)
 /* Returns the moby in the group whose data word at +0xB4 equals id, or 0. */
 char *FindMobyByDataId(void *arg, int id) {
-    unsigned short *p = (unsigned short *)rilgar_moby_groups[*((unsigned char *)arg + 0x21)];
+    unsigned short *p = (unsigned short *)rilgar_moby_groups[*((unsigned char *)arg + 33)];
     char *pool;
     int idx;
     if (p != 0) {
         pool = POOL;
         do {
             idx = *p & 0x7FFF;
-            if (*(short *)(((M_p *)pool)[idx].data + 0xB4) == id) {
+            if (*(short *)(((M_p *)pool)[idx].data + 180) == id) {
                 goto found;
             }
         } while ((short)*p++ >= 0);
@@ -951,8 +944,8 @@ INCLUDE_ASM("asm/overlays", func_L05_0031AB00);
 extern float ApproachWithVelocity_v(float, float, float, float, float *, float *) __asm__("func_00214D88");
 
 /* Advances a moby's path: steps the path position and returns whether it has reached the end. */
-int advance_moby_path(char *m) {
-    struct RilgarRideVars *d = (struct RilgarRideVars *)((Moby *)m)->pvars;
+int advance_moby_path(Moby *m) {
+    struct RilgarRideVars *d = (struct RilgarRideVars *)m->pvars;
     int *path;
     ApproachWithVelocity_v(1.0f, d->max_speed, d->max_speed, d->accel, &d->path_t, &d->path_t_vel);
     path = d->path;
@@ -961,8 +954,8 @@ int advance_moby_path(char *m) {
 }
 
 /* Plays the sound that goes with the moby's current variant. */
-void request_moby_variant_help_message(char *moby) {
-    switch (((struct RilgarRideVars *)((Moby *)moby)->pvars)->variant) {
+void request_moby_variant_help_message(Moby *moby) {
+    switch (((struct RilgarRideVars *)moby->pvars)->variant) {
         case 0:
             try_set_help_message(8, TEXT_ASK_RETURN_TO_DOCKS);
             break;
@@ -1024,8 +1017,8 @@ void transform_moby_vector_table_to_world_space(Moby *a) {
             int i;
             struct Hero *g;
             for (i = 0; i < 7; i++) {
-                transform_vector_by_basis(p + 0x10 + i * 16, moby_vector_table_local_vectors + i * 16, &a->rot_row0);
-                FastVecAdd(p + 0x10 + i * 16, p + 0x10 + i * 16, &a->pos);
+                transform_vector_by_basis(p + 16 + i * 16, moby_vector_table_local_vectors + i * 16, &a->rot_row0);
+                FastVecAdd(p + 16 + i * 16, p + 16 + i * 16, &a->pos);
             }
             g = (struct Hero *)g_hero;
             g->path_constrain_pending = *(unsigned short *)&data->table_path_idx;
@@ -1035,7 +1028,7 @@ void transform_moby_vector_table_to_world_space(Moby *a) {
 
 extern char rilgar_zero_vec[] MACRO_ADDR;
 
-// Moby update: wakes up, then bursts particles when the player is near.
+/* Moby update: wakes up, then bursts particles when the player is near. */
 extern struct Hero hero __asm__("D_0013F450");
 
 void hoverboard_ring_update(char *moby) {
@@ -1043,7 +1036,7 @@ void hoverboard_ring_update(char *moby) {
     switch (((struct Moby *)moby)->state) {
         case HOVERBOARD_RING_STATE_INIT:
             ((struct Moby *)moby)->update_dist = 128;
-            ((struct Moby *)moby)->flags |= 0x41;
+            ((struct Moby *)moby)->flags |= MOBY_HIDDEN | MOBY_NO_ANIM;
             ((struct Moby *)moby)->state = HOVERBOARD_RING_STATE_ACTIVE;
             break;
         case HOVERBOARD_RING_STATE_ACTIVE: {
@@ -1056,9 +1049,8 @@ void hoverboard_ring_update(char *moby) {
                     for (i = 0; i < 3; i++) {
                         float first_random_angle = random_angle_radians();
                         float second_random_angle = random_angle_radians();
-                        spawn_mode_controlled_orbiting_trail_particle(first_random_angle, second_random_angle,
-                                                                      (int)moby, rilgar_zero_vec, scale_ticks(40), 1,
-                                                                      127, 0);
+                        spawn_orbit_trail_particle(first_random_angle, second_random_angle, (int)moby, rilgar_zero_vec,
+                                                   scale_ticks(40), 1, 127, 0);
                     }
                 }
             }
@@ -1098,12 +1090,9 @@ extern f32 debris_upward_launch_speed_gp SDATA(debris_upward_launch_speed_gp);
 extern f32 frame_scale MACRO_ADDR;
 
 extern s32 truncate_float_to_s32(f32);
-extern void AddDrawCallback_r(void (*)(char *), struct Moby *) __asm__("func_001F49B0");
 
-extern struct Moby *SpawnBreakFragment_v(f32, struct Moby *, s32, void *, void *, s32, s32, void *, void *,
-                                         void *) __asm__("func_L00_00265050");
+extern struct Moby *SpawnBreakFragment(f32, struct Moby *, s32, void *, void *, s32, s32, void *, void *, void *);
 
-extern void DeleteMoby_r(struct Moby *) __asm__("func_0020D678");
 extern char *spawn_lamp_destroyed_from_source(unsigned char *);
 void draw_moby_glow_sprite(char *m);
 
@@ -1150,7 +1139,7 @@ void breakable_lamp_update(struct Moby *moby) {
     } else {
         vars->alpha = vars->max_alpha;
     }
-    AddDrawCallback_r(draw_moby_glow_sprite, moby);
+    AddDrawCallback(draw_moby_glow_sprite, moby);
     hit = (struct HitMessage *)MobyGetHitMessage(moby, 0x810000, 0);
     moby->hit_slot = 255;
     if (hit == 0) {
@@ -1168,24 +1157,24 @@ void breakable_lamp_update(struct Moby *moby) {
     }
     Moby_PlaySound(0, 0, moby);
     spawn_lamp_destroyed_from_source((unsigned char *)moby);
-    debris = SpawnBreakFragment_v(g_frame_time_sq * 12.0f, moby, 1517, &moby->pos, &moby->rot, scale_ticks(90), 0,
-                                  rilgar_zero_vec, rilgar_zero_vec, rilgar_zero_vec);
+    debris = SpawnBreakFragment(g_frame_time_sq * 12.0f, moby, 1517, &moby->pos, &moby->rot, scale_ticks(90), 0,
+                                rilgar_zero_vec, rilgar_zero_vec, rilgar_zero_vec);
     if (debris != 0) {
         debris->spawn_frame = moby->spawn_frame;
     }
     spawn_proximity_gated_bolts(moby);
     FastVecScale(&vel, &moby->rot_row0, (debris_axis_launch_speed_gp)*frame_scale);
     vel.f[2] += (debris_upward_launch_speed_gp)*frame_scale;
-    debris = SpawnBreakFragment_v(g_frame_time_sq * 12.0f, moby, 1518, &moby->pos, &moby->rot, scale_ticks(90), 0, &vel,
-                                  rilgar_zero_vec, rilgar_zero_vec);
+    debris = SpawnBreakFragment(g_frame_time_sq * 12.0f, moby, 1518, &moby->pos, &moby->rot, scale_ticks(90), 0, &vel,
+                                rilgar_zero_vec, rilgar_zero_vec);
     if (debris != 0) {
         debris->spawn_frame = moby->spawn_frame;
     }
     vel.f[0] = -vel.f[0];
     vel.f[1] = -vel.f[1];
     moby->rot.z = FastAddRots(moby->rot.z, DEG(180));
-    debris = SpawnBreakFragment_v(g_frame_time_sq * 12.0f, moby, 1518, &moby->pos, &moby->rot, scale_ticks(90), 0, &vel,
-                                  rilgar_zero_vec, rilgar_zero_vec);
+    debris = SpawnBreakFragment(g_frame_time_sq * 12.0f, moby, 1518, &moby->pos, &moby->rot, scale_ticks(90), 0, &vel,
+                                rilgar_zero_vec, rilgar_zero_vec);
     if (debris != 0) {
         debris->spawn_frame = moby->spawn_frame;
     }
@@ -1203,10 +1192,10 @@ void breakable_lamp_update(struct Moby *moby) {
         start.f[1] += randf_sym(0.0f, 0.15f);
         start.f[2] += randf_sym(0.0f, 0.15f);
         frames = scale_ticks(60);
-        PartType53Spawn(&start, frames, size * 0.1f, size, vars->color | 0x7F000000, 0, sign, &dir, 0.003f);
+        spawn_flare_particle(&start, frames, size * 0.1f, size, vars->color | 0x7F000000, 0, sign, &dir, 0.003f);
         sign = -sign;
         frames = scale_ticks(60);
-        PartType53Spawn(&start, frames, size * 0.07f, size * 0.7f, 0x7F7F7F7F, 1, sign, &dir, 0.003f);
+        spawn_flare_particle(&start, frames, size * 0.07f, size * 0.7f, 0x7F7F7F7F, 1, sign, &dir, 0.003f);
         dir.f[1] = 0.0f;
         dir.f[0] = 0.0f;
         dir.f[2] = random_float_between(0.01f, 0.05f) * frame_scale;
@@ -1221,11 +1210,11 @@ void breakable_lamp_update(struct Moby *moby) {
             draw->fade = random_int_between(64, 96);
             draw->life = spark->life;
             if (random_integer_below(2) != 0) {
-                spark->flags = 0x44;
+                spark->flags = 68;
             }
         }
     }
-    DeleteMoby_r(moby);
+    DeleteMoby(moby);
 }
 typedef int ti_31e468 __attribute__((mode(TI)));
 typedef struct {
@@ -1312,12 +1301,12 @@ extern char hero_gravity_dir[];
 void update_hero_follow_camera_focus(char *moby) {
     float v[4];
     char *d = *(char **)&((Camera *)moby)->state_buf;
-    float *p = (float *)(d + 0x80);
+    float *p = (float *)(d + 128);
     *(u128 *)v = 0;
     v[2] = 0.7f;
     transform_vector(v, v, g_hero);
-    FastVecAdd(p, g_hero + 0x80, v);
-    qcopy(d + 0x1D0, p);
+    FastVecAdd(p, g_hero + 128, v);
+    qcopy(d + 464, p);
     if (g_current_level_index == LEVEL_RILGAR) {
         float w[4];
         *(u128 *)w = 0;
@@ -1345,14 +1334,14 @@ extern char *rilgar_camera_moby;
 /* updates camera parameters with default negative-value limits */
 void set_camera_follow_parameters(float a, float b, float c, float d, float e, float f, float g, float h) {
     char *o = rilgar_camera_moby;
-    float *p = *(float **)(o + 0x70);
-    p[0x184 / 4] = a;
-    p[0x188 / 4] = b;
-    p[0x180 / 4] = c;
-    p[0x190 / 4] = d;
-    p[0x194 / 4] = e;
-    p[0x18c / 4] = f;
-    p = *(float **)(o + 0x70);
+    float *p = *(float **)(o + 112);
+    p[97] = a;
+    p[98] = b;
+    p[96] = c;
+    p[100] = d;
+    p[101] = e;
+    p[99] = f;
+    p = *(float **)(o + 112);
     if (g < 0.0f)
         p[4] = 0.01f;
     else
@@ -1381,15 +1370,15 @@ void build_hero_follow_camera_transform(Camera *m) {
     float v4[4];
     update_hero_follow_camera_focus((char *)m);
     g = (struct Hero *)g_hero;
-    a = d + 0x80;
-    b = d + 0xE0;
-    vec_scale_to_length(v3, *(char **)&g->moby + 0xC0, 1.0f);
-    vec_scale_to_length(v3, v3, *(float *)(d + 0xE0));
+    a = d + 128;
+    b = d + 224;
+    vec_scale_to_length(v3, *(char **)&g->moby + 192, 1.0f);
+    vec_scale_to_length(v3, v3, *(float *)(d + 224));
     FastVecSub(at, a, v3);
     vec_scale_to_length(v4, &g->gravity_dir, -1.0f);
-    vec_scale_to_length(v3, v4, *(float *)(b + 0x10));
+    vec_scale_to_length(v3, v4, *(float *)(b + 16));
     FastVecAdd(at, at, v3);
-    vec_scale_to_length(v0, v4, *(float *)(a + 0x4C));
+    vec_scale_to_length(v0, v4, *(float *)(a + 76));
     FastVecAdd(v2, v0, a);
     FastVecSub(v1, v2, at);
     vec_scale_to_length(m->basis, v1, 1.0f);
@@ -1399,8 +1388,6 @@ void build_hero_follow_camera_transform(Camera *m) {
     vec_scale_to_length(side, side, 1.0f);
     qcopy(m->type_data, (char *)m);
 }
-extern void func_L05_0032A9D0_32ABF0(float a, float b, float c, float d, float e, float f, float g,
-                                     float h) __asm__("func_L05_0032A9D0");
 void func_L05_0032AA50_32ABF0(char *m) __asm__("func_L05_0032AA50");
 typedef struct {
     Vec4 pos; /* 0x00 */
@@ -1502,7 +1489,7 @@ typedef struct {
     u8 pad0[28];
     CameraPreset *preset; /* 0x1C */
 } CameraPresetRow;
-extern CameraPresetRow *rilgar_camera_descriptors_r __asm__("D_L05_0015F050") MACRO_ADDR;
+extern CameraPresetRow *rilgar_camera_descriptors MACRO_ADDR;
 extern s32 g_hero_moby[];
 
 void func_L05_0032ABF0_r(Camera_32ABF0 *cam) __asm__("func_L05_0032ABF0");
@@ -1511,7 +1498,7 @@ void func_L05_0032ABF0_r(Camera_32ABF0 *cam) __asm__("func_L05_0032ABF0");
    damping, cleared velocities, then places it.
    Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py: src/overlays/shared/gameplay/vendor/0031abe0.c, FUN_L05_003296e0. */
 void func_L05_0032ABF0_r(Camera_32ABF0 *cam) {
-    CameraPreset *s = rilgar_camera_descriptors_r[cam->preset].preset;
+    CameraPreset *s = rilgar_camera_descriptors[cam->preset].preset;
     CameraOrbit *d;
     CameraFocus *focus;
     CameraSpring *spring;
@@ -1561,17 +1548,17 @@ void func_L05_0032ABF0_r(Camera_32ABF0 *cam) {
     view->unk28 = 0;
     view->unk2C = 0;
     clear_u64_value(view);
-    func_L05_0032A9D0_32ABF0(s->spring_dist, s->spring_height, s->dist, s->unk34, s->unk38, s->unk3C, s->unk40,
-                             s->unk44);
+    set_camera_follow_parameters(s->spring_dist, s->spring_height, s->dist, s->unk34, s->unk38, s->unk3C, s->unk40,
+                                 s->unk44);
     func_L05_0032AA50_32ABF0((char *)cam);
     cam->unk7E = 0;
 }
 
 extern f32 Cam_InterpValues_r(f32 *vel, f32 from, f32 to, f32 stiffness, f32 damping, f32 max) __asm__("func_001EC120");
 
-// Steers the moby's two axis angles toward its target, then runs the blend step once its state byte is 1.
-void update_hero_follow_camera_orbit(char *moby) {
-    char *d = *(char **)&((Camera *)moby)->state_buf;
+/* Steers the moby's two axis angles toward its target, then runs the blend step once its state byte is 1. */
+void update_hero_follow_camera_orbit(Camera *moby) {
+    char *d = *(char **)&moby->state_buf;
     char *g = &((struct Hero *)g_hero)->gravity_dir;
     char *p80;
     float v0[4];
@@ -1582,20 +1569,20 @@ void update_hero_follow_camera_orbit(char *moby) {
     float v50[4];
     float v60[4];
     float v70[4];
-    float *q = (float *)(d + 0x150);
+    float *q = (float *)(d + 336);
     float f0, f20, f21;
 
-    p80 = d + 0x80;
+    p80 = d + 128;
     vec_scale_to_length(v0, g, -1.0f);
-    if (*(short *)(d + 0x1C) == 0) {
-        char *h = g - 0x290;
-        if (*(unsigned char *)(h + 0x88E) != 0) {
-            *(short *)(d + 0x1C) = 1;
-            FastVecCross(v10, *(char **)(h + 0x2080) + 0xE0, v0);
+    if (*(short *)(d + 28) == 0) {
+        char *h = g - 656;
+        if (*(unsigned char *)(h + 2190) != 0) {
+            *(short *)(d + 28) = 1;
+            FastVecCross(v10, *(char **)(h + 8320) + 224, v0);
             vec_scale_to_length(v10, v10, 1.0f);
             FastVecCross(v20, v0, v10);
             vec_scale_to_length(v20, v20, 1.0f);
-            FastVecSub(v30, &((Camera *)moby)->pos, p80);
+            FastVecSub(v30, &moby->pos, p80);
             f0 = FastVecDot(v30, v0);
             vec_scale_to_length(v40, v0, f0);
             FastVecSub(v50, v30, v40);
@@ -1611,7 +1598,7 @@ void update_hero_follow_camera_orbit(char *moby) {
             f0 = FastVecDot(v10, v60);
             if (f0 < 0.0f)
                 f20 = -f20;
-            *(float *)(moby + 0x50) = f20;
+            *(float *)((char *)moby + 80) = f20;
             rotate_vector_around_axis(v70, v20, v0, f20);
             f0 = FastVecDot(v70, v30);
             f20 = f0;
@@ -1625,9 +1612,9 @@ void update_hero_follow_camera_orbit(char *moby) {
             f20 = -f21;
             if (f0 < 0.0f)
                 f20 = f21;
-            *(float *)(moby + 0x54) = f20;
-            *(float *)(moby + 0x58) = FastVecLength(v30);
-            qcopy(d + 0xB0, v20);
+            *(float *)((char *)moby + 84) = f20;
+            *(float *)((char *)moby + 88) = FastVecLength(v30);
+            qcopy(d + 176, v20);
             q[0] = DEG(180);
             q[1] = -DEG(88);
             q[2] = 5.0f;
@@ -1642,18 +1629,19 @@ void update_hero_follow_camera_orbit(char *moby) {
             q[11] = 0.200000003f;
         }
     }
-    if (*(short *)(d + 0x1C) == 1) {
-        vec_scale_to_length(v10, p80 + 0x30, *(float *)(moby + 0x58));
-        rotate_vector_around_axis(v10, v10, v0, *(float *)(moby + 0x50));
+    if (*(short *)(d + 28) == 1) {
+        vec_scale_to_length(v10, p80 + 48, *(float *)((char *)moby + 88));
+        rotate_vector_around_axis(v10, v10, v0, *(float *)((char *)moby + 80));
         FastVecCross(v20, v10, v0);
         vec_scale_to_length(v20, v20, 1.0f);
-        rotate_vector_around_axis(v10, v10, v20, *(float *)(moby + 0x54));
-        FastVecAdd(&((Camera *)moby)->pos, p80, v10);
-        *(float *)(moby + 0x50) = rope_spring_turn(q + 3, *(float *)(moby + 0x50), q[0], q[6], q[9], 0.0f);
-        *(float *)(moby + 0x54) = rope_spring_turn(q + 4, *(float *)(moby + 0x54), q[1], q[7], q[10], 0.0f);
-        *(float *)(moby + 0x58) = Cam_InterpValues_r(q + 5, *(float *)(moby + 0x58), q[2], q[8], q[11], 0.0f);
+        rotate_vector_around_axis(v10, v10, v20, *(float *)((char *)moby + 84));
+        FastVecAdd(&moby->pos, p80, v10);
+        *(float *)((char *)moby + 80) = rope_spring_turn(q + 3, *(float *)((char *)moby + 80), q[0], q[6], q[9], 0.0f);
+        *(float *)((char *)moby + 84) = rope_spring_turn(q + 4, *(float *)((char *)moby + 84), q[1], q[7], q[10], 0.0f);
+        *(float *)((char *)moby + 88) =
+            Cam_InterpValues_r(q + 5, *(float *)((char *)moby + 88), q[2], q[8], q[11], 0.0f);
         if (((struct Hero *)g_hero)->vert_ramp_launch == 0) {
-            *(short *)(d + 0x1C) = 0;
+            *(short *)(d + 28) = 0;
             FastVecScale(d, d, -1.0f);
         }
     }
@@ -1724,11 +1712,9 @@ typedef struct {
     Preset *preset;
 } Row;
 
-extern Row *rilgar_camera_descriptors_r2 __asm__("D_L05_0015F050") MACRO_ADDR;
 extern float rilgar_coll_resolved_pos_z;
 extern float D_L05_00162268_32B1F8 SDATA(D_L05_00162268);
 
-extern void orbit_32B1F8(Camera_32B1F8 *) __asm__("func_L05_0032ADE8");
 
 /* Camera follow: springs the position toward the focus, keeps clear of walls, eases distance and height, then rebuilds
    the basis. */
@@ -1756,7 +1742,7 @@ void update_orbit_camera_position(Camera_32B1F8 *m) {
     int n;
     int fl = 0;
 
-    cur = rilgar_camera_descriptors_r2[m->preset].preset;
+    cur = rilgar_camera_descriptors[m->preset].preset;
     tr = &d->track;
     dist = d->dist;
     q = &d->focus;
@@ -1842,7 +1828,7 @@ void update_orbit_camera_position(Camera_32B1F8 *m) {
         }
         fl = 1;
     } else {
-        qcopy(&d->aim, *(char **)(g + 0x1DF0) + 0xE0);
+        qcopy(&d->aim, *(char **)(g + 7664) + 224);
         if (absolute_float(e->dist - d->spring_dist) < 0.015f)
             e->dist = d->spring_dist;
         else if (e->dist < d->spring_dist)
@@ -1862,7 +1848,7 @@ void update_orbit_camera_position(Camera_32B1F8 *m) {
         else
             q->dist = q->dist - 0.02f;
     }
-    orbit_32B1F8(m);
+    update_hero_follow_camera_orbit(m);
     qcopy(&q->pos, &d->next);
     qcopy(&focus, &q->pos);
     vec_scale_to_length(&tmp, &q->axis, q->dist);
@@ -1877,7 +1863,7 @@ void update_orbit_camera_position(Camera_32B1F8 *m) {
         tr->blend = Cam_InterpValues(tr->blend, 0.0f, tr->state, tr->k34, tr->k38, tr->k3C);
     } else {
         float t;
-        vec_scale_to_length(&probe, ((char *)((Hero *)v)->moby) + 0xC0, 1.0f);
+        vec_scale_to_length(&probe, ((char *)((Hero *)v)->moby) + 192, 1.0f);
         t = FastVecDot(&probe, &m->side);
         vec_scale_to_length(&step, &m->side, t);
         FastVecSub(&probe, &probe, &step);
@@ -1899,10 +1885,10 @@ extern char *rilgar_camera_init_source;
 /* Copies the matrix at rilgar_camera_init_source into out and finishes with reset_hero_follow_camera_from_preset. */
 void reset_camera_from_source_transform(char *out) {
     char *src = rilgar_camera_init_source;
-    qcopy(out + 0x30, src + 0x30);
+    qcopy(out + 48, src + 48);
     qcopy(out, src);
-    qcopy(out + 0x10, src + 0x10);
-    qcopy(out + 0x20, src + 0x20);
-    extract_matrix_rotation_quaternion(out + 0x40, out);
+    qcopy(out + 16, src + 16);
+    qcopy(out + 32, src + 32);
+    extract_matrix_rotation_quaternion(out + 64, out);
     reset_hero_follow_camera_from_preset(out);
 }

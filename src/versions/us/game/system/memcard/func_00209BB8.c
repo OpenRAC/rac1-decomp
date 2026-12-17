@@ -10,7 +10,7 @@ int check_memory_card(void) {
     bad:
         return 1;
     }
-    if (memory_card_state_i[0x2F] == -2) {
+    if (memory_card_state_i[0x2F] == MC_NO_FORMAT) {
         return 0;
     }
     if (type != 2) {

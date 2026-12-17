@@ -1,6 +1,6 @@
 /* The US version. The shared one, in src/overlays/l17_fleet/robot_dog_and_shuttle.c, says what it does. */
-void shuttle_1448_update(unsigned char *m) {
-    Vars1448 *v = ((Vars1448 *)((Moby *)m)->pvars);
+void shuttle_1448_update(Moby *m) {
+    Vars1448 *v = ((Vars1448 *)m->pvars);
     float old_pos[4];
     float old_rot[4];
     float delta[4];
@@ -12,25 +12,24 @@ void shuttle_1448_update(unsigned char *m) {
     char *p;
     struct Hero *pl;
 
-    qcopy(old_pos, m + 0x10);
-    qcopy(old_rot, m + 0x40);
-    ((Moby *)m)->scale = *(float *)(*(char **)(m + 0x24) + 0x24) * shuttle_scale_near;
-    switch (((Moby *)m)->state) {
+    qcopy(old_pos, (char *)m + 16);
+    qcopy(old_rot, (char *)m + 64);
+    m->scale = *(float *)(*(char **)((char *)m + 36) + 36) * shuttle_scale_near;
+    switch (m->state) {
         case 0:
-            if (l17_save_id_collection_state.collected[(short)((Moby *)m)->save_id] != 0 ||
-                (*(int *)(level_moby_killed +
-                          (((short)((Moby *)m)->save_id >> 5) * 4 + (g_current_level_index_m << 8))) >>
-                 (((Moby *)m)->save_id & 0x1F)) &
+            if (l17_save_id_collection_state.collected[(short)m->save_id] != 0 ||
+                (*(int *)(level_moby_killed + (((short)m->save_id >> 5) * 4 + (g_current_level_index_m << 8))) >>
+                 (m->save_id & 0x1F)) &
                     1) {
                 v->sel = 0;
                 v->dir = 0;
                 v->side = 0;
             }
-            ((Moby *)m)->update_dist = 255;
-            ((Moby *)m)->draw_dist = 128;
-            *(long *)(m + 0x38) = *(long *)(*(char **)&g_hero.moby + 0x38);
-            ((Moby *)m)->state = 1;
-            if (((Moby *)m)->next_seq != 2) {
+            m->update_dist = 255;
+            m->draw_dist = 128;
+            *(long *)((char *)m + 56) = *(long *)(*(char **)&g_hero.moby + 56);
+            m->state = 1;
+            if (m->next_seq != 2) {
                 MobyBlendAnimation(m, 2, 0, 0);
             }
             {
@@ -38,12 +37,12 @@ void shuttle_1448_update(unsigned char *m) {
                 v->sel = 1;
                 v->side = 1;
                 v->dir = 1;
-                *(u128_2F3450 *)(m + 0x10) = *(u128_2F3450 *)((v->cam[1] << 7) + base + 0x30);
-                *(u128_2F3450 *)(m + 0x40) = *(u128_2F3450 *)((v->cam[1] << 7) + base + 0x70);
+                *(u128_2F3450 *)((char *)m + 16) = *(u128_2F3450 *)((v->cam[1] << 7) + base + 48);
+                *(u128_2F3450 *)((char *)m + 64) = *(u128_2F3450 *)((v->cam[1] << 7) + base + 112);
             }
             break;
         case 1:
-            if (((Moby *)m)->next_seq == 2 && (((Moby *)m)->anim_flags & 2) && v->sfx == 0) {
+            if (m->next_seq == 2 && (m->anim_flags & MOBY_ANIM_LOOPED) && v->sfx == 0) {
                 Moby_PlaySound(1, 0, (int)m);
                 v->sfx = 0;
             }
@@ -80,16 +79,16 @@ void shuttle_1448_update(unsigned char *m) {
             if (v->go != 0) {
                 v->go = 0;
                 remove_help_message_for_selector(10);
-                ((Moby *)m)->state = 2;
+                m->state = 2;
                 Moby_PlaySound(2, 0, (int)m);
-                if (((Moby *)m)->next_seq != 0) {
+                if (m->next_seq != 0) {
                     MobyBlendAnimation(m, 0, 0, 0);
                 }
                 FadeToBlack(scale_ticks(10));
                 v->w88 = 0;
                 idx = v->side;
-                qcopy(a, ((char **)fleet_paths)[v->a[idx]] + 0x10);
-                qcopy(b, ((char **)fleet_paths)[v->b[idx]] + 0x10);
+                qcopy(a, ((char **)fleet_paths)[v->a[idx]] + 16);
+                qcopy(b, ((char **)fleet_paths)[v->b[idx]] + 16);
                 clear_u64_value(rot);
                 rot[2] = fast_atan2(b[0] - a[0], b[1] - a[1]);
                 rot[1] = -fast_atan2(vec_distance_xy(a, b), b[2] - a[2]);
@@ -97,15 +96,14 @@ void shuttle_1448_update(unsigned char *m) {
                 set_selected_object_float_triplets(0.001f, 1.0f, 1.0f, 0.001f, 1.0f, 1.0f);
                 set_camera_position(a);
                 set_camera_rotation(rot);
-                place_hero(fleet_camera_points + (v->cut << 7) + 0x30, fleet_camera_points + (v->cut << 7) + 0x70,
+                place_hero(fleet_camera_points + (v->cut << 7) + 48, fleet_camera_points + (v->cut << 7) + 112,
                            HERO_STATE_STAND_STILL, 0);
-            } else if (l17_save_id_collection_state.collected[(short)((Moby *)m)->save_id] != 0 ||
-                       (*(int *)(level_moby_killed +
-                                 (((short)((Moby *)m)->save_id >> 5) * 4 + (g_current_level_index_m << 8))) >>
-                        (((Moby *)m)->save_id & 0x1F)) &
+            } else if (l17_save_id_collection_state.collected[(short)m->save_id] != 0 ||
+                       (*(int *)(level_moby_killed + (((short)m->save_id >> 5) * 4 + (g_current_level_index_m << 8))) >>
+                        (m->save_id & 0x1F)) &
                            1) {
-                float d = vec_distance_xy(&g_hero.motion.pos, fleet_camera_points + (v->cam[v->sel] << 7) + 0x30);
-                if (vec_distance_xy(&g_hero.motion.pos, fleet_camera_points + (v->cam[v->sel ^ 1] << 7) + 0x30) < d) {
+                float d = vec_distance_xy(&g_hero.motion.pos, fleet_camera_points + (v->cam[v->sel] << 7) + 48);
+                if (vec_distance_xy(&g_hero.motion.pos, fleet_camera_points + (v->cam[v->sel ^ 1] << 7) + 48) < d) {
                     int base;
                     int ofs;
                     t = v->sel ^ 1;
@@ -114,10 +112,10 @@ void shuttle_1448_update(unsigned char *m) {
                     v->sel = t;
                     base = (int)fleet_camera_points;
                     ofs = v->cam[t] << 7;
-                    qcopy(m + 0x10, (char *)(ofs + base + 0x30));
-                    qcopy(m + 0x40, (char *)(ofs + base + 0x70));
-                    euler_rotation_basis(m + 0xC0, m + 0x40);
-                    ((Moby *)m)->scale = *(float *)(*(char **)(m + 0x24) + 0x24);
+                    qcopy((char *)m + 16, (char *)(ofs + base + 48));
+                    qcopy((char *)m + 64, (char *)(ofs + base + 112));
+                    euler_rotation_basis((char *)m + 192, (char *)m + 64);
+                    m->scale = *(float *)(*(char **)((char *)m + 36) + 36);
                 }
             }
             break;
@@ -125,36 +123,36 @@ void shuttle_1448_update(unsigned char *m) {
             if (update_shuttle_travel_and_camera(m, v->side)) {
                 int ofs;
                 int base;
-                ((Moby *)m)->state = 3;
+                m->state = 3;
                 v->wA4 = 0;
                 ofs = v->cam[v->sel] << 7;
                 base = (int)fleet_camera_points;
-                qcopy(m + 0x10, (char *)(ofs + base + 0x30));
-                qcopy(m + 0x40, (char *)(ofs + base + 0x70));
-                euler_rotation_basis(m + 0xC0, m + 0x40);
-                ((Moby *)m)->scale = *(float *)(*(char **)(m + 0x24) + 0x24);
-                qcopy(b, m + 0x10);
-                vec_scale_to_length(a, m + 0xC0, -2.0f);
-                FastVecAdd(a, a, m + 0xE0);
+                qcopy((char *)m + 16, (char *)(ofs + base + 48));
+                qcopy((char *)m + 64, (char *)(ofs + base + 112));
+                euler_rotation_basis((char *)m + 192, (char *)m + 64);
+                m->scale = *(float *)(*(char **)((char *)m + 36) + 36);
+                qcopy(b, (char *)m + 16);
+                vec_scale_to_length(a, (char *)m + 192, -2.0f);
+                FastVecAdd(a, a, (char *)m + 224);
                 FastVecAdd(b, b, a);
                 clear_u64_value(rot);
-                rot[2] = FastAddRots(((Moby *)m)->rot.z, DEG(180));
+                rot[2] = FastAddRots(m->rot.z, DEG(180));
                 place_hero(b, rot, HERO_STATE_IDLE, 0);
                 jet_end_mount(0);
-                *(int *)(level_moby_killed + (((short)((Moby *)m)->save_id >> 5) * 4 +
-                                              (g_current_level_index_m << 8))) |= 1 << (((Moby *)m)->save_id & 0x1F);
-                shuttle_travel_completion_bits[(short)((Moby *)m)->save_id >> 5] |= 1 << (((Moby *)m)->save_id & 0x1F);
+                *(int *)(level_moby_killed + (((short)m->save_id >> 5) * 4 + (g_current_level_index_m << 8))) |=
+                    1 << (m->save_id & 0x1F);
+                shuttle_travel_completion_bits[(short)m->save_id >> 5] |= 1 << (m->save_id & 0x1F);
             }
             break;
         case 3:
-            ((Moby *)m)->state = 1;
-            if (((Moby *)m)->next_seq != 2) {
+            m->state = 1;
+            if (m->next_seq != 2) {
                 MobyBlendAnimation(m, 2, 0, scale_ticks(30));
             }
             Moby_PlaySound(0, 0, (int)m);
             v->sfx = 1;
             break;
     }
-    FastVecSub(delta, m + 0x10, old_pos);
-    get_moby_ride_from_poses(v->area, delta, old_rot, m + 0x40);
+    FastVecSub(delta, (char *)m + 16, old_pos);
+    get_moby_ride_from_poses(v->area, delta, old_rot, (char *)m + 64);
 }

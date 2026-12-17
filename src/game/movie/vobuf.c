@@ -2,72 +2,72 @@
 #include "structs/misc.h"
 #include "asm_functions/executable.h"
 
-typedef struct VoBuf {
-    char *frames;        /* 0x0, ring of 0xD0000-byte frames */
-    char *data;          /* 0x4, ring of 0x138C0-byte entries */
-    volatile int wr;     /* 0x8, shared ring state */
-    volatile int count;  /* 0xC, shared ring state */
-    int cap;            /* 0x10 */
-} VoBuf;
+#include "structs/movie.h"
 
-/* Updates or queries the decoded-frame ring. */
-void voBufCreate(VoBuf *vb, char *frames, char *entries, int capacity) {
-    vb->count = 0;
-    vb->frames = frames;
-    vb->data = entries;
-    vb->cap = capacity;
-    vb->wr = 0;
-    if (capacity > 0) {
-        int offset = 0;
+/* Makes an empty ring of pictures. */
+void voBufCreate(VoBuf *buf, char *frames, char *packets, int size) {
+    buf->count = 0;
+    buf->frames = frames;
+    buf->packets = packets;
+    buf->size = size;
+    buf->put = 0;
+    if (size > 0) {
+        int packet = 0;
         do {
-            *(int *)(offset + (unsigned int)vb->data) = 0;
-            capacity--;
-            offset += 0x138C0;
-        } while (capacity != 0);
+            *(int *)(packet + (unsigned int)buf->packets) = 0;
+            size--;
+            packet += VO_PACKET_SIZE;
+        } while (size != 0);
     }
 }
-/* voBufDelete(VoBuf *) -- nothing to free. */
-void voBufDelete(VoBuf *vb) {
-}
-/* voBufReset(VoBuf *) */
-void voBufReset(volatile int *arg0) {
-    arg0[3] = 0;
-    arg0[2] = 0;
-}
-/* voBufIsFull(VoBuf *) */
-int voBufIsFull(VoBuf *vb) {
-    return vb->count == vb->cap;
-}
-/* Updates or queries the decoded-frame ring. */
 
-/* voBufIncCount(VoBuf *) */
-void voBufIncCount(VoBuf *vb) {
+/* Nothing to do. */
+void voBufDelete(VoBuf *buf) {
+}
+
+/* Empties the ring. */
+void voBufReset(VoBuf *buf) {
+    buf->count = 0;
+    buf->put = 0;
+}
+
+/* Whether all pictures wait to be shown. */
+int voBufIsFull(VoBuf *buf) {
+    return buf->count == buf->size;
+}
+
+/* A new picture is ready to be shown. */
+void voBufIncCount(VoBuf *buf) {
     disable_interrupts();
-    *(int *)(vb->data + vb->wr * 0x138C0) = 2;
-    vb->count++;
-    vb->wr = (vb->wr + 1) % vb->cap;
+    *(int *)(buf->packets + buf->put * VO_PACKET_SIZE) = VO_FRAME_READY;
+    buf->count++;
+    buf->put = (buf->put + 1) % buf->size;
     enable_interrupts();
 }
-/* voBufGetData(VoBuf *) */
-char *voBufGetData(VoBuf *vb) {
-    if (voBufIsFull(vb)) {
+
+/* Where the next picture goes; NULL when the ring is full. */
+char *voBufGetData(VoBuf *buf) {
+    if (voBufIsFull(buf)) {
         return 0;
     }
-    return *(char **)vb + vb->wr * 0xD0000;
+    return buf->frames + buf->put * VO_FRAME_SIZE;
 }
-/* voBufIsEmpty -- true when the entry count is zero. */
-int voBufIsEmpty(VoBuf *vb) {
-    return vb->count == 0;
+
+/* Whether no picture waits. */
+int voBufIsEmpty(VoBuf *buf) {
+    return buf->count == 0;
 }
-/* Returns the current ring entry when the corresponding count test permits it. */
-char *voBufGetTag(VoBuf *vb) {
-    if (voBufIsEmpty(vb))
+
+/* The packet of the oldest picture that waits, or NULL. */
+char *voBufGetTag(VoBuf *buf) {
+    if (voBufIsEmpty(buf))
         return 0;
-    return vb->data + ((vb->wr - vb->count + vb->cap) % vb->cap) * 0x138C0;
+    return buf->packets + ((buf->put - buf->count + buf->size) % buf->size) * VO_PACKET_SIZE;
 }
-/* voBufDecCount(VoBuf *) */
-void voBufDecCount(volatile int *vb) {
-    if (vb[3] > 0) {
-        vb[3]--;
+
+/* The oldest picture was shown. */
+void voBufDecCount(VoBuf *buf) {
+    if (buf->count > 0) {
+        buf->count--;
     }
 }

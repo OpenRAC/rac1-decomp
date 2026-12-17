@@ -14,7 +14,6 @@ void process_blarg_space_commando_hits(char *m) {
     float dt;
     float f;
     float lo, hi, spd, off, pull;
-
     d = *(char **)(m + 0x78);
     *(float *)(m + 0x2C) = *(float *)(*(char **)(m + 0x24) + 0x24) * space_commando_scale;
     update_blarg_space_commando_beam(m);

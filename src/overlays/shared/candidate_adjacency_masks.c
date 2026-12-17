@@ -50,21 +50,21 @@ void build_symmetric_adjacency_masks(int *list, int n, int idx) {
     {
         int c;
         for (c = 0; c < *(int *)t; c++) {
-            *(int *)(t + 0x1C + c * 16) = 0;
+            *(int *)(t + 28 + c * 16) = 0;
         }
     }
     for (i = 0; i < *(int *)t; i++) {
         for (j = i + 1; j < *(int *)t; j++) {
             found = 0;
             for (k = 0; k < n; k++) {
-                if (test_path_segment_strict_crossing(list[k], t + 0x10 + i * 16, t + 0x10 + j * 16) != 0) {
+                if (test_path_segment_strict_crossing(list[k], t + 16 + i * 16, t + 16 + j * 16) != 0) {
                     found = 1;
                     break;
                 }
             }
             if (found == 0) {
-                int *pi = (int *)(t + 0x10 + i * 16);
-                int *pj = (int *)(t + 0x10 + j * 16);
+                int *pi = (int *)(t + 16 + i * 16);
+                int *pj = (int *)(t + 16 + j * 16);
                 pi[3] |= 1 << j;
                 pj[3] |= 1 << i;
             }

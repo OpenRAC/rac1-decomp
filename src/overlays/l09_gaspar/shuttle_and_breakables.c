@@ -111,8 +111,7 @@ int advance_shuttle_along_path(struct Moby *moby) {
         qcopy(&puff, &moby->pos);
         add_random_offset_to_vector_xyz(&puff, 0.5f);
         puff.f[2] = 25.01f;
-        spawn_moving_resizing_height_snapped_alpha_fade_particle(&puff, 0, 0x40103080,
-                                                                 vars->speed * 3.0f / (g_frame_time * 10.0f), 12600.0f);
+        spawn_ripple_particle(&puff, 0, 0x40103080, vars->speed * 3.0f / (g_frame_time * 10.0f), 12600.0f);
     }
     return done;
 }
@@ -121,15 +120,15 @@ int advance_shuttle_along_path(struct Moby *moby) {
 void BreakableL09_Update(char *m) {
     int hit = 0;
     struct HitMessage *r = (struct HitMessage *)MobyGetHitMessage(m, 0x10000, 0);
-    switch (*(unsigned char *)(m + 0x20)) {
+    switch (*(unsigned char *)(m + 32)) {
         case 0:
-            m[0x20] = 1;
+            m[32] = 1;
             break;
         case 1:
             if (r != 0 && r->damage > 0.0f)
                 hit = 1;
             if (hit)
-                m[0x20] = 2;
+                m[32] = 2;
             break;
         case 2:
             Moby_PlaySound(0, 0, (int)m);

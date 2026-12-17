@@ -24,7 +24,7 @@ typedef struct AnimSeq {
     u8 loop_sound; /* 0x11: 255 none */
     u8 trigger_count;
     u8 _pad13;
-    s32 f14;
+    s32 triggers; /* 0x14: an offset until the class is registered */
     s32 _pad18;
     AnimFrame *frames[1];
 } AnimSeq;
@@ -32,7 +32,7 @@ typedef struct AnimSeq {
 /* Object (TIE) render class header. */
 typedef struct ObjectRenderClass {
     s32 lod_tables[3];          /* 0x00: relative offsets to LOD tables */
-    s32 f0C;                    /* 0x0C */
+    s32 unk0C;                  /* 0x0C: relative offset */
     u8 pad10[16];             /* 0x10 */
     u8 lod_counts[3];           /* 0x20: count for each LOD table */
     u8 packet_count;            /* 0x23: count of render packets */
@@ -58,7 +58,8 @@ typedef struct VendorItemPrice {
     u16 max_ammo;         /* 0x0E: maximum ammo capacity */
     u8 unk_10[2];         /* 0x10 */
     u16 initial_ammo;     /* 0x12: minimum rounds when the item is first granted */
-    u8 unk_14[4];         /* 0x14 */
+    u16 golden_price;     /* 0x14: bolts for the golden weapon, with 4 gold bolts */
+    u8 unk_16[2];         /* 0x16 */
 } VendorItemPrice;
 
 /* Level collectible/save state (gold bolts, level-specific items). */

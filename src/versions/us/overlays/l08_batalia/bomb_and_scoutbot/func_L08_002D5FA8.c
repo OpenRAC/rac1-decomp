@@ -9,14 +9,14 @@ void update_bomber_tank_damage_and_aim(Moby *m) {
     float damage = 0.0f;
     int one;
 
-    t = find_2D5FA8(m, 0x330000, 0);
+    t = MobyGetHitMessage(m, 0x330000, 0);
     if (d->partA != 0) {
-        u = find_2D5FA8(d->partA, 0x210000, 0);
+        u = MobyGetHitMessage(d->partA, 0x210000, 0);
     } else {
         u = 0;
     }
     if (d->partB != 0) {
-        c = find_2D5FA8(d->partB, 0x210000, 0);
+        c = MobyGetHitMessage(d->partB, 0x210000, 0);
     } else {
         c = 0;
     }
@@ -26,16 +26,16 @@ void update_bomber_tank_damage_and_aim(Moby *m) {
         if (h == 425 || h == 71)
             t = 0;
     }
-    damage_2D5FA8(m, t, &d->health, 0, &hit, &damage, 0, 4);
+    ComputeHitResponse(m, t, &d->health, 0, &hit, &damage, 0, 4);
     one = 1;
     if (hit != one && m->state != 0) {
         d->health -= damage;
         if (damage != 0.0f)
-            event_2D5FA8(4, 0, m);
+            Moby_PlaySound(4, 0, m);
         if (d->health > 0.0f) {
             if (damage < 4.0f) {
                 d->tint = 120;
-                if ((unsigned short)(t->moby->oclass - 0xB0) < 2) {
+                if ((unsigned short)(t->moby->oclass - 176) < 2) {
                     d->timer = scale_ticks(60);
                 } else {
                     d->timer = scale_ticks(30);
@@ -48,7 +48,7 @@ void update_bomber_tank_damage_and_aim(Moby *m) {
                 d->timer = scale_ticks(30);
             }
             if (m->state == 12 && m->next_seq != 1) {
-                animate_2D5FA8(m, 1, 0, 0);
+                MobyBlendAnimation(m, 1, 0, 0);
             }
         } else {
             int dead = 99;
@@ -57,38 +57,39 @@ void update_bomber_tank_damage_and_aim(Moby *m) {
                 vec[2] += 3.0f;
                 d->tint = 250;
                 clear_u64_value(d->f120);
-                burst_2D5FA8(m, d->f40, vec, 0.0f, 0.0f, 20, 8, 20, 4.0f, 2.0f, 9.0f, 1.0f, -1, 15.0f, 1, one, -1, 0);
-                spawn_2D5FA8(m, 1728, (float *)&m->pos, (float *)&m->rot, 0, 0, 0.0f, batalia_zero_vec_r2,
-                             batalia_zero_vec_r2, batalia_zero_vec_r2);
-                spawn_2D5FA8(m, 1729, (float *)&m->pos, (float *)&m->rot, 0, 0, 0.0f, batalia_zero_vec_r2,
-                             batalia_zero_vec_r2, batalia_zero_vec_r2);
-                spawn_2D5FA8(m, 1730, (float *)&m->pos, (float *)&m->rot, 0, 0, 0.0f, batalia_zero_vec_r2,
-                             batalia_zero_vec_r2, batalia_zero_vec_r2);
-                spawn_2D5FA8(m, 1731, (float *)&m->pos, (float *)&m->rot, 0, 0, 0.0f, batalia_zero_vec_r2,
-                             batalia_zero_vec_r2, batalia_zero_vec_r2);
-                spawn_2D5FA8(m, 1732, (float *)&m->pos, (float *)&m->rot, 0, 0, 0.0f, batalia_zero_vec_r2,
-                             batalia_zero_vec_r2, batalia_zero_vec_r2);
+                spawn_explosion(m, d->f40, vec, 0.0f, 0.0f, 20, 8, 20, 4.0f, 2.0f, 9.0f, 1.0f, -1, 15.0f, 1, one, -1,
+                                0);
+                SpawnBreakFragment(m, 1728, (float *)&m->pos, (float *)&m->rot, 0, 0, 0.0f, batalia_zero_vec,
+                                   batalia_zero_vec, batalia_zero_vec);
+                SpawnBreakFragment(m, 1729, (float *)&m->pos, (float *)&m->rot, 0, 0, 0.0f, batalia_zero_vec,
+                                   batalia_zero_vec, batalia_zero_vec);
+                SpawnBreakFragment(m, 1730, (float *)&m->pos, (float *)&m->rot, 0, 0, 0.0f, batalia_zero_vec,
+                                   batalia_zero_vec, batalia_zero_vec);
+                SpawnBreakFragment(m, 1731, (float *)&m->pos, (float *)&m->rot, 0, 0, 0.0f, batalia_zero_vec,
+                                   batalia_zero_vec, batalia_zero_vec);
+                SpawnBreakFragment(m, 1732, (float *)&m->pos, (float *)&m->rot, 0, 0, 0.0f, batalia_zero_vec,
+                                   batalia_zero_vec, batalia_zero_vec);
                 if (m->next_seq != one)
-                    animate_2D5FA8(m, 1, 0, 3);
+                    MobyBlendAnimation(m, 1, 0, 3);
                 m->state = dead;
                 d->health = 6.0f;
-                d->flags &= 0xFFFD;
+                d->flags &= ~2;
             } else {
                 if (g_current_level_index_r == LEVEL_BATALIA) {
                     int k = d->part_id;
                     if (k != 0 && t != 0 && t->moby != 0 && t->moby->oclass == 1633) {
                         if (k == one)
-                            bomber_tank_part1_destroyed_r = one;
+                            bomber_tank_part1_destroyed = one;
                         if (k == 2)
-                            bomber_tank_part2_destroyed_r = one;
+                            bomber_tank_part2_destroyed = one;
                         if (k == 3)
-                            bomber_tank_part3_destroyed_r = one;
+                            bomber_tank_part3_destroyed = one;
                         if (k == 4)
-                            bomber_tank_part4_destroyed_r = one;
-                        if (bomber_tank_part1_destroyed_r != 0 && bomber_tank_part2_destroyed_r != 0) {
+                            bomber_tank_part4_destroyed = one;
+                        if (bomber_tank_part1_destroyed != 0 && bomber_tank_part2_destroyed != 0) {
                             unsigned char *flags = gSkillPoints;
-                            if (flags[0xD] == 0) {
-                                flags[0xD] = one;
+                            if (flags[13] == 0) {
+                                flags[13] = one;
                                 allocate_voice_for_bank_entry(1, 0, 0);
                                 queue_dialogue_message(TEXT_GOT_SKILL_POINT, -1);
                             }
@@ -98,27 +99,27 @@ void update_bomber_tank_damage_and_aim(Moby *m) {
                 qcopy(vec, &m->pos);
                 vec[2] += 1.0f;
                 SetDeathBits(m, 0, -1);
-                event_2D5FA8(2, 0, m);
-                burst_2D5FA8(m, d->f40, vec, 0.0f, 0.0f, 20, 8, 20, 4.0f, 2.0f, 9.0f, 1.0f, -1, 15.0f, 1, 1, -1, 0);
-                spawn_2D5FA8(m, 1790, (float *)&m->pos, (float *)&m->rot, 0, 0, 0.0f, batalia_zero_vec_r2,
-                             batalia_zero_vec_r2, batalia_zero_vec_r2);
-                spawn_2D5FA8(m, 1790, (float *)&m->pos, (float *)&m->rot, 0, 0, 0.0f, batalia_zero_vec_r2,
-                             batalia_zero_vec_r2, batalia_zero_vec_r2);
-                spawn_2D5FA8(m, 1791, (float *)&m->pos, (float *)&m->rot, 0, 0, 0.0f, batalia_zero_vec_r2,
-                             batalia_zero_vec_r2, batalia_zero_vec_r2);
-                spawn_2D5FA8(m, 1791, (float *)&m->pos, (float *)&m->rot, 0, 0, 0.0f, batalia_zero_vec_r2,
-                             batalia_zero_vec_r2, batalia_zero_vec_r2);
-                spawn_2D5FA8(m, 1791, (float *)&m->pos, (float *)&m->rot, 0, 0, 0.0f, batalia_zero_vec_r2,
-                             batalia_zero_vec_r2, batalia_zero_vec_r2);
+                Moby_PlaySound(2, 0, m);
+                spawn_explosion(m, d->f40, vec, 0.0f, 0.0f, 20, 8, 20, 4.0f, 2.0f, 9.0f, 1.0f, -1, 15.0f, 1, 1, -1, 0);
+                SpawnBreakFragment(m, 1790, (float *)&m->pos, (float *)&m->rot, 0, 0, 0.0f, batalia_zero_vec,
+                                   batalia_zero_vec, batalia_zero_vec);
+                SpawnBreakFragment(m, 1790, (float *)&m->pos, (float *)&m->rot, 0, 0, 0.0f, batalia_zero_vec,
+                                   batalia_zero_vec, batalia_zero_vec);
+                SpawnBreakFragment(m, 1791, (float *)&m->pos, (float *)&m->rot, 0, 0, 0.0f, batalia_zero_vec,
+                                   batalia_zero_vec, batalia_zero_vec);
+                SpawnBreakFragment(m, 1791, (float *)&m->pos, (float *)&m->rot, 0, 0, 0.0f, batalia_zero_vec,
+                                   batalia_zero_vec, batalia_zero_vec);
+                SpawnBreakFragment(m, 1791, (float *)&m->pos, (float *)&m->rot, 0, 0, 0.0f, batalia_zero_vec,
+                                   batalia_zero_vec, batalia_zero_vec);
                 if (d->partA != 0)
-                    delete_2D5FA8(d->partA);
+                    DeleteMoby(d->partA);
                 if (d->partB != 0)
-                    delete_2D5FA8(d->partB);
-                delete_2D5FA8(m);
+                    DeleteMoby(d->partB);
+                DeleteMoby(m);
                 return;
             }
         }
-        effects_start_2D5FA8(m, &d->anim0);
+        StartColorFade(m, &d->anim0);
     }
 
     m->hit_slot = 255;
@@ -133,10 +134,10 @@ void update_bomber_tank_damage_and_aim(Moby *m) {
         d->fF0 = *(int *)g_hero_moby;
     if (d->mode != 2) {
         float yaw, len, pitch;
-        subtract_2D5FA8(vec, d->target, (float *)&m->pos);
+        FastVecSub(vec, d->target, (float *)&m->pos);
         vec[2] -= 3.0f;
         yaw = fast_atan2(vec[0], vec[1]);
-        len = length_2D5FA8(vec);
+        len = vector_length_xy(vec);
         pitch = -fast_atan2(len, vec[2]);
         if (DEG(20) < pitch) {
             pitch = DEG(20);
@@ -154,22 +155,22 @@ void update_bomber_tank_damage_and_aim(Moby *m) {
         approach_2D5FA8(&d->pitch, 0.0f, &d->pitch_speed, g_frame_time_sq_r * DEG(720), g_frame_time_sq_r * DEG(720),
                         g_frame_time_r2 * DEG(540));
     }
-    rotation_2D5FA8(vec, 1, d->pitch);
-    rotation_2D5FA8(d->f110, 2, d->yaw);
+    build_axis_rotation_quaternion(vec, 1, d->pitch);
+    build_axis_rotation_quaternion(d->f110, 2, d->yaw);
     multiply_quaternions(d->f110, vec, d->f110);
     {
         short a0 = d->anim0;
         short a2 = d->anim2;
-        effects_update_2D5FA8(m, &d->anim0);
+        StepColorFade(m, &d->anim0);
         if (d->partA != 0) {
             d->anim0 = a0;
             d->anim2 = a2;
-            effects_update_2D5FA8(d->partA, &d->anim0);
+            StepColorFade(d->partA, &d->anim0);
         }
         if (d->partB != 0) {
             d->anim0 = a0;
             d->anim2 = a2;
-            effects_update_2D5FA8(d->partB, &d->anim0);
+            StepColorFade(d->partB, &d->anim0);
         }
     }
 }

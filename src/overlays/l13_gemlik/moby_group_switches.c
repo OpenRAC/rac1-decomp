@@ -12,47 +12,47 @@ void jet_group_flag(int id, int state) {
     char *moby = moby_base;
     if ((unsigned long)l13_moby_scan_inclusive_end >= (unsigned long)moby) {
         do {
-            if (*(short *)(moby + 0xA6) == id) {
-                if (moby[0x20] >= 0)
-                    moby[0x20] = state;
+            if (*(short *)(moby + 166) == id) {
+                if (moby[32] >= 0)
+                    moby[32] = state;
             }
-            moby += 0x100;
+            moby += 256;
         } while ((unsigned long)l13_moby_scan_inclusive_end >= (unsigned long)moby);
     }
 }
 
-// Sets flag bits and a data pointer on every live object in the pool whose id appears in a zero-terminated list.
+/* Sets flag bits and a data pointer on every live object in the pool whose id appears in a zero-terminated list. */
 void jet_group_switch(short *ids, int a, int b, int c) {
     char *m;
-    for (m = moby_base; m <= l13_moby_scan_inclusive_end; m += 0x100) {
+    for (m = moby_base; m <= l13_moby_scan_inclusive_end; m += 256) {
         int n;
-        for (n = 0; ids[n] != 0 && ids[n] < 0x800 && n < 224; n++) {
-            if (*(short *)(m + 0xA6) == ids[n] && m[0x20] >= 0) {
+        for (n = 0; ids[n] != 0 && ids[n] < 2048 && n < 224; n++) {
+            if (*(short *)(m + 166) == ids[n] && m[32] >= 0) {
                 unsigned short f;
                 if (a != -1) {
-                    f = *(unsigned short *)(m + 0x34);
+                    f = *(unsigned short *)(m + 52);
                     if (a != 0)
-                        f &= 0xFFFD;
+                        f &= 65533;
                     else
                         f |= 2;
-                    *(unsigned short *)(m + 0x34) = f;
+                    *(unsigned short *)(m + 52) = f;
                 }
                 if (b != -1) {
-                    f = *(unsigned short *)(m + 0x34);
+                    f = *(unsigned short *)(m + 52);
                     if (b != 0) {
-                        m[0x31] = 1;
-                        f &= 0xFFFE;
+                        m[49] = 1;
+                        f &= 65534;
                     } else {
-                        m[0x31] = 0;
+                        m[49] = 0;
                         f |= 1;
                     }
-                    *(unsigned short *)(m + 0x34) = f;
+                    *(unsigned short *)(m + 52) = f;
                 }
                 if (c != -1) {
                     if (c != 0)
-                        *(int *)(m + 0x94) = *(int *)(*(char **)(m + 0x24) + 0x10);
+                        *(int *)(m + 148) = *(int *)(*(char **)(m + 36) + 16);
                     else
-                        *(int *)(m + 0x94) = 0;
+                        *(int *)(m + 148) = 0;
                 }
             }
         }

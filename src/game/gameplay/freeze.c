@@ -913,7 +913,7 @@ void update_mode_freeze(void) {
                         if (boot_level_active != 0) {
                             g_game_mode = mode_freeze_info.mode_before;
                         } else {
-                            memory_card_state.unkFC = 0;
+                            memory_card_state.save_requests = 0;
                             space_load_level = -1;
                             space_load_pending = 1;
                             space_load_in_progress = 1;

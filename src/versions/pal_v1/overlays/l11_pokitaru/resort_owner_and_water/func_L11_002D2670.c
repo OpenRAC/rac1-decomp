@@ -187,7 +187,7 @@ void update_resort_owner_state_transitions(void *mp) {
             }
             break;
         case 7:
-            if (moby->anim_flags & 2) {
+            if (moby->anim_flags & MOBY_ANIM_LOOPED) {
                 set_resort_owner_state_r(moby, d->next);
             }
             break;

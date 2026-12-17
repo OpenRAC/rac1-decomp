@@ -44,8 +44,8 @@
 #define HeroL15_UpdateStateTransitions                      func_L15_0021D7A8
 #define update_level15_cutscene_mobys                       func_L15_0022E478
 #define move_moby_with_sphere_collision                     func_L15_00248E58
-#define spawn_owner_target_particle                         func_L15_0025F0A0
-#define create_type_47_particle                             func_L15_002655D0
+#define spawn_pulled_streak_particle                        func_L15_0025F0A0
+#define spawn_three_phase_pulled_particle                   func_L15_002655D0
 #define move_sentrybot_toward_point                         func_L15_0029ACC0
 #define find_sentrybot_attention_target                     func_L15_0029AFB8
 #define alert_visible_group_sentrybots                      func_L15_0029B2B0

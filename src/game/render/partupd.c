@@ -1,4 +1,7 @@
 #include "common.h"
+#include "enums/part_type.h"
+#include "structs/particle.h"
+#include "structs/particle_data.h"
 #include "callees.h"
 #include "structs/records.h"
 #include "structs/misc.h"
@@ -11,76 +14,60 @@
  * sizes -- see docs/history/decomp-progress.md. Compiled as C for now.
  */
 
-typedef u32 u128 __attribute__((mode(TI), aligned(16)));
-struct Sub {
-    s32 a;
-    s32 b;
-    s32 c;
-    s32 d;
-    s16 h10;
-    s16 h12;
-    s16 h14;
-    s16 h16;
-    s16 h18;
-};
-struct Obj {
-    u8 pad_0;
-    u8 b1;
-    u8 b2;
-    u8 b3;
-    s32 w4;
-    u8 b8;
-    u8 b9;
-    s16 hA;
-    f32 fC;
-    u128 q10;
-    struct Sub sub;
-};
+#define PART_TEXTURE_ADDS 0x10000
+
 extern u8 *particle_texture_ptrs[];
 extern u8 *default_spark_lookup[];
 
 extern s32 truncate_float_to_s32(f32);
 
-/* Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py: src/rendering/fun_00218888.c, FUN_00218888. */
-struct Obj *PartType02Spawn(u128 *arg0, f32 *arg1, f32 *arg2, s32 arg3, s32 arg4, s32 arg5, s32 arg6, s32 arg7,
-                            s32 arg8) {
-    struct Obj *o;
-    struct Sub *s;
-    f32 t0[4];
-    f32 t1[4];
+/* Makes a particle that fades in, changes its velocity, size and colour, and fades out; NULL when there is no room.
+   The size at the start and at the end is in the fourth place of the velocities. texture is a number in
+   particle_texture_ptrs or -1, and PART_TEXTURE_ADDS makes it brighten what is behind it. KEPT: the velocities are
+   unpacked again, for nothing.
+   Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py: src/rendering/fun_00218888.c,
+   FUN_00218888.
+   Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py: src/rendering/fun_00218888.c,
+   FUN_00218888. */
+Particle *PartType02Spawn(void *pos, f32 *vel_start, f32 *vel_end, s32 color_start, s32 color_end, s32 in_ticks,
+                          s32 mid_ticks, s32 out_ticks, s32 texture) {
+    Particle *part;
+    ThreePhaseData *data;
+    f32 vel[4];
+    f32 vel2[4];
 
-    o = create_part(2);
-    if (o != 0) {
-        qcopy(&o->q10, arg0);
-        o->w4 = arg3;
-        o->b9 = truncate_float_to_s32(4.0f) + 0x40;
-        o->fC = 0.0f;
-        o->b1 = 0;
-        o->b3 = 68;
-        o->b8 = truncate_float_to_s32(random_float_between(o->fC, 255.0f));
-        if (arg8 == -1) {
-            o->b2 = *default_spark_lookup[0];
+    part = create_part(PART_TYPE_THREE_PHASE);
+    if (part != 0) {
+        qcopy(&part->pos, pos);
+        part->color = color_start;
+        part->unk_09 = truncate_float_to_s32(4.0f) + 64;
+        part->size = 0.0f;
+        part->unk_01 = 0;
+        part->blend = PART_BLENDS;
+        part->spin = truncate_float_to_s32(random_float_between(part->size, PART_FULL_TURN));
+        if (texture == -1) {
+            part->texture = *default_spark_lookup[0];
         } else {
-            o->b2 = *particle_texture_ptrs[(u16)arg8];
-            if (arg8 & 0x10000) {
-                o->b3 = 72;
+            part->texture = *particle_texture_ptrs[(u16)texture];
+            if (texture & PART_TEXTURE_ADDS) {
+                part->blend = PART_ADDS;
             }
         }
-        o->hA = arg5;
-        s = &o->sub;
-        s->h16 = truncate_float_to_s32(arg1[3] * 210000.0f / 1000.0f);
-        s->h18 = truncate_float_to_s32(arg2[3] * 210000.0f / 1000.0f);
-        pack_vector_xyz_with_shared_scale(arg1, &s->a);
-        pack_vector_xyz_with_shared_scale(arg2, &s->b);
-        unpack_vector_xyz_with_shared_scale(t0, &s->a);
-        unpack_vector_xyz_with_shared_scale(t1, &s->b);
-        s->c = arg3;
-        s->d = arg4;
-        s->h10 = arg5;
-        s->h12 = arg6;
-        s->h14 = arg7;
+        part->timer = in_ticks;
+        data = (ThreePhaseData *)part->data;
+        data->size_start = truncate_float_to_s32(vel_start[3] * PART_SIZE_ONE / 1000.0f);
+        data->size_end = truncate_float_to_s32(vel_end[3] * PART_SIZE_ONE / 1000.0f);
+        pack_vector_xyz_with_shared_scale(vel_start, &data->vel_start);
+        pack_vector_xyz_with_shared_scale(vel_end, &data->vel_end);
+        unpack_vector_xyz_with_shared_scale(vel, &data->vel_start);
+        unpack_vector_xyz_with_shared_scale(vel2, &data->vel_end);
+        data->color_start = color_start;
+        data->color_end = color_end;
+        data->in_ticks = in_ticks;
+        data->mid_ticks = mid_ticks;
+        data->out_ticks = out_ticks;
     }
-    return o;
+    return part;
 }
 
 LINKER_REMNANT("asm/remnants/text", func_00219958);

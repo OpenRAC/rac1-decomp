@@ -3823,7 +3823,7 @@ func_L06_002FAAC8	src/overlays/l06_blarg/hangar_door_and_gas_vents.c	match	06:00
 func_L06_002FAB28	src/overlays/l06_blarg/hangar_door_and_gas_vents.c	match	06:002FB660	588	100.00
 func_L06_002FAD78	src/overlays/l06_blarg/hangar_door_and_gas_vents.c	match	06:002FB8B0	100	100.00
 func_L06_002FADE0	src/overlays/l06_blarg/hangar_door_and_gas_vents.c	match	06:002FB918	120	100.00
-func_L06_002FAE58	src/versions/jp/overlays/l06_blarg/hangar_door_and_gas_vents/func_L06_002FAE58.c	match	06:002FB990	3992	100.00
+func_L06_002FAE58	src/overlays/l06_blarg/hangar_door_and_gas_vents.c	match	06:002FB990	3992	100.00
 func_L06_002FBDF0	src/overlays/l06_blarg/hangar_door_and_gas_vents.c	match	06:002FC928	1744	100.00
 func_L06_002FC4C0	src/overlays/l06_blarg/hangar_door_and_gas_vents.c	match	06:002FCFF8	180	100.00
 func_L06_002FC578	src/overlays/l06_blarg/hangar_door_and_gas_vents.c	match	06:002FD0B0	348	100.00

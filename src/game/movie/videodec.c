@@ -1,5 +1,7 @@
 #include "common.h"
 #include "structs/misc.h"
+#include "structs/dma_regs.h"
+#include "structs/movie.h"
 #include "core/mpeg/demux.h"
 #include "game/movie/movie.h"
 #include "game/system/stub.h"
@@ -18,247 +20,232 @@ extern int mpeg_restart_video_dma(void);
 extern int get_mpeg_timestamp(int, char *);
 extern void movie_reset(void *) __asm__("func_0023E000");
 
-/* videoDecCreate(VideoDec *, unsigned char *, int, unsigned long long *, unsigned long long *, int, TimeStamp *, int)
-   */
+/* What sce_mpeg_add_callback asks for (the numbers are those of the library). */
+enum MpegCallback { MPEG_ERROR = 0, MPEG_NO_DATA = 1, MPEG_STOP_DMA = 2, MPEG_RESTART_DMA = 3, MPEG_TIME_STAMP = 5 };
+
+/* Makes a decoder: `data` is what the library works with, `input` the ring for the IPU. */
 int videoDecCreate(char *dec, unsigned char *data, int size, void *input, void *tags, int count, void *stamps,
-                   int stampCount) {
+                   int stamp_count) {
     sce_mpeg_create(dec, data, size);
-    sce_mpeg_add_callback(dec, 0, (int)mpegError, 0);
-    sce_mpeg_add_callback(dec, 1, (int)mpegNodata, 0);
-    sce_mpeg_add_callback(dec, 2, (int)mpeg_stop_dma, 0);
-    sce_mpeg_add_callback(dec, 3, (int)mpeg_restart_video_dma, 0);
-    sce_mpeg_add_callback(dec, 5, (int)get_mpeg_timestamp, 0);
+    sce_mpeg_add_callback(dec, MPEG_ERROR, (int)mpegError, 0);
+    sce_mpeg_add_callback(dec, MPEG_NO_DATA, (int)mpegNodata, 0);
+    sce_mpeg_add_callback(dec, MPEG_STOP_DMA, (int)mpeg_stop_dma, 0);
+    sce_mpeg_add_callback(dec, MPEG_RESTART_DMA, (int)mpeg_restart_video_dma, 0);
+    sce_mpeg_add_callback(dec, MPEG_TIME_STAMP, (int)get_mpeg_timestamp, 0);
     movie_reset(dec);
-    viBufCreate(dec + 0x48, input, tags, count, stamps, stampCount);
+    viBufCreate(&((VideoDec *)dec)->input, input, tags, count, stamps, stamp_count);
     return 1;
 }
-LINKER_REMNANT("asm/remnants/text", func_0023DF98);
-/* VideoDec: only the fields these functions touch are known. */
-typedef struct VideoDec {
-    int width; /* 0x0, dimensions passed to the frame-copy routine */
-    int height; /* 0x4 */
-    int f08; /* 0x8, controls the frame-copy path */
-    char pad0C[60];
-    char viBuf[96]; /* ViBuf, the video input buffer */
-    int state; /* 0xA8 */
-} VideoDec;
 
+LINKER_REMNANT("asm/remnants/text", func_0023DF98);
 extern int sce_mpeg_add_str_callback(void *, int, int, int, int);
 
-/* videoDecSetStream(VideoDec *, int, int, int (*)(sceMpeg *, sceMpegCbData *, void *), void *)
- * -- hands its five arguments to sce_mpeg_add_str_callback and returns 1. */
-int videoDecSetStream(VideoDec *dec, int a1, int a2, int (*cb)(void *, void *, void *), void *arg) {
-    sce_mpeg_add_str_callback(dec, a1, a2, (int)cb, (int)arg);
+/* Says what to call for each part of a stream (type and number). */
+int videoDecSetStream(VideoDec *dec, int type, int number, int (*callback)(void *, void *, void *), void *arg) {
+    sce_mpeg_add_str_callback(dec, type, number, (int)callback, (int)arg);
     return 1;
 }
-/* videoDecBeginPut(VideoDec *, unsigned char **, int *, unsigned char **, int *)
- * -- viBufBeginPut on the decoder's input buffer. */
-void videoDecBeginPut(VideoDec *dec, unsigned char **p1, int *n1, unsigned char **p2, int *n2) {
-    viBufBeginPut(dec->viBuf, p1, n1, p2, n2);
-}
-/* videoDecEndPut(VideoDec *, int size) -- viBufEndPut on the decoder's input buffer;
- * the size in $a1 passes straight through. */
 
-void videoDecEndPut(VideoDec *dec, int size) {
-    viBufEndPut(dec->viBuf, size);
+/* Gives the two places for new bytes of the picture. */
+void videoDecBeginPut(VideoDec *dec, unsigned char **first, int *first_size, unsigned char **second, int *second_size) {
+    viBufBeginPut(&dec->input, first, first_size, second, second_size);
 }
-/* videoDecReset(VideoDec *) -- clears the decoder state. */
+
+/* Says how many bytes were put there. */
+void videoDecEndPut(VideoDec *dec, int size) {
+    viBufEndPut(&dec->input, size);
+}
+
+/* Starts from new. */
 void videoDecReset(VideoDec *dec) {
-    dec->state = 0;
+    dec->state = VIDEO_RUNS;
 }
 
 extern int sce_mpeg_delete(void *);
 
-/* videoDecDelete(VideoDec *) */
+/* Gives everything back. */
 int videoDecDelete(VideoDec *dec) {
-    viBufDelete(dec->viBuf);
+    viBufDelete(&dec->input);
     sce_mpeg_delete(dec);
     return 1;
 }
-/* videoDecAbort(VideoDec *) -- sets the decoder state to 1. */
+
+/* Stops the movie: the thread sees this before the next picture. */
 void videoDecAbort(VideoDec *dec) {
-    dec->state = 1;
+    dec->state = VIDEO_ABORT;
 }
-/* videoDecGetState -- returns the decoder state. */
+
+/* VIDEO_... . */
 int videoDecGetState(VideoDec *dec) {
     return dec->state;
 }
-/* videoDecSetState(VideoDec *, unsigned int) -- stores the new state, returns the old one. */
+
+/* Sets the state and returns the old one. */
 int videoDecSetState(VideoDec *dec, unsigned int state) {
     int old = dec->state;
     dec->state = state;
     return old;
 }
 
-extern char *decoder_state MACRO_ADDR;
+extern MovieState *decoder_state MACRO_ADDR;
 
-/* videoDecPutTs(VideoDec *, long, long, unsigned char *, int) */
-void videoDecPutTs(VideoDec *dec, long pts, long dts, int pos, int len) {
+/* Adds a time stamp for a part of the ring. */
+void videoDecPutTs(VideoDec *dec, long pts, long dts, int address, int len) {
     struct {
         long pts;
         long dts;
-        int diff;
+        int pos;
         int len;
-    } ts;
-    ts.pts = pts;
-    ts.dts = dts;
-    ts.diff = pos - *(int *)dec->viBuf;
-    ts.len = len;
-    viBufPutTs(decoder_state + 0xD9090, &ts);
+    } stamp;
+    stamp.pts = pts;
+    stamp.dts = dts;
+    stamp.pos = address - dec->input.data;
+    stamp.len = len;
+    viBufPutTs(&decoder_state->video.input, &stamp);
 }
-/* videoDecInputCount(VideoDec *) -- viBufCount of the input buffer. */
+
+/* How many bytes wait for the IPU. */
 int videoDecInputCount(VideoDec *dec) {
-    return viBufCount(dec->viBuf);
+    return viBufCount(&dec->input);
 }
+
 LINKER_REMNANT("asm/remnants/text", func_0023E0D0);
-/* Decoder control reconstructed from retail disassembly. */
-typedef struct MovieFourBytes {
+/* The four bytes at the end of a movie. */
+typedef struct EndCode {
     unsigned char bytes[4];
-} MovieFourBytes;
-typedef struct MoviePutSpans {
+} EndCode;
+typedef struct PutSpans {
     unsigned char *first;
     int firstSize;
     unsigned char *second;
     int secondSize;
-} MoviePutSpans;
-extern MovieFourBytes video_dec_flush_code;
+} PutSpans;
+extern EndCode video_dec_flush_code;
 
 extern void movie_end_put(void *, int) __asm__("func_0023DFE0");
 
-/* videoDecFlush(VideoDec *) */
+/* Nothing comes from the disc any more: adds the code for the end of a movie. Returns 0 when there is no room yet. */
 int videoDecFlush(VideoDec *dec) {
-    MovieFourBytes marker = video_dec_flush_code;
-    MoviePutSpans spans;
+    EndCode marker = video_dec_flush_code;
+    PutSpans spans;
     videoDecBeginPut(dec, &spans.first, &spans.firstSize, &spans.second, &spans.secondSize);
     if (spans.firstSize + spans.secondSize < 4)
         return 0;
     {
-        unsigned char *first = (unsigned char *)(((unsigned int)spans.first & 0x0FFFFFFF) | 0x20000000);
-        unsigned char *second = (unsigned char *)(((unsigned int)spans.second & 0x0FFFFFFF) | 0x20000000);
+        unsigned char *first = (unsigned char *)UNCACHED(spans.first);
+        unsigned char *second = (unsigned char *)UNCACHED(spans.second);
         int copied = cpy2area(first, spans.firstSize, second, spans.secondSize, &marker, 4, 0, 0);
-        movie_end_put(decoder_state + 0xD9048, copied);
+        movie_end_put(&decoder_state->video, copied);
     }
-    viBufFlush(dec->viBuf);
-    if (dec->state == 0)
-        dec->state = 2;
+    viBufFlush(&dec->input);
+    if (dec->state == VIDEO_RUNS)
+        dec->state = VIDEO_ENDS;
     return 1;
 }
+
 extern int videoDecInputCount(VideoDec *);
 extern unsigned int sce_mpeg_is_ref_buff_empty(void *);
 
-/* videoDecIsFlushed(VideoDec *) */
+/* Whether all pictures are unpacked. */
 int videoDecIsFlushed(VideoDec *dec) {
-    int res = 0;
+    int is_empty = 0;
     if (videoDecInputCount(dec) == 0) {
-        res = sce_mpeg_is_ref_buff_empty(dec) > 0;
+        is_empty = sce_mpeg_is_ref_buff_empty(dec) > 0;
     }
-    return res;
+    return is_empty;
 }
-/* Decoder control reconstructed from retail disassembly. */
 
 extern int sceMpegGetPicture(VideoDec *);
-/* videoDecMain(void *) */
+/* The thread that unpacks the pictures. Waits until all of them are shown. */
 void videoDecMain(VideoDec *dec) {
-    viBufReset(dec->viBuf);
-    voBufReset(decoder_state + 0xD9168);
+    viBufReset(&dec->input);
+    voBufReset(&decoder_state->output);
     sceMpegGetPicture(dec);
-    while (*(int *)(decoder_state + 0xD9174) != 0 && videoDecGetState(dec) != 1) {
+    while (*(int *)&decoder_state->output.count != 0 && videoDecGetState(dec) != VIDEO_ABORT) {
     }
-    videoDecSetState(dec, 3);
+    videoDecSetState(dec, VIDEO_DONE);
 }
-/* Decoder control reconstructed from retail disassembly. */
-extern char *movie_state_gp SDATA(D_0016130C);
-/* View from movie state +0xD8000; the last five words form the decoded-frame ring. */
-typedef struct MovieFrameState {
-    char pad[4456];
-    char *frames;
-    char *entries;
-    int wr;
-    int pending;
-    int count;
-} MovieFrameState;
+
+extern MovieState *movie_state_gp SDATA(D_0016130C);
 extern char mpeg_get_picture_decode_error_message[], decode_thread_aborted_message[];
 
 extern int sce_mpeg_get_picture(void *, void *, int);
 extern int sce_mpeg_is_end(void *);
 
-/* sceMpegGetPicture(VideoDec *) */
+/* Unpacks all pictures. With the first one it makes the packets that send them to the GS. Returns -1 when the movie
+   was stopped. KEPT: both names of the movie state. */
 int sceMpegGetPicture(VideoDec *dec) {
     int result = 1;
     while (!sce_mpeg_is_end(dec)) {
         char *frame;
-        if (videoDecGetState(dec) == 1) {
+        if (videoDecGetState(dec) == VIDEO_ABORT) {
             result = -1;
             STUB_printf(decode_thread_aborted_message);
             break;
         }
-        while ((frame = voBufGetData(decoder_state + 0xD9168)) == 0)
+        while ((frame = voBufGetData(&decoder_state->output)) == 0)
             switchThread();
-        if (sce_mpeg_get_picture(dec, frame, 832) < 0)
+        if (sce_mpeg_get_picture(dec, frame, VO_BLOCKS) < 0)
             ErrMessage(mpeg_get_picture_decode_error_message);
         {
-            char *ringState;
-            if (dec->f08 == 0) {
-                char *state = decoder_state;
+            MovieState *movie;
+            if (dec->frame_count == 0) {
+                MovieState *state = decoder_state;
                 int width = dec->width;
                 int height = dec->height;
-                int index = 0;
-                for (index = 0; index < ((MovieFrameState *)(state + 0xD8000))->count; index++) {
-                    setImageTag(((MovieFrameState *)(state + 0xD8000))->entries + index * 0x138C0 + 0x40,
-                                ((MovieFrameState *)(state + 0xD8000))->frames + index * 0xD0000, width, height);
+                int i = 0;
+                for (i = 0; i < state->output.size; i++) {
+                    setImageTag(VO_PACKET(&state->output, i) + 64, state->output.frames + i * VO_FRAME_SIZE, width,
+                                height);
                     state = decoder_state;
                 }
-                ringState = decoder_state;
+                movie = decoder_state;
             } else {
-                ringState = movie_state_gp;
+                movie = movie_state_gp;
             }
-            voBufIncCount(ringState + 0xD9168);
+            voBufIncCount(&movie->output);
         }
         switchThread();
     }
     sce_mpeg_reset(dec);
     return result;
 }
+
 extern char video_error_message[];
-/* mpegError(sceMpeg *, sceMpegCbDataError *, void *) */
-int mpegError(void *mpeg, int *cbdata, void *arg) {
-    STUB_printf(video_error_message, cbdata[1]);
+/* The library found an error. */
+int mpegError(void *mpeg, int *data, void *unused) {
+    STUB_printf(video_error_message, data[1]);
     return 1;
 }
 
-/* mpegNodata(sceMpeg *, sceMpegCbData *, void *) -- switchThread, then viBufAddDMA on the
- * buffer at offset 0xD9090 of the movie state. Returns 1. */
-int mpegNodata(void *mpeg, void *cbdata, void *arg) {
+/* The IPU has nothing to read: lets the other thread go on, then gives it the new slots. */
+int mpegNodata(void *mpeg, void *data, void *unused) {
     switchThread();
-    viBufAddDMA(decoder_state + 0xD9090);
+    viBufAddDMA(&decoder_state->video.input);
     return 1;
 }
 
-/* No recovered name. viBufStopDMA on the
- * ViBuf at offset 0xD9090 of the movie state. Returns 1. */
+/* The library needs the IPU for itself. */
 int mpeg_stop_dma(void) {
-    viBufStopDMA(decoder_state + 0xD9090);
+    viBufStopDMA(&decoder_state->video.input);
     return 1;
 }
 
-/* No recovered name. viBufRestartDMA on the ViBuf at
- * offset 0xD9090 of the movie state. Returns 1. */
+/* The library is done with that. */
 int mpeg_restart_video_dma(void) {
-    viBufRestartDMA(decoder_state + 0xD9090);
+    viBufRestartDMA(&decoder_state->video.input);
     return 1;
 }
-typedef struct {
-    long first, second;
-    long pad[2];
-} TimeStamp; /* 0x20 bytes: retail reserves that much */
 
-/* No recovered name. Reads the
- * timestamp of the ViBuf at offset 0xD9090 of the movie state with viBufGetTs and stores it
- * at out+8. Returns 1. */
-int get_mpeg_timestamp(int unused, char *out) {
-    TimeStamp ts;
-    viBufGetTs(decoder_state + 0xD9090, &ts);
-    *(long *)(out + 8) = ts.first;
-    *(long *)(out + 0x10) = ts.second;
+/* Gives the library the time stamp of this picture. */
+int get_mpeg_timestamp(int mpeg, char *data) {
+    /* KEPT: 8 bytes more than a TimeStamp. */
+    struct {
+        TimeStamp stamp;
+        long pad;
+    } ts;
+    viBufGetTs(&decoder_state->video.input, &ts.stamp);
+    *(long *)(data + 8) = ts.stamp.pts;
+    *(long *)(data + 16) = ts.stamp.dts;
     return 1;
 }

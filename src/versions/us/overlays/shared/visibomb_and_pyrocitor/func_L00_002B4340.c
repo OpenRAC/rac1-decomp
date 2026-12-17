@@ -33,8 +33,8 @@ void visibomb_update(Moby *m) {
                             if (use_ammo(-1, 1) != 0) {
                                 pitch = 0;
                                 yaw = hero->held_pose_rot.f[2];
-                                if (hero->state.current == HERO_STATE_LOOK && (hero->moby->flags & MOBY_HIDDEN)) {
-                                    /* In first person it starts at the eye. */
+                                if (hero->state.current == HERO_STATE_LOOK &&
+                                    (hero->moby->flags & MOBY_HIDDEN)) { /* In first person it starts at the eye. */
                                     Vec4 *forward = camera->matrix;
                                     yaw = fast_atan2(camera->matrix[0].f[0], camera->matrix[0].f[1]);
                                     pitch = -fast_atan2(vector_length_xy(forward), camera->matrix[0].f[2]);
@@ -71,7 +71,7 @@ void visibomb_update(Moby *m) {
             }
         }
     }
-    if ((m->anim_flags & 2) != 0 && m->next_seq != 1)
+    if ((m->anim_flags & MOBY_ANIM_LOOPED) != 0 && m->next_seq != 1)
         MobyBlendAnimation(m, 1, 0, 0);
     m->flags |= MOBY_NO_BOUNDS;
 }

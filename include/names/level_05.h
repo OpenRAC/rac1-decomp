@@ -63,8 +63,8 @@
 #define DrawSkyRilgar                                                 func_L05_00267EB0
 #define select_candidate_by_max_float_2c                              func_L05_0028AA68
 #define build_symmetric_adjacency_masks                               func_L05_0028CEE8
-#define create_particle_with_velocity_and_lifetime                    func_L05_0029CA28
-#define create_particle_with_velocity_and_randomized_parameters       func_L05_0029CCB8
+#define spawn_tumbling_particle                                       func_L05_0029CA28
+#define spawn_chip_particle                                           func_L05_0029CCB8
 #define spawn_sharkigator_surface_effects                             func_L05_002D3078
 #define create_rocket_1475_moby                                       func_L05_002D53B0
 #define advance_scenery_ship_along_path                               func_L05_002D8AD8

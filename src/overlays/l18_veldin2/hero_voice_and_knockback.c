@@ -311,6 +311,6 @@ s32 l18_hero_check_damage(s32 arg) {
             break;
     }
     FastVecAdd(hero_velocity, hero_velocity, &v);
-    FastVecAdd(hero_velocity + 0x20, hero_velocity + 0x20, &v);
+    FastVecAdd(hero_velocity + 32, hero_velocity + 32, &v);
     return 1;
 }

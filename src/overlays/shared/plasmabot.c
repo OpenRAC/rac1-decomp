@@ -30,6 +30,8 @@
 #include "overlays/shared/alpha_fade_particle_updates.h"
 #include "overlays/shared/moby_drops_and_death.h"
 #include "structs/gs_packet.h"
+#include "structs/moby_anim.h"
+#include "structs/hit_message.h"
 extern char hero_pos[];
 extern struct Hero g_hero;
 extern s32 g_hero_moby;
@@ -184,7 +186,7 @@ typedef struct {
 
 /* Plasmabot update: validates its path and target, walks the path, turns to aim at its owner's target and fires, dies
    or despawns. */
-void plasmabot_update(char *m) {
+void plasmabot_update(Moby *m) {
     struct PlasmabotVars *data;
     Moby *owner;
     int st;
@@ -194,14 +196,14 @@ void plasmabot_update(char *m) {
     Ray ray;
     int x;
 
-    data = (struct PlasmabotVars *)((Moby *)m)->pvars;
+    data = (struct PlasmabotVars *)m->pvars;
     owner = (Moby *)0;
     Manipulator_ApplyScale(2.5f, m, 2, &data->yaw_manip);
     if (data->unk_288 != 0) {
         if (((unsigned char *)hero_globals_base)[0x2EC1] != 2) {
-            ((Moby *)m)->flags |= 0x41;
-            *(int *)&((Moby *)m)->collision = 0;
-            if (((Moby *)m)->next_seq == 5) {
+            m->flags |= MOBY_HIDDEN | MOBY_NO_ANIM;
+            m->collision = 0;
+            if (m->next_seq == 5) {
                 release_beam_slot_by_id(m);
                 SetDeathBits(m, 0, -1);
                 {
@@ -209,42 +211,42 @@ void plasmabot_update(char *m) {
                     return;
                 }
             }
-            ((Moby *)m)->update_dist = 255;
-            ((Moby *)m)->flags &= 0xEFFF;
+            m->update_dist = 255;
+            m->flags &= ~MOBY_IS_TARGET;
             return;
         }
-        ((Moby *)m)->flags &= 0xFFBE;
-        if (((Moby *)m)->state != 11) {
-            *(int *)&((Moby *)m)->collision = *(int *)(*(char **)&((Moby *)m)->pclass + 0x10);
+        m->flags &= ~(MOBY_HIDDEN | MOBY_NO_ANIM);
+        if (m->state != 11) {
+            m->collision = m->pclass->collision;
         }
-        ((Moby *)m)->update_dist = 64;
-        ((Moby *)m)->flags |= 0x1000;
+        m->update_dist = 64;
+        m->flags |= MOBY_IS_TARGET;
     }
-    if (((Moby *)m)->state != 0) {
+    if (m->state != 0) {
         process_plasmabot_hit_reaction(m);
         update_plasmabot_target(m);
-        update_plasmabot_target_range((struct Moby *)m);
+        update_plasmabot_target_range(m);
         owner = (Moby *)data->owner;
     }
     if (oltanis_game_mode == 2) {
-        ((Moby *)m)->visible = 0;
-        ((Moby *)m)->flags |= 1;
-    } else if (((Moby *)m)->state != 1) {
-        ((Moby *)m)->visible = 1;
-        ((Moby *)m)->flags &= 0xFFFE;
+        m->visible = 0;
+        m->flags |= MOBY_HIDDEN;
+    } else if (m->state != 1) {
+        m->visible = 1;
+        m->flags &= ~MOBY_HIDDEN;
     }
-    switch (((Moby *)m)->state) {
+    switch (m->state) {
         case 0: {
             if (data->path_active != 0) {
                 if (data->path_a == -1) {
-                    STUB_printf(plasmabot_missing_intro_path_format, *(short *)&((Moby *)m)->save_id);
+                    STUB_printf(plasmabot_missing_intro_path_format, (short)m->save_id);
                     {
                         call_D678(m);
                         return;
                     }
                 }
                 if (*l14_paths[data->path_a] == 0) {
-                    STUB_printf(plasmabot_empty_intro_path_format, *(short *)&((Moby *)m)->save_id);
+                    STUB_printf(plasmabot_empty_intro_path_format, (short)m->save_id);
                     {
                         call_D678(m);
                         return;
@@ -252,32 +254,32 @@ void plasmabot_update(char *m) {
                 }
             }
             if (data->path_b == -1) {
-                STUB_printf(plasmabot_missing_bound_path_format, *(short *)&((Moby *)m)->save_id);
+                STUB_printf(plasmabot_missing_bound_path_format, (short)m->save_id);
                 {
                     call_D678(m);
                     return;
                 }
             }
             if (*l14_paths[data->path_b] == 0) {
-                STUB_printf(plasmabot_empty_bound_path_format, *(short *)&((Moby *)m)->save_id);
+                STUB_printf(plasmabot_empty_bound_path_format, (short)m->save_id);
                 {
                     call_D678(m);
                     return;
                 }
             }
             if (data->path_active != 0 && data->activate_id < 0) {
-                STUB_printf(plasmabot_missing_hatch_index_format, *(short *)&((Moby *)m)->save_id);
+                STUB_printf(plasmabot_missing_hatch_index_format, (short)m->save_id);
                 {
                     call_D678(m);
                     return;
                 }
             }
             if (random_integer_below(2) != 0) {
-                ((Moby *)m)->flags |= 0x8000;
+                m->flags |= 0x8000;
             }
             initialize_plasmabot_path_state(m);
             if (data->path_a != -1) {
-                qcopy(&((Moby *)m)->pos, (char *)l14_paths[data->path_a] + 0x10);
+                qcopy(&m->pos, (char *)l14_paths[data->path_a] + 0x10);
             }
             data->unk_28 = 1;
             data->unk_29 = 0;
@@ -304,14 +306,14 @@ void plasmabot_update(char *m) {
             }
             if (data->path_active != 0) {
                 deactivate_plasmabot(m);
-                ((Moby *)m)->state = 1;
+                m->state = 1;
                 return;
             }
-            ((Moby *)m)->pos.z = ProbeGroundHeight_v(0.5f, &((Moby *)m)->pos, 0);
+            m->pos.z = ProbeGroundHeight_v(0.5f, &m->pos, 0);
             if (data->path_a == -1) {
-                ((Moby *)m)->state = 4;
+                m->state = 4;
             } else {
-                ((Moby *)m)->state = 13;
+                m->state = 13;
             }
             return;
         }
@@ -327,10 +329,10 @@ void plasmabot_update(char *m) {
                 return;
             data->wait_timer = scale_ticks(plasmabot_path_traversal_delay_frames);
             activate_plasmabot(m);
-            ((Moby *)m)->state = 2;
+            m->state = 2;
             MobySetAnimation(m, 1, 0);
             p = (float *)l14_paths[data->path_a];
-            ((Moby *)m)->rot.z = fast_atan2(p[8] - p[4], p[9] - p[5]);
+            m->rot.z = fast_atan2(p[8] - p[4], p[9] - p[5]);
             *(int *)&data->spawn_ref = 0;
             data->scale = 1.0f;
             data->unk_26C = 0;
@@ -347,20 +349,20 @@ void plasmabot_update(char *m) {
             if (get_moby_anim_frame(m) >= 3.0f) {
                 follow_plasmabot_path(m);
             }
-            if ((*(char *)&((Moby *)m)->anim_flags & 2) && ((Moby *)m)->seq == ((Moby *)m)->next_seq) {
-                ((Moby *)m)->state = 3;
+            if ((m->anim_flags & MOBY_ANIM_LOOPED) && m->seq == m->next_seq) {
+                m->state = 3;
                 MobyBlendAnimation(m, 3, 0, scale_ticks(10));
-                ((Moby *)m)->anim_speed = 1.0f;
+                m->anim_speed = 1.0f;
             }
             break;
         case 9: {
             float *p = (float *)l14_paths[data->path_a];
-            Spring(&((Moby *)m)->pos.x, &data->spring_x, p[4], 0.01f, 0.2f, 0.0f);
-            Spring(&((Moby *)m)->pos.y, &data->spring_y, p[5], 0.01f, 0.2f, 0.0f);
-            if ((*(char *)&((Moby *)m)->anim_flags & 2) && ((Moby *)m)->seq == ((Moby *)m)->next_seq) {
+            Spring(&m->pos.x, &data->spring_x, p[4], 0.01f, 0.2f, 0.0f);
+            Spring(&m->pos.y, &data->spring_y, p[5], 0.01f, 0.2f, 0.0f);
+            if ((m->anim_flags & MOBY_ANIM_LOOPED) && m->seq == m->next_seq) {
                 MobyBlendAnimation(m, 0, 0, scale_ticks(10));
-                ((Moby *)m)->state = 1;
-                ((Moby *)m)->anim_speed = 1.0f;
+                m->state = 1;
+                m->anim_speed = 1.0f;
                 deactivate_plasmabot(m);
                 return;
             }
@@ -369,16 +371,16 @@ void plasmabot_update(char *m) {
         case 13: {
             float ang;
             float k;
-            ang = fast_atan2(owner->pos.x - ((Moby *)m)->pos.x, owner->pos.y - ((Moby *)m)->pos.y);
+            ang = fast_atan2(owner->pos.x - m->pos.x, owner->pos.y - m->pos.y);
             k = g_frame_time_sq * DEG(720);
-            call_CE58(&((Moby *)m)->rot.z, ang, &data->turn_vel, k, k, g_frame_time * DEG(360));
+            call_CE58(&m->rot.z, ang, &data->turn_vel, k, k, g_frame_time * DEG(360));
             if (data->owner_state == 2)
                 break;
             if (FastDecTimer(&data->wait_timer) == 0)
                 break;
-            ((Moby *)m)->state = 3;
+            m->state = 3;
             MobyBlendAnimation(m, 3, 0, scale_ticks(10));
-            ((Moby *)m)->anim_speed = 1.0f;
+            m->anim_speed = 1.0f;
             *(int *)&data->path_t = 0;
             data->scale = 1.0f;
             data->path_step = 0;
@@ -390,7 +392,7 @@ void plasmabot_update(char *m) {
         case 3:
             if (follow_plasmabot_path(m) != 0) {
                 MobyBlendAnimation(m, 0, 0, scale_ticks(10));
-                ((Moby *)m)->state = 4;
+                m->state = 4;
             }
             break;
         case 8:
@@ -400,10 +402,10 @@ void plasmabot_update(char *m) {
             if (follow_plasmabot_path(m) != 0) {
                 if (data->path_active != 0) {
                     MobyBlendAnimation(m, 2, 0, scale_ticks(10));
-                    ((Moby *)m)->state = 9;
+                    m->state = 9;
                 } else {
                     data->wait_timer = scale_ticks(plasmabot_path_traversal_delay_frames);
-                    ((Moby *)m)->state = 13;
+                    m->state = 13;
                 }
             }
             break;
@@ -412,16 +414,16 @@ void plasmabot_update(char *m) {
             float k;
             float aim;
             scale_and_apply_plasmabot_planar_velocity(m);
-            ang = fast_atan2(owner->pos.x - ((Moby *)m)->pos.x, owner->pos.y - ((Moby *)m)->pos.y);
+            ang = fast_atan2(owner->pos.x - m->pos.x, owner->pos.y - m->pos.y);
             k = g_frame_time_sq * DEG(720);
-            call_CE58(&((Moby *)m)->rot.z, ang, &data->turn_vel, k, k, g_frame_time * DEG(360));
-            aim = update_plasmabot_aim_quaternion(m, 0, ((Moby *)m)->rot.z);
+            call_CE58(&m->rot.z, ang, &data->turn_vel, k, k, g_frame_time * DEG(360));
+            aim = update_plasmabot_aim_quaternion(m, 0, m->rot.z);
             update_plasmabot_aim_joint_rotation(m, ang);
             if (data->owner_state == 2) {
                 if (data->path_a == -1)
                     break;
-                ((Moby *)m)->state = 8;
-                if (((Moby *)m)->next_seq != 3) {
+                m->state = 8;
+                if (m->next_seq != 3) {
                     MobyBlendAnimation(m, 3, 0, scale_ticks(20));
                 }
                 {
@@ -438,33 +440,33 @@ void plasmabot_update(char *m) {
             }
             if (FastDecTimer(&data->beam_timer) == 0)
                 break;
-            if (count_listed_plasmabots_preparing_or_sweeping_beam(((Moby *)m)->group) >= 2)
+            if (count_listed_plasmabots_preparing_or_sweeping_beam(m->group) >= 2)
                 break;
             if (register_beam_slot(m, 1, 0) == 0)
                 break;
             if (random_integer_below(4) != 0)
                 break;
-            if (!(FastDiffRots(((Moby *)m)->rot.z, ang) < DEG(1)))
+            if (!(FastDiffRots(m->rot.z, ang) < DEG(1)))
                 break;
             if (!(aim < DEG(1)))
                 break;
-            if (test_path_segment_strict_crossing(data->path_b, &((Moby *)m)->pos, &owner->pos) != 0)
+            if (test_path_segment_strict_crossing(data->path_b, &m->pos, &owner->pos) != 0)
                 break;
-            reset_listed_plasmabot_beam_cooldowns(((Moby *)m)->group);
+            reset_listed_plasmabot_beam_cooldowns(m->group);
             data->sweep_angle = ang;
-            ((Moby *)m)->state = 5;
+            m->state = 5;
             MobyBlendAnimation(m, 4, 0, scale_ticks(5));
             data->beam_sweep = scale_ticks(l14_plasmabot_aim_sweep_duration_frames);
             break;
         }
         case 5: {
             float ang;
-            ang = fast_atan2(owner->pos.x - ((Moby *)m)->pos.x, owner->pos.y - ((Moby *)m)->pos.y);
+            ang = fast_atan2(owner->pos.x - m->pos.x, owner->pos.y - m->pos.y);
             update_plasmabot_aim_quaternion(m, 0, FastSubRots(ang, l14_plasmabot_aim_sweep_half_angle));
             update_plasmabot_aim_joint_rotation(m, ang);
-            if ((*(char *)&((Moby *)m)->anim_flags & 2) && ((Moby *)m)->seq == ((Moby *)m)->next_seq) {
+            if ((m->anim_flags & MOBY_ANIM_LOOPED) && m->seq == m->next_seq) {
                 MobyBlendAnimation(m, 5, 0, scale_ticks(10));
-                ((Moby *)m)->state = 6;
+                m->state = 6;
             }
             break;
         }
@@ -475,13 +477,13 @@ void plasmabot_update(char *m) {
             float c;
             float f;
             flag = 0;
-            ang = fast_atan2(owner->pos.x - ((Moby *)m)->pos.x, owner->pos.y - ((Moby *)m)->pos.y);
+            ang = fast_atan2(owner->pos.x - m->pos.x, owner->pos.y - m->pos.y);
             t = IntToFloat(data->beam_sweep);
             t = t / IntToFloat(scale_ticks(l14_plasmabot_aim_sweep_duration_frames));
             c = l14_plasmabot_aim_sweep_half_angle;
             f = FastSubRots(data->sweep_angle, -c + (c + c) * t);
             if (data->unk_24B != 0) {
-                if (owner->pos.z + 0.1f - ((Moby *)m)->pos.z < 0.0f) {
+                if (owner->pos.z + 0.1f - m->pos.z < 0.0f) {
                     flag = 1;
                 }
             }
@@ -500,12 +502,12 @@ void plasmabot_update(char *m) {
             ray.flags = 0x10001;
             ray.f = 1;
             ray.e = 1.0f;
-            ray.a = FastCos(((Moby *)m)->rot.z);
-            ray.b = FastSin(((Moby *)m)->rot.z);
+            ray.a = FastCos(m->rot.z);
+            ray.b = FastSin(m->rot.z);
             ray.c = 1.0f;
-            ray.d = 5627.9248f;
+            ray.d = HIT_PUSH_MARK;
             ray.b99 = 1;
-            ray.cls = *(unsigned short *)&((Moby *)m)->oclass;
+            ray.cls = (unsigned short)m->oclass;
             ray.b98 = 0;
             if (coll_line(mat[3], hit, 0, m, &ray) != 0) {
                 qcopy(hit, oltanis_collision_hit_point);
@@ -513,20 +515,20 @@ void plasmabot_update(char *m) {
             set_beam_origin_transform_and_endpoint(m, mat, hit);
             if (FastDecTimer(&data->beam_sweep) != 0) {
                 MobyBlendAnimation(m, 6, 0, scale_ticks(10));
-                ((Moby *)m)->state = 7;
+                m->state = 7;
                 release_beam_slot_by_id(m);
             }
             break;
         }
         case 7:
-            if ((*(char *)&((Moby *)m)->anim_flags & 2) && ((Moby *)m)->seq == ((Moby *)m)->next_seq) {
+            if ((m->anim_flags & MOBY_ANIM_LOOPED) && m->seq == m->next_seq) {
                 MobyBlendAnimation(m, 0, 0, scale_ticks(10));
-                ((Moby *)m)->state = 4;
+                m->state = 4;
             }
             break;
         case 10: {
-            long n = ((Moby *)m)->seq;
-            if ((*(char *)&((Moby *)m)->anim_flags & 2) && (unsigned char)n == ((Moby *)m)->next_seq) {
+            long n = m->seq;
+            if ((m->anim_flags & MOBY_ANIM_LOOPED) && (unsigned char)n == m->next_seq) {
                 if ((unsigned char)n != 7)
                     goto check_next;
                 goto idle;
@@ -534,11 +536,11 @@ void plasmabot_update(char *m) {
             if ((unsigned char)n == 7)
                 break;
         check_next:
-            if (((Moby *)m)->next_seq == 7)
+            if (m->next_seq == 7)
                 break;
         idle:
             MobyBlendAnimation(m, 0, 0, 10);
-            ((Moby *)m)->state = 4;
+            m->state = 4;
             break;
         }
         case 11: {
@@ -547,8 +549,7 @@ void plasmabot_update(char *m) {
             release_beam_slot_by_id(m);
             moby_point_position(m, 2, mat);
             spawn_plasmabot_death_debris(m, (char *)mat);
-            call_F4A8(m, &data->unk_40, &((Moby *)m)->pos, 0.0f, 0.0f, 5, 2, 4, 2.0f, 1.0f, 9.0f, 1.0f, -1, 15.0f, 1, 1,
-                      -1, 0);
+            call_F4A8(m, &data->unk_40, &m->pos, 0.0f, 0.0f, 5, 2, 4, 2.0f, 1.0f, 9.0f, 1.0f, -1, 15.0f, 1, 1, -1, 0);
             if (((unsigned char *)hero_globals_base)[0x2EC1] == 2) {
                 SetDeathBits(m, 0x200, -1);
                 {
@@ -572,12 +573,12 @@ void plasmabot_update(char *m) {
             return;
         }
     }
-    st = ((Moby *)m)->state;
+    st = m->state;
     if (!(st >= 4 && st <= 7) && st != 1) {
-        update_plasmabot_aim_quaternion(m, 0, ((Moby *)m)->rot.z);
-        update_plasmabot_aim_joint_rotation(m, ((Moby *)m)->rot.z);
+        update_plasmabot_aim_quaternion(m, 0, m->rot.z);
+        update_plasmabot_aim_joint_rotation(m, m->rot.z);
     }
-    update_plasmabot_visual_effects((struct Moby *)m);
+    update_plasmabot_visual_effects(m);
 }
 typedef struct {
     u8 pad0[480];
@@ -638,12 +639,12 @@ void update_plasmabot_visual_effects(struct Moby *m) {
     vec_scale_to_length(&dir, &dir, -0.5f);
     FastVecAdd(&pv->exhaust, &pos, &dir);
     random_spherical_offset(&vel, 0.005f, 0.03f);
-    p = spawn_mode_controlled_rotating_alpha_fade_particle(&pos, &vel, 127, m);
+    p = spawn_flicker_particle(&pos, &vel, 127, m);
     if (p != 0) {
         p->life = random_float_between(6000.0f, 32000.0f);
     }
     for (i = 0; i < 3; i++) {
-        p = spawn_mode_controlled_rotating_alpha_fade_particle(&pos, oltanis_zero_vector_r, 127, m);
+        p = spawn_flicker_particle(&pos, oltanis_zero_vector_r, 127, m);
         if (p == 0) {
             continue;
         }
@@ -681,8 +682,8 @@ extern f32 D_L14_00161584_3B78 SDATA(D_L14_00161584);
 extern f32 D_L14_00161588_3B78 SDATA(D_L14_00161588);
 
 // Draws five GIF line packets from the moby's beam points at data+0x1E0..0x220.
-void draw_plasmabot_effect_quads(char *moby) {
-    struct PlasmabotVars *data = (struct PlasmabotVars *)((Moby *)moby)->pvars;
+void draw_plasmabot_effect_quads(Moby *moby) {
+    struct PlasmabotVars *data = (struct PlasmabotVars *)moby->pvars;
     struct {
         Vec4 o[4];
         unsigned int c[4];
@@ -849,7 +850,7 @@ void process_plasmabot_hit_reaction(char *m) {
         return;
     }
     dmg = 0.0f;
-    h = MobyGetHitMessage(m, 0x330000, 0);
+    h = MobyGetHitMessage(m, HIT_HURTS_ENEMIES, 0);
     if (h != 0 && *(char **)(h + 0x20) != 0 &&
         (*(short *)(*(char **)(h + 0x20) + 0xA6) == ((Moby *)m)->oclass ||
          *(short *)(*(char **)(h + 0x20) + 0xA6) == 880)) {
@@ -895,7 +896,7 @@ void process_plasmabot_hit_reaction(char *m) {
                 } else {
                     ((Moby *)m)->state = 11;
                 }
-                ((Moby *)m)->flags &= 0xEFFF;
+                ((Moby *)m)->flags &= ~MOBY_IS_TARGET;
                 {
                     int r80 = truncate_float_to_s32(d->unk_88 * 1024.0f);
                     float k = g_frame_time_x * 10.0f;
@@ -1088,9 +1089,9 @@ void reset_listed_plasmabot_beam_cooldowns(int idx) {
         p = oltanis_moby_groups[idx];
         if (p != 0) {
             do {
-                char *moby = oltanis_mobys + ((*(unsigned short *)p & 0x7FFF) << 8);
-                struct PlasmabotVars *data = (struct PlasmabotVars *)((Moby *)moby)->pvars;
-                if (((Moby *)moby)->oclass == MOBY_CLASS_PLASMABOT_28) {
+                Moby *moby = oltanis_mobys + ((*(unsigned short *)p & 0x7FFF) << 8);
+                struct PlasmabotVars *data = (struct PlasmabotVars *)moby->pvars;
+                if (moby->oclass == MOBY_CLASS_PLASMABOT_28) {
                     data->beam_timer = scale_ticks(plasmabot_beam_cooldown_frames);
                 }
             } while (*p++ >= 0);
@@ -1240,7 +1241,7 @@ void plasmabot_hatch_update(char *moby) {
             }
             break;
         case HATCH_WAIT_ACTIVATION_ANIMATION:
-            if ((m->anim_flags & 2) != 0) {
+            if ((m->anim_flags & MOBY_ANIM_LOOPED) != 0) {
                 m->state = 3;
                 MobySetAnimation(m, 2, 0);
             }
@@ -1254,7 +1255,7 @@ void plasmabot_hatch_update(char *moby) {
         case HATCH_IDLE_AFTER_ACTIVATION_GATE_CLEAR:
             break;
         case HATCH_WAIT_ANIMATION_BEFORE_RESET_DELAY:
-            if ((m->anim_flags & 2) != 0) {
+            if ((m->anim_flags & MOBY_ANIM_LOOPED) != 0) {
                 m->state = 6;
                 MobySetAnimation(m, 2, 0);
             }
@@ -1266,7 +1267,7 @@ void plasmabot_hatch_update(char *moby) {
             }
             break;
         case HATCH_WAIT_RESET_ANIMATION:
-            if ((m->anim_flags & 2) != 0) {
+            if ((m->anim_flags & MOBY_ANIM_LOOPED) != 0) {
                 m->state = 0;
                 MobySetAnimation(m, 0, 0);
             }
@@ -1588,8 +1589,7 @@ typedef struct Particle_2E17B8 {
     ParticleFade_2E17B8 fade; /* 0x20 */
 } Particle_2E17B8;
 
-extern Particle_2E17B8 *spawn_mode_controlled_rotating_alpha_fade_particle_r2(void *, void *, int,
-                                                                              Moby *) __asm__("func_L00_002757E8");
+extern Particle_2E17B8 *spawn_flicker_particle_r2(void *, void *, int, Moby *) __asm__("func_L00_002757E8");
 
 extern void PartType21Spawn_r(void *, void *, int, int, int, int, float) __asm__("func_L00_0026DA50");
 extern Particle_2E17B8 *spawn_drifting_glow_particle_r(void *, float, float, float, int, void *, float,
@@ -1619,14 +1619,14 @@ void emit_debris_trail_particles(Moby *m) {
     vec_scale_to_length(&dir, &*(Vec4 *)&m->rot_row2, 0.2f);
     FastVecAdd(&pos, &*(Vec4 *)&m->pos, &dir);
     random_spherical_offset(&vel, 0.005f, 0.03f);
-    p = spawn_mode_controlled_rotating_alpha_fade_particle_r2(&pos, &vel, 127, m);
+    p = spawn_flicker_particle_r2(&pos, &vel, 127, m);
     if (p != 0) {
         p->life = random_float_between(6000.0f, 32000.0f);
     }
     for (i = 0; i < 3; i++) {
         float f;
         int color;
-        p = spawn_mode_controlled_rotating_alpha_fade_particle_r2(&pos, oltanis_zero_vector_r2, 127, m);
+        p = spawn_flicker_particle_r2(&pos, oltanis_zero_vector_r2, 127, m);
         if (p == 0) {
             continue;
         }
@@ -1834,7 +1834,7 @@ typedef struct {
     u8 unk3A;
     u8 unk3B;
     u8 pad3C[4];
-} HitInfo;
+} MineHitResult;
 typedef struct {
     u8 pad0[32];
     struct Moby *moby;
@@ -1845,7 +1845,7 @@ extern float ProbeGroundHeight_v(float, void *, int) __asm__("func_00214358");
 extern void Spring_r(float *, float *, float, float, float, float) __asm__("func_L00_0025C918");
 extern MobyHit *MobyGetHitMessage_r(struct Moby *, int, int) __asm__("func_L00_0025B478");
 
-extern int ComputeHitResponse_r(struct Moby *, MobyHit *, HitInfo *, int, int *, int, int,
+extern int ComputeHitResponse_r(struct Moby *, MobyHit *, MineHitResult *, int, int *, int, int,
                                 int) __asm__("func_L00_0025B4D0");
 
 extern int FastBSphereCheck_r(float *, float) __asm__("func_L00_00200290");
@@ -1855,7 +1855,7 @@ extern int FastBSphereCheck_r(float *, float) __asm__("func_L00_00200290");
 void bolt_thief_mine_update(struct Moby *moby) {
     FloatMineVars *vars = (FloatMineVars *)moby->pvars;
     union {
-        HitInfo info;
+        MineHitResult info;
         float sphere[4];
     } scratch;
     float vel[4];
@@ -1907,7 +1907,7 @@ void bolt_thief_mine_update(struct Moby *moby) {
                                     1, -1, 0);
                 if ((char *)moby < floating_mine_respawn_address_limit) {
                     moby->state = 2;
-                    moby->flags |= 0x41;
+                    moby->flags |= MOBY_HIDDEN | MOBY_NO_ANIM;
                     moby->hit_slot = 255;
                     moby->collision = 0;
                     moby->update_dist = 255;
@@ -1924,7 +1924,7 @@ void bolt_thief_mine_update(struct Moby *moby) {
             scratch.sphere[3] = 3.0f;
             if (FastBSphereCheck_r(scratch.sphere, 64.0f) == -1) {
                 moby->state = 1;
-                moby->flags &= 0xFFBE;
+                moby->flags &= ~(MOBY_HIDDEN | MOBY_NO_ANIM);
                 moby->collision = moby->pclass->collision;
             }
             break;
@@ -1941,10 +1941,10 @@ void bolt_thief_mine_update(struct Moby *moby) {
 }
 
 /* Spawns moby Mine at the given position, owned by owner, with three randomised angle values. */
-unsigned char *spawn_bolt_thief_mine(unsigned char *owner, char *pos) {
-    unsigned char *m = CreateMoby(933);
+unsigned char *spawn_bolt_thief_mine(Moby *owner, char *pos) {
+    Moby *m = CreateMoby(933);
     if (m != 0) {
-        char *d = ((char *)((Moby *)m)->pvars);
+        char *d = ((char *)m->pvars);
         *(unsigned char **)d = owner;
         *(int *)(d + 8) = 0;
         *(int *)(d + 0xC) = 0;
@@ -1952,12 +1952,12 @@ unsigned char *spawn_bolt_thief_mine(unsigned char *owner, char *pos) {
         *(float *)(d + 0x10) = random_float_between(0.0104719754f, 0.0209439509f);
         *(float *)(d + 0x14) = random_float_between(0.00698131695f, 0.0139626339f);
         *(float *)(d + 0x18) = random_float_between(0.00349065848f, 0.00698131695f);
-        qcopy(&((Moby *)m)->pos, pos);
-        ((Moby *)m)->rot.z = ((Moby *)owner)->rot.z;
-        ((Moby *)m)->state = 0;
-        ((Moby *)m)->update_dist = 255;
-        ((Moby *)m)->draw_dist = 255;
-        ((Moby *)m)->visible = 1;
+        qcopy(&m->pos, pos);
+        m->rot.z = owner->rot.z;
+        m->state = 0;
+        m->update_dist = 255;
+        m->draw_dist = 255;
+        m->visible = 1;
         moby_build_matrix(m);
     }
     return m;
@@ -1996,13 +1996,13 @@ extern void apply_electric_beam_damage(char *);
 extern void update_electric_beam_animation(char *);
 
 /* Moby update for a timed effect that triggers when the hero is near. */
-void electric_beam_update(unsigned char *m) {
-    D1224 *d = ((D1224 *)((Moby *)m)->pvars);
+void electric_beam_update(Moby *m) {
+    D1224 *d = ((D1224 *)m->pvars);
     float v[4] __attribute__((aligned(16)));
     int s;
     int arg;
-    if (((Moby *)m)->state != 0) {
-        qcopy(v, &((Moby *)m)->pos);
+    if (m->state != 0) {
+        qcopy(v, &m->pos);
         v[3] = d->f624;
         if (FastBSphereCheck(v, 52.0f) < 0) {
             return;
@@ -2011,12 +2011,12 @@ void electric_beam_update(unsigned char *m) {
     if (*(int *)&l14_electric_beam_update_disabled != 0) {
         return;
     }
-    s = ((Moby *)m)->state;
+    s = m->state;
     switch (s) {
         case 0:
             start_electric_beam_pulse((char *)m);
             d->s10 = scale_ticks(d->wC);
-            ((Moby *)m)->state = 2;
+            m->state = 2;
             d->f624 = FastVecLength(oltanis_clip_volumes_t + (d->w0 << 7) + 0x10);
             d->s8 = 1;
             d->sA = 1;
@@ -2031,7 +2031,7 @@ void electric_beam_update(unsigned char *m) {
             break;
         case 2:
             if (FastDecTimer(&d->s10) != 0) {
-                ((Moby *)m)->state = 3;
+                m->state = 3;
                 d->s10 = scale_ticks(d->s4);
                 start_electric_beam_pulse((char *)m);
             }
@@ -2039,7 +2039,7 @@ void electric_beam_update(unsigned char *m) {
         case 3:
             if (FastDecTimer(&d->s10) != 0) {
                 if (d->s6 != 0) {
-                    ((Moby *)m)->state = 2;
+                    m->state = 2;
                     arg = d->s6;
                 } else {
                     arg = d->s4;
@@ -2051,7 +2051,7 @@ void electric_beam_update(unsigned char *m) {
             break;
     }
     if (*(int *)&electric_beam_damage_disabled_gp == 0) {
-        if (vec_distance_xy(&((Moby *)m)->pos, hero_pos) < 10.0f) {
+        if (vec_distance_xy(&m->pos, hero_pos) < 10.0f) {
             apply_electric_beam_damage((char *)m);
         }
     }
@@ -2314,7 +2314,7 @@ void apply_electric_beam_damage(char *self) {
     clear_u64_value(&req);
     req.v[2] = 1.0f;
     req.b = 1;
-    req.v[3] = 5627.925f;
+    req.v[3] = HIT_PUSH_MARK;
     req.a = 3;
     req.oclass = m->oclass;
     dir.f[0] = FastCos(m->rot.z);

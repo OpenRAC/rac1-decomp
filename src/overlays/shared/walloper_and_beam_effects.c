@@ -525,11 +525,11 @@ void update_tesla_beam(Moby *m) {
     if (random_integer_below(2))
         spin = -spin;
     amplitude = random_float_between(0.2f, 0.6f);
-    PartType53Spawn(vars, scale_ticks(15), amplitude * 0.3f, amplitude, tesla_color | 0x7F000000, 0, spin,
-                    (float *)&target_delta, 0.0f);
+    spawn_flare_particle(vars, scale_ticks(15), amplitude * 0.3f, amplitude, tesla_color | 0x7F000000, 0, spin,
+                         (float *)&target_delta, 0.0f);
     spin = -spin + (*(unsigned char *)vars >> 8) + (((unsigned char *)vars)[1] >> 8);
-    PartType53Spawn(vars, scale_ticks(15), amplitude * 0.15f, amplitude * 0.5f, 0x307F7F7F, 0, spin,
-                    (float *)&target_delta, 0.0f);
+    spawn_flare_particle(vars, scale_ticks(15), amplitude * 0.15f, amplitude * 0.5f, 0x307F7F7F, 0, spin,
+                         (float *)&target_delta, 0.0f);
     spin = random_int_between(1, 8);
     if (random_integer_below(2))
         spin = -spin;
@@ -542,13 +542,13 @@ void update_tesla_beam(Moby *m) {
         if (amplitude < 0.0f)
             dead = 0;
         if (dead) {
-            PartType53Spawn(vars, scale_ticks(15), amplitude, amplitude, 0, 0, spin, (float *)&target_delta, 0.0f);
-            PartType53Spawn(vars, scale_ticks(15), amplitude, amplitude, 0, 0, spin, (float *)&target_delta, 0.0f);
-            PartType53Spawn(vars, scale_ticks(15), amplitude, amplitude, 0, 0, spin, (float *)&target_delta, 0.0f);
+            spawn_flare_particle(vars, scale_ticks(15), amplitude, amplitude, 0, 0, spin, (float *)&target_delta, 0.0f);
+            spawn_flare_particle(vars, scale_ticks(15), amplitude, amplitude, 0, 0, spin, (float *)&target_delta, 0.0f);
+            spawn_flare_particle(vars, scale_ticks(15), amplitude, amplitude, 0, 0, spin, (float *)&target_delta, 0.0f);
         }
     }
-    PartType53Spawn(&vars->end, scale_ticks(12), amplitude * 0.1f, amplitude, tesla_color | 0x7F000000, 0, spin,
-                    (float *)veldin1_zero_vec, 0.0f);
+    spawn_flare_particle(&vars->end, scale_ticks(12), amplitude * 0.1f, amplitude, tesla_color | 0x7F000000, 0, spin,
+                         (float *)veldin1_zero_vec, 0.0f);
 }
 
 extern float tesla_scroll SDATA(tesla_scroll);
@@ -821,7 +821,7 @@ void trailing_flame_update(Moby *m) {
     Hero *hero;
     int scroll;
     int step;
-    if (parent->state == 0 || (parent->state & 0xF0) == 0xF0) {
+    if (parent->state == 0 || (parent->state & 0xF0) == 240) {
         DeleteMoby(m);
         return;
     }
@@ -1336,8 +1336,6 @@ extern int morphoray_light_fade_timer MACRO_ADDR;
 extern int morphoray_beam_voice MACRO_ADDR;
 
 extern void update_morphoray_beam(Moby *);
-extern int show_hud_element_v(int, int, void *, void *, void *, int *, int) __asm__("func_001FFB38");
-extern int Moby_PlaySound_v(int, int, void *) __asm__("func_0022ED80");
 
 /* Moby.state of the Morph-o-Ray. */
 enum MorphorayState { MORPHORAY_STARTS = 0, MORPHORAY_READY = 1 };
@@ -1426,8 +1424,8 @@ void morphoray_update(Moby *m) {
                         vars->health_left = 0.0f;
                     }
                     vars->meter =
-                        show_hud_element_v(HUD_SLOT_AIR, HUD_ICON_MORPHORAY_METER, init_hud_bubbles, update_hud_bubbles,
-                                           draw_morphoray_hud_meter, &morphoray_meter, METER_FULL);
+                        show_hud_element(HUD_SLOT_AIR, HUD_ICON_MORPHORAY_METER, init_hud_bubbles, update_hud_bubbles,
+                                         draw_morphoray_hud_meter, &morphoray_meter, METER_FULL);
                 }
             }
             {
@@ -1465,7 +1463,7 @@ void morphoray_update(Moby *m) {
             level_point_lights[morphoray_light_slot].pos.w = 7.5f;
         }
         if (voice_is_playing(m, morphoray_beam_voice) == 0) {
-            morphoray_beam_voice = Moby_PlaySound_v(0, 4, m);
+            morphoray_beam_voice = Moby_PlaySound(0, 4, m);
         }
     } else {
         vars->target = 0;
@@ -1591,7 +1589,6 @@ extern Vec4A morphoray_rail_b_points[];
 extern Vec4A morphoray_ring_vertices[RAY_NODES][RING_POINTS];
 
 extern void draw_morphoray_beam(Moby *);
-extern int coll_line_v(void *, void *, int, void *, int) __asm__("func_L00_001EFFF0");
 
 /* A spark at the end of one of the rails, half of the time: in its colour, and a smaller white one on top. */
 #define RAIL_SPARK(rail, color)                                                                                    \
@@ -1643,7 +1640,7 @@ void update_morphoray_beam(Moby *m) {
     }
     reach = morphoray_range;
     if (vars->target == 0) {
-        if (coll_line_v(vars, &end, 20, g_hero.moby, 0) != 0) {
+        if (coll_line(vars, &end, 20, g_hero.moby, 0) != 0) {
             reach = vec_distance_xy(&collision_hit_point, vars);
         }
     } else {
@@ -1733,10 +1730,9 @@ void update_morphoray_beam(Moby *m) {
             if (vars->target != 0) {
                 n = n * 3;
             }
-            spawn_proximity_corrected_size_alpha_tween_particle(&tmp, n, color, 0, sign, &velocity, vars->target,
-                                                                size * 0.1f, size);
-            spawn_proximity_corrected_size_alpha_tween_particle(&tmp, n, 0x7F7F7F7F, 1, -sign, &velocity, vars->target,
-                                                                size * 0.07f, size * 0.7f);
+            spawn_glow_around_moby_particle(&tmp, n, color, 0, sign, &velocity, vars->target, size * 0.1f, size);
+            spawn_glow_around_moby_particle(&tmp, n, 0x7F7F7F7F, 1, -sign, &velocity, vars->target, size * 0.07f,
+                                            size * 0.7f);
         }
     }
     if (fast_dec_timer(&morphoray_pulse_spawn_timer) != 0) {
@@ -1828,7 +1824,6 @@ extern int morphoray_rail_a_color SDATA(morphoray_rail_a_color);
 extern int morphoray_rail_b_color SDATA(morphoray_rail_b_color);
 extern float morphoray_rail_scroll SDATA(morphoray_rail_scroll);
 extern float morphoray_rail_scroll_speed SDATA(morphoray_rail_scroll_speed);
-extern long GetEffectTex_l(int) __asm__("func_001F4868");
 extern VecQuad morphoray_ring_vertices_base[][RING_POINTS]; /* KEPT: morphoray_ring_vertices[-1] */
 void draw_morphoray_rail_v(void *, int, int, int, float, float, float, int) __asm__("func_L00_002BF380");
 void draw_morphoray_pulses(void *);
@@ -1861,7 +1856,7 @@ void draw_morphoray_beam(Moby *m) {
     draw_morphoray_glow(m);
     gold = gGoldMorphORay;
     color = gold ? morphoray_gold_ring_color : morphoray_ring_color;
-    quad.tex0 = GetEffectTex_l(morphoray_ring_texture);
+    quad.tex0 = GetEffectTex(morphoray_ring_texture);
     quad.tex1 = GS_TEX1_SMOOTH;
     quad.alpha = GS_BLEND_ADD | GS_BLEND_FIXED(128);
     quad.clamp = GS_CLAMP_REPEAT;
@@ -2067,7 +2062,7 @@ void draw_morphoray_pulses(void *unused) {
     Vec4A *out_pos;
     int i;
     int j;
-    quad.tex0 = GetEffectTex_l(PULSE_TEXTURE);
+    quad.tex0 = GetEffectTex(PULSE_TEXTURE);
     quad.alpha = GS_BLEND_ADD | GS_BLEND_FIXED(128);
     quad.tex1 = GS_TEX1_SMOOTH;
     quad.clamp = GS_CLAMP_REPEAT;
@@ -2235,8 +2230,7 @@ void store_bot_hop(DoomBotVars *vars) {
     case GROUND_SLIPPERY_NO_LEDGE: \
     case GROUND_SINK:
 
-extern CollisionHit coll_hit_result_n __asm__("D_L00_00173F40") NOT_SDA;
-#define HIT_MOBY_N ((Moby *)coll_hit_result_n.moby)
+#define HIT_MOBY_N ((Moby *)coll_hit_result.moby)
 
 /* The height of the ground below `pos`, at most 5 metres down and 1 metre up; 0 when there is none, or when it is
    ground that a Doom Bot must not step on. A creature is also good to land on.
@@ -2258,13 +2252,13 @@ float probe_moby_landing_height(void *pos, Moby *m) {
     if (coll_line(&top, &bottom, 6, m, 0) != 0) {
         Moby *hit = HIT_MOBY_N;
         if (hit != 0 && hit->pclass != 0 && hit->pclass->type == MOBY_TYPE_CREATURE) {
-            return coll_hit_result_n.point.f[2];
+            return coll_hit_result.point.f[2];
         }
         switch (CollType()) {
             CASES_OF_BAD_GROUND
             return 0.0f;
         }
-        return coll_hit_result_n.point.f[2];
+        return coll_hit_result.point.f[2];
     }
     return 0.0f;
 }
@@ -2304,7 +2298,7 @@ Moby *select_doom_bot_target(Moby *m, float *pos, float *rot, Moby *unused, int 
             if (8.0f < absolute_float(other->pos.z - m->pos.z))
                 hidden = 1;
             else
-                hidden = coll_line_v(pos, target, 6, other, 0) != 0;
+                hidden = coll_line(pos, target, 6, other, 0) != 0;
         } else {
             hidden = other->visible == 0;
         }
@@ -2399,7 +2393,7 @@ f32 select_moby_heading_by_collision_probes(Moby *m, Vec4 *pos, f32 yaw, f32 arc
     arc = FastSubRots(yaw, arc); /* from here on the way to try */
 
     PROBE_LINE(wanted)
-    if (coll_line_v(&from, &to, 4, m, 0) == 0) {
+    if (coll_line(&from, &to, 4, m, 0) == 0) {
         if (probe_moby_landing_height(&to, m) != 0.0f) {
             best = wanted;
             best_distance = range;
@@ -2420,7 +2414,7 @@ f32 select_moby_heading_by_collision_probes(Moby *m, Vec4 *pos, f32 yaw, f32 arc
 
     for (i = 0; i < ways; i++) {
         PROBE_LINE(arc)
-        if (coll_line_v(&from, &to, 4, m, 0) == 0) {
+        if (coll_line(&from, &to, 4, m, 0) == 0) {
             if (probe_moby_landing_height(&to, m) != 0.0f) {
                 off = FastDiffRots(arc, wanted);
                 if (off < best_off || best_distance < range) {
@@ -2462,7 +2456,7 @@ f32 select_moby_heading_by_collision_probes(Moby *m, Vec4 *pos, f32 yaw, f32 arc
 
     yaw = FastSubRots(best, DEG(90));
     PROBE_SIDE_LINE
-    if (coll_line_v(&from, &to, 4, m, 0) != 0) {
+    if (coll_line(&from, &to, 4, m, 0) != 0) {
         if (!IS_PREY(g_coll_hit_moby)) {
             distance = fast_vec_dist(&from, &collision_hit_point);
             best = FastAddRots(best, (range - distance) * DEG(180) / (range * 3.0f));
@@ -2470,7 +2464,7 @@ f32 select_moby_heading_by_collision_probes(Moby *m, Vec4 *pos, f32 yaw, f32 arc
     }
     yaw = FastAddRots(yaw, DEG(180));
     PROBE_SIDE_LINE
-    if (coll_line_v(&from, &to, 4, m, 0) != 0) {
+    if (coll_line(&from, &to, 4, m, 0) != 0) {
         if (!IS_PREY(g_coll_hit_moby)) {
             distance = fast_vec_dist(&from, &collision_hit_point);
             best = FastSubRots(best, (range - distance) * DEG(180) / (range * 3.0f));
@@ -2496,7 +2490,6 @@ void accumulate_local_vector_steps(void *from, void *to, int count) {
     }
 }
 
-extern float jump_speed_4318_v(void *, void *, float, float, void *) __asm__("func_L00_0025BC48");
 
 /* Starts a hop to `goal`. The further away and the less high the goal, the faster it goes, up to max_speed; it goes up
    by at most 7 metres per second.
@@ -2522,7 +2515,6 @@ void initialize_moby_hop_trajectory(Moby *m, MobyHop *hop, void *goal) {
     hop->speed = hop->speed * (rise / hop->rise_speed);
 }
 
-extern float calculate_triangular_corrected_scalar_v(void *, void *, int *, float) __asm__("func_L00_0025A4A0");
 extern void accumulate_local_vector_steps_v(void *, void *, int, int, int, int, float,
                                             int) __asm__("func_L00_002C0B18");
 
@@ -2584,7 +2576,7 @@ int try_start_moby_hop(Moby *m, DoomBotVars *vars, void *goal, int test_line) {
     qcopy_nc(to, land);
     to[2] = to[2] + BOT_SIZE(0.2f);
     if (test_line) {
-        if (coll_line_v(from, to, 6, m, 0) == 0)
+        if (coll_line(from, to, 6, m, 0) == 0)
             TRY_SHORTER_HOP
     }
     load_bot_hop(vars);
@@ -2594,13 +2586,12 @@ int try_start_moby_hop(Moby *m, DoomBotVars *vars, void *goal, int test_line) {
     FastVecAdd(middle, middle, &m->pos);
     qzero(velocity);
     velocity[2] = vars->hop_rise_speed;
-    middle[2] =
-        calculate_triangular_corrected_scalar_v(&m->pos, velocity, 0, ((Hero *)VIA_BASE(g_hero))->bot_hop.gravity);
+    middle[2] = predict_fall_height(&m->pos, velocity, 0, ((Hero *)VIA_BASE(g_hero))->bot_hop.gravity);
     accumulate_local_vector_steps_v(from, middle, 10, 0, 32, 32, 40000.0f, 60);
     accumulate_local_vector_steps_v(to, middle, 10, 0, 32, 32, 40000.0f, 60);
-    if (coll_line_v(from, middle, 6, m, 0) != 0 && g_coll_hit_moby != vars->target)
+    if (coll_line(from, middle, 6, m, 0) != 0 && g_coll_hit_moby != vars->target)
         TRY_SHORTER_HOP
-    if (coll_line_v(middle, to, 6, m, 0) != 0 && g_coll_hit_moby != vars->target)
+    if (coll_line(middle, to, 6, m, 0) != 0 && g_coll_hit_moby != vars->target)
         TRY_SHORTER_HOP
     m->command = 13;
     return 1;

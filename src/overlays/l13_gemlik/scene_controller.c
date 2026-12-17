@@ -126,7 +126,7 @@ void gemlik_scene_controller_update(Moby *moby) {
                         ((Flags *)gSpecialItems)->f65 = 1;
                         if (data->f14 != -1) {
                             Moby *e = &gemlik_moby_array_start_r[data->f14];
-                            e->flags |= 0x41;
+                            e->flags |= MOBY_HIDDEN | MOBY_NO_ANIM;
                         }
                         moby->state = 5;
                         start_scene(1);
@@ -146,7 +146,7 @@ void gemlik_scene_controller_update(Moby *moby) {
                 break;
             if (data->f14 != -1) {
                 Moby *e = &gemlik_moby_array_start_r[data->f14];
-                e->flags &= 0xFFBE;
+                e->flags &= ~(MOBY_HIDDEN | MOBY_NO_ANIM);
             }
             if (data->f8 != -1 && data->f10 != -1) {
                 Moby *e = &gemlik_moby_array_start_r[data->f10];
@@ -174,13 +174,13 @@ void gemlik_scene_controller_update(Moby *moby) {
             }
             if (data->f10 != -1) {
                 Moby *e = &gemlik_moby_array_start_r[data->f10];
-                e->flags |= 2;
+                e->flags |= MOBY_NO_UPDATE;
             }
             place_hero(gemlik_scene_points[data->f8].f30, gemlik_scene_points[data->f8].f70, HERO_STATE_STAND_STILL, 1);
             ((Flags *)gSpecialItems)->f66 = 1;
             if (data->f20 != -1) {
                 Moby *e = &gemlik_moby_array_start_r[data->f20];
-                e->flags |= 0x41;
+                e->flags |= MOBY_HIDDEN | MOBY_NO_ANIM;
             }
             request_music_track(0, 5);
             moby->state = 8;
@@ -203,12 +203,12 @@ void gemlik_scene_controller_update(Moby *moby) {
                 break;
             if (data->f10 != -1) {
                 Moby *e = &gemlik_moby_array_start_r[data->f10];
-                e->flags &= 0xFFFD;
+                e->flags &= ~MOBY_NO_UPDATE;
             }
             unlock_planet(14);
             if (data->f20 != -1) {
                 Moby *e = &gemlik_moby_array_start_r[data->f20];
-                e->flags &= 0xFFBE;
+                e->flags &= ~(MOBY_HIDDEN | MOBY_NO_ANIM);
                 initialize_moby_state_record(e);
                 ((Cam *)level_render_state)->f60 = 464.66f;
                 ((Cam *)level_render_state)->f64 = 580.68f;
@@ -249,7 +249,7 @@ void gemlik_scene_controller_update(Moby *moby) {
             }
             break;
         case 14:
-            moby->flags |= 2;
+            moby->flags |= MOBY_NO_UPDATE;
             break;
     }
 }
@@ -258,8 +258,8 @@ extern int gemlik_moby_array_start_m __asm__("D_L13_00160058") MACRO_ADDR;
 extern float frame_scale MACRO_ADDR;
 
 /* Follows its target moby along a path: snaps to the nearest path point, then walks the path segments. */
-void moby_path_follower_update(char *m) {
-    int *d = ((int *)((Moby *)m)->pvars);
+void moby_path_follower_update(Moby *m) {
+    int *d = ((int *)m->pvars);
     char *path;
     char *pth;
     char *o;
@@ -267,53 +267,53 @@ void moby_path_follower_update(char *m) {
     int idx;
     float t;
     int i;
-    if (((unsigned char *)m)[0x20] == 0) {
-        ((unsigned char *)m)[0x30] = 255;
+    if (((unsigned char *)m)[32] == 0) {
+        ((unsigned char *)m)[48] = 255;
         if (d[1] != -1) {
             path = walker_paths[d[1]];
             for (i = 0; i < *(int *)path; i++) {
-                *(float *)(path + (i << 4) + 0x1C) =
-                    fast_vec_dist(path + (i * 16 + 0x10), path + ((i + 1) % *(int *)path * 16 + 0x10));
+                *(float *)(path + (i << 4) + 28) =
+                    fast_vec_dist(path + (i * 16 + 16), path + ((i + 1) % *(int *)path * 16 + 16));
             }
         }
         d[2] = 0;
         d[3] = 0;
-        m[0x20] = 1;
+        m->state = 1;
         d[4] = 0;
     }
     if (d[0] == -1)
         return;
     o = (char *)(gemlik_moby_array_start_m + (d[0] << 8));
-    if (o == 0 || ((unsigned char *)o)[0x20] == 254 || ((unsigned char *)o)[0x20] == 253) {
+    if (o == 0 || ((unsigned char *)o)[32] == 254 || ((unsigned char *)o)[32] == 253) {
         DeleteMoby(m);
         return;
     }
-    if (((unsigned char *)o)[0x20] >= 7) {
+    if (((unsigned char *)o)[32] >= 7) {
         d[4]++;
         if (d[1] == -1)
             return;
         pth = walker_paths[d[1]];
-        if (((unsigned char *)m)[0x20] == 1) {
-            find_nearest_path_point(pth, o + 0x10, v, &idx, &t, 0, 100.0f, 1.0f, 0.0f);
+        if (((unsigned char *)m)[32] == 1) {
+            find_nearest_path_point(pth, o + 16, v, &idx, &t, 0, 100.0f, 1.0f, 0.0f);
             if (idx > d[2] || t > ((float *)d)[3] || d[4] < 30) {
                 d[2] = idx;
                 ((float *)d)[3] = t;
-                qcopy(m + 0x10, v);
+                qcopy(&m->pos, v);
             } else {
-                m[0x20] = 2;
+                m->state = 2;
             }
         }
-        if (((unsigned char *)m)[0x20] == 2) {
+        if (((unsigned char *)m)[32] == 2) {
             if (d[2] < *(int *)pth - 1) {
-                int k = compute_advanced_moby_path_position(m, pth, m + 0x10, d[2], 1, frame_scale * 0.25f);
+                int k = compute_advanced_moby_path_position(m, pth, &m->pos, d[2], 1, frame_scale * 0.25f);
                 d[2] = k;
-                ((float *)d)[3] = fast_vec_dist(m + 0x10, pth + (k * 16 + 0x10));
+                ((float *)d)[3] = fast_vec_dist(&m->pos, pth + (k * 16 + 16));
             } else {
-                m[0x20] = 3;
+                m->state = 3;
             }
         }
     } else {
-        qcopy(m + 0x10, o + 0x10);
+        qcopy(&m->pos, o + 16);
     }
 }
 extern int gemlik_game_mode MACRO_ADDR;
@@ -325,12 +325,12 @@ typedef struct {
 } L13Action;
 extern L13Action l13_cutscene_target_effect_controller;
 
-// Initializes the moby and invokes its selected level action.
+/* Initializes the moby and invokes its selected level action. */
 void SparksTriggerL13_Update(unsigned char *moby) {
-    switch (moby[0x20]) {
+    switch (moby[32]) {
         case 0:
-            moby[0x30] = 255;
-            moby[0x20] = 1;
+            moby[48] = 255;
+            moby[32] = 1;
             break;
         case 1:
             if (gemlik_game_mode == 2 && l13_cutscene_target_effect_controller.state == 2) {
@@ -354,8 +354,8 @@ void tracked_group_watcher_update(struct Moby *m) {
         base = (char *)moby_base;
         for (i = 0; i < 8; i++) {
             unsigned char *o = (unsigned char *)(base + (ids[i] << 8));
-            if (o != 0 && o[0x20] != 254 && o[0x20] != 253)
-                cls[i] = *(short *)(o + 0xA6);
+            if (o != 0 && o[32] != 254 && o[32] != 253)
+                cls[i] = *(short *)(o + 166);
             else
                 cls[i] = -1;
         }
@@ -373,7 +373,7 @@ void tracked_group_watcher_update(struct Moby *m) {
             unsigned char *o;
             if (id != -1 && (c = cls[i]) != -1) {
                 o = (unsigned char *)(base + (id << 8));
-                if (o != 0 && *(short *)(o + 0xA6) == c && o[0x20] != 254 && o[0x20] != 253) {
+                if (o != 0 && *(short *)(o + 166) == c && o[32] != 254 && o[32] != 253) {
                     n++;
                     continue;
                 }
@@ -387,55 +387,55 @@ void tracked_group_watcher_update(struct Moby *m) {
 
 /* Spawns a class 0x660 moby at position, scaled and owned by owner. */
 char *spawn_hit_proxy(char *owner, void *position, float scale) {
-    char *moby = CreateMoby(1632);
+    Moby *moby = CreateMoby(1632);
     if (moby != 0) {
-        char *data = ((char *)((Moby *)moby)->pvars);
-        ((struct Moby *)moby)->update_dist = 255;
-        ((Moby *)moby)->draw_dist = 255;
-        ((struct Moby *)moby)->visible = 1;
-        ((struct Moby *)moby)->state = 0;
-        ((struct HitProxyVars *)data)->owner = owner;
-        ((Moby *)moby)->scale = *(float *)(*(char **)&((struct Moby *)moby)->pclass + 0x24) * scale;
-        qcopy(&((struct Moby *)moby)->pos, position);
+        struct HitProxyVars *data = ((char *)moby->pvars);
+        moby->update_dist = 255;
+        moby->draw_dist = 255;
+        moby->visible = 1;
+        moby->state = 0;
+        data->owner = owner;
+        moby->scale = *(float *)(*(char **)&moby->pclass + 36) * scale;
+        qcopy(&moby->pos, position);
         if (owner != 0) {
-            ((struct HitProxyVars *)data)->owner_id = *(short *)(owner + 0xA6);
+            data->owner_id = *(short *)(owner + 166);
         }
-        *(char **)(data) = (char *)((struct HitProxyVars *)data)->hit_data;
-        ((Moby *)moby)->flags |= 0x20;
+        *(char **)(data) = (char *)data->hit_data;
+        moby->flags |= 0x20;
         moby_build_matrix(moby);
     }
     return moby;
 }
 
 /* updates the moby: deletes it when its owner is gone, else copies the owner's effect data and marks it */
-void hit_proxy_update(char *moby) {
-    struct HitProxyVars *data = (struct HitProxyVars *)((Moby *)moby)->pvars;
+void hit_proxy_update(Moby *moby) {
+    struct HitProxyVars *data = (struct HitProxyVars *)moby->pvars;
     char *owner = data->owner;
     char *p;
     char buf[48];
-    if (owner == 0 || *(short *)(owner + 0xA6) != data->owner_id || (unsigned char)owner[0x20] == 254 ||
-        (unsigned char)owner[0x20] == 253) {
+    if (owner == 0 || *(short *)(owner + 166) != data->owner_id || (unsigned char)owner[32] == 254 ||
+        (unsigned char)owner[32] == 253) {
         DeleteMoby(moby);
         return;
     }
     p = MobyGetHitMessage(moby, -1, 0);
     if (p != 0) {
         qcopy(buf, &((struct HitMessage *)p)->push);
-        *(int *)(buf + 0x10) = *(int *)&((struct HitMessage *)p)->source;
-        *(int *)(buf + 0x14) = ((struct HitMessage *)p)->flags;
-        buf[0x18] = *(char *)&((struct HitMessage *)p)->kind;
-        buf[0x19] = p[0x29];
-        *(short *)(buf + 0x1A) = ((struct HitMessage *)p)->source_class;
-        *(float *)(buf + 0x1C) = ((struct HitMessage *)p)->damage;
-        *(int *)(buf + 0x20) = ((struct HitMessage *)p)->has_push;
+        *(int *)(buf + 16) = *(int *)&((struct HitMessage *)p)->source;
+        *(int *)(buf + 20) = ((struct HitMessage *)p)->flags;
+        buf[24] = *(char *)&((struct HitMessage *)p)->kind;
+        buf[25] = p[41];
+        *(short *)(buf + 26) = ((struct HitMessage *)p)->source_class;
+        *(float *)(buf + 28) = ((struct HitMessage *)p)->damage;
+        *(int *)(buf + 32) = ((struct HitMessage *)p)->has_push;
         record_moby_hit(*(void **)&data->owner, buf);
     }
-    ((unsigned char *)moby)[0xA4] = 255;
+    ((unsigned char *)moby)[164] = 255;
 }
 
 extern float g_frame_time MACRO_ADDR;
 
-// Creates an effect moby at a position and seeds its random wobble data.
+/* Creates an effect moby at a position and seeds its random wobble data. */
 struct SpawnPoisonVesselEffectMobyVars {
     u8 pad_00[16];
     f32 unk_10;
@@ -446,30 +446,30 @@ struct SpawnPoisonVesselEffectMobyVars {
 };
 
 char *spawn_poison_vessel_fragment(void *a, void *b, int c, int d) {
-    unsigned char *m = (unsigned char *)CreateMoby(1634);
+    Moby *m = (unsigned char *)CreateMoby(1634);
     if (m != 0) {
-        char *data;
+        struct SpawnPoisonVesselEffectMobyVars *data;
         float r1, dd;
-        data = ((char *)((Moby *)m)->pvars);
-        ((Moby *)m)->update_dist = 255;
-        ((Moby *)m)->draw_dist = 255;
-        ((Moby *)m)->visible = 1;
-        ((Moby *)m)->alpha = random_int_between(64, 128);
+        data = ((char *)m->pvars);
+        m->update_dist = 255;
+        m->draw_dist = 255;
+        m->visible = 1;
+        m->alpha = random_int_between(64, 128);
         set_moby_color(m, 32, 96, 16);
-        qcopy(m + 0x10, a);
+        qcopy(&m->pos, a);
         qcopy(data, b);
         r1 = random_float_between(g_frame_time * DEG(360), g_frame_time * DEG(720));
         dd = g_frame_time;
-        ((struct SpawnPoisonVesselEffectMobyVars *)data)->unk_10 = r1;
-        ((struct SpawnPoisonVesselEffectMobyVars *)data)->unk_14 = random_float_between(dd * DEG(360), dd * DEG(720));
-        ((struct SpawnPoisonVesselEffectMobyVars *)data)->unk_18 = c;
-        ((struct SpawnPoisonVesselEffectMobyVars *)data)->unk_1A = c;
+        data->unk_10 = r1;
+        data->unk_14 = random_float_between(dd * DEG(360), dd * DEG(720));
+        data->unk_18 = c;
+        data->unk_1A = c;
         if (d == 0) {
-            ((Moby *)m)->scale = ((Moby *)m)->scale * random_float_between(0.5f, 0.75f);
+            m->scale = m->scale * random_float_between(0.5f, 0.75f);
         }
-        ((struct SpawnPoisonVesselEffectMobyVars *)data)->unk_1C = ((Moby *)m)->scale;
-        ((Moby *)m)->scale = ((Moby *)m)->scale * random_float_between(2.0f, 5.0f);
-        ((Moby *)m)->command = d;
+        data->unk_1C = m->scale;
+        m->scale = m->scale * random_float_between(2.0f, 5.0f);
+        m->command = d;
         moby_build_matrix(m);
     }
     return (char *)m;
@@ -523,19 +523,19 @@ typedef struct SparkData {
 } SparkData;
 
 /* Gemlik moby update (class 1634): two particle bursts around the moby, then movement and expiry. */
-void poison_vessel_fragment_update(char *moby) {
-    SparkData *data = (SparkData *)((struct Moby *)moby)->pvars;
+void poison_vessel_fragment_update(Moby *moby) {
+    SparkData *data = (SparkData *)moby->pvars;
     Vec4 old_pos, position, velocity, acceleration, second_pos;
     float f20, deg;
     float r, t;
     int i, spark_frame_count, second_spark_frame_count, third_spark_frame_count;
 
-    qcopy(&old_pos, &((struct Moby *)moby)->pos);
-    if (((struct Moby *)moby)->command == 1) {
+    qcopy(&old_pos, &moby->pos);
+    if (moby->command == 1) {
         velocity.f[3] = moby_spark_first_batch_discarded_velocity_w_initializer_gp;
         acceleration.f[3] = moby_spark_first_batch_acceleration_w_initializer_gp;
         for (i = 0; i < 2; i++) {
-            qcopy(&position, &((struct Moby *)moby)->pos);
+            qcopy(&position, &moby->pos);
             r = random_float_between(-0.0649999976f, 0.0649999976f);
             position.f[0] = position.f[0] + r;
             r = random_float_between(-0.0649999976f, 0.0649999976f);
@@ -573,7 +573,7 @@ void poison_vessel_fragment_update(char *moby) {
         velocity.f[3] = moby_spark_second_batch_discarded_velocity_w_initializer_gp;
         acceleration.f[3] = moby_spark_second_batch_acceleration_w_initializer_gp;
         for (i = 0; i < 2; i++) {
-            qcopy(&second_pos, &((struct Moby *)moby)->pos);
+            qcopy(&second_pos, &moby->pos);
             r = random_float_between(-0.100000001f, 0.100000001f);
             second_pos.f[0] = second_pos.f[0] + r;
             r = random_float_between(-0.100000001f, 0.100000001f);
@@ -612,23 +612,22 @@ void poison_vessel_fragment_update(char *moby) {
         }
     }
 
-    ((struct Moby *)moby)->rot.x = FastAddRots(((struct Moby *)moby)->rot.x, data->rot_step_x);
-    ((struct Moby *)moby)->rot.y = FastAddRots(((struct Moby *)moby)->rot.y, data->rot_step_y);
-    FastVecAdd(&((struct Moby *)moby)->pos, &((struct Moby *)moby)->pos, data);
+    moby->rot.x = FastAddRots(moby->rot.x, data->rot_step_x);
+    moby->rot.y = FastAddRots(moby->rot.y, data->rot_step_y);
+    FastVecAdd(&moby->pos, &moby->pos, data);
     data->vz = data->vz - g_frame_time_sq * 14.6000004f;
-    if (((struct Moby *)moby)->pos.x < 0.0f || ((struct Moby *)moby)->pos.y < 0.0f ||
-        ((struct Moby *)moby)->pos.z < 0.0f) {
+    if (moby->pos.x < 0.0f || moby->pos.y < 0.0f || moby->pos.z < 0.0f) {
         DeleteMoby(moby);
         return;
     }
     if (data->life < data->duration / 4) {
         f20 = IntToFloat(data->life);
-        ((struct Moby *)moby)->scale = data->scale_max * f20 / IntToFloat(data->duration / 4);
+        moby->scale = data->scale_max * f20 / IntToFloat(data->duration / 4);
     }
     if (FastDecTimer(&data->life) != 0) {
         DeleteMoby(moby);
-    } else if (((struct Moby *)moby)->command == 1) {
-        if (coll_line(&old_pos, &((struct Moby *)moby)->pos, 2, *(int *)&g_hero.moby, 0)) {
+    } else if (moby->command == 1) {
+        if (coll_line(&old_pos, &moby->pos, 2, *(int *)&g_hero.moby, 0)) {
             spawn_type_52_particle_near_moby(moby);
             DeleteMoby(moby);
         }
@@ -650,49 +649,48 @@ extern float gemlik_zero_vec[] MACRO_ADDR;
  * (at +0x2C) off the float at data + 0x20 and moves to state 2 when it falls short; state 2 sets the bit and spawns
  * SpawnBreakFragment effects for types 0x709 to 0x70C, twice. */
 void blarg_ship_1805_update(void *moby) {
-    char *m = moby;
+    Moby *m = moby;
     struct BlargShip1805Vars *data;
-    char *item;
+    struct HitMessage *item;
     char *p;
     int st;
     float tmp[4];
     int k, n;
 
-    if ((level_moby_killed[g_current_level_index][(short)((Moby *)m)->save_id >> 5] >> (((Moby *)m)->save_id & 0x1F)) &
-        1) {
+    if ((level_moby_killed[g_current_level_index][(short)m->save_id >> 5] >> (m->save_id & 0x1F)) & 1) {
         DeleteMoby(moby);
         return;
     }
-    data = (struct BlargShip1805Vars *)((Moby *)m)->pvars;
+    data = (struct BlargShip1805Vars *)m->pvars;
     item = MobyGetHitMessage(moby, 0x10000, 0);
     ComputeHitResponse(moby, item, &data->health, 0, &st, 0, 0, 4);
-    switch (((unsigned char *)m)[0x20]) {
+    switch (((unsigned char *)m)[32]) {
         case 0:
-            m[0x20] = 1;
+            m->state = 1;
             break;
         case 1:
             p = (char *)&data->color_fade;
             if (item != 0) {
                 float a = data->health;
-                float b = ((struct HitMessage *)item)->damage;
+                float b = item->damage;
                 if (a < b) {
-                    m[0x20] = 2;
+                    m->state = 2;
                 } else {
                     data->health = a - b;
                     data->flash = 250;
                     StartColorFade(moby, (short *)p);
                 }
-                ((unsigned char *)m)[0xA4] = 255;
+                ((unsigned char *)m)[164] = 255;
             }
             StepColorFade(moby, p);
             break;
         case 2: {
-            if (((unsigned char *)m)[0x21] != 255) {
-                int r = count_active_moby_group_members(((unsigned char *)m)[0x21], -1);
+            if (((unsigned char *)m)[33] != 255) {
+                int r = count_active_moby_group_members(((unsigned char *)m)[33], -1);
                 if (r == 1) {
                     unsigned char *t = (unsigned char *)gSkillPoints;
-                    if (t[0x16] == 0) {
-                        t[0x16] = r;
+                    if (t[22] == 0) {
+                        t[22] = r;
                         allocate_voice_for_bank_entry(1, 0, 0);
                         queue_dialogue_message(TEXT_GOT_SKILL_POINT, -1);
                     }
@@ -700,20 +698,19 @@ void blarg_ship_1805_update(void *moby) {
             }
             Moby_PlaySound(0, 0, (int)moby);
             spawn_proximity_gated_bolts(moby);
-            level_moby_killed[g_current_level_index][(short)((Moby *)m)->save_id >> 5] |=
-                1 << (((Moby *)m)->save_id & 0x1F);
-            blarg_ship_destroyed_save_id_bits[(short)((Moby *)m)->save_id >> 5] |= 1 << (((Moby *)m)->save_id & 0x1F);
+            level_moby_killed[g_current_level_index][(short)m->save_id >> 5] |= 1 << (m->save_id & 0x1F);
+            blarg_ship_destroyed_save_id_bits[(short)m->save_id >> 5] |= 1 << (m->save_id & 0x1F);
             for (n = 0; n < 2; n++) {
                 for (k = 1801; k < 1805; k++) {
                     qzero(tmp);
                     add_random_offset_to_vector_xyz(tmp, 1.5f);
                     tmp[2] += 1.7f;
-                    FastVecAdd(tmp, tmp, m + 0x10);
-                    SpawnBreakFragment_v(m, k, tmp, m + 0x40, 0, 0, gemlik_zero_vec, gemlik_zero_vec, 0.0f,
+                    FastVecAdd(tmp, tmp, &m->pos);
+                    SpawnBreakFragment_v(m, k, tmp, &m->rot, 0, 0, gemlik_zero_vec, gemlik_zero_vec, 0.0f,
                                          gemlik_zero_vec);
                 }
             }
-            spawn_explosion_v(moby, m + 0x10, 0, 0.0f, 0.0f, 10, 3, 16, 6.0f, 3.0f, 9.0f, 0, 1.1f, 15.0f, 1, 3, -1, 0);
+            spawn_explosion_v(moby, &m->pos, 0, 0.0f, 0.0f, 10, 3, 16, 6.0f, 3.0f, 9.0f, 0, 1.1f, 15.0f, 1, 3, -1, 0);
             DeleteMoby(moby);
             break;
         }

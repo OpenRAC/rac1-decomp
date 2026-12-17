@@ -48,6 +48,7 @@
 #include "structs/world_quad.h"
 #include "enums/game_mode.h"
 #include "enums/moby_class.h"
+#include "structs/moby_anim.h"
 extern Hero g_hero;
 extern PadState g_controller_state;
 extern unsigned char usage_stats[]; /* MoveUsage, by MoveUsageId */
@@ -67,7 +68,7 @@ extern int gameplay_event_frame_count MACRO_ADDR;
 extern int g_current_level_index MACRO_ADDR;
 
 /* KEPT: the next two take their floats in another order than the headers say. */
-extern void EffectQueue_Add_r(int, int, float, void *, float, int, int, float, int) __asm__("func_L00_001EE2E0");
+extern void EffectQueue_Add(int, int, float, void *, float, int, int, float, int);
 extern int coll_sphere_mobys_r(void *, float, int, void *, void *) __asm__("func_L00_001F2BE8");
 
 /* Devastator (item) */
@@ -133,19 +134,19 @@ void devastator_update(Moby *m) {
                 vars->target_height = hit->point.f[2] - vars->target->pos.z;
             }
         }
-        EffectQueue_Add_r((int)m, 0xFF180A65, 1.0f, 0,
-                          FastNormalizeAngle(IntToFloat(level_frame_counter % scale_ticks(240)) * 360.0f /
-                                             multiply_global_factor(240.0f) * DEG_TO_RAD),
-                          39, -1, 90.0f, 4);
+        EffectQueue_Add((int)m, 0xFF180A65, 1.0f, 0,
+                        FastNormalizeAngle(IntToFloat(level_frame_counter % scale_ticks(240)) * 360.0f /
+                                           multiply_global_factor(240.0f) * DEG_TO_RAD),
+                        39, -1, 90.0f, 4);
         if (vars->target && !vars->cooldown && get_ammo(-1)) {
             float far = fast_vec_dist(g_debug_camera, &vars->target->pos) / 100.0f;
             qcopy(&point, &vars->target->pos);
             point.f[2] += vars->target_height;
             size = absolute_float(0.9f - far * 0.57f);
-            EffectQueue_Add_r((int)m, 0xFF0FFF0F, size, &point,
-                              FastNormalizeAngle(IntToFloat(level_frame_counter % scale_ticks(240)) * -360.0f /
-                                                 multiply_global_factor(240.0f) * DEG_TO_RAD),
-                              39, -1, 90.0f, 4);
+            EffectQueue_Add((int)m, 0xFF0FFF0F, size, &point,
+                            FastNormalizeAngle(IntToFloat(level_frame_counter % scale_ticks(240)) * -360.0f /
+                                               multiply_global_factor(240.0f) * DEG_TO_RAD),
+                            39, -1, 90.0f, 4);
         }
     }
     if (g_hero.items[6].locked_on) {
@@ -422,7 +423,7 @@ void visibomb_update(Moby *m) {
             }
         }
     }
-    if ((m->anim_flags & 2) != 0 && m->next_seq != 1)
+    if ((m->anim_flags & MOBY_ANIM_LOOPED) != 0 && m->next_seq != 1)
         MobyBlendAnimation(m, 1, 0, 0);
     m->flags |= MOBY_NO_BOUNDS;
 }
@@ -1027,7 +1028,7 @@ void blaster_update(Moby *m) {
         FastVecAdd(&launch, &launch, &gCameraLvl.pos);
         if (g_hero.state.current == HERO_STATE_LOOK_RELEASE_WAIT && (g_hero.moby->flags & MOBY_HIDDEN) &&
             !g_hero.item_use_locked) {
-            EffectQueue_Add_r((int)m, 0xFF0F0FFF, 1.0f, 0, 0.0f, 38, -1, 90.0f, 4);
+            EffectQueue_Add((int)m, 0xFF0F0FFF, 1.0f, 0, 0.0f, 38, -1, 90.0f, 4);
             vec_scale_to_length(&reach, &velocity, 20.0f);
             FastVecAdd(&end, &reach, &launch);
             reach = end;
@@ -1067,7 +1068,7 @@ void blaster_update(Moby *m) {
             if (info)
                 h = info->aim_height;
             w.point.f[2] += h;
-            EffectQueue_Add_r((int)m, 0xFF0FFF0F, absolute_float(0.9f - far * 0.65f), &w.point, 0.0f, 38, -1, 90.0f, 4);
+            EffectQueue_Add((int)m, 0xFF0FFF0F, absolute_float(0.9f - far * 0.65f), &w.point, 0.0f, 38, -1, 90.0f, 4);
         }
     }
     if (g_hero.item_anim_active && g_hero.state.current != HERO_STATE_STAND_STILL &&
@@ -1142,8 +1143,8 @@ void blaster_update(Moby *m) {
     if (!(((g_controller_state.held & g_hero.items[0].button_mask) && get_ammo(-1)) ||
           (!(scale_ticks(9) < g_hero.item_anim_frames) && g_hero.item_anim_active)) ||
         g_hero.state.current == HERO_STATE_STAND_STILL || cinematic_mode == GAME_MODE_CUTSCENE) {
-        if ((m->next_seq != 0 || (m->anim_flags & 2)) && g_hero.state.current != HERO_STATE_STAND_STILL &&
-            cinematic_mode != GAME_MODE_CUTSCENE) {
+        if ((m->next_seq != 0 || (m->anim_flags & MOBY_ANIM_LOOPED)) &&
+            g_hero.state.current != HERO_STATE_STAND_STILL && cinematic_mode != GAME_MODE_CUTSCENE) {
             if (m->next_seq != 1)
                 MobyBlendAnimation(m, 1, 0, scale_ticks(7));
         } else if (g_hero.state.current == HERO_STATE_STAND_STILL || cinematic_mode == GAME_MODE_CUTSCENE) {
@@ -1493,7 +1494,6 @@ extern float visibomb_missile_boost_speed SDATA(visibomb_missile_boost_speed);
 extern float visibomb_missile_speed_blend SDATA(visibomb_missile_speed_blend);
 extern float visibomb_missile_speed_follow SDATA(visibomb_missile_speed_follow);
 
-extern int coll_line_r3(void *, void *, int, void *, void *) __asm__("func_L00_001EFFF0");
 
 /* Stops voice `voice` if it still plays a sound of this moby. */
 #define STOP_VOICE_OF(moby, voice)                                        \
@@ -1629,7 +1629,7 @@ void visibomb_missile_update(Moby *m) {
         /* at the start it may not hit the hero */
         if (MISSILE_FRAMES - 40 < vars->timer)
             ignored = g_hero.moby;
-        if (coll_line_r3(&last_pos, &m->pos, 0, ignored, &hit)) {
+        if (coll_line(&last_pos, &m->pos, 0, ignored, &hit)) {
             if (coll_hit_result.moby != 0) {
                 hit_hero = 0;
                 if (coll_hit_result.moby == (int)g_hero.moby)
@@ -1733,7 +1733,7 @@ int apply_taunter_to_nearby_mobies(Moby *m, float range) {
     Moby *other;
     Vec4A pos;
     Vec4A push;
-    unsigned char *info;
+    MobyTargetInfo *info;
     int chosen;
     int crates;
     float distance;
@@ -1770,12 +1770,12 @@ int apply_taunter_to_nearby_mobies(Moby *m, float range) {
                 struct Hero *hero = &g_hero;
                 yaw = fast_atan2(other->pos.x - hero->motion.pos.f[0], other->pos.y - hero->motion.pos.f[1]);
                 if (FastDiffRots(hero->motion.rot.f[2], yaw) < TAUNT_ANGLE) {
-                    Moby *taunter = ((MobyTargetInfo *)info)->taunter;
+                    Moby *taunter = info->taunter;
                     if (taunter == 0) {
-                        ((MobyTargetInfo *)info)->taunter = m;
+                        info->taunter = m;
                         count++;
                     } else if (distance < vec_distance_xy(&taunter->pos, &other->pos)) {
-                        ((MobyTargetInfo *)info)->taunter = m;
+                        info->taunter = m;
                         count++;
                     }
                 }
@@ -1783,14 +1783,14 @@ int apply_taunter_to_nearby_mobies(Moby *m, float range) {
         }
     }
     for (i = 1; i <= thrown_mine_list[0]; i++) {
-        char *mine = *(char **)&moby_array_start + (thrown_mine_list[i] << 8);
+        Moby *mine = *(char **)&moby_array_start + (thrown_mine_list[i] << 8);
         if (mine) {
-            if (*(signed char *)&((Moby *)mine)->state >= 0) {
-                ThrownMineVars *mine_vars = (ThrownMineVars *)((Moby *)mine)->pvars;
-                if (vec_distance_xy(&pos, &((Moby *)mine)->pos) < range) {
+            if ((signed char)mine->state >= 0) {
+                ThrownMineVars *mine_vars = (ThrownMineVars *)mine->pvars;
+                if (vec_distance_xy(&pos, &mine->pos) < range) {
                     struct Hero *hero = &g_hero;
-                    if (FastDiffRots(hero->motion.rot.f[2], fast_atan2(((Moby *)mine)->pos.x - hero->motion.pos.f[0],
-                                                                       ((Moby *)mine)->pos.y - hero->motion.pos.f[1])) <
+                    if (FastDiffRots(hero->motion.rot.f[2], fast_atan2(mine->pos.x - hero->motion.pos.f[0],
+                                                                       mine->pos.y - hero->motion.pos.f[1])) <
                         TAUNT_ANGLE) {
                         mine_vars->target = m;
                         count++;
@@ -1837,7 +1837,7 @@ void taunter_update(Moby *m) {
     s32 next;
     s32 near_distance;
     s32 far_distance;
-    u8 *row;
+    VoicePoolRow *row;
     s32 time;
 
     if (m == 0)
@@ -1857,7 +1857,7 @@ void taunter_update(Moby *m) {
     }
     state = m->state;
     if ((u8)state == TAUNTER_APPEARS) {
-        if (m->anim_flags & 2) {
+        if (m->anim_flags & MOBY_ANIM_LOOPED) {
             m->state = state + 1;
             vars->held_frames = 0;
         }
@@ -1879,7 +1879,7 @@ void taunter_update(Moby *m) {
             if (pressed != 0) {
                 vars->crate_delay = scale_ticks(random_int_between(15, 45));
             }
-            if (item_usage[ITEM_TAUNTER].count < 0xFFFF)
+            if (item_usage[ITEM_TAUNTER].count < 65535)
                 item_usage[ITEM_TAUNTER].count++;
             time = scale_ticks(gameplay_event_frame_count) / 600;
             if (item_usage[ITEM_TAUNTER].last_time < time) {
@@ -1923,7 +1923,7 @@ void taunter_update(Moby *m) {
     voice = vars->voice;
     if (voice != -1) {
         row = voice_pool + voice * 112;
-        if (((VoicePoolRow *)row)->owner == m && ((VoicePoolRow *)row)->state != 0)
+        if (row->owner == m && row->state != 0)
             Sound_StopSlot(voice);
     }
     vars->held_frames = 0;
@@ -2151,7 +2151,7 @@ void pyrocitor_update(Moby *moby) {
             if (vars->glow == 0) {
                 vars->glow = spawn_trailing_flame(moby);
                 if (vars->glow != 0) {
-                    vars->glow->flags |= 0x100;
+                    vars->glow->flags |= MOBY_OWN_MATRIX;
                     ((MissileFlameVars *)vars->glow->pvars)->size = D_L00_001615E0;
                 }
             }
@@ -2336,7 +2336,7 @@ void update_pyrocitor_usage_and_cleanup(Moby *m) {
     if (frames == 0)
         return;
     if (scale_ticks(120) < frames) {
-        if (usage[USAGE_LONG_FLAME].count <= 0xFFFE)
+        if (usage[USAGE_LONG_FLAME].count <= 65534)
             usage[USAGE_LONG_FLAME].count++;
         voice = scale_ticks(gameplay_event_frame_count) / 600;
         if (usage[USAGE_LONG_FLAME].last_time < voice)

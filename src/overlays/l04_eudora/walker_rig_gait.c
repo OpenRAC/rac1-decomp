@@ -34,10 +34,10 @@ float probe_leg_rig_ground_height(float *pos) {
 }
 /* Writes the four joint angle limits of a leg-rig block. */
 void initialize_leg_rig_angle_defaults(void *unused, char *arg) {
-    *(float *)(arg + 0x10C) = -0.19634955f;
-    *(float *)(arg + 0x110) = DEG(90);
-    *(float *)(arg + 0x1BC) = -DEG(90);
-    *(float *)(arg + 0x1C0) = 0.19634955f;
+    *(float *)(arg + 268) = -0.19634955f;
+    *(float *)(arg + 272) = DEG(90);
+    *(float *)(arg + 444) = -DEG(90);
+    *(float *)(arg + 448) = 0.19634955f;
 }
 typedef struct {
     unsigned char unk0;
@@ -149,14 +149,14 @@ void initialize_leg_rig(struct Moby *moby, LegRig_p *rig) {
     get_moby_joint_places(moby, 6, joints, rig);
     for (k = 0; k < 2; k++) {
         char *p = (char *)rig + k * 176;
-        get_moby_joint_matrix_in_level(moby, ((unsigned char *)p)[0xF0], matrix[0]);
-        *(int *)(p + 0x104) = 0;
-        *(int *)(p + 0xFC) = 0;
-        *(float *)(p + 0xF8) = fast_atan2(matrix[1][0], matrix[1][1]);
-        if (((unsigned char *)p)[0x161] == 0)
-            AttachManipulator(moby, ((unsigned char *)p)[0xF3], (LegRigManip_p *)(p + 0x160));
-        if (((unsigned char *)p)[0x121] == 0)
-            AttachManipulator(moby, ((unsigned char *)p)[0xF2], (LegRigManip_p *)(p + 0x120));
+        get_moby_joint_matrix_in_level(moby, ((unsigned char *)p)[240], matrix[0]);
+        *(int *)(p + 260) = 0;
+        *(int *)(p + 252) = 0;
+        *(float *)(p + 248) = fast_atan2(matrix[1][0], matrix[1][1]);
+        if (((unsigned char *)p)[353] == 0)
+            AttachManipulator(moby, ((unsigned char *)p)[243], (LegRigManip_p *)(p + 352));
+        if (((unsigned char *)p)[289] == 0)
+            AttachManipulator(moby, ((unsigned char *)p)[242], (LegRigManip_p *)(p + 288));
     }
     rig->unkEE = 0;
     rig->unkB7 = 0;
@@ -172,19 +172,19 @@ void initialize_leg_rig(struct Moby *moby, LegRig_p *rig) {
     STUB_printf(rig_size_message, 592);
 }
 
-// Finds the entry of arg1's 13-pointer table whose first word equals arg0's byte at 0x52, then calls on it or returns
-// a byte.
+/* Finds the entry of arg1's 13-pointer table whose first word equals arg0's byte at 0x52, then calls on it or returns
+   a byte. */
 int rig_pick_mode(char *arg0, char *arg1, float t) {
-    int **p = (int **)(arg1 + 0x70);
+    int **p = (int **)(arg1 + 112);
     int *found = 0;
     int i;
     for (i = 12; i >= 0; i--) {
         int *e = *p++;
-        if (*e == (int)(unsigned char)arg0[0x52])
+        if (*e == (int)(unsigned char)arg0[82])
             found = e;
     }
     if (found == 0)
-        return (unsigned char)arg1[0xB6];
+        return (unsigned char)arg1[182];
     return walker_gait_mask(found, t);
 }
 
@@ -383,9 +383,8 @@ typedef struct {
     /* 0x0EE */ s16 unkEE;
     /* 0x0F0 */ LegRigLeg_93F08 legs[2];
 } LegRig_93F08;
-extern void MobyTransformScaledVertex_r(struct Moby *, int, float *) __asm__("func_0020DAF8");
 
-extern float SpringTurn_v(float, float, float *, float, float, float) __asm__("func_L00_00259148");
+extern float SpringTurn(float, float, float *, float, float, float);
 
 extern f32 frame_scale MACRO_ADDR;
 
@@ -404,22 +403,22 @@ void rig_animate(struct Moby *moby, LegRig_93F08 *rig, int flags) {
     mask = 3;
     for (i = 0; i < 2; i++) {
         leg = &rig->legs[i];
-        MobyTransformScaledVertex_r(moby, leg->joint, joint);
+        get_moby_joint_matrix_in_level(moby, leg->joint, joint);
         heading = fast_atan2(joint[4], joint[5]);
         twist = FastAddRots(FastAddRots(FastSubRots(leg->yaw, heading), leg->upper_turn), leg->lower_turn);
         base_yaw = FastSubRots(heading, twist);
         if (rig->unkB7 == 0 || (flags & mask) == 0) {
             leg->upper_turn =
-                SpringTurn_v(leg->upper_turn, 0.0f, &rig->legs[i].upper_turn_speed, 0.1f, 0.1f, frame_scale * DEG(2));
+                SpringTurn(leg->upper_turn, 0.0f, &rig->legs[i].upper_turn_speed, 0.1f, 0.1f, frame_scale * DEG(2));
             leg->lower_turn =
-                SpringTurn_v(leg->lower_turn, 0.0f, &rig->legs[i].lower_turn_speed, 0.1f, 0.1f, frame_scale * DEG(2));
+                SpringTurn(leg->lower_turn, 0.0f, &rig->legs[i].lower_turn_speed, 0.1f, 0.1f, frame_scale * DEG(2));
         } else {
             if (rig->unkB7 == 13)
-                leg->upper_turn = SpringTurn_v(leg->upper_turn, 0.0f, &rig->legs[i].upper_turn_speed, 0.1f, 0.1f,
-                                               frame_scale * DEG(2));
+                leg->upper_turn =
+                    SpringTurn(leg->upper_turn, 0.0f, &rig->legs[i].upper_turn_speed, 0.1f, 0.1f, frame_scale * DEG(2));
             else
-                leg->upper_turn = SpringTurn_v(leg->upper_turn, twist * 0.5f, &rig->legs[i].upper_turn_speed, 0.1f,
-                                               0.1f, frame_scale * DEG(2));
+                leg->upper_turn = SpringTurn(leg->upper_turn, twist * 0.5f, &rig->legs[i].upper_turn_speed, 0.1f, 0.1f,
+                                             frame_scale * DEG(2));
             leg->lower_turn = FastSubRots(twist, leg->upper_turn);
             leg->lower_turn_speed = 0.0f;
         }
@@ -448,9 +447,7 @@ void rig_animate(struct Moby *moby, LegRig_93F08 *rig, int flags) {
     }
 }
 
-extern int rig_pick_mode_r(char *, char *, float) __asm__("func_L04_00293990");
 extern void rig_animate_r(char *, char *, int, float) __asm__("func_L04_00293F08");
-extern int update_leg_rig_height_and_tilt_r(char *, char *) __asm__("func_L04_002939E8");
 
 extern float g_frame_time MACRO_ADDR;
 extern float inv_frame_scale MACRO_ADDR;
@@ -483,27 +480,26 @@ int leg_walker_update(Moby *m, char *s, float speed, float ang, float accel) {
     } else {
         t = IntToFloat(m->next_frame) + animation_start(m->class_slot, m->next_seq);
     }
-    flags = rig_pick_mode_r((char *)m, s, t);
+    flags = rig_pick_mode((char *)m, s, t);
     if (*(unsigned short *)(s + 0xEE) & 4) {
-        m->rot.z = SpringTurn_v(m->rot.z, *(float *)(s + 0x6C), (float *)(s + 0xC8), *(float *)(s + 0xCC),
-                                *(float *)(s + 0xD0), *(float *)(s + 0xD4));
+        m->rot.z = SpringTurn(m->rot.z, *(float *)(s + 108), (float *)(s + 200), *(float *)(s + 204),
+                              *(float *)(s + 208), *(float *)(s + 212));
     } else if (flags & 0xF) {
-        m->rot.z = SpringTurn_v(m->rot.z, ang, (float *)(s + 0xC8), *(float *)(s + 0xCC), *(float *)(s + 0xD0),
-                                *(float *)(s + 0xD4));
+        m->rot.z = SpringTurn(m->rot.z, ang, (float *)(s + 200), *(float *)(s + 204), *(float *)(s + 208),
+                              *(float *)(s + 212));
     } else {
-        m->rot.z = SpringTurn_v(m->rot.z, ang, (float *)(s + 0xC8), 0.0f, *(float *)(s + 0xD0) + *(float *)(s + 0xD0),
-                                *(float *)(s + 0xD4));
+        m->rot.z = SpringTurn(m->rot.z, ang, (float *)(s + 200), 0.0f, *(float *)(s + 208) + *(float *)(s + 208),
+                              *(float *)(s + 212));
     }
     rig_animate_r((char *)m, s, flags, ang);
-    m->rot.y =
-        SpringTurn_v(m->rot.y, *(float *)(s + 0xB8), (float *)(s + 0xBC), 0.005f, 0.01f, frame_scale * DEG_TO_RAD);
+    m->rot.y = SpringTurn(m->rot.y, *(float *)(s + 184), (float *)(s + 188), 0.005f, 0.01f, frame_scale * DEG_TO_RAD);
 
-    ((int *)buf)[0] = *(unsigned char *)(s + 0xF0);
-    ((int *)buf)[1] = *(unsigned char *)(s + 0xF1);
-    ((int *)buf)[2] = *(unsigned char *)(s + 0x1A0);
-    ((int *)buf)[3] = *(unsigned char *)(s + 0x1A1);
-    ((int *)buf)[4] = *(unsigned char *)(s + 0xB4);
-    ((int *)buf)[5] = *(unsigned char *)(s + 0xB5);
+    ((int *)buf)[0] = *(unsigned char *)(s + 240);
+    ((int *)buf)[1] = *(unsigned char *)(s + 241);
+    ((int *)buf)[2] = *(unsigned char *)(s + 416);
+    ((int *)buf)[3] = *(unsigned char *)(s + 417);
+    ((int *)buf)[4] = *(unsigned char *)(s + 180);
+    ((int *)buf)[5] = *(unsigned char *)(s + 181);
     get_moby_joint_places((struct Moby *)m, 6, (int *)buf, v20);
 
     if (!(*(unsigned short *)(s + 0xEE) & 4)) {
@@ -522,8 +518,8 @@ int leg_walker_update(Moby *m, char *s, float speed, float ang, float accel) {
         }
         divide_vector_xyz(v80, v80, cnt);
     } else {
-        v80[0] = FastCos(*(float *)(s + 0x6C)) * *(float *)(s + 0xC0);
-        v80[1] = FastSin(*(float *)(s + 0x6C)) * *(float *)(s + 0xC0);
+        v80[0] = FastCos(*(float *)(s + 108)) * *(float *)(s + 192);
+        v80[1] = FastSin(*(float *)(s + 108)) * *(float *)(s + 192);
         v80[2] = 0.0f;
     }
     for (i = 0; i < 6; i++) {
@@ -532,34 +528,34 @@ int leg_walker_update(Moby *m, char *s, float speed, float ang, float accel) {
     FastVecAdd(&m->pos, &m->pos, v80);
 
     changed = (flags ^ *(unsigned char *)(s + 0xB6)) & flags;
-    *(unsigned char *)(s + 0xB6) = flags;
-    if (*(float *)(s + 0xC4) < accel)
-        accel = *(float *)(s + 0xC4);
-    if (*(float *)(s + 0xC0) < speed) {
-        *(float *)(s + 0xC0) = *(float *)(s + 0xC0) + accel;
-        if (speed < *(float *)(s + 0xC0))
-            *(float *)(s + 0xC0) = speed;
-    } else if (speed < *(float *)(s + 0xC0)) {
-        *(float *)(s + 0xC0) = *(float *)(s + 0xC0) - accel;
-        if (*(float *)(s + 0xC0) < speed)
-            *(float *)(s + 0xC0) = speed;
+    *(unsigned char *)(s + 182) = flags;
+    if (*(float *)(s + 196) < accel)
+        accel = *(float *)(s + 196);
+    if (*(float *)(s + 192) < speed) {
+        *(float *)(s + 192) = *(float *)(s + 192) + accel;
+        if (speed < *(float *)(s + 192))
+            *(float *)(s + 192) = speed;
+    } else if (speed < *(float *)(s + 192)) {
+        *(float *)(s + 192) = *(float *)(s + 192) - accel;
+        if (*(float *)(s + 192) < speed)
+            *(float *)(s + 192) = speed;
     }
 
-    res = update_leg_rig_height_and_tilt_r((char *)m, s);
+    res = update_leg_rig_height_and_tilt((char *)m, s);
     walker_update_gait((char *)m, s, speed, ang, accel, changed);
 
     if (!(*(unsigned short *)(s + 0xEE) & 4)) {
         rig_probe_setup(m, 0, &a90, (float *)buf, &a94, &a98);
-        if (m->next_seq == **(int **)(s + 0x7C) || m->next_seq == **(int **)(s + 0x74) ||
-            m->next_seq == **(int **)(s + 0x78)) {
-            *(float *)(s + 0xE8) = *(float *)(s + 0xE0) + *(float *)(s + 0xE0);
-        } else if (m->next_seq == **(int **)(s + 0x8C) && (*(unsigned char *)(s + 0xB6) & 0xF)) {
-            *(float *)(s + 0xE8) = *(float *)(s + 0xE0) + *(float *)(s + 0xE0);
+        if (m->next_seq == **(int **)(s + 124) || m->next_seq == **(int **)(s + 116) ||
+            m->next_seq == **(int **)(s + 120)) {
+            *(float *)(s + 232) = *(float *)(s + 224) + *(float *)(s + 224);
+        } else if (m->next_seq == **(int **)(s + 140) && (*(unsigned char *)(s + 0xB6) & 0xF)) {
+            *(float *)(s + 232) = *(float *)(s + 224) + *(float *)(s + 224);
         } else if (m->next_seq == m->seq) {
-            *(float *)(s + 0xE8) = *(float *)(s + 0xE8) * 0.9f;
+            *(float *)(s + 232) = *(float *)(s + 232) * 0.9f;
         }
-        buf[2] = buf[2] + *(float *)(s + 0xE8);
-        a98 = a98 - *(float *)(s + 0xE8);
+        buf[2] = buf[2] + *(float *)(s + 232);
+        a98 = a98 - *(float *)(s + 232);
         FastVecSub(buf + 4, &m->pos, buf);
         for (k = 0; k < 8 && rig_probe(a94, a98, buf, 4, m); k++) {
             qcopy(buf, eudora_coll_resolved_pos);
@@ -567,30 +563,30 @@ int leg_walker_update(Moby *m, char *s, float speed, float ang, float accel) {
         }
         FastVecSub(v20, buf, &m->pos);
         FastVecAdd(&m->pos, buf, buf + 4);
-        if (vector_length_xy(v20) < *(float *)(s + 0xC0) * 0.5f)
+        if (vector_length_xy(v20) < *(float *)(s + 192) * 0.5f)
             res |= 2;
     }
 
-    ((int *)buf)[0] = *(unsigned char *)(s + 0xF0);
-    ((int *)buf)[1] = *(unsigned char *)(s + 0xF1);
-    ((int *)buf)[2] = *(unsigned char *)(s + 0x1A0);
-    ((int *)buf)[3] = *(unsigned char *)(s + 0x1A1);
-    ((int *)buf)[4] = *(unsigned char *)(s + 0xB4);
-    ((int *)buf)[5] = *(unsigned char *)(s + 0xB5);
+    ((int *)buf)[0] = *(unsigned char *)(s + 240);
+    ((int *)buf)[1] = *(unsigned char *)(s + 241);
+    ((int *)buf)[2] = *(unsigned char *)(s + 416);
+    ((int *)buf)[3] = *(unsigned char *)(s + 417);
+    ((int *)buf)[4] = *(unsigned char *)(s + 180);
+    ((int *)buf)[5] = *(unsigned char *)(s + 181);
     get_moby_joint_places((struct Moby *)m, 6, (int *)buf, s);
 
-    if (*(unsigned char *)(s + 0xB7) == 18 && m->seq == **(int **)(s + 0xA0)) {
+    if (*(unsigned char *)(s + 183) == 18 && m->seq == **(int **)(s + 160)) {
         return res;
     }
     m->anim_speed = 1.0f;
-    if (*(unsigned char *)(s + 0xB7) != 0) {
-        pp = (char **)(s + 0x70);
+    if (*(unsigned char *)(s + 183) != 0) {
+        pp = (char **)(s + 112);
         for (i = 0; i < 13; i++, pp++) {
-            if (*((int **)(s + 0x70))[i] == m->seq) {
-                if (!(*(float *)(s + 0xC0) < g_frame_time * 0.19f) || !(FastDiffRots(m->rot.z, ang) > 0.092399783f) ||
+            if (*((int **)(s + 112))[i] == m->seq) {
+                if (!(*(float *)(s + 192) < g_frame_time * 0.19f) || !(FastDiffRots(m->rot.z, ang) > 0.092399783f) ||
                     !(speed < g_frame_time * 0.19f)) {
-                    f = ((float **)(s + 0x70))[i];
-                    t = *(float *)(s + 0xC0);
+                    f = ((float **)(s + 112))[i];
+                    t = *(float *)(s + 192);
                 } else {
                     t = g_frame_time * 0.19f;
                     f = (float *)*pp;
@@ -670,7 +666,6 @@ typedef struct {
 } LegRig;
 extern u8 eudora_leg_rig_anim_b7_values[13][4];
 
-extern int rig_pick_mode_r2(struct Moby *m, LegRig *rig, float t) __asm__("func_L04_00293990");
 
 /* Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py: src/overlays/l04/runtime/dma/002922d0.c, FUN_L04_00295de8. */
 void reset_leg_rig_from_animation(struct Moby *m, LegRig *rig) {
@@ -714,7 +709,7 @@ void reset_leg_rig_from_animation(struct Moby *m, LegRig *rig) {
             rig->unkB7 = eudora_leg_rig_anim_b7_values[12 - j][0];
         }
     }
-    rig->mode = rig_pick_mode_r2(m, rig, t);
+    rig->mode = rig_pick_mode(m, rig, t);
     rig->unkB8 = 0;
     rig->unkBC = 0;
     rig->unkC8 = 0;

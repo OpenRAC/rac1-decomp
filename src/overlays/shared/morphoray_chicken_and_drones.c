@@ -49,6 +49,7 @@
 #include "structs/suck_record.h"
 #include "structs/target_info.h"
 #include "structs/usage_stats.h"
+#include "structs/moby_anim.h"
 
 extern Hero g_hero;
 extern PadState g_controller_state;
@@ -251,7 +252,7 @@ void doom_bot_spawner_update(Moby *m) {
     Vec4 next, line_from, line_to, probe;
     int hit;
     Hero *hero;
-    char *base; /* KEPT: one variable for three addresses */
+    Hero *base; /* KEPT: one variable for three addresses */
     char *carry;
 
     if (m == 0)
@@ -307,7 +308,7 @@ void doom_bot_spawner_update(Moby *m) {
                 Hero *hero2 = &g_hero;
                 if (hero2->vehicle_mode == 0) {
                     Moby *owner = vars->owner;
-                    if (owner != 0 && (owner->state & 0xF0) != 0xF0) {
+                    if (owner != 0 && (owner->state & 0xF0) != 240) {
                         Moby *held = hero2->items[0].moby;
                         if (held != 0 && held->oclass == MOBY_CLASS_GLOVE_OF_DOOM) {
                             return;
@@ -357,7 +358,7 @@ void doom_bot_spawner_update(Moby *m) {
                 qcopy(&m->pos, base);
                 m->pos.z = m->pos.z - drop;
                 small = 0.01f;
-                reflect_vector(&vars->velocity, &vars->velocity, base + 16); /* coll_hit_result.normal */
+                reflect_vector(&vars->velocity, &vars->velocity, (char *)base + 16); /* coll_hit_result.normal */
                 FastVecScale(&vars->velocity, &vars->velocity, half);
                 if (FastVecLength(&vars->velocity) < frame_scale * small)
                     goto lies_still;
@@ -372,7 +373,7 @@ void doom_bot_spawner_update(Moby *m) {
                     m->pos.z = m->pos.z + frame_scale * lift * m->scale / pclass->scale;
                 }
                 small = 0.01f;
-                reflect_vector(&vars->velocity, &vars->velocity, base + 32); /* coll_hit_result.normal */
+                reflect_vector(&vars->velocity, &vars->velocity, (char *)base + 32); /* coll_hit_result.normal */
                 FastVecScale(&vars->velocity, &vars->velocity, half);
                 if (FastVecLength(&vars->velocity) < frame_scale * small)
                     goto lies_still;
@@ -397,8 +398,8 @@ void doom_bot_spawner_update(Moby *m) {
         }
         add_ground_speed:
             base = (char *)&g_hero;
-            if (((Hero *)base)->ground_moby != 0 && get_moby_ride(((Hero *)base)->ground_moby) != 0) {
-                FastVecAdd(&vars->velocity, &vars->velocity, &((Hero *)base)->motion.displacement);
+            if (base->ground_moby != 0 && get_moby_ride(base->ground_moby) != 0) {
+                FastVecAdd(&vars->velocity, &vars->velocity, &base->motion.displacement);
             }
         move_on:
             FastVecAdd(&m->pos, &m->pos, &vars->velocity);
@@ -417,7 +418,7 @@ void doom_bot_spawner_update(Moby *m) {
                 Moby *other = updated_mobys;
                 int bots = 0;
                 while (other != 0) {
-                    if (other->oclass == MOBY_CLASS_DOOM_BOT && (other->state & 0xF0) != 0xF0) {
+                    if (other->oclass == MOBY_CLASS_DOOM_BOT && (other->state & 0xF0) != 240) {
                         bots++;
                         other = other->next;
                     } else {
@@ -638,7 +639,7 @@ char *spawn_morphoray_chicken(Moby *enemy) {
 LINKER_REMNANT("asm/overlays", func_L00_002CABB8);
 
 /* KEPT: the next two take their floats in another order than the headers say. */
-extern void Manipulator_ApplyScale_v(void *, int, void *, float) __asm__("func_L00_00264B40");
+extern void Manipulator_ApplyScale(void *, int, void *, float);
 extern int coll_sphere_mobys_v(void *, float, int, void *, void *) __asm__("func_L00_001F2BE8");
 
 extern int chicken_head_joint SDATA(D_L00_00161920);
@@ -689,9 +690,9 @@ void morphoray_chicken_update(Moby *m) {
         return;
     }
     if (GOLD_MORPH_O_RAY != 0) {
-        Manipulator_ApplyScale_v(m, chicken_head_joint, vars->head_scale, 5.0f);
+        Manipulator_ApplyScale(m, chicken_head_joint, vars->head_scale, 5.0f);
     } else {
-        Manipulator_ApplyScale_v(m, chicken_head_joint, vars->head_scale, 7.7f);
+        Manipulator_ApplyScale(m, chicken_head_joint, vars->head_scale, 7.7f);
     }
     qcopy(&pos, &m->pos);
     /* One that has to go waits until nobody sees it. */
@@ -812,7 +813,7 @@ void morphoray_chicken_update(Moby *m) {
         case CHICKEN_STARTS:
             break;
         case CHICKEN_STANDS:
-            if (m->anim_flags & 2) {
+            if (m->anim_flags & MOBY_ANIM_LOOPED) {
                 MobyBlendAnimation(m, random_integer_below(2) == 0, 0, scale_ticks(5));
             }
             if (FastDecTimer(&vars->wait_timer) != 0 && vec_distance_xy(&m->pos, &g_hero.motion.pos) < size * 5.0f) {
@@ -1200,8 +1201,8 @@ char *spawn_homing_shot(Moby *owner, float goal_yaw, float goal_pitch, float yaw
             spawn_glow_on_moby_particle(m, 0x2F4F7F7F, vars->life, -1, *(float *)&homing_shot_attached_particle_size);
             /* The trail gets smaller and paler towards its end. */
             for (i = 0; i < SHOT_TRAIL + 1; i++) {
-                particle = (struct PartBase *)spawn_random_size_rotated_particle((char *)&m->pos,
-                                                                                 (char *)veldin1_zero_vec, 1, 0.0f);
+                particle =
+                    (struct PartBase *)spawn_morph_spark_particle((char *)&m->pos, (char *)veldin1_zero_vec, 1, 0.0f);
                 if (particle != 0) {
                     particle->size =
                         random_float_between(homing_shot_trail_initial_size_min, homing_shot_trail_initial_size_max);
@@ -1686,7 +1687,7 @@ extern char help_stats_base[];
     {                                                                                      \
         int unit;                                                                          \
         UsageToRyno *usage = (UsageToRyno *)VIA_BASE(item_usage);                          \
-        if (usage->count <= 0xFFFE)                                                        \
+        if (usage->count <= 65534)                                                         \
             usage->count++;                                                                \
         unit = 600;                                                                        \
         if (scale_ticks(gameplay_event_frame_count) / unit > usage->last_time)             \
@@ -1711,7 +1712,6 @@ extern char help_stats_base[];
 
 extern unsigned char *spawn_ryno_rocket(Moby *, Vec4 *, Moby *, float, float, float);
 extern Vec4 camera_rotation; /* gCameraLvl.rot */
-extern Moby *select_ryno_target_r(float *, float *, Moby **, float, float, float) __asm__("func_L00_002CD7B0");
 
 /* RYNO: one frame.
    It marks the best target in front of the camera. One press of the button fires seven rockets, one every 9 ticks. Each
@@ -1740,7 +1740,7 @@ void ryno_update(Moby *m) {
         qcopy(aim.f, camera_rotation.f);
         aim.f[1] = -aim.f[1];
         moby_point_position(m, vars->barrel, way.f);
-        found = select_ryno_target_r(way.f, aim.f, 0, 1.6981583f, 1.6981583f, 80.0f);
+        found = select_ryno_target(way.f, aim.f, 0, 1.6981583f, 1.6981583f, 80.0f);
         if ((found != 0 && vars->target == 0) || vars->target == 0 || vars->target->state == 254 ||
             vars->target->state == 253 || vars->target->visible == 0) {
             vars->aim_height = 0;
@@ -1774,7 +1774,7 @@ void ryno_update(Moby *m) {
             vars->ready_timer = 0;
             break;
         case RYNO_COMES_OUT:
-            if (m->anim_flags & 2)
+            if (m->anim_flags & MOBY_ANIM_LOOPED)
                 m->state = RYNO_READY;
             break;
         case RYNO_READY:
@@ -1846,7 +1846,7 @@ void ryno_update(Moby *m) {
                 vars->hit_count = vars->hit_count % RYNO_SHOTS;
                 qcopy(aim.f, camera_rotation.f);
                 aim.f[1] = -aim.f[1];
-                vars->target = select_ryno_target_r(&m->pos.x, aim.f, vars->done, DEG(180), DEG(180), 100.0f);
+                vars->target = select_ryno_target(&m->pos.x, aim.f, vars->done, DEG(180), DEG(180), 100.0f);
                 if (vars->target == 0 && vars->hit_count > 0 && (func_001160D8() & (vars->hit_count + 1)) == 0) {
                     vars->target = vars->done[func_001160D8() % vars->hit_count];
                 }
@@ -2219,7 +2219,7 @@ void replenish_hero_drones(void) {
         if (hero->drone_count < MAX_DRONES) {
             use_ammo(ITEM_DRONE_DEVICE, 1);
             usage = &item_usage;
-            if (usage->count < 0xFFFF) {
+            if (usage->count < 65535) {
                 usage->count++;
             }
             if (scale_ticks(gameplay_event_frame_count) / 600 > usage->last_time) {
@@ -2273,10 +2273,10 @@ typedef struct DroneVars {
 void ensure_drone_attached_particles(Moby *m) {
     DroneVars *vars = (DroneVars *)m->pvars;
     if (vars->lights[0] == 0) {
-        vars->lights[0] = spawn_moby_point_attached_particle(m, 0, 0.05f, 0.01f, 0x80808080, 0x10808080);
+        vars->lights[0] = spawn_joint_tail_particle(m, 0, 0.05f, 0.01f, 0x80808080, 0x10808080);
     }
     if (vars->lights[1] == 0) {
-        vars->lights[1] = spawn_moby_point_attached_particle(m, 1, 0.05f, 0.01f, 0x80808080, 0x10808080);
+        vars->lights[1] = spawn_joint_tail_particle(m, 1, 0.05f, 0.01f, 0x80808080, 0x10808080);
     }
 }
 
@@ -2406,35 +2406,33 @@ void *spawn_hero_drone(void *unused, void *pos) {
 extern s32 MoveMobyWithCollision_v(f32, f32, f32, void *, void *, s32) __asm__("func_L00_00259868");
 extern void initialize_hit_descriptor_v(void *, void *, s32, f32) __asm__("func_L00_0025A890");
 extern f32 SpringTurn_v(f32, f32, f32, f32, f32, f32 *) __asm__("func_L00_00259148");
-extern void spawn_explosion_v(void *, void *, void *, f32, f32, s32, s32, s32, f32, f32, f32, s32, f32, f32, s32, s32,
-                              s32, s32) __asm__("func_L00_0025F4A8");
 
 /* KEPT: the hit is put together on top of the two vectors `way` and `turned`. It is 4 bytes longer than they are. */
 #define WORK_HIT ((HitInfo *)&way)
 
 /* The drone hits what it touched. An enemy makes it burst; against MOBY_CLASS_GEMLIK_SHOT it lasts as long as its
    health. */
-#define DRONE_HITS(type)                                                                                      \
-    initialize_hit_descriptor_v(WORK_HIT, m, 0x10000, 1.0f);                                                  \
-    vec_set_length_xy(WORK_HIT, &vars->velocity, 1.0f);                                                       \
-    WORK_HIT->push.f[2] = 1.0f;                                                                               \
-    WORK_HIT->push.f[3] = HIT_PUSH_MARK;                                                                      \
-    WORK_HIT->kind = 1;                                                                                       \
-    WORK_HIT->strength = 2;                                                                                   \
-    WORK_HIT->source_class = m->oclass;                                                                       \
-    record_moby_hit(HIT_MOBY, WORK_HIT);                                                                      \
-    if (type == MOBY_TYPE_CREATURE) {                                                                         \
-        if (HIT_MOBY && HIT_MOBY->oclass == MOBY_CLASS_GEMLIK_SHOT && (health = vars->health) > 0) {          \
-            left = truncate_float_to_s32(WORK_HIT->damage);                                                   \
-            if (left > 0)                                                                                     \
-                left = health - truncate_float_to_s32(WORK_HIT->damage);                                      \
-            else                                                                                              \
-                left = health - 1;                                                                            \
-            vars->health = left;                                                                              \
-        } else {                                                                                              \
-            spawn_explosion_v(m, vars, 0, 0.0f, 0.0f, 0, 1, 1, 0.4f, 0.2f, 4.0f, 1, 1.0f, 8.0f, 1, 1, -1, 0); \
-            m->state = DRONE_FADES;                                                                           \
-        }                                                                                                     \
+#define DRONE_HITS(type)                                                                                    \
+    initialize_hit_descriptor_v(WORK_HIT, m, 0x10000, 1.0f);                                                \
+    vec_set_length_xy(WORK_HIT, &vars->velocity, 1.0f);                                                     \
+    WORK_HIT->push.f[2] = 1.0f;                                                                             \
+    WORK_HIT->push.f[3] = HIT_PUSH_MARK;                                                                    \
+    WORK_HIT->kind = 1;                                                                                     \
+    WORK_HIT->strength = 2;                                                                                 \
+    WORK_HIT->source_class = m->oclass;                                                                     \
+    record_moby_hit(HIT_MOBY, WORK_HIT);                                                                    \
+    if (type == MOBY_TYPE_CREATURE) {                                                                       \
+        if (HIT_MOBY && HIT_MOBY->oclass == MOBY_CLASS_GEMLIK_SHOT && (health = vars->health) > 0) {        \
+            left = truncate_float_to_s32(WORK_HIT->damage);                                                 \
+            if (left > 0)                                                                                   \
+                left = health - truncate_float_to_s32(WORK_HIT->damage);                                    \
+            else                                                                                            \
+                left = health - 1;                                                                          \
+            vars->health = left;                                                                            \
+        } else {                                                                                            \
+            spawn_explosion(m, vars, 0, 0.0f, 0.0f, 0, 1, 1, 0.4f, 0.2f, 4.0f, 1, 1.0f, 8.0f, 1, 1, -1, 0); \
+            m->state = DRONE_FADES;                                                                         \
+        }                                                                                                   \
     }
 
 /* Drone: one frame.
@@ -2906,9 +2904,9 @@ void crate_update(Moby *m) {
                 FastVecAdd(&middle, &middle, &m->pos);
                 radius = IntToFloat(vars->blast_frames) / multiply_global_factor(20.0f);
                 blast.flags = 1;
-                coll_sphere_mobys(radius + radius, &middle, 0x10, m, &blast);
+                coll_sphere_mobys(radius + radius, &middle, 16, m, &blast);
                 blast.flags = 0x30000;
-                coll_sphere_mobys(radius * 3.0f, &middle, 0x10, g_hero_moby, &blast);
+                coll_sphere_mobys(radius * 3.0f, &middle, 16, g_hero_moby, &blast);
                 vars->blast_frames++;
                 break;
             }

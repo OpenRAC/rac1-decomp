@@ -158,7 +158,7 @@ void glow_quads_draw(char *moby) {
 typedef int ti_23e008 __attribute__((mode(TI)));
 extern float frame_scale MACRO_ADDR;
 
-extern unsigned char *PartType53Spawn(float *, int, float, float, float, int, int, int, void *);
+extern unsigned char *spawn_flare_particle(float *, int, float, float, float, int, int, int, void *);
 extern int truncate_float_to_s32(float);
 /* Spawns a burst of directed particles with randomised speeds from the frame time. Adapted from Lombyte's project (GPL-3.0) for PAL: overlays/shared/unclassified_0023db30.c, FUN_L00_0023e008. */
 void emit_moby_particle_pairs(void *p) {
@@ -181,13 +181,13 @@ void emit_moby_particle_pairs(void *p) {
         pos[0] += randf_sym(0.0f, 0.15f);
         pos[1] += randf_sym(0.0f, 0.15f);
         pos[2] += randf_sym(0.0f, 0.15f);
-        r = PartType53Spawn(pos, scale_ticks(60), s * 0.1f, s, 0.009f, 0x7F7F2020, 0, k, dir);
+        r = spawn_flare_particle(pos, scale_ticks(60), s * 0.1f, s, 0.009f, 0x7F7F2020, 0, k, dir);
         if (r)
-            r[9] = truncate_float_to_s32(4.0f) + 0x70;
+            r[9] = truncate_float_to_s32(4.0f) + 112;
         k = -k;
-        r = PartType53Spawn(pos, scale_ticks(60), s * 0.07f, s * 0.7f, 0.009f, 0x7F7F7F7F, 1, k, dir);
+        r = spawn_flare_particle(pos, scale_ticks(60), s * 0.07f, s * 0.7f, 0.009f, 0x7F7F7F7F, 1, k, dir);
         if (r)
-            r[9] = truncate_float_to_s32(4.0f) + 0x70;
+            r[9] = truncate_float_to_s32(4.0f) + 112;
     }
 }
 
@@ -206,7 +206,7 @@ int allocate_packed_color_point_light_slot(float *pos, float radius, float inten
     }
     for (i = 0; i < 8; i++) {
         q = level_point_light_data + i * 48;
-        if (*(int *)(q + 0x10) == 0) {
+        if (*(int *)(q + 16) == 0) {
             break;
         }
     }
@@ -215,15 +215,15 @@ int allocate_packed_color_point_light_slot(float *pos, float radius, float inten
     }
     e = level_point_lights + i * 32;
     s = level_point_light_data + i * 48;
-    qcopy(e + 0x10, pos);
-    *(float *)(e + 0x1C) = radius;
+    qcopy(e + 16, pos);
+    *(float *)(e + 28) = radius;
     *(float *)(e + 0) = IntToFloat(color & 0xFF) * 0.0078125f;
     *(float *)(e + 4) = IntToFloat((color >> 8) & 0xFF) * 0.0078125f;
     *(float *)(e + 8) = IntToFloat((color >> 16) & 0xFF) * 0.0078125f;
-    *(float *)(e + 0xC) = intensity;
+    *(float *)(e + 12) = intensity;
     FastMemZero16(s, 48);
-    *(int *)(s + 0x10) = 1;
-    *(int *)(s + 0xC) = (int)(l00_point_light_slot_buffers + i * 0x400);
+    *(int *)(s + 16) = 1;
+    *(int *)(s + 12) = (int)(l00_point_light_slot_buffers + i * 1024);
     return i;
 }
 typedef unsigned int u128_pt __attribute__((mode(TI)));
@@ -235,12 +235,11 @@ typedef struct {
     char pad[12];
     char *buf;
     int used;
-    char pad2[0x30 - 0x14];
+    char pad2[28];
 } T_0023e738;
 extern float level_draw_frame_load_r __asm__("D_L00_0015F6B8") MACRO_ADDR;
 extern T_0023e738 level_point_light_data_r[] __asm__("D_L00_001805C0");
 extern P_0023e738 level_point_lights_r[] __asm__("D_L00_001803C0");
-extern char level_point_light_link_buffers_r[] __asm__("D_L00_00180740");
 
 /* Update (reads the frame-time float level_draw_frame_load). Adapted from Lombyte's project (GPL-3.0) for PAL: overlays/shared/unclassified_0023db30.c, FUN_L00_0023e738. */
 int allocate_colored_effect_slot(u128_pt *v, float a, float b_0023e738, float c, float d, float e) {
@@ -264,7 +263,7 @@ int allocate_colored_effect_slot(u128_pt *v, float a, float b_0023e738, float c,
     p->b_0023e738 = b_0023e738;
     FastMemZero16(t, 48);
     t->used = 1;
-    t->buf = level_point_light_link_buffers_r + i * 1024;
+    t->buf = l00_point_light_slot_buffers + i * 1024;
     return i;
 }
 

@@ -37,9 +37,7 @@ typedef struct {
     float mtx[4];
 } Moby_0031AD00;
 
-extern int play_voice_r(int, int, void *, int) __asm__("func_L00_0028F0B0");
 
-extern char camera_pos_r[] __asm__("D_L01_001672C0");
 extern Row_0031AD00 *novalis_level_sound_slots MACRO_ADDR;
 extern char voice_pool[];
 extern char voice_positions_r[] __asm__("D_0013E6E0");
@@ -62,14 +60,14 @@ void update_box_emitter(Moby_0031AD00 *m) {
     r[0] = m->radius;
     r[1] = m->radius;
     r[2] = m->radius;
-    FastVecSub(d, camera_pos_r, m->pos);
+    FastVecSub(d, camera_pos, m->pos);
     d[3] = 0;
     transform_vector_by_basis(b, d, m->mtx);
     transform_vector_by_basis(c, r, m->mtx);
     outer = FastVecLength(c);
     inner = FastVecLength(b);
     if (inner < outer) {
-        flags = 0x10;
+        flags = 16;
         if (absolute_float(b[0]) <= 1.0f && absolute_float(b[1]) <= 1.0f && absolute_float(b[2]) <= 1.0f) {
             vol = novalis_level_sound_slots[p->cls].fC;
         } else {
@@ -93,11 +91,11 @@ void update_box_emitter(Moby_0031AD00 *m) {
         }
         e = voice_pool + p->handle * 112;
         if (novalis_level_sound_slots[p->cls].f18) {
-            flags = 0x14;
+            flags = 20;
         }
-        if (!(*(Moby_0031AD00 **)(e + 0x8C) == m && *(unsigned char *)(e + 0x74))) {
+        if (!(*(Moby_0031AD00 **)(e + 140) == m && *(unsigned char *)(e + 116))) {
             if (fast_dec_timer(&p->timer)) {
-                p->handle = play_voice_r(p->cls, flags, m, vol);
+                p->handle = play_voice(p->cls, flags, m, vol);
                 if (p->tmax > 0) {
                     p->timer = (float)scale_ticks(p->tmin + random_integer_below(p->tmax - p->tmin)) * 60.0f;
                 }
@@ -115,7 +113,7 @@ void update_box_emitter(Moby_0031AD00 *m) {
         idx = p->handle;
         if (idx != -1) {
             char *e2 = voice_pool + idx * 112;
-            if (*(Moby_0031AD00 **)(e2 + 0x8C) == m && *(unsigned char *)(e2 + 0x74)) {
+            if (*(Moby_0031AD00 **)(e2 + 140) == m && *(unsigned char *)(e2 + 116)) {
                 Sound_StopSlot(idx);
             }
         }
@@ -130,9 +128,9 @@ void update_reverb_box_emitter(char *moby) {
     float a[4];
     float b[4];
     unsigned char *data = *(unsigned char **)(moby + 8);
-    FastVecSub(a, &g_hero.motion.pos, moby + 0x40);
+    FastVecSub(a, &g_hero.motion.pos, moby + 64);
     a[3] = 0;
-    transform_vector_by_basis(b, a, moby + 0x50);
+    transform_vector_by_basis(b, a, moby + 80);
     if (absolute_float(b[0]) <= 1.0f && absolute_float(b[1]) <= 1.0f && absolute_float(b[2]) <= 1.0f) {
         float t = (b[0] + 1.0f) * 0.5f;
         int v = truncate_float_to_s32(IntToFloat(*(int *)(data + 4)) * t);
@@ -159,11 +157,11 @@ void update_listener_emitter(int a0) {
     char *r;
     int flag;
     qcopy(voice_positions + n * 112, camera_pos);
-    r = voice_positions - 0x90 + n * 112;
-    flag = *(int *)(r + 0x8C) == a0 && *(unsigned char *)(r + 0x74) != 0;
-    if (*(int *)(camera_pos + 0x254) != 0) {
+    r = voice_positions - 144 + n * 112;
+    flag = *(int *)(r + 140) == a0 && *(unsigned char *)(r + 116) != 0;
+    if (*(int *)(camera_pos + 596) != 0) {
         if (!flag) {
-            *(int *)(p + 4) = play_voice(*(int *)p, 21, a0, 0x400);
+            *(int *)(p + 4) = play_voice(*(int *)p, 21, a0, 1024);
         }
     } else {
         if (flag) {
@@ -178,9 +176,9 @@ void update_music_switch_emitter(int *moby) {
     float v[8];
     int *p = (int *)moby[2];
     if (((unsigned *)p)[3] != 0xFFFFFFFF) {
-        FastVecSub(v, &g_hero.motion.pos, (char *)moby + 0x40);
+        FastVecSub(v, &g_hero.motion.pos, (char *)moby + 64);
         v[3] = 0;
-        transform_vector_by_basis(v + 4, v, (char *)moby + 0x50);
+        transform_vector_by_basis(v + 4, v, (char *)moby + 80);
         if (absolute_float(v[4]) <= 1.0f && absolute_float(v[5]) <= 1.0f && absolute_float(v[6]) <= 1.0f) {
             p[2] = 1;
             return;

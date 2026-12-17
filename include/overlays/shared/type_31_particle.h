@@ -5,6 +5,6 @@
 
 #include "common.h"
 
-extern void create_type_31_part(void *, void *, void *, void *, int);
+extern void spawn_beam_shot_particle(void *, void *, void *, void *, int);
 
 #endif /* OVERLAYS_SHARED_TYPE_31_PARTICLE_H */

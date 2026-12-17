@@ -16,8 +16,6 @@ extern int drek_boss_rider_glow_color_a;
 extern int drek_boss_rider_glow_color_b;
 extern float drek_boss_rider_glow_offset;
 extern float drek_boss_rider_glow_size;
-extern float drek_boss_rider_glow_offset_b __asm__("D_L18_001624E4");
-extern float drek_boss_rider_glow_size_b __asm__("D_L18_001624E0");
 extern float deplanetizer_bone_glow_offset_scale_gp SDATA(deplanetizer_bone_glow_offset_scale_gp);
 
 /* Draws pulsing glow quads on two bones of the moby, the color cycling over time. */
@@ -41,5 +39,5 @@ void draw_moby_color_cycling_bone_glows(void *moby) {
     get_moby_joint_matrix_in_level(moby, 2, b);
     FastVecScale(e, c, deplanetizer_bone_glow_offset_scale_gp);
     FastVecSub(a, d, e);
-    draw_offset_textured_effect_quad(a, h, drek_boss_rider_glow_size_b, drek_boss_rider_glow_offset_b);
+    draw_offset_textured_effect_quad(a, h, drek_boss_rider_glow_size, drek_boss_rider_glow_offset);
 }

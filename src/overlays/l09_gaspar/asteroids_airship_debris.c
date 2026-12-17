@@ -45,6 +45,7 @@
 #include "core/libc/printf_rand.h"
 #include "structs/pad.h"
 #include "enums/ground_type.h"
+#include "structs/moby_anim.h"
 extern char gSpecialItems[];
 extern Hero g_hero;
 extern u8 saved_mission_state[];
@@ -141,19 +142,19 @@ void build_packet_and_draw_scaled_entries(void *data_ptr, void *list_ptr, int co
     int scratch_color;
     float *old = (float *)0x001612f8;
     float *current = level09_view_context;
-    float saved0 = current[0x218 / 4];
-    float saved1 = current[0x21c / 4];
-    float saved2 = current[0x228 / 4];
-    float saved3 = current[0x22c / 4];
+    float saved0 = current[134];
+    float saved1 = current[135];
+    float saved2 = current[138];
+    float saved3 = current[139];
     saved_textured_grid_fog_near_distance = saved0;
     saved_textured_grid_fog_far_distance = saved1;
     saved_textured_grid_fog_near_intensity = saved2;
     gaspar_grid_saved_view3 = saved3;
     if (textured_grid_view_settings_mode != 1) {
-        current[0x218 / 4] = *(float *)(data + 0x20);
-        current[0x21c / 4] = *(float *)(data + 0x24);
-        current[0x228 / 4] = *(float *)(data + 0x28);
-        current[0x22c / 4] = *(float *)(data + 0x2c);
+        current[134] = *(float *)(data + 32);
+        current[135] = *(float *)(data + 36);
+        current[138] = *(float *)(data + 40);
+        current[139] = *(float *)(data + 44);
     }
     UpdateViewContext();
     update_camera_view_matrices();
@@ -175,17 +176,17 @@ void build_packet_and_draw_scaled_entries(void *data_ptr, void *list_ptr, int co
         packet[7] = 0x6c0c43a4;
         multiply_matrix(packet + 8, gaspar_camera_pos - 64, matrix);
         multiply_matrix(packet + 24, gaspar_camera_pos - 32, matrix);
-        packet[40] = 0x8000;
+        packet[40] = 32768;
         packet[41] = 0x303ec000;
         packet[42] = 1042;
-        *(float *)(packet + 43) = current[0x210 / 4];
+        *(float *)(packet + 43) = current[132];
         packet_end = packet + 44;
-        qcopy(packet_end, current + 0x190 / 4);
+        qcopy(packet_end, current + 400 / 4);
         packet_end = packet + 48;
-        qcopy(packet_end, current + 0x1a0 / 4);
-        *(float *)(packet + 52) = current[0x22c / 4];
+        qcopy(packet_end, current + 416 / 4);
+        *(float *)(packet + 52) = current[139];
         {
-            float saved0 = current[0x228 / 4];
+            float saved0 = current[138];
             packet[56] = 0x03000000;
             packet[57] = 0x020001d2;
             *(float *)(packet + 53) = saved0;
@@ -216,17 +217,17 @@ void build_packet_and_draw_scaled_entries(void *data_ptr, void *list_ptr, int co
     packet = (*(int **)&l09_packet);
     words = (u64 *)(packet + 4);
     l09_packet = packet + 4;
-    color = (unsigned char)data[0x30] | (unsigned char)data[0x31] << 8 | (unsigned char)data[0x32] << 16;
+    color = (unsigned char)data[48] | (unsigned char)data[49] << 8 | (unsigned char)data[50] << 16;
     /* Retail reads the mode after the packet cursor stores. */
     if (*(int *)&textured_grid_view_settings_mode == 1)
-        color = (long)(*(int *)(current + 0x230 / 4) | (*(int *)(current + 0x234 / 4) << 8) |
-                       (*(int *)(current + 0x238 / 4) << 16));
+        color = (long)(*(int *)(current + 560 / 4) | (*(int *)(current + 564 / 4) << 8) |
+                       (*(int *)(current + 568 / 4) << 16));
     {
-        u64 alpha = (unsigned char)data[0x3f];
+        u64 alpha = (unsigned char)data[63];
         u64 blend;
         words[0] = 0x7000000000008001ULL;
         words[1] = 0xeeeeeeeeULL;
-        blend = (unsigned char)data[0x3f];
+        blend = (unsigned char)data[63];
         words[3] = 66;
         /* Retail stores packed alpha before reading D_L09_001612F0. */
         *(u64 *)&words[2] = (blend << 32) | 100;
@@ -259,9 +260,9 @@ void build_packet_and_draw_scaled_entries(void *data_ptr, void *list_ptr, int co
             entry = (char *)((int)list + entry_offset);
             visible = FastBSphereCheck(entry, 256.0f);
             if (visible != -1) {
-                int n = *(int *)(entry + 0x1c);
-                float *source = *(float **)(entry + 0x14);
-                float *destination = (float *)(SCRATCHPAD + 0x1000);
+                int n = *(int *)(entry + 28);
+                float *source = *(float **)(entry + 20);
+                float *destination = (float *)(SCRATCHPAD + 4096);
                 if (n > 0) {
                     j = n;
                     do {
@@ -269,7 +270,7 @@ void build_packet_and_draw_scaled_entries(void *data_ptr, void *list_ptr, int co
                         *destination++ = *source++ * 0.5f;
                     } while (--j != 0);
                 }
-                draw_env_overlay_mesh(n, ((int *)list)[(i << 3) + 4], SCRATCHPAD, (void *)(SCRATCHPAD + 0x1000),
+                draw_env_overlay_mesh(n, ((int *)list)[(i << 3) + 4], SCRATCHPAD, (void *)(SCRATCHPAD + 4096),
                                       visible == 0);
             }
             i++;
@@ -278,31 +279,31 @@ void build_packet_and_draw_scaled_entries(void *data_ptr, void *list_ptr, int co
 }
 typedef int uq __attribute__((mode(TI)));
 
-// Spawns a moby of class cls at pos, copying orientation and matrices from src.
+/* Spawns a moby of class cls at pos, copying orientation and matrices from src. */
 char *spawn_airship_part(char *src, char *pos, int cls) {
-    char *m = CreateMoby(cls);
+    Moby *m = CreateMoby(cls);
     if (m) {
         uq v0;
         uq v1;
-        char *p = (char *)&((struct Moby *)m)->pos;
+        char *p = (char *)&m->pos;
         struct AirshipPartVars *d;
-        ((struct Moby *)m)->update_dist = 255;
-        ((Moby *)m)->draw_dist = 255;
-        d = (struct AirshipPartVars *)((Moby *)m)->pvars;
-        ((struct Moby *)m)->visible = 1;
-        ((struct Moby *)m)->state = 1;
+        m->update_dist = 255;
+        m->draw_dist = 255;
+        d = (struct AirshipPartVars *)m->pvars;
+        m->visible = 1;
+        m->state = 1;
         qcopy(p, pos);
         qcopy(&d->pos, pos);
         d->source = src;
         moby_build_matrix(m);
         moby_point_position(m, 0, &v0);
         FastVecSub(&v1, pos, &v0);
-        transform_vector_by_basis(&v1, &v1, src + 0xC0);
+        transform_vector_by_basis(&v1, &v1, src + 192);
         FastVecAdd(p, pos, &v1);
-        qcopy(&((struct Moby *)m)->rot, src + 0x40);
-        *(uq *)&((struct Moby *)m)->rot_row0 = *(uq *)(src + 0xC0);
-        *(uq *)&((struct Moby *)m)->rot_row1 = *(uq *)(src + 0xD0);
-        *(uq *)&((struct Moby *)m)->rot_row2 = *(uq *)(src + 0xE0);
+        qcopy(&m->rot, src + 64);
+        *(uq *)&m->rot_row0 = *(uq *)(src + 192);
+        *(uq *)&m->rot_row1 = *(uq *)(src + 208);
+        *(uq *)&m->rot_row2 = *(uq *)(src + 224);
         moby_build_matrix(m);
     }
     return m;
@@ -313,10 +314,10 @@ extern char *gaspar_moby_list MACRO_ADDR;
 char *find_nearest_moby_by_class(void *pos, int type, float *dist) {
     char *best = 0;
     float bestd = 100000.0f;
-    char *m;
-    for (m = gaspar_moby_list; m != 0; m = *(char **)&((struct Moby *)m)->next) {
-        if (((struct Moby *)m)->oclass == type) {
-            float d = fast_vec_dist(pos, &((struct Moby *)m)->pos);
+    Moby *m;
+    for (m = gaspar_moby_list; m != 0; m = *(char **)&m->next) {
+        if (m->oclass == type) {
+            float d = fast_vec_dist(pos, &m->pos);
             if (d < bestd) {
                 bestd = d;
                 best = m;
@@ -437,7 +438,7 @@ void airship_part_update(Moby *moby) {
                 p = (Moby *)find_nearest_moby_by_class(((f32 *)&moby->pos), 1184, &dist);
                 if (dist < 20.0f) {
                     d->parent = p;
-                    (*(Data_2C3858 **)&p->pvars)->parts[moby->oclass - 0x49E] = moby;
+                    (*(Data_2C3858 **)&p->pvars)->parts[moby->oclass - 1182] = moby;
                 } else {
                     STUB_printf(airship_part_missing_parent_format, (*(short *)&moby->save_id), moby->oclass,
                                 func_00120778(dist));
@@ -469,7 +470,7 @@ void airship_part_update(Moby *moby) {
             }
             if (d->parent != 0) {
                 moby->flags &= ~1;
-                moby->flags |= d->parent->flags & 1;
+                moby->flags |= d->parent->flags & MOBY_HIDDEN;
                 moby->command = d->parent->command;
             }
             if (moby->state == 2) {
@@ -498,7 +499,7 @@ void airship_part_update(Moby *moby) {
             if (d->f68 != -1) {
                 ((Flags *)(gSpecialItems + d->f68))->b39 = 1;
             }
-            SetDeathBits(moby, 0x200, -1);
+            SetDeathBits(moby, 512, -1);
             spawn_small_explosion(moby, ((f32 *)&moby->pos), -1, 4.0f, 13.0f);
             if (moby->oclass == MOBY_CLASS_AIRSHIP_PART_1184) {
                 Moby_PlaySound(2, 0, (int)moby);
@@ -592,11 +593,11 @@ void airship_part_update(Moby *moby) {
 extern float frame_scale MACRO_ADDR;
 
 /* spawns a debris moby with randomized velocity toward a point */
-char *spawn_fading_asteroid_debris(char *owner, float *vec) {
-    char *moby = CreateMoby(random_integer_below(4) + 0x107);
+char *spawn_fading_asteroid_debris(Moby *owner, float *vec) {
+    Moby *moby = CreateMoby(random_integer_below(4) + 263);
     if (moby != 0) {
-        struct AsteroidDebrisVars *d = (struct AsteroidDebrisVars *)((Moby *)moby)->pvars;
-        struct AsteroidDebrisVars *o = (struct AsteroidDebrisVars *)((Moby *)owner)->pvars;
+        struct AsteroidDebrisVars *d = (struct AsteroidDebrisVars *)moby->pvars;
+        struct AsteroidDebrisVars *o = (struct AsteroidDebrisVars *)owner->pvars;
         char *dv;
         float len;
         d->vel.x = random_float_between(-2.0f, 2.0f);
@@ -607,27 +608,27 @@ char *spawn_fading_asteroid_debris(char *owner, float *vec) {
         vec_scale_to_length(&d->vel, &d->vel, g_frame_time * 50.0f);
         FastVecAdd(&d->vel, &d->vel, vec);
         FastVecScale(&d->vel, &d->vel, frame_scale * -0.7f + 1.0f);
-        ((unsigned char *)moby)[0x30] = 255;
-        ((Moby *)moby)->draw_dist = 255;
-        moby[0x31] = 1;
+        ((unsigned char *)moby)[48] = 255;
+        moby->draw_dist = 255;
+        moby->visible = 1;
         d->mode = 2;
-        moby[0x23] = 127;
+        moby->alpha = 127;
         {
-            float v = ((Moby *)owner)->scale * random_float_between(0.125f, 0.25f);
-            ((Moby *)moby)->scale = v;
+            float v = owner->scale * random_float_between(0.125f, 0.25f);
+            moby->scale = v;
             d->base_scale = v;
         }
         d->spin_x = random_float_between(-DEG(3), DEG(3));
         d->spin_y = random_float_between(-DEG(3), DEG(3));
-        FastVecSub(moby + 0x10, dv, gaspar_camera_pos);
-        len = FastVecLength(moby + 0x10);
+        FastVecSub(&moby->pos, dv, gaspar_camera_pos);
+        len = FastVecLength(&moby->pos);
         if (100.0f < len) {
-            vec_scale_to_length(moby + 0x10, moby + 0x10, 100.0f);
-            FastVecAdd(moby + 0x10, moby + 0x10, gaspar_camera_pos);
-            ((Moby *)moby)->scale = d->base_scale * (100.0f / len);
+            vec_scale_to_length(&moby->pos, &moby->pos, 100.0f);
+            FastVecAdd(&moby->pos, &moby->pos, gaspar_camera_pos);
+            moby->scale = d->base_scale * (100.0f / len);
         } else {
-            qcopy(moby + 0x10, dv);
-            ((Moby *)moby)->scale = d->base_scale;
+            qcopy(&moby->pos, dv);
+            moby->scale = d->base_scale;
         }
     }
     return moby;
@@ -636,10 +637,10 @@ char *spawn_fading_asteroid_debris(char *owner, float *vec) {
 /* spawns a debris moby at a random point of a ring above the arena, falling toward the centre */
 char *spawn_falling_asteroid(void) {
     float v[4];
-    char *moby = CreateMoby(random_integer_below(4) + 0x107);
+    Moby *moby = CreateMoby(random_integer_below(4) + 263);
     if (moby != 0) {
-        char *pos = moby + 0x10;
-        struct AsteroidDebrisVars *d = (struct AsteroidDebrisVars *)((Moby *)moby)->pvars;
+        char *pos = &moby->pos;
+        struct AsteroidDebrisVars *d = (struct AsteroidDebrisVars *)moby->pvars;
         float r = random_float_between(0.0f, 250.0f);
         float a = random_float_between(-DEG(180), DEG(180));
         float len;
@@ -648,24 +649,24 @@ char *spawn_falling_asteroid(void) {
         v[0] += 256.0f;
         v[1] += 256.0f;
         v[2] = 100.0f;
-        ((Moby *)moby)->pos.x = 1000.0f;
-        ((Moby *)moby)->pos.y = 500.0f;
-        ((Moby *)moby)->pos.z = random_float_between(200.0f, 250.0f);
+        moby->pos.x = 1000.0f;
+        moby->pos.y = 500.0f;
+        moby->pos.z = random_float_between(200.0f, 250.0f);
         FastVecAdd(pos, pos, v);
         qcopy(&d->vel, pos);
-        ((Moby *)moby)->scale *= random_float_between(0.5f, 1.0f);
+        moby->scale *= random_float_between(0.5f, 1.0f);
         d->spin_x = random_float_between(-0.015707964f, 0.015707964f);
         d->spin_y = random_float_between(-0.015707964f, 0.015707964f);
         v[2] = probe_ground_height(v, 0, 0.5f);
         if (v[2] < 25.0f)
             v[2] = 25.0f;
         qcopy(&d->pos, v);
-        ((unsigned char *)moby)[0x30] = 255;
-        ((Moby *)moby)->draw_dist = 255;
-        moby[0x31] = 1;
+        ((unsigned char *)moby)[48] = 255;
+        moby->draw_dist = 255;
+        moby->visible = 1;
         d->mode = 1;
         d->speed = random_float_between(110.0f, 130.0f) * g_frame_time;
-        d->base_scale = ((Moby *)moby)->scale;
+        d->base_scale = moby->scale;
         d->vel.x += random_float_between(-100.0f, 100.0f);
         d->vel.y += random_float_between(-100.0f, 100.0f);
         FastVecSub(pos, &d->vel, gaspar_camera_pos);
@@ -673,10 +674,10 @@ char *spawn_falling_asteroid(void) {
         if (100.0f < len) {
             vec_scale_to_length(pos, pos, 100.0f);
             FastVecAdd(pos, pos, gaspar_camera_pos);
-            ((Moby *)moby)->scale = d->base_scale * (100.0f / len);
+            moby->scale = d->base_scale * (100.0f / len);
         } else {
             qcopy(pos, &d->vel);
-            ((Moby *)moby)->scale = d->base_scale;
+            moby->scale = d->base_scale;
         }
         d->unk_58 = -1;
         moby_build_matrix(moby);
@@ -725,7 +726,7 @@ Moby *spawn_path_following_asteroid(Moby *owner) {
     Vec4 a;
     Vec4 b;
 
-    m = CreateMoby_r(random_integer_below(4) + 0x107);
+    m = CreateMoby_r(random_integer_below(4) + 263);
     if (m != 0) {
         ovars = (PebbleVars *)owner->pvars;
         vars = (PebbleVars *)m->pvars;
@@ -782,14 +783,14 @@ void update_fading_asteroid_debris(unsigned char *m) {
         FastVecScale(&d->vel, &d->vel, frame_scale * -0.0199999809f + 1.0f);
         d->vel.z -= g_frame_time_sq * 20.0f;
         FastVecAdd(&d->pos, &d->pos, ((char *)d));
-        FastVecSub(m + 0x10, &d->pos, gaspar_camera_pos);
-        len = FastVecLength(m + 0x10);
+        FastVecSub(m + 16, &d->pos, gaspar_camera_pos);
+        len = FastVecLength(m + 16);
         if (len > 100.0f) {
-            vec_scale_to_length(m + 0x10, m + 0x10, 100.0f);
-            FastVecAdd(m + 0x10, m + 0x10, gaspar_camera_pos);
+            vec_scale_to_length(m + 16, m + 16, 100.0f);
+            FastVecAdd(m + 16, m + 16, gaspar_camera_pos);
             ((Moby *)m)->scale = d->base_scale * (100.0f / len);
         } else {
-            qcopy(m + 0x10, &d->pos);
+            qcopy(m + 16, &d->pos);
             ((Moby *)m)->scale = d->base_scale;
         }
         t = FastAddRots(((Moby *)m)->rot.x, d->spin_x);
@@ -901,12 +902,12 @@ void update_falling_asteroid(Moby *m) {
                 }
                 d->f58 = h = Sound_PlayClassSound(6, 0, (int)m, 193);
                 if (h != 0) {
-                    Sound_SetPitchBend(h, 0x800);
+                    Sound_SetPitchBend(h, 2048);
                 }
                 if (g_hero.state.current != HERO_STATE_RIDE) {
                     float dist = fast_vec_dist(d->pos, gaspar_camera_pos);
                     if (dist < 15.0f) {
-                        Cam *c = (Cam *)((char *)gaspar_camera_pos - 0x140);
+                        Cam *c = (Cam *)((char *)gaspar_camera_pos - 320);
                         c->f160 = (64.0f - dist) * 0.01f;
                         c->f168 = scale_ticks(10);
                     }
@@ -972,12 +973,12 @@ void update_falling_asteroid(Moby *m) {
                 }
                 d->f58 = h = Sound_PlayClassSound(6, 0, (int)m, 193);
                 if (h != 0) {
-                    Sound_SetPitchBend(h, 0x800);
+                    Sound_SetPitchBend(h, 2048);
                 }
                 if (g_hero.state.current != HERO_STATE_RIDE) {
                     float dist = fast_vec_dist(d->pos, gaspar_camera_pos);
                     if (dist < 15.0f) {
-                        Cam *c = (Cam *)((char *)gaspar_camera_pos - 0x140);
+                        Cam *c = (Cam *)((char *)gaspar_camera_pos - 320);
                         c->f160 = (64.0f - dist) * 0.01f;
                         c->f168 = scale_ticks(10);
                     }
@@ -1190,21 +1191,21 @@ void AsteroidBeltUpdate(Moby *m) {
 
 /* spawns a moby of the given class at a source moby's position */
 char *spawn_breakable_stack_replacement(char *src, int cls) {
-    char *moby = CreateMoby(cls);
+    Moby *moby = CreateMoby(cls);
     if (moby != 0) {
-        ((struct Moby *)moby)->update_dist = 255;
-        ((struct Moby *)moby)->draw_dist = 255;
-        ((struct Moby *)moby)->visible = 1;
-        ((struct Moby *)moby)->state = 0;
-        qcopy(&((struct Moby *)moby)->pos, src + 0x10);
-        qcopy(&((struct Moby *)moby)->rot, src + 0x40);
-        ((struct Moby *)moby)->command = scale_ticks(10);
+        moby->update_dist = 255;
+        moby->draw_dist = 255;
+        moby->visible = 1;
+        moby->state = 0;
+        qcopy(&moby->pos, src + 16);
+        qcopy(&moby->rot, src + 64);
+        moby->command = scale_ticks(10);
         moby_build_matrix(moby);
         copy_hero_light(moby);
-        ((struct Moby *)moby)->flags = *(unsigned short *)(src + 0x34);
+        moby->flags = *(unsigned short *)(src + 52);
         if (cls == 1300) {
             if (func_001160D8() & 1) {
-                ((struct Moby *)moby)->flags |= 0x8000;
+                moby->flags |= 0x8000;
             }
         }
     }
@@ -1294,7 +1295,7 @@ void display_update(struct Moby *moby) {
         FastVecAdd(pos, pos, top);
         FastVecSub(vel, pos, center);
         falloff = absolute_float(3.0f - FastVecLength(vel)) / 3.0f;
-        vec_scale_to_length(pull, hit + 0x10, falloff * falloff * 8.0f);
+        vec_scale_to_length(pull, hit + 16, falloff * falloff * 8.0f);
         FastVecAdd(vel, vel, pull);
         vec_scale_to_length(vel, vel, falloff * (random_float_between(6.0f, 10.0f) * g_frame_time));
         FastVecAdd(pos, pos, push);
@@ -1305,9 +1306,9 @@ void display_update(struct Moby *moby) {
             SpawnExplosionFx_r(moby, pos, -1, random_float_between(1.0f, 1.6f), 0.0f);
         }
     }
-    FastVecScale(pos, hit + 0x10, 0.5f);
+    FastVecScale(pos, hit + 16, 0.5f);
     FastVecAdd(center, center, push);
-    spawn_explosion(moby, hit + 0x10, center, 0.0f, 0.0f, 10, 3, 16, 3.0f, 2.0f, 1.0f, 1.0f, -1, 15.0f, 1, 1, -1, 0);
+    spawn_explosion(moby, hit + 16, center, 0.0f, 0.0f, 10, 3, 16, 3.0f, 2.0f, 1.0f, 1.0f, -1, 15.0f, 1, 1, -1, 0);
     if (moby->oclass == MOBY_CLASS_DISPLAY_DAMAGED_1300 || replaced) {
         DeleteMoby_r(moby);
     }
@@ -1320,9 +1321,9 @@ typedef struct {
     float x, y, z, w;
 } __attribute__((aligned(16))) Vx;
 
-// Update of a timed explosive moby: counts down, then bursts into sparks and spawns its remains.
-void destructible_prop_update(char *m) {
-    Moby *moby = (Moby *)m;
+/* Update of a timed explosive moby: counts down, then bursts into sparks and spawns its remains. */
+void destructible_prop_update(Moby *m) {
+    Moby *moby = m;
     char *moby_vars_or_random_frames = (char *)moby->pvars;
     struct HitMessage *hit_record = (struct HitMessage *)MobyGetHitMessage(m, 0x10000, 0);
     Vx v;
@@ -1331,8 +1332,8 @@ void destructible_prop_update(char *m) {
     if (hit_record != 0) {
         *(float *)moby_vars_or_random_frames = *(float *)moby_vars_or_random_frames - hit_record->damage;
         if (0.0f < *(float *)moby_vars_or_random_frames) {
-            moby_vars_or_random_frames[0x47] = 70;
-            StartColorFade(m, (short *)(moby_vars_or_random_frames + 0x40));
+            moby_vars_or_random_frames[71] = 70;
+            StartColorFade(m, (short *)(moby_vars_or_random_frames + 64));
         } else {
             char *pos = (char *)&moby->pos;
             v.x = FastCos(moby->rot.z) * (g_frame_time * 20.0f);
@@ -1366,19 +1367,19 @@ void destructible_prop_update(char *m) {
 char *spawn_destructible_prop_wreck(char *owner, void *position, float angle) {
     unsigned long long pos;
     void *copy = &pos;
-    char *moby;
+    Moby *moby;
     pos = *(unsigned long long *)position;
     moby = CreateMoby(284);
     if (moby != 0) {
         unsigned char state;
-        ((struct Moby *)moby)->update_dist = ((unsigned char *)owner)[0x30];
-        state = ((unsigned char *)owner)[0x30];
-        ((struct Moby *)moby)->visible = 1;
-        ((struct Moby *)moby)->draw_dist = state;
-        qcopy(&((struct Moby *)moby)->pos, copy);
-        qcopy(&((struct Moby *)moby)->rot, owner + 0x40);
-        ((struct Moby *)moby)->rot.z = angle;
-        *(long *)&((struct Moby *)moby)->spawn_frame = *(long *)(owner + 0x38);
+        moby->update_dist = ((unsigned char *)owner)[48];
+        state = ((unsigned char *)owner)[48];
+        moby->visible = 1;
+        moby->draw_dist = state;
+        qcopy(&moby->pos, copy);
+        qcopy(&moby->rot, owner + 64);
+        moby->rot.z = angle;
+        *(long *)&moby->spawn_frame = *(long *)(owner + 56);
         moby_build_matrix(moby);
     }
     return moby;
@@ -1439,7 +1440,7 @@ void tumbling_debris_update(Moby *moby) {
             clear_u64_value(vel);
         }
         vec_scale_to_length(gaspar_coll_hit_normal_r, gaspar_coll_hit_normal_r, 0.05f);
-        FastVecAdd(pos, gaspar_coll_hit_normal_r - 0x20, gaspar_coll_hit_normal_r);
+        FastVecAdd(pos, gaspar_coll_hit_normal_r - 32, gaspar_coll_hit_normal_r);
     }
 }
 
@@ -1449,14 +1450,14 @@ extern char level09_scrolling_strip_entries[];
 extern char level09_textured_surface_draw_settings[];
 extern char level09_scaled_surface_entries[];
 
-// Animates a blend factor from the level timer, then updates and starts the moby.
+/* Animates a blend factor from the level timer, then updates and starts the moby. */
 void draw_level09_textured_surfaces(void) {
     int t = gaspar_frame_count;
     int n = t / 20;
     float a = (float)t / 20.0f;
     float b = (float)n;
-    draw_level09_scrolling_textured_strips(level09_scrolling_strip_entries, a - b, 108, (n & 15) + 0x2C,
-                                           ((n + 1) & 15) + 0x2C);
+    draw_level09_scrolling_textured_strips(level09_scrolling_strip_entries, a - b, 108, (n & 15) + 44,
+                                           ((n + 1) & 15) + 44);
     draw_textured_grid(level09_textured_surface_draw_settings);
     build_packet_and_draw_scaled_entries(level09_textured_surface_draw_settings, level09_scaled_surface_entries, 10);
 }
@@ -1474,20 +1475,20 @@ typedef struct {
     int timer;
 } SpawnData;
 
-// Spawns a moby from class 0x140 + base, seeds random rotation and velocity data.
+/* Spawns a moby from class 0x140 + base, seeds random rotation and velocity data. */
 char *spawn_tumbling_debris(char *owner, void *pos, void *vec, int base, float f) {
     u128_2F0BB8 a = *(u128_2F0BB8 *)pos;
     u128_2F0BB8 b = *(u128_2F0BB8 *)vec;
     void *pa = &a;
     void *pb = &b;
-    Moby *m = (Moby *)CreateMoby(base + 0x140);
+    Moby *m = (Moby *)CreateMoby(base + 320);
     if (m != 0) {
         SpawnData *d = (*(SpawnData **)&m->pvars);
         d->owner = owner;
         m->update_dist = 127;
         m->draw_dist = 127;
         m->visible = 1;
-        (*(long *)&m->spawn_frame) = *(long *)(owner + 0x38);
+        (*(long *)&m->spawn_frame) = *(long *)(owner + 56);
         m->rot.x = random_angle_radians();
         m->rot.y = random_angle_radians();
         m->rot.z = random_angle_radians();
@@ -1566,7 +1567,7 @@ void shrinking_tumbling_debris_update(struct Moby *moby) {
             vel[4] = random_float_between(0.0f, -vel[4]);
             vel[5] = random_float_between(0.0f, -vel[5]);
             vec_scale_to_length(gaspar_coll_hit_normal, gaspar_coll_hit_normal, 0.05f);
-            FastVecAdd(pos, gaspar_coll_hit_normal - 0x20, gaspar_coll_hit_normal);
+            FastVecAdd(pos, gaspar_coll_hit_normal - 32, gaspar_coll_hit_normal);
         }
     }
 }
@@ -1574,10 +1575,10 @@ void shrinking_tumbling_debris_update(struct Moby *moby) {
 typedef unsigned int u128_ee380 __attribute__((mode(TI)));
 extern char *CreateMoby_c(int) __asm__("func_0020D348");
 /* Creates a type-0x144 moby that inherits its owner's colour, position, rotation and timer. Adapted from Lombyte's project (GPL-3.0) for PAL: overlays/l09/unclassified_0021e538.c, FUN_L09_002efda8. */
-char *spawn_turret_base(char *owner, void *position, float angle) {
+char *spawn_turret_base(Moby *owner, void *position, float angle) {
     u128_ee380 position_copy;
     void *copy = &position_copy;
-    char *moby;
+    Moby *moby;
 
     position_copy = *(u128_ee380 *)position;
     moby = CreateMoby_c(324);
@@ -1586,8 +1587,8 @@ char *spawn_turret_base(char *owner, void *position, float angle) {
         Moby *spawned;
         Moby *src;
 
-        spawned = (Moby *)moby;
-        src = (Moby *)owner;
+        spawned = moby;
+        src = owner;
         spawned->update_dist = src->update_dist;
         state = src->update_dist;
         spawned->visible = 1;
@@ -1605,49 +1606,49 @@ char *spawn_radially_scattered_moby(void *unused, void *origin, void *direction_
                                     float upper_radius) {
     float *direction = direction_v;
     float offset[4];
-    char *moby = (char *)CreateMoby(417);
+    Moby *moby = (char *)CreateMoby(417);
     if (moby != 0) {
         float pi = DEG(180);
-        struct DriftingMobyVars *data = (struct DriftingMobyVars *)((struct Moby *)moby)->pvars;
+        struct DriftingMobyVars *data = (struct DriftingMobyVars *)moby->pvars;
         float angle = random_float_between(-DEG(180), DEG(180));
         float radius = random_float_between(lower_radius, upper_radius);
         float heading = fast_atan2(direction[0], direction[1]);
         float difference = FastDiffRots(heading, angle);
         float gap;
 
-        ((struct Moby *)moby)->pos.x = FastCos(angle) * radius;
+        moby->pos.x = FastCos(angle) * radius;
         {
             float sine = FastSin(angle);
             float speed = g_frame_time;
-            ((struct Moby *)moby)->pos.y = sine * radius;
-            ((struct Moby *)moby)->pos.z = 0.0f;
-            vec_scale_to_length(&data->vel, &((struct Moby *)moby)->pos, difference * speed);
+            moby->pos.y = sine * radius;
+            moby->pos.z = 0.0f;
+            vec_scale_to_length(&data->vel, &moby->pos, difference * speed);
         }
         gap = pi - difference;
         vec_scale_to_length(offset, direction, gap * gap * 0.25f * g_frame_time);
         FastVecAdd(&data->vel, &data->vel, offset);
         *(int *)&data->vel.z = 0;
-        FastVecAdd(&((struct Moby *)moby)->pos, &((struct Moby *)moby)->pos, origin);
-        FastVecAdd(&((struct Moby *)moby)->pos, &((struct Moby *)moby)->pos, direction);
+        FastVecAdd(&moby->pos, &moby->pos, origin);
+        FastVecAdd(&moby->pos, &moby->pos, direction);
         FastVecScale(&data->vel, &data->vel, 0.35f);
-        ((struct Moby *)moby)->anim_speed *= 0.5f;
-        ((struct Moby *)moby)->rot.z = fast_atan2(*(float *)((char *)data), data->vel.y);
-        ((struct Moby *)moby)->update_dist = 255;
-        ((struct Moby *)moby)->draw_dist = 255;
-        ((struct Moby *)moby)->visible = 1;
+        moby->anim_speed *= 0.5f;
+        moby->rot.z = fast_atan2(*(float *)((char *)data), data->vel.y);
+        moby->update_dist = 255;
+        moby->draw_dist = 255;
+        moby->visible = 1;
         pi -= difference;
-        ((struct Moby *)moby)->scale *= (DEG(180) - difference) + (DEG(180) - difference) + 1.0f;
+        moby->scale *= (DEG(180) - difference) + (DEG(180) - difference) + 1.0f;
         moby_build_matrix(moby);
     }
     return moby;
 }
 
 /* Moby update for a drifting particle-like moby. */
-void drifting_moby_update(char *moby) {
-    struct DriftingMobyVars *data = (struct DriftingMobyVars *)((Moby *)moby)->pvars;
-    FastVecAdd(moby + 0x10, moby + 0x10, &data->vel);
+void drifting_moby_update(Moby *moby) {
+    struct DriftingMobyVars *data = (struct DriftingMobyVars *)moby->pvars;
+    FastVecAdd(&moby->pos, &moby->pos, &data->vel);
     FastVecScale(&data->vel, &data->vel, 1.0f + frame_scale * -0.019999980926513672f);
-    if (moby[0x70] & 2) {
+    if (moby->anim_flags & MOBY_ANIM_LOOPED) {
         DeleteMoby(moby);
     }
 }
@@ -1686,7 +1687,7 @@ extern float D_L09_00161A90_2F9A50 SDATA(D_L09_00161A90);
 extern float D_L09_00161A94_2F9A50 SDATA(D_L09_00161A94);
 extern float D_L09_00161A98_2F9A50 SDATA(D_L09_00161A98);
 
-// Platform moby (Platform) update on level 9: steers its height and tilt from the hero standing on it.
+/* Platform moby (Platform) update on level 9: steers its height and tilt from the hero standing on it. */
 void platform_664_update(Moby *moby) {
     PlatVars *data = (*(PlatVars **)&moby->pvars);
     Vec4A m0;
@@ -1739,7 +1740,7 @@ void platform_664_update(Moby *moby) {
             Moby_PlaySound_r2(1, 0, moby);
         }
         reorient_position_about_pivot(VIA_BASE(hero_pos), &out, &(*(Vec4A *)&moby->pos), &ang, &data->ang);
-        FastVecSub(VIA_BASE(hero_pos) + 0x70, &out, VIA_BASE(hero_pos));
+        FastVecSub(VIA_BASE(hero_pos) + 112, &out, VIA_BASE(hero_pos));
         ((Hero *)VIA_BASE(g_hero))->motion.platform_delta.f[2] =
             ((Hero *)VIA_BASE(g_hero))->motion.platform_delta.f[2] + ((*(Vec4A *)&moby->pos).z - pos.z);
     } else {
@@ -1773,8 +1774,8 @@ extern int gameplay_event_frame_count MACRO_ADDR;
 extern int g_current_level_index_m __asm__("D_0015EE84") MACRO_ADDR;
 
 /* UpdateMoby_1000: timer and sound bookkeeping */
-void Moby1000Update(char *moby) {
-    int *data = ((int *)((Moby *)moby)->pvars);
+void Moby1000Update(Moby *moby) {
+    int *data = ((int *)moby->pvars);
     unsigned char *q;
     unsigned char *b;
     unsigned short *tp;
@@ -1782,8 +1783,8 @@ void Moby1000Update(char *moby) {
     if (gaspar_frame_count > 0) {
         if (airship_parts_alive_count == 0) {
             q = gSkillPoints;
-            if (q[0xE] == 0) {
-                q[0xE] = 1;
+            if (q[14] == 0) {
+                q[14] = 1;
                 allocate_voice_for_bank_entry(1, 0, 0);
                 queue_dialogue_message(TEXT_GOT_SKILL_POINT, -1);
                 airship_parts_alive_count = 0;
@@ -1795,16 +1796,16 @@ void Moby1000Update(char *moby) {
         }
     }
     b = help_records;
-    tp = (unsigned short *)(b + 0x2D8);
+    tp = (unsigned short *)(b + 728);
     if (*tp == 0) {
         if (gHaveHeliPack[9] != 0) {
             (*tp)++;
         }
         n = scale_ticks(gameplay_event_frame_count) / 600;
-        if (*(unsigned short *)(b + 0x2DA) < n) {
-            *(unsigned short *)(b + 0x2DA) = scale_ticks(gameplay_event_frame_count) / 600;
+        if (*(unsigned short *)(b + 730) < n) {
+            *(unsigned short *)(b + 730) = scale_ticks(gameplay_event_frame_count) / 600;
         }
-        *(int *)(b + 0x2DC) = *(int *)(b + 0x2DC) | (1 << g_current_level_index_m) | 0x80000000;
+        *(int *)(b + 732) = *(int *)(b + 0x2DC) | (1 << g_current_level_index_m) | 0x80000000;
         if (is_point_in_cuboid(&g_hero.motion.pos, *data) != 0) {
             help_request(HELP_DEVASTATOR_FOR_PARATROOPERS, 91);
         }
@@ -1846,9 +1847,9 @@ typedef struct ElevatorVars {
     s32 unkC8; /* 0xC8 */
 } ElevatorVars;
 
-// Moves an elevator along its path once its collectable flag is set, easing between nodes. Adapted from Lombyte's project (GPL-3.0) for PAL: src/overlays/l09/gameplay_vendor_003033a0.c, FUN_L09_003033a0.
-void PathPlatformL09_Update(unsigned char *moby) {
-    Moby *m = (Moby *)moby;
+/* Moves an elevator along its path once its collectable flag is set, easing between nodes. Adapted from Lombyte's project (GPL-3.0) for PAL: src/overlays/l09/gameplay_vendor_003033a0.c, FUN_L09_003033a0. */
+void PathPlatformL09_Update(Moby *moby) {
+    Moby *m = moby;
     ElevatorVars *data = (ElevatorVars *)m->pvars;
     char *path;
     float orig[4], delta[4], tmp[4];
@@ -1888,7 +1889,7 @@ void PathPlatformL09_Update(unsigned char *moby) {
             f = 1.0f;
         }
         data->unkA4 = f;
-        pts = path + 0x10;
+        pts = path + 16;
         qcopy(&m->pos, truncate_float_to_s32(f) ? pts + (*(int *)path - 1) * 16 : pts);
         data->timer = 0;
         data->unkA8.i = 0;
@@ -1904,7 +1905,7 @@ void PathPlatformL09_Update(unsigned char *moby) {
                 float far;
                 if ((data->unkB8 != 0 && is_hero_on_moby(moby)) ||
                     (far = fast_vec_dist(&g_hero.motion.pos, path + *(int *)path * 16),
-                     fast_vec_dist(&g_hero.motion.pos, path + 0x10) < far)) {
+                     fast_vec_dist(&g_hero.motion.pos, path + 16) < far)) {
                     if (data->unkC8 == 0 && is_hero_on_moby(moby)) {
                         HeroEnterMoveState(HERO_STATE_STAND_STILL, 1);
                     }
@@ -1918,7 +1919,7 @@ void PathPlatformL09_Update(unsigned char *moby) {
             if (on) {
                 float near;
                 if ((data->unkB8 != 0 && is_hero_on_moby(moby)) ||
-                    (near = fast_vec_dist(&g_hero.motion.pos, path + 0x10),
+                    (near = fast_vec_dist(&g_hero.motion.pos, path + 16),
                      fast_vec_dist(&g_hero.motion.pos, path + *(int *)path * 16) < near)) {
                     if (data->unkC8 == 0 && is_hero_on_moby(moby)) {
                         HeroEnterMoveState(HERO_STATE_STAND_STILL, 1);
@@ -1942,7 +1943,7 @@ void PathPlatformL09_Update(unsigned char *moby) {
                 data->unkA8.i = 0;
                 if (r != -1) {
                     unsigned char *s = (unsigned char *)voice_pool + r * 112;
-                    if (*(unsigned char **)(s + 0x88) == moby && s[0x74] != 0) {
+                    if (*(unsigned char **)(s + 136) == moby && s[116] != 0) {
                         Sound_StopSlot(r);
                     }
                 }
@@ -1977,7 +1978,7 @@ void PathPlatformL09_Update(unsigned char *moby) {
                     r = data->voice;
                     if (r != -1) {
                         unsigned char *s = (unsigned char *)voice_pool + r * 112;
-                        if (*(unsigned char **)(s + 0x88) == moby && s[0x74] != 0) {
+                        if (*(unsigned char **)(s + 136) == moby && s[116] != 0) {
                             Sound_StopSlot(r);
                         }
                     }
@@ -1990,10 +1991,10 @@ void PathPlatformL09_Update(unsigned char *moby) {
                 f20 *= data->unkA4;
                 f20 -= t;
                 if (i == *(int *)path - 1) {
-                    qcopy(&m->pos, path + 0x10 + i * 16);
+                    qcopy(&m->pos, path + 16 + i * 16);
                 } else {
-                    q = path + 0x10 + i * 16;
-                    FastVecSub(tmp, path + 0x20 + i * 16, q);
+                    q = path + 16 + i * 16;
+                    FastVecSub(tmp, path + 32 + i * 16, q);
                     FastVecScale(tmp, tmp, f20);
                     FastVecAdd(&m->pos, tmp, q);
                 }
@@ -2042,7 +2043,7 @@ void func_L09_00304EE0_r(Moby *moby, VendorVars *vars, f32 *health) {
     s32 hit;
 
     if (moby->state != 3) {
-        src = MobyGetHitMessage_r2(moby, 0x330000, 0);
+        src = MobyGetHitMessage_r2(moby, HIT_HURTS_ENEMIES, 0);
         if (src != 0) {
             STUB_printf_r(refueling_station_hit_fmt, moby->oclass, func_00120778(src->damage));
         }
@@ -2096,19 +2097,19 @@ extern int Moby_PlaySound_r_r(int, int, char *) __asm__("func_0022ED80");
 
 /* Pressure plate: waits for its trigger slot, hums while armed, wakes its linked moby when stepped on, then shatters.
    */
-void refueling_station_update(char *m) {
-    struct RefuelingStationVars *d = (struct RefuelingStationVars *)((Moby *)m)->pvars;
+void refueling_station_update(Moby *m) {
+    struct RefuelingStationVars *d = (struct RefuelingStationVars *)m->pvars;
     float v[4];
     unsigned char *q;
     handle_refueling_station_damage(m, ((char *)d), (char *)&d->unk_20);
-    switch (((unsigned char *)m)[0x20]) {
+    switch (((unsigned char *)m)[32]) {
         case 0:
-            if (d->unlock_item != -1 && (q = gSpecialItems + d->unlock_item)[0x39] != 0) {
+            if (d->unlock_item != -1 && (q = gSpecialItems + d->unlock_item)[57] != 0) {
                 DeleteMoby(m);
                 return;
             }
             d->sound_slot = -1;
-            m[0x20] = 1;
+            m->state = 1;
             break;
         case 1:
             if ((gaspar_frame_count & 7) == (((int)m >> 8) & 7)) {
@@ -2116,40 +2117,39 @@ void refueling_station_update(char *m) {
                     d->sound_slot = Moby_PlaySound_r_r(1, 4, m);
                 }
             }
-            if (((unsigned char *)m)[0xBC] == 1) {
+            if (((unsigned char *)m)[188] == 1) {
                 if (d->linked_moby != -1) {
                     unsigned char *o = (unsigned char *)(gaspar_mobys_m + (d->linked_moby << 8));
-                    if (o[0x20] == 1)
-                        o[0xBC] = o[0x20];
+                    if (o[32] == 1)
+                        o[188] = o[32];
                 }
                 d->timer = scale_ticks(10);
                 if (d->sound_slot != -1) {
                     char *e = voice_pool + d->sound_slot * 112;
-                    if (*(char **)(e + 0x88) == m && ((unsigned char *)e)[0x74] != 0) {
+                    if (*(char **)(e + 136) == m && ((unsigned char *)e)[116] != 0) {
                         Sound_StopSlot(d->sound_slot);
                     }
                 }
                 d->sound_slot = -1;
-                ((unsigned char *)m)[0x30] = 255;
-                m[0x20] = 2;
+                ((unsigned char *)m)[48] = 255;
+                m->state = 2;
             }
             break;
         case 2:
             if (FastDecTimer(&d->timer)) {
                 if (d->next_moby != -1) {
                     unsigned char *o = (unsigned char *)(gaspar_mobys_m + (d->next_moby << 8));
-                    if (o != 0 && o[0x20] != 254 && o[0x20] != 253 &&
-                        (*(short *)(o + 0xA6) == 1172 || *(short *)(o + 0xA6) == 1181 ||
-                         *(short *)(o + 0xA6) == 1184)) {
-                        o[0x30] = 255;
-                        o[0xBC] = 1;
+                    if (o != 0 && o[32] != 254 && o[32] != 253 &&
+                        (*(short *)(o + 166) == 1172 || *(short *)(o + 166) == 1181 || *(short *)(o + 166) == 1184)) {
+                        o[48] = 255;
+                        o[188] = 1;
                     }
                 }
-                m[0x20] = 3;
+                m->state = 3;
             }
             break;
         case 3:
-            FastVecSub(v, gaspar_camera_pos, m + 0x10);
+            FastVecSub(v, gaspar_camera_pos, &m->pos);
             spawn_explosion(m, v, 0, 0.0f, 0.0f, 20, 9, 32, 10.0f, 7.0f, 20.0f, 2.0f, 0, 40.0f, 0, 1, -1, 0);
             DeleteMoby(m);
             break;
@@ -2186,7 +2186,7 @@ void handle_linked_moby_damage(Moby *moby, VendorVars2_05378 *vars, f32 *health)
     s32 hit;
 
     if (moby->state != 3) {
-        src = MobyGetHitMessage_r3(moby, 0x330000, 0);
+        src = MobyGetHitMessage_r3(moby, HIT_HURTS_ENEMIES, 0);
         if (src != 0) {
             STUB_printf_r2(linked_moby_hit_fmt, moby->oclass, func_00120778(src->damage));
         }
@@ -2239,28 +2239,27 @@ void handle_linked_moby_damage(Moby *moby, VendorVars2_05378 *vars, f32 *health)
     }
 }
 typedef int u128 __attribute__((mode(TI)));
-// Finds the nearest eligible moby to a position, returning it only when close enough.
+/* Finds the nearest eligible moby to a position, returning it only when close enough. */
 char *find_nearby_chain_attachment(char *self, char *pos, int bone) {
     char *best = 0;
     float bestd = 1000000000.0f;
     char tmp[16];
     char vec[16];
-    char *m;
+    Moby *m;
     char *tp = tmp;
     *(u128 *)tmp = *(u128 *)pos;
-    for (m = gaspar_moby_list; m != 0; m = *(char **)&((struct Moby *)m)->next) {
+    for (m = gaspar_moby_list; m != 0; m = *(char **)&m->next) {
         if (m == self)
             continue;
-        if (m != 0 && ((struct Moby *)m)->state != 254 && ((struct Moby *)m)->state != 253) {
-            if (((struct Moby *)m)->oclass == MOBY_CLASS_AIRSHIP_PART_1181 ||
-                ((struct Moby *)m)->oclass == MOBY_CLASS_REFUELING_STATION ||
-                ((struct Moby *)m)->oclass == MOBY_CLASS_AIRSHIP_PART_1184) {
+        if (m != 0 && m->state != 254 && m->state != 253) {
+            if (m->oclass == MOBY_CLASS_AIRSHIP_PART_1181 || m->oclass == MOBY_CLASS_REFUELING_STATION ||
+                m->oclass == MOBY_CLASS_AIRSHIP_PART_1184) {
                 float d;
                 if (bone != -1) {
                     moby_point_position(m, bone, vec);
                     d = fast_vec_dist(tp, vec);
                 } else {
-                    d = fast_vec_dist(tp, &((struct Moby *)m)->pos);
+                    d = fast_vec_dist(tp, &m->pos);
                 }
                 if (d < bestd) {
                     bestd = d;
@@ -2273,7 +2272,7 @@ char *find_nearby_chain_attachment(char *self, char *pos, int bone) {
         return 0;
     if (bestd < 0.5f)
         return best;
-    if (*(short *)(best + 0xA6) == 1184 && bestd < 10.0f)
+    if (*(short *)(best + 166) == 1184 && bestd < 10.0f)
         return best;
     return 0;
 }
@@ -2616,7 +2615,7 @@ void turret_update(struct Moby *moby) {
                     if (n > 40 || !(n & 4)) {
                         beam->size = 4.0f;
                         beam->alpha = 0.4f;
-                    } else if (n >= 25 && (n & 0xA) == 0xA) {
+                    } else if (n >= 25 && (n & 0xA) == 10) {
                         beam->size = 4.0f;
                         beam->alpha = 0.4f;
                     } else {
@@ -2699,7 +2698,7 @@ void turret_update(struct Moby *moby) {
                         vec_scale_to_length(&shot, &shot, g_frame_time * 0.5f);
                         a_26EBC0(&muzzle, &shot, 0x2F4F7F7F, random_int_between(scale_ticks(4), scale_ticks(7)),
                                  500000.0f);
-                    } else if (moby->anim_flags & 2) {
+                    } else if (moby->anim_flags & MOBY_ANIM_LOOPED) {
                         MobyBlendAnimation(moby, 4, 0, 1);
                     }
                 } else if (moby->seq == 4) {
@@ -2731,16 +2730,16 @@ void turret_update(struct Moby *moby) {
                         vec_scale_to_length(&shot, &shot, g_frame_time * 0.5f);
                         a_26EBC0(&muzzle, &shot, 0x2F4F7F7F, random_int_between(scale_ticks(4), scale_ticks(7)),
                                  500000.0f);
-                    } else if (moby->anim_flags & 2) {
+                    } else if (moby->anim_flags & MOBY_ANIM_LOOPED) {
                         MobyBlendAnimation(moby, 3, 0, 1);
                     }
                 }
-            } else if (moby->next_seq != 5 && (moby->anim_flags & 2)) {
+            } else if (moby->next_seq != 5 && (moby->anim_flags & MOBY_ANIM_LOOPED)) {
                 MobyBlendAnimation(moby, 5, 0, 1);
             }
             if (FastDecTimer(&vars->dismount_delay) != 0) {
                 moby_build_matrix(moby);
-                moby->flags |= 4;
+                moby->flags |= MOBY_NO_BOUNDS;
                 snap_scripted_camera_to_pose();
                 moby_point_position(moby, 0, &tmp);
                 BuildSphericalOffset(&shot, D_L09_00161D30_f, FastAddRots(DEG(90), moby->rot.z), vars->pitch);
@@ -2775,7 +2774,7 @@ extern struct {
 } gaspar_coll_hit;
 extern char damage_causer_contact_log_format[];
 
-// Builds a swept hit test along the moby's heading and logs the hits.
+/* Builds a swept hit test along the moby's heading and logs the hits. */
 void damage_causer_update(Moby *moby) {
     SweepData *data = (SweepData *)moby->pvars;
     float v[4];
@@ -2803,9 +2802,9 @@ void damage_causer_update(Moby *moby) {
     initialize_hit_descriptor_v(buf, moby, data->mask, data->damage);
     for (i = 0; i < data->steps; i++) {
         if (coll_sphere_mobys(data->radius, v10, 1, moby, buf) != 0) {
-            char *x = gaspar_coll_hit.p;
-            int b = ((Moby *)x)->oclass;
-            int a = (short)((Moby *)x)->save_id;
+            Moby *x = gaspar_coll_hit.p;
+            int b = x->oclass;
+            int a = (short)x->save_id;
             int c = (short)moby->save_id;
             hit_log_306DD8(damage_causer_contact_log_format, c, b, a, (double)data->damage);
         }
@@ -2814,23 +2813,23 @@ void damage_causer_update(Moby *moby) {
 }
 
 /* spawn a moby copying position, rotation and data word from owner */
-char *spawn_barrier_replacement(char *owner, int cls) {
-    char *moby = CreateMoby(cls);
+char *spawn_barrier_replacement(Moby *owner, int cls) {
+    Moby *moby = CreateMoby(cls);
     if (moby != 0) {
         unsigned char state;
-        ((struct Moby *)moby)->update_dist = 255;
+        moby->update_dist = 255;
         state = 255;
-        ((Moby *)moby)->draw_dist = state;
-        ((struct Moby *)moby)->visible = 1;
-        ((struct Moby *)moby)->state = 0;
-        qcopy(&((struct Moby *)moby)->pos, owner + 0x10);
-        qcopy(&((struct Moby *)moby)->rot, owner + 0x40);
-        ((struct Moby *)moby)->command = scale_ticks(10);
+        moby->draw_dist = state;
+        moby->visible = 1;
+        moby->state = 0;
+        qcopy(&moby->pos, &owner->pos);
+        qcopy(&moby->rot, &owner->rot);
+        moby->command = scale_ticks(10);
         moby_build_matrix(moby);
         copy_hero_light(moby);
-        ((Moby *)moby)->scale = ((Moby *)owner)->scale;
-        ((Moby *)moby)->flags = ((Moby *)owner)->flags;
-        **(int **)&((struct Moby *)moby)->pvars = *((int *)((Moby *)owner)->pvars);
+        moby->scale = owner->scale;
+        moby->flags = owner->flags;
+        **(int **)&moby->pvars = *((int *)owner->pvars);
     }
     return moby;
 }
@@ -2976,8 +2975,8 @@ typedef struct {
  * The settling branch stores the height through a struct member (Mpos): a member store does not make the compiler
  * reload g_frame_time, a cast store does. The hero block is offsets of hero_globals_base cast to a struct, as retail
  * derives 0xE1D from the register holding 0xE9D. */
-void floating_ship_piece_update(char *moby) {
-    struct FloatingShipPieceVars *data = (struct FloatingShipPieceVars *)((Moby *)moby)->pvars;
+void floating_ship_piece_update(Moby *moby) {
+    struct FloatingShipPieceVars *data = (struct FloatingShipPieceVars *)moby->pvars;
     float v0[4];
     float v1[4];
     float v2[4];
@@ -2990,27 +2989,26 @@ void floating_ship_piece_update(char *moby) {
     float dot1, dot2;
     unsigned char c;
 
-    FastVecScale(v0, moby + 0x10, -1.0f);
-    qcopy(v1, moby + 0x40);
-    f25 = ((Moby *)moby)->pos.z;
+    FastVecScale(v0, &moby->pos, -1.0f);
+    qcopy(v1, &moby->rot);
+    f25 = moby->pos.z;
     f24 = data->base_z - 0.300000012f;
-    s = ((unsigned char *)moby)[0x20];
+    s = ((unsigned char *)moby)[32];
     switch (s) {
         case 0:
             data->settled = 1;
-            qcopy(&data->rot, moby + 0x40);
+            qcopy(&data->rot, &moby->rot);
             qzero(&data->rot_vel);
-            f1 = ((Moby *)moby)->pos.z;
+            f1 = moby->pos.z;
             data->base_z = f1;
             if (data->link_moby != -1) {
-                ((Moby *)moby)->pos.z = f1 - 5.0f;
-                ((Moby *)moby)->rot.x = random_float_between(-DEG(90), DEG(90));
-                ((Moby *)moby)->rot.y = random_float_between(-DEG(90), DEG(90));
-                moby[0x20] = 1;
+                moby->pos.z = f1 - 5.0f;
+                moby->rot.x = random_float_between(-DEG(90), DEG(90));
+                moby->rot.y = random_float_between(-DEG(90), DEG(90));
+                moby->state = 1;
             } else {
-                STUB_printf_r3(floating_ship_piece_no_link_fmt, *(short *)&((Moby *)moby)->save_id,
-                               ((Moby *)moby)->oclass);
-                moby[0x20] = 2;
+                STUB_printf_r3(floating_ship_piece_no_link_fmt, (short)moby->save_id, moby->oclass);
+                moby->state = 2;
             }
             break;
         case 1:
@@ -3018,7 +3016,7 @@ void floating_ship_piece_update(char *moby) {
             if (p == 0) {
                 goto set2;
             }
-            c = ((unsigned char *)p)[0x20];
+            c = ((unsigned char *)p)[32];
             if (c == 254) {
                 goto set2;
             }
@@ -3026,7 +3024,7 @@ void floating_ship_piece_update(char *moby) {
                 break;
             }
         set2:
-            moby[0x20] = 2;
+            moby->state = 2;
             break;
         case 2:
             if (((Hero *)VIA_BASE(g_hero))->air_frames.s == 0 &&
@@ -3043,27 +3041,27 @@ void floating_ship_piece_update(char *moby) {
                 float e44;
                 float a2;
                 fast_dec_timer_r4(&data->timer);
-                FastVecSub(v2, VIA_BASE(hero_pos), moby + 0x10);
+                FastVecSub(v2, VIA_BASE(hero_pos), &moby->pos);
                 k = DEG(1);
-                dot1 = FastVecDot(v2, moby + 0xC0);
-                dot2 = FastVecDot(v2, moby + 0xD0);
+                dot1 = FastVecDot(v2, &moby->rot_row0);
+                dot2 = FastVecDot(v2, &moby->rot_row1);
                 e44 = D_L09_00161E44_30A560;
                 a2 = e44 * dot1;
                 *(u128_30A560 *)v3 = *(u128_30A560 *)&data->rot.x;
-                *(u128_30A560 *)v4 = *(u128_30A560 *)(moby + 0x10);
+                *(u128_30A560 *)v4 = *(u128_30A560 *)(&moby->pos);
                 spring_angle(&data->rot, -e44 * dot2, &data->rot_vel, 0, D_L09_00161E54_30A560 * k * g_frame_time_sq_r,
                              D_L09_00161E58_30A560 * g_frame_scale_sq, D_L09_00161E5C_30A560 * k * g_frame_time_r2);
                 spring_angle(&data->rot.y, a2, &data->rot_vel.y, 0, D_L09_00161E54_30A560 * k * g_frame_time_sq_r,
                              D_L09_00161E58_30A560 * g_frame_scale_sq, D_L09_00161E5C_30A560 * k * g_frame_time_r2);
-                f2 = ((Moby *)moby)->pos.z - D_L09_00161E48_30A560 * g_frame_time_r2;
-                ((Moby *)moby)->pos.z = f2;
+                f2 = moby->pos.z - D_L09_00161E48_30A560 * g_frame_time_r2;
+                moby->pos.z = f2;
                 if (f24 < f25 && f2 <= f24) {
                     Moby_PlaySound_r4(1, 0, moby);
                 }
-                reorient_position_about_pivot(VIA_BASE(hero_pos), v5, moby + 0x10, v3, &data->rot);
-                FastVecSub(VIA_BASE(hero_pos) + 0x70, v5, VIA_BASE(hero_pos));
+                reorient_position_about_pivot(VIA_BASE(hero_pos), v5, &moby->pos, v3, &data->rot);
+                FastVecSub(VIA_BASE(hero_pos) + 112, v5, VIA_BASE(hero_pos));
                 ((Hero *)VIA_BASE(g_hero))->motion.platform_delta.f[2] =
-                    ((Hero *)VIA_BASE(g_hero))->motion.platform_delta.f[2] + (((Moby *)moby)->pos.z - v4[2]);
+                    ((Hero *)VIA_BASE(g_hero))->motion.platform_delta.f[2] + (moby->pos.z - v4[2]);
             } else {
                 float r;
                 ((Mpos *)moby)->z = ((Mpos *)moby)->z +
@@ -3096,13 +3094,13 @@ void floating_ship_piece_update(char *moby) {
                 }
             }
             update_moby_vertical_oscillation_r2(0.140000001f, g_frame_time_r2 * DEG(30), moby,
-                                                (float *)(((char *)data) + 0x98), (float *)(((char *)data) + 0x9C));
-            update_moby_rotation_oscillation_r2(moby, ((char *)data) + 0x90, ((char *)data) + 0x94, DEG(5),
+                                                (float *)(((char *)data) + 152), (float *)(((char *)data) + 156));
+            update_moby_rotation_oscillation_r2(moby, ((char *)data) + 144, ((char *)data) + 148, DEG(5),
                                                 g_frame_time_r2 * DEG(25), g_frame_time_r2 * DEG(31));
-            ((Moby *)moby)->rot.x = FastAddRots(data->rot.x, ((Moby *)moby)->rot.x);
-            ((Moby *)moby)->rot.y = FastAddRots(data->rot.y, ((Moby *)moby)->rot.y);
-            FastVecAdd(v0, v0, moby + 0x10);
-            get_moby_ride_from_poses_r2(((char *)data) + 0x20, v0, v1, moby + 0x40);
+            moby->rot.x = FastAddRots(data->rot.x, moby->rot.x);
+            moby->rot.y = FastAddRots(data->rot.y, moby->rot.y);
+            FastVecAdd(v0, v0, &moby->pos);
+            get_moby_ride_from_poses_r2(((char *)data) + 32, v0, v1, &moby->rot);
             break;
     }
 }
@@ -3161,12 +3159,12 @@ void shuttle_1766_update(struct Moby *moby) {
         case 0:
             moby->update_dist = 255;
             vars->yaw_offset = DEG(180);
-            *(s32 *)((u8 *)vars + 0xC4) = -1;
-            *(s32 *)((u8 *)vars + 0xC8) = 0;
+            *(s32 *)((u8 *)vars + 196) = -1;
+            *(s32 *)((u8 *)vars + 200) = 0;
             vars->lag = 0.0f;
-            if (*(s32 *)((u8 *)vars + 0xA0) != 0) {
+            if (*(s32 *)((u8 *)vars + 160) != 0) {
                 PathNodes_00309c08 *path;
-                attach_manipulator(moby, 0, (u8 *)vars + 0x60);
+                attach_manipulator(moby, 0, (u8 *)vars + 96);
                 path = (PathNodes_00309c08 *)l09_paths[vars->path];
                 moby->state = 1;
                 if ((saved_mission_state)[moby->mission + (g_current_level_index << 4)] == 255) {
@@ -3185,44 +3183,44 @@ void shuttle_1766_update(struct Moby *moby) {
             break;
         case 2:
             vars->lag += (1.0f - vars->lag) * 0.01f;
-            FUN_L00_00262b00(vars->lag * 0.14f, frame_time * DEG(30), (char *)moby, (f32 *)((u8 *)vars + 0xD8),
-                             (f32 *)((u8 *)vars + 0xDC));
-            FUN_L00_00262b80(moby, (char *)vars + 0xD0, (char *)vars + 0xD4, vars->lag * DEG(5), frame_time * DEG(18),
+            FUN_L00_00262b00(vars->lag * 0.14f, frame_time * DEG(30), (char *)moby, (f32 *)((u8 *)vars + 216),
+                             (f32 *)((u8 *)vars + 220));
+            FUN_L00_00262b80(moby, (char *)vars + 208, (char *)vars + 212, vars->lag * DEG(5), frame_time * DEG(18),
                              frame_time * DEG(28));
             if (hero.ground_moby != moby)
                 moby->state = 1;
             break;
         case 1:
             vars->lag += (1.0f - vars->lag) * 0.01f;
-            FUN_L00_00262b00(vars->lag * 0.14f, frame_time * DEG(30), (char *)moby, (f32 *)((u8 *)vars + 0xD8),
-                             (f32 *)((u8 *)vars + 0xDC));
-            FUN_L00_00262b80(moby, (char *)vars + 0xD0, (char *)vars + 0xD4, vars->lag * DEG(5), frame_time * DEG(18),
+            FUN_L00_00262b00(vars->lag * 0.14f, frame_time * DEG(30), (char *)moby, (f32 *)((u8 *)vars + 216),
+                             (f32 *)((u8 *)vars + 220));
+            FUN_L00_00262b80(moby, (char *)vars + 208, (char *)vars + 212, vars->lag * DEG(5), frame_time * DEG(18),
                              frame_time * DEG(28));
-            if (*(s32 *)((u8 *)vars + 0xC8) != 0) {
-                if ((vars->dir > 0 && *(s32 *)((u8 *)vars + 0xB4) != -1 &&
-                     is_point_in_cuboid(&g_hero.motion.pos, *(s32 *)((u8 *)vars + 0xB4))) ||
-                    (vars->dir < 0 && *(s32 *)((u8 *)vars + 0xB0) != -1 &&
-                     is_point_in_cuboid(&g_hero.motion.pos, *(s32 *)((u8 *)vars + 0xB0)))) {
+            if (*(s32 *)((u8 *)vars + 200) != 0) {
+                if ((vars->dir > 0 && *(s32 *)((u8 *)vars + 180) != -1 &&
+                     is_point_in_cuboid(&g_hero.motion.pos, *(s32 *)((u8 *)vars + 180))) ||
+                    (vars->dir < 0 && *(s32 *)((u8 *)vars + 176) != -1 &&
+                     is_point_in_cuboid(&g_hero.motion.pos, *(s32 *)((u8 *)vars + 176)))) {
                     moby->state = 3;
                 }
             }
             if (hero.ground_moby == moby && hero.air_frames.s == 0) {
-                *(s32 *)((u8 *)vars + 0xC8) = 1;
+                *(s32 *)((u8 *)vars + 200) = 1;
                 moby->state = 3;
             }
             break;
         case 3:
             if ((gaspar_frame_count & 7) == (((s32)moby >> 8) & 7)) {
-                if (*(s32 *)((u8 *)vars + 0xC4) == -1 ||
-                    (!check_voice_target_00309c08(moby, *(s32 *)((u8 *)vars + 0xC4)) &&
-                     *(s32 *)((u8 *)vars + 0xC4) == -1)) {
-                    *(s32 *)((u8 *)vars + 0xC4) = allocate_voice_for_target_entry(0, 4, moby);
+                if (*(s32 *)((u8 *)vars + 196) == -1 ||
+                    (!check_voice_target_00309c08(moby, *(s32 *)((u8 *)vars + 196)) &&
+                     *(s32 *)((u8 *)vars + 196) == -1)) {
+                    *(s32 *)((u8 *)vars + 196) = allocate_voice_for_target_entry(0, 4, moby);
                 }
             }
             if (vars->yaw_offset == 0.0f) {
                 if (vars->dir < 0) {
-                    if (*(s32 *)((u8 *)vars + 0xB4) == -1 ||
-                        !is_point_in_cuboid(&g_hero.motion.pos, *(s32 *)((u8 *)vars + 0xB4)))
+                    if (*(s32 *)((u8 *)vars + 180) == -1 ||
+                        !is_point_in_cuboid(&g_hero.motion.pos, *(s32 *)((u8 *)vars + 180)))
                         goto test_forward;
                     if (!(vector_distance(&moby->pos, &path->node[path->count - 1]) > 8.0f) ||
                         !(vector_distance(&moby->pos, &path->node[0]) > 8.0f))
@@ -3231,8 +3229,8 @@ void shuttle_1766_update(struct Moby *moby) {
                     vars->yaw_offset = DEG(180);
                 } else {
                 test_forward:
-                    if (vars->dir > 0 && *(s32 *)((u8 *)vars + 0xB0) != -1 &&
-                        is_point_in_cuboid(&g_hero.motion.pos, *(s32 *)((u8 *)vars + 0xB0)) &&
+                    if (vars->dir > 0 && *(s32 *)((u8 *)vars + 176) != -1 &&
+                        is_point_in_cuboid(&g_hero.motion.pos, *(s32 *)((u8 *)vars + 176)) &&
                         vector_distance(&moby->pos, &path->node[path->count - 1]) > 8.0f &&
                         vector_distance(&moby->pos, &path->node[0]) > 8.0f) {
                         vars->dir = -1;
@@ -3242,15 +3240,15 @@ void shuttle_1766_update(struct Moby *moby) {
             }
         advance_path:
             if (FUN_L09_0030a298(moby)) {
-                voice = *(s32 *)((u8 *)vars + 0xC4);
+                voice = *(s32 *)((u8 *)vars + 196);
                 if (voice != -1) {
                     u8 *entry = voice_pool + voice * 112;
-                    if (*(struct Moby **)(entry + 0x88) == moby && entry[0x74] != 0)
+                    if (*(struct Moby **)(entry + 136) == moby && entry[116] != 0)
                         release_voice_slot_fn(voice);
                 }
-                *(s32 *)((u8 *)vars + 0xC4) = -1;
+                *(s32 *)((u8 *)vars + 196) = -1;
                 vars->lag = 0.0f;
-                *(s32 *)((u8 *)vars + 0xDC) = 0;
+                *(s32 *)((u8 *)vars + 220) = 0;
                 moby->state = 2;
                 vars->yaw_offset = DEG(180);
                 dir = vars->dir;
@@ -3263,5 +3261,5 @@ void shuttle_1766_update(struct Moby *moby) {
             break;
     }
     add_vector_xyz(&original, &original, &moby->pos);
-    FUN_L00_00260738((u8 *)vars + 0x20, &original, &rotation, &moby->rot);
+    FUN_L00_00260738((u8 *)vars + 32, &original, &rotation, &moby->rot);
 }

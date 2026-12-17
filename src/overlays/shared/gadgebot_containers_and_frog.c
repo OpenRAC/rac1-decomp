@@ -38,6 +38,7 @@
 #include "overlays/l06_blarg/hero_idle_and_items.h"
 #include "overlays/shared/moby_drops_and_death.h"
 #include "enums/cheat.h"
+#include "structs/moby_anim.h"
 extern char level_moby_killed[];
 extern unsigned char saved_mission_state[];
 extern Hero g_hero;
@@ -141,7 +142,7 @@ void destroy_gadgebot_spawn_container(void *moby_ptr, void *target_ptr) {
     if (target != 0) {
         qcopy(displacement, &target->pos);
     } else {
-        FastVecSub(displacement, &moby->pos, g_hero_moby + 0x10);
+        FastVecSub(displacement, &moby->pos, g_hero_moby + 16);
     }
     for (j = 9; j >= 0; j--) {
         qcopy(pos, &moby->pos);
@@ -167,12 +168,12 @@ void destroy_gadgebot_spawn_container(void *moby_ptr, void *target_ptr) {
         vel[2] = random_float_between(2.0f, 7.0f) * g_frame_time;
         fragment = spawn_spinning_moby_fragment((char *)moby, pos, vel);
         if (fragment != 0) {
-            *(float *)(fragment + 0x2c) *= 0.3f;
+            *(float *)(fragment + 44) *= 0.3f;
         }
     }
     moby->collision = 0;
     moby->state = 2;
-    moby->flags |= 1;
+    moby->flags |= MOBY_HIDDEN;
     moby->command = (unsigned char)scale_ticks(15);
 }
 extern char *CreateMoby_m(int) __asm__("func_0020D348");
@@ -188,7 +189,7 @@ char *spawn_gadgebot_spawn_container(char *owner) {
         *(int *)&moby->rot.y = 0;
         moby->rot.z = ((Moby *)owner)->rot.z;
         *(long *)&moby->spawn_frame = *(long *)&((Moby *)owner)->spawn_frame;
-        moby->flags |= 0x1000;
+        moby->flags |= MOBY_IS_TARGET;
         qcopy(&moby->pos, &((Moby *)owner)->pos);
         moby_build_matrix(moby);
     }
@@ -292,7 +293,7 @@ void draw_gadgebot_spawn_container(char *moby) {
     pos[3] = 1.0f;
     near = 0;
     g = (float *)l06_camera;
-    if (absolute_float(g[0x140 / 4] - pos[0]) < 16.0f && absolute_float(g[0x144 / 4] - ((Moby *)moby)->pos.y) < 16.0f) {
+    if (absolute_float(g[80] - pos[0]) < 16.0f && absolute_float(g[81] - ((Moby *)moby)->pos.y) < 16.0f) {
         near = 1;
     }
     if (near) {
@@ -357,7 +358,7 @@ void draw_gadgebot_spawn_container(char *moby) {
     } while (i < 42);
 }
 /* Spawns a moby of type 0x12F at the owner's position and links it to the owner. */
-char *spawn_gadgebot_pad(char *owner) {
+char *spawn_gadgebot_pad(Moby *owner) {
     Moby *moby = (Moby *)CreateMoby_m(303);
     if (moby != 0) {
         moby->draw_dist = 96;
@@ -365,10 +366,10 @@ char *spawn_gadgebot_pad(char *owner) {
         moby->update_dist = 0;
         *(int *)&moby->rot.x = 0;
         *(int *)&moby->rot.y = 0;
-        moby->rot.z = ((Moby *)owner)->rot.z;
-        *(long *)&moby->spawn_frame = *(long *)&((Moby *)owner)->spawn_frame;
+        moby->rot.z = owner->rot.z;
+        *(long *)&moby->spawn_frame = *(long *)&owner->spawn_frame;
         *(char **)&moby->parent = owner;
-        qcopy(&moby->pos, &((Moby *)owner)->pos);
+        qcopy(&moby->pos, &owner->pos);
         moby_build_matrix(moby);
     }
     return (char *)moby;
@@ -376,10 +377,10 @@ char *spawn_gadgebot_pad(char *owner) {
 
 extern short blarg_frame_count_s __asm__("D_L06_0015F6B0");
 
-// Pulses the colour of a moby's glow from a global tick counter.
+/* Pulses the colour of a moby's glow from a global tick counter. */
 void gadgebot_spawn_pad_update(Moby *moby) {
     char *p = *(char **)&moby->parent;
-    if (p != 0 && (unsigned char)p[0x20] < 2) {
+    if (p != 0 && (unsigned char)p[32] < 2) {
         int t = *(int *)&blarg_frame_count_s;
         float f = (float)(t % 150) / 150.0f * 2.0f * DEG(180);
         if (f > DEG(180))
@@ -393,8 +394,8 @@ void gadgebot_spawn_pad_update(Moby *moby) {
 
 /* Sets the moby to state 2 and calls initialize_moby_particle_effect. */
 void initialize_moby_particle_effect_state(char *moby) {
-    moby[0x20] = 2;
-    *(unsigned short *)(moby + 0x34) &= 0xFFBE;
+    moby[32] = 2;
+    *(unsigned short *)(moby + 0x34) &= 65470;
     initialize_moby_particle_effect(moby);
 }
 typedef int u128_9AA8 __attribute__((mode(TI)));
@@ -424,181 +425,176 @@ extern void collect_mobies_in_sphere_at_moby_point_v(void *, int, int, float, fl
 extern int CarriedMobyUpdate(void *, void *);
 
 /* Frog update: hops along a path, wanders near home, and chases or flees its target. */
-void frog_update(unsigned char *m) {
+void frog_update(Moby *m) {
     float A[4] __attribute__((aligned(16)));
     float B[4] __attribute__((aligned(16)));
     float C[4] __attribute__((aligned(16)));
     float D[4] __attribute__((aligned(16)));
-    char *d;
+    struct FrogVars *d;
     Moby *t;
     int s;
 
-    d = ((char *)((Moby *)m)->pvars);
+    d = ((char *)m->pvars);
     if (l06_frog_updates_disabled != 0) {
         return;
     }
     s = level_game_mode_q;
-    if (s == 2 && ((((Moby *)m)->flags ^ 1) & 1)) {
-        ((struct FrogVars *)d)->unk_1EA = 1;
-        ((Moby *)m)->flags |= 0x41;
-    } else if (s == 0 && ((struct FrogVars *)d)->unk_1EA != 0) {
-        ((struct FrogVars *)d)->unk_1EA = 0;
-        ((Moby *)m)->flags &= 0xFFBE;
+    if (s == 2 && ((m->flags ^ 1) & 1)) {
+        d->unk_1EA = 1;
+        m->flags |= MOBY_HIDDEN | MOBY_NO_ANIM;
+    } else if (s == 0 && d->unk_1EA != 0) {
+        d->unk_1EA = 0;
+        m->flags &= ~(MOBY_HIDDEN | MOBY_NO_ANIM);
     }
-    if (((Moby *)m)->state != 16) {
+    if (m->state != 16) {
         if (*(int *)&blarg_shuttle_at_second_stop != 0) {
-            if (((struct FrogVars *)d)->unk_242 == 0)
+            if (d->unk_242 == 0)
                 return;
         } else {
-            if (((struct FrogVars *)d)->unk_242 != 0)
+            if (d->unk_242 != 0)
                 return;
         }
     }
-    Manipulator_ApplyScale(2.1f, (int)m, 1, &((struct FrogVars *)d)->scale_manip[0]);
+    Manipulator_ApplyScale(2.1f, (int)m, 1, &d->scale_manip[0]);
     update_frog_health_respawn_and_target_x(m);
-    if (((Moby *)m)->visible != 0 && fast_vec_dist(&((Moby *)m)->pos, blarg_camera_pos) < 14.0f) {
+    if (m->visible != 0 && fast_vec_dist(&m->pos, blarg_camera_pos) < 14.0f) {
         set_ground_height_band(m);
-        ((Moby *)m)->shadow_range = 11;
+        m->shadow_range = 11;
     }
-    t = (Moby *)(*(unsigned char **)&((struct FrogVars *)d)->target);
-    switch (((Moby *)m)->state) {
+    t = (Moby *)(*(unsigned char **)&d->target);
+    switch (m->state) {
         case 0: {
             float f;
             int c = l06_frog_frame_slot_assignment_count;
-            int n = ((struct FrogVars *)d)->lives;
-            ((struct FrogVars *)d)->frame_slot = c % 8;
+            int n = d->lives;
+            d->frame_slot = c % 8;
             l06_frog_frame_slot_assignment_count = c + 1;
             if (n != 0) {
-                ((Moby *)m)->unkB4 = ((Moby *)m)->unkB4 / n;
+                m->unkB4 = m->unkB4 / n;
             }
-            ((Moby *)m)->flags |= 0x100;
-            ((struct FrogVars *)d)->unk_58 = truncate_float_to_s32(8.0f);
-            ((struct FrogVars *)d)->unk_5A = truncate_float_to_s32(3.2f);
-            qcopy(&((struct FrogVars *)d)->spawn_pos, &((Moby *)m)->pos);
-            qcopy(&((struct FrogVars *)d)->unk_230, &((Moby *)m)->pos);
-            qcopy(&((struct FrogVars *)d)->unk_220, &((Moby *)m)->rot);
-            ((struct FrogVars *)d)->path_point = 0;
+            m->flags |= MOBY_OWN_MATRIX;
+            d->unk_58 = truncate_float_to_s32(8.0f);
+            d->unk_5A = truncate_float_to_s32(3.2f);
+            qcopy(&d->spawn_pos, &m->pos);
+            qcopy(&d->unk_230, &m->pos);
+            qcopy(&d->unk_220, &m->rot);
+            d->path_point = 0;
             f = random_float_between(0.5f, 3.0f);
-            ((struct FrogVars *)d)->gravity = g_frame_time_sq * 20.0f;
-            ((struct FrogVars *)d)->unk_148 = 0;
-            ((struct FrogVars *)d)->unk_134 = 0;
-            ((struct FrogVars *)d)->unk_140 = 0x200;
-            ((struct FrogVars *)d)->unk_244 = f;
-            ((struct FrogVars *)d)->glow_phase = random_angle_radians();
-            ((struct FrogVars *)d)->unk_D0 = &blarg_frog_pvars_d0_table;
-            ((struct FrogVars *)d)->unk_29 = 1;
-            if (((struct FrogVars *)d)->unk_200 != 0) {
-                char *o;
-                ((Moby *)m)->state = 1;
+            d->gravity = g_frame_time_sq * 20.0f;
+            d->unk_148 = 0;
+            d->unk_134 = 0;
+            d->unk_140 = 512;
+            d->unk_244 = f;
+            d->glow_phase = random_angle_radians();
+            d->unk_D0 = &blarg_frog_pvars_d0_table;
+            d->unk_29 = 1;
+            if (d->unk_200 != 0) {
+                Moby *o;
+                m->state = 1;
                 o = CreateMoby_m(500);
-                *(char **)&((struct FrogVars *)d)->carried = o;
+                *(char **)&d->carried = o;
                 if (o == 0) {
                     DeleteMoby(m);
                     return;
                 }
-                *(long *)&((Moby *)o)->spawn_frame = *(long *)&((Moby *)m)->spawn_frame;
-                *(unsigned short *)(*(char **)&((struct FrogVars *)d)->carried + 0x34) |= 0x4002;
+                *(long *)&o->spawn_frame = *(long *)&m->spawn_frame;
+                *(unsigned short *)(*(char **)&d->carried + 0x34) |= 0x4002;
                 {
-                    Moby *q = (Moby *)(*(char **)&((struct FrogVars *)d)->carried);
-                    qcopy(&q->pos, &((Moby *)m)->pos);
-                    qcopy(&q->rot, &((Moby *)m)->rot);
+                    Moby *q = (Moby *)(*(char **)&d->carried);
+                    qcopy(&q->pos, &m->pos);
+                    qcopy(&q->rot, &m->rot);
                     q->draw_dist = 64;
                 }
-                (*(char **)&((struct FrogVars *)d)->carried)[0x31] = 1;
-                moby_build_matrix(*(char **)&((struct FrogVars *)d)->carried);
-                ((Moby *)m)->flags |= 0x41;
-            } else if (((struct FrogVars *)d)->unk_202 != 0) {
-                ((Moby *)m)->state = 15;
-                *(int *)&((Moby *)m)->collision = 0;
-                ((Moby *)m)->flags = (((Moby *)m)->flags | 0x41) & 0xEFFF;
-            } else if (((struct FrogVars *)d)->unk_1F8 >= 0) {
-                ((Moby *)m)->state = 3;
-                if (((Moby *)m)->next_seq != 0)
+                (*(char **)&d->carried)[49] = 1;
+                moby_build_matrix(*(char **)&d->carried);
+                m->flags |= MOBY_HIDDEN | MOBY_NO_ANIM;
+            } else if (d->unk_202 != 0) {
+                m->state = 15;
+                m->collision = 0;
+                m->flags = (m->flags | (MOBY_HIDDEN | MOBY_NO_ANIM)) & 0xEFFF;
+            } else if (d->unk_1F8 >= 0) {
+                m->state = 3;
+                if (m->next_seq != 0)
                     MobyBlendAnimation(m, 0, 0, 0);
             } else {
-                ((Moby *)m)->state = 8;
-                if (((Moby *)m)->next_seq != 4)
-                    MobyBlendAnimation(m, 4,
-                                       random_integer_below(*(
-                                           unsigned char *)(*(char **)(*(char **)&((Moby *)m)->pclass + 0x58) + 0x10)),
-                                       0);
+                m->state = 8;
+                if (m->next_seq != 4)
+                    MobyBlendAnimation(
+                        m, 4, random_integer_below(*(unsigned char *)(*(char **)(*(char **)&m->pclass + 88) + 16)), 0);
             }
             break;
         }
         case 1:
-            if (vec_distance_xy(&((Moby *)m)->pos, &t->pos) < 4.0f) {
-                ((Moby *)m)->flags &= 0xFFBE;
+            if (vec_distance_xy(&m->pos, &t->pos) < 4.0f) {
+                m->flags &= ~(MOBY_HIDDEN | MOBY_NO_ANIM);
                 destroy_frog_child_moby_x(m);
-                ((Moby *)m)->state = 8;
-                if (((Moby *)m)->next_seq != 4)
+                m->state = 8;
+                if (m->next_seq != 4)
                     MobyBlendAnimation(m, 4, 0, scale_ticks(5));
             }
             break;
         case 3:
-            FastVecSub(A, &t->pos, &((Moby *)m)->pos);
+            FastVecSub(A, &t->pos, &m->pos);
             probe_frog_local_z_collision((char *)m);
             blend_frog_rotation_to_facing_frame((char *)m, (float *)blarg_coll_hit_normal, A);
-            if (vec_distance_xy(&g_hero.motion.pos, &((Moby *)m)->pos) < ((struct FrogVars *)d)->wake_dist) {
-                ((Moby *)m)->state = 4;
-                if (((Moby *)m)->next_seq != 4)
+            if (vec_distance_xy(&g_hero.motion.pos, &m->pos) < d->wake_dist) {
+                m->state = 4;
+                if (m->next_seq != 4)
                     MobyBlendAnimation(m, 4, 0, scale_ticks(5));
             }
             break;
         case 4: {
             int *p;
             int n;
-            qcopy(B, (char *)blarg_paths[((struct FrogVars *)d)->unk_1F8] + ((struct FrogVars *)d)->path_point * 16 +
-                         0x10);
-            FastVecSub(A, B, &((Moby *)m)->pos);
+            qcopy(B, (char *)blarg_paths[d->unk_1F8] + d->path_point * 16 + 16);
+            FastVecSub(A, B, &m->pos);
             probe_frog_local_z_collision((char *)m);
             blend_frog_rotation_to_facing_frame((char *)m, (float *)blarg_coll_hit_normal, A);
-            vec_scale_to_length(C, &((Moby *)m)->rot_row0, ((struct FrogVars *)d)->speed * g_frame_time);
+            vec_scale_to_length(C, &m->rot_row0, d->speed * g_frame_time);
             move_frog_with_collision_resolution(m, C, 0, 0.3f, 0.3f);
-            transform_vector_by_basis(A, A, &((Moby *)m)->rot_row0);
+            transform_vector_by_basis(A, A, &m->rot_row0);
             if (vector_length_xy(A) < 0.5f) {
                 float k;
                 float dist;
-                p = blarg_paths[((struct FrogVars *)d)->unk_1F8];
+                p = blarg_paths[d->unk_1F8];
                 n = *p;
-                if (((struct FrogVars *)d)->path_point < n - 2) {
-                    ((struct FrogVars *)d)->path_point = ((struct FrogVars *)d)->path_point + 1;
+                if (d->path_point < n - 2) {
+                    d->path_point = d->path_point + 1;
                     return;
                 }
-                qcopy(&((struct FrogVars *)d)->spawn_pos, (char *)p + n * 16);
-                qcopy(&((struct FrogVars *)d)->unk_230, &((struct FrogVars *)d)->spawn_pos);
-                dist = vec_distance_xy(&((Moby *)m)->pos, &((struct FrogVars *)d)->spawn_pos);
+                qcopy(&d->spawn_pos, (char *)p + n * 16);
+                qcopy(&d->unk_230, &d->spawn_pos);
+                dist = vec_distance_xy(&m->pos, &d->spawn_pos);
                 k = dist / (float)scale_ticks(30);
-                ((struct FrogVars *)d)->jump_dist = k;
-                ((struct FrogVars *)d)->jump_speed = get_jump_rise_speed(
-                    &((Moby *)m)->pos, &((struct FrogVars *)d)->spawn_pos, 0, k, -((struct FrogVars *)d)->gravity);
-                ((struct FrogVars *)d)->unk_15D = 3;
-                ((struct FrogVars *)d)->unk_144 = 5;
-                InitKnockback_x(m, ((struct FrogVars *)d)->fall_state, 2, 1, 0,
-                                fast_atan2(((struct FrogVars *)d)->spawn_pos.x - ((Moby *)m)->pos.x,
-                                           ((struct FrogVars *)d)->spawn_pos.y - ((Moby *)m)->pos.y));
-                ((Moby *)m)->state = 5;
+                d->jump_dist = k;
+                d->jump_speed = get_jump_rise_speed(&m->pos, &d->spawn_pos, 0, k, -d->gravity);
+                d->unk_15D = 3;
+                d->unk_144 = 5;
+                InitKnockback_x(m, d->fall_state, 2, 1, 0,
+                                fast_atan2(d->spawn_pos.x - m->pos.x, d->spawn_pos.y - m->pos.y));
+                m->state = 5;
             }
             break;
         }
         case 5:
             set_vector_unit_z(A);
-            blend_frog_rotation_to_facing_frame((char *)m, A, (float *)((struct FrogVars *)d)->fall_state);
-            if (step_moby_motion(m, ((struct FrogVars *)d)->fall_state) & 1) {
-                ((Moby *)m)->state = 7;
-                if (((Moby *)m)->next_seq != 3)
+            blend_frog_rotation_to_facing_frame((char *)m, A, (float *)d->fall_state);
+            if (step_moby_motion(m, d->fall_state) & 1) {
+                m->state = 7;
+                if (m->next_seq != 3)
                     MobyBlendAnimation(m, 3, 0, 1);
-                ((Moby *)m)->anim_time = 1.0f;
-                ((Moby *)m)->pos.z = probe_ground_height(&((Moby *)m)->pos, 0, 0.5f);
+                m->anim_time = 1.0f;
+                m->pos.z = probe_ground_height(&m->pos, 0, 0.5f);
             }
             break;
         case 6: {
-            int r = step_moby_motion(m, ((struct FrogVars *)d)->fall_state);
+            int r = step_moby_motion(m, d->fall_state);
             if (r & 1) {
-                ((Moby *)m)->state = 7;
-                if (((Moby *)m)->next_seq != 3)
+                m->state = 7;
+                if (m->next_seq != 3)
                     MobyBlendAnimation(m, 3, 0, 1);
-                ((Moby *)m)->anim_time = 1.0f;
-                ((Moby *)m)->pos.z = probe_ground_height(&((Moby *)m)->pos, 0, 0.5f);
+                m->anim_time = 1.0f;
+                m->pos.z = probe_ground_height(&m->pos, 0, 0.5f);
             } else if (r & 0x120) {
                 SetDeathBits(m, 0, -1);
                 DeleteMoby(m);
@@ -607,147 +603,136 @@ void frog_update(unsigned char *m) {
             break;
         }
         case 7:
-            if (((Moby *)m)->anim_flags & 2) {
-                ((Moby *)m)->state = 8;
-                if (((Moby *)m)->next_seq != 4)
+            if (m->anim_flags & MOBY_ANIM_LOOPED) {
+                m->state = 8;
+                if (m->next_seq != 4)
                     MobyBlendAnimation(m, 4, 0, scale_ticks(5));
             }
             break;
         case 8:
-            if (((Moby *)m)->visible != 0) {
-                if (fast_vec_dist(&((Moby *)m)->pos, &((struct FrogVars *)d)->unk_230) < 0.05f ||
-                    fast_dec_timer(&((struct FrogVars *)d)->unk_1FC) != 0) {
+            if (m->visible != 0) {
+                if (fast_vec_dist(&m->pos, &d->unk_230) < 0.05f || fast_dec_timer(&d->unk_1FC) != 0) {
                     float a = random_angle_radians();
                     float r = random_float_between(0.5f, 2.0f);
                     A[0] = FastCos(a) * r;
                     A[1] = FastSin(a) * r;
                     A[2] = 0.0f;
-                    FastVecAdd(&((struct FrogVars *)d)->unk_230, &((struct FrogVars *)d)->spawn_pos, A);
-                    ((struct FrogVars *)d)->unk_1FC =
-                        scale_ticks(truncate_float_to_s32(random_float_between(45.0f, 75.0f)));
+                    FastVecAdd(&d->unk_230, &d->spawn_pos, A);
+                    d->unk_1FC = scale_ticks(truncate_float_to_s32(random_float_between(45.0f, 75.0f)));
                 }
-                FastVecSub(C, &((struct FrogVars *)d)->unk_230, &((Moby *)m)->pos);
+                FastVecSub(C, &d->unk_230, &m->pos);
                 probe_frog_local_z_collision((char *)m);
                 blend_frog_rotation_to_facing_frame((char *)m, (float *)blarg_coll_hit_normal, C);
-                vec_scale_to_length(B, &((Moby *)m)->rot_row0, ((struct FrogVars *)d)->speed * g_frame_time);
+                vec_scale_to_length(B, &m->rot_row0, d->speed * g_frame_time);
                 move_frog_with_collision_resolution(m, B, 1, 0.3f, 0.3f);
             }
-            if (((struct FrogVars *)d)->target_mode != 2 && random_integer_below(9) == 0) {
-                ((struct FrogVars *)d)->turn_offset =
-                    random_float_between(-((struct FrogVars *)d)->turn_range, ((struct FrogVars *)d)->turn_range) *
-                    DEG_TO_RAD;
-                ((Moby *)m)->state = 9;
-                if (((Moby *)m)->next_seq != 4)
+            if (d->target_mode != 2 && random_integer_below(9) == 0) {
+                d->turn_offset = random_float_between(-d->turn_range, d->turn_range) * DEG_TO_RAD;
+                m->state = 9;
+                if (m->next_seq != 4)
                     MobyBlendAnimation(m, 4, 0, 0);
-            } else if (((struct FrogVars *)d)->blink_timer != 0) {
-                ((struct FrogVars *)d)->turn_offset =
-                    random_float_between(-((struct FrogVars *)d)->turn_range, ((struct FrogVars *)d)->turn_range) *
-                    DEG_TO_RAD;
-                ((Moby *)m)->state = 10;
-                if (((Moby *)m)->next_seq != 4)
+            } else if (d->blink_timer != 0) {
+                d->turn_offset = random_float_between(-d->turn_range, d->turn_range) * DEG_TO_RAD;
+                m->state = 10;
+                if (m->next_seq != 4)
                     MobyBlendAnimation(m, 4, 0, 0);
             }
             break;
         case 9: {
-            float a = FastAddRots(fast_atan2(t->pos.x - ((Moby *)m)->pos.x, t->pos.y - ((Moby *)m)->pos.y),
-                                  ((struct FrogVars *)d)->turn_offset);
+            float a = FastAddRots(fast_atan2(t->pos.x - m->pos.x, t->pos.y - m->pos.y), d->turn_offset);
             B[0] = FastCos(a);
             B[1] = FastSin(a);
             B[2] = 0.0f;
             probe_frog_local_z_collision((char *)m);
             blend_frog_rotation_to_facing_frame((char *)m, (float *)blarg_coll_hit_normal, B);
-            vec_scale_to_length(A, &((Moby *)m)->rot_row0, ((struct FrogVars *)d)->speed * g_frame_time);
+            vec_scale_to_length(A, &m->rot_row0, d->speed * g_frame_time);
             move_frog_with_collision_resolution(m, A, 1, 0.3f, 0.3f);
-            if (vec_distance_xy(&((Moby *)m)->pos, &t->pos) < 2.0f) {
-                ((Moby *)m)->state = 12;
-                if (((Moby *)m)->next_seq != 5)
+            if (vec_distance_xy(&m->pos, &t->pos) < 2.0f) {
+                m->state = 12;
+                if (m->next_seq != 5)
                     MobyBlendAnimation(m, 5, 4, scale_ticks(10));
-            } else if (((struct FrogVars *)d)->target_mode == 2) {
-                ((Moby *)m)->state = 13;
+            } else if (d->target_mode == 2) {
+                m->state = 13;
             }
             break;
         }
         case 10: {
             int near;
-            float a = FastAddRots(fast_atan2(t->pos.x - ((Moby *)m)->pos.x, t->pos.y - ((Moby *)m)->pos.y),
-                                  ((struct FrogVars *)d)->turn_offset);
-            qcopy(C, &((Moby *)m)->pos);
+            float a = FastAddRots(fast_atan2(t->pos.x - m->pos.x, t->pos.y - m->pos.y), d->turn_offset);
+            qcopy(C, &m->pos);
             B[0] = FastCos(a);
             B[1] = FastSin(a);
             B[2] = 0.0f;
             near = 0;
             probe_frog_local_z_collision((char *)m);
             blend_frog_rotation_to_facing_frame((char *)m, (float *)blarg_coll_hit_normal, B);
-            vec_scale_to_length(A, &((Moby *)m)->rot_row0, ((struct FrogVars *)d)->speed * g_frame_time);
+            vec_scale_to_length(A, &m->rot_row0, d->speed * g_frame_time);
             move_frog_with_collision_resolution(m, A, 1, 0.3f, 0.3f);
-            if (path_8808(((struct FrogVars *)d)->unk_1EC, &((Moby *)m)->pos, &t->pos, D) != 0 &&
-                fast_vec_dist(&((Moby *)m)->pos, D) < ((struct FrogVars *)d)->unk_244) {
+            if (path_8808(d->unk_1EC, &m->pos, &t->pos, D) != 0 && fast_vec_dist(&m->pos, D) < d->unk_244) {
                 near = 1;
             }
-            if (((struct FrogVars *)d)->blink_timer == 0) {
-                ((Moby *)m)->state = 13;
+            if (d->blink_timer == 0) {
+                m->state = 13;
             } else if (near) {
-                ((Moby *)m)->state = 11;
-                if (((Moby *)m)->next_seq != 6)
+                m->state = 11;
+                if (m->next_seq != 6)
                     MobyBlendAnimation(m, 6, 0, scale_ticks(10));
-            } else if (vec_distance_xy(&((Moby *)m)->pos, &t->pos) < 2.0f) {
-                ((Moby *)m)->state = 12;
-                if (((Moby *)m)->next_seq != 5)
+            } else if (vec_distance_xy(&m->pos, &t->pos) < 2.0f) {
+                m->state = 12;
+                if (m->next_seq != 5)
                     MobyBlendAnimation(m, 5, 0, scale_ticks(10));
             }
             break;
         }
         case 11:
-            if (((Moby *)m)->anim_flags & 2) {
-                ((Moby *)m)->state = 10;
-                if (((Moby *)m)->next_seq != 4)
+            if (m->anim_flags & MOBY_ANIM_LOOPED) {
+                m->state = 10;
+                if (m->next_seq != 4)
                     MobyBlendAnimation(m, 4, 0, scale_ticks(20));
             }
             break;
         case 12: {
             float f;
-            B[0] = FastCos(fast_atan2(t->pos.x - ((Moby *)m)->pos.x, t->pos.y - ((Moby *)m)->pos.y));
-            B[1] = FastSin(fast_atan2(t->pos.x - ((Moby *)m)->pos.x, t->pos.y - ((Moby *)m)->pos.y));
+            B[0] = FastCos(fast_atan2(t->pos.x - m->pos.x, t->pos.y - m->pos.y));
+            B[1] = FastSin(fast_atan2(t->pos.x - m->pos.x, t->pos.y - m->pos.y));
             B[2] = 0.0f;
-            blend_frog_rotation_to_facing_frame((char *)m, &((Moby *)m)->rot_row2.x, B);
+            blend_frog_rotation_to_facing_frame((char *)m, &m->rot_row2.x, B);
             f = get_moby_anim_frame(m);
-            if (((Moby *)m)->seq == ((Moby *)m)->next_seq && f >= 10.0f && f <= 15.0f &&
-                g_hero.state.current != HERO_STATE_CLANK_ATTACK) {
-                vec_scale_to_length(A, &((Moby *)m)->rot_row0,
-                                    (((struct FrogVars *)d)->speed + ((struct FrogVars *)d)->speed) * g_frame_time);
+            if (m->seq == m->next_seq && f >= 10.0f && f <= 15.0f && g_hero.state.current != HERO_STATE_CLANK_ATTACK) {
+                vec_scale_to_length(A, &m->rot_row0, (d->speed + d->speed) * g_frame_time);
                 move_frog_with_collision_resolution(m, A, 1, 0.3f, 0.3f);
                 collect_mobies_in_sphere_at_moby_point_v(m, 0, 1, 0.333f, 1.0f, 1.0f, 0, 1, 0);
                 return;
             }
-            if ((((Moby *)m)->anim_flags & 2) && vec_distance_xy(&((Moby *)m)->pos, &t->pos) > 2.0f) {
-                ((Moby *)m)->state = 9;
-                if (((Moby *)m)->next_seq != 4)
+            if ((m->anim_flags & MOBY_ANIM_LOOPED) && vec_distance_xy(&m->pos, &t->pos) > 2.0f) {
+                m->state = 9;
+                if (m->next_seq != 4)
                     MobyBlendAnimation(m, 4, 0, scale_ticks(10));
             }
             break;
         }
         case 13:
-            FastVecSub(B, &((struct FrogVars *)d)->spawn_pos, &((Moby *)m)->pos);
+            FastVecSub(B, &d->spawn_pos, &m->pos);
             probe_frog_local_z_collision((char *)m);
             blend_frog_rotation_to_facing_frame((char *)m, (float *)blarg_coll_hit_normal, B);
-            vec_scale_to_length(A, &((Moby *)m)->rot_row0, ((struct FrogVars *)d)->speed * g_frame_time);
+            vec_scale_to_length(A, &m->rot_row0, d->speed * g_frame_time);
             move_frog_with_collision_resolution(m, A, 1, 0.3f, 0.3f);
-            if (vec_distance_xy(&((Moby *)m)->pos, &((struct FrogVars *)d)->spawn_pos) < 2.0f) {
-                ((Moby *)m)->state = 8;
-                if (((Moby *)m)->next_seq != 4)
+            if (vec_distance_xy(&m->pos, &d->spawn_pos) < 2.0f) {
+                m->state = 8;
+                if (m->next_seq != 4)
                     MobyBlendAnimation(m, 4, 0, scale_ticks(10));
-            } else if (((struct FrogVars *)d)->target_mode != 2) {
-                ((Moby *)m)->state = 9;
-            } else if (((struct FrogVars *)d)->blink_timer != 0) {
-                ((Moby *)m)->state = 10;
+            } else if (d->target_mode != 2) {
+                m->state = 9;
+            } else if (d->blink_timer != 0) {
+                m->state = 10;
             }
             break;
         case 16:
-            if (CarriedMobyUpdate(m, ((struct FrogVars *)d)->fall_state) != 0) {
-                ((Moby *)m)->state = 8;
-                if (((Moby *)m)->next_seq != 0)
+            if (CarriedMobyUpdate(m, d->fall_state) != 0) {
+                m->state = 8;
+                if (m->next_seq != 0)
                     MobyBlendAnimation(m, 0, 0, scale_ticks(10));
-                ((struct FrogVars *)d)->unk_C8 = 0;
+                d->unk_C8 = 0;
             }
             break;
     }
@@ -795,7 +780,7 @@ void update_frog_health_respawn_and_target(struct Moby *moby) {
     vars = (struct FrogVars *)moby->pvars;
     vars->spin = moby->rot_row2.z * 0.25f;
     if (vars->carried != 0) {
-        hit = MobyGetHitMessage_r2(vars->carried, 0x330000, 0);
+        hit = MobyGetHitMessage_r2(vars->carried, HIT_HURTS_ENEMIES, 0);
         if (hit != 0 && (hit->source == 0 || hit->source->oclass != MOBY_CLASS_TAUNTER)) {
             spawn_moby_directional_spark_bursts_r(moby, (Vec4 *)blarg_zero_vec);
             destroy_frog_child_moby_r(moby);
@@ -804,7 +789,7 @@ void update_frog_health_respawn_and_target(struct Moby *moby) {
         }
     }
     damage = 0.0f;
-    hit = MobyGetHitMessage_r2(moby, 0x330000, 0);
+    hit = MobyGetHitMessage_r2(moby, HIT_HURTS_ENEMIES, 0);
     code = ComputeHitResponse(moby, hit, &vars->health, 0, &kind, &damage, 0, 4);
     if (kind != 1 && moby->state != 14) {
         vars->health = vars->health - damage;
@@ -834,7 +819,7 @@ void update_frog_health_respawn_and_target(struct Moby *moby) {
                 qcopy(&moby->pos, &vars->spawn_pos);
                 moby->state = 15;
                 moby->collision = 0;
-                moby->flags = (moby->flags & 0xEFFF) | 0x41;
+                moby->flags = (moby->flags & ~MOBY_IS_TARGET) | 0x41;
                 break;
             case 0:
             case 3:
@@ -914,7 +899,7 @@ void blend_frog_rotation_to_facing_frame(char *m, float *a1, float *a2) {
     quaternion_to_rotation_basis(A, m);
 }
 
-// builds two offset vectors from the moby position and calls coll_line with them
+/* builds two offset vectors from the moby position and calls coll_line with them */
 void probe_frog_local_z_collision(char *moby) {
     float a[4];
     float b[4];
@@ -1003,7 +988,7 @@ void destroy_frog_child_moby(struct Moby *moby) {
         *(u128_EB360 *)pos = *(u128_EB360 *)offset;
         vec_scale_to_length(vel, pos, speed);
         FastVecAdd(pos, pos, origin);
-        spawn_crate_debris(*(void **)&vars->carried, vel, pos, blarg_zero_vec, random_integer_below(2) + 0x166, 0, 0.5f,
+        spawn_crate_debris(*(void **)&vars->carried, vel, pos, blarg_zero_vec, random_integer_below(2) + 358, 0, 0.5f,
                            0.7f);
     }
     DeleteMoby(*(void **)&vars->carried);
@@ -1100,7 +1085,7 @@ void spawn_moby_death_effect_burst(char *m) {
         BuildSphericalOffset(a, g_frame_time * 1.8f, r1, r2);
         a[2] += g_frame_time * 0.9f;
         random_vector(b, 0.0f, 0.5f);
-        FastVecAdd(b, b, m + 0x10);
+        FastVecAdd(b, b, m + 16);
         b[2] += 0.5f;
         t = scale_ticks(random_int_between(20, 35));
         u = random_int_between(40, 60);
@@ -1114,14 +1099,14 @@ typedef struct {
 typedef struct {
     char _pad00[36];
     AnimClass_EBA10 *pClass; /* 0x24 */
-    char _pad28[0x50 - 0x28];
+    char _pad28[40];
     unsigned char frame; /* 0x50 */
     unsigned char nextFrame; /* 0x51 */
     unsigned char seq; /* 0x52 */
     unsigned char prevSeq; /* 0x53 */
-    char _pad54[0x5C - 0x54];
+    char _pad54[8];
     float unk5C; /* 0x5C */
-    char _pad60[0x68 - 0x60];
+    char _pad60[8];
     float *frameData; /* 0x68 */
     char _pad6C[4];
     unsigned char unk70; /* 0x70 */
@@ -1153,7 +1138,7 @@ int update_moby_grab_state(struct Moby *moby, void *position, void *target) {
     return r;
 }
 
-// Switches moby state between 0x10 and 8 depending on a check result.
+/* Switches moby state between 0x10 and 8 depending on a check result. */
 extern int store_moby_in_suck_cannon(void *, void *, void *, float);
 /* One of a class's Suck Cannon hooks (grab, place or fire), which the catalogue folds: each copy
    calls its own one, the fire with (moby, velocity, target, height), so the arguments go on as
@@ -1180,10 +1165,10 @@ s32 cancel_moby_suction_and_save_state(unsigned char *p) {
     u8 t;
     s32 r;
     r = cancel_suck_cannon_suction(p);
-    t = p[0x20];
+    t = p[32];
     if (t != 16) {
-        p[0xBC] = t;
-        p[0x20] = 16;
+        p[188] = t;
+        p[32] = 16;
     }
     return r;
 }
@@ -1437,7 +1422,7 @@ void GadgebotUpdate(Moby *moby) {
             d->f28C = random_angle_radians();
             d->f27C = -1;
             moby->state = 1;
-            (*(int *)&moby->collision) = 0;
+            (moby->collision) = 0;
             break;
         }
         case 1:
@@ -1462,21 +1447,21 @@ void GadgebotUpdate(Moby *moby) {
                     d->ctl.i00 = 300;
                     gadgebot_position_snapshot_z_offset_gp = 0.27f;
                 }
-                moby->flags = (moby->flags & 0xFFBE) | 0x1000;
-                (*(int *)&moby->collision) = (*(GbClass **)&moby->pclass)->f10;
+                moby->flags = (moby->flags & ~(MOBY_HIDDEN | MOBY_NO_ANIM)) | 0x1000;
+                (moby->collision) = (*(GbClass **)&moby->pclass)->f10;
                 moby->state = 3;
             } else {
                 if (hero_vehicle_mode[0] == 0) {
-                    moby->flags |= 0x41;
-                    d->f170->flags |= 0x41;
-                    moby->flags &= 0xEFFF;
-                    d->f170->flags &= 0xEFFF;
+                    moby->flags |= MOBY_HIDDEN | MOBY_NO_ANIM;
+                    d->f170->flags |= MOBY_HIDDEN | MOBY_NO_ANIM;
+                    moby->flags &= ~MOBY_IS_TARGET;
+                    d->f170->flags &= ~MOBY_IS_TARGET;
                     (*(int *)&d->f170->collision) = 0;
                 } else {
-                    moby->flags &= 0xFFBE;
-                    d->f170->flags &= 0xFFBE;
-                    moby->flags |= 0x1000;
-                    d->f170->flags |= 0x1000;
+                    moby->flags &= ~(MOBY_HIDDEN | MOBY_NO_ANIM);
+                    d->f170->flags &= ~(MOBY_HIDDEN | MOBY_NO_ANIM);
+                    moby->flags |= MOBY_IS_TARGET;
+                    d->f170->flags |= MOBY_IS_TARGET;
                     (*(int *)&d->f170->collision) = (*(GbClass **)&d->f170->pclass)->f10;
                 }
                 if (moby->visible != 0) {
@@ -1765,7 +1750,7 @@ void GadgebotUpdate(Moby *moby) {
                             record_moby_hit(d->f174, v40);
                         }
                     }
-                    if (moby->anim_flags & 2) {
+                    if (moby->anim_flags & MOBY_ANIM_LOOPED) {
                         d->f19A = 0;
                         d->f194 = scale_ticks(30);
                         moby->command = 3;
@@ -1875,8 +1860,8 @@ void GadgebotUpdate(Moby *moby) {
             if (moby->visible != 0) {
                 update_gadgebot_glow_effects((char *)moby);
             }
-            (*(int *)&moby->collision) = 0;
-            moby->flags &= 0xEFFF;
+            (moby->collision) = 0;
+            moby->flags &= ~MOBY_IS_TARGET;
             return;
         }
         case 9:
@@ -2047,7 +2032,7 @@ float score_gadgebot_target_candidate(char *a, char *b, int c) {
     float r = vec_distance_xy(&((Moby *)a)->pos, &((Moby *)b)->pos);
     float *g = (float *)l06_camera;
     float t = FastDiffRots(
-        g[0x56], fast_atan2(((Moby *)b)->pos.x - ((Moby *)a)->pos.x, ((Moby *)b)->pos.y - ((Moby *)a)->pos.y));
+        g[86], fast_atan2(((Moby *)b)->pos.x - ((Moby *)a)->pos.x, ((Moby *)b)->pos.y - ((Moby *)a)->pos.y));
     float u = FastDiffRots(((Moby *)a)->rot.z, fast_atan2(((Moby *)b)->pos.x - ((Moby *)a)->pos.x,
                                                           ((Moby *)b)->pos.y - ((Moby *)a)->pos.y));
     r = r + u * 10.0f;
@@ -2107,8 +2092,8 @@ void assign_gadgebot_attack_targets(void) {
         for (i = 0; (pp = blarg_moby_list[i]) != 0; i++) {
             if (((Moby *)pp)->oclass == MOBY_CLASS_GADGEBOT_857 && ((Moby *)pp)->state == 5 &&
                 ((Moby *)pp)->command != 2 && n != 50) {
-                char *o = *(char **)(V78(pp) + 0x174);
-                if (o == 0 || ((unsigned char *)o)[0x20] == 254 || ((unsigned char *)o)[0x20] == 253) {
+                char *o = *(char **)(V78(pp) + 372);
+                if (o == 0 || ((unsigned char *)o)[32] == 254 || ((unsigned char *)o)[32] == 253) {
                     outv[n++] = pp;
                 }
             }
@@ -2120,7 +2105,7 @@ void assign_gadgebot_attack_targets(void) {
         char *d = V78(pi);
         char *q;
         int j;
-        S16(d, 0x192) = 0;
+        S16(d, 402) = 0;
         j = 0;
         if ((q = blarg_moby_list[j]) != 0)
             do {
@@ -2130,15 +2115,15 @@ void assign_gadgebot_attack_targets(void) {
                 int c;
                 c = 0;
                 if (*(char **)&((Moby *)q)->pclass != 0)
-                    c = *(short *)(*(char **)&((Moby *)q)->pclass + 0x46);
+                    c = *(short *)(*(char **)&((Moby *)q)->pclass + 70);
                 if (c != 5)
                     continue;
                 lim = 12.0f;
-                if (S16(d, 0x198) != 0)
+                if (S16(d, 408) != 0)
                     lim = 5.0f;
                 if (lim < vec_distance_xy(&((Moby *)pi)->pos, &((Moby *)q)->pos))
                     continue;
-                if (1.0f < absolute_float(F32(pi, 0x18) - F32(q, 0x18)))
+                if (1.0f < absolute_float(F32(pi, 24) - F32(q, 24)))
                     continue;
                 *(u128 *)vE = *(u128 *)&((Moby *)pi)->pos;
                 *(u128 *)vD = *(u128 *)&((Moby *)q)->pos;
@@ -2147,9 +2132,9 @@ void assign_gadgebot_attack_targets(void) {
                 if (coll_line(vE, vD, 2, (int)pi, 0) != 0 && (char *)((GbHit *)(void *)&blarg_coll_hit)->f18 != q)
                     continue;
                 dist = score_gadgebot_target_candidate(pi, q, 5);
-                for (k = 0; k < S16(d, 0x192); k++) {
+                for (k = 0; k < S16(d, 402); k++) {
                     if (dist < DST(d)[k]) {
-                        int t = S16(d, 0x192) - 1;
+                        int t = S16(d, 402) - 1;
                         int last = (t < 7) ? t : 6;
                         int m;
                         for (m = last; m >= k; m--) {
@@ -2162,9 +2147,9 @@ void assign_gadgebot_attack_targets(void) {
                 if (k < 8) {
                     TGT(d)[k] = (int)q;
                     DST(d)[k] = dist;
-                    S16(d, 0x192)++;
-                    if (S16(d, 0x192) >= 9)
-                        S16(d, 0x192) = 8;
+                    S16(d, 402)++;
+                    if (S16(d, 402) >= 9)
+                        S16(d, 402) = 8;
                 }
             } while ((q = blarg_moby_list[++j]) != 0);
     }
@@ -2173,7 +2158,7 @@ void assign_gadgebot_attack_targets(void) {
     for (i = 0; i < n; i++) {
         char *d = V78(outv[i]);
         int k;
-        for (k = 0; k < S16(d, 0x192); k++) {
+        for (k = 0; k < S16(d, 402); k++) {
             if (jc < 50) {
                 int dd = 8 - k;
                 int m;
@@ -2193,7 +2178,7 @@ void assign_gadgebot_attack_targets(void) {
     }
 
     for (i = 0; i < n; i++) {
-        I32(V78(outv[i]), 0x178) = 0;
+        I32(V78(outv[i]), 376) = 0;
     }
 
     for (kq = 0; kq < jc; kq++) {
@@ -2226,9 +2211,9 @@ void assign_gadgebot_attack_targets(void) {
                 char *pi = outv[i];
                 char *d = V78(pi);
                 int k;
-                if (I32(d, 0x178) != 0)
+                if (I32(d, 376) != 0)
                     continue;
-                for (k = 0; k < S16(d, 0x192); k++) {
+                for (k = 0; k < S16(d, 402); k++) {
                     if (TGT(d)[k] == selv && DST(d)[k] < bd) {
                         bd = DST(d)[k];
                         best = pi;
@@ -2237,7 +2222,7 @@ void assign_gadgebot_attack_targets(void) {
             }
             if (best == 0)
                 break;
-            I32(V78(best), 0x178) = selv;
+            I32(V78(best), 376) = selv;
             ptrs[found] = best;
             found++;
         }
@@ -2254,7 +2239,7 @@ void assign_gadgebot_attack_targets(void) {
             base = sp * -0.5f;
             for (i = 0; i < found; i++) {
                 char *d = V78(ptrs[i]);
-                F32(d, 0x17C) = FastAddRots(base, (float)i * st);
+                F32(d, 380) = FastAddRots(base, (float)i * st);
             }
         }
     }
@@ -2290,27 +2275,27 @@ void select_nearest_gadgebot_interaction_target(void *moby_arg) {
     GbVars_3D40 *d = (void *)moby->pvars;
     Moby *candidate;
     float best = 12.0f;
-    int list;
+    Moby *list;
     int *cursor;
 
     d->target = 0;
     if (d->target_group != -1) {
         get_first_moby_in_group_r(&list, d->target_group, 0, 0);
         while (list != 0) {
-            if (((Moby *)list)->oclass == MOBY_CLASS_OFFSET_RELOCATION_TRIGGER ||
-                ((Moby *)list)->oclass == MOBY_CLASS_GADGEBOT_ABSORPTION_TRIGGER ||
-                ((Moby *)list)->oclass == MOBY_CLASS_RELOCATION_TRIGGER_WITH_SOUND ||
-                ((Moby *)list)->oclass == MOBY_CLASS_GADGEBOT_ABSORPTION_TARGET) {
-                if (!(best < vec_distance_xy(&moby->pos, &((Moby *)list)->pos)) &&
-                    !(0.2f < absolute_float(moby->pos.z - ((Moby *)list)->pos.z)) &&
-                    !(1.5f < absolute_float(moby->pos.z - ((Moby *)list)->pos.z))) {
-                    if ((((Moby *)list)->oclass != MOBY_CLASS_GADGEBOT_ABSORPTION_TRIGGER &&
-                         ((Moby *)list)->oclass != MOBY_CLASS_GADGEBOT_ABSORPTION_TARGET) ||
-                        ((Moby *)list)->state != 2) {
-                        if (((Moby *)list)->oclass != MOBY_CLASS_RELOCATION_TRIGGER_WITH_SOUND ||
-                            *(int *)((void *)((Moby *)list)->pvars) != -1) {
-                            best = vec_distance_xy(&moby->pos, &((Moby *)list)->pos);
-                            d->target = (Moby *)list;
+            if (list->oclass == MOBY_CLASS_OFFSET_RELOCATION_TRIGGER ||
+                list->oclass == MOBY_CLASS_GADGEBOT_ABSORPTION_TRIGGER ||
+                list->oclass == MOBY_CLASS_RELOCATION_TRIGGER_WITH_SOUND ||
+                list->oclass == MOBY_CLASS_GADGEBOT_ABSORPTION_TARGET) {
+                if (!(best < vec_distance_xy(&moby->pos, &list->pos)) &&
+                    !(0.2f < absolute_float(moby->pos.z - list->pos.z)) &&
+                    !(1.5f < absolute_float(moby->pos.z - list->pos.z))) {
+                    if ((list->oclass != MOBY_CLASS_GADGEBOT_ABSORPTION_TRIGGER &&
+                         list->oclass != MOBY_CLASS_GADGEBOT_ABSORPTION_TARGET) ||
+                        list->state != 2) {
+                        if (list->oclass != MOBY_CLASS_RELOCATION_TRIGGER_WITH_SOUND ||
+                            *(int *)((void *)list->pvars) != -1) {
+                            best = vec_distance_xy(&moby->pos, &list->pos);
+                            d->target = list;
                         }
                     }
                 }
@@ -2374,7 +2359,7 @@ int process_gadgebot_interaction_candidate(char *ctx, char *ow, Moby *moby, int 
         case MOBY_CLASS_RELOCATION_TRIGGER:
         case MOBY_CLASS_OFFSET_RELOCATION_TRIGGER:
         case MOBY_CLASS_RELOCATION_TRIGGER_WITH_SOUND:
-            if (!(vec_distance_xy(ctx + 0x10, v0) < 1.0f))
+            if (!(vec_distance_xy(ctx + 16, v0) < 1.0f))
                 return 0;
             st = *(char **)&moby->pvars;
             if (*(int *)st < 0)
@@ -2407,7 +2392,7 @@ int process_gadgebot_interaction_candidate(char *ctx, char *ow, Moby *moby, int 
                 vA[1] = f20;
                 f1 = vA[2] + random_float_between(0.0f, 0.5f);
                 vA[2] = f1;
-                add_vectors(vC, vA, ctx + 0x10);
+                add_vectors(vC, vA, ctx + 16);
                 f0 = random_float_between(0.0f, *(float *)&g_frame_time);
                 vec_scale_to_length(vB, vB, f0);
                 f0 = random_float_between(*(float *)&g_frame_time * 2.5f, *(float *)&g_frame_time * 5.0f);
@@ -2420,11 +2405,11 @@ int process_gadgebot_interaction_candidate(char *ctx, char *ow, Moby *moby, int 
 
             g = level_mobys_q_r2 + (*(int *)st << 8);
             f20 = FastNormalizeAngle(IntToFloat(v58) * 60.0f * DEG_TO_RAD);
-            vB[0] = FastCos(FastAddRots(*(float *)(g + 0x48), f20));
-            vB[1] = FastSin(FastAddRots(*(float *)(g + 0x48), f20));
+            vB[0] = FastCos(FastAddRots(*(float *)(g + 72), f20));
+            vB[1] = FastSin(FastAddRots(*(float *)(g + 72), f20));
             vB[2] = 0.0f;
-            FastVecAdd(ctx + 0x10, vB, g + 0x10);
-            *(u128_F4058 *)(ow + 0x2F0) = *(u128_F4058 *)(ow + 0x2E0) = *(u128_F4058 *)(ctx + 0x10);
+            FastVecAdd(ctx + 16, vB, g + 16);
+            *(u128_F4058 *)(ow + 752) = *(u128_F4058 *)(ow + 736) = *(u128_F4058 *)(ctx + 16);
 
             for (k = 0; k < 10; k++) {
                 int r16, r17, r18, r2, gc;
@@ -2441,7 +2426,7 @@ int process_gadgebot_interaction_candidate(char *ctx, char *ow, Moby *moby, int 
                 vC[1] = f20;
                 f1 = vC[2] + random_float_between(0.0f, 0.5f);
                 vC[2] = f1;
-                add_vectors(vD, vC, ctx + 0x10);
+                add_vectors(vD, vC, ctx + 16);
                 f0 = random_float_between(0.0f, *(float *)&g_frame_time);
                 vec_scale_to_length(vA, vA, f0);
                 f0 = random_float_between(*(float *)&g_frame_time * 2.5f, *(float *)&g_frame_time * 5.0f);
@@ -2452,17 +2437,16 @@ int process_gadgebot_interaction_candidate(char *ctx, char *ow, Moby *moby, int 
                                   random_integer_below(2) ? 1 : -1, g_frame_time_sq * 15.0f, vA);
             }
 
-            *(char *)(ctx + 0x20) = 4;
+            *(char *)(ctx + 32) = 4;
             *out = 1;
-            if (*(int *)(ow + 0x310) >= 2) {
+            if (*(int *)(ow + 784) >= 2) {
                 int idx;
-                int *ids = (int *)(ow + 0x1E0);
-                int *cnt = (int *)(ow + 0x220);
+                int *ids = (int *)(ow + 480);
+                int *cnt = (int *)(ow + 544);
                 for (idx = 0; idx < 16; idx++) {
                     if (ids[idx] >= 0) {
-                        if (compute_clear_path_point_mask(0.0f, (int *)(ow + 0x1E0) + idx, 1, cnt[idx], ctx + 0x10) !=
-                            0) {
-                            *(int *)(ow + 0x27C) = idx;
+                        if (compute_clear_path_point_mask(0.0f, (int *)(ow + 480) + idx, 1, cnt[idx], ctx + 16) != 0) {
+                            *(int *)(ow + 636) = idx;
                         }
                     }
                 }
@@ -2474,10 +2458,10 @@ int process_gadgebot_interaction_candidate(char *ctx, char *ow, Moby *moby, int 
                 return 0;
             if (moby->state == 2)
                 return 0;
-            if (!(vec_distance_xy(ctx + 0x10, v0) < 1.0f))
+            if (!(vec_distance_xy(ctx + 16, v0) < 1.0f))
                 return 0;
-            *(char *)(ctx + 0x20) = 8;
-            *(int *)(ow + 0x304) = (int)moby;
+            *(char *)(ctx + 32) = 8;
+            *(int *)(ow + 772) = (int)moby;
             *out = 2;
             return 0;
     }
@@ -2503,14 +2487,14 @@ struct L06002F4720RVars {
 int func_L06_002F4720_r(char *moby, int flag) {
     char **moby_ref;
     Iter iter;
-    char *state;
+    struct L06002F4720RVars *state;
     int list_id;
     int *cursor;
     int entry;
 
     state = ((char *)((Moby *)moby)->pvars);
     iter.out = 0;
-    list_id = ((struct L06002F4720RVars *)state)->unk_30C;
+    list_id = state->unk_30C;
     if (list_id != -1) {
         get_first_moby_in_group(&iter.list, list_id, 0, 0);
         while (iter.list != 0) {
@@ -2534,11 +2518,10 @@ int func_L06_002F4720_r(char *moby, int flag) {
 
 /* Scores a candidate target and keeps it if it beats the best so far. */
 void consider_moby_target_candidate(char *a, char *b, char *c, int *out, float *best, float thresh) {
-    float dist = vec_distance_xy(a + 0x10, c + 0x10);
+    float dist = vec_distance_xy(a + 16, c + 16);
     if (!(thresh < dist)) {
-        float ang =
-            fast_atan2(*(float *)(c + 0x10) - *(float *)(a + 0x10), *(float *)(c + 0x14) - *(float *)(a + 0x14));
-        float v = dist + FastDiffRots(*(float *)(a + 0x48), ang) * 5.0f;
+        float ang = fast_atan2(*(float *)(c + 16) - *(float *)(a + 16), *(float *)(c + 20) - *(float *)(a + 20));
+        float v = dist + FastDiffRots(*(float *)(a + 72), ang) * 5.0f;
         if (c == b) {
             v -= 2.0f;
         }
@@ -2566,14 +2549,14 @@ extern char *blarg_moby_list_r3[] __asm__("D_L06_001AC500");
    Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py: src/overlays/shared/gameplay/entities/00297d10.c, FUN_L06_002f34d8. */
 void select_hero_or_gadgebot_target(char *moby, char **current, f32 range) {
     Best best;
-    char *m;
+    Moby *m;
     s32 i;
     if ((*(s32 *)&D_L06_00161D78_F4908) != blarg_frame_count_r) {
         (*(s32 *)&D_L06_00161D78_F4908) = blarg_frame_count_r;
         (*(s32 *)&D_L06_00161D74_F4908) = 0;
         for (i = 0; (m = blarg_moby_list_r3[i]) != 0; i++) {
-            if (((Moby *)m)->oclass == MOBY_CLASS_GADGEBOT_857 && (u8) * (char *)&((Moby *)m)->state >= 2 &&
-                (u8) * (char *)&((Moby *)m)->state != 9) {
+            if (m->oclass == MOBY_CLASS_GADGEBOT_857 && (u8) * (char *)&m->state >= 2 &&
+                (u8) * (char *)&m->state != 9) {
                 s32 n = (*(s32 *)&D_L06_00161D74_F4908);
                 (*(s32 *)&D_L06_00161D74_F4908) = n + 1;
                 cached_gadgebot_target_mobies[n] = m;
@@ -2609,25 +2592,25 @@ void func_L06_002F4A70_r(unsigned char *moby) {
         char *target = MobyGetHitMessage_r3(moby, 0x330001, 0);
         if (target != 0) {
             Q_2F4A70 pos;
-            float base_angle = fast_atan2(*(float *)(target + 0x10), *(float *)(target + 0x14));
-            char *owner = *(char **)(target + 0x20);
+            float base_angle = fast_atan2(*(float *)(target + 16), *(float *)(target + 20));
+            char *owner = *(char **)(target + 32);
             float ang;
             ang = base_angle;
-            if (owner != g_hero_moby_r2 && *(short *)(owner + 0xA6) != ((Moby *)moby)->oclass) {
+            if (owner != g_hero_moby_r2 && *(short *)(owner + 166) != ((Moby *)moby)->oclass) {
                 int frames_sq = scale_ticks(80);
                 frames_sq *= scale_ticks(80);
-                state[0xBD] = 0;
-                *(int *)(state + 0xA4) = 9;
-                *(float *)(state + 0x90) = 4.0f / (float)frames_sq;
-                trooper_set_knockback(state + 0x80, 2.0f, 0.5f);
-                pos = *(Q_2F4A70 *)(target + 0x10);
-                split_hit_push(&pos, &ang, state + 0x98, state + 0x9C);
-                InitKnockback_r(moby, state + 0x80, 4, 5, 2, ang);
+                state[189] = 0;
+                *(int *)(state + 164) = 9;
+                *(float *)(state + 144) = 4.0f / (float)frames_sq;
+                trooper_set_knockback(state + 128, 2.0f, 0.5f);
+                pos = *(Q_2F4A70 *)(target + 16);
+                split_hit_push(&pos, &ang, state + 152, state + 156);
+                InitKnockback_r(moby, state + 128, 4, 5, 2, ang);
                 {
                     float v = g_frame_time_r2 + g_frame_time_r2;
-                    *(float *)(state + 0xD0) = 10.0f;
-                    *(float *)(state + 0xD4) = 20.0f;
-                    *(float *)(state + 0xCC) = v;
+                    *(float *)(state + 208) = 10.0f;
+                    *(float *)(state + 212) = 20.0f;
+                    *(float *)(state + 204) = v;
                 }
                 Moby_PlaySound_r(2, 0, moby);
                 ((Moby *)moby)->state = 9;
@@ -2646,14 +2629,14 @@ void draw_gadgebot_group_glow_effects(char *owner) {
     char *p;
     if (gCheats[CHEAT_BIG_HEAD_CLANK] != 0)
         f = 0.114f;
-    get_first_moby_in_group(&list, ((unsigned char *)owner)[0x21], 0, 0);
+    get_first_moby_in_group(&list, ((unsigned char *)owner)[33], 0, 0);
     while (list != 0) {
-        if (*(unsigned char *)(list + 0x31) != 0) {
-            d = *(char **)(list + 0x78);
-            if (*(short *)(list + 0xA6) == *(short *)(owner + 0xA6)) {
-                p = d + 0x140;
+        if (*(unsigned char *)(list + 49) != 0) {
+            d = *(char **)(list + 120);
+            if (*(short *)(list + 166) == *(short *)(owner + 166)) {
+                p = d + 320;
                 for (i = 2; i >= 0; i--) {
-                    draw_offset_textured_effect_quad(p, *(int *)(d + 0x290), f, 0.08f);
+                    draw_offset_textured_effect_quad(p, *(int *)(d + 656), f, 0.08f);
                     p += 16;
                 }
             }
@@ -2707,13 +2690,13 @@ void update_gadgebot_glow_effects(char *obj) {
     a = ((unsigned int)tint) >> 24;
 
     r = truncate_float_to_s32((f32)r * f20);
-    if (r >= 0x100)
+    if (r >= 256)
         r = 255;
     g = truncate_float_to_s32((f32)g * f20);
-    if (g >= 0x100)
+    if (g >= 256)
         g = 255;
     b = truncate_float_to_s32((f32)b * f20);
-    if (b >= 0x100)
+    if (b >= 256)
         b = 255;
 
     {
@@ -2725,7 +2708,7 @@ void update_gadgebot_glow_effects(char *obj) {
     }
 
     for (i = 0; i < 3; i++) {
-        moby_point_position(obj, i + 1, d + 0x140 + i * 16);
+        moby_point_position(obj, i + 1, d + 320 + i * 16);
     }
     {
         int dv = blarg_frame_count;
@@ -2886,7 +2869,7 @@ struct EnergySphereHolderUpdateVars {
 
 /* Collectible spawner: unless already collected (save bit), spawns the pickup moby; marks the bit once it is taken. */
 void energy_sphere_holder_update(Moby *m) {
-    char *d = ((char *)m->pvars);
+    struct EnergySphereHolderUpdateVars *d = ((char *)m->pvars);
     char *o;
     unsigned char *q;
     switch (m->state) {
@@ -2895,23 +2878,23 @@ void energy_sphere_holder_update(Moby *m) {
                      (m->save_id & 0x1F) &
                  1) &&
                 (g_current_level_index_r != LEVEL_ORXON ||
-                 (q = (unsigned char *)saved_mission_state, (q + m->mission))[0xA0] == 255)) {
+                 (q = (unsigned char *)saved_mission_state, (q + m->mission))[160] == 255)) {
                 m->state = 2;
                 m->command = 1;
                 break;
             }
-            o = CreateMoby_m(0x410);
-            o[0x30] = 64;
-            o[0x31] = 1;
-            *(short *)(o + 0x32) = 64;
-            *(long *)(o + 0x38) = *(long *)&m->spawn_frame;
-            *(unsigned short *)(o + 0x34) = m->flags | 0x5000;
-            qcopy(o + 0x10, &m->pos);
-            *(float *)(o + 0x40) = random_angle_radians();
-            *(float *)(o + 0x44) = random_angle_radians();
-            *(float *)(o + 0x48) = random_angle_radians();
-            *(float *)(o + 0x18) += 0.85f;
-            ((struct EnergySphereHolderUpdateVars *)d)->unk_40 = o;
+            o = CreateMoby_m(1040);
+            o[48] = 64;
+            o[49] = 1;
+            *(short *)(o + 50) = 64;
+            *(long *)(o + 56) = *(long *)&m->spawn_frame;
+            *(unsigned short *)(o + 52) = m->flags | 0x5000;
+            qcopy(o + 16, &m->pos);
+            *(float *)(o + 64) = random_angle_radians();
+            *(float *)(o + 68) = random_angle_radians();
+            *(float *)(o + 72) = random_angle_radians();
+            *(float *)(o + 24) += 0.85f;
+            d->unk_40 = o;
             m->state = 1;
             initialize_energy_sphere_holder_vars((char *)m);
             *(int *)(g_current_level_index_r * 256 + ((short)m->save_id >> 5) * 4 + (level_moby_killed)) &=
@@ -2919,13 +2902,12 @@ void energy_sphere_holder_update(Moby *m) {
             energy_sphere_holder_completion_bits[(short)m->save_id >> 5] &= ~(1 << (m->save_id & 0x1F));
             break;
         case 1: {
-            struct HitMessage *h = (struct HitMessage *)MobyGetHitMessage(m, 0x330000, 0);
+            struct HitMessage *h = (struct HitMessage *)MobyGetHitMessage(m, HIT_HURTS_ENEMIES, 0);
             if (h != 0) {
-                PostHitMessage(*(void **)&((struct EnergySphereHolderUpdateVars *)d)->unk_40, *(int *)&h->source,
-                               0x10000, h, &h->push, 1.0f);
+                PostHitMessage(*(void **)&d->unk_40, *(int *)&h->source, 0x10000, h, &h->push, 1.0f);
                 m->hit_slot = 255;
             }
-            if (((struct EnergySphereHolderUpdateVars *)d)->unk_40[0x20] < 0) {
+            if (d->unk_40[32] < 0) {
                 m->command = 1;
                 m->state = 2;
                 *(int *)(g_current_level_index_r * 256 + ((short)m->save_id >> 5) * 4 + (level_moby_killed)) |=
@@ -2988,10 +2970,10 @@ void update_energy_sphere_holder_beam_effects(char *m) {
     float b[4];
     Beam *d = ((Beam *)((Moby *)m)->pvars);
     int i;
-    FastVecSub(pos, blarg_camera_pos, d->tgt + 0x10);
+    FastVecSub(pos, blarg_camera_pos, d->tgt + 16);
     vec_scale_to_length(pos, pos, -0.3f);
     vec_scale_to_length(step, pos, 0.1f);
-    FastVecAdd(pos, pos, d->tgt + 0x10);
+    FastVecAdd(pos, pos, d->tgt + 16);
     for (i = 0; i < 4; i++) {
         float f;
         int c;
@@ -3007,21 +2989,21 @@ void update_energy_sphere_holder_beam_effects(char *m) {
         f = IntToFloat(scale_ticks(255) - d->t[i]) / (float)scale_ticks(255);
         c = FastTweenColor(*(int *)&energy_sphere_holder_beam_color_start_gp,
                            *(int *)&energy_sphere_holder_beam_color_end_gp, absolute_float(0.5f - f));
-        spawn_timed_hero_relative_particle(pos, c, truncate_float_to_s32_g(d->ph[i]),
-                                           *(int *)&energy_sphere_holder_beam_texture_index_gp,
-                                           *(int *)&energy_sphere_holder_beam_particle_variant_flag_gp, 2, 0, d->sz[i]);
+        spawn_timed_sprite_particle(pos, c, truncate_float_to_s32_g(d->ph[i]),
+                                    *(int *)&energy_sphere_holder_beam_texture_index_gp,
+                                    *(int *)&energy_sphere_holder_beam_particle_variant_flag_gp, 2, 0, d->sz[i]);
         FastVecAdd(pos, pos, step);
     }
-    if ((blarg_frame_count & 3) == 3 && ((unsigned char *)m)[0x31] != 0) {
+    if ((blarg_frame_count & 3) == 3 && ((unsigned char *)m)[49] != 0) {
         float sgn = 1.0f;
         if (blarg_frame_count & 4)
             sgn = -1.0f;
         clear_u64_value(a);
         a[2] += sgn * 0.9f;
         vec_scale_to_length(b, a, -2.0f / (float)scale_ticks(energy_sphere_holder_spark_lifetime_frames_gp));
-        FastVecAdd(a, a, m + 0x10);
+        FastVecAdd(a, a, m + 16);
         a[2] += 0.85f;
-        spawn_moving_hero_relative_alpha_fade_particle(
+        spawn_fading_glow_particle(
             a, b, *(int *)&energy_sphere_holder_spark_color_gp,
             (unsigned char)truncate_float_to_s32_g((float)scale_ticks(energy_sphere_holder_spark_lifetime_frames_gp)),
             (unsigned char)random_integer_below(255), 0, *(float *)&energy_sphere_holder_spark_size_scale_gp);
@@ -3060,7 +3042,7 @@ void respawn_volume_update(char *m) {
         }
     }
     list = (int *)trigger_vars;
-    list2 = (int *)(trigger_vars + 0x80);
+    list2 = (int *)(trigger_vars + 128);
     for (i = 0; i < 32; i++) {
         if (list[i] >= 0 && is_point_in_cuboid(&hero_global.motion.pos, list[i])) {
             struct Hero *hero_ptr = &hero_global;
@@ -3091,12 +3073,12 @@ struct EnergySphereVars {
     s32 voice_slot_index; /* 0x60: voice slot of the looping sound, -1 = none */
 };
 
-// UpdateMoby_1040: spins up, rotates and tracks a slot, deleting itself when its target is gone.
+/* UpdateMoby_1040: spins up, rotates and tracks a slot, deleting itself when its target is gone. */
 void energy_sphere_update(char *m) {
     enum { ENERGY_SPHERE_INITIALIZE = 0, ENERGY_SPHERE_UPDATE_ROTATION = 1 };
     struct Moby *sphere_moby = (struct Moby *)m;
     struct EnergySphereVars *sphere_vars = (struct EnergySphereVars *)sphere_moby->pvars;
-    if (MobyGetHitMessage(m, 0x330000, 0) != 0) {
+    if (MobyGetHitMessage(m, HIT_HURTS_ENEMIES, 0) != 0) {
         int voice_slot_index;
         spawn_energy_sphere_destruction_particles(m);
         Moby_PlaySound(1, 0, (int)m);
@@ -3115,7 +3097,7 @@ void energy_sphere_update(char *m) {
         case ENERGY_SPHERE_INITIALIZE:
             set_moby_color(m, 128, 128, 128);
             sphere_moby->scale = sphere_moby->pclass->scale * *(float *)&blarg_energy_sphere_scale_factor;
-            sphere_vars->state_data = (char *)sphere_vars + 0x20;
+            sphere_vars->state_data = (char *)sphere_vars + 32;
             sphere_moby->state = ENERGY_SPHERE_UPDATE_ROTATION;
             sphere_moby->flags |= 0x20;
             sphere_vars->voice_slot_index = -1;
@@ -3174,6 +3156,6 @@ void spawn_energy_sphere_destruction_particles(char *m) {
         }
         c = l06_energy_sphere_destruction_particle_lifetime;
         v = random_integer_below(255);
-        spawn_moving_hero_relative_alpha_fade_particle_v(m + 0x10, f, buf, r, c, (unsigned char)v, 0);
+        spawn_moving_hero_relative_alpha_fade_particle_v(m + 16, f, buf, r, c, (unsigned char)v, 0);
     }
 }

@@ -49,7 +49,7 @@ void WaterSurfaceUpdate(Moby *moby) {
                 }
             }
             moby->draw_dist = 0;
-            moby->flags |= 1;
+            moby->flags |= MOBY_HIDDEN;
             if (d->fC != 0) {
                 if (d->f10 >= 0) {
                     moby->update_dist = 255;
@@ -94,7 +94,7 @@ void WaterSurfaceUpdate(Moby *moby) {
                 }
             }
             if (d->f14 == 47) {
-                *(int *)&moby->collision = 0;
+                moby->collision = 0;
             }
             break;
         case 2:

@@ -49,7 +49,7 @@ typedef struct JointPartData {
 
 /* A particle that goes with joint `joint` of a moby, `to_camera` nearer to the camera. 0 when there is no room.
    Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py: src/overlays/shared/rendering/0029a2a0.c, FUN_L07_0029b8d8. */
-void *spawn_moby_point_offset_particle(void *moby, short joint, float size, float to_camera) {
+void *spawn_animated_glow_on_joint_particle(void *moby, short joint, float size, float to_camera) {
     float joint_pos[4];
     float offset[4];
     struct PartBase *part = (struct PartBase *)create_part(61);

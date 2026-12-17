@@ -3,6 +3,9 @@
 #include "structs/records.h"
 #include "structs/misc.h"
 #include "structs/pad.h"
+#include "structs/music.h"
+#include "structs/dialog.h"
+#include "structs/disc.h"
 #include "core/sound/989snd.h"
 #include "game/moby/mobyutil.h"
 #include "game/ui/hud.h"
@@ -22,103 +25,68 @@
  * sizes -- see docs/history/decomp-progress.md. Compiled as C for now.
  */
 
-typedef struct {
-    char b[19];
-} Cfg13;
-
 extern unsigned char gSpecialItems[];
 
-extern void finish_audio_stream_read(int);
-extern short cd_read_state[];
+extern struct MusicStreamState cd_read_state;
 
-/* snd_StreamSafeCdBreak returns int (989snd.c): with the result in $v0, the
-   constant goes to the register retail uses. */
+/* Stops the read from the disc that goes on. music_Update waits until it is over. */
 void request_audio_stream_break(void) {
-    short *p = cd_read_state;
-    if (p[4] != 0) {
+    struct MusicStreamState *state = &cd_read_state;
+    if (state->read_state != CD_READ_IDLE) {
         snd_StreamSafeCdBreak();
-        ((char *)p)[0xA] = 1;
+        state->break_requested = 1;
     }
 }
 
-typedef struct {
-    char b[4];
-} StreamHdr;
-extern StreamHdr cd_read_request_mode_template;
-/* MACRO_ADDR for retail's one-register lbu; the explicit size 4 (over
-   -G2) is what keeps the assembler from expanding it through $gp. */
+extern struct MusicCdReadMode cd_read_request_mode_template;
+/* KEPT: as an array of 4, as its address is not taken from the small data here. */
 extern unsigned char cd_read_spindle_speed[4] MACRO_ADDR;
 extern int cd_read_wait_frames MACRO_ADDR;
 extern int cd_read_slowdown_applied MACRO_ADDR;
 
-/* Start a CD stream read of arg2 sectors from arg1 into arg0 at the current spindle speed. */
-int submit_audio_stream_io_request(int arg0, int arg1, int arg2) {
-    StreamHdr hdr = cd_read_request_mode_template;
+/* Reads SECTORS sectors of the disc, from SECTOR on, to TARGET. Only for while the sound driver is not there. */
+int submit_audio_stream_io_request(int target, int sector, int sectors) {
+    struct MusicCdReadMode mode = cd_read_request_mode_template;
 
-    hdr.b[1] = cd_read_spindle_speed[0];
+    mode.spindlctrl = cd_read_spindle_speed[0];
     cd_read_wait_frames = 0;
     cd_read_slowdown_applied = 0;
-    sce_cd_read(arg1, arg2, arg0, &hdr);
+    sce_cd_read(sector, sectors, target, &mode);
     return 1;
 }
 
 extern char cd_read_start_failure_message[];
 
-/* Start a stream: refuse if one is already running (+0x8) or the length
-   is zero, otherwise hand the request to snd_StreamSafeCdRead with the header
-   block at cd_read_state+0x30 and record it. Returns the length in the
-   units the caller wants, arg2 << 11; on a rejected request it reports
-   the failure and returns 0. */
-int start_audio_stream_read(int arg0, int arg1, int arg2) {
-    char *d = (char *)cd_read_state;
+/* Has the sound driver read SECTORS sectors of the disc to TARGET, so that the streams do not stop for it. Returns the
+   number of bytes, or 0 when another read goes on. */
+int start_audio_stream_read(int target, int sector, int sectors) {
+    struct MusicStreamState *state = &cd_read_state;
 
-    if (*(short *)(d + 8) != 0) {
+    if (state->read_state != CD_READ_IDLE) {
         return 0;
     }
-    if (arg2 == 0) {
+    if (sectors == 0) {
         return 0;
     }
-    if (snd_StreamSafeCdRead(arg1, arg2, arg0, d + 0x30) == 0) {
+    if (snd_StreamSafeCdRead(sector, sectors, target, &state->cd_mode) == 0) {
         STUB_printf(cd_read_start_failure_message);
         raise_kernel_trap();
         return 0;
     }
-    *(int *)(d + 0x14) = arg0;
-    *(short *)(d + 8) = 1;
-    *(int *)(d + 0xC) = arg1;
-    *(int *)(d + 0x10) = arg2;
-    return arg2 << 11;
+    state->read_dst = target;
+    state->read_state = CD_READ_BUSY;
+    state->read_sector = sector;
+    state->read_sector_count = sectors;
+    return sectors << SECTOR_LOG2;
 }
 
-/*
- * Close, not exact (15/124), same size so inert. Semantics confirmed:
- * call start_audio_stream_read, and while it succeeded and the flag at
- * cd_read_state+0x8 stays set, pump the five service calls; return the
- * original result either way.
- *
- * Residual is purely which callee-saved register holds what: retail puts
- * the result in $s0 and the cd_read_state base in $s1, this compiler the
- * other way round, and the prologue save order follows from that.
- * Tried and did not move it: swapping the two local declarations (the
- * documented declaration-order lever -- it does not apply when a local
- * is initialised straight from a call, since the live range starts at
- * the call regardless), and restructuring the loop as guard + do/while
- * so the base local is assigned late exactly as retail does. Allocator
- * destination-choice question, not source shape.
- */
-/* Load: call start_audio_stream_read and, if it succeeded, keep pumping the five
-   service calls while the cd_read_state+0x8 state word stays nonzero;
-   return start_audio_stream_read's result either way.
-   As in update_audio_stream_until_idle below, the base pointer is assigned in the loop
-   condition: the exit test jump.c duplicates in front of the loop gets
-   its own temporary, and the loop's copy goes to $s1 with the result in
-   $s0, as in retail. */
-/* Load */
-int Load(int arg0, int arg1, int arg2) {
-    char *d;
-    int r = start_audio_stream_read(arg0, arg1, arg2);
-    if (r != 0) {
-        while (d = (char *)cd_read_state, *(short *)(d + 0x8) != 0) {
+/* Reads SECTORS sectors of the disc to TARGET and waits for them, while the music goes on. Returns the number of
+   bytes. */
+int Load(int target, int sector, int sectors) {
+    struct MusicStreamState *state;
+    int bytes = start_audio_stream_read(target, sector, sectors);
+    if (bytes != 0) {
+        while (state = &cd_read_state, state->read_state != CD_READ_IDLE) {
             sce_gs_sync_v(0);
             music_Update();
             snd_reset_state_and_flush_commands();
@@ -126,31 +94,15 @@ int Load(int arg0, int arg1, int arg2) {
             snd_reenable_command_flush();
         }
     }
-    return r;
+    return bytes;
 }
 
-/* Same pump loop as Load above, gated on the argument instead
-   of on a call's result: with arg0 set, keep servicing while the
-   cd_read_state+8 state word stays nonzero; with it clear, run the four
-   service calls exactly once. Either way return the state word. */
-/* With arg0 set, keep pumping the five service calls while the
-   cd_read_state+8 state word stays nonzero; with it clear, run the four that
-   are not sce_gs_sync_v once. Either way return the state word.
-   The base pointer is assigned IN the loop condition: the exit test that
-   jump.c duplicates in front of the loop then gets its own pseudo (retail's
-   $a0 for the guard), loop.c hoists the loop's copy into $s0 and CSE turns
-   it into `daddu $s0,$a0,$0`. A second, separate local for the return keeps
-   its base a temp ($v1) sharing the %hi with the guard through $s1. */
-struct MusicStreamState {
-    u8 pad_0[8];
-    s16 read_state;            /* 0x08: 0 idle, 1 reading, 2 done */
-};
-
-/* Pump music and stream updates, until the CD read is idle if arg0; return the read state. */
-short update_audio_stream_until_idle(int arg0) {
-    if (arg0 != 0) {
-        struct MusicStreamState *d;
-        while (d = (struct MusicStreamState *)cd_read_state, d->read_state != 0) {
+/* Keeps the music going for a frame, or with WAIT until the read from the disc is done. Returns the state of the read:
+   enum CdReadState. */
+short update_audio_stream_until_idle(int wait) {
+    if (wait != 0) {
+        struct MusicStreamState *state;
+        while (state = &cd_read_state, state->read_state != CD_READ_IDLE) {
             sce_gs_sync_v(0);
             music_Update();
             snd_reset_state_and_flush_commands();
@@ -164,331 +116,312 @@ short update_audio_stream_until_idle(int arg0) {
         snd_reenable_command_flush();
     }
     {
-        struct MusicStreamState *d = (struct MusicStreamState *)cd_read_state;
-        return d->read_state;
+        struct MusicStreamState *state = &cd_read_state;
+        return state->read_state;
     }
 }
 
-/* CD read callback: mark the music stream read finished, or done if more data is ready. */
-void finish_audio_stream_read(int callback_value) {
+#define CD_READ_FINISHED 1 /* sceCdCallback: a read is over */
+
+/* From the sound driver: a read from the disc is done. music_Update tries again if it failed. */
+void finish_audio_stream_read(int what) {
     struct MusicStreamState *state;
-    if (callback_value == 1) {
-        state = (struct MusicStreamState *)cd_read_state;
-        state->read_state = 0;
+    if (what == CD_READ_FINISHED) {
+        state = &cd_read_state;
+        state->read_state = CD_READ_IDLE;
         if (snd_StreamSafeCdGetError() != 0) {
-            state->read_state = 2;
+            state->read_state = CD_READ_AGAIN;
         }
     }
 }
 
-/* Stream callback: move a music channel from state 2 to ready (3) once the voice is valid. */
-void music_channel_ready_callback(int arg0, long arg1) {
-    short *p = (short *)(int)arg1;
-    if (p != 0 && arg0 != 0 && p[5] == 2) {
-        p[5] = 3;
+/* The answers of the sound driver. The second argument is the channel; the first is the number of the stream, and 0 if
+   there is none, unless the comment says something else. */
+
+/* Is the stream loaded (BUFFERED)? */
+void music_channel_ready_callback(int buffered, long arg) {
+    struct MusicStreamChannel *channel = (struct MusicStreamChannel *)(int)arg;
+    if (channel != 0 && buffered != 0 && channel->state == STREAM_BUFFERING) {
+        channel->state = STREAM_READY;
     }
 }
 
-/* Stream callback: store the voice handle and advance the channel, or restart the secondary track. */
-void music_secondary_start_callback(int arg0, long arg1) {
-    short *p = (short *)(int)arg1;
-    if (p == 0) {
+/* Speech starts to load. If that went wrong, it is tried again. */
+void music_secondary_start_callback(int stream, long arg) {
+    struct MusicStreamChannel *channel = (struct MusicStreamChannel *)(int)arg;
+    if (channel == 0) {
         return;
     }
-    *(int *)p = arg0;
-    if (arg0 != 0) {
-        if (p[5] == 1) {
-            p[5] = 2;
+    channel->handle = stream;
+    if (stream != 0) {
+        if (channel->state == STREAM_STARTING) {
+            channel->state = STREAM_BUFFERING;
         }
     } else {
-        short *b = cd_read_state;
-        music_start_track_by_id(b[0x2A], b[0x2C], b[0x2B]);
+        struct MusicStreamState *music = &cd_read_state;
+        music_start_track_by_id(music->secondary.track, music->secondary.flags, music->secondary.volume);
     }
 }
 
-/* Stream callback: store the voice handle and advance the channel, or redo the primary preseek. */
-void music_primary_preseek_callback(int arg0, long arg1) {
-    short *p = (short *)(int)arg1;
-    if (p == 0) {
+/* The start of a music track starts to load. If that went wrong, it is tried again. */
+void music_primary_preseek_callback(int stream, long arg) {
+    struct MusicStreamChannel *channel = (struct MusicStreamChannel *)(int)arg;
+    if (channel == 0) {
         return;
     }
-    *(int *)p = arg0;
-    if (arg0 != 0) {
-        if (p[5] == 1) {
-            p[5] = 2;
+    channel->handle = stream;
+    if (stream != 0) {
+        if (channel->state == STREAM_STARTING) {
+            channel->state = STREAM_BUFFERING;
         }
     } else {
-        short *b = cd_read_state;
-        music_PreseekTrack(b[0x1C], b[0x1E], b[0x1D]);
+        struct MusicStreamState *music = &cd_read_state;
+        music_PreseekTrack(music->primary.track, music->primary.flags, music->primary.volume);
     }
 }
 
-extern short music_flagged_track_started NOT_SDA;
+extern short music_flagged_track_started NOT_SDA; /* a piece that leads to other music plays now */
 
-/* Stream callback: store the voice handle and mark the transition track playing, or reset it. */
-void music_transition_start_callback(int arg0, long arg1) {
-    short *p = (short *)(int)arg1;
-    if (p != 0) {
-        *(int *)p = arg0;
-        if (arg0 != 0) {
-            short state = p[5];
-            if (state == 1) {
-                p[5] = 4;
-                if (p[8] != 0) {
-                    music_flagged_track_started = state;
+/* The piece that leads to the next music track plays. */
+void music_transition_start_callback(int stream, long arg) {
+    struct MusicStreamChannel *channel = (struct MusicStreamChannel *)(int)arg;
+    if (channel != 0) {
+        channel->handle = stream;
+        if (stream != 0) {
+            short state = channel->state;
+            if (state == STREAM_STARTING) {
+                channel->state = STREAM_PLAYING;
+                if (channel->crossfade_enabled != 0) {
+                    music_flagged_track_started = state; /* 1 */
                 }
             }
         } else {
-            p[5] = 0;
+            channel->state = STREAM_NONE;
         }
     }
 }
 
-/* Stream callback: switch a replaced primary track to playing, or reset the channel on failure. */
-void music_primary_replace_callback(int arg0, long arg1) {
-    short *p = (short *)(int)arg1;
-    if (p != 0) {
-        if (arg0 < 0) {
-            *(int *)p = arg0;
+/* The main part of a music track is behind its start, and has the same number. */
+void music_primary_replace_callback(int stream, long arg) {
+    struct MusicStreamChannel *channel = (struct MusicStreamChannel *)(int)arg;
+    if (channel != 0) {
+        if (stream < 0) {
+            channel->handle = stream;
         }
-        if (arg0 != 0) {
-            if (p[5] == 9) {
-                p[5] = 4;
-                if (p[8] != 0) {
+        if (stream != 0) {
+            if (channel->state == STREAM_TO_BODY) {
+                channel->state = STREAM_PLAYING;
+                if (channel->crossfade_enabled != 0) {
                     music_flagged_track_started = 1;
                 }
             }
         } else {
-            p[5] = 0;
+            channel->state = STREAM_NONE;
         }
     }
 }
 
-/* Stream callback: store the voice handle and mark the primary track started, or reset it. */
-void music_primary_start_callback(int arg0, long arg1) {
-    short *p = (short *)(int)arg1;
-    if (p != 0) {
-        *(int *)p = arg0;
-        if (arg0 != 0) {
-            if (p[5] == 1) {
-                p[5] = 8;
+/* The start of a music track plays. */
+void music_primary_start_callback(int stream, long arg) {
+    struct MusicStreamChannel *channel = (struct MusicStreamChannel *)(int)arg;
+    if (channel != 0) {
+        channel->handle = stream;
+        if (stream != 0) {
+            if (channel->state == STREAM_STARTING) {
+                channel->state = STREAM_IN_START;
             }
         } else {
-            p[5] = 0;
+            channel->state = STREAM_NONE;
         }
     }
 }
 
 extern char sound_handle_id_conflict_diagnostic[];
 
-/* `*p = arg0` happens on the 0xFFFFFFFF path too (the older decode made
-   it conditional), and D_001E8C60's message is printed. */
-void set_sound_handle_id(int arg0, long arg1) {
-    short *p = (short *)(int)arg1;
-    if (p != 0) {
-        if (*(unsigned int *)p != 0xFFFFFFFF) {
+/* The answer to a question about the stream: the number again, or 0 when it is over. */
+void set_sound_handle_id(int stream, long arg) {
+    struct MusicStreamChannel *channel = (struct MusicStreamChannel *)(int)arg;
+    if (channel != 0) {
+        if (channel->handle != STREAM_PENDING) {
             STUB_printf(sound_handle_id_conflict_diagnostic);
         } else {
-            *(int *)p = arg0;
-            if (arg0 == 0) {
-                p[5] = 7;
+            channel->handle = stream;
+            if (stream == 0) {
+                channel->state = STREAM_ENDED;
             }
         }
     }
 }
 
-/* Stream callback: save the remaining time and its quarter, then advance the channel. */
-void music_remaining_time_callback(int arg0, long arg1) {
-    char *p = (char *)(int)arg1;
-    short *b;
-    if (p == 0) {
+/* How long the stream still plays (TIME). A piece that leads to other music starts the fade, which takes a quarter of
+   its time. */
+void music_remaining_time_callback(int time, long arg) {
+    struct MusicStreamChannel *channel = (struct MusicStreamChannel *)(int)arg;
+    struct MusicStreamState *music;
+    if (channel == 0) {
         return;
     }
-    *(int *)(p + 0x18) = arg0;
-    if (*(short *)(p + 0x10) == 0) {
+    channel->remaining_time = time;
+    if (channel->crossfade_enabled == 0) {
         return;
     }
-    b = cd_read_state;
-    if (b[0x10] != 1) {
+    music = &cd_read_state;
+    if (music->crossfade_state != CROSSFADE_BRIDGE_STARTS) {
         return;
     }
-    if (arg0 == 0) {
+    if (time == 0) {
         return;
     }
-    b[0x10] = 2;
-    *(int *)((char *)b + 0x24) = *(int *)(p + 0x18);
-    *(int *)((char *)b + 0x28) = *(int *)(p + 0x18) / 4;
+    music->crossfade_state = CROSSFADE_FADE_OUT;
+    music->crossfade_remaining_time = channel->remaining_time;
+    music->crossfade_interval = channel->remaining_time / 4;
 }
 
 LINKER_REMNANT("asm/remnants/text", func_00217AD0);
 
 /* Adapted from Lombyte's project (GPL-3.0): src/ui/menus/fun_00216c48.c. */
 
-typedef struct {
-    s32 unk0;
-    u16 unk4;
-    s16 unk6;
-    s16 unk8;
-    s16 unkA;
-    s16 unkC;
-    s16 unkE;
-    u16 unk10;
-} MenuItem;
+#define GOLDEN_WEAPON_GOLD_BOLTS 4
 
+/* By language: what stands between the thousands of a number. */
 typedef struct {
-    u8 pad0[4];
-    u16 unk4;
-    u8 pad6[2];
-    u8 unk8;
-    u8 pad9[45];
-    s16 unk36;
-    s32 unk38;
-    u8 *unk3C;
-} Menu;
-
-typedef struct {
-    s32 unk0;
-    u8 pad4[16];
-    u16 unk14;
-    u8 pad16[2];
-} Weapon;
-
-typedef struct {
-    char *s[6];
-} Suffixes;
+    char *text[6];
+} ThousandsSeparators;
 
 extern s32 menu_help_hud_item SDATA(menu_help_hud_item);
 extern s32 world_update_time SDATA(world_update_time);
 extern s32 world_update_time_far __asm__("D_0015F6F0") MACRO_ADDR;
-extern s32 menu_entry_context[];
-extern Suffixes menu_bolt_threshold_thousands_separators;
+extern SceneTrigger menu_entry_context;
+extern ThousandsSeparators menu_bolt_threshold_thousands_separators;
 extern char help_text_integer_placeholder[];
 extern char bolt_threshold_number_format[];
 extern s32 g_game_language MACRO_ADDR;
-extern Weapon vendor_item_prices[];
+extern VendorItemPrice vendor_item_prices[];
 extern s32 gBolts MACRO_ADDR;
 
 extern u8 item_available[];
 extern u8 items_acquired[];
 extern u8 gSpecialItems[];
 
-void process_menu_entry(void *arg0, Menu *menu, s32 arg2);
-
-/* Handle menu cursor moves and build the help text for the selected entry (arg2: cursor moved). */
-void process_menu_entry(void *arg0, Menu *menu, s32 arg2) {
-    char buf[256];
-    Suffixes sfx;
-    char num[32];
-    MenuItem *e;
-    char *p;
-    s32 ok;
+/* Shows the text of the step where the talk with MOBY is, and goes to another step when the hero has (or does not
+   have) what this one asks for. With STEP_DONE the step was played: its next one comes, and may play a scene.
+   Adapted from Lombyte's project (GPL-3.0): src/ui/menus/fun_00216c48.c. */
+void process_menu_entry(void *moby, DialogState *dialog, s32 step_done) {
+    char line[256];
+    ThousandsSeparators separators;
+    char number[32];
+    DialogStep *step;
+    char *placeholder;
+    s32 is_met;
     s32 next;
     u16 flags;
-    s16 n;
-    s16 kind;
-    s32 t;
+    s16 after;
+    s16 need;
+    s32 price;
 
-    e = (MenuItem *)(menu->unk3C + menu->unk36 * 28);
-    if (menu->unk3C == 0) {
+    step = &dialog->steps[dialog->step];
+    if (dialog->steps == 0) {
         return;
     }
-    if (arg2 != 0) {
-        menu->unk4 = menu->unk36;
-        menu->unk38 = world_update_time;
-        n = e->unk6;
-        if (menu->unk36 != n) {
-            flags = e->unk10;
-            menu->unk36 = e->unk6;
-            e = (MenuItem *)(menu->unk3C + n * 28);
-            menu->unk8 = *(u8 *)&e->unk10 & 1;
-            if (flags & 4) {
-                menu_entry_context[2] = (s32)arg0;
-                menu_entry_context[3] = (s32)menu;
-                if (e->unk4 & 0x4000) {
-                    noop_callback_n((s16)(e->unk4 ^ 0x4000));
+    if (step_done != 0) {
+        dialog->last_step = dialog->step;
+        dialog->step_since = world_update_time;
+        after = step->after;
+        if (dialog->step != after) {
+            flags = step->flags;
+            dialog->step = step->after;
+            step = &dialog->steps[after];
+            dialog->starts_itself = *(u8 *)&step->flags & DIALOG_STARTS_ITSELF;
+            if (flags & DIALOG_PLAYS_NEXT_SCENE) {
+                menu_entry_context.moby = moby;
+                menu_entry_context.dialog = dialog;
+                if ((u16)step->scene & DIALOG_SCENE_IS_MOVIE) {
+                    noop_callback_n((s16)((u16)step->scene ^ DIALOG_SCENE_IS_MOVIE));
                 } else {
                     remove_hud_item(menu_help_hud_item);
                     menu_help_hud_item = -1;
-                    noop_callback_o((s16)e->unk4);
+                    noop_callback_o(step->scene);
                 }
             }
         }
     }
-    if (menu->unk36 == -1) {
+    if (dialog->step == -1) {
         return;
     }
-    menu_entry_context[5] = e->unk0;
-    kind = e->unk8;
-    if (kind == 6) {
-        sfx = menu_bolt_threshold_thousands_separators;
-        libc_strcpy((Cfg13 *)((char *)SCRATCHPAD), msg_string(e->unk0));
-        p = find_substring(((char *)SCRATCHPAD), help_text_integer_placeholder);
-        if (p != 0) {
-            p[1] = 's';
+    menu_entry_context.text = step->text;
+    need = step->need;
+    if (need == DIALOG_NEEDS_GOLDEN_WEAPON) {
+        /* The price goes into the text as a string, with the separator of the language. */
+        separators = menu_bolt_threshold_thousands_separators;
+        libc_strcpy((char *)SCRATCHPAD, msg_string(step->text));
+        placeholder = find_substring((char *)SCRATCHPAD, help_text_integer_placeholder);
+        if (placeholder != 0) {
+            placeholder[1] = 's';
         }
-        t = vendor_item_prices[e->unkA].unk14;
-        sprintf(num, bolt_threshold_number_format, t / 1000, sfx.s[g_game_language % 6], t % 1000);
-        sprintf(buf, ((char *)SCRATCHPAD), num);
+        price = vendor_item_prices[step->need_item].golden_price;
+        sprintf(number, bolt_threshold_number_format, price / 1000, separators.text[g_game_language % 6], price % 1000);
+        sprintf(line, (char *)SCRATCHPAD, number);
     } else {
-        sprintf(buf, msg_string(e->unk0));
+        sprintf(line, msg_string(step->text));
     }
-    if (menu_entry_context[5] != 0) {
-        copy_text_to_shared_buffer(buf);
+    if (menu_entry_context.text != 0) {
+        copy_text_to_shared_buffer(line);
     } else if (menu_help_hud_item != -1) {
         remove_hud_item(menu_help_hud_item);
         menu_help_hud_item = -1;
     }
-    if (e->unk8 == 0) {
+    if (step->need == DIALOG_NEEDS_NOTHING) {
         return;
     }
-    ok = 0;
-    switch (e->unk8) {
-        case 1:
-            ok = !(gBolts < vendor_item_prices[e->unkA].unk0);
+    is_met = 0;
+    switch (step->need) {
+        case DIALOG_NEEDS_PRICE:
+            is_met = !(gBolts < vendor_item_prices[step->need_item].price);
             break;
-        case 2:
-            ok = item_available[e->unkA] != 0;
+        case DIALOG_NEEDS_ITEM:
+            is_met = item_available[step->need_item] != 0;
             break;
-        case 3:
-            ok = 0;
-            if (item_available[e->unkA] != 0) {
-                ok = items_acquired[e->unkA] == 0;
+        case DIALOG_NEEDS_ITEM_NOT_USED:
+            is_met = 0;
+            if (item_available[step->need_item] != 0) {
+                is_met = items_acquired[step->need_item] == 0;
             }
             break;
-        case 4:
-            ok = gSpecialItems[e->unkA] != 0;
+        case DIALOG_NEEDS_SPECIAL_ITEM:
+            is_met = gSpecialItems[step->need_item] != 0;
             break;
-        case 5:
-            ok = !(count_unspent_gold_bolts() < e->unkA);
+        case DIALOG_NEEDS_GOLD_BOLTS:
+            is_met = !(count_unspent_gold_bolts() < step->need_item);
             break;
-        case 6:
-            ok = gBolts >= vendor_item_prices[e->unkA].unk14 && count_unspent_gold_bolts() >= 4;
+        case DIALOG_NEEDS_GOLDEN_WEAPON:
+            is_met = gBolts >= vendor_item_prices[step->need_item].golden_price &&
+                     count_unspent_gold_bolts() >= GOLDEN_WEAPON_GOLD_BOLTS;
             break;
         default:
-            ok = 0;
+            is_met = 0;
             break;
     }
-    if (ok) {
-        next = e->unkC;
+    if (is_met) {
+        next = step->if_met;
     } else {
-        next = e->unkE;
+        next = step->if_not;
     }
-    if (next != menu->unk36) {
-        menu->unk36 = next;
-        menu->unk38 = world_update_time_far;
-        e = (MenuItem *)(menu->unk3C + next * 28);
-        menu->unk8 = *(u8 *)&e->unk10 & 1;
-        process_menu_entry(arg0, menu, 0);
+    if (next != dialog->step) {
+        dialog->step = next;
+        dialog->step_since = world_update_time_far;
+        step = &dialog->steps[next];
+        dialog->starts_itself = *(u8 *)&step->flags & DIALOG_STARTS_ITSELF;
+        process_menu_entry(moby, dialog, 0);
     }
 }
 
-extern char g_controller_state[];
+extern PadState g_controller_state;
 
-/* Clear the controller state's pending input fields. */
+/* Forgets the buttons that were pressed, so that they do not count in the next screen. */
 void reset_pad_history(void) {
-    char *p = g_controller_state;
-    *(short *)(p + 0x18E) = 0;
-    *(int *)(p + 0x190) = 0;
+    PadState *pad = &g_controller_state;
+    pad->hist_idx = 0;
+    pad->hist_count = 0;
 }
 
 LINKER_REMNANT("asm/remnants/text", func_00217ED8);
@@ -497,24 +430,25 @@ extern int controller_socket_params NOT_SDA;
 
 extern void sce_pad2_init_v(int) __asm__("func_00124B88");
 
-/* Minimal layouts for init_pads: the port/slot socket parameter (NTSC name unknown)
-   and the leading part of PadState from structs/pad.h, up to the fields init_pads writes. */
+/* Where a controller is. */
 typedef struct {
+    s32 type; /* (assumed) */
     s32 port;
-    s32 slot;
 } PadSocketParam;
 
-/* Init the pad library and open controller ports 0 and 1. */
+#define PAD_SOCKET_TYPE 2 /* (assumed) */
+
+/* Opens the controller ports. Nothing is known yet of what is in them. */
 void init_pads(void) {
-    PadSocketParam *p = (PadSocketParam *)&controller_socket_params;
+    PadSocketParam *param = (PadSocketParam *)&controller_socket_params;
 
     sce_dbc_init();
     sce_pad2_init_v(0);
-    controller_socket_params = 2;
-    p->slot = 0;
-    ((struct PadState *)g_controller_state)->socket = sce_pad2_create_socket(p, g_controller_state);
-    controller_socket_params = 2;
-    p->slot = 1;
-    ((struct PadState *)g_controller_state)->profile_state = 0;
-    ((struct PadState *)g_controller_state)->device_state = 0;
+    controller_socket_params = PAD_SOCKET_TYPE;
+    param->port = 0;
+    g_controller_state.socket = sce_pad2_create_socket(param, &g_controller_state);
+    controller_socket_params = PAD_SOCKET_TYPE;
+    param->port = 1;
+    g_controller_state.profile_state = 0;
+    g_controller_state.device_state = 0;
 }

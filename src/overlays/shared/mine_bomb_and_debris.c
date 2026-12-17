@@ -43,6 +43,7 @@
 #include "structs/voice.h"
 #include "structs/water_pool.h"
 #include "structs/world_quad.h"
+#include "structs/moby_anim.h"
 
 extern Hero g_hero;
 extern CameraSystem gCameraLvl;
@@ -171,7 +172,7 @@ void mine_update(Moby *m) {
                 multiply_matrix(turn, hand, turn);
                 copy_matrix3x4(&m->rot_row0, turn);
                 m->collision = 0;
-                m->flags |= 0x100;
+                m->flags |= MOBY_OWN_MATRIX;
             }
             return;
         }
@@ -222,7 +223,7 @@ void mine_update(Moby *m) {
                 bob = 0.0f;
             }
             m->pos.z -= vars->bob_height * FastSin(vars->bob_phase) * bob;
-            if (!(m->state & MINE_RESTS) && coll_line(&old, &m->pos, 0x10, (int)m, (int)&hit) != 0) {
+            if (!(m->state & MINE_RESTS) && coll_line(&old, &m->pos, 16, (int)m, (int)&hit) != 0) {
                 if (vars->under_water == 0 && CollType() == GROUND_WATER && vars->velocity.f[2] < 0.0f) {
                     V t;
                     V n;
@@ -414,7 +415,7 @@ void mine_update(Moby *m) {
                         int hop;
 
                         *(Vec4 *)n = *(Vec4 *)&m->pos;
-                        if ((m->anim_flags & 2) && m->seq == 1 && m->next_seq != 2) {
+                        if ((m->anim_flags & MOBY_ANIM_LOOPED) && m->seq == 1 && m->next_seq != 2) {
                             MobyBlendAnimation(m, 2, 0, 10);
                         }
                         if (voice_is_playing(m, vars->voice) == 0) {
@@ -446,7 +447,7 @@ void mine_update(Moby *m) {
                         InitDirectionalHitQuery_v(&chase_hit, m, 0x10000, t, 1.0f);
                         qcopy(&probe, &m->pos);
                         probe.f[2] += 0.35f;
-                        if (coll_sphere_mobys_v(&probe, 0x10, m, &chase_hit, 0.35f) != 0 && g_coll_hit_moby != 0 &&
+                        if (coll_sphere_mobys_v(&probe, 16, m, &chase_hit, 0.35f) != 0 && g_coll_hit_moby != 0 &&
                             g_coll_hit_moby->oclass != 867 && g_coll_hit_moby->oclass != MOBY_CLASS_MINE_74 &&
                             g_coll_hit_moby->oclass != MOBY_CLASS_MINE_1112 && g_coll_hit_moby->oclass != 869 &&
                             g_coll_hit_moby->oclass != MOBY_CLASS_BOLTCRATE_POSSIBLY_FOR_METAL_DETECTOR) {
@@ -600,7 +601,7 @@ void mine_update(Moby *m) {
                     V t;
                     {
                         float s = IntToFloat(gold_weapon_purchased[ITEM_MINE_GLOVE]) * 0.5f + 1.0f;
-                        int hit = coll_sphere_mobys_v(&m->pos, 0x10, m, 0, s + s);
+                        int hit = coll_sphere_mobys_v(&m->pos, 16, m, 0, s + s);
 
                         *(Vec4 *)t = *(Vec4 *)&m->pos;
                         SendRadialMessageToMobys(m, t, coll_sphere_moby_hits, hit, 0, HIT_FROM_BLAST, 4, 1, 3.0f, 0.25f,
@@ -653,12 +654,12 @@ void mine_update(Moby *m) {
                             FastVecAdd(r, r, &m->pos);
                             r[2] = water_z + 0.5f;
                             n[2] -= radius * g_frame_time * 8.0f;
-                            spawn_gravity_floor_burst_particle(
+                            spawn_ember_particle(
                                 r, n, 0, random_float_between(0.35f, 1.25f), water_z, g_frame_time_sq * 20.0f,
-                                (0x16 << 24) | (blue << 16) | (green << 8) | red, (blue << 16) | (green << 8) | red, 1);
+                                (22 << 24) | (blue << 16) | (green << 8) | red, (blue << 16) | (green << 8) | red, 1);
                         }
                         for (l = 0; l < 20; l++) {
-                            int color = blend_color(0x7F000000, (0x7F << 24) | (blue << 16) | (green << 8) | red,
+                            int color = blend_color(0x7F000000, (127 << 24) | (blue << 16) | (green << 8) | red,
                                                     random_float_between(0.25f, 1.0f));
                             int color_end = blend_color(0, ((blue / 2) << 16) | ((green / 2) << 8) | (red / 2),
                                                         random_float_between(0.5f, 1.0f));
@@ -1388,7 +1389,7 @@ void bomb_update(Moby *m) {
             if (vars->water_frames != 0) {
                 vars->water_frames++;
             }
-            if (coll_line(&last_pos, &m->pos, 0x10, (int)m, (int)&hit)) {
+            if (coll_line(&last_pos, &m->pos, 16, (int)m, (int)&hit)) {
                 if (vars->water_frames == 0 && CollType() == GROUND_WATER && vars->velocity.f[2] < 0.0f) {
                     Vec4 p;
                     Vec4 vel;
@@ -1458,7 +1459,7 @@ void bomb_update(Moby *m) {
                 if (vars->water_frames < scale_ticks(20)) {
                     int n;
 
-                    n = coll_sphere_mobys_v(&m->pos, 0x10, m, 0, scale * 0.5f);
+                    n = coll_sphere_mobys_v(&m->pos, 16, m, 0, scale * 0.5f);
                     way = *(Vec4 *)&m->pos;
                     SendRadialMessageToMobys(m, &way, coll_sphere_moby_hits, n, 0, HIT_FROM_HERO, 2, 1, 2.0f, 1.0f,
                                              1.0f);
@@ -1613,7 +1614,7 @@ void bomb_update(Moby *m) {
                 if (vars->water_frames != 0) {
                     float water_z;
                     float ground_z;
-                    /* Water colour, and the tick count spawn_gravity_floor_burst_particle stores in each droplet. */
+                    /* Water colour, and the tick count spawn_ember_particle stores in each droplet. */
                     int red = 96;
                     int green = 96;
                     int blue = 127;
@@ -1649,13 +1650,13 @@ void bomb_update(Moby *m) {
                             FastVecAdd(&w, &w, &m->pos);
                             w.f[2] = water_z + 0.5f;
                             velocity2.f[2] -= r * g_frame_time * 8.0f;
-                            spawn_gravity_floor_burst_particle(&w, &velocity2, delay, random_float_between(0.25f, 1.0f),
-                                                               water_z, g_frame_time_sq * 20.0f,
-                                                               (0x16 << 24) | (blue << 16) | (green << 8) | red,
-                                                               (blue << 16) | (green << 8) | red, 1);
+                            spawn_ember_particle(&w, &velocity2, delay, random_float_between(0.25f, 1.0f), water_z,
+                                                 g_frame_time_sq * 20.0f,
+                                                 (22 << 24) | (blue << 16) | (green << 8) | red,
+                                                 (blue << 16) | (green << 8) | red, 1);
                         }
                         for (j = 0; j < 20; j++) {
-                            int c0 = blend_color(0x7F << 24, (0x7F << 24) | (blue << 16) | (green << 8) | red,
+                            int c0 = blend_color(127 << 24, (127 << 24) | (blue << 16) | (green << 8) | red,
                                                  random_float_between(0.25f, 1.0f));
                             int c1 = blend_color(0, ((blue / 2) << 16) | ((green / 2) << 8) | (red / 2),
                                                  random_float_between(0.5f, 1.0f));
@@ -1690,7 +1691,7 @@ void bomb_update(Moby *m) {
         int light;
 
         vars->glow_timer++;
-        light = truncate_float_to_s32(FastSin(normalize_angle((float)vars->glow_timer * 0.068f)) * 96.0f) + 0x9F;
+        light = truncate_float_to_s32(FastSin(normalize_angle((float)vars->glow_timer * 0.068f)) * 96.0f) + 159;
         m->glow_color = (light << 16) | (0xFF << 24) | (light << 8) | light;
     }
     if (m->state == BOMB_BLAST) {
@@ -1701,7 +1702,7 @@ void bomb_update(Moby *m) {
         m->flags |= MOBY_NO_ANIM | MOBY_HIDDEN;
         r = interpolate_scalar_linear(0.5f, (IntToFloat(gold_weapon_purchased[ITEM_BOMB_GLOVE]) + 1.0f) * 3.0f - 0.5f,
                                       IntToFloat(m->command) / (float)scale_ticks(15));
-        n = coll_sphere_mobys_v(&m->pos, 0x10, m, 0, r);
+        n = coll_sphere_mobys_v(&m->pos, 16, m, 0, r);
         p = *(Vec4 *)&m->pos;
         SendRadialMessageToMobys(m, &p, coll_sphere_moby_hits, n, 0, HIT_FROM_HERO, 2, 1, 2.0f, 1.0f, 1.0f);
         if (++m->command > scale_ticks(15)) {
@@ -1774,10 +1775,10 @@ void debris_update(Moby *m) {
             vec_scale_to_length(&way, &way, g_frame_time);
             if (m->command & 0xFE) {
                 int color = swap_packed_color_channels(colors.color[random_integer_below(4)], m->command >> 1);
-                int color_end = swap_packed_color_channels(0x4FFF, m->command >> 1);
+                int color_end = swap_packed_color_channels(20479, m->command >> 1);
                 spawn_growing_spark_particle(&m->pos, &way, color, color_end, scale_ticks(45), 50, 120, 1);
             } else {
-                spawn_growing_spark_particle(&m->pos, &way, colors.color[random_integer_below(4)], 0x4FFF,
+                spawn_growing_spark_particle(&m->pos, &way, colors.color[random_integer_below(4)], 20479,
                                              scale_ticks(45), 50, 120, 1);
             }
         }
@@ -2006,8 +2007,6 @@ float calculate_eased_step_sum(int n) {
     return way;
 }
 
-extern s32 coll_line_r(void *, void *, s32, Moby *, void *) __asm__("func_L00_001EFFF0");
-extern s32 get_moby_target_info_r(Moby *) __asm__("func_L00_0025D390");
 
 /* After it bounced, the gold missile looks for another target: the nearest creature within 40 that it can see, apart
    from `skip`, the one it just hit. One that stands right in front of the hero ends the search.
@@ -2042,7 +2041,7 @@ void select_gold_devastator_missile_target(Moby *missile, MissileVars *vars, Mob
         other_pos = &other->pos;
         if (40.0f < fast_vec_dist(&pos, missile_pos))
             goto next;
-        info = get_moby_target_info_r(other);
+        info = get_moby_target_info_lvl(other);
         if (info == 0)
             goto no_info;
         if (info <= 0x100000)
@@ -2089,7 +2088,7 @@ void select_gold_devastator_missile_target(Moby *missile, MissileVars *vars, Mob
             FastArcSin(angle / distance);
         }
         aims_ahead = 1;
-        if (coll_line_r(g_debug_camera, &pos, 6, missile, 0) != 0) {
+        if (coll_line(g_debug_camera, &pos, 6, missile, 0) != 0) {
             Moby *hit = HIT_MOBY;
             if (hit == 0 || hit != other)
                 aims_ahead = 0;
@@ -2543,7 +2542,6 @@ void gold_devastator_missile_update(Moby *m) {
 
 /* Counts a byte down: 0 it still runs, 2 it got to 0 just now, 1 it was 0 already. The shared name of this function
    says something else. */
-extern void fast_dec_byte_timer(void *) __asm__("func_L00_001FEF78");
 
 #define SMOKE_WITH_MOTION(way, share)                           \
     FastVecScale(&ahead, &g_hero.motion.displacement, share);   \
@@ -2571,7 +2569,7 @@ void emit_object_offset_particles(Moby *m) {
     ahead.f[1] = 1.0f;
     ahead.f[3] = 1.0f;
     offset.f[3] = 1.0f;
-    fast_dec_byte_timer(&m->command);
+    fast_subtract_rotations_cf(&m->command);
     transform_vector_by_basis(&offset, &offset, &m->rot_row0);
     FastVecAdd(&pos, &m->pos, &offset);
     transform_vector_by_basis(&ahead, &ahead, &m->rot_row0);
@@ -2579,7 +2577,8 @@ void emit_object_offset_particles(Moby *m) {
         vec_scale_to_length(&velocity, &ahead, random_float_between(0.01f, 0.06f));
         SMOKE_WITH_MOTION(velocity, 0.7f)
         frame = truncate_float_to_s32(randf_sym(0.0f, 6.0f));
-        PartType44Spawn(&pos, &velocity, scale_ticks(30), 127, 0xFFFFFF, frame, 25000.0f, 300.0f, 0.98f, 0.0f, 0.85f);
+        spawn_cloud_particle(&pos, &velocity, scale_ticks(30), 127, 0xFFFFFF, frame, 25000.0f, 300.0f, 0.98f, 0.0f,
+                             0.85f);
     }
     for (j = 0; j >= 0; j--) {
         vec_scale_to_length(&velocity, &ahead, random_float_between(0.01f, 0.06f));
@@ -2631,8 +2630,8 @@ void emit_object_offset_particle_burst(Moby *m) {
         {
             int shortest = scale_ticks(30);
             int longest = scale_ticks(90);
-            PartType44Spawn(&pos, &velocity, random_int_between(shortest, longest), 30, 0xFFFFFF, frame, 60000.0f,
-                            3000.0f, 0.85f, -0.001f, 0.0f);
+            spawn_cloud_particle(&pos, &velocity, random_int_between(shortest, longest), 30, 0xFFFFFF, frame, 60000.0f,
+                                 3000.0f, 0.85f, -0.001f, 0.0f);
         }
     }
     for (j = 0; j < truncate_float_to_s32(6.0f); j++) {

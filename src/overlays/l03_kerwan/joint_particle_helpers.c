@@ -8,8 +8,7 @@
 #include "enums/level.h"
 #include "overlays/shared/moby_frame_packet.h"
 
-extern void spawn_effect_particle_with_target_scalar_v(void *, void *, int, int, int,
-                                                       float) __asm__("func_L00_0026DD70");
+extern void spawn_growing_particle(void *, void *, int, int, int, float);
 extern int g_current_level_index MACRO_ADDR;
 extern float g_frame_time MACRO_ADDR;
 typedef struct {
@@ -19,7 +18,7 @@ typedef struct {
     char *m[1];
 } G_2DC848;
 extern G_2DC848 kerwan_cutscene_state;
-// Emits four randomized particles while the active level event is in its trigger range.
+/* Emits four randomized particles while the active level event is in its trigger range. */
 void emit_cutscene_sparks(void) {
     float position[4], direction[4];
     char *g;
@@ -28,13 +27,13 @@ void emit_cutscene_sparks(void) {
     if (g_current_level_index != LEVEL_KERWAN)
         return;
     g = (char *)&kerwan_cutscene_state;
-    if (*(int *)(g + 0x30) != 5)
+    if (*(int *)(g + 48) != 5)
         return;
-    if (scale_ticks(900) >= *(int *)(g + 0x34))
+    if (scale_ticks(900) >= *(int *)(g + 52))
         return;
-    if (*(int *)(g + 0x34) >= scale_ticks(1100))
+    if (*(int *)(g + 52) >= scale_ticks(1100))
         return;
-    moby = *(char **)(g + 0x184);
+    moby = *(char **)(g + 388);
     if (!moby)
         return;
     for (i = 0; i < 4; i++) {
@@ -49,6 +48,6 @@ void emit_cutscene_sparks(void) {
         lo = scale_ticks(12);
         hi = scale_ticks(35);
         value = random_int_between(lo, hi);
-        spawn_effect_particle_with_target_scalar_v(position, direction, 0x80808080, 0x808080, value, 147000.0f);
+        spawn_growing_particle(position, direction, 0x80808080, 0x808080, value, 147000.0f);
     }
 }

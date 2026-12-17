@@ -18,7 +18,7 @@ void water_tile_update(struct Moby *m) {
                 }
             }
             m->update_dist = 255;
-            m->flags |= 1;
+            m->flags |= MOBY_HIDDEN;
             m->scale = ((struct MobyClass_pv *)m->pclass)->scale + ((struct MobyClass_pv *)m->pclass)->scale;
             if (pv[1] == 0) {
                 Light_pv *l;

@@ -185,7 +185,7 @@ int probe_vertical_ground_collision(AlignedVec *pos, int ignored, int no_mobys, 
     if (bottom.a[2] < 0.0f) {
         bottom.a[2] = 0.0f;
     }
-    found = coll_line(&top, &bottom, 0x22, ignored, 0);
+    found = coll_line(&top, &bottom, 34, ignored, 0);
     if (coll_hit_result.unk1C < 0) {
         found = 0;
     }
@@ -444,13 +444,13 @@ s32 MobySteerToward(Moby *m, MobyWalk *walk, void *goal, Vec4 *step, f32 pace) {
                     further_ground = hit->point.f[2];
                     if (!(0.5f <= fast_atan2(hit->normal.f[2], vector_length_xy(&hit->normal))))
                         goto done;
-                    result = 0x22;
+                    result = 34;
                     if (!(walk->flags & 8))
                         goto done;
                     if (!(further_ground < max_speed))
                         goto done;
                 } else {
-                    result = 0x22;
+                    result = 34;
                     if (!(walk->flags & 8))
                         goto done;
                 }
@@ -530,7 +530,7 @@ extern int moby_group_count MACRO_ADDR;
 extern unsigned short *level_moby_groups[];
 extern char *moby_group_iter_moby MACRO_ADDR;
 extern char *moby_group_iter_moby_r __asm__("D_L00_001601D4") MACRO_ADDR;
-extern unsigned short *moby_group_iter_entry_r __asm__("D_L00_001601CC") MACRO_ADDR;
+extern unsigned short *moby_group_entry_cursor MACRO_ADDR;
 extern short moby_group_iter_index[] MACRO_ADDR;
 extern char *moby_array_start_r __asm__("D_L00_00160098") MACRO_ADDR;
 int get_next_moby_in_group_v(char **, char *) __asm__("func_L00_0025A2F0");
@@ -552,7 +552,7 @@ int get_first_moby_in_group(char **out, int group, int all, int only_gone) {
     *out = 0;
     moby_group_iter_moby = 0;
     entry = level_moby_groups[group];
-    moby_group_iter_entry_r = entry;
+    moby_group_entry_cursor = entry;
     if (entry == 0)
         return -1;
     index = *entry & GROUP_MOBY_INDEX;
@@ -560,7 +560,7 @@ int get_first_moby_in_group(char **out, int group, int all, int only_gone) {
     m = moby_array_start_r + (index << 8);
     moby_group_iter_moby = m;
     *out = m;
-    gone = (unsigned)moby_group_iter_moby[0x20] >> 31;
+    gone = (unsigned)moby_group_iter_moby[32] >> 31;
     if (!all) {
         if (only_gone || gone)
             return get_next_moby_in_group_v(out, moby_group_iter_moby_r);
@@ -570,9 +570,6 @@ int get_first_moby_in_group(char **out, int group, int all, int only_gone) {
 }
 
 extern unsigned char *moby_group_iter_moby_r2 __asm__("D_L00_001601D4") MACRO_ADDR;
-extern short *moby_group_iter_entry_r2 __asm__("D_L00_001601CC") MACRO_ADDR;
-extern int moby_group_count_r __asm__("D_L00_001600B4") MACRO_ADDR;
-extern int level_moby_groups_r[] __asm__("D_L00_001ABBC0");
 extern int moby_array_start_r2 __asm__("D_L00_00160098") MACRO_ADDR;
 
 /* Steps the per-class moby iterator past m: finds m in its class list unless it is the current entry, then advances to
@@ -586,21 +583,21 @@ int func_L00_0025A2F0_r(int *out, unsigned char *m, int all, int only_gone) {
 
     *out = 0;
     if (m != moby_group_iter_moby_r2) {
-        if (moby_group_count_r < ((Moby *)m)->group) {
+        if (moby_group_count < ((Moby *)m)->group) {
             return -1;
         }
         moby_group_iter_moby_r2 = 0;
-        moby_group_iter_entry_r2 = (short *)level_moby_groups_r[((Moby *)m)->group];
-        if (moby_group_iter_entry_r2 == 0) {
+        moby_group_entry_cursor = (short *)level_moby_groups[((Moby *)m)->group];
+        if (moby_group_entry_cursor == 0) {
             return -1;
         }
-        moby_group_iter_entry_r2--;
+        moby_group_entry_cursor--;
         {
             short value;
 
             do {
-                moby_group_iter_entry_r2++;
-                entry = moby_group_iter_entry_r2;
+                moby_group_entry_cursor++;
+                entry = moby_group_entry_cursor;
                 moby_group_iter_index[0] = *(unsigned short *)entry & GROUP_MOBY_INDEX;
                 moby_group_iter_moby_r2 = (unsigned char *)(moby_array_start_r2 + (moby_group_iter_index[0] << 8));
                 value = *entry;
@@ -610,9 +607,9 @@ int func_L00_0025A2F0_r(int *out, unsigned char *m, int all, int only_gone) {
             }
         }
     } else {
-        short value = *moby_group_iter_entry_r2;
+        short value = *moby_group_entry_cursor;
 
-        entry = moby_group_iter_entry_r2;
+        entry = moby_group_entry_cursor;
         if (value < 0) {
             return -1;
         }
@@ -620,16 +617,16 @@ int func_L00_0025A2F0_r(int *out, unsigned char *m, int all, int only_gone) {
     for (;;) {
         short value;
 
-        moby_group_iter_entry_r2 = entry + 1;
-        moby_group_iter_index[0] = *(unsigned short *)moby_group_iter_entry_r2 & GROUP_MOBY_INDEX;
+        moby_group_entry_cursor = entry + 1;
+        moby_group_iter_index[0] = *(unsigned short *)moby_group_entry_cursor & GROUP_MOBY_INDEX;
         moby_group_iter_moby_r2 = (unsigned char *)(moby_array_start_r2 + (moby_group_iter_index[0] << 8));
         *out = (int)moby_group_iter_moby_r2;
         gone = (signed char)((Moby *)moby_group_iter_moby_r2)->state < 0;
         if ((all == 0 && only_gone == 0 && !gone) || (all != 0 && (only_gone == 0 || gone))) {
             return 0;
         }
-        value = *moby_group_iter_entry_r2;
-        entry = moby_group_iter_entry_r2;
+        value = *moby_group_entry_cursor;
+        entry = moby_group_entry_cursor;
         if (value < 0) {
             break;
         }
@@ -796,7 +793,7 @@ extern HitMessage moby_hits[];
 
 /* Gives a moby a hit, as HitInfo describes it, unless it has one that does more damage.
    Adapted from Lombyte's project (GPL-3.0) for PAL: overlays/shared/gameplay_entities_00259710.c, FUN_L00_00259a88. */
-void record_moby_hit(unsigned char *m, HitInfo *info) {
+void record_moby_hit(Moby *m, HitInfo *info) {
     HitInfo copy;
     int slot = coll_hit_result.next_message;
     HitMessage *message;
@@ -804,8 +801,8 @@ void record_moby_hit(unsigned char *m, HitInfo *info) {
     ((VecQuad *)&copy)[1] = ((VecQuad *)info)[1];
     ((VecQuad *)&copy)[2] = ((VecQuad *)info)[2];
     info = &copy;
-    if (((Moby *)m)->hit_slot != MOBY_NO_HIT) {
-        HitMessage *old = &moby_hits[((Moby *)m)->hit_slot];
+    if (m->hit_slot != MOBY_NO_HIT) {
+        HitMessage *old = &moby_hits[m->hit_slot];
         if (old->target == m && copy.damage < old->damage)
             return;
     }
@@ -821,16 +818,16 @@ void record_moby_hit(unsigned char *m, HitInfo *info) {
     message->has_push = info->has_push;
     message->target = m;
     message->unk38 = 0;
-    ((Moby *)m)->hit_slot = slot;
+    m->hit_slot = slot;
     coll_hit_result.next_message = (slot + 1) & (MOBY_HITS - 1);
 }
 
 /* Gives a moby a hit at a place, unless it has one that does more damage. A push of no length does not push. */
-void PostHitMessage(char *m, float damage, char *source, int flags, void *place, void *push) {
+void PostHitMessage(Moby *m, float damage, char *source, int flags, void *place, void *push) {
     int slot = coll_hit_result.next_message;
     HitMessage *message;
-    if (((Moby *)m)->hit_slot != MOBY_NO_HIT) {
-        HitMessage *old = moby_hits + ((Moby *)m)->hit_slot;
+    if (m->hit_slot != MOBY_NO_HIT) {
+        HitMessage *old = moby_hits + m->hit_slot;
         if (old->target == m && damage < old->damage) {
             return;
         }
@@ -848,7 +845,7 @@ void PostHitMessage(char *m, float damage, char *source, int flags, void *place,
     }
     qcopy(&moby_hits[slot], place);
     qcopy(&moby_hits[slot].push, push);
-    ((Moby *)m)->hit_slot = slot;
+    m->hit_slot = slot;
     coll_hit_result.next_message = (slot + 1) & (MOBY_HITS - 1);
 }
 
@@ -953,7 +950,7 @@ void set_ground_height_band(Moby *m) {
     }
     qcopy(top, pos);
     top[2] = top[2] + 0.5f;
-    if (coll_line(top, bottom, 0x22, 0, 0) != 0) {
+    if (coll_line(top, bottom, 34, 0, 0) != 0) {
         CollisionHit *hit = &coll_hit_result;
         m->height_min = hit->point.f[2] - 0.2f;
         m->height_max = hit->point.f[2] + 0.2f;
@@ -971,9 +968,9 @@ static inline unsigned char read_hit_slot(unsigned char *p) {
 /* The hit a moby got, when it is of a kind in `mask` (HitMessage.flags), else 0. Another hit is taken off the moby
    then, unless `keep` is set.
    Adapted from Lombyte's project (GPL-3.0) for PAL: overlays/shared/gameplay/entities/00259710.c, FUN_L00_0025a420. */
-HitMessage *MobyGetHitMessage(unsigned char *m, int mask, int keep) {
+HitMessage *MobyGetHitMessage(Moby *m, int mask, int keep) {
     HitMessage *message;
-    unsigned char *slot = &((Moby *)m)->hit_slot;
+    unsigned char *slot = &m->hit_slot;
     unsigned char number = read_hit_slot(slot);
     if (read_hit_slot(slot) == MOBY_NO_HIT)
         return 0;
@@ -993,8 +990,6 @@ extern unsigned char hero_globals_base[];
 extern short blaster_damage_by_weight_lvl; /* KEPT: float[HIT_WEIGHTS]; `short` reads it from $gp */
 extern float hit_push_scales_lvl[][8]; /* for each weight, by HitMessage.kind */
 extern unsigned char hit_response_table_lvl[][HIT_WEIGHTS]; /* HitResponse for each HitRow */
-extern MobyTargetInfo *get_moby_target_info_q(void *) __asm__("func_L00_0025D390");
-extern Knockback *get_moby_knockback_r(Moby *) __asm__("func_00215078");
 
 /* What a hit does to a moby: returns a HitResponse, and writes a HitResult, the damage and the class of the weapon
    through the last pointers (damage and weapon may be 0). As compute_hit_response in src/game/moby/mobyutil.c, which
@@ -1029,7 +1024,7 @@ int ComputeHitResponse(Moby *m, HitMessage *hit, MobyTargetInfo *info, unsigned 
         return HIT_NOTHING;
     }
     if (!info) {
-        info = get_moby_target_info_q(m);
+        info = get_moby_target_info_lvl(m);
         if (!info) {
             *result = HIT_RESULT_NO_MOBY;
             return HIT_NOTHING;
@@ -1213,11 +1208,11 @@ int ComputeHitResponse(Moby *m, HitMessage *hit, MobyTargetInfo *info, unsigned 
     if (damage)
         *damage = hit->damage;
     if (row == HIT_ROW_FIRE) {
-        knockback = get_moby_knockback_r(m);
+        knockback = get_moby_knockback(m);
         if (knockback)
             knockback->burns = 1;
     } else {
-        Knockback *knockback = get_moby_knockback_r(m);
+        Knockback *knockback = get_moby_knockback(m);
         if (knockback)
             knockback->burns = 0;
     }
@@ -1227,7 +1222,7 @@ int ComputeHitResponse(Moby *m, HitMessage *hit, MobyTargetInfo *info, unsigned 
 /* Hits all mobys of a list but one, each pushed away from a place. BUG: the flags are also written to has_push, so
    `flags` must not be 0.
    Adapted from Lombyte's project (GPL-3.0) for PAL: overlays/shared/gameplay_entities_00259710.c, FUN_L00_0025a9f8. */
-void SendRadialMessageToMobys(char *source, Vec4A *pos, char **mobys, int count, char *but_not, int flags, int kind,
+void SendRadialMessageToMobys(Moby *source, Vec4A *pos, char **mobys, int count, char *but_not, int flags, int kind,
                               int strength, float damage, float push_speed, float push_up) {
     struct {
         Vec4A pos;
@@ -1237,18 +1232,18 @@ void SendRadialMessageToMobys(char *source, Vec4A *pos, char **mobys, int count,
     int i;
     l.pos = *pos;
     for (i = 0; i < count; i++) {
-        char *m = mobys[i];
+        Moby *m = mobys[i];
         float yaw;
         if (m == but_not)
             continue;
         l.hit.source = source;
-        l.hit.source_class = *(unsigned short *)&((struct Moby *)source)->oclass;
+        l.hit.source_class = (unsigned short)source->oclass;
         l.hit.flags = flags;
         l.hit.damage = damage;
         l.hit.has_push = flags;
         l.hit.kind = kind;
         l.hit.strength = strength;
-        yaw = fast_atan2(((Moby *)m)->pos.x - from[0], ((Moby *)m)->pos.y - from[1]);
+        yaw = fast_atan2(m->pos.x - from[0], m->pos.y - from[1]);
         l.hit.push.f[0] = FastCos(yaw) * push_speed;
         l.hit.push.f[1] = FastSin(yaw) * push_speed;
         l.hit.push.f[2] = push_up;
@@ -1512,8 +1507,8 @@ LINKER_REMNANT("asm/overlays", func_L00_0025C488);
 
 /* One frame of a hop (MobyHop): waits for the place in the first animation where it leaves the ground, rises, plays
    the landing animation in time, and lands. Returns the state, HOP_*. */
-int update_arc_motion(char *m, char *state) {
-    Moby *moby = (Moby *)m;
+int update_arc_motion(Moby *m, char *state) {
+    Moby *moby = m;
     MobyHop *hop = (MobyHop *)state;
     float step[4];
     float frames;
@@ -1788,14 +1783,14 @@ void subtract_homogeneous_scaled_vector_xyz(void *out, void *vector, void *axis,
 
 /* The block of a moby about hits and aiming (MobyTargetInfo), 0 when it has none. KEPT: an int, and the goto into the
    first return. */
-int get_moby_target_info_lvl(char *m) {
+int get_moby_target_info_lvl(Moby *m) {
     if (m == 0) {
     none:
         return 0;
     }
-    if ((((Moby *)m)->flags & MOBY_HAS_BLOCKS) == 0)
+    if ((m->flags & MOBY_HAS_BLOCKS) == 0)
         goto none;
-    return (int)((MobyBlocks *)((Moby *)m)->pvars)->info;
+    return (int)((MobyBlocks *)m->pvars)->info;
 }
 
 INCLUDE_ASM("asm/overlays", func_L00_0025D3A0);
@@ -1824,7 +1819,7 @@ void spawn_particles_at_shape_points(void *m, void *velocity, void *shapes) {
         if (gold[ITEM_PYROCITOR]) {
             life = scale_ticks(random_int_between(20, 35));
             size = random_int_between(40, 60);
-            spawn_growing_spark_particle(&places[i], way, 0x7000FFA0, 0x0000FF00, life, 30, size, 1);
+            spawn_growing_spark_particle(&places[i], way, 0x7000FFA0, 65280, life, 30, size, 1);
         } else {
             life = scale_ticks(random_int_between(20, 35));
             size = random_int_between(40, 60);
@@ -2252,8 +2247,6 @@ int sample_path(Spline *path, float *out, int *idx, float *t, int loop, float di
 }
 
 typedef int Quad __attribute__((mode(TI)));
-extern float vec_distance_xy_r(Vec4A *, Vec4A *) __asm__("func_001F9D48");
-extern float FastVecDist_r(Vec4A *, Vec4A *) __asm__("func_001F9D10");
 /* The distance between two places, only over the ground when their heights are less than `height` apart. */
 float DistanceWithHeightTolerance(Vec4A *a, Vec4A *b, float height) {
     Vec4A from, to;
@@ -2261,9 +2254,9 @@ float DistanceWithHeightTolerance(Vec4A *a, Vec4A *b, float height) {
     from = *a;
     to = *b;
     if (0.0f < height && absolute_float(((float *)from_p)[2] - ((float *)to_p)[2]) < height) {
-        return vec_distance_xy_r(from_p, to_p);
+        return vec_distance_xy(from_p, to_p);
     } else {
-        return FastVecDist_r(from_p, to_p);
+        return fast_vec_dist(from_p, to_p);
     }
 }
 
@@ -2308,7 +2301,6 @@ void project_onto_path_piece_xy(float *out, float *pos, float *a, float *b) {
 
 extern float project_level_path_point_onto_segment_f(void *, void *, void *, void *) __asm__("func_L00_0025EB58");
 
-extern float DistanceWithHeightTolerance_f(void *, void *, float) __asm__("func_L00_0025EAC8");
 
 /* The place nearest to `pos` on the line from a to b; returns how far it is. When both are less than `height` higher
    or lower than `pos`, only the distance over the ground counts.
@@ -2362,7 +2354,7 @@ float get_nearest_point_on_path_piece(Quad *out, Quad *pos, Quad *a, Quad *b, fl
     }
     pos_copy[0] = *pos;
     out_copy[0] = *out;
-    return DistanceWithHeightTolerance_f(pos_copy, out_copy, 0.0f);
+    return DistanceWithHeightTolerance(pos_copy, out_copy, 0.0f);
 }
 
 extern f32 DistanceWithHeightTolerance_r(void *, void *, f32) __asm__("func_L00_0025EAC8");
@@ -2482,14 +2474,14 @@ f32 normalize_angle(f32 angle) {
 
 extern int is_crate_moby(void *);
 /* Is it a moby that is no crate, or a Metal Crate? */
-int is_not_breakable_crate(char *m) {
+int is_not_breakable_crate(Moby *m) {
     int result;
     if (m == 0) {
         result = 0;
     } else if (is_crate_moby(m) == 0) {
         result = 1;
     } else {
-        result = ((Moby *)m)->oclass == MOBY_CLASS_METAL_CRATE;
+        result = m->oclass == MOBY_CLASS_METAL_CRATE;
     }
     return result;
 }
@@ -2510,8 +2502,8 @@ int is_crate_moby(void *m) {
 
 INCLUDE_ASM("asm/overlays", func_L00_0025F420);
 /* Is it ammo that lies around? */
-int is_ammo_moby(void *m) {
-    short oclass = ((Moby *)m)->oclass;
+int is_ammo_moby(Moby *m) {
+    short oclass = m->oclass;
     if (oclass == MOBY_CLASS_BOMB_GLOVE_AMMO || oclass == MOBY_CLASS_DEVESTATOR_AMMO ||
         oclass == MOBY_CLASS_VISIBOMB_AMMO || oclass == MOBY_CLASS_BLASTER_AMMO ||
         oclass == MOBY_CLASS_PYROCITOR_AMMO || oclass == MOBY_CLASS_MINE_GLOVE_AMMO ||
@@ -2550,9 +2542,6 @@ extern void *spawn_shrinking_effect_particle_with_gravity_and_secondary_spawns_v
 
 extern void *SpawnFallingSpark_r(void *, void *, int, int, int) __asm__("func_L00_002B0738");
 
-extern int spawn_glow_particle_r(void *, void *, void *, float, int, int, int, int, int) __asm__("func_L00_002ADBB0");
-
-extern int Moby_PlaySound_r(int, int, void *) __asm__("func_0022ED80");
 
 /* A big explosion at a place (`pos`, or the moby when that is 0): it hits what is within `radius` (0: nothing) with
    `damage`, and makes sparks, pieces that fall and may smoke, fire and smoke, glows, a shake of the camera when it is
@@ -2712,13 +2701,13 @@ void spawn_explosion(Moby *m, void *unused, char *pos, float radius, float damag
         }
         red_part = red & 255;
         if (cpu_frame_load < 0.95f && glow_distance < distance) {
-            spawn_glow_particle_r(m, pos, &up, glow_size, scale_ticks(16), first_red, 150, first_blue, 32);
-            spawn_glow_particle_r(m, pos, &up, glow_size, scale_ticks(22), red_part, 127, 80, 32);
+            spawn_glow_particle(m, pos, &up, glow_size, scale_ticks(16), first_red, 150, first_blue, 32);
+            spawn_glow_particle(m, pos, &up, glow_size, scale_ticks(22), red_part, 127, 80, 32);
         }
-        spawn_glow_particle_r(m, pos, &up, glow_size, scale_ticks(30), red_part, 127, 0, 48);
+        spawn_glow_particle(m, pos, &up, glow_size, scale_ticks(30), red_part, 127, 0, 48);
     }
     if (m != 0 && white_glow_size > 0.0f) {
-        spawn_glow_particle_r(m, pos, &up, white_glow_size, scale_ticks(27), 255, 255, 255, 32);
+        spawn_glow_particle(m, pos, &up, white_glow_size, scale_ticks(27), 255, 255, 255, 32);
     }
     {
         if (shakes) {
@@ -2732,7 +2721,7 @@ void spawn_explosion(Moby *m, void *unused, char *pos, float radius, float damag
         }
     }
     if (m != 0 && sound != -1) {
-        Moby_PlaySound_r(sound, 0, m);
+        Moby_PlaySound(sound, 0, m);
     }
     if (light_size != 0.0f) {
         if (simpler == 0) {
@@ -2764,11 +2753,10 @@ extern BurstColors color_swapped_burst_fade_colors_r2 __asm__("D_L00_001E93C8");
 extern CameraSystem player_camera_r2 __asm__("D_L00_00166D80");
 extern FlashLight explosion_flash_descriptor NOT_SDA;
 
-extern int Moby_PlaySound_r2(int, int, void *) __asm__("func_0022ED80");
 
 /* A small explosion at a place: three clouds of fire, two glows, a shake of the camera when it is in view, a sound
    (-1: none) and a light (0: none, below 0: of normal size). Glows and sound need the moby. */
-void spawn_small_explosion(char *m, char *pos, int sound, float size, float light_size) {
+void spawn_small_explosion(Moby *m, char *pos, int sound, float size, float light_size) {
     Vec4A still;
     int left;
     float fire_size, cloud_size, glow_size, glow_size2;
@@ -2800,8 +2788,8 @@ void spawn_small_explosion(char *m, char *pos, int sound, float size, float ligh
             camera->shake[0].frames = scale_ticks(20);
         }
     }
-    if (m != 0 && ((Moby *)m)->state != MOBY_FREE && ((Moby *)m)->state != MOBY_DELETED && sound != -1) {
-        Moby_PlaySound_r2(sound, 0, m);
+    if (m != 0 && m->state != MOBY_FREE && m->state != MOBY_DELETED && sound != -1) {
+        Moby_PlaySound(sound, 0, m);
     }
     if (light_size != 0.0f) {
         if (light_size > 0.0f) {
@@ -2916,7 +2904,6 @@ typedef struct MissileTarget {
     s32 target; /* 0x18 */
 } MissileTarget;
 
-extern u8 *moby_array_start_r3 __asm__("D_L00_00160098") MACRO_ADDR;
 
 /* The homing missile that flies to a target, 0 when there is none.
    Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
@@ -2924,7 +2911,7 @@ extern u8 *moby_array_start_r3 __asm__("D_L00_00160098") MACRO_ADDR;
 Moby *find_homing_missile_by_target(s32 target) {
     s32 i;
     for (i = 1; i <= active_homing_missiles[0]; i++) {
-        Moby *missile = (Moby *)(active_homing_missiles[i] * sizeof(Moby) + (s32)moby_array_start_r3);
+        Moby *missile = (Moby *)(active_homing_missiles[i] * sizeof(Moby) + (s32)moby_array_start);
         if (((MissileTarget *)missile->pvars)->target == target)
             return missile;
     }
@@ -2946,14 +2933,14 @@ extern char *level_cylinders MACRO_ADDR;
 int is_point_in_cylinder(void *pos, int number) {
     Vec4A offset;
     Vec4A in_shape;
-    char *shape;
+    LevelCuboid *shape;
     if (number < 0) {
         return 0;
     }
     shape = level_cylinders + number * sizeof(LevelCuboid);
-    FastVecSub(&offset, pos, &((LevelCuboid *)shape)->pos);
+    FastVecSub(&offset, pos, &shape->pos);
     offset.w = 0;
-    transform_vector_by_basis(&in_shape, &offset, ((LevelCuboid *)shape)->inverse);
+    transform_vector_by_basis(&in_shape, &offset, shape->inverse);
     if (vector_length_xy(&in_shape) < 1.0f) {
         if (-1.0f <= in_shape.z && in_shape.z <= 1.0f) {
             return 1;
@@ -2967,19 +2954,19 @@ extern int level_spheres MACRO_ADDR;
 int is_point_in_sphere(float *pos, int number) {
     float offset[4] __attribute__((aligned(16)));
     float in_shape[4] __attribute__((aligned(16)));
-    char *shape;
+    LevelCuboid *shape;
     if (number >= 0) {
         shape = (char *)level_spheres + number * sizeof(LevelCuboid);
-        FastVecSub(offset, pos, &((LevelCuboid *)shape)->pos);
+        FastVecSub(offset, pos, &shape->pos);
         offset[3] = 0;
-        transform_vector_by_basis(in_shape, offset, ((LevelCuboid *)shape)->inverse);
+        transform_vector_by_basis(in_shape, offset, shape->inverse);
         if (FastVecLength(in_shape) < 1.0f)
             return 1;
     }
     return 0;
 }
 
-extern char g_hero[];
+extern Hero g_hero;
 extern short decoy_list[]; /* how many there are, then the numbers of their mobys */
 extern char *morphoray_chicken_slots[];
 #define MORPHORAY_CHICKENS 20
@@ -2990,8 +2977,8 @@ extern char *morphoray_chicken_slots[];
    Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
    src/overlays/shared/rendering_view_0025fcb8.c, FUN_L00_0025fcb8. */
 int FindNearestTargetMoby(Moby *m, TargetLock *lock, float nearest) {
-    Hero *hero = (Hero *)g_hero;
-    char *target;
+    Hero *hero = &g_hero;
+    Moby *target;
     Moby *other;
     int result;
     int i;
@@ -3044,9 +3031,9 @@ int FindNearestTargetMoby(Moby *m, TargetLock *lock, float nearest) {
     }
     if (target != 0) {
         *(char **)&lock->moby = target;
-        qcopy(&lock->pos, &((Moby *)target)->pos);
-        qcopy(&lock->rot, &((Moby *)target)->rot);
-        hero = (Hero *)g_hero;
+        qcopy(&lock->pos, &target->pos);
+        qcopy(&lock->rot, &target->rot);
+        hero = &g_hero;
         if (target == *(char **)&hero->moby) {
             qcopy(&lock->ground_point, &hero->motion.near_ground_point);
             qcopy(&lock->body_point, &hero->motion.body_center);
@@ -3066,14 +3053,13 @@ int FindNearestTargetMoby(Moby *m, TargetLock *lock, float nearest) {
     return result;
 }
 
-extern int IsPointInPolygon_r(void *, void *, int) __asm__("func_L00_0025A778");
 
 /* FindNearestTargetMoby for an enemy that stays in a part of the level: nothing in the cuboids of a list of numbers
    (n - 1 of them) counts, or, without those, nothing outside a shape of points seen from above. */
 int FindNearestEligibleMoby(Moby *m, TargetLock *lock, float nearest, int *cuboids, int cuboids_end, float *points,
                             int point_count) {
-    Hero *hero = (Hero *)g_hero;
-    char *target;
+    Hero *hero = &g_hero;
+    Moby *target;
     Moby *decoy;
     Moby *chicken;
     int result;
@@ -3090,14 +3076,14 @@ int FindNearestEligibleMoby(Moby *m, TargetLock *lock, float nearest, int *cuboi
         result = LOCK_NONE;
     } else if (cuboids_end > 0) {
         for (k = 0; k < cuboids_end - 1; k++) {
-            if (is_point_in_cuboid(&((Hero *)g_hero)->motion.pos, cuboids[k]) != 0) {
+            if (is_point_in_cuboid(&g_hero.motion.pos, cuboids[k]) != 0) {
                 target = 0;
                 result = LOCK_NONE;
                 break;
             }
         }
     } else if (points != 0 && point_count > 0) {
-        if (IsPointInPolygon_r(&((Hero *)g_hero)->motion.pos, points, point_count) == 0) {
+        if (point_in_path_xy(&g_hero.motion.pos, points, point_count) == 0) {
             target = 0;
             result = LOCK_NONE;
         }
@@ -3126,7 +3112,7 @@ int FindNearestEligibleMoby(Moby *m, TargetLock *lock, float nearest, int *cuboi
                 }
             }
         } else if (points != 0 && point_count > 0) {
-            if (IsPointInPolygon_r(&decoy->pos, points, point_count) == 0)
+            if (point_in_path_xy(&decoy->pos, points, point_count) == 0)
                 counts = 0;
         }
         if (counts) {
@@ -3159,7 +3145,7 @@ int FindNearestEligibleMoby(Moby *m, TargetLock *lock, float nearest, int *cuboi
                 }
             }
         } else if (points != 0 && point_count > 0) {
-            if (IsPointInPolygon_r(&chicken->pos, points, point_count) == 0)
+            if (point_in_path_xy(&chicken->pos, points, point_count) == 0)
                 counts = 0;
         }
         if (counts) {
@@ -3170,9 +3156,9 @@ int FindNearestEligibleMoby(Moby *m, TargetLock *lock, float nearest, int *cuboi
     }
     if (target != 0) {
         *(char **)&lock->moby = target;
-        qcopy(&lock->pos, &((Moby *)target)->pos);
-        qcopy(&lock->rot, &((Moby *)target)->rot);
-        hero = (Hero *)g_hero;
+        qcopy(&lock->pos, &target->pos);
+        qcopy(&lock->rot, &target->rot);
+        hero = &g_hero;
         if (target == *(char **)&hero->moby) {
             qcopy(&lock->ground_point, &hero->motion.near_ground_point);
             qcopy(&lock->body_point, &hero->motion.body_center);
@@ -3193,12 +3179,12 @@ int FindNearestEligibleMoby(Moby *m, TargetLock *lock, float nearest, int *cuboi
 }
 
 /* How a moby moved in this frame, for what stands on it (MobyRide), 0 when it has no such block. KEPT: an int. */
-int get_moby_ride(char *m) {
+int get_moby_ride(Moby *m) {
     if (m == 0)
         return 0;
-    if (!(((Moby *)m)->flags & MOBY_HAS_BLOCKS))
+    if (!(m->flags & MOBY_HAS_BLOCKS))
         return 0;
-    return (int)((MobyBlocks *)((Moby *)m)->pvars)->ride;
+    return (int)((MobyBlocks *)m->pvars)->ride;
 }
 
 /* Moves what stands on a moby with it: turns its place around the moby and its rotation, and adds the step. Returns 0
@@ -3227,17 +3213,17 @@ extern int pose_to_moby_space(int, char *, float *, float *, float *, float *);
 
 /* Where something is that hangs on moby `o`: turns its place and rotation in the space of that moby into ones in the
    level, and adds the step of the moby when that is updated after `m`. Returns 0 when the moby has no MobyRide. */
-int pose_from_moby_space(int m, char *carrier, float *pos, float *rot, float *level_pos, float *level_rot) {
+int pose_from_moby_space(Moby *m, Moby *carrier, float *pos, float *rot, float *level_pos, float *level_rot) {
     float carrier_turn[16] __attribute__((aligned(16)));
     float turn[16] __attribute__((aligned(16)));
     float step[4] __attribute__((aligned(16)));
     MobyRide *ride = (MobyRide *)get_moby_ride(carrier);
     if (ride == 0)
         return 0;
-    transform_vector_by_basis(level_pos, pos, &((Moby *)carrier)->rot_row0);
-    FastVecAdd(level_pos, level_pos, &((Moby *)carrier)->pos);
+    transform_vector_by_basis(level_pos, pos, &carrier->rot_row0);
+    FastVecAdd(level_pos, level_pos, &carrier->pos);
     euler_to_matrix(turn, rot);
-    copy_matrix_rotation(carrier_turn, &((Moby *)carrier)->rot_row0);
+    copy_matrix_rotation(carrier_turn, &carrier->rot_row0);
     multiply_matrix(turn, carrier_turn, turn);
     matrix_to_euler(turn, level_rot);
     if (ride->flags & MOBY_RIDE_FULL_STEP) {
@@ -3245,8 +3231,8 @@ int pose_from_moby_space(int m, char *carrier, float *pos, float *rot, float *le
         pose_to_moby_space(m, carrier, level_pos, level_rot, pos, rot);
         return 1;
     }
-    if (((Moby *)m)->class_slot != 0) {
-        if (((Moby *)m)->class_slot < ((Moby *)carrier)->class_slot) {
+    if (m->class_slot != 0) {
+        if (m->class_slot < carrier->class_slot) {
             qcopy(step, &ride->step);
             ClampVectorLength(step, 1.0f);
             FastVecAdd(level_pos, level_pos, step);
@@ -3277,14 +3263,14 @@ typedef struct {
     int a[16];
 } Matrix __attribute__((aligned(16)));
 /* Fills a MobyRide: the step, and the turn from the old rotation to the new one. */
-void get_moby_ride_from_poses(char *ride, Vec4A *step, void *old_rot, void *new_rot) {
+void get_moby_ride_from_poses(MobyRide *ride, Vec4A *step, void *old_rot, void *new_rot) {
     Matrix old_inverse, new_matrix, turn;
     euler_to_matrix(&old_inverse, old_rot);
     matrix_from_basis_rows(&old_inverse, &old_inverse);
     euler_to_matrix(&new_matrix, new_rot);
     multiply_matrix(&turn, &old_inverse, &new_matrix);
     matrix_to_euler(&turn, ride);
-    qcopy(&((MobyRide *)ride)->step, step);
+    qcopy(&ride->step, step);
 }
 #define LEVELS 20
 extern unsigned char level_available[];

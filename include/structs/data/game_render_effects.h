@@ -3,19 +3,20 @@
 
 #include "common.h"
 
+/* A box in a level with its own fog. "negative" is the side where the fog begins, "positive" the other one (assumed). */
 struct CameraEnvironmentRegion {
     u8 pad0[80];
-    s32 flags;
+    s32 flags; /* 0x50 */
     s32 negative_color;
     s32 positive_color;
-    f32 negative_depth_start;
-    f32 negative_value_start;
-    f32 negative_depth_end;
-    f32 negative_value_end;
-    f32 positive_depth_start;
-    f32 positive_value_start;
-    f32 positive_depth_end;
-    f32 positive_value_end;
+    f32 negative_near; /* 0x5C in units of the level */
+    f32 negative_near_fog; /* 1 is all fog */
+    f32 negative_far;
+    f32 negative_far_fog;
+    f32 positive_near;
+    f32 positive_near_fog;
+    f32 positive_far;
+    f32 positive_far_fog;
     u8 pad7C[4];
 };
 

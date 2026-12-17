@@ -34,7 +34,7 @@ void gold_bolt_update(Moby *moby) {
             moby->rot.w = FastAddRots(moby->rot.w, D_L01_00161FBC_00309078 * DEG_TO_RAD * g_frame_time_r);
             update_gold_bolt_glow_rings_r(moby);
             if (!random_integer_below(D_L01_00161FE0_00309078)) {
-                spawn_gold_bolt_particles_r(moby);
+                spawn_gold_bolt_particles(moby);
             }
             if (!(vec_distance_xy(&moby->pos, &hero_00309078.motion.pos) < 3.0f)) {
                 return;
@@ -52,7 +52,7 @@ void gold_bolt_update(Moby *moby) {
                 novalis_banner_display_ticks_r = scale_ticks(180);
                 queue_dialogue_message(TEXT_GOT_GOLD_BOLT, -1);
                 gold_bolts_collected_r[vars->id + g_current_level_index_r * 4] = 1;
-                save_00309078(0, -1);
+                memcard_Save(0, -1);
             remove:
                 DeleteMoby(moby);
                 return;
@@ -96,13 +96,13 @@ void gold_bolt_update(Moby *moby) {
             vars->timer = scale_ticks(60);
             return;
         case 2:
-            update_gold_bolt_pickup_camera_r(moby);
+            update_gold_bolt_pickup_camera(moby);
             qcopy(&moby->pos, &hero_00309078.motion.pos);
             qcopy(&moby->rot, &hero_00309078.motion.rot);
             if (moby->seq == 1) {
                 update_gold_bolt_visuals_r(moby);
                 if (!random_integer_below(10)) {
-                    spawn_gold_bolt_particles_r(moby);
+                    spawn_gold_bolt_particles(moby);
                 }
                 if (moby->anim_flags & 2) {
                     if (moby->next_seq != 0) {
@@ -111,7 +111,7 @@ void gold_bolt_update(Moby *moby) {
                     moby->visible = 0;
                     moby->flags |= 1;
                     for (i = 0; i < 4; i++) {
-                        spawn_gold_bolt_particles_r(moby);
+                        spawn_gold_bolt_particles(moby);
                     }
                 }
             }
@@ -119,7 +119,7 @@ void gold_bolt_update(Moby *moby) {
             if (h->anim_flags & 2) {
                 set_hero_animation_r(scale_ticks(30), 0, 0);
             }
-            if (moby->seq != 0 || !countdown_00309078(&vars->timer)) {
+            if (moby->seq != 0 || !fast_dec_timer(&vars->timer)) {
                 return;
             }
             novalis_banner_display_ticks_r = scale_ticks(180);
@@ -128,7 +128,7 @@ void gold_bolt_update(Moby *moby) {
             cutscene_active_r = 0;
             place_hero(&h->motion.pos, &h->motion.rot, HERO_STATE_IDLE, 0);
             jet_end_mount(0);
-            save_00309078(0, -1);
+            memcard_Save(0, -1);
             DeleteMoby(moby);
             break;
     }

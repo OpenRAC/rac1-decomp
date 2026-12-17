@@ -30,7 +30,7 @@
 #define emit_cutscene_sparks                                     func_L03_0022D028
 #define rotate_vector_by_scaled_angle_between_vectors            func_L03_0024F6D8
 #define trooper_set_knockback                                    func_L03_00251A58
-#define create_type_31_part                                      func_L03_00260EE8
+#define spawn_beam_shot_particle                                 func_L03_00260EE8
 #define update_metropolis_train_motion                           func_L03_00293A38
 #define update_metropolis_train_idle_motion                      func_L03_00293EB8
 #define maintain_emitter_sound_voice                             func_L03_0029DB88

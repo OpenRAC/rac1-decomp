@@ -6,15 +6,15 @@ char *spawn_blarg_turret_child(char *parent) {
         d->parent = parent;
         d->hit_block = (char *)&d->health;
         d->fade_block = (char *)d->color_fade;
-        m->update_dist = parent[0x30];
-        *(unsigned short *)&m->draw_dist = *(unsigned short *)(d->parent + 0x32);
+        m->update_dist = parent[48];
+        *(unsigned short *)&m->draw_dist = *(unsigned short *)(d->parent + 50);
         m->visible = 1;
         m->flags |= 0x20;
         m->state = 0;
         m->command = 0;
-        qcopy(&m->pos, d->parent + 0x10);
-        m->scale = *(float *)(*(char **)&m->pclass + 0x24) * *(float *)(parent + 0x2C) /
-                   *(float *)(*(char **)(parent + 0x24) + 0x24);
+        qcopy(&m->pos, d->parent + 16);
+        m->scale =
+            *(float *)(*(char **)&m->pclass + 36) * *(float *)(parent + 44) / *(float *)(*(char **)(parent + 36) + 36);
         d->health = 1.0f;
         d->unk_24 = 1;
         d->unk_28 = 0;

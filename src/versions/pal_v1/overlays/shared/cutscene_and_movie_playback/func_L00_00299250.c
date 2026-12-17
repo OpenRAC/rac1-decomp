@@ -2,7 +2,6 @@
 void handle_pause_input(void) {
     int mode, level, no_pad, on_rail_ship;
     unsigned char *special_items;
-
     if (gDebugFreeCamLvl.step_delay) {
         if (--gDebugFreeCamLvl.step_delay == 0)
             gDebugFreeCamLvl.run_flags = DEBUG_RUN_STEPS;
@@ -12,14 +11,12 @@ void handle_pause_input(void) {
         g_controller_state.released = ~g_controller_state.held & gDebugFreeCamLvl.step_held;
         gDebugFreeCamLvl.step_held = g_controller_state.held & ~PAD_L3;
     }
-
     mode = cinematic_mode;
     if (mode == GAME_MODE_PLAY && (mode_freeze_flags & CARD_FLAG_REMOVED) &&
         cinematic_mode_frames >= MODE_START_FRAMES) {
         ((void (*)(int, int))mode_freeze_init)(FREEZE_CARD, 0);
         return;
     }
-
     no_pad = g_controller_state.device_state == 0;
     if (level_menu_system_field_f0 && mode == GAME_MODE_PLAY) {
         PauseAllSounds(MENU_OPEN);
@@ -33,9 +30,7 @@ void handle_pause_input(void) {
             return;
         ((void (*)(int, int))mode_freeze_init)(FREEZE_LEAVE_GIANT_CLANK, 0);
         return;
-    }
-
-    /* In a ship that flies by itself (assumed) there is no menu, only the question to stop. */
+    } /* In a ship that flies by itself (assumed) there is no menu, only the question to stop. */
     on_rail_ship = 0;
     if (g_hero.state.control_mode == HERO_MODE_NO_CONTROL && g_hero.state.current == HERO_STATE_RIDE &&
         g_hero.ship_moby) {
@@ -71,13 +66,10 @@ void handle_pause_input(void) {
         (g_controller_state.pressed & (PAD_SELECT | PAD_R3)) && g_hero.state.control_mode != HERO_MODE_HOVERBOARD &&
         g_hero.state.current != HERO_STATE_STAND_STILL && g_hero.state.current != HERO_STATE_RIDE &&
         g_hero.state.current != HERO_STATE_VISIBOMB && !g_hero.fall_fade_pending && g_hero.health.hp &&
-
         mode == GAME_MODE_PLAY && !on_rail_ship && !gDebugFreeCamLvl.step_delay) {
         PauseAllSounds(MENU_OPEN_MAP);
         return;
-    }
-    /* Tells once what the icon of the automatic save is. */
-    /* KEPT: this version reads a word just after the state of the card here, not the one that the menu sets. */
+    } /* Tells once what the icon of the automatic save is. */ /* KEPT: this version reads a word just after the state of the card here, not the one that the menu sets. */
     if (*(s32 *)(memory_card_state + 252) && !(special_items = (unsigned char *)gSpecialItems)[16] &&
         cinematic_mode_frames >= MODE_START_FRAMES && !challenge_mode_count && !g_hero.fall_fade_pending &&
         g_hero.health.hp && scale_ticks(30) < level_frame_counter && g_current_level_index) {
@@ -86,8 +78,7 @@ void handle_pause_input(void) {
         return;
     }
     if (g_hero.state.current != HERO_STATE_VISIBOMB && g_hero.state.current != HERO_STATE_RIDE)
-        update_timed_hud_visibility();
-    /* L3 shows the health and the bolts. */
+        update_timed_hud_visibility(); /* L3 shows the health and the bolts. */
     if ((g_controller_state.pressed & PAD_L3) && g_hero.state.current != HERO_STATE_VISIBOMB &&
         g_hero.state.current != HERO_STATE_RIDE) {
         int element;
@@ -116,15 +107,15 @@ void handle_pause_input(void) {
         enqueue_voice_request();
         update_ambience_target_cycle();
     }
-    Profile_Mark_a(level_profile_mark_after_mobys, 3);
+    Profile_Mark(level_profile_mark_after_mobys, 3);
     if (RUNS(DEBUG_RUN_HERO))
         coordinate_hero_frame_update();
-    Profile_Mark_a(level_profile_mark_after_hero, 7);
+    Profile_Mark(level_profile_mark_after_hero, 7);
     if (RUNS(DEBUG_RUN_PARTS)) {
         UpdateParts();
         update_glints();
     }
-    Profile_Mark_a(level_profile_mark_after_parts, 5);
+    Profile_Mark(level_profile_mark_after_parts, 5);
     if (RUNS(DEBUG_RUN_CAMERA)) {
         Camera_UpdateFrame();
     } else if (gDebugFreeCamLvl.control) {
@@ -132,9 +123,9 @@ void handle_pause_input(void) {
         if (gDebugFreeCamLvl.control == DEBUG_CONTROL_CAMERA_WITH_HERO)
             update_hero_from_debug_camera();
     }
-    Profile_Mark_a(level_profile_mark_after_camera, 8);
+    Profile_Mark(level_profile_mark_after_camera, 8);
     sound_update();
-    Profile_Mark_a(level_profile_mark_after_sound, 6);
+    Profile_Mark(level_profile_mark_after_sound, 6);
     UpdateAllPointLights();
     update_shadow_direction();
     update_hud_elements(1);
@@ -142,13 +133,13 @@ void handle_pause_input(void) {
     if (RUNS(DEBUG_RUN_MOBYS))
         update_game_frame_and_idle_counters();
     if (gDebugFreeCamLvl.profiler_mode == 2)
-        Profile_Mark_b();
+        Profile_Mark();
     if (gDebugFreeCamLvl.profiler_mode == 3)
-        Profile_Mark_b();
+        Profile_Mark();
     if (gDebugFreeCamLvl.profiler_mode == 4)
-        Profile_Mark_b();
+        Profile_Mark();
     if (gDebugFreeCamLvl.profiler_mode == 5)
-        Profile_Mark_b();
+        Profile_Mark();
     if (gDebugFreeCamLvl.profiler_mode == 6)
-        Profile_Mark_b();
+        Profile_Mark();
 }

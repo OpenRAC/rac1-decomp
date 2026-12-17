@@ -84,12 +84,9 @@ extern PadState g_controller_state;
 extern Moby *updated_mobys MACRO_ADDR; /* all mobys that get an update */
 
 extern int truncate_float_to_s32(float);
-extern int truncate_float_to_s32_v(float) __asm__("func_001FA898");
 extern void build_look_at_matrix_v(void *, void *, float, void *) __asm__("func_002156E0");
-extern int Moby_PlaySound_v(int, int, Moby *) __asm__("func_0022ED80");
 extern char *spawn_blast_glow_v(float, void *, void *, void *, int, unsigned char, unsigned char, unsigned char,
                                 unsigned char) __asm__("func_L00_002E0CB8");
-extern int is_nanotech_ball_in_crate_r(Moby *) __asm__("func_L00_002D95D8");
 extern unsigned char hero_gadget_switch_lock[]; /* g_hero.items[0].switch_lock */
 
 /* Moby.anim_flags: the animation came to its end */
@@ -240,10 +237,10 @@ void spawn_nanotech_sparks(Moby *m) {
         &along, &g_hero.gravity_dir,
         random_float_between(nanotech_spark_speed_min * g_frame_time, nanotech_spark_speed_max * g_frame_time));
     build_look_at_matrix_v(&way, &along, random_angle_radians(), &to_camera);
-    spawn_moving_hero_relative_alpha_fade_particle(pos, &way, nanotech_spark_color_a, nanotech_spark_life,
-                                                   random_integer_below(255) & 0xFF, 1, nanotech_spark_size_a);
-    spawn_moving_hero_relative_alpha_fade_particle(pos, &way, nanotech_spark_color_b, nanotech_spark_life,
-                                                   random_integer_below(255) & 0xFF, 1, nanotech_spark_size_b);
+    spawn_fading_glow_particle(pos, &way, nanotech_spark_color_a, nanotech_spark_life, random_integer_below(255) & 0xFF,
+                               1, nanotech_spark_size_a);
+    spawn_fading_glow_particle(pos, &way, nanotech_spark_color_b, nanotech_spark_life, random_integer_below(255) & 0xFF,
+                               1, nanotech_spark_size_b);
 }
 
 extern struct {
@@ -295,12 +292,12 @@ s32 spawn_nanotech_rings(Moby *m) {
         faded = truncate_float_to_s32(IntToFloat(alpha) * (1.0f - part)) << 24;
         color = faded | (color & 0xFFFFFF);
         pos.z = z + (&nanotech_ring_heights)[i];
-        ring = (struct PartBase *)spawn_timed_hero_relative_particle(
-            &pos, color, truncate_float_to_s32(vars->ring_angles[i]), nanotech_ring_texture, 0, 2, 1,
-            (&nanotech_ring_sizes)[i] * part);
+        ring = (struct PartBase *)spawn_timed_sprite_particle(&pos, color, truncate_float_to_s32(vars->ring_angles[i]),
+                                                              nanotech_ring_texture, 0, 2, 1,
+                                                              (&nanotech_ring_sizes)[i] * part);
         if (ring)
             ring->texture = RING_TEXTURE;
-        ring = (struct PartBase *)spawn_timed_hero_relative_particle(
+        ring = (struct PartBase *)spawn_timed_sprite_particle(
             &pos, faded | 0xFFFFFF, truncate_float_to_s32(vars->ring_angles[i]), nanotech_ring_texture,
             nanotech_ring_mixes, 2, 1, (&nanotech_ring_sizes)[i] * (part * 0.7f));
         if (ring)
@@ -369,7 +366,6 @@ extern float nanotech_trail_size SDATA(nanotech_trail_size);
 extern unsigned char nanotech_dot_spin SDATA(nanotech_dot_spin);
 
 extern void draw_nanotech_ball(Moby *);
-extern void AddDrawCallback_r(void (*)(Moby *), int) __asm__("func_001F49B0");
 
 #define DOT_OF(part) ((NanotechDot *)(part)->data)
 #define MAIN_VARS ((NanotechVars *)nanotech_main_ball->pvars)
@@ -399,14 +395,14 @@ extern void AddDrawCallback_r(void (*)(Moby *), int) __asm__("func_001F49B0");
     }
 
 /* A dot that stays behind as a trail, a centimetre away. */
-#define LEAVE_TRAIL(place)                                                                 \
-    work.fly.trail.x = randf_sym(0.0f, 0.01f) + (place).x;                                 \
-    work.fly.trail.y = randf_sym(0.0f, 0.01f) + (place).y;                                 \
-    work.fly.trail.z = randf_sym(0.0f, 0.01f) + (place).z;                                 \
-    left = spawn_mode_controlled_alpha_fade_particle(&work.fly.trail, scale_ticks(20), 0); \
-    if (left != 0) {                                                                       \
-        left->color = nanotech_dot_color;                                                  \
-        left->size = nanotech_trail_size;                                                  \
+#define LEAVE_TRAIL(place)                                          \
+    work.fly.trail.x = randf_sym(0.0f, 0.01f) + (place).x;          \
+    work.fly.trail.y = randf_sym(0.0f, 0.01f) + (place).y;          \
+    work.fly.trail.z = randf_sym(0.0f, 0.01f) + (place).z;          \
+    left = spawn_dot_particle(&work.fly.trail, scale_ticks(20), 0); \
+    if (left != 0) {                                                \
+        left->color = nanotech_dot_color;                           \
+        left->size = nanotech_trail_size;                           \
     }
 
 /* The stack of nanotech_ball_update: two of its states use the same places for other things. */
@@ -554,7 +550,7 @@ void nanotech_ball_update(Moby *m) {
             if (FastBSphereCheck(&work.wait.bend, 64.0f) >= 0) {
                 int i;
                 int time;
-                AddDrawCallback_r(draw_nanotech_ball, (int)m);
+                AddDrawCallback(draw_nanotech_ball, (int)m);
                 if (10.0f < vec_distance_xy(&m->pos, g_debug_camera))
                     time = scale_ticks(5);
                 else
@@ -563,7 +559,7 @@ void nanotech_ball_update(Moby *m) {
                     struct PartBase *trail;
                     struct PartBase *part;
                     get_nanotech_dot_pos(m, (float *)&work.wait.dot_pos, i);
-                    trail = spawn_mode_controlled_alpha_fade_particle(&work.wait.dot_pos, time, 2);
+                    trail = spawn_dot_particle(&work.wait.dot_pos, time, 2);
                     if (trail != 0) {
                         NanotechDot *dot = DOT_OF(trail);
                         dot->start.x = trail->pos.f[0] - m->pos.x;
@@ -578,7 +574,7 @@ void nanotech_ball_update(Moby *m) {
                     }
                     part = vars->dots[i];
                     if (part == 0) {
-                        vars->dots[i] = spawn_mode_controlled_alpha_fade_particle(&work.wait.dot_pos, 0, 1);
+                        vars->dots[i] = spawn_dot_particle(&work.wait.dot_pos, 0, 1);
                         if (vars->dots[i] != 0) {
                             NanotechDot *dot = DOT_OF(vars->dots[i]);
                             dot->u.orbit.distance = nanotech_orbit_radius;
@@ -728,8 +724,6 @@ extern char nanotech_halo_quads[];
 extern char nanotech_glass_vertices[];
 extern char nanotech_glass_quads[];
 
-extern s64 get_effect_texture(s32) __asm__("func_001F4868");
-extern void set_gs_register(s32, u64) __asm__("func_00234C98");
 
 #define NANOTECH_MESH_VERTICES 290
 #define NANOTECH_STRIP_1 148
@@ -769,12 +763,12 @@ void draw_nanotech_ball(Moby *m) {
     float *u, *v;
     float *v_base, *u_base;
 
-    quad.tex0 = get_effect_texture(nanotech_mesh_texture);
+    quad.tex0 = GetEffectTex(nanotech_mesh_texture);
     quad.tex1 = GS_TEX1_SMOOTH;
     quad.alpha = (u64)nanotech_blend_a | ((u64)nanotech_blend_b << 2) | ((u64)nanotech_blend_c << 4) |
                  ((u64)nanotech_blend_d << 6) | ((u64)nanotech_blend_fixed << 32);
     quad.clamp = GS_CLAMP_REPEAT;
-    set_gs_register(GS_REG_TEST, GS_TEST_NO_ALPHA(0) | GS_FAIL_COLOUR | GS_DEPTH_CLOSER);
+    VU1_addGSregister(GS_REG_TEST, GS_TEST_NO_ALPHA(0) | GS_FAIL_COLOUR | GS_DEPTH_CLOSER);
     forward = basis;
     center[0] = m->pos.x;
     center[1] = m->pos.y;
@@ -792,11 +786,11 @@ void draw_nanotech_ball(Moby *m) {
     quad.color[2] = nanotech_quad_color;
     quad.color[1] = nanotech_quad_color;
     quad.color[0] = nanotech_quad_color;
-    set_gs_register(GS_REG_TEX0, get_effect_texture(nanotech_mesh_texture));
-    set_gs_register(GS_REG_ALPHA, GS_BLEND_FIXED(128) | GS_BLEND_MIX);
-    set_gs_register(GS_REG_CLAMP, GS_CLAMP_REPEAT);
-    set_gs_register(GS_REG_TEX1, GS_TEX1_SMOOTH);
-    set_gs_register(GS_REG_FBA, 0);
+    VU1_addGSregister(GS_REG_TEX0, GetEffectTex(nanotech_mesh_texture));
+    VU1_addGSregister(GS_REG_ALPHA, GS_BLEND_FIXED(128) | GS_BLEND_MIX);
+    VU1_addGSregister(GS_REG_CLAMP, GS_CLAMP_REPEAT);
+    VU1_addGSregister(GS_REG_TEX1, GS_TEX1_SMOOTH);
+    VU1_addGSregister(GS_REG_FBA, 0);
     font_queue_vu_state();
     for (j = 0; j < NANOTECH_MESH_VERTICES; j++) {
         transform_vector(&vertex, nanotech_mesh_vertices + j * 16, basis);
@@ -810,9 +804,9 @@ void draw_nanotech_ball(Moby *m) {
     DRAW_STRIP(NANOTECH_STRIP_1, 0)
     DRAW_STRIP(NANOTECH_STRIP_2, 146)
     DRAW_STRIP(NANOTECH_STRIP_3, 254)
-    quad.tex0 = get_effect_texture(NANOTECH_HALO_TEXTURE);
+    quad.tex0 = GetEffectTex(NANOTECH_HALO_TEXTURE);
     quad.alpha = GS_BLEND_FIXED(128) | GS_BLEND_ADD;
-    color = truncate_float_to_s32_v(pulse * 64.0f + 128.0f);
+    color = truncate_float_to_s32(pulse * 64.0f + 128.0f);
     color = ((u32)(color + nanotech_halo_alpha) << 24) | nanotech_halo_color;
     quad.color[3] = 0;
     quad.color[2] = 0;
@@ -844,8 +838,8 @@ void draw_nanotech_ball(Moby *m) {
         quad.uv[3][1] = 1.0f;
         draw_world_quad(&quad, basis, 0);
     }
-    if (is_nanotech_ball_in_crate_r(m)) {
-        quad.tex0 = get_effect_texture(nanotech_glass_texture);
+    if (is_nanotech_ball_in_crate(m)) {
+        quad.tex0 = GetEffectTex(nanotech_glass_texture);
         quad.color[3] = NANOTECH_GLASS_COLOR;
         quad.color[2] = NANOTECH_GLASS_COLOR;
         quad.color[1] = NANOTECH_GLASS_COLOR;
@@ -883,7 +877,7 @@ void draw_nanotech_ball(Moby *m) {
             draw_world_quad(&quad, 0, 0);
         }
     }
-    set_gs_register(GS_REG_TEST, GS_TEST_ALPHA(96) | GS_FAIL_COLOUR | GS_DEPTH_CLOSER);
+    VU1_addGSregister(GS_REG_TEST, GS_TEST_ALPHA(96) | GS_FAIL_COLOUR | GS_DEPTH_CLOSER);
 }
 
 #define GOLD_SUCK_CANNON (gold_weapon_purchased[ITEM_SUCK_CANNON])
@@ -1660,7 +1654,6 @@ extern FlashLight suck_blast_flash;
 extern BurstColors suck_blast_colors_a;
 extern BurstColors suck_blast_colors_b;
 
-extern char *mine_camera_blast_v(FlashLight *, void *, int, char *) __asm__("func_L00_002D4CE8");
 
 #define HIT_FROM_SUCKED_MOBY 0x830000
 #define NEW_COLOR(color) swap_packed_color_channels(color, GOLD_SUCK_CANNON)
@@ -1751,7 +1744,7 @@ void explode_sucked_moby(Moby *m, SuckRecord *record) {
     clamp_vec_length(way, way, g_frame_time * 10.0f);
     THROW_SPARK(way, 90, 1)
     if (distance < 6.0f) {
-        count = truncate_float_to_s32_v(distance) + 1;
+        count = truncate_float_to_s32(distance) + 1;
     } else {
         count = 4;
     }
@@ -1789,7 +1782,7 @@ void explode_sucked_moby(Moby *m, SuckRecord *record) {
     GLOW(3.0f, 29, red, green, blue, 32, 0, 32)
     gCameraLvl.shake[0].amplitude = (distance < 20.0f) ? 0.4f - distance * 0.0175f : 0.050000012f;
     gCameraLvl.shake[0].frames = scale_ticks(25);
-    mine_camera_blast_v(&flash, &m->pos, 0, 0);
+    mine_camera_blast(&flash, &m->pos, 0, 0);
     if (GOLD_SUCK_CANNON) {
         count = coll_sphere_mobys(3.0f, &m->pos, 16, m, 0);
         *(VecQuad *)way = *(VecQuad *)&m->pos;
@@ -1822,7 +1815,6 @@ void end_sucked_moby_shot(Moby *m, SuckRecord *record, int explodes) {
 
 extern unsigned char gold_suck_cannon[] __asm__("D_0013E629"); /* gold_weapon_purchased[ITEM_SUCK_CANNON] */
 extern char suckstate_death_obsolete_msg[];
-extern int truncate_float_to_s32_r2(float) __asm__("func_001FA898");
 
 /* The stack of sucked_moby_update: its cases use the same places for other things. */
 typedef union SuckWork {
@@ -1844,7 +1836,7 @@ typedef union SuckWork {
     }
 #define PLAY_HIT_SOUND          \
     if (record->hit_sound >= 0) \
-        Moby_PlaySound_v(record->hit_sound, 0, m);
+        Moby_PlaySound(record->hit_sound, 0, m);
 
 /* A frame of a moby that the Suck Cannon has or had (SuckState). In the beam it turns its back to the cannon, rises,
    and flies in faster and faster, around the hero when it has to, while it gets smaller and turns the way the cannon
@@ -2093,7 +2085,7 @@ int CarriedMobyUpdate(Moby *m, void *knock) {
                 if (m->pos.z < 2.0f)
                     END_SHOT(1)
                 is_down = move_moby_with_collision_integer_radius(
-                    m, &record->velocity, 0.8f, truncate_float_to_s32_r2(record->fall_radius * 1024.0f), 0.0f, 0);
+                    m, &record->velocity, 0.8f, truncate_float_to_s32(record->fall_radius * 1024.0f), 0.0f, 0);
                 m->rot.x = m->rot.x / 1.5f;
                 m->rot.y = m->rot.y / 1.5f;
                 if (is_down != 0) {
@@ -2962,7 +2954,7 @@ void hydrodisplacer_update(Moby *m) {
     }
     switch (m->state) {
         case HYDRO_STARTS:
-            Moby_PlaySound_v(0, 0, m);
+            Moby_PlaySound(0, 0, m);
             m->state = HYDRO_UNFOLDS;
             break;
         case HYDRO_UNFOLDS:
@@ -3012,9 +3004,9 @@ void hydrodisplacer_update(Moby *m) {
                 set_hero_animation(HERO_ANIM_HYDRODISPLACER_USE, 0, scale_ticks(6));
             }
             if (g_hero.hydro_tank_full == 0) {
-                Moby_PlaySound_v(20, 0, g_hero.moby);
+                Moby_PlaySound(20, 0, g_hero.moby);
             } else {
-                Moby_PlaySound_v(21, 0, g_hero.moby);
+                Moby_PlaySound(21, 0, g_hero.moby);
             }
             if (pad->cuboid_full != -1 && pad->cuboid_empty != -1) {
                 m->command = HYDRO_SCENE_FADES_OUT;

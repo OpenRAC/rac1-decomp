@@ -42,6 +42,7 @@
 #include "callees.h"
 #include "overlays/shared/moby_drops_and_death.h"
 #include "structs/gs_packet.h"
+#include "structs/moby_anim.h"
 
 extern char gSkillPoints[];
 extern Hero g_hero;
@@ -126,11 +127,7 @@ extern float D_L12_00161A80_2EDAA0 SDATA(D_L12_00161A80);
 extern float D_L12_00161A84_2EDAA0 SDATA(D_L12_00161A84);
 extern float D_L12_00161A88_2EDAA0 SDATA(D_L12_00161A88);
 
-extern int fast_dec_timer_r(int *) __asm__("func_001F9908");
 
-extern void rand_vec_r(float *, float, float) __asm__("func_L00_00258DB0");
-
-extern float ApproachValue_r(float *, float, float) __asm__("func_00214D28");
 extern void draw_water_reservoir_r(char *) __asm__("func_L12_002EDE40");
 
 extern void AddDrawCallback_r(void *, void *) __asm__("func_001F49B0");
@@ -165,7 +162,7 @@ void water_reservoir_update(Moby *moby) {
     }
 
     if (hoven_fade_level == 0.0f) {
-        if (fast_dec_timer_r(&data->timer) == 0) {
+        if (fast_dec_timer(&data->timer) == 0) {
             if (moby->command & 1) {
                 f20 = IntToFloat(data->timer) / IntToFloat(D_L12_00161A50_2EDAA0);
                 f20 = 1.0f - f20;
@@ -175,9 +172,9 @@ void water_reservoir_update(Moby *moby) {
             if (random_float_between(0.0f, 1.0f) < f20) {
                 float k;
 
-                rand_vec_r(v10, 0.0f, D_L12_00161A54_2EDAA0);
-                rand_vec_r(v20, 0.0f, D_L12_00161A54_2EDAA0);
-                rand_vec_r(v30, 0.0f, D_L12_00161A54_2EDAA0);
+                random_vector(v10, 0.0f, D_L12_00161A54_2EDAA0);
+                random_vector(v20, 0.0f, D_L12_00161A54_2EDAA0);
+                random_vector(v30, 0.0f, D_L12_00161A54_2EDAA0);
                 FastVecSub(v40, v10, v20);
                 v40[2] = v40[2] + (D_L12_00161A80_2EDAA0 - D_L12_00161A7C_2EDAA0);
                 FastVecSub(v50, v20, v30);
@@ -200,9 +197,9 @@ void water_reservoir_update(Moby *moby) {
             }
         }
         if ((moby->command & 1) && data->timer == 0) {
-            ApproachValue_r(&data->level, -1.0f, D_L12_00161A88_2EDAA0 * g_frame_time_r);
+            ApproachValue(&data->level, -1.0f, D_L12_00161A88_2EDAA0 * g_frame_time_r);
         } else if (moby->command & 2) {
-            ApproachValue_r(&data->level, 3.0f, D_L12_00161A88_2EDAA0 * g_frame_time_r);
+            ApproachValue(&data->level, 3.0f, D_L12_00161A88_2EDAA0 * g_frame_time_r);
         }
     }
     AddDrawCallback_r(draw_water_reservoir_r, moby);
@@ -226,14 +223,14 @@ typedef struct {
     long g[4];
 } Quad;
 
-// Draws a ring of four-vertex strips around the moby with a lit colour.
+/* Draws a ring of four-vertex strips around the moby with a lit colour. */
 struct DrawWaterReservoirVars {
     u8 pad_00[8];
     f32 unk_08;
 };
 
 void draw_water_reservoir(Moby *moby) {
-    char *data = ((char *)moby->pvars);
+    struct DrawWaterReservoirVars *data = ((char *)moby->pvars);
     Quad q;
     float m[12];
     float pos[4];
@@ -241,7 +238,7 @@ void draw_water_reservoir(Moby *moby) {
     int i, col;
     copy_matrix_rotation(m, &moby->rot_row0);
     qcopy(pos, &moby->pos);
-    pos[2] = pos[2] + ((struct DrawWaterReservoirVars *)data)->unk_08;
+    pos[2] = pos[2] + data->unk_08;
     pos[3] = 1.0f;
     q.g[1] = GetEffectTex(16);
     q.g[0] = 0;
@@ -286,7 +283,7 @@ struct HovenRocketVars {
     s32 unk_28; /* 0x28 */
 };
 
-// Spawns a moby with a data block aimed from its direction vector.
+/* Spawns a moby with a data block aimed from its direction vector. */
 char *SpawnHovenShot(char *src, char *pos, int owner, int seed, float f0, float f1, float f2) {
     Moby *moby = (Moby *)CreateMoby(409);
     if (moby != 0) {
@@ -360,7 +357,7 @@ void HovenShotUpdate(struct Moby *moby) {
         case 1: {
             char *touch = MobyGetHitMessage(moby, 0x230000, 0);
             int damage;
-            if (touch != 0 && *(struct Moby **)(touch + 0x20) != vars->owner) {
+            if (touch != 0 && *(struct Moby **)(touch + 32) != vars->owner) {
                 moby->state = 2;
                 break;
             }
@@ -396,7 +393,7 @@ void HovenShotUpdate(struct Moby *moby) {
                     hit.dir[0] = FastCos(vars->yaw);
                     hit.dir[1] = FastSin(vars->yaw);
                     hit.dir[2] = 1.0f;
-                    hit.dir[3] = 5627.9248f;
+                    hit.dir[3] = HIT_PUSH_MARK;
                     hit.unk18 = 1;
                     hit.unk19 = 1;
                     hit.oclass = moby->oclass;
@@ -414,11 +411,11 @@ void HovenShotUpdate(struct Moby *moby) {
             vec_scale_to_length(old_pos, old_pos, 0.4f);
             FastVecAdd(&moby->pos, &moby->pos, old_pos);
             if (g_current_level_index_e == LEVEL_HOVEN && hero_current_state == 50) {
-                char *camera = hoven_camera_pos - 0x140;
+                char *camera = hoven_camera_pos - 320;
                 spawn_explosion_v(moby, hoven_zero_vec, 0, 0.0f, 0.0f, 3, 3, 5, 0.3f, 0.2f, 0.0f, -1, 0.15f, 0.0f, 0, 0,
                                   -1, 0);
-                *(float *)(camera + 0x160) = 0.025f;
-                *(int *)(camera + 0x168) = scale_ticks(20);
+                *(float *)(camera + 352) = 0.025f;
+                *(int *)(camera + 360) = scale_ticks(20);
             } else {
                 spawn_small_explosion(moby, &moby->pos, 0, 0.25f, 13.0f);
             }
@@ -426,33 +423,33 @@ void HovenShotUpdate(struct Moby *moby) {
             break;
     }
 }
-extern unsigned char gHaveHeliPack_e[] __asm__("D_0013D5CA") NOT_SDA;
-extern int pad_globals_base_e[] __asm__("D_0013A5E0") NOT_SDA;
-extern int gameplay_event_frame_count_e __asm__("D_0015EFA4") MACRO_ADDR;
+extern unsigned char gHaveHeliPack[] NOT_SDA;
+extern int pad_globals_base[] NOT_SDA;
+extern int gameplay_event_frame_count MACRO_ADDR;
 
 /* Hoven challenge tracker: unlocks the area once, records the time and run flags for two skill points and
  * awards them (one for staying airborne long enough). */
-void HovenChallengeUpdate(char *m) {
-    int *d = ((int *)((Moby *)m)->pvars);
+void HovenChallengeUpdate(Moby *m) {
+    int *d = ((int *)m->pvars);
     if (count_active_moby_group_members(d[3], -1) == 0) {
         unsigned char *s = gSkillPoints;
-        if (s[0x14] == 0) {
-            s[0x14] = 1;
+        if (s[20] == 0) {
+            s[20] = 1;
             allocate_voice_for_bank_entry(1, 0, 0);
             queue_dialogue_message(TEXT_GOT_SKILL_POINT, -1);
         }
     }
     {
         char *h = help_records;
-        if (*(unsigned short *)(h + 0x368) == 0) {
+        if (*(unsigned short *)(h + 872) == 0) {
             Hero *q = &g_hero;
             if (q->state.current == HERO_STATE_THRUSTER_HOVER) {
-                *(unsigned short *)(h + 0x368) = *(unsigned short *)(h + 0x368) + 1;
+                *(unsigned short *)(h + 872) = *(unsigned short *)(h + 872) + 1;
             }
-            if (scale_ticks(gameplay_event_frame_count_e) / 600 > *(unsigned short *)(h + 0x36A)) {
-                *(unsigned short *)(h + 0x36A) = scale_ticks(gameplay_event_frame_count_e) / 600;
+            if (scale_ticks(gameplay_event_frame_count) / 600 > *(unsigned short *)(h + 874)) {
+                *(unsigned short *)(h + 874) = scale_ticks(gameplay_event_frame_count) / 600;
             }
-            *(unsigned int *)(h + 0x36C) = *(unsigned int *)(h + 0x36C) | (1 << g_current_level_index_e) | 0x80000000;
+            *(unsigned int *)(h + 876) = *(unsigned int *)(h + 0x36C) | (1 << g_current_level_index_e) | 0x80000000;
             if (is_point_in_cuboid(&q->motion, d[0])) {
                 help_request(HELP_HOVER, 109);
             }
@@ -460,13 +457,13 @@ void HovenChallengeUpdate(char *m) {
     }
     {
         char *h = help_records;
-        if (*(unsigned short *)(h + 0x370) == 0 ||
-            (*(unsigned short *)(h + 0x370) < 2 &&
-             scale_ticks(gameplay_event_frame_count_e) - *(unsigned short *)(h + 0x372) * 600 > scale_ticks(72000))) {
+        if (*(unsigned short *)(h + 880) == 0 ||
+            (*(unsigned short *)(h + 880) < 2 &&
+             scale_ticks(gameplay_event_frame_count) - *(unsigned short *)(h + 882) * 600 > scale_ticks(72000))) {
             Hero *q = &g_hero;
             if (q->state.current == HERO_STATE_THRUSTER_HOVER) {
                 d[1]++;
-                if ((pad_globals_base_e[0x2600 / 4] & 3) && 0.3f < q->stick_magnitude) {
+                if ((pad_globals_base[2432] & 3) && 0.3f < q->stick_magnitude) {
                     d[2]++;
                 } else {
                     d[2] = 0;
@@ -474,29 +471,29 @@ void HovenChallengeUpdate(char *m) {
                 if (scale_ticks(40) < d[2]) {
                     char *g = help_records;
                     d[1] = 0;
-                    if (*(unsigned short *)(g + 0x370) <= 0xFFFE) {
-                        *(unsigned short *)(g + 0x370) = *(unsigned short *)(g + 0x370) + 1;
+                    if (*(unsigned short *)(g + 880) <= 65534) {
+                        *(unsigned short *)(g + 880) = *(unsigned short *)(g + 880) + 1;
                     }
-                    if (scale_ticks(gameplay_event_frame_count_e) / 600 > *(unsigned short *)(g + 0x372)) {
-                        *(unsigned short *)(g + 0x372) = scale_ticks(gameplay_event_frame_count_e) / 600;
+                    if (scale_ticks(gameplay_event_frame_count) / 600 > *(unsigned short *)(g + 882)) {
+                        *(unsigned short *)(g + 882) = scale_ticks(gameplay_event_frame_count) / 600;
                     }
-                    *(unsigned int *)(g + 0x374) =
+                    *(unsigned int *)(g + 884) =
                         *(unsigned int *)(g + 0x374) | (1 << g_current_level_index_e) | 0x80000000;
                 }
                 {
-                    int a = scale_ticks(0x1C20);
+                    int a = scale_ticks(7200);
                     int b = scale_ticks(1800);
                     char *k = help_records;
-                    if (*(unsigned short *)(k + 0x370) * a + b < d[1]) {
+                    if (*(unsigned short *)(k + 880) * a + b < d[1]) {
                         help_request(HELP_HOVER_STRAFE, 110);
                     }
                 }
             }
         }
     }
-    if (gHaveHeliPack_e[2] != 0) {
+    if (gHaveHeliPack[2] != 0) {
         char *k = help_records;
-        if (*(unsigned short *)(k + 0x1F0) == 0) {
+        if (*(unsigned short *)(k + 496) == 0) {
             help_request(HELP_GOT_HYDRO_PACK, 62);
         }
     }
@@ -617,7 +614,7 @@ extern int oscillating_link_strip_reset_ticks MACRO_ADDR;
 
 /* Moby update for an animated electric-arc effect. */
 void update_oscillating_target_link_strips(struct Moby *moby) {
-    char *data = (char *)moby->pvars;
+    struct Data_303CA8 *data = (char *)moby->pvars;
     float cycle = (electric_arc_tex_scroll) + (electric_arc_tex_scroll_speed)*g_frame_time;
     int strip;
     (electric_arc_tex_scroll) = cycle;
@@ -628,22 +625,22 @@ void update_oscillating_target_link_strips(struct Moby *moby) {
         int i;
         float *points;
         float *intermediate;
-        if (fast_dec_timer((int *)(data + 0x2300 + strip * 4))) {
-            int vector_count = ((struct Data_303CA8 *)data)->count;
+        if (fast_dec_timer((int *)((char *)data + 8960 + strip * 4))) {
+            int vector_count = data->count;
             float intermediate_storage[vector_count][4];
-            char *timers = (char *)((struct Data_303CA8 *)data)->phase;
+            char *timers = (char *)data->phase;
             intermediate = &intermediate_storage[0][0];
             i = 0;
-            if (0 < ((struct Data_303CA8 *)data)->count) {
-                points = (float *)(data + strip * 1120);
+            if (0 < data->count) {
+                points = (float *)((char *)data + strip * 1120);
                 do {
                     float vector_count_float;
                     float length;
                     float index;
                     float rate;
                     clear_u64_value(points);
-                    vector_count_float = (float)((struct Data_303CA8 *)data)->count;
-                    length = ((struct Data_303CA8 *)data)->dist;
+                    vector_count_float = (float)data->count;
+                    length = data->dist;
                     index = (float)i;
                     rate = (electric_arc_jitter)*g_frame_time;
                     points[3] = 1.0f;
@@ -651,24 +648,24 @@ void update_oscillating_target_link_strips(struct Moby *moby) {
                     random_vector(intermediate + i * 4, 0.0f, rate);
                     points += 4;
                     i++;
-                } while (i < ((struct Data_303CA8 *)data)->count);
+                } while (i < data->count);
             }
             count = 1;
-            if (count < ((struct Data_303CA8 *)data)->count - 1) {
-                points = (float *)(data + strip * 0x460 + 0x1190);
+            if (count < data->count - 1) {
+                points = (float *)((char *)data + strip * 1120 + 4496);
                 do {
                     FastVecAdd(points, intermediate_storage[count - 1], intermediate_storage[count]);
                     FastVecAdd(points, points, intermediate_storage[count + 1]);
                     FastVecScale(points, points, 0.333f);
                     count++;
                     points += 4;
-                } while (count < ((struct Data_303CA8 *)data)->count - 1);
+                } while (count < data->count - 1);
             }
             *(int *)(timers + (strip << 2)) = oscillating_link_strip_reset_ticks;
         } else {
-            for (i = 1; i < ((struct Data_303CA8 *)data)->count - 1; i++) {
-                float *point = (float *)(data + strip * 0x460 + i * 16);
-                float *delta = (float *)(data + strip * 0x460 + 0x1190 + i * 16 - 16);
+            for (i = 1; i < data->count - 1; i++) {
+                float *point = (float *)((char *)data + strip * 1120 + i * 16);
+                float *delta = (float *)((char *)data + strip * 1120 + 4496 + i * 16 - 16);
                 FastVecAdd(point, point, delta);
             }
         }
@@ -698,12 +695,10 @@ typedef struct Row {
     u128 v20;
 } Row;
 
-extern void update_oscillating_target_link_strips_r(void *) __asm__("func_L12_00304038");
 
 extern int coll_line_r(void *, void *, int, void *, void *) __asm__("func_L00_001EFFF0");
-extern Row *hoven_paths_r[] __asm__("D_L12_001B0C30");
+extern Row *l12_paths[];
 extern char hoven_camera_pos_r[] __asm__("D_L12_001672C0");
-extern float hoven_zero_vec_r[] __asm__("D_L12_0015F660") MACRO_ADDR;
 extern float hero_pos[];
 
 /* Level 12 vendor moby update: steers toward its target, then calls the vendor helpers. */
@@ -734,9 +729,9 @@ void oscillating_target_link_update(Moby *moby) {
         case 1:
             moby->rot.z = fast_atan2(hoven_mobys_r[data->target].pos.x - moby->pos.x,
                                      hoven_mobys_r[data->target].pos.y - moby->pos.y);
-            data->dist = fast_vec_dist(((float *)&moby->pos), (char *)hoven_mobys_r + (data->target << 8) + 0x10);
+            data->dist = fast_vec_dist(((float *)&moby->pos), (char *)hoven_mobys_r + (data->target << 8) + 16);
             data->angle = FastAddRots(data->angle, data->turn * DEG_TO_RAD * g_frame_time_r);
-            row = hoven_paths_r[data->row];
+            row = l12_paths[data->row];
             a = FastSin(data->angle);
             if (DEG(90) < data->angle && data->angle < DEG(180)) {
                 a = 2.0f - a;
@@ -771,14 +766,14 @@ void oscillating_target_link_update(Moby *moby) {
             if (data->f2320 == 0) {
                 return;
             }
-            update_oscillating_target_link_strips_r(moby);
+            update_oscillating_target_link_strips(moby);
             idx = data->target;
             if (idx == -1) {
                 return;
             }
             qcopy(&tmp0, &moby->pos.z);
             qcopy(&tmp1, ((float *)&hoven_mobys_r[idx].pos));
-            make_hit_descriptor(tmp2, moby, 0x10001, 1.0f, hoven_zero_vec_r);
+            make_hit_descriptor(tmp2, moby, HIT_FROM_MOBY | 1, 1.0f, hoven_zero_vec);
             coll_line_r(&tmp0, &tmp1, 0, 0, tmp2);
             break;
     }
@@ -787,22 +782,22 @@ extern void set_level_state_flag_88_v(void *) __asm__("func_L08_00315068");
 
 extern char hoven_turret_camera_local_offset;
 
-// Builds a rotated/translated matrix from a moby and its data, then sets a rotation from an angle.
+/* Builds a rotated/translated matrix from a moby and its data, then sets a rotation from an angle. */
 struct UpdateHovenTurretCameraVars {
     u8 pad_00[116];
     f32 unk_74;
 };
 
-void update_hoven_turret_camera(char *moby) {
+void update_hoven_turret_camera(Moby *moby) {
     float m[8];
-    struct UpdateHovenTurretCameraVars *data = (struct UpdateHovenTurretCameraVars *)((Moby *)moby)->pvars;
+    struct UpdateHovenTurretCameraVars *data = (struct UpdateHovenTurretCameraVars *)moby->pvars;
     set_level_state_flag_88_v(moby);
-    transform_vector_by_basis(m, &hoven_turret_camera_local_offset, moby + 0xC0);
-    FastVecAdd(m, m, moby + 0x10);
+    transform_vector_by_basis(m, &hoven_turret_camera_local_offset, &moby->rot_row0);
+    FastVecAdd(m, m, &moby->pos);
     set_camera_position(m);
     m[4] = 0;
     m[5] = -data->unk_74;
-    m[6] = FastAddRots(DEG(90), ((Moby *)moby)->rot.z);
+    m[6] = FastAddRots(DEG(90), moby->rot.z);
     set_camera_rotation(m + 4);
 }
 typedef u32 u128_04750 __attribute__((mode(TI), aligned(16)));
@@ -1108,11 +1103,11 @@ void hoven_turret_update(Moby *moby) {
                     d->f74 = hoven_turret_pitch_min;
                 }
                 build_axis_rotation_quaternion(d->f10, 1, -d->f74);
-                if (moby->anim_flags & 2) {
+                if (moby->anim_flags & MOBY_ANIM_LOOPED) {
                     MobyBlendAnimation(moby, 5, 0, 1);
                 }
                 FastDecTimer(&d->f70);
-                if ((pad_globals_base_e[0x2600 / 4] & 0xA0) && d->f70 == 0) {
+                if ((pad_globals_base[2432] & 0xA0) && d->f70 == 0) {
                     Vec_304920 dir;
                     Vec_304920 muz;
                     float yaw;
@@ -1267,7 +1262,7 @@ void draw_hoven_turret_hud(Moby *moby) {
     col[2] = hoven_turret_hud_frame_color;
     col[1] = hoven_turret_hud_frame_color;
     col[0] = hoven_turret_hud_frame_color;
-    tex = GetEffectTex_r2(hoven_turret_hud_frame_texture_index_offset + 0x28);
+    tex = GetEffectTex_r2(hoven_turret_hud_frame_texture_index_offset + 40);
     for (i = 0; i < 4; i++) {
         float sx;
         float sy;
@@ -1291,18 +1286,18 @@ void draw_hoven_turret_hud(Moby *moby) {
                        (int)0x80000000);
         xy[0] +=
             (truncate_float_to_s32_r(hoven_turret_hud_gauge_center_x + hoven_turret_hud_frame_half_width * sx) << 4) +
-            0x8000;
+            32768;
         xy[1] += (u32)((truncate_float_to_s32_r(hoven_turret_hud_gauge_center_y * 16.0f) << 16) - (int)0x80000000);
         xy[1] +=
             (truncate_float_to_s32_r(hoven_turret_hud_gauge_center_x + hoven_turret_hud_frame_half_width * sx) << 4) +
-            0x8000;
+            32768;
         xy[2] += (u32)((truncate_float_to_s32_r(
                             (hoven_turret_hud_gauge_center_y + hoven_turret_hud_frame_half_height * sy) * 16.0f)
                         << 16) -
                        (int)0x80000000);
-        xy[2] += (truncate_float_to_s32_r(hoven_turret_hud_gauge_center_x) << 4) + 0x8000;
+        xy[2] += (truncate_float_to_s32_r(hoven_turret_hud_gauge_center_x) << 4) + 32768;
         xy[3] += (u32)((truncate_float_to_s32_r(hoven_turret_hud_gauge_center_y * 16.0f) << 16) - (int)0x80000000);
-        xy[3] += (truncate_float_to_s32_r(hoven_turret_hud_gauge_center_x) << 4) + 0x8000;
+        xy[3] += (truncate_float_to_s32_r(hoven_turret_hud_gauge_center_x) << 4) + 32768;
         draw_geometry_quad_5188_v(xy, uv, col, tex, 1);
     }
     tex = GetEffectTex_r2(6);
@@ -1343,14 +1338,14 @@ void draw_hoven_turret_hud(Moby *moby) {
         xy[0] = 0xFFFFF000000000L;
         xy[0] += (u32)((truncate_float_to_s32_r((hoven_turret_hud_gauge_center_y + (float)y1) * 16.0f) << 16) -
                        (int)0x80000000);
-        xy[0] += (truncate_float_to_s32_r(hoven_turret_hud_gauge_center_x + (float)x1) << 4) + 0x8000;
+        xy[0] += (truncate_float_to_s32_r(hoven_turret_hud_gauge_center_x + (float)x1) << 4) + 32768;
         xy[1] += (u32)((truncate_float_to_s32_r(hoven_turret_hud_gauge_center_y * 16.0f) << 16) - (int)0x80000000);
-        xy[1] += (truncate_float_to_s32_r(hoven_turret_hud_gauge_center_x) << 4) + 0x8000;
+        xy[1] += (truncate_float_to_s32_r(hoven_turret_hud_gauge_center_x) << 4) + 32768;
         xy[2] += (u32)((truncate_float_to_s32_r((hoven_turret_hud_gauge_center_y + (float)y0) * 16.0f) << 16) -
                        (int)0x80000000);
-        xy[2] += (truncate_float_to_s32_r(hoven_turret_hud_gauge_center_x + (float)x0) << 4) + 0x8000;
+        xy[2] += (truncate_float_to_s32_r(hoven_turret_hud_gauge_center_x + (float)x0) << 4) + 32768;
         xy[3] += (u32)((truncate_float_to_s32_r(hoven_turret_hud_gauge_center_y * 16.0f) << 16) - (int)0x80000000);
-        xy[3] += (truncate_float_to_s32_r(hoven_turret_hud_gauge_center_x) << 4) + 0x8000;
+        xy[3] += (truncate_float_to_s32_r(hoven_turret_hud_gauge_center_x) << 4) + 32768;
         draw_geometry_quad_5188_v(xy, uv, col, tex, 1);
     }
     if (scale_ticks(15) < d->f88) {
@@ -1374,22 +1369,22 @@ void draw_hoven_turret_hud(Moby *moby) {
     xy[0] +=
         (u32)((truncate_float_to_s32_r(FastSin(a) * hoven_turret_hud_orientation_indicator_radius_y * 16.0f) << 16) -
               (int)0x80000000);
-    xy[0] += truncate_float_to_s32_r(FastCos(a) * hoven_turret_hud_orientation_indicator_radius_x * 16.0f) + 0x8000;
+    xy[0] += truncate_float_to_s32_r(FastCos(a) * hoven_turret_hud_orientation_indicator_radius_x * 16.0f) + 32768;
     a = FastNormalizeAngle(FastAddRots(moby->rot.z * 4.0f, DEG(90)));
     xy[1] +=
         (u32)((truncate_float_to_s32_r(FastSin(a) * hoven_turret_hud_orientation_indicator_radius_y * 16.0f) << 16) -
               (int)0x80000000);
-    xy[1] += truncate_float_to_s32_r(FastCos(a) * hoven_turret_hud_orientation_indicator_radius_x * 16.0f) + 0x8000;
+    xy[1] += truncate_float_to_s32_r(FastCos(a) * hoven_turret_hud_orientation_indicator_radius_x * 16.0f) + 32768;
     a = FastNormalizeAngle(FastAddRots(moby->rot.z * 4.0f, -DEG(90)));
     xy[2] +=
         (u32)((truncate_float_to_s32_r(FastSin(a) * hoven_turret_hud_orientation_indicator_radius_y * 16.0f) << 16) -
               (int)0x80000000);
-    xy[2] += truncate_float_to_s32_r(FastCos(a) * hoven_turret_hud_orientation_indicator_radius_x * 16.0f) + 0x8000;
+    xy[2] += truncate_float_to_s32_r(FastCos(a) * hoven_turret_hud_orientation_indicator_radius_x * 16.0f) + 32768;
     a = FastNormalizeAngle(FastAddRots(moby->rot.z * 4.0f, DEG(180)));
     xy[3] +=
         (u32)((truncate_float_to_s32_r(FastSin(a) * hoven_turret_hud_orientation_indicator_radius_y * 16.0f) << 16) -
               (int)0x80000000);
-    xy[3] += truncate_float_to_s32_r(FastCos(a) * hoven_turret_hud_orientation_indicator_radius_x * 16.0f) + 0x8000;
+    xy[3] += truncate_float_to_s32_r(FastCos(a) * hoven_turret_hud_orientation_indicator_radius_x * 16.0f) + 32768;
     draw_geometry_quad_5188_v(xy, uv, col, GetEffectTex(hoven_turret_hud_yaw_indicator_texture_index), 1);
     xy[3] = 0xFFFFF000000000L;
     xy[2] = 0xFFFFF000000000L;
@@ -1399,22 +1394,22 @@ void draw_hoven_turret_hud(Moby *moby) {
     xy[0] +=
         (u32)((truncate_float_to_s32_r(FastSin(a) * hoven_turret_hud_orientation_indicator_radius_y * 16.0f) << 16) -
               (int)0x80000000);
-    xy[0] += truncate_float_to_s32_r(FastCos(a) * hoven_turret_hud_orientation_indicator_radius_x * 16.0f) + 0x8000;
+    xy[0] += truncate_float_to_s32_r(FastCos(a) * hoven_turret_hud_orientation_indicator_radius_x * 16.0f) + 32768;
     a = FastNormalizeAngle(FastAddRots(d->f74 * 8.0f, DEG(90)));
     xy[1] +=
         (u32)((truncate_float_to_s32_r(FastSin(a) * hoven_turret_hud_orientation_indicator_radius_y * 16.0f) << 16) -
               (int)0x80000000);
-    xy[1] += truncate_float_to_s32_r(FastCos(a) * hoven_turret_hud_orientation_indicator_radius_x * 16.0f) + 0x8000;
+    xy[1] += truncate_float_to_s32_r(FastCos(a) * hoven_turret_hud_orientation_indicator_radius_x * 16.0f) + 32768;
     a = FastNormalizeAngle(FastAddRots(d->f74 * 8.0f, -DEG(90)));
     xy[2] +=
         (u32)((truncate_float_to_s32_r(FastSin(a) * hoven_turret_hud_orientation_indicator_radius_y * 16.0f) << 16) -
               (int)0x80000000);
-    xy[2] += truncate_float_to_s32_r(FastCos(a) * hoven_turret_hud_orientation_indicator_radius_x * 16.0f) + 0x8000;
+    xy[2] += truncate_float_to_s32_r(FastCos(a) * hoven_turret_hud_orientation_indicator_radius_x * 16.0f) + 32768;
     a = FastNormalizeAngle(FastAddRots(d->f74 * 8.0f, DEG(180)));
     xy[3] +=
         (u32)((truncate_float_to_s32_r(FastSin(a) * hoven_turret_hud_orientation_indicator_radius_y * 16.0f) << 16) -
               (int)0x80000000);
-    xy[3] += truncate_float_to_s32_r(FastCos(a) * hoven_turret_hud_orientation_indicator_radius_x * 16.0f) + 0x8000;
+    xy[3] += truncate_float_to_s32_r(FastCos(a) * hoven_turret_hud_orientation_indicator_radius_x * 16.0f) + 32768;
     draw_geometry_quad_5188_v(xy, uv, col, GetEffectTex(hoven_turret_hud_pitch_indicator_texture_index), 1);
 }
 typedef struct {
@@ -1434,12 +1429,7 @@ void draw_hoven_turret_destruction_fade(Moby *moby) {
 typedef u32 u128_061E0 __attribute__((mode(TI), aligned(16)));
 extern float g_frame_scale_sq MACRO_ADDR;
 extern f32 g_frame_time MACRO_ADDR;
-extern short g_frame_time_sq_r __asm__("D_0015EE70");
 
-extern void FindNearestTargetMoby_r(struct Moby *, void *, float) __asm__("func_L00_00260D30");
-extern void *MobyGetHitMessage_r(struct Moby *, int, int) __asm__("func_L00_0025B478");
-
-extern void MobyBlendAnimation_r(struct Moby *, int, int, int) __asm__("func_00213DE0");
 
 extern int coll_sphere_mobys_v(void *, int, struct Moby *, void *, float) __asm__("func_L00_001F2BE8");
 extern int coll_sphere_v(void *, int, struct Moby *, float) __asm__("func_L00_001F10E0");
@@ -1448,7 +1438,6 @@ extern void spawn_explosion_r(struct Moby *, void *, void *, float, float, int, 
                               int, float, int, int, int, int) __asm__("func_L00_0025F4A8");
 
 extern void jet_animate_v(float, struct Moby *) __asm__("func_L00_0025B040");
-extern void DeleteMoby_r(struct Moby *) __asm__("func_0020D678");
 typedef struct {
     u8 pad0[32];
     s32 damage[16];
@@ -1483,19 +1472,19 @@ void HovenHomingMineUpdate(struct Moby *moby) {
     float height;
     float difference;
 
-    FindNearestTargetMoby_r(moby, target, 8.0f);
-    source = MobyGetHitMessage_r(moby, 0x230000, 0);
+    FindNearestTargetMoby(moby, target, 8.0f);
+    source = MobyGetHitMessage(moby, 0x230000, 0);
     ComputeHitResponse(moby, source, damage, 0, &hits, 0, 0, 4);
     if (vec_distance_xy(&moby->pos, target) < 0.25f ||
         (hits >= 2 && source != 0 && source->moby->oclass != MOBY_CLASS_MINE_1269)) {
         spawn_explosion_r(moby, hoven_zero_vec, 0, 0.0f, 0.0f, 3, 3, 5, 1.0f, 0.5f, 4.0f, 0.7f, 2, 7.0f, 0, 0, -1, 0);
         SetDeathBits(moby, 0, -1);
-        DeleteMoby_r(moby);
+        DeleteMoby(moby);
         return;
     }
     switch (moby->state) {
         case 0:
-            moby->flags |= 0x1000;
+            moby->flags |= MOBY_IS_TARGET;
             qcopy(&data->start, &moby->pos);
             moby->state = 1;
             data->turn = DEG(40);
@@ -1508,12 +1497,12 @@ void HovenHomingMineUpdate(struct Moby *moby) {
             if (data->timer < scale_ticks(30))
                 moby->pos.z += FastSin((f32)data->timer * DEG(180) / (f32)scale_ticks(30)) * 0.07f;
             if (scale_ticks(15) < data->timer)
-                data->speed += (*(f32 *)&g_frame_time_sq_r) * 30.0f;
+                data->speed += (*(f32 *)&g_frame_time_sq) * 30.0f;
             if (scale_ticks(30) < data->timer) {
                 if (moby->next_seq == 0)
-                    MobyBlendAnimation_r(moby, 1, 0, 2);
-                if (moby->next_seq == 1 && (moby->anim_flags & 2))
-                    MobyBlendAnimation_r(moby, 2, 0, 2);
+                    MobyBlendAnimation(moby, 1, 0, 2);
+                if (moby->next_seq == 1 && (moby->anim_flags & MOBY_ANIM_LOOPED))
+                    MobyBlendAnimation(moby, 2, 0, 2);
             }
             if (g_frame_time * 5.75f < data->speed)
                 data->speed = g_frame_time * 5.75f;
@@ -1543,12 +1532,12 @@ void HovenHomingMineUpdate(struct Moby *moby) {
             if (scale_ticks(30) < data->timer) {
                 direction.f[0] = FastCos(angle) * 0.3f;
                 direction.f[1] = FastSin(angle) * 0.3f;
-                direction.f[3] = 5627.925f;
+                direction.f[3] = HIT_PUSH_MARK;
                 direction.f[2] = 1.2f;
-                make_hit_descriptor(hit_info, moby, 0x10001, 1.0f, &direction);
+                make_hit_descriptor(hit_info, moby, HIT_FROM_MOBY | 1, 1.0f, &direction);
                 qcopy(&probe, &moby->pos);
                 probe.f[2] += 0.4f;
-                if (!coll_sphere_mobys_v(&probe, 0x10, moby, hit_info, 0.4f) || hit_moby == 0 ||
+                if (!coll_sphere_mobys_v(&probe, 16, moby, hit_info, 0.4f) || hit_moby == 0 ||
                     hit_moby->oclass == MOBY_CLASS_MINE_1269 || hit_moby == moby->parent) {
                     qcopy(&probe, &moby->pos);
                     probe.f[2] += 0.35f;
@@ -1562,7 +1551,7 @@ void HovenHomingMineUpdate(struct Moby *moby) {
         case 2:
             spawn_explosion_r(moby, hoven_zero_vec, 0, 0.0f, 0.0f, 5, 15, 25, 2.0f, 1.0f, 4.0f, 1.0f, 2, 7.0f, 0, 9, -1,
                               0);
-            DeleteMoby_r(moby);
+            DeleteMoby(moby);
             return;
     }
     jet_animate_v(1.0f, moby);
@@ -1606,8 +1595,8 @@ struct UpdatePlanetbusterMaximusGunsVars {
 };
 
 /* Hoven turret battery update: aims each manned gun at the hero, fires, takes hits and smokes when damaged. */
-void update_planetbuster_maximus_guns(char *moby) {
-    char *d = ((char *)((Moby *)moby)->pvars);
+void update_planetbuster_maximus_guns(Moby *moby) {
+    char *d = ((char *)moby->pvars);
     int i;
     float v0[4];
     float v1[4];
@@ -1619,7 +1608,7 @@ void update_planetbuster_maximus_guns(char *moby) {
     for (i = 0; i < 5; i++) {
         int idx;
         char *ent;
-        char *m;
+        Moby *m;
         Gun *md;
         float yaw;
         float dist;
@@ -1628,24 +1617,23 @@ void update_planetbuster_maximus_guns(char *moby) {
         float ang;
         float s;
 
-        if (*(int *)(d - -(i * 4) + 0x5D0) != -1) {
-            idx = *(int *)(d - -(i * 4) + 0x5D0);
+        if (*(int *)(d - -(i * 4) + 1488) != -1) {
+            idx = *(int *)(d - -(i * 4) + 1488);
             ent = d + idx * 48;
-            m = (char *)(hoven_mobys_m + (*(int *)(ent + 0x20) << 8));
-            md = ((Gun *)((Moby *)m)->pvars);
+            m = (char *)(hoven_mobys_m + (*(int *)(ent + 32) << 8));
+            md = ((Gun *)m->pvars);
             qcopy(v0, hoven_camera_pos_r);
             pv1 = v1;
             v0[2] -= 0.7f;
-            qcopy_nc(pv1, m + 0x10);
+            qcopy_nc(pv1, &m->pos);
             v1[2] += 1.5f;
             md->f60 = fast_atan2(vec_distance_xy(v1, v0), v0[2] - v1[2]);
             update_joint_animation(m, (char *)md, 0, g_frame_scale_sq_f * 0.008f, g_frame_scale_sq_f * 0.3f);
-            yaw = FastSubRots(FastAddRots(fast_atan2(g_hero.motion.pos.f[0] - ((Moby *)m)->pos.x,
-                                                     g_hero.motion.pos.f[1] - ((Moby *)m)->pos.y),
-                                          -DEG(90)),
-                              ((Moby *)moby)->rot.z);
+            yaw = FastSubRots(
+                FastAddRots(fast_atan2(g_hero.motion.pos.f[0] - m->pos.x, g_hero.motion.pos.f[1] - m->pos.y), -DEG(90)),
+                moby->rot.z);
             if (md->h90 == 0) {
-                if (step_angle_toward_target_v((float *)(ent + 0x18), yaw, 0,
+                if (step_angle_toward_target_v((float *)(ent + 24), yaw, 0,
                                                g_frame_time * DEG(30) + g_frame_time * DEG(10) * (float)i) < DEG(5)) {
                     md->h90 = 1;
                     md->f8C = 1.0f;
@@ -1656,15 +1644,15 @@ void update_planetbuster_maximus_guns(char *moby) {
             } else {
                 float a = FastAddRots(yaw, md->f8C * DEG(32));
                 if (absolute_float(spring_angle(
-                        ent + 0x18, a, (char *)md + 0x94, 0, g_frame_scale_sq_f * 0.022f, g_frame_scale_sq_f * 0.3f,
+                        ent + 24, a, (char *)md + 148, 0, g_frame_scale_sq_f * 0.022f, g_frame_scale_sq_f * 0.3f,
                         g_frame_time * DEG(15) + (float)i * (g_frame_time * DEG(3)))) < DEG(1)) {
                     md->f8C = -md->f8C;
                 }
             }
             flag = 0;
-            hp = (float *)((char *)&g_hero + 0x80);
-            dist = vec_distance_xy(moby + 0x10, hp);
-            dz = absolute_float(hp[2] - ((Moby *)moby)->pos.z);
+            hp = (float *)((char *)&g_hero + 128);
+            dist = vec_distance_xy(&moby->pos, hp);
+            dz = absolute_float(hp[2] - moby->pos.z);
             if (scale_ticks(1200) < l12_planetbuster_maximus_proximity_fire_counter) {
                 if (dist < 80.0f && dz < 4.0f) {
                     flag = 1;
@@ -1677,7 +1665,7 @@ void update_planetbuster_maximus_guns(char *moby) {
                 FastDecTimer(&md->h98);
                 FastDecTimer(&md->h9C);
                 if (md->h98 == 0) {
-                    if (FastDiffRots(*(float *)(d + idx * 0x30 + 0x18), yaw) < DEG(4)) {
+                    if (FastDiffRots(*(float *)(d + idx * 48 + 24), yaw) < DEG(4)) {
                         md->h9E = scale_ticks(20);
                     }
                     if (FastDecTimer(&md->h9E) == 0) {
@@ -1693,7 +1681,7 @@ void update_planetbuster_maximus_guns(char *moby) {
                             int n;
                             moby_point_position(m, md->h9A + 1, v0);
                             md->h9A = md->h9A == 0;
-                            rz = FastAddRots(((Moby *)m)->rot.z, DEG(90));
+                            rz = FastAddRots(m->rot.z, DEG(90));
                             if (hoven_turret_manned_m != 0) {
                                 qcopy(v2, hoven_camera_pos_r);
                                 v2[2] += random_float_between(-1.5f, 0.3f);
@@ -1752,7 +1740,7 @@ void update_planetbuster_maximus_guns(char *moby) {
                         if (k == 17) {
                             t = moby;
                         } else {
-                            int id = *(int *)(d + k * 0x30 + 0x20);
+                            int id = *(int *)(d + k * 48 + 32);
                             if (id != -1) {
                                 t = (char *)(hoven_mobys_m + (id << 8));
                             }
@@ -1760,7 +1748,7 @@ void update_planetbuster_maximus_guns(char *moby) {
                         if (t != 0) {
                             dmg = 0.2f;
                             r = MobyGetHitMessage(t, 0x50000, 0);
-                            ((unsigned char *)t)[0xA4] = 255;
+                            ((unsigned char *)t)[164] = 255;
                         }
                         if (r == 0) {
                             goto done;
@@ -1783,26 +1771,26 @@ void update_planetbuster_maximus_guns(char *moby) {
                         if (((struct UpdatePlanetbusterMaximusGunsVars *)d)->unk_5FC > 0) {
                             int k = planetbuster_maximus_gun_part_slots[i];
                             if (k != 17) {
-                                planetbuster_detached_part_ids[k] = *(int *)(d + k * 0x30 + 0x20);
-                                *(int *)(d + k * 0x30 + 0x20) = -1;
+                                planetbuster_detached_part_ids[k] = *(int *)(d + k * 48 + 32);
+                                *(int *)(d + k * 48 + 32) = -1;
                             } else {
-                                planetbuster_detached_part_ids[0x11] = 1;
+                                planetbuster_detached_part_ids[17] = 1;
                             }
-                            initialize_planetbuster_maximus_detached_part_motion((struct Moby *)moby, k);
+                            initialize_planetbuster_maximus_detached_part_motion(moby, k);
                             if (i == 4) {
                                 for (j = 0; j < 17; j++) {
-                                    int id = *(int *)(d + j * 0x30 + 0x20);
-                                    if (id != -1 && *(short *)((id << 8) + hoven_mobys_m + 0xA6) == 1277) {
+                                    int id = *(int *)(d + j * 48 + 32);
+                                    if (id != -1 && *(short *)((id << 8) + hoven_mobys_m + 166) == 1277) {
                                         planetbuster_detached_part_ids[j] = id;
-                                        *(int *)(d + j * 0x30 + 0x20) = -1;
-                                        initialize_planetbuster_maximus_detached_part_motion((struct Moby *)moby, j);
+                                        *(int *)(d + j * 48 + 32) = -1;
+                                        initialize_planetbuster_maximus_detached_part_motion(moby, j);
                                     }
                                 }
                             }
                         }
                         for (k = 0; k < 130; k++) {
                             int c;
-                            qcopy(v0, m + 0x10);
+                            qcopy(v0, &m->pos);
                             v0[2] += random_float_between(0.1f, 0.5f);
                             ang = random_angle_radians();
                             s = random_float_between(0.1f, 0.8f);
@@ -1816,14 +1804,14 @@ void update_planetbuster_maximus_guns(char *moby) {
                             v1[2] = random_float_between(g_frame_time, g_frame_time * 5.5f);
                             spawn_growing_particle(v0, v1, 0x500A1414, 0xA0A0A, 420000.0f, c);
                         }
-                        *(int *)&((Moby *)m)->collision = 0;
-                        ((Moby *)m)->flags |= 0x41;
+                        m->collision = 0;
+                        m->flags |= MOBY_HIDDEN | MOBY_NO_ANIM;
                     }
                 }
             done:
-                ((unsigned char *)m)[0xA4] = 255;
+                ((unsigned char *)m)[164] = 255;
             } else {
-                ((unsigned char *)m)[0xA4] = 255;
+                ((unsigned char *)m)[164] = 255;
             }
             if (md->f80 > 0.0f && md->f80 < 10.0f) {
                 int lvl = (9 - truncate_float_to_s32_r(md->f80)) / 2;
@@ -1831,7 +1819,7 @@ void update_planetbuster_maximus_guns(char *moby) {
                 int n = lvl + 3;
                 for (j = 0; j < n; j++) {
                     int c;
-                    qcopy(v0, m + 0x10);
+                    qcopy(v0, &m->pos);
                     v0[2] += 0.7f;
                     ang = random_angle_radians();
                     s = random_float_between(0.1f, 0.4f);
@@ -1849,7 +1837,7 @@ void update_planetbuster_maximus_guns(char *moby) {
                 }
                 for (j = 0; j < 3; j++) {
                     int c;
-                    qcopy(v0, m + 0x10);
+                    qcopy(v0, &m->pos);
                     ang = random_angle_radians();
                     s = random_float_between(0.1f, 0.8f);
                     v0[0] += FastCos(ang) * s;
@@ -1868,8 +1856,8 @@ void update_planetbuster_maximus_guns(char *moby) {
     update_planetbuster_maximus_detached_parts(moby);
     if (((struct UpdatePlanetbusterMaximusGunsVars *)d)->unk_5FC <= 0 && hoven_turret_destroyed_m == 0) {
         D_L12_00161FA4_s = 1;
-        moby[0x20] = 4;
-        moby[0xBC] = 0;
+        moby->state = 4;
+        moby->command = 0;
     }
 }
 extern f32 g_frame_time_sq MACRO_ADDR;
@@ -1891,28 +1879,28 @@ void initialize_planetbuster_maximus_detached_part_motion(struct Moby *moby, int
         selected = moby;
         offset = 68;
     } else {
-        selected = (struct Moby *)(hoven_mobys_r3 + planetbuster_detached_part_ids[slot] * 0x100);
+        selected = (struct Moby *)(hoven_mobys_r3 + planetbuster_detached_part_ids[slot] * 256);
         offset = slot * 4;
     }
 
     initial_speed = random_float_between(g_frame_time_sq * 3.7f, g_frame_time_sq * 5.0f);
     angle_scale = g_frame_time;
     {
-        char *base = data + 0x570;
+        char *base = data + 1392;
         speed = (float *)(base + offset);
     }
     *speed = initial_speed;
     first_angle = randf_sym(angle_scale * DEG(3), angle_scale * DEG(8));
     second_scale = g_frame_time;
     slot_data = data + slot * 16;
-    *(float *)(slot_data + 0x450) = first_angle;
-    *(float *)(slot_data + 0x454) = randf_sym(second_scale * DEG(3), second_scale * DEG(10));
+    *(float *)(slot_data + 1104) = first_angle;
+    *(float *)(slot_data + 1108) = randf_sym(second_scale * DEG(3), second_scale * DEG(10));
     if (selected->oclass == 1277) {
         float variation = random_float_between(0.001f, 0.0045f);
         float speed_scale = g_frame_time_sq;
-        *(float *)(slot_data + 0x45c) = variation;
+        *(float *)(slot_data + 1116) = variation;
         *speed = random_float_between(speed_scale * 5.5f, speed_scale * 9.0f);
-    } else if (selected->oclass == 0x500) {
+    } else if (selected->oclass == 1280) {
         *speed = g_frame_time_sq * 13.0f;
     }
 }
@@ -1923,7 +1911,7 @@ extern float planetbuster_maximus_detached_owner_rotation MACRO_ADDR;
 extern float planetbuster_path_pos MACRO_ADDR;
 extern float planetbuster_path_rot MACRO_ADDR;
 
-// Level 12 vendor: updates each of the 18 slot objects for one frame.
+/* Level 12 vendor: updates each of the 18 slot objects for one frame. */
 void update_planetbuster_maximus_detached_parts(char *moby) {
     int i;
     int off;
@@ -1965,26 +1953,26 @@ void update_planetbuster_maximus_detached_parts(char *moby) {
             DeleteMoby(obj);
             planetbuster_detached_part_ids[i] = -1;
         }
-        f1 = *(float *)(data + 0x338 + i * 16) - *(float *)(data + off + 0x570);
-        *(float *)(data + 0x338 + i * 16) = f1;
+        f1 = *(float *)(data + 824 + i * 16) - *(float *)(data + off + 1392);
+        *(float *)(data + 824 + i * 16) = f1;
         obj->pos.z = obj->pos.z + f1;
-        if (obj->oclass == 0x500) {
+        if (obj->oclass == 1280) {
             obj->rot.x = FastAddRots(obj->rot.x, g_frame_time * DEG(20));
-            spring_angle(&obj->rot.y, DEG(90), data + 0x454 + i * 16, 0, 0.00200000009f, 0.3f, 0.0f);
+            spring_angle(&obj->rot.y, DEG(90), data + 1108 + i * 16, 0, 0.00200000009f, 0.3f, 0.0f);
         } else if (obj->oclass == 1277) {
-            obj->rot.x = FastAddRots(obj->rot.x, *(float *)(data + 0x450 + i * 16));
-            spring_angle(&obj->rot.y, -DEG(90), (float *)(data + 0x450 + i * 16) + 1, 0,
-                         *(float *)(data + 0x45C + i * 16), 0.3f, 0.0f);
+            obj->rot.x = FastAddRots(obj->rot.x, *(float *)(data + 1104 + i * 16));
+            spring_angle(&obj->rot.y, -DEG(90), (float *)(data + 1104 + i * 16) + 1, 0,
+                         *(float *)(data + 1116 + i * 16), 0.3f, 0.0f);
         } else if (obj->oclass == MOBY_CLASS_PLANETBUSTER_MAXIMUS_PART_1274) {
             float t;
             obj->rot.x = FastAddRots(obj->rot.x, g_frame_time * -DEG(50));
-            t = FastAddRots(obj->rot.y, *(float *)(data + 0x454 + i * 16));
+            t = FastAddRots(obj->rot.y, *(float *)(data + 1108 + i * 16));
             obj->pos.y = obj->pos.y + g_frame_time * -4.0f;
             obj->rot.y = t;
         } else {
             obj->pos.y = obj->pos.y + g_frame_time * -4.0f;
-            obj->rot.x = FastAddRots(obj->rot.x, *(float *)(data + 0x450 + i * 16));
-            obj->rot.y = FastAddRots(obj->rot.y, *(float *)(data + 0x454 + i * 16));
+            obj->rot.x = FastAddRots(obj->rot.x, *(float *)(data + 1104 + i * 16));
+            obj->rot.y = FastAddRots(obj->rot.y, *(float *)(data + 1108 + i * 16));
         }
         if (i == last) {
             qcopy((char *)&planetbuster_fall_pos, &obj->pos);
@@ -2016,7 +2004,7 @@ void update_planetbuster_maximus_glow_color(char *moby) {
         if (i == 17) {
             other = self;
         } else {
-            other = (struct Moby *)((char *)hoven_mobys_r + ((unsigned int)*(int *)(data + i * 0x30 + 0x20) << 8));
+            other = (struct Moby *)((char *)hoven_mobys_r + ((unsigned int)*(int *)(data + i * 48 + 32) << 8));
         }
         if (other->oclass == MOBY_CLASS_PLANETBUSTER_MAXIMUS_PART_1278)
             continue;
@@ -2029,9 +2017,9 @@ void update_planetbuster_maximus_glow_color(char *moby) {
             red = truncate_float_to_s32(color);
             green = truncate_float_to_s32(color);
             blue = truncate_float_to_s32(sine * 10.0f);
-            packed_color = ((blue + 0x46) << 16) | alpha | ((green + 0xB4 > 255 ? 255 : green + 0xB4) << 8) |
-                           (red + 0xB4 > 255 ? 255 : red + 0xB4);
-            other->flags |= 0x10;
+            packed_color = ((blue + 70) << 16) | alpha | ((green + 180 > 255 ? 255 : green + 180) << 8) |
+                           (red + 180 > 255 ? 255 : red + 180);
+            other->flags |= MOBY_GLOWS;
             other->glow_color = packed_color;
         }
     }
@@ -2053,7 +2041,6 @@ typedef struct {
     unsigned char pad75[19];
     char *owner;
 } Voice_7DB0;
-extern P_7DB0 *hoven_paths_r2[] __asm__("D_L12_001B0C30");
 extern unsigned char saved_mission_state_r[][16] __asm__("D_0014C150");
 extern int planetbuster_engaged MACRO_ADDR;
 extern char *hoven_camera_points MACRO_ADDR;
@@ -2072,17 +2059,17 @@ void planetbuster_maximus_part_update(char *moby) {
     float v[4];
     float w[4];
     struct PlanetbusterVars *d = (struct PlanetbusterVars *)((Moby *)moby)->pvars;
-    if (((unsigned char *)moby)[0x20] != 0 && planetbuster_detached_part_ids[17] != 0) {
-        qcopy(moby + 0x10, (char *)&planetbuster_path_pos);
-        qcopy(moby + 0x40, (char *)&planetbuster_path_rot);
+    if (((unsigned char *)moby)[32] != 0 && planetbuster_detached_part_ids[17] != 0) {
+        qcopy(moby + 16, (char *)&planetbuster_path_pos);
+        qcopy(moby + 64, (char *)&planetbuster_path_rot);
     }
-    switch ((unsigned char)moby[0x20]) {
+    switch ((unsigned char)moby[32]) {
         case 0:
             planetbuster_engaged = 0;
-            if (saved_mission_state_r[g_current_level_index_e][(unsigned char)moby[0xB0]] == 255) {
+            if (saved_mission_state_r[g_current_level_index_e][(unsigned char)moby[176]] == 255) {
                 int i;
                 for (i = 0; i < 17; i++) {
-                    int s = *(int *)(((char *)d) + i * 0x30 + 0x20);
+                    int s = *(int *)(((char *)d) + i * 48 + 32);
                     if (s != -1)
                         DeleteMoby((char *)hoven_mobys_m + (s << 8));
                 }
@@ -2094,16 +2081,16 @@ void planetbuster_maximus_part_update(char *moby) {
                 int j;
                 planetbuster_defeated = 0;
                 capture_linked_moby_relative_transforms(moby, ((char *)d), 17);
-                path = hoven_paths_r2[d->path_id];
-                qcopy(moby + 0x10, path + 1);
+                path = l12_paths[d->path_id];
+                qcopy(moby + 16, path + 1);
                 d->base_z = ((Moby *)moby)->pos.z;
                 ((Moby *)moby)->rot.z = fast_atan2(path[2].v[0] - path[1].v[0], path[2].v[1] - path[1].v[1]);
                 if (g_hero.motion.pos.f[2] < 52.0f) {
                     ((Moby *)moby)->pos.z = ((Moby *)moby)->pos.z + 3.0f;
                 }
                 for (i = 0; i < 5; i++) {
-                    int k = *(int *)(((char *)d) + 0x5D0 + i * 4);
-                    char *o = (char *)hoven_mobys_m + (*(int *)(((char *)d) + k * 0x30 + 0x20) << 8);
+                    int k = *(int *)(((char *)d) + 1488 + i * 4);
+                    char *o = (char *)hoven_mobys_m + (*(int *)(((char *)d) + k * 48 + 32) << 8);
                     (((F80_7DB0 *)((Moby *)o)->pvars))->f80 = 10.0f;
                 }
                 planetbuster_fall_pos = -1.0f;
@@ -2111,7 +2098,7 @@ void planetbuster_maximus_part_update(char *moby) {
                     planetbuster_detached_part_ids[j] = 0;
                 d->voice = -1;
                 d->unk_5FC = 100;
-                moby[0x20] = 1;
+                moby[32] = 1;
             }
             break;
         case 1: {
@@ -2120,18 +2107,18 @@ void planetbuster_maximus_part_update(char *moby) {
             if (is_point_in_cuboid(hoven_camera_pos, d->clip_camera)) {
                 int i;
                 char *base = (char *)hoven_mobys_m;
-                ((Moby *)moby)->flags |= 0x41;
+                ((Moby *)moby)->flags |= MOBY_HIDDEN | MOBY_NO_ANIM;
                 for (i = 0; i < 17; i++) {
-                    int s = *(int *)(((char *)d) + i * 0x30 + 0x20);
+                    int s = *(int *)(((char *)d) + i * 48 + 32);
                     if (s != -1)
-                        ((M34_7DB0 *)(base + (s << 8)))->flags |= 0x41;
+                        ((M34_7DB0 *)(base + (s << 8)))->flags |= MOBY_HIDDEN | MOBY_NO_ANIM;
                 }
             } else {
                 int i;
                 char *base = (char *)hoven_mobys_m;
                 ((Moby *)moby)->flags &= ~0x41;
                 for (i = 0; i < 17; i++) {
-                    int s = *(int *)(((char *)d) + i * 0x30 + 0x20);
+                    int s = *(int *)(((char *)d) + i * 48 + 32);
                     if (s != -1)
                         ((M34_7DB0 *)(base + (s << 8)))->flags &= ~0x41;
                 }
@@ -2139,7 +2126,7 @@ void planetbuster_maximus_part_update(char *moby) {
             h = &g_hero.motion.pos;
             r = is_point_in_cuboid(h, d->clip_hero_b);
             if (*(float *)(h + 8) > 52.0f && r == 0) {
-                ApproachValue((float *)(moby + 0x18), d->base_z, g_frame_time + g_frame_time);
+                ApproachValue((float *)(moby + 24), d->base_z, g_frame_time + g_frame_time);
             } else {
                 float add = 3.0f;
                 if (r)
@@ -2149,7 +2136,7 @@ void planetbuster_maximus_part_update(char *moby) {
                 }
                 if (!fast_dec_timer(&d->timer))
                     add = 19.0f;
-                Spring((float *)(moby + 0x18), &d->spring_vel, d->base_z + add, g_frame_scale_sq * 0.03f,
+                Spring((float *)(moby + 24), &d->spring_vel, d->base_z + add, g_frame_scale_sq * 0.03f,
                        g_frame_scale_sq * 0.3f, g_frame_time * 2.7f);
             }
             update_moby_vertical_oscillation(0.7f, g_frame_time * DEG(70), moby, &d->bob_amount, &d->bob_phase);
@@ -2162,10 +2149,10 @@ void planetbuster_maximus_part_update(char *moby) {
                 int i;
                 planetbuster_engaged = 1;
                 for (i = 0; i < 5; i++) {
-                    int k = *(int *)(((char *)d) + 0x5D0 + i * 4);
-                    ((unsigned char *)hoven_mobys_m + (*(int *)(((char *)d) + k * 0x30 + 0x20) << 8))[0xA4] = 255;
+                    int k = *(int *)(((char *)d) + 1488 + i * 4);
+                    ((unsigned char *)hoven_mobys_m + (*(int *)(((char *)d) + k * 48 + 32) << 8))[164] = 255;
                 }
-                moby[0x20] = 2;
+                moby[32] = 2;
             }
             break;
         }
@@ -2178,32 +2165,32 @@ void planetbuster_maximus_part_update(char *moby) {
                 moby, (char *)&d->sway_a, (char *)&d->sway_b, planetbuster_sway_amplitude,
                 planetbuster_maximus_rotation_oscillation_common_factor_phase_rate_degrees * DEG_TO_RAD * g_frame_time,
                 planetbuster_maximus_rotation_oscillation_component_mix_phase_rate_degrees * DEG_TO_RAD * g_frame_time);
-            path = hoven_paths_r2[d->path_id];
+            path = l12_paths[d->path_id];
             if (d->path_index < *(int *)path - 11) {
                 ApproachValue(&d->path_speed, g_frame_time * 8.0f, g_frame_time_sq * 10.0f);
             } else {
                 ApproachValue(&d->path_speed, 0.0f, g_frame_time_sq * 8.0f);
                 if (d->path_speed == 0.0f) {
-                    moby[0x20] = 3;
+                    moby[32] = 3;
                     break;
                 }
             }
             nx = (d->path_index + 1) % *(int *)path;
             FastVecSub(v, &path[nx + 1], &path[d->path_index + 1]);
             vec_scale_to_length(v, v, d->path_speed);
-            FastVecAdd(moby + 0x10, moby + 0x10, v);
+            FastVecAdd(moby + 16, moby + 16, v);
             f = fast_atan2(
-                *(float *)((char *)path + (nx << 4) + 0x10) - *(float *)((char *)path + (d->path_index << 4) + 0x10),
-                *(float *)((char *)path + (nx << 4) + 0x14) - *(float *)((char *)path + (d->path_index << 4) + 0x14));
+                *(float *)((char *)path + (nx << 4) + 16) - *(float *)((char *)path + (d->path_index << 4) + 16),
+                *(float *)((char *)path + (nx << 4) + 20) - *(float *)((char *)path + (d->path_index << 4) + 20));
             if (*(int *)path - 20 < d->path_index)
                 f = 3.0543261f;
             MobySpringTurn_v(moby, f, &d->path_turn, g_frame_scale_sq * 0.0015f, g_frame_scale_sq * 0.3f,
                              g_frame_time * DEG(10));
-            if (vec_distance_xy(moby + 0x10, &path[d->path_index + 1]) < 5.0f ||
+            if (vec_distance_xy(moby + 16, &path[d->path_index + 1]) < 5.0f ||
                 FastDiffRots(((Moby *)moby)->rot.z,
-                             fast_atan2(*(float *)((char *)path + (d->path_index << 4) + 0x10) - ((Moby *)moby)->pos.x,
-                                        *(float *)((char *)path + (d->path_index << 4) + 0x14) -
-                                            ((Moby *)moby)->pos.y)) > DEG(90)) {
+                             fast_atan2(*(float *)((char *)path + (d->path_index << 4) + 16) - ((Moby *)moby)->pos.x,
+                                        *(float *)((char *)path + (d->path_index << 4) + 20) - ((Moby *)moby)->pos.y)) >
+                    DEG(90)) {
                 d->path_index = (d->path_index + 1) % *(int *)path;
             }
             apply_linked_moby_relative_transforms(moby, ((char *)d), 17);
@@ -2212,8 +2199,8 @@ void planetbuster_maximus_part_update(char *moby) {
         }
         case 3:
             l12_planetbuster_maximus_proximity_fire_counter++;
-            spring_angle(moby + 0x48, 3.0543261f, &d->path_turn, -1, g_frame_scale_sq * 0.0015f,
-                         g_frame_scale_sq * 0.3f, g_frame_time * DEG(10));
+            spring_angle(moby + 72, 3.0543261f, &d->path_turn, -1, g_frame_scale_sq * 0.0015f, g_frame_scale_sq * 0.3f,
+                         g_frame_time * DEG(10));
             update_moby_vertical_oscillation(0.7f, g_frame_time * DEG(70), moby, &d->bob_amount, &d->bob_phase);
             update_moby_rotation_oscillation(
                 moby, (char *)&d->sway_a, (char *)&d->sway_b, planetbuster_sway_amplitude,
@@ -2224,11 +2211,11 @@ void planetbuster_maximus_part_update(char *moby) {
             break;
         case 4:
             if (d->cam_from != -1 && d->cam_to != -1) {
-                switch ((unsigned char)moby[0xBC]) {
+                switch ((unsigned char)moby[188]) {
                     case 0:
-                        moby[0xBC] = 1;
-                        set_camera_position(hoven_camera_points + d->cam_from * 128 + 0x30);
-                        set_camera_rotation(hoven_camera_points + d->cam_from * 128 + 0x70);
+                        moby[188] = 1;
+                        set_camera_position(hoven_camera_points + d->cam_from * 128 + 48);
+                        set_camera_rotation(hoven_camera_points + d->cam_from * 128 + 112);
                         hoven_cutscene_active = 1;
                         planetbuster_death_cam_active = 1;
                         break;
@@ -2236,25 +2223,25 @@ void planetbuster_maximus_part_update(char *moby) {
                         if (d->cam_t < 1.0f) {
                             ApproachWithVelocity(&d->cam_t, &d->cam_vel, 1.0f, g_frame_time_sq * 0.666f,
                                                  g_frame_time_sq * 0.666f, g_frame_time * 0.4f);
-                            lerp_vector(v, hoven_camera_points + d->cam_from * 128 + 0x30,
-                                        hoven_camera_points + d->cam_to * 128 + 0x30, d->cam_t);
+                            lerp_vector(v, hoven_camera_points + d->cam_from * 128 + 48,
+                                        hoven_camera_points + d->cam_to * 128 + 48, d->cam_t);
                             clear_u64_value(w);
-                            w[0] = FastSubRots(*(float *)(hoven_camera_points + d->cam_to * 128 + 0x70),
-                                               *(float *)(hoven_camera_points + d->cam_from * 128 + 0x70)) *
+                            w[0] = FastSubRots(*(float *)(hoven_camera_points + d->cam_to * 128 + 112),
+                                               *(float *)(hoven_camera_points + d->cam_from * 128 + 112)) *
                                    d->cam_t;
-                            w[0] = FastAddRots(*(float *)(hoven_camera_points + d->cam_from * 128 + 0x70), w[1]);
-                            w[1] = FastSubRots(*(float *)(hoven_camera_points + d->cam_to * 128 + 0x74),
-                                               *(float *)(hoven_camera_points + d->cam_from * 128 + 0x74)) *
+                            w[0] = FastAddRots(*(float *)(hoven_camera_points + d->cam_from * 128 + 112), w[1]);
+                            w[1] = FastSubRots(*(float *)(hoven_camera_points + d->cam_to * 128 + 116),
+                                               *(float *)(hoven_camera_points + d->cam_from * 128 + 116)) *
                                    d->cam_t;
-                            w[1] = FastAddRots(*(float *)(hoven_camera_points + d->cam_from * 128 + 0x74), w[1]);
-                            w[2] = FastSubRots(*(float *)(hoven_camera_points + d->cam_to * 128 + 0x78),
-                                               *(float *)(hoven_camera_points + d->cam_from * 128 + 0x78)) *
+                            w[1] = FastAddRots(*(float *)(hoven_camera_points + d->cam_from * 128 + 116), w[1]);
+                            w[2] = FastSubRots(*(float *)(hoven_camera_points + d->cam_to * 128 + 120),
+                                               *(float *)(hoven_camera_points + d->cam_from * 128 + 120)) *
                                    d->cam_t;
-                            w[2] = FastAddRots(*(float *)(hoven_camera_points + d->cam_from * 128 + 0x78), w[2]);
+                            w[2] = FastAddRots(*(float *)(hoven_camera_points + d->cam_from * 128 + 120), w[2]);
                             set_camera_position(v);
                             set_camera_rotation(w);
                         } else {
-                            moby[0xBC] = 2;
+                            moby[188] = 2;
                             hoven_cutscene_active = 0;
                             jet_end_mount(3);
                         }
@@ -2262,15 +2249,15 @@ void planetbuster_maximus_part_update(char *moby) {
                     case 2: {
                         int i;
                         for (i = 0; i < 17; i++) {
-                            int s = *(int *)(((char *)d) + i * 0x30 + 0x20);
+                            int s = *(int *)(((char *)d) + i * 48 + 32);
                             if (s != -1) {
                                 char *o = (char *)hoven_mobys_m + (s << 8);
-                                if (o[0x20] >= 0)
+                                if (o[32] >= 0)
                                     DeleteMoby(o);
-                                *(int *)(((char *)d) + i * 0x30 + 0x20) = -1;
+                                *(int *)(((char *)d) + i * 48 + 32) = -1;
                             } else if (planetbuster_detached_part_ids[i] > 0) {
                                 char *o = (char *)hoven_mobys_m + (planetbuster_detached_part_ids[i] << 8);
-                                if (o[0x20] >= 0)
+                                if (o[32] >= 0)
                                     DeleteMoby(o);
                             }
                         }
@@ -2285,8 +2272,8 @@ void planetbuster_maximus_part_update(char *moby) {
                 int i;
                 for (i = 0; i < 17; i++) {
                     if (planetbuster_detached_part_ids[i] == 0)
-                        planetbuster_detached_part_ids[i] = *(int *)(((char *)d) + i * 0x30 + 0x20);
-                    *(int *)(((char *)d) + i * 0x30 + 0x20) = -1;
+                        planetbuster_detached_part_ids[i] = *(int *)(((char *)d) + i * 48 + 32);
+                    *(int *)(((char *)d) + i * 48 + 32) = -1;
                 }
                 planetbuster_detached_part_ids[17] = 1;
                 for (i = 0; i < 18; i++)
@@ -2297,7 +2284,7 @@ void planetbuster_maximus_part_update(char *moby) {
             break;
     }
     update_planetbuster_maximus_glow_color(moby);
-    if ((unsigned char)moby[0x20] >= 1 && (unsigned char)moby[0x20] <= 3) {
+    if ((unsigned char)moby[32] >= 1 && (unsigned char)moby[32] <= 3) {
         if (d->voice == -1)
             d->voice = Moby_PlaySound_r(0, 4, moby);
     } else {
@@ -2321,7 +2308,7 @@ void spawn_next_linked_moby(char *moby) {
     struct Moby *spawner = (struct Moby *)moby;
     u8 *spawner_data = spawner->pvars;
     int *indexed_spawner_data = (int *)(spawner_data + (((struct SpawnNextLinkedMobyVars *)spawner_data)->unk_F0 << 2));
-    struct Moby *spawned_moby = (struct Moby *)(hoven_mobys_m + (indexed_spawner_data[0x30] << 8));
+    struct Moby *spawned_moby = (struct Moby *)(hoven_mobys_m + (indexed_spawner_data[48] << 8));
     struct MobyClass *moby_class;
     short *aim_height_data;
     int i;
@@ -2334,7 +2321,7 @@ void spawn_next_linked_moby(char *moby) {
     spawned_moby->scale = moby_class->scale;
     spawned_moby->update_dist = 255;
     spawned_moby->visible = 1;
-    spawned_moby->occlusion = 0x7F80;
+    spawned_moby->occlusion = 32640;
     spawned_moby->draw_dist = 255;
     spawned_moby->unk71 = 255;
     spawned_moby->unk72 = 255;
@@ -2367,7 +2354,7 @@ void homing_mine_spawner_update(Moby *m) {
             for (i = 0; i < 12; i++) {
                 if (slots[i] != -1) {
                     char *o = (char *)(hoven_mobys_m + (slots[i] << 8));
-                    if (o != 0 && ((unsigned char *)o)[0x20] != 254 && ((unsigned char *)o)[0x20] != 253) {
+                    if (o != 0 && ((unsigned char *)o)[32] != 254 && ((unsigned char *)o)[32] != 253) {
                         DeleteMoby(o);
                     }
                 }
@@ -2385,7 +2372,7 @@ void homing_mine_spawner_update(Moby *m) {
             if (m->next_seq != 1) {
                 MobyBlendAnimation(m, 1, 0, scale_ticks(2));
             }
-            if (*(char *)&m->anim_flags & 2) {
+            if (*(char *)&m->anim_flags & MOBY_ANIM_LOOPED) {
                 if (m->next_seq != 2) {
                     MobyBlendAnimation(m, 2, 0, scale_ticks(2));
                 }
@@ -2406,11 +2393,11 @@ void homing_mine_spawner_update(Moby *m) {
             }
             break;
         case 4:
-            m->flags &= 0xEFFF;
+            m->flags &= ~MOBY_IS_TARGET;
             if (m->next_seq != 3) {
                 MobyBlendAnimation(m, 3, 0, scale_ticks(2));
             }
-            if (*(char *)&m->anim_flags & 2) {
+            if (*(char *)&m->anim_flags & MOBY_ANIM_LOOPED) {
                 if (m->next_seq != 0) {
                     MobyBlendAnimation(m, 0, 0, scale_ticks(2));
                 }
@@ -2486,13 +2473,13 @@ void jittered_quad_layers_update(struct Moby *m) {
                 char *e;
                 if (i != -1) {
                     e = voice_pool + i * 112;
-                    if (*(struct Moby **)(e + 0x88) == m && *(unsigned char *)(e + 0x74) != 0) {
+                    if (*(struct Moby **)(e + 136) == m && *(unsigned char *)(e + 116) != 0) {
                         Sound_StopSlot(i);
                     }
                 }
                 e = (char *)((d[0] << 8) + (int)hoven_mobys);
                 d[1] = -1;
-                if (*(unsigned char *)(e + 0x20) == 7) {
+                if (*(unsigned char *)(e + 32) == 7) {
                     if (m->mission != 255) {
                         jet_clear_persistent(m->mission);
                     }
@@ -2514,26 +2501,26 @@ struct TriggerSceneOnceInClipVolumeVars {
 };
 
 /* Vendor-counter moby update: once the shared block is ready, latch its data and copy two vectors. */
-void clip_volume_scene_trigger_update(char *moby) {
-    char *data = ((char *)((Moby *)moby)->pvars);
+void clip_volume_scene_trigger_update(Moby *moby) {
+    struct TriggerSceneOnceInClipVolumeVars *data = ((char *)moby->pvars);
     char *base;
     char *p;
     char *q;
     if (hoven_frame_count != 0 && hoven_cinematic_mode == 0) {
         base = gSpecialItems;
-        if (*(unsigned char *)(((struct TriggerSceneOnceInClipVolumeVars *)data)->unk_04 + base + 0x5C) != 0) {
+        if (*(unsigned char *)(data->unk_04 + base + 92) != 0) {
             DeleteMoby(moby);
             return;
         }
         p = &g_hero.motion.pos;
         if (is_point_in_cuboid(p, *(int *)data) != 0) {
-            *(char *)(((struct TriggerSceneOnceInClipVolumeVars *)data)->unk_04 + base + 0x5C) = 1;
+            *(char *)(data->unk_04 + base + 92) = 1;
             qcopy(hoven_cutscene_hero_pos, p);
-            q = hoven_cutscene_hero_pos - 0x10;
-            *(float *)(q + 0x18) = *(float *)(p + 0x258);
-            qcopy(hoven_cutscene_hero_pos + 0x10, p + 0x10);
-            q[0x4A] = 1;
-            start_scene(((struct TriggerSceneOnceInClipVolumeVars *)data)->unk_08);
+            q = hoven_cutscene_hero_pos - 16;
+            *(float *)(q + 24) = *(float *)(p + 600);
+            qcopy(hoven_cutscene_hero_pos + 16, p + 16);
+            q[74] = 1;
+            start_scene(data->unk_08);
         }
     }
 }
@@ -2581,15 +2568,15 @@ void emit_phase_selected_moby_effects(Moby *moby) {
 void BreakableUpdate(char *m) {
     int hit = 0;
     struct HitMessage *r = (struct HitMessage *)MobyGetHitMessage(m, 0x10000, 0);
-    switch (*(unsigned char *)(m + 0x20)) {
+    switch (*(unsigned char *)(m + 32)) {
         case 0:
-            m[0x20] = 1;
+            m[32] = 1;
             break;
         case 1:
             if (r != 0 && r->damage > 0.0f)
                 hit = 1;
             if (hit)
-                m[0x20] = 2;
+                m[32] = 2;
             break;
         case 2:
             Moby_PlaySound(0, 0, (int)m);
@@ -2610,8 +2597,8 @@ extern int hoven_scrolling_clipped_vertex_color_tables[];
 extern int hoven_scrolling_second_layer_fixed_alpha MACRO_ADDR;
 
 /* Draws the moby's 10-piece overlay when its trigger is visible, with its own GS state. */
-void draw_hoven_scrolling_texture_layers(char *m) {
-    int *d = ((int *)((Moby *)m)->pvars);
+void draw_hoven_scrolling_texture_layers(Moby *m) {
+    int *d = ((int *)m->pvars);
     int i;
     font_queue_vu_state();
     VU1_addGSregister(GS_REG_ALPHA, GS_BLEND_MIX_FIXED | GS_BLEND_FIXED(127));
@@ -2640,9 +2627,9 @@ extern int D_L12_00162170_0D3D0 SDATA(D_L12_00162170);
 extern float hoven_layer_uv_scroll[] MACRO_ADDR;
 extern float hoven_layer_uv_scroll_v[] MACRO_ADDR;
 extern float D_L12_00162160_0D3D0[1] SDATA(D_L12_00162160);
-extern float hoven_layer_uv_scroll_speed_v0D3D0[] __asm__("D_L12_00162160") MACRO_ADDR;
+extern float hoven_scrolling_layer_phase_rates[] MACRO_ADDR;
 extern float D_L12_00162158_0D3D0[2] SDATA(D_L12_00162158);
-extern float hoven_overlay_uv_scroll_speed_v0D3D0[] __asm__("D_L12_00162158") MACRO_ADDR;
+extern float hoven_scrolling_clipped_uv_scroll_rates[] MACRO_ADDR;
 extern float frame_delta_time MACRO_ADDR;
 extern int *hoven_scrolling_color_tables[];
 extern int hoven_scrolling_color_table_entry_counts[];
@@ -2685,7 +2672,7 @@ void scrolling_texture_layers_update(M_bff0 *m) {
                 if (hoven_layer_uv_scroll[i * 2] < -1.0f) {
                     hoven_layer_uv_scroll[i * 2] += 1.0f;
                 }
-                hoven_layer_uv_scroll_v[i * 2] += hoven_layer_uv_scroll_speed_v0D3D0[i * 2 + 1] * frame_delta_time;
+                hoven_layer_uv_scroll_v[i * 2] += hoven_scrolling_layer_phase_rates[i * 2 + 1] * frame_delta_time;
                 if (hoven_layer_uv_scroll_v[i * 2] > 1.0f) {
                     hoven_layer_uv_scroll_v[i * 2] -= 1.0f;
                 }
@@ -2700,7 +2687,7 @@ void scrolling_texture_layers_update(M_bff0 *m) {
             if (hoven_overlay_uv_scroll_r[0] < -1.0f) {
                 hoven_overlay_uv_scroll_r[0] += 1.0f;
             }
-            hoven_overlay_uv_scroll_r[1] += hoven_overlay_uv_scroll_speed_v0D3D0[1] * frame_delta_time;
+            hoven_overlay_uv_scroll_r[1] += hoven_scrolling_clipped_uv_scroll_rates[1] * frame_delta_time;
             if (hoven_overlay_uv_scroll_r[1] > 1.0f) {
                 hoven_overlay_uv_scroll_r[1] -= 1.0f;
             }

@@ -793,8 +793,8 @@ void transition_load_wad(void) {
     load_help_message_group(0);
     cnt = (offset = resident_class_slot_by_id[MOBY_CLASS_MENU_PANEL]);
     if (cnt >= 0) {
-        moby_class_resources[cnt]->sound_defs = (s32)moby_class_472_sound_defs;
-        moby_class_resources[cnt]->unkD = 5;
+        moby_class_resources[cnt]->sounds = (struct VoiceDefinition *)moby_class_472_sound_defs;
+        moby_class_resources[cnt]->sound_count = 5;
     }
 }
 

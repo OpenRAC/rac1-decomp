@@ -4,8 +4,8 @@
 #include "common.h"
 
 typedef struct {
-    int v[6];
-} Tbl1088;
+    int rows[6];
+} DebugRows;
 
 typedef struct {
     long unk0;

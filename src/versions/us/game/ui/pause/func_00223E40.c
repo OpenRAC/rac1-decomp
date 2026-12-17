@@ -2,10 +2,10 @@
 int draw_menu_selection_text(MenuScreen *screen) {
     MenuSystem *menu = &menu_system;
     MemoryCardState *card = &memory_card_state;
-    int planet = card->card[0].slots[menu->current->focus->data.save.slot].id;
+    int planet = card->card[0].slots[menu->current->focus->data.save.slot].level;
 
     SetupGifPaging(0);
-    if (card->state < 3 && card->err < 0 && card->card[0].type == 2) {
+    if (card->state < 3 && card->job < 0 && card->card[0].type == 2) {
         if (planet == -1) {
             FontPrintCenter(screen->width / 2, screen->height / 2 - 8, MENU_TEXT_COLOUR, msg_string(TEXT_EMPTY), -1);
         } else {

@@ -1,81 +1,80 @@
 /* The US version. The shared one, in src/overlays/shared/npc_dialog_and_pad_history.c, says what it does. */
-int Npc_TryStartDialog(char *p, char *q) {
+/* Calls process_menu_entry before the facing test. */
+int Npc_TryStartDialog(Moby *moby, DialogState *dialog) {
     extern float fast_vec_dist(void *, void *);
-    extern s32 get_dialogue_entry(void *);
-    struct Hero *g = &g_hero;
-    char *x;
-    char *e;
-    char *y;
-    char *tb;
-    unsigned char *tb2;
-    int h4;
-    float f, f0;
-    int r, i, m;
-    int *ptr;
-    if (g->state.current == HERO_STATE_VISIBOMB || g->health.hp == 0)
+    extern s32 get_dialogue_entry(Moby *);
+    struct Hero *hero = &g_hero;
+    SceneTrigger *trigger;
+    DialogStep *step;
+    SceneTrigger *scene_trigger;
+    int scene;
+    float angle, distance;
+    int point, hud_item;
+    MapPoint *points;
+    int *point_state;
+    if (hero->state.current == HERO_STATE_VISIBOMB || hero->health.hp == 0)
         return 0;
-    if (*(unsigned char *)(q + 9) == 0)
-        DialogRequest_Init(p, q);
-    if (cinematic_mode != 0)
+    if (dialog->is_set_up == 0)
+        DialogRequest_Init(moby, dialog);
+    if (cinematic_mode != GAME_MODE_PLAY)
         return 0;
-    if (q == 0)
+    if (dialog == 0)
         return 0;
-    if (*(short *)(q + 0x36) == -1)
+    if (dialog->step == -1)
         return 0;
-    if (*(unsigned char *)(q + 8) == 255)
+    if (dialog->starts_itself == 255)
         return 0;
-    f0 = fast_vec_dist(p + 0x10, &g->motion.pos);
-    f = *(float *)(q + 0xC);
-    f = f + f;
-    if (f < f0)
+    distance = fast_vec_dist(&moby->pos, &hero->motion.pos);
+    angle = dialog->range;
+    angle = angle + angle;
+    if (angle < distance)
         return 0;
-    process_menu_entry(p, q, 0);
-    if (*(unsigned char *)(q + 8) == 0) {
-        f = fast_atan2(g->motion.pos.f[0] - *(float *)(p + 0x10), g->motion.pos.f[1] - *(float *)(p + 0x14));
-        f = FastDiffRots(f, *(float *)(p + 0x48));
-        if (*(float *)(q + 0xC) < f)
+    process_menu_entry(moby, dialog, 0);
+    if (dialog->starts_itself == 0) {
+        angle = fast_atan2(hero->motion.pos.f[0] - moby->pos.x, hero->motion.pos.f[1] - moby->pos.y);
+        angle = FastDiffRots(angle, moby->rot.z);
+        if (dialog->range < angle)
             return 0;
-        f = fast_atan2(*(float *)(p + 0x10) - g->motion.pos.f[0], *(float *)(p + 0x14) - g->motion.pos.f[1]);
-        f = FastDiffRots(f, g->motion.rot.f[2]);
-        if (1.5700000524520874f < f)
+        angle = fast_atan2(moby->pos.x - hero->motion.pos.f[0], moby->pos.y - hero->motion.pos.f[1]);
+        angle = FastDiffRots(angle, hero->motion.rot.f[2]);
+        if (DIALOG_HERO_MAX_TURN < angle)
             return 0;
     }
-    x = active_scene_trigger;
-    if (level_frame_counter < *(int *)(x + 0x10))
+    trigger = &active_scene_trigger;
+    if (level_frame_counter < trigger->wait_until)
         return 0;
-    if (*(unsigned char *)(q + 8) != 0 || (pad0_pressed & PAD_TRIANGLE) != 0) {
-        i = get_dialogue_entry(p);
-        tb = VIA_BASE(level_object_states);
-        tb = tb + 0xC;
-        ptr = (int *)(tb + (i << 4));
-        if (*ptr == 0)
-            *ptr = 1;
-        *(int *)(x + 8) = (int)p;
-        *(int *)(x + 0xC) = (int)q;
-        e = (char *)*(int *)(q + 0x3C) + *(short *)(q + 0x36) * 28;
-        if (*(unsigned short *)(e + 0x10) & 8) {
-            if (*(short *)(e + 8) == 1)
-                gBolts = gBolts - item_price_table[*(short *)(e + 0xA)].price;
-            else if (*(short *)(e + 8) == 4) {
-                tb2 = gSpecialItems;
-                tb2[*(short *)(e + 0xA)] = 0;
+    if (dialog->starts_itself != 0 || (pad0_pressed & PAD_TRIANGLE) != 0) {
+        point = get_dialogue_entry(moby);
+        points = (MapPoint *)VIA_BASE(level_object_states);
+        point_state = &points->state;
+        point_state += point * (sizeof(MapPoint) / sizeof(s32));
+        if (*point_state == 0)
+            *point_state = 1;
+        trigger->moby = moby;
+        trigger->dialog = dialog;
+        step = &dialog->steps[dialog->step];
+        if (step->flags & DIALOG_TAKES_NEED) {
+            if (step->need == DIALOG_NEEDS_PRICE)
+                gBolts = gBolts - item_price_table[step->need_item].price;
+            else if (step->need == DIALOG_NEEDS_SPECIAL_ITEM) {
+                gSpecialItems[step->need_item] = 0;
             }
         }
-        if (*(short *)(e + 4) == -1) {
-            process_menu_entry(p, q, 1);
+        if (step->scene == -1) {
+            process_menu_entry(moby, dialog, 1);
             return 1;
         }
-        y = (char *)&active_scene_trigger;
-        *(int *)(y + 8) = (int)p;
-        *(int *)(y + 0xC) = (int)q;
-        if (*(unsigned short *)(e + 4) & 0x4000) {
-            PlayMovieEntryIfIdle((short)(*(unsigned short *)(e + 4) ^ 0x4000));
+        scene_trigger = &active_scene_trigger;
+        scene_trigger->moby = moby;
+        scene_trigger->dialog = dialog;
+        if ((u16)step->scene & DIALOG_SCENE_IS_MOVIE) {
+            PlayMovieEntryIfIdle((s16)((u16)step->scene ^ DIALOG_SCENE_IS_MOVIE));
             return 1;
         }
         remove_hud_item(bolt_hud_item);
-        h4 = *(short *)(e + 4);
+        scene = step->scene;
         bolt_hud_item = -1;
-        start_scene(h4);
+        start_scene(scene);
         return 1;
     }
     if (hud_keep_visible(bolt_hud_item, 10)) {
@@ -83,11 +82,12 @@ int Npc_TryStartDialog(char *p, char *q) {
                                          (void *)DefaultVtbl_DeleteMoby, (void *)draw_text_hud, 0, 0);
     }
     {
-        char *e2 = (char *)*(int *)(q + 0x3C) + *(short *)(q + 0x36) * 28;
-        if (*(short *)(e2 + 8) == 1 || *(short *)(e2 + 8) == 6) {
-            m = show_hud_element(HUD_SLOT_BOLTS, HUD_ICON_BOLTS, (void *)init_bolt_hud, (void *)update_bolt_hud,
-                                 (void *)draw_bolt_hud, &gBolts, 9999999);
-            hud_keep_visible(m, scale_ticks(60));
+        /* Show the bolts of the player when the step costs some. */
+        DialogStep *now = &dialog->steps[dialog->step];
+        if (now->need == DIALOG_NEEDS_PRICE || now->need == DIALOG_NEEDS_GOLDEN_WEAPON) {
+            hud_item = show_hud_element(HUD_SLOT_BOLTS, HUD_ICON_BOLTS, (void *)init_bolt_hud, (void *)update_bolt_hud,
+                                        (void *)draw_bolt_hud, &gBolts, 9999999);
+            hud_keep_visible(hud_item, scale_ticks(60));
         }
     }
     return 0;

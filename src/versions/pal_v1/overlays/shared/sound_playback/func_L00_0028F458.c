@@ -6,7 +6,6 @@ void update_moby_proximity_interaction(unsigned char *m) {
     int v;
     int one;
     unsigned char *q;
-
     if (m[0x20] != 42) {
         if (m[0x31] != 0) {
             m[0xBC] += 2;

@@ -41,6 +41,7 @@
 #include "structs/hero_attack.h"
 #include "structs/item_def.h"
 #include "pvars/swing_target.h"
+#include "structs/hit_message.h"
 
 extern Hero g_hero;
 extern int g_controller_state_no_direction;
@@ -70,8 +71,8 @@ void l01_apply_hero_motion_and_resolve_collisions(void) {
     float magnitude;
 
     qcopy(previous.f, position);
-    player = (Hero *)((char *)position - 0x80);
-    update_hero_attachment(player->ledge_moby, (char *)position + 0x70, (char *)position + 0x10);
+    player = (Hero *)((char *)position - 128);
+    update_hero_attachment(player->ledge_moby, (char *)position + 112, (char *)position + 16);
     if (player->state.current == HERO_STATE_RISE_THEN_FALL_WITH_AIRBORNE_HIT_QUERY ||
         player->state.current == HERO_STATE_WRENCH_SLAM) {
         float limit;
@@ -79,7 +80,7 @@ void l01_apply_hero_motion_and_resolve_collisions(void) {
         if (!player->collision_off_frames) {
             float length;
 
-            position = (float *)((char *)position + 0x60);
+            position = (float *)((char *)position + 96);
             length = gravity_length_xy(position);
             limit = player->capsule_radius - 0.02f;
             if (limit < length)
@@ -87,7 +88,7 @@ void l01_apply_hero_motion_and_resolve_collisions(void) {
         }
         position = (float *)&g_hero.motion.velocity;
         magnitude = gravity_z(position);
-        limit = -*(float *)((char *)position + 0x1FC);
+        limit = -*(float *)((char *)position + 508);
         if (magnitude < limit) {
             if (limit > 0.0f)
                 limit = 0.0f;
@@ -98,7 +99,7 @@ void l01_apply_hero_motion_and_resolve_collisions(void) {
             float length;
             float limit;
 
-            position = (float *)((char *)position + 0x60);
+            position = (float *)((char *)position + 96);
             length = FastVecLength(position);
             limit = player->capsule_radius - 0.02f;
             if (limit < length)
@@ -106,29 +107,29 @@ void l01_apply_hero_motion_and_resolve_collisions(void) {
         }
     }
     position = (float *)&g_hero.motion.pos;
-    FastVecAdd(position, position, (char *)position + 0x60);
-    extra_step = (float *)((char *)position + 0x8A0);
+    FastVecAdd(position, position, (char *)position + 96);
+    extra_step = (float *)((char *)position + 2208);
     FastVecAdd(position, position, extra_step);
     clear_u64_value(extra_step);
-    contact_player = (Hero *)((char *)position - 0x80);
+    contact_player = (Hero *)((char *)position - 128);
     contact_player->wall_hit = 0;
     contact_player->coll_hit_moby = 0;
-    if (FastVecLength((char *)position + 0x70) <= 0.0001f) {
+    if (FastVecLength((char *)position + 112) <= 0.0001f) {
         resolve_hero_collisions_with_history();
         l01_update_hero_ground_contact_and_surface_slopes();
-        FastVecSub((char *)position + 0x80, position, previous.f);
+        FastVecSub((char *)position + 128, position, previous.f);
         correct_hero_ground_penetration();
     } else {
         l01_update_hero_ground_contact_and_surface_slopes();
     }
     position = (float *)&g_hero.motion.resolved_velocity;
-    new_position = (float *)((char *)position - 0x90);
-    horizontal = (float *)((char *)position + 0x20);
+    new_position = (float *)((char *)position - 144);
+    horizontal = (float *)((char *)position + 32);
     FastVecSub(position, new_position, previous.f);
     qcopy(horizontal, position);
-    vertical = (float *)((char *)position + 0x10);
+    vertical = (float *)((char *)position + 16);
     qcopy(vertical, position);
-    velocity = (float *)((char *)position - 0x30);
+    velocity = (float *)((char *)position - 48);
     vec_scale_to_length(position, position, 1.0f);
     magnitude = FastVecDot(position, velocity);
     if (magnitude < 0.0f)
@@ -150,7 +151,7 @@ void l01_apply_hero_motion_and_resolve_collisions(void) {
     if (magnitude < 0.0f)
         magnitude = 0.0f;
     vec_scale_to_length(vertical, plane.f, magnitude);
-    motion_player = (Hero *)((char *)position - 0x110);
+    motion_player = (Hero *)((char *)position - 272);
     motion_player->motion.speed_xy = FastVecLength(position);
     magnitude = vector_length_xy(position);
     work.q = *(Q_2343F8 *)position;
@@ -159,8 +160,8 @@ void l01_apply_hero_motion_and_resolve_collisions(void) {
     if (motion_player->motion.forward_speed < 0.0f)
         motion_player->motion.forward_speed = 0.0f;
     qcopy(work.f, new_position);
-    contact = (float *)((char *)position - 0x20);
-    external = (float *)((char *)position - 0x10);
+    contact = (float *)((char *)position - 32);
+    external = (float *)((char *)position - 16);
     if (FastVecLength(contact) > 0.0001f) {
         float saved;
 
@@ -173,7 +174,7 @@ void l01_apply_hero_motion_and_resolve_collisions(void) {
         FastVecSub(external, new_position, previous.f);
         correct_hero_ground_penetration();
     }
-    FastVecSub((char *)position + 0x30, new_position, work.f);
+    FastVecSub((char *)position + 48, new_position, work.f);
     motion_player->motion.platform_carry.f[3] = motion_player->motion.platform_delta.f[3];
     motion_player->motion.platform_delta.f[3] = 0.0f;
     FastVecSub(external, new_position, previous.f);
@@ -199,8 +200,8 @@ extern float g_frame_time_sq MACRO_ADDR;
 extern int g_current_level_index MACRO_ADDR;
 extern HeroSpeedStep novalis_hero_speed_steps[];
 
-// Per-tick horizontal air movement for the hero's jump states (level 01).
-// Adapted from Lombyte's project (GPL-3.0) for PAL: src/overlays/l01/ui_help_00233de0.c, FUN_L01_00234b40.
+/* Per-tick horizontal air movement for the hero's jump states (level 01).
+   Adapted from Lombyte's project (GPL-3.0) for PAL: src/overlays/l01/ui_help_00233de0.c, FUN_L01_00234b40. */
 /* Horizontal speed and turning for each state in the air, as l12_hero_move_state_velocity in other levels. */
 void l01_hero_move_state_velocity(void) {
     Vec4 tmp;
@@ -1015,7 +1016,7 @@ void HeroStatePhysics(void) {
                     vec[1][1] = FastSin(g_hero.motion.rot.f[2]);
                     vec[1][2] = 0.0f;
                     make_hit_descriptor(vec[3], g_hero.moby, 0x30000, 1.0f, vec[1]);
-                    coll_sphere_mobys(0.8f, vec[0], 0x10, g_hero.moby, vec[3]);
+                    coll_sphere_mobys(0.8f, vec[0], 16, g_hero.moby, vec[3]);
                 }
             }
             if (g_hero.past_apex != 0.0f) {
@@ -1077,11 +1078,11 @@ void HeroStatePhysics(void) {
                 vec[4][1] = FastSin(g_hero.motion.rot.f[2]) * 2.0f;
                 vec[4][2] = 0.0f;
                 make_hit_descriptor(vec[1], g_hero.moby, 0x10000, 2.0f, vec[4]);
-                ((Hit *)vec[1])->fC = 5627.925f;
+                ((Hit *)vec[1])->fC = HIT_PUSH_MARK;
                 ((Hit *)vec[1])->f19 = 1;
                 ((Hit *)vec[1])->f1A = 71;
                 ((Hit *)vec[1])->f18 = 0;
-                coll_sphere_mobys(0.4f, vec[0], 0x10, g_hero.moby, vec[1]);
+                coll_sphere_mobys(0.4f, vec[0], 16, g_hero.moby, vec[1]);
             }
             test_hero_animation_frame_window(27.0f);
             if (g_hero.state_timer < t0) {
@@ -1327,7 +1328,7 @@ void HeroStatePhysics(void) {
                         vec[3][2] = 1.3f;
                         make_hit_descriptor(vec[0], g_hero.moby, 0x30000, 3.0f, vec[3]);
                         ((Hit *)vec[0])->f19 = 3;
-                        ((Hit *)vec[0])->fC = 5627.925f;
+                        ((Hit *)vec[0])->fC = HIT_PUSH_MARK;
                         ((Hit *)vec[0])->f18 = 0;
                         yaw = g_hero.motion.rot.f[2];
                         ((Hit *)vec[0])->f1A = w->oclass;
@@ -1500,7 +1501,7 @@ void HeroStatePhysics(void) {
                 vec[1][0] += random_float_between(g_frame_time * -0.7f, g_frame_time * 0.7f);
                 vec[1][1] += random_float_between(g_frame_time * -0.7f, g_frame_time * 0.7f);
                 vec[1][2] += random_float_between(g_frame_time, g_frame_time * 2.0f);
-                spawn_random_alpha_rotated_particle(vec[0], vec[1], random_float_between(37800.0f, 75600.0f));
+                spawn_gray_smoke_particle(vec[0], vec[1], random_float_between(37800.0f, 75600.0f));
             }
             {
                 float sp;

@@ -43,49 +43,49 @@ s32 load_level_archive_resources(s32 full, s32 keep) {
         upload_texture_images((char *)(src[6] + (s32)src), h->v[0], (char *)h + h->v[1]);
         saved_sound_bank_handle = sound_bank_handle;
         flush_cache(0);
-        used = fast_decompress((char *)(src[0x14] + (s32)src), base);
+        used = fast_decompress((char *)(src[20] + (s32)src), base);
 
-        level_texture_data_base = (s32)(base + h->v[0x18]);
+        level_texture_data_base = (s32)(base + h->v[24]);
         level_texture_128x128_descriptor[0] =
-            (((u64)((g_gs_texture_allocation_base + h->v[0x24]) >> 8) | ((u64)(2) << 14) | ((u64)(19) << 20) |
+            (((u64)((g_gs_texture_allocation_base + h->v[36]) >> 8) | ((u64)(2) << 14) | ((u64)(19) << 20) |
               ((u64)(7) << 26) | ((u64)(7) << 30) | ((u64)(1) << 34) | ((u64)(0) << 35) |
-              ((u64)((g_gs_texture_allocation_base + h->v[0x25]) >> 8) << 37) | ((u64)(0) << 51) | ((u64)(0) << 55) |
+              ((u64)((g_gs_texture_allocation_base + h->v[37]) >> 8) << 37) | ((u64)(0) << 51) | ((u64)(0) << 55) |
               ((u64)(0) << 56) | ((u64)(4) << 61)));
         level_texture_128x128_descriptor[1] = 0x0000FFA0000000E0;
         level_texture_128x128_descriptor[2] = 0x0040000400004000;
         level_texture_64x64_descriptor[0] =
-            (((u64)((g_gs_texture_allocation_base + h->v[0x26]) >> 8) | ((u64)(1) << 14) | ((u64)(19) << 20) |
+            (((u64)((g_gs_texture_allocation_base + h->v[38]) >> 8) | ((u64)(1) << 14) | ((u64)(19) << 20) |
               ((u64)(6) << 26) | ((u64)(6) << 30) | ((u64)(1) << 34) | ((u64)(0) << 35) |
-              ((u64)((g_gs_texture_allocation_base + h->v[0x27]) >> 8) << 37) | ((u64)(0) << 51) | ((u64)(0) << 55) |
+              ((u64)((g_gs_texture_allocation_base + h->v[39]) >> 8) << 37) | ((u64)(0) << 51) | ((u64)(0) << 55) |
               ((u64)(0) << 56) | ((u64)(4) << 61)));
         level_texture_64x64_descriptor[1] = 0x0000FFA0000000E0;
         level_texture_64x64_descriptor[2] = 0x0040000400004000;
-        level_tex0_regs_128b[0] = (((u64)((g_gs_texture_allocation_base + h->v[0x30]) >> 8) | ((u64)(2) << 14) |
+        level_tex0_regs_128b[0] = (((u64)((g_gs_texture_allocation_base + h->v[48]) >> 8) | ((u64)(2) << 14) |
                                     ((u64)(19) << 20) | ((u64)(7) << 26) | ((u64)(7) << 30) | ((u64)(1) << 34) |
-                                    ((u64)(0) << 35) | ((u64)((g_gs_texture_allocation_base + h->v[0x31]) >> 8) << 37) |
+                                    ((u64)(0) << 35) | ((u64)((g_gs_texture_allocation_base + h->v[49]) >> 8) << 37) |
                                     ((u64)(0) << 51) | ((u64)(0) << 55) | ((u64)(0) << 56) | ((u64)(4) << 61)));
         level_tex0_regs_128b[1] = 0x0000FFA0000000E0;
         level_tex0_regs_128b[2] = 0x0040000400004000;
 
-        t1 = (TexRef244110 *)((char *)h + h->v[0xD]);
-        tfrag_texture_ref_count = h->v[0xC];
+        t1 = (TexRef244110 *)((char *)h + h->v[13]);
+        tfrag_texture_ref_count = h->v[12];
         for (c1 = 0; c1 < tfrag_texture_ref_count; c1++)
             tfrag_packed_texture_refs[c1] = level_texture_data_base + t1[c1].offset + (log2dim(t1[c1].kind) << 28);
-        tex = (TexRef244110 *)((char *)h + h->v[0xF]);
-        moby_texture_count = h->v[0xE];
+        tex = (TexRef244110 *)((char *)h + h->v[15]);
+        moby_texture_count = h->v[14];
         for (c2 = 0; c2 < moby_texture_count; c2++)
             moby_texture_addrs[c2] = level_texture_data_base + tex[c2].offset + (log2dim(tex[c2].kind) << 28);
         FastMemCopy(moby_texture_table, tex, moby_texture_count * 16);
-        t3 = (TexRef244110 *)((char *)h + h->v[0x11]);
-        tie_texture_ref_count = h->v[0x10];
+        t3 = (TexRef244110 *)((char *)h + h->v[17]);
+        tie_texture_ref_count = h->v[16];
         for (c3 = 0; c3 < tie_texture_ref_count; c3++)
             tie_packed_texture_refs[c3] = level_texture_data_base + t3[c3].offset + (log2dim(t3[c3].kind) << 28);
-        t4 = (TexRef244110 *)((char *)h + h->v[0x13]);
-        shrub_texture_ref_count = h->v[0x12];
+        t4 = (TexRef244110 *)((char *)h + h->v[19]);
+        shrub_texture_ref_count = h->v[18];
         for (c4 = 0; c4 < shrub_texture_ref_count; c4++)
             shrub_packed_texture_refs[c4] = level_texture_data_base + t4[c4].offset + (log2dim(t4[c4].kind) << 28);
 
-        initialize_tfrag_render_data(base + h->v[2], (char *)h + h->v[0xD]);
+        initialize_tfrag_render_data(base + h->v[2], (char *)h + h->v[13]);
         if (h->v[3])
             occlusion_grid = (s32)(base + h->v[3]);
         else
@@ -96,44 +96,43 @@ s32 load_level_archive_resources(s32 full, s32 keep) {
             sky_data = 0;
         resolve_level_asset_block_pointers(base + h->v[5]);
         for (i = 0, q2 = (char *)h + h->v[7]; i < h->v[6]; i++, q2 += 32)
-            register_moby_class(*(s32 *)q2 ? base + *(s32 *)q2 : 0, (char *)h + h->v[0xF], q2 + 0x10, *(s32 *)(q2 + 4));
+            register_moby_class(*(s32 *)q2 ? base + *(s32 *)q2 : 0, (char *)h + h->v[15], q2 + 16, *(s32 *)(q2 + 4));
         print_moby_class_sizes((int *)((char *)h + h->v[7]), h->v[7]);
-        for (sq = 0, p = (char *)h + h->v[0x1E]; sq < moby_class_headers[0]->seq_count; sq++, p += 4) {
+        for (sq = 0, p = (char *)h + h->v[30]; sq < moby_class_headers[0]->seq_count; sq++, p += 4) {
             if (*(s32 *)p) {
                 moby_class_headers[0]->seqs[sq] = base + *(s32 *)p;
                 relocate_asset_entry_pointers(moby_class_headers[0], sq);
             }
         }
         loaded_swap_moby_class_set = -1;
-        q = (char *)h + h->v[0x21];
+        q = (char *)h + h->v[33];
         swap_moby_class_block_field_8 = 0;
-        moby_class_reference_count = h->v[0x20];
-        for (m = 0; m < h->v[0x20]; m++, q += 16) {
+        moby_class_reference_count = h->v[32];
+        for (m = 0; m < h->v[32]; m++, q += 16) {
             moby_reference_class_ids[m] = *(s32 *)(q + 4);
             moby_reference_data_bases[m] = base + *(s32 *)q;
             D_J_L00_001AFE00[m] = *(s32 *)(q + 8);
             {
-                s32 o = g_class_slot[*(s32 *)(q + 4)] * 32 + 0x10;
+                s32 o = g_class_slot[*(s32 *)(q + 4)] * 32 + 16;
                 qcopy(&l00_moby_reference_texture_slot_maps[m], (char *)h + h->v[7] + o);
             }
         }
         for (i = 0, q2 = (char *)h + h->v[9]; i < h->v[8]; i++, q2 += 32)
-            register_object_render_class(base + *(s32 *)q2, (char *)h + h->v[0x11], q2 + 0x10, *(s32 *)(q2 + 4));
-        Profile_Mark_v((char *)h + h->v[9], h->v[8]);
-        for (i = 0, q2 = (char *)h + h->v[0xB]; i < h->v[0xA]; i++, q2 += 48)
-            register_shrub_render_class(base + *(s32 *)q2, (char *)h + h->v[0x13], q2 + 0x10, q2 + 0x20,
-                                        *(s32 *)(q2 + 4));
-        effect_texture_data_base = base + h->v[0x1A];
-        unpack_point_records((char *)h + h->v[0x17], h->v[0x16]);
-        if (h->v[0x28]) {
-            relocate_counted_pointer_table(base + h->v[0x28]);
+            register_object_render_class(base + *(s32 *)q2, (char *)h + h->v[17], q2 + 16, *(s32 *)(q2 + 4));
+        Profile_Mark((char *)h + h->v[9], h->v[8]);
+        for (i = 0, q2 = (char *)h + h->v[11]; i < h->v[10]; i++, q2 += 48)
+            register_shrub_render_class(base + *(s32 *)q2, (char *)h + h->v[19], q2 + 16, q2 + 32, *(s32 *)(q2 + 4));
+        effect_texture_data_base = base + h->v[26];
+        unpack_point_records((char *)h + h->v[23], h->v[22]);
+        if (h->v[40]) {
+            relocate_counted_pointer_table(base + h->v[40]);
         } else {
             level_textured_sphere_count = 0;
             level_textured_spheres = 0;
             level_textured_sphere_textures = 0;
         }
-        if (h->v[0x29]) {
-            load_two_int_two_float_header(base + h->v[0x29]);
+        if (h->v[41]) {
+            load_two_int_two_float_header(base + h->v[41]);
         } else {
             height_map_width = 0;
             height_map_rows = 0;
@@ -141,17 +140,17 @@ s32 load_level_archive_resources(s32 full, s32 keep) {
             height_map_min_height = 0;
             height_map_data = 0;
         }
-        if (h->v[0x2A])
-            level_header_section_2a_data = base + h->v[0x2A];
+        if (h->v[42])
+            level_header_section_2a_data = base + h->v[42];
         else
             level_header_section_2a_data = 0;
         {
-            char *x1 = base + h->v[0x19];
-            char *x2 = (char *)h + h->v[0x15];
-            ParseParticleTexs((char *)h + h->v[0x1B], x1, x2, h->v[0x14]);
+            char *x1 = base + h->v[25];
+            char *x2 = (char *)h + h->v[21];
+            ParseParticleTexs((char *)h + h->v[27], x1, x2, h->v[20]);
         }
 
-        tbl = (char *)h + h->v[0x1C];
+        tbl = (char *)h + h->v[28];
         span = (Span244110 *)tbl;
         free = (char *)((u32)(base + used + 0x3F) & ~0x3F);
         n = span->count;
@@ -170,7 +169,7 @@ s32 load_level_archive_resources(s32 full, s32 keep) {
             }
             level_sound_slots[a3].time = sound_bank_handle;
         }
-        end = free + 0x3F;
+        end = free + 63;
         span++;
         for (ci = 0; ci < moby_class_count; ci++, span++) {
             Class244110 *cls = moby_class_headers[ci];
@@ -276,7 +275,7 @@ s32 load_level_archive_resources(s32 full, s32 keep) {
                                   (((*(f64 (*)(f32))func_00120778)(IntToFloat((s32)(((char *)level_tie_classes[0]) -
                                                                                     (char *)moby_class_headers[0])) *
                                                                    (1.0f / 1024.0f)))));
-        if (h->v[0xA])
+        if (h->v[10])
             ((void (*)())STUB_printf)(
                 mem_report_tie_classes_fmt,
                 (((*(f64 (*)(f32))func_00120778)(
@@ -288,7 +287,7 @@ s32 load_level_archive_resources(s32 full, s32 keep) {
                 (((*(f64 (*)(f32))func_00120778)(
                     IntToFloat((s32)(((char *)level_tie_instances) - ((char *)level_tie_classes[0]))) *
                     (1.0f / 1024.0f)))));
-        if (h->v[0xA])
+        if (h->v[10])
             ((void (*)())STUB_printf)(
                 mem_report_shrub_classes_fmt,
                 (((*(f64 (*)(f32))func_00120778)(

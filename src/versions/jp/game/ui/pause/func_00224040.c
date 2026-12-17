@@ -38,26 +38,26 @@ int saving_data_menu(MenuScreen *screen) {
             if (card->state >= 3) {
                 return 0;
             }
-            if (card->err >= 0) {
+            if (card->job >= 0) {
                 return 0;
             }
             if (menu->card_idle_frames < 11) {
                 return 0;
             }
             menu->card_op_pending = 0;
-            if (card->err_latch != 0 || card->card[0].result != 0 || memory_card_error_latch != 0) {
+            if (card->error != 0 || card->card[0].result != 0 || memory_card_error_latch != 0) {
                 MemoryCardState *card = &memory_card_state;
                 MenuSystem *menu = &menu_system;
 
                 mode_freeze_flags |= CARD_FLAG_SAVE_FAILED;
-                card->unkFC = 0;
+                card->save_requests = 0;
                 mode_freeze_init(FREEZE_CARD, menu->current, 0);
                 return 0;
             }
             dates = (char *)&card->card[0].slots[0].name; /* KEPT: the first date; with the index the sum is another. */
-            card->unkFC = 1;
+            card->save_requests = 1;
             card->card[0].slots[card->card[0].save_index].bolts = gBolts;
-            card->card[0].slots[card->card[0].save_index].id = g_current_level_index;
+            card->card[0].slots[card->card[0].save_index].level = g_current_level_index;
             card->card[0].slots[card->card[0].save_index].time = game_clock_ticks;
             *(SaveDate *)(dates + card->card[0].save_index * sizeof(McSaveSlot)) = save_clock_time_s;
             card->card[0].slots[card->card[0].save_index].challenge_mode_count = challenge_mode_count;
@@ -99,7 +99,7 @@ int saving_data_menu(MenuScreen *screen) {
         if (card->state >= 3) {
             return 0;
         }
-        if (card->err >= 0) {
+        if (card->job >= 0) {
             return 0;
         }
         {
@@ -131,7 +131,7 @@ int saving_data_menu(MenuScreen *screen) {
             MemoryCardState *card = &memory_card_state;
 
             if (card->card[0].type == 2) {
-                if (card->card[0].slots[memcard_selected_slot].id != -1) {
+                if (card->card[0].slots[memcard_selected_slot].level != -1) {
                     MenuSystem *menu = &menu_system;
 
                     menu->question = MENU_ASK_OVERWRITE;

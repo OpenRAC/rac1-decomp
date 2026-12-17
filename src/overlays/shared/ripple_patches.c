@@ -24,7 +24,7 @@ void pool_init_tiles(VuChainRecord *records, int count) {
     for (i = 0; i < count; i++) {
         int j;
         for (j = 0; j < 3; j++) {
-            libc_memset(records[i].slots[j].data, 0, 0x400);
+            libc_memset(records[i].slots[j].data, 0, 1024);
             libc_memset(records[i].slots[j].blocks[0], 0, 64);
             libc_memset(records[i].slots[j].blocks[1], 0, 64);
             libc_memset(records[i].slots[j].blocks[2], 0, 64);
@@ -45,14 +45,14 @@ void pool_init_tiles(VuChainRecord *records, int count) {
         records[i].f44 = 0;
     }
 }
-extern float pool_light[];
+extern float pool_layout[];
 extern int truncate_float_to_s32(float);
 
 /* Converts a float vector to fixed-point ints, relative to the grid origin, plus two scale shorts. */
 void pool_bind_tile(float *in, int *out) {
-    out[0] = truncate_float_to_s32((in[0] + pool_light[2]) * 1024.0f);
-    out[1] = truncate_float_to_s32((in[1] + pool_light[3]) * 1024.0f);
+    out[0] = truncate_float_to_s32((in[0] + pool_layout[2]) * 1024.0f);
+    out[1] = truncate_float_to_s32((in[1] + pool_layout[3]) * 1024.0f);
     out[2] = truncate_float_to_s32((in[2] - 1.0f) * 1024.0f);
-    ((short *)out)[6] = truncate_float_to_s32(pool_light[0] * 1024.0f);
-    ((short *)out)[7] = truncate_float_to_s32(pool_light[0] * 1024.0f);
+    ((short *)out)[6] = truncate_float_to_s32(pool_layout[0] * 1024.0f);
+    ((short *)out)[7] = truncate_float_to_s32(pool_layout[0] * 1024.0f);
 }

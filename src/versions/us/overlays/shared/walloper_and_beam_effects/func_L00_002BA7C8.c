@@ -354,11 +354,11 @@ void update_tesla_beam(Moby *m) {
     if (random_integer_below(2))
         spin = -spin;
     amplitude = random_float_between(0.2f, 0.6f);
-    PartType53Spawn(vars, scale_ticks(15), amplitude * 0.3f, amplitude, tesla_color | 0x7F000000, 0, spin,
-                    (float *)&target_delta, 0.0f);
+    spawn_flare_particle(vars, scale_ticks(15), amplitude * 0.3f, amplitude, tesla_color | 0x7F000000, 0, spin,
+                         (float *)&target_delta, 0.0f);
     spin = -spin + (*(unsigned char *)vars >> 8) + (((unsigned char *)vars)[1] >> 8);
-    PartType53Spawn(vars, scale_ticks(15), amplitude * 0.15f, amplitude * 0.5f, 0x307F7F7F, 0, spin,
-                    (float *)&target_delta, 0.0f);
+    spawn_flare_particle(vars, scale_ticks(15), amplitude * 0.15f, amplitude * 0.5f, 0x307F7F7F, 0, spin,
+                         (float *)&target_delta, 0.0f);
     spin = random_int_between(1, 8);
     if (random_integer_below(2))
         spin = -spin;
@@ -371,11 +371,11 @@ void update_tesla_beam(Moby *m) {
         if (amplitude < 0.0f)
             dead = 0;
         if (dead) {
-            PartType53Spawn(vars, scale_ticks(15), amplitude, amplitude, 0, 0, spin, (float *)&target_delta, 0.0f);
-            PartType53Spawn(vars, scale_ticks(15), amplitude, amplitude, 0, 0, spin, (float *)&target_delta, 0.0f);
-            PartType53Spawn(vars, scale_ticks(15), amplitude, amplitude, 0, 0, spin, (float *)&target_delta, 0.0f);
+            spawn_flare_particle(vars, scale_ticks(15), amplitude, amplitude, 0, 0, spin, (float *)&target_delta, 0.0f);
+            spawn_flare_particle(vars, scale_ticks(15), amplitude, amplitude, 0, 0, spin, (float *)&target_delta, 0.0f);
+            spawn_flare_particle(vars, scale_ticks(15), amplitude, amplitude, 0, 0, spin, (float *)&target_delta, 0.0f);
         }
     }
-    PartType53Spawn(&vars->end, scale_ticks(12), amplitude * 0.1f, amplitude, tesla_color | 0x7F000000, 0, spin,
-                    (float *)veldin1_zero_vec, 0.0f);
+    spawn_flare_particle(&vars->end, scale_ticks(12), amplitude * 0.1f, amplitude, tesla_color | 0x7F000000, 0, spin,
+                         (float *)veldin1_zero_vec, 0.0f);
 }

@@ -25,25 +25,25 @@ int draw_hud_timer(HudElement *e) {
         draw_stretchable_ui_frame(D_L05_0015FACC_002670A0, y0, D_L05_0015FAD4_002670A0, D_L05_0015FAD8_002670A0,
                                   D_L05_0015FADC_002670A0);
         x = D_L05_0015FAE8_002670A0;
-        sprintf_r(buf, rilgar_fmt_race_score_width_r, msg_string_r(TEXT_SCORE), hero_002670A0.race_score);
-        x -= measure_text_width_regular_r(buf, -1) >> 1;
-        sprintf_r(buf, rilgar_fmt_label_r, msg_string_r(TEXT_SCORE));
-        print_text_with_texture_3_r(x + 1, y1 + 1, 0x80000000, buf, -1);
-        print_text_with_texture_3_r(x, y1, D_L05_0015FAE0_002670A0, buf, -1);
-        x += measure_text_width_regular_r(buf, -1);
-        sprintf_r(buf, rilgar_fmt_race_score_value_r, hero_002670A0.race_score);
-        print_text_with_texture_3_r(x + 1, y1 + 1, 0x80000000, buf, -1);
-        print_text_with_texture_3_r(x, y1, D_L05_0015FAE4_002670A0, buf, -1);
+        sprintf_r(buf, rilgar_fmt_race_score_width, msg_string_r(TEXT_SCORE), hero_002670A0.race_score);
+        x -= measure_text_width_regular(buf, -1) >> 1;
+        sprintf_r(buf, rilgar_fmt_label, msg_string_r(TEXT_SCORE));
+        print_text_with_texture_3(x + 1, y1 + 1, 0x80000000, buf, -1);
+        print_text_with_texture_3(x, y1, D_L05_0015FAE0_002670A0, buf, -1);
+        x += measure_text_width_regular(buf, -1);
+        sprintf_r(buf, rilgar_fmt_race_score_value, hero_002670A0.race_score);
+        print_text_with_texture_3(x + 1, y1 + 1, 0x80000000, buf, -1);
+        print_text_with_texture_3(x, y1, D_L05_0015FAE4_002670A0, buf, -1);
     }
     x = D_L05_0015FAE8_002670A0;
-    sprintf_r(buf, rilgar_fmt_race_time_width_r, msg_string_r(TEXT_TIME));
-    x -= measure_text_width_regular_r(buf, -1) >> 1;
-    sprintf_r(buf, rilgar_fmt_race_time_label_r, msg_string_r(TEXT_TIME));
-    print_text_with_texture_3_r(x + 1, y2 + 1, 0x80000000, buf, -1);
-    print_text_with_texture_3_r(x, y2, D_L05_0015FAE0_002670A0, buf, -1);
-    x += measure_text_width_regular_r(buf, -1);
-    sprintf_r(buf, rilgar_fmt_race_time_value_r, min, sec, hund);
-    print_text_with_texture_3_r(x + 1, y2 + 1, 0x80000000, buf, -1);
-    print_text_with_texture_3_r(x, y2, D_L05_0015FAE4_002670A0, buf, -1);
+    sprintf_r(buf, rilgar_fmt_race_time_width, msg_string_r(TEXT_TIME));
+    x -= measure_text_width_regular(buf, -1) >> 1;
+    sprintf_r(buf, rilgar_fmt_race_time_label, msg_string_r(TEXT_TIME));
+    print_text_with_texture_3(x + 1, y2 + 1, 0x80000000, buf, -1);
+    print_text_with_texture_3(x, y2, D_L05_0015FAE0_002670A0, buf, -1);
+    x += measure_text_width_regular(buf, -1);
+    sprintf_r(buf, rilgar_fmt_race_time_value, min, sec, hund);
+    print_text_with_texture_3(x + 1, y2 + 1, 0x80000000, buf, -1);
+    print_text_with_texture_3(x, y2, D_L05_0015FAE4_002670A0, buf, -1);
     return e->w;
 }

@@ -14,19 +14,19 @@ void update_electric_bolt_geometry_and_particles(void *moby) {
     electric_bolt_wave_phase = FastAddRots(electric_bolt_wave_phase, electric_bolt_wave_phase_speed);
     electric_bolt_twist_phase = FastSubRots(electric_bolt_twist_phase, electric_bolt_twist_phase_speed);
     electric_bolt_swell_phase = FastAddRots(electric_bolt_swell_phase, electric_bolt_swell_phase_speed);
-    scale = fast_vec_dist((char *)moby + 0x10, data + 0x10) * 0.05f;
+    scale = fast_vec_dist((char *)moby + 16, data + 0x10) * 0.05f;
     if (flag) {
         electric_bolt_color = 0x7F2040;
     } else {
         electric_bolt_color = 0x7F2020;
     }
-    FastVecSub(&s[0], data + 0x10, (char *)moby + 0x10);
+    FastVecSub(&s[0], data + 0x10, (char *)moby + 16);
     vec_scale_to_length(&s[0], &s[0], 1.0f);
     FastVecCross(&s[1], &s[0], hero_gravity_dir);
     rotate_vector_around_axis(&s[0], &s[0], &s[1], DEG(10));
     FastVecScale(&s[3], &s[0], scale);
-    qcopy(electric_bolt_points[0], (char *)moby + 0x10);
-    qcopy(electric_bolt_points[1], (char *)moby + 0x10);
+    qcopy(electric_bolt_points[0], (char *)moby + 16);
+    qcopy(electric_bolt_points[1], (char *)moby + 16);
     for (i = 1; i < 20; i++) {
         float f21;
         float len;
@@ -103,7 +103,7 @@ void update_electric_bolt_geometry_and_particles(void *moby) {
     for (k = 0; k < 4; k++) {
         float t;
         if (k < 2) {
-            qcopy(&s[8], (char *)moby + 0x10);
+            qcopy(&s[8], (char *)moby + 16);
             t = 0.4f;
         } else {
             qcopy(&s[8], data + 0x10);
@@ -167,14 +167,14 @@ void update_electric_bolt_geometry_and_particles(void *moby) {
     if (random_integer_below(2))
         r = -r;
     f20 = random_float_between(0.2f, 0.6f);
-    spawn_ec290((char *)moby + 0x10, scale_ticks(15), f20 * 0.3f, f20, electric_bolt_color | 0x7F000000, 0, r, &s[5],
-                0.0f);
+    spawn_flare_particle((char *)moby + 16, scale_ticks(15), f20 * 0.3f, f20, electric_bolt_color | 0x7F000000, 0, r,
+                         &s[5], 0.0f);
     r = -r;
-    spawn_ec290((char *)moby + 0x10, scale_ticks(15), f20 * 0.15f, f20 * 0.5f, 0x307F7F7F, 0, r, &s[5], 0.0f);
+    spawn_flare_particle((char *)moby + 16, scale_ticks(15), f20 * 0.15f, f20 * 0.5f, 0x307F7F7F, 0, r, &s[5], 0.0f);
     r = random_int_between(1, 8);
     if (random_integer_below(2))
         r = -r;
     f20 = random_float_between(0.15f, 3.0f);
-    spawn_ec290(data + 0x10, scale_ticks(12), f20 * 0.1f, f20, electric_bolt_color | 0x7F000000, 0, r,
-                veldin2_zero_vec_r, 0.0f);
+    spawn_flare_particle(data + 0x10, scale_ticks(12), f20 * 0.1f, f20, electric_bolt_color | 0x7F000000, 0, r,
+                         veldin2_zero_vec_r, 0.0f);
 }

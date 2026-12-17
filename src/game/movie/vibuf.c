@@ -1,5 +1,7 @@
 #include "common.h"
 #include "structs/misc.h"
+#include "structs/dma_regs.h"
+#include "structs/movie.h"
 #include "asm_functions/executable.h"
 
 /*
@@ -8,481 +10,428 @@
  * sizes -- see docs/history/decomp-progress.md. Compiled as C for now.
  */
 
-typedef struct TimeStamp {
-    long pts;
-    long dts;
-    int pos;
-    int len;
-} TimeStamp;
-
-typedef struct ViBuf {
-    unsigned int base;      /* 0x0 */
-    unsigned char *tags;    /* 0x4 */
-    int count;              /* 0x8 */
-    int fC;                 /* 0xC */
-    int f10;                /* 0x10 */
-    int f14;                /* 0x14 */
-    int f18;
-    char pad1C[36];
-    int sema;               /* 0x40 */
-    int f44;                /* 0x44 */
-    char pad48[8];
-    char *tbl;              /* 0x50, entries of 0x18 bytes */
-    int ntbl;               /* 0x54 */
-    int f58;                /* 0x58 */
-    int f5C;                /* 0x5C */
-} ViBuf;
-
-/* getFIFOindex(ViBuf *, void *) */
-int getFIFOindex(ViBuf *vb, unsigned int addr) {
+/* Which slot an address is in. The address behind the last tag is the first slot again. */
+int getFIFOindex(ViBuf *buf, unsigned int address) {
     unsigned int mask = 0x0FFFFFFF;
-    if (addr == (((vb->count << 4) + (unsigned int)vb->tags + 16) & mask)) {
+    if (address == (((buf->slot_count << 4) + (unsigned int)buf->tags + 16) & mask)) {
         return 0;
     }
-    return (addr - vb->base) >> 11;
+    return (address - buf->data) >> 11;
 }
 
-/* setD3_CHCR(unsigned int) */
-void setD3_CHCR(unsigned int chcr) {
+/* Writes the control of the DMA from the IPU; all channels are held while it does. */
+void setD3_CHCR(unsigned int control) {
     disable_interrupts();
-    *(volatile unsigned int *)0x1000F590 = *(volatile unsigned int *)0x1000F520 | 0x10000;
-    *(volatile unsigned int *)0x1000B000 = chcr;
-    *(volatile unsigned int *)0x1000F590 = *(volatile unsigned int *)0x1000F520 & 0xFFFEFFFF;
+    HW_REG(DMA_HOLD_WRITE) = HW_REG(DMA_HOLD_READ) | DMA_HOLD_ALL;
+    HW_REG(DMA_FROM_IPU_CONTROL) = control;
+    HW_REG(DMA_HOLD_WRITE) = HW_REG(DMA_HOLD_READ) & ~DMA_HOLD_ALL;
     enable_interrupts();
 }
-/* setD4_CHCR(unsigned int) */
-void setD4_CHCR(unsigned int chcr) {
+
+/* The same for the DMA to the IPU. */
+void setD4_CHCR(unsigned int control) {
     disable_interrupts();
-    *(volatile unsigned int *)0x1000F590 = *(volatile unsigned int *)0x1000F520 | 0x10000;
-    *(volatile unsigned int *)0x1000B400 = chcr;
-    *(volatile unsigned int *)0x1000F590 = *(volatile unsigned int *)0x1000F520 & 0xFFFEFFFF;
+    HW_REG(DMA_HOLD_WRITE) = HW_REG(DMA_HOLD_READ) | DMA_HOLD_ALL;
+    HW_REG(DMA_TO_IPU_CONTROL) = control;
+    HW_REG(DMA_HOLD_WRITE) = HW_REG(DMA_HOLD_READ) & ~DMA_HOLD_ALL;
     enable_interrupts();
 }
-/* scTag2 */
-void scTag2(unsigned long *tag, unsigned int a, unsigned int b, unsigned int c) {
-    *tag = ((unsigned long)a << 32) | ((unsigned long)b << 28) | (unsigned long)c;
+
+/* Writes a DMA tag. */
+void scTag2(unsigned long *tag, unsigned int address, unsigned int id, unsigned int rows) {
+    *tag = ((unsigned long)address << 32) | ((unsigned long)id << 28) | (unsigned long)rows;
 }
-/* video input buffer: 0x5C bytes as touched by the asm */
-typedef struct VB {
-    int f0;             /* 0x0 */
-    unsigned int f4;    /* 0x4 uncached address of the tag array */
-    int count;          /* 0x8 */
-    char padC[12];
-    int f18;            /* 0x18 count * 0x800 */
-    char pad1C[36];
-    int sema;           /* 0x40 */
-    int f44;
-    long f48;           /* 0x48 cleared with one sd */
-    int f50;            /* 0x50 */
-    int f54;            /* 0x54 */
-} VB;
+
+/* The tags of the ring. */
+#define TAG_REF_LAST 0 /* send these rows and stop */
+#define TAG_NEXT 2
+#define TAG_REF 3
+#define SLOT_ROWS (VI_SLOT_SIZE / 16)
 
 typedef struct SemaParam {
-    int f0;
+    int count;
     int max;
     int init;
-    int fC;
-    int f10;
-    int f14;
+    int waiting_threads;
+    int attributes;
+    int option;
 } SemaParam;
 
 extern int viBufReset();
 
-/* viBufCreate: fill the header, make a semaphore (1/1), reset, clear 0x48 */
-int viBufCreate(VB *vb, int data, unsigned int tags, int count, int f50, int f54) {
-    SemaParam sp;
+/* Makes an empty ring. */
+int viBufCreate(ViBuf *buf, int data, unsigned int tags, int slot_count, TimeStamp *stamps, int stamp_count) {
+    SemaParam sema;
 
-    vb->f0 = data;
-    vb->f4 = (tags & 0x0FFFFFFF) | 0x20000000;
-    vb->count = count;
-    vb->f18 = count << 11;
-    vb->f50 = f50;
-    vb->f54 = f54;
-    sp.init = 1;
-    sp.max = 1;
-    vb->sema = create_semaphore(&sp);
-    viBufReset(vb);
-    vb->f48 = 0;
+    buf->data = data;
+    buf->tags = (unsigned char *)UNCACHED(tags);
+    buf->slot_count = slot_count;
+    buf->size = slot_count << VI_SLOT_LOG2;
+    buf->stamps = stamps;
+    buf->stamp_count = stamp_count;
+    sema.init = 1;
+    sema.max = 1;
+    buf->sema = create_semaphore(&sema);
+    viBufReset(buf);
+    buf->total_bytes = 0;
     return 1;
 }
-extern void scTag2(unsigned long *, unsigned int, unsigned int, unsigned int);
-extern void setD4_CHCR(unsigned int);
 
-/* viBufReset(ViBuf *) */
-int viBufReset(ViBuf *vb) {
+/* Empties the ring, and lets the DMA start at its first slot. */
+int viBufReset(ViBuf *buf) {
     int i;
 
-    vb->f44 = 1;
-    vb->fC = 0;
-    vb->f10 = 0;
-    vb->f14 = 0;
-    vb->f58 = 0;
-    vb->f5C = 0;
+    buf->is_active = 1;
+    buf->first_slot = 0;
+    buf->used_slots = 0;
+    buf->new_bytes = 0;
+    buf->used_stamps = 0;
+    buf->next_stamp = 0;
 
-    for (i = 0; i < vb->ntbl; i++) {
-        ((TimeStamp *)vb->tbl)[i].pts = -1;
-        ((TimeStamp *)vb->tbl)[i].dts = -1;
-        ((TimeStamp *)vb->tbl)[i].pos = 0;
-        ((TimeStamp *)vb->tbl)[i].len = 0;
+    for (i = 0; i < buf->stamp_count; i++) {
+        buf->stamps[i].pts = -1;
+        buf->stamps[i].dts = -1;
+        buf->stamps[i].pos = 0;
+        buf->stamps[i].len = 0;
     }
 
-    for (i = 0; i < vb->count; i++) {
-        unsigned int mask = 0x0FFFFFFF;
-        scTag2((unsigned long *)(vb->tags + i * 16), ((i << 11) + vb->base) & mask, 3, 128);
+    for (i = 0; i < buf->slot_count; i++) {
+        unsigned int mask = PHYSICAL_ADDRESS;
+        scTag2((unsigned long *)(buf->tags + i * 16), ((i << VI_SLOT_LOG2) + buf->data) & mask, TAG_REF, SLOT_ROWS);
     }
     {
-        unsigned int mask = 0x0FFFFFFF;
-        scTag2((unsigned long *)(vb->tags + i * 16), (unsigned int)vb->tags & mask, 2, 0);
+        unsigned int mask = PHYSICAL_ADDRESS;
+        scTag2((unsigned long *)(buf->tags + i * 16), (unsigned int)buf->tags & mask, TAG_NEXT, 0);
 
-        *(volatile unsigned int *)0x1000B420 = 0;
-        *(volatile unsigned int *)0x1000B410 = vb->base & mask;
-        *(volatile unsigned int *)0x1000B430 = (unsigned int)vb->tags & mask;
+        HW_REG(DMA_TO_IPU_COUNT) = 0;
+        HW_REG(DMA_TO_IPU_ADDRESS) = buf->data & mask;
+        HW_REG(DMA_TO_IPU_TAG) = (unsigned int)buf->tags & mask;
     }
-    setD4_CHCR(5);
+    setD4_CHCR(DMA_CHAIN_FROM_MEMORY);
     return 1;
 }
-/* viBufBeginPut(ViBuf *, unsigned char **, int *, unsigned char **, int *) */
-void viBufBeginPut(ViBuf *vb, unsigned char **p1, int *n1, unsigned char **p2, int *n2) {
-    int tagIdx;
-    int pos;
-    int available;
 
-    wait_semaphore(vb->sema);
+/* Gives the two places where new bytes can go: the second one is at the start of the ring, or has size 0. One slot
+   always stays free. */
+void viBufBeginPut(ViBuf *buf, unsigned char **first, int *first_size, unsigned char **second, int *second_size) {
+    int used;
+    int put;
+    int free;
 
-    tagIdx = vb->f10 + 2;
-    pos = ((vb->fC + vb->f10) << 11) + vb->f14;
-    available = ((vb->count - tagIdx) << 11) - vb->f14;
-    pos = pos % vb->f18;
+    wait_semaphore(buf->sema);
 
-    if (vb->f18 - pos >= available) {
-        *p1 = (unsigned char *)(vb->base + pos);
-        *n1 = available;
-        *p2 = 0;
-        *n2 = 0;
+    used = buf->used_slots + 2;
+    put = ((buf->first_slot + buf->used_slots) << VI_SLOT_LOG2) + buf->new_bytes;
+    free = ((buf->slot_count - used) << VI_SLOT_LOG2) - buf->new_bytes;
+    put = put % buf->size;
+
+    if (buf->size - put >= free) {
+        *first = (unsigned char *)(buf->data + put);
+        *first_size = free;
+        *second = 0;
+        *second_size = 0;
     } else {
-        *p1 = (unsigned char *)(vb->base + pos);
-        *n1 = vb->f18 - pos;
-        *p2 = (unsigned char *)vb->base;
-        *n2 = available - (vb->f18 - pos);
+        *first = (unsigned char *)(buf->data + put);
+        *first_size = buf->size - put;
+        *second = (unsigned char *)buf->data;
+        *second_size = free - (buf->size - put);
     }
 
-    signal_semaphore(vb->sema);
+    signal_semaphore(buf->sema);
 }
-/* viBufEndPut(ViBuf *, int) */
-void viBufEndPut(ViBuf *vb, int size) {
-    wait_semaphore(vb->sema);
-    vb->f14 += size;
-    *(long *)(vb->pad48) += size;
-    signal_semaphore(vb->sema);
+
+/* Says how many bytes were put there. */
+void viBufEndPut(ViBuf *buf, int size) {
+    wait_semaphore(buf->sema);
+    buf->new_bytes += size;
+    buf->total_bytes += size;
+    signal_semaphore(buf->sema);
 }
+
 extern char dma_add_not_active_message[];
-extern int getFIFOindex(ViBuf *, unsigned int);
 
-/* viBufAddDMA(ViBuf *): under the buffer's semaphore, reads the channel-4 DMA position,
- * advances fC/f10 past the consumed slots, turns whole 0x800-byte units of f14 into
- * ref tags (0x80 qwords each) and restarts channel 4. Returns 0 when f44 is clear. */
-int viBufAddDMA(ViBuf *vb) {
-    int ok = 0;
-    unsigned int chcr;
-    int idx;
-    int done;
-    int n;
+/* Gives the IPU the slots that became full: counts what the DMA has read, writes tags for the new slots (the last one
+   stops), and starts the DMA again. Returns 0 while it is stopped. BUG: then the semaphore is not given back. */
+int viBufAddDMA(ViBuf *buf) {
+    int had_last = 0;
+    unsigned int control;
+    int slot;
+    int read_slots;
+    int new_slots;
     int i;
-    int rd;
-    int pos;
+    int read_slot;
+    int put_slot;
 
-    wait_semaphore(vb->sema);
-    if (vb->f44 == 0) {
+    wait_semaphore(buf->sema);
+    if (buf->is_active == 0) {
         ErrMessage(dma_add_not_active_message);
         return 0;
     }
-    setD4_CHCR(5);
-    chcr = *(volatile unsigned int *)0x1000B400;
-    rd = getFIFOindex(vb, *(volatile unsigned int *)0x1000B410);
-    done = (rd + vb->count - vb->fC) % vb->count;
-    vb->fC = (vb->fC + done) % vb->count;
-    vb->f10 -= done;
-    pos = (vb->fC + vb->f10) % vb->count;
+    setD4_CHCR(DMA_CHAIN_FROM_MEMORY);
+    control = HW_REG(DMA_TO_IPU_CONTROL);
+    read_slot = getFIFOindex(buf, HW_REG(DMA_TO_IPU_ADDRESS));
+    read_slots = (read_slot + buf->slot_count - buf->first_slot) % buf->slot_count;
+    buf->first_slot = (buf->first_slot + read_slots) % buf->slot_count;
+    buf->used_slots -= read_slots;
+    put_slot = (buf->first_slot + buf->used_slots) % buf->slot_count;
 
-    n = vb->f14 / 0x800;
-    vb->f14 -= n << 11;
-    if (n > 0) {
-        int last = vb->count - 1;
-        int prev = (vb->fC + vb->f10 + last) % vb->count;
-        scTag2((unsigned long *)(vb->tags + prev * 16), vb->base + (prev << 11), 3, 128);
-        ok = 1;
+    new_slots = buf->new_bytes / VI_SLOT_SIZE;
+    buf->new_bytes -= new_slots << VI_SLOT_LOG2;
+    if (new_slots > 0) {
+        int last = buf->slot_count - 1;
+        int prev = (buf->first_slot + buf->used_slots + last) % buf->slot_count;
+        scTag2((unsigned long *)(buf->tags + prev * 16), buf->data + (prev << VI_SLOT_LOG2), TAG_REF, SLOT_ROWS);
+        had_last = 1;
     }
-    idx = pos;
-    for (i = 0; i < n; i++) {
-        int t = 0;
-        if (i != n - 1) {
-            t = 3;
+    slot = put_slot;
+    for (i = 0; i < new_slots; i++) {
+        int id = TAG_REF_LAST;
+        if (i != new_slots - 1) {
+            id = TAG_REF;
         }
-        scTag2((unsigned long *)(vb->tags + idx * 16), vb->base + (idx << 11), t, 128);
-        idx = (idx + 1) % vb->count;
+        scTag2((unsigned long *)(buf->tags + slot * 16), buf->data + (slot << VI_SLOT_LOG2), id, SLOT_ROWS);
+        slot = (slot + 1) % buf->slot_count;
     }
-    vb->f10 += n;
-    if (vb->f10 != 0) {
-        if (ok) {
-            chcr = (chcr & 0x0FFFFFFF) | 0x30000000;
+    buf->used_slots += new_slots;
+    if (buf->used_slots != 0) {
+        if (had_last) {
+            control = (control & PHYSICAL_ADDRESS) | (TAG_REF << 28);
         }
-        setD4_CHCR(chcr | 0x100);
+        setD4_CHCR(control | DMA_BUSY);
     }
-    signal_semaphore(vb->sema);
+    signal_semaphore(buf->sema);
     return 1;
 }
-extern void setD3_CHCR(unsigned int);
 
-/* Saved DMA/IPU register words at 0x1C-0x3C of the buffer. */
-typedef struct VbDmaSave {
-    char pad0[28];
-    unsigned int d4_madr;   /* 0x1C */
-    unsigned int d4_tadr;   /* 0x20 */
-    unsigned int d4_qwc;    /* 0x24 */
-    unsigned int d4_chcr;   /* 0x28 */
-    unsigned int d3_madr;   /* 0x2C */
-    unsigned int d3_qwc;    /* 0x30 */
-    unsigned int d3_chcr;   /* 0x34 */
-    unsigned int ipu_top;   /* 0x38 */
-    unsigned int ipu_ctrl;  /* 0x3C */
-} VbDmaSave;
+/* Stops the DMA to and from the IPU and keeps their registers. */
+int viBufStopDMA(ViBuf *buf) {
+    ViBuf *saved = buf;
 
-/* viBufStopDMA(ViBuf *): clears f44, stops channel 4 and saves its registers, waits for
- * the IPU_CTRL 0xF0 bits to clear, stops channel 3 and saves its registers plus
- * IPU_TOP/IPU_CTRL. Returns 1. */
-int viBufStopDMA(ViBuf *vb) {
-    VbDmaSave *s = (VbDmaSave *)vb;
-
-    wait_semaphore(vb->sema);
-    vb->f44 = 0;
-    setD4_CHCR(5);
-    s->d4_madr = *(volatile unsigned int *)0x1000B410;
-    s->d4_tadr = *(volatile unsigned int *)0x1000B430;
-    s->d4_qwc = *(volatile unsigned int *)0x1000B420;
-    s->d4_chcr = *(volatile unsigned int *)0x1000B400;
+    wait_semaphore(buf->sema);
+    buf->is_active = 0;
+    setD4_CHCR(DMA_CHAIN_FROM_MEMORY);
+    saved->to_ipu_address = HW_REG(DMA_TO_IPU_ADDRESS);
+    saved->to_ipu_tag = HW_REG(DMA_TO_IPU_TAG);
+    saved->to_ipu_count = HW_REG(DMA_TO_IPU_COUNT);
+    saved->to_ipu_control = HW_REG(DMA_TO_IPU_CONTROL);
     for (;;) {
-        if (!(*(volatile unsigned int *)0x10002010 & 0xF0)) {
+        if (!(HW_REG(IPU_CONTROL) & 0xF0)) {
             break;
         }
     }
     setD3_CHCR(0);
-    s->d3_madr = *(volatile unsigned int *)0x1000B010;
-    s->d3_qwc = *(volatile unsigned int *)0x1000B020;
-    s->d3_chcr = *(volatile unsigned int *)0x1000B000;
-    s->ipu_top = *(volatile unsigned int *)0x10002020;
-    s->ipu_ctrl = *(volatile unsigned int *)0x10002010;
-    signal_semaphore(vb->sema);
+    saved->from_ipu_address = HW_REG(DMA_FROM_IPU_ADDRESS);
+    saved->from_ipu_count = HW_REG(DMA_FROM_IPU_COUNT);
+    saved->from_ipu_control = HW_REG(DMA_FROM_IPU_CONTROL);
+    saved->ipu_position = HW_REG(IPU_POSITION);
+    saved->ipu_control = HW_REG(IPU_CONTROL);
+    signal_semaphore(buf->sema);
     return 1;
 }
-extern int getFIFOindex(ViBuf *, unsigned int);
 
-/* (i - start) taken modulo count lies in [0, len) */
+/* Whether slot i of a ring is one of the `len` behind `start`. */
 #define VB_IN_RANGE(i, start, len, count) \
     ((((i) + (count) - (start)) % (count)) >= 0 && (((i) + (count) - (start)) % (count)) < (len))
 
-/* viBufRestartDMA(ViBuf *): from the registers saved at 0x1C-0x3C, backs channel 4 up by
- * the qwords still held in the IPU FIFO (IPU_TOP bits 8-11 and 16-17), rebuilds its
- * MADR/TADR/QWC/CHCR, restarts channel 3 if it had a transfer, re-issues the IPU
- * command with the saved bit position (IPU_TOP & 0x7F) when f10 is non-zero, restores
- * IPU_CTRL and sets f44. Returns 1. */
-int viBufRestartDMA(ViBuf *vb) {
-    VbDmaSave *s = (VbDmaSave *)vb;
-    int bp = s->ipu_top & 0x7F;
-    int fifo = ((s->ipu_top >> 16) & 3) + ((s->ipu_top >> 8) & 0xF);
-    unsigned int madr = s->d4_madr - (fifo << 4);
-    unsigned int qwc = s->d4_qwc + fifo;
-    unsigned int chcr = s->d4_chcr | 0x100;
-    unsigned int tadr = s->d4_tadr;
+/* Goes on where viBufStopDMA stopped. What the IPU had read ahead is gone, so the DMA goes back by that; this may be
+   in the slot before, or at the end of the ring. */
+int viBufRestartDMA(ViBuf *buf) {
+    ViBuf *saved = buf;
+    int bit = saved->ipu_position & 127;
+    int ahead = ((saved->ipu_position >> 16) & 3) + ((saved->ipu_position >> 8) & 15);
+    unsigned int address = saved->to_ipu_address - (ahead << 4);
+    unsigned int rows = saved->to_ipu_count + ahead;
+    unsigned int control = saved->to_ipu_control | DMA_BUSY;
+    unsigned int tag = saved->to_ipu_tag;
 
-    wait_semaphore(vb->sema);
+    wait_semaphore(buf->sema);
 
-    if (madr < vb->base) {
+    if (address < buf->data) {
         int id;
-        qwc = (vb->base - madr) >> 4;
-        tadr = (unsigned int)vb->tags & 0x0FFFFFFF;
-        madr += vb->count << 11;
-        id = (s->d4_madr != vb->base && s->d4_madr != vb->base + (vb->count << 11)) ? 3 : 0;
-        chcr = (s->d4_chcr & 0x0FFFFFFF) | (id << 28) | 0x100;
-        if (!VB_IN_RANGE(0, vb->fC, vb->f10, vb->count)) {
-            vb->fC = vb->count - 1;
-            vb->f10++;
+        rows = (buf->data - address) >> 4;
+        tag = (unsigned int)buf->tags & PHYSICAL_ADDRESS;
+        address += buf->slot_count << VI_SLOT_LOG2;
+        id = (saved->to_ipu_address != buf->data &&
+              saved->to_ipu_address != buf->data + (buf->slot_count << VI_SLOT_LOG2))
+                 ? TAG_REF
+                 : TAG_REF_LAST;
+        control = (saved->to_ipu_control & PHYSICAL_ADDRESS) | (id << 28) | DMA_BUSY;
+        if (!VB_IN_RANGE(0, buf->first_slot, buf->used_slots, buf->slot_count)) {
+            buf->first_slot = buf->slot_count - 1;
+            buf->used_slots++;
         }
     } else {
-        int a = getFIFOindex(vb, s->d4_madr);
-        int b = getFIFOindex(vb, madr);
-        if (a != b) {
+        int old_slot = getFIFOindex(buf, saved->to_ipu_address);
+        int slot = getFIFOindex(buf, address);
+        if (old_slot != slot) {
             int id;
-            int size = vb->count << 11;
-            qwc = (vb->base + (a << 11) - madr) >> 4;
-            tadr = ((a << 4) + (unsigned int)vb->tags) & 0x0FFFFFFF;
-            id = (vb->base + (s->d4_madr - vb->base) % size == vb->base + (((vb->fC + vb->f10) % vb->count) << 11)) ? 0
-                                                                                                                    : 3;
-            chcr = (s->d4_chcr & 0x0FFFFFFF) | (id << 28) | 0x100;
-            if (!VB_IN_RANGE(b, vb->fC, vb->f10, vb->count)) {
-                vb->fC = b;
-                vb->f10++;
+            int size = buf->slot_count << VI_SLOT_LOG2;
+            rows = (buf->data + (old_slot << VI_SLOT_LOG2) - address) >> 4;
+            tag = ((old_slot << 4) + (unsigned int)buf->tags) & PHYSICAL_ADDRESS;
+            id = (buf->data + (saved->to_ipu_address - buf->data) % size ==
+                  buf->data + (((buf->first_slot + buf->used_slots) % buf->slot_count) << VI_SLOT_LOG2))
+                     ? 0
+                     : 3;
+            control = (saved->to_ipu_control & PHYSICAL_ADDRESS) | (id << 28) | DMA_BUSY;
+            if (!VB_IN_RANGE(slot, buf->first_slot, buf->used_slots, buf->slot_count)) {
+                buf->first_slot = slot;
+                buf->used_slots++;
             }
         }
     }
 
-    if (s->d3_madr != 0 && s->d3_qwc != 0) {
-        *(volatile unsigned int *)0x1000B010 = s->d3_madr;
-        *(volatile unsigned int *)0x1000B020 = s->d3_qwc;
-        setD3_CHCR(s->d3_chcr | 0x100);
+    if (saved->from_ipu_address != 0 && saved->from_ipu_count != 0) {
+        HW_REG(DMA_FROM_IPU_ADDRESS) = saved->from_ipu_address;
+        HW_REG(DMA_FROM_IPU_COUNT) = saved->from_ipu_count;
+        setD3_CHCR(saved->from_ipu_control | DMA_BUSY);
     }
-    if (vb->f10 != 0) {
+    if (buf->used_slots != 0) {
         for (;;) {
-            if (*(volatile int *)0x10002010 >= 0) {
+            if ((int)HW_REG(IPU_CONTROL) >= 0) {
                 break;
             }
         }
-        *(volatile unsigned int *)0x10002000 = bp;
+        HW_REG(IPU_COMMAND) = bit;
         for (;;) {
-            if (*(volatile int *)0x10002010 >= 0) {
+            if ((int)HW_REG(IPU_CONTROL) >= 0) {
                 break;
             }
         }
     }
-    *(volatile unsigned int *)0x1000B410 = madr;
-    *(volatile unsigned int *)0x1000B430 = tadr;
-    *(volatile unsigned int *)0x1000B420 = qwc;
-    if (vb->f10 != 0) {
-        setD4_CHCR(chcr);
+    HW_REG(DMA_TO_IPU_ADDRESS) = address;
+    HW_REG(DMA_TO_IPU_TAG) = tag;
+    HW_REG(DMA_TO_IPU_COUNT) = rows;
+    if (buf->used_slots != 0) {
+        setD4_CHCR(control);
     }
-    *(volatile unsigned int *)0x10002010 = s->ipu_ctrl;
-    vb->f44 = 1;
-    signal_semaphore(vb->sema);
+    HW_REG(IPU_CONTROL) = saved->ipu_control;
+    buf->is_active = 1;
+    signal_semaphore(buf->sema);
     return 1;
 }
 
-/* viBufDelete(ViBuf *) -- stops DMA channel 4 (setD4_CHCR(5)), zeroes its MADR/QWC/TADR
- * and deletes the buffer's semaphore. Returns 1. */
-int viBufDelete(ViBuf *vb) {
-    setD4_CHCR(5);
-    *(volatile unsigned int *)0x1000B420 = 0;
-    *(volatile unsigned int *)0x1000B410 = 0;
-    *(volatile unsigned int *)0x1000B430 = 0;
-    delete_semaphore(vb->sema);
+/* Stops the DMA to the IPU. */
+int viBufDelete(ViBuf *buf) {
+    setD4_CHCR(DMA_CHAIN_FROM_MEMORY);
+    HW_REG(DMA_TO_IPU_COUNT) = 0;
+    HW_REG(DMA_TO_IPU_ADDRESS) = 0;
+    HW_REG(DMA_TO_IPU_TAG) = 0;
+    delete_semaphore(buf->sema);
     return 1;
 }
 
-/* viBufCount(ViBuf *) */
-int viBufCount(ViBuf *vb) {
+/* How many bytes wait for the IPU. */
+int viBufCount(ViBuf *buf) {
     int count;
-    wait_semaphore(vb->sema);
-    count = (vb->f10 << 11) + vb->f14;
-    signal_semaphore(vb->sema);
+    wait_semaphore(buf->sema);
+    count = (buf->used_slots << VI_SLOT_LOG2) + buf->new_bytes;
+    signal_semaphore(buf->sema);
     return count;
 }
-/* viBufFlush(ViBuf *) */
-void viBufFlush(ViBuf *vb) {
-    wait_semaphore(vb->sema);
-    vb->f14 = ((vb->f14 + 0x7FF) / 0x800) * 0x800;
-    signal_semaphore(vb->sema);
+
+/* Makes the last slot count as full. */
+void viBufFlush(ViBuf *buf) {
+    wait_semaphore(buf->sema);
+    buf->new_bytes = ((buf->new_bytes + VI_SLOT_SIZE - 1) / VI_SLOT_SIZE) * VI_SLOT_SIZE;
+    signal_semaphore(buf->sema);
 }
-/* a % b as a helper: once inlined, its zero-divisor check is tested against $0 */
+
+/* a % b. KEPT: a function, for how the division is checked. */
 static inline int ring_mod(int a, int b) {
     return a % b;
 }
 
-/* viBufModifyPts(ViBuf *, TimeStamp *): walks the 0x18-byte entries of the table at
- * 0x50 from the oldest one (index (f5C - f58) mod ntbl) while they lie within ts's
- * byte range (pos/len, modulo the 0x800 * count ring), trims the overlapped bytes off
- * each entry, clears an entry that becomes empty and lowers f58 (not below 0). */
-int viBufModifyPts(ViBuf *vb, TimeStamp *ts) {
-    int i = (vb->f5C - vb->f58 + vb->ntbl) % vb->ntbl;
-    int size = vb->count << 11;
-    int go = 1;
-    TimeStamp *e;
+/* Time stamps whose part of the ring is written over now are shortened or go away. */
+int viBufModifyPts(ViBuf *buf, TimeStamp *new_stamp) {
+    int i = (buf->next_stamp - buf->used_stamps + buf->stamp_count) % buf->stamp_count;
+    int size = buf->slot_count << VI_SLOT_LOG2;
+    int goes_on = 1;
+    TimeStamp *stamp;
 
-    if (vb->f58 > 0) {
-        while (go && (e = &((TimeStamp *)vb->tbl)[i])->len != 0 && ts->len != 0) {
-            if (ring_mod(e->pos + size - ts->pos, size) < ts->len) {
-                int n = ts->pos + ts->len - e->pos;
-                if (e->len < n) {
-                    n = e->len;
+    if (buf->used_stamps > 0) {
+        while (goes_on && (stamp = &buf->stamps[i])->len != 0 && new_stamp->len != 0) {
+            if (ring_mod(stamp->pos + size - new_stamp->pos, size) < new_stamp->len) {
+                int overlap = new_stamp->pos + new_stamp->len - stamp->pos;
+                if (stamp->len < overlap) {
+                    overlap = stamp->len;
                 }
-                e->pos = (e->pos + n) % size;
-                e->len -= n;
-                if (e->len == 0) {
-                    if (e->pts >= 0) {
-                        e->pts = -1;
-                        e->dts = -1;
-                        e->pos = 0;
-                        e->len = 0;
+                stamp->pos = (stamp->pos + overlap) % size;
+                stamp->len -= overlap;
+                if (stamp->len == 0) {
+                    if (stamp->pts >= 0) {
+                        stamp->pts = -1;
+                        stamp->dts = -1;
+                        stamp->pos = 0;
+                        stamp->len = 0;
                     }
-                    vb->f58 = (vb->f58 - 1 < 0) ? 0 : vb->f58 - 1;
+                    buf->used_stamps = (buf->used_stamps - 1 < 0) ? 0 : buf->used_stamps - 1;
                 }
             } else {
-                go = 0;
+                goes_on = 0;
             }
-            i = (i + 1) % vb->ntbl;
+            i = (i + 1) % buf->stamp_count;
         }
     }
     return 0;
 }
-extern int viBufModifyPts(ViBuf *, TimeStamp *);
 
-/* viBufPutTs(ViBuf *, TimeStamp *) */
-int viBufPutTs(ViBuf *vb, TimeStamp *ts) {
-    int ret = 0;
-    wait_semaphore(vb->sema);
-    if (vb->f58 < vb->ntbl) {
-        viBufModifyPts(vb, ts);
-        if (ts->pts >= 0 || ts->dts >= 0) {
-            ((TimeStamp *)vb->tbl)[vb->f5C].pts = ts->pts;
-            ((TimeStamp *)vb->tbl)[vb->f5C].dts = ts->dts;
-            ((TimeStamp *)vb->tbl)[vb->f5C].pos = ts->pos;
-            ((TimeStamp *)vb->tbl)[vb->f5C].len = ts->len;
-            vb->f58++;
-            vb->f5C = (vb->f5C + 1) % vb->ntbl;
+/* Adds a time stamp. Returns 0 when there is no room. */
+int viBufPutTs(ViBuf *buf, TimeStamp *stamp) {
+    int ok = 0;
+    wait_semaphore(buf->sema);
+    if (buf->used_stamps < buf->stamp_count) {
+        viBufModifyPts(buf, stamp);
+        if (stamp->pts >= 0 || stamp->dts >= 0) {
+            buf->stamps[buf->next_stamp].pts = stamp->pts;
+            buf->stamps[buf->next_stamp].dts = stamp->dts;
+            buf->stamps[buf->next_stamp].pos = stamp->pos;
+            buf->stamps[buf->next_stamp].len = stamp->len;
+            buf->used_stamps++;
+            buf->next_stamp = (buf->next_stamp + 1) % buf->stamp_count;
         }
-        ret = 1;
+        ok = 1;
     }
-    signal_semaphore(vb->sema);
-    return ret;
+    signal_semaphore(buf->sema);
+    return ok;
 }
-/* viBufGetTs(ViBuf *, TimeStamp *): works out the ring position the IPU is decoding
- * (channel-4 MADR, less the qwords held in the IPU FIFO per IPU_TOP, plus the saved bit
- * position at 0x38 in bytes), then searches the f58 pending entries of the table at 0x50
- * from the oldest for one whose pos/len range covers it. On a hit copies its pts/dts to
- * *ts, marks them -1 and lowers f58 (not below 0); otherwise *ts gets -1/-1. Returns 1. */
+
+/* The same, with a name of its own for viBufGetTs. */
 static inline int ts_dist(int a, int size) {
     return a % size;
 }
 
-/* viBufGetTs(ViBuf *, TimeStamp *) */
-int viBufGetTs(ViBuf *vb, TimeStamp *ts) {
-    unsigned int madr = *(volatile unsigned int *)0x1000B410;
-    unsigned int top = *(volatile unsigned int *)0x10002020;
-    int bp = *(unsigned int *)((char *)vb + 0x38) & 0x7F;
-    int size = vb->count << 11;
+/* Finds the time stamp of what the IPU reads now, and takes it out. pts and dts are -1 when there is none. */
+int viBufGetTs(ViBuf *buf, TimeStamp *stamp) {
+    unsigned int address = HW_REG(DMA_TO_IPU_ADDRESS);
+    unsigned int position = HW_REG(IPU_POSITION);
+    int bit = buf->ipu_position & 127;
+    int size = buf->slot_count << VI_SLOT_LOG2;
     int found = 0;
     int pos;
-    int n;
-    int end;
-    int j;
+    int used;
+    int next;
+    int i;
 
-    madr -= (((top >> 16) & 3) + ((top >> 8) & 0xF)) << 4;
-    wait_semaphore(vb->sema);
-    ts->pts = -1;
-    ts->dts = -1;
-    madr += bp >> 3;
-    madr += size;
-    pos = (madr - vb->base) % size;
-    n = vb->f58;
-    end = vb->f5C;
-    for (j = 0; j < n && !found; j++) {
-        int k = (end - n + vb->ntbl + j) % vb->ntbl;
-        if (ts_dist(pos + size - ((TimeStamp *)vb->tbl)[k].pos, size) < ((TimeStamp *)vb->tbl)[k].len) {
+    address -= (((position >> 16) & 3) + ((position >> 8) & 15)) << 4;
+    wait_semaphore(buf->sema);
+    stamp->pts = -1;
+    stamp->dts = -1;
+    address += bit >> 3;
+    address += size;
+    pos = (address - buf->data) % size;
+    used = buf->used_stamps;
+    next = buf->next_stamp;
+    for (i = 0; i < used && !found; i++) {
+        int number = (next - used + buf->stamp_count + i) % buf->stamp_count;
+        if (ts_dist(pos + size - buf->stamps[number].pos, size) < buf->stamps[number].len) {
             found = 1;
-            ts->pts = ((TimeStamp *)vb->tbl)[k].pts;
-            ts->dts = ((TimeStamp *)vb->tbl)[k].dts;
-            ((TimeStamp *)vb->tbl)[k].pts = -1;
-            ((TimeStamp *)vb->tbl)[k].dts = -1;
-            vb->f58 -= (vb->f58 < 2) ? vb->f58 : 1;
+            stamp->pts = buf->stamps[number].pts;
+            stamp->dts = buf->stamps[number].dts;
+            buf->stamps[number].pts = -1;
+            buf->stamps[number].dts = -1;
+            buf->used_stamps -= (buf->used_stamps < 2) ? buf->used_stamps : 1;
         }
     }
-    signal_semaphore(vb->sema);
+    signal_semaphore(buf->sema);
     return 1;
 }

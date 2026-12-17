@@ -34,12 +34,11 @@ void morphoray_chicken_update(Moby *m) {
         return;
     }
     if (GOLD_MORPH_O_RAY != 0) {
-        Manipulator_ApplyScale_v(m, chicken_head_joint, vars->head_scale, 5.0f);
+        Manipulator_ApplyScale(m, chicken_head_joint, vars->head_scale, 5.0f);
     } else {
-        Manipulator_ApplyScale_v(m, chicken_head_joint, vars->head_scale, 7.7f);
+        Manipulator_ApplyScale(m, chicken_head_joint, vars->head_scale, 7.7f);
     }
-    qcopy(&pos, &m->pos);
-    /* One that has to go waits until nobody sees it. */
+    qcopy(&pos, &m->pos); /* One that has to go waits until nobody sees it. */
     if (vars->life >= 0 && fast_dec_timer(&vars->life) != 0 && m->visible == 0) {
         DeleteMoby(m);
         return;
@@ -151,7 +150,7 @@ void morphoray_chicken_update(Moby *m) {
         case CHICKEN_STARTS:
             break;
         case CHICKEN_STANDS:
-            if (m->anim_flags & 2) {
+            if (m->anim_flags & MOBY_ANIM_LOOPED) {
                 MobyBlendAnimation(m, random_integer_below(2) == 0, 0, scale_ticks(5));
             }
             if (FastDecTimer(&vars->wait_timer) != 0 && vec_distance_xy(&m->pos, &g_hero.motion.pos) < size * 5.0f) {

@@ -42,6 +42,7 @@
 #include "structs/hero_attack.h"
 #include "structs/item_def.h"
 #include "pvars/swing_target.h"
+#include "structs/hit_message.h"
 
 extern Hero g_hero;
 extern int g_controller_state_no_direction;
@@ -1050,7 +1051,7 @@ void l17_hero_update_movement(void) {
                     vec[4][1] = FastSin(g_hero.motion.rot.f[2]);
                     vec[4][2] = 0.0f;
                     make_hit_descriptor(vec[1], g_hero.moby, 0x30000, 1.0f, vec[4]);
-                    coll_sphere_mobys(0.8f, vec[0], 0x10, g_hero.moby, vec[1]);
+                    coll_sphere_mobys(0.8f, vec[0], 16, g_hero.moby, vec[1]);
                 }
             }
             if (g_hero.past_apex != 0.0f) {
@@ -1129,11 +1130,11 @@ void l17_hero_update_movement(void) {
                 vec[4][1] = FastSin(g_hero.motion.rot.f[2]) * 2.0f;
                 vec[4][2] = 0.0f;
                 make_hit_descriptor(vec[1], g_hero.moby, 0x10000, 2.0f, vec[4]);
-                ((Hit *)vec[1])->fC = 5627.925f;
+                ((Hit *)vec[1])->fC = HIT_PUSH_MARK;
                 ((Hit *)vec[1])->f19 = 1;
                 ((Hit *)vec[1])->f1A = 71;
                 ((Hit *)vec[1])->f18 = 0;
-                coll_sphere_mobys(0.4f, vec[0], 0x10, g_hero.moby, vec[1]);
+                coll_sphere_mobys(0.4f, vec[0], 16, g_hero.moby, vec[1]);
             }
             test_hero_animation_frame_window(27.0f);
             if (g_hero.state_timer < t0) {
@@ -1417,7 +1418,7 @@ void l17_hero_update_movement(void) {
                         vec[3][2] = 1.3f;
                         make_hit_descriptor(vec[0], g_hero.moby, 0x30000, 3.0f, vec[3]);
                         ((Hit *)vec[0])->f19 = 3;
-                        ((Hit *)vec[0])->fC = 5627.925f;
+                        ((Hit *)vec[0])->fC = HIT_PUSH_MARK;
                         ((Hit *)vec[0])->f18 = 0;
                         yaw = g_hero.motion.rot.f[2];
                         ((Hit *)vec[0])->f1A = w->oclass;
@@ -1681,7 +1682,7 @@ void l17_hero_update_movement(void) {
                 vec[1][0] += random_float_between(g_frame_time * -0.7f, g_frame_time * 0.7f);
                 vec[1][1] += random_float_between(g_frame_time * -0.7f, g_frame_time * 0.7f);
                 vec[1][2] += random_float_between(g_frame_time, g_frame_time * 2.0f);
-                spawn_random_alpha_rotated_particle(vec[0], vec[1], random_float_between(37800.0f, 75600.0f));
+                spawn_gray_smoke_particle(vec[0], vec[1], random_float_between(37800.0f, 75600.0f));
             }
             {
                 float sp;
@@ -2081,7 +2082,7 @@ void l17_hero_update_movement(void) {
                     make_hit_descriptor(vec[2], g_hero.moby, 0x10000, 1.0f, vec[5]);
                     qcopy(vec[6], g_hero.motion.pos.f);
                     vec[6][2] += 0.6f;
-                    coll_sphere_mobys(1.0f, vec[6], 0x10, g_hero.moby, vec[2]);
+                    coll_sphere_mobys(1.0f, vec[6], 16, g_hero.moby, vec[2]);
                 }
             }
         } break;

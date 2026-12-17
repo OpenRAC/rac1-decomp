@@ -46,7 +46,7 @@ void draw_three_scaled_camera_facing_quads(void) {
     VU1_addGSregister(GS_REG_TEST, GS_TEST_NO_ALPHA(0) | GS_FAIL_COLOUR_AND_ALPHA | GS_DEPTH_CLOSER);
     transform_vector_by_basis(mat[3], &deplanetizer_camera_quad_local_offset_x, deplanetizer_camera_rotation_basis);
     target = deplanetizer_camera_rotation_basis;
-    target -= 0x210;
+    target -= 528;
     FastVecAdd(mat[3], mat[3], target);
     FastVecSub(mat[0], mat[3], target);
     vec_scale_to_length(mat[0], mat[0], 1.0f);

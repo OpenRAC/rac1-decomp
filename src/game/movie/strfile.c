@@ -9,40 +9,38 @@
  * sizes -- see docs/history/decomp-progress.md. Compiled as C for now.
  */
 
-/* StrFile: only the fields these functions touch are known. */
-typedef struct StrFile {
-    int second;
-    int first;
-} StrFile;
+#include "structs/movie.h"
 
-/* No recovered name. Stores its two arguments in the object (first argument at offset 4)
- * and returns 1. */
-int mpeg_cd_stream_open(StrFile *f, int first, int second) {
-    f->first = first;
-    f->second = second;
-    return 1;
-}
-/* No recovered name. Nothing to free, returns 1. */
-int mpeg_cd_stream_close(StrFile *f) {
+#define SECTOR_LOG2 11 /* a sector of the disc has 2048 bytes */
+
+/* Starts with the file of a movie. */
+int mpeg_cd_stream_open(StrFile *file, int sector, int size) {
+    file->sector = sector;
+    file->size = size;
     return 1;
 }
 
-/* Reads movie sectors and advances the cursor after a synchronous read. */
-int read_cd_stream_sectors(void *arg0, int arg1, int arg2, int arg3) {
+/* Nothing to do. */
+int mpeg_cd_stream_close(StrFile *file) {
+    return 1;
+}
+
+/* Reads the next bytes of the movie and waits for them, or only starts to read (no_wait). Returns how many are there. */
+int read_cd_stream_sectors(void *file, int dest, int bytes, int no_wait) {
     struct {
         unsigned char retries, speed, pattern, padding;
     } mode;
-    int r = 0;
-    int n = arg2 >> 11;
+    int done = 0;
+    int sectors = bytes >> SECTOR_LOG2;
 
     mode.retries = 100;
     mode.speed = 0;
     mode.pattern = 0;
-    sce_cd_read(*(int *)((char *)arg0 + 4), n, arg1, &mode);
-    if (arg3 == 0) {
-        *(int *)((char *)arg0 + 4) = *(int *)((char *)arg0 + 4) + n;
+    sce_cd_read(((StrFile *)file)->sector, sectors, dest, &mode);
+    if (no_wait == 0) {
+        ((StrFile *)file)->sector = ((StrFile *)file)->sector + sectors;
         sce_cd_sync_s(0);
-        r = arg2;
+        done = bytes;
     }
-    return r;
+    return done;
 }

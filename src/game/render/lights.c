@@ -5,6 +5,8 @@
 #include "game/render/lights.h"
 #include "asm_functions/executable.h"
 #include "game/system/stub.h"
+#include "structs/level_geometry.h"
+#include "structs/point_light.h"
 
 /*
  * lights.cpp in the original source; text 0x202260-0x202AA8.
@@ -12,343 +14,285 @@
  * sizes -- see docs/history/decomp-progress.md. Compiled as C for now.
  */
 
+#define POINT_LIGHTS 8
+#define LIGHT_TARGETS 512 /* a light shines on no more than this */
+
+/* Two lights from far away, for the objects of a level. */
+typedef struct DirLightPair {
+    f32 color1[4]; /* 0x00 */
+    f32 direction1[4];
+    f32 color2[4]; /* 0x20 */
+    f32 direction2[4];
+} DirLightPair;
+
+#define DIR_LIGHT_CAMERA 13 /* this one turns with the camera */
+
+/* What a point light shines on: the numbers of the ties, the pieces of the ground and the shrubs. */
+typedef struct PointLightTargets {
+    s16 first_tie; /* 0x00 in `targets` */
+    s16 tie_count;
+    s16 first_shrub;
+    s16 shrub_count;
+    s16 first_tfrag; /* 0x08 */
+    s16 tfrag_count;
+    s16 *targets; /* 0x0C */
+    s32 state; /* 0x10 POINT_LIGHT_... */
+    u8 pad14[12];
+    Vec4A pos; /* 0x20 where it was when the list was made */
+} PointLightTargets;
+
+enum PointLightState { POINT_LIGHT_OFF = 0, POINT_LIGHT_NEW = 1, POINT_LIGHT_ON = 2 };
+
 extern char dir_lights[];
 extern float camera_lighting_reference_angle;
-extern char point_lights[];
-extern char point_light_data[];
+extern char point_lights[]; /* PointLight */
+extern char point_light_data[]; /* PointLightTargets */
 
 extern void CreatePointLight(int);
 
-/* Per-frame light update: the ambient colour (0.8 grey, -0.3) and a key
-   light 0.8 rad behind the camera heading, tilted down; then every
-   active point light (0x30-byte records at point_light_data, positions from
-   point_lights) that has moved more than 8 units is re-placed and either
-   created (state 1 -> 2) or refreshed (state 2). */
+/* Turns the light that goes with the camera, and looks again what each point light shines on when it has moved more
+   than 8 units. */
 void UpdateAllPointLights(void) {
-    char *l = dir_lights;
-    float ang;
+    DirLightPair *lights = (DirLightPair *)dir_lights;
+    float angle;
     int i;
 
-    *(float *)(l + 0x34C) = -0.3f;
-    *(float *)(l + 0x340) = 0.8f;
-    *(float *)(l + 0x344) = 0.8f;
-    *(float *)(l + 0x348) = 0.8f;
-    ang = FastAddRots(camera_lighting_reference_angle, -0.8f);
-    *(float *)(l + 0x350) = FastCos(ang) * 0.866f;
-    *(float *)(l + 0x354) = FastSin(ang) * 0.866f;
-    *(float *)(l + 0x358) = -0.5f;
-    *(int *)(l + 0x35C) = 0;
-    for (i = 0; i < 8; i++) {
-        char *src = point_lights + i * 32;
-        char *dst = point_light_data + i * 48;
+    lights[DIR_LIGHT_CAMERA].color1[3] = -0.3f;
+    lights[DIR_LIGHT_CAMERA].color1[0] = 0.8f;
+    lights[DIR_LIGHT_CAMERA].color1[1] = 0.8f;
+    lights[DIR_LIGHT_CAMERA].color1[2] = 0.8f;
+    angle = FastAddRots(camera_lighting_reference_angle, -0.8f);
+    lights[DIR_LIGHT_CAMERA].direction1[0] = FastCos(angle) * 0.866f;
+    lights[DIR_LIGHT_CAMERA].direction1[1] = FastSin(angle) * 0.866f;
+    lights[DIR_LIGHT_CAMERA].direction1[2] = -0.5f;
+    *(int *)&lights[DIR_LIGHT_CAMERA].direction1[3] = 0;
+    for (i = 0; i < POINT_LIGHTS; i++) {
+        PointLight *light = (PointLight *)(point_lights + i * sizeof(PointLight));
+        PointLightTargets *targets = (PointLightTargets *)(point_light_data + i * sizeof(PointLightTargets));
 
-        if (*(int *)(dst + 0x10) != 0 && fast_vec_dist(src + 0x10, dst + 0x20) > 8.0f) {
-            qcopy(dst + 0x20, src + 0x10);
-            if (*(int *)(dst + 0x10) == 1) {
+        if (targets->state != POINT_LIGHT_OFF && fast_vec_dist(&light->pos, &targets->pos) > 8.0f) {
+            qcopy(&targets->pos, &light->pos);
+            if (targets->state == POINT_LIGHT_NEW) {
                 CreatePointLight(i);
-                *(int *)(dst + 0x10) = 2;
-            } else if (*(int *)(dst + 0x10) == 2) {
+                targets->state = POINT_LIGHT_ON;
+            } else if (targets->state == POINT_LIGHT_ON) {
                 RefreshPointLight(i);
             }
         }
     }
 }
 
-typedef struct {
-    float v[4];
-} __attribute__((aligned(16))) LtVec;
-
-typedef struct {
-    short n0;
-    short c0;
-    short n2;
-    short c2;
-    short n1;
-    short c1;
-    short *buf;
-    unsigned char pad[32];
-} LtSlot;
-
-typedef struct {
-    unsigned char pad0[16];
-    LtVec sphere;
-} LtDef;
-
-typedef struct {
-    unsigned char pad[30];
-    unsigned short lights;
-} LtObj20;
-
-typedef struct {
-    unsigned char pad[54];
-    unsigned short lights;
-    unsigned char pad38[8];
-} LtObj40;
-
-extern LtObj20 *ties_o __asm__("D_00161050") MACRO_ADDR;
-extern LtObj20 *ties_end MACRO_ADDR;
-extern LtObj40 *tfrag_render_records_o __asm__("D_00160F8C") MACRO_ADDR;
+extern TieInstance *ties MACRO_ADDR;
+extern TieInstance *ties_end MACRO_ADDR;
+extern TfragRecord *tfrag_render_records MACRO_ADDR;
 extern int tfrag_render_record_count MACRO_ADDR;
-extern LtObj20 *shrubs_o __asm__("D_001604D4") MACRO_ADDR;
-extern LtObj20 *shrubs_end MACRO_ADDR;
+extern ShrubInstance *shrubs MACRO_ADDR;
+extern ShrubInstance *shrubs_end MACRO_ADDR;
 
-/* CreatePointLight: lists which objects of the three lists the light's sphere touches and records the light's index in their packed nibble field. Adapted from Lombyte's project (GPL-3.0) for PAL: src/rendering/create_point_light.c, create_point_light. */
-void CreatePointLight(int i) {
-    LtSlot *slot;
-    LtDef *def;
-    short *p;
+#define NO_POINT_LIGHT 0xF
+
+/* Puts a light in the first free place of an object, or takes the object off the list when all four are taken. */
+#define ADD_POINT_LIGHT(object, light, lights, next)              \
+    lights = object->point_lights;                                \
+    if (lights == NO_POINT_LIGHTS) {                              \
+        object->point_lights = light | 0xFFF0;                    \
+    } else if ((lights & 0xFFF0) == 0xFFF0) {                     \
+        object->point_lights = (lights & 0xFF0F) | (light << 4);  \
+    } else if ((lights & 0xFF00) == 0xFF00) {                     \
+        object->point_lights = (lights & 0xF0FF) | (light << 8);  \
+    } else if ((lights & 0xF000) == 0xF000) {                     \
+        object->point_lights = (lights & 0x0FFF) | (light << 12); \
+    } else {                                                      \
+        next--;                                                   \
+    }
+
+/* Looks what a point light shines on: lists the objects that its sphere touches, and gives each of them its number.
+   Adapted from Lombyte's project (GPL-3.0) for PAL: src/rendering/create_point_light.c, create_point_light. */
+void CreatePointLight(int light) {
+    PointLightTargets *targets;
+    PointLight *row;
+    short *next;
     short *end;
-    LtVec sphere;
-    LtObj20 *o;
-    LtObj40 *m;
-    int n;
-    int n2;
-    int n3;
-    unsigned int v;
+    Vec4A sphere;
+    TieInstance *tie;
+    TfragRecord *tfrag;
+    int tie_index;
+    int tfrag_index;
+    int shrub_index;
+    unsigned int lights;
 
-    slot = &((LtSlot *)point_light_data)[i];
-    p = slot->buf;
-    end = p + 0x200;
-    def = &((LtDef *)point_lights)[i];
-    qcopy(&sphere, &def->sphere);
-    sphere.v[3] += 8.0f;
-    if (p < end) {
-        slot->n0 = 0;
-        n = 0;
-        for (o = ties_o; o != ties_end; o++, n++) {
-            if (spheres_intersect(&sphere, o)) {
-                *p++ = n;
-                v = o->lights;
-                if (v == 0xFFFF) {
-                    o->lights = i | 0xFFF0;
-                } else if ((v & 0xFFF0) == 0xFFF0) {
-                    o->lights = (v & 0xFF0F) | (i << 4);
-                } else if ((v & 0xFF00) == 0xFF00) {
-                    o->lights = (v & 0xF0FF) | (i << 8);
-                } else if ((v & 0xF000) == 0xF000) {
-                    o->lights = (v & 0x0FFF) | (i << 12);
-                } else {
-                    p--;
-                }
-                if (p >= end) {
+    targets = &((PointLightTargets *)point_light_data)[light];
+    next = targets->targets;
+    end = next + LIGHT_TARGETS;
+    row = &((PointLight *)point_lights)[light];
+    qcopy(&sphere, &row->pos);
+    sphere.w += 8.0f;
+    if (next < end) {
+        targets->first_tie = 0;
+        tie_index = 0;
+        for (tie = ties; tie != ties_end; tie++, tie_index++) {
+            if (spheres_intersect(&sphere, tie)) {
+                *next++ = tie_index;
+                ADD_POINT_LIGHT(tie, light, lights, next)
+                if (next >= end) {
                     break;
                 }
             }
         }
-        slot->c0 = p - slot->buf;
-        if (p < end) {
-            slot->n1 = slot->c0;
-            scale_vector(&sphere, &sphere, 1024.0f);
-            m = tfrag_render_records_o;
-            for (n2 = 0; n2 < tfrag_render_record_count; n2++, m++) {
-                if (spheres_intersect(&sphere, m)) {
-                    *p++ = n2;
-                    v = m->lights;
-                    if (v == 0xFFFF) {
-                        m->lights = i | 0xFFF0;
-                    } else if ((v & 0xFFF0) == 0xFFF0) {
-                        m->lights = (v & 0xFF0F) | (i << 4);
-                    } else if ((v & 0xFF00) == 0xFF00) {
-                        m->lights = (v & 0xF0FF) | (i << 8);
-                    } else if ((v & 0xF000) == 0xF000) {
-                        m->lights = (v & 0x0FFF) | (i << 12);
-                    } else {
-                        p--;
-                    }
-                    if (p >= end) {
+        targets->tie_count = next - targets->targets;
+        if (next < end) {
+            targets->first_tfrag = targets->tie_count;
+            scale_vector(&sphere, &sphere, 1024.0f); /* the unit of the ground is 1/1024 */
+            tfrag = tfrag_render_records;
+            for (tfrag_index = 0; tfrag_index < tfrag_render_record_count; tfrag_index++, tfrag++) {
+                if (spheres_intersect(&sphere, tfrag)) {
+                    *next++ = tfrag_index;
+                    ADD_POINT_LIGHT(tfrag, light, lights, next)
+                    if (next >= end) {
                         break;
                     }
                 }
             }
-            slot->c1 = (p - slot->buf) - slot->n1;
-            if (p < end) {
-                slot->n2 = p - slot->buf;
-                n3 = 0;
-                for (o = shrubs_o; o != shrubs_end; o++, n3++) {
-                    if (spheres_intersect(&sphere, o)) {
-                        *p++ = n3;
-                        v = o->lights;
-                        if (v == 0xFFFF) {
-                            o->lights = i | 0xFFF0;
-                        } else if ((v & 0xFFF0) == 0xFFF0) {
-                            o->lights = (v & 0xFF0F) | (i << 4);
-                        } else if ((v & 0xFF00) == 0xFF00) {
-                            o->lights = (v & 0xF0FF) | (i << 8);
-                        } else if ((v & 0xF000) == 0xF000) {
-                            o->lights = (v & 0x0FFF) | (i << 12);
-                        } else {
-                            p--;
-                        }
-                        if (p >= end) {
+            targets->tfrag_count = (next - targets->targets) - targets->first_tfrag;
+            if (next < end) {
+                targets->first_shrub = next - targets->targets;
+                shrub_index = 0;
+                /* KEPT: the same variable as for the ties. */
+                for (tie = (TieInstance *)shrubs; tie != (TieInstance *)shrubs_end; tie++, shrub_index++) {
+                    if (spheres_intersect(&sphere, tie)) {
+                        *next++ = shrub_index;
+                        ADD_POINT_LIGHT(tie, light, lights, next)
+                        if (next >= end) {
                             break;
                         }
                     }
                 }
-                slot->c2 = (p - slot->buf) - slot->n2;
+                targets->shrub_count = (next - targets->targets) - targets->first_shrub;
             }
         }
     }
 }
 
-/* RefreshPointLight */
-void RefreshPointLight(int arg0) {
-    DetachPointLight(arg0);
-    CreatePointLight(arg0);
+/* Looks again what a point light shines on. */
+void RefreshPointLight(int light) {
+    DetachPointLight(light);
+    CreatePointLight(light);
 }
-/* Retail aligns the next function to 16 bytes, and this function's .s
-   stub carried one padding word to do it. Decompiling to C drops that
-   padding, shifting every later function in the object by -4 and
-   producing spurious `jal` diffs far from the cause -- so restore it
-   explicitly. */
-__asm__(".align 4");
 
-struct LightRecord32C {
-    u8 pad_0[27];
-    u8 unk1B;
-    u8 pad_1C[2];
-    u16 unk1E;
-};
-
-struct LightRecord64 {
-    u8 pad_0[53];
-    u8 unk35;
-    u16 unk36;
-};
-
-struct LightRecord32A {
-    u8 pad_0[27];
-    u8 unk1B;
-    u8 pad_1C[2];
-    u16 unk1E;
-};
-
-struct PointLightLinks {
-    s16 unk0;
-    s16 unk2;
-    s16 unk4;
-    s16 unk6;
-    s16 unk8;
-    s16 unkA;
-    s32 unkC;
-};
-
-extern u8 *shrubs MACRO_ADDR;
-extern u8 *tfrag_render_records MACRO_ADDR;
-extern u8 *ties MACRO_ADDR;
+__asm__(".align 4"); /* the next function starts at a multiple of 16 */
 
 extern u8 tie_point_light_missing_message[];
 extern u8 tfrag_point_light_missing_message[];
 extern u8 shrub_point_light_missing_message[];
 
-/* Remove one point light from three packed attachment lists. Each 16-bit
-   reference stores up to four light IDs in nibbles; deleting one shifts
-   the higher IDs down and marks the record free when all are 0xF. */
-void DetachPointLight(s32 arg0) {
-    s16 *firstLinks;
-    s16 *thirdLinks;
-    s16 *secondLinks;
-    s32 thirdEnd;
-    s32 firstEnd;
-    s32 secondEnd;
-    s32 thirdNibble;
-    s32 secondNibble;
-    s32 fourthNibble;
-    s32 firstNibble;
-    s32 secondLowNibble;
-    s32 thirdLowNibble;
-    s32 firstLowNibble;
-    u32 thirdPacked;
-    u32 firstPacked;
-    u32 secondPacked;
-    struct LightRecord32C *thirdRecord;
-    struct LightRecord64 *secondRecord;
-    struct LightRecord32A *firstRecord;
-    struct PointLightLinks *links;
+/* Takes a point light off everything that it shines on. The lights behind it in an object move down one place. The
+   lists are empty after it. */
+void DetachPointLight(s32 light) {
+    s16 *tie_at;
+    s16 *shrub_at;
+    s16 *tfrag_at;
+    s32 shrub_end;
+    s32 tie_end;
+    s32 tfrag_end;
+    s32 place2; /* how the light looks in each of the four places */
+    s32 place1;
+    s32 place3;
+    s32 place0;
+    s32 tfrag_first;
+    s32 shrub_first;
+    s32 tie_first;
+    u32 shrub_lights;
+    u32 tie_lights;
+    u32 tfrag_lights;
+    ShrubInstance *shrub;
+    TfragRecord *tfrag;
+    TieInstance *tie;
+    PointLightTargets *targets;
 
-    firstNibble = arg0 & 0xFFFF;
-    links = (arg0 * 48) + point_light_data;
-    secondNibble = (arg0 * 16) & 0xFFFF;
-    thirdNibble = (arg0 << 8) & 0xFFFF;
-    firstLinks = links->unkC + (links->unk0 * 2);
-    firstEnd = firstLinks + links->unk2;
-    fourthNibble = (arg0 << 12) & 0xFFFF;
-    if (firstLinks != firstEnd) {
+    place0 = light & 0xFFFF;
+    targets = (PointLightTargets *)((light * sizeof(PointLightTargets)) + point_light_data);
+    place1 = (light << 4) & 0xFFFF;
+    place2 = (light << 8) & 0xFFFF;
+    tie_at = (s16 *)((s32)targets->targets + (targets->first_tie * 2));
+    tie_end = (s32)(tie_at + targets->tie_count);
+    place3 = (light << 12) & 0xFFFF;
+    if (tie_at != (s16 *)tie_end) {
         do {
-            firstRecord = ties + (*firstLinks << 5);
-            firstPacked = firstRecord->unk1E;
-            firstLowNibble = firstPacked & 0xF;
-            if (firstLowNibble == firstNibble) {
-                firstPacked = (firstPacked >> 4) | 0xF000;
-            } else if ((firstPacked & 0xF0) == secondNibble) {
-                firstPacked = firstLowNibble | ((firstPacked >> 4) & 0xFF0) | 0xF000;
-            } else if ((firstPacked & 0xF00) == thirdNibble) {
-                firstPacked = (firstPacked & 0xFF) | ((firstPacked >> 4) & 0xF00) | 0xF000;
-            } else if ((firstPacked & 0xF000) == fourthNibble) {
-                firstPacked |= 0xF000;
+            tie = (TieInstance *)((u8 *)ties + (*tie_at << 5));
+            tie_lights = tie->point_lights;
+            tie_first = tie_lights & 0xF;
+            if (tie_first == place0) {
+                tie_lights = (tie_lights >> 4) | 0xF000;
+            } else if ((tie_lights & 0xF0) == place1) {
+                tie_lights = tie_first | ((tie_lights >> 4) & 0xFF0) | 0xF000;
+            } else if ((tie_lights & 0xF00) == place2) {
+                tie_lights = (tie_lights & 0xFF) | ((tie_lights >> 4) & 0xF00) | 0xF000;
+            } else if ((tie_lights & 0xF000) == place3) {
+                tie_lights |= 0xF000;
             } else {
                 STUB_printf(tie_point_light_missing_message);
             }
-            firstLinks += 1;
-            if (firstPacked == 0xFFFF) {
-                firstRecord->unk1B = 1;
+            tie_at += 1;
+            if (tie_lights == NO_POINT_LIGHTS) {
+                tie->light_changed = 1;
             }
-            firstRecord->unk1E = firstPacked;
-        } while (firstLinks != firstEnd);
+            tie->point_lights = tie_lights;
+        } while (tie_at != (s16 *)tie_end);
     }
-    secondLinks = links->unkC + (links->unk8 * 2);
-    links->unk0 = 0;
-    secondEnd = secondLinks + links->unkA;
-    links->unk2 = 0;
-    if (secondLinks != secondEnd) {
+    tfrag_at = (s16 *)((s32)targets->targets + (targets->first_tfrag * 2));
+    targets->first_tie = 0;
+    tfrag_end = (s32)(tfrag_at + targets->tfrag_count);
+    targets->tie_count = 0;
+    if (tfrag_at != (s16 *)tfrag_end) {
         do {
-            secondRecord = tfrag_render_records + (*secondLinks << 6);
-            secondPacked = secondRecord->unk36;
-            secondLowNibble = secondPacked & 0xF;
-            if (secondLowNibble == firstNibble) {
-                secondPacked = (secondPacked >> 4) | 0xF000;
-            } else if ((secondPacked & 0xF0) == secondNibble) {
-                secondPacked = secondLowNibble | ((secondPacked >> 4) & 0xFF0) | 0xF000;
-            } else if ((secondPacked & 0xF00) == thirdNibble) {
-                secondPacked = (secondPacked & 0xFF) | ((secondPacked >> 4) & 0xF00) | 0xF000;
-            } else if ((secondPacked & 0xF000) == fourthNibble) {
-                secondPacked |= 0xF000;
+            tfrag = (TfragRecord *)((u8 *)tfrag_render_records + (*tfrag_at << 6));
+            tfrag_lights = tfrag->point_lights;
+            tfrag_first = tfrag_lights & 0xF;
+            if (tfrag_first == place0) {
+                tfrag_lights = (tfrag_lights >> 4) | 0xF000;
+            } else if ((tfrag_lights & 0xF0) == place1) {
+                tfrag_lights = tfrag_first | ((tfrag_lights >> 4) & 0xFF0) | 0xF000;
+            } else if ((tfrag_lights & 0xF00) == place2) {
+                tfrag_lights = (tfrag_lights & 0xFF) | ((tfrag_lights >> 4) & 0xF00) | 0xF000;
+            } else if ((tfrag_lights & 0xF000) == place3) {
+                tfrag_lights |= 0xF000;
             } else {
                 STUB_printf(tfrag_point_light_missing_message);
             }
-            secondLinks += 1;
-            if (secondPacked == 0xFFFF) {
-                secondRecord->unk35 = 1;
+            tfrag_at += 1;
+            if (tfrag_lights == NO_POINT_LIGHTS) {
+                tfrag->light_changed = 1;
             }
-            secondRecord->unk36 = secondPacked;
-        } while (secondLinks != secondEnd);
+            tfrag->point_lights = tfrag_lights;
+        } while (tfrag_at != (s16 *)tfrag_end);
     }
-    thirdLinks = links->unkC + (links->unk4 * 2);
-    links->unk8 = 0;
-    thirdEnd = thirdLinks + links->unk6;
-    links->unkA = 0;
-    if (thirdLinks != thirdEnd) {
+    shrub_at = (s16 *)((s32)targets->targets + (targets->first_shrub * 2));
+    targets->first_tfrag = 0;
+    shrub_end = (s32)(shrub_at + targets->shrub_count);
+    targets->tfrag_count = 0;
+    if (shrub_at != (s16 *)shrub_end) {
         do {
-            thirdRecord = shrubs + (*thirdLinks << 5);
-            thirdPacked = thirdRecord->unk1E;
-            thirdLowNibble = thirdPacked & 0xF;
-            if (thirdLowNibble == firstNibble) {
-                thirdPacked = (thirdPacked >> 4) | 0xF000;
-            } else if ((thirdPacked & 0xF0) == secondNibble) {
-                thirdPacked = thirdLowNibble | ((thirdPacked >> 4) & 0xFF0) | 0xF000;
-            } else if ((thirdPacked & 0xF00) == thirdNibble) {
-                thirdPacked = (thirdPacked & 0xFF) | ((thirdPacked >> 4) & 0xF00) | 0xF000;
-            } else if ((thirdPacked & 0xF000) == fourthNibble) {
-                thirdPacked |= 0xF000;
+            shrub = (ShrubInstance *)((u8 *)shrubs + (*shrub_at << 5));
+            shrub_lights = shrub->point_lights;
+            shrub_first = shrub_lights & 0xF;
+            if (shrub_first == place0) {
+                shrub_lights = (shrub_lights >> 4) | 0xF000;
+            } else if ((shrub_lights & 0xF0) == place1) {
+                shrub_lights = shrub_first | ((shrub_lights >> 4) & 0xFF0) | 0xF000;
+            } else if ((shrub_lights & 0xF00) == place2) {
+                shrub_lights = (shrub_lights & 0xFF) | ((shrub_lights >> 4) & 0xF00) | 0xF000;
+            } else if ((shrub_lights & 0xF000) == place3) {
+                shrub_lights |= 0xF000;
             } else {
                 STUB_printf(shrub_point_light_missing_message);
             }
-            thirdLinks += 1;
-            if (thirdPacked == 0xFFFF) {
-                thirdRecord->unk1B = 1;
+            shrub_at += 1;
+            if (shrub_lights == NO_POINT_LIGHTS) {
+                shrub->light_changed = 1;
             }
-            thirdRecord->unk1E = thirdPacked;
-        } while (thirdLinks != thirdEnd);
+            shrub->point_lights = shrub_lights;
+        } while (shrub_at != (s16 *)shrub_end);
     }
-    links->unk4 = 0;
-    links->unk6 = 0;
+    targets->first_shrub = 0;
+    targets->shrub_count = 0;
 }

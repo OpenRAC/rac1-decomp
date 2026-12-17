@@ -323,6 +323,7 @@
 #define _fstat_r                                               func_00114000
 #define _lseek_r                                               func_00114518
 #define srand                                                  func_001160C8
+#define rand                                                   func_001160D8
 #define reentrant_read                                         func_00116108
 #define double_is_not_nan                                      func_00116168
 #define sprintf                                                func_00116248

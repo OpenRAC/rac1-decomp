@@ -16,7 +16,6 @@ void fleet_camera_box_watcher_update(char *moby) {
     int mask;
     unsigned char *sk;
     int wrap;
-
     st = *(int *)(d + 0x6C);
     switch (st) {
         case 0:
@@ -42,7 +41,6 @@ void fleet_camera_box_watcher_update(char *moby) {
             break;
         }
     }
-
     if (gSkillPoints[0x1B] == 0) {
         for (j = 0; j < 30; j++) {
             char *mb;
@@ -66,7 +64,6 @@ void fleet_camera_box_watcher_update(char *moby) {
             }
         }
     }
-
     switch (*(unsigned char *)(moby + 0x20)) {
         case 0:
             *(unsigned char *)(moby + 0x30) = 255;
@@ -193,7 +190,7 @@ void fleet_camera_box_watcher_update(char *moby) {
         }
         case 3:
             set_follow_camera_blend_output_flags();
-            if (fast_dec_timer_i((int *)(d + 0x5C))) {
+            if (fast_dec_timer(d + 0x5C)) {
                 char *cam;
                 set_follow_camera_angle_blend_from_position(
                     (int)(fleet_camera_points + (*(int *)(d + 0x40) << 7) + 0x30), DEG(1.5), 0.0f);

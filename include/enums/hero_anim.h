@@ -65,6 +65,8 @@ enum HeroAnim {
     HERO_ANIM_BOARD_RIDE = 82,
     HERO_ANIM_IDLE_HURT = 84, /* one health left */
     HERO_ANIM_BOARD_AIR = 85,
+    HERO_ANIM_TRESPASSER_START = 87, /* at a lock */
+    HERO_ANIM_TRESPASSER_LOOP = 88,
     HERO_ANIM_MAGNET_RUN = 91,
     HERO_ANIM_MAGNET_ATTACK = 92, /* two in a row */
     HERO_ANIM_MAGNET_JUMP = 94,

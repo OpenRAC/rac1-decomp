@@ -6,38 +6,38 @@ typedef struct {
     s32 format;
     s32 x14;
     s32 x18;
-    s32 x1C;
+    s32 result;
     u8 pad_20[140];
-    s32 xAC;
-    s32 xB0;
-    s32 xB4;
+    s32 outdated_parts;
+    s32 game_data_size;
+    s32 level_data_size;
 } McCardV1;
 
 typedef struct {
     McCardV1 card[1];
     s32 cmd;
     s32 result;
-    s32 xC0;
-    s32 cur;
     s32 xC8;
+    s32 cur;
+    s32 xD0;
     s32 busy;
     s32 fd;
     s32 state;
     s32 sub;
-    s32 xDC;
-    s32 xE0;
-    s32 err;
-    s32 errCard;
+    s32 job;
+    s32 job_card;
+    s32 error;
+    s32 error_card;
     void *buf;
     s32 size;
-} McStateV1;
+} MemoryCardStateV1;
 
 extern s32 func_E1_001240C0(s32, s32, char *, s32);
 extern char D_E1_0015FE58[];
 extern char D_E1_0015FE60[];
 extern char D_E1_001506D0[];
 
-#define MC (*(McStateV1 *)&mc_data_0013D390)
+#define MC (*(MemoryCardStateV1 *)&memory_card_state_m)
 
 /* The PAL v1.00 version. The shared one, in src/game/system/memcard.c, says what it does. */
 void memcard_update_state(void) {
@@ -50,128 +50,128 @@ void memcard_update_state(void) {
     MC.busy = 1;
 
     switch (MC.state) {
-        case 0:
+        case CARD_GET_INFO:
             if (MC.cur < 0) {
                 MC.cur = 0;
             }
             if (sce_mc_get_info(MC.card[MC.cur].port, MC.card[MC.cur].slot, &MC.card[MC.cur].type,
                                 &MC.card[MC.cur].free, &MC.card[MC.cur].format) == 0) {
-                MC.state = 1;
+                MC.state = CARD_GOT_INFO;
             }
             break;
 
-        case 1:
+        case CARD_GOT_INFO:
             if (MC.result != 0) {
                 MC.card[MC.cur].x14 = -3;
-                MC.card[MC.cur].x1C = MC.result;
-                MC.card[MC.cur].xAC = -1;
+                MC.card[MC.cur].result = MC.result;
+                MC.card[MC.cur].outdated_parts = -1;
             }
             if (++MC.cur < 1) {
-                MC.state = 0;
+                MC.state = CARD_GET_INFO;
             } else {
-                MC.state = 2;
+                MC.state = CARD_IDLE;
             }
             MC.busy = 0;
             break;
 
-        case 2:
-            if (MC.xDC >= 0) {
-                if (MC.card[0].x1C == 0) {
-                    if (MC.xE0 >= 0) {
-                        MC.cur = MC.xE0;
-                        MC.state = MC.xDC;
-                        MC.err = 0;
+        case CARD_IDLE:
+            if (MC.job >= 0) {
+                if (MC.card[0].result == 0) {
+                    if (MC.job_card >= 0) {
+                        MC.cur = MC.job_card;
+                        MC.state = MC.job;
+                        MC.error = 0;
                     } else {
-                        MC.err = 0x271A;
+                        MC.error = 10010;
                     }
                 }
-                MC.xDC = -1;
-                MC.xE0 = -1;
+                MC.job = -1;
+                MC.job_card = -1;
             } else {
                 MC.cur++;
                 if (MC.cur >= 31) {
                     MC.cur = 0;
-                    MC.state = 0;
+                    MC.state = CARD_GET_INFO;
                 }
             }
             MC.busy = 0;
             break;
 
-        case 3:
+        case CARD_FORMAT:
             if (MC.card[MC.cur].format == 0) {
                 if (sce_mc_format(MC.card[MC.cur].port, MC.card[MC.cur].slot) == 0) {
-                    MC.state = 4;
+                    MC.state = CARD_FORMATTING;
                 }
                 break;
             }
             MC.busy = 0;
-            MC.state = 2;
+            MC.state = CARD_IDLE;
             break;
 
-        case 4:
+        case CARD_FORMATTING:
             if (MC.result != 0) {
-                MC.err = 1;
-                MC.errCard = MC.cur;
+                MC.error = 1;
+                MC.error_card = MC.cur;
             }
-            MC.state = 0;
+            MC.state = CARD_GET_INFO;
             MC.cur = 0;
             MC.busy = 0;
             break;
 
-        case 5:
+        case CARD_UNFORMAT:
             if (MC.card[MC.cur].format == 0) {
                 if (sce_mc_unformat(MC.card[MC.cur].port, MC.card[MC.cur].slot) == 0) {
-                    MC.state = 6;
+                    MC.state = CARD_UNFORMATTING;
                 }
                 break;
             }
             MC.busy = 0;
-            MC.state = 2;
+            MC.state = CARD_IDLE;
             break;
 
-        case 6:
+        case CARD_UNFORMATTING:
             if (MC.result != 0) {
-                MC.err = 2;
-                MC.errCard = MC.cur;
+                MC.error = 2;
+                MC.error_card = MC.cur;
             }
-            MC.state = 0;
+            MC.state = CARD_GET_INFO;
             MC.cur = 0;
             MC.busy = 0;
             break;
 
-        case 7:
-            if (func_E1_001240C0(MC.card[MC.cur].port, MC.card[MC.cur].slot, mc_data_0013D2D0, 0) == 0) {
+        case CARD_LOOK_FOR_SAVES:
+            if (func_E1_001240C0(MC.card[MC.cur].port, MC.card[MC.cur].slot, memcard_save_dir_name, 0) == 0) {
                 MC.sub = 0;
-                MC.state = 8;
+                MC.state = CARD_CHECK_SAVES;
             }
             break;
 
-        case 8:
+        case CARD_CHECK_SAVES:
             switch (MC.sub) {
                 case 0:
                     if (MC.result == 0) {
                         if (MC.card[MC.cur].x14 < 0) {
-                            MC.card[MC.cur].x14 = -1;
+                            MC.card[MC.cur].x14 = CARD_SLOT_NONE;
                         }
                         MC.sub = 1;
                         MC.busy = 0;
                     } else {
-                        MC.card[MC.cur].x14 = -2;
-                        if (MC.result == -2) {
-                            MC.err = 3;
-                            MC.errCard = MC.cur;
-                        } else if (MC.result != -4) {
-                            MC.err = 4;
-                            MC.errCard = MC.cur;
+                        MC.card[MC.cur].x14 = CARD_NO_SAVES;
+                        if (MC.result == MC_NO_FORMAT) {
+                            MC.error = 3;
+                            MC.error_card = MC.cur;
+                        } else if (MC.result != MC_NOT_FOUND) {
+                            MC.error = 4;
+                            MC.error_card = MC.cur;
                         }
-                        MC.state = 0;
+                        MC.state = CARD_GET_INFO;
                         MC.cur = 0;
                         MC.busy = 0;
                     }
                     break;
                 case 1:
-                    sprintf(workspace, mc_data_0013D370, 0);
-                    if (mc_call_001238B0(MC.card[MC.cur].port, MC.card[MC.cur].slot, workspace, 1) == 0) {
+                    sprintf(workspace, memcard_slot_path_format, 0);
+                    if (sce_mc_open(MC.card[MC.cur].port, MC.card[MC.cur].slot, workspace, 1) == 0) {
                         MC.sub++;
                     }
                     break;
@@ -180,67 +180,67 @@ void memcard_update_state(void) {
                         MC.fd = MC.result;
                         MC.sub = 3;
                     } else {
-                        MC.card[MC.cur].x14 = -2;
-                        MC.errCard = MC.cur;
-                        if (MC.result == -7) {
-                            MC.err = 0x2710;
-                        } else if (MC.result == -5) {
-                            MC.err = 0x2711;
-                        } else if (MC.result == -4) {
-                            MC.err = 0x2712;
-                        } else if (MC.result == -3) {
-                            MC.err = 0x2713;
-                        } else if (MC.result == -2) {
-                            MC.err = 3;
+                        MC.card[MC.cur].x14 = CARD_NO_SAVES;
+                        MC.error_card = MC.cur;
+                        if (MC.result == MC_DENIED) {
+                            MC.error = 10000;
+                        } else if (MC.result == MC_NO_CARD) {
+                            MC.error = 10001;
+                        } else if (MC.result == MC_NOT_FOUND) {
+                            MC.error = 10002;
+                        } else if (MC.result == MC_FULL) {
+                            MC.error = 10003;
+                        } else if (MC.result == MC_NO_FORMAT) {
+                            MC.error = 3;
                         } else {
-                            MC.err = 4;
+                            MC.error = 4;
                         }
-                        MC.state = 0;
+                        MC.state = CARD_GET_INFO;
                         MC.cur = 0;
                     }
                     MC.busy = 0;
                     break;
                 case 3:
                     MC.size = 8;
-                    if (sce_mc_read(MC.fd, &MC.card[MC.cur].xB0, 8) == 0) {
+                    if (sce_mc_read(MC.fd, &MC.card[MC.cur].game_data_size, 8) == 0) {
                         MC.sub = 4;
                     }
                     break;
                 case 4:
                     if (MC.result == MC.size) {
-                        MC.card[MC.cur].xAC = 0;
-                        if (MC.card[MC.cur].xB0 != mc_call_0020BAD8(mc_data_001A05C0)) {
-                            MC.card[MC.cur].xAC++;
+                        MC.card[MC.cur].outdated_parts = 0;
+                        if (MC.card[MC.cur].game_data_size != memcard_GetDataSize(mc_gamedata)) {
+                            MC.card[MC.cur].outdated_parts++;
                         }
-                        if (MC.card[MC.cur].xB4 != mc_call_0020BAD8(mc_data_001A08C0)) {
-                            MC.card[MC.cur].xAC++;
+                        if (MC.card[MC.cur].level_data_size != memcard_GetDataSize(mc_leveldata)) {
+                            MC.card[MC.cur].outdated_parts++;
                         }
                         MC.busy = 0;
                         MC.sub = 5;
                     } else {
-                        MC.card[MC.cur].x14 = -2;
-                        MC.errCard = MC.cur;
+                        MC.card[MC.cur].x14 = CARD_NO_SAVES;
+                        MC.error_card = MC.cur;
                         if (MC.result >= 0) {
-                            MC.err = 0x2716;
+                            MC.error = 10006;
                             if (sce_mc_close(MC.fd) == 0) {
-                                MC.state = 0;
+                                MC.state = CARD_GET_INFO;
                                 MC.cur = 0;
                                 MC.busy = 0;
                             }
                             break;
                         }
-                        if (MC.result == -5) {
-                            MC.err = 0x2711;
-                        } else if (MC.result == -4) {
-                            MC.err = 0x2714;
-                        } else if (MC.result == -3) {
-                            MC.err = 0x2715;
-                        } else if (MC.result == -2) {
-                            MC.err = 3;
+                        if (MC.result == MC_NO_CARD) {
+                            MC.error = 10001;
+                        } else if (MC.result == MC_NOT_FOUND) {
+                            MC.error = 10004;
+                        } else if (MC.result == MC_FULL) {
+                            MC.error = 10005;
+                        } else if (MC.result == MC_NO_FORMAT) {
+                            MC.error = 3;
                         } else {
-                            MC.err = 4;
+                            MC.error = 4;
                         }
-                        MC.state = 0;
+                        MC.state = CARD_GET_INFO;
                         MC.cur = 0;
                         MC.busy = 0;
                     }
@@ -248,64 +248,65 @@ void memcard_update_state(void) {
                 case 5:
                     if (sce_mc_close(MC.fd) == 0) {
                         MC.busy = 0;
-                        MC.state = 21;
+                        MC.state = CARD_READ_SLOTS;
                     }
                     break;
             }
             break;
 
-        case 9:
-            MC.state = 10;
+        case CARD_CREATE_SAVE:
+            MC.state = CARD_CREATING;
             MC.sub = 0;
             MC.card[MC.cur].x14 = 0;
             /* fall through */
-        case 10:
+        case CARD_CREATING:
             switch (MC.sub) {
                 case 0:
-                    if (MC.card[MC.cur].free >= 350) {
+                    if (MC.card[MC.cur].free >= CARD_SAVE_KB) {
                         MC.sub = 1;
                     } else {
-                        MC.err = 7;
-                        MC.errCard = MC.cur;
-                        MC.state = 0;
+                        MC.error = 7;
+                        MC.error_card = MC.cur;
+                        MC.state = CARD_GET_INFO;
                         MC.cur = 0;
                     }
                     MC.busy = 0;
                     break;
                 case 1:
-                    if (sce_mc_mkdir(MC.card[MC.cur].port, MC.card[MC.cur].slot, mc_data_0013D2D0) == 0) {
+                    if (sce_mc_mkdir(MC.card[MC.cur].port, MC.card[MC.cur].slot, memcard_save_dir_name) == 0) {
                         MC.sub = 2;
                     }
                     break;
                 case 2:
-                    if (MC.result == 0 || MC.result == -4) {
+                    if (MC.result == 0 || MC.result == MC_NOT_FOUND) {
                         MC.sub = 3;
                         break;
                     }
-                    MC.errCard = MC.cur;
-                    if (MC.result == -3) {
-                        MC.err = 7;
-                    } else if (MC.result == -2) {
-                        MC.err = 6;
+                    MC.error_card = MC.cur;
+                    if (MC.result == MC_FULL) {
+                        MC.error = 7;
+                    } else if (MC.result == MC_NO_FORMAT) {
+                        MC.error = 6;
                     } else {
-                        MC.err = 13;
+                        MC.error = 13;
                     }
-                    MC.state = 0;
+                    MC.state = CARD_GET_INFO;
                     MC.cur = 0;
                     MC.busy = 0;
                     break;
                 case 3: {
-                    McChunk *chunk;
+                    McTemplate *template;
                     s32 size;
 
-                    mc_call_001FDF10(mc_data_00137C80.x14 << 11, &chunk, &size);
-                    mc_call_00217628(chunk, mc_data_00137C80.x10, mc_data_00137C80.x14);
+                    calculate_ring_buffer_bounds_m(disc_table_m.memcard_data.size << SECTOR_LOG2, &template, &size);
+                    start_audio_stream_read_m(template, disc_table_m.memcard_data.sector,
+                                              disc_table_m.memcard_data.size);
                     MC.sub = 4;
                     MC.busy = 0;
                     break;
                 }
                 case 4:
-                    if (mc_data_001517D8[0] == 0) {
+                    if (cd_read_active[0] == 0) {
                         MC.sub = 5;
                     }
                     MC.busy = 0;
@@ -316,19 +317,19 @@ void memcard_update_state(void) {
                 case 18:
                     switch (MC.sub) {
                         case 5:
-                            mc_call_001166FC(workspace, mc_data_0013D300);
+                            libc_strcpy(workspace, memcard_icon_path_a);
                             break;
                         case 9:
-                            mc_call_001166FC(workspace, mc_data_0013D320);
+                            libc_strcpy(workspace, memcard_icon_path_b);
                             break;
                         case 18:
-                            mc_call_001166FC(workspace, mc_data_0013D340);
+                            libc_strcpy(workspace, memcard_icon_path_c);
                             break;
                         case 13:
-                            sprintf(workspace, mc_data_0013D370, MC.card[MC.cur].x14);
+                            sprintf(workspace, memcard_slot_path_format, MC.card[MC.cur].x14);
                             break;
                     }
-                    if (mc_call_001238B0(MC.card[MC.cur].port, MC.card[MC.cur].slot, workspace, 515) == 0) {
+                    if (sce_mc_open(MC.card[MC.cur].port, MC.card[MC.cur].slot, workspace, 515) == 0) {
                         MC.fd = -1;
                         MC.sub++;
                     }
@@ -337,35 +338,35 @@ void memcard_update_state(void) {
                 case 10:
                 case 14:
                 case 19: {
-                    McChunk *chunk;
+                    McTemplate *template;
                     s32 size;
 
                     if (MC.result >= 0) {
                         if (MC.fd < 0) {
                             MC.fd = MC.result;
                         }
-                        mc_call_001FDF10(mc_data_00137C94[0] << 11, &chunk, &size);
+                        calculate_ring_buffer_bounds_m(memcard_data_size[0] << SECTOR_LOG2, &template, &size);
                         switch (MC.sub) {
                             case 6:
                                 MC.size = 964;
-                                MC.buf = (u8 *)chunk + chunk->x0;
+                                MC.buf = (u8 *)template + template->icon_sys;
                                 break;
                             case 10:
-                                MC.size = chunk->xC;
-                                MC.buf = (u8 *)chunk + chunk->x8;
+                                MC.size = template->icon_size;
+                                MC.buf = (u8 *)template + template->icon;
                                 break;
                             case 19:
-                                if (mc_data_0015EF90 != 0) {
+                                if (pause_action_list_mode != 0) {
                                     MC.size = 0x3C00;
                                 } else {
                                     MC.size = 0x3C04;
                                 }
-                                MC.buf = &mc_data_0015EE84;
+                                MC.buf = &g_current_level_index_s;
                                 break;
                             case 14: {
-                                s32 n = mc_call_0020BAD8(mc_data_001A05C0);
-                                MC.size = n + mc_call_0020BAD8(mc_data_001A08C0) * 20 + 8;
-                                MC.buf = (u8 *)chunk + chunk->x10;
+                                s32 n = memcard_GetDataSize(mc_gamedata);
+                                MC.size = n + memcard_GetDataSize(mc_leveldata) * 20 + 8;
+                                MC.buf = (u8 *)template + template->empty_save;
                                 break;
                             }
                         }
@@ -373,9 +374,9 @@ void memcard_update_state(void) {
                             MC.sub++;
                         }
                     } else {
-                        MC.err = 10;
-                        MC.errCard = MC.cur;
-                        MC.state = 0;
+                        MC.error = 10;
+                        MC.error_card = MC.cur;
+                        MC.state = CARD_GET_INFO;
                         MC.cur = 0;
                         MC.busy = 0;
                     }
@@ -391,26 +392,26 @@ void memcard_update_state(void) {
                         }
                         break;
                     }
-                    MC.errCard = MC.cur;
+                    MC.error_card = MC.cur;
                     if (MC.result >= 0) {
-                        MC.err = 11;
+                        MC.error = 11;
                         if (sce_mc_close(MC.fd) == 0) {
-                            MC.state = 0;
+                            MC.state = CARD_GET_INFO;
                             MC.cur = 0;
                             MC.busy = 0;
                         }
                         break;
                     }
-                    if (MC.result == -4) {
-                        MC.err = 8;
-                    } else if (MC.result == -3) {
-                        MC.err = 7;
-                    } else if (MC.result == -2) {
-                        MC.err = 6;
+                    if (MC.result == MC_NOT_FOUND) {
+                        MC.error = 8;
+                    } else if (MC.result == MC_FULL) {
+                        MC.error = 7;
+                    } else if (MC.result == MC_NO_FORMAT) {
+                        MC.error = 6;
                     } else {
-                        MC.err = 13;
+                        MC.error = 13;
                     }
-                    MC.state = 0;
+                    MC.state = CARD_GET_INFO;
                     MC.cur = 0;
                     MC.busy = 0;
                     break;
@@ -420,9 +421,9 @@ void memcard_update_state(void) {
                     if (MC.result == 0) {
                         MC.sub++;
                     } else {
-                        MC.err = 12;
-                        MC.errCard = MC.cur;
-                        MC.state = 0;
+                        MC.error = 12;
+                        MC.error_card = MC.cur;
+                        MC.state = CARD_GET_INFO;
                         MC.cur = 0;
                     }
                     MC.busy = 0;
@@ -436,31 +437,31 @@ void memcard_update_state(void) {
                     MC.busy = 0;
                     break;
                 case 21:
-                    MC.card[0].x14 = -1;
-                    MC.state = 0;
+                    MC.card[0].x14 = CARD_SLOT_NONE;
+                    MC.state = CARD_GET_INFO;
                     MC.cur = 0;
-                    MC.card[0].xAC = 0;
+                    MC.card[0].outdated_parts = 0;
                     break;
             }
             break;
 
-        case 11:
-            MC.state = 12;
+        case CARD_DELETE_SAVE:
+            MC.state = CARD_DELETING;
             MC.sub = 0;
-            MC.card[MC.cur].x14 = -2;
+            MC.card[MC.cur].x14 = CARD_NO_SAVES;
             /* fall through */
-        case 12:
+        case CARD_DELETING:
             switch (MC.sub) {
                 case 0:
-                    if (sce_mc_get_dir(MC.card[MC.cur].port, MC.card[MC.cur].slot, mc_data_0013D2E8, 0, 1,
-                                       mc_data_001A0980) == 0) {
+                    if (sce_mc_get_dir(MC.card[MC.cur].port, MC.card[MC.cur].slot, memcard_dir_search_path, 0, 1,
+                                       mc_directory) == 0) {
                         MC.sub = 1;
                     }
                     break;
                 case 1:
                     if (MC.result == 1) {
-                        sprintf(workspace, D_E1_0015FE58, mc_data_0013D2D0, mc_data_001A09A0);
-                        mc_call_001E9730(D_E1_0015FE60, workspace);
+                        sprintf(workspace, D_E1_0015FE58, memcard_save_dir_name, memcard_save_file_name_buffer);
+                        STUB_printf(D_E1_0015FE60, workspace);
                         if (sce_mc_delete(MC.card[MC.cur].port, MC.card[MC.cur].slot, workspace) == 0) {
                             MC.sub = 2;
                         }
@@ -468,95 +469,95 @@ void memcard_update_state(void) {
                         if (MC.result == 0) {
                             MC.sub = 3;
                         } else {
-                            MC.errCard = MC.cur;
-                            if (MC.result == -5) {
-                                MC.err = 16;
-                            } else if (MC.result == -4) {
-                                MC.err = 15;
-                            } else if (MC.result == -2) {
-                                MC.err = 14;
+                            MC.error_card = MC.cur;
+                            if (MC.result == MC_NO_CARD) {
+                                MC.error = 16;
+                            } else if (MC.result == MC_NOT_FOUND) {
+                                MC.error = 15;
+                            } else if (MC.result == MC_NO_FORMAT) {
+                                MC.error = 14;
                             } else {
-                                MC.err = 18;
+                                MC.error = 18;
                             }
-                            MC.state = 0;
+                            MC.state = CARD_GET_INFO;
                             MC.cur = 0;
                         }
                         MC.busy = 0;
                     }
                     break;
                 case 2:
-                    if (sce_mc_get_dir(MC.card[MC.cur].port, MC.card[MC.cur].slot, mc_data_0013D2E8, 1, 1,
-                                       mc_data_001A0980) == 0) {
+                    if (sce_mc_get_dir(MC.card[MC.cur].port, MC.card[MC.cur].slot, memcard_dir_search_path, 1, 1,
+                                       mc_directory) == 0) {
                         MC.sub = 1;
                     }
                     break;
                 case 3:
-                    if (sce_mc_delete(MC.card[MC.cur].port, MC.card[MC.cur].slot, mc_data_0013D2D0) == 0) {
-                        mc_call_001E9730(mc_data_001E8518, mc_data_0013D2D0);
+                    if (sce_mc_delete(MC.card[MC.cur].port, MC.card[MC.cur].slot, memcard_save_dir_name) == 0) {
+                        STUB_printf(str_memcard_deleting_folder, memcard_save_dir_name);
                         MC.sub = 4;
                     }
                     break;
                 case 4:
                     if (MC.result != 0) {
-                        MC.errCard = MC.cur;
+                        MC.error_card = MC.cur;
                         if (MC.result == -6) {
-                            MC.err = 17;
-                        } else if (MC.result == -5) {
-                            MC.err = 16;
-                        } else if (MC.result == -4) {
-                            MC.err = 15;
-                        } else if (MC.result == -2) {
-                            MC.err = 14;
+                            MC.error = 17;
+                        } else if (MC.result == MC_NO_CARD) {
+                            MC.error = 16;
+                        } else if (MC.result == MC_NOT_FOUND) {
+                            MC.error = 15;
+                        } else if (MC.result == MC_NO_FORMAT) {
+                            MC.error = 14;
                         } else {
-                            MC.err = 18;
+                            MC.error = 18;
                         }
                     }
-                    MC.state = 0;
+                    MC.state = CARD_GET_INFO;
                     MC.cur = 0;
                     MC.busy = 0;
                     break;
             }
             break;
 
-        case 21:
-            MC.state = 22;
+        case CARD_READ_SLOTS:
+            MC.state = CARD_NEXT_SLOT;
             MC.card[MC.cur].x18 = -1;
-            MC.xC8 = 0;
+            MC.xD0 = 0;
             break;
 
-        case 22:
+        case CARD_NEXT_SLOT:
             MC.card[MC.cur].x18++;
-            if (MC.card[MC.cur].x18 < 5) {
+            if (MC.card[MC.cur].x18 < SAVE_SLOTS) {
                 MC.sub = 0;
-                MC.state = 23;
+                MC.state = CARD_READING_SLOT;
             } else {
-                MC.state = 0;
+                MC.state = CARD_GET_INFO;
                 MC.cur = 0;
                 MC.busy = 0;
             }
             break;
-        case 13:
+        case CARD_JOB_LOAD:
             if (MC.card[MC.cur].x14 < 0) {
-                MC.err = 19;
-                MC.state = 0;
+                MC.error = 19;
+                MC.state = CARD_GET_INFO;
                 MC.cur = 0;
                 MC.busy = 0;
                 break;
             }
-            MC.xC8 = 0;
+            MC.xD0 = 0;
             MC.sub = 0;
-            MC.state = 14;
+            MC.state = CARD_LOADING;
             /* fall through */
-        case 14:
-        case 23:
+        case CARD_LOADING:
+        case CARD_READING_SLOT:
             switch (MC.sub) {
                 case 0:
-                    if (MC.state == 23) {
-                        sprintf(workspace, mc_data_0013D370, MC.card[MC.cur].x18);
+                    if (MC.state == CARD_READING_SLOT) {
+                        sprintf(workspace, memcard_slot_path_format, MC.card[MC.cur].x18);
                     } else {
-                        sprintf(workspace, mc_data_0013D370, MC.card[MC.cur].x14);
+                        sprintf(workspace, memcard_slot_path_format, MC.card[MC.cur].x14);
                     }
-                    if (mc_call_001238B0(MC.card[MC.cur].port, MC.card[MC.cur].slot, workspace, 1) == 0) {
+                    if (sce_mc_open(MC.card[MC.cur].port, MC.card[MC.cur].slot, workspace, 1) == 0) {
                         MC.sub++;
                     }
                     break;
@@ -565,28 +566,28 @@ void memcard_update_state(void) {
                         MC.fd = MC.result;
                         MC.sub = 2;
                     } else {
-                        MC.errCard = MC.cur;
-                        if (MC.result == -7) {
-                            MC.err = 20;
-                        } else if (MC.result == -5) {
-                            MC.err = 21;
-                        } else if (MC.result == -4) {
-                            MC.err = 22;
-                        } else if (MC.result == -3) {
-                            MC.err = 23;
-                        } else if (MC.result == -2) {
-                            MC.err = 24;
+                        MC.error_card = MC.cur;
+                        if (MC.result == MC_DENIED) {
+                            MC.error = 20;
+                        } else if (MC.result == MC_NO_CARD) {
+                            MC.error = 21;
+                        } else if (MC.result == MC_NOT_FOUND) {
+                            MC.error = 22;
+                        } else if (MC.result == MC_FULL) {
+                            MC.error = 23;
+                        } else if (MC.result == MC_NO_FORMAT) {
+                            MC.error = 24;
                         } else {
-                            MC.err = 28;
+                            MC.error = 28;
                         }
-                        MC.state = 0;
+                        MC.state = CARD_GET_INFO;
                         MC.cur = 0;
                     }
                     MC.busy = 0;
                     break;
                 case 2:
                     MC.size = 8;
-                    if (sce_mc_read(MC.fd, &MC.card[MC.cur].xB0, 8) == 0) {
+                    if (sce_mc_read(MC.fd, &MC.card[MC.cur].game_data_size, 8) == 0) {
                         MC.sub = 3;
                     }
                     break;
@@ -596,81 +597,82 @@ void memcard_update_state(void) {
                         MC.sub = 4;
                         break;
                     }
-                    MC.errCard = MC.cur;
+                    MC.error_card = MC.cur;
                     if (MC.result >= 0) {
-                        MC.err = 27;
+                        MC.error = 27;
                         if (sce_mc_close(MC.fd) == 0) {
-                            MC.state = 0;
+                            MC.state = CARD_GET_INFO;
                             MC.cur = 0;
                             MC.busy = 0;
                         }
                         break;
                     }
-                    if (MC.result == -5) {
-                        MC.err = 21;
-                    } else if (MC.result == -4) {
-                        MC.err = 25;
-                    } else if (MC.result == -3) {
-                        MC.err = 26;
-                    } else if (MC.result == -2) {
-                        MC.err = 24;
+                    if (MC.result == MC_NO_CARD) {
+                        MC.error = 21;
+                    } else if (MC.result == MC_NOT_FOUND) {
+                        MC.error = 25;
+                    } else if (MC.result == MC_FULL) {
+                        MC.error = 26;
+                    } else if (MC.result == MC_NO_FORMAT) {
+                        MC.error = 24;
                     } else {
-                        MC.err = 28;
+                        MC.error = 28;
                     }
-                    MC.state = 0;
+                    MC.state = CARD_GET_INFO;
                     MC.cur = 0;
                     MC.busy = 0;
                     break;
                 case 4:
-                    MC.size = MC.card[MC.cur].xB0;
+                    MC.size = MC.card[MC.cur].game_data_size;
                     if (MC.size > 0x1800) {
-                        mc_call_001F9978();
+                        raise_kernel_trap();
                     }
-                    if (sce_mc_read(MC.fd, mc_data_0014EFD0, MC.size) == 0) {
+                    if (sce_mc_read(MC.fd, memcard_game_data_buffer, MC.size) == 0) {
                         MC.sub = 5;
                     }
                     break;
                 case 5:
                     if (MC.result == MC.size) {
-                        if (MC.state == 23) {
-                            mc_call_0020BCB0(mc_data_0014EFD0, MC.cur, MC.card[MC.cur].x18);
+                        if (MC.state == CARD_READING_SLOT) {
+                            memcard_RestoreInfo_m(memcard_game_data_buffer, MC.cur, MC.card[MC.cur].x18);
                             MC.sub = 8;
                         } else {
-                            MC.card[MC.cur].xAC = mc_call_0020BD70(mc_data_0014EFD0, 0, mc_data_001A05C0);
+                            MC.card[MC.cur].outdated_parts =
+                                memcard_RestoreData_m(memcard_game_data_buffer, 0, mc_gamedata);
                             MC.sub = 6;
                         }
                         MC.busy = 0;
                         break;
                     }
-                    MC.errCard = MC.cur;
+                    MC.error_card = MC.cur;
                     if (MC.result >= 0) {
-                        MC.err = 27;
+                        MC.error = 27;
                         if (sce_mc_close(MC.fd) == 0) {
-                            MC.state = 0;
+                            MC.state = CARD_GET_INFO;
                             MC.cur = 0;
                             MC.busy = 0;
                         }
                         break;
                     }
-                    if (MC.result == -5) {
-                        MC.err = 21;
-                    } else if (MC.result == -4) {
-                        MC.err = 25;
-                    } else if (MC.result == -3) {
-                        MC.err = 26;
-                    } else if (MC.result == -2) {
-                        MC.err = 24;
+                    if (MC.result == MC_NO_CARD) {
+                        MC.error = 21;
+                    } else if (MC.result == MC_NOT_FOUND) {
+                        MC.error = 25;
+                    } else if (MC.result == MC_FULL) {
+                        MC.error = 26;
+                    } else if (MC.result == MC_NO_FORMAT) {
+                        MC.error = 24;
                     } else {
-                        MC.err = 28;
+                        MC.error = 28;
                     }
-                    MC.state = 0;
+                    MC.state = CARD_GET_INFO;
                     MC.cur = 0;
                     MC.busy = 0;
                     break;
                 case 6:
-                    MC.size = MC.card[MC.cur].xB4;
+                    MC.size = MC.card[MC.cur].level_data_size;
                     if (MC.size > 0x1000) {
-                        mc_call_001F9978();
+                        raise_kernel_trap();
                     }
                     if (sce_mc_read(MC.fd, (u8 *)D_E1_001506D0, MC.size) == 0) {
                         MC.sub = 7;
@@ -678,8 +680,9 @@ void memcard_update_state(void) {
                     break;
                 case 7:
                     if (MC.result == MC.size) {
-                        MC.card[MC.cur].xAC += mc_call_0020BD70((u8 *)D_E1_001506D0, MC.xC8, mc_data_001A08C0);
-                        if (++MC.xC8 < 20) {
+                        MC.card[MC.cur].outdated_parts +=
+                            memcard_RestoreData_m((u8 *)D_E1_001506D0, MC.xD0, mc_leveldata);
+                        if (++MC.xD0 < 20) {
                             MC.sub = 6;
                         } else {
                             MC.sub = 8;
@@ -687,38 +690,38 @@ void memcard_update_state(void) {
                         MC.busy = 0;
                         break;
                     }
-                    MC.errCard = MC.cur;
+                    MC.error_card = MC.cur;
                     if (MC.result >= 0) {
-                        MC.err = 27;
+                        MC.error = 27;
                         if (sce_mc_close(MC.fd) == 0) {
-                            MC.state = 0;
+                            MC.state = CARD_GET_INFO;
                             MC.cur = 0;
                             MC.busy = 0;
                         }
                         break;
                     }
-                    if (MC.result == -5) {
-                        MC.err = 21;
-                    } else if (MC.result == -4) {
-                        MC.err = 25;
-                    } else if (MC.result == -3) {
-                        MC.err = 26;
-                    } else if (MC.result == -2) {
-                        MC.err = 24;
+                    if (MC.result == MC_NO_CARD) {
+                        MC.error = 21;
+                    } else if (MC.result == MC_NOT_FOUND) {
+                        MC.error = 25;
+                    } else if (MC.result == MC_FULL) {
+                        MC.error = 26;
+                    } else if (MC.result == MC_NO_FORMAT) {
+                        MC.error = 24;
                     } else {
-                        MC.err = 28;
+                        MC.error = 28;
                     }
-                    MC.state = 0;
+                    MC.state = CARD_GET_INFO;
                     MC.cur = 0;
                     MC.busy = 0;
                     break;
                 case 8:
                     if (sce_mc_close(MC.fd) == 0) {
-                        if (MC.state == 23) {
+                        if (MC.state == CARD_READING_SLOT) {
                             MC.busy = 0;
-                            MC.state = 22;
+                            MC.state = CARD_NEXT_SLOT;
                         } else {
-                            MC.state = 0;
+                            MC.state = CARD_GET_INFO;
                             MC.cur = 0;
                         }
                     }
@@ -726,29 +729,29 @@ void memcard_update_state(void) {
             }
             break;
 
-        case 15:
-            if (MC.card[MC.cur].xAC != 0) {
+        case CARD_SAVE_GAME:
+            if (MC.card[MC.cur].outdated_parts != 0) {
                 MC.busy = 0;
-                MC.state = 0;
+                MC.state = CARD_GET_INFO;
                 MC.cur = 0;
-                MC.err = 0x2717;
+                MC.error = 10007;
                 break;
             }
             if (MC.card[MC.cur].x14 < 0) {
                 MC.busy = 0;
-                MC.state = 0;
+                MC.state = CARD_GET_INFO;
                 MC.cur = 0;
-                MC.err = 29;
+                MC.error = 29;
                 break;
             }
             MC.sub = 0;
-            MC.state = 16;
+            MC.state = CARD_SAVING_GAME;
             /* fall through */
-        case 16:
+        case CARD_SAVING_GAME:
             switch (MC.sub) {
                 case 0:
-                    sprintf(workspace, mc_data_0013D370, MC.card[MC.cur].x14);
-                    if (mc_call_001238B0(MC.card[MC.cur].port, MC.card[MC.cur].slot, workspace, 2) == 0) {
+                    sprintf(workspace, memcard_slot_path_format, MC.card[MC.cur].x14);
+                    if (sce_mc_open(MC.card[MC.cur].port, MC.card[MC.cur].slot, workspace, 2) == 0) {
                         MC.sub = 1;
                     }
                     break;
@@ -757,21 +760,21 @@ void memcard_update_state(void) {
                         MC.fd = MC.result;
                         MC.sub = 2;
                     } else {
-                        MC.errCard = MC.cur;
-                        if (MC.result == -7) {
-                            MC.err = 30;
-                        } else if (MC.result == -5) {
-                            MC.err = 31;
-                        } else if (MC.result == -4) {
-                            MC.err = 32;
-                        } else if (MC.result == -3) {
-                            MC.err = 33;
-                        } else if (MC.result == -2) {
-                            MC.err = 34;
+                        MC.error_card = MC.cur;
+                        if (MC.result == MC_DENIED) {
+                            MC.error = 30;
+                        } else if (MC.result == MC_NO_CARD) {
+                            MC.error = 31;
+                        } else if (MC.result == MC_NOT_FOUND) {
+                            MC.error = 32;
+                        } else if (MC.result == MC_FULL) {
+                            MC.error = 33;
+                        } else if (MC.result == MC_NO_FORMAT) {
+                            MC.error = 34;
                         } else {
-                            MC.err = 38;
+                            MC.error = 38;
                         }
-                        MC.state = 0;
+                        MC.state = CARD_GET_INFO;
                         MC.cur = 0;
                     }
                     MC.busy = 0;
@@ -785,52 +788,52 @@ void memcard_update_state(void) {
                     if (MC.result >= 0) {
                         MC.sub = 4;
                     } else {
-                        MC.state = 0;
+                        MC.state = CARD_GET_INFO;
                         MC.cur = 0;
                         MC.busy = 0;
                     }
                     break;
                 case 4:
-                    if (sce_mc_write_buffer(MC.fd, mc_data_0014EFD0, mc_call_0020BAD8(mc_data_001A05C0)) == 0) {
+                    if (sce_mc_write_buffer(MC.fd, memcard_game_data_buffer, memcard_GetDataSize(mc_gamedata)) == 0) {
                         MC.sub = 5;
                     }
                     break;
                 case 5:
-                    if (MC.result == mc_call_0020BAD8(mc_data_001A05C0)) {
+                    if (MC.result == memcard_GetDataSize(mc_gamedata)) {
                         MC.sub = 6;
                         break;
                     }
-                    MC.errCard = MC.cur;
+                    MC.error_card = MC.cur;
                     if (MC.result >= 0) {
-                        MC.err = 37;
+                        MC.error = 37;
                         if (sce_mc_close(MC.fd) == 0) {
-                            MC.state = 0;
+                            MC.state = CARD_GET_INFO;
                             MC.cur = 0;
                             MC.busy = 0;
                         }
                         break;
                     }
-                    if (MC.result == -5) {
-                        MC.err = 31;
-                    } else if (MC.result == -4) {
-                        MC.err = 35;
-                    } else if (MC.result == -3) {
-                        MC.err = 36;
-                    } else if (MC.result == -2) {
-                        MC.err = 34;
+                    if (MC.result == MC_NO_CARD) {
+                        MC.error = 31;
+                    } else if (MC.result == MC_NOT_FOUND) {
+                        MC.error = 35;
+                    } else if (MC.result == MC_FULL) {
+                        MC.error = 36;
+                    } else if (MC.result == MC_NO_FORMAT) {
+                        MC.error = 34;
                     } else {
-                        MC.err = 38;
+                        MC.error = 38;
                     }
-                    MC.state = 0;
+                    MC.state = CARD_GET_INFO;
                     MC.cur = 0;
                     MC.busy = 0;
                     break;
                 case 6:
-                    if (MC.xC8 == 0) {
+                    if (MC.xD0 == 0) {
                         MC.sub = 8;
                         break;
                     }
-                    if (sce_mc_seek(MC.fd, MC.xC8 * mc_call_0020BAD8(mc_data_001A08C0), 1) == 0) {
+                    if (sce_mc_seek(MC.fd, MC.xD0 * memcard_GetDataSize(mc_leveldata), 1) == 0) {
                         MC.sub = 7;
                     }
                     break;
@@ -838,102 +841,102 @@ void memcard_update_state(void) {
                     if (MC.result >= 0) {
                         MC.sub = 8;
                     } else {
-                        MC.state = 0;
+                        MC.state = CARD_GET_INFO;
                         MC.cur = 0;
                         MC.busy = 0;
                     }
                     break;
                 case 8:
-                    if (sce_mc_write_buffer(MC.fd, (u8 *)D_E1_001506D0, mc_call_0020BAD8(mc_data_001A08C0)) == 0) {
+                    if (sce_mc_write_buffer(MC.fd, (u8 *)D_E1_001506D0, memcard_GetDataSize(mc_leveldata)) == 0) {
                         MC.sub = 9;
                     }
                     break;
                 case 9:
-                    if (MC.result == mc_call_0020BAD8(mc_data_001A08C0)) {
+                    if (MC.result == memcard_GetDataSize(mc_leveldata)) {
                         MC.sub = 10;
                         break;
                     }
-                    MC.errCard = MC.cur;
+                    MC.error_card = MC.cur;
                     if (MC.result >= 0) {
-                        MC.err = 37;
+                        MC.error = 37;
                         if (sce_mc_close(MC.fd) == 0) {
-                            MC.state = 0;
+                            MC.state = CARD_GET_INFO;
                             MC.cur = 0;
                             MC.busy = 0;
                         }
                         break;
                     }
-                    if (MC.result == -5) {
-                        MC.err = 31;
-                    } else if (MC.result == -4) {
-                        MC.err = 35;
-                    } else if (MC.result == -3) {
-                        MC.err = 36;
-                    } else if (MC.result == -2) {
-                        MC.err = 24;
+                    if (MC.result == MC_NO_CARD) {
+                        MC.error = 31;
+                    } else if (MC.result == MC_NOT_FOUND) {
+                        MC.error = 35;
+                    } else if (MC.result == MC_FULL) {
+                        MC.error = 36;
+                    } else if (MC.result == MC_NO_FORMAT) {
+                        MC.error = 24;
                     } else {
-                        MC.err = 28;
+                        MC.error = 28;
                     }
-                    MC.state = 0;
+                    MC.state = CARD_GET_INFO;
                     MC.cur = 0;
                     MC.busy = 0;
                     break;
                 case 10:
                     if (sce_mc_close(MC.fd) == 0) {
-                        MC.state = 0;
+                        MC.state = CARD_GET_INFO;
                         MC.cur = 0;
                     }
                     break;
             }
             break;
 
-        case 17: {
-            McChunk *chunk;
+        case CARD_READ_EMPTY_SAVE: {
+            McTemplate *template;
             s32 size;
 
-            mc_call_001FDF10(mc_data_00137C80.x14 << 11, &chunk, &size);
-            mc_call_00217628(chunk, mc_data_00137C80.x10, mc_data_00137C80.x14);
+            calculate_ring_buffer_bounds_m(disc_table_m.memcard_data.size << SECTOR_LOG2, &template, &size);
+            start_audio_stream_read_m(template, disc_table_m.memcard_data.sector, disc_table_m.memcard_data.size);
             MC.sub = 18;
             MC.busy = 0;
             break;
         }
 
-        case 18:
-            if (mc_data_001517D8[0] == 0) {
-                McChunk *chunk;
+        case CARD_EMPTY_SAVE_READ:
+            if (cd_read_active[0] == 0) {
+                McTemplate *template;
                 s32 size;
 
-                mc_call_001FDF10(mc_data_00137C94[0] << 11, &chunk, &size);
+                calculate_ring_buffer_bounds_m(memcard_data_size[0] << SECTOR_LOG2, &template, &size);
                 MC.sub = 19;
-                MC.buf = (u8 *)chunk + chunk->x10;
+                MC.buf = (u8 *)template + template->empty_save;
             }
             MC.busy = 0;
             break;
 
-        case 19:
-            if (MC.card[MC.cur].xAC != 0) {
+        case CARD_JOB_SAVE:
+            if (MC.card[MC.cur].outdated_parts != 0) {
                 MC.busy = 0;
-                MC.state = 0;
+                MC.state = CARD_GET_INFO;
                 MC.cur = 0;
-                MC.err = 0x2718;
+                MC.error = 10008;
                 break;
             }
             if (MC.card[MC.cur].x14 < 0) {
                 MC.busy = 0;
-                MC.state = 0;
+                MC.state = CARD_GET_INFO;
                 MC.cur = 0;
-                MC.err = 39;
+                MC.error = 39;
                 break;
             }
-            MC.xC8 = 0;
+            MC.xD0 = 0;
             MC.sub = 0;
-            MC.state = 20;
+            MC.state = CARD_SAVING;
             /* fall through */
-        case 20:
+        case CARD_SAVING:
             switch (MC.sub) {
                 case 0:
-                    sprintf(workspace, mc_data_0013D370, MC.card[MC.cur].x14);
-                    if (mc_call_001238B0(MC.card[MC.cur].port, MC.card[MC.cur].slot, workspace, 2) == 0) {
+                    sprintf(workspace, memcard_slot_path_format, MC.card[MC.cur].x14);
+                    if (sce_mc_open(MC.card[MC.cur].port, MC.card[MC.cur].slot, workspace, 2) == 0) {
                         MC.sub = 1;
                     }
                     break;
@@ -942,16 +945,16 @@ void memcard_update_state(void) {
                         s32 n;
 
                         MC.fd = MC.result;
-                        n = mc_call_0020BAD8(mc_data_001A05C0);
-                        MC.size = n + mc_call_0020BAD8(mc_data_001A08C0) * 20 + 8;
+                        n = memcard_GetDataSize(mc_gamedata);
+                        MC.size = n + memcard_GetDataSize(mc_leveldata) * 20 + 8;
                         if (sce_mc_write_buffer(MC.fd, MC.buf, MC.size) == 0) {
                             MC.sub = 2;
                         }
                         break;
                     }
-                    MC.err = 43;
-                    MC.errCard = MC.cur;
-                    MC.state = 0;
+                    MC.error = 43;
+                    MC.error_card = MC.cur;
+                    MC.state = CARD_GET_INFO;
                     MC.cur = 0;
                     MC.busy = 0;
                     break;
@@ -962,35 +965,35 @@ void memcard_update_state(void) {
                         }
                         break;
                     }
-                    MC.errCard = MC.cur;
+                    MC.error_card = MC.cur;
                     if (MC.result >= 0) {
-                        MC.err = 11;
+                        MC.error = 11;
                         if (sce_mc_close(MC.fd) == 0) {
-                            MC.state = 0;
+                            MC.state = CARD_GET_INFO;
                             MC.cur = 0;
                             MC.busy = 0;
                         }
                         break;
                     }
-                    if (MC.result == -4) {
-                        MC.err = 40;
-                    } else if (MC.result == -3) {
-                        MC.err = 41;
-                    } else if (MC.result == -2) {
-                        MC.err = 42;
+                    if (MC.result == MC_NOT_FOUND) {
+                        MC.error = 40;
+                    } else if (MC.result == MC_FULL) {
+                        MC.error = 41;
+                    } else if (MC.result == MC_NO_FORMAT) {
+                        MC.error = 42;
                     } else {
-                        MC.err = 45;
+                        MC.error = 45;
                     }
-                    MC.state = 0;
+                    MC.state = CARD_GET_INFO;
                     MC.cur = 0;
                     MC.busy = 0;
                     break;
                 case 3:
                     if (MC.result != 0) {
-                        MC.err = 44;
-                        MC.errCard = MC.cur;
+                        MC.error = 44;
+                        MC.error_card = MC.cur;
                     }
-                    MC.state = 0;
+                    MC.state = CARD_GET_INFO;
                     MC.cur = 0;
                     MC.busy = 0;
                     break;

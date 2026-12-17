@@ -10,46 +10,46 @@
 
 extern char *hoven_mobys MACRO_ADDR;
 
-// Transforms an array of n 0x30-byte entries into the space of a moby, skipping empty slots.
+/* Transforms an array of n 0x30-byte entries into the space of a moby, skipping empty slots. */
 
 void capture_linked_moby_relative_transforms(char *moby, char *arr, int n) {
     float m0[12];
     float m1[16];
     float m2[16];
     int i;
-    euler_rotation_basis(m0, moby + 0x40);
+    euler_rotation_basis(m0, moby + 64);
     matrix_from_basis_rows(m1, m0);
     for (i = 0; i < n; i++) {
         char *p = arr + i * 48;
-        int idx = *(int *)(p + 0x20);
+        int idx = *(int *)(p + 32);
         if (idx != -1) {
             char *o = hoven_mobys + (idx << 8);
-            FastVecSub(p, o + 0x10, moby + 0x10);
+            FastVecSub(p, o + 16, moby + 16);
             transform_vector(p, p, m1);
-            euler_to_matrix(m2, o + 0x40);
+            euler_to_matrix(m2, o + 64);
             multiply_matrix(m2, m1, m2);
-            matrix_to_euler(m2, p + 0x10);
+            matrix_to_euler(m2, p + 16);
         }
     }
 }
 
-// updates attached objects' transforms relative to a parent
+/* updates attached objects' transforms relative to a parent */
 void apply_linked_moby_relative_transforms(char *parent, char *list, int n) {
     float m0[16];
     float m1[16];
     float m2[4];
     char *p;
     int i;
-    euler_to_matrix(m0, (float *)(parent + 0x40));
+    euler_to_matrix(m0, (float *)(parent + 64));
     for (i = 0; i < n; i++) {
-        int idx = *(int *)(list + i * 0x30 + 0x20);
+        int idx = *(int *)(list + i * 48 + 32);
         if (idx != -1) {
             p = hoven_mobys + idx * 256;
-            euler_to_matrix(m1, (float *)(list + i * 0x30 + 0x10));
+            euler_to_matrix(m1, (float *)(list + i * 48 + 16));
             multiply_matrix(m1, m0, m1);
-            matrix_to_euler(m1, p + 0x40);
+            matrix_to_euler(m1, p + 64);
             transform_vector(m2, list + i * 48, m0);
-            FastVecAdd(p + 0x10, parent + 0x10, m2);
+            FastVecAdd(p + 16, parent + 16, m2);
             moby_build_matrix(p);
         }
     }

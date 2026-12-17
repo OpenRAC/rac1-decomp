@@ -38,7 +38,7 @@ void update_player_ship_flight(void *a0, void *a1) {
     back.q = up.q;
     up.q = 0;
     up.f[2] = 1.0f;
-    moby->flags &= 0xFEFF;
+    moby->flags &= ~MOBY_OWN_MATRIX;
     if (((PadState *)g_controller_state)->raw_pressed & 0x8000) {
         *(unsigned char *)((char *)o + 0x60) += 1;
         if (*(unsigned char *)((char *)o + 0x60) >= 2)
@@ -48,12 +48,12 @@ void update_player_ship_flight(void *a0, void *a1) {
         if (((PadState *)g_controller_state)->raw_held & boost) {
             int per;
             Stats *s = (Stats *)usage_stats;
-            if (s->uses <= 0xFFFE)
+            if (s->uses <= 65534)
                 s->uses++;
             per = 600;
-            if (scale_ticks(gameplay_event_frame_count_r) / per > s->best)
-                s->best = scale_ticks(gameplay_event_frame_count_r) / 600;
-            s->levels = s->levels | (1 << g_current_level_index_r) | 0x80000000;
+            if (scale_ticks(gameplay_event_frame_count) / per > s->best)
+                s->best = scale_ticks(gameplay_event_frame_count) / 600;
+            s->levels = s->levels | (1 << g_current_level_index) | 0x80000000;
             {
                 float step = D_E1_L11_00161F7C * D_L11_00162120_313D00;
                 float top = D_E1_L11_00161F78 * D_L11_00162120_313D00;
@@ -93,7 +93,7 @@ void update_player_ship_flight(void *a0, void *a1) {
             h20 = D_L11_00162138_313D00;
             h21 = D_L11_00162148_313D00;
         }
-        stick_313D00(moby, &pv[0], &pv[1]);
+        adjust_ship_steering_for_flight_bounds(moby, &pv[0], &pv[1]);
         Spring(&o->f6C, &o->f90, pv[0], D_L11_0016212C_313D00, D_L11_00162130_313D00, h20);
         Spring(&o->f70, &o->f94, pv[1], D_L11_0016213C_313D00, D_L11_00162140_313D00, h21);
         spring_angle(&o->f30, o->f6C * D_L11_0016210C_313D00, &o->f98, 0, D_L11_0016214C_313D00, D_L11_00162150_313D00,
@@ -109,7 +109,7 @@ void update_player_ship_flight(void *a0, void *a1) {
         }
         o->f38 = FastSubRots(o->f38, o->f6C * D_E1_L11_00161F98);
     }
-    spherical_313D00(ofs.f, o->f64, o->f38, -o->f34);
+    BuildSphericalOffset(ofs.f, o->f64, o->f38, -o->f34);
     vec_scale_to_length(&o->f10, ofs.f, 1.0f);
     qcopy(start.f, ((float *)&moby->pos));
     FastVecAdd(((float *)&moby->pos), ((float *)&moby->pos), ofs.f);
@@ -178,7 +178,7 @@ void update_player_ship_flight(void *a0, void *a1) {
                          1, -1, 0);
             moby->visible = 0;
             moby->state = 7;
-            moby->flags |= 1;
+            moby->flags |= MOBY_HIDDEN;
             o->tF8 = scale_ticks(90);
         } else {
             short t = jet_fighter_collision_query_result.moby->oclass;
@@ -209,11 +209,11 @@ void update_player_ship_flight(void *a0, void *a1) {
             }
         }
     }
-    if (*(unsigned short *)(help_stats_base_r + 0x5F5) == 0) {
+    if (*(unsigned short *)(help_stats_base + 1525) == 0) {
         help_request(HELP_JET_CONTROLS, 85);
     }
-    AddDrawCallback(draw_313D00, moby);
-    exhaust_313D00(moby, o);
+    AddDrawCallback(draw_ship_hud, moby);
+    try_fire_ship_projectile(moby, o);
     r = FastAddRots(o->f28, -o->f6C / 7.0f);
-    wings_313D00(moby, o, r, -FastAddRots(o->f24, -(o->f70 / 7.0f) - 0.1f));
+    update_ship_shot_firing_and_reticle(moby, o, r, -FastAddRots(o->f24, -(o->f70 / 7.0f) - 0.1f));
 }

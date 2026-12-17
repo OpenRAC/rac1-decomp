@@ -23,7 +23,7 @@ extern int layered_effect_texture_29_fixed_alpha_scale MACRO_ADDR;
 extern int layered_effect_texture_2a_pair_one_fixed_alpha MACRO_ADDR;
 extern int l11_layered_effect_texture_29_distance_fade_alpha MACRO_ADDR;
 
-// Draws the pokitaru HUD elements with their colours.
+/* Draws the pokitaru HUD elements with their colours. */
 void draw_level11_layered_effect_batches(void) {
     VU1_addGSregister(GS_REG_ALPHA, GS_BLEND_MIX | GS_BLEND_FIXED(128));
     VU1_addGSregister(GS_REG_CLAMP, GS_CLAMP_REPEAT);
@@ -96,7 +96,7 @@ void layered_scroll_effect_update(unsigned char *moby) {
     float effect_distance;
     char *reference_position_base;
 
-    switch (moby[0x20]) {
+    switch (moby[32]) {
         case EFFECT_INITIALIZE:
             if (layered_effect_color_tables_initialized == 0) {
                 scale_rgba_tables(&pokitaru_layered_mesh_colors, 4, &pokitaru_layered_mesh_vertex_counts, 0.7f, 1.0f,
@@ -107,7 +107,7 @@ void layered_scroll_effect_update(unsigned char *moby) {
                                   layered_effect_quarter_gray_table_entry_counts, 0.25f, 0.25f, 0.25f, 0.7f, 1);
                 layered_effect_color_tables_initialized = 1;
             }
-            moby[0x20] = EFFECT_UPDATE_AND_QUEUE_DRAW;
+            moby[32] = EFFECT_UPDATE_AND_QUEUE_DRAW;
             for (i = 0; i < 3; i++) {
                 pokitaru_layered_uv_scroll[i].a = 0;
                 pokitaru_layered_uv_scroll[i].b = 0;
@@ -125,7 +125,7 @@ void layered_scroll_effect_update(unsigned char *moby) {
             break;
         case EFFECT_UPDATE_AND_QUEUE_DRAW:
             reference_position_base = l11_camera;
-            if (*(float *)(reference_position_base + 0x148) < 170.0f)
+            if (*(float *)(reference_position_base + 328) < 170.0f)
                 break;
             effect_bounds[0] = layered_effect_position_x;
             effect_bounds[1] = layered_effect_pos_y;
@@ -133,13 +133,13 @@ void layered_scroll_effect_update(unsigned char *moby) {
             effect_bounds[3] = layered_effect_bounds_radius;
             if (FastBSphereCheck((char *)effect_bounds, 1000.0f) < 0)
                 break;
-            if (!(*(float *)(reference_position_base + 0x148) > 180.0f))
+            if (!(*(float *)(reference_position_base + 328) > 180.0f))
                 break;
             effect_to_reference_delta[0] = layered_effect_position_x;
             effect_to_reference_delta[1] = layered_effect_pos_y;
             effect_to_reference_delta[2] = layered_effect_position_z;
             effect_to_reference_delta[3] = 1.0f;
-            FastVecSub(effect_to_reference_delta, reference_position_base + 0x140, effect_to_reference_delta);
+            FastVecSub(effect_to_reference_delta, reference_position_base + 320, effect_to_reference_delta);
             effect_distance = FastVecLength(effect_to_reference_delta);
             if (effect_distance <= 35.0f) {
                 advance_scroll_offsets(0);
@@ -209,9 +209,9 @@ extern int distance_faded_effect_texture_2a_pair_zero_fixed_alpha_gp
     SDATA(distance_faded_effect_texture_2a_pair_zero_fixed_alpha_gp);
 extern int distance_faded_effect_texture_2b_fixed_alpha_gp SDATA(distance_faded_effect_texture_2b_fixed_alpha_gp);
 
-// Draws the level 11 HUD gauges: sets up the gfx packets and per-gauge draws.
-void draw_level11_distance_faded_effect_batches(char *m) {
-    int *d = ((int *)((Moby *)m)->pvars);
+/* Draws the level 11 HUD gauges: sets up the gfx packets and per-gauge draws. */
+void draw_level11_distance_faded_effect_batches(Moby *m) {
+    int *d = ((int *)m->pvars);
     int flag = 0;
     char *cam;
     VU1_addGSregister(GS_REG_ALPHA, GS_BLEND_MIX | GS_BLEND_FIXED(128));
@@ -220,8 +220,8 @@ void draw_level11_distance_faded_effect_batches(char *m) {
     VU1_addGSregister(GS_REG_TEST, GS_TEST_NO_ALPHA(63) | GS_FAIL_COLOUR_AND_ALPHA | GS_DEPTH_CLOSER);
     font_queue_vu_state();
     cam = l11_camera;
-    if (*(float *)(cam + 0x148) > 255.0f || is_point_in_cuboid(cam + 0x140, d[0]) ||
-        is_point_in_cuboid(cam + 0x140, d[1]) || is_point_in_cuboid(cam + 0x140, d[2])) {
+    if (*(float *)(cam + 328) > 255.0f || is_point_in_cuboid(cam + 320, d[0]) || is_point_in_cuboid(cam + 320, d[1]) ||
+        is_point_in_cuboid(cam + 320, d[2])) {
         flag = 1;
     }
     if (flag) {
@@ -287,7 +287,7 @@ void distance_faded_effect_update(unsigned char *moby) {
     float effect_distance;
     struct Level11Reference *reference_position_base;
 
-    switch (moby[0x20]) {
+    switch (moby[32]) {
         case EFFECT_INITIALIZE:
             if (distance_faded_effect_color_tables_initialized == 0) {
                 scale_rgba_tables(distance_faded_effect_batch_color_tables, 17,
@@ -298,7 +298,7 @@ void distance_faded_effect_update(unsigned char *moby) {
                                   0.25f, 0.25f, 0.7f, 1);
                 distance_faded_effect_color_tables_initialized = 1;
             }
-            moby[0x20] = EFFECT_UPDATE_AND_QUEUE_DRAW;
+            moby[32] = EFFECT_UPDATE_AND_QUEUE_DRAW;
             for (i = 0; i < 3; i++) {
                 pokitaru_faded_uv_scroll_p[i].a = 0;
                 pokitaru_faded_uv_scroll_p[i].b = 0;

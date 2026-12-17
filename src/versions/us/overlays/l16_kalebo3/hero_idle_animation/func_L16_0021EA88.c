@@ -5,13 +5,11 @@ int l16_HeroEnterMoveState(int state, int play_anim) {
     Moby *moby;
     int item_select_was_blocked;
     Vec4A dir;
-    Vec4A rail_pos;
-    /* Dead: only a forced cutscene gets them out of it. */
+    Vec4A rail_pos; /* Dead: only a forced cutscene gets them out of it. */
     if (g_hero.state.control_mode == HERO_MODE_DYING && (state != HERO_STATE_CUTSCENE || play_anim != 2))
         return 0;
     if ((kalebo3_game_mode == 2 || kalebo3_game_mode == 6) && play_anim != 2)
-        return 0;
-    /* No health left, but still in the air or thrown back: only falling or a way to die may follow. */
+        return 0; /* No health left, but still in the air or thrown back: only falling or a way to die may follow. */
     if (g_hero.health.hp == 0 &&
         (g_hero.state.control_mode == HERO_MODE_FALL || g_hero.state.control_mode == HERO_MODE_HURT) &&
         state != HERO_STATE_FALL && state != HERO_STATE_DYING && state != HERO_STATE_CLANK_DYING &&
@@ -40,8 +38,7 @@ int l16_HeroEnterMoveState(int state, int play_anim) {
         g_hero.hide_item = 0;
         g_hero.glow_pulse_level = 0;
         clear_moby_transform_history(&g_hero.trail);
-    }
-    /* Any other state takes the Hologuise off. */
+    } /* Any other state takes the Hologuise off. */
     if (g_hero.vehicle_mode == HERO_AS_HOLOGUISE) {
         int s = g_hero.state.current;
         if (!(s >= HERO_STATE_HOLOGUISE_IDLE && s <= HERO_STATE_HOLOGUISE_GESTURE) &&
@@ -271,8 +268,7 @@ int l16_HeroEnterMoveState(int state, int play_anim) {
             g_hero.state.control_mode = HERO_MODE_DYING;
             g_hero.item_select_blocked = 1;
             g_hero.camera_id = HERO_CAMERA_FOLLOW;
-            g_hero.health.hp = 0;
-            /* BUG: only the count is under the ifs; the time and the level are always saved. */
+            g_hero.health.hp = 0; /* BUG: only the count is under the ifs; the time and the level are always saved. */
             if (g_hero.jump_button_frames > scale_ticks(50))
                 COUNT_USE(usage_stats[USAGE_DROWN])
             if (g_hero.swim_cross_tap_count >= 3)
@@ -331,9 +327,8 @@ int l16_HeroEnterMoveState(int state, int play_anim) {
                     g_hero.motion.pos.f[2] = 76.0f;
                     g_hero.motion.rot.f[2] = -2.1f;
                 }
-                board = g_hero.hoverboard_moby;
-                /* Clears the race fields, so the board is kept aside. */
-                FastMemSet(&g_hero.smoothed_spin_stick, 0, 0x210);
+                board = g_hero.hoverboard_moby; /* Clears the race fields, so the board is kept aside. */
+                FastMemSet(&g_hero.smoothed_spin_stick, 0, 528);
                 g_hero.hoverboard_moby = board;
                 g_hero.race_prize_giver = kalebo3_moby_array + (((HoverboardVars *)board->pvars)->prize_giver << 8);
                 g_hero.board_gravity = g_frame_time_sq * 22.0f;
@@ -1025,7 +1020,6 @@ int l16_HeroEnterMoveState(int state, int play_anim) {
                 g_hero.fall_delay_frames = scale_ticks(90);
                 g_hero.glide_min_frames = scale_ticks(70);
             } else if (g_hero.state.current == HERO_STATE_PACK_LONG_JUMP) {
-
                 g_hero.jump_height = 1.5f;
                 g_hero.takeoff_frame = scale_ticks(5);
                 g_hero.jump_capsule_bottom = 0.8f;
@@ -1081,7 +1075,6 @@ int l16_HeroEnterMoveState(int state, int play_anim) {
                 g_hero.item_select_blocked = 1;
                 g_hero.jump_allows_items = 1;
             } else if (g_hero.state.current == HERO_STATE_THRUSTER_JUMP) {
-
                 g_hero.jump_height = 0.1f;
                 g_hero.takeoff_frame = scale_ticks(9);
                 g_hero.jump_capsule_bottom = 0.6f;
@@ -1271,8 +1264,7 @@ int l16_HeroEnterMoveState(int state, int play_anim) {
                     break;
                 case HERO_STATE_CROUCH_SWING:
                     COUNT_USE(usage_stats[USAGE_CROUCH_SWING])
-                    COUNT_USE(item_usage[37])
-                    g_hero.attack_record = 3;
+                    COUNT_USE(item_usage[37]) g_hero.attack_record = 3;
                     g_hero.saved_item[0] = 0;
                     update_hero_target_heading(14.0f, DEG(30), -1.0f);
                     g_hero.crouch_swing_flip = g_hero.crouch_swing_flip == 0;
@@ -1579,8 +1571,7 @@ int l16_HeroEnterMoveState(int state, int play_anim) {
             if (play_anim)
                 set_hero_animation(get_hero_idle_animation_index(0), 0, -1.0f);
             break;
-    }
-    /* The items that the old state put away come back. */
+    } /* The items that the old state put away come back. */
     if (item_select_was_blocked != 0) {
         if (g_hero.item_select_blocked == 0) {
             g_hero.restore_item[0] = 1;

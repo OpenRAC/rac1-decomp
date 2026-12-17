@@ -44,6 +44,19 @@
 #include "game/gameplay/camera.h"
 #include "enums/cheat.h"
 #include "structs/gs_packet.h"
+#include "enums/game_mode.h"
+#include "enums/item_id.h"
+#include "structs/cuboid.h"
+#include "structs/cutscene.h"
+#include "structs/display.h"
+#include "structs/hero.h"
+#include "structs/level_memory.h"
+#include "structs/music.h"
+#include "structs/pad.h"
+#include "structs/path.h"
+#include "structs/space_flight.h"
+#include "structs/view.h"
+#include "structs/world_quad.h"
 
 /*
  * space.cpp in the original source; text 0x22F128-0x233FF8.
@@ -65,118 +78,98 @@ extern unsigned char resident_class_slot_by_id[] NOT_SDA;
 
 extern char camera_position[];
 
-extern char render_sequence_c[] __asm__("D_0018CC20");
+extern CutsceneState sequence_b __asm__("D_0018CC20");
 extern float view_tan_half_fov;
 extern unsigned char gCheats[] MACRO_ADDR;
 
-/* Movie-camera keyframe step (as Transition_UpdateMovieCamera): the keyframe's +0x1C
-   sets view_tan_half_fov, its position and X/Y/Z angles set the camera position
-   and matrix rows, and with CHEAT_MIRRORED_LEVELS on the row at +0x220 is
-   rebuilt from the other two by FastVecCross. Returns the flag byte.
-   The flag is read through a 4-byte MACRO_ADDR alias: over -G2, so the
-   macro expands to lui/lbu through the destination register. */
+/* Puts the camera where it is in this frame of the flight. Returns 1 when the next frame is another shot.
+   KEPT: sequence_b is declared so that its address is loaded in two steps, as the game does it here. */
 unsigned char build_object_rotation_matrix(void) {
-    char *t = render_sequence_c;
-    char *key = *(char **)(t + 0x54) + *(int *)(t + 0x38) * 32;
-    unsigned char flag = key[0xC];
-    float *ang = (float *)(key + 0x10);
-    char *pos;
-    char *cam;
+    CutsceneState *sequence = &sequence_b;
+    char *key = (char *)sequence->camera_path + sequence->camera_frame * sizeof(CutsceneCameraKey);
+    unsigned char cut = ((CutsceneCameraKey *)key)->cut;
+    float *rot = ((CutsceneCameraKey *)key)->rot;
+    float *pos;
+    CameraSystem *camera;
     float m[16];
 
-    view_tan_half_fov = ang[3];
+    view_tan_half_fov = rot[3];
     UpdateViewContext();
-    pos = camera_position;
+    pos = (float *)camera_position;
     qcopy(pos, key);
     sceVu0UnitMatrix(m);
-    sceVu0RotMatrixX(m, m, *(float *)(key + 0x10));
-    sceVu0RotMatrixY(m, m, ang[1]);
-    sceVu0RotMatrixZ(m, m, ang[2]);
-    cam = pos - 0x140;
-    *(float *)(cam + 0x350) = -m[8];
-    *(float *)(cam + 0x360) = -m[0];
-    *(float *)(cam + 0x370) = m[4];
-    *(float *)(cam + 0x354) = -m[9];
-    *(float *)(cam + 0x364) = -m[1];
-    *(float *)(cam + 0x374) = m[5];
-    *(float *)(cam + 0x358) = -m[10];
-    *(float *)(cam + 0x368) = -m[2];
-    *(float *)(cam + 0x378) = m[6];
+    sceVu0RotMatrixX(m, m, ((CutsceneCameraKey *)key)->rot[0]);
+    sceVu0RotMatrixY(m, m, rot[1]);
+    sceVu0RotMatrixZ(m, m, rot[2]);
+    camera = (CameraSystem *)((char *)pos - 320);
+    camera->matrix[0].f[0] = -m[8];
+    camera->matrix[1].f[0] = -m[0];
+    camera->matrix[2].f[0] = m[4];
+    camera->matrix[0].f[1] = -m[9];
+    camera->matrix[1].f[1] = -m[1];
+    camera->matrix[2].f[1] = m[5];
+    camera->matrix[0].f[2] = -m[10];
+    camera->matrix[1].f[2] = -m[2];
+    camera->matrix[2].f[2] = m[6];
     if (gCheats[CHEAT_MIRRORED_LEVELS] != 0) {
-        FastVecCross(pos + 0x220, pos + 0x230, pos + 0x210);
+        FastVecCross((char *)pos + 544, (char *)pos + 560, (char *)pos + 528);
     }
-    return flag;
+    return cut;
 }
-
-typedef struct {
-    float v[4][4];     /* 0x00 */
-    int rgba[4];       /* 0x40 */
-    char uv[32];     /* 0x50 */
-    long gs[4];        /* 0x70 */
-} Quad_FBE0;
 
 extern char unit_quad_texture_coordinates[];
 
 extern int g_game_mode MACRO_ADDR;
 
-typedef struct {
-    char pad[32];
-    int mode;
-    short level;
-    short set;
-} FlareCfg;
-extern FlareCfg level_render_state;
+extern SpaceFlight level_render_state;
 extern float light_flare_corner_offsets[][4][4];
 
-/* Draws a light flare quad at arg0's position (+0x00; the matrix is at
-   +0xC0) when bsphere_check_alpha finds it on screen, with the alpha it
-   returns. In g_game_mode mode 6 with flare set 3, the flare fades as
-   level_render_state's level passes scale_game_frame_count(150), and its depth comes from
-   probe_ground_height. The corners are light_flare_corner_offsets[set]. */
-void draw_light_flare(char *arg0) {
-    float a[4];
-    Quad_FBE0 q;
-    float b[4];
+/* Draws the light that one of the engines makes on a moby, when it is on the screen. In the landing it goes dark, and
+   then it lies on the ground. */
+void draw_light_flare(Moby *moby) {
+    float center[4];
+    WorldQuad q;
+    float unused_center[4];
     int alpha;
     float z;
     int i;
 
     alpha = 0;
-    scale_vector(a, arg0, 1.0f / 1024.0f);
-    if (bsphere_check_alpha(a, &alpha, 32.0f) < 0) {
+    scale_vector(center, moby, 1.0f / 1024.0f);
+    if (bsphere_check_alpha(center, &alpha, 32.0f) < 0) {
         return;
     }
-    if (g_game_mode == 6 && level_render_state.mode == 3 && level_render_state.level > scale_game_frame_count(150)) {
-        alpha -= (level_render_state.level - scale_game_frame_count(150)) * 4;
+    if (g_game_mode == GAME_MODE_SPACE && level_render_state.stage == SPACE_FLIGHT_LEAVES &&
+        level_render_state.timer > scale_game_frame_count(150)) {
+        alpha -= (level_render_state.timer - scale_game_frame_count(150)) * 4;
         if (alpha <= 0) {
             return;
         }
     }
-    q.gs[1] = GetEffectTex(0);
-    q.gs[2] = 0xFF9000000260;
-    q.gs[3] = 0x8000000044;
-    q.gs[0] = 0;
+    q.tex0 = GetEffectTex(0);
+    q.tex1 = GS_TEX1_SMOOTH;
+    q.alpha = GS_BLEND_FIXED(128) | GS_BLEND_MIX;
+    q.clamp = 0;
     FastMemCopy(q.uv, unit_quad_texture_coordinates, 32);
-    FastVecScale(b, arg0, 1.0f / 1024.0f);
-    z = *(float *)(arg0 + 0x18) + 0.1f;
-    if (g_game_mode == 6) {
-        z = probe_ground_height(arg0 + 0x10, 0, 0.5f) + 0.1f;
+    FastVecScale(unused_center, moby, 1.0f / 1024.0f);
+    z = moby->pos.z + 0.1f;
+    if (g_game_mode == GAME_MODE_SPACE) {
+        z = probe_ground_height(&moby->pos, 0, 0.5f) + 0.1f;
     }
     for (i = 0; i < 4; i++) {
-        float *v;
+        float *corner;
 
-        q.rgba[i] = ((alpha >> 1) << 24) | 0x808080;
-        v = q.v[i];
-        transform_vector_by_basis(v, light_flare_corner_offsets[level_render_state.set][i], arg0 + 0xC0);
-        FastVecAdd(v, v, arg0 + 0x10);
-        v[2] = z;
+        q.color[i] = ((alpha >> 1) << 24) | 0x808080;
+        corner = q.corner[i];
+        transform_vector_by_basis(corner, light_flare_corner_offsets[level_render_state.ship_model][i],
+                                  &moby->rot_row0);
+        FastVecAdd(corner, corner, &moby->pos);
+        corner[2] = z;
     }
     draw_world_quad_packet(&q, 0, 0);
 }
 
-/* The five nops of padding after draw_light_flare (they sat after
-   `endlabel` in its .s, so the stub carried them); see FontPrint's
-   note in draw.c. */
+/* KEPT: the original has five more nops after this function. */
 __asm__(".section .text\n\tnop\n\tnop\n\tnop\n\tnop\n\tnop\n");
 
 LINKER_REMNANT("asm/remnants/text", func_0022F498);
@@ -185,119 +178,84 @@ extern int space_load_level MACRO_ADDR;
 extern int space_load_in_progress_m __asm__("D_0015F6FC") MACRO_ADDR;
 extern int space_load_pending SDATA(space_load_pending);
 
-/* Requests a switch to level arg0 and flags the load as pending. */
-void request_space_load(int arg0) {
-    space_load_level = arg0;
+/* Starts the flight to a level. */
+void request_space_load(int level) {
+    space_load_level = level;
     space_load_pending = 1;
     space_load_in_progress_m = 1;
 }
 
 LINKER_REMNANT("asm/remnants/text", func_0022F4C0);
 
-typedef struct {
-    float f[4];
-} __attribute__((aligned(16))) QuadOffset;
-
-typedef struct {
-    QuadOffset positions[4];   /* 0x00 */
-    u32 colors[4];                   /* 0x40 */
-    f32 texture_coordinates[4][2];   /* 0x50 */
-    u64 reserved;                    /* 0x70 */
-    u64 texture;                     /* 0x78 */
-    u64 texture_state;               /* 0x80 */
-    u64 primitive;                   /* 0x88 */
-} GeometryQuad;
-
-typedef struct {
-    char *player;                    /* 0x00 */
-    u8 pad4[34];
-    s16 content_variant;             /* 0x26 */
-} LevelRenderState;
-
-extern LevelRenderState level_render_state_2F4C8 __asm__("D_0013E130");
 extern f32 resident_effect_quad_uvs[4][2] NOT_SDA;
-extern QuadOffset resident_effect_quad_offsets[8] NOT_SDA;
-extern QuadOffset resident_effect_quad_offsets_variant1[2] NOT_SDA;
-extern QuadOffset resident_effect_quad_offsets_variant2[2] NOT_SDA;
-extern QuadOffset resident_effect_quad_corners[10] NOT_SDA;
+extern QuadCorner resident_effect_quad_offsets[8] NOT_SDA;
+extern QuadCorner resident_effect_quad_offsets_variant1[2] NOT_SDA;
+extern QuadCorner resident_effect_quad_offsets_variant2[2] NOT_SDA;
+extern QuadCorner resident_effect_quad_corners[10] NOT_SDA;
 extern short resident_effect_quad_counts;
 
-void func_001F9C30_2F4C8(float, void *, void *) __asm__("func_001F9C30");
+void scale_vector_f(float, void *, void *) __asm__("func_001F9C30");
 
-long func_001F4868_2F4C8(int) __asm__("func_001F4868");
+long GetEffectTex_l(int) __asm__("func_001F4868");
 
-/* Resident effect quads: picks the row table by level_render_state's
-   content_variant, builds a textured GS quad, and for each row of
-   resident_effect_quad_counts[variant] scales the four corners by the object's brightness
-   and the row size, offsets them by the row, the player's matrix and the
-   object position, and draws the quad.
+/* Draws the flames of a ship, some quads for each engine. Moby.command is how bright they are, and Moby.save_id how
+   much that changes from frame to frame.
    Adapted from Lombyte's project (GPL-3.0): src/gameplay/fun_0022e1b0.c, FUN_0022e1b0. */
-void DrawResidentEffectQuads(struct Moby *m) {
-    GeometryQuad quad;
-    QuadOffset v;
-    QuadOffset *tbl;
-    int i, j, k;
+void DrawResidentEffectQuads(struct Moby *moby) {
+    CornerQuad quad;
+    QuadCorner pos;
+    QuadCorner *flames;
+    int flame, point, corner;
 
-    tbl = resident_effect_quad_offsets;
-    if (level_render_state_2F4C8.content_variant == 1)
-        tbl = resident_effect_quad_offsets_variant1;
-    else if (level_render_state_2F4C8.content_variant == 2)
-        tbl = resident_effect_quad_offsets_variant2;
-    quad.texture = func_001F4868_2F4C8(5);
-    quad.texture_state = 0xFF9000000260L;
-    quad.primitive = 0x8000000048L;
-    quad.reserved = 0;
-    for (j = 0; j < 4; j++) {
-        quad.texture_coordinates[j][0] = resident_effect_quad_uvs[j][0];
-        quad.texture_coordinates[j][1] = resident_effect_quad_uvs[j][1];
+    flames = resident_effect_quad_offsets;
+    if (level_render_state.ship_model == 1)
+        flames = resident_effect_quad_offsets_variant1;
+    else if (level_render_state.ship_model == 2)
+        flames = resident_effect_quad_offsets_variant2;
+    quad.tex0 = GetEffectTex_l(5);
+    quad.tex1 = GS_TEX1_SMOOTH;
+    quad.alpha = GS_BLEND_FIXED(128) | GS_BLEND_ADD;
+    quad.clamp = 0;
+    for (point = 0; point < 4; point++) {
+        quad.uv[point][0] = resident_effect_quad_uvs[point][0];
+        quad.uv[point][1] = resident_effect_quad_uvs[point][1];
     }
-    func_001F9C30_2F4C8(0.0009765625f, &v, m);
-    for (i = 0; i < ((int *)&resident_effect_quad_counts)[level_render_state_2F4C8.content_variant]; i++) {
-        int c = m->command;
-        unsigned int col;
-        float s;
-        if (*(short *)&m->save_id)
-            c += random_integer_below(*(short *)&m->save_id);
-        s = IntToFloat(c) * (tbl[i].f[3] / 40.0f);
-        col = (c << 24) | 0x2058B0;
-        if (m->oclass == MOBY_CLASS_PURPLE_SHIP_533)
-            col = (c << 24) | 0x308000;
-        for (k = 0; k < 4; k++) {
-            quad.colors[k] = col;
-            func_001F9C30_2F4C8(s, &quad.positions[k], &resident_effect_quad_corners[k]);
-            FastVecAdd(&quad.positions[k], &quad.positions[k], &tbl[i]);
-            transform_vector_by_basis(&quad.positions[k], &quad.positions[k], level_render_state_2F4C8.player + 0xC0);
-            FastVecAdd(&quad.positions[k], &quad.positions[k], &v);
+    scale_vector_f(1.0f / 1024.0f, &pos, moby);
+    for (flame = 0; flame < ((int *)&resident_effect_quad_counts)[level_render_state.ship_model]; flame++) {
+        int brightness = moby->command;
+        unsigned int color;
+        float size;
+        if (*(short *)&moby->save_id)
+            brightness += random_integer_below(*(short *)&moby->save_id);
+        size = IntToFloat(brightness) * (flames[flame].f[3] / 40.0f);
+        color = (brightness << 24) | 0x2058B0;
+        if (moby->oclass == MOBY_CLASS_PURPLE_SHIP_533)
+            color = (brightness << 24) | 0x308000;
+        for (corner = 0; corner < 4; corner++) {
+            quad.color[corner] = color;
+            scale_vector_f(size, &quad.corner[corner], &resident_effect_quad_corners[corner]);
+            FastVecAdd(&quad.corner[corner], &quad.corner[corner], &flames[flame]);
+            transform_vector_by_basis(&quad.corner[corner], &quad.corner[corner], &level_render_state.ship->rot_row0);
+            FastVecAdd(&quad.corner[corner], &quad.corner[corner], &pos);
         }
         draw_world_quad_packet(&quad, 0, 0);
     }
 }
 
-/* Engine trail ribbons, reconstructed from retail instructions. */
-typedef struct {
-    char pad[32];
-    int mode;
-    short level, ship;
-    char pad28[40];
-    int newest, count;
-    char pad58[104];
-    Vec4 ring[2][32];
-} TrailState;
-extern TrailState trail_state_2F738 __asm__("D_0013E130");
-
 extern float warp_texture_coordinates[4][2];
-extern unsigned int trail_color_a_2F738[][2] __asm__("D_001D9DC0");
-extern unsigned int trail_color_b_2F738[][2] __asm__("D_001D9DC4");
+extern unsigned int trail_color_new[][2] __asm__("D_001D9DC0");
+extern unsigned int trail_color_old[][2] __asm__("D_001D9DC4");
 extern short warp_trail_widths;
 
-/* Returns trail point n of ring t. */
-static __inline__ Vec4 *trail_at_2F738(int t, int n) {
-    return &trail_state_2F738.ring[t][n];
+/* Point n of the trail of an engine. */
+static __inline__ Vec4 *trail_point(int engine, int n) {
+    return &level_render_state.trail[engine][n];
 }
 
-/* Builds and draws the two engine trail ribbons from the ring of recent trail points. */
+/* Draws the trails of the two engines: for each piece a quad that lies flat and one that stands up. They get darker
+   and narrower toward the end. */
 void build_resident_indexed_texture_warp_meshes(int unused) {
-    GeometryQuad q;
+    WorldQuad q;
     struct {
         Vec4 across[4];
         Vec4 side[4];
@@ -309,25 +267,25 @@ void build_resident_indexed_texture_warp_meshes(int unused) {
     Vec4 *secondary_next;
     Vec4 *primary_next;
     Vec4 *primary_after_next;
-    QuadOffset *position_first;
-    QuadOffset *position_second;
+    QuadCorner *position_first;
+    QuadCorner *position_second;
     Vec4 *normal_second;
 
-    if (g_game_mode == 6 && trail_state_2F738.mode == 4) {
-        q.texture = func_001F4868_2F4C8(0);
+    if (g_game_mode == GAME_MODE_SPACE && level_render_state.stage == SPACE_FLIGHT_IN_SPACE) {
+        q.tex0 = GetEffectTex_l(0);
     } else {
-        q.texture = func_001F4868_2F4C8(19);
+        q.tex0 = GetEffectTex_l(19);
     }
-    q.texture_state = 0xFF9000000260UL;
-    q.primitive = 0x8000000048UL;
-    q.reserved = 0;
+    q.tex1 = GS_TEX1_SMOOTH;
+    q.alpha = GS_BLEND_FIXED(128) | GS_BLEND_ADD;
+    q.clamp = 0;
     {
         float *src;
         float *dst1;
         float *dst;
         src = &warp_texture_coordinates[0][0];
-        dst1 = &q.texture_coordinates[0][1];
-        dst = &q.texture_coordinates[0][0];
+        dst1 = &q.uv[0][1];
+        dst = &q.uv[0][0];
         uv = 3;
         do {
             dst[0] = src[0];
@@ -339,24 +297,26 @@ void build_resident_indexed_texture_warp_meshes(int unused) {
     }
     {
         int segment;
-        for (segment = 0; segment < trail_state_2F738.count - 1; segment++) {
-            ring_index = (trail_state_2F738.newest - segment + 31) & 31;
-            secondary_current = &trail_state_2F738.ring[1][ring_index];
-            primary_current = &trail_state_2F738.ring[0][ring_index];
-            secondary_next = &trail_state_2F738.ring[1][(ring_index + 1) & 31];
+        for (segment = 0; segment < level_render_state.trail_count - 1; segment++) {
+            ring_index = (level_render_state.trail_newest - segment + 31) & 31;
+            secondary_current = &level_render_state.trail[1][ring_index];
+            primary_current = &level_render_state.trail[0][ring_index];
+            secondary_next = &level_render_state.trail[1][(ring_index + 1) & 31];
             {
                 int engine;
-                primary_next = &trail_state_2F738.ring[0][(ring_index + 1) & 31];
-                primary_after_next = &trail_state_2F738.ring[0][(ring_index + 2) & 31];
+                primary_next = &level_render_state.trail[0][(ring_index + 1) & 31];
+                primary_after_next = &level_render_state.trail[0][(ring_index + 2) & 31];
                 for (engine = 0; engine < 2; engine++) {
                     FastVecSub(&workspace.across[0], secondary_current, primary_current);
                     FastVecSub(&workspace.across[1], primary_current, secondary_current);
                     FastVecSub(&workspace.across[2], secondary_next, primary_next);
                     FastVecSub(&workspace.across[3], primary_next, secondary_next);
-                    FastVecSub(&workspace.side[1], (Vec4 *)((engine << 9) + (u32)primary_next),
-                               (Vec4 *)((engine << 9) + (u32)primary_current));
-                    FastVecSub(&workspace.side[3], (Vec4 *)((engine << 9) + (u32)primary_after_next),
-                               (Vec4 *)((engine << 9) + (u32)primary_next));
+                    FastVecSub(&workspace.side[1],
+                               (Vec4 *)((engine * sizeof(level_render_state.trail[0])) + (u32)primary_next),
+                               (Vec4 *)((engine * sizeof(level_render_state.trail[0])) + (u32)primary_current));
+                    FastVecSub(&workspace.side[3],
+                               (Vec4 *)((engine * sizeof(level_render_state.trail[0])) + (u32)primary_after_next),
+                               (Vec4 *)((engine * sizeof(level_render_state.trail[0])) + (u32)primary_next));
                     if (segment == 0)
                         qcopy(&workspace.side[3], &workspace.side[1]);
                     FastVecCross(&workspace.side[0], &workspace.across[0], &workspace.side[1]);
@@ -364,7 +324,7 @@ void build_resident_indexed_texture_warp_meshes(int unused) {
                     FastVecCross(&workspace.side[2], &workspace.across[2], &workspace.side[3]);
                     FastVecCross(&workspace.side[3], &workspace.across[3], &workspace.side[3]);
                     {
-                        position_first = &q.positions[0];
+                        position_first = (QuadCorner *)&q.corner[0];
                         vertex = 0;
                         for (; vertex < 4; vertex++) {
                             int step;
@@ -373,14 +333,13 @@ void build_resident_indexed_texture_warp_meshes(int unused) {
                             step = vertex >> 1;
                             age = step;
                             age--;
-                            t = IntToFloat(segment - age) * 0.03125f;
-                            q.colors[vertex] = FastTweenColor(trail_color_a_2F738[trail_state_2F738.ship][0],
-                                                              trail_color_b_2F738[trail_state_2F738.ship][0], t);
+                            t = IntToFloat(segment - age) * (1.0f / SPACE_TRAIL_POINTS);
+                            q.color[vertex] = FastTweenColor(trail_color_new[level_render_state.ship_model][0],
+                                                             trail_color_old[level_render_state.ship_model][0], t);
                             t = 1.0f - t * t;
                             fast_vec_normalize(position_first, &workspace.side[vertex],
-                                               t * ((float *)&warp_trail_widths)[trail_state_2F738.ship]);
-                            FastVecAdd(position_first, position_first,
-                                       trail_at_2F738(engine, (ring_index + step) & 31));
+                                               t * ((float *)&warp_trail_widths)[level_render_state.ship_model]);
+                            FastVecAdd(position_first, position_first, trail_point(engine, (ring_index + step) & 31));
                             position_first++;
                         }
                     }
@@ -388,18 +347,18 @@ void build_resident_indexed_texture_warp_meshes(int unused) {
                         draw_world_quad_packet(&q, 0, 0);
                         normal_second = &workspace.across[0];
                         vertex = 0;
-                        for (position_second = &q.positions[0]; vertex < 4; vertex++) {
+                        for (position_second = (QuadCorner *)&q.corner[0]; vertex < 4; vertex++) {
                             int step;
                             int age;
                             float t;
                             step = vertex >> 1;
                             age = step;
                             age--;
-                            t = IntToFloat(segment - age) * 0.03125f;
+                            t = IntToFloat(segment - age) * (1.0f / SPACE_TRAIL_POINTS);
                             fast_vec_normalize(position_second, normal_second,
-                                               (1.0f - t * t) * ((float *)&warp_trail_widths)[trail_state_2F738.ship]);
-                            FastVecAdd(position_second, position_second,
-                                       trail_at_2F738(engine, (ring_index + step) & 31));
+                                               (1.0f - t * t) *
+                                                   ((float *)&warp_trail_widths)[level_render_state.ship_model]);
+                            FastVecAdd(position_second, position_second, trail_point(engine, (ring_index + step) & 31));
                             normal_second++;
                             position_second++;
                         }
@@ -417,261 +376,195 @@ extern float resident_quad_base_positions[][4];
 extern short resident_quad_pos;
 extern int g_current_level_index_m __asm__("D_0015EE84") MACRO_ADDR;
 
-/* Its 0x8000000044 is built as ps2eeas built it (tools/ps2eeas_dli.py). */
+/* Draws the planet that the ship flies to. */
 void draw_resident_textured_quad(void) {
-    Quad_FBE0 q;
-    float s;
-    int i;
+    WorldQuad q;
+    float scale;
+    int corner;
 
     VU1_addGSregister(GS_REG_TEST, GS_TEST_NO_ALPHA(128) | GS_FAIL_COLOUR_AND_ALPHA | GS_DEPTH_ALWAYS);
-    s = 1.0f;
-    q.gs[0] = 0;
-    q.gs[1] = resident_quad_texture;
-    q.gs[2] = 0xFF9000000260;
-    q.gs[3] = 0x8000000044;
+    scale = 1.0f;
+    q.clamp = 0;
+    q.tex0 = resident_quad_texture;
+    q.tex1 = GS_TEX1_SMOOTH;
+    q.alpha = GS_BLEND_FIXED(128) | GS_BLEND_MIX;
     FastMemCopy(q.uv, unit_quad_texture_coordinates, 32);
     if ((unsigned)g_current_level_index_m < LEVEL_COUNT)
-        s = resident_quad_scale_by_level[g_current_level_index_m];
-    for (i = 0; i < 4; i++) {
-        q.rgba[i] = 0x80808080;
-        FastVecScale(q.v[i], resident_quad_base_positions[i], s);
-        FastVecAdd(q.v[i], q.v[i], &resident_quad_pos);
+        scale = resident_quad_scale_by_level[g_current_level_index_m];
+    for (corner = 0; corner < 4; corner++) {
+        q.color[corner] = 0x80808080;
+        FastVecScale(q.corner[corner], resident_quad_base_positions[corner], scale);
+        FastVecAdd(q.corner[corner], q.corner[corner], &resident_quad_pos);
     }
     draw_world_quad_packet(&q, 0, 0);
     VU1_addGSregister(GS_REG_TEST, GS_TEST_ALPHA(96) | GS_FAIL_COLOUR | GS_DEPTH_CLOSER);
 }
 
-/* The 64-bit argument form of VU1_addGSregister is needed here (one call
-   passes 0x8000000044). Retail's ori 0x8000 / dsll 24 / ori 0x44 for
-   that constant is ps2eeas's expansion of the same `dli`, which
-   tools/ps2eeas_dli.py reproduces; GNU as builds it differently. */
-
 extern int frame_size;
 extern long resident_banner_texture MACRO_ADDR;
 
-/* Draws the 256x32 banner texture near the bottom of the screen with alpha arg0. */
-void draw_resident_textured_banner(int arg0) {
+/* Draws the name of the planet at the bottom of the screen. */
+void draw_resident_textured_banner(int alpha) {
     VU1_addGSregister(GS_REG_TEST, GS_TEST_NO_ALPHA(128) | GS_FAIL_COLOUR_AND_ALPHA | GS_DEPTH_ALWAYS);
     VU1_addGSregister(GS_REG_ALPHA, ((long)0x8000 << 24) | GS_BLEND_MIX);
-    DrawTexturedQuad(32, frame_size - 0x58, 0x100, 32, 0, 0, 0x100, 32, (arg0 << 24) | 0x808080,
+    DrawTexturedQuad(32, frame_size - 0x58, 0x100, 32, 0, 0, 0x100, 32, (alpha << 24) | 0x808080,
                      resident_banner_texture);
     VU1_addGSregister(GS_REG_TEST, GS_TEST_ALPHA(96) | GS_FAIL_COLOUR | GS_DEPTH_CLOSER);
 }
 
-typedef unsigned int LevelFrame_u128 __attribute__((mode(TI)));
-typedef union {
-    LevelFrame_u128 quadword;
-    f32 components[4];
-} LevelFrame_V4;
-typedef struct {
-    LevelFrame_V4 rows[4];
-} LevelFrame_M4;
-
-typedef struct {
-    u8 pad00[12];
-    u8 count; /* 0x0C */
-    u8 pad0D[0x24 - 0x0D];
-    f32 base_scale; /* 0x24 */
-    u8 pad28[0x48 - 0x28];
-    s32 frames[1]; /* 0x48 */
-} LevelFrame_RM;
-
-typedef struct {
-    u8 pad00[16];
-    u8 position[20];  /* 0x10 */
-    LevelFrame_RM *model; /* 0x24 */
-    u8 pad28[4];
-    f32 fade; /* 0x2C */
-    u8 pad30[2];
-    s16 selected_index; /* 0x32 */
-    u16 flags;          /* 0x34 */
-    u8 pad36[0x50 - 0x36];
-    u8 state_a; /* 0x50 */
-    u8 state_b;
-    u8 selected_a;
-    u8 selected_b;
-    f32 blend; /* 0x54 */
-    u8 pad58[0x68 - 0x58];
-    u8 *frame_data_a; /* 0x68 */
-    u8 *frame_data_b; /* 0x6C */
-    u8 pad70;
-    u8 cached_selector;
-    u8 opacity;
-    u8 pad73[5];
-    u8 *animation_positions; /* 0x78 */
-} LevelFrame_LRO;
-
-typedef struct {
-    u8 pad00[52];
-    s32 time;           /* 0x34 */
-    s32 frame;          /* 0x38 */
-    s32 sequence_frame; /* 0x3C */
-    s16 end;            /* 0x40 */
-    u8 pad42[2];
-    s16 count; /* 0x44 */
-    u8 pad46[0x58 - 0x46];
-    s32 source_begin;              /* 0x58 */
-    s32 source_end;                /* 0x5C */
-    s32 prepared_frames[70];     /* 0x60 */
-    LevelFrame_LRO *objects[1]; /* 0x178 */
-} LevelFrame_LGS;
-
-typedef struct {
-    u8 pad00[80];
-    s32 history_index; /* 0x50 */
-    s32 history_count; /* 0x54 */
-    s32 mode;          /* 0x58 */
-    s32 state;         /* 0x5C */
-    u8 pad60[0xC0 - 0x60];
-    LevelFrame_V4 primary_history_positions[32];   /* 0xC0 */
-    LevelFrame_V4 secondary_history_positions[32]; /* 0x2C0 */
-} LevelFrame_LRS;
-
-typedef struct {
-    u8 pad00[176];
-    f32 projection_scale;
-} LevelFrame_LPS;
-
-typedef struct {
+/* A part of a scene in the file with the level: where it is after the first 2048 bytes, and how large. */
+typedef struct SceneChunk {
     s32 offset;
-    s32 available;
-} LevelFrame_RAE;
+    s32 size; /* 0 ends the list */
+} SceneChunk;
 
-typedef struct {
-    u8 pad00[4];
-    s32 data_offset; /* 0x04 */
-    u8 pad08[0x50 - 0x08];
-    s32 scene_offsets[5]; /* 0x50 */
-} LevelFrame_RAT;
+/* The start of the file with everything for the flight. All the s32 are places in it, most from data on. */
+typedef struct SpaceArchive {
+    s32 textures; /* 0x00 */
+    s32 data; /* 0x04 */
+    s32 texture_count; /* 0x08 */
+    s32 texture_rows; /* 0x0C */
+    s32 class_count; /* 0x10 */
+    s32 classes; /* 0x14 */
+    s32 class_texture_count; /* 0x18 */
+    s32 class_textures; /* 0x1C */
+    s32 particle_count; /* 0x20 */
+    s32 particles; /* 0x24 */
+    s32 point_count; /* 0x28 */
+    s32 points; /* 0x2C */
+    s32 class_texture_data; /* 0x30 */
+    s32 particle_data; /* 0x34 */
+    s32 material_data; /* 0x38 */
+    s32 particle_rows; /* 0x3C */
+    s32 special_image; /* 0x40 in the memory of the GS */
+    s32 special_palette; /* 0x44 */
+    s32 sky; /* 0x48 */
+    s32 planet_textures; /* 0x4C a list: a picture for each level, then the names of the levels for each language */
+    s32 scenes[5]; /* 0x50 */
+    s32 sounds; /* 0x64 */
+} SpaceArchive;
 
-typedef struct {
-    u8 pad00[4];
-    s32 source_begin_offset;
-    s32 source_end_offset;
-    u8 pad0C[8];
-    LevelFrame_RAT *archive_table; /* 0x14 */
-} LevelFrame_LRA;
-
-typedef struct {
-    u32 w0;
-    u32 w1;
-} LevelFrame_CP;
-
-typedef struct {
+/* LevelArchiveLoad: what service_level_archive_load is doing. */
+typedef struct LevelArchiveLoad {
     u16 stage;
     s16 busy;
-} LevelFrame_LAL;
+} LevelArchiveLoad;
 
+/* The colours of the trail for each ship, at the new and at the old end: alpha, blue, green, red. */
+typedef struct TrailColors {
+    u32 newest;
+    u32 oldest;
+} TrailColors;
+
+#define SCENE_CHUNKS 70
+#define SPACE_TAN_HALF_FOV 0.63f
+
+/* KEPT: the plain name is declared as an int for its address. */
+#define SEQUENCE (*(CutsceneState *)&render_sequence)
+/* The level shows no ship: Ratchet has none yet. */
+#define HAS_NO_SHIP(level) \
+    ((level) == LEVEL_VELDIN1 || ((level) == LEVEL_NOVALIS && level_available[LEVEL_KERWAN] == 0))
 extern u8 D_0013E6C0[] MACRO_ADDR;
 extern u32 sound_bank_handle MACRO_ADDR;
 extern short D_0015EF48_m SDATA(D_0015EF48);
-extern LevelFrame_LAL level_archive_load_state MACRO_ADDR;
+extern LevelArchiveLoad level_archive_load_state MACRO_ADDR;
 extern f32 gFade MACRO_ADDR;
 extern f32 sky_shell_base_rot_z MACRO_ADDR;
 extern u8 sky_shell_translation[] MACRO_ADDR;
-extern s32 D_001605E0_gp SDATA(D_001605E0);
-extern s32 D_001605F0_gp SDATA(D_001605F0);
-extern s32 D_00160600_gp SDATA(D_00160600);
+extern s32 planet_start_pos_gp SDATA(D_001605E0);
+extern s32 planet_pos_gp SDATA(D_001605F0);
+extern s32 planet_step_gp SDATA(D_00160600);
 extern s32 render_sequence_slots[];
-extern struct LevelProjectionState view_context;
-extern struct CommonArchiveMemory level_resource_buffers;
-extern LevelFrame_CP warp_trail_colors[] NOT_SDA;
-extern LevelFrame_u128 level_render_motion_vectors_by_mode[] NOT_SDA;
+extern ViewParams view_context;
+extern LevelMemory level_resource_buffers;
+extern TrailColors warp_trail_colors[] NOT_SDA;
+extern VecQuad level_render_motion_vectors_by_mode[] NOT_SDA;
 extern f32 level_render_depth_by_mode[] NOT_SDA;
 extern f32 cam_mode_min_fov[] NOT_SDA;
 extern u8 level_available[20] NOT_SDA;
 
+/* One frame of the flight through space. It is a cutscene in parts of 96 frames: three parts of the way in any order,
+   over and over until the level is loaded, and then the arrival. The sky moves past the ship. */
 void update_level_gameplay_frame(void) {
-    LevelFrame_V4 first_position;
-    LevelFrame_V4 second_position;
-    LevelFrame_M4 first_transform;
-    LevelFrame_M4 second_transform;
-    u16 transform_count;
-    LevelFrame_LRO *object;
-    LevelFrame_LRO *expired_object;
-    s32 mode_advance;
-    LevelFrame_RM *model;
-    LevelFrame_RAT *archive_table;
-    u8 *archive_data;
-    LevelFrame_RAE *archive_entry;
-    s32 expired_object_index;
-    s32 prepared_frame_index;
-    s32 payload_offset;
-    u8 *frame_offsets;
-    s32 *current_frame_pointer;
-    s32 *next_frame_pointer;
-    s32 subframe;
-    s32 color_index;
-    s32 fill_index;
-    s32 history_slot;
-    s32 next_frame_payload;
-    s32 current_frame_payload;
+    Vec4 pos;
+    Vec4 next_pos;
+    Vec4 left_engine[4];
+    Vec4 right_engine[4];
+    u16 seq;
+    Moby *moby;
+    Moby *old_moby;
+    s32 more;
+    MobyClass *pclass;
+    SpaceArchive *archive;
+    u8 *data;
+    SceneChunk *packed;
+    s32 old_index;
+    s32 chunk;
+    s32 offset;
+    u8 *frames;
+    s32 *frame_at;
+    s32 *next_frame_at;
+    s32 half;
+    s32 n;
+    s32 m;
+    s32 newest;
+    s32 next_frame_data;
+    s32 frame_data;
+    s32 camera_frame;
+    u8 *places;
     s32 frame;
-    u8 *animation_positions;
-    s32 current_frame;
     s32 next_frame;
     f32 blend;
-    f32 scale;
-    s32 object_index;
+    f32 slowdown;
+    s32 i;
 
     noop_callback_i();
     gFade -= 0.25f;
-    ((*(LevelFrame_LGS *)&render_sequence)).frame++;
-    ((*(LevelFrame_LGS *)&render_sequence)).time++;
+    SEQUENCE.camera_frame++;
+    SEQUENCE.frame++;
     if (gFade < 0.0f) {
         gFade = 0.0f;
     }
-    if (((*(LevelFrame_LGS *)&render_sequence)).time == 1 && g_current_level_index_m != LEVEL_VELDIN1 &&
-        (g_current_level_index_m != LEVEL_NOVALIS || level_available[3] != 0)) {
+    if (SEQUENCE.frame == 1 && g_current_level_index_m != LEVEL_VELDIN1 &&
+        (g_current_level_index_m != LEVEL_NOVALIS || level_available[LEVEL_KERWAN] != 0)) {
         snd_reenable_command_flush();
-        snd_play_sound_vol_pan_pmpb(sound_bank_handle, ((*(LevelFrame_LRS *)&level_render_state)).mode, 0x400, 0, 0, 0,
-                                    0, D_0013E6C0);
+        snd_play_sound_vol_pan_pmpb(sound_bank_handle, level_render_state.scene, 1024, 0, 0, 0, 0, D_0013E6C0);
         snd_reset_state_and_flush_commands();
         snd_FlushSoundCommands();
     }
-    if (((*(LevelFrame_LGS *)&render_sequence)).time >= ((*(LevelFrame_LGS *)&render_sequence)).end) {
-        for (expired_object_index = 0; expired_object_index < ((*(LevelFrame_LGS *)&render_sequence)).count;
-             expired_object_index++) {
-            expired_object = ((*(LevelFrame_LGS *)&render_sequence)).objects[expired_object_index];
-            if (expired_object != 0) {
-                expired_object->model->count--;
-                expired_object->model->frames[expired_object->model->count] = 0;
-                DeleteMoby(expired_object);
+    if (SEQUENCE.frame >= SEQUENCE.length) {
+        for (old_index = 0; old_index < SEQUENCE.moby_count; old_index++) {
+            old_moby = SEQUENCE.mobys[old_index];
+            if (old_moby != 0) {
+                old_moby->pclass->seq_count--;
+                old_moby->pclass->seqs[old_moby->pclass->seq_count] = 0;
+                DeleteMoby(old_moby);
             }
         }
         if (g_current_level_index_m != LEVEL_VELDIN1 &&
-            (g_current_level_index_m != LEVEL_NOVALIS || level_available[3] != 0) && D_0015EF48_m < 3) {
-            ((*(LevelFrame_LRS *)&level_render_state)).state = 0;
+            (g_current_level_index_m != LEVEL_NOVALIS || level_available[LEVEL_KERWAN] != 0) && D_0015EF48_m < 3) {
+            level_render_state.scenes_done = 0;
         }
-        if (((*(LevelFrame_LRS *)&level_render_state)).state < 2) {
-            if (((*(LevelFrame_LRS *)&level_render_state)).state == 0) {
-                mode_advance = (func_001160D8() >> 16) % 3 + 1;
-                ((*(LevelFrame_LRS *)&level_render_state)).mode =
-                    (((*(LevelFrame_LRS *)&level_render_state)).mode + mode_advance) & 3;
+        if (level_render_state.scenes_done < 2) {
+            if (level_render_state.scenes_done == 0) {
+                more = (func_001160D8() >> 16) % 3 + 1;
+                level_render_state.scene = (level_render_state.scene + more) & 3;
             } else {
-                ((*(LevelFrame_LRS *)&level_render_state)).mode = 4;
+                level_render_state.scene = SPACE_SCENE_ARRIVES;
             }
-            ((*(LevelFrame_LRS *)&level_render_state)).history_index = 0;
-            ((*(LevelFrame_LRS *)&level_render_state)).history_count = 0;
-            ((*(LevelFrame_LRS *)&level_render_state)).state++;
-            qcopy(&D_001605F0_gp, &D_001605E0_gp);
-            FastMemSet(&((*(LevelFrame_LGS *)&render_sequence)), 0, 448);
-            ((*(LevelFrame_LGS *)&render_sequence)).source_begin =
-                ((*(LevelFrame_LRA *)&level_resource_buffers)).source_begin_offset + current_vu_chain;
-            ((*(LevelFrame_LGS *)&render_sequence)).source_end =
-                ((*(LevelFrame_LRA *)&level_resource_buffers)).source_end_offset + current_vu_chain;
-            archive_table = ((*(LevelFrame_LRA *)&level_resource_buffers)).archive_table;
-            archive_data = (u8 *)archive_table + archive_table->data_offset;
-            archive_entry =
-                (LevelFrame_RAE *)(archive_data +
-                                   archive_table->scene_offsets[((*(LevelFrame_LRS *)&level_render_state)).mode]);
-            for (prepared_frame_index = 0; prepared_frame_index < 70 && archive_entry->available != 0;
-                 prepared_frame_index++, archive_entry++) {
-                payload_offset = archive_entry->offset + 0x800;
-                ((*(LevelFrame_LGS *)&render_sequence)).prepared_frames[prepared_frame_index] =
-                    (s32)(archive_data +
-                          archive_table->scene_offsets[((*(LevelFrame_LRS *)&level_render_state)).mode]) +
-                    payload_offset;
+            level_render_state.trail_newest = 0;
+            level_render_state.trail_count = 0;
+            level_render_state.scenes_done++;
+            qcopy(&planet_pos_gp, &planet_start_pos_gp);
+            FastMemSet(&SEQUENCE, 0, 448);
+            SEQUENCE.memory = level_resource_buffers.draw_lists[0] + current_vu_chain;
+            SEQUENCE.memory2 = level_resource_buffers.draw_lists[1] + current_vu_chain;
+            archive = (SpaceArchive *)level_resource_buffers.assets;
+            data = (u8 *)archive + archive->data;
+            packed = (SceneChunk *)(data + archive->scenes[level_render_state.scene]);
+            for (chunk = 0; chunk < SCENE_CHUNKS && packed->size != 0; chunk++, packed++) {
+                offset = packed->offset + 2048;
+                SEQUENCE.packed_chunks[chunk] = (s32)(data + archive->scenes[level_render_state.scene]) + offset;
             }
             parse_space_scene_chunk(0);
         } else {
@@ -681,92 +574,80 @@ void update_level_gameplay_frame(void) {
             space_load_in_progress_m = 1;
             return;
         }
-    } else if (((*(LevelFrame_LGS *)&render_sequence)).frame >= 96) {
-        parse_space_scene_chunk(++((*(LevelFrame_LGS *)&render_sequence)).sequence_frame);
+    } else if (SEQUENCE.camera_frame >= SCENE_CHUNK_FRAMES) {
+        parse_space_scene_chunk(++SEQUENCE.chunk);
     }
     build_object_rotation_matrix();
-    if (((*(LevelFrame_LPS *)&view_context)).projection_scale <
-        cam_mode_min_fov[((*(LevelFrame_LRS *)&level_render_state)).mode]) {
-        ((*(LevelFrame_LPS *)&view_context)).projection_scale =
-            cam_mode_min_fov[((*(LevelFrame_LRS *)&level_render_state)).mode];
+    if (view_context.tan_half_fov < cam_mode_min_fov[level_render_state.scene]) {
+        view_context.tan_half_fov = cam_mode_min_fov[level_render_state.scene];
     }
     UpdateViewContext();
-    scale = 1.0f;
-    if (((*(LevelFrame_LRS *)&level_render_state)).mode == 4) {
-        scale = (f32)(((*(LevelFrame_LGS *)&render_sequence)).end - ((*(LevelFrame_LGS *)&render_sequence)).time) /
-                (f32)((*(LevelFrame_LGS *)&render_sequence)).end;
-        FastVecScale(&first_position, &D_00160600_gp, scale);
-        FastVecAdd(&D_001605F0_gp, &D_001605F0_gp, &first_position);
+    slowdown = 1.0f;
+    if (level_render_state.scene == SPACE_SCENE_ARRIVES) {
+        slowdown = (f32)(SEQUENCE.length - SEQUENCE.frame) / (f32)SEQUENCE.length;
+        FastVecScale(&pos, &planet_step_gp, slowdown);
+        FastVecAdd(&planet_pos_gp, &planet_pos_gp, &pos);
     }
-    FastVecScale(sky_shell_translation,
-                 &level_render_motion_vectors_by_mode[((*(LevelFrame_LRS *)&level_render_state)).mode],
-                 (f32)(((*(LevelFrame_LGS *)&render_sequence)).time - scale_game_frame_count(120)) * 20.0f * scale);
-    sky_shell_base_rot_z = level_render_depth_by_mode[((*(LevelFrame_LRS *)&level_render_state)).mode];
-    for (object_index = 0; object_index < ((*(LevelFrame_LGS *)&render_sequence)).count; object_index++) {
-        object = (((LevelFrame_LRO **)render_sequence_slots))[object_index];
-        for (subframe = 0; subframe < 2; subframe++) {
-            frame = ((*(LevelFrame_LGS *)&render_sequence)).frame;
-            current_frame = frame >> 1;
-            next_frame = current_frame + 1;
-            model = object->model;
-            frame_offsets = (u8 *)model->frames[model->count - 1] + 0x1C;
-            current_frame_pointer = (s32 *)(frame_offsets + current_frame * 4);
-            next_frame_pointer = (s32 *)(frame_offsets + next_frame * 4);
-            current_frame_payload = *current_frame_pointer + 0x10;
-            next_frame_payload = *next_frame_pointer + 0x10;
-            blend = IntToFloat(frame & 1) * 0.5f + (f32)subframe * 0.25f;
-            object->blend = blend;
-            animation_positions = object->animation_positions;
-            FastVecScale(&first_position, animation_positions + current_frame * 16, 1.0f - blend);
-            FastVecScale(&second_position, animation_positions + next_frame * 16, object->blend);
+    FastVecScale(sky_shell_translation, &level_render_motion_vectors_by_mode[level_render_state.scene],
+                 (f32)(SEQUENCE.frame - scale_game_frame_count(120)) * 20.0f * slowdown);
+    sky_shell_base_rot_z = level_render_depth_by_mode[level_render_state.scene];
+    for (i = 0; i < SEQUENCE.moby_count; i++) {
+        moby = (((Moby **)render_sequence_slots))[i];
+        for (half = 0; half < 2; half++) {
+            camera_frame = SEQUENCE.camera_frame;
+            frame = camera_frame >> 1;
+            next_frame = frame + 1;
+            pclass = moby->pclass;
+            frames = (u8 *)pclass->seqs[pclass->seq_count - 1] + 28;
+            frame_at = (s32 *)(frames + frame * 4);
+            next_frame_at = (s32 *)(frames + next_frame * 4);
+            frame_data = *frame_at + 16;
+            next_frame_data = *next_frame_at + 16;
+            blend = IntToFloat(camera_frame & 1) * 0.5f + (f32)half * 0.25f;
+            moby->anim_time = blend;
+            places = moby->pvars;
+            FastVecScale(&pos, places + frame * 16, 1.0f - blend);
+            FastVecScale(&next_pos, places + next_frame * 16, moby->anim_time);
             /* FAKEMATCH: the u16 copy gives the second 2 its own register. */
-            transform_count = 2;
-            FastVecAdd(object->position, &first_position, &second_position);
-            object->selected_a = 2;
-            object->selected_b = transform_count;
-            object->state_a = 0;
-            object->state_b = 0;
-            update_moby_animation_state(object);
-            FastMemCopy(object->frame_data_a + 0x10, (void *)current_frame_payload, 32);
-            FastMemCopy(object->frame_data_b + 0x10, (void *)next_frame_payload, 32);
-            object->opacity = 255;
-            object->selected_index = 511;
-            object->cached_selector = 255;
-            refresh_moby_spatial_bounds(object);
-            object->selected_a = object->model->count - 1;
-            object->selected_b = object->model->count - 1;
-            get_moby_joint_matrix_in_level(object, 1, &first_transform);
-            get_moby_joint_matrix_in_level(object, 2, &second_transform);
-            ((*(LevelFrame_LRS *)&level_render_state)).history_index =
-                (((*(LevelFrame_LRS *)&level_render_state)).history_index + 1) & 0x1F;
-            if (((*(LevelFrame_LRS *)&level_render_state)).history_count < 32) {
-                ((*(LevelFrame_LRS *)&level_render_state)).history_count++;
+            seq = 2;
+            FastVecAdd(&moby->pos, &pos, &next_pos);
+            moby->seq = 2;
+            moby->next_seq = seq;
+            moby->frame = 0;
+            moby->next_frame = 0;
+            update_moby_animation_state(moby);
+            FastMemCopy((char *)moby->cur_frame_data + 16, (void *)frame_data, 32);
+            FastMemCopy((char *)moby->next_frame_data + 16, (void *)next_frame_data, 32);
+            moby->unk72 = 255;
+            moby->draw_dist = 511;
+            moby->unk71 = 255;
+            refresh_moby_spatial_bounds(moby);
+            moby->seq = moby->pclass->seq_count - 1;
+            moby->next_seq = moby->pclass->seq_count - 1;
+            get_moby_joint_matrix_in_level(moby, 1, &left_engine);
+            get_moby_joint_matrix_in_level(moby, 2, &right_engine);
+            level_render_state.trail_newest = (level_render_state.trail_newest + 1) & (SPACE_TRAIL_POINTS - 1);
+            if (level_render_state.trail_count < SPACE_TRAIL_POINTS) {
+                level_render_state.trail_count++;
             }
-            history_slot = ((*(LevelFrame_LRS *)&level_render_state)).history_index;
-            qcopy(&((*(LevelFrame_LRS *)&level_render_state)).primary_history_positions[history_slot],
-                  &first_transform.rows[3]);
-            qcopy(&((*(LevelFrame_LRS *)&level_render_state)).secondary_history_positions[history_slot],
-                  &second_transform.rows[3]);
-            if (((*(LevelFrame_LRS *)&level_render_state)).mode == 4) {
+            newest = level_render_state.trail_newest;
+            qcopy(&level_render_state.trail[0][newest], &left_engine[3]);
+            qcopy(&level_render_state.trail[1][newest], &right_engine[3]);
+            if (level_render_state.scene == SPACE_SCENE_ARRIVES) {
                 if (g_current_level_index_m == LEVEL_VELDIN1 ||
-                    (g_current_level_index_m == LEVEL_NOVALIS && level_available[3] == 0)) {
-                    object->flags |= 1;
-                    ((*(LevelFrame_LRS *)&level_render_state)).history_count = 0;
+                    (g_current_level_index_m == LEVEL_NOVALIS && level_available[LEVEL_KERWAN] == 0)) {
+                    moby->flags |= MOBY_HIDDEN;
+                    level_render_state.trail_count = 0;
                 }
-                if (((*(LevelFrame_LGS *)&render_sequence)).time > ((*(LevelFrame_LGS *)&render_sequence)).end - 0x38) {
-                    object->fade = object->model->base_scale * ((f32)(((*(LevelFrame_LGS *)&render_sequence)).end -
-                                                                      ((*(LevelFrame_LGS *)&render_sequence)).time) *
-                                                                0.017857144f);
-                    for (color_index = 0; color_index < 3; color_index++) {
-                        /* FAKEMATCH: ((*(LevelFrame_LGS *)&render_sequence)), see its declaration. */
-                        warp_trail_colors[color_index].w0 =
-                            (warp_trail_colors[color_index].w0 & 0xFFFFFF) |
-                            ((((LevelFrame_LGS *)render_sequence_c)->end - ((*(LevelFrame_LGS *)&render_sequence)).time)
-                             << 24);
+                if (SEQUENCE.frame > SEQUENCE.length - 56) {
+                    moby->scale = moby->pclass->scale * ((f32)(SEQUENCE.length - SEQUENCE.frame) * (1.0f / 56.0f));
+                    for (n = 0; n < 3; n++) {
+                        warp_trail_colors[n].newest =
+                            (warp_trail_colors[n].newest & 0xFFFFFF) | ((sequence_b.length - SEQUENCE.frame) << 24);
                     }
                 } else {
-                    for (fill_index = 0; fill_index < 3; fill_index++) {
-                        warp_trail_colors[fill_index].w0 = (warp_trail_colors[fill_index].w0 & 0xFFFFFF) | 0x38000000;
+                    for (m = 0; m < 3; m++) {
+                        warp_trail_colors[m].newest = (warp_trail_colors[m].newest & 0xFFFFFF) | 0x38000000;
                     }
                 }
             }
@@ -776,24 +657,10 @@ void update_level_gameplay_frame(void) {
 }
 
 extern s32 g_current_level_index_r __asm__("D_0015EE84") MACRO_ADDR;
-struct LevelRenderState_305A0 {
-    u8 pad_0[88];
-    s32 mode;
-};
-struct LevelDisplayState {
-    u8 pad_0[4];
-    s32 screen_height;
-};
-struct LevelProjectionState {
-    u8 pad_0[176];
-    f32 projection_scale;
-};
-/* PAL: the two fields tested sit 8 bytes further than in the US build. */
 extern MemoryCardState memory_card_state_r __asm__("D_0013D390");
 extern u8 level_available_base[];
-extern struct LevelRenderState_305A0 level_render_state_r2 __asm__("D_0013E130");
 extern s32 game_frame_counter MACRO_ADDR;
-extern s32 D_0015F704_305A0 SDATA(D_0015F704);
+extern s32 font_state_gp SDATA(D_0015F704);
 extern s32 render_sequence_time[];
 
 extern s64 GetEffectTex_r(s32) __asm__("func_001F4868");
@@ -807,66 +674,67 @@ extern void draw_resident_textured_quad();
 extern void draw_resident_textured_banner(s32);
 extern void render_environment_mapped_object_r(s32) __asm__("func_00233AB8");
 
-extern struct LevelDisplayState g_screen_extent_r __asm__("D_0013E600");
+extern ScreenExtent g_screen_extent_r __asm__("D_0013E600");
 
-/* Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py: src/textbin/render_level_frame.c, render_level_frame. */
+/* Draws one frame of the flight: the sky, the planet, the ship with its trail, and the name of the planet. While
+   something is wrong with the memory card there is a sign for it.
+   Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py: src/textbin/render_level_frame.c,
+   render_level_frame. */
 void render_level_frame(void) {
-    f32 rotation_angle;
+    f32 angle;
     f32 screen_y;
     f32 quad_extent;
-    s32 overlay_alpha;
-    f32 saved_projection_scale;
-    struct LevelDisplayState *display_state;
+    s32 banner_alpha;
+    f32 tan_half_fov;
+    ScreenExtent *screen;
     s64 texture;
     append_gif_transfer_packet();
     update_camera_view_matrices();
     free_moby_blend_slots();
     ResetGsRegisters();
-    saved_projection_scale = view_context.projection_scale;
-    D_0015F704_305A0 = -1;
-    if (saved_projection_scale < 0.63f) {
-        view_context.projection_scale = 0.63f;
+    tan_half_fov = view_context.tan_half_fov;
+    font_state_gp = -1;
+    if (tan_half_fov < SPACE_TAN_HALF_FOV) {
+        view_context.tan_half_fov = SPACE_TAN_HALF_FOV;
     }
     UpdateViewContext();
     update_camera_view_matrices();
     draw_sky_shells();
-    view_context.projection_scale = saved_projection_scale;
+    view_context.tan_half_fov = tan_half_fov;
     UpdateViewContext();
     update_camera_view_matrices();
-    if (level_render_state_r2.mode == 4) {
+    if (level_render_state.scene == SPACE_SCENE_ARRIVES) {
         SetupGifPaging(1);
         draw_resident_textured_quad();
         DoGifPaging();
     }
     DrawMobys();
-    append_dma_tag(0x02080000);
+    append_dma_tag(0x2080000);
     SetupGifPaging(1);
     if ((g_current_level_index_r != LEVEL_VELDIN1) &&
         ((g_current_level_index_r != LEVEL_NOVALIS) || (level_available_base[0] != 0))) {
         build_resident_indexed_texture_warp_meshes(render_sequence_slots[0]);
     }
-    if ((level_render_state_r2.mode == 4) && (render_sequence_time[0] >= 61)) {
-        overlay_alpha = (render_sequence_time[0] - 0x3C) * 2;
-        if (overlay_alpha >= 129) {
-            overlay_alpha = 128;
+    if ((level_render_state.scene == SPACE_SCENE_ARRIVES) && (render_sequence_time[0] >= 61)) {
+        banner_alpha = (render_sequence_time[0] - 60) * 2;
+        if (banner_alpha >= 129) {
+            banner_alpha = 128;
         }
-        draw_resident_textured_banner(overlay_alpha);
+        draw_resident_textured_banner(banner_alpha);
     }
     if ((g_current_level_index_r != LEVEL_VELDIN1) &&
         ((g_current_level_index_r != LEVEL_NOVALIS) || (level_available_base[0] != 0))) {
         render_environment_mapped_object_r(render_sequence_slots[0]);
     }
-    if ((memory_card_state_r.state >= 3) || (memory_card_state_r.err >= 0)) {
+    if ((memory_card_state_r.state >= 3) || (memory_card_state_r.job >= 0)) {
         VU1_addGSregister(GS_REG_TEST, GS_TEST_ALPHA(4) | GS_DEPTH_ALWAYS);
         quad_extent = 272.0f;
         texture = GetEffectTex_r(2);
-        display_state = &g_screen_extent_r;
-        DrawTexturedQuad(44, display_state->screen_height - 0x60, 64, 64, 0, 0, 64, 64, 0x80808080, texture);
-        screen_y = (f32)((display_state->screen_height - 0x40) * 16);
-        rotation_angle = ((game_frame_counter % 55) * (-DEG(360))) / 55.0f;
-        /* The frame counter contributes only the sprite angle modulo 55. */
-        /* Retail passes the full texture value in a2 and the five floats in f12-f16. */
-        draw_rotated_sprite_v(1216.0f, screen_y, quad_extent, 272.0f, 64, 64, GetEffectTex_r(3), rotation_angle);
+        screen = &g_screen_extent_r;
+        DrawTexturedQuad(44, screen->height - 96, 64, 64, 0, 0, 64, 64, 0x80808080, texture);
+        screen_y = (f32)((screen->height - 64) * 16);
+        angle = ((game_frame_counter % 55) * (-DEG(360))) / 55.0f;
+        draw_rotated_sprite_v(1216.0f, screen_y, quad_extent, 272.0f, 64, 64, GetEffectTex_r(3), angle);
     }
     DoGifPaging();
     if (gFade > 0.0f) {
@@ -882,15 +750,16 @@ void render_level_frame(void) {
 extern float spark_spawn_points_by_variant[][6][4];
 extern float g_frame_time MACRO_ADDR;
 
-/* Spawns six particles around a moby: random velocity and a position taken from the flare corner table, transformed by the moby's matrices. Adapted from Lombyte's project (GPL-3.0) for PAL: src/rendering/effects/fun_0022f5b0.c, FUN_0022f5b0. */
-void emit_six_spark_effects(char *m, float z) {
+/* Leaves six clouds of dust under the engines of a ship. They go up or down with `z`.
+   Adapted from Lombyte's project (GPL-3.0) for PAL: src/rendering/effects/fun_0022f5b0.c, FUN_0022f5b0. */
+void emit_six_spark_effects(Moby *moby, float z) {
     float vel[4];
     float vel2[4];
     float pos[4];
     int i;
-    int a;
-    int b;
-    int c;
+    int ticks;
+    int ticks2;
+    int ticks3;
 
     for (i = 0; i < 6; i++) {
         vel[0] = random_float_between(-g_frame_time, g_frame_time);
@@ -899,546 +768,385 @@ void emit_six_spark_effects(char *m, float z) {
         vel[3] = 0.4f;
         qcopy(vel2, vel);
         vel2[3] = 0.6f;
-        qcopy(pos, spark_spawn_points_by_variant[level_render_state.set][i]);
-        transform_vector_by_basis(pos, pos, m + 0xC0);
-        FastVecAdd(pos, pos, m + 0x10);
-        a = scale_game_frame_count(4);
-        b = scale_game_frame_count(4);
-        c = scale_game_frame_count(4);
-        PartType02Spawn(pos, vel, vel2, 0x24C0C0C0, 0x14C0C0C0, a, b,
-                        c + random_integer_below(scale_game_frame_count(4)), -1);
+        qcopy(pos, spark_spawn_points_by_variant[level_render_state.ship_model][i]);
+        transform_vector_by_basis(pos, pos, &moby->rot_row0);
+        FastVecAdd(pos, pos, &moby->pos);
+        ticks = scale_game_frame_count(4);
+        ticks2 = scale_game_frame_count(4);
+        ticks3 = scale_game_frame_count(4);
+        PartType02Spawn(pos, vel, vel2, 0x24C0C0C0, 0x14C0C0C0, ticks, ticks2,
+                        ticks3 + random_integer_below(scale_game_frame_count(4)), -1);
     }
 }
 
-/* Adapted from Lombyte's project (GPL-3.0): src/gameplay/update_resident_gameplay_state.c. */
-typedef unsigned int u128 __attribute__((mode(TI)));
-
-typedef union {
-    u128 quadword;
-    f32 components[4];
-    u8 bytes[16];
-} Vector4_230A90;
-
-typedef struct {
-    u8 pad0[6];
-    u8 unk6;
-    u8 pad7[5];
-    u8 count; /* 0x0C */
-    u8 padD[0x48 - 0xD];
-    s32 frames[1]; /* 0x48 */
-} RenderModel;
-
-typedef struct ResidentRenderObject {
-    u8 pad0[16];
-    Vector4_230A90 position; /* 0x10 */
-    u8 state; /* 0x20 */
-    u8 pad21[3];
-    RenderModel *model; /* 0x24 */
-    u8 pad28[10];
-    s16 selected_index; /* 0x32 */
-    u16 flags; /* 0x34 */
-    u8 pad36[2];
-    s64 lifetime_stamp; /* 0x38 */
-    Vector4_230A90 rotation; /* 0x40 */
-    u8 current_frame;
-    u8 next_frame;
-    u8 selected_a;
-    u8 selected_b;
-    f32 blend; /* 0x54 */
-    u8 pad58[0x71 - 0x58];
-    u8 cached_selector;
-    u8 opacity;
-    u8 unk73;
-    u8 pad74[4];
-    u8 *animation_positions; /* 0x78 */
-    u8 pad7C[3];
-    u8 unk7F;
-    u8 pad80[16];
-    s32 color; /* 0x90 */
-    s32 unk94; /* 0x94 */
-    u8 pad98[14];
-    s16 class_id; /* 0xA6 */
-    u8 padA8[10];
-    s16 unkB2; /* 0xB2 */
-    u8 padB4[8];
-    u8 unkBC; /* 0xBC */
-    u8 padBD[3];
-    Vector4_230A90 transform[4]; /* 0xC0 */
-} ResidentRenderObject;
-
-typedef struct {
-    Vector4_230A90 position;
-    f32 rotation[4];
-} CameraKeyframe;
-
-typedef struct {
-    u8 pad0[52];
-    s32 time; /* 0x34 */
-    s32 frame; /* 0x38 */
-    s32 sequence_frame; /* 0x3C */
-    s16 end; /* 0x40 */
-    u8 pad42[2];
-    s16 count; /* 0x44 */
-    u8 pad46[0x54 - 0x46];
-    CameraKeyframe *frames; /* 0x54 */
-    u8 pad58[0x178 - 0x58];
-    ResidentRenderObject *objects[1]; /* 0x178 */
-} ResidentPlaybackState;
-
-typedef struct {
-    ResidentRenderObject *player; /* 0x00 */
-    u8 pad4[4];
-    ResidentRenderObject *attachment; /* 0x08 */
-    u8 padC[4];
-    ResidentRenderObject *companion_a; /* 0x10 */
-    ResidentRenderObject *companion_b; /* 0x14 */
-    u8 pad18[8];
-    s32 state; /* 0x20 */
-    s16 timer; /* 0x24 */
-    s16 content_variant; /* 0x26 */
-    s16 skip; /* 0x28 */
-    u8 pad2A[2];
-    s16 unk2C; /* 0x2C */
-    u8 pad2E[2];
-    s32 path; /* 0x30 */
-    s32 source_camera_index; /* 0x34 */
-    s32 destination_camera_index; /* 0x38 */
-    f32 path_progress; /* 0x3C */
-    f32 speed; /* 0x40 */
-    f32 path_segment_length; /* 0x44 */
-    f32 blend; /* 0x48 */
-    f32 interpolation_velocity; /* 0x4C */
-    s32 trail; /* 0x50 */
-    s32 history_count; /* 0x54 */
-    u8 pad58[8];
-    Vector4_230A90 unk60; /* 0x60 */
-    Vector4_230A90 unk70; /* 0x70 */
-    Vector4_230A90 startPos; /* 0x80 */
-    Vector4_230A90 pathPos; /* 0x90 */
-    Vector4_230A90 startRot; /* 0xA0 */
-    f32 unkB0;
-    f32 rotY; /* 0xB4 */
-    f32 rotZ; /* 0xB8 */
-    f32 unkBC;
-    Vector4_230A90 trailA[32]; /* 0xC0 */
-    Vector4_230A90 trailB[32]; /* 0x2C0 */
-} ResidentCinematicState;
-
-typedef struct {
-    s32 point_count;
-    s32 pad[3];
-    Vector4_230A90 p[1]; /* 0x10: x, y, z, angle */
-} ScriptedPath;
-
-typedef struct {
-    u8 pad0[48];
-    Vector4_230A90 position; /* 0x30 */
-    u8 pad40[52];
-    f32 rotY; /* 0x74 */
-    f32 rotZ; /* 0x78 */
-    u8 pad7C[4];
-} CameraBlendNode;
-
-typedef struct {
-    u8 pad0[320];
-    Vector4_230A90 position; /* 0x140 */
-    Vector4_230A90 unk150; /* 0x150 */
-    u8 pad160[0x350 - 0x160];
-    Vector4_230A90 forward; /* 0x350 */
-    Vector4_230A90 right; /* 0x360 */
-    Vector4_230A90 up; /* 0x370 */
-} ResidentCameraState;
-
-typedef struct {
-    u8 pad0[28];
-    s32 unk1C;
-    u8 pad20[58];
-    u16 unk5A;
-} DialoguePlaybackState;
-
-typedef struct {
-    u8 pad0[8320];
-    ResidentRenderObject *reference_object;
-} LevelObjectState;
-
-typedef struct {
-    Vector4_230A90 a;
-    Vector4_230A90 b;
-} PositionPair;
-
-extern s32 resident_data_0013CBE4[] __asm__("D_0013CBE4");
-extern u8 resident_data_0013D5C8[] __asm__("D_0013D5C8");
-extern ResidentCinematicState resident_data_0013E130 __asm__("D_0013E130");
-extern LevelObjectState resident_data_0013F450 __asm__("D_0013F450");
-extern u8 resident_data_001414F5[] __asm__("D_001414F5");
-extern DialoguePlaybackState resident_data_001517D0 __asm__("D_001517D0");
-extern f32 resident_data_0015EE60 __asm__("D_0015EE60") MACRO_ADDR;
-extern f32 resident_data_0015EE6C __asm__("D_0015EE6C") MACRO_ADDR;
-extern f32 resident_data_0015EE70 __asm__("D_0015EE70") MACRO_ADDR;
-extern s32 resident_data_0015EE80 __asm__("D_0015EE80") MACRO_ADDR;
-extern f32 resident_data_0015F53C __asm__("D_0015F53C") MACRO_ADDR;
-extern f32 resident_data_0015F540 __asm__("D_0015F540") MACRO_ADDR;
-extern s16 resident_data_0015F690 __asm__("D_0015F690");
-extern s32 resident_data_0015F6E8 __asm__("D_0015F6E8") MACRO_ADDR;
-extern s32 resident_data_0015F6FC[1] __asm__("D_0015F6FC") MACRO_ADDR;
-extern ResidentRenderObject *resident_data_0016001C __asm__("D_0016001C") MACRO_ADDR;
-extern CameraBlendNode *resident_data_00160134 __asm__("D_00160134") MACRO_ADDR;
+extern s32 pad0_pressed_s[] __asm__("D_0013CBE4");
+extern u8 item_available_s[] __asm__("D_0013D5C8");
+extern Hero g_hero_s __asm__("D_0013F450");
+extern u8 g_hero_field_20a5_s[] __asm__("D_001414F5");
+extern struct MusicStreamState cd_read_state_s __asm__("D_001517D0");
+extern f32 frame_scale_s __asm__("D_0015EE60") MACRO_ADDR;
+extern f32 g_frame_time_s __asm__("D_0015EE6C") MACRO_ADDR;
+extern f32 g_frame_time_sq_s __asm__("D_0015EE70") MACRO_ADDR;
+extern s32 pal_mode_s __asm__("D_0015EE80") MACRO_ADDR;
+extern f32 gFade_s __asm__("D_0015F53C") MACRO_ADDR;
+extern f32 white_fade_level_s __asm__("D_0015F540") MACRO_ADDR;
+extern s16 space_load_pending_s __asm__("D_0015F690");
+extern s32 g_game_mode_s __asm__("D_0015F6E8") MACRO_ADDR;
+extern s32 space_load_in_progress_s[1] __asm__("D_0015F6FC") MACRO_ADDR;
+extern Moby *moby_instance_end_s __asm__("D_0016001C") MACRO_ADDR;
+extern LevelCuboid *resident_cuboids_s __asm__("D_00160134") MACRO_ADDR;
 extern s16 resident_duration_base SDATA(D_00160610);
-extern ResidentCameraState resident_data_00187040 __asm__("D_00187040");
-extern ResidentPlaybackState resident_data_0018CC20 __asm__("D_0018CC20");
-extern f32 resident_data_0018CEB0[4] __asm__("D_0018CEB0");
-extern ScriptedPath *resident_data_001CC730[] __asm__("D_001CC730");
-extern s32 resident_data_001D5F70 __asm__("D_001D5F70") NOT_SDA;
-extern PositionPair resident_data_001D9D40[] __asm__("D_001D9D40");
-extern Vector4_230A90 resident_data_001DA010[] __asm__("D_001DA010");
-extern Vector4_230A90 resident_data_001DA040[] __asm__("D_001DA040");
+extern CameraSystem gCamera_s __asm__("D_00187040");
+extern CutsceneState sequence_s __asm__("D_0018CC20");
+extern f32 view_tan_half_fov_s[4] __asm__("D_0018CEB0");
+extern LevelPath *space_flight_paths_s[] __asm__("D_001CC730");
+extern s32 menu_system_s __asm__("D_001D5F70") NOT_SDA;
+extern Vec4 engine_places_s[][2] __asm__("D_001D9D40");
+extern Vec4 ratchet_places_s[] __asm__("D_001DA010");
+extern Vec4 clank_places_s[] __asm__("D_001DA040");
 extern u8 resident_effect_entry[] __asm__("func_0022F4C0");
 
-extern void resident_call_00125358(void *) __asm__("func_00125358");
-extern void resident_call_001254A0(void *, void *, f32) __asm__("func_001254A0");
-extern void resident_call_00125548(void *, void *, f32) __asm__("func_00125548");
-extern void resident_call_001253F8(void *, void *, f32) __asm__("func_001253F8");
+extern void sceVu0UnitMatrix_s(void *) __asm__("func_00125358");
+extern void sceVu0RotMatrixX_s(void *, void *, f32) __asm__("func_001254A0");
+extern void sceVu0RotMatrixY_s(void *, void *, f32) __asm__("func_00125548");
+extern void sceVu0RotMatrixZ_s(void *, void *, f32) __asm__("func_001253F8");
 
-extern void resident_call_001E9790(ResidentRenderObject *) __asm__("func_001E9790");
+extern void noop_callback_e_s(Moby *) __asm__("func_001E9790");
 
-extern void resident_call_001F49B0(void *, ResidentRenderObject *) __asm__("func_001F49B0");
+extern void AddDrawCallback_s(void *, Moby *) __asm__("func_001F49B0");
 
-extern f32 resident_call_001F9D48(void *, void *, void *) __asm__("func_001F9D48");
+extern f32 vec_distance_xy_s(void *, void *, void *) __asm__("func_001F9D48");
 
-extern ResidentRenderObject *resident_call_0020D348(s32) __asm__("func_0020D348");
-extern void resident_call_0020D678(ResidentRenderObject *) __asm__("func_0020D678");
-extern void resident_call_0020D6D0(ResidentRenderObject *) __asm__("func_0020D6D0");
+extern Moby *CreateMoby_s(s32) __asm__("func_0020D348");
+extern void DeleteMoby_s(Moby *) __asm__("func_0020D678");
+extern void update_moby_animation_state_s(Moby *) __asm__("func_0020D6D0");
 
-extern void resident_call_0020ED48(ResidentRenderObject *) __asm__("func_0020ED48");
+extern void refresh_moby_spatial_bounds_s(Moby *) __asm__("func_0020ED48");
 
-extern void resident_call_00214550(ResidentRenderObject *) __asm__("func_00214550");
-extern f32 resident_call_00214D88(f32 *, f32 *, f32, f32, f32, f32) __asm__("func_00214D88");
-extern void resident_call_00215CA8(ScriptedPath *, s32, void *, void *, s32, f32) __asm__("func_00215CA8");
-extern void resident_call_00216960(void) __asm__("func_00216960");
+extern void update_moby_shadow_range_s(Moby *) __asm__("func_00214550");
+extern f32 ApproachWithVelocity_s(f32 *, f32 *, f32, f32, f32, f32) __asm__("func_00214D88");
+extern void sample_path_s(LevelPath *, s32, void *, void *, s32, f32) __asm__("func_00215CA8");
+extern void continue_audio_stream_if_ready_s(void) __asm__("func_00216960");
 extern void update_audio_stream_until_idle(s32);
 
-extern void resident_call_0022FDC0(void) __asm__("func_0022FDC0");
-extern void resident_call_002308C8(ResidentRenderObject *, f32) __asm__("func_002308C8");
-extern void resident_call_0022F258() __asm__("func_0022F258");
-extern void resident_call_0022F738() __asm__("func_0022F738");
-extern void resident_call_00233AB8() __asm__("func_00233AB8");
+extern void update_level_gameplay_frame_s(void) __asm__("func_0022FDC0");
+extern void emit_six_spark_effects_s(Moby *, f32) __asm__("func_002308C8");
+extern void draw_light_flare_s() __asm__("func_0022F258");
+extern void draw_trails_s() __asm__("func_0022F738");
+extern void render_environment_mapped_object_s() __asm__("func_00233AB8");
 
-/* Runs the space flight sequence: skip input, end cleanup, camera keyframes and path motion. */
+/* KEPT: draws the flames. The game takes the address of the linker's leftover before it. */
+#define DRAW_FLAMES (resident_effect_entry + 8)
+
+#define SKIP_BUTTONS (PAD_TRIANGLE | PAD_CROSS | PAD_CIRCLE) /* 0x70 */
+#define FADE_TO_WHITE_STEP 0.025f
+
+/* The colour of a light on the ship: white, or without red for the purple one. */
+#define GREY(n) ((n) | ((n) << 8) | ((n) << 16))
+#define BLINK(frame) ((s32)(FastCos(IntToFloat(((frame) & 63) - 32) * DEG(5.625f)) * 80.0f) + 120)
+
+/* The ship of the hero, from the moment the hero gets in on one level until it lands on the next. While it leaves, it
+   flies along a path with both of them in it. The two scenes can be skipped.
+   Adapted from Lombyte's project (GPL-3.0): src/gameplay/update_resident_gameplay_state.c. */
 void update_resident_gameplay_state(void) {
-    Vector4_230A90 scratch_vectors[4];
-    s32 keyframe_flags;
-    s32 ticks_per_bank;
+    Vec4 vec[4];
+    s32 cut;
+    s32 chunk_frames;
     s32 skip;
-    s32 object_index;
-    s32 point_index;
-    ResidentRenderObject *object;
-    ResidentRenderObject *object_cursor;
-    ResidentRenderObject *expired_object;
-    s32 release_index;
-    s32 bank_tick_limit;
-    ResidentRenderObject *player;
-    s32 path_point_index;
-    f32 camera_blend_step;
-    CameraKeyframe *keyframe;
-    f32 *keyframe_angles;
-    u8 *animation_positions;
-    s32 current_frame;
-    ScriptedPath *path;
-    f32 segment_angle;
+    s32 i;
+    s32 m;
+    Moby *moby;
+    Moby *other;
+    Moby *old_moby;
+    s32 old_index;
+    s32 frames_in_chunk;
+    Moby *ship;
+    s32 n;
+    f32 accel;
+    CutsceneCameraKey *key;
+    f32 *key_rot;
+    u8 *places;
+    s32 frame;
+    LevelPath *path;
+    f32 angle;
     f32 maximum_turn;
     f32 turn_scale;
     f32 blend;
 
-    resident_data_0013E130.timer++;
-    switch (resident_data_0013E130.state) {
-        case 0:
-        case 8:
+    level_render_state.timer++;
+    switch (level_render_state.stage) {
+        case SPACE_FLIGHT_LANDS:
+        case SPACE_FLIGHT_STARTS:
             noop_callback_i();
             update_visible_resident_objects();
             enqueue_voice_request();
             noop_callback_g();
             UpdateParts();
-            resident_data_0015F53C -= 0.125f;
-            resident_data_0018CC20.frame++;
-            resident_data_0018CC20.time++;
-            if (resident_data_0015F53C < 0.0f) {
-                resident_data_0015F53C = 0.0f;
+            gFade_s -= 0.125f;
+            sequence_s.camera_frame++;
+            sequence_s.frame++;
+            if (gFade_s < 0.0f) {
+                gFade_s = 0.0f;
             }
-            ticks_per_bank = resident_data_0015EE80 ? 80 : 96;
-            skip = resident_data_0013E130.skip;
-            if ((resident_data_0013CBE4[0] & 0x70) && scale_game_frame_count(30) < resident_data_0018CC20.time &&
-                resident_data_0015F53C == 0.0f) {
-                if (resident_data_0013E130.state == 0 &&
-                    resident_data_0018CC20.time <
-                        scale_game_frame_count(
-                            ((s32 *)&resident_duration_base)[resident_data_0013E130.content_variant] - 30)) {
+            chunk_frames = pal_mode_s ? 80 : SCENE_CHUNK_FRAMES;
+            skip = level_render_state.skip;
+            if ((pad0_pressed_s[0] & SKIP_BUTTONS) && scale_game_frame_count(30) < sequence_s.frame &&
+                gFade_s == 0.0f) {
+                if (level_render_state.stage == SPACE_FLIGHT_LANDS &&
+                    sequence_s.frame <
+                        scale_game_frame_count(((s32 *)&resident_duration_base)[level_render_state.ship_model] - 30)) {
                     skip = 1;
                 }
-                if (resident_data_0013E130.state == 8 &&
-                    resident_data_0018CC20.time < resident_data_0018CC20.end - scale_game_frame_count(30)) {
+                if (level_render_state.stage == SPACE_FLIGHT_STARTS &&
+                    sequence_s.frame < sequence_s.length - scale_game_frame_count(30)) {
                     skip = 1;
                 }
             }
             if (skip) {
-                if (resident_data_001517D0.unk5A != 6 && resident_data_001517D0.unk5A != 7) {
-                    resident_data_001517D0.unk5A = 5;
+                if (cd_read_state_s.secondary.state != STREAM_STOPPING &&
+                    cd_read_state_s.secondary.state != STREAM_ENDED) {
+                    cd_read_state_s.secondary.state = STREAM_STOP;
                 }
-                if (resident_data_0013E130.state == 0) {
-                    resident_data_0018CC20.time = scale_game_frame_count(
-                        ((s32 *)&resident_duration_base)[resident_data_0013E130.content_variant]);
-                    resident_data_0018CC20.sequence_frame = resident_data_0018CC20.time / ticks_per_bank;
-                    parse_space_scene_chunk(resident_data_0018CC20.sequence_frame);
-                    resident_data_0018CC20.frame = resident_data_0018CC20.time % ticks_per_bank;
-                    if (resident_data_0013E130.skip) {
-                        resident_data_0013E130.skip = 0;
+                if (level_render_state.stage == SPACE_FLIGHT_LANDS) {
+                    sequence_s.frame =
+                        scale_game_frame_count(((s32 *)&resident_duration_base)[level_render_state.ship_model]);
+                    sequence_s.chunk = sequence_s.frame / chunk_frames;
+                    parse_space_scene_chunk(sequence_s.chunk);
+                    sequence_s.camera_frame = sequence_s.frame % chunk_frames;
+                    if (level_render_state.skip) {
+                        level_render_state.skip = 0;
                     } else {
                         FadeToBlack(4);
                     }
-                    resident_data_0015F53C = 1.0f;
+                    gFade_s = 1.0f;
                 } else {
-                    resident_data_0018CC20.time = resident_data_0018CC20.end;
+                    sequence_s.frame = sequence_s.length;
                 }
             }
-            if (resident_data_0018CC20.time >= resident_data_0018CC20.end) {
-                if (resident_data_001517D0.unk5A != 6 && resident_data_001517D0.unk5A != 7) {
-                    resident_data_001517D0.unk5A = 5;
+            if (sequence_s.frame >= sequence_s.length) {
+                if (cd_read_state_s.secondary.state != STREAM_STOPPING &&
+                    cd_read_state_s.secondary.state != STREAM_ENDED) {
+                    cd_read_state_s.secondary.state = STREAM_STOP;
                 }
                 select_level_vu_chain();
-                resident_data_0018CEB0[0] = 0.63f;
+                view_tan_half_fov_s[0] = SPACE_TAN_HALF_FOV;
                 UpdateViewContext();
-                /* Retail releases the attachment once per sequence object, even when that object is null. */
-                for (release_index = 0; release_index < resident_data_0018CC20.count; release_index++) {
-                    expired_object = resident_data_0018CC20.objects[release_index];
-                    if (expired_object != 0) {
-                        expired_object->model->count--;
-                        expired_object->model->frames[expired_object->model->count] = 0;
-                        resident_call_0020D678(expired_object);
+                /* BUG: gives the O2 Mask free once for each actor. */
+                for (old_index = 0; old_index < sequence_s.moby_count; old_index++) {
+                    old_moby = sequence_s.mobys[old_index];
+                    if (old_moby != 0) {
+                        old_moby->pclass->seq_count--;
+                        old_moby->pclass->seqs[old_moby->pclass->seq_count] = 0;
+                        DeleteMoby_s(old_moby);
                     }
-                    if (resident_data_0013E130.attachment != 0) {
-                        resident_call_0020D678(resident_data_0013E130.attachment);
-                    }
-                }
-                resident_data_0013E130.player->flags &= ~1;
-                for (object_cursor = resident_data_0016001C; object_cursor->state != 255; object_cursor++) {
-                    if (!(object_cursor->state & 0x80) &&
-                        (object_cursor->class_id == 74 || object_cursor->class_id == 203)) {
-                        object_cursor->flags &= ~0x80;
+                    if (level_render_state.mask != 0) {
+                        DeleteMoby_s(level_render_state.mask);
                     }
                 }
-                if (resident_data_0013E130.state == 0) {
+                level_render_state.ship->flags &= ~MOBY_HIDDEN;
+                for (other = moby_instance_end_s; other->state != MOBY_LIST_END; other++) {
+                    if (!(other->state & MOBY_GONE) &&
+                        (other->oclass == MOBY_CLASS_MINE_74 || other->oclass == MOBY_CLASS_DECOY)) {
+                        other->flags &= ~MOBY_HIDDEN_BY_SCENE;
+                    }
+                }
+                if (level_render_state.stage == SPACE_FLIGHT_LANDS) {
                     PauseAllSounds(MENU_OPEN);
-                    resident_data_001D5F70 = 14;
-                    resident_data_0015F6FC[0] = 1;
+                    menu_system_s = 14;
+                    space_load_in_progress_s[0] = 1;
                     return;
                 }
-                resident_data_0015F6E8 = 0;
+                g_game_mode_s = 0;
                 music_Unpause();
-                resident_data_0015F6FC[0] = 1;
-                resident_data_001414F5[0] = 0;
+                space_load_in_progress_s[0] = 1;
+                g_hero_field_20a5_s[0] = 0;
                 noop_callback_j();
-                if (resident_data_0013E130.unk2C != 0) {
+                if (level_render_state.keeps_hero_place != 0) {
                     noop_callback_d();
                     return;
                 }
-                noop_callback_k(&resident_data_0013E130.unk60, &resident_data_0013E130.unk70, 0, 1);
+                noop_callback_k(&level_render_state.hero_pos, &level_render_state.hero_rot, 0, 1);
                 return;
             }
-            bank_tick_limit = resident_data_0015EE80 ? 80 : 96;
-            if (resident_data_0018CC20.frame >= bank_tick_limit) {
-                parse_space_scene_chunk(++resident_data_0018CC20.sequence_frame);
+            frames_in_chunk = pal_mode_s ? 80 : SCENE_CHUNK_FRAMES;
+            if (sequence_s.camera_frame >= frames_in_chunk) {
+                parse_space_scene_chunk(++sequence_s.chunk);
             }
-            keyframe = &resident_data_0018CC20.frames[resident_data_0018CC20.frame];
-            keyframe_angles = keyframe->rotation;
-            keyframe_flags = keyframe->position.bytes[12];
-            resident_data_0018CEB0[0] = keyframe_angles[3];
+            key = &sequence_s.camera_path[sequence_s.camera_frame];
+            key_rot = key->rot;
+            cut = key->cut;
+            view_tan_half_fov_s[0] = key_rot[3];
             UpdateViewContext();
-            qcopy(&resident_data_00187040.position, &keyframe->position);
-            transform_vector_by_basis(&resident_data_00187040.position, &resident_data_00187040.position,
-                                      resident_data_0013E130.player->transform);
-            FastVecAdd(&resident_data_00187040.position, &resident_data_00187040.position,
-                       &resident_data_0013E130.player->position);
-            segment_angle = FastAddRots(keyframe_angles[2], resident_data_0013E130.player->rotation.components[2]);
-            resident_call_00125358(scratch_vectors);
-            resident_call_001254A0(scratch_vectors, scratch_vectors, keyframe->rotation[0]);
-            resident_call_00125548(scratch_vectors, scratch_vectors, keyframe_angles[1]);
-            resident_call_001253F8(scratch_vectors, scratch_vectors, segment_angle);
-            resident_data_00187040.forward.components[0] = -scratch_vectors[2].components[0];
-            resident_data_00187040.right.components[0] = -scratch_vectors[0].components[0];
-            resident_data_00187040.up.components[0] = scratch_vectors[1].components[0];
-            resident_data_00187040.forward.components[1] = -scratch_vectors[2].components[1];
-            resident_data_00187040.right.components[1] = -scratch_vectors[0].components[1];
-            resident_data_00187040.up.components[1] = scratch_vectors[1].components[1];
-            resident_data_00187040.forward.components[2] = -scratch_vectors[2].components[2];
-            resident_data_00187040.right.components[2] = -scratch_vectors[0].components[2];
-            resident_data_00187040.up.components[2] = scratch_vectors[1].components[2];
+            qcopy(&gCamera_s.pos, key->pos);
+            transform_vector_by_basis(&gCamera_s.pos, &gCamera_s.pos, &level_render_state.ship->rot_row0);
+            FastVecAdd(&gCamera_s.pos, &gCamera_s.pos, &level_render_state.ship->pos);
+            angle = FastAddRots(key_rot[2], level_render_state.ship->rot.z);
+            sceVu0UnitMatrix_s(vec);
+            sceVu0RotMatrixX_s(vec, vec, key->rot[0]);
+            sceVu0RotMatrixY_s(vec, vec, key_rot[1]);
+            sceVu0RotMatrixZ_s(vec, vec, angle);
+            gCamera_s.matrix[0].f[0] = -vec[2].f[0];
+            gCamera_s.matrix[1].f[0] = -vec[0].f[0];
+            gCamera_s.matrix[2].f[0] = vec[1].f[0];
+            gCamera_s.matrix[0].f[1] = -vec[2].f[1];
+            gCamera_s.matrix[1].f[1] = -vec[0].f[1];
+            gCamera_s.matrix[2].f[1] = vec[1].f[1];
+            gCamera_s.matrix[0].f[2] = -vec[2].f[2];
+            gCamera_s.matrix[1].f[2] = -vec[0].f[2];
+            gCamera_s.matrix[2].f[2] = vec[1].f[2];
             if (gCheats[CHEAT_MIRRORED_LEVELS] != 0) {
-                FastVecCross(&resident_data_00187040.right, &resident_data_00187040.up,
-                             &resident_data_00187040.forward);
+                FastVecCross(&gCamera_s.matrix[1], &gCamera_s.matrix[2], &gCamera_s.matrix[0]);
             }
-            for (object_index = 0; object_index < resident_data_0018CC20.count; object_index++) {
-                object = resident_data_0018CC20.objects[object_index];
-                current_frame = resident_data_0018CC20.frame >> 1;
-                object->current_frame = current_frame;
-                object->next_frame = current_frame + 1;
-                resident_call_0020D6D0(object);
-                object->blend = IntToFloat(resident_data_0018CC20.frame & 1) * 0.5f;
-                if (keyframe_flags != 0 && (resident_data_0018CC20.frame & 1)) {
-                    object->blend = 1.0f;
+            for (i = 0; i < sequence_s.moby_count; i++) {
+                moby = sequence_s.mobys[i];
+                frame = sequence_s.camera_frame >> 1;
+                moby->frame = frame;
+                moby->next_frame = frame + 1;
+                update_moby_animation_state_s(moby);
+                moby->anim_time = IntToFloat(sequence_s.camera_frame & 1) * 0.5f;
+                if (cut != 0 && (sequence_s.camera_frame & 1)) {
+                    moby->anim_time = 1.0f;
                 }
-                animation_positions = object->animation_positions;
-                FastVecScale(&scratch_vectors[0], animation_positions + object->current_frame * 16,
-                             1.0f - object->blend);
-                FastVecScale(&scratch_vectors[1], animation_positions + object->next_frame * 16, object->blend);
-                FastVecAdd(&object->position, &scratch_vectors[0], &scratch_vectors[1]);
-                transform_vector_by_basis(&object->position, &object->position,
-                                          resident_data_0013E130.player->transform);
-                FastVecAdd(&object->position, &object->position, &resident_data_0013E130.player->position);
-                object->rotation.components[2] = resident_data_0013E130.player->rotation.components[2];
-                object->cached_selector = 255;
-                resident_call_0020ED48(object);
-                if (object->class_id == 0) {
-                    if (resident_data_0013E130.state == 0) {
-                        if (g_current_level_index_r == LEVEL_ORXON && resident_data_0013D5C8[6] == 0) {
-                            object->unk7F = 0;
-                        } else if (resident_data_0018CC20.time <= scale_game_frame_count(62)) {
-                            object->unk7F = 24;
+                places = moby->pvars;
+                FastVecScale(&vec[0], places + moby->frame * 16, 1.0f - moby->anim_time);
+                FastVecScale(&vec[1], places + moby->next_frame * 16, moby->anim_time);
+                FastVecAdd(&moby->pos, &vec[0], &vec[1]);
+                transform_vector_by_basis(&moby->pos, &moby->pos, &level_render_state.ship->rot_row0);
+                FastVecAdd(&moby->pos, &moby->pos, &level_render_state.ship->pos);
+                moby->rot.z = level_render_state.ship->rot.z;
+                moby->unk71 = 255;
+                refresh_moby_spatial_bounds_s(moby);
+                if (moby->oclass == 0) {
+                    if (level_render_state.stage == SPACE_FLIGHT_LANDS) {
+                        if (g_current_level_index_r == LEVEL_ORXON && item_available_s[ITEM_O2_MASK] == 0) {
+                            moby->shadow_range = 0;
+                        } else if (sequence_s.frame <= scale_game_frame_count(62)) {
+                            moby->shadow_range = 24;
                         } else {
-                            object->unk7F = 0;
+                            moby->shadow_range = 0;
                         }
-                    } else if (scale_game_frame_count(360) < resident_data_0018CC20.time) {
-                        if (g_current_level_index_r == LEVEL_ORXON && resident_data_0013D5C8[6] == 0) {
-                            object->unk7F = 0;
+                    } else if (scale_game_frame_count(360) < sequence_s.frame) {
+                        if (g_current_level_index_r == LEVEL_ORXON && item_available_s[ITEM_O2_MASK] == 0) {
+                            moby->shadow_range = 0;
                         } else {
-                            object->unk7F = 24;
+                            moby->shadow_range = 24;
                         }
                     } else {
-                        object->unk7F = 0;
+                        moby->shadow_range = 0;
                     }
-                } else if (object->class_id == 10) {
-                    if (resident_data_0013E130.state == 0) {
-                        if (resident_data_0018CC20.time <= scale_game_frame_count(350)) {
-                            object->unk7F = 24;
+                } else if (moby->oclass == 10) {
+                    if (level_render_state.stage == SPACE_FLIGHT_LANDS) {
+                        if (sequence_s.frame <= scale_game_frame_count(350)) {
+                            moby->shadow_range = 24;
                         } else {
-                            object->unk7F = 0;
+                            moby->shadow_range = 0;
                         }
-                    } else if (resident_data_0018CC20.time <= scale_game_frame_count(524)) {
-                        object->unk7F = 0;
+                    } else if (sequence_s.frame <= scale_game_frame_count(524)) {
+                        moby->shadow_range = 0;
                     } else {
-                        object->unk7F = 24;
+                        moby->shadow_range = 24;
                     }
                 }
-                if (object->unk7F != 0) {
-                    resident_call_00214550(object);
+                if (moby->shadow_range != 0) {
+                    update_moby_shadow_range_s(moby);
                 }
-                if (object->class_id == 10) {
-                    noop_callback_f(object);
+                if (moby->oclass == 10) {
+                    noop_callback_f(moby);
                 }
-                if (object->class_id == 0) {
-                    resident_call_001E9790(object);
-                    if ((g_current_level_index_r == LEVEL_ORXON && resident_data_0013D5C8[6] != 0) ||
+                if (moby->oclass == 0) {
+                    noop_callback_e_s(moby);
+                    if ((g_current_level_index_r == LEVEL_ORXON && item_available_s[ITEM_O2_MASK] != 0) ||
                         g_current_level_index_r == LEVEL_GEMLIK) {
-                        if (resident_data_0013E130.attachment == 0) {
-                            resident_data_0013E130.attachment = resident_call_0020D348(1289);
-                            resident_data_0013E130.attachment->selected_index = 64;
-                            resident_data_0013E130.attachment->flags |= 0x806;
-                            resident_data_0013E130.attachment->lifetime_stamp = object->lifetime_stamp;
-                            if (resident_data_0013E130.attachment->model->unk6 != 0) {
-                                resident_data_0013E130.attachment->unk73 = 24;
+                        if (level_render_state.mask == 0) {
+                            level_render_state.mask = CreateMoby_s(MOBY_CLASS_O2_MASK);
+                            level_render_state.mask->draw_dist = 64;
+                            level_render_state.mask->flags |= 0x800 | MOBY_NO_UPDATE | MOBY_NO_BOUNDS;
+                            level_render_state.mask->spawn_frame = moby->spawn_frame;
+                            if (level_render_state.mask->pclass->unk06 != 0) {
+                                level_render_state.mask->unk73 = 24;
                             }
                         }
-                        noop_callback_m(object, resident_data_0013E130.attachment);
+                        noop_callback_m(moby, level_render_state.mask);
                     }
                 }
-                if ((u16)object->class_id - 0x213U < 3) {
-                    enqueue_callback_list_4(resident_call_00233AB8, object);
-                    resident_call_001F49B0(resident_call_0022F258, object);
-                    if (resident_data_0013E130.state == 0) {
-                        if (resident_data_0018CC20.time < scale_game_frame_count(360)) {
-                            s32 color_intensity =
-                                (s32)(FastCos(IntToFloat((resident_data_0018CC20.time & 0x3F) - 32) * 0.09817477f) *
-                                      80.0f) +
-                                120;
-                            if (object->class_id == 533) {
-                                object->color =
-                                    (color_intensity >> 1) | (color_intensity << 8) | (color_intensity << 16);
+                if ((u16)moby->oclass - 531U < 3 /* the three ships */) {
+                    enqueue_callback_list_4(render_environment_mapped_object_s, moby);
+                    AddDrawCallback_s(draw_light_flare_s, moby);
+                    if (level_render_state.stage == SPACE_FLIGHT_LANDS) {
+                        if (sequence_s.frame < scale_game_frame_count(360)) {
+                            s32 light = BLINK(sequence_s.frame);
+                            if (moby->oclass == MOBY_CLASS_PURPLE_SHIP_533) {
+                                moby->glow_color = (light >> 1) | (light << 8) | (light << 16);
                             } else {
-                                object->color = color_intensity | (color_intensity << 8) | (color_intensity << 16);
+                                moby->glow_color = GREY(light);
                             }
-                        } else if (resident_data_0018CC20.time < scale_game_frame_count(504)) {
-                            s32 color_intensity =
-                                (s32)(((f32)resident_data_0018CC20.time - multiply_global_scale(360.0f)) *
-                                      (resident_data_0015EE60 * 1.25f));
-                            if (color_intensity >= 256) {
-                                color_intensity = 255;
+                        } else if (sequence_s.frame < scale_game_frame_count(504)) {
+                            s32 light = (s32)(((f32)sequence_s.frame - multiply_global_scale(360.0f)) *
+                                              (frame_scale_s * 1.25f));
+                            if (light >= 256) {
+                                light = 255;
                             }
-                            if (object->class_id == 533) {
-                                object->color = (color_intensity << 8) | (color_intensity << 16);
+                            if (moby->oclass == MOBY_CLASS_PURPLE_SHIP_533) {
+                                moby->glow_color = (light << 8) | (light << 16);
                             } else {
-                                object->color = color_intensity | (color_intensity << 8) | (color_intensity << 16);
+                                moby->glow_color = GREY(light);
                             }
-                            if (scale_game_frame_count(420) < resident_data_0018CC20.time) {
-                                resident_data_0013E130.player->unkBC =
-                                    (s32)(((f32)resident_data_0018CC20.time - multiply_global_scale(420.0f)) *
-                                          (resident_data_0015EE60 * 1.2f));
-                                resident_data_0013E130.player->unkB2 = 0;
-                                resident_call_001F49B0(resident_effect_entry + 8, resident_data_0013E130.player);
+                            if (scale_game_frame_count(420) < sequence_s.frame) {
+                                level_render_state.ship->command =
+                                    (s32)(((f32)sequence_s.frame - multiply_global_scale(420.0f)) *
+                                          (frame_scale_s * 1.2f));
+                                level_render_state.ship->save_id = 0;
+                                AddDrawCallback_s(DRAW_FLAMES, level_render_state.ship);
                             }
-                            if (scale_game_frame_count(464) < resident_data_0018CC20.time) {
-                                resident_data_0015F540 += 0.025f;
-                                if (resident_data_0015F540 > 1.0f) {
-                                    resident_data_0015F540 = 1.0f;
+                            if (scale_game_frame_count(464) < sequence_s.frame) {
+                                white_fade_level_s += 0.025f;
+                                if (white_fade_level_s > 1.0f) {
+                                    white_fade_level_s = 1.0f;
                                 }
                             }
                         } else {
-                            object->color = 0xA0A0A0;
-                            resident_data_0015F540 -= 0.025f;
-                            if (resident_data_0015F540 < 0.0f) {
-                                resident_data_0015F540 = 0.0f;
+                            moby->glow_color = 0xA0A0A0;
+                            white_fade_level_s -= 0.025f;
+                            if (white_fade_level_s < 0.0f) {
+                                white_fade_level_s = 0.0f;
                             }
                         }
-                    } else if (resident_data_0018CC20.time < scale_game_frame_count(240)) {
-                        s32 color_intensity;
-                        if (resident_data_0018CC20.time < scale_game_frame_count(200)) {
-                            resident_call_002308C8(object, resident_data_0015EE6C * -4.0f);
-                            resident_call_002308C8(object, resident_data_0015EE6C * -3.0f);
+                    } else if (sequence_s.frame < scale_game_frame_count(240)) {
+                        s32 light;
+                        if (sequence_s.frame < scale_game_frame_count(200)) {
+                            emit_six_spark_effects_s(moby, g_frame_time_s * -4.0f);
+                            emit_six_spark_effects_s(moby, g_frame_time_s * -3.0f);
                         }
-                        color_intensity =
-                            (s32)(FastCos(IntToFloat((resident_data_0018CC20.time & 0x3F) - 32) * 0.09817477f) *
-                                  80.0f) +
-                            120;
-                        if (object->class_id == 533) {
-                            object->color = (color_intensity >> 1) | (color_intensity << 8) | (color_intensity << 16);
+                        light = BLINK(sequence_s.frame);
+                        if (moby->oclass == MOBY_CLASS_PURPLE_SHIP_533) {
+                            moby->glow_color = (light >> 1) | (light << 8) | (light << 16);
                         } else {
-                            object->color = color_intensity | (color_intensity << 8) | (color_intensity << 16);
+                            moby->glow_color = GREY(light);
                         }
-                        object->unkBC = 50;
-                        object->unkB2 = 10;
-                        resident_call_001F49B0(resident_effect_entry + 8, object);
-                    } else if (resident_data_0018CC20.time <= scale_game_frame_count(360)) {
-                        s32 color_intensity;
-                        if (resident_data_0018CC20.time < scale_game_frame_count(300)) {
-                            resident_data_0013E130.player->unkBC =
-                                (s32)((multiply_global_scale(300.0f) - (f32)resident_data_0018CC20.time) *
-                                      (resident_data_0015EE60 * 1.5f));
-                            resident_data_0013E130.player->unkB2 = 0;
-                            resident_call_001F49B0(resident_effect_entry + 8, resident_data_0013E130.player);
+                        moby->command = 50;
+                        moby->save_id = 10;
+                        AddDrawCallback_s(DRAW_FLAMES, moby);
+                    } else if (sequence_s.frame <= scale_game_frame_count(360)) {
+                        s32 light;
+                        if (sequence_s.frame < scale_game_frame_count(300)) {
+                            level_render_state.ship->command =
+                                (s32)((multiply_global_scale(300.0f) - (f32)sequence_s.frame) * (frame_scale_s * 1.5f));
+                            level_render_state.ship->save_id = 0;
+                            AddDrawCallback_s(DRAW_FLAMES, level_render_state.ship);
                         }
-                        color_intensity = (s32)((multiply_global_scale(360.0f) - (f32)resident_data_0018CC20.time) *
-                                                (resident_data_0015EE60 * 1.25f));
-                        if (object->class_id == 533) {
-                            object->color = (color_intensity << 8) | (color_intensity << 16);
+                        light =
+                            (s32)((multiply_global_scale(360.0f) - (f32)sequence_s.frame) * (frame_scale_s * 1.25f));
+                        if (moby->oclass == MOBY_CLASS_PURPLE_SHIP_533) {
+                            moby->glow_color = (light << 8) | (light << 16);
                         } else {
-                            object->color = color_intensity | (color_intensity << 8) | (color_intensity << 16);
+                            moby->glow_color = GREY(light);
                         }
                     } else {
-                        s32 color_intensity =
-                            (s32)(FastCos(IntToFloat((resident_data_0018CC20.time & 0x3F) - 32) * 0.09817477f) *
-                                  80.0f) +
-                            120;
-                        if (object->class_id == 533) {
-                            object->color = (color_intensity >> 1) | (color_intensity << 8) | (color_intensity << 16);
+                        s32 light = BLINK(sequence_s.frame);
+                        if (moby->oclass == MOBY_CLASS_PURPLE_SHIP_533) {
+                            moby->glow_color = (light >> 1) | (light << 8) | (light << 16);
                         } else {
-                            object->color = color_intensity | (color_intensity << 8) | (color_intensity << 16);
+                            moby->glow_color = GREY(light);
                         }
                     }
                 }
@@ -1449,227 +1157,204 @@ void update_resident_gameplay_state(void) {
             noop_callback_h();
             break;
 
-        case 3:
+        case SPACE_FLIGHT_LEAVES:
             noop_callback_i();
             update_visible_resident_objects();
             enqueue_voice_request();
             noop_callback_g();
             UpdateParts();
-            if (resident_data_0013E130.timer == 0) {
+            if (level_render_state.timer == 0) {
                 music_Pause(0);
                 update_audio_stream_until_idle(0);
-                resident_data_001517D0.unk1C = resident_data_0013E130.content_variant + 0x9C4F;
+                cd_read_state_s.queued_secondary_track = level_render_state.ship_model + 40015;
                 FadeToBlack(scale_game_frame_count(12));
-                while ((s16)resident_data_001517D0.unk5A != 3) {
+                while ((s16)cd_read_state_s.secondary.state != STREAM_READY) {
                     sound_update();
                     sce_gs_sync_v(0);
                 }
-                resident_call_00216960();
-                resident_data_0013E130.player->selected_a = 1;
-                resident_data_0013E130.player->selected_b = 2;
-                resident_data_0013E130.player->blend = 0.0f;
-                resident_call_0020D6D0(resident_data_0013E130.player);
-                resident_data_0013E130.player->opacity = 255;
-                resident_data_0013E130.player->unk94 = 0;
-                if (resident_data_0013E130.path >= 0) {
-                    resident_data_0013E130.companion_a = resident_call_0020D348(0);
-                    resident_data_0013E130.companion_a->selected_index = 511;
-                    resident_data_0013E130.companion_a->opacity = 255;
-                    resident_data_0013E130.companion_a->unk94 = 0;
-                    resident_data_0013E130.companion_a->flags |= 6;
-                    resident_data_0013E130.companion_a->lifetime_stamp =
-                        resident_data_0013F450.reference_object->lifetime_stamp;
-                    resident_data_0013E130.companion_b = resident_call_0020D348(10);
-                    resident_data_0013E130.companion_b->selected_index = 511;
-                    resident_data_0013E130.companion_b->opacity = 255;
-                    resident_data_0013E130.companion_b->unk94 = 0;
-                    resident_data_0013E130.companion_b->flags |= 6;
-                    resident_data_0013E130.companion_b->lifetime_stamp =
-                        resident_data_0013F450.reference_object->lifetime_stamp;
+                continue_audio_stream_if_ready_s();
+                level_render_state.ship->seq = 1;
+                level_render_state.ship->next_seq = 2;
+                level_render_state.ship->anim_time = 0.0f;
+                update_moby_animation_state_s(level_render_state.ship);
+                level_render_state.ship->unk72 = 255;
+                level_render_state.ship->collision = 0;
+                if (level_render_state.path >= 0) {
+                    level_render_state.ratchet = CreateMoby_s(0);
+                    level_render_state.ratchet->draw_dist = 511;
+                    level_render_state.ratchet->unk72 = 255;
+                    level_render_state.ratchet->collision = 0;
+                    level_render_state.ratchet->flags |= MOBY_NO_UPDATE | MOBY_NO_BOUNDS;
+                    level_render_state.ratchet->spawn_frame = g_hero_s.moby->spawn_frame;
+                    level_render_state.clank = CreateMoby_s(10);
+                    level_render_state.clank->draw_dist = 511;
+                    level_render_state.clank->unk72 = 255;
+                    level_render_state.clank->collision = 0;
+                    level_render_state.clank->flags |= MOBY_NO_UPDATE | MOBY_NO_BOUNDS;
+                    level_render_state.clank->spawn_frame = g_hero_s.moby->spawn_frame;
                 }
-                noop_callback_a(&resident_data_00187040.position, &resident_data_00187040.unk150, 1, 0, 0);
-                resident_data_0013E130.blend = 0.0f;
-                resident_data_0013E130.interpolation_velocity = 0.0f;
-                if (resident_data_0013E130.path >= 0) {
-                    path = resident_data_001CC730[resident_data_0013E130.path];
-                    maximum_turn = resident_data_0013E130.blend;
-                    path->p[0].components[3] = maximum_turn;
-                    for (path_point_index = 1; path_point_index < path->point_count - 1; path_point_index++) {
-                        segment_angle = fast_arc_tan(
-                            path->p[path_point_index].components[0] - path->p[path_point_index - 1].components[0],
-                            path->p[path_point_index].components[1] - path->p[path_point_index - 1].components[1]);
-                        path->p[path_point_index].components[3] = FastSubRots(
-                            fast_arc_tan(
-                                path->p[path_point_index + 1].components[0] - path->p[path_point_index].components[0],
-                                path->p[path_point_index + 1].components[1] - path->p[path_point_index].components[1]),
-                            segment_angle);
-                        if (maximum_turn < absolute_float(path->p[path_point_index].components[3])) {
-                            maximum_turn = absolute_float(path->p[path_point_index].components[3]);
+                noop_callback_a(&gCamera_s.pos, &gCamera_s.rot, 1, 0, 0);
+                level_render_state.camera_blend = 0.0f;
+                level_render_state.camera_blend_velocity = 0.0f;
+                if (level_render_state.path >= 0) {
+                    path = space_flight_paths_s[level_render_state.path];
+                    maximum_turn = level_render_state.camera_blend;
+                    path->points[0].w = maximum_turn;
+                    for (n = 1; n < path->count - 1; n++) {
+                        angle = fast_arc_tan(path->points[n].x - path->points[n - 1].x,
+                                             path->points[n].y - path->points[n - 1].y);
+                        path->points[n].w = FastSubRots(fast_arc_tan(path->points[n + 1].x - path->points[n].x,
+                                                                     path->points[n + 1].y - path->points[n].y),
+                                                        angle);
+                        if (maximum_turn < absolute_float(path->points[n].w)) {
+                            maximum_turn = absolute_float(path->points[n].w);
                         }
                     }
-                    segment_angle = fast_arc_tan(
-                        path->p[path->point_count - 1].components[0] - path->p[path->point_count - 2].components[0],
-                        path->p[path->point_count - 1].components[1] - path->p[path->point_count - 2].components[1]);
-                    path->p[path->point_count - 1].components[3] = FastSubRots(
-                        fast_arc_tan(path->p[0].components[0] - path->p[path->point_count - 1].components[0],
-                                     path->p[0].components[1] - path->p[path->point_count - 1].components[1]),
-                        segment_angle);
+                    angle = fast_arc_tan(path->points[path->count - 1].x - path->points[path->count - 2].x,
+                                         path->points[path->count - 1].y - path->points[path->count - 2].y);
+                    path->points[path->count - 1].w =
+                        FastSubRots(fast_arc_tan(path->points[0].x - path->points[path->count - 1].x,
+                                                 path->points[0].y - path->points[path->count - 1].y),
+                                    angle);
                     turn_scale = DEG(20) / maximum_turn;
-                    for (point_index = 0; point_index < path->point_count; point_index++) {
-                        path->p[point_index].components[3] *= turn_scale;
+                    for (m = 0; m < path->count; m++) {
+                        path->points[m].w *= turn_scale;
                     }
-                    resident_data_0013E130.path_segment_length = fast_vec_dist(&path->p[0], &path->p[1]);
-                    resident_data_0013E130.path_progress = 0.0f;
-                    resident_data_0013E130.speed = 0.0f;
-                    resident_data_0013E130.trail = 0;
-                    resident_data_0013E130.history_count = 0;
-                    player = resident_data_0013E130.player;
-                    qcopy(&resident_data_0013E130.startPos, &player->position);
-                    qcopy(&resident_data_0013E130.pathPos, &path->p[0]);
-                    qcopy(&resident_data_0013E130.startRot, &player->rotation);
-                    resident_data_0013E130.rotY =
-                        fast_arc_tan(resident_call_001F9D48(&path->p[1], &path->p[0], &resident_data_0013E130.startPos),
-                                     path->p[0].components[2] - path->p[1].components[2]);
-                    resident_data_0013E130.rotZ = fast_arc_tan(path->p[1].components[0] - path->p[0].components[0],
-                                                               path->p[1].components[1] - path->p[0].components[1]);
+                    level_render_state.first_leg = fast_vec_dist(&path->points[0], &path->points[1]);
+                    level_render_state.path_progress = 0.0f;
+                    level_render_state.speed = 0.0f;
+                    level_render_state.trail_newest = 0;
+                    level_render_state.trail_count = 0;
+                    ship = level_render_state.ship;
+                    qcopy(&level_render_state.start_pos, &ship->pos);
+                    qcopy(&level_render_state.path_pos, &path->points[0]);
+                    qcopy(&level_render_state.start_rot, &ship->rot);
+                    level_render_state.path_rot.y = fast_arc_tan(
+                        vec_distance_xy_s(&path->points[1], &path->points[0], &level_render_state.start_pos),
+                        path->points[0].z - path->points[1].z);
+                    level_render_state.path_rot.z =
+                        fast_arc_tan(path->points[1].x - path->points[0].x, path->points[1].y - path->points[0].y);
                 }
             }
-            if (resident_data_0013E130.source_camera_index >= 0 &&
-                resident_data_0013E130.destination_camera_index >= 0) {
-                camera_blend_step = resident_data_0015EE70 * 0.666f;
-                resident_call_00214D88(&resident_data_0013E130.blend, &resident_data_0013E130.interpolation_velocity,
-                                       1.0f, camera_blend_step, camera_blend_step, resident_data_0015EE6C * 0.5f);
-                lerp_vector(&scratch_vectors[0],
-                            &resident_data_00160134[resident_data_0013E130.source_camera_index].position,
-                            &resident_data_00160134[resident_data_0013E130.destination_camera_index].position,
-                            resident_data_0013E130.blend);
-                clear_u64_value(&scratch_vectors[1]);
-                scratch_vectors[1].components[1] =
-                    FastSubRots(resident_data_00160134[resident_data_0013E130.destination_camera_index].rotY,
-                                resident_data_00160134[resident_data_0013E130.source_camera_index].rotY) *
-                    resident_data_0013E130.blend;
-                scratch_vectors[1].components[1] =
-                    FastAddRots(resident_data_00160134[resident_data_0013E130.source_camera_index].rotY,
-                                scratch_vectors[1].components[1]);
-                scratch_vectors[1].components[2] =
-                    FastSubRots(resident_data_00160134[resident_data_0013E130.destination_camera_index].rotZ,
-                                resident_data_00160134[resident_data_0013E130.source_camera_index].rotZ) *
-                    resident_data_0013E130.blend;
-                scratch_vectors[1].components[2] =
-                    FastAddRots(resident_data_00160134[resident_data_0013E130.source_camera_index].rotZ,
-                                scratch_vectors[1].components[2]);
-                noop_callback_b(&scratch_vectors[0]);
-                noop_callback_c(&scratch_vectors[1]);
+            if (level_render_state.camera_from >= 0 && level_render_state.camera_to >= 0) {
+                accel = g_frame_time_sq_s * 0.666f;
+                ApproachWithVelocity_s(&level_render_state.camera_blend, &level_render_state.camera_blend_velocity,
+                                       1.0f, accel, accel, g_frame_time_s * 0.5f);
+                lerp_vector(&vec[0], &resident_cuboids_s[level_render_state.camera_from].pos,
+                            &resident_cuboids_s[level_render_state.camera_to].pos, level_render_state.camera_blend);
+                clear_u64_value(&vec[1]);
+                vec[1].f[1] = FastSubRots(resident_cuboids_s[level_render_state.camera_to].rot.f[1],
+                                          resident_cuboids_s[level_render_state.camera_from].rot.f[1]) *
+                              level_render_state.camera_blend;
+                vec[1].f[1] = FastAddRots(resident_cuboids_s[level_render_state.camera_from].rot.f[1], vec[1].f[1]);
+                vec[1].f[2] = FastSubRots(resident_cuboids_s[level_render_state.camera_to].rot.f[2],
+                                          resident_cuboids_s[level_render_state.camera_from].rot.f[2]) *
+                              level_render_state.camera_blend;
+                vec[1].f[2] = FastAddRots(resident_cuboids_s[level_render_state.camera_from].rot.f[2], vec[1].f[2]);
+                noop_callback_b(&vec[0]);
+                noop_callback_c(&vec[1]);
             }
-            if (resident_data_0013E130.path >= 0) {
-                if (resident_data_0013E130.timer < scale_game_frame_count(150)) {
-                    blend = (1.0f - FastCos(IntToFloat(resident_data_0013E130.timer) *
+            if (level_render_state.path >= 0) {
+                if (level_render_state.timer < scale_game_frame_count(150)) {
+                    blend = (1.0f - FastCos(IntToFloat(level_render_state.timer) *
                                             (DEG(180) / IntToFloat(scale_game_frame_count(120))))) *
                             0.5f;
-                    if (resident_data_0013E130.timer >= scale_game_frame_count(120)) {
+                    if (level_render_state.timer >= scale_game_frame_count(120)) {
                         blend = 1.0f;
                     }
-                    resident_data_0013E130.player->blend = blend;
-                    lerp_vector(&resident_data_0013E130.player->position, &resident_data_0013E130.startPos,
-                                &resident_data_0013E130.pathPos, blend);
-                    resident_data_0013E130.player->rotation.components[0] = 0.0f;
-                    resident_data_0013E130.player->rotation.components[1] = FastAddRots(
-                        resident_data_0013E130.startRot.components[1],
-                        FastSubRots(resident_data_0013E130.rotY, resident_data_0013E130.startRot.components[1]) *
-                            blend);
-                    resident_data_0013E130.player->rotation.components[2] = FastAddRots(
-                        resident_data_0013E130.startRot.components[2],
-                        FastSubRots(resident_data_0013E130.rotZ, resident_data_0013E130.startRot.components[2]) *
-                            blend);
-                    if (resident_data_0015F53C > 0.0f) {
-                        resident_data_0015F53C -= 0.125f;
-                        if (resident_data_0015F53C < 0.0f) {
-                            resident_data_0015F53C = 0.0f;
+                    level_render_state.ship->anim_time = blend;
+                    lerp_vector(&level_render_state.ship->pos, &level_render_state.start_pos,
+                                &level_render_state.path_pos, blend);
+                    level_render_state.ship->rot.x = 0.0f;
+                    level_render_state.ship->rot.y = FastAddRots(
+                        level_render_state.start_rot.f[1],
+                        FastSubRots(level_render_state.path_rot.y, level_render_state.start_rot.f[1]) * blend);
+                    level_render_state.ship->rot.z = FastAddRots(
+                        level_render_state.start_rot.f[2],
+                        FastSubRots(level_render_state.path_rot.z, level_render_state.start_rot.f[2]) * blend);
+                    if (gFade_s > 0.0f) {
+                        gFade_s -= 0.125f;
+                        if (gFade_s < 0.0f) {
+                            gFade_s = 0.0f;
                         }
                     }
                     if (blend < 1.0f) {
-                        resident_call_002308C8(resident_data_0013E130.player, resident_data_0015EE6C * -3.75f);
+                        emit_six_spark_effects_s(level_render_state.ship, g_frame_time_s * -3.75f);
                     }
                 } else {
-                    ScriptedPath *active_path;
-                    resident_data_0013E130.speed += 0.8f;
-                    active_path = resident_data_001CC730[resident_data_0013E130.path];
-                    if (resident_data_0013E130.speed > 100.0f) {
-                        resident_data_0013E130.speed = 100.0f;
+                    LevelPath *active_path;
+                    level_render_state.speed += 0.8f;
+                    active_path = space_flight_paths_s[level_render_state.path];
+                    if (level_render_state.speed > 100.0f) {
+                        level_render_state.speed = 100.0f;
                     }
-                    if ((resident_data_0013CBE4[0] & 0x70) && resident_data_0015F53C < 0.0625f) {
-                        resident_data_0015F53C = 0.0625f;
+                    if ((pad0_pressed_s[0] & SKIP_BUTTONS) && gFade_s < 0.0625f) {
+                        gFade_s = 0.0625f;
                     }
-                    if ((f32)(active_path->point_count - 6) < resident_data_0013E130.path_progress &&
-                        resident_data_0015F53C < 0.0625f) {
-                        resident_data_0015F53C = 0.0625f;
+                    if ((f32)(active_path->count - 6) < level_render_state.path_progress && gFade_s < 0.0625f) {
+                        gFade_s = 0.0625f;
                     }
-                    if (resident_data_0013E130.content_variant < 2) {
-                        resident_data_0013E130.player->unkBC = 50;
-                        resident_data_0013E130.player->unkB2 = 10;
-                        resident_call_001F49B0(resident_effect_entry + 8, resident_data_0013E130.player);
+                    if (level_render_state.ship_model < 2) {
+                        level_render_state.ship->command = 50;
+                        level_render_state.ship->save_id = 10;
+                        AddDrawCallback_s(DRAW_FLAMES, level_render_state.ship);
                     }
-                    resident_data_0013E130.path_progress += resident_data_0013E130.speed * resident_data_0015EE6C /
-                                                            resident_data_0013E130.path_segment_length;
-                    if ((f32)(active_path->point_count - 1) < resident_data_0013E130.path_progress ||
-                        resident_data_0015F53C >= 1.0f) {
-                        *(s32 *)&resident_data_0015F690 = 1;
-                        resident_data_0015F6FC[0] = 1;
+                    level_render_state.path_progress +=
+                        level_render_state.speed * g_frame_time_s / level_render_state.first_leg;
+                    if ((f32)(active_path->count - 1) < level_render_state.path_progress || gFade_s >= 1.0f) {
+                        *(s32 *)&space_load_pending_s = 1;
+                        space_load_in_progress_s[0] = 1;
                     } else {
-                        resident_call_00215CA8(active_path, 1, &resident_data_0013E130.player->position,
-                                               &resident_data_0013E130.player->rotation, 0,
-                                               resident_data_0013E130.path_progress);
-                        resident_data_0013E130.player->rotation.components[0] =
-                            resident_data_0013E130.player->rotation.components[3];
-                        resident_data_0013E130.trail = (resident_data_0013E130.trail + 1) & 0x1F;
-                        if (resident_data_0013E130.history_count < 32) {
-                            resident_data_0013E130.history_count++;
+                        sample_path_s(active_path, 1, &level_render_state.ship->pos, &level_render_state.ship->rot, 0,
+                                      level_render_state.path_progress);
+                        level_render_state.ship->rot.x = level_render_state.ship->rot.w;
+                        level_render_state.trail_newest =
+                            (level_render_state.trail_newest + 1) & (SPACE_TRAIL_POINTS - 1);
+                        if (level_render_state.trail_count < SPACE_TRAIL_POINTS) {
+                            level_render_state.trail_count++;
                         }
-                        transform_vector_by_basis(&resident_data_0013E130.trailA[resident_data_0013E130.trail],
-                                                  &resident_data_001D9D40[resident_data_0013E130.content_variant].a,
-                                                  resident_data_0013E130.player->transform);
-                        FastVecAdd(&resident_data_0013E130.trailA[resident_data_0013E130.trail],
-                                   &resident_data_0013E130.trailA[resident_data_0013E130.trail],
-                                   &resident_data_0013E130.player->position);
-                        resident_data_0013E130.trailA[resident_data_0013E130.trail].components[3] = 1.0f;
-                        transform_vector_by_basis(&resident_data_0013E130.trailB[resident_data_0013E130.trail],
-                                                  &resident_data_001D9D40[resident_data_0013E130.content_variant].b,
-                                                  resident_data_0013E130.player->transform);
-                        FastVecAdd(&resident_data_0013E130.trailB[resident_data_0013E130.trail],
-                                   &resident_data_0013E130.trailB[resident_data_0013E130.trail],
-                                   &resident_data_0013E130.player->position);
-                        resident_data_0013E130.trailB[resident_data_0013E130.trail].components[3] = 1.0f;
-                        resident_call_001F49B0(resident_call_0022F738, resident_data_0013E130.player);
-                        if (resident_data_0015F53C > 0.0f) {
-                            resident_data_0015F53C += 0.0625f;
-                            if (resident_data_0015F53C > 1.0f) {
-                                resident_data_0015F53C = 1.0f;
+                        transform_vector_by_basis(&level_render_state.trail[0][level_render_state.trail_newest],
+                                                  &engine_places_s[level_render_state.ship_model][0],
+                                                  &level_render_state.ship->rot_row0);
+                        FastVecAdd(&level_render_state.trail[0][level_render_state.trail_newest],
+                                   &level_render_state.trail[0][level_render_state.trail_newest],
+                                   &level_render_state.ship->pos);
+                        level_render_state.trail[0][level_render_state.trail_newest].f[3] = 1.0f;
+                        transform_vector_by_basis(&level_render_state.trail[1][level_render_state.trail_newest],
+                                                  &engine_places_s[level_render_state.ship_model][1],
+                                                  &level_render_state.ship->rot_row0);
+                        FastVecAdd(&level_render_state.trail[1][level_render_state.trail_newest],
+                                   &level_render_state.trail[1][level_render_state.trail_newest],
+                                   &level_render_state.ship->pos);
+                        level_render_state.trail[1][level_render_state.trail_newest].f[3] = 1.0f;
+                        AddDrawCallback_s(draw_trails_s, level_render_state.ship);
+                        if (gFade_s > 0.0f) {
+                            gFade_s += 0.0625f;
+                            if (gFade_s > 1.0f) {
+                                gFade_s = 1.0f;
                             }
                         }
                     }
                 }
                 {
-                    ResidentRenderObject *p = resident_data_0013E130.player;
-                    ResidentRenderObject *scratch_vectors = resident_data_0013E130.companion_a;
-                    qcopy(&scratch_vectors->rotation, &p->rotation);
-                    transform_vector_by_basis(&scratch_vectors->position,
-                                              &resident_data_001DA010[resident_data_0013E130.content_variant],
-                                              p->transform);
+                    Moby *p = level_render_state.ship;
+                    Moby *vec = level_render_state.ratchet;
+                    qcopy(&vec->rot, &p->rot);
+                    transform_vector_by_basis(&vec->pos, &ratchet_places_s[level_render_state.ship_model],
+                                              &p->rot_row0);
                 }
-                FastVecAdd(&resident_data_0013E130.companion_a->position, &resident_data_0013E130.companion_a->position,
-                           &resident_data_0013E130.player->position);
-                resident_call_0020ED48(resident_data_0013E130.companion_a);
+                FastVecAdd(&level_render_state.ratchet->pos, &level_render_state.ratchet->pos,
+                           &level_render_state.ship->pos);
+                refresh_moby_spatial_bounds_s(level_render_state.ratchet);
                 {
-                    ResidentRenderObject *scratch_vectors = resident_data_0013E130.companion_b;
-                    ResidentRenderObject *p = resident_data_0013E130.player;
-                    qcopy(&scratch_vectors->rotation, &p->rotation);
-                    transform_vector_by_basis(&scratch_vectors->position,
-                                              &resident_data_001DA040[resident_data_0013E130.content_variant],
-                                              p->transform);
+                    Moby *vec = level_render_state.clank;
+                    Moby *p = level_render_state.ship;
+                    qcopy(&vec->rot, &p->rot);
+                    transform_vector_by_basis(&vec->pos, &clank_places_s[level_render_state.ship_model], &p->rot_row0);
                 }
-                FastVecAdd(&resident_data_0013E130.companion_b->position, &resident_data_0013E130.companion_b->position,
-                           &resident_data_0013E130.player->position);
-                resident_call_0020ED48(resident_data_0013E130.companion_b);
+                FastVecAdd(&level_render_state.clank->pos, &level_render_state.clank->pos,
+                           &level_render_state.ship->pos);
+                refresh_moby_spatial_bounds_s(level_render_state.clank);
             }
             update_camera();
             sound_update();
@@ -1678,8 +1363,8 @@ void update_resident_gameplay_state(void) {
             noop_callback_h();
             break;
 
-        case 4:
-            resident_call_0022FDC0();
+        case SPACE_FLIGHT_IN_SPACE:
+            update_level_gameplay_frame_s();
             break;
         case 1:
         case 2:
@@ -1694,21 +1379,20 @@ extern int ship_substate;
 
 extern void render_level_frame(void);
 
-/* A switch on ship_substate, whose jump table is linked into the data
-   segment at retail's jtbl_001E8C90 (see rac1.ld.sh). */
+/* Draws the frame, the way that fits what the ship does: the game, only the cutscene, or the flight. */
 void dispatch_game_state_update(void) {
     if (space_load_in_progress_m == 0) {
         switch (ship_substate) {
-            case 0:
-            case 8:
+            case SPACE_FLIGHT_LANDS:
+            case SPACE_FLIGHT_STARTS:
                 prepare_debug_profiler_render();
                 break;
-            case 3:
-            case 7:
+            case SPACE_FLIGHT_LEAVES:
+            case SPACE_FLIGHT_SHIP_STANDS:
                 *(int *)&draw_enable_mask = 0x7F;
                 DrawDebugProfiler();
                 break;
-            case 4:
+            case SPACE_FLIGHT_IN_SPACE:
                 render_level_frame();
                 break;
         }
@@ -1717,85 +1401,22 @@ void dispatch_game_state_update(void) {
 
 extern s32 current_vu_chain MACRO_ADDR;
 
-typedef struct {
-    s32 tex; /* 0x00 */
-    s32 data_offset; /* 0x04 */
-    s32 texCount; /* 0x08 */
-    s32 texInfo; /* 0x0C */
-    s32 mobyCount; /* 0x10 */
-    s32 mobys; /* 0x14 */
-    s32 classCount; /* 0x18 */
-    s32 classes; /* 0x1C */
-    s32 partCount; /* 0x20 */
-    s32 parts; /* 0x24 */
-    s32 pointCount; /* 0x28 */
-    s32 points; /* 0x2C */
-    s32 unk30;
-    s32 unk34;
-    s32 unk38;
-    s32 unk3C;
-    s32 unk40;
-    s32 unk44;
-    s32 sky; /* 0x48 */
-    s32 unk4C;
-    s32 scenes[5]; /* 0x50 */
-    s32 sound; /* 0x64 */
-} LevelHeader;
+/* SpaceArchive.class_textures: a texture of the classes. */
+typedef struct ClassTextureRow {
+    s32 offset; /* 0x00 */
+    u16 width; /* 0x04 */
+    u16 height; /* 0x06 */
+    s32 unk08[2];
+} ClassTextureRow;
 
-typedef struct {
-    s32 offset;
-    u16 id;
-    u16 pad;
-    s32 pad8[2];
-} ClassEntry;
+/* SpaceArchive.classes */
+typedef struct SpaceClassRow {
+    s32 offset; /* 0x00 0: no model */
+    s32 oclass; /* 0x04 */
+    s32 unk08[2];
+    u8 textures[16]; /* 0x10 */
+} SpaceClassRow;
 
-typedef struct {
-    s32 offset;
-    s32 oclass;
-    s32 pad8[2];
-    u8 body[16];
-} MobyEntry;
-
-typedef struct {
-    s32 offset;
-    s32 size;
-} Chunk;
-
-typedef struct {
-    u8 pad0[4];
-    s32 unk4;
-    s32 unk8;
-    u8 padC[8];
-    u8 *buffer;
-    s32 unk18;
-} MemInfo;
-
-typedef struct {
-    u8 pad0[88];
-    s32 unk58;
-    s32 unk5C;
-    s32 chunks[70];
-} SceneInfo;
-
-typedef struct {
-    s32 sector;
-    s32 size;
-} DiscFile_q;
-typedef struct {
-    u8 pad[5048];
-    DiscFile_q unk13B8;
-} DiscTable_q;
-
-typedef struct {
-    u8 pad0[32];
-    s32 state;
-    s16 timer;
-    u8 pad26[42];
-    s32 history_index;
-    s32 history_count;
-    s32 scene_mode;
-    s32 scene_state;
-} LevelRenderState_q;
 extern s32 white_fade_level MACRO_ADDR;
 extern s32 g_gs_texture_allocation_base MACRO_ADDR;
 extern s32 g_gs_texture_allocation_cursor MACRO_ADDR;
@@ -1804,7 +1425,6 @@ extern s32 g_game_language MACRO_ADDR;
 extern u8 coll_output_aux_buffer[];
 extern u8 resident_class_material_maps[3584];
 
-struct CommonArchiveMemory;
 extern struct DiscTable disc_table;
 extern u64 special_material_template[3];
 extern s32 resident_indexed_texture_count MACRO_ADDR;
@@ -1834,216 +1454,159 @@ extern u8 level_init_cleared_block2[];
 extern s32 submit_audio_stream_io_request(void *buf, u32 lsn, u32 sectors);
 
 extern void store_sound_bank_handle_callback();
-#define sequence (*(f32 *)&D_0015F53C)
-#define D_001413D0 ((s32 *)&D_001414D0)
-#define current_vu_chain_r (*(s32 *)((u8 *)&D_00160000 + 0x100C))
-#define space_load_in_progress_r (*(s32 *)((u8 *)&D_0015F560 + 0x19C))
-#define D_0015F440 D_0015F540
-#define gs_texture_allocation_base D_0015EF8C
-#define gs_texture_allocation_cursor D_0015EF74
-#define gs_texture_allocation_start D_0015EF78
-#define current_level_index (*(s32 *)&D_0015EE84)
-#define game_language D_0015EE88
-#define D_00194180 D_00194280
-#define resident_class_slot_by_id_r ((u8 *)&D_001B3E40)
-#define D_001B6180 D_001B6500
-#define D_001941C0_q (*(MemInfo *)&D_001941C0)
-#define disc_table_r (*(DiscTable_q *)&D_00137C80)
-#define level_render_state_r (*(LevelRenderState_q *)&D_0013E130)
-#define D_0015FF08 D_00160008
-#define D_001B5980 D_001B5D00
-#define D_0015FF00 D_00160000
-#define D_00160580 (*(u64 *)&D_00160680)
-#define D_00160588 (*(s64 *)&D_00160688)
-#define D_001D9740 D_001D9AD0
-#define D_0015FF18 D_00160018
-#define moby_instance_end_r D_0016001C
-#define moby_vars D_00160028
-#define D_001600AC D_001601AC
-#define D_001600B4 D_001601B4
-#define D_001600B0 D_001601B0
-#define D_001600B8 D_001601B8
-#define D_001CD780 D_001CDB00
-#define D_001604E0 (*(s64 *)&D_001605E0)
-#define D_001604F0 (*(s64 *)&D_001605F0)
-#define level_available_r D_0013DE48
-#define D_0018CB20 (*(SceneInfo *)&D_0018CC20)
-#define D_00186310 D_00186410
-#define D_00186350 D_00186450
-#define sound_bank_handle_r D_0015EE5C
-#define init_mem_slots func_00201E10
-#define fill_transfer_words ((void (*)(void *dst, s32 value, s32 size))func_001F99B0)
-#define init_view_context ((void (*)(void))func_001F3008)
-#define update_view_context ((void (*)(void))func_001F3140)
-#define vu1_init_chain func_002348E8
-#define scale_game_frames ((s32 (*)(s32))func_001F98C0)
-#define fade_to_black func_001F4E08
-#define sceCdSync ((s32 (*)(s32))func_00120F30)
-#define FlushCache ((void (*)(s32))func_00118D80)
-#define func_0020B618(a, b) func_0020C468((s32)(a), (s32)(b))
-#define highest_set_bit_index func_001F9968
-#define copy_blocks_16_forward ((void (*)(void *, void *, s32))func_001F9A98)
-#define parse_particle_textures func_00202F00
-#define clear_blocks_16 func_001F99D8
-#define reset_draw_globals func_001F3B90
-#define rand ((s32 (*)(void))func_001160D8)
-#define parse_space_scene_chunk_r func_00205220
-#define snd_bank_load_from_ee_cb func_0012E1C8
-#define store_async_sound_bank_handle func_0022F090
-#define sceGsSyncV ((s32 (*)(s32))func_00122598)
-#define snd_flush_sound_commands ((s32 (*)(void))func_0012DDC0)
-#define snd_resolve_bank_xrefs ((void (*)(void))func_0012E2E8)
-/* Sets up a newly loaded level: memory slots, moby classes, textures, sky and view contexts. */
+/* Gets everything for a flight from the disc: its classes, textures, sounds, the sky and the first scene. */
 void initialize_level_runtime(void) {
-    s64 texture_packet[4];
-    LevelHeader *header;
-    s32 data_base;
-    s32 class_data_base;
-    ClassEntry *class_entries;
-    ClassEntry *class_entry;
+    s64 tex0[4];
+    SpaceArchive *archive;
+    s32 data;
+    s32 class_texture_data;
+    ClassTextureRow *class_textures;
+    ClassTextureRow *unused_row;
     s32 *output;
-    MobyEntry *moby_entry;
+    SpaceClassRow *class_row;
     s32 *texture_offsets;
-    s32 language_index;
-    s32 archive_size;
-    u8 *allocation_cursor;
+    s32 language;
+    s32 archive_bytes;
+    u8 *memory;
     s32 *scene_offsets;
     s32 *scene_offset;
-    Chunk *scene_chunk;
-    s32 i;
-    s32 j;
+    SceneChunk *packed;
+    s32 n;
     s32 k;
-    s32 texture_cursor;
-    s32 scene_variant;
-    s32 workspace_offset;
+    s32 chunk;
+    s32 gs_cursor;
+    s32 scene;
+    s32 draw_list;
 
-    level_render_state_r.state = 4;
-    level_render_state_r.timer = -1;
-    sequence = 1.0f;
-    D_001413D0[0] = 0;
-    current_vu_chain_r = 0x100000;
-    space_load_in_progress_r = 0;
-    D_0015F440 = 0;
-    init_mem_slots();
-    gs_texture_allocation_cursor = gs_texture_allocation_base;
-    gs_texture_allocation_start = gs_texture_allocation_base;
-    fill_transfer_words(D_00194180, 0x87654321, 16);
-    fill_transfer_words(resident_class_slot_by_id_r, -1, 0x800);
-    fill_transfer_words(resident_class_material_maps, -1, 3584);
-    fill_transfer_words(D_001B6180, 0, 224);
-    init_view_context();
-    update_view_context();
-    vu1_init_chain();
-    submit_audio_stream_io_request(D_001941C0_q.buffer + 0x400000, disc_table_r.unk13B8.sector,
-                                   disc_table_r.unk13B8.size);
-    fade_to_black(scale_game_frames(12));
-    sceCdSync(0);
-    FlushCache(0);
-    archive_size = func_0020B618(D_001941C0_q.buffer + 0x400000, D_001941C0_q.buffer);
-    FlushCache(0);
-    header = (LevelHeader *)D_001941C0_q.buffer;
-    upload_texture_images((s32)header + header->tex, header->texCount, (s32)header + header->texInfo);
-    data_base = (s32)header + header->data_offset;
-    class_data_base = data_base + header->unk30;
+    level_render_state.stage = SPACE_FLIGHT_IN_SPACE;
+    level_render_state.timer = -1;
+    gFade = 1.0f;
+    g_hero_moby = 0;
+    current_vu_chain = 0x100000;
+    space_load_in_progress_m = 0;
+    white_fade_level = 0;
+    InitMemSlots();
+    g_gs_texture_allocation_cursor = g_gs_texture_allocation_base;
+    g_gs_texture_allocation_start = g_gs_texture_allocation_base;
+    FastMemSet(coll_output_aux_buffer, 0x87654321, 16);
+    FastMemSet(resident_class_slot_by_id, -1, 2048);
+    FastMemSet(resident_class_material_maps, -1, 3584);
+    FastMemSet(resident_class_original_field_2c, 0, 224);
+    InitViewContext();
+    UpdateViewContext();
+    VU1_initChain();
+    submit_audio_stream_io_request(level_resource_buffers.assets + 4194304, disc_table.unk13B8.sector,
+                                   disc_table.unk13B8.size);
+    FadeToBlack(scale_game_frame_count(12));
+    sce_cd_sync_s(0);
+    flush_cache(0);
+    archive_bytes = fast_decompress(level_resource_buffers.assets + 4194304, level_resource_buffers.assets);
+    flush_cache(0);
+    archive = (SpaceArchive *)level_resource_buffers.assets;
+    upload_texture_images((s32)archive + archive->textures, archive->texture_count,
+                          (s32)archive + archive->texture_rows);
+    data = (s32)archive + archive->data;
+    class_texture_data = data + archive->class_texture_data;
     special_material_template[0] =
-        (s32)((gs_texture_allocation_base + header->unk40) >> 8) | 0x1D308000 | ((s64)0xB800 << 19) |
-        ((s64)((gs_texture_allocation_base + header->unk44) >> 8) << 37) | 0x8000000000000000LL;
+        (s32)((g_gs_texture_allocation_base + archive->special_image) >> 8) | 0x1D308000 | ((s64)0xB800 << 19) |
+        ((s64)((g_gs_texture_allocation_base + archive->special_palette) >> 8) << 37) | 0x8000000000000000LL;
     special_material_template[1] = 0x0000FFA0000000E0LL;
     special_material_template[2] = 0x0040000400004000LL;
-    class_entries = (ClassEntry *)((s32)header + header->classes);
-    D_0015FF08 = header->classCount;
-    for (i = 0; i < D_0015FF08; i++) {
-        D_001B5980[i] = class_data_base + class_entries[i].offset + (highest_set_bit_index(class_entries[i].id) << 28);
+    class_textures = (ClassTextureRow *)((s32)archive + archive->class_textures);
+    resident_indexed_texture_count = archive->class_texture_count;
+    for (n = 0; n < resident_indexed_texture_count; n++) {
+        moby_texture_lookup_table[n] =
+            class_texture_data + class_textures[n].offset + (log2dim(class_textures[n].width) << 28);
     }
-    copy_blocks_16_forward(resident_indexed_textures, class_entries, D_0015FF08 * 16);
-    relocate_sky_definition(data_base + header->sky);
-    moby_entry = (MobyEntry *)((s32)header + header->mobys);
-    D_0015FF00 = 0;
-    for (j = 0; j < header->mobyCount; j++) {
-        register_moby_class(moby_entry->offset == 0 ? 0 : data_base + moby_entry->offset, (s32)header + header->classes,
-                            (s32)moby_entry->body, moby_entry->oclass);
-        moby_entry++;
+    FastMemCopy(resident_indexed_textures, class_textures, resident_indexed_texture_count * 16);
+    relocate_sky_definition(data + archive->sky);
+    class_row = (SpaceClassRow *)((s32)archive + archive->classes);
+    resident_moby_class_count = 0;
+    for (k = 0; k < archive->class_count; k++) {
+        register_moby_class(class_row->offset == 0 ? 0 : data + class_row->offset,
+                            (s32)archive + archive->class_textures, (s32)class_row->textures, class_row->oclass);
+        class_row++;
     }
-    level_texture_payload_address = data_base + header->unk38;
-    unpack_point_records((s32)header + header->points, header->pointCount);
+    level_texture_payload_address = data + archive->material_data;
+    unpack_point_records((s32)archive + archive->points, archive->point_count);
     {
-        s32 particle_data_base = data_base + header->unk34;
-        s32 particle_entries = (s32)header + header->parts;
+        s32 particle_data_base = data + archive->particle_data;
+        s32 particle_entries = (s32)archive + archive->particles;
 
-        parse_particle_textures((s32)header + header->unk3C, particle_data_base, particle_entries, header->partCount);
+        ParseParticleTexs((s32)archive + archive->particle_rows, particle_data_base, particle_entries,
+                          archive->particle_count);
     }
-    texture_offsets = (s32 *)(data_base + header->unk4C);
-    language_index = game_language - 1;
-    if (language_index < 0) {
-        language_index = 0;
+    texture_offsets = (s32 *)(data + archive->planet_textures);
+    language = g_game_language - 1;
+    if (language < 0) {
+        language = 0;
     }
-    upload_mip_texture((s32)texture_offsets + texture_offsets[current_level_index + 1], texture_packet);
-    D_00160580 = texture_packet[0];
-    upload_mip_texture((s32)texture_offsets + texture_offsets[language_index * 19 + current_level_index + 0x14],
-                       texture_packet);
-    texture_cursor = gs_texture_allocation_cursor + 0x2000;
-    allocation_cursor = D_001941C0_q.buffer + archive_size;
-    gs_texture_allocation_cursor = texture_cursor;
-    D_001941C0_q.unk18 = (s32)allocation_cursor;
-    gs_texture_allocation_start = texture_cursor;
-    cutscene_moby_ids_by_content_variant = texture_packet[0];
-    clear_blocks_16(point_lights, 0x100);
-    clear_blocks_16(point_light_data, 0x180);
-    clear_blocks_16(dir_lights, 0x400);
-    copy_blocks_16_forward(dir_lights, D_001D9740, 64);
-    D_0015FF18 = allocation_cursor;
-    fill_transfer_words(allocation_cursor, 0, 0x4000);
-    allocation_cursor += 0x4000;
-    moby_instance_end_r = D_0015FF18;
-    D_0015FF18[0x20] = 255;
-    moby_vars = allocation_cursor;
-    allocation_cursor += 0x2000;
-    D_001600AC = allocation_cursor;
-    D_001600B4 = -1;
-    moby_instance_perm_end = D_0015FF18 + 0x3F00;
-    D_001600B0 = 0;
-    D_001600B8 = 0;
-    clear_blocks_16(D_001CD780, 0x200);
-    reset_draw_globals();
+    upload_mip_texture((s32)texture_offsets + texture_offsets[g_current_level_index_m + 1], tex0);
+    resident_quad_texture = tex0[0];
+    upload_mip_texture((s32)texture_offsets + texture_offsets[language * 19 + g_current_level_index_m + 20], tex0);
+    gs_cursor = g_gs_texture_allocation_cursor + 8192;
+    memory = level_resource_buffers.assets + archive_bytes;
+    g_gs_texture_allocation_cursor = gs_cursor;
+    level_resource_buffers.assets_end = (s32)memory;
+    g_gs_texture_allocation_start = gs_cursor;
+    resident_banner_texture = tex0[0];
+    FastMemZero16(point_lights, 256);
+    FastMemZero16(point_light_data, 384);
+    FastMemZero16(dir_lights, 1024);
+    FastMemCopy(dir_lights, default_directional_light_template, 64);
+    resident_object_pool = memory;
+    FastMemSet(memory, 0, 16384);
+    memory += 16384;
+    moby_instance_end = resident_object_pool;
+    resident_object_pool[32] = MOBY_LIST_END;
+    g_moby_vars = memory;
+    memory += 8192;
+    part_instance_pool = memory;
+    part_slot_high_water = -1;
+    moby_instance_perm_end = resident_object_pool + 16128;
+    part_slot_search_start = 0;
+    part_active_count = 0;
+    FastMemZero16(part_slot_bitmap, 512);
+    ResetDrawGlobals();
     occl_fog_count = 500;
-    part_clip_dist = 0x1F4000;
-    scene_variant = (rand() >> 16) & 3;
-    level_render_state_r.scene_state = 0;
-    level_render_state_r.scene_mode = scene_variant;
-    level_render_state_r.history_index = 0;
-    level_render_state_r.history_count = 0;
-    qcopy(&shrub_tex_dma_tag, &shrub_colors);
-    if (current_level_index == 0 || (current_level_index == 1 && level_available_r[3] == 0)) {
-        level_render_state_r.scene_mode = 4;
-        level_render_state_r.scene_state = 2;
+    part_clip_dist = 2048000;
+    scene = (rand() >> 16) & 3;
+    level_render_state.scenes_done = 0;
+    level_render_state.scene = scene;
+    level_render_state.trail_newest = 0;
+    level_render_state.trail_count = 0;
+    qcopy(&resident_quad_pos, &resident_quad_start_pos);
+    if (g_current_level_index_m == LEVEL_VELDIN1 ||
+        (g_current_level_index_m == LEVEL_NOVALIS && level_available[LEVEL_KERWAN] == 0)) {
+        level_render_state.scene = SPACE_SCENE_ARRIVES;
+        level_render_state.scenes_done = 2;
     }
-    fill_transfer_words(&D_0018CB20, 0, 448);
-    fill_transfer_words(D_00186310, 0, 64);
-    fill_transfer_words(D_00186350, 0, 64);
-    scene_offsets = header->scenes;
-    workspace_offset = current_vu_chain - 0x60000;
-    scene_offset = &scene_offsets[level_render_state_r.scene_mode];
-    D_0018CB20.unk58 = D_001941C0_q.unk4 + workspace_offset;
-    D_0018CB20.unk5C = D_001941C0_q.unk8 + workspace_offset;
-    current_vu_chain = workspace_offset;
-    scene_chunk = (Chunk *)(data_base + header->scenes[level_render_state_r.scene_mode]);
-    /* The archive list is terminated by a zero size and the resident table holds 70 entries. */
-    for (k = 0; k < 70 && scene_chunk->size != 0; k++) {
+    FastMemSet(&SEQUENCE, 0, 448);
+    FastMemSet(level_init_cleared_block, 0, 64);
+    FastMemSet(level_init_cleared_block2, 0, 64);
+    scene_offsets = archive->scenes;
+    draw_list = current_vu_chain - 0x60000;
+    scene_offset = &scene_offsets[level_render_state.scene];
+    SEQUENCE.memory = level_resource_buffers.draw_lists[0] + draw_list;
+    SEQUENCE.memory2 = level_resource_buffers.draw_lists[1] + draw_list;
+    current_vu_chain = draw_list;
+    packed = (SceneChunk *)(data + archive->scenes[level_render_state.scene]);
+    for (chunk = 0; chunk < SCENE_CHUNKS && packed->size != 0; chunk++) {
         {
-            s32 chunk_offset = scene_chunk->offset + 0x800;
-            D_0018CB20.chunks[k] = data_base + *scene_offset + chunk_offset;
+            s32 chunk_offset = packed->offset + 2048;
+            SEQUENCE.packed_chunks[chunk] = data + *scene_offset + chunk_offset;
         }
-        scene_chunk++;
+        packed++;
     }
-    parse_space_scene_chunk_r(0);
-    sound_bank_handle_r = 0xFFFFFFFF;
-    snd_bank_load_from_ee_cb(data_base + header->sound, store_async_sound_bank_handle, (u32)&sound_bank_handle_r);
+    parse_space_scene_chunk(0);
+    sound_bank_handle = 0xFFFFFFFF;
+    snd_BankLoadFromEE_CB(data + archive->sounds, store_sound_bank_handle_callback, (u32)&sound_bank_handle);
     do {
-        FlushCache(0);
-        sceGsSyncV(0);
-        snd_flush_sound_commands();
-    } while (sound_bank_handle_r == 0xFFFFFFFF);
-    snd_resolve_bank_xrefs();
+        flush_cache(0);
+        sce_gs_sync_v(0);
+        snd_FlushSoundCommands();
+    } while (sound_bank_handle == 0xFFFFFFFF);
+    snd_ResolveBankXREFS();
 }
 
 extern DiscTable disc_table_t __asm__("D_00137C80");
@@ -2051,19 +1614,18 @@ extern int pal_mode MACRO_ADDR;
 extern int g_game_language MACRO_ADDR;
 extern int level_resource_buffer_base;
 
-/* Plays movie id, taking its {sector, size} from the WAD table of
-   contents (from the second table when pal_mode is set). */
-void play_level_transition_movie(int id) {
+/* Plays a film between two levels. There is one for 50 Hz and one for 60 Hz. */
+void play_level_transition_movie(int movie) {
     int sector;
     int size;
     int buf;
 
     if (pal_mode != 0) {
-        sector = disc_table_t.movies_alt[id].sector;
-        size = disc_table_t.movies_alt[id].size;
+        sector = disc_table_t.movies_alt[movie].sector;
+        size = disc_table_t.movies_alt[movie].size;
     } else {
-        sector = disc_table_t.movies[id].sector;
-        size = disc_table_t.movies[id].size;
+        sector = disc_table_t.movies[movie].sector;
+        size = disc_table_t.movies[movie].size;
     }
     voice_pool[0x6B] |= 8;
     buf = level_resource_buffer_base;
@@ -2079,24 +1641,26 @@ extern int *g_render_packet_cursor MACRO_ADDR;
 extern int g_screen_extent[];
 extern char loading_quad_packet_header_template[];
 
-typedef union {
+/* The place in a texture, 0 to 1, as the GS takes it: an ST value. */
+typedef union TexturePlace {
     struct {
         float u;
         float v;
     } f;
     long bits;
-} SpaceUvPair;
+} TexturePlace;
 
-/* Append a textured four-corner GIF packet. Screen coordinates use 12.4
-   fixed point relative to the viewport origin; UV pairs stay as floats. */
-void append_scrolling_textured_quad(int x, int y, int w, int h, unsigned long rgba, unsigned long tex, float u0,
-                                    float u1, float v0, float v1) {
+#define SCREEN_DEPTH_FRONT ((long)0xFFFFF0 << 32)
+
+/* Draws a picture on the screen that can move inside its frame: u0 to v1 say which part of the texture shows. */
+void append_scrolling_textured_quad(int x, int y, int width, int height, unsigned long color, unsigned long tex0,
+                                    float u0, float u1, float v0, float v1) {
     int x0 = x * 16 + g_screen_extent[4] - 8;
-    int x1 = (x + w) * 16 + g_screen_extent[4] - 8;
+    int x1 = (x + width) * 16 + g_screen_extent[4] - 8;
     int y0 = y * 16 + g_screen_extent[5] - 8;
-    int y1 = (y + h) * 16 + g_screen_extent[5] - 8;
-    SpaceUvPair uv[4];
-    long *p;
+    int y1 = (y + height) * 16 + g_screen_extent[5] - 8;
+    TexturePlace uv[4];
+    long *regs;
     int *base;
 
     uv[0].f.u = u0;
@@ -2108,145 +1672,132 @@ void append_scrolling_textured_quad(int x, int y, int w, int h, unsigned long rg
     uv[3].f.u = u1;
     uv[3].f.v = v1;
 
-    g_render_packet_cursor[0] = 0x10000007;
+    g_render_packet_cursor[0] = DMA_CNT(7);
     g_render_packet_cursor[1] = 0;
     g_render_packet_cursor[2] = 0;
-    g_render_packet_cursor[3] = 0x50000007;
+    g_render_packet_cursor[3] = VIF_DIRECT(7);
     base = g_render_packet_cursor;
     g_render_packet_cursor = base + 4;
     qcopy(base + 4, loading_quad_packet_header_template);
-    p = (long *)(base + 8);
+    regs = (long *)(base + 8);
     g_render_packet_cursor = base + 8;
-    p[0] = tex;
-    p[1] = 84;
-    p[2] = (rgba & 0xFFFFFFFFL) | (0xFE00L << 46);
-    p[3] = uv[0].bits;
-    p[4] = x0 | ((long)y0 << 16) | ((long)0xFFFFF0 << 32);
-    p[5] = uv[1].bits;
-    p[6] = x1 | ((long)y0 << 16) | ((long)0xFFFFF0 << 32);
-    p[7] = uv[2].bits;
-    p[8] = x0 | ((long)y1 << 16) | ((long)0xFFFFF0 << 32);
-    p[9] = uv[3].bits;
-    p[10] = x1 | ((long)y1 << 16) | ((long)0xFFFFF0 << 32);
-    p[11] = 0;
-    g_render_packet_cursor = (int *)((char *)g_render_packet_cursor + 0x60);
+    regs[0] = tex0;
+    regs[1] = GS_PRIM_TRIANGLE_STRIP | GS_PRIM_TEXTURE | GS_PRIM_BLEND;
+    regs[2] = (color & 0xFFFFFFFFL) | (0xFE00L << 46);
+    regs[3] = uv[0].bits;
+    regs[4] = x0 | ((long)y0 << 16) | SCREEN_DEPTH_FRONT;
+    regs[5] = uv[1].bits;
+    regs[6] = x1 | ((long)y0 << 16) | SCREEN_DEPTH_FRONT;
+    regs[7] = uv[2].bits;
+    regs[8] = x0 | ((long)y1 << 16) | SCREEN_DEPTH_FRONT;
+    regs[9] = uv[3].bits;
+    regs[10] = x1 | ((long)y1 << 16) | SCREEN_DEPTH_FRONT;
+    regs[11] = 0;
+    g_render_packet_cursor = (int *)((char *)g_render_packet_cursor + 96);
 }
 
 typedef struct {
     u64 q[12];
 } sceGsLoadImage __attribute__((aligned(16)));
 
-struct CommonArchiveMemory {
-    u8 pad_0[20];
-    s32 archive_base;
-};
+/* The file of the pictures is read here, then unpacked to the start of the memory for levels. */
+#define SLIDES_PACKED 0x100000
 
 extern s32 wait_for_graphics_pipeline_idle_r(s32 a0, s32 a1) __asm__("func_00120858");
 
 extern s32 submit_audio_stream_io_request(void *a0, u32 a1, u32 a2);
 
-/* Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py: src/textbin/fun_00231878.c, prepare_loading_slide_textures. */
-void prepare_loading_slide_textures(s32 language_index, s32 first_slide, s32 second_slide, u64 *shared_texture,
-                                    u64 *first_texture, u64 *second_texture) {
-    s32 texture_bases[6];
-    sceGsLoadImage load_image;
-    u64 *first_output;
-    u64 *second_output;
-    s32 upload_index;
-    s32 *texture_base_output;
-    s32 upload_bytes;
-    s32 image_address;
-    s32 archive_base;
-    struct CommonArchiveMemory *archive_memory;
+/* Gets the pictures of two texts of the story into the memory of the GS, each with its colours, and one more picture
+   that moves behind them.
+   Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py: src/textbin/fun_00231878.c,
+   prepare_loading_slide_textures. */
+void prepare_loading_slide_textures(s32 language, s32 first_slide, s32 second_slide, u64 *back_tex0, u64 *first_tex0,
+                                    u64 *second_tex0) {
+    s32 places[6];
+    sceGsLoadImage load;
+    u64 *first_out;
+    u64 *second_out;
+    s32 n;
+    s32 *place_out;
+    s32 bytes;
+    s32 image;
+    s32 archive;
+    LevelMemory *memory;
 
-    first_output = first_texture;
-    second_output = second_texture;
-    archive_memory = &level_resource_buffers;
-    upload_index = 0;
-    submit_audio_stream_io_request((void *)(archive_memory->archive_base + 0x100000),
-                                   disc_table.loading_slides[language_index].sector,
-                                   disc_table.loading_slides[language_index].size);
+    first_out = first_tex0;
+    second_out = second_tex0;
+    memory = &level_resource_buffers;
+    submit_audio_stream_io_request((void *)(memory->assets + SLIDES_PACKED), disc_table.loading_slides[language].sector,
+                                   disc_table.loading_slides[language].size);
     sce_cd_sync_s(0);
     flush_cache(0);
-    fast_decompress(archive_memory->archive_base + 0x100000, archive_memory->archive_base);
+    fast_decompress(memory->assets + SLIDES_PACKED, memory->assets);
     flush_cache(0);
-    archive_base = archive_memory->archive_base;
+    archive = memory->assets;
     g_gs_texture_allocation_cursor = g_gs_texture_allocation_base;
     g_gs_texture_allocation_start = g_gs_texture_allocation_base;
-    texture_base_output = texture_bases;
-    for (upload_index = 0; upload_index < 6; upload_index++) {
-        if (upload_index == 0) {
-            sceGsSetDefLoadImage(&load_image, (g_gs_texture_allocation_cursor << 8) >> 16, 1, 0, 0, 0, 16, 16);
-            upload_bytes = 0x400;
-            image_address = (s32)((u8 *)archive_base + *(s32 *)((u8 *)archive_base + 4)) + 0x20;
-        } else if (upload_index == 1) {
-            sceGsSetDefLoadImage(&load_image, (g_gs_texture_allocation_cursor << 8) >> 16, 1, 19, 0, 0, 64, 64);
-            upload_bytes = 0x1000;
-            image_address = (s32)((u8 *)archive_base + *(s32 *)((u8 *)archive_base + 4)) + 0x420;
-        } else if (upload_index == 2) {
-            sceGsSetDefLoadImage(&load_image, (g_gs_texture_allocation_cursor << 8) >> 16, 1, 0, 0, 0, 16, 16);
-            upload_bytes = 0x400;
-            image_address = (s32)((u8 *)archive_base + *(s32 *)((u8 *)archive_base + first_slide * 4 + 8)) + 0x20;
-        } else if (upload_index == 3) {
-            sceGsSetDefLoadImage(&load_image, (g_gs_texture_allocation_cursor << 8) >> 16, 8, 19, 0, 0, 0x200, 64);
-            upload_bytes = 0x8000;
-            image_address = (s32)((u8 *)archive_base + *(s32 *)((u8 *)archive_base + first_slide * 4 + 8)) + 0x420;
-        } else if (upload_index == 4) {
-            sceGsSetDefLoadImage(&load_image, (g_gs_texture_allocation_cursor << 8) >> 16, 1, 0, 0, 0, 16, 16);
-            upload_bytes = 0x400;
-            image_address = (s32)((u8 *)archive_base + *(s32 *)((u8 *)archive_base + second_slide * 4 + 8)) + 0x20;
+    place_out = places;
+    for (n = 0; n < 6; n++) {
+        if (n == 0) {
+            sceGsSetDefLoadImage(&load, (g_gs_texture_allocation_cursor << 8) >> 16, 1, 0, 0, 0, 16, 16);
+            bytes = 1024;
+            image = (s32)((u8 *)archive + *(s32 *)((u8 *)archive + 4)) + 32;
+        } else if (n == 1) {
+            sceGsSetDefLoadImage(&load, (g_gs_texture_allocation_cursor << 8) >> 16, 1, 19, 0, 0, 64, 64);
+            bytes = 4096;
+            image = (s32)((u8 *)archive + *(s32 *)((u8 *)archive + 4)) + 1056;
+        } else if (n == 2) {
+            sceGsSetDefLoadImage(&load, (g_gs_texture_allocation_cursor << 8) >> 16, 1, 0, 0, 0, 16, 16);
+            bytes = 1024;
+            image = (s32)((u8 *)archive + *(s32 *)((u8 *)archive + first_slide * 4 + 8)) + 32;
+        } else if (n == 3) {
+            sceGsSetDefLoadImage(&load, (g_gs_texture_allocation_cursor << 8) >> 16, 8, 19, 0, 0, 512, 64);
+            bytes = 32768;
+            image = (s32)((u8 *)archive + *(s32 *)((u8 *)archive + first_slide * 4 + 8)) + 1056;
+        } else if (n == 4) {
+            sceGsSetDefLoadImage(&load, (g_gs_texture_allocation_cursor << 8) >> 16, 1, 0, 0, 0, 16, 16);
+            bytes = 1024;
+            image = (s32)((u8 *)archive + *(s32 *)((u8 *)archive + second_slide * 4 + 8)) + 32;
         } else {
-            sceGsSetDefLoadImage(&load_image, (g_gs_texture_allocation_cursor << 8) >> 16, 8, 19, 0, 0, 0x200, 64);
-            upload_bytes = 0x8000;
-            image_address = (s32)((u8 *)archive_base + *(s32 *)((u8 *)archive_base + second_slide * 4 + 8)) + 0x420;
+            sceGsSetDefLoadImage(&load, (g_gs_texture_allocation_cursor << 8) >> 16, 8, 19, 0, 0, 512, 64);
+            bytes = 32768;
+            image = (s32)((u8 *)archive + *(s32 *)((u8 *)archive + second_slide * 4 + 8)) + 1056;
         }
         flush_cache(0);
-        sceGsExecLoadImage(&load_image, image_address);
+        sceGsExecLoadImage(&load, image);
         wait_for_graphics_pipeline_idle_r(0, 0);
-        *texture_base_output = g_gs_texture_allocation_cursor >> 8;
-        g_gs_texture_allocation_cursor = g_gs_texture_allocation_cursor + upload_bytes;
-        texture_base_output++;
+        *place_out = g_gs_texture_allocation_cursor >> 8;
+        g_gs_texture_allocation_cursor = g_gs_texture_allocation_cursor + bytes;
+        place_out++;
     }
     /* Each TEX0 combines an image base with its paired palette base. */
     {
-        u64 texture_bits = ((u64)texture_bases[0] << 37) | (0xB000ULL << 19);
-        u64 image_bits = (u64)(texture_bases[1] | 0x19304000);
-        *shared_texture = (image_bits | texture_bits) | (1ULL << 63);
+        u64 palette_bits = ((u64)places[0] << 37) | (0xB000ULL << 19);
+        u64 image_bits = (u64)(places[1] | 0x19304000);
+        *back_tex0 = (image_bits | palette_bits) | (1ULL << 63);
     }
     {
-        u64 image_bits = (u64)(texture_bases[3] | 0x25320000);
-        u64 texture_bits = ((u64)texture_bases[2] << 37) | (0xB000ULL << 19);
-        *first_output = (image_bits | texture_bits) | (1ULL << 63);
+        u64 image_bits = (u64)(places[3] | 0x25320000);
+        u64 palette_bits = ((u64)places[2] << 37) | (0xB000ULL << 19);
+        *first_out = (image_bits | palette_bits) | (1ULL << 63);
     }
     {
-        u64 image_bits = (u64)(texture_bases[5] | 0x25320000);
-        u64 texture_bits = ((u64)texture_bases[4] << 37) | (0xB000ULL << 19);
-        *second_output = (image_bits | texture_bits) | (1ULL << 63);
+        u64 image_bits = (u64)(places[5] | 0x25320000);
+        u64 palette_bits = ((u64)places[4] << 37) | (0xB000ULL << 19);
+        *second_out = (image_bits | palette_bits) | (1ULL << 63);
     }
 }
 
-typedef struct {
-    u8 pad_0[12];
-    s32 half_height;
-} ScreenOfs;
 extern u8 second_clear_packet[];
-struct DmaTag {
-    u32 tag;
-    u32 addr;
-    u32 vif0;
-    u32 vif1;
-};
-struct GifTag_32EF0;
+/* KEPT: the place to write in the draw list, as a union. */
 union PacketCursor {
-    struct DmaTag *tag;
-    struct GifTag_32EF0 *gif;
     s32 *words;
     u8 *bytes;
     s32 addr;
 };
 extern union PacketCursor g_render_packet_cursor_r __asm__("D_00161000") MACRO_ADDR;
-extern ScreenOfs g_screen_extent_r2 __asm__("D_0013E600");
-/* Retail stores both with `lui $at`: unsized, or the two-byte size makes them small data. */
+extern ScreenExtent g_screen_extent_r2 __asm__("D_0013E600");
+/* KEPT: the parts of level_archive_load_state, declared with no size so that they are not small data. */
 extern s16 level_archive_load_state_r[] __asm__("D_0015EF48") MACRO_ADDR;
 extern s16 level_archive_load_busy_r[] __asm__("D_0015EF4A") MACRO_ADDR;
 extern void read_file_entry_with_retry_r(s32) __asm__("func_0012F4A8");
@@ -2258,69 +1809,65 @@ extern void prepare_loading_slide_textures(s32, s32, s32, u64 *, u64 *, u64 *);
 
 extern void VU1_addGSregister_r2(s32, u64) __asm__("func_00234C98");
 
-/* Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py: src/textbin/play_level_loading_slides.c, play_level_loading_slides. */
-void play_level_loading_slides(s32 language_index, s32 first_slide, s32 second_slide, s32 duration_ticks,
-                               s32 preload_level) {
-    u64 shared_texture;
-    u64 first_texture;
-    u64 second_texture;
+/* Shows one or two texts of the story on black for some time, in front of a picture that moves. The second one comes
+   after the first. With `loads_level` it loads the level at the same time, and stays until that is done.
+   Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
+   src/textbin/play_level_loading_slides.c, play_level_loading_slides. */
+void play_level_loading_slides(s32 language, s32 first_slide, s32 second_slide, s32 duration, s32 loads_level) {
+    u64 back_tex0;
+    u64 first_tex0;
+    u64 second_tex0;
     s32 frame;
     s32 alpha;
-    s32 fade_in_alpha;
-    f32 scroll_offset;
+    s32 early_alpha;
+    f32 scroll;
     f32 scroll_start;
     f32 scroll_end;
 
-    prepare_loading_slide_textures(language_index, first_slide, second_slide, &shared_texture, &first_texture,
-                                   &second_texture);
-    if (preload_level != 0) {
+    prepare_loading_slide_textures(language, first_slide, second_slide, &back_tex0, &first_tex0, &second_tex0);
+    if (loads_level != 0) {
         read_file_entry_with_retry_r((*(s32 *)&g_current_level_index));
         level_archive_load_state_r[0] = 0;
         level_archive_load_busy_r[0] = 0;
     }
     sce_gs_sync_v(0);
     VU1_initChain();
-    for (frame = 0; frame < duration_ticks && memory_card_state_r.state < 3 && memory_card_state_r.err < 0; frame++) {
+    for (frame = 0; frame < duration && memory_card_state_r.state < 3 && memory_card_state_r.job < 0; frame++) {
         alpha = 128;
         ResetGsRegisters();
         PutDrawBufferSmall();
         VU1_addGSregister_r2(GS_REG_RGBAQ, (u64)0x8000 << 16);
         VU1_addGSregister_r2(GS_REG_CLAMP, GS_CLAMP_REPEAT);
-        g_render_packet_cursor_r.words[0] = 0x30000014;
-        fade_in_alpha = frame * 4;
+        g_render_packet_cursor_r.words[0] = DMA_REF(20);
+        early_alpha = frame * 4;
         if (frame <= 31) {
-            alpha = fade_in_alpha;
+            alpha = early_alpha;
         }
         g_render_packet_cursor_r.words[1] = (s32)second_clear_packet;
         g_render_packet_cursor_r.words[2] = 0;
-        g_render_packet_cursor_r.words[3] = 0x50000014;
+        g_render_packet_cursor_r.words[3] = VIF_DIRECT(20);
         g_render_packet_cursor_r.words += 4;
-        if (duration_ticks - 0x10 < frame) {
-            alpha = (duration_ticks - frame) * 8;
+        if (duration - 16 < frame) {
+            alpha = (duration - frame) * 8;
         }
-        scroll_offset = IntToFloat(frame % 600) * 0.0016666667f;
+        scroll = IntToFloat(frame % 600) * (1.0f / 600.0f);
         if (first_slide == second_slide) {
-            append_scrolling_textured_quad_r(0, g_screen_extent_r2.half_height - 0x20, 0x200, 64,
-                                             (alpha << 24) | 0x808080, shared_texture, 0.0f, 4.0f, scroll_offset + 0.0f,
-                                             scroll_offset + 0.4f);
-            DrawTexturedQuad_r(0, g_screen_extent_r2.half_height - 0x20, 0x200, 64, 0, 0, 0x200, 64, 0x80808080,
-                               first_texture);
+            append_scrolling_textured_quad_r(0, g_screen_extent_r2.half_height - 32, 512, 64, (alpha << 24) | 0x808080,
+                                             back_tex0, 0.0f, 4.0f, scroll + 0.0f, scroll + 0.4f);
+            DrawTexturedQuad_r(0, g_screen_extent_r2.half_height - 32, 512, 64, 0, 0, 512, 64, 0x80808080, first_tex0);
         } else {
-            scroll_start = scroll_offset + 0.0f;
-            scroll_end = scroll_offset + 0.4f;
-            append_scrolling_textured_quad_r(0, g_screen_extent_r2.half_height - 0x2E, 0x200, 64,
-                                             (alpha << 24) | 0x808080, shared_texture, 0.0f, 4.0f, scroll_start,
-                                             scroll_end);
-            DrawTexturedQuad_r(0, g_screen_extent_r2.half_height - 0x2E, 0x200, 64, 0, 0, 0x200, 64, 0x80808080,
-                               first_texture);
+            scroll_start = scroll + 0.0f;
+            scroll_end = scroll + 0.4f;
+            append_scrolling_textured_quad_r(0, g_screen_extent_r2.half_height - 46, 512, 64, (alpha << 24) | 0x808080,
+                                             back_tex0, 0.0f, 4.0f, scroll_start, scroll_end);
+            DrawTexturedQuad_r(0, g_screen_extent_r2.half_height - 46, 512, 64, 0, 0, 512, 64, 0x80808080, first_tex0);
             if (frame > 64) {
                 if (frame < 96) {
-                    alpha = (frame - 0x40) * 4;
+                    alpha = (frame - 64) * 4;
                 }
-                append_scrolling_textured_quad_r(0, g_screen_extent_r2.half_height, 0x200, 64, (alpha << 24) | 0x808080,
-                                                 shared_texture, 0.0f, 4.0f, scroll_start, scroll_end);
-                DrawTexturedQuad_r(0, g_screen_extent_r2.half_height, 0x200, 64, 0, 0, 0x200, 64, 0x80808080,
-                                   second_texture);
+                append_scrolling_textured_quad_r(0, g_screen_extent_r2.half_height, 512, 64, (alpha << 24) | 0x808080,
+                                                 back_tex0, 0.0f, 4.0f, scroll_start, scroll_end);
+                DrawTexturedQuad_r(0, g_screen_extent_r2.half_height, 512, 64, 0, 0, 512, 64, 0x80808080, second_tex0);
             }
         }
         memcard_update_state();
@@ -2330,58 +1877,33 @@ void play_level_loading_slides(s32 language_index, s32 first_slide, s32 second_s
         ResetGsRegistersPr();
         VU1_sendChain();
         VU1_swapChain();
-        if (preload_level != 0) {
+        if (loads_level != 0) {
             if (service_level_archive_load() == 0) {
-                if (duration_ticks < frame + 0x14) {
-                    duration_ticks = frame + 0x14;
+                if (duration < frame + 20) {
+                    duration = frame + 20;
                 }
             } else {
-                preload_level = 0;
+                loads_level = 0;
             }
         }
     }
     FadeToBlack(2);
 }
 
-typedef struct {
+/* The start of coll_output. */
+typedef struct CollisionOutput {
     int pad0[4];
-    unsigned int f10;
-} Blk4200;
-extern Blk4200 coll_output;
-typedef struct {
-    unsigned char pad0[8];
-    unsigned char f8;
-    unsigned char pad9[5];
-    unsigned char fE;
-    unsigned char fF;
-} Blk3E48;
-extern Blk3E48 level_available_b __asm__("D_0013DE48");
+    unsigned int flags; /* 0x10 */
+} CollisionOutput;
+extern CollisionOutput coll_output;
+/* KEPT: level_available and others once more, declared so that their address is loaded the other way. */
+extern u8 level_available_b[16] __asm__("D_0013DE48");
+/* For each level: 0 never there, LEVEL_FINISHED its story is over. */
 extern unsigned char level_visit_state[];
-typedef struct {
-    char pad0[11];
-    char fB;
-} Blk17D0;
-extern Blk17D0 cd_read_state_b __asm__("D_001517D0");
-typedef struct {
-    char pad0[536];
-    int f218;
-    float f21C;
-    char pad220[8];
-    float f228;
-    float f22C;
-    int f230;
-    int f234;
-    int f238;
-} Blk8CE00;
-extern Blk8CE00 view_context_b __asm__("D_0018CE00");
-typedef struct {
-    char pad0[220];
-    int fDC;
-    char padE0[4];
-    int fE4;
-} Blk3D390;
-extern Blk3D390 memory_card_state_b __asm__("D_0013D390");
-
+#define LEVEL_FINISHED 2
+extern struct MusicStreamState cd_read_state_b __asm__("D_001517D0");
+extern ViewParams view_context_b __asm__("D_0018CE00");
+extern MemoryCardState memory_card_state_b __asm__("D_0013D390");
 extern char *level_sound_defs MACRO_ADDR;
 extern int game_frame_counter MACRO_ADDR;
 extern int sound_bank_handle_m __asm__("D_0015EE5C") MACRO_ADDR;
@@ -2394,24 +1916,26 @@ extern void initialize_level_runtime(void);
 
 extern void update_resident_gameplay_state(void);
 
-/* DoSpaceTransition: plays the level-to-level transition (dialogue screens, loading loop) and waits for the load. Adapted from Lombyte's project (GPL-3.0) for PAL: src/gameplay/state/do_space_transition.c, do_space_transition. */
+/* Takes the hero to space_load_level: texts and films of the story the first time, then the flight, until the level
+   is loaded and the game is saved. Below 0 it loads the main menu.
+   Adapted from Lombyte's project (GPL-3.0) for PAL: src/gameplay/state/do_space_transition.c, do_space_transition. */
 void DoSpaceTransition(void) {
-    int lvl;
-    int ok;
-    int done;
+    int language;
+    int is_finished;
+    int is_loaded;
 
-    lvl = g_game_language - 1;
-    if (lvl < 0) {
-        lvl = 0;
+    language = g_game_language - 1;
+    if (language < 0) {
+        language = 0;
     }
-    coll_output.f10 |= 0x80000000;
-    g_game_mode = 6;
-    level_render_state.set = 0;
-    if (level_available_b.f8 != 0 || space_load_level >= 8) {
-        level_render_state.set = 1;
+    coll_output.flags |= 0x80000000;
+    g_game_mode = GAME_MODE_SPACE;
+    level_render_state.ship_model = 0;
+    if (level_available_b[LEVEL_BATALIA] != 0 || space_load_level >= LEVEL_BATALIA) {
+        level_render_state.ship_model = 1;
     }
-    if (level_available_b.fE != 0 || space_load_level >= 14) {
-        level_render_state.set = 2;
+    if (level_available_b[LEVEL_OLTANIS] != 0 || space_load_level >= LEVEL_OLTANIS) {
+        level_render_state.ship_model = 2;
     }
     flush_cache(0);
     snd_set_reverb_ex(2, 0, 0, 0, 0);
@@ -2419,25 +1943,25 @@ void DoSpaceTransition(void) {
     snd_FlushSoundCommands();
     sound_StopAllSounds();
     music_Stop();
-    cd_read_state_b.fB = 1;
+    cd_read_state_b.updates_suspended = 1;
     if (level_sound_defs != 0) {
-        snd_UnloadBank(*(int *)(level_sound_defs + 0x1C));
+        snd_UnloadBank(*(int *)(level_sound_defs + 28));
         snd_ResolveBankXREFS();
-        STUB_printf(unloaded_sound_bank_format, *(int *)(level_sound_defs + 0x1C));
+        STUB_printf(unloaded_sound_bank_format, *(int *)(level_sound_defs + 28));
     }
     sound_bank_handle_m = 0;
     snd_StreamSafeCdCallback(0);
     snd_StreamSafeCdSync(0);
-    view_context_b.f238 = 16;
-    view_context_b.f21C = 524288.0f;
-    view_context_b.f228 = 255.0f;
-    view_context_b.f230 = 0;
-    view_context_b.f234 = 0;
-    view_context_b.f218 = 0;
-    view_context_b.f22C = 128.0f;
+    view_context_b.fog_color[2] = 16;
+    view_context_b.fog_far = 524288.0f;
+    view_context_b.fog_near_intensity = 255.0f;
+    view_context_b.fog_color[0] = 0;
+    view_context_b.fog_color[1] = 0;
+    *(s32 *)&view_context_b.fog_near = 0;
+    view_context_b.fog_far_intensity = 128.0f;
     SetBackgroundColor(0, 0, 0);
     if (space_load_level < 0) {
-        while (memory_card_state_b.fDC >= 3 || memory_card_state_b.fE4 >= 0) {
+        while (memory_card_state_b.state >= 3 || memory_card_state_b.job >= 0) {
             memcard_update_state();
             Menu_RunStateHandler();
         }
@@ -2445,69 +1969,72 @@ void DoSpaceTransition(void) {
         g_current_level_index_m = space_load_level;
         load_level_chunk_from_disc();
         sce_cd_sync_s(0);
-        cd_read_state_b.fB = 0;
+        cd_read_state_b.updates_suspended = 0;
         DMAC_VIF1_Disable();
         return;
     }
-    if (space_load_level == 0 && level_visit_state[0] == 0) {
+    if (space_load_level == LEVEL_VELDIN1 && level_visit_state[LEVEL_VELDIN1] == 0) {
         FadeToBlack(scale_game_frame_count(6));
-        play_level_loading_slides(lvl, 0, 1, scale_game_frame_count(240), 0);
+        play_level_loading_slides(language, 0, 1, scale_game_frame_count(240), 0);
         play_level_transition_movie(0);
-        play_level_loading_slides(lvl, 2, 2, scale_game_frame_count(180), 0);
+        play_level_loading_slides(language, 2, 2, scale_game_frame_count(180), 0);
         play_level_transition_movie(1);
         g_current_level_index_m = space_load_level;
-        play_level_loading_slides(lvl, 3, 4, scale_game_frame_count(240), 1);
+        play_level_loading_slides(language, 3, 4, scale_game_frame_count(240), 1);
         play_level_transition_movie(2);
-    } else if (g_current_level_index_m == LEVEL_VELDIN1 && space_load_level == 1 && level_visit_state[1] == 0) {
+    } else if (g_current_level_index_m == LEVEL_VELDIN1 && space_load_level == LEVEL_NOVALIS &&
+               level_visit_state[LEVEL_NOVALIS] == 0) {
         FadeToBlack(scale_game_frame_count(6));
-        play_level_loading_slides(lvl, 5, 6, scale_game_frame_count(240), 0);
+        play_level_loading_slides(language, 5, 6, scale_game_frame_count(240), 0);
         play_level_transition_movie(3);
         play_level_transition_movie(4);
-        play_level_loading_slides(lvl, 7, 7, scale_game_frame_count(180), 0);
+        play_level_loading_slides(language, 7, 7, scale_game_frame_count(180), 0);
         play_level_transition_movie(5);
-        level_visit_state[g_current_level_index_m] = 2;
+        level_visit_state[g_current_level_index_m] = LEVEL_FINISHED;
         g_current_level_index_m = space_load_level;
-        play_level_loading_slides(lvl, 8, 8, scale_game_frame_count(240), 1);
+        play_level_loading_slides(language, 8, 8, scale_game_frame_count(240), 1);
     } else {
-        if (space_load_level == 4 && level_visit_state[4] == 0) {
+        if (space_load_level == LEVEL_EUDORA && level_visit_state[LEVEL_EUDORA] == 0) {
             FadeToBlack(scale_game_frame_count(12));
-            play_level_loading_slides(lvl, 9, 10, scale_game_frame_count(240), 0);
+            play_level_loading_slides(language, 9, 10, scale_game_frame_count(240), 0);
             play_level_transition_movie(6);
         }
-        if (g_current_level_index_m == LEVEL_UMBRIS && level_visit_state[7] != 2 && level_available_b.f8 != 0) {
+        if (g_current_level_index_m == LEVEL_UMBRIS && level_visit_state[LEVEL_UMBRIS] != LEVEL_FINISHED &&
+            level_available_b[LEVEL_BATALIA] != 0) {
             FadeToBlack(scale_game_frame_count(12));
-            play_level_loading_slides(lvl, 11, 11, scale_game_frame_count(240), 0);
+            play_level_loading_slides(language, 11, 11, scale_game_frame_count(240), 0);
             play_level_transition_movie(7);
         }
-        if (space_load_level == 13 && level_visit_state[13] == 0) {
+        if (space_load_level == LEVEL_GEMLIK && level_visit_state[LEVEL_GEMLIK] == 0) {
             FadeToBlack(scale_game_frame_count(12));
-            play_level_loading_slides(lvl, 12, 13, scale_game_frame_count(240), 0);
+            play_level_loading_slides(language, 12, 13, scale_game_frame_count(240), 0);
             play_level_transition_movie(8);
         }
-        if (g_current_level_index_m == LEVEL_OLTANIS && level_visit_state[14] != 2 && level_available_b.fF != 0) {
+        if (g_current_level_index_m == LEVEL_OLTANIS && level_visit_state[LEVEL_OLTANIS] != LEVEL_FINISHED &&
+            level_available_b[LEVEL_QUARTU] != 0) {
             FadeToBlack(scale_game_frame_count(12));
-            play_level_loading_slides(lvl, 14, 14, scale_game_frame_count(240), 0);
+            play_level_loading_slides(language, 14, 14, scale_game_frame_count(240), 0);
             play_level_transition_movie(9);
         }
-        if (space_load_level == 16 && level_visit_state[16] == 0) {
+        if (space_load_level == LEVEL_KALEBO3 && level_visit_state[LEVEL_KALEBO3] == 0) {
             FadeToBlack(scale_game_frame_count(12));
-            play_level_loading_slides(lvl, 15, 16, scale_game_frame_count(240), 0);
+            play_level_loading_slides(language, 15, 16, scale_game_frame_count(240), 0);
             play_level_transition_movie(10);
         }
         if ((unsigned int)g_current_level_index_m < LEVEL_COUNT) {
-            ok = 1;
-            if (g_current_level_index_m == LEVEL_UMBRIS && level_available_b.f8 == 0) {
-                ok = 0;
+            is_finished = 1;
+            if (g_current_level_index_m == LEVEL_UMBRIS && level_available_b[LEVEL_BATALIA] == 0) {
+                is_finished = 0;
             }
-            if (g_current_level_index_m == LEVEL_OLTANIS && level_available_b.fF == 0) {
-                ok = 0;
+            if (g_current_level_index_m == LEVEL_OLTANIS && level_available_b[LEVEL_QUARTU] == 0) {
+                is_finished = 0;
             }
-            if (ok) {
-                level_visit_state[g_current_level_index_m] = 2;
+            if (is_finished) {
+                level_visit_state[g_current_level_index_m] = LEVEL_FINISHED;
             }
         }
         *(short *)&level_archive_load_busy_i = 1;
-        done = 0;
+        is_loaded = 0;
         g_current_level_index_m = space_load_level;
         D_0015EF48_m = 0;
         initialize_level_runtime();
@@ -2527,11 +2054,11 @@ void DoSpaceTransition(void) {
             sce_gs_sync_v(0);
             game_frame_counter++;
             tick_space_transition();
-            if (!done) {
-                done = service_level_archive_load();
+            if (!is_loaded) {
+                is_loaded = service_level_archive_load();
             }
         }
-        if (!done) {
+        if (!is_loaded) {
             do {
                 flush_cache(0);
                 sce_gs_sync_v(0);
@@ -2540,7 +2067,7 @@ void DoSpaceTransition(void) {
                 tick_space_transition();
             } while (service_level_archive_load() == 0);
         }
-        while (memory_card_state_b.fDC != 2 || memory_card_state_b.fE4 >= 0) {
+        while (memory_card_state_b.state != 2 || memory_card_state_b.job >= 0) {
             flush_cache(0);
             sce_gs_sync_v(0);
             memcard_update_state();
@@ -2549,26 +2076,19 @@ void DoSpaceTransition(void) {
         }
     }
     sce_cd_sync_s(0);
-    cd_read_state_b.fB = 0;
+    cd_read_state_b.updates_suspended = 0;
     DMAC_VIF1_Disable();
 }
 
-typedef u32 u128_33AB8 __attribute__((mode(TI), aligned(16)));
 typedef float FloatVector4[4] __attribute__((aligned(16)));
-typedef struct {
-    s16 vertex_index;
-    s16 pad;
-} QuadCornerIndex;
-typedef struct {
-    QuadCornerIndex corners[4];
+/* A quad of the glass: for each corner the number of a point. */
+typedef struct IndexedQuad {
+    struct {
+        s16 vertex;
+        s16 pad;
+    } corners[4];
 } IndexedQuad;
-typedef struct {
-    u8 pad0[16];
-    float position_x;
-    float position_y;
-    u8 pad18[142];
-    s16 class_id;
-} EnvironmentMappedObject;
+
 extern s32 ship_substate_r[] __asm__("D_0013E150");
 extern s32 g_game_mode MACRO_ADDR;
 extern s32 environment_mapping_uv_refresh_state SDATA(environment_mapping_uv_refresh_state);
@@ -2583,123 +2103,119 @@ extern IndexedQuad *environment_mesh_quads SDATA(environment_mesh_quads);
 extern CameraSystem gCamera_r __asm__("D_00187040");
 extern FloatVector4 camera_position_r __asm__("D_00187180");
 extern Vec4 environment_mapping_transformed_vertex_positions[];
+#define env_map_places environment_mapping_transformed_vertex_positions
 extern float environment_mapping_vertex_uvs[][2];
 extern float environment_mapping_saved_vertex_uvs[][2];
 extern u64 GetEffectTex_r2(int) __asm__("func_001F4868");
 
-/* Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py: src/rendering/render_environment_mapped_object.c, render_environment_mapped_object. */
-void render_environment_mapped_object(EnvironmentMappedObject *object) {
-    Vec4 quad_positions[4];
+/* Draws the glass of a ship with the world mirrored in it. Far from the camera the mirror picture stays as it is;
+   when the camera comes near again it goes over to the right one in a second.
+   Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
+   src/rendering/render_environment_mapped_object.c, render_environment_mapped_object. */
+void render_environment_mapped_object(Moby *ship) {
+    Vec4 corner[4];
     int colors[4];
-    float texture_coordinates[4][2];
-    u64 quad_state[4];
-    FloatVector4 object_transform[4];
+    float uv[4][2];
+    u64 regs[4];
+    FloatVector4 matrix[4];
     FloatVector4 normal;
     FloatVector4 reflection;
-    FloatVector4 view_direction;
-    IndexedQuad *indexed_quads;
+    FloatVector4 view;
+    IndexedQuad *quads;
     Vec4 *positions;
     Vec4 *normals;
     int quad_count;
     int vertex_count;
-    int class_index;
+    int model;
     int color;
-    int mapping_enabled;
-    float transition_fraction;
-    float sphere_denominator;
-    float coordinate;
-    int element_index;
-    int corner_index;
+    int has_mirror;
+    float old_part;
+    float size;
+    float now;
+    int n;
+    int i;
 
-    class_index = object->class_id - 0x212;
-    positions = ((&environment_mesh_positions))[class_index];
-    normals = ((&environment_mesh_normals))[class_index];
-    indexed_quads = ((&environment_mesh_quads))[class_index];
-    quad_count = ((&environment_mesh_quad_counts))[class_index];
-    vertex_count = ((&environment_mesh_vertex_counts))[class_index];
-    if (g_game_mode == 6 && ship_substate_r[0] == 4) {
-        quad_state[1] = GetEffectTex_r2(1);
+    model = ship->oclass - 530;
+    positions = (&environment_mesh_positions)[model];
+    normals = (&environment_mesh_normals)[model];
+    quads = (&environment_mesh_quads)[model];
+    quad_count = (&environment_mesh_quad_counts)[model];
+    vertex_count = (&environment_mesh_vertex_counts)[model];
+    if (g_game_mode == GAME_MODE_SPACE && ship_substate_r[0] == SPACE_FLIGHT_IN_SPACE) {
+        regs[1] = GetEffectTex_r2(1);
     } else {
-        quad_state[1] = GetEffectTex_r2(21);
+        regs[1] = GetEffectTex_r2(21);
     }
-    mapping_enabled = 0;
-    color = ((&environment_mesh_colors))[class_index];
-    quad_state[2] = 0xFF9000000260;
-    quad_state[3] = 0x8000000044;
-    quad_state[0] = 0;
+    has_mirror = 0;
+    color = (&environment_mesh_colors)[model];
+    regs[2] = GS_TEX1_SMOOTH;
+    regs[3] = GS_BLEND_FIXED(128) | GS_BLEND_MIX;
+    regs[0] = 0;
     colors[3] = color;
     colors[2] = color;
     colors[1] = color;
     colors[0] = color;
-    get_moby_joint_matrix_in_level(object, 0, object_transform);
-    if (g_game_mode != 0 || (absolute_float(gCamera_r.pos.f[0] - object->position_x) < 16.0f &&
-                             absolute_float(gCamera_r.pos.f[1] - object->position_y) < 16.0f)) {
-        mapping_enabled = 1;
+    get_moby_joint_matrix_in_level(ship, 0, matrix);
+    if (g_game_mode != GAME_MODE_PLAY || (absolute_float(gCamera_r.pos.f[0] - ship->pos.x) < 16.0f &&
+                                          absolute_float(gCamera_r.pos.f[1] - ship->pos.y) < 16.0f)) {
+        has_mirror = 1;
     }
-    if (g_game_mode == 6 && ship_substate_r[0] == 4) {
-        mapping_enabled = 0;
+    if (g_game_mode == GAME_MODE_SPACE && ship_substate_r[0] == SPACE_FLIGHT_IN_SPACE) {
+        has_mirror = 0;
     }
-    if (mapping_enabled != 0 || (environment_mapping_uv_refresh_state) == 1) {
-        (env_map_was_active) = 1;
-        fast_dec_timer(&(env_map_blend_timer));
-        transition_fraction = IntToFloat((env_map_blend_timer)) / IntToFloat(scale_game_frame_count(60));
-        for (element_index = 0; element_index < vertex_count; element_index++) {
-            transform_vector(&environment_mapping_transformed_vertex_positions[element_index],
-                             &positions[element_index], object_transform);
-            FastVecSub(view_direction, &environment_mapping_transformed_vertex_positions[element_index],
-                       camera_position_r);
-            fast_vec_normalize(view_direction, view_direction, 1.0f);
-            transform_vector(normal, &normals[element_index], object_transform);
+    if (has_mirror != 0 || environment_mapping_uv_refresh_state == 1) {
+        env_map_was_active = 1;
+        fast_dec_timer(&env_map_blend_timer);
+        old_part = IntToFloat(env_map_blend_timer) / IntToFloat(scale_game_frame_count(60));
+        for (n = 0; n < vertex_count; n++) {
+            transform_vector(&env_map_places[n], &positions[n], matrix);
+            FastVecSub(view, &env_map_places[n], camera_position_r);
+            fast_vec_normalize(view, view, 1.0f);
+            transform_vector(normal, &normals[n], matrix);
             fast_vec_normalize(normal, normal, 0.1f);
-            FastVecScale(reflection, normal, FastVecDot(normal, view_direction) * 2.0f);
-            FastVecSub(reflection, view_direction, reflection);
+            FastVecScale(reflection, normal, FastVecDot(normal, view) * 2.0f);
+            FastVecSub(reflection, view, reflection);
             fast_vec_normalize(reflection, reflection, 1.0f);
             reflection[2] += 1.0f;
-            sphere_denominator = square_root(reflection[2] * 2.0f) * 2.0f;
-            if ((environment_mapping_uv_refresh_state) == 1 || (env_map_blend_timer) == 0) {
-                environment_mapping_vertex_uvs[element_index][0] = reflection[0] / sphere_denominator + 0.5f;
-                environment_mapping_vertex_uvs[element_index][1] = reflection[1] / sphere_denominator + 0.5f;
+            size = square_root(reflection[2] * 2.0f) * 2.0f;
+            if (environment_mapping_uv_refresh_state == 1 || env_map_blend_timer == 0) {
+                environment_mapping_vertex_uvs[n][0] = reflection[0] / size + 0.5f;
+                environment_mapping_vertex_uvs[n][1] = reflection[1] / size + 0.5f;
             } else {
-                coordinate = reflection[0] / sphere_denominator + 0.5f;
-                environment_mapping_vertex_uvs[element_index][0] =
-                    coordinate +
-                    (environment_mapping_saved_vertex_uvs[element_index][0] - coordinate) * transition_fraction;
-                coordinate = reflection[1] / sphere_denominator + 0.5f;
-                environment_mapping_vertex_uvs[element_index][1] =
-                    coordinate +
-                    (environment_mapping_saved_vertex_uvs[element_index][1] - coordinate) * transition_fraction;
+                now = reflection[0] / size + 0.5f;
+                environment_mapping_vertex_uvs[n][0] =
+                    now + (environment_mapping_saved_vertex_uvs[n][0] - now) * old_part;
+                now = reflection[1] / size + 0.5f;
+                environment_mapping_vertex_uvs[n][1] =
+                    now + (environment_mapping_saved_vertex_uvs[n][1] - now) * old_part;
             }
         }
-        if ((environment_mapping_uv_refresh_state) == 1) {
-            (environment_mapping_uv_refresh_state) = 2;
+        if (environment_mapping_uv_refresh_state == 1) {
+            environment_mapping_uv_refresh_state = 2;
         }
     } else {
-        if ((env_map_was_active) == 1) {
-            (env_map_was_active) = 0;
-            for (element_index = 0; element_index < vertex_count; element_index++) {
-                environment_mapping_saved_vertex_uvs[element_index][0] =
-                    environment_mapping_vertex_uvs[element_index][0];
-                environment_mapping_saved_vertex_uvs[element_index][1] =
-                    environment_mapping_vertex_uvs[element_index][1];
-                transform_vector(&environment_mapping_transformed_vertex_positions[element_index],
-                                 &positions[element_index], object_transform);
+        if (env_map_was_active == 1) {
+            env_map_was_active = 0;
+            for (n = 0; n < vertex_count; n++) {
+                environment_mapping_saved_vertex_uvs[n][0] = environment_mapping_vertex_uvs[n][0];
+                environment_mapping_saved_vertex_uvs[n][1] = environment_mapping_vertex_uvs[n][1];
+                transform_vector(&env_map_places[n], &positions[n], matrix);
             }
         } else {
-            for (element_index = 0; element_index < vertex_count; element_index++) {
-                transform_vector(&environment_mapping_transformed_vertex_positions[element_index],
-                                 &positions[element_index], object_transform);
+            for (n = 0; n < vertex_count; n++) {
+                transform_vector(&env_map_places[n], &positions[n], matrix);
             }
         }
-        (env_map_blend_timer) = scale_game_frame_count(60);
+        env_map_blend_timer = scale_game_frame_count(60);
     }
-    for (element_index = 0; element_index < quad_count; element_index++) {
-        for (corner_index = 0; corner_index < 4; corner_index++) {
-            int vertex_index = indexed_quads[element_index].corners[corner_index].vertex_index;
+    for (n = 0; n < quad_count; n++) {
+        for (i = 0; i < 4; i++) {
+            int vertex = quads[n].corners[i].vertex;
 
-            qcopy(&quad_positions[corner_index], &environment_mapping_transformed_vertex_positions[vertex_index]);
-            texture_coordinates[corner_index][0] = environment_mapping_vertex_uvs[vertex_index][0];
-            texture_coordinates[corner_index][1] = environment_mapping_vertex_uvs[vertex_index][1];
+            qcopy(&corner[i], &env_map_places[vertex]);
+            uv[i][0] = environment_mapping_vertex_uvs[vertex][0];
+            uv[i][1] = environment_mapping_vertex_uvs[vertex][1];
         }
-        draw_world_quad_packet(quad_positions, 0, 0);
+        draw_world_quad_packet(corner, 0, 0);
     }
 }

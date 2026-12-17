@@ -52,7 +52,7 @@ void draw_turned_shape_2d(short *points, int count, float x, float y, unsigned i
         char *tag = (char *)gemlik_dma_packet_cursor;
         gemlik_dma_packet_cursor = (int)(tag + 16);
         qcopy((void *)gemlik_dma_packet_cursor, &l13_shape_2d_prim_tag);
-        *(short *)(tag + 16) = 1 - 0x8000; /* one loop, the end of the packet */
+        *(short *)(tag + 16) = 1 - 32768; /* one loop, the end of the packet */
     }
     {
         unsigned long *registers = (unsigned long *)((char *)gemlik_dma_packet_cursor + 16);
@@ -64,7 +64,7 @@ void draw_turned_shape_2d(short *points, int count, float x, float y, unsigned i
         char *tag = (char *)gemlik_dma_packet_cursor;
         gemlik_dma_packet_cursor = (int)(tag + 16);
         qcopy((void *)gemlik_dma_packet_cursor, &l13_shape_2d_points_tag);
-        *(short *)(tag + 16) = count - 0x8000;
+        *(short *)(tag + 16) = count - 32768;
     }
     *(Quad128 *)rot = 0;
     rot[2] = angle;
@@ -323,7 +323,7 @@ typedef struct ShipRocketVars {
 
 /* Makes a rocket at `pos`, turned as `rot`, that flies at `target` (0 none: straight on) for `life` frames. It is as
    much too big or small as its owner is. 0 when there is no room for a moby. */
-unsigned char *spawn_fighter_jet_rocket(void *owner, void *pos, void *target, void *rot, int life, float speed) {
+unsigned char *spawn_fighter_jet_rocket(void *owner, void *pos, Moby *target, void *rot, int life, float speed) {
     Moby *m = (Moby *)CreateMoby(MOBY_CLASS_ROCKET_295);
     if (m != 0) {
         ShipRocketVars *vars = (ShipRocketVars *)m->pvars;
@@ -337,7 +337,7 @@ unsigned char *spawn_fighter_jet_rocket(void *owner, void *pos, void *target, vo
         qcopy(&m->rot, rot);
         if (target != 0) {
             MobyTargetInfo *info;
-            vars->target_class = ((Moby *)target)->oclass;
+            vars->target_class = target->oclass;
             info = (MobyTargetInfo *)get_moby_target_info_lvl(target);
             if (info != 0) {
                 info->flags |= MOBY_INFO_MISSILE_COMES;
@@ -398,8 +398,8 @@ void fighter_jet_rocket_update(Moby *m) {
     vec_scale_to_length(&smoke_velocity, &smoke_velocity, random_float_between(0.1f, 0.2f) * g_frame_time_r);
     vec_scale_to_length(&work, vars, -random_float_between(g_frame_time_r * 0.1f, g_frame_time_r));
     FastVecAdd(&smoke_velocity, &smoke_velocity, &work);
-    part = PartType44Spawn(&m->pos, &smoke_velocity, scale_ticks(6), 127, 0xB0B0B0, 3, 40000.0f, 1000.0f, 1.0f,
-                           -0.0004f, 0.0f);
+    part = spawn_cloud_particle(&m->pos, &smoke_velocity, scale_ticks(6), 127, 0xB0B0B0, 3, 40000.0f, 1000.0f, 1.0f,
+                                -0.0004f, 0.0f);
     if (part != 0) {
         part->blend = 72;
     }
@@ -407,8 +407,8 @@ void fighter_jet_rocket_update(Moby *m) {
     for (way = 0.0f; way < 1.0f; way += THIRD) {
         vec_scale_to_length(&work, vars, random_float_between(way, way + THIRD) * vars->speed);
         FastVecAdd(&work, &work, &m->pos);
-        part = PartType44Spawn(&work, &smoke_velocity, scale_ticks(60), 127, 0x606060, 3, 40000.0f, 1000.0f, 1.0f,
-                               -0.0002f, 0.0f);
+        part = spawn_cloud_particle(&work, &smoke_velocity, scale_ticks(60), 127, 0x606060, 3, 40000.0f, 1000.0f, 1.0f,
+                                    -0.0002f, 0.0f);
         if (part != 0) {
             PartTextures *textures = &gemlik_part_type_textures;
             part->texture = *textures->smoke;

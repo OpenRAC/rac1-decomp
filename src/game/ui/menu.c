@@ -1016,7 +1016,7 @@ void Menu_RunStateHandler(void) {
     MemoryCardState *b = (MemoryCardState *)memory_card_state;
     int old;
 
-    if (b->buf != 0 || b->card[0].result != 0) {
+    if (b->error != 0 || b->card[0].result != 0) {
         memory_card_error_latch = 1;
     }
     old = mode_freeze_state;
@@ -1062,7 +1062,7 @@ void save_card_state_good_save(void) {
     b = (MemoryCardState *)memory_card_state;
     nf = mode_freeze_flags & ~CARD_FLAG_SAVE;
     mode_freeze_flags = nf;
-    if (b->field_fc == 0) {
+    if (b->save_requests == 0) {
         mode_freeze_state = CARD_MENU_START;
         return;
     }
@@ -1077,7 +1077,7 @@ void save_card_state_good_save(void) {
         return;
     }
     if (b->card[0].result != 0) {
-        b->field_fc = 0;
+        b->save_requests = 0;
         mode_freeze_flags = nf | CARD_FLAG_REMOVED;
         mode_freeze_state = CARD_MENU_REMOVED;
         return;
@@ -1108,13 +1108,13 @@ void CardMenu_State03ClearSlots(void) {
     char *base = (char *)&b->card[0].request;
     int idx = b->cur;
     int *slot;
-    b->err = -1;
-    b->errCard = -1;
-    b->card[0].slots[0].id = -1;
-    b->card[0].slots[1].id = -1;
-    b->card[0].slots[2].id = -1;
-    b->card[0].slots[3].id = -1;
-    b->card[0].slots[4].id = -1;
+    b->job = -1;
+    b->job_card = -1;
+    b->card[0].slots[0].level = -1;
+    b->card[0].slots[1].level = -1;
+    b->card[0].slots[2].level = -1;
+    b->card[0].slots[3].level = -1;
+    b->card[0].slots[4].level = -1;
     slot = (int *)(base + idx * sizeof(McCard));
     if (*slot == 2) {
         *slot = 0;
@@ -1181,9 +1181,9 @@ void save_card_state_prompt_format(void) {
 void save_card_state_format_pending(void) {
     MemoryCardState *s = (MemoryCardState *)memory_card_state;
     s->card[0].result = 0;
-    if (s->err < 0) {
-        s->errCard = 0;
-        s->err = CARD_DO_FORMAT;
+    if (s->job < 0) {
+        s->job_card = 0;
+        s->job = CARD_DO_FORMAT;
     }
     mode_freeze_state = CARD_MENU_FORMATTING;
 }
@@ -1191,8 +1191,8 @@ void save_card_state_format_pending(void) {
 /* Waits for the format. It can fail. */
 void save_card_state_formatting(void) {
     MemoryCardState *s = (MemoryCardState *)memory_card_state;
-    if (s->state == 2 && s->err < 0) {
-        if (s->buf != 0) {
+    if (s->state == 2 && s->job < 0) {
+        if (s->error != 0) {
             mode_freeze_state = CARD_MENU_FORMAT_FAILED;
             mode_freeze_flags |= CARD_FLAG_MESSAGE;
             return;
@@ -1215,9 +1215,9 @@ void save_card_state_formatted(void) {
 /* Gives the order to look for a save file, once the card is free. */
 void save_card_state_check_save(void) {
     MemoryCardState *s = (MemoryCardState *)memory_card_state;
-    if (s->state == 2 && s->err < 0) {
-        s->err = CARD_DO_LOOK_FOR_SAVES;
-        s->errCard = 0;
+    if (s->state == 2 && s->job < 0) {
+        s->job = CARD_DO_LOOK_FOR_SAVES;
+        s->job_card = 0;
         mode_freeze_state = CARD_MENU_LOOKING;
     }
 }
@@ -1228,7 +1228,7 @@ extern char memory_card_state[];
 void CardMenu_State11MarkSlotChoose(void) {
     MemoryCardState *b = (MemoryCardState *)memory_card_state;
     int v;
-    if (b->state >= 3 || b->err >= 0) {
+    if (b->state >= 3 || b->job >= 0) {
         char *base = (char *)&b->card[0].request;
         int idx = b->cur;
         int *slot = (int *)(base + idx * sizeof(McCard));
@@ -1237,7 +1237,7 @@ void CardMenu_State11MarkSlotChoose(void) {
         }
     }
     b = (MemoryCardState *)memory_card_state;
-    if (b->card[0].result < -1 || b->buf != 0) {
+    if (b->card[0].result < -1 || b->error != 0) {
         mode_freeze_state = CARD_MENU_START;
         return;
     }
@@ -1292,9 +1292,9 @@ void save_card_state_prompt_create_save(void) {
 /* Gives the order to make the save file, once the card is free. */
 void save_card_state_create_save_pending(void) {
     MemoryCardState *s = (MemoryCardState *)memory_card_state;
-    if (s->state == 2 && s->err < 0) {
-        s->err = CARD_DO_CREATE_SAVE;
-        s->errCard = 0;
+    if (s->state == 2 && s->job < 0) {
+        s->job = CARD_DO_CREATE_SAVE;
+        s->job_card = 0;
         mode_freeze_state = CARD_MENU_CREATING;
     }
 }
@@ -1302,16 +1302,16 @@ void save_card_state_create_save_pending(void) {
 /* Waits for the new save file, and then looks at it. It can fail. */
 void save_card_state_creating_save(void) {
     MemoryCardState *s = (MemoryCardState *)memory_card_state;
-    if (s->state == 2 && s->err < 0) {
-        if (s->buf != 0) {
+    if (s->state == 2 && s->job < 0) {
+        if (s->error != 0) {
             mode_freeze_state = CARD_MENU_CREATE_FAILED;
             mode_freeze_flags |= CARD_FLAG_MESSAGE;
             return;
         }
-        s->err = CARD_DO_LOOK_FOR_SAVES;
+        s->job = CARD_DO_LOOK_FOR_SAVES;
         s->xC8 = 0;
         s->card[0].x14 = 0;
-        s->errCard = 0;
+        s->job_card = 0;
         mode_freeze_state = CARD_MENU_HAS_SAVE;
     }
 }
@@ -1342,7 +1342,7 @@ void CardMenu_State16NextState(void) {
         mode_freeze_state = CARD_MENU_START;
         return;
     }
-    if (b->field_fc != 0) {
+    if (b->save_requests != 0) {
         mode_freeze_state = CARD_MENU_READY;
     }
 }
@@ -1413,9 +1413,9 @@ void save_card_state_save_failed(void) {
 /* Waits for the auto save. It can fail. */
 void CardMenu_State22StartOrFinish(void) {
     MemoryCardState *b = (MemoryCardState *)memory_card_state;
-    if (b->state < 3 && b->err < 0) {
-        if (b->buf != 0) {
-            b->field_fc = 0;
+    if (b->state < 3 && b->job < 0) {
+        if (b->error != 0) {
+            b->save_requests = 0;
             mode_freeze_state = CARD_MENU_SAVE_FAILED;
             mode_freeze_flags |= CARD_FLAG_MESSAGE | CARD_FLAG_AUTO_SAVE_FAILED;
             return;

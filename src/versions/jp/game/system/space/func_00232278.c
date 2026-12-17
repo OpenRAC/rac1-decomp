@@ -1,149 +1,151 @@
 /* The JP version. The shared one, in src/game/system/space.c, says what it does. */
 void initialize_level_runtime(void) {
-    s64 texture_packet[4];
-    LevelHeader *header;
-    s32 data_base;
-    s32 class_data_base;
-    ClassEntry *class_entries;
-    ClassEntry *class_entry;
+    s64 tex0[4];
+    SpaceArchive *archive;
+    s32 data;
+    s32 class_texture_data;
+    ClassTextureRow *class_textures;
+    ClassTextureRow *unused_row;
     s32 *output;
-    MobyEntry *moby_entry;
+    SpaceClassRow *class_row;
     s32 *texture_offsets;
-    s32 language_index;
-    s32 archive_size;
-    u8 *allocation_cursor;
+    s32 language;
+    s32 archive_bytes;
+    u8 *memory;
     s32 *scene_offsets;
     s32 *scene_offset;
-    Chunk *scene_chunk;
-    s32 i;
-    s32 j;
+    SceneChunk *packed;
+    s32 n;
     s32 k;
-    s32 texture_cursor;
-    s32 scene_variant;
-    s32 workspace_offset;
+    s32 chunk;
+    s32 gs_cursor;
+    s32 scene;
+    s32 draw_list;
 
-    level_render_state_r.state = 4;
-    level_render_state_r.timer = -1;
-    sequence = 1.0f;
-    D_001413D0[0] = 0;
-    current_vu_chain_r = 0x100000;
-    space_load_in_progress_r = 0;
-    D_0015F440 = 0;
-    init_mem_slots();
-    gs_texture_allocation_cursor = gs_texture_allocation_base;
-    gs_texture_allocation_start = gs_texture_allocation_base;
-    fill_transfer_words(D_00194180, 0x87654321, 16);
-    fill_transfer_words(resident_class_slot_by_id_r, -1, 0x800);
-    fill_transfer_words(resident_class_material_maps, -1, 3584);
-    fill_transfer_words(D_001B6180, 0, 224);
-    init_view_context();
-    update_view_context();
-    vu1_init_chain();
-    submit_audio_stream_io_request(D_001941C0_q.buffer + 0x400000, disc_table_r.unk13B8.sector,
-                                   disc_table_r.unk13B8.size);
-    fade_to_black(scale_game_frames(12));
-    sceCdSync(0);
-    FlushCache(0);
-    archive_size = func_0020B618(D_001941C0_q.buffer + 0x400000, D_001941C0_q.buffer);
-    FlushCache(0);
-    header = (LevelHeader *)D_001941C0_q.buffer;
-    upload_texture_images((s32)header + header->tex, header->texCount, (s32)header + header->texInfo);
-    data_base = (s32)header + header->data_offset;
-    class_data_base = data_base + header->unk30;
+    level_render_state.stage = SPACE_FLIGHT_IN_SPACE;
+    level_render_state.timer = -1;
+    gFade = 1.0f;
+    g_hero_moby = 0;
+    current_vu_chain = 0x100000;
+    space_load_in_progress_m = 0;
+    white_fade_level = 0;
+    InitMemSlots();
+    g_gs_texture_allocation_cursor = g_gs_texture_allocation_base;
+    g_gs_texture_allocation_start = g_gs_texture_allocation_base;
+    FastMemSet(coll_output_aux_buffer, 0x87654321, 16);
+    FastMemSet(resident_class_slot_by_id, -1, 2048);
+    FastMemSet(resident_class_material_maps, -1, 3584);
+    FastMemSet(resident_class_original_field_2c, 0, 224);
+    InitViewContext();
+    UpdateViewContext();
+    VU1_initChain();
+    submit_audio_stream_io_request(level_resource_buffers.assets + 4194304, disc_table.unk13B8.sector,
+                                   disc_table.unk13B8.size);
+    FadeToBlack(scale_game_frame_count(12));
+    sce_cd_sync_s(0);
+    flush_cache(0);
+    archive_bytes = fast_decompress(level_resource_buffers.assets + 4194304, level_resource_buffers.assets);
+    flush_cache(0);
+    archive = (SpaceArchive *)level_resource_buffers.assets;
+    upload_texture_images((s32)archive + archive->textures, archive->texture_count,
+                          (s32)archive + archive->texture_rows);
+    data = (s32)archive + archive->data;
+    class_texture_data = data + archive->class_texture_data;
     special_material_template[0] =
-        (s32)((gs_texture_allocation_base + header->unk40) >> 8) | 0x1D308000 | ((s64)0xB800 << 19) |
-        ((s64)((gs_texture_allocation_base + header->unk44) >> 8) << 37) | 0x8000000000000000LL;
+        (s32)((g_gs_texture_allocation_base + archive->special_image) >> 8) | 0x1D308000 | ((s64)0xB800 << 19) |
+        ((s64)((g_gs_texture_allocation_base + archive->special_palette) >> 8) << 37) | 0x8000000000000000LL;
     special_material_template[1] = 0x0000FFA0000000E0LL;
     special_material_template[2] = 0x0040000400004000LL;
-    class_entries = (ClassEntry *)((s32)header + header->classes);
-    D_0015FF08 = header->classCount;
-    for (i = 0; i < D_0015FF08; i++) {
-        D_001B5980[i] = class_data_base + class_entries[i].offset + (highest_set_bit_index(class_entries[i].id) << 28);
+    class_textures = (ClassTextureRow *)((s32)archive + archive->class_textures);
+    resident_indexed_texture_count = archive->class_texture_count;
+    for (n = 0; n < resident_indexed_texture_count; n++) {
+        moby_texture_lookup_table[n] =
+            class_texture_data + class_textures[n].offset + (log2dim(class_textures[n].width) << 28);
     }
-    copy_blocks_16_forward(resident_indexed_textures, class_entries, D_0015FF08 * 16);
-    relocate_sky_definition(data_base + header->sky);
-    moby_entry = (MobyEntry *)((s32)header + header->mobys);
-    D_0015FF00 = 0;
-    for (j = 0; j < header->mobyCount; j++) {
-        register_moby_class(moby_entry->offset == 0 ? 0 : data_base + moby_entry->offset, (s32)header + header->classes,
-                            (s32)moby_entry->body, moby_entry->oclass);
-        moby_entry++;
+    FastMemCopy(resident_indexed_textures, class_textures, resident_indexed_texture_count * 16);
+    relocate_sky_definition(data + archive->sky);
+    class_row = (SpaceClassRow *)((s32)archive + archive->classes);
+    resident_moby_class_count = 0;
+    for (k = 0; k < archive->class_count; k++) {
+        register_moby_class(class_row->offset == 0 ? 0 : data + class_row->offset,
+                            (s32)archive + archive->class_textures, (s32)class_row->textures, class_row->oclass);
+        class_row++;
     }
-    level_texture_payload_address = data_base + header->unk38;
-    unpack_point_records((s32)header + header->points, header->pointCount);
+    level_texture_payload_address = data + archive->material_data;
+    unpack_point_records((s32)archive + archive->points, archive->point_count);
     {
-        s32 particle_data_base = data_base + header->unk34;
-        s32 particle_entries = (s32)header + header->parts;
+        s32 particle_data_base = data + archive->particle_data;
+        s32 particle_entries = (s32)archive + archive->particles;
 
-        parse_particle_textures((s32)header + header->unk3C, particle_data_base, particle_entries, header->partCount);
+        ParseParticleTexs((s32)archive + archive->particle_rows, particle_data_base, particle_entries,
+                          archive->particle_count);
     }
-    texture_offsets = (s32 *)(data_base + header->unk4C);
-    language_index = 5;
-    upload_mip_texture((s32)texture_offsets + texture_offsets[current_level_index + 1], texture_packet);
-    D_00160580 = texture_packet[0];
-    upload_mip_texture((s32)texture_offsets + texture_offsets[language_index * 19 + current_level_index + 0x14],
-                       texture_packet);
-    texture_cursor = gs_texture_allocation_cursor + 0x2000;
-    allocation_cursor = D_001941C0_q.buffer + archive_size;
-    gs_texture_allocation_cursor = texture_cursor;
-    D_001941C0_q.unk18 = (s32)allocation_cursor;
-    gs_texture_allocation_start = texture_cursor;
-    cutscene_moby_ids_by_content_variant = texture_packet[0];
-    clear_blocks_16(point_lights, 0x100);
-    clear_blocks_16(point_light_data, 0x180);
-    clear_blocks_16(dir_lights, 0x400);
-    copy_blocks_16_forward(dir_lights, D_001D9740, 64);
-    D_0015FF18 = allocation_cursor;
-    fill_transfer_words(allocation_cursor, 0, 0x4000);
-    allocation_cursor += 0x4000;
-    moby_instance_end_r = D_0015FF18;
-    D_0015FF18[0x20] = 255;
-    moby_vars = allocation_cursor;
-    allocation_cursor += 0x2000;
-    D_001600AC = allocation_cursor;
-    D_001600B4 = -1;
-    moby_instance_perm_end = D_0015FF18 + 0x3F00;
-    D_001600B0 = 0;
-    D_001600B8 = 0;
-    clear_blocks_16(D_001CD780, 0x200);
-    reset_draw_globals();
+    texture_offsets = (s32 *)(data + archive->planet_textures);
+    language = 5;
+    upload_mip_texture((s32)texture_offsets + texture_offsets[g_current_level_index_m + 1], tex0);
+    resident_quad_texture = tex0[0];
+    upload_mip_texture((s32)texture_offsets + texture_offsets[language * 19 + g_current_level_index_m + 20], tex0);
+    gs_cursor = g_gs_texture_allocation_cursor + 8192;
+    memory = level_resource_buffers.assets + archive_bytes;
+    g_gs_texture_allocation_cursor = gs_cursor;
+    level_resource_buffers.assets_end = (s32)memory;
+    g_gs_texture_allocation_start = gs_cursor;
+    resident_banner_texture = tex0[0];
+    FastMemZero16(point_lights, 256);
+    FastMemZero16(point_light_data, 384);
+    FastMemZero16(dir_lights, 1024);
+    FastMemCopy(dir_lights, default_directional_light_template, 64);
+    resident_object_pool = memory;
+    FastMemSet(memory, 0, 16384);
+    memory += 16384;
+    moby_instance_end = resident_object_pool;
+    resident_object_pool[32] = MOBY_LIST_END;
+    g_moby_vars = memory;
+    memory += 8192;
+    part_instance_pool = memory;
+    part_slot_high_water = -1;
+    moby_instance_perm_end = resident_object_pool + 16128;
+    part_slot_search_start = 0;
+    part_active_count = 0;
+    FastMemZero16(part_slot_bitmap, 512);
+    ResetDrawGlobals();
     occl_fog_count = 500;
-    part_clip_dist = 0x1F4000;
-    scene_variant = (rand() >> 16) & 3;
-    level_render_state_r.scene_state = 0;
-    level_render_state_r.scene_mode = scene_variant;
-    level_render_state_r.history_index = 0;
-    level_render_state_r.history_count = 0;
-    qcopy(&shrub_tex_dma_tag, &shrub_colors);
-    if (current_level_index == 0 || (current_level_index == 1 && level_available_r[3] == 0)) {
-        level_render_state_r.scene_mode = 4;
-        level_render_state_r.scene_state = 2;
+    part_clip_dist = 2048000;
+    scene = (rand() >> 16) & 3;
+    level_render_state.scenes_done = 0;
+    level_render_state.scene = scene;
+    level_render_state.trail_newest = 0;
+    level_render_state.trail_count = 0;
+    qcopy(&resident_quad_pos, &resident_quad_start_pos);
+    if (g_current_level_index_m == LEVEL_VELDIN1 ||
+        (g_current_level_index_m == LEVEL_NOVALIS && level_available[LEVEL_KERWAN] == 0)) {
+        level_render_state.scene = SPACE_SCENE_ARRIVES;
+        level_render_state.scenes_done = 2;
     }
-    fill_transfer_words(&D_0018CB20, 0, 448);
-    fill_transfer_words(D_00186310, 0, 64);
-    fill_transfer_words(D_00186350, 0, 64);
-    scene_offsets = header->scenes;
-    workspace_offset = current_vu_chain - 0x60000;
-    scene_offset = &scene_offsets[level_render_state_r.scene_mode];
-    D_0018CB20.unk58 = D_001941C0_q.unk4 + workspace_offset;
-    D_0018CB20.unk5C = D_001941C0_q.unk8 + workspace_offset;
-    current_vu_chain = workspace_offset;
-    scene_chunk = (Chunk *)(data_base + header->scenes[level_render_state_r.scene_mode]);
-    /* The archive list is terminated by a zero size and the resident table holds 70 entries. */
-    for (k = 0; k < 70 && scene_chunk->size != 0; k++) {
+    FastMemSet(&SEQUENCE, 0, 448);
+    FastMemSet(level_init_cleared_block, 0, 64);
+    FastMemSet(level_init_cleared_block2, 0, 64);
+    scene_offsets = archive->scenes;
+    draw_list = current_vu_chain - 0x60000;
+    scene_offset = &scene_offsets[level_render_state.scene];
+    SEQUENCE.memory = level_resource_buffers.draw_lists[0] + draw_list;
+    SEQUENCE.memory2 = level_resource_buffers.draw_lists[1] + draw_list;
+    current_vu_chain = draw_list;
+    packed = (SceneChunk *)(data + archive->scenes[level_render_state.scene]);
+    for (chunk = 0; chunk < SCENE_CHUNKS && packed->size != 0; chunk++) {
         {
-            s32 chunk_offset = scene_chunk->offset + 0x800;
-            D_0018CB20.chunks[k] = data_base + *scene_offset + chunk_offset;
+            s32 chunk_offset = packed->offset + 2048;
+            SEQUENCE.packed_chunks[chunk] = data + *scene_offset + chunk_offset;
         }
-        scene_chunk++;
+        packed++;
     }
-    parse_space_scene_chunk_r(0);
-    sound_bank_handle_r = 0xFFFFFFFF;
-    snd_bank_load_from_ee_cb(data_base + header->sound, store_async_sound_bank_handle, (u32)&sound_bank_handle_r);
+    parse_space_scene_chunk(0);
+    sound_bank_handle = 0xFFFFFFFF;
+    snd_BankLoadFromEE_CB(data + archive->sounds, store_sound_bank_handle_callback, (u32)&sound_bank_handle);
     do {
-        FlushCache(0);
-        sceGsSyncV(0);
-        snd_flush_sound_commands();
-    } while (sound_bank_handle_r == 0xFFFFFFFF);
-    snd_resolve_bank_xrefs();
+        flush_cache(0);
+        sce_gs_sync_v(0);
+        snd_FlushSoundCommands();
+    } while (sound_bank_handle == 0xFFFFFFFF);
+    snd_ResolveBankXREFS();
 }

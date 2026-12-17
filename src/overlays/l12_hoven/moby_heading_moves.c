@@ -28,16 +28,16 @@ s32 move_moby_along_heading(struct Moby *m, void *ctl) {
 
 /* tests whether a point lies within height, distance and heading limits of a moby */
 int test_point_within_moby_limits(char *a, float *b, float x, float y, float z) {
-    float d = absolute_float(b[2] - *(float *)(a + 0x18));
+    float d = absolute_float(b[2] - *(float *)(a + 24));
     if (d > y)
         return 0;
-    if (fast_vec_dist(b, a + 0x10) > x)
+    if (fast_vec_dist(b, a + 16) > x)
         return 0;
     if (!(0.0f < z))
         return 1;
     {
-        float r = fast_atan2(b[0] - *(float *)(a + 0x10), b[1] - *(float *)(a + 0x14));
-        r = FastDiffRots(*(float *)(a + 0x48), r);
+        float r = fast_atan2(b[0] - *(float *)(a + 16), b[1] - *(float *)(a + 20));
+        r = FastDiffRots(*(float *)(a + 72), r);
         if (r > z)
             return 0;
     }
@@ -48,20 +48,20 @@ int test_point_within_moby_limits(char *a, float *b, float x, float y, float z) 
 void update_moby_bone_attachment(unsigned char *parent, unsigned char *child, int mode) {
     char workspace[64];
     get_moby_joint_matrix_in_level(parent, mode, workspace);
-    qcopy(child + 0x10, workspace + 0x30);
+    qcopy(child + 16, workspace + 48);
     MobyAnimAdvance(child);
     moby_build_matrix(child);
-    copy_matrix3x4(child + 0xC0, workspace);
-    normalize_vector_triplet(child + 0xC0);
+    copy_matrix3x4(child + 192, workspace);
+    normalize_vector_triplet(child + 192);
     refresh_moby_spatial_bounds_from_basis(child);
     if (*(unsigned short *)(parent + 0x34) & 1)
         *(unsigned short *)(child + 0x34) |= 0x41;
     else
-        *(unsigned short *)(child + 0x34) &= 0xFFBE;
+        *(unsigned short *)(child + 0x34) &= 65470;
     *(unsigned short *)(child + 0x34) |= 6;
 }
 
-// Fills in the per-segment lengths of path record number idx.
+/* Fills in the per-segment lengths of path record number idx. */
 void cache_consecutive_point_distances(int idx) {
     char *p;
     int i;
@@ -70,6 +70,6 @@ void cache_consecutive_point_distances(int idx) {
     p = l12_paths[idx];
     for (i = 0; i < *(int *)p - 1; i++) {
         int o = i * 16;
-        *(float *)(p + o + 0x1C) = fast_vec_dist(p + (o + 0x10), p + (((i + 1) % *(int *)p) * 16 + 0x10));
+        *(float *)(p + o + 28) = fast_vec_dist(p + (o + 16), p + (((i + 1) % *(int *)p) * 16 + 16));
     }
 }

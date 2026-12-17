@@ -51,6 +51,7 @@
 #include "overlays/shared/pause_menu.h"
 #include "overlays/shared/moby_drops_and_death.h"
 #include "enums/cheat.h"
+#include "structs/moby_anim.h"
 extern char gSpecialItems[];
 extern Hero g_hero;
 extern char help_records[];
@@ -158,7 +159,7 @@ void pokitaru_pickup_update(char *moby) {
                 DeleteMoby(m);
             } else {
                 m->pos.z += 0.75f;
-                m->flags |= 1;
+                m->flags |= MOBY_HIDDEN;
                 m->state = 1;
             }
             break;
@@ -493,29 +494,29 @@ void update_resort_owner_state_actions(char *m) {
 
 /* moves the parts' positions and stores the moby's displacement since last frame */
 void apply_resort_owner_movement(void *mp) {
-    unsigned char *moby = mp;
-    struct ResortOwnerVars *d = (struct ResortOwnerVars *)((Moby *)moby)->pvars;
+    Moby *moby = mp;
+    struct ResortOwnerVars *d = (struct ResortOwnerVars *)moby->pvars;
     float A[4];
     float B[4];
-    qcopy(A, moby + 0x10);
+    qcopy(A, &moby->pos);
     qcopy(B, &d->velocity);
     MoveMobyWithCollision((int)moby, (int)B, 0.5f, 0.3f, 0.0f, 16);
-    if ((((Moby *)moby)->state >= 4 && ((Moby *)moby)->state <= 6) || (((Moby *)moby)->state == 7 && d->mode == 3)) {
+    if ((moby->state >= 4 && moby->state <= 6) || (moby->state == 7 && d->mode == 3)) {
         resolve_point_path_segment_xy_clearance(0.3f, *(void **)(((char *)d) + 0x60 - -(*(int *)&d->rail_select * 4)),
-                                                moby + 0x10, moby + 0x10);
+                                                &moby->pos, &moby->pos);
         switch (*(int *)&d->rail_select) {
             case 2:
-                resolve_point_path_segment_xy_clearance(0.3f, d->path_80, moby + 0x10, moby + 0x10);
-                resolve_point_path_segment_xy_clearance(0.3f, d->path_84, moby + 0x10, moby + 0x10);
-                resolve_point_path_segment_xy_clearance(0.3f, d->path_88, moby + 0x10, moby + 0x10);
+                resolve_point_path_segment_xy_clearance(0.3f, d->path_80, &moby->pos, &moby->pos);
+                resolve_point_path_segment_xy_clearance(0.3f, d->path_84, &moby->pos, &moby->pos);
+                resolve_point_path_segment_xy_clearance(0.3f, d->path_88, &moby->pos, &moby->pos);
                 break;
             case 3:
-                resolve_point_path_segment_xy_clearance(0.3f, d->path_80, moby + 0x10, moby + 0x10);
-                resolve_point_path_segment_xy_clearance(0.3f, d->path_84, moby + 0x10, moby + 0x10);
+                resolve_point_path_segment_xy_clearance(0.3f, d->path_80, &moby->pos, &moby->pos);
+                resolve_point_path_segment_xy_clearance(0.3f, d->path_84, &moby->pos, &moby->pos);
                 break;
         }
     }
-    FastVecSub(&d->to_target, moby + 0x10, A);
+    FastVecSub(&d->to_target, &moby->pos, A);
 }
 typedef struct Data_2D2670 Data_2D2670;
 struct Data_2D2670 {
@@ -763,7 +764,7 @@ void update_resort_owner_state_transitions(void *mp) {
             }
             break;
         case 7:
-            if (moby->anim_flags & 2) {
+            if (moby->anim_flags & MOBY_ANIM_LOOPED) {
                 set_resort_owner_state_r(moby, d->next);
             }
             break;
@@ -911,8 +912,8 @@ struct TgtData {
 };
 
 // Checks a target against the current entry and runs the follow-up test.
-int try_update_resort_owner_path_target(char *moby, char *other) {
-    struct TgtData *d = ((struct TgtData *)((Moby *)moby)->pvars);
+int try_update_resort_owner_path_target(Moby *moby, char *other) {
+    struct TgtData *d = ((struct TgtData *)moby->pvars);
     int *p = d->a;
     int *ent = l11_paths[*(int *)((char *)p - (-(d->idx * 4)))];
     int buf[8];
@@ -936,7 +937,7 @@ int try_update_resort_owner_path_target(char *moby, char *other) {
         default:
             break;
     }
-    return follow_path(buf, n, d->b[d->idx], moby + 0x10, other, d->e, 0.2f) != 0;
+    return follow_path(buf, n, d->b[d->idx], &moby->pos, other, d->e, 0.2f) != 0;
 }
 extern int pokitaru_moby_group_count SDATA(pokitaru_moby_group_count);
 extern int pokitaru_moby_group_count_m __asm__("D_L11_00160074") MACRO_ADDR;
@@ -956,8 +957,8 @@ struct TargetSets {
 };
 
 /* tests nearby active objects in four selected class lists */
-int classify_resort_owner_target_proximity(char *moby) {
-    struct TargetSets *target_sets = (struct TargetSets *)((struct Moby *)moby)->pvars;
+int classify_resort_owner_target_proximity(Moby *moby) {
+    struct TargetSets *target_sets = (struct TargetSets *)moby->pvars;
     int found = 0;
     int i = 0;
     s16 *group_moby_entry;
@@ -974,8 +975,7 @@ int classify_resort_owner_target_proximity(char *moby) {
                     if ((signed char)other->state >= 0 && (other->oclass != MOBY_CLASS_PUFFOID ||
                                                            !is_moby_in_bob_target_exclusion_state((char *)other))) {
                         found = 1;
-                        if (fast_vec_dist(&((struct Moby *)moby)->pos,
-                                          &((struct Moby *)(pokitaru_mobys_d + offset))->pos) < 10.0f)
+                        if (fast_vec_dist(&moby->pos, &((struct Moby *)(pokitaru_mobys_d + offset))->pos) < 10.0f)
                             return 2;
                     }
                 } while (*group_moby_entry++ >= 0);
@@ -1332,7 +1332,7 @@ void teleporter_318_update(struct Moby *moby) {
             }
             if (data->mission >= 0 && saved_mission_state[data->mission + g_current_level_index * 16] != 255) {
                 moby->visible = 0;
-                moby->flags |= 1;
+                moby->flags |= MOBY_HIDDEN;
                 moby->collision = 0;
                 for (j = 0; j < 3; j++) {
                     *(unsigned short *)(slots[j] + 0x34) |= 1;
@@ -1347,7 +1347,7 @@ void teleporter_318_update(struct Moby *moby) {
             char *g;
             if (data->target == -1)
                 break;
-            if ((moby->flags & 1) && data->mission >= 0 &&
+            if ((moby->flags & MOBY_HIDDEN) && data->mission >= 0 &&
                 saved_mission_state[data->mission + g_current_level_index * 16] == 255)
                 restore_teleporter_visibility_and_collision(moby);
             g = g_hero_r;
@@ -1394,22 +1394,22 @@ void teleporter_318_update(struct Moby *moby) {
                 AddDrawCallback(draw_teleporter_ring, moby);
                 ApproachValue_r(&data->glow, 0.0f, g_frame_time * 4.0f);
             } else {
-                char *t = pokitaru_mobys + (data->target << 8);
+                Moby *t = pokitaru_mobys + (data->target << 8);
                 struct TeleporterVars *td;
                 float v[4];
                 if (data->target_alt != -1 &&
                     saved_mission_state[data->mission_alt + g_current_level_index * 16] == 255)
                     t = pokitaru_mobys + (data->target_alt << 8);
-                td = (struct TeleporterVars *)((Moby *)t)->pvars;
-                qcopy(v, t + 0x10);
+                td = (struct TeleporterVars *)t->pvars;
+                qcopy(v, &t->pos);
                 v[2] += 0.2f;
-                place_hero(v, t + 0x40, HERO_STATE_IDLE, 1);
+                place_hero(v, &t->rot, HERO_STATE_IDLE, 1);
                 g_hero_field_20a5 = 1;
                 if (data->music_track != -1 && data->music_slot != -1) {
                     request_music_track(data->music_track, data->music_slot);
                 }
                 restore_teleporter_visibility_and_collision(t);
-                ((Moby *)t)->state = 4;
+                t->state = 4;
                 td->glow = 0.0f;
                 td->ring_a_vel = 0.0f;
                 td->ring_b_vel = 0.0f;
@@ -1547,7 +1547,7 @@ void restore_teleporter_visibility_and_collision(char *moby) {
     int count;
     int on;
     ((struct Moby *)moby)->visible = 1;
-    ((Moby *)moby)->flags &= 0xFFFE;
+    ((Moby *)moby)->flags &= ~MOBY_HIDDEN;
     *(int *)&((Moby *)moby)->collision = *(int *)(*(char **)&((struct Moby *)moby)->pclass + 0x10);
     on = 1;
     count = 2;
@@ -1563,12 +1563,12 @@ void restore_teleporter_visibility_and_collision(char *moby) {
 }
 
 /* Deletes itself if its pvar is -1; later copies the pvar into the hero's index field. */
-void hero_path_constraint_trigger_update(unsigned char *moby) {
-    struct HeroIndexTriggerVars *state = (struct HeroIndexTriggerVars *)((Moby *)moby)->pvars;
-    switch (((Moby *)moby)->state) {
+void hero_path_constraint_trigger_update(Moby *moby) {
+    struct HeroIndexTriggerVars *state = (struct HeroIndexTriggerVars *)moby->pvars;
+    switch (moby->state) {
         case 0:
-            ((Moby *)moby)->update_dist = 255;
-            ((Moby *)moby)->state = 1;
+            moby->update_dist = 255;
+            moby->state = 1;
             if (state->index == -1)
                 DeleteMoby(moby);
             break;
@@ -1583,17 +1583,17 @@ extern unsigned char *CreateMoby_r(int) __asm__("func_0020D348");
 
 /* Spawns an effect moby (Rocket) attached to a target and positioned from a source. */
 unsigned char *spawn_ship_rocket(char *src, char *pos, char *target, char *vec, int arg, float scale) {
-    unsigned char *moby = CreateMoby_r(1034);
+    Moby *moby = CreateMoby_r(1034);
     if (moby != 0) {
-        struct ShipProjectileVars *data = (struct ShipProjectileVars *)((Moby *)moby)->pvars;
-        ((Moby *)moby)->update_dist = 255;
-        ((Moby *)moby)->draw_dist = 255;
-        ((Moby *)moby)->visible = 1;
-        ((Moby *)moby)->state = 0;
+        struct ShipProjectileVars *data = (struct ShipProjectileVars *)moby->pvars;
+        moby->update_dist = 255;
+        moby->draw_dist = 255;
+        moby->visible = 1;
+        moby->state = 0;
         data->src = src;
         data->target = target;
-        qcopy(&((struct Moby *)moby)->pos, pos);
-        qcopy(&((struct Moby *)moby)->rot, vec);
+        qcopy(&moby->pos, pos);
+        qcopy(&moby->rot, vec);
         if (target != 0) {
             char *e;
             e = get_moby_target_info_lvl(target);
@@ -1606,15 +1606,15 @@ unsigned char *spawn_ship_rocket(char *src, char *pos, char *target, char *vec, 
         data->unk_30 = 0;
         data->unk_34 = 0;
         BuildSphericalOffset(((char *)data), scale, *(float *)(vec + 8), -*(float *)(vec + 4));
-        if (((Moby *)moby)->next_seq != 1) {
+        if (moby->next_seq != 1) {
             MobyBlendAnimation(moby, 1, 0, 10);
         }
-        FastVecAdd(&((struct Moby *)moby)->pos, &((struct Moby *)moby)->pos, ((char *)data));
+        FastVecAdd(&moby->pos, &moby->pos, ((char *)data));
         if (data->target != 0) {
             qcopy(&data->target_pos, data->target + 0x10);
         }
-        ((Moby *)moby)->scale = *(float *)(*(char **)&((struct Moby *)moby)->pclass + 0x24) *
-                                (*(float *)(src + 0x2C) / *(float *)(*(char **)(src + 0x24) + 0x24));
+        moby->scale = *(float *)(*(char **)&moby->pclass + 0x24) *
+                      (*(float *)(src + 0x2C) / *(float *)(*(char **)(src + 0x24) + 0x24));
         moby_build_matrix(moby);
     }
     return moby;
@@ -1957,8 +1957,8 @@ void BossL11_SetPartFlag(unsigned char *arg) {
 extern int pokitaru_moby_group_count SDATA(pokitaru_moby_group_count);
 
 // Returns 1 unless a listed moby in the group with state >= 0 and id 0x4DE fails the check.
-int is_pokitaru_boat_target_group_clear(char *m) {
-    int idx = *(short *)(((char *)((Moby *)m)->pvars) + 0xB4);
+int is_pokitaru_boat_target_group_clear(Moby *m) {
+    int idx = *(short *)(((char *)m->pvars) + 0xB4);
     short *p;
     if (idx < 0 || pokitaru_moby_group_count < idx)
         return 1;
@@ -2036,7 +2036,7 @@ void child_sets_controller_update(Moby *moby) {
 
     switch (moby->state) {
         case 0:
-            moby->flags |= 1;
+            moby->flags |= MOBY_HIDDEN;
             moby->visible = 0;
             moby->collision = 0;
             l11_child_set_fold_rotation_x_progress = 0.0f;
@@ -2056,7 +2056,7 @@ void child_sets_controller_update(Moby *moby) {
                 c = l11_three_per_side_child_mobys[i];
                 qcopy(&c->pos, &moby->pos);
                 qcopy(&c->rot, &moby->rot);
-                c->flags |= 1;
+                c->flags |= MOBY_HIDDEN;
                 l11_three_per_side_child_mobys[i]->visible = 0;
                 l11_three_per_side_child_mobys[i]->collision = 0;
             }
@@ -2069,7 +2069,7 @@ void child_sets_controller_update(Moby *moby) {
                 c = pokitaru_class_481_mobys[j];
                 qcopy(&c->pos, &moby->pos);
                 qcopy(&c->rot, &moby->rot);
-                c->flags |= 1;
+                c->flags |= MOBY_HIDDEN;
                 pokitaru_class_481_mobys[j]->visible = 0;
                 pokitaru_class_481_mobys[j]->collision = 0;
             }
@@ -2082,7 +2082,7 @@ void child_sets_controller_update(Moby *moby) {
                 c = pokitaru_class_482_mobys[k];
                 qcopy(&c->pos, &moby->pos);
                 qcopy(&c->rot, &moby->rot);
-                c->flags |= 1;
+                c->flags |= MOBY_HIDDEN;
                 pokitaru_class_482_mobys[k]->visible = 0;
                 pokitaru_class_482_mobys[k]->collision = 0;
             }
@@ -2100,7 +2100,7 @@ void child_sets_controller_update(Moby *moby) {
                 s = (void *)pokitaru_class_483_mobys[l]->pvars;
                 s->f8 = s->f20;
                 s->f5C |= 1;
-                pokitaru_class_483_mobys[l]->flags |= 1;
+                pokitaru_class_483_mobys[l]->flags |= MOBY_HIDDEN;
                 pokitaru_class_483_mobys[l]->visible = 0;
                 pokitaru_class_483_mobys[l]->collision = 0;
             }
@@ -2719,7 +2719,7 @@ void water_tile_update(struct Moby *m) {
                 }
             }
             m->update_dist = 255;
-            m->flags |= 1;
+            m->flags |= MOBY_HIDDEN;
             m->scale = ((struct MobyClass_pv *)m->pclass)->scale + ((struct MobyClass_pv *)m->pclass)->scale;
             if (pv[1] == 0) {
                 Light_pv *l;
@@ -3055,22 +3055,22 @@ void link_triggered_moby_turn_update(char *moby) {
 
 /* Spawns a moby of the given class at a position with a random yaw and stores its vector. */
 char *spawn_moby_with_random_yaw(void *position, void *vector, int id) {
-    char *moby = CreateMoby(id);
+    Moby *moby = CreateMoby(id);
     if (moby != 0) {
         struct VectorSpawnVars *data;
         float angle;
         ((unsigned char *)moby)[0x30] = 255;
-        ((Moby *)moby)->draw_dist = 255;
-        moby[0x31] = 1;
-        moby[0x20] = 0;
-        moby[0xBC] = 0;
-        data = (struct VectorSpawnVars *)((Moby *)moby)->pvars;
-        qcopy(moby + 0x10, position);
+        moby->draw_dist = 255;
+        moby->visible = 1;
+        moby->state = 0;
+        moby->command = 0;
+        data = (struct VectorSpawnVars *)moby->pvars;
+        qcopy(&moby->pos, position);
         qcopy(&data->vec, vector);
         angle = random_angle_radians();
-        *(int *)&((Moby *)moby)->rot.x = 0;
-        ((Moby *)moby)->rot.z = angle;
-        ((Moby *)moby)->rot.y = DEG(45);
+        *(int *)&moby->rot.x = 0;
+        moby->rot.z = angle;
+        moby->rot.y = DEG(45);
         moby_build_matrix(moby);
         copy_hero_light(moby);
     }
@@ -3269,19 +3269,19 @@ void ShipCollider_Update(struct Moby *pickup) {
 }
 /* Spawns the ship pickup child moby (class 0x4C3) at the owner's position and rotation. */
 char *spawn_ship_pickup_child(char *owner) {
-    char *moby = CreateMoby(1219);
+    Moby *moby = CreateMoby(1219);
     if (moby != 0) {
         struct PickupChildVars *data;
-        data = (struct PickupChildVars *)((Moby *)moby)->pvars;
+        data = (struct PickupChildVars *)moby->pvars;
         ((unsigned char *)moby)[0x30] = 255;
-        ((Moby *)moby)->draw_dist = 255;
-        moby[0x31] = 1;
-        moby[0x20] = 0;
-        moby[0xBC] = 0;
-        qcopy(moby + 0x10, owner + 0x10);
-        qcopy(moby + 0x40, owner + 0x40);
+        moby->draw_dist = 255;
+        moby->visible = 1;
+        moby->state = 0;
+        moby->command = 0;
+        qcopy(&moby->pos, owner + 0x10);
+        qcopy(&moby->rot, owner + 0x40);
         *(char **)&data->owner = owner;
-        if ((unsigned char)moby[0x53] != 2) {
+        if ((unsigned char)moby->next_seq != 2) {
             MobyBlendAnimation(moby, 2, 13, 0);
         }
         moby_build_matrix(moby);
@@ -3303,7 +3303,7 @@ void func_L11_00311318_r(struct Moby *m, unsigned char *d, float *t) {
     int out;
     struct HitMessage *info;
     if (m->state != 4) {
-        info = (struct HitMessage *)MobyGetHitMessage_r(m, 0x330000, 0);
+        info = (struct HitMessage *)MobyGetHitMessage_r(m, HIT_HURTS_ENEMIES, 0);
         if (info != 0) {
             STUB_printf_r(owner_linked_moby_hit_fmt, m->oclass, func_00120778(info->damage));
         }
@@ -3322,7 +3322,7 @@ void func_L11_00311318_r(struct Moby *m, unsigned char *d, float *t) {
             if (*t <= info->damage) {
                 unsigned char *s;
                 *t = 0.0f;
-                m->flags &= 0xEFFF;
+                m->flags &= ~MOBY_IS_TARGET;
                 d[0x67] = 120;
                 StartColorFade(m, d + 0x60);
                 if (m->next_seq != 2) {
@@ -3349,40 +3349,40 @@ void func_L11_00311318_r(struct Moby *m, unsigned char *d, float *t) {
 }
 
 // Per-tick update of moby class 1219: state machine over states 0 to 4.
-void owner_linked_moby_update(unsigned char *moby) {
-    char *data = ((char *)((Moby *)moby)->pvars);
+void owner_linked_moby_update(Moby *moby) {
+    char *data = ((char *)moby->pvars);
     char *u = (char *)((struct PickupChildVars *)data)->hit_block;
     unsigned char *t = ((struct PickupChildVars *)data)->owner;
     if (t == 0 || t[0x20] == 254 || t[0x20] == 253) {
-        if (((Moby *)moby)->state < 3) {
-            ((Moby *)moby)->state = 4;
+        if (moby->state < 3) {
+            moby->state = 4;
         }
     }
-    switch (((Moby *)moby)->state) {
+    switch (moby->state) {
         case 0:
-            if (((Moby *)moby)->next_seq != 1) {
+            if (moby->next_seq != 1) {
                 MobyBlendAnimation(moby, 1, 0, 15);
             }
-            ((Moby *)moby)->state = 1;
+            moby->state = 1;
             break;
         case 1:
-            if (((Moby *)moby)->anim_flags & 2) {
-                ((Moby *)moby)->hit_slot = 255;
-                ((Moby *)moby)->state = 2;
+            if (moby->anim_flags & MOBY_ANIM_LOOPED) {
+                moby->hit_slot = 255;
+                moby->state = 2;
             }
             break;
         case 2:
             handle_owner_linked_moby_hits(moby, data, u);
-            if ((((Moby *)moby)->anim_flags & 2) && ((Moby *)moby)->next_seq != 1) {
+            if ((moby->anim_flags & MOBY_ANIM_LOOPED) && moby->next_seq != 1) {
                 MobyBlendAnimation(moby, 1, 0, 10);
             }
             break;
         case 3:
-            if (((Moby *)moby)->alpha != 0) {
-                ((Moby *)moby)->alpha--;
+            if (moby->alpha != 0) {
+                moby->alpha--;
             }
             if (get_moby_anim_frame(moby) > 13.5f) {
-                ((Moby *)moby)->state = 4;
+                moby->state = 4;
             }
             break;
         case 4:
@@ -3500,7 +3500,7 @@ void psytcopus_update(Moby *moby) {
                 data->f160 = spawn_class_511_moby_with_sparks(moby, v, 5);
                 break;
             }
-            if (moby->anim_flags & 2) {
+            if (moby->anim_flags & MOBY_ANIM_LOOPED) {
                 moby->state = 5;
                 if (moby->next_seq != 3) {
                     MobyBlendAnimation(moby, 3, 0, scale_ticks(10));
@@ -3516,7 +3516,7 @@ void psytcopus_update(Moby *moby) {
                 set_moby_state_two_data_and_timer(data->f160, v);
                 data->f160 = 0;
             }
-            if (moby->anim_flags & 2) {
+            if (moby->anim_flags & MOBY_ANIM_LOOPED) {
                 moby->state = 6;
                 if (moby->next_seq != 4) {
                     MobyBlendAnimation(moby, 4, 0, scale_ticks(10));
@@ -3524,7 +3524,7 @@ void psytcopus_update(Moby *moby) {
             }
             break;
         case 6:
-            if (moby->anim_flags & 2) {
+            if (moby->anim_flags & MOBY_ANIM_LOOPED) {
                 moby->state = 3;
                 if (moby->next_seq != 0) {
                     MobyBlendAnimation(moby, 0, 0, scale_ticks(10));
@@ -3647,7 +3647,7 @@ void handle_psytcopus_hits(Moby *moby) {
         set_moby_position_and_refresh_removal_timer(data->f160, &v);
     }
     b = 0.0f;
-    info = MobyGetHitMessage_r2(moby, 0x330000, 0);
+    info = MobyGetHitMessage_r2(moby, HIT_HURTS_ENEMIES, 0);
     r = ComputeHitResponse_r2(moby, info, &data->timer, 0, &a, &b, 0, 4);
     if (a != 1 && moby->state != 8) {
         data->timer = data->timer - b;
@@ -3689,7 +3689,7 @@ void handle_psytcopus_hits(Moby *moby) {
                 break;
             case 1:
             case 2:
-                moby->flags = moby->flags & 0xEFFF;
+                moby->flags = moby->flags & ~MOBY_IS_TARGET;
                 data->f80 = D_L11_00162018_311B60 * g_frame_time_sq_d;
                 data->f88 = D_L11_00162028_311B60 * g_frame_time_d;
                 data->f8C = D_L11_00162024_311B60 * g_frame_time_d;

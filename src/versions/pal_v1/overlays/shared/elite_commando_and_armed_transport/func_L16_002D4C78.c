@@ -7,19 +7,19 @@ void update_blarg_elite_commando_damage_and_pursuit(char *m) {
     unsigned int response;
     float range;
     float time_scale;
-    *(float *)(m + 0x2C) = *(float *)(*(char **)(m + 0x24) + 0x24);
+    *(float *)(m + 0x2C) = *(float *)(*(char **)(m + 0x24) + 36);
     scratch.amount = 0.0f;
-    hit = MobyGetHitMessage(m, 0x330000, 0);
+    hit = MobyGetHitMessage(m, HIT_HURTS_ENEMIES, 0);
     if (hit) {
-        if (*(char **)(hit + 0x20)) {
-            char *source = *(char **)(hit + 0x20);
-            hit = *(short *)(source + 0xA6) != 49 ? hit : 0;
+        if (*(char **)(hit + 32)) {
+            char *source = *(char **)(hit + 32);
+            hit = *(short *)(source + 166) != 49 ? hit : 0;
         }
     }
     response = ComputeHitResponse(m, hit, &d->health, 0, &scratch.status, &scratch.amount, 0, 4);
     if (scratch.status != 1 && ((unsigned char *)m)[0x20] != 9) {
         randomize_blarg_elite_commando_group_pursuit_timers(m, 300, 360);
-        if (hit && *(char **)(hit + 0x20) && *(short *)(*(char **)(hit + 0x20) + 0xA6) != 71) {
+        if (hit && *(char **)(hit + 32) && *(short *)(*(char **)(hit + 32) + 166) != 71) {
             d->reward_hits = 0;
         }
         d->health -= scratch.amount;
@@ -48,11 +48,11 @@ void update_blarg_elite_commando_damage_and_pursuit(char *m) {
                 d->blend_end = -1.0f;
                 d->forward_impulse = impulse_value;
                 d->lateral_impulse = impulse_value;
-                source = *(char **)(hit + 0x20);
+                source = *(char **)(hit + 32);
                 {
-                    float heading = fast_atan2(*(float *)(m + 0x10) - *(float *)(source + 0x10),
-                                               *(float *)(m + 0x14) - *(float *)(source + 0x14));
-                    scratch.vector = *(unsigned long long *)(hit + 0x10);
+                    float heading = fast_atan2(*(float *)(m + 0x10) - *(float *)(source + 16),
+                                               *(float *)(m + 0x14) - *(float *)(source + 20));
+                    scratch.vector = *(unsigned long long *)(hit + 16);
                     scratch.angle = heading;
                 }
                 split_hit_push(&scratch.vector, &scratch.angle, &d->forward_impulse, &d->lateral_impulse);
@@ -75,9 +75,9 @@ void update_blarg_elite_commando_damage_and_pursuit(char *m) {
                     }
                 }
                 time_scale = g_frame_time_sq * 20.0f;
-                *(unsigned short *)(m + 0x34) &= 0xEFFF;
+                *(unsigned short *)(m + 0x34) &= ~MOBY_IS_TARGET;
                 d->impulse_time = time_scale;
-                if (((L16DamageResident *)((char *)&D_L16DamageState + 0xE1D))->difficulty == 2) {
+                if (((L16DamageResident *)((char *)&hero_globals_base + 3613))->difficulty == 2) {
                     float impulse_value = g_frame_time;
                     *(float *)(m + 0x58) = 0.5f;
                     d->forward_impulse = impulse_value * 24.0f;
@@ -89,11 +89,11 @@ void update_blarg_elite_commando_damage_and_pursuit(char *m) {
                 }
                 d->blend_start = -1.0f;
                 d->blend_end = -1.0f;
-                source = *(char **)(hit + 0x20);
+                source = *(char **)(hit + 32);
                 {
-                    float heading = fast_atan2(*(float *)(m + 0x10) - *(float *)(source + 0x10),
-                                               *(float *)(m + 0x14) - *(float *)(source + 0x14));
-                    scratch.vector = *(unsigned long long *)(hit + 0x10);
+                    float heading = fast_atan2(*(float *)(m + 0x10) - *(float *)(source + 16),
+                                               *(float *)(m + 0x14) - *(float *)(source + 20));
+                    scratch.vector = *(unsigned long long *)(hit + 16);
                     scratch.fatal_angle = heading;
                 }
                 split_hit_push(&scratch.vector, &scratch.fatal_angle, &d->forward_impulse, &d->lateral_impulse);
@@ -120,16 +120,16 @@ void update_blarg_elite_commando_damage_and_pursuit(char *m) {
     range = 255.0f;
     if (d->pursuit_timer == 0)
         range = d->pursuit_range;
-    if (((L16DamageResident *)((char *)&D_L16DamageState + 0xE1D))->mode == 22) {
+    if (((L16DamageResident *)((char *)&hero_globals_base + 3613))->mode == 22) {
         d->pursuit_mode = 2;
     } else if (d->path_index >= 0 && d->pursuit_timer == 0) {
         char *path = kalebo3_path_table[d->path_index];
-        FindNearestEligibleMoby(24.0f, m, d->target, 0, 0, path + 0x10, *(int *)path);
+        FindNearestEligibleMoby(24.0f, m, d->target, 0, 0, path + 16, *(int *)path);
     } else {
         FindNearestTargetMoby_v(24.0f, m, d->target);
     }
     if (range < vec_distance_xy(m + 0x10, d->target))
         d->pursuit_mode = 2;
     if (d->owner == 0)
-        d->owner = ((L16DamageResident *)((char *)&D_L16DamageState + 0xE1D))->owner;
+        d->owner = ((L16DamageResident *)((char *)&hero_globals_base + 3613))->owner;
 }

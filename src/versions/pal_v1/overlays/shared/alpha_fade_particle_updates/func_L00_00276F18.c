@@ -1,16 +1,18 @@
+/* misc_animations is 16 bytes earlier than in PAL v2.00. */
 typedef struct {
     char pad[328];
-    int o[20];
-} OutV1;
+    int misc_animations[MISC_ANIMATIONS];
+} MenuSystemOfVersion;
 /* The PAL v1.00 version. The shared one, in src/overlays/shared/alpha_fade_particle_updates.c, says what it does. */
 void load_misc_animations_into_stash(void) {
-    int h = lvl_load_scratch_buffer;
+    int buffer = lvl_load_scratch_buffer;
     int i;
-    for (i = 0; i < 20; i++) {
-        int sz = disc_table.e[i].n << 7;
-        if (sz) {
-            Load(h, disc_table.e[i].a, disc_table.e[i].n);
-            ((OutV1 *)&level_menu_system)->o[i] = Stash_SendData(h, sz, sz, (int)&misc_animation_stash_tag);
+    for (i = 0; i < MISC_ANIMATIONS; i++) {
+        int size = disc_table.misc_animations[i].sectors * 128;
+        if (size) {
+            Load(buffer, disc_table.misc_animations[i].sector, disc_table.misc_animations[i].sectors);
+            ((MenuSystemOfVersion *)&level_menu_system)->misc_animations[i] =
+                Stash_SendData(buffer, size, size, (int)&misc_animation_stash_tag);
         }
     }
 }

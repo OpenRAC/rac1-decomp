@@ -5,7 +5,7 @@
 
 extern int debug_overlay_mode;
 
-// Returns the value of a global data pointer
+/* Returns the value of a global data pointer */
 int GetDebugOverlayMode(void) {
     return debug_overlay_mode;
 }

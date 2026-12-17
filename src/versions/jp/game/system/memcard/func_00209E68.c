@@ -7,136 +7,136 @@ void memcard_update_state(void) {
             char name[64] __attribute__((aligned(16)));
         } directory;
     } workspace;
-    McState *finished_card;
+    MemoryCardState *finished_card;
 
-    if (mc_data_0013D390.busy) {
-        mc_data_0013D390.busy = sce_mc_sync(1, &mc_data_0013D390.cmd, &mc_data_0013D390.result) == 0;
+    if (memory_card_state_m.busy) {
+        memory_card_state_m.busy = sce_mc_sync(1, &memory_card_state_m.cmd, &memory_card_state_m.result) == 0;
         return;
     }
-    mc_data_0013D390.busy = 1;
+    memory_card_state_m.busy = 1;
 
-    switch (mc_data_0013D390.state) {
-        case 0:
-            if (mc_data_0013D390.cur < 0) {
-                mc_data_0013D390.cur = 0;
+    switch (memory_card_state_m.state) {
+        case CARD_GET_INFO:
+            if (memory_card_state_m.cur < 0) {
+                memory_card_state_m.cur = 0;
             }
-            if (sce_mc_get_info(mc_data_0013D390.card[mc_data_0013D390.cur].port,
-                                mc_data_0013D390.card[mc_data_0013D390.cur].slot,
-                                &mc_data_0013D390.card[mc_data_0013D390.cur].type,
-                                &mc_data_0013D390.card[mc_data_0013D390.cur].free,
-                                &mc_data_0013D390.card[mc_data_0013D390.cur].format) == 0) {
-                mc_data_0013D390.state = 1;
+            if (sce_mc_get_info(memory_card_state_m.card[memory_card_state_m.cur].port,
+                                memory_card_state_m.card[memory_card_state_m.cur].slot,
+                                &memory_card_state_m.card[memory_card_state_m.cur].type,
+                                &memory_card_state_m.card[memory_card_state_m.cur].free,
+                                &memory_card_state_m.card[memory_card_state_m.cur].format) == 0) {
+                memory_card_state_m.state = CARD_GOT_INFO;
             }
             break;
 
-        case 1:
-            if (mc_data_0013D390.result != 0) {
-                mc_data_0013D390.card[mc_data_0013D390.cur].x14 = -4;
-                mc_data_0013D390.card[mc_data_0013D390.cur].x1C = mc_data_0013D390.result;
-                mc_data_0013D390.card[mc_data_0013D390.cur].xAC = -1;
-                mc_data_0013D390.card[mc_data_0013D390.cur].used_blocks = 0;
-                if (mc_data_0013D390.card[mc_data_0013D390.cur].request == 1) {
-                    if (mc_data_0013D390.result == -1)
-                        mc_data_0013D390.card[mc_data_0013D390.cur].request = 2;
+        case CARD_GOT_INFO:
+            if (memory_card_state_m.result != 0) {
+                memory_card_state_m.card[memory_card_state_m.cur].x14 = CARD_ERROR;
+                memory_card_state_m.card[memory_card_state_m.cur].result = memory_card_state_m.result;
+                memory_card_state_m.card[memory_card_state_m.cur].outdated_parts = -1;
+                memory_card_state_m.card[memory_card_state_m.cur].used_blocks = 0;
+                if (memory_card_state_m.card[memory_card_state_m.cur].request == 1) {
+                    if (memory_card_state_m.result == -1)
+                        memory_card_state_m.card[memory_card_state_m.cur].request = 2;
                     else
-                        mc_data_0013D390.card[mc_data_0013D390.cur].request = 0;
+                        memory_card_state_m.card[memory_card_state_m.cur].request = 0;
                 }
             } else {
-                if (mc_data_0013D390.card[mc_data_0013D390.cur].request == 1)
-                    mc_data_0013D390.card[mc_data_0013D390.cur].request = 0;
+                if (memory_card_state_m.card[memory_card_state_m.cur].request == 1)
+                    memory_card_state_m.card[memory_card_state_m.cur].request = 0;
             }
-            if (++mc_data_0013D390.cur < 1) {
-                mc_data_0013D390.state = 0;
+            if (++memory_card_state_m.cur < 1) {
+                memory_card_state_m.state = CARD_GET_INFO;
             } else {
-                mc_data_0013D390.state = 2;
+                memory_card_state_m.state = CARD_IDLE;
             }
-            mc_data_0013D390.busy = 0;
+            memory_card_state_m.busy = 0;
             break;
 
-        case 2:
-            if (mc_data_0013D390.xDC >= 0 && mc_data_0013D390.card[0].request != 3) {
-                if (mc_data_0013D390.card[0].x1C == 0) {
-                    if (mc_data_0013D390.xE0 >= 0) {
-                        mc_data_0013D390.cur = mc_data_0013D390.xE0;
-                        mc_data_0013D390.state = mc_data_0013D390.xDC;
-                        mc_data_0013D390.err = 0;
+        case CARD_IDLE:
+            if (memory_card_state_m.job >= 0 && memory_card_state_m.card[0].request != 3) {
+                if (memory_card_state_m.card[0].result == 0) {
+                    if (memory_card_state_m.job_card >= 0) {
+                        memory_card_state_m.cur = memory_card_state_m.job_card;
+                        memory_card_state_m.state = memory_card_state_m.job;
+                        memory_card_state_m.error = 0;
                     } else {
-                        mc_data_0013D390.err = 0x271A;
+                        memory_card_state_m.error = 10010;
                     }
-                } else if (mc_data_0013D390.xDC == 7) {
-                    mc_data_0013D390.card[0].request = 0;
+                } else if (memory_card_state_m.job == 7) {
+                    memory_card_state_m.card[0].request = 0;
                 }
-                mc_data_0013D390.xDC = -1;
-                mc_data_0013D390.xE0 = -1;
+                memory_card_state_m.job = -1;
+                memory_card_state_m.job_card = -1;
             } else {
-                mc_data_0013D390.cur++;
-                if (mc_data_0013D390.card[0].request == 3)
-                    mc_data_0013D390.card[0].request = 1;
-                if (mc_data_0013D390.cur >= 11 || mc_data_0013D390.card[0].request == 1) {
-                    mc_data_0013D390.cur = 0;
-                    mc_data_0013D390.state = 0;
+                memory_card_state_m.cur++;
+                if (memory_card_state_m.card[0].request == 3)
+                    memory_card_state_m.card[0].request = 1;
+                if (memory_card_state_m.cur >= 11 || memory_card_state_m.card[0].request == 1) {
+                    memory_card_state_m.cur = 0;
+                    memory_card_state_m.state = CARD_GET_INFO;
                 }
             }
-            mc_data_0013D390.busy = 0;
+            memory_card_state_m.busy = 0;
             break;
 
-        case 3:
-            if (mc_data_0013D390.card[mc_data_0013D390.cur].format == 0) {
-                if (sce_mc_format(mc_data_0013D390.card[mc_data_0013D390.cur].port,
-                                  mc_data_0013D390.card[mc_data_0013D390.cur].slot) == 0) {
-                    mc_data_0013D390.state = 4;
-                }
-                break;
-            }
-            mc_data_0013D390.busy = 0;
-            mc_data_0013D390.state = 2;
-            break;
-
-        case 4:
-            if (mc_data_0013D390.result != 0) {
-                mc_data_0013D390.err = 1;
-                mc_data_0013D390.errCard = mc_data_0013D390.cur;
-            }
-            mc_data_0013D390.state = 0;
-            mc_data_0013D390.cur = 0;
-            mc_data_0013D390.busy = 0;
-            break;
-
-        case 5:
-            if (mc_data_0013D390.card[mc_data_0013D390.cur].format == 0) {
-                if (sce_mc_unformat(mc_data_0013D390.card[mc_data_0013D390.cur].port,
-                                    mc_data_0013D390.card[mc_data_0013D390.cur].slot) == 0) {
-                    mc_data_0013D390.state = 6;
+        case CARD_FORMAT:
+            if (memory_card_state_m.card[memory_card_state_m.cur].format == 0) {
+                if (sce_mc_format(memory_card_state_m.card[memory_card_state_m.cur].port,
+                                  memory_card_state_m.card[memory_card_state_m.cur].slot) == 0) {
+                    memory_card_state_m.state = CARD_FORMATTING;
                 }
                 break;
             }
-            mc_data_0013D390.busy = 0;
-            mc_data_0013D390.state = 2;
+            memory_card_state_m.busy = 0;
+            memory_card_state_m.state = CARD_IDLE;
             break;
 
-        case 6:
-            if (mc_data_0013D390.result != 0) {
-                mc_data_0013D390.err = 2;
-                mc_data_0013D390.errCard = mc_data_0013D390.cur;
+        case CARD_FORMATTING:
+            if (memory_card_state_m.result != 0) {
+                memory_card_state_m.error = 1;
+                memory_card_state_m.error_card = memory_card_state_m.cur;
             }
-            mc_data_0013D390.state = 0;
-            mc_data_0013D390.cur = 0;
-            mc_data_0013D390.busy = 0;
+            memory_card_state_m.state = CARD_GET_INFO;
+            memory_card_state_m.cur = 0;
+            memory_card_state_m.busy = 0;
             break;
 
-        case 7:
-            if (sce_mc_get_dir(mc_data_0013D390.card[mc_data_0013D390.cur].port,
-                               mc_data_0013D390.card[mc_data_0013D390.cur].slot, mc_data_0013D2E8, 0, 11,
-                               mc_data_001A0980) == 0) {
-                mc_data_0013D390.sub = 0;
-                mc_data_0013D390.state = 8;
+        case CARD_UNFORMAT:
+            if (memory_card_state_m.card[memory_card_state_m.cur].format == 0) {
+                if (sce_mc_unformat(memory_card_state_m.card[memory_card_state_m.cur].port,
+                                    memory_card_state_m.card[memory_card_state_m.cur].slot) == 0) {
+                    memory_card_state_m.state = CARD_UNFORMATTING;
+                }
+                break;
+            }
+            memory_card_state_m.busy = 0;
+            memory_card_state_m.state = CARD_IDLE;
+            break;
+
+        case CARD_UNFORMATTING:
+            if (memory_card_state_m.result != 0) {
+                memory_card_state_m.error = 2;
+                memory_card_state_m.error_card = memory_card_state_m.cur;
+            }
+            memory_card_state_m.state = CARD_GET_INFO;
+            memory_card_state_m.cur = 0;
+            memory_card_state_m.busy = 0;
+            break;
+
+        case CARD_LOOK_FOR_SAVES:
+            if (sce_mc_get_dir(memory_card_state_m.card[memory_card_state_m.cur].port,
+                               memory_card_state_m.card[memory_card_state_m.cur].slot, memcard_dir_search_path, 0, 11,
+                               mc_directory) == 0) {
+                memory_card_state_m.sub = 0;
+                memory_card_state_m.state = CARD_CHECK_SAVES;
             }
             break;
 
-        case 8:
-            switch (mc_data_0013D390.sub) {
+        case CARD_CHECK_SAVES:
+            switch (memory_card_state_m.sub) {
                 case 0:
-                    if (mc_data_0013D390.result > 0) {
+                    if (memory_card_state_m.result > 0) {
                         s32 icon0;
                         s32 icon1;
                         s32 icon2;
@@ -147,7 +147,7 @@ void memcard_update_state(void) {
                         icon1 = 0;
                         icon2 = 0;
                         blocks = 0;
-                        for (i = 0; i < mc_data_0013D390.result; i++) {
+                        for (i = 0; i < memory_card_state_m.result; i++) {
                             McDirEntry *entry = &mc_directory[i];
                             char *filename = (char *)((s32)mc_directory + i * 64 + 32);
                             s32 slot;
@@ -163,263 +163,270 @@ void memcard_update_state(void) {
                                 slot = (u8)entry->name[4] - '0';
                                 if (slot < 0)
                                     continue;
-                                if (slot < 5)
+                                if (slot < SAVE_SLOTS)
                                     workspace.directory.seen[slot] = 1;
                             }
                         }
-                        blocks += (mc_data_0013D390.result + 2) / 2;
-                        if ((u32)(blocks - 351) < 2 && mc_data_0013D390.result == 10 && icon0 && icon1 && icon2 &&
-                            workspace.directory.seen[0] && workspace.directory.seen[1] && workspace.directory.seen[2] &&
-                            workspace.directory.seen[3] && workspace.directory.seen[4]) {
-                            mc_data_0013D390.card[mc_data_0013D390.cur].used_blocks = 0;
-                            mc_data_0013D390.card[mc_data_0013D390.cur].x14 = -1;
-                            mc_data_0013D390.sub = 1;
-                            mc_data_0013D390.busy = 0;
+                        blocks += (memory_card_state_m.result + 2) / 2;
+                        if ((u32)(blocks - 351) < 2 && memory_card_state_m.result == SAVE_FILES && icon0 && icon1 &&
+                            icon2 && workspace.directory.seen[0] && workspace.directory.seen[1] &&
+                            workspace.directory.seen[2] && workspace.directory.seen[3] && workspace.directory.seen[4]) {
+                            memory_card_state_m.card[memory_card_state_m.cur].used_blocks = 0;
+                            memory_card_state_m.card[memory_card_state_m.cur].x14 = CARD_SLOT_NONE;
+                            memory_card_state_m.sub = 1;
+                            memory_card_state_m.busy = 0;
                         } else {
-                            mc_data_0013D390.card[mc_data_0013D390.cur].used_blocks = blocks;
-                            mc_data_0013D390.card[mc_data_0013D390.cur].x14 = -2;
+                            memory_card_state_m.card[memory_card_state_m.cur].used_blocks = blocks;
+                            memory_card_state_m.card[memory_card_state_m.cur].x14 = CARD_NO_SAVES;
                             goto reset_request;
                         }
                     } else {
-                        mc_data_0013D390.card[mc_data_0013D390.cur].x14 = -2;
-                        if (mc_data_0013D390.result == -2) {
-                            mc_data_0013D390.err = 3;
-                            mc_data_0013D390.errCard = mc_data_0013D390.cur;
-                        } else if (mc_data_0013D390.result >= 0) {
-                            mc_data_0013D390.card[mc_data_0013D390.cur].x14 = -2;
-                        } else if (mc_data_0013D390.result != -4) {
-                            mc_data_0013D390.err = 4;
-                            mc_data_0013D390.errCard = mc_data_0013D390.cur;
+                        memory_card_state_m.card[memory_card_state_m.cur].x14 = CARD_NO_SAVES;
+                        if (memory_card_state_m.result == MC_NO_FORMAT) {
+                            memory_card_state_m.error = 3;
+                            memory_card_state_m.error_card = memory_card_state_m.cur;
+                        } else if (memory_card_state_m.result >= 0) {
+                            memory_card_state_m.card[memory_card_state_m.cur].x14 = CARD_NO_SAVES;
+                        } else if (memory_card_state_m.result != MC_NOT_FOUND) {
+                            memory_card_state_m.error = 4;
+                            memory_card_state_m.error_card = memory_card_state_m.cur;
                         }
-                        mc_data_0013D390.state = 0;
-                        mc_data_0013D390.cur = 0;
-                        mc_data_0013D390.busy = 0;
-                        if (mc_data_0013D390.card[0].request == 2)
-                            mc_data_0013D390.card[0].request = 0;
+                        memory_card_state_m.state = CARD_GET_INFO;
+                        memory_card_state_m.cur = 0;
+                        memory_card_state_m.busy = 0;
+                        if (memory_card_state_m.card[0].request == 2)
+                            memory_card_state_m.card[0].request = 0;
                     }
                     break;
                 case 1:
-                    sprintf(workspace.directory.name, mc_data_0013D370, 0);
-                    if (mc_call_001238B0(mc_data_0013D390.card[mc_data_0013D390.cur].port,
-                                         mc_data_0013D390.card[mc_data_0013D390.cur].slot, workspace.directory.name,
-                                         1) == 0) {
-                        mc_data_0013D390.sub++;
+                    sprintf(workspace.directory.name, memcard_slot_path_format, 0);
+                    if (sce_mc_open(memory_card_state_m.card[memory_card_state_m.cur].port,
+                                    memory_card_state_m.card[memory_card_state_m.cur].slot, workspace.directory.name,
+                                    MC_READ) == 0) {
+                        memory_card_state_m.sub++;
                     }
                     break;
                 case 2:
-                    if (mc_data_0013D390.result >= 0) {
-                        mc_data_0013D390.fd = mc_data_0013D390.result;
-                        mc_data_0013D390.sub = 3;
+                    if (memory_card_state_m.result >= 0) {
+                        memory_card_state_m.fd = memory_card_state_m.result;
+                        memory_card_state_m.sub = 3;
                     } else {
-                        mc_data_0013D390.card[mc_data_0013D390.cur].x14 = -2;
-                        mc_data_0013D390.errCard = mc_data_0013D390.cur;
-                        if (mc_data_0013D390.result == -7) {
-                            mc_data_0013D390.err = 0x2710;
-                        } else if (mc_data_0013D390.result == -5) {
-                            mc_data_0013D390.err = 0x2711;
-                        } else if (mc_data_0013D390.result == -4) {
-                            mc_data_0013D390.err = 0x2712;
-                        } else if (mc_data_0013D390.result == -3) {
-                            mc_data_0013D390.err = 0x2713;
-                        } else if (mc_data_0013D390.result == -2) {
-                            mc_data_0013D390.err = 3;
+                        memory_card_state_m.card[memory_card_state_m.cur].x14 = CARD_NO_SAVES;
+                        memory_card_state_m.error_card = memory_card_state_m.cur;
+                        if (memory_card_state_m.result == MC_DENIED) {
+                            memory_card_state_m.error = 10000;
+                        } else if (memory_card_state_m.result == MC_NO_CARD) {
+                            memory_card_state_m.error = 10001;
+                        } else if (memory_card_state_m.result == MC_NOT_FOUND) {
+                            memory_card_state_m.error = 10002;
+                        } else if (memory_card_state_m.result == MC_FULL) {
+                            memory_card_state_m.error = 10003;
+                        } else if (memory_card_state_m.result == MC_NO_FORMAT) {
+                            memory_card_state_m.error = 3;
                         } else {
-                            mc_data_0013D390.err = 4;
+                            memory_card_state_m.error = 4;
                         }
-                        mc_data_0013D390.state = 0;
-                        mc_data_0013D390.cur = 0;
-                        if (mc_data_0013D390.card[0].request == 2)
-                            mc_data_0013D390.card[0].request = 0;
+                        memory_card_state_m.state = CARD_GET_INFO;
+                        memory_card_state_m.cur = 0;
+                        if (memory_card_state_m.card[0].request == 2)
+                            memory_card_state_m.card[0].request = 0;
                     }
-                    mc_data_0013D390.busy = 0;
+                    memory_card_state_m.busy = 0;
                     break;
                 case 3:
-                    mc_data_0013D390.size = 8;
-                    if (sce_mc_read(mc_data_0013D390.fd, &mc_data_0013D390.card[mc_data_0013D390.cur].xB0, 8) == 0) {
-                        mc_data_0013D390.sub = 4;
+                    memory_card_state_m.size = 8;
+                    if (sce_mc_read(memory_card_state_m.fd,
+                                    &memory_card_state_m.card[memory_card_state_m.cur].game_data_size, 8) == 0) {
+                        memory_card_state_m.sub = 4;
                     }
                     break;
                 case 4:
-                    if (mc_data_0013D390.result == mc_data_0013D390.size) {
-                        mc_data_0013D390.card[mc_data_0013D390.cur].xAC = 0;
-                        if (mc_data_0013D390.card[mc_data_0013D390.cur].xB0 != mc_call_0020BAD8(mc_data_001A05C0)) {
-                            mc_data_0013D390.card[mc_data_0013D390.cur].xAC++;
+                    if (memory_card_state_m.result == memory_card_state_m.size) {
+                        memory_card_state_m.card[memory_card_state_m.cur].outdated_parts = 0;
+                        if (memory_card_state_m.card[memory_card_state_m.cur].game_data_size !=
+                            memcard_GetDataSize(mc_gamedata)) {
+                            memory_card_state_m.card[memory_card_state_m.cur].outdated_parts++;
                         }
-                        if (mc_data_0013D390.card[mc_data_0013D390.cur].xB4 != mc_call_0020BAD8(mc_data_001A08C0)) {
-                            mc_data_0013D390.card[mc_data_0013D390.cur].xAC++;
+                        if (memory_card_state_m.card[memory_card_state_m.cur].level_data_size !=
+                            memcard_GetDataSize(mc_leveldata)) {
+                            memory_card_state_m.card[memory_card_state_m.cur].outdated_parts++;
                         }
-                        mc_data_0013D390.busy = 0;
-                        mc_data_0013D390.sub = 5;
+                        memory_card_state_m.busy = 0;
+                        memory_card_state_m.sub = 5;
                     } else {
-                        mc_data_0013D390.card[mc_data_0013D390.cur].x14 = -2;
-                        mc_data_0013D390.errCard = mc_data_0013D390.cur;
-                        if (mc_data_0013D390.result >= 0) {
-                            mc_data_0013D390.err = 0x2716;
-                            if (sce_mc_close(mc_data_0013D390.fd) == 0) {
-                                mc_data_0013D390.state = 0;
-                                mc_data_0013D390.cur = 0;
-                                mc_data_0013D390.busy = 0;
-                                if (mc_data_0013D390.card[0].request == 2)
-                                    mc_data_0013D390.card[0].request = 0;
+                        memory_card_state_m.card[memory_card_state_m.cur].x14 = CARD_NO_SAVES;
+                        memory_card_state_m.error_card = memory_card_state_m.cur;
+                        if (memory_card_state_m.result >= 0) {
+                            memory_card_state_m.error = 10006;
+                            if (sce_mc_close(memory_card_state_m.fd) == 0) {
+                                memory_card_state_m.state = CARD_GET_INFO;
+                                memory_card_state_m.cur = 0;
+                                memory_card_state_m.busy = 0;
+                                if (memory_card_state_m.card[0].request == 2)
+                                    memory_card_state_m.card[0].request = 0;
                             }
                             break;
                         }
-                        if (mc_data_0013D390.result == -5) {
-                            mc_data_0013D390.err = 0x2711;
-                        } else if (mc_data_0013D390.result == -4) {
-                            mc_data_0013D390.err = 0x2714;
-                        } else if (mc_data_0013D390.result == -3) {
-                            mc_data_0013D390.err = 0x2715;
-                        } else if (mc_data_0013D390.result == -2) {
-                            mc_data_0013D390.err = 3;
+                        if (memory_card_state_m.result == MC_NO_CARD) {
+                            memory_card_state_m.error = 10001;
+                        } else if (memory_card_state_m.result == MC_NOT_FOUND) {
+                            memory_card_state_m.error = 10004;
+                        } else if (memory_card_state_m.result == MC_FULL) {
+                            memory_card_state_m.error = 10005;
+                        } else if (memory_card_state_m.result == MC_NO_FORMAT) {
+                            memory_card_state_m.error = 3;
                         } else {
-                            mc_data_0013D390.err = 4;
+                            memory_card_state_m.error = 4;
                         }
-                        mc_data_0013D390.state = 0;
-                        mc_data_0013D390.cur = 0;
-                        mc_data_0013D390.busy = 0;
-                        if (mc_data_0013D390.card[0].request == 2)
-                            mc_data_0013D390.card[0].request = 0;
+                        memory_card_state_m.state = CARD_GET_INFO;
+                        memory_card_state_m.cur = 0;
+                        memory_card_state_m.busy = 0;
+                        if (memory_card_state_m.card[0].request == 2)
+                            memory_card_state_m.card[0].request = 0;
                     }
                     break;
                 case 5:
-                    if (sce_mc_close(mc_data_0013D390.fd) == 0) {
-                        mc_data_0013D390.busy = 0;
-                        mc_data_0013D390.state = 21;
+                    if (sce_mc_close(memory_card_state_m.fd) == 0) {
+                        memory_card_state_m.busy = 0;
+                        memory_card_state_m.state = CARD_READ_SLOTS;
                     }
                     break;
             }
             break;
 
-        case 9:
-            mc_data_0013D390.state = 10;
-            mc_data_0013D390.sub = 0;
-            mc_data_0013D390.card[mc_data_0013D390.cur].x14 = 0;
+        case CARD_CREATE_SAVE:
+            memory_card_state_m.state = CARD_CREATING;
+            memory_card_state_m.sub = 0;
+            memory_card_state_m.card[memory_card_state_m.cur].x14 = 0;
             /* fall through */
-        case 10:
-            switch (mc_data_0013D390.sub) {
+        case CARD_CREATING:
+            switch (memory_card_state_m.sub) {
                 case 0:
-                    if (mc_data_0013D390.card[mc_data_0013D390.cur].free +
-                            mc_data_0013D390.card[mc_data_0013D390.cur].used_blocks >=
+                    if (memory_card_state_m.card[memory_card_state_m.cur].free +
+                            memory_card_state_m.card[memory_card_state_m.cur].used_blocks >=
                         351) {
-                        mc_data_0013D390.sub = 1;
+                        memory_card_state_m.sub = 1;
                     } else {
-                        mc_data_0013D390.err = 7;
-                        mc_data_0013D390.errCard = mc_data_0013D390.cur;
-                        mc_data_0013D390.state = 0;
-                        mc_data_0013D390.cur = 0;
+                        memory_card_state_m.error = 7;
+                        memory_card_state_m.error_card = memory_card_state_m.cur;
+                        memory_card_state_m.state = CARD_GET_INFO;
+                        memory_card_state_m.cur = 0;
                     }
-                    mc_data_0013D390.busy = 0;
+                    memory_card_state_m.busy = 0;
                     break;
                 case 1:
-                    if (sce_mc_mkdir(mc_data_0013D390.card[mc_data_0013D390.cur].port,
-                                     mc_data_0013D390.card[mc_data_0013D390.cur].slot, mc_data_0013D2D0) == 0) {
-                        mc_data_0013D390.sub = 2;
+                    if (sce_mc_mkdir(memory_card_state_m.card[memory_card_state_m.cur].port,
+                                     memory_card_state_m.card[memory_card_state_m.cur].slot,
+                                     memcard_save_dir_name) == 0) {
+                        memory_card_state_m.sub = 2;
                     }
                     break;
                 case 2:
-                    if (mc_data_0013D390.result == 0 || mc_data_0013D390.result == -4) {
-                        mc_data_0013D390.sub = 3;
+                    if (memory_card_state_m.result == 0 || memory_card_state_m.result == MC_NOT_FOUND) {
+                        memory_card_state_m.sub = 3;
                         break;
                     }
-                    mc_data_0013D390.errCard = mc_data_0013D390.cur;
-                    if (mc_data_0013D390.result == -3) {
-                        mc_data_0013D390.err = 7;
-                    } else if (mc_data_0013D390.result == -2) {
-                        mc_data_0013D390.err = 6;
+                    memory_card_state_m.error_card = memory_card_state_m.cur;
+                    if (memory_card_state_m.result == MC_FULL) {
+                        memory_card_state_m.error = 7;
+                    } else if (memory_card_state_m.result == MC_NO_FORMAT) {
+                        memory_card_state_m.error = 6;
                     } else {
-                        mc_data_0013D390.err = 13;
+                        memory_card_state_m.error = 13;
                     }
-                    mc_data_0013D390.state = 0;
-                    mc_data_0013D390.cur = 0;
-                    mc_data_0013D390.busy = 0;
+                    memory_card_state_m.state = CARD_GET_INFO;
+                    memory_card_state_m.cur = 0;
+                    memory_card_state_m.busy = 0;
                     break;
                 case 3: {
-                    McChunk *chunk;
+                    McTemplate *template;
                     s32 size;
 
-                    mc_call_001FDF10(mc_data_00137C80.x14 << 11, &chunk, &size);
-                    mc_call_00217628(chunk, mc_data_00137C80.x10, mc_data_00137C80.x14);
-                    mc_data_0013D390.sub = 4;
-                    mc_data_0013D390.busy = 0;
+                    calculate_ring_buffer_bounds_m(disc_table_m.memcard_data.size << SECTOR_LOG2, &template, &size);
+                    start_audio_stream_read_m(template, disc_table_m.memcard_data.sector,
+                                              disc_table_m.memcard_data.size);
+                    memory_card_state_m.sub = 4;
+                    memory_card_state_m.busy = 0;
                     break;
                 }
                 case 4:
-                    if (mc_data_001517D8[0] == 0) {
-                        mc_data_0013D390.sub = 5;
+                    if (cd_read_active[0] == 0) {
+                        memory_card_state_m.sub = 5;
                     }
-                    mc_data_0013D390.busy = 0;
+                    memory_card_state_m.busy = 0;
                     break;
                 case 5:
                 case 9:
                 case 13:
                 case 18:
-                    switch (mc_data_0013D390.sub) {
+                    switch (memory_card_state_m.sub) {
                         case 5:
-                            mc_call_001166FC(workspace.name, mc_data_0013D300);
+                            libc_strcpy(workspace.name, memcard_icon_path_a);
                             break;
                         case 9:
-                            mc_call_001166FC(workspace.name, mc_data_0013D320);
+                            libc_strcpy(workspace.name, memcard_icon_path_b);
                             break;
                         case 18:
-                            mc_call_001166FC(workspace.name, mc_data_0013D340);
+                            libc_strcpy(workspace.name, memcard_icon_path_c);
                             break;
                         case 13:
-                            sprintf(workspace.name, mc_data_0013D370, mc_data_0013D390.card[mc_data_0013D390.cur].x14);
+                            sprintf(workspace.name, memcard_slot_path_format,
+                                    memory_card_state_m.card[memory_card_state_m.cur].x14);
                             break;
                     }
-                    if (mc_call_001238B0(mc_data_0013D390.card[mc_data_0013D390.cur].port,
-                                         mc_data_0013D390.card[mc_data_0013D390.cur].slot, workspace.name, 515) == 0) {
-                        mc_data_0013D390.fd = -1;
-                        mc_data_0013D390.sub++;
+                    if (sce_mc_open(memory_card_state_m.card[memory_card_state_m.cur].port,
+                                    memory_card_state_m.card[memory_card_state_m.cur].slot, workspace.name,
+                                    MC_CREATE | MC_WRITE | MC_READ) == 0) {
+                        memory_card_state_m.fd = -1;
+                        memory_card_state_m.sub++;
                     }
                     break;
                 case 6:
                 case 10:
                 case 14:
                 case 19: {
-                    McChunk *chunk;
+                    McTemplate *template;
                     s32 size;
 
-                    if (mc_data_0013D390.result >= 0) {
-                        if (mc_data_0013D390.fd < 0) {
-                            mc_data_0013D390.fd = mc_data_0013D390.result;
+                    if (memory_card_state_m.result >= 0) {
+                        if (memory_card_state_m.fd < 0) {
+                            memory_card_state_m.fd = memory_card_state_m.result;
                         }
-                        mc_call_001FDF10(mc_data_00137C94[0] << 11, &chunk, &size);
-                        switch (mc_data_0013D390.sub) {
+                        calculate_ring_buffer_bounds_m(memcard_data_size[0] << SECTOR_LOG2, &template, &size);
+                        switch (memory_card_state_m.sub) {
                             case 6:
-                                mc_data_0013D390.size = 964;
-                                mc_data_0013D390.buf = (u8 *)chunk + chunk->x0;
+                                memory_card_state_m.size = 964;
+                                memory_card_state_m.buf = (u8 *)template + template->icon_sys;
                                 break;
                             case 10:
-                                mc_data_0013D390.size = chunk->xC;
-                                mc_data_0013D390.buf = (u8 *)chunk + chunk->x8;
+                                memory_card_state_m.size = template->icon_size;
+                                memory_card_state_m.buf = (u8 *)template + template->icon;
                                 break;
                             case 19:
-                                if (mc_data_0015EF90 != 0) {
-                                    mc_data_0013D390.size = 0x3C00;
+                                if (pause_action_list_mode != 0) {
+                                    memory_card_state_m.size = 0x3C00;
                                 } else {
-                                    mc_data_0013D390.size = 0x3C04;
+                                    memory_card_state_m.size = 0x3C04;
                                 }
-                                mc_data_0013D390.buf = &mc_data_0015EE84;
+                                memory_card_state_m.buf = &g_current_level_index_s;
                                 break;
                             case 14: {
-                                s32 n = mc_call_0020BAD8(mc_data_001A05C0);
-                                mc_data_0013D390.size = n + mc_call_0020BAD8(mc_data_001A08C0) * 20 + 8;
-                                mc_data_0013D390.buf = (u8 *)chunk + chunk->x10;
+                                s32 n = memcard_GetDataSize(mc_gamedata);
+                                memory_card_state_m.size = n + memcard_GetDataSize(mc_leveldata) * 20 + 8;
+                                memory_card_state_m.buf = (u8 *)template + template->empty_save;
                                 break;
                             }
                         }
-                        if (sce_mc_write_buffer(mc_data_0013D390.fd, mc_data_0013D390.buf, mc_data_0013D390.size) ==
-                            0) {
-                            mc_data_0013D390.sub++;
+                        if (sce_mc_write_buffer(memory_card_state_m.fd, memory_card_state_m.buf,
+                                                memory_card_state_m.size) == 0) {
+                            memory_card_state_m.sub++;
                         }
                     } else {
-                        mc_data_0013D390.err = 10;
-                        mc_data_0013D390.errCard = mc_data_0013D390.cur;
-                        mc_data_0013D390.state = 0;
-                        mc_data_0013D390.cur = 0;
-                        mc_data_0013D390.busy = 0;
+                        memory_card_state_m.error = 10;
+                        memory_card_state_m.error_card = memory_card_state_m.cur;
+                        memory_card_state_m.state = CARD_GET_INFO;
+                        memory_card_state_m.cur = 0;
+                        memory_card_state_m.busy = 0;
                     }
                     break;
                 }
@@ -427,366 +434,372 @@ void memcard_update_state(void) {
                 case 11:
                 case 15:
                 case 20:
-                    if (mc_data_0013D390.result == mc_data_0013D390.size) {
-                        if (sce_mc_close(mc_data_0013D390.fd) == 0) {
-                            mc_data_0013D390.sub++;
+                    if (memory_card_state_m.result == memory_card_state_m.size) {
+                        if (sce_mc_close(memory_card_state_m.fd) == 0) {
+                            memory_card_state_m.sub++;
                         }
                         break;
                     }
-                    mc_data_0013D390.errCard = mc_data_0013D390.cur;
-                    if (mc_data_0013D390.result >= 0) {
-                        finished_card = &mc_data_0013D390;
-                        finished_card->err = 11;
+                    memory_card_state_m.error_card = memory_card_state_m.cur;
+                    if (memory_card_state_m.result >= 0) {
+                        finished_card = &memory_card_state_m;
+                        finished_card->error = 11;
                         if (sce_mc_close(finished_card->fd) == 0) {
                             finished_card->busy = 0;
                             goto reset_state;
                         }
                         break;
                     }
-                    if (mc_data_0013D390.result == -4) {
-                        mc_data_0013D390.err = 8;
-                    } else if (mc_data_0013D390.result == -3) {
-                        mc_data_0013D390.err = 7;
-                    } else if (mc_data_0013D390.result == -2) {
-                        mc_data_0013D390.err = 6;
+                    if (memory_card_state_m.result == MC_NOT_FOUND) {
+                        memory_card_state_m.error = 8;
+                    } else if (memory_card_state_m.result == MC_FULL) {
+                        memory_card_state_m.error = 7;
+                    } else if (memory_card_state_m.result == MC_NO_FORMAT) {
+                        memory_card_state_m.error = 6;
                     } else {
-                        mc_data_0013D390.err = 13;
+                        memory_card_state_m.error = 13;
                     }
-                    mc_data_0013D390.state = 0;
-                    mc_data_0013D390.cur = 0;
-                    mc_data_0013D390.busy = 0;
+                    memory_card_state_m.state = CARD_GET_INFO;
+                    memory_card_state_m.cur = 0;
+                    memory_card_state_m.busy = 0;
                     break;
                 case 8:
                 case 12:
                 case 16:
-                    if (mc_data_0013D390.result == 0) {
-                        mc_data_0013D390.sub++;
+                    if (memory_card_state_m.result == 0) {
+                        memory_card_state_m.sub++;
                     } else {
-                        mc_data_0013D390.err = 12;
-                        mc_data_0013D390.errCard = mc_data_0013D390.cur;
-                        mc_data_0013D390.state = 0;
-                        mc_data_0013D390.cur = 0;
+                        memory_card_state_m.error = 12;
+                        memory_card_state_m.error_card = memory_card_state_m.cur;
+                        memory_card_state_m.state = CARD_GET_INFO;
+                        memory_card_state_m.cur = 0;
                     }
-                    mc_data_0013D390.busy = 0;
+                    memory_card_state_m.busy = 0;
                     break;
                 case 17:
-                    if (++mc_data_0013D390.card[mc_data_0013D390.cur].x14 < 5) {
-                        mc_data_0013D390.sub = 13;
+                    if (++memory_card_state_m.card[memory_card_state_m.cur].x14 < 5) {
+                        memory_card_state_m.sub = 13;
                     } else {
-                        mc_data_0013D390.sub++;
+                        memory_card_state_m.sub++;
                     }
-                    mc_data_0013D390.busy = 0;
+                    memory_card_state_m.busy = 0;
                     break;
                 case 21:
-                    mc_data_0013D390.card[0].x14 = -1;
-                    mc_data_0013D390.state = 0;
-                    mc_data_0013D390.cur = 0;
-                    mc_data_0013D390.card[0].xAC = 0;
+                    memory_card_state_m.card[0].x14 = CARD_SLOT_NONE;
+                    memory_card_state_m.state = CARD_GET_INFO;
+                    memory_card_state_m.cur = 0;
+                    memory_card_state_m.card[0].outdated_parts = 0;
                     break;
             }
             break;
 
-        case 11:
-            mc_data_0013D390.state = 12;
-            mc_data_0013D390.sub = 0;
-            mc_data_0013D390.card[mc_data_0013D390.cur].x14 = -2;
+        case CARD_DELETE_SAVE:
+            memory_card_state_m.state = CARD_DELETING;
+            memory_card_state_m.sub = 0;
+            memory_card_state_m.card[memory_card_state_m.cur].x14 = CARD_NO_SAVES;
             /* fall through */
-        case 12:
-            switch (mc_data_0013D390.sub) {
+        case CARD_DELETING:
+            switch (memory_card_state_m.sub) {
                 case 0:
-                    if (sce_mc_get_dir(mc_data_0013D390.card[mc_data_0013D390.cur].port,
-                                       mc_data_0013D390.card[mc_data_0013D390.cur].slot, mc_data_0013D2E8, 0, 1,
-                                       mc_data_001A0980) == 0) {
-                        mc_data_0013D390.sub = 1;
+                    if (sce_mc_get_dir(memory_card_state_m.card[memory_card_state_m.cur].port,
+                                       memory_card_state_m.card[memory_card_state_m.cur].slot, memcard_dir_search_path,
+                                       0, 1, mc_directory) == 0) {
+                        memory_card_state_m.sub = 1;
                     }
                     break;
                 case 1:
-                    if (mc_data_0013D390.result == 1) {
-                        sprintf(workspace.name, mc_data_0015FF68, mc_data_0013D2D0, mc_data_001A09A0);
-                        mc_call_001E9730(mc_data_0015FF70, workspace.name);
-                        if (sce_mc_delete(mc_data_0013D390.card[mc_data_0013D390.cur].port,
-                                          mc_data_0013D390.card[mc_data_0013D390.cur].slot, workspace.name) == 0) {
-                            mc_data_0013D390.sub = 2;
+                    if (memory_card_state_m.result == 1) {
+                        sprintf(workspace.name, fmt_memcard_path, memcard_save_dir_name, memcard_save_file_name_buffer);
+                        STUB_printf(str_memcard_deleting_file, workspace.name);
+                        if (sce_mc_delete(memory_card_state_m.card[memory_card_state_m.cur].port,
+                                          memory_card_state_m.card[memory_card_state_m.cur].slot,
+                                          workspace.name) == 0) {
+                            memory_card_state_m.sub = 2;
                         }
                     } else {
-                        if (mc_data_0013D390.result == 0) {
-                            mc_data_0013D390.sub = 3;
+                        if (memory_card_state_m.result == 0) {
+                            memory_card_state_m.sub = 3;
                         } else {
-                            mc_data_0013D390.errCard = mc_data_0013D390.cur;
-                            if (mc_data_0013D390.result == -5) {
-                                mc_data_0013D390.err = 16;
-                            } else if (mc_data_0013D390.result == -4) {
-                                mc_data_0013D390.err = 15;
-                            } else if (mc_data_0013D390.result == -2) {
-                                mc_data_0013D390.err = 14;
+                            memory_card_state_m.error_card = memory_card_state_m.cur;
+                            if (memory_card_state_m.result == MC_NO_CARD) {
+                                memory_card_state_m.error = 16;
+                            } else if (memory_card_state_m.result == MC_NOT_FOUND) {
+                                memory_card_state_m.error = 15;
+                            } else if (memory_card_state_m.result == MC_NO_FORMAT) {
+                                memory_card_state_m.error = 14;
                             } else {
-                                mc_data_0013D390.err = 18;
+                                memory_card_state_m.error = 18;
                             }
-                            mc_data_0013D390.state = 0;
-                            mc_data_0013D390.cur = 0;
+                            memory_card_state_m.state = CARD_GET_INFO;
+                            memory_card_state_m.cur = 0;
                         }
-                        mc_data_0013D390.busy = 0;
+                        memory_card_state_m.busy = 0;
                     }
                     break;
                 case 2:
-                    if (sce_mc_get_dir(mc_data_0013D390.card[mc_data_0013D390.cur].port,
-                                       mc_data_0013D390.card[mc_data_0013D390.cur].slot, mc_data_0013D2E8, 1, 1,
-                                       mc_data_001A0980) == 0) {
-                        mc_data_0013D390.sub = 1;
+                    if (sce_mc_get_dir(memory_card_state_m.card[memory_card_state_m.cur].port,
+                                       memory_card_state_m.card[memory_card_state_m.cur].slot, memcard_dir_search_path,
+                                       1, 1, mc_directory) == 0) {
+                        memory_card_state_m.sub = 1;
                     }
                     break;
                 case 3:
-                    if (sce_mc_delete(mc_data_0013D390.card[mc_data_0013D390.cur].port,
-                                      mc_data_0013D390.card[mc_data_0013D390.cur].slot, mc_data_0013D2D0) == 0) {
-                        mc_call_001E9730(mc_data_001E8518, mc_data_0013D2D0);
-                        mc_data_0013D390.sub = 4;
+                    if (sce_mc_delete(memory_card_state_m.card[memory_card_state_m.cur].port,
+                                      memory_card_state_m.card[memory_card_state_m.cur].slot,
+                                      memcard_save_dir_name) == 0) {
+                        STUB_printf(str_memcard_deleting_folder, memcard_save_dir_name);
+                        memory_card_state_m.sub = 4;
                     }
                     break;
                 case 4:
-                    if (mc_data_0013D390.result != 0) {
-                        mc_data_0013D390.errCard = mc_data_0013D390.cur;
-                        if (mc_data_0013D390.result == -6) {
-                            mc_data_0013D390.err = 17;
-                        } else if (mc_data_0013D390.result == -5) {
-                            mc_data_0013D390.err = 16;
-                        } else if (mc_data_0013D390.result == -4) {
-                            mc_data_0013D390.err = 15;
-                        } else if (mc_data_0013D390.result == -2) {
-                            mc_data_0013D390.err = 14;
+                    if (memory_card_state_m.result != 0) {
+                        memory_card_state_m.error_card = memory_card_state_m.cur;
+                        if (memory_card_state_m.result == -6) {
+                            memory_card_state_m.error = 17;
+                        } else if (memory_card_state_m.result == MC_NO_CARD) {
+                            memory_card_state_m.error = 16;
+                        } else if (memory_card_state_m.result == MC_NOT_FOUND) {
+                            memory_card_state_m.error = 15;
+                        } else if (memory_card_state_m.result == MC_NO_FORMAT) {
+                            memory_card_state_m.error = 14;
                         } else {
-                            mc_data_0013D390.err = 18;
+                            memory_card_state_m.error = 18;
                         }
                     }
-                    mc_data_0013D390.state = 0;
-                    mc_data_0013D390.cur = 0;
-                    mc_data_0013D390.busy = 0;
+                    memory_card_state_m.state = CARD_GET_INFO;
+                    memory_card_state_m.cur = 0;
+                    memory_card_state_m.busy = 0;
                     break;
             }
             break;
 
-        case 21:
-            mc_data_0013D390.state = 22;
-            mc_data_0013D390.card[mc_data_0013D390.cur].x18 = -1;
-            mc_data_0013D390.xC8 = 0;
+        case CARD_READ_SLOTS:
+            memory_card_state_m.state = CARD_NEXT_SLOT;
+            memory_card_state_m.card[memory_card_state_m.cur].x18 = -1;
+            memory_card_state_m.xD0 = 0;
             break;
 
-        case 22:
-            mc_data_0013D390.card[mc_data_0013D390.cur].x18++;
-            if (mc_data_0013D390.card[mc_data_0013D390.cur].x18 < 5) {
-                mc_data_0013D390.sub = 0;
-                mc_data_0013D390.state = 23;
+        case CARD_NEXT_SLOT:
+            memory_card_state_m.card[memory_card_state_m.cur].x18++;
+            if (memory_card_state_m.card[memory_card_state_m.cur].x18 < SAVE_SLOTS) {
+                memory_card_state_m.sub = 0;
+                memory_card_state_m.state = CARD_READING_SLOT;
             } else {
-                mc_data_0013D390.state = 0;
-                mc_data_0013D390.cur = 0;
-                mc_data_0013D390.busy = 0;
-                mc_data_0013D390.card[0].request = 0;
+                memory_card_state_m.state = CARD_GET_INFO;
+                memory_card_state_m.cur = 0;
+                memory_card_state_m.busy = 0;
+                memory_card_state_m.card[0].request = 0;
             }
             break;
-        case 13:
-            if (mc_data_0013D390.card[mc_data_0013D390.cur].x14 < 0) {
-                mc_data_0013D390.err = 19;
-                mc_data_0013D390.state = 0;
-                mc_data_0013D390.cur = 0;
-                mc_data_0013D390.busy = 0;
-                if (mc_data_0013D390.card[0].request == 2)
-                    mc_data_0013D390.card[0].request = 0;
+        case CARD_JOB_LOAD:
+            if (memory_card_state_m.card[memory_card_state_m.cur].x14 < 0) {
+                memory_card_state_m.error = 19;
+                memory_card_state_m.state = CARD_GET_INFO;
+                memory_card_state_m.cur = 0;
+                memory_card_state_m.busy = 0;
+                if (memory_card_state_m.card[0].request == 2)
+                    memory_card_state_m.card[0].request = 0;
                 break;
             }
-            mc_data_0013D390.xC8 = 0;
-            mc_data_0013D390.sub = 0;
-            mc_data_0013D390.state = 14;
+            memory_card_state_m.xD0 = 0;
+            memory_card_state_m.sub = 0;
+            memory_card_state_m.state = CARD_LOADING;
             /* fall through */
-        case 14:
-        case 23:
-            switch (mc_data_0013D390.sub) {
+        case CARD_LOADING:
+        case CARD_READING_SLOT:
+            switch (memory_card_state_m.sub) {
                 case 0:
-                    if (mc_data_0013D390.state == 23) {
-                        sprintf(workspace.name, mc_data_0013D370, mc_data_0013D390.card[mc_data_0013D390.cur].x18);
+                    if (memory_card_state_m.state == CARD_READING_SLOT) {
+                        sprintf(workspace.name, memcard_slot_path_format,
+                                memory_card_state_m.card[memory_card_state_m.cur].x18);
                     } else {
-                        sprintf(workspace.name, mc_data_0013D370, mc_data_0013D390.card[mc_data_0013D390.cur].x14);
+                        sprintf(workspace.name, memcard_slot_path_format,
+                                memory_card_state_m.card[memory_card_state_m.cur].x14);
                     }
-                    if (mc_call_001238B0(mc_data_0013D390.card[mc_data_0013D390.cur].port,
-                                         mc_data_0013D390.card[mc_data_0013D390.cur].slot, workspace.name, 1) == 0) {
-                        mc_data_0013D390.sub++;
+                    if (sce_mc_open(memory_card_state_m.card[memory_card_state_m.cur].port,
+                                    memory_card_state_m.card[memory_card_state_m.cur].slot, workspace.name,
+                                    MC_READ) == 0) {
+                        memory_card_state_m.sub++;
                     }
                     break;
                 case 1:
-                    if (mc_data_0013D390.result >= 0) {
-                        mc_data_0013D390.fd = mc_data_0013D390.result;
-                        mc_data_0013D390.sub = 2;
+                    if (memory_card_state_m.result >= 0) {
+                        memory_card_state_m.fd = memory_card_state_m.result;
+                        memory_card_state_m.sub = 2;
                     } else {
-                        mc_data_0013D390.errCard = mc_data_0013D390.cur;
-                        if (mc_data_0013D390.result == -7) {
-                            mc_data_0013D390.err = 20;
-                        } else if (mc_data_0013D390.result == -5) {
-                            mc_data_0013D390.err = 21;
-                        } else if (mc_data_0013D390.result == -4) {
-                            mc_data_0013D390.err = 22;
-                        } else if (mc_data_0013D390.result == -3) {
-                            mc_data_0013D390.err = 23;
-                        } else if (mc_data_0013D390.result == -2) {
-                            mc_data_0013D390.err = 24;
+                        memory_card_state_m.error_card = memory_card_state_m.cur;
+                        if (memory_card_state_m.result == MC_DENIED) {
+                            memory_card_state_m.error = 20;
+                        } else if (memory_card_state_m.result == MC_NO_CARD) {
+                            memory_card_state_m.error = 21;
+                        } else if (memory_card_state_m.result == MC_NOT_FOUND) {
+                            memory_card_state_m.error = 22;
+                        } else if (memory_card_state_m.result == MC_FULL) {
+                            memory_card_state_m.error = 23;
+                        } else if (memory_card_state_m.result == MC_NO_FORMAT) {
+                            memory_card_state_m.error = 24;
                         } else {
-                            mc_data_0013D390.err = 28;
+                            memory_card_state_m.error = 28;
                         }
-                        mc_data_0013D390.state = 0;
-                        mc_data_0013D390.cur = 0;
-                        if (mc_data_0013D390.card[0].request == 2)
-                            mc_data_0013D390.card[0].request = 0;
+                        memory_card_state_m.state = CARD_GET_INFO;
+                        memory_card_state_m.cur = 0;
+                        if (memory_card_state_m.card[0].request == 2)
+                            memory_card_state_m.card[0].request = 0;
                     }
-                    mc_data_0013D390.busy = 0;
+                    memory_card_state_m.busy = 0;
                     break;
                 case 2:
-                    mc_data_0013D390.size = 8;
-                    if (sce_mc_read(mc_data_0013D390.fd, &mc_data_0013D390.card[mc_data_0013D390.cur].xB0, 8) == 0) {
-                        mc_data_0013D390.sub = 3;
+                    memory_card_state_m.size = 8;
+                    if (sce_mc_read(memory_card_state_m.fd,
+                                    &memory_card_state_m.card[memory_card_state_m.cur].game_data_size, 8) == 0) {
+                        memory_card_state_m.sub = 3;
                     }
                     break;
                 case 3:
-                    if (mc_data_0013D390.result == mc_data_0013D390.size) {
-                        mc_data_0013D390.busy = 0;
-                        mc_data_0013D390.sub = 4;
+                    if (memory_card_state_m.result == memory_card_state_m.size) {
+                        memory_card_state_m.busy = 0;
+                        memory_card_state_m.sub = 4;
                         break;
                     }
-                    mc_data_0013D390.errCard = mc_data_0013D390.cur;
-                    if (mc_data_0013D390.result >= 0) {
-                        mc_data_0013D390.err = 27;
-                        if (sce_mc_close(mc_data_0013D390.fd) == 0) {
-                            mc_data_0013D390.state = 0;
-                            mc_data_0013D390.cur = 0;
-                            mc_data_0013D390.busy = 0;
-                            if (mc_data_0013D390.card[0].request == 2)
-                                mc_data_0013D390.card[0].request = 0;
+                    memory_card_state_m.error_card = memory_card_state_m.cur;
+                    if (memory_card_state_m.result >= 0) {
+                        memory_card_state_m.error = 27;
+                        if (sce_mc_close(memory_card_state_m.fd) == 0) {
+                            memory_card_state_m.state = CARD_GET_INFO;
+                            memory_card_state_m.cur = 0;
+                            memory_card_state_m.busy = 0;
+                            if (memory_card_state_m.card[0].request == 2)
+                                memory_card_state_m.card[0].request = 0;
                         }
                         break;
                     }
-                    if (mc_data_0013D390.result == -5) {
-                        mc_data_0013D390.err = 21;
-                    } else if (mc_data_0013D390.result == -4) {
-                        mc_data_0013D390.err = 25;
-                    } else if (mc_data_0013D390.result == -3) {
-                        mc_data_0013D390.err = 26;
-                    } else if (mc_data_0013D390.result == -2) {
-                        mc_data_0013D390.err = 24;
+                    if (memory_card_state_m.result == MC_NO_CARD) {
+                        memory_card_state_m.error = 21;
+                    } else if (memory_card_state_m.result == MC_NOT_FOUND) {
+                        memory_card_state_m.error = 25;
+                    } else if (memory_card_state_m.result == MC_FULL) {
+                        memory_card_state_m.error = 26;
+                    } else if (memory_card_state_m.result == MC_NO_FORMAT) {
+                        memory_card_state_m.error = 24;
                     } else {
-                        mc_data_0013D390.err = 28;
+                        memory_card_state_m.error = 28;
                     }
-                    mc_data_0013D390.state = 0;
-                    mc_data_0013D390.cur = 0;
-                    mc_data_0013D390.busy = 0;
-                    if (mc_data_0013D390.card[0].request == 2)
-                        mc_data_0013D390.card[0].request = 0;
+                    memory_card_state_m.state = CARD_GET_INFO;
+                    memory_card_state_m.cur = 0;
+                    memory_card_state_m.busy = 0;
+                    if (memory_card_state_m.card[0].request == 2)
+                        memory_card_state_m.card[0].request = 0;
                     break;
                 case 4:
-                    mc_data_0013D390.size = mc_data_0013D390.card[mc_data_0013D390.cur].xB0;
-                    if (mc_data_0013D390.size > 0x1800) {
-                        mc_call_001F9978();
+                    memory_card_state_m.size = memory_card_state_m.card[memory_card_state_m.cur].game_data_size;
+                    if (memory_card_state_m.size > 0x1800) {
+                        raise_kernel_trap();
                     }
-                    if (sce_mc_read(mc_data_0013D390.fd, mc_data_0014EFD0, mc_data_0013D390.size) == 0) {
-                        mc_data_0013D390.sub = 5;
+                    if (sce_mc_read(memory_card_state_m.fd, memcard_game_data_buffer, memory_card_state_m.size) == 0) {
+                        memory_card_state_m.sub = 5;
                     }
                     break;
                 case 5:
-                    if (mc_data_0013D390.result == mc_data_0013D390.size) {
-                        if (mc_data_0013D390.state == 23) {
-                            mc_call_0020BCB0(mc_data_0014EFD0, mc_data_0013D390.cur,
-                                             mc_data_0013D390.card[mc_data_0013D390.cur].x18);
-                            mc_data_0013D390.sub = 8;
+                    if (memory_card_state_m.result == memory_card_state_m.size) {
+                        if (memory_card_state_m.state == CARD_READING_SLOT) {
+                            memcard_RestoreInfo_m(memcard_game_data_buffer, memory_card_state_m.cur,
+                                                  memory_card_state_m.card[memory_card_state_m.cur].x18);
+                            memory_card_state_m.sub = 8;
                         } else {
-                            mc_data_0013D390.card[mc_data_0013D390.cur].xAC =
-                                mc_call_0020BD70(mc_data_0014EFD0, 0, mc_data_001A05C0);
-                            mc_data_0013D390.sub = 6;
+                            memory_card_state_m.card[memory_card_state_m.cur].outdated_parts =
+                                memcard_RestoreData_m(memcard_game_data_buffer, 0, mc_gamedata);
+                            memory_card_state_m.sub = 6;
                         }
-                        mc_data_0013D390.busy = 0;
+                        memory_card_state_m.busy = 0;
                         break;
                     }
-                    mc_data_0013D390.errCard = mc_data_0013D390.cur;
-                    if (mc_data_0013D390.result >= 0) {
-                        mc_data_0013D390.err = 27;
-                        if (sce_mc_close(mc_data_0013D390.fd) == 0) {
-                            mc_data_0013D390.state = 0;
-                            mc_data_0013D390.cur = 0;
-                            mc_data_0013D390.busy = 0;
-                            if (mc_data_0013D390.card[0].request == 2)
-                                mc_data_0013D390.card[0].request = 0;
+                    memory_card_state_m.error_card = memory_card_state_m.cur;
+                    if (memory_card_state_m.result >= 0) {
+                        memory_card_state_m.error = 27;
+                        if (sce_mc_close(memory_card_state_m.fd) == 0) {
+                            memory_card_state_m.state = CARD_GET_INFO;
+                            memory_card_state_m.cur = 0;
+                            memory_card_state_m.busy = 0;
+                            if (memory_card_state_m.card[0].request == 2)
+                                memory_card_state_m.card[0].request = 0;
                         }
                         break;
                     }
-                    if (mc_data_0013D390.result == -5) {
-                        mc_data_0013D390.err = 21;
-                    } else if (mc_data_0013D390.result == -4) {
-                        mc_data_0013D390.err = 25;
-                    } else if (mc_data_0013D390.result == -3) {
-                        mc_data_0013D390.err = 26;
-                    } else if (mc_data_0013D390.result == -2) {
-                        mc_data_0013D390.err = 24;
+                    if (memory_card_state_m.result == MC_NO_CARD) {
+                        memory_card_state_m.error = 21;
+                    } else if (memory_card_state_m.result == MC_NOT_FOUND) {
+                        memory_card_state_m.error = 25;
+                    } else if (memory_card_state_m.result == MC_FULL) {
+                        memory_card_state_m.error = 26;
+                    } else if (memory_card_state_m.result == MC_NO_FORMAT) {
+                        memory_card_state_m.error = 24;
                     } else {
-                        mc_data_0013D390.err = 28;
+                        memory_card_state_m.error = 28;
                     }
-                    mc_data_0013D390.state = 0;
-                    mc_data_0013D390.cur = 0;
-                    mc_data_0013D390.busy = 0;
-                    if (mc_data_0013D390.card[0].request == 2)
-                        mc_data_0013D390.card[0].request = 0;
+                    memory_card_state_m.state = CARD_GET_INFO;
+                    memory_card_state_m.cur = 0;
+                    memory_card_state_m.busy = 0;
+                    if (memory_card_state_m.card[0].request == 2)
+                        memory_card_state_m.card[0].request = 0;
                     break;
                 case 6:
-                    mc_data_0013D390.size = mc_data_0013D390.card[mc_data_0013D390.cur].xB4;
-                    if (mc_data_0013D390.size > 0x1000) {
-                        mc_call_001F9978();
+                    memory_card_state_m.size = memory_card_state_m.card[memory_card_state_m.cur].level_data_size;
+                    if (memory_card_state_m.size > 0x1000) {
+                        raise_kernel_trap();
                     }
-                    if (sce_mc_read(mc_data_0013D390.fd, mc_data_001507D0, mc_data_0013D390.size) == 0) {
-                        mc_data_0013D390.sub = 7;
+                    if (sce_mc_read(memory_card_state_m.fd, memcard_level_data_buffer, memory_card_state_m.size) == 0) {
+                        memory_card_state_m.sub = 7;
                     }
                     break;
                 case 7:
-                    if (mc_data_0013D390.result == mc_data_0013D390.size) {
-                        mc_data_0013D390.card[mc_data_0013D390.cur].xAC +=
-                            mc_call_0020BD70(mc_data_001507D0, mc_data_0013D390.xC8, mc_data_001A08C0);
-                        if (++mc_data_0013D390.xC8 < 20) {
-                            mc_data_0013D390.sub = 6;
+                    if (memory_card_state_m.result == memory_card_state_m.size) {
+                        memory_card_state_m.card[memory_card_state_m.cur].outdated_parts +=
+                            memcard_RestoreData_m(memcard_level_data_buffer, memory_card_state_m.xD0, mc_leveldata);
+                        if (++memory_card_state_m.xD0 < 20) {
+                            memory_card_state_m.sub = 6;
                         } else {
-                            mc_data_0013D390.sub = 8;
+                            memory_card_state_m.sub = 8;
                         }
-                        mc_data_0013D390.busy = 0;
+                        memory_card_state_m.busy = 0;
                         break;
                     }
-                    mc_data_0013D390.errCard = mc_data_0013D390.cur;
-                    if (mc_data_0013D390.result >= 0) {
-                        mc_data_0013D390.err = 27;
-                        if (sce_mc_close(mc_data_0013D390.fd) == 0) {
-                            mc_data_0013D390.state = 0;
-                            mc_data_0013D390.cur = 0;
-                            mc_data_0013D390.busy = 0;
-                            if (mc_data_0013D390.card[0].request == 2)
-                                mc_data_0013D390.card[0].request = 0;
+                    memory_card_state_m.error_card = memory_card_state_m.cur;
+                    if (memory_card_state_m.result >= 0) {
+                        memory_card_state_m.error = 27;
+                        if (sce_mc_close(memory_card_state_m.fd) == 0) {
+                            memory_card_state_m.state = CARD_GET_INFO;
+                            memory_card_state_m.cur = 0;
+                            memory_card_state_m.busy = 0;
+                            if (memory_card_state_m.card[0].request == 2)
+                                memory_card_state_m.card[0].request = 0;
                         }
                         break;
                     }
-                    if (mc_data_0013D390.result == -5) {
-                        mc_data_0013D390.err = 21;
-                    } else if (mc_data_0013D390.result == -4) {
-                        mc_data_0013D390.err = 25;
-                    } else if (mc_data_0013D390.result == -3) {
-                        mc_data_0013D390.err = 26;
-                    } else if (mc_data_0013D390.result == -2) {
-                        mc_data_0013D390.err = 24;
+                    if (memory_card_state_m.result == MC_NO_CARD) {
+                        memory_card_state_m.error = 21;
+                    } else if (memory_card_state_m.result == MC_NOT_FOUND) {
+                        memory_card_state_m.error = 25;
+                    } else if (memory_card_state_m.result == MC_FULL) {
+                        memory_card_state_m.error = 26;
+                    } else if (memory_card_state_m.result == MC_NO_FORMAT) {
+                        memory_card_state_m.error = 24;
                     } else {
-                        mc_data_0013D390.err = 28;
+                        memory_card_state_m.error = 28;
                     }
                 reset_request:
-                    mc_data_0013D390.state = 0;
-                    mc_data_0013D390.cur = 0;
-                    mc_data_0013D390.busy = 0;
-                    if (mc_data_0013D390.card[0].request == 2)
-                        mc_data_0013D390.card[0].request = 0;
+                    memory_card_state_m.state = CARD_GET_INFO;
+                    memory_card_state_m.cur = 0;
+                    memory_card_state_m.busy = 0;
+                    if (memory_card_state_m.card[0].request == 2)
+                        memory_card_state_m.card[0].request = 0;
                     break;
                 case 8:
-                    if (sce_mc_close(mc_data_0013D390.fd) == 0) {
-                        if (mc_data_0013D390.state == 23) {
-                            mc_data_0013D390.busy = 0;
-                            mc_data_0013D390.state = 22;
+                    if (sce_mc_close(memory_card_state_m.fd) == 0) {
+                        if (memory_card_state_m.state == CARD_READING_SLOT) {
+                            memory_card_state_m.busy = 0;
+                            memory_card_state_m.state = CARD_NEXT_SLOT;
                         } else {
-                            finished_card = &mc_data_0013D390;
+                            finished_card = &memory_card_state_m;
                             finished_card->card[0].request = 0;
                             goto reset_state;
                         }
@@ -795,141 +808,143 @@ void memcard_update_state(void) {
             }
             break;
 
-        case 15:
-            if (mc_data_0013D390.card[mc_data_0013D390.cur].xAC != 0) {
-                mc_data_0013D390.busy = 0;
-                mc_data_0013D390.state = 0;
-                mc_data_0013D390.cur = 0;
-                mc_data_0013D390.err = 0x2717;
+        case CARD_SAVE_GAME:
+            if (memory_card_state_m.card[memory_card_state_m.cur].outdated_parts != 0) {
+                memory_card_state_m.busy = 0;
+                memory_card_state_m.state = CARD_GET_INFO;
+                memory_card_state_m.cur = 0;
+                memory_card_state_m.error = 10007;
                 break;
             }
-            if (mc_data_0013D390.card[mc_data_0013D390.cur].x14 < 0) {
-                mc_data_0013D390.busy = 0;
-                mc_data_0013D390.state = 0;
-                mc_data_0013D390.cur = 0;
-                mc_data_0013D390.err = 29;
+            if (memory_card_state_m.card[memory_card_state_m.cur].x14 < 0) {
+                memory_card_state_m.busy = 0;
+                memory_card_state_m.state = CARD_GET_INFO;
+                memory_card_state_m.cur = 0;
+                memory_card_state_m.error = 29;
                 break;
             }
-            mc_data_0013D390.sub = 0;
-            mc_data_0013D390.state = 16;
+            memory_card_state_m.sub = 0;
+            memory_card_state_m.state = CARD_SAVING_GAME;
             /* fall through */
-        case 16:
-            switch (mc_data_0013D390.sub) {
+        case CARD_SAVING_GAME:
+            switch (memory_card_state_m.sub) {
                 case 0:
-                    sprintf(workspace.name, mc_data_0013D370, mc_data_0013D390.card[mc_data_0013D390.cur].x14);
-                    if (mc_call_001238B0(mc_data_0013D390.card[mc_data_0013D390.cur].port,
-                                         mc_data_0013D390.card[mc_data_0013D390.cur].slot, workspace.name, 2) == 0) {
-                        mc_data_0013D390.sub = 1;
+                    sprintf(workspace.name, memcard_slot_path_format,
+                            memory_card_state_m.card[memory_card_state_m.cur].x14);
+                    if (sce_mc_open(memory_card_state_m.card[memory_card_state_m.cur].port,
+                                    memory_card_state_m.card[memory_card_state_m.cur].slot, workspace.name,
+                                    MC_WRITE) == 0) {
+                        memory_card_state_m.sub = 1;
                     }
                     break;
                 case 1:
-                    if (mc_data_0013D390.result >= 0) {
-                        mc_data_0013D390.fd = mc_data_0013D390.result;
-                        mc_data_0013D390.sub = 2;
+                    if (memory_card_state_m.result >= 0) {
+                        memory_card_state_m.fd = memory_card_state_m.result;
+                        memory_card_state_m.sub = 2;
                     } else {
-                        mc_data_0013D390.errCard = mc_data_0013D390.cur;
-                        if (mc_data_0013D390.result == -7) {
-                            mc_data_0013D390.err = 30;
-                        } else if (mc_data_0013D390.result == -5) {
-                            mc_data_0013D390.err = 31;
-                        } else if (mc_data_0013D390.result == -4) {
-                            mc_data_0013D390.err = 32;
-                        } else if (mc_data_0013D390.result == -3) {
-                            mc_data_0013D390.err = 33;
-                        } else if (mc_data_0013D390.result == -2) {
-                            mc_data_0013D390.err = 34;
+                        memory_card_state_m.error_card = memory_card_state_m.cur;
+                        if (memory_card_state_m.result == MC_DENIED) {
+                            memory_card_state_m.error = 30;
+                        } else if (memory_card_state_m.result == MC_NO_CARD) {
+                            memory_card_state_m.error = 31;
+                        } else if (memory_card_state_m.result == MC_NOT_FOUND) {
+                            memory_card_state_m.error = 32;
+                        } else if (memory_card_state_m.result == MC_FULL) {
+                            memory_card_state_m.error = 33;
+                        } else if (memory_card_state_m.result == MC_NO_FORMAT) {
+                            memory_card_state_m.error = 34;
                         } else {
-                            mc_data_0013D390.err = 38;
+                            memory_card_state_m.error = 38;
                         }
-                        mc_data_0013D390.state = 0;
-                        mc_data_0013D390.cur = 0;
+                        memory_card_state_m.state = CARD_GET_INFO;
+                        memory_card_state_m.cur = 0;
                     }
-                    mc_data_0013D390.busy = 0;
+                    memory_card_state_m.busy = 0;
                     break;
                 case 2:
-                    if (sce_mc_seek(mc_data_0013D390.fd, 8, 0) == 0) {
-                        mc_data_0013D390.sub = 3;
+                    if (sce_mc_seek(memory_card_state_m.fd, 8, 0) == 0) {
+                        memory_card_state_m.sub = 3;
                     }
                     break;
                 case 3:
-                    if (mc_data_0013D390.result >= 0) {
-                        mc_data_0013D390.sub = 4;
+                    if (memory_card_state_m.result >= 0) {
+                        memory_card_state_m.sub = 4;
                     } else {
-                        mc_data_0013D390.state = 0;
-                        mc_data_0013D390.cur = 0;
-                        mc_data_0013D390.busy = 0;
+                        memory_card_state_m.state = CARD_GET_INFO;
+                        memory_card_state_m.cur = 0;
+                        memory_card_state_m.busy = 0;
                     }
                     break;
                 case 4:
-                    if (sce_mc_write_buffer(mc_data_0013D390.fd, mc_data_0014EFD0,
-                                            mc_call_0020BAD8(mc_data_001A05C0)) == 0) {
-                        mc_data_0013D390.sub = 5;
+                    if (sce_mc_write_buffer(memory_card_state_m.fd, memcard_game_data_buffer,
+                                            memcard_GetDataSize(mc_gamedata)) == 0) {
+                        memory_card_state_m.sub = 5;
                     }
                     break;
                 case 5:
-                    if (mc_data_0013D390.result == mc_call_0020BAD8(mc_data_001A05C0)) {
-                        mc_data_0013D390.sub = 6;
+                    if (memory_card_state_m.result == memcard_GetDataSize(mc_gamedata)) {
+                        memory_card_state_m.sub = 6;
                         break;
                     }
-                    mc_data_0013D390.errCard = mc_data_0013D390.cur;
-                    if (mc_data_0013D390.result >= 0) {
-                        finished_card = &mc_data_0013D390;
-                        finished_card->err = 37;
+                    memory_card_state_m.error_card = memory_card_state_m.cur;
+                    if (memory_card_state_m.result >= 0) {
+                        finished_card = &memory_card_state_m;
+                        finished_card->error = 37;
                         if (sce_mc_close(finished_card->fd) == 0) {
                             finished_card->busy = 0;
                             goto reset_state;
                         }
                         break;
                     }
-                    if (mc_data_0013D390.result == -5) {
-                        mc_data_0013D390.err = 31;
-                    } else if (mc_data_0013D390.result == -4) {
-                        mc_data_0013D390.err = 35;
-                    } else if (mc_data_0013D390.result == -3) {
-                        mc_data_0013D390.err = 36;
-                    } else if (mc_data_0013D390.result == -2) {
-                        mc_data_0013D390.err = 34;
+                    if (memory_card_state_m.result == MC_NO_CARD) {
+                        memory_card_state_m.error = 31;
+                    } else if (memory_card_state_m.result == MC_NOT_FOUND) {
+                        memory_card_state_m.error = 35;
+                    } else if (memory_card_state_m.result == MC_FULL) {
+                        memory_card_state_m.error = 36;
+                    } else if (memory_card_state_m.result == MC_NO_FORMAT) {
+                        memory_card_state_m.error = 34;
                     } else {
-                        mc_data_0013D390.err = 38;
+                        memory_card_state_m.error = 38;
                     }
-                    mc_data_0013D390.state = 0;
-                    mc_data_0013D390.cur = 0;
-                    mc_data_0013D390.busy = 0;
+                    memory_card_state_m.state = CARD_GET_INFO;
+                    memory_card_state_m.cur = 0;
+                    memory_card_state_m.busy = 0;
                     break;
                 case 6:
-                    if (mc_data_0013D390.xC8 == 0) {
-                        mc_data_0013D390.sub = 8;
+                    if (memory_card_state_m.xD0 == 0) {
+                        memory_card_state_m.sub = 8;
                         break;
                     }
-                    if (sce_mc_seek(mc_data_0013D390.fd, mc_data_0013D390.xC8 * mc_call_0020BAD8(mc_data_001A08C0),
+                    if (sce_mc_seek(memory_card_state_m.fd, memory_card_state_m.xD0 * memcard_GetDataSize(mc_leveldata),
                                     1) == 0) {
-                        mc_data_0013D390.sub = 7;
+                        memory_card_state_m.sub = 7;
                     }
                     break;
                 case 7:
-                    if (mc_data_0013D390.result >= 0) {
-                        mc_data_0013D390.sub = 8;
+                    if (memory_card_state_m.result >= 0) {
+                        memory_card_state_m.sub = 8;
                     } else {
-                        mc_data_0013D390.state = 0;
-                        mc_data_0013D390.cur = 0;
-                        mc_data_0013D390.busy = 0;
+                        memory_card_state_m.state = CARD_GET_INFO;
+                        memory_card_state_m.cur = 0;
+                        memory_card_state_m.busy = 0;
                     }
                     break;
                 case 8:
-                    if (sce_mc_write_buffer(mc_data_0013D390.fd, mc_data_001507D0,
-                                            mc_call_0020BAD8(mc_data_001A08C0)) == 0) {
-                        mc_data_0013D390.sub = 9;
+                    if (sce_mc_write_buffer(memory_card_state_m.fd, memcard_level_data_buffer,
+                                            memcard_GetDataSize(mc_leveldata)) == 0) {
+                        memory_card_state_m.sub = 9;
                     }
                     break;
                 case 9:
-                    if (mc_data_0013D390.result == mc_call_0020BAD8(mc_data_001A08C0)) {
-                        mc_data_0013D390.sub = 10;
+                    if (memory_card_state_m.result == memcard_GetDataSize(mc_leveldata)) {
+                        memory_card_state_m.sub = 10;
                         break;
                     }
-                    mc_data_0013D390.errCard = mc_data_0013D390.cur;
-                    if (mc_data_0013D390.result >= 0) {
-                        finished_card = &mc_data_0013D390;
-                        finished_card->err = 37;
+                    memory_card_state_m.error_card = memory_card_state_m.cur;
+                    if (memory_card_state_m.result >= 0) {
+                        finished_card = &memory_card_state_m;
+                        finished_card->error = 37;
                         if (sce_mc_close(finished_card->fd) == 0) {
                             finished_card->busy = 0;
                         reset_state:
@@ -938,23 +953,23 @@ void memcard_update_state(void) {
                         }
                         break;
                     }
-                    if (mc_data_0013D390.result == -5) {
-                        mc_data_0013D390.err = 31;
-                    } else if (mc_data_0013D390.result == -4) {
-                        mc_data_0013D390.err = 35;
-                    } else if (mc_data_0013D390.result == -3) {
-                        mc_data_0013D390.err = 36;
-                    } else if (mc_data_0013D390.result == -2) {
-                        mc_data_0013D390.err = 24;
+                    if (memory_card_state_m.result == MC_NO_CARD) {
+                        memory_card_state_m.error = 31;
+                    } else if (memory_card_state_m.result == MC_NOT_FOUND) {
+                        memory_card_state_m.error = 35;
+                    } else if (memory_card_state_m.result == MC_FULL) {
+                        memory_card_state_m.error = 36;
+                    } else if (memory_card_state_m.result == MC_NO_FORMAT) {
+                        memory_card_state_m.error = 24;
                     } else {
-                        mc_data_0013D390.err = 28;
+                        memory_card_state_m.error = 28;
                     }
-                    mc_data_0013D390.state = 0;
-                    mc_data_0013D390.cur = 0;
-                    mc_data_0013D390.busy = 0;
+                    memory_card_state_m.state = CARD_GET_INFO;
+                    memory_card_state_m.cur = 0;
+                    memory_card_state_m.busy = 0;
                     break;
                 case 10:
-                    finished_card = &mc_data_0013D390;
+                    finished_card = &memory_card_state_m;
                     if (sce_mc_close(finished_card->fd) == 0) {
                         finished_card->state = 0;
                         finished_card->cur = 0;
@@ -963,114 +978,116 @@ void memcard_update_state(void) {
             }
             break;
 
-        case 17: {
-            McChunk *chunk;
+        case CARD_READ_EMPTY_SAVE: {
+            McTemplate *template;
             s32 size;
 
-            mc_call_001FDF10(mc_data_00137C80.x14 << 11, &chunk, &size);
-            mc_call_00217628(chunk, mc_data_00137C80.x10, mc_data_00137C80.x14);
-            mc_data_0013D390.sub = 18;
-            mc_data_0013D390.busy = 0;
+            calculate_ring_buffer_bounds_m(disc_table_m.memcard_data.size << SECTOR_LOG2, &template, &size);
+            start_audio_stream_read_m(template, disc_table_m.memcard_data.sector, disc_table_m.memcard_data.size);
+            memory_card_state_m.sub = 18;
+            memory_card_state_m.busy = 0;
             break;
         }
 
-        case 18:
-            if (mc_data_001517D8[0] == 0) {
-                McChunk *chunk;
+        case CARD_EMPTY_SAVE_READ:
+            if (cd_read_active[0] == 0) {
+                McTemplate *template;
                 s32 size;
 
-                mc_call_001FDF10(mc_data_00137C94[0] << 11, &chunk, &size);
-                mc_data_0013D390.sub = 19;
-                mc_data_0013D390.buf = (u8 *)chunk + chunk->x10;
+                calculate_ring_buffer_bounds_m(memcard_data_size[0] << SECTOR_LOG2, &template, &size);
+                memory_card_state_m.sub = 19;
+                memory_card_state_m.buf = (u8 *)template + template->empty_save;
             }
-            mc_data_0013D390.busy = 0;
+            memory_card_state_m.busy = 0;
             break;
 
-        case 19:
-            if (mc_data_0013D390.card[mc_data_0013D390.cur].xAC != 0) {
-                mc_data_0013D390.busy = 0;
-                mc_data_0013D390.state = 0;
-                mc_data_0013D390.cur = 0;
-                mc_data_0013D390.err = 0x2718;
+        case CARD_JOB_SAVE:
+            if (memory_card_state_m.card[memory_card_state_m.cur].outdated_parts != 0) {
+                memory_card_state_m.busy = 0;
+                memory_card_state_m.state = CARD_GET_INFO;
+                memory_card_state_m.cur = 0;
+                memory_card_state_m.error = 10008;
                 break;
             }
-            if (mc_data_0013D390.card[mc_data_0013D390.cur].x14 < 0) {
-                mc_data_0013D390.busy = 0;
-                mc_data_0013D390.state = 0;
-                mc_data_0013D390.cur = 0;
-                mc_data_0013D390.err = 39;
+            if (memory_card_state_m.card[memory_card_state_m.cur].x14 < 0) {
+                memory_card_state_m.busy = 0;
+                memory_card_state_m.state = CARD_GET_INFO;
+                memory_card_state_m.cur = 0;
+                memory_card_state_m.error = 39;
                 break;
             }
-            mc_data_0013D390.xC8 = 0;
-            mc_data_0013D390.sub = 0;
-            mc_data_0013D390.state = 20;
+            memory_card_state_m.xD0 = 0;
+            memory_card_state_m.sub = 0;
+            memory_card_state_m.state = CARD_SAVING;
             /* fall through */
-        case 20:
-            switch (mc_data_0013D390.sub) {
+        case CARD_SAVING:
+            switch (memory_card_state_m.sub) {
                 case 0:
-                    sprintf(workspace.name, mc_data_0013D370, mc_data_0013D390.card[mc_data_0013D390.cur].x14);
-                    if (mc_call_001238B0(mc_data_0013D390.card[mc_data_0013D390.cur].port,
-                                         mc_data_0013D390.card[mc_data_0013D390.cur].slot, workspace.name, 2) == 0) {
-                        mc_data_0013D390.sub = 1;
+                    sprintf(workspace.name, memcard_slot_path_format,
+                            memory_card_state_m.card[memory_card_state_m.cur].x14);
+                    if (sce_mc_open(memory_card_state_m.card[memory_card_state_m.cur].port,
+                                    memory_card_state_m.card[memory_card_state_m.cur].slot, workspace.name,
+                                    MC_WRITE) == 0) {
+                        memory_card_state_m.sub = 1;
                     }
                     break;
                 case 1:
-                    if (mc_data_0013D390.result >= 0) {
+                    if (memory_card_state_m.result >= 0) {
                         s32 n;
 
-                        mc_data_0013D390.fd = mc_data_0013D390.result;
-                        n = mc_call_0020BAD8(mc_data_001A05C0);
-                        mc_data_0013D390.size = n + mc_call_0020BAD8(mc_data_001A08C0) * 20 + 8;
-                        if (sce_mc_write_buffer(mc_data_0013D390.fd, mc_data_0013D390.buf, mc_data_0013D390.size) ==
-                            0) {
-                            mc_data_0013D390.sub = 2;
+                        memory_card_state_m.fd = memory_card_state_m.result;
+                        n = memcard_GetDataSize(mc_gamedata);
+                        memory_card_state_m.size = n + memcard_GetDataSize(mc_leveldata) * 20 + 8;
+                        if (sce_mc_write_buffer(memory_card_state_m.fd, memory_card_state_m.buf,
+                                                memory_card_state_m.size) == 0) {
+                            memory_card_state_m.sub = 2;
                         }
                         break;
                     }
-                    mc_data_0013D390.err = 43;
-                    mc_data_0013D390.errCard = mc_data_0013D390.cur;
-                    mc_data_0013D390.state = 0;
-                    mc_data_0013D390.cur = 0;
-                    mc_data_0013D390.busy = 0;
+                    memory_card_state_m.error = 43;
+                    memory_card_state_m.error_card = memory_card_state_m.cur;
+                    memory_card_state_m.state = CARD_GET_INFO;
+                    memory_card_state_m.cur = 0;
+                    memory_card_state_m.busy = 0;
                     break;
                 case 2:
-                    if (mc_data_0013D390.result == mc_data_0013D390.size) {
-                        if (sce_mc_close(mc_data_0013D390.fd) == 0) {
-                            mc_data_0013D390.sub = 3;
+                    if (memory_card_state_m.result == memory_card_state_m.size) {
+                        if (sce_mc_close(memory_card_state_m.fd) == 0) {
+                            memory_card_state_m.sub = 3;
                         }
                         break;
                     }
-                    mc_data_0013D390.errCard = mc_data_0013D390.cur;
-                    if (mc_data_0013D390.result >= 0) {
-                        mc_data_0013D390.err = 11;
-                        if (sce_mc_close(mc_data_0013D390.fd) == 0) {
-                            mc_data_0013D390.state = 0;
-                            mc_data_0013D390.cur = 0;
-                            mc_data_0013D390.busy = 0;
+                    memory_card_state_m.error_card = memory_card_state_m.cur;
+                    if (memory_card_state_m.result >= 0) {
+                        memory_card_state_m.error = 11;
+                        if (sce_mc_close(memory_card_state_m.fd) == 0) {
+                            memory_card_state_m.state = CARD_GET_INFO;
+                            memory_card_state_m.cur = 0;
+                            memory_card_state_m.busy = 0;
                         }
                         break;
                     }
-                    if (mc_data_0013D390.result == -4) {
-                        mc_data_0013D390.err = 40;
-                    } else if (mc_data_0013D390.result == -3) {
-                        mc_data_0013D390.err = 41;
-                    } else if (mc_data_0013D390.result == -2) {
-                        mc_data_0013D390.err = 42;
+                    if (memory_card_state_m.result == MC_NOT_FOUND) {
+                        memory_card_state_m.error = 40;
+                    } else if (memory_card_state_m.result == MC_FULL) {
+                        memory_card_state_m.error = 41;
+                    } else if (memory_card_state_m.result == MC_NO_FORMAT) {
+                        memory_card_state_m.error = 42;
                     } else {
-                        mc_data_0013D390.err = 45;
+                        memory_card_state_m.error = 45;
                     }
-                    mc_data_0013D390.state = 0;
-                    mc_data_0013D390.cur = 0;
-                    mc_data_0013D390.busy = 0;
+                    memory_card_state_m.state = CARD_GET_INFO;
+                    memory_card_state_m.cur = 0;
+                    memory_card_state_m.busy = 0;
                     break;
                 case 3:
-                    if (mc_data_0013D390.result != 0) {
-                        mc_data_0013D390.err = 44;
-                        mc_data_0013D390.errCard = mc_data_0013D390.cur;
+                    if (memory_card_state_m.result != 0) {
+                        memory_card_state_m.error = 44;
+                        memory_card_state_m.error_card = memory_card_state_m.cur;
                     }
-                    mc_data_0013D390.state = 0;
-                    mc_data_0013D390.cur = 0;
-                    mc_data_0013D390.busy = 0;
+                    memory_card_state_m.state = CARD_GET_INFO;
+                    memory_card_state_m.cur = 0;
+                    memory_card_state_m.busy = 0;
                     break;
             }
             break;

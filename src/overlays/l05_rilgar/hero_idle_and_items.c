@@ -391,7 +391,7 @@ int l05_HeroEnterMoveState(int state, int play_anim) {
                 }
                 board = g_hero.hoverboard_moby;
                 /* Clears the race fields, so the board is kept aside. */
-                FastMemSet(&g_hero.smoothed_spin_stick, 0, 0x210);
+                FastMemSet(&g_hero.smoothed_spin_stick, 0, 528);
                 g_hero.hoverboard_moby = board;
                 g_hero.race_prize_giver = moby_pool_4f60 + (((HoverboardVars *)board->pvars)->prize_giver << 8);
                 g_hero.board_gravity = g_frame_time_sq * 22.0f;

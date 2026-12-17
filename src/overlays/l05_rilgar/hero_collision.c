@@ -219,7 +219,7 @@ void l05_update_hero_ground_contact_and_surface_slopes(void) {
     s32 r;
     s32 i;
     f32 side;
-    u8 *p;
+    MobyTargetInfo *p;
 
     s32 along_gravity;
     f32 probe_height;
@@ -300,7 +300,7 @@ void l05_update_hero_ground_contact_and_surface_slopes(void) {
             }
         }
         p = get_moby_target_info_lvl(rilgar_coll_hit.moby);
-        if (p != 0 && (((MobyTargetInfo *)p)->flags & MOBY_INFO_NO_WALK_GROUND)) {
+        if (p != 0 && (p->flags & MOBY_INFO_NO_WALK_GROUND)) {
             g_hero.on_flagged_ground_moby = 1;
         }
     }
@@ -380,7 +380,7 @@ d1:
         }
         transform_hero_polar_offset_to_world(&foot_start, 0.2f, side, 0.45f);
         transform_hero_polar_offset_to_world(&foot_end, 0.2f, side, -0.45f);
-        if (coll_line(&foot_start, &probe_end, 0x22, (s32)g_hero.moby, 0)) {
+        if (coll_line(&foot_start, &probe_end, 34, (s32)g_hero.moby, 0)) {
             f = rilgar_coll_hit.point.f[2] - g_hero.ground_z.f;
             g_hero.foot_height.f[i] = f;
             if (0.4f < absolute_float(f)) {
@@ -537,8 +537,8 @@ void l05_apply_hero_motion_and_resolve_collisions(void) {
     float magnitude;
 
     qcopy(previous.f, position);
-    player = (Hero *)((char *)position - 0x80);
-    update_hero_attachment(player->ledge_moby, (char *)position + 0x70, (char *)position + 0x10);
+    player = (Hero *)((char *)position - 128);
+    update_hero_attachment(player->ledge_moby, (char *)position + 112, (char *)position + 16);
     if (player->state.current == HERO_STATE_RISE_THEN_FALL_WITH_AIRBORNE_HIT_QUERY ||
         player->state.current == HERO_STATE_WRENCH_SLAM) {
         float limit;
@@ -547,7 +547,7 @@ void l05_apply_hero_motion_and_resolve_collisions(void) {
         if (!player->collision_off_frames) {
             float length;
 
-            position = (float *)((char *)position + 0x60);
+            position = (float *)((char *)position + 96);
             length = gravity_length_xy(position);
             limit = player->capsule_radius - 0.02f;
             if (limit < length)
@@ -555,7 +555,7 @@ void l05_apply_hero_motion_and_resolve_collisions(void) {
         }
         limited_velocity = (float *)(&g_hero.motion.velocity);
         magnitude = gravity_z(limited_velocity);
-        limit = -*(float *)((char *)limited_velocity + 0x1FC);
+        limit = -*(float *)((char *)limited_velocity + 508);
         if (magnitude < limit) {
             if (limit > 0.0f)
                 limit = 0.0f;
@@ -564,12 +564,11 @@ void l05_apply_hero_motion_and_resolve_collisions(void) {
     } else if (player->state.control_mode == HERO_MODE_HOVERBOARD) {
         qcopy(work.f, position);
         work.f[2] += 0.5f;
-        FastVecAdd(plane.f, work.f, (char *)position + 0x60);
+        FastVecAdd(plane.f, work.f, (char *)position + 96);
         if (coll_line(position, plane.f, 2, 0, 0)) {
-            char *hit = collision_hit_moby;
+            Moby *hit = collision_hit_moby;
 
-            if (!hit || ((Moby *)hit)->oclass == MOBY_CLASS_METAL_CRATE ||
-                ((Moby *)hit)->oclass == MOBY_CLASS_GRINDRAIL_GATE_1439) {
+            if (!hit || hit->oclass == MOBY_CLASS_METAL_CRATE || hit->oclass == MOBY_CLASS_GRINDRAIL_GATE_1439) {
                 player = &g_hero;
                 if (!player->collision_off_frames) {
                     float length;
@@ -589,7 +588,7 @@ void l05_apply_hero_motion_and_resolve_collisions(void) {
                 float length;
                 float limit;
 
-                position = (float *)((char *)position + 0x60);
+                position = (float *)((char *)position + 96);
                 length = FastVecLength(position);
                 limit = player->capsule_radius - 0.02f;
                 if (limit < length)
@@ -598,29 +597,29 @@ void l05_apply_hero_motion_and_resolve_collisions(void) {
         }
     }
     position = (float *)(&g_hero.motion.pos);
-    FastVecAdd(position, position, (char *)position + 0x60);
-    extra_step = (float *)((char *)position + 0x8A0);
+    FastVecAdd(position, position, (char *)position + 96);
+    extra_step = (float *)((char *)position + 2208);
     FastVecAdd(position, position, extra_step);
     clear_u64_value(extra_step);
-    contact_player = (Hero *)((char *)position - 0x80);
+    contact_player = (Hero *)((char *)position - 128);
     contact_player->wall_hit = 0;
     contact_player->coll_hit_moby = 0;
-    if (FastVecLength((char *)position + 0x70) <= 0.0001f) {
+    if (FastVecLength((char *)position + 112) <= 0.0001f) {
         resolve_hero_collisions_with_history();
         l05_update_hero_ground_contact_and_surface_slopes();
-        FastVecSub((char *)position + 0x80, position, previous.f);
+        FastVecSub((char *)position + 128, position, previous.f);
         correct_hero_ground_penetration();
     } else {
         l05_update_hero_ground_contact_and_surface_slopes();
     }
     delta = (float *)(&g_hero.motion.resolved_velocity);
-    new_position = (float *)((char *)delta - 0x90);
-    horizontal = (float *)((char *)delta + 0x20);
+    new_position = (float *)((char *)delta - 144);
+    horizontal = (float *)((char *)delta + 32);
     FastVecSub(delta, new_position, previous.f);
     qcopy(horizontal, delta);
-    vertical = (float *)((char *)delta + 0x10);
+    vertical = (float *)((char *)delta + 16);
     qcopy(vertical, delta);
-    velocity = (float *)((char *)delta - 0x30);
+    velocity = (float *)((char *)delta - 48);
     vec_scale_to_length(delta, delta, 1.0f);
     magnitude = FastVecDot(delta, velocity);
     if (magnitude < 0.0f)
@@ -642,7 +641,7 @@ void l05_apply_hero_motion_and_resolve_collisions(void) {
     if (magnitude < 0.0f)
         magnitude = 0.0f;
     vec_scale_to_length(vertical, plane.f, magnitude);
-    motion_player = (Hero *)((char *)delta - 0x110);
+    motion_player = (Hero *)((char *)delta - 272);
     motion_player->motion.speed_xy = FastVecLength(delta);
     motion_player->motion.flat_speed = vector_length_xy(delta);
     work.q = *(Q *)delta;
@@ -650,8 +649,8 @@ void l05_apply_hero_motion_and_resolve_collisions(void) {
     if (motion_player->motion.forward_speed < 0.0f)
         motion_player->motion.forward_speed = 0.0f;
     qcopy(work.f, new_position);
-    contact = (float *)((char *)delta - 0x20);
-    external = (float *)((char *)delta - 0x10);
+    contact = (float *)((char *)delta - 32);
+    external = (float *)((char *)delta - 16);
     if (FastVecLength(contact) > 0.0001f) {
         float saved;
 
@@ -664,7 +663,7 @@ void l05_apply_hero_motion_and_resolve_collisions(void) {
         FastVecSub(external, new_position, previous.f);
         correct_hero_ground_penetration();
     }
-    FastVecSub((char *)delta + 0x30, new_position, work.f);
+    FastVecSub((char *)delta + 48, new_position, work.f);
     motion_player->motion.platform_carry.f[3] = motion_player->motion.platform_delta.f[3];
     motion_player->motion.platform_delta.f[3] = 0.0f;
     FastVecSub(external, new_position, previous.f);

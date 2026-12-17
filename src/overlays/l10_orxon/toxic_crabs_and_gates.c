@@ -37,6 +37,7 @@
 #include "overlays/l10_orxon/platforms_doors_and_bombthrower.h"
 #include "overlays/shared/moby_drops_and_death.h"
 #include "structs/pad.h"
+#include "structs/moby_anim.h"
 extern char hero_pos[];
 
 extern char gSkillPoints[];
@@ -71,7 +72,7 @@ typedef struct {
 typedef struct {
     char p0[448];
     int f1C0;
-    char p1[0x20A4 - 0x1C4];
+    char p1[7904];
     unsigned char f20A4;
 } Hero2E30F8;
 
@@ -181,7 +182,7 @@ void toxic_crab_update(Moby *m) {
 
     update_toxic_crab_hit_reactions_and_targeting(m);
     t = (struct Moby *)d->tgt;
-    m->scale = *(float *)(((char *)m->pclass) + 0x24) * l10_toxic_crab_size_scale;
+    m->scale = *(float *)(((char *)m->pclass) + 36) * l10_toxic_crab_size_scale;
     Manipulator_ApplyScale(2.5f, (int)m, 2, d->q2B0);
     *(u128_2E30F8 *)from = *(u128_2E30F8 *)((float *)&m->pos);
     from[2] += 1.0f;
@@ -198,7 +199,7 @@ void toxic_crab_update(Moby *m) {
     }
     switch (m->state) {
         case 0:
-            if (d->i1DC != 0 && hero_globals_base[0x2EC1] == 1) {
+            if (d->i1DC != 0 && hero_globals_base[11969] == 1) {
                 DeleteMoby(m);
                 return;
             }
@@ -235,7 +236,7 @@ void toxic_crab_update(Moby *m) {
                                 (((short)p->save_id >> 5) * 4 + (g_current_level_index_m << 8))) >>
                        (p->save_id & 0x1F)) &
                       1) &&
-                     (help_stats_base_t + 0xAA35)[p->mission + (g_current_level_index_m << 4)] == 255)) {
+                     (help_stats_base_t + 43573)[p->mission + (g_current_level_index_m << 4)] == 255)) {
                     d->i1BC = -1;
                 }
             }
@@ -285,7 +286,7 @@ void toxic_crab_update(Moby *m) {
                         }
                     }
                 }
-            } else if (m->anim_flags & 2) {
+            } else if (m->anim_flags & MOBY_ANIM_LOOPED) {
                 if (vec_distance_xy(&m->pos, &g_hero.motion.pos) < toxic_crab_aggro_radius) {
                     float x;
                     m->state = 5;
@@ -384,8 +385,8 @@ void toxic_crab_update(Moby *m) {
                         to2[2] += 1.0f;
                         if (coll_line(from2, to2, 2, m, 0)) {
                             char *h = ground_hit;
-                            if ((*(char **)(h + 0x18) == 0 || *(short *)(*(char **)(h + 0x18) + 0xA6) != 794) &&
-                                fast_vec_dist(from2, h + 0x20) < toxic_crab_obstacle_pause_distance_gp) {
+                            if ((*(char **)(h + 24) == 0 || *(short *)(*(char **)(h + 24) + 166) != 794) &&
+                                fast_vec_dist(from2, h + 32) < toxic_crab_obstacle_pause_distance_gp) {
                                 m->state = 6;
                                 d->i1A8 = scale_ticks(60);
                                 if (m->next_seq != 1) {
@@ -474,8 +475,8 @@ void toxic_crab_update(Moby *m) {
                 to2[2] += 1.0f;
                 if (coll_line(from2, to2, 2, m, 0)) {
                     char *h = ground_hit;
-                    if ((*(char **)(h + 0x18) == 0 || *(short *)(*(char **)(h + 0x18) + 0xA6) != 794) &&
-                        fast_vec_dist(from2, h + 0x20) < toxic_crab_obstacle_pause_distance_gp) {
+                    if ((*(char **)(h + 24) == 0 || *(short *)(*(char **)(h + 24) + 166) != 794) &&
+                        fast_vec_dist(from2, h + 32) < toxic_crab_obstacle_pause_distance_gp) {
                         ok = 0;
                     }
                 }
@@ -525,7 +526,7 @@ void toxic_crab_update(Moby *m) {
                 hit.v[0] = FastCos(m->rot.z);
                 hit.v[1] = FastSin(m->rot.z);
                 hit.v[2] = 1.0f;
-                hit.v[3] = 5627.925f;
+                hit.v[3] = HIT_PUSH_MARK;
                 hit.b0 = 0;
                 hit.b1 = 1;
                 hit.id = (*(unsigned short *)&m->oclass);
@@ -542,9 +543,9 @@ void toxic_crab_update(Moby *m) {
                     coll_sphere_mobys_v(v, 0.75f, 0, m, &hit);
                     coll_line(pos, v, 9, m, &hit);
                 }
-            } else if (m->next_seq >= 6 && m->next_seq <= 7 && (m->anim_flags & 2)) {
+            } else if (m->next_seq >= 6 && m->next_seq <= 7 && (m->anim_flags & MOBY_ANIM_LOOPED)) {
                 float home = fast_vec_dist(&m->pos, d->v170);
-                if ((hero_globals_base[0x2EC1] == 1 ? 1.0f : 30.0f) < home || d->i164 == 2) {
+                if ((hero_globals_base[11969] == 1 ? 1.0f : 30.0f) < home || d->i164 == 2) {
                     m->state = 8;
                     MobyBlendAnimation(m, 4, 0, scale_ticks(12));
                 } else {
@@ -658,11 +659,11 @@ void toxic_crab_update(Moby *m) {
                     float x;
                     r = CollType();
                     if (r == 0 || r == 1 || r == 3) {
-                        SetDeathBits(m, 0x200, -1);
+                        SetDeathBits(m, 512, -1);
                         DeleteMoby(m);
                         return;
                     }
-                    m->flags &= 0xEFFF;
+                    m->flags &= ~MOBY_IS_TARGET;
                     m->state = 11;
                     q = truncate_float_to_s32(768.0f);
                     x = toxic_crab_death_knockback_gravity_gp * g_frame_time_sq;
@@ -691,21 +692,21 @@ void toxic_crab_update(Moby *m) {
                 emit_moby_particles(m);
                 emit_moby_particles(m);
                 spawn_small_gold_explosion(m, &m->pos, -1, 1.25f, 20.0f);
-                SpawnBreakFragment((char *)m, 1909, (float *)&m->pos, (char *)m + 0x40, 0, 2, 0.0f, orxon_zero_vec,
+                SpawnBreakFragment((char *)m, 1909, (float *)&m->pos, (char *)m + 64, 0, 2, 0.0f, orxon_zero_vec,
                                    orxon_zero_vec, orxon_zero_vec);
-                SpawnBreakFragment((char *)m, 1914, (float *)&m->pos, (char *)m + 0x40, 0, 2, 0.0f, orxon_zero_vec,
+                SpawnBreakFragment((char *)m, 1914, (float *)&m->pos, (char *)m + 64, 0, 2, 0.0f, orxon_zero_vec,
                                    orxon_zero_vec, orxon_zero_vec);
-                SpawnBreakFragment((char *)m, 1915, (float *)&m->pos, (char *)m + 0x40, 0, 2, 0.0f, orxon_zero_vec,
+                SpawnBreakFragment((char *)m, 1915, (float *)&m->pos, (char *)m + 64, 0, 2, 0.0f, orxon_zero_vec,
                                    orxon_zero_vec, orxon_zero_vec);
-                SpawnBreakFragment((char *)m, 1916, (float *)&m->pos, (char *)m + 0x40, 0, 2, 0.0f, orxon_zero_vec,
+                SpawnBreakFragment((char *)m, 1916, (float *)&m->pos, (char *)m + 64, 0, 2, 0.0f, orxon_zero_vec,
                                    orxon_zero_vec, orxon_zero_vec);
                 qcopy(p, &m->pos);
                 p[2] += 0.55f;
                 p[0] += randf_sym(0.0f, 0.3f);
                 p[1] += randf_sym(0.0f, 0.3f);
-                SpawnBreakFragment((char *)m, 1571, (float *)&m->pos, (char *)m + 0x40, 0, 2, 0.0f, orxon_zero_vec,
+                SpawnBreakFragment((char *)m, 1571, (float *)&m->pos, (char *)m + 64, 0, 2, 0.0f, orxon_zero_vec,
                                    orxon_zero_vec, orxon_zero_vec);
-                SpawnBreakFragment((char *)m, 1572, (float *)&m->pos, (char *)m + 0x40, 0, 2, 0.0f, orxon_zero_vec,
+                SpawnBreakFragment((char *)m, 1572, (float *)&m->pos, (char *)m + 64, 0, 2, 0.0f, orxon_zero_vec,
                                    orxon_zero_vec, orxon_zero_vec);
                 SetDeathBits(m, 0, -1);
                 DeleteMoby(m);
@@ -760,15 +761,15 @@ extern int l10_toxic_crab_particle_life_frames SDATA(l10_toxic_crab_particle_lif
 extern int l10_toxic_crab_particle_fade_frames SDATA(l10_toxic_crab_particle_fade_frames);
 extern int l10_toxic_crab_particle_random_duration_base SDATA(l10_toxic_crab_particle_random_duration_base);
 
-// Per-frame update of the moby in arg0: builds two vectors from its position and the trig helpers, then calls the
-// level's helpers for each of its entries.
+/* Per-frame update of the moby in arg0: builds two vectors from its position and the trig helpers, then calls the
+   level's helpers for each of its entries. */
 void emit_moby_particles(void *p) {
-    char *arg0 = p;
+    Moby *arg0 = p;
     float v[4];
     float a[4];
     float b[4];
     float o[4];
-    char *d = ((char *)((Moby *)arg0)->pvars);
+    char *d = ((char *)arg0->pvars);
     float f20;
     float f21;
     float f22;
@@ -781,7 +782,7 @@ void emit_moby_particles(void *p) {
     for (i = 0; i < n; i++) {
         {
             float *dst = v;
-            char *src = arg0 + 0x10;
+            char *src = &arg0->pos;
             float *d2 = dst;
             qcopy_nc(d2, src);
         }
@@ -792,7 +793,7 @@ void emit_moby_particles(void *p) {
                                    (l10_toxic_crab_particle_speed_upper_bound));
         f21 = random_float_between((l10_toxic_crab_particle_rise_lower_bound),
                                    (l10_toxic_crab_particle_rise_upper_bound));
-        if (((unsigned char)arg0[0x20]) == 11) {
+        if (((unsigned char)arg0->state) == 11) {
             f20 = f20 * 0.55f;
             f21 = f21 * 0.55f;
             v[2] = v[2] - 0.2f;
@@ -802,7 +803,7 @@ void emit_moby_particles(void *p) {
         r = FastSin(f22);
         a[1] = r * (f20 * g_frame_time);
         a[2] = (f21 * g_frame_time) + 0.0f;
-        FastVecScale(o, d + 0x70, 0.5f);
+        FastVecScale(o, d + 112, 0.5f);
         o[2] = 0.0f;
         FastVecAdd(a, a, o);
         qcopy(b, a);
@@ -905,10 +906,9 @@ extern void trooper_set_knockback_r(float *, float, float) __asm__("func_L03_002
 extern void HeadingFromVector_r(void *, float *, void *, void *) __asm__("func_L00_0025BBA0");
 extern void InitKnockback_r(void *, void *, int, int, int, float) __asm__("func_L00_0025D5B0");
 
-extern float g_frame_time_sq_r __asm__("D_0015EE70") MACRO_ADDR;
 extern float D_L10_00161EC0_2E52B0 SDATA(D_L10_00161EC0);
 extern float D_L10_00161EAC_2E52B0 SDATA(D_L10_00161EAC);
-extern V_2E52B0 orxon_ground_hit_normal_r __asm__("D_L10_00174380");
+extern V_2E52B0 orxon_ground_hit_normal;
 extern Path *orxon_paths_r[] __asm__("D_L10_001B0C30");
 
 /* Level 10 toxic crab: per-frame sight, target and state update. */
@@ -988,11 +988,11 @@ void update_toxic_crab_hit_reactions_and_targeting(void *mv) {
             vB.z += 1.0f;
             if (r->f20->oclass == MOBY_CLASS_DOOM_BOT || r->f20->oclass == MOBY_CLASS_RATCHET)
                 vA.z += 0.25f;
-            if (coll_line_r(&vA, &vB, 0x12, m, 0) != 0) {
+            if (coll_line_r(&vA, &vB, 18, m, 0) != 0) {
                 FastVecSub(&dst, &vB, &vA);
                 *(u128_2E52B0 *)&W = *(u128_2E52B0 *)&dst;
                 vec_scale_to_length(&W, &W, 1.0f);
-                vec_scale_to_length(&X, &orxon_ground_hit_normal_r, 1.0f);
+                vec_scale_to_length(&X, &orxon_ground_hit_normal, 1.0f);
                 if (0.5f < absolute_float(FastVecDot(&W, &X))) {
                     B = 0.0f;
                     v21 = 11;
@@ -1017,7 +1017,7 @@ void update_toxic_crab_hit_reactions_and_targeting(void *mv) {
             case 10:
                 m->state = 10;
                 d->h26 = scale_ticks(60);
-                d->f80 = D_L10_00161EAC_2E52B0 * g_frame_time_sq_r;
+                d->f80 = D_L10_00161EAC_2E52B0 * g_frame_time_sq;
                 trooper_set_knockback_r(d->a70, 0.5f, 0.5f);
                 d->fC0 = 8.0f;
                 d->fC4 = 10.0f;
@@ -1032,7 +1032,7 @@ void update_toxic_crab_hit_reactions_and_targeting(void *mv) {
                 float s;
                 m->state = 10;
                 d->h26 = scale_ticks(60);
-                d->f80 = D_L10_00161EAC_2E52B0 * g_frame_time_sq_r;
+                d->f80 = D_L10_00161EAC_2E52B0 * g_frame_time_sq;
                 s = g_hero.vehicle_mode == HERO_AS_CLANK ? 1.0f : 3.0f;
                 trooper_set_knockback_r(d->a70, s, 0.5f);
                 d->fC0 = 3.5f;
@@ -1047,7 +1047,7 @@ void update_toxic_crab_hit_reactions_and_targeting(void *mv) {
             case 1:
             case 2:
                 m->state = 11;
-                m->flags &= 0xEFFF;
+                m->flags &= ~MOBY_IS_TARGET;
                 break;
             case 0:
             case 11:
@@ -1118,7 +1118,7 @@ extern Ent *orxon_mobys MACRO_ADDR;
 
 /* Computes the aim angle of a moby relative to its owner, narrowed by nearby table entries. */
 float compute_toxic_crab_group_approach_angle(char *self) {
-    struct Moby *owner = *(struct Moby **)(((struct Moby *)self)->pvars + 0x160);
+    struct Moby *owner = *(struct Moby **)(((struct Moby *)self)->pvars + 352);
     float hi, lo, owner_to_self_angle, owner_to_self_distance, v[3];
     short *group_entry;
     if (((struct Moby *)self)->group == 255) {
@@ -1280,7 +1280,7 @@ void BlargShipUpdate(Ship_5E48 *m) {
             if (m->b53 != 0)
                 MobyBlendAnimation(m, 0, 0, 0);
             m->state = 1;
-            if ((help_stats_base_t + 0xAA35)[m->bB0 + (g_current_level_index_m << 4)] != 255)
+            if ((help_stats_base_t + 43573)[m->bB0 + (g_current_level_index_m << 4)] != 255)
                 break;
             goto del;
         case 1:
@@ -1289,10 +1289,10 @@ void BlargShipUpdate(Ship_5E48 *m) {
             m->state = 2;
             if (m->b53 != 1)
                 MobyBlendAnimation(m, 1, 0, scale_ticks(20));
-            m->s34 &= 0xFFBE;
-            m->i94 = *(int *)(m->p24 + 0x10);
-            if (*(int *)orxon_help_state == 0 && *(int *)(orxon_help_state + 0x24) == -1 &&
-                hero_globals_base[0x2EC1] == 0 && *(unsigned short *)(help_stats_base + 0x62D) == 0 &&
+            m->s34 &= 65470;
+            m->i94 = *(int *)(m->p24 + 16);
+            if (*(int *)orxon_help_state == 0 && *(int *)(orxon_help_state + 36) == -1 &&
+                hero_globals_base[11969] == 0 && *(unsigned short *)(help_stats_base + 1581) == 0 &&
                 gHaveHeliPack[9] == 0) {
                 help_request(HELP_DEVASTATOR_FOR_SAUCERS, 92);
             }
@@ -1465,9 +1465,9 @@ void BlargShipUpdate(Ship_5E48 *m) {
             float z = 0.0f;
             spawn_explosion(m, d->a40, &m->pos, z, z, 5, 2, 4, 2.0f, 1.0f, 9.0f, 1.0f, 5, 15.0f, 1, 1, -1, 0);
             SetDeathBits(m, 0, -1);
-            SpawnBreakFragment((char *)m, 1533, (float *)&m->pos, (char *)m + 0x40, 0, 0, 0.0f, orxon_zero_vec,
+            SpawnBreakFragment((char *)m, 1533, (float *)&m->pos, (char *)m + 64, 0, 0, 0.0f, orxon_zero_vec,
                                orxon_zero_vec, orxon_zero_vec);
-            SpawnBreakFragment((char *)m, 1534, (float *)&m->pos, (char *)m + 0x40, 0, 0, 0.0f, orxon_zero_vec,
+            SpawnBreakFragment((char *)m, 1534, (float *)&m->pos, (char *)m + 64, 0, 0, 0.0f, orxon_zero_vec,
                                orxon_zero_vec, orxon_zero_vec);
             DeleteMoby(m);
             return;
@@ -1485,14 +1485,13 @@ void BlargShipUpdate(Ship_5E48 *m) {
 }
 
 extern char *l10_paths[];
-extern unsigned char hero_globals_base_e1d[] __asm__("D_0013E633");
-// Updates hit reactions and selects an enemy's movement target.
+/* Updates hit reactions and selects an enemy's movement target. */
 void update_blarg_ship_hit_reactions_and_targeting(char *m) {
     char *d = ((char *)((Moby *)m)->pvars), *hit = MobyGetHitMessage(m, 0x370000, 0);
     int flag;
     float amount = 0;
     int result = ComputeHitResponse(m, hit, &((struct ShipD_5E48 *)d)->f20, 5, &flag, &amount, 0, 4);
-    if (hit && flag != 1 && (unsigned char)m[0x20] != 8) {
+    if (hit && flag != 1 && (unsigned char)m[32] != 8) {
         ((struct ShipD_5E48 *)d)->f20 -= amount;
         if (((struct ShipD_5E48 *)d)->f20 <= 0)
             result = 1;
@@ -1535,29 +1534,29 @@ void update_blarg_ship_hit_reactions_and_targeting(char *m) {
     death:
         ((struct ShipD_5E48 *)d)->flash = 250;
         StartColorFade(m, &((struct ShipD_5E48 *)d)->color_fade);
-        m[0x20] = 8;
+        m[32] = 8;
         goto finish;
     react:
         ((struct ShipD_5E48 *)d)->flash = 250;
         ((struct ShipD_5E48 *)d)->hit_timer = scale_ticks(60);
         StartColorFade(m, &((struct ShipD_5E48 *)d)->color_fade);
         MobyBlendAnimation(m, 4, 0, scale_ticks(6));
-        m[0xbc] = m[0x20];
-        m[0x20] = 7;
+        m[188] = m[32];
+        m[32] = 7;
     }
 finish:
-    ((unsigned char *)m)[0xa4] = 255;
+    ((unsigned char *)m)[164] = 255;
     StepColorFade(m, &((struct ShipD_5E48 *)d)->color_fade);
     {
         unsigned char *hero = (char *)&g_hero;
-        if (hero[0x20a4] == 1) {
+        if (hero[8356] == 1) {
             char *v;
             select_hero_or_gadgebot_target(101.0f, m, &((struct ShipD_5E48 *)d)->tgt);
             if (*(char **)&((struct ShipD_5E48 *)d)->tgt == 0)
                 ((struct ShipD_5E48 *)d)->i114 = 2;
             else {
                 v = l10_paths[((struct ShipD_5E48 *)d)->path_id];
-                if (!point_in_path_xy(*(char **)&((struct ShipD_5E48 *)d)->tgt + 0x10, v + 0x10, *(int *)v)) {
+                if (!point_in_path_xy(*(char **)&((struct ShipD_5E48 *)d)->tgt + 16, v + 16, *(int *)v)) {
                     *(int *)&((struct ShipD_5E48 *)d)->tgt = 0;
                     ((struct ShipD_5E48 *)d)->i114 = 2;
                 } else {
@@ -1567,16 +1566,16 @@ finish:
             }
         } else {
             char *v = l10_paths[((struct ShipD_5E48 *)d)->path_id];
-            if (FindNearestEligibleMoby(101.0f, m, &((struct ShipD_5E48 *)d)->target_pos, 0, 0, v + 0x10, *(int *)v) !=
+            if (FindNearestEligibleMoby(101.0f, m, &((struct ShipD_5E48 *)d)->target_pos, 0, 0, v + 16, *(int *)v) !=
                     2 &&
-                ((unsigned char *)m)[0x31] == 0)
+                ((unsigned char *)m)[49] == 0)
                 ((struct ShipD_5E48 *)d)->i114 = 2;
         }
     finaltarget:;
     }
     if (*(int *)&((struct ShipD_5E48 *)d)->tgt == 0) {
         unsigned char *hero2 = (char *)&g_hero;
-        *(char **)&((struct ShipD_5E48 *)d)->tgt = *(char **)(hero2 + 0x2080);
+        *(char **)&((struct ShipD_5E48 *)d)->tgt = *(char **)(hero2 + 8320);
     }
 }
 extern short orxon_vent_puff_color_a, orxon_vent_puff_color_b, orxon_vent_puff_speed_max, orxon_vent_puff_speed_min,
@@ -1631,9 +1630,9 @@ void directional_particle_emitter_update(char *m) {
                             random_float_between(0.5f, 1.0f));
         c2 = FastTweenColor(*(int *)&orxon_vent_puff_color_b, *(int *)&orxon_vent_puff_color_b & 0xFF000000,
                             random_float_between(0.25f, 0.5f));
-        spawn_gravity_floor_burst_particle(pos, vel, truncate_float_to_s32(multiply_global_factor(pvars->life * 60.0f)),
-                                           s, pvars->size, *(float *)&directional_particle_gravity_gp * g_frame_time_sq,
-                                           c1, c2, variant);
+        spawn_ember_particle(pos, vel, truncate_float_to_s32(multiply_global_factor(pvars->life * 60.0f)), s,
+                             pvars->size, *(float *)&directional_particle_gravity_gp * g_frame_time_sq, c1, c2,
+                             variant);
     }
 }
 
@@ -1646,15 +1645,15 @@ extern int dialogue_message_duration SDATA(dialogue_message_duration);
 
 /* Pick one of two banner message ids by a game flag. */
 static inline short msgSel(void) {
-    if (special_items_base[0x140] != 0) {
-        return 0x271D;
+    if (special_items_base[320] != 0) {
+        return 10013;
     }
-    return 0x271C;
+    return 10012;
 }
 
-// Update of a pickup-style moby: waits for the player to come near, then spends bolts on a purchase.
-void nanotech_upgrade_vendor_update(char *m) {
-    Moby *moby = (Moby *)m;
+/* Update of a pickup-style moby: waits for the player to come near, then spends bolts on a purchase. */
+void nanotech_upgrade_vendor_update(Moby *m) {
+    Moby *moby = m;
     u8 *d = moby->pvars;
     Hero *g;
     unsigned char *alternate_item_available;
@@ -1756,14 +1755,11 @@ typedef struct Flags_2E9978 {
     unsigned char f5;
 } Flags_2E9978;
 
-extern int orxon_cinematic_mode_r __asm__("D_L10_0015F6A8") MACRO_ADDR;
 extern Moby *orxon_mobys_r __asm__("D_L10_00160058") MACRO_ADDR;
 extern Moby *l10_conditional_help_moby_list_head MACRO_ADDR;
 extern int gameplay_event_frame_count MACRO_ADDR;
 extern int D_L10_00161FB8_2E9978 SDATA(D_L10_00161FB8);
-extern char orxon_help_state_r[] __asm__("D_L10_00179910");
 extern unsigned char help_stats_base_r[] __asm__("D_0014171B");
-extern unsigned char gHaveHeliPack_r[] __asm__("D_0013D5CA");
 extern unsigned char race_gates_base[];
 
 /* Level 10 moby update (class 1344): tracks nearby targets and fires the level's event messages. */
@@ -1786,31 +1782,31 @@ void Moby1344Update(Moby *m) {
         case 1:
             if (is_point_in_cuboid(&g_hero.motion.pos, d->f0) != 0 &&
                 (((HeroPos *)(&g_hero.motion.pos))->f200C < 2 || ((HeroPos *)(&g_hero.motion.pos))->f200C == 9) &&
-                ((Msg *)orxon_help_state_r)->f0 == 0 && ((Msg *)orxon_help_state_r)->f24 == -1 &&
-                *(unsigned short *)(help_stats_base_r + 0x4F5) == 0) {
+                ((Msg *)orxon_help_state)->f0 == 0 && ((Msg *)orxon_help_state)->f24 == -1 &&
+                *(unsigned short *)(help_stats_base_r + 1269) == 0) {
                 help_request(HELP_TIPTOE, 53);
             }
             if (is_point_in_cuboid(&g_hero.motion.pos, d->f4) != 0 &&
                 (((HeroPos *)(&g_hero.motion.pos))->f200C < 2 || ((HeroPos *)(&g_hero.motion.pos))->f200C == 9) &&
-                ((Msg *)orxon_help_state_r)->f0 == 0 && ((Msg *)orxon_help_state_r)->f24 == -1) {
+                ((Msg *)orxon_help_state)->f0 == 0 && ((Msg *)orxon_help_state)->f24 == -1) {
                 if (((Flags_2E9978 *)gSpecialItems)->f4 == 0) {
-                    if (*(unsigned short *)(help_stats_base_r + 0x505) == 0) {
+                    if (*(unsigned short *)(help_stats_base_r + 1285) == 0) {
                         help_request(HELP_PREMIUM_NANOTECH, 55);
                     }
                 } else if (((Flags_2E9978 *)gSpecialItems)->f5 == 0) {
-                    if (*(unsigned short *)(help_stats_base_r + 0x50D) == 0) {
+                    if (*(unsigned short *)(help_stats_base_r + 1293) == 0) {
                         help_request(HELP_ULTRA_NANOTECH, 56);
                     }
                 }
             }
-            if (orxon_cinematic_mode_r == 0 && race_gates_base[7] != 0 && ((Msg *)orxon_help_state_r)->f0 == 0 &&
-                ((Msg *)orxon_help_state_r)->f24 == -1 && *(unsigned short *)(help_stats_base_r + 0x4FD) == 0) {
+            if (orxon_cinematic_mode == 0 && race_gates_base[7] != 0 && ((Msg *)orxon_help_state)->f0 == 0 &&
+                ((Msg *)orxon_help_state)->f24 == -1 && *(unsigned short *)(help_stats_base_r + 1277) == 0) {
                 help_request(HELP_MAGNEBOOTS_TOO_SMALL, 54);
             }
             if (is_point_in_cuboid(&g_hero.motion.pos, d->f8) != 0 &&
                 (((HeroPos *)(&g_hero.motion.pos))->f200C < 2 || ((HeroPos *)(&g_hero.motion.pos))->f200C == 9) &&
-                gHaveHeliPack_r[9] == 0 && ((Msg *)orxon_help_state_r)->f0 == 0 &&
-                ((Msg *)orxon_help_state_r)->f24 == -1 && *(unsigned short *)(help_stats_base_r + 0x62D) == 0) {
+                gHaveHeliPack[9] == 0 && ((Msg *)orxon_help_state)->f0 == 0 && ((Msg *)orxon_help_state)->f24 == -1 &&
+                *(unsigned short *)(help_stats_base_r + 1581) == 0) {
                 help_request(HELP_DEVASTATOR_FOR_SAUCERS, 92);
             }
             flag = 0;
@@ -1822,7 +1818,7 @@ void Moby1344Update(Moby *m) {
                 break;
             if (d->f10 != -1 && vec_distance_xy(&g_hero.motion.pos, &orxon_mobys_r[d->f10].pos) < 15.0f &&
                 d->f14 != -1 && vec_distance_xy(&g_hero.motion.pos, &orxon_mobys_r[d->f14].pos) < 15.0f &&
-                *(unsigned short *)(help_stats_base_r + 0x69D) == 0) {
+                *(unsigned short *)(help_stats_base_r + 1693) == 0) {
                 help_request(HELP_GADGEBOTS_BOT_PORTS, 106);
             }
             if (flag == 0)
@@ -2051,7 +2047,6 @@ extern unsigned char hero_vehicle_mode[];
 extern unsigned char hoven_available[];
 
 extern int truncate_float_to_s32(float);
-extern int fast_dec_timer_r2(int *) __asm__("func_001F9908");
 
 /* Level 10 door: swings open once the hero enters its clip volume and sets its save bit; starts open when the bit is
    already set.
@@ -2101,7 +2096,7 @@ void gate_1_update(struct Moby *moby) {
             return;
         case 2:
             moby->rot.y = FastAddRots(moby->rot.y, -DEG(80) / multiply_global_factor(90.0f));
-            if (fast_dec_timer_r2(&vars->timer))
+            if (fast_dec_timer(&vars->timer))
                 moby->state = 3;
             return;
         case 3:
@@ -2128,14 +2123,9 @@ typedef struct {
 
 extern unsigned char level_available_base[];
 extern Moby *orxon_mobys_r2 __asm__("D_L10_00160058") MACRO_ADDR;
-extern int orxon_moby_killed_r[] __asm__("D_L10_001BAC60");
-extern LevelState orxon_collected_flags_base_r __asm__("D_L10_001BB9C0");
 
-extern int truncate_float_to_s32_r2(float) __asm__("func_001FA898");
 
-extern int fast_dec_timer_r3(int *) __asm__("func_001F9908");
-
-// Level 10 gate_2 update: four-state machine on m[0x20], moby Gate 2.
+/* Level 10 gate_2 update: four-state machine on m[0x20], moby Gate 2. */
 void gate_2_update(Moby *m) {
     GateVars *d = (GateVars *)m->pvars;
     float v[3];
@@ -2146,8 +2136,8 @@ void gate_2_update(Moby *m) {
         case 0:
             m->update_dist = 255;
             d->home = (*(Vec4A *)&m->pos);
-            if (hero_globals_base_e1d[0x2EC1] != 0 || orxon_collected_flags_base_r.collected[(short)m->save_id] != 0 ||
-                ((*(int *)(help_stats_base_r + 0xAB75 +
+            if (hero_globals_base[11969] != 0 || l10_save_state.collected[(short)m->save_id] != 0 ||
+                ((*(int *)(help_stats_base_r + 43893 +
                            ((((short)m->save_id >> 5) * 4) + (g_current_level_index_m << 8))) >>
                   (m->save_id & 0x1F)) &
                  1) != 0) {
@@ -2166,48 +2156,48 @@ void gate_2_update(Moby *m) {
             break;
         case 1: {
             unsigned char *bits;
-            if (hero_globals_base_e1d[0x2EC1] != 0 || orxon_collected_flags_base_r.collected[(short)m->save_id] != 0 ||
-                ((*(int *)((bits = help_stats_base_r + 0xAB75) +
+            if (hero_globals_base[11969] != 0 || l10_save_state.collected[(short)m->save_id] != 0 ||
+                ((*(int *)((bits = help_stats_base_r + 43893) +
                            ((((short)m->save_id >> 5) * 4) + (g_current_level_index_m << 8))) >>
                   (m->save_id & 0x1F)) &
                  1) != 0) {
                 (*(Vec4A *)&m->pos) = d->home;
                 m->state = 3;
                 if (d->door > 0) {
-                    orxon_mobys_r2[d->door].flags &= 0xFFFD;
+                    orxon_mobys_r2[d->door].flags &= 65533;
                 }
             } else if (level_available_base[9] != 0) {
                 if (d->door > 0) {
-                    orxon_mobys_r2[d->door].flags &= 0xFFFD;
+                    orxon_mobys_r2[d->door].flags &= 65533;
                 }
                 *(int *)(bits + ((((short)m->save_id >> 5) * 4) + (g_current_level_index_m << 8))) |=
                     st << (m->save_id & 0x1F);
-                orxon_moby_killed_r[(short)m->save_id >> 5] |= st << (m->save_id & 0x1F);
+                orxon_moby_killed[(short)m->save_id >> 5] |= st << (m->save_id & 0x1F);
                 if (d->sound > 0) {
                     activate_descriptor(d->sound);
                 }
-                d->timer = truncate_float_to_s32_r2(multiply_global_factor(90.0f));
+                d->timer = truncate_float_to_s32(multiply_global_factor(90.0f));
                 m->state = 2;
             }
             break;
         }
         case 2:
             v[0] = FastCos(FastAddRots(m->rot.z, DEG(180))) * 1.5f *
-                   IntToFloat(truncate_float_to_s32_r2(multiply_global_factor(90.0f)) - d->timer) /
+                   IntToFloat(truncate_float_to_s32(multiply_global_factor(90.0f)) - d->timer) /
                    multiply_global_factor(90.0f);
             v[1] = FastSin(FastAddRots(m->rot.z, DEG(180))) * 1.5f *
-                   IntToFloat(truncate_float_to_s32_r2(multiply_global_factor(90.0f)) - d->timer) /
+                   IntToFloat(truncate_float_to_s32(multiply_global_factor(90.0f)) - d->timer) /
                    multiply_global_factor(90.0f);
             v[2] = 0.0f;
             FastVecAdd(&out, &d->home, v);
             (*(Vec4A *)&m->pos) = out;
-            if (fast_dec_timer_r3(&d->timer)) {
+            if (fast_dec_timer(&d->timer)) {
                 m->state = 3;
             }
             break;
         case 3:
-            if (hero_globals_base_e1d[0x2EC1] == 0 && orxon_collected_flags_base_r.collected[(short)m->save_id] == 0 &&
-                (((*(int *)(help_stats_base_r + 0xAB75 +
+            if (hero_globals_base[11969] == 0 && l10_save_state.collected[(short)m->save_id] == 0 &&
+                (((*(int *)(help_stats_base_r + 43893 +
                             ((((short)m->save_id >> 5) * 4) + (g_current_level_index_m << 8))) >>
                    (m->save_id & 0x1F)) ^
                   1) &
@@ -2222,25 +2212,25 @@ void gate_2_update(Moby *m) {
 extern void emit_burst_spark_particle(void *, short *, short *);
 extern void emit_height_adjusted_burst_spark_particle_a01(float, void *, short *, short *) __asm__("func_L10_002EBDC8");
 extern void emit_timed_spark_particle(void *, short *);
-// Updates a point emitter, optionally applying effects over up to 32 path points.
-void configurable_particle_emitter_update(char *m) {
-    struct ParticleEmitterVars *d = (struct ParticleEmitterVars *)((Moby *)m)->pvars;
-    switch ((unsigned char)m[0x20]) {
+/* Updates a point emitter, optionally applying effects over up to 32 path points. */
+void configurable_particle_emitter_update(Moby *m) {
+    struct ParticleEmitterVars *d = (struct ParticleEmitterVars *)m->pvars;
+    switch ((unsigned char)m->state) {
         case 0:
             switch (d->mode) {
                 case 0:
-                    m[0x20] = 1;
+                    m->state = 1;
                     break;
                 case 1:
                     if (d->path_id != -1) {
                         char *tab = l10_paths[d->path_id];
-                        char *pos = tab + 0x10;
+                        char *pos = tab + 16;
                         int n = *(int *)tab;
                         if (n > 32)
                             n = 32;
                         if (n > 0) {
                             int count = n;
-                            float *height = (float *)(tab + 0x1C);
+                            float *height = (float *)(tab + 28);
                             do {
                                 *height = probe_ground_height(pos, 0, 0.5f);
                                 pos += 16;
@@ -2248,17 +2238,17 @@ void configurable_particle_emitter_update(char *m) {
                             } while (--count);
                         }
                     } else
-                        d->ground_height = probe_ground_height(m + 0x10, 0, 0.5f);
-                    m[0x20] = 2;
+                        d->ground_height = probe_ground_height(&m->pos, 0, 0.5f);
+                    m->state = 2;
                     break;
                 case 2:
-                    m[0x20] = 3;
+                    m->state = 3;
                     break;
             }
             break;
         case 1:
             if (d->path_id == -1)
-                emit_burst_spark_particle(m + 0x10, &d->timers[0], &d->bursts[0]);
+                emit_burst_spark_particle(&m->pos, &d->timers[0], &d->bursts[0]);
             else {
                 char *tab = l10_paths[d->path_id];
                 int n = *(int *)tab;
@@ -2267,7 +2257,7 @@ void configurable_particle_emitter_update(char *m) {
                 if (n > 0) {
                     short *burst = &d->bursts[0];
                     short *timer = &d->timers[0];
-                    char *pos = tab + 0x10;
+                    char *pos = tab + 16;
                     int count = n;
                     do {
                         emit_burst_spark_particle(pos, timer, burst);
@@ -2281,17 +2271,17 @@ void configurable_particle_emitter_update(char *m) {
             break;
         case 2:
             if (d->path_id == -1)
-                emit_height_adjusted_burst_spark_particle_a01(d->ground_height, m + 0x10, &d->timers[0], &d->bursts[0]);
+                emit_height_adjusted_burst_spark_particle_a01(d->ground_height, &m->pos, &d->timers[0], &d->bursts[0]);
             else {
                 char *tab = l10_paths[d->path_id];
                 int n = *(int *)tab;
                 if (n > 32)
                     n = 32;
                 if (n > 0) {
-                    float *height = (float *)(tab + 0x1C);
+                    float *height = (float *)(tab + 28);
                     short *burst = &d->bursts[0];
                     short *timer = &d->timers[0];
-                    char *pos = tab + 0x10;
+                    char *pos = tab + 16;
                     int count = n;
                     do {
                         emit_height_adjusted_burst_spark_particle_a01(*height, pos, timer, burst);
@@ -2306,7 +2296,7 @@ void configurable_particle_emitter_update(char *m) {
             break;
         case 3:
             if (d->path_id == -1)
-                emit_timed_spark_particle(m + 0x10, &d->timers[0]);
+                emit_timed_spark_particle(&m->pos, &d->timers[0]);
             else {
                 char *tab = l10_paths[d->path_id];
                 int n = *(int *)tab;
@@ -2314,7 +2304,7 @@ void configurable_particle_emitter_update(char *m) {
                     n = 32;
                 if (n > 0) {
                     short *timer = &d->timers[0];
-                    char *pos = tab + 0x10;
+                    char *pos = tab + 16;
                     int count = n;
                     do {
                         emit_timed_spark_particle(pos, timer);
@@ -2336,7 +2326,6 @@ extern short l10_burst_spark_initial_color_to, l10_burst_spark_second_color_from
     orxon_spark_interval_min, orxon_spark_interval_max, orxon_spark_burst_ticks_min;
 extern short orxon_spark_burst_ticks_max, orxon_spark_pause_ticks_min, orxon_spark_pause_ticks_max;
 
-extern int truncate_float_to_s32_r_r(float) __asm__("func_001FA898");
 
 /* Emits sparks from pos in bursts: the burst timer alternates between a pause (counting up to 0) and an
  * active window, and during the window a particle goes out on each emit-timer tick when the camera is near. */
@@ -2348,15 +2337,15 @@ void emit_burst_spark_particle(void *pos, short *timer, short *burst) {
     int a, b, c, c1;
     if (*burst >= 0) {
         if (FastDecTimer(burst)) {
-            *burst = -truncate_float_to_s32_r_r(random_float_between((float)*(int *)&orxon_spark_pause_ticks_min,
-                                                                     (float)*(int *)&orxon_spark_pause_ticks_max));
+            *burst = -truncate_float_to_s32(random_float_between((float)*(int *)&orxon_spark_pause_ticks_min,
+                                                                 (float)*(int *)&orxon_spark_pause_ticks_max));
             return;
         }
     } else {
         if (++*burst != 0)
             return;
-        *burst = truncate_float_to_s32_r_r(random_float_between((float)*(int *)&orxon_spark_burst_ticks_min,
-                                                                (float)*(int *)&orxon_spark_burst_ticks_max));
+        *burst = truncate_float_to_s32(random_float_between((float)*(int *)&orxon_spark_burst_ticks_min,
+                                                            (float)*(int *)&orxon_spark_burst_ticks_max));
     }
     if (32.0f < fast_vec_dist(orxon_camera_pos, pos))
         return;
@@ -2375,16 +2364,16 @@ void emit_burst_spark_particle(void *pos, short *timer, short *burst) {
     acc[3] = random_float_between(*(float *)&burst_spark_random_vector_fourth_component_min_gp,
                                   *(float *)&burst_spark_random_vector_fourth_component_max_gp);
     s = random_float_between(1.0f - *(float *)&orxon_spark_time_spread, *(float *)&orxon_spark_time_spread + 1.0f);
-    a = truncate_float_to_s32_r_r((float)*(int *)&orxon_spark_time1 * s);
-    b = truncate_float_to_s32_r_r((float)*(int *)&orxon_spark_time2 * s);
-    c = truncate_float_to_s32_r_r((float)*(int *)&orxon_spark_time3 * s);
+    a = truncate_float_to_s32((float)*(int *)&orxon_spark_time1 * s);
+    b = truncate_float_to_s32((float)*(int *)&orxon_spark_time2 * s);
+    c = truncate_float_to_s32((float)*(int *)&orxon_spark_time3 * s);
     c1 = FastTweenColor(*(int *)&l10_burst_spark_initial_color_from, *(int *)&l10_burst_spark_initial_color_to,
                         random_float_between(0.0f, 1.0f));
     PartType02Spawn(pos, vel, acc, c1,
                     FastTweenColor(*(int *)&l10_burst_spark_second_color_from, *(int *)&l10_burst_spark_second_color_to,
                                    random_float_between(0.0f, 1.0f)),
                     a, b, c, -1);
-    *timer = truncate_float_to_s32_r_r(
+    *timer = truncate_float_to_s32(
         random_float_between((float)*(int *)&orxon_spark_interval_min, (float)*(int *)&orxon_spark_interval_max));
 }
 extern short orxon_smoke_start_speed_z, orxon_smoke_end_speed_z, orxon_smoke_jitter, orxon_smoke_start_size_min,
@@ -2395,7 +2384,6 @@ extern short orxon_smoke_time_spread, l10_timed_spark_initial_color_from, l10_ti
     l10_timed_spark_second_color_from, D_L10_00162074;
 extern short orxon_smoke_interval_min, orxon_smoke_interval_max;
 
-extern int truncate_float_to_s32_r_r(float) __asm__("func_001FA898");
 
 /* Emits a smoke particle from pos on its timer, when the camera is near and the spot is visible. */
 void emit_timed_spark_particle(void *pos, short *timer) {
@@ -2420,16 +2408,16 @@ void emit_timed_spark_particle(void *pos, short *timer) {
     vel[3] = random_float_between(*(float *)&orxon_smoke_start_size_min, *(float *)&orxon_smoke_start_size_max);
     acc[3] = random_float_between(*(float *)&orxon_smoke_end_size_min, *(float *)&orxon_smoke_end_size_max);
     s = random_float_between(1.0f - *(float *)&orxon_smoke_time_spread, *(float *)&orxon_smoke_time_spread + 1.0f);
-    a = truncate_float_to_s32_r_r((float)*(int *)&orxon_smoke_time1 * s);
-    b = truncate_float_to_s32_r_r((float)*(int *)&orxon_smoke_time2 * s);
-    c = truncate_float_to_s32_r_r((float)*(int *)&orxon_smoke_time3 * s);
+    a = truncate_float_to_s32((float)*(int *)&orxon_smoke_time1 * s);
+    b = truncate_float_to_s32((float)*(int *)&orxon_smoke_time2 * s);
+    c = truncate_float_to_s32((float)*(int *)&orxon_smoke_time3 * s);
     c1 = FastTweenColor(*(int *)&l10_timed_spark_initial_color_from, *(int *)&l10_timed_spark_initial_color_to,
                         random_float_between(0.0f, 1.0f));
     PartType02Spawn(pos, vel, acc, c1,
                     FastTweenColor(*(int *)&l10_timed_spark_second_color_from, *(int *)&l10_timed_spark_second_color_to,
                                    random_float_between(0.0f, 1.0f)),
                     a, b, c, -1);
-    *timer = truncate_float_to_s32_r_r(
+    *timer = truncate_float_to_s32(
         random_float_between((float)*(int *)&orxon_smoke_interval_min, (float)*(int *)&orxon_smoke_interval_max));
 }
 extern short height_adjusted_spark_vector_z_adjustment_scale_gp, height_adjusted_spark_random_vector_radius_scale_gp,
@@ -2453,7 +2441,7 @@ void emit_height_adjusted_burst_spark_particle(void *pos, short *timer, short *b
     int a, b, c, c1;
     if (*burst >= 0) {
         if (FastDecTimer(burst)) {
-            *burst = -truncate_float_to_s32_r_r(
+            *burst = -truncate_float_to_s32(
                 random_float_between((float)*(int *)&height_adjusted_spark_pause_duration_min_gp,
                                      (float)*(int *)&height_adjusted_spark_pause_duration_max_gp));
             return;
@@ -2461,7 +2449,7 @@ void emit_height_adjusted_burst_spark_particle(void *pos, short *timer, short *b
     } else {
         if (++*burst != 0)
             return;
-        *burst = truncate_float_to_s32_r_r(random_float_between(
+        *burst = truncate_float_to_s32(random_float_between(
             (float)*(int *)&orxon_drip_burst_ticks_min, (float)*(int *)&height_adjusted_spark_active_duration_max_gp));
     }
     qcopy(p, pos);
@@ -2473,9 +2461,9 @@ void emit_height_adjusted_burst_spark_particle(void *pos, short *timer, short *b
         return;
     s = random_float_between(1.0f - *(float *)&height_adjusted_spark_frame_count_scale_spread_gp,
                              *(float *)&height_adjusted_spark_frame_count_scale_spread_gp + 1.0f);
-    a = truncate_float_to_s32_r_r((float)*(int *)&height_adjusted_spark_base_frame_count_gp * s);
-    b = truncate_float_to_s32_r_r((float)*(int *)&height_adjusted_spark_base_third_frame_count_gp * s);
-    c = truncate_float_to_s32_r_r(
+    a = truncate_float_to_s32((float)*(int *)&height_adjusted_spark_base_frame_count_gp * s);
+    b = truncate_float_to_s32((float)*(int *)&height_adjusted_spark_base_third_frame_count_gp * s);
+    c = truncate_float_to_s32(
         square_root((height + height) /
                     (*(float *)&height_adjusted_spark_vector_z_adjustment_scale_gp * g_frame_time_sq)) *
         *(float *)&height_adjusted_spark_height_derived_frame_count_scale_gp * s);
@@ -2493,23 +2481,23 @@ void emit_height_adjusted_burst_spark_particle(void *pos, short *timer, short *b
                                    *(int *)&l10_height_adjusted_spark_second_color_to,
                                    random_float_between(0.0f, 1.0f)),
                     a, c, b, *(int *)&l10_height_adjusted_spark_lookup_index_and_flags);
-    *timer = truncate_float_to_s32_r_r(random_float_between((float)*(int *)&height_adjusted_spark_timer_reset_min_gp,
-                                                            (float)*(int *)&height_adjusted_spark_timer_reset_max_gp));
+    *timer = truncate_float_to_s32(random_float_between((float)*(int *)&height_adjusted_spark_timer_reset_min_gp,
+                                                        (float)*(int *)&height_adjusted_spark_timer_reset_max_gp));
 }
 struct L10Data {
     char pad0[48];
     int mode;
-    char pad1[0x178 - 0x34];
+    char pad1[324];
     int slot[4];
 };
 extern struct L10Data l10_level_mode_dispatch_data;
 
 /* update: wait for state 1, then act on the level's current mode */
 void Moby1555Update(char *m) {
-    switch (*(unsigned char *)(m + 0x20)) {
+    switch (*(unsigned char *)(m + 32)) {
         case 0:
-            ((unsigned char *)m)[0x30] = 255;
-            m[0x20] = 1;
+            ((unsigned char *)m)[48] = 255;
+            m[32] = 1;
             break;
         case 1:
             if (orxon_cinematic_mode == 2) {
@@ -2535,15 +2523,15 @@ void Moby1555Update(char *m) {
 void Moby1855Update(char *m) {
     int hit = 0;
     struct HitMessage *r = (struct HitMessage *)MobyGetHitMessage(m, 0x10000, 0);
-    switch (*(unsigned char *)(m + 0x20)) {
+    switch (*(unsigned char *)(m + 32)) {
         case 0:
-            m[0x20] = 1;
+            m[32] = 1;
             break;
         case 1:
             if (r != 0 && r->damage > 0.0f)
                 hit = 1;
             if (hit)
-                m[0x20] = 2;
+                m[32] = 2;
             break;
         case 2:
             Moby_PlaySound(0, 0, (int)m);
@@ -2558,9 +2546,9 @@ void Moby1855Update(char *m) {
 void Moby1856Update(char *moby) {
     int ok = 0;
     struct HitMessage *p = (struct HitMessage *)MobyGetHitMessage(moby, 0x10000, 0);
-    switch (*(unsigned char *)(moby + 0x20)) {
+    switch (*(unsigned char *)(moby + 32)) {
         case 0:
-            moby[0x20] = 1;
+            moby[32] = 1;
             break;
         case 1:
             if (p != 0) {
@@ -2568,7 +2556,7 @@ void Moby1856Update(char *moby) {
                     ok = 1;
             }
             if (ok != 0)
-                moby[0x20] = 2;
+                moby[32] = 2;
             break;
         case 2:
             Moby_PlaySound(0, 0, (int)moby);
@@ -2580,17 +2568,17 @@ void Moby1856Update(char *moby) {
 }
 /* Spawns a class 0x781 moby at the owner's position and returns it. */
 char *spawn_destruction_replacement_moby(char *owner) {
-    char *moby = CreateMoby(1921);
+    Moby *moby = CreateMoby(1921);
     if (moby != 0) {
-        ((struct Moby *)moby)->update_dist = 255;
-        ((struct Moby *)moby)->draw_dist = 255;
-        ((struct Moby *)moby)->visible = 1;
-        *(int *)&((struct Moby *)moby)->rot.x = 0;
-        *(int *)&((struct Moby *)moby)->rot.y = 0;
-        ((struct Moby *)moby)->rot.z = *(float *)(owner + 0x48);
-        *(long *)&((struct Moby *)moby)->spawn_frame = *(long *)(owner + 0x38);
-        qcopy(&((struct Moby *)moby)->pos, owner + 0x10);
-        ((struct Moby *)moby)->pos.z = 59.0f;
+        moby->update_dist = 255;
+        moby->draw_dist = 255;
+        moby->visible = 1;
+        *(int *)&moby->rot.x = 0;
+        *(int *)&moby->rot.y = 0;
+        moby->rot.z = *(float *)(owner + 72);
+        *(long *)&moby->spawn_frame = *(long *)(owner + 56);
+        qcopy(&moby->pos, owner + 16);
+        moby->pos.z = 59.0f;
         moby_build_matrix(moby);
     }
     return moby;

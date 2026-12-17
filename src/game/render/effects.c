@@ -1,4 +1,7 @@
 #include "common.h"
+#include "enums/hero_state.h"
+#include "structs/display.h"
+#include "structs/moby.h"
 #include "structs/data/game_render_effects.h"
 #include "structs/records.h"
 #include "structs/misc.h"
@@ -14,174 +17,176 @@
  * sizes -- see docs/history/decomp-progress.md. Compiled as C for now.
  */
 
-typedef struct {
-    u8 pad_0[16];
-    f32 pos[4];
-    u8 flags;
-} FlareMoby;
-typedef struct {
-    FlareMoby *moby;
-    s32 state;
-    f32 intensity;
-    s32 pad_c;
-    s16 alpha[16];
-    s16 tex[16];
-    s32 color[16];
-    f32 dist[16];
-    f32 scale[16];
+#define LENS_FLARES 16
+
+/* The flares that a bright light makes on the lens of a camera: round pictures on the line from the light through the
+   middle of the screen. */
+typedef struct LensFlare {
+    Moby *moby; /* 0x000 the light */
+    s32 state; /* 0x004 1 on */
+    f32 intensity; /* 0x008 above 0: draw it in this frame */
+    s32 unk0C;
+    s16 alpha[LENS_FLARES]; /* 0x010 */
+    s16 texture[LENS_FLARES]; /* 0x030 */
+    s32 color[LENS_FLARES]; /* 0x050 */
+    f32 place[LENS_FLARES]; /* 0x090 on the line: -1 at the light, 0 in the middle */
+    f32 scale[LENS_FLARES]; /* 0x0D0 */
 } LensFlare;
-typedef struct {
-    u8 pad_0[8];
-    s32 cx;
-    s32 cy;
-    s32 ox;
-    s32 oy;
-} ScreenInfo;
 extern u8 camera_position[];
-extern ScreenInfo g_screen_extent_r __asm__("D_0013E600");
+extern ScreenExtent g_screen_extent;
 extern LensFlare effect_ribbon;
 
-extern s32 truncate_float_to_s32(f32) __asm__("func_001FA898");
+extern s32 truncate_float_to_s32(f32);
 
-extern s64 get_effect_texture(s32) __asm__("func_001F4868");
+extern s64 get_effect_texture(s32) __asm__("func_001F4868"); /* KEPT: GetEffectTex, read as the whole 64-bit tex0 */
 
-/* Lens flare: projects the flare moby to the screen and fills the per-element alpha, texture, colour, distance and scale tables. Adapted from Lombyte's project (GPL-3.0) for PAL: rendering/effects/fun_001edc50.c, FUN_001edc50. */
+/* Draws the flares of a light that is on the screen. They get weaker when the light is less than 6 units away, and
+   when it is near the edge of the screen.
+   Adapted from Lombyte's project (GPL-3.0) for PAL: rendering/effects/fun_001edc50.c, FUN_001edc50.
+   Adapted from Lombyte's project (GPL-3.0) for PAL: rendering/effects/fun_001edc50.c, FUN_001edc50. */
 void draw_lens_flare(void) {
-    f32 scr[4];
-    f32 ctr[4];
-    f32 d[4];
-    f32 off[4];
-    f32 at[4];
+    f32 light[4];
+    f32 centre[4];
+    f32 way[4];
+    f32 offset[4];
+    f32 place[4];
     f32 dist;
     f32 fade;
-    f32 fx;
-    f32 fy;
+    f32 fade_x;
+    f32 fade_y;
     f32 half;
     s32 i;
     s32 size;
-    s64 tex;
-    s32 rgba;
-    s32 w;
+    s64 texture;
+    s32 color;
+    s32 width;
     s32 x;
     s32 y;
 
-    if (effect_ribbon.state != 1 || (effect_ribbon.moby->flags & 0x80)) {
+    if (effect_ribbon.state != 1 || (effect_ribbon.moby->state & 0x80)) {
         effect_ribbon.state = 0;
         return;
     }
     if (effect_ribbon.intensity <= 0.0f) {
         return;
     }
-    dist = fast_vec_dist(camera_position, effect_ribbon.moby->pos);
-    ctr[0] = IntToFloat(g_screen_extent_r.cx);
-    ctr[1] = IntToFloat(g_screen_extent_r.cy);
-    project_to_screen(scr, effect_ribbon.moby->pos);
-    scr[0] = (scr[0] - IntToFloat(g_screen_extent_r.ox)) * 0.0625f;
-    scr[1] = (scr[1] - IntToFloat(g_screen_extent_r.oy)) * 0.0625f;
-    d[0] = ctr[0] - scr[0];
-    d[1] = ctr[1] - scr[1];
-    for (i = 0; i < 16; i++) {
-        tex = get_effect_texture(effect_ribbon.tex[i] + 6);
+    dist = fast_vec_dist(camera_position, &effect_ribbon.moby->pos);
+    centre[0] = IntToFloat(g_screen_extent.half_width);
+    centre[1] = IntToFloat(g_screen_extent.half_height);
+    project_to_screen(light, &effect_ribbon.moby->pos);
+    light[0] = (light[0] - IntToFloat(g_screen_extent.left)) * (1.0f / 16.0f);
+    light[1] = (light[1] - IntToFloat(g_screen_extent.top)) * (1.0f / 16.0f);
+    way[0] = centre[0] - light[0];
+    way[1] = centre[1] - light[1];
+    for (i = 0; i < LENS_FLARES; i++) {
+        texture = get_effect_texture(effect_ribbon.texture[i] + 6);
         size = (i != 0) ? 32 : 64;
-        off[0] = d[0] * effect_ribbon.dist[i];
-        off[1] = d[1] * effect_ribbon.dist[i];
-        at[0] = ctr[0] + off[0];
-        at[1] = ctr[1] + off[1];
+        offset[0] = way[0] * effect_ribbon.place[i];
+        offset[1] = way[1] * effect_ribbon.place[i];
+        place[0] = centre[0] + offset[0];
+        place[1] = centre[1] + offset[1];
         fade = dist - 5.0f;
         if (fade > 1.0f) {
             fade = 1.0f;
         } else if (fade < 0.0f) {
             fade = 0.0f;
         }
-        fx = absolute_float(d[0]) / ctr[0] * -5.0f + 5.5f;
-        if (fx > 1.0f) {
-            fx = 1.0f;
-        } else if (fx < 0.0f) {
-            fx = 0.0f;
+        fade_x = absolute_float(way[0]) / centre[0] * -5.0f + 5.5f;
+        if (fade_x > 1.0f) {
+            fade_x = 1.0f;
+        } else if (fade_x < 0.0f) {
+            fade_x = 0.0f;
         }
-        fy = absolute_float(d[1]) / ctr[1] * -5.0f + 5.5f;
-        if (fy > 1.0f) {
-            fy = 1.0f;
-        } else if (fy < 0.0f) {
-            fy = 0.0f;
+        fade_y = absolute_float(way[1]) / centre[1] * -5.0f + 5.5f;
+        if (fade_y > 1.0f) {
+            fade_y = 1.0f;
+        } else if (fade_y < 0.0f) {
+            fade_y = 0.0f;
         }
-        fade = fade * (fx * fy);
-        rgba = (truncate_float_to_s32(fade * effect_ribbon.alpha[i]) << 24) | (effect_ribbon.color[i] & 0xFFFFFF);
-        w = truncate_float_to_s32(size * effect_ribbon.scale[i]);
-        half = w >> 1;
-        x = truncate_float_to_s32(at[0] - half);
-        y = truncate_float_to_s32(at[1] - half);
-        DrawTexturedQuad(x, y, w, w, 0, 0, size, size, rgba, tex);
+        fade = fade * (fade_x * fade_y);
+        color = (truncate_float_to_s32(fade * effect_ribbon.alpha[i]) << 24) | (effect_ribbon.color[i] & 0xFFFFFF);
+        width = truncate_float_to_s32(size * effect_ribbon.scale[i]);
+        half = width >> 1;
+        x = truncate_float_to_s32(place[0] - half);
+        y = truncate_float_to_s32(place[1] - half);
+        DrawTexturedQuad(x, y, width, width, 0, 0, size, size, color, texture);
     }
     effect_ribbon.intensity = 0.0f;
 }
 
-/*
- * Spawns a burst of particle effects around (arg1, arg2) using the source
- * object's unk10 (a size, scaled by 40.0f) and unk18 (looked up through
- * GetEffectTex to get a handle passed on to append_rotated_sprite_quad). unk2C picks
- * the pattern: 0 -- a fan of unk26 particles, stepping the angle (unk1C)
- * by unk28 each time (FastAddRots adds and wraps the angle); 1 -- four
- * particles offset from the point along and across the current angle;
- * 2 -- a single particle. Matching the case order (1, then 0 vs
- * negative, then 2 vs default) needed a real switch so gcc's own
- * binary-search lowering picked the same compare order as retail.
- *
- * The 40.0f constant is materialized once, before anything else (retail
- * loads it into $f24 before even the first call), because it is live
- * across every switch arm. The four offsets in case 1 live in a local
- * array, not scalars: retail spills them to fixed stack slots (0x0, 0x4,
- * 0x10, 0x14 with an 8-byte gap) instead of extra saved float registers.
- */
-void spawn_particle_burst(void *arg0, float arg1, float arg2) {
-    float forty = 40.0f;
-    char *p = (char *)arg0;
-    int handle = GetEffectTex(*(int *)(p + 0x18));
-    int mode = *(int *)(p + 0x2C);
-    float angle = *(float *)(p + 0x1C);
-    float k;
+/* A picture to draw in front of everything, at the place of a moby. */
+typedef struct QueuedSprite {
+    f32 pos[4]; /* 0x00 in the level */
+    f32 size; /* 0x10 */
+    s32 color; /* 0x14 */
+    s32 texture; /* 0x18 */
+    f32 angle; /* 0x1C */
+    Moby *moby; /* 0x20 */
+    s16 is_at_pos; /* 0x24 else it is in the middle of the screen */
+    s16 count; /* 0x26 */
+    f32 angle_step; /* 0x28 */
+    s32 shape; /* 0x2C SPRITE_... */
+} QueuedSprite;
+
+enum QueuedSpriteShape {
+    SPRITE_FAN = 0, /* `count` of them, each turned a bit more */
+    SPRITE_FOUR_QUARTERS = 1, /* the picture is one quarter; the others are its mirror pictures */
+    SPRITE_ONE = 2
+};
+
+#define SPRITE_SIZE 40.0f /* pixels for a size of 1 */
+#define SPRITE_DEPTH 0xFFFFF3 /* in front of everything */
+
+/* Draws a picture of the queue around (x, y). KEPT: `scale` is a variable, and the offsets are an array. */
+void spawn_particle_burst(void *queued, float x, float y) {
+    float scale = SPRITE_SIZE;
+    QueuedSprite *sprite = (QueuedSprite *)queued;
+    int texture = GetEffectTex(sprite->texture);
+    int shape = sprite->shape;
+    float angle = sprite->angle;
+    float size;
     int i;
 
-    switch (mode) {
-        case 0:
-            for (i = 0; i < *(short *)(p + 0x26); i++) {
-                append_rotated_sprite_quad(arg1, arg2, forty * *(float *)(p + 0x10), forty * *(float *)(p + 0x10),
-                                           angle, 63, 63, handle, 0xFFFFF3, *(int *)(p + 0x14), 0, 0, 0.0f, 0.0f);
-                angle = FastAddRots(angle, *(float *)(p + 0x28));
+    switch (shape) {
+        case SPRITE_FAN:
+            for (i = 0; i < sprite->count; i++) {
+                append_rotated_sprite_quad(x, y, scale * sprite->size, scale * sprite->size, angle, 63, 63, texture,
+                                           SPRITE_DEPTH, sprite->color, 0, 0, 0.0f, 0.0f);
+                angle = FastAddRots(angle, sprite->angle_step);
             }
             break;
-        case 1: {
-            float tmp[6];
+        case SPRITE_FOUR_QUARTERS: {
+            float offsets[6]; /* up at 0, to the side at 4 */
 
-            tmp[0] = FastSin(angle) * forty * *(float *)(p + 0x10);
-            tmp[1] = FastCos(angle) * forty * *(float *)(p + 0x10);
-            tmp[4] = FastCos(angle) * forty * *(float *)(p + 0x10);
-            tmp[5] = FastSin(angle) * -forty * *(float *)(p + 0x10);
+            offsets[0] = FastSin(angle) * scale * sprite->size;
+            offsets[1] = FastCos(angle) * scale * sprite->size;
+            offsets[4] = FastCos(angle) * scale * sprite->size;
+            offsets[5] = FastSin(angle) * -scale * sprite->size;
 
-            k = *(float *)(p + 0x10) * forty;
-            append_rotated_sprite_quad(arg1, arg2, k, k, angle, 63, 63, handle, 0xFFFFF3, *(int *)(p + 0x14), 0, 0,
+            size = sprite->size * scale;
+            append_rotated_sprite_quad(x, y, size, size, angle, 63, 63, texture, SPRITE_DEPTH, sprite->color, 0, 0,
                                        0.0f, 0.0f);
 
-            k = *(float *)(p + 0x10);
-            k *= forty;
-            append_rotated_sprite_quad(arg1 + tmp[4], arg2 + tmp[5], k, k, angle, 63, 63, handle, 0xFFFFF3,
-                                       *(int *)(p + 0x14), 1, 0, 0.0f, 0.0f);
+            size = sprite->size;
+            size *= scale;
+            append_rotated_sprite_quad(x + offsets[4], y + offsets[5], size, size, angle, 63, 63, texture, SPRITE_DEPTH,
+                                       sprite->color, 1, 0, 0.0f, 0.0f);
 
-            k = *(float *)(p + 0x10);
-            k *= forty;
-            append_rotated_sprite_quad(arg1 - tmp[0], arg2 - tmp[1], k, k, angle, 63, 63, handle, 0xFFFFF3,
-                                       *(int *)(p + 0x14), 0, 1, 0.0f, 0.0f);
+            size = sprite->size;
+            size *= scale;
+            append_rotated_sprite_quad(x - offsets[0], y - offsets[1], size, size, angle, 63, 63, texture, SPRITE_DEPTH,
+                                       sprite->color, 0, 1, 0.0f, 0.0f);
 
-            k = *(float *)(p + 0x10);
-            k *= forty;
-            append_rotated_sprite_quad(arg1 + tmp[4] - tmp[0], arg2 + tmp[5] - tmp[1], k, k, angle, 63, 63, handle,
-                                       0xFFFFF3, *(int *)(p + 0x14), 1, 1, 0.0f, 0.0f);
+            size = sprite->size;
+            size *= scale;
+            append_rotated_sprite_quad(x + offsets[4] - offsets[0], y + offsets[5] - offsets[1], size, size, angle, 63,
+                                       63, texture, SPRITE_DEPTH, sprite->color, 1, 1, 0.0f, 0.0f);
             break;
         }
-        case 2:
-            k = *(float *)(p + 0x10);
-            k *= forty;
-            append_rotated_sprite_quad(arg1, arg2, k, k, angle, 63, 63, handle, 0xFFFFF3, *(int *)(p + 0x14), 0, 0,
+        case SPRITE_ONE:
+            size = sprite->size;
+            size *= scale;
+            append_rotated_sprite_quad(x, y, size, size, angle, 63, 63, texture, SPRITE_DEPTH, sprite->color, 0, 0,
                                        0.5f, 0.5f);
             break;
     }
@@ -189,55 +194,44 @@ void spawn_particle_burst(void *arg0, float arg1, float arg2) {
 
 LINKER_REMNANT("asm/remnants/text", func_001EE6D0);
 
-/* The queue of glows to draw this frame: 0x30-byte records, the count
-   at +0xC0. */
-typedef struct {
-    char pad00[32];
-    unsigned char *moby; /* 0x20 */
-    short onScreen; /* 0x24 */
-    char pad26[10];
-} GlowSlot;
+#define SPRITE_QUEUE_SIZE 4
 
-typedef struct {
-    GlowSlot slot[4];
+/* The pictures of this frame. */
+typedef struct SpriteQueue {
+    QueuedSprite sprites[SPRITE_QUEUE_SIZE];
     int count; /* 0xC0 */
-} GlowQueue;
+} SpriteQueue;
 
-extern GlowQueue rotated_sprite_queue;
-
-extern int g_screen_extent[];
+extern SpriteQueue rotated_sprite_queue;
 
 extern void spawn_particle_burst(void *, float, float);
 
-/* Draws every queued glow whose moby is live (not in state 0xFE/0xFD):
-   at its projected screen position (project_to_screen, then relative to the
-   g_screen_extent offset in 1/16 units) or, for off-screen ones, at the
-   screen centre; then empties the queue. Nothing in level 0x72. */
+/* Draws the pictures of the queue whose moby is still there, and empties it. */
 void render_queued_rotated_sprites(void) {
     float centre[4];
     float pos[4];
     int i;
 
-    if (hero_current_state == 114) {
+    if (hero_current_state == HERO_STATE_STAND_STILL) {
         rotated_sprite_queue.count = 0;
     }
     if (rotated_sprite_queue.count != 0) {
-        centre[0] = IntToFloat(g_screen_extent[2]);
-        centre[1] = IntToFloat(g_screen_extent[3]);
+        centre[0] = IntToFloat(g_screen_extent.half_width);
+        centre[1] = IntToFloat(g_screen_extent.half_height);
         for (i = 0; i < rotated_sprite_queue.count; i++) {
-            GlowSlot *s = &rotated_sprite_queue.slot[i];
+            QueuedSprite *sprite = &rotated_sprite_queue.sprites[i];
 
-            if (s->moby == 0 || s->moby[0x20] == 254 || s->moby[0x20] == 253) {
+            if (sprite->moby == 0 || sprite->moby->state == MOBY_FREE || sprite->moby->state == MOBY_DELETED) {
                 continue;
             }
-            if (s->onScreen != 0) {
-                project_to_screen(pos, s);
-                pos[0] = (pos[0] - IntToFloat(g_screen_extent[4])) * 0.0625f;
-                pos[1] = (pos[1] - IntToFloat(g_screen_extent[5])) * 0.0625f;
+            if (sprite->is_at_pos != 0) {
+                project_to_screen(pos, sprite);
+                pos[0] = (pos[0] - IntToFloat(g_screen_extent.left)) * (1.0f / 16.0f);
+                pos[1] = (pos[1] - IntToFloat(g_screen_extent.top)) * (1.0f / 16.0f);
             } else {
                 qcopy(pos, centre);
             }
-            spawn_particle_burst(s, pos[0], pos[1]);
+            spawn_particle_burst(sprite, pos[0], pos[1]);
         }
         rotated_sprite_queue.count = 0;
     }
@@ -245,18 +239,24 @@ void render_queued_rotated_sprites(void) {
 
 LINKER_REMNANT("asm/remnants/text", func_001EE850);
 
-extern struct CameraEnvironmentRegion camera_environment_regions[];
-/* A fog preset: an RGB byte triple and four floats (as src/game/render/draw.c reads it). */
+#define REGION_HAS_FOG 2 /* CameraEnvironmentRegion.flags */
 
+extern struct CameraEnvironmentRegion camera_environment_regions[];
 extern FogPreset fog_color_red MACRO_ADDR;
 
 extern s32 truncate_float_to_s32(f32);
 
-/* Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py: src/textbin/update_camera_environment_from_regions.c,
- * update_camera_environment_from_regions; the fog preset written as the struct src/game/render/draw.c reads. */
+/* Sets the fog for a place: some areas of a level have their own, which goes from one fog on the one side to another
+   one on the other side.
+   Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
+   src/textbin/update_camera_environment_from_regions.c, update_camera_environment_from_regions; the fog preset
+   written as the struct src/game/render/draw.c reads.
+   Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
+   src/textbin/update_camera_environment_from_regions.c, * update_camera_environment_from_regions; the fog preset
+   written as the struct src/game/render/draw.c reads. */
 void update_camera_environment_from_regions(void *position) {
     f32 blend;
-    s32 region_index;
+    s32 index;
     struct CameraEnvironmentRegion *region;
     u32 positive_weight;
     u32 negative_weight;
@@ -272,11 +272,11 @@ void update_camera_environment_from_regions(void *position) {
     u32 positive_blue;
     u32 negative_blue;
 
-    if (find_camera_environment_region(position, &blend, &region_index) == 0) {
+    if (find_camera_environment_region(position, &blend, &index) == 0) {
         return;
     }
-    region = &camera_environment_regions[region_index];
-    if (!(region->flags & 2)) {
+    region = &camera_environment_regions[index];
+    if (!(region->flags & REGION_HAS_FOG)) {
         return;
     }
     positive_weight = truncate_float_to_s32(blend * 255.0f);
@@ -295,13 +295,12 @@ void update_camera_environment_from_regions(void *position) {
     fog_color_red.b = (s32)(positive_blue * positive_weight + negative_blue * negative_weight) >> 8;
     fog_color_red.r = red;
     fog_color_red.g = green;
-    fog_color_red.f[0] =
-        (region->positive_depth_start * blend + region->negative_depth_start * inverse_blend) * 1024.0f;
-    fog_color_red.f[1] = (region->positive_depth_end * blend + region->negative_depth_end * inverse_blend) * 1024.0f;
+    fog_color_red.f[0] = (region->positive_near * blend + region->negative_near * inverse_blend) * 1024.0f;
+    fog_color_red.f[1] = (region->positive_far * blend + region->negative_far * inverse_blend) * 1024.0f;
     fog_color_red.f[2] =
-        255.0f - (region->positive_value_start * blend + region->negative_value_start * inverse_blend) * 255.0f;
+        255.0f - (region->positive_near_fog * blend + region->negative_near_fog * inverse_blend) * 255.0f;
     fog_color_red.f[3] =
-        255.0f - (region->positive_value_end * blend + region->negative_value_end * inverse_blend) * 255.0f;
+        255.0f - (region->positive_far_fog * blend + region->negative_far_fog * inverse_blend) * 255.0f;
 }
 
 LINKER_REMNANT("asm/remnants/text", func_001EE9E8);

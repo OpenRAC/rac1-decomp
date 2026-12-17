@@ -100,7 +100,7 @@ extern char textured_grid_scratchpad_index_table[];
 /* Draw the textured grid moby: build and upload its DMA packet, draw, then restore the view. */
 void draw_textured_grid(char *moby) {
     build_interpolated_dma_packet(moby);
-    write_spr_dma_channel(textured_grid_scratchpad_index_table, (SCRATCHPAD + 0x2800), 0xF8);
+    write_spr_dma_channel(textured_grid_scratchpad_index_table, (SCRATCHPAD + 10240), 248);
     textured_grid_transform_cells(moby);
     textured_grid_build_gif_packet(moby);
     restore_view_after_textured_grid(moby);
@@ -109,7 +109,7 @@ LINKER_REMNANT("asm/overlays", func_L03_00292B18);
 extern float g_frame_time MACRO_ADDR;
 extern float frame_scale MACRO_ADDR;
 
-extern int truncate_float_to_s32_r(float) __asm__("func_001FA898");
+extern int truncate_float_to_s32(float);
 
 /* update: follow the parent, blend its color, scale by the wind factor */
 void parent_following_effect_update(Moby *moby) {
@@ -123,9 +123,9 @@ void parent_following_effect_update(Moby *moby) {
         DeleteMoby(moby);
         return;
     }
-    moby->rot.y = *(float *)(p->parent + 0x44);
-    moby->rot.z = *(float *)(p->parent + 0x48);
-    qcopy(&moby->pos, *(char **)(p->parent + 0x78) + 0xF0);
+    moby->rot.y = *(float *)(p->parent + 68);
+    moby->rot.z = *(float *)(p->parent + 72);
+    qcopy(&moby->pos, *(char **)(p->parent + 120) + 240);
     v = p->offset + p->offset_step;
     p->offset = v;
     AddSphericalOffset(&moby->pos, &moby->pos, -v, moby->rot.z, moby->rot.y);
@@ -136,12 +136,12 @@ void parent_following_effect_update(Moby *moby) {
     b = (c >> 16) & 0xFF;
     g = (c >> 8) & 0xFF;
     set_moby_color(moby, c & 0xFF, g, b);
-    moby->alpha = truncate_float_to_s32_r(ratio * 128.0f);
+    moby->alpha = truncate_float_to_s32(ratio * 128.0f);
     moby->scale = moby->scale * (frame_scale * 0.019999981f + 1.0f);
 }
 extern char *l03_cuboids MACRO_ADDR;
 
-// Builds a random vector and transforms it by the indexed matrix; returns 1 for index -1.
+/* Builds a random vector and transforms it by the indexed matrix; returns 1 for index -1. */
 int sample_random_transformed_point(int idx, float *out) {
     char *mat;
     if (idx != -1) {
@@ -150,7 +150,7 @@ int sample_random_transformed_point(int idx, float *out) {
         out[1] = random_float_between(-1.0f, 1.0f);
         out[2] = random_float_between(-1.0f, 1.0f);
         transform_vector_by_basis(out, out, mat);
-        FastVecAdd(out, out, mat + 0x30);
+        FastVecAdd(out, out, mat + 48);
         return 0;
     }
     return 1;
@@ -258,10 +258,10 @@ char *revive_spawner_pooled_child(char *m, float *at, int cls) {
             current_moby->flags = flags | 0x10;
         }
         if (((SpawnClass *)current_moby->pclass)->always_draw != 0) {
-            current_moby->flags |= 0x400;
+            current_moby->flags |= MOBY_HAS_SHADOW;
         }
         current_moby->unk71 = 255;
-        current_moby->occlusion = 0x7F80;
+        current_moby->occlusion = 32640;
         current_moby->unk72 = 255;
         current_moby->hit_slot = 255;
         if (spawner_data->options & 2) {
@@ -464,7 +464,7 @@ void bomb_spawner_update(Moby *moby) {
                     DeleteMoby(o);
                 }
             }
-            moby->flags |= 0x1000;
+            moby->flags |= MOBY_IS_TARGET;
             d->b5A = 3;
             d->b58 = 8;
             d->b29 = 0;
@@ -687,7 +687,7 @@ void bomb_spawner_update(Moby *moby) {
                 v40.z = get_jump_rise_speed(&v60, &v50, 0, speed, -(d->fDC * g_frame_time_sq));
                 m = spawn_class_221_moby((char *)moby, (float *)&v60, (float *)&v40, d->h8C, d->b83);
                 if (m != 0) {
-                    *(unsigned char *)(m + 0x30) = 255;
+                    *(unsigned char *)(m + 48) = 255;
                 }
                 d->timer = scale_ticks(d->h8A);
                 d->count++;
@@ -696,13 +696,12 @@ void bomb_spawner_update(Moby *moby) {
     }
     StepColorFade(moby, d->f60);
 }
-extern char *CreateMoby_m_2C59A0(int) __asm__("func_0020D348");
 
-// Spawns the Bomb moby for an owner at pos with dir, random angles and a size, copying the owner's colour.
+/* Spawns the Bomb moby for an owner at pos with dir, random angles and a size, copying the owner's colour. */
 char *spawn_class_221_moby(char *owner, float *pos, float *dir, short ang, int arg) {
     Moby *m;
     struct BouncingBombVars *d;
-    m = (Moby *)CreateMoby_m_2C59A0(545);
+    m = (Moby *)CreateMoby(545);
     if (m != 0) {
         d = (struct BouncingBombVars *)m->pvars;
         d->owner = owner;
@@ -713,11 +712,11 @@ char *spawn_class_221_moby(char *owner, float *pos, float *dir, short ang, int a
         *(int *)&d->child = 0;
         d->life_timer = scale_ticks(500);
         d->angle = ang;
-        m->update_dist = (*(unsigned char **)&d->owner)[0x30];
-        *(unsigned short *)&m->draw_dist = *(unsigned short *)(d->owner + 0x32);
+        m->update_dist = (*(unsigned char **)&d->owner)[48];
+        *(unsigned short *)&m->draw_dist = *(unsigned short *)(d->owner + 50);
         m->visible = 1;
         m->state = 0;
-        m->scale = *(float *)(*(char **)&m->pclass + 0x24) * 0.001f;
+        m->scale = *(float *)(*(char **)&m->pclass + 36) * 0.001f;
         d->flags = arg;
         d->bounce_timer = 0;
         moby_build_matrix(m);
@@ -736,7 +735,7 @@ typedef struct {
 extern CHit kerwan_coll_hit;
 
 /* bomb update: drifts toward its owner's position, claims a child, and clamps its scale */
-void bomb_545_update(char *moby) {
+void bomb_545_update(Moby *moby) {
     struct BouncingBombVars *d;
     char *pos;
     char *o;
@@ -752,27 +751,26 @@ void bomb_545_update(char *moby) {
 
     if (moby == 0)
         return;
-    d = (struct BouncingBombVars *)((Moby *)moby)->pvars;
+    d = (struct BouncingBombVars *)moby->pvars;
     if (((char *)d) == 0)
         return;
     fast_dec_timer(&d->bounce_timer);
-    pos = (char *)&((Moby *)moby)->pos;
+    pos = (char *)&moby->pos;
     qcopy(a, pos);
-    switch (((Moby *)moby)->state) {
+    switch (moby->state) {
         case 0: {
-            ((Moby *)moby)->scale +=
-                (*(float *)(*(char **)&((Moby *)moby)->pclass + 0x24) - ((Moby *)moby)->scale) * (frame_scale * 0.05f);
+            moby->scale += (*(float *)(*(char **)&moby->pclass + 36) - moby->scale) * (frame_scale * 0.05f);
             FastVecAdd(pos, pos, &d->velocity);
             vec_scale_to_length(t, &d->velocity, 0.2f);
             FastVecAdd(t, t, pos);
-            sv0 = ((Moby *)moby)->collision_disable;
-            sv2 = *(int *)&((Moby *)moby)->collision;
-            sv1 = *(int *)(d->owner + 0x98);
-            sv3 = *(int *)(d->owner + 0x94);
-            ((Moby *)moby)->collision_disable = -1;
-            *(int *)(d->owner + 0x98) = -1;
-            *(int *)&((Moby *)moby)->collision = 0;
-            *(int *)(d->owner + 0x94) = 0;
+            sv0 = moby->collision_disable;
+            sv2 = (int)moby->collision;
+            sv1 = *(int *)(d->owner + 152);
+            sv3 = *(int *)(d->owner + 148);
+            moby->collision_disable = -1;
+            *(int *)(d->owner + 152) = -1;
+            moby->collision = 0;
+            *(int *)(d->owner + 148) = 0;
             if (coll_line(a, t, 4, moby, 0)) {
                 FastVecSub(t, kerwan_coll_hit.point, t);
                 vec_scale_to_length(t, t, 0.215f);
@@ -784,10 +782,10 @@ void bomb_545_update(char *moby) {
                         if (CollType() == GROUND_NONE) {
                             FastVecScale(&d->velocity, &d->velocity, 0.5f);
                             if (FastVecLength(&d->velocity) < 0.025f)
-                                ((Moby *)moby)->state = 1;
+                                moby->state = 1;
                         }
                     }
-                } else if (*(short *)(kerwan_coll_hit.moby + 0xA6) != 545) {
+                } else if (*(short *)(kerwan_coll_hit.moby + 166) != 545) {
                     reflect_vector(&d->velocity, &d->velocity, &kerwan_coll_hit.normal_x);
                     f0 = vector_length_xy(&kerwan_coll_hit.normal_x);
                     if (fast_atan2(kerwan_coll_hit.normal_z, f0) < DEG(40)) {
@@ -804,10 +802,10 @@ void bomb_545_update(char *moby) {
                     d->bounce_timer = 12;
                 }
             }
-            if (coll_sphere(0.2f, ((char *)&((Moby *)moby)->pos), 4, moby)) {
+            if (coll_sphere(0.2f, &moby->pos, 4, moby)) {
                 FastVecSub(t, kerwan_coll_hit.point, kerwan_coll_hit.pad30);
                 vec_scale_to_length(t, t, 0.015f);
-                FastVecAdd(((char *)&((Moby *)moby)->pos), kerwan_coll_hit.pad30, t);
+                FastVecAdd(&moby->pos, kerwan_coll_hit.pad30, t);
                 if (kerwan_coll_hit.moby == 0) {
                     reflect_vector(&d->velocity, &d->velocity, &kerwan_coll_hit.normal_x);
                     f0 = vector_length_xy(&kerwan_coll_hit.normal_x);
@@ -815,10 +813,10 @@ void bomb_545_update(char *moby) {
                         if (CollType() == GROUND_NONE) {
                             FastVecScale(&d->velocity, &d->velocity, 0.5f);
                             if (FastVecLength(&d->velocity) < 0.025f)
-                                ((Moby *)moby)->state = 1;
+                                moby->state = 1;
                         }
                     }
-                } else if (*(short *)(kerwan_coll_hit.moby + 0xA6) != 545) {
+                } else if (*(short *)(kerwan_coll_hit.moby + 166) != 545) {
                     reflect_vector(&d->velocity, &d->velocity, &kerwan_coll_hit.normal_x);
                     f0 = vector_length_xy(&kerwan_coll_hit.normal_x);
                     if (fast_atan2(kerwan_coll_hit.normal_z, f0) < DEG(40)) {
@@ -835,79 +833,78 @@ void bomb_545_update(char *moby) {
                     d->bounce_timer = 12;
                 }
             }
-            for (o = kerwan_moby_list; o != 0; o = *(char **)(o + 0x28)) {
+            for (o = kerwan_moby_list; o != 0; o = *(char **)(o + 40)) {
                 float len;
-                if (o == moby || o == 0 || ((unsigned char *)o)[0x20] == 254 || ((unsigned char *)o)[0x20] == 253)
+                if (o == moby || o == 0 || ((unsigned char *)o)[32] == 254 || ((unsigned char *)o)[32] == 253)
                     continue;
-                FastVecSub(v, ((char *)&((Moby *)moby)->pos), o + 0x10);
+                FastVecSub(v, &moby->pos, o + 16);
                 v[2] = 0.0f;
                 len = FastVecLength(v);
                 if (len < 1.8f) {
                     FastVecScale(v, v, (1.8f - len) * (frame_scale * -0.5f + 1.0f));
-                    FastVecAdd(((char *)&((Moby *)moby)->pos), ((char *)&((Moby *)moby)->pos), v);
+                    FastVecAdd(&moby->pos, &moby->pos, v);
                 }
             }
             if (FastDecTimer(&d->life_timer))
-                ((Moby *)moby)->state = 2;
-            ((Moby *)moby)->rot.x = normalize_angle(d->velocity.x);
-            ((Moby *)moby)->rot.y = normalize_angle(d->velocity.y);
-            ((Moby *)moby)->collision_disable = sv0;
+                moby->state = 2;
+            moby->rot.x = normalize_angle(d->velocity.x);
+            moby->rot.y = normalize_angle(d->velocity.y);
+            moby->collision_disable = sv0;
             (*(Moby **)&d->owner)->collision_disable = sv1;
-            ((Moby *)moby)->collision = sv2;
+            moby->collision = sv2;
             (*(Moby **)&d->owner)->collision = sv3;
             d->velocity.z -= g_frame_time_sq * 9.8f;
-            ((Moby *)moby)->rot.x += frame_scale * 0.01f;
-            ((Moby *)moby)->rot.y += frame_scale * 0.02f;
+            moby->rot.x += frame_scale * 0.01f;
+            moby->rot.y += frame_scale * 0.02f;
             break;
         }
         case 1: {
             f0 = probe_ground_height(pos, 0, 0.5f);
-            *(int *)&((Moby *)moby)->pos.w = 0;
-            ((Moby *)moby)->pos.z = f0 + 0.2f;
-            *(VecQuad *)t = *(VecQuad *)&((Moby *)moby)->pos;
+            *(int *)&moby->pos.w = 0;
+            moby->pos.z = f0 + 0.2f;
+            *(VecQuad *)t = *(VecQuad *)&moby->pos;
             *(int *)&d->child = (int)revive_spawner_pooled_child(d->owner, t, -1);
-            ((Moby *)moby)->state = 2;
+            moby->state = 2;
             break;
         }
         case 2: {
             f3 = frame_scale * 0.05f;
-            ((Moby *)moby)->scale -= ((Moby *)moby)->scale * f3;
+            moby->scale -= moby->scale * f3;
             p = d->child;
             if (p != 0 && (d->flags & 4)) {
-                *(float *)(p + 0x2C) += (*(float *)(*(char **)(p + 0x24) + 0x24) - *(float *)(p + 0x2C)) * f3;
+                *(float *)(p + 44) += (*(float *)(*(char **)(p + 36) + 36) - *(float *)(p + 44)) * f3;
             }
             f1 = frame_scale * 0.05f;
-            f2 = ((Moby *)moby)->scale;
-            f0 = *(float *)(*(char **)&((Moby *)moby)->pclass + 0x24) * f1;
+            f2 = moby->scale;
+            f0 = *(float *)(*(char **)&moby->pclass + 36) * f1;
             if (f2 < f0) {
-                ((Moby *)moby)->scale = 0.0001f;
+                moby->scale = 0.0001f;
                 p = d->child;
-                if (p == 0 || ((unsigned char *)p)[0x20] == 254 || ((unsigned char *)p)[0x20] == 253 ||
-                    (d->flags & 4) == 0 || *(float *)(*(char **)(p + 0x24) + 0x24) - 0.01f <= *(float *)(p + 0x2C)) {
+                if (p == 0 || ((unsigned char *)p)[32] == 254 || ((unsigned char *)p)[32] == 253 ||
+                    (d->flags & 4) == 0 || *(float *)(*(char **)(p + 36) + 36) - 0.01f <= *(float *)(p + 44)) {
                     DeleteMoby(moby);
                     return;
                 }
             }
         }
     }
-    add_ground_shadow((unsigned char *)moby,
-                      ((Moby *)moby)->scale * 0.3f / *(float *)(*(char **)&((Moby *)moby)->pclass + 0x24));
-    if (((Moby *)moby)->pos.z < 5.0f || 500.0f < ((Moby *)moby)->pos.z) {
+    add_ground_shadow((unsigned char *)moby, moby->scale * 0.3f / *(float *)(*(char **)&moby->pclass + 36));
+    if (moby->pos.z < 5.0f || 500.0f < moby->pos.z) {
         DeleteMoby(moby);
         return;
     }
-    if (((Moby *)moby)->pos.x < 5.0f)
-        ((Moby *)moby)->pos.x = 5.0f;
-    if (1018.0f < ((Moby *)moby)->pos.x)
-        ((Moby *)moby)->pos.x = 1018.0f;
-    if (((Moby *)moby)->pos.y < 5.0f)
-        ((Moby *)moby)->pos.y = 5.0f;
-    if (1018.0f < ((Moby *)moby)->pos.y)
-        ((Moby *)moby)->pos.y = 1018.0f;
-    if (((Moby *)moby)->pos.z < 5.0f)
-        ((Moby *)moby)->pos.z = 5.0f;
-    if (1018.0f < ((Moby *)moby)->pos.z)
-        ((Moby *)moby)->pos.z = 1018.0f;
+    if (moby->pos.x < 5.0f)
+        moby->pos.x = 5.0f;
+    if (1018.0f < moby->pos.x)
+        moby->pos.x = 1018.0f;
+    if (moby->pos.y < 5.0f)
+        moby->pos.y = 5.0f;
+    if (1018.0f < moby->pos.y)
+        moby->pos.y = 1018.0f;
+    if (moby->pos.z < 5.0f)
+        moby->pos.z = 5.0f;
+    if (1018.0f < moby->pos.z)
+        moby->pos.z = 1018.0f;
 }
 /* moby state predicate: true when field 0xA6 is 0x23E and the state byte is 0xE */
 int is_moby_class_23e_in_state_14(struct Moby *moby) {
@@ -918,7 +915,7 @@ int is_moby_class_23e_in_state_14(struct Moby *moby) {
 }
 /* Set the moby's state to 14. */
 void set_moby_state_14(unsigned char *moby) {
-    moby[0x20] = 14;
+    moby[32] = 14;
 }
 typedef float HVec49_2CDDC8[4] __attribute__((aligned(16)));
 typedef unsigned int HQuad49_2CDDC8 __attribute__((mode(TI)));
@@ -947,7 +944,7 @@ struct HData49_2CDDC8 {
     unsigned char kind, flag29, pad2A[4], enabled, pad2F[9];
     int request;
     char pad3C[28];
-    unsigned char gun_kind, gun_enabled, gun_mode, pad5B[0xC5];
+    unsigned char gun_kind, gun_enabled, gun_mode, pad5B[197];
     HRoute49_2CDDC8 route_a, route_b;
     float gun_yaw_matrix[16], gun_pitch_matrix[16];
     float yaw_velocity;
@@ -1027,13 +1024,6 @@ extern int truncate_float_to_s32_r2(float) __asm__("func_001FA898");
 
 extern char D_0013E633[];
 
-extern float g_frame_time_sq_r __asm__("D_0015EE70") MACRO_ADDR;
-extern float g_frame_time_r __asm__("D_0015EE6C") MACRO_ADDR;
-
-extern void SpawnBreakFragment_r(void *, int, void *, void *, int, int, float, void *, void *,
-                                 void *) __asm__("func_L00_00265050");
-extern float kerwan_zero_vec_r[] __asm__("D_L03_0015F660") MACRO_ADDR;
-extern char kerwan_camera_pos_r[] __asm__("D_L03_00166F40");
 
 /* Updates the gunship (helicopter) moby: activation path (1), patrol route with gun aiming and shots (2),
    exit path or climb-out (3), a short reaction after a route change (4) and destruction (5). */
@@ -1067,7 +1057,7 @@ void HelicopterGunshipUpdate(HMob49_2CDDC8 *m) {
     if (d->child_index != -1) {
         HMob49_2CDDC8 *child = (HMob49_2CDDC8 *)(kerwan_mobys_p + (d->child_index << 8));
         if (child->class_id == 574 && (signed char)child->state >= 0) {
-            char *gun = (char *)child->data + 0x150;
+            char *gun = (char *)child->data + 336;
             manipulator_set_scale(gun, 2.5f);
             EaseManipulatorOffsets_r((char *)child, gun, 2, g_frame_scale_sq_r * 0.03f, g_frame_scale_sq_r * 0.3f);
         }
@@ -1110,7 +1100,7 @@ void HelicopterGunshipUpdate(HMob49_2CDDC8 *m) {
                 MobyBlendAnimation(child, 8, 0, 0);
                 child->alpha = 0;
                 child->animation = 0;
-                child->flags &= 0xFFBE;
+                child->flags &= ~0x41;
             }
             if ((VIA_BASE(saved_mission_state))[m->persistent + (g_current_level_index_r << 4)] != 255 &&
                 d->activation_path != -1 && d->activation_region != -1) {
@@ -1135,16 +1125,16 @@ void HelicopterGunshipUpdate(HMob49_2CDDC8 *m) {
             find_nearest_path_point(path, m->position, w.projected, &w.segment_a, &w.fraction_a, 0, 999.0f, 5.0f, 0.0f);
             progress = IntToFloat(w.segment_a) * path->points[0].length + w.fraction_a + 2.0f;
             distance = fast_vec_dist(m->position, (char *)path + (path->count << 4));
-            step = g_frame_time_sq_r * 10.0f;
+            step = g_frame_time_sq * 10.0f;
             if (distance <= d->speed * d->speed / (step + step)) {
                 float speed = d->speed - step;
-                limit = D_L03_00161A1C_2CDDC8 * g_frame_time_r;
+                limit = D_L03_00161A1C_2CDDC8 * g_frame_time;
                 d->speed = speed;
                 if (speed < limit)
                     d->speed = limit;
             } else {
                 float speed = d->speed + step;
-                limit = g_frame_time_r * 20.0f;
+                limit = g_frame_time * 20.0f;
                 d->speed = speed;
                 if (limit < speed)
                     d->speed = limit;
@@ -1152,7 +1142,7 @@ void HelicopterGunshipUpdate(HMob49_2CDDC8 *m) {
             w.segment_a = truncate_float_to_s32_r2(progress / path->points[0].length);
             w.fraction_a = (progress - IntToFloat(w.segment_a) * path->points[0].length) / path->points[0].length;
             if (w.segment_a >= path->count - 1) {
-                if (d->route_a.path_id != -1 && d->speed <= D_L03_00161A1C_2CDDC8 * g_frame_time_r) {
+                if (d->route_a.path_id != -1 && d->speed <= D_L03_00161A1C_2CDDC8 * g_frame_time) {
                     d->alternate = 0;
                     qcopy(m->position, d->route_a.path->points);
                     d->route_a.index = 1;
@@ -1161,7 +1151,7 @@ void HelicopterGunshipUpdate(HMob49_2CDDC8 *m) {
                     d->reaction_timer = scale_ticks(15);
                     break;
                 }
-                if (d->speed <= D_L03_00161A1C_2CDDC8 * g_frame_time_r) {
+                if (d->speed <= D_L03_00161A1C_2CDDC8 * g_frame_time) {
                     raise_kernel_trap();
                     return;
                 }
@@ -1190,14 +1180,14 @@ void HelicopterGunshipUpdate(HMob49_2CDDC8 *m) {
                 float delta, roll, pitch;
                 FastVecAdd(m->position, m->position, w.movement);
                 delta = FastSubRots(fast_atan2(w.movement[0], w.movement[1]), m->rotation[2]);
-                roll = d->speed * DEG(20) * FastCos(delta) / (g_frame_time_r * motion_scale);
+                roll = d->speed * DEG(20) * FastCos(delta) / (g_frame_time * motion_scale);
                 pitch = d->speed * -DEG(20) * FastSin(delta);
-                motion_scale *= g_frame_time_r;
+                motion_scale *= g_frame_time;
                 pitch /= motion_scale;
-                m->rotation[1] = SpringTurn(&d->roll_velocity, m->rotation[1], roll, g_frame_time_sq_r * DEG(30),
-                                            g_frame_time_sq_r * motion_gain, g_frame_time_r * DEG(45));
-                m->rotation[0] = SpringTurn(&d->pitch_velocity, m->rotation[0], pitch, g_frame_time_sq_r * motion_gain,
-                                            g_frame_time_sq_r * DEG(120), g_frame_time_r * DEG(90));
+                m->rotation[1] = SpringTurn(&d->roll_velocity, m->rotation[1], roll, g_frame_time_sq * DEG(30),
+                                            g_frame_time_sq * motion_gain, g_frame_time * DEG(45));
+                m->rotation[0] = SpringTurn(&d->pitch_velocity, m->rotation[0], pitch, g_frame_time_sq * motion_gain,
+                                            g_frame_time_sq * DEG(120), g_frame_time * DEG(90));
             }
             break;
         }
@@ -1216,11 +1206,11 @@ void HelicopterGunshipUpdate(HMob49_2CDDC8 *m) {
                 matrix_from_basis_rows(w.offset, m->transform);
                 transform_vector(w.projected, w.projected, w.offset);
                 angle = fast_atan2(w.projected[0], w.projected[1]);
-                d->gun_yaw = SpringTurn(&d->gun_yaw_velocity, d->gun_yaw, angle, g_frame_time_sq_r * DEG(360),
-                                        g_frame_time_sq_r * DEG(720), g_frame_time_r * DEG(360));
+                d->gun_yaw = SpringTurn(&d->gun_yaw_velocity, d->gun_yaw, angle, g_frame_time_sq * DEG(360),
+                                        g_frame_time_sq * DEG(720), g_frame_time * DEG(360));
                 angle = -fast_atan2(vector_length_xy(w.projected), w.projected[2]);
-                d->gun_pitch = SpringTurn(&d->gun_pitch_velocity, d->gun_pitch, angle, g_frame_time_sq_r * DEG(180),
-                                          g_frame_time_sq_r * DEG(360), g_frame_time_r * DEG(90));
+                d->gun_pitch = SpringTurn(&d->gun_pitch_velocity, d->gun_pitch, angle, g_frame_time_sq * DEG(180),
+                                          g_frame_time_sq * DEG(360), g_frame_time * DEG(90));
                 build_axis_rotation_quaternion(d->gun_yaw_matrix + 4, 2, d->gun_yaw);
                 build_axis_rotation_quaternion(d->gun_pitch_matrix + 4, 2, d->gun_pitch);
                 d->projectile = 0;
@@ -1231,11 +1221,11 @@ void HelicopterGunshipUpdate(HMob49_2CDDC8 *m) {
                 matrix_from_basis_rows(w.offset, m->transform);
                 transform_vector(w.projected, w.projected, w.offset);
                 angle = fast_atan2(w.projected[0], w.projected[1]);
-                d->gun_yaw = SpringTurn(&d->gun_yaw_velocity, d->gun_yaw, angle, g_frame_time_sq_r * DEG(360),
-                                        g_frame_time_sq_r * DEG(720), g_frame_time_r * DEG(360));
+                d->gun_yaw = SpringTurn(&d->gun_yaw_velocity, d->gun_yaw, angle, g_frame_time_sq * DEG(360),
+                                        g_frame_time_sq * DEG(720), g_frame_time * DEG(360));
                 angle = -fast_atan2(vector_length_xy(w.projected), w.projected[2]);
-                d->gun_pitch = SpringTurn(&d->gun_pitch_velocity, d->gun_pitch, angle, g_frame_time_sq_r * DEG(180),
-                                          g_frame_time_sq_r * DEG(360), g_frame_time_r * DEG(90));
+                d->gun_pitch = SpringTurn(&d->gun_pitch_velocity, d->gun_pitch, angle, g_frame_time_sq * DEG(180),
+                                          g_frame_time_sq * DEG(360), g_frame_time * DEG(90));
                 build_axis_rotation_quaternion(d->gun_yaw_matrix + 4, 2, d->gun_yaw);
                 build_axis_rotation_quaternion(d->gun_pitch_matrix + 4, 2, d->gun_pitch);
             }
@@ -1248,16 +1238,16 @@ void HelicopterGunshipUpdate(HMob49_2CDDC8 *m) {
             }
             FastVecSub(w.direction, &route->path->points[point], m->position);
             distance = FastVecLength(w.direction);
-            if (distance < d->speed * d->speed / ((g_frame_time_sq_r * 4.0f) * 2.0f) ||
+            if (distance < d->speed * d->speed / ((g_frame_time_sq * 4.0f) * 2.0f) ||
                 fast_vec_dist(&route->path->points[point], w.target.position) <
                     fast_vec_dist(m->position, w.target.position)) {
-                d->speed -= g_frame_time_sq_r * 4.0f;
+                d->speed -= g_frame_time_sq * 4.0f;
                 if (d->speed < 0)
                     d->speed = 0;
             } else {
-                d->speed += g_frame_time_sq_r * 4.0f;
-                if (g_frame_time_r * 10.0f < d->speed)
-                    d->speed = g_frame_time_r * 10.0f;
+                d->speed += g_frame_time_sq * 4.0f;
+                if (g_frame_time * 10.0f < d->speed)
+                    d->speed = g_frame_time * 10.0f;
             }
             distance = fast_vec_dist(&route->path->points[point], w.target.position);
             other_distance = fast_vec_dist(m->position, w.target.position);
@@ -1271,14 +1261,14 @@ void HelicopterGunshipUpdate(HMob49_2CDDC8 *m) {
                 float delta, roll, pitch;
                 FastVecAdd(m->position, m->position, w.direction);
                 delta = FastSubRots(fast_atan2(w.direction[0], w.direction[1]), m->rotation[2]);
-                roll = d->speed * DEG(20) * FastCos(delta) / (g_frame_time_r * motion_scale);
+                roll = d->speed * DEG(20) * FastCos(delta) / (g_frame_time * motion_scale);
                 pitch = d->speed * -DEG(20) * FastSin(delta);
-                motion_scale *= g_frame_time_r;
+                motion_scale *= g_frame_time;
                 pitch /= motion_scale;
-                m->rotation[1] = SpringTurn(&d->roll_velocity, m->rotation[1], roll, g_frame_time_sq_r * DEG(30),
-                                            g_frame_time_sq_r * motion_gain, g_frame_time_r * DEG(45));
-                m->rotation[0] = SpringTurn(&d->pitch_velocity, m->rotation[0], pitch, g_frame_time_sq_r * motion_gain,
-                                            g_frame_time_sq_r * DEG(120), g_frame_time_r * DEG(90));
+                m->rotation[1] = SpringTurn(&d->roll_velocity, m->rotation[1], roll, g_frame_time_sq * DEG(30),
+                                            g_frame_time_sq * motion_gain, g_frame_time * DEG(45));
+                m->rotation[0] = SpringTurn(&d->pitch_velocity, m->rotation[0], pitch, g_frame_time_sq * motion_gain,
+                                            g_frame_time_sq * DEG(120), g_frame_time * DEG(90));
             }
             if (is_point_in_cuboid(w.target.position, d->alternate ? d->other_switch_region : d->switch_region)) {
                 if (d->alternate ? d->other_exit_path != -1 : d->exit_path != -1) {
@@ -1296,7 +1286,7 @@ void HelicopterGunshipUpdate(HMob49_2CDDC8 *m) {
                 d->shot_timer = scale_ticks(360);
                 qcopy(w.shot_origin, w.target.position);
                 FastVecSub(w.shot_velocity, w.shot_origin, w.movement);
-                vec_set_length_xy(w.shot_velocity, w.shot_velocity, g_frame_time_r * 6.0f);
+                vec_set_length_xy(w.shot_velocity, w.shot_velocity, g_frame_time * 6.0f);
                 w.shot_velocity[2] = 0;
                 d->projectile = (HMob49_2CDDC8 *)spawn_homing_spark_projectile_r(
                     (char *)w.shot_velocity, (char *)w.movement, (int)m, scale_ticks(240), w.target.position[2]);
@@ -1307,27 +1297,27 @@ void HelicopterGunshipUpdate(HMob49_2CDDC8 *m) {
             HPath49_2CDDC8 *path;
             float progress, distance, step, limit, angle;
             if (d->exit_path == -1) {
-                ApproachValue(&m->position[2], 200.0f, g_frame_time_r * 8.0f);
-                m->rotation[1] = SpringTurn(&d->roll_velocity, m->rotation[1], 0.0f, g_frame_time_sq_r * DEG(30),
-                                            g_frame_time_sq_r * DEG(60), g_frame_time_r * DEG(45));
-                m->rotation[0] = SpringTurn(&d->pitch_velocity, m->rotation[0], 0.0f, g_frame_time_sq_r * DEG(30),
-                                            g_frame_time_sq_r * DEG(60), g_frame_time_r * DEG(45));
+                ApproachValue(&m->position[2], 200.0f, g_frame_time * 8.0f);
+                m->rotation[1] = SpringTurn(&d->roll_velocity, m->rotation[1], 0.0f, g_frame_time_sq * DEG(30),
+                                            g_frame_time_sq * DEG(60), g_frame_time * DEG(45));
+                m->rotation[0] = SpringTurn(&d->pitch_velocity, m->rotation[0], 0.0f, g_frame_time_sq * DEG(30),
+                                            g_frame_time_sq * DEG(60), g_frame_time * DEG(45));
                 break;
             }
             path = kerwan_paths_r[d->alternate ? d->other_exit_path : d->exit_path];
             find_nearest_path_point(path, m->position, w.projected, &w.segment_b, &w.fraction_b, 0, 999.0f, 5.0f, 0.0f);
             progress = IntToFloat(w.segment_b) * path->points[0].length + w.fraction_b + 2.0f;
             distance = fast_vec_dist(m->position, (char *)path + (path->count << 4));
-            step = g_frame_time_sq_r * 10.0f;
+            step = g_frame_time_sq * 10.0f;
             if (distance <= d->speed * d->speed / (step + step)) {
                 float speed = d->speed - step;
-                limit = D_L03_00161A1C_2CDDC8 * g_frame_time_r;
+                limit = D_L03_00161A1C_2CDDC8 * g_frame_time;
                 d->speed = speed;
                 if (speed < limit)
                     d->speed = limit;
             } else {
                 float speed = d->speed + step;
-                limit = g_frame_time_r * 20.0f;
+                limit = g_frame_time * 20.0f;
                 d->speed = speed;
                 if (limit < speed)
                     d->speed = limit;
@@ -1336,7 +1326,7 @@ void HelicopterGunshipUpdate(HMob49_2CDDC8 *m) {
             w.fraction_b = (progress - IntToFloat(w.segment_b) * path->points[0].length) / path->points[0].length;
             if (w.segment_b >= path->count - 1) {
                 if (d->other_exit_path != -1 && d->route_b.path_id != -1 &&
-                    d->speed <= D_L03_00161A1C_2CDDC8 * g_frame_time_r) {
+                    d->speed <= D_L03_00161A1C_2CDDC8 * g_frame_time) {
                     HRoute49_2CDDC8 *route;
                     d->alternate ^= 1;
                     route = d->alternate ? &d->route_b : &d->route_a;
@@ -1347,7 +1337,7 @@ void HelicopterGunshipUpdate(HMob49_2CDDC8 *m) {
                     d->reaction_timer = scale_ticks(15);
                     break;
                 }
-                if (d->speed <= D_L03_00161A1C_2CDDC8 * g_frame_time_r) {
+                if (d->speed <= D_L03_00161A1C_2CDDC8 * g_frame_time) {
                     raise_kernel_trap();
                     return;
                 }
@@ -1370,14 +1360,14 @@ void HelicopterGunshipUpdate(HMob49_2CDDC8 *m) {
                 float delta, roll, pitch;
                 FastVecAdd(m->position, m->position, w.movement);
                 delta = FastSubRots(fast_atan2(w.movement[0], w.movement[1]), m->rotation[2]);
-                roll = d->speed * DEG(20) * FastCos(delta) / (g_frame_time_r * motion_scale);
+                roll = d->speed * DEG(20) * FastCos(delta) / (g_frame_time * motion_scale);
                 pitch = d->speed * -DEG(20) * FastSin(delta);
-                motion_scale *= g_frame_time_r;
+                motion_scale *= g_frame_time;
                 pitch /= motion_scale;
-                m->rotation[1] = SpringTurn(&d->roll_velocity, m->rotation[1], roll, g_frame_time_sq_r * DEG(30),
-                                            g_frame_time_sq_r * motion_gain, g_frame_time_r * DEG(45));
-                m->rotation[0] = SpringTurn(&d->pitch_velocity, m->rotation[0], pitch, g_frame_time_sq_r * motion_gain,
-                                            g_frame_time_sq_r * DEG(120), g_frame_time_r * DEG(90));
+                m->rotation[1] = SpringTurn(&d->roll_velocity, m->rotation[1], roll, g_frame_time_sq * DEG(30),
+                                            g_frame_time_sq * motion_gain, g_frame_time * DEG(45));
+                m->rotation[0] = SpringTurn(&d->pitch_velocity, m->rotation[0], pitch, g_frame_time_sq * motion_gain,
+                                            g_frame_time_sq * DEG(120), g_frame_time * DEG(90));
             }
             break;
         }
@@ -1385,7 +1375,7 @@ void HelicopterGunshipUpdate(HMob49_2CDDC8 *m) {
             if (FastDecTimer(&d->reaction_timer))
                 m->state = m->previous_state;
             else {
-                d->speed -= g_frame_time_sq_r * 4.0f;
+                d->speed -= g_frame_time_sq * 4.0f;
                 if (d->speed < 0)
                     d->speed = 0;
                 motion_scale = 10.0f;
@@ -1397,15 +1387,15 @@ void HelicopterGunshipUpdate(HMob49_2CDDC8 *m) {
                     float delta, roll, pitch;
                     FastVecAdd(m->position, m->position, w.movement);
                     delta = FastSubRots(fast_atan2(w.movement[0], w.movement[1]), m->rotation[2]);
-                    roll = d->speed * DEG(20) * FastCos(delta) / (g_frame_time_r * motion_scale);
+                    roll = d->speed * DEG(20) * FastCos(delta) / (g_frame_time * motion_scale);
                     pitch = d->speed * -DEG(20) * FastSin(delta);
-                    motion_scale *= g_frame_time_r;
+                    motion_scale *= g_frame_time;
                     pitch /= motion_scale;
-                    m->rotation[1] = SpringTurn(&d->roll_velocity, m->rotation[1], roll, g_frame_time_sq_r * DEG(30),
-                                                g_frame_time_sq_r * motion_gain, g_frame_time_r * DEG(45));
+                    m->rotation[1] = SpringTurn(&d->roll_velocity, m->rotation[1], roll, g_frame_time_sq * DEG(30),
+                                                g_frame_time_sq * motion_gain, g_frame_time * DEG(45));
                     m->rotation[0] =
-                        SpringTurn(&d->pitch_velocity, m->rotation[0], pitch, g_frame_time_sq_r * motion_gain,
-                                   g_frame_time_sq_r * DEG(120), g_frame_time_r * DEG(90));
+                        SpringTurn(&d->pitch_velocity, m->rotation[0], pitch, g_frame_time_sq * motion_gain,
+                                   g_frame_time_sq * DEG(120), g_frame_time * DEG(90));
                 }
             }
             break;
@@ -1425,9 +1415,9 @@ void HelicopterGunshipUpdate(HMob49_2CDDC8 *m) {
             moby_point_position(m, 5, w.offset);
             if (d->child_index != -1) {
                 HMob49_2CDDC8 *child = (HMob49_2CDDC8 *)(kerwan_mobys_p + (d->child_index << 8));
-                ((unsigned char *)child->data)[0x262] = 2;
+                ((unsigned char *)child->data)[610] = 2;
                 child->alpha = 255;
-                child->flags &= 0xFFF9;
+                child->flags &= ~6;
                 w.hit.radius = 20.0f;
                 w.hit.flags = 0x830000;
                 w.hit.allow = 1;
@@ -1435,7 +1425,7 @@ void HelicopterGunshipUpdate(HMob49_2CDDC8 *m) {
                 FastVecSub(w.hit.direction, child->position, m->position);
                 vec_set_length_xy(w.hit.direction, w.hit.direction, 1.0f);
                 w.hit.direction[2] = 1.0f;
-                w.hit.direction[3] = 5627.925f;
+                w.hit.direction[3] = HIT_PUSH_MARK;
                 w.hit.kind = 3;
                 w.hit.enabled = 3;
                 w.hit.class_id = m->class_id;
@@ -1444,17 +1434,17 @@ void HelicopterGunshipUpdate(HMob49_2CDDC8 *m) {
             spawn_explosion(m, w.movement, m->position, 0.0f, 0.0f, 20, 3, 4, 4.0f, 2.0f, 100000.0f, 3.0f, 2, 15.0f, 1,
                             1, -1, 0);
             SetDeathBits(m, 0, -1);
-            SpawnBreakFragment_r(m, 1591, m->position, m->rotation, 0, 0, 0.0f, kerwan_zero_vec_r, kerwan_zero_vec_r,
-                                 kerwan_zero_vec_r);
-            SpawnBreakFragment_r(m, 1592, m->position, m->rotation, 0, 0, 0.0f, kerwan_zero_vec_r, kerwan_zero_vec_r,
-                                 kerwan_zero_vec_r);
-            SpawnBreakFragment_r(m, 1593, m->position, m->rotation, 0, 0, 0.0f, kerwan_zero_vec_r, kerwan_zero_vec_r,
-                                 kerwan_zero_vec_r);
+            SpawnBreakFragment(m, 1591, m->position, m->rotation, 0, 0, 0.0f, kerwan_zero_vec, kerwan_zero_vec,
+                               kerwan_zero_vec);
+            SpawnBreakFragment(m, 1592, m->position, m->rotation, 0, 0, 0.0f, kerwan_zero_vec, kerwan_zero_vec,
+                               kerwan_zero_vec);
+            SpawnBreakFragment(m, 1593, m->position, m->rotation, 0, 0, 0.0f, kerwan_zero_vec, kerwan_zero_vec,
+                               kerwan_zero_vec);
             DetachManipulator(m, d->gun_yaw_matrix);
             DetachManipulator(m, d->gun_pitch_matrix);
             if (d->sound != -1) {
                 unsigned char *audio = (unsigned char *)(VIA_BASE(voice_pool) + d->sound * 112);
-                if (*(HMob49_2CDDC8 **)(audio + 0x88) == m && audio[0x74])
+                if (*(HMob49_2CDDC8 **)(audio + 136) == m && audio[116])
                     Sound_StopSlot(d->sound);
             }
             d->sound = -1;
@@ -1464,7 +1454,7 @@ void HelicopterGunshipUpdate(HMob49_2CDDC8 *m) {
         default:
             break;
     }
-    if (m->nearby && fast_vec_dist(m->position, kerwan_camera_pos_r) < 40.0f)
+    if (m->nearby && fast_vec_dist(m->position, kerwan_camera_pos) < 40.0f)
         set_ground_height_band(m);
     m->position[2] -= D_L03_00161A18_2CDDC8 * FastCos(d->bob);
     d->bob = FastAddRots(d->bob, DEG(360) / multiply_global_factor(D_L03_00161A14_2CDDC8 * 60.0f));
@@ -1480,47 +1470,47 @@ void HelicopterGunshipUpdate(HMob49_2CDDC8 *m) {
 }
 
 /* Moby update: advance a timer from a collision query, switch state, aim head angles. */
-void handle_blarg_helicopter_hits(char *m) {
+void handle_blarg_helicopter_hits(Moby *m) {
     int st;
     float fv;
     int res;
     struct BlargHelicopterVars *d;
     struct HitMessage *r;
     float a, b, p, q;
-    d = (struct BlargHelicopterVars *)((Moby *)m)->pvars;
+    d = (struct BlargHelicopterVars *)m->pvars;
     fv = 0.0f;
-    r = (struct HitMessage *)MobyGetHitMessage(m, 0x330000, 0);
+    r = (struct HitMessage *)MobyGetHitMessage(m, HIT_HURTS_ENEMIES, 0);
     res = ComputeHitResponse(m, r, &d->health, 0, &st, &fv, 0, 4);
-    if (st != 1 && ((Moby *)m)->state != 5) {
+    if (st != 1 && m->state != 5) {
         float t = d->health - fv;
         d->health = t;
         if (res == 1 || t <= 0.0f) {
-            ((Moby *)m)->state = 5;
+            m->state = 5;
         } else if (res != 11) {
             d->flash = 180;
             StartColorFade(m, &d->color_fade);
-            if (r->push.f[3] == 5627.925f && ((Moby *)m)->state != 4) {
-                a = fast_atan2(((Moby *)m)->pos.x - r->place.f[0], ((Moby *)m)->pos.y - r->place.f[1]);
-                b = FastSubRots(a, ((Moby *)m)->rot.z);
+            if (r->push.f[3] == HIT_PUSH_MARK && m->state != 4) {
+                a = fast_atan2(m->pos.x - r->place.f[0], m->pos.y - r->place.f[1]);
+                b = FastSubRots(a, m->rot.z);
                 p = FastCos(b) * DEG(5);
                 q = FastSin(b) * -DEG(20);
-                if (absolute_float(((Moby *)m)->rot.x) < absolute_float(q)) {
-                    ((Moby *)m)->rot.x = q;
+                if (absolute_float(m->rot.x) < absolute_float(q)) {
+                    m->rot.x = q;
                     d->sway_y = 0.0f;
                 }
-                if (absolute_float(((Moby *)m)->rot.y) < absolute_float(p)) {
-                    ((Moby *)m)->rot.y = p;
+                if (absolute_float(m->rot.y) < absolute_float(p)) {
+                    m->rot.y = p;
                     d->sway_z = 0.0f;
                 }
                 d->sway_rate = g_frame_time * 4.0f;
                 d->sway_timer = scale_ticks(60);
-                ((Moby *)m)->command = ((Moby *)m)->state;
-                ((Moby *)m)->state = 4;
+                m->command = m->state;
+                m->state = 4;
                 Moby_PlaySound(1, 0, (int)m);
             }
         }
     }
-    ((Moby *)m)->hit_slot = 255;
+    m->hit_slot = 255;
     StepColorFade(m, &d->color_fade);
 }
 
@@ -1613,9 +1603,9 @@ void helicopter_spark_update(Moby *moby) {
 
     FindNearestTargetMoby(moby, &tgt, 20.0f);
     if (d->target->oclass == MOBY_CLASS_BLARG_HELICOPTER_631) {
-        snd = (int *)(((char *)d->target->pvars) + 0x250);
+        snd = (int *)(((char *)d->target->pvars) + 592);
     } else if (d->target->oclass == MOBY_CLASS_HELICOPTER_233) {
-        snd = (int *)(((char *)d->target->pvars) + 0x1B8);
+        snd = (int *)(((char *)d->target->pvars) + 440);
         if (d->target->state == 64 || d->target->state == 1) {
             moby->state = 2;
         }
@@ -1628,7 +1618,7 @@ void helicopter_spark_update(Moby *moby) {
             make_hit_descriptor(&hit, moby, 0x10003, 2.0f, &v90);
             vec_set_length_xy(&hit, &hit, 1.0f);
             hit.dir.z = 1.0f;
-            hit.dir.w = 5627.9248f;
+            hit.dir.w = HIT_PUSH_MARK;
             hit.b18 = state;
             hit.b19 = state;
             hit.h1A = moby->oclass;
@@ -1658,7 +1648,7 @@ void helicopter_spark_update(Moby *moby) {
                 } else {
                     if (h != -1) {
                         char *e = voice_pool + h * 112;
-                        if (*(Moby **)(e + 0x88) == d->target && *(unsigned char *)(e + 0x74) != 0) {
+                        if (*(Moby **)(e + 136) == d->target && *(unsigned char *)(e + 116) != 0) {
                             Sound_StopSlot(h);
                         }
                     }
@@ -1701,7 +1691,7 @@ void helicopter_spark_update(Moby *moby) {
                     vF0 = v120;
                     FastVecAdd(&v100, &v100, &vF0);
                     vec_scale_to_length(&v110, &v110, g_frame_time * 100.0f);
-                    create_type_31_part(d->target, &vF0, &v100, &v110, scale_ticks(45));
+                    spawn_beam_shot_particle(d->target, &vF0, &v100, &v110, scale_ticks(45));
                     if (coll_line(&vA0, &vC0, 0, d->target, 0) != 0) {
                         qcopy(&vA0, kerwan_coll_hit_point);
                         vec_scale_to_length(&vB0, &vB0, g_frame_time * 10.0f);
@@ -1721,17 +1711,17 @@ void helicopter_spark_update(Moby *moby) {
                         }
                         vec_scale_to_length(&vB0, &vB0, -1.0f);
                         FastVecAdd(&vC0, &vA0, &vB0);
-                        if (coll_line(&vA0, &vC0, 0x10, d->target, &hit) != 0 && kerwan_coll_hit_moby != 0 &&
+                        if (coll_line(&vA0, &vC0, 16, d->target, &hit) != 0 && kerwan_coll_hit_moby != 0 &&
                             (kerwan_coll_hit_moby == g_hero.moby || kerwan_coll_hit_moby->oclass == MOBY_CLASS_DRONE)) {
                             moby->state = 2;
                         }
                         qcopy(&vC0, &vA0);
                         vC0.z += 2.0f;
-                        if (coll_line(&vA0, &vC0, 0x10, d->target, &hit) != 0 && kerwan_coll_hit_moby != 0 &&
+                        if (coll_line(&vA0, &vC0, 16, d->target, &hit) != 0 && kerwan_coll_hit_moby != 0 &&
                             (kerwan_coll_hit_moby == g_hero.moby || kerwan_coll_hit_moby->oclass == MOBY_CLASS_DRONE)) {
                             moby->state = 2;
                         }
-                        if (coll_sphere_mobys(0.5f, &moby->pos, 0x10, moby, &hit) != 0 && kerwan_coll_hit_moby != 0 &&
+                        if (coll_sphere_mobys(0.5f, &moby->pos, 16, moby, &hit) != 0 && kerwan_coll_hit_moby != 0 &&
                             (kerwan_coll_hit_moby == g_hero.moby || kerwan_coll_hit_moby->oclass == MOBY_CLASS_DRONE)) {
                             moby->state = 2;
                         }
@@ -1748,7 +1738,7 @@ void helicopter_spark_update(Moby *moby) {
                 int h = *snd;
                 if (h != -1) {
                     char *e = voice_pool + h * 112;
-                    if (*(Moby **)(e + 0x88) == d->target && *(unsigned char *)(e + 0x74) != 0) {
+                    if (*(Moby **)(e + 136) == d->target && *(unsigned char *)(e + 116) != 0) {
                         Sound_StopSlot(h);
                     }
                 }
@@ -1758,19 +1748,18 @@ void helicopter_spark_update(Moby *moby) {
             break;
     }
 }
-extern struct Moby *CreateMoby_m(int) __asm__("func_0020D348");
 
 /* Spawns a class 0x350 moby and fills its data block from a position, vector and parameters. */
 char *spawn_homing_spark_projectile(char *a, char *pos, int c, int d, float f) {
-    char *m = (char *)CreateMoby_m(848);
+    Moby *m = (char *)CreateMoby(848);
     struct HomingSparkVars *data;
     if (m != 0) {
-        ((Moby *)m)->update_dist = 255;
-        ((Moby *)m)->draw_dist = 126;
-        ((Moby *)m)->visible = 1;
-        ((Moby *)m)->state = 1;
-        data = (struct HomingSparkVars *)((Moby *)m)->pvars;
-        qcopy(&((Moby *)m)->pos, pos);
+        m->update_dist = 255;
+        m->draw_dist = 126;
+        m->visible = 1;
+        m->state = 1;
+        data = (struct HomingSparkVars *)m->pvars;
+        qcopy(&m->pos, pos);
         qcopy(&data->dir, a);
         data->speed = f;
         data->param = d;
@@ -1797,14 +1786,14 @@ void attach_shared_manipulator_to_matching_class_moby(char *a) {
     if (kerwan_game_mode == 2 && gCheats[CHEAT_BIG_HEAD_NPCS] != 0) {
         int i;
         for (i = 0; i < kerwan_cutscene_state.n; i++) {
-            char *moby = kerwan_cutscene_state.m[i];
-            if (((struct Moby *)moby)->oclass == *(short *)(a + 0xA6)) {
+            Moby *moby = kerwan_cutscene_state.m[i];
+            if (moby->oclass == *(short *)(a + 166)) {
                 unsigned char *q = kerwan_big_head_manipulator;
                 if (q[1] == 0) {
                     AttachManipulator(moby, 1, q);
-                    *(float *)(q + 0x20) = shared_manipulator_attachment_scale;
-                    *(float *)(q + 0x24) = shared_manipulator_attachment_scale;
-                    *(float *)(q + 0x28) = shared_manipulator_attachment_scale;
+                    *(float *)(q + 32) = shared_manipulator_attachment_scale;
+                    *(float *)(q + 36) = shared_manipulator_attachment_scale;
+                    *(float *)(q + 40) = shared_manipulator_attachment_scale;
                 }
             }
         }
@@ -1849,13 +1838,13 @@ typedef struct {
 extern Hero hero __asm__("D_0013F450");
 
 /* Qwark on Rilgar: check its regions, wait for the hero to enter region A, then react. */
-void qwark_rilgar_update(char *m) {
+void qwark_rilgar_update(Moby *m) {
     enum {
         QWARK_RILGAR_INITIALIZE = 0,
         QWARK_RILGAR_WAIT_FOR_PLAYER_IN_REGION = 1,
         QWARK_RILGAR_POST_REGION_TRIGGER = 2
     };
-    Moby *moby = (Moby *)m;
+    Moby *moby = m;
     QwarkWatchData *watch_data;
     float rate;
     float head_rate;
@@ -1918,7 +1907,7 @@ void qwark_rilgar_update(char *m) {
         if (fast_dec_timer(&watch_data->target_timer)) {
             float heading;
             watch_data->target_timer =
-                truncate_float_to_s32_r(multiply_global_factor(random_float_between(180.0f, 300.0f)));
+                truncate_float_to_s32(multiply_global_factor(random_float_between(180.0f, 300.0f)));
             heading = FastAddRots(moby->rot.z, random_float_between(-90.0f, 90.0f) * DEG_TO_RAD);
             BuildSphericalOffset(&watch_data->target, 6.0f, heading, random_float_between(0.0f, 30.0f) * DEG_TO_RAD);
             FastVecAdd(&watch_data->target, &watch_data->target, &moby->pos);
@@ -1954,18 +1943,18 @@ void qwark_rilgar_update(char *m) {
     if (gCheats[CHEAT_BIG_HEAD_NPCS] != 0)
         watch_data->height = 2.75f;
     update_joint_animation(m, (char *)watch_data, 0, rate * g_frame_scale_sq, head_rate * g_frame_scale_sq);
-    update_joint_animation(m, (char *)watch_data + 0x80, 1, rate * g_frame_scale_sq, head_rate * g_frame_scale_sq);
+    update_joint_animation(m, (char *)watch_data + 128, 1, rate * g_frame_scale_sq, head_rate * g_frame_scale_sq);
 }
 
 extern char kerwan_ambient_stream_scaled_table[];
 
 /* moby update: state 0 plays a sound and arms state 1, state 1 registers a draw callback */
 void moby_draw_callback_update(unsigned char *moby) {
-    switch (moby[0x20]) {
+    switch (moby[32]) {
         case 0:
             prepare_scaled_float_table_with_target_byte(kerwan_ambient_stream_scaled_table, 0.6666667f, 32);
-            moby[0x20] = 1;
-            moby[0x30] = 255;
+            moby[32] = 1;
+            moby[48] = 255;
             break;
         case 1:
             AddDrawCallback(register_audio_stream_callback, moby);
@@ -2009,7 +1998,6 @@ void garage_door_update(struct Moby *m) {
 INCLUDE_ASM("asm/overlays", func_L03_002DDE28);
 INCLUDE_ASM("asm/overlays", func_L03_002DDED8);
 
-extern int truncate_float_to_s32_r(float) __asm__("func_001FA898");
 
 /* Falling moby: applies gravity, eases its angles toward the target and fades out until its timer ends. */
 void falling_moby_update(Moby *moby) {
@@ -2023,7 +2011,7 @@ void falling_moby_update(Moby *moby) {
     {
         float a = IntToFloat(d->fade_timer);
         float b = IntToFloat(d->fade_total);
-        moby->alpha = truncate_float_to_s32_r(a * 255.0f / b);
+        moby->alpha = truncate_float_to_s32(a * 255.0f / b);
     }
     if (fast_dec_timer(&d->fade_timer) != 0) {
         DeleteMoby(moby);
@@ -2065,14 +2053,14 @@ void initialize_transform_state_from_level_table(Camera *cam) {
     d->fC = 0;
     idx = cam->def_index;
     ent = (char *)kerwan_camera_descriptors + (idx << 5);
-    p = *(char **)(ent + 0x1C);
+    p = *(char **)(ent + 28);
     if (idx < 0) {
         raise_kernel_trap();
     } else {
-        a->x4C = *(float *)(p + 0x18);
+        a->x4C = *(float *)(p + 24);
     }
     qcopy(&cam->pos, ent);
-    qcopy(v, ent + 0x10);
+    qcopy(v, ent + 16);
     euler_to_matrix(mat, v);
     qcopy(cam->basis, mat);
     qcopy(&cam->basis[1], mat + 4);
@@ -2087,14 +2075,14 @@ extern float transform_basis_reference_vector[];
 void smooth_transform_orientation_toward_hero(char *m) {
     float position[4] __attribute__((aligned(16)));
     float direction[4] __attribute__((aligned(16)));
-    char *data = *(char **)(m + 0x70);
-    float *height = (float *)(data + 0x10);
+    char *data = *(char **)(m + 112);
+    float *height = (float *)(data + 16);
     char *result;
     float angle, t;
     qcopy(position, hero_pos);
     position[2] += height[19];
-    result = m + 0x40;
-    FastVecSub(direction, position, m + 0x30);
+    result = m + 64;
+    FastVecSub(direction, position, m + 48);
     vec_scale_to_length(direction, direction, 1.0f);
     angle = FastArcSin(FastVecDot(direction, m));
     t = rope_spring_turn(data, 0.0f, DEG(90) - angle, *(float *)(data + 4), *(float *)(data + 8),
@@ -2102,44 +2090,43 @@ void smooth_transform_orientation_toward_hero(char *m) {
     rotate_vector_by_scaled_angle_between_vectors(t, (float *)m, (float *)result, direction, 1);
     vec_scale_to_length(result, m, 1.0f);
     qcopy(m, result);
-    FastVecCross(m + 0x10, m, transform_basis_reference_vector);
-    vec_scale_to_length(m + 0x10, m + 0x10, 1.0f);
-    FastVecCross(m + 0x20, m + 0x10, m);
+    FastVecCross(m + 16, m, transform_basis_reference_vector);
+    vec_scale_to_length(m + 16, m + 16, 1.0f);
+    FastVecCross(m + 32, m + 16, m);
 }
 
-extern int kerwan_camera_descriptors_r __asm__("D_L03_0015F050") MACRO_ADDR;
 
 /* Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py: src/overlays/shared/gameplay_vendor_002de370.c, FUN_L03_002e8870. */
 int evaluate_clip_volume_candidate(char *a0, char *a1) {
-    char *entry = (char *)(kerwan_camera_descriptors_r + (*(short *)(a0 + 0x84) << 5));
-    char *sub = *(char **)(entry + 0x1C);
+    char *entry = (char *)(kerwan_camera_descriptors + (*(short *)(a0 + 132) << 5));
+    char *sub = *(char **)(entry + 28);
     char *q;
     int five;
-    if (*(int *)(a0 + 0x74) != 4)
+    if (*(int *)(a0 + 116) != 4)
         return 0;
-    if (a1 != 0 && *(short *)(a1 + 0x7E) == 0 && !(*(unsigned char *)(a0 + 0x7C) > *(unsigned char *)(a1 + 0x7C)))
+    if (a1 != 0 && *(short *)(a1 + 126) == 0 && !(*(unsigned char *)(a0 + 124) > *(unsigned char *)(a1 + 124)))
         return 0;
-    if (is_point_in_cuboid(&g_hero.motion.pos, *(int *)(sub + 0xC)) != 0) {
-        if (is_point_in_cuboid(kerwan_camera_pos, *(int *)(sub + 0xC)) != 0)
+    if (is_point_in_cuboid(&g_hero.motion.pos, *(int *)(sub + 12)) != 0) {
+        if (is_point_in_cuboid(kerwan_camera_pos, *(int *)(sub + 12)) != 0)
             return 1;
-        q = kerwan_camera_pos - 0x140;
-        five = *(int *)(q + 0x180);
-        *(unsigned char *)(q + 0x273) = 0;
-        *(short *)(five + 0x7E) = 2;
-        *(float *)(q + 0x294) = 0.018f;
-        *(float *)(q + 0x288) = 0.018f;
+        q = kerwan_camera_pos - 320;
+        five = *(int *)(q + 384);
+        *(unsigned char *)(q + 627) = 0;
+        *(short *)(five + 126) = 2;
+        *(float *)(q + 660) = 0.018f;
+        *(float *)(q + 648) = 0.018f;
         return 1;
     }
     return 0;
 }
 
-// Exit camera update: in state 4, sets state 3 once the table entry check returns zero.
+/* Exit camera update: in state 4, sets state 3 once the table entry check returns zero. */
 void set_transform_state_three_when_outside_clip_volume(char *moby) {
-    char *entry = (char *)(kerwan_camera_descriptors + (*(short *)(moby + 0x84) << 5));
-    char *sub = *(char **)(entry + 0x1C);
-    if (*(int *)(moby + 0x74) == 4) {
-        if (is_point_in_cuboid(&g_hero.motion.pos, *(int *)(sub + 0xC)) == 0) {
-            *(short *)(moby + 0x7E) = 3;
+    char *entry = (char *)(kerwan_camera_descriptors + (*(short *)(moby + 132) << 5));
+    char *sub = *(char **)(entry + 28);
+    if (*(int *)(moby + 116) == 4) {
+        if (is_point_in_cuboid(&g_hero.motion.pos, *(int *)(sub + 12)) == 0) {
+            *(short *)(moby + 126) = 3;
         }
     }
 }

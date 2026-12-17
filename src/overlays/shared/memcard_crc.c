@@ -3,11 +3,11 @@
 #include "common.h"
 #include "include_asm.h"
 
-// Computes a bounded buffer checksum.
+/* Computes a bounded buffer checksum. */
 unsigned int MemCard_Crc16(unsigned char *data, int size) {
     unsigned char *end;
     unsigned int crc;
-    if (size > 0x1800)
+    if (size > 6144)
         return 0;
     end = data + size;
     crc = 0xEDB88320;

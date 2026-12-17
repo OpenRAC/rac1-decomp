@@ -50,11 +50,11 @@ void sky_particles_init(int a, int b) {
             e->f1C = 0.16f;
         } else {
             e->b0 = 1;
-            e->hC = random_integer_below(0x100);
+            e->hC = random_integer_below(256);
             e->b2 = (func_001160D8() >> 16) & 1;
             e->b3 = 72;
             e->f8 = random_angle_radians();
-            e->f1C = IntToFloat(random_integer_below(48) + 0x20) * 0.00390625f;
+            e->f1C = IntToFloat(random_integer_below(48) + 32) * 0.00390625f;
             x = random_angle_radians();
             y = random_angle_radians();
             e->f10 = FastCos(x) * FastSin(y) * 50.0f;
@@ -89,7 +89,7 @@ typedef struct {
 typedef struct {
     unsigned char p0[8];
     short n;
-    unsigned char pa[0x1C - 0xA];
+    unsigned char pa[18];
     E_289108 *list;
 } G_289108;
 extern G_289108 *sky_data_g __asm__("D_L00_001605DC") MACRO_ADDR;
@@ -104,8 +104,8 @@ void sky_particles_update(void) {
             float a, b;
             e->hC++;
             h[1]++;
-            a = IntToFloat((e->hC & 0xFFF) - 0x800) * 0.0015339808f;
-            b = IntToFloat((h[1] & 0xFFF) - 0x800) * 0.0015339808f;
+            a = IntToFloat((e->hC & 0xFFF) - 2048) * 0.0015339808f;
+            b = IntToFloat((h[1] & 0xFFF) - 2048) * 0.0015339808f;
             e->f10 = FastCos(a) * FastSin(b) * 50.0f;
             e->f14 = FastSin(a) * FastSin(b) * 50.0f;
             e->f18 = absolute_float(FastCos(b)) * 50.0f;
@@ -204,7 +204,7 @@ void draw_four_sky_shells_with_animated_particles(void) {
     SkyDrawShell(0);
     SkyDrawShell(1);
     if (SKY->count == 0) {
-        SKY->count = 0x100;
+        SKY->count = 256;
         for (i = 0; i < SKY->count; i++) {
             s = &SKY->stars[i];
             if (i >= 246) {
@@ -218,14 +218,14 @@ void draw_four_sky_shells_with_animated_particles(void) {
                 s->f1C = 0.16f;
             } else {
                 s->type = 3;
-                s->c.h.a = random_integer_below(0x100);
+                s->c.h.a = random_integer_below(256);
                 {
                     int q = func_001160D8() >> 16;
                     s->b3 = 72;
                     s->b2 = (q & 1) + 2;
                 }
                 s->f8 = random_angle_radians();
-                s->f1C = IntToFloat(random_integer_below(48) + 0x20) * (1.0f / 256.0f);
+                s->f1C = IntToFloat(random_integer_below(48) + 32) * (1.0f / 256.0f);
                 a = random_angle_radians();
                 b = random_angle_radians();
                 s->x = FastCos(a) * FastSin(b) * 50.0f;
@@ -254,8 +254,8 @@ void draw_four_sky_shells_with_animated_particles(void) {
             u16 *h = &s->c.h.a;
             h[0]++;
             h[1]++;
-            a = IntToFloat((s->c.h.a & 0xFFF) - 0x800) * 0.0015339808f;
-            b = IntToFloat((h[1] & 0xFFF) - 0x800) * 0.0015339808f;
+            a = IntToFloat((s->c.h.a & 0xFFF) - 2048) * 0.0015339808f;
+            b = IntToFloat((h[1] & 0xFFF) - 2048) * 0.0015339808f;
             s->x = FastCos(a) * FastSin(b) * 50.0f;
             s->y = FastSin(a) * FastSin(b) * 50.0f;
             s->z = absolute_float(FastCos(b)) * 50.0f;
@@ -372,16 +372,14 @@ typedef struct {
     s16 h4;
     u8 pad6[2];
     s16 count;
-    u8 padA[0x1C - 0xA];
+    u8 padA[18];
     Part *parts;
 } Sys;
 extern Sys *sky_data_r __asm__("D_L00_001605DC") MACRO_ADDR;
 extern short sky_star_colors;
 extern short sky_type2_base_colors;
-extern u8 sky_shell_matrix_r[] __asm__("D_L00_001BDB70");
 extern u8 sky_pair_particle_positions[];
 
-extern void VU1_addGSregister_r(s32, u64) __asm__("func_00234C98");
 
 /* Initializes and steps three types of sky particles before drawing the sky layer. Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py: src/overlays/shared/unclassified_00288ec0.c, FUN_L00_00289cb8. */
 void draw_three_sky_shells_with_three_particle_types(void) {
@@ -401,10 +399,10 @@ void draw_three_sky_shells_with_three_particle_types(void) {
     f32 b;
 
     sky_data_r->h4 = 0;
-    set_identity_matrix(sky_shell_matrix_r);
+    set_identity_matrix(sky_shell_matrix);
     SkyDrawShell(0);
     if (sky_data_r->count == 0) {
-        sky_data_r->count = 0x100;
+        sky_data_r->count = 256;
         for (i = 0; i < sky_data_r->count; i++) {
             p = &sky_data_r->parts[i];
             if (i >= 240) {
@@ -417,7 +415,7 @@ void draw_three_sky_shells_with_three_particle_types(void) {
                 p->f1C = 0.18f;
                 p->col = (((u32 *)&sky_star_colors))[(func_001160D8() >> 16) & 3];
             } else if (i >= 234) {
-                r = i - 0xEA;
+                r = i - 234;
                 p->b2 = 2;
                 k = r >> 1;
                 p->b3 = 72;
@@ -440,11 +438,11 @@ void draw_three_sky_shells_with_three_particle_types(void) {
                 }
             } else {
                 p->type = 3;
-                p->u.h.h0 = random_integer_below(0x100);
+                p->u.h.h0 = random_integer_below(256);
                 p->b2 = (func_001160D8() >> 16) & 1;
                 p->b3 = 72;
                 p->f8 = random_angle_radians();
-                p->f1C = IntToFloat(random_integer_below(48) + 0x20) * 0.00390625f;
+                p->f1C = IntToFloat(random_integer_below(48) + 32) * 0.00390625f;
                 a = random_angle_radians();
                 b = random_angle_radians();
                 p->f10 = FastCos(a) * FastSin(b) * 50.0f;
@@ -472,8 +470,8 @@ void draw_three_sky_shells_with_three_particle_types(void) {
             q2 = &p2->u;
             p2->u.h.h0++;
             q2->h.h2++;
-            a = IntToFloat((p2->u.h.h0 & 0xFFF) - 0x800) * 0.0015339808f;
-            b = IntToFloat((q2->h.h2 & 0xFFF) - 0x800) * 0.0015339808f;
+            a = IntToFloat((p2->u.h.h0 & 0xFFF) - 2048) * 0.0015339808f;
+            b = IntToFloat((q2->h.h2 & 0xFFF) - 2048) * 0.0015339808f;
             p2->f10 = FastCos(a) * FastSin(b) * 50.0f;
             p2->f14 = FastSin(a) * FastSin(b) * 50.0f;
             p2->f18 = FastCos(b) * 50.0f;
@@ -491,7 +489,7 @@ void draw_three_sky_shells_with_three_particle_types(void) {
             }
             k2 = q2->c.c2 * 4;
             if (k2 > 96)
-                k2 = 0xC0 - k2;
+                k2 = 192 - k2;
             {
                 s32 rr = func_001160D8() >> 16;
                 u32 x;
@@ -516,7 +514,7 @@ void draw_three_sky_shells_with_three_particle_types(void) {
         }
     }
     SkySpriteProc();
-    VU1_addGSregister_r(GS_REG_ALPHA, GS_BLEND_MIX | GS_BLEND_FIXED(128));
+    VU1_addGSregister(GS_REG_ALPHA, GS_BLEND_MIX | GS_BLEND_FIXED(128));
     SkyDrawShell(1);
     SkyDrawShell(2);
 }
@@ -541,20 +539,19 @@ void draw_three_sky_shells_with_particles_and_modulo_50000_rotation(void) {
 }
 
 typedef int q128 __attribute__((mode(TI)));
-extern u8 *sky_data_r2 __asm__("D_L00_001605DC") MACRO_ADDR;
 extern s32 level_frame_counter MACRO_ADDR;
 
 /* Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py: src/overlays/shared/unclassified_00288ec0.c, FUN_L00_0028a2f0. */
 void draw_sky_shells_with_modulo_40000_rotation(void) {
     Vec4 t;
-    *(s16 *)(sky_data_r2 + 4) = 0;
-    set_identity_matrix(sky_shell_matrix_r);
+    *(s16 *)(sky_data + 4) = 0;
+    set_identity_matrix(sky_shell_matrix);
     SkyDrawShell(0);
     qzero(&t);
     t.f[2] = (f32)(level_frame_counter % 40000) * 0.00015707963029854f - DEG(180);
-    fast_euler_to_matrix(sky_shell_matrix_r, &t);
+    fast_euler_to_matrix(sky_shell_matrix, &t);
     SkyDrawShell(1);
-    set_identity_matrix(sky_shell_matrix_r);
+    set_identity_matrix(sky_shell_matrix);
     SkyDrawShell(2);
 }
 extern int level_frame_counter MACRO_ADDR;
@@ -578,7 +575,6 @@ void draw_sky_shells_with_modulo_25000_rotation(void) {
     SkyDrawShell(4);
 }
 typedef int T28a480_q __attribute__((mode(TI)));
-extern int level_frame_counter_r __asm__("D_L00_0015F6B0") MACRO_ADDR;
 
 /* Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py: src/overlays/shared/unclassified_00288ec0.c, FUN_L00_0028a480. */
 void draw_sky_shells_with_scaled_phase_rotation(void) {
@@ -593,11 +589,11 @@ void draw_sky_shells_with_scaled_phase_rotation(void) {
                 fast_euler_to_matrix(sky_shell_matrix, v);
                 break;
             case 1:
-                ((float *)v)[2] = (float)((level_frame_counter_r * 5) & 0x1FFFF) * (DEG(180) / 65536.0f) - DEG(180);
+                ((float *)v)[2] = (float)((level_frame_counter * 5) & 0x1FFFF) * (DEG(180) / 65536.0f) - DEG(180);
                 fast_euler_to_matrix(sky_shell_matrix, v);
                 break;
             case 2:
-                ((float *)v)[2] = (float)((level_frame_counter_r * 10) & 0x3FFFF) * 2.39684496e-05f - DEG(180);
+                ((float *)v)[2] = (float)((level_frame_counter * 10) & 0x3FFFF) * 2.39684496e-05f - DEG(180);
                 fast_euler_to_matrix(sky_shell_matrix, v);
                 break;
             case 3:
@@ -611,8 +607,7 @@ void draw_sky_shells_with_scaled_phase_rotation(void) {
         SkyDrawShell(i);
     }
 }
-extern short level_frame_counter_s __asm__("D_L00_0015F6B0");
-// Rotates each sky shell at its assigned angular rate before drawing.
+/* Rotates each sky shell at its assigned angular rate before drawing. */
 void draw_sky_shells_with_slow_medium_and_fast_rotation(void) {
     float v[4] __attribute__((aligned(16)));
     int i;
@@ -629,7 +624,7 @@ void draw_sky_shells_with_slow_medium_and_fast_rotation(void) {
                 fast_euler_to_matrix(sky_shell_matrix, v);
                 break;
             case 3:
-                v[2] = *(unsigned short *)&level_frame_counter_s * (DEG(180) / 32768.0f) - DEG(180);
+                v[2] = *(unsigned short *)&level_frame_counter * (DEG(180) / 32768.0f) - DEG(180);
                 fast_euler_to_matrix(sky_shell_matrix, v);
                 break;
             default:
@@ -693,7 +688,7 @@ void render_three_shell_particle_sky(void) {
     set_identity_matrix(sky_shell_matrix);
     SkyDrawShell(0);
     if (SKY->count == 0) {
-        SKY->count = 0x100;
+        SKY->count = 256;
         for (i = 0; i < SKY->count; i++) {
             s = &SKY->stars[i];
             if (i >= 240) {
@@ -711,14 +706,14 @@ void render_three_shell_particle_sky(void) {
                 }
             } else {
                 s->type = 1;
-                s->c.h.a = random_integer_below(0x100);
+                s->c.h.a = random_integer_below(256);
                 {
                     int q = func_001160D8() >> 16;
                     s->b3 = 72;
                     s->b2 = q & 1;
                 }
                 s->f8 = random_angle_radians();
-                s->f1C = IntToFloat(random_integer_below(48) + 0x20) * (1.0f / 256.0f);
+                s->f1C = IntToFloat(random_integer_below(48) + 32) * (1.0f / 256.0f);
                 a = random_angle_radians();
                 b = random_angle_radians();
                 s->x = FastCos(a) * FastSin(b) * 50.0f;
@@ -747,8 +742,8 @@ void render_three_shell_particle_sky(void) {
             u16 *h = &s->c.h.a;
             h[0]++;
             h[1]++;
-            a = IntToFloat((s->c.h.a & 0xFFF) - 0x800) * 0.0015339808f;
-            b = IntToFloat((h[1] & 0xFFF) - 0x800) * 0.0015339808f;
+            a = IntToFloat((s->c.h.a & 0xFFF) - 2048) * 0.0015339808f;
+            b = IntToFloat((h[1] & 0xFFF) - 2048) * 0.0015339808f;
             s->x = FastCos(a) * FastSin(b) * 50.0f;
             s->y = FastSin(a) * FastSin(b) * 50.0f;
             s->z = FastCos(b) * 50.0f;
@@ -799,7 +794,6 @@ typedef struct {
     unsigned char *e[1];
 } S_28b1a0;
 extern S_28b1a0 *sky_data_r3 __asm__("D_L00_001605DC") MACRO_ADDR;
-extern unsigned char sky_shell_matrix_r2[] __asm__("D_L00_001BDB70") NOT_SDA;
 extern short sky_shell_rotation_phase_step;
 extern q_28b1a0 sky_shell_origin MACRO_ADDR;
 
@@ -811,7 +805,7 @@ void SkyShellsEntryUpdate(void) {
     unsigned char *M;
     float k;
     sky_data_r3->h4 = 0;
-    set_identity_matrix(sky_shell_matrix_r2);
+    set_identity_matrix(sky_shell_matrix);
     clear_u64_value(v);
     for (; i < sky_data_r3->h6; i++) {
         p = (float *)(sky_data_r3->e[i] + 8);
@@ -842,17 +836,17 @@ void SkyShellsEntryUpdate(void) {
                 *p += (*(float *)&sky_shell_rotation_phase_step) * 0.8f;
                 break;
             default:
-                set_identity_matrix(sky_shell_matrix_r2);
+                set_identity_matrix(sky_shell_matrix);
                 break;
         }
         if (i > 0) {
-            M = sky_shell_matrix_r2;
+            M = sky_shell_matrix;
             v[2] = (float)((int)(*p + i * 2000.0f) % 10000) * 0.00062831853f - DEG(180);
             fast_euler_to_matrix(M, v);
             scale_vector(M, M, k);
-            scale_vector(M + 0x10, M + 0x10, k);
-            scale_vector(M + 0x20, M + 0x20, k);
-            qcopy(M + 0x30, &sky_shell_origin);
+            scale_vector(M + 16, M + 16, k);
+            scale_vector(M + 32, M + 32, k);
+            qcopy(M + 48, &sky_shell_origin);
         }
         SkyDrawShell(i);
     }

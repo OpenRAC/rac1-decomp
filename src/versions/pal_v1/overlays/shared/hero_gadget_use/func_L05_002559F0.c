@@ -16,11 +16,9 @@ int update_hero_hoverboard_crash(void) {
     int r16;
     int r4;
     int ok;
-    int ee;
+    Moby *ee;
     unsigned char c;
-
-    g = &g_hero;
-    /* A wall right in front, steeper than 70 degrees, and the hero goes faster than 12 a second. */
+    g = &g_hero; /* A wall right in front, steeper than 70 degrees, and the hero goes faster than 12 a second. */
     if (!(g_frame_time * 12.0f < g->motion.flat_speed))
         goto no_wall;
     f20 = 0.0f;
@@ -49,9 +47,7 @@ int update_hero_hoverboard_crash(void) {
         return 1;
     }
     l05_HeroEnterMoveState(HERO_STATE_HOVERBOARD_CRASH, 1);
-    return 1;
-
-    /* Hit something with the board, or fell too low. */
+    return 1; /* Hit something with the board, or fell too low. */
 no_wall:
     if (g_hero.wall_hit != 0) {
         f20 = vector_length_xy(g_hero.motion.displacement.f);
@@ -105,9 +101,7 @@ no_wall:
             l05_HeroEnterMoveState(HERO_STATE_HOVERBOARD_CRASH, 1);
             return 1;
         }
-    }
-
-    /* Off a ramp without a jump: the pose for the air. */
+    } /* Off a ramp without a jump: the pose for the air. */
 on_track:
     if (g_hero.frames_off_ground.s != 0)
         goto landing;
@@ -122,9 +116,7 @@ on_track:
         int r = select_hero_hoverboard_animation_variant();
         int t = scale_ticks(7);
         set_hero_animation(r, 14, (float)t);
-    }
-
-    /* The landing. */
+    } /* The landing. */
 landing:
     ok = (g_hero.frames_off_ground.s == 0);
     if (g_hero.wall_hit != 0) {
@@ -172,7 +164,7 @@ landing:
     if (g_hero.state.current == HERO_STATE_HOVERBOARD_JUMP) {
         l05_HeroEnterMoveState(HERO_STATE_HOVERBOARD, 0);
         ee = (int)g_hero.moby;
-        if (((Moby *)ee)->next_seq != HERO_ANIM_BOARD_AIR && ((Moby *)ee)->next_seq != HERO_ANIM_BOARD_AIR_ARMED) {
+        if (ee->next_seq != HERO_ANIM_BOARD_AIR && ee->next_seq != HERO_ANIM_BOARD_AIR_ARMED) {
             int r = select_hero_hoverboard_animation_variant();
             int t = scale_ticks(7);
             set_hero_animation(r, 14, (float)t);

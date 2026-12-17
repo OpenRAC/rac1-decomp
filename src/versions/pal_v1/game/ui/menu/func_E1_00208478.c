@@ -2,7 +2,7 @@
 void func_E1_00208478(void) {
     MemoryCardState *b = (MemoryCardState *)memory_card_state;
 
-    b->err = -1;
-    b->errCard = -1;
+    b->job = -1;
+    b->job_card = -1;
     mode_freeze_state = CARD_MENU_CHECK_CARD;
 }

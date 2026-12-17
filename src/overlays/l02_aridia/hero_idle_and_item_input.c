@@ -1283,7 +1283,6 @@ extern PadState g_controller_state;
 
 extern unsigned char item_available[];
 extern int gBolts MACRO_ADDR;
-extern int g_current_level_index_m __asm__("D_0015EE84") MACRO_ADDR;
 extern int quick_swap_item MACRO_ADDR;
 extern float aridia_hero_fall_state_height MACRO_ADDR;
 extern int item_selector_hud_inhibit MACRO_ADDR;
@@ -1294,7 +1293,6 @@ extern int aridia_hero_state_1e_clear_word;
 extern struct HeroEase aridia_hero_joint_eases[];
 extern HeroIdleFidget l02_idle_fidget_records[];
 extern ItemDef aridia_item_defs[];
-extern HeroAttack aridia_attack_records_rec[] __asm__("D_L02_0017C2A8");
 extern HeroSpeedStep aridia_hero_speed_steps[];
 
 extern int HeroL02_SetMoveState(int a, int b);
@@ -1543,7 +1541,7 @@ void HeroL02_UpdateStateTransitions(void) {
                                 }
                             }
                             if (ok && 0.22f < g_hero.stick_magnitude) {
-                                if (g_current_level_index_m == LEVEL_HOVEN) {
+                                if (g_current_level_index == LEVEL_HOVEN) {
                                     int slot = g_hero.ground_sound_class;
                                     request_hero_voice_if_enabled(slot, 0, 0);
                                     request_hero_voice_if_enabled(slot, 1, 0);
@@ -1717,7 +1715,7 @@ void HeroL02_UpdateStateTransitions(void) {
                             }
                         }
                         {
-                            HeroAttack *rec = &aridia_attack_records_rec[g_hero.attack_record];
+                            HeroAttack *rec = &aridia_attack_records[g_hero.attack_record];
                             int t = (truncate_float_to_s32(g_hero.anim_frame) - rec->buffer_frame) * 2;
                             if ((float)rec->jump_frame < g_hero.anim_frame && g_hero.anim_changing == 0 &&
                                 !(g_hero.state.current == HERO_STATE_CROUCH_SWING && g_hero.magnet_mode != 0)) {
@@ -1951,7 +1949,7 @@ void HeroL02_UpdateStateTransitions(void) {
                         }
                         break;
                     case HERO_STATE_MAGNET_ATTACK:
-                        if (g_hero.anim_frame > (float)aridia_attack_records_rec[g_hero.attack_record].end_frame) {
+                        if (g_hero.anim_frame > (float)aridia_attack_records[g_hero.attack_record].end_frame) {
                             HeroL02_SetMoveState(HERO_STATE_IDLE, 1);
                         }
                         break;
@@ -2355,9 +2353,9 @@ void HeroL02_UpdateStateTransitions(void) {
                         }
                         break;
                     case HERO_STATE_FATAL_FALL:
-                        if ((g_current_level_index_m == LEVEL_KERWAN && 5.0f > g_hero.motion.pos.f[2]) ||
-                            (g_current_level_index_m == LEVEL_BLARG && 50.0f > g_hero.motion.pos.f[2]) ||
-                            (g_current_level_index_m == LEVEL_KALEBO3 &&
+                        if ((g_current_level_index == LEVEL_KERWAN && 5.0f > g_hero.motion.pos.f[2]) ||
+                            (g_current_level_index == LEVEL_BLARG && 50.0f > g_hero.motion.pos.f[2]) ||
+                            (g_current_level_index == LEVEL_KALEBO3 &&
                              (77.0f > g_hero.motion.pos.f[2] || (g_hero.state_timer > 20 && g_hero.wall_hit != 0 &&
                                                                  g_hero.motion.displacement.f[2] >= 0.0f))) ||
                             g_hero.state_timer > scale_ticks(120)) {
@@ -3077,9 +3075,9 @@ f32 l02_predict_hero_trajectory_intercept_time(f32 a, f32 b, f32 c) {
                 v.q = (&g_hero)->motion.pos.q;
                 clip_negative_segment_endpoint_xyz(&v, t);
                 qcopy(&v, &(&g_hero)->motion.pos);
-                if (coll_line(&v, t, 0x324, 0, 0) != 0) {
+                if (coll_line(&v, t, 804, 0, 0) != 0) {
                     if (compute_gravity_relative_vector_inclination((f32 *)aridia_coll_hit_normal) <= DEG(50)) {
-                        c = *(f32 *)(aridia_coll_hit_normal - 0x18);
+                        c = *(f32 *)(aridia_coll_hit_normal - 24);
                     }
                 }
             }
@@ -3101,7 +3099,7 @@ f32 l02_predict_hero_trajectory_intercept_time(f32 a, f32 b, f32 c) {
             FastVecAdd(t, &(&g_hero)->motion.pos, t);
             v2.q = (&g_hero)->motion.pos.q;
             clip_negative_segment_endpoint_xyz(&v2, t);
-            if (coll_line(&(&g_hero)->motion.pos, t, 0x324, 0, 0) != 0) {
+            if (coll_line(&(&g_hero)->motion.pos, t, 804, 0, 0) != 0) {
                 f32 nb;
                 nb = b * -0.5f;
                 z = gravity_z(&(&g_hero)->motion.velocity) - nb;
@@ -3125,7 +3123,7 @@ f32 l02_predict_hero_trajectory_intercept_time(f32 a, f32 b, f32 c) {
             FastVecAdd(t, &(&g_hero)->motion.pos, t);
             v2.q = (&g_hero)->motion.pos.q;
             clip_negative_segment_endpoint_xyz(&v2, t);
-            if (coll_line(&(&g_hero)->motion.pos, t, 0x324, 0, 0) != 0) {
+            if (coll_line(&(&g_hero)->motion.pos, t, 804, 0, 0) != 0) {
                 f32 nb;
                 nb = b * -0.5f;
                 z = gravity_z(&(&g_hero)->motion.velocity) - nb;

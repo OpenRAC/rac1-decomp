@@ -4,7 +4,6 @@ void update_slideshow(void) {
     int column, i, file;
     int *source, *destination;
     float fade;
-
     update_audio_stream_until_idle(0);
     fade = gFadeLvl - 0.05f;
     gFadeLvl = fade;

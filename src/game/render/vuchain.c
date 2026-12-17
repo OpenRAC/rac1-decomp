@@ -1,4 +1,7 @@
 #include "common.h"
+#include "structs/display.h"
+#include "structs/level_memory.h"
+#include "structs/gs_packet.h"
 #include "callees.h"
 #include "structs/records.h"
 #include "structs/misc.h"
@@ -16,49 +19,43 @@
 
 extern void VU1_addGSregister(int, long);
 
-#define VIF0_STAT ((volatile unsigned int *)0x10008000)
-#define VIF0_FBRST ((volatile unsigned int *)0x10008020)
-#define VIF0_BASE ((volatile unsigned int *)0x10008030)
+/* The registers of the DMA channel to VU0. */
+#define DMA_VIF0_CONTROL ((volatile unsigned int *)0x10008000)
+#define DMA_VIF0_COUNT ((volatile unsigned int *)0x10008020)
+#define DMA_VIF0_TAG ((volatile unsigned int *)0x10008030)
+#define DMA_BUSY 0x100
+#define DMA_START_CHAIN 0x145 /* from the memory, with tags that go to the VIF too */
 
-/* VU0_loadMicroProgram(long *): waits for VIF0 to go idle, resets it,
- * points it at the (uncached-masked) micro program address, kicks off
- * MSCALL 0x45 by writing the code word directly, then waits for VIF0 to
- * go idle again. */
-void VU0_loadMicroProgram(long *prog) {
-    while (*VIF0_STAT & 0x100) {
+/* Sends a program to VU0, and waits until it is there. */
+void VU0_loadMicroProgram(long *program) {
+    while (*DMA_VIF0_CONTROL & DMA_BUSY) {
         spin_wait(16);
     }
-    *VIF0_FBRST = 0;
-    *VIF0_BASE = (unsigned int)prog & 0x0FFFFFFF;
-    *VIF0_STAT = 325;
-    while (*VIF0_STAT & 0x100) {
+    *DMA_VIF0_COUNT = 0;
+    *DMA_VIF0_TAG = (unsigned int)program & 0x0FFFFFFF;
+    *DMA_VIF0_CONTROL = DMA_START_CHAIN;
+    while (*DMA_VIF0_CONTROL & DMA_BUSY) {
         spin_wait(16);
     }
 }
+
+#include "enums/level.h"
 
 extern int g_current_level_index MACRO_ADDR;
 extern int current_vu_chain MACRO_ADDR;
 extern int vu_chain_table[];
 
-/* Advances the index at current_vu_chain, wrapping at 0x13. The old note had
-   the condition backwards: `slti; movz x,$0,t` is `if (idx >= 0x13)
-   idx = 0`. Both globals are MACRO_ADDR, which gives the one-register
-   load and the $gp store in the jr slot. */
+/* Sets how large the packet of a frame may be in this level. */
 void select_level_vu_chain(void) {
-    int idx = g_current_level_index;
-    if (idx >= 19) {
-        idx = 0;
+    int level = g_current_level_index;
+    if (level >= LEVEL_COUNT) {
+        level = 0;
     }
-    current_vu_chain = vu_chain_table[idx];
+    current_vu_chain = vu_chain_table[level];
 }
 
-/*
- * The VU1 chain state. g_render_packet_cursor (the write pointer), vu1_chain_buffer_index (the
- * buffer index) and the two limits render_packet_end/vu1_chain_safe_end are all reached
- * with retail's one-instruction macro form, so they are MACRO_ADDR: the
- * assembler expands them through $at, or through $gp where the access
- * lands in a delay slot.
- */
+/* The packet of a frame: everything that is drawn, in one list for the DMA. There are two of them, as one is sent while
+   the next one is written. g_render_packet_cursor is where the next part goes. */
 extern int *g_render_packet_cursor MACRO_ADDR;
 extern int previous_render_packet_cursor MACRO_ADDR;
 
@@ -67,73 +64,74 @@ extern int vu1_chain_buffer_index MACRO_ADDR;
 extern int render_packet_end MACRO_ADDR;
 extern int vu1_chain_safe_end MACRO_ADDR;
 extern int vu1_chain_buffers[2];
-extern int level_resource_buffers[];
+extern LevelMemory level_resource_buffers;
+
+#define CHAIN_SAFE_BYTES 8192 /* nothing that can be left out is added behind this much before the end */
 
 extern int vu1_chain_reserved_bytes MACRO_ADDR;
 
-/* `end` reads g_render_packet_cursor back right after storing it (CSE folds the
-   load away), which changes how the stores are scheduled: that, not
-   any order of the four stores, gives retail's. */
+/* Starts with the first of the two packets. */
 void VU1_initChain(void) {
-    int base = level_resource_buffers[1];
+    int packet = level_resource_buffers.draw_lists[0];
     int end;
 
-    vu1_chain_buffers[0] = base;
-    vu1_chain_buffers[1] = level_resource_buffers[2];
+    vu1_chain_buffers[0] = packet;
+    vu1_chain_buffers[1] = level_resource_buffers.draw_lists[1];
     vu1_chain_buffer_index = 0;
-    g_render_packet_cursor = (int *)base;
+    g_render_packet_cursor = (int *)packet;
     end = (int)g_render_packet_cursor + current_vu_chain - vu1_chain_reserved_bytes;
     render_packet_end = end;
-    vu1_chain_safe_end = end - 0x2000;
+    vu1_chain_safe_end = end - CHAIN_SAFE_BYTES;
 }
 
-/* VU1_swapChain(void) */
+/* Goes on with the other packet. */
 void VU1_swapChain(void) {
-    int idx = 1 - vu1_chain_buffer_index;
-    int base = vu1_chain_buffers[idx];
+    int buffer = 1 - vu1_chain_buffer_index;
+    int packet = vu1_chain_buffers[buffer];
     int end;
 
     previous_render_packet_cursor = (int)g_render_packet_cursor;
-    vu1_chain_buffer_index = idx;
-    g_render_packet_cursor = (int *)base;
+    vu1_chain_buffer_index = buffer;
+    g_render_packet_cursor = (int *)packet;
     end = (int)g_render_packet_cursor + current_vu_chain - vu1_chain_reserved_bytes;
     render_packet_end = end;
-    vu1_chain_safe_end = end - 0x2000;
+    vu1_chain_safe_end = end - CHAIN_SAFE_BYTES;
 }
+
+#define CHAIN_ALL_PARTS 0x1F /* all of enum ChainPart */
+#define DMA_END 0x70000000 /* DMA tag: the last one */
 
 extern int vu1_chain_peak_bytes MACRO_ADDR;
 extern volatile int vif_chain_flags SDATA(vif_chain_flags);
 extern char vu1_chain_overflow_message[];
 
-/* VU1_sendChain. vif_chain_flags is volatile, so its store stays out of the
-   delay slot (reorg never moves a volatile access there). */
+/* Ends the packet and sends it. When it is too large nothing is sent, and the parts count as done. KEPT:
+   vif_chain_flags is volatile, so its store stays out of the delay slot. */
 void VU1_sendChain(void) {
     int size;
-    int err;
-    int *chan;
+    int is_too_large;
+    int *channel;
 
-    /* KEPT: volatile: the store stays out of the delay slot. */
-    vif_chain_flags |= 0x1F;
+    vif_chain_flags |= CHAIN_ALL_PARTS;
     size = (int)g_render_packet_cursor - vu1_chain_buffers[vu1_chain_buffer_index];
-    err = 0;
+    is_too_large = 0;
     if (vu1_chain_peak_bytes < size) {
         vu1_chain_peak_bytes = size;
         if (current_vu_chain < size) {
             STUB_printf(vu1_chain_overflow_message);
-            err = 1;
+            is_too_large = 1;
         }
     }
-    if (err == 0) {
-        g_render_packet_cursor[0] = SCRATCHPAD;
+    if (is_too_large == 0) {
+        g_render_packet_cursor[0] = DMA_END;
         g_render_packet_cursor[1] = 0;
         g_render_packet_cursor[2] = 0;
         g_render_packet_cursor[3] = 0;
-        chan = sce_dma_get_chan(1);
-        *chan |= 0xC0;
+        channel = sce_dma_get_chan(1);
+        *channel |= 0xC0 /* tags go to the VIF too (0x40), and stop at interrupts (0x80) */;
         flush_cache(0);
-        sce_dma_send(chan, vu1_chain_buffers[vu1_chain_buffer_index]);
+        sce_dma_send(channel, vu1_chain_buffers[vu1_chain_buffer_index]);
     } else {
-        /* KEPT: volatile, as above. */
         vif_chain_flags = 0;
     }
 }
@@ -141,28 +139,24 @@ void VU1_sendChain(void) {
 extern volatile int vif_chain_flags SDATA(vif_chain_flags);
 extern char vu1_chain_sync_timeout_message[];
 
-/* VU1_syncChain(int) */
+/* Waits until the parts of the packet in `mask` (enum ChainPart) are drawn. If that takes too long, the GS starts
+   again. */
 void VU1_syncChain(int mask) {
-    int i = 0;
+    int tries = 0;
     while ((*(int *)&vif_chain_flags & mask) != 0) {
-        spin_wait(0x400);
-        if (i > 100000) {
+        spin_wait(1024);
+        if (tries > 100000) {
             STUB_printf(vu1_chain_sync_timeout_message);
             reset_graphics();
             break;
         }
-        i++;
+        tries++;
     }
 }
 
-/*
- * VU1_addDataRef(void *, int). Retail reloads g_render_packet_cursor before every
- * field write -- the writes could alias the pointer itself -- which is
- * exactly what writing through the global (rather than through a local
- * copy) produces.
- */
-void VU1_addDataRef(void *data, int qwc) {
-    g_render_packet_cursor[0] = qwc | 0x30000000;
+/* Adds rows of 16 bytes that are somewhere else in memory. */
+void VU1_addDataRef(void *data, int rows) {
+    g_render_packet_cursor[0] = DMA_REF(rows);
     g_render_packet_cursor[1] = (int)data;
     g_render_packet_cursor[2] = 0;
     g_render_packet_cursor[3] = 0;
@@ -171,80 +165,72 @@ void VU1_addDataRef(void *data, int qwc) {
 
 LINKER_REMNANT("asm/remnants/text", func_00234B98);
 
-/* Append a DMA packet that unpacks qwc quadwords from src to VU1 memory address arg0. */
-void write_vif_unpack_packet(int arg0, void *src, int qwc) {
-    g_render_packet_cursor[0] = qwc | 0x10000000;
+#define VIF_UNPACK_ROWS 0x6C000000
+
+/* Adds rows of 16 bytes for the data memory of VU1 at `address`. */
+void write_vif_unpack_packet(int address, void *src, int rows) {
+    g_render_packet_cursor[0] = DMA_CNT(rows);
     g_render_packet_cursor[1] = 0;
-    g_render_packet_cursor[2] = 0x1000404;
-    g_render_packet_cursor[3] = arg0 | (qwc << 16) | 0x6C000000;
+    g_render_packet_cursor[2] = VIF_STCYCL(4, 4);
+    g_render_packet_cursor[3] = address | (rows << 16) | VIF_UNPACK_ROWS;
     g_render_packet_cursor += 4;
-    FastMemCopy(g_render_packet_cursor, src, qwc * 16);
-    g_render_packet_cursor += qwc * 4;
+    FastMemCopy(g_render_packet_cursor, src, rows * 16);
+    g_render_packet_cursor += rows * 4;
 }
 
 LINKER_REMNANT("asm/remnants/text", func_00234C48);
 
-/* Append an empty DMA cnt tag carrying the VIF code arg0. */
-void vu1_add_vif_code(int arg0) {
-    g_render_packet_cursor[0] = 0x10000000;
+/* Adds one VIF code. */
+void vu1_add_vif_code(int code) {
+    g_render_packet_cursor[0] = DMA_CNT(0);
     g_render_packet_cursor[1] = 0;
     g_render_packet_cursor[2] = 0;
-    g_render_packet_cursor[3] = arg0;
+    g_render_packet_cursor[3] = code;
     g_render_packet_cursor += 4;
 }
 
-/*
- * VU1_addGSregister(unsigned int, unsigned long). Real name per the
- * Lombyte's project NTSC project (github.com/mateuszklysz/Lombyte's project); their NTSC
- * build's version, VU1_addGSregister__FUiUlb, takes a third `bool` arg
- * and is 4 bytes larger (0xb4 vs this PAL build's 176 bytes) -- PAL
- * evidently dropped the bool, confirmed by every real call site in this
- * codebase using only 2 args.
- */
-void VU1_addGSregister(int arg0, long arg1) {
-    g_render_packet_cursor[0] = 0x10000002;
+/* The second and the fourth half word of a GIF tag: the last one, and one register in its list. */
+#define GIF_LAST 0x8000
+#define GIF_ONE_REGISTER 0x10000000
+
+/* Sets a register of the GS (GS_REG_...).
+   The name is the one in Lombyte's project for the NTSC version, where it has one more argument. */
+void VU1_addGSregister(int reg, long value) {
+    g_render_packet_cursor[0] = DMA_CNT(2);
     g_render_packet_cursor[1] = 0;
     g_render_packet_cursor[2] = 0;
-    g_render_packet_cursor[3] = 0x50000002;
-    g_render_packet_cursor[4] = 0x8001;
-    g_render_packet_cursor[5] = 0x10000000;
-    g_render_packet_cursor[6] = 14;
+    g_render_packet_cursor[3] = VIF_DIRECT(2);
+    g_render_packet_cursor[4] = GIF_LAST | 1;
+    g_render_packet_cursor[5] = GIF_ONE_REGISTER;
+    g_render_packet_cursor[6] = GIF_REGS_AD;
     g_render_packet_cursor[7] = 0;
-    *(long *)((char *)g_render_packet_cursor + 0x20) = arg1;
-    g_render_packet_cursor[10] = arg0;
+    *(long *)(g_render_packet_cursor + 8) = value;
+    g_render_packet_cursor[10] = reg;
     g_render_packet_cursor[11] = 0;
     g_render_packet_cursor += 12;
 }
 
 LINKER_REMNANT("asm/remnants/text", func_00234D50);
 
-extern int g_screen_extent[];
+extern ScreenExtent g_screen_extent;
+#define GS_REG_SCISSOR 0x40
 
-/* VU1_setScissor(x0, x1, y0, y1): clamps the rectangle to the screen
-   (g_screen_extent[0]/[1] are its width and height) and queues it as GS
-   register 0x40 (SCISSOR_1: x0 | x1 << 16 | y0 << 32 | y1 << 48) in the
-   same packet VU1_addGSregister builds. Each clamp is a
-   `cond ? bound : arg` select assigned back to the argument, and the
-   fields are sign-extended to 64 bits, not zero-extended. */
-/* VU1_setScissor(x0, x1, y0, y1): clamps the rectangle to the screen
-   (g_screen_extent[0]/[1] are its width and height) and queues it as GS
-   register 0x40 (SCISSOR_1: x0 | x1 << 16 | y0 << 32 | y1 << 48) in the
-   same packet VU1_addGSregister builds. */
-void VU1_setScissor(int x0, int x1, int y0, int y1) {
-    x0 = x0 < 0 ? 0 : x0;
-    x1 = x1 > g_screen_extent[0] - 1 ? g_screen_extent[0] - 1 : x1;
-    y0 = y0 < 0 ? 0 : y0;
-    y1 = y1 > g_screen_extent[1] - 1 ? g_screen_extent[1] - 1 : y1;
-    g_render_packet_cursor[0] = 0x10000002;
+/* From here on only what is inside of this area of the screen is drawn. The right and the lower edge are inside. */
+void VU1_setScissor(int left, int right, int top, int bottom) {
+    left = left < 0 ? 0 : left;
+    right = right > g_screen_extent.width - 1 ? g_screen_extent.width - 1 : right;
+    top = top < 0 ? 0 : top;
+    bottom = bottom > g_screen_extent.height - 1 ? g_screen_extent.height - 1 : bottom;
+    g_render_packet_cursor[0] = DMA_CNT(2);
     g_render_packet_cursor[1] = 0;
     g_render_packet_cursor[2] = 0;
-    g_render_packet_cursor[3] = 0x50000002;
-    g_render_packet_cursor[4] = 0x8001;
-    g_render_packet_cursor[5] = 0x10000000;
-    g_render_packet_cursor[6] = 14;
+    g_render_packet_cursor[3] = VIF_DIRECT(2);
+    g_render_packet_cursor[4] = GIF_LAST | 1;
+    g_render_packet_cursor[5] = GIF_ONE_REGISTER;
+    g_render_packet_cursor[6] = GIF_REGS_AD;
     g_render_packet_cursor[7] = 0;
-    *(long *)(g_render_packet_cursor + 8) = (long)x0 | ((long)x1 << 16) | ((long)y0 << 32) | ((long)y1 << 48);
-    g_render_packet_cursor[10] = 64;
+    *(long *)(g_render_packet_cursor + 8) = (long)left | ((long)right << 16) | ((long)top << 32) | ((long)bottom << 48);
+    g_render_packet_cursor[10] = GS_REG_SCISSOR;
     g_render_packet_cursor[11] = 0;
     g_render_packet_cursor += 12;
 }
@@ -255,49 +241,54 @@ LINKER_REMNANT("asm/remnants/text", func_00234E78);
 
 extern char vu1_gs_regs_tex_flush[];
 
-/* VU1_texFlush(void) */
+/* The GS waits for the textures that were sent before it draws on. */
 void VU1_texFlush(void) {
-    g_render_packet_cursor[0] = 0x30000003;
+    g_render_packet_cursor[0] = DMA_REF(3);
     g_render_packet_cursor[1] = (int)vu1_gs_regs_tex_flush;
     g_render_packet_cursor[2] = 0;
-    g_render_packet_cursor[3] = 0x50000003;
+    g_render_packet_cursor[3] = VIF_DIRECT(3);
     g_render_packet_cursor += 4;
 }
 
 extern char normal_gs_regs_dma_payload[];
 
-/* VU1_gsRegsNormal(void) */
+/* Sets the registers of the GS that most things are drawn with. */
 void VU1_gsRegsNormal(void) {
-    g_render_packet_cursor[0] = 0x30000003;
+    g_render_packet_cursor[0] = DMA_REF(3);
     g_render_packet_cursor[1] = (int)normal_gs_regs_dma_payload;
     g_render_packet_cursor[2] = 0;
-    g_render_packet_cursor[3] = 0x50000003;
+    g_render_packet_cursor[3] = VIF_DIRECT(3);
     g_render_packet_cursor += 4;
 }
 
 extern char vu1_gs_regs_alt_dma_source[];
 
-/* Append a DMA ref tag that sends the alt GS register packet (3 qwords) via DIRECT. */
+/* Sets some registers of the GS the way that the effects need (assumed). */
 void vu1_gs_regs_alt(void) {
-    g_render_packet_cursor[0] = 0x30000003;
+    g_render_packet_cursor[0] = DMA_REF(3);
     g_render_packet_cursor[1] = (int)vu1_gs_regs_alt_dma_source;
     g_render_packet_cursor[2] = 0;
-    g_render_packet_cursor[3] = 0x50000003;
+    g_render_packet_cursor[3] = VIF_DIRECT(3);
     g_render_packet_cursor += 4;
 }
 
 LINKER_REMNANT("asm/remnants/text", func_00234FA0);
 
-/* Append a DMA ref tag that sends the draw environment (11 qwords) via DIRECT. */
+/* Sets the registers of the GS the way that texts and the HUD need. */
 void vu1_gs_regs_font(void) {
-    g_render_packet_cursor[0] = 0x3000000B;
+    g_render_packet_cursor[0] = DMA_REF(11);
     g_render_packet_cursor[1] = (int)draw_environment;
     g_render_packet_cursor[2] = 0;
-    g_render_packet_cursor[3] = 0x5000000B;
+    g_render_packet_cursor[3] = VIF_DIRECT(11);
     g_render_packet_cursor += 4;
 }
 
 LINKER_REMNANT("asm/remnants/text", func_00235008);
+
+#define DMA_STATUS 0x1000E010 /* bit 17: channel 1 may interrupt; writing a 1 changes it */
+#define DMA_VIF1_MAY_INTERRUPT 0x20000
+#define DMA_CHANNEL_VIF1 1
+#define DMA_CHANNEL_BUS_ERROR 15
 
 extern int vif1_dma_handler_id MACRO_ADDR;
 extern int vu1_halt_handler_id MACRO_ADDR;
@@ -306,39 +297,31 @@ extern void enable_dmac_atomic(int);
 
 extern void print_register_values_and_halt(void);
 
-/*
- * DMAC_VIF1_Enable(void): unless the handlers are installed, set CIM1 in
- * D_STAT and install vif1_dma_interrupt_handler (channel 1) and print_register_values_and_halt (0xF),
- * then enable channel 1. The D_STAT read is volatile but the store is
- * plain: a volatile store stops reorg's try_merge_delay_insns at it and
- * leaves a second copy of the handler's lui on the fall-through path.
- */
+/* Starts the interrupts of the DMA to VU1, once: one for each part of the packet that is done, and one for errors.
+   KEPT: the store is not volatile, unlike the one in DMAC_VIF1_Disable. */
 void DMAC_VIF1_Enable(void) {
     if (vif1_dma_handler_id == 0 && vu1_halt_handler_id == 0) {
-        if ((*(volatile int *)0x1000E010 & 0x20000) == 0) {
-            *(int *)0x1000E010 = 0x20000;
+        /* FAKEMATCH: volatile on an ordinary variable forces a load or store order. */
+        if ((*(volatile int *)DMA_STATUS & DMA_VIF1_MAY_INTERRUPT) == 0) {
+            *(int *)DMA_STATUS = DMA_VIF1_MAY_INTERRUPT;
         }
-        vif1_dma_handler_id = add_dmac_handler(1, (void *)vif1_dma_interrupt_handler, (void *)0);
-        vu1_halt_handler_id = add_dmac_handler(0xF, (void *)print_register_values_and_halt, (void *)0);
-        enable_dmac_atomic(1);
+        vif1_dma_handler_id = add_dmac_handler(DMA_CHANNEL_VIF1, (void *)vif1_dma_interrupt_handler, (void *)0);
+        vu1_halt_handler_id =
+            add_dmac_handler(DMA_CHANNEL_BUS_ERROR, (void *)print_register_values_and_halt, (void *)0);
+        enable_dmac_atomic(DMA_CHANNEL_VIF1);
     }
 }
 
-/*
- * DMAC_VIF1_Disable(void). The two handler ids are MACRO_ADDR: the copy
- * scheduled into the branch delay slot is $gp-relative, the copy on the
- * taken path is the lui/%lo expansion of the same macro. The volatile
- * D_STAT write is what forces the reload on that path.
- */
-
-/* Stop VIF1 DMA, remove the VIF1 DMA and VU1 halt interrupt handlers. */
+/* Stops them. */
 void DMAC_VIF1_Disable(void) {
-    if ((*(volatile int *)0x1000E010 & 0x20000) != 0) {
-        *(volatile int *)0x1000E010 = 0x20000;
+    /* FAKEMATCH: volatile on an ordinary variable forces a load or store order. */
+    if ((*(volatile int *)DMA_STATUS & DMA_VIF1_MAY_INTERRUPT) != 0) {
+        /* FAKEMATCH: volatile on an ordinary variable forces a load or store order. */
+        *(volatile int *)DMA_STATUS = DMA_VIF1_MAY_INTERRUPT;
     }
-    remove_dmac_handler(1, vif1_dma_handler_id);
-    remove_dmac_handler(0xF, vu1_halt_handler_id);
-    disable_dmac_atomic(1);
+    remove_dmac_handler(DMA_CHANNEL_VIF1, vif1_dma_handler_id);
+    remove_dmac_handler(DMA_CHANNEL_BUS_ERROR, vu1_halt_handler_id);
+    disable_dmac_atomic(DMA_CHANNEL_VIF1);
     vif1_dma_handler_id = 0;
     vu1_halt_handler_id = 0;
 }
@@ -349,36 +332,32 @@ extern char dmac_bus_error_message[];
 extern char dma1_register_values_format[];
 extern char dma_halt_question_message[];
 
-/* Print the VIF1 DMA register values and hang (VU1 timeout handler). */
+/* The DMA read from a bad address: prints where, and stops the game. */
 void print_register_values_and_halt(void) {
-    int a = *(volatile int *)0x10009000;
-    int b = *(volatile int *)0x10009030;
+    int control = *(volatile int *)0x10009000;
+    int tag_address = *(volatile int *)0x10009030;
 
     STUB_printf(dmac_bus_error_message);
-    STUB_printf(dma1_register_values_format, a, b);
+    STUB_printf(dma1_register_values_format, control, tag_address);
     STUB_printf(dma_halt_question_message);
     while (1) {
         ;
     }
 }
 
-/*
- * Append one quadword to the packet at g_render_packet_cursor. This one wants the
- * pointer typed as a quadword: stepping an `int *` by 4 folds the copy
- * retail keeps (`daddu $5,$2,$0`) into the increment and comes out one
- * instruction short, so the same symbol is declared a second time under
- * a quadword type.
- */
-typedef struct {
+/* KEPT: the same cursor again, as rows: a pointer to int gives one instruction less. */
+typedef struct PacketTag {
     int w[4];
-} Qword;
-extern Qword *g_render_packet_cursor_q __asm__("D_00161000") MACRO_ADDR;
+} PacketTag;
+extern PacketTag *g_render_packet_cursor_q __asm__("D_00161000") MACRO_ADDR;
 
-/* Append an interrupting DMA tag with qword count arg0 to the second packet list. */
-void append_dma_tag(int arg0) {
-    Qword *p = g_render_packet_cursor_q++;
-    p->w[0] = arg0 + 0x90000000;
-    p->w[1] = 0;
-    p->w[2] = 0;
-    p->w[3] = 0;
+#define DMA_CNT_INTERRUPT 0x90000000
+
+/* Adds a tag with an interrupt: CHAIN_PART_DONE(part) says which part ends here. */
+void append_dma_tag(int bits) {
+    PacketTag *tag = g_render_packet_cursor_q++;
+    tag->w[0] = bits + DMA_CNT_INTERRUPT;
+    tag->w[1] = 0;
+    tag->w[2] = 0;
+    tag->w[3] = 0;
 }

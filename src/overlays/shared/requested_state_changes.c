@@ -7,18 +7,18 @@ extern char voice_pool[];
 /* Stores the requested values and sets change bits for each one that differs from before. */
 void set_requested_state_and_mark_changes(int a, int b, int c, int d, int e) {
     char *p = voice_pool;
-    *(int *)(p + 0x60) = a;
-    if ((unsigned char)p[0x68] != b) {
-        p[0x68] = b;
-        p[0x6B] |= 1;
+    *(int *)(p + 96) = a;
+    if ((unsigned char)p[104] != b) {
+        p[104] = b;
+        p[107] |= 1;
     }
-    if (*(int *)(p + 0x64) != c) {
-        *(int *)(p + 0x64) = c;
-        p[0x6B] |= 4;
+    if (*(int *)(p + 100) != c) {
+        *(int *)(p + 100) = c;
+        p[107] |= 4;
     }
-    if ((unsigned char)p[0x69] != d || (unsigned char)p[0x6A] != e) {
-        p[0x6A] = e;
-        p[0x69] = d;
-        p[0x6B] |= 2;
+    if ((unsigned char)p[105] != d || (unsigned char)p[106] != e) {
+        p[106] = e;
+        p[105] = d;
+        p[107] |= 2;
     }
 }

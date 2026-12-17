@@ -7,7 +7,6 @@ void robot_qwark_update(unsigned char *m) {
     float vel[4] __attribute__((aligned(16)));
     float pos[4] __attribute__((aligned(16)));
     float tmp[4] __attribute__((aligned(16)));
-
     if (m[0x31] != 0 && fast_vec_dist(m + 0x10, kerwan_camera_pos) < 26.0f) {
         set_ground_height_band(m);
         m[0x7F] = 21;

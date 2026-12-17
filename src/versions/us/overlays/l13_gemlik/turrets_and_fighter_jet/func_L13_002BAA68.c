@@ -27,7 +27,6 @@ void DrawGemlikTurretHud(char *moby) {
     float m;
     float f;
     float q;
-
     update_fighter_jet_target_tracking((int)moby, d);
     if (*(int *)(d + 0x88) != 0) {
         project_world_point_to_screen_pixels(*(char **)(d + 0x88) + 0x10, &sp10, &sp14, 0);

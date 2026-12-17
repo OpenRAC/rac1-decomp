@@ -258,9 +258,9 @@ func_L00_00264EA8	SpawnMobyBurstFx	spawns a burst of effects on a moby: fixed se
 func_L00_002664B0	MusicRequestTrack	requests a music track with optional stinger via D_001517D0 (body)	
 func_L00_00267BA8	PadPressedWithin	scans pad history for mask pressed within n frames (body)	
 func_L00_00267C48	PadComboWithin	two buttons pressed within d frames of each other (body)	
-func_L00_00269BE8	PartType00Update	particle type 00 callback: index/type in the RegisterPartTypes table and the body (update)	
-func_L00_00269DB0	PartType01Spawn	particle type 01 callback: index/type in the RegisterPartTypes table and the body (1spawn)	
-func_L00_00269E88	PartType01Update	particle type 01 callback: index/type in the RegisterPartTypes table and the body (update)	
+func_L00_00269BE8	update_falling_particle	particle type 00 callback: index/type in the RegisterPartTypes table and the body (update)	
+func_L00_00269DB0	spawn_ground_splash_particle	particle type 01 callback: index/type in the RegisterPartTypes table and the body (1spawn)	
+func_L00_00269E88	update_ground_splash_particle	particle type 01 callback: index/type in the RegisterPartTypes table and the body (update)	
 func_L00_0026A130	update_three_phase_particle	particle type 02 callback: index/type in the RegisterPartTypes table and the body (update)	
 func_L00_0026A398	update_wind_dust_particle	particle type 03 callback: index/type in the RegisterPartTypes table and the body (update)	
 func_L00_0026A7F8	spawn_growing_spark_particle	particle type 04 callback: index/type in the RegisterPartTypes table and the body (4spawn)	
@@ -317,7 +317,7 @@ func_L00_002709A0	update_slowing_particle	particle type 38 callback: index/type 
 func_L00_00270AD8	update_animated_particle_on_moby	particle type 39 callback: index/type in the RegisterPartTypes table and the body (update)	
 func_L00_00270BC8	spawn_fire_breath_particle	particle type 40 callback: index/type in the RegisterPartTypes table and the body (0spawn)	
 func_L00_00270DB0	update_fire_breath_particle	particle type 40 callback: index/type in the RegisterPartTypes table and the body (update)	
-func_L00_002715B0	update_optionally_timed_particle	particle type 41 callback: index/type in the RegisterPartTypes table and the body (update)	
+func_L00_002715B0	update_number_particle	particle type 41 callback: index/type in the RegisterPartTypes table and the body (update)	
 func_L00_002715F8	spawn_light_fire_breath_particle	particle type 42 callback: index/type in the RegisterPartTypes table and the body (2spawn)	
 func_L00_002717E8	update_light_fire_breath_particle	particle type 42 callback: index/type in the RegisterPartTypes table and the body (update)	
 func_L00_00271F40	update_rising_cloud_particle	particle type 43 callback: index/type in the RegisterPartTypes table and the body (update)	
@@ -395,11 +395,11 @@ func_L00_002EED60	Camera_AimMobyUpdate	aim-camera moby update (comment)
 func_L00_002EFC90	SplitAudioBufferSpans	splits audio-buffer data into up to two spans (comment)	
 func_L01_002343F8	l01_apply_hero_motion_and_resolve_collisions	integrates player motion, resolves contacts, measures movement (comment)	
 func_L01_002377A8	HeroStatePhysics	hero state machine movement and physics per frame (comment)	
-func_L01_00280428	PartType10Spawn	spawns a type-10 particle (comment)	
-func_L01_00281738	PartType14Spawn	spawns a type-14 particle (comment)	
-func_L01_00286530	PartType41Spawn	allocates a type 0x29 particle (comment)	
-func_L01_00287F20	PartType52Spawn	spawns a type-0x34 particle (comment)	
-func_L01_0028B570	PartType74Spawn	spawns a type-74 particle (comment)	
+func_L01_00280428	spawn_blue_shift_particle	spawns a type-10 particle (comment)	
+func_L01_00281738	spawn_attached_particle	spawns a type-14 particle (comment)	
+func_L01_00286530	spawn_number_particle	allocates a type 0x29 particle (comment)	
+func_L01_00287F20	spawn_tween_particle	spawns a type-0x34 particle (comment)	
+func_L01_0028B570	spawn_spark_on_moby_particle	spawns a type-74 particle (comment)	
 func_L01_0028C2D8	FindClosestDistanceEntry	index of entry whose distance is closest to target (comment)	
 func_L01_002AFD00	OpenVendorScreen	opens vendor screen for moby, runs until closed (comment)	
 func_L01_002BA898	DrawScrollingLayers	scrolls UV offsets of overlay layers and draws each in view (comment)	
@@ -610,7 +610,7 @@ func_L06_0030A0A8	SparkEmitterUpdate	spark emitter update (comment)
 func_L06_0030A680	StartMobysInRange	starts type 0x5E8 mobys in state 1 within range (comment)	
 func_L06_0030B3E8	BreakableObjectUpdate	breakable object spawns effects and a moby when hit (comment)	
 func_L07_00270BE0	ClearBitGridRect	clears set bits in a rectangle of a per-row bit grid (comment)	
-func_L07_0029D2B8	SpawnParticle	spawns a particle moby at pos with colour, lifetime and size (comment)	
+func_L07_0029D2B8	spawn_white_spark_particle	spawns a particle moby at pos with colour, lifetime and size (comment)	
 func_L07_0029F4A8	SphereClosestApproach	clamped closest-approach point of a moving sphere, returns distance (comment)	
 func_L07_002CE470	FollowPathTrackHero	moves moby along path easing between nodes, tracking hero (comment)	
 func_L07_002CECE8	ShuttleBetweenPathEnds	moves moby along path between its two ends (comment)	
@@ -640,7 +640,7 @@ func_L07_0031A410	HomingMineUpdate	moby update for a homing mine (comment)
 func_L07_0031AAB0	SwooperUpdate	swooper dives at hero (comment)	
 func_L07_0031B318	BreakablePropUpdate	breakable prop scatters shards when hit (comment)	
 func_L08_0026B0E8	BuildRollMatrix	builds a matrix rolling by roll around direction dir (comment)	
-func_L08_0027ACC8	SpawnEffectAtMoby	spawns an effect moby at the position of moby a (comment)	
+func_L08_0027ACC8	spawn_animated_particle_on_moby	spawns an effect moby at the position of moby a (comment)	
 func_L08_002B94B0	Moby152Update	UpdateMoby_152 role in names.tsv; steers toward hero and fires event	
 func_L08_002D3DF8	ScoutbotUpdate	UpdateMoby_252: scoutbot hovers at post, flies to target and back, calls reinforcements, shoots (comment)	
 func_L08_002D5080	SteerAlongPath	steers a moby along its path state and lifts it clear of the ground (comment)	
@@ -794,7 +794,7 @@ func_L12_00307C08	GlowPulseUpdate	pulses a glow tint on 18 linked mobys (comment
 func_L12_00307DB0	PlanetbusterPartUpdate	planetbuster part update riding its path (comment)	
 func_L12_00308C20	DoorSwitchUpdate	door/switch moby opening and firing its list (comment)	
 func_L12_0030CAA8	BreakableUpdate	moby update for a breakable (comment)	
-func_L13_002811B0	AllocParticleProcess	allocates and fills a particle-process record attached to a moby (comment)	
+func_L13_002811B0	spawn_joint_ray_particle	allocates and fills a particle-process record attached to a moby (comment)	
 func_L13_002994D0	EnableSoundEffect	enables a sound effect and copies its parameter vector (comment)	
 func_L13_002B5368	BlargTurretUpdate	update for class 29 blarg_turret: turns to target and fires (comment)	
 func_L13_002B5E30	GemLockTurretUpdate	gem-lock turret idle animations then particle burst on destruction (comment)	
@@ -1443,57 +1443,57 @@ func_L00_002670E0	Stream_SetSlotValue	comment: stores value in slot, zero resets
 func_L00_00267618	FindLevelTableIndex	body: searches the current level's range of D_L00_001792B8 for p	
 func_L00_00267CC8	RingBuffer_GetRecent	body: returns entry n back from head in a 30-entry ring buffer	
 func_L00_002697A0	RegisterPartTypes	comment+body: fills 81-entry particle callback table	
-func_L00_00272158	PartType44Spawn	body: allocates type 0x2C particle with pos, vel, colour and scale	
-func_L00_002722F0	PartType44Update	comment: per-frame update of a type 0x2C particle	
-func_L00_00272488	PartType45Spawn	body: allocates type 0x2D particle at a position with velocity scale	
-func_L00_002725E8	PartType45Update	comment: updates a type-45 particle	
-func_L00_00272770	PartType46Spawn	body: allocates type 0x2E particle	
-func_L00_00272890	PartType46Update	comment: moves, spins, eases and fades type 46 particle	
-func_L00_002729B8	PartType47Spawn	body: allocates type 0x2F particle	
-func_L00_00272A88	PartType47Update	body: damps velocity, moves, fades and kills type 47 particle	
-func_L00_00272B28	PartType48Update	body: moves and tweens colour over timer, kills when expired	
-func_L00_00272BC0	PartType49Update	body: moves a particle with acceleration and collision test	
-func_L00_00272C98	PartType50Update	body: decrements timer, drops velocity, kills below threshold	
-func_L00_00272D68	PartType51Update	body: drag and gravity, fades alpha, kills when faded	
-func_L00_00272E60	PartType52Update	body: tweens colour and scale by remaining timer, kills at zero	
-func_L00_00272F00	PartType53Spawn	comment: spawns a type 53 particle (0x35)	
-func_L00_002732D8	PartType54Update	comment: part type 54 update, fades colour near end of life	
-func_L00_00273478	PartType55Spawn	body: allocates type 0x37 particle attached to a moby	
-func_L00_00273578	PartType55Update	body: follows owner moby joint, kills when owner invalid	
-func_L00_002736D8	PartType56Update	comment: fading particle, damps velocity, dims colour, kills at zero	
-func_L00_00273788	PartType57Update	body: moves, damps, kills when timer ends, fades alpha by remaining time	
-func_L00_00273A60	PartType58Update	comment: fade in, hold spawning sparks, then fall and fade out	
-func_L00_00273E08	PartType59Spawn	comment: spawns particle type 0x3B from position, colour index, flags	
-func_L00_00273F28	PartType59Update	body: optionally follows hero pos, dies when timer expires	
-func_L00_00273F80	PartType60Spawn	body: allocates type 0x3C particle if pos inside level bounds	
-func_L00_00274138	PartType60Update	comment: moves with camera offset when flagged, kills off map or at timeout	
-func_L00_002742E8	PartType61Update	comment: fading pulsing particle, animates phase colour scale, orients to owner	
-func_L00_002745A8	PartType62Spawn	body: allocates type 0x3E particle with fade rate from lifetime	
-func_L00_002746A0	PartType62Update	body: follows parent when mode 2, fades alpha by a fixed step, kills at zero	
-func_L00_00274788	PartType64Spawn	comment: spawns type-64 particle, sprite size by distance to hero	
-func_L00_00274908	PartType64Update	body: ember particle: gravity, floor bounce with random velocity scale, colour fade	
-func_L00_00274D80	PartType65Update	comment: fall under gravity, bounce off the world, fade colour	
-func_L00_00275040	PartType66Spawn	comment: spawns type-0x42 particle moving in a random direction	
-func_L00_002751A8	PartType66Update	body: moves, grows, fades alpha when timer hits zero, kills at zero alpha	
-func_L00_00275248	PartType67Spawn	comment: spawns type 0x43 particle with colour, timer and optional velocity	
-func_L00_002753B8	PartType67Update	body: follows owner offset or integrates motion by flag, kills on timer	
-func_L00_002756B8	PartType68Update	comment: follows its owner, scaling velocity until the owner goes away	
-func_L00_002757E8	PartType69Spawn	comment: spawns type 0x45 particle at a with velocity b, colour c	
-func_L00_00275910	PartType69Update	comment: follows a moby's joint, kills itself when out of range	
-func_L00_00275B98	PartType70Spawn	comment: spawns type 0x46 particle with colour from a table and heading	
-func_L00_00275C80	PartType70Update	body: counts timer, fades alpha, kills at zero alpha	
-func_L00_00275CE8	PartType71Update	body: animates frame, gets attracted toward a target when hero is near	
-func_L00_00275FF8	PartType72Spawn	comment: spawns a type-72 particle with signed spin and scaled lifetime	
-func_L00_00276180	PartType72Update	body: spins frame, kills when scale reaches zero	
-func_L00_002761C0	PartType73Update	body: kills outside 0..512 or below floor, spawns impact fx	
-func_L00_002763B0	PartType74Update	comment: particle following a parent moby with a scaled offset	
-func_L00_00276590	PartType75Update	comment: move, damp, then fade or die	
-func_L00_002766B0	PartType76Update	body: runs func_L00_0025A468 on colour, kills on timer	
-func_L00_00276700	PartType77Update	body: fades alpha and frame by remaining time ratio, moves, kills on timer	
-func_L00_002767B0	PartType78Spawn	body: allocates type 0x4E particle with position, colour, lifetime, mode	
-func_L00_00276940	PartType78Update	body: scales and fades by life phase in two halves	
-func_L00_00276C08	PartType79Update	body: moves relative to an owner or free, tweens colour, kills on timer	
-func_L00_00276D50	PartType80Update	comment: kills out of range or expired, else fades	
+func_L00_00272158	spawn_cloud_particle	body: allocates type 0x2C particle with pos, vel, colour and scale	
+func_L00_002722F0	update_cloud_particle	comment: per-frame update of a type 0x2C particle	
+func_L00_00272488	spawn_ripple_particle	body: allocates type 0x2D particle at a position with velocity scale	
+func_L00_002725E8	update_ripple_particle	comment: updates a type-45 particle	
+func_L00_00272770	spawn_splash_particle	body: allocates type 0x2E particle	
+func_L00_00272890	update_splash_particle	comment: moves, spins, eases and fades type 46 particle	
+func_L00_002729B8	spawn_gray_smoke_particle	body: allocates type 0x2F particle	
+func_L00_00272A88	update_gray_smoke_particle	body: damps velocity, moves, fades and kills type 47 particle	
+func_L00_00272B28	update_tumbling_particle	body: moves and tweens colour over timer, kills when expired	
+func_L00_00272BC0	update_beam_shot_particle	body: moves a particle with acceleration and collision test	
+func_L00_00272C98	update_chip_particle	body: decrements timer, drops velocity, kills below threshold	
+func_L00_00272D68	update_puff_particle	body: drag and gravity, fades alpha, kills when faded	
+func_L00_00272E60	update_tween_particle	body: tweens colour and scale by remaining timer, kills at zero	
+func_L00_00272F00	spawn_flare_particle	comment: spawns a type 53 particle (0x35)	
+func_L00_002732D8	update_path_fire_particle	comment: part type 54 update, fades colour near end of life	
+func_L00_00273478	spawn_joint_tail_particle	body: allocates type 0x37 particle attached to a moby	
+func_L00_00273578	update_joint_tail_particle	body: follows owner moby joint, kills when owner invalid	
+func_L00_002736D8	update_pool_bubble_particle	comment: fading particle, damps velocity, dims colour, kills at zero	
+func_L00_00273788	update_pool_bubbles_particle	body: moves, damps, kills when timer ends, fades alpha by remaining time	
+func_L00_00273A60	update_ground_fire_particle	comment: fade in, hold spawning sparks, then fall and fade out	
+func_L00_00273E08	spawn_timed_sprite_particle	comment: spawns particle type 0x3B from position, colour index, flags	
+func_L00_00273F28	update_timed_sprite_particle	body: optionally follows hero pos, dies when timer expires	
+func_L00_00273F80	spawn_fading_glow_particle	body: allocates type 0x3C particle if pos inside level bounds	
+func_L00_00274138	update_fading_glow_particle	comment: moves with camera offset when flagged, kills off map or at timeout	
+func_L00_002742E8	update_animated_glow_on_joint_particle	comment: fading pulsing particle, animates phase colour scale, orients to owner	
+func_L00_002745A8	spawn_dot_particle	body: allocates type 0x3E particle with fade rate from lifetime	
+func_L00_002746A0	update_dot_particle	body: follows parent when mode 2, fades alpha by a fixed step, kills at zero	
+func_L00_00274788	spawn_ember_particle	comment: spawns type-64 particle, sprite size by distance to hero	
+func_L00_00274908	update_ember_particle	body: ember particle: gravity, floor bounce with random velocity scale, colour fade	
+func_L00_00274D80	update_white_spark_particle	comment: fall under gravity, bounce off the world, fade colour	
+func_L00_00275040	spawn_splat_particle	comment: spawns type-0x42 particle moving in a random direction	
+func_L00_002751A8	update_splat_particle	body: moves, grows, fades alpha when timer hits zero, kills at zero alpha	
+func_L00_00275248	spawn_orbit_trail_particle	comment: spawns type 0x43 particle with colour, timer and optional velocity	
+func_L00_002753B8	update_orbit_trail_particle	body: follows owner offset or integrates motion by flag, kills on timer	
+func_L00_002756B8	update_joint_ray_particle	comment: follows its owner, scaling velocity until the owner goes away	
+func_L00_002757E8	spawn_flicker_particle	comment: spawns type 0x45 particle at a with velocity b, colour c	
+func_L00_00275910	update_flicker_particle	comment: follows a moby's joint, kills itself when out of range	
+func_L00_00275B98	spawn_footprint_particle	comment: spawns type 0x46 particle with colour from a table and heading	
+func_L00_00275C80	update_footprint_particle	body: counts timer, fades alpha, kills at zero alpha	
+func_L00_00275CE8	update_three_phase_pulled_particle	body: animates frame, gets attracted toward a target when hero is near	
+func_L00_00275FF8	spawn_morph_spark_particle	comment: spawns a type-72 particle with signed spin and scaled lifetime	
+func_L00_00276180	update_morph_spark_particle	body: spins frame, kills when scale reaches zero	
+func_L00_002761C0	update_weather_particle	body: kills outside 0..512 or below floor, spawns impact fx	
+func_L00_002763B0	update_spark_on_moby_particle	comment: particle following a parent moby with a scaled offset	
+func_L00_00276590	update_dust_particle	comment: move, damp, then fade or die	
+func_L00_002766B0	update_timed_fading_particle	body: runs func_L00_0025A468 on colour, kills on timer	
+func_L00_00276700	update_faint_smoke_particle	body: fades alpha and frame by remaining time ratio, moves, kills on timer	
+func_L00_002767B0	spawn_glow_around_moby_particle	body: allocates type 0x4E particle with position, colour, lifetime, mode	
+func_L00_00276940	update_glow_around_moby_particle	body: scales and fades by life phase in two halves	
+func_L00_00276C08	update_beam_glow_particle	body: moves relative to an owner or free, tweens colour, kills on timer	
+func_L00_00276D50	update_jet_trail_particle	comment: kills out of range or expired, else fades	
 func_L00_00276F18	Stash_SendLoadedEntries	body: loops 20 entries, Load()s each then Stash_SendData with its size	
 func_L00_002777C0	PauseMenu_Close	body: syncs VU1, calls close callback (+0xC) on each of 14 page mobys and clears page table (candidate PageMenuClose)	
 func_L00_00277A88	PauseMenu_Update	body: per-frame pause state: progress counter capped 0x7D00, switch on GS.state, walks page objects; called from map state dispatch	
@@ -1794,9 +1794,9 @@ func_L01_00278FA8	Hero_IsOnMoby	body: true if hero's grind/ground moby pointer e
 func_L01_00279398	PlaceMarkerAheadOfMoby	comment+body: positions marker at moby pos offset along its heading by scale	
 func_L01_00279790	SpawnBreakFxByDistance	body: passes mode 2 to break helper if hero within 7 units else 0	
 func_L01_00279E10	SpawnMobyCopyingPlacement	comment+body: CreateMoby copying src position/rotation scaled	
-func_L01_0027F6C8	PartType06Spawn	body: allocs particle type 6 via func_00218928(6), fills pos/colour/scale/owner	
-func_L01_002888C8	PartType56Spawn	body: allocs particle type 0x38, random tint, copies pos a and offset b, scale f	
-func_L01_00288A48	PartType57Spawn	body: allocs particle type 0x39, random tint/angle, scale f*210000, copies pos and offset	
+func_L01_0027F6C8	spawn_configured_particle	body: allocs particle type 6 via func_00218928(6), fills pos/colour/scale/owner	
+func_L01_002888C8	spawn_pool_bubble_particle	body: allocs particle type 0x38, random tint, copies pos a and offset b, scale f	
+func_L01_00288A48	spawn_pool_bubbles_particle	body: allocs particle type 0x39, random tint/angle, scale f*210000, copies pos and offset	
 func_L01_0028C1D8	InitPathSegmentLengths	body: sets path pointer from table and stores distance to next node at +0x1C for every node	
 func_L01_0028C3A8	FindClosestPointPair	body: scans list for the two entries nearest to a0 and to pt, outputs indices	
 func_L01_0028C578	SplineGetPoint	body: fetches list entry for index, negative counts from end, wraps when beyond count	
@@ -1812,10 +1812,10 @@ func_L01_002B8E20	RipplePatch_ToFixedPoint	comment: float vector to fixed ints r
 func_L01_002B90A8	RescaleFloatTable	body: scales all 0x5C floats of the table by s / table[16]	
 func_L01_002B90E8	RippleSimStep	comment: steps ripple simulation for each active entry then swaps the two buffer indices	
 func_L01_002B9198	RippleSimClock	comment: advance the ripple simulation clock stepping each active entry's buffers	
-func_L01_002B9288	RippleUpdateUV	comment: scrolls a ripple's UV offsets and phases then rebuilds 46 UV pairs	
+func_L01_002B9288	scroll_pool_texture	comment: scrolls a ripple's UV offsets and phases then rebuilds 46 UV pairs	
 func_L01_002B9440	Ripple_DisturbDefault	body: calls RippleDisturb(a, b, 0)	
-func_L01_002B9DC0	RippleBuildGrid	comment: fills the 17x17 ripple grid vertices in scratchpad from a base position	
-func_L01_002B9E68	RippleDrawCell	body: per-cell corner/offset packet build from index row/column; called per mask bit in RippleDraw	
+func_L01_002B9DC0	build_pool_tile_vertices	comment: fills the 17x17 ripple grid vertices in scratchpad from a base position	
+func_L01_002B9E68	draw_pool_tile_block	body: per-cell corner/offset packet build from index row/column; called per mask bit in RippleDraw	
 func_L01_002BA150	RippleBeginDraw	body: builds view matrix and VU1 DMA tag header for the ripple draw; called first in RippleDraw	
 func_L01_002BA380	RippleDraw	body: begin draw then per active ripple entry builds corner data and draws cells	
 func_L01_002BB068	PathPlatformUpdate	role UpdateMoby_726/1141; comment: platform rides a path between its end points	
@@ -1824,23 +1824,23 @@ func_L01_002E1F50	BoltCrank_SetCompleteFlags	comment: sets completion flags for 
 func_L01_002E1FE0	BoltCrankUpdate	role UpdateMoby_280; state machine with hero state 0x3B check and crank angle	
 func_L01_002E2E38	ItemOfferUpdate	role UpdateMoby_304 etc; SaleVars slot/price, waits for hero interaction then sets bought flag	
 func_L01_002E4430	Hero_GetPointAhead	body: out = hero position + hero moby forward axis (+0xD0) scaled 1.0	
-func_L01_002E4488	SandMouse_ComputeTarget	comment: builds a camera-relative transform for a moby from hero axes and steps its height	
+func_L01_002E4488	compute_sand_mouse_follow_target	comment: builds a camera-relative transform for a moby from hero axes and steps its height	
 func_L01_002E4580	SandMouse_ShrinkSinkStep	comment: shrinks and sinks the moby then hands it to the drift emitter; referenced from SandMouseUpdate file	
 func_L01_002E4920	SandMouse_TryAttack	body: decrements cooldown, finds target, aims and fires projectile func_L01_0030DC70; called from SandMouseUpdate	
-func_L01_002E4BA8	SandMouse_StepMovement	body: command switch turning/running toward point p with MobySpringTurn and random run anims; called from SandMouseUpdate	
+func_L01_002E4BA8	update_sand_mouse_hover	body: command switch turning/running toward point p with MobySpringTurn and random run anims; called from SandMouseUpdate	
 func_L01_002EF078	AmoeboidUpdate	role UpdateMoby_572/865/866; large and small amoeboid classes	
 func_L01_002F0040	Amoeboid_HitAndSearch	comment: moby update hit test against a target, hurt/debris on hit else path search and bob; called from AmoeboidUpdate	
 func_L01_002F0850	FindNearestMoby623	comment: closest moby of type 0x26F with flag 0x1000 and state below 0x7F within 120 from id list	
 func_L01_002F0B48	EmitMobyBurstParticles	body: loops random angle/radius/velocity and spawns particles around the moby position; called from amoeboid code	
 func_L01_002F0E60	Moby_EnterGrabbedState	body: grab check result; class 0x362 goes to state 0xE (unless 8), back to 1 when released	
-func_L01_002F0ED0	Moby_HoldStateIfFound	body: lookup func_L00_002DCFD0; sets state 14 while found, back to 1 when gone	
-func_L01_002F0F70	Moby_ForceHeldState	body: calls func_L00_002DD2D0 and unconditionally sets state 14	
-func_L01_002F0FA0	GetAmoeboidDataBlock	comment: slot 4 of the amoeboid class tables, pvars+0xC0 or 0	
+func_L01_002F0ED0	store_amoeboid_in_suck_cannon	body: lookup func_L00_002DCFD0; sets state 14 while found, back to 1 when gone	
+func_L01_002F0F70	cancel_amoeboid_suck_cannon_suction	body: calls func_L00_002DD2D0 and unconditionally sets state 14	
+func_L01_002F0FA0	get_amoeboid_suck_record	comment: slot 4 of the amoeboid class tables, pvars+0xC0 or 0	
 func_L01_002F0FD0	ClaimExpiredTimerSlot	comment: searches backward for first entry below the loaded threshold and rearms it with offset	
-func_L01_002F3050	Moby_HoldStateIfGrabbed	body: grab check; sets state 7 while grabbed, back to 1 when released	
-func_L01_002F30F0	Moby_UpdateGrabState	comment: runs the moby update and sets its state byte 7 or back to 1, plays sound on slot kind 6	
-func_L01_002F31A0	Moby_ForceCarriedState	body: calls func_L00_002DD2D0 and unconditionally sets state 7	
-func_L01_002F31D0	GetEnemyDataBlock	comment: slot 4 of the class tables of peckbot, scoutbot, ...: pvars+0x60 or 0	
+func_L01_002F3050	store_moby_in_suck_cannon_state_7	body: grab check; sets state 7 while grabbed, back to 1 when released	
+func_L01_002F30F0	fire_moby_from_suck_cannon_state_7	comment: runs the moby update and sets its state byte 7 or back to 1, plays sound on slot kind 6	
+func_L01_002F31A0	cancel_suck_cannon_suction_state_7	body: calls func_L00_002DD2D0 and unconditionally sets state 7	
+func_L01_002F31D0	get_suck_record_at_0x60	comment: slot 4 of the class tables of peckbot, scoutbot, ...: pvars+0x60 or 0	
 func_L01_002F3F40	Moby604Update	role UpdateMoby_604	
 func_L01_002F4290	Moby605Update	role UpdateMoby_605; stores home pos, sets flags, picks target path	
 func_L01_002F44F8	PathCarrierUpdate	moves hero along a looped path (platform_delta) while hero is within radius; PathCarrierVars	
@@ -1848,7 +1848,7 @@ func_L01_002F5720	CrankRotatorUpdate	rotates itself from driver moby (class 0x11
 func_L01_002F5800	TetheredMineUpdate	floating mine: scales with camera distance, explodes when hit, deletes its four tethers	
 func_L01_002F5AE8	CrankSliderUpdate	slides along x/y by driver (class 0x118) progress, plays move/stop loop sounds	
 func_L01_002F5D38	RiderCarrierUpdate	waits for hero in clip volume, follows path carrying rider mobys, drops them at marked node	
-func_L01_002F6418	Moby_AddTiltOffset	comment: builds rotation from two angle fields in moby data and adds two scaled cross vectors to out	
+func_L01_002F6418	add_smooth_path_offsets	comment: builds rotation from two angle fields in moby data and adds two scaled cross vectors to out	
 func_L01_002F74D0	DrawScrollingLayers8Callback	draw callback: deletes moby then DrawScrollingLayers(8, table)	
 func_L01_002F7528	DrawScrollingLayers2Callback	draw callback: deletes moby then DrawScrollingLayers(2, table)	
 func_L01_002F7558	ScrollingLayers2Update	computes bounding sphere of two point sets once, then queues the 2-layer draw callback	
@@ -1960,7 +1960,7 @@ func_L03_0021CDA8	HeroL03_UpdateStateTransitions	comment+body: hero per-frame st
 func_L03_0022D028	Kerwan_SpawnTimedSparks	body: during a timer window spawns 4 PartType22 particles with random spherical offsets at a moby	
 func_L03_0024F6D8	RotateVectorToward	body: axis = cross(b,a), angle from dot scaled by t, rotates a by quaternion into dst	
 func_L03_00251A58	SetSpringParams	body: derives spring terms p[5..7] from a, b and p[4] via sqrt	
-func_L03_00260EE8	PartType49Spawn	body: func_00218928(0x31) allocates particle type 49 and fills it	
+func_L03_00260EE8	spawn_beam_shot_particle	body: func_00218928(0x31) allocates particle type 49 and fills it	
 func_L03_00293A38	TrainSteerAndPullCars	body: engine steers toward linked moby, pulls chained cars along (calls CarryRiders); called from PlaceTrain states 4/5	
 func_L03_00293EB8	TrainDragCars	comment: drags each linked car to follow the train; deletes train when no cars	
 func_L03_0029DB88	UpdateEnemyClassSound	body: per-class switch starts PlayClassSound slot when previous sound is dead	
@@ -2060,8 +2060,8 @@ func_L05_00264C88	Hud_ReleaseHeldElement	comment: releases held hud element if a
 func_L05_00267EB0	DrawSkyRilgar	body: SetupSkyGifPaging; level 5 sky func else static shells; DoSkyGifPaging; GS regs	
 func_L05_0028AA68	PickMaxEntry	body: returns the non-null argument with greatest field f among up to four	
 func_L05_0028CEE8	BuildAdjacencyMasks	comment: symmetric adjacency bitmask over table entries from pairwise tests	
-func_L05_0029CA28	Particle_Spawn	body: allocates 0x30-byte particle record, copies pos/vel, lifetime and random byte	
-func_L05_0029CCB8	Particle_SpawnRandomized	comment: spawn a particle at position with a velocity and random parameters	
+func_L05_0029CA28	spawn_tumbling_particle	body: allocates 0x30-byte particle record, copies pos/vel, lifetime and random byte	
+func_L05_0029CCB8	spawn_chip_particle	comment: spawn a particle at position with a velocity and random parameters	
 func_L05_002D3078	SpawnSideParticles	body: when vector nonzero spawns two func_L00_00272770 effects at random points around moby, +2.0 and -2.0 param	
 func_L05_002D53B0	Moby1475Spawn	body: creates class 0x5C3 moby, sets rot/state/owner, position and timer fields	
 func_L05_002D8AD8	AdvancePathPosition	body: advances path parameter by speed*dt wrapping at path length, samples position with SamplePathAt	
@@ -2182,7 +2182,7 @@ func_L07_002664F0	RegisterEnvMapDrawCallback	body: planet 7 moby class 0x214 in 
 func_L07_00282EB0	IsCurrentMobyId	comment: tests whether the current moby identifier equals the requested one	
 func_L07_00289960	TransformPointAboutPivot	body: point minus pivot rotated by inverse of one matrix and by another, then added back to pivot	
 func_L07_0029B070	spawn_puff_particle	body: allocates particle type 0x33 at pos with direction vec, fixed color 0x5E806040 and 0x78 life; vendor code calls it as puff_p	
-func_L07_0029C6A8	SpawnMobyAttachedParticle	body: allocates particle type 0x3D bound to a moby joint index, random start blend, offset toward reference point	
+func_L07_0029C6A8	spawn_animated_glow_on_joint_particle	body: allocates particle type 0x3D bound to a moby joint index, random start blend, offset toward reference point	
 func_L07_002F9438	AmbientStreamL07Update	body: state 0 plays sound and arms state 1, state 1 registers audio stream draw callback	
 func_L07_002FD198	InitEnvMappedMoby	sets state 8, oclass 0x215 and queues DrawEnvMappedObject draw callback	
 func_L07_0030C3E0	PathTrainUpdate	spawns child mobys that follow a path with spacing, takes hits, shadow record	
@@ -2648,8 +2648,8 @@ func_L15_00217348	HeroQuartu_TrySetMoveState	comment: puts hero into move state 
 func_L15_0021D7A8	HeroL15_UpdateStateTransitions	comment: hero state machine per-frame transition logic (level 15 build)	
 func_L15_0022E478	Quartu_UpdateEventMobys	comment: updates each moby while level event is in phase three or four	
 func_L15_00248E58	MoveMobyWithSphereProbe	body: adds delta to pos then up to 6 coll_sphere probes, snaps back by step when slope normal is steep	
-func_L15_0025F0A0	PartType31Spawn	body: allocs particle type 0x1F, position toward owner, colour/alpha random	
-func_L15_002655D0	PartType71Spawn	body: allocs particle type 0x47 with tex coords from two vectors, owner	
+func_L15_0025F0A0	spawn_pulled_streak_particle	body: allocs particle type 0x1F, position toward owner, colour/alpha random	
+func_L15_002655D0	spawn_three_phase_pulled_particle	body: allocs particle type 0x47 with tex coords from two vectors, owner	
 func_L15_0029ACC0	Moby_WalkToPoint	body: turns toward point, ramps speed, MoveMobyWithCollision, returns 1 when within 0.2 of the point	
 func_L15_0029AFB8	Moby_FindVisible27BTarget	body: scans group list for class 0x27B mobys in states 6..15 within view angle and line of sight, returns nearest	
 func_L15_0029B2B0	Moby_ResetNearbyClass2C	body: after spawn gate finds class 0x2C moby in the group list with clear line and resets its data (source comment)	
@@ -2775,8 +2775,8 @@ func_L17_0021ED38	l17_HeroEnterMoveState	body: same move-state setter as the L03
 func_L17_002260F0	l17_hero_update_transitions	comment+body: per-frame hero state transition logic, level 17 build	
 func_L17_00239660	DrawSkyFleet	body: SetupSkyGifPaging; level 17 star field update else static shells; DoSkyGifPaging; GS regs	
 func_L17_00254B40	Moby_SetFlagsByClass	body: loops mobys of one class_id and sets/clears flag bits, active and link value	
-func_L17_00270A28	SpawnTrailParticle	comment: spawns class 0x4F particle at position with direction, optionally relative to parent	
-func_L17_00270C98	SpawnFadingParticle	comment: spawns class 0x50 fading particle with colours by mode and fade step	
+func_L17_00270A28	spawn_beam_glow_particle	comment: spawns class 0x4F particle at position with direction, optionally relative to parent	
+func_L17_00270C98	spawn_jet_trail_particle	comment: spawns class 0x50 fading particle with colours by mode and fade step	
 func_L17_002AA880	DrawBeamQuad	body: crosses edge vectors between two points with camera and draws textured quad with effect tex 0xE	
 func_L17_002CD1B0	SpreadCraftOnPath	comment: counts class 0x733 craft in group and spreads them evenly over its path	
 func_L17_002D8CC8	Moby669Update	comment: fleet moby 669 update, sprays particles from a rotating ring	
@@ -3205,8 +3205,8 @@ func_L07_0031B620	GunMoby_HandleHit	Moby with Gun data: ComputeHitResponse on hi
 func_L07_0031BDB8	MovingMobyL07_Update	L07MovingVars: mission flag check, moves between start/target points with forced start/end	
 func_L08_00222E18	HeroL08_TryTakeHit	same body as HeroL18_TryTakeHit; called first in HeroL08_UpdateStateTransitions	
 func_L08_00248A58	Sky_DrawLevel08	Same body as Sky_DrawLevel18 pattern: SkyGifPaging, level==8 -> SkyShellsRotateOne	
-func_L08_002803B8	Particle_SpawnByKind	Spawns particle 0x49 of kind 0 or 1 with colour/size per kind at pos with velocity	
-func_L08_00280BC8	SpawnParticleType4D	Spawns particle class 0x4D with position, velocity b, lifetime; called from Moby1641Update	
+func_L08_002803B8	spawn_weather_particle	Spawns particle 0x49 of kind 0 or 1 with colour/size per kind at pos with velocity	
+func_L08_00280BC8	spawn_faint_smoke_particle	Spawns particle class 0x4D with position, velocity b, lifetime; called from Moby1641Update	
 func_L08_002D5358	CarriedMoby_ReleaseToState3	ReleaseCarriedMobySlot, state 3, blends anim 2	
 func_L08_002D6C58	BomberTank_SpawnJointDebris	Called from BomberTankUpdate: joint pos then count random-velocity debris spawns	
 func_L08_002E2A10	Moby1283_SetHeroState	Sets arg+0xBC=1 and Hero_TryMoveStateL08(0x32,1); called from Moby1283Update	
@@ -3424,7 +3424,7 @@ func_001FBE80	draw_freeze_message_box	freeze.c: draws the message box for freeze
 func_L05_0030D230	floating_platform_update	vendor_002D28D0.c: rocks the moby's x/y rotation by sine, plays a sound on a random timer, updates the rider matrix.	
 func_L15_002C6950	helicopter_update	vendor_0029C1D0.c: moby state machine calling process_helicopter_hits, target search and path following.	
 func_L00_002377E0	draw_morphoray_hud_meter	hud_00235960.c: HUD draw callback queued by MorphorayUpdate; icon plus particle dots scaled by progress out of 10000.	
-func_L00_00273868	spawn_type58_particle	partupd_00272158.c: create_part(0x3A) at a position and fills its fields by mode 0/1/2.	
+func_L00_00273868	spawn_ground_fire_particle	partupd_00272158.c: create_part(0x3A) at a position and fills its fields by mode 0/1/2.	
 func_L10_002F6F18	initialize_path_camera	vendor_00299AF0.c: resets path camera run state, collects FOV stops and segment lengths of its path.	
 func_L00_002D99C0	spawn_nanotech_rings	vendor_002D9438.c: called by nanotech_ball_update; spawns two type-59 particles for each of 4 timed rings toward the camera.	
 func_L00_0025A748	probe_ground_height_flag20	mobyutil_00258BC8.c: ProbeGroundHeight(pos, 0x20, 0.5f) wrapper; callers use the height.	
@@ -3572,7 +3572,7 @@ D_L11_00167700	pokitaru_player_camera	homing_missile_and_water_sheet.c reads +0x
 D_L14_00160098	oltanis_mobys	plasmabot.c:981 moby = base + (index << 8): level moby array.	
 D_001CDAE0	pad_socket_param	stream.c:668 init_pads uses it as PadSocketParam {port, slot} for pad open.	
 D_L15_0015F6B0	quartu_frame_count	sentrybot.c/electric_water.c use it modulo periods for pulses and as a frame stamp.	
-D_L08_00167640	batalia_hero_pos	the NTSC decomp's name is a struct field, local or alias in src/, so names.h would leave it out	clash
+D_L08_00167640	batalia_camera_pos	the NTSC decomp's name is a struct field, local or alias in src/, so names.h would leave it out	clash
 D_0013F6E0	hero_gravity_dir	g_hero + 0x290 = Hero.gravity_dir (structs/hero.h:268); camera.c:781 crosses with it as up axis.	
 D_L17_0015F6B0	fleet_frame_count	robot_dog_and_shuttle.c:286 frame counter modulo pulse period; hero_ground_movement.c:517 timestamps.	
 D_L01_001B0C30	novalis_paths	the NTSC decomp's name is a struct field, local or alias in src/, so names.h would leave it out	clash
@@ -11131,8 +11131,8 @@ func_00124A68	sceDbcGetDepNumber_tail	LINKER_REMNANT right after sceDbcGetDepNum
 func_00124D10	sce_pad2_create_socket_tail	LINKER_REMNANT right after sce_pad2_create_socket	
 func_00125210	sce_pad2_set_button_order_tail	LINKER_REMNANT right after sce_pad2_set_button_order	
 func_L01_002C05B8	novalis_elevator_update_tail	LINKER_REMNANT right after novalis_elevator_update; asm is stack epilogue	
-D_L01_0020B6D0	gunship_missing_path_message_fmt	printf format given oclass and moby index when path_cursor->path_id == -1	
-D_L01_001607F0	gunship_follow_path_fn_ptr	global assigned (void*)gunship_follow_path	
+D_L01_0020B6D0	smooth_path_missing_warning	printf format given oclass and moby index when path_cursor->path_id == -1	
+D_L01_001607F0	smooth_path_update	global assigned (void*)gunship_follow_path	
 func_L10_002CF310	update_linked_moby_hitbox_tail	LINKER_REMNANT right after update_linked_moby_hitbox (state 4 break, return)	
 func_L10_002D8F08	approach_moby_height_tail	asm: compares diff to -0.1f then stores float at +0x18; else-branch of approach_moby_height	
 func_001E94A0	actuator_CalcPower_tail	LINKER_REMNANT right after actuator_CalcPower; asm is stack epilogue 0x20	
@@ -11247,7 +11247,7 @@ D_L00_0017C4C0	cheat_scale_manipulator_giant_clank	class name from tools/extract
 func_L11_00317518	count_group_puffoid_mobys_in_states_13_to_17_loop_tail	class name from tools/extract/moby_classes.tsv, was count_group_class_4de_mobys_in_states_13_to_17_loop_tail	clash
 D_L00_0015F684	level_15_mine_77_respawn_flag	class name from tools/extract/moby_classes.tsv, was level_15_class_4d_respawn_flag	clash
 func_00213C78	update_visible_resident_objects	kept: the NTSC decomp holds its name for this symbol	
-func_L01_002F6540	gunship_follow_path	kept: the NTSC decomp holds its name for this symbol	
+func_L01_002F6540	follow_smooth_path	kept: the NTSC decomp holds its name for this symbol	
 func_L12_0030A880	emit_phase_selected_moby_effects	kept: the NTSC decomp holds its name for this symbol	
 D_0010E800	font_vu_program_tag	kept: the NTSC decomp holds its name for this symbol	
 D_0010E810	font_vu_program	kept: the NTSC decomp holds its name for this symbol	

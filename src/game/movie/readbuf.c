@@ -1,58 +1,58 @@
 #include "common.h"
 #include "structs/misc.h"
 
-/* Three metadata words following the 0x50000-byte data ring. */
-typedef struct ReadBufState {
-    int wr;
-    int fill;
-    int capacity;
-} ReadBufState;
+#include "structs/movie.h"
 
-/* Maintains the data ring and its three trailing metadata words. */
+/* Makes an empty ring for what comes from the disc. */
 void readBufCreate(char *buffer) {
-    ReadBufState *state = (ReadBufState *)(buffer + 0x50000);
-    state->capacity = 0x50000;
-    state->wr = 0;
-    state->fill = 0;
+    ReadBufState *state = &((ReadBuf *)buffer)->state;
+    state->size = READ_BUF_SIZE;
+    state->put = 0;
+    state->count = 0;
 }
-/* readBufDelete(ReadBuf *) -- nothing to free. */
-void readBufDelete(void *rb) {
+
+/* Nothing to do. */
+void readBufDelete(void *buffer) {
 }
-/* Maintains the data ring and its three trailing metadata words. */
+
+/* Gives the place for new bytes and how many are free; behind the end they go on at the start. */
 int readBufBeginPut(char *buffer, char **out) {
-    ReadBufState *state = (ReadBufState *)(buffer + 0x50000);
-    int free = state->capacity - state->fill;
+    ReadBufState *state = &((ReadBuf *)buffer)->state;
+    int free = state->size - state->count;
     if (free)
-        *out = buffer + state->wr;
+        *out = buffer + state->put;
     return free;
 }
-/* Maintains the data ring and its three trailing metadata words. */
-int readBufEndPut(char *buffer, int count) {
-    ReadBufState *state = (ReadBufState *)(buffer + 0x50000);
-    int capacity = state->capacity;
-    int fill = state->fill;
-    int write = state->wr;
-    int used = capacity - fill;
-    if (count < used)
-        used = count;
-    state->wr = (write + used) % capacity;
-    state->fill = fill + used;
-    return used;
+
+/* Says how many bytes were put there. */
+int readBufEndPut(char *buffer, int bytes) {
+    ReadBufState *state = &((ReadBuf *)buffer)->state;
+    int size = state->size;
+    int count = state->count;
+    int put = state->put;
+    int added = size - count;
+    if (bytes < added)
+        added = bytes;
+    state->put = (put + added) % size;
+    state->count = count + added;
+    return added;
 }
-/* Maintains the data ring and its three trailing metadata words. */
+
+/* Gives the oldest bytes and how many there are; behind the end they go on at the start. */
 int readBufBeginGet(char *buffer, char **out) {
-    ReadBufState *state = (ReadBufState *)(buffer + 0x50000);
-    if (state->fill)
-        *out = buffer + ((state->wr - state->fill + state->capacity) % state->capacity);
-    return state->fill;
+    ReadBufState *state = &((ReadBuf *)buffer)->state;
+    if (state->count)
+        *out = buffer + ((state->put - state->count + state->size) % state->size);
+    return state->count;
 }
-/* Consumes at most the available bytes from the data ring. */
-int readBufEndGet(char *buffer, int count) {
-    ReadBufState *state = (ReadBufState *)(buffer + 0x50000);
-    int used = state->fill;
-    int fill = used;
-    if (used > count)
-        used = count;
-    state->fill = fill - used;
+
+/* Says how many bytes were used. */
+int readBufEndGet(char *buffer, int bytes) {
+    ReadBufState *state = &((ReadBuf *)buffer)->state;
+    int used = state->count;
+    int count = used;
+    if (used > bytes)
+        used = bytes;
+    state->count = count - used;
     return used;
 }

@@ -46,15 +46,15 @@ LINKER_REMNANT("asm/overlays", func_L00_0024FEF8);
 void set_moby_local_table_entry(char *a, int idx, void *pos, float x, float y) {
     float m[16];
     float v[4];
-    char *e = *(char **)(a + 0x94) + (idx * 32 + 0x10);
-    float s = 1024.0f / *(float *)(a + 0x2C);
-    matrix_from_basis_rows(m, a + 0xC0);
-    FastVecSub(v, pos, a + 0x10);
+    char *e = *(char **)(a + 148) + (idx * 32 + 16);
+    float s = 1024.0f / *(float *)(a + 44);
+    matrix_from_basis_rows(m, a + 192);
+    FastVecSub(v, pos, a + 16);
     transform_vector(v, v, m);
     FastVecScale(v, v, s);
-    qcopy(e + 0x10, v);
+    qcopy(e + 16, v);
     *(float *)(e + 4) = y * s;
-    *(float *)(e + 0x1C) = x * s;
+    *(float *)(e + 28) = x * s;
 }
 /* Shifts every point pair in the class's point lists by dx, dy. */
 void offset_moby_class_point_pairs(unsigned char *a, int dx, int dy) {
@@ -103,13 +103,13 @@ Slot *allocate_moby_animation_slot(char *o, int id) {
     s->used = 1;
     s->id = id;
     id = (short)id;
-    s->p10 = slot_buffers + i * 0x1500;
-    s->p14 = *(int *)(o + 0x24);
-    r = *(unsigned char **)(*(char **)(*(char **)(o + 0x24) + 0x1C) + id * 4 + 4);
+    s->p10 = slot_buffers + i * 5376;
+    s->p14 = *(int *)(o + 36);
+    r = *(unsigned char **)(*(char **)(*(char **)(o + 36) + 28) + id * 4 + 4);
     s->s2 = r[2];
     s->p0C = r + (r[0] + 4);
-    s->p1C = *(void **)(o + 0x60);
-    *(Slot **)(o + 0x60) = s;
+    s->p1C = *(void **)(o + 96);
+    *(Slot **)(o + 96) = s;
     return s;
 }
 typedef struct ListNode ListNode;
@@ -145,59 +145,59 @@ extern void moby_blend_anim_frames_to_spr(void *);
 
 /* advances an animation blend timer and steps through its frame table */
 void MobyAnim_StepBlend(void *unused, unsigned char *a) {
-    float s = *(float *)(a + 0x28);
+    float s = *(float *)(a + 40);
     a[5] = 0;
-    if (s != 0.0f && *(float *)(a + 0x2C) != 0.0f) {
-        float t = *(float *)(a + 0x24) + s * *(float *)(a + 0x2C);
-        *(float *)(a + 0x24) = t;
+    if (s != 0.0f && *(float *)(a + 44) != 0.0f) {
+        float t = *(float *)(a + 36) + s * *(float *)(a + 44);
+        *(float *)(a + 36) = t;
         if (s > 0.0f) {
             if (t > 0.99f && t < 1.01f) {
-                *(float *)(a + 0x24) = 1.0f;
+                *(float *)(a + 36) = 1.0f;
             }
-            if (*(float *)(a + 0x24) >= 1.0f) {
+            if (*(float *)(a + 36) >= 1.0f) {
                 int u = a[7];
                 do {
                     int o, p, o2;
                     a[6] = u;
                     a[5] |= 1;
-                    a[0x20] = a[0x21];
+                    a[32] = a[33];
                     if ((unsigned char)u) {
-                        *(int *)(a + 0x38) = *(int *)(a + 0x3C);
+                        *(int *)(a + 56) = *(int *)(a + 60);
                     }
-                    a[0x22] = a[0x23];
-                    a[0x21]++;
-                    o = a[0x23] * 4;
-                    if (a[0x21] >= *(unsigned char *)(*(int *)(*(unsigned char **)(a + 0x14) + o + 0x48) + 0x10)) {
-                        a[0x21] = 0;
+                    a[34] = a[35];
+                    a[33]++;
+                    o = a[35] * 4;
+                    if (a[33] >= *(unsigned char *)(*(int *)(*(unsigned char **)(a + 20) + o + 72) + 16)) {
+                        a[33] = 0;
                         a[5] |= 2;
                     }
                     {
-                        float f = (*(float *)(a + 0x24) - 1.0f) / *(float *)(a + 0x2C);
+                        float f = (*(float *)(a + 36) - 1.0f) / *(float *)(a + 44);
                         float g;
-                        o2 = a[0x22] * 4;
-                        p = a[0x20] * 4;
-                        *(float *)(a + 0x24) = f;
-                        g = **(float **)(*(int *)(*(unsigned char **)(a + 0x14) + o2 + 0x48) + p + 0x1C);
-                        *(float *)(a + 0x2C) = g;
-                        *(float *)(a + 0x24) = f * g;
+                        o2 = a[34] * 4;
+                        p = a[32] * 4;
+                        *(float *)(a + 36) = f;
+                        g = **(float **)(*(int *)(*(unsigned char **)(a + 20) + o2 + 72) + p + 28);
+                        *(float *)(a + 44) = g;
+                        *(float *)(a + 36) = f * g;
                     }
-                } while (*(float *)(a + 0x24) >= 1.0f);
+                } while (*(float *)(a + 36) >= 1.0f);
             }
         }
     }
     if (a[6]) {
-        Moby_BuildFramePacket(a, a[0x22], a[0x20], *(int *)(a + 0x38));
+        Moby_BuildFramePacket(a, a[34], a[32], *(int *)(a + 56));
     } else {
-        int o = a[0x22] * 4;
-        int p = a[0x20] * 4;
-        *(int *)(a + 0x38) = *(int *)(*(int *)(*(unsigned char **)(a + 0x14) + o + 0x48) + p + 0x1C);
+        int o = a[34] * 4;
+        int p = a[32] * 4;
+        *(int *)(a + 56) = *(int *)(*(int *)(*(unsigned char **)(a + 20) + o + 72) + p + 28);
     }
     if (a[7]) {
-        Moby_BuildFramePacket(a, a[0x23], a[0x21], *(int *)(a + 0x3C));
+        Moby_BuildFramePacket(a, a[35], a[33], *(int *)(a + 60));
     } else {
-        int o = a[0x23] * 4;
-        int p = a[0x21] * 4;
-        *(int *)(a + 0x3C) = *(int *)(*(int *)(*(unsigned char **)(a + 0x14) + o + 0x48) + p + 0x1C);
+        int o = a[35] * 4;
+        int p = a[33] * 4;
+        *(int *)(a + 60) = *(int *)(*(int *)(*(unsigned char **)(a + 20) + o + 72) + p + 28);
     }
     moby_blend_anim_frames_to_spr(a);
 }
@@ -212,7 +212,6 @@ typedef struct {
     u8 pad[81];
     u8 b51, b52, b53;
 } A;
-extern void advance_moby_animation_blend_r(void *, void *) __asm__("func_L00_002501C8");
 
 /* Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py: src/overlays/shared/gameplay_state_0024eec0.c, FUN_L00_0024f3e0. */
 void initialize_moby_animation_blend(A *a0, S *a1, s32 a2, s32 a3, s32 a4, s32 a5) {
@@ -224,7 +223,7 @@ void initialize_moby_animation_blend(A *a0, S *a1, s32 a2, s32 a3, s32 a4, s32 a
     a1->f28 = 1.0f;
     a1->f2c = 1.0f / (f32)a4;
     if (a5)
-        advance_moby_animation_blend_r(a0, a1);
+        MobyAnim_StepBlend(a0, a1);
 }
 /* Adapted from Lombyte's project (GPL-3.0) for PAL: overlays/shared/gameplay/state/0024eec0.c, FUN_L00_0024f440. */
 typedef struct {
@@ -344,27 +343,27 @@ void moby_point_position(char *arg0, int arg1, void *arg2) {
     int n;
     float s;
 
-    s = *(float *)(arg0 + 0x2C) * 0.0009765625f;
+    s = *(float *)(arg0 + 44) * 0.0009765625f;
     n = arg1;
     get_moby_joint_matrices(arg0, 1, &n, buf);
-    FastVecScale(arg2, buf + 0x30, s);
-    transform_vector_by_basis(arg2, arg2, arg0 + 0xC0);
-    FastVecAdd(arg2, arg2, arg0 + 0x10);
+    FastVecScale(arg2, buf + 48, s);
+    transform_vector_by_basis(arg2, arg2, arg0 + 192);
+    FastVecAdd(arg2, arg2, arg0 + 16);
 }
 
-// Builds a matrix from the object's rotation, then rescales and offsets each entry of an attach list.
+/* Builds a matrix from the object's rotation, then rescales and offsets each entry of an attach list. */
 void compute_selected_world_matrices(char *o, int n, int *arg2, char *out) {
     char buf[64];
     float s;
     int i;
 
-    s = *(float *)(o + 0x2C) * 0.0009765625f;
-    copy_matrix_rotation(buf, o + 0xC0);
+    s = *(float *)(o + 44) * 0.0009765625f;
+    copy_matrix_rotation(buf, o + 192);
     get_moby_joint_matrices(o, n, arg2, out);
     for (i = 0; i < n; i++) {
         multiply_matrix(out + i * 64, buf, out + i * 64);
-        FastVecScale(out + i * 0x40 + 0x30, out + i * 0x40 + 0x30, s);
-        FastVecAdd(out + i * 0x40 + 0x30, out + i * 0x40 + 0x30, o + 0x10);
+        FastVecScale(out + i * 64 + 48, out + i * 64 + 48, s);
+        FastVecAdd(out + i * 64 + 48, out + i * 64 + 48, o + 16);
     }
 }
 
@@ -388,7 +387,7 @@ void apply_nearest_environment_sample(char *o) {
     unsigned char *h;
 
     for (i = 0; i < environment_sample_count; i++) {
-        FastVecSub(vec, o + 0x10, environment_samples + i * 48);
+        FastVecSub(vec, o + 16, environment_samples + i * 48);
         d = FastVecLength(vec);
         if (d <= 8.0f && d < best) {
             best = d;
@@ -402,24 +401,23 @@ void apply_nearest_environment_sample(char *o) {
     off = idx * 48;
     e1 = (char *)(off + (int)environment_samples);
     pack_render_command_fields(
-        o, *(int *)(o + 0x80) = (*(int *)(e1 + 0x18) << 16) + (*(int *)(e1 + 0x14) << 8) + *(int *)(e1 + 0x10), 0, 0,
-        0);
-    *(int *)(o + 0x38) = *(int *)((char *)(off + (int)environment_samples) + 0x1C);
+        o, *(int *)(o + 128) = (*(int *)(e1 + 24) << 16) + (*(int *)(e1 + 20) << 8) + *(int *)(e1 + 16), 0, 0, 0);
+    *(int *)(o + 56) = *(int *)((char *)(off + (int)environment_samples) + 28);
     e2 = (char *)(off + (int)environment_samples);
-    if (*(unsigned char *)(e2 + 0x27) != 0) {
+    if (*(unsigned char *)(e2 + 39) != 0) {
         g = voice_pool;
-        *(int *)(g + 0x64) = *(int *)(e2 + 0x20);
-        g[0x68] = e2[0x24];
-        g[0x69] = e2[0x25];
-        g[0x6A] = e2[0x26];
-        g[0x6B] |= 7;
+        *(int *)(g + 100) = *(int *)(e2 + 32);
+        g[104] = e2[36];
+        g[105] = e2[37];
+        g[106] = e2[38];
+        g[107] |= 7;
     }
     e3 = (char *)(off + (int)environment_samples);
-    if (*(int *)(e3 + 0x28) >= 0) {
+    if (*(int *)(e3 + 40) >= 0) {
         h = cd_read_state;
-        if (*(short *)(h + 0x3E) == 0) {
+        if (*(short *)(h + 62) == 0) {
             if ((*(int *)(h + 0x20) & 0xFFFFFF) == 0xFF0000) {
-                *(unsigned short *)(h + 0x38) = *(int *)(e3 + 0x28);
+                *(unsigned short *)(h + 56) = *(int *)(e3 + 40);
             }
         }
     }

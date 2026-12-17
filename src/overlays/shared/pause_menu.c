@@ -222,8 +222,8 @@ void initialize_pause_menu(void) {
         int buffer, background, help_text, packed_picture, picture, picture_end;
         buffer = lvl_resource_buffers.draw_lists[0] + MENU_DRAW_LIST_SIZE;
         background = lvl_resource_buffers.draw_lists[1] + MENU_DRAW_LIST_SIZE;
-        background = background + 0xC000;
-        buffer = buffer + 0xC000;
+        background = background + 49152;
+        buffer = buffer + 49152;
         help_text = buffer + 0x30000;
         packed_picture = background + 0xE0000;
         picture = help_text + 0xC1000;
@@ -437,7 +437,7 @@ void update_pause_menu(void) {
         level_menu_system.select_cooldown = level_menu_system.select_cooldown - 1;
     }
     card = &memory_card_state;
-    if (card->state < 3 && card->err < 0) {
+    if (card->state < 3 && card->job < 0) {
         level_menu_system.card_idle_frames = level_menu_system.card_idle_frames + 1;
     } else {
         level_menu_system.card_idle_frames = 0;
@@ -762,7 +762,7 @@ void draw_pause_menu_pages(int background_only) {
             draw_result = screens[j]->draw(screens[j]);
             begin_draw_frame();
             VU1_addGSregister(GS_REG_ALPHA, GS_BLEND_MIX_FIXED | GS_BLEND_FIXED(128));
-            VU1_addGSregister(GS_REG_TEST, 0x43);
+            VU1_addGSregister(GS_REG_TEST, 67);
             if (draw_result & MENU_DRAW_NOTHING) {
                 continue;
             }

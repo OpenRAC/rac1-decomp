@@ -1,26 +1,26 @@
 #define breakup_v1(m) (((void (*)(char *))func_L06_003016B8)(m))
 /* The PAL v1.00 version. The shared one, in src/overlays/l06_blarg/fred_and_commando.c, says what it does. */
-void breakable_window_update(char *moby) {
-    int *data = ((int *)((Moby *)moby)->pvars);
+void breakable_window_update(Moby *moby) {
+    int *data = ((int *)moby->pvars);
     float pos[4], rot[4], from[4], target[4], offset[4];
     int base;
     int state;
-    ((Moby *)moby)->scale = *(float *)(*(char **)&((struct Moby *)moby)->pclass + 0x24) * D_L06_001620D8_ff;
-    switch ((unsigned char)*(char *)&((struct Moby *)moby)->state) {
+    moby->scale = *(float *)(*(char **)&moby->pclass + 36) * D_L06_001620D8_ff;
+    switch ((unsigned char)moby->state) {
         case 0:
             data[1] = 1;
-            ((struct Moby *)moby)->state = 1;
+            moby->state = 1;
             break;
         case 1:
-            if ((data[2] < 0 || (unsigned char)D_L06_0015FFD8_ffcb0[(data[2] << 8) + 0xbc] == 0) && data[8] != -1) {
+            if ((data[2] < 0 || (unsigned char)D_L06_0015FFD8_ffcb0[(data[2] << 8) + 188] == 0) && data[8] != -1) {
                 break;
             }
-            if (vector_distance_ffcb0(&((struct Moby *)moby)->pos, D_0013F3D0_ffcb0 + 0xE9D) < 32.0f) {
-                ((struct Moby *)moby)->state = 2;
+            if (vector_distance_ffcb0(&moby->pos, D_0013F3D0_ffcb0 + 3741) < 32.0f) {
+                moby->state = 2;
                 data[9] = scale_frames_ffcb0(30);
             } else {
                 breakup_v1(moby);
-                ((struct Moby *)moby)->state = 4;
+                moby->state = 4;
             }
             break;
         case 2:
@@ -28,7 +28,7 @@ void breakable_window_update(char *moby) {
                 {
                     int state;
                     int base;
-                    ((struct Moby *)moby)->state = 3;
+                    moby->state = 3;
                     D_L06_0015F404_ff = 1;
                     D_L06_0015F408_ff = 18;
                     state = ((struct {
@@ -38,8 +38,8 @@ void breakable_window_update(char *moby) {
                                 ->s;
                     state <<= 7;
                     base = (int)D_L06_001600EC_ffcb0;
-                    qcopy(pos, (void *)(state + base + 0x30));
-                    qcopy(rot, (void *)(state + base + 0x70));
+                    qcopy(pos, (void *)(state + base + 48));
+                    qcopy(rot, (void *)(state + base + 112));
                 }
                 FUN_L00_002eaaa0_ff(pos, rot, 1, scale_frames_ffcb0(300), 0);
                 FUN_L06_00312b40_ff(0.001f, 1.0f, 1.0f, 0.001f, 1.0f, 1.0f);
@@ -55,19 +55,19 @@ void breakable_window_update(char *moby) {
                         base <<= 7;
                         base += (int)D_L06_001600EC_ffcb0;
                         data[6] = 0;
-                        facing = angle_atan2_ffcb0(((Moby *)moby)->pos.x - *(float *)(base + 0x30),
-                                                   ((Moby *)moby)->pos.y - *(float *)(base + 0x34));
+                        facing =
+                            angle_atan2_ffcb0(moby->pos.x - *(float *)(base + 48), moby->pos.y - *(float *)(base + 52));
                     }
                     {
                         int state;
                         state = data[4];
                         state <<= 7;
                         base = (int)D_L06_001600EC_ffcb0;
-                        *(float *)(state + base + 0x78) = facing;
+                        *(float *)(state + base + 120) = facing;
                     }
                     state = data[4];
                     state <<= 7;
-                    FUN_L00_00216f90_ff((void *)(base + state + 0x30), (void *)(base + state + 0x70), 114, 0);
+                    FUN_L00_00216f90_ff((void *)(base + state + 48), (void *)(base + state + 112), 114, 0);
                 }
             }
             if (data[9] < D_L06_001620D4_ff)
@@ -79,7 +79,7 @@ void breakable_window_update(char *moby) {
                 D_L06_0015F3FC_ffcb0 = 1.0f - normalize_timer_ffcb0(data[9]) / (float)D_L06_001620D4_ff;
             }
             if (*(float *)(data + 6) >= 0.99999f) {
-                ((struct Moby *)moby)->state = 5;
+                moby->state = 5;
                 hero_set_state_ff(0, 0);
                 FUN_L06_00312ce8_ff(2);
                 D_L06_0015F404_ff = 0;
@@ -91,13 +91,13 @@ void breakable_window_update(char *moby) {
                         state = data[3];
                         state <<= 7;
                         base = (int)D_L06_001600EC_ffcb0;
-                        qcopy((void *)(state + base + 0x30), D_0013F3D0_ffcb0 + 0xE9D);
-                        *(float *)(state + base + 0x38) -= 0.5f;
+                        qcopy((void *)(state + base + 48), D_0013F3D0_ffcb0 + 3741);
+                        *(float *)(state + base + 56) -= 0.5f;
                     }
                     data[3] = -1;
                 }
-                if (data[1] == 1 && vector_distance_ffcb0(&((struct Moby *)moby)->pos,
-                                                          D_L06_0015FFD8_ffcb0 + (data[8] << 8) + 0x10) > 0.1f) {
+                if (data[1] == 1 &&
+                    vector_distance_ffcb0(&moby->pos, D_L06_0015FFD8_ffcb0 + (data[8] << 8) + 16) > 0.1f) {
                     allocate_voice_for_target_entry_ffcb0(0, 0, moby);
                     breakup_v1(moby);
                 }
@@ -109,14 +109,14 @@ void breakable_window_update(char *moby) {
                     state = data[5];
                     state <<= 7;
                     base = (int)D_L06_001600EC_ffcb0;
-                    qcopy(pos, (void *)(state + base + 0x30));
-                    qcopy(from, (void *)(state + base + 0x70));
+                    qcopy(pos, (void *)(state + base + 48));
+                    qcopy(from, (void *)(state + base + 112));
                 }
                 from[0] = D_L06_001620E0_ff * DEG_TO_RAD;
-                qcopy(rot, D_0013F3D0_ffcb0 + 0xE9D);
-                qcopy(target, D_0013F3D0_ffcb0 + 0xE9D + 16);
+                qcopy(rot, D_0013F3D0_ffcb0 + 3741);
+                qcopy(target, D_0013F3D0_ffcb0 + 3741 + 16);
                 target[1] = from[1];
-                normalize_2fd1a0_ff(offset, D_0013F3D0_ffcb0 + 0xE9D - 0x80, -2.0f);
+                normalize_2fd1a0_ff(offset, D_0013F3D0_ffcb0 + 3741 - 128, -2.0f);
                 vec_add_ffcb0(rot, rot, offset);
                 rot[2] += 0.85f;
                 lerp_vector_ffcb0(pos, pos, rot, *(float *)(data + 6));
@@ -126,14 +126,14 @@ void breakable_window_update(char *moby) {
             }
             break;
         case 4:
-            if (vector_distance_ffcb0(&((struct Moby *)moby)->pos, D_0013F3D0_ffcb0 + 0xE9D) < 16.0f) {
+            if (vector_distance_ffcb0(&moby->pos, D_0013F3D0_ffcb0 + 3741) < 16.0f) {
                 state = data[3];
                 state <<= 7;
                 base = (int)D_L06_001600EC_ffcb0;
-                qcopy((void *)(state + base + 0x30), D_0013F3D0_ffcb0 + 0xE9D);
-                *(float *)(state + base + 0x38) -= 0.5f;
+                qcopy((void *)(state + base + 48), D_0013F3D0_ffcb0 + 3741);
+                *(float *)(state + base + 56) -= 0.5f;
                 data[3] = -1;
-                ((struct Moby *)moby)->state = 5;
+                moby->state = 5;
             }
             break;
     }

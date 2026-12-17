@@ -47,7 +47,7 @@ enum HeroStateId {
     HERO_STATE_LEDGE_JUMP = 0x1C,
     HERO_STATE_VISIBOMB = 0x1D, /* stands still while the missile flies */
     HERO_STATE_LOOK_RELEASE_WAIT = 0x1E,
-    HERO_STATE_STAND_STILL_31 = 0x1F, /* nothing starts it */
+    HERO_STATE_STAND_STILL_31 = 0x1F, /* a sand mouse comes to the Sonic Summoner */
     HERO_STATE_HELD_ITEM_ATTACK = 0x20,
     HERO_STATE_ATTACK_BOUNCE = 0x21, /* the wrench hit something hard */
     HERO_STATE_RISE_THEN_FALL_WITH_AIRBORNE_HIT_QUERY = 0x22,

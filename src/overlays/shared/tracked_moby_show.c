@@ -10,8 +10,8 @@ void show_tracked_moby(void) {
     char *first = *(char **)level_render_state;
     if (first != 0) {
         struct Moby *moby;
-        *(unsigned short *)(first + 0x34) &= 0xfffc;
+        *(unsigned short *)(first + 0x34) &= 65532;
         moby = (struct Moby *)(*(char **)level_render_state);
-        moby->collision = *(int *)(*(char **)&moby->pclass + 0x10);
+        moby->collision = moby->pclass->collision;
     }
 }

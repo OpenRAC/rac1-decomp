@@ -10,253 +10,253 @@
  * sizes -- see docs/history/decomp-progress.md. Compiled as C for now.
  */
 
+/* All of the assembly here was written by hand: the compiler would use other registers and no empty instructions. The
+   first seven multiply with a number for how long this frame is (the game runs with 50 or 60 pictures a second, and
+   with half of that). */
+
 LINKER_REMNANT("asm/remnants/text", func_001F9810);
 
+/* scale_by_frame_scale: x for this frame: for things that are given for each frame at 60 frames a second. */
 ASM_FUNC("asm/handwritten/text", func_001F9840);
 
+/* scale_ticks: a time in frames, for the rate of this picture. */
 ASM_FUNC("asm/handwritten/text", func_001F9850);
 
-/*
- * Hand-written: return *(float *)&g_frame_scale_sq * x;  (gp 0x0015EE64)
- * as `lwc1 $f0,off($28) / nop / jr $31 / mul.s`. Nothing in the
- * toolchain writes that nop. Probed: neither GNU ee-as nor either
- * ps2eeas version puts a nop after lwc1, and gcc's own load-delay
- * "nops" are only `#nop` comments. The rest of the evidence: five
- * identical scale helpers sit here, three of them unreferenced but
- * intact, which the linker's dead-stripping does not leave of compiled
- * code; and fastfunc.o is hand-written noreorder code throughout
- * (tools/ps2eeas_nops.py exempts it). Our C comes out 12 bytes, retail
- * is 16. An older note blamed an assembler load delay.
- */
+/* multiply_global_factor: x * g_frame_scale_sq, for an acceleration. */
 ASM_FUNC("asm/handwritten/text", func_001F9878);
 
+/* scale_ticks_by_frame_scale_sq: the same as scale_ticks for the square. */
 ASM_FUNC("asm/handwritten/text", func_001F9888);
 
-/*
- * Hand-written: return *(float *)&inv_frame_scale * x;  (gp 0x0015EE68)
- * as `lwc1 $f0,off($28) / nop / jr $31 / mul.s`. Nothing in the
- * toolchain writes that nop. Probed: neither GNU ee-as nor either
- * ps2eeas version puts a nop after lwc1, and gcc's own load-delay
- * "nops" are only `#nop` comments. The rest of the evidence: five
- * identical scale helpers sit here, three of them unreferenced but
- * intact, which the linker's dead-stripping does not leave of compiled
- * code; and fastfunc.o is hand-written noreorder code throughout
- * (tools/ps2eeas_nops.py exempts it). Our C comes out 12 bytes, retail
- * is 16. An older note blamed an assembler load delay.
- */
+/* multiply_global_scale: x * inv_frame_scale. */
 ASM_FUNC("asm/handwritten/text", func_001F98B0);
 
+/* scale_game_frame_count: the same as scale_ticks for inv_frame_scale. */
 ASM_FUNC("asm/handwritten/text", func_001F98C0);
 
+/* scale_by_frame_time: x for each second, for this frame. */
 ASM_FUNC("asm/handwritten/text", func_001F98E8);
 
+/* multiply_global_factor_ed70: x * the square of that. */
 ASM_FUNC("asm/handwritten/text", func_001F98F8);
 
+/* fast_dec_timer: counts a timer (int) down: returns 1 when it was 0, 2 when it gets there now, else 0. */
 ASM_FUNC("asm/handwritten/text", func_001F9908);
 
+/* FastDecTimer: the same for a timer of 16 bits. */
 ASM_FUNC("asm/handwritten/text", func_001F9938);
 
+/* log2dim: the number of the highest bit of x. */
 ASM_FUNC("asm/handwritten/text", func_001F9968);
 
+/* raise_kernel_trap: stops the program, for a debugger. */
 ASM_FUNC("asm/handwritten/text", func_001F9978);
 
+/* spin_wait: waits for about n turns. */
 ASM_FUNC("asm/handwritten/text", func_001F9988);
 
+/* FastMemSet: fills memory with a word. */
 ASM_FUNC("asm/handwritten/text", func_001F99B0);
 
+/* FastMemZero16: fills memory with 0, 16 bytes at a time. */
 ASM_FUNC("asm/handwritten/text", func_001F99D8);
 
+/* copy_memory_aligned: copies blocks of 64 bytes. */
 ASM_FUNC("asm/handwritten/text", func_001F9A00);
 
+/* FastMemCopy: copies 16 bytes at a time. */
 ASM_FUNC("asm/handwritten/text", func_001F9A98);
 
+/* fast_mem_or16: ORs 16 bytes at a time into memory. */
 ASM_FUNC("asm/handwritten/text", func_001F9AC0);
 
-/*
- * Not a decompile target: hand-written assembly, same idioms as the
- * DmaToSpr/DmaToSprSync DMAC block. It keeps the 0x1000D000 base
- * live in $1/$at across all four stores (assembler-reserved, never
- * allocated by GCC), materializes 0x100 with `ori $2,$0,0x100` rather
- * than `addiu`, has a bare `nop` between two stores, and leaves its
- * final value in $3 -- not $2, the ABI return register -- which no
- * compiler would emit for a value-returning function. An earlier
- * revision of this comment treated it as compiler output and filed the
- * diff under the scratch-register-allocation open question; that was a
- * misread.
- */
+/* write_dma_channel: starts a copy from the scratchpad to the memory (DMA channel 8). */
 ASM_FUNC("asm/handwritten/text", func_001F9AF0);
 
+/* is_vector_outside_clip: whether a point is outside of what the VU0 clips to. */
 ASM_FUNC("asm/handwritten/text", func_001F9B20);
 
 LINKER_REMNANT("asm/remnants/text", func_001F9B48);
 
+/* square_root: the square root. */
 ASM_FUNC("asm/handwritten/text", func_001F9B50);
 
+/* subtract_integer_with_clamp: a - b, but not below 0. */
 ASM_FUNC("asm/handwritten/text", func_001F9B70);
 
-float absolute_float(float arg0) {
-    return __builtin_fabsf(arg0);
+/* x without its sign. */
+float absolute_float(float x) {
+    return __builtin_fabsf(x);
 }
 
-/* The whole-file PS2DEV GCC 3.2.3 profile emits the R5900 scalar operation
- * directly in the return slot. This comparison order preserves retail's
- * operand order as well as its eight-byte function size. */
+/* The larger of two. */
 float max_float(float a, float b) {
     return b > a ? b : a;
 }
 
+/* The smaller of two. */
 float min_float(float a, float b) {
     return b < a ? b : a;
 }
 
+/* min3_int: the smallest of three. */
 ASM_FUNC("asm/handwritten/text", func_001F9BA0);
 
+/* clamp_float: x between a lower and an upper limit. */
 ASM_FUNC("asm/handwritten/text", func_001F9BB0);
 
-/*
- * This stays asm. `*(unsigned long long *)arg0 = 0;` compiles to `por v0,zero,zero` before the `sq`, where retail's
- * `sq zero,0(a0)` uses $0 directly. `__builtin_memset(arg0, 0, 16)` gives the same extra instruction.
- */
+/* clear_u64_value: sets 16 bytes to 0. An assignment in C makes one more instruction. */
 ASM_FUNC("asm/handwritten/text", func_001F9BC0);
 
+/* set_vector_unit_z: sets a vector to (0, 0, 1). */
 ASM_FUNC("asm/handwritten/text", func_001F9BC8);
 
+/* FastVecAdd: a = b + c. */
 ASM_FUNC("asm/handwritten/text", func_001F9BD8);
 
+/* FastVecSub: a = b - c. */
 ASM_FUNC("asm/handwritten/text", func_001F9BF0);
 
+/* lerp_vector: a point between two others. */
 ASM_FUNC("asm/handwritten/text", func_001F9C08);
 
+/* FastVecScale: a = b * x. */
 ASM_FUNC("asm/handwritten/text", func_001F9C30);
 
+/* scale_vector: the same, w too. */
 ASM_FUNC("asm/handwritten/text", func_001F9C48);
 
+/* multiply_vector_components: a = b * c, each part for itself. */
 ASM_FUNC("asm/handwritten/text", func_001F9C60);
 
+/* FastVecDot: the dot product. */
 ASM_FUNC("asm/handwritten/text", func_001F9C78);
 
+/* FastVecCross: the cross product. */
 ASM_FUNC("asm/handwritten/text", func_001F9CA0);
 
+/* FastVecLength: the length of a vector. */
 ASM_FUNC("asm/handwritten/text", func_001F9CB8);
 
+/* vector_length_xy: the length of a vector seen from above. */
 ASM_FUNC("asm/handwritten/text", func_001F9CE8);
 
+/* fast_vec_dist: how far two points are from each other. */
 ASM_FUNC("asm/handwritten/text", func_001F9D10);
 
+/* vec_distance_xy: the same seen from above. */
 ASM_FUNC("asm/handwritten/text", func_001F9D48);
 
+/* spheres_intersect: whether two spheres (w is the radius) touch. */
 ASM_FUNC("asm/handwritten/text", func_001F9D78);
 
+/* fast_vec_normalize: makes a vector x long. */
 ASM_FUNC("asm/handwritten/text", func_001F9DC0);
 
+/* set_vector_length_xy: makes a vector x long seen from above. */
 ASM_FUNC("asm/handwritten/text", func_001F9E10);
 
+/* clamp_vector_length: makes a vector no longer than x. */
 ASM_FUNC("asm/handwritten/text", func_001F9E58);
 
+/* transform_vector_by_basis: turns a vector with a matrix. */
 ASM_FUNC("asm/handwritten/text", func_001F9EC0);
 
+/* transform_vector: turns and moves a point with a matrix. */
 ASM_FUNC("asm/handwritten/text", func_001F9EE8);
 
+/* FastVectorFromPackedChars: makes a vector of three bytes with a sign. */
 ASM_FUNC("asm/handwritten/text", func_001F9F18);
 
+/* FastVectorToPackedChars: and the other way round. */
 ASM_FUNC("asm/handwritten/text", func_001F9F30);
 
+/* FastCountChars: the length of a string. */
 ASM_FUNC("asm/handwritten/text", func_001F9F60);
 
+/* FastCos: the cosine. */
 ASM_FUNC("asm/handwritten/text", func_001F9F90);
 
+/* FastSin: the sine. */
 ASM_FUNC("asm/handwritten/text", func_001F9FA8);
 
+/* FastArcSin: the arc sine. */
 ASM_FUNC("asm/handwritten/text", func_001F9FC0);
 
+/* fast_arc_tan: the angle of (x, y). */
 ASM_FUNC("asm/handwritten/text", func_001FA058);
 
+/* set_identity_rotation_rows: the rotation that changes nothing. */
 ASM_FUNC("asm/handwritten/text", func_001FA168);
 
+/* set_identity_matrix: the matrix that changes nothing. */
 ASM_FUNC("asm/handwritten/text", func_001FA190);
 
+/* set_scale_matrix: a matrix that makes larger. */
 ASM_FUNC("asm/handwritten/text", func_001FA1C0);
 
+/* euler_rotation_basis: a rotation from three angles. */
 ASM_FUNC("asm/handwritten/text", func_001FA1F8);
 
+/* euler_to_matrix: a matrix from three angles. */
 ASM_FUNC("asm/handwritten/text", func_001FA218);
 
+/* euler_to_matrix_ee: the same without the VU0. */
 ASM_FUNC("asm/handwritten/text", func_001FA238);
 
+/* copy_matrix_rotation: copies the rotation of a matrix. */
 ASM_FUNC("asm/handwritten/text", func_001FA460);
 
-/*
- * Reverted (size mismatch: 28 vs retail's 32). Semantics certain: a
- * plain 3-quadword (48-byte) copy --
- *   void copy_matrix3x4(void *arg0, void *arg1) {
- *       *(unsigned long long *)((char *)arg0 + 0x00) = *(unsigned long long *)((char *)arg1 + 0x00);
- *       *(unsigned long long *)((char *)arg0 + 0x10) = *(unsigned long long *)((char *)arg1 + 0x10);
- *       *(unsigned long long *)((char *)arg0 + 0x20) = *(unsigned long long *)((char *)arg1 + 0x20);
- *   }
- * (128-bit lq/sq per the usual `unsigned long long` rule; a struct-copy
- * spelling gives identical output). Retail loads all 3 quadwords, then
- * stores all 3, then `jr ra` / plain `nop`. This compiler also loads
- * all 3 first, but hoists the LAST store into the `jr`'s delay slot.
- * Update 2026-09-23: hand-written, not a compiler schedule. Retail's
- * first quadword goes through $1 ($at), which gcc's MIPS port never
- * allocates, and its twin copy_matrix_rotation has the same body with a
- * `sqc2 $vf0` in the slot. fastfunc.o is hand-written noreorder code.
- */
+/* copy_matrix3x4: copies the rows of a matrix but the last. By hand: the first row goes through $1, which the compiler
+   never uses. */
 ASM_FUNC("asm/handwritten/text", func_001FA480);
 
+/* matrix_from_basis_rows: a matrix from its three axes. */
 ASM_FUNC("asm/handwritten/text", func_001FA4A0);
 
+/* multiply_matrix3x3: multiplies two rotations. */
 ASM_FUNC("asm/handwritten/text", func_001FA4F0);
 
+/* multiply_matrix: multiplies two matrices. */
 ASM_FUNC("asm/handwritten/text", func_001FA540);
 
+/* multiply_quaternions: multiplies two quaternions. */
 ASM_FUNC("asm/handwritten/text", func_001FA588);
 
+/* quaternion_nlerp: a quaternion between two others. */
 ASM_FUNC("asm/handwritten/text", func_001FA5C8);
 
+/* quaternion_to_rotation_basis: a rotation from a quaternion. */
 ASM_FUNC("asm/handwritten/text", func_001FA648);
 
+/* quaternion_to_matrix: a matrix from a quaternion. */
 ASM_FUNC("asm/handwritten/text", func_001FA6C0);
 
-/*
- * Close but not exact: angle-wrap-to-[-pi,pi] on arg0+arg1 (retail's
- * else-if shape confirmed by the delay-slot second-compare testing the
- * *original* sum, only meaningful when the first branch wasn't taken).
- * Logic and instruction sequence confirmed correct via objdump, but
- * this compiler allocates the sum into $f12 (reusing arg0's register)
- * where retail uses a fresh $f0 -- same scratch-register-allocation-
- * choice open question as elsewhere, now confirmed to apply to FP
- * registers too, not just integer. Tried forcing a fresh local via a
- * separate assignment+accumulate instead of one combined expression;
- * no change. See docs/history/decomp-progress.md.
- */
+/* FastAddRots: the sum of two angles, from -PI to PI. */
 ASM_FUNC("asm/handwritten/text", func_001FA748);
 
-/* Same register-allocation-choice issue as FastAddRots above (its
-   arg0-arg1 sibling); logic confirmed identical shape via objdump. */
+/* FastSubRots: the difference of two angles, from -PI to PI. */
 ASM_FUNC("asm/handwritten/text", func_001FA790);
 
+/* FastNormalizeAngle: an angle, from -PI to PI. */
 ASM_FUNC("asm/handwritten/text", func_001FA7D8);
 
+/* FastDiffRots: how far two angles are from each other, without a sign. */
 ASM_FUNC("asm/handwritten/text", func_001FA850);
 
-float IntToFloat(int arg0) {
-    return (float)arg0;
+/* A whole number as a float. */
+float IntToFloat(int x) {
+    return (float)x;
 }
 
-/*
- * Close but not exact: retail's cvt.w.s converts in place (dest fs ==
- * src fs, both $f12, the incoming arg register); this compiler always
- * allocates a fresh dest register for the conversion result. 2/16 bytes
- * differ (just that one instruction's register-field encoding). New,
- * small instance of the scratch-register-allocation-choice open
- * question. Tried an extra (float)(int) round-trip to nudge it toward
- * reusing $f12 -- made it worse (50% mismatch), reverted.
- */
+/* truncate_float_to_s32: a float without what is behind the point. */
 ASM_FUNC("asm/handwritten/text", func_001FA898);
 
+/* FastTweenColor: a colour between two others. */
 ASM_FUNC("asm/handwritten/text", func_001FA8A8);
 
+/* fast_bsphere_check: whether a sphere is on the screen. */
 ASM_FUNC("asm/handwritten/text", func_001FA8F0);
 
+/* bsphere_check_alpha: the same, and how much of it the distance leaves. */
 ASM_FUNC("asm/handwritten/text", func_001FA9E8);

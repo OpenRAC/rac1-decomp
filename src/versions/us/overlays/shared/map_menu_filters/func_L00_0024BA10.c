@@ -2,8 +2,8 @@
 void SetMenuStateFromCardStatus(void) {
     MemoryCardState *card = &memory_card_state;
 
-    if (card->state == 2 && card->err < 0) {
-        if (card->buf != 0) {
+    if (card->state == 2 && card->job < 0) {
+        if (card->error != 0) {
             mode_freeze_state = CARD_MENU_FORMAT_FAILED;
             mode_freeze_flags |= CARD_FLAG_MESSAGE;
         } else {

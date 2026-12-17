@@ -361,7 +361,7 @@ void update_menu_system(void) {
     if (menu_system.select_cooldown != 0) {
         menu_system.select_cooldown = menu_system.select_cooldown - 1;
     }
-    if (memory_card_state.state < 3 && memory_card_state.err < 0) {
+    if (memory_card_state.state < 3 && memory_card_state.job < 0) {
         menu_system.card_idle_frames = menu_system.card_idle_frames + 1;
     } else {
         menu_system.card_idle_frames = 0;
@@ -2904,7 +2904,7 @@ s32 update_item_preview_binding(MenuScreen *preview) {
                     menu_system.last_resource_table_toggle = active_decode_buffer;
                     menu_system.unk140 = oclass;
                     menu_system.unk120 = oclass;
-                    moby_class_resources[resident_class_slot_by_id[oclass]]->unkD = 0;
+                    moby_class_resources[resident_class_slot_by_id[oclass]]->sound_count = 0;
                 }
             }
             moby = create_menu_preview_moby(oclass);
@@ -3514,11 +3514,11 @@ s32 update_menu_stream_image(MenuScreen *screen) {
         if (index >= MEMORY_CARD_SLOTS) {
             index = MEMORY_CARD_SLOTS - 1;
         }
-        if (memory_card_state.state < 3 && memory_card_state.err < 0 && menu_system.card_idle_frames >= 11) {
+        if (memory_card_state.state < 3 && memory_card_state.job < 0 && menu_system.card_idle_frames >= 11) {
             if (screen->data.stream.state == STREAM_FAILED) {
                 screen->data.stream.state = STREAM_START;
             }
-            index = memory_card_state.card[0].slots[index].id;
+            index = memory_card_state.card[0].slots[index].level;
         } else {
             screen->data.stream.state = STREAM_FAILED;
         }
@@ -3671,11 +3671,11 @@ s32 update_menu_resource_stream(MenuScreen *screen) {
         if (index >= MEMORY_CARD_SLOTS) {
             index = MEMORY_CARD_SLOTS - 1;
         }
-        if (memory_card_state.state < 3 && memory_card_state.err < 0 && menu_system.card_idle_frames >= 11) {
+        if (memory_card_state.state < 3 && memory_card_state.job < 0 && menu_system.card_idle_frames >= 11) {
             if (screen->data.stream.state == STREAM_FAILED) {
                 screen->data.stream.state = STREAM_START;
             }
-            index = memory_card_state.card[0].slots[index].id;
+            index = memory_card_state.card[0].slots[index].level;
             if (index == -1) {
                 screen->data.stream.state = index;
             }
@@ -3863,7 +3863,7 @@ int draw_checking_memory_card_data_menu(MenuScreen *screen) {
         if (memory_card_state.card[0].type != 2) {
             goto done;
         }
-        if (memory_card_state.state < 3 && memory_card_state.err < 0 && menu_system.card_idle_frames >= 11) {
+        if (memory_card_state.state < 3 && memory_card_state.job < 0 && menu_system.card_idle_frames >= 11) {
             goto done;
         }
         SetupGifPaging(0);
@@ -5134,10 +5134,10 @@ s32 DrawEndScreenMenuMaybe(MenuScreen *menu) {
 int draw_menu_selection_text(MenuScreen *screen) {
     MenuSystem *menu = &menu_system;
     MemoryCardState *card = &memory_card_state;
-    int planet = card->card[0].slots[menu->current->focus->data.save.slot].id;
+    int planet = card->card[0].slots[menu->current->focus->data.save.slot].level;
 
     SetupGifPaging(0);
-    if (card->state < 3 && card->err < 0 && menu->card_idle_frames >= 11 && card->card[0].type == 2) {
+    if (card->state < 3 && card->job < 0 && menu->card_idle_frames >= 11 && card->card[0].type == 2) {
         if (planet == -1) {
             FontPrintCenter(screen->width / 2, screen->height / 2 - 8, MENU_TEXT_COLOUR, msg_string(TEXT_EMPTY), -1);
         } else {
@@ -5216,26 +5216,26 @@ int saving_data_menu(MenuScreen *screen) {
             if (card->state >= 3) {
                 return 0;
             }
-            if (card->err >= 0) {
+            if (card->job >= 0) {
                 return 0;
             }
             if (menu->card_idle_frames < 11) {
                 return 0;
             }
             menu->card_op_pending = 0;
-            if (card->err_latch != 0 || card->card[0].result != 0 || memory_card_error_latch != 0) {
+            if (card->error != 0 || card->card[0].result != 0 || memory_card_error_latch != 0) {
                 MemoryCardState *card = &memory_card_state;
                 MenuSystem *menu = &menu_system;
 
                 mode_freeze_flags |= CARD_FLAG_SAVE_FAILED;
-                card->unkFC = 0;
+                card->save_requests = 0;
                 mode_freeze_init(FREEZE_CARD, menu->current, 0);
                 return 0;
             }
             dates = (char *)&card->card[0].slots[0].name; /* KEPT: the first date; with the index the sum is another. */
-            card->unkFC = 1;
+            card->save_requests = 1;
             card->card[0].slots[card->card[0].save_index].bolts = gBolts;
-            card->card[0].slots[card->card[0].save_index].id = g_current_level_index;
+            card->card[0].slots[card->card[0].save_index].level = g_current_level_index;
             card->card[0].slots[card->card[0].save_index].time = game_clock_ticks;
             *(SaveDate *)(dates + card->card[0].save_index * sizeof(McSaveSlot)) = save_clock_time_s;
             card->card[0].slots[card->card[0].save_index].challenge_mode_count = challenge_mode_count;
@@ -5277,7 +5277,7 @@ int saving_data_menu(MenuScreen *screen) {
         if (card->state >= 3) {
             return 0;
         }
-        if (card->err >= 0) {
+        if (card->job >= 0) {
             return 0;
         }
         {
@@ -5309,7 +5309,7 @@ int saving_data_menu(MenuScreen *screen) {
             MemoryCardState *card = &memory_card_state;
 
             if (card->card[0].type == 2) {
-                if (card->card[0].slots[memcard_selected_slot].id != -1) {
+                if (card->card[0].slots[memcard_selected_slot].level != -1) {
                     MenuSystem *menu = &menu_system;
 
                     menu->question = MENU_ASK_OVERWRITE;
@@ -5339,19 +5339,19 @@ int loading_data_menu(MenuScreen *screen) {
         if (card->state >= 3) {
             return 0;
         }
-        if (card->err >= 0) {
+        if (card->job >= 0) {
             return 0;
         }
         if (menu->card_idle_frames < 11) {
             return 0;
         }
         menu->card_op_pending = 0;
-        if (card->err_latch != 0 || card->card[0].result != 0 || memory_card_error_latch != 0) {
+        if (card->error != 0 || card->card[0].result != 0 || memory_card_error_latch != 0) {
             MemoryCardState *card = &memory_card_state;
             MenuSystem *menu = &menu_system;
 
             mode_freeze_flags |= CARD_FLAG_LOAD_FAILED;
-            card->unkFC = 0;
+            card->save_requests = 0;
             mode_freeze_init(FREEZE_CARD, menu->current, 0);
             return 0;
         }
@@ -5359,7 +5359,7 @@ int loading_data_menu(MenuScreen *screen) {
             int volume = sound_volume;
             SoundVoices *voices = &voice_pool;
 
-            card->unkFC = 1;
+            card->save_requests = 1;
             voices->group_volume[0] = volume * 8 / 10;
             voices->group_volume[1] = music_volume;
             voices->group_volume[2] = volume * 8 / 10;
@@ -5407,7 +5407,7 @@ int loading_data_menu(MenuScreen *screen) {
         if (card->state >= 3) {
             return 0;
         }
-        if (card->err >= 0) {
+        if (card->job >= 0) {
             return 0;
         }
         {
@@ -5439,15 +5439,15 @@ int loading_data_menu(MenuScreen *screen) {
             MemoryCardState *card = &memory_card_state;
 
             if (card->card[0].type == 2) {
-                if (card->card[0].slots[memcard_selected_slot].id >= 0) {
+                if (card->card[0].slots[memcard_selected_slot].level >= 0) {
                     MenuSystem *menu;
 
                     Moby_PlaySound(0, 17, screen->moby);
                     card->xC8 = 0;
                     card->card[0].save_index = screen->data.save.slot;
-                    if (card->err < 0) {
-                        card->errCard = 0;
-                        card->err = CARD_JOB_LOAD;
+                    if (card->job < 0) {
+                        card->job_card = 0;
+                        card->job = CARD_JOB_LOAD;
                     }
                     menu = &menu_system;
                     menu->card_op_pending = 1;
@@ -5503,26 +5503,26 @@ s32 saving_data_menu2(MenuScreen *screen) {
     screen->data.save.step = SAVE_STARTED;
 
     if (menu_system.card_op_pending != 0) {
-        if (memory_card_state.state >= 3 || memory_card_state.err >= 0 || menu_system.card_idle_frames < 11) {
+        if (memory_card_state.state >= 3 || memory_card_state.job >= 0 || menu_system.card_idle_frames < 11) {
             return 0;
         }
         menu_system.card_op_pending = 0;
-        if (memory_card_state.err_latch != 0 || memory_card_state.card[0].result != 0 || memory_card_error_latch != 0) {
+        if (memory_card_state.error != 0 || memory_card_state.card[0].result != 0 || memory_card_error_latch != 0) {
             if (pause_restart_reset_flag != 0) {
                 mode_freeze_flags |= CARD_FLAG_SAVE_FAILED;
-                mode_freeze_init(FREEZE_SAVE_FAILED, menu_system.current, memory_card_state.unkFC);
-                memory_card_state.unkFC = 0;
+                mode_freeze_init(FREEZE_SAVE_FAILED, menu_system.current, memory_card_state.save_requests);
+                memory_card_state.save_requests = 0;
                 return 0;
             } else {
                 mode_freeze_flags |= CARD_FLAG_SAVE_FAILED;
-                memory_card_state.unkFC = 0;
+                memory_card_state.save_requests = 0;
                 mode_freeze_init(FREEZE_CARD, menu_system.current, 0);
                 return 0;
             }
         }
-        memory_card_state.unkFC = 1;
+        memory_card_state.save_requests = 1;
         memory_card_state.card[0].slots[memory_card_state.card[0].save_index].bolts = gBolts;
-        memory_card_state.card[0].slots[memory_card_state.card[0].save_index].id = g_current_level_index;
+        memory_card_state.card[0].slots[memory_card_state.card[0].save_index].level = g_current_level_index;
         memory_card_state.card[0].slots[memory_card_state.card[0].save_index].time = game_clock_ticks;
         *(SaveDate *)&memory_card_state.card[0].slots[memory_card_state.card[0].save_index].name = save_clock_time_s;
         memory_card_state.card[0].slots[memory_card_state.card[0].save_index].challenge_mode_count =
@@ -5548,7 +5548,7 @@ s32 saving_data_menu2(MenuScreen *screen) {
         menu_system.next = menu_system.current->back;
         return 0;
     }
-    if (memory_card_state.state >= 3 || memory_card_state.err >= 0 || menu_system.card_idle_frames < 11 ||
+    if (memory_card_state.state >= 3 || memory_card_state.job >= 0 || menu_system.card_idle_frames < 11 ||
         memory_card_state.card[0].type != 2) {
         return 0;
     }
@@ -5571,7 +5571,7 @@ s32 saving_data_menu2(MenuScreen *screen) {
     cursor = screen->data.save.slot;
     memcard_selected_slot = cursor;
     if ((pressed & PAD_CROSS) && memory_card_state.card[0].type == 2) {
-        if (memory_card_state.card[0].slots[cursor].id != -1) {
+        if (memory_card_state.card[0].slots[cursor].level != -1) {
             menu_system.next = (screen->data.save.flags & SAVE_FOR_CHALLENGE) ? &save_menu_load_confirm_page
                                                                               : &save_menu_overwrite_confirm_page;
             menu_system.question = (screen->data.save.flags & SAVE_FOR_CHALLENGE) ? MENU_ASK_OVERWRITE_FOR_CHALLENGE
@@ -5582,11 +5582,11 @@ s32 saving_data_menu2(MenuScreen *screen) {
         }
     } else if (pressed & PAD_CIRCLE) {
         if (screen->data.save.flags & SAVE_FOR_CHALLENGE) {
-            if (memory_card_state.unkFC != 0) {
+            if (memory_card_state.save_requests != 0) {
                 mode_freeze_init(FREEZE_CARD_REMOVED, 0, 0);
                 goto sound;
             }
-            memory_card_state.unkFC = 0;
+            memory_card_state.save_requests = 0;
             load_level_zero_preserving_progress(-1);
         } else {
             goto no_save;
@@ -5596,7 +5596,7 @@ s32 saving_data_menu2(MenuScreen *screen) {
         screen_globals_base[0] = 1;
         return 0;
     no_save:
-        memory_card_state.unkFC = 0;
+        memory_card_state.save_requests = 0;
         flags = mode_freeze_flags & ~CARD_FLAG_SAVE;
         mode_freeze_flags = flags & ~CARD_FLAG_LOAD;
         load_and_initialize_level_chunk();
@@ -5639,18 +5639,18 @@ s32 draw_save_slot_list(MenuScreen *menu) {
         inner_right = width - 3;
         inner_top = y - 1;
         inner_bottom = y + 49;
-        if (memory_card_state.state < 3 && memory_card_state.err < 0 && menu_system.card_idle_frames >= 11 &&
+        if (memory_card_state.state < 3 && memory_card_state.job < 0 && menu_system.card_idle_frames >= 11 &&
             menu->data.save.slot == i) {
             append_screen_rect_packet(0, highlight_top, width, highlight_bottom, MENU_SELECTED_COLOUR, 0);
             append_screen_rect_packet(3, inner_top, inner_right, inner_bottom, panel_clear_color, 0);
         }
         append_screen_rect_packet(3, inner_top, inner_right, inner_bottom, 0x80303030, 0);
         slot = &memory_card_state.card[0].slots[i];
-        if (memory_card_state.state >= 3 || memory_card_state.err >= 0 || menu_system.card_idle_frames < 11 ||
+        if (memory_card_state.state >= 3 || memory_card_state.job >= 0 || menu_system.card_idle_frames < 11 ||
             memory_card_state.card[0].type != 2) {
             y += 48;
         } else {
-            if (slot->id == -1) {
+            if (slot->level == -1) {
                 y += 16;
                 FontPrintCenterSmall(menu->width / 2, y, MENU_TEXT_COLOUR, msg_string(TEXT_EMPTY), -1);
                 y += 32;
@@ -5962,7 +5962,7 @@ s32 LoadHandGadget(MenuScreen *screen) {
         menu_system.resource_table_toggle = active_decode_buffer;
         menu_system.unk140 = hand_class;
         menu_system.last_resource_table_toggle = active_decode_buffer;
-        moby_class_resources[resident_class_slot_by_id[hand_class]]->unkD = 0;
+        moby_class_resources[resident_class_slot_by_id[hand_class]]->sound_count = 0;
         moby = create_menu_preview_moby(hand_class);
         if (moby != 0) {
             new_item = hand_item;
@@ -7156,12 +7156,12 @@ void prepare_save_game(int save_data, int slot) {
     copy_level_object_positions();
     save_map_coverage(map_coverage_pages + g_current_level_index * 2048);
     memcard_MakeWholeSave((char *)save_data);
-    card->save_data = save_data;
+    card->buf = save_data;
     card->card[0].save_index = slot;
     card->xC8 = 0;
-    if (card->err < 0) {
-        card->errCard = 0;
-        card->err = CARD_JOB_SAVE;
+    if (card->job < 0) {
+        card->job_card = 0;
+        card->job = CARD_JOB_SAVE;
     }
 }
 
@@ -7175,11 +7175,11 @@ void start_memory_card_save(int save_data, int slot) {
         MemoryCardState *card = &memory_card_state;
         card->xC8 = 0;
         card->card[0].save_index = slot;
-        card->card[0].slots[slot].id = 0;
-        card->save_data = save_data;
-        if (card->err < 0) {
-            card->errCard = 0;
-            card->err = CARD_JOB_SAVE;
+        card->card[0].slots[slot].level = 0;
+        card->buf = save_data;
+        if (card->job < 0) {
+            card->job_card = 0;
+            card->job = CARD_JOB_SAVE;
         }
     }
 }
@@ -7264,13 +7264,13 @@ void load_level_zero_preserving_progress(s32 slot) {
     sce_scf_get_local_time_from_rtc(save_clock_time);
     if (slot >= 0) {
         memory_card_state.card[0].save_index = slot;
-        memory_card_state.card[0].slots[slot].id = 0;
+        memory_card_state.card[0].slots[slot].level = 0;
         memcard_MakeWholeSave(menu_system.kept_save);
-        memory_card_state.save_data = menu_system.kept_save;
+        memory_card_state.buf = menu_system.kept_save;
         memory_card_state.xC8 = 0;
-        if (memory_card_state.err < 0) {
-            memory_card_state.errCard = 0;
-            memory_card_state.err = CARD_JOB_SAVE;
+        if (memory_card_state.job < 0) {
+            memory_card_state.job_card = 0;
+            memory_card_state.job = CARD_JOB_SAVE;
         }
     }
 }

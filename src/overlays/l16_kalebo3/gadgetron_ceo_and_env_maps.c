@@ -72,7 +72,7 @@ extern void EaseManipulatorOffsets_v(float, float, void *, void *, int) __asm__(
 
 extern unsigned char race_gates_base[], gHaveMorphORay[];
 
-extern int race_best_records_challenge[2] __asm__("D_0015EF68") MACRO_ADDR;
+extern int race_best_records[2] MACRO_ADDR;
 extern char hero_globals_base[];
 extern char gadgetron_ceo_hero_and_camera_pose[], gadgetron_ceo_hero_return_pose[];
 extern int kalebo3_game_mode MACRO_ADDR;
@@ -80,7 +80,7 @@ extern int kalebo3_frame_count MACRO_ADDR;
 extern char kalebo3_hero_fall_state_height_view[4] __asm__("D_L16_0015F718") MACRO_ADDR;
 extern float g_frame_scale_sq MACRO_ADDR;
 extern int gameplay_event_frame_count MACRO_ADDR;
-extern int gCheats_challenge __asm__("D_0015EEB0") MACRO_ADDR;
+extern int gCheats MACRO_ADDR;
 typedef struct {
     char pad0[4];
     short previous;
@@ -126,7 +126,6 @@ typedef struct {
     float eye[4];
     float delta[4];
 } L16ChallengeScratch;
-extern L16ChallengePlayer hero_globals_base_challenge __asm__("D_0013E633");
 
 /* Update the challenge NPC's interaction state and gaze. */
 void gadgetron_ceo_update(Moby *m) {
@@ -145,19 +144,19 @@ void gadgetron_ceo_update(Moby *m) {
             m->update_dist = 255;
             m->state = 1;
             DialogRequest_Init(m, activation);
-            *(float *)((char *)d + 0x2C) = 3.7f;
+            *(float *)((char *)d + 44) = 3.7f;
             d->initial_yaw = m->rot.z;
-            if (*(int *)(race_gates_base + 0x71F) == 0)
+            if (*(int *)(race_gates_base + 1823) == 0)
                 m->rot.z = FastAddRots(m->rot.z, DEG(180));
             restore_gadgetron_ceo_non_challenge_environment((char *)m);
             break;
         case 1: {
-            if (((L16ChallengePlayer *)((char *)&hero_globals_base_challenge + 0xE1D))->mode != 15)
+            if (((L16ChallengePlayer *)((char *)&hero_globals_base + 3613))->mode != 15)
                 *(float *)kalebo3_hero_fall_state_height_view = 115.0f;
             else
                 *(float *)kalebo3_hero_fall_state_height_view = 100.0f;
-            if (((L16ChallengePlayer *)((char *)&hero_globals_base_challenge + 0xE1D))->state != 29 &&
-                Npc_TryStartDialog(m, (char *)d + 0x20)) {
+            if (((L16ChallengePlayer *)((char *)&hero_globals_base + 3613))->state != 29 &&
+                Npc_TryStartDialog(m, (char *)d + 32)) {
                 m->rot.z = d->initial_yaw;
                 begin_dialogue_camera_transition(3.5f, m);
                 m->state = 2;
@@ -168,12 +167,12 @@ void gadgetron_ceo_update(Moby *m) {
                 elapsed = scale_ticks(gameplay_event_frame_count);
                 period = 600;
                 statistics = help_records;
-                elapsed -= *(unsigned short *)(statistics + 0x43A) * period;
+                elapsed -= *(unsigned short *)(statistics + 1082) * period;
                 if (elapsed > (int)((float)scale_ticks(18) * 60.0f) ||
-                    *(unsigned short *)(statistics + 0x43A) * period == 0) {
+                    *(unsigned short *)(statistics + 1082) * period == 0) {
                     help_request(HELP_NEED_HOVERBOARD, 135);
-                } else if (scale_ticks(gameplay_event_frame_count) / 600 > *(unsigned short *)(statistics + 0x43A)) {
-                    *(unsigned short *)(statistics + 0x43A) = scale_ticks(gameplay_event_frame_count) / 600;
+                } else if (scale_ticks(gameplay_event_frame_count) / 600 > *(unsigned short *)(statistics + 1082)) {
+                    *(unsigned short *)(statistics + 1082) = scale_ticks(gameplay_event_frame_count) / 600;
                 }
             }
             if (activation->mode == 3) {
@@ -186,15 +185,15 @@ void gadgetron_ceo_update(Moby *m) {
                 activation->pending = pending;
                 m->command = 0;
                 pose = gadgetron_ceo_hero_and_camera_pose;
-                place_hero(pose, pose + 0x10, HERO_STATE_IDLE, 1);
+                place_hero(pose, pose + 16, HERO_STATE_IDLE, 1);
                 camera = g_hero.saved_pos_rot;
-                qcopy(camera, pose + 0x20);
-                qcopy(camera + 0x10, pose + 0x30);
-                camera[0x3AC] = 1;
+                qcopy(camera, pose + 32);
+                qcopy(camera + 16, pose + 48);
+                camera[940] = 1;
                 m->state = 3;
                 activate_gadgetron_ceo_challenge_environment((char *)m);
             }
-            if (((L16ChallengePlayer *)((char *)&hero_globals_base_challenge + 0xE1D))->mode == 22) {
+            if (((L16ChallengePlayer *)((char *)&hero_globals_base + 3613))->mode == 22) {
                 m->state = 3;
                 activate_gadgetron_ceo_challenge_environment((char *)m);
             }
@@ -220,28 +219,28 @@ void gadgetron_ceo_update(Moby *m) {
             break;
         case 3:
         default: {
-            L16ChallengePlayer *player = (L16ChallengePlayer *)((char *)&hero_globals_base_challenge + 0xE1D);
+            L16ChallengePlayer *player = (L16ChallengePlayer *)((char *)&hero_globals_base + 3613);
             unsigned char event;
             if (player->points >= 4500) {
                 unsigned char *flags = gSkillPoints;
-                if (!flags[0x1A]) {
-                    flags[0x1A] = 1;
+                if (!flags[26]) {
+                    flags[26] = 1;
                     allocate_voice_for_bank_entry(1, 0, 0);
                     queue_dialogue_message(TEXT_GOT_SKILL_POINT, -1);
                 }
-                if (race_best_records_challenge[1] < 4500)
-                    race_best_records_challenge[1] = player->points;
+                if (race_best_records[1] < 4500)
+                    race_best_records[1] = player->points;
             }
-            if (((L16ChallengePlayer *)((char *)&hero_globals_base_challenge + 0xE1D))->mode == 0) {
+            if (((L16ChallengePlayer *)((char *)&hero_globals_base + 3613))->mode == 0) {
                 m->state = 1;
                 restore_gadgetron_ceo_non_challenge_environment((char *)m);
             }
             event = m->command;
             if (event == 1) {
                 m->state = event;
-                place_hero(gadgetron_ceo_hero_return_pose, gadgetron_ceo_hero_return_pose + 0x10, HERO_STATE_IDLE, 1);
+                place_hero(gadgetron_ceo_hero_return_pose, gadgetron_ceo_hero_return_pose + 16, HERO_STATE_IDLE, 1);
                 m->command = 0;
-                if (!race_gates_base[0xA]) {
+                if (!race_gates_base[10]) {
                     int pending;
                     unsigned short previous;
                     previous = activation->mode;
@@ -255,7 +254,7 @@ void gadgetron_ceo_update(Moby *m) {
             }
             if (m->command == 2) {
                 m->state = 1;
-                place_hero(gadgetron_ceo_hero_return_pose, gadgetron_ceo_hero_return_pose + 0x10, HERO_STATE_IDLE, 1);
+                place_hero(gadgetron_ceo_hero_return_pose, gadgetron_ceo_hero_return_pose + 16, HERO_STATE_IDLE, 1);
                 m->command = 0;
                 restore_gadgetron_ceo_non_challenge_environment((char *)m);
             }
@@ -263,10 +262,10 @@ void gadgetron_ceo_update(Moby *m) {
                 char *camera;
                 char *pose = gadgetron_ceo_hero_and_camera_pose;
                 m->command = 0;
-                place_hero(pose, pose + 0x10, HERO_STATE_IDLE, 1);
+                place_hero(pose, pose + 16, HERO_STATE_IDLE, 1);
                 camera = g_hero.saved_pos_rot;
-                qcopy(camera, pose + 0x20);
-                qcopy(camera + 0x10, pose + 0x30);
+                qcopy(camera, pose + 32);
+                qcopy(camera + 16, pose + 48);
             }
             break;
         }
@@ -275,21 +274,20 @@ void gadgetron_ceo_update(Moby *m) {
     head_rate = 0.3f;
     tracking = 0;
     if (m->next_seq == 0) {
-        char *player = &((struct Hero *)((char *)&hero_globals_base_challenge + 0xE1D))->motion.pos;
+        char *player = &((struct Hero *)((char *)&hero_globals_base + 3613))->motion.pos;
         tracking = 1;
         if (vec_distance_xy(&m->pos, player) < 8.0f &&
-            FastDiffRots(
-                m->rot.z,
-                fast_atan2(((L16ChallengePlayer *)((char *)&hero_globals_base_challenge + 0xE1D))->aim[0] - m->pos.x,
-                           ((L16ChallengePlayer *)((char *)&hero_globals_base_challenge + 0xE1D))->aim[1] - m->pos.y)) <
+            FastDiffRots(m->rot.z,
+                         fast_atan2(((L16ChallengePlayer *)((char *)&hero_globals_base + 3613))->aim[0] - m->pos.x,
+                                    ((L16ChallengePlayer *)((char *)&hero_globals_base + 3613))->aim[1] - m->pos.y)) <
                 DEG(90)) {
-            if (FastVecLength(player + 0x80) > 0.01f)
+            if (FastVecLength(player + 128) > 0.01f)
                 d->moving_timer = scale_ticks(120);
             else
                 fast_dec_timer(&d->moving_timer);
         } else if (d->moving_timer) {
             d->moving_timer = 0;
-            qcopy(d->target, &((struct Hero *)((char *)&hero_globals_base_challenge + 0xE1D))->motion.body_center);
+            qcopy(d->target, &((struct Hero *)((char *)&hero_globals_base + 3613))->motion.body_center);
         }
         if (fast_dec_timer(&d->target_timer)) {
             float heading;
@@ -299,7 +297,7 @@ void gadgetron_ceo_update(Moby *m) {
             FastVecAdd(d->target, d->target, &m->pos);
         }
         if (d->moving_timer) {
-            qcopy(scratch.target, &((struct Hero *)((char *)&hero_globals_base_challenge + 0xE1D))->motion.body_center);
+            qcopy(scratch.target, &((struct Hero *)((char *)&hero_globals_base + 3613))->motion.body_center);
             rate = 0.04f;
             head_rate = 0.3f;
         } else {
@@ -326,15 +324,15 @@ void gadgetron_ceo_update(Moby *m) {
         d->yaw = yaw * 0.7f;
         d->head_yaw = yaw * 0.3f;
     }
-    if (*(unsigned char *)&gCheats_challenge)
-        *(float *)((char *)d + 0x150) = 2.75f;
+    if (*(unsigned char *)&gCheats)
+        *(float *)((char *)d + 336) = 2.75f;
     EaseManipulatorOffsets_v(rate * g_frame_scale_sq, head_rate * g_frame_scale_sq, m, d->body, 0);
     EaseManipulatorOffsets_v(rate * g_frame_scale_sq, head_rate * g_frame_scale_sq, m, d->head, 1);
 }
 
 extern float kalebo3_hero_fall_state_height MACRO_ADDR;
 
-// Sets up the flags of two rows of sub-objects, then a global and a call.
+/* Sets up the flags of two rows of sub-objects, then a global and a call. */
 void activate_gadgetron_ceo_challenge_environment(char *moby) {
     struct CeoEnvVars *data = (struct CeoEnvVars *)((Moby *)moby)->pvars;
     int *p = &data->jets_a[0];
@@ -353,7 +351,7 @@ void activate_gadgetron_ceo_challenge_environment(char *moby) {
     request_music_track(2, 6);
 }
 
-// Resets the moby's two arrays of handles, then starts the follow-up effect.
+/* Resets the moby's two arrays of handles, then starts the follow-up effect. */
 void restore_gadgetron_ceo_non_challenge_environment(char *moby) {
     struct CeoEnvVars *data = (struct CeoEnvVars *)((Moby *)moby)->pvars;
     int *p;
@@ -379,7 +377,7 @@ void clip_volume_dialogue_trigger_update(char *moby) {
         case 0: {
             char *g = &g_hero.motion.pos;
             if (is_point_in_cuboid(g, *(int *)((char *)data)) != 0) {
-                if (*(int *)(g + 0x200C) == 15) {
+                if (*(int *)(g + 8204) == 15) {
                     data->state = 1;
                 }
             }
@@ -391,8 +389,8 @@ void clip_volume_dialogue_trigger_update(char *moby) {
                 data->state = 0;
             } else if (is_point_in_cuboid(&h->motion.pos, data->clip_b) != 0) {
                 unsigned char *f = gSkillPoints;
-                if (f[0x19] == 0) {
-                    f[0x19] = 1;
+                if (f[25] == 0) {
+                    f[25] = 1;
                     allocate_voice_for_bank_entry(1, 0, 0);
                     queue_dialogue_message(TEXT_GOT_SKILL_POINT, -1);
                 }
@@ -431,33 +429,33 @@ typedef struct {
 
 /* Update of a path walker: keeps its sound alive, follows the path behind its owner and jumps ahead while unobserved.
    */
-void path_walker_update(unsigned char *m) {
+void path_walker_update(Moby *m) {
     float old[4], rotation[4], trial[4];
     char *path;
     L16WalkerData *d;
     int playing = 0;
 
-    d = ((L16WalkerData *)((Moby *)m)->pvars);
+    d = ((L16WalkerData *)m->pvars);
     path = kalebo3_path_table[d->path_index];
-    if (((*(unsigned short *)&((Moby *)m)->oclass ^ 1) & 1) != 0) {
+    if ((((unsigned short)m->oclass ^ 1) & 1) != 0) {
         if (voice_is_playing(m, d->sound) == 0) {
             d->sound = Moby_PlaySound(0, 4, (int)m);
         } else {
             playing = 1;
         }
     } else {
-        qcopy(old, m + 0x10);
+        qcopy(old, &m->pos);
     }
-    switch (((Moby *)m)->state) {
+    switch (m->state) {
         case 0:
-            if (((Moby *)m)->group == 255) {
+            if (m->group == 255) {
                 DeleteMoby(m);
                 return;
             }
             initialize_path_walker_group(m);
             break;
         case 1: {
-            L16WalkerData *other = *(L16WalkerData **)(d->owner + 0x78);
+            L16WalkerData *other = *(L16WalkerData **)(d->owner + 120);
             float gap, step, next, height, acceleration;
             /* `playing` again, in a variable of case 1's own. The logic does not need it: tested directly,
            `playing` is one value from the top of the function to the test, the compiler ranks it below
@@ -466,9 +464,9 @@ void path_walker_update(unsigned char *m) {
            instruction. A same-width copy (int) is folded away and does not do it. */
             char blocked = playing;
 
-            SamplePathAt_v(path, d->parameter, 0, m + 0x10, (float *)(m + 0x40), 0);
+            SamplePathAt_v(path, d->parameter, 0, &m->pos, (float *)(&m->rot), 0);
             acceleration = path_walker_speed_approach_acceleration * g_frame_time_sq;
-            ((Moby *)m)->pos.z += d->height_step;
+            m->pos.z += d->height_step;
             d->parameter += d->speed;
             ApproachValue(&d->speed, d->target_speed, acceleration);
             gap = other->parameter - d->parameter;
@@ -487,10 +485,10 @@ void path_walker_update(unsigned char *m) {
                 ApproachValue(&d->speed, d->target_speed, step);
                 ApproachValue(&other->speed, other->target_speed, step);
             }
-            if (((Moby *)m)->visible == 0 && blocked == 0) {
+            if (m->visible == 0 && blocked == 0) {
                 if (gap > path_walker_gap_range_end + 1.0f) {
                     height = random_float_between(path_walker_height_range_start, path_walker_height_range_end);
-                    if (d->owner[0x31] != 0 && d->countdown != 0) {
+                    if (d->owner[49] != 0 && d->countdown != 0) {
                         next = other->parameter -
                                random_float_between(path_walker_gap_range_start, path_walker_gap_range_end);
                         d->countdown--;
@@ -520,7 +518,7 @@ void path_walker_update(unsigned char *m) {
             break;
         }
     }
-    if (*(unsigned short *)&((Moby *)m)->oclass & 1) {
+    if ((unsigned short)m->oclass & 1) {
         emit_path_walker_particle(m, old);
     }
 }
@@ -539,18 +537,18 @@ void emit_path_walker_particle(unsigned char *m, void *v) {
     float velocity[4];
     float a, b, size, r, final_size;
     *(u128 *)input = *(u128 *)v;
-    if ((unsigned char)m[0x31] == 0)
+    if ((unsigned char)m[49] == 0)
         return;
     if ((kalebo3_frame_count & 1) != (((int)m >> 8) & 1))
         return;
-    if (!(fast_vec_dist(m + 0x10, kalebo3_camera_pos) < 75.0f))
+    if (!(fast_vec_dist(m + 16, kalebo3_camera_pos) < 75.0f))
         return;
-    r = fast_vec_dist(m + 0x10, input);
-    FastVecScale(out, m + 0xC0, path_walker_particle_movement_velocity_scale * r);
+    r = fast_vec_dist(m + 16, input);
+    FastVecScale(out, m + 192, path_walker_particle_movement_velocity_scale * r);
     size = path_walker_particle_random_velocity_scale;
     size *= g_frame_time;
-    vec_scale_to_length(offset, m + 0xC0, -0.5f);
-    FastVecAdd(offset, offset, m + 0x10);
+    vec_scale_to_length(offset, m + 192, -0.5f);
+    FastVecAdd(offset, offset, m + 16);
     a = random_angle_radians();
     b = random_angle_radians();
     BuildSphericalOffset(velocity, size, a, b);
@@ -633,16 +631,16 @@ void SparkRingEmitterUpdate(char *moby) {
     W a, b, c, d, e, f;
     float k1 = 0.075f, k2 = 20000.0f, k3 = 1000.0f;
     float j1 = 0.075f, j2 = 20000.0f, j3 = 1000.0f;
-    switch (*(unsigned char *)(moby + 0x20)) {
+    switch (*(unsigned char *)(moby + 32)) {
         case 0:
-            *(unsigned char *)(moby + 0x30) = 255;
-            moby[0x20] = 1;
+            *(unsigned char *)(moby + 48) = 255;
+            moby[32] = 1;
             break;
         case 1:
             if (kalebo3_game_mode == 2) {
                 char *g = kalebo3_cutscene_state;
-                if (*(int *)(g + 0x30) == 0) {
-                    char *p = *(char **)(g + 0x184);
+                if (*(int *)(g + 48) == 0) {
+                    char *p = *(char **)(g + 388);
                     moby_point_position(p, 6, a);
                     moby_point_position(p, 4, c);
                     FastVecSub(e, a, c);
@@ -695,8 +693,8 @@ void ElevatorPlatformUpdate(Moby *m) {
                 motion.v[2] = 1.0f;
                 d->particle = -1;
                 transform_vector_by_basis(motion.v, motion.v, elevator_reference_transform_table + (d->joint << 7));
-                d->goal = motion.v[2] + *(float *)(elevator_reference_transform_table + d->joint * 0x80 + 0x38);
-                m->pos.z = motion.v[2] + *(float *)(elevator_reference_transform_table + d->joint * 0x80 + 0x38) +
+                d->goal = motion.v[2] + *(float *)(elevator_reference_transform_table + d->joint * 128 + 56);
+                m->pos.z = motion.v[2] + *(float *)(elevator_reference_transform_table + d->joint * 128 + 56) +
                            elevator_height_offset;
                 m->command = 1;
                 m->state = 2;
@@ -714,8 +712,7 @@ void ElevatorPlatformUpdate(Moby *m) {
                         motion.v[2] = 1.0f;
                     }
                     transform_vector(motion.v, motion.v, elevator_reference_transform_table + (d->joint << 7));
-                    motion.v[2] = motion.v[2] +
-                                  *(float *)(elevator_reference_transform_table + d->joint * 0x80 + 0x38) +
+                    motion.v[2] = motion.v[2] + *(float *)(elevator_reference_transform_table + d->joint * 128 + 56) +
                                   elevator_height_offset;
                     if (absolute_float(g_hero.motion.pos.f[2] - motion.v[2]) < 1.0f) {
                         m->command = (m->command + 1) & 1;
@@ -734,7 +731,7 @@ void ElevatorPlatformUpdate(Moby *m) {
                     }
                     m->command = (m->command + 1) & 1;
                     transform_vector(motion.v, motion.v, elevator_reference_transform_table + (d->joint << 7));
-                    d->goal = motion.v[2] + *(float *)(elevator_reference_transform_table + d->joint * 0x80 + 0x38) +
+                    d->goal = motion.v[2] + *(float *)(elevator_reference_transform_table + d->joint * 128 + 56) +
                               elevator_height_offset;
                     d->speed = 0.0f;
                     m->state = 3;
@@ -744,8 +741,7 @@ void ElevatorPlatformUpdate(Moby *m) {
                 float *hero_position = g_hero.motion.pos.f;
                 float speed;
 
-                if (vec_distance_xy(hero_position, elevator_reference_transform_table + (d->joint << 7) + 0x30) >
-                        2.25f ||
+                if (vec_distance_xy(hero_position, elevator_reference_transform_table + (d->joint << 7) + 48) > 2.25f ||
                     absolute_float(m->pos.z - hero_position[2] - 2.0f) > 1.0f || m->pos.z < d->goal) {
                     speed = ApproachWithVelocity(
                         &m->pos.z, &d->speed, d->goal, elevator_height_acceleration * g_frame_time_sq,
@@ -819,8 +815,8 @@ void DrawRingStack(char *m) {
     int bound_index = (d->unk_A0) << 7;
     char *entry = (char *)(bound_index + (int)elevator_reference_transform_table);
     float translation = (d->unk_B8);
-    float lower = (*(float *)((char *)entry + 0x38));
-    float half = (*(float *)((char *)entry + 0x28));
+    float lower = (*(float *)((char *)entry + 56));
+    float half = (*(float *)((char *)entry + 40));
     float upper = lower + half + translation;
     int color;
     float (*uv)[2];
@@ -833,7 +829,7 @@ void DrawRingStack(char *m) {
     lower += translation;
     color = FastTweenColor((*(int *)&l16_elevator_ring_tint_start_color), (*(int *)&l16_elevator_ring_tint_end_color),
                            absolute_float((d->unk_B0)) / ((*(float *)&elevator_max_speed) * g_frame_time));
-    copy_matrix_rotation(&matrix, m + 0xC0);
+    copy_matrix_rotation(&matrix, m + 192);
     qcopy(matrix.position, m + 16);
     matrix.position[2] = lower;
     matrix.position[3] = 1.0f;
@@ -930,7 +926,7 @@ void gadgetron_sign_update(unsigned char *moby_bytes) {
         case 0: {
             float size = moby->scale * 4.0f;
             int ff = 255;
-            int twohundred = 0x200;
+            int twohundred = 512;
             moby->state = 1;
             moby->update_dist = ff;
             moby->draw_dist = twohundred;
@@ -945,27 +941,27 @@ void gadgetron_sign_update(unsigned char *moby_bytes) {
 extern char *find_group_morphoray_chicken_moby_in_state_6(int);
 
 /* Repositions a target at random intervals while the hero is in the clip volume. */
-void chicken_relocator_update(char *moby) {
+void chicken_relocator_update(Moby *moby) {
     char *g = &g_hero.motion.pos;
-    char *data = ((char *)((Moby *)moby)->pvars);
+    struct RepositionCycleVars *data = ((char *)moby->pvars);
     char *target;
     int n;
     float pos[4];
-    if (!is_point_in_cuboid(g, ((struct RepositionCycleVars *)data)->clip_volume))
+    if (!is_point_in_cuboid(g, data->clip_volume))
         return;
-    target = kalebo3_moby_array + (((struct RepositionCycleVars *)data)->target_index << 8);
-    switch ((unsigned char)moby[0x20]) {
+    target = kalebo3_moby_array + (data->target_index << 8);
+    switch ((unsigned char)moby->state) {
         case 0:
-            moby[0x20] = 1;
-            ((struct RepositionCycleVars *)data)->timer = scale_ticks(random_int_between(180, 360));
+            moby->state = 1;
+            data->timer = scale_ticks(random_int_between(180, 360));
             break;
         case 1:
-            if (vec_distance_xy(g, target + 0x10) > 3.0f) {
+            if (vec_distance_xy(g, target + 16) > 3.0f) {
                 if (find_group_morphoray_chicken_moby_in_state_6(*(int *)data) != 0) {
-                    if (fast_dec_timer(&((struct RepositionCycleVars *)data)->timer)) {
-                        moby[0x20] = 2;
+                    if (fast_dec_timer(&data->timer)) {
+                        moby->state = 2;
                         request_target_reposition(target);
-                        ((struct RepositionCycleVars *)data)->timer = scale_ticks(random_int_between(180, 360));
+                        data->timer = scale_ticks(random_int_between(180, 360));
                     }
                 }
             }
@@ -974,14 +970,14 @@ void chicken_relocator_update(char *moby) {
             n = get_target_reposition_status(target);
             switch (n) {
                 case 0:
-                    moby[0x20] = 1;
+                    moby->state = 1;
                     break;
                 case 2:
-                    moby[0x20] = 1;
+                    moby->state = 1;
                     {
                         char *other = find_group_morphoray_chicken_moby_in_state_6(*(int *)data);
                         if (other != 0) {
-                            qcopy(pos, target + 0x10);
+                            qcopy(pos, target + 16);
                             pos[2] += 1.0f;
                             pos[2] = probe_ground_height(pos, 0, 0.5f);
                             reposition_moby_with_collision_check(other, pos);
@@ -993,15 +989,15 @@ void chicken_relocator_update(char *moby) {
     }
 }
 
-// Finds the first moby of type 0x10E in a level's id list that passes the check.
+/* Finds the first moby of type 0x10E in a level's id list that passes the check. */
 char *find_group_morphoray_chicken_moby_in_state_6(int idx) {
     short *p = kalebo3_moby_groups[idx];
-    char *moby;
+    Moby *moby;
     if (p == 0)
         return 0;
     for (;;) {
         moby = kalebo3_moby_array + ((*(unsigned short *)p & 0x7FFF) << 8);
-        if (((struct Moby *)moby)->oclass == MOBY_CLASS_MORPHORAY_CHICKEN && is_moby_in_state_6(moby))
+        if (moby->oclass == MOBY_CLASS_MORPHORAY_CHICKEN && is_moby_in_state_6(moby))
             return moby;
         if (*p++ < 0)
             return 0;
@@ -1075,8 +1071,6 @@ typedef struct {
     float x, y, z, radius;
 } L16SingleSphere_2e8e80;
 void func_001F49B0_EA2F8(int arg0, int arg1) __asm__("func_001F49B0");
-extern L16SingleSphere_2e8e80 envmap_a_bounding_spheres_r[] __asm__("D_L16_001DC8D0");
-extern void EnvMapA_Draw_r(void *) __asm__("func_L16_002EA1B8");
 
 /* Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py: src/overlays/l16/gameplay_vendor_002e3190.c, FUN_L16_002e8e80. */
 void reflection_mesh_trio_update(unsigned char *m) {
@@ -1086,7 +1080,7 @@ void reflection_mesh_trio_update(unsigned char *m) {
     float *out;
     float *verts;
     int count;
-    switch (m[0x20]) {
+    switch (m[32]) {
         case 0: {
             for (i = 0; i <= 2; i++) {
                 maxx = maxy = maxz = -1024.0f;
@@ -1114,7 +1108,7 @@ void reflection_mesh_trio_update(unsigned char *m) {
                     }
                 }
                 {
-                    L16SingleSphere_2e8e80 *base = envmap_a_bounding_spheres_r;
+                    L16SingleSphere_2e8e80 *base = envmap_a_bounding_spheres;
                     L16SingleSphere_2e8e80 *sphere = base + i;
                     sphere->radius = 0.0f;
                     sphere->x = (maxx + minx) * 0.5f;
@@ -1123,7 +1117,7 @@ void reflection_mesh_trio_update(unsigned char *m) {
                 }
                 for (j = 0; j < ((int *)&reflection_mesh_trio_vertex_counts)[i]; j++) {
                     float dist;
-                    out = (float *)(envmap_a_bounding_spheres_r + i);
+                    out = (float *)(envmap_a_bounding_spheres + i);
                     p[0] = ((float **)&reflection_mesh_trio_position_tables)[i][j * 3 + 0];
                     p[1] = ((float **)&reflection_mesh_trio_position_tables)[i][j * 3 + 1];
                     p[2] = ((float **)&reflection_mesh_trio_position_tables)[i][j * 3 + 2];
@@ -1132,11 +1126,11 @@ void reflection_mesh_trio_update(unsigned char *m) {
                         out[3] = dist;
                 }
             }
-            m[0x20] = 1;
+            m[32] = 1;
             break;
         }
         case 1:
-            func_001F49B0_EA2F8(EnvMapA_Draw_r, m);
+            func_001F49B0_EA2F8(env_map_a_draw, m);
             break;
     }
 }
@@ -1145,7 +1139,7 @@ extern int single_reflection_mesh_position_tables SDATA(single_reflection_mesh_p
 extern int single_reflection_mesh_unused_pair_tables SDATA(single_reflection_mesh_unused_pair_tables);
 extern int single_reflection_mesh_direction_tables SDATA(single_reflection_mesh_direction_tables);
 extern int single_reflection_mesh_colour_tables SDATA(single_reflection_mesh_colour_tables);
-extern char envmap_b_bound_spheres_draw[][16] __asm__("D_L16_00162040") MACRO_ADDR;
+extern char l16_single_reflection_mesh_bounds[][16] MACRO_ADDR;
 extern char envmap_b_uvs[];
 
 /* Sets up the draw state, then draws the one entry of the level's table. */
@@ -1156,7 +1150,7 @@ void draw_level16_visible_single_reflection_mesh(void) {
     int *d = &single_reflection_mesh_direction_tables;
     int *e = &single_reflection_mesh_colour_tables;
     int i;
-    char (*p)[16] = envmap_b_bound_spheres_draw;
+    char (*p)[16] = l16_single_reflection_mesh_bounds;
 
     VU1_addGSregister(GS_REG_TEX0, GetEffectTex(41));
     VU1_addGSregister(GS_REG_ALPHA, GS_BLEND_MIX_FIXED | GS_BLEND_FIXED(64));
@@ -1170,12 +1164,9 @@ void draw_level16_visible_single_reflection_mesh(void) {
         }
     }
 }
-extern short envmap_b_vertex_counts_bounds __asm__("D_L16_00162000");
-extern short envmap_b_vertex_bufs_bounds __asm__("D_L16_00162020");
 typedef struct {
     float x, y, z, radius;
 } L16SingleSphere;
-extern L16SingleSphere envmap_b_bound_spheres_bounds[] __asm__("D_L16_00162040") MACRO_ADDR;
 extern void draw_level16_visible_single_reflection_mesh(void);
 
 /* Compute bounding spheres for one mesh and register their renderer. */
@@ -1186,16 +1177,16 @@ void reflection_mesh_update(unsigned char *m) {
     float *out;
     float *verts;
     int count;
-    switch (m[0x20]) {
+    switch (m[32]) {
         case 0: {
             for (i = 0; i <= 0; i++) {
                 maxx = maxy = maxz = -1024.0f;
                 minx = miny = minz = 1024.0f;
                 {
                     int k;
-                    for (k = 0; k < ((int *)&envmap_b_vertex_counts_bounds)[i]; k++) {
+                    for (k = 0; k < ((int *)&single_reflection_mesh_vertex_counts)[i]; k++) {
                         float x, y, z;
-                        verts = ((float **)&envmap_b_vertex_bufs_bounds)[i] + k * 3;
+                        verts = ((float **)&single_reflection_mesh_position_tables)[i] + k * 3;
                         x = verts[0];
                         if (x > maxx)
                             maxx = x;
@@ -1214,25 +1205,25 @@ void reflection_mesh_update(unsigned char *m) {
                     }
                 }
                 {
-                    L16SingleSphere *sphere = envmap_b_bound_spheres_bounds + i;
+                    L16SingleSphere *sphere = l16_single_reflection_mesh_bounds + i;
                     sphere->radius = 0.0f;
                     sphere->x = (maxx + minx) * 0.5f;
                     sphere->y = (maxy + miny) * 0.5f;
                     sphere->z = (maxz + minz) * 0.5f;
                 }
-                for (j = 0; j < ((int *)&envmap_b_vertex_counts_bounds)[i]; j++) {
+                for (j = 0; j < ((int *)&single_reflection_mesh_vertex_counts)[i]; j++) {
                     float dist;
-                    out = (float *)(envmap_b_bound_spheres_bounds + i);
-                    p[0] = ((float **)&envmap_b_vertex_bufs_bounds)[i][j * 3 + 0];
-                    p[1] = ((float **)&envmap_b_vertex_bufs_bounds)[i][j * 3 + 1];
-                    p[2] = ((float **)&envmap_b_vertex_bufs_bounds)[i][j * 3 + 2];
+                    out = (float *)(l16_single_reflection_mesh_bounds + i);
+                    p[0] = ((float **)&single_reflection_mesh_position_tables)[i][j * 3 + 0];
+                    p[1] = ((float **)&single_reflection_mesh_position_tables)[i][j * 3 + 1];
+                    p[2] = ((float **)&single_reflection_mesh_position_tables)[i][j * 3 + 2];
                     dist = fast_vec_dist(p, out);
                     if (dist > out[3])
                         out[3] = dist;
                 }
             }
-            m[0x20] = 1;
-            m[0x30] = *(unsigned short *)(m + 0x32) = 255;
+            m[32] = 1;
+            m[48] = *(unsigned short *)(m + 50) = 255;
             break;
         }
         case 1:
@@ -1248,7 +1239,7 @@ extern int reflection_mesh_pair_unused_pair_tables SDATA(reflection_mesh_pair_un
 extern int reflection_mesh_pair_direction_tables SDATA(reflection_mesh_pair_direction_tables);
 extern int reflection_mesh_pair_colour_tables SDATA(reflection_mesh_pair_colour_tables);
 
-// Sets up the draw state, then draws the two entries of the level's table.
+/* Sets up the draw state, then draws the two entries of the level's table. */
 void draw_level16_visible_textured_batches(void) {
     int *a = (int *)&reflection_mesh_pair_vertex_counts;
     int *b = (int *)&reflection_mesh_pair_position_tables;
@@ -1274,7 +1265,6 @@ typedef struct {
     float x, y, z, radius;
 } L16SingleSphere_2e98e0;
 void func_001F49B0_EAD58(int arg0, int arg1) __asm__("func_001F49B0");
-extern L16SingleSphere_2e98e0 envmap_c_bounding_spheres_r[] __asm__("D_L16_001DF580");
 
 /* Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py: src/overlays/l16/gameplay_vendor_002e3190.c, FUN_L16_002e98e0. */
 void reflection_mesh_pair_update(unsigned char *m) {
@@ -1284,7 +1274,7 @@ void reflection_mesh_pair_update(unsigned char *m) {
     float *out;
     float *verts;
     int count;
-    switch (m[0x20]) {
+    switch (m[32]) {
         case 0: {
             for (i = 0; i <= 1; i++) {
                 maxx = maxy = maxz = -1024.0f;
@@ -1312,7 +1302,7 @@ void reflection_mesh_pair_update(unsigned char *m) {
                     }
                 }
                 {
-                    L16SingleSphere_2e98e0 *base = envmap_c_bounding_spheres_r;
+                    L16SingleSphere_2e98e0 *base = envmap_c_bounding_spheres;
                     L16SingleSphere_2e98e0 *sphere = base + i;
                     sphere->radius = 0.0f;
                     sphere->x = (maxx + minx) * 0.5f;
@@ -1321,7 +1311,7 @@ void reflection_mesh_pair_update(unsigned char *m) {
                 }
                 for (j = 0; j < ((int *)&reflection_mesh_pair_vertex_counts)[i]; j++) {
                     float dist;
-                    out = (float *)(envmap_c_bounding_spheres_r + i);
+                    out = (float *)(envmap_c_bounding_spheres + i);
                     p[0] = ((float **)&reflection_mesh_pair_position_tables)[i][j * 3 + 0];
                     p[1] = ((float **)&reflection_mesh_pair_position_tables)[i][j * 3 + 1];
                     p[2] = ((float **)&reflection_mesh_pair_position_tables)[i][j * 3 + 2];
@@ -1330,8 +1320,8 @@ void reflection_mesh_pair_update(unsigned char *m) {
                         out[3] = dist;
                 }
             }
-            m[0x20] = 1;
-            m[0x30] = *(unsigned short *)(m + 0x32) = 255;
+            m[32] = 1;
+            m[48] = *(unsigned short *)(m + 50) = 255;
             break;
         }
         case 1:
@@ -1380,7 +1370,7 @@ void reflection_mesh_trio_b_update(unsigned char *m) {
     float *out;
     float *verts;
     int count;
-    switch (m[0x20]) {
+    switch (m[32]) {
         case 0: {
             for (i = 0; i <= 2; i++) {
                 maxx = maxy = maxz = -1024.0f;
@@ -1426,8 +1416,8 @@ void reflection_mesh_trio_b_update(unsigned char *m) {
                         out[3] = dist;
                 }
             }
-            m[0x20] = 1;
-            m[0x30] = *(unsigned short *)(m + 0x32) = 255;
+            m[32] = 1;
+            m[48] = *(unsigned short *)(m + 50) = 255;
             break;
         }
         case 1:

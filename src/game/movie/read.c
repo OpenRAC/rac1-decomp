@@ -1,90 +1,107 @@
 #include "common.h"
 #include "structs/misc.h"
+#include "structs/dma_regs.h"
+#include "structs/movie.h"
 #include "game/movie/videodec.h"
 #include "game/movie/audiodec.h"
 #include "game/movie/movie.h"
 
-extern char *decoder_state MACRO_ADDR;
+/* A part of the picture or of the sound that the demuxer found (sceMpegCbDataStr). It may go on at the start of the
+   ring. */
+typedef struct StreamPart {
+    int type; /* 0x00 */
+    int unk04;
+    char *data; /* 0x08 */
+    int size; /* 0x0C */
+    long pts; /* 0x10 */
+    long dts; /* 0x18 */
+} StreamPart;
+
+#define SOUND_PREFIX 4 /* bytes before the sound in each part */
+
+extern MovieState *decoder_state MACRO_ADDR;
 extern char pts_buffer_overflow_message[];
 
 extern int cpy2area(char *, int, char *, int, char *, int, char *, int);
 
-/* Copies wrapped input into free decoder spans, records timestamps, then submits the copied bytes. */
-int videoCallback(void *unused, char *entry, char *buffer) {
+/* A part of the picture came: copies it to the ring for the IPU, with its time stamp. */
+int videoCallback(void *mpeg, char *part_at, char *ring) {
     struct {
         char *p1;
         int n1;
         char *p2;
         int n2;
     } spans;
-    char *source = *(char **)(entry + 8);
-    int total = *(int *)(entry + 0xC);
-    int first = buffer + *(int *)(buffer + 0x50008) - source;
+    StreamPart *part = (StreamPart *)part_at;
+    char *source = part->data;
+    int total = part->size;
+    int first = ring + ((ReadBuf *)ring)->state.size - source;
     int copied;
     int remaining;
     if (total < first)
         first = total;
     remaining = total - first;
-    videoDecBeginPut(decoder_state + 0xD9048, &spans.p1, &spans.n1, &spans.p2, &spans.n2);
-    copied = cpy2area((char *)(((unsigned int)spans.p1 & 0xFFFFFFF) | 0x20000000), spans.n1,
-                      (char *)(((unsigned int)spans.p2 & 0xFFFFFFF) | 0x20000000), spans.n2, source, first, buffer,
+    videoDecBeginPut(&decoder_state->video, &spans.p1, &spans.n1, &spans.p2, &spans.n2);
+    copied = cpy2area((char *)UNCACHED(spans.p1), spans.n1, (char *)UNCACHED(spans.p2), spans.n2, source, first, ring,
                       remaining);
     if (copied > 0) {
-        if (!videoDecPutTs(decoder_state + 0xD9048, *(long *)(entry + 0x10), *(long *)(entry + 0x18), spans.p1,
-                           copied)) {
+        if (!videoDecPutTs(&decoder_state->video, part->pts, part->dts, spans.p1, copied)) {
             ErrMessage(pts_buffer_overflow_message);
         }
     }
-    videoDecEndPut(decoder_state + 0xD9048, copied);
+    videoDecEndPut(&decoder_state->video, copied);
     return copied > 0;
 }
 
-/* Skips the entry's 4-byte prefix, wraps the source at the ring size (+0x50008),
- * copies into the decoder's two free spans and reports whether anything was copied. */
-int pcmCallback(void *unused, char *entry, char *buffer) {
-    char *dst0, *dst1;
-    int len0, len1;
-    char *src;
-    char *ring;
+/* A part of the sound came: copies it to the ring for the sound. */
+int pcmCallback(void *mpeg, char *part_at, char *ring) {
+    StreamPart *part = (StreamPart *)part_at;
+    char *first_to, *second_to;
+    int first_size, second_size;
+    char *source;
+    char *ring_start;
     int first, rest;
     int total;
     int copied;
 
-    total = *(int *)(entry + 0xC) - 4;
-    src = *(char **)(entry + 8) + 4;
-    if (src >= buffer + *(int *)(buffer + 0x50008))
-        src -= *(int *)(buffer + 0x50008);
-    first = buffer + *(int *)(buffer + 0x50008) - src;
+    total = part->size - SOUND_PREFIX;
+    source = part->data + SOUND_PREFIX;
+    if (source >= ring + ((ReadBuf *)ring)->state.size)
+        source -= ((ReadBuf *)ring)->state.size;
+    first = ring + ((ReadBuf *)ring)->state.size - source;
     if (total < first)
         first = total;
-    ring = buffer;
+    ring_start = ring;
     rest = total - first;
-    audioDecBeginPut(decoder_state + 0xD9100, &dst0, &len0, &dst1, &len1);
-    copied = cpy2area(dst0, len0, dst1, len1, src, first, ring, rest);
-    audioDecEndPut(decoder_state + 0xD9100, copied);
+    audioDecBeginPut(&decoder_state->audio, &first_to, &first_size, &second_to, &second_size);
+    copied = cpy2area(first_to, first_size, second_to, second_size, source, first, ring_start, rest);
+    audioDecEndPut(&decoder_state->audio, copied);
     return copied > 0;
 }
+
 extern void *libc_memcpy(void *dest, const void *src, int n);
 
-/* cpy2area(unsigned char *, int, unsigned char *, int, unsigned char *, int, unsigned char *, int) */
-int cpy2area(char *dst1, int size1, char *dst2, int size2, char *src1, int len1, char *src2, int len2) {
-    if (size1 + size2 < len1 + len2) {
+/* Copies two pieces to two places, as if each two were one. Returns how many bytes that is, or 0 when they do not
+   fit. */
+int cpy2area(char *first_to, int first_size, char *second_to, int second_size, char *first, int first_len, char *second,
+             int second_len) {
+    if (first_size + second_size < first_len + second_len) {
         return 0;
     }
-    if (len1 >= size1) {
-        libc_memcpy(dst1, src1, size1);
-        libc_memcpy(dst2, src1 + size1, len1 - size1);
-        libc_memcpy(dst2 + len1 - size1, src2, len2);
+    if (first_len >= first_size) {
+        libc_memcpy(first_to, first, first_size);
+        libc_memcpy(second_to, first + first_size, first_len - first_size);
+        libc_memcpy(second_to + first_len - first_size, second, second_len);
     } else {
-        int rem = size1 - len1;
-        if (len2 >= rem) {
-            libc_memcpy(dst1, src1, len1);
-            libc_memcpy(dst1 + len1, src2, rem);
-            libc_memcpy(dst2, src2 + size1 - len1, len2 - rem);
+        int left = first_size - first_len;
+        if (second_len >= left) {
+            libc_memcpy(first_to, first, first_len);
+            libc_memcpy(first_to + first_len, second, left);
+            libc_memcpy(second_to, second + first_size - first_len, second_len - left);
         } else {
-            libc_memcpy(dst1, src1, len1);
-            libc_memcpy(dst1 + len1, src2, len2);
+            libc_memcpy(first_to, first, first_len);
+            libc_memcpy(first_to + first_len, second, second_len);
         }
     }
-    return len1 + len2;
+    return first_len + second_len;
 }

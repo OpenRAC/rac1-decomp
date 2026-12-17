@@ -5,7 +5,7 @@
 
 #include "common.h"
 
-extern void create_particle_with_velocity_and_lifetime(float, void *, void *, int, int, int);
-extern void create_particle_with_velocity_and_randomized_parameters(float, float, float, void *, void *, int, int);
+extern void spawn_tumbling_particle(float, void *, void *, int, int, int);
+extern void spawn_chip_particle(float, float, float, void *, void *, int, int);
 
 #endif /* OVERLAYS_L05_RILGAR_VELOCITY_PARTICLES_H */

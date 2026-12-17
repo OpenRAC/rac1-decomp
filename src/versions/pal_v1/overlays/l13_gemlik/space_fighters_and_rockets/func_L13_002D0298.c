@@ -1,24 +1,24 @@
 /* The PAL v1.00 version. The shared one, in src/overlays/l13_gemlik/space_fighters_and_rockets.c, says what it does. */
-void forcefield_tower_update(char *moby) {
-    struct ForcefieldTowerVars *d = (struct ForcefieldTowerVars *)((Moby *)moby)->pvars;
+void forcefield_tower_update(Moby *moby) {
+    struct ForcefieldTowerVars *d = (struct ForcefieldTowerVars *)moby->pvars;
     float vec[4];
     float blk[4];
     float acc[4];
-    int state = ((Moby *)moby)->state;
+    int state = moby->state;
 
     switch (state) {
         case 0: {
-            int a = ((Moby *)moby)->update_dist;
-            int b = ((Moby *)moby)->draw_dist;
+            int a = moby->update_dist;
+            int b = moby->draw_dist;
             unsigned short h;
             int w, rnd;
-            ((Moby *)moby)->command = 0;
-            ((Moby *)moby)->state = 1;
+            moby->command = 0;
+            moby->state = 1;
             if (a < b)
-                ((Moby *)moby)->update_dist = *(unsigned char *)&((Moby *)moby)->draw_dist;
+                moby->update_dist = *(unsigned char *)&moby->draw_dist;
             rnd = g_current_level_index;
             d->voice = -1;
-            h = ((Moby *)moby)->save_id;
+            h = moby->save_id;
             w = *(int *)(level_moby_killed + ((short)h >> 5) * 4 + (rnd << 8));
             if ((w >> (h & 0x1F)) & 1) {
                 if (d->linked_slot != -1)
@@ -28,7 +28,7 @@ void forcefield_tower_update(char *moby) {
                 moby_point_position(moby, 0, vec);
                 vec[2] = vec[2] + 1.1f;
                 spawn_hit_proxy(moby, vec, 2.7f);
-                ((Moby *)moby)->flags &= 0xEFFF;
+                moby->flags &= ~MOBY_IS_TARGET;
             }
             break;
         }
@@ -52,7 +52,7 @@ void forcefield_tower_update(char *moby) {
             vec[2] = vec[2] + 8.7f;
             set_voice_position(d->voice, vec);
         done:
-            v = ((Moby *)moby)->visible;
+            v = moby->visible;
             if (v != 0 && random_integer_below(9) == 0) {
                 int s17 = func_001160D8();
                 int s16, s18, e, m;
@@ -79,7 +79,7 @@ void forcefield_tower_update(char *moby) {
             *(u128z_2D0298 *)blk = 0;
             f = f * 8.0f;
             s = 1000.0f;
-            c = ((Moby *)moby)->command;
+            c = moby->command;
             blk[2] = f;
             *(u128z_2D0298 *)vec = *(u128z_2D0298 *)blk;
             switch (c) {
@@ -95,23 +95,23 @@ void forcefield_tower_update(char *moby) {
             }
             if (s < 100.0f) {
                 if (moby_anim_passes_frame(moby, s)) {
-                    moby_point_position(moby, ((Moby *)moby)->command + 1, blk);
+                    moby_point_position(moby, moby->command + 1, blk);
                     spawn_explosion_s(moby, vec, blk, 0.0f, 0.0f, 10, 3, 16, 4.0f, 2.0f, 0.0f, 1.0f, -1, 20.0f, 1, 1,
                                       -1, 0);
-                    ((Moby *)moby)->command = ((Moby *)moby)->command + 1;
+                    moby->command = moby->command + 1;
                 }
             }
-            if (((Moby *)moby)->anim_flags & 2) {
+            if (moby->anim_flags & MOBY_ANIM_LOOPED) {
                 spawn_explosion_s(moby, vec, 0, 0.0f, 0.0f, 10, 3, 16, 4.0f, 2.0f, 0.0f, 1.0f, -1, 20.0f, 1, 1, -1, 0);
                 moby_point_position(moby, 3, blk);
-                FastVecSub(blk, blk, &((Moby *)moby)->pos);
+                FastVecSub(blk, blk, &moby->pos);
                 k = 4;
                 do {
                     float r;
                     k--;
                     r = random_float_between(0.0f, 3.0f);
                     FastVecScale(acc, blk, r);
-                    FastVecAdd(acc, acc, &((Moby *)moby)->pos);
+                    FastVecAdd(acc, acc, &moby->pos);
                     emit_forcefield_tower_destruction_effects(moby, acc, 1);
                 } while (k >= 0);
                 if (d->linked_slot != -1)

@@ -7,7 +7,7 @@
 
 extern char *moby_base MACRO_ADDR;
 
-// Sets flag/bit fields on every moby in a zero-terminated index list.
+/* Sets flag/bit fields on every moby in a zero-terminated index list. */
 void jet_group_state(int idx, int a, int b, int c) {
     short *list = gemlik_moby_groups[idx];
     if (list) {
@@ -18,22 +18,22 @@ void jet_group_state(int idx, int a, int b, int c) {
             if (*(char *)&m->state >= 0) {
                 if (a != -1) {
                     if (a)
-                        m->flags &= 0xFFFD;
+                        m->flags &= ~MOBY_NO_UPDATE;
                     else
-                        m->flags |= 2;
+                        m->flags |= MOBY_NO_UPDATE;
                 }
                 if (b != -1) {
                     if (b) {
                         m->visible = 1;
-                        m->flags &= 0xFFFE;
+                        m->flags &= ~MOBY_HIDDEN;
                     } else {
                         m->visible = 0;
-                        m->flags |= 1;
+                        m->flags |= MOBY_HIDDEN;
                     }
                 }
                 if (c != -1) {
                     if (c)
-                        m->collision = *(int *)(*(char **)&m->pclass + 0x10);
+                        m->collision = m->pclass->collision;
                     else
                         m->collision = 0;
                 }

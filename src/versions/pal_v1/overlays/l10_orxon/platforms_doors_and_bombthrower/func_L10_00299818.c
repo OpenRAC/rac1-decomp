@@ -6,7 +6,7 @@ void magnetboots_update(Moby *m) {
     switch (m->state) {
         case 0:
             initialize_moby_particle_effect(m);
-            if (*(race_gates_base_r + 7) != 0) {
+            if (*(race_gates_base + 7) != 0) {
                 DeleteMoby(m);
                 return;
             }
@@ -16,10 +16,10 @@ void magnetboots_update(Moby *m) {
             break;
         case 1:
             emit_moby_sprite_particles(m);
-            if (vec_distance_xy(&m->pos, g_hero_r + 0x80) < 3.0f) {
+            if (vec_distance_xy(&m->pos, g_hero_r + 128) < 3.0f) {
                 char *h = g_hero_r;
                 if (absolute_float(m->pos.z - *(float *)(h + 0x88)) < 2.0f && *(int *)(h + 0x22A8) != 0) {
-                    m->flags |= 0x41;
+                    m->flags |= MOBY_HIDDEN | MOBY_NO_ANIM;
                     start_scene(2);
                     m->state = 2;
                 }
@@ -28,11 +28,11 @@ void magnetboots_update(Moby *m) {
         case 2:
             if (orxon_cinematic_mode_r != 2) {
                 queue_dialogue_message(TEXT_FOUND_MAGNEBOOTS, -1);
-                dialogue_message_duration_r = 180;
+                dialogue_message_duration = 180;
                 grant_inventory_item(ITEM_MAGNEBOOTS, 1);
                 if (*(int *)(d + 4) != -1) {
                     char *o = orxon_mobys_r + (*(int *)(d + 4) << 8);
-                    set_checkpoint(o + 0x10, o + 0x40);
+                    set_checkpoint(o + 16, o + 64);
                 }
                 memcard_Save(0, -1);
                 m->state = 3;

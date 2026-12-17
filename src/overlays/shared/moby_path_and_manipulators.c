@@ -77,7 +77,7 @@ void spawn_randomized_bolt_drop(Moby *a, int b, int c, int flags, int idx) {
     c30 = 0;
     clear_u64_value(s0);
     if (!(flags & 0x20)) {
-        if (a->mission != 255 && (unsigned)(*(unsigned short *)&a->oclass - 0x1F4) >= 41) {
+        if (a->mission != 255 && (unsigned)(*(unsigned short *)&a->oclass - 500) >= 41) {
             current_moby_mission_complete = mission_state[a->mission] == 255;
         }
     }
@@ -96,7 +96,7 @@ void spawn_randomized_bolt_drop(Moby *a, int b, int c, int flags, int idx) {
     if (flags & 4) {
         r = (unsigned char *)get_moby_target_info_lvl((struct Moby *)a);
         if (r) {
-            qcopy(s0, r + 0x20);
+            qcopy(s0, r + 32);
         }
     }
     if (b <= 0) {
@@ -117,8 +117,8 @@ void spawn_randomized_bolt_drop(Moby *a, int b, int c, int flags, int idx) {
                     STUB_printf(bolt_drop_scale_five_message);
                     n *= 5;
                 } else {
-                    STUB_printf(bolt_drop_integer_scale_format, (0xBE - m) / 20);
-                    n *= (0xBE - m) / 20;
+                    STUB_printf(bolt_drop_integer_scale_format, (190 - m) / 20);
+                    n *= (190 - m) / 20;
                 }
                 if (challenge_mode) {
                     if (n > 1000)
@@ -132,8 +132,8 @@ void spawn_randomized_bolt_drop(Moby *a, int b, int c, int flags, int idx) {
                     STUB_printf(bolt_drop_float_scale_format, 0x3FB99999A0000000L);
                     n /= 10;
                 } else {
-                    STUB_printf(bolt_drop_float_scale_format, IntToFloat(0x168 - m) / 20.0f);
-                    n *= (0x168 - m) / 80;
+                    STUB_printf(bolt_drop_float_scale_format, IntToFloat(360 - m) / 20.0f);
+                    n *= (360 - m) / 80;
                 }
                 if (n <= 0) {
                     n = 1;
@@ -329,7 +329,7 @@ struct WanderState {
     s16 timer_max; /* 0x2E */
 };
 
-// Steers a moby around: picks a wander heading, moves it and updates its heading toward a target.
+/* Steers a moby around: picks a wander heading, moves it and updates its heading toward a target. */
 void update_object_wander_movement(Moby *moby, struct WanderState *d, float a, float b) {
     char *pos;
     float v[4];
@@ -362,10 +362,10 @@ void update_object_wander_movement(Moby *moby, struct WanderState *d, float a, f
         char *g = &g_hero.motion.pos;
         dist = vec_distance_xy(pos, g);
         if (dist < d->hero_avoid_dist) {
-            char *q = g - 0x80;
+            char *q = g - 128;
             dist = dist / d->hero_avoid_dist;
             d->heading = interpolate_angle(
-                d->heading, fast_atan2(moby->pos.x - *(float *)(q + 0x80), moby->pos.y - *(float *)(q + 0x84)), dist);
+                d->heading, fast_atan2(moby->pos.x - *(float *)(q + 128), moby->pos.y - *(float *)(q + 132)), dist);
         }
     }
 }
@@ -375,12 +375,6 @@ typedef struct {
     Vec4 points[1];
 } SegmentPath_2629E0;
 
-extern SegmentPath_2629E0 *level_paths_r[] __asm__("D_L00_001B0830");
-extern void FastVecSub_r(Vec4 *, Vec4 *, Vec4 *) __asm__("func_001F9BF0");
-extern f32 FastVecLength_r(Vec4 *) __asm__("func_001F9CB8");
-extern void vec_scale_to_length_r(Vec4 *, Vec4 *, f32) __asm__("func_L00_001FF4B0");
-extern void clear_u64_value_r(Vec4 *) __asm__("func_001F9BC0");
-extern void matrix_mul_vec3_r(Vec4 *, Vec4 *, Vec4 *) __asm__("func_001F9EC0");
 
 /* Adapted from Lombyte's project (GPL-3.0) for PAL: src/overlays/shared/gameplay/state/00261968.c, FUN_L00_00261968. */
 s32 test_path_segment_strict_crossing(s32 path_index, Vec4 *start, Vec4 *end) {
@@ -398,25 +392,25 @@ s32 test_path_segment_strict_crossing(s32 path_index, Vec4 *start, Vec4 *end) {
     f32 zero;
 
     i = 1;
-    FastVecSub_r(&direction, end, start);
+    FastVecSub(&direction, end, start);
     direction.i[2] = 0;
-    vec_scale_to_length_r(&direction, &direction, 1.0f / FastVecLength_r(&direction));
-    clear_u64_value_r(&axis);
+    vec_scale_to_length(&direction, &direction, 1.0f / FastVecLength(&direction));
+    clear_u64_value(&axis);
     axis.f[0] = direction.f[1];
     axis.f[1] = -direction.f[0];
-    clear_u64_value_r(&origin);
-    entry = &level_paths_r[path_index];
+    clear_u64_value(&origin);
+    entry = &toad_paths[path_index];
     origin.f[2] = 1.0f;
-    FastVecSub_r(&first, &(*entry)->points[0], start);
-    matrix_mul_vec3_r(&first, &first, &direction);
+    FastVecSub(&first, &(*entry)->points[0], start);
+    transform_vector_by_basis(&first, &first, &direction);
     previous = &first;
     current = &next;
     if (i < (*entry)->count) {
         offset = 32;
         zero = 0.0f;
         do {
-            FastVecSub_r(current, (Vec4 *)((u8 *)*entry + offset), start);
-            matrix_mul_vec3_r(current, current, &direction);
+            FastVecSub(current, (Vec4 *)((u8 *)*entry + offset), start);
+            transform_vector_by_basis(current, current, &direction);
             if (first.f[3] != zero || next.f[3] != zero) {
                 if (next.f[1] * first.f[1] < 0.0f) {
                     crossing = (first.f[0] - next.f[0]) / (first.f[1] - next.f[1]) * -next.f[1] + next.f[0];
@@ -451,15 +445,15 @@ int path_8808(int idx, void *a, void *b, void *c) {
     clear_u64_value(z);
     z[2] = 1.0f;
     best = 1.0f;
-    FastVecSub(t, (char *)level_paths_r[idx] + 0x10, a);
+    FastVecSub(t, (char *)toad_paths[idx] + 16, a);
     transform_vector_by_basis(t, t, v);
     prev = t;
     cur = u;
-    if (i < level_paths_r[idx]->count) {
+    if (i < toad_paths[idx]->count) {
         offset = 32;
         zero = 0.0f;
         do {
-            FastVecSub(cur, (char *)level_paths_r[idx] + offset, a);
+            FastVecSub(cur, (char *)toad_paths[idx] + offset, a);
             transform_vector_by_basis(cur, cur, v);
             if (t[3] != zero || u[3] != zero) {
                 if (u[1] * t[1] < 0.0f) {
@@ -476,19 +470,13 @@ int path_8808(int idx, void *a, void *b, void *c) {
         next:
             i++;
             offset += 16;
-        } while (i < level_paths_r[idx]->count);
+        } while (i < toad_paths[idx]->count);
     }
     lerp_vector(c, a, b, best);
     return found;
 }
 LINKER_REMNANT("asm/overlays", func_L00_00262DE8);
 
-extern void FastVecAdd_r(Vec4 *, Vec4 *, Vec4 *) __asm__("func_001F9BD8");
-extern void FastVecSub_r2(Vec4 *, Vec4 *, Vec4 *) __asm__("func_001F9BF0");
-
-extern void FastVecCross_r(Vec4 *, Vec4 *, Vec4 *) __asm__("func_001F9CA0");
-extern f32 FastVecLength_r2(Vec4 *) __asm__("func_001F9CB8");
-extern void vec_scale_to_length_r2(Vec4 *, Vec4 *, f32) __asm__("func_L00_001FF4B0");
 
 /* Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py: src/overlays/shared/gameplay/state/00261968.c, FUN_L00_00261d78. */
 s32 resolve_point_path_segment_xy_clearance(f32 distance, s32 path_index, Vec4 *point, Vec4 *out) {
@@ -509,31 +497,31 @@ s32 resolve_point_path_segment_xy_clearance(f32 distance, s32 path_index, Vec4 *
         entry = &toad_paths[path_index];
         if ((*entry)->points[i].f[3] == 0.0f && (*entry)->points[i + 1].f[3] == 0.0f)
             continue;
-        FastVecSub_r2(&difference, &working, &(*entry)->points[i]);
+        FastVecSub(&difference, &working, &(*entry)->points[i]);
         difference.i[2] = 0;
-        FastVecSub_r2(&segment, &(*entry)->points[i + 1], &(*entry)->points[i]);
+        FastVecSub(&segment, &(*entry)->points[i + 1], &(*entry)->points[i]);
         segment.i[2] = 0;
-        vec_scale_to_length_r2(&scaled_segment, &segment, 1.0f);
-        FastVecCross_r(&cross, &difference, &scaled_segment);
+        vec_scale_to_length(&scaled_segment, &segment, 1.0f);
+        FastVecCross(&cross, &difference, &scaled_segment);
         if (distance < absolute_float(cross.f[2]))
             continue;
         {
-            f32 segment_length = FastVecLength_r2(&segment);
+            f32 segment_length = FastVecLength(&segment);
             f32 projection = FastVecDot(&difference, &scaled_segment);
             if (segment_length < projection || projection < 0.0f) {
-                if (!(FastVecLength_r2(&difference) < distance))
+                if (!(FastVecLength(&difference) < distance))
                     continue;
                 found = 1;
-                vec_scale_to_length_r2(&scaled_difference, &difference, distance);
-                FastVecAdd_r(&working, &scaled_difference, &(*entry)->points[i]);
+                vec_scale_to_length(&scaled_difference, &difference, distance);
+                FastVecAdd(&working, &scaled_difference, &(*entry)->points[i]);
                 working.f[2] = point->f[2];
             } else {
                 found = 1;
-                vec_scale_to_length_r2(&scaled_cross, &scaled_segment, projection);
-                FastVecSub_r2(&scaled_difference, &difference, &scaled_cross);
-                vec_scale_to_length_r2(&scaled_difference, &scaled_difference, distance);
-                FastVecAdd_r(&scaled_difference, &scaled_difference, &scaled_cross);
-                FastVecAdd_r(&working, &scaled_difference, &(*entry)->points[i]);
+                vec_scale_to_length(&scaled_cross, &scaled_segment, projection);
+                FastVecSub(&scaled_difference, &difference, &scaled_cross);
+                vec_scale_to_length(&scaled_difference, &scaled_difference, distance);
+                FastVecAdd(&scaled_difference, &scaled_difference, &scaled_cross);
+                FastVecAdd(&working, &scaled_difference, &(*entry)->points[i]);
                 working.f[2] = point->f[2];
             }
         }
@@ -548,13 +536,7 @@ typedef struct {
     u8 pad[12];
     Vec4 points[1];
 } SegmentPath_262030;
-extern SegmentPath_262030 *level_paths_r2[] __asm__("D_L00_001B0830");
 extern Vec4 hero_gravity_dir;
-extern void FastVecAdd_r2(Vec4 *, Vec4 *, Vec4 *) __asm__("func_001F9BD8");
-extern void FastVecSub_r3(Vec4 *, Vec4 *, Vec4 *) __asm__("func_001F9BF0");
-extern f32 FastVecDot_r(Vec4 *, Vec4 *) __asm__("func_001F9C78");
-extern void FastVecCross_r2(Vec4 *, Vec4 *, Vec4 *) __asm__("func_001F9CA0");
-extern f32 FastVecLength_r3(Vec4 *) __asm__("func_001F9CB8");
 extern void vec_scale_to_length_r3(f32, Vec4 *, Vec4 *) __asm__("func_L00_001FF4B0");
 
 /* Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py: src/overlays/shared/gameplay/state/00261968.c, FUN_L00_00262030. */
@@ -581,46 +563,46 @@ s32 resolve_point_path_segment_clearance(f32 distance, s32 path_index, Vec4 *poi
     found = 0;
     saved_out = out;
     qcopy(&working, point);
-    entry = level_paths_r2[path_index];
+    entry = toad_paths[path_index];
     offset = (s32)&hero_gravity_dir;
-    original_height = FastVecDot_r(&working, (Vec4 *)offset);
+    original_height = FastVecDot(&working, (Vec4 *)offset);
     i = 0;
     if (entry->count - 1 > found) {
         height_axis = (Vec4 *)offset;
         do {
             offset = i << 4;
             next = i + 1;
-            if (((Vec4 *)((u8 *)entry + offset + 0x10))->f[3] != 0.0f || entry->points[next].f[3] != 0.0f) {
-                current = (Vec4 *)((u8 *)entry + (offset + 0x10));
-                FastVecSub_r3(&difference, &working, current);
-                FastVecSub_r3(&segment, (Vec4 *)((u8 *)entry + (offset + 0x20)), current);
-                projection = FastVecDot_r(&difference, height_axis);
+            if (((Vec4 *)((u8 *)entry + offset + 16))->f[3] != 0.0f || entry->points[next].f[3] != 0.0f) {
+                current = (Vec4 *)((u8 *)entry + (offset + 16));
+                FastVecSub(&difference, &working, current);
+                FastVecSub(&segment, (Vec4 *)((u8 *)entry + (offset + 32)), current);
+                projection = FastVecDot(&difference, height_axis);
                 vec_scale_to_length_r3(projection, &scaled_cross, height_axis);
-                FastVecSub_r3(&difference, &difference, &scaled_cross);
-                projection = FastVecDot_r(&segment, height_axis);
+                FastVecSub(&difference, &difference, &scaled_cross);
+                projection = FastVecDot(&segment, height_axis);
                 vec_scale_to_length_r3(projection, &scaled_cross, height_axis);
-                FastVecSub_r3(&segment, &segment, &scaled_cross);
+                FastVecSub(&segment, &segment, &scaled_cross);
                 vec_scale_to_length_r3(1.0f, &scaled_segment, &segment);
-                FastVecCross_r2(&cross, &difference, &scaled_segment);
-                segment_length = absolute_float(FastVecDot_r(&cross, height_axis));
+                FastVecCross(&cross, &difference, &scaled_segment);
+                segment_length = absolute_float(FastVecDot(&cross, height_axis));
                 if (distance < segment_length)
                     goto next_segment_262030;
-                segment_length = FastVecLength_r3(&segment);
-                projection = FastVecDot_r(&difference, &scaled_segment);
+                segment_length = FastVecLength(&segment);
+                projection = FastVecDot(&difference, &scaled_segment);
                 if (segment_length < projection || projection < 0.0f) {
-                    segment_length = FastVecLength_r3(&difference);
+                    segment_length = FastVecLength(&difference);
                     if (!(segment_length < distance))
                         goto next_segment_262030;
                     vec_scale_to_length_r3(distance, &scaled_difference, &difference);
-                    FastVecAdd_r2(&working, &scaled_difference, current);
+                    FastVecAdd(&working, &scaled_difference, current);
                     found = 1;
                 } else {
                     found = 1;
                     vec_scale_to_length_r3(projection, &scaled_cross, &scaled_segment);
-                    FastVecSub_r3(&scaled_difference, &difference, &scaled_cross);
+                    FastVecSub(&scaled_difference, &difference, &scaled_cross);
                     vec_scale_to_length_r3(distance, &scaled_difference, &scaled_difference);
-                    FastVecAdd_r2(&scaled_difference, &scaled_difference, &scaled_cross);
-                    FastVecAdd_r2(&working, &scaled_difference, current);
+                    FastVecAdd(&scaled_difference, &scaled_difference, &scaled_cross);
+                    FastVecAdd(&working, &scaled_difference, current);
                 }
             }
         next_segment_262030:
@@ -628,9 +610,9 @@ s32 resolve_point_path_segment_clearance(f32 distance, s32 path_index, Vec4 *poi
         } while (i < entry->count - 1);
     }
     if ((i = found)) {
-        projection = FastVecDot_r(&working, &hero_gravity_dir);
+        projection = FastVecDot(&working, &hero_gravity_dir);
         vec_scale_to_length_r3(original_height - projection, &segment, &hero_gravity_dir);
-        FastVecAdd_r2(saved_out, &working, &segment);
+        FastVecAdd(saved_out, &working, &segment);
     }
     return found;
 }
@@ -677,9 +659,9 @@ void compose_target_euler_rotation(char *a, float x, float y, float z) {
     in[1] = y;
     in[2] = z;
     euler_to_matrix(t, in);
-    euler_to_matrix(u, a + 0x40);
+    euler_to_matrix(u, a + 64);
     multiply_matrix(u, u, t);
-    matrix_to_euler(u, a + 0x40);
+    matrix_to_euler(u, a + 64);
 }
 typedef int q_263680 __attribute__((mode(TI)));
 /* Ring of the last 8 position/rotation samples of a source moby, replayed into up to 4 trailing mobys. */
@@ -715,7 +697,7 @@ void create_moby_transform_history_entry(struct TransformHistory *o, int a, int 
                 m->draw_dist = o->src->draw_dist;
                 m->spawn_frame = o->src->spawn_frame;
                 m->visible = 1;
-                m->flags = 0x80A;
+                m->flags = 2058;
                 m->update_dist = 0;
                 m->collision = 0;
                 if (m->oclass == MOBY_CLASS_RATCHET)
@@ -833,7 +815,7 @@ void update_joint_animation(int m, struct ManipState *p, int c, float fa, float 
     if (!o) {
         *(int *)&p->target = m;
     } else if ((int)o != m) {
-        if (p->attached && o[0x20] < 127)
+        if (p->attached && o[32] < 127)
             DetachManipulator((int)o, p);
         p->attached = 0;
         *(int *)&p->target = m;
@@ -871,8 +853,8 @@ void update_moby_vertical_oscillation(float x, float y, Moby *a, float *p, float
 
 /* Writes a Lissajous-style offset to o[0x10] and o[0x11] and advances the angles. */
 void update_moby_rotation_oscillation(float *o, float *a, float *b, float r, float l1, float l2) {
-    o[0x10] = r * FastSin(*a) * FastSin(*b);
-    o[0x11] = r * FastSin(*a) * FastCos(*b);
+    o[16] = r * FastSin(*a) * FastSin(*b);
+    o[17] = r * FastSin(*a) * FastCos(*b);
     *a = FastAddRots(*a, l1);
     *b = FastAddRots(*b, l2);
 }
@@ -890,7 +872,7 @@ typedef struct {
     int v[19];
 } Tbl;
 
-// Shows the banner message for planet index a (clamped to the table), copying the table locally.
+/* Shows the banner message for planet index a (clamped to the table), copying the table locally. */
 void queue_planet_unlock_message(int a) {
     Tbl t = *(Tbl *)l00_planet_unlock_dialogue_message_ids;
     if (a < 0)
@@ -941,7 +923,7 @@ struct Moby *select_auto_aim_target_moby(void *ignore, Vec4 *pos_in, Vec4 *dir_i
             target.f[2] += b->height;
         else
             target.f[2] += 0.5f;
-        if (!(m->flags & 0x1000) || !m || !m->pclass || m->pclass->type != 5)
+        if (!(m->flags & MOBY_IS_TARGET) || !m || !m->pclass || m->pclass->type != 5)
             continue;
         t_yaw = fast_atan2(target.f[0] - pp->f[0], target.f[1] - pp->f[1]);
         t_pitch = fast_atan2(vec_distance_xy(pp, &target), target.f[2] - pp->f[2]);
@@ -1013,10 +995,10 @@ void spawn_ground_contact_effect_particle(V *v) {
     if (f < b->pos.f[2] + 5.0f) {
         u = t;
         u.f[2] = u.f[2] - (k + k);
-        if (coll_line(&t, &u, 0x12, 0, 0)) {
+        if (coll_line(&t, &u, 18, 0, 0)) {
             FastVecSub(&d, &collision_hit_point, &b->pos);
-            spawn_timed_effect_particle((char *)&collision_hit_point,
-                                        (unsigned char)(int)(vector_length_xy(&d) / 60.0f * 191.0f + 64.0f));
+            spawn_ground_splash_particle((char *)&collision_hit_point,
+                                         (unsigned char)(int)(vector_length_xy(&d) / 60.0f * 191.0f + 64.0f));
         }
     }
 }
@@ -1186,7 +1168,7 @@ void manipulator_set_scale(struct ManipState *p, float x) {
     }
     p->goal_scale = 1.0f;
 }
-// Store 1.0 to offset 0x70
+/* Store 1.0 to offset 0x70 */
 void Manipulator_ResetScale(struct ManipState *arg) {
     arg->goal_scale = 1.0f;
 }
@@ -1207,7 +1189,6 @@ typedef struct {
     PartTail tail;
 } Part;
 
-extern int truncate_float_to_s32_r(float) __asm__("func_001FA898");
 extern void *PartType23Spawn_c(void *, int, void *, float, float, float, float, int) __asm__("func_L00_0026DEA0");
 
 /* Bursts two rings of sparks (and then three more) from two points with the given velocity. Adapted from Lombyte's project (GPL-3.0) for PAL: overlays/shared/gameplay_entities_002630b8.c, FUN_L00_00263b70. */
@@ -1221,7 +1202,7 @@ void draw_trail(void *p0, void *p1, void *vel, float a, float b) {
         if (part) {
             tail = &part->tail;
             part->hA = scale_ticks(30);
-            part->b9 = truncate_float_to_s32_r(4.0f) + 0x40;
+            part->b9 = truncate_float_to_s32(4.0f) + 64;
             tail->w4 = 2;
             tail->bA = 127;
             tail->bB = part->hA;
@@ -1233,7 +1214,7 @@ void draw_trail(void *p0, void *p1, void *vel, float a, float b) {
         m = -m;
         if (part) {
             tail = &part->tail;
-            part->b9 = truncate_float_to_s32_r(4.0f) + 0x40;
+            part->b9 = truncate_float_to_s32(4.0f) + 64;
             part->hA = scale_ticks(6);
             part->b8 = random_integer_below(255);
             tail->w4 = 2;
@@ -1278,12 +1259,12 @@ void spawn_moby_break_fragments(char *m, int n, int cnt, int base, int range, in
     if (n > 0) {
         if (cnt > 0)
             for (i = 0; i < cnt; i++) {
-                SpawnBreakFragment(m, n + i, (float *)(m + 0x10), m + 0x40, 0, mode, veldin1_zero_vec, veldin1_zero_vec,
+                SpawnBreakFragment(m, n + i, (float *)(m + 16), m + 64, 0, mode, veldin1_zero_vec, veldin1_zero_vec,
                                    0.0f, veldin1_zero_vec);
             }
     }
     if (n > 0 && range > 0) {
-        k = get_random_points_in_moby(m, cnt2, buf, (void *)0xFFFF, 1000.0f);
+        k = get_random_points_in_moby(m, cnt2, buf, (void *)65535, 1000.0f);
         if (k) {
             for (i = 0; i < cnt2 && i < k; i++) {
                 clear_u64_value(v);
@@ -1297,7 +1278,6 @@ void spawn_moby_break_fragments(char *m, int n, int cnt, int base, int range, in
     }
 }
 
-extern int truncate_float_to_s32_r(float) __asm__("func_001FA898");
 
 /* Spawns a break-effect fragment moby of class cls from src, and initialises its motion data. */
 void *SpawnBreakFragment(char *src, int cls, float *pos, void *mat, int a8, int a9, float *v10, float *v11, float scale,
@@ -1308,10 +1288,10 @@ void *SpawnBreakFragment(char *src, int cls, float *pos, void *mat, int a8, int 
     float r, f21, k, k2;
 
     if (m != 0) {
-        r = ((Moby *)src)->scale / *(float *)(*(char **)&((Moby *)src)->pclass + 0x24);
-        m->scale = *(float *)(*(char **)&m->pclass + 0x24) * r;
+        r = ((Moby *)src)->scale / *(float *)(*(char **)&((Moby *)src)->pclass + 36);
+        m->scale = *(float *)(*(char **)&m->pclass + 36) * r;
         m->visible = 1;
-        m->flags |= 0x100;
+        m->flags |= MOBY_OWN_MATRIX;
         d = (struct BreakFragmentVars *)m->pvars;
         *(long *)&m->spawn_frame = *(long *)&((Moby *)src)->spawn_frame;
         m->state = 1;
@@ -1319,9 +1299,9 @@ void *SpawnBreakFragment(char *src, int cls, float *pos, void *mat, int a8, int 
         euler_rotation_basis(&m->rot_row0, mat);
         m->update_dist = 255;
         m->draw_dist = 128;
-        *(int *)&m->collision = 0;
+        m->collision = 0;
         if (a8 == 0)
-            d->life = truncate_float_to_s32_r(multiply_global_factor(random_float_between(60.0f, 120.0f)));
+            d->life = truncate_float_to_s32(multiply_global_factor(random_float_between(60.0f, 120.0f)));
         else
             d->life = a8;
         d->kind = a9;
@@ -1348,7 +1328,7 @@ void *SpawnBreakFragment(char *src, int cls, float *pos, void *mat, int a8, int 
             qcopy(&d->velocity, v11);
         }
         if (FastVecLength(v12) == 0.0f && v12[3] == 0.0f) {
-            qcopy(t, *(char **)&m->pclass + 0x30);
+            qcopy(t, *(char **)&m->pclass + 48);
             k2 = m->scale;
             k2 = k2 * 0.0009765625f;
             FastVecScale(t, t, k2);
@@ -1378,8 +1358,8 @@ void update_timed_hud_visibility(void) {
         (*(int *)&timed_hud_handle) = -1;
     } else if ((*(int *)&timed_hud_handle) == -1) {
         (*(int *)&timed_hud_handle) =
-            show_hud_element(HUD_SLOT_TEXT, 0, (void *)((char *)draw_morphoray_hud_meter + 0x340),
-                             DefaultVtbl_DeleteMoby, draw_text_hud, 0, 0);
+            show_hud_element(HUD_SLOT_TEXT, 0, (void *)((char *)draw_morphoray_hud_meter + 832), DefaultVtbl_DeleteMoby,
+                             draw_text_hud, 0, 0);
     } else {
         hud_keep_visible((*(int *)&timed_hud_handle), 10);
     }

@@ -111,8 +111,7 @@ typedef struct {
     Moby *unk188;
 } VeldinLevelState;
 
-extern void spawn_effect_particle_with_target_scalar_v(void *, void *, int, int, int,
-                                                       float) __asm__("func_L00_0026DD70");
+extern void spawn_growing_particle(void *, void *, int, int, int, float);
 
 extern float g_frame_time MACRO_ADDR;
 extern VeldinLevelState cutscene_state;
@@ -158,8 +157,7 @@ void apply_level_specific_cutscene_moby_effects(void) {
                 b = random_angle_radians();
                 BuildSphericalOffset(v, random_float_between(g_frame_time * 0.7f, g_frame_time * 2.2f), a, b);
                 r = scale_ticks(12);
-                spawn_effect_particle_with_target_scalar_v(buf, v, 0x80808080, 0x808080,
-                                                           random_int_between(r, scale_ticks(35)), 147000.0f);
+                spawn_growing_particle(buf, v, 0x80808080, 0x808080, random_int_between(r, scale_ticks(35)), 147000.0f);
             }
         }
     }
@@ -169,7 +167,7 @@ void apply_level_specific_cutscene_moby_effects(void) {
     }
     if (g_current_level_index == LEVEL_OLTANIS && cutscene_state.state == 0) {
         m = cutscene_state.unk17C;
-        if (m != 0 && (u32)(cutscene_state.timer - 0x1C) < 6) {
+        if (m != 0 && (u32)(cutscene_state.timer - 28) < 6) {
             emit_moby_particle_pairs(m);
             AddDrawCallback((void *)glow_quads_draw, (void *)m);
         }

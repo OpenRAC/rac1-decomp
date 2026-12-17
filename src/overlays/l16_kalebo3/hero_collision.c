@@ -52,8 +52,8 @@ void HeroL16_UpdateStateFlags(void) {
         if (hero_data->frames_off_ground.s == 0 || hero_data->ground_distance < 0.3f) {
             hero_data->on_magnet_ground = 1;
             if (hero_data->vehicle_mode == 0) {
-                char *item_moby = (char *)hero_data->items[1].moby;
-                if (item_moby != 0 && ((Moby *)item_moby)->oclass == MOBY_CLASS_MAGNEBOOTS)
+                Moby *item_moby = (char *)hero_data->items[1].moby;
+                if (item_moby != 0 && item_moby->oclass == MOBY_CLASS_MAGNEBOOTS)
                     hero_data->magnet_mode = 1;
             }
         }
@@ -149,7 +149,7 @@ void HeroL16_UpdateStateFlags(void) {
     }
 }
 
-// Builds a vector from two global blocks, transforms it, and passes it on with a summed float.
+/* Builds a vector from two global blocks, transforms it, and passes it on with a summed float. */
 /* Kalebo hoverboard: the velocity is this frame's way plus ground_speed forwards, up to the top speed of the board. */
 void compose_and_limit_hero_velocity(void) {
     Vec4 push;
@@ -173,7 +173,7 @@ void l16_update_hero_ground_contact_and_surface_slopes(void) {
     s32 r;
     s32 i;
     f32 side;
-    u8 *p;
+    MobyTargetInfo *p;
 
     s32 along_gravity;
     f32 probe_height;
@@ -244,7 +244,7 @@ void l16_update_hero_ground_contact_and_surface_slopes(void) {
             }
         }
         p = get_moby_target_info_lvl(kalebo3_coll_hit.moby);
-        if (p != 0 && (((MobyTargetInfo *)p)->flags & MOBY_INFO_NO_WALK_GROUND)) {
+        if (p != 0 && (p->flags & MOBY_INFO_NO_WALK_GROUND)) {
             g_hero.on_flagged_ground_moby = 1;
         }
     }
@@ -324,7 +324,7 @@ d1:
         }
         transform_hero_polar_offset_to_world(&foot_start, 0.2f, side, 0.45f);
         transform_hero_polar_offset_to_world(&foot_end, 0.2f, side, -0.45f);
-        if (coll_line(&foot_start, &probe_end, 0x22, (s32)g_hero.moby, 0)) {
+        if (coll_line(&foot_start, &probe_end, 34, (s32)g_hero.moby, 0)) {
             f = kalebo3_coll_hit.point.f[2] - g_hero.ground_z.f;
             g_hero.foot_height.f[i] = f;
             if (0.4f < absolute_float(f)) {
@@ -485,7 +485,7 @@ void l16_apply_hero_motion_and_resolve_collisions(void) {
     float magnitude;
 
     qcopy(previous.f, position);
-    player = (Hero *)((char *)position - 0x80);
+    player = (Hero *)((char *)position - 128);
     update_hero_attachment(player->ledge_moby, (char *)&player->motion.platform_delta, (char *)&player->motion.rot);
     /* Limit the velocity by state and mode. Inside an arm `position` moves on to the velocity; it is formed again
        below. */
@@ -505,7 +505,7 @@ void l16_apply_hero_motion_and_resolve_collisions(void) {
         }
         limited_velocity = (float *)&g_hero.motion.velocity;
         magnitude = gravity_z(limited_velocity);
-        limit = -*(float *)((char *)limited_velocity + 0x1FC); /* the player's gravity_limit */
+        limit = -*(float *)((char *)limited_velocity + 508); /* the player's gravity_limit */
         if (magnitude < limit) {
             if (limit > 0.0f)
                 limit = 0.0f;
@@ -537,10 +537,9 @@ void l16_apply_hero_motion_and_resolve_collisions(void) {
         work.f[2] += 0.5f;
         FastVecAdd(plane.f, work.f, (char *)&g_hero.motion.velocity);
         if (coll_line(position, plane.f, 2, 0, 0)) {
-            char *hit = kalebo3_coll_hit_moby;
+            Moby *hit = kalebo3_coll_hit_moby;
 
-            if (!hit || ((Moby *)hit)->oclass == MOBY_CLASS_METAL_CRATE ||
-                ((Moby *)hit)->oclass == MOBY_CLASS_GRINDRAIL_GATE_1439) {
+            if (!hit || hit->oclass == MOBY_CLASS_METAL_CRATE || hit->oclass == MOBY_CLASS_GRINDRAIL_GATE_1439) {
                 player = &g_hero;
                 if (!player->collision_off_frames) {
                     float length;

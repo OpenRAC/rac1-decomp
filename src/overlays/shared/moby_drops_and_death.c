@@ -121,7 +121,6 @@ int ChooseDropItem(struct Moby *m, int *item) {
 }
 /* KEPT: short and MACRO_ADDR select how each function addresses this global. */
 extern int g_current_level_index MACRO_ADDR;
-extern int g_current_level_index_r __asm__("D_0015EE84") MACRO_ADDR;
 extern int free_moby_slot_count MACRO_ADDR;
 extern int level_moby_killed[][64];
 extern unsigned char saved_mission_state[][16];
@@ -141,7 +140,7 @@ extern Hero g_hero;
 extern int truncate_float_to_s32(float);
 
 /* Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py: src/overlays/shared/unclassified_00250df8.c, FUN_L00_00257470. */
-void SetDeathBits(unsigned char *m, int flags, int arg) {
+void SetDeathBits(Moby *m, int flags, int arg) {
     float amt;
     int lvl;
     int k;
@@ -152,29 +151,28 @@ void SetDeathBits(unsigned char *m, int flags, int arg) {
     int cnt;
     unsigned char *g;
 
-    amt = ((struct Moby *)m)->unkB4;
-    STUB_printf(death_bits_moby_debug_format, ((struct Moby *)m)->oclass, *(short *)&((struct Moby *)m)->save_id,
-                ((struct Moby *)m)->unkB4, ((struct Moby *)m)->unkB6);
-    if (((struct Moby *)m)->unkB1 == 254) {
+    amt = m->unkB4;
+    STUB_printf(death_bits_moby_debug_format, m->oclass, (short)m->save_id, m->unkB4, m->unkB6);
+    if (m->unkB1 == 254) {
         return;
     }
-    if (*(short *)&((struct Moby *)m)->save_id < 0) {
+    if ((short)m->save_id < 0) {
         return;
     }
     lvl = g_current_level_index;
-    level_moby_killed[lvl][*(short *)&((struct Moby *)m)->save_id >> 5] |= 1 << (((struct Moby *)m)->save_id & 0x1F);
-    session_moby_killed[*(short *)&((struct Moby *)m)->save_id >> 5] |= 1 << (((struct Moby *)m)->save_id & 0x1F);
-    current_level_state.a[*(short *)&((struct Moby *)m)->save_id] = ((struct Moby *)m)->mission + 2;
-    k = ((struct Moby *)m)->mission;
+    level_moby_killed[lvl][(short)m->save_id >> 5] |= 1 << (m->save_id & 0x1F);
+    session_moby_killed[(short)m->save_id >> 5] |= 1 << (m->save_id & 0x1F);
+    current_level_state.a[(short)m->save_id] = m->mission + 2;
+    k = m->mission;
     {
         unsigned int u = k & 0xFF;
         if (k == 255 || (mission_state[u] != 255 && saved_mission_state[lvl][u] == 255)) {
-            checkpoint_level_state.a[*(short *)&((struct Moby *)m)->save_id] = k + 2;
+            checkpoint_level_state.a[(short)m->save_id] = k + 2;
         }
     }
-    if ((signed char)((struct Moby *)m)->unkB1 >= 0) {
-        int n1 = ((struct Moby *)m)->unkB6;
-        d = n1 - bolt_source_stats[g_current_level_index_r][((struct Moby *)m)->unkB1][1];
+    if ((signed char)m->unkB1 >= 0) {
+        int n1 = m->unkB6;
+        d = n1 - bolt_source_stats[g_current_level_index][m->unkB1][1];
         {
             int x = (n1 + 1) / 2 < d ? d : 0;
             if (x) {
@@ -193,8 +191,7 @@ void SetDeathBits(unsigned char *m, int flags, int arg) {
     if (g_hero.quick_drops || (flags & 0x200)) {
         f |= 2;
     }
-    if (g_hero.state.current == HERO_STATE_PACK_LONG_JUMP &&
-        fast_vec_dist(&g_hero.motion, &((struct Moby *)m)->pos) < 4.0f) {
+    if (g_hero.state.current == HERO_STATE_PACK_LONG_JUMP && fast_vec_dist(&g_hero.motion, &m->pos) < 4.0f) {
         f |= 2;
     }
     cnt = free_moby_slot_count;

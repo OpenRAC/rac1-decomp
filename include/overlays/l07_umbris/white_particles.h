@@ -6,6 +6,6 @@
 #include "common.h"
 
 extern float select_segment_point_near_sphere_surface(void *, void *, void *, void *, void *, float);
-extern void spawn_white_particle_with_payload(void *, void *);
+extern void spawn_white_spark_particle(void *, void *);
 
 #endif /* OVERLAYS_L07_UMBRIS_WHITE_PARTICLES_H */

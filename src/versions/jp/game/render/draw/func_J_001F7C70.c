@@ -1,10 +1,10 @@
 extern void func_J_001F6EE8(void *, void *, void *, void *, void *, long, unsigned char *);
 
-/* Only in JP, with the code of src/game/render/draw.c. */
-int func_J_001F7C70(int a, int b, int c, int d, int e) {
-    int p = a - (measure_text_width_large((unsigned char *)d, e) >> 1);
-    long mode = GetEffectTex64(1);
+/* The same, but the middle is the one for the large font. */
+int func_J_001F7C70(int x, int y, int color, int text, int count) {
+    int left = x - (measure_text_width_large((unsigned char *)text, count) >> 1);
+    long tex0 = GetEffectTex64(1);
 
-    func_J_001F6EE8((void *)p, (void *)b, (void *)c, (void *)d, (void *)e, mode, normal_font_metrics);
-    return p;
+    func_J_001F6EE8((void *)left, (void *)y, (void *)color, (void *)text, (void *)count, tex0, normal_font_metrics);
+    return left;
 }

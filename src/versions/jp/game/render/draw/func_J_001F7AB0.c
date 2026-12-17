@@ -1,9 +1,9 @@
 extern void func_J_001F6EE8(void *, void *, void *, void *, void *, long, unsigned char *);
 
-/* Only in JP, with the code of src/game/render/draw.c. */
-void func_J_001F7AB0(char *a, void *b, void *c, unsigned char *d, int e) {
-    char *p = a - measure_text_width_large(d, e);
-    long mode = GetEffectTex64(1);
+/* Draws a text in the normal font that ends at x if it is as wide as in the large font. */
+void func_J_001F7AB0(char *x, void *y, void *color, unsigned char *text, int count) {
+    char *left = x - measure_text_width_large(text, count);
+    long tex0 = GetEffectTex64(1);
 
-    func_J_001F6EE8(p, b, c, d, (void *)e, mode, normal_font_metrics);
+    func_J_001F6EE8(left, y, color, text, (void *)count, tex0, normal_font_metrics);
 }

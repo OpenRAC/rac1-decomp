@@ -44,6 +44,7 @@
 #include "overlays/shared/moby_drops_and_death.h"
 #include "core/libc/printf_rand.h"
 #include "structs/pad.h"
+#include "structs/moby_anim.h"
 
 extern Hero g_hero;
 
@@ -127,7 +128,7 @@ extern unsigned char hero_globals_base[];
 extern char *moby_base MACRO_ADDR;
 extern char moby_volume_trigger_missing_volume_format[];
 
-// Switches linked mobys and lists between two state sets when the watched moby's test changes.
+/* Switches linked mobys and lists between two state sets when the watched moby's test changes. */
 void moby_volume_trigger_update(Moby *moby) {
     struct VolumeTriggerVars *data = (struct VolumeTriggerVars *)moby->pvars;
     if (data->clip_volume == -1) {
@@ -142,11 +143,11 @@ void moby_volume_trigger_update(Moby *moby) {
                 if (uid != -1) {
                     char *m = moby_base + (uid << 8);
                     if (m != 0) {
-                        unsigned char st = m[0x20];
+                        unsigned char st = m[32];
                         if (st != 254) {
                             if (st != 253) {
                                 if (data->moby_in[0] != -1)
-                                    m[0x20] = data->moby_in[0];
+                                    m[32] = data->moby_in[0];
                             }
                         }
                     }
@@ -159,11 +160,11 @@ void moby_volume_trigger_update(Moby *moby) {
                 if (uid != -1) {
                     char *m = moby_base + (uid << 8);
                     if (m != 0) {
-                        unsigned char st = m[0x20];
+                        unsigned char st = m[32];
                         if (st != 254) {
                             if (st != 253) {
                                 if (data->moby_in[1] != -1)
-                                    m[0x20] = data->moby_in[1];
+                                    m[32] = data->moby_in[1];
                             }
                         }
                     }
@@ -176,11 +177,11 @@ void moby_volume_trigger_update(Moby *moby) {
                 if (uid != -1) {
                     char *m = moby_base + (uid << 8);
                     if (m != 0) {
-                        unsigned char st = m[0x20];
+                        unsigned char st = m[32];
                         if (st != 254) {
                             if (st != 253) {
                                 if (data->moby_in[2] != -1)
-                                    m[0x20] = data->moby_in[2];
+                                    m[32] = data->moby_in[2];
                             }
                         }
                     }
@@ -193,11 +194,11 @@ void moby_volume_trigger_update(Moby *moby) {
                 if (uid != -1) {
                     char *m = moby_base + (uid << 8);
                     if (m != 0) {
-                        unsigned char st = m[0x20];
+                        unsigned char st = m[32];
                         if (st != 254) {
                             if (st != 253) {
                                 if (data->moby_in[3] != -1)
-                                    m[0x20] = data->moby_in[3];
+                                    m[32] = data->moby_in[3];
                             }
                         }
                     }
@@ -218,11 +219,11 @@ void moby_volume_trigger_update(Moby *moby) {
                 if (uid != -1) {
                     char *m = moby_base + (uid << 8);
                     if (m != 0) {
-                        unsigned char st = m[0x20];
+                        unsigned char st = m[32];
                         if (st != 254) {
                             if (st != 253) {
                                 if (data->moby_out[0] != -1)
-                                    m[0x20] = data->moby_out[0];
+                                    m[32] = data->moby_out[0];
                             }
                         }
                     }
@@ -235,11 +236,11 @@ void moby_volume_trigger_update(Moby *moby) {
                 if (uid != -1) {
                     char *m = moby_base + (uid << 8);
                     if (m != 0) {
-                        unsigned char st = m[0x20];
+                        unsigned char st = m[32];
                         if (st != 254) {
                             if (st != 253) {
                                 if (data->moby_out[1] != -1)
-                                    m[0x20] = data->moby_out[1];
+                                    m[32] = data->moby_out[1];
                             }
                         }
                     }
@@ -252,11 +253,11 @@ void moby_volume_trigger_update(Moby *moby) {
                 if (uid != -1) {
                     char *m = moby_base + (uid << 8);
                     if (m != 0) {
-                        unsigned char st = m[0x20];
+                        unsigned char st = m[32];
                         if (st != 254) {
                             if (st != 253) {
                                 if (data->moby_out[2] != -1)
-                                    m[0x20] = data->moby_out[2];
+                                    m[32] = data->moby_out[2];
                             }
                         }
                     }
@@ -269,11 +270,11 @@ void moby_volume_trigger_update(Moby *moby) {
                 if (uid != -1) {
                     char *m = moby_base + (uid << 8);
                     if (m != 0) {
-                        unsigned char st = m[0x20];
+                        unsigned char st = m[32];
                         if (st != 254) {
                             if (st != 253) {
                                 if (data->moby_out[3] != -1)
-                                    m[0x20] = data->moby_out[3];
+                                    m[32] = data->moby_out[3];
                             }
                         }
                     }
@@ -348,15 +349,13 @@ void LiftL13_UpdateAlt(unsigned char *moby) {
                 char *base;
                 compute_elevator_camera_pose(moby, camera_pose_scratch, blended_camera_rotation);
                 FastVecSub(camera_position_scratch, gemlik_camera_pos, camera_pose_scratch);
-                base = (char *)gemlik_camera_pos - 0x140;
+                base = (char *)gemlik_camera_pos - 320;
                 FastVecScale(camera_position_scratch, camera_position_scratch, t);
                 FastVecAdd(camera_pose_scratch, camera_pose_scratch, camera_position_scratch);
-                blended_camera_rotation[1] =
-                    FastAddRots(FastSubRots((*(float *)(base + 0x154)), blended_camera_rotation[1]) * t,
-                                blended_camera_rotation[1]);
-                blended_camera_rotation[2] =
-                    FastAddRots(FastSubRots((*(float *)(base + 0x158)), blended_camera_rotation[2]) * t,
-                                blended_camera_rotation[2]);
+                blended_camera_rotation[1] = FastAddRots(
+                    FastSubRots((*(float *)(base + 340)), blended_camera_rotation[1]) * t, blended_camera_rotation[1]);
+                blended_camera_rotation[2] = FastAddRots(
+                    FastSubRots((*(float *)(base + 344)), blended_camera_rotation[2]) * t, blended_camera_rotation[2]);
                 set_camera_position(camera_pose_scratch);
                 set_camera_rotation(blended_camera_rotation);
             } else {
@@ -445,14 +444,14 @@ void LiftL13_UpdateAlt(unsigned char *moby) {
                     m->state = 1;
                     HeroEnterMoveState(HERO_STATE_STAND_STILL, 1);
                     jet_mount(gemlik_camera_pos, gemlik_camera_pos + 4, 1, 0, 0);
-                    (*(int *)((char *)vars + 0x70)) = 0;
+                    (*(int *)((char *)vars + 112)) = 0;
                     break;
                 }
             }
             if (m->state == 4) {
                 char *p = &g_hero.motion.pos;
                 float d = vec_distance_xy(&m->pos, p);
-                float e = absolute_float((*(float *)(p + 0x258)) - vars->bottom);
+                float e = absolute_float((*(float *)(p + 600)) - vars->bottom);
                 if (e < 2.0f && d < 32.0f && d > 5.0f) {
                     m->command = 0;
                     m->state = 3;
@@ -461,7 +460,7 @@ void LiftL13_UpdateAlt(unsigned char *moby) {
             } else if (m->state == 5) {
                 char *p = &g_hero.motion.pos;
                 float d = vec_distance_xy(&m->pos, p);
-                float e = absolute_float((*(float *)(p + 0x258)) - vars->top);
+                float e = absolute_float((*(float *)(p + 600)) - vars->top);
                 if (e < 2.0f && d < 32.0f && d > 5.0f) {
                     m->command = 0;
                     m->state = 2;
@@ -475,7 +474,7 @@ void LiftL13_UpdateAlt(unsigned char *moby) {
     get_moby_ride_from_poses(vars->path, delta, rot, &m->rot);
 }
 
-// Places the point v at a radius around the moby for the facing angle and sets w to the direction toward the target.
+/* Places the point v at a radius around the moby for the facing angle and sets w to the direction toward the target. */
 void compute_elevator_camera_pose(unsigned char *moby, float *v, float *w) {
     float ang = ((struct Moby *)moby)->rot.z;
     float r = 2.5f;
@@ -645,18 +644,18 @@ extern int gemlik_frame_count MACRO_ADDR;
 extern int l13_blarg_turret_fire_interval_frames SDATA(l13_blarg_turret_fire_interval_frames);
 extern float gemlik_turret_shot_speed SDATA(gemlik_turret_shot_speed);
 
-// Every few ticks spawns a projectile moby aimed from the moby's position using its target.
-void fire_blarg_turret_projectile(char *moby) {
+/* Every few ticks spawns a projectile moby aimed from the moby's position using its target. */
+void fire_blarg_turret_projectile(Moby *moby) {
     float v[4];
     float v2[4];
     struct BlargTurretVars *data;
     float d, x, ang;
-    data = (struct BlargTurretVars *)((Moby *)moby)->pvars;
+    data = (struct BlargTurretVars *)moby->pvars;
     if (gemlik_frame_count % l13_blarg_turret_fire_interval_frames == 0) {
         moby_point_position(moby, 0, v);
-        d = vec_distance_xy(moby + 0x10, data->target + 0x10);
+        d = vec_distance_xy(&moby->pos, data->target + 16);
         x = (20.0f - d) / 20.0f * 5.0f + 2.5f;
-        ang = FastAddRots(random_float_between(-x, x) * DEG_TO_RAD, ((Moby *)moby)->rot.z);
+        ang = FastAddRots(random_float_between(-x, x) * DEG_TO_RAD, moby->rot.z);
         v2[0] = FastCos(ang) * (gemlik_turret_shot_speed * g_frame_time);
         v2[1] = FastSin(ang) * (gemlik_turret_shot_speed * g_frame_time);
         v2[2] = 0;
@@ -666,19 +665,19 @@ void fire_blarg_turret_projectile(char *moby) {
 }
 
 /* Blarg turret: target the nearest moby in range (wider in state 3), else the hero; apply commands. */
-void update_blarg_turret_target_and_state(unsigned char *moby) {
-    char *data = ((char *)((Moby *)moby)->pvars);
+void update_blarg_turret_target_and_state(Moby *moby) {
+    struct BlargTurretVars *data = ((char *)moby->pvars);
     float distance;
-    if (((Moby *)moby)->state == 3)
+    if (moby->state == 3)
         distance = 22.0f;
     else
         distance = 20.0f;
     FindNearestTargetMoby(moby, data, distance);
-    if (*(int *)&((struct BlargTurretVars *)data)->target == 0) {
-        *(int *)&((struct BlargTurretVars *)data)->target = *(int *)&g_hero.moby;
+    if (*(int *)&data->target == 0) {
+        *(int *)&data->target = *(int *)&g_hero.moby;
     }
-    if (((Moby *)moby)->command >= 4)
-        ((Moby *)moby)->state = ((Moby *)moby)->command;
+    if (moby->command >= 4)
+        moby->state = moby->command;
 }
 
 /* Spawns a Blarg Gunner child moby that copies its parent's placement and scale. */
@@ -689,15 +688,15 @@ char *spawn_blarg_turret_child(char *parent) {
         d->parent = parent;
         d->hit_block = (char *)&d->health;
         d->fade_block = (char *)d->color_fade;
-        m->update_dist = parent[0x30];
-        *(unsigned short *)&m->draw_dist = *(unsigned short *)(d->parent + 0x32);
+        m->update_dist = parent[48];
+        *(unsigned short *)&m->draw_dist = *(unsigned short *)(d->parent + 50);
         m->visible = 1;
         m->flags |= 0x20;
         m->state = 0;
         m->command = 0;
-        qcopy(&m->pos, d->parent + 0x10);
-        m->scale = *(float *)(*(char **)&m->pclass + 0x24) * *(float *)(parent + 0x2C) /
-                   *(float *)(*(char **)(parent + 0x24) + 0x24);
+        qcopy(&m->pos, d->parent + 16);
+        m->scale =
+            *(float *)(*(char **)&m->pclass + 36) * *(float *)(parent + 44) / *(float *)(*(char **)(parent + 36) + 36);
         d->health = 1.0f;
         d->unk_24 = 1;
         d->unk_28 = 0;
@@ -710,14 +709,14 @@ char *spawn_blarg_turret_child(char *parent) {
     return (char *)m;
 }
 
-// Per-frame update of a moby's timed state: checks its target, counts down and switches state.
-void process_blarg_gunner_hits(char *m, char *p) {
-    float *tm = (float *)(p + 0x20);
+/* Per-frame update of a moby's timed state: checks its target, counts down and switches state. */
+void process_blarg_gunner_hits(Moby *m, char *p) {
+    float *tm = (float *)(p + 32);
     struct HitMessage *q;
     int k;
     int r;
-    if (((struct Moby *)m)->state != 2) {
-        q = (struct HitMessage *)MobyGetHitMessage(m, 0x330000, 0);
+    if (m->state != 2) {
+        q = (struct HitMessage *)MobyGetHitMessage(m, HIT_HURTS_ENEMIES, 0);
         r = ComputeHitResponse(m, q, tm, 0, &k, 0, 0, 4);
         if (q != 0) {
             if (q->flags & 0x800000) {
@@ -726,9 +725,8 @@ void process_blarg_gunner_hits(char *m, char *p) {
                     *(int *)&q->damage = 0;
                     k = 1;
                 } else {
-                    float f = FastDiffRots(fast_atan2(*(float *)(t + 0x10) - ((struct Moby *)m)->pos.x,
-                                                      *(float *)(t + 0x14) - ((struct Moby *)m)->pos.y),
-                                           *(float *)(*(char **)(*(char **)(p + 0x70) + 0x78) + 0x54));
+                    float f = FastDiffRots(fast_atan2(*(float *)(t + 16) - m->pos.x, *(float *)(t + 20) - m->pos.y),
+                                           *(float *)(*(char **)(*(char **)(p + 112) + 120) + 84));
                     if (f < DEG(95)) {
                         *(int *)&q->damage = 0;
                         k = 1;
@@ -759,33 +757,33 @@ void process_blarg_gunner_hits(char *m, char *p) {
             if (f0 <= f1) {
                 char *x;
                 *(int *)tm = 0;
-                ((struct Moby *)m)->flags &= 0xEFFF;
-                x = *(char **)(p + 0x70);
+                m->flags &= ~MOBY_IS_TARGET;
+                x = *(char **)(p + 112);
                 if (x != 0) {
-                    if (*(short *)(x + 0xA6) == 29) {
-                        unsigned char st = x[0x20];
+                    if (*(short *)(x + 166) == 29) {
+                        unsigned char st = x[32];
                         if (st != 254) {
                             if (st != 253)
-                                x[0x20] = 4;
+                                x[32] = 4;
                         }
                     }
                 }
                 SetDeathBits(m, 0, -1);
-                p[0x67] = 120;
-                StartColorFade(m, (short *)(p + 0x60));
-                if (((struct Moby *)m)->next_seq != 3)
+                p[103] = 120;
+                StartColorFade(m, (short *)(p + 96));
+                if (m->next_seq != 3)
                     MobyBlendAnimation(m, 3, 1, 0);
-                ((struct Moby *)m)->state = 2;
+                m->state = 2;
             } else {
                 *tm = f0 - f1;
-                *(unsigned char *)(p + 0x67) = 250;
-                *(short *)(p + 0x26) = scale_ticks(60);
-                StartColorFade(m, (short *)(p + 0x60));
+                *(unsigned char *)(p + 103) = 250;
+                *(short *)(p + 38) = scale_ticks(60);
+                StartColorFade(m, (short *)(p + 96));
             }
         }
     }
-    ((struct Moby *)m)->hit_slot = 255;
-    StepColorFade(m, p + 0x60);
+    m->hit_slot = 255;
+    StepColorFade(m, p + 96);
 }
 
 extern void spawn_explosion_v(void *, void *, void *, float, float, int, int, int, float, float, float, int, float,
@@ -806,14 +804,14 @@ void blarg_gunner_update(unsigned char *raw) {
             moby_vars->unk_58 = 8;
             break;
         case BLARG_GUNNER_STATE_ACTIVE:
-            if (moby_vars->parent[0x20] == 3) {
+            if (moby_vars->parent[32] == 3) {
                 if (moby->next_seq != 2) {
                     int x = random_int_between(0, 3);
                     int y = random_int_between(7, 12);
                     MobyBlendAnimation(moby, 2, x, y);
                 }
             } else {
-                if (moby->next_seq >= 2 || (moby->anim_flags & 2)) {
+                if (moby->next_seq >= 2 || (moby->anim_flags & MOBY_ANIM_LOOPED)) {
                     if (!random_integer_below(7)) {
                         if (moby->next_seq != 1) {
                             MobyBlendAnimation(moby, 1, 0, random_int_between(7, 13));
@@ -829,7 +827,7 @@ void blarg_gunner_update(unsigned char *raw) {
             process_blarg_gunner_hits(moby, ((unsigned char *)moby_vars));
             break;
         case BLARG_GUNNER_STATE_DESTROY:
-            if (moby->anim_flags & 2) {
+            if (moby->anim_flags & MOBY_ANIM_LOOPED) {
                 FastVecSub(explosion_offset, gemlik_camera_pos, &moby->pos);
                 moby_point_position(moby, 0, explosion_spawn_position);
                 spawn_explosion_v(moby, explosion_offset, explosion_spawn_position, 0.0f, 0.0f, 20, 9, 32, 10.0f, 7.0f,
@@ -843,10 +841,10 @@ void blarg_gunner_update(unsigned char *raw) {
 /* Robosquawker: keep its joint particle alive while flagged visible, kill it otherwise. */
 void update_robosquawker_particle(unsigned char *moby, char *data) {
     float opacity = 0.2f;
-    void **handle = (void **)(data + 0x228);
-    if (moby[0x31]) {
+    void **handle = (void **)(data + 552);
+    if (moby[49]) {
         if (!*handle) {
-            *handle = create_moby_joint_particle(moby, 0, 0x80808080, opacity, opacity, 0x10808080, 0.8f, 25);
+            *handle = spawn_joint_ray_particle(moby, 0, 0x80808080, opacity, opacity, 0x10808080, 0.8f, 25);
         }
     } else if (*handle) {
         KillPart(*handle);
@@ -1044,11 +1042,11 @@ void robosquawker_update(Moby *m) {
     }
     if (gemlik_game_mode == 2) {
         m->collision = 0;
-        m->flags |= 0x41;
+        m->flags |= MOBY_HIDDEN | MOBY_NO_ANIM;
         return;
     }
-    m->collision = *(int *)(((char *)m->pclass) + 0x10);
-    m->flags &= 0xFFBE;
+    m->collision = *(int *)(((char *)m->pclass) + 16);
+    m->flags &= ~(MOBY_HIDDEN | MOBY_NO_ANIM);
     FindNearestTargetMoby(m, &tgt, v->f1FC + 4.0f);
     tm = tgt.moby;
     if (tm == 0 || (v->h214 == 0 && v->w22C != -1 && is_point_in_cuboid(&tgt, v->w22C) == 0)) {
@@ -1070,7 +1068,7 @@ void robosquawker_update(Moby *m) {
         }
     }
     dmg = 0.0f;
-    hit = MobyGetHitMessage(m, 0x330000, 0);
+    hit = MobyGetHitMessage(m, HIT_HURTS_ENEMIES, 0);
     ComputeHitResponse(m, hit, &v->f20, 0, &hits, &dmg, 0, 4);
     FastDecTimer(&v->h26);
     if (v->h26 < scale_ticks(45) && hit != 0 && m->state != 99) {
@@ -1084,7 +1082,7 @@ void robosquawker_update(Moby *m) {
         if (hit->f2C != 0.0f) {
             ang = fast_atan2(m->pos.x - tgt.pos.f[0], m->pos.y - tgt.pos.f[1]);
             v->f148 = 0.5f;
-            v->w140 = 0x202;
+            v->w140 = 514;
             v->f20 -= hit->f2C;
             v->f130 = 0.0055f;
             v->f134 = 0.0011f;
@@ -1093,7 +1091,7 @@ void robosquawker_update(Moby *m) {
             v->w144 = 9;
             v->b15D = 0;
             if (v->f20 <= 0.0f) {
-                m->flags &= 0xEFFF;
+                m->flags &= ~MOBY_IS_TARGET;
                 v->f138 = g_frame_time * 10.0f;
                 v->f13C = g_frame_time * 5.5f;
                 va = hit->pos;
@@ -1106,7 +1104,7 @@ void robosquawker_update(Moby *m) {
                 v->x110[7] = 120;
                 StartColorFade(m, (short *)v->x110);
                 if (absolute_float(g_hero.motion.pos.f[2] - 248.0f) < 4.0f) {
-                    SetDeathBits(m, 0x200, -1);
+                    SetDeathBits(m, 512, -1);
                 } else {
                     SetDeathBits(m, 0, -1);
                 }
@@ -1167,7 +1165,7 @@ void robosquawker_update(Moby *m) {
 
             update_robosquawker_particle((unsigned char *)m, (char *)v);
             FastVecSub(&va, &tgt, &m->pos);
-            d = probe_ground_height(&m->pos, 0x120, 0.5f);
+            d = probe_ground_height(&m->pos, 288, 0.5f);
             if (d > 1.0f && vector_length_xy(&va) < v->f1FC + 4.0f && absolute_float(m->pos.z - tgt.pos.f[2]) < 10.0f &&
                 random_integer_below(19) == 0) {
                 if (m->next_seq != 0) {
@@ -1215,7 +1213,7 @@ void robosquawker_update(Moby *m) {
                     vb.f[2] = 0.0f;
                     vb.f[2] = random_float_between(5.0f, 7.0f);
                     FastVecAdd(&v->v1E0, &vb, &v->v1D0);
-                    if (probe_ground_height(&v->v1E0, 0x120, 0.5f) > 1.0f) {
+                    if (probe_ground_height(&v->v1E0, 288, 0.5f) > 1.0f) {
                         break;
                     }
                 }
@@ -1286,7 +1284,7 @@ void robosquawker_update(Moby *m) {
                     vb.f[2] = 0.0f;
                     vb.f[2] = random_float_between(5.0f, 7.0f);
                     FastVecAdd(&v->v1E0, &vb, &v->v1D0);
-                    if (probe_ground_height(&v->v1E0, 0x120, 0.5f) > 1.0f) {
+                    if (probe_ground_height(&v->v1E0, 288, 0.5f) > 1.0f) {
                         break;
                     }
                 }
@@ -1307,7 +1305,7 @@ void robosquawker_update(Moby *m) {
                 }
                 qcopy(&v->v1E0, path + v->w224 * 16 + 16);
                 v->v1E0.f[2] = v->v1E0.f[2] + random_float_between(-0.2f, 0.2f);
-                g = probe_ground_height(&m->pos, 0x120, 0.5f);
+                g = probe_ground_height(&m->pos, 288, 0.5f);
                 if (g > 1.0f && vector_length_xy(&vb) < v->f1FC + 4.0f &&
                     absolute_float(m->pos.z - tgt.pos.f[2]) < 10.0f && random_integer_below(19) == 0) {
                     if (m->next_seq != 0) {
@@ -1338,7 +1336,7 @@ void robosquawker_update(Moby *m) {
         case 17: {
             float g;
 
-            g = probe_ground_height(&m->pos, 0x120, 0.5f);
+            g = probe_ground_height(&m->pos, 288, 0.5f);
             ApproachValue(&v->v40.f[2], -(g_frame_time * 8.0f), g_frame_time_v[1] * 10.8f);
             move_4318_v(m, &v->v40, 0.6f, 0.5f, 0.0f, 0);
             if (m->next_seq != 2 && m->pos.z - g <= g_frame_time * 8.0f * multiply_global_factor(45.0f) &&
@@ -1363,7 +1361,7 @@ void robosquawker_update(Moby *m) {
         case 16: {
             float g;
 
-            g = probe_ground_height(&m->pos, 0x120, 0.5f);
+            g = probe_ground_height(&m->pos, 288, 0.5f);
             if (m->pos.z - g < 3.0f) {
                 ApproachValue(&v->v40.f[2], g_frame_time * 8.0f, g_frame_time_v[1] * 10.8f);
             } else {
@@ -1503,7 +1501,7 @@ void robosquawker_update(Moby *m) {
                 }
                 m->command = 0;
             }
-            if (m->next_seq == 4 && (m->anim_flags & 2)) {
+            if (m->next_seq == 4 && (m->anim_flags & MOBY_ANIM_LOOPED)) {
                 MobyBlendAnimation(m, 3, 0, scale_ticks(3));
             }
             update_robosquawker_ground_height((char *)m, (char *)v);
@@ -1587,13 +1585,13 @@ void robosquawker_update(Moby *m) {
                     PostHitMessage(tm, (int)m, 1, &vb, &va, 1.0f);
                 }
             }
-            if ((m->anim_flags & 2) && vec_distance_xy(&m->pos, &tgt) > 1.5f) {
+            if ((m->anim_flags & MOBY_ANIM_LOOPED) && vec_distance_xy(&m->pos, &tgt) > 1.5f) {
                 m->state = 3;
                 if (m->next_seq != 5) {
                     MobyBlendAnimation(m, 5, 0, scale_ticks(3));
                 }
             }
-            g = probe_ground_height(&m->pos, 0x120, 0.5f);
+            g = probe_ground_height(&m->pos, 288, 0.5f);
             v->f198 -= g_frame_time_v[1] * 9.8f;
             m->pos.z += v->f198;
             if (m->pos.z < g) {
@@ -1677,7 +1675,7 @@ void robosquawker_update(Moby *m) {
         case 99: {
             int t;
 
-            m->flags &= 0xEFFF;
+            m->flags &= ~MOBY_IS_TARGET;
             if (step_moby_motion(m, v->x120) & 0x140) {
                 clear_u64_value(&va);
                 t = (int)((float)scale_ticks(1) * 60.0f);
@@ -1722,7 +1720,7 @@ void robosquawker_update(Moby *m) {
                     MobyBlendAnimation(m, 5, 0, scale_ticks(3));
                 }
             } else {
-                if (m->anim_flags & 2) {
+                if (m->anim_flags & MOBY_ANIM_LOOPED) {
                     int anim;
 
                     anim = 4;
@@ -1785,14 +1783,14 @@ void robosquawker_update(Moby *m) {
                 }
             }
             qcopy(&m->pos, &vb);
-            g = probe_ground_height(&m->pos, 0x120, 0.5f);
+            g = probe_ground_height(&m->pos, 288, 0.5f);
             v->f198 -= g_frame_time_v[1] * 9.8f;
             m->pos.z += v->f198;
             if (m->pos.z < g) {
                 v->f198 = 0.0f;
                 m->pos.z = g;
             }
-            if (v->p218 == 0 || vec_distance_xy(&m->pos, v->p218 + 0x10) > IntToFloat(v->h216)) {
+            if (v->p218 == 0 || vec_distance_xy(&m->pos, v->p218 + 16) > IntToFloat(v->h216)) {
                 m->state = 5;
                 if (m->next_seq != 5) {
                     MobyBlendAnimation(m, 5, 0, scale_ticks(3));
@@ -1848,8 +1846,8 @@ extern short l13_fighter_jet_third_spawn_particle_definition;
 extern short l13_fighter_jet_extra_offset_particle_definition;
 extern short l13_fighter_jet_extra_joint_particle_definition;
 
-// Spawns two rounds of scaled particle streams from the moby's joints, with a second layer when the obj's intensity is
-// high.
+/* Spawns two rounds of scaled particle streams from the moby's joints, with a second layer when the obj's intensity is
+   high. */
 void spawn_fighter_jet_joint_particles(void *moby, char *obj) {
     float vel[4];
     float pos[4];
@@ -1861,7 +1859,7 @@ void spawn_fighter_jet_joint_particles(void *moby, char *obj) {
 
     for (i = 1; i < 3; i++) {
         *(u128 *)vel = 0;
-        s = *(float *)(obj + 0x64) / (g_frame_time * 24.0f);
+        s = *(float *)(obj + 100) / (g_frame_time * 24.0f);
         if (s > 1.0f)
             s = 1.0f;
         else if (s < 0.35f)
@@ -1871,29 +1869,29 @@ void spawn_fighter_jet_joint_particles(void *moby, char *obj) {
         qcopy(a, pos);
         qcopy(b, pos);
         qcopy(c, pos);
-        add_random_offset_to_vector_xyz(a, *(float *)(obj + 0xC4) * 0.02f + 0.02f);
-        add_random_offset_to_vector_xyz(b, *(float *)(obj + 0xC4) * 0.02f + 0.02f);
-        add_random_offset_to_vector_xyz(c, *(float *)(obj + 0xC4) * 0.01f + 0.02f);
-        vel[0] = -((random_float_between(6.0f, 7.0f) + *(float *)(obj + 0xC4) * 2.0f) * g_frame_time) * s;
-        spawn_type_74_particle(moby, a, vel, &l13_fighter_jet_first_spawn_particle_definition, 1);
-        vel[0] = -((random_float_between(6.0f, 7.0f) + *(float *)(obj + 0xC4) * 3.0f) * g_frame_time) * s;
-        spawn_type_74_particle(moby, b, vel, &l13_fighter_jet_second_spawn_particle_definition, 1);
-        vel[0] = -((random_float_between(6.0f, 7.0f) + *(float *)(obj + 0xC4) * 4.0f) * g_frame_time) * s;
-        spawn_type_74_particle(moby, c, vel, &l13_fighter_jet_third_spawn_particle_definition, 1);
-        if (*(float *)(obj + 0xC4) > 0.5f) {
-            add_random_offset_to_vector_xyz(a, *(float *)(obj + 0xC4) * 0.02f + 0.01f);
-            add_random_offset_to_vector_xyz(b, *(float *)(obj + 0xC4) * 0.02f + 0.01f);
-            add_random_offset_to_vector_xyz(c, *(float *)(obj + 0xC4) * 0.01f + 0.01f);
-            vel[0] = -((random_float_between(6.0f, 7.0f) + *(float *)(obj + 0xC4) * 2.0f) * g_frame_time) * s;
-            spawn_type_74_particle(moby, a, vel, &l13_fighter_jet_first_spawn_particle_definition, 1);
-            vel[0] = -((random_float_between(6.0f, 7.0f) + *(float *)(obj + 0xC4) * 3.0f) * g_frame_time) * s;
-            spawn_type_74_particle(moby, b, vel, &l13_fighter_jet_second_spawn_particle_definition, 1);
-            vel[0] = -((random_float_between(6.0f, 7.0f) + *(float *)(obj + 0xC4) * 4.0f) * g_frame_time) * s;
-            spawn_type_74_particle(moby, c, vel, &l13_fighter_jet_third_spawn_particle_definition, 1);
-            vel[0] = -((random_float_between(6.0f, 7.0f) + *(float *)(obj + 0xC4) * 2.0f) * g_frame_time) * s;
-            spawn_type_74_particle(moby, a, vel, &l13_fighter_jet_extra_offset_particle_definition, 1);
-            vel[0] = -((random_float_between(6.0f, 7.0f) + *(float *)(obj + 0xC4) * 3.0f) * g_frame_time) * s;
-            spawn_type_74_particle(moby, pos, vel, &l13_fighter_jet_extra_joint_particle_definition, 1);
+        add_random_offset_to_vector_xyz(a, *(float *)(obj + 196) * 0.02f + 0.02f);
+        add_random_offset_to_vector_xyz(b, *(float *)(obj + 196) * 0.02f + 0.02f);
+        add_random_offset_to_vector_xyz(c, *(float *)(obj + 196) * 0.01f + 0.02f);
+        vel[0] = -((random_float_between(6.0f, 7.0f) + *(float *)(obj + 196) * 2.0f) * g_frame_time) * s;
+        spawn_spark_on_moby_particle(moby, a, vel, &l13_fighter_jet_first_spawn_particle_definition, 1);
+        vel[0] = -((random_float_between(6.0f, 7.0f) + *(float *)(obj + 196) * 3.0f) * g_frame_time) * s;
+        spawn_spark_on_moby_particle(moby, b, vel, &l13_fighter_jet_second_spawn_particle_definition, 1);
+        vel[0] = -((random_float_between(6.0f, 7.0f) + *(float *)(obj + 196) * 4.0f) * g_frame_time) * s;
+        spawn_spark_on_moby_particle(moby, c, vel, &l13_fighter_jet_third_spawn_particle_definition, 1);
+        if (*(float *)(obj + 196) > 0.5f) {
+            add_random_offset_to_vector_xyz(a, *(float *)(obj + 196) * 0.02f + 0.01f);
+            add_random_offset_to_vector_xyz(b, *(float *)(obj + 196) * 0.02f + 0.01f);
+            add_random_offset_to_vector_xyz(c, *(float *)(obj + 196) * 0.01f + 0.01f);
+            vel[0] = -((random_float_between(6.0f, 7.0f) + *(float *)(obj + 196) * 2.0f) * g_frame_time) * s;
+            spawn_spark_on_moby_particle(moby, a, vel, &l13_fighter_jet_first_spawn_particle_definition, 1);
+            vel[0] = -((random_float_between(6.0f, 7.0f) + *(float *)(obj + 196) * 3.0f) * g_frame_time) * s;
+            spawn_spark_on_moby_particle(moby, b, vel, &l13_fighter_jet_second_spawn_particle_definition, 1);
+            vel[0] = -((random_float_between(6.0f, 7.0f) + *(float *)(obj + 196) * 4.0f) * g_frame_time) * s;
+            spawn_spark_on_moby_particle(moby, c, vel, &l13_fighter_jet_third_spawn_particle_definition, 1);
+            vel[0] = -((random_float_between(6.0f, 7.0f) + *(float *)(obj + 196) * 2.0f) * g_frame_time) * s;
+            spawn_spark_on_moby_particle(moby, a, vel, &l13_fighter_jet_extra_offset_particle_definition, 1);
+            vel[0] = -((random_float_between(6.0f, 7.0f) + *(float *)(obj + 196) * 3.0f) * g_frame_time) * s;
+            spawn_spark_on_moby_particle(moby, pos, vel, &l13_fighter_jet_extra_joint_particle_definition, 1);
         }
     }
 }
@@ -1910,7 +1908,7 @@ typedef struct {
     short y;
 } IconEC5D0;
 extern IconEC5D0 l13_fighter_jet_radar_icon_definitions[];
-// Draws a radar icon with fading near the rim.
+/* Draws a radar icon with fading near the rim. */
 void draw_fighter_jet_radar_icon(char *rot, char *from, char *moby, int icon, long color, int tex) {
     float turn[4];
     float mat[16];
@@ -1924,7 +1922,7 @@ void draw_fighter_jet_radar_icon(char *rot, char *from, char *moby, int icon, lo
     turn[2] = *(float *)(rot + 8);
     turn[2] = FastSubRots(DEG(90), turn[2]);
     euler_to_matrix(mat, turn);
-    FastVecSub(delta, moby + 0x10, from);
+    FastVecSub(delta, moby + 16, from);
     delta[2] = 0.0f;
     transform_vector(pos, delta, mat);
     FastVecScale(pos, pos, 0.0714285746f);
@@ -1944,7 +1942,7 @@ void draw_fighter_jet_radar_icon(char *rot, char *from, char *moby, int icon, lo
         y += frame_size;
         x += 432;
         DrawTexturedQuad(x - t->x, y - t->y, t->w, t->h, t->u, t->v, t->w, t->h, color,
-                         GetEffectTex(tex + 0x28 + t->tex));
+                         GetEffectTex(tex + 40 + t->tex));
     }
 }
 
@@ -1963,7 +1961,7 @@ int select_fighter_jet_target_and_draw_indicators(int a, char *p, char *a2, void
     float mat[16];
     float u[4];
     int sx, sy, tx, ty;
-    char *m;
+    Moby *m;
     char *ret;
     int best;
     int *scr;
@@ -1974,26 +1972,26 @@ int select_fighter_jet_target_and_draw_indicators(int a, char *p, char *a2, void
     m = level13_moby_list_head;
     ret = 0;
     best = 0x7FFFFFFF;
-    *(int *)(p + 0xE8) = 0;
+    *(int *)(p + 232) = 0;
     while (m != 0) {
         tab = fighter_jet_target_marker_vertices;
         scr = (int *)g_screen_extent;
-        if ((((Moby *)m)->flags & 0x1000) && !(((Moby *)m)->flags & 3) && ((Moby *)m)->visible != 0 && m != 0 &&
-            *(char **)&((Moby *)m)->pclass != 0 && *(short *)(*(char **)&((Moby *)m)->pclass + 0x46) == 5) {
-            project_world_point_to_screen_pixels(&((Moby *)m)->pos, &sx, &sy, 0);
-            dx = sx - *(int *)(p + 0xE0);
-            dy = sy - *(int *)(p + 0xE4);
+        if ((m->flags & MOBY_IS_TARGET) && !(m->flags & (MOBY_HIDDEN | MOBY_NO_UPDATE)) && m->visible != 0 && m != 0 &&
+            *(char **)&m->pclass != 0 && *(short *)(*(char **)&m->pclass + 70) == 5) {
+            project_world_point_to_screen_pixels(&m->pos, &sx, &sy, 0);
+            dx = sx - *(int *)(p + 224);
+            dy = sy - *(int *)(p + 228);
             if (dx < 0)
                 dx = -dx;
             if (dy < 0)
                 dy = -dy;
             qcopy(v, fighter_jet_target_selection_offset_vector);
-            FastVecScale(v, fighter_jet_target_selection_offset_vector, ((Moby *)m)->bsphere.w / 1280.0f);
-            FastVecAdd(v, v, &((Moby *)m)->pos);
+            FastVecScale(v, fighter_jet_target_selection_offset_vector, m->bsphere.w / 1280.0f);
+            FastVecAdd(v, v, &m->pos);
             project_world_point_to_screen_pixels(v, &tx, &ty, 0);
             tx -= sx;
             ty -= sy;
-            r = truncate_float_to_s32_r(square_root(IntToFloat(tx * tx + ty * ty))) + 0x1C;
+            r = truncate_float_to_s32_r(square_root(IntToFloat(tx * tx + ty * ty))) + 28;
             if (dx < r && dy < r) {
                 if (cur != 0) {
                     if (m == cur) {
@@ -2009,28 +2007,28 @@ int select_fighter_jet_target_and_draw_indicators(int a, char *p, char *a2, void
                 }
             }
         }
-        switch (((Moby *)m)->oclass) {
+        switch (m->oclass) {
             case 224:
             case 1218:
-                draw_fighter_jet_radar_icon(a3, a2, m, 2, 0x75808080, *(int *)(p + 0x104));
+                draw_fighter_jet_radar_icon(a3, a2, m, 2, 0x75808080, *(int *)(p + 260));
                 break;
             case 228:
             case 1220:
-                draw_fighter_jet_radar_icon(a3, a2, m, 2, 0x75808080, *(int *)(p + 0x104));
+                draw_fighter_jet_radar_icon(a3, a2, m, 2, 0x75808080, *(int *)(p + 260));
                 break;
             case 82:
-                draw_fighter_jet_radar_icon(a3, a2, m, 1, 0x75004080, *(int *)(p + 0x104));
+                draw_fighter_jet_radar_icon(a3, a2, m, 1, 0x75004080, *(int *)(p + 260));
                 break;
             case 83:
-                draw_fighter_jet_radar_icon(a3, a2, m, 1, 0x75007080, *(int *)(p + 0x104));
+                draw_fighter_jet_radar_icon(a3, a2, m, 1, 0x75007080, *(int *)(p + 260));
                 break;
             case 388:
             case 401:
             case 1003:
             case 1284:
-                project_to_screen(v, &((Moby *)m)->pos);
-                if (((Moby *)m)->oclass != MOBY_CLASS_UNMARKED_COUNTED_TARGET) {
-                    if (((Moby *)m)->visible != 0) {
+                project_to_screen(v, &m->pos);
+                if (m->oclass != MOBY_CLASS_UNMARKED_COUNTED_TARGET) {
+                    if (m->visible != 0) {
                         {
                             float x = (v[0] - scr[4]) * 0.0625f;
                             float y = (v[1] - scr[5]) * 0.0625f;
@@ -2045,9 +2043,9 @@ int select_fighter_jet_target_and_draw_indicators(int a, char *p, char *a2, void
                         }
                     }
                 }
-                if (((Moby *)m)->oclass != MOBY_CLASS_UNCOUNTED_MARKED_TARGET) {
-                    if (((Moby *)m)->visible == 0) {
-                        char *np = (char *)&((Moby *)m)->pos;
+                if (m->oclass != MOBY_CLASS_UNCOUNTED_MARKED_TARGET) {
+                    if (m->visible == 0) {
+                        char *np = (char *)&m->pos;
                         int c;
                         matrix_from_basis_rows(mat, fighter_jet_offscreen_arrow_reference_rotation_matrix);
                         FastVecSub(u, np, &g_hero.motion.pos);
@@ -2059,16 +2057,16 @@ int select_fighter_jet_target_and_draw_indicators(int a, char *p, char *a2, void
                         ang = FastAddRots(fast_atan2(u[0], u[1]), DEG(90));
                         u[0] += 256.0f;
                         u[1] += 208.0f;
-                        dist = fast_vec_dist((char *)a + 0x10, np);
-                        h = absolute_float(FastSubRots(fast_atan2(((Moby *)m)->pos.x - *(float *)((char *)a + 0x10),
-                                                                  ((Moby *)m)->pos.y - *(float *)((char *)a + 0x14)),
-                                                       *(float *)(p + 0x38)));
-                        k = absolute_float(FastSubRots(-fast_atan2(vec_distance_xy((char *)a + 0x10, np),
-                                                                   ((Moby *)m)->pos.z - *(float *)((char *)a + 0x18)),
-                                                       *(float *)(p + 0x34)));
+                        dist = fast_vec_dist((char *)a + 16, np);
+                        h = absolute_float(FastSubRots(
+                            fast_atan2(m->pos.x - *(float *)((char *)a + 16), m->pos.y - *(float *)((char *)a + 20)),
+                            *(float *)(p + 56)));
+                        k = absolute_float(FastSubRots(
+                            -fast_atan2(vec_distance_xy((char *)a + 16, np), m->pos.z - *(float *)((char *)a + 24)),
+                            *(float *)(p + 52)));
                         s = square_root(h * h + k * k);
-                        t = FastAddRots(*(float *)(p + 0x114), 0.1f / (s / DEG(180)));
-                        *(float *)(p + 0x114) = t;
+                        t = FastAddRots(*(float *)(p + 276), 0.1f / (s / DEG(180)));
+                        *(float *)(p + 276) = t;
                         c = truncate_float_to_s32_r((FastSin(t) + 1.4f) * 53.0f);
                         if (h < DEG(45) && k < DEG(45)) {
                             {
@@ -2088,17 +2086,17 @@ int select_fighter_jet_target_and_draw_indicators(int a, char *p, char *a2, void
                                                  (c << 24) | 0x8000, u[0], u[1], 240.0f / dist + 1.5f, ang);
                         }
                     }
-                    draw_fighter_jet_radar_icon(a3, a2, m, 0, 0x75808080, *(int *)(p + 0x104));
-                    if (((Moby *)m)->oclass != MOBY_CLASS_UNCOUNTED_MARKED_TARGET) {
-                        *(int *)(p + 0xE8) = *(int *)(p + 0xE8) + 1;
+                    draw_fighter_jet_radar_icon(a3, a2, m, 0, 0x75808080, *(int *)(p + 260));
+                    if (m->oclass != MOBY_CLASS_UNCOUNTED_MARKED_TARGET) {
+                        *(int *)(p + 232) = *(int *)(p + 232) + 1;
                     }
                 }
                 break;
             case 111:
             case 1214:
-                if (!(((Moby *)m)->flags & 1)) {
-                    project_to_screen(v, &((Moby *)m)->pos);
-                    if (((Moby *)m)->visible != 0) {
+                if (!(m->flags & MOBY_HIDDEN)) {
+                    project_to_screen(v, &m->pos);
+                    if (m->visible != 0) {
                         {
                             float x = (v[0] - scr[4]) * 0.0625f;
                             float y = (v[1] - scr[5]) * 0.0625f;
@@ -2107,13 +2105,13 @@ int select_fighter_jet_target_and_draw_indicators(int a, char *p, char *a2, void
                                                  1.0f, -ang);
                         }
                     }
-                    draw_fighter_jet_radar_icon(a3, a2, m, 1, 0x75808080, *(int *)(p + 0x104));
+                    draw_fighter_jet_radar_icon(a3, a2, m, 1, 0x75808080, *(int *)(p + 260));
                 }
                 break;
             case 1215:
-                if (!(((Moby *)m)->flags & 1) && ((Moby *)m)->state >= 2) {
-                    project_to_screen(v, &((Moby *)m)->pos);
-                    if (((Moby *)m)->visible != 0) {
+                if (!(m->flags & MOBY_HIDDEN) && m->state >= 2) {
+                    project_to_screen(v, &m->pos);
+                    if (m->visible != 0) {
                         {
                             float x = (v[0] - scr[4]) * 0.0625f;
                             float y = (v[1] - scr[5]) * 0.0625f;
@@ -2122,7 +2120,7 @@ int select_fighter_jet_target_and_draw_indicators(int a, char *p, char *a2, void
                                                  1.0f, -ang);
                         }
                     }
-                    draw_fighter_jet_radar_icon(a3, a2, m, 1, 0x75808080, *(int *)(p + 0x104));
+                    draw_fighter_jet_radar_icon(a3, a2, m, 1, 0x75808080, *(int *)(p + 260));
                 }
                 break;
             case 389:
@@ -2144,7 +2142,7 @@ int select_fighter_jet_target_and_draw_indicators(int a, char *p, char *a2, void
             case 1338:
                 break;
         }
-        m = *(char **)&((Moby *)m)->next;
+        m = *(char **)&m->next;
     }
     return (int)ret;
 }
@@ -2168,7 +2166,7 @@ void update_fighter_jet_target_tracking(int a, char *p) {
     char *r;
     float v[4];
     if (!(gemlik_game_mode >= 3 && gemlik_game_mode <= 4)) {
-        fast_dec_timer((int *)(p + 0x8C));
+        fast_dec_timer((int *)(p + 140));
     }
     if (W(p, 140) != 0 && P(p, 136) != 0 && H(P(p, 136), 166) == W(p, 292) && B(P(p, 136), 32) != 254 &&
         B(P(p, 136), 32) != 253) {
@@ -2192,7 +2190,7 @@ void update_fighter_jet_target_tracking(int a, char *p) {
     W(p, 136) = 0;
 skip:
     qcopy(v, fighter_jet_radar_rotation);
-    r = (char *)select_fighter_jet_target_and_draw_indicators(a, p, fighter_jet_radar_rotation - 0x10, v, 0.19634955f,
+    r = (char *)select_fighter_jet_target_and_draw_indicators(a, p, fighter_jet_radar_rotation - 16, v, 0.19634955f,
                                                               0.19634955f, 255.0f, P(p, 136), g);
     if ((r != P(p, 136) && W(p, 140) >= 501) || FLAG == 0) {
         W(p, 236) = 0;
@@ -2232,8 +2230,8 @@ extern int *jet_hud_palette SDATA(jet_hud_palette);
 
 /* Draws the Gemlik turret HUD: target marker, ammo icons, gauge sprites and warning, refreshes the gauge colour table,
    then the two frame halves. */
-void DrawGemlikTurretHud(char *moby) {
-    struct FighterJetHudVars *d = (struct FighterJetHudVars *)((Moby *)moby)->pvars;
+void DrawGemlikTurretHud(Moby *moby) {
+    struct FighterJetHudVars *d = (struct FighterJetHudVars *)moby->pvars;
     char *s;
     struct Hero *base;
     struct Hero *g;
@@ -2263,7 +2261,7 @@ void DrawGemlikTurretHud(char *moby) {
 
     update_fighter_jet_target_tracking((int)moby, ((char *)d));
     if (d->target != 0) {
-        project_world_point_to_screen_pixels(*(char **)&d->target + 0x10, &sp10, &sp14, 0);
+        project_world_point_to_screen_pixels(*(char **)&d->target + 16, &sp10, &sp14, 0);
         if (d->target_timer > scale_ticks(500)) {
             t = IntToFloat(d->target_timer - scale_ticks(500));
             t = t / IntToFloat(scale_ticks(75));
@@ -2312,7 +2310,7 @@ void DrawGemlikTurretHud(char *moby) {
                                0.5f);
     b = &g_hero;
     if (b->ship_hp < b->ship_hp_max / 10.0f && (gemlik_frame_count / 90) & 1) {
-        FontPrintCenterSmall(0x100, 390, 0x80000080L, msg_string(TEXT_SHIP_NEEDS_REPAIR), 100);
+        FontPrintCenterSmall(256, 390, 0x80000080L, msg_string(TEXT_SHIP_NEEDS_REPAIR), 100);
     }
     h = &g_hero;
     f = h->ship_hp - d->hp_shown;
@@ -2337,10 +2335,10 @@ void DrawGemlikTurretHud(char *moby) {
         }
     }
     s = g_screen_extent;
-    DrawTexturedQuad(368, *(int *)(s + 4) - 0x90, 128, 128, 0, 0, 128, 128, 0x70808080,
-                     GetEffectTex_l(d->tex_index + 0x28));
-    DrawTexturedQuad(368, *(int *)(s + 4) - 0x90, 128, 128, 0, 0, 128, 128, 0x70808080,
-                     GetEffectTex_l(d->tex_index + 0x29));
+    DrawTexturedQuad(368, *(int *)(s + 4) - 144, 128, 128, 0, 0, 128, 128, 0x70808080,
+                     GetEffectTex_l(d->tex_index + 40));
+    DrawTexturedQuad(368, *(int *)(s + 4) - 144, 128, 128, 0, 0, 128, 128, 0x70808080,
+                     GetEffectTex_l(d->tex_index + 41));
     d->hp_bar = v;
 }
 
@@ -2352,41 +2350,41 @@ void update_fighter_jet_gun_and_aim(char *moby, char *obj, float p2, float p3) {
     char d[16];
     BuildSphericalOffset(a, g_frame_time * 400.0f, p2, p3);
     FastVecAdd(a, a, obj);
-    if (fast_dec_timer(obj + 0x80) && (*(int *)(pad_globals_base + 0x2610) & 0x84)) {
+    if (fast_dec_timer(obj + 128) && (*(int *)(pad_globals_base + 0x2610) & 0x84)) {
         Moby_PlaySound(3, 0, (int)moby);
         vec_scale_to_length(c, a, 2.2f);
-        moby_point_position(moby, 3 + (obj[0x61] & 1), b);
+        moby_point_position(moby, 3 + (obj[97] & 1), b);
         FastVecAdd(b, b, c);
         spawn_fighter_jet_missile(moby, a, b, 200.0f, -1.0f);
-        *(int *)(obj + 0x80) = scale_ticks(4);
-        obj[0x61] ^= 1;
+        *(int *)(obj + 128) = scale_ticks(4);
+        obj[97] ^= 1;
     }
     vec_scale_to_length(a, a, 23.0f);
-    FastVecAdd(d, a, moby + 0x10);
-    project_world_point_to_screen_pixels(d, obj + 0xE0, obj + 0xE4, 0);
+    FastVecAdd(d, a, moby + 16);
+    project_world_point_to_screen_pixels(d, obj + 224, obj + 228, 0);
 }
 
 /* Fires a timed burst from a moby while a pad button is held and ammo remains. */
 void fire_fighter_jet_rocket(char *moby, char *obj) {
-    if (fast_dec_timer(obj + 0x84) && (*(int *)(pad_globals_base + 0x2610) & 0x28)) {
+    if (fast_dec_timer(obj + 132) && (*(int *)(pad_globals_base + 0x2610) & 0x28)) {
         struct Hero *u = &g_hero;
         if (u->ship_ammo != 0) {
             char a[16];
             char b[16];
             float s;
             int h;
-            char *pos = moby + 0x40;
-            short t = (*(unsigned short *)(obj + 0x6A) + 1) & 3;
-            *(short *)(obj + 0x6A) = t;
+            char *pos = moby + 64;
+            short t = (*(unsigned short *)(obj + 106) + 1) & 3;
+            *(short *)(obj + 106) = t;
             moby_point_position(moby, t + 7, a);
             vec_scale_to_length(b, obj, 0.3f);
             FastVecAdd(a, a, b);
             s = g_frame_time * 100.0f;
             h = scale_ticks(300);
-            if (spawn_fighter_jet_rocket(moby, a, s, *(int *)(obj + 0xEC), pos, h) != 0) {
+            if (spawn_fighter_jet_rocket(moby, a, s, *(int *)(obj + 236), pos, h) != 0) {
                 Moby_PlaySound(2, 0, (int)moby);
                 u->ship_ammo--;
-                *(int *)(obj + 0x84) = scale_ticks(30);
+                *(int *)(obj + 132) = scale_ticks(30);
             }
         }
     }
@@ -2473,7 +2471,7 @@ void PlayerFighterFlight(void *a0, void *a1) {
     int idx;
     int hc;
 
-    m->flags &= 0xFEFF;
+    m->flags &= ~0x100;
     if (m->bc == 0) {
         if (o->count > scale_ticks(120)) {
             pad = g_controller_state;
@@ -2481,7 +2479,7 @@ void PlayerFighterFlight(void *a0, void *a1) {
                 idx = o->i10C;
                 if (idx != -1) {
                     e = voice_pool + idx * 112;
-                    if (*(char **)(e + 0x88) == (char *)m && *(unsigned char *)(e + 0x74) != 0) {
+                    if (*(char **)(e + 136) == (char *)m && *(unsigned char *)(e + 116) != 0) {
                         Sound_StopSlot(idx);
                     }
                 }
@@ -2491,7 +2489,7 @@ void PlayerFighterFlight(void *a0, void *a1) {
                 idx = o->i10C;
                 if (idx != -1) {
                     e = voice_pool + idx * 112;
-                    if (*(char **)(e + 0x88) == (char *)m && *(unsigned char *)(e + 0x74) != 0) {
+                    if (*(char **)(e + 136) == (char *)m && *(unsigned char *)(e + 116) != 0) {
                         Sound_StopSlot(idx);
                     }
                 }
@@ -2562,9 +2560,9 @@ void PlayerFighterFlight(void *a0, void *a1) {
     if (o->i110 != -1) {
         int off = o->i110 << 7;
         char *base = gemlik_scene_points_c;
-        qcopy(target, ((char (*)[128])base)[o->i110] + 0x30);
-        lenA = FastVecLength(base + off + 0x20);
-        FastVecAdd(diff, (o->i110 << 7) + gemlik_scene_points_c, (o->i110 << 7) + gemlik_scene_points_c + 0x10);
+        qcopy(target, ((char (*)[128])base)[o->i110] + 48);
+        lenA = FastVecLength(base + off + 32);
+        FastVecAdd(diff, (o->i110 << 7) + gemlik_scene_points_c, (o->i110 << 7) + gemlik_scene_points_c + 16);
         lenB = FastVecLength(diff);
     } else {
         qcopy(target, &fighter_jet_steering_reference_position);
@@ -2637,7 +2635,7 @@ void PlayerFighterFlight(void *a0, void *a1) {
         ang[2] = o->f28;
         ang[1] = o->f24;
         set_camera_rotation(ang);
-        if (*(short *)(gemlik_player_camera + 0x86) != 5) {
+        if (*(short *)(gemlik_player_camera + 134) != 5) {
             STUB_printf(fighter_jet_camera_mode_correction_message);
             jet_mount(w, ang, 0, 0, 0);
         }
@@ -2652,24 +2650,24 @@ void PlayerFighterFlight(void *a0, void *a1) {
     m->r48 = FastAddRots(o->f38, -o->f6C * 0.0f);
     if (coll_sphere(1.2f, m->pos, 0, m)) {
         p = coll_hit_1638;
-        if (*(char **)(p + 0x18) == 0 || (hc = *(short *)(*(char **)(p + 0x18) + 0xA6),
-                                          hc != 0 && hc != 402 && hc != 1218 && hc != 1219 && hc != 82 && hc != 83)) {
-            qcopy(m->pos, p + 0x30);
-            reflect_vector(dir, dir, p + 0x40);
+        if (*(char **)(p + 24) == 0 || (hc = *(short *)(*(char **)(p + 24) + 166),
+                                        hc != 0 && hc != 402 && hc != 1218 && hc != 1219 && hc != 82 && hc != 83)) {
+            qcopy(m->pos, p + 48);
+            reflect_vector(dir, dir, p + 64);
             o->f38 = FastAddRots(o->f38, FastSubRots(fast_atan2(dir[0], dir[1]), o->f38) * (frame_scale * 0.1f));
             o->f34 = FastAddRots(o->f34, FastSubRots(-fast_atan2(vector_length_xy(dir), dir[2]), o->f34) *
                                              (frame_scale * 0.1f));
             o->speed = o->speed * 0.7f;
-            if (*(char **)(p + 0x18) != 0) {
+            if (*(char **)(p + 24) != 0) {
                 if (o->iDC == 0) {
                     g = &g_hero;
                     g->ship_hp = g->ship_hp - 5.0f;
                     if (g->ship_hp < 0.0f) {
-                        FastVecSub(side, p + 0x50, p + 0x60);
+                        FastVecSub(side, p + 80, p + 96);
                         vec_scale_to_length(side, side, 1.0f);
-                        reflect_vector(vel, dir, p + 0x40);
+                        reflect_vector(vel, dir, p + 64);
                         vec_scale_to_length(vel, vel, g_frame_time + g_frame_time);
-                        vec_scale_to_length(up, p + 0x40, 1.0f);
+                        vec_scale_to_length(up, p + 64, 1.0f);
                         spawn_explosion_v(m, vel, 0, 8.0f, 100.0f, 30, 10, 24, 16.0f, 8.0f, 9.0f, 6, 1.0f, 50.0f, 1, 1,
                                           -1, 0);
                         o->s62 = scale_ticks(240);
@@ -2788,7 +2786,7 @@ typedef struct {
 } JetHit47;
 extern int g_current_level_index MACRO_ADDR;
 extern unsigned char help_stats_base[];
-extern JetCamera47 jet_camera47_r __asm__("D_L13_00167000");
+extern JetCamera47 jet_camera47;
 extern JetTexture47 l13_texture_descriptors[];
 extern unsigned int l13_texture_palette_data_base MACRO_ADDR;
 extern short jet_boarding_group_ids[];
@@ -2819,12 +2817,12 @@ void JetFighterUpdateL13(Jet47 *m) {
         if (hit && m->state == 4) {
             if (((JetPlayer47 *)VIA_BASE(g_hero))->health > hit->damage) {
                 ((JetPlayer47 *)VIA_BASE(g_hero))->health -= hit->damage;
-                if (hit->source && (unsigned int)(hit->source->class_id - 0x52) < 2)
+                if (hit->source && (unsigned int)(hit->source->class_id - 82) < 2)
                     d->hit_class = (short)hit->source->class_id;
                 if (hit->flags & 1) {
                     float weight, yaw_delta, pitch_delta;
-                    jet_camera47_r.flash = 1.0f;
-                    jet_camera47_r.ticks = scale_ticks(4);
+                    jet_camera47.flash = 1.0f;
+                    jet_camera47.ticks = scale_ticks(4);
                     weight = hit->damage * 0.05f;
                     BuildSphericalOffset(impulse_value, d->speed, d->angles[2], -d->angles[1]);
                     clamp_vec_length(hit->velocity, hit->velocity, g_frame_time * 3.0f);
@@ -2838,10 +2836,10 @@ void JetFighterUpdateL13(Jet47 *m) {
                 }
             } else {
                 BuildSphericalOffset(impulse_value, d->speed, d->angles[2], -d->angles[1]);
-                if (hit->source && (unsigned int)(hit->source->class_id - 0x52) < 2)
+                if (hit->source && (unsigned int)(hit->source->class_id - 82) < 2)
                     d->hit_class = (short)hit->source->class_id + 10000;
-                jet_camera47_r.flash = 0.2f;
-                jet_camera47_r.ticks = scale_ticks(5);
+                jet_camera47.flash = 0.2f;
+                jet_camera47.ticks = scale_ticks(5);
                 ((JetPlayer47 *)VIA_BASE(g_hero))->health = 0.0f;
                 m->flags |= 0x41;
                 spawn_explosion_v(m, impulse_value, 0, 0.0f, 0.0f, 10, 3, 16, 4.0f, 2.0f, 9.0f, 6, 1.0f, 15.0f, 1, 1,
@@ -2866,14 +2864,14 @@ void JetFighterUpdateL13(Jet47 *m) {
             m->state = 1;
             d->animation_frame = 0;
             m->scale = m->model->scale;
-            *(float *)((char *)d + 0x20) = d->angles[0];
-            *(float *)((char *)d + 0x24) = d->angles[1];
+            *(float *)((char *)d + 32) = d->angles[0];
+            *(float *)((char *)d + 36) = d->angles[1];
             limit = fast_atan2(1.0f, gemlik_view_tan_half_fov);
             limit += limit;
             d->counterC0 = 0;
             d->hit_class = 0;
-            *(float *)((char *)d + 0xAC) = limit;
-            *(float *)((char *)d + 0xB0) = limit;
+            *(float *)((char *)d + 172) = limit;
+            *(float *)((char *)d + 176) = limit;
             qcopy(d->angles, m->rotation);
             qcopy(d->spawn_rotation, m->rotation);
             qcopy(d->spawn_position, m->position);
@@ -2899,7 +2897,7 @@ void JetFighterUpdateL13(Jet47 *m) {
                 jet_group_state(d->group_b, 0, 0, 0);
             jet_group_switch(jet_boarding_group_ids, 1, 1, -1);
             jet_group_switch(&jet_boarding_group_ids_b, 1, -1, -1);
-            jet_group_flag(0x102, 0);
+            jet_group_flag(258, 0);
             d->lock_index = -1;
             d->start_timer = scale_ticks(575);
             break;
@@ -2925,14 +2923,14 @@ void JetFighterUpdateL13(Jet47 *m) {
                 float limit;
                 HeroEnterMoveState(HERO_STATE_RIDE, 1);
                 m->scale = m->model->scale;
-                *(float *)((char *)d + 0x20) = d->angles[0];
-                *(float *)((char *)d + 0x24) = d->angles[1];
+                *(float *)((char *)d + 32) = d->angles[0];
+                *(float *)((char *)d + 36) = d->angles[1];
                 limit = fast_atan2(1.0f, gemlik_view_tan_half_fov);
                 limit += limit;
                 d->counterC0 = 0;
                 d->hit_class = 0;
-                *(float *)((char *)d + 0xAC) = limit;
-                *(float *)((char *)d + 0xB0) = limit;
+                *(float *)((char *)d + 172) = limit;
+                *(float *)((char *)d + 176) = limit;
                 qcopy(d->angles, m->rotation);
                 d->wait_timer = 1;
                 d->energy = 1;
@@ -2966,8 +2964,8 @@ void JetFighterUpdateL13(Jet47 *m) {
                 d->missile_timer = 0;
                 d->speed = frame_scale * 0.1f;
                 d->gun_timer = 0;
-                m->alpha = m->render_flags = 0xFF;
-                *(int *)((char *)((JetPlayer47 *)VIA_BASE(g_hero))->moby + 0x98) = -1;
+                m->alpha = m->render_flags = 255;
+                *(int *)((char *)((JetPlayer47 *)VIA_BASE(g_hero))->moby + 152) = -1;
                 qcopy(d->previous_rotation, m->rotation);
                 d->angle_a = 0;
                 d->angle_b = 0;
@@ -3000,7 +2998,7 @@ void JetFighterUpdateL13(Jet47 *m) {
                     jet_group_state(d->group_b, 1, 1, 1);
                 jet_group_switch(jet_boarding_group_ids, 0, 0, -1);
                 jet_group_switch(&jet_boarding_group_ids_b, 0, -1, -1);
-                jet_group_flag(0x102, 0);
+                jet_group_flag(258, 0);
                 m->position[2] += 3.0f;
                 m->scale = m->model->scale * 0.25f;
                 ((JetPlayer47 *)VIA_BASE(g_hero))->in_craft = 1;
@@ -3022,7 +3020,7 @@ void JetFighterUpdateL13(Jet47 *m) {
             force_help_message(6, 0);
             gemlik_play_mode = 2;
             audio = VIA_BASE(voice_pool) + d->engine_sound * 112;
-            if (*(Jet47 **)(audio + 0x88) != m || !audio[0x74]) {
+            if (*(Jet47 **)(audio + 136) != m || !audio[116]) {
                 d->engine_sound = -1;
                 d->engine_sound = Moby_PlaySound(0, 4, (int)m);
             }
@@ -3037,7 +3035,7 @@ void JetFighterUpdateL13(Jet47 *m) {
         }
         case 5:
             ((JetPlayer47 *)VIA_BASE(g_hero))->in_craft = 0;
-            *(int *)((char *)((JetPlayer47 *)VIA_BASE(g_hero))->moby + 0x98) = 0;
+            *(int *)((char *)((JetPlayer47 *)VIA_BASE(g_hero))->moby + 152) = 0;
             HeroEnterMoveState(HERO_STATE_IDLE, 1);
             jet_end_mount(0);
             set_hud_element_flags(((JetPlayer47 *)VIA_BASE(g_hero))->weapon, 0);
@@ -3051,7 +3049,7 @@ void JetFighterUpdateL13(Jet47 *m) {
                 jet_group_state(d->group_b, 0, 0, 0);
             jet_group_switch(jet_boarding_group_ids, 1, 1, -1);
             jet_group_switch(&jet_boarding_group_ids_b, 1, -1, -1);
-            jet_group_flag(0x102, 0);
+            jet_group_flag(258, 0);
             if (d->exit_path != -1) {
                 JetPath47 *path = &gemlik_scene_points[d->exit_path];
                 place_hero(path->position, path->rotation, HERO_STATE_IDLE, 1);
@@ -3062,14 +3060,14 @@ void JetFighterUpdateL13(Jet47 *m) {
                 unsigned char *audio;
                 if (id != -1) {
                     audio = VIA_BASE(voice_pool) + id * 112;
-                    if (*(Jet47 **)(audio + 0x88) == m && audio[0x74])
+                    if (*(Jet47 **)(audio + 136) == m && audio[116])
                         Sound_StopSlot(id);
                 }
                 d->engine_sound = -1;
                 id = d->weapon_sound;
                 if (id != -1) {
                     audio = VIA_BASE(voice_pool) + id * 112;
-                    if (*(Jet47 **)(audio + 0x88) == m && audio[0x74])
+                    if (*(Jet47 **)(audio + 136) == m && audio[116])
                         Sound_StopSlot(id);
                 }
                 d->weapon_sound = -1;
@@ -3086,14 +3084,14 @@ void JetFighterUpdateL13(Jet47 *m) {
                 unsigned char *audio;
                 if (id != -1) {
                     audio = VIA_BASE(voice_pool) + id * 112;
-                    if (*(Jet47 **)(audio + 0x88) == m && audio[0x74])
+                    if (*(Jet47 **)(audio + 136) == m && audio[116])
                         Sound_StopSlot(id);
                 }
                 d->engine_sound = -1;
                 id = d->weapon_sound;
                 if (id != -1) {
                     audio = VIA_BASE(voice_pool) + id * 112;
-                    if (*(Jet47 **)(audio + 0x88) == m && audio[0x74])
+                    if (*(Jet47 **)(audio + 136) == m && audio[116])
                         Sound_StopSlot(id);
                 }
                 d->weapon_sound = -1;
@@ -3118,14 +3116,14 @@ void JetFighterUpdateL13(Jet47 *m) {
                             unsigned char *audio;
                             if (id != active) {
                                 audio = VIA_BASE(voice_pool) + id * 112;
-                                if (*(Jet47 **)(audio + 0x88) == m && audio[0x74])
+                                if (*(Jet47 **)(audio + 136) == m && audio[116])
                                     Sound_StopSlot(id);
                             }
                             d->engine_sound = -1;
                             id = d->weapon_sound;
                             if (id != -1) {
                                 audio = VIA_BASE(voice_pool) + id * 112;
-                                if (*(Jet47 **)(audio + 0x88) == m && audio[0x74])
+                                if (*(Jet47 **)(audio + 136) == m && audio[116])
                                     Sound_StopSlot(id);
                             }
                             d->weapon_sound = -1;
@@ -3138,7 +3136,7 @@ void JetFighterUpdateL13(Jet47 *m) {
         }
         case 8:
             ((JetPlayer47 *)VIA_BASE(g_hero))->in_craft = 0;
-            *(int *)((char *)((JetPlayer47 *)VIA_BASE(g_hero))->moby + 0x98) = 0;
+            *(int *)((char *)((JetPlayer47 *)VIA_BASE(g_hero))->moby + 152) = 0;
             HeroEnterMoveState(HERO_STATE_IDLE, 1);
             jet_end_mount(0);
             if (d->escape_path == -1) {
@@ -3164,7 +3162,7 @@ void JetFighterUpdateL13(Jet47 *m) {
                     jet_group_state(d->group_b, 0, 0, 0);
                 jet_group_switch(jet_boarding_group_ids, 1, 1, -1);
                 jet_group_switch(&jet_boarding_group_ids_b, 1, -1, -1);
-                jet_group_flag(0x102, 0);
+                jet_group_flag(258, 0);
                 path = &gemlik_scene_points[d->destination_path];
                 place_hero(path->position, path->rotation, HERO_STATE_IDLE, 1);
             }
@@ -3175,14 +3173,14 @@ void JetFighterUpdateL13(Jet47 *m) {
                 unsigned char *audio;
                 if (id != -1) {
                     audio = VIA_BASE(voice_pool) + id * 112;
-                    if (*(Jet47 **)(audio + 0x88) == m && audio[0x74])
+                    if (*(Jet47 **)(audio + 136) == m && audio[116])
                         Sound_StopSlot(id);
                 }
                 d->engine_sound = -1;
                 id = d->weapon_sound;
                 if (id != -1) {
                     audio = VIA_BASE(voice_pool) + id * 112;
-                    if (*(Jet47 **)(audio + 0x88) == m && audio[0x74])
+                    if (*(Jet47 **)(audio + 136) == m && audio[116])
                         Sound_StopSlot(id);
                 }
                 d->weapon_sound = -1;

@@ -986,7 +986,7 @@ void spawn_hero_radial_particle_burst(void) {
         BuildSphericalOffset(&velocity, speed, yaw, pitch);
         pos.f[0] += FastCos(yaw) * radius;
         pos.f[1] += FastSin(yaw) * radius;
-        spawn_growing_spark_particle(&pos, &velocity, 0x7000C0F0, 0x70F0, life, start_size, end_size, 1);
+        spawn_growing_spark_particle(&pos, &velocity, 0x7000C0F0, 28912, life, start_size, end_size, 1);
     } while (i >= 0);
     /* FAKEMATCH: the empty test keeps yaw alive after the loop, which puts i-- where retail has it. */
     if (!yaw) {

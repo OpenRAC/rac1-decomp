@@ -59,17 +59,17 @@ struct BridgeVars {
     s32 indicator; /* 0xD8 */
 };
 
-extern void prepare_scaled_float_table_with_target_byte_v(void *, int, float) __asm__("func_L02_002A5238");
+extern void prepare_scaled_float_table_with_target_byte(void *, int, float);
 
 extern char umbris_ambient_stream_scaled_table[];
 
 /* Umbris ambient stream moby: sets up its table, then queues the audio stream. */
 void moby_draw_registration_update(unsigned char *moby) {
-    switch (moby[0x20]) {
+    switch (moby[32]) {
         case 0:
-            moby[0x20] = 1;
-            moby[0x30] = 255;
-            prepare_scaled_float_table_with_target_byte_v(umbris_ambient_stream_scaled_table, 128, 1.0f);
+            moby[32] = 1;
+            moby[48] = 255;
+            prepare_scaled_float_table_with_target_byte(umbris_ambient_stream_scaled_table, 128, 1.0f);
             break;
         case 1:
             AddDrawCallback(register_audio_stream_callback, moby);
@@ -79,12 +79,11 @@ void moby_draw_registration_update(unsigned char *moby) {
 extern int D_0015EE84_30D370 SDATA(D_0015EE84);
 extern unsigned char saved_mission_state_r[] __asm__("D_0014C150");
 
-extern void Moby_PlaySound_r(int, int, int) __asm__("func_0022ED80");
 
 /* Timed activation pad update: runs the 10-state machine on the data block at moby+0x78.
  * The timer is a MIN() of two expressions with calls in them, so the calls are made twice;
  * the timer of state 1 is a call in each arm (retail cross-jumps the two calls into one). */
-void timed_activation_pads_update(unsigned char *moby) {
+void timed_activation_pads_update(Moby *moby) {
     struct TimedPadsVars *d;
     struct Hero *p;
     float o[4];
@@ -95,15 +94,15 @@ void timed_activation_pads_update(unsigned char *moby) {
 
     if (moby == 0)
         return;
-    d = (struct TimedPadsVars *)((Moby *)moby)->pvars;
+    d = (struct TimedPadsVars *)moby->pvars;
     if (((char *)d) == 0)
         return;
 
     flag = 0;
-    if (((Moby *)moby)->state < 6) {
-        if (((Moby *)moby)->mission != 255) {
-            if (saved_mission_state_r[((Moby *)moby)->mission + (D_0015EE84_30D370 << 4)] == 255)
-                set_moby_list_state(((Moby *)moby)->group, 6);
+    if (moby->state < 6) {
+        if (moby->mission != 255) {
+            if (saved_mission_state_r[moby->mission + (D_0015EE84_30D370 << 4)] == 255)
+                set_moby_list_state(moby->group, 6);
         }
     }
 
@@ -111,13 +110,13 @@ void timed_activation_pads_update(unsigned char *moby) {
         p = &g_hero;
         if (p->air_frames.s == 0)
             flag = (unsigned char *)p->ground_moby == moby;
-        if (DEG(45) < absolute_float(((Moby *)moby)->rot.y)) {
-            if (vec_distance_xy(moby + 0x10, (char *)&p->motion.pos) < 2.0f) {
+        if (DEG(45) < absolute_float(moby->rot.y)) {
+            if (vec_distance_xy(&moby->pos, (char *)&p->motion.pos) < 2.0f) {
                 if (p->state.current == HERO_STATE_WALL_JUMP) {
                     if (p->anim_frame < 7.0f) {
-                        FastVecSub(o, moby + 0x10, (char *)&p->motion.pos);
+                        FastVecSub(o, &moby->pos, (char *)&p->motion.pos);
                         set_identity_matrix(q);
-                        matrix_from_basis_rows(q, moby + 0xC0);
+                        matrix_from_basis_rows(q, &moby->rot_row0);
                         transform_vector(o, o, q);
                         if (absolute_float(o[0]) < 0.6f) {
                             if (absolute_float(o[1]) < 0.6f) {
@@ -131,14 +130,14 @@ void timed_activation_pads_update(unsigned char *moby) {
         }
     }
 
-    st = ((Moby *)moby)->state;
+    st = moby->state;
     if ((unsigned int)(st - 2) < 4) {
-        if (((Moby *)moby)->command == 1) {
+        if (moby->command == 1) {
             if (fast_dec_timer((int *)((char *)d))) {
-                Moby_PlaySound_r(2, 0, (int)moby);
-                set_moby_list_state(((Moby *)moby)->group, 8);
+                Moby_PlaySound(2, 0, (int)moby);
+                set_moby_list_state(moby->group, 8);
             } else if (fast_dec_timer(&d->step_timer)) {
-                Moby_PlaySound_r(0, 0, (int)moby);
+                Moby_PlaySound(0, 0, (int)moby);
                 d->step_timer = scale_ticks(45) < scale_ticks(5) + d->timer / scale_ticks(40)
                                     ? scale_ticks(45)
                                     : scale_ticks(5) + d->timer / scale_ticks(40);
@@ -146,11 +145,11 @@ void timed_activation_pads_update(unsigned char *moby) {
         }
     }
 
-    switch (((Moby *)moby)->state) {
+    switch (moby->state) {
         case 0:
             set_moby_color(moby, 128, 128, 128);
-            alert_group_e81e0(((Moby *)moby)->group, 0);
-            set_moby_list_state(((Moby *)moby)->group, 1);
+            alert_group_e81e0(moby->group, 0);
+            set_moby_list_state(moby->group, 1);
             break;
         case 1:
             d->active = 0;
@@ -163,44 +162,44 @@ void timed_activation_pads_update(unsigned char *moby) {
                 on = 1;
                 set_moby_color(moby, 0, 255, 0);
                 d->active = on;
-                alert_group_e81e0(((Moby *)moby)->group, 0);
-                ((Moby *)moby)->command = on;
-                Moby_PlaySound_r(3, 0, (int)moby);
-                set_moby_list_state(((Moby *)moby)->group, 2);
+                alert_group_e81e0(moby->group, 0);
+                moby->command = on;
+                Moby_PlaySound(3, 0, (int)moby);
+                set_moby_list_state(moby->group, 2);
             }
             break;
         case 2:
-            ((Moby *)moby)->state = 3;
+            moby->state = 3;
             break;
         case 3:
             if (flag) {
                 d->active = 1;
                 set_moby_color(moby, 0, 255, 0);
-                Moby_PlaySound_r(3, 0, (int)moby);
-                set_moby_list_state(((Moby *)moby)->group, 4);
+                Moby_PlaySound(3, 0, (int)moby);
+                set_moby_list_state(moby->group, 4);
             }
             break;
         case 4:
-            ((Moby *)moby)->state = 5;
+            moby->state = 5;
             break;
         case 5:
             if (flag) {
                 d->active = 1;
                 set_moby_color(moby, 0, 255, 0);
-                set_moby_list_state(((Moby *)moby)->group, 6);
-                Moby_PlaySound_r(1, 0, (int)moby);
+                set_moby_list_state(moby->group, 6);
+                Moby_PlaySound(1, 0, (int)moby);
             }
             break;
         case 6:
             d->blink_timer = scale_ticks(20);
             d->blink_phase = 0;
             set_moby_color(moby, 128, 255, 128);
-            ((Moby *)moby)->state = 7;
+            moby->state = 7;
             break;
         case 7:
-            if (((Moby *)moby)->mission != 255) {
-                if (saved_mission_state_r[((Moby *)moby)->mission + (D_0015EE84_30D370 << 4)] != 255)
-                    jet_clear_persistent(((Moby *)moby)->mission);
+            if (moby->mission != 255) {
+                if (saved_mission_state_r[moby->mission + (D_0015EE84_30D370 << 4)] != 255)
+                    jet_clear_persistent(moby->mission);
             }
             if (FastDecTimer(&d->blink_timer)) {
                 d->blink_timer = scale_ticks(20);
@@ -221,8 +220,8 @@ void timed_activation_pads_update(unsigned char *moby) {
             break;
         case 8:
             set_moby_color(moby, 128, 128, 128);
-            ((Moby *)moby)->command = 0;
-            ((Moby *)moby)->state = 1;
+            moby->command = 0;
+            moby->state = 1;
             break;
         case 9:
             break;
@@ -237,33 +236,32 @@ extern u8 *level_mobys MACRO_ADDR;
 extern f32 g_frame_time MACRO_ADDR;
 
 /* Door update: moves between open and closed states, gated by its mission state. */
-void door_update(u8 *moby) {
-    struct DoorVars *data = (struct DoorVars *)((Moby *)moby)->pvars;
+void door_update(Moby *moby) {
+    struct DoorVars *data = (struct DoorVars *)moby->pvars;
     u8 *other;
     f32 vectors[8];
     f32 distance;
     u8 state;
     typedef u32 quadword __attribute__((mode(TI), aligned(16)));
 
-    if (((Moby *)moby)->mission != 255 &&
-        saved_mission_state[((Moby *)moby)->mission + g_current_level_index * 16] == 255)
+    if (moby->mission != 255 && saved_mission_state[moby->mission + g_current_level_index * 16] == 255)
         data->trigger = -1;
 
-    state = ((Moby *)moby)->state;
+    state = moby->state;
     switch (state) {
         case 0:
-            qcopy(&data->closed_pos, moby + 0x10);
+            qcopy(&data->closed_pos, &moby->pos);
             if (data->indicator != -1)
                 umbris_indicator_states[data->indicator] = 0;
-            ((Moby *)moby)->state = 1;
+            moby->state = 1;
             *(s32 *)&data->travel = 0;
             return;
         case 1:
             if (data->indicator != -1)
                 umbris_indicator_states[data->indicator] = 0;
             if (data->trigger != -1) {
-                other = level_mobys + data->trigger * 0x100;
-                if (other != 0 && other[0x20] != 254 && other[0x20] != 253 && other[0x20] != data->closed_cmd)
+                other = level_mobys + data->trigger * 256;
+                if (other != 0 && other[32] != 254 && other[32] != 253 && other[32] != data->closed_cmd)
                     return;
             }
             *(quadword *)(vectors + 4) = 0;
@@ -274,17 +272,17 @@ void door_update(u8 *moby) {
             data->travel = FastVecLength(vectors);
             if (data->sound_move != -1)
                 Moby_PlaySound(data->sound_move, 0, moby);
-            ((Moby *)moby)->state = 2;
+            moby->state = 2;
             return;
         case 2:
             if (data->indicator != -1)
                 umbris_indicator_states[data->indicator] = 1;
             if (data->trigger != -1) {
-                other = level_mobys + data->trigger * 0x100;
-                if (other != 0 && other[0x20] != 254 && other[0x20] != 253 && other[0x20] == data->open_cmd) {
+                other = level_mobys + data->trigger * 256;
+                if (other != 0 && other[32] != 254 && other[32] != 253 && other[32] == data->open_cmd) {
                     if (data->sound_move != -1)
                         Moby_PlaySound(data->sound_move, 0, moby);
-                    ((Moby *)moby)->state = 4;
+                    moby->state = 4;
                     return;
                 }
             }
@@ -293,15 +291,15 @@ void door_update(u8 *moby) {
             vectors[5] = data->dir.y;
             vectors[6] = data->dir.z;
             *(quadword *)vectors = *(quadword *)(vectors + 4);
-            transform_vector_by_basis(vectors, vectors, moby + 0xc0);
+            transform_vector_by_basis(vectors, vectors, &moby->rot_row0);
             vec_scale_to_length_v(data->open_speed * g_frame_time, vectors + 4, vectors);
-            FastVecAdd(moby + 0x10, moby + 0x10, vectors + 4);
+            FastVecAdd(&moby->pos, &moby->pos, vectors + 4);
             data->travel -= data->open_speed * g_frame_time;
             if (!(data->travel < 0.0f))
                 return;
-            FastVecAdd(moby + 0x10, &data->closed_pos, vectors);
+            FastVecAdd(&moby->pos, &data->closed_pos, vectors);
             data->travel = 0.0f;
-            ((Moby *)moby)->state = 3;
+            moby->state = 3;
             if (data->sound_stop != -1)
                 Moby_PlaySound(data->sound_move, 0, moby);
             return;
@@ -310,22 +308,22 @@ void door_update(u8 *moby) {
                 umbris_indicator_states[data->indicator] = 1;
             if (data->trigger == -1)
                 return;
-            other = level_mobys + data->trigger * 0x100;
-            if (other == 0 || other[0x20] == 254 || other[0x20] == 253 || other[0x20] != data->open_cmd)
+            other = level_mobys + data->trigger * 256;
+            if (other == 0 || other[32] == 254 || other[32] == 253 || other[32] != data->open_cmd)
                 return;
             *(s32 *)&data->travel = 0;
             if (data->sound_move != -1)
                 Moby_PlaySound(data->sound_move, 0, moby);
-            ((Moby *)moby)->state = 4;
+            moby->state = 4;
             return;
         case 4:
             if (data->indicator != -1)
                 umbris_indicator_states[data->indicator] = 0;
-            if (data->trigger == -1 || (other = level_mobys + data->trigger * 0x100) == 0 || other[0x20] == 254 ||
-                other[0x20] == 253 || other[0x20] == data->closed_cmd) {
+            if (data->trigger == -1 || (other = level_mobys + data->trigger * 256) == 0 || other[32] == 254 ||
+                other[32] == 253 || other[32] == data->closed_cmd) {
                 if (data->sound_move != -1)
                     Moby_PlaySound(data->sound_move, 0, moby);
-                ((Moby *)moby)->state = 2;
+                moby->state = 2;
             } else {
                 *(quadword *)(vectors + 4) = 0;
                 vectors[4] = data->dir.x;
@@ -334,17 +332,17 @@ void door_update(u8 *moby) {
                 *(quadword *)vectors = *(quadword *)(vectors + 4);
                 distance = FastVecLength(vectors);
                 vec_scale_to_length_v(-(data->close_speed * g_frame_time), vectors, vectors);
-                transform_vector_by_basis(vectors + 4, vectors, moby + 0xc0);
-                FastVecAdd(moby + 0x10, moby + 0x10, vectors + 4);
+                transform_vector_by_basis(vectors + 4, vectors, &moby->rot_row0);
+                FastVecAdd(&moby->pos, &moby->pos, vectors + 4);
                 data->travel += data->close_speed * g_frame_time;
                 if (!(distance < data->travel))
                     return;
-                qcopy(moby + 0x10, &data->closed_pos);
+                qcopy(&moby->pos, &data->closed_pos);
                 if (data->sound_move != -1)
                     Moby_PlaySound(data->sound_stop, 0, moby);
                 if (data->indicator != -1)
                     umbris_indicator_states[data->indicator] = 0;
-                ((Moby *)moby)->state = 1;
+                moby->state = 1;
             }
             break;
         case 5:
@@ -363,8 +361,8 @@ extern u8 *level_mobys MACRO_ADDR;
 extern f32 g_frame_time MACRO_ADDR;
 
 /* Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py: src/overlays/shared/gameplay/entities/002b1e48.c, FUN_L07_0031aee0. */
-void bridge_update(u8 *moby) {
-    struct BridgeVars *data = (struct BridgeVars *)((Moby *)moby)->pvars;
+void bridge_update(Moby *moby) {
+    struct BridgeVars *data = (struct BridgeVars *)moby->pvars;
     u8 *other;
     f32 delta[4];
     f32 old_rotation[4];
@@ -373,26 +371,25 @@ void bridge_update(u8 *moby) {
     u8 state;
     typedef u32 quadword __attribute__((mode(TI), aligned(16)));
 
-    FastVecScale_v(-1.0f, delta, moby + 0x10);
-    qcopy(old_rotation, moby + 0x40);
+    FastVecScale_v(-1.0f, delta, &moby->pos);
+    qcopy(old_rotation, &moby->rot);
 
-    if (((Moby *)moby)->mission != 255 &&
-        saved_mission_state[((Moby *)moby)->mission + g_current_level_index * 16] == 255)
+    if (moby->mission != 255 && saved_mission_state[moby->mission + g_current_level_index * 16] == 255)
         data->trigger = -1;
 
-    state = ((Moby *)moby)->state;
+    state = moby->state;
     switch (state) {
         case 0:
-            qcopy(&data->closed_pos, moby + 0x10);
+            qcopy(&data->closed_pos, &moby->pos);
             if (data->indicator != -1)
                 umbris_indicator_states[data->indicator] = 0;
-            ((Moby *)moby)->state = 1;
+            moby->state = 1;
             *(s32 *)&data->travel = 0;
             break;
         case 1:
             if (data->trigger != -1) {
-                other = level_mobys + data->trigger * 0x100;
-                if (other != 0 && other[0x20] != 254 && other[0x20] != 253 && other[0x20] != data->closed_cmd)
+                other = level_mobys + data->trigger * 256;
+                if (other != 0 && other[32] != 254 && other[32] != 253 && other[32] != data->closed_cmd)
                     break;
             }
             *(quadword *)(vectors + 4) = 0;
@@ -403,15 +400,15 @@ void bridge_update(u8 *moby) {
             data->travel = FastVecLength(vectors);
             if (data->sound_move != -1)
                 Moby_PlaySound(data->sound_move, 0, moby);
-            ((Moby *)moby)->state = 2;
+            moby->state = 2;
             break;
         case 2:
             if (data->trigger != -1) {
-                other = level_mobys + data->trigger * 0x100;
-                if (other != 0 && other[0x20] != 254 && other[0x20] != 253 && other[0x20] == data->open_cmd) {
+                other = level_mobys + data->trigger * 256;
+                if (other != 0 && other[32] != 254 && other[32] != 253 && other[32] == data->open_cmd) {
                     if (data->sound_move != -1)
                         Moby_PlaySound(data->sound_move, 0, moby);
-                    ((Moby *)moby)->state = 4;
+                    moby->state = 4;
                     break;
                 }
             }
@@ -420,37 +417,37 @@ void bridge_update(u8 *moby) {
             vectors[5] = data->dir.y;
             vectors[6] = data->dir.z;
             *(quadword *)vectors = *(quadword *)(vectors + 4);
-            transform_vector_by_basis(vectors, vectors, moby + 0xc0);
+            transform_vector_by_basis(vectors, vectors, &moby->rot_row0);
             vec_scale_to_length_v(data->open_speed * g_frame_time, vectors + 4, vectors);
-            FastVecAdd(moby + 0x10, moby + 0x10, vectors + 4);
+            FastVecAdd(&moby->pos, &moby->pos, vectors + 4);
             data->travel -= data->open_speed * g_frame_time;
             if (data->travel < 0.0f) {
-                FastVecAdd(moby + 0x10, &data->closed_pos, vectors);
+                FastVecAdd(&moby->pos, &data->closed_pos, vectors);
                 data->travel = 0.0f;
                 if (data->indicator != -1)
                     umbris_indicator_states[data->indicator] = 1;
-                ((Moby *)moby)->state = 3;
+                moby->state = 3;
                 if (data->sound_stop != -1)
                     Moby_PlaySound(data->sound_move, 0, moby);
             }
             break;
         case 3:
             if (data->trigger != -1) {
-                other = level_mobys + data->trigger * 0x100;
-                if (other != 0 && other[0x20] != 254 && other[0x20] != 253 && other[0x20] == data->open_cmd) {
+                other = level_mobys + data->trigger * 256;
+                if (other != 0 && other[32] != 254 && other[32] != 253 && other[32] == data->open_cmd) {
                     *(s32 *)&data->travel = 0;
                     if (data->sound_move != -1)
                         Moby_PlaySound(data->sound_move, 0, moby);
-                    ((Moby *)moby)->state = 4;
+                    moby->state = 4;
                 }
             }
             break;
         case 4:
-            if (data->trigger == -1 || (other = level_mobys + data->trigger * 0x100) == 0 || other[0x20] == 254 ||
-                other[0x20] == 253 || other[0x20] == data->closed_cmd) {
+            if (data->trigger == -1 || (other = level_mobys + data->trigger * 256) == 0 || other[32] == 254 ||
+                other[32] == 253 || other[32] == data->closed_cmd) {
                 if (data->sound_move != -1)
                     Moby_PlaySound(data->sound_move, 0, moby);
-                ((Moby *)moby)->state = 2;
+                moby->state = 2;
             } else {
                 *(quadword *)(vectors + 4) = 0;
                 vectors[4] = data->dir.x;
@@ -459,22 +456,22 @@ void bridge_update(u8 *moby) {
                 *(quadword *)vectors = *(quadword *)(vectors + 4);
                 distance = FastVecLength(vectors);
                 vec_scale_to_length_v(-(data->close_speed * g_frame_time), vectors, vectors);
-                transform_vector_by_basis(vectors + 4, vectors, moby + 0xc0);
-                FastVecAdd(moby + 0x10, moby + 0x10, vectors + 4);
+                transform_vector_by_basis(vectors + 4, vectors, &moby->rot_row0);
+                FastVecAdd(&moby->pos, &moby->pos, vectors + 4);
                 data->travel += data->close_speed * g_frame_time;
                 if (distance < data->travel) {
-                    qcopy(moby + 0x10, &data->closed_pos);
+                    qcopy(&moby->pos, &data->closed_pos);
                     if (data->sound_move != -1)
                         Moby_PlaySound(data->sound_stop, 0, moby);
                     if (data->indicator != -1)
                         umbris_indicator_states[data->indicator] = 0;
-                    ((Moby *)moby)->state = 1;
+                    moby->state = 1;
                 }
             }
             break;
         case 5:
             break;
     }
-    FastVecAdd(delta, delta, moby + 0x10);
-    get_moby_ride_from_poses(data->entity, delta, old_rotation, moby + 0x40);
+    FastVecAdd(delta, delta, &moby->pos);
+    get_moby_ride_from_poses(data->entity, delta, old_rotation, &moby->rot);
 }

@@ -13,7 +13,7 @@ void zero_five_words(s32 *p) {
     p[4] = 0;
 }
 INCLUDE_ASM("asm/overlays", func_L00_001EB438);
-// Clears the word at offset 0xC of its argument.
+/* Clears the word at offset 0xC of its argument. */
 void ClearWordIndex3(int *a) {
     a[3] = 0;
 }

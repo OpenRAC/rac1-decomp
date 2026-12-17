@@ -1,168 +1,173 @@
-/* The US version. The shared one, in src/game/system/pad.c, says what it does. */
-void func_002181F0_r(PadState *p, u8 *buf, s32 len) {
-    float v[2];
+/* Reads what a controller sent. The left stick counts as the four directions too. With mirrored levels left and right
+   change places, but not in the values for the menus (..._unmasked). It also finds quick moves of the left stick
+   (PAD_STICK_FLICK): pushed within 4 frames, or turned by 55 degrees within 5; and it repeats a button that is held,
+   for pads with rep_rate.
+   Adapted from Lombyte's project (GPL-3.0) for PAL: src/input/pad/process_pad_input.c, process_pad_input.
+   Adapted from Lombyte's project (GPL-3.0) for PAL: src/input/pad/process_pad_input.c, process_pad_input. */
+void func_002181F0_r(PadState *pad, u8 *data, s32 size) {
+    float stick[2];
     s32 i, j, k;
-    s32 cur, old, ncur, nold;
-    float mag, ang;
+    s32 held;
+    float push, angle;
     s32 quiet = 0;
 
-    p->raw_held = p->held = ((buf[0] << 8) | buf[1]) ^ 0xFFFF;
+    pad->raw_held = pad->held = ((data[0] << 8) | data[1]) ^ 0xFFFF;
     for (i = 15; i >= 0; i--) {
-        p->analog[i] = 0;
+        pad->analog[i] = 0;
     }
-    if (len >= 6) {
+    if (size >= 6) {
         for (i = 0; i < 4; i++) {
-            s32 d = buf[i + 2] - 0x7F;
-            if (d < 0)
-                d = -d;
-            if (d >= 48) {
-                float f = IntToFloat(d - 0x30) / IntToFloat(76);
-                p->analog[i] = f;
-                if (f > 1.0f) {
-                    p->analog[i] = 1.0f;
+            s32 distance = data[i + 2] - STICK_MIDDLE;
+            if (distance < 0)
+                distance = -distance;
+            if (distance >= STICK_DEAD_ZONE) {
+                float value = IntToFloat(distance - STICK_DEAD_ZONE) / IntToFloat(STICK_FULL - STICK_DEAD_ZONE);
+                pad->analog[i] = value;
+                if (value > 1.0f) {
+                    pad->analog[i] = 1.0f;
                 }
-                if (buf[i + 2] < 127) {
-                    p->analog[i] = -p->analog[i];
+                if (data[i + 2] < STICK_MIDDLE) {
+                    pad->analog[i] = -pad->analog[i];
                 }
             }
         }
     }
-    if (len >= 18) {
+    if (size >= 18) {
         for (i = 4; i < 16; i++) {
-            p->analog[i] = IntToFloat(buf[i + 2]) * 0.003921569f;
+            pad->analog[i] = IntToFloat(data[i + 2]) * (1.0f / 255.0f);
         }
     }
     if (gCheats.mirror) {
-        p->analog[2] = -p->analog[2];
-        p->analog[0] = -p->analog[0];
-        if (p->held & 0x8000) {
-            p->held = (p->held & ~0x8000) | 0x2000;
-        } else if (p->held & 0x2000) {
-            p->held = (p->held & ~0x2000) | 0x8000;
+        pad->analog[LEFT_X] = -pad->analog[LEFT_X];
+        pad->analog[RIGHT_X] = -pad->analog[RIGHT_X];
+        if (pad->held & PAD_LEFT) {
+            pad->held = (pad->held & ~PAD_LEFT) | PAD_RIGHT;
+        } else if (pad->held & PAD_RIGHT) {
+            pad->held = (pad->held & ~PAD_RIGHT) | PAD_LEFT;
         }
-        p->raw_held = p->held;
+        pad->raw_held = pad->held;
     }
     {
-        float *dst = p->analog_prev, *src = p->analog;
+        float *to = pad->analog_prev, *from = pad->analog;
         for (i = 15; i >= 0; i--) {
-            *dst++ = *src++;
+            *to++ = *from++;
         }
     }
-    if (p->analog[2] != 0.0f || p->analog[3] != 0.0f) {
-        p->stick_moved = 1;
+    if (pad->analog[LEFT_X] != 0.0f || pad->analog[LEFT_Y] != 0.0f) {
+        pad->stick_moved = 1;
     } else {
-        p->stick_moved = 0;
+        pad->stick_moved = 0;
     }
-    if (p->analog[2] < 0.0f)
-        p->held |= 0x8000;
-    if (p->analog[2] > 0.0f)
-        p->held |= 0x2000;
-    if (p->analog[3] < 0.0f)
-        p->held |= 0x1000;
-    if (p->analog[3] > 0.0f)
-        p->held |= 0x4000;
-    /* FAKEMATCH: a guess standing in for PAL's input lock test. `quiet` and these stores are invented:
-       nothing in retail shows them, because the branch folds away. They only add the instructions that
-       size GCSE's hash table (400-403 here, against 388 without), which sets retail's spill slot order. */
+    if (pad->analog[LEFT_X] < 0.0f)
+        pad->held |= PAD_LEFT;
+    if (pad->analog[LEFT_X] > 0.0f)
+        pad->held |= PAD_RIGHT;
+    if (pad->analog[LEFT_Y] < 0.0f)
+        pad->held |= PAD_UP;
+    if (pad->analog[LEFT_Y] > 0.0f)
+        pad->held |= PAD_DOWN;
+    /* FAKEMATCH: a guess standing in for the input lock test of PAL. `quiet` and these stores are invented: nothing in
+       retail shows them, because the branch folds away. They only add the instructions that size GCSE's hash table
+       (400-403 here, against 388 without), which sets retail's spill slot order. */
     if (quiet != 0) {
-        p->pressed = 0;
-        p->released = 0;
-        p->raw_pressed = 0;
-        p->raw_released = 0;
-        p->pressed_unmasked = 0;
-        p->released_unmasked = 0;
-        p->held_unmasked = 0;
-        p->unk348 = 0;
-        p->no_buttons = 0;
-        p->no_direction = 0;
+        pad->pressed = 0;
+        pad->released = 0;
+        pad->raw_pressed = 0;
+        pad->raw_released = 0;
+        pad->pressed_unmasked = 0;
+        pad->released_unmasked = 0;
+        pad->held_unmasked = 0;
+        pad->last_held = 0;
+        pad->no_buttons = 0;
+        pad->no_direction = 0;
     }
-    p->pressed = ~p->prev_held & p->held;
-    p->released = ~p->held & p->prev_held;
-    p->no_buttons = p->held == 0;
-    p->no_direction = (p->held & 0xF000) == 0;
-    p->raw_pressed = ~p->prev_held & p->raw_held;
-    p->raw_released = ~p->held & p->prev_raw_held;
-    p->pressed_unmasked = p->pressed;
-    p->released_unmasked = p->released;
-    p->held_unmasked = p->held;
-    p->unk348 = p->held;
+    pad->pressed = ~pad->prev_held & pad->held;
+    pad->released = ~pad->held & pad->prev_held;
+    pad->no_buttons = pad->held == 0;
+    pad->no_direction = (pad->held & PAD_DIRECTIONS) == 0;
+    pad->raw_pressed = ~pad->prev_held & pad->raw_held;
+    pad->raw_released = ~pad->held & pad->prev_raw_held;
+    pad->pressed_unmasked = pad->pressed;
+    pad->released_unmasked = pad->released;
+    pad->held_unmasked = pad->held;
+    pad->last_held = pad->held;
     if (gCheats.mirror) {
-        p->analog_prev[2] = -p->analog_prev[2];
-        p->analog_prev[0] = -p->analog_prev[0];
-        if (((s32)p->held_unmasked) & 0x8000) {
-            p->held_unmasked = (((s32)p->held_unmasked) & ~0x8000) | 0x2000;
-        } else if (((s32)p->held_unmasked) & 0x2000) {
-            p->held_unmasked = (((s32)p->held_unmasked) & ~0x2000) | 0x8000;
+        pad->analog_prev[LEFT_X] = -pad->analog_prev[LEFT_X];
+        pad->analog_prev[RIGHT_X] = -pad->analog_prev[RIGHT_X];
+        if (((s32)pad->held_unmasked) & PAD_LEFT) {
+            pad->held_unmasked = (((s32)pad->held_unmasked) & ~PAD_LEFT) | PAD_RIGHT;
+        } else if (((s32)pad->held_unmasked) & PAD_RIGHT) {
+            pad->held_unmasked = (((s32)pad->held_unmasked) & ~PAD_RIGHT) | PAD_LEFT;
         }
-        if (((s32)p->pressed_unmasked) & 0x8000) {
-            p->pressed_unmasked = (((s32)p->pressed_unmasked) & ~0x8000) | 0x2000;
-        } else if (((s32)p->pressed_unmasked) & 0x2000) {
-            p->pressed_unmasked = (((s32)p->pressed_unmasked) & ~0x2000) | 0x8000;
+        if (((s32)pad->pressed_unmasked) & PAD_LEFT) {
+            pad->pressed_unmasked = (((s32)pad->pressed_unmasked) & ~PAD_LEFT) | PAD_RIGHT;
+        } else if (((s32)pad->pressed_unmasked) & PAD_RIGHT) {
+            pad->pressed_unmasked = (((s32)pad->pressed_unmasked) & ~PAD_RIGHT) | PAD_LEFT;
         }
-        if (((s32)p->released_unmasked) & 0x8000) {
-            p->released_unmasked = (((s32)p->released_unmasked) & ~0x8000) | 0x2000;
-        } else if (((s32)p->released_unmasked) & 0x2000) {
-            p->released_unmasked = (((s32)p->released_unmasked) & ~0x2000) | 0x8000;
+        if (((s32)pad->released_unmasked) & PAD_LEFT) {
+            pad->released_unmasked = (((s32)pad->released_unmasked) & ~PAD_LEFT) | PAD_RIGHT;
+        } else if (((s32)pad->released_unmasked) & PAD_RIGHT) {
+            pad->released_unmasked = (((s32)pad->released_unmasked) & ~PAD_RIGHT) | PAD_LEFT;
         }
     }
-    if (p->mode == 1) {
-        p->held &= ~0x5030;
-        p->pressed &= ~0x5030;
-        p->released &= ~0x5030;
-        p->analog[0] = 0.0f;
-        p->analog[1] = 0.0f;
-        p->mode = 0;
+    if (pad->mode == PAD_MODE_NO_MOVES) {
+        pad->held &= ~(PAD_UP | PAD_DOWN | PAD_TRIANGLE | PAD_CIRCLE);
+        pad->pressed &= ~(PAD_UP | PAD_DOWN | PAD_TRIANGLE | PAD_CIRCLE);
+        pad->released &= ~(PAD_UP | PAD_DOWN | PAD_TRIANGLE | PAD_CIRCLE);
+        pad->analog[RIGHT_X] = 0.0f;
+        pad->analog[RIGHT_Y] = 0.0f;
+        pad->mode = 0;
     }
-    if (p->mode == 2) {
-        p->held &= 0x900;
-        p->pressed &= 0x900;
-        p->released &= 0x900;
-        p->raw_held &= 0x900;
-        p->no_direction = 1;
-        p->analog[2] = 0.0f;
-        p->analog[3] = 0.0f;
-        p->mode = 0;
+    if (pad->mode == PAD_MODE_MENU_ONLY) {
+        pad->held &= (PAD_START | PAD_SELECT);
+        pad->pressed &= (PAD_START | PAD_SELECT);
+        pad->released &= (PAD_START | PAD_SELECT);
+        pad->raw_held &= (PAD_START | PAD_SELECT);
+        pad->no_direction = 1;
+        pad->analog[LEFT_X] = 0.0f;
+        pad->analog[LEFT_Y] = 0.0f;
+        pad->mode = 0;
     }
-    v[0] = p->analog[2];
-    v[1] = p->analog[3];
-    mag = vector_length_xy(v);
-    ang = fast_arc_tan(v[0], v[1]);
-    p->hist_mag[p->hist_idx] = mag;
-    p->hist_ang[p->hist_idx] = ang;
-    if (mag > 0.9f) {
+    stick[0] = pad->analog[LEFT_X];
+    stick[1] = pad->analog[LEFT_Y];
+    push = vector_length_xy(stick);
+    angle = fast_arc_tan(stick[0], stick[1]);
+    pad->hist_mag[pad->hist_idx] = push;
+    pad->hist_ang[pad->hist_idx] = angle;
+    if (push > 0.9f) {
         for (j = 1; j < scale_game_frame_count(4); j++) {
-            float m = p->hist_mag[(p->hist_idx - j + 30) % 30];
-            if (m > 0.9f)
+            float old_push = pad->hist_mag[(pad->hist_idx - j + PAD_HISTORY) % PAD_HISTORY];
+            if (old_push > 0.9f)
                 break;
-            if (m < 0.25f) {
-                p->pressed |= 0x10000;
+            if (old_push < 0.25f) {
+                pad->pressed |= PAD_STICK_FLICK;
                 break;
             }
         }
-        if (!(p->pressed & 0x10000)) {
+        if (!(pad->pressed & PAD_STICK_FLICK)) {
             for (k = 1; k < scale_game_frame_count(5); k++) {
-                if (FastDiffRots(p->hist_ang[(p->hist_idx - k + 30) % 30], ang) > DEG(55)) {
-                    p->pressed |= 0x10000;
+                if (FastDiffRots(pad->hist_ang[(pad->hist_idx - k + PAD_HISTORY) % PAD_HISTORY], angle) > DEG(55)) {
+                    pad->pressed |= PAD_STICK_FLICK;
                     break;
                 }
             }
         }
     }
-    p->hist_btn[p->hist_idx] = p->pressed;
-    p->hist_idx = (p->hist_idx + 1) % 30;
-    if (++p->hist_count > 30) {
-        p->hist_count = 30;
+    pad->hist_btn[pad->hist_idx] = pad->pressed;
+    pad->hist_idx = (pad->hist_idx + 1) % PAD_HISTORY;
+    if (++pad->hist_count > PAD_HISTORY) {
+        pad->hist_count = PAD_HISTORY;
     }
-    if (p->rep_rate) {
-        cur = p->held;
-        if (cur != 0 && cur == p->prev_held) {
-            u8 t = --p->rep_timer;
-            if (0 == t || t == 255) {
-                p->rep_timer = p->rep_rate;
-                p->pressed = cur;
+    if (pad->rep_rate) {
+        held = pad->held;
+        if (held != 0 && held == pad->prev_held) {
+            u8 left = --pad->rep_timer;
+            if (0 == left || left == 255) {
+                pad->rep_timer = pad->rep_rate;
+                pad->pressed = held;
             }
         } else {
-            p->rep_timer = p->rep_delay;
+            pad->rep_timer = pad->rep_delay;
         }
     }
 }

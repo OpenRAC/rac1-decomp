@@ -51,6 +51,7 @@
 #include "structs/target_info.h"
 #include "structs/usage_stats.h"
 #include "structs/world_quad.h"
+#include "structs/moby_anim.h"
 
 extern Hero g_hero;
 extern PadState g_controller_state;
@@ -217,7 +218,7 @@ void doom_bot_update(Moby *m) {
         fast_dec_timer(&vars->trouble);
         qcopy(&vars->last_pos, &m->pos);
         if (probe_moby_raised_sphere_collision(m, 5, 0)) {
-            if (HIT_MOBY && coll_hit_result.unk1C < 0 && (HIT_MOBY->flags & MOBY_IS_TARGET) && HIT_MOBY->pclass &&
+            if (HIT_MOBY && coll_hit_result.unk1C < 0 && (HIT_MOBY->flags & 0x1000) && HIT_MOBY->pclass &&
                 HIT_MOBY->pclass->type == MOBY_TYPE_CREATURE) {
                 m->state = DOOM_BOT_EXPLODES;
             } else if (!HIT_MOBY || coll_hit_result.unk1C < 0) {
@@ -264,7 +265,7 @@ void doom_bot_update(Moby *m) {
                 FastVecScale(&vars->velocity, &vars->velocity, 0.5f);
             }
             clamp_vec_length_xy(frame_scale * 0.05f, &vars->velocity, &vars->velocity);
-            if (m->anim_flags & 2) {
+            if (m->anim_flags & MOBY_ANIM_LOOPED) {
                 if (!blocked) {
                     BLEND_TO(m, 5, 5)
                 } else
@@ -275,7 +276,7 @@ void doom_bot_update(Moby *m) {
         case DOOM_BOT_WAITS:
         case 9:
         case 10:
-            if (m->anim_flags & 2)
+            if (m->anim_flags & MOBY_ANIM_LOOPED)
                 m->state = DOOM_BOT_STANDS;
             goto Contact;
         case DOOM_BOT_STANDS:
@@ -349,7 +350,7 @@ void doom_bot_update(Moby *m) {
                     Hero *hero = &g_hero;
                     if (vars->target == hero->moby) {
                         m->state = DOOM_BOT_WALKS;
-                        if ((m->anim_flags & 2) && m->next_seq != 6)
+                        if ((m->anim_flags & MOBY_ANIM_LOOPED) && m->next_seq != 6)
                             MobyBlendAnimation(m, 6, 0, scale_ticks(0));
                         vars->max_speed = frame_scale * BOT_WALK_SPEED * speed;
                     }
@@ -488,7 +489,7 @@ void doom_bot_update(Moby *m) {
             DeleteMoby(m);
             return;
         case DOOM_BOT_NOTICES:
-            if (m->anim_flags & 2) {
+            if (m->anim_flags & MOBY_ANIM_LOOPED) {
                 m->state = DOOM_BOT_RUNS;
                 BLEND_TO(m, 7, 10)
                 vars->max_speed = frame_scale * BOT_RUN_SPEED * speed;
@@ -744,13 +745,13 @@ void mine_glove_update(Moby *m) {
     switch (m->state) {
         case GLOVE_STARTS:
             vars->held = 0;
-            if (!(m->anim_flags & 2))
+            if (!(m->anim_flags & MOBY_ANIM_LOOPED))
                 m->state = GLOVE_COMES_OUT;
             else
                 m->state = GLOVE_READY;
             /* fall through */
         case GLOVE_COMES_OUT:
-            if (m->anim_flags & 2)
+            if (m->anim_flags & MOBY_ANIM_LOOPED)
                 m->state = GLOVE_READY;
             break;
         case GLOVE_THROWS:
@@ -974,13 +975,13 @@ void bomb_glove_update(Moby *m) {
     switch (m->state) {
         case GLOVE_STARTS:
             vars->held = 0;
-            if (!(m->anim_flags & 2))
+            if (!(m->anim_flags & MOBY_ANIM_LOOPED))
                 m->state = GLOVE_COMES_OUT;
             else
                 m->state = GLOVE_READY;
             /* fall through */
         case GLOVE_COMES_OUT:
-            if (m->anim_flags & 2)
+            if (m->anim_flags & MOBY_ANIM_LOOPED)
                 m->state = GLOVE_READY;
             break;
         case GLOVE_THROWS:
@@ -1489,7 +1490,7 @@ void decoy_update(Moby *m) {
             vars->timer = 0;
             {
                 Moby *glove = vars->owner;
-                if (glove != 0 && (glove->state & 0xF0) != 0xF0 && (glove = g_hero.items[0].moby) != 0 &&
+                if (glove != 0 && (glove->state & 0xF0) != 240 && (glove = g_hero.items[0].moby) != 0 &&
                     glove->oclass == MOBY_CLASS_DECOY_GLOVE)
                     return;
             }
@@ -1618,7 +1619,7 @@ void decoy_update(Moby *m) {
                     goto skip;
                 {
                     if (vars->hit_timer == 0) {
-                        if (*(u16 *)&message->kind == 0x101 /* KEPT: kind 1, strength 1 */ && vars->hit_timer == 0 &&
+                        if (*(u16 *)&message->kind == 257 /* KEPT: kind 1, strength 1 */ && vars->hit_timer == 0 &&
                             vars->hit_once == 0) {
                             vars->hit_timer = (short)scale_ticks(100);
                             vars->hit_once = 1;
@@ -1657,7 +1658,7 @@ void decoy_update(Moby *m) {
         skip:
             m->hit_slot = 255;
             StepColorFade(m, vars);
-            if ((m->anim_flags & 2) != 0) {
+            if ((m->anim_flags & MOBY_ANIM_LOOPED) != 0) {
                 BLEND_TO(m, 2, 10)
                 m->anim_speed = random_float_between(0.7f, 1.05f);
             }
@@ -1695,9 +1696,9 @@ void decoy_update(Moby *m) {
             length = probe_ground_height(&m->pos, 0, 0.5f);
             if (length != 0.0f && HIT_MOBY != 0)
                 RotateWithMoby(m, HIT_MOBY, &m->pos, &m->rot, &m->pos, &m->rot);
-            if ((m->anim_flags & 2) != 0)
+            if ((m->anim_flags & MOBY_ANIM_LOOPED) != 0)
                 *(int *)&m->anim_speed = 0;
-            if (FastDecTimer(&vars->timer) != 0 || (m->anim_flags & 2) != 0)
+            if (FastDecTimer(&vars->timer) != 0 || (m->anim_flags & MOBY_ANIM_LOOPED) != 0)
                 m->state = DECOY_SHRINKS;
             break;
         case DECOY_SHRINKS:
@@ -2177,7 +2178,7 @@ void swingshot_update(Moby *m) {
     switch (m->state) {
         case SWINGSHOT_STARTS:
         case SWINGSHOT_READY:
-            if (m->anim_flags & 2) {
+            if (m->anim_flags & MOBY_ANIM_LOOPED) {
                 BLEND_TO(m, 1, 10)
                 m->state = SWINGSHOT_READY;
             }
@@ -2209,7 +2210,7 @@ void swingshot_update(Moby *m) {
             break;
         case SWINGSHOT_HOOK_FLIES:
             DRAW_CABLE;
-            if (m->anim_flags & 2) {
+            if (m->anim_flags & MOBY_ANIM_LOOPED) {
                 BLEND_TO(m, 4, 10)
             }
             FastVecSub(&way, &g_hero.grapple_target->pos, &vars->hook->pos);
@@ -2257,7 +2258,7 @@ void swingshot_update(Moby *m) {
                 m->state = SWINGSHOT_LETS_GO;
                 break;
             }
-            if (m->anim_flags & 2) {
+            if (m->anim_flags & MOBY_ANIM_LOOPED) {
                 BLEND_TO(m, 4, 10)
             }
             DRAW_CABLE;
@@ -2286,7 +2287,7 @@ void swingshot_update(Moby *m) {
             break;
         case SWINGSHOT_PULLS:
             qcopy(&vars->hook->pos, &g_hero.grapple_target->pos);
-            if (m->anim_flags & 2) {
+            if (m->anim_flags & MOBY_ANIM_LOOPED) {
                 BLEND_TO(m, 4, 10)
             }
             vars->wave_size = vars->wave_size * (frame_scale * -0.100000024f + 1.0f);
@@ -2317,7 +2318,7 @@ void swingshot_update(Moby *m) {
             break;
         case SWINGSHOT_SWING_HOOK_FLIES:
             DRAW_CABLE;
-            if (m->anim_flags & 2) {
+            if (m->anim_flags & MOBY_ANIM_LOOPED) {
                 BLEND_TO(m, 4, 10)
             }
             FastVecSub(&way, &g_hero.swing_target_moby->pos, &vars->hook->pos);
@@ -2335,7 +2336,7 @@ void swingshot_update(Moby *m) {
             m->state = SWINGSHOT_SWING_TIGHTENS;
             break;
         case SWINGSHOT_SWING_TIGHTENS:
-            if (m->anim_flags & 2) {
+            if (m->anim_flags & MOBY_ANIM_LOOPED) {
                 BLEND_TO(m, 4, 10)
             }
             DRAW_CABLE;
@@ -2348,7 +2349,7 @@ void swingshot_update(Moby *m) {
         case SWINGSHOT_SWINGS:
             if (g_hero.swing_target_moby)
                 qcopy(&vars->hook->pos, &g_hero.swing_target_moby->pos);
-            if (m->anim_flags & 2) {
+            if (m->anim_flags & MOBY_ANIM_LOOPED) {
                 BLEND_TO(m, 4, 10)
             }
             vars->wave_size = vars->wave_size * (frame_scale * -0.6f + 1.0f);
@@ -2358,7 +2359,7 @@ void swingshot_update(Moby *m) {
                 m->state = SWINGSHOT_SWING_LETS_GO;
             break;
         case SWINGSHOT_SWING_LETS_GO:
-            if (m->anim_flags & 2) {
+            if (m->anim_flags & MOBY_ANIM_LOOPED) {
                 BLEND_TO(m, 4, 10)
             }
             DRAW_CABLE;
@@ -2366,7 +2367,7 @@ void swingshot_update(Moby *m) {
             m->state = SWINGSHOT_SWING_REELS_IN;
             break;
         case SWINGSHOT_SWING_REELS_IN:
-            if (m->anim_flags & 2) {
+            if (m->anim_flags & MOBY_ANIM_LOOPED) {
                 BLEND_TO(m, 4, 10)
             }
             moby_point_position(m, 0, &from);
@@ -2413,7 +2414,7 @@ Moby *spawn_swingshot_hook(Moby *owner, float speed) {
         BLEND_TO(m, 0, 10)
         moby_build_matrix(m);
         m->state = 0;
-        m->flags |= 4;
+        m->flags |= MOBY_NO_BOUNDS;
     }
     return m;
 }
@@ -2454,7 +2455,7 @@ void swingshot_hook_update(Moby *m) {
     }
     switch (m->state) {
         case HOOK_STARTS:
-            if (m->anim_flags & 2) {
+            if (m->anim_flags & MOBY_ANIM_LOOPED) {
                 BLEND_TO(m, 1, 10)
                 m->state = HOOK_CLOSED;
                 m->anim_speed = 1.0f;
@@ -2473,13 +2474,13 @@ void swingshot_hook_update(Moby *m) {
             }
             break;
         case HOOK_FOLDS_UP:
-            if (m->anim_flags & 2) {
+            if (m->anim_flags & MOBY_ANIM_LOOPED) {
                 DeleteMoby(m);
                 return;
             }
             break;
         case HOOK_OPENS:
-            if (m->anim_flags & 2) {
+            if (m->anim_flags & MOBY_ANIM_LOOPED) {
                 BLEND_TO(m, 4, 10)
                 m->state = HOOK_OPEN;
             }
@@ -2491,7 +2492,7 @@ void swingshot_hook_update(Moby *m) {
             }
             break;
         case HOOK_GRIPS:
-            if (m->anim_flags & 2)
+            if (m->anim_flags & MOBY_ANIM_LOOPED)
                 *(int *)&m->anim_speed = 0;
             if ((unsigned)(vars->owner->state - SWINGSHOT_LETS_GO) < 2) { /* or SWINGSHOT_REELS_IN */
                 m->anim_speed = 1.0f;
@@ -2502,7 +2503,7 @@ void swingshot_hook_update(Moby *m) {
         case 6:
             break;
         case HOOK_CLOSES:
-            if (!(m->anim_flags & 2))
+            if (!(m->anim_flags & MOBY_ANIM_LOOPED))
                 break;
             /* fall through */
         default:
@@ -2688,14 +2689,14 @@ void glove_of_doom_update(Moby *m) {
     switch (m->state) {
         case GLOVE_STARTS:
             vars->held = 0;
-            if (m->anim_flags & 2) {
+            if (m->anim_flags & MOBY_ANIM_LOOPED) {
                 m->state = GLOVE_READY;
             } else {
                 m->state = GLOVE_COMES_OUT;
             }
             /* fall through */
         case GLOVE_COMES_OUT:
-            if (m->anim_flags & 2) {
+            if (m->anim_flags & MOBY_ANIM_LOOPED) {
                 m->state = GLOVE_READY;
             }
             break;

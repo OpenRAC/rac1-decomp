@@ -9,8 +9,8 @@ void process_helicopter_hits_and_reactivation(char *m, int flag) {
             helicopter_hit_count += 1;
             if (helicopter_hit_count >= 5) {
                 q = (unsigned char *)gSkillPoints;
-                if (q[0x15] == 0) {
-                    q[0x15] = 1;
+                if (q[21] == 0) {
+                    q[21] = 1;
                     allocate_voice_for_bank_entry(1, 0, 0);
                     queue_dialogue_message(TEXT_GOT_SKILL_POINT, -1);
                 }
@@ -25,15 +25,15 @@ void process_helicopter_hits_and_reactivation(char *m, int flag) {
     *(unsigned char *)(m + 0xA4) = 255;
     if (planetbuster_engaged != 0 && flag != 0) {
         *(int *)(m + 0x94) = 0;
-        *(unsigned short *)(m + 0x34) = (*(unsigned short *)(m + 0x34) | 0x41) & 0xEFFF;
+        *(unsigned short *)(m + 0x34) = (*(unsigned short *)(m + 0x34) | (MOBY_HIDDEN | MOBY_NO_ANIM)) & 0xEFFF;
     }
-    if (*(int *)(d + 0xA4) == 0 && (*(unsigned short *)(m + 0x34) & 1) == 0)
+    if (*(int *)(d + 0xA4) == 0 && (*(unsigned short *)(m + 0x34) & MOBY_HIDDEN) == 0)
         return;
     if (fast_dec_timer((int *)(d + 0xA4)) != 0 && flag != 0 && planetbuster_engaged == 0) {
-        *(int *)(m + 0x94) = *(int *)(*(char **)(m + 0x24) + 0x10);
-        *(unsigned short *)(m + 0x34) = (*(unsigned short *)(m + 0x34) & 0xFFBE) | 0x1000;
+        *(int *)(m + 0x94) = *(int *)(*(char **)(m + 0x24) + 16);
+        *(unsigned short *)(m + 0x34) = (*(unsigned short *)(m + 0x34) & ~(MOBY_HIDDEN | MOBY_NO_ANIM)) | 0x1000;
     } else {
         *(int *)(m + 0x94) = 0;
-        *(unsigned short *)(m + 0x34) = (*(unsigned short *)(m + 0x34) | 0x41) & 0xEFFF;
+        *(unsigned short *)(m + 0x34) = (*(unsigned short *)(m + 0x34) | (MOBY_HIDDEN | MOBY_NO_ANIM)) & 0xEFFF;
     }
 }

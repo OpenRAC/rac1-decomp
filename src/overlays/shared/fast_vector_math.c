@@ -9,6 +9,7 @@
 #include "game/math/fastfunc.h"
 #include "structs/gs.h"
 #include "structs/gs_packet.h"
+#include "structs/fs_aa.h"
 
 ASM_FUNC("asm/overlays", func_L00_001FEF78);
 ASM_FUNC("asm/overlays", func_L00_001FEFE0);
@@ -62,9 +63,9 @@ float step_rotation_toward_target(float a, float b, float c) {
     }
     return FastAddRots(a, c);
 }
-typedef unsigned int u128_FAB40 __attribute__((mode(TI)));
+typedef unsigned int Quad128 __attribute__((mode(TI)));
 
-extern FsAa_FAB40 fs_aa_buffer;
+extern DisplayBuffers fs_aa_buffer;
 extern void *active_fs_aa_buffer MACRO_ADDR;
 extern int display_buffer_address MACRO_ADDR;
 extern int draw_buffer_address MACRO_ADDR;
@@ -72,8 +73,9 @@ extern int depth_buffer_address MACRO_ADDR;
 
 extern char second_clear_packet[];
 
-#define FA ((FsAa_FAB40 *)D_0015EFB8)
+#define FA ((DisplayBuffers *)D_0015EFB8)
 
+/* The copy of SetupFS_AA_buffer that the levels have. */
 void setup_fs_aa_buffer_level(int display_width, int display_height, int storage_width, int storage_height,
                               int display_offset_x, int display_offset_y) {
     unsigned long *q;
@@ -85,133 +87,134 @@ void setup_fs_aa_buffer_level(int display_width, int display_height, int storage
     fs_aa_buffer.storage_height = storage_height;
     fs_aa_buffer.display_offset_x = display_offset_x;
     fs_aa_buffer.display_offset_y = display_offset_y;
-    fs_aa_buffer.reserved170 = 0;
-    fs_aa_buffer.storage_psm = 0;
-    fs_aa_buffer.psm = 0;
-    fs_aa_buffer.target_psm = 0;
-    fs_aa_buffer.zpsm = 49;
-    fs_aa_buffer.fbp1 = display_buffer_address >> 13;
-    fs_aa_buffer.fbp0 = draw_buffer_address >> 13;
-    fs_aa_buffer.zbp = depth_buffer_address >> 13;
+    fs_aa_buffer.unk170 = 0;
+    fs_aa_buffer.storage_pixels = 0;
+    fs_aa_buffer.draw_pixels = 0;
+    fs_aa_buffer.target_pixels = 0;
+    fs_aa_buffer.depth_pixels = GS_PIXELS_Z24;
+    fs_aa_buffer.storage_page = display_buffer_address >> 13;
+    fs_aa_buffer.draw_page = draw_buffer_address >> 13;
+    fs_aa_buffer.depth_page = depth_buffer_address >> 13;
     sceGsDefDispEnv(&fs_aa_buffer, 0, storage_width, storage_height, display_offset_x, display_offset_y);
-    FA->dispfb.FBP = fs_aa_buffer.fbp1;
-    sce_gs_set_def_draw_env(&FA->frame0, fs_aa_buffer.psm, fs_aa_buffer.display_width, fs_aa_buffer.display_height, 3,
-                            fs_aa_buffer.zpsm);
-    FA->frame0.FBP = fs_aa_buffer.fbp0;
-    *(unsigned long *)&FA->draw0[1] = (long)fs_aa_buffer.zbp | ((unsigned long)(fs_aa_buffer.zpsm & 0xF) << 24);
-    *(u128_FAB40 *)&FA->giftag0 = 0;
-    FA->giftag0.NLOOP = 8;
-    FA->giftag0.EOP = 1;
-    FA->giftag0.NREG = 1;
-    FA->giftag0.REGS0 = 14;
-    sce_gs_set_def_draw_env(&FA->frame1, fs_aa_buffer.storage_psm, fs_aa_buffer.storage_width,
+    FA->dispfb.FBP = fs_aa_buffer.storage_page;
+    sce_gs_set_def_draw_env(&FA->draw_frame, fs_aa_buffer.draw_pixels, fs_aa_buffer.display_width,
+                            fs_aa_buffer.display_height, 3, fs_aa_buffer.depth_pixels);
+    FA->draw_frame.FBP = fs_aa_buffer.draw_page;
+    *(unsigned long *)&FA->draw_registers[1] =
+        (long)fs_aa_buffer.depth_page | ((unsigned long)(fs_aa_buffer.depth_pixels & 0xF) << 24);
+    *(Quad128 *)&FA->draw_tag = 0;
+    FA->draw_tag.NLOOP = 8;
+    FA->draw_tag.EOP = 1;
+    FA->draw_tag.NREG = 1;
+    FA->draw_tag.REGS0 = GIF_REGS_AD;
+    sce_gs_set_def_draw_env(&FA->storage_frame, fs_aa_buffer.storage_pixels, fs_aa_buffer.storage_width,
                             fs_aa_buffer.storage_height, 0, 0);
-    FA->frame1.FBP = fs_aa_buffer.fbp1;
-    *(unsigned long *)&FA->draw1[1] = 1UL << 32;
-    *(u128_FAB40 *)&FA->giftag1 = 0;
-    FA->giftag1.NLOOP = 8;
-    FA->giftag1.EOP = 1;
-    FA->giftag1.NREG = 1;
-    FA->giftag1.REGS0 = 14;
+    FA->storage_frame.FBP = fs_aa_buffer.storage_page;
+    *(unsigned long *)&FA->storage_registers[1] = GS_DEPTH_NOT_WRITTEN;
+    *(Quad128 *)&FA->storage_tag = 0;
+    FA->storage_tag.NLOOP = 8;
+    FA->storage_tag.EOP = 1;
+    FA->storage_tag.NREG = 1;
+    FA->storage_tag.REGS0 = GIF_REGS_AD;
 
     q = (unsigned long *)fs_aa_transfer_packet;
-    q[0] = 0x408B400000000001UL;
-    q[1] = 0xEEEE;
-    q[2] = 0x30000;
-    q[3] = 71;
-    q[4] = 5;
-    q[5] = 8;
-    q[6] = 0x100000261UL;
-    q[7] = 20;
-    q[8] = ((long)FA->fbp0 << 5) | ((unsigned long)((FA->display_width >> 6) & 0x3F) << 14) | ((long)FA->psm << 20) |
-           0xEA8000000UL;
-    q[9] = 6;
-    q[10] = 0x4400000000008010UL;
-    q[11] = 0x5353;
+    q[0] = GIF_AD_PRIM(4, GS_PRIM_SPRITE | GS_PRIM_TEXTURE | GS_PRIM_UV);
+    q[1] = GIF_REGS_AD4;
+    q[2] = GS_DEPTH_ALWAYS;
+    q[3] = GS_REG_TEST;
+    q[4] = GS_CLAMP_EDGE;
+    q[5] = GS_REG_CLAMP;
+    q[6] = GS_TEX1_SMOOTH_ONE_LEVEL;
+    q[7] = GS_REG_TEX1;
+    q[8] = DRAWN_PICTURE_TEX0;
+    q[9] = GS_REG_TEX0;
+    q[10] = GIF_REGLIST_END_TIMES(4, STRIPS);
+    q[11] = GS_REGS_TEXTURED_CORNERS;
     {
         unsigned long *p;
         int i;
-        for (i = 0, p = q + 12; i < 16; i++) {
+        for (i = 0, p = q + 12; i < STRIPS; i++) {
             *p++ = i * FA->display_width;
-            *p++ = (i * FA->storage_width + (0x8000 - FA->storage_width * 8)) |
-                   ((long)(0x7FF8 - FA->storage_height * 8) << 16);
+            *p++ = (i * FA->storage_width + (GS_CENTRE - FA->storage_width * 8)) |
+                   ((long)(GS_CENTRE - 8 - FA->storage_height * 8) << 16);
             *p++ = (i + 1) * FA->display_width | ((long)FA->display_height << 20);
-            *p++ = ((i + 1) * FA->storage_width + (0x8000 - FA->storage_width * 8)) |
-                   ((long)(FA->storage_height * 8 + 0x7FF8) << 16);
+            *p++ = ((i + 1) * FA->storage_width + (GS_CENTRE - FA->storage_width * 8)) |
+                   ((long)(FA->storage_height * 8 + GS_CENTRE - 8) << 16);
         }
     }
     q[76] = GIF_REGLIST_END(4);
     q[77] = GS_REGS_FLAT;
-    q[78] = 385;
+    q[78] = GS_PRIM_LINE | GS_PRIM_ANTIALIAS | GS_PRIM_UV;
     q[79] = 0x80000000UL;
-    q[80] = 0x6FF8 | ((long)(0x7FF8 - FA->storage_height * 8) << 16);
-    q[81] = 0x6FF8 | ((long)(FA->storage_height * 8 + 0x7FF8) << 16);
+    q[80] = (STRIPS_LEFT - 8) | ((long)(GS_CENTRE - 8 - FA->storage_height * 8) << 16);
+    q[81] = (STRIPS_LEFT - 8) | ((long)(FA->storage_height * 8 + GS_CENTRE - 8) << 16);
 
     q = (unsigned long *)fs_aa_resample_packet;
-    q[0] = 0x308B400000000001UL;
-    q[1] = 3822;
-    q[2] = 0x30000;
-    q[3] = 71;
-    q[4] = 0x100000261UL;
-    q[5] = 20;
-    q[6] = ((long)FA->fbp0 << 5) | ((unsigned long)((FA->display_width >> 6) & 0x3F) << 14) | ((long)FA->psm << 20) |
-           0xEA8000000UL;
-    q[7] = 6;
-    q[8] = 0x4400000000008010UL;
-    q[9] = 0x5353;
+    q[0] = GIF_AD_PRIM(3, GS_PRIM_SPRITE | GS_PRIM_TEXTURE | GS_PRIM_UV);
+    q[1] = GIF_REGS_AD3;
+    q[2] = GS_DEPTH_ALWAYS;
+    q[3] = GS_REG_TEST;
+    q[4] = GS_TEX1_SMOOTH_ONE_LEVEL;
+    q[5] = GS_REG_TEX1;
+    q[6] = DRAWN_PICTURE_TEX0;
+    q[7] = GS_REG_TEX0;
+    q[8] = GIF_REGLIST_END_TIMES(4, STRIPS);
+    q[9] = GS_REGS_TEXTURED_CORNERS;
     {
         unsigned long *p = q + 10;
         int i;
-        for (i = 0; i < 16; i++) {
+        for (i = 0; i < STRIPS; i++) {
             *p++ = i * FA->display_width;
-            *p++ = (i * 0x200 + 0x6FF8) | ((long)(0x7FF8 - FA->storage_height * 8) << 16);
-            *p++ = (i + 1) * FA->display_width | 0x1A000000;
-            *p++ = (i * 0x200 + 0x71F8) | ((long)(FA->storage_height * 8 + 0x7FF8) << 16);
+            *p++ = (i * STRIP_WIDTH + STRIPS_LEFT - 8) | ((long)(GS_CENTRE - 8 - FA->storage_height * 8) << 16);
+            *p++ = (i + 1) * FA->display_width | (416 << 20);
+            *p++ = (i * STRIP_WIDTH + STRIPS_LEFT - 8 + STRIP_WIDTH) |
+                   ((long)(FA->storage_height * 8 + GS_CENTRE - 8) << 16);
         }
     }
 
     q = (unsigned long *)fs_aa_draw_packet;
-    q[0] = 0x408B400000000001UL;
-    q[1] = 0xEEEE;
-    q[2] = 0x30000;
-    q[3] = 71;
-    q[4] = 5;
-    q[5] = 8;
-    q[6] = 0x100000261UL;
-    q[7] = 20;
-    q[8] = ((long)FA->fbp0 << 5) | ((unsigned long)((FA->display_width >> 6) & 0x3F) << 14) | ((long)FA->psm << 20) |
-           0xEA8000000UL;
-    q[9] = 6;
-    q[10] = 0x4400000000008010UL;
-    q[11] = 0x5353;
+    q[0] = GIF_AD_PRIM(4, GS_PRIM_SPRITE | GS_PRIM_TEXTURE | GS_PRIM_UV);
+    q[1] = GIF_REGS_AD4;
+    q[2] = GS_DEPTH_ALWAYS;
+    q[3] = GS_REG_TEST;
+    q[4] = GS_CLAMP_EDGE;
+    q[5] = GS_REG_CLAMP;
+    q[6] = GS_TEX1_SMOOTH_ONE_LEVEL;
+    q[7] = GS_REG_TEX1;
+    q[8] = DRAWN_PICTURE_TEX0;
+    q[9] = GS_REG_TEX0;
+    q[10] = GIF_REGLIST_END_TIMES(4, STRIPS);
+    q[11] = GS_REGS_TEXTURED_CORNERS;
     {
         unsigned long *p = q + 12;
         int i;
-        for (i = 0; i < 16; i++) {
-            *p++ = i * 0x200;
-            *p++ = (i * 0x200 + 0x7000) | ((long)(0x8000 - FA->display_height * 8) << 16);
-            *p++ = (i * 0x200 + 0x200) | ((long)FA->display_height << 20);
-            *p++ = (i * 0x200 + 0x7200) | ((long)(FA->display_height * 8 + 0x7FF0) << 16);
+        for (i = 0; i < STRIPS; i++) {
+            *p++ = i * STRIP_WIDTH;
+            *p++ = (i * STRIP_WIDTH + STRIPS_LEFT) | ((long)(GS_CENTRE - FA->display_height * 8) << 16);
+            *p++ = (i * STRIP_WIDTH + STRIP_WIDTH) | ((long)FA->display_height << 20);
+            *p++ =
+                (i * STRIP_WIDTH + STRIPS_LEFT + STRIP_WIDTH) | ((long)(FA->display_height * 8 + GS_CENTRE - 16) << 16);
         }
     }
 
     q = (unsigned long *)fs_aa_clear_packet;
-    q[0] = 0x1000000000000001UL;
-    q[1] = 14;
-    q[2] = 0x30000;
-    q[3] = 71;
+    q[0] = GIF_AD(1);
+    q[1] = GIF_REGS_AD;
+    q[2] = GS_DEPTH_ALWAYS;
+    q[3] = GS_REG_TEST;
     q[4] = GIF_REGLIST_END(2);
-    q[5] = 16;
-    q[6] = 262;
+    q[5] = GS_REGS_COLOUR;
+    q[6] = GS_PRIM_SPRITE | GS_PRIM_UV;
     q[7] = 0x80008000UL;
-    q[8] = 0x2400000000008010UL;
-    q[9] = GS_PRIM_TRIANGLE_STRIP | GS_PRIM_BLEND;
+    q[8] = GIF_REGLIST_END_TIMES(2, STRIPS);
+    q[9] = GS_REGS_CORNERS;
     {
         unsigned long *p = q + 10;
         int i;
-        for (i = 0; i < 16; i++) {
-            *p++ = (i * 0x200 + 0x6FF8) | ((long)(0x7FF8 - FA->display_height * 8) << 16);
-            *p++ = (i * 0x200 + 0x71F8) | ((long)(FA->display_height * 8 + 0x7FF8) << 16);
+        for (i = 0; i < STRIPS; i++) {
+            *p++ = (i * STRIP_WIDTH + STRIPS_LEFT - 8) | ((long)(GS_CENTRE - 8 - FA->display_height * 8) << 16);
+            *p++ = (i * STRIP_WIDTH + STRIPS_LEFT - 8 + STRIP_WIDTH) |
+                   ((long)(FA->display_height * 8 + GS_CENTRE - 8) << 16);
         }
     }
 
@@ -219,9 +222,10 @@ void setup_fs_aa_buffer_level(int display_width, int display_height, int storage
     {
         unsigned long *p = q + 8;
         int i;
-        for (i = 0; i < 16; i++) {
-            *p++ = (i * 0x200 + 0x6FF8) | ((long)(0x7FF8 - FA->display_height * 8) << 16);
-            *p++ = (i * 0x200 + 0x71F8) | ((long)(FA->display_height * 8 + 0x7FF8) << 16);
+        for (i = 0; i < STRIPS; i++) {
+            *p++ = (i * STRIP_WIDTH + STRIPS_LEFT - 8) | ((long)(GS_CENTRE - 8 - FA->display_height * 8) << 16);
+            *p++ = (i * STRIP_WIDTH + STRIPS_LEFT - 8 + STRIP_WIDTH) |
+                   ((long)(FA->display_height * 8 + GS_CENTRE - 8) << 16);
         }
     }
 
@@ -229,9 +233,10 @@ void setup_fs_aa_buffer_level(int display_width, int display_height, int storage
     {
         unsigned long *p = q + 8;
         int i;
-        for (i = 0; i < 16; i++) {
-            *p++ = (i * 0x200 + 0x6FF8) | ((long)(0x7FF8 - FA->storage_height * 8) << 16);
-            *p++ = (i * 0x200 + 0x71F8) | ((long)(FA->storage_height * 8 + 0x7FF8) << 16);
+        for (i = 0; i < STRIPS; i++) {
+            *p++ = (i * STRIP_WIDTH + STRIPS_LEFT - 8) | ((long)(GS_CENTRE - 8 - FA->storage_height * 8) << 16);
+            *p++ = (i * STRIP_WIDTH + STRIPS_LEFT - 8 + STRIP_WIDTH) |
+                   ((long)(FA->storage_height * 8 + GS_CENTRE - 8) << 16);
         }
     }
 }

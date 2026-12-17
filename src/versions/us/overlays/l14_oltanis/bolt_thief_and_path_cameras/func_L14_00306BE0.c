@@ -11,11 +11,11 @@ void morphoray_pickup_update(struct Moby *moby) {
                 DeleteMoby(moby);
                 return;
             }
-            initialize_morphoray_private_state_r((void *)moby);
+            initialize_morphoray_private_state((void *)moby);
             probe_ground_height(o + 0x10, 0, 0.5f);
             moby->rot.x = 0.0f;
             moby->rot.y = -DEG(90);
-            moby->pos.z = oltanis_coll_hit_point_z_r[0] + D_L14_001622B8_06BE0;
+            moby->pos.z = oltanis_coll_hit_point_z[0] + D_L14_001622B8_06BE0;
             qcopy(d, o + 0x10);
             moby->state = 1;
             break;
@@ -24,14 +24,14 @@ void morphoray_pickup_update(struct Moby *moby) {
             qcopy(o + 0x10, d);
             FastVecScale(v, o + 0xd0, D_L14_001622C0_06BE0);
             FastVecAdd(o + 0x10, o + 0x10, v);
-            update_morphoray_particles_r(moby);
-            if (oltanis_frame_count_r % 10 != 0)
+            update_morphoray_particles(moby);
+            if (oltanis_frame_count % 10 != 0)
                 return;
             if (!(vec_distance_xy(o + 0x10, g_hero_r.motion.pos.f) < 1.0f))
                 return;
             if (!(absolute_float(*(f32 *)(o + 0x18) - g_hero_r.motion.pos.f[2]) < 2.0f))
                 return;
-            if (gHaveMorphORay_r != 0)
+            if (gHaveMorphORay != 0)
                 *(s32 *)(d + 0x18) = state;
             else
                 *(s32 *)(d + 0x18) = 0;
@@ -40,7 +40,7 @@ void morphoray_pickup_update(struct Moby *moby) {
             moby->state = 2;
             break;
         case 2:
-            if (oltanis_game_mode_r != state) {
+            if (oltanis_game_mode != state) {
                 if (saved_mission_state_r[moby->mission + g_current_level_index_r * 16] != 255) {
                     jet_clear_persistent(moby->mission);
                     memcard_Save(0, -1);
@@ -53,10 +53,10 @@ void morphoray_pickup_update(struct Moby *moby) {
                 DeleteMoby(moby);
                 return;
             }
-            *(u16 *)(o + 0x34) |= 0x41;
+            *(u16 *)(o + 0x34) |= MOBY_HIDDEN | MOBY_NO_ANIM;
             break;
         case 3:
-            ApproachValue_r((f32 *)(o + 0x2c), 0.0f, *(f32 *)(*(u8 **)(o + 0x24) + 0x24) * 0.02f);
+            ApproachValue((f32 *)(o + 0x2c), 0.0f, *(f32 *)(*(u8 **)(o + 0x24) + 36) * 0.02f);
             if (*(f32 *)(o + 0x2c) == 0.0f)
                 DeleteMoby(moby);
             break;

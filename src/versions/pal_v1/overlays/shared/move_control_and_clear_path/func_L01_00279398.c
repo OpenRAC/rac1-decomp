@@ -10,9 +10,9 @@ typedef struct {
 void begin_dialogue_camera_transition(float scale, char *moby) {
     GGv1 *c = (GGv1 *)&fx_cutscene;
     c->f = 1;
-    qcopy(c->p, moby + 0x10);
-    c->p[0] += FastCos(*(float *)(moby + 0x48)) * scale;
-    c->p[1] += FastSin(*(float *)(moby + 0x48)) * scale;
+    qcopy(c->p, moby + 16);
+    c->p[0] += FastCos(*(float *)(moby + 72)) * scale;
+    c->p[1] += FastSin(*(float *)(moby + 72)) * scale;
     clear_u64_value(c->q);
-    c->a = FastAddRots(*(float *)(moby + 0x48), DEG(180));
+    c->a = FastAddRots(*(float *)(moby + 72), DEG(180));
 }

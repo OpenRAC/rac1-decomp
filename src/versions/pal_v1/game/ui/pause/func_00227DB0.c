@@ -50,13 +50,13 @@ void load_level_zero_preserving_progress(s32 slot) {
     sce_scf_get_local_time_from_rtc(save_clock_time);
     if (slot >= 0) {
         memory_card_state.card[0].save_index = slot;
-        memory_card_state.card[0].slots[slot].id = 0;
+        memory_card_state.card[0].slots[slot].level = 0;
         memcard_MakeWholeSave(menu_system.kept_save);
-        memory_card_state.save_data = menu_system.kept_save;
+        memory_card_state.buf = menu_system.kept_save;
         memory_card_state.xC8 = 0;
-        if (memory_card_state.err < 0) {
-            memory_card_state.errCard = 0;
-            memory_card_state.err = CARD_JOB_SAVE;
+        if (memory_card_state.job < 0) {
+            memory_card_state.job_card = 0;
+            memory_card_state.job = CARD_JOB_SAVE;
         }
     }
 }

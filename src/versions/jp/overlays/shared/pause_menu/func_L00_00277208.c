@@ -58,9 +58,7 @@ void initialize_pause_menu(void) {
         }
         level_menu_system.return_page = 0;
         level_menu_system.return_state = 0;
-    }
-
-    /* The panels have one light of their own. */
+    } /* The panels have one light of their own. */
     {
         Vec4 *light = level_moby_lights_14_direction;
         FastVecScale(light, &pause_menu_light_direction, 1.0f);
@@ -107,8 +105,8 @@ void initialize_pause_menu(void) {
         int buffer, background, help_text, packed_picture, picture, picture_end;
         buffer = lvl_resource_buffers.draw_lists[0] + MENU_DRAW_LIST_SIZE;
         background = lvl_resource_buffers.draw_lists[1] + MENU_DRAW_LIST_SIZE;
-        background = background + 0xC000;
-        buffer = buffer + 0xC000;
+        background = background + 49152;
+        buffer = buffer + 49152;
         help_text = buffer + 0x30000;
         packed_picture = background + 0xE0000;
         picture = help_text + 0xC1000;

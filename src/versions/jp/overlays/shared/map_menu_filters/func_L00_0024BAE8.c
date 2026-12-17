@@ -2,7 +2,7 @@
 void MarkSelectedCardSlot(void) {
     MemoryCardState *card = &memory_card_state;
 
-    if (card->state >= 3 || card->err >= 0) {
+    if (card->state >= 3 || card->job >= 0) {
         int index = card->cur;
         char *requests = (char *)&card->card[0].request;
         int *request = (int *)(index * sizeof(McCard) + requests);
@@ -10,7 +10,7 @@ void MarkSelectedCardSlot(void) {
             *request = 2;
     }
     card = &memory_card_state;
-    if (card->card[0].result < -1 || card->buf) {
+    if (card->card[0].result < -1 || card->error) {
         mode_freeze_state = CARD_MENU_START;
         return;
     }

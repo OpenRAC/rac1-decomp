@@ -179,7 +179,7 @@ Moby *spawn_fighter_jet_missile(Moby *owner, float *way, float *pos, float range
         }
         qcopy(&m->pos, pos);
         vars->timer = vars->lifetime = truncate_float_to_s32(range / speed);
-        *(short *)&m->flags = 0x200;
+        *(short *)&m->flags = 512;
         m->scale = m->pclass->scale * (owner->scale / owner->pclass->scale);
         m->alpha = truncate_float_to_s32(vars->size * 24.0f);
         set_moby_color(m, 255, 255, 255);
@@ -188,7 +188,7 @@ Moby *spawn_fighter_jet_missile(Moby *owner, float *way, float *pos, float range
     return m;
 }
 
-extern void Profile_Mark_v(void *, void *) __asm__("func_001E9768");
+extern void Profile_Mark(void *, void *);
 
 /* Copy an xyz vector. */
 static inline void copy_xyz_089d0(float *dst, float *src) {
@@ -246,7 +246,7 @@ void fighter_jet_missile_update(Moby *m) {
             }
             m->rot.y = FastAddRots(m->rot.y, pitch_off);
             BuildSphericalOffset(&vars->velocity, speed, m->rot.z, -m->rot.y);
-            Profile_Mark_v(&m->pos, &vars->target->pos);
+            Profile_Mark(&m->pos, &vars->target->pos);
         } else {
             vars->target = 0;
         }
@@ -306,7 +306,7 @@ Moby *spawn_blarg_ship_shot(Moby *owner, float *way, float *pos, float range, fl
         vars->lifetime = lifetime;
         vars->damage = damage;
         vars->timer = lifetime - 13; /* so many frames pass until `size` is below 0.02 */
-        *(short *)&m->flags = 0x200;
+        *(short *)&m->flags = 512;
         moby_build_matrix(m);
     }
     return m;
@@ -398,7 +398,7 @@ void rocket_1034_update(Moby *m) {
     vec_scale_to_length(&velocity, &velocity, random_float_between(0.1f, 0.2f) * g_frame_time);
     vec_scale_to_length(&offset, &vars->velocity, -random_float_between(g_frame_time * 0.1f, g_frame_time));
     FastVecAdd(&velocity, &velocity, &offset);
-    PartType44Spawn(&m->pos, &velocity, scale_ticks(6), 127, 0xB0B0B0, 3, 40000.0f, 1000.0f, 1.0f, -0.0004f, 0.0f);
+    spawn_cloud_particle(&m->pos, &velocity, scale_ticks(6), 127, 0xB0B0B0, 3, 40000.0f, 1000.0f, 1.0f, -0.0004f, 0.0f);
     pictures = rocket_smoke_texture;
     /* three puffs of smoke along the way of this frame */
     for (fraction = 0.0f; fraction < 1.0f; fraction += 1.0f / 3.0f) {
@@ -406,8 +406,8 @@ void rocket_1034_update(Moby *m) {
         vec_scale_to_length(&offset, &vars->velocity,
                             random_float_between(fraction, fraction + 1.0f / 3.0f) * vars->speed);
         FastVecAdd(&offset, &offset, &m->pos);
-        smoke = PartType44Spawn(&offset, &velocity, scale_ticks(60), 127, 0x606060, 3, 40000.0f, 1000.0f, 1.0f,
-                                -0.0002f, 0.0f);
+        smoke = spawn_cloud_particle(&offset, &velocity, scale_ticks(60), 127, 0x606060, 3, 40000.0f, 1000.0f, 1.0f,
+                                     -0.0002f, 0.0f);
         if (smoke != 0) {
             u8 *smoke_pictures = pictures[23];
             u8 picture = smoke_pictures[0];
@@ -470,7 +470,6 @@ typedef struct TexturePoint {
     f32 u, v;
 } TexturePoint;
 
-extern void draw_env_overlay_mesh_r(int, void *, void *, void *, int) __asm__("func_L00_001FDE48");
 
 extern ViewParams render_fog_context;
 
@@ -584,8 +583,8 @@ void draw_pokitaru_ocean(Moby *m) {
         l11_ocean_strip_vertex_positions[i + 1].y = v0.y;
         l11_ocean_strip_vertex_positions[i + 1].z = v0.z;
     }
-    draw_env_overlay_mesh_r(12, l11_ocean_strip_vertex_positions, ocean_strip_vertex_colors, l11_ocean_strip_vertex_uvs,
-                            1);
+    draw_env_overlay_mesh(12, l11_ocean_strip_vertex_positions, ocean_strip_vertex_colors, l11_ocean_strip_vertex_uvs,
+                          1);
     haze.tex0 = GetEffectTex(22);
     haze.tex1 = GS_TEX1_SMOOTH;
     haze.alpha = GS_BLEND_MIX | GS_BLEND_FIXED(128);
@@ -654,8 +653,8 @@ void draw_pokitaru_ocean(Moby *m) {
                         raise_kernel_trap();
                     }
                 }
-                draw_env_overlay_mesh_r(n, l11_ocean_wave_grid_vertex_positions, pokitaru_water_sheet_colors,
-                                        l11_ocean_wave_grid_vertex_uvs, 1);
+                draw_env_overlay_mesh(n, l11_ocean_wave_grid_vertex_positions, pokitaru_water_sheet_colors,
+                                      l11_ocean_wave_grid_vertex_uvs, 1);
             }
         }
     }
@@ -771,7 +770,6 @@ void ocean_pokitaru_update(Moby *m) {
     AddDrawCallback(draw_pokitaru_ocean, m);
 }
 
-extern int pokitaru_mobys_m __asm__("D_L11_00160058") MACRO_ADDR;
 #define WATER_TILES ((PoolTile *)l11_water_grids)
 
 /* The first variables of a moby that is a tile of water. */
@@ -784,7 +782,7 @@ typedef struct WaterTileVars {
 /* Puts the water of all tiles in the group of this moby at the height of this moby. */
 void Group_CopyZToTableSlots(Moby *m) {
     short *index = pokitaru_moby_groups[m->group];
-    int base = pokitaru_mobys_m;
+    int base = pokitaru_mobys;
     do {
         int offset = (*index & GROUP_INDEX) * sizeof(Moby);
         Moby *tile = (Moby *)(offset + base);
@@ -933,7 +931,7 @@ void append_scaled_screen_triangle_strip(void *shape, int count, float x, float 
         char *start = l11_gif_packet_cursor;
         l11_gif_packet_cursor = start + 16;
         qcopy(l11_gif_packet_cursor, &l11_screen_triangle_strip_setup_gif_tag_template);
-        *(short *)(start + 16) = -0x7FFF; /* one row, and it is the last one */
+        *(short *)(start + 16) = -32767; /* one row, and it is the last one */
     }
     {
         unsigned long *setup = (unsigned long *)(l11_gif_packet_cursor + 16);
@@ -945,7 +943,7 @@ void append_scaled_screen_triangle_strip(void *shape, int count, float x, float 
         char *start = l11_gif_packet_cursor;
         l11_gif_packet_cursor = start + 16;
         qcopy(l11_gif_packet_cursor, &l11_screen_triangle_strip_vertex_gif_tag_template);
-        *(short *)(start + 16) = count - 0x8000;
+        *(short *)(start + 16) = count - 32768;
     }
     l11_gif_packet_cursor += 16;
     out = (unsigned long *)l11_gif_packet_cursor;
@@ -1113,7 +1111,7 @@ extern short extra_joint_position_particle_config;
 /* One flame: shorter when the jet is slower than normal, longer with the boost. */
 #define FLAME(pos, longer, config)                                                                      \
     velocity[0] = -((random_float_between(6.0f, 7.0f) + jet->boost * (longer)) * g_frame_time) * scale; \
-    spawn_type_74_particle(m, pos, velocity, &(config), 1);
+    spawn_spark_on_moby_particle(m, pos, velocity, &(config), 1);
 
 /* The flames behind the two engines of a jet: three each, and eight with more than half of the boost. */
 void emit_type_74_particles_from_moby_joints(Moby *m, JetVars *jet) {
@@ -1251,7 +1249,6 @@ void draw_linked_moby_trails(Moby *m) {
     } while (more);
 }
 
-extern void AddDrawCallback_v(void (*)(Moby *), void *) __asm__("func_001F49B0");
 
 /* Puts the tips of the wings of a Blarg ship in its trails: the newest point follows the ship, and every fourth frame a
    new one starts. The first ship of the group that gets here in a frame has the trails of all of them drawn. */
@@ -1288,7 +1285,7 @@ void update_moby_trail_points(Moby *m) {
         int *drawn_frame = vars->trail_frame;
         if (frame != *drawn_frame) {
             *drawn_frame = frame;
-            AddDrawCallback_v(draw_linked_moby_trails, m);
+            AddDrawCallback(draw_linked_moby_trails, m);
         }
     }
 }

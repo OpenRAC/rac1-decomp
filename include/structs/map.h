@@ -159,4 +159,13 @@ typedef struct MapState {
     s32 filter_flags[8]; /* 0x2B8: for MAP_FILTER_FLAG, by MapFilter.flag (the count is assumed) */
 } MapState;
 
+/* A place of a level that missions and icons of the map look at (level_object_states). */
+typedef struct MapPoint {
+    f32 x;
+    f32 y;
+    f32 angle;
+    s32 state; /* 0 nothing yet, 2 done */
+} MapPoint;
+#define MAP_POINTS 121
+
 #endif /* STRUCTS_MAP_H */

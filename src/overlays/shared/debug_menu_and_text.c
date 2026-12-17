@@ -101,7 +101,7 @@ void draw_debug_text(int x, int y, int colour, int text_address) {
     cursor[6] = colour & 0xFFFFFFFFUL;
     cursor[7] = debug_font_pif_header;
     cursor[8] = 0x4400000000008003UL;
-    cursor[9] = 0x5353;
+    cursor[9] = 21331;
     glyph_tag = packet + 10;
     dma_packet_cursor = (int *)((u64 *)dma_packet_cursor + 10);
     quadwords = 5;
@@ -134,7 +134,7 @@ void draw_debug_text(int x, int y, int colour, int text_address) {
 LINKER_REMNANT("asm/overlays", func_L00_001F3DF0);
 extern CameraSystem player_camera_r __asm__("D_L00_00166D80");
 /* player_camera_r.matrix and rot: the bytes need the names of their own. */
-extern char player_camera_matrix_r[] __asm__("D_L00_001670D0");
+extern char player_camera_matrix[];
 extern char camera_lateral_axis[];
 extern char player_camera_up_axis[];
 extern char camera_rotation[];
@@ -175,8 +175,8 @@ void update_debug_camera(void) {
     if ((PAD_KEYS.l & (PAD_L2 | PAD_R2)) != (PAD_L2 | PAD_R2)) {
         if (PAD_KEYS.i & PAD_UP) {
             if (free_axes) {
-                vec_scale_to_length(m, player_camera_matrix_r, gDebugFreeCamLvl.move_speed);
-                FastVecAdd(player_camera_matrix_r - POS_BEFORE_FORWARD, player_camera_matrix_r - POS_BEFORE_FORWARD, m);
+                vec_scale_to_length(m, player_camera_matrix, gDebugFreeCamLvl.move_speed);
+                FastVecAdd(player_camera_matrix - POS_BEFORE_FORWARD, player_camera_matrix - POS_BEFORE_FORWARD, m);
             } else {
                 player_camera_r.pos.f[0] += FastCos(player_camera_r.rot.f[2]) * gDebugFreeCamLvl.move_speed;
                 player_camera_r.pos.f[1] += FastSin(player_camera_r.rot.f[2]) * gDebugFreeCamLvl.move_speed;
@@ -185,8 +185,8 @@ void update_debug_camera(void) {
         }
         if (PAD_KEYS.i & PAD_DOWN) {
             if (free_axes) {
-                vec_scale_to_length(m, player_camera_matrix_r, gDebugFreeCamLvl.move_speed);
-                FastVecSub(player_camera_matrix_r - POS_BEFORE_FORWARD, player_camera_matrix_r - POS_BEFORE_FORWARD, m);
+                vec_scale_to_length(m, player_camera_matrix, gDebugFreeCamLvl.move_speed);
+                FastVecSub(player_camera_matrix - POS_BEFORE_FORWARD, player_camera_matrix - POS_BEFORE_FORWARD, m);
             } else {
                 player_camera_r.pos.f[0] -= FastCos(player_camera_r.rot.f[2]) * gDebugFreeCamLvl.move_speed;
                 player_camera_r.pos.f[1] -= FastSin(player_camera_r.rot.f[2]) * gDebugFreeCamLvl.move_speed;
@@ -250,9 +250,9 @@ void update_debug_camera(void) {
             m[8] = a;
             m[4] = b;
             m[9] = b;
-            copy_matrix_rotation(m + 20, player_camera_matrix_r);
+            copy_matrix_rotation(m + 20, player_camera_matrix);
             multiply_matrix(m + 20, m + 20, m + 4);
-            copy_matrix3x4(player_camera_matrix_r, m + 20);
+            copy_matrix3x4(player_camera_matrix, m + 20);
         } else {
             player_camera_r.rot.f[2] = FastSubRots(player_camera_r.rot.f[2], gDebugFreeCamLvl.yaw_speed);
         }
@@ -284,9 +284,9 @@ void update_debug_camera(void) {
             m[2] = b;
             m[8] = -b;
             m[10] = a;
-            copy_matrix_rotation(m + 16, player_camera_matrix_r);
+            copy_matrix_rotation(m + 16, player_camera_matrix);
             multiply_matrix(m + 16, m + 16, m);
-            copy_matrix3x4(player_camera_matrix_r, m + 16);
+            copy_matrix3x4(player_camera_matrix, m + 16);
         } else {
             player_camera_r.rot.f[1] = FastSubRots(player_camera_r.rot.f[1], gDebugFreeCamLvl.pitch_speed);
         }
@@ -317,9 +317,9 @@ void update_debug_camera(void) {
         m[9] = a;
         m[5] = b;
         m[10] = b;
-        copy_matrix_rotation(m + 16, player_camera_matrix_r);
+        copy_matrix_rotation(m + 16, player_camera_matrix);
         multiply_matrix(m + 36, m + 16, m);
-        copy_matrix3x4(player_camera_matrix_r, m + 36);
+        copy_matrix3x4(player_camera_matrix, m + 36);
     } else {
         float speed = gDebugFreeCamLvl.roll_speed / 1.5f;
 
@@ -364,7 +364,7 @@ void update_debug_camera(void) {
         vec_scale_to_length(m, m, 1.0f);
         vec_scale_to_length(m + 4, m + 4, 1.0f);
         vec_scale_to_length(m + 8, m + 8, 1.0f);
-        copy_matrix3x4(camera_rotation + 0x200, m); /* player_camera_r.matrix */
+        copy_matrix3x4(camera_rotation + 512, m); /* player_camera_r.matrix */
     }
     if (gDebugFreeCamLvl.control == DEBUG_CONTROL_CAMERA_WITH_HERO) {
         if (player_camera_r.current != 0) {
@@ -404,8 +404,8 @@ void update_hero_from_debug_camera(void) {
     euler_to_matrix(hero, &hero->motion.rot);
     moby = hero->moby;
     qcopy(&moby->pos, &hero->motion.pos);
-    qcopy((char *)moby + 0x40, &hero->motion.rot);
-    copy_memory_by_alignment((int)((char *)moby + 0xC0), hero, 48);
+    qcopy((char *)moby + 64, &hero->motion.rot);
+    copy_memory_by_alignment((int)((char *)moby + 192), hero, 48);
     moby_build_matrix(hero->moby);
 }
 
@@ -1085,7 +1085,7 @@ void draw_debug_menu(void) {
         }
         print_debug_text(20, 186, DEBUG_LABEL_COLOUR, debug_menu_suck_cannon_label);
         /* KEPT: &gold_weapon_purchased. VIA_BASE gives other registers. */
-        gold = (u8 *)screen_globals_base + 0x4C6;
+        gold = (u8 *)screen_globals_base + 1222;
         sprintf(buf, debug_menu_integer_format, (s32)gold[ITEM_SUCK_CANNON]);
         print_debug_text(122, 186, DEBUG_GOLD_COLOUR, buf);
         print_debug_text(20, 201, DEBUG_LABEL_COLOUR, debug_menu_morph_ray_label);
@@ -1238,7 +1238,7 @@ int OcclGrid_Lookup(int x, int y, int z) {
     row_x = x - list[0];
     if (row_x < 0 || row_x >= list[1])
         return 0;
-    if (list[row_x + 2] == 0xFFFF)
+    if (list[row_x + 2] == 65535)
         return 0;
     return (int)(records + list[row_x + 2] * 128);
 }
@@ -1378,7 +1378,6 @@ void print_text_with_texture_3(void *x, void *y, void *colour, void *text, void 
     FontPrint(x, y, colour, text, length, texture, effect3_font_metrics);
 }
 
-extern int truncate_float_to_s32_r(float) __asm__("func_001FA898");
 
 /* Draws one line of a slideshow text: a box that opens with `opened` (0 to 1), and the text with a shadow. */
 void draw_timed_text_line(int x, int y, int align, unsigned char *text, float opened, float alpha) {
@@ -1398,7 +1397,7 @@ void draw_timed_text_line(int x, int y, int align, unsigned char *text, float op
             right = x + (width >> 1);
             break;
     }
-    draw_stretchable_ui_frame(left - 32, y - 14, right - left + 64, 28, truncate_float_to_s32_r(opened * 112.0f));
+    draw_stretchable_ui_frame(left - 32, y - 14, right - left + 64, 28, truncate_float_to_s32(opened * 112.0f));
     disable_font_color_codes();
     shadow = (int)(alpha * 128.0f) << 24;
     colour = shadow + 0xE0E0E0;

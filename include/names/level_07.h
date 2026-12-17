@@ -2,7 +2,7 @@
 
 /* descriptive */
 #define clear_bit_grid_rectangle                          func_L07_00270BE0
-#define spawn_white_particle_with_payload                 func_L07_0029D2B8
+#define spawn_white_spark_particle                        func_L07_0029D2B8
 #define select_segment_point_near_sphere_surface          func_L07_0029F4A8
 #define taxi_platform_update                              func_L07_002CE470
 #define mission_gated_taxi_platform_update                func_L07_002CECE8
@@ -36,7 +36,7 @@
 #define matches_first_moby_in_group                       func_L07_00282EB0
 #define reorient_position_about_pivot                     func_L07_00289960
 #define spawn_puff_particle                               func_L07_0029B070
-#define spawn_moby_point_offset_particle                  func_L07_0029C6A8
+#define spawn_animated_glow_on_joint_particle             func_L07_0029C6A8
 #define moby_draw_registration_update                     func_L07_002F9438
 #define InitEnvMappedMoby                                 func_L07_002FD198
 #define mine_group_update                                 func_L07_0030C3E0

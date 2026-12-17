@@ -30,44 +30,45 @@ typedef struct {
     unsigned long REGS13 : 4;
     unsigned long REGS14 : 4;
     unsigned long REGS15 : 4;
-} GifTag_FAB40;
+} GifTag;
 
 typedef struct {
     unsigned long FBP : 9;
     unsigned long rest : 55;
-} GsFbp_FAB40;
+} GsFrame;
 
-typedef struct {
-    unsigned long pmode;
+/* The packets that set up the pictures in the memory of the GS (fs_aa_buffer), and their sizes. */
+typedef struct DisplayBuffers {
+    unsigned long pmode; /* 0x000 what the TV shows */
     unsigned long smode2;
-    GsFbp_FAB40 dispfb;
+    GsFrame dispfb; /* 0x010 */
     unsigned long display;
     unsigned long bgcolor;
     unsigned long pad028;
-    GifTag_FAB40 giftag0;       /* 0x030 */
-    GsFbp_FAB40 frame0;         /* 0x040 */
-    unsigned long draw0[15];
-    GifTag_FAB40 giftag1;       /* 0x0C0 */
-    GsFbp_FAB40 frame1;         /* 0x0D0 */
-    unsigned long draw1[15];
-    short display_width;        /* 0x150 */
+    GifTag draw_tag; /* 0x030 to draw in the large picture */
+    GsFrame draw_frame; /* 0x040 */
+    unsigned long draw_registers[15]; /* [1] is ZBUF */
+    GifTag storage_tag; /* 0x0C0 to draw in the small one */
+    GsFrame storage_frame; /* 0x0D0 */
+    unsigned long storage_registers[15];
+    short display_width; /* 0x150 of the picture that the GS draws */
     short display_height;
-    short psm;
-    short fbp0;
-    short storage_width;        /* 0x158 */
+    short draw_pixels; /* 0x154 GS_PIXELS_... */
+    short draw_page; /* where it is in the memory of the GS, in units of 8192 bytes */
+    short storage_width; /* 0x158 of the picture that the TV shows; the drawn one is made smaller for it */
     short storage_height;
-    short storage_psm;
-    short fbp1;
-    short target_width;         /* 0x160 */
+    short storage_pixels;
+    short storage_page;
+    short target_width; /* 0x160 of a picture that becomes a texture */
     short target_height;
-    short target_psm;
-    short target_fbp;
-    short display_offset_x;     /* 0x168 */
+    short target_pixels;
+    short target_page;
+    short display_offset_x; /* 0x168 */
     short display_offset_y;
-    short zpsm;
-    short zbp;
-    int reserved170;            /* 0x170 */
-} FsAa_FAB40;
+    short depth_pixels;
+    short depth_page;
+    int unk170;
+} DisplayBuffers;
 
 #define MAX_TEXTURE_UPLOADS 64
 #define GS_PALETTE_SIZE 0x400
@@ -82,5 +83,22 @@ typedef struct TextureUpload {
     u8 th;          /* 0x0D log2 of the height (TEX0.TH) */
     s16 tbp;        /* 0x0E block in GS memory for the pixels (TEX0.TBP0) */
 } TextureUpload;
+
+/* A texture of the effects or of the sky, with its place in the data of the level. */
+typedef struct EffectTexture {
+    u64 tex0; /* 0x00 0 while it is not in the memory of the GS */
+    u16 image; /* 0x08 in units of 16 bytes */
+    u16 palette; /* 0x0A */
+    s16 width_log2; /* 0x0C */
+    s16 height_log2;
+} EffectTexture;
+
+/* The same in the file of a level. */
+typedef struct TextureRow {
+    s32 palette; /* 0x00 in bytes */
+    s32 image;
+    s32 width;
+    s32 height;
+} TextureRow;
 
 #endif /* STRUCTS_GS_H */

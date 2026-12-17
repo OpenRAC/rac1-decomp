@@ -14,4 +14,18 @@ typedef struct WorldQuad {
     long alpha; /* 0x88 GS_REG_ALPHA */
 } WorldQuad;
 
+/* WorldQuad with corners that are structs. Some functions need that for the same code. */
+typedef struct QuadCorner {
+    f32 f[4];
+} __attribute__((aligned(16))) QuadCorner;
+typedef struct CornerQuad {
+    QuadCorner corner[4];
+    u32 color[4];
+    f32 uv[4][2];
+    u64 clamp;
+    u64 tex0;
+    u64 tex1;
+    u64 alpha;
+} CornerQuad;
+
 #endif /* STRUCTS_WORLD_QUAD_H */

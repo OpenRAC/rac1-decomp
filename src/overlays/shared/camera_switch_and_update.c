@@ -290,7 +290,7 @@ void Camera_CaptureTransform(Camera *from) {
             vec_scale_to_length(local1, &g->moby->rot_row1, 1.0f);
             vec_scale_to_length(local2, &g->moby->rot_row2, 1.0f);
             /* KEPT: r - 0xF0 is &gCameraLvl.current, read through the blend pointer as retail does. */
-            compute_camera_angles(&r->orbit.yaw, &from->pos, &(*(Camera **)((char *)r - 0xF0))->pos, local0, local1,
+            compute_camera_angles(&r->orbit.yaw, &from->pos, &(*(Camera **)((char *)r - 240))->pos, local0, local1,
                                   local2);
             extract_matrix_rotation_quaternion(&r->orbit.rot, from);
             qcopy(&r->orbit.saved_rot, &r->orbit.rot);
@@ -343,7 +343,7 @@ void Camera_PickCollisionMasksLvl(void) {
     {
         Hero *g = &g_hero;
         if ((unsigned int)(g->state.control_mode - HERO_MODE_SWIM) < 2 || g->state.current == HERO_STATE_WADE) {
-            gCamSphereMaskLvl_w = 0x34;
+            gCamSphereMaskLvl_w = 52;
         }
     }
     {
@@ -351,7 +351,7 @@ void Camera_PickCollisionMasksLvl(void) {
         /* A hero at the surface with the eye above the water: the surface must not stop the camera. */
         if (g->state.control_mode != HERO_MODE_SWIM) {
             if (g->water_surface_z < gCameraLvl.pos.f[2]) {
-                gCamSphereMaskLvl_w = 0x14;
+                gCamSphereMaskLvl_w = 20;
             }
         }
     }
@@ -361,7 +361,7 @@ void Camera_PickCollisionMasksLvl(void) {
         gCamSphereMaskLvl_w = v | 0x80;
     }
     /* The line probe also carries a ground type, in bits 8 and up. It stays until the hero is on another one. */
-    camera_collision_mask = 0xB4;
+    camera_collision_mask = 180;
     {
         Hero *g = &g_hero;
         if (g->on_burning_ground) {
@@ -386,7 +386,7 @@ void Camera_PickCollisionMasksLvl(void) {
         }
         if (g->base_condition != 0) {
             d->coll_bits = 0;
-            camera_collision_mask = 0xB4;
+            camera_collision_mask = 180;
             return;
         }
         camera_collision_mask = d->coll_bits | 0xB4;
@@ -453,10 +453,10 @@ frozen:
     apply_camera_shake((char *)&v[0], 0);
     apply_camera_shake((char *)&v[1], 1);
     update_camera_underwater_flag();
-    update_camera_environment_from_regions((char *)v - 0x20); /* &gCameraLvl.pos */
+    update_camera_environment_from_regions((char *)v - 32); /* &gCameraLvl.pos */
     /* A mirrored level flips the view, so its side vector has to turn round too. */
     if (gCheats[CHEAT_MIRRORED_LEVELS] != 0) {
-        FastVecCross((char *)v + 0x200, (char *)v + 0x210, (char *)v + 0x1F0); /* matrix[1] = matrix[2] x matrix[0] */
+        FastVecCross((char *)v + 512, (char *)v + 528, (char *)v + 496); /* matrix[1] = matrix[2] x matrix[0] */
     }
 }
 INCLUDE_ASM("asm/overlays", func_L00_001ED460);
@@ -528,7 +528,6 @@ int compute_spherical_offset_from_positions(float *polar, float *pos, float *ori
     return 0;
 }
 extern void FastVecSub_3(float *, float *, float *) __asm__("func_001F9BF0");
-extern int truncate_float_to_s32_r(float) __asm__("func_001FA898");
 
 extern int coll_sphere_v(void *, int, void *, float) __asm__("func_L00_001F10E0");
 extern W coll_hit_position;
@@ -558,7 +557,7 @@ void resolve_camera_movement_collisions(float *pos, float r) {
         return;
     }
     FastVecSub_3(d, pos, v);
-    n = truncate_float_to_s32_r(FastVecLength(d) / (r * 0.9f)) + 1;
+    n = truncate_float_to_s32(FastVecLength(d) / (r * 0.9f)) + 1;
     divide_vector_xyz(d, d, IntToFloat(n));
     qcopy(pos, v);
     for (i = 0; i < n; i++) {

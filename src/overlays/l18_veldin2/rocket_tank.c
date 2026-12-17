@@ -17,6 +17,7 @@
 #include "overlays/shared/moby_ground_collision.h"
 #include "overlays/shared/moby_path_and_manipulators.h"
 #include "overlays/shared/moby_drops_and_death.h"
+#include "structs/hit_message.h"
 extern Hero g_hero;
 
 /* Rocket tank: aims its turret at the hero, drives along a path and owns two child mobys. */
@@ -107,7 +108,7 @@ void deplanetizer_gun_update(M *moby) {
             if (veldin2_cinematic_mode != 2) {
                 moby->substate = 1;
                 moby->state = 1;
-                moby->flags &= 0xFFFE;
+                moby->flags &= ~1;
             }
             break;
     }
@@ -152,27 +153,27 @@ void rocket_tank_update(M1454 *m) {
     switch (m->state) {
         case 0:
             AttachManipulator((char *)m, 0, d->buf);
-            *(short *)((char *)d + 0x24) = 6;
-            *(unsigned char *)((char *)d + 0x28) = 3;
-            *(float *)((char *)d + 0x20) = 6.0f;
+            *(short *)((char *)d + 36) = 6;
+            *(unsigned char *)((char *)d + 40) = 3;
+            *(float *)((char *)d + 32) = 6.0f;
             d->w124 = scale_ticks(240);
             d->w120 = 0;
             if (d->c138 == 0) {
                 char *c = CreateMoby(331);
                 d->c138 = c;
-                c[0x30] = 64;
-                *(short *)(d->c138 + 0x32) = 64;
-                d->c138[0x31] = 1;
+                c[48] = 64;
+                *(short *)(d->c138 + 50) = 64;
+                d->c138[49] = 1;
                 {
                     char *pl = *(char **)&g_hero.moby;
-                    long t = *(long *)(pl + 0x38);
-                    *(long *)(d->c138 + 0x38) = t;
+                    long t = *(long *)(pl + 56);
+                    *(long *)(d->c138 + 56) = t;
                 }
-                *(unsigned short *)(d->c138 + 0x34) = 0x4000;
+                *(unsigned short *)(d->c138 + 52) = 16384;
                 {
                     char *t = d->c138;
-                    qcopy(t + 0x10, (char *)m + 0x10);
-                    *(int *)(t + 0x94) = 0;
+                    qcopy(t + 16, (char *)m + 16);
+                    *(int *)(t + 148) = 0;
                 }
                 MobyBlendAnimation(d->c138, 0, 0, 0);
                 moby_build_matrix(d->c138);
@@ -180,19 +181,19 @@ void rocket_tank_update(M1454 *m) {
             if (d->c13c == 0) {
                 char *c = CreateMoby(331);
                 d->c13c = c;
-                c[0x30] = 64;
-                *(short *)(d->c13c + 0x32) = 64;
-                d->c13c[0x31] = 1;
+                c[48] = 64;
+                *(short *)(d->c13c + 50) = 64;
+                d->c13c[49] = 1;
                 {
                     char *pl = *(char **)&g_hero.moby;
-                    long t = *(long *)(pl + 0x38);
-                    *(long *)(d->c13c + 0x38) = t;
+                    long t = *(long *)(pl + 56);
+                    *(long *)(d->c13c + 56) = t;
                 }
-                *(unsigned short *)(d->c13c + 0x34) = 0x8000;
+                *(unsigned short *)(d->c13c + 52) = 32768;
                 {
                     char *t = d->c13c;
-                    qcopy(t + 0x10, (char *)m + 0x10);
-                    *(int *)(t + 0x94) = 0;
+                    qcopy(t + 16, (char *)m + 16);
+                    *(int *)(t + 148) = 0;
                 }
                 MobyBlendAnimation(d->c13c, 0, 0, 0);
                 moby_build_matrix(d->c13c);
@@ -204,7 +205,7 @@ void rocket_tank_update(M1454 *m) {
             break;
         case 1:
             update_rocket_tank_path_movement_v(m);
-            if (*(int *)((char *)d + 0xB4) != 2) {
+            if (*(int *)((char *)d + 180) != 2) {
                 d->f134 = 0;
                 d->f130 = 10.0f;
                 if (m->b53 != 2) {
@@ -235,13 +236,13 @@ void rocket_tank_update(M1454 *m) {
                 v[2] = -FastSin(d->f118) * s;
                 Moby_PlaySound(0, 0, (int)m);
                 emit_radial_particle_burst(m, w, 0);
-                if (vec_distance_xy((char *)m + 0x10, &g_hero.motion.pos) > 10.0f) {
+                if (vec_distance_xy((char *)m + 16, &g_hero.motion.pos) > 10.0f) {
                     create_class_29_moby((char *)m, w, v, 0);
                 } else {
                     create_class_29_moby((char *)m, w, v, 1);
                 }
             }
-            if (*(int *)((char *)d + 0xB4) == 2) {
+            if (*(int *)((char *)d + 180) == 2) {
                 if (m->b53 != 1) {
                     MobyBlendAnimation(m, 1, 0, scale_ticks(20));
                 }
@@ -253,14 +254,14 @@ void rocket_tank_update(M1454 *m) {
 
 /* Applies hits to the rocket tank and breaks it apart when its health runs out. */
 void update_rocket_tank_damage_and_aim(void *mv) {
-    unsigned char *m = mv;
-    struct RocketTankVars *d = (struct RocketTankVars *)((Moby *)m)->pvars;
+    Moby *m = mv;
+    struct RocketTankVars *d = (struct RocketTankVars *)m->pvars;
     int r;
     float dist;
     float v[4];
     int res;
-    ComputeHitResponse(m, MobyGetHitMessage(m, 0x330000, 0), &d->health, 0, &res, &dist, 0, 4);
-    if (res != 1 && ((Moby *)m)->state != 0) {
+    ComputeHitResponse(m, MobyGetHitMessage(m, HIT_HURTS_ENEMIES, 0), &d->health, 0, &res, &dist, 0, 4);
+    if (res != 1 && m->state != 0) {
         float t = d->health - dist;
         d->health = t;
         if (t > 0.0f) {
@@ -268,20 +269,20 @@ void update_rocket_tank_damage_and_aim(void *mv) {
         } else {
             float *pa;
             float *dv;
-            qcopy(v, m + 0x10);
+            qcopy(v, &m->pos);
             v[2] = v[2] + 1.0f;
-            pa = (float *)(m + 0x10);
+            pa = (float *)(&m->pos);
             spawn_explosion(m, d->explosion, v, 0.0f, 0.0f, 20, 8, 20, 4.0f, 2.0f, 9.0f, 1.0f, -1, 15.0f, 1, 1, -1, 0);
             dv = veldin2_zero_vec;
-            SpawnBreakFragment(m, 1792, pa, m + 0x40, 0, 0, 0.0f, dv, dv, dv);
-            SpawnBreakFragment(m, 1793, pa, m + 0x40, 0, 0, 0.0f, dv, dv, dv);
-            SpawnBreakFragment(m, 1794, pa, m + 0x40, 0, 0, 0.0f, dv, dv, dv);
-            SpawnBreakFragment(m, 1796, pa, m + 0x40, 0, 0, 0.0f, dv, dv, dv);
-            SpawnBreakFragment(m, 1790, pa, m + 0x40, 0, 0, 0.0f, dv, dv, dv);
-            SpawnBreakFragment(m, 1790, pa, m + 0x40, 0, 0, 0.0f, dv, dv, dv);
-            SpawnBreakFragment(m, 1791, pa, m + 0x40, 0, 0, 0.0f, dv, dv, dv);
-            SpawnBreakFragment(m, 1791, pa, m + 0x40, 0, 0, 0.0f, dv, dv, dv);
-            SpawnBreakFragment(m, 1791, pa, m + 0x40, 0, 0, 0.0f, dv, dv, dv);
+            SpawnBreakFragment(m, 1792, pa, &m->rot, 0, 0, 0.0f, dv, dv, dv);
+            SpawnBreakFragment(m, 1793, pa, &m->rot, 0, 0, 0.0f, dv, dv, dv);
+            SpawnBreakFragment(m, 1794, pa, &m->rot, 0, 0, 0.0f, dv, dv, dv);
+            SpawnBreakFragment(m, 1796, pa, &m->rot, 0, 0, 0.0f, dv, dv, dv);
+            SpawnBreakFragment(m, 1790, pa, &m->rot, 0, 0, 0.0f, dv, dv, dv);
+            SpawnBreakFragment(m, 1790, pa, &m->rot, 0, 0, 0.0f, dv, dv, dv);
+            SpawnBreakFragment(m, 1791, pa, &m->rot, 0, 0, 0.0f, dv, dv, dv);
+            SpawnBreakFragment(m, 1791, pa, &m->rot, 0, 0, 0.0f, dv, dv, dv);
+            SpawnBreakFragment(m, 1791, pa, &m->rot, 0, 0, 0.0f, dv, dv, dv);
             SetDeathBits(m, 0, -1);
             DeleteMoby(m);
             if (d->child_a) {
@@ -294,23 +295,23 @@ void update_rocket_tank_damage_and_aim(void *mv) {
         }
         StartColorFade(m, &d->color_fade);
     }
-    ((Moby *)m)->hit_slot = 255;
+    m->hit_slot = 255;
     if (FindNearestTargetMoby(m, (char *)&d->aim_pos, 30.0f) != 2) {
-        float *pa = (float *)(m + 0x10);
+        float *pa = (float *)(&m->pos);
         char *pl = &g_hero.motion.pos;
         if (vec_distance_xy(pa, pl) < 10.0f) {
-            char *q = pl - 0x80;
-            d->target = *(char **)(q + 0x2080);
-            qcopy(&d->aim_pos, *(char **)(q + 0x2080) + 0x10);
+            char *q = pl - 128;
+            d->target = *(char **)(q + 8320);
+            qcopy(&d->aim_pos, *(char **)(q + 8320) + 16);
         } else if (d->target) {
-            if (30.0f < vec_distance_xy(pa, d->target + 0x10)) {
+            if (30.0f < vec_distance_xy(pa, d->target + 16)) {
                 d->target_state = 2;
             }
         }
     }
     if (d->target_state != 2) {
         float a, b;
-        FastVecSub(v, &d->aim_pos, m + 0x10);
+        FastVecSub(v, &d->aim_pos, &m->pos);
         v[2] = v[2] - 3.0f;
         if (FastVecLength(v) > d->aim_range) {
             vec_set_length_xy(v, v, d->aim_range);
@@ -328,41 +329,40 @@ void update_rocket_tank_damage_and_aim(void *mv) {
         SteerAngleWithVelocity(&d->turret_pitch, &d->turret_pitch_vel, b, g_frame_time_sq * DEG(720),
                                g_frame_time_sq * DEG(720), g_frame_time * DEG(540));
     } else {
-        SteerAngleWithVelocity(&d->turret_yaw, &d->turret_yaw_vel, ((Moby *)m)->rot.z, g_frame_time_sq * DEG(720),
+        SteerAngleWithVelocity(&d->turret_yaw, &d->turret_yaw_vel, m->rot.z, g_frame_time_sq * DEG(720),
                                g_frame_time_sq * DEG(720), g_frame_time * DEG(540));
         SteerAngleWithVelocity(&d->turret_pitch, &d->turret_pitch_vel, 0.0f, g_frame_time_sq * DEG(720),
                                g_frame_time_sq * DEG(720), g_frame_time * DEG(540));
     }
     build_axis_rotation_quaternion(v, 1, d->turret_pitch);
-    build_axis_rotation_quaternion(&d->turret_rot, 2, FastSubRots(d->turret_yaw, ((Moby *)m)->rot.z));
+    build_axis_rotation_quaternion(&d->turret_rot, 2, FastSubRots(d->turret_yaw, m->rot.z));
     multiply_quaternions(&d->turret_rot, v, &d->turret_rot);
     StepColorFade(m, &d->color_fade);
 }
 extern int *veldin2_paths[];
 extern float rocket_tank_path_target_speed_gp SDATA(rocket_tank_path_target_speed_gp);
 extern float rocket_tank_attached_moby_speed_reference_gp SDATA(rocket_tank_attached_moby_speed_reference_gp);
-extern float g_frame_time_g __asm__("D_0015EE6C") MACRO_ADDR;
 
 /* Turns and drives the rocket tank toward its next path point, picking a new one on arrival. */
-void update_rocket_tank_path_movement(char *m) {
-    struct RocketTankVars *d = (struct RocketTankVars *)((Moby *)m)->pvars;
+void update_rocket_tank_path_movement(Moby *m) {
+    struct RocketTankVars *d = (struct RocketTankVars *)m->pvars;
     float t[4];
     float v[4];
     float ang, f, z, sc;
     char *p;
-    qcopy(t, (char *)veldin2_paths[d->path_id] + d->path_index * 16 + 0x10);
-    ang = fast_atan2(t[0] - ((Moby *)m)->pos.x, t[1] - ((Moby *)m)->pos.y);
-    SteerAngleWithVelocity((float *)(m + 0x48), &d->turn_vel, ang, g_frame_time_sq * DEG(180),
+    qcopy(t, (char *)veldin2_paths[d->path_id] + d->path_index * 16 + 16);
+    ang = fast_atan2(t[0] - m->pos.x, t[1] - m->pos.y);
+    SteerAngleWithVelocity((float *)((char *)m + 72), &d->turn_vel, ang, g_frame_time_sq * DEG(180),
                            g_frame_time_sq * DEG(180), g_frame_time * DEG(360));
     f = rocket_tank_path_target_speed_gp * g_frame_time;
-    if (FastDiffRots(ang, ((Moby *)m)->rot.z) > DEG(15)) {
-        f = g_frame_time_g;
+    if (FastDiffRots(ang, m->rot.z) > DEG(15)) {
+        f = g_frame_time;
     }
     ApproachValue(&d->speed, f, g_frame_time_sq);
     z = 0.0f;
-    vec_scale_to_length(v, m + 0xC0, d->speed);
+    vec_scale_to_length(v, (char *)m + 192, d->speed);
     MoveMobyWithCollision((int)m, (int)v, 0.5f, 0.5f, z, 0);
-    if (fast_vec_dist(m + 0x10, t) < 1.0f) {
+    if (fast_vec_dist((char *)m + 16, t) < 1.0f) {
         int k = random_integer_below(*veldin2_paths[d->path_id] - 1) + 1;
         d->path_index = (d->path_index + k) % *veldin2_paths[d->path_id];
     }
@@ -374,17 +374,17 @@ void update_rocket_tank_path_movement(char *m) {
     p = d->child_a;
     if (p) {
         char *q;
-        *(float *)(p + 0x58) = sc;
+        *(float *)(p + 88) = sc;
         q = d->child_a;
-        qcopy(q + 0x40, m + 0x40);
-        qcopy(q + 0x10, m + 0x10);
+        qcopy(q + 64, (char *)m + 64);
+        qcopy(q + 16, (char *)m + 16);
     }
     p = d->child_b;
     if (p) {
         char *q;
-        *(float *)(p + 0x58) = sc;
+        *(float *)(p + 88) = sc;
         q = d->child_b;
-        qcopy(q + 0x40, m + 0x40);
-        qcopy(q + 0x10, m + 0x10);
+        qcopy(q + 64, (char *)m + 64);
+        qcopy(q + 16, (char *)m + 16);
     }
 }

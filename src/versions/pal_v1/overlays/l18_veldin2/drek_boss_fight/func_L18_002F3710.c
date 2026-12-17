@@ -1,23 +1,23 @@
 /* The PAL v1.00 version. The shared one, in src/overlays/l18_veldin2/drek_boss_fight.c, says what it does. */
-void Moby1402Update(unsigned char *m) {
-    VD *d = ((VD *)((Moby *)m)->pvars);
-    switch (((Moby *)m)->state) {
+void Moby1402Update(Moby *m) {
+    VD *d = ((VD *)m->pvars);
+    switch (m->state) {
         case 0:
             if (*(int *)&veldin2_lift_raised_flag != 0) {
-                g_hero_field_20a5[0xB] = *(unsigned char *)&veldin2_lift_raised_flag;
+                g_hero_field_20a5[11] = *(unsigned char *)&veldin2_lift_raised_flag;
             }
             {
                 int c = veldin2_lift_count;
                 unsigned short fl;
-                *(int *)((char *)d + 0x1C) = c;
-                fl = ((Moby *)m)->flags;
+                *(int *)((char *)d + 28) = c;
+                fl = m->flags;
                 veldin2_lift_count = c + 1;
-                ((Moby *)m)->update_dist = 255;
-                ((Moby *)m)->state = 1;
-                ((Moby *)m)->flags = fl | 1;
+                m->update_dist = 255;
+                m->state = 1;
+                m->flags = fl | 1;
             }
-            ((Moby *)m)->draw_dist = 0;
-            *(int *)&((Moby *)m)->collision = 0;
+            m->draw_dist = 0;
+            *(int *)&m->collision = 0;
             break;
         case 1:
             if (menu_item_enabled_105[9] != 0) {
@@ -26,37 +26,37 @@ void Moby1402Update(unsigned char *m) {
             {
                 int w = d->w8;
                 veldin2_lift_count = 0;
-                if (w != 0 && g_hero_field_20a5[0xB] == 0) {
-                    ((Moby *)m)->state = 2;
-                    ((Moby *)m)->pos.z = d->f0;
+                if (w != 0 && g_hero_field_20a5[11] == 0) {
+                    m->state = 2;
+                    m->pos.z = d->f0;
                 } else {
-                    ((Moby *)m)->state = 3;
-                    ((Moby *)m)->pos.z = d->f4;
+                    m->state = 3;
+                    m->pos.z = d->f4;
                 }
             }
             break;
         case 3:
-            if (((Moby *)m)->command & 4) {
+            if (m->command & 4) {
                 *(int *)&veldin2_lift_raised_flag = 0;
-                ((Moby *)m)->state = 2;
+                m->state = 2;
                 if (d->w8 == 0) {
                     menu_item_enabled_105[9] = 1;
                 }
             }
             ApproachWithVelocity_v(d->f4, g_frame_time_sq * 4.0f, g_frame_time_sq * 4.0f, g_frame_time * 4.0f,
-                                   (float *)(m + 0x18), (float *)((char *)d + 0x18));
+                                   (float *)((char *)m + 24), (float *)((char *)d + 24));
             synchronize_lift_group_height(m);
-            ((Moby *)m)->command = 1;
+            m->command = 1;
             break;
         case 2:
-            if (((Moby *)m)->command & 8) {
-                ((Moby *)m)->state = 3;
+            if (m->command & 8) {
+                m->state = 3;
                 *(int *)&veldin2_lift_raised_flag = 1;
             }
-            ((Moby *)m)->command = 2;
+            m->command = 2;
             synchronize_lift_group_height(m);
             ApproachWithVelocity_v(d->f0, g_frame_time_sq * 4.0f, g_frame_time_sq * 4.0f, g_frame_time * 4.0f,
-                                   (float *)(m + 0x18), (float *)((char *)d + 0x18));
+                                   (float *)((char *)m + 24), (float *)((char *)d + 24));
             break;
     }
     switch (d->w14) {

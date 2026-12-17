@@ -1,43 +1,45 @@
 /* The JP version. The shared one, in src/game/gameplay/missionfunc.c, says what it does. */
-int collect_mission_ids(int *out, int *mask, int *nums, int arg3) {
-    MissionNode *p = current_mission_nodes;
+int collect_mission_ids(int *texts, int *done_mask, int *map_points, int want_steps) {
+    Mission *mission = current_mission_nodes;
     int count = 0;
-    int all = 1;
+    int all_done = 1;
 
-    *out = 0;
-    if (mask != 0) {
-        *mask = 0;
+    *texts = 0;
+    if (done_mask != 0) {
+        *done_mask = 0;
     }
-    if (nums != 0) {
-        *nums = -1;
+    if (map_points != 0) {
+        *map_points = -1;
     }
-    if (p == 0) {
+    if (mission == 0) {
         return 0;
     }
-    while (p->id != 0) {
-        unsigned short f = p->flags;
-        short t = p->status;
+    while (mission->id != 0) {
+        unsigned short flags = mission->flags;
+        short status = mission->status;
 
-        if (t != 2 && !(f & 2)) {
-            all = 0;
+        if (status != MISSION_DONE && !(flags & MISSION_HIDDEN)) {
+            all_done = 0;
         }
-        if (!(f & 2) && t != 0 && !((f & 1) && t == 2)) {
-            out[count] = p->id;
-            if (arg3 != 0) {
-                out[count] = (p->status == 2) ? TEXT_MISSION_COMPLETED : p->ids[p->sel];
+        if (!(flags & MISSION_HIDDEN) && status != MISSION_UNKNOWN &&
+            !((flags & MISSION_HIDE_WHEN_DONE) && status == MISSION_DONE)) {
+            texts[count] = mission->id;
+            if (want_steps != 0) {
+                texts[count] =
+                    (mission->status == MISSION_DONE) ? TEXT_MISSION_COMPLETED : mission->texts[mission->step];
             }
-            if (mask != 0 && p->status == 2) {
-                *mask |= 1 << count;
+            if (done_mask != 0 && mission->status == MISSION_DONE) {
+                *done_mask |= 1 << count;
             }
-            if (nums != 0) {
-                *nums++ = p->base + p->sel;
+            if (map_points != 0) {
+                *map_points++ = mission->first_map_point + mission->step;
             }
             count++;
         }
-        p++;
+        mission++;
     }
-    if (mask != 0 && all != 0) {
-        *mask |= 0x80000000;
+    if (done_mask != 0 && all_done != 0) {
+        *done_mask |= ALL_MISSIONS_DONE;
     }
     return count;
 }

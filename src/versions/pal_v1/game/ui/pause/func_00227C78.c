@@ -9,12 +9,12 @@ void prepare_save_game(int save_data, int slot) {
     copy_level_object_positions();
     save_map_coverage(map_coverage_pages + g_current_level_index * 2048);
     memcard_MakeWholeSave((char *)save_data);
-    card->unkFC = one;
-    card->save_data = save_data;
+    card->save_requests = one;
+    card->buf = save_data;
     card->card[0].save_index = slot;
     card->xC8 = 0;
-    if (card->err < 0) {
-        card->errCard = 0;
-        card->err = CARD_JOB_SAVE;
+    if (card->job < 0) {
+        card->job_card = 0;
+        card->job = CARD_JOB_SAVE;
     }
 }

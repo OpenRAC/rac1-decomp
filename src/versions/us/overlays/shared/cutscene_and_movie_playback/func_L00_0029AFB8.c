@@ -4,14 +4,13 @@ void update_slideshow(void) {
     int american, column, i, file, changes;
     int *source, *destination;
     float fade;
-
     update_audio_stream_until_idle(0);
     fade = gFadeLvl - 0.05f;
     gFadeLvl = fade;
     if (fade < 0.0f) {
         gFadeLvl = 0.0f;
     }
-    american = *(unsigned char *)(pad_globals_base + 0x2CF2) == 'A'; /* memcard_save_dir_name[2] */
+    american = *(unsigned char *)(pad_globals_base + 11506) == 'A'; /* memcard_save_dir_name[2] */
     changes = SLIDESHOW_CHANGES;
     if (slideshow.state == SLIDESHOW_SHOWS) {
         if (slideshow.time >= slideshow_image_end_times[slideshow.slide] - SLIDE_CHANGE_FRAMES) {

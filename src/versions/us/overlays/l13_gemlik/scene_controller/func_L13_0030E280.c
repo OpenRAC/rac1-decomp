@@ -7,7 +7,6 @@ void blarg_ship_1805_update(void *moby) {
     int st;
     float tmp[4];
     int k, n;
-
     if ((level_moby_killed[g_current_level_index][(short)*(unsigned short *)(m + 0xB2) >> 5] >>
          (*(unsigned short *)(m + 0xB2) & 0x1F)) &
         1) {

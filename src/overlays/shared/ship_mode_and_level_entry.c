@@ -40,29 +40,29 @@ void initialize_moby_state_record(char *m) {
     deactivate_recorded_moby();
     if (g_current_level_index_m == LEVEL_GEMLIK) {
         char *q = level_render_state_a;
-        *(float *)(q + 0x60) = 464.66f;
-        *(float *)(q + 0x64) = 580.68f;
-        *(float *)(q + 0x68) = 316.72f;
-        *(float *)(q + 0x78) = 2.77f;
+        *(float *)(q + 96) = 464.66f;
+        *(float *)(q + 100) = 580.68f;
+        *(float *)(q + 104) = 316.72f;
+        *(float *)(q + 120) = 2.77f;
     }
     g = level_render_state_a;
-    *(short *)(g + 0x26) = *(unsigned short *)&((Moby *)m)->oclass - 0x213;
+    *(short *)(g + 38) = *(unsigned short *)&((Moby *)m)->oclass - 531;
     *(char **)g = m;
-    *(void **)(m + 0x74) = update_moby_proximity_interaction;
-    ((Moby *)m)->flags &= 0xFFFC;
-    *(int *)&((Moby *)m)->collision = *(int *)(*(int *)&((struct Moby *)m)->pclass + 0x10);
+    *(void **)(m + 116) = update_moby_proximity_interaction;
+    ((Moby *)m)->flags &= ~(MOBY_HIDDEN | MOBY_NO_UPDATE);
+    *(int *)&((Moby *)m)->collision = *(int *)(*(int *)&((struct Moby *)m)->pclass + 16);
     MobySetAnimation(m, 1, 0);
     src = ((int *)((Moby *)m)->pvars);
-    *(int *)(g + 0x30) = src[0];
-    *(int *)(g + 0x34) = src[1];
-    *(int *)(g + 0x38) = src[2];
+    *(int *)(g + 48) = src[0];
+    *(int *)(g + 52) = src[1];
+    *(int *)(g + 56) = src[2];
 }
 /* Hides and deactivates the recorded moby, if any. */
 void deactivate_recorded_moby(void) {
     char *m = level_render_state;
     if (m != 0) {
         *(unsigned short *)(m + 0x34) |= 3;
-        *(int *)(level_render_state + 0x94) = 0;
+        *(int *)(level_render_state + 148) = 0;
     }
 }
 typedef struct {
@@ -115,7 +115,7 @@ typedef struct {
     short x5a;
 } S_171b;
 
-// Puts the hero into ship mode: clears the ship records, flags the matching mobys and picks the ship's start sound and camera set. Adapted from Lombyte's project (GPL-3.0) for PAL: src/overlays/shared/gameplay_space_0028e8a0.c, FUN_L00_0028e9c8.
+/* Puts the hero into ship mode: clears the ship records, flags the matching mobys and picks the ship's start sound and camera set. Adapted from Lombyte's project (GPL-3.0) for PAL: src/overlays/shared/gameplay_space_0028e8a0.c, FUN_L00_0028e9c8. */
 void initialize_level_transition_with_audio(int a) {
     O_28e9c8 *o;
     S_171b *z;
@@ -203,9 +203,9 @@ void prepare_level_transition_with_help_cleanup(void) {
     music_Pause(0);
     {
         char *p = cd_read_state;
-        unsigned short h = *(unsigned short *)(p + 0x5A);
+        unsigned short h = *(unsigned short *)(p + 90);
         if ((unsigned short)(h - 6) >= 2)
-            *(short *)(p + 0x5A) = 5;
+            *(short *)(p + 90) = 5;
     }
     sound_update();
     clear_active_help_record();
@@ -231,14 +231,14 @@ void prepare_target_level_transition(int dest) {
     cinematic_mode = 6;
     gFadeLvl = 1.0f;
     level_white_fade_level = 0;
-    *(int *)(g + 0x20) = 0;
-    *(short *)(g + 0x24) = -1;
+    *(int *)(g + 32) = 0;
+    *(short *)(g + 36) = -1;
     select_level_vu_chain();
     base = lvl_vu_chain_buffer_size_base[1] - 0x60000;
     q = (int *)lvl_resource_buffers;
     h = cutscene_state;
-    *(int *)(h + 0x58) = q[1] + base;
-    *(int *)(h + 0x5C) = q[2] + base;
+    *(int *)(h + 88) = q[1] + base;
+    *(int *)(h + 92) = q[2] + base;
     *(int *)&lvl_vu_chain_buffer_size = base;
     if (g_current_level_index_m == dest) {
         int d = 96;
@@ -247,17 +247,17 @@ void prepare_target_level_transition(int dest) {
         initialize_level_transition_with_audio(8);
         if (pal_mode)
             d = 80;
-        v = scale_ticks(((int *)&transition_sequence_positions)[*(short *)(g + 0x26)]);
-        *(int *)(h + 0x34) = v;
+        v = scale_ticks(((int *)&transition_sequence_positions)[*(short *)(g + 38)]);
+        *(int *)(h + 52) = v;
         t = v / d;
-        *(int *)(h + 0x3C) = t;
+        *(int *)(h + 60) = t;
         parse_space_scene_chunk(t);
-        *(int *)(h + 0x38) = *(int *)(h + 0x34) % d;
+        *(int *)(h + 56) = *(int *)(h + 52) % d;
     } else {
         memcard_Save(0, dest);
         memcard_last_save_slot = dest;
-        *(int *)(g + 0x20) = 3;
-        *(short *)(g + 0x24) = -1;
+        *(int *)(g + 32) = 3;
+        *(short *)(g + 36) = -1;
     }
 }
 typedef struct {
@@ -277,7 +277,6 @@ extern struct {
     char p[88];
     int x58, x5c;
 } D_L00_0016C960_901A8 __asm__("D_L00_0016C960");
-extern int lvl_vu_chain_buffer_size_r __asm__("D_L00_0016128C") MACRO_ADDR;
 extern int g_current_level_index MACRO_ADDR;
 extern u8 level_available_base NOT_SDA;
 extern u8 level_14_entry_transition_gate[];
@@ -315,10 +314,10 @@ in:
     gFadeLvl = 1.0f;
     level_render_state_r.x20 = 0;
     select_level_vu_chain();
-    u = lvl_vu_chain_buffer_size_r - 0x60000;
+    u = lvl_vu_chain_buffer_size - 0x60000;
     D_L00_0016C960_901A8.x58 = D_L00_00173F00_901A8.x4 + u;
     D_L00_0016C960_901A8.x5c = D_L00_00173F00_901A8.x8_c + u;
-    lvl_vu_chain_buffer_size_r = u;
+    lvl_vu_chain_buffer_size = u;
     initialize_level_transition_with_audio(8);
 }
 typedef struct {
@@ -374,20 +373,20 @@ void build_variant_effect_quads(unsigned char *quad_source) {
     }
     FastVecScale_v(0.0009765625f, &quad_source_translation, quad_source);
     for (i = 0; i < ((&variant_effect_quad_counts))[level_render_state_r2.h26]; i++) {
-        int quad_alpha = quad_source[0xBC];
+        int quad_alpha = quad_source[188];
         u32 col;
         float quad_scale;
-        if (*(short *)(quad_source + 0xB2))
-            quad_alpha += random_integer_below(*(short *)(quad_source + 0xB2));
+        if (*(short *)(quad_source + 178))
+            quad_alpha += random_integer_below(*(short *)(quad_source + 178));
         quad_scale = IntToFloat(quad_alpha) * (selected_quad_offsets[i].f[3] / 40.0f);
         col = (quad_alpha << 24) | 0x2058B0;
-        if (*(short *)(quad_source + 0xA6) == 533)
+        if (*(short *)(quad_source + 166) == 533)
             col = (quad_alpha << 24) | 0x308000;
         for (k = 0; k < 4; k++) {
             quad.colors[k] = col;
             FastVecScale_v(quad_scale, &quad.positions[k], &variant_effect_quad_corners[k]);
             FastVecAdd(&quad.positions[k], &quad.positions[k], &selected_quad_offsets[i]);
-            transform_vector_by_basis(&quad.positions[k], &quad.positions[k], level_render_state_r2.p0 + 0xC0);
+            transform_vector_by_basis(&quad.positions[k], &quad.positions[k], level_render_state_r2.p0 + 192);
             FastVecAdd(&quad.positions[k], &quad.positions[k], &quad_source_translation);
         }
         draw_world_quad(&quad, 0, 0);

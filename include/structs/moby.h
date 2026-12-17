@@ -31,7 +31,7 @@ struct MobyClass {
     u8 unk06; /* not 0: Moby.unk73 starts at 24 */
     u8 pad_7[5];
     u8 seq_count;                     /* number of entries in seqs[] (menu previews clamp the sequence to it) */
-    u8 unkD;
+    u8 sound_count; /* 0x0D */
     u8 unkE; /* goes to Moby.unk72 */
     u8 has_shadow; /* sets MOBY_HAS_SHADOW */
     u32 collision;                    /* collision data; copied into Moby.collision when a moby is (re)classed */
@@ -39,7 +39,7 @@ struct MobyClass {
     void *retarget_table;             /* word table, indexed id * 4 + 4 (0024eec0) */
     struct GifEntry *gifs;            /* patched by patch_moby_gifs */
     f32 scale;                        /* default draw scale: copied into Moby.scale, divides it */
-    s32 sound_defs;
+    struct VoiceDefinition *sounds; /* 0x28 */
     void **callbacks;                 /* function-pointer table, called with the moby */
     u8 pad_30[16];
     s32 glow_color; /* not 0: sets MOBY_GLOWS and Moby.glow_color */
@@ -57,6 +57,7 @@ enum MobyFlags {
     MOBY_NO_ANIM = 0x40, /* its animation does not go on */
     MOBY_HIDDEN_BY_SCENE = 0x80, /* not drawn while a scene plays */
     MOBY_OWN_MATRIX = 0x100, /* its code sets the matrix; rot is not used (assumed) */
+    MOBY_FADES = 0x200, /* set while its alpha goes down (assumed) */
     MOBY_HAS_SHADOW = 0x400,
     MOBY_IS_TARGET = 0x1000 /* weapons can aim at it */
 };

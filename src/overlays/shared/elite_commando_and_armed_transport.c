@@ -28,6 +28,7 @@
 #include "overlays/l16_kalebo3/gadgetron_ceo_and_env_maps.h"
 #include "overlays/shared/moby_drops_and_death.h"
 #include "enums/cheat.h"
+#include "structs/hit_message.h"
 extern char gSkillPoints[];
 extern Hero g_hero;
 extern char voice_pool[];
@@ -156,31 +157,31 @@ struct GrindrailBarrierVars {
     s32 sound_slot; /* 0x24 */
 };
 
-// Creates a Rocket moby that looks along a direction, copying owner data and position.
+/* Creates a Rocket moby that looks along a direction, copying owner data and position. */
 char *spawn_blarg_elite_commando_rocket(char *owner, float *pos, char *vec) {
-    char *moby = CreateMoby(49);
+    Moby *moby = CreateMoby(49);
     if (moby != 0) {
         struct EliteRocketVars *data;
         float a;
         float b;
-        ((struct Moby *)moby)->update_dist = 255;
-        ((Moby *)moby)->draw_dist = 255;
-        ((struct Moby *)moby)->visible = 1;
-        ((struct Moby *)moby)->state = 0;
-        *(unsigned long *)&((struct Moby *)moby)->spawn_frame = *(unsigned long *)(owner + 0x38);
-        ((Moby *)moby)->scale = ((Moby *)moby)->scale * 3.0f;
-        qcopy(&((struct Moby *)moby)->pos, vec);
-        data = (struct EliteRocketVars *)((Moby *)moby)->pvars;
+        moby->update_dist = 255;
+        moby->draw_dist = 255;
+        moby->visible = 1;
+        moby->state = 0;
+        *(unsigned long *)&moby->spawn_frame = *(unsigned long *)(owner + 56);
+        moby->scale = moby->scale * 3.0f;
+        qcopy(&moby->pos, vec);
+        data = (struct EliteRocketVars *)moby->pvars;
         qcopy(&data->pos, pos);
         data->timer = scale_ticks(240);
         data->owner = owner;
         data->unk_10 = 0;
-        ((Moby *)moby)->rot.z = fast_atan2(pos[0], pos[1]);
+        moby->rot.z = fast_atan2(pos[0], pos[1]);
         a = vector_length_xy(pos);
         b = fast_atan2(a, pos[2]);
-        ((Moby *)moby)->rot.y = -b;
-        ((struct Moby *)moby)->visible = 0;
-        ((Moby *)moby)->flags |= 1;
+        moby->rot.y = -b;
+        moby->visible = 0;
+        moby->flags |= MOBY_HIDDEN;
     }
     return moby;
 }
@@ -190,19 +191,19 @@ extern void spawn_explosion_v(void *, void *, void *, float, float, int, int, in
 
 extern char kalebo3_camera_pos[], hero_globals_base[];
 /* Steer a projectile toward its target and emit its impact effects. */
-void armed_transport_rocket_update(char *m) {
+void armed_transport_rocket_update(Moby *m) {
     float desired[4], next[4], delta[4], blend[4];
-    struct HomingProjectileVars *d = (struct HomingProjectileVars *)((Moby *)m)->pvars;
+    struct HomingProjectileVars *d = (struct HomingProjectileVars *)m->pvars;
     void *remaining;
     float yaw, pitch;
-    if (d->unk_34 == 0 && fast_vec_dist(m + 0x10, kalebo3_camera_pos) < 15.0f) {
+    if (d->unk_34 == 0 && fast_vec_dist(&m->pos, kalebo3_camera_pos) < 15.0f) {
         d->unk_34 = 1;
         Sound_PlayClassSound(5, 0, (int)m, 1356);
     }
-    if (((Moby *)m)->state != 0)
+    if (m->state != 0)
         return;
     spawn_rocket_trail(m);
-    FastVecSub(delta, &d->target_pos, m + 0x10);
+    FastVecSub(delta, &d->target_pos, &m->pos);
     yaw = fast_atan2(delta[0], delta[1]);
     pitch = fast_atan2(vector_length_xy(delta), delta[2]);
     yaw = FastAddRots(yaw, d->yaw_rate);
@@ -216,43 +217,42 @@ void armed_transport_rocket_update(char *m) {
         float a = IntToFloat(d->timer);
         float b = IntToFloat(d->unk_30);
         lerp_vector(blend, desired, ((char *)d), a / b);
-        FastVecAdd(next, m + 0x10, blend);
-        ((Moby *)m)->rot.z = fast_atan2(blend[0], blend[1]);
-        ((Moby *)m)->rot.y = -fast_atan2(vector_length_xy(blend), blend[2]);
+        FastVecAdd(next, &m->pos, blend);
+        m->rot.z = fast_atan2(blend[0], blend[1]);
+        m->rot.y = -fast_atan2(vector_length_xy(blend), blend[2]);
     } else {
-        FastVecAdd(next, m + 0x10, desired);
-        ((Moby *)m)->rot.z = yaw;
-        ((Moby *)m)->rot.y = pitch;
+        FastVecAdd(next, &m->pos, desired);
+        m->rot.z = yaw;
+        m->rot.y = pitch;
     }
     remaining = delta;
-    if (coll_line((m + 0x10), next, 0, m, 0) != 0 || FastVecLength(remaining) < d->length) {
+    if (coll_line((&m->pos), next, 0, m, 0) != 0 || FastVecLength(remaining) < d->length) {
         if (g_hero.vehicle_mode == HERO_AS_GIANT_CLANK)
-            MobySphereHitDirectional((int)m, 2.0f, (m + 0x10), 3, 2.0f, 1.0f, 0, 1, 0);
+            MobySphereHitDirectional((int)m, 2.0f, (&m->pos), 3, 2.0f, 1.0f, 0, 1, 0);
         Sound_PlayClassSound(4, 0, (int)m, 1356);
-        spawn_explosion_v(m, ((char *)d), (m + 0x10), 4.0f, 4.0f, 10, 3, 16, 4.0f, 2.0f, 9.0f, -1, 1.0f, 15.0f, 1, 1,
-                          -1, 0);
+        spawn_explosion_v(m, ((char *)d), (&m->pos), 4.0f, 4.0f, 10, 3, 16, 4.0f, 2.0f, 9.0f, -1, 1.0f, 15.0f, 1, 1, -1,
+                          0);
         DeleteMoby(m);
     } else
-        qcopy((m + 0x10), next);
+        qcopy((&m->pos), next);
 }
-extern struct Moby *CreateMoby_m(int) __asm__("func_0020D348");
 
 extern float rocket_50_spawn_max_yaw_deg SDATA(rocket_50_spawn_max_yaw_deg);
 extern float rocket_50_spawn_max_pitch_deg SDATA(rocket_50_spawn_max_pitch_deg);
 
 /* spawn a Rocket moby thrown along a vector with random spin */
 char *spawn_rocket_50_moby(char *owner, char *vec, void *pos, void *vel, int c) {
-    char *m = (char *)CreateMoby_m(50);
+    char *m = (char *)CreateMoby(50);
     struct HomingProjectileVars *d;
     float len, x, t, y;
     if (m) {
         ((Moby *)m)->update_dist = 255;
         ((Moby *)m)->draw_dist = 255;
-        m[0x31] = 1;
-        m[0x20] = 0;
-        *(long *)(m + 0x38) = *(long *)(owner + 0x38);
+        m[49] = 1;
+        m[32] = 0;
+        *(long *)(m + 56) = *(long *)(owner + 56);
         ((Moby *)m)->scale = ((Moby *)m)->scale * 3.0f;
-        qcopy(m + 0x10, pos);
+        qcopy(m + 16, pos);
         d = (struct HomingProjectileVars *)((Moby *)m)->pvars;
         qcopy(((char *)d), vec);
         qcopy(&d->target_pos, vel);
@@ -268,7 +268,7 @@ char *spawn_rocket_50_moby(char *owner, char *vec, void *pos, void *vel, int c) 
         d->unk_34 = 0;
         ((Moby *)m)->rot.z = fast_atan2(*(float *)vec, *(float *)(vec + 4));
         ((Moby *)m)->rot.y = -fast_atan2(vector_length_xy(vec), *(float *)(vec + 8));
-        m[0x31] = 0;
+        m[49] = 0;
         ((Moby *)m)->flags |= 1;
     }
     return m;
@@ -312,15 +312,15 @@ void blarg_elite_commando_update(char *m) {
     int cls;
     update_blarg_elite_commando_damage_and_pursuit(m);
     owner = d->owner;
-    cls = *(short *)(owner + 0xA6);
+    cls = *(short *)(owner + 166);
     if (cls == 0 || cls == 419) {
         qcopy(target, &g_hero.motion.near_ground_point);
     } else {
-        qcopy(target, owner + 0x10);
+        qcopy(target, owner + 16);
     }
     if (gCheats[CHEAT_BIG_HEAD_ENEMIES])
         manipulator_set_scale(d->joints, 2.5f);
-    switch (((unsigned char *)m)[0x20]) {
+    switch (((unsigned char *)m)[32]) {
         case 0:
             *(int *)&d->sway_amp = 0;
             d->unk_29 = 1;
@@ -338,25 +338,25 @@ void blarg_elite_commando_update(char *m) {
             if (random_integer_below(2))
                 ((Moby *)m)->flags |= 0x8000;
             else
-                ((Moby *)m)->flags &= 0x7FFF;
+                ((Moby *)m)->flags &= 32767;
             {
-                char *position = m + 0x10;
+                char *position = m + 16;
                 if (d->path_index >= 0) {
                     int node = truncate_float_to_s32(
                         random_float_between(0.0f, (float)(*(int *)kalebo3_path_table[d->path_index] - 1)));
                     d->node = node;
-                    qcopy(position, kalebo3_path_table[d->path_index] + (short)node * 16 + 0x10);
+                    qcopy(position, kalebo3_path_table[d->path_index] + (short)node * 16 + 16);
                 }
                 d->unk_308 = 1;
                 qcopy(&d->home_pos, position);
                 qcopy(&d->target_pos, position);
             }
             if (d->unk_128) {
-                m[0x20] = 10;
-                m[0x31] = 0;
-                ((Moby *)m)->flags = (((Moby *)m)->flags | 1) & 0xEFFF;
+                m[32] = 10;
+                m[49] = 0;
+                ((Moby *)m)->flags = (((Moby *)m)->flags | MOBY_HIDDEN) & 0xEFFF;
                 *(int *)&((Moby *)m)->collision = 0;
-                if (((unsigned char *)m)[0x53] != 1) {
+                if (((unsigned char *)m)[83] != 1) {
                     MobyBlendAnimation(m, 1, 0, scale_ticks(20));
                 }
             } else
@@ -364,29 +364,29 @@ void blarg_elite_commando_update(char *m) {
             break;
         case 10:
             if (d->path) {
-                m[0x31] = 1;
-                ((Moby *)m)->flags &= 0xFFFE;
+                m[49] = 1;
+                ((Moby *)m)->flags &= ~MOBY_HIDDEN;
                 movement = temp;
-                transform_vector_by_basis(movement, &d->home_pos, d->path + 0xC0);
-                FastVecAdd(m + 0x10, movement, d->path + 0x10);
-                ((Moby *)m)->rot.z = FastAddRots(*(float *)(d->path + 0x48), d->home_pos.w);
+                transform_vector_by_basis(movement, &d->home_pos, d->path + 192);
+                FastVecAdd(m + 16, movement, d->path + 16);
+                ((Moby *)m)->rot.z = FastAddRots(*(float *)(d->path + 72), d->home_pos.w);
             }
             break;
         case 1:
             if (!FastDecTimer(&d->timer)) {
-                vec_scale_to_length(temp, m + 0xC0, d->timer * 0.1f);
-                FastVecAdd(temp, temp, m + 0x10);
+                vec_scale_to_length(temp, m + 192, d->timer * 0.1f);
+                FastVecAdd(temp, temp, m + 16);
                 advance_blarg_elite_commando_base_position_update(m, temp, 1);
             } else {
-                heading = (float *)(m + 0x48);
+                heading = (float *)(m + 72);
                 angle = fast_atan2(d->target_pos.x - ((Moby *)m)->pos.x, d->target_pos.y - ((Moby *)m)->pos.y);
                 SteerAngleWithVelocity(heading, &d->turn_vel, angle, g_frame_time_sq * DEG(720),
                                        g_frame_time_sq * DEG(720), g_frame_time * DEG(720));
                 distance = advance_blarg_elite_commando_base_position_update(m, &d->target_pos, 1);
-                if (((unsigned char *)m)[0x53] != 0)
+                if (((unsigned char *)m)[83] != 0)
                     MobyBlendAnimation(m, 0, 0, scale_ticks(10));
                 if (distance < 1.0f)
-                    m[0x20] = 2;
+                    m[32] = 2;
             }
             break;
         case 2:
@@ -394,13 +394,13 @@ void blarg_elite_commando_update(char *m) {
             if (d->mode != 2) {
                 if (d->timer == 0) {
                     if (d->path_index >= 0) {
-                        m[0x20] = 7;
+                        m[32] = 7;
                         d->timer = truncate_float_to_s32(multiply_global_factor(random_float_between(30.0f, 90.0f)));
                         d->node = (d->node + 1) % 2;
                         select_blarg_elite_commando_movement_animation(m);
                     } else if (!random_integer_below(20)) {
-                        m[0x20] = 4;
-                        if (((unsigned char *)m)[0x53] != 2) {
+                        m[32] = 4;
+                        if (((unsigned char *)m)[83] != 2) {
                             MobyBlendAnimation(m, 2, 0, scale_ticks(10));
                         }
                     }
@@ -408,7 +408,7 @@ void blarg_elite_commando_update(char *m) {
             } else if (FastDecTimer(&d->node_timer)) {
                 if (d->path_index >= 0) {
                     d->node = (d->node + 1) % 2;
-                    m[0x20] = 3;
+                    m[32] = 3;
                     d->node_timer = scale_ticks(180);
                     select_blarg_elite_commando_movement_animation(m);
                 }
@@ -416,20 +416,20 @@ void blarg_elite_commando_update(char *m) {
             break;
         case 3: {
             float path_distance = advance_blarg_elite_commando_base_position_update(
-                m, kalebo3_path_table[d->path_index] + (d->node * 16 + 0x10), 1);
+                m, kalebo3_path_table[d->path_index] + (d->node * 16 + 16), 1);
             if (path_distance < 0.01f) {
-                m[0x20] = 2;
-                if (((unsigned char *)m)[0x53] != 0)
+                m[32] = 2;
+                if (((unsigned char *)m)[83] != 0)
                     MobyBlendAnimation(m, 0, 0, scale_ticks(10));
                 d->node_timer = truncate_float_to_s32(multiply_global_factor(random_float_between(180.0f, 360.0f)));
             } else if (FastDecTimer(&d->node_timer)) {
-                m[0x20] = 2;
-                if (((unsigned char *)m)[0x53] != 0)
+                m[32] = 2;
+                if (((unsigned char *)m)[83] != 0)
                     MobyBlendAnimation(m, 0, 0, scale_ticks(10));
                 d->node_timer = truncate_float_to_s32(multiply_global_factor(random_float_between(180.0f, 360.0f)));
             }
             if (d->path_speed < 2.0f * g_frame_time && path_distance < 0.5f) {
-                if (((unsigned char *)m)[0x53] != 0) {
+                if (((unsigned char *)m)[83] != 0) {
                     ticks = 30;
                     goto animate_idle;
                 }
@@ -437,19 +437,19 @@ void blarg_elite_commando_update(char *m) {
             break;
         }
         case 4:
-            heading = (float *)(m + 0x48);
+            heading = (float *)(m + 72);
             angle = fast_atan2(target[0] - ((Moby *)m)->pos.x, target[1] - ((Moby *)m)->pos.y);
             SteerAngleWithVelocity(heading, &d->turn_vel, angle, g_frame_time_sq * DEG(720), g_frame_time_sq * DEG(720),
                                    g_frame_time * DEG(720));
-            if (((unsigned char *)m)[0x70] & 2) {
-                m[0x20] = 5;
-                if (((unsigned char *)m)[0x53] != 3) {
+            if (((unsigned char *)m)[112] & 2) {
+                m[32] = 5;
+                if (((unsigned char *)m)[83] != 3) {
                     MobyBlendAnimation(m, 3, 0, scale_ticks(10));
                 }
             }
             break;
         case 5:
-            heading = (float *)(m + 0x48);
+            heading = (float *)(m + 72);
             angle = fast_atan2(target[0] - ((Moby *)m)->pos.x, target[1] - ((Moby *)m)->pos.y);
             SteerAngleWithVelocity(heading, &d->turn_vel, angle, g_frame_time_sq * DEG(720), g_frame_time_sq * DEG(720),
                                    g_frame_time * DEG(720));
@@ -463,8 +463,8 @@ void blarg_elite_commando_update(char *m) {
                 int count = d->count + 1;
                 d->count = count;
                 if ((short)count >= 3) {
-                    m[0x20] = 2;
-                    if (((unsigned char *)m)[0x53] != 0)
+                    m[32] = 2;
+                    if (((unsigned char *)m)[83] != 0)
                         MobyBlendAnimation(m, 0, 0, scale_ticks(10));
                     d->timer = scale_ticks(60);
                     d->count = 0;
@@ -473,37 +473,37 @@ void blarg_elite_commando_update(char *m) {
             break;
         case 7:
             distance = advance_blarg_elite_commando_base_position_update(
-                m, kalebo3_path_table[d->path_index] + (d->node * 16 + 0x10), 1);
+                m, kalebo3_path_table[d->path_index] + (d->node * 16 + 16), 1);
             FastDecTimer(&d->timer);
             if (distance < 0.01f || d->timer == 0) {
-                m[0x20] = 4;
-                if (((unsigned char *)m)[0x53] != 2)
+                m[32] = 4;
+                if (((unsigned char *)m)[83] != 2)
                     MobyBlendAnimation(m, 2, 0, scale_ticks(30));
             }
             if (distance < 0.5f && d->path_speed < 2.0f * g_frame_time) {
-                if (((unsigned char *)m)[0x53] != 2) {
+                if (((unsigned char *)m)[83] != 2) {
                     MobyBlendAnimation(m, 2, 0, scale_ticks(30));
                 }
             }
             break;
         case 8:
-            if (((unsigned char *)m)[0x70] & 2) {
+            if (((unsigned char *)m)[112] & 2) {
             idle:
-                m[0x20] = 2;
-                if (((unsigned char *)m)[0x53] != 0) {
+                m[32] = 2;
+                if (((unsigned char *)m)[83] != 0) {
                     ticks = 10;
                 animate_idle:
                     MobyBlendAnimation(m, 0, 0, scale_ticks(ticks));
                 }
             } else {
-                vec_scale_to_length(temp, m + 0xC0, -g_frame_time);
-                FastVecAdd(m + 0x10, m + 0x10, temp);
+                vec_scale_to_length(temp, m + 192, -g_frame_time);
+                FastVecAdd(m + 16, m + 16, temp);
             }
             break;
         case 9: {
             char *position;
             movement = temp;
-            position = m + 0x10;
+            position = m + 16;
             qcopy(movement, position);
             if (step_moby_motion(m, d->fall) & 0x160) {
                 emit_blarg_elite_commando_death_particles(m, position);
@@ -520,7 +520,7 @@ void blarg_elite_commando_update(char *m) {
     }
     if (blarg_elite_commando_bobbing_and_voice_enabled_gp) {
         d->target_pos.w = ((Moby *)m)->pos.z;
-        if (((unsigned char *)m)[0x20] != 0 && ((unsigned char *)m)[0x20] != 10) {
+        if (((unsigned char *)m)[32] != 0 && ((unsigned char *)m)[32] != 10) {
             ApproachValue(&d->sway_amp, 0.25f, g_frame_time * 0.25f);
             d->sway_phase_y = FastAddRots(d->sway_phase_y, d->sway_rate_y);
             d->sway_phase_z = FastAddRots(d->sway_phase_z, d->sway_rate_z);
@@ -529,7 +529,7 @@ void blarg_elite_commando_update(char *m) {
             ((Moby *)m)->pos.y = d->home_pos.y + d->sway_amp * FastSin(d->sway_phase_z);
             ((Moby *)m)->pos.z = d->home_pos.z + d->sway_amp * FastSin(d->sway_phase_x);
         }
-        if (fast_vec_dist(m + 0x10, kalebo3_camera_pos) < 32.0f && !voice_is_playing(m, d->sound_slot))
+        if (fast_vec_dist(m + 16, kalebo3_camera_pos) < 32.0f && !voice_is_playing(m, d->sound_slot))
             d->sound_slot = Moby_PlaySound_update(7, 4, m);
     }
     if (blarg_elite_commando_joint_aim_enabled_gp)
@@ -607,7 +607,6 @@ typedef struct {
     unsigned char pad00[29];
     unsigned char awarded;
 } L16DamageReward;
-extern L16DamageResident D_L16DamageState __asm__("D_0013E633");
 /* Handle damage and knockback, then update the pursuit target and timer. */
 void update_blarg_elite_commando_damage_and_pursuit(char *m) {
     L16DamageScratch scratch;
@@ -616,19 +615,19 @@ void update_blarg_elite_commando_damage_and_pursuit(char *m) {
     unsigned int response;
     float range;
     float time_scale;
-    ((Moby *)m)->scale = *(float *)(*(char **)&((struct Moby *)m)->pclass + 0x24);
+    ((Moby *)m)->scale = *(float *)(*(char **)&((struct Moby *)m)->pclass + 36);
     scratch.amount = 0.0f;
-    hit = MobyGetHitMessage(m, 0x330000, 0);
+    hit = MobyGetHitMessage(m, HIT_HURTS_ENEMIES, 0);
     if (hit) {
-        if (*(char **)(hit + 0x20)) {
-            char *source = *(char **)(hit + 0x20);
-            hit = *(short *)(source + 0xA6) != 49 ? hit : 0;
+        if (*(char **)(hit + 32)) {
+            char *source = *(char **)(hit + 32);
+            hit = *(short *)(source + 166) != 49 ? hit : 0;
         }
     }
     response = ComputeHitResponse(m, hit, &d->health, 0, &scratch.status, &scratch.amount, 0, 4);
     if (scratch.status != 1 && ((struct Moby *)m)->state != 9) {
         randomize_blarg_elite_commando_group_pursuit_timers(m, 300, 360);
-        if (hit && *(char **)(hit + 0x20) && *(short *)(*(char **)(hit + 0x20) + 0xA6) != 71) {
+        if (hit && *(char **)(hit + 32) && *(short *)(*(char **)(hit + 32) + 166) != 71) {
             d->reward_hits = 0;
         }
         d->health -= scratch.amount;
@@ -657,11 +656,11 @@ void update_blarg_elite_commando_damage_and_pursuit(char *m) {
                 d->blend_end = -1.0f;
                 d->forward_impulse = impulse_value;
                 d->lateral_impulse = impulse_value;
-                source = *(char **)(hit + 0x20);
+                source = *(char **)(hit + 32);
                 {
-                    float heading = fast_atan2(((Moby *)m)->pos.x - *(float *)(source + 0x10),
-                                               ((Moby *)m)->pos.y - *(float *)(source + 0x14));
-                    scratch.vector = *(unsigned long long *)(hit + 0x10);
+                    float heading = fast_atan2(((Moby *)m)->pos.x - *(float *)(source + 16),
+                                               ((Moby *)m)->pos.y - *(float *)(source + 20));
+                    scratch.vector = *(unsigned long long *)(hit + 16);
                     scratch.angle = heading;
                 }
                 split_hit_push(&scratch.vector, &scratch.angle, &d->forward_impulse, &d->lateral_impulse);
@@ -684,9 +683,9 @@ void update_blarg_elite_commando_damage_and_pursuit(char *m) {
                     }
                 }
                 time_scale = g_frame_time_sq * 20.0f;
-                ((Moby *)m)->flags &= 0xEFFF;
+                ((Moby *)m)->flags &= ~MOBY_IS_TARGET;
                 d->impulse_time = time_scale;
-                if (((L16DamageResident *)((char *)&D_L16DamageState + 0xE1D))->difficulty == 2) {
+                if (((L16DamageResident *)((char *)&hero_globals_base + 3613))->difficulty == 2) {
                     float impulse_value = g_frame_time;
                     ((Moby *)m)->anim_speed = 0.5f;
                     d->forward_impulse = impulse_value * 24.0f;
@@ -698,11 +697,11 @@ void update_blarg_elite_commando_damage_and_pursuit(char *m) {
                 }
                 d->blend_start = -1.0f;
                 d->blend_end = -1.0f;
-                source = *(char **)(hit + 0x20);
+                source = *(char **)(hit + 32);
                 {
-                    float heading = fast_atan2(((Moby *)m)->pos.x - *(float *)(source + 0x10),
-                                               ((Moby *)m)->pos.y - *(float *)(source + 0x14));
-                    scratch.vector = *(unsigned long long *)(hit + 0x10);
+                    float heading = fast_atan2(((Moby *)m)->pos.x - *(float *)(source + 16),
+                                               ((Moby *)m)->pos.y - *(float *)(source + 20));
+                    scratch.vector = *(unsigned long long *)(hit + 16);
                     scratch.fatal_angle = heading;
                 }
                 split_hit_push(&scratch.vector, &scratch.fatal_angle, &d->forward_impulse, &d->lateral_impulse);
@@ -729,49 +728,49 @@ void update_blarg_elite_commando_damage_and_pursuit(char *m) {
     range = 255.0f;
     if (d->pursuit_timer == 0)
         range = d->pursuit_range;
-    if (((L16DamageResident *)((char *)&D_L16DamageState + 0xE1D))->mode == 22) {
+    if (((L16DamageResident *)((char *)&hero_globals_base + 3613))->mode == 22) {
         d->pursuit_mode = 2;
     } else if (d->path_index >= 0 && d->pursuit_timer == 0) {
         char *path = kalebo3_path_table[d->path_index];
-        FindNearestEligibleMoby(24.0f, m, d->target, 0, 0, path + 0x10, *(int *)path);
+        FindNearestEligibleMoby(24.0f, m, d->target, 0, 0, path + 16, *(int *)path);
     } else {
         FindNearestTargetMoby_v(24.0f, m, d->target);
     }
     if (range < vec_distance_xy(&((struct Moby *)m)->pos, d->target))
         d->pursuit_mode = 2;
     if (d->owner == 0)
-        d->owner = ((L16DamageResident *)((char *)&D_L16DamageState + 0xE1D))->owner;
+        d->owner = ((L16DamageResident *)((char *)&hero_globals_base + 3613))->owner;
 }
 /* Store the commando's parent moby, attach position and heading from vector[2]. */
-void set_blarg_elite_commando_parent_transform(char *moby, void *owner, void *position, char *vector) {
-    struct EliteCommandoVars *data = (struct EliteCommandoVars *)((Moby *)moby)->pvars;
+void set_blarg_elite_commando_parent_transform(Moby *moby, void *owner, void *position, char *vector) {
+    struct EliteCommandoVars *data = (struct EliteCommandoVars *)moby->pvars;
     *(void **)&data->path = owner;
     qcopy(&data->home_pos, position);
     data->home_pos.w = *(float *)(vector + 8);
 }
 
-// Starts the moby's state-10 setup: sets its animation, flags, and copies position and timing into its data block.
-void start_blarg_elite_commando_return_to_initial_position(char *moby, int arg) {
-    struct EliteCommandoVars *d = (struct EliteCommandoVars *)((Moby *)moby)->pvars;
-    if (((struct Moby *)moby)->state == 10) {
-        ((struct Moby *)moby)->state = 1;
-        if (((struct Moby *)moby)->next_seq != 1) {
+/* Starts the moby's state-10 setup: sets its animation, flags, and copies position and timing into its data block. */
+void start_blarg_elite_commando_return_to_initial_position(Moby *moby, int arg) {
+    struct EliteCommandoVars *d = (struct EliteCommandoVars *)moby->pvars;
+    if (moby->state == 10) {
+        moby->state = 1;
+        if (moby->next_seq != 1) {
             MobyBlendAnimation(moby, 1, 0, scale_ticks(20));
         }
-        ((struct Moby *)moby)->visible = 1;
-        ((Moby *)moby)->flags &= 0xFFFE;
-        *(int *)&((Moby *)moby)->collision = *(int *)(*(char **)&((struct Moby *)moby)->pclass + 0x10);
-        ((Moby *)moby)->flags |= 0x1000;
+        moby->visible = 1;
+        moby->flags &= ~MOBY_HIDDEN;
+        moby->collision = moby->pclass->collision;
+        moby->flags |= MOBY_IS_TARGET;
         d->timer = arg;
-        d->target_pos.w = ((Moby *)moby)->pos.z;
-        qcopy(&d->home_pos, &((struct Moby *)moby)->pos);
+        d->target_pos.w = moby->pos.z;
+        qcopy(&d->home_pos, &moby->pos);
         d->path_speed = g_frame_time * 5.0f;
     }
 }
 
 /* steers the moby's vector toward the target and returns the distance */
-float advance_blarg_elite_commando_base_position(char *moby, float *target) {
-    struct EliteCommandoVars *data = (struct EliteCommandoVars *)((Moby *)moby)->pvars;
+float advance_blarg_elite_commando_base_position(Moby *moby, float *target) {
+    struct EliteCommandoVars *data = (struct EliteCommandoVars *)moby->pvars;
     char *p = (char *)&data->home_pos;
     float d = fast_vec_dist(p, target);
     float b = g_frame_time_sq * 4.0f;
@@ -787,7 +786,6 @@ float advance_blarg_elite_commando_base_position(char *moby, float *target) {
 extern short *kalebo3_moby_groups[];
 extern char *kalebo3_moby_array MACRO_ADDR;
 
-extern int truncate_float_to_s32_timer(float) __asm__("func_001FA898");
 typedef struct {
     char pad00[736];
     int timer;
@@ -806,8 +804,7 @@ void randomize_blarg_elite_commando_group_pursuit_timers(void *arg, int lower, i
     short *p;
     if (m->group == 255) {
         d = m->data;
-        d->timer =
-            truncate_float_to_s32_timer(multiply_global_factor(random_float_between((float)lower, (float)upper)));
+        d->timer = truncate_float_to_s32(multiply_global_factor(random_float_between((float)lower, (float)upper)));
     } else {
         L16GroupMoby *other;
         p = kalebo3_moby_groups[m->group];
@@ -815,8 +812,7 @@ void randomize_blarg_elite_commando_group_pursuit_timers(void *arg, int lower, i
         other = (L16GroupMoby *)(((*(unsigned short *)p & 0x7FFF) << 8) + (int)kalebo3_moby_array);
         if (other->state >= 0) {
             d = other->data;
-            d->timer =
-                truncate_float_to_s32_timer(multiply_global_factor(random_float_between((float)lower, (float)upper)));
+            d->timer = truncate_float_to_s32(multiply_global_factor(random_float_between((float)lower, (float)upper)));
         }
         if (*p++ >= 0)
             goto next;
@@ -827,31 +823,31 @@ void randomize_blarg_elite_commando_group_pursuit_timers(void *arg, int lower, i
 void select_blarg_elite_commando_movement_animation(char *moby) {
     struct EliteCommandoVars *data = (struct EliteCommandoVars *)((Moby *)moby)->pvars;
     char *target = kalebo3_path_table[data->path_index] + (data->node << 4);
-    float angle = fast_atan2(*(float *)(target + 0x10) - ((Moby *)moby)->pos.x,
-                             *(float *)(target + 0x14) - ((Moby *)moby)->pos.y);
+    float angle =
+        fast_atan2(*(float *)(target + 16) - ((Moby *)moby)->pos.x, *(float *)(target + 20) - ((Moby *)moby)->pos.y);
     float delta = FastSubRots(angle, ((Moby *)moby)->rot.z);
     if (delta < DEG(45) && -DEG(45) < delta) {
-        if ((unsigned char)moby[0x53] != 1) {
+        if ((unsigned char)moby[83] != 1) {
             MobyBlendAnimation(moby, 1, 0, scale_ticks(20));
         }
     } else if (delta < 0.0f) {
         if (((Moby *)moby)->flags & 0x8000) {
-            if ((unsigned char)moby[0x53] != 4)
+            if ((unsigned char)moby[83] != 4)
                 MobyBlendAnimation(moby, 4, 0, scale_ticks(20));
         } else {
-            if ((unsigned char)moby[0x53] != 5)
+            if ((unsigned char)moby[83] != 5)
                 MobyBlendAnimation(moby, 5, 0, scale_ticks(20));
         }
     } else if (((Moby *)moby)->flags & 0x8000) {
-        if ((unsigned char)moby[0x53] != 5)
+        if ((unsigned char)moby[83] != 5)
             MobyBlendAnimation(moby, 5, 0, scale_ticks(20));
     } else {
-        if ((unsigned char)moby[0x53] != 4)
+        if ((unsigned char)moby[83] != 4)
             MobyBlendAnimation(moby, 4, 0, scale_ticks(20));
     }
 }
 
-extern void PartType11Spawn_v(void *, void *, int, int, int, int, int, int, float, float) __asm__("func_L00_0026B890");
+extern void spawn_fire_particle(void *, void *, int, int, int, int, int, int, float, float);
 
 extern float blarg_elite_commando_extra_glow_gate SDATA(blarg_elite_commando_extra_glow_gate);
 typedef struct {
@@ -900,7 +896,7 @@ void emit_blarg_elite_commando_death_particles(void *m) {
                 int lo = scale_ticks(25), hi = scale_ticks(30);
                 duration2 = random_int_between(lo, hi);
             }
-            PartType11Spawn_v(origin, movement, *a, *b, duration1, duration2, 0, 0, 400000.0f, delay);
+            spawn_fire_particle(origin, movement, *a, *b, duration1, duration2, 0, 0, 400000.0f, delay);
         } while (remaining != 0);
     }
     if (blarg_elite_commando_extra_glow_gate < 0.95f && distance > 9.0f) {
@@ -914,20 +910,20 @@ void emit_blarg_elite_commando_death_particles(void *m) {
 
 extern float g_frame_scale_sq MACRO_ADDR;
 /* Aim paired joints toward the owner or player, then smooth their rotations. */
-void update_blarg_elite_commando_joint_aim(char *m) {
+void update_blarg_elite_commando_joint_aim(Moby *m) {
     float position[4], target[4], matrix[16], delta[4], aim[4], aimDelta[4], velocity[4];
-    struct EliteCommandoVars *d = (struct EliteCommandoVars *)((Moby *)m)->pvars;
+    struct EliteCommandoVars *d = (struct EliteCommandoVars *)m->pvars;
     if (d->mode != 2) {
         float *savedTarget, *savedMatrix;
         float yaw, pitch;
-        qcopy(position, m + 0x10);
+        qcopy(position, &m->pos);
         position[2] += 2.0f;
-        if (*(short *)(d->owner + 0xA6) == 0)
+        if (*(short *)(d->owner + 166) == 0)
             qcopy(target, &g_hero.motion.body_center);
         else
             qcopy(target, &d->aim_fallback);
         savedTarget = target;
-        matrix_from_basis_rows(matrix, m + 0xC0);
+        matrix_from_basis_rows(matrix, &m->rot_row0);
         FastVecSub(delta, savedTarget, position);
         transform_vector_by_basis(delta, delta, matrix);
         yaw = fast_atan2(delta[0], delta[1]);
@@ -947,10 +943,10 @@ void update_blarg_elite_commando_joint_aim(char *m) {
             d->joints[1].yaw = halfYaw;
             d->joints[1].pitch = halfPitch;
         }
-        if ((unsigned int)(((Moby *)m)->state - 4) < 2) {
+        if ((unsigned int)(m->state - 4) < 2) {
             float yaw2, pitch2, bound;
-            vec_scale_to_length(aim, m + 0xC0, 1.0f);
-            vec_scale_to_length(velocity, m + 0xD0, 0.5f);
+            vec_scale_to_length(aim, &m->rot_row0, 1.0f);
+            vec_scale_to_length(velocity, &m->rot_row1, 0.5f);
             FastVecAdd(aim, aim, position);
             FastVecAdd(aim, aim, velocity);
             FastVecSub(aimDelta, savedTarget, aim);
@@ -978,7 +974,7 @@ void update_blarg_elite_commando_joint_aim(char *m) {
 void emit_blarg_elite_commando_joint_sparks(char *m) {
     float matrix[16], velocity[4], acceleration[4], scatter[4];
     int i;
-    if (*(unsigned char *)(m + 0x31) == 0 || *(unsigned char *)(m + 0x20) == 10)
+    if (*(unsigned char *)(m + 49) == 0 || *(unsigned char *)(m + 32) == 10)
         return;
     for (i = 0; i < 2; i++) {
         float speed, z;
@@ -1022,18 +1018,18 @@ extern short armed_transport_spawn_direction_scale, armed_transport_max_path_spe
 
 /* Update the armed transport: fly in, set down its four passengers, hover, track and fire; sink and burst when
    destroyed. */
-void armed_transport_update(char *m) {
+void armed_transport_update(Moby *m) {
     Vec4 vector, rotation;
-    struct ArmedTransportVars *d = (struct ArmedTransportVars *)((Moby *)m)->pvars;
+    struct ArmedTransportVars *d = (struct ArmedTransportVars *)m->pvars;
 
     update_armed_transport_damage_and_targeting(m);
-    switch (((Moby *)m)->state) {
+    switch (m->state) {
         case 0: {
             char *path;
             float speed;
 
-            *(unsigned short *)&((Moby *)m)->draw_dist = 255;
-            ((Moby *)m)->update_dist = 255;
+            m->draw_dist = 255;
+            m->update_dist = 255;
             d->health = 12.0f;
             d->unk_24 = 12;
             d->unk_28 = 3;
@@ -1045,31 +1041,31 @@ void armed_transport_update(char *m) {
             *(int *)&d->node_t = 0;
             d->path_node = 0;
             d->speed = speed;
-            d->base_z = ((Moby *)m)->pos.z;
+            d->base_z = m->pos.z;
             if (d->path_a == -1) {
-                ((struct Moby *)m)->state = 6;
+                m->state = 6;
                 break;
             }
             path = kalebo3_path_table[d->path_a];
-            d->node_length = fast_vec_dist(path + 0x10, path + 0x20);
-            qcopy(&((struct Moby *)m)->pos, path + 0x10);
-            ((struct Moby *)m)->state = 1;
-            ((struct Moby *)m)->visible = 0;
-            *(int *)&((Moby *)m)->collision = 0;
-            ((Moby *)m)->flags = (((Moby *)m)->flags | 1) & 0xEFFF;
+            d->node_length = fast_vec_dist(path + 16, path + 32);
+            qcopy(&m->pos, path + 16);
+            m->state = 1;
+            m->visible = 0;
+            m->collision = 0;
+            m->flags = (m->flags | MOBY_HIDDEN) & 0xEFFF;
             break;
         }
         case 1: {
             int i;
 
             if (kalebo3_game_mode == 0 &&
-                (d->unk_D4 == -1 || point_in_path_xy(hero_pos, kalebo3_path_table[d->unk_D4] + 0x10,
+                (d->unk_D4 == -1 || point_in_path_xy(hero_pos, kalebo3_path_table[d->unk_D4] + 16,
                                                      *(int *)kalebo3_path_table[d->unk_D4]))) {
-                ((struct Moby *)m)->state = 2;
-                ((Moby *)m)->flags &= 0xFFFE;
-                ((struct Moby *)m)->visible = 1;
-                *(int *)&((Moby *)m)->collision = *(int *)(*(char **)&((struct Moby *)m)->pclass + 0x10);
-                ((Moby *)m)->flags |= 0x1000;
+                m->state = 2;
+                m->flags &= ~MOBY_HIDDEN;
+                m->visible = 1;
+                m->collision = m->pclass->collision;
+                m->flags |= MOBY_IS_TARGET;
                 vector.q = 0;
                 vector.f[2] = 3.14159f;
                 for (i = 0; i < 4; i++) {
@@ -1097,11 +1093,11 @@ void armed_transport_update(char *m) {
             }
             if (advance_armed_transport_along_path(m, path)) {
                 if (loaded) {
-                    ((struct Moby *)m)->state = 3;
+                    m->state = 3;
                 } else if (d->path_b == -1) {
-                    ((struct Moby *)m)->state = 6;
+                    m->state = 6;
                 } else {
-                    ((struct Moby *)m)->state = 4;
+                    m->state = 4;
                 }
             }
             break;
@@ -1117,10 +1113,9 @@ void armed_transport_update(char *m) {
                     char *passenger = kalebo3_moby_array + ((&d->children[0])[i] << 8);
 
                     clear_u64_value(rotation.f);
-                    rotation.f[2] = FastAddRots(((Moby *)m)->rot.z, 3.14159f);
-                    transform_vector_by_basis(vector.f, armed_transport_passenger_attachment_offset,
-                                              &((struct Moby *)m)->rot_row0);
-                    FastVecAdd(vector.f, vector.f, &((struct Moby *)m)->pos);
+                    rotation.f[2] = FastAddRots(m->rot.z, 3.14159f);
+                    transform_vector_by_basis(vector.f, armed_transport_passenger_attachment_offset, &m->rot_row0);
+                    FastVecAdd(vector.f, vector.f, &m->pos);
                     start_blarg_elite_commando_return_to_initial_position(passenger, scale_ticks(90));
                     *slot = -1;
                     d->timer_c = scale_ticks(30);
@@ -1128,21 +1123,21 @@ void armed_transport_update(char *m) {
                 }
                 if (i == 3) {
                     if (d->path_b != -1) {
-                        ((struct Moby *)m)->state = 4;
+                        m->state = 4;
                     } else {
-                        ((struct Moby *)m)->state = 6;
+                        m->state = 6;
                     }
                 }
             }
             break;
         }
         case 4: {
-            float heading = *(float *)(kalebo3_path_table[d->path_b] + 0x1C);
+            float heading = *(float *)(kalebo3_path_table[d->path_b] + 28);
 
-            ApproachWithVelocity(&((struct Moby *)m)->rot.z, &d->yaw_vel, heading, g_frame_time_sq * DEG(360),
+            ApproachWithVelocity(&m->rot.z, &d->yaw_vel, heading, g_frame_time_sq * DEG(360),
                                  g_frame_time_sq * DEG(360), g_frame_time * DEG(360));
-            if (FastDiffRots(((Moby *)m)->rot.z, heading) < 0.01f) {
-                ((struct Moby *)m)->state = 5;
+            if (FastDiffRots(m->rot.z, heading) < 0.01f) {
+                m->state = 5;
                 d->path_node = 0;
                 *(int *)&d->node_t = 0;
             }
@@ -1156,22 +1151,22 @@ void armed_transport_update(char *m) {
                     DeleteMoby(m);
                     return;
                 }
-                ((struct Moby *)m)->state = 6;
+                m->state = 6;
             }
             break;
         case 6: {
-            float *yaw = &((struct Moby *)m)->rot.z;
+            float *yaw = &m->rot.z;
             float bearing;
 
             ApproachWithVelocity(&d->unk_17C, &d->unk_180, 0.0f, g_frame_time_sq * DEG(720), g_frame_time_sq * DEG(720),
                                  g_frame_time * DEG(360));
-            bearing = fast_atan2(d->target.x - ((Moby *)m)->pos.x, d->target.y - ((Moby *)m)->pos.y);
+            bearing = fast_atan2(d->target.x - m->pos.x, d->target.y - m->pos.y);
             ApproachWithVelocity(yaw, &d->yaw_vel, bearing, g_frame_time_sq * DEG(180), g_frame_time_sq * DEG(180),
                                  g_frame_time * DEG(360));
-            ApproachWithVelocity(&((struct Moby *)m)->rot.x, &d->unk_188, 0.0f, g_frame_time_sq * DEG(90),
-                                 g_frame_time_sq * DEG(90), g_frame_time * DEG(360));
+            ApproachWithVelocity(&m->rot.x, &d->unk_188, 0.0f, g_frame_time_sq * DEG(90), g_frame_time_sq * DEG(90),
+                                 g_frame_time * DEG(360));
             if (fast_dec_timer(&d->timer_b) && d->mode != 2)
-                ((struct Moby *)m)->state = 7;
+                m->state = 7;
             break;
         }
         case 7:
@@ -1181,23 +1176,23 @@ void armed_transport_update(char *m) {
                                 *(float *)&armed_transport_spawn_direction_scale * g_frame_time);
             Moby_PlaySound_update(1, 0, m);
             spawn_rocket_50_moby(m, (char *)rotation.f, vector.f, &d->target, scale_ticks(45));
-            ((struct Moby *)m)->state = 6;
+            m->state = 6;
             d->timer_b = scale_ticks(180);
             break;
         case 8: {
             float dt = g_frame_time;
 
             d->base_z -= dt + dt;
-            ((Moby *)m)->rot.x += dt * DEG(15);
+            m->rot.x += dt * DEG(15);
             if (fast_dec_timer(&d->timer_a) || hero_vehicle_mode[0] == 2) {
-                spawn_explosion_v(m, kalebo3_zero_vec, &((struct Moby *)m)->pos, 0.0f, 0.0f, 20, 12, 8, 4.0f, 2.5f,
-                                  9.0f, -1, 2.0f, 0.0f, 0, 0, -1, 0);
-                SpawnBreakFragment(m, 1588, &((struct Moby *)m)->pos.x, &((struct Moby *)m)->rot, 0, 0, 0.0f,
-                                   kalebo3_zero_vec, kalebo3_zero_vec, kalebo3_zero_vec);
-                SpawnBreakFragment(m, 1589, &((struct Moby *)m)->pos.x, &((struct Moby *)m)->rot, 0, 0, 0.0f,
-                                   kalebo3_zero_vec, kalebo3_zero_vec, kalebo3_zero_vec);
-                SpawnBreakFragment(m, 1590, &((struct Moby *)m)->pos.x, &((struct Moby *)m)->rot, 0, 0, 0.0f,
-                                   kalebo3_zero_vec, kalebo3_zero_vec, kalebo3_zero_vec);
+                spawn_explosion_v(m, kalebo3_zero_vec, &m->pos, 0.0f, 0.0f, 20, 12, 8, 4.0f, 2.5f, 9.0f, -1, 2.0f, 0.0f,
+                                  0, 0, -1, 0);
+                SpawnBreakFragment(m, 1588, &m->pos.x, &m->rot, 0, 0, 0.0f, kalebo3_zero_vec, kalebo3_zero_vec,
+                                   kalebo3_zero_vec);
+                SpawnBreakFragment(m, 1589, &m->pos.x, &m->rot, 0, 0, 0.0f, kalebo3_zero_vec, kalebo3_zero_vec,
+                                   kalebo3_zero_vec);
+                SpawnBreakFragment(m, 1590, &m->pos.x, &m->rot, 0, 0, 0.0f, kalebo3_zero_vec, kalebo3_zero_vec,
+                                   kalebo3_zero_vec);
                 SetDeathBits(m, 0, -1);
                 DeleteMoby(m);
                 return;
@@ -1207,7 +1202,7 @@ void armed_transport_update(char *m) {
     }
     d->unk_18C =
         FastAddRots(d->unk_18C, *(float *)&armed_transport_bob_phase_speed_degrees * DEG_TO_RAD * g_frame_time);
-    ((Moby *)m)->pos.z = d->base_z + *(float *)&armed_transport_bob_amplitude * FastSin(d->unk_18C);
+    m->pos.z = d->base_z + *(float *)&armed_transport_bob_amplitude * FastSin(d->unk_18C);
     update_armed_transport_joint_animation(m);
 }
 
@@ -1246,12 +1241,12 @@ void update_armed_transport_damage_and_targeting(char *m) {
         (d->sound_slot) = -1;
     }
     hit.amount = zero = 0.0f;
-    record = MobyGetHitMessage(m, 0x330000, 0);
+    record = MobyGetHitMessage(m, HIT_HURTS_ENEMIES, 0);
     response = ComputeHitResponse(m, record, &d->health, 0, &hit.status, &hit.amount, 0, 4);
     if (hit.status != 1 && (*(unsigned char *)((char *)(m) + (32))) != 8) {
         (d->health) -= hit.amount;
         if ((d->health) <= zero ||
-            ((*(unsigned char *)((char *)(hero_globals_base) + (0x2EC1))) == 2 && hit.amount >= 2.0f))
+            ((*(unsigned char *)((char *)(hero_globals_base) + (11969))) == 2 && hit.amount >= 2.0f))
             response = 1;
         if (response > 0) {
             if (response >= 3) {
@@ -1262,7 +1257,7 @@ void update_armed_transport_damage_and_targeting(char *m) {
                 }
             } else {
                 Moby_PlaySound_r(3, 0, m);
-                if ((*(unsigned char *)((char *)(hero_globals_base) + (0x2EC1))) != 2)
+                if ((*(unsigned char *)((char *)(hero_globals_base) + (11969))) != 2)
                     Moby_PlaySound_r(2, 0, m);
                 {
                     int *child = &d->children[0], count = 3;
@@ -1282,9 +1277,9 @@ void update_armed_transport_damage_and_targeting(char *m) {
     }
     (*(unsigned char *)((char *)(m) + (164))) = 255;
     StepColorFade(m, &d->color_fade);
-    if ((d->unk_D0) != -1 && (*(int *)((char *)(hero_globals_base) + (0x2EA9))) != 22) {
+    if ((d->unk_D0) != -1 && (*(int *)((char *)(hero_globals_base) + (11945))) != 22) {
         char *path = kalebo3_path_table[(d->unk_D0)];
-        FindNearestEligibleMoby(128.0f, m, &d->target, 0, 0, path + 0x10, *(int *)path);
+        FindNearestEligibleMoby(128.0f, m, &d->target, 0, 0, path + 16, *(int *)path);
     } else
         (d->mode) = 2;
     if ((d->owner) == 0) {
@@ -1308,8 +1303,8 @@ int advance_armed_transport_along_path(char *m, char *path) {
     d->path_node = index;
     d->node_t = progress - (float)index;
     if (index < *(int *)path - 1) {
-        position = m + 0x10;
-        SamplePathAt_v(progress, path, 0, position, m + 0x40, 0);
+        position = m + 16;
+        SamplePathAt_v(progress, path, 0, position, m + 64, 0);
         d->base_z = ((Moby *)m)->pos.z;
         speed = 0.0f;
         distance = fast_vec_dist(position, path + (*(int *)path << 4));
@@ -1436,18 +1431,18 @@ extern short grindrail_barrier_blend_minuend_selector, grindrail_barrier_blend_s
 extern short grindrail_barrier_ring_texture_id, grindrail_barrier_accent_texture_id, grindrail_barrier_ring_quad_count;
 
 /* Draw the animated ring quads and four rotating accents around a moby. */
-void draw_grindrail_barrier_effect(char *m) {
+void draw_grindrail_barrier_effect(Moby *m) {
     RingQuad quad;
     float transform[4][4], rotation[4];
-    RingData *data = ((RingData *)((Moby *)m)->pvars);
-    float scale = ((Moby *)m)->scale / *(float *)(*(char **)&((struct Moby *)m)->pclass + 0x24);
+    RingData *data = ((RingData *)m->pvars);
+    float scale = m->scale / *(float *)(*(char **)&m->pclass + 36);
     float *u, *v;
     float *angles;
     int *color_base;
     float phase, angle_step, phase_step;
     int i;
-    qcopy(rotation, &((struct Moby *)m)->rot);
-    qcopy(transform[3], &((struct Moby *)m)->pos);
+    qcopy(rotation, &m->rot);
+    qcopy(transform[3], &m->pos);
     quad.texture = GetEffectTex(*(int *)&grindrail_barrier_ring_texture_id);
     u = &quad.uv[0][0];
     v = &quad.uv[0][1];
@@ -1522,7 +1517,7 @@ int check_grindrail_barrier_release_condition(int idx) {
     if (p == 0)
         return 0;
     do {
-        if (*(unsigned char *)(((*(unsigned short *)p & 0x7FFF) << 8) + (int)kalebo3_moby_array + 0xBC) == 0)
+        if (*(unsigned char *)(((*(unsigned short *)p & 0x7FFF) << 8) + (int)kalebo3_moby_array + 188) == 0)
             return 0;
     } while (*p++ >= 0);
     return 1;
@@ -1537,9 +1532,9 @@ void group_trigger_nearest(int idx) {
     float bestd = 50000.0f;
     if (p != 0) {
         do {
-            char *m = kalebo3_moby_array + ((*(unsigned short *)p & 0x7FFF) << 8);
-            if (((struct Moby *)m)->oclass != MOBY_CLASS_GRINDRAIL_BARRIER) {
-                float d = fast_vec_dist(&g_hero.motion.pos, &((struct Moby *)m)->pos);
+            Moby *m = kalebo3_moby_array + ((*(unsigned short *)p & 0x7FFF) << 8);
+            if (m->oclass != MOBY_CLASS_GRINDRAIL_BARRIER) {
+                float d = fast_vec_dist(&g_hero.motion.pos, &m->pos);
                 if (d < bestd) {
                     bestd = d;
                     best = m;
@@ -1554,9 +1549,9 @@ void group_trigger_nearest(int idx) {
 
 /* Draw-only moby update: after init, queue the reflection mesh draw every frame. */
 void draw_only_moby_update(unsigned char *moby) {
-    switch (moby[0x20]) {
+    switch (moby[32]) {
         case 0:
-            moby[0x20] = 1;
+            moby[32] = 1;
             break;
         case 1:
             AddDrawCallback(draw_level16_reflection_mesh_batch, moby);

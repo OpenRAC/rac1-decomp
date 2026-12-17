@@ -15,7 +15,7 @@ int draw_checking_memory_card_data_menu(MenuScreen *screen) {
         if (memory_card_state.card[0].type != 2) {
             goto done;
         }
-        if (memory_card_state.state < 3 && memory_card_state.err < 0) {
+        if (memory_card_state.state < 3 && memory_card_state.job < 0) {
             goto done;
         }
         SetupGifPaging(0);

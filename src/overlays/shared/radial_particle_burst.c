@@ -12,7 +12,7 @@
 
 LINKER_REMNANT("asm/overlays", func_L03_00249488);
 
-// Rotates a vector toward another by a fraction of the angle between them using a quaternion.
+/* Rotates a vector toward another by a fraction of the angle between them using a quaternion. */
 void rotate_vector_by_scaled_angle_between_vectors(float t, float *dst, float *a, float *b, int flag) {
     float q[4];
     float d, l, ang;
@@ -87,7 +87,7 @@ void emit_radial_particle_burst(char *moby, float *position, void *extra) {
         float angle;
         int sign, life;
         angle = rand_jitter(DEG(7.5));
-        rotate_vector_around_axis(vec, moby + 0xE0, moby + 0xC0, (float)i * DEG(15) + angle);
+        rotate_vector_around_axis(vec, moby + 224, moby + 192, (float)i * DEG(15) + angle);
         vec_scale_to_length(vec, vec, rand_speed());
         sign = rand_spin();
         if (coin_flip())
@@ -95,12 +95,12 @@ void emit_radial_particle_burst(char *moby, float *position, void *extra) {
         life = rand_ticks(30, 90);
         if (extra)
             add_vectors(tmp, vec, extra);
-        PartType44Spawn(p, vec, life, 30, 0xFFFFFF, sign, 60000.0f, 3000.0f, 0.85f, -0.001f, 0.85f);
+        spawn_cloud_particle(p, vec, life, 30, 0xFFFFFF, sign, 60000.0f, 3000.0f, 0.85f, -0.001f, 0.85f);
     }
     for (j = 0; j < truncate_float_to_s32(6.0f); j++) {
         int n;
         float angle = random_float_between(0.0f, DEG(45));
-        rotate_vector_around_axis(vec, moby + 0xE0, moby + 0xC0, (float)j * DEG(60) + angle);
+        rotate_vector_around_axis(vec, moby + 224, moby + 192, (float)j * DEG(60) + angle);
         vec_scale_to_length(vec, vec, rand_speed());
         n = rand_ticks(20, 60);
         if (extra)

@@ -51,7 +51,7 @@
 extern Hero g_hero;
 extern int g_controller_state_no_direction;
 
-// Resolves the pending hero action id into input flags, then triggers a state change when its conditions hold.
+/* Resolves the pending hero action id into input flags, then triggers a state change when its conditions hold. */
 /* Acts on the kind of ground (ground_type) the hero is on. First a flag for it, then the states that such ground
    starts. See apply_hero_selected_flags_and_state_transitions, which other levels have. */
 void apply_hero_ground_material_response(void) {
@@ -240,7 +240,7 @@ s32 HeroL06_TryApplyHitKnockback(s32 arg) {
             break;
     }
     FastVecAdd(hero_velocity, hero_velocity, &v);
-    FastVecAdd(hero_velocity + 0x20, hero_velocity + 0x20, &v);
+    FastVecAdd(hero_velocity + 32, hero_velocity + 32, &v);
     return 1;
 }
 
@@ -248,58 +248,57 @@ extern float frame_scale MACRO_ADDR;
 extern float g_frame_scale_sq MACRO_ADDR;
 extern float g_frame_time MACRO_ADDR;
 
-// Eases the follow-camera distance/height/tilt toward targets picked from the current mode.
-extern Hero heroBlock __asm__("D_0013F450");
+/* Eases the follow-camera distance/height/tilt toward targets picked from the current mode. */
 
 /* Picks the size of the hero's collision capsule for the vehicle and the state, and eases it there. */
 void l06_update_hero_collision_capsule_dimensions(void) {
     f32 *smoothing_state;
 
-    switch (heroBlock.vehicle_mode) {
+    switch (g_hero.vehicle_mode) {
         case HERO_VEHICLE_MODE_ON_FOOT:
-            heroBlock.capsule_top_target = 0.8f;
-            heroBlock.capsule_bottom_target = 0.7f;
-            heroBlock.capsule_radius_target = 0.45f;
+            g_hero.capsule_top_target = 0.8f;
+            g_hero.capsule_bottom_target = 0.7f;
+            g_hero.capsule_radius_target = 0.45f;
             break;
         case HERO_VEHICLE_MODE_CLANK:
-            heroBlock.capsule_top_target = 0.59999996f;
-            heroBlock.capsule_bottom_target = 0.45000002f;
-            heroBlock.capsule_radius_target = 0.3f;
+            g_hero.capsule_top_target = 0.59999996f;
+            g_hero.capsule_bottom_target = 0.45000002f;
+            g_hero.capsule_radius_target = 0.3f;
             break;
         case 3:
-            heroBlock.capsule_top_target = 0.8f;
-            heroBlock.capsule_bottom_target = 0.6f;
-            heroBlock.capsule_radius_target = 0.45f;
+            g_hero.capsule_top_target = 0.8f;
+            g_hero.capsule_bottom_target = 0.6f;
+            g_hero.capsule_radius_target = 0.45f;
             break;
     }
-    if (heroBlock.state.control_mode == HERO_MODE_JUMP) {
-        if (heroBlock.state_timer > heroBlock.takeoff_frame) {
-            if (heroBlock.past_jump_apex == 0)
-                heroBlock.capsule_bottom_target = heroBlock.jump_capsule_bottom;
+    if (g_hero.state.control_mode == HERO_MODE_JUMP) {
+        if (g_hero.state_timer > g_hero.takeoff_frame) {
+            if (g_hero.past_jump_apex == 0)
+                g_hero.capsule_bottom_target = g_hero.jump_capsule_bottom;
         }
-    } else if (heroBlock.state.current == HERO_STATE_FALL) {
-        heroBlock.capsule_bottom_target = 0.5f;
-    } else if (heroBlock.state.current == HERO_STATE_CROUCH) {
-        heroBlock.capsule_top_target = 0.35000002f;
-    } else if (heroBlock.state.current == HERO_STATE_SINK) {
-        heroBlock.capsule_radius_target = 0.8f;
+    } else if (g_hero.state.current == HERO_STATE_FALL) {
+        g_hero.capsule_bottom_target = 0.5f;
+    } else if (g_hero.state.current == HERO_STATE_CROUCH) {
+        g_hero.capsule_top_target = 0.35000002f;
+    } else if (g_hero.state.current == HERO_STATE_SINK) {
+        g_hero.capsule_radius_target = 0.8f;
     }
-    if (heroBlock.wall_hit != 0 && heroBlock.state.prev_control_mode != HERO_MODE_WATER_SURFACE &&
-        heroBlock.state.control_mode != HERO_MODE_SWIM && heroBlock.base_condition == 0) {
-        float dist = vec_distance_xy(heroBlock.wall_contact_point.f, heroBlock.motion.pos.f);
-        if (!(heroBlock.capsule_radius * 0.5f < dist))
+    if (g_hero.wall_hit != 0 && g_hero.state.prev_control_mode != HERO_MODE_WATER_SURFACE &&
+        g_hero.state.control_mode != HERO_MODE_SWIM && g_hero.base_condition == 0) {
+        float dist = vec_distance_xy(g_hero.wall_contact_point.f, g_hero.motion.pos.f);
+        if (!(g_hero.capsule_radius * 0.5f < dist))
             return;
     }
-    smoothing_state = &heroBlock.capsule_top;
-    ApproachValue(smoothing_state, heroBlock.capsule_top_target, frame_scale * 0.02f);
-    ApproachValue(smoothing_state + 1, heroBlock.capsule_bottom_target, frame_scale * 0.02f);
-    Spring(smoothing_state + 5, smoothing_state + 6, heroBlock.capsule_radius_target, g_frame_scale_sq * 0.02f,
+    smoothing_state = &g_hero.capsule_top;
+    ApproachValue(smoothing_state, g_hero.capsule_top_target, frame_scale * 0.02f);
+    ApproachValue(smoothing_state + 1, g_hero.capsule_bottom_target, frame_scale * 0.02f);
+    Spring(smoothing_state + 5, smoothing_state + 6, g_hero.capsule_radius_target, g_frame_scale_sq * 0.02f,
            g_frame_scale_sq * 0.3f, g_frame_time * 4.0f);
 }
 
 extern HeroSpeedStep blarg_hero_speed_steps[];
 
-// Resets the screen fade and eases a scale factor toward one of two table targets.
+/* Resets the screen fade and eases a scale factor toward one of two table targets. */
 /* Sets target_speed from how far the stick is pushed: the walk or the run step. */
 void quantize_hero_input_target_speed(void) {
     struct Hero *x;
@@ -326,7 +325,7 @@ void l06_update_hero_ground_contact_and_surface_slopes(void) {
     s32 r;
     s32 i;
     f32 side;
-    u8 *p;
+    MobyTargetInfo *p;
 
     s32 along_gravity;
     f32 probe_height;
@@ -392,7 +391,7 @@ void l06_update_hero_ground_contact_and_surface_slopes(void) {
             g_hero.on_flagged_ground_moby = 1;
         }
         p = get_moby_target_info_lvl(blarg_coll_hit.moby);
-        if (p != 0 && (((MobyTargetInfo *)p)->flags & MOBY_INFO_NO_WALK_GROUND)) {
+        if (p != 0 && (p->flags & MOBY_INFO_NO_WALK_GROUND)) {
             g_hero.on_flagged_ground_moby = 1;
         }
     }
@@ -472,7 +471,7 @@ d1:
         }
         transform_hero_polar_offset_to_world(&foot_start, 0.2f, side, 0.45f);
         transform_hero_polar_offset_to_world(&foot_end, 0.2f, side, -0.45f);
-        if (coll_line(&foot_start, &probe_end, 0x22, (s32)g_hero.moby, 0)) {
+        if (coll_line(&foot_start, &probe_end, 34, (s32)g_hero.moby, 0)) {
             f = blarg_coll_hit.point.f[2] - g_hero.ground_z.f;
             g_hero.foot_height.f[i] = f;
             if (0.4f < absolute_float(f)) {
@@ -1170,7 +1169,7 @@ void HeroL06_UpdateMovement(void) {
                     vec[4][1] = FastSin(g_hero.motion.rot.f[2]);
                     vec[4][2] = 0.0f;
                     make_hit_descriptor(vec[1], g_hero.moby, 0x30000, 1.0f, vec[4]);
-                    coll_sphere_mobys(0.8f, vec[0], 0x10, g_hero.moby, vec[1]);
+                    coll_sphere_mobys(0.8f, vec[0], 16, g_hero.moby, vec[1]);
                 }
             }
             if (g_hero.past_apex != 0.0f) {
@@ -1231,11 +1230,11 @@ void HeroL06_UpdateMovement(void) {
                 vec[4][1] = FastSin(g_hero.motion.rot.f[2]) * 2.0f;
                 vec[4][2] = 0.0f;
                 make_hit_descriptor(vec[1], g_hero.moby, 0x10000, 2.0f, vec[4]);
-                ((Hit *)vec[1])->fC = 5627.925f;
+                ((Hit *)vec[1])->fC = HIT_PUSH_MARK;
                 ((Hit *)vec[1])->f19 = 1;
                 ((Hit *)vec[1])->f1A = 71;
                 ((Hit *)vec[1])->f18 = 0;
-                coll_sphere_mobys(0.4f, vec[0], 0x10, g_hero.moby, vec[1]);
+                coll_sphere_mobys(0.4f, vec[0], 16, g_hero.moby, vec[1]);
             }
             test_hero_animation_frame_window(27.0f);
             if (g_hero.state_timer < t0) {
@@ -1480,7 +1479,7 @@ void HeroL06_UpdateMovement(void) {
                         vec[3][2] = 1.3f;
                         make_hit_descriptor(vec[0], g_hero.moby, 0x30000, 3.0f, vec[3]);
                         ((Hit *)vec[0])->f19 = 3;
-                        ((Hit *)vec[0])->fC = 5627.925f;
+                        ((Hit *)vec[0])->fC = HIT_PUSH_MARK;
                         ((Hit *)vec[0])->f18 = 0;
                         yaw = g_hero.motion.rot.f[2];
                         ((Hit *)vec[0])->f1A = w->oclass;
@@ -1983,7 +1982,7 @@ void HeroL06_UpdateMovement(void) {
                     make_hit_descriptor(vec[2], g_hero.moby, 0x10000, 1.0f, vec[5]);
                     qcopy(vec[6], g_hero.motion.pos.f);
                     vec[6][2] += 0.6f;
-                    coll_sphere_mobys(1.0f, vec[6], 0x10, g_hero.moby, vec[2]);
+                    coll_sphere_mobys(1.0f, vec[6], 16, g_hero.moby, vec[2]);
                 }
             }
         } break;

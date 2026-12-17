@@ -28,8 +28,8 @@ void TetheredMineUpdate(char *m) {
         int *t;
         if (((unsigned char *)m)[0x20] == 101)
             return;
-        if ((&menu_item_enabled_115_k)[1] == 0) {
-            (&menu_item_enabled_115_k)[1] = 1;
+        if ((&menu_item_enabled_115)[1] == 0) {
+            (&menu_item_enabled_115)[1] = 1;
             allocate_voice_for_bank_entry(1, 0, 0);
             queue_dialogue_message(TEXT_GOT_SKILL_POINT, -1);
         }
@@ -49,7 +49,7 @@ void TetheredMineUpdate(char *m) {
     }
     if (((unsigned char *)m)[0x20] == 101)
         return;
-    gunship_follow_path(m);
+    follow_smooth_path(m);
     *(unsigned short *)(m + 0x34) |= 0x1000;
     d[0x2B] = 1;
     d[0x2C] = 100;

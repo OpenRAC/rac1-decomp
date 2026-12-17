@@ -24,7 +24,7 @@
 #include "overlays/shared/sound_playback.h"
 #include "overlays/shared/alpha_fade_particle_updates.h"
 #include "overlays/shared/hero_vehicle_and_collision.h"
-extern unsigned char g_hero[];
+extern Hero g_hero;
 /* Vars of the rocket. */
 typedef struct RocketVars {
     f32 vel[4];      /* 0x00 per frame */
@@ -53,19 +53,19 @@ extern char orxon_camera_pos[];
 
 /* Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py: src/overlays/shared/unclassified_00298940.c, FUN_L10_00298940. */
 /* Draws the four spinning sprites of moby m, half a unit above it and a little toward the camera. */
-void emit_moby_sprite_particles(char *m) {
-    L10SpriteData *p = ((L10SpriteData *)((Moby *)m)->pvars);
+void emit_moby_sprite_particles(Moby *m) {
+    L10SpriteData *p = ((L10SpriteData *)m->pvars);
     float d[4] __attribute__((aligned(16)));
     float e[4] __attribute__((aligned(16)));
     int i, col;
     float f;
 
-    ((Moby *)m)->pos.z += 0.5f;
-    FastVecSub(d, orxon_camera_pos, &((Moby *)m)->pos);
+    m->pos.z += 0.5f;
+    FastVecSub(d, orxon_camera_pos, &m->pos);
     vec_scale_to_length(d, d, -0.3f);
     vec_scale_to_length(e, d, 0.1f);
-    FastVecAdd(d, d, &((Moby *)m)->pos);
-    ((Moby *)m)->pos.z -= 0.5f;
+    FastVecAdd(d, d, &m->pos);
+    m->pos.z -= 0.5f;
     for (i = 0; i < 4; i++) {
         float h = p->spin[i] + p->spin_speed[i];
         p->spin[i] = h;
@@ -80,7 +80,7 @@ void emit_moby_sprite_particles(char *m) {
         f = IntToFloat(scale_ticks(255) - p->timer[i]);
         f = f / (float)scale_ticks(255);
         col = FastTweenColor(0x4040FFFF, 0x1040FFFF, absolute_float(0.5f - f));
-        spawn_timed_hero_relative_particle(d, col, truncate_float_to_s32(p->spin[i]) & 0xFF, 53, 1, 2, 0, p->size[i]);
+        spawn_timed_sprite_particle(d, col, truncate_float_to_s32(p->spin[i]) & 0xFF, 53, 1, 2, 0, p->size[i]);
         FastVecAdd(d, d, e);
     }
 }
@@ -103,7 +103,7 @@ char *spawn_blarg_ship_rocket(float scale, void *vel, void *pos, int a, int b, i
         d->owner = a;
         *(s32 *)&d->target = b;
         *(s32 *)&d->yaw_speed = 0;
-        d->hero_dist = fast_vec_dist(&m->pos, &((struct Hero *)g_hero)->motion.pos);
+        d->hero_dist = fast_vec_dist(&m->pos, &g_hero.motion.pos);
         d->came_closer = 0;
         d->passed = 0;
         m->rot.z = fast_atan2(d->vel[0], d->vel[1]);
@@ -114,7 +114,6 @@ char *spawn_blarg_ship_rocket(float scale, void *vel, void *pos, int a, int b, i
 }
 extern s32 g_current_level_index MACRO_ADDR;
 typedef int Q_cc2e8 __attribute__((mode(TI), aligned(16)));
-extern unsigned char g_hero[];
 extern char hero_pos[];
 
 extern float g_frame_time_sq MACRO_ADDR;
@@ -139,7 +138,7 @@ void rocket_819_update(Moby *m) {
     float speed, a, b, s, r1, r2, t, yaw, pitch, dist;
     char *p;
     struct Hero *g;
-    char *tg;
+    Moby *tg;
     float h;
     char *tb;
 
@@ -149,10 +148,10 @@ void rocket_819_update(Moby *m) {
             if (d->target == 0 || d->target->state == 254 || d->target->state == 253)
                 m->state = 2;
             p = (char *)&m->pos;
-            g = (struct Hero *)g_hero;
+            g = &g_hero;
             if ((unsigned char)(g->vehicle_mode - 1) < 2 && (tg = (char *)d->target) == *(char **)&g->moby) {
                 speed = FastVecLength(d);
-                qcopy(tp, &((Moby *)tg)->pos);
+                qcopy(tp, &tg->pos);
                 h = probe_ground_height(tp, 0, 0.5f) + 0.2f;
                 *(Q_cc2e8 *)hv = *(Q_cc2e8 *)&g->motion.displacement;
                 hv[2] = 0.0f;
@@ -208,13 +207,13 @@ void rocket_819_update(Moby *m) {
             if (dist < d->hero_dist)
                 d->came_closer = 1;
             d->hero_dist = dist;
-            if (coll_line(p, pos0, 0x10, d->owner, 0)) {
+            if (coll_line(p, pos0, 16, d->owner, 0)) {
                 tb = ground_hit;
-                if (*(int *)(tb + 0x18) != d->owner) {
-                    if (*(int *)(tb + 0x18) != 0) {
+                if (*(int *)(tb + 24) != d->owner) {
+                    if (*(int *)(tb + 24) != 0) {
                         vec_set_length_xy(diff, d, 1.0f);
                         d->vel[2] = 1.0f;
-                        PostHitMessage_v(1.0f, *(int *)(tb + 0x18), m, 0x10003, tb + 0x20, diff);
+                        PostHitMessage_v(1.0f, *(int *)(tb + 24), m, 0x10003, tb + 32, diff);
                     }
                     m->state = 2;
                 }
@@ -257,38 +256,38 @@ void spawn_type_52_particle_near_moby(char *moby) {
     v[2] = v[2] + 0.025f;
     g = type_52_particle_header_value;
     h = type_52_particle_data_value;
-    spawn_type_52_particle(v, c, d, g, h, e);
+    spawn_tween_particle(v, c, d, g, h, e);
 }
 
 extern void draw_moby_animated_quad_layers(unsigned char *);
 /* The updraft vent: tells the hero when the hero is in its air, and draws it. The test is made in the
    vent's own axes, with a box 10 wide and 8 high, and a hero who is in front of the vent (y of 0.5 or more) is not
    in the air. */
-void updraft_vent_update(unsigned char *m) {
+void updraft_vent_update(Moby *m) {
     float v[4] __attribute__((aligned(16)));
     float mtx[16] __attribute__((aligned(16)));
     char *hero;
-    unsigned int s = ((Moby *)m)->state;
+    unsigned int s = m->state;
     switch (s) {
         case 0:
-            ((Moby *)m)->state = 1;
-            ((Moby *)m)->flags |= 1;
-            ((Moby *)m)->visible = 0;
+            m->state = 1;
+            m->flags |= MOBY_HIDDEN;
+            m->visible = 0;
             break;
         case 1:
-            hero = &((struct Hero *)g_hero)->motion.pos;
-            if (fast_vec_dist(&((Moby *)m)->pos, hero) < 8.0f) {
-                FastVecSub(v, hero + 0x50, &((Moby *)m)->pos);
-                matrix_from_basis_rows(mtx, &((Moby *)m)->rot_row0);
+            hero = &g_hero.motion.pos;
+            if (fast_vec_dist(&m->pos, hero) < 8.0f) {
+                FastVecSub(v, hero + 80, &m->pos);
+                matrix_from_basis_rows(mtx, &m->rot_row0);
                 transform_vector(v, v, mtx);
                 if (-5.0f < v[0] && v[0] < 5.0f && 0.0f < v[2] && v[2] < 8.0f) {
                     if (v[1] < 0.5f) {
-                        ((struct Hero *)(hero - 0x80))->vent_updraft = 1;
+                        ((struct Hero *)(hero - 128))->vent_updraft = 1;
                     } else {
-                        ((struct Hero *)(hero - 0x80))->vent_updraft = 0;
+                        ((struct Hero *)(hero - 128))->vent_updraft = 0;
                     }
                 } else if (0.0f < v[1]) {
-                    ((struct Hero *)g_hero)->vent_updraft = 0;
+                    g_hero.vent_updraft = 0;
                 }
             }
             AddDrawCallback(draw_moby_animated_quad_layers, m);
@@ -369,10 +368,10 @@ void draw_moby_animated_quad_layers(unsigned char *m) {
         int level;
         first.unk88 = ALPHA_2EA578(
             ((int *)&quad_layer_alpha_a_selectors)[parity], ((int *)&quad_layer_alpha_b_selectors)[parity],
-            ((int *)&quad_layer_alpha_c_selectors)[parity], ((int *)&quad_layer_alpha_d_selectors)[parity], 0x80);
+            ((int *)&quad_layer_alpha_c_selectors)[parity], ((int *)&quad_layer_alpha_d_selectors)[parity], 128);
         second.unk88 = ALPHA_2EA578(
             ((int *)&quad_layer_alpha_a_selectors)[parity], ((int *)&quad_layer_alpha_b_selectors)[parity],
-            ((int *)&quad_layer_alpha_c_selectors)[parity], ((int *)&quad_layer_alpha_d_selectors)[parity], 0x80);
+            ((int *)&quad_layer_alpha_c_selectors)[parity], ((int *)&quad_layer_alpha_d_selectors)[parity], 128);
         level = quad_layer_colors[pass];
         second.col[2] = level;
         second.col[0] = level;
@@ -466,7 +465,7 @@ void initialize_path_camera(char *cam) {
     char *path;
     PathCameraState *saved;
     char *base;
-    char *source;
+    Camera *source;
     char *m1;
     char *m2;
     char *pos;
@@ -499,7 +498,7 @@ void initialize_path_camera(char *cam) {
     pos = (char *)&((Camera *)cam)->pos;
     m1 = (char *)&((Camera *)cam)->basis[1];
     m2 = (char *)&((Camera *)cam)->basis[2];
-    f = fast_atan2(1.0f, *(float *)(cf + 0xB0));
+    f = fast_atan2(1.0f, *(float *)(cf + 176));
     stops->old_fov = f + f;
 
     /* A point can hold a field of view; more than 180 stands for the one from before. Its length takes that place. */
@@ -509,7 +508,7 @@ void initialize_path_camera(char *cam) {
         {
             /* KEPT: by offset. The plain index makes GCC count it in another way. */
             for (i = 0, n = 0; i < ((CameraPath *)path)->count; i++) {
-                f = *(float *)(path + (i << 4) + 0x1C);
+                f = *(float *)(path + (i << 4) + 28);
                 if (0.0f < f) {
                     fov[n] = f;
                     if (180.0f < f) {
@@ -519,8 +518,8 @@ void initialize_path_camera(char *cam) {
                     n++;
                 }
                 k = (i + 1) % ((CameraPath *)path)->count;
-                d = fast_vec_dist(path + (i * 16 + 0x10), path + (k * 16 + 0x10));
-                *(float *)(path + (i << 4) + 0x1C) = d;
+                d = fast_vec_dist(path + (i * 16 + 16), path + (k * 16 + 16));
+                *(float *)(path + (i << 4) + 28) = d;
                 if (i < ((CameraPath *)path)->count - 1) {
                     run->path_length = run->path_length + d;
                 }
@@ -540,8 +539,8 @@ void initialize_path_camera(char *cam) {
             for (i2 = 0; i2 < ((CameraPath *)path2)->count; i2++) {
                 off2 = i2 * 16;
                 k2 = (i2 + 1) % ((CameraPath *)path2)->count;
-                d = fast_vec_dist(path2 + (off2 + 0x10), &((CameraPath *)path2)->points[k2]);
-                *(float *)(path2 + off2 + 0x1C) = d;
+                d = fast_vec_dist(path2 + (off2 + 16), &((CameraPath *)path2)->points[k2]);
+                *(float *)(path2 + off2 + 28) = d;
                 if (i2 < ((CameraPath *)path2)->count - 1) {
                     run->look_path_length = run->look_path_length + d;
                 }
@@ -559,11 +558,11 @@ void initialize_path_camera(char *cam) {
     clear_u64_value(saved->spring[1].vel);
 
     base = orxon_player_camera;
-    source = *(char **)(base + 0x184);
-    qcopy(pos, &((Camera *)source)->pos);
+    source = *(char **)(base + 388);
+    qcopy(pos, &source->pos);
     qcopy(cam, source);
-    qcopy(m1, &((Camera *)source)->basis[1]);
-    qcopy(m2, &((Camera *)source)->basis[2]);
+    qcopy(m1, &source->basis[1]);
+    qcopy(m2, &source->basis[2]);
 
     if (rec->keep_hero_state == 0) {
         HeroEnterMoveState(HERO_STATE_STAND_STILL, 1);
@@ -581,11 +580,11 @@ extern float l10_path_camera_anchor_offset_basis[];
 
 extern int Spline_AdvanceByDistance_v(void *, void *, int *, float *, float, int) __asm__("func_L00_0025E860");
 
-extern void Profile_Mark_v(void *, void *) __asm__("func_001E9768");
+extern void Profile_Mark(void *, void *);
 
 /* Flies the path camera: fades out, moves along the path while it looks at a moby or along the second path, changes the
    field of view between the points that set one, and fades back to the old camera. */
-void update_path_flythrough_camera(char *moby) {
+void update_path_flythrough_camera(Camera *moby) {
     float va[4];
     float v1[4];
     float v2[4];
@@ -600,7 +599,7 @@ void update_path_flythrough_camera(char *moby) {
     short st;
     float t;
 
-    dat = (PathCameraState *)((Camera *)moby)->state_buf;
+    dat = (PathCameraState *)moby->state_buf;
     f = &dat->run;
     k = &dat->zoom;
     e = CAMERA_INFO(PathCameraInfo, l10_descriptor_table, moby);
@@ -610,15 +609,15 @@ void update_path_flythrough_camera(char *moby) {
         char *a;
         char *b;
         char *pm;
-        char *gb;
+        Moby *gb;
         float *c3;
         l10_path_camera_transition_amount += 0.05f;
         if (1.0f <= l10_path_camera_transition_amount) {
             a = l10_paths[e->path];
             b = l10_paths[e->look_path];
-            pm = (char *)&((Camera *)moby)->pos;
+            pm = (char *)&moby->pos;
             l10_path_camera_transition_amount = 1.0f;
-            a = a + 0x10;
+            a = a + 16;
             l10_path_flythrough_active = 1;
             f->stage = PATH_CAMERA_FLY;
             qcopy(pm, a);
@@ -630,16 +629,16 @@ void update_path_flythrough_camera(char *moby) {
                 v1[2] = c3[2];
                 v1[3] = 0.0f;
                 transform_vector_by_basis(v1, v1, l10_path_camera_anchor_offset_basis);
-                FastVecAdd(v2, &((struct Moby *)gb)->pos, v1);
+                FastVecAdd(v2, &gb->pos, v1);
                 FastVecSub(va, v2, pm);
             } else {
-                FastVecSub(va, b + 0x10, pm);
+                FastVecSub(va, b + 16, pm);
             }
-            FastVecScale(v1, &((struct Hero *)g_hero)->gravity_dir, -1.0f);
+            FastVecScale(v1, &g_hero.gravity_dir, -1.0f);
             vec_scale_to_length(moby, va, 1.0f);
-            FastVecCross(&((Camera *)moby)->basis[1], moby, v1);
-            vec_scale_to_length(&((Camera *)moby)->basis[1], &((Camera *)moby)->basis[1], 1.0f);
-            FastVecCross(&((Camera *)moby)->basis[2], &((Camera *)moby)->basis[1], moby);
+            FastVecCross(&moby->basis[1], moby, v1);
+            vec_scale_to_length(&moby->basis[1], &moby->basis[1], 1.0f);
+            FastVecCross(&moby->basis[2], &moby->basis[1], moby);
         }
         return;
     }
@@ -658,7 +657,7 @@ void update_path_flythrough_camera(char *moby) {
             UpdateViewContext();
             e->finished = 1;
             orxon_player_camera_fade_rate = 0.05f;
-            ((Camera *)moby)->transition_state = CAMERA_TRANSITION_CUT;
+            moby->transition_state = CAMERA_TRANSITION_CUT;
             l10_path_flythrough_active = 0;
             if (e->keep_hero_state == 0) {
                 HeroEnterMoveState(HERO_STATE_IDLE, 1);
@@ -683,9 +682,8 @@ void update_path_flythrough_camera(char *moby) {
         int i;
 
         g = l10_paths[e->path];
-        qcopy(va, &((Camera *)moby)->pos);
-        rr = Spline_AdvanceByDistance_v(g, &((Camera *)moby)->pos, &f->segment, &f->segment_dist,
-                                        e->speed * g_frame_time, 0);
+        qcopy(va, &moby->pos);
+        rr = Spline_AdvanceByDistance_v(g, &moby->pos, &f->segment, &f->segment_dist, e->speed * g_frame_time, 0);
         if (f->timer != 0) {
             if (FastDecTimer(&f->timer) != 0) {
                 rr = 1;
@@ -730,23 +728,23 @@ void update_path_flythrough_camera(char *moby) {
                 aa = FastSin(m);
                 bb = FastCos(m);
                 cam = l10_camera_view;
-                *(float *)(cam + 0xB0) = aa / bb;
+                *(float *)(cam + 176) = aa / bb;
                 UpdateViewContext();
             }
         }
-        d = fast_vec_dist(va, &((Camera *)moby)->pos);
+        d = fast_vec_dist(va, &moby->pos);
         nv = f->dist + d;
         f->dist = nv;
         if (e->look_moby >= 0) {
-            char *b17 = orxon_mobys + (e->look_moby << 8);
+            Moby *b17 = orxon_mobys + (e->look_moby << 8);
             float *c3 = e->look_offset;
             v2[0] = c3[0];
             v2[1] = c3[1];
             v2[2] = c3[2];
             v2[3] = 0.0f;
             transform_vector_by_basis(v2, v2, l10_path_camera_anchor_offset_basis);
-            FastVecAdd(v3, &((struct Moby *)b17)->pos, v2);
-            FastVecSub(v1, v3, &((Camera *)moby)->pos);
+            FastVecAdd(v3, &b17->pos, v2);
+            FastVecSub(v1, v3, &moby->pos);
         } else {
             char *h;
             d = (nv / f->path_length) * f->look_path_length;
@@ -754,45 +752,44 @@ void update_path_flythrough_camera(char *moby) {
             ia = 0;
             ib = 0.0f;
             Spline_AdvanceByDistance_v(h, v2, &ia, &ib, d, 0);
-            ((void (*)(void *, float))Profile_Mark_v)(v2, 0.2f);
-            Profile_Mark_v(h + 0x10, h + (((CameraPath *)h)->count << 4));
-            FastVecSub(v1, v2, &((Camera *)moby)->pos);
+            ((void (*)(void *, float))Profile_Mark)(v2, 0.2f);
+            Profile_Mark(h + 16, h + (((CameraPath *)h)->count << 4));
+            FastVecSub(v1, v2, &moby->pos);
         }
-        FastVecScale(v2, &((struct Hero *)g_hero)->gravity_dir, -1.0f);
+        FastVecScale(v2, &g_hero.gravity_dir, -1.0f);
         vec_scale_to_length(moby, v1, 1.0f);
-        FastVecCross(&((Camera *)moby)->basis[1], moby, v2);
-        vec_scale_to_length(&((Camera *)moby)->basis[1], &((Camera *)moby)->basis[1], 1.0f);
-        FastVecCross(&((Camera *)moby)->basis[2], &((Camera *)moby)->basis[1], moby);
+        FastVecCross(&moby->basis[1], moby, v2);
+        vec_scale_to_length(&moby->basis[1], &moby->basis[1], 1.0f);
+        FastVecCross(&moby->basis[2], &moby->basis[1], moby);
     }
 }
 extern char *l10_descriptor_table MACRO_ADDR;
 
 /* Whether the path camera wants to be current: -1 never (it has finished), 0 no, 1 yes. The hero must be in its
    place, and in the state and control mode it asks for. */
-int evaluate_descriptor_eligibility(char *descriptor_owner, char *comparison_object) {
+int evaluate_descriptor_eligibility(Camera *descriptor_owner, Camera *comparison_object) {
     PathCameraInfo *info = CAMERA_INFO(PathCameraInfo, l10_descriptor_table, descriptor_owner);
     int x;
     int y;
     if (info->finished != 0) {
         return -1;
     }
-    if (info->started != 0 && ((Camera *)comparison_object)->id != CAMERA_ID_PATH) {
+    if (info->started != 0 && comparison_object->id != CAMERA_ID_PATH) {
         return 1;
     }
-    if (comparison_object != 0 && ((Camera *)comparison_object)->transition_state == CAMERA_TRANSITION_NONE &&
-        (unsigned char)((Camera *)comparison_object)->priority >=
-            (unsigned char)((Camera *)descriptor_owner)->priority) {
+    if (comparison_object != 0 && comparison_object->transition_state == CAMERA_TRANSITION_NONE &&
+        (unsigned char)comparison_object->priority >= (unsigned char)descriptor_owner->priority) {
         return 0;
     }
     if (check_descriptor_hero_trigger(descriptor_owner, comparison_object) == 0) {
         return 0;
     }
     x = info->required_control_mode;
-    if (x >= 0 && ((struct Hero *)g_hero)->state.control_mode != x) {
+    if (x >= 0 && g_hero.state.control_mode != x) {
         return 0;
     }
     y = info->required_hero_state;
-    if (y >= 0 && ((struct Hero *)g_hero)->state.current != y) {
+    if (y >= 0 && g_hero.state.current != y) {
         return 0;
     }
     return 1;

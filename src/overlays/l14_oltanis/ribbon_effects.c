@@ -39,9 +39,9 @@ typedef struct RibbonVars {
     f32 ring_step;                      /* 0x1F0 */
 } RibbonVars;
 
-// Per-frame update for the level 14 moby: refreshes its ring table and hands the table to AddDrawCallback.
-void animate_ribbon_effect_paths(char *moby) {
-    RibbonVars *d = (RibbonVars *)((struct Moby *)moby)->pvars;
+/* Per-frame update for the level 14 moby: refreshes its ring table and hands the table to AddDrawCallback. */
+void animate_ribbon_effect_paths(Moby *moby) {
+    RibbonVars *d = (RibbonVars *)moby->pvars;
     RibbonPoint *o;
     int i;
     int k;
@@ -126,5 +126,5 @@ void animate_ribbon_effect_paths(char *moby) {
         o++;
     }
 
-    AddDrawCallback((void (*)(struct Moby *))draw_ribbon_effect, (struct Moby *)moby);
+    AddDrawCallback((void (*)(struct Moby *))draw_ribbon_effect, moby);
 }

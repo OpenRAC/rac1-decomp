@@ -256,9 +256,10 @@ CAMERA_SIZE(CamBlend, 0xE0);
 /* The camera block, 0x3A0 bytes: gCamera (D_00187040; level 00
    D_L00_00166D80, gCameraLvl). transition.c clears it on a level load. */
 typedef struct CameraSystem {
-    u8 pad000[64];
+    f32 to_view[4][4];         /* 0x000 from the level to the view, without the place of the eye */
     f32 view_matrix[4][4];     /* 0x040 the renderer's view matrix (draw.c) */
-    u8 pad080[128];
+    f32 offset_matrix[4][4];   /* 0x080 the same without the fog, with the offset of the screen */
+    f32 clip_matrix[4][4];     /* 0x0C0 to the edges of the picture, -1 to 1 */
     f32 screen_matrix[4][4];   /* 0x100 from the level to the screen, from the eye */
     Vec4 pos;                  /* 0x140 eye position (D_00187180) */
     Vec4 rot;                  /* 0x150 Euler angles of matrix; z is the yaw (D_00187198) */

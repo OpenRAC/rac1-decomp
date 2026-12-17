@@ -23,11 +23,11 @@ s32 update_menu_resource_stream(MenuScreen *screen) {
         if (index >= MEMORY_CARD_SLOTS) {
             index = MEMORY_CARD_SLOTS - 1;
         }
-        if (memory_card_state.state < 3 && memory_card_state.err < 0) {
+        if (memory_card_state.state < 3 && memory_card_state.job < 0) {
             if (screen->data.stream.state == STREAM_FAILED) {
                 screen->data.stream.state = STREAM_START;
             }
-            index = memory_card_state.card[0].slots[index].id;
+            index = memory_card_state.card[0].slots[index].level;
             if (index == -1) {
                 screen->data.stream.state = index;
             }

@@ -5,7 +5,7 @@
 
 #include "common.h"
 
-extern void *create_drone_flight_trail_record(void *, int, int);
+extern void *spawn_jet_trail_particle(void *, int, int);
 extern void *func_L17_00270A28(void *, void *, void *);
 
 #endif /* OVERLAYS_L17_FLEET_TRAIL_PARTICLES_H */

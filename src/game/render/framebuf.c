@@ -10,6 +10,7 @@
 #include "core/gs/put_draw_env.h"
 #include "core/gs/put_disp_env.h"
 #include "structs/gs_packet.h"
+#include "structs/fs_aa.h"
 
 /*
  * framebuf.cpp in the original source; text 0x1FAA28-0x1FBC80.
@@ -25,9 +26,9 @@ ASM_FUNC("asm/handwritten/text", func_001FAA28);
 
 LINKER_REMNANT("asm/remnants/text", func_001FAB20);
 
-typedef unsigned int u128_FAB40 __attribute__((mode(TI)));
+typedef unsigned int Quad128 __attribute__((mode(TI)));
 
-extern FsAa_FAB40 fs_aa_buffer;
+extern DisplayBuffers fs_aa_buffer;
 extern void *active_fs_aa_buffer MACRO_ADDR;
 extern int display_buffer_address MACRO_ADDR;
 extern int draw_buffer_address MACRO_ADDR;
@@ -35,8 +36,8 @@ extern int depth_buffer_address MACRO_ADDR;
 
 extern char second_clear_packet[];
 
-#define FA ((FsAa_FAB40 *)D_0015EFB8)
-
+/* Sets the sizes of the pictures in the memory of the GS, and makes the packets that the frames send: to draw in the
+   large picture or in the small one, to make the one into the other, and to clear them. */
 void SetupFS_AA_buffer(int display_width, int display_height, int storage_width, int storage_height,
                        int display_offset_x, int display_offset_y) {
     unsigned long *q;
@@ -48,133 +49,134 @@ void SetupFS_AA_buffer(int display_width, int display_height, int storage_width,
     fs_aa_buffer.storage_height = storage_height;
     fs_aa_buffer.display_offset_x = display_offset_x;
     fs_aa_buffer.display_offset_y = display_offset_y;
-    fs_aa_buffer.reserved170 = 0;
-    fs_aa_buffer.storage_psm = 0;
-    fs_aa_buffer.psm = 0;
-    fs_aa_buffer.target_psm = 0;
-    fs_aa_buffer.zpsm = 49;
-    fs_aa_buffer.fbp1 = display_buffer_address >> 13;
-    fs_aa_buffer.fbp0 = draw_buffer_address >> 13;
-    fs_aa_buffer.zbp = depth_buffer_address >> 13;
+    fs_aa_buffer.unk170 = 0;
+    fs_aa_buffer.storage_pixels = 0;
+    fs_aa_buffer.draw_pixels = 0;
+    fs_aa_buffer.target_pixels = 0;
+    fs_aa_buffer.depth_pixels = GS_PIXELS_Z24;
+    fs_aa_buffer.storage_page = display_buffer_address >> 13;
+    fs_aa_buffer.draw_page = draw_buffer_address >> 13;
+    fs_aa_buffer.depth_page = depth_buffer_address >> 13;
     sceGsDefDispEnv(&fs_aa_buffer, 0, storage_width, storage_height, display_offset_x, display_offset_y);
-    FA->dispfb.FBP = fs_aa_buffer.fbp1;
-    sce_gs_set_def_draw_env(&FA->frame0, fs_aa_buffer.psm, fs_aa_buffer.display_width, fs_aa_buffer.display_height, 3,
-                            fs_aa_buffer.zpsm);
-    FA->frame0.FBP = fs_aa_buffer.fbp0;
-    *(unsigned long *)&FA->draw0[1] = (long)fs_aa_buffer.zbp | ((unsigned long)(fs_aa_buffer.zpsm & 0xF) << 24);
-    *(u128_FAB40 *)&FA->giftag0 = 0;
-    FA->giftag0.NLOOP = 8;
-    FA->giftag0.EOP = 1;
-    FA->giftag0.NREG = 1;
-    FA->giftag0.REGS0 = 14;
-    sce_gs_set_def_draw_env(&FA->frame1, fs_aa_buffer.storage_psm, fs_aa_buffer.storage_width,
+    FA->dispfb.FBP = fs_aa_buffer.storage_page;
+    sce_gs_set_def_draw_env(&FA->draw_frame, fs_aa_buffer.draw_pixels, fs_aa_buffer.display_width,
+                            fs_aa_buffer.display_height, 3, fs_aa_buffer.depth_pixels);
+    FA->draw_frame.FBP = fs_aa_buffer.draw_page;
+    *(unsigned long *)&FA->draw_registers[1] =
+        (long)fs_aa_buffer.depth_page | ((unsigned long)(fs_aa_buffer.depth_pixels & 0xF) << 24);
+    *(Quad128 *)&FA->draw_tag = 0;
+    FA->draw_tag.NLOOP = 8;
+    FA->draw_tag.EOP = 1;
+    FA->draw_tag.NREG = 1;
+    FA->draw_tag.REGS0 = GIF_REGS_AD;
+    sce_gs_set_def_draw_env(&FA->storage_frame, fs_aa_buffer.storage_pixels, fs_aa_buffer.storage_width,
                             fs_aa_buffer.storage_height, 0, 0);
-    FA->frame1.FBP = fs_aa_buffer.fbp1;
-    *(unsigned long *)&FA->draw1[1] = 1UL << 32;
-    *(u128_FAB40 *)&FA->giftag1 = 0;
-    FA->giftag1.NLOOP = 8;
-    FA->giftag1.EOP = 1;
-    FA->giftag1.NREG = 1;
-    FA->giftag1.REGS0 = 14;
+    FA->storage_frame.FBP = fs_aa_buffer.storage_page;
+    *(unsigned long *)&FA->storage_registers[1] = GS_DEPTH_NOT_WRITTEN;
+    *(Quad128 *)&FA->storage_tag = 0;
+    FA->storage_tag.NLOOP = 8;
+    FA->storage_tag.EOP = 1;
+    FA->storage_tag.NREG = 1;
+    FA->storage_tag.REGS0 = GIF_REGS_AD;
 
     q = (unsigned long *)fs_aa_transfer_packet;
-    q[0] = 0x408B400000000001UL;
-    q[1] = 0xEEEE;
-    q[2] = 0x30000;
-    q[3] = 71;
-    q[4] = 5;
-    q[5] = 8;
-    q[6] = 0x100000261UL;
-    q[7] = 20;
-    q[8] = ((long)FA->fbp0 << 5) | ((unsigned long)((FA->display_width >> 6) & 0x3F) << 14) | ((long)FA->psm << 20) |
-           0xEA8000000UL;
-    q[9] = 6;
-    q[10] = 0x4400000000008010UL;
-    q[11] = 0x5353;
+    q[0] = GIF_AD_PRIM(4, GS_PRIM_SPRITE | GS_PRIM_TEXTURE | GS_PRIM_UV);
+    q[1] = GIF_REGS_AD4;
+    q[2] = GS_DEPTH_ALWAYS;
+    q[3] = GS_REG_TEST;
+    q[4] = GS_CLAMP_EDGE;
+    q[5] = GS_REG_CLAMP;
+    q[6] = GS_TEX1_SMOOTH_ONE_LEVEL;
+    q[7] = GS_REG_TEX1;
+    q[8] = DRAWN_PICTURE_TEX0;
+    q[9] = GS_REG_TEX0;
+    q[10] = GIF_REGLIST_END_TIMES(4, STRIPS);
+    q[11] = GS_REGS_TEXTURED_CORNERS;
     {
         unsigned long *p;
         int i;
-        for (i = 0, p = q + 12; i < 16; i++) {
+        for (i = 0, p = q + 12; i < STRIPS; i++) {
             *p++ = i * FA->display_width;
-            *p++ = (i * FA->storage_width + (0x8000 - FA->storage_width * 8)) |
-                   ((long)(0x7FF8 - FA->storage_height * 8) << 16);
+            *p++ = (i * FA->storage_width + (GS_CENTRE - FA->storage_width * 8)) |
+                   ((long)(GS_CENTRE - 8 - FA->storage_height * 8) << 16);
             *p++ = (i + 1) * FA->display_width | ((long)FA->display_height << 20);
-            *p++ = ((i + 1) * FA->storage_width + (0x8000 - FA->storage_width * 8)) |
-                   ((long)(FA->storage_height * 8 + 0x7FF8) << 16);
+            *p++ = ((i + 1) * FA->storage_width + (GS_CENTRE - FA->storage_width * 8)) |
+                   ((long)(FA->storage_height * 8 + GS_CENTRE - 8) << 16);
         }
     }
     q[76] = GIF_REGLIST_END(4);
     q[77] = GS_REGS_FLAT;
-    q[78] = 385;
+    q[78] = GS_PRIM_LINE | GS_PRIM_ANTIALIAS | GS_PRIM_UV;
     q[79] = 0x80000000UL;
-    q[80] = 0x6FF8 | ((long)(0x7FF8 - FA->storage_height * 8) << 16);
-    q[81] = 0x6FF8 | ((long)(FA->storage_height * 8 + 0x7FF8) << 16);
+    q[80] = (STRIPS_LEFT - 8) | ((long)(GS_CENTRE - 8 - FA->storage_height * 8) << 16);
+    q[81] = (STRIPS_LEFT - 8) | ((long)(FA->storage_height * 8 + GS_CENTRE - 8) << 16);
 
     q = (unsigned long *)fs_aa_resample_packet;
-    q[0] = 0x308B400000000001UL;
-    q[1] = 3822;
-    q[2] = 0x30000;
-    q[3] = 71;
-    q[4] = 0x100000261UL;
-    q[5] = 20;
-    q[6] = ((long)FA->fbp0 << 5) | ((unsigned long)((FA->display_width >> 6) & 0x3F) << 14) | ((long)FA->psm << 20) |
-           0xEA8000000UL;
-    q[7] = 6;
-    q[8] = 0x4400000000008010UL;
-    q[9] = 0x5353;
+    q[0] = GIF_AD_PRIM(3, GS_PRIM_SPRITE | GS_PRIM_TEXTURE | GS_PRIM_UV);
+    q[1] = GIF_REGS_AD3;
+    q[2] = GS_DEPTH_ALWAYS;
+    q[3] = GS_REG_TEST;
+    q[4] = GS_TEX1_SMOOTH_ONE_LEVEL;
+    q[5] = GS_REG_TEX1;
+    q[6] = DRAWN_PICTURE_TEX0;
+    q[7] = GS_REG_TEX0;
+    q[8] = GIF_REGLIST_END_TIMES(4, STRIPS);
+    q[9] = GS_REGS_TEXTURED_CORNERS;
     {
         unsigned long *p = q + 10;
         int i;
-        for (i = 0; i < 16; i++) {
+        for (i = 0; i < STRIPS; i++) {
             *p++ = i * FA->display_width;
-            *p++ = (i * 0x200 + 0x6FF8) | ((long)(0x7FF8 - FA->storage_height * 8) << 16);
-            *p++ = (i + 1) * FA->display_width | 0x1A000000;
-            *p++ = (i * 0x200 + 0x71F8) | ((long)(FA->storage_height * 8 + 0x7FF8) << 16);
+            *p++ = (i * STRIP_WIDTH + STRIPS_LEFT - 8) | ((long)(GS_CENTRE - 8 - FA->storage_height * 8) << 16);
+            *p++ = (i + 1) * FA->display_width | (416 << 20);
+            *p++ = (i * STRIP_WIDTH + STRIPS_LEFT - 8 + STRIP_WIDTH) |
+                   ((long)(FA->storage_height * 8 + GS_CENTRE - 8) << 16);
         }
     }
 
     q = (unsigned long *)fs_aa_draw_packet;
-    q[0] = 0x408B400000000001UL;
-    q[1] = 0xEEEE;
-    q[2] = 0x30000;
-    q[3] = 71;
-    q[4] = 5;
-    q[5] = 8;
-    q[6] = 0x100000261UL;
-    q[7] = 20;
-    q[8] = ((long)FA->fbp0 << 5) | ((unsigned long)((FA->display_width >> 6) & 0x3F) << 14) | ((long)FA->psm << 20) |
-           0xEA8000000UL;
-    q[9] = 6;
-    q[10] = 0x4400000000008010UL;
-    q[11] = 0x5353;
+    q[0] = GIF_AD_PRIM(4, GS_PRIM_SPRITE | GS_PRIM_TEXTURE | GS_PRIM_UV);
+    q[1] = GIF_REGS_AD4;
+    q[2] = GS_DEPTH_ALWAYS;
+    q[3] = GS_REG_TEST;
+    q[4] = GS_CLAMP_EDGE;
+    q[5] = GS_REG_CLAMP;
+    q[6] = GS_TEX1_SMOOTH_ONE_LEVEL;
+    q[7] = GS_REG_TEX1;
+    q[8] = DRAWN_PICTURE_TEX0;
+    q[9] = GS_REG_TEX0;
+    q[10] = GIF_REGLIST_END_TIMES(4, STRIPS);
+    q[11] = GS_REGS_TEXTURED_CORNERS;
     {
         unsigned long *p = q + 12;
         int i;
-        for (i = 0; i < 16; i++) {
-            *p++ = i * 0x200;
-            *p++ = (i * 0x200 + 0x7000) | ((long)(0x8000 - FA->display_height * 8) << 16);
-            *p++ = (i * 0x200 + 0x200) | ((long)FA->display_height << 20);
-            *p++ = (i * 0x200 + 0x7200) | ((long)(FA->display_height * 8 + 0x7FF0) << 16);
+        for (i = 0; i < STRIPS; i++) {
+            *p++ = i * STRIP_WIDTH;
+            *p++ = (i * STRIP_WIDTH + STRIPS_LEFT) | ((long)(GS_CENTRE - FA->display_height * 8) << 16);
+            *p++ = (i * STRIP_WIDTH + STRIP_WIDTH) | ((long)FA->display_height << 20);
+            *p++ =
+                (i * STRIP_WIDTH + STRIPS_LEFT + STRIP_WIDTH) | ((long)(FA->display_height * 8 + GS_CENTRE - 16) << 16);
         }
     }
 
     q = (unsigned long *)fs_aa_clear_packet;
-    q[0] = 0x1000000000000001UL;
-    q[1] = 14;
-    q[2] = 0x30000;
-    q[3] = 71;
+    q[0] = GIF_AD(1);
+    q[1] = GIF_REGS_AD;
+    q[2] = GS_DEPTH_ALWAYS;
+    q[3] = GS_REG_TEST;
     q[4] = GIF_REGLIST_END(2);
-    q[5] = 16;
-    q[6] = 262;
+    q[5] = GS_REGS_COLOUR;
+    q[6] = GS_PRIM_SPRITE | GS_PRIM_UV;
     q[7] = 0x80008000UL;
-    q[8] = 0x2400000000008010UL;
-    q[9] = GS_PRIM_TRIANGLE_STRIP | GS_PRIM_BLEND;
+    q[8] = GIF_REGLIST_END_TIMES(2, STRIPS);
+    q[9] = GS_REGS_CORNERS;
     {
         unsigned long *p = q + 10;
         int i;
-        for (i = 0; i < 16; i++) {
-            *p++ = (i * 0x200 + 0x6FF8) | ((long)(0x7FF8 - FA->display_height * 8) << 16);
-            *p++ = (i * 0x200 + 0x71F8) | ((long)(FA->display_height * 8 + 0x7FF8) << 16);
+        for (i = 0; i < STRIPS; i++) {
+            *p++ = (i * STRIP_WIDTH + STRIPS_LEFT - 8) | ((long)(GS_CENTRE - 8 - FA->display_height * 8) << 16);
+            *p++ = (i * STRIP_WIDTH + STRIPS_LEFT - 8 + STRIP_WIDTH) |
+                   ((long)(FA->display_height * 8 + GS_CENTRE - 8) << 16);
         }
     }
 
@@ -182,9 +184,10 @@ void SetupFS_AA_buffer(int display_width, int display_height, int storage_width,
     {
         unsigned long *p = q + 8;
         int i;
-        for (i = 0; i < 16; i++) {
-            *p++ = (i * 0x200 + 0x6FF8) | ((long)(0x7FF8 - FA->display_height * 8) << 16);
-            *p++ = (i * 0x200 + 0x71F8) | ((long)(FA->display_height * 8 + 0x7FF8) << 16);
+        for (i = 0; i < STRIPS; i++) {
+            *p++ = (i * STRIP_WIDTH + STRIPS_LEFT - 8) | ((long)(GS_CENTRE - 8 - FA->display_height * 8) << 16);
+            *p++ = (i * STRIP_WIDTH + STRIPS_LEFT - 8 + STRIP_WIDTH) |
+                   ((long)(FA->display_height * 8 + GS_CENTRE - 8) << 16);
         }
     }
 
@@ -192,48 +195,45 @@ void SetupFS_AA_buffer(int display_width, int display_height, int storage_width,
     {
         unsigned long *p = q + 8;
         int i;
-        for (i = 0; i < 16; i++) {
-            *p++ = (i * 0x200 + 0x6FF8) | ((long)(0x7FF8 - FA->storage_height * 8) << 16);
-            *p++ = (i * 0x200 + 0x71F8) | ((long)(FA->storage_height * 8 + 0x7FF8) << 16);
+        for (i = 0; i < STRIPS; i++) {
+            *p++ = (i * STRIP_WIDTH + STRIPS_LEFT - 8) | ((long)(GS_CENTRE - 8 - FA->storage_height * 8) << 16);
+            *p++ = (i * STRIP_WIDTH + STRIPS_LEFT - 8 + STRIP_WIDTH) |
+                   ((long)(FA->storage_height * 8 + GS_CENTRE - 8) << 16);
         }
     }
 }
 
 extern long background_rgbaq NOT_SDA;
 
-/* Set the background clear colour from 8-bit red, green and blue. */
-void SetBackgroundColor(int arg0, int arg1, int arg2) {
-    background_rgbaq = (long)arg0 | ((long)arg1 << 8) | ((long)arg2 << 16) | 0x80000000L;
+/* Sets the colour behind everything, each part up to 255. */
+void SetBackgroundColor(int red, int green, int blue) {
+    background_rgbaq = (long)red | ((long)green << 8) | ((long)blue << 16) | (128L << 24);
 }
 
-extern void *active_fs_aa_buffer MACRO_ADDR;
-
-/* PutDispBuffer(void) */
+/* Tells the GS which picture the TV shows. */
 void PutDispBuffer(void) {
     sce_gs_put_disp_env(active_fs_aa_buffer);
 }
 
 extern int *g_render_packet_cursor MACRO_ADDR;
 
-/* PutDrawBufferLarge: queue the draw environment at active_fs_aa_buffer+0x30 as a
-   DMA ref tag when a packet buffer is open, else send it directly. */
+/* Draws in the large picture from here on: through the packet, or at once when there is no packet. */
 void PutDrawBufferLarge(void) {
     if (g_render_packet_cursor != 0) {
-        g_render_packet_cursor[0] = 0x30000009;
-        g_render_packet_cursor[1] = ((int)active_fs_aa_buffer + 0x30) & 0xFFFFFFF;
+        g_render_packet_cursor[0] = DMA_REF(9);
+        g_render_packet_cursor[1] = (int)&((DisplayBuffers *)active_fs_aa_buffer)->draw_tag & 0xFFFFFFF;
         g_render_packet_cursor[2] = 0;
         g_render_packet_cursor[3] = VIF_DIRECT(9);
         g_render_packet_cursor += 4;
     } else {
-        sceGsPutDrawEnv((char *)active_fs_aa_buffer + 0x30);
+        sceGsPutDrawEnv(&((DisplayBuffers *)active_fs_aa_buffer)->draw_tag);
     }
 }
 
-/* Appends a DMA tag pair (0x30000015 / &fs_aa_clear_packet / 0 / 0x50000015) to
-   the packet buffer g_render_packet_cursor points at, if there is one. */
+/* Clears the large picture. */
 void append_gif_transfer_packet(void) {
     if (g_render_packet_cursor != 0) {
-        g_render_packet_cursor[0] = 0x30000015;
+        g_render_packet_cursor[0] = DMA_REF(21);
         g_render_packet_cursor[1] = (int)fs_aa_clear_packet;
         g_render_packet_cursor[2] = 0;
         g_render_packet_cursor[3] = VIF_DIRECT(21);
@@ -241,214 +241,187 @@ void append_gif_transfer_packet(void) {
     }
 }
 
-/* PutDrawBufferSmall(void) */
+/* Draws in the small picture from here on. */
 void PutDrawBufferSmall(void) {
-    g_render_packet_cursor[0] = 0x30000009;
-    g_render_packet_cursor[1] = ((int)active_fs_aa_buffer + 0xC0) & 0xFFFFFFF;
+    g_render_packet_cursor[0] = DMA_REF(9);
+    g_render_packet_cursor[1] = (int)&((DisplayBuffers *)active_fs_aa_buffer)->storage_tag & 0xFFFFFFF;
     g_render_packet_cursor[2] = 0;
     g_render_packet_cursor[3] = VIF_DIRECT(9);
     g_render_packet_cursor += 4;
 }
 
-typedef struct {
-    char unk_000[352];
-    short w;        /* 0x160 */
-    short h;        /* 0x162 */
-    short psm;      /* 0x164 */
-    short fbp;      /* 0x166 */
-    short unk_168[2];
-    short zpsm;     /* 0x16C */
-    short zbp;      /* 0x16E */
-} FrameCfg;
-extern FrameCfg fs_aa_buffer_f __asm__("D_00151880");
 extern long capture_texture_tex0 MACRO_ADDR;
 
-typedef struct {
-    unsigned long FBP : 9;
-    unsigned long pad09 : 7;
-    unsigned long FBW : 6;
-    unsigned long pad22 : 2;
-    unsigned long PSM : 6;
-    unsigned long pad30 : 2;
-    unsigned long FBMSK : 32;
-} GsFrame; /* sceGsFrame */
+/* From here on everything is drawn in a picture of its own, which can be a texture after that (capture_texture_tex0).
+   It is black at first, and (1 << width_log2) by (1 << height_log2) pixels large. PutDrawBufferLarge goes back. */
+void setup_render_target(int width_log2, int height_log2, int address) {
+    int width_units;
+    long *tag;
+    unsigned long *registers;
+    long *clear;
 
-/* Sets up a (1 << a) x (1 << b) render target at GS address c (see
-   configure_capture_target): records TEX0 for it in capture_texture_tex0 (buffer width
-   1 << max(a - 6, 1) pages, PSMCT32, TCC), its size and FBP (c >> 13) in
-   fs_aa_buffer, then appends a packet to g_render_packet_cursor: a default draw
-   environment (sceGsSetDefDrawEnv with ztest 3) patched with the FBP and
-   the configured Z buffer, followed by TEST_1 0x30003 and a black sprite
-   over the whole target. FBP is set through the sceGsFrame bitfield, the
-   form that sign-extends the halfword before masking as retail does. */
-void setup_render_target(int a, int b, int c) {
-    int x;
-    long *q;
-    unsigned long *d;
-    long *r;
-
-    x = a - 6;
-    if (x <= 0) {
-        x = 1;
+    width_units = width_log2 - 6;
+    if (width_units <= 0) {
+        width_units = 1;
     }
-    fs_aa_buffer_f.fbp = c >> 13;
-    fs_aa_buffer_f.w = 1 << a;
-    fs_aa_buffer_f.h = 1 << b;
-    capture_texture_tex0 = (unsigned long)(c >> 8) | ((unsigned long)(1 << x) << 14) | ((unsigned long)0 << 20) |
-                           ((unsigned long)a << 26) | ((unsigned long)b << 30) | ((unsigned long)1 << 34);
+    fs_aa_buffer.target_page = address >> 13;
+    fs_aa_buffer.target_width = 1 << width_log2;
+    fs_aa_buffer.target_height = 1 << height_log2;
+    capture_texture_tex0 = (unsigned long)(address >> 8) | ((unsigned long)(1 << width_units) << 14) |
+                           GS_TEX0_PIXELS(GS_PIXELS_32) | ((unsigned long)width_log2 << 26) |
+                           ((unsigned long)height_log2 << 30) | GS_TEX0_HAS_ALPHA;
     FastMemZero16(g_render_packet_cursor, 240);
     g_render_packet_cursor[0] = DMA_CNT(14);
     g_render_packet_cursor[1] = 0;
     g_render_packet_cursor[2] = 0;
     g_render_packet_cursor[3] = VIF_DIRECT(14);
     g_render_packet_cursor += 4;
-    q = (long *)g_render_packet_cursor;
-    q[0] = 0x1000000000000008L;
-    q[1] = 14;
+    tag = (long *)g_render_packet_cursor;
+    tag[0] = GIF_AD(8);
+    tag[1] = GIF_REGS_AD;
     g_render_packet_cursor += 4;
-    d = (unsigned long *)g_render_packet_cursor;
-    sce_gs_set_def_draw_env(d, fs_aa_buffer_f.psm, fs_aa_buffer_f.w, fs_aa_buffer_f.h, 3, 0);
-    ((GsFrame *)d)->FBP = fs_aa_buffer_f.fbp;
-    d[2] = fs_aa_buffer_f.zbp | ((unsigned long)(fs_aa_buffer_f.zpsm & 0xF) << 24);
+    registers = (unsigned long *)g_render_packet_cursor;
+    sce_gs_set_def_draw_env(registers, fs_aa_buffer.target_pixels, fs_aa_buffer.target_width,
+                            fs_aa_buffer.target_height, 3, 0);
+    ((GsFrame *)registers)->FBP = fs_aa_buffer.target_page;
+    registers[2] = fs_aa_buffer.depth_page | ((unsigned long)(fs_aa_buffer.depth_pixels & 0xF) << 24);
     g_render_packet_cursor += 32;
-    r = (long *)g_render_packet_cursor;
-    r[0] = 0x1000000000000001L;
-    r[1] = 14;
-    r[2] = 0x30003;
-    r[3] = 71;
-    r[4] = GIF_REGLIST_END(4);
-    r[5] = GS_REGS_FLAT;
-    r[6] = 262;
-    r[7] = 0;
-    r[8] = (long)(0x8000 - fs_aa_buffer_f.w * 8) | ((long)(0x8000 - fs_aa_buffer_f.h * 8) << 16);
-    r[9] = (long)(fs_aa_buffer_f.w * 8 + 0x8000) | ((long)(fs_aa_buffer_f.h * 8 + 0x7FF0) << 16);
+    clear = (long *)g_render_packet_cursor;
+    clear[0] = GIF_AD(1);
+    clear[1] = GIF_REGS_AD;
+    clear[2] = GS_TEST_ALPHA_ALWAYS | GS_DEPTH_ALWAYS;
+    clear[3] = GS_REG_TEST;
+    clear[4] = GIF_REGLIST_END(4);
+    clear[5] = GS_REGS_FLAT;
+    clear[6] = GS_PRIM_SPRITE | GS_PRIM_UV;
+    clear[7] = 0;
+    clear[8] =
+        (long)(GS_CENTRE - fs_aa_buffer.target_width * 8) | ((long)(GS_CENTRE - fs_aa_buffer.target_height * 8) << 16);
+    clear[9] = (long)(fs_aa_buffer.target_width * 8 + GS_CENTRE) |
+               ((long)(fs_aa_buffer.target_height * 8 + GS_CENTRE - 16) << 16);
     g_render_packet_cursor += 20;
 }
 
-/* Retail carries 4 bytes of inter-function padding after this endlabel. */
+/* the next function starts at a multiple of 8 */
 __asm__(".section .text\n\tnop\n");
 
-/* AA_BlurPass(void) */
+/* Draws the small picture back into the large one, which makes it less sharp. */
 void AA_BlurPass(void) {
-    g_render_packet_cursor[0] = 0x30000026;
+    g_render_packet_cursor[0] = DMA_REF(38);
     g_render_packet_cursor[1] = (int)fs_aa_draw_packet;
     g_render_packet_cursor[2] = 0;
     g_render_packet_cursor[3] = VIF_DIRECT(38);
     g_render_packet_cursor += 4;
 }
 
-/* Append a DMA tag that calls the frame AA transfer packet to the render packet. */
+/* Makes the small picture from the large one. */
 void append_palette_transfer_packet(void) {
-    g_render_packet_cursor[0] = 0x30000029;
+    g_render_packet_cursor[0] = DMA_REF(41);
     g_render_packet_cursor[1] = (int)fs_aa_transfer_packet;
     g_render_packet_cursor[2] = 0;
     g_render_packet_cursor[3] = VIF_DIRECT(41);
     g_render_packet_cursor += 4;
 }
 
-/* Clears the screen through a GIF packet appended to g_render_packet_cursor: a fixed header then n = w / 32 pairs of sprite corner registers stepping 0x200 per column across a w x h area centred on 0x8000. Adapted from Lombyte's project (GPL-3.0) for PAL: src/rendering/fun_001fb740.c, FUN_001fb740. */
-void draw_centered_capture_background(int w, int h) {
+/* Sets the alpha of an area in the middle of the picture to 128; its colours stay (the mix 0x4A takes only what is
+   there). It is drawn in strips of 32 pixels. KEPT: zero and step are variables.
+   Adapted from Lombyte's project (GPL-3.0) for PAL: src/rendering/fun_001fb740.c, FUN_001fb740.
+   Adapted from Lombyte's project (GPL-3.0) for PAL: src/rendering/fun_001fb740.c, FUN_001fb740. */
+void draw_centered_capture_background(int width, int height) {
     int *tag;
     long *q;
-    long *c;
-    int n;
+    long *corner;
+    int strips;
     int i;
     int zero;
     int step;
-    int x;
-    int y;
-    long lo;
-    long hi;
+    int left;
+    int right;
+    long top;
+    long bottom;
 
-    n = w / 32;
-    VU1_addGSregister(GS_REG_ALPHA, 0x800000004AL);
-    g_render_packet_cursor[0] = (n + 5) | 0x10000000;
+    strips = width / 32;
+    VU1_addGSregister(GS_REG_ALPHA, 0x4A | GS_BLEND_FIXED(128));
+    g_render_packet_cursor[0] = DMA_CNT(strips + 5);
     g_render_packet_cursor[1] = 0;
     g_render_packet_cursor[2] = 0;
-    g_render_packet_cursor[3] = (n + 5) | 0x50000000;
+    g_render_packet_cursor[3] = VIF_DIRECT(strips + 5);
     tag = g_render_packet_cursor;
     q = (long *)(tag + 4);
     g_render_packet_cursor = tag + 4;
     zero = 0;
-    q[zero] = 0x1000000000000001L;
-    q[1] = 14;
-    q[2] = 0x32003;
-    q[3] = 71;
+    q[zero] = GIF_AD(1);
+    q[1] = GIF_REGS_AD;
+    q[2] = GS_TEST_ALPHA_ALWAYS | GS_FAIL_DEPTH | GS_DEPTH_ALWAYS;
+    q[3] = GS_REG_TEST;
     q[4] = GIF_REGLIST(2);
-    q[5] = 16;
+    q[5] = GS_REGS_COLOUR;
     q[6] = GS_PRIM_SPRITE | GS_PRIM_BLEND | GS_PRIM_UV;
     q[7] = 0x80008080L;
-    q[8] = (long)(n | 0x8000) | 0x2400000000000000L;
-    q[9] = GS_PRIM_TRIANGLE_STRIP | GS_PRIM_BLEND;
+    q[8] = (long)(strips | 0x8000) | (2L << 60) | (1L << 58);
+    q[9] = GS_REGS_CORNERS;
     i = zero;
-    if (n > zero) {
-        lo = (long)(0x8000 - h * 8) << 16;
-        x = 0x8000 + -(w * 8);
-        c = (long *)((char *)tag + 0x60);
-        y = 0x8200 + -(w * 8);
-        hi = (long)(h * 8 + 0x7FF0) << 16;
+    if (strips > zero) {
+        top = (long)(GS_CENTRE - height * 8) << 16;
+        left = GS_CENTRE + -(width * 8);
+        corner = (long *)((char *)tag + 96);
+        right = GS_CENTRE + STRIP_WIDTH + -(width * 8);
+        bottom = (long)(height * 8 + GS_CENTRE - 16) << 16;
         do {
-            step = 0x200;
-            *c++ = x | lo;
-            *c++ = y | hi;
-            y += step;
-            x += step;
+            step = STRIP_WIDTH;
+            *corner++ = left | top;
+            *corner++ = right | bottom;
+            right += step;
+            left += step;
             i++;
-        } while (i < n);
+        } while (i < strips);
     }
-    g_render_packet_cursor = g_render_packet_cursor + (n * 4 + 20);
+    g_render_packet_cursor = g_render_packet_cursor + (strips * 4 + 20);
 }
 
-/* Draws an alpha-blended sprite through a GIF packet appended to
-   g_render_packet_cursor (a DMA/VIF header, TEST_1 0x33003, then PRIM 0x106 with
-   RGBAQ rgba and two XYZ2 corners), with ALPHA_1 (GS register 0x42) set
-   to 0x64 around it by VU1_addGSregister and a VIF flush (vu1_add_vif_code,
-   0x13000000) on each side. The corners are (x << 4) + 0x8000 minus
-   half the w/h extent, in 12.4 fixed point. The int sums are kept in their own locals
-   (fold would otherwise share the 0x8000 with the extent), and the four
-   64-bit corner values are converted in the order that leaves retail's
-   last uses, which the scheduler follows. */
-void draw_framebuffer_rect(int x0, int y0, int x1, int y1, int w, int h, unsigned int rgba) {
+/* Draws a rectangle of one colour in a picture of width by height pixels, with the alpha of the pixels that are
+   there. KEPT: the sums are variables. */
+void draw_framebuffer_rect(int x0, int y0, int x1, int y1, int width, int height, unsigned int rgba) {
     long *q;
-    int ax, ay, bx, by;
-    int hw, hh;
+    int left, top, right, bottom;
+    int half_width, half_height;
 
-    vu1_add_vif_code(0x13000000);
+    vu1_add_vif_code(VIF_FLUSHA);
     VU1_addGSregister(GS_REG_ALPHA, GS_BLEND_MIX_FIXED);
-    ax = (x0 << 4) + 0x8000;
-    ay = (y0 << 4) + 0x8000;
-    bx = (x1 << 4) + 0x8000;
-    by = (y1 << 4) + 0x8000;
-    hw = w << 3;
-    hh = h << 3;
+    left = (x0 << 4) + GS_CENTRE;
+    top = (y0 << 4) + GS_CENTRE;
+    right = (x1 << 4) + GS_CENTRE;
+    bottom = (y1 << 4) + GS_CENTRE;
+    half_width = width << 3;
+    half_height = height << 3;
     g_render_packet_cursor[0] = DMA_CNT(6);
     g_render_packet_cursor[1] = 0;
     g_render_packet_cursor[2] = 0;
     g_render_packet_cursor[3] = VIF_DIRECT(6);
     g_render_packet_cursor += 4;
     q = (long *)g_render_packet_cursor;
-    q[0] = 0x1000000000000001L;
-    q[1] = 14;
-    q[2] = 0x33003;
-    q[3] = 71;
+    q[0] = GIF_AD(1);
+    q[1] = GIF_REGS_AD;
+    q[2] = GS_TEST_ALPHA_ALWAYS | GS_FAIL_COLOUR | GS_DEPTH_ALWAYS;
+    q[3] = GS_REG_TEST;
     q[4] = GIF_REGLIST(2);
-    q[5] = 16;
-    q[6] = 262;
+    q[5] = GS_REGS_COLOUR;
+    q[6] = GS_PRIM_SPRITE | GS_PRIM_UV;
     q[7] = rgba;
     q[8] = GIF_REGLIST_END(2);
-    q[9] = GS_PRIM_TRIANGLE_STRIP | GS_PRIM_BLEND;
+    q[9] = GS_REGS_CORNERS;
     {
-        long X1 = bx - hw;
-        long X0 = ax - hw;
-        long Y0 = ay - hh;
-        long Y1 = by - hh;
+        long right_at = right - half_width;
+        long left_at = left - half_width;
+        long top_at = top - half_height;
+        long bottom_at = bottom - half_height;
 
-        q[10] = X0 | (Y0 << 16);
-        q[11] = X1 | (Y1 << 16);
+        q[10] = left_at | (top_at << 16);
+        q[11] = right_at | (bottom_at << 16);
     }
     g_render_packet_cursor += 24;
     VU1_addGSregister(GS_REG_ALPHA, GS_BLEND_MIX | GS_BLEND_FIXED(128));
-    vu1_add_vif_code(0x13000000);
+    vu1_add_vif_code(VIF_FLUSHA);
 }
 
 LINKER_REMNANT("asm/remnants/text", func_001FBC78);

@@ -82,7 +82,7 @@ void start_level(int level) {
     snd_StreamSafeCdSync(0);
     for (;;) {
         struct MemoryCardState *ld = (struct MemoryCardState *)memory_card_state;
-        if (ld->state < 3 && ld->err < 0) {
+        if (ld->state < 3 && ld->job < 0) {
             break;
         }
         memcard_update_state();

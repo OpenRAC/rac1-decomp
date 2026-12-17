@@ -17,19 +17,19 @@
 #include "core/gs/def_load_image.h"
 #include "overlays/shared/moby_ground_collision.h"
 
-// Copies the frame buffer out in 0x4000-sized strips.
+/* Copies the frame buffer out in 0x4000-sized strips. */
 void transfer_draw_buffer_chunks(int a, int b, int n) {
     char buf[112];
     int i;
-    n = (n + 0x3FFF) & -0x4000;
-    for (i = 0; n > 0; n -= 0x4000) {
+    n = (n + 0x3FFF) & -16384;
+    for (i = 0; n > 0; n -= 16384) {
         int t = b + i;
         t <<= 8;
         t >>= 16;
         sceGsSetDefStoreImage(buf, t, 1, 0, 0, 0, 64, 64);
         flush_cache(0);
         sceGsExecStoreImage(buf, a + i);
-        i += 0x4000;
+        i += 16384;
         wait_for_graphics_pipeline_idle(0, 0);
     }
 }
@@ -39,20 +39,20 @@ extern int *dma_packet_cursor MACRO_ADDR;
 /* Uploads a 64-wide image strip in 0x4000-sized chunks: each chunk is a DMA tag pair around a GS load image. */
 void append_draw_buffer_upload_packets(int a, int b, int n) {
     int i;
-    int k = (n + 0x3FFF) & -0x4000;
+    int k = (n + 0x3FFF) & -16384;
     for (i = 0; k > 0;) {
         int *p;
         dma_packet_cursor[0] = 0x10000006;
         dma_packet_cursor[1] = 0;
         dma_packet_cursor[2] = 0;
         dma_packet_cursor[3] = 0x50000006;
-        k -= 0x4000;
+        k -= 16384;
         sceGsSetDefLoadImage(dma_packet_cursor = dma_packet_cursor + 4, (b + i) >> 8, 1, 0, 0, 0, 64, 64);
         p = dma_packet_cursor;
-        dma_packet_cursor = p + 0x18;
-        p[0x18] = 0x30000400;
+        dma_packet_cursor = p + 24;
+        p[24] = 0x30000400;
         dma_packet_cursor[1] = a + i;
-        i += 0x4000;
+        i += 16384;
         dma_packet_cursor[2] = 0;
         dma_packet_cursor[3] = 0x50000400;
         dma_packet_cursor = dma_packet_cursor + 4;
@@ -101,20 +101,20 @@ void reset_walker_gait_helpers(char *a) {
     int i;
     for (i = 0; i < 2; i++) {
         char *p = a + i * 176;
-        if (((unsigned char *)p)[0x161] != 0)
-            build_axis_rotation_quaternion(p + 0x170, 2, 0.0f);
-        if (((unsigned char *)p)[0x121] != 0)
-            build_axis_rotation_quaternion(p + 0x130, 2, 0.0f);
-        *(int *)(p + 0x104) = 0;
-        *(int *)(p + 0xFC) = 0;
+        if (((unsigned char *)p)[353] != 0)
+            build_axis_rotation_quaternion(p + 368, 2, 0.0f);
+        if (((unsigned char *)p)[289] != 0)
+            build_axis_rotation_quaternion(p + 304, 2, 0.0f);
+        *(int *)(p + 260) = 0;
+        *(int *)(p + 252) = 0;
     }
 }
 
-// Solves the quadratic for a time of flight; returns 100000.0 when there is no real root.
+/* Solves the quadratic for a time of flight; returns 100000.0 when there is no real root. */
 float compute_walker_time_to_landing(char *a, char *b) {
-    float s = *(float *)(b + 0xDC);
-    float gap = *(float *)(a + 0x18) - *(float *)(b + 0x68);
-    float c = *(float *)(b + 0xD8) + s * 0.5f;
+    float s = *(float *)(b + 220);
+    float gap = *(float *)(a + 24) - *(float *)(b + 104);
+    float c = *(float *)(b + 216) + s * 0.5f;
     float d = c * c + (s + s) * gap;
     float res;
     if (d > 0.0f) {
@@ -124,7 +124,7 @@ float compute_walker_time_to_landing(char *a, char *b) {
         } else {
             res = c + d;
         }
-        res = res / *(float *)(b + 0xDC);
+        res = res / *(float *)(b + 220);
     } else {
         res = 100000.0f;
     }
@@ -232,7 +232,7 @@ void walker_update_gait(Moby *m, WalkData *d, int flags, float speed, float ang,
         case 5:
         case 6:
             if (flags & 5) {
-                d->uEE &= 0xFFF7;
+                d->uEE &= 65527;
             }
             /* fall through */
         case 7:
@@ -893,7 +893,7 @@ void walker_update_gait(Moby *m, WalkData *d, int flags, float speed, float ang,
                         d->bB6 = fl;
                         d->bB7 = ns;
                     }
-                    d->uEE &= 0xFFFB;
+                    d->uEE &= 65531;
                 }
             }
             break;
@@ -920,7 +920,7 @@ void walker_update_gait(Moby *m, WalkData *d, int flags, float speed, float ang,
                         d->bB6 = fl;
                         d->bB7 = ns;
                     }
-                    d->uEE &= 0xFFFB;
+                    d->uEE &= 65531;
                 }
             }
             break;
@@ -936,7 +936,7 @@ void walker_update_gait(Moby *m, WalkData *d, int flags, float speed, float ang,
                 d->fD8 = 0.0f;
                 d->bB7 = 13;
                 d->bB6 = 1;
-                d->uEE &= 0xFFFD;
+                d->uEE &= 65533;
                 vec[0] = FastCos(ang) * d->anim[7]->f04 * 0.5f;
                 vec[1] = FastSin(ang) * d->anim[7]->f04 * 0.5f;
                 vec[2] = 0.0f;
@@ -957,7 +957,7 @@ void walker_update_gait(Moby *m, WalkData *d, int flags, float speed, float ang,
                 d->fD8 = 0.0f;
                 d->bB7 = 13;
                 d->bB6 = 1;
-                d->uEE &= 0xFFFD;
+                d->uEE &= 65533;
                 vec[0] = FastCos(ang) * d->anim[7]->f04 * 0.5f;
                 vec[1] = FastSin(ang) * d->anim[7]->f04 * 0.5f;
                 vec[2] = 0.0f;

@@ -357,7 +357,7 @@ void bomb_update(Moby *m) {
                 if (vars->water_frames != 0) {
                     float water_z;
                     float ground_z;
-                    /* Water colour, and the tick count spawn_gravity_floor_burst_particle stores in each droplet. */
+                    /* Water colour, and the tick count spawn_ember_particle stores in each droplet. */
                     int red = 96;
                     int green = 96;
                     int blue = 127;
@@ -393,10 +393,10 @@ void bomb_update(Moby *m) {
                             FastVecAdd(&w, &w, &m->pos);
                             w.f[2] = water_z + 0.5f;
                             velocity2.f[2] -= r * g_frame_time * 8.0f;
-                            spawn_gravity_floor_burst_particle(&w, &velocity2, delay, random_float_between(0.25f, 1.0f),
-                                                               water_z, g_frame_time_sq * 20.0f,
-                                                               (0x16 << 24) | (blue << 16) | (green << 8) | red,
-                                                               (blue << 16) | (green << 8) | red, 1);
+                            spawn_ember_particle(&w, &velocity2, delay, random_float_between(0.25f, 1.0f), water_z,
+                                                 g_frame_time_sq * 20.0f,
+                                                 (0x16 << 24) | (blue << 16) | (green << 8) | red,
+                                                 (blue << 16) | (green << 8) | red, 1);
                         }
                         for (j = 0; j < 20; j++) {
                             int c0 = blend_color(0x7F << 24, (0x7F << 24) | (blue << 16) | (green << 8) | red,

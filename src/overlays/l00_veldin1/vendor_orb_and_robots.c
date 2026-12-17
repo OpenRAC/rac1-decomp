@@ -22,6 +22,8 @@
 #include "overlays/shared/npc_dialog_and_pad_history.h"
 #include "overlays/shared/moby_drops_and_death.h"
 #include "enums/cheat.h"
+#include "structs/moby_anim.h"
+#include "structs/hit_message.h"
 extern char usage_stats[];
 extern char gSpecialItems[];
 extern Hero g_hero;
@@ -62,12 +64,12 @@ void clank_cutscene_trigger_update(M *m) {
         m->flags |= 1;
     } else {
         m->c31 = 1;
-        m->flags &= 0xFFFE;
+        m->flags &= ~1;
     }
     switch (m->state) {
         case 0:
-            *(short *)(help_stats_base + 0xD) = 1;
-            DialogRequest_Init(m, (char *)e + 0x20);
+            *(short *)(help_stats_base + 13) = 1;
+            DialogRequest_Init(m, (char *)e + 32);
 
             g = gSpecialItems;
             if (g[8]) {
@@ -89,7 +91,7 @@ void clank_cutscene_trigger_update(M *m) {
                 else
                     e->f2c = 3.0f;
             }
-            if (Npc_TryStartDialog(m, (char *)e + 0x20)) {
+            if (Npc_TryStartDialog(m, (char *)e + 32)) {
                 m->state = 2;
                 e->f2c = 3.0f;
             }
@@ -104,7 +106,6 @@ void clank_cutscene_trigger_update(M *m) {
             break;
     }
 }
-extern unsigned char help_stats_base_q[] __asm__("D_0014171B") NOT_SDA;
 extern char *moby_array_start MACRO_ADDR;
 
 typedef unsigned short Ent[4];
@@ -145,24 +146,24 @@ void Moby1413Update(unsigned char *moby) {
         help->alpha = 255;
     }
     trig = (u16 *)help_records;
-    if (trig[0x18 / 2] == 0)
+    if (trig[12] == 0)
         help_request(3, 3);
-    if (trig[0x3A0 / 2] == 0) {
+    if (trig[464] == 0) {
         if (is_point_in_cuboid((void *)&g_hero.motion.pos, vars[4]))
             help_request(HELP_INTERRUPT_HELPDESK, 116);
     }
     {
         u16 *trig2 = (u16 *)help_records;
-        if (trig2[0x48 / 2] == 0) {
+        if (trig2[36] == 0) {
             if (is_point_in_cuboid((void *)&g_hero.motion.pos, vars[0])) {
-                if (*(unsigned short *)(help_stats_base_q + 0x235) == 0)
+                if (*(unsigned short *)(help_stats_base + 565) == 0)
                     help_request(5, 9);
             }
         }
     }
     {
         u16 *trig3 = (u16 *)help_records;
-        if (trig3[0x40 / 2] == 0 && *(unsigned short *)usage_stats == 0) {
+        if (trig3[32] == 0 && *(unsigned short *)usage_stats == 0) {
             if (is_point_in_cuboid((void *)&g_hero.motion.pos, vars[1]))
                 help_request(4, 8);
         }
@@ -173,9 +174,9 @@ void Moby1413Update(unsigned char *moby) {
     }
     {
         u16 *trig4 = (u16 *)help_records;
-        if (trig4[0x8 / 2] != 0)
+        if (trig4[4] != 0)
             return;
-        if (trig4[0x10 / 2] != 0)
+        if (trig4[8] != 0)
             return;
     }
     hero_ptr = &g_hero;
@@ -215,19 +216,19 @@ typedef struct VendVars {
     u8 pad26[2];
     u8 unk28;
     u8 unk29;
-    u8 pad2A[0x58 - 0x2A];
+    u8 pad2A[46];
     u8 unk58;
     u8 pad59;
     u8 unk5A;
-    u8 pad5B[0x70 - 0x5B];
-    u8 unk70[0xD0 - 0x70];
+    u8 pad5B[21];
+    u8 unk70[96];
     float homeX;
     float homeY;
-    u8 padD8[0x110 - 0xD8];
+    u8 padD8[56];
     VendTarget *target;
     int unk114;
-    u8 pad118[0x120 - 0x118];
-    u8 unk120[0x1A0 - 0x120];
+    u8 pad118[8];
+    u8 unk120[128];
     u128 spawnPos;
     u8 pad1B0[4];
     int unk1B4;
@@ -346,7 +347,7 @@ void veldin_robot_enemy_update(Moby *moby) {
             }
             break;
         case VELDIN_ROBOT_STATE_WAIT_TO_FOLLOW_PATH:
-            if (moby->anim_flags & 2) {
+            if (moby->anim_flags & MOBY_ANIM_LOOPED) {
                 if (moby->next_seq == 1 && random_integer_below(4) == 0) {
                     if (moby->next_seq != 2)
                         MobyBlendAnimation(moby, 2, 0, scale_ticks(20));
@@ -389,7 +390,7 @@ void veldin_robot_enemy_update(Moby *moby) {
             if (vec_distance_xy(&moby->pos, &g_hero.motion.pos) < 20.0f) {
                 if (moby->next_seq != 4)
                     MobyBlendAnimation(moby, 4, 0, scale_ticks(20));
-            } else if (moby->anim_flags & 2) {
+            } else if (moby->anim_flags & MOBY_ANIM_LOOPED) {
                 if (moby->next_seq != (random_integer_below(2) + 1))
                     MobyBlendAnimation(moby, (random_integer_below(2) + 1), 0, scale_ticks(20));
             }
@@ -403,7 +404,7 @@ void veldin_robot_enemy_update(Moby *moby) {
             SteerAngleWithVelocity_v(
                 &moby->rot.z, fast_atan2(target->pos.f[0] - moby->pos.x, target->pos.f[1] - moby->pos.y),
                 &vars->turnVel, g_frame_time_sq * (DEG(720)), g_frame_time_sq * (DEG(720)), g_frame_time * DEG(720));
-            if (moby->anim_flags & 2) {
+            if (moby->anim_flags & MOBY_ANIM_LOOPED) {
                 vars->timer = 0;
                 moby->state = VELDIN_ROBOT_STATE_PROCESS_COLLISION_PROBES;
                 if (moby->next_seq != 6)
@@ -434,7 +435,7 @@ void veldin_robot_enemy_update(Moby *moby) {
             query.unk8C = 1.0f;
             query.dir[0] = FastCos(moby->rot.z);
             query.dir[1] = FastSin(moby->rot.z);
-            query.dir[3] = 5627.925f;
+            query.dir[3] = HIT_PUSH_MARK;
             query.unk89 = 1;
             query.unk8A = (*(u16 *)&moby->oclass);
             query.dir[2] = 1.0f;
@@ -462,7 +463,7 @@ void veldin_robot_enemy_update(Moby *moby) {
                 }
             }
             set_beam_origin_transform_and_endpoint(moby, mtx, &dir);
-            if (moby->anim_flags & 2) {
+            if (moby->anim_flags & MOBY_ANIM_LOOPED) {
                 lim = veldin_robot_beam_hit_frames;
                 if (vars->timer++ == lim) {
                     release_beam_slot_by_id(moby);
@@ -477,7 +478,7 @@ void veldin_robot_enemy_update(Moby *moby) {
             SteerAngleWithVelocity_v(
                 &moby->rot.z, fast_atan2(target->pos.f[0] - moby->pos.x, target->pos.f[1] - moby->pos.y),
                 &vars->turnVel, g_frame_time_sq * (DEG(720)), g_frame_time_sq * (DEG(720)), g_frame_time * DEG(720));
-            if (moby->anim_flags & 2) {
+            if (moby->anim_flags & MOBY_ANIM_LOOPED) {
                 moby->state = VELDIN_ROBOT_STATE_FACE_TARGET;
                 if (moby->next_seq != 1)
                     MobyBlendAnimation(moby, 1, 0, scale_ticks(10));
@@ -602,7 +603,7 @@ void update_veldin_robot_damage_and_targeting(void *mv) {
     FastDecTimer(&vars->unk1DA);
     anim = vars->unk60;
     dmg = 0.0f;
-    coll = (TrollColl *)MobyGetHitMessage(m, 0x330000, 0);
+    coll = (TrollColl *)MobyGetHitMessage(m, HIT_HURTS_ENEMIES, 0);
     ComputeHitResponse(m, coll, &vars->health, 0, &hit, &dmg, 0, 4);
     if (hit != 1 && m->state != 8 && dmg != 0.0f) {
         vars->health -= dmg;
@@ -679,8 +680,8 @@ void update_veldin_robot_damage_and_targeting(void *mv) {
 
 extern void draw_veldin_robot_effect_quad_r(void) __asm__("func_L00_002E3128");
 
-// spawns a spark: steps the moby's position and emits one fast particle and three slow tails
-// Adapted from Lombyte's project (GPL-3.0) for PAL: overlays/l00/gameplay_vendor_002e0988.c, FUN_L00_002e1aa8.
+/* spawns a spark: steps the moby's position and emits one fast particle and three slow tails
+   Adapted from Lombyte's project (GPL-3.0) for PAL: overlays/l00/gameplay_vendor_002e0988.c, FUN_L00_002e1aa8. */
 void update_veldin_robot_effects(char *m) {
     struct VendVars *vars;
     char *p;
@@ -695,24 +696,24 @@ void update_veldin_robot_effects(char *m) {
     moby_point_position(m, 1, pos);
     (&vars->effectPos.x)[2] -= 0.333f;
     random_spherical_offset(vel, 0.005f, 0.03f);
-    p = spawn_mode_controlled_rotating_alpha_fade_particle(pos, vel, 127, m);
+    p = spawn_flicker_particle(pos, vel, 127, m);
     if (p != 0) {
-        *(float *)(p + 0xC) = random_float_between(6000.0f, 32000.0f);
+        *(float *)(p + 12) = random_float_between(6000.0f, 32000.0f);
     }
     for (i = 0; i < 3; i++) {
-        p = spawn_mode_controlled_rotating_alpha_fade_particle(&vars->effectPos.x, veldin1_zero_vec, 127, m);
+        p = spawn_flicker_particle(&vars->effectPos.x, veldin1_zero_vec, 127, m);
         if (p != 0) {
-            t = p + 0x20;
+            t = p + 32;
             if (i == 2 && random_integer_below(8) == 0) {
-                *(float *)(p + 0xC) = 180000.0f;
+                *(float *)(p + 12) = 180000.0f;
             } else {
-                *(float *)(p + 0xC) = random_float_between(80000.0f, 120000.0f);
+                *(float *)(p + 12) = random_float_between(80000.0f, 120000.0f);
             }
             life = scale_ticks(2);
-            *(short *)(p + 0xA) = life;
-            *(float *)(t + 0x10) = 1.0f / IntToFloat((short)life);
-            *(int *)(t + 0x18) = 0x7F7F7F;
-            *(short *)(t + 0x16) = 3;
+            *(short *)(p + 10) = life;
+            *(float *)(t + 16) = 1.0f / IntToFloat((short)life);
+            *(int *)(t + 24) = 0x7F7F7F;
+            *(short *)(t + 22) = 3;
         }
     }
     AddDrawCallback(draw_veldin_robot_effect_quad_r, m);
@@ -730,14 +731,14 @@ typedef struct {
 } T;
 
 /* Builds a four-vertex quad facing the camera from the moby's data point and runs the draw packet. */
-void draw_veldin_robot_effect_quad(char *m) {
+void draw_veldin_robot_effect_quad(Moby *m) {
     W q[4];
     T t;
     W c, d, e, bb;
     float (*p)[4];
     float *qq;
     int i;
-    qcopy(bb, ((char *)((Moby *)m)->pvars) + 0x1C0);
+    qcopy(bb, ((char *)m->pvars) + 448);
     bb[3] = 1.0f;
     FastVecSub(c, g_debug_camera, bb);
     vec_scale_to_length(c, c, 1.0f);
@@ -779,14 +780,14 @@ void beam_slot_controller_update(unsigned char *m) {
     int n;
     int st;
 
-    switch (m[0x20]) {
+    switch (m[32]) {
         case 0:
             for (j = 0; j < 3; j++) {
                 beam_slot_state[j] = 0;
                 beam_slot_id[j] = 0;
             }
-            m[0x20] = 1;
-            m[0x30] = 255;
+            m[32] = 1;
+            m[48] = 255;
             break;
         case 1:
             n = 0;
@@ -808,13 +809,12 @@ void beam_slot_controller_update(unsigned char *m) {
     }
 }
 
-extern char *PartType23Spawn_v(void *, int, void *, int, float, float, float, float) __asm__("func_L00_0026DEA0");
-extern float veldin1_zero_vec_b[] __asm__("D_L00_0015F660") MACRO_ADDR;
+extern char *spawn_drifting_glow_particle(void *, int, void *, int, float, float, float, float);
 typedef struct {
     char pad[48];
     int a;
     int b;
-    char pad2[0x178 - 0x38];
+    char pad2[320];
     int arr[4];
 } G;
 extern G cutscene_state;
@@ -865,15 +865,16 @@ void phase_effect_controller_update(M2 *m) {
                             h = random_int_between(0, 4);
                             if (random_integer_below(2))
                                 h = -h;
-                            q = PartType23Spawn_v(buf, h, veldin1_zero_vec_b, col, 0.75f, 1.0f, 1.03f, 120000.0f);
+                            q = spawn_drifting_glow_particle(buf, h, veldin1_zero_vec, col, 0.75f, 1.0f, 1.03f,
+                                                             120000.0f);
                             if (q) {
                                 q[3] = 68;
-                                r = q + 0x20;
+                                r = q + 32;
                                 q[8] = random_int_between(0, 255);
-                                *(short *)(q + 0xA) = scale_ticks(60);
+                                *(short *)(q + 10) = scale_ticks(60);
                                 *(int *)(r + 4) = 2;
-                                r[0xA] = col >> 24;
-                                r[0xB] = q[0xA];
+                                r[10] = col >> 24;
+                                r[11] = q[10];
                             }
                         }
                     }

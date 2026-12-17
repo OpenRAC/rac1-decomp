@@ -44,6 +44,7 @@
 #include "core/libc/printf_rand.h"
 #include "enums/cheat.h"
 #include "structs/gs_packet.h"
+#include "structs/moby_anim.h"
 extern char gSpecialItems[];
 extern Hero g_hero;
 
@@ -214,7 +215,7 @@ void fan_update(SwayMoby *m) {
     q.x1c = 0;
     clear_u64_value(&q);
     q.x20 = 0;
-    coll_sphere_mobys_v(m->pos, 0x10, m, &q, 1.2f);
+    coll_sphere_mobys_v(m->pos, 16, m, &q, 1.2f);
     if (v->dir == v->sway) {
         if (fast_dec_timer(&v->timer)) {
             v->dir = -v->dir;
@@ -317,7 +318,7 @@ extern void moby_build_matrix_v(void *, int) __asm__("func_L00_00251E30");
 char *spawn_birdbot_projectile(int owner, void *pos, void *target, int color) {
     Vy p;
     Vy t;
-    char *m;
+    Moby *m;
     struct HalfScaleMobyVars *v;
     Vy *pp;
     Vy *tp;
@@ -328,17 +329,17 @@ char *spawn_birdbot_projectile(int owner, void *pos, void *target, int color) {
     t = *(Vy *)target;
     m = CreateMoby(722);
     if (m != 0) {
-        v = (struct HalfScaleMobyVars *)((Moby *)m)->pvars;
+        v = (struct HalfScaleMobyVars *)m->pvars;
         v->owner = owner;
-        m[0x30] = 127;
-        ((Moby *)m)->draw_dist = 127;
-        m[0x31] = 1;
-        ((Moby *)m)->scale = ((Moby *)m)->scale * 0.5f;
+        m->update_dist = 127;
+        m->draw_dist = 127;
+        m->visible = 1;
+        m->scale = m->scale * 0.5f;
         set_moby_color(m, 127, 127, 127);
-        ((Moby *)m)->rot.x = random_angle_radians();
-        ((Moby *)m)->rot.y = random_angle_radians();
-        ((Moby *)m)->rot.z = random_angle_radians();
-        qcopy(m + 0x10, pp);
+        m->rot.x = random_angle_radians();
+        m->rot.y = random_angle_radians();
+        m->rot.z = random_angle_radians();
+        qcopy(&m->pos, pp);
         qcopy(&v->target, tp);
         v->color = color;
         spawn_glow_on_moby_particle(m, 0x2F00007F, color, -1, 210000.0f);
@@ -484,7 +485,7 @@ void birdbot_projectile_update(DropMoby *m) {
     probe.count = 1;
     qcopy(&probe.dir, &v->vel);
     probe.dir.f[2] = one;
-    probe.dir.f[3] = 5627.9248f;
+    probe.dir.f[3] = HIT_PUSH_MARK;
     probe.b28 = 1;
     probe.b29 = 1;
     probe.id = m->hA6;
@@ -499,7 +500,7 @@ void birdbot_projectile_update(DropMoby *m) {
         DeleteMoby(m);
     } else {
         half = 0.5f;
-        if (coll_sphere_mobys(half, pos, 0x10, v->coll, &probe) != 0) {
+        if (coll_sphere_mobys(half, pos, 16, v->coll, &probe) != 0) {
             tmp = m->pos;
             spawn_explosion_effects(m, &tmp, 0, half, zero);
             DeleteMoby(m);
@@ -553,8 +554,7 @@ void destroyable_cave_wall_update(char *moby) {
         DeleteMoby(cave_wall_moby);
         return;
     }
-    if ((*(int *)(help_stats_base_r + 0xAB75 + ((id >> 5) * 4 + (g_current_level_index_r2 << 8))) >> (uid & 0x1F)) &
-        1) {
+    if ((*(int *)(help_stats_base_r + 43893 + ((id >> 5) * 4 + (g_current_level_index_r2 << 8))) >> (uid & 0x1F)) & 1) {
         DeleteMoby(cave_wall_moby);
         return;
     }
@@ -612,12 +612,12 @@ void destroyable_cave_wall_update(char *moby) {
         spawn_debris_moby_r(&b, &a, *pi, x, r, 1.0f, 1.0f, 0.75f, 0);
     }
 
-    *(int *)(help_stats_base_r + 0xAB75 +
+    *(int *)(help_stats_base_r + 43893 +
              ((((short)cave_wall_moby->save_id) >> 5) * 4 + (g_current_level_index_r2 << 8))) |=
         1 << (cave_wall_moby->save_id & 0x1F);
     moby_killed_r[((short)cave_wall_moby->save_id) >> 5] |= 1 << (cave_wall_moby->save_id & 0x1F);
     p = gSpecialItems;
-    p[0xE] = 1;
+    p[14] = 1;
     DeleteMoby(cave_wall_moby);
 }
 typedef struct {
@@ -636,14 +636,14 @@ void apply_cutscene_big_head_cheat(void) {
     if (novalis_game_mode == 2 && gCheats[CHEAT_BIG_HEAD_NPCS] != 0) {
         int i;
         for (i = 0; i < fx_cutscene.n; i++) {
-            char *moby = fx_cutscene.m[i];
-            if (((struct Moby *)moby)->oclass == 811) {
+            Moby *moby = fx_cutscene.m[i];
+            if (moby->oclass == 811) {
                 unsigned char *q = novalis_big_head_cheat_manipulator;
                 if (q[1] == 0) {
                     AttachManipulator(moby, 0, q);
-                    *(float *)(q + 0x20) = 2.75f;
-                    *(float *)(q + 0x24) = 2.75f;
-                    *(float *)(q + 0x28) = 2.75f;
+                    *(float *)(q + 32) = 2.75f;
+                    *(float *)(q + 36) = 2.75f;
+                    *(float *)(q + 40) = 2.75f;
                 }
             }
         }
@@ -718,30 +718,30 @@ void agnogg_ship_front_update(Moby *moby) {
             fd = data->f0;
             data->fC = fz;
             moby->collision = 0;
-            moby->flags = moby->flags | 0x41;
+            moby->flags = moby->flags | (MOBY_HIDDEN | MOBY_NO_ANIM);
             moby->pos.z = moby->pos.z + fd;
             break;
         case 1:
-            r16 = *(unsigned char *)(moby->mission + (g_current_level_index_r2 << 4) + (help_stats_base_r + 0xAA35));
+            r16 = *(unsigned char *)(moby->mission + (g_current_level_index_r2 << 4) + (help_stats_base_r + 43573));
             if (r16 == 255) {
                 if (moby->next_seq != 2) {
                     MobyBlendAnimation(moby, 2, 0, scale_ticks(20));
                 }
                 moby->state = 10;
-                moby->flags = moby->flags & 0xFFBE;
+                moby->flags = moby->flags & ~(MOBY_HIDDEN | MOBY_NO_ANIM);
                 moby->draw_dist = r16;
                 moby->collision = ((Class_2FC140 *)moby->pclass)->f10;
             } else {
                 if (novalis_game_mode_r == 0) {
                     unsigned char *pp = gSpecialItems;
-                    if (pp[0xF] == 0) {
+                    if (pp[15] == 0) {
                         start_scene(5);
-                        pp[0xF] = 1;
+                        pp[15] = 1;
                     }
                 }
                 deactivate_recorded_moby();
-                if (is_point_in_cuboid(&((struct Hero *)(hero_globals_base_r + 0xE1D))->motion.pos, data->f10) != 0) {
-                    moby->flags = moby->flags & 0xFFBE;
+                if (is_point_in_cuboid(&((struct Hero *)(hero_globals_base_r + 3613))->motion.pos, data->f10) != 0) {
+                    moby->flags = moby->flags & ~(MOBY_HIDDEN | MOBY_NO_ANIM);
                     moby->collision = ((Class_2FC140 *)moby->pclass)->f10;
                     if (data->link != -1) {
                         q = (void *)novalis_mobys[data->link].pvars;
@@ -780,7 +780,7 @@ void agnogg_ship_front_update(Moby *moby) {
             if (moby->seq != 1) {
                 break;
             }
-            if ((moby->anim_flags & 2) == 0) {
+            if ((moby->anim_flags & MOBY_ANIM_LOOPED) == 0) {
                 break;
             }
             if (moby->next_seq != 2) {
@@ -809,7 +809,7 @@ void agnogg_ship_front_update(Moby *moby) {
             if (flag == 0) {
                 break;
             }
-            n4 = ((struct Hero *)(hero_globals_base_r + 0xE1D))->state.control_mode;
+            n4 = ((struct Hero *)(hero_globals_base_r + 3613))->state.control_mode;
             if (n4 == 7) {
                 break;
             }
@@ -824,7 +824,7 @@ void agnogg_ship_front_update(Moby *moby) {
                 break;
             }
             data->fA = (*(unsigned short *)&moby->draw_dist);
-            moby->flags = moby->flags | 0x41;
+            moby->flags = moby->flags | (MOBY_HIDDEN | MOBY_NO_ANIM);
             start_scene(3);
             moby->state = 6;
             break;
@@ -848,14 +848,14 @@ void agnogg_ship_front_update(Moby *moby) {
             }
             unlock_planet(3);
             queue_planet_unlock_message(3);
-            moby->flags = moby->flags & 0xFFBE;
+            moby->flags = moby->flags & ~(MOBY_HIDDEN | MOBY_NO_ANIM);
             if (data->link != -1) {
                 ((Lv *)novalis_current_level_state)->collected[(*(short *)&novalis_mobys[data->link].save_id)] =
                     novalis_mobys[data->link].mission + 2;
                 if (novalis_mobys[data->link].mission == 255 ||
                     (novalis_mission_group_state[novalis_mobys[data->link].mission] != 255 &&
-                     (help_stats_base_r +
-                      0xAA35)[novalis_mobys[data->link].mission + (g_current_level_index_r2 << 4)] == 255)) {
+                     (help_stats_base_r + 43573)[novalis_mobys[data->link].mission + (g_current_level_index_r2 << 4)] ==
+                         255)) {
                     novalis_checkpoint_level_state_r2.collected[(*(short *)&novalis_mobys[data->link].save_id)] =
                         novalis_mobys[data->link].mission + 2;
                 }
@@ -900,10 +900,10 @@ typedef struct PendulumVars {
 } PendulumVars;
 
 /* hinged bridge: swings with a sound while triggered and poses the bridge moby from its pivot */
-// Adapted from Lombyte's project (GPL-3.0) for PAL: overlays/l01/unclassified_002f9810.c, FUN_L01_002fb8a8.
-void bridge_half_update(char *p) {
+/* Adapted from Lombyte's project (GPL-3.0) for PAL: overlays/l01/unclassified_002f9810.c, FUN_L01_002fb8a8. */
+void bridge_half_update(Moby *p) {
     enum { BRIDGE_HALF_INITIALIZE = 0, BRIDGE_HALF_WAIT_FOR_TRIGGER = 1, BRIDGE_HALF_REDUCE_SWING_TO_ZERO = 2 };
-    Moby *self = (Moby *)p;
+    Moby *self = p;
     PendulumVars *pendulum_vars;
     Vec4 arm;
     Vec4 swing_offset;
@@ -933,8 +933,8 @@ void bridge_half_update(char *p) {
             if (pendulum_vars->swing == 0.0f) {
                 voice_slot_index = pendulum_vars->sound;
                 if (voice_slot_index != -1) {
-                    voice = hero_globals_base_u + 0x1D + voice_slot_index * 112;
-                    if (*(void **)(voice + 0x88) == self && voice[0x74] != 0) {
+                    voice = hero_globals_base_u + 29 + voice_slot_index * 112;
+                    if (*(void **)(voice + 136) == self && voice[116] != 0) {
                         Sound_StopSlot(voice_slot_index);
                     }
                 }
@@ -986,7 +986,7 @@ typedef struct {
     void *pvars;
 } PMoby;
 extern PoolTile pool_tiles[];
-extern PoolLight pool_light;
+extern PoolLight pool_layout;
 extern f32 pool_sun[];
 extern u8 pool_tile_tex[];
 extern s32 pool_first[];
@@ -1054,7 +1054,7 @@ void pool_tiles_and_effects_update(PMoby *moby) {
                 PoolLight *l;
                 f32 a;
 
-                l = &pool_light;
+                l = &pool_layout;
                 l->f00 = 16.0f;
                 l->f04 = 16.0f;
                 l->f08 = -8.0f;
@@ -1157,7 +1157,7 @@ void pool_tiles_and_effects_update(PMoby *moby) {
                 p.x = random_float_between(-0.6f, 0.6f) + 177.0f;
                 p.y = f * -11.0f + 176.0f + random_float_between(-0.1f, 0.1f);
                 p.z = 39.0f;
-                pool_bubbles(&p, &v, 1.0f, random_float_between(0.4f, 0.5f));
+                spawn_pool_bubbles_particle(&p, &v, 1.0f, random_float_between(0.4f, 0.5f));
                 v.x = 0.0f;
                 v.y = 0.0f;
                 v.z = 0.0f;
@@ -1166,7 +1166,7 @@ void pool_tiles_and_effects_update(PMoby *moby) {
                         p.x = random_float_between(-0.6f, 0.6f) + 178.0f;
                         p.y = f * -11.0f + 176.0f + random_float_between(-0.1f, 0.1f);
                         p.z = random_float_between(-0.2f, 0.0f) + 39.0f;
-                        pool_bubble(&p, &v, random_float_between(4.0f, 10.0f));
+                        spawn_pool_bubble_particle(&p, &v, random_float_between(4.0f, 10.0f));
                     }
                 }
             }
@@ -1188,13 +1188,13 @@ typedef struct SparkHit {
 } SparkHit;
 
 /* Update for a breakable pot: waits for its hit flag, then shatters into four sparks. Adapted from Lombyte's project (GPL-3.0) for PAL: overlays/l01/unclassified_002f9810.c, FUN_L01_002fd9a0. */
-void green_mushroom_update(char *m) {
+void green_mushroom_update(Moby *m) {
     enum {
         GREEN_MUSHROOM_INITIALIZE = 0,
         GREEN_MUSHROOM_WAIT_FOR_POSITIVE_HIT = 1,
         GREEN_MUSHROOM_SPAWN_PIECES_AND_REMOVE = 2
     };
-    Moby *mushroom_moby = (Moby *)m;
+    Moby *mushroom_moby = m;
     SparkHit *hit;
     s32 flag;
     s32 i;
@@ -1386,11 +1386,11 @@ void door_left_update(Moby *m) {
 extern char *spawn_pipe_replacement_moby(char *owner);
 typedef int u128b __attribute__((mode(TI)));
 
-// Breakable prop update: when hit, spawns a burst of debris sparks then replaces itself.
-void pipe_778_update(char *m) {
-    struct SparkBurstVars *d = (struct SparkBurstVars *)((Moby *)m)->pvars;
+/* Breakable prop update: when hit, spawns a burst of debris sparks then replaces itself. */
+void pipe_778_update(Moby *m) {
+    struct SparkBurstVars *d = (struct SparkBurstVars *)m->pvars;
     struct HitMessage *t = (struct HitMessage *)MobyGetHitMessage(m, 0x10000, 0);
-    ((Moby *)m)->hit_slot = 255;
+    m->hit_slot = 255;
     if (t != 0 && 0.0f < t->damage) {
         float v[4];
         float w[4];
@@ -1408,7 +1408,7 @@ void pipe_778_update(char *m) {
             v[0] = -0.2f;
             v[2] = 1.2f;
             k--;
-            FastVecAdd(v, v, m + 0x10);
+            FastVecAdd(v, v, &m->pos);
             a = FastCos(random_angle_radians());
             b = random_float_between(1.5f, 3.0f);
             a = a * (b * g_frame_time);
@@ -1430,17 +1430,17 @@ extern void moby_build_matrix_v(void *, int) __asm__("func_L00_00251E30");
 
 /* Spawns the replacement pipe moby (class 0x30B) at the owner's position and rotation. */
 char *spawn_pipe_replacement_moby(char *owner) {
-    char *moby = CreateMoby(779);
+    Moby *moby = CreateMoby(779);
     if (moby != 0) {
         char *data;
-        ((struct Moby *)moby)->update_dist = 32;
-        ((Moby *)moby)->draw_dist = 255;
-        ((struct Moby *)moby)->visible = 1;
-        ((struct Moby *)moby)->state = 0;
-        data = ((char *)((Moby *)moby)->pvars);
-        *(unsigned long *)&((struct Moby *)moby)->spawn_frame = *(unsigned long *)(owner + 0x38);
-        qcopy(&((struct Moby *)moby)->pos, owner + 0x10);
-        qcopy(&((struct Moby *)moby)->rot, owner + 0x40);
+        moby->update_dist = 32;
+        moby->draw_dist = 255;
+        moby->visible = 1;
+        moby->state = 0;
+        data = ((char *)moby->pvars);
+        *(unsigned long *)&moby->spawn_frame = *(unsigned long *)(owner + 56);
+        qcopy(&moby->pos, owner + 16);
+        qcopy(&moby->rot, owner + 64);
         *(int *)data = -1;
         moby_build_matrix_v(moby, -1);
     }
@@ -1454,7 +1454,7 @@ typedef union {
 } V300F00 __attribute__((aligned(16)));
 
 /* Smoke emitter: keeps its sound alive and spawns two puffs of particles per frame. Adapted from Lombyte's project (GPL-3.0) for PAL: overlays/l01/unclassified_002f9810.c, FUN_L01_002ffb28. */
-void smoke_emitter_update(char *self) {
+void smoke_emitter_update(Moby *self) {
     int *v;
     V300F00 pos;
     V300F00 vel;
@@ -1462,7 +1462,7 @@ void smoke_emitter_update(char *self) {
     float size;
     int i;
 
-    v = ((int *)((Moby *)self)->pvars);
+    v = ((int *)self->pvars);
     if (voice_is_playing(self, *v) == 0) {
         *v = Moby_PlaySound(0, 4, (int)self);
     }
@@ -1474,8 +1474,8 @@ void smoke_emitter_update(char *self) {
         tmp.f[0] = random_float_between(0.8f, 1.2f) * (g_frame_time * 3.0f);
         tmp.f[2] = random_float_between(0.8f, 1.2f) * (g_frame_time + g_frame_time);
         vel.q = tmp.q;
-        transform_vector_by_basis(&vel, &vel, self + 0xC0);
-        FastVecAdd(&pos, &pos, self + 0x10);
+        transform_vector_by_basis(&vel, &vel, &self->rot_row0);
+        FastVecAdd(&pos, &pos, &self->pos);
         size = random_float_between(125000.0f, 175000.0f);
         spawn_growing_particle(&pos, &vel, 0x207F7F7F, 0x272727, size, scale_ticks(random_int_between(45, 60)));
     }
@@ -1484,16 +1484,16 @@ void smoke_emitter_update(char *self) {
 extern float g_frame_time_sq_s __asm__("D_0015EE70") MACRO_ADDR;
 /* Spawns a scaled class-0x313 drip with position and randomized motion. */
 char *pool_drip(void *position, float scale) {
-    char *m = CreateMoby(787);
+    Moby *m = CreateMoby(787);
     if (m) {
-        struct PoolDripVars *data = (struct PoolDripVars *)((Moby *)m)->pvars;
+        struct PoolDripVars *data = (struct PoolDripVars *)m->pvars;
         copy_hero_light(m);
-        *(int *)&((Moby *)m)->rot.x = 0;
-        ((Moby *)m)->scale *= scale;
-        ((Moby *)m)->draw_dist = 64;
-        ((unsigned char *)m)[0x30] = 255;
-        ((Moby *)m)->rot.z = random_angle_radians();
-        qcopy(m + 0x10, position);
+        *(int *)&m->rot.x = 0;
+        m->scale *= scale;
+        m->draw_dist = 64;
+        ((unsigned char *)m)[48] = 255;
+        m->rot.z = random_angle_radians();
+        qcopy(&m->pos, position);
         qzero(&data->vel);
         {
             float gravity = -g_frame_time;
@@ -1513,37 +1513,37 @@ extern float novalis_coll_hit_point_z NOT_SDA;
 
 /* Falling chunk: drops and spins; on its first landing it splashes (sound, splash and 16 drops) and
  * bounces up smaller, then fades out when its timer ends. Deleted if it lands out of bounds. */
-void falling_splash_moby_update(char *m) {
+void falling_splash_moby_update(Moby *m) {
     float np[4];
     float at[4];
     float vel[4];
-    char *d = ((char *)((Moby *)m)->pvars);
-    *(float *)(d + 8) -= *(float *)(d + 0x10);
-    ((Moby *)m)->rot.x += *(float *)(d + 0x1C);
-    FastVecAdd(np, m + 0x10, d);
-    if (coll_line(m + 0x10, np, 2, 0, 0)) {
+    char *d = ((char *)m->pvars);
+    *(float *)(d + 8) -= *(float *)(d + 16);
+    m->rot.x += *(float *)(d + 28);
+    FastVecAdd(np, &m->pos, d);
+    if (coll_line(&m->pos, np, 2, 0, 0)) {
         int i;
         char *o;
         if (!CollType()) {
-            if (*(int *)(d + 0x18) == 0) {
+            if (*(int *)(d + 24) == 0) {
                 Moby_PlaySound(0, 0, (int)m);
             }
-            pool_splash(pool_draw_tiles_s, pool_draw_count_s, 1, ((Moby *)m)->pos.x, ((Moby *)m)->pos.y, 0.5f, -0.35f);
+            pool_splash(pool_draw_tiles_s, pool_draw_count_s, 1, m->pos.x, m->pos.y, 0.5f, -0.35f);
             {
                 float g = g_frame_time;
                 float h = g_frame_time_sq_s;
-                *(int *)(d + 0x18) = 1;
-                *(int *)(d + 0x14) = 120;
-                *(int *)(d + 0x1C) = 0;
+                *(int *)(d + 24) = 1;
+                *(int *)(d + 20) = 120;
+                *(int *)(d + 28) = 0;
                 *(float *)(d + 8) = g * -1.5f;
-                *(float *)(d + 0x10) = h * 0.8f;
+                *(float *)(d + 16) = h * 0.8f;
             }
-            at[0] = ((Moby *)m)->pos.x;
-            at[1] = ((Moby *)m)->pos.y;
+            at[0] = m->pos.x;
+            at[1] = m->pos.y;
             at[2] = novalis_coll_hit_point_z;
             o = spawn_burst_moby(at, 2.0f);
             if (o != 0) {
-                o[0x23] = 112;
+                o[35] = 112;
             }
             for (i = 0; i < 16; i++) {
                 float a = random_angle_radians();
@@ -1561,11 +1561,11 @@ void falling_splash_moby_update(char *m) {
             return;
         }
     }
-    qcopy(m + 0x10, np);
-    if (*(int *)(d + 0x18) != 0) {
-        ((Moby *)m)->scale *= 0.99f;
+    qcopy(&m->pos, np);
+    if (*(int *)(d + 24) != 0) {
+        m->scale *= 0.99f;
     }
-    if (fast_dec_timer((int *)(d + 0x14))) {
+    if (fast_dec_timer((int *)(d + 20))) {
         DeleteMoby(m);
     }
 }
@@ -1682,8 +1682,8 @@ typedef struct ClonedVars {
 } ClonedVars;
 
 /* creates a moby from the owner's template and initialises its data */
-char *initialize_beehive_spawn_moby(char *owner) {
-    Moby *clone_spawner_moby = (Moby *)owner;
+char *initialize_beehive_spawn_moby(Moby *owner) {
+    Moby *clone_spawner_moby = owner;
     Moby *destination_moby;
     ClonedVars *destination_moby_vars;
 
@@ -1729,7 +1729,7 @@ void draw_pulsing_scroll_layers(void *moby) {
     DefaultVtbl_DeleteMoby_v(moby);
     update_and_draw_scrolling_overlay_layers(3, l01_sine_modulated_scroll_layers);
     v = FastSin((IntToFloat(novalis_frame_count & 0x3F) - 32.0f) * 0.09817477f) * 0.5f + 0.5f;
-    p = (float *)(l01_sine_modulated_scroll_layers + 0x11C);
+    p = (float *)(l01_sine_modulated_scroll_layers + 284);
     for (i = 2; i >= 0; i--) {
         *p = v;
         p -= 24;
@@ -1740,8 +1740,8 @@ extern void draw_pulsing_scroll_layers(void *);
 /* Sets the moby's draw distances to 0xFF and queues the scroll layer draw callback. */
 void pulsing_scroll_layers_update(unsigned char *moby) {
     int value = 255;
-    *(short *)(moby + 0x32) = value;
-    moby[0x30] = value;
+    *(short *)(moby + 50) = value;
+    moby[48] = value;
     AddDrawCallback((void *)draw_pulsing_scroll_layers, moby);
 }
 typedef struct {
@@ -1790,13 +1790,13 @@ void HelpHintDirectorUpdate(Moby *moby) {
         case 1:
             if (novalis_frame_count < scale_ticks(400) && usage_stats[12].count != 0 && usage_stats[11].count == 0) {
                 if (scale_ticks(gameplay_event_frame_count) - usage_stats[12].unk2 * 600 < scale_ticks(1100) &&
-                    help_records[0x51].v >= 0) {
+                    help_records[81].v >= 0) {
                     help_request(HELP_RISE_QUICKLY, 81);
                 }
             }
             if (novalis_frame_count < scale_ticks(400) && usage_stats[29].count != 0) {
                 if (scale_ticks(gameplay_event_frame_count) - usage_stats[29].unk2 * 600 < scale_ticks(1100) &&
-                    help_records[0x72].v >= 0) {
+                    help_records[114].v >= 0) {
                     help_request(HELP_HOLD_TO_RISE, 114);
                 }
             }
@@ -1816,23 +1816,23 @@ void HelpHintDirectorUpdate(Moby *moby) {
                 ((u32)g_hero.state.control_mode < 2 || g_hero.state.control_mode == HERO_MODE_NO_CONTROL) &&
                 help_state.state == 0 && help_state.cur == -1) {
                 t = scale_ticks(gameplay_event_frame_count) - usage_stats[9].unk2 * 600;
-                if (scale_ticks(216000) < t && (u32)(help_records[0x43].v & (1 << g_current_level_index_r2)) < 1) {
+                if (scale_ticks(216000) < t && (u32)(help_records[67].v & (1 << g_current_level_index_r2)) < 1) {
                     help_request(HELP_OPEN_MAP, 67);
                 }
             }
             if (is_point_in_cuboid(&g_hero.motion.pos, data[14]) &&
                 ((u32)g_hero.state.control_mode < 2 || g_hero.state.control_mode == HERO_MODE_NO_CONTROL) &&
                 novalis_look_stat_count < 3 && help_state.state == 0 && help_state.cur == -1 &&
-                help_records[0x40].id == 0) {
+                help_records[64].id == 0) {
                 help_request(HELP_LOOK_AROUND, 64);
             }
             if (is_point_in_cuboid(&g_hero.motion.pos, data[14]) &&
                 ((u32)g_hero.state.control_mode < 2 || g_hero.state.control_mode == HERO_MODE_NO_CONTROL) &&
                 g_hero.state.current == HERO_STATE_LOOK && novalis_look_stat_timer == -1 && help_state.state == 0 &&
-                help_state.cur == -1 && help_records[0x40].id != 0 && help_records[0x41].id == 0) {
+                help_state.cur == -1 && help_records[64].id != 0 && help_records[65].id == 0) {
                 help_request(HELP_LOOK_AROUND_WEAPONS, 65);
             }
-            if (help_records[0x42].id < 2 && is_point_in_cuboid(&g_hero.motion.pos, data[12]) &&
+            if (help_records[66].id < 2 && is_point_in_cuboid(&g_hero.motion.pos, data[12]) &&
                 g_hero.state.prev == HERO_STATE_CRANK && g_hero.state_timer == 0) {
                 for (m = novalis_moby_list; m != 0; m = m->next) {
                     if (m->oclass == MOBY_CLASS_BOLT_CRANK && fast_vec_dist(&m->pos, &g_hero.motion.pos) < 3.0f &&
@@ -1851,7 +1851,7 @@ void HelpHintDirectorUpdate(Moby *moby) {
                 if (is_point_in_cuboid(&g_hero.motion.pos, data[8]) && scale_ticks(240) < data[11] &&
                     usage_stats[22].count == 0) {
                     help_request(HELP_DIVE_AND_RISE, 68);
-                    if (usage_stats[22].count < 0xFFFF) {
+                    if (usage_stats[22].count < 65535) {
                         usage_stats[22].count++;
                     }
                     t = scale_ticks(gameplay_event_frame_count) / 600;
@@ -1863,7 +1863,7 @@ void HelpHintDirectorUpdate(Moby *moby) {
                 } else if (is_point_in_cuboid(&g_hero.motion.pos, data[9]) && scale_ticks(360) < data[11] &&
                            usage_stats[23].count == 0) {
                     help_request(HELP_DIVE_AND_RISE, 68);
-                    if (usage_stats[23].count < 0xFFFF) {
+                    if (usage_stats[23].count < 65535) {
                         usage_stats[23].count++;
                     }
                     t = scale_ticks(gameplay_event_frame_count) / 600;
@@ -1874,7 +1874,7 @@ void HelpHintDirectorUpdate(Moby *moby) {
                         usage_stats[23].level_mask | (1 << g_current_level_index_r2) | 0x80000000;
                 }
             } else if (g_hero.state.control_mode == HERO_MODE_SWIM) {
-                help_records[0x44].id = 0xFFFF;
+                help_records[68].id = 65535;
             } else {
                 data[11] = 0;
             }
@@ -1883,7 +1883,7 @@ void HelpHintDirectorUpdate(Moby *moby) {
                     help_state.state == 0 && help_state.cur == -1 && help_records[1].id == 0 &&
                     help_records[2].id == 0 && usage_stats[13].count == 0 && is_nanotech_ball_in_crate(m2) == 0) {
                     if (g_hero.health.hp < hero_max_health) {
-                        if (usage_stats[13].count < 0xFFFF) {
+                        if (usage_stats[13].count < 65535) {
                             usage_stats[13].count++;
                         }
                         t = scale_ticks(gameplay_event_frame_count) / 600;
@@ -1906,7 +1906,7 @@ typedef struct {
     unsigned char pad0[48];
     int scene;
     int frame;
-    unsigned char pad38[0x178 - 0x38];
+    unsigned char pad38[320];
     struct Moby *slot[5];
 } CutsceneFx_D568;
 typedef struct {
@@ -1920,7 +1920,7 @@ typedef struct {
     unsigned char pad0[9];
     unsigned char unk9;
     short unkA;
-    unsigned char padC[0x20 - 0xC];
+    unsigned char padC[20];
     FxSparkTail_D568 tail;
 } FxSpark_D568;
 typedef struct {
@@ -2010,11 +2010,11 @@ void burning_debris_update(struct Moby *m) {
         p = spawn_drifting_glow_particle(&m->pos, 0.025f, 1.0f, 1.0f, n, novalis_zero_vec, s, c | ((c << 16) | grey));
         if (p != 0) {
             p[3] = 68;
-            q = p + 0x20;
-            *(s16 *)(p + 0xA) = scale_ticks(60);
+            q = p + 32;
+            *(s16 *)(p + 10) = scale_ticks(60);
             *(s32 *)(q + 4) = 2;
-            q[0xA] = alpha >> 24;
-            q[0xB] = p[0xA];
+            q[10] = alpha >> 24;
+            q[11] = p[10];
         }
     }
 }
@@ -2025,20 +2025,20 @@ typedef struct {
 
 /* spawn a debris moby on src, scaled, moving along dir with random spin and lifetime. Adapted from Lombyte's project (GPL-3.0) for PAL: src/overlays/l01/gameplay_vendor_00309bf8.c, FUN_L01_0030be70. */
 char *SpawnDebrisMoby(char *src, void *dir, float scale) {
-    char *m;
+    Moby *m;
     struct DebrisMobyVars *v;
 
     m = CreateMoby(1510);
     if (m != 0) {
-        v = (struct DebrisMobyVars *)((Moby *)m)->pvars;
+        v = (struct DebrisMobyVars *)m->pvars;
         v->source = src;
-        qcopy(&((struct Moby *)m)->pos, src + 0x10);
-        *(Quad *)&((struct Moby *)m)->rot = *(Quad *)(src + 0x40);
-        ((struct Moby *)m)->state = 0;
-        ((Moby *)m)->update_dist = 255;
-        ((Moby *)m)->draw_dist = 255;
-        ((struct Moby *)m)->visible = 1;
-        ((Moby *)m)->scale = ((Moby *)m)->scale * scale;
+        qcopy(&m->pos, src + 16);
+        *(Quad *)&m->rot = *(Quad *)(src + 64);
+        m->state = 0;
+        m->update_dist = 255;
+        m->draw_dist = 255;
+        m->visible = 1;
+        m->scale = m->scale * scale;
         vec_scale_to_length(&v->vel, dir, random_float_between(0.8f, 1.2f));
         v->spin_x = randf_sym(0.0f, DEG(0.5));
         v->spin_y = randf_sym(DEG(3), DEG(8));
@@ -2104,7 +2104,7 @@ void level01_cutscene_effects_update(struct Moby *moby) {
                                            &effect_position_or_motion_delta, (char *)novalis_zero_vec,
                                            &effect_position_or_motion_delta.f[2]);
                         if (splash != 0) {
-                            *(s16 *)(splash + 0xA) = scale_ticks(60);
+                            *(s16 *)(splash + 10) = scale_ticks(60);
                         }
                     }
                     if (fx_cutscene_D568.scene == 1 && fx_cutscene_D568.frame == scale_ticks(472) &&
@@ -2114,7 +2114,7 @@ void level01_cutscene_effects_update(struct Moby *moby) {
                             char *burst = spawn_burst_moby(&effect_position_or_motion_delta, 3.0f);
 
                             if (burst != 0) {
-                                burst[0x23] = 112;
+                                burst[35] = 112;
                             }
                         }
                         for (i = 0; i < 16; i++) {
@@ -2155,7 +2155,7 @@ void level01_cutscene_effects_update(struct Moby *moby) {
                                         } else {
                                             spark->unkA = scale_ticks(6);
                                         }
-                                        spark->unk9 = truncate_float_to_s32(4.0f) + 0x40;
+                                        spark->unk9 = truncate_float_to_s32(4.0f) + 64;
                                         spark_tail->unk4 = 2;
                                         spark_tail->unkA = color >> 24;
                                         spark_tail->unkB = spark->unkA;
@@ -2213,7 +2213,7 @@ typedef struct TriggerHit {
 } TriggerHit;
 
 /* Breakable crate variant update: state 0 starts, 1 waits for a positive value, 2 breaks into pieces. Keeping 'flag' as its own variable (as the NTSC decomp does) gives retail's second callee-saved register. */
-void tall_shroom_update(char *moby) {
+void tall_shroom_update(Moby *moby) {
     enum {
         TALL_SHROOM_STATE_INITIALIZE = 0,
         TALL_SHROOM_STATE_WAIT_FOR_HIT = 1,
@@ -2224,23 +2224,23 @@ void tall_shroom_update(char *moby) {
 
     flag = 0;
     hit = (TriggerHit *)MobyGetHitMessage(moby, 0x10000, 0);
-    switch (((Moby *)moby)->state) {
+    switch (moby->state) {
         case TALL_SHROOM_STATE_INITIALIZE:
-            ((Moby *)moby)->state = 1;
+            moby->state = 1;
             break;
         case TALL_SHROOM_STATE_WAIT_FOR_HIT:
             if (hit != 0 && hit->f2c > 0.0f) {
                 flag = 1;
             }
             if (flag) {
-                ((Moby *)moby)->state = 2;
+                moby->state = 2;
             }
             break;
         case TALL_SHROOM_STATE_REMOVE_WITH_EFFECTS:
             Moby_PlaySound(0, 0, (int)moby);
             spawn_proximity_gated_bolts(moby);
-            SpawnBreakFragment_v(moby, 1815, (float *)&((Moby *)moby)->pos, (char *)&((Moby *)moby)->rot, 0, 0,
-                                 novalis_zero_vec, novalis_zero_vec, 0.0f, novalis_zero_vec);
+            SpawnBreakFragment_v(moby, 1815, &moby->pos, &moby->rot, 0, 0, novalis_zero_vec, novalis_zero_vec, 0.0f,
+                                 novalis_zero_vec);
             spawn_moby_from_placement(moby, 1816);
             DeleteMoby(moby);
             break;

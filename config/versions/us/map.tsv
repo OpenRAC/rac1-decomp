@@ -1123,7 +1123,7 @@ func_0020BB88	src/game/system/memcard.c	match	boot:0020AD38	60	100.00
 func_0020BBC8	src/game/system/memcard.c	match	boot:0020AD78	232	100.00
 func_0020BCB0	src/versions/us/game/system/memcard/func_0020BCB0.c	match	boot:0020AE60	188	100.00
 func_0020BD70	src/versions/us/game/system/memcard/func_0020BD70.c	match	boot:0020AF20	596	100.00
-func_0020BFC8	src/game/system/memcard.c	differs	boot:0020B178	580	0.00
+func_0020BFC8	src/versions/us/game/system/memcard/func_0020BFC8.c	differs	boot:0020B178	580	99.31
 func_0020C210	-	asm	boot:0020B3C0	32	100.00
 func_0020C230	-	asm	boot:0020B3E0	56	100.00
 func_0020C268	-	asm	boot:0020B418	140	100.00

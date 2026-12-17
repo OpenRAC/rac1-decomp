@@ -18,6 +18,6 @@ extern long frm_vsync_time MACRO_ADDR;
 
 int vsync_callback(void) {
     frm_vsync_cnt++;
-    frm_vsync_time = frm_clock_time + (unsigned int)EE_TIMER0_COUNT;
+    frm_vsync_time = frm_clock_time + (unsigned int)EE_TIMER1_COUNT;
     return 0;
 }

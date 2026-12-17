@@ -17,20 +17,17 @@ void decoy_update(Moby *m) {
         gold = 0;
     gold_factor = IntToFloat(gold);
     if (OUT_OF_LEVEL(m->pos)) {
-        REMOVE_DECOY(m)
-        return;
+        REMOVE_DECOY(m) return;
     }
     {
         if ((g_hero.items[0].moby == 0 || g_hero.items[0].moby->oclass != MOBY_CLASS_DECOY_GLOVE) &&
             m->state == DECOY_IN_HAND) {
-            REMOVE_DECOY(m)
-            return;
+            REMOVE_DECOY(m) return;
         }
     }
     {
         if (g_hero.vehicle_mode != 0 && m->state == DECOY_IN_HAND) {
-            REMOVE_DECOY(m)
-            return;
+            REMOVE_DECOY(m) return;
         }
     }
     vars->age = vars->age + 1;
@@ -58,12 +55,11 @@ void decoy_update(Moby *m) {
             vars->timer = 0;
             {
                 Moby *glove = vars->owner;
-                if (glove != 0 && (glove->state & 0xF0) != 0xF0 && (glove = g_hero.items[0].moby) != 0 &&
+                if (glove != 0 && (glove->state & 0xF0) != 240 && (glove = g_hero.items[0].moby) != 0 &&
                     glove->oclass == MOBY_CLASS_DECOY_GLOVE)
                     return;
             }
-            REMOVE_DECOY(m)
-            return;
+            REMOVE_DECOY(m) return;
         case DECOY_FLIES:
             if (m->scale < m->pclass->scale)
                 m->scale = m->scale + frame_scale * 0.02f;
@@ -118,8 +114,7 @@ void decoy_update(Moby *m) {
                             int rest_ticks = (unsigned short)vars->timer + 1;
                             vars->timer = rest_ticks;
                             if (HIT_MOBY == 0 || coll_hit_result.unk1C > 0 || (short)rest_ticks > scale_ticks(240)) {
-                                BLEND_TO(m, 1, 10)
-                                m->collision = m->pclass->collision;
+                                BLEND_TO(m, 1, 10) m->collision = m->pclass->collision;
                                 m->collision_disable = 0;
                                 qzero(&vars->velocity);
                                 m->state = DECOY_STANDS;
@@ -183,7 +178,7 @@ void decoy_update(Moby *m) {
                     goto skip;
                 {
                     if (vars->hit_timer == 0) {
-                        if (*(u16 *)&message->kind == 0x101 /* KEPT: kind 1, strength 1 */ && vars->hit_timer == 0 &&
+                        if (*(u16 *)&message->kind == 257 /* KEPT: kind 1, strength 1 */ && vars->hit_timer == 0 &&
                             vars->hit_once == 0) {
                             vars->hit_timer = (short)scale_ticks(100);
                             vars->hit_once = 1;
@@ -213,8 +208,7 @@ void decoy_update(Moby *m) {
                                 HIT->source_class = m->oclass;
                                 coll_sphere_mobys(gold_factor * 3.0f, &m->pos, 16, m, away);
                             }
-                            REMOVE_DECOY(m)
-                            return;
+                            REMOVE_DECOY(m) return;
                         }
                     }
                 }
@@ -222,9 +216,8 @@ void decoy_update(Moby *m) {
         skip:
             m->hit_slot = 255;
             StepColorFade(m, vars);
-            if ((m->anim_flags & 2) != 0) {
-                BLEND_TO(m, 2, 10)
-                m->anim_speed = random_float_between(0.7f, 1.05f);
+            if ((m->anim_flags & MOBY_ANIM_LOOPED) != 0) {
+                BLEND_TO(m, 2, 10) m->anim_speed = random_float_between(0.7f, 1.05f);
             }
             if (m->state != DECOY_AT_WALL) {
                 length = probe_ground_height(&m->pos, 0, 0.5f);
@@ -250,8 +243,7 @@ void decoy_update(Moby *m) {
                 if (m->scale < m->pclass->scale)
                     m->scale = m->scale + frame_scale * 0.02f;
                 if (FastDecTimer(&vars->timer) != 0) {
-                    BLEND_TO(m, 0, 60)
-                    moby_index_list_remove(m, decoy_list);
+                    BLEND_TO(m, 0, 60) moby_index_list_remove(m, decoy_list);
                     m->state = DECOY_FOLDS;
                 }
             }
@@ -260,9 +252,9 @@ void decoy_update(Moby *m) {
             length = probe_ground_height(&m->pos, 0, 0.5f);
             if (length != 0.0f && HIT_MOBY != 0)
                 RotateWithMoby(m, HIT_MOBY, &m->pos, &m->rot, &m->pos, &m->rot);
-            if ((m->anim_flags & 2) != 0)
+            if ((m->anim_flags & MOBY_ANIM_LOOPED) != 0)
                 *(int *)&m->anim_speed = 0;
-            if (FastDecTimer(&vars->timer) != 0 || (m->anim_flags & 2) != 0)
+            if (FastDecTimer(&vars->timer) != 0 || (m->anim_flags & MOBY_ANIM_LOOPED) != 0)
                 m->state = DECOY_SHRINKS;
             break;
         case DECOY_SHRINKS:

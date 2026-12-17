@@ -13,4 +13,17 @@ typedef struct LevelPath {
     Vec4A points[1];
 } LevelPath;
 
+/* Something on its way along a path. */
+typedef struct PathWalk {
+    s32 point; /* 0x00: the point it comes from, or goes to */
+    s8 state; /* 0x04: below 0 there is no path, or it goes backwards (assumed) */
+    u8 started; /* 0x05: 0 at the start, then 2 */
+    s32 unk8; /* 0x08: 0 at the start */
+    f32 distance; /* 0x0C: to `point` when it started */
+    LevelPath *path; /* 0x10 */
+    s32 path_number; /* 0x14: in the paths of the level */
+    f32 yaw; /* 0x18: to `point` when it started */
+    s32 unk1C; /* 0x1C: 0 at the start */
+} PathWalk;
+
 #endif /* STRUCTS_PATH_H */

@@ -38,6 +38,8 @@
 #include "overlays/shared/collision_queries.h"
 #include "overlays/shared/follow_camera_angle_blend.h"
 #include "structs/gs_packet.h"
+#include "structs/moby_anim.h"
+#include "structs/hit_message.h"
 extern char g_hero[];
 extern u8 hero_gravity_dir[];
 extern char hero_pos[];
@@ -101,12 +103,12 @@ s32 can_use_hydrodisplacer_pad(void) {
     tbl = moby_array_start_r;
     v = *(s32 *)&base->ground_moby;
     flags = (u8) * (char *)&base->hydro_tank_full;
-    tbl += *(s32 *)*(s32 *)((u8 *)v + 0x78) << 8;
+    tbl += *(s32 *)*(s32 *)((u8 *)v + 120) << 8;
     if (!flags) {
-        if (tbl[0xBC] & 2)
+        if (tbl[188] & 2)
             return 1;
     } else {
-        if (tbl[0xBC] & 1)
+        if (tbl[188] & 1)
             return 1;
     }
     return 0;
@@ -117,8 +119,8 @@ extern int gFadeLvl SDATA(gFadeLvl);
 
 /* Ends the use of Hydrodisplacer station a: lets go of its camera if it was in use (state 4), and puts the hero back to
    idle. */
-void end_hydrodisplacer_interaction(char *a) {
-    if (((Moby *)a)->state == 4) {
+void end_hydrodisplacer_interaction(Moby *a) {
+    if (a->state == 4) {
         scripted_camera_move_active = 0;
         gFadeLvl = 0;
         jet_end_mount(3);
@@ -202,9 +204,9 @@ void pilots_helmet_update(M_2e03a0_2e03a0 *m) {
         case 1:
             emit_moby_color_cycling_particles_r(m);
             g = hero_pos;
-            if (vec_distance_xy((char *)m + 0x10, g) < 3.0f) {
+            if (vec_distance_xy((char *)m + 16, g) < 3.0f) {
                 g -= 128;
-                if (absolute_float(m->z - *(f32 *)(g + 0x88)) < 2.0f && *(s32 *)(g + 0x22A8)) {
+                if (absolute_float(m->z - *(f32 *)(g + 136)) < 2.0f && *(s32 *)(g + 8872)) {
                     m->fl |= 0x41;
                     if (p->fa_2e03a0 != -1)
                         start_scene(p->fa_2e03a0);
@@ -453,8 +455,7 @@ extern int beam_spark_style_r[] __asm__("D_L00_00161D38") MACRO_ADDR;
 extern int beam_slot_ids_r[] __asm__("D_L00_00161D58") MACRO_ADDR;
 extern float D_L00_00161CC0_2E3700 SDATA(D_L00_00161CC0);
 
-extern Part *spawn_mode_controlled_rotating_alpha_fade_particle_r(void *, void *, int,
-                                                                  int) __asm__("func_L00_002757E8");
+extern Part *spawn_flicker_particle_r(void *, void *, int, int) __asm__("func_L00_002757E8");
 
 /* Per-frame update of one beam slot: lays out the two 20-point strips between the slot's ends
    (a sine wave and a noisy one), spawns sparks at both ends and keeps the two looping sounds
@@ -553,15 +554,13 @@ void update_slot_panes_and_effects(int unused, int idx) {
         vel.f[0] = r * FastCos(a);
         vel.f[1] = r * FastSin(a);
         transform_vector_by_basis(&vel, &vel, &beam_origin_transforms_r[idx]);
-        spawn_mode_controlled_rotating_alpha_fade_particle_r(beam_origin_transforms_r[idx].v30, &vel, 127,
-                                                             beam_slot_ids_r[idx]);
+        spawn_flicker_particle_r(beam_origin_transforms_r[idx].v30, &vel, 127, beam_slot_ids_r[idx]);
         if (random_integer_below(3) == 0) {
             Part *p;
 
             FastVecScale(pos, &beam_origin_transforms_r[idx], 0.3f);
             FastVecAdd(pos, pos, beam_origin_transforms_r[idx].v30);
-            p = spawn_mode_controlled_rotating_alpha_fade_particle_r(pos, veldin1_zero_vec_r, 127,
-                                                                     beam_slot_ids_r[idx]);
+            p = spawn_flicker_particle_r(pos, veldin1_zero_vec_r, 127, beam_slot_ids_r[idx]);
             if (p != 0) {
                 PartSub *q = &p->sub;
 
@@ -575,10 +574,9 @@ void update_slot_panes_and_effects(int unused, int idx) {
         }
         random_float_between(0.01f, 0.05f);
         random_spherical_offset(&vel, 0.01f, 0.05f);
-        spawn_mode_controlled_rotating_alpha_fade_particle_r(tip, &vel, 127, beam_slot_ids_r[idx]);
+        spawn_flicker_particle_r(tip, &vel, 127, beam_slot_ids_r[idx]);
         if (random_integer_below(3) == 0) {
-            Part *p = spawn_mode_controlled_rotating_alpha_fade_particle_r(tip, veldin1_zero_vec_r, 127,
-                                                                           beam_slot_ids_r[idx]);
+            Part *p = spawn_flicker_particle_r(tip, veldin1_zero_vec_r, 127, beam_slot_ids_r[idx]);
 
             if (p != 0) {
                 PartSub *q = &p->sub;
@@ -633,8 +631,8 @@ extern void draw_beam_endpoint_quads_with_glow(int, int);
 extern void draw_beam_strand_with_glow(int, int, void *, int, int, int);
 
 /* Scrolls and draws the two panes of each active slot (3 slots). */
-void draw_active_beam_slots(char *m) {
-    int *d = ((int *)((Moby *)m)->pvars);
+void draw_active_beam_slots(Moby *m) {
+    int *d = ((int *)m->pvars);
     int i;
     VU1_addGSregister(GS_REG_TEST, GS_TEST_NO_ALPHA(0) | GS_FAIL_COLOUR_AND_ALPHA | GS_DEPTH_CLOSER);
     for (i = 0; i < 3; i++) {
@@ -650,8 +648,8 @@ void draw_active_beam_slots(char *m) {
         if (f <= -8.0f)
             beam_texture_scroll_f[i] = f + 8.0f;
         draw_beam_endpoint_quads_with_glow(beam_slot_id[i], i);
-        a = d[1] + 0x28;
-        b = d[0] + 0x28;
+        a = d[1] + 40;
+        b = d[0] + 40;
         draw_beam_strand_with_glow(a, b, &beam_strands[k], 128, 64, i);
         draw_beam_strand_with_glow(a, b, &beam_strands[k1], 48, 16, i);
     }
@@ -931,11 +929,11 @@ extern float pterodactyl_scale_multiplier_gp SDATA(pterodactyl_scale_multiplier_
 extern void SamplePathAt_v(int *, float, int, void *, float *, int) __asm__("func_00215CA8");
 
 /* Path-following moby update: start a run along its path in state 0, then step along the path each frame and pick an animation when the flag is set. Adapted from Lombyte's project (GPL-3.0) for PAL: overlays/shared/gameplay_vendor_002df730.c, FUN_L00_002e3a88. */
-void pterodactyl_update(unsigned char *m) {
-    D_2e *d = ((D_2e *)((Moby *)m)->pvars);
+void pterodactyl_update(Moby *m) {
+    D_2e *d = ((D_2e *)m->pvars);
     int *p = toad_paths[d->path];
     float y;
-    switch (((Moby *)m)->state) {
+    switch (m->state) {
         case 0:
             if (d->path == -1) {
                 DeleteMoby(m);
@@ -948,24 +946,24 @@ void pterodactyl_update(unsigned char *m) {
                 d->i70 = absolute_float(a - b) < 0.1f;
             }
             d->f6C = d->f68 * (float)*p;
-            ((Moby *)m)->state = 1;
-            ((Moby *)m)->scale *= pterodactyl_scale_multiplier_gp;
-            ((Moby *)m)->update_dist = 255;
+            m->state = 1;
+            m->scale *= pterodactyl_scale_multiplier_gp;
+            m->update_dist = 255;
             /* fall through */
         case 1:
-            y = ((Moby *)m)->pos.z;
-            SamplePathAt_v(p, d->f6C, d->i70, m + 0x10, (float *)(m + 0x40), 0);
-            ((Moby *)m)->rot.y *= 0.5f;
-            ((Moby *)m)->pos.z += d->f64;
+            y = m->pos.z;
+            SamplePathAt_v(p, d->f6C, d->i70, &m->pos, (float *)(&m->rot), 0);
+            m->rot.y *= 0.5f;
+            m->pos.z += d->f64;
             d->f6C += d->f74;
             if ((float)*p < d->f6C)
                 d->f6C -= (float)*p;
-            if (((Moby *)m)->anim_flags & 2) {
-                if (y < ((Moby *)m)->pos.z || random_integer_below(3) != 0) {
-                    if (((Moby *)m)->next_seq)
+            if (m->anim_flags & MOBY_ANIM_LOOPED) {
+                if (y < m->pos.z || random_integer_below(3) != 0) {
+                    if (m->next_seq)
                         MobyBlendAnimation(m, 0, 0, 10);
                 } else {
-                    if (((Moby *)m)->next_seq != 1)
+                    if (m->next_seq != 1)
                         MobyBlendAnimation(m, 1, 0, 10);
                 }
             }
@@ -976,13 +974,13 @@ void pterodactyl_update(unsigned char *m) {
 /* A red plant: plays its animation when the hero comes within 1 and moves, and goes back to rest after it. */
 void red_plant_update(Moby *m) {
     if (fast_vec_dist(hero_pos, &m->pos) < 1.0f) {
-        if (FastVecLength(hero_pos + 0x80) > g_frame_time + g_frame_time) {
+        if (FastVecLength(hero_pos + 128) > g_frame_time + g_frame_time) {
             if (m->next_seq != 1) {
                 MobyBlendAnimation(m, 1, 0, scale_ticks(6));
             }
         }
     }
-    if (m->anim_flags & 2) {
+    if (m->anim_flags & MOBY_ANIM_LOOPED) {
         if (m->next_seq == 1) {
             MobyBlendAnimation(m, 0, 0, scale_ticks(6));
         }
@@ -1099,15 +1097,15 @@ int compute_follow_camera_radial_collision_positions(VQ *p, float r) {
     q = (int *)find_camera_collision_volume_for_point_q(&a, r);
     if (q != 0) {
         e = (char *)level_spheres + (q[5] << 7);
-        c = e + 0x30;
+        c = e + 48;
         FastVecSub(d.f, p->f, (float *)c);
         l = FastVecLength(e);
         inv = 1.0f / FastVecLength(&d);
         v = coll_hit_position;
         FastVecScale(v, &d, (l + r) * inv);
-        FastVecScale(v - 0x10, &d, l * inv);
+        FastVecScale(v - 16, &d, l * inv);
         FastVecAdd(v, v, c);
-        FastVecAdd(v - 0x10, v - 0x10, c);
+        FastVecAdd(v - 16, v - 16, c);
         return 1;
     }
     return 0;
@@ -1136,24 +1134,24 @@ int compute_follow_camera_ground_aware_target_position(void *out, int flag) {
     char *g = camera_view;
 
     if (base->frames_off_ground.s == 0) {
-        follow_camera_hero_target(*(char **)(g - 0x10), out);
+        follow_camera_hero_target(*(char **)(g - 16), out);
         return 1;
     }
-    follow_camera_hero_target(*(char **)(g - 0x10), a);
+    follow_camera_hero_target(*(char **)(g - 16), a);
     f = base->ground_distance;
     if (f >= 30.0f || flag == 0) {
-        FastVecScale(d, g + 0x30, 0.2f);
+        FastVecScale(d, g + 48, 0.2f);
         FastVecAdd(b, a, d);
-        FastVecScale(d, g + 0x30, -30.0f);
+        FastVecScale(d, g + 48, -30.0f);
         FastVecAdd(c, a, d);
-        if (coll_line(b, c, 0x12, *(int *)&base->moby, 0) != 0) {
+        if (coll_line(b, c, 18, *(int *)&base->moby, 0) != 0) {
             qcopy(out, collision_hit_point_a);
             return 0;
         }
         qcopy(out, a);
         return -1;
     }
-    FastVecScale(b, g + 0x30, -f);
+    FastVecScale(b, g + 48, -f);
     FastVecAdd(out, a, b);
     return 1;
 }
@@ -1165,7 +1163,7 @@ void follow_camera_reset(Camera *m) {
     float b[4];
     float c[4];
     char *g = camera_view;
-    char *g3 = g + 0x30;
+    char *g3 = g + 48;
     FollowCameraState *p = (FollowCameraState *)m->state_buf;
     FollowCameraTarget *q;
     FollowCameraOrbit *r;
@@ -1202,11 +1200,11 @@ float compute_follow_camera_signed_target_angle(char *a, float f) {
     float r, len;
     char *g = camera_view;
     follow_camera_hero_target(a, v0);
-    FastVecScale(v1, g + 0x20, f);
+    FastVecScale(v1, g + 32, f);
     FastVecAdd(v1, v1, v0);
-    FastVecSub(v2, v1, (float *)(a + 0x30));
-    len = FastVecDot(v2, a + 0x10);
-    FastVecScale(v3, a + 0x10, len);
+    FastVecSub(v2, v1, (float *)(a + 48));
+    len = FastVecDot(v2, a + 16);
+    FastVecScale(v3, a + 16, len);
     FastVecSub(v2, v2, v3);
     r = FastVecDot(v2, a);
     len = FastVecLength(v2);
@@ -1214,7 +1212,7 @@ float compute_follow_camera_signed_target_angle(char *a, float f) {
         return 0.0f;
     }
     r = DEG(90) - FastArcSin(r / len);
-    if (FastVecDot(v2, a + 0x20) < 0.0f) {
+    if (FastVecDot(v2, a + 32) < 0.0f) {
         r = -r;
     }
     return r;
@@ -1239,22 +1237,21 @@ void apply_follow_camera_translation(Camera *a) {
     FastVecAdd(&m->eye, &t, &m->eye);
     g = VIA_BASE(g_hero);
     if (((struct Hero *)g)->magnet_mode == 0) {
-        char *p = *(char **)&((struct Hero *)g)->ground_moby;
+        Moby *p = *(char **)&((struct Hero *)g)->ground_moby;
         char *q;
-        if (p == 0 || ((struct Moby *)p)->oclass != MOBY_CLASS_SHUTTLE_557 ||
-            ((q = b - 0x190), scale_ticks(30)) < *(int *)(q + 0x398)) {
+        if (p == 0 || p->oclass != MOBY_CLASS_SHUTTLE_557 || ((q = b - 400), scale_ticks(30)) < *(int *)(q + 920)) {
             struct Hero *g2 = (struct Hero *)VIA_BASE(g_hero);
             ((FollowCameraState *)a->state_buf)->turn.carry_yaw = g2->motion.platform_carry.f[3];
         }
     }
     g3 = VIA_BASE(g_hero);
     /* In hero states 0xB and 0xC, move with the hero sideways too, with no delay. */
-    if ((unsigned)(*(int *)(g3 + 0x2084) - 0xB) < 2) {
+    if ((unsigned)(*(int *)(g3 + 8324) - 11) < 2) {
         FollowCameraState *m2 = (FollowCameraState *)a->state_buf;
-        char *s = b + 0x30;
+        char *s = b + 48;
         float f;
         m2->keep_orbit = 0;
-        FastVecScale(&v1, b + 0x80, *(float *)(b + 0xA4));
+        FastVecScale(&v1, b + 128, *(float *)(b + 164));
         f = FastVecDot(s, &t);
         FastVecScale(&v2, s, f);
         FastVecSub((float *)&v2, (float *)&t, (float *)&v2);
@@ -1278,11 +1275,11 @@ extern void follow_camera_hero_target(char *, void *);
    camera_view_up_axis): the hero's height-offset point projected onto that axis. */
 void compute_follow_camera_offset_target_up_projection(void *out, float f) {
     Vq t0, t1;
-    char *b = (char *)&g_current_follow_cam + 0x10;
-    FastVecScale(&t0, b + 0x20, f);
+    char *b = (char *)&g_current_follow_cam + 16;
+    FastVecScale(&t0, b + 32, f);
     follow_camera_hero_target(g_current_follow_cam, &t1);
     FastVecAdd(&t0, &t0, &t1);
-    FastVecScale(out, b + 0x30, FastVecDot(b + 0x30, &t0));
+    FastVecScale(out, b + 48, FastVecDot(b + 48, &t0));
 }
 extern void compute_follow_camera_offset_target_up_projection(void *out, float f);
 
@@ -1308,8 +1305,8 @@ extern float follow_camera_projected_focus_blend_offset_gp SDATA(follow_camera_p
 /* Picks what the follow camera does with the hero's height, from the hero's state. 0 follows it. The others keep the
    view steady through a jump: 1 falling, 2 a plain jump, 3 and 5 to 8 the big jumps, 4 after one, 9 and 10 the wrench
    slam, and 11 (set by CamAttach_EasePose) a fatal fall. */
-void CamAttach_UpdateMode(char *m) {
-    FollowCameraState *d = (FollowCameraState *)((Camera *)m)->state_buf;
+void CamAttach_UpdateMode(Camera *m) {
+    FollowCameraState *d = (FollowCameraState *)m->state_buf;
     FollowCameraTarget *e = &d->target;
     FollowCameraState *q;
     float inv, x, y;
@@ -1513,9 +1510,9 @@ void CamAttach_UpdateMode(char *m) {
             r = 1.0f / IntToFloat(e->blend_frames);
             t = follow_cam_view_blend_time;
             e->blend_rate = r;
-            q = (FollowCameraState *)((Camera *)m)->state_buf;
+            q = (FollowCameraState *)m->state_buf;
             q->view.blend_frames = scale_ticks(t);
-            qcopy(((Camera *)m)->type_data, m);
+            qcopy(m->type_data, m);
             return;
         }
     }
@@ -1548,7 +1545,7 @@ extern void lerp_vector_v(float, void *, void *, void *) __asm__("func_001F9C08"
 extern int compute_follow_camera_ground_aware_target_position_r(void *, int) __asm__("func_L00_002E5770");
 
 /* Works out the target for this frame: its part along up goes to v2, the rest to the state. The mode decides how. */
-void CamAttach_EasePose(char *m, float *v2) {
+void CamAttach_EasePose(Camera *m, float *v2) {
     float cam[4];
     float tmp[4];
     FollowCameraState *d;
@@ -1561,7 +1558,7 @@ void CamAttach_EasePose(char *m, float *v2) {
     float x, y;
     int flag;
     g = (CameraFollow *)camera_view;
-    d = (FollowCameraState *)((Camera *)m)->state_buf;
+    d = (FollowCameraState *)m->state_buf;
     follow_camera_hero_target(m, cam);
     pad = (struct Hero *)g_hero;
     e = &d->target;
@@ -1574,8 +1571,8 @@ void CamAttach_EasePose(char *m, float *v2) {
         qcopy(&d->target.pos_up, v2);
         if (e->mode != 11) {
             e->mode = 11;
-            qcopy(((Camera *)m)->type_data, m);
-            q = (FollowCameraState *)((Camera *)m)->state_buf;
+            qcopy(m->type_data, m);
+            q = (FollowCameraState *)m->state_buf;
             q->view.blend_frames = scale_ticks(follow_cam_view_blend_time);
         }
         return;
@@ -1634,7 +1631,7 @@ void CamAttach_EasePose(char *m, float *v2) {
         case 7:
             lerp_vector_v((float)e->move_frames * e->move_rate, &e->pos_up, &e->move_to, &e->move_from);
             if (e->move_hit == 0) {
-                if (coll_sphere(0.2f, &((Camera *)m)->pos, 0x12, 0)) {
+                if (coll_sphere(0.2f, &m->pos, 18, 0)) {
                     qcopy(&e->move_to, &e->pos_up);
                     e->move_hit = 1;
                 }
@@ -1740,8 +1737,8 @@ extern float follow_camera_position_transition_end_stiffness_gp
 extern float follow_camera_position_transition_end_damping_gp SDATA(follow_camera_position_transition_end_damping_gp);
 
 /* Eases the point looked at toward the target plus in. During a blend between two modes the spring changes too. */
-void follow_camera_transition(char *m, float *in) {
-    FollowCameraState *p = (FollowCameraState *)((Camera *)m)->state_buf;
+void follow_camera_transition(Camera *m, float *in) {
+    FollowCameraState *p = (FollowCameraState *)m->state_buf;
     FollowCameraTarget *q = &p->target;
     float v[4];
     float s;
@@ -1782,10 +1779,10 @@ extern int D_L00_00161DF0_2E6CE0 SDATA(D_L00_00161DF0);
 extern float D_L00_00161DA8_2E6CE0 SDATA(D_L00_00161DA8);
 
 /* Follows the hero: works out the target, eases it, then the point looked at and the point the camera orbits. */
-void follow_camera_springs(char *m) {
+void follow_camera_springs(Camera *m) {
     float a[4], b[4], c[4], d[4], e[4], f[4], g[4], h[4], w[4], u[4], v[4];
     CameraFollow *gl = (CameraFollow *)camera_view_r;
-    FollowCameraState *p = (FollowCameraState *)((Camera *)m)->state_buf;
+    FollowCameraState *p = (FollowCameraState *)m->state_buf;
     FollowCameraOrbit *r = &p->orbit;
     FollowCameraTarget *q = &p->target;
     float f20, f21;
@@ -1900,20 +1897,20 @@ float cam_interp_values(void *, float, float, float, float, float) __asm__("func
 
 /* Eases the distance and heights to what this frame's scripts asked for, or to the defaults when none did. Then it
    clears the requests and puts every setting a script can change back, so a script has to ask again each frame. */
-void follow_camera_approach(unsigned char *moby) {
+void follow_camera_approach(Camera *moby) {
     FollowCameraTurn *turn;
     FollowCameraState *cam, *defaults;
     FollowCameraOrbit *orbit, *default_orbit;
     FollowCameraTarget *target, *default_target;
     FollowCameraControl *control;
     FollowCameraCollision *collision;
-    turn = &((FollowCameraState *)((Camera *)moby)->state_buf)->turn;
+    turn = &((FollowCameraState *)moby->state_buf)->turn;
     turn->yaw_speed = follow_cam_setting_value_r;
     CLEAR_BITS(turn->auto_yaw);
     CLEAR_BITS(turn->carry_yaw);
     turn->flags = 0;
     CLEAR_BITS(turn->auto_pitch);
-    cam = (FollowCameraState *)((Camera *)moby)->state_buf;
+    cam = (FollowCameraState *)moby->state_buf;
     defaults = *(FollowCameraState **)follow_cam_defaults_ptr_r;
     orbit = &cam->orbit;
     target = &cam->target;
@@ -1947,29 +1944,29 @@ void follow_camera_approach(unsigned char *moby) {
     orbit->rest_distance = default_orbit->distance;
     target->look_height_set = 0;
     CLEAR_BITS(target->look_height_goal);
-    ((FollowCameraState *)((Camera *)moby)->state_buf)->keep_orbit = 1;
-    ((FollowCameraState *)((Camera *)moby)->state_buf)->view.pitch_down = 0;
+    ((FollowCameraState *)moby->state_buf)->keep_orbit = 1;
+    ((FollowCameraState *)moby->state_buf)->view.pitch_down = 0;
     target->side_stiffness = D_L00_00161D70_2E72E8;
     target->up_stiffness = D_L00_00161D70_2E72E8;
     target->side_damping = 0.2f;
     target->up_damping = 0.2f;
     target->sliding = 0;
-    collision = &((FollowCameraState *)((Camera *)moby)->state_buf)->collision;
+    collision = &((FollowCameraState *)moby->state_buf)->collision;
     collision->probe_scale = D_L00_00161DAC_2E72E8;
     collision->step_growth = D_L00_00161DB4_2E72E8;
     collision->steps = D_L00_00161DB0_2E72E8;
     collision->mask = gCamSphereMaskBaseLvl_r;
-    control = &((FollowCameraState *)((Camera *)moby)->state_buf)->control;
+    control = &((FollowCameraState *)moby->state_buf)->control;
     control->pull_back_goal = D_L00_00161DEC_2E72E8;
     control->no_pull_back = 0;
 }
 typedef struct {
     u8 pad0[16];
     void (*fn)(void);
-    u8 pad1[0x25C - 0x14];
+    u8 pad1[584];
     u8 *p25C;
     s32 i260;
-    u8 pad2[0x380 - 0x264];
+    u8 pad2[284];
 } A_y;
 typedef struct {
     u8 pad[256];
@@ -2100,7 +2097,7 @@ void follow_camera_apply_overrides(Camera *o) {
         x->fn();
     a = &player_camera_y[0];
     if (a->p25C != 0 && s->mode < 2) {
-        if ((s8)a->p25C[0x20] < 0) {
+        if ((s8)a->p25C[32] < 0) {
             a->p25C = 0;
         } else {
             if (0.3f <= absolute_float(D_0013C940_y.f100) || 0.3f <= absolute_float(D_0013C940_y.f104)) {
@@ -2111,7 +2108,7 @@ void follow_camera_apply_overrides(Camera *o) {
             if (scale_ticks(400) < x->i260)
                 x->i260 = scale_ticks(400);
             f = IntToFloat(x->i260) / IntToFloat(scale_ticks(400));
-            set_follow_camera_angle_blend_from_position((s32)(x->p25C + 0x10), f * DEG(12), 0.0f);
+            set_follow_camera_angle_blend_from_position((s32)(x->p25C + 16), f * DEG(12), 0.0f);
         }
     }
     s->mode = 0;
@@ -2120,7 +2117,7 @@ void follow_camera_apply_overrides(Camera *o) {
         lp = (s32 *)coll_sphere_moby_hits;
         for (i = 0; i < n; lp++, i++) {
             e = get_moby_target_info_lvl(*lp);
-            if (e != 0 && (f32)e[0xD] != 0.0f) {
+            if (e != 0 && (f32)e[13] != 0.0f) {
                 s->mode = 1;
                 break;
             }
@@ -2212,7 +2209,7 @@ void rebuild_follow_camera_pose(int snap) {
         part[1] = 0.0f;
         part[2] = orbit->height;
         part[3] = 0.0f;
-        mask = 0x94;
+        mask = 148;
         copy_matrix3x4(basis, hero);
         transform_vector_by_basis(offset, part, &target->moby->rot_row0);
         FastVecAdd(&cam->pos, &target->pos, offset);
@@ -2220,7 +2217,7 @@ void rebuild_follow_camera_pose(int snap) {
         FastVecAdd(eye, &target->pos, rise);
         if (coll_line(eye, &cam->pos, mask, *(int *)&hero->moby, 0)) {
             if (vec_distance_xy(collision_hit_point_a, eye) < 0.001f)
-                mask = 0x96;
+                mask = 150;
         }
         hero2 = g_hero;
         if (coll_line(eye, &cam->pos, mask, *(int *)&((struct Hero *)hero2)->moby, 0)) {
@@ -2320,7 +2317,7 @@ void reset_follow_camera_state_from_position(Camera *m) {
         b += 64; /* KEPT: to FollowCameraState.target; retail moves this pointer and copies it to e */
         e = (FollowCameraTarget *)b;
         FastVecScale(dn, hero_gravity_dir_r, -1.0f);
-        qcopy(&e->pos, hero_gravity_dir_r - 0x210);
+        qcopy(&e->pos, hero_gravity_dir_r - 528);
         qcopy(&d->target.eased, b);
         FastVecScale(&d->target.pos_up, dn, FastVecDot(b, dn));
         clear_u64_value(d->target.side_vel);
@@ -2513,8 +2510,8 @@ extern float follow_cam_collision_pull_in_speed SDATA(follow_cam_collision_pull_
 short func_001F9850_E85E8(int) __asm__("func_001F9850");
 
 /* Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py: src/overlays/shared/gameplay_vendor_002df730.c, FUN_L00_002e7138. */
-int update_follow_camera_orbit_after_collision(unsigned char *m, void *b, int c, int d) {
-    FollowCameraState *q = (FollowCameraState *)((Camera *)m)->state_buf;
+int update_follow_camera_orbit_after_collision(Camera *m, void *b, int c, int d) {
+    FollowCameraState *q = (FollowCameraState *)m->state_buf;
     FollowCameraOrbit *A = &q->orbit;
     FollowCameraCollision *B = &q->collision;
     FollowCameraTarget *C = &q->target;
@@ -2618,12 +2615,12 @@ long return_follow_camera_no_collision(void) {
 
 /* The move that takes a probe out of a wall: b goes s0 further from c, then onto the sphere of radius s1 around the
    orbit's centre. out is how far that is from d. */
-void compute_follow_camera_collision_delta(char *m, float *out, float *b, float *c, float *d, float s0, float s1) {
+void compute_follow_camera_collision_delta(Camera *m, float *out, float *b, float *c, float *d, float s0, float s1) {
     float v0[4];
     float v1[4];
     float v2[4];
     float v3[4];
-    char *p = (char *)((Camera *)m)->state_buf;
+    char *p = (char *)m->state_buf;
     FastVecSub(v0, b, c);
     p += 144; /* KEPT: to FollowCameraState.target.origin; retail moves the pointer itself */
     vec_scale_to_length(v1, v0, s0);
@@ -2710,12 +2707,12 @@ typedef float V[4] __attribute__((aligned(16)));
 extern V collision_hit_point;
 
 /* 1 when the sweep's first probe hit something behind it, seen from the orbit's centre. That cannot block the view. */
-int reject_follow_camera_first_step_backward_hit(void *camera, int step, float *probe) {
+int reject_follow_camera_first_step_backward_hit(Camera *camera, int step, float *probe) {
     V diff;
     FollowCameraOrbit *orbit;
 
     if (step == 1) {
-        orbit = &((FollowCameraState *)((Camera *)camera)->state_buf)->orbit;
+        orbit = &((FollowCameraState *)camera->state_buf)->orbit;
         FastVecSub(diff, collision_hit_point, probe);
         if (FastVecDot(diff, &orbit->offset) < 0.0f) {
             return 1;
@@ -2733,7 +2730,7 @@ extern float follow_cam_min_distance_gp SDATA(follow_cam_min_distance_gp);
 
 /* Sweeps bigger and bigger probes from the orbit's centre to the camera, and turns the orbit past what they hit. The
    camera also comes closer while the player turns the stick. Returns 1 if the orbit changed. */
-int resolve_follow_camera_orbit_path_collisions(char *m) {
+int resolve_follow_camera_orbit_path_collisions(Camera *m) {
     V4 v0, v1, x, t, u, w;
     FollowCameraTarget *pa;
     int ret;
@@ -2743,7 +2740,7 @@ int resolve_follow_camera_orbit_path_collisions(char *m) {
     FollowCameraOrbit *s21;
     FollowCameraCollision *s18;
     ret = 0;
-    p = (FollowCameraState *)((Camera *)m)->state_buf;
+    p = (FollowCameraState *)m->state_buf;
     pa = &p->target;
     s21 = &p->orbit;
     s18 = &p->collision;
@@ -2808,7 +2805,7 @@ typedef struct {
     u8 pad80[8320];
     u8 *p2080;
     s32 i2084;
-    u8 pad2088[0x20A4 - 0x2088];
+    u8 pad2088[28];
     u8 b20A4;
 } GS;
 #define D_0013F450_x (*(GS *)D_0013F450)
@@ -2885,7 +2882,7 @@ void follow_camera_avoid_mobies(int mi) {
     if (D_0015EE84_ANCH == 15) {
         any = D_0013F450_x.b20A4 == 2;
     }
-    CAST_func_001F9C08(&probe_center, &x->target.origin, base - 0x50, 0.5f);
+    CAST_func_001F9C08(&probe_center, &x->target.origin, base - 80, 0.5f);
     nearby_moby_count = CAST_func_L00_001F2BE8(&probe_center, 1, D_0013F450_x.p2080, 0, probe_diameter * 0.5f);
     if (nearby_moby_count > 0) {
         i = nearby_moby_count;
@@ -2908,18 +2905,18 @@ void follow_camera_avoid_mobies(int mi) {
                 goto next;
             }
             CAST_func_001F9BF0(&moby_offset_or_camera_endpoint, (u8 *)&nearby_moby->pos, &x->target.origin);
-            FastVecScale(&v20, base + 0x30, FastVecDot(base + 0x30, &moby_offset_or_camera_endpoint));
+            FastVecScale(&v20, base + 48, FastVecDot(base + 48, &moby_offset_or_camera_endpoint));
             CAST_func_001F9BF0(&planar_moby_direction, &moby_offset_or_camera_endpoint, &v20);
             vec_scale_to_length(&planar_moby_direction, &planar_moby_direction, 1.0f);
             f = FastVecDot(&planar_moby_direction, &orbit_state->offset);
             f = FastArcSin(f / (orbit_state->distance - collision->pull_in));
             if (absolute_float(DEG(90) - f) < DEG(25)) {
-                FastVecCross(&orbit_side_direction, &orbit_state->offset, base + 0x30);
+                FastVecCross(&orbit_side_direction, &orbit_state->offset, base + 48);
                 vec_scale_to_length(&orbit_side_direction, &orbit_side_direction, 1.0f);
                 if (0.0f < FastVecDot(&orbit_side_direction, &moby_offset_or_camera_endpoint)) {
-                    rotate_vector_around_axis(&orbit_state->offset, &orbit_state->offset, base + 0x20, -DEG(1));
+                    rotate_vector_around_axis(&orbit_state->offset, &orbit_state->offset, base + 32, -DEG(1));
                 } else {
-                    rotate_vector_around_axis(&orbit_state->offset, &orbit_state->offset, base + 0x20, DEG(1));
+                    rotate_vector_around_axis(&orbit_state->offset, &orbit_state->offset, base + 32, DEG(1));
                 }
             }
         next:
@@ -2989,14 +2986,14 @@ move:
         goto clear;
     }
     if (D_L00_00173F60_x.p18 != 0 && is_crate_moby(D_L00_00173F60_x.p18)) {
-        CAST_func_001F9BF0(&v20, (u8 *)D_L00_00173F60_x.p18 + 0x10, D_L00_00166EC0_x);
+        CAST_func_001F9BF0(&v20, (u8 *)D_L00_00173F60_x.p18 + 16, D_L00_00166EC0_x);
         v20.i[2] = 0;
         vec_scale_to_length(&v20, &v20, 1.0f);
-        v20.f[3] = 5627.9248046875f;
+        v20.f[3] = HIT_PUSH_MARK;
         InitDirectionalHitQuery_v(&hit_descriptor, D_0013F450_x.p2080, 0x800000, &v20, 20.0f);
         hit_descriptor.b18 = 3;
         hit_descriptor.b19 = 3;
-        hit_descriptor.h1A = *(u16 *)(D_0013F450_x.p2080 + 0xA6);
+        hit_descriptor.h1A = *(u16 *)(D_0013F450_x.p2080 + 166);
         record_moby_hit(D_L00_00173F60_x.p18, &hit_descriptor);
     }
     collision->blocked_frames++;
@@ -3075,9 +3072,9 @@ INCLUDE_ASM("asm/overlays", func_L00_002E98B8);
 /* Asks for distance x this frame, eased with stiffness y. With flag it is also the distance to rest at.
    Does nothing while another camera is the current one, as all these setters. */
 void follow_camera_set_distance(float x, float y, int flag) {
-    char *p = g_current_follow_cam;
-    if (((Camera *)p)->id == CAMERA_ID_BEHIND_HERO) {
-        FollowCameraOrbit *q = &((FollowCameraState *)((Camera *)p)->state_buf)->orbit;
+    Camera *p = g_current_follow_cam;
+    if (p->id == CAMERA_ID_BEHIND_HERO) {
+        FollowCameraOrbit *q = &((FollowCameraState *)p->state_buf)->orbit;
         q->distance_set = 1;
         q->distance_stiffness = y;
         q->distance_goal = x;
@@ -3088,17 +3085,17 @@ void follow_camera_set_distance(float x, float y, int flag) {
 }
 /* Sets how far the camera pulls back this frame when the hero runs toward it. */
 void set_follow_camera_float_22c(float value) {
-    char *moby = g_current_follow_cam;
-    if (((Camera *)moby)->id == CAMERA_ID_BEHIND_HERO) {
-        FollowCameraState *data = (FollowCameraState *)((Camera *)moby)->state_buf;
+    Camera *moby = g_current_follow_cam;
+    if (moby->id == CAMERA_ID_BEHIND_HERO) {
+        FollowCameraState *data = (FollowCameraState *)moby->state_buf;
         data->control.pull_back_goal = value;
     }
 }
 /* Asks for height x of the orbit's centre this frame, eased with stiffness y. */
 void follow_camera_set_height(float x, float y) {
-    char *p = g_current_follow_cam;
-    if (((Camera *)p)->id == CAMERA_ID_BEHIND_HERO) {
-        FollowCameraOrbit *q = &((FollowCameraState *)((Camera *)p)->state_buf)->orbit;
+    Camera *p = g_current_follow_cam;
+    if (p->id == CAMERA_ID_BEHIND_HERO) {
+        FollowCameraOrbit *q = &((FollowCameraState *)p->state_buf)->orbit;
         q->height_set = 1;
         q->height_goal = x;
         q->height_stiffness = y;
@@ -3109,9 +3106,9 @@ extern char *follow_cam_defaults_ptr;
 /* Asks for height a of the point looked at this frame, or a above the default with add, eased with stiffness b.
    Adapted from Lombyte's project (GPL-3.0) for PAL: src/overlays/shared/gameplay/vendor/002df730.c, FUN_L00_002e84f0. */
 void follow_camera_set_offset_scale(int add, float a, float b) {
-    char *p = g_current_follow_cam;
-    if (((Camera *)p)->id == CAMERA_ID_BEHIND_HERO) {
-        FollowCameraTarget *q = &((FollowCameraState *)((Camera *)p)->state_buf)->target;
+    Camera *p = g_current_follow_cam;
+    if (p->id == CAMERA_ID_BEHIND_HERO) {
+        FollowCameraTarget *q = &((FollowCameraState *)p->state_buf)->target;
         q->look_height_set = 1;
         q->look_height_stiffness = b;
         if (add) {
@@ -3124,30 +3121,30 @@ void follow_camera_set_offset_scale(int add, float a, float b) {
 /* From Lombyte's project (GPL-3.0), FUN_L00_002e8534 (PR #66), adapted to PAL. */
 void cam_set_eye_offset_tail(void *u, char *p, float a) {
     /* KEPT: swc1, jr, nop: probably a volatile field of a record not known yet. */
-    *(volatile float *)(p + 0xB4) = a;
+    *(volatile float *)(p + 180) = a;
 }
 /* Sets the pitch the view goes to this frame while the player does not touch the stick. */
 void set_follow_camera_angle_1cc(float value) {
-    char *moby = g_current_follow_cam;
-    if (((Camera *)moby)->id == CAMERA_ID_BEHIND_HERO) {
-        FollowCameraState *data = (FollowCameraState *)((Camera *)moby)->state_buf;
+    Camera *moby = g_current_follow_cam;
+    if (moby->id == CAMERA_ID_BEHIND_HERO) {
+        FollowCameraState *data = (FollowCameraState *)moby->state_buf;
         data->turn.auto_pitch = value;
     }
 }
 /* 0 turns off following last frame's position (follow_camera_auto_turn) for this frame. */
 void set_follow_camera_orbit_clamp_mode(int value) {
-    char *moby = g_current_follow_cam;
-    if (((Camera *)moby)->id == CAMERA_ID_BEHIND_HERO) {
-        FollowCameraState *data = (FollowCameraState *)((Camera *)moby)->state_buf;
+    Camera *moby = g_current_follow_cam;
+    if (moby->id == CAMERA_ID_BEHIND_HERO) {
+        FollowCameraState *data = (FollowCameraState *)moby->state_buf;
         data->keep_orbit = value;
     }
 }
 /* Sets the spring that follows the hero sideways for this frame: stiffness a and damping b, where 0 keeps the old
    one. */
 void follow_camera_set_lateral_spring(float a, float b) {
-    char *p = g_current_follow_cam;
-    if (((Camera *)p)->id == CAMERA_ID_BEHIND_HERO) {
-        FollowCameraTarget *q = &((FollowCameraState *)((Camera *)p)->state_buf)->target;
+    Camera *p = g_current_follow_cam;
+    if (p->id == CAMERA_ID_BEHIND_HERO) {
+        FollowCameraTarget *q = &((FollowCameraState *)p->state_buf)->target;
         if (a != 0.0f)
             q->side_stiffness = a;
         if (b != 0.0f)
@@ -3156,23 +3153,23 @@ void follow_camera_set_lateral_spring(float a, float b) {
 }
 /* Keeps the camera from pulling back this frame. */
 void set_follow_camera_flag_226(void) {
-    char *p = g_current_follow_cam;
-    if (((Camera *)p)->id == CAMERA_ID_BEHIND_HERO) {
-        ((FollowCameraState *)((Camera *)p)->state_buf)->control.no_pull_back = 1;
+    Camera *p = g_current_follow_cam;
+    if (p->id == CAMERA_ID_BEHIND_HERO) {
+        ((FollowCameraState *)p->state_buf)->control.no_pull_back = 1;
     }
 }
 /* Lets the point looked at slide behind the hero this frame (assumed: see FollowCameraTarget.slide_frames). */
 void follow_camera_start_slide(void) {
-    char *p = g_current_follow_cam;
-    if (((Camera *)p)->id == CAMERA_ID_BEHIND_HERO) {
-        ((FollowCameraState *)((Camera *)p)->state_buf)->target.sliding = 1;
+    Camera *p = g_current_follow_cam;
+    if (p->id == CAMERA_ID_BEHIND_HERO) {
+        ((FollowCameraState *)p->state_buf)->target.sliding = 1;
     }
 }
 /* Takes the camera away from the stick for this frame. */
 void set_follow_camera_blend_output_flags(void) {
-    char *p = g_current_follow_cam;
-    if (((Camera *)p)->id == CAMERA_ID_BEHIND_HERO) {
-        FollowCameraTurn *q = &((FollowCameraState *)((Camera *)p)->state_buf)->turn;
+    Camera *p = g_current_follow_cam;
+    if (p->id == CAMERA_ID_BEHIND_HERO) {
+        FollowCameraTurn *q = &((FollowCameraState *)p->state_buf)->turn;
         q->flags |= FOLLOW_CAMERA_LOCK_YAW | FOLLOW_CAMERA_LOCK_PITCH;
     }
 }
@@ -3185,7 +3182,7 @@ float update_follow_camera_angle_blend_from_direction(char *a0, float *a1, float
     float b2[4];
     float b3[4];
     char *base = camera_view;
-    char *axis = base + 0x20;
+    char *axis = base + 32;
     FollowCameraState *d = (FollowCameraState *)((Camera *)a0)->state_buf;
     FollowCameraTurn *q = &d->turn;
     FollowCameraOrbit *p = &d->orbit;
@@ -3232,10 +3229,10 @@ extern float update_follow_camera_angle_blend_from_direction(char *, float *, fl
 
 /* Asks the camera to look along direction a this frame: x is the turn speed, y the limit of the angle (0 for none). */
 void set_follow_camera_angle_blend_from_direction(void *a, float x, float y) {
-    char *p = g_current_follow_cam;
-    if (((Camera *)p)->id == CAMERA_ID_BEHIND_HERO) {
+    Camera *p = g_current_follow_cam;
+    if (p->id == CAMERA_ID_BEHIND_HERO) {
         if (x != 0.0f) {
-            ((FollowCameraState *)((Camera *)p)->state_buf)->turn.yaw_speed = x;
+            ((FollowCameraState *)p->state_buf)->turn.yaw_speed = x;
             update_follow_camera_angle_blend_from_direction(p, a, y);
         }
     }
@@ -3243,9 +3240,9 @@ void set_follow_camera_angle_blend_from_direction(void *a, float x, float y) {
 
 /* The same, to look toward point a. */
 void set_follow_camera_angle_blend_from_position(int a, float x, float y) {
-    char *p = g_current_follow_cam;
-    if (((Camera *)p)->id == CAMERA_ID_BEHIND_HERO) {
-        ((FollowCameraState *)((Camera *)p)->state_buf)->turn.yaw_speed = x;
+    Camera *p = g_current_follow_cam;
+    if (p->id == CAMERA_ID_BEHIND_HERO) {
+        ((FollowCameraState *)p->state_buf)->turn.yaw_speed = x;
         update_follow_camera_angle_blend_from_position(p, a, y);
     }
 }
@@ -3289,7 +3286,7 @@ void func_L00_002E9E60_r(char *o, float *a, float *b) {
             camera_turn_frames++;
             if (camera_turn_counted == 0 && scale_ticks(60) < camera_turn_frames) {
                 /* KEPT: COUNT_USE written out; the flag is set between its second and third step. */
-                if (g[USAGE_TURN_CAMERA].count <= 0xFFFE) {
+                if (g[USAGE_TURN_CAMERA].count <= 65534) {
                     g[USAGE_TURN_CAMERA].count++;
                 }
                 if (scale_ticks(gameplay_event_frame_count) / 600 > g[USAGE_TURN_CAMERA].last_time) {
@@ -3435,7 +3432,7 @@ extern char camera_view_up_axis[] NOT_SDA;
 /* Builds the view of follow camera a_: forward from the camera to the point looked at, with springs on both heights,
    then right and up from that. In a fatal fall it just looks at the hero. A running blend eases from the older view. */
 void follow_camera_build_view(int a_) {
-    u8 *p = (u8 *)a_;
+    Camera *p = (u8 *)a_;
     FollowCameraTarget *q40;
     FollowCameraState *q, *q2;
     FollowCameraView *q20;
@@ -3446,48 +3443,48 @@ void follow_camera_build_view(int a_) {
     float v0[4], v1[4], v2[4], v3[4], v4[4];
 
     base = camera_view;
-    q = (FollowCameraState *)((Camera *)p)->state_buf;
+    q = (FollowCameraState *)p->state_buf;
     q40 = &q->target;
     q20 = &q->view;
     if (q40->mode == 11) {
-        FastVecSub((float *)p, (float *)hero_pos, &((Camera *)p)->pos.x);
-        p10 = (u8 *)&((Camera *)p)->basis[1];
+        FastVecSub((float *)p, (float *)hero_pos, &p->pos.x);
+        p10 = (u8 *)&p->basis[1];
         vec_scale_to_length(p, p, 1.0f);
-        p20 = (u8 *)&((Camera *)p)->basis[2];
+        p20 = (u8 *)&p->basis[2];
         FastDecTimer(&q20->blend_frames);
         up = camera_view_up_axis;
     } else {
         up = camera_view_up_axis;
-        tb = base + 0x20;
+        tb = base + 32;
         g = FastVecDot(&q->target.look, tb);
         FastVecScale(v0, tb, g);
         FastVecSub(v1, &q->target.look.f[0], v0);
-        q2 = (FollowCameraState *)((Camera *)p)->state_buf;
+        q2 = (FollowCameraState *)p->state_buf;
         q130 = &q2->orbit;
-        g = FastVecDot(&((Camera *)p)->pos, tb);
+        g = FastVecDot(&p->pos, tb);
         FastVecScale(v0, tb, g);
-        FastVecSub(v2, &((Camera *)p)->pos.x, v0);
+        FastVecSub(v2, &p->pos.x, v0);
         FastVecSub(v3, v1, v2);
         r0 = FastVecLength(v3);
         if (0.05f <= r0) {
             FastVecScale(p, v3, 1.0f / r0);
         }
-        w = (u8 *)&((Camera *)p)->basis[1];
+        w = (u8 *)&p->basis[1];
         FastVecCross(w, p, up);
         vec_scale_to_length(w, w, 1.0f);
         p10 = w;
         q20->height = Cam_InterpValues_v(&q->view.height_vel, q20->height, q130->height, 0.004f, 0.2f, 0.0f);
-        p20 = (u8 *)&((Camera *)p)->basis[2];
+        p20 = (u8 *)&p->basis[2];
         g2 = Cam_InterpValues_v(&q->view.look_height_vel, q20->look_height, q40->look_height, 0.004f, 0.2f, 0.0f);
         d = q20->height - g2;
         q20->look_height = g2;
         FastVecScale(v0, up, -FastVecDot(&q2->orbit.eased_offset, up));
         FastVecSub(v0, v0, v3);
         w = (u8 *)v4;
-        FastVecSub((float *)w, &((Camera *)p)->pos.x, v0);
+        FastVecSub((float *)w, &p->pos.x, v0);
         FastVecScale(v0, up, -d);
         FastVecSub((float *)w, (float *)w, v0);
-        FastVecSub(v3, (float *)w, &((Camera *)p)->pos.x);
+        FastVecSub(v3, (float *)w, &p->pos.x);
         r = FastVecLength(v3);
         if (r != 0.0f) {
             e = DEG(90) - FastArcSin(FastVecDot(p, v3) / r);
@@ -3523,7 +3520,7 @@ void follow_camera_build_view(int a_) {
         FastDecTimer(&q20->blend_frames);
         e2 = IntToFloat(q20->blend_frames);
         h2 = e2 / IntToFloat(scale_ticks(follow_cam_view_blend_time));
-        lerp_vector_v(h2, p, p, ((Camera *)p)->type_data);
+        lerp_vector_v(h2, p, p, p->type_data);
         vec_scale_to_length(p, p, 1.0f);
     }
     FastVecCross(p10, p, up);
@@ -3586,8 +3583,8 @@ extern void follow_camera_pull_back(char *, float *, float *);
 /* Places the camera: eases the offset's yaw, pitch and length on their own springs, and adds it to the orbit's
    centre. */
 void follow_camera_orbit(int arg) {
-    char *m = (char *)arg;
-    FollowCameraState *d = (FollowCameraState *)((Camera *)m)->state_buf;
+    Camera *m = (char *)arg;
+    FollowCameraState *d = (FollowCameraState *)m->state_buf;
     float t0[4];
     float t1[4];
     float t2[4];
@@ -3600,7 +3597,7 @@ void follow_camera_orbit(int arg) {
     float tb[4];
     float x, bc, e, e1, y, h, r, i, s, len;
     char *base = camera_view;
-    char *up = base + 0x20;
+    char *up = base + 32;
     char *base2;
     char *fw;
     FollowCameraOrbit *p130 = &d->orbit;
@@ -3630,7 +3627,7 @@ void follow_camera_orbit(int arg) {
     FastVecCross(t4, t3, up);
     s = (FastVecDot(t4, t1) >= 0.0f) ? 1.0f : -1.0f;
     base2 = camera_view;
-    fw = base2 + 0x30;
+    fw = base2 + 48;
     rotate_vector_around_axis(t5, t3, up, x * s);
     FastVecCross(t4, up, t5);
     rotate_vector_around_axis(t5, t5, t4, i);
@@ -3650,7 +3647,7 @@ void follow_camera_orbit(int arg) {
             p130->pitch_vel = 0.0f;
         }
     }
-    FastVecAdd(&((Camera *)m)->pos, t7, &p130->eased_offset);
+    FastVecAdd(&m->pos, t7, &p130->eased_offset);
 }
 extern void Profile_Mark_v(void *, float) __asm__("func_001E9768");
 extern char *camera_collision_grid MACRO_ADDR;
@@ -3661,17 +3658,17 @@ void run_type5_grid_record_noop_callbacks(int a) {
     int i, j, k;
     for (i = 0; i < 64; i++) {
         for (j = 0; j < 64; j++) {
-            int idx = i * 0x40 + j;
+            int idx = i * 64 + j;
             char *tbl = camera_collision_grid;
             char *e = *(char **)(idx * 4 + tbl);
             if (e == 0)
                 continue;
             e += (int)tbl;
             for (k = 0; k < *(int *)e; k++) {
-                char *it = e + 0x10 + k * 48;
-                if (*(int *)(it + 0x10) == 5) {
-                    char *b = (char *)level_spheres + (*(int *)(it + 0x14) << 7);
-                    Profile_Mark_v(b + 0x30, FastVecLength(b));
+                char *it = e + 16 + k * 48;
+                if (*(int *)(it + 16) == 5) {
+                    char *b = (char *)level_spheres + (*(int *)(it + 20) << 7);
+                    Profile_Mark_v(b + 48, FastVecLength(b));
                 }
             }
         }

@@ -25,18 +25,18 @@ s32 draw_save_slot_list(MenuScreen *menu) {
         inner_right = width - 3;
         inner_top = y - 1;
         inner_bottom = y + 49;
-        if (memory_card_state.state < 3 && memory_card_state.err < 0 && menu_system.card_idle_frames >= 11 &&
+        if (memory_card_state.state < 3 && memory_card_state.job < 0 && menu_system.card_idle_frames >= 11 &&
             menu->data.save.slot == i) {
             append_screen_rect_packet(0, highlight_top, width, highlight_bottom, MENU_SELECTED_COLOUR, 0);
             append_screen_rect_packet(3, inner_top, inner_right, inner_bottom, panel_clear_color, 0);
         }
         append_screen_rect_packet(3, inner_top, inner_right, inner_bottom, 0x80303030, 0);
         slot = &memory_card_state.card[0].slots[i];
-        if (memory_card_state.state >= 3 || memory_card_state.err >= 0 || menu_system.card_idle_frames < 11 ||
+        if (memory_card_state.state >= 3 || memory_card_state.job >= 0 || menu_system.card_idle_frames < 11 ||
             memory_card_state.card[0].type != 2) {
             y += 48;
         } else {
-            if (slot->id == -1) {
+            if (slot->level == -1) {
                 y += 16;
                 FontPrintCenterSmall(menu->width / 2, y, MENU_TEXT_COLOUR, msg_string(TEXT_EMPTY), -1);
                 y += 32;

@@ -1,240 +1,220 @@
 #include "common.h"
 #include "callees.h"
 #include "structs/misc.h"
+#include "structs/movie.h"
 #include "asm_functions/executable.h"
 #include "core/sound/989snd.h"
 
 extern char *movie_adpcm_staging_buf MACRO_ADDR;
-/* Clears the header, sets buffer parameters, and acquires the sound transport handle. */
-int audioDecCreate(char *dec, void *buffer, int size, char *staging) {
-    FastMemZero16(dec + 8, 32);
-    *(void **)(dec + 0x34) = buffer;
-    *(int *)(dec + 0x40) = size;
-    *(int *)(dec + 4) = 3;
-    *(int *)dec = 0;
-    *(int *)(dec + 0x30) = 0;
-    *(int *)(dec + 0x38) = 0;
-    *(int *)(dec + 0x3C) = 0;
-    *(int *)(dec + 0x44) = 0;
-    *(int *)(dec + 0x50) = 0;
-    *(int *)(dec + 0x58) = 0;
-    *(int *)(dec + 0x5C) = 0;
-    *(int *)(dec + 0x60) = 0;
+/* Makes an empty ring for the sound. `staging` is one block, for what goes to the IOP. */
+int audioDecCreate(char *audio, void *data, int size, char *staging) {
+    AudioDec *dec = (AudioDec *)audio;
+
+    FastMemZero16(&dec->header, 32);
+    dec->data = data;
+    dec->size = size;
+    dec->mode = 3;
+    dec->state = AUDIO_WAITS_FOR_HEADER;
+    dec->header_bytes = 0;
+    dec->put = 0;
+    dec->count = 0;
+    dec->total_bytes = 0;
+    dec->sent_bytes = 0;
+    dec->unk58 = 0;
+    dec->unk5C = 0;
+    dec->iop_put = 0;
     movie_adpcm_staging_buf = staging;
-    *(int *)(dec + 0x4C) = 0x400;
-    *(int *)(dec + 0x48) = snd_init_movie_sound(0x400, 0x1000, 0x400, 0, 5, 3);
-    if (*(int *)(dec + 0x48) < 0)
+    dec->iop_size = AUDIO_BLOCK;
+    dec->iop_data = snd_init_movie_sound(AUDIO_BLOCK, AUDIO_IOP_SIZE, AUDIO_BLOCK, 0, 5, 3);
+    if (dec->iop_data < 0)
         return 0;
     return 1;
 }
-/* AudioDec: only the fields these functions touch are known. */
-typedef struct AudioDec {
-    int pending;        /* non-zero while data waits for the SPU; audioDecStart sets it to 2 */
-    int mode;           /* 0x4 */
-    char pad8[12];
-    int f14;            /* 0x14 */
-    int f18;            /* 0x18 */
-    char pad1C[20];
-    int fill;           /* 0x30 */
-    unsigned char *buf; /* 0x34 */
-    int rd;             /* 0x38 */
-    int cnt;            /* 0x3C */
-    int size;           /* 0x40 */
-    int f44;            /* 0x44 */
-    int f48;            /* 0x48 */
-    int f4C;            /* 0x4C, rounded down to a multiple of 0x400 for the sound call */
-    int bytes;          /* 0x50 */
-    char pad54[8];
-    int f5C;            /* 0x5C */
-} AudioDec;
 
-/* audioDecDelete(_AudioDec *) -- calls snd_close_movie_sound and returns 1. */
-int audioDecDelete(AudioDec *dec) {
+/* Gives the memory of the IOP back. */
+int audioDecDelete(AudioDec *audio) {
     snd_close_movie_sound();
     return 1;
 }
+
 LINKER_REMNANT("asm/remnants/text", func_0023C080);
 
-/* audioDecStart -- starts the movie sound with the decoder's parameters (size rounded down to
- * 0x400) and marks the decoder as started. */
-void audioDecStart(AudioDec *dec) {
-    snd_StartMovieSound(dec->f48, dec->f4C / 0x400 * 0x400, dec->f5C, dec->f14, dec->f18);
-    dec->pending = 2;
+/* Starts the sound. */
+void audioDecStart(AudioDec *audio) {
+    snd_StartMovieSound(audio->iop_data, audio->iop_size / AUDIO_BLOCK * AUDIO_BLOCK, audio->unk5C, audio->header.rate,
+                        audio->header.channels);
+    audio->state = AUDIO_PLAYS;
 }
 
-/* audioDecReset(_AudioDec *) */
-void audioDecReset(volatile int *dec) {
+/* Stops the sound and empties the ring. */
+void audioDecReset(volatile AudioDec *audio) {
     snd_ResetMovieSound();
-    dec[0x5C / 4] = 0;
-    dec[0x0 / 4] = 0;
-    dec[0x30 / 4] = 0;
-    dec[0x38 / 4] = 0;
-    dec[0x3C / 4] = 0;
-    dec[0x44 / 4] = 0;
-    dec[0x50 / 4] = 0;
-    dec[0x58 / 4] = 0;
+    audio->unk5C = 0;
+    audio->state = AUDIO_WAITS_FOR_HEADER;
+    audio->header_bytes = 0;
+    audio->put = 0;
+    audio->count = 0;
+    audio->total_bytes = 0;
+    audio->sent_bytes = 0;
+    audio->unk58 = 0;
 }
-/* audioDecBeginPut(_AudioDec *, unsigned char **, int *, unsigned char **, int *) -- hands out
- * the free part of the ring as up to two (pointer, length) spans. */
-void audioDecBeginPut(AudioDec *a, unsigned char **p1, int *n1, unsigned char **p2, int *n2) {
-    if (a->pending == 0) {
-        if (a->mode != 4) {
-            *p1 = (unsigned char *)a + (a->fill + 8);
-            *n1 = 0x28 - a->fill;
-            *p2 = a->buf;
-            *n2 = a->size;
+
+/* Gives the two places where new bytes can go: first the header and then the ring, or the two free parts of the ring. */
+void audioDecBeginPut(AudioDec *audio, unsigned char **first, int *first_size, unsigned char **second,
+                      int *second_size) {
+    if (audio->state == AUDIO_WAITS_FOR_HEADER) {
+        if (audio->mode != AUDIO_HAS_NO_HEADER) {
+            *first = (unsigned char *)audio + (audio->header_bytes + 8) /* in the header */;
+            *first_size = sizeof(SoundStreamHeader) - audio->header_bytes;
+            *second = audio->data;
+            *second_size = audio->size;
             return;
         }
-        *p1 = a->buf;
-        *n1 = a->size;
-    none:
-        *p2 = 0;
-        *n2 = 0;
+        *first = audio->data;
+        *first_size = audio->size;
+    no_second:
+        *second = 0;
+        *second_size = 0;
         return;
     } else {
-        int avail = a->size - a->cnt;
-        if (a->size - a->rd >= avail) {
-            *p1 = a->buf + a->rd;
-            *n1 = avail;
-            goto none;
+        int free = audio->size - audio->count;
+        if (audio->size - audio->put >= free) {
+            *first = audio->data + audio->put;
+            *first_size = free;
+            goto no_second;
         }
-        *p1 = a->buf + a->rd;
-        *n1 = a->size - a->rd;
-        *p2 = a->buf;
-        *n2 = avail - (a->size - a->rd);
+        *first = audio->data + audio->put;
+        *first_size = audio->size - audio->put;
+        *second = audio->data;
+        *second_size = free - (audio->size - audio->put);
         return;
     }
 }
-/* Accounts for header bytes first, then advances the ring cursor and queued byte counts. */
-void audioDecEndPut(AudioDec *dec, int count) {
-    if (dec->pending == 0) {
-        if (dec->mode != 4) {
+
+/* Says how many bytes were put there. */
+void audioDecEndPut(AudioDec *audio, int bytes) {
+    if (audio->state == AUDIO_WAITS_FOR_HEADER) {
+        if (audio->mode != AUDIO_HAS_NO_HEADER) {
             int used;
             {
-                int header = 0x28 - dec->fill;
-                header = header < count ? header : count;
-                used = header;
+                int missing = sizeof(SoundStreamHeader) - audio->header_bytes;
+                missing = missing < bytes ? missing : bytes;
+                used = missing;
             }
-            dec->fill += used;
-            if (dec->fill >= 40)
-                dec->pending = 1;
-            count -= used;
+            audio->header_bytes += used;
+            if (audio->header_bytes >= (int)sizeof(SoundStreamHeader))
+                audio->state = AUDIO_FILLS;
+            bytes -= used;
         } else {
-            dec->pending = 1;
+            audio->state = AUDIO_FILLS;
         }
     }
-    dec->size = dec->size / 0x400 * 0x400;
-    dec->rd = (dec->rd + count) % dec->size;
-    dec->cnt += count;
-    dec->f44 += count;
+    audio->size = audio->size / AUDIO_BLOCK * AUDIO_BLOCK;
+    audio->put = (audio->put + bytes) % audio->size;
+    audio->count += bytes;
+    audio->total_bytes += bytes;
 }
-/* No recovered name. True once 0x1000 bytes or more are queued. */
-int audio_dec_is_preset(AudioDec *dec) {
-    return dec->bytes >= 0x1000;
+
+/* Whether the IOP has enough to start. */
+int audio_dec_is_preset(AudioDec *audio) {
+    return audio->sent_bytes >= AUDIO_IOP_SIZE;
 }
+
 extern void sendADPCM(AudioDec *);
 
-/* audioDecSend -- sendADPCM while data is pending. */
-void audioDecSend(AudioDec *dec) {
-    if (dec->pending) {
-        sendADPCM(dec);
+/* Sends what the IOP has room for, once the header is there. */
+void audioDecSend(AudioDec *audio) {
+    if (audio->state) {
+        sendADPCM(audio);
     }
 }
-typedef struct {
+
+/* What sce_sif_set_dma takes. */
+typedef struct SifTransfer {
     int src;
     int dst;
     int size;
     int mode;
-} SpuDma;
+} SifTransfer;
 
-/* sendToSPU(_AudioDec *, unsigned char *, int, int) -- queues one transfer of len bytes to the
- * address in the decoder at 0x48, waits for it to finish, then calls snd_UpdateMovieADPCM(len, flag). */
-void sendToSPU(AudioDec *dec, unsigned char *src, int len, int flag) {
-    SpuDma dma;
+/* Copies a block to the IOP, waits for it, and hands it to the sound driver with its place. */
+void sendToSPU(AudioDec *audio, unsigned char *data, int size, int place) {
+    SifTransfer transfer;
     unsigned int id;
     flush_cache(0);
-    dma.src = (int)src;
-    dma.dst = dec->f48;
-    dma.size = len;
-    dma.mode = 0;
-    while ((id = sce_sif_set_dma(&dma, 1)) == 0) {
+    transfer.src = (int)data;
+    transfer.dst = audio->iop_data;
+    transfer.size = size;
+    transfer.mode = 0;
+    while ((id = sce_sif_set_dma(&transfer, 1)) == 0) {
     }
     while (sce_sif_dma_stat(id) >= 0) {
     }
-    snd_UpdateMovieADPCM(len, flag);
+    snd_UpdateMovieADPCM(size, place);
 }
-typedef struct AdpcmDec_0023C390 {
-    int mode;           /* 0x0 */
-    char pad4[20];
-    int nch;            /* 0x18 */
-    int chunk;          /* 0x1C */
-    char pad20[20];
-    unsigned char *buf; /* 0x34 */
-    int rd;             /* 0x38 */
-    int cnt;            /* 0x3C */
-    int size;           /* 0x40 */
-    char pad44[12];
-    int bytes;          /* 0x50 */
-    char pad54[12];
-    int pos;            /* 0x60 */
-} AdpcmDec_0023C390;
 
-/* sendADPCM(_AudioDec *) */
-void sendADPCM(AudioDec *dec) {
-    AdpcmDec_0023C390 *d = (AdpcmDec_0023C390 *)dec;
-    int avail;
-    int ch;
+/* The second byte of 16 in the sound format of the PS2: where the SPU repeats. */
+#define ADPCM_REPEATS_HERE 6
+#define ADPCM_REPEATS 2
+#define ADPCM_LAST 3
+
+/* Sends blocks to the IOP as long as it has room and all channels have one. In the file the channels take turns; here
+   each gets a part of its own. The last and the first block of the buffer in the IOP tell the SPU to play it again
+   and again. */
+void sendADPCM(AudioDec *audio) {
+    int room;
+    int channel;
     int done;
-    int next;
+    int room_after;
     unsigned char *src;
     unsigned char *dst;
-    int j;
-    int v;
-    int w;
+    int i;
+    int end;
+    int rounded;
 
-    avail = 0;
-    switch (d->mode) {
-        case 1:
-            if (d->cnt < 0x1000) {
+    room = 0;
+    switch (audio->state) {
+        case AUDIO_FILLS:
+            if (audio->count < AUDIO_IOP_SIZE) {
                 return;
             }
-            avail = 0x1000 - d->bytes;
+            room = AUDIO_IOP_SIZE - audio->sent_bytes;
             break;
-        case 2:
-            avail = (snd_GetMovieNAX() - d->pos) & 0xFFF;
+        case AUDIO_PLAYS:
+            room = (snd_GetMovieNAX() - audio->iop_put) & (AUDIO_IOP_SIZE - 1);
             break;
-        case 3:
+        case AUDIO_STOPPED:
             return;
     }
-    while (avail >= 0x400 && d->cnt >= (d->nch << 10)) {
-        next = avail - 0x400;
-        for (ch = 0; ch < d->nch; ch++) {
+    while (room >= AUDIO_BLOCK && audio->count >= (audio->header.channels << 10)) {
+        room_after = room - AUDIO_BLOCK;
+        for (channel = 0; channel < audio->header.channels; channel++) {
             done = 0;
-            src = d->buf + (d->rd - d->cnt + d->size) % d->size;
-            src += ch * d->chunk;
+            src = audio->data + (audio->put - audio->count + audio->size) % audio->size;
+            src += channel * audio->header.interleave;
             dst = (unsigned char *)movie_adpcm_staging_buf;
             do {
-                for (j = 0; j < d->chunk; j++) {
+                for (i = 0; i < audio->header.interleave; i++) {
                     *dst++ = *src++;
                     done++;
                 }
-                src += d->chunk * (d->nch - 1);
-            } while (done < 0x400);
-            if (d->pos + 0x400 == 0x1000) {
-                movie_adpcm_staging_buf[0x3F1] = 3;
+                src += audio->header.interleave * (audio->header.channels - 1);
+            } while (done < AUDIO_BLOCK);
+            if (audio->iop_put + AUDIO_BLOCK == AUDIO_IOP_SIZE) {
+                movie_adpcm_staging_buf[AUDIO_BLOCK - 15] = ADPCM_LAST;
             }
-            if (d->pos == 0) {
-                char *p = movie_adpcm_staging_buf;
-                p[1] = 6;
-                p[0x11] = 2;
+            if (audio->iop_put == 0) {
+                char *block = movie_adpcm_staging_buf;
+                block[1] = ADPCM_REPEATS_HERE;
+                block[17] = ADPCM_REPEATS;
             }
-            sendToSPU(dec, (unsigned char *)movie_adpcm_staging_buf, 0x400, (ch << 12) + d->pos);
+            sendToSPU(audio, (unsigned char *)movie_adpcm_staging_buf, AUDIO_BLOCK, (channel << 12) + audio->iop_put);
         }
-        v = d->pos + 0x400;
-        w = (v > -1) ? v : v + 0xFFF;
-        d->pos = v - (w >> 12 << 12);
-        d->cnt -= d->nch << 10;
-        d->bytes += 0x400;
-        avail = next;
+        end = audio->iop_put + AUDIO_BLOCK;
+        rounded = (end > -1) ? end : end + AUDIO_IOP_SIZE - 1;
+        audio->iop_put = end - (rounded >> 12 << 12);
+        audio->count -= audio->header.channels << 10;
+        audio->sent_bytes += AUDIO_BLOCK;
+        room = room_after;
     }
 }

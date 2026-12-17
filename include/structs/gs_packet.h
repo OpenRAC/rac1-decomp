@@ -9,15 +9,37 @@
 #define DMA_CNT(quadwords) (0x10000000 | (quadwords)) /* DMA tag: send the quadwords that follow */
 #define DMA_REF(quadwords) (0x30000000 | (quadwords)) /* DMA tag: send the quadwords at the address in the next word */
 #define DMA_NEXT 0x20000000 /* DMA tag: go on at the address in the next word */
+#define VIF_STCYCL(cycle, write) \
+    (0x1000000 | (write) << 8 | (cycle)) /* VIF code: how UNPACK writes to the memory of the VU */
+#define VIF_OFFSET(address) (0x2000000 | (address)) /* VIF code: where the second buffer is */
+#define VIF_BASE(address) (0x3000000 | (address)) /* VIF code: where the first one is */
+#define VIF_FLUSH 0x11000000 /* VIF code: wait for the VU and for the GS */
+#define VIF_FLUSHA 0x13000000 /* VIF code: wait for PATH3 too */
+#define VIF_MSCALF(address) (0x15000000 | (address)) /* VIF code: run the program at that address */
+#define VIF_UNPACK_V4_32(quadwords, address) (0x6C004000 | (quadwords) << 16 | (address)) /* VIF code: to VU1 data */
 #define VIF_DIRECT(quadwords) (0x50000000 | (quadwords)) /* VIF code: give them to the GS */
+
+/* The point that the GS draws round, in 1/16 of a pixel. */
+#define GS_CENTRE (2048 * 16)
 
 /* GIF tag in REGLIST mode: count registers, once. END is for the last tag of a packet. */
 #define GIF_REGLIST(count) ((long)(((unsigned long)(count) << 60) | (1UL << 58) | 1))
 #define GIF_REGLIST_END(count) (GIF_REGLIST(count) | 0x8000)
+/* The same, but all registers `times` times. */
+#define GIF_REGLIST_END_TIMES(count, times) (((unsigned long)(count) << 60) | (1UL << 58) | 0x8000 | (times))
+
+/* GIF tag: `count` pairs of a value and the register (GS_REG_...) it is for. The list is then GIF_REGS_AD. */
+#define GIF_AD(count) ((1UL << 60) | (count))
+#define GIF_REGS_AD 0xE
+/* The same for up to four pairs, and it sets PRIM too. The list has an 0xE for each. */
+#define GIF_AD_PRIM(pairs, prim) (((unsigned long)(pairs) << 60) | ((unsigned long)(prim) << 47) | (1UL << 46) | 1)
 
 /* Register lists, first register in the lowest four bits. */
 #define GS_REGS_SPRITE 0x5353106L /* TEX0_1, PRIM, RGBAQ, then UV and XYZ2 for two corners */
 #define GS_REGS_QUAD 0x53535353106L /* TEX0_1, PRIM, RGBAQ, then UV and XYZ2 for four corners */
+#define GS_REGS_COLOUR 0x10 /* PRIM, RGBAQ */
+#define GS_REGS_CORNERS 0x44 /* XYZF2 for two corners */
+#define GS_REGS_TEXTURED_CORNERS 0x5353 /* UV and XYZ2 for two corners */
 #define GS_REGS_FLAT 0x4410 /* PRIM, RGBAQ, then XYZF2 for two corners */
 
 /* PRIM register. */
@@ -26,6 +48,7 @@
 #define GS_PRIM_SPRITE 6
 #define GS_PRIM_TEXTURE 0x10
 #define GS_PRIM_BLEND 0x40
+#define GS_PRIM_ANTIALIAS 0x80
 #define GS_PRIM_UV 0x100 /* texture places in UV, not in STQ */
 
 /* Values of the RGBAQ, UV and XYZ registers. Places are in 16ths of a pixel. */
@@ -41,10 +64,17 @@
 #define GS_REG_TEX1 0x14
 #define GS_REG_FOGCOL 0x3D
 #define GS_REG_ALPHA 0x42
+#define GS_REG_ALPHA_2 0x43
 #define GS_REG_TEST 0x47
 #define GS_REG_FBA 0x4A
 #define GS_REG_FRAME 0x4C
 #define GS_REG_ZBUF 0x4E
+#define GS_REG_TEXFLUSH 0x3F
+/* A copy of a picture into the GS: from where, the corners, the size, and the start of it. */
+#define GS_REG_BITBLTBUF 0x50
+#define GS_REG_TRXPOS 0x51
+#define GS_REG_TRXREG 0x52
+#define GS_REG_TRXDIR 0x53
 
 /* GS_REG_CLAMP: what a texture does past its edges. */
 #define GS_CLAMP_REPEAT 0
@@ -66,6 +96,8 @@
    the GS_FAIL_* say what the others still change. */
 #define GS_TEST_ALPHA(n) (0xB | (n) << 4)
 #define GS_TEST_NO_ALPHA(n) (0x1 | (n) << 4)
+#define GS_TEST_ALPHA_ALWAYS 0x3
+#define GS_FAIL_DEPTH 0x2000
 #define GS_FAIL_COLOUR_AND_ALPHA 0x1000
 #define GS_FAIL_COLOUR 0x3000
 #define GS_DEPTH_OFF 0x20000
@@ -81,5 +113,22 @@
    int g_screen_extent[]. */
 #define SCREEN_X(x) ((x) + g_screen_extent[4] - 8)
 #define SCREEN_Y(y) ((y) + g_screen_extent[5] - 8)
+
+/* How a picture is stored in the memory of the GS. */
+#define GS_PIXELS_32 0x00
+#define GS_PIXELS_16 0x02
+#define GS_PIXELS_8 0x13 /* numbers of 256 colours */
+#define GS_PIXELS_4 0x14 /* numbers of 16 colours */
+
+/* The fields of TEX0. Blocks are 256 bytes, and the width of the buffer is in units of 64 pixels. */
+#define GS_TEX0_BUFFER_WIDTH(n) ((u64)(n) << 14)
+#define GS_TEX0_PIXELS(format) ((u64)(format) << 20)
+#define GS_TEX0_WIDTH_LOG2(n) ((u64)(n) << 26)
+#define GS_TEX0_HEIGHT_LOG2(n) ((u64)(n) << 30)
+#define GS_TEX0_HAS_ALPHA ((u64)1 << 34)
+#define GS_TEX0_NO_SHADE ((u64)1 << 35) /* only the colour of the texture */
+#define GS_TEX0_PALETTE_BLOCK(n) ((u64)(n) << 37)
+#define GS_TEX0_PALETTE_PIXELS(format) ((u64)(format) << 51)
+#define GS_TEX0_LOAD_PALETTE ((u64)4 << 61) /* when it is another one than before */
 
 #endif /* STRUCTS_GS_PACKET_H */

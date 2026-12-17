@@ -6,6 +6,6 @@
 #include "common.h"
 
 extern void register_part_types(void);
-extern void spawn_timed_effect_particle(void *, int);
+extern void spawn_ground_splash_particle(void *, int);
 
 #endif /* OVERLAYS_SHARED_PARTICLE_TYPE_REGISTRY_H */

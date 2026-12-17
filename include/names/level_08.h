@@ -2,7 +2,7 @@
 
 /* descriptive */
 #define build_axis_roll_matrix                                        func_L08_0026B0E8
-#define spawn_moby_offset_effect                                      func_L08_0027ACC8
+#define spawn_animated_particle_on_moby                               func_L08_0027ACC8
 #define bolt_pickup_update                                            func_L08_002B94B0
 #define scoutbot_update                                               func_L08_002D3DF8
 #define update_scoutbot_movement                                      func_L08_002D5080
@@ -100,8 +100,8 @@
 #define batalia_textured_effect_update                                func_L08_0030AC70
 #define handle_hero_hit                                               func_L08_00222E18
 #define Sky_DrawLevel08                                               func_L08_00248A58
-#define create_type_49_particle                                       func_L08_002803B8
-#define spawn_effect_with_initial_motion                              func_L08_00280BC8
+#define spawn_weather_particle                                        func_L08_002803B8
+#define spawn_faint_smoke_particle                                    func_L08_00280BC8
 #define enter_scoutbot_return_home_state                              func_L08_002D5358
 #define spawn_bomber_tank_joint_particles                             func_L08_002D6C58
 #define request_batalia_cannon_mount                                  func_L08_002E2A10
@@ -113,7 +113,7 @@
 #define l08_paths                                                     D_L08_001B0FB0
 #define batalia_cutscene_state                                        D_L08_0016D0E0
 #define batalia_hero_joint_eases                                      D_L08_0017AF00
-#define batalia_hero_pos                                              D_L08_00167640
+#define batalia_camera_pos                                            D_L08_00167640
 #define batalia_game_mode                                             D_L08_0015F6A8
 #define deserter_scale_manipulator                                    D_L08_0017CCC0
 #define batalia_attack_records                                        D_L08_0017C4A8
@@ -502,3 +502,4 @@
 #define batalia_texture_3b_pair_one_blend_factor_base                 D_L08_00162424
 #define batalia_texture_3b_pair_two_blend_factor_base                 D_L08_00162428
 #define batalia_texture_3c_pair_one_blend_factor                      D_L08_00162444
+#define spawn_rising_cloud_particle                                   func_L08_0027C218

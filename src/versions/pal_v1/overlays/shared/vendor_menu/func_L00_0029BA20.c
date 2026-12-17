@@ -14,8 +14,9 @@ void open_vendor_menu(Moby *moby) {
     if (moby == 0) {
         moby = CreateMoby(MOBY_CLASS_VENDOR);
         moby->draw_dist = 64;
-        moby->pos.x = gCameraLvl.pos.f[0] + *(f32 *)&vendor_camera_eye_local_offset;
-        /* KEPT: pos.y; written by its name, the next line loads its offset too early. */
+        moby->pos.x =
+            gCameraLvl.pos.f[0] +
+            *(f32 *)&vendor_camera_eye_local_offset; /* KEPT: pos.y; written by its name, the next line loads its offset too early. */
         (&moby->pos.x)[1] = gCameraLvl.pos.f[1];
         moby->pos.z = gCameraLvl.pos.f[2] - vendor_camera_eye_local_offset_z;
         clear_u64_value(&moby->rot);
@@ -69,7 +70,7 @@ void open_vendor_menu(Moby *moby) {
     }
     clear_active_help_record();
     gFadeLvl = 1.0f;
-    *(s32 *)((char *)&skip_frame - 0x14) = 5;
+    *(s32 *)((char *)&skip_frame - 20) = 5;
     level_white_fade_level = 0;
     HeroEnterMoveState(HERO_STATE_CUTSCENE, 1);
     {

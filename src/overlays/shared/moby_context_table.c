@@ -3,7 +3,7 @@
 #include "common.h"
 #include "include_asm.h"
 
-extern void copy_memory_by_alignment_v(int, void *, int) __asm__("func_L00_001FF040");
+extern void copy_memory_by_alignment(int, void *, int);
 
 typedef struct {
     int key;
@@ -21,8 +21,8 @@ typedef struct {
 
 /* Find or add a table entry keyed on the moby offset and parameters; register the new one. */
 void record_moby_context_bytes(char *a0, int a1, char *p, int mode, Table *t) {
-    short v20 = *(short *)(p + 0xB2);
-    short v19 = *(short *)(p + 0xA6);
+    short v20 = *(short *)(p + 178);
+    short v19 = *(short *)(p + 166);
     short key;
     int i;
     Entry *e;
@@ -30,14 +30,14 @@ void record_moby_context_bytes(char *a0, int a1, char *p, int mode, Table *t) {
     if (mode == 1) {
         key = a0 - p;
     } else {
-        key = (int)a0 - *(unsigned short *)(p + 0x78);
+        key = (int)a0 - *(unsigned short *)(p + 120);
     }
     for (i = 0; i < t->n; i++) {
         e = &t->e[i];
         if (e->key == key && e->a == a1 && v20 == e->c && v19 == e->d) {
             mode = e->flag;
             if (mode) {
-                copy_memory_by_alignment_v((int)&e->pad4, a0, a1);
+                copy_memory_by_alignment((int)&e->pad4, a0, a1);
                 return;
             }
         }
@@ -45,7 +45,7 @@ void record_moby_context_bytes(char *a0, int a1, char *p, int mode, Table *t) {
     ne = &t->e[t->n];
     t->n = t->n + 1;
     ne->key = key;
-    copy_memory_by_alignment_v((int)&ne->pad4, a0, a1);
+    copy_memory_by_alignment((int)&ne->pad4, a0, a1);
     ne->a = a1;
     ne->flag = mode;
     ne->c = v20;

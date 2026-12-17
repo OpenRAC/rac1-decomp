@@ -51,7 +51,7 @@ extern int g_controller_state_no_direction;
 
 extern int g_current_level_index MACRO_ADDR;
 
-// Updates the pickup/aim flags after a state change, and requests a follow-up state when the target is in range. Adapted from Lombyte's project (GPL-3.0) for PAL: src/overlays/l02/ui_help_0021b698.c, FUN_L02_0021b698.
+/* Updates the pickup/aim flags after a state change, and requests a follow-up state when the target is in range. Adapted from Lombyte's project (GPL-3.0) for PAL: src/overlays/l02/ui_help_0021b698.c, FUN_L02_0021b698. */
 /* Acts on the kind of ground (ground_type) the hero is on. First a flag for it, then the states that such ground
    starts. See apply_hero_selected_flags_and_state_transitions, which other levels have. */
 void process_hero_ground_material_effects(void) {
@@ -69,8 +69,8 @@ void process_hero_ground_material_effects(void) {
         if (g->frames_off_ground.s == 0 || g->ground_distance < 0.3f) {
             g->on_magnet_ground = 1;
             if (g->vehicle_mode == 0) {
-                char *p = *(char **)&g->items[1].moby;
-                if (p != 0 && ((Moby *)p)->oclass == MOBY_CLASS_MAGNEBOOTS) {
+                Moby *p = *(char **)&g->items[1].moby;
+                if (p != 0 && p->oclass == MOBY_CLASS_MAGNEBOOTS) {
                     g->magnet_mode = 1;
                 }
             }
@@ -265,7 +265,7 @@ s32 HeroL02_TryKnockback(s32 arg) {
             break;
     }
     FastVecAdd(hero_velocity, hero_velocity, &v);
-    FastVecAdd(hero_velocity + 0x20, hero_velocity + 0x20, &v);
+    FastVecAdd(hero_velocity + 32, hero_velocity + 32, &v);
     return 1;
 }
 
@@ -303,7 +303,7 @@ void Camera_UpdateFollowOffsets(void) {
         g_hero.state.control_mode == HERO_MODE_SWIM || g_hero.base_condition ||
         vec_distance_xy(g_hero.wall_contact_point.f, g_hero.motion.pos.f) > g_hero.capsule_radius * 0.5f) {
         f32 *q = g_hero_capsule_top;
-        Hero *b = (Hero *)((u8 *)q - 0x220);
+        Hero *b = (Hero *)((u8 *)q - 544);
         func_00214D28_20A28(b->capsule_top_target, frame_scale * 0.02f, q);
         func_00214D28_20A28(b->capsule_bottom_target, frame_scale * 0.02f, q + 1);
         func_L00_0025C918_20A28(q + 5, q + 6, b->capsule_radius_target, g_frame_scale_sq * 0.02f,
@@ -321,7 +321,7 @@ void l02_update_hero_ground_contact_and_surface_slopes(void) {
     s32 r;
     s32 i;
     f32 side;
-    u8 *p;
+    MobyTargetInfo *p;
 
     s32 along_gravity;
     f32 probe_height;
@@ -395,7 +395,7 @@ void l02_update_hero_ground_contact_and_surface_slopes(void) {
             g_hero.on_flagged_ground_moby = 1;
         }
         p = get_moby_target_info_lvl(aridia_coll_hit.moby);
-        if (p != 0 && (((MobyTargetInfo *)p)->flags & MOBY_INFO_NO_WALK_GROUND)) {
+        if (p != 0 && (p->flags & MOBY_INFO_NO_WALK_GROUND)) {
             g_hero.on_flagged_ground_moby = 1;
         }
     }
@@ -475,7 +475,7 @@ d1:
         }
         transform_hero_polar_offset_to_world(&foot_start, 0.2f, side, 0.45f);
         transform_hero_polar_offset_to_world(&foot_end, 0.2f, side, -0.45f);
-        if (coll_line(&foot_start, &probe_end, 0x22, (s32)g_hero.moby, 0)) {
+        if (coll_line(&foot_start, &probe_end, 34, (s32)g_hero.moby, 0)) {
             f = aridia_coll_hit.point.f[2] - g_hero.ground_z.f;
             g_hero.foot_height.f[i] = f;
             if (0.4f < absolute_float(f)) {
@@ -500,7 +500,7 @@ d1:
 extern float frame_scale MACRO_ADDR;
 extern char aridia_coll_resolved_pos[];
 
-// Probes up to eight candidate camera positions and pulls the camera back if the view is blocked.
+/* Probes up to eight candidate camera positions and pulls the camera back if the view is blocked. */
 extern Hero hero __asm__("D_0013F450");
 
 /* Pushes the hero out of what they are in, 8 times at most. Returns 1 when that worked, and -1 when it moved them
@@ -534,7 +534,7 @@ int l02_resolve_hero_current_position_collisions(int arg) {
         }
     }
     FastVecAdd(&hero.motion.pos, &hero.motion.pos, &collision_probe_offset);
-    mask = 0x324;
+    mask = 804;
     if (hero.state.current == HERO_STATE_SINK) {
         mask = COLL_SOLID | COLL_GROUND(GROUND_SINK);
     }
@@ -1125,7 +1125,7 @@ void update_hero_state_motion(void) {
                     vec[4][1] = FastSin(g_hero.motion.rot.f[2]);
                     vec[4][2] = 0.0f;
                     make_hit_descriptor(vec[1], g_hero.moby, 0x30000, 1.0f, vec[4]);
-                    coll_sphere_mobys(0.8f, vec[0], 0x10, g_hero.moby, vec[1]);
+                    coll_sphere_mobys(0.8f, vec[0], 16, g_hero.moby, vec[1]);
                 }
             }
             if (g_hero.past_apex != 0.0f) {
@@ -1187,11 +1187,11 @@ void update_hero_state_motion(void) {
                 vec[4][1] = FastSin(g_hero.motion.rot.f[2]) * 2.0f;
                 vec[4][2] = 0.0f;
                 make_hit_descriptor(vec[1], g_hero.moby, 0x10000, 2.0f, vec[4]);
-                ((Hit *)vec[1])->fC = 5627.925f;
+                ((Hit *)vec[1])->fC = HIT_PUSH_MARK;
                 ((Hit *)vec[1])->f19 = 1;
                 ((Hit *)vec[1])->f1A = 71;
                 ((Hit *)vec[1])->f18 = 0;
-                coll_sphere_mobys(0.4f, vec[0], 0x10, g_hero.moby, vec[1]);
+                coll_sphere_mobys(0.4f, vec[0], 16, g_hero.moby, vec[1]);
             }
             test_hero_animation_frame_window(27.0f);
             if (g_hero.state_timer < t0) {
@@ -1437,7 +1437,7 @@ void update_hero_state_motion(void) {
                         vec[3][2] = 1.3f;
                         make_hit_descriptor(vec[0], g_hero.moby, 0x30000, 3.0f, vec[3]);
                         ((Hit *)vec[0])->f19 = 3;
-                        ((Hit *)vec[0])->fC = 5627.925f;
+                        ((Hit *)vec[0])->fC = HIT_PUSH_MARK;
                         ((Hit *)vec[0])->f18 = 0;
                         yaw = g_hero.motion.rot.f[2];
                         ((Hit *)vec[0])->f1A = w->oclass;

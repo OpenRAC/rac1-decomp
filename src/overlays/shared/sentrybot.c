@@ -2,6 +2,7 @@
    Giant Clank, the mines that follow the hero, the force field, the Spiderbot and a door under water. Starts at
    0x00298BB8 (was vendor_00298BB8.c). */
 #include "common.h"
+#include "structs/particle_data.h"
 #include "structs/hit_response.h"
 #include "structs/records.h"
 #include "include_asm.h"
@@ -1427,13 +1428,14 @@ void giant_clank_missile_update(Moby *m) {
             FastVecAdd(delta, delta, smoke_pos);
             vec_scale_to_length(smoke_pos, velocity, random_float_between(0.0f, 1.0f) * vars->speed);
             FastVecAdd(smoke_pos, smoke_pos, &m->pos);
-            smoke = (struct PartBase *)PartType44Spawn(smoke_pos, delta, scale_ticks(60), 127, 0x606060, 3, 40000.0f,
-                                                       1000.0f, 1.0f, -0.0002f, 0.0f);
+            smoke = (struct PartBase *)spawn_cloud_particle(smoke_pos, delta, scale_ticks(60), 127, 0x606060, 3,
+                                                            40000.0f, 1000.0f, 1.0f, -0.0002f, 0.0f);
             if (smoke != 0) {
                 smoke->texture = *quartu_missile_smoke_texture;
                 smoke->blend = 68;
             }
-            PartType44Spawn(&m->pos, delta, scale_ticks(6), 127, 0xB0B0B0, 3, 40000.0f, 1000.0f, 1.0f, -0.0004f, 0.0f);
+            spawn_cloud_particle(&m->pos, delta, scale_ticks(6), 127, 0xB0B0B0, 3, 40000.0f, 1000.0f, 1.0f, -0.0004f,
+                                 0.0f);
             *(VecQuad *)target_way = 0;
             target_way[2] = 0.02f;
             transform_vector_by_basis(target_way, target_way, &m->rot_row0);
@@ -1668,25 +1670,6 @@ void giant_clank_hit_sphere_update(Moby *m) {
         DeleteMoby(m);
 }
 
-/* What this file sets of a particle of type 69 (spawn_mode_controlled_rotating_alpha_fade_particle). */
-typedef struct BlastData {
-    f32 velocity[4]; /* 0x00 */
-    f32 per_frame; /* 0x10 1 / timer */
-    s16 alpha; /* 0x14 */
-    s16 mode; /* 0x16 */
-    s32 color; /* 0x18 */
-} BlastData;
-
-typedef struct BlastParticle {
-    struct {
-        u8 pad_00[10];
-        s16 timer; /* 0x0A */
-        f32 size; /* 0x0C */
-        f32 pos[4]; /* 0x10 */
-    } part;
-    BlastData data; /* 0x20 */
-} BlastParticle;
-
 extern Moby *spawn_source_attached_fading_effect_particle_v(float, Moby *, int, int, int) __asm__("func_L00_0026E940");
 extern ScreenTint quartu_secondary_screen_overlay MACRO_ADDR;
 extern ScreenTint quartu_screen_overlay MACRO_ADDR;
@@ -1738,7 +1721,7 @@ void giant_clank_charged_blast_update(Moby *m) {
                         green = 255;
                     vec_scale_to_length(way, way, random_float_between(20.0f, 40.0f));
                     add_vectors(work, way, &m->pos);
-                    spawn_owner_target_particle(RGBA(79, green, blue, 127), way, m);
+                    spawn_pulled_streak_particle(RGBA(79, green, blue, 127), way, m);
                 }
                 if (vars->charge_frames < 50) {
                     int alpha = quartu_screen_overlay.color.part[3];
@@ -1833,14 +1816,14 @@ void giant_clank_charged_blast_update(Moby *m) {
                 int i;
 
                 for (i = 0; i < 8; i++) {
-                    BlastParticle *particle;
+                    Particle *particle;
 
                     random_spherical_offset(way, radius * g_frame_time, radius * 2.0f * g_frame_time);
                     random_spherical_offset(work, 0.0f, radius * 0.5f);
                     add_vectors(place, work, &m->pos);
-                    particle = (BlastParticle *)spawn_mode_controlled_rotating_alpha_fade_particle(work, way, 127, m);
+                    particle = (Particle *)spawn_flicker_particle(work, way, 127, m);
                     if (particle != 0) {
-                        particle->part.size = random_float_between(6000.0f, 32000.0f) * radius * 0.4f;
+                        particle->size = random_float_between(6000.0f, 32000.0f) * radius * 0.4f;
                     }
                 }
             }
@@ -1848,22 +1831,21 @@ void giant_clank_charged_blast_update(Moby *m) {
                 int i;
 
                 for (i = 0; i < 12; i++) {
-                    BlastParticle *particle = (BlastParticle *)spawn_mode_controlled_rotating_alpha_fade_particle(
-                        &m->pos, quartu_zero_vec, 127, m);
+                    Particle *particle = (Particle *)spawn_flicker_particle(&m->pos, quartu_zero_vec, 127, m);
 
                     if (particle != 0) {
-                        BlastData *data = &particle->data;
+                        FlickerData *data = (FlickerData *)particle->data;
 
                         if (i == 2 && random_integer_below(8) == 0) {
-                            particle->part.size = 180000.0f;
+                            particle->size = 180000.0f;
                         } else {
-                            particle->part.size = random_float_between(80000.0f, 120000.0f);
+                            particle->size = random_float_between(80000.0f, 120000.0f);
                         }
-                        particle->part.size = particle->part.size * radius;
-                        particle->part.timer = scale_ticks(2);
-                        data->per_frame = 1.0f / IntToFloat(particle->part.timer);
+                        particle->size = particle->size * radius;
+                        particle->timer = scale_ticks(2);
+                        data->inv_life = 1.0f / IntToFloat(particle->timer);
                         data->color = 0x7F7F7F;
-                        data->mode = 3;
+                        data->mode = FLICKER_AT_PVARS_E0;
                     }
                 }
             }
@@ -1943,8 +1925,8 @@ void hero_seeking_mine_update(Moby *m) {
         whole_time = truncate_float_to_s32((float)time);
         life = (u8)whole_time;
         angle = random_integer_below(255);
-        spawn_moving_hero_relative_alpha_fade_particle(spark_pos, way, seeking_mine_spark_color, life, (u8)angle, 0,
-                                                       seeking_mine_spark_size);
+        spawn_fading_glow_particle(spark_pos, way, seeking_mine_spark_color, life, (u8)angle, 0,
+                                   seeking_mine_spark_size);
         drawn_frame = vars->drawn_frame;
         if (drawn_frame == 0 || *drawn_frame != quartu_frame_count) {
             if (drawn_frame != 0) {
@@ -2163,7 +2145,7 @@ void force_field_update(Moby *m) {
                 m->state = FORCE_FIELD_ON;
             } else {
                 m->command = 255;
-                *(int *)&m->collision = 0;
+                m->collision = 0;
                 m->state = FORCE_FIELD_OFF;
             }
             break;
@@ -2219,7 +2201,8 @@ void force_field_update(Moby *m) {
                     time_a = truncate_float_to_s32_r2((float)(scale_ticks(30) / 4));
                     time_b = truncate_float_to_s32_r2((float)(scale_ticks(30) / 2));
                     time_c = truncate_float_to_s32_r2((float)(scale_ticks(30) / 4));
-                    create_type_47_particle(spark, velocity, accel, color, 0x60808080, time_a, time_b, time_c, m);
+                    spawn_three_phase_pulled_particle(spark, velocity, accel, color, 0x60808080, time_a, time_b, time_c,
+                                                      m);
                 } while (i >= 0);
                 if (absolute_float(way[1]) < high && zero < way[2] && way[2] < high) {
                     transform_vector_by_basis(&vars->spark_pos, way, &m->rot_row0);
@@ -2409,8 +2392,7 @@ extern int spiderbot_spark_count SDATA(spiderbot_spark_count);
 extern float spiderbot_spark_size SDATA(spiderbot_spark_size);
 extern float spiderbot_spark_time SDATA(spiderbot_spark_time);
 extern void draw_spiderbot_beam();
-extern u8 *spawn_moving_hero_relative_alpha_fade_particle_r(float *, float *, int, u8, u8, int,
-                                                            float) __asm__("func_L00_00273F80");
+extern u8 *spawn_fading_glow_particle_r(float *, float *, int, u8, u8, int, float) __asm__("func_L00_00273F80");
 
 /* Moby.state of a Spiderbot */
 enum SpiderbotState {
@@ -2570,8 +2552,8 @@ void spiderbot_update(Moby *m) {
             FastVecScale(beam, beam, random_float_between(0.0f, 0.9f));
             add_vectors(work, place, beam);
             vec_scale_to_length(beam, beam, random_float_between(g_frame_time * 10.0f, length / IntToFloat(time * 4)));
-            spawn_moving_hero_relative_alpha_fade_particle_r(place, beam, 0x604040FF, life, random_integer_below(255),
-                                                             0, spiderbot_spark_size);
+            spawn_fading_glow_particle_r(place, beam, 0x604040FF, life, random_integer_below(255), 0,
+                                         spiderbot_spark_size);
         }
     }
     AddDrawCallback(draw_spiderbot_beam, m);

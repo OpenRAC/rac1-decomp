@@ -5,6 +5,6 @@
 
 #include "common.h"
 
-extern void create_type_49_particle(void *, void *, float, void *);
+extern void spawn_weather_particle(void *, void *, float, void *);
 
 #endif /* OVERLAYS_SHARED_TYPE_49_PARTICLE_H */

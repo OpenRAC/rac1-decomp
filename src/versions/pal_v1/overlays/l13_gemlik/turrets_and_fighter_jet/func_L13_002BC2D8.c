@@ -15,12 +15,12 @@ void JetFighterUpdateL13(Jet47 *m) {
         if (hit && m->state == 4) {
             if (((JetPlayer47 *)VIA_BASE(g_hero))->health > hit->damage) {
                 ((JetPlayer47 *)VIA_BASE(g_hero))->health -= hit->damage;
-                if (hit->source && (unsigned int)(hit->source->class_id - 0x52) < 2)
+                if (hit->source && (unsigned int)(hit->source->class_id - 82) < 2)
                     d->hit_class = (short)hit->source->class_id;
                 if (hit->flags & 1) {
                     float weight, yaw_delta, pitch_delta;
-                    jet_camera47_r.flash = 1.0f;
-                    jet_camera47_r.ticks = scale_ticks(4);
+                    jet_camera47.flash = 1.0f;
+                    jet_camera47.ticks = scale_ticks(4);
                     weight = hit->damage * 0.05f;
                     BuildSphericalOffset(impulse_value, d->speed, d->angles[2], -d->angles[1]);
                     clamp_vec_length(hit->velocity, hit->velocity, g_frame_time * 3.0f);
@@ -34,10 +34,10 @@ void JetFighterUpdateL13(Jet47 *m) {
                 }
             } else {
                 BuildSphericalOffset(impulse_value, d->speed, d->angles[2], -d->angles[1]);
-                if (hit->source && (unsigned int)(hit->source->class_id - 0x52) < 2)
+                if (hit->source && (unsigned int)(hit->source->class_id - 82) < 2)
                     d->hit_class = (short)hit->source->class_id + 10000;
-                jet_camera47_r.flash = 0.2f;
-                jet_camera47_r.ticks = scale_ticks(5);
+                jet_camera47.flash = 0.2f;
+                jet_camera47.ticks = scale_ticks(5);
                 ((JetPlayer47 *)VIA_BASE(g_hero))->health = 0.0f;
                 m->flags |= 0x41;
                 spawn_explosion_v(m, impulse_value, 0, 0.0f, 0.0f, 10, 3, 16, 4.0f, 2.0f, 9.0f, 6, 1.0f, 15.0f, 1, 1,
@@ -62,14 +62,14 @@ void JetFighterUpdateL13(Jet47 *m) {
             m->state = 1;
             d->animation_frame = 0;
             m->scale = m->model->scale;
-            *(float *)((char *)d + 0x20) = d->angles[0];
-            *(float *)((char *)d + 0x24) = d->angles[1];
+            *(float *)((char *)d + 32) = d->angles[0];
+            *(float *)((char *)d + 36) = d->angles[1];
             limit = fast_atan2(1.0f, gemlik_view_tan_half_fov);
             limit += limit;
             d->counterC0 = 0;
             d->hit_class = 0;
-            *(float *)((char *)d + 0xAC) = limit;
-            *(float *)((char *)d + 0xB0) = limit;
+            *(float *)((char *)d + 172) = limit;
+            *(float *)((char *)d + 176) = limit;
             qcopy(d->angles, m->rotation);
             qcopy(d->spawn_rotation, m->rotation);
             qcopy(d->spawn_position, m->position);
@@ -95,7 +95,7 @@ void JetFighterUpdateL13(Jet47 *m) {
                 jet_group_state(d->group_b, 0, 0, 0);
             jet_group_switch(jet_boarding_group_ids, 1, 1, -1);
             jet_group_switch(&jet_boarding_group_ids_b, 1, -1, -1);
-            jet_group_flag(0x102, 0);
+            jet_group_flag(258, 0);
             d->lock_index = -1;
             d->start_timer = scale_ticks(575);
             break;
@@ -118,14 +118,14 @@ void JetFighterUpdateL13(Jet47 *m) {
             if (enter) {
                 float limit;
                 m->scale = m->model->scale;
-                *(float *)((char *)d + 0x20) = d->angles[0];
-                *(float *)((char *)d + 0x24) = d->angles[1];
+                *(float *)((char *)d + 32) = d->angles[0];
+                *(float *)((char *)d + 36) = d->angles[1];
                 limit = fast_atan2(1.0f, gemlik_view_tan_half_fov);
                 limit += limit;
                 d->counterC0 = 0;
                 d->hit_class = 0;
-                *(float *)((char *)d + 0xAC) = limit;
-                *(float *)((char *)d + 0xB0) = limit;
+                *(float *)((char *)d + 172) = limit;
+                *(float *)((char *)d + 176) = limit;
                 qcopy(d->angles, m->rotation);
                 d->wait_timer = 1;
                 d->energy = 1;
@@ -160,8 +160,8 @@ void JetFighterUpdateL13(Jet47 *m) {
                 d->missile_timer = 0;
                 d->speed = frame_scale * 0.1f;
                 d->gun_timer = 0;
-                m->alpha = m->render_flags = 0xFF;
-                *(int *)((char *)((JetPlayer47 *)VIA_BASE(g_hero))->moby + 0x98) = -1;
+                m->alpha = m->render_flags = 255;
+                *(int *)((char *)((JetPlayer47 *)VIA_BASE(g_hero))->moby + 152) = -1;
                 qcopy(d->previous_rotation, m->rotation);
                 d->angle_a = 0;
                 d->angle_b = 0;
@@ -194,7 +194,7 @@ void JetFighterUpdateL13(Jet47 *m) {
                     jet_group_state(d->group_b, 1, 1, 1);
                 jet_group_switch(jet_boarding_group_ids, 0, 0, -1);
                 jet_group_switch(&jet_boarding_group_ids_b, 0, -1, -1);
-                jet_group_flag(0x102, 0);
+                jet_group_flag(258, 0);
                 m->position[2] += 3.0f;
                 m->scale = m->model->scale * 0.25f;
                 ((JetPlayer47 *)VIA_BASE(g_hero))->in_craft = 1;
@@ -216,7 +216,7 @@ void JetFighterUpdateL13(Jet47 *m) {
             force_help_message(6, 0);
             gemlik_play_mode = 2;
             audio = VIA_BASE(voice_pool) + d->engine_sound * 112;
-            if (*(Jet47 **)(audio + 0x88) != m || !audio[0x74]) {
+            if (*(Jet47 **)(audio + 136) != m || !audio[116]) {
                 d->engine_sound = -1;
                 d->engine_sound = Moby_PlaySound(0, 4, (int)m);
             }
@@ -231,7 +231,7 @@ void JetFighterUpdateL13(Jet47 *m) {
         }
         case 5:
             ((JetPlayer47 *)VIA_BASE(g_hero))->in_craft = 0;
-            *(int *)((char *)((JetPlayer47 *)VIA_BASE(g_hero))->moby + 0x98) = 0;
+            *(int *)((char *)((JetPlayer47 *)VIA_BASE(g_hero))->moby + 152) = 0;
             HeroEnterMoveState(HERO_STATE_IDLE, 1);
             jet_end_mount(0);
             set_hud_element_flags(((JetPlayer47 *)VIA_BASE(g_hero))->weapon, 0);
@@ -245,7 +245,7 @@ void JetFighterUpdateL13(Jet47 *m) {
                 jet_group_state(d->group_b, 0, 0, 0);
             jet_group_switch(jet_boarding_group_ids, 1, 1, -1);
             jet_group_switch(&jet_boarding_group_ids_b, 1, -1, -1);
-            jet_group_flag(0x102, 0);
+            jet_group_flag(258, 0);
             if (d->exit_path != -1) {
                 JetPath47 *path = &gemlik_scene_points[d->exit_path];
                 place_hero(path->position, path->rotation, HERO_STATE_IDLE, 1);
@@ -256,14 +256,14 @@ void JetFighterUpdateL13(Jet47 *m) {
                 unsigned char *audio;
                 if (id != -1) {
                     audio = VIA_BASE(voice_pool) + id * 112;
-                    if (*(Jet47 **)(audio + 0x88) == m && audio[0x74])
+                    if (*(Jet47 **)(audio + 136) == m && audio[116])
                         Sound_StopSlot(id);
                 }
                 d->engine_sound = -1;
                 id = d->weapon_sound;
                 if (id != -1) {
                     audio = VIA_BASE(voice_pool) + id * 112;
-                    if (*(Jet47 **)(audio + 0x88) == m && audio[0x74])
+                    if (*(Jet47 **)(audio + 136) == m && audio[116])
                         Sound_StopSlot(id);
                 }
                 d->weapon_sound = -1;
@@ -280,14 +280,14 @@ void JetFighterUpdateL13(Jet47 *m) {
                 unsigned char *audio;
                 if (id != -1) {
                     audio = VIA_BASE(voice_pool) + id * 112;
-                    if (*(Jet47 **)(audio + 0x88) == m && audio[0x74])
+                    if (*(Jet47 **)(audio + 136) == m && audio[116])
                         Sound_StopSlot(id);
                 }
                 d->engine_sound = -1;
                 id = d->weapon_sound;
                 if (id != -1) {
                     audio = VIA_BASE(voice_pool) + id * 112;
-                    if (*(Jet47 **)(audio + 0x88) == m && audio[0x74])
+                    if (*(Jet47 **)(audio + 136) == m && audio[116])
                         Sound_StopSlot(id);
                 }
                 d->weapon_sound = -1;
@@ -312,14 +312,14 @@ void JetFighterUpdateL13(Jet47 *m) {
                             unsigned char *audio;
                             if (id != active) {
                                 audio = VIA_BASE(voice_pool) + id * 112;
-                                if (*(Jet47 **)(audio + 0x88) == m && audio[0x74])
+                                if (*(Jet47 **)(audio + 136) == m && audio[116])
                                     Sound_StopSlot(id);
                             }
                             d->engine_sound = -1;
                             id = d->weapon_sound;
                             if (id != -1) {
                                 audio = VIA_BASE(voice_pool) + id * 112;
-                                if (*(Jet47 **)(audio + 0x88) == m && audio[0x74])
+                                if (*(Jet47 **)(audio + 136) == m && audio[116])
                                     Sound_StopSlot(id);
                             }
                             d->weapon_sound = -1;
@@ -332,7 +332,7 @@ void JetFighterUpdateL13(Jet47 *m) {
         }
         case 8:
             ((JetPlayer47 *)VIA_BASE(g_hero))->in_craft = 0;
-            *(int *)((char *)((JetPlayer47 *)VIA_BASE(g_hero))->moby + 0x98) = 0;
+            *(int *)((char *)((JetPlayer47 *)VIA_BASE(g_hero))->moby + 152) = 0;
             HeroEnterMoveState(HERO_STATE_IDLE, 1);
             jet_end_mount(0);
             if (d->escape_path == -1) {
@@ -358,7 +358,7 @@ void JetFighterUpdateL13(Jet47 *m) {
                     jet_group_state(d->group_b, 0, 0, 0);
                 jet_group_switch(jet_boarding_group_ids, 1, 1, -1);
                 jet_group_switch(&jet_boarding_group_ids_b, 1, -1, -1);
-                jet_group_flag(0x102, 0);
+                jet_group_flag(258, 0);
                 path = &gemlik_scene_points[d->destination_path];
                 place_hero(path->position, path->rotation, HERO_STATE_IDLE, 1);
             }
@@ -369,14 +369,14 @@ void JetFighterUpdateL13(Jet47 *m) {
                 unsigned char *audio;
                 if (id != -1) {
                     audio = VIA_BASE(voice_pool) + id * 112;
-                    if (*(Jet47 **)(audio + 0x88) == m && audio[0x74])
+                    if (*(Jet47 **)(audio + 136) == m && audio[116])
                         Sound_StopSlot(id);
                 }
                 d->engine_sound = -1;
                 id = d->weapon_sound;
                 if (id != -1) {
                     audio = VIA_BASE(voice_pool) + id * 112;
-                    if (*(Jet47 **)(audio + 0x88) == m && audio[0x74])
+                    if (*(Jet47 **)(audio + 136) == m && audio[116])
                         Sound_StopSlot(id);
                 }
                 d->weapon_sound = -1;

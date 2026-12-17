@@ -16,8 +16,8 @@ typedef struct {
 } MissionNode_0024EEF0;
 extern MissionNode_0024EEF0 *mission_node_list;
 
-// Lists the current objectives: ids (or 0x5243 when done) to out, done bits to *mask, base + sel to nums; returns the
-// count.
+/* Lists the current objectives: ids (or 0x5243 when done) to out, done bits to *mask, base + sel to nums; returns the
+   count. */
 int CollectMissionNodes(int *out, int *mask, int *nums, int arg3) {
     MissionNode_0024EEF0 *p = mission_node_list;
     int count = 0;
@@ -68,7 +68,7 @@ extern unsigned char gSpecialItems[];
    with MissionCond_Items1FAnd21. */
 int mission_cond_obj2f_and_specials(void) {
     if (race_gates_47_flag != 0) {
-        if (gSpecialItems[0x20] != 0 && gSpecialItems[0x21] != 0) {
+        if (gSpecialItems[32] != 0 && gSpecialItems[33] != 0) {
             return 1;
         }
     }
@@ -127,10 +127,10 @@ void count_expired_mobys(void) {
     u8 *p;
     s32 flag = 0;
     free_moby_slot_count = 0;
-    for (p = level_mobys_end; p < moby_array_last; p += 0x100) {
-        if ((p[0x20] >= 254 && level_frame_counter >= *(u64 *)(p + 0x38)) || flag) {
+    for (p = level_mobys_end; p < moby_array_last; p += 256) {
+        if ((p[32] >= 254 && level_frame_counter >= *(u64 *)(p + 56)) || flag) {
             free_moby_slot_count++;
-            if (p[0x20] == 255)
+            if (p[32] == 255)
                 flag = 1;
         }
     }

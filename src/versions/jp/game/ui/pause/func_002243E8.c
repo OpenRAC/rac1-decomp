@@ -9,19 +9,19 @@ int loading_data_menu(MenuScreen *screen) {
         if (card->state >= 3) {
             return 0;
         }
-        if (card->err >= 0) {
+        if (card->job >= 0) {
             return 0;
         }
         if (menu->card_idle_frames < 11) {
             return 0;
         }
         menu->card_op_pending = 0;
-        if (card->err_latch != 0 || card->card[0].result != 0 || memory_card_error_latch != 0) {
+        if (card->error != 0 || card->card[0].result != 0 || memory_card_error_latch != 0) {
             MemoryCardState *card = &memory_card_state;
             MenuSystem *menu = &menu_system;
 
             mode_freeze_flags |= CARD_FLAG_LOAD_FAILED;
-            card->unkFC = 0;
+            card->save_requests = 0;
             mode_freeze_init(FREEZE_CARD, menu->current, 0);
             return 0;
         }
@@ -29,7 +29,7 @@ int loading_data_menu(MenuScreen *screen) {
             int volume = sound_volume;
             SoundVoices *voices = &voice_pool;
 
-            card->unkFC = 1;
+            card->save_requests = 1;
             voices->group_volume[0] = volume * 8 / 10;
             voices->group_volume[1] = music_volume;
             voices->group_volume[2] = volume * 8 / 10;
@@ -77,7 +77,7 @@ int loading_data_menu(MenuScreen *screen) {
         if (card->state >= 3) {
             return 0;
         }
-        if (card->err >= 0) {
+        if (card->job >= 0) {
             return 0;
         }
         {
@@ -109,15 +109,15 @@ int loading_data_menu(MenuScreen *screen) {
             MemoryCardState *card = &memory_card_state;
 
             if (card->card[0].type == 2) {
-                if (card->card[0].slots[memcard_selected_slot].id >= 0) {
+                if (card->card[0].slots[memcard_selected_slot].level >= 0) {
                     MenuSystem *menu;
 
                     Moby_PlaySound(0, 17, screen->moby);
                     card->xC8 = 0;
                     card->card[0].save_index = screen->data.save.slot;
-                    if (card->err < 0) {
-                        card->errCard = 0;
-                        card->err = CARD_JOB_LOAD;
+                    if (card->job < 0) {
+                        card->job_card = 0;
+                        card->job = CARD_JOB_LOAD;
                     }
                     menu = &menu_system;
                     menu->card_op_pending = 1;
