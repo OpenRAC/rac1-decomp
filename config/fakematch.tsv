@@ -74,7 +74,11 @@ src/overlays/l15_quartu/gates_helicopters_ultramechs.c	steer_helicopter	marked	v
 src/overlays/l15_quartu/gates_helicopters_ultramechs.c	steer_helicopter	marked	volatile: this store stays before the next load (22/816 bytes differ without it)
 src/overlays/l15_quartu/scientist_and_hint_triggers.c	ultramech_scientist_update	marked	an always-true flag around the aiming block keeps retail's register allocation
 src/overlays/l18_veldin2/deplanetizer_and_gadgebots.c	-	kept	the views place n at 0x30 and 0x34: this record is not understood yet
+src/overlays/shared/camera_modes_and_scripts.c	camera_transition_update	kept	camera_view is gCameraLvl.follow, and the block is reached from it as retail does
+src/overlays/shared/camera_modes_and_scripts.c	turn_camera_view_toward_hero	kept	g + 0x2004 is g_hero.state.current, read from the position pointer as retail does
+src/overlays/shared/camera_modes_and_scripts.c	update_hero_aligned_camera_from_input	kept	basis is a 128-bit integer, so its y has no field
 src/overlays/shared/camera_modes_and_scripts.c	update_target_tracking_camera_position	marked	a dead compare with 10.0f loads that constant early, which fixes the
+src/overlays/shared/camera_modes_and_scripts.c	volume_camera_swing	kept	type and timer are tested as one word, so this is type 5 on its first frame
 src/overlays/shared/camera_switch_and_update.c	Camera_CaptureTransform	kept	r - 0xF0 is &gCameraLvl.current, read through the blend pointer as retail does
 src/overlays/shared/camera_switch_and_update.c	Camera_UpdateFrame	kept	the view's fields are reached from the shake pointer, as retail does
 src/overlays/shared/debug_menu_and_text.c	update_debug_menu	kept	char and char[] are addressed differently at -G2

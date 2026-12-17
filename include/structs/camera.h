@@ -30,7 +30,8 @@ struct Moby;
 
 /* Camera ids the camera code treats in a special way (Camera.id). */
 #define CAMERA_ID_BEHIND_HERO 0
-#define CAMERA_ID_NO_SHAKE 6 /* also skips the underwater test */
+#define CAMERA_ID_POSE 5     /* held at a pose by scripts (PoseCameraState) */
+#define CAMERA_ID_NO_SHAKE 6 /* the orbit camera (OrbitCameraState); also skips the underwater test */
 
 /* CamBlend.phase. */
 enum CamBlendPhase {
@@ -94,7 +95,7 @@ typedef struct Camera {
     s16 unk82;                 /* 0x82 -1 after setup_level_cameras */
     s16 def_index;             /* 0x84 row of gCameraDefs */
     s16 id;                    /* 0x86 camera id (CameraDef.id): 0 behind the hero; 6 turns shake off */
-    u8 pad88;
+    u8 mode;                   /* 0x88 enum PoseCameraMode, for the pose camera (id 5) */
     u8 hit_wall;               /* 0x89 resolve_camera_movement_collisions hit something */
     s16 snap;                  /* 0x8A nonzero: resolve_camera_movement_collisions jumps to the target once */
     s16 type;                  /* 0x8C index into camera_types (find_camera_table_index_by_id(id)) */
@@ -289,6 +290,162 @@ typedef struct DebugFreeCam {
     s32 unk1C;                 /* 0x1C cleared on a level load (transition.c) */
 } DebugFreeCam;
 CAMERA_AT(DebugFreeCam, active, 0x14);
+
+/*
+ * The states that Camera.state_buf points to. Each camera type has its own layout in the same CAMERA_STATE_SIZE bytes.
+ */
+
+/* The first-person camera. */
+typedef struct FirstPersonCameraState {
+    f32 yaw_input;             /* 0x00 smoothed stick, -1..1 */
+    f32 yaw_vel;               /* 0x04 */
+    f32 pitch_input;           /* 0x08 */
+    f32 pitch_vel;             /* 0x0C */
+    f32 pitch;                 /* 0x10 how far the view is turned up or down */
+    f32 push;                  /* 0x14 how far the eye moves along the view */
+    f32 push_vel;              /* 0x18 */
+} FirstPersonCameraState;
+
+/* How the pose camera gets to its goal (Camera.mode). Any other value uses the springs. */
+enum PoseCameraMode {
+    POSE_CAMERA_SNAP = 1,
+    POSE_CAMERA_EASE = 2, /* in a straight line, over PoseCameraMove.frames */
+    POSE_CAMERA_ORBIT = 3 /* around the hero, over PoseCameraMove.frames */
+};
+
+typedef struct PoseCameraTurn {
+    f32 vel[3];                /* 0x00 */
+    u8 pad0C[0x14];
+    f32 stiffness;             /* 0x20 */
+    f32 damping;               /* 0x24 */
+    f32 max_speed;             /* 0x28 */
+    s16 enabled;               /* 0x2C */
+    u8 pad2E[2];
+} PoseCameraTurn;
+CAMERA_SIZE(PoseCameraTurn, 0x30);
+
+typedef struct PoseCameraGoal {
+    Vec4 pos;                  /* 0x00 */
+    Vec4 rot;                  /* 0x10 Euler angles */
+} PoseCameraGoal;
+
+typedef struct PoseCameraMove {
+    s32 frames_left;           /* 0x00 */
+    s32 frames;                /* 0x04 */
+    f32 goal_polar[3];         /* 0x08 yaw, pitch and distance of the goal, seen from the hero */
+    u8 pad14[8];
+    f32 polar[3];              /* 0x1C the same for the camera now */
+    u8 pad28[8];
+    Vec4 center;               /* 0x30 what the camera turns around; eased to the hero */
+    s32 collide;               /* 0x40 nonzero: the camera stops at walls */
+    f32 start_slope;           /* 0x44 how the distance eases: the curve's slope at the start */
+    f32 end_slope;             /* 0x48 and at the end */
+} PoseCameraMove;
+CAMERA_AT(PoseCameraMove, polar, 0x1C);
+CAMERA_AT(PoseCameraMove, end_slope, 0x48);
+
+/* Camera id 5. */
+typedef struct PoseCameraState {
+    f32 pos_vel[3];            /* 0x00 */
+    u8 pad0C[4];
+    f32 pos_stiffness;         /* 0x10 */
+    f32 pos_damping;           /* 0x14 */
+    f32 pos_max_speed;         /* 0x18 */
+    s16 pos_enabled;           /* 0x1C */
+    u8 pad1E[0x12];
+    PoseCameraTurn turn;       /* 0x30 */
+    u8 pad60[0x20];
+    PoseCameraGoal goal;       /* 0x80 */
+    u8 padA0[0x20];
+    s32 unkC0;                 /* 0xC0 set to 4, never read here */
+    u8 padC4[0x1C];
+    PoseCameraMove move;       /* 0xE0 */
+} PoseCameraState;
+CAMERA_AT(PoseCameraState, goal, 0x80);
+CAMERA_AT(PoseCameraState, unkC0, 0xC0);
+CAMERA_AT(PoseCameraState, move, 0xE0);
+
+/* The five values an orbit camera eases: yaw, pitch and distance around its origin, then the extra pitch and yaw of
+   the view. */
+#define ORBIT_YAW 0
+#define ORBIT_PITCH 1
+#define ORBIT_DIST 2
+#define ORBIT_VIEW_PITCH 3
+#define ORBIT_VIEW_YAW 4
+#define ORBIT_VALUES 5
+
+typedef struct OrbitCameraOrigin {
+    Vec4 pos;                  /* 0x00 */
+    f32 rot[4];                /* 0x10 Euler angles; the goal yaw is measured from rot[2] */
+} OrbitCameraOrigin;
+
+/* Camera id 6, and the other cameras that use the orbit functions. */
+typedef struct OrbitCameraState {
+    f32 vel[ORBIT_VALUES];       /* 0x00 */
+    f32 goal[ORBIT_VALUES];      /* 0x14 */
+    f32 stiffness[ORBIT_VALUES]; /* 0x28 */
+    f32 damping[ORBIT_VALUES];   /* 0x3C */
+    f32 max_speed[ORBIT_VALUES]; /* 0x50 */
+    f32 start[ORBIT_VALUES];     /* 0x64 the values it starts at around a moby */
+    u8 pad78[8];
+    f32 origin_goal[4];          /* 0x80 */
+    f32 origin_vel[3];           /* 0x90 */
+    s32 origin_snap;             /* 0x9C nonzero: origin takes origin_goal at once */
+    f32 origin_stiffness;        /* 0xA0 */
+    f32 origin_damping;          /* 0xA4 */
+    f32 origin_max_speed;        /* 0xA8 */
+    f32 roll;                    /* 0xAC */
+    OrbitCameraOrigin origin;    /* 0xB0 */
+    u8 padD0[0x20];
+    s32 unkF0;                   /* 0xF0 cleared by initialize_orbit_camera_state */
+} OrbitCameraState;
+CAMERA_AT(OrbitCameraState, start, 0x64);
+CAMERA_AT(OrbitCameraState, origin_goal, 0x80);
+CAMERA_AT(OrbitCameraState, roll, 0xAC);
+CAMERA_AT(OrbitCameraState, origin, 0xB0);
+CAMERA_AT(OrbitCameraState, unkF0, 0xF0);
+
+typedef struct TargetCameraFollow {
+    u8 pad00[0x30];
+    Vec4 dir;                  /* 0x30 level direction from the camera to the target */
+    s32 use_hero_moby_yaw;     /* 0x40 1: turn to hero_moby's yaw, not the hero's motion yaw */
+    struct Moby *hero_moby;    /* 0x44 */
+    f32 unk48;                 /* 0x48 */
+    f32 look_height;           /* 0x4C height above the hero that the view looks at */
+    u8 pad50[8];
+    f32 unk58;                 /* 0x58 */
+    f32 unk5C;                 /* 0x5C */
+} TargetCameraFollow;
+CAMERA_SIZE(TargetCameraFollow, 0x60);
+
+/* The camera while the hero swings from, or is pulled to, a target (Swingshot and grapple). */
+typedef struct TargetCameraState {
+    f32 unk00[3];              /* 0x00 */
+    u8 pad0C[4];
+    f32 unk10;                 /* 0x10 */
+    f32 unk14;                 /* 0x14 */
+    s32 unk18;                 /* 0x18 */
+    s16 unk1C;                 /* 0x1C */
+    s16 unk1E;                 /* 0x1E */
+    u8 pad20[0x10];
+    f32 view_turn;             /* 0x30 turn speed toward the hero; a 0..1 share of the turn in state 0x25 */
+    f32 unk34;                 /* 0x34 */
+    f32 unk38;                 /* 0x38 */
+    s32 unk3C;                 /* 0x3C */
+    TargetCameraFollow follow; /* 0x40 */
+    f32 distance;              /* 0xA0 */
+    f32 unkA4;                 /* 0xA4 */
+    u8 padA8[8];
+    f32 height;                /* 0xB0 */
+    f32 unkB4;                 /* 0xB4 */
+    f32 yaw;                   /* 0xB8 */
+    f32 yaw_vel;               /* 0xBC */
+    struct Moby *target;       /* 0xC0 what the state was set up for */
+} TargetCameraState;
+CAMERA_AT(TargetCameraState, follow, 0x40);
+CAMERA_AT(TargetCameraState, distance, 0xA0);
+CAMERA_AT(TargetCameraState, yaw, 0xB8);
+CAMERA_AT(TargetCameraState, target, 0xC0);
 
 #undef CAMERA_AT
 #undef CAMERA_SIZE
