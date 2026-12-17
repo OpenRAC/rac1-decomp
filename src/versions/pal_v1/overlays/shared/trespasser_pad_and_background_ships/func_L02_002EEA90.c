@@ -1,5 +1,6 @@
 extern short D_E1_L02_00161FAC;
-/* The PAL v1.00 version. The shared one, in src/overlays/shared/trespasser_pad_and_background_ships.c, says what it does. */
+/* The PAL v1.00 version. The shared one, in src/overlays/shared/trespasser_pad_and_background_ships.c,
+   says what it does. */
 void spawn_background_ship_2_level_10_joint_sparks(char *moby, void *arg) {
     float v0[4];
     float v1[4];

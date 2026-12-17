@@ -1,4 +1,5 @@
-/* The PAL v1.00 version. The shared one, in src/overlays/l08_batalia/commando_deserter_and_effects.c, says what it does. */
+/* The PAL v1.00 version. The shared one, in src/overlays/l08_batalia/commando_deserter_and_effects.c,
+   says what it does. */
 void GroupClearUpdate(char *m) {
     extern unsigned char special_items_base[];
     extern char ApproachValue_b[] __asm__("func_00214D28");

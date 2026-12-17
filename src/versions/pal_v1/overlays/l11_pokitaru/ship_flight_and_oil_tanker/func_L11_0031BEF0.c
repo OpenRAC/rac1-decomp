@@ -1,4 +1,5 @@
-/* The PAL v1.00 version. The shared one, in src/overlays/l11_pokitaru/ship_flight_and_oil_tanker.c, says what it does. */
+/* The PAL v1.00 version. The shared one, in src/overlays/l11_pokitaru/ship_flight_and_oil_tanker.c,
+   says what it does. */
 void cleared_group_dialogue_update(char *moby) {
     int *data = *(int **)(moby + 0x78);
     if (data[0] == -1) {

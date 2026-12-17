@@ -1,9 +1,10 @@
-/* The JP version. The shared one, in src/overlays/shared/follow_camera.c, says what it does. */
-void follow_camera_apply_overrides(O_y *o) {
-    S220_y *s;
-    S40_y *q;
-    S1D0_y *t;
-    M_y *m;
+/* The JP version. The shared one, in src/overlays/shared/follow_camera.c, says what it does.
+   JP uses a turn blend weight of 0.7 where the others use 0.75. */
+void follow_camera_apply_overrides(Camera *o) {
+    FollowCameraControl *s;
+    FollowCameraTarget *q;
+    FollowCameraCollision *t;
+    FollowCameraState *m;
     A_y *a;
     A_y *x;
     f32 v[4];
@@ -14,8 +15,8 @@ void follow_camera_apply_overrides(O_y *o) {
     s32 *lp;
     u8 *e;
 
-    s = (S220_y *)((u8 *)o->m + 0x220);
-    if (hero74.unk2284 == 13 && s->i10 != 333) {
+    s = &((FollowCameraState *)o->state_buf)->control;
+    if (hero74.unk2284 == 13 && s->mode != 333) {
         f = FastAddRots(hero74.ledge_normal_yaw, 3.14159265f);
         v[0] = FastCos(f);
         v[1] = FastSin(f);
@@ -24,47 +25,47 @@ void follow_camera_apply_overrides(O_y *o) {
         follow_camera_start_slide();
     }
     if (hero74.state.control_mode == HERO_MODE_SWIM) {
-        o->m->fF0 = 0.25f;
+        ((FollowCameraState *)o->state_buf)->target.look_height = 0.25f;
         follow_camera_set_height(0.5f, 0.003f);
     }
     if (hero74.state.control_mode == HERO_MODE_LAND) {
         flag = 1;
         {
-            S40_y *q5 = (S40_y *)((u8 *)o->m + 0x40);
+            FollowCameraTarget *q5 = &((FollowCameraState *)o->state_buf)->target;
             if (hero74.vehicle_mode == 1) {
-                q5->fB0 = 0.25f;
+                q5->look_height = 0.25f;
                 follow_camera_set_height(1.5f, 0.003f);
             } else {
-                q5->fB0 = 0.25f;
+                q5->look_height = 0.25f;
                 follow_camera_set_height(2.5f, 0.003f);
             }
         }
     }
     if (hero74.state.control_mode == 16)
-        o->m->fF0 = 0.25f;
+        ((FollowCameraState *)o->state_buf)->target.look_height = 0.25f;
     if (hero74.vehicle_mode == 1) {
-        if (s->i0 == 0) {
-            q = (S40_y *)((u8 *)o->m + 0x40);
+        if (s->volume == 0) {
+            q = &((FollowCameraState *)o->state_buf)->target;
             follow_camera_set_distance(3.0f, 0.003f, 1);
             if (flag == 0) {
-                q->fB0 = 1.0f;
+                q->look_height = 1.0f;
                 follow_camera_set_height(1.0f, 0.003f);
             }
         }
-        *(f32 *)((u8 *)o->m + 0x20C) = 0.6f;
+        ((FollowCameraState *)o->state_buf)->collision.step_growth = 0.6f;
     }
     if (hero74.vehicle_mode == 2) {
-        if (s->i10 < 2) {
+        if (s->mode < 2) {
             follow_camera_set_offset_scale(0, g68, 0.005f);
             follow_camera_set_distance(g6C, 0.003f, 1);
             follow_camera_set_height(g70, 0.003f);
         }
         set_follow_camera_flag_226();
-        t = (S1D0_y *)((u8 *)o->m + 0x1D0);
+        t = &((FollowCameraState *)o->state_buf)->collision;
         {
             f32 u = g78, w = g74;
-            t->f3C = u;
-            t->f44 = w;
+            t->step_growth = u;
+            t->probe_scale = w;
         }
     }
     if (hero74.unk20AA != 0 && hero74.state.control_mode != HERO_MODE_GRIND) {
@@ -76,7 +77,7 @@ void follow_camera_apply_overrides(O_y *o) {
     if (x->fn != 0)
         x->fn();
     a = &player_camera_y[0];
-    if (a->p25C != 0 && s->i10 < 2) {
+    if (a->p25C != 0 && s->mode < 2) {
         if ((s8)a->p25C[0x20] < 0) {
             a->p25C = 0;
         } else {
@@ -91,14 +92,14 @@ void follow_camera_apply_overrides(O_y *o) {
             set_follow_camera_angle_blend_from_position((s32)(x->p25C + 0x10), f * 0.20943952f, 0.0f);
         }
     }
-    s->i10 = 0;
+    s->mode = 0;
     n = coll_sphere_mobys(15.0f, &D_0013F3D0_y, 1, (void *)D_0013F3D0_y.i2000, 0);
     if (n > 0) {
         lp = (s32 *)coll_sphere_moby_hits;
         for (i = 0; i < n; lp++, i++) {
             e = GetFlaggedPvarWord(*lp);
             if (e != 0 && (f32)e[0xD] != 0.0f) {
-                s->i10 = 1;
+                s->mode = 1;
                 break;
             }
         }
@@ -108,16 +109,17 @@ void follow_camera_apply_overrides(O_y *o) {
         follow_camera_start_slide();
         follow_camera_set_lateral_spring(0.04f, 0.2f);
         {
-            M_y *mm = o->m;
-            mm->h16 = 0;
-            mm->h12 = 0;
-            mm->h14 = 0;
+            FollowCameraState *mm = (FollowCameraState *)o->state_buf;
+            mm->turn_rise_frames = 0;
+            mm->turn_frames = 0;
+            mm->turn_fade_frames = 0;
         }
         return;
     }
+    /* When the hero's heading changes fast, let the camera slide, and follow last frame's position less. */
     if (g64 == 0)
         return;
-    m = o->m;
+    m = (FollowCameraState *)o->state_buf;
     sum = 0.0f;
     {
         s32 j = 0, next;
@@ -140,27 +142,27 @@ void follow_camera_apply_overrides(O_y *o) {
             c = 1.0f;
         c = 1.0f - c;
         if (c < g54)
-            m->h12 = scale_ticks(32);
+            m->turn_frames = scale_ticks(32);
     }
-    if (m->h12 != 0) {
-        if (FastDecTimer(&m->h12))
-            m->h14 = scale_ticks(45);
+    if (m->turn_frames != 0) {
+        if (FastDecTimer(&m->turn_frames))
+            m->turn_fade_frames = scale_ticks(45);
         follow_camera_start_slide();
-        k = ++m->h16;
+        k = ++m->turn_rise_frames;
         if (scale_ticks(30) < k)
-            m->h16 = scale_ticks(30);
-        f = IntToFloat(m->h16) / IntToFloat(scale_ticks(30));
+            m->turn_rise_frames = scale_ticks(30);
+        f = IntToFloat(m->turn_rise_frames) / IntToFloat(scale_ticks(30));
         follow_camera_set_lateral_spring((g58 - 0.015f) * f + 0.015f, 0.2f);
         g40 = 0.0f;
-    } else if (m->h14 != 0) {
-        FastDecTimer(&m->h14);
-        f = IntToFloat(m->h14) / IntToFloat(scale_ticks(45));
+    } else if (m->turn_fade_frames != 0) {
+        FastDecTimer(&m->turn_fade_frames);
+        f = IntToFloat(m->turn_fade_frames) / IntToFloat(scale_ticks(45));
         f *= -0.7f;
         f += 0.7f;
         g40 = f;
-        m->h16 = 0;
+        m->turn_rise_frames = 0;
     } else {
-        m->h16 = 0;
+        m->turn_rise_frames = 0;
         g40 = 0.7f;
     }
 }

@@ -2,7 +2,8 @@ extern short D_E1_L11_00161F88;
 extern short D_E1_L11_00161F8C;
 extern float D_E1_L11_00161FA4 SDATA(D_E1_L11_00161FA4);
 extern float D_E1_L11_00161FA8 SDATA(D_E1_L11_00161FA8);
-/* The PAL v1.00 version. The shared one, in src/overlays/l11_pokitaru/ship_flight_and_oil_tanker.c, says what it does. */
+/* The PAL v1.00 version. The shared one, in src/overlays/l11_pokitaru/ship_flight_and_oil_tanker.c,
+   says what it does. */
 void jet_fighter_update(Moby *moby) {
     State_3146E0 *d;
     struct HitMessage *r;

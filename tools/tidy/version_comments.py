@@ -26,7 +26,8 @@ def comment(key, shared, own):
     """The comment's text. own: the function exists in this version only."""
     if own:
         return f"/* Only in {LABEL[key]}, with the code of {shared}. */\n"
-    return f"/* The {LABEL[key]} version. The shared one, in {shared}, says what it does. */\n"
+    line = f"/* The {LABEL[key]} version. The shared one, in {shared}, says what it does. */\n"
+    return line if len(line) <= 121 else line.replace(", says what", ",\n   says what")
 
 
 def main():

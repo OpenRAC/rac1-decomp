@@ -83,7 +83,11 @@ src/overlays/shared/camera_switch_and_update.c	Camera_CaptureTransform	kept	r - 
 src/overlays/shared/camera_switch_and_update.c	Camera_UpdateFrame	kept	the view's fields are reached from the shake pointer, as retail does
 src/overlays/shared/debug_menu_and_text.c	update_debug_menu	kept	char and char[] are addressed differently at -G2
 src/overlays/shared/electric_water.c	-	marked	second views of these globals
+src/overlays/shared/follow_camera.c	-	kept	sets a float to 0 with an integer store inside a struct, which is how retail clears them
 src/overlays/shared/follow_camera.c	cam_set_eye_offset_tail	kept	swc1, jr, nop: probably a volatile field of a record not known yet
+src/overlays/shared/follow_camera.c	compute_follow_camera_collision_delta	kept	to FollowCameraState.target.origin; retail moves the pointer itself
+src/overlays/shared/follow_camera.c	reset_follow_camera_state_from_position	kept	to FollowCameraState.target; retail moves this pointer and copies it to e
+src/overlays/shared/follow_camera.c	return_follow_camera_no_collision	kept	the unused buffer gives the function its stack frame
 src/overlays/shared/level_runtime_and_menus.c	-	marked	a second view of map_menu_state. One view with casts matches, but reads worse
 src/overlays/shared/moby_drops_and_death.c	-	kept	short and MACRO_ADDR select how each function addresses this global
 src/overlays/shared/npc_dialog_and_pad_history.c	get_dialogue_entry	kept	the callers pass one argument, the definition takes two

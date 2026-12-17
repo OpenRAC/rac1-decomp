@@ -1,4 +1,5 @@
-/* The PAL v1.00 version. The shared one, in src/overlays/shared/elite_commando_and_armed_transport.c, says what it does. */
+/* The PAL v1.00 version. The shared one, in src/overlays/shared/elite_commando_and_armed_transport.c,
+   says what it does. */
 void update_blarg_elite_commando_damage_and_pursuit(char *m) {
     L16DamageScratch scratch;
     L16DamageData *d = *(L16DamageData **)(m + 0x78);

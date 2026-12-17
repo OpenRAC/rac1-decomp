@@ -1,4 +1,5 @@
-/* The PAL v1.00 version. The shared one, in src/overlays/shared/trespasser_pad_and_background_ships.c, says what it does. */
+/* The PAL v1.00 version. The shared one, in src/overlays/shared/trespasser_pad_and_background_ships.c,
+   says what it does. */
 void background_ship_1_update(char *moby) {
     char *d;
     char *t;

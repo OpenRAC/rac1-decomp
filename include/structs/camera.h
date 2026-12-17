@@ -447,6 +447,173 @@ CAMERA_AT(TargetCameraState, distance, 0xA0);
 CAMERA_AT(TargetCameraState, yaw, 0xB8);
 CAMERA_AT(TargetCameraState, target, 0xC0);
 
+/* Where the follow camera's view is, under its basis. */
+typedef struct FollowCameraView {
+    s16 blend_frames;          /* 0x00 frames left to blend from the view kept in Camera.type_data */
+    s16 pitch_down;            /* 0x02 1 while the player turns the view below level */
+    f32 look_height;           /* 0x04 eased FollowCameraTarget.look_height */
+    f32 height;                /* 0x08 eased FollowCameraOrbit.height */
+    f32 look_height_vel;       /* 0x0C */
+    f32 height_vel;            /* 0x10 */
+    f32 tilt;                  /* 0x14 extra pitch when the camera is below the hero */
+    f32 tilt_vel;              /* 0x18 */
+    u8 pad1C[4];
+} FollowCameraView;
+CAMERA_SIZE(FollowCameraView, 0x20);
+
+/* What the follow camera keeps in view. "Up" is the up direction in CameraFollow, which is not always the z axis. */
+typedef struct FollowCameraTarget {
+    Vec4 pos;                  /* 0x00 */
+    Vec4 pos_up;               /* 0x10 its part along up */
+    Vec4 move_from;            /* 0x20 pos_up at the start and end of a move (modes 3 to 10) */
+    Vec4 move_to;              /* 0x30 */
+    Vec4 look;                 /* 0x40 the point looked at */
+    Vec4 origin;               /* 0x50 what the camera orbits */
+    Vec4 eased;                /* 0x60 pos, behind by two springs */
+    f32 side_vel[4];           /* 0x70 */
+    f32 up_vel[4];             /* 0x80 */
+    Vec4 eased_look;           /* 0x90 look, behind by its own spring */
+    f32 eased_look_vel[4];     /* 0xA0 */
+    f32 look_height;           /* 0xB0 height of look above pos */
+    f32 look_height_goal;      /* 0xB4 */
+    f32 look_height_stiffness; /* 0xB8 */
+    f32 look_height_vel;       /* 0xBC */
+    struct Moby *moby;         /* 0xC0 the hero's */
+    u8 mode;                   /* 0xC4 0: follows; the others are steps of a jump, see CamAttach_UpdateMode */
+    s8 prev_mode;              /* 0xC5 */
+    s16 blend_frames;          /* 0xC6 frames left of the blend between two modes */
+    f32 blend_rate;            /* 0xC8 1 / all of them */
+    f32 move_rate;             /* 0xCC the same for a move */
+    f32 move_offset;           /* 0xD0 */
+    s16 move_frames;           /* 0xD4 */
+    u8 sliding; /* 0xD6 set each frame by follow_camera_start_slide: look follows pos with less delay */
+    u8 move_hit; /* 0xD7 the camera touched something during the move */
+    s16 slide_frames; /* 0xD8 */
+    s16 look_height_set; /* 0xDA look_height_goal was set this frame */
+    f32 side_stiffness; /* 0xDC */
+    f32 side_damping; /* 0xE0 */
+    f32 up_stiffness; /* 0xE4 */
+    f32 up_damping; /* 0xE8 */
+    u8 padEC[4];
+} FollowCameraTarget;
+CAMERA_AT(FollowCameraTarget, look_height, 0xB0);
+CAMERA_AT(FollowCameraTarget, side_stiffness, 0xDC);
+CAMERA_SIZE(FollowCameraTarget, 0xF0);
+
+typedef struct FollowCameraOrbit {
+    Vec4 offset; /* 0x00 from FollowCameraTarget.origin to the camera */
+    Vec4 eased_offset; /* 0x10 */
+    f32 yaw_vel; /* 0x20 the three springs of eased_offset */
+    f32 pitch_vel; /* 0x24 */
+    f32 dist_vel; /* 0x28 */
+    f32 distance; /* 0x2C */
+    f32 height; /* 0x30 height of origin above pos */
+    f32 yaw_step; /* 0x34 this frame's turn from the stick */
+    f32 pitch_step; /* 0x38 */
+    s16 distance_set; /* 0x3C distance_goal was set this frame; else it goes back to the default */
+    s16 height_set; /* 0x3E */
+    f32 distance_goal; /* 0x40 */
+    f32 distance_vel; /* 0x44 */
+    f32 distance_stiffness; /* 0x48 */
+    f32 height_goal; /* 0x4C */
+    f32 height_vel; /* 0x50 */
+    f32 height_stiffness; /* 0x54 */
+    f32 rest_distance; /* 0x58 the distance when the camera is not pulled back */
+    u8 pad5C[4];
+} FollowCameraOrbit;
+CAMERA_AT(FollowCameraOrbit, distance_set, 0x3C);
+CAMERA_SIZE(FollowCameraOrbit, 0x60);
+
+/* Set up, but no code here reads it. */
+typedef struct FollowCameraUnused {
+    s32 unk00; /* 0x00 */
+    s32 unk04; /* 0x04 */
+    f32 unk08; /* 0x08 */
+    f32 unk0C; /* 0x0C */
+    f32 unk10; /* 0x10 */
+    f32 unk14; /* 0x14 */
+} FollowCameraUnused;
+
+/* FollowCameraTurn.flags */
+#define FOLLOW_CAMERA_LOCK_YAW 1 /* the stick does not turn the camera */
+#define FOLLOW_CAMERA_LOCK_PITCH 2
+
+typedef struct FollowCameraTurn {
+    f32 yaw; /* 0x00 eased stick, -1..1 */
+    f32 yaw_vel; /* 0x04 */
+    f32 pitch; /* 0x08 */
+    f32 pitch_vel; /* 0x0C */
+    s32 flags; /* 0x10 */
+    f32 yaw_speed; /* 0x14 radians a frame at full stick */
+    f32 unk18; /* 0x18 30 degrees, never read here */
+    f32 auto_yaw; /* 0x1C used as the stick while the player does not touch it */
+    f32 carry_yaw; /* 0x20 turn of the platform the hero stands on */
+    f32 auto_pitch; /* 0x24 angle the view goes to while the player does not touch the stick */
+} FollowCameraTurn;
+CAMERA_SIZE(FollowCameraTurn, 0x28);
+
+typedef struct FollowCameraCollision {
+    u8 pad00[0x10];
+    f32 unk10[4]; /* 0x10 */
+    Vec4 eye; /* 0x20 where the camera ended up */
+    f32 pull_in; /* 0x30 how much closer than the orbit's distance it is */
+    s16 pull_in_frames; /* 0x34 time until it may go back out */
+    s16 unk36; /* 0x36 */
+    s16 surface; /* 0x38 1 at a ceiling, -1 at a floor, 0 at a wall or nothing */
+    s16 let_out; /* 0x3A goes back out even when the stick is not used */
+    f32 step_growth; /* 0x3C the sweep from the origin to the camera: how the probes get bigger */
+    f32 steps; /* 0x40 number of probes + 1 */
+    f32 probe_scale; /* 0x44 */
+    s32 mask; /* 0x48 */
+    s32 blocked_frames; /* 0x4C frames the hero has been out of sight */
+} FollowCameraCollision;
+CAMERA_AT(FollowCameraCollision, pull_in, 0x30);
+CAMERA_SIZE(FollowCameraCollision, 0x50);
+
+typedef struct FollowCameraControl {
+    s32 volume; /* 0x00 the volume camera (Camera *) that steers it now, or 0 */
+    s16 pull_back_frames; /* 0x04 nonzero while it is pulled back because the hero runs toward it */
+    s16 no_pull_back; /* 0x06 set each frame by set_follow_camera_flag_226 */
+    f32 pull_back; /* 0x08 the distance then */
+    f32 pull_back_goal; /* 0x0C */
+    s32 mode; /* 0x10 1: a moby nearby asks for it, 2 and 333: set by swing cameras */
+    u8 pad14[0xC];
+} FollowCameraControl;
+CAMERA_SIZE(FollowCameraControl, 0x20);
+
+typedef struct FollowCameraUnused2 {
+    f32 unk00[4]; /* 0x00 the hero's position at the start */
+    f32 unk10[4]; /* 0x10 the same */
+    u8 pad20[4];
+    s32 unk24; /* 0x24 */
+    s16 unk28; /* 0x28 */
+    u8 pad2A[6];
+} FollowCameraUnused2;
+
+/* Camera id 0, the one behind the hero. */
+typedef struct FollowCameraState {
+    Vec4 eye; /* 0x000 last frame's camera position */
+    s16 keep_orbit; /* 0x010 above 0: the offset follows last frame's position. Set again each frame */
+    s16 turn_frames; /* 0x012 the three timers of follow_camera_apply_overrides */
+    s16 turn_fade_frames; /* 0x014 */
+    s16 turn_rise_frames; /* 0x016 */
+    u8 pad18[8];
+    FollowCameraView view; /* 0x020 */
+    FollowCameraTarget target; /* 0x040 */
+    FollowCameraOrbit orbit; /* 0x130 */
+    FollowCameraUnused unk190; /* 0x190 */
+    FollowCameraTurn turn; /* 0x1A8 */
+    FollowCameraCollision collision; /* 0x1D0 */
+    FollowCameraControl control; /* 0x220 */
+    FollowCameraUnused2 unk240; /* 0x240 */
+} FollowCameraState;
+CAMERA_AT(FollowCameraState, target, 0x40);
+CAMERA_AT(FollowCameraState, orbit, 0x130);
+CAMERA_AT(FollowCameraState, turn, 0x1A8);
+CAMERA_AT(FollowCameraState, collision, 0x1D0);
+CAMERA_AT(FollowCameraState, control, 0x220);
+CAMERA_AT(FollowCameraState, unk240, 0x240);
+
 #undef CAMERA_AT
 #undef CAMERA_SIZE
 

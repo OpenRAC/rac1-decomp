@@ -1,4 +1,5 @@
-/* The PAL v1.00 version. The shared one, in src/overlays/l15_quartu/gates_helicopters_ultramechs.c, says what it does. */
+/* The PAL v1.00 version. The shared one, in src/overlays/l15_quartu/gates_helicopters_ultramechs.c,
+   says what it does. */
 void draw_quartu_cutscene_messages(void) {
     char buf[80];
     int flag = 0;

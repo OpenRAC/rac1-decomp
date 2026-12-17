@@ -1,4 +1,5 @@
-/* The PAL v1.00 version. The shared one, in src/overlays/l12_hoven/reservoir_turret_planetbuster.c, says what it does. */
+/* The PAL v1.00 version. The shared one, in src/overlays/l12_hoven/reservoir_turret_planetbuster.c,
+   says what it does. */
 void HovenChallengeUpdate(char *m) {
     int *d = *(int **)(m + 0x78);
     if (count_active_moby_group_members(d[3], -1) == 0) {

@@ -1,4 +1,5 @@
-/* The PAL v1.00 version. The shared one, in src/overlays/l10_orxon/platforms_doors_and_bombthrower.c, says what it does. */
+/* The PAL v1.00 version. The shared one, in src/overlays/l10_orxon/platforms_doors_and_bombthrower.c,
+   says what it does. */
 void magnetboots_update(Moby *m) {
     char *d = (char *)m->pvars;
     m->rot.z = FastAddRots(m->rot.z, g_frame_time_x * 1.5707964f);

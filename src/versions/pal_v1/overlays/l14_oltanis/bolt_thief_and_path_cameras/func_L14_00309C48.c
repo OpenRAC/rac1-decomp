@@ -1,4 +1,5 @@
-/* The PAL v1.00 version. The shared one, in src/overlays/l14_oltanis/bolt_thief_and_path_cameras.c, says what it does. */
+/* The PAL v1.00 version. The shared one, in src/overlays/l14_oltanis/bolt_thief_and_path_cameras.c,
+   says what it does. */
 void SkillPointUpdate(unsigned char *moby) {
     int *d = *(int **)(moby + 0x78);
     unsigned v;

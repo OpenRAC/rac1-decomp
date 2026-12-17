@@ -1,5 +1,6 @@
 extern char D_E1_L14_00161FA8[];
-/* The PAL v1.00 version. The shared one, in src/overlays/l14_oltanis/bolt_thief_and_path_cameras.c, says what it does. */
+/* The PAL v1.00 version. The shared one, in src/overlays/l14_oltanis/bolt_thief_and_path_cameras.c,
+   says what it does. */
 void sam_update(char *m) {
     struct SamVars *d = (struct SamVars *)((Moby *)m)->pvars;
     attach_big_head_cheat_manipulator_to_matching_moby(m);

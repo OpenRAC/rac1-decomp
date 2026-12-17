@@ -1,4 +1,5 @@
-/* The PAL v1.00 version. The shared one, in src/overlays/l10_orxon/platforms_doors_and_bombthrower.c, says what it does. */
+/* The PAL v1.00 version. The shared one, in src/overlays/l10_orxon/platforms_doors_and_bombthrower.c,
+   says what it does. */
 void hero_relocation_trigger_update(char *m) {
     char *d = *(char **)(m + 0x78);
     unsigned short id;

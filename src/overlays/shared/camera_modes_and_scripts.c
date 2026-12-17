@@ -1311,81 +1311,6 @@ s32 volume_camera_swing_active(Camera *cam) {
 }
 typedef float CameraVec[4] __attribute__((aligned(16)));
 
-typedef struct {
-    f32 focus[4];
-    f32 velocity[4];
-    u8 pad60[32];
-    f32 look_target[4];
-    f32 eye[4];
-    f32 offset[4];
-    f32 lateral_ease[4];
-    f32 up_ease[4];
-    f32 unkD0[4];
-    u8 padE0[16];
-    f32 look_height;
-    u8 padF4[34];
-    u8 blending_in;
-    u8 pad117;
-    s16 blend_timer;
-    u8 pad11A[2];
-    f32 lateral_stiffness;
-    f32 lateral_damping;
-    f32 up_stiffness;
-    f32 up_damping;
-    u8 pad12C[4];
-} FollowCamBlock;
-typedef struct {
-    u8 pad1A8[8];
-    f32 unk1B0;
-    u8 pad1B4[4];
-    s32 flags;
-} FollowCamFlags;
-typedef struct {
-    u8 pad1D0[32];
-    f32 unk1F0[4];
-    f32 unk200;
-    u8 pad204[8];
-} FollowCamSnap;
-typedef struct {
-    f32 unk130[4];
-    f32 unk140[4];
-    u8 pad150[12];
-    f32 unk15C;
-    f32 distance;
-    f32 unk164;
-    u8 pad168[64];
-    FollowCamFlags ctl;
-    u8 pad1BC[16];
-    f32 unk1CC;
-    FollowCamSnap snap;
-    f32 zoom_scale;
-    f32 zoom;
-    f32 zoom_range;
-    u8 pad218[14];
-    s16 unk226;
-    u8 pad228[4];
-    f32 unk22C;
-    s32 mode;
-} FollowCamTail;
-typedef struct {
-    u8 pad20[2];
-    s16 unk22;
-    f32 look_height;
-    f32 distance;
-    f32 unk2C;
-    f32 unk30;
-    f32 unk34;
-    f32 unk38;
-    u8 pad3C[4];
-} FollowCamReset;
-typedef struct FollowCamState {
-    f32 position[4];
-    s16 unk10;
-    u8 pad12[14];
-    FollowCamReset reset;
-    FollowCamBlock follow;
-    FollowCamTail tail;
-} FollowCamState;
 /* A camera slot whose state is the follow camera's (Camera in structs/camera.h). */
 struct UpdateCam {
     u8 pad0[48];
@@ -1398,7 +1323,7 @@ struct UpdateCam {
     s16 id;
     u8 pad88[20];
 };
-#define FOLLOW_CAM_STATE(cam) ((FollowCamState *)(cam)->saved_state)
+#define FOLLOW_CAM_STATE(cam) ((FollowCameraState *)(cam)->saved_state)
 typedef struct {
     u8 pad0[256];
     f32 analog[4];
@@ -1423,22 +1348,22 @@ void volume_camera_swing(char *arg) {
     SwingCameraParams *params;
     struct UpdateCam *rec;
     Vec4f *pos;
-    FollowCamState *rig;
-    FollowCamState *state;
-    FollowCamBlock *follow;
-    FollowCamTail *tail;
-    FollowCamSnap *snap;
-    FollowCamReset *reset;
+    FollowCameraState *rig;
+    FollowCameraState *state;
+    FollowCameraTarget *target;
+    FollowCameraOrbit *orbit;
+    FollowCameraCollision *collision;
+    FollowCameraView *view;
     s32 at_end;
     f32 total;
     f32 swing;
     f32 t;
 
     params = ((VolumeCameraDef *)camera_descriptors)[cam->descriptor_index].params;
-    if (params->type.s == 8 && FOLLOW_CAM_STATE(((struct UpdateCam *)g_current_follow_cam))->tail.mode == 0) {
+    if (params->type.s == 8 && FOLLOW_CAM_STATE(((struct UpdateCam *)g_current_follow_cam))->control.mode == 0) {
         return;
     }
-    if (params->type.s == 6 && FOLLOW_CAM_STATE(((struct UpdateCam *)g_current_follow_cam))->tail.mode != 0) {
+    if (params->type.s == 6 && FOLLOW_CAM_STATE(((struct UpdateCam *)g_current_follow_cam))->control.mode != 0) {
         return;
     }
     if (volume_camera_swing_active((void *)cam) == 0) {
@@ -1467,45 +1392,45 @@ void volume_camera_swing(char *arg) {
     /* First frame: remember the follow camera's spring, to ease from it. */
     if (params->timer == 0) {
         CameraSystem *g = (CameraSystem *)((u8 *)&gCameraLvl);
-        params->start_lateral_stiffness = FOLLOW_CAM_STATE(*(struct UpdateCam **)&g->current)->follow.lateral_stiffness;
-        params->start_lateral_damping = FOLLOW_CAM_STATE(*(struct UpdateCam **)&g->current)->follow.lateral_damping;
+        params->start_lateral_stiffness = FOLLOW_CAM_STATE(*(struct UpdateCam **)&g->current)->target.side_stiffness;
+        params->start_lateral_damping = FOLLOW_CAM_STATE(*(struct UpdateCam **)&g->current)->target.side_damping;
     }
     /* KEPT: type and timer are tested as one word, so this is type 5 on its first frame. */
     if (*(s32 *)&params->type == SWING_CAMERA_CUT) {
         *(s32 *)&params->swing = 0;
         rec = ((struct UpdateCam *)g_current_follow_cam);
         rig = FOLLOW_CAM_STATE(rec);
-        follow = &rig->follow;
-        tail = &rig->tail;
-        snap = &rig->tail.snap;
+        target = &rig->target;
+        orbit = &rig->orbit;
+        collision = &rig->collision;
         state = rig;
-        reset = &state->reset;
-        vec_scale_to_length(tail->unk130, tail->unk130, params->distance);
-        tail->unk15C = params->distance;
-        tail->distance = params->height;
-        follow->look_height = params->offset_scale;
-        qcopy(state->tail.unk140, tail->unk130);
-        FastVecScale(dir, (hero_globals_base + 0x10AD), -tail->distance);
+        view = &state->view;
+        vec_scale_to_length(&orbit->offset, &orbit->offset, params->distance);
+        orbit->distance = params->distance;
+        orbit->height = params->height;
+        target->look_height = params->offset_scale;
+        qcopy(&state->orbit.eased_offset, &orbit->offset);
+        FastVecScale(dir, (hero_globals_base + 0x10AD), -orbit->height);
         pos = &rec->pos;
-        FastVecAdd(state->follow.eye, (hero_globals_base + 0xE9D), dir);
-        FastVecAdd(pos, state->follow.eye, tail->unk130);
-        FastVecScale(dir, (hero_globals_base + 0x10AD), -follow->look_height);
-        FastVecAdd(state->follow.look_target, (hero_globals_base + 0xE9D), dir);
-        qcopy(state->follow.unkD0, state->follow.look_target);
-        qcopy(follow->focus, (hero_globals_base + 0xE9D));
-        qcopy(state->follow.offset, follow->focus);
-        qcopy(state->position, pos);
-        qcopy(state->tail.snap.unk1F0, pos);
-        snap->unk200 = tail->unk15C - FastVecLength(tail->unk130);
-        *(s32 *)&reset->unk34 = 0;
-        reset->look_height = follow->look_height;
+        FastVecAdd(&state->target.origin, (hero_globals_base + 0xE9D), dir);
+        FastVecAdd(pos, &state->target.origin, &orbit->offset);
+        FastVecScale(dir, (hero_globals_base + 0x10AD), -target->look_height);
+        FastVecAdd(&state->target.look, (hero_globals_base + 0xE9D), dir);
+        qcopy(&state->target.eased_look, &state->target.look);
+        qcopy(&target->pos, (hero_globals_base + 0xE9D));
+        qcopy(&state->target.eased, &target->pos);
+        qcopy(&state->eye, pos);
+        qcopy(&state->collision.eye, pos);
+        collision->pull_in = orbit->distance - FastVecLength(&orbit->offset);
+        *(s32 *)&view->tilt = 0;
+        view->look_height = target->look_height;
         {
-            f32 zero = reset->unk34;
-            f32 distance = tail->distance;
-            reset->distance = distance;
-            reset->unk38 = zero;
-            reset->unk30 = zero;
-            reset->unk2C = zero;
+            f32 zero = view->tilt;
+            f32 distance = orbit->height;
+            view->height = distance;
+            view->tilt_vel = zero;
+            view->height_vel = zero;
+            view->look_height_vel = zero;
         }
     }
     /* The turn takes 200 ticks. The types differ in what happens after that, and in what cuts it short. */
@@ -1514,16 +1439,16 @@ void volume_camera_swing(char *arg) {
     params->timer++;
     if (params->type.s == 10) {
         set_follow_camera_blend_output_flags();
-        FOLLOW_CAM_STATE(((struct UpdateCam *)g_current_follow_cam))->tail.mode = 333;
+        FOLLOW_CAM_STATE(((struct UpdateCam *)g_current_follow_cam))->control.mode = 333;
     }
     if (params->type.s == SWING_CAMERA_VEHICLE) {
         set_follow_camera_blend_output_flags();
-        FOLLOW_CAM_STATE(((struct UpdateCam *)g_current_follow_cam))->tail.mode = 2;
+        FOLLOW_CAM_STATE(((struct UpdateCam *)g_current_follow_cam))->control.mode = 2;
     }
     if (params->type.s == SWING_CAMERA_FOLLOW_PATH || params->type.s == 4) {
         {
-            FollowCamFlags *ctl = &FOLLOW_CAM_STATE(((struct UpdateCam *)g_current_follow_cam))->tail.ctl;
-            ctl->flags |= 3;
+            FollowCameraTurn *turn = &FOLLOW_CAM_STATE(((struct UpdateCam *)g_current_follow_cam))->turn;
+            turn->flags |= 3;
         }
         if (params->timer > scale_ticks(200)) {
             at_end = 1;
@@ -1593,14 +1518,14 @@ void volume_camera_swing(char *arg) {
     }
     if (params->set_flag1 != 0) {
         {
-            FollowCamFlags *ctl = &FOLLOW_CAM_STATE(((struct UpdateCam *)g_current_follow_cam))->tail.ctl;
-            ctl->flags |= 2;
+            FollowCameraTurn *turn = &FOLLOW_CAM_STATE(((struct UpdateCam *)g_current_follow_cam))->turn;
+            turn->flags |= 2;
         }
     }
     if (params->set_flag0 != 0) {
         {
-            FollowCamFlags *ctl = &FOLLOW_CAM_STATE(((struct UpdateCam *)g_current_follow_cam))->tail.ctl;
-            ctl->flags |= 1;
+            FollowCameraTurn *turn = &FOLLOW_CAM_STATE(((struct UpdateCam *)g_current_follow_cam))->turn;
+            turn->flags |= 1;
         }
     }
     if (params->keep_orbit_clamp == 0) {
@@ -1661,9 +1586,9 @@ int volume_camera_aim_active(void *arg) {
     struct UpdateCam *cam = arg;
     struct UpdateCam *rec = (struct UpdateCam *)g_current_follow_cam;
     AimCameraParams *params = ((VolumeCameraDef *)camera_descriptors)[cam->descriptor_index].params;
-    FollowCamState *state = rec->saved_state;
-    FollowCamTail *tail = &state->tail;
-    FollowCamFlags *ctl = &state->tail.ctl;
+    FollowCameraState *state = rec->saved_state;
+    FollowCameraOrbit *orbit = &state->orbit;
+    FollowCameraTurn *turn = &state->turn;
     if (rec->id != CAMERA_ID_BEHIND_HERO)
         return 0;
     if (params->only_in_mode_1 != 0 && HERO_GLOBALS_VEHICLE_MODE != 1)
@@ -1672,9 +1597,9 @@ int volume_camera_aim_active(void *arg) {
         return 0;
     if (params->need_still != 0) {
         float c = 0.01f;
-        if (absolute_float(tail->unk164) > c)
+        if (absolute_float(orbit->yaw_step) > c)
             return 0;
-        if (absolute_float(ctl->unk1B0) > c)
+        if (absolute_float(turn->pitch) > c)
             return 0;
     }
     if (params->volumes.clip_volume >= 0) {
@@ -1703,12 +1628,12 @@ void volume_camera_aim(void *cam_) {
     AimCameraParams *params;
     struct UpdateCam *rec;
     Vec4f *rec_pos;
-    FollowCamState *rig;
-    FollowCamState *state;
-    FollowCamBlock *follow;
-    FollowCamTail *tail;
-    FollowCamSnap *snap;
-    FollowCamReset *reset;
+    FollowCameraState *rig;
+    FollowCameraState *state;
+    FollowCameraTarget *target;
+    FollowCameraOrbit *orbit;
+    FollowCameraCollision *collision;
+    FollowCameraView *view;
     f32 up;
     f32 angle;
 
@@ -1754,39 +1679,39 @@ run:
             params->offset_scale = params->height - params->distance * (FastSin(angle) / FastCos(angle));
         }
         rec = (struct UpdateCam *)g_current_follow_cam;
-        rig = (FollowCamState *)rec->saved_state;
+        rig = (FollowCameraState *)rec->saved_state;
         rec_pos = &rec->pos;
-        follow = &rig->follow;
-        tail = &rig->tail;
-        snap = &rig->tail.snap;
+        target = &rig->target;
+        orbit = &rig->orbit;
+        collision = &rig->collision;
         state = rig;
-        reset = &state->reset;
+        view = &state->view;
         qcopy(rec_pos, pos);
-        tail->unk15C = params->distance;
-        tail->distance = params->height;
-        follow->look_height = params->offset_scale;
-        FastVecScale(gravity_offset, ((Hero *)g_hero)->gravity_dir.f, -tail->distance);
-        FastVecAdd(state->follow.eye, &((Hero *)g_hero)->motion.pos, gravity_offset);
-        FastVecSub(tail->unk130, pos, state->follow.eye);
-        qcopy(state->tail.unk140, tail->unk130);
-        FastVecScale(gravity_offset, ((Hero *)g_hero)->gravity_dir.f, -follow->look_height);
-        FastVecAdd(state->follow.look_target, &((Hero *)g_hero)->motion.pos, gravity_offset);
-        qcopy(state->follow.unkD0, state->follow.look_target);
-        qcopy(follow->focus, &((Hero *)g_hero)->motion.pos);
-        qcopy(state->follow.offset, follow->focus);
-        qcopy(state->position, rec_pos);
-        qcopy(state->tail.snap.unk1F0, rec_pos);
-        *(s32 *)&snap->unk200 = 0;
-        *(s32 *)&reset->unk34 = 0;
-        reset->look_height = follow->look_height;
+        orbit->distance = params->distance;
+        orbit->height = params->height;
+        target->look_height = params->offset_scale;
+        FastVecScale(gravity_offset, ((Hero *)g_hero)->gravity_dir.f, -orbit->height);
+        FastVecAdd(&state->target.origin, &((Hero *)g_hero)->motion.pos, gravity_offset);
+        FastVecSub(&orbit->offset, pos, &state->target.origin);
+        qcopy(&state->orbit.eased_offset, &orbit->offset);
+        FastVecScale(gravity_offset, ((Hero *)g_hero)->gravity_dir.f, -target->look_height);
+        FastVecAdd(&state->target.look, &((Hero *)g_hero)->motion.pos, gravity_offset);
+        qcopy(&state->target.eased_look, &state->target.look);
+        qcopy(&target->pos, &((Hero *)g_hero)->motion.pos);
+        qcopy(&state->target.eased, &target->pos);
+        qcopy(&state->eye, rec_pos);
+        qcopy(&state->collision.eye, rec_pos);
+        *(s32 *)&collision->pull_in = 0;
+        *(s32 *)&view->tilt = 0;
+        view->look_height = target->look_height;
         {
-            f32 zero = reset->unk34;
-            f32 distance = tail->distance;
-            reset->distance = distance;
-            reset->unk22 = 0;
-            reset->unk38 = zero;
-            reset->unk30 = zero;
-            reset->unk2C = zero;
+            f32 zero = view->tilt;
+            f32 distance = orbit->height;
+            view->height = distance;
+            view->pitch_down = 0;
+            view->tilt_vel = zero;
+            view->height_vel = zero;
+            view->look_height_vel = zero;
         }
     }
     params->timer += 1;

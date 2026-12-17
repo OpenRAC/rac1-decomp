@@ -1,5 +1,6 @@
 extern float D_E1_L18_001DFAD0[4][4];
-/* The PAL v1.00 version. The shared one, in src/overlays/l18_veldin2/deplanetizer_and_gadgebots.c, says what it does. */
+/* The PAL v1.00 version. The shared one, in src/overlays/l18_veldin2/deplanetizer_and_gadgebots.c,
+   says what it does. */
 void draw_moby_three_scaled_two_tint_quads(struct Moby *m) {
     Pk_9c20_FB318 pk;
     float mat[4][4];
