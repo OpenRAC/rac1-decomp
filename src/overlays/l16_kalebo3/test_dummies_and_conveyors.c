@@ -2194,7 +2194,7 @@ void test_dummy_on_hoverboard_update(unsigned char *m) {
             break;
         }
         case 1:
-            if (((struct Hero *)g_hero)->state.control_mode == 22) {
+            if (((struct Hero *)g_hero)->state.control_mode == HERO_MODE_HOVERBOARD) {
                 ((Moby *)m)->update_dist = 255;
                 *(int *)&((Moby *)m)->collision = *(int *)(*(char **)&((Moby *)m)->pclass + 0x10);
                 ((Moby *)m)->flags &= ~0x41;
@@ -2213,7 +2213,7 @@ void test_dummy_on_hoverboard_update(unsigned char *m) {
             }
             break;
         case 3:
-            if (((struct Hero *)g_hero)->state.control_mode != 22) {
+            if (((struct Hero *)g_hero)->state.control_mode != HERO_MODE_HOVERBOARD) {
                 ((Moby *)m)->state = 0;
             } else {
                 int count = d->unk_2F2 + 1;
@@ -2236,7 +2236,7 @@ void test_dummy_on_hoverboard_update(unsigned char *m) {
             break;
         case 2:
             g = g_hero;
-            if (((struct Hero *)g)->state.control_mode != 22) {
+            if (((struct Hero *)g)->state.control_mode != HERO_MODE_HOVERBOARD) {
                 ((Moby *)m)->state = 0;
                 break;
             }

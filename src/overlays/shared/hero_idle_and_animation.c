@@ -218,7 +218,7 @@ void initialize_hero(void) {
             if (z > 0.0f)
                 g_hero_r.moby->pos.z = z;
             g_hero_r.moby->flags |= 2;
-            g_hero_r.own_moby = (u8 *)g_hero_r.moby;
+            g_hero_r.own_moby = g_hero_r.moby;
             g_hero_r.motion.rot.f[2] = g_hero_r.moby->rot.z;
             qcopy(&g_hero_r.motion.pos, &g_hero_r.moby->pos);
             update_hero_ground_contact_and_surface_slopes();
@@ -1286,7 +1286,7 @@ void coordinate_hero_frame_update(void) {
     dispatch_hero_animation_timed_events();
     scan_hero_input_sequences();
     Profile_Mark(*(void **)&g->moby);
-    if (g->state.control_mode != 22 && g->state.current != 50) {
+    if (g->state.control_mode != HERO_MODE_HOVERBOARD && g->state.current != 50) {
         reveal_map_around_position(&g->motion.pos);
     }
     {
@@ -1476,7 +1476,7 @@ void apply_hero_vertical_oscillation(void) {
     if (P->state.current == HERO_STATE_SINK) {
         update_moby_vertical_oscillation_v((char *)P->moby, &P->unk6A8, &P->unk6AC, 0.3f, g_frame_time * 6.981317f);
     }
-    if (P->state.current == 107 && P->hoverboard_airborne == 0) {
+    if (P->state.current == HERO_STATE_HOVERBOARD && P->hoverboard_airborne == 0) {
         update_moby_vertical_oscillation_v((char *)P->moby, &P->unk6A8, &P->unk6AC, 1.1f, g_frame_time * 5.2359877f);
         if (P->hoverboard_moby) {
             Moby *s = P->moby;
@@ -1958,8 +1958,9 @@ void update_hero_moby_probed_height_bounds(void) {
     CollisionHit *collision;
     Vec4 *pw, *px;
     s32 i;
-    if (g_hero_r6.state.control_mode == HERO_MODE_WATER_SURFACE || g_hero_r6.state.control_mode == 21 ||
-        g_hero_r6.state.current == 125 || g_hero_r6.state.control_mode == 22) {
+    if (g_hero_r6.state.control_mode == HERO_MODE_WATER_SURFACE ||
+        g_hero_r6.state.control_mode == HERO_MODE_HOVERBOARD_21 || g_hero_r6.state.current == 125 ||
+        g_hero_r6.state.control_mode == HERO_MODE_HOVERBOARD) {
         g_hero_r6.moby->flags &= ~0x400;
         return;
     }
@@ -2884,32 +2885,34 @@ void update_hero_easing_targets_and_point_effects(void) {
         lean_state_r3[4].scale = 0.01f;
         lean_state_r3[5].scale = 0.01f;
     }
-    if (!(g_hero_r9.items[6].unk3E & 0x80)) {
+    if (!(g_hero_r9.items[6].dust_flags & 0x80)) {
         if (g_hero_r9.state.current == HERO_STATE_STOP)
             configure_hero_point_effect_emission_r(1, 2, 1, 0, 0.021f, 0.002f);
         if (g_hero_r9.state.control_mode == HERO_MODE_JUMP && g_hero_r9.rail_land_frames > 0 &&
             g_hero_r9.rail_land_frames < scale_ticks(12))
             configure_hero_point_effect_emission_r(1, 2, 0, 1, 0.016f, 0.002f);
-        if (g_hero_r9.items[6].unk38 <= 0)
+        if (g_hero_r9.items[6].dust_frames <= 0)
             return;
-        if (g_hero_r9.items[6].unk3C == 0)
+        if (g_hero_r9.items[6].dust_count == 0)
             return;
         q = 0;
-        if (g_hero_r9.items[6].unk3E & 1)
+        if (g_hero_r9.items[6].dust_flags & 1)
             q = (u8 *)&g_hero_r9.moby->rot_row0;
-        g_hero_r9.items[6].unk38--;
+        g_hero_r9.items[6].dust_frames--;
         moby_point_position(g_hero_r9.moby, 22, buf);
-        for (i = 0; i < g_hero_r9.items[6].unk3C; i++)
+        for (i = 0; i < g_hero_r9.items[6].dust_count; i++)
             spawn_jittered_effect_particle_with_optional_basis_v(
                 buf, q,
-                g_hero_r9.items[6].unk30 + random_float_between(-g_hero_r9.items[6].unk34, g_hero_r9.items[6].unk34));
+                g_hero_r9.items[6].dust_size +
+                    random_float_between(-g_hero_r9.items[6].dust_size_range, g_hero_r9.items[6].dust_size_range));
         moby_point_position(g_hero_r9.moby, 23, buf);
-        for (i = 0; i < g_hero_r9.items[6].unk3C; i++)
+        for (i = 0; i < g_hero_r9.items[6].dust_count; i++)
             spawn_jittered_effect_particle_with_optional_basis_v(
                 buf, q,
-                g_hero_r9.items[6].unk30 + random_float_between(-g_hero_r9.items[6].unk34, g_hero_r9.items[6].unk34));
+                g_hero_r9.items[6].dust_size +
+                    random_float_between(-g_hero_r9.items[6].dust_size_range, g_hero_r9.items[6].dust_size_range));
     } else
-        g_hero_r9.items[6].unk38 = 0;
+        g_hero_r9.items[6].dust_frames = 0;
 }
 typedef unsigned int u128_20b5b8 __attribute__((mode(TI)));
 extern u8 g_hero_r10[] __asm__("D_0013F450");

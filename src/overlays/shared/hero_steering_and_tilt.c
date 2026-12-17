@@ -731,8 +731,9 @@ void update_hero_tilt(void) {
             ((struct Hero *)g)->state.current == HERO_STATE_CONSTRAIN_TO_TARGET_RADIUS) {
             return;
         }
-        if (((struct Hero *)g)->state.control_mode == HERO_MODE_SWIM || ((struct Hero *)g)->state.control_mode == 21 ||
-            ((struct Hero *)g)->state.control_mode == 22) {
+        if (((struct Hero *)g)->state.control_mode == HERO_MODE_SWIM ||
+            ((struct Hero *)g)->state.control_mode == HERO_MODE_HOVERBOARD_21 ||
+            ((struct Hero *)g)->state.control_mode == HERO_MODE_HOVERBOARD) {
             return;
         }
         if (((struct Hero *)g)->state.current == HERO_STATE_FATAL_FALL ||

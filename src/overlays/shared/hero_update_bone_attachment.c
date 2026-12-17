@@ -177,7 +177,7 @@ typedef int u128 __attribute__((mode(TI)));
 // Per-frame update of the camera-attached moby position.
 void update_hero_bobbing_and_target_position(void) {
     struct Hero *base = &g_hero;
-    if (base->state.current == 107 && base->hoverboard_airborne == 0) {
+    if (base->state.current == HERO_STATE_HOVERBOARD && base->hoverboard_airborne == 0) {
         char *m;
         float v[4];
         float w[16];
@@ -463,7 +463,7 @@ void HeroL15_ResetMotionState(void) {
         if (g_hero_r.ground_distance < 0.02f) {
             g_hero_r.frames_off_ground.s = 0;
             if (g_hero_r.ground_slope.f <= 0.87266463f || g_hero_r.gravity_mode == 1 ||
-                g_hero_r.state.control_mode == 22) {
+                g_hero_r.state.control_mode == HERO_MODE_HOVERBOARD) {
                 g_hero_r.air_frames.s = 0;
                 g_hero_r.last_landed_moby = quartu_coll_hit_r.moby;
             }
@@ -502,7 +502,7 @@ d1:
     g_hero_r.foot_pitch.i[1] = 0;
     g_hero_r.foot_height.i[0] = 0;
     g_hero_r.foot_height.i[1] = 0;
-    if (g_hero_r.state.control_mode == HERO_MODE_GRIND || g_hero_r.state.control_mode == 21 ||
+    if (g_hero_r.state.control_mode == HERO_MODE_GRIND || g_hero_r.state.control_mode == HERO_MODE_HOVERBOARD_21 ||
         g_hero_r.state.control_mode == HERO_MODE_ATTACK || g_hero_r.state.control_mode == HERO_MODE_JUMP ||
         g_hero_r.state.control_mode == HERO_MODE_LAND || g_hero_r.state.control_mode == HERO_MODE_LEDGE) {
         return;

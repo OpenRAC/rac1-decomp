@@ -36,7 +36,7 @@ int Hero_TryMoveStateL05(int a, int b) {
             p->tilt_disabled = 0;
             p->item_select_blocked = 0;
             p->unk20B2 = 0;
-            p->unk20AF = 0;
+            p->hide_item = 0;
             p->glow_pulse_level = 0;
             clear_moby_transform_history(&p->trail);
         }
@@ -364,15 +364,16 @@ int Hero_TryMoveStateL05(int a, int b) {
                 set_hero_animation(128, 0, (float)scale_ticks(10));
             break;
         }
-        case 107: {
+        case HERO_STATE_HOVERBOARD: {
             struct Hero *p = &g_hero;
-            p->state.control_mode = 22;
+            p->state.control_mode = HERO_MODE_HOVERBOARD;
             p->unk2284 = 8;
             p->item_select_blocked = 1;
             p->unk20B2 = 1;
             p->board_jump_frames = 0;
             p->hoverboard_airborne = 0;
-            if (p->state.prev == 109 || p->state.prev == 111 || p->state.prev == 110) {
+            if (p->state.prev == HERO_STATE_HOVERBOARD_CRASH || p->state.prev == HERO_STATE_HOVERBOARD_WALL_HIT ||
+                p->state.prev == HERO_STATE_HOVERBOARD_SPLASH) {
                 struct Hero *r = &g_hero;
                 if (r->race_path != 0) {
                     int n = select_point_index_by_distance(&r->motion.pos, r->race_path, 0.0f);
@@ -391,7 +392,7 @@ int Hero_TryMoveStateL05(int a, int b) {
             }
             {
                 struct Hero *q = (struct Hero *)&g_hero;
-                if (q->state.prev_control_mode != 22) {
+                if (q->state.prev_control_mode != HERO_MODE_HOVERBOARD) {
                     char *m;
                     if (g_current_level_index == LEVEL_RILGAR) {
                         q->motion.pos.f[0] = 247.0f;
@@ -401,8 +402,9 @@ int Hero_TryMoveStateL05(int a, int b) {
                     }
                     m = *(char **)&q->hoverboard_moby;
                     FastMemSet(&q->smoothed_spin_stick, 0, 0x210);
-                    q->hoverboard_moby = (u8 *)m;
-                    *(char **)&q->unk890 = moby_pool_4f60 + (*(int *)(((char *)((Moby *)m)->pvars) + 0x28) << 8);
+                    q->hoverboard_moby = (Moby *)m;
+                    *(char **)&q->race_prize_giver =
+                        moby_pool_4f60 + (*(int *)(((char *)((Moby *)m)->pvars) + 0x28) << 8);
                     q->board_gravity = g_frame_time_sq * 22.0f;
                     q->unk87C = 1.2217305f;
                     q->trick_hud_handle = -1;
@@ -433,9 +435,9 @@ int Hero_TryMoveStateL05(int a, int b) {
             }
             break;
         }
-        case 108: {
+        case HERO_STATE_HOVERBOARD_JUMP: {
             struct Hero *p = &g_hero;
-            p->state.control_mode = 22;
+            p->state.control_mode = HERO_MODE_HOVERBOARD;
             p->unk2284 = 8;
             p->item_select_blocked = 1;
             p->unk870 = 0;
@@ -443,7 +445,7 @@ int Hero_TryMoveStateL05(int a, int b) {
                 set_hero_animation(select_hero_hoverboard_animation_variant(), 5, (float)scale_ticks(8));
             break;
         }
-        case 109: {
+        case HERO_STATE_HOVERBOARD_CRASH: {
             struct Hero *p = &g_hero;
             p->item_select_blocked = 1;
             p->unk2284 = 0;
@@ -454,7 +456,7 @@ int Hero_TryMoveStateL05(int a, int b) {
             set_hero_animation(97, 3, (float)scale_ticks(4));
             break;
         }
-        case 110: {
+        case HERO_STATE_HOVERBOARD_SPLASH: {
             struct Hero *p = &g_hero;
             int n;
             int v;
@@ -496,7 +498,7 @@ int Hero_TryMoveStateL05(int a, int b) {
             }
             break;
         }
-        case 111: {
+        case HERO_STATE_HOVERBOARD_WALL_HIT: {
             struct Hero *p = &g_hero;
             p->item_select_blocked = 1;
             p->unk2284 = 0;

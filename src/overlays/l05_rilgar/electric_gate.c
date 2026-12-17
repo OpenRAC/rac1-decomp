@@ -1418,7 +1418,7 @@ void ocean_rilgar_update(char *moby) {
             ((Moby *)moby)->update_dist = 255;
             break;
         case OCEAN_RILGAR_UPDATE_BOBBING:
-            if (g_hero.state.control_mode == 22) {
+            if (g_hero.state.control_mode == HERO_MODE_HOVERBOARD) {
                 rilgar_ocean_grid_r[2] =
                     FastSin((float)(*(int *)&rilgar_frame_count % 360) * 0.017444444f - 3.14f) * 0.25f + 61.5f;
             } else {

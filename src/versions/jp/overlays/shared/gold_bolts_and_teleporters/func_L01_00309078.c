@@ -90,7 +90,7 @@ void gold_bolt_update(Moby *moby) {
             if (draw_map51_r[1]) {
                 moby->flags |= 0x8000;
             }
-            hero_00309078.unk20AF = 1;
+            hero_00309078.hide_item = 1;
             cutscene_active_r = 1;
             moby->state = 2;
             vars->timer = scale_ticks(60);

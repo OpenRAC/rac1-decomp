@@ -1,11 +1,11 @@
 /* The PAL v1.00 version. The shared one, in src/overlays/shared/hero_gadget_use.c, says what it does. */
-int hero_pick_help_mode(void) {
-    H_9F0 *g;
-    char *h;
-    unsigned char *pp;
-    unsigned char *m;
+int update_hero_hoverboard_crash(void) {
+    Hero *g;
+    CollisionHit *h;
+    LevelPath *pp;
+    Moby *m;
     float *vp;
-    float (*pts)[4];
+    LevelPath *pts;
     float v1[4];
     float v2[4];
     float v3[4];
@@ -19,165 +19,168 @@ int hero_pick_help_mode(void) {
     int ee;
     unsigned char c;
 
-    g = ((H_9F0 *)(&g_hero));
-    if (!(g_frame_time * 12.0f < g->f164))
-        goto L_BAC;
+    g = &g_hero;
+    /* A wall right in front, steeper than 70 degrees, and the hero goes faster than 12 a second. */
+    if (!(g_frame_time * 12.0f < g->motion.flat_speed))
+        goto no_wall;
     f20 = 0.0f;
     transform_hero_local_offset_to_world(v1, f20, f20, 0.75f);
     vp = v2;
     qcopy(vp, v1);
-    qcopy(v3, g->fE0);
+    qcopy(v3, g->motion.velocity.f);
     vec_scale_to_length(v3, v3, 0.55f);
-    FastVecAdd(v3, v3, g->fE0);
+    FastVecAdd(v3, v3, g->motion.velocity.f);
     v3[2] = f20;
     FastVecAdd(vp, v1, v3);
     if (!coll_line(v1, vp, 2, 0, 0))
-        goto L_BAC;
-    h = (char *)&rilgar_coll_hit_r;
-    if (*(int *)(h + 0x18) != 0)
-        goto L_BAC;
-    if (*(int *)(h + 0x1C) == 0)
-        goto L_BAC;
-    if (!(1.2217305f < fast_atan2(*(float *)(h + 0x48), vector_length_xy(h + 0x40))))
-        goto L_BAC;
-    g->f8A4 = FastAddRots(fast_atan2(*(float *)(h + 0x40), *(float *)(h + 0x44)), 3.1415927f);
-    if (!(FastDiffRots(fast_atan2(g->fE0[0], g->fE0[1]), g->f8A4) < 0.7853982f))
-        goto L_BAC;
-    if (g->f2DC < 1.0f) {
-        Hero_TryMoveStateL05(111, 1);
+        goto no_wall;
+    h = &rilgar_coll_hit_r;
+    if (h->moby != 0)
+        goto no_wall;
+    if (h->unk1C == 0)
+        goto no_wall;
+    if (!(1.2217305f < fast_atan2(h->normal.f[2], vector_length_xy(h->normal.f))))
+        goto no_wall;
+    g->wall_hit_yaw = FastAddRots(fast_atan2(h->normal.f[0], h->normal.f[1]), 3.1415927f);
+    if (!(FastDiffRots(fast_atan2(g->motion.velocity.f[0], g->motion.velocity.f[1]), g->wall_hit_yaw) < 0.7853982f))
+        goto no_wall;
+    if (g->ground_distance < 1.0f) {
+        Hero_TryMoveStateL05(HERO_STATE_HOVERBOARD_WALL_HIT, 1);
         return 1;
     }
-    Hero_TryMoveStateL05(109, 1);
+    Hero_TryMoveStateL05(HERO_STATE_HOVERBOARD_CRASH, 1);
     return 1;
 
-L_BAC:
-    if (((H_9F0 *)(&g_hero))->b257 != 0) {
-        f20 = vector_length_xy(((H_9F0 *)(&g_hero))->f100);
-        if (f20 < vector_length_xy(((H_9F0 *)(&g_hero))->fE0) * 0.25f) {
-            Hero_TryMoveStateL05(109, 1);
+    /* Hit something with the board, or fell too low. */
+no_wall:
+    if (g_hero.wall_hit != 0) {
+        f20 = vector_length_xy(g_hero.motion.displacement.f);
+        if (f20 < vector_length_xy(g_hero.motion.velocity.f) * 0.25f) {
+            Hero_TryMoveStateL05(HERO_STATE_HOVERBOARD_CRASH, 1);
             return 1;
         }
     }
     ee = g_current_level_index_r;
-    if (ee == 5) {
-        if (((H_9F0 *)(&g_hero))->f80[2] < 61.4f) {
-            ((H_9F0 *)(&g_hero))->f8A0 = 61.4f;
-            Hero_TryMoveStateL05(110, 1);
+    if (ee == LEVEL_RILGAR) {
+        if (g_hero.motion.pos.f[2] < 61.4f) {
+            g_hero.board_floor_z = 61.4f;
+            Hero_TryMoveStateL05(HERO_STATE_HOVERBOARD_SPLASH, 1);
             return 1;
         }
     }
-    if (ee == 16) {
-        if (((H_9F0 *)(&g_hero))->f80[2] < 76.0f) {
-            ((H_9F0 *)(&g_hero))->f8A0 = 76.0f;
-            Hero_TryMoveStateL05(110, 1);
+    if (ee == LEVEL_KALEBO3) {
+        if (g_hero.motion.pos.f[2] < 76.0f) {
+            g_hero.board_floor_z = 76.0f;
+            Hero_TryMoveStateL05(HERO_STATE_HOVERBOARD_SPLASH, 1);
             return 1;
         }
-        if (((H_9F0 *)(&g_hero))->b12EA != 0) {
-            if (((H_9F0 *)(&g_hero))->f2DC < 0.1f) {
-                Hero_TryMoveStateL05(109, 1);
+        if (g_hero.on_slip_ground != 0) {
+            if (g_hero.ground_distance < 0.1f) {
+                Hero_TryMoveStateL05(HERO_STATE_HOVERBOARD_CRASH, 1);
                 return 1;
             }
         }
     }
-    if (((H_9F0 *)(&g_hero))->s30C != 0)
-        goto L_DEC;
-    pp = ((H_9F0 *)(&g_hero))->p8B4;
+    if (g_hero.frames_off_ground.s != 0)
+        goto landing;
+    pp = g_hero.race_path;
     if (pp == 0)
-        goto L_D68;
-    vp = ((H_9F0 *)(&g_hero))->f80;
+        goto on_track;
+    vp = g_hero.motion.pos.f;
     r16 = select_point_index_by_distance(vp, pp, 0.0f);
-    r4 = offset_path_index(((H_9F0 *)(&g_hero))->p8B4, r16, -1, 1);
-    ((H_9F0 *)(&g_hero))->s8C8 = r16;
+    r4 = offset_path_index(g_hero.race_path, r16, -1, 1);
+    g_hero.wrong_way_path_point = r16;
     if (g_current_level_index_r != LEVEL_RILGAR)
-        goto L_D68;
-    pts = (float (*)[4])((H_9F0 *)(&g_hero))->p8B4;
-    f1 = *(float *)((char *)pts + (r16 << 4) + 0x18);
-    f0 = *(float *)((char *)pts + (r4 << 4) + 0x18);
+        goto on_track;
+    pts = g_hero.race_path;
+    f1 = ((LevelPath *)((char *)pts + (r16 << 4)))->points[0].z;
+    f0 = ((LevelPath *)((char *)pts + (r4 << 4)))->points[0].z;
     if (f1 < f0)
         f20 = f1;
     else
         f20 = f0;
-    f2 = vec_distance_xy(vp, pts[r16 + 1]);
-    if (0.5f < f20 - ((H_9F0 *)(&g_hero))->f80[2]) {
+    f2 = vec_distance_xy(vp, &pts->points[r16]);
+    if (0.5f < f20 - g_hero.motion.pos.f[2]) {
         if (4.0f < f2) {
-            Hero_TryMoveStateL05(109, 1);
+            Hero_TryMoveStateL05(HERO_STATE_HOVERBOARD_CRASH, 1);
             return 1;
         }
     }
 
-L_D68:
-    if (((H_9F0 *)(&g_hero))->s30C != 0)
-        goto L_DEC;
-    if (((H_9F0 *)(&g_hero))->s8BC == 0)
-        goto L_DEC;
-    if (((H_9F0 *)(&g_hero))->s89C != 0)
-        goto L_DEC;
-    m = ((H_9F0 *)(&g_hero))->p2080;
-    if (m[0x53] != 85 && m[0x53] != 127)
-        goto L_DEC;
-    if (m[0x51] < 13) {
+    /* Off a ramp without a jump: the pose for the air. */
+on_track:
+    if (g_hero.frames_off_ground.s != 0)
+        goto landing;
+    if (g_hero.hoverboard_airborne == 0)
+        goto landing;
+    if (g_hero.board_jump_frames != 0)
+        goto landing;
+    m = g_hero.moby;
+    if (m->prev_seq != HERO_ANIM_BOARD_AIR && m->prev_seq != HERO_ANIM_BOARD_AIR_ARMED)
+        goto landing;
+    if (m->prev_frame < 13) {
         int r = select_hero_hoverboard_animation_variant();
         int t = scale_ticks(7);
         set_hero_animation(r, 14, (float)t);
     }
 
-L_DEC:
-    ok = (((H_9F0 *)(&g_hero))->s30C == 0);
-    if (((H_9F0 *)(&g_hero))->b257 != 0) {
-        if (absolute_float(((H_9F0 *)(&g_hero))->f218 - ((H_9F0 *)(&g_hero))->f2D8) < 0.05f)
+    /* The landing. */
+landing:
+    ok = (g_hero.frames_off_ground.s == 0);
+    if (g_hero.wall_hit != 0) {
+        if (absolute_float(g_hero.wall_contact_point.f[2] - g_hero.ground_z.f) < 0.05f)
             ok = 1;
     }
     if (ok == 0)
         return 0;
-    if (((H_9F0 *)(&g_hero))->s89C == 0)
+    if (g_hero.board_jump_frames == 0)
         return 0;
-    if (!(((H_9F0 *)(&g_hero))->fE0[2] < 0.0f))
+    if (!(g_hero.motion.velocity.f[2] < 0.0f))
         return 0;
     f20 = 1.0471976f;
-    if (f20 < absolute_float(((H_9F0 *)(&g_hero))->f94)) {
-        Hero_TryMoveStateL05(109, 1);
+    if (f20 < absolute_float(g_hero.motion.rot.f[1])) {
+        Hero_TryMoveStateL05(HERO_STATE_HOVERBOARD_CRASH, 1);
         return 1;
     }
-    if (f20 < absolute_float(((H_9F0 *)(&g_hero))->f90)) {
-        Hero_TryMoveStateL05(109, 1);
+    if (f20 < absolute_float(g_hero.motion.rot.f[0])) {
+        Hero_TryMoveStateL05(HERO_STATE_HOVERBOARD_CRASH, 1);
         return 1;
     }
-    if (1.3962634f < FastDiffRots(((H_9F0 *)(&g_hero))->f98, ((H_9F0 *)(&g_hero))->f874)) {
-        Hero_TryMoveStateL05(109, 1);
+    if (1.3962634f < FastDiffRots(g_hero.motion.rot.f[2], g_hero.board_air_yaw)) {
+        Hero_TryMoveStateL05(HERO_STATE_HOVERBOARD_CRASH, 1);
         return 1;
     }
-    if (((H_9F0 *)(&g_hero))->p2080[0x53] >= 105 && ((H_9F0 *)(&g_hero))->p2080[0x53] <= 108) {
-        if (((H_9F0 *)(&g_hero))->fAA8 < (float)((int *)&hoverboard_trick_min_frames)[((H_9F0 *)(&g_hero))->b88F]) {
-            Hero_TryMoveStateL05(109, 1);
+    if (g_hero.moby->prev_seq >= HERO_ANIM_BOARD_TRICK_1 && g_hero.moby->prev_seq <= HERO_ANIM_BOARD_TRICK_4) {
+        if (g_hero.anim_frame < (float)((int *)&hoverboard_trick_min_frames)[g_hero.air_pose_index]) {
+            Hero_TryMoveStateL05(HERO_STATE_HOVERBOARD_CRASH, 1);
             return 1;
         }
     }
 
-    if (special_items_base_r[0x13B] != 0) {
-        if (g_current_level_index_r == LEVEL_RILGAR && ((H_9F0 *)(&g_hero))->i6F0 == 4 &&
-            ((H_9F0 *)(&g_hero))->i70C >= 4) {
-            Flags_9F0 *fl = (Flags_9F0 *)gSkillPoints;
-            if (fl->f7 == 0) {
-                fl->f7 = 1;
+    if (gSpecialItems[SPECIAL_ITEM_ZOOMERATOR] != 0) {
+        if (g_current_level_index_r == LEVEL_RILGAR && g_hero.trick_count == 4 && g_hero.trick_most_turns >= 4) {
+            unsigned char *skill_points = (unsigned char *)gSkillPoints;
+            if (skill_points[7] == 0) {
+                skill_points[7] = 1;
                 allocate_voice_for_bank_entry(1, 0, 0);
                 queue_dialogue_message(TEXT_GOT_SKILL_POINT, -1);
             }
         }
-        ((H_9F0 *)(&g_hero))->i714 = 0;
+        g_hero.trick_score = 0;
     }
 
-    if (((H_9F0 *)(&g_hero))->i2084 == 108) {
-        Hero_TryMoveStateL05(107, 0);
-        ee = (int)((H_9F0 *)(&g_hero))->p2080;
-        if (((unsigned char *)ee)[0x53] != 85 && ((unsigned char *)ee)[0x53] != 127) {
+    if (g_hero.state.current == HERO_STATE_HOVERBOARD_JUMP) {
+        Hero_TryMoveStateL05(HERO_STATE_HOVERBOARD, 0);
+        ee = (int)g_hero.moby;
+        if (((Moby *)ee)->prev_seq != HERO_ANIM_BOARD_AIR && ((Moby *)ee)->prev_seq != HERO_ANIM_BOARD_AIR_ARMED) {
             int r = select_hero_hoverboard_animation_variant();
             int t = scale_ticks(7);
             set_hero_animation(r, 14, (float)t);
         }
         return 1;
     }
-    c = ((H_9F0 *)(&g_hero))->p2080[0x53];
-    if (c != 85 && c != 127) {
+    c = g_hero.moby->prev_seq;
+    if (c != HERO_ANIM_BOARD_AIR && c != HERO_ANIM_BOARD_AIR_ARMED) {
         int r = select_hero_hoverboard_animation_variant();
         int t = scale_ticks(7);
         set_hero_animation(r, 14, (float)t);

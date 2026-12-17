@@ -710,7 +710,7 @@ void update_hero_item_slot_blends(void) {
             }
             {
                 Hero *h = (Hero *)VIA_BASE(g_hero);
-                if (h->unk20AF != 0) {
+                if (h->hide_item != 0) {
                     MobyAnimSlot *t1;
                     want = 0;
                     t1 = HAND_SLOT(i);
@@ -1338,7 +1338,7 @@ void update_hero_item_rotation_from_history(char *arg, void *mat) {
 
     {
         struct Hero *b = (struct Hero *)VIA_BASE(g_hero);
-        if (b->state.control_mode == 22) {
+        if (b->state.control_mode == HERO_MODE_HOVERBOARD) {
             hero_item_history_delay_target = 14;
         } else if (b->state.current == HERO_STATE_RUN) {
             hero_item_history_delay_target = 5;
@@ -2091,7 +2091,8 @@ extern void hero_update_items();
 /* Updates everything about the hero's items each frame: first what may be switched or used now, then the mobys. */
 void update_hero_equipped_items(void) {
     char *g = VIA_BASE(g_hero);
-    if (((struct Hero *)g)->unk308 == 1 || (unsigned)(((struct Hero *)g)->state.control_mode - 0x15) < 2 ||
+    if (((struct Hero *)g)->unk308 == 1 ||
+        (unsigned)(((struct Hero *)g)->state.control_mode - HERO_MODE_HOVERBOARD_21) < 2 ||
         hero_is_in_special_state()) {
         struct Hero *q = (struct Hero *)VIA_BASE(g_hero);
         *(char *)&q->item_select_blocked = 1;
@@ -2099,15 +2100,16 @@ void update_hero_equipped_items(void) {
     }
     if (hero_is_in_special_state()) {
         struct Hero *q = (struct Hero *)VIA_BASE(g_hero);
-        *(char *)&q->unk20AE = 1;
+        *(char *)&q->hide_wrench = 1;
     } else {
         struct Hero *h = (struct Hero *)VIA_BASE(g_hero);
-        if (h->state.control_mode == 21 || (h->state.control_mode == 22 || h->state.control_mode == HERO_MODE_LEDGE) ||
+        if (h->state.control_mode == HERO_MODE_HOVERBOARD_21 ||
+            (h->state.control_mode == HERO_MODE_HOVERBOARD || h->state.control_mode == HERO_MODE_LEDGE) ||
             h->state.current == 18) {
             struct Hero *q = (struct Hero *)VIA_BASE(g_hero);
-            *(char *)&q->unk20AE = 1;
+            *(char *)&q->hide_wrench = 1;
         } else {
-            *(char *)&h->unk20AE = 0;
+            *(char *)&h->hide_wrench = 0;
         }
     }
     spawn_hero_item_mobies();
@@ -2327,8 +2329,8 @@ s32 hero_check_damage(s32 arg) {
                 HeroEnterMoveState(id, 1);
                 return 1;
             }
-            if (g_hero_r4.state.control_mode == 22) {
-                HeroEnterMoveState(109, 1);
+            if (g_hero_r4.state.control_mode == HERO_MODE_HOVERBOARD) {
+                HeroEnterMoveState(HERO_STATE_HOVERBOARD_CRASH, 1);
                 g_hero_r4.motion.resolved_velocity_z.f[2] = g_frame_time * 7.0f;
                 return 1;
             }
@@ -3088,7 +3090,7 @@ void update_hero_ground_contact_and_surface_slopes(void) {
         if (g_hero_r7.ground_distance < 0.02f) {
             g_hero_r7.frames_off_ground.s = 0;
             if (g_hero_r7.ground_slope.f <= 0.87266463f || g_hero_r7.gravity_mode == 1 ||
-                g_hero_r7.state.control_mode == 22) {
+                g_hero_r7.state.control_mode == HERO_MODE_HOVERBOARD) {
                 g_hero_r7.air_frames.s = 0;
                 g_hero_r7.last_landed_moby = coll_hit_result_r2.moby;
             }
@@ -3127,7 +3129,7 @@ d1:
     g_hero_r7.foot_pitch.i[1] = 0;
     g_hero_r7.foot_height.i[0] = 0;
     g_hero_r7.foot_height.i[1] = 0;
-    if (g_hero_r7.state.control_mode == HERO_MODE_GRIND || g_hero_r7.state.control_mode == 21 ||
+    if (g_hero_r7.state.control_mode == HERO_MODE_GRIND || g_hero_r7.state.control_mode == HERO_MODE_HOVERBOARD_21 ||
         g_hero_r7.state.control_mode == HERO_MODE_ATTACK || g_hero_r7.state.control_mode == HERO_MODE_JUMP ||
         g_hero_r7.state.control_mode == HERO_MODE_LAND || g_hero_r7.state.control_mode == HERO_MODE_LEDGE) {
         return;
@@ -3186,7 +3188,7 @@ void correct_hero_ground_penetration(void) {
         f1 = g->ground_distance;
         if (!(f1 < 0.0f))
             return;
-        if (f1 < f2 + 0.0001f || g->state.current == 62) {
+        if (f1 < f2 + 0.0001f || g->state.current == HERO_STATE_HOVERBOARD_62) {
             qcopy(&g->motion.pos, &g->ground_point);
             return;
         }

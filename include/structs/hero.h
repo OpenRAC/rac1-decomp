@@ -124,11 +124,11 @@ struct HeroItemSlot {
     s32 state; /* 0x24: 0 empty, 2 ready, 3 released */
     s32 item_id; /* 0x28: item in the slot */
     f32 glow_phase; /* 0x2C: phase of the item moby's colour pulse (FUN_L00_002080b0) */
-    f32 unk30; /* 0x30 */
-    f32 unk34; /* 0x34 */
-    s32 unk38; /* 0x38 */
-    s16 unk3C; /* 0x3C */
-    u16 unk3E; /* 0x3E */
+    f32 dust_size; /* 0x30: items[6]: dust at the hero's feet (configure_hero_point_effect_emission) */
+    f32 dust_size_range; /* 0x34: so much more or less */
+    s32 dust_frames; /* 0x38: frames left */
+    s16 dust_count; /* 0x3C: puffs a frame at each foot */
+    u16 dust_flags; /* 0x3E: 1 flies the way the hero faces, 0x80 off */
     s32 locked_on; /* 0x40: items[6]: aim lock (func_L00_002B33E8) */
     u8 pad_44[4];
     struct Moby
@@ -513,15 +513,18 @@ struct Hero {
     f32 unk6B4; /* 0x6B4 */
     u8 pad_6B8[8];
     Vec4 smoothed_spin_stick; /* 0x6C0: 0x60 bytes cleared by FillTransferWords */
-    f32 pivot_rot_x; /* 0x6D0 */
-    f32 trick_rot_y; /* 0x6D4 */
-    u8 pad_6D8[8];
-    s32 tricks_landed[6]; /* 0x6E0: one flag per pose, indexed by unk88F */
-    s32 unk6F8; /* 0x6F8: counts the flags set in unk6E0 */
-    u8 pad_6FC[4];
-    s32 unk700[3]; /* 0x700: cleared with unk6E0 when the HUD combo ends (FUN_L05_00262b58) */
-    s32 unk70C; /* 0x70C: combo count the HUD keeps the best of (FUN_L05_00262b58) */
-    u8 pad_710[16];
+    f32 trick_rot[3]; /* 0x6D0: turned in this jump, around each axis */
+    u8 pad_6DC[4];
+    s32 tricks_landed[4]; /* 0x6E0: one flag per trick of this jump (air_pose_index) */
+    s32 trick_count; /* 0x6F0: how many of those are set */
+    f32 trick_multiplier; /* 0x6F4: points factor for trick_count */
+    s32 trick_frames; /* 0x6F8: frames that the tricks were held */
+    s32 trick_points; /* 0x6FC: points for the tricks */
+    s32 trick_turns[3]; /* 0x700: full turns around each axis */
+    s32 trick_most_turns; /* 0x70C: the most of them */
+    s32 trick_turn_points; /* 0x710: points for the turns */
+    s32 trick_score; /* 0x714: points of this jump, with everything */
+    u8 pad_718[8];
     Vec4 smoothed_steer_stick; /* 0x720 */
     u8 pad_730[16];
     Vec4 unk740; /* 0x740 */
@@ -541,7 +544,7 @@ struct Hero {
     f32 board_gravity; /* 0x860 */
     s32 boost_frames; /* 0x864 */
     f32 boost_speed; /* 0x868 */
-    u8 *hoverboard_moby; /* 0x86C */
+    struct Moby *hoverboard_moby; /* 0x86C */
     s32 unk870; /* 0x870 */
     f32 board_air_yaw; /* 0x874 */
     f32 air_yaw_spring_vel; /* 0x878 */
@@ -555,21 +558,21 @@ struct Hero {
     u8 trick_input; /* 0x88D */
     u8 vert_ramp_launch; /* 0x88E */
     u8 air_pose_index; /* 0x88F */
-    u8 *unk890; /* 0x890 */
+    struct Moby *race_prize_giver; /* 0x890: moby that gives the prize after the race */
     s32 race_time_frames; /* 0x894: frame counter shown as m:ss.hh on the HUD (FUN_L05_00266710) */
     s16 race_path_node; /* 0x898 */
     s16 race_lap; /* 0x89A: shown + 1 (capped at 3) on the HUD (FUN_L05_00266320) */
     s16 board_jump_frames; /* 0x89C */
     s16 board_jump_cooldown; /* 0x89E */
     f32 board_floor_z; /* 0x8A0 */
-    f32 unk8A4; /* 0x8A4 */
+    f32 wall_hit_yaw; /* 0x8A4: yaw away from the wall the hoverboard hit */
     s32 race_score; /* 0x8A8: count shown on the HUD (FUN_L05_00266710) */
     s16 high_jump_window; /* 0x8AC */
     u8 off_course_frames; /* 0x8AE */
     u8 off_course_reset_pending; /* 0x8AF */
     s16 height_ring_count; /* 0x8B0 */
     s16 ground_distance_history_index; /* 0x8B2 */
-    void *race_path; /* 0x8B4 */
+    struct LevelPath *race_path; /* 0x8B4 */
     union {
         f32 f;
         s32 i;
@@ -669,7 +672,7 @@ struct Hero {
     s32 unkA7C; /* 0xA7C */
     s32 last_landed_moby; /* 0xA80 */
     u8 *vehicle_moby; /* 0xA84 */
-    u8 *own_moby; /* 0xA88 */
+    struct Moby *own_moby; /* 0xA88: Ratchet's moby, while moby is the one the player plays as */
     void *vehicle_mode3_moby; /* 0xA8C */
     f32 anim_speed; /* 0xA90 */
     f32 anim_frame_rate; /* 0xA94 */
@@ -765,7 +768,7 @@ struct Hero {
     f32 stick_y; /* 0x1D24 */
     u8 pad_1D28[40];
     Vec4 glow_pos[4]; /* 0x1D50: three points of the Hologuise; [3] the pack or the antenna */
-    struct HeroManipulator unk1D90; /* 0x1D90: manipulator record (FUN_L00_00234808) */
+    struct HeroManipulator slot5_spin; /* 0x1D90: manipulator record (FUN_L00_00234808) */
     Vec4 draw_queue_vec[8]; /* 0x1DD0: quad positions */
     s32 draw_queue_val[8]; /* 0x1E50: colors/values */
     f32 draw_queue_f0[8]; /* 0x1E70: size/param0 */
@@ -818,8 +821,8 @@ struct Hero {
     u8 item_hands; /* 0x20AB: ItemDef.hands of the item in slot 0 */
     u8 item_use_locked; /* 0x20AC */
     u8 tilt_disabled; /* 0x20AD */
-    u8 unk20AE; /* 0x20AE */
-    u8 unk20AF; /* 0x20AF */
+    u8 hide_wrench; /* 0x20AE: hides the item in hand when it is the Wrench */
+    u8 hide_item; /* 0x20AF: hides the item in hand */
     u8 hydro_tank_full; /* 0x20B0: a 0/1 flag; read unsigned by func_L00_002E0E50 (Lombyte's project: s8) */
     u8 fall_fade_pending; /* 0x20B1 */
     u8 unk20B2; /* 0x20B2 */
@@ -862,8 +865,8 @@ struct Hero {
     u8 pad_2258[24];
     s32 fidget_index; /* 0x2270 */
     s32 look_target; /* 0x2274: moby the hero looks at (update_hero_target_tracking) */
-    void *unk2278; /* 0x2278 */
-    s32 unk227C; /* 0x227C */
+    struct Moby *linked_moby; /* 0x2278: its animation follows the hero's: the hoverboard */
+    s16 *linked_anims; /* 0x227C: pairs of hero animation and its own one, ends with -1 */
     struct Moby *damage_source_moby; /* 0x2280 */
     s32 unk2284; /* 0x2284 */
     f32 reach_distance; /* 0x2288 */
@@ -896,9 +899,9 @@ struct Hero {
     s16 glow_pulse_level; /* 0x22E0 */
     s16 pad22E2; /* 0x22E2 */
     s32 hologuise_glow_color; /* 0x22E4: colour of the Hologuise glow */
-    f32 unk22E8; /* 0x22E8: phase for the items[4].moby colour */
-    f32 unk22EC; /* 0x22EC: phase for the items[4].moby2 colour */
-    f32 unk22F0; /* 0x22F0: phase for the items[5].moby colour */
+    f32 slot4_glow_phase; /* 0x22E8: of items[4].moby */
+    f32 slot4_glow_phase2; /* 0x22EC: of items[4].moby2 */
+    f32 slot5_glow_phase; /* 0x22F0: of items[5].moby, and the turn of its joint */
     s32 color_fade_active; /* 0x22F4 */
     s32 tint_color; /* 0x22F8 */
     s16 antenna_flash_timer; /* 0x22FC: frames left of the flash of Clank's antenna */

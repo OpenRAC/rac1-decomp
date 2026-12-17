@@ -1423,7 +1423,7 @@ u8 *spawn_decoy(s32 value, u128_C48C8 *position, u128_C48C8 *other_position) {
         *(u16 *)(data + 0x0c) = 4;
         *(u16 *)(data + 0x0e) = 15;
         append_unique_moby_index(m, decoy_list_r, 31);
-        if (g_hero_r4.unk20A5 != 0 || g_hero_r4.unk20AF != 0)
+        if (g_hero_r4.unk20A5 != 0 || g_hero_r4.hide_item != 0)
             ((Moby *)m)->flags |= 0x41;
     }
     return m;
@@ -3201,7 +3201,7 @@ char *spawn_glove_of_doom_held_moby(int a0, char *pos, char *vec) {
         d->timer = 0;
         ((Moby *)m)->scale = *(float *)(*(char **)&((struct Moby *)m)->pclass + 0x24) * 0.01f;
         g = (struct Hero *)g_hero;
-        if (g->unk20A5 != 0 || g->unk20AF != 0) {
+        if (g->unk20A5 != 0 || g->hide_item != 0) {
             ((Moby *)m)->flags |= 0x41;
         }
         old = (char *)glove_of_doom_ring[glove_of_doom_ring_index];

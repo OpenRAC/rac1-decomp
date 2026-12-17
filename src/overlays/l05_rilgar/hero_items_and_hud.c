@@ -1766,9 +1766,9 @@ void HeroL05_UpdateStateTransitions(void) {
                             Hero_TryMoveStateL05(HERO_STATE_IDLE, 0);
                         }
                         break;
-                    case 107:
+                    case HERO_STATE_HOVERBOARD:
                         FastDecTimer(&g_hero.board_jump_cooldown);
-                        if (hero_pick_help_mode()) {
+                        if (update_hero_hoverboard_crash()) {
                             break;
                         }
                         if (g_hero.board_jump_frames != 0) {
@@ -1837,7 +1837,7 @@ void HeroL05_UpdateStateTransitions(void) {
                                             g_hero.motion.resolved_velocity.f[2] = z;
                                             g_hero.motion.resolved_velocity_z.f[2] = z;
                                             g_hero.motion.displacement.f[2] = z;
-                                            Hero_TryMoveStateL05(108, 1);
+                                            Hero_TryMoveStateL05(HERO_STATE_HOVERBOARD_JUMP, 1);
                                             break;
                                         }
                                         {
@@ -1858,7 +1858,7 @@ void HeroL05_UpdateStateTransitions(void) {
                                 }
                             }
                             if (g_hero.board_jump_frames != 0 && g_hero.board_jump_frames < scale_ticks(17) &&
-                                g_hero.state.current != 108 &&
+                                g_hero.state.current != HERO_STATE_HOVERBOARD_JUMP &&
                                 ((g_controller_state.held & PAD_CROSS) || g_hero.board_jump_frames < scale_ticks(4))) {
                                 float dz = g_frame_time * 0.59f;
                                 g_hero.motion.displacement.f[2] += dz;
@@ -1903,7 +1903,7 @@ void HeroL05_UpdateStateTransitions(void) {
                             }
                         }
                         break;
-                    case 108:
+                    case HERO_STATE_HOVERBOARD_JUMP:
                         if (((unsigned char *)g_hero.moby)[0x53] == 85 || ((unsigned char *)g_hero.moby)[0x53] == 127) {
                             g_hero.board_jump_land_frames = truncate_float_to_s32(
                                 predict_hero_trajectory_intercept_time(60.0f, g_hero.board_gravity, -1.0f));
@@ -1915,17 +1915,17 @@ void HeroL05_UpdateStateTransitions(void) {
                                 g_hero.anim_speed = 2.2f;
                             }
                         }
-                        if (hero_pick_help_mode()) {
+                        if (update_hero_hoverboard_crash()) {
                             break;
                         }
                         update_hero_hoverboard_trick_animations();
                         process_hero_race_object_interactions();
                         update_hero_hoverboard_trick_score();
                         break;
-                    case 109:
+                    case HERO_STATE_HOVERBOARD_CRASH:
                         if (g_current_level_index == LEVEL_RILGAR && 61.4f > g_hero.motion.pos.f[2]) {
                             g_hero.board_floor_z = 61.4f;
-                            Hero_TryMoveStateL05(110, 1);
+                            Hero_TryMoveStateL05(HERO_STATE_HOVERBOARD_SPLASH, 1);
                             g_hero.board_respawn_delay = scale_ticks(70) - g_hero.state_timer;
                             if (g_hero.board_respawn_delay < scale_ticks(30)) {
                                 g_hero.board_respawn_delay = scale_ticks(30);
@@ -1934,7 +1934,7 @@ void HeroL05_UpdateStateTransitions(void) {
                         }
                         if (g_current_level_index == LEVEL_KALEBO3 && 76.0f > g_hero.motion.pos.f[2]) {
                             g_hero.board_floor_z = 76.0f;
-                            Hero_TryMoveStateL05(110, 1);
+                            Hero_TryMoveStateL05(HERO_STATE_HOVERBOARD_SPLASH, 1);
                             g_hero.board_respawn_delay = scale_ticks(70) - g_hero.state_timer;
                             if (g_hero.board_respawn_delay < scale_ticks(30)) {
                                 g_hero.board_respawn_delay = scale_ticks(30);
@@ -1944,22 +1944,22 @@ void HeroL05_UpdateStateTransitions(void) {
                         if (g_hero.anim_flags & 2) {
                             compute_hero_hoverboard_respawn_transform(v0, v1);
                             g_hero.board_air_yaw = v1[2];
-                            set_race_camera(v0, v1, 107, 1);
+                            set_race_camera(v0, v1, HERO_STATE_HOVERBOARD, 1);
                         }
                         break;
-                    case 110:
+                    case HERO_STATE_HOVERBOARD_SPLASH:
                         if (5.0f > g_hero.motion.pos.f[0] || 5.0f > g_hero.motion.pos.f[1] ||
                             g_hero.state_timer > g_hero.board_respawn_delay) {
                             compute_hero_hoverboard_respawn_transform(v0, v1);
                             g_hero.board_air_yaw = v1[2];
-                            set_race_camera(v0, v1, 107, 1);
+                            set_race_camera(v0, v1, HERO_STATE_HOVERBOARD, 1);
                         }
                         break;
-                    case 111:
+                    case HERO_STATE_HOVERBOARD_WALL_HIT:
                         if (g_hero.anim_flags & 2) {
                             compute_hero_hoverboard_respawn_transform(v0, v1);
                             g_hero.board_air_yaw = v1[2];
-                            set_race_camera(v0, v1, 107, 1);
+                            set_race_camera(v0, v1, HERO_STATE_HOVERBOARD, 1);
                         }
                         break;
                     case HERO_STATE_VEHICLE_MODE_3_IDLE:

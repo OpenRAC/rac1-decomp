@@ -227,7 +227,7 @@ void HeroL16_UpdateGroundCollision(void) {
     if (kalebo3_coll_hit.moby != 0) {
         if (is_moby_in_class_range_500_to_540(kalebo3_coll_hit.moby)) {
             g_hero.on_flagged_ground_moby = 1;
-            if ((u32)(g_hero.state.control_mode - 0x15) < 2) {
+            if ((u32)(g_hero.state.control_mode - HERO_MODE_HOVERBOARD_21) < 2) {
                 add_hero_gravity_offset((u8 *)&kalebo3_coll_hit.point, (u8 *)&kalebo3_coll_hit.point, 1.0f);
             }
         }
@@ -250,7 +250,8 @@ void HeroL16_UpdateGroundCollision(void) {
         }
         if (g_hero.ground_distance < 0.02f) {
             g_hero.frames_off_ground.s = 0;
-            if (g_hero.ground_slope.f <= 0.87266463f || g_hero.gravity_mode == 1 || g_hero.state.control_mode == 22) {
+            if (g_hero.ground_slope.f <= 0.87266463f || g_hero.gravity_mode == 1 ||
+                g_hero.state.control_mode == HERO_MODE_HOVERBOARD) {
                 g_hero.air_frames.s = 0;
                 g_hero.last_landed_moby = kalebo3_coll_hit.moby;
             }
@@ -289,7 +290,7 @@ d1:
     g_hero.foot_pitch.i[1] = 0;
     g_hero.foot_height.i[0] = 0;
     g_hero.foot_height.i[1] = 0;
-    if (g_hero.state.control_mode == HERO_MODE_GRIND || g_hero.state.control_mode == 21 ||
+    if (g_hero.state.control_mode == HERO_MODE_GRIND || g_hero.state.control_mode == HERO_MODE_HOVERBOARD_21 ||
         g_hero.state.control_mode == HERO_MODE_ATTACK || g_hero.state.control_mode == HERO_MODE_JUMP ||
         g_hero.state.control_mode == HERO_MODE_LAND || g_hero.state.control_mode == HERO_MODE_LEDGE) {
         return;
@@ -360,13 +361,13 @@ int HeroL16_ApplyPositionOffset(int mode) {
     }
     control_mode = hero.state.control_mode;
     if (control_mode == 17) {
-    } else if (control_mode == 22) {
+    } else if (control_mode == HERO_MODE_HOVERBOARD) {
         transform_hero_local_offset_to_world(&collision_position_offset, 0.0f, 0.0f, 0.7f);
         FastVecSub(&collision_position_offset, &collision_position_offset, &hero.motion.pos);
     } else {
         int c = hero.gravity_mode;
         if (c != 0 || hero.unk1F8 != 0) {
-            if (c == 1 || hero.unk1F8 != 0 || (unsigned)(control_mode - 0x15) < 2U) {
+            if (c == 1 || hero.unk1F8 != 0 || (unsigned)(control_mode - HERO_MODE_HOVERBOARD_21) < 2U) {
                 add_hero_up_offset(&collision_position_offset, &collision_position_offset, 0.6f);
             } else {
                 add_hero_gravity_offset(&collision_position_offset, &collision_position_offset, -hero.capsule_bottom);
@@ -391,7 +392,7 @@ int HeroL16_ApplyPositionOffset(int mode) {
                 collision_result = coll_sphere(0.6f, &hero.motion.pos, mask, hero.moby);
                 if (collision_result == 0)
                     break;
-            } else if (control_mode == 22) {
+            } else if (control_mode == HERO_MODE_HOVERBOARD) {
                 collision_result = coll_sphere(frame_scale * 0.5f, &hero.motion.pos, mask, hero.moby);
                 if (collision_result == 0)
                     break;
@@ -507,7 +508,7 @@ void integrate_hero_motion(void) {
             if (limit < length)
                 vec_set_length_xy(position, position, limit);
         }
-    } else if (player->state.control_mode == 21) {
+    } else if (player->state.control_mode == HERO_MODE_HOVERBOARD_21) {
         float limit = 0.6f;
 
         if (!player->collision_off_frames) {
@@ -516,7 +517,7 @@ void integrate_hero_motion(void) {
             if (FastVecLength(limited_velocity) > limit)
                 vec_scale_to_length(limited_velocity, limited_velocity, limit);
         }
-    } else if (player->state.control_mode == 22) {
+    } else if (player->state.control_mode == HERO_MODE_HOVERBOARD) {
         qcopy(work.f, position);
         work.f[2] += 0.5f;
         FastVecAdd(plane.f, work.f, (char *)&g_hero.motion.velocity);

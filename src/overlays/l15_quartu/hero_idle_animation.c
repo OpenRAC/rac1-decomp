@@ -97,7 +97,7 @@ int HeroQuartu_TrySetMoveState(int a, int b) {
             p->tilt_disabled = 0;
             p->item_select_blocked = 0;
             p->unk20B2 = 0;
-            p->unk20AF = 0;
+            p->hide_item = 0;
             p->glow_pulse_level = 0;
             clear_moby_transform_history(&p->trail);
         }

@@ -201,7 +201,7 @@ s32 HeroL06_TryApplyHitKnockback(s32 arg) {
                 HeroL06_TrySetMoveState(id, 1);
                 return 1;
             }
-            if (g_hero_r.state.control_mode == 22) {
+            if (g_hero_r.state.control_mode == HERO_MODE_HOVERBOARD) {
                 HeroL06_TrySetMoveState(109, 1);
                 g_hero_r.motion.resolved_velocity_z.f[2] = g_frame_time * 7.0f;
                 return 1;
@@ -401,7 +401,8 @@ void HeroL06_ResetMotionState(void) {
         }
         if (g_hero.ground_distance < 0.02f) {
             g_hero.frames_off_ground.s = 0;
-            if (g_hero.ground_slope.f <= 0.87266463f || g_hero.gravity_mode == 1 || g_hero.state.control_mode == 22) {
+            if (g_hero.ground_slope.f <= 0.87266463f || g_hero.gravity_mode == 1 ||
+                g_hero.state.control_mode == HERO_MODE_HOVERBOARD) {
                 g_hero.air_frames.s = 0;
                 g_hero.last_landed_moby = blarg_coll_hit.moby;
             }
@@ -440,7 +441,7 @@ d1:
     g_hero.foot_pitch.i[1] = 0;
     g_hero.foot_height.i[0] = 0;
     g_hero.foot_height.i[1] = 0;
-    if (g_hero.state.control_mode == HERO_MODE_GRIND || g_hero.state.control_mode == 21 ||
+    if (g_hero.state.control_mode == HERO_MODE_GRIND || g_hero.state.control_mode == HERO_MODE_HOVERBOARD_21 ||
         g_hero.state.control_mode == HERO_MODE_ATTACK || g_hero.state.control_mode == HERO_MODE_JUMP ||
         g_hero.state.control_mode == HERO_MODE_LAND || g_hero.state.control_mode == HERO_MODE_LEDGE) {
         return;

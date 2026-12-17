@@ -271,7 +271,7 @@ s32 process_hero_incoming_hit(s32 arg) {
                 HeroQuartu_TrySetMoveState(id, 1);
                 return 1;
             }
-            if (g_hero.state.control_mode == 22) {
+            if (g_hero.state.control_mode == HERO_MODE_HOVERBOARD) {
                 HeroQuartu_TrySetMoveState(109, 1);
                 g_hero.motion.resolved_velocity_z.f[2] = g_frame_time * 7.0f;
                 return 1;

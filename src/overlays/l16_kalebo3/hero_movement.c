@@ -710,7 +710,7 @@ void Hero_UpdateStatePhysics(void) {
             clip_hero_horizontal_velocity(0);
             update_hero_water_height_and_bobbing();
             break;
-        case 62: {
+        case HERO_STATE_HOVERBOARD_62: {
             int steep;
             int tilted;
             float d;
@@ -879,8 +879,8 @@ void Hero_UpdateStatePhysics(void) {
                 add_hero_gravity_offset(g_hero.motion.velocity.f, g_hero.motion.velocity.f, g_frame_time_sq * 20.0f);
             }
         } break;
-        case 107:
-        case 108: {
+        case HERO_STATE_HOVERBOARD:
+        case HERO_STATE_HOVERBOARD_JUMP: {
             int boost;
             int n;
             float lean;
@@ -888,7 +888,7 @@ void Hero_UpdateStatePhysics(void) {
             if (g_hero.motion.pos.f[0] < 5.0f || g_hero.motion.pos.f[1] < 5.0f) {
                 compute_hero_hoverboard_respawn_transform(vec[0], vec[1]);
                 g_hero.board_air_yaw = vec[1][2];
-                set_race_camera(vec[0], vec[1], 107, 1);
+                set_race_camera(vec[0], vec[1], HERO_STATE_HOVERBOARD, 1);
             }
             if (g_hero.hoverboard_airborne != 0) {
                 if (g_hero.frames_off_ground.s == 0 && g_hero.board_jump_frames == 0) {
@@ -1063,8 +1063,8 @@ void Hero_UpdateStatePhysics(void) {
                 smooth_and_clamp_value_pair(vec[1], g_hero.smoothed_spin_stick.f, g_frame_scale_sq * 0.2f);
                 x = -vec[1][0] * (g_frame_time * 12.217304f);
                 y = -vec[1][1] * (g_frame_time * 12.217304f);
-                g_hero.pivot_rot_x += x;
-                g_hero.trick_rot_y += y;
+                g_hero.trick_rot[0] += x;
+                g_hero.trick_rot[1] += y;
                 rotate_hero_about_local_pivot(vec[0], x, y, 0.0f);
             }
             update_hero_hoverboard_race_progress();
@@ -1111,7 +1111,7 @@ void Hero_UpdateStatePhysics(void) {
                 }
             }
         } break;
-        case 109: {
+        case HERO_STATE_HOVERBOARD_CRASH: {
             float len;
             float grav;
             int r;
@@ -1144,7 +1144,7 @@ void Hero_UpdateStatePhysics(void) {
             step_angle_toward_target_v(&g_hero.motion.rot.f[1], 0.0f, 0, g_frame_time * 6.108652f);
             step_angle_toward_target_v(&g_hero.motion.rot.f[0], 0.0f, 0, g_frame_time * 6.108652f);
         } break;
-        case 110:
+        case HERO_STATE_HOVERBOARD_SPLASH:
             if (((Moby *)g_hero.hoverboard_moby) != 0) {
                 ((Moby *)g_hero.hoverboard_moby)->command = 2;
             }
@@ -1154,11 +1154,11 @@ void Hero_UpdateStatePhysics(void) {
             step_angle_toward_target_v(&g_hero.motion.rot.f[1], 0.0f, 0, g_frame_time * 6.108652f);
             step_angle_toward_target_v(&g_hero.motion.rot.f[0], 0.0f, 0, g_frame_time * 6.108652f);
             break;
-        case 111:
+        case HERO_STATE_HOVERBOARD_WALL_HIT:
             clear_u64_value(g_hero.motion.velocity.f);
             step_angle_toward_target_v(&g_hero.motion.rot.f[1], 0.0f, 0, g_frame_time * 6.108652f);
             step_angle_toward_target_v(&g_hero.motion.rot.f[0], 0.0f, 0, g_frame_time * 6.108652f);
-            step_angle_toward_target_v(&g_hero.motion.rot.f[2], g_hero.unk8A4, 0, g_frame_time * 8.726646f);
+            step_angle_toward_target_v(&g_hero.motion.rot.f[2], g_hero.wall_hit_yaw, 0, g_frame_time * 8.726646f);
             break;
         case HERO_STATE_WAIT_FOR_ITEM_RELEASE_THEN_IDLE: {
             int anim;

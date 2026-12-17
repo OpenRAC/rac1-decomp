@@ -2,8 +2,8 @@
 void update_hero_hoverboard_race_progress(void) {
     float v0[4] __attribute__((aligned(16)));
     float v1[4] __attribute__((aligned(16)));
-    Data_254DE8 *d;
-    Path *path;
+    HoverboardVars *d;
+    LevelPath *path;
     int near;
     int j;
     int k;
@@ -15,12 +15,13 @@ void update_hero_hoverboard_race_progress(void) {
     if (((Moby *)g_hero.hoverboard_moby) == 0) {
         return;
     }
-    d = (Data_254DE8 *)((Moby *)g_hero.hoverboard_moby)->pvars;
-    if (d->f20 == -1) {
+    d = (HoverboardVars *)((Moby *)g_hero.hoverboard_moby)->pvars;
+    if (d->race_path == -1) {
         return;
     }
-    path = rilgar_paths_r2[d->f20];
-    g_hero.race_path = (void *)path;
+    path = rilgar_paths_r2[d->race_path];
+    g_hero.race_path = path;
+    /* Kalebo III: two places where the track comes close to itself. The hero may skip the points before them. */
     if (g_current_level_index_r == LEVEL_KALEBO3) {
         *(u128_254DE8 *)v0 = 0;
         v0[0] = 163.0f;
@@ -50,20 +51,21 @@ void update_hero_hoverboard_race_progress(void) {
         int next;
 
         i = g_hero.race_path_node;
-        n1 = path->n + 1;
-        next = (i + n1) % path->n;
-        ang = fast_atan2(path->p[next].x - path->p[i].x, path->p[next].y - path->p[i].y);
-        if (FastDiffRots(ang, fast_atan2(g_hero.motion.pos.f[0] - path->p[i].x,
-                                         g_hero.motion.pos.f[1] - path->p[i].y)) < 1.5707964f) {
+        n1 = path->count + 1;
+        next = (i + n1) % path->count;
+        ang = fast_atan2(path->points[next].x - path->points[i].x, path->points[next].y - path->points[i].y);
+        if (FastDiffRots(ang, fast_atan2(g_hero.motion.pos.f[0] - path->points[i].x,
+                                         g_hero.motion.pos.f[1] - path->points[i].y)) < 1.5707964f) {
             g_hero.race_path_node = next;
             if (next == 0) {
                 g_hero.race_lap++;
             }
         }
     }
+    /* Fallen off the track: the same as the wrong way, with 110 of the 180 frames left. */
     near = 0;
     if (g_current_level_index_r == LEVEL_KALEBO3) {
-        if (g_hero.motion.pos.f[2] < path->p[g_hero.race_path_node].z - 2.0f) {
+        if (g_hero.motion.pos.f[2] < path->points[g_hero.race_path_node].z - 2.0f) {
             near = 1;
             if (g_hero.off_course_frames < scale_ticks(70)) {
                 g_hero.off_course_frames = scale_ticks(70);
@@ -76,9 +78,9 @@ void update_hero_hoverboard_race_progress(void) {
         int next;
 
         i = g_hero.wrong_way_path_point;
-        n1 = path->n + 1;
-        next = (i + n1) % path->n;
-        dir = fast_atan2(path->p[next].x - path->p[i].x, path->p[next].y - path->p[i].y);
+        n1 = path->count + 1;
+        next = (i + n1) % path->count;
+        dir = fast_atan2(path->points[next].x - path->points[i].x, path->points[next].y - path->points[i].y);
     }
     if (near != 0 || (FastDiffRots(g_hero.motion.rot.f[2], dir) > 1.5707964f && g_hero.trick_input == 0)) {
         g_hero.off_course_frames++;
@@ -89,14 +91,15 @@ void update_hero_hoverboard_race_progress(void) {
                 rilgar_off_course_reset_rate = frame_scale_r * 0.08f;
             }
             g_hero.off_course_reset_pending = 1;
+            /* 1: the screen is dark now (assumed). */
             if (race_respawn_gate_state == 1) {
                 g_hero.off_course_reset_pending = 0;
                 compute_hero_hoverboard_respawn_transform_r(v0, v1);
                 g_hero.off_course_frames = 0;
                 g_hero.board_air_yaw = v1[2];
-                set_race_camera(v0, v1, 107, 1);
-                if (((Path *)g_hero.race_path) != 0) {
-                    int r = select_point_index_by_distance(g_hero.motion.pos.f, (Path *)g_hero.race_path, 0.0f);
+                set_race_camera(v0, v1, HERO_STATE_HOVERBOARD, 1);
+                if (g_hero.race_path != 0) {
+                    int r = select_point_index_by_distance(g_hero.motion.pos.f, g_hero.race_path, 0.0f);
 
                     if (r < g_hero.race_path_node) {
                         g_hero.race_path_node = r;
@@ -107,37 +110,38 @@ void update_hero_hoverboard_race_progress(void) {
     } else if (g_hero.off_course_reset_pending == 0) {
         g_hero.off_course_frames = 0;
     }
-    for (j = 0; j < d->f40; j++) {
+    for (j = 0; j < d->racer_count; j++) {
         int i;
         int n1;
         int next;
 
         i = g_hero.racer_path_point[j];
-        n1 = path->n + 1;
-        next = (i + n1) % path->n;
-        ang = fast_atan2(path->p[next].x - path->p[i].x, path->p[next].y - path->p[i].y);
-        qcopy(v0, moby_pool_4f60_r2[d->f2C[j]].pos);
-        if (FastDiffRots(ang, fast_atan2(v0[0] - path->p[i].x, v0[1] - path->p[i].y)) < 1.5707964f) {
+        n1 = path->count + 1;
+        next = (i + n1) % path->count;
+        ang = fast_atan2(path->points[next].x - path->points[i].x, path->points[next].y - path->points[i].y);
+        qcopy(v0, &moby_pool_4f60_r2[d->racers[j]].pos);
+        if (FastDiffRots(ang, fast_atan2(v0[0] - path->points[i].x, v0[1] - path->points[i].y)) < 1.5707964f) {
             g_hero.racer_path_point[j] = next;
             if (next == 0) {
                 g_hero.racer_laps[j]++;
             }
         }
     }
+    /* The places: one lower for each racer who is further. */
     g_hero.race_position = 1;
-    for (j = 0; j < d->f40; j++) {
+    for (j = 0; j < d->racer_count; j++) {
         if (g_hero.race_lap < g_hero.racer_laps[j] ||
             (g_hero.racer_laps[j] == g_hero.race_lap && g_hero.racer_path_point[j] >= g_hero.race_path_node)) {
             g_hero.race_position++;
         }
     }
-    for (k = 0; k < d->f40; k++) {
+    for (k = 0; k < d->racer_count; k++) {
         g_hero.race_rank[k] = 1;
         if (g_hero.race_lap > g_hero.racer_laps[k] ||
             (g_hero.racer_laps[k] == g_hero.race_lap && g_hero.race_path_node > g_hero.racer_path_point[k])) {
             g_hero.race_rank[k] = 2;
         }
-        for (m = 0; m < d->f40; m++) {
+        for (m = 0; m < d->racer_count; m++) {
             if (g_hero.racer_laps[k] < g_hero.racer_laps[m] ||
                 (g_hero.racer_laps[k] == g_hero.racer_laps[m] &&
                  g_hero.racer_path_point[k] < g_hero.racer_path_point[m])) {
@@ -145,10 +149,11 @@ void update_hero_hoverboard_race_progress(void) {
             }
         }
     }
+    /* The end of the race: the best time and score give 1000 bolts each, and the prize giver comes. */
     if (g_hero.race_lap < 3) {
         return;
     }
-    if (*(special_items_base_r + 0x13B) != 0) {
+    if (gSpecialItems[SPECIAL_ITEM_ZOOMERATOR] != 0) {
         hoverboard_race_finished = 1;
     }
     if (g_current_level_index_r == LEVEL_RILGAR) {
@@ -160,24 +165,24 @@ void update_hero_hoverboard_race_progress(void) {
         int t;
 
         if (pal_mode_r != 0) {
-            t = scale_ticks(0x1680);
+            t = scale_ticks(96 * 60);
         } else {
-            t = scale_ticks(0x1644);
+            t = scale_ticks(95 * 60);
         }
         if (t >= g_hero.race_time_frames) {
-            if (((Flags *)(menu_item_enabled_115_r + 1))->f9 == 0) {
-                ((Flags *)(menu_item_enabled_115_r + 1))->f9 = 1;
+            if (gSkillPoints_r[9] == 0) {
+                gSkillPoints_r[9] = 1;
                 allocate_voice_for_bank_entry(1, 0, 0);
                 queue_dialogue_message(TEXT_GOT_SKILL_POINT, -1);
             }
         }
-        if (d->f28 == -1) {
+        if (d->prize_giver == -1) {
             return;
         }
-        if (*(special_items_base_r + 0x13B) == 0 && g_hero.race_position == 1) {
-            moby_pool_4f60_r2[d->f28].fBC = 1;
+        if (gSpecialItems[SPECIAL_ITEM_ZOOMERATOR] == 0 && g_hero.race_position == 1) {
+            moby_pool_4f60_r2[d->prize_giver].command = 1;
         } else {
-            g_hero.unk890 = (u8 *)(&moby_pool_4f60_r2[d->f28]);
+            g_hero.race_prize_giver = &moby_pool_4f60_r2[d->prize_giver];
             ((void (*)(int, int))mode_freeze_init)(0, 0);
         }
         if (race_best_times_r[0] == 0) {
@@ -191,20 +196,20 @@ void update_hero_hoverboard_race_progress(void) {
             race_best_records_r[0] = g_hero.race_score;
             gBolts_r += 1000;
         }
-        moby_pool_4f60_r2[d->f28].f30 = 255;
+        moby_pool_4f60_r2[d->prize_giver].update_dist = 255;
         if (g_hero.trick_hud_handle != -1) {
             set_animation_parameter(g_hero.trick_hud_handle, 0);
             g_hero.trick_hud_handle = -1;
         }
         decrement_resource_counter();
     } else if (g_current_level_index_r == LEVEL_KALEBO3) {
-        if (d->f28 == -1) {
+        if (d->prize_giver == -1) {
             return;
         }
         if (gHaveHologuise_r == 0 && g_hero.race_position == 1) {
-            moby_pool_4f60_r2[d->f28].fBC = 1;
+            moby_pool_4f60_r2[d->prize_giver].command = 1;
         } else {
-            g_hero.unk890 = (u8 *)(&moby_pool_4f60_r2[d->f28]);
+            g_hero.race_prize_giver = &moby_pool_4f60_r2[d->prize_giver];
             ((void (*)(int, int))mode_freeze_init)(0, 0);
         }
         if (race_best_times_r[1] == 0) {
@@ -218,7 +223,7 @@ void update_hero_hoverboard_race_progress(void) {
             race_best_records_r[1] = g_hero.race_score;
             gBolts_r += 1000;
         }
-        moby_pool_4f60_r2[d->f28].f30 = 255;
+        moby_pool_4f60_r2[d->prize_giver].update_dist = 255;
         if (g_hero.trick_hud_handle != -1) {
             set_animation_parameter(g_hero.trick_hud_handle, 0);
             g_hero.trick_hud_handle = -1;

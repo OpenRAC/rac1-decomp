@@ -108,9 +108,18 @@ src/overlays/shared/hero_animation_slots.c	update_hero_item_mobys	kept	no field 
 src/overlays/shared/hero_animation_slots.c	update_hero_item_mobys	kept	the same
 src/overlays/shared/hero_animation_slots.c	update_hero_item_slot_blends	kept	seq, then prev_seq
 src/overlays/shared/hero_animation_slots.c	update_hero_offset_rail_candidate	kept	the rail point of the hero (+0x5E0); pad2 goes from it
+src/overlays/shared/hero_gadget_use.c	-	kept	items[i] adds in another order
+src/overlays/shared/hero_gadget_use.c	apply_hero_item_slot_selection	kept	selected_item[i] gives other registers
+src/overlays/shared/hero_gadget_use.c	compute_hero_hoverboard_respawn_transform	kept	the header of the path is as long as a point, and retail adds the index first, so this is the path
 src/overlays/shared/hero_idle_and_animation.c	emit_hero_timed_effects	kept	the other fields go from it, base is the hero
 src/overlays/shared/hero_idle_and_animation.c	update_hero_idle_random_rotation_targets	kept	idle_joint_rot[1].f[2]
 src/overlays/shared/hero_idle_and_animation.c	update_hero_idle_random_rotation_targets	kept	idle_joint_rot[2].f[2]
+src/overlays/shared/hero_mapped_animations.c	add_hero_gravity_offset	kept	gravity_dir by its address
+src/overlays/shared/hero_mapped_animations.c	blend_hero_slot3_animation_pair	kept	each one in a local first, as retail holds it across the scale_ticks call
+src/overlays/shared/hero_mapped_animations.c	compute_hero_ground_aligned_heading	kept	motion.rot by its address, which base is then made from
+src/overlays/shared/hero_mapped_animations.c	configure_moby_from_source_bone4	kept	this order, and the four frame and seq bytes cleared as one word
+src/overlays/shared/hero_mapped_animations.c	request_hero_target_pose	kept	target_pose by its address, which base is then made from
+src/overlays/shared/hero_mapped_animations.c	select_hero_slot3_animation_pair	kept	tbl + n and &tbl[n] add in another order
 src/overlays/shared/level_runtime_and_menus.c	-	marked	a second view of map_menu_state. One view with casts matches, but reads worse
 src/overlays/shared/moby_drops_and_death.c	-	kept	short and MACRO_ADDR select how each function addresses this global
 src/overlays/shared/npc_dialog_and_pad_history.c	get_dialogue_entry	kept	the callers pass one argument, the definition takes two

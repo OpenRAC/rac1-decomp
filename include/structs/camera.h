@@ -20,6 +20,7 @@
  */
 
 #include "common.h"
+#include "structs/path.h"
 #include "structs/vector.h"
 #include "enums/camera_mode.h"
 
@@ -618,13 +619,7 @@ CAMERA_AT(FollowCameraState, control, 0x220);
 CAMERA_AT(FollowCameraState, unk240, 0x240);
 
 
-/* A path of the level: points joined by straight pieces. */
-typedef struct CameraPath {
-    s32 count;
-    s32 pad04[3];
-    Vec4f points[1];           /* 0x10 count of them. w is the length of the piece that starts here; until the camera
-                                  starts it can be a field of view in degrees (0 for none) */
-} CameraPath;
+typedef LevelPath CameraPath;
 CAMERA_AT(CameraPath, points, 0x10);
 
 /* CameraInfo of the cameras that fly along a path (ids 19 and 20). */

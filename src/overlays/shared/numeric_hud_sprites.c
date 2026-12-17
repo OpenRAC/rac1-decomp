@@ -75,7 +75,7 @@ void update_trick_combo_hud(char *a) {
             if (H->air_frames.s < 6) {
                 return;
             }
-            v = H->unk70C;
+            v = H->trick_most_turns;
             if (!((float)v >= 1.0f)) {
                 return;
             }
@@ -103,7 +103,7 @@ void update_trick_combo_hud(char *a) {
                 u[1]--;
             }
             T = &g_hero;
-            trick_combo_trick_count = T->tricks_landed[4];
+            trick_combo_trick_count = T->trick_count;
             {
                 int k;
                 for (k = 0; k < 4; k++) {
@@ -111,18 +111,19 @@ void update_trick_combo_hud(char *a) {
                 }
             }
             H = &g_hero;
-            if (trick_combo_spins < H->unk70C) {
-                trick_combo_spins = H->unk70C;
+            if (trick_combo_spins < H->trick_most_turns) {
+                trick_combo_spins = H->trick_most_turns;
                 u[1] = *(unsigned char *)&trick_combo_flash_ticks;
             }
             if (H->grounded_frames == 0) {
-                if (!(H->state.current >= 109 && H->state.current <= 111)) {
+                if (!(H->state.current >= HERO_STATE_HOVERBOARD_CRASH &&
+                      H->state.current <= HERO_STATE_HOVERBOARD_WALL_HIT)) {
                     return;
                 }
             }
             trick_combo_score = 0;
-            H->unk70C = 0;
-            H->tricks_landed[4] = 0;
+            H->trick_most_turns = 0;
+            H->trick_count = 0;
             {
                 int k;
                 for (k = 3; k >= 0; k--) {
@@ -138,7 +139,7 @@ void update_trick_combo_hud(char *a) {
             }
             {
                 struct Hero *K = &g_hero;
-                if (K->state.current == 107) {
+                if (K->state.current == HERO_STATE_HOVERBOARD) {
                     if (trick_combo_trick_count >= 3) {
                         trick_combo_recent3 = trick_combo_recent2;
                         trick_combo_recent2 = trick_combo_recent1;
@@ -226,7 +227,7 @@ int draw_trick_combo_hud(char *a) {
         f21 = 1.0f;
     }
     E = &g_hero;
-    if (E->state.control_mode != 22) {
+    if (E->state.control_mode != HERO_MODE_HOVERBOARD) {
         return *(int *)(a + 0x58);
     }
     if (u[2] != 0) {
@@ -370,7 +371,7 @@ void initialize_hud_element_defaults(HudElem *e) {
 
 /* Fades the progress HUD in when the hero is in mode 0x16, else fades it out. */
 void set_progress_hud_fade_from_hero_mode(char *moby) {
-    if (g_hero.state.control_mode == 22) {
+    if (g_hero.state.control_mode == HERO_MODE_HOVERBOARD) {
         *(int *)(moby + 0x7C) = scale_ticks(30);
         *(int *)(moby + 0x6C) = 5;
     } else {

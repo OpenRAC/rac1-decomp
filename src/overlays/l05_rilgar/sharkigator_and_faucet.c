@@ -2749,7 +2749,7 @@ void SkidMcMarxUpdate(Moby *moby) {
             break;
         }
         case 1:
-            if (hero_control_mode == 22) {
+            if (hero_control_mode == HERO_MODE_HOVERBOARD) {
                 moby->update_dist = 255;
                 moby->flags &= ~0x41;
                 d->f258 = 0;
@@ -2779,7 +2779,7 @@ void SkidMcMarxUpdate(Moby *moby) {
         case 2: {
             Hero *h = &g_hero;
 
-            if (h->state.control_mode != 22) {
+            if (h->state.control_mode != HERO_MODE_HOVERBOARD) {
                 moby->state = 0;
             } else {
                 float ground;

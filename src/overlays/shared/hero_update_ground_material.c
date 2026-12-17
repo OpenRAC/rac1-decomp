@@ -257,7 +257,7 @@ void update_hero_frame(void) {
     dispatch_hero_animation_timed_events();
     scan_hero_input_sequences();
     Profile_Mark(*(void **)&g->moby);
-    if (g->state.control_mode != 22 && g->state.current != 50) {
+    if (g->state.control_mode != HERO_MODE_HOVERBOARD && g->state.current != 50) {
         reveal_map_around_position(&g->motion.pos);
     }
     {
@@ -868,7 +868,7 @@ s32 HeroL01_TryTakeHit(s32 arg) {
                 l01_hero_set_state(id, 1);
                 return 1;
             }
-            if (g_hero_r3.state.control_mode == 22) {
+            if (g_hero_r3.state.control_mode == HERO_MODE_HOVERBOARD) {
                 l01_hero_set_state(109, 1);
                 g_hero_r3.motion.resolved_velocity_z.f[2] = g_frame_time * 7.0f;
                 return 1;
@@ -1180,7 +1180,8 @@ void HeroGroundProbe(void) {
         }
         if (g_hero.ground_distance < 0.02f) {
             g_hero.frames_off_ground.s = 0;
-            if (g_hero.ground_slope.f <= 0.87266463f || g_hero.gravity_mode == 1 || g_hero.state.control_mode == 22) {
+            if (g_hero.ground_slope.f <= 0.87266463f || g_hero.gravity_mode == 1 ||
+                g_hero.state.control_mode == HERO_MODE_HOVERBOARD) {
                 g_hero.air_frames.s = 0;
                 g_hero.last_landed_moby = novalis_coll_hit_r3.moby;
             }
@@ -1219,7 +1220,7 @@ d1:
     g_hero.foot_pitch.i[1] = 0;
     g_hero.foot_height.i[0] = 0;
     g_hero.foot_height.i[1] = 0;
-    if (g_hero.state.control_mode == HERO_MODE_GRIND || g_hero.state.control_mode == 21 ||
+    if (g_hero.state.control_mode == HERO_MODE_GRIND || g_hero.state.control_mode == HERO_MODE_HOVERBOARD_21 ||
         g_hero.state.control_mode == HERO_MODE_ATTACK || g_hero.state.control_mode == HERO_MODE_JUMP ||
         g_hero.state.control_mode == HERO_MODE_LAND || g_hero.state.control_mode == HERO_MODE_LEDGE) {
         return;

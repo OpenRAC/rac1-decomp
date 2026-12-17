@@ -25,6 +25,7 @@
 #include "overlays/l02_aridia/hero_movement.h"
 #include "overlays/shared/moby_ground_collision.h"
 #include "game/moby/mobyutil.h"
+#include "enums/moby_class.h"
 extern Hero g_hero;
 
 LINKER_REMNANT("asm/overlays", func_L02_0021A2E0);
@@ -536,7 +537,7 @@ int process_hero_item_action_input(void) {
             if (last_weapon_id_r != 31) {
                 break;
             }
-            if (((Moby *)g_hero_h22F568.items[0].moby)->oclass != 483) {
+            if (((Moby *)g_hero_h22F568.items[0].moby)->oclass != MOBY_CLASS_HOLOGUISE) {
                 break;
             }
             if (g_hero_h22F568.vehicle_toggle_timer != 0) {

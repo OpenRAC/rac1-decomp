@@ -749,7 +749,7 @@ void break_crate(void *mv, int a1, int av) {
     c8 = 8.0f;
     if (a1 != 0) {
         int nn;
-        if (((struct Hero *)g_hero)->state.control_mode == 22)
+        if (((struct Hero *)g_hero)->state.control_mode == HERO_MODE_HOVERBOARD)
             dat->unk_CA = scale_ticks(5);
         else
             dat->unk_CA = 1;

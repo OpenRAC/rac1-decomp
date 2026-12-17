@@ -25,6 +25,7 @@
 #include "overlays/shared/npc_dialog_and_pad_history.h"
 #include "overlays/shared/sound_playback.h"
 #include "overlays/shared/bolts_and_wrench.h"
+#include "enums/moby_class.h"
 extern Hero g_hero;
 extern char item_usage[];
 extern char usage_stats[];
@@ -98,7 +99,7 @@ int l01_hero_set_state(int a, int b) {
             p->tilt_disabled = 0;
             p->item_select_blocked = 0;
             p->unk20B2 = 0;
-            p->unk20AF = 0;
+            p->hide_item = 0;
             p->glow_pulse_level = 0;
             clear_moby_transform_history(&p->trail);
         }
@@ -1744,7 +1745,7 @@ int handle_hero_gadget_button(void) {
             if (last_weapon_id_r != 31) {
                 break;
             }
-            if (((Moby *)g_hero.items[0].moby)->oclass != 483) {
+            if (((Moby *)g_hero.items[0].moby)->oclass != MOBY_CLASS_HOLOGUISE) {
                 break;
             }
             if (g_hero.vehicle_toggle_timer != 0) {

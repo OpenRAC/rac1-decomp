@@ -258,7 +258,7 @@ s32 HeroL18_TryTakeHit(s32 arg) {
                 HeroL18_SetMoveState(id, 1);
                 return 1;
             }
-            if (g_hero.state.control_mode == 22) {
+            if (g_hero.state.control_mode == HERO_MODE_HOVERBOARD) {
                 HeroL18_SetMoveState(109, 1);
                 g_hero.motion.resolved_velocity_z.f[2] = g_frame_time * 7.0f;
                 return 1;

@@ -17,7 +17,7 @@ char *spawn_glove_of_doom_held_moby(int a0, char *pos, char *vec) {
         d->timer = 0;
         ((Moby *)m)->scale = *(float *)(*(char **)&((struct Moby *)m)->pclass + 0x24) * 0.01f;
         g = (struct Hero *)g_hero;
-        if (g->unk20A5 != 0 || g->unk20AF != 0) {
+        if (g->unk20A5 != 0 || g->hide_item != 0) {
             ((Moby *)m)->flags |= 0x41;
         }
     }

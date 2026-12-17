@@ -96,8 +96,8 @@ s32 handle_hero_hit(s32 arg) {
                 Hero_TryMoveStateL08(id, 1);
                 return 1;
             }
-            if (g_hero.state.control_mode == 22) {
-                Hero_TryMoveStateL08(109, 1);
+            if (g_hero.state.control_mode == HERO_MODE_HOVERBOARD) {
+                Hero_TryMoveStateL08(HERO_STATE_HOVERBOARD_CRASH, 1);
                 g_hero.motion.resolved_velocity_z.f[2] = g_frame_time * 7.0f;
                 return 1;
             }

@@ -3,6 +3,7 @@
 #include "common.h"
 #include "enums/item_id.h"
 #include "enums/text_id.h"
+#include "pvars/hoverboard.h"
 #include "structs/hit_message.h"
 #include "structs/records.h"
 #include "include_asm.h"
@@ -336,13 +337,6 @@ extern int l05_hoverboard_effect_color_endpoint SDATA(l05_hoverboard_effect_colo
 extern unsigned char special_items_base[];
 extern unsigned char help_stats_base[];
 
-typedef struct HoverboardVars {
-    Vec4 last_pos; /* 0x00: the moby's position last frame */
-    Vec4 home_pos; /* 0x10: where the board returns when it is released */
-    u8 pad_20[48];
-    s32 unk50; /* 0x50: nonzero keeps it from returning home */
-} HoverboardVars;
-
 /* hoverboard_update -- src/overlays/shared/vendor_002CF2C0.c (functional C for the port, not a match)
  * Hoverboard moby update (Hoverboard, levels 05 and 16). State 0: when Ratchet comes within 5.5 (and
  * the story flag rilgar_frame_count is at least 4, and he is not in movement group 0x15 or 0x16) it
@@ -377,7 +371,7 @@ void hoverboard_update(unsigned char *moby) {
                         if (grp != 22) {
                             player->hoverboard_moby = moby;
                             ((int (*)(int, int))Hero_TryMoveStateL05)(107, 1);
-                            if (data->unk50 == 0) {
+                            if (data->keep_place == 0) {
                                 qcopy(&data->home_pos, &((struct Moby *)moby)->pos);
                             }
                             ((struct Moby *)moby)->state = one;
@@ -387,7 +381,7 @@ void hoverboard_update(unsigned char *moby) {
             }
             break;
         case 1: {
-            if (data->unk50 == 0) {
+            if (data->keep_place == 0) {
                 if (special_items_base[0x13B] != 0) {
                     if (*(unsigned short *)(help_stats_base + 0x31D) == 0) {
                         if (hoverboard_race_finished != 0) {
@@ -405,9 +399,9 @@ void hoverboard_update(unsigned char *moby) {
             }
             {
                 struct Hero *h2 = (struct Hero *)g_hero;
-                if (h2->state.control_mode != 22) {
+                if (h2->state.control_mode != HERO_MODE_HOVERBOARD) {
                     ((struct Moby *)moby)->update_dist = 16;
-                    if (data->unk50 != 0) {
+                    if (data->keep_place != 0) {
                         ((struct Moby *)moby)->state = 0;
                     } else {
                         qcopy(&((struct Moby *)moby)->pos, &data->home_pos);
@@ -1056,7 +1050,7 @@ void hoverboard_ring_update(char *moby) {
             qcopy(bounding_sphere, &((struct Moby *)moby)->pos);
             bounding_sphere[3] = 8.0f;
             if (FastBSphereCheck((char *)bounding_sphere, 128.0f) != -1) {
-                if (hero.state.control_mode == 22) {
+                if (hero.state.control_mode == HERO_MODE_HOVERBOARD) {
                     for (i = 0; i < 3; i++) {
                         float first_random_angle = random_angle_radians();
                         float second_random_angle = random_angle_radians();

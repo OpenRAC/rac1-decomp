@@ -224,7 +224,7 @@ void handle_pause_input(void) {
         return;
     }
     if (((((PadS *)(&g_controller_state))->w1A4 & 0x800) || noctl) && cinematic_mode_frames >= 8 &&
-        g_hero.state.current != 114 && g_hero.state.control_mode == 22) {
+        g_hero.state.current != 114 && g_hero.state.control_mode == HERO_MODE_HOVERBOARD) {
         mode_freeze_init(0, 0, 0);
         return;
     }
@@ -236,7 +236,7 @@ void handle_pause_input(void) {
         return;
     }
     if (!(gDebugFreeCamLvl.w8 & 0x10) && cinematic_mode_frames >= 8 &&
-        (((PadS *)(&g_controller_state))->w1A4 & 0x500) && g_hero.state.control_mode != 22 &&
+        (((PadS *)(&g_controller_state))->w1A4 & 0x500) && g_hero.state.control_mode != HERO_MODE_HOVERBOARD &&
         g_hero.state.current != 114 && g_hero.state.current != 50 && g_hero.state.current != 29 &&
         !g_hero.fall_fade_pending && g_hero.health.hp && ((AreaS *)memory_card_state)->wDC < 3 &&
         ((AreaS *)memory_card_state)->wE4 < 0 && lvl == 0 && !special && !gDebugFreeCamLvl.wEC) {

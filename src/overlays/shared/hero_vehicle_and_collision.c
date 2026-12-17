@@ -604,7 +604,7 @@ int HeroEnterMoveState(int a, int b) {
             p->tilt_disabled = 0;
             p->item_select_blocked = 0;
             p->unk20B2 = 0;
-            p->unk20AF = 0;
+            p->hide_item = 0;
             p->glow_pulse_level = 0;
             clear_moby_transform_history(&p->trail);
         }
@@ -3092,7 +3092,7 @@ void update_hero_water_height_and_bobbing(void) {
         struct Hero *r = (struct Hero *)g_hero;
         if (r->state.current != HERO_STATE_SINK) {
             float a = r->water_surface_z;
-            if (r->state.control_mode == 22) {
+            if (r->state.control_mode == HERO_MODE_HOVERBOARD) {
                 a = r->board_floor_z;
             }
             Spring((float *)&r->unk69C, (float *)&r->unk6A0, a, g_frame_scale_sq * 0.027f, g_frame_scale_sq * 0.3f,
@@ -3321,7 +3321,7 @@ int process_hero_equipped_item_input(void) {
             if (last_weapon_id_r != 31) {
                 break;
             }
-            if (g_hero_h228770.items[0].moby->oclass != 483) {
+            if (g_hero_h228770.items[0].moby->oclass != MOBY_CLASS_HOLOGUISE) {
                 break;
             }
             if (g_hero_h228770.vehicle_toggle_timer != 0) {

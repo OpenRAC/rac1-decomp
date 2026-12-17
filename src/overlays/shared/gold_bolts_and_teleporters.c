@@ -1319,7 +1319,7 @@ void gold_bolt_update(Moby *moby) {
             if (draw_map51_r[1]) {
                 moby->flags |= 0x8000;
             }
-            hero_00309078.unk20AF = 1;
+            hero_00309078.hide_item = 1;
             cutscene_active_r = 1;
             moby->state = 2;
             vars->timer = scale_ticks(60);
@@ -2907,9 +2907,9 @@ void sandmouse_update(Moby *m) {
             {
                 struct Hero *h = &g_hero;
                 if (*(int *)&h->items[2].moby != 0 && h->items[2].item_id == ITEM_SONIC_SUMMONER &&
-                    h->state.control_mode != 22 && h->state.control_mode != HERO_MODE_DYING && h->vehicle_mode == 0 &&
-                    *(s16 *)(novalis_camera_moby + 0x86) != 20 && fast_dec_timer(&p->k58) == 0 &&
-                    p->k5C < sandmouse_projectile_count_limit_gp) {
+                    h->state.control_mode != HERO_MODE_HOVERBOARD && h->state.control_mode != HERO_MODE_DYING &&
+                    h->vehicle_mode == 0 && *(s16 *)(novalis_camera_moby + 0x86) != 20 &&
+                    fast_dec_timer(&p->k58) == 0 && p->k5C < sandmouse_projectile_count_limit_gp) {
                     compute_sandmouse_follow_goal(m, p);
                     update_sandmouse_hover_movement(m, p);
                 } else {

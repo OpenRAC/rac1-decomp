@@ -533,7 +533,7 @@ void blarg_elite_commando_update(char *m) {
     }
     if (blarg_elite_commando_joint_aim_enabled_gp)
         update_blarg_elite_commando_joint_aim(m);
-    if (blarg_elite_commando_joint_sparks_enabled_gp && g_hero.state.control_mode != 22)
+    if (blarg_elite_commando_joint_sparks_enabled_gp && g_hero.state.control_mode != HERO_MODE_HOVERBOARD)
         emit_blarg_elite_commando_joint_sparks(m);
     if (g_current_level_index == LEVEL_VELDIN2 && kalebo3_game_mode == 2 &&
         (unsigned int)(kalebo3_cutscene_scene_id - 3) < 3U)

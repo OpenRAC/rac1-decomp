@@ -3188,7 +3188,7 @@ void crate_update(struct Moby *moby) {
             } else {
                 moby->spawn_frame = crate_vars->unkB8;
             }
-            if (moby->command == 1 || hero_control_mode == 22) {
+            if (moby->command == 1 || hero_control_mode == HERO_MODE_HOVERBOARD) {
                 moby->spawn_frame = crate_vars->unkB8;
                 break_crate(moby, 1, 0);
                 crate_drop_bolts(moby);

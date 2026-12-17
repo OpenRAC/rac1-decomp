@@ -66,6 +66,7 @@ enum HeroStateId {
     HERO_STATE_ANIMATION_WAIT_TO_IDLE = 0x3A,
     HERO_STATE_CRANK = 0x3B,
     HERO_STATE_DYING = 0x3D,
+    HERO_STATE_HOVERBOARD_62 = 0x3E, /* a second way to ride, only on Kalebo III; nothing starts it */
     HERO_STATE_FIDGET = 0x40,
     HERO_STATE_FIDGET_ALT = 0x41,
     HERO_STATE_GRIND_COLLISION_RECOVERY = 0x42,
@@ -93,6 +94,11 @@ enum HeroStateId {
     HERO_STATE_WAIT_FOR_JUMP_OR_RESPAWN = 0x68,
     HERO_STATE_JUMP_FROM_RESPAWN_WAIT = 0x69,
     HERO_STATE_DROWN = 0x6A,
+    HERO_STATE_HOVERBOARD = 0x6B,
+    HERO_STATE_HOVERBOARD_JUMP = 0x6C,
+    HERO_STATE_HOVERBOARD_CRASH = 0x6D,
+    HERO_STATE_HOVERBOARD_SPLASH = 0x6E,
+    HERO_STATE_HOVERBOARD_WALL_HIT = 0x6F,
     HERO_STATE_ATTACK_RECORD_FRAME_EXIT_WAIT = 0x70,
     HERO_STATE_ANIMATION_FRAME_EXIT_WAIT = 0x71,
     HERO_STATE_FOLLOW_PATH = 0x74,
@@ -122,7 +128,7 @@ enum HeroGravityMode {
 };
 
 /* Values of HeroState.control_mode. Our names, read from the states HeroEnterMoveState pairs with each value.
- * 0x09, 0x0A, 0x0B, 0x10, 0x13, 0x15, 0x16 and 0x18 stay numbers: what they share is not clear yet. */
+ * 0x09, 0x0A, 0x0B, 0x10, 0x13 and 0x18 stay numbers: what they share is not clear yet. */
 enum HeroControlMode {
     HERO_MODE_IDLE = 0x0,
     HERO_MODE_RUN = 0x1,
@@ -140,6 +146,8 @@ enum HeroControlMode {
     HERO_MODE_SWIM = 0x11,
     HERO_MODE_WATER_SURFACE = 0x12,
     HERO_MODE_DYING = 0x14,
+    HERO_MODE_HOVERBOARD_21 = 0x15, /* HERO_STATE_HOVERBOARD_62 */
+    HERO_MODE_HOVERBOARD = 0x16,
     HERO_MODE_RESPAWN_WAIT = 0x19,
     HERO_MODE_FOLLOW_PATH = 0x1A
 };

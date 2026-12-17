@@ -56,7 +56,7 @@
 #define select_hero_hoverboard_animation_variant                      func_L05_002559A0
 #define hero_select_anim_id_by_flags                                  func_L05_002559B8
 #define Hero_SelectAnimIdByFlag                                       func_L05_002559DC
-#define hero_pick_help_mode                                           func_L05_002559F0
+#define update_hero_hoverboard_crash                                           func_L05_002559F0
 #define HeroL05_UpdateStateTransitions                                func_L05_00256148
 #define hero_update_linked_target                                     func_L05_0025BDA8
 #define hud_release_held_element                                      func_L05_00264C88
