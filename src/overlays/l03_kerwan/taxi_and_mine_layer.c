@@ -186,9 +186,9 @@ void mine_layer_update(struct Moby *m) {
     switch (m->state) {
         case 0:
             MoveCtl_Init(v->walk);
-            v->unk10C = g_frame_time_sq * 6.2831855f;
-            v->unk114 = g_frame_time * 6.2831855f;
-            v->unk110 = g_frame_time_sq * 18.849556f;
+            v->unk10C = g_frame_time_sq * DEG(360);
+            v->unk114 = g_frame_time * DEG(360);
+            v->unk110 = g_frame_time_sq * DEG(1080);
             v->unkF4 = g_frame_time * 5.0f;
             v->unk58 = 8;
             v->unk5A = 8;
@@ -889,11 +889,10 @@ void rail_taxi_update(struct Moby *m) {
             break;
         case 3:
             SteerAngleWithVelocity_v(&m->rot.y, 0.0f, &v->pitch_vel,
-                                     D_L03_00161B90_D4560 * 0.017453292f * g_frame_time_sq,
-                                     D_L03_00161B90_D4560 * 0.017453292f * g_frame_time_sq, g_frame_time * 12.566371f);
-            SteerAngleWithVelocity_v(&m->rot.x, 0.0f, &v->roll_vel,
-                                     D_L03_00161B98_D4560 * 0.017453292f * g_frame_time_sq,
-                                     D_L03_00161B98_D4560 * 0.017453292f * g_frame_time_sq, g_frame_time * 12.566371f);
+                                     D_L03_00161B90_D4560 * DEG_TO_RAD * g_frame_time_sq,
+                                     D_L03_00161B90_D4560 * DEG_TO_RAD * g_frame_time_sq, g_frame_time * DEG(720));
+            SteerAngleWithVelocity_v(&m->rot.x, 0.0f, &v->roll_vel, D_L03_00161B98_D4560 * DEG_TO_RAD * g_frame_time_sq,
+                                     D_L03_00161B98_D4560 * DEG_TO_RAD * g_frame_time_sq, g_frame_time * DEG(720));
             if (g_hero_r.ground_moby == m && g_hero_r.air_frames.s == 0) {
                 request_taxi_return_help_message(m, v->help[m->command]);
                 if ((pad0_pressed & PAD_TRIANGLE) && D_L03_0015F674_D4560 == 8) {
@@ -919,11 +918,10 @@ void rail_taxi_update(struct Moby *m) {
             break;
         case 6:
             SteerAngleWithVelocity_v(&m->rot.y, 0.0f, &v->pitch_vel,
-                                     D_L03_00161B90_D4560 * 0.017453292f * g_frame_time_sq,
-                                     D_L03_00161B90_D4560 * 0.017453292f * g_frame_time_sq, g_frame_time * 12.566371f);
-            SteerAngleWithVelocity_v(&m->rot.x, 0.0f, &v->roll_vel,
-                                     D_L03_00161B98_D4560 * 0.017453292f * g_frame_time_sq,
-                                     D_L03_00161B98_D4560 * 0.017453292f * g_frame_time_sq, g_frame_time * 12.566371f);
+                                     D_L03_00161B90_D4560 * DEG_TO_RAD * g_frame_time_sq,
+                                     D_L03_00161B90_D4560 * DEG_TO_RAD * g_frame_time_sq, g_frame_time * DEG(720));
+            SteerAngleWithVelocity_v(&m->rot.x, 0.0f, &v->roll_vel, D_L03_00161B98_D4560 * DEG_TO_RAD * g_frame_time_sq,
+                                     D_L03_00161B98_D4560 * DEG_TO_RAD * g_frame_time_sq, g_frame_time * DEG(720));
             if (v->onward[m->command] != -1 && fast_vec_dist(&m->pos, &g_hero_r.motion.pos) > 15.0f) {
                 m->state = 7;
                 v->idx = 1;
@@ -991,22 +989,21 @@ int advance_moby_along_rail_path(char *moby, int pathIndex, int *sound) {
     vec_scale_to_length(&movement_delta, &movement_delta, rail_flyer_vars->speed);
     FastVecAdd(position, &movement_delta, position);
     target_pitch = -fast_atan2(vector_length_xy(&movement_delta), movement_delta.z);
-    if (target_pitch > 0.261799395f)
-        target_pitch = 0.261799395f;
-    else if (target_pitch < -0.261799395f)
-        target_pitch = -0.261799395f;
+    if (target_pitch > DEG(15))
+        target_pitch = DEG(15);
+    else if (target_pitch < -DEG(15))
+        target_pitch = -DEG(15);
     SteerAngleWithVelocity_v(&rail_moby->rot.y, target_pitch, &rail_flyer_vars->pitch_vel,
-                             kerwan_rail_taxi_pitch_accel_deg * 0.017453292f * g_frame_time_sq,
-                             kerwan_rail_taxi_pitch_accel_deg * 0.017453292f * g_frame_time_sq,
-                             g_frame_time * 12.566371f);
-    SteerAngleWithVelocity_v(
-        &rail_moby->rot.z, fast_atan2(target_path_point.x - rail_moby->pos.x, target_path_point.y - rail_moby->pos.y),
-        &rail_flyer_vars->yaw_vel, kerwan_rail_taxi_yaw_accel_deg * 0.017453292f * g_frame_time_sq,
-        kerwan_rail_taxi_yaw_accel_deg * 0.017453292f * g_frame_time_sq, g_frame_time * 12.566371f);
-    SteerAngleWithVelocity_v(
-        &rail_moby->rot.x, rail_flyer_vars->yaw_vel * rail_flyer_vars->speed * kerwan_rail_taxi_turn_roll_factor,
-        &rail_flyer_vars->roll_vel, kerwan_rail_taxi_roll_accel_deg * 0.017453292f * g_frame_time_sq,
-        kerwan_rail_taxi_roll_accel_deg * 0.017453292f * g_frame_time_sq, g_frame_time * 12.566371f);
+                             kerwan_rail_taxi_pitch_accel_deg * DEG_TO_RAD * g_frame_time_sq,
+                             kerwan_rail_taxi_pitch_accel_deg * DEG_TO_RAD * g_frame_time_sq, g_frame_time * DEG(720));
+    SteerAngleWithVelocity_v(&rail_moby->rot.z,
+                             fast_atan2(target_path_point.x - rail_moby->pos.x, target_path_point.y - rail_moby->pos.y),
+                             &rail_flyer_vars->yaw_vel, kerwan_rail_taxi_yaw_accel_deg * DEG_TO_RAD * g_frame_time_sq,
+                             kerwan_rail_taxi_yaw_accel_deg * DEG_TO_RAD * g_frame_time_sq, g_frame_time * DEG(720));
+    SteerAngleWithVelocity_v(&rail_moby->rot.x,
+                             rail_flyer_vars->yaw_vel * rail_flyer_vars->speed * kerwan_rail_taxi_turn_roll_factor,
+                             &rail_flyer_vars->roll_vel, kerwan_rail_taxi_roll_accel_deg * DEG_TO_RAD * g_frame_time_sq,
+                             kerwan_rail_taxi_roll_accel_deg * DEG_TO_RAD * g_frame_time_sq, g_frame_time * DEG(720));
     if (done == 0) {
         if (voice_is_playing(moby, *sound) == 0)
             *sound = Sound_PlayClassSound(0, 4, (int)moby, 816);
@@ -1031,11 +1028,11 @@ extern short taxi_rocking_second_phase_rate_degrees;
 void update_taxi_bobbing_and_rocking(char *m) {
     struct RailTaxiVars *d = (struct RailTaxiVars *)((Moby *)m)->pvars;
     update_moby_vertical_oscillation(*(float *)&taxi_bobbing_amplitude,
-                                     *(float *)&taxi_bobbing_phase_rate_degrees * 0.0174532925f * g_frame_time, m,
+                                     *(float *)&taxi_bobbing_phase_rate_degrees * DEG_TO_RAD * g_frame_time, m,
                                      &d->bob_amount, &d->bob_phase);
     update_moby_rotation_oscillation(m, (char *)&d->sway_a, (char *)&d->sway_b, *(float *)&taxi_rocking_amplitude,
-                                     *(float *)&taxi_rocking_first_phase_rate_degrees * 0.0174532925f * g_frame_time,
-                                     *(float *)&taxi_rocking_second_phase_rate_degrees * 0.0174532925f * g_frame_time);
+                                     *(float *)&taxi_rocking_first_phase_rate_degrees * DEG_TO_RAD * g_frame_time,
+                                     *(float *)&taxi_rocking_second_phase_rate_degrees * DEG_TO_RAD * g_frame_time);
 }
 typedef u32 u128_D5220 __attribute__((mode(TI), aligned(16)));
 struct Manip_D5220;
@@ -1059,7 +1056,7 @@ void robo_shack_sign_update(struct Moby *m) {
     v = (struct SpinnerVars *)m->pvars;
     m->draw_dist = 255;
     m->update_dist = 255;
-    m->rot.z = FastAddRots(m->rot.z, g_frame_time_r * 0.47996554f);
+    m->rot.z = FastAddRots(m->rot.z, g_frame_time_r * DEG(27.5));
     update_entity_matrix(v->coll, &move, &oldRot, &m->rot);
 }
 extern struct Moby *CreateMoby_m(int) __asm__("func_0020D348");
@@ -1178,7 +1175,7 @@ void homing_rocket_update(struct Moby *m) {
             cam.f[2] *= (*(float *)&D_L03_00161BA8_D5790);
             add_vectors(&trail, pos, &cam);
             m->rot.z = v->heading;
-            m->rot.x = FastAddRots(m->rot.x, g_frame_time_r * 6.2831855f);
+            m->rot.x = FastAddRots(m->rot.x, g_frame_time_r * DEG(360));
             side.f[0] = FastCos(v->heading) * v->speed * -0.5f;
             side.f[1] = FastSin(v->heading) * v->speed * -0.5f;
             side.f[2] = 0.0f;
@@ -1194,8 +1191,8 @@ void homing_rocket_update(struct Moby *m) {
                          random_int_between(50, 75), 0);
             if (target.found != 0) {
                 pitch = -fast_atan2(vec_distance_xy(pos, &target.pos), target.pos.f[2] - m->pos.z);
-                m->rot.y = SpringTurn(&v->turn_vel, m->rot.y, pitch, g_frame_time_sq_r * 0.7853982f,
-                                      g_frame_time_sq_r * 3.1415927f, g_frame_time_r * 0.5235988f);
+                m->rot.y = SpringTurn(&v->turn_vel, m->rot.y, pitch, g_frame_time_sq_r * DEG(45),
+                                      g_frame_time_sq_r * DEG(180), g_frame_time_r * DEG(30));
                 m->pos.z += FastSin(-m->rot.y) * v->speed;
             }
             if (coll_line_r(pos, &old, 0, v->ignore, 0) != 0 || coll_sphere(0.2f, pos, 0, v->ignore) != 0) {
@@ -1434,7 +1431,7 @@ void helga_update(struct Moby *m) {
         if (vec_distance_xy(&m->pos, g) < 8.0f &&
             (h = (struct Hero *)((u8 *)g - 0x80),
              FastDiffRots(m->rot.z, fast_atan2(h->motion.body_center.f[0] - m->pos.x,
-                                               h->motion.body_center.f[1] - m->pos.y))) < 1.5707964f) {
+                                               h->motion.body_center.f[1] - m->pos.y))) < DEG(90)) {
             if (FastVecLength(&((Hero *)g)->motion) > 0.01f) {
                 v->watch_timer = scale_ticks(120);
             } else {
@@ -1447,8 +1444,8 @@ void helga_update(struct Moby *m) {
         if (((int (*)(s32 *))fast_dec_timer)(&v->target_timer)) {
             float heading;
             v->target_timer = truncate_float_to_s32(multiply_global_factor(random_float_between(180.0f, 300.0f)));
-            heading = FastAddRots(m->rot.z, random_float_between(-90.0f, 90.0f) * 0.0174532925f);
-            BuildSphericalOffset(&v->target, 6.0f, heading, random_float_between(0.0f, 30.0f) * 0.0174532925f);
+            heading = FastAddRots(m->rot.z, random_float_between(-90.0f, 90.0f) * DEG_TO_RAD);
+            BuildSphericalOffset(&v->target, 6.0f, heading, random_float_between(0.0f, 30.0f) * DEG_TO_RAD);
             FastVecAdd(&v->target, &v->target, &m->pos);
         }
         if (v->watch_timer) {
@@ -1465,14 +1462,14 @@ void helga_update(struct Moby *m) {
         FastVecSub(delta, scratch_target, eye);
         yaw = FastSubRots(fast_atan2(delta[0], delta[1]), m->rot.z);
         pitch = -fast_atan2(vector_length_xy(delta), delta[2]);
-        if (yaw > 1.5707964f)
-            yaw = 1.5707964f;
-        else if (yaw < -1.5707964f)
-            yaw = -1.5707964f;
-        if (pitch > 0.5235988f)
-            pitch = 0.5235988f;
-        else if (pitch < -0.5235988f)
-            pitch = -0.5235988f;
+        if (yaw > DEG(90))
+            yaw = DEG(90);
+        else if (yaw < -DEG(90))
+            yaw = -DEG(90);
+        if (pitch > DEG(30))
+            pitch = DEG(30);
+        else if (pitch < -DEG(30))
+            pitch = -DEG(30);
         v->pitch = pitch;
         v->yaw = yaw * 0.5f;
     }
@@ -1703,7 +1700,7 @@ void big_al_update(struct Moby *m) {
     switch (m->state) {
         case 0:
             if (*(s32 *)(race_gates_base + 0x1FF) == 0) {
-                m->rot.z = FastAddRots(m->rot.z, 3.1415927f);
+                m->rot.z = FastAddRots(m->rot.z, DEG(180));
                 v->turned = 0;
             } else {
                 v->turned = 1;
@@ -1748,7 +1745,7 @@ void big_al_update(struct Moby *m) {
             }
             if (Npc_TryStartDialog(m, &v->talk)) {
                 if (v->turned == 0) {
-                    m->rot.z = FastAddRots(m->rot.z, 3.1415927f);
+                    m->rot.z = FastAddRots(m->rot.z, DEG(180));
                     v->turned = 1;
                 }
                 begin_dialogue_camera_transition(2.7f, m);
@@ -1816,7 +1813,7 @@ void big_al_update(struct Moby *m) {
         if (vec_distance_xy(&m->pos, g) < 8.0f &&
             (h = (struct Hero *)((u8 *)g - 0x80),
              FastDiffRots(m->rot.z, fast_atan2(h->motion.body_center.f[0] - m->pos.x,
-                                               h->motion.body_center.f[1] - m->pos.y))) < 1.5707964f) {
+                                               h->motion.body_center.f[1] - m->pos.y))) < DEG(90)) {
             if (FastVecLength(&((Hero *)g)->motion) > 0.01f) {
                 v->watch_timer = scale_ticks(120);
             } else {
@@ -1829,8 +1826,8 @@ void big_al_update(struct Moby *m) {
         if (((int (*)(s32 *))fast_dec_timer)(&v->target_timer)) {
             float heading;
             v->target_timer = truncate_float_to_s32(multiply_global_factor(random_float_between(180.0f, 300.0f)));
-            heading = FastAddRots(m->rot.z, random_float_between(-90.0f, 90.0f) * 0.0174532925f);
-            BuildSphericalOffset(&v->target, 6.0f, heading, random_float_between(0.0f, 30.0f) * 0.0174532925f);
+            heading = FastAddRots(m->rot.z, random_float_between(-90.0f, 90.0f) * DEG_TO_RAD);
+            BuildSphericalOffset(&v->target, 6.0f, heading, random_float_between(0.0f, 30.0f) * DEG_TO_RAD);
             FastVecAdd(&v->target, &v->target, &m->pos);
         }
         if (v->watch_timer) {
@@ -1847,14 +1844,14 @@ void big_al_update(struct Moby *m) {
         FastVecSub(delta, scratch_target, eye);
         yaw = FastSubRots(fast_atan2(delta[0], delta[1]), m->rot.z);
         pitch = -fast_atan2(vector_length_xy(delta), delta[2]);
-        if (yaw > 1.5707964f)
-            yaw = 1.5707964f;
-        else if (yaw < -1.5707964f)
-            yaw = -1.5707964f;
-        if (pitch > 0.5235988f)
-            pitch = 0.5235988f;
-        else if (pitch < -0.5235988f)
-            pitch = -0.5235988f;
+        if (yaw > DEG(90))
+            yaw = DEG(90);
+        else if (yaw < -DEG(90))
+            yaw = -DEG(90);
+        if (pitch > DEG(30))
+            pitch = DEG(30);
+        else if (pitch < -DEG(30))
+            pitch = -DEG(30);
         v->head.pitch = pitch;
         v->body.yaw = v->head.yaw = yaw * 0.5f;
     }
@@ -2188,12 +2185,12 @@ extern float kerwan_moby_sway_rate_b_deg SDATA(kerwan_moby_sway_rate_b_deg);
 /* sets two aim angles on a moby from level constants scaled by degrees-to-radians */
 void update_rail_lift_oscillation(char *moby) {
     char *data = ((char *)((Moby *)moby)->pvars);
-    update_moby_vertical_oscillation(kerwan_moby_bob_height, kerwan_moby_bob_rate_deg * 0.017453292f * g_frame_time,
-                                     moby, (float *)(data + 0xAC), (float *)(data + 0xA8));
+    update_moby_vertical_oscillation(kerwan_moby_bob_height, kerwan_moby_bob_rate_deg * DEG_TO_RAD * g_frame_time, moby,
+                                     (float *)(data + 0xAC), (float *)(data + 0xA8));
     update_moby_rotation_oscillation((float *)moby, (float *)(data + 0xB0), (float *)(data + 0xB4),
                                      kerwan_moby_sway_amplitude,
-                                     kerwan_moby_sway_rate_a_deg * 0.017453292f * g_frame_time,
-                                     kerwan_moby_sway_rate_b_deg * 0.017453292f * g_frame_time);
+                                     kerwan_moby_sway_rate_a_deg * DEG_TO_RAD * g_frame_time,
+                                     kerwan_moby_sway_rate_b_deg * DEG_TO_RAD * g_frame_time);
 }
 typedef struct Sub {
     char pad0[70];

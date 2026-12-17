@@ -35,9 +35,9 @@ void triggered_moby_yaw_update(Moby *moby) {
             moby->state = 1;
             p->angle = moby->rot.z;
             if (p->flag != 0) {
-                moby->rot.z = FastSubRots(moby->rot.z, 1.5707964f);
+                moby->rot.z = FastSubRots(moby->rot.z, DEG(90));
             } else {
-                moby->rot.z = FastAddRots(moby->rot.z, 1.5707964f);
+                moby->rot.z = FastAddRots(moby->rot.z, DEG(90));
             }
         /* fallthrough */
         case 1:
@@ -48,12 +48,12 @@ void triggered_moby_yaw_update(Moby *moby) {
             break;
         case 2:
             if (p->flag != 0) {
-                f = FastSubRots(p->angle, 0.6981317f);
+                f = FastSubRots(p->angle, DEG(40));
             } else {
-                f = FastAddRots(p->angle, 0.6981317f);
+                f = FastAddRots(p->angle, DEG(40));
             }
-            SteerAngleWithVelocity_v(&moby->rot.z, f, &p->velocity, g_frame_time_sq * 12.566371f,
-                                     g_frame_time_sq * 12.566371f, g_frame_time * 12.566371f);
+            SteerAngleWithVelocity_v(&moby->rot.z, f, &p->velocity, g_frame_time_sq * DEG(720),
+                                     g_frame_time_sq * DEG(720), g_frame_time * DEG(720));
             break;
     }
 }

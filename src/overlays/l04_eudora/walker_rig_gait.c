@@ -35,8 +35,8 @@ float probe_leg_rig_ground_height(float *pos) {
 /* Writes the four joint angle limits of a leg-rig block. */
 void initialize_leg_rig_angle_defaults(void *unused, char *arg) {
     *(float *)(arg + 0x10C) = -0.19634955f;
-    *(float *)(arg + 0x110) = 1.5707964f;
-    *(float *)(arg + 0x1BC) = -1.5707964f;
+    *(float *)(arg + 0x110) = DEG(90);
+    *(float *)(arg + 0x1BC) = -DEG(90);
     *(float *)(arg + 0x1C0) = 0.19634955f;
 }
 typedef struct {
@@ -283,7 +283,7 @@ int update_leg_rig_height_and_tilt(Moby *m, Steer *a) {
         }
         if (a->kind == 13 && 0.0f < a->ground && (a->mask & 0xF) == 0) {
             t = -fast_atan2(a->f8C[1], a->ground - m->pos.z);
-            if (absolute_float(t) < 0.5235988f) {
+            if (absolute_float(t) < DEG(30)) {
                 pinned = 1;
                 dz += a->ground - m->pos.z;
                 a->tilt = t;
@@ -409,17 +409,17 @@ void rig_animate(struct Moby *moby, LegRig_93F08 *rig, int flags) {
         twist = FastAddRots(FastAddRots(FastSubRots(leg->yaw, heading), leg->upper_turn), leg->lower_turn);
         base_yaw = FastSubRots(heading, twist);
         if (rig->unkB7 == 0 || (flags & mask) == 0) {
-            leg->upper_turn = SpringTurn_v(leg->upper_turn, 0.0f, &rig->legs[i].upper_turn_speed, 0.1f, 0.1f,
-                                           frame_scale * 0.034906585f);
-            leg->lower_turn = SpringTurn_v(leg->lower_turn, 0.0f, &rig->legs[i].lower_turn_speed, 0.1f, 0.1f,
-                                           frame_scale * 0.034906585f);
+            leg->upper_turn =
+                SpringTurn_v(leg->upper_turn, 0.0f, &rig->legs[i].upper_turn_speed, 0.1f, 0.1f, frame_scale * DEG(2));
+            leg->lower_turn =
+                SpringTurn_v(leg->lower_turn, 0.0f, &rig->legs[i].lower_turn_speed, 0.1f, 0.1f, frame_scale * DEG(2));
         } else {
             if (rig->unkB7 == 13)
                 leg->upper_turn = SpringTurn_v(leg->upper_turn, 0.0f, &rig->legs[i].upper_turn_speed, 0.1f, 0.1f,
-                                               frame_scale * 0.034906585f);
+                                               frame_scale * DEG(2));
             else
                 leg->upper_turn = SpringTurn_v(leg->upper_turn, twist * 0.5f, &rig->legs[i].upper_turn_speed, 0.1f,
-                                               0.1f, frame_scale * 0.034906585f);
+                                               0.1f, frame_scale * DEG(2));
             leg->lower_turn = FastSubRots(twist, leg->upper_turn);
             leg->lower_turn_speed = 0.0f;
         }
@@ -496,7 +496,7 @@ int leg_walker_update(Moby *m, char *s, float speed, float ang, float accel) {
     }
     rig_animate_r((char *)m, s, flags, ang);
     m->rot.y =
-        SpringTurn_v(m->rot.y, *(float *)(s + 0xB8), (float *)(s + 0xBC), 0.005f, 0.01f, frame_scale * 0.017453292f);
+        SpringTurn_v(m->rot.y, *(float *)(s + 0xB8), (float *)(s + 0xBC), 0.005f, 0.01f, frame_scale * DEG_TO_RAD);
 
     ((int *)buf)[0] = *(unsigned char *)(s + 0xF0);
     ((int *)buf)[1] = *(unsigned char *)(s + 0xF1);

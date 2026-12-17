@@ -56,7 +56,7 @@ struct Moby *spawn_blarg_trooper_projectile(struct Moby *owner, void *pos, void 
         m->rot.z = fast_atan2(d->x, d->y);
         qcopy(&m->pos, p);
         qcopy(&vars->dir, d);
-        vars->spin = random_float_between(-(g_frame_time_r * 1.5707964f), g_frame_time_r * 1.5707964f);
+        vars->spin = random_float_between(-(g_frame_time_r * DEG(90)), g_frame_time_r * DEG(90));
         vars->unk14 = 0;
         vars->time = life;
         vars->time_max = life;

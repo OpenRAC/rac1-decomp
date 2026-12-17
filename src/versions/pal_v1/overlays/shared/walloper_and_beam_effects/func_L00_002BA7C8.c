@@ -149,7 +149,7 @@ void build_beam_and_arc_points(u8 *o) {
     vec_scale_to_length(&direction, &direction, 1.0f);
     if (v->target || v->second_target) {
         FastVecCross(&delta, &direction, &player->direction);
-        build_look_at_matrix(&direction, &direction, &delta, 0.17453292f);
+        build_look_at_matrix(&direction, &direction, &delta, DEG(10));
     }
     hit_result = 0;
     collided_count = 0;
@@ -234,7 +234,7 @@ void build_beam_and_arc_points(u8 *o) {
             x_c = factor * x_s + side_wave;
             side_waves[seg] = x_c;
             *(float *)((char *)&beam[seg] + 0x148) += x_c;
-            x_a = FastAddRots(fast_atan2(delta.f[0], delta.f[1]), 1.5707964f);
+            x_a = FastAddRots(fast_atan2(delta.f[0], delta.f[1]), DEG(90));
             x_m = tesla_beam_side_offset_scale * FastCos(side_phase);
             offset.f[0] = FastCos(x_a) * x_m;
             offset.f[1] = FastSin(x_a) * x_m;
@@ -348,8 +348,8 @@ void build_beam_and_arc_points(u8 *o) {
         if (FastDecTimer(&beam_arc_bolt_slots[i])) {
             beam_arc_bolt_slots[i] = scale_ticks(beam_arc_bolt_params[i]);
             ((short *)&beam_arc_bolt0_alpha)[i] = 0;
-            angle = randf_sym(0.5235988f, 1.0471976f);
-            phase = random_float_between(-1.0471976f, 0.17453292f);
+            angle = randf_sym(DEG(30), DEG(60));
+            phase = random_float_between(-DEG(60), DEG(10));
             FastVecScale(&target_delta, &direction, factor_w15);
             rows = (Vec4 *)&hero43.row1;
             build_look_at_matrix(&target_delta, &target_delta, rows, phase);
@@ -359,7 +359,7 @@ void build_beam_and_arc_points(u8 *o) {
             sign = 1.0f;
             for (m = 2; m < 5; m++) {
                 FastVecSub(&effects.first.hit0, &arcs_lb[i][-1] + m, g_debug_camera);
-                phase = random_float_between(0.17453292f, 0.9599311f) * sign;
+                phase = random_float_between(DEG(10), DEG(55)) * sign;
                 sign = -sign;
                 build_look_at_matrix(&target_delta, &target_delta, &effects.first.hit0, phase);
                 FastVecAdd(&arcs_lb[i][m], &arcs_lb[i][-1] + m, &target_delta);
@@ -385,8 +385,8 @@ void build_beam_and_arc_points(u8 *o) {
             ((short *)&beam_arc_bolt0_alpha)[i] = truncate_float_to_s32((1.0f - distance) * 32.0f);
         }
     }
-    angle = randf_sym(0.5235988f, 1.0471976f);
-    phase = random_float_between(-0.5235988f, 1.0471976f);
+    angle = randf_sym(DEG(30), DEG(60));
+    phase = random_float_between(-DEG(30), DEG(60));
     FastVecScale(&target_delta, &direction, D_L00_001616F8 * frame_scale);
     build_look_at_matrix(&target_delta, &target_delta, &hero43.row1, phase);
     build_look_at_matrix(&target_delta, &target_delta, &hero43.row2, angle);

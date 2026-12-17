@@ -14,7 +14,7 @@ void morphoray_pickup_update(struct Moby *moby) {
             initialize_morphoray_private_state_r((void *)moby);
             probe_ground_height(o + 0x10, 0, 0.5f);
             moby->rot.x = 0.0f;
-            moby->rot.y = -1.5707964f;
+            moby->rot.y = -DEG(90);
             moby->pos.z = oltanis_coll_hit_point_z_r[0] + D_L14_001622B8_06BE0;
             qcopy(d, o + 0x10);
             moby->state = 1;

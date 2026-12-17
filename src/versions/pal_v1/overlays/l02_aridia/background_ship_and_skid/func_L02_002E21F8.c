@@ -160,7 +160,7 @@ void skids_agent_update(Moby *m) {
                 m->rot.z,
                 fast_atan2(((Hero *)((char *)&hero_globals_base_r + 0xE1D))->motion.body_center.f[0] - m->pos.x,
                            ((Hero *)((char *)&hero_globals_base_r + 0xE1D))->motion.body_center.f[1] - m->pos.y)) <
-                1.5707964f) {
+                DEG(90)) {
             if (FastVecLength(player + 0x80) > 0.01f)
                 d->f174 = scale_ticks(120);
             else
@@ -172,8 +172,8 @@ void skids_agent_update(Moby *m) {
         if (FastDecTimer((int *)&d->f176)) {
             float heading;
             d->f176 = truncate_float_to_s32(multiply_global_factor(random_float_between(180.0f, 300.0f)));
-            heading = FastAddRots(m->rot.z, random_float_between(-90.0f, 90.0f) * 0.017453292f);
-            BuildSphericalOffset(d->f160, 6.0f, heading, random_float_between(0.0f, 30.0f) * 0.017453292f);
+            heading = FastAddRots(m->rot.z, random_float_between(-90.0f, 90.0f) * DEG_TO_RAD);
+            BuildSphericalOffset(d->f160, 6.0f, heading, random_float_between(0.0f, 30.0f) * DEG_TO_RAD);
             FastVecAdd(d->f160, d->f160, ((float *)&m->pos));
         }
         if (d->f174) {
@@ -192,14 +192,14 @@ void skids_agent_update(Moby *m) {
         FastVecSub(v2, v0, v1);
         yaw = FastSubRots(fast_atan2(v2[0], v2[1]), m->rot.z);
         pitch = -fast_atan2(vector_length_xy(v2), v2[2]);
-        if (yaw > 1.5707964f)
-            yaw = 1.5707964f;
-        else if (yaw < -1.5707964f)
-            yaw = -1.5707964f;
-        if (pitch > 0.5235988f)
-            pitch = 0.5235988f;
-        else if (pitch < -0.5235988f)
-            pitch = -0.5235988f;
+        if (yaw > DEG(90))
+            yaw = DEG(90);
+        else if (yaw < -DEG(90))
+            yaw = -DEG(90);
+        if (pitch > DEG(30))
+            pitch = DEG(30);
+        else if (pitch < -DEG(30))
+            pitch = -DEG(30);
         d->fA4 = pitch;
         d->fA8 = yaw * 0.7f;
         d->f128 = yaw * 0.3f;

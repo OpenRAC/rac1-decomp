@@ -184,7 +184,7 @@ void pilots_helmet_update(M_2e03a0_2e03a0 *m) {
     u32 k;
     s32 n;
 
-    m->ang = FastAddRots(m->ang, g_frame_time * 1.5707964f);
+    m->ang = FastAddRots(m->ang, g_frame_time * DEG(90));
     switch (m->state) {
         case 0:
             initialize_moby_particle_effect(m);
@@ -494,10 +494,10 @@ void update_slot_panes_and_effects(int unused, int idx) {
             b->w = 1.0f;
         }
     }
-    beam_strand_wave_phase_r[idx] = FastAddRots(beam_strand_wave_phase_r[idx], 0.17453292f);
-    beam_strand_twist_phase_r[idx] = FastSubRots(beam_strand_twist_phase_r[idx], 0.80285144f);
+    beam_strand_wave_phase_r[idx] = FastAddRots(beam_strand_wave_phase_r[idx], DEG(10));
+    beam_strand_twist_phase_r[idx] = FastSubRots(beam_strand_twist_phase_r[idx], DEG(46));
     beam_strand_sway_phase_r[idx] = FastAddRots(beam_strand_sway_phase_r[idx], 0.05236f);
-    ang = 360.0f / (IntToFloat(20) * 0.5f) * 0.017453292f;
+    ang = 360.0f / (IntToFloat(20) * 0.5f) * DEG_TO_RAD;
     for (j = 0; j < 19; j++) {
         float fj = (float)j;
         float a = IntToFloat(j) / IntToFloat(20) * 0.3f + 0.1f;
@@ -545,7 +545,7 @@ void update_slot_panes_and_effects(int unused, int idx) {
         float a;
 
         one = 1.0f;
-        a = randf_sym(0.34906584f, 0.6981317f);
+        a = randf_sym(DEG(20), DEG(40));
         vel.q = 0;
         vel.f[0] = one;
         vel.f[3] = one;
@@ -1212,7 +1212,7 @@ float compute_follow_camera_signed_target_angle(char *a, float f) {
     if (len == 0.0f) {
         return 0.0f;
     }
-    r = 1.5707964f - FastArcSin(r / len);
+    r = DEG(90) - FastArcSin(r / len);
     if (FastVecDot(v2, a + 0x20) < 0.0f) {
         r = -r;
     }
@@ -2038,11 +2038,11 @@ void follow_camera_apply_overrides(Camera *o) {
 
     s = &((FollowCameraState *)o->state_buf)->control;
     if (hero74.camera_id == 13 && s->mode != 333) {
-        f = FastAddRots(hero74.ledge_normal_yaw, 3.14159265f);
+        f = FastAddRots(hero74.ledge_normal_yaw, DEG(180));
         v[0] = FastCos(f);
         v[1] = FastSin(f);
         v[2] = 0.0f;
-        set_follow_camera_angle_blend_from_direction(v, 0.20943952f, v[2]);
+        set_follow_camera_angle_blend_from_direction(v, DEG(12), v[2]);
         follow_camera_start_slide();
     }
     if (hero74.state.control_mode == HERO_MODE_SWIM) {
@@ -2110,7 +2110,7 @@ void follow_camera_apply_overrides(Camera *o) {
             if (scale_ticks(400) < x->i260)
                 x->i260 = scale_ticks(400);
             f = IntToFloat(x->i260) / IntToFloat(scale_ticks(400));
-            set_follow_camera_angle_blend_from_position((s32)(x->p25C + 0x10), f * 0.20943952f, 0.0f);
+            set_follow_camera_angle_blend_from_position((s32)(x->p25C + 0x10), f * DEG(12), 0.0f);
         }
     }
     s->mode = 0;
@@ -2432,7 +2432,7 @@ void follow_camera_setup(Camera *m) {
     q1 = (char *)&((FollowCameraState *)q1)->unk190;
     ((FollowCameraUnused *)q1)->unk08 = 0.005f;
     ((FollowCameraUnused *)q1)->unk0C = 0.2f;
-    ((FollowCameraUnused *)q1)->unk10 = 0.15707964f;
+    ((FollowCameraUnused *)q1)->unk10 = DEG(9);
     ((FollowCameraUnused *)q1)->unk04 = 0;
     ((FollowCameraUnused *)q1)->unk14 = 14.2857f;
 
@@ -2440,7 +2440,7 @@ void follow_camera_setup(Camera *m) {
     CLEAR_BITS(((FollowCameraState *)q2)->turn.yaw);
     q2 = (char *)&((FollowCameraState *)q2)->turn;
     ((FollowCameraTurn *)q2)->yaw_speed = follow_cam_setting_value_r2;
-    ((FollowCameraTurn *)q2)->unk18 = 0.5235988f;
+    ((FollowCameraTurn *)q2)->unk18 = DEG(30);
     CLEAR_BITS(((FollowCameraTurn *)q2)->pitch);
     CLEAR_BITS(((FollowCameraTurn *)q2)->yaw_vel);
     CLEAR_BITS(((FollowCameraTurn *)q2)->pitch_vel);
@@ -2912,13 +2912,13 @@ void follow_camera_avoid_mobies(int mi) {
             vec_scale_to_length(&planar_moby_direction, &planar_moby_direction, 1.0f);
             f = FastVecDot(&planar_moby_direction, &orbit_state->offset);
             f = FastArcSin(f / (orbit_state->distance - collision->pull_in));
-            if (absolute_float(1.5707964f - f) < 0.43633232f) {
+            if (absolute_float(DEG(90) - f) < DEG(25)) {
                 FastVecCross(&orbit_side_direction, &orbit_state->offset, base + 0x30);
                 vec_scale_to_length(&orbit_side_direction, &orbit_side_direction, 1.0f);
                 if (0.0f < FastVecDot(&orbit_side_direction, &moby_offset_or_camera_endpoint)) {
-                    build_look_at_matrix(&orbit_state->offset, &orbit_state->offset, base + 0x20, -0.017453292f);
+                    build_look_at_matrix(&orbit_state->offset, &orbit_state->offset, base + 0x20, -DEG(1));
                 } else {
-                    build_look_at_matrix(&orbit_state->offset, &orbit_state->offset, base + 0x20, 0.017453292f);
+                    build_look_at_matrix(&orbit_state->offset, &orbit_state->offset, base + 0x20, DEG(1));
                 }
             }
         next:
@@ -3210,17 +3210,17 @@ float update_follow_camera_angle_blend_from_direction(char *a0, float *a1, float
     if (len == r) {
         return r;
     }
-    ang = 1.5707964f - FastArcSin(dot / len);
+    ang = DEG(90) - FastArcSin(dot / len);
     sign = -1.0f;
     FastVecCross(b3, b1, axis);
     if (FastVecDot(b3, b2) >= 0.0f) {
         sign = 1.0f;
     }
-    r = FastSubRots(3.1415927f, ang);
+    r = FastSubRots(DEG(180), ang);
     if (lim != z2 && lim < absolute_float(r)) {
         return r;
     }
-    t = r / 1.5707964f;
+    t = r / DEG(90);
     if (t > 1.0f) {
         t = 1.0f;
     }
@@ -3300,7 +3300,7 @@ void func_L00_002E9E60_r(char *o, float *a, float *b) {
     }
     if (s->flags & FOLLOW_CAMERA_LOCK_PITCH) {
         *b = 0.0f;
-        *b = s->auto_pitch / 0.6981317f;
+        *b = s->auto_pitch / DEG(40);
     } else {
         float t = g_controller_state_analog_r[1];
         *b = -t;
@@ -3308,7 +3308,7 @@ void func_L00_002E9E60_r(char *o, float *a, float *b) {
             *b = t;
         }
         if (*b == 0.0f) {
-            *b = s->auto_pitch / 0.6981317f;
+            *b = s->auto_pitch / DEG(40);
         }
     }
 }
@@ -3355,7 +3355,7 @@ void follow_camera_turn_and_pitch(int mi, float a, float b) {
     }
     turn->pitch =
         Cam_InterpValues_v(&turn->pitch_vel, turn->pitch, b, follow_cam_turn_stiffness, follow_cam_turn_damping, sel);
-    lim = turn->pitch * 0.69813168f;
+    lim = turn->pitch * DEG(40);
     if (a == 0.0f) {
         build_look_at_matrix(orbit->offset.f, orbit->offset.f, &base->up, turn->carry_yaw);
         p = (char *)&base->up;
@@ -3370,7 +3370,7 @@ void follow_camera_turn_and_pitch(int mi, float a, float b) {
     b = fast_atan2(e, b);
     abs_ang = absolute_float(b);
     if (abs_ang < absolute_float(lim) && sel == follow_camera_pitch_input_return_step_limit) {
-        turn->pitch = b / 0.69813168f;
+        turn->pitch = b / DEG(40);
     }
     if (b < lim) {
         if (lim < FastAddRots(b, follow_camera_pitch_angle_step_limit)) {
@@ -3487,13 +3487,13 @@ void follow_camera_build_view(int a_) {
         FastVecSub(v3, (float *)w, &((Camera *)p)->pos.x);
         r = FastVecLength(v3);
         if (r != 0.0f) {
-            e = 1.5707964f - FastArcSin(FastVecDot(p, v3) / r);
+            e = DEG(90) - FastArcSin(FastVecDot(p, v3) / r);
             FastVecCross(p20, p10, p);
             if (FastVecDot(p20, v3) < 0.0f) {
                 e = -e;
             }
             g3 = FastVecDot(&q130->offset, up);
-            x = fast_atan2(FastVecLength(&q130->offset), g3) / 0.6981317f;
+            x = fast_atan2(FastVecLength(&q130->offset), g3) / DEG(40);
             t = 0.0f;
             if (x < -0.1f) {
                 x = -x;
@@ -3501,16 +3501,16 @@ void follow_camera_build_view(int a_) {
                     x = 1.0f - x;
                 }
                 x = x + x;
-                t = x * 0.2617994f + t;
+                t = x * DEG(15) + t;
             }
             /* Never steeper than 70 degrees. */
             h = rope_spring_turn(&q20->tilt_vel, q20->tilt, t, 0.005f, 0.2f, 0.0f);
             q20->tilt = h;
             e = FastSubRots(e, h);
-            if (1.2217305f < e) {
-                e = 1.2217305f;
-            } else if (e < -1.2217305f) {
-                e = -1.2217305f;
+            if (DEG(70) < e) {
+                e = DEG(70);
+            } else if (e < -DEG(70)) {
+                e = -DEG(70);
             }
             build_look_at_matrix(p, p, p10, e);
             vec_scale_to_length(p, p, 1.0f);
@@ -3622,7 +3622,7 @@ void follow_camera_orbit(int arg) {
     e = FastVecDot(t1, t3);
     x = FastVecLength(t1);
     x = x * FastVecLength(t3);
-    r = 1.5707964f - FastArcSin(e / x);
+    r = DEG(90) - FastArcSin(e / x);
     x = rope_spring_turn(&d->orbit.yaw_vel, 0.0f, r, orbit_yaw_spring_stiffness_gp, orbit_yaw_spring_damping_gp, 0.0f);
     FastVecCross(t4, t3, up);
     s = (FastVecDot(t4, t1) >= 0.0f) ? 1.0f : -1.0f;
@@ -3638,10 +3638,10 @@ void follow_camera_orbit(int arg) {
     e = FastVecDot(p140, fw);
     len = FastVecLength(p140);
     if (len != 0.0f) {
-        x = 1.5707964f - FastArcSin(e / len);
-        if (absolute_float(x) < 0.2617994f) {
+        x = DEG(90) - FastArcSin(e / len);
+        if (absolute_float(x) < DEG(15)) {
             FastVecCross(t8, p140, fw);
-            build_look_at_matrix(p140, p140, t8, FastSubRots(0.2617994f, absolute_float(x)));
+            build_look_at_matrix(p140, p140, t8, FastSubRots(DEG(15), absolute_float(x)));
             p130->dist_vel = 0.0f;
             p130->yaw_vel = 0.0f;
             p130->pitch_vel = 0.0f;

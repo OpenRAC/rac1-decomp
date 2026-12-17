@@ -74,7 +74,7 @@ void sam_update(char *m) {
             doit = 1;
             if (vec_distance_xy(&((Moby *)m)->pos, g) < 8.0f &&
                 FastDiffRots(((Moby *)m)->rot.z, fast_atan2(*(float *)((a_ = g - 0x80) + 0xD0) - ((Moby *)m)->pos.x,
-                                                            *(float *)(a_ + 0xD4) - ((Moby *)m)->pos.y)) < 1.5707964f) {
+                                                            *(float *)(a_ + 0xD4) - ((Moby *)m)->pos.y)) < DEG(90)) {
                 if (0.01f < FastVecLength(g + 0x80)) {
                     d->aim_timer = scale_ticks(120);
                 } else {
@@ -89,8 +89,8 @@ void sam_update(char *m) {
                 float z;
                 float x = random_float_between(180.0f, 300.0f);
                 d->aim_retarget_timer = truncate_float_to_s32_r(multiply_global_factor(x));
-                y = FastAddRots(((Moby *)m)->rot.z, random_float_between(-90.0f, 90.0f) * 0.017453292f);
-                z = random_float_between(0.0f, 30.0f) * 0.017453292f;
+                y = FastAddRots(((Moby *)m)->rot.z, random_float_between(-90.0f, 90.0f) * DEG_TO_RAD);
+                z = random_float_between(0.0f, 30.0f) * DEG_TO_RAD;
                 BuildSphericalOffset(&d->aim_target, 6.0f, y, z);
                 FastVecAdd(&d->aim_target, &d->aim_target, &((Moby *)m)->pos);
             }
@@ -112,14 +112,14 @@ void sam_update(char *m) {
             FastVecSub(u, b, w);
             f20 = FastSubRots(fast_atan2(u[0], u[1]), ((Moby *)m)->rot.z);
             f2 = -fast_atan2(vector_length_xy(u), u[2]);
-            if (f20 > 1.5707964f)
-                f20 = 1.5707964f;
-            else if (f20 < -1.5707964f)
-                f20 = -1.5707964f;
-            if (f2 > 0.5235988f)
-                f2 = 0.5235988f;
-            else if (f2 < -0.5235988f)
-                f2 = -0.5235988f;
+            if (f20 > DEG(90))
+                f20 = DEG(90);
+            else if (f20 < -DEG(90))
+                f20 = -DEG(90);
+            if (f2 > DEG(30))
+                f2 = DEG(30);
+            else if (f2 < -DEG(30))
+                f2 = -DEG(30);
             d->unk_B4 = f2;
             d->unk_B8 = f20 * 0.6f;
             d->unk_138 = f20 * 0.4f;

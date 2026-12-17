@@ -479,7 +479,7 @@ void nanotech_ball_update(Moby *m) {
             *(int *)&d->bob_offset = 0;
             d->h8 = 0;
             d->pos.z += 0.5f;
-            d->bob_phase = random_float_between(d->bob_offset, 3.1415927f);
+            d->bob_phase = random_float_between(d->bob_offset, DEG(180));
             d->h56 = 0;
             d->hA = 0;
             for (i = 0; i < 4; i++)
@@ -516,10 +516,10 @@ void nanotech_ball_update(Moby *m) {
                 FastVecCross(&nanotech_slot_spin_axes_r[7], &nanotech_slot_offsets_r[7], &m->rot_row2);
             }
             {
-                float a = random_float_between(0.0f, 6.2831855f);
-                BuildSphericalOffset(&d->v20, 1.0f, a, random_float_between(-1.5707964f, 1.5707964f));
+                float a = random_float_between(0.0f, DEG(360));
+                BuildSphericalOffset(&d->v20, 1.0f, a, random_float_between(-DEG(90), DEG(90)));
             }
-            d->v20.w = randf_sym(0.785398006f, 1.5707964f);
+            d->v20.w = randf_sym(0.785398006f, DEG(90));
         }
             /* fall through */
         case 1: {
@@ -570,7 +570,7 @@ void nanotech_ball_update(Moby *m) {
                     v20.z -= 0.5f;
                     FastVecCross(&v40, &v20, &v0);
                     FastVecCross(&v0, &v40, &v20);
-                    build_look_at_matrix_r(&v0, &v0, -1.5707964f, &v20);
+                    build_look_at_matrix_r(&v0, &v0, -DEG(90), &v20);
                     vec_scale_to_length(&v0, &v0, D_L00_00161B20_2D9EA0);
                     FastVecScale(&v50, &v20, 0.5f);
                     for (i = 0; i < 8; i++) {
@@ -652,7 +652,7 @@ void nanotech_ball_update(Moby *m) {
             if (d->h56 != 0) {
                 FastVecScale(&m->pos, &g_hero.gravity_dir, -D_L00_00161B24_2D9EA0);
                 FastVecAdd(&m->pos, &g_hero.motion.pos, &m->pos);
-                m->rot.w = 0.52359879f;
+                m->rot.w = DEG(30);
                 if (update_nanotech_ball_collection_effects_r(m) != 0 && random_integer_below(5) == 0)
                     spawn_nanotech_ball_collection_effect_pair_r(m);
             }
@@ -1592,8 +1592,8 @@ void suckcannon_update(M40 *self) {
                                 distance = fast_vec_dist(&work.fire.launch, &work.fire.point);
                                 if (distance < 2.5f &&
                                     FastDiffRots(hero40.yaw, fast_atan2(m->pos.f.x - hero40.pos.f.x,
-                                                                        m->pos.f.y - hero40.pos.f.y)) < 1.0471976f &&
-                                    absolute_float(tpitch) < 0.7853982f) {
+                                                                        m->pos.f.y - hero40.pos.f.y)) < DEG(60) &&
+                                    absolute_float(tpitch) < DEG(45)) {
                                     best = m;
                                     break;
                                 }
@@ -1602,22 +1602,22 @@ void suckcannon_update(M40 *self) {
                                     BuildSphericalOffset(&work.fire.tmp, distance, yaw, pitch);
                                     FastVecAdd(&work.fire.tmp, &work.fire.tmp, &work.fire.launch);
                                     delta = fast_vec_dist(&work.fire.tmp, &work.fire.point);
-                                    offangle = 1.5707964f -
-                                               FastArcSin(1.0f - delta * delta / ((distance + distance) * distance));
-                                    if (0.4537856f < offangle) {
+                                    offangle =
+                                        DEG(90) - FastArcSin(1.0f - delta * delta / ((distance + distance) * distance));
+                                    if (DEG(26) < offangle) {
                                         float radius = m->radius * 0.0009765625f;
                                         float adjustment =
-                                            1.5707964f -
+                                            DEG(90) -
                                             FastArcSin(distance / square_root(distance * distance + radius * radius));
                                         if (radius < distance)
                                             offangle -= adjustment;
                                     }
-                                    if (offangle < 0.4537856f) {
+                                    if (offangle < DEG(26)) {
                                         if (coll_line(g_debug_camera, &work.fire.point, 6, (int)self, 0))
                                             break;
                                         limit = distance;
                                         pitch = -tpitch;
-                                        if (dyaw < 0.17453292f) {
+                                        if (dyaw < DEG(10)) {
                                             yaw = tyaw;
                                             best = m;
                                         }
@@ -2222,7 +2222,7 @@ int CarriedMobyUpdate(Moby *self, char *q) {
             case 0: {
                 float f20, f21;
                 f21 = 0.01f;
-                f20 = FastAddRots(fast_atan2(m->x - self->pos.x, m->y - self->pos.y), 3.1415927f);
+                f20 = FastAddRots(fast_atan2(m->x - self->pos.x, m->y - self->pos.y), DEG(180));
                 MobySpringTurn(self, q + 0x44, f20, g_frame_scale_sq * 0.19634955f, g_frame_scale_sq * 0.19634955f,
                                frame_scale_r * 0.3927f);
                 if (FastSubRots(f20, f21) < self->rot.z && self->rot.z < FastAddRots(f20, f21)) {
@@ -2249,8 +2249,8 @@ int CarriedMobyUpdate(Moby *self, char *q) {
                 if (m->f6C < one) {
                     m->f6C = m->f6C + one / IntToFloat(scale_ticks(30));
                     fr.q = 0;
-                    fr.v[0].x = -1.5707964f;
-                    fr.v[0].z = -1.5707964f;
+                    fr.v[0].x = -DEG(90);
+                    fr.v[0].z = -DEG(90);
                     euler_to_matrix(&fr.v[11], &fr.v[0]);
                     copy_matrix_rotation(&fr.v[3], &m->owner->rot_row0);
                     multiply_matrix(&fr.v[7], &fr.v[3], &fr.v[11]);
@@ -2426,8 +2426,8 @@ int CarriedMobyUpdate(Moby *self, char *q) {
                     }
                     self->collision_disable = m->i88;
                     m->state = 6;
-                    if (0.87266463f < fast_atan2(((Coll *)coll_hit_result_r)->v40.z,
-                                                 vector_length_xy(&((Coll *)coll_hit_result_r)->v40))) {
+                    if (DEG(50) < fast_atan2(((Coll *)coll_hit_result_r)->v40.z,
+                                             vector_length_xy(&((Coll *)coll_hit_result_r)->v40))) {
                         if (m->h9E >= 0)
                             Moby_PlaySound_r(m->h9E, 0, self);
                         finalize_suck_cannon_moby_r(self, m, 1);
@@ -2799,7 +2799,7 @@ void suck_beam_update(void *moby, void *position) {
         tmp_a.f.w = 1.0f;
         tmp_b.f.x = 1.0f;
         tmp_b.f.w = 1.0f;
-        angle = FastAddRots(suck_beam_wobble_angle, random_float_between(45.0f, 315.0f) * 0.0174532924f);
+        angle = FastAddRots(suck_beam_wobble_angle, random_float_between(45.0f, 315.0f) * DEG_TO_RAD);
         build_look_at_matrix_v(&(*(V41 *)suck_beam_wobble_to), &tmp_a, angle, &tmp_b);
         suck_beam_wobble_angle = angle;
         (l00_suck_beam_step_blend_elapsed_frames) = 0;
@@ -2828,12 +2828,12 @@ void suck_beam_update(void *moby, void *position) {
             FastVecCross(&tmp_c, &tmp_b, &tmp_a);
             dot = FastVecDot(&tmp_a, &tmp_b);
             {
-                float target = 1.5707964f - FastArcSin(dot / (FastVecLength(&tmp_a) * suck_beam_segment_length));
+                float target = DEG(90) - FastArcSin(dot / (FastVecLength(&tmp_a) * suck_beam_segment_length));
                 turn = rope_spring_turn(&suck_beam_segment_turn_spring_states[i], 0.0f, target, 0.06f, 0.2f, 0.0f);
                 delta = FastSubRots(target, turn);
             }
-            if (absolute_float(delta) > 0.31415927f)
-                turn = FastAddRots(turn, FastSubRots(delta, 0.31415927f));
+            if (absolute_float(delta) > DEG(18))
+                turn = FastAddRots(turn, FastSubRots(delta, DEG(18)));
             build_look_at_matrix_v(&motion, &tmp_a, turn, &tmp_c);
             vec_scale_to_length(&tmp_d, &motion, suck_beam_segment_length);
             lerp_vector(&motion, &motion, &tmp_d, 1.0f);
@@ -3129,11 +3129,11 @@ void red_orb_update(char *m) {
     int c, hi, r, g, b;
     switch (s) {
         case 0:
-            *(float *)p = *(float *)p * 0.017453292f;
+            *(float *)p = *(float *)p * DEG_TO_RAD;
             ((Moby *)m)->state = 1;
             break;
         case 1:
-            a = FastAddRots(*(float *)p, red_orb_pulse_angular_speed_degrees_gp * 0.017453292f * g_frame_time);
+            a = FastAddRots(*(float *)p, red_orb_pulse_angular_speed_degrees_gp * DEG_TO_RAD * g_frame_time);
             *(float *)p = a;
             a = FastSin(a);
             c = FastTweenColor(red_orb_pulse_color_start_gp, red_orb_pulse_color_end_gp, a * 0.5f + 0.5f);
@@ -3175,7 +3175,7 @@ void vendor_orb_update(unsigned char *m) {
             AttachManipulator((char *)m, 1, ((char *)p));
             break;
         case 1: {
-            float f = vendor_orb_rotation_rate_degrees_gp * 0.017453292f * g_frame_time;
+            float f = vendor_orb_rotation_rate_degrees_gp * DEG_TO_RAD * g_frame_time;
             ((Moby *)m)->rot.z = FastAddRots(((Moby *)m)->rot.z, f);
             p->spin_angle = FastAddRots(p->spin_angle, f * -2.0f);
             build_axis_rotation_quaternion(&p->spin_rot, 2, p->spin_angle);
@@ -3194,9 +3194,9 @@ char *spawn_randomly_rotated_colored_moby(void *owner, void *pos, void *vel, int
         Vec4 tmp;
         Vec4 rot;
         rot.q = 0;
-        rot.f[0] = random_float_between(-3.1415927f, 3.1415927f);
-        rot.f[1] = random_float_between(-3.1415927f, 3.1415927f);
-        rot.f[2] = random_float_between(-3.1415927f, 3.1415927f);
+        rot.f[0] = random_float_between(-DEG(180), DEG(180));
+        rot.f[1] = random_float_between(-DEG(180), DEG(180));
+        rot.f[2] = random_float_between(-DEG(180), DEG(180));
         tmp = rot;
         m->state = 0;
         m->alpha = a;

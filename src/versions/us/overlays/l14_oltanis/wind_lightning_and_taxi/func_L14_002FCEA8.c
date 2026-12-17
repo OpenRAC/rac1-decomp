@@ -84,7 +84,7 @@ void qwark_oltanis_update(char *m) {
             if (vec_distance_xy(m + 0x10, g) < 8.0f &&
                 FastDiffRots(*(float *)(m + 0x48), fast_atan2(*(float *)((a_ = g - 0x80) + 0xD0) - *(float *)(m + 0x10),
                                                               *(float *)(a_ + 0xD4) - *(float *)(m + 0x14))) <
-                    1.5707964f) {
+                    DEG(90)) {
                 if (0.01f < FastVecLength(g + 0x80)) {
                     *(int *)(d + 0x194) = scale_ticks(120);
                 } else {
@@ -99,8 +99,8 @@ void qwark_oltanis_update(char *m) {
                 float z;
                 float x = random_float_between(180.0f, 300.0f);
                 *(int *)(d + 0x198) = truncate_float_to_s32_r(multiply_global_factor(x));
-                y = FastAddRots(*(float *)(m + 0x48), random_float_between(-90.0f, 90.0f) * 0.017453292f);
-                z = random_float_between(0.0f, 30.0f) * 0.017453292f;
+                y = FastAddRots(*(float *)(m + 0x48), random_float_between(-90.0f, 90.0f) * DEG_TO_RAD);
+                z = random_float_between(0.0f, 30.0f) * DEG_TO_RAD;
                 BuildSphericalOffset(d + 0x180, 6.0f, y, z);
                 FastVecAdd(d + 0x180, d + 0x180, m + 0x10);
             }
@@ -122,14 +122,14 @@ void qwark_oltanis_update(char *m) {
             FastVecSub(u, b, w);
             f20 = FastSubRots(fast_atan2(u[0], u[1]), *(float *)(m + 0x48));
             f2 = -fast_atan2(vector_length_xy(u), u[2]);
-            if (f20 > 1.5707964f)
-                f20 = 1.5707964f;
-            else if (f20 < -1.5707964f)
-                f20 = -1.5707964f;
-            if (f2 > 0.5235988f)
-                f2 = 0.5235988f;
-            else if (f2 < -0.5235988f)
-                f2 = -0.5235988f;
+            if (f20 > DEG(90))
+                f20 = DEG(90);
+            else if (f20 < -DEG(90))
+                f20 = -DEG(90);
+            if (f2 > DEG(30))
+                f2 = DEG(30);
+            else if (f2 < -DEG(30))
+                f2 = -DEG(30);
             *(float *)(d + 0xE4) = f2;
             *(float *)(d + 0xE8) = f20 * 0.6f;
             *(float *)(d + 0x168) = f20 * 0.4f;

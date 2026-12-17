@@ -165,7 +165,7 @@ void scoutbot_update(Moby *moby) {
             d->f204 = random_angle_radians();
             d->f208 = 0.5f;
             clear_u64_value(d->v40);
-            d->f20C = frame_3DF8 * 2.0943952f;
+            d->f20C = frame_3DF8 * DEG(120);
             d->b58 = randomf_3DF8(15.0f);
             d->b5A = randomf_3DF8(9.6f);
             d->pD0 = &scoutbot_pvar_d0_data;
@@ -210,7 +210,7 @@ void scoutbot_update(Moby *moby) {
             float a = fast_atan2(d->v1F0[0] - moby->pos.x, d->v1F0[1] - moby->pos.y);
 
             MobySpringTurn_v(moby, a, &d->f210, 0.01f, 0.3f, 0.05f);
-            if (FastDiffRots(moby->rot.z, a) < 0.7853982f) {
+            if (FastDiffRots(moby->rot.z, a) < DEG(45)) {
                 d->v40[0] += FastCos(moby->rot.z) * (dt_3DF8 * 12.0f);
                 d->v40[1] += FastSin(moby->rot.z) * (dt_3DF8 * 12.0f);
             }
@@ -226,7 +226,7 @@ void scoutbot_update(Moby *moby) {
             float a = fast_atan2(tgt[0] - moby->pos.x, tgt[1] - moby->pos.y);
 
             MobySpringTurn_v(moby, a, &d->f210, 0.01f, 0.3f, 0.05f);
-            if (FastDiffRots(moby->rot.z, a) < 0.7853982f) {
+            if (FastDiffRots(moby->rot.z, a) < DEG(45)) {
                 d->v40[0] += FastCos(moby->rot.z) * (dt_3DF8 * 12.0f);
                 d->v40[1] += FastSin(moby->rot.z) * (dt_3DF8 * 12.0f);
             }
@@ -250,7 +250,7 @@ void scoutbot_update(Moby *moby) {
             d->f200 = 4.0f;
             d->f208 = 0.5f;
             MobySpringTurn_v(moby, a, &d->f210, 0.01f, 0.3f, 0.05f);
-            if (FastDiffRots(moby->rot.z, a) < 0.7853982f) {
+            if (FastDiffRots(moby->rot.z, a) < DEG(45)) {
                 d->v40[0] += FastCos(moby->rot.z) * (dt_3DF8 * 12.0f);
                 d->v40[1] += FastSin(moby->rot.z) * (dt_3DF8 * 12.0f);
             }
@@ -869,7 +869,7 @@ void rocket_458_update(char *moby) {
                         (homing_projectile_trail_second_spark_word_gp), a, b, c, -1);
     }
     ((Moby *)moby)->rot.x =
-        FastAddRots(((Moby *)moby)->rot.x, (homing_projectile_spin_rate_degrees_gp) * 0.017453292f * g_frame_time *
+        FastAddRots(((Moby *)moby)->rot.x, (homing_projectile_spin_rate_degrees_gp)*DEG_TO_RAD * g_frame_time *
                                                (float)((struct Rocket458UpdateVars *)data)->unk_1C);
     target = ((struct Rocket458UpdateVars *)data)->unk_10;
     if (target != 0) {
@@ -1024,8 +1024,8 @@ void advance_wrapped_sine_pair(float *out, float *ph, float a, float b, float sc
     if (ph[1] < -1.0f) {
         ph[1] += 2.0f;
     }
-    out[0] = FastSin(ph[0] * 3.1415927f) * scale;
-    out[1] = FastSin(ph[1] * 3.1415927f) * scale;
+    out[0] = FastSin(ph[0] * DEG(180)) * scale;
+    out[1] = FastSin(ph[1] * DEG(180)) * scale;
 }
 typedef struct {
     float x, y;
@@ -1104,7 +1104,7 @@ void directional_spark_emitter_update(char *m) {
         c[0] += random_float_between(-0.05f, 0.05f);
         c[1] += random_float_between(-0.05f, 0.05f);
         c[0] += random_float_between(-0.05f, 0.05f);
-        random_float_between(-0.17453292f, 0.17453292f);
+        random_float_between(-DEG(10), DEG(10));
         vec_scale_to_length(v0, e,
                             random_float_between((spark_emitter_default_primary_magnitude_base_gp),
                                                  (spark_emitter_default_primary_magnitude_base_gp) * 1.2f) *
@@ -1150,7 +1150,7 @@ void directional_spark_emitter_update(char *m) {
         c[0] += random_float_between(-0.05f, 0.05f);
         c[1] += random_float_between(-0.05f, 0.05f);
         c[2] += random_float_between(-0.05f, 0.05f);
-        random_float_between(-0.17453292f, 0.17453292f);
+        random_float_between(-DEG(10), DEG(10));
         vec_scale_to_length(v0, e, random_float_between(v->start_speed, v->start_speed * 1.2f) * g_frame_time);
         vec_scale_to_length(d, e + 4, random_float_between(-v->start_spread, v->start_spread) * g_frame_time);
         FastVecAdd(v0, v0, d);
@@ -1327,10 +1327,10 @@ void blarg_paratrooper_update(char *m) {
             d->fDC = 0.5f;
             d->fD8 = 0.5f;
             d->fD0 = randomf302618(512.0f);
-            turn_rate = g_frame_time_sq * 6.981317f;
+            turn_rate = g_frame_time_sq * DEG(400);
             d->f110 = d->f10C = turn_rate;
-            d->f114 = g_frame_time * 8.726646f;
-            d->fF8 = 0.34906584f;
+            d->f114 = g_frame_time * DEG(500);
+            d->fF8 = DEG(20);
             d->fFC = 0.2f;
             if (func_001160D8() & 1)
                 (*(unsigned short *)((char *)(m) + 0x34)) |= 0x8000;
@@ -1391,8 +1391,8 @@ void blarg_paratrooper_update(char *m) {
             float frame;
             heading = fast_atan2((*(float *)((char *)(target) + 0x10)) - (*(float *)((char *)(m) + 0x10)),
                                  (*(float *)((char *)(target) + 0x14)) - (*(float *)((char *)(m) + 0x14)));
-            SteerAngleWithVelocity_v(rotation, heading, (char *)d + 0x1E0, g_frame_time_sq * 8.726646f,
-                                     g_frame_time_sq * 8.726646f, g_frame_time * 12.566371f);
+            SteerAngleWithVelocity_v(rotation, heading, (char *)d + 0x1E0, g_frame_time_sq * DEG(500),
+                                     g_frame_time_sq * DEG(500), g_frame_time * DEG(720));
             if ((*(unsigned char *)((char *)(m) + 0x70)) & 2) {
                 int oldanim = (*(unsigned char *)((char *)(m) + 0x53));
                 if (oldanim != (func_001160D8() & 1)) {
@@ -1433,8 +1433,8 @@ void blarg_paratrooper_update(char *m) {
             float frame;
             heading = fast_atan2((*(float *)((char *)(target) + 0x10)) - (*(float *)((char *)(m) + 0x10)),
                                  (*(float *)((char *)(target) + 0x14)) - (*(float *)((char *)(m) + 0x14)));
-            SteerAngleWithVelocity_v(rotation, heading, (char *)d + 0x1E0, g_frame_time_sq * 8.726646f,
-                                     g_frame_time_sq * 8.726646f, g_frame_time * 12.566371f);
+            SteerAngleWithVelocity_v(rotation, heading, (char *)d + 0x1E0, g_frame_time_sq * DEG(500),
+                                     g_frame_time_sq * DEG(500), g_frame_time * DEG(720));
             frame = compute_interpolated_record_value(m);
             if (frame > 12.0f && frame < 23.0f &&
                 (*(unsigned char *)((char *)(m) + 0x52)) == (*(unsigned char *)((char *)(m) + 0x53))) {
@@ -1522,8 +1522,8 @@ void blarg_paratrooper_update(char *m) {
             float frame;
             heading = fast_atan2((*(float *)((char *)(target) + 0x10)) - (*(float *)((char *)(m) + 0x10)),
                                  (*(float *)((char *)(target) + 0x14)) - (*(float *)((char *)(m) + 0x14)));
-            SteerAngleWithVelocity_v(rotation, heading, (char *)d + 0x1E0, g_frame_time_sq * 8.726646f,
-                                     g_frame_time_sq * 8.726646f, g_frame_time * 12.566371f);
+            SteerAngleWithVelocity_v(rotation, heading, (char *)d + 0x1E0, g_frame_time_sq * DEG(500),
+                                     g_frame_time_sq * DEG(500), g_frame_time * DEG(720));
             frame = compute_interpolated_record_value(m);
             if (frame > 12.0f && frame < 23.0f && (*(float *)((char *)(m) + 0x54)) == 0.0f) {
                 FastVecSub(pos, l08_paths[d->f1D4] + 0x10, m + 0x10);
@@ -1543,8 +1543,8 @@ void blarg_paratrooper_update(char *m) {
             float frame;
             heading = fast_atan2((*(float *)((char *)(target) + 0x10)) - (*(float *)((char *)(m) + 0x10)),
                                  (*(float *)((char *)(target) + 0x14)) - (*(float *)((char *)(m) + 0x14)));
-            SteerAngleWithVelocity_v(rotation, heading, (char *)d + 0x1E0, g_frame_time_sq * 8.726646f,
-                                     g_frame_time_sq * 8.726646f, g_frame_time * 12.566371f);
+            SteerAngleWithVelocity_v(rotation, heading, (char *)d + 0x1E0, g_frame_time_sq * DEG(500),
+                                     g_frame_time_sq * DEG(500), g_frame_time * DEG(720));
             frame = compute_interpolated_record_value(m);
             if (frame > 16.5f && frame < 20.0f) {
                 moby_point_position(m, 4, pos);
@@ -2027,10 +2027,10 @@ void ground_particle_scatter_update(Moby *m) {
                     float t;
                     float u;
                     *(u128_3091B0 *)&pt = *(u128_3091B0 *)&base;
-                    w = FastCos(random_float_between(0.0f, 6.2831855f));
+                    w = FastCos(random_float_between(0.0f, DEG(360)));
                     w = w * random_float_between(0.0f, D_L08_001623D8_3091B0);
                     pt.x += w;
-                    w = FastSin(random_float_between(0.0f, 6.2831855f));
+                    w = FastSin(random_float_between(0.0f, DEG(360)));
                     w = w * random_float_between(0.0f, D_L08_001623D8_3091B0);
                     pt.y += w;
                     FastVecSub(po, &pt, batalia_hero_pos);
@@ -2088,10 +2088,10 @@ void ground_particle_scatter_update(Moby *m) {
                     *(u128_3091B0 *)&pt = *(u128_3091B0 *)&base;
                     off.y = ground_particle_scatter_spawn_vector_y_bias_r + u;
                     off.z = -t;
-                    w = FastCos(random_float_between(0.0f, 6.2831855f));
+                    w = FastCos(random_float_between(0.0f, DEG(360)));
                     w = w * random_float_between(0.0f, 8.0f);
                     pt.x += w;
-                    w = FastSin(random_float_between(0.0f, 6.2831855f));
+                    w = FastSin(random_float_between(0.0f, DEG(360)));
                     w = w * random_float_between(0.0f, 8.0f);
                     pt.y += w;
                     D_L08_001602E0_3091B0 = ((Cam *)(batalia_hero_pos - 0x140))->f148 - D_L08_001623EC_3091B0;
@@ -2122,10 +2122,10 @@ void ground_particle_scatter_update(Moby *m) {
                     cnt = n;
                     do {
                         *(u128_3091B0 *)&pt = *(u128_3091B0 *)&base;
-                        w = FastCos(random_float_between(0.0f, 6.2831855f));
+                        w = FastCos(random_float_between(0.0f, DEG(360)));
                         w = w * random_float_between(0.0f, 30.0f);
                         pt.x += w;
-                        w = FastSin(random_float_between(0.0f, 6.2831855f));
+                        w = FastSin(random_float_between(0.0f, DEG(360)));
                         w = w * random_float_between(0.0f, 30.0f);
                         pt.y += w;
                         spawn_ground_contact_effect_particle(&pt);
@@ -2140,10 +2140,10 @@ void ground_particle_scatter_update(Moby *m) {
                     cnt = h;
                     do {
                         *(u128_3091B0 *)&pt = *(u128_3091B0 *)&base;
-                        w = FastCos(random_float_between(0.0f, 6.2831855f));
+                        w = FastCos(random_float_between(0.0f, DEG(360)));
                         w = w * random_float_between(0.0f, 8.0f);
                         pt.x += w;
-                        w = FastSin(random_float_between(0.0f, 6.2831855f));
+                        w = FastSin(random_float_between(0.0f, DEG(360)));
                         w = w * random_float_between(0.0f, 8.0f);
                         pt.y += w;
                         spawn_ground_contact_effect_particle(&pt);
@@ -2172,8 +2172,8 @@ void radial_particle_emitter_update(char *moby) {
         i = 0;
         r = d->jitter * g_frame_time;
         *(u128 *)pos = *(u128 *)(moby + 0x10);
-        a = (d->arc_start - 180.0f) / 180.0f * 3.1415927f;
-        b = (d->arc_end - 180.0f) / 180.0f * 3.1415927f;
+        a = (d->arc_start - 180.0f) / 180.0f * DEG(180);
+        b = (d->arc_end - 180.0f) / 180.0f * DEG(180);
         for (; i < d->count; i++) {
             float ang, rad;
             *(u128 *)v = *(u128 *)pos;
@@ -2220,8 +2220,8 @@ void update_ground_height_modulated_voice(char *m) {
         FastVecAdd(p, batalia_hero_pos, p);
         if (ground_height_at(p) < ((Cam *)(batalia_hero_pos - 0x140))->f148)
             open += 0.05f;
-        ang += 0.31415927f;
-    } while (ang < 6.2831855f);
+        ang += DEG(18);
+    } while (ang < DEG(360));
     if (smoothed_below_reference_ground_fraction_gp < open) {
         smoothed_below_reference_ground_fraction_gp += frame_delta_time * 0.2f;
     } else {

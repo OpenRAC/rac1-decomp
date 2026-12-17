@@ -218,7 +218,7 @@ void falling_moby_group_update(unsigned char *moby) {
                 int n;
                 d->f344 = d->f344 + 0.25f;
                 if (random_integer_below(truncate_float_to_s32(d->f344)) == 0) {
-                    s = random_float_between(-1.0471976f, 1.0471976f);
+                    s = random_float_between(-DEG(60), DEG(60));
                     f20 = FastAddRots(s, veldin2_camera_yaw);
                     z = random_float_between(0.0f, 20.0f);
                     v[0] = FastCos(f20) * z;
@@ -1055,8 +1055,8 @@ void drek_final_boss_robot_update(Moby *moby) {
         case 2:
             aim = &moby->rot.z;
             ang = fast_atan2(g_hero.motion.pos.f[0] - moby->pos.x, g_hero.motion.pos.f[1] - moby->pos.y);
-            SteerAngleWithVelocity(aim, &d->f370, ang, g_frame_time_sq * 6.2831855f, g_frame_time_sq * 6.2831855f,
-                                   g_frame_time * 6.2831855f);
+            SteerAngleWithVelocity(aim, &d->f370, ang, g_frame_time_sq * DEG(360), g_frame_time_sq * DEG(360),
+                                   g_frame_time * DEG(360));
             update_drek_boss_arena_circling_movement((char *)moby);
             if (d->f38C <= 301.0f) {
                 if (g_hero.vehicle_mode != 0) {
@@ -1100,8 +1100,8 @@ void drek_final_boss_robot_update(Moby *moby) {
                     }
                     vec_scale_to_length(v2, ((f32 *)&moby->rot_row0), g_frame_time * 20.0f);
                     {
-                        float a = randf_sym(0.08726646f, 0.5235988f);
-                        float c = -random_float_between(0.08726646f, 0.17453292f);
+                        float a = randf_sym(DEG(5), DEG(30));
+                        float c = -random_float_between(DEG(5), DEG(10));
                         float e = vec_distance_xy(((f32 *)&moby->pos), g_hero.motion.pos.f) * 3.0f;
                         if (e > 120.0f) {
                             e = 120.0f;
@@ -1122,8 +1122,8 @@ void drek_final_boss_robot_update(Moby *moby) {
 
             aim = &moby->rot.z;
             ang = fast_atan2(g_hero.motion.pos.f[0] - moby->pos.x, g_hero.motion.pos.f[1] - moby->pos.y);
-            SteerAngleWithVelocity(aim, &d->f370, ang, g_frame_time_sq * 6.2831855f, g_frame_time_sq * 6.2831855f,
-                                   g_frame_time * 6.2831855f);
+            SteerAngleWithVelocity(aim, &d->f370, ang, g_frame_time_sq * DEG(360), g_frame_time_sq * DEG(360),
+                                   g_frame_time * DEG(360));
             qcopy(v0, d->f340 + 4);
             hit = advance_drek_boss_planar_position_toward_target((char *)moby, 20.0f, v0);
             lvl = get_camera_transition_progress(d->f334);
@@ -1181,8 +1181,8 @@ void drek_final_boss_robot_update(Moby *moby) {
 
             aim = &moby->rot.z;
             ang = fast_atan2(g_hero.motion.pos.f[0] - moby->pos.x, g_hero.motion.pos.f[1] - moby->pos.y);
-            SteerAngleWithVelocity(aim, &d->f370, ang, g_frame_time_sq * 6.2831855f, g_frame_time_sq * 6.2831855f,
-                                   g_frame_time * 6.2831855f);
+            SteerAngleWithVelocity(aim, &d->f370, ang, g_frame_time_sq * DEG(360), g_frame_time_sq * DEG(360),
+                                   g_frame_time * DEG(360));
             ApproachValue(&d->f374, g_frame_time * 12.0f, g_frame_time_sq * 20.0f);
             if (d->f374 != 0.0f) {
                 FastVecSub(v0, (char *)d->f340 + (d->f348 * 0x10 + 0x10), d->f3C0);
@@ -1202,8 +1202,8 @@ void drek_final_boss_robot_update(Moby *moby) {
                 v0[2] = v0[2] + 6.0f;
                 vec_scale_to_length(v1, ((f32 *)&moby->rot_row0), g_frame_time * 10.0f);
                 {
-                    float a = randf_sym(0.5235988f, 0.7853982f);
-                    float c = -random_float_between(0.34906584f, 0.5235988f);
+                    float a = randf_sym(DEG(30), DEG(45));
+                    float c = -random_float_between(DEG(20), DEG(30));
                     create_rocket_moby(v0, v1, v2, a, c, scale_ticks(60), 5);
                 }
             }
@@ -1271,19 +1271,19 @@ void drek_final_boss_robot_update(Moby *moby) {
             v0[0] = FastCos(0.0f) * 6.0f;
             v0[1] = FastSin(0.0f) * 6.0f;
             v0[2] = 0.0f;
-            v1[0] = FastCos(0.7853982f) * 6.0f;
-            v1[1] = FastSin(0.7853982f) * 6.0f;
+            v1[0] = FastCos(DEG(45)) * 6.0f;
+            v1[1] = FastSin(DEG(45)) * 6.0f;
             v1[2] = 0.0f;
             FastVecAdd(v0, v0, b);
             FastVecAdd(v1, v1, b);
             v0[2] = v0[2] + 5.0f;
             v1[2] = v1[2] + 7.0f;
             clear_u64_value(v2);
-            v2[2] = 3.1415927f;
+            v2[2] = DEG(180);
             clear_u64_value(v3);
-            v3[2] = 3.9269907f;
-            v2[1] = 0.17453292f;
-            v3[1] = 0.5235988f;
+            v3[2] = DEG(225);
+            v2[1] = DEG(10);
+            v3[1] = DEG(30);
             {
                 /* In locals: retail does not load them again after the copy. */
                 char *recs = veldin2_arena_nodes;
@@ -1336,8 +1336,8 @@ void drek_final_boss_robot_update(Moby *moby) {
         case 12:
             aim = &moby->rot.z;
             ang = fast_atan2(tgt->pos.x - moby->pos.x, tgt->pos.y - moby->pos.y);
-            SteerAngleWithVelocity(aim, &d->f370, ang, g_frame_time_sq * 6.2831855f, g_frame_time_sq * 6.2831855f,
-                                   g_frame_time * 6.2831855f);
+            SteerAngleWithVelocity(aim, &d->f370, ang, g_frame_time_sq * DEG(360), g_frame_time_sq * DEG(360),
+                                   g_frame_time * DEG(360));
             update_drek_boss_arena_circling_movement((char *)moby);
             if ((moby->anim_flags & 2) == 0) {
                 break;
@@ -1422,8 +1422,8 @@ void drek_final_boss_robot_update(Moby *moby) {
         case 14:
             aim = &moby->rot.z;
             ang = fast_atan2(d->f320[0] - moby->pos.x, d->f320[1] - moby->pos.y);
-            SteerAngleWithVelocity(aim, &d->f370, ang, g_frame_time_sq * 6.2831855f, g_frame_time_sq * 6.2831855f,
-                                   g_frame_time * 6.2831855f);
+            SteerAngleWithVelocity(aim, &d->f370, ang, g_frame_time_sq * DEG(360), g_frame_time_sq * DEG(360),
+                                   g_frame_time * DEG(360));
             moby_point_position(moby, 19, v0);
             *(BossQ *)v1 = *(BossQ *)d->f320;
             set_drek_boss_relative_aim_yaw((char *)moby, d->f140, v0, v1);
@@ -1472,8 +1472,8 @@ void drek_final_boss_robot_update(Moby *moby) {
         case 15:
             aim = &moby->rot.z;
             ang = fast_atan2(tgt->pos.x - moby->pos.x, tgt->pos.y - moby->pos.y);
-            SteerAngleWithVelocity(aim, &d->f370, ang, g_frame_time_sq * 6.2831855f, g_frame_time_sq * 6.2831855f,
-                                   g_frame_time * 6.2831855f);
+            SteerAngleWithVelocity(aim, &d->f370, ang, g_frame_time_sq * DEG(360), g_frame_time_sq * DEG(360),
+                                   g_frame_time * DEG(360));
             update_drek_boss_arena_circling_movement((char *)moby);
             if (is_value_within_interpolated_window((char *)moby, 1.0f) != 0 ||
                 is_value_within_interpolated_window((char *)moby, 16.0f) != 0) {
@@ -1515,8 +1515,8 @@ void drek_final_boss_robot_update(Moby *moby) {
                         moby_point_position(moby, 3, v1);
                     }
                     vec_scale_to_length(v2, ((f32 *)&moby->rot_row0), g_frame_time * 20.0f);
-                    a = randf_sym(0.08726646f, 0.5235988f);
-                    c = -random_float_between(0.08726646f, 0.17453292f);
+                    a = randf_sym(DEG(5), DEG(30));
+                    c = -random_float_between(DEG(5), DEG(10));
                     e = vec_distance_xy(((f32 *)&moby->pos), g_hero.motion.pos.f) * 3.0f;
                     if (e > 120.0f) {
                         e = 120.0f;
@@ -1535,8 +1535,8 @@ void drek_final_boss_robot_update(Moby *moby) {
         case 13:
             aim = &moby->rot.z;
             ang = fast_atan2(tgt->pos.x - moby->pos.x, tgt->pos.y - moby->pos.y);
-            SteerAngleWithVelocity(aim, &d->f370, ang, g_frame_time_sq * 6.2831855f, g_frame_time_sq * 6.2831855f,
-                                   g_frame_time * 6.2831855f);
+            SteerAngleWithVelocity(aim, &d->f370, ang, g_frame_time_sq * DEG(360), g_frame_time_sq * DEG(360),
+                                   g_frame_time * DEG(360));
             update_drek_boss_arena_circling_movement((char *)moby);
             if (d->f354 < d->f358 + d->f35C) {
                 d->f128 = fast_atan2(1.0f, d->f3BC);
@@ -1583,8 +1583,8 @@ void drek_final_boss_robot_update(Moby *moby) {
         case 16:
             aim = &moby->rot.z;
             ang = fast_atan2(g_hero.motion.pos.f[0] - moby->pos.x, g_hero.motion.pos.f[1] - moby->pos.y);
-            SteerAngleWithVelocity(aim, &d->f370, ang, g_frame_time_sq * 6.2831855f, g_frame_time_sq * 6.2831855f,
-                                   g_frame_time * 6.2831855f);
+            SteerAngleWithVelocity(aim, &d->f370, ang, g_frame_time_sq * DEG(360), g_frame_time_sq * DEG(360),
+                                   g_frame_time * DEG(360));
             update_drek_boss_arena_circling_movement((char *)moby);
             if (fast_dec_timer(&d->f354) != 0) {
                 float a;
@@ -1621,8 +1621,8 @@ void drek_final_boss_robot_update(Moby *moby) {
 
             aim = &moby->rot.z;
             ang = fast_atan2(g_hero.motion.pos.f[0] - moby->pos.x, g_hero.motion.pos.f[1] - moby->pos.y);
-            SteerAngleWithVelocity(aim, &d->f370, ang, g_frame_time_sq * 6.2831855f, g_frame_time_sq * 6.2831855f,
-                                   g_frame_time * 6.2831855f);
+            SteerAngleWithVelocity(aim, &d->f370, ang, g_frame_time_sq * DEG(360), g_frame_time_sq * DEG(360),
+                                   g_frame_time * DEG(360));
             update_drek_boss_arena_circling_movement((char *)moby);
             if ((moby->anim_flags & 2) != 0 && moby->prev_seq != 12) {
                 MobyBlendAnimation(moby, 12, 0, scale_ticks(20));
@@ -1662,8 +1662,8 @@ void drek_final_boss_robot_update(Moby *moby) {
 
             aim = &moby->rot.z;
             ang = fast_atan2(g_hero.motion.pos.f[0] - moby->pos.x, g_hero.motion.pos.f[1] - moby->pos.y);
-            SteerAngleWithVelocity(aim, &d->f370, ang, g_frame_time_sq * 6.2831855f, g_frame_time_sq * 6.2831855f,
-                                   g_frame_time * 6.2831855f);
+            SteerAngleWithVelocity(aim, &d->f370, ang, g_frame_time_sq * DEG(360), g_frame_time_sq * DEG(360),
+                                   g_frame_time * DEG(360));
             if (fast_dec_timer(&d->f354) != 0) {
                 update_drek_boss_hero_follow_movement((char *)moby);
             }
@@ -1712,8 +1712,8 @@ void drek_final_boss_robot_update(Moby *moby) {
         case 18:
             aim = &moby->rot.z;
             ang = fast_atan2(d->f70[0] - moby->pos.x, d->f70[1] - moby->pos.y);
-            SteerAngleWithVelocity(aim, &d->f370, ang, g_frame_time_sq * 6.2831855f, g_frame_time_sq * 6.2831855f,
-                                   g_frame_time * 6.2831855f);
+            SteerAngleWithVelocity(aim, &d->f370, ang, g_frame_time_sq * DEG(360), g_frame_time_sq * DEG(360),
+                                   g_frame_time * DEG(360));
             {
                 /* Retail scales the index before it sets up the call. */
                 int off = d->f3A8 * 128;
@@ -1731,8 +1731,8 @@ void drek_final_boss_robot_update(Moby *moby) {
         case 21:
             aim = &moby->rot.z;
             ang = fast_atan2(d->f330->pos.x - moby->pos.x, d->f330->pos.y - moby->pos.y);
-            SteerAngleWithVelocity(aim, &d->f370, ang, g_frame_time_sq * 6.2831855f, g_frame_time_sq * 6.2831855f,
-                                   g_frame_time * 6.2831855f);
+            SteerAngleWithVelocity(aim, &d->f370, ang, g_frame_time_sq * DEG(360), g_frame_time_sq * DEG(360),
+                                   g_frame_time * DEG(360));
             moby_init_action_mode(d->f330);
             if (advance_drek_boss_planar_position_toward_target((char *)moby, g_frame_time * 12.0f,
                                                                 ((f32 *)&d->f330->pos)) != 0) {
@@ -1778,13 +1778,13 @@ void drek_final_boss_robot_update(Moby *moby) {
 
             aim = &moby->rot.z;
             ang = fast_atan2(g_hero.motion.pos.f[0] - moby->pos.x, g_hero.motion.pos.f[1] - moby->pos.y);
-            SteerAngleWithVelocity(aim, &d->f370, ang, g_frame_time_sq * 6.2831855f, g_frame_time_sq * 6.2831855f,
-                                   g_frame_time * 6.2831855f);
+            SteerAngleWithVelocity(aim, &d->f370, ang, g_frame_time_sq * DEG(360), g_frame_time_sq * DEG(360),
+                                   g_frame_time * DEG(360));
             update_drek_boss_arena_circling_movement((char *)moby);
             d->f358 = d->f358 + 1;
             n = scale_ticks(20);
             if (d->f358 % n == 0) {
-                float a = FastAddRots(moby->rot.z, random_float_between(-30.0f, 30.0f) * 0.017453292f);
+                float a = FastAddRots(moby->rot.z, random_float_between(-30.0f, 30.0f) * DEG_TO_RAD);
 
                 v0[0] = FastCos(a) * 6.0f;
                 v0[1] = FastSin(a) * 6.0f;
@@ -1898,14 +1898,14 @@ void drek_final_boss_robot_update(Moby *moby) {
     qcopy(((f32 *)&moby->pos), d->f3C0);
     slow = 0.3f;
     fast = 0.03f;
-    d->f3D4 = FastAddRots(d->f3D4, g_frame_time * 3.1415927f);
+    d->f3D4 = FastAddRots(d->f3D4, g_frame_time * DEG(180));
     ApproachWithVelocity_v(d->f3D0 * FastSin(d->f3D4) + d->f3D8, g_frame_time_sq * 4.0f, g_frame_time_sq * 4.0f,
                            g_frame_time * 4.0f, &d->f3DC, &d->f3E0);
     moby->pos.z = moby->pos.z + d->f3DC;
     d->f3D8 = 0.0f;
     update_joint_animation((char *)moby, d->fC0, 7, g_frame_scale_sq * fast, g_frame_scale_sq * slow);
     update_joint_animation((char *)moby, d->f140, 19, g_frame_scale_sq * fast, g_frame_scale_sq * slow);
-    d->f3B4 = FastAddRots(d->f3B4, g_frame_time * 3.4906585f);
+    d->f3B4 = FastAddRots(d->f3B4, g_frame_time * DEG(200));
     {
         int c = FastTweenColor(0x30C8C8C8, 0x1C393939, FastSin(d->f3B4) * 0.5f + 0.5f);
         int r = c & 0xFF;
@@ -2179,13 +2179,13 @@ void update_drek_boss_damage_and_phase_transitions(char *moby) {
                 V90[3] = fast_atan2(V90[0] - V60[0], V90[1] - V60[1]);
                 clear_u64_value(V70);
                 V70[2] = fast_atan2(boss_data->f300[0] - V50[0], boss_data->f300[1] - V50[1]);
-                V70[1] = -0.17453292f;
+                V70[1] = -DEG(10);
                 clear_u64_value(V80);
                 {
                     float *current_path = (float *)boss_data->f340;
                     V80[2] = fast_atan2(current_path[4] - V60[0], current_path[5] - V60[1]);
                 }
-                V80[1] = 0.34906584f;
+                V80[1] = DEG(20);
                 start_position_and_rotation_transition_v((char *)boss_data->f334, V50, V60, V70, V80, V90,
                                                          drek_boss_phase_camera_ticks,
                                                          drek_boss_arena_transition_frame_count_gp, 0);
@@ -2319,14 +2319,14 @@ void func_L18_002F7F00_r(Moby *moby) {
     self_ang = fast_atan2(v->pos.f[0] - ((ArenaNode *)veldin2_arena_nodes_r)[v->node].center.f[0],
                           v->pos.f[1] - ((ArenaNode *)veldin2_arena_nodes_r)[v->node].center.f[1]);
     if (FastSubRots(self_ang, ang) < 0.0f)
-        ang = FastAddRots(ang, -2.3561945f);
+        ang = FastAddRots(ang, -DEG(135));
     else
-        ang = FastAddRots(ang, 2.3561945f);
+        ang = FastAddRots(ang, DEG(135));
     ang = FastSubRots(ang, self_ang);
-    if (ang > 0.17453292f)
-        ang = 0.17453292f;
-    else if (ang < -0.17453292f)
-        ang = -0.17453292f;
+    if (ang > DEG(10))
+        ang = DEG(10);
+    else if (ang < -DEG(10))
+        ang = -DEG(10);
     ang = FastAddRots(ang, self_ang);
     if (moby->state == 2) {
         goal.f[0] = FastCos(ang) * D_L18_00162400_2F7F00;

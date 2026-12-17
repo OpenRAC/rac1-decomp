@@ -70,9 +70,9 @@ void visibomb_missile_update(Moby *m) {
             m->rot.x += (d->f18 - m->rot.x) * kb;
             ang = FastSubRots(m->rot.y, d->f1C * kc);
             m->rot.y = ang;
-            if (1.57079637f <= ang) {
+            if (DEG(90) <= ang) {
                 m->rot.y = 1.56979632f;
-            } else if (ang <= -1.57079637f) {
+            } else if (ang <= -DEG(90)) {
                 m->rot.y = -1.56979632f;
             }
             m->rot.z = FastSubRots(m->rot.z, d->f18 * (frame_scale_r * 0.0122718466f));
@@ -87,8 +87,8 @@ void visibomb_missile_update(Moby *m) {
         if (m->pos.z < t) {
             if (g_coll_hit_moby_r2 == 0 || (g_coll_hit_moby_r2->f24 != 0 && g_coll_hit_moby_r2->f24->h46 == 5)) {
                 float s = fast_atan2(d->f4, ApproachValue(&m->pos.z, t, g_frame_time_r * 6.0f));
-                if (g_frame_time_r * 1.57079637f < s)
-                    s = g_frame_time_r * 1.57079637f;
+                if (g_frame_time_r * DEG(90) < s)
+                    s = g_frame_time_r * DEG(90);
                 m->rot.y -= s;
             }
         }

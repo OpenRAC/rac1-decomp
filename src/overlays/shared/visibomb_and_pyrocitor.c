@@ -219,7 +219,7 @@ void devastator_update(Moby *m) {
         }
         EffectQueue_Add_r((int)m, 0xFF180A65, 1.0f, 0,
                           FastNormalizeAngle(IntToFloat(level_frame_counter_r % scale_ticks(240)) * 360.0f /
-                                             multiply_global_factor(240.0f) * 0.017453292f),
+                                             multiply_global_factor(240.0f) * DEG_TO_RAD),
                           39, -1, 90.0f, 4);
         if (data->target && !data->cooldown && get_ammo(-1)) {
             float d = fast_vec_dist(g_debug_camera_r, &data->target->pos) / 100.0f;
@@ -228,7 +228,7 @@ void devastator_update(Moby *m) {
             size = absolute_float(0.9f - d * 0.57f);
             EffectQueue_Add_r((int)m, 0xFF0FFF0F, size, &point,
                               FastNormalizeAngle(IntToFloat(level_frame_counter_r % scale_ticks(240)) * -360.0f /
-                                                 multiply_global_factor(240.0f) * 0.017453292f),
+                                                 multiply_global_factor(240.0f) * DEG_TO_RAD),
                               39, -1, 90.0f, 4);
         }
     }
@@ -289,8 +289,8 @@ void devastator_update(Moby *m) {
                                 Moby *cam = hero_2B33E8.moby;
                                 if (FastDiffRots(cam->rot.z, fast_atan2(o->pos.x - hero_2B33E8.motion.pos.f[0],
                                                                         o->pos.y - hero_2B33E8.motion.pos.f[1])) <
-                                        1.0471976f &&
-                                    absolute_float(tpitch) < 0.7853982f) {
+                                        DEG(60) &&
+                                    absolute_float(tpitch) < DEG(45)) {
                                     limit = distance;
                                     pitch = -tpitch;
                                     best = o;
@@ -299,12 +299,12 @@ void devastator_update(Moby *m) {
                                 }
                             }
                             if (!(limit < distance)) {
-                                spread = IntToFloat(order_2B33E8.level) * 0.6981317f;
+                                spread = IntToFloat(order_2B33E8.level) * DEG(40);
                                 BuildSphericalOffset(&tmp, distance, yaw, pitch + hero_2B33E8.ground_pitch.f * 0.5f);
                                 FastVecAdd(&tmp, &tmp, &launch);
                                 off = FastArcSin(fast_vec_dist(&tmp, &point) / (distance + distance));
                                 off = off + off;
-                                if (spread + 0.17453292f < off) {
+                                if (spread + DEG(10) < off) {
                                     if (r) {
                                         float radius = IntToFloat(r->radius) * 0.125f;
                                         if (radius < distance) {
@@ -314,7 +314,7 @@ void devastator_update(Moby *m) {
                                         }
                                     }
                                 }
-                                if (off < spread + 0.17453292f) {
+                                if (off < spread + DEG(10)) {
                                     if (!coll_line(g_debug_camera_r, &point, 6, (int)m, 0)) {
                                         best = o;
                                         limit = distance;
@@ -1048,7 +1048,7 @@ unsigned char *select_blaster_auto_aim_target(int ign, Vec4 *from, float *yaw, f
         FastVecAdd(&w, &w, from);
         e = FastArcSin(fast_vec_dist(&w, &tp) / (d + d));
         e = e + e;
-        if (0.15707964f < e) {
+        if (DEG(9) < e) {
             r = get_moby_target_info_lvl(m);
             if (r != 0) {
                 s = IntToFloat(r[0xA]) * 0.125f;
@@ -1061,13 +1061,13 @@ unsigned char *select_blaster_auto_aim_target(int ign, Vec4 *from, float *yaw, f
                 }
             }
         }
-        if (e < 0.15707964f) {
+        if (e < DEG(9)) {
             if (coll_line(g_debug_camera, &tp, 6, ign, 0) || coll_line(from, &tp, 6, ign, 0)) {
                 return best;
             }
             *pitch = -b;
             bestd = d;
-            if (dy < 0.17453292f) {
+            if (dy < DEG(10)) {
                 *yaw = a;
             }
             best = (unsigned char *)m;
@@ -1260,12 +1260,12 @@ void blaster_update(Moby *m) {
                         tpoint.f.z += 0.5f;
                     pitch = -fast_atan2(vec_distance_xy(&launch, &tpoint), tpoint.f.z - launch.f.z);
                     pitch0 -= hero_2B33E8.ground_pitch.f * 0.5f;
-                    if (FastDiffRots(pitch0, pitch) < 0.17453292f) {
+                    if (FastDiffRots(pitch0, pitch) < DEG(10)) {
                         pitch0 = pitch;
-                    } else if (FastAddRots(pitch0, 0.17453292f) < pitch) {
-                        pitch0 = FastAddRots(pitch0, 0.17453292f);
-                    } else if (pitch < FastAddRots(pitch0, -0.17453292f)) {
-                        pitch0 = FastAddRots(pitch0, -0.17453292f);
+                    } else if (FastAddRots(pitch0, DEG(10)) < pitch) {
+                        pitch0 = FastAddRots(pitch0, DEG(10));
+                    } else if (pitch < FastAddRots(pitch0, -DEG(10))) {
+                        pitch0 = FastAddRots(pitch0, -DEG(10));
                     }
                     BuildSphericalOffset(&w.point, speed, yaw0, -pitch0);
                     FastVecAdd(&w.point, &w.point, &launch);
@@ -1566,7 +1566,7 @@ void update_attached_moby_transform(Moby *m, unsigned char *o) {
     } else if (t->sway < 0.45f) {
         t->sway = t->sway + frame_scale * 0.05f;
     }
-    *(float *)(*(unsigned char **)(o + 0x20) + 0x48) = frame_scale * -1.5707964f;
+    *(float *)(*(unsigned char **)(o + 0x20) + 0x48) = frame_scale * -DEG(90);
     euler_to_matrix(&b, *(unsigned char **)(o + 0x20) + 0x40);
     copy_matrix_rotation(&c, &m->rot_row0);
     multiply_matrix(&a, &c, &b);
@@ -1788,9 +1788,9 @@ void visibomb_missile_update(Moby *m) {
             m->rot.x += (d->f18 - m->rot.x) * kb;
             ang = FastSubRots(m->rot.y, d->f1C * kc);
             m->rot.y = ang;
-            if (1.57079637f <= ang) {
+            if (DEG(90) <= ang) {
                 m->rot.y = 1.56979632f;
-            } else if (ang <= -1.57079637f) {
+            } else if (ang <= -DEG(90)) {
                 m->rot.y = -1.56979632f;
             }
             m->rot.z = FastSubRots(m->rot.z, d->f18 * (frame_scale_r * 0.0122718466f));
@@ -1805,8 +1805,8 @@ void visibomb_missile_update(Moby *m) {
         if (m->pos.z < t) {
             if (g_coll_hit_moby_r2 == 0 || (g_coll_hit_moby_r2->f24 != 0 && g_coll_hit_moby_r2->f24->h46 == 5)) {
                 float s = fast_atan2(d->f4, ApproachValue(&m->pos.z, t, g_frame_time_r * 6.0f));
-                if (g_frame_time_r * 1.57079637f < s)
-                    s = g_frame_time_r * 1.57079637f;
+                if (g_frame_time_r * DEG(90) < s)
+                    s = g_frame_time_r * DEG(90);
                 m->rot.y -= s;
             }
         }
@@ -1956,7 +1956,7 @@ int func_L00_002B7EC0_r(char *m, float r) {
                     struct Hero *g = &g_hero;
                     if (FastDiffRots(g->motion.rot.f[2], fast_atan2(*(float *)(e + 0x10) - g->motion.pos.f[0],
                                                                     *(float *)(e + 0x14) - g->motion.pos.f[1])) <
-                        0.9599311f) {
+                        DEG(55)) {
                         if (d[5] == lim) {
                             FastVecSub(&q, e + 0x10, &((Moby *)m)->pos);
                             vec_scale_to_length(&q, &q, 1.5f);
@@ -1971,7 +1971,7 @@ int func_L00_002B7EC0_r(char *m, float r) {
                 float f1;
                 struct Hero *gb = &g_hero;
                 f1 = fast_atan2(*(float *)(e + 0x10) - gb->motion.pos.f[0], *(float *)(e + 0x14) - gb->motion.pos.f[1]);
-                if (FastDiffRots(gb->motion.rot.f[2], f1) < 0.9599311f) {
+                if (FastDiffRots(gb->motion.rot.f[2], f1) < DEG(55)) {
                     char *h = *(char **)(c + 0x18);
                     if (h == 0) {
                         *(char **)(c + 0x18) = m;
@@ -1993,7 +1993,7 @@ int func_L00_002B7EC0_r(char *m, float r) {
                     struct Hero *g3 = &g_hero;
                     if (FastDiffRots(g3->motion.rot.f[2], fast_atan2(((Moby *)mob)->pos.x - g3->motion.pos.f[0],
                                                                      ((Moby *)mob)->pos.y - g3->motion.pos.f[1])) <
-                        0.9599311f) {
+                        DEG(55)) {
                         h2->target = m;
                         count++;
                     }

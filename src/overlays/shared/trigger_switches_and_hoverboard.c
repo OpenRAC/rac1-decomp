@@ -314,7 +314,7 @@ void update_hydrodisplacer_faucet_pulse_color(void *mv) {
         ApproachValue(&data->pulse, 0.0f, *(float *)&g_frame_time_s);
     }
     if (data->pulse != 0.0f) {
-        s = FastAddRots(data->phase, g_frame_time * 6.2831855f);
+        s = FastAddRots(data->phase, g_frame_time * DEG(360));
         data->phase = s;
         if (moby->command == 1) {
             r = FastTweenColor(faucet_item_16_pulse_start_color_gp, faucet_item_16_pulse_end_color_gp,
@@ -548,11 +548,11 @@ void moby_wobble_update(unsigned char *m) {
             d->phase = random_angle_radians();
             r = random_angle_radians();
             lo = g_frame_time * 0.47123888f;
-            hi = g_frame_time * 0.5235988f;
+            hi = g_frame_time * DEG(30);
             d->sway_phase = r;
             r = randf_sym(lo, hi);
-            lo = g_frame_time * 0.20943951f;
-            hi = g_frame_time * 0.2617994f;
+            lo = g_frame_time * DEG(12);
+            hi = g_frame_time * DEG(15);
             d->phase_speed = r;
             d->sway_speed = randf_sym(lo, hi);
             set_moby_color(m, 128, 128, 128);
@@ -560,7 +560,7 @@ void moby_wobble_update(unsigned char *m) {
             ((Moby *)m)->state = 1;
             break;
         case 1: {
-            float k = 0.5235988f;
+            float k = DEG(30);
             float t;
             AddDrawCallback((void *)draw_moby_wobble_quads, m);
             t = FastAddRots(d->sway_phase, d->sway_speed);
@@ -628,7 +628,7 @@ void draw_moby_wobble_quads(unsigned char *m) {
     f_pos_0D678(moby, 0, position);
     f_clear_0D678(rotation);
     rotation[2] = moby->rot.z;
-    rotation[1] = FastSin(vars->phase) * 0.5235988f + 0.5235988f;
+    rotation[1] = FastSin(vars->phase) * DEG(30) + DEG(30);
     side = matrix;
     f_rot_0D678(side, rotation);
     direction = matrix + 4;
@@ -743,7 +743,7 @@ void floor_button_update(struct Moby *moby) {
             }
             break;
         case 1:
-            angle = FastAddRots(*(float *)(d + 3), g_frame_time * 6.2831855f);
+            angle = FastAddRots(*(float *)(d + 3), g_frame_time * DEG(360));
             *(float *)(d + 3) = angle;
             color = truncate_float_to_s32((FastSin(angle) * 4.0f - 3.0f) * 128.0f);
             if (color > 128)
@@ -825,9 +825,9 @@ void initialize_moby_launch_motion(Moby *m, int b, void *v1, void *v2, int a) {
     qcopy((char *)d + 0x30, v1);
     qcopy((char *)d + 0x10, v2);
     d->id = scale_ticks(a);
-    d->s[0] = random_float_between(-(g_frame_time * 4.1887903f), g_frame_time * 4.1887903f);
-    d->s[1] = random_float_between(-(g_frame_time * 4.1887903f), g_frame_time * 4.1887903f);
-    d->s[2] = random_float_between(-(g_frame_time * 4.1887903f), g_frame_time * 4.1887903f);
+    d->s[0] = random_float_between(-(g_frame_time * DEG(240)), g_frame_time * DEG(240));
+    d->s[1] = random_float_between(-(g_frame_time * DEG(240)), g_frame_time * DEG(240));
+    d->s[2] = random_float_between(-(g_frame_time * DEG(240)), g_frame_time * DEG(240));
 }
 
 extern char rilgar_coll_hit[];
@@ -987,27 +987,27 @@ void apply_moby_position_and_rotation_wobble(Moby *moby) {
     float s, t, w;
     qcopy(&moby->pos, &d->start_pos);
     qcopy(&moby->rot, &d->start_rot);
-    s = FastAddRots(d->bob_phase, g_frame_time * 2.0943951f);
+    s = FastAddRots(d->bob_phase, g_frame_time * DEG(120));
     d->bob_phase = s;
     t = FastSin(s);
-    w = g_frame_time * 1.6929693f;
+    w = g_frame_time * DEG(97);
     moby->pos.z += t * 0.25f;
     s = FastAddRots(d->roll_phase, w);
     d->roll_phase = s;
-    t = FastAddRots(moby->rot.y, FastSin(s) * 0.08726646f);
-    w = g_frame_time * 0.9250245f;
+    t = FastAddRots(moby->rot.y, FastSin(s) * DEG(5));
+    w = g_frame_time * DEG(53);
     moby->rot.y = t;
     s = FastAddRots(d->pitch_phase, w);
     d->pitch_phase = s;
-    moby->rot.x = FastAddRots(moby->rot.x, FastSin(s) * 0.08726646f);
-    if (moby->rot.x > 0.17453292f)
-        moby->rot.x = 0.17453292f;
-    else if (moby->rot.x < -0.17453292f)
-        moby->rot.x = -0.17453292f;
-    if (moby->rot.y > 0.17453292f)
-        moby->rot.y = 0.17453292f;
-    else if (moby->rot.y < -0.17453292f)
-        moby->rot.y = -0.17453292f;
+    moby->rot.x = FastAddRots(moby->rot.x, FastSin(s) * DEG(5));
+    if (moby->rot.x > DEG(10))
+        moby->rot.x = DEG(10);
+    else if (moby->rot.x < -DEG(10))
+        moby->rot.x = -DEG(10);
+    if (moby->rot.y > DEG(10))
+        moby->rot.y = DEG(10);
+    else if (moby->rot.y < -DEG(10))
+        moby->rot.y = -DEG(10);
 }
 
 extern char moby_vector_table_local_vectors[];
@@ -1181,7 +1181,7 @@ void breakable_lamp_update(struct Moby *moby) {
     }
     vel.f[0] = -vel.f[0];
     vel.f[1] = -vel.f[1];
-    moby->rot.z = FastAddRots(moby->rot.z, 3.1415927f);
+    moby->rot.z = FastAddRots(moby->rot.z, DEG(180));
     debris = SpawnBreakFragment_v(g_frame_time_sq * 12.0f, moby, 1518, &moby->pos, &moby->rot, scale_ticks(90), 0, &vel,
                                   rilgar_zero_vec, rilgar_zero_vec);
     if (debris != 0) {
@@ -1194,7 +1194,7 @@ void breakable_lamp_update(struct Moby *moby) {
             sign--;
         }
         yaw = random_angle_radians();
-        pitch = random_float_between(0.34906584f, 1.5358897f);
+        pitch = random_float_between(DEG(20), DEG(88));
         BuildSphericalOffset(&dir, random_float_between(0.05f, 0.1f) * frame_scale, yaw, pitch);
         qcopy(&start, &tip);
         start.f[0] += randf_sym(0.0f, 0.15f);
@@ -1531,7 +1531,7 @@ void func_L05_0032ABF0_r(Camera_32ABF0 *cam) {
     focus->state = 5;
     focus->unk44 = g_hero_moby[0];
     focus->dist = d->dist;
-    focus->max_angle = 0.209439516f;
+    focus->max_angle = DEG(12);
     focus->unk58 = 0.00174532924f;
     focus->unk5C = -0.0043633231f;
     spring = &cam->orbit->spring;
@@ -1602,7 +1602,7 @@ void update_hero_follow_camera_orbit(char *moby) {
             f0 = FastVecLength(v50);
             if (f0 == 0.0f)
                 f0 = 9.99999975e-05f;
-            f21 = 1.57079637f;
+            f21 = DEG(90);
             f0 = FastArcSin(f20 / f0);
             f20 = f21 - f0;
             vec_scale_to_length(v60, v50, 1.0f);
@@ -1626,8 +1626,8 @@ void update_hero_follow_camera_orbit(char *moby) {
             *(float *)(moby + 0x54) = f20;
             *(float *)(moby + 0x58) = FastVecLength(v30);
             qcopy(d + 0xB0, v20);
-            q[0] = 3.14159274f;
-            q[1] = -1.53588974f;
+            q[0] = DEG(180);
+            q[1] = -DEG(88);
             q[2] = 5.0f;
             q[3] = 0.0f;
             q[4] = 0.0f;

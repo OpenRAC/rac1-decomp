@@ -71,7 +71,7 @@ void initialize_vendor_screen(char *m, int lvl) {
     FastVecAdd(sc, sc, m + 0x10);
     *(float *)(s + 0xC8) = probe_ground_height(sc, 0, 0.5f);
     clear_u64_value(s + 0xB0);
-    *(float *)(s + 0xB8) = FastAddRots(*(float *)(m + 0x48), -1.5707964f);
+    *(float *)(s + 0xB8) = FastAddRots(*(float *)(m + 0x48), -DEG(90));
     euler_rotation_basis(s + 0x80, s + 0xB0);
     FastMemSet(c, 0, 448);
     FastMemSet(novalis_hero_scale_manipulator, 0, 64);

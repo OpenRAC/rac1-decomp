@@ -247,7 +247,7 @@ void toxic_crab_update(Moby *m) {
             d->f1A0 = toxic_crab_aggro_radius;
             break;
         case 1:
-            MobySpringTurn((char *)m, &d->f190, d->v170[3], 0.02f, 0.3f, g_frame_time * 6.2831855f);
+            MobySpringTurn((char *)m, &d->f190, d->v170[3], 0.02f, 0.3f, g_frame_time * DEG(360));
             if (d->i1BC != -1) {
                 char *base = orxon_mobys_c;
                 Moby *p = (Moby *)(base + (d->i1BC << 8));
@@ -293,7 +293,7 @@ void toxic_crab_update(Moby *m) {
                     d->i1D8 = 0;
                     qcopy(d->v1C0, &m->pos);
                     d->fF4 = 0.0f;
-                    x = d->f198 * 0.017453292f;
+                    x = d->f198 * DEG_TO_RAD;
                     d->f194 = random_float_between(x, -x);
                     if (m->prev_seq != 3) {
                         MobyBlendAnimation(m, 3, 0, scale_ticks(5));
@@ -308,7 +308,7 @@ void toxic_crab_update(Moby *m) {
             break;
         case 3: {
             float ang = fast_atan2(d->f120 - m->pos.x, d->f124 - m->pos.y);
-            MobySpringTurn((char *)m, &d->f190, ang, 0.02f, 0.3f, g_frame_time * 6.2831855f);
+            MobySpringTurn((char *)m, &d->f190, ang, 0.02f, 0.3f, g_frame_time * DEG(360));
             if (d->i164 != 2) {
                 m->state = 4;
                 d->i1A8 = truncate_float_to_s32(random_float_between(0.0f, (float)d->i1B8));
@@ -322,7 +322,7 @@ void toxic_crab_update(Moby *m) {
                 d->i1D8 = 0;
                 qcopy(d->v1C0, &m->pos);
                 d->fF4 = 0.0f;
-                x = d->f198 * 0.017453292f;
+                x = d->f198 * DEG_TO_RAD;
                 d->f194 = random_float_between(x, -x);
                 if (m->prev_seq != 3) {
                     MobyBlendAnimation(m, 3, 0, scale_ticks(5));
@@ -354,14 +354,14 @@ void toxic_crab_update(Moby *m) {
                 }
                 ang = fast_atan2(t->pos.x - m->pos.x, t->pos.y - m->pos.y);
                 diff = FastDiffRots(ang, m->rot.z);
-                if (0.87266463f < diff) {
+                if (DEG(50) < diff) {
                     float lim = d->f1A4 * g_frame_time * 0.25f;
                     if (lim < d->fF4) {
                         d->fF4 = lim;
                     }
                 }
-                if (toxic_crab_pursuit_heading_threshold_degrees_gp * 0.017453292f < diff || d->i1D8 == 0) {
-                    MobySpringTurn((char *)m, &d->f190, ang, 0.02f, 0.3f, g_frame_time * 6.2831855f);
+                if (toxic_crab_pursuit_heading_threshold_degrees_gp * DEG_TO_RAD < diff || d->i1D8 == 0) {
+                    MobySpringTurn((char *)m, &d->f190, ang, 0.02f, 0.3f, g_frame_time * DEG(360));
                 }
                 aim = compute_toxic_crab_group_approach_angle((char *)m);
                 v[0] = FastCos(aim) * (t->oclass == MOBY_CLASS_GADGEBOT_857 ? 2.0f : 3.57f);
@@ -405,7 +405,7 @@ void toxic_crab_update(Moby *m) {
                         }
                         if (orxon_frame_count % 7 == 0 && d->i1A8 == 0) {
                             if (vec_distance_xy(d->v1C0, &m->pos) < d->fF4 &&
-                                diff <= toxic_crab_pursuit_heading_threshold_degrees_gp * 0.017453292f) {
+                                diff <= toxic_crab_pursuit_heading_threshold_degrees_gp * DEG_TO_RAD) {
                                 m->state = 6;
                                 d->i1A8 = scale_ticks(60);
                                 if (m->prev_seq != 1) {
@@ -424,7 +424,7 @@ void toxic_crab_update(Moby *m) {
                         MobyBlendAnimation(m, 3, 0, scale_ticks(7));
                     }
                 } else {
-                    if (absolute_float(d->f190) > g_frame_time * 0.08726646f) {
+                    if (absolute_float(d->f190) > g_frame_time * DEG(5)) {
                         if (m->prev_seq != 3) {
                             MobyBlendAnimation(m, 3, 0, scale_ticks(7));
                         }
@@ -442,7 +442,7 @@ void toxic_crab_update(Moby *m) {
                         MobyBlendAnimation(m, 4, 0, scale_ticks(12));
                     } else if (vec_distance_xy(&m->pos, &t->pos) <
                                (t->oclass == MOBY_CLASS_GADGEBOT_857 ? 2.45f : 4.02f)) {
-                        if (((Hero2E30F8 *)(&g_hero))->f1C0 < scale_ticks(10) && diff < 0.34906584f && see) {
+                        if (((Hero2E30F8 *)(&g_hero))->f1C0 < scale_ticks(10) && diff < DEG(20) && see) {
                             int anim = 7;
                             if (random_integer_below(100) & 1) {
                                 anim = 6;
@@ -459,13 +459,13 @@ void toxic_crab_update(Moby *m) {
             float diff;
 
             diff = FastDiffRots(fast_atan2(t->pos.x - m->pos.x, t->pos.y - m->pos.y), m->rot.z);
-            if (0.87266463f < diff) {
+            if (DEG(50) < diff) {
                 float lim = d->f1A4 * g_frame_time * 0.25f;
                 if (lim < d->fF4) {
                     d->fF4 = lim;
                 }
             }
-            if (fast_dec_timer(&d->i1A8) || toxic_crab_pursuit_heading_threshold_degrees_gp * 0.017453292f < diff) {
+            if (fast_dec_timer(&d->i1A8) || toxic_crab_pursuit_heading_threshold_degrees_gp * DEG_TO_RAD < diff) {
                 float from2[4];
                 float to2[4];
                 int ok = 1;
@@ -495,7 +495,7 @@ void toxic_crab_update(Moby *m) {
                     MobyBlendAnimation(m, 4, 0, scale_ticks(12));
                 } else if (vec_distance_xy(&m->pos, &t->pos) < (t->oclass == MOBY_CLASS_GADGEBOT_857 ? 2.45f : 4.02f)) {
                     if (((Hero2E30F8 *)(&g_hero))->f1C0 < scale_ticks(10) &&
-                        diff < toxic_crab_pursuit_heading_threshold_degrees_gp * 0.017453292f && see) {
+                        diff < toxic_crab_pursuit_heading_threshold_degrees_gp * DEG_TO_RAD && see) {
                         int anim = 7;
                         if (random_integer_below(100) & 1) {
                             anim = 6;
@@ -512,7 +512,7 @@ void toxic_crab_update(Moby *m) {
 
             fr = compute_interpolated_record_value(m);
             ang = fast_atan2(t->pos.x - m->pos.x, t->pos.y - m->pos.y);
-            MobySpringTurn((char *)m, &d->f190, ang, 0.03f, 0.3f, g_frame_time * 6.2831855f);
+            MobySpringTurn((char *)m, &d->f190, ang, 0.03f, 0.3f, g_frame_time * DEG(360));
             if (m->prev_seq >= 6 && m->prev_seq <= 7 && 4.0f <= fr && fr <= 7.0f) {
                 Hit2E30F8 hit;
                 float v[4];
@@ -569,7 +569,7 @@ void toxic_crab_update(Moby *m) {
 
                 ApproachValue(&d->fF4, d->f1A4 * 3.0f * g_frame_time, g_frame_time_sq * 20.0f);
                 ang = fast_atan2(t->pos.x - m->pos.x, t->pos.y - m->pos.y);
-                MobySpringTurn((char *)m, &d->f190, ang, 0.02f, 0.3f, g_frame_time * 6.2831855f);
+                MobySpringTurn((char *)m, &d->f190, ang, 0.02f, 0.3f, g_frame_time * DEG(360));
                 rot = m->rot.z;
                 m->rot.z = FastAddRots(fast_atan2(t->pos.x - m->pos.x, t->pos.y - m->pos.y), 3.14159f);
                 dir[0] = FastCos(m->rot.z) * 2.0f;
@@ -601,8 +601,8 @@ void toxic_crab_update(Moby *m) {
 
                 ApproachValue(&d->fF4, d->f1A4 * g_frame_time, g_frame_time_sq * 5.0f);
                 ang = fast_atan2(d->v170[0] - m->pos.x, d->v170[1] - m->pos.y);
-                MobySpringTurn_b((char *)m, ang, 0.02f, 0.3f, g_frame_time * 6.2831855f, &d->f190);
-                if (0.87266463f < FastDiffRots(ang, m->rot.z)) {
+                MobySpringTurn_b((char *)m, ang, 0.02f, 0.3f, g_frame_time * DEG(360), &d->f190);
+                if (DEG(50) < FastDiffRots(ang, m->rot.z)) {
                     float lim = d->f1A4 * g_frame_time * 0.25f;
                     if (lim < d->fF4) {
                         d->fF4 = lim;
@@ -675,7 +675,7 @@ void toxic_crab_update(Moby *m) {
                     trooper_set_knockback(d->v70, 2.0f, 1.5f);
                     d->fC0 = 7.0f;
                     d->fC4 = 13.0f;
-                    InitKnockback_b(m, d->v70, 13, 1, 0, FastAddRots(m->rot.z, 3.1415927f));
+                    InitKnockback_b(m, d->v70, 13, 1, 0, FastAddRots(m->rot.z, DEG(180)));
                     d->b67 = 250;
                     RerollEffectCounter(m, (short *)d->q60);
                     SetDeathBits(m, 0, -1);
@@ -1125,8 +1125,8 @@ float compute_toxic_crab_group_approach_angle(char *self) {
     if (((struct Moby *)self)->group == 255) {
         return fast_atan2(((struct Moby *)self)->pos.x - owner->pos.x, ((struct Moby *)self)->pos.y - owner->pos.y);
     }
-    lo = -(toxic_crab_group_spread_deg * 0.017453292f);
-    hi = toxic_crab_group_spread_deg * 0.017453292f;
+    lo = -(toxic_crab_group_spread_deg * DEG_TO_RAD);
+    hi = toxic_crab_group_spread_deg * DEG_TO_RAD;
     owner_to_self_angle =
         fast_atan2(((struct Moby *)self)->pos.x - owner->pos.x, ((struct Moby *)self)->pos.y - owner->pos.y);
     owner_to_self_distance = fast_vec_dist(&owner->pos, &((struct Moby *)self)->pos);
@@ -1300,9 +1300,9 @@ void BlargShipUpdate(Ship_5E48 *m) {
             break;
         case 2:
             a = fast_atan2(tgt->pos.x - m->pos.x, tgt->pos.y - m->pos.y);
-            MobySpringTurn((char *)m, &d->f198, a, 0.02f, 0.3f, g_frame_time * 3.1415927f);
+            MobySpringTurn((char *)m, &d->f198, a, 0.02f, 0.3f, g_frame_time * DEG(180));
             b = fast_atan2(vec_distance_xy(&m->pos, &tgt->pos), tgt->pos.z - m->pos.z);
-            m->f44 = SpringTurn(&d->f19C, m->f44, -b, 0.02f, 0.3f, g_frame_time * 3.1415927f);
+            m->f44 = SpringTurn(&d->f19C, m->f44, -b, 0.02f, 0.3f, g_frame_time * DEG(180));
             if ((m->b70 & 2) && m->b53 == 1)
                 MobyBlendAnimation(m, 2, 0, scale_ticks(20));
             m->pos.z += g_frame_time * 4.0f;
@@ -1315,9 +1315,9 @@ void BlargShipUpdate(Ship_5E48 *m) {
         case 3:
             qcopy(&A, &orxon_paths_r[d->i140]->nodes[d->i158]);
             a = fast_atan2(A.x - m->pos.x, A.y - m->pos.y);
-            MobySpringTurn((char *)m, &d->f198, a, 0.02f, 0.3f, g_frame_time * 12.566371f);
+            MobySpringTurn((char *)m, &d->f198, a, 0.02f, 0.3f, g_frame_time * DEG(720));
             b = fast_atan2(vec_distance_xy(&m->pos, &tgt->pos), tgt->pos.z - m->pos.z);
-            m->f44 = SpringTurn(&d->f19C, m->f44, -b, 0.02f, 0.3f, g_frame_time * 3.1415927f);
+            m->f44 = SpringTurn(&d->f19C, m->f44, -b, 0.02f, 0.3f, g_frame_time * DEG(180));
             FastVecSub(&B, &A, &m->pos);
             vec_scale_to_length(&d->a120, &B, g_frame_time * 8.0f);
             FastVecAdd(&m->pos, &m->pos, &d->a120);
@@ -1352,10 +1352,10 @@ void BlargShipUpdate(Ship_5E48 *m) {
                 blarg_ship_locked_target = tgt;
             }
             a = fast_atan2(tgt->pos.x - m->pos.x, tgt->pos.y - m->pos.y);
-            MobySpringTurn((char *)m, &d->f198, a, 0.02f, 0.3f, g_frame_time * 12.566371f);
+            MobySpringTurn((char *)m, &d->f198, a, 0.02f, 0.3f, g_frame_time * DEG(720));
             b = fast_atan2(vec_distance_xy(&m->pos, &A), A.z - m->pos.z);
-            m->f44 = SpringTurn(&d->f19C, m->f44, -b, 0.02f, 0.3f, g_frame_time * 3.1415927f);
-            if (FastDiffRots(m->f48, fast_atan2(tgt->pos.x - m->pos.x, tgt->pos.y - m->pos.y)) < 0.17453292f) {
+            m->f44 = SpringTurn(&d->f19C, m->f44, -b, 0.02f, 0.3f, g_frame_time * DEG(180));
+            if (FastDiffRots(m->f48, fast_atan2(tgt->pos.x - m->pos.x, tgt->pos.y - m->pos.y)) < DEG(10)) {
                 if (m->b53 != 3)
                     MobyBlendAnimation(m, 3, 0, scale_ticks(6));
                 m->f58 = blarg_ship_fire_anim_speed;
@@ -1413,9 +1413,9 @@ void BlargShipUpdate(Ship_5E48 *m) {
                 blarg_ship_locked_target = tgt;
             }
             a = fast_atan2(tgt->pos.x - m->pos.x, tgt->pos.y - m->pos.y);
-            MobySpringTurn((char *)m, &d->f198, a, 0.02f, 0.3f, g_frame_time * 12.566371f);
+            MobySpringTurn((char *)m, &d->f198, a, 0.02f, 0.3f, g_frame_time * DEG(720));
             b = fast_atan2(vec_distance_xy(&m->pos, &A), A.z - m->pos.z);
-            m->f44 = SpringTurn(&d->f19C, m->f44, -b, 0.02f, 0.3f, g_frame_time * 3.1415927f);
+            m->f44 = SpringTurn(&d->f19C, m->f44, -b, 0.02f, 0.3f, g_frame_time * DEG(180));
             if (fast_dec_timer(&d->i168)) {
                 MobyBlendAnimation(m, 3, 0, scale_ticks(10));
                 m->f58 = blarg_ship_fire_anim_speed;
@@ -1609,10 +1609,8 @@ void directional_particle_emitter_update(char *m) {
         float s;
         int c1, c2;
         qcopy(pos, moby_position);
-        off[0] =
-            FastCos(FastAddRots(moby->rot.z, 1.5707964f)) * random_float_between(-pvars->spread_xy, pvars->spread_xy);
-        off[1] =
-            FastSin(FastAddRots(moby->rot.z, 1.5707964f)) * random_float_between(-pvars->spread_xy, pvars->spread_xy);
+        off[0] = FastCos(FastAddRots(moby->rot.z, DEG(90))) * random_float_between(-pvars->spread_xy, pvars->spread_xy);
+        off[1] = FastSin(FastAddRots(moby->rot.z, DEG(90))) * random_float_between(-pvars->spread_xy, pvars->spread_xy);
         off[2] = 0.0f;
         off[2] = random_float_between(-pvars->spread_z, pvars->spread_z);
         FastVecAdd(pos, pos, off);
@@ -1667,7 +1665,7 @@ void nanotech_upgrade_vendor_update(char *m) {
         case 0:
             g = &g_hero;
             if (FastDiffRots(moby->rot.z, fast_atan2(g->motion.pos.f[0] - moby->pos.x,
-                                                     g->motion.pos.f[1] - moby->pos.y)) < 1.5707964f) {
+                                                     g->motion.pos.f[1] - moby->pos.y)) < DEG(90)) {
                 if (vec_distance_xy(&moby->pos, &g->motion.pos) < 4.0f) {
                     if (*(int *)(d + 4) == 0) {
                         if (orxon_cinematic_mode != 2) {
@@ -1971,13 +1969,13 @@ state_two: {
         }
     }
     if (target != 0) {
-        float pi = 3.1415927f;
+        float pi = DEG(180);
         moby->rot.z = FastAddRots(moby->rot.z, pi);
         angle = fast_atan2(target->pos.x - moby->pos.x, target->pos.y - moby->pos.y);
-        moby->rot.z = SpringTurn(&vars->turn_velocity, moby->rot.z, angle, g_frame_time_sq * 1.5707964f,
-                                 g_frame_time_sq * pi, g_frame_time * 0.7853982f);
+        moby->rot.z = SpringTurn(&vars->turn_velocity, moby->rot.z, angle, g_frame_time_sq * DEG(90),
+                                 g_frame_time_sq * pi, g_frame_time * DEG(45));
         angle = fast_atan2(target->pos.x - moby->pos.x, target->pos.y - moby->pos.y);
-        if (FastDiffRots(moby->rot.z, angle) < 0.04363323f) {
+        if (FastDiffRots(moby->rot.z, angle) < DEG(2.5)) {
             position[0] = FastCos(moby->rot.z) * 1.5f;
             position[1] = FastSin(moby->rot.z) * 1.5f;
             position[2] = 0.0f;
@@ -1993,7 +1991,7 @@ state_two: {
             else
                 vars->targets[2] = -1;
         }
-        moby->rot.z = FastAddRots(moby->rot.z, 3.1415927f);
+        moby->rot.z = FastAddRots(moby->rot.z, DEG(180));
     } else {
         moby->state = 3;
         if (vars->wake != -1) {
@@ -2075,7 +2073,7 @@ void gate_1_update(struct Moby *moby) {
                     return;
                 }
             }
-            moby->rot.y = FastAddRots(moby->rot.y, -1.3962634f);
+            moby->rot.y = FastAddRots(moby->rot.y, -DEG(80));
             moby->state = 3;
             return;
         case 1:
@@ -2085,7 +2083,7 @@ void gate_1_update(struct Moby *moby) {
             if (l10_save_state.collected[(short)save_id] != 0 ||
                 ((level_moby_killed[g_current_level_index][(short)save_id >> 5] >> (save_id & 31)) & 1) != 0) {
             open:
-                moby->rot.y = FastAddRots(moby->rot.y, -1.3962634f);
+                moby->rot.y = FastAddRots(moby->rot.y, -DEG(80));
                 moby->state = 3;
                 return;
             }
@@ -2103,7 +2101,7 @@ void gate_1_update(struct Moby *moby) {
             moby->state = 2;
             return;
         case 2:
-            moby->rot.y = FastAddRots(moby->rot.y, -1.3962634f / multiply_global_factor(90.0f));
+            moby->rot.y = FastAddRots(moby->rot.y, -DEG(80) / multiply_global_factor(90.0f));
             if (fast_dec_timer_r2(&vars->timer))
                 moby->state = 3;
             return;
@@ -2115,7 +2113,7 @@ void gate_1_update(struct Moby *moby) {
                 return;
             if ((((level_moby_killed[g_current_level_index][(short)save_id >> 5] >> (save_id & 31)) ^ 1) & 1) == 0)
                 return;
-            moby->rot.y = FastAddRots(moby->rot.y, 1.3962634f);
+            moby->rot.y = FastAddRots(moby->rot.y, DEG(80));
             moby->state = 0;
             return;
     }
@@ -2154,8 +2152,8 @@ void gate_2_update(Moby *m) {
                            ((((short)m->save_id >> 5) * 4) + (g_current_level_index_m << 8))) >>
                   (m->save_id & 0x1F)) &
                  1) != 0) {
-                v[0] = FastCos(FastAddRots(m->rot.z, 3.14159265f)) * 1.5f;
-                v[1] = FastSin(FastAddRots(m->rot.z, 3.14159265f)) * 1.5f;
+                v[0] = FastCos(FastAddRots(m->rot.z, DEG(180))) * 1.5f;
+                v[1] = FastSin(FastAddRots(m->rot.z, DEG(180))) * 1.5f;
                 v[2] = 0.0f;
                 FastVecAdd(&out, &d->home, v);
                 m->state = 3;
@@ -2195,10 +2193,10 @@ void gate_2_update(Moby *m) {
             break;
         }
         case 2:
-            v[0] = FastCos(FastAddRots(m->rot.z, 3.14159265f)) * 1.5f *
+            v[0] = FastCos(FastAddRots(m->rot.z, DEG(180))) * 1.5f *
                    IntToFloat(truncate_float_to_s32_r2(multiply_global_factor(90.0f)) - d->timer) /
                    multiply_global_factor(90.0f);
-            v[1] = FastSin(FastAddRots(m->rot.z, 3.14159265f)) * 1.5f *
+            v[1] = FastSin(FastAddRots(m->rot.z, DEG(180))) * 1.5f *
                    IntToFloat(truncate_float_to_s32_r2(multiply_global_factor(90.0f)) - d->timer) /
                    multiply_global_factor(90.0f);
             v[2] = 0.0f;

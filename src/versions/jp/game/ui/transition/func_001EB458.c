@@ -56,8 +56,7 @@ void update_gameplay_frame(void) {
         }
         if (scale_game_frame_count(120) < D_J_0015F058) {
             D_J_0015F054 =
-                (s32)(FastCos((D_J_0015F058 - scale_game_frame_count(120)) % 60 * 0.10471976f + -3.1415927f) * 32.0f) +
-                0x60;
+                (s32)(FastCos((D_J_0015F058 - scale_game_frame_count(120)) % 60 * DEG(6) + -DEG(180)) * 32.0f) + 0x60;
         }
         if (scale_game_frame_count(180) < D_J_0015F058) {
             if ((D_J_0015F05C -= 4) < 4) {

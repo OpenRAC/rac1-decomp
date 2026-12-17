@@ -159,7 +159,7 @@ void water_reservoir_update(Moby *moby) {
                 moby->command = 2;
                 data->timer = scale_ticks(D_L12_00161A50_2EDAA0);
             }
-            data->angle = FastAddRots(data->angle, D_L12_00161A4C_2EDAA0 * 0.0174532924f * g_frame_time_r);
+            data->angle = FastAddRots(data->angle, D_L12_00161A4C_2EDAA0 * DEG_TO_RAD * g_frame_time_r);
             break;
     }
 
@@ -376,7 +376,7 @@ void HovenShotUpdate(struct Moby *moby) {
             qcopy(old_pos, &moby->pos);
             FastVecAdd(&moby->pos, &moby->pos, vars);
             moby->rot.z = vars->yaw;
-            moby->rot.x = FastAddRots(moby->rot.x, g_frame_time * 6.2831855f);
+            moby->rot.x = FastAddRots(moby->rot.x, g_frame_time * DEG(360));
             f20 = 0.2f;
             vec_scale_to_length(side, vars, f20);
             vec_scale_to_length(back, vars, -0.2f);
@@ -734,13 +734,13 @@ void oscillating_target_link_update(Moby *moby) {
             moby->rot.z = fast_atan2(hoven_mobys_r[data->target].pos.x - moby->pos.x,
                                      hoven_mobys_r[data->target].pos.y - moby->pos.y);
             data->dist = fast_vec_dist(((float *)&moby->pos), (char *)hoven_mobys_r + (data->target << 8) + 0x10);
-            data->angle = FastAddRots(data->angle, data->turn * 0.017453292f * g_frame_time_r);
+            data->angle = FastAddRots(data->angle, data->turn * DEG_TO_RAD * g_frame_time_r);
             row = hoven_paths_r[data->row];
             a = FastSin(data->angle);
-            if (1.5707964f < data->angle && data->angle < 3.1415927f) {
+            if (DEG(90) < data->angle && data->angle < DEG(180)) {
                 a = 2.0f - a;
             }
-            if (-3.1415927f < data->angle && data->angle < -1.5707964f) {
+            if (-DEG(180) < data->angle && data->angle < -DEG(90)) {
                 a = 2.0f - a;
             }
             half = 0.5f;
@@ -801,7 +801,7 @@ void update_hoven_turret_camera(char *moby) {
     set_camera_position(m);
     m[4] = 0;
     m[5] = -data->unk_74;
-    m[6] = FastAddRots(1.5707964f, ((Moby *)moby)->rot.z);
+    m[6] = FastAddRots(DEG(90), ((Moby *)moby)->rot.z);
     set_camera_rotation(m + 4);
 }
 typedef u32 u128_04750 __attribute__((mode(TI), aligned(16)));
@@ -839,13 +839,13 @@ void update_hoven_turret_target_alignment_timer(void *moby) {
             float pitch;
 
             qcopy(&position, &target->pos);
-            yaw_limit = 0.12217305f;
+            yaw_limit = DEG(7);
             pitch_limit = yaw_limit;
             if (target->oclass == MOBY_CLASS_BLARG_HELICOPTER_326)
                 position.f[2] += 1.5f;
             if (target->oclass == MOBY_CLASS_PLANETBUSTER_MAXIMUS_PART_1278) {
-                yaw_limit = 0.034906585f;
-                pitch_limit = 0.05235988f;
+                yaw_limit = DEG(2);
+                pitch_limit = DEG(3);
                 position.f[2] += 1.5f;
             }
             yaw = fast_atan2(position.f[0] - l12_camera.position.f[0], position.f[1] - l12_camera.position.f[1]);
@@ -969,7 +969,7 @@ void hoven_turret_update(Moby *moby) {
                 d->f7C = 0.0f;
                 d->fA0 = moby->pos.z;
                 d->f98 = -1;
-                moby->rot.z = 3.1415927f;
+                moby->rot.z = DEG(180);
                 ((Snd *)voice_pool)->f6C = moby;
             }
             break;
@@ -984,7 +984,7 @@ void hoven_turret_update(Moby *moby) {
                 d->fA4 = FastAddRots(d->fA4, FastAddRots(FastSubRots(fast_atan2(g_hero.motion.pos.f[0] - moby->pos.x,
                                                                                 g_hero.motion.pos.f[1] - moby->pos.y),
                                                                      moby->rot.z),
-                                                         1.5707964f) *
+                                                         DEG(90)) *
                                                  0.01f) *
                          0.9f;
                 moby->rot.z = FastAddRots(moby->rot.z, d->fA4);
@@ -1055,7 +1055,7 @@ void hoven_turret_update(Moby *moby) {
                         MobySetAnimation(moby, 0, 0);
                     }
                     moby->pos.z = d->fA0;
-                    moby->rot.z = 3.1415927f;
+                    moby->rot.z = DEG(180);
                 } else {
                     jet_clear_persistent(moby->mission);
                     PlayMovieEntryIfIdle(13);
@@ -1086,18 +1086,18 @@ void hoven_turret_update(Moby *moby) {
                     y = -y;
                 }
                 joy[1] = y;
-                tgt = hoven_turret_yaw_input_rate * 0.017453292f * g_frame_time * -joy[0];
+                tgt = hoven_turret_yaw_input_rate * DEG_TO_RAD * g_frame_time * -joy[0];
                 if ((d->f7C >= 0.0f && d->f7C < tgt) || (d->f7C <= 0.0f && tgt < d->f7C)) {
-                    ApproachValue(&d->f7C, tgt, hoven_turret_yaw_acceleration_rate * 0.017453292f * g_frame_time_sq);
+                    ApproachValue(&d->f7C, tgt, hoven_turret_yaw_acceleration_rate * DEG_TO_RAD * g_frame_time_sq);
                 } else {
-                    ApproachValue(&d->f7C, tgt, hoven_turret_yaw_braking_rate * 0.017453292f * g_frame_time_sq);
+                    ApproachValue(&d->f7C, tgt, hoven_turret_yaw_braking_rate * DEG_TO_RAD * g_frame_time_sq);
                 }
                 moby->rot.z = FastAddRots(moby->rot.z, d->f7C);
-                tgt2 = -(hoven_turret_pitch_input_rate * 0.017453292f * g_frame_time) * -joy[1];
+                tgt2 = -(hoven_turret_pitch_input_rate * DEG_TO_RAD * g_frame_time) * -joy[1];
                 if ((d->f78 >= 0.0f && d->f78 < tgt2) || (d->f78 <= 0.0f && tgt2 < d->f78)) {
-                    ApproachValue(&d->f78, tgt2, hoven_turret_pitch_acceleration_rate * 0.017453292f * g_frame_time_sq);
+                    ApproachValue(&d->f78, tgt2, hoven_turret_pitch_acceleration_rate * DEG_TO_RAD * g_frame_time_sq);
                 } else {
-                    ApproachValue(&d->f78, tgt2, hoven_turret_pitch_braking_rate * 0.017453292f * g_frame_time_sq);
+                    ApproachValue(&d->f78, tgt2, hoven_turret_pitch_braking_rate * DEG_TO_RAD * g_frame_time_sq);
                 }
                 d->f74 = FastAddRots(d->f74, d->f78);
                 if (d->f74 > hoven_turret_pitch_max) {
@@ -1118,7 +1118,7 @@ void hoven_turret_update(Moby *moby) {
                     int i;
 
                     MobyBlendAnimation(moby, d->f80 == 1 ? 4 : 3, 0, 1);
-                    yaw = FastAddRots(moby->rot.z, 1.5707964f);
+                    yaw = FastAddRots(moby->rot.z, DEG(90));
                     BuildSphericalOffset(dir, hoven_turret_firing_offset_rate * g_frame_time, yaw, d->f74);
                     if (d->f80 == 1) {
                         d->f80 = 0;
@@ -1172,8 +1172,8 @@ void hoven_turret_update(Moby *moby) {
 
                 a = random_float_between(hoven_turret_destruction_view_offset_distance_min,
                                          hoven_turret_destruction_view_offset_distance_max);
-                b = FastAddRots(((Cam *)hoven_player_camera_r)->f158, randf_sym(0.0f, 0.5235988f));
-                c = FastAddRots(((Cam *)hoven_player_camera_r)->f154, randf_sym(0.0f, 0.5235988f));
+                b = FastAddRots(((Cam *)hoven_player_camera_r)->f158, randf_sym(0.0f, DEG(30)));
+                c = FastAddRots(((Cam *)hoven_player_camera_r)->f154, randf_sym(0.0f, DEG(30)));
                 qcopy(v, ((Cam *)hoven_player_camera_r)->f140);
                 AddSphericalOffset(v, v, a, b, c);
                 t = random_float_between(0.5f, 1.3f);
@@ -1374,17 +1374,17 @@ void draw_hoven_turret_hud(Moby *moby) {
         (u32)((truncate_float_to_s32_r(FastSin(a) * hoven_turret_hud_orientation_indicator_radius_y * 16.0f) << 16) -
               (int)0x80000000);
     xy[0] += truncate_float_to_s32_r(FastCos(a) * hoven_turret_hud_orientation_indicator_radius_x * 16.0f) + 0x8000;
-    a = FastNormalizeAngle(FastAddRots(moby->rot.z * 4.0f, 1.5707964f));
+    a = FastNormalizeAngle(FastAddRots(moby->rot.z * 4.0f, DEG(90)));
     xy[1] +=
         (u32)((truncate_float_to_s32_r(FastSin(a) * hoven_turret_hud_orientation_indicator_radius_y * 16.0f) << 16) -
               (int)0x80000000);
     xy[1] += truncate_float_to_s32_r(FastCos(a) * hoven_turret_hud_orientation_indicator_radius_x * 16.0f) + 0x8000;
-    a = FastNormalizeAngle(FastAddRots(moby->rot.z * 4.0f, -1.5707964f));
+    a = FastNormalizeAngle(FastAddRots(moby->rot.z * 4.0f, -DEG(90)));
     xy[2] +=
         (u32)((truncate_float_to_s32_r(FastSin(a) * hoven_turret_hud_orientation_indicator_radius_y * 16.0f) << 16) -
               (int)0x80000000);
     xy[2] += truncate_float_to_s32_r(FastCos(a) * hoven_turret_hud_orientation_indicator_radius_x * 16.0f) + 0x8000;
-    a = FastNormalizeAngle(FastAddRots(moby->rot.z * 4.0f, 3.1415927f));
+    a = FastNormalizeAngle(FastAddRots(moby->rot.z * 4.0f, DEG(180)));
     xy[3] +=
         (u32)((truncate_float_to_s32_r(FastSin(a) * hoven_turret_hud_orientation_indicator_radius_y * 16.0f) << 16) -
               (int)0x80000000);
@@ -1399,17 +1399,17 @@ void draw_hoven_turret_hud(Moby *moby) {
         (u32)((truncate_float_to_s32_r(FastSin(a) * hoven_turret_hud_orientation_indicator_radius_y * 16.0f) << 16) -
               (int)0x80000000);
     xy[0] += truncate_float_to_s32_r(FastCos(a) * hoven_turret_hud_orientation_indicator_radius_x * 16.0f) + 0x8000;
-    a = FastNormalizeAngle(FastAddRots(d->f74 * 8.0f, 1.5707964f));
+    a = FastNormalizeAngle(FastAddRots(d->f74 * 8.0f, DEG(90)));
     xy[1] +=
         (u32)((truncate_float_to_s32_r(FastSin(a) * hoven_turret_hud_orientation_indicator_radius_y * 16.0f) << 16) -
               (int)0x80000000);
     xy[1] += truncate_float_to_s32_r(FastCos(a) * hoven_turret_hud_orientation_indicator_radius_x * 16.0f) + 0x8000;
-    a = FastNormalizeAngle(FastAddRots(d->f74 * 8.0f, -1.5707964f));
+    a = FastNormalizeAngle(FastAddRots(d->f74 * 8.0f, -DEG(90)));
     xy[2] +=
         (u32)((truncate_float_to_s32_r(FastSin(a) * hoven_turret_hud_orientation_indicator_radius_y * 16.0f) << 16) -
               (int)0x80000000);
     xy[2] += truncate_float_to_s32_r(FastCos(a) * hoven_turret_hud_orientation_indicator_radius_x * 16.0f) + 0x8000;
-    a = FastNormalizeAngle(FastAddRots(d->f74 * 8.0f, 3.1415927f));
+    a = FastNormalizeAngle(FastAddRots(d->f74 * 8.0f, DEG(180)));
     xy[3] +=
         (u32)((truncate_float_to_s32_r(FastSin(a) * hoven_turret_hud_orientation_indicator_radius_y * 16.0f) << 16) -
               (int)0x80000000);
@@ -1497,7 +1497,7 @@ void HovenHomingMineUpdate(struct Moby *moby) {
             moby->flags |= 0x1000;
             qcopy(&data->start, &moby->pos);
             moby->state = 1;
-            data->turn = 0.6981317f;
+            data->turn = DEG(40);
             if (moby->parent != 0 && ((struct Moby *)moby->parent)->command != 0)
                 data->turn = -data->turn;
             data->timer = 0;
@@ -1505,7 +1505,7 @@ void HovenHomingMineUpdate(struct Moby *moby) {
         case 1:
             data->timer++;
             if (data->timer < scale_ticks(30))
-                moby->pos.z += FastSin((f32)data->timer * 3.1415927f / (f32)scale_ticks(30)) * 0.07f;
+                moby->pos.z += FastSin((f32)data->timer * DEG(180) / (f32)scale_ticks(30)) * 0.07f;
             if (scale_ticks(15) < data->timer)
                 data->speed += (*(f32 *)&g_frame_time_sq_r) * 30.0f;
             if (scale_ticks(30) < data->timer) {
@@ -1525,7 +1525,7 @@ void HovenHomingMineUpdate(struct Moby *moby) {
             velocity[2] = 0.0f;
             FastVecAdd(&moby->pos, &moby->pos, velocity);
             if (scale_ticks(30) < data->timer) {
-                data->bob_angle = FastAddRots(data->bob_angle, g_frame_time * 5.2359877f);
+                data->bob_angle = FastAddRots(data->bob_angle, g_frame_time * DEG(300));
                 moby->pos.z -= data->bob;
                 data->bob = FastSin(data->bob_angle) * 0.1f;
                 moby->pos.z += data->bob;
@@ -1641,12 +1641,11 @@ void update_planetbuster_maximus_guns(char *moby) {
             update_joint_animation(m, (char *)md, 0, g_frame_scale_sq_f * 0.008f, g_frame_scale_sq_f * 0.3f);
             yaw = FastSubRots(FastAddRots(fast_atan2(g_hero.motion.pos.f[0] - ((Moby *)m)->pos.x,
                                                      g_hero.motion.pos.f[1] - ((Moby *)m)->pos.y),
-                                          -1.5707964f),
+                                          -DEG(90)),
                               ((Moby *)moby)->rot.z);
             if (md->h90 == 0) {
                 if (step_angle_toward_target_v((float *)(ent + 0x18), yaw, 0,
-                                               g_frame_time * 0.5235988f + g_frame_time * 0.17453292f * (float)i) <
-                    0.08726646f) {
+                                               g_frame_time * DEG(30) + g_frame_time * DEG(10) * (float)i) < DEG(5)) {
                     md->h90 = 1;
                     md->f8C = 1.0f;
                     if (i & 1) {
@@ -1654,10 +1653,10 @@ void update_planetbuster_maximus_guns(char *moby) {
                     }
                 }
             } else {
-                float a = FastAddRots(yaw, md->f8C * 0.55850536f);
+                float a = FastAddRots(yaw, md->f8C * DEG(32));
                 if (absolute_float(spring_angle(
                         ent + 0x18, a, (char *)md + 0x94, 0, g_frame_scale_sq_f * 0.022f, g_frame_scale_sq_f * 0.3f,
-                        g_frame_time * 0.2617994f + (float)i * (g_frame_time * 0.05235988f))) < 0.017453292f) {
+                        g_frame_time * DEG(15) + (float)i * (g_frame_time * DEG(3)))) < DEG(1)) {
                     md->f8C = -md->f8C;
                 }
             }
@@ -1677,7 +1676,7 @@ void update_planetbuster_maximus_guns(char *moby) {
                 FastDecTimer(&md->h98);
                 FastDecTimer(&md->h9C);
                 if (md->h98 == 0) {
-                    if (FastDiffRots(*(float *)(d + idx * 0x30 + 0x18), yaw) < 0.06981317f) {
+                    if (FastDiffRots(*(float *)(d + idx * 0x30 + 0x18), yaw) < DEG(4)) {
                         md->h9E = scale_ticks(20);
                     }
                     if (FastDecTimer(&md->h9E) == 0) {
@@ -1693,7 +1692,7 @@ void update_planetbuster_maximus_guns(char *moby) {
                             int n;
                             moby_point_position(m, md->h9A + 1, v0);
                             md->h9A = md->h9A == 0;
-                            rz = FastAddRots(((Moby *)m)->rot.z, 1.5707964f);
+                            rz = FastAddRots(((Moby *)m)->rot.z, DEG(90));
                             if (hoven_turret_manned_m != 0) {
                                 qcopy(v2, hoven_camera_pos_r);
                                 v2[2] += random_float_between(-1.5f, 0.3f);
@@ -1901,11 +1900,11 @@ void initialize_planetbuster_maximus_detached_part_motion(struct Moby *moby, int
         speed = (float *)(base + offset);
     }
     *speed = initial_speed;
-    first_angle = randf_sym(angle_scale * 0.05235988f, angle_scale * 0.13962634f);
+    first_angle = randf_sym(angle_scale * DEG(3), angle_scale * DEG(8));
     second_scale = g_frame_time;
     slot_data = data + slot * 16;
     *(float *)(slot_data + 0x450) = first_angle;
-    *(float *)(slot_data + 0x454) = randf_sym(second_scale * 0.05235988f, second_scale * 0.17453292f);
+    *(float *)(slot_data + 0x454) = randf_sym(second_scale * DEG(3), second_scale * DEG(10));
     if (selected->oclass == 1277) {
         float variation = random_float_between(0.001f, 0.0045f);
         float speed_scale = g_frame_time_sq;
@@ -1968,15 +1967,15 @@ void update_planetbuster_maximus_detached_parts(char *moby) {
         *(float *)(data + 0x338 + i * 16) = f1;
         obj->pos.z = obj->pos.z + f1;
         if (obj->oclass == 0x500) {
-            obj->rot.x = FastAddRots(obj->rot.x, g_frame_time * 0.34906584f);
-            spring_angle(&obj->rot.y, 1.5707964f, data + 0x454 + i * 16, 0, 0.00200000009f, 0.3f, 0.0f);
+            obj->rot.x = FastAddRots(obj->rot.x, g_frame_time * DEG(20));
+            spring_angle(&obj->rot.y, DEG(90), data + 0x454 + i * 16, 0, 0.00200000009f, 0.3f, 0.0f);
         } else if (obj->oclass == 1277) {
             obj->rot.x = FastAddRots(obj->rot.x, *(float *)(data + 0x450 + i * 16));
-            spring_angle(&obj->rot.y, -1.5707964f, (float *)(data + 0x450 + i * 16) + 1, 0,
+            spring_angle(&obj->rot.y, -DEG(90), (float *)(data + 0x450 + i * 16) + 1, 0,
                          *(float *)(data + 0x45C + i * 16), 0.3f, 0.0f);
         } else if (obj->oclass == MOBY_CLASS_PLANETBUSTER_MAXIMUS_PART_1274) {
             float t;
-            obj->rot.x = FastAddRots(obj->rot.x, g_frame_time * -0.87266463f);
+            obj->rot.x = FastAddRots(obj->rot.x, g_frame_time * -DEG(50));
             t = FastAddRots(obj->rot.y, *(float *)(data + 0x454 + i * 16));
             obj->pos.y = obj->pos.y + g_frame_time * -4.0f;
             obj->rot.y = t;
@@ -2023,7 +2022,7 @@ void update_planetbuster_maximus_glow_color(char *moby) {
             period = scale_ticks(170);
             divisor = IntToFloat(period);
             phase = (float)(hoven_frame_count % period) / divisor;
-            sine = FastSin((phase + phase) * 3.1415927f + -3.1415927f);
+            sine = FastSin((phase + phase) * DEG(180) + -DEG(180));
             color = sine * 70.0f;
             red = truncate_float_to_s32(color);
             green = truncate_float_to_s32(color);
@@ -2151,13 +2150,11 @@ void planetbuster_maximus_part_update(char *moby) {
                 Spring((float *)(moby + 0x18), &d->spring_vel, d->base_z + add, g_frame_scale_sq * 0.03f,
                        g_frame_scale_sq * 0.3f, g_frame_time * 2.7f);
             }
-            update_moby_vertical_oscillation(0.7f, g_frame_time * 1.2217305f, moby, &d->bob_amount, &d->bob_phase);
+            update_moby_vertical_oscillation(0.7f, g_frame_time * DEG(70), moby, &d->bob_amount, &d->bob_phase);
             update_moby_rotation_oscillation(
                 moby, (char *)&d->sway_a, (char *)&d->sway_b, planetbuster_sway_amplitude,
-                planetbuster_maximus_rotation_oscillation_common_factor_phase_rate_degrees * 0.017453292f *
-                    g_frame_time,
-                planetbuster_maximus_rotation_oscillation_component_mix_phase_rate_degrees * 0.017453292f *
-                    g_frame_time);
+                planetbuster_maximus_rotation_oscillation_common_factor_phase_rate_degrees * DEG_TO_RAD * g_frame_time,
+                planetbuster_maximus_rotation_oscillation_component_mix_phase_rate_degrees * DEG_TO_RAD * g_frame_time);
             apply_linked_moby_relative_transforms(moby, ((char *)d), 17);
             if (is_point_inside_clip_volume(&g_hero.motion.pos, d->clip_manned) || hoven_turret_manned_m) {
                 int i;
@@ -2174,13 +2171,11 @@ void planetbuster_maximus_part_update(char *moby) {
             P_7DB0 *path;
             int nx;
             float f;
-            update_moby_vertical_oscillation(0.7f, g_frame_time * 1.2217305f, moby, &d->bob_amount, &d->bob_phase);
+            update_moby_vertical_oscillation(0.7f, g_frame_time * DEG(70), moby, &d->bob_amount, &d->bob_phase);
             update_moby_rotation_oscillation(
                 moby, (char *)&d->sway_a, (char *)&d->sway_b, planetbuster_sway_amplitude,
-                planetbuster_maximus_rotation_oscillation_common_factor_phase_rate_degrees * 0.017453292f *
-                    g_frame_time,
-                planetbuster_maximus_rotation_oscillation_component_mix_phase_rate_degrees * 0.017453292f *
-                    g_frame_time);
+                planetbuster_maximus_rotation_oscillation_common_factor_phase_rate_degrees * DEG_TO_RAD * g_frame_time,
+                planetbuster_maximus_rotation_oscillation_component_mix_phase_rate_degrees * DEG_TO_RAD * g_frame_time);
             path = hoven_paths_r2[d->path_id];
             if (d->path_index < *(int *)path - 11) {
                 ApproachValue(&d->path_speed, g_frame_time * 8.0f, g_frame_time_sq * 10.0f);
@@ -2201,12 +2196,12 @@ void planetbuster_maximus_part_update(char *moby) {
             if (*(int *)path - 20 < d->path_index)
                 f = 3.0543261f;
             MobySpringTurn_v(moby, f, &d->path_turn, g_frame_scale_sq * 0.0015f, g_frame_scale_sq * 0.3f,
-                             g_frame_time * 0.17453292f);
+                             g_frame_time * DEG(10));
             if (vec_distance_xy(moby + 0x10, &path[d->path_index + 1]) < 5.0f ||
                 FastDiffRots(((Moby *)moby)->rot.z,
                              fast_atan2(*(float *)((char *)path + (d->path_index << 4) + 0x10) - ((Moby *)moby)->pos.x,
                                         *(float *)((char *)path + (d->path_index << 4) + 0x14) -
-                                            ((Moby *)moby)->pos.y)) > 1.5707964f) {
+                                            ((Moby *)moby)->pos.y)) > DEG(90)) {
                 d->path_index = (d->path_index + 1) % *(int *)path;
             }
             apply_linked_moby_relative_transforms(moby, ((char *)d), 17);
@@ -2216,14 +2211,12 @@ void planetbuster_maximus_part_update(char *moby) {
         case 3:
             l12_planetbuster_maximus_proximity_fire_counter++;
             spring_angle(moby + 0x48, 3.0543261f, &d->path_turn, -1, g_frame_scale_sq * 0.0015f,
-                         g_frame_scale_sq * 0.3f, g_frame_time * 0.17453292f);
-            update_moby_vertical_oscillation(0.7f, g_frame_time * 1.2217305f, moby, &d->bob_amount, &d->bob_phase);
+                         g_frame_scale_sq * 0.3f, g_frame_time * DEG(10));
+            update_moby_vertical_oscillation(0.7f, g_frame_time * DEG(70), moby, &d->bob_amount, &d->bob_phase);
             update_moby_rotation_oscillation(
                 moby, (char *)&d->sway_a, (char *)&d->sway_b, planetbuster_sway_amplitude,
-                planetbuster_maximus_rotation_oscillation_common_factor_phase_rate_degrees * 0.017453292f *
-                    g_frame_time,
-                planetbuster_maximus_rotation_oscillation_component_mix_phase_rate_degrees * 0.017453292f *
-                    g_frame_time);
+                planetbuster_maximus_rotation_oscillation_common_factor_phase_rate_degrees * DEG_TO_RAD * g_frame_time,
+                planetbuster_maximus_rotation_oscillation_component_mix_phase_rate_degrees * DEG_TO_RAD * g_frame_time);
             apply_linked_moby_relative_transforms(moby, ((char *)d), 17);
             update_planetbuster_maximus_guns(moby);
             break;

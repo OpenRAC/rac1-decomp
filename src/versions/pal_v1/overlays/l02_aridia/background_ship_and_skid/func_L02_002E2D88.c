@@ -80,7 +80,7 @@ void SkidMcMarxAridiaUpdate(char *m) {
         tracking = 1;
         if (vec_distance_xy(m + 0x10, p) < 8.0f &&
             FastDiffRots(((Moby *)m)->rot.z, fast_atan2(*(float *)((pl = p - 0x80) + 0xD0) - ((Moby *)m)->pos.x,
-                                                        *(float *)(pl + 0xD4) - ((Moby *)m)->pos.y)) < 1.5707964f) {
+                                                        *(float *)(pl + 0xD4) - ((Moby *)m)->pos.y)) < DEG(90)) {
             if (FastVecLength(p + 0x80) > 0.01f)
                 d->notice_timer = scale_ticks(120);
             else
@@ -92,8 +92,8 @@ void SkidMcMarxAridiaUpdate(char *m) {
         if (fast_dec_timer(&d->look_timer)) {
             float heading;
             d->look_timer = truncate_float_to_s32(multiply_global_factor(random_float_between(180.0f, 300.0f)));
-            heading = FastAddRots(((Moby *)m)->rot.z, random_float_between(-90.0f, 90.0f) * 0.017453292f);
-            BuildSphericalOffset(&d->look_target, 6.0f, heading, random_float_between(0.0f, 30.0f) * 0.017453292f);
+            heading = FastAddRots(((Moby *)m)->rot.z, random_float_between(-90.0f, 90.0f) * DEG_TO_RAD);
+            BuildSphericalOffset(&d->look_target, 6.0f, heading, random_float_between(0.0f, 30.0f) * DEG_TO_RAD);
             FastVecAdd(&d->look_target, &d->look_target, m + 0x10);
         }
         if (d->notice_timer != 0) {
@@ -112,14 +112,14 @@ void SkidMcMarxAridiaUpdate(char *m) {
         FastVecSub(s_delta, s_target, s_eye);
         yaw = FastSubRots(fast_atan2(s_delta[0], s_delta[1]), ((Moby *)m)->rot.z);
         pitch = -fast_atan2(vector_length_xy(s_delta), s_delta[2]);
-        if (yaw > 1.5707964f)
-            yaw = 1.5707964f;
-        else if (yaw < -1.5707964f)
-            yaw = -1.5707964f;
-        if (pitch > 0.5235988f)
-            pitch = 0.5235988f;
-        else if (pitch < -0.5235988f)
-            pitch = -0.5235988f;
+        if (yaw > DEG(90))
+            yaw = DEG(90);
+        else if (yaw < -DEG(90))
+            yaw = -DEG(90);
+        if (pitch > DEG(30))
+            pitch = DEG(30);
+        else if (pitch < -DEG(30))
+            pitch = -DEG(30);
         d->body_pitch = pitch;
         d->body_yaw = yaw * 0.6f;
         d->head_yaw = yaw * 0.4f;

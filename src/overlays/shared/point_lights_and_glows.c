@@ -55,7 +55,7 @@ void glow_quads_draw(char *moby) {
     pk.l[3] = 0x8000000048L;
     build_moby_bone_transform(moby, 0, (char *)m);
     sc = 4.0f;
-    build_look_at_matrix(m[0], m[0], m[1], -0.34906584f);
+    build_look_at_matrix(m[0], m[0], m[1], -DEG(20));
     FastVecCross(m[1], m[0], m[2]);
     vec_scale_to_length(m[1], m[1], 1.0f);
     FastVecCross(m[2], m[1], m[0]);
@@ -175,7 +175,7 @@ void emit_moby_particle_pairs(void *p) {
         if (k == 0)
             k--;
         a = random_angle_radians();
-        b = random_float_between(0.34906584f, 1.53588974f);
+        b = random_float_between(DEG(20), DEG(88));
         BuildSphericalOffset(dir, random_float_between(0.05f, 0.2f) * frame_scale, a, b);
         qcopy(old, pos);
         pos[0] += randf_sym(0.0f, 0.15f);

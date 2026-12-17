@@ -101,10 +101,10 @@ void update_player_ship_flight(void *a0, void *a1) {
         {
             float p = FastSubRots(o->f34, o->f70 * D_E1_L11_00161F94);
             o->f34 = p;
-            if (1.3962634f < p) {
-                o->f34 = 1.3962634f;
-            } else if (p < -1.3962634f) {
-                o->f34 = -1.3962634f;
+            if (DEG(80) < p) {
+                o->f34 = DEG(80);
+            } else if (p < -DEG(80)) {
+                o->f34 = -DEG(80);
             }
         }
         o->f38 = FastSubRots(o->f38, o->f6C * D_E1_L11_00161F98);

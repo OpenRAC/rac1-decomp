@@ -186,8 +186,8 @@ void seeker_update(struct Moby *moby) {
         case 1:
             moby->pos.z += (probe_ground_height(&moby->pos, 0, 0.5f) + 0.5f - moby->pos.z) * 0.1f;
             SteerAngleWithVelocity_v(&moby->rot.z, fast_atan2(target->pos.x - moby->pos.x, target->pos.y - moby->pos.y),
-                                     &vars->heading_speed, g_frame_time_sq_r * 8.726646f, g_frame_time_sq_r * 8.726646f,
-                                     g_frame_time_r * 12.566371f);
+                                     &vars->heading_speed, g_frame_time_sq_r * DEG(500), g_frame_time_sq_r * DEG(500),
+                                     g_frame_time_r * DEG(720));
             if (moby->anim_flags & 2) {
                 if (random_integer_below(19) == 0) {
                     if (moby->prev_seq != 2) {
@@ -231,8 +231,8 @@ void seeker_update(struct Moby *moby) {
         case 4:
             z = moby->pos.z;
             SteerAngleWithVelocity_v(&moby->rot.z, fast_atan2(target->pos.x - moby->pos.x, target->pos.y - moby->pos.y),
-                                     &vars->heading_speed, g_frame_time_sq_r * 8.726646f, g_frame_time_sq_r * 8.726646f,
-                                     g_frame_time_r * 12.566371f);
+                                     &vars->heading_speed, g_frame_time_sq_r * DEG(500), g_frame_time_sq_r * DEG(500),
+                                     g_frame_time_r * DEG(720));
             dist = vec_distance_xy(&moby->pos, &target->pos);
             if (dist > 1.9f) {
                 vars->moving = 1;
@@ -790,7 +790,7 @@ void ground_melee_enemy_update(Moby *m) {
             } else if (m->command == 1 && !random_integer_below(19)) {
                 if (random_integer_below(0x100) & 1)
                     d->side_deg = -d->side_deg;
-                d->side = d->side_deg * 0.017453292f;
+                d->side = d->side_deg * DEG_TO_RAD;
                 d->side_timer = scale_ticks((int)random_float_between(30.0f, 90.0f));
                 m->state = 3;
                 if (m->prev_seq != 0)
@@ -810,7 +810,7 @@ void ground_melee_enemy_update(Moby *m) {
                     alert_group_e81e0(m->group, 1);
                 if (random_integer_below(0x100) & 1)
                     d->side_deg = -d->side_deg;
-                d->side = d->side_deg * 0.017453292f;
+                d->side = d->side_deg * DEG_TO_RAD;
                 d->side_timer = scale_ticks((int)random_float_between(30.0f, 90.0f));
                 m->state = 3;
                 if (m->prev_seq != 0)
@@ -819,7 +819,7 @@ void ground_melee_enemy_update(Moby *m) {
             } else if (m->command == 1 && !random_integer_below(19)) {
                 if (random_integer_below(0x100) & 1)
                     d->side_deg = -d->side_deg;
-                d->side = d->side_deg * 0.017453292f;
+                d->side = d->side_deg * DEG_TO_RAD;
                 d->side_timer = scale_ticks((int)random_float_between(30.0f, 90.0f));
                 m->state = 3;
                 if (m->prev_seq != 0)
@@ -869,7 +869,7 @@ void ground_melee_enemy_update(Moby *m) {
             MobySpringTurn_v(m, fast_atan2(query.x - m->pos.x, query.y - m->pos.y), d->turn, 0.05f, 0.3f, 0.2f);
             if (m->seq == m->prev_seq && compute_interpolated_record_value(m) == 13.0f &&
                 absolute_float(m->pos.z - query.z) < 0.5f && vec_distance_xy(&m->pos, &query) < 2.0f &&
-                FastDiffRots(fast_atan2(query.x - m->pos.x, query.y - m->pos.y), m->rot.z) < 0.2617994f) {
+                FastDiffRots(fast_atan2(query.x - m->pos.x, query.y - m->pos.y), m->rot.z) < DEG(15)) {
                 step.x = FastCos(m->rot.z) * 0.2f;
                 step.y = FastSin(m->rot.z) * 0.2f;
                 step.z = 0.0f;
@@ -1019,7 +1019,7 @@ void ground_melee_enemy_update(Moby *m) {
                         float z = m->pos.z;
                         float a = fast_atan2(o->pos.x - m->pos.x, o->pos.y - m->pos.y);
                         float dl = FastSubRots(m->rot.z, a);
-                        float t = g_frame_time_r2 * 1.5707964f;
+                        float t = g_frame_time_r2 * DEG(90);
                         if (!(dl > 0.0f))
                             t = -t;
                         m->rot.z = FastAddRots(m->rot.z, t);
@@ -1102,7 +1102,7 @@ struct Moby *spawn_turret_shot(void *owner, Vec4 *pos, Vec4 *vel, s32 life) {
         m->rot.z = fast_atan2(v.f[0], vp->f[1]);
         qcopy(&m->pos, pp);
         qcopy(&pv->vel, vp);
-        r = g_frame_time_r * 1.5707964f;
+        r = g_frame_time_r * DEG(90);
         pv->spin = random_float_between(-r, r);
         pv->unk14 = 0;
         pv->life = life;
@@ -1544,8 +1544,8 @@ char *spawn_spawner_egg(int owner, void *pos, void *rot, unsigned char a, unsign
         *(int *)&d->owner = owner;
         qcopy(&((struct Moby *)m)->pos, pos);
         qcopy(&d->vel, rot);
-        ((Moby *)m)->rot.x = random_float_between(-3.1415927f, 3.1415927f);
-        ((Moby *)m)->rot.y = random_float_between(-3.1415927f, 3.1415927f);
+        ((Moby *)m)->rot.x = random_float_between(-DEG(180), DEG(180));
+        ((Moby *)m)->rot.y = random_float_between(-DEG(180), DEG(180));
         d->unk_14 = 0;
         d->timer = scale_ticks(500);
         ((Moby *)m)->update_dist = 255;
@@ -1602,8 +1602,7 @@ static inline void bubble_bounce(struct Moby *moby, BubbleVars *vars) {
 
     if (hit->moby == 0) {
         reflect_vector(&vars->vel, &vars->vel, &hit->normal.f[0]);
-        if (fast_atan2(hit->normal.f[2], vector_length_xy(&hit->normal.f[0])) < 0.6981317f &&
-            CollType() == GROUND_NONE) {
+        if (fast_atan2(hit->normal.f[2], vector_length_xy(&hit->normal.f[0])) < DEG(40) && CollType() == GROUND_NONE) {
             FastVecScale(&vars->vel, &vars->vel, 0.5f);
             if (FastVecLength(&vars->vel) < 0.025f) {
                 moby->state = 1;
@@ -1611,8 +1610,7 @@ static inline void bubble_bounce(struct Moby *moby, BubbleVars *vars) {
         }
     } else if (((struct Moby *)hit->moby)->oclass != MOBY_CLASS_SPAWNER_EGG) {
         reflect_vector(&vars->vel, &vars->vel, &hit->normal.f[0]);
-        if (fast_atan2(hit->normal.f[2], vector_length_xy(&hit->normal.f[0])) < 0.6981317f &&
-            CollType() == GROUND_NONE) {
+        if (fast_atan2(hit->normal.f[2], vector_length_xy(&hit->normal.f[0])) < DEG(40) && CollType() == GROUND_NONE) {
             FastVecScale(&vars->vel, &vars->vel, 1.2f);
         }
     } else {

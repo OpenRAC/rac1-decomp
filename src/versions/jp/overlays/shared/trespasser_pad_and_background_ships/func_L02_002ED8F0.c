@@ -127,7 +127,7 @@ void background_ship_1_update(char *moby) {
             int res;
             float k;
             res = FastTweenColor(background_ship_1_light_color_off, background_ship_1_light_color_on, x);
-            k = background_ship_1_light_spin_rate * 0.017453292f * g_frame_time;
+            k = background_ship_1_light_spin_rate * DEG_TO_RAD * g_frame_time;
             *(int *)(moby + 0x90) = res;
             *(float *)(d + 0x68) = FastAddRots(*(float *)(d + 0x68), k);
         }

@@ -262,7 +262,7 @@ void update_ambience_target_cycle(void) {
                 case 0:
                     if (FastDecTimer(&s->h1E)) {
                         a = IntToFloat(s->h1C) * random_float_between(0.5f, 1.5f);
-                        c = FastAddRots(s->f0, random_float_between(-1.0471976f, 1.0471976f));
+                        c = FastAddRots(s->f0, random_float_between(-DEG(60), DEG(60)));
                         b = random_float_between(s->f10 * 0.5f, s->f10 * 1.5f);
                         s->f8 = FastSubRots(c, s->f4) / a;
                         s->f18 = (b - s->f14) / a;
@@ -293,7 +293,7 @@ void update_ambience_target_cycle(void) {
                 case 0:
                     if (FastDecTimer(&s->h1E)) {
                         a = multiply_global_factor(random_float_between(45.0f, 60.0f));
-                        c = FastAddRots(s->f0, random_float_between(-1.5707964f, 1.5707964f));
+                        c = FastAddRots(s->f0, random_float_between(-DEG(90), DEG(90)));
                         b = random_float_between(s->f10 * 1.5f, s->f10 + s->f10);
                         s->f8 = FastSubRots(c, s->f4) / a;
                         s->f18 = (b - s->f14) / a;
@@ -445,7 +445,7 @@ void camera_object_update(char *camera_object) {
         FastVecScale(b, &P->moby->rot_row2, d);
         FastVecSub(a, a, b);
         if (absolute_float(d) < 2.5f) {
-            if (FastVecLength(a) < 0.1f || FastDiffRots(P->motion.rot.f[2], C->rot.f[2]) < 2.3561945f ||
+            if (FastVecLength(a) < 0.1f || FastDiffRots(P->motion.rot.f[2], C->rot.f[2]) < DEG(135) ||
                 P->motion.flat_speed < g_frame_time * 0.1f) {
                 *(float *)(camera_object + 0x18) = 15.0f;
                 *(float *)(camera_object + 0x14) = 15.0f;
@@ -787,7 +787,7 @@ void vendor_update(char *moby) {
                 b = 0;
             }
             if (FastDiffRots(G_pp.f98, fast_atan2(((Moby *)moby)->pos.x - G_pp.f80, ((Moby *)moby)->pos.y - G_pp.f84)) >
-                1.5707964f) {
+                DEG(90)) {
                 a = 0;
                 b = 0;
             }
@@ -974,7 +974,7 @@ void bolt_update(Moby *m) {
             if (m->pos.z < d->start_z - 2.0f) {
                 Hero *h = (Hero *)g_hero;
                 if (m->pos.z < h->motion.pos.f[2] - 2.0f) {
-                    begin_bolt_attraction_r(m, h->moby, random_float_between(-15.0f, 15.0f) * 0.017453292f, 0.0f);
+                    begin_bolt_attraction_r(m, h->moby, random_float_between(-15.0f, 15.0f) * DEG_TO_RAD, 0.0f);
                     break;
                 }
             }
@@ -1002,9 +1002,9 @@ void bolt_update(Moby *m) {
                     break;
                 }
             }
-            if (fast_atan2(u.s.a[2], vector_length_xy(u.s.a)) < 0.7853982f) {
+            if (fast_atan2(u.s.a[2], vector_length_xy(u.s.a)) < DEG(45)) {
                 CollisionHit *c = &coll_hit_result_r;
-                if (fast_atan2(c->normal.f[2], vector_length_xy(c->normal.f)) < 0.7853982f) {
+                if (fast_atan2(c->normal.f[2], vector_length_xy(c->normal.f)) < DEG(45)) {
                     m->state = 2;
                     d->f56 = d->f57 =
                         truncate_float_to_s32_r2(multiply_global_factor(random_float_between(30.0f, 40.0f)));
@@ -1338,10 +1338,10 @@ int begin_bolt_attraction(void *moby_v, int target_i, float sx, float sy) {
         Moby_PlaySound(0, 32, (int)moby);
     } else {
         if (sx == 0.0f) {
-            sx = random_float_between(-30.0f, 30.0f) * 0.017453293f;
+            sx = random_float_between(-30.0f, 30.0f) * DEG_TO_RAD;
         }
         if (sy == 0.0f) {
-            sy = random_float_between(0.0f, 30.0f) * 0.017453293f;
+            sy = random_float_between(0.0f, 30.0f) * DEG_TO_RAD;
         }
     }
     if (((Moby *)moby)->state == 3) {
@@ -1358,7 +1358,7 @@ int begin_bolt_attraction(void *moby_v, int target_i, float sx, float sy) {
     build_quaternion_from_axis_angle(data->quat, data->quat,
                                      random_float_between((*(float *)&(bolt_spin_angle_limit_degrees_gp)) * 0.333f,
                                                           (*(float *)&(bolt_spin_angle_limit_degrees_gp))) *
-                                         0.017453293f * g_frame_time);
+                                         DEG_TO_RAD * g_frame_time);
     moby[0x20] = 4;
     return 1;
 }
@@ -1454,7 +1454,7 @@ struct Moby *spawn_bolt_by_value(struct Moby *src, void *pos, void *vel, int fla
         v->unk50 = random_angle_radians();
         v->unk58 = random_angle_radians();
         v->start_z = m->pos.z;
-        spin = random_float_between(0.0f, D_L00_00161470_A86D8) * 0.017453292f * g_frame_time;
+        spin = random_float_between(0.0f, D_L00_00161470_A86D8) * DEG_TO_RAD * g_frame_time;
         FastVecSub(tmp, &src->pos, &m->pos);
         FastVecCross(dir, v->vel, tmp);
         vec_scale_to_length(v->spin, dir, 1.0f);
@@ -1462,7 +1462,7 @@ struct Moby *spawn_bolt_by_value(struct Moby *src, void *pos, void *vel, int fla
         if (flags & 2) {
             angle = 0.0f;
             if (flags & 0x10)
-                angle = random_float_between(-30.0f, 30.0f) * 0.017453292f;
+                angle = random_float_between(-30.0f, 30.0f) * DEG_TO_RAD;
             func_L00_002A84B0_A86D8(m, g_hero_moby, angle, 0.0f);
         }
         func_L00_00251E30_A86D8((u8 *)m);
@@ -1702,7 +1702,7 @@ void emit_randomized_sparkle_pairs(float *pos, int n) {
             k = k - 1;
         }
         y = random_angle_radians();
-        z = random_float_between(0.34906585f, 1.5358897f);
+        z = random_float_between(DEG(20), DEG(88));
         BuildSphericalOffset(v, random_float_between(0.05f, 0.1f), y, z);
         qcopy(v + 4, pos);
         pos[0] += randf_sym(0.0f, 0.15f);
@@ -1730,8 +1730,8 @@ void spawn_wrench_impact_effects(char *m) {
     ang = -fast_atan2(len, v[2]);
     fast_atan2(v[0], v[1]);
     for (i = 19; i >= 0; i--) {
-        a = FastAddRots(randf_sym(0.0f, 3.1415927f), ang);
-        b = FastAddRots(randf_sym(0.0f, 3.1415927f), ang);
+        a = FastAddRots(randf_sym(0.0f, DEG(180)), ang);
+        b = FastAddRots(randf_sym(0.0f, DEG(180)), ang);
         BuildSphericalOffset(v, 0.2f, b, a);
         FastVecScale(p, v, random_float_between(1.0f, 3.0f));
         FastVecAdd(p, p, collision_hit_point);
@@ -1742,8 +1742,8 @@ void spawn_wrench_impact_effects(char *m) {
         p[0] = q[8] + randf_sym(0.0f, 0.1f);
         p[1] = q[9] + randf_sym(0.0f, 0.1f);
         p[2] = q[10] + randf_sym(0.0f, 0.1f);
-        a = FastAddRots(randf_sym(0.0f, 3.1415927f), ang);
-        b = FastAddRots(randf_sym(0.0f, 3.1415927f), ang);
+        a = FastAddRots(randf_sym(0.0f, DEG(180)), ang);
+        b = FastAddRots(randf_sym(0.0f, DEG(180)), ang);
         BuildSphericalOffset(v, 0.05f, b, a);
         r = random_int_between(scale_ticks(10), scale_ticks(20));
         spawn_burst(p, v, 0x4F007FFF, 0x1FFFFFFF, r, 1, 20000.0f);
@@ -1770,7 +1770,7 @@ void process_mobies_near_returning_wrench(char *a) {
                 *(short *)(*(char **)&((struct Moby *)m)->pclass + 0x46) == 19) {
                 if (fast_vec_dist(&((struct Moby *)m)->pos, a + 0x10) < 2.7f) {
                     float f = random_float_between(-30.0f, 30.0f);
-                    if (begin_bolt_attraction(m, *(int *)&g->moby, f * 0.017453292f, 0.0f))
+                    if (begin_bolt_attraction(m, *(int *)&g->moby, f * DEG_TO_RAD, 0.0f))
                         return;
                 }
             } else {
@@ -1791,7 +1791,7 @@ extern Hero hero __asm__("D_0013F450");
 
 /* Shrink a wrench knockback vector the more it points away from the hero's heading (to 70%). */
 void scale_wrench_collision_vector_by_heading(float *in_out_vector) {
-    float k = 1.8325957f;
+    float k = DEG(105);
     float vector_heading_angle = fast_atan2(in_out_vector[0], in_out_vector[1]);
     float clamped_heading_difference = FastDiffRots(hero.motion.rot.f[2], vector_heading_angle);
     if (clamped_heading_difference > k)
@@ -2047,9 +2047,9 @@ void wrench_update(Wrench48 *m) {
                 yaw = fast_atan2(wplayer48()->sweep_end[0] - wplayer48()->position[0],
                                  wplayer48()->sweep_end[1] - wplayer48()->position[1]);
                 if (attack_records[wplayer48()->attack_index].side == 1)
-                    yaw = FastAddRots(yaw, -1.5707964f);
+                    yaw = FastAddRots(yaw, -DEG(90));
                 else
-                    yaw = FastAddRots(yaw, 1.5707964f);
+                    yaw = FastAddRots(yaw, DEG(90));
             }
             FastVecSub(work.v[0], wend48(), (wend48() - 4));
             vec_scale_to_length(work.v[0], work.v[0], FastVecLength(work.v[0]) + 0.17f);
@@ -2057,12 +2057,12 @@ void wrench_update(Wrench48 *m) {
                 difference =
                     FastDiffRots(sweepp48()->yaw, fast_atan2(sweepp48()->sweep_end[0] - sweepp48()->position[0],
                                                              sweepp48()->sweep_end[1] - sweepp48()->position[1]));
-                if (difference > 1.5707964f)
+                if (difference > DEG(90))
                     active = 0;
                 scale_wrench_collision_vector_by_heading(work.v[0]);
             }
             FastVecAdd(wend48(), (wend48() - 4), work.v[0]);
-            if (sweepp48()->state != 43 && sweepp48()->state != 112 && difference < 1.2217305f &&
+            if (sweepp48()->state != 43 && sweepp48()->state != 112 && difference < DEG(70) &&
                 scale_ticks(10) < sweepp48()->state_timer) {
                 float angle;
                 qcopy(work.v[0], sweepp48()->position);
@@ -2157,7 +2157,7 @@ void wrench_update(Wrench48 *m) {
                     wplayer48()->reaction_yaw = fast_atan2(wplayer48()->position[0] - target->position[0],
                                                            wplayer48()->position[1] - target->position[1]);
                 } else
-                    wplayer48()->reaction_yaw = FastAddRots(wplayer48()->yaw, 3.1415927f);
+                    wplayer48()->reaction_yaw = FastAddRots(wplayer48()->yaw, DEG(180));
             }
             break;
         }
@@ -2322,7 +2322,7 @@ char *spawn_giant_clank_missile(void *owner, void *pos, float a, float b, float 
         if (tgt == 0) {
             BuildSphericalOffset(&t, g_frame_time * 20.0f, rz, ry);
             p.q = *(Q_2aa998 *)pos;
-            tgt = select_auto_aim_target_moby(owner, &p, &t, &a, &b, &c, 0.34906584f);
+            tgt = select_auto_aim_target_moby(owner, &p, &t, &a, &b, &c, DEG(20));
         }
         d->owner = owner;
         qcopy(m + 0x10, pos);
@@ -2517,14 +2517,14 @@ void func_L00_002AAEF0_r(char *moby) {
         int kind;
         float x = d->normal.x;
         float z = d->normal.z;
-        rot1[0] = FastAddRots(-fast_atan2(square_root(x * x + z * z), d->normal.y), 1.5707964f);
+        rot1[0] = FastAddRots(-fast_atan2(square_root(x * x + z * z), d->normal.y), DEG(90));
         rot1[1] = fast_atan2(d->normal.z, d->normal.x);
         rot1[2] = 0;
         rot1[3] = 0;
         impact_marker_euler = 0;
         ang = IntToFloat(level_frame_counter % scale_ticks(180));
         den = multiply_global_factor(180.0f);
-        ang *= 6.2831855f;
+        ang *= DEG(360);
         r = FastNormalizeAngle(ang / den);
         if (odd)
             r = -r;
@@ -2592,13 +2592,13 @@ unsigned char *spawn_mine(int owner, q128_2a9ed0 *pos) {
         qcopy(m + 0x10, pos);
         clear_u64_value(((unsigned char *)v));
         {
-            float a = random_float_between(g_frame_time * 1.0471976f, g_frame_time * 3.1415927f);
+            float a = random_float_between(g_frame_time * DEG(60), g_frame_time * DEG(180));
             float d = g_frame_time;
             float b;
             int x;
             float z;
             v->unk_38 = a;
-            b = random_float_between(d * 1.0471976f, d * 3.1415927f);
+            b = random_float_between(d * DEG(60), d * DEG(180));
             x = level_frame_counter;
             z = 0.0f;
             v->unk_3C = b;

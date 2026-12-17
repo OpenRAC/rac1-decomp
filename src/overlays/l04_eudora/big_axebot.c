@@ -627,7 +627,7 @@ void big_axebot_update(M_B7B0 *moby) {
             }
             if (data->f404 != 0 && r != 1) {
                 if (data->f448 <= 0) {
-                    data->f408 = -0.5235988f;
+                    data->f408 = -DEG(30);
                 }
                 data->f448 = scale_ticks(30);
                 data->fB7 = 120;
@@ -641,7 +641,7 @@ void big_axebot_update(M_B7B0 *moby) {
                     case 8:
                         Moby_PlaySound(11, 0, (char *)moby);
                         if (data->f448 <= 0) {
-                            data->f408 = -0.5235988f;
+                            data->f408 = -DEG(30);
                         }
                         data->f448 = scale_ticks(30);
                         if ((hit->att->cls == 0 || hit->f2C > 1.0f) && (moby->f52 != 4 || hd < 17.0f || hd > 20.0f)) {
@@ -659,7 +659,7 @@ void big_axebot_update(M_B7B0 *moby) {
                     case 7:
                         Moby_PlaySound(11, 0, (char *)moby);
                         if (data->f448 <= 0) {
-                            data->f408 = -0.5235988f;
+                            data->f408 = -DEG(30);
                         }
                         data->f448 = scale_ticks(30);
                         moby->fBC |= 5;
@@ -843,13 +843,13 @@ void big_axebot_update(M_B7B0 *moby) {
                 }
             }
             a = fast_atan2(path->pts[data->f438][0] - moby->pos[0], path->pts[data->f438][1] - moby->pos[1]);
-            moby->rot[2] = SpringTurn_v(moby->rot[2], a, &data->f410, g_frame_time_sq * 12.566371f,
-                                        g_frame_time_sq * 6.2831855f, g_frame_time * 3.1415927f);
+            moby->rot[2] = SpringTurn_v(moby->rot[2], a, &data->f410, g_frame_time_sq * DEG(720),
+                                        g_frame_time_sq * DEG(360), g_frame_time * DEG(180));
             v[0] = FastCos(moby->rot[2]) * (g_frame_time * 6.0f);
             v[1] = FastSin(moby->rot[2]) * (g_frame_time * 6.0f);
             v[2] = 0.0f;
             FastVecAdd(v, v, moby->pos);
-            move_moby_xy_with_collision_constraints(moby, moby->pos, v, 1, 0.25f, 1.5f, 0.75f, 0.87266463f);
+            move_moby_xy_with_collision_constraints(moby, moby->pos, v, 1, 0.25f, 1.5f, 0.75f, DEG(50));
             break;
         }
         case 5:
@@ -857,8 +857,8 @@ void big_axebot_update(M_B7B0 *moby) {
                 moby->fBC &= ~8;
                 reset_leg_rig_from_animation(moby, data->f1A0);
             }
-            data->f414 = SpringTurn_v(moby->rot[2], ang, &data->f410, g_frame_time_sq * 6.2831855f,
-                                      g_frame_time_sq * 125.663704f, g_frame_time * 12.566371f);
+            data->f414 = SpringTurn_v(moby->rot[2], ang, &data->f410, g_frame_time_sq * DEG(360),
+                                      g_frame_time_sq * DEG(7200), g_frame_time * DEG(720));
             leg_walker_update(moby, data->f1A0, g_frame_time * 4.0f, data->f414, g_frame_time_sq * 20.0f);
             if (dist < 4.5f) {
                 blend_big_axebot_and_axe_animation((char *)moby, (void *)4, (void *)4, (void *)scale_ticks(12));
@@ -890,8 +890,8 @@ void big_axebot_update(M_B7B0 *moby) {
                     reset_leg_rig_from_animation(moby, data->f1A0);
                 }
                 a = fast_atan2(data->home[0] - moby->pos[0], data->home[1] - moby->pos[1]);
-                data->f414 = SpringTurn_v(moby->rot[2], a, &data->f410, g_frame_time_sq * 6.2831855f,
-                                          g_frame_time_sq * 125.663704f, g_frame_time * 12.566371f);
+                data->f414 = SpringTurn_v(moby->rot[2], a, &data->f410, g_frame_time_sq * DEG(360),
+                                          g_frame_time_sq * DEG(7200), g_frame_time * DEG(720));
                 leg_walker_update(moby, data->f1A0, g_frame_time * 4.0f, data->f414, g_frame_time_sq * 20.0f);
                 if (vec_distance_xy(moby->pos, data->home) < 2.0f) {
                     moby->state = 1;
@@ -964,14 +964,14 @@ void big_axebot_update(M_B7B0 *moby) {
                     }
                     BuildSphericalOffset(v, data->f418, data->f414, moby->rot[1]);
                     FastVecAdd(moby->pos, moby->pos, v);
-                    moby->rot[2] = SpringTurn_v(moby->rot[2], ang, &data->f410, g_frame_time_sq * 3.1415927f,
-                                                g_frame_time_sq * 6.2831855f, g_frame_time * 4.1887903f);
+                    moby->rot[2] = SpringTurn_v(moby->rot[2], ang, &data->f410, g_frame_time_sq * DEG(180),
+                                                g_frame_time_sq * DEG(360), g_frame_time * DEG(240));
                 } else if (data->f418 > 0.0f) {
                     data->f418 -= g_frame_time_sq * 200.0f;
                     BuildSphericalOffset(v, data->f418, data->f414, moby->rot[1]);
                     FastVecAdd(moby->pos, moby->pos, v);
-                    moby->rot[2] = SpringTurn_v(moby->rot[2], ang, &data->f410, g_frame_time_sq * 3.1415927f,
-                                                g_frame_time_sq * 6.2831855f, g_frame_time * 4.1887903f);
+                    moby->rot[2] = SpringTurn_v(moby->rot[2], ang, &data->f410, g_frame_time_sq * DEG(180),
+                                                g_frame_time_sq * DEG(360), g_frame_time * DEG(240));
                 } else {
                     moby->state = 1;
                     data->f402 = 0;
@@ -986,11 +986,11 @@ void big_axebot_update(M_B7B0 *moby) {
             } else if (moby->fBC & 0x10) {
                 float a = fast_atan2(data->home[0] - moby->pos[0], data->home[1] - moby->pos[1]);
 
-                moby->rot[2] = SpringTurn_v(moby->rot[2], a, &data->f410, g_frame_time_sq * 3.1415927f,
-                                            g_frame_time_sq * 6.2831855f, g_frame_time * 4.1887903f);
+                moby->rot[2] = SpringTurn_v(moby->rot[2], a, &data->f410, g_frame_time_sq * DEG(180),
+                                            g_frame_time_sq * DEG(360), g_frame_time * DEG(240));
             } else {
-                moby->rot[2] = SpringTurn_v(moby->rot[2], ang, &data->f410, g_frame_time_sq * 3.1415927f,
-                                            g_frame_time_sq * 6.2831855f, g_frame_time * 4.1887903f);
+                moby->rot[2] = SpringTurn_v(moby->rot[2], ang, &data->f410, g_frame_time_sq * DEG(180),
+                                            g_frame_time_sq * DEG(360), g_frame_time * DEG(240));
             }
             break;
         case 10:
@@ -1022,7 +1022,7 @@ void big_axebot_update(M_B7B0 *moby) {
         if (data->f420 == 0.0f) {
             data->f42C += -3.4f / (multiply_global_factor(7.0f) * multiply_global_factor(7.0f));
         }
-        move_moby_xy_with_collision_constraints(moby, moby->pos, v, 1, 0.25f, 1.5f, 0.75f, 0.87266463f);
+        move_moby_xy_with_collision_constraints(moby, moby->pos, v, 1, 0.25f, 1.5f, 0.75f, DEG(50));
     }
     data->f408 *= 0.96f;
     fast_dec_timer(&data->f448);
@@ -1619,7 +1619,7 @@ void circular_saw_enemy_update(M_35F0 *moby) {
                         data->f13C = 10.0f / multiply_global_factor(15.0f);
                     }
                     moby->state = 6;
-                    moby->rot = FastAddRots(3.1415927f, ang);
+                    moby->rot = FastAddRots(DEG(180), ang);
                     data->fB7 = 120;
                     RerollEffectCounter(moby, (short *)data->fB0);
                     data->f14D = scale_ticks(20);
@@ -1700,7 +1700,7 @@ void circular_saw_enemy_update(M_35F0 *moby) {
             qcopy(data->f240, moby->pos);
             data->f25C = 2.0f;
             data->f254 = k * 2.0f;
-            data->f258 = k * 2.9670596f;
+            data->f258 = k * DEG(170);
             qcopy(data->f120, moby->pos);
             data->f146 = scale_ticks(60);
             data->f1F0 = &l04_circular_saw_suck_cannon_config_header;
@@ -1781,8 +1781,8 @@ void circular_saw_enemy_update(M_35F0 *moby) {
                     moby->state = 1;
                 }
             }
-            MobySpringTurn_b((char *)moby, rot, &data->f130, g_frame_time_sq * 1.0471976f, g_frame_time_sq * 3.1415927f,
-                             g_frame_time * 3.1415927f);
+            MobySpringTurn_b((char *)moby, rot, &data->f130, g_frame_time_sq * DEG(60), g_frame_time_sq * DEG(180),
+                             g_frame_time * DEG(180));
             break;
         case 4: {
             P_35F0 *path = eudora_paths_r2[data->f150];
@@ -1814,7 +1814,7 @@ void circular_saw_enemy_update(M_35F0 *moby) {
             }
             if (vec_distance_xy(path->pts[data->f154], moby->pos) < 1.0f ||
                 FastDiffRots(moby->rot, fast_atan2(path->pts[data->f154][0] - moby->pos[0],
-                                                   path->pts[data->f154][1] - moby->pos[1])) > 2.3561945f) {
+                                                   path->pts[data->f154][1] - moby->pos[1])) > DEG(135)) {
                 data->f154++;
                 if (data->f154 == path->count) {
                     data->f154 = 0;
@@ -1835,8 +1835,8 @@ void circular_saw_enemy_update(M_35F0 *moby) {
                 int n = data->f154;
                 qcopy(dest, path->pts[n]);
                 ta = fast_atan2(path->pts[n][0] - moby->pos[0], path->pts[n][1] - moby->pos[1]);
-                MobySpringTurn_b((char *)moby, ta, vel, g_frame_time_sq * 1.0471976f, g_frame_time_sq * 3.1415927f,
-                                 g_frame_time * 3.1415927f);
+                MobySpringTurn_b((char *)moby, ta, vel, g_frame_time_sq * DEG(60), g_frame_time_sq * DEG(180),
+                                 g_frame_time * DEG(180));
             }
             break;
         }
@@ -1872,13 +1872,13 @@ void circular_saw_enemy_update(M_35F0 *moby) {
                     E_35F0 *e = l04_cuboids;
                     int n = data->f158;
                     qcopy(dest, e[n].f30);
-                    MobySpringTurn_b((char *)moby, e[n].f78, &data->f130, g_frame_time_sq * 1.0471976f,
-                                     g_frame_time_sq * 3.1415927f, g_frame_time * 3.1415927f);
+                    MobySpringTurn_b((char *)moby, e[n].f78, &data->f130, g_frame_time_sq * DEG(60),
+                                     g_frame_time_sq * DEG(180), g_frame_time * DEG(180));
                     if (moby->f53 != 1) {
                         MobyBlendAnimation(moby, (void *)1, 0, (void *)scale_ticks(10));
                     }
                     if (vec_distance_xy(moby->pos, dest) < 1.0f) {
-                        if (FastDiffRots(moby->rot, l04_cuboids[data->f158].f78) < 0.17453292f) {
+                        if (FastDiffRots(moby->rot, l04_cuboids[data->f158].f78) < DEG(10)) {
                             data->f15A = 1;
                         }
                     }
@@ -1897,10 +1897,10 @@ void circular_saw_enemy_update(M_35F0 *moby) {
                 case 2: {
                     qcopy(dest, l04_cuboids[data->f158].f30);
                     ta = fast_atan2(path->pts[data->f154][0] - moby->pos[0], path->pts[data->f154][1] - moby->pos[1]);
-                    MobySpringTurn_b((char *)moby, ta, &data->f130, g_frame_time_sq * 1.0471976f,
-                                     g_frame_time_sq * 3.1415927f, g_frame_time * 3.1415927f);
+                    MobySpringTurn_b((char *)moby, ta, &data->f130, g_frame_time_sq * DEG(60),
+                                     g_frame_time_sq * DEG(180), g_frame_time * DEG(180));
                     if (FastDiffRots(moby->rot, fast_atan2(path->pts[data->f154][0] - moby->pos[0],
-                                                           path->pts[data->f154][1] - moby->pos[1])) < 0.17453292f) {
+                                                           path->pts[data->f154][1] - moby->pos[1])) < DEG(10)) {
                         moby->state = 4;
                         data->f146 = scale_ticks(240);
                     }
@@ -1917,8 +1917,8 @@ void circular_saw_enemy_update(M_35F0 *moby) {
                 moby->state = 1;
                 data->f14E |= 2;
             }
-            MobySpringTurn_b((char *)moby, rot, &data->f130, g_frame_time_sq * 1.0471976f, g_frame_time_sq * 3.1415927f,
-                             g_frame_time * 3.1415927f);
+            MobySpringTurn_b((char *)moby, rot, &data->f130, g_frame_time_sq * DEG(60), g_frame_time_sq * DEG(180),
+                             g_frame_time * DEG(180));
             break;
         case 6:
             if ((moby->f52 == 8 && compute_interpolated_record_value(moby) > 30.0f) || (moby->f70 & 2)) {
@@ -1944,12 +1944,12 @@ void circular_saw_enemy_update(M_35F0 *moby) {
     if (data->f13C > 0.0f) {
         V4_35F0 v;
         {
-            v[0] = FastCos(FastAddRots(moby->rot, 3.1415927f)) * data->f13C;
-            v[1] = FastSin(FastAddRots(moby->rot, 3.1415927f)) * data->f13C;
+            v[0] = FastCos(FastAddRots(moby->rot, DEG(180))) * data->f13C;
+            v[1] = FastSin(FastAddRots(moby->rot, DEG(180))) * data->f13C;
             v[2] = 0.0f;
             FastVecAdd(v, v, moby->pos);
             data->f13C += -10.0f / (multiply_global_factor(15.0f) * multiply_global_factor(15.0f));
-            move_moby_xy_with_collision_constraints(moby, moby->pos, v, 1, 0.25f, 0.57f, 0.5f, 0.5235988f);
+            move_moby_xy_with_collision_constraints(moby, moby->pos, v, 1, 0.25f, 0.57f, 0.5f, DEG(30));
         }
     }
     if (moby->state == 9) {
@@ -1967,7 +1967,7 @@ void circular_saw_enemy_update(M_35F0 *moby) {
             v[2] = 0.0f;
             FastVecAdd(v, v, moby->pos);
             qcopy(np, moby->pos);
-            move_moby_xy_with_collision_constraints(moby, np, v, 0, 0.25f, 0.57f, 0.5f, 0.5235988f);
+            move_moby_xy_with_collision_constraints(moby, np, v, 0, 0.25f, 0.57f, 0.5f, DEG(30));
             if (data->f138 == -1 ||
                 point_in_path_xy(np, eudora_paths_r2[data->f138]->pts, eudora_paths_r2[data->f138]->count) != 0) {
                 qcopy(moby->pos, np);
@@ -1983,17 +1983,17 @@ void circular_saw_enemy_update(M_35F0 *moby) {
         {
             if (vec_distance_xy(moby->pos, dest) >= g_frame_time * 3.0f * 2.0f) {
                 float rel = FastSubRots(ang, moby->rot);
-                float q = FastAddRots(rel, 0.3926991f);
+                float q = FastAddRots(rel, DEG(22.5));
                 float dir;
                 if (q < 0.0f) {
-                    q += 6.2831855f;
+                    q += DEG(360);
                 }
-                if (FastDiffRots(FastNormalizeAngle(FastNormalizeAngle(IntToFloat(data->f14C) * 1.5707964f)), rel) >
-                    1.7453293f) {
-                    data->f14C = truncate_float_to_s32(q * 1.999f / 3.1415927f);
+                if (FastDiffRots(FastNormalizeAngle(FastNormalizeAngle(IntToFloat(data->f14C) * DEG(90))), rel) >
+                    DEG(100)) {
+                    data->f14C = truncate_float_to_s32(q * 1.999f / DEG(180));
                     anim = tbl.v[data->f14C];
                 }
-                dir = FastNormalizeAngle(IntToFloat(data->f14C) * 1.5707964f);
+                dir = FastNormalizeAngle(IntToFloat(data->f14C) * DEG(90));
                 v[0] = FastCos(FastAddRots(moby->rot, dir)) * (g_frame_time * 3.0f);
                 v[1] = FastSin(FastAddRots(moby->rot, dir)) * (g_frame_time * 3.0f);
                 v[2] = 0.0f;
@@ -2003,7 +2003,7 @@ void circular_saw_enemy_update(M_35F0 *moby) {
                 anim = 0;
             }
             qcopy(np, moby->pos);
-            moved = move_moby_xy_with_collision_constraints(moby, np, v, 0, 0.25f, 0.57f, 0.5f, 0.5235988f);
+            moved = move_moby_xy_with_collision_constraints(moby, np, v, 0, 0.25f, 0.57f, 0.5f, DEG(30));
             if (data->f138 == -1 ||
                 point_in_path_xy(np, eudora_paths_r2[data->f138]->pts, eudora_paths_r2[data->f138]->count) != 0) {
                 qcopy(moby->pos, np);
@@ -2028,7 +2028,7 @@ void circular_saw_enemy_update(M_35F0 *moby) {
                 v[2] = 0.0f;
                 FastVecAdd(v, v, moby->pos);
                 qcopy(np, moby->pos);
-                move_moby_xy_with_collision_constraints(moby, np, v, 0, 0.25f, 1.25f, 0.5f, 0.5235988f);
+                move_moby_xy_with_collision_constraints(moby, np, v, 0, 0.25f, 1.25f, 0.5f, DEG(30));
                 if (data->f138 == -1 ||
                     point_in_path_xy(np, eudora_paths_r2[data->f138]->pts, eudora_paths_r2[data->f138]->count) != 0) {
                     qcopy(moby->pos, np);
@@ -2039,7 +2039,7 @@ void circular_saw_enemy_update(M_35F0 *moby) {
         V4_35F0 v;
         {
             qcopy(v, moby->pos);
-            move_moby_xy_with_collision_constraints(moby, moby->pos, v, 0, 0.25f, 0.57f, 0.5f, 0.5235988f);
+            move_moby_xy_with_collision_constraints(moby, moby->pos, v, 0, 0.25f, 0.57f, 0.5f, DEG(30));
         }
     }
     data->f78 += g_frame_time_sq * 9.8f;
@@ -2387,7 +2387,7 @@ void BlargTrooperUpdate(char *moby) {
                 }
                 *(u128_5BD0 *)st.w.p.v70 = *(u128_5BD0 *)&hit->unk_10;
                 trooper_knockback_arc(st.w.p.v70, &ang2, &data->spring_rate, &one);
-                ((Moby *)moby)->rot.z = FastAddRots(3.1415927f, ang2);
+                ((Moby *)moby)->rot.z = FastAddRots(DEG(180), ang2);
                 break;
             }
             case 4:
@@ -2398,7 +2398,7 @@ void BlargTrooperUpdate(char *moby) {
                 data->spring_rate = 2.0f / multiply_global_factor(15.0f);
                 *(u128_5BD0 *)st.w.p.v70 = *(u128_5BD0 *)&hit->unk_10;
                 trooper_knockback_arc(st.w.p.v70, &ang2, &data->spring_rate, &one);
-                ((Moby *)moby)->rot.z = FastAddRots(3.1415927f, ang2);
+                ((Moby *)moby)->rot.z = FastAddRots(DEG(180), ang2);
                 break;
             case 7:
             case 8:
@@ -2452,7 +2452,7 @@ void BlargTrooperUpdate(char *moby) {
             {
                 float a = fast_atan2(st.v50[0] - ((Moby *)moby)->pos.x, st.v50[1] - ((Moby *)moby)->pos.y);
                 MobySpringTurn(moby, &data->turn_vel, a, g_frame_scale_sq * 0.04f, g_frame_scale_sq * 0.3f,
-                               g_frame_time * 7.330382823944092f);
+                               g_frame_time * DEG(420));
             }
             if (flag) {
                 MobyBlendAnimation(moby, (void *)11, 0, (void *)scale_ticks(8));
@@ -2501,13 +2501,13 @@ void BlargTrooperUpdate(char *moby) {
                 {
                     float a = fast_atan2(st.v60[0] - ((Moby *)moby)->pos.x, st.v60[1] - ((Moby *)moby)->pos.y);
                     MobySpringTurn(moby, &data->turn_vel, a, g_frame_scale_sq * 0.03f, g_frame_scale_sq * 0.3f,
-                                   g_frame_time * 4.712389f);
+                                   g_frame_time * DEG(270));
                 }
                 f = data->turn_vel * 30.0f;
-                if (f > 0.7853982f) {
-                    f = 0.7853982f;
-                } else if (f < -0.7853982f) {
-                    f = -0.7853982f;
+                if (f > DEG(45)) {
+                    f = DEG(45);
+                } else if (f < -DEG(45)) {
+                    f = -DEG(45);
                 }
                 data->arm_scale_a = f * 0.7f;
                 data->arm_scale_b = f * 0.4f;
@@ -2515,7 +2515,7 @@ void BlargTrooperUpdate(char *moby) {
                 st.w.p.v70[1] = FastSin(((Moby *)moby)->rot.z) * (g_frame_time * 2.5f);
                 st.w.p.v70[2] = 0.0f;
                 FastVecAdd(st.w.p.v70, st.w.p.v70, pos);
-                MoveKeepingOverGround_o(moby, pos, st.w.p.v70, 0.5f, 1.0f, 0.5f, 0.5235988f, 0);
+                MoveKeepingOverGround_o(moby, pos, st.w.p.v70, 0.5f, 1.0f, 0.5f, DEG(30), 0);
             }
             break;
         case 3:
@@ -2525,14 +2525,14 @@ void BlargTrooperUpdate(char *moby) {
                 {
                     float a = fast_atan2(st.v50[0] - ((Moby *)moby)->pos.x, st.v50[1] - ((Moby *)moby)->pos.y);
                     MobySpringTurn(moby, &data->turn_vel, a, g_frame_scale_sq * 0.04f, g_frame_scale_sq * 0.3f,
-                                   g_frame_time * 4.886922f);
+                                   g_frame_time * DEG(280));
                 }
                 st.w.p.v70[0] = FastCos(((Moby *)moby)->rot.z) * (g_frame_time * 6.0f);
                 st.w.p.v70[1] = FastSin(((Moby *)moby)->rot.z) * (g_frame_time * 6.0f);
                 st.w.p.v70[2] = 0.0f;
                 FastVecAdd(st.w.p.v70, st.w.p.v70, pos);
                 qcopy(st.w.p.v80, pos);
-                if (MoveKeepingOverGround_o(moby, st.w.p.v80, st.w.p.v70, 0.5f, 1.0f, 0.5f, 0.5235988f, 0) != 0) {
+                if (MoveKeepingOverGround_o(moby, st.w.p.v80, st.w.p.v70, 0.5f, 1.0f, 0.5f, DEG(30), 0) != 0) {
                     if (point_in_path_xy(st.w.p.v80, path->pts, path->count) != 0) {
                         qcopy(pos, st.w.p.v80);
                         k = 11;
@@ -2549,7 +2549,7 @@ void BlargTrooperUpdate(char *moby) {
                 if (data->attack_timer == 0) {
                     if (dist < 1.0f &&
                         FastDiffRots(fast_atan2(st.v50[0] - ((Moby *)moby)->pos.x, st.v50[1] - ((Moby *)moby)->pos.y),
-                                     ((Moby *)moby)->rot.z) < 0.2617994f) {
+                                     ((Moby *)moby)->rot.z) < DEG(15)) {
                         ((Moby *)moby)->state = 7;
                         MobyBlendAnimation(moby, (void *)7, 0, (void *)scale_ticks(7));
                         data->yaw_b = 0;
@@ -2562,7 +2562,7 @@ void BlargTrooperUpdate(char *moby) {
             } else {
                 if (dist < 1.0f &&
                     FastDiffRots(fast_atan2(st.v50[0] - ((Moby *)moby)->pos.x, st.v50[1] - ((Moby *)moby)->pos.y),
-                                 ((Moby *)moby)->rot.z) < 0.2617994f) {
+                                 ((Moby *)moby)->rot.z) < DEG(15)) {
                     ((Moby *)moby)->state = 7;
                     MobyBlendAnimation(moby, (void *)7, 0, (void *)scale_ticks(7));
                 } else if (dist > 9.0f) {
@@ -2575,13 +2575,13 @@ void BlargTrooperUpdate(char *moby) {
                     {
                         float a = fast_atan2(st.v60[0] - ((Moby *)moby)->pos.x, st.v60[1] - ((Moby *)moby)->pos.y);
                         MobySpringTurn(moby, &data->turn_vel, a, g_frame_scale_sq * 0.035f, g_frame_scale_sq * 0.3f,
-                                       g_frame_time * 4.712389f);
+                                       g_frame_time * DEG(270));
                     }
                     st.w.p.v70[0] = FastCos(((Moby *)moby)->rot.z) * (g_frame_time * 6.0f);
                     st.w.p.v70[1] = FastSin(((Moby *)moby)->rot.z) * (g_frame_time * 6.0f);
                     st.w.p.v70[2] = 0.0f;
                     FastVecAdd(st.w.p.v70, st.w.p.v70, pos);
-                    MoveKeepingOverGround_o(moby, pos, st.w.p.v70, 0.5f, 1.0f, 0.5f, 0.5235988f, 0);
+                    MoveKeepingOverGround_o(moby, pos, st.w.p.v70, 0.5f, 1.0f, 0.5f, DEG(30), 0);
                 }
             }
             break;
@@ -2597,7 +2597,7 @@ void BlargTrooperUpdate(char *moby) {
         case 5: {
             float a = fast_atan2(st.v50[0] - ((Moby *)moby)->pos.x, st.v50[1] - ((Moby *)moby)->pos.y);
             MobySpringTurn(moby, &data->turn_vel, a, g_frame_scale_sq * 0.03f, g_frame_scale_sq * 0.3f,
-                           g_frame_time * 5.585053443908691f);
+                           g_frame_time * DEG(320));
         }
             if ((((Moby *)moby)->anim_flags & 2) && ((Moby *)moby)->seq != 4) {
                 MobyBlendAnimation(moby, (void *)4, 0, (void *)scale_ticks(7));
@@ -2623,9 +2623,9 @@ void BlargTrooperUpdate(char *moby) {
                 char *g = eudora_camera;
                 if (FastDiffRots(*(float *)(g + 0x158), fast_atan2(((Moby *)moby)->pos.x - *(float *)(g + 0x140),
                                                                    ((Moby *)moby)->pos.y - *(float *)(g + 0x144))) <
-                        0.61086524f &&
+                        DEG(35) &&
                     FastDiffRots(((Moby *)moby)->rot.z, fast_atan2(st.v50[0] - ((Moby *)moby)->pos.x,
-                                                                   st.v50[1] - ((Moby *)moby)->pos.y)) < 0.7853982f) {
+                                                                   st.v50[1] - ((Moby *)moby)->pos.y)) < DEG(45)) {
                     ((Moby *)moby)->state = 6;
                     MobyBlendAnimation(moby, (void *)5, 0, (void *)scale_ticks(7));
                     data->attack_timer = scale_ticks(30);
@@ -2644,7 +2644,7 @@ void BlargTrooperUpdate(char *moby) {
             {
                 float a = fast_atan2(st.tgt[8] - ((Moby *)moby)->pos.x, st.tgt[9] - ((Moby *)moby)->pos.y);
                 MobySpringTurn(moby, &data->turn_vel, a, g_frame_scale_sq * 0.04f, g_frame_scale_sq * 0.3f,
-                               g_frame_time * 4.712389f);
+                               g_frame_time * DEG(270));
             }
             if (dist < 2.5f) {
                 ((Moby *)moby)->state = 7;
@@ -2655,7 +2655,7 @@ void BlargTrooperUpdate(char *moby) {
                 moby_point_position(o, 0, st.w.p.v70);
                 FastVecSub(st.w.p.v80, st.v50, st.w.p.v70);
                 a = fast_atan2(st.w.p.v80[0], st.w.p.v80[1]);
-                a = (FastDiffRots(a, ((Moby *)moby)->rot.z) > 0.2617994f) ? ((Moby *)moby)->rot.z : a;
+                a = (FastDiffRots(a, ((Moby *)moby)->rot.z) > DEG(15)) ? ((Moby *)moby)->rot.z : a;
                 {
                     float p = fast_atan2(vector_length_xy(st.w.p.v80), st.w.p.v80[2]);
                     BuildSphericalOffset(st.w.p.v80, g_frame_time * 10.0f, a, p);
@@ -2674,12 +2674,12 @@ void BlargTrooperUpdate(char *moby) {
         case 7: {
             float a = fast_atan2(st.v50[0] - ((Moby *)moby)->pos.x, st.v50[1] - ((Moby *)moby)->pos.y);
             MobySpringTurn(moby, &data->turn_vel, a, g_frame_scale_sq * 0.04f, g_frame_scale_sq * 0.3f,
-                           g_frame_time * 5.585053443908691f);
+                           g_frame_time * DEG(320));
         }
             if (((Moby *)moby)->seq == ((Moby *)moby)->prev_seq && alive >= 12.0f && alive < 13.0f &&
                 absolute_float(((Moby *)moby)->pos.z - st.tgt[2]) < 2.0f && vec_distance_xy(pos, st.v50) < 1.0f &&
                 FastDiffRots(fast_atan2(st.v50[0] - ((Moby *)moby)->pos.x, st.v50[1] - ((Moby *)moby)->pos.y),
-                             ((Moby *)moby)->rot.z) < 0.2617994f) {
+                             ((Moby *)moby)->rot.z) < DEG(15)) {
                 st.w.p.blk.f0 = FastCos(((Moby *)moby)->rot.z) * 0.2f;
                 st.w.p.blk.f4 = FastSin(((Moby *)moby)->rot.z) * 0.2f;
                 st.w.p.blk.f8 = 0.0f;
@@ -2708,13 +2708,13 @@ void BlargTrooperUpdate(char *moby) {
         case 9:
         case 10:
             if (data->spring_rate > 0.0f) {
-                st.w.p.v70[0] = FastCos(FastAddRots(((Moby *)moby)->rot.z, 3.1415927f)) * data->spring_rate;
-                st.w.p.v70[1] = FastSin(FastAddRots(((Moby *)moby)->rot.z, 3.1415927f)) * data->spring_rate;
+                st.w.p.v70[0] = FastCos(FastAddRots(((Moby *)moby)->rot.z, DEG(180))) * data->spring_rate;
+                st.w.p.v70[1] = FastSin(FastAddRots(((Moby *)moby)->rot.z, DEG(180))) * data->spring_rate;
                 st.w.p.v70[2] = 0.0f;
                 FastVecAdd(st.w.p.v70, st.w.p.v70, pos);
                 data->spring_rate =
                     data->spring_rate + -2.0f / (multiply_global_factor(15.0f) * multiply_global_factor(15.0f));
-                MoveKeepingOverGround_o(moby, pos, st.w.p.v70, 0.5f, 1.0f, 0.5f, 0.5235988f, 1);
+                MoveKeepingOverGround_o(moby, pos, st.w.p.v70, 0.5f, 1.0f, 0.5f, DEG(30), 1);
             }
             if (((Moby *)moby)->anim_flags & 2) {
                 *(unsigned short *)&data->path_toggle ^= 1;
@@ -2742,10 +2742,10 @@ void BlargTrooperUpdate(char *moby) {
                 float f = FastSubRots(fast_atan2(*(float *)(t + 0x10) - ((Moby *)moby)->pos.x,
                                                  *(float *)(t + 0x14) - ((Moby *)moby)->pos.y),
                                       ((Moby *)moby)->rot.z);
-                if (f > 0.9599311f) {
-                    f = 0.9599311f;
-                } else if (f < -0.9599311f) {
-                    f = -0.9599311f;
+                if (f > DEG(55)) {
+                    f = DEG(55);
+                } else if (f < -DEG(55)) {
+                    f = -DEG(55);
                 }
                 data->arm_scale_a = f * 0.5f;
                 data->arm_scale_b = f * 0.5f;
@@ -3031,7 +3031,7 @@ void platform_booster_update(struct Moby *m) {
                 m->state = 1;
             } else {
                 link_vars->travel = 1.0f - m->anim_time;
-                link_vars->spin = link_vars->travel * (link_vars->rate * 6.2831855f);
+                link_vars->spin = link_vars->travel * (link_vars->rate * DEG(360));
             }
             if (m->anim_time != prev) {
                 if (link_vars->travel == 1.0f || link_vars->travel == 0.0f) {

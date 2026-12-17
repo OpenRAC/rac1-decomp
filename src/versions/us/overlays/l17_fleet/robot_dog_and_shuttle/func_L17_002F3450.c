@@ -138,7 +138,7 @@ void shuttle_1448_update(unsigned char *m) {
                 FastVecAdd(a, a, m + 0xE0);
                 FastVecAdd(b, b, a);
                 clear_u64_value(rot);
-                rot[2] = FastAddRots(((Moby *)m)->rot.z, 3.1415927f);
+                rot[2] = FastAddRots(((Moby *)m)->rot.z, DEG(180));
                 place_hero(b, rot, HERO_STATE_IDLE, 0);
                 jet_end_mount(0);
                 *(int *)(level_moby_killed + (((short)((Moby *)m)->save_id >> 5) * 4 +

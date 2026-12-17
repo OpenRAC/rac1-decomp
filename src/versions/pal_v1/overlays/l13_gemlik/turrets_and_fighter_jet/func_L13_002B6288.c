@@ -162,7 +162,7 @@ void robosquawker_update(Moby *m) {
                 if (random_integer_below(0x100) & 1) {
                     v->f1F8 = -v->f1F8;
                 }
-                v->f1F4 = v->f1F8 * 0.017453292f;
+                v->f1F4 = v->f1F8 * DEG_TO_RAD;
                 *(int *)&v->h210 = scale_ticks((int)random_float_between(30.0f, 90.0f));
                 if (m->prev_seq != 0) {
                     MobyBlendAnimation(m, 0, 0, scale_ticks(3));
@@ -303,7 +303,7 @@ void robosquawker_update(Moby *m) {
                     if (random_integer_below(0x100) & 1) {
                         v->f1F8 = -v->f1F8;
                     }
-                    v->f1F4 = v->f1F8 * 0.017453292f;
+                    v->f1F4 = v->f1F8 * DEG_TO_RAD;
                     *(int *)&v->h210 = scale_ticks((int)random_float_between(30.0f, 90.0f));
                     if (m->prev_seq != 0) {
                         MobyBlendAnimation(m, 0, 0, scale_ticks(3));
@@ -333,7 +333,7 @@ void robosquawker_update(Moby *m) {
                 if (random_integer_below(0x100) & 1) {
                     v->f1F8 = -v->f1F8;
                 }
-                v->f1F4 = v->f1F8 * 0.017453292f;
+                v->f1F4 = v->f1F8 * DEG_TO_RAD;
                 *(int *)&v->h210 = scale_ticks((int)random_float_between(30.0f, 90.0f));
                 m->state = 3;
                 clear_u64_value(&v->v40);
@@ -377,7 +377,7 @@ void robosquawker_update(Moby *m) {
                 if (random_integer_below(0x100) & 1) {
                     v->f1F8 = -v->f1F8;
                 }
-                v->f1F4 = v->f1F8 * 0.017453292f;
+                v->f1F4 = v->f1F8 * DEG_TO_RAD;
                 *(int *)&v->h210 = scale_ticks((int)random_float_between(30.0f, 90.0f));
                 m->state = 3;
                 if (m->prev_seq != 5) {
@@ -441,7 +441,7 @@ void robosquawker_update(Moby *m) {
                 if (random_integer_below(0x100) & 1) {
                     v->f1F8 = -v->f1F8;
                 }
-                v->f1F4 = v->f1F8 * 0.017453292f;
+                v->f1F4 = v->f1F8 * DEG_TO_RAD;
                 *(int *)&v->h210 = scale_ticks((int)random_float_between(30.0f, 90.0f));
                 if (m->prev_seq != 5) {
                     MobyBlendAnimation(m, 5, 8, scale_ticks(3));
@@ -467,7 +467,7 @@ void robosquawker_update(Moby *m) {
                 if (random_integer_below(0x100) & 1) {
                     v->f1F8 = -v->f1F8;
                 }
-                v->f1F4 = v->f1F8 * 0.017453292f;
+                v->f1F4 = v->f1F8 * DEG_TO_RAD;
                 *(int *)&v->h210 = scale_ticks((int)random_float_between(30.0f, 90.0f));
                 m->state = 3;
                 if (m->prev_seq != 5) {
@@ -478,7 +478,7 @@ void robosquawker_update(Moby *m) {
                 if (random_integer_below(0x100) & 1) {
                     v->f1F8 = -v->f1F8;
                 }
-                v->f1F4 = v->f1F8 * 0.017453292f;
+                v->f1F4 = v->f1F8 * DEG_TO_RAD;
                 *(int *)&v->h210 = scale_ticks((int)random_float_between(30.0f, 90.0f));
                 m->state = 3;
                 if (m->prev_seq != 5) {
@@ -560,7 +560,7 @@ void robosquawker_update(Moby *m) {
             if (same && absolute_float(hh - 13.0f) < 0.2f && dz < 1.5f &&
                 (d < 2.0f || (tgt.moby != 0 && tgt.moby->hA6 == 270 && tgt.moby->state != 254 &&
                               tgt.moby->state != 253 && d < 2.6f)) &&
-                da < 0.2617994f) {
+                da < DEG(15)) {
                 va.f[0] = FastCos(m->rot.z) * 0.2f;
                 va.f[1] = FastSin(m->rot.z) * 0.2f;
                 va.f[2] = 0.0f;
@@ -755,7 +755,7 @@ void robosquawker_update(Moby *m) {
                     z = m->pos.z;
                     a = fast_atan2(o->pos.f[0] - m->pos.x, o->pos.f[1] - m->pos.y);
                     a = FastSubRots(m->rot.z, a);
-                    d = g_frame_time * 1.5707964f;
+                    d = g_frame_time * DEG(90);
                     if (!(a > 0.0f)) {
                         d = -d;
                     }

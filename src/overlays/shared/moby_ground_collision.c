@@ -68,7 +68,7 @@ float cubic_hermite_scalar(float a, float b, float c, float d, float t) {
 /* Cosine-eased blend from angle x toward angle y at parameter z, with wraparound. */
 float interpolate_wrapped_angle_cosine_eased(float x, float y, float z) {
     float t = FastSubRots(y, x);
-    float c = FastCos(z * 3.1415927f);
+    float c = FastCos(z * DEG(180));
     return FastAddRots(x, t * ((1.0f - c) * 0.5f));
 }
 
@@ -86,14 +86,14 @@ void interpolate_vector_xyz_cosine_eased(void *dst, void *a, void *b, float t) {
         qcopy(dst, b);
         return;
     }
-    ease = (1.0f - FastCos(t * 3.14159274f)) * 0.5f;
+    ease = (1.0f - FastCos(t * DEG(180))) * 0.5f;
     FastVecSub(tmp, b, a);
     FastVecScale(tmp, tmp, ease);
     FastVecAdd(dst, a, tmp);
 }
 /* Cosine-eased blend of three wrapped rotation angles from a toward b. */
 void interpolate_wrapped_rotations_cosine_eased(float *out, float *a, float *b, float ang) {
-    float s = (1.0f - FastCos(ang * 3.1415927f)) * 0.5f;
+    float s = (1.0f - FastCos(ang * DEG(180))) * 0.5f;
     out[0] = FastAddRots(a[0], FastSubRots(b[0], a[0]) * s);
     out[1] = FastAddRots(a[1], FastSubRots(b[1], a[1]) * s);
     out[2] = FastAddRots(a[2], FastSubRots(b[2], a[2]) * s);
@@ -102,7 +102,7 @@ void interpolate_wrapped_rotations_cosine_eased(float *out, float *a, float *b, 
 /* spring-damped turn of a velocity toward a target angle; returns the stepped angle */
 float SpringTurn(float *vel, float cur, float target, float k, float d, float max) {
     float diff = FastSubRots(target, cur);
-    float t = diff / 0.15707963f;
+    float t = diff / DEG(9);
 
     if (t > 1.0f) {
         t = 1.0f;
@@ -127,7 +127,7 @@ float SpringTurn(float *vel, float cur, float target, float k, float d, float ma
 /* spring-damped turn of the angle at +0x48 of a moby, velocity in *vel */
 void MobySpringTurn(char *moby, float *vel, float target, float k, float d, float max) {
     float diff = FastSubRots(target, ((Moby *)moby)->rot.z);
-    float t = diff / 0.15707963f;
+    float t = diff / DEG(9);
 
     if (t > 1.0f) {
         t = 1.0f;
@@ -1400,7 +1400,7 @@ int func_L00_0025BCF8_r(float density, unsigned char *entity, int maximum, Vec4 
                                 radius = ((Moby *)entity)->scale;
                                 radius = *(float *)(list + 8) * radius * 0.0009765625f;
                             }
-                            weights[count] = radius * 4.1887903f * radius * radius;
+                            weights[count] = radius * DEG(240) * radius * radius;
                             break;
                         }
                         case SHAPE_XY_DISK_WITH_Z_EXTENT: {
@@ -1410,8 +1410,7 @@ int func_L00_0025BCF8_r(float density, unsigned char *entity, int maximum, Vec4 
                             radius = first.f[3] * ((Moby *)entity)->scale;
                             radius *= 0.0009765625f;
                             extent = *(float *)list * (((Moby *)entity)->scale * 0.0009765625f);
-                            weights[count] =
-                                radius * 4.187743f * radius * radius + radius * 1.5707964f * radius * extent;
+                            weights[count] = radius * 4.187743f * radius * radius + radius * DEG(90) * radius * extent;
                             break;
                         }
                         case SHAPE_ENDPOINT_SEGMENT_WITH_BALL_OFFSET: {
@@ -1422,7 +1421,7 @@ int func_L00_0025BCF8_r(float density, unsigned char *entity, int maximum, Vec4 
                             FastVecSub(&third, &first, &second);
                             radius = FastVecLength(&third);
                             extent = *(float *)(list + 8) * ((Moby *)entity)->scale * 0.0009765625f;
-                            weights[count] = extent * 1.5707964f * extent * radius;
+                            weights[count] = extent * DEG(90) * extent * radius;
                             break;
                         }
                     }
@@ -1684,8 +1683,8 @@ float compute_directed_angle_delta(int n, float x, float y) {
     if (absolute_float(d) <= 0.0017453292f)
         return 0.0f;
     if (d > 0.0f)
-        return d - 6.2831855f;
-    return d + 6.2831855f;
+        return d - DEG(360);
+    return d + DEG(360);
 }
 extern float cb90_alt(float x, int n, float y) __asm__("func_L00_0025CB90");
 
@@ -1888,7 +1887,7 @@ void InitKnockback(float ang, char *o, float *s, int a, int b, int c) {
     s[1] = FastSin(ang) * s[6];
     s[2] = s[7];
     s[3] = 1.0f;
-    *(float *)(s + 0x10) = FastAddRots(ang, 3.14159265f);
+    *(float *)(s + 0x10) = FastAddRots(ang, DEG(180));
     *(int *)(s + 0x11) = 0;
     *(short *)((char *)s + 0x2C) = scale_ticks(300);
     *(short *)((char *)s + 0x3E) = 0;
@@ -2540,8 +2539,8 @@ LINKER_REMNANT("asm/overlays", func_L00_0025F360);
 f32 normalize_angle(f32 a) {
     f32 out;
     f32 x;
-    f32 pi = 3.14159274f;
-    f32 tp = 6.2831855f;
+    f32 pi = DEG(180);
+    f32 tp = DEG(360);
 
     x = a + pi;
     x /= tp;
@@ -2674,7 +2673,7 @@ void spawn_explosion(struct Moby *m, void *unused, char *pos, float fA, float fB
             Q_25F4A8 dir;
             float a;
             float b;
-            a = random_float_between(0.2617994f, 1.3962634f);
+            a = random_float_between(DEG(15), DEG(80));
             b = random_angle_radians();
             BuildSphericalOffset(&dir, fF * (random_float_between(7.0f, 10.5f) * g_frame_time_r), b, a);
             dir.f[2] += g_frame_time_r * 3.0f;
@@ -2716,7 +2715,7 @@ void spawn_explosion(struct Moby *m, void *unused, char *pos, float fA, float fB
                 float a;
                 float b;
                 int sel;
-                a = random_float_between(0.2617994f, 1.3089969f);
+                a = random_float_between(DEG(15), DEG(75));
                 b = random_angle_radians();
                 BuildSphericalOffset(&rnd, fF * (random_float_between(7.0f, 10.5f) * g_frame_time_r), b, a);
                 rnd.f[2] += g_frame_time_r + g_frame_time_r;

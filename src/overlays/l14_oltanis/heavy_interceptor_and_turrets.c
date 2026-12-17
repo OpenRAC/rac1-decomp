@@ -932,7 +932,7 @@ void blarg_heavy_interceptor_update(struct Moby *m) {
                 random_float_between((blarg_heavy_interceptor_death_launch_vector_magnitude_range_start_gp)*frame_scale,
                                      (blarg_heavy_interceptor_death_launch_vector_magnitude_range_end_gp)*frame_scale));
             FastVecCross(w, &g_hero_r.gravity_dir, v);
-            ang = randf_sym(0.6981317f, 1.2217305f);
+            ang = randf_sym(DEG(40), DEG(70));
             build_look_at_matrix(&d->fall_vel, v, &g_hero_r.gravity_dir, ang);
             d->fall_vel.z = random_float_between(
                 (blarg_heavy_interceptor_death_launch_vertical_velocity_range_start_gp)*frame_scale,
@@ -941,11 +941,11 @@ void blarg_heavy_interceptor_update(struct Moby *m) {
             d->pitch_scale.x = 10.0f;
             d->pitch_scale.y = 10.0f;
             d->pitch_scale.z = 10.0f;
-            d->spin.x = randf_sym(0.0f, 0.08726646f);
-            d->spin.y = randf_sym(0.0f, 0.08726646f);
-            d->spin.z = randf_sym(0.0f, 0.08726646f);
-            m->rot.x = FastAddRots(m->rot.x, randf_sym(0.0f, 0.7853982f));
-            m->rot.y = FastAddRots(m->rot.y, randf_sym(0.0f, 0.7853982f));
+            d->spin.x = randf_sym(0.0f, DEG(5));
+            d->spin.y = randf_sym(0.0f, DEG(5));
+            d->spin.z = randf_sym(0.0f, DEG(5));
+            m->rot.x = FastAddRots(m->rot.x, randf_sym(0.0f, DEG(45)));
+            m->rot.y = FastAddRots(m->rot.y, randf_sym(0.0f, DEG(45)));
             m->state = 9;
             prepare_blarg_heavy_interceptor_light_ring_transform_r(m);
             return;
@@ -1206,7 +1206,7 @@ void draw_blarg_heavy_interceptor_spinning_beam(char *moby) {
     src[0][0] = FastCos(d->beam_angle);
     src[0][1] = FastSin(d->beam_angle);
     src[0][2] = 0.0f;
-    d->beam_angle = FastAddRots(d->beam_angle, -0.06981317f);
+    d->beam_angle = FastAddRots(d->beam_angle, -DEG(4));
     pk.b = GetEffectTex(11);
     pk.c = 0x0000FF9000000260ULL;
     pk.d = 0x8000000048ULL;
@@ -1875,7 +1875,7 @@ void machinegun_turret_update(char *moby) {
             }
             t1 = FastAddRots(data->sweep_angle, g0);
             data->sweep_angle = t1;
-            t2 = FastAddRots(t1, data->base_yaw * 0.01745329238474369f);
+            t2 = FastAddRots(t1, data->base_yaw * DEG_TO_RAD);
             d80 = data->sweep_volume;
             p16 = l14_cuboids + (d80 << 7) + 0x10;
             t3 = FastSin(t2);
@@ -2487,7 +2487,7 @@ void minibomber_update(Moby *moby) {
             moby_point_position(moby, 2, v);
             spawn_flying_debris((char *)moby, moby->rot.z, (char *)v);
             moby_point_position(moby, 3, v);
-            spawn_flying_debris((char *)moby, FastAddRots(moby->rot.z, 3.1415927f), (char *)v);
+            spawn_flying_debris((char *)moby, FastAddRots(moby->rot.z, DEG(180)), (char *)v);
             spawn_explosion(moby, d->f40, &moby->pos, 0.0f, 0.0f, 5, 2, 6, 4.0f, 1.0f, 9.0f, 1.0f, 1, 15.0f, 1, 1, -1,
                             0);
             i = d->f108;
@@ -2987,11 +2987,11 @@ unsigned char *spawn_flying_debris(char *owner, float angle, char *posp) {
         vec_scale_to_length(v1, v1, random_float_between(frame_scale * 0.075f, frame_scale * 0.2f));
         g = &((struct Hero *)VIA_BASE(g_hero))->gravity_dir;
         FastVecCross(vec + 8, g, v1);
-        build_look_at_matrix(&d->vel, v1, g, randf_sym(0.0f, 0.7853982f));
+        build_look_at_matrix(&d->vel, v1, g, randf_sym(0.0f, DEG(45)));
         d->vel.z = random_float_between(frame_scale * 0.05f, frame_scale * 0.32f);
-        d->spin.x = randf_sym(0.0f, 0.034906585f);
-        d->spin.y = randf_sym(0.0f, 0.034906585f);
-        d->spin.z = randf_sym(0.0f, 0.034906585f);
+        d->spin.x = randf_sym(0.0f, DEG(2));
+        d->spin.y = randf_sym(0.0f, DEG(2));
+        d->spin.z = randf_sym(0.0f, DEG(2));
         d->life_timer = scale_ticks(200);
         *(char **)&d->owner = owner;
         d->light_slot = -1;
@@ -3275,7 +3275,7 @@ void reset_racer_group_to_hero_path_position(struct Moby *m) {
             FastVecSub(v, path + (idx * 16 + 0x40), path + (idx * 16 + 0x10));
             rot[0] = 0.0f;
             rot[1] = 0.0f;
-            rot[2] = FastAddRots(fast_atan2(v[0], v[1]), -1.5707964f);
+            rot[2] = FastAddRots(fast_atan2(v[0], v[1]), -DEG(90));
             rot[3] = 0.0f;
             g_hero.f564 = idx;
             g_hero.f568 = 0.0f;
@@ -3424,10 +3424,10 @@ void update_racer_path_and_weapon(struct Moby *m) {
         FastVecSub(&v[1], &v[0], &m->pos);
         yaw = fast_atan2(v[1].x, v[1].y);
         turn = FastSubRots(yaw, m->rot.z);
-        if (turn > 1.2217305f) {
-            turn = 1.2217305f;
-        } else if (turn < -1.2217305f) {
-            turn = -1.2217305f;
+        if (turn > DEG(70)) {
+            turn = DEG(70);
+        } else if (turn < -DEG(70)) {
+            turn = -DEG(70);
         }
         (d->beam_ramp)++;
         if (scale_ticks(30) < d->beam_ramp) {
@@ -3548,10 +3548,10 @@ void update_racer_path_and_weapon(struct Moby *m) {
     }
     FastVecSub(&v[0], &D_0013F3D0_67e8, &m->pos);
     a = FastSubRots(fast_atan2(v[0].x, v[0].y), yaw);
-    if (a > 1.2217305f) {
-        a = 1.2217305f;
-    } else if (a < -1.2217305f) {
-        a = -1.2217305f;
+    if (a > DEG(70)) {
+        a = DEG(70);
+    } else if (a < -DEG(70)) {
+        a = -DEG(70);
     }
     build_axis_rotation_quaternion(&d->manips[0].rot, 2, a);
 }
@@ -3747,8 +3747,8 @@ void update_platform_tilt_basis(char *moby) {
                 qcopy(v, up);
             } else {
                 dt = FastVecDot(up, d);
-                ang = 1.5707963705f - FastArcSin(dt / len);
-                lim = platform_max_tilt_degrees * 0.0174532924f;
+                ang = DEG(90) - FastArcSin(dt / len);
+                lim = platform_max_tilt_degrees * DEG_TO_RAD;
                 if (lim < ang) {
                     ang = lim;
                 }

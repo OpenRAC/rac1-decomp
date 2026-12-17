@@ -158,7 +158,7 @@ void start_blarg_commander_knockback(void *unused, struct Moby *m) {
     d->unk6C = 0.0f;
     m->update_dist = 255;
     m->flags &= ~6;
-    ang = FastAddRots(m->rot.z, 3.1415927f);
+    ang = FastAddRots(m->rot.z, DEG(180));
     dir[0] = FastCos(ang);
     dir[1] = FastSin(ang);
     dir[2] = 1.0f;
@@ -194,8 +194,8 @@ void blarg_commander_update(char *m) {
     if (st == 1) {
         p = (char *)d->mine_state;
         r = step_moby_motion(m, p);
-        ((Moby *)m)->rot.x = FastAddRots(((Moby *)m)->rot.x, g_frame_time * 4.3633232f);
-        ((Moby *)m)->rot.y = FastAddRots(((Moby *)m)->rot.y, g_frame_time * 4.3633232f);
+        ((Moby *)m)->rot.x = FastAddRots(((Moby *)m)->rot.x, g_frame_time * DEG(250));
+        ((Moby *)m)->rot.y = FastAddRots(((Moby *)m)->rot.y, g_frame_time * DEG(250));
         ((Moby *)m)->flags &= 0xEFFF;
         if (r & 0x61) {
             qcopy(v, m + 0x10);

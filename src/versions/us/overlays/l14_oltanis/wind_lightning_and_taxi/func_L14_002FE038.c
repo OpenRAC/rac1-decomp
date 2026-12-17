@@ -89,7 +89,7 @@ void rocket_strike_fighter_update(Moby *m) {
                             ((Cam *)oltanis_player_camera_r)->f158,
                             fast_atan2((*(Vec_2FE038 *)&seat->pos)[0] - ((Cam *)oltanis_player_camera_r)->pos[0],
                                        (*(Vec_2FE038 *)&seat->pos)[1] - ((Cam *)oltanis_player_camera_r)->pos[1]));
-                        if (yaw < 0.48869219f && pitch < 0.34906584f &&
+                        if (yaw < DEG(28) && pitch < DEG(20) &&
                             coll_line_r(((Cam *)oltanis_player_camera_r)->pos, vt, 0x12, seat, 0) == 0) {
                             *(int *)(level_moby_killed_r3 +
                                      (((short)m->save_id >> 5) * 4 + (g_current_level_index_m << 8))) |=

@@ -273,9 +273,9 @@ void sinking_platform_update(char *m) {
             vars->lissajous_phase = random_angle_radians();
             {
                 float initial_second_rotation_phase = random_angle_radians();
-                float bobbing_phase_jitter_limit = g_frame_time_x * 0.13962634f;
+                float bobbing_phase_jitter_limit = g_frame_time_x * DEG(8);
                 vars->second_rot_phase = initial_second_rotation_phase;
-                vars->bob_phase = g_frame_time_x * 1.5707964f + randf_sym(0.0f, bobbing_phase_jitter_limit);
+                vars->bob_phase = g_frame_time_x * DEG(90) + randf_sym(0.0f, bobbing_phase_jitter_limit);
             }
             moby->state = PLATFORM_STATE_BOBBING;
             /* fall through */
@@ -283,7 +283,7 @@ void sinking_platform_update(char *m) {
             vars->vert_speed.i = 0;
             update_moby_vertical_oscillation(0.1f, vars->bob_phase, moby, &vars->bob_angle, &vars->bob_offset);
             update_moby_rotation_oscillation(moby, &vars->lissajous_phase, &vars->second_rot_phase, 0.047123890f,
-                                             g_frame_time_x * 0.34906584f, g_frame_time_x * 0.5235988f);
+                                             g_frame_time_x * DEG(20), g_frame_time_x * DEG(30));
             break;
         case PLATFORM_STATE_SINKING_WITH_HERO: {
             float a = vars->vert_speed.f - (g_frame_time_sq + g_frame_time_sq);
@@ -341,7 +341,7 @@ extern void grant_inventory_item(int, int);
    Adapted from Lombyte's project (GPL-3.0) for PAL: src/overlays/l10/gameplay/entities/00295a38.c, FUN_L10_00298668. */
 void magnetboots_update(Moby *m) {
     struct MagnetBootsVars *d = (struct MagnetBootsVars *)m->pvars;
-    m->rot.z = FastAddRots(m->rot.z, g_frame_time_x * 1.5707964f);
+    m->rot.z = FastAddRots(m->rot.z, g_frame_time_x * DEG(90));
     switch (m->state) {
         case 0:
             initialize_moby_particle_effect(m);
@@ -672,10 +672,10 @@ void gadgebot_telepot_pad_update(char *m) {
     {
         float phase = (float)(D_L10_0015F6B0_2BFBB8 % 150) / 150.0f;
         phase += phase;
-        angle = phase * 3.1415927f;
+        angle = phase * DEG(180);
     }
-    if (3.1415927f < angle)
-        angle -= 6.2831855f;
+    if (DEG(180) < angle)
+        angle -= DEG(360);
     *(unsigned int *)&((Moby *)m)->glow_color =
         func_001FA8A8_2BFBB8(0x80464646, 0x80828282, (func_001F9FA8_2BFBB8(angle) + 1.0f) * 0.5f);
     func_001F9908_2BFBB8(&D_L10_00161928_2BFBB8);
@@ -1132,8 +1132,8 @@ char *spawn_bombthrower_grass_projectile(int owner, char *pos, char *vec) {
         qcopy(&moby->pos, pos);
         moby->pos.z = moby->pos.z + bombthrower_grass_spawn_height;
         qcopy(&data->velocity, vec);
-        data->swirl_a = random_float_between(g_frame_time * 1.0471976f, g_frame_time * 3.1415927f);
-        data->swirl_b = random_float_between(g_frame_time * 1.0471976f, g_frame_time * 3.1415927f);
+        data->swirl_a = random_float_between(g_frame_time * DEG(60), g_frame_time * DEG(180));
+        data->swirl_b = random_float_between(g_frame_time * DEG(60), g_frame_time * DEG(180));
         data->timer = scale_ticks(60);
         moby_build_matrix(moby);
     }
@@ -1172,11 +1172,11 @@ int resolve_bouncing_projectile_collision(Moby *m, char *c, float *a2) {
                 vec_scale_to_length(v20, &g->normal, one);
                 FastVecDot(v20, v10);
                 qcopy(v30, &g->normal);
-                k = 0.052359879f;
+                k = DEG(3);
                 p = FastCos(m->rot.z);
                 q = FastSin(m->rot.z);
                 v40[0] = v30[0] * p + v30[1] * q;
-                k = 0.052359879f;
+                k = DEG(3);
                 p = FastCos(m->rot.z);
                 q = FastSin(m->rot.z);
                 v40[2] = v30[2];
@@ -1208,11 +1208,11 @@ int resolve_bouncing_projectile_collision(Moby *m, char *c, float *a2) {
                     }
                 }
                 qcopy(v30, orxon_ground_hit_normal);
-                k = 0.052359879f;
+                k = DEG(3);
                 p = FastCos(m->rot.z);
                 q = FastSin(m->rot.z);
                 v40[0] = v30[0] * p + v30[1] * q;
-                k = 0.052359879f;
+                k = DEG(3);
                 p = FastCos(m->rot.z);
                 q = FastSin(m->rot.z);
                 v40[2] = v30[2];
@@ -1417,9 +1417,9 @@ void bombthrower_grass_update(char *moby) {
     }
     if (fast_dec_timer((int *)data)) {
         float x = bombthrower_grass_yaw_spread;
-        float yaw_offset = random_float_between(-x, x) * 0.017453292f;
+        float yaw_offset = random_float_between(-x, x) * DEG_TO_RAD;
         float launch_yaw = FastAddRots(((struct Moby *)moby)->rot.z, yaw_offset);
-        float r = random_float_between(bombthrower_grass_pitch_min, bombthrower_grass_pitch_max) * 0.017453292f;
+        float r = random_float_between(bombthrower_grass_pitch_min, bombthrower_grass_pitch_max) * DEG_TO_RAD;
         BuildSphericalOffset(launch_offset,
                              random_float_between(bombthrower_grass_speed_min, bombthrower_grass_speed_max) *
                                  g_frame_time,
@@ -1820,7 +1820,7 @@ void data_processor_linked_effect_update(struct Moby *moby) {
             }
             {
                 float timer;
-                float new_rotation = FastAddRots(moby->rot.z, 1.5707964f);
+                float new_rotation = FastAddRots(moby->rot.z, DEG(90));
                 moby->update_dist = 96;
                 moby->state = 1;
                 timer = (data_processor_fade_seconds) * 60.0f;
@@ -2397,9 +2397,9 @@ void screamer_update(Moby *m) {
             dist = fast_vec_dist(v, &m->pos);
             *(int *)&v[4] = 0;
             SteerAngleWithVelocity(&m->rot.z, fast_atan2(v[0] - m->pos.x, v[1] - m->pos.y), &d->f170,
-                                   g_frame_time_sq_r * 25.132742f, g_frame_time_sq_r * 25.132742f,
-                                   g_frame_time_x * 50.265484f);
-            if (FastDiffRots(fast_atan2(v[0] - m->pos.x, v[1] - m->pos.y), m->rot.z) < 0.78539819f) {
+                                   g_frame_time_sq_r * DEG(1440), g_frame_time_sq_r * DEG(1440),
+                                   g_frame_time_x * DEG(2880));
+            if (FastDiffRots(fast_atan2(v[0] - m->pos.x, v[1] - m->pos.y), m->rot.z) < DEG(45)) {
                 ApproachWithVelocity_v(&v[4], dist, &v[5], g_frame_time_sq_r * 20.0f, g_frame_time_sq_r * 20.0f,
                                        g_frame_time_x * 20.0f);
                 FastVecSub(&d->v120, v, &m->pos);
@@ -2431,8 +2431,8 @@ void screamer_update(Moby *m) {
         }
         case 6:
             SteerAngleWithVelocity(&m->rot.z, fast_atan2(P->pos.x - m->pos.x, P->pos.y - m->pos.y), &d->f170,
-                                   g_frame_time_sq_r * 25.132742f, g_frame_time_sq_r * 25.132742f,
-                                   g_frame_time_x * 50.265484f);
+                                   g_frame_time_sq_r * DEG(1440), g_frame_time_sq_r * DEG(1440),
+                                   g_frame_time_x * DEG(2880));
             if ((m->anim_flags & 2) == 0)
                 break;
             {
@@ -2459,9 +2459,9 @@ void screamer_update(Moby *m) {
         case 8: {
             float z = 0.0f;
             float t;
-            step_angle_toward_target(&m->rot.y, 0, z, g_frame_time_x * 12.566371f);
+            step_angle_toward_target(&m->rot.y, 0, z, g_frame_time_x * DEG(720));
             MobySpringTurn(m, fast_atan2(d->v130.x - m->pos.x, d->v130.y - m->pos.y), &d->f170, 0.02f, 0.3f,
-                           g_frame_time_x * 6.2831855f);
+                           g_frame_time_x * DEG(360));
             d->v120.x = FastCos(m->rot.z) * (g_frame_time_x * 6.0f);
             d->v120.y = FastSin(m->rot.z) * (g_frame_time_x * 6.0f);
             d->v120.z = z;
@@ -2836,9 +2836,9 @@ void darter_update(Moby *m) {
             dist = fast_vec_dist(&d->v140, &m->pos);
             cur = 0.0f;
             SteerAngleWithVelocity(&m->rot.z, fast_atan2(d->v140.x - m->pos.x, d->v140.y - m->pos.y), &d->f170,
-                                   g_frame_time_sq_r * 25.132742f, g_frame_time_sq_r * 25.132742f,
-                                   g_frame_time_x * 50.265484f);
-            if (FastDiffRots(fast_atan2(d->v140.x - m->pos.x, d->v140.y - m->pos.y), m->rot.z) < 0.78539819f) {
+                                   g_frame_time_sq_r * DEG(1440), g_frame_time_sq_r * DEG(1440),
+                                   g_frame_time_x * DEG(2880));
+            if (FastDiffRots(fast_atan2(d->v140.x - m->pos.x, d->v140.y - m->pos.y), m->rot.z) < DEG(45)) {
                 ApproachWithVelocity_v(&cur, dist, &spd, g_frame_time_sq_r * 20.0f, g_frame_time_sq_r * 20.0f,
                                        g_frame_time_x * 20.0f);
                 FastVecSub(&d->v120, &d->v140, &m->pos);
@@ -2898,22 +2898,22 @@ void darter_update(Moby *m) {
             break;
         case 6:
             MobySpringTurn(m, fast_atan2(P->pos.x - m->pos.x, P->pos.y - m->pos.y), &d->f170, 0.02f, 0.3f,
-                           g_frame_time_x * 6.2831855f);
+                           g_frame_time_x * DEG(360));
             if ((m->anim_flags & 2) == 0)
                 break;
             m->state = 7;
             if (m->prev_seq != 3)
                 MobyBlendAnimation(m, 3, 0, scale_ticks(10));
             if (random_integer_below(255) & 1) {
-                d->f190 = 0.2617994f;
+                d->f190 = DEG(15);
             } else {
-                d->f190 = -0.2617994f;
+                d->f190 = -DEG(15);
             }
             break;
         case 7: {
             float lim;
             MobySpringTurn(m, FastAddRots(fast_atan2(P->pos.x - m->pos.x, P->pos.y - m->pos.y), d->f190), &d->f170,
-                           0.02f, 0.3f, g_frame_time_x * 6.2831855f);
+                           0.02f, 0.3f, g_frame_time_x * DEG(360));
             lim = probe_ground_height(&m->pos, 0, 0.5f);
             qcopy(v, &P->pos);
             if (v[2] < m->pos.z) {
@@ -2930,7 +2930,7 @@ void darter_update(Moby *m) {
             d->v120.y = FastSin(m->rot.z) * vector_length_xy(&d->v120);
             move_moby_with_collision_integer_radius(m, &d->v120, 0.5f, 0x200, 0.0f, 0);
             step_angle_toward_target(&m->rot.y, 0, -fast_atan2(vector_length_xy(&d->v120), d->v120.z),
-                                     g_frame_time_x * 6.2831855f);
+                                     g_frame_time_x * DEG(360));
             if (vec_distance_xy(&m->pos, &P->pos) < l10_darter_attack_distance) {
                 if (absolute_float(m->pos.z - g_hero.motion.pos.f[2]) < 2.0f) {
                     Moby_PlaySound_r(0, 0, m);
@@ -2950,9 +2950,9 @@ void darter_update(Moby *m) {
         }
         case 8:
             MobySpringTurn(m, fast_atan2(P->pos.x - m->pos.x, P->pos.y - m->pos.y), &d->f170, 0.02f, 0.3f,
-                           g_frame_time_x * 6.2831855f);
+                           g_frame_time_x * DEG(360));
             step_angle_toward_target(&m->rot.y, 0, -fast_atan2(vec_distance_xy(&m->pos, &d->vE0), d->vE0.z - m->pos.z),
-                                     g_frame_time_x * 12.566371f);
+                                     g_frame_time_x * DEG(720));
             if (IsFrameWithinWindow_v((char *)m, 20.0f)) {
                 float one = 1.0f;
                 *(int *)&v[13] = 1;
@@ -2979,9 +2979,9 @@ void darter_update(Moby *m) {
         case 5: {
             float z = 0.0f;
             float t;
-            step_angle_toward_target(&m->rot.y, 0, z, g_frame_time_x * 12.566371f);
+            step_angle_toward_target(&m->rot.y, 0, z, g_frame_time_x * DEG(720));
             MobySpringTurn(m, fast_atan2(d->v130.x - m->pos.x, d->v130.y - m->pos.y), &d->f170, 0.02f, 0.3f,
-                           g_frame_time_x * 6.2831855f);
+                           g_frame_time_x * DEG(360));
             d->v120.x = FastCos(m->rot.z) * (g_frame_time_x * 6.0f);
             d->v120.y = FastSin(m->rot.z) * (g_frame_time_x * 6.0f);
             d->v120.z = z;
@@ -3001,7 +3001,7 @@ void darter_update(Moby *m) {
             float dist = fast_vec_dist(&m->pos, &P->pos);
             float t;
             MobySpringTurn(m, fast_atan2(d->v130.x - m->pos.x, d->v130.y - m->pos.y), &d->f170, 0.02f, 0.3f,
-                           g_frame_time_x * 0.78539819f);
+                           g_frame_time_x * DEG(45));
             d->v120.x = FastCos(m->rot.z) * (g_frame_time_x * 4.0f);
             d->v120.y = FastSin(m->rot.z) * (g_frame_time_x * 4.0f);
             d->v120.z = 0.0f;
@@ -3038,7 +3038,7 @@ void darter_update(Moby *m) {
             if (m->group != 255)
                 set_moby_group_command_frames((unsigned char *)m);
             MobySpringTurn(m, fast_atan2(P->pos.x - m->pos.x, P->pos.y - m->pos.y), &d->f170, 0.02f, 0.3f,
-                           g_frame_time_x * 1.5707964f);
+                           g_frame_time_x * DEG(90));
             d->v120.x = FastCos(m->rot.z) * (g_frame_time_x * 4.0f);
             d->v120.y = FastSin(m->rot.z) * (g_frame_time_x * 4.0f);
             d->v120.z = 0.0f;
@@ -3074,7 +3074,7 @@ void darter_update(Moby *m) {
             if (m->group != 255)
                 set_moby_group_command_frames((unsigned char *)m);
             MobySpringTurn(m, fast_atan2(P->pos.x - m->pos.x, P->pos.y - m->pos.y), &d->f170, 0.02f, 0.3f,
-                           g_frame_time_x * 6.2831855f);
+                           g_frame_time_x * DEG(360));
             d->v120.x = FastCos(m->rot.z) * (g_frame_time_x * 6.0f);
             d->v120.y = FastSin(m->rot.z) * (g_frame_time_x * 6.0f);
             d->v120.z = 0.0f;
@@ -3114,7 +3114,7 @@ void darter_update(Moby *m) {
         case 12: {
             float t;
             MobySpringTurn(m, fast_atan2(d->v130.x - m->pos.x, d->v130.y - m->pos.y), &d->f170, 0.02f, 0.3f,
-                           g_frame_time_x * 1.0471976f);
+                           g_frame_time_x * DEG(60));
             d->v120.x = FastCos(m->rot.z) * (g_frame_time_x * 4.0f);
             d->v120.y = FastSin(m->rot.z) * (g_frame_time_x * 4.0f);
             d->v120.z = 0.0f;
@@ -3148,7 +3148,7 @@ void darter_update(Moby *m) {
         d->f19C = FastAddRots(
             d->f19C,
             360.0f / (float)truncate_float_to_s32_r2(multiply_global_factor(l10_darter_bob_period_seconds * 60.0f)) *
-                0.017453292f);
+                DEG_TO_RAD);
         m->pos.z = m->pos.z + l10_darter_bob_amplitude * FastCos(d->f19C);
     }
 }

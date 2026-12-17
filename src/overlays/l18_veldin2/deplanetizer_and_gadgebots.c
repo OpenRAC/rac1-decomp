@@ -780,7 +780,7 @@ void hidden_deplanetizer_gun_update(char *moby) {
             if (veldin2_cinematic_mode == 2 && veldin2_cinematic_step == 3) {
                 ((struct Moby *)moby)->flags |= 1;
                 ((struct Moby *)moby)->visible = 0;
-                ((struct Moby *)moby)->rot.x = FastAddRots(((struct Moby *)moby)->rot.x, 3.1415927f);
+                ((struct Moby *)moby)->rot.x = FastAddRots(((struct Moby *)moby)->rot.x, DEG(180));
                 ((struct Moby *)moby)->state = 2;
             }
             break;
@@ -1019,7 +1019,7 @@ void gadgebot_1906_update(unsigned char *m) {
             float r, k, b, d;
             s0 = m + 0x48;
             r = fast_atan2(e->target_pos.x - ((Moby *)m)->pos.x, e->target_pos.y - ((Moby *)m)->pos.y);
-            k = 6.2831855f;
+            k = DEG(360);
             b = g_frame_time_sq * k;
             d = g_frame_time * k;
             SteerAngleWithVelocity((float *)s0, &e->turn_vel, r, b, b, d);
@@ -1150,7 +1150,7 @@ void update_gadgebot_damage_target_and_glow(void *m_) {
     if (moby->state == 4 || moby->state == 5) {
         speed = F(gadgebot_glow_spin_rate_attack);
     }
-    sentry_vars->spin = FastAddRots(sentry_vars->spin, speed * 0.017453292f * g_frame_time);
+    sentry_vars->spin = FastAddRots(sentry_vars->spin, speed * DEG_TO_RAD * g_frame_time);
     moby->glow_color =
         FastTweenColor((gadgebot_glow_color_from), (gadgebot_glow_color_to), FastSin(sentry_vars->spin) * 0.5f + 0.5f);
     if (moby->pos.z < 100.0f && moby->state != 7) {
@@ -1242,8 +1242,8 @@ float move_gadgebot_toward_target(char *self, float *src) {
     {
         float d =
             FastAddRots(fast_atan2(a.v[0] - ((Moby *)self)->pos.x, a.v[1] - ((Moby *)self)->pos.y), o->heading_offset);
-        SteerAngleWithVelocity((float *)(self + 0x48), &o->turn_vel, d, g_frame_time_sq * 6.2831855f,
-                               g_frame_time_sq * 6.2831855f, g_frame_time * 6.2831855f);
+        SteerAngleWithVelocity((float *)(self + 0x48), &o->turn_vel, d, g_frame_time_sq * DEG(360),
+                               g_frame_time_sq * DEG(360), g_frame_time * DEG(360));
     }
     b[0] = z;
     dist = vec_distance_xy((float *)(self + 0x10), a.v);
@@ -1293,7 +1293,7 @@ int launch_first_idle_group_gadgebot_1906_moby(int group, void *from, void *to, 
                 v->velocity[2] = 0.0f;
                 vec_scale_to_length(v->velocity, v->velocity, speed);
                 v->velocity[2] = jump_speed_4318_v(from, to, speed, -(g_frame_time_sq * 10.0f), 0);
-                v->spin = randf_sym(15.0f, 45.0f) * 0.017453292f;
+                v->spin = randf_sym(15.0f, 45.0f) * DEG_TO_RAD;
                 return 1;
             }
         }

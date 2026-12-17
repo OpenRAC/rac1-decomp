@@ -198,7 +198,7 @@ void fleet_beam_update(char *m) {
     switch (beam_moby->state) {
         case BEAM_INITIALIZE:
             beam_vars->anim_start = animation_start(beam_moby->class_slot, 0);
-            beam_vars->anim_period = (animation_end(beam_moby->class_slot, 0) - beam_vars->anim_start) / 6.2831855f;
+            beam_vars->anim_period = (animation_end(beam_moby->class_slot, 0) - beam_vars->anim_start) / DEG(360);
             k = beam_vars->path_index;
             if (k != -1) {
                 qcopy(beam_vars, &beam_moby->pos);
@@ -282,8 +282,8 @@ void fleet_beam_update(char *m) {
     }
     if (flag) {
         beam_vars->scale =
-            FastCos(FastAddRots(3.1415927f, (compute_interpolated_record_value(beam_moby) - beam_vars->anim_start) /
-                                                beam_vars->anim_period)) *
+            FastCos(FastAddRots(DEG(180), (compute_interpolated_record_value(beam_moby) - beam_vars->anim_start) /
+                                              beam_vars->anim_period)) *
                 0.02f +
             0.09f;
         vec_scale_to_length(beam_vars->p10, beam_vector_scratch, 0.2f);
@@ -491,17 +491,17 @@ void dreks_fleet_turret_update(char *m) {
                 qcopy(from, j + 4);
                 yaw = (float *)(m + 0x48);
                 ang = fast_atan2(dir[0], dir[1]);
-                turn = g_frame_time_sq * 0.5235988f;
-                SteerAngleWithVelocity(yaw, &d->yawvel, ang, turn, turn, g_frame_time * 1.0471976f);
+                turn = g_frame_time_sq * DEG(30);
+                SteerAngleWithVelocity(yaw, &d->yawvel, ang, turn, turn, g_frame_time * DEG(60));
                 d->fF4 = -fast_atan2(vector_length_xy(dir), dir[2]);
                 update_joint_animation(m, d->a90, 0, g_frame_scale_sq * 0.02f, g_frame_scale_sq * 0.3f);
                 off = FastDiffRots(d->fD4, -fast_atan2(vector_length_xy(dir), dir[2]));
-                if (fleet_frame_count % scale_ticks(90) == d->timer && off < 0.034906585f) {
+                if (fleet_frame_count % scale_ticks(90) == d->timer && off < DEG(2)) {
                     if (FastDiffRots(
                             ((Moby *)m)->rot.z,
                             fast_atan2(*(float *)(fleet_camera_points + d->zone * 0x80 + 0x30) - ((Moby *)m)->pos.x,
                                        *(float *)(fleet_camera_points + d->zone * 0x80 + 0x34) - ((Moby *)m)->pos.y)) <
-                        0.034906585f) {
+                        DEG(2)) {
                         char *p;
                         vec_scale_to_length(j, dir, g_frame_time * 60.0f);
                         FastVecAdd(j + 4, j, j + 4);
@@ -540,14 +540,14 @@ void dreks_fleet_turret_update(char *m) {
                 qcopy(from, j + 4);
                 yaw = (float *)(m + 0x48);
                 ang = fast_atan2(dir[0], dir[1]);
-                turn = g_frame_time_sq * 0.5235988f;
-                SteerAngleWithVelocity(yaw, &d->yawvel, ang, turn, turn, g_frame_time * 1.0471976f);
+                turn = g_frame_time_sq * DEG(30);
+                SteerAngleWithVelocity(yaw, &d->yawvel, ang, turn, turn, g_frame_time * DEG(60));
                 d->fF4 = -fast_atan2(vector_length_xy(dir), dir[2]);
                 update_joint_animation(m, d->a90, 0, g_frame_scale_sq * 0.02f, g_frame_scale_sq * 0.3f);
                 off = FastDiffRots(d->fD4, -fast_atan2(vector_length_xy(dir), dir[2]));
-                if (fast_dec_timer(&d->timer) && off < 0.034906585f) {
+                if (fast_dec_timer(&d->timer) && off < DEG(2)) {
                     if (FastDiffRots(((Moby *)m)->rot.z, fast_atan2(aim.pos[0] - ((Moby *)m)->pos.x,
-                                                                    aim.pos[1] - ((Moby *)m)->pos.y)) < 0.034906585f) {
+                                                                    aim.pos[1] - ((Moby *)m)->pos.y)) < DEG(2)) {
                         if (coll_line(from, aim.pos, 2, *(char **)&g->ship_moby, 0) == 0) {
                             char *p;
                             qzero(zero);
@@ -737,7 +737,7 @@ void fleet_rotating_radial_effect_update(Moby *m) {
             case 0:
                 m->update_dist = 255;
                 m->state = 1;
-                d[1] = d[0] * fleet_radial_rotation_rate_degrees_factor * 0.017453292f * g_frame_time;
+                d[1] = d[0] * fleet_radial_rotation_rate_degrees_factor * DEG_TO_RAD * g_frame_time;
                 break;
             case 1:
                 m->rot.x = FastAddRots(m->rot.x, d[1]);
@@ -768,12 +768,12 @@ void fleet_rotating_radial_effect_update(Moby *m) {
             do {
                 j = 0;
                 do {
-                    f21 = FastNormalizeAngle(fleet_ring_arc_deg * 0.017453292f * IntToFloat(j) * 0.5f) -
-                          fleet_ring_arc_deg * 0.017453292f;
-                    g = fleet_radial_base_elevation_degrees * 0.017453292f;
+                    f21 = FastNormalizeAngle(fleet_ring_arc_deg * DEG_TO_RAD * IntToFloat(j) * 0.5f) -
+                          fleet_ring_arc_deg * DEG_TO_RAD;
+                    g = fleet_radial_base_elevation_degrees * DEG_TO_RAD;
                     BuildSphericalOffset(
-                        spC0, fleet_radial_radius, 1.5707964f,
-                        FastAddRots(FastAddRots(g, FastNormalizeAngle(IntToFloat(i) * 2.0943952f)), f21));
+                        spC0, fleet_radial_radius, DEG(90),
+                        FastAddRots(FastAddRots(g, FastNormalizeAngle(IntToFloat(i) * DEG(120))), f21));
                     transform_vector(spC0, spC0, mat2);
                     add_vectors(spD0, spC0, ((char *)&m->pos));
                     if (fast_vec_dist(((char *)&m->pos), &g_hero.motion.pos) < 30.0f) {
@@ -891,7 +891,7 @@ void draw_fleet_scrolling_radial_quads(char *moby) {
         for (i = 0; i < 3; i++) {
             for (j = 0; j < 4; j++) {
                 RingStep step = fleet_ring_u_scroll_scale;
-                float spread[4] = {0.0f, -fleet_ring_arc_deg * 0.017453292f, fleet_ring_arc_deg * 0.017453292f, 0.0f};
+                float spread[4] = {0.0f, -fleet_ring_arc_deg * DEG_TO_RAD, fleet_ring_arc_deg * DEG_TO_RAD, 0.0f};
                 float *vj;
                 float radius;
 
@@ -901,9 +901,9 @@ void draw_fleet_scrolling_radial_quads(char *moby) {
                     radius = fleet_radial_radius;
                 }
                 vj = quad_primitive.v[j];
-                BuildSphericalOffset(vj, radius, 1.5707964f,
-                                     FastNormalizeAngle(fleet_radial_base_elevation_degrees * 0.017453292f +
-                                                        IntToFloat(i) * 2.0943952f + spread[j]));
+                BuildSphericalOffset(vj, radius, DEG(90),
+                                     FastNormalizeAngle(fleet_radial_base_elevation_degrees * DEG_TO_RAD +
+                                                        IntToFloat(i) * DEG(120) + spread[j]));
                 vj[3] = 1.0f;
             }
             quad_primitive.rgba[3] = fleet_ring_quad_color;
@@ -949,7 +949,7 @@ void floating_mine_update(char *m) {
             break;
         case 1:
             update_moby_vertical_oscillation(l17_bobbing_vertical_amplitude,
-                                             fleet_bobbing_phase_rate_degrees * 0.017453292f * g_frame_time, m,
+                                             fleet_bobbing_phase_rate_degrees * DEG_TO_RAD * g_frame_time, m,
                                              &data->osc_phase, &data->osc_vel);
             make_hit_descriptor(w, (int)m, 0x10001, 1.0f, v);
             qcopy(pos, m + 0x10);
@@ -1019,7 +1019,7 @@ void StopsPlatformUpdate(char *m) {
             (d->offset) = f + k;
             if ((((Moby *)m)->oclass) == 1372 || (((Moby *)m)->oclass) == 1373 || (((Moby *)m)->oclass) == 1367 ||
                 (((Moby *)m)->oclass) == 1369) {
-                ang = FastAddRots(1.5707964f, ((Moby *)m)->rot.z);
+                ang = FastAddRots(DEG(90), ((Moby *)m)->rot.z);
                 v[0] = FastCos(ang) * (d->offset);
                 v[1] = FastSin(ang) * (d->offset);
                 v[2] = 0.0f;
@@ -1054,7 +1054,7 @@ void StopsPlatformUpdate(char *m) {
                 }
             }
             (d->sound_slot) = -1;
-            if (absolute_float(((Moby *)m)->rot.x) < 0.7853982f || g_hero.magnet_mode != 0) {
+            if (absolute_float(((Moby *)m)->rot.x) < DEG(45) || g_hero.magnet_mode != 0) {
                 if (is_point_inside_clip_volume(&g_hero.motion.pos, (d->clip_a)) == 0) {
                     if ((d->trigger_moby) == -1)
                         break;
@@ -1119,7 +1119,7 @@ void StopsPlatformUpdate(char *m) {
             }
             if ((((Moby *)m)->oclass) == 1372 || (((Moby *)m)->oclass) == 1373 || (((Moby *)m)->oclass) == 1367 ||
                 (((Moby *)m)->oclass) == 1369) {
-                ang = FastAddRots(1.5707964f, ((Moby *)m)->rot.z);
+                ang = FastAddRots(DEG(90), ((Moby *)m)->rot.z);
                 v[0] = FastCos(ang) * (d->offset);
                 v[1] = FastSin(ang) * (d->offset);
                 v[2] = 0.0f;
@@ -1178,8 +1178,8 @@ void fleet_turret_shot_update(Moby *moby) {
                 lerp_vector(t, e, t, 0.99f);
             }
             if (vec_distance_xy(&moby->pos, t) > 4.0f) {
-                if (FastDiffRots(moby->rot.z, fast_atan2(d->target_pos.x - moby->pos.x,
-                                                         d->target_pos.y - moby->pos.y)) < 0.7853982f) {
+                if (FastDiffRots(moby->rot.z,
+                                 fast_atan2(d->target_pos.x - moby->pos.x, d->target_pos.y - moby->pos.y)) < DEG(45)) {
                     FastVecSub(c, t, &moby->pos);
                     vec_scale_to_length(&d->vel, c, d->speed);
                 }
@@ -1258,8 +1258,8 @@ void fleet_turret_shot_update(Moby *moby) {
             break;
         case 1: {
             float x = random_float_between(g_frame_time + g_frame_time, g_frame_time * 10.0f);
-            float y = random_float_between(-3.1415927f, 3.1415927f);
-            BuildSphericalOffset(a, x, y, random_float_between(-3.1415927f, 3.1415927f));
+            float y = random_float_between(-DEG(180), DEG(180));
+            BuildSphericalOffset(a, x, y, random_float_between(-DEG(180), DEG(180)));
             spawn_moving_hero_relative_alpha_fade_particle_v(&moby->pos.x, (char *)a, 0x60FF3020, 15,
                                                              random_integer_below(255), 0, 3.0f);
             if (fast_dec_timer(&d->timer) != 0) {
@@ -1332,11 +1332,11 @@ void Effect_DrawFourQuadStar(unsigned char a, unsigned char b, unsigned char c, 
     h = GetEffectTex(46);
     w = s * 20.0f;
     append_rotated_textured_screen_quad(x, y, w, w, ang, 63, 63, h, 0xFFFFF3, a, b, c, d);
-    ang = FastAddRots(ang, 1.5707964f);
+    ang = FastAddRots(ang, DEG(90));
     append_rotated_textured_screen_quad(x, y, w, w, ang, 63, 63, h, 0xFFFFF3, a, b, c, d);
-    ang = FastAddRots(ang, 1.5707964f);
+    ang = FastAddRots(ang, DEG(90));
     append_rotated_textured_screen_quad(x, y, w, w, ang, 63, 63, h, 0xFFFFF3, a, b, c, d);
-    ang = FastAddRots(ang, 1.5707964f);
+    ang = FastAddRots(ang, DEG(90));
     append_rotated_textured_screen_quad(x, y, w, w, ang, 63, 63, h, 0xFFFFF3, a, b, c, d);
 }
 
@@ -1368,7 +1368,7 @@ void draw_fighter_jet_radar_contact_icon(char *rot, char *from, char *moby, int 
 
     qzero(turn);
     turn[2] = *(float *)(rot + 8);
-    turn[2] = FastSubRots(1.5707964f, turn[2]);
+    turn[2] = FastSubRots(DEG(90), turn[2]);
     euler_to_matrix(mat, turn);
     FastVecSub(delta, moby + 0x10, from);
     delta[2] = 0.0f;
@@ -1610,7 +1610,7 @@ int select_fighter_jet_target_and_draw_contacts(int a, char *p, char *a2, char *
         v[1] = -v[2];
         v[2] = 0.0f;
         vec_scale_to_length(v, v, 160.0f);
-        ang = FastAddRots(fast_atan2(v[0], v[1]), 1.5707964f);
+        ang = FastAddRots(fast_atan2(v[0], v[1]), DEG(90));
         v[0] += 256.0f;
         v[1] += 208.0f;
         dist = fast_vec_dist(ap, np);
@@ -1621,7 +1621,7 @@ int select_fighter_jet_target_and_draw_contacts(int a, char *p, char *a2, char *
             FastSubRots(-fast_atan2(vec_distance_xy(ap, np), *(float *)(near + 0x18) - *(float *)((char *)a + 0x18)),
                         *(float *)(p + 0x34)));
         s = square_root(h * h + k * k);
-        t = FastAddRots(*(float *)(p + 0x114), 0.1f / (s / 3.1415927f));
+        t = FastAddRots(*(float *)(p + 0x114), 0.1f / (s / DEG(180)));
         *(float *)(p + 0x114) = t;
         emit_transformed_2d_vertex_packet(&l17_fighter_jet_offscreen_arrow_vertices, 3, 0xFFFFF3,
                                           (truncate_float_to_s32_r((FastSin(t) + 1.4f) * 53.0f) << 24) | 0x8000, v[0],
@@ -2125,15 +2125,15 @@ void PlayerShipUpdate(Moby *m, Obj *o) {
                       fighter_jet_roll_settle_threshold_scale_gp);
         o->f34 = FastSubRots(o->f34, o->f70 * fleet_jet_pitch_rate);
         o->f38 = FastSubRots(o->f38, o->f6C * fleet_jet_yaw_rate);
-        if (o->f34 > 1.3962634f) {
-            o->f34 = 1.3962634f;
-        } else if (o->f34 < -1.3962634f) {
-            o->f34 = -1.3962634f;
+        if (o->f34 > DEG(80)) {
+            o->f34 = DEG(80);
+        } else if (o->f34 < -DEG(80)) {
+            o->f34 = -DEG(80);
         }
-        if (m->rot.y > 1.3962634f) {
-            m->rot.y = 1.3962634f;
-        } else if (m->rot.y < -1.3962634f) {
-            m->rot.y = -1.3962634f;
+        if (m->rot.y > DEG(80)) {
+            m->rot.y = DEG(80);
+        } else if (m->rot.y < -DEG(80)) {
+            m->rot.y = -DEG(80);
         }
     }
 
@@ -2830,7 +2830,7 @@ void adjust_fighter_jet_steering_for_flight_bounds(char *moby, float *a, float *
     if (t - 10.0f < zz) {
         float q, w;
         q = (zz - t + 10.0f) / 10.0f;
-        w = (0.5235987901687622f - d->roll) / 0.5235987901687622f;
+        w = (DEG(30) - d->roll) / DEG(30);
         if (q > 1.0f)
             q = 1.0f;
         else if (q < 0.0f)
@@ -2848,7 +2848,7 @@ void adjust_fighter_jet_steering_for_flight_bounds(char *moby, float *a, float *
     } else if (zz < k + 10.0f) {
         float q, w;
         q = (k - zz + 10.0f) / 10.0f;
-        w = (d->roll + 0.5235987901687622f) / 0.5235987901687622f;
+        w = (d->roll + DEG(30)) / DEG(30);
         if (q > 1.0f)
             q = 1.0f;
         else if (q < 0.0f)
@@ -2888,8 +2888,8 @@ void magnet_elevator_update(char *moby) {
         } else if (f < 0.0f) {
             f = 0.0f;
         }
-        (*(float *)((char *)(moby) + (68))) = f * 3.1415927f;
-        (*(float *)((char *)(moby) + (68))) = normalize_angle(f * 3.1415927f);
+        (*(float *)((char *)(moby) + (68))) = f * DEG(180);
+        (*(float *)((char *)(moby) + (68))) = normalize_angle(f * DEG(180));
     }
     switch (B(moby, 32)) {
         case 0:
@@ -2989,7 +2989,7 @@ void magnet_elevator_update(char *moby) {
             int i;
             char *g;
             (*(float *)((char *)(state) + (120))) =
-                FastAddRots((*(float *)((char *)(state) + (120))), g_frame_time * 6.2831855f);
+                FastAddRots((*(float *)((char *)(state) + (120))), g_frame_time * DEG(360));
             i = truncate_float_to_s32_r((FastSin((*(float *)((char *)(state) + (120)))) * 4.0f - 3.0f) * 128.0f);
             if (i > 128) {
                 i = 128;
@@ -3228,9 +3228,9 @@ void robot_dog_1382_update(unsigned char *m) {
                 int mode;
                 ang = fast_atan2(*(float *)(tgt + 0x10) - ((Moby *)m)->pos.x,
                                  *(float *)(tgt + 0x14) - ((Moby *)m)->pos.y);
-                turn = g_frame_time_sq * 4.712389f;
-                SteerAngleWithVelocity(yaw, &d->yawvel, ang, turn, turn, g_frame_time * 3.4906585f);
-                if (absolute_float(d->yawvel) > g_frame_time * 0.08726646f) {
+                turn = g_frame_time_sq * DEG(270);
+                SteerAngleWithVelocity(yaw, &d->yawvel, ang, turn, turn, g_frame_time * DEG(200));
+                if (absolute_float(d->yawvel) > g_frame_time * DEG(5)) {
                     if (d->yawvel < 0.0f) {
                         if (((Moby *)m)->prev_seq != 4) {
                             MobyBlendAnimation(m, 4, 0, scale_ticks(10));
@@ -3332,7 +3332,7 @@ void robot_dog_1382_update(unsigned char *m) {
         case 8: {
             float ang;
             ang = fast_atan2(d->v180[0] - ((Moby *)m)->pos.x, d->v180[1] - ((Moby *)m)->pos.y);
-            MobySpringTurn((char *)m, &d->yawvel, ang, 0.03f, 0.3f, g_frame_time * 7.8539815f);
+            MobySpringTurn((char *)m, &d->yawvel, ang, 0.03f, 0.3f, g_frame_time * DEG(450));
             if (((Moby *)m)->anim_flags & 2) {
                 if (d->f1D4 == 0.0f) {
                     if (point_in_path_xy(&g_hero.motion.pos, ((int **)fleet_paths)[d->path] + 4,
@@ -3377,7 +3377,7 @@ void robot_dog_1382_update(unsigned char *m) {
             } else if (absolute_float(compute_interpolated_record_value(m) - 17.5f) <= 0.25f &&
                        absolute_float(d->v180[2] - ((Moby *)m)->pos.z) < 1.0f &&
                        FastDiffRots(fast_atan2(d->v180[0] - ((Moby *)m)->pos.x, d->v180[1] - ((Moby *)m)->pos.y),
-                                    ((Moby *)m)->rot.z) < 0.2617994f &&
+                                    ((Moby *)m)->rot.z) < DEG(15) &&
                        d->target != 0 && vec_distance_xy(&((struct Moby *)m)->pos, d->v180) < 2.75f) {
                 tmp[0] = FastCos(((Moby *)m)->rot.z) * 0.2f;
                 tmp[1] = FastSin(((Moby *)m)->rot.z) * 0.2f;

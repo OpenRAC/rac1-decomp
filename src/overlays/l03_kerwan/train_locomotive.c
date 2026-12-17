@@ -183,7 +183,7 @@ void place_metropolis_train(char *moby, float *pos, float heading) {
     offset[1] = FastSin(heading) * -data->fDC;
     offset[2] = 0.0f;
     FastVecAdd(&((struct Moby *)moby)->pos, start, offset);
-    ((struct Moby *)moby)->rot.z = FastAddRots(heading, 3.1415927f);
+    ((struct Moby *)moby)->rot.z = FastAddRots(heading, DEG(180));
     ((struct Moby *)moby)->rot.y = 0.0f;
     FastVecSub(delta, &((struct Moby *)moby)->pos, old_pos);
     update_entity_matrix(data->motion, delta, old_rot, &((struct Moby *)moby)->rot);
@@ -265,21 +265,21 @@ void update_metropolis_train_motion(char *moby) {
             coupling_data->fFC = 0.0f;
         }
         gunship_follow_path(coupling);
-        BuildSphericalOffset(delta, data->fC8, FastAddRots(m->rot.z, 3.14159265f), m->rot.y);
+        BuildSphericalOffset(delta, data->fC8, FastAddRots(m->rot.z, DEG(180)), m->rot.y);
         vec_scale_to_length(delta, delta, data->fC8);
         FastVecAdd(&m->pos, &m->pos, delta);
-        target_angle = FastAddRots(fast_atan2(coupling->pos.x - m->pos.x, coupling->pos.y - m->pos.y), 3.14159265f);
+        target_angle = FastAddRots(fast_atan2(coupling->pos.x - m->pos.x, coupling->pos.y - m->pos.y), DEG(180));
         {
             float rate = data->fC8 * 60.0f / data->fC0;
-            m->rot.z = SpringTurn(&data->fCC, m->rot.z, target_angle, rate * 0.25f * 0.017453292f * g_frame_time_sq,
-                                  rate * 0.5f * 0.017453292f * g_frame_time_sq, rate * g_frame_time);
+            m->rot.z = SpringTurn(&data->fCC, m->rot.z, target_angle, rate * 0.25f * DEG_TO_RAD * g_frame_time_sq,
+                                  rate * 0.5f * DEG_TO_RAD * g_frame_time_sq, rate * g_frame_time);
         }
         dist = vec_distance_xy(&m->pos, &coupling->pos);
         target_angle = fast_atan2(dist, coupling->pos.z - m->pos.z);
         {
             float rate = data->fC8 * 60.0f / data->fC0;
-            m->rot.y = SpringTurn(&data->fD0, m->rot.y, target_angle, rate * 0.25f * 0.017453292f * g_frame_time_sq,
-                                  rate * 0.5f * 0.017453292f * g_frame_time_sq, rate * g_frame_time);
+            m->rot.y = SpringTurn(&data->fD0, m->rot.y, target_angle, rate * 0.25f * DEG_TO_RAD * g_frame_time_sq,
+                                  rate * 0.5f * DEG_TO_RAD * g_frame_time_sq, rate * g_frame_time);
         }
         moby_point_position(m, 0, front);
 
@@ -1110,7 +1110,7 @@ void update_spline_moby_orientation(char *m) {
     struct Moby *moby = (struct Moby *)m;
     struct SplineMobyVars *moby_data = (struct SplineMobyVars *)moby->pvars;
     float position_delta[4];
-    float yaw_offset_radians = (float)moby_data->yaw_offset_deg * 0.017453292f;
+    float yaw_offset_radians = (float)moby_data->yaw_offset_deg * DEG_TO_RAD;
     float yaw_step, x, y, z, w;
     FastSubRots(moby->rot.z, yaw_offset_radians);
     x = fast_atan2(moby_data->cur_pos.x - moby_data->prev_pos.x, moby_data->cur_pos.y - moby_data->prev_pos.y);
@@ -1121,15 +1121,14 @@ void update_spline_moby_orientation(char *m) {
     FastVecSub(position_delta, &moby_data->cur_pos, &moby_data->prev_pos);
     z = fast_atan2(vector_length_xy(position_delta), position_delta[2]);
     moby->rot.y = SpringTurn(
-        &moby_data->yaw_vel, moby->rot.y, -z, moby_data->yaw_gain * 10.0f * 0.017453292f * g_frame_time_sq,
-        moby_data->yaw_gain * 5.0f * 0.017453292f * g_frame_time_sq, moby_data->yaw_gain * 0.017453292f * g_frame_time);
+        &moby_data->yaw_vel, moby->rot.y, -z, moby_data->yaw_gain * 10.0f * DEG_TO_RAD * g_frame_time_sq,
+        moby_data->yaw_gain * 5.0f * DEG_TO_RAD * g_frame_time_sq, moby_data->yaw_gain * DEG_TO_RAD * g_frame_time);
     w = normalize_angle(yaw_step * moby_data->pitch_scale);
     w = FastSubRots(moby->rot.x, w);
     w = normalize_angle(w * moby_data->yaw_scale);
-    moby->rot.x = SpringTurn(&moby_data->pitch_vel, moby->rot.x, w,
-                             moby_data->pitch_gain * 10.0f * 0.017453292f * g_frame_time_sq,
-                             moby_data->pitch_gain * 5.0f * 0.017453292f * g_frame_time_sq,
-                             moby_data->pitch_gain * 0.017453292f * g_frame_time);
+    moby->rot.x = SpringTurn(
+        &moby_data->pitch_vel, moby->rot.x, w, moby_data->pitch_gain * 10.0f * DEG_TO_RAD * g_frame_time_sq,
+        moby_data->pitch_gain * 5.0f * DEG_TO_RAD * g_frame_time_sq, moby_data->pitch_gain * DEG_TO_RAD * g_frame_time);
 }
 
 // Picks the next animation frame value for a moby in one of several states, storing it at data+0x148.
@@ -1466,8 +1465,8 @@ void red_ship_1_update(char *moby) {
             add_moby_rotation_based_offsets_r(moby, pos0);
             data->unk_131 = 7;
             f = data->wobble_phase;
-            if (f > 6.2831855f) {
-                data->wobble_phase = f * 0.017453292f;
+            if (f > DEG(360)) {
+                data->wobble_phase = f * DEG_TO_RAD;
             } else if (data->wobble_amp != 0.0f && f == -1.0f) {
                 data->wobble_phase = random_angle_radians();
             }
@@ -1512,7 +1511,7 @@ void red_ship_1_update(char *moby) {
                     *(OvlQuad *)(*(char **)(pm + 0x10) + resolve_path_node_index(pm, n + 1) * 0x10 + 0x10);
             }
             step = (data->speed + data->wobble_amp * FastSin(data->wobble_phase)) / data->tangent1.w;
-            data->wobble_phase = FastAddRots(data->wobble_phase, data->wobble_rate * 0.017453292f);
+            data->wobble_phase = FastAddRots(data->wobble_phase, data->wobble_rate * DEG_TO_RAD);
             *(OvlQuad *)&data->prev_pos.x = *(OvlQuad *)&data->cur_pos.x;
             evaluate_cubic_hermite_segment(data->seg_t + step, &data->cur_pos, &data->tangent1, &data->p1, &data->p0,
                                            cur);
@@ -1702,9 +1701,9 @@ void robot_dog_573_update(Moby *moby) {
             data->i240 = 0;
             data->s24 = 1;
             MoveCtl_Init_r((char *)&data->i180, data->home);
-            data->f1BC = g_frame_time_sq * 6.2831855f;
-            data->f1C0 = g_frame_time_sq * 12.566371f;
-            data->f1C4 = g_frame_time * 3.1415927f;
+            data->f1BC = g_frame_time_sq * DEG(360);
+            data->f1C0 = g_frame_time_sq * DEG(720);
+            data->f1C4 = g_frame_time * DEG(180);
             data->f188 = data->f18C = 2.0f;
             data->i180 = 909;
             data->f1A4 = data->f234 * g_frame_time;
@@ -1852,8 +1851,7 @@ void robot_dog_573_update(Moby *moby) {
             }
             if (absolute_float(compute_interpolated_record_value(moby) - 25.0f) <= 0.25f &&
                 absolute_float(tgt.pos[2] - moby->pos.z) < 1.0f &&
-                FastDiffRots(fast_atan2(tgt.pos[0] - moby->pos.x, tgt.pos[1] - moby->pos.y), moby->rot.z) <
-                    0.2617994f &&
+                FastDiffRots(fast_atan2(tgt.pos[0] - moby->pos.x, tgt.pos[1] - moby->pos.y), moby->rot.z) < DEG(15) &&
                 tgt.obj != 0 && vec_distance_xy(&moby->pos, &tgt) < 2.0f) {
                 push[0] = FastCos(moby->rot.z) * 0.2f;
                 push[1] = FastSin(moby->rot.z) * 0.2f;
@@ -2064,14 +2062,14 @@ int try_start_kerwan_path_enemy_heading_turn(float ang, unsigned char *moby, cha
             }
         }
         f20 = FastSubRots(ang, ((struct Moby *)moby)->rot.z);
-        if (absolute_float(f20) >= 0.7853982f && *(unsigned char *)(data + 0x263) == 0 &&
+        if (absolute_float(f20) >= DEG(45) && *(unsigned char *)(data + 0x263) == 0 &&
             ((struct Moby *)moby)->prev_seq != 1) {
             goto go;
         }
-        if (absolute_float(f20) > 1.5707964f) {
+        if (absolute_float(f20) > DEG(90)) {
         go:
             if (vec_distance_xy(&((struct Moby *)moby)->pos, target) < 20.0f) {
-                if (absolute_float(f20) > 1.1780972f) {
+                if (absolute_float(f20) > DEG(67.5)) {
                     MobyBlendAnimation(moby, 1, 0, scale_ticks(10));
                     ((struct Moby *)moby)->anim_speed = 1.0f;
                 } else {
@@ -2250,15 +2248,15 @@ void kerwan_path_enemy_update(Moby *m) {
                 fast_atan2(tgt.pos[0] - (*(float (*)[4]) & m->pos)[0], tgt.pos[1] - (*(float (*)[4]) & m->pos)[1]),
                 (*(float (*)[4]) & m->rot)[2]);
         }
-        if (d->look0.f68 > 0.7853982f) {
-            d->look0.f68 = 0.7853982f;
-        } else if (d->look0.f68 < -0.7853982f) {
-            d->look0.f68 = -0.7853982f;
+        if (d->look0.f68 > DEG(45)) {
+            d->look0.f68 = DEG(45);
+        } else if (d->look0.f68 < -DEG(45)) {
+            d->look0.f68 = -DEG(45);
         }
-        if (d->look1.f68 > 0.7853982f) {
-            d->look1.f68 = 0.7853982f;
-        } else if (d->look1.f68 < -0.7853982f) {
-            d->look1.f68 = -0.7853982f;
+        if (d->look1.f68 > DEG(45)) {
+            d->look1.f68 = DEG(45);
+        } else if (d->look1.f68 < -DEG(45)) {
+            d->look1.f68 = -DEG(45);
         }
         update_joint_animation((char *)m, (char *)&d->look0, 2, g_frame_scale_sq * 0.03f, g_frame_scale_sq * 0.3f);
         update_joint_animation((char *)m, (char *)&d->look1, 3, g_frame_scale_sq * 0.03f, g_frame_scale_sq * 0.3f);
@@ -2270,12 +2268,12 @@ void kerwan_path_enemy_update(Moby *m) {
             MoveCtl_Init((char *)&d->mv);
             d->mv.fC = 3.0f;
             d->mv.f18 = 0.0f;
-            d->mv.f3C = g_frame_time_sq * 6.2831855f;
-            d->mv.f40 = g_frame_time_sq * 12.566371f;
-            d->mv.f44 = g_frame_time * 3.1415927f;
+            d->mv.f3C = g_frame_time_sq * DEG(360);
+            d->mv.f40 = g_frame_time_sq * DEG(720);
+            d->mv.f44 = g_frame_time * DEG(180);
             d->mv.f24 = g_frame_time * 6.0f;
             d->mv.f8 = 2.0f;
-            d->mv.f28 = 3.1415927f;
+            d->mv.f28 = DEG(180);
             d->mv.f2C = d->mv.f24 * multiply_global_factor(15.0f);
             d->mv.i38 = 9;
             d->f20 = 3.0f;
@@ -2362,7 +2360,7 @@ void kerwan_path_enemy_update(Moby *m) {
                            FastDecTimer(&d->s250)) {
                     if (FastDiffRots((*(float (*)[4]) & m->rot)[2],
                                      fast_atan2(tgt.pos[0] - (*(float (*)[4]) & m->pos)[0],
-                                                tgt.pos[1] - (*(float (*)[4]) & m->pos)[1])) < 0.7853982f) {
+                                                tgt.pos[1] - (*(float (*)[4]) & m->pos)[1])) < DEG(45)) {
                         if (m->visible != 0) {
                             m->state = 4;
                             if (m->prev_seq != 3) {
@@ -2439,13 +2437,13 @@ void kerwan_path_enemy_update(Moby *m) {
                 b[2] *= 0.5f;
                 ang = fast_atan2(b[0], b[1]);
                 df = FastSubRots(ang, (*(float (*)[4]) & m->rot)[2]);
-                if (df > 0.5235988f) {
-                    ang = FastAddRots((*(float (*)[4]) & m->rot)[2], 0.5235988f);
+                if (df > DEG(30)) {
+                    ang = FastAddRots((*(float (*)[4]) & m->rot)[2], DEG(30));
                     b[0] = FastCos(ang) * (g_frame_time * 6.0f);
                     b[1] = FastSin(ang) * (g_frame_time * 6.0f);
                     b[2] = 0.0f;
-                } else if (df < -0.5235988f) {
-                    ang = FastAddRots((*(float (*)[4]) & m->rot)[2], -0.5235988f);
+                } else if (df < -DEG(30)) {
+                    ang = FastAddRots((*(float (*)[4]) & m->rot)[2], -DEG(30));
                     b[0] = FastCos(ang) * (g_frame_time * 6.0f);
                     b[1] = FastSin(ang) * (g_frame_time * 6.0f);
                     b[2] = 0.0f;
@@ -2475,7 +2473,7 @@ void kerwan_path_enemy_update(Moby *m) {
                     FastDecTimer(&d->s250) &&
                     FastDiffRots((*(float (*)[4]) & m->rot)[2],
                                  fast_atan2(tgt.pos[0] - (*(float (*)[4]) & m->pos)[0],
-                                            tgt.pos[1] - (*(float (*)[4]) & m->pos)[1])) < 0.08726646f &&
+                                            tgt.pos[1] - (*(float (*)[4]) & m->pos)[1])) < DEG(5) &&
                     m->visible != 0) {
                     break;
                 }
@@ -2530,7 +2528,7 @@ void kerwan_path_enemy_update(Moby *m) {
                     vec_distance_xy((*(float (*)[4]) & m->pos), &tgt) < 3.5f &&
                     FastDiffRots(fast_atan2(tgt.pos[0] - (*(float (*)[4]) & m->pos)[0],
                                             tgt.pos[1] - (*(float (*)[4]) & m->pos)[1]),
-                                 (*(float (*)[4]) & m->rot)[2]) < 0.2617994f) {
+                                 (*(float (*)[4]) & m->rot)[2]) < DEG(15)) {
                     hit.m = m;
                     hit.flags = 0x10001;
                     hit.f = 1.0f;
@@ -2829,7 +2827,7 @@ void kerwan_path_enemy_update(Moby *m) {
             switch (m->prev_seq) {
                 case 1:
                     MobySpringTurn((char *)m, &d->f258, d->f28C, 0.09f, 0.27f, 0.15f);
-                    if (FastDiffRots((*(float (*)[4]) & m->rot)[2], d->f28C) < 0.034906585f) {
+                    if (FastDiffRots((*(float (*)[4]) & m->rot)[2], d->f28C) < DEG(2)) {
                         d->b263 = scale_ticks(60);
                         if (m->command >= 7 && m->command <= 8) {
                             if (m->command == 7) {
@@ -2851,7 +2849,7 @@ void kerwan_path_enemy_update(Moby *m) {
                     break;
                 case 9:
                     MobySpringTurn((char *)m, &d->f258, d->f28C, 0.01f, 0.3f, 0.2f);
-                    if (FastDiffRots((*(float (*)[4]) & m->rot)[2], d->f28C) < 0.034906585f) {
+                    if (FastDiffRots((*(float (*)[4]) & m->rot)[2], d->f28C) < DEG(2)) {
                         d->b263 = scale_ticks(60);
                         if (m->command >= 7 && m->command <= 8) {
                             if (m->command == 7) {
@@ -3235,8 +3233,8 @@ void func_L03_002CA970_r(Moby *m) {
                 d->q.b3D = 0;
                 *(OvlQuad_2CA970 *)vec = *(OvlQuad_2CA970 *)&hit->unk_10;
                 HeadingFromVector_r(vec, &angle, &d->q.f18, &d->q.f1C);
-                if (FastDiffRots((*(float (*)[4]) & m->rot)[2], angle) < 1.0471976f) {
-                    (*(float (*)[4]) & m->rot)[2] = FastAddRots(angle, 3.1415927f);
+                if (FastDiffRots((*(float (*)[4]) & m->rot)[2], angle) < DEG(60)) {
+                    (*(float (*)[4]) & m->rot)[2] = FastAddRots(angle, DEG(180));
                 }
                 InitKnockback_r(angle, m, (char *)d + 0x70, 5, 5, 0);
                 MobySetAnimation(m, 5, 5);
@@ -3468,7 +3466,7 @@ void func_L03_002CB068_r(Moby *m) {
             ang = FastDiffRots(ang, fast_atan2(target.pos[0] - (*(float (*)[4]) & m->pos)[0],
                                                target.pos[1] - (*(float (*)[4]) & m->pos)[1]));
             dist = fast_vec_dist(&target, pt);
-            if (ang < 1.5707964f) {
+            if (ang < DEG(90)) {
                 if (best_ang < ang) {
                     best = pf->idx;
                     best_dist = dist;

@@ -93,8 +93,8 @@ void bomb_update(M_2aedd0 *m) {
         {
             Q_2aedd0 q;
 
-            m->rx = FastAddRots(m->rx, g_frame_time * 2.0943952f);
-            m->ry = FastAddRots(m->ry, g_frame_time * 7.8539815f);
+            m->rx = FastAddRots(m->rx, g_frame_time * DEG(120));
+            m->ry = FastAddRots(m->ry, g_frame_time * DEG(450));
             qcopy_nc(&old, &m->pos);
             FastVecAdd(&m->pos, &m->pos, d);
             if (d->h68 == 0) {

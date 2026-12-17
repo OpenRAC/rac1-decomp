@@ -38,7 +38,7 @@ void spawn_explosion(struct Moby *m, void *unused, char *pos, float fA, float fB
             Q_25F4A8 dir;
             float a;
             float b;
-            a = random_float_between(0.2617994f, 1.3962634f);
+            a = random_float_between(DEG(15), DEG(80));
             b = random_angle_radians();
             BuildSphericalOffset(&dir, fF * (random_float_between(7.0f, 10.5f) * g_frame_time_r), b, a);
             dir.f[2] += g_frame_time_r * 3.0f;
@@ -74,7 +74,7 @@ void spawn_explosion(struct Moby *m, void *unused, char *pos, float fA, float fB
                 float a;
                 float b;
                 int sel;
-                a = random_float_between(0.2617994f, 1.3089969f);
+                a = random_float_between(DEG(15), DEG(75));
                 b = random_angle_radians();
                 BuildSphericalOffset(&rnd, fF * (random_float_between(7.0f, 10.5f) * g_frame_time_r), b, a);
                 rnd.f[2] += g_frame_time_r + g_frame_time_r;

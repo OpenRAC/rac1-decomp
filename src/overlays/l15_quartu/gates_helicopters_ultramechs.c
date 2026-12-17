@@ -480,7 +480,7 @@ void swinging_door_update(struct Moby *moby) {
             if (vars->reverse) {
                 moby->flags |= 0x8000;
             }
-            step = D_L15_0016157C_A4D88 * 0.017453292f;
+            step = D_L15_0016157C_A4D88 * DEG_TO_RAD;
             if (!vars->reverse) {
                 step = -step;
             }
@@ -500,8 +500,8 @@ void swinging_door_update(struct Moby *moby) {
             break;
         case 2:
             vars->swing =
-                FastAddRots(vars->swing, D_L15_0016157C_A4D88 / D_L15_00161580_A4D88 * 0.017453292f * g_frame_time);
-            limit = D_L15_0016157C_A4D88 * 0.017453292f;
+                FastAddRots(vars->swing, D_L15_0016157C_A4D88 / D_L15_00161580_A4D88 * DEG_TO_RAD * g_frame_time);
+            limit = D_L15_0016157C_A4D88 * DEG_TO_RAD;
             if (vars->swing < limit) {
                 vars->swing = limit;
                 moby->state = 3;
@@ -520,7 +520,7 @@ void swinging_door_update(struct Moby *moby) {
             break;
         case 4:
             vars->swing =
-                FastAddRots(vars->swing, -(D_L15_0016157C_A4D88 / D_L15_00161580_A4D88 * 0.017453292f * g_frame_time));
+                FastAddRots(vars->swing, -(D_L15_0016157C_A4D88 / D_L15_00161580_A4D88 * DEG_TO_RAD * g_frame_time));
             if (0.0f < vars->swing) {
                 vars->swing = 0.0f;
                 moby->state = 1;
@@ -758,11 +758,11 @@ void exploding_prop_update(struct Moby *moby) {
         for (spark = 0; spark < 25; spark++) {
             float radius, angle;
             int life;
-            angle = random_float_between(moby->rot.z, 1.5707963267948966f);
+            angle = random_float_between(moby->rot.z, DEG(90));
             radius = FastCos(angle);
             radius *= random_float_between(-3.0f, 3.0f);
             offset.f[0] = radius;
-            angle = random_float_between(moby->rot.z, 1.5707963267948966f);
+            angle = random_float_between(moby->rot.z, DEG(90));
             radius = FastSin(angle);
             radius *= random_float_between(-3.0f, 3.0f);
             offset.f[1] = radius;
@@ -791,11 +791,11 @@ void exploding_prop_update(struct Moby *moby) {
             float radius, angle;
             int color1, color2, life;
             __builtin_memcpy(colors, quartu_hit_effect_colors, 12);
-            angle = random_float_between(moby->rot.z, 1.5707963267948966f);
+            angle = random_float_between(moby->rot.z, DEG(90));
             radius = FastCos(angle);
             radius *= random_float_between(-3.0f, 3.0f);
             offset.f[0] = radius;
-            angle = random_float_between(moby->rot.z, 1.5707963267948966f);
+            angle = random_float_between(moby->rot.z, DEG(90));
             radius = FastSin(angle);
             radius *= random_float_between(-3.0f, 3.0f);
             offset.f[1] = radius;
@@ -947,22 +947,21 @@ void construction_arm_update(char *moby) {
             }
             if (!ok)
                 break;
-            arm_vars->target_yaw = random_float_between(-0.209439516f, 0.209439516f);
+            arm_vars->target_yaw = random_float_between(-DEG(12), DEG(12));
             m->state = CONSTRUCTION_ARM_TURN_TO_TARGET_YAW;
             break;
         }
         case CONSTRUCTION_ARM_TURN_TO_TARGET_YAW: {
             int r = random_int_between(0, 1);
             arm_vars->side = r;
-            if (FastDiffRots(arm_vars->yaw, arm_vars->target_yaw) < 0.00872664619f) {
+            if (FastDiffRots(arm_vars->yaw, arm_vars->target_yaw) < DEG(0.5)) {
                 int k = arm_vars->side * 2 + 1;
                 int q = scale_ticks(6);
                 MobyBlendAnimation(m, k, 0, q);
                 m->state = CONSTRUCTION_ARM_WAIT_FOR_ENTRY_ANIMATION;
             }
-            arm_vars->yaw =
-                SpringTurn(&arm_vars->yaw_velocity, arm_vars->yaw, arm_vars->target_yaw, g_frame_time_sq * 1.57079637f,
-                           g_frame_time_sq * 0.785398185f, g_frame_time * 0.785398185f);
+            arm_vars->yaw = SpringTurn(&arm_vars->yaw_velocity, arm_vars->yaw, arm_vars->target_yaw,
+                                       g_frame_time_sq * DEG(90), g_frame_time_sq * DEG(45), g_frame_time * DEG(45));
             break;
         }
         case CONSTRUCTION_ARM_WAIT_FOR_ENTRY_ANIMATION: {
@@ -1147,13 +1146,13 @@ void steer_helicopter(struct Moby *moby, Vec4 *goal, Vec4 *look) {
     angle = fast_atan2(vars->delta.f[0], vars->delta.f[1]);
     angle = FastSubRots(angle, moby->rot.z);
     c = FastCos(angle);
-    yaw_target = (vars->speed * 0.34906584f * c) / (frame_time * 10.0f);
+    yaw_target = (vars->speed * DEG(20) * c) / (frame_time * 10.0f);
     s = FastSin(angle);
-    pitch_target = (vars->speed * -0.34906584f * s) / (frame_time * 10.0f);
-    moby->rot.y = SpringTurn(&vars->yaw_velocity, moby->rot.y, yaw_target, frame_time_sq * 0.5235988f,
-                             frame_time_sq * 1.0471976f, frame_time * 0.7853982f);
-    moby->rot.x = SpringTurn(&vars->pitch_velocity, moby->rot.x, pitch_target, frame_time_sq * 1.0471976f,
-                             frame_time_sq * 2.0943952f, frame_time * 1.5707964f);
+    pitch_target = (vars->speed * -DEG(20) * s) / (frame_time * 10.0f);
+    moby->rot.y = SpringTurn(&vars->yaw_velocity, moby->rot.y, yaw_target, frame_time_sq * DEG(30),
+                             frame_time_sq * DEG(60), frame_time * DEG(45));
+    moby->rot.x = SpringTurn(&vars->pitch_velocity, moby->rot.x, pitch_target, frame_time_sq * DEG(60),
+                             frame_time_sq * DEG(120), frame_time * DEG(90));
 }
 typedef int OvlQuad __attribute__((mode(TI)));
 typedef struct {
@@ -1519,12 +1518,12 @@ void helicopter_update(HMoby_6950 *m) {
                 float tx;
                 float ty;
                 ang = FastSubRots(fast_atan2(v80.f[0], v80.f[1]), m->rot.f[2]);
-                tx = d->speed * 0.34906584f * FastCos(ang) / (g_frame_time * 10.0f);
-                ty = d->speed * -0.34906584f * FastSin(ang) / (g_frame_time * 10.0f);
-                m->rot.f[1] = SpringTurn(&d->f178, m->rot.f[1], tx, g_frame_time_sq * 0.5235988f,
-                                         g_frame_time_sq * 1.0471976f, g_frame_time * 0.7853982f);
-                m->rot.f[0] = SpringTurn(&d->f174, m->rot.f[0], ty, g_frame_time_sq * 1.0471976f,
-                                         g_frame_time_sq * 2.0943952f, g_frame_time * 1.5707964f);
+                tx = d->speed * DEG(20) * FastCos(ang) / (g_frame_time * 10.0f);
+                ty = d->speed * -DEG(20) * FastSin(ang) / (g_frame_time * 10.0f);
+                m->rot.f[1] = SpringTurn(&d->f178, m->rot.f[1], tx, g_frame_time_sq * DEG(30),
+                                         g_frame_time_sq * DEG(60), g_frame_time * DEG(45));
+                m->rot.f[0] = SpringTurn(&d->f174, m->rot.f[0], ty, g_frame_time_sq * DEG(60),
+                                         g_frame_time_sq * DEG(120), g_frame_time * DEG(90));
             }
             break;
         }
@@ -1614,12 +1613,12 @@ void helicopter_update(HMoby_6950 *m) {
                 float tx;
                 float ty;
                 ang = FastSubRots(fast_atan2(v80.f[0], v80.f[1]), m->rot.f[2]);
-                tx = d->speed * 0.34906584f * FastCos(ang) / (g_frame_time * 10.0f);
-                ty = d->speed * -0.34906584f * FastSin(ang) / (g_frame_time * 10.0f);
-                m->rot.f[1] = SpringTurn(&d->f178, m->rot.f[1], tx, g_frame_time_sq * 0.5235988f,
-                                         g_frame_time_sq * 1.0471976f, g_frame_time * 0.7853982f);
-                m->rot.f[0] = SpringTurn(&d->f174, m->rot.f[0], ty, g_frame_time_sq * 1.0471976f,
-                                         g_frame_time_sq * 2.0943952f, g_frame_time * 1.5707964f);
+                tx = d->speed * DEG(20) * FastCos(ang) / (g_frame_time * 10.0f);
+                ty = d->speed * -DEG(20) * FastSin(ang) / (g_frame_time * 10.0f);
+                m->rot.f[1] = SpringTurn(&d->f178, m->rot.f[1], tx, g_frame_time_sq * DEG(30),
+                                         g_frame_time_sq * DEG(60), g_frame_time * DEG(45));
+                m->rot.f[0] = SpringTurn(&d->f174, m->rot.f[0], ty, g_frame_time_sq * DEG(60),
+                                         g_frame_time_sq * DEG(120), g_frame_time * DEG(90));
             }
             break;
         case 7: {
@@ -1631,7 +1630,7 @@ void helicopter_update(HMoby_6950 *m) {
                 vA0.f[0] = FastCos(r) * 1.5f;
                 vA0.f[1] = FastSin(r) * 1.5f;
                 vA0.i[2] = 0;
-                r = FastAddRots(r, 1.5707964f);
+                r = FastAddRots(r, DEG(90));
                 add_vectors(&vB0, &vA0, &v90);
             }
             moby_point_position(m, 5, &vA0);
@@ -1681,7 +1680,7 @@ void helicopter_update(HMoby_6950 *m) {
         float z = m->pos.f[2] - helicopter_bob_amplitude * FastCos(d->bob);
         float arg = helicopter_bob_period * 60.0f;
         m->pos.f[2] = z;
-        d->bob = FastAddRots(d->bob, 6.2831855f / multiply_global_factor(arg));
+        d->bob = FastAddRots(d->bob, DEG(360) / multiply_global_factor(arg));
     }
     m->pos.f[2] += helicopter_bob_amplitude * FastCos(d->bob);
     if (d->child != 0) {
@@ -1698,11 +1697,11 @@ void helicopter_update(HMoby_6950 *m) {
         matrix_from_basis_rows(&v80, m->mtx);
         transform_vector(&vD0, &vD0, &v80);
         a = fast_atan2(vD0.f[0], vD0.f[1]);
-        d->yaw = SpringTurn(&d->yawVel, d->yaw, a, g_frame_time_sq * 6.2831855f, g_frame_time_sq * 12.566371f,
-                            g_frame_time * 6.2831855f);
+        d->yaw = SpringTurn(&d->yawVel, d->yaw, a, g_frame_time_sq * DEG(360), g_frame_time_sq * DEG(720),
+                            g_frame_time * DEG(360));
         a = fast_atan2(vector_length_xy(&vD0), vD0.f[2]);
-        d->pitch = SpringTurn(&d->pitchVel, d->pitch, -a, g_frame_time_sq * 3.1415927f, g_frame_time_sq * 6.2831855f,
-                              g_frame_time * 1.5707964f);
+        d->pitch = SpringTurn(&d->pitchVel, d->pitch, -a, g_frame_time_sq * DEG(180), g_frame_time_sq * DEG(360),
+                              g_frame_time * DEG(90));
         build_axis_rotation_quaternion(d->anim0 + 0x10, 2, d->yaw);
         build_axis_rotation_quaternion(d->anim1 + 0x10, 2, d->pitch);
         d->shot = 0;
@@ -1713,11 +1712,11 @@ void helicopter_update(HMoby_6950 *m) {
         matrix_from_basis_rows(&v80, m->mtx);
         transform_vector(&vD0, &vD0, &v80);
         a = fast_atan2(vD0.f[0], vD0.f[1]);
-        d->yaw = SpringTurn(&d->yawVel, d->yaw, a, g_frame_time_sq * 6.2831855f, g_frame_time_sq * 12.566371f,
-                            g_frame_time * 6.2831855f);
+        d->yaw = SpringTurn(&d->yawVel, d->yaw, a, g_frame_time_sq * DEG(360), g_frame_time_sq * DEG(720),
+                            g_frame_time * DEG(360));
         a = fast_atan2(vector_length_xy(&vD0), vD0.f[2]);
-        d->pitch = SpringTurn(&d->pitchVel, d->pitch, -a, g_frame_time_sq * 3.1415927f, g_frame_time_sq * 6.2831855f,
-                              g_frame_time * 1.5707964f);
+        d->pitch = SpringTurn(&d->pitchVel, d->pitch, -a, g_frame_time_sq * DEG(180), g_frame_time_sq * DEG(360),
+                              g_frame_time * DEG(90));
         build_axis_rotation_quaternion(d->anim0 + 0x10, 2, d->yaw);
         build_axis_rotation_quaternion(d->anim1 + 0x10, 2, d->pitch);
     }
@@ -1747,8 +1746,8 @@ void process_helicopter_hits(char *m) {
                 hit_away_heading = fast_atan2(((struct Moby *)m)->pos.x - hit_record->unk_00,
                                               ((struct Moby *)m)->pos.y - hit_record->unk_04);
                 relative_hit_heading = FastSubRots(hit_away_heading, ((struct Moby *)m)->rot.z);
-                recoil_rotation_y = FastCos(relative_hit_heading) * 0.08726646f;
-                recoil_rotation_x = FastSin(relative_hit_heading) * -0.34906584f;
+                recoil_rotation_y = FastCos(relative_hit_heading) * DEG(5);
+                recoil_rotation_x = FastSin(relative_hit_heading) * -DEG(20);
                 if (absolute_float(((struct Moby *)m)->rot.x) < absolute_float(recoil_rotation_x)) {
                     ((struct Moby *)m)->rot.x = recoil_rotation_x;
                     helicopter_vars->recoil_pitch = 0.0f;
@@ -2098,7 +2097,7 @@ void ultramech_unlimited_update(UMoby *m) {
             if (d->w164 != 2) {
                 SteerAngleWithVelocity_v(
                     &m->rot.f[2], fast_atan2(tgt->pos.f[0] - m->pos.f[0], tgt->pos.f[1] - m->pos.f[1]), &d->turnVel,
-                    g_frame_time_sq * 8.726646f, g_frame_time_sq * 8.726646f, g_frame_time * 12.566371f);
+                    g_frame_time_sq * DEG(500), g_frame_time_sq * DEG(500), g_frame_time * DEG(720));
                 if (fast_dec_timer(&d->timer)) {
                     if (d->w1D8 == 0 && vec_distance_xy(&m->pos, &tgt->pos) < ultramech_approach_target_range_gp) {
                         m->state = 7;
@@ -2126,7 +2125,7 @@ void ultramech_unlimited_update(UMoby *m) {
                 int fire = -1;
                 SteerAngleWithVelocity_v(
                     &m->rot.f[2], fast_atan2(tgt->pos.f[0] - m->pos.f[0], tgt->pos.f[1] - m->pos.f[1]), &d->turnVel,
-                    g_frame_time_sq * 8.726646f, g_frame_time_sq * 8.726646f, g_frame_time * 12.566371f);
+                    g_frame_time_sq * DEG(500), g_frame_time_sq * DEG(500), g_frame_time * DEG(720));
                 if (m->anim == 7) {
                     if (is_value_within_interpolated_window((char *)m, 0.0f))
                         fire = 1;
@@ -2185,7 +2184,7 @@ void ultramech_unlimited_update(UMoby *m) {
             if (d->w164 != 2) {
                 SteerAngleWithVelocity_v(
                     &m->rot.f[2], fast_atan2(tgt->pos.f[0] - m->pos.f[0], tgt->pos.f[1] - m->pos.f[1]), &d->turnVel,
-                    g_frame_time_sq * 8.726646f, g_frame_time_sq * 8.726646f, g_frame_time * 12.566371f);
+                    g_frame_time_sq * DEG(500), g_frame_time_sq * DEG(500), g_frame_time * DEG(720));
                 if (d->w1D8 == 0 && vec_distance_xy(&m->pos, &tgt->pos) < 8.0f && d->w1D4 == 0 &&
                     d->point < quartu_paths[((UPaths *)((char *)d + 0x180))->idx[d->side]]->n - 1) {
                     m->state = 3;
@@ -2227,14 +2226,14 @@ void ultramech_unlimited_update(UMoby *m) {
                 if (m->anim != 0)
                     MobyBlendAnimation(m, 0, 0, scale_ticks(20));
             }
-            MobySpringTurn((char *)m, &d->turnVel, ang, g_frame_time_sq * 1.0471976f, g_frame_time_sq * 3.1415927f,
-                           g_frame_time * 3.1415927f);
+            MobySpringTurn((char *)m, &d->turnVel, ang, g_frame_time_sq * DEG(60), g_frame_time_sq * DEG(180),
+                           g_frame_time * DEG(180));
             qcopy(&v10, &m->pos);
             FastVecSub(&v30, &v20, &m->pos);
             v20.q = v30.q;
             vec_scale_to_length(&v20, &v20, g_frame_time * 6.5f);
             add_vectors(&v30, &v20, &m->pos);
-            if (!move_moby_xy_with_collision_constraints(m, &v10, &v20, 1, 2.25f, 1.75f, 0.5f, 0.5235988f) ||
+            if (!move_moby_xy_with_collision_constraints(m, &v10, &v20, 1, 2.25f, 1.75f, 0.5f, DEG(30)) ||
                 point_in_path_xy(&v10, quartu_paths[d->side]->pt, quartu_paths[d->side]->n)) {
                 qcopy(&m->pos, &v10);
                 m->state = 4;
@@ -2247,8 +2246,8 @@ void ultramech_unlimited_update(UMoby *m) {
         }
         case 8:
             SteerAngleWithVelocity_v(&m->rot.f[2], fast_atan2(tgt->pos.f[0] - m->pos.f[0], tgt->pos.f[1] - m->pos.f[1]),
-                                     &d->turnVel, g_frame_time_sq * 8.726646f, g_frame_time_sq * 8.726646f,
-                                     g_frame_time * 12.566371f);
+                                     &d->turnVel, g_frame_time_sq * DEG(500), g_frame_time_sq * DEG(500),
+                                     g_frame_time * DEG(720));
             if (m->animFlags & 2) {
                 if (vec_distance_xy(&m->pos, &tgt->pos) < ultramech_melee_range_gp && d->w1D4 == 0 &&
                     d->point < quartu_paths[((UPaths *)((char *)d + 0x180))->idx[d->side]]->n - 1) {
@@ -2587,11 +2586,11 @@ void linked_turning_moby_update(char *moby) {
         int linked_moby_state = other->state;
         float step;
         if (linked_moby_state == 2) {
-            step = linked_state_yaw_rate_degrees_gp * 0.017453292f * g_frame_time;
+            step = linked_state_yaw_rate_degrees_gp * DEG_TO_RAD * g_frame_time;
             if (linked_moby_vars->reversed != 0)
                 step = -step;
         } else if (linked_moby_state == 4) {
-            step = linked_state_yaw_rate_degrees_gp * 0.017453292f * g_frame_time;
+            step = linked_state_yaw_rate_degrees_gp * DEG_TO_RAD * g_frame_time;
             if (linked_moby_vars->reversed == 0)
                 step = -step;
         } else {
@@ -2618,8 +2617,8 @@ void SideDriftUpdate(char *moby) {
             }
             case CONVEYOR_BELT_UPDATE_FRAME_OFFSET:
                 m->anim_speed = 1.3888889f;
-                data->drift_x = FastCos(FastAddRots(m->rot.z, 1.5707964f)) * (g_frame_time * 2.5f);
-                data->drift_y = FastSin(FastAddRots(m->rot.z, 1.5707964f)) * (g_frame_time * 2.5f);
+                data->drift_x = FastCos(FastAddRots(m->rot.z, DEG(90))) * (g_frame_time * 2.5f);
+                data->drift_y = FastSin(FastAddRots(m->rot.z, DEG(90))) * (g_frame_time * 2.5f);
                 data->drift_z = 0;
                 break;
         }
@@ -2780,7 +2779,7 @@ void bolt_grabber_update(unsigned char *m) {
     };
     struct Moby *moby = (struct Moby *)m;
 
-    moby->rot.z = FastAddRots(moby->rot.z, g_frame_time * 1.5707964f);
+    moby->rot.z = FastAddRots(moby->rot.z, g_frame_time * DEG(90));
     moby->scale = moby->pclass->scale * bolt_grabber_scale_multiplier_gp;
     switch (moby->state) {
         case BOLT_GRABBER_INITIALIZE:
@@ -2879,7 +2878,7 @@ void draw_moby_radial_ripple_mesh_buffers(char *moby) {
     ripple_data->f0 = ripple_data->f4;
     ripple_data->f4 =
         FastAddRots(ripple_data->f4, 360.0f / multiply_global_factor(ripple_mesh_buffers_phase_advance_divisor_gp) *
-                                         0.017453292f * g_frame_time);
+                                         DEG_TO_RAD * g_frame_time);
     get_moby_color(moby, &r, &g, &b);
     color = (ripple_mesh_buffers_vertex_alpha << 24) | (b << 16) | (g << 8) | r;
     for (i = 0; i < 3; i++) {
@@ -2889,7 +2888,7 @@ void draw_moby_radial_ripple_mesh_buffers(char *moby) {
             float t = quartu_ripple_wave_height *
                       FastSin(FastAddRots(FastNormalizeAngle(fast_fmod(square_root(p[0] * p[0] + p[1] * p[1]),
                                                                        ripple_mesh_buffers_radial_wavelength_gp) *
-                                                             6.2831855f / ripple_mesh_buffers_radial_wavelength_gp),
+                                                             DEG(360) / ripple_mesh_buffers_radial_wavelength_gp),
                                           ripple_data->f4));
             *(float *)(j * 12 + ((int *)&ripple_mesh_buffers_world_vertex_tables)[i]) = p[0] + m->pos.x;
             *(float *)(j * 12 + ((int *)&ripple_mesh_buffers_world_vertex_tables)[i] + 4) = p[1] + m->pos.y;
@@ -2968,7 +2967,7 @@ void RingWave_DrawA(char *moby) {
     VU1_addGSregister(0x14, 0xFF9000000260L);
     data->prev = data->angle;
     data->angle = FastAddRots(data->angle, 360.0f / multiply_global_factor(ripple_mesh_phase_advance_divisor_gp) *
-                                               0.017453292f * g_frame_time);
+                                               DEG_TO_RAD * g_frame_time);
     get_moby_color(moby, &r, &g, &b);
     /* The second float of each pair in uv_scroll_factors: v_scroll_factors->f[0] is f[1], v_scroll_factors->f[2] is
        f[3]. */
@@ -2981,7 +2980,7 @@ void RingWave_DrawA(char *moby) {
         float y = template_vertex[1];
         float rad = square_root(x * x + y * y);
         float radius_remainder = fast_fmod(rad, ring_wave_wavelength);
-        float w = FastNormalizeAngle(radius_remainder * 6.2831855f / ring_wave_wavelength);
+        float w = FastNormalizeAngle(radius_remainder * DEG(360) / ring_wave_wavelength);
         float z = FastSin(FastAddRots(w, data->angle));
         output_vertex[0] = template_vertex[0] + ((struct Moby *)moby)->pos.x;
         *(float *)((char *)ripple_mesh_world_vertices + 4 + output_vertex_byte_offset) =
@@ -3278,24 +3277,24 @@ void codebot_slot_update(char *moby) {
             float a;
             if (can_spawn_codebot_slot_effect(data[0]) == 0)
                 break;
-            a = FastCos(FastAddRots(m->rot.z, -1.5707964f));
+            a = FastCos(FastAddRots(m->rot.z, -DEG(90)));
             vec[0] = a + a;
-            a = FastSin(FastAddRots(m->rot.z, -1.5707964f));
+            a = FastSin(FastAddRots(m->rot.z, -DEG(90)));
             vec[1] = a + a;
             vec[2] = 0.0f;
             add_vectors(&position, vec, &m->pos);
             clear_u64_value(tmp);
-            tmp[2] = FastAddRots(m->rot.z, 1.5707964f);
-            tmp[1] = 1.5707964f;
+            tmp[2] = FastAddRots(m->rot.z, DEG(90));
+            tmp[1] = DEG(90);
             data[1] = (int)spawn_codebot_slot_effect((char *)vec, (char *)tmp);
             data[2] = 0;
-            vec[0] = FastCos(FastAddRots(m->rot.z, -1.5707964f)) * 3.0f;
-            vec[1] = FastSin(FastAddRots(m->rot.z, -1.5707964f)) * 3.0f;
+            vec[0] = FastCos(FastAddRots(m->rot.z, -DEG(90))) * 3.0f;
+            vec[1] = FastSin(FastAddRots(m->rot.z, -DEG(90))) * 3.0f;
             vec[2] = 0.0f;
             add_vectors(&position, vec, &m->pos);
             vec[2] = probe_ground_height(vec, 0, 0.5f);
             clear_u64_value(tmp);
-            tmp[2] = FastAddRots(m->rot.z, 1.5707964f);
+            tmp[2] = FastAddRots(m->rot.z, DEG(90));
             place_hero(vec, tmp, HERO_STATE_STAND_STILL, 0);
             {
                 int d = data[8];
@@ -3311,10 +3310,10 @@ void codebot_slot_update(char *moby) {
             if (data[1] == 0)
                 break;
             angle = 360.0f / multiply_global_factor(360.0f);
-            *(float *)&data[2] = FastAddRots(*(float *)&data[2], angle * 0.017453292f);
+            *(float *)&data[2] = FastAddRots(*(float *)&data[2], angle * DEG_TO_RAD);
             angle = FastCos(*(float *)&data[2]) + 1.0f;
-            vec[0] = FastCos(FastAddRots(m->rot.z, -1.5707964f)) * angle;
-            vec[1] = FastSin(FastAddRots(m->rot.z, -1.5707964f)) * angle;
+            vec[0] = FastCos(FastAddRots(m->rot.z, -DEG(90))) * angle;
+            vec[1] = FastSin(FastAddRots(m->rot.z, -DEG(90))) * angle;
             vec[2] = 0.0f;
             effect = (char *)data[1];
             FastVecAdd(tmp, &m->pos, vec);
@@ -3338,25 +3337,25 @@ void codebot_slot_update(char *moby) {
             quartu_codebot_slot_done = 1;
             effect = (char *)data[1];
             if (effect == 0) {
-                float a = FastAddRots(m->rot.z, -1.5707964f);
+                float a = FastAddRots(m->rot.z, -DEG(90));
                 vec[0] = FastCos(a) * 0.5f;
-                vec[1] = FastSin(FastAddRots(m->rot.z, -1.5707964f)) * 0.5f;
+                vec[1] = FastSin(FastAddRots(m->rot.z, -DEG(90))) * 0.5f;
                 vec[2] = 0.0f;
                 add_vectors(&position, vec, &m->pos);
                 clear_u64_value(tmp);
-                tmp[2] = FastAddRots(m->rot.z, 1.5707964f);
-                tmp[1] = 1.5707964f;
+                tmp[2] = FastAddRots(m->rot.z, DEG(90));
+                tmp[1] = DEG(90);
                 *(OvlQuad *)&position = *(OvlQuad *)&m->pos;
                 data[1] = (int)spawn_codebot_slot_effect((char *)&position, (char *)tmp);
             } else {
-                float a = FastAddRots(m->rot.z, -1.5707964f);
+                float a = FastAddRots(m->rot.z, -DEG(90));
                 vec[0] = FastCos(a) * 0.5f;
-                vec[1] = FastSin(FastAddRots(m->rot.z, -1.5707964f)) * 0.5f;
+                vec[1] = FastSin(FastAddRots(m->rot.z, -DEG(90))) * 0.5f;
                 vec[2] = 0.0f;
                 add_vectors(&position, vec, &m->pos);
                 clear_u64_value(tmp);
-                tmp[2] = FastAddRots(m->rot.z, 1.5707964f);
-                tmp[1] = 1.5707964f;
+                tmp[2] = FastAddRots(m->rot.z, DEG(90));
+                tmp[1] = DEG(90);
                 *(OvlQuad *)((char *)data[1] + 0x10) = *(OvlQuad *)vec;
                 *(OvlQuad *)((char *)data[1] + 0x40) = *(OvlQuad *)tmp;
             }

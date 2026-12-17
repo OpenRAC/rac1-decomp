@@ -209,7 +209,7 @@ void walker_update_gait(Moby *m, WalkData *d, int flags, float speed, float ang,
                 d->bB7 = 13;
                 d->bB6 = walker_gait_mask(d->anim[7], (float)d->anim[7]->i14);
                 d->sEC = 0;
-            } else if (speed > g_frame_time * 0.21f || FastDiffRots(m->rot.z, ang) > 0.10471976f) {
+            } else if (speed > g_frame_time * 0.21f || FastDiffRots(m->rot.z, ang) > DEG(6)) {
                 d->sEC++;
                 if (d->sEC >= 4) {
                     {

@@ -678,7 +678,7 @@ void update_electric_water_bolt_effect(Moby *moby) {
     FastVecSub(&s[0], &data->b, &data->a);
     vec_scale_to_length(&s[0], &s[0], 1.0f);
     FastVecCross(&s[1], &s[0], hero_gravity_dir);
-    build_look_at_matrix(&s[0], &s[0], &s[1], 0.17453292f);
+    build_look_at_matrix(&s[0], &s[0], &s[1], DEG(10));
     FastVecScale(&s[3], &s[0], scale);
     qcopy(electric_water_bolt_points_r2[0], &data->a);
     qcopy(electric_water_bolt_points_r2[1], &data->a);
@@ -743,7 +743,7 @@ void update_electric_water_bolt_effect(Moby *moby) {
             h = h * FastSin(g) + randf_sym(0.0f, 0.1f);
             electric_water_bolt_points_r2[1][i].f[2] = electric_water_bolt_points_r2[1][i].f[2] + h;
             electric_water_mirror_bolt_height_offsets[i] = h;
-            ang = FastAddRots(fast_atan2(s[1].f[0], s[1].f[1]), 1.5707964f);
+            ang = FastAddRots(fast_atan2(s[1].f[0], s[1].f[1]), DEG(90));
             m = electric_water_bolt_paired_path_lateral_amplitude_gp * FastCos(g);
             s[4].f[0] = FastCos(ang) * m;
             s[4].f[1] = FastSin(ang) * m;
@@ -776,8 +776,8 @@ void update_electric_water_bolt_effect(Moby *moby) {
             int j;
             electric_water_side_arc_timers[k] = scale_ticks(electric_water_side_arc_regrow_delays[k]);
             first_side_arc_fade_level_r[k] = 0;
-            scale = randf_sym(0.52359879f, 1.04719758f);
-            f20 = random_float_between(-1.04719758f, 0.17453292f);
+            scale = randf_sym(DEG(30), DEG(60));
+            f20 = random_float_between(-DEG(60), DEG(10));
             FastVecScale(&s[5], &s[0], t);
             build_look_at_matrix(&s[5], &s[5], &s[6], f20);
             build_look_at_matrix(&s[5], &s[5], &s[7], scale);
@@ -786,7 +786,7 @@ void update_electric_water_bolt_effect(Moby *moby) {
             t = 1.0f;
             for (j = 2; j < 5; j++) {
                 FastVecSub(&s[9], &l15_electric_water_side_arc_predecessor_points[k].p[j - 1], quartu_camera_pos_r);
-                f20 = random_float_between(0.17453292f, 0.959931076f) * t;
+                f20 = random_float_between(DEG(10), DEG(55)) * t;
                 t = -t;
                 build_look_at_matrix(&s[5], &s[5], &s[9], f20);
                 FastVecAdd((electric_water_side_arc_points_r[k].p + j),
@@ -821,8 +821,8 @@ void update_electric_water_bolt_effect(Moby *moby) {
             }
         }
     }
-    scale = randf_sym(0.52359879f, 1.04719758f);
-    f20 = random_float_between(-0.52359879f, 1.04719758f);
+    scale = randf_sym(DEG(30), DEG(60));
+    f20 = random_float_between(-DEG(30), DEG(60));
     FastVecScale(&s[5], &s[0], electric_water_bolt_particle_motion_length_scale_gp * frame_scale);
     build_look_at_matrix(&s[5], &s[5], &s[6], f20);
     build_look_at_matrix(&s[5], &s[5], &s[7], scale);
@@ -995,7 +995,7 @@ void sentrybot_projectile_update(unsigned char *m) {
     }
     if (((Moby *)m)->state != 0)
         return;
-    ((Moby *)m)->rot.x = FastAddRots(((Moby *)m)->rot.x, g_frame_time * 6.2831855f);
+    ((Moby *)m)->rot.x = FastAddRots(((Moby *)m)->rot.x, g_frame_time * DEG(360));
     FastVecAdd(next, m + 0x10, d);
     make_hit_descriptor(col, m, 1, 2.0f, d);
     *(short *)(col + 0x1A) = ((Moby *)m)->oclass;
@@ -1238,7 +1238,7 @@ void codebot_update(unsigned char *moby) {
     Moby *m = (Moby *)moby;
     unsigned char *collection_flags;
     if (g_current_level_index != LEVEL_QUARTU) {
-        m->rot.z = FastAddRots(m->rot.z, g_frame_time * 1.5707964f);
+        m->rot.z = FastAddRots(m->rot.z, g_frame_time * DEG(90));
         m->scale = m->pclass->scale * quartu_codebot_scale_factor;
         switch (m->state) {
             case CODEBOT_INITIALIZE:

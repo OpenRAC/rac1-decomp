@@ -52,7 +52,7 @@ void render_level_frame(void) {
         display_state = &g_screen_extent_r;
         DrawTexturedQuad(44, display_state->screen_height - 0x60, 64, 64, 0, 0, 64, 64, 0x80808080, texture);
         screen_y = (f32)((display_state->screen_height - 0x40) * 16);
-        rotation_angle = ((game_frame_counter % 55) * (-6.2831855f)) / 55.0f;
+        rotation_angle = ((game_frame_counter % 55) * (-DEG(360))) / 55.0f;
         /* The frame counter contributes only the sprite angle modulo 55. */
         /* Retail passes the full texture value in a2 and the five floats in f12-f16. */
         draw_rotated_sprite_v(1216.0f, screen_y, quad_extent, 272.0f, 64, 64, GetEffectTex_r(3), rotation_angle);

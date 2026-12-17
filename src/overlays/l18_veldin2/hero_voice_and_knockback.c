@@ -245,8 +245,8 @@ s32 HeroL18_TryTakeHit(s32 arg) {
     } else if (tbl->p20 != 0) {
         FastVecSub(&v, hero_pos, tbl->p20 + 0x10);
     } else {
-        v.f[0] = FastCos(FastAddRots(g_hero.motion.rot.f[2], 3.1415927f));
-        v.f[1] = FastSin(FastAddRots(g_hero.motion.rot.f[2], 3.1415927f));
+        v.f[0] = FastCos(FastAddRots(g_hero.motion.rot.f[2], DEG(180)));
+        v.f[1] = FastSin(FastAddRots(g_hero.motion.rot.f[2], DEG(180)));
         v.i[2] = 0;
     }
     switch (g_hero.vehicle_mode) {

@@ -182,12 +182,12 @@ void fleet_camera_box_watcher_update(char *moby) {
             char *cam;
             set_follow_camera_blend_output_flags();
             set_follow_camera_angle_blend_from_position((int)(fleet_camera_points + (*(int *)(d + 0x44) << 7) + 0x30),
-                                                        0.02617994f, 0.0f);
+                                                        DEG(1.5), 0.0f);
             cam = l17_camera;
             f = fast_atan2(
                 *(float *)(fleet_camera_points + ((*(int *)(d + 0x44) << 7) + 0x30)) - *(float *)(cam + 0x140),
                 *(float *)(fleet_camera_points + ((*(int *)(d + 0x44) << 7) + 0x34)) - *(float *)(cam + 0x144));
-            if (FastDiffRots(*(float *)(cam + 0x158), f) < 0.034906585f) {
+            if (FastDiffRots(*(float *)(cam + 0x158), f) < DEG(2)) {
                 *(unsigned char *)(moby + 0x20) = 3;
                 *(int *)(d + 0x5C) = scale_ticks(60);
             }
@@ -198,12 +198,12 @@ void fleet_camera_box_watcher_update(char *moby) {
             if (fast_dec_timer_i((int *)(d + 0x5C))) {
                 char *cam;
                 set_follow_camera_angle_blend_from_position(
-                    (int)(fleet_camera_points + (*(int *)(d + 0x40) << 7) + 0x30), 0.02617994f, 0.0f);
+                    (int)(fleet_camera_points + (*(int *)(d + 0x40) << 7) + 0x30), DEG(1.5), 0.0f);
                 cam = l17_camera;
                 f = fast_atan2(
                     *(float *)(fleet_camera_points + ((*(int *)(d + 0x40) << 7) + 0x30)) - *(float *)(cam + 0x140),
                     *(float *)(fleet_camera_points + ((*(int *)(d + 0x40) << 7) + 0x34)) - *(float *)(cam + 0x144));
-                if (FastDiffRots(*(float *)(cam + 0x158), f) < 0.034906585f) {
+                if (FastDiffRots(*(float *)(cam + 0x158), f) < DEG(2)) {
                     enter_hero_idle_state_for_current_vehicle_mode();
                     *(unsigned char *)(d + 0x4C) = 1;
                     *(unsigned char *)(moby + 0x20) = 1;

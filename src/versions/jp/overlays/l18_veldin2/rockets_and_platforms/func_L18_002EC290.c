@@ -23,7 +23,7 @@ void update_electric_bolt_geometry_and_particles(void *moby) {
     FastVecSub(&s[0], data + 0x10, (char *)moby + 0x10);
     vec_scale_to_length(&s[0], &s[0], 1.0f);
     FastVecCross(&s[1], &s[0], hero_gravity_dir);
-    build_look_at_matrix(&s[0], &s[0], &s[1], 0.17453292f);
+    build_look_at_matrix(&s[0], &s[0], &s[1], DEG(10));
     FastVecScale(&s[3], &s[0], scale);
     qcopy(electric_bolt_points[0], (char *)moby + 0x10);
     qcopy(electric_bolt_points[1], (char *)moby + 0x10);
@@ -82,7 +82,7 @@ void update_electric_bolt_geometry_and_particles(void *moby) {
             h = h * FastSin(g) + randf_sym(0.0f, 0.1f);
             electric_bolt_points[1][i].f[2] = electric_bolt_points[1][i].f[2] + h;
             electric_bolt_twist_heights[i] = h;
-            ang = FastAddRots(fast_atan2(s[1].f[0], s[1].f[1]), 1.5707964f);
+            ang = FastAddRots(fast_atan2(s[1].f[0], s[1].f[1]), DEG(90));
             m = electric_bolt_twist_width * FastCos(g);
             s[4].f[0] = FastCos(ang) * m;
             s[4].f[1] = FastSin(ang) * m;
@@ -113,8 +113,8 @@ void update_electric_bolt_geometry_and_particles(void *moby) {
             int j;
             electric_bolt_branch_timers[k] = scale_ticks(electric_bolt_branch_periods[k]);
             electric_bolt_branch_alpha[k] = 0;
-            scale = randf_sym(0.52359879f, 1.04719758f);
-            f20 = random_float_between(-1.04719758f, 0.17453292f);
+            scale = randf_sym(DEG(30), DEG(60));
+            f20 = random_float_between(-DEG(60), DEG(10));
             FastVecScale(&s[5], &s[0], t);
             build_look_at_matrix(&s[5], &s[5], &s[6], f20);
             build_look_at_matrix(&s[5], &s[5], &s[7], scale);
@@ -123,7 +123,7 @@ void update_electric_bolt_geometry_and_particles(void *moby) {
             t = 1.0f;
             for (j = 2; j < 5; j++) {
                 FastVecSub(&s[9], &l18_electric_bolt_side_arc_predecessor_view[k].p[j - 1], veldin2_camera_pos);
-                f20 = random_float_between(0.17453292f, 0.959931076f) * t;
+                f20 = random_float_between(DEG(10), DEG(55)) * t;
                 t = -t;
                 build_look_at_matrix(&s[5], &s[5], &s[9], f20);
                 FastVecAdd((l18_electric_bolt_side_arc_points[k].p + j),
@@ -158,8 +158,8 @@ void update_electric_bolt_geometry_and_particles(void *moby) {
             }
         }
     }
-    scale = randf_sym(0.52359879f, 1.04719758f);
-    f20 = random_float_between(-0.52359879f, 1.04719758f);
+    scale = randf_sym(DEG(30), DEG(60));
+    f20 = random_float_between(-DEG(30), DEG(60));
     FastVecScale(&s[5], &s[0], electric_bolt_particle_direction_scale_gp * frame_scale);
     build_look_at_matrix(&s[5], &s[5], &s[6], f20);
     build_look_at_matrix(&s[5], &s[5], &s[7], scale);

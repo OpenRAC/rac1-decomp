@@ -90,14 +90,14 @@ int hero_anim_tilt_lookup(int id, float *out) {
         return 1;
     switch (id) {
         case 55:
-            *out = -0.9599310755729675f;
+            *out = -DEG(55);
             return 1;
         case 28:
         case 29:
         case 31: {
             struct Hero *h = &g_hero;
             if (h->anim_frame > 25.0f)
-                *out = -1.3089969158172607f;
+                *out = -DEG(75);
             return 1;
         }
         case 49:
@@ -1004,11 +1004,11 @@ int process_hero_primary_item_input(void) {
                     o = &moby_pool_4f60_r[id];
                     a = FastDiffRots(g_hero.motion.rot.f[2],
                                      fast_atan2(o->pos.x - g_hero.motion.pos.f[0], o->pos.y - g_hero.motion.pos.f[1]));
-                    if (!(a > 0.7853982f)) {
+                    if (!(a > DEG(45))) {
                         b = FastDiffRots(fast_atan2(vec_distance_xy(g_hero.motion.pos.f, &o->pos),
                                                     o->pos.z - g_hero.motion.pos.f[2]),
                                          0.0f);
-                        if (!(b > 0.7853982f)) {
+                        if (!(b > DEG(45))) {
                             d = vec_distance_xy(&o->pos, g_hero.motion.pos.f);
                             s = d;
                             s += d * a * 2.0f;
@@ -1185,7 +1185,7 @@ void process_hero_race_object_interactions(void) {
     period = IntToFloat(count);
     ratio = (float)(*(int *)&rilgar_frame_count % count) / period;
     ratio += ratio;
-    wave = FastSin(ratio * 3.1415927f + -3.1415927f);
+    wave = FastSin(ratio * DEG(180) + -DEG(180));
     red = truncate_float_to_s32(wave * 48.0f) + 104;
     green = truncate_float_to_s32(wave * 64.0f) + 208;
     blue = truncate_float_to_s32(wave * 24.0f) + 60;
@@ -1265,13 +1265,13 @@ void update_hero_hoverboard_trick_score(void) {
     /* A turn counts 10 degrees after the half. */
     for (i = 0; i < 3; i++) {
         float *a = &HERO->trick_rot[i];
-        if (absolute_float(*a) > 3.3161256f) {
+        if (absolute_float(*a) > DEG(190)) {
             float value = *a;
             if (value > 0.0f) {
-                *a = value - 6.2831855f;
+                *a = value - DEG(360);
                 HERO->trick_turns[i]++;
             } else {
-                *a = value + 6.2831855f;
+                *a = value + DEG(360);
                 HERO->trick_turns[i]++;
             }
         }
@@ -1337,7 +1337,7 @@ void compute_hero_hoverboard_respawn_transform(float *out, float *rot) {
         int next = (i + n2) % path->count;
         LevelPath *q = (LevelPath *)((char *)path + next * sizeof(path->points[0]));
         if (FastDiffRots(angle, fast_atan2(q->points[0].x - p->points[0].x, q->points[0].y - p->points[0].y)) >
-            1.5707964f) {
+            DEG(90)) {
             float d;
             if (g_current_level_index_r == LEVEL_KALEBO3 && h->race_path != 0) {
                 LevelPath *race = h->race_path;
@@ -1451,7 +1451,7 @@ void update_hero_hoverboard_race_progress(void) {
         next = (i + n1) % path->count;
         ang = fast_atan2(path->points[next].x - path->points[i].x, path->points[next].y - path->points[i].y);
         if (FastDiffRots(ang, fast_atan2(g_hero.motion.pos.f[0] - path->points[i].x,
-                                         g_hero.motion.pos.f[1] - path->points[i].y)) < 1.5707964f) {
+                                         g_hero.motion.pos.f[1] - path->points[i].y)) < DEG(90)) {
             g_hero.race_path_node = next;
             if (next == 0) {
                 g_hero.race_lap++;
@@ -1478,7 +1478,7 @@ void update_hero_hoverboard_race_progress(void) {
         next = (i + n1) % path->count;
         dir = fast_atan2(path->points[next].x - path->points[i].x, path->points[next].y - path->points[i].y);
     }
-    if (near != 0 || (FastDiffRots(g_hero.motion.rot.f[2], dir) > 1.5707964f && g_hero.trick_input == 0)) {
+    if (near != 0 || (FastDiffRots(g_hero.motion.rot.f[2], dir) > DEG(90) && g_hero.trick_input == 0)) {
         g_hero.off_course_frames++;
         if (g_hero.off_course_frames > scale_ticks(180)) {
             if (race_respawn_request_active == 0) {
@@ -1516,7 +1516,7 @@ void update_hero_hoverboard_race_progress(void) {
         next = (i + n1) % path->count;
         ang = fast_atan2(path->points[next].x - path->points[i].x, path->points[next].y - path->points[i].y);
         qcopy(v0, &moby_pool_4f60_r2[d->racers[j]].pos);
-        if (FastDiffRots(ang, fast_atan2(v0[0] - path->points[i].x, v0[1] - path->points[i].y)) < 1.5707964f) {
+        if (FastDiffRots(ang, fast_atan2(v0[0] - path->points[i].x, v0[1] - path->points[i].y)) < DEG(90)) {
             g_hero.racer_path_point[j] = next;
             if (next == 0) {
                 g_hero.racer_laps[j]++;
@@ -1706,10 +1706,10 @@ int update_hero_hoverboard_crash(void) {
         goto no_wall;
     if (h->unk1C == 0)
         goto no_wall;
-    if (!(1.2217305f < fast_atan2(h->normal.f[2], vector_length_xy(h->normal.f))))
+    if (!(DEG(70) < fast_atan2(h->normal.f[2], vector_length_xy(h->normal.f))))
         goto no_wall;
-    g->wall_hit_yaw = FastAddRots(fast_atan2(h->normal.f[0], h->normal.f[1]), 3.1415927f);
-    if (!(FastDiffRots(fast_atan2(g->motion.velocity.f[0], g->motion.velocity.f[1]), g->wall_hit_yaw) < 0.7853982f))
+    g->wall_hit_yaw = FastAddRots(fast_atan2(h->normal.f[0], h->normal.f[1]), DEG(180));
+    if (!(FastDiffRots(fast_atan2(g->motion.velocity.f[0], g->motion.velocity.f[1]), g->wall_hit_yaw) < DEG(45)))
         goto no_wall;
     if (g->ground_distance < 1.0f) {
         Hero_TryMoveStateL05(HERO_STATE_HOVERBOARD_WALL_HIT, 1);
@@ -1804,7 +1804,7 @@ landing:
         return 0;
     if (!(g_hero.motion.velocity.f[2] < 0.0f))
         return 0;
-    f20 = 1.0471976f;
+    f20 = DEG(60);
     if (f20 < absolute_float(g_hero.motion.rot.f[1])) {
         Hero_TryMoveStateL05(HERO_STATE_HOVERBOARD_CRASH, 1);
         return 1;
@@ -1813,7 +1813,7 @@ landing:
         Hero_TryMoveStateL05(HERO_STATE_HOVERBOARD_CRASH, 1);
         return 1;
     }
-    if (1.3962634f < FastDiffRots(g_hero.motion.rot.f[2], g_hero.board_air_yaw)) {
+    if (DEG(80) < FastDiffRots(g_hero.motion.rot.f[2], g_hero.board_air_yaw)) {
         Hero_TryMoveStateL05(HERO_STATE_HOVERBOARD_CRASH, 1);
         return 1;
     }

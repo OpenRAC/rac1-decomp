@@ -146,15 +146,15 @@ void update_sky_shells_animated(void) {
     for (i = 0; i < *(short *)(sky_data + 6); i++) {
         switch (i) {
             case 2:
-                v[2] = (level_frame_counter & 0x3ffff) * 0.000023968450f - 3.14159265f;
+                v[2] = (level_frame_counter & 0x3ffff) * 0.000023968450f - DEG(180);
                 fast_euler_to_matrix(sky_shell_matrix, v);
                 break;
             case 3:
-                v[2] = (level_frame_counter & 0x1ffff) * 0.000047936900f - 3.14159265f;
+                v[2] = (level_frame_counter & 0x1ffff) * 0.000047936900f - DEG(180);
                 fast_euler_to_matrix(sky_shell_matrix, v);
                 break;
             case 4:
-                v[2] = (unsigned short)level_frame_counter * 0.000095873800f - 3.14159265f;
+                v[2] = (unsigned short)level_frame_counter * 0.000095873800f - DEG(180);
                 fast_euler_to_matrix(sky_shell_matrix, v);
                 break;
             default:
@@ -287,10 +287,10 @@ void sky_shells_rotate_two(void) {
     set_identity_matrix(sky_shell_matrix);
     SkyDrawShell(0);
     qzero(v);
-    v[2] = (unsigned short)level_frame_counter * 0.000095873800f - 3.14159265f;
+    v[2] = (unsigned short)level_frame_counter * 0.000095873800f - DEG(180);
     fast_euler_to_matrix(sky_shell_matrix, v);
     SkyDrawShell(1);
-    v[2] = (level_frame_counter & 0x1ffff) * 0.000047936900f - 3.14159265f;
+    v[2] = (level_frame_counter & 0x1ffff) * 0.000047936900f - DEG(180);
     fast_euler_to_matrix(sky_shell_matrix, v);
     SkyDrawShell(2);
 }
@@ -304,11 +304,11 @@ void draw_sky_shells_with_fast_and_slow_rotation(void) {
     for (i = 0; i < *(short *)(sky_data + 6); ++i) {
         switch (i) {
             case 1:
-                v[2] = (float)*(unsigned short *)&level_frame_counter * 0.0000958738017f - 3.14159265f;
+                v[2] = (float)*(unsigned short *)&level_frame_counter * 0.0000958738017f - DEG(180);
                 fast_euler_to_matrix(sky_shell_matrix, v);
                 break;
             case 2:
-                v[2] = (float)(level_frame_counter & 0x1FFFF) * 0.00004793690085f - 3.14159265f;
+                v[2] = (float)(level_frame_counter & 0x1FFFF) * 0.00004793690085f - DEG(180);
                 fast_euler_to_matrix(sky_shell_matrix, v);
                 break;
             default:
@@ -336,7 +336,7 @@ void draw_sky_shells_with_particles_and_modulo_50000_rotation(void) {
     SkySpriteProc();
     VU1_addGSregister(0x42, (0x8000L << 24) | 0x44);
     qzero(v);
-    v[2] = (level_frame_counter % 50000) * 0.000125663704f - 3.14159265f;
+    v[2] = (level_frame_counter % 50000) * 0.000125663704f - DEG(180);
     fast_euler_to_matrix(sky_shell_matrix, v);
     SkyDrawShell(1);
 }
@@ -534,7 +534,7 @@ void draw_three_sky_shells_with_particles_and_modulo_50000_rotation(void) {
     VU1_addGSregister(0x42, (0x8000L << 24) | 0x44);
     SkyDrawShell(1);
     qzero(v);
-    v[2] = (level_frame_counter % 50000) * 0.000125663704f - 3.14159265f;
+    v[2] = (level_frame_counter % 50000) * 0.000125663704f - DEG(180);
     fast_euler_to_matrix(sky_shell_matrix, v);
     SkyDrawShell(2);
 }
@@ -550,7 +550,7 @@ void draw_sky_shells_with_modulo_40000_rotation(void) {
     set_identity_matrix(sky_shell_matrix_r);
     SkyDrawShell(0);
     qzero(&t);
-    t.f[2] = (f32)(level_frame_counter % 40000) * 0.00015707963029854f - 3.1415927f;
+    t.f[2] = (f32)(level_frame_counter % 40000) * 0.00015707963029854f - DEG(180);
     fast_euler_to_matrix(sky_shell_matrix_r, &t);
     SkyDrawShell(1);
     set_identity_matrix(sky_shell_matrix_r);
@@ -570,7 +570,7 @@ void draw_sky_shells_with_modulo_25000_rotation(void) {
     v[0] = 0;
     v[1] = 0.3f;
     r = level_frame_counter % 25000;
-    v[2] = r * 0.00025132742f - 3.1415927f;
+    v[2] = r * 0.00025132742f - DEG(180);
     fast_euler_to_matrix(sky_shell_matrix, v);
     SkyDrawShell(3);
     set_identity_matrix(sky_shell_matrix);
@@ -588,21 +588,19 @@ void draw_sky_shells_with_scaled_phase_rotation(void) {
     for (i = 0; i < *(short *)(sky_data + 6); i++) {
         switch (i) {
             case 0:
-                ((float *)v)[2] = (float)((level_frame_counter * 2) & 0x1FFFF) * (3.14159265f / 65536.0f) - 3.14159265f;
+                ((float *)v)[2] = (float)((level_frame_counter * 2) & 0x1FFFF) * (DEG(180) / 65536.0f) - DEG(180);
                 fast_euler_to_matrix(sky_shell_matrix, v);
                 break;
             case 1:
-                ((float *)v)[2] =
-                    (float)((level_frame_counter_r * 5) & 0x1FFFF) * (3.14159265f / 65536.0f) - 3.14159265f;
+                ((float *)v)[2] = (float)((level_frame_counter_r * 5) & 0x1FFFF) * (DEG(180) / 65536.0f) - DEG(180);
                 fast_euler_to_matrix(sky_shell_matrix, v);
                 break;
             case 2:
-                ((float *)v)[2] = (float)((level_frame_counter_r * 10) & 0x3FFFF) * 2.39684496e-05f - 3.14159265f;
+                ((float *)v)[2] = (float)((level_frame_counter_r * 10) & 0x3FFFF) * 2.39684496e-05f - DEG(180);
                 fast_euler_to_matrix(sky_shell_matrix, v);
                 break;
             case 3:
-                ((float *)v)[2] =
-                    (float)((level_frame_counter * 10) & 0x1FFFF) * (3.14159265f / 65536.0f) - 3.14159265f;
+                ((float *)v)[2] = (float)((level_frame_counter * 10) & 0x1FFFF) * (DEG(180) / 65536.0f) - DEG(180);
                 fast_euler_to_matrix(sky_shell_matrix, v);
                 break;
             default:
@@ -622,15 +620,15 @@ void draw_sky_shells_with_slow_medium_and_fast_rotation(void) {
     for (i = 0; i < *(short *)(sky_data + 6); i++) {
         switch (i) {
             case 1:
-                v[2] = (level_frame_counter & 0x3FFFF) * (3.14159265f / 131072.0f) - 3.14159265f;
+                v[2] = (level_frame_counter & 0x3FFFF) * (DEG(180) / 131072.0f) - DEG(180);
                 fast_euler_to_matrix(sky_shell_matrix, v);
                 break;
             case 2:
-                v[2] = (level_frame_counter & 0x1FFFF) * (3.14159265f / 65536.0f) - 3.14159265f;
+                v[2] = (level_frame_counter & 0x1FFFF) * (DEG(180) / 65536.0f) - DEG(180);
                 fast_euler_to_matrix(sky_shell_matrix, v);
                 break;
             case 3:
-                v[2] = *(unsigned short *)&level_frame_counter_s * (3.14159265f / 32768.0f) - 3.14159265f;
+                v[2] = *(unsigned short *)&level_frame_counter_s * (DEG(180) / 32768.0f) - DEG(180);
                 fast_euler_to_matrix(sky_shell_matrix, v);
                 break;
             default:
@@ -665,10 +663,10 @@ void SkyShellsRotatePair(void) {
     set_identity_matrix(sky_shell_matrix);
     SkyDrawShell(0);
     qzero(v);
-    v[2] = (level_frame_counter % 50000) * 0.000125663704f - 3.14159265f;
+    v[2] = (level_frame_counter % 50000) * 0.000125663704f - DEG(180);
     fast_euler_to_matrix(sky_shell_matrix, v);
     SkyDrawShell(1);
-    v[2] = (level_frame_counter % 100000) * 0.0000628318521f - 3.14159265f;
+    v[2] = (level_frame_counter % 100000) * 0.0000628318521f - DEG(180);
     fast_euler_to_matrix(sky_shell_matrix, v);
     SkyDrawShell(2);
 }
@@ -784,10 +782,10 @@ void draw_seven_sky_shells_with_modulo_40000_and_60000_rotation(void) {
     SkyDrawShell(2);
     SkyDrawShell(3);
     qzero(v);
-    v[2] = (level_frame_counter % 40000) * 0.000157079637f - 3.14159265f;
+    v[2] = (level_frame_counter % 40000) * 0.000157079637f - DEG(180);
     fast_euler_to_matrix(sky_shell_matrix, v);
     SkyDrawShell(4);
-    v[2] = (level_frame_counter % 60000) * 0.000104719758f - 3.14159265f;
+    v[2] = (level_frame_counter % 60000) * 0.000104719758f - DEG(180);
     fast_euler_to_matrix(sky_shell_matrix, v);
     SkyDrawShell(5);
     set_identity_matrix(sky_shell_matrix);
@@ -848,7 +846,7 @@ void SkyShellsEntryUpdate(void) {
         }
         if (i > 0) {
             M = sky_shell_matrix_r2;
-            v[2] = (float)((int)(*p + i * 2000.0f) % 10000) * 0.00062831853f - 3.1415927f;
+            v[2] = (float)((int)(*p + i * 2000.0f) % 10000) * 0.00062831853f - DEG(180);
             fast_euler_to_matrix(M, v);
             scale_vector(M, M, k);
             scale_vector(M + 0x10, M + 0x10, k);

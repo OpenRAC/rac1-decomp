@@ -111,7 +111,7 @@ void timed_activation_pads_update(unsigned char *moby) {
         p = &g_hero;
         if (p->air_frames.s == 0)
             flag = (unsigned char *)p->ground_moby == moby;
-        if (0.7853982f < absolute_float(((Moby *)moby)->rot.y)) {
+        if (DEG(45) < absolute_float(((Moby *)moby)->rot.y)) {
             if (vec_distance_xy(moby + 0x10, (char *)&p->motion.pos) < 2.0f) {
                 if (p->state.current == HERO_STATE_WALL_JUMP) {
                     if (p->anim_frame < 7.0f) {

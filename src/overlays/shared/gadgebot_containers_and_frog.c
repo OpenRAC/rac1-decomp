@@ -214,9 +214,9 @@ void gadgebot_spawn_container_update(Moby *moby) {
             break;
         case 1:
             t = blarg_frame_count;
-            f = (float)(t % 150) / 150.0f * 2.0f * 3.14159274f;
-            if (f > 3.14159274f) {
-                f -= 6.28318548f;
+            f = (float)(t % 150) / 150.0f * 2.0f * DEG(180);
+            if (f > DEG(180)) {
+                f -= DEG(360);
             }
             f = (FastSin(f) + 1.0f) * 0.5f;
             moby->glow_color = FastTweenColor(0x80464646, 0x80828282, f);
@@ -380,9 +380,9 @@ void gadgebot_spawn_pad_update(Moby *moby) {
     char *p = *(char **)&moby->parent;
     if (p != 0 && (unsigned char)p[0x20] < 2) {
         int t = *(int *)&blarg_frame_count_s;
-        float f = (float)(t % 150) / 150.0f * 2.0f * 3.14159274f;
-        if (f > 3.14159274f)
-            f -= 6.28318548f;
+        float f = (float)(t % 150) / 150.0f * 2.0f * DEG(180);
+        if (f > DEG(180))
+            f -= DEG(360);
         f = (FastSin(f) + 1.0f) * 0.5f;
         moby->glow_color = FastTweenColor(0x80464646, 0x80828282, f);
     } else {
@@ -634,14 +634,14 @@ void frog_update(unsigned char *m) {
             if (((struct FrogVars *)d)->target_mode != 2 && random_integer_below(9) == 0) {
                 ((struct FrogVars *)d)->turn_offset =
                     random_float_between(-((struct FrogVars *)d)->turn_range, ((struct FrogVars *)d)->turn_range) *
-                    0.017453292f;
+                    DEG_TO_RAD;
                 ((Moby *)m)->state = 9;
                 if (((Moby *)m)->prev_seq != 4)
                     MobyBlendAnimation(m, 4, 0, 0);
             } else if (((struct FrogVars *)d)->blink_timer != 0) {
                 ((struct FrogVars *)d)->turn_offset =
                     random_float_between(-((struct FrogVars *)d)->turn_range, ((struct FrogVars *)d)->turn_range) *
-                    0.017453292f;
+                    DEG_TO_RAD;
                 ((Moby *)m)->state = 10;
                 if (((Moby *)m)->prev_seq != 4)
                     MobyBlendAnimation(m, 4, 0, 0);
@@ -842,7 +842,7 @@ void update_frog_health_respawn_and_target(struct Moby *moby) {
         }
     }
     moby->hit_slot = 255;
-    vars->glow_phase = FastAddRots(vars->glow_phase, (frog_glow_phase_rate_degrees_gp) * 0.017453292f * g_frame_time);
+    vars->glow_phase = FastAddRots(vars->glow_phase, (frog_glow_phase_rate_degrees_gp)*DEG_TO_RAD * g_frame_time);
     moby->glow_color =
         FastTweenColor((frog_glow_color_start_gp), (frog_glow_color_end_gp), (FastSin(vars->glow_phase) + 1.0f) * 0.5f);
     if (vars->new_blink != 0) {
@@ -1413,7 +1413,7 @@ void GadgebotUpdate(Moby *moby) {
             qcopy(d->f0, (*(float (*)[4]) & moby->pos));
             qcopy(d->fE0, (*(float (*)[4]) & moby->pos));
             d->f14 = g_frame_time * 2.0f;
-            d->f18 = g_frame_time * 2.6179938f;
+            d->f18 = g_frame_time * DEG(150);
             d->ctl.i00 = 300;
             d->ctl.f04 = 0.51f;
             d->ctl.f08 = d->f300;
@@ -1421,11 +1421,11 @@ void GadgebotUpdate(Moby *moby) {
             d->ctl.f24 = g_frame_time * 3.0f + g_frame_time * 0.1f;
             d->ctl.f1C = g_frame_scale_sq * 0.02f;
             d->ctl.f20 = g_frame_scale_sq * 0.3f;
-            d->ctl.f28 = 0.6981317f;
+            d->ctl.f28 = DEG(40);
             d->ctl.f2C = 0.2f;
             d->ctl.f3C = g_frame_scale_sq * 0.03f;
             d->ctl.f40 = g_frame_scale_sq * 0.3f;
-            d->ctl.f44 = g_frame_time * 3.1415927f;
+            d->ctl.f44 = g_frame_time * DEG(180);
             d->ctl.i48 = scale_ticks(4);
             d->ctl.i38 |= 1;
             for (i = 0; i < 16; i++) {
@@ -1545,7 +1545,7 @@ void GadgebotUpdate(Moby *moby) {
                         d->f184 = 0;
                         d->f190 = 0;
                         qcopy(d->fF0, (*(float (*)[4]) & moby->pos));
-                        d->f17C = randf_sym(0.13962634f, 0.34906584f);
+                        d->f17C = randf_sym(DEG(8), DEG(20));
                         /* fall through */
                     case 1: {
                         int hit;
@@ -1576,7 +1576,7 @@ void GadgebotUpdate(Moby *moby) {
                                                                 v50[1] - (*(float (*)[4]) & moby->pos)[1]),
                                                      d->f17C),
                                          &d->ctl.f14, g_frame_scale_sq * 0.07f, g_frame_scale_sq * 0.3f,
-                                         g_frame_time * 5.2359877f);
+                                         g_frame_time * DEG(300));
                         if (dist > 2.3f) {
                             ApproachValue(&d->ctl.f24, g_frame_time * 3.0f * 1.35f, g_frame_time_sq);
                         } else if (dist < 1.2f) {
@@ -1640,7 +1640,7 @@ void GadgebotUpdate(Moby *moby) {
                                          fast_atan2(g_hero.motion.pos.f[0] - (*(float (*)[4]) & moby->pos)[0],
                                                     g_hero.motion.pos.f[1] - (*(float (*)[4]) & moby->pos)[1]),
                                          &d->ctl.f14, g_frame_scale_sq * 0.05f, g_frame_scale_sq * 0.3f,
-                                         g_frame_time * 3.4906585f);
+                                         g_frame_time * DEG(200));
                         break;
                     }
                 }
@@ -1655,7 +1655,7 @@ void GadgebotUpdate(Moby *moby) {
             MobySpringTurn_v((char *)moby,
                              fast_atan2(g_hero.motion.pos.f[0] - (*(float (*)[4]) & moby->pos)[0],
                                         g_hero.motion.pos.f[1] - (*(float (*)[4]) & moby->pos)[1]),
-                             &d->ctl.f14, g_frame_scale_sq * 0.05f, g_frame_scale_sq * 0.3f, g_frame_time * 3.4906585f);
+                             &d->ctl.f14, g_frame_scale_sq * 0.05f, g_frame_scale_sq * 0.3f, g_frame_time * DEG(200));
             break;
         case 5:
             if (g_current_level_index != LEVEL_BLARG) {
@@ -1681,7 +1681,7 @@ void GadgebotUpdate(Moby *moby) {
                 d->f174 = 0;
                 d->f198 = 0;
                 d->f19A = 0;
-                d->f17C = randf_sym(0.13962634f, 0.34906584f);
+                d->f17C = randf_sym(DEG(8), DEG(20));
                 d->f18C = blarg_frame_count;
             }
             switch (moby->command) {
@@ -1722,10 +1722,10 @@ void GadgebotUpdate(Moby *moby) {
                         FastVecAdd(v50, v50, (*(float (*)[4]) & moby->pos));
                         if (d->f27C != -1 && test_path_segment_strict_crossing(
                                                  d->paths.id[d->f27C], (*(float (*)[4]) & moby->pos), v50) != 0) {
-                            step_angle_toward_target(&d->f17C, 0, 0.0f, g_frame_time * 1.5707964f);
+                            step_angle_toward_target(&d->f17C, 0, 0.0f, g_frame_time * DEG(90));
                         }
                         MobySpringTurn_v((char *)moby, a, &d->ctl.f14, g_frame_scale_sq * 0.07f,
-                                         g_frame_scale_sq * 0.3f, g_frame_time * 5.2359877f);
+                                         g_frame_scale_sq * 0.3f, g_frame_time * DEG(300));
                         d->ctl.f24 = g_frame_time * 4.5f;
                         if (MobySteerToward(moby, &d->ctl, (*(float (*)[4]) & d->f174->pos), out, 1.0f) & 0x20) {
                             moby->state = 4;
@@ -1825,7 +1825,7 @@ void GadgebotUpdate(Moby *moby) {
                                          fast_atan2(v40[0] - (*(float (*)[4]) & moby->pos)[0],
                                                     v40[1] - (*(float (*)[4]) & moby->pos)[1]),
                                          &d->ctl.f14, g_frame_scale_sq * 0.07f, g_frame_scale_sq * 0.3f,
-                                         g_frame_time * 5.2359877f);
+                                         g_frame_time * DEG(300));
                         if (MobySteerToward(moby, &d->ctl, v40, out, 1.0f) & 0x20) {
                             moby->state = 4;
                             *(u128 *)(*(float (*)[4]) & moby->pos) = *(u128 *)save0;
@@ -1845,7 +1845,7 @@ void GadgebotUpdate(Moby *moby) {
             ang = fast_atan2((*(float (*)[4]) & moby->pos)[0] - (*(float (*)[4]) & d->f304->pos)[0],
                              (*(float (*)[4]) & moby->pos)[1] - (*(float (*)[4]) & d->f304->pos)[1]);
             rr = vec_distance_xy((*(float (*)[4]) & d->f304->pos), (*(float (*)[4]) & moby->pos));
-            step_angle_toward_target(&ang, 0, d->f304->rot.z, g_frame_time * 6.2831855f);
+            step_angle_toward_target(&ang, 0, d->f304->rot.z, g_frame_time * DEG(360));
             rr -= g_frame_time * 4.0f;
             if (rr <= 0.0f) {
                 GbOwnerVars *ov = (*(void **)&d->f304->pvars);
@@ -1971,7 +1971,7 @@ void GadgebotUpdate(Moby *moby) {
                     if (coll_sphere(IntToFloat(d->ctl.i00) * 0.0009765625f, v50, 6, moby) == 0) {
                         break;
                     }
-                    if (fast_atan2(blarg_coll_hit.f48, vector_length_xy(blarg_coll_hit.f40)) > 0.5235988f) {
+                    if (fast_atan2(blarg_coll_hit.f48, vector_length_xy(blarg_coll_hit.f40)) > DEG(30)) {
                         qcopy((*(float (*)[4]) & moby->pos), hp);
                         (*(float (*)[4]) & moby->pos)[2] -= d->ctl.f04;
                     }
@@ -2197,8 +2197,8 @@ void assign_gadgebot_attack_targets(void) {
     }
 
     for (kq = 0; kq < jc; kq++) {
-        float k1 = 0.5235988f;
-        float k2 = 1.7453293f;
+        float k1 = DEG(30);
+        float k2 = DEG(100);
         int bestv = 0;
         int m;
         int found;
@@ -2247,7 +2247,7 @@ void assign_gadgebot_attack_targets(void) {
             float st;
             float base;
             if (k2 < sp)
-                sp = 1.7453293f;
+                sp = DEG(100);
             st = 0.0f;
             if (found >= 2)
                 st = sp / a0;
@@ -2419,7 +2419,7 @@ int process_gadgebot_interaction_candidate(char *ctx, char *ow, Moby *moby, int 
             }
 
             g = level_mobys_q_r2 + (*(int *)st << 8);
-            f20 = FastNormalizeAngle(IntToFloat(v58) * 60.0f * 0.017453292f);
+            f20 = FastNormalizeAngle(IntToFloat(v58) * 60.0f * DEG_TO_RAD);
             vB[0] = FastCos(FastAddRots(*(float *)(g + 0x48), f20));
             vB[1] = FastSin(FastAddRots(*(float *)(g + 0x48), f20));
             vB[2] = 0.0f;
@@ -2698,7 +2698,7 @@ void update_gadgebot_glow_effects(char *obj) {
     }
 
     ((struct UpdateGadgebotGlowEffectsVars *)d)->unk_28C =
-        FastAddRots(((struct UpdateGadgebotGlowEffectsVars *)d)->unk_28C, g_frame_time * 2.9670596f);
+        FastAddRots(((struct UpdateGadgebotGlowEffectsVars *)d)->unk_28C, g_frame_time * DEG(170));
     f20 = 0.5f * FastSin(((struct UpdateGadgebotGlowEffectsVars *)d)->unk_28C) + 1.0f;
 
     r = tint & 0xFF;
@@ -2787,7 +2787,7 @@ void moby_rotation_group_update(Moby *m) {
                 qcopy_nc((*(float (*)[4]) & d->slots[i]->pos), (*(float (*)[4]) & m->pos));
                 qcopy_nc((*(float (*)[4]) & d->slots[i]->rot), (*(float (*)[4]) & m->rot));
                 (*(float (*)[4]) & d->slots[i]->rot)[0] =
-                    FastAddRots((*(float (*)[4]) & d->slots[i]->rot)[0], (float)((i + 1) * 45) * 0.017453292f);
+                    FastAddRots((*(float (*)[4]) & d->slots[i]->rot)[0], (float)((i + 1) * 45) * DEG_TO_RAD);
                 d->slots[i]->state = 1;
                 euler_rotation_basis((*(float (*)[4]) & d->slots[i]->rot_row0), (*(float (*)[4]) & d->slots[i]->rot));
             }
@@ -2842,13 +2842,12 @@ void moby_rotation_group_update(Moby *m) {
             break;
         case 4:
         case 5:
-            SteerAngleWithVelocity(&d->f14, &d->f20, 1.0471976f,
-                                   rotation_group_angular_velocity_adjustment_degrees_gp * 0.017453292f *
-                                       g_frame_time_sq,
-                                   rotation_group_angular_deceleration_degrees_gp * 0.017453292f * g_frame_time_sq,
-                                   rotation_group_max_angular_speed_degrees_gp * 0.017453292f * g_frame_time);
+            SteerAngleWithVelocity(&d->f14, &d->f20, DEG(60),
+                                   rotation_group_angular_velocity_adjustment_degrees_gp * DEG_TO_RAD * g_frame_time_sq,
+                                   rotation_group_angular_deceleration_degrees_gp * DEG_TO_RAD * g_frame_time_sq,
+                                   rotation_group_max_angular_speed_degrees_gp * DEG_TO_RAD * g_frame_time);
             (*(float (*)[4]) & m->rot)[0] = FastSubRots(d->f10, d->f14);
-            if (d->f14 >= 1.0471976f) {
+            if (d->f14 >= DEG(60)) {
                 m->flags |= 1;
                 (*(char *)&m->visible) = 0;
                 if (m->state == 4) {
@@ -2861,10 +2860,9 @@ void moby_rotation_group_update(Moby *m) {
         case 8:
         case 9:
             SteerAngleWithVelocity(&d->f14, &d->f20, 0.0f,
-                                   rotation_group_angular_velocity_adjustment_degrees_gp * 0.017453292f *
-                                       g_frame_time_sq,
-                                   rotation_group_angular_deceleration_degrees_gp * 0.017453292f * g_frame_time_sq,
-                                   rotation_group_max_angular_speed_degrees_gp * 0.017453292f * g_frame_time);
+                                   rotation_group_angular_velocity_adjustment_degrees_gp * DEG_TO_RAD * g_frame_time_sq,
+                                   rotation_group_angular_deceleration_degrees_gp * DEG_TO_RAD * g_frame_time_sq,
+                                   rotation_group_max_angular_speed_degrees_gp * DEG_TO_RAD * g_frame_time);
             (*(float (*)[4]) & m->rot)[0] = FastSubRots(d->f10, d->f14);
             if (d->f14 <= 0.0f) {
                 if (m->state == 8) {
@@ -3123,13 +3121,13 @@ void energy_sphere_update(char *m) {
             sphere_vars->voice_slot_index = -1;
             /* fall through */
         case ENERGY_SPHERE_UPDATE_ROTATION: {
-            float rotation_delta_x = *(float *)&energy_sphere_rotation_rate_x_degrees_gp * 0.017453292f * g_frame_time;
+            float rotation_delta_x = *(float *)&energy_sphere_rotation_rate_x_degrees_gp * DEG_TO_RAD * g_frame_time;
             float rotation_delta_y, rotation_delta_z;
             float x = FastAddRots(sphere_moby->rot.x, rotation_delta_x);
-            rotation_delta_y = *(float *)&energy_sphere_rotation_rate_y_degrees_gp * 0.017453292f * g_frame_time;
+            rotation_delta_y = *(float *)&energy_sphere_rotation_rate_y_degrees_gp * DEG_TO_RAD * g_frame_time;
             sphere_moby->rot.x = x;
             x = FastAddRots(sphere_moby->rot.y, rotation_delta_y);
-            rotation_delta_z = *(float *)&energy_sphere_rotation_rate_z_degrees_gp * 0.017453292f * g_frame_time;
+            rotation_delta_z = *(float *)&energy_sphere_rotation_rate_z_degrees_gp * DEG_TO_RAD * g_frame_time;
             sphere_moby->rot.y = x;
             sphere_moby->rot.z = FastAddRots(sphere_moby->rot.z, rotation_delta_z);
         }

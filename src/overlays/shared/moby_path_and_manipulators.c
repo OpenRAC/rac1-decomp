@@ -335,7 +335,7 @@ void update_object_wander_movement(Moby *moby, struct WanderState *d, float a, f
     float dist;
     if (d->wandering == 0) {
         pos = (char *)&moby->pos;
-        d->heading = d->heading + randf_sym(0.7853982f, 2.6179938f);
+        d->heading = d->heading + randf_sym(DEG(45), DEG(150));
         d->timer = random_int_between(d->timer_min, d->timer_max);
         d->wandering = 1;
     } else {
@@ -347,7 +347,7 @@ void update_object_wander_movement(Moby *moby, struct WanderState *d, float a, f
     qcopy(v, pos);
     v[0] = v[0] + FastCos(moby->rot.z) * d->speed;
     v[1] = v[1] + FastSin(moby->rot.z) * d->speed;
-    r = move_moby_xy_with_collision_constraints(moby, pos, v, 0, a, d->unk_10, b, 0.5235988f);
+    r = move_moby_xy_with_collision_constraints(moby, pos, v, 0, a, d->unk_10, b, DEG(30));
     moby->pos.z = probe_ground_height(pos, 0, 0.5f);
     dist = vec_distance_xy(pos, &d->home_x);
     if (r == 0 || d->max_dist < dist) {
@@ -944,9 +944,9 @@ struct Moby *select_auto_aim_target_moby(void *ignore, Vec4 *pos_in, Vec4 *dir_i
         t_pitch = fast_atan2(vec_distance_xy(pp, &target), target.f[2] - pp->f[2]);
         dist = fast_vec_dist(pp, &target);
         if (dist < 7.5f &&
-            FastDiffRots(g_hero.moby->rot.z, fast_atan2(m->pos.x - g_hero.motion.pos.f[0],
-                                                        m->pos.y - g_hero.motion.pos.f[1])) < 1.0471976f &&
-            absolute_float(t_pitch) < 1.0471976f) {
+            FastDiffRots(g_hero.moby->rot.z,
+                         fast_atan2(m->pos.x - g_hero.motion.pos.f[0], m->pos.y - g_hero.motion.pos.f[1])) < DEG(60) &&
+            absolute_float(t_pitch) < DEG(60)) {
             *pitch = -t_pitch;
             *yaw = t_yaw;
             return m;
@@ -1337,7 +1337,7 @@ void *SpawnBreakFragment(char *src, int cls, float *pos, void *mat, int a8, int 
         }
         if (FastVecLength(v11) == 0.0f) {
             float g = g_frame_time;
-            random_vector(t, g * 3.1415927f, g * 6.2831855f);
+            random_vector(t, g * DEG(180), g * DEG(360));
             qcopy(&d->velocity, t);
         } else {
             qcopy(&d->velocity, v11);

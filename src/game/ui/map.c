@@ -844,7 +844,7 @@ void draw_map_overlay(void) {
                                 sprite_height = s * 256.0f;
                                 sprite_width = sprite_height;
                                 if (map_data_001A01F0.icons[i].flags & 0x400) {
-                                    angle = FastAddRots(angle, 1.5707964f);
+                                    angle = FastAddRots(angle, DEG(90));
                                     texture_width = 64;
                                     sprite_width = s * map_data_0015FE48;
                                     sprite_height = s * map_data_0015FE4C;
@@ -853,7 +853,7 @@ void draw_map_overlay(void) {
                                     }
                                 }
                                 if (map_data_001A01F0.icons[i].flags & 0x800) {
-                                    angle = FastAddRots(angle, 1.5707964f);
+                                    angle = FastAddRots(angle, DEG(90));
                                     texture_width = 64;
                                     sprite_width = s * map_data_0015FE40;
                                     sprite_height = s * map_data_0015FE44;
@@ -862,7 +862,7 @@ void draw_map_overlay(void) {
                                     }
                                 }
                                 if (map_data_001A01F0.icons[i].flags & 0x1000) {
-                                    angle = FastAddRots(angle, 1.5707964f);
+                                    angle = FastAddRots(angle, DEG(90));
                                     sprite_width = s * map_data_0015FE50;
                                     sprite_height = s * map_data_0015FE54;
                                 }
@@ -933,12 +933,12 @@ void draw_map_overlay(void) {
             angle = g_hero.motion.rot.f[2];
             flip = g_hero.state.control_mode == HERO_MODE_GRIND;
             if (flip) {
-                angle = FastAddRots(angle, 1.5707964f);
+                angle = FastAddRots(angle, DEG(90));
             }
             if (map_data_0015FE20 != 0) {
                 world_to_map_coords_r(&label_buffer.f[0], &label_buffer.f[1], map_data_0015EE84 + 100,
                                       g_hero.motion.pos.f[0], g_hero.motion.pos.f[1]);
-                angle = FastAddRots(angle, 1.5707964f);
+                angle = FastAddRots(angle, DEG(90));
             } else {
                 world_to_map_coords_xy_205E70(g_hero.motion.pos.f[0], g_hero.motion.pos.f[1], &label_buffer.f[0],
                                               &label_buffer.f[1], map_current_level_205E70);
@@ -946,7 +946,7 @@ void draw_map_overlay(void) {
             label_buffer.f[0] = (f32)rx0 + label_buffer.f[0] * (f32)(rx1 - rx0);
             label_buffer.f[1] = (f32)ry0 + label_buffer.f[1] * (f32)(ry1 - ry0);
             if (draw_map51[0] != 0) {
-                angle = FastSubRots(-FastAddRots(angle, 1.5707964f), 1.5707964f);
+                angle = FastSubRots(-FastAddRots(angle, DEG(90)), DEG(90));
             }
             {
                 f32 sz = s * 256.0f;

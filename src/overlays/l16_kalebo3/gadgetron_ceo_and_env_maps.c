@@ -147,7 +147,7 @@ void gadgetron_ceo_update(Moby *m) {
             *(float *)((char *)d + 0x2C) = 3.7f;
             d->initial_yaw = m->rot.z;
             if (*(int *)(race_gates_base + 0x71F) == 0)
-                m->rot.z = FastAddRots(m->rot.z, 3.14159265f);
+                m->rot.z = FastAddRots(m->rot.z, DEG(180));
             restore_gadgetron_ceo_non_challenge_environment((char *)m);
             break;
         case 1: {
@@ -281,7 +281,7 @@ void gadgetron_ceo_update(Moby *m) {
                 m->rot.z,
                 fast_atan2(((L16ChallengePlayer *)((char *)&hero_globals_base_challenge + 0xE1D))->aim[0] - m->pos.x,
                            ((L16ChallengePlayer *)((char *)&hero_globals_base_challenge + 0xE1D))->aim[1] - m->pos.y)) <
-                1.5707964f) {
+                DEG(90)) {
             if (FastVecLength(player + 0x80) > 0.01f)
                 d->moving_timer = scale_ticks(120);
             else
@@ -293,8 +293,8 @@ void gadgetron_ceo_update(Moby *m) {
         if (fast_dec_timer(&d->target_timer)) {
             float heading;
             d->target_timer = truncate_float_to_s32(multiply_global_factor(random_float_between(180.0f, 300.0f)));
-            heading = FastAddRots(m->rot.z, random_float_between(-90.0f, 90.0f) * 0.017453292f);
-            BuildSphericalOffset(d->target, 6.0f, heading, random_float_between(0.0f, 30.0f) * 0.017453292f);
+            heading = FastAddRots(m->rot.z, random_float_between(-90.0f, 90.0f) * DEG_TO_RAD);
+            BuildSphericalOffset(d->target, 6.0f, heading, random_float_between(0.0f, 30.0f) * DEG_TO_RAD);
             FastVecAdd(d->target, d->target, &m->pos);
         }
         if (d->moving_timer) {
@@ -313,14 +313,14 @@ void gadgetron_ceo_update(Moby *m) {
         FastVecSub(scratch.delta, scratch.target, scratch.eye);
         yaw = FastSubRots(fast_atan2(scratch.delta[0], scratch.delta[1]), m->rot.z);
         pitch = -fast_atan2(vector_length_xy(scratch.delta), scratch.delta[2]);
-        if (yaw > 1.5707964f)
-            yaw = 1.5707964f;
-        else if (yaw < -1.5707964f)
-            yaw = -1.5707964f;
-        if (pitch > 0.5235988f)
-            pitch = 0.5235988f;
-        else if (pitch < -0.5235988f)
-            pitch = -0.5235988f;
+        if (yaw > DEG(90))
+            yaw = DEG(90);
+        else if (yaw < -DEG(90))
+            yaw = -DEG(90);
+        if (pitch > DEG(30))
+            pitch = DEG(30);
+        else if (pitch < -DEG(30))
+            pitch = -DEG(30);
         d->pitch = pitch;
         d->yaw = yaw * 0.7f;
         d->head_yaw = yaw * 0.3f;
@@ -858,8 +858,8 @@ void DrawRingStack(char *m) {
             radius = (*(float *)&elevator_ring_outer_radius) - 0.05f;
         }
         index = (float)(i >> 1);
-        (*point)[0] = FastCos(index * ((*(float *)&elevator_ring_segment_angle_degrees) * 0.017453292f)) * radius;
-        (*point)[1] = FastSin(index * ((*(float *)&elevator_ring_segment_angle_degrees) * 0.017453292f)) * radius;
+        (*point)[0] = FastCos(index * ((*(float *)&elevator_ring_segment_angle_degrees) * DEG_TO_RAD)) * radius;
+        (*point)[1] = FastSin(index * ((*(float *)&elevator_ring_segment_angle_degrees) * DEG_TO_RAD)) * radius;
         (*point)[3] = 1.0f;
         v += 2;
         u += 2;
@@ -874,19 +874,17 @@ void DrawRingStack(char *m) {
             phase = (float)(kalebo3_frame_count % period) * 0.02617991715669632f;
             sign = -sign;
             for (j = 0; (float)j < 360.0f / (*(float *)&elevator_ring_segment_angle_degrees); j++) {
-                matrix.basis[0][0] = FastCos(
-                    FastNormalizeAngle(((*(float *)&elevator_ring_segment_angle_degrees) * 0.017453292f) * (float)j +
-                                       phase * (float)sign));
-                matrix.basis[0][1] = FastSin(
-                    FastNormalizeAngle(((*(float *)&elevator_ring_segment_angle_degrees) * 0.017453292f) * (float)j +
-                                       phase * (float)sign));
+                matrix.basis[0][0] = FastCos(FastNormalizeAngle(
+                    ((*(float *)&elevator_ring_segment_angle_degrees) * DEG_TO_RAD) * (float)j + phase * (float)sign));
+                matrix.basis[0][1] = FastSin(FastNormalizeAngle(
+                    ((*(float *)&elevator_ring_segment_angle_degrees) * DEG_TO_RAD) * (float)j + phase * (float)sign));
                 matrix.basis[0][2] = 0.0f;
                 matrix.basis[1][0] = FastCos(
-                    FastNormalizeAngle(((*(float *)&elevator_ring_segment_angle_degrees) * 0.017453292f) * (float)j +
-                                       1.5707964f + phase * (float)sign));
+                    FastNormalizeAngle(((*(float *)&elevator_ring_segment_angle_degrees) * DEG_TO_RAD) * (float)j +
+                                       DEG(90) + phase * (float)sign));
                 matrix.basis[1][1] = FastSin(
-                    FastNormalizeAngle(((*(float *)&elevator_ring_segment_angle_degrees) * 0.017453292f) * (float)j +
-                                       1.5707964f + phase * (float)sign));
+                    FastNormalizeAngle(((*(float *)&elevator_ring_segment_angle_degrees) * DEG_TO_RAD) * (float)j +
+                                       DEG(90) + phase * (float)sign));
                 matrix.basis[1][2] = 0.0f;
                 matrix.basis[2][2] = 1.0f;
                 packet.color[3] = color;
@@ -939,7 +937,7 @@ void gadgetron_sign_update(unsigned char *moby_bytes) {
             moby->scale = size;
         } break;
         case 1:
-            moby->rot.z = FastAddRots(moby->rot.z, g_frame_time * -0.2617993950843811f);
+            moby->rot.z = FastAddRots(moby->rot.z, g_frame_time * -DEG(15));
             break;
     }
 }

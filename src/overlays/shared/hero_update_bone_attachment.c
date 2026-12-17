@@ -111,8 +111,8 @@ void update_hero_and_vehicle_mode_effects(void) {
         period_f = IntToFloat(period);
         phase = (float)(quartu_frame_count % period) / period_f;
         phase = phase + phase;
-        phase = phase * 3.14159274f;
-        pulse = FastSin(phase + -3.14159274f);
+        phase = phase * DEG(180);
+        pulse = FastSin(phase + -DEG(180));
         red = truncate_float_to_s32(pulse * 20.0f) + 0x32;
         green = truncate_float_to_s32(pulse * 70.0f) + 0xB4;
         blue_wave = truncate_float_to_s32(pulse * 10.0f);
@@ -193,7 +193,7 @@ void update_hero_bobbing_and_target_position(void) {
     if (P->state.current == HERO_STATE_SINK) {
     }
     if (P->state.current == HERO_STATE_HOVERBOARD && P->hoverboard_airborne == 0) {
-        update_moby_vertical_oscillation_v((char *)P->moby, &P->unk6A8, &P->unk6AC, 1.1f, g_frame_time * 5.2359877f);
+        update_moby_vertical_oscillation_v((char *)P->moby, &P->unk6A8, &P->unk6AC, 1.1f, g_frame_time * DEG(300));
         if (P->hoverboard_moby) {
             Moby *s = P->moby;
             qcopy(&((Moby *)P->hoverboard_moby)->pos, &s->pos);
@@ -394,7 +394,7 @@ void adjust_hero_planar_velocity_from_probes(int arg) {
                                                       vector_length_xy(&((CollisionHit *)pos_base)->normal.f[0]));
             }
         }
-        if (primary_hit_normal_angle >= 0.87266463f || r == 8 || r == 12) {
+        if (primary_hit_normal_angle >= DEG(50) || r == 8 || r == 12) {
             h4 = &g_hero;
             hit = &quartu_coll_hit;
             *(s32 *)&hit->normal.f[2] = 0;
@@ -507,7 +507,7 @@ void HeroL15_ResetMotionState(void) {
         }
         if (g_hero.ground_distance < 0.02f) {
             g_hero.frames_off_ground.s = 0;
-            if (g_hero.ground_slope.f <= 0.87266463f || g_hero.gravity_mode == 1 ||
+            if (g_hero.ground_slope.f <= DEG(50) || g_hero.gravity_mode == 1 ||
                 g_hero.state.control_mode == HERO_MODE_HOVERBOARD) {
                 g_hero.air_frames.s = 0;
                 g_hero.last_landed_moby = quartu_coll_hit.moby;
@@ -556,14 +556,14 @@ d1:
         return;
     }
     compute_rotated_vector_angles(&g_hero.ground_normal, &work);
-    if (-0.78539819f < work.f[1] && work.f[1] < 0.78539819f) {
+    if (-DEG(45) < work.f[1] && work.f[1] < DEG(45)) {
         g_hero.ground_pitch.f = work.f[1];
     }
-    if (-0.78539819f < work.f[0] && work.f[0] < 0.78539819f) {
+    if (-DEG(45) < work.f[0] && work.f[0] < DEG(45)) {
         g_hero.ground_roll.f = work.f[0];
     }
     for (i = 0; i < 2; i++) {
-        side = 1.5707964f;
+        side = DEG(90);
         if (i == 1) {
             side = -side;
         }
@@ -577,10 +577,10 @@ d1:
             }
             sceVu0Normalize(&foot_normal, &quartu_coll_hit.normal);
             compute_rotated_vector_angles(&foot_normal, &foot_angles);
-            if (-0.78539819f < foot_angles.f[1] && foot_angles.f[1] < 0.78539819f) {
+            if (-DEG(45) < foot_angles.f[1] && foot_angles.f[1] < DEG(45)) {
                 g_hero.foot_pitch.f[i] = foot_angles.f[1];
             }
-            if (-0.78539819f < foot_angles.f[0] && foot_angles.f[0] < 0.78539819f) {
+            if (-DEG(45) < foot_angles.f[0] && foot_angles.f[0] < DEG(45)) {
                 g_hero.foot_roll.f[i] = foot_angles.f[0];
             }
         } else {

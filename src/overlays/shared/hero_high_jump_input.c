@@ -222,7 +222,7 @@ int hero_handle_jump_press(void) {
             return 0;
         }
         if (hero_slot_item_id(3) == ITEM_HELI_PACK && gHaveHeliPack != 0 && p->pack_disabled == 0 &&
-            (2.5f < p->wall_probe_distance || p->wall_normal_pitch < 0.785398185f) && 0.7f < p->stick_magnitude &&
+            (2.5f < p->wall_probe_distance || p->wall_normal_pitch < DEG(45)) && 0.7f < p->stick_magnitude &&
             g_frame_time * 0.9f < p->motion.forward_speed) {
             m = HERO_STATE_PACK_JUMP;
             goto found;
@@ -267,7 +267,7 @@ int check_hero_forward_collision_height(void) {
     if (g->motion.flat_speed < g->capsule_radius / (float)scale_ticks(20))
         return 0;
     t = FastDiffRots(fast_atan2(g->motion.displacement.f[0], g->motion.displacement.f[1]), g->motion.rot.f[2]);
-    if (0.5235988f < t)
+    if (DEG(30) < t)
         return 0;
     qcopy(&a, &g->motion.pos);
     a.x += FastCos(g->motion.rot.f[2]) * g->capsule_radius * 0.75f;

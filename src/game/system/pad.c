@@ -268,7 +268,7 @@ void func_002181F0_r(PadState *p, u8 *buf, s32 len) {
         }
         if (!(p->pressed & PAD_STICK_FLICK)) {
             for (k = 1; k < scale_game_frame_count(5); k++) {
-                if (FastDiffRots(p->hist_ang[(p->hist_idx - k + 30) % 30], ang) > 0.9599311f) {
+                if (FastDiffRots(p->hist_ang[(p->hist_idx - k + 30) % 30], ang) > DEG(55)) {
                     p->pressed |= PAD_STICK_FLICK;
                     break;
                 }

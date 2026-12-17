@@ -270,7 +270,7 @@ void begin_dialogue_camera_transition(float scale, char *moby) {
     fx_cutscene.p[0] += FastCos(*(float *)(moby + 0x48)) * scale;
     fx_cutscene.p[1] += FastSin(*(float *)(moby + 0x48)) * scale;
     clear_u64_value(fx_cutscene.q);
-    fx_cutscene.a = FastAddRots(*(float *)(moby + 0x48), 3.14159274101257324f);
+    fx_cutscene.a = FastAddRots(*(float *)(moby + 0x48), DEG(180));
 }
 
 // Breaks an object into fragments, with a flag when it is near the origin.

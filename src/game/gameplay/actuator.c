@@ -93,9 +93,9 @@ s32 actuator_CalcPower(s32 *out) {
                 f32 angle;
                 f32 amplitude;
                 if (phase < channel->fall) {
-                    angle = IntToFloat(phase) * 3.1415927f / IntToFloat(channel->fall);
+                    angle = IntToFloat(phase) * DEG(180) / IntToFloat(channel->fall);
                 } else {
-                    angle = 3.1415927f - IntToFloat(phase - channel->fall) * 3.1415927f / IntToFloat(channel->rise);
+                    angle = DEG(180) - IntToFloat(phase - channel->fall) * DEG(180) / IntToFloat(channel->rise);
                 }
                 angle = FastCos(angle);
                 amplitude = IntToFloat(channel->amplitude);

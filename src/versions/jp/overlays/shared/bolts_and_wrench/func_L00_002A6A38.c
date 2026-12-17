@@ -112,7 +112,7 @@ void vendor_update(char *moby) {
                 b = 0;
             }
             if (FastDiffRots(G_pp.f98, fast_atan2(*(float *)(moby + 0x10) - G_pp.f80,
-                                                  *(float *)(moby + 0x14) - G_pp.f84)) > 1.5707964f) {
+                                                  *(float *)(moby + 0x14) - G_pp.f84)) > DEG(90)) {
                 a = 0;
                 b = 0;
             }

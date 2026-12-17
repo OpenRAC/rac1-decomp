@@ -301,7 +301,7 @@ void update_moby_movement_with_sphere_collision(char *a, char *b, char *c, float
             break;
         }
     }
-    *(float *)(a + 0x48) = FastAddRots(fast_atan2(*(float *)(b + 0x10), *(float *)(b + 0x14)), 3.14159265f);
+    *(float *)(a + 0x48) = FastAddRots(fast_atan2(*(float *)(b + 0x10), *(float *)(b + 0x14)), DEG(180));
 }
 
 extern int g_current_level_index MACRO_ADDR;

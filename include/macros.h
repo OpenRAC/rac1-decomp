@@ -80,4 +80,9 @@
  */
 #define STRUCT_OFFSET(pointer, offset, type) (*(type *)((char *)(pointer) + (offset)))
 
+/* Angles are floats in radians. The numbers in the game's code are whole degrees (or halves), so write them that way:
+ * DEG(90) is 1.5707964f. The compiler works it out, so it costs nothing. */
+#define DEG(degrees) ((float)((degrees) * (3.14159265358979 / 180.0)))
+#define DEG_TO_RAD DEG(1)
+
 #endif /* MACROS_H */

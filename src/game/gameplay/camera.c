@@ -399,7 +399,7 @@ void compute_camera_angles(float *out, void *p0, void *p1, void *dir0, void *dir
     }
     /* An arc cosine has no sign; the side vector tells left from right. 1.5707964 is a quarter turn. */
     angle1 = FastArcSin(d2 / lenPerp);
-    a0 = 1.57079637f - angle1;
+    a0 = DEG(90) - angle1;
 
     fast_vec_normalize(unit, perp, 1.0f);
     d3 = FastVecDot(dir1, unit);
@@ -416,12 +416,12 @@ void compute_camera_angles(float *out, void *p0, void *p1, void *dir0, void *dir
         lenDiff = 0.0001f;
     }
     angle2 = FastArcSin(d4 / lenDiff);
-    a1 = -(1.57079637f - angle2);
+    a1 = -(DEG(90) - angle2);
 
     fast_vec_normalize(unit, diff, 1.0f);
     d5 = FastVecDot(axis, unit);
     if (d5 < 0.0f) {
-        a1 = 1.57079637f - angle2;
+        a1 = DEG(90) - angle2;
     }
     out[1] = a1;
 
@@ -634,7 +634,7 @@ int advance_alternate_camera_transition(Camera *cam, CamBlendOrbit *o) {
         fast_vec_normalize(&up, &g->moby->rot_row2, 1.0f);
         ang.v[2] = 0.0f;
         ang.v[1] = 0.0f;
-        ang.v[0] = 3.1415927f;
+        ang.v[0] = DEG(180);
     }
     dyaw = FastSubRots(ang.v[0], o->yaw);
     o->yaw = FastAddRots(o->yaw, dyaw * step);
@@ -655,18 +655,18 @@ int advance_alternate_camera_transition(Camera *cam, CamBlendOrbit *o) {
     d = FastVecDot(&m[2], cam);
     FastVecScale(&proj, &m[2], d);
     FastVecSub(&diff, cam, &proj);
-    yaw = 1.5707964f - FastArcSin(FastVecDot(&m[0], &diff) / FastVecLength(&diff));
+    yaw = DEG(90) - FastArcSin(FastVecDot(&m[0], &diff) / FastVecLength(&diff));
     sign = -1.0f;
     if (FastVecDot(&diff, &m[1]) >= 0.0f) {
         sign = 1.0f;
     }
     yaw = yaw * sign;
     /* Past a quarter turn, turn the view the same way round as the orbit goes. 6.2831855 is a full turn. */
-    if (absolute_float(dyaw) > 1.5707964f && ((dyaw >= 0.0f && sign < 0.0f) || (dyaw < 0.0f && sign >= 0.0f))) {
+    if (absolute_float(dyaw) > DEG(90) && ((dyaw >= 0.0f && sign < 0.0f) || (dyaw < 0.0f && sign >= 0.0f))) {
         if (yaw < 0.0f) {
-            yaw += 6.2831855f;
+            yaw += DEG(360);
         } else {
-            yaw -= 6.2831855f;
+            yaw -= DEG(360);
         }
     }
     turn = yaw * step;
@@ -685,7 +685,7 @@ int advance_alternate_camera_transition(Camera *cam, CamBlendOrbit *o) {
         build_quaternion_from_axis_angle(&q, &m[2], yaw);
         rotate_vector_by_quaternion(&r2, &m[0], &q);
     }
-    yaw = 1.5707964f - FastArcSin(FastVecDot(&r2, cam));
+    yaw = DEG(90) - FastArcSin(FastVecDot(&r2, cam));
     d = FastVecDot(&r2, &cam->basis[2]);
     s2 = -1.0f;
     if (d >= 0.0f) {

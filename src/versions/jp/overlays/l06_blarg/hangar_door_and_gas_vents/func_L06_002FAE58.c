@@ -150,9 +150,9 @@ void alien_queen_update(unsigned char *moby) {
             SteerAngleWithVelocity_q((float *)(moby + 0x48),
                                      fast_atan2(*(float *)(target + 0x10) - *(float *)(moby + 0x10),
                                                 *(float *)(target + 0x14) - *(float *)(moby + 0x14)),
-                                     (float *)(data + 0xE0), g_frame_time_sq_q * 6.2831855f,
-                                     g_frame_time_sq_q * 6.2831855f, g_frame_time_q * 3.1415927f);
-            if (turn < 0.7853982f && alien_queen_attack_range < dist) {
+                                     (float *)(data + 0xE0), g_frame_time_sq_q * DEG(360), g_frame_time_sq_q * DEG(360),
+                                     g_frame_time_q * DEG(180));
+            if (turn < DEG(45) && alien_queen_attack_range < dist) {
                 ApproachValue_q((float *)(data + 0xE8), alien_queen_walk_speed * g_frame_time_q,
                                 alien_queen_movement_acceleration_gp * g_frame_time_sq_q);
             } else if (dist < alien_queen_back_off_range) {
@@ -175,7 +175,7 @@ void alien_queen_update(unsigned char *moby) {
                 moby[0x20] = 12;
                 break;
             }
-            if (dist < alien_queen_attack_range && turn < alien_queen_attack_arc * 0.017453292f) {
+            if (dist < alien_queen_attack_range && turn < alien_queen_attack_arc * DEG_TO_RAD) {
                 moby[0x20] = 9;
                 moby[0xBC] = 7;
                 if ((unsigned char)moby[0x53] != 4) {
@@ -199,8 +199,8 @@ void alien_queen_update(unsigned char *moby) {
         case 9:
             fast_dec_timer(data + 0x120);
             SteerAngleWithVelocity_q((float *)(moby + 0x48), *(float *)(moby + 0x48), (float *)(data + 0xE0),
-                                     g_frame_time_sq_q * 6.2831855f, g_frame_time_sq_q * 6.2831855f,
-                                     g_frame_time_q * 3.1415927f);
+                                     g_frame_time_sq_q * DEG(360), g_frame_time_sq_q * DEG(360),
+                                     g_frame_time_q * DEG(180));
             if (moby[0x70] & 2) {
                 moby[0x20] = 10;
                 if ((unsigned char)moby[0x53] != 5) {
@@ -266,9 +266,9 @@ void alien_queen_update(unsigned char *moby) {
             SteerAngleWithVelocity_q((float *)(moby + 0x48),
                                      fast_atan2(*(float *)(data + 0xC0) - *(float *)(moby + 0x10),
                                                 *(float *)(data + 0xC4) - *(float *)(moby + 0x14)),
-                                     (float *)(data + 0xE0), g_frame_time_sq_q * 6.2831855f,
-                                     g_frame_time_sq_q * 6.2831855f, g_frame_time_q * 3.1415927f);
-            if (turn < 0.7853982f) {
+                                     (float *)(data + 0xE0), g_frame_time_sq_q * DEG(360), g_frame_time_sq_q * DEG(360),
+                                     g_frame_time_q * DEG(180));
+            if (turn < DEG(45)) {
                 FastVecSub(v, home, pos);
                 v[2] = 0.0f;
                 vec_scale_to_length(v, v, alien_queen_walk_speed * g_frame_time_q);

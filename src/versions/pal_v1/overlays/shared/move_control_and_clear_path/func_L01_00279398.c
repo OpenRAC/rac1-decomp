@@ -14,5 +14,5 @@ void begin_dialogue_camera_transition(float scale, char *moby) {
     c->p[0] += FastCos(*(float *)(moby + 0x48)) * scale;
     c->p[1] += FastSin(*(float *)(moby + 0x48)) * scale;
     clear_u64_value(c->q);
-    c->a = FastAddRots(*(float *)(moby + 0x48), 3.14159274101257324f);
+    c->a = FastAddRots(*(float *)(moby + 0x48), DEG(180));
 }

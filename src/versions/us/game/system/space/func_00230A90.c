@@ -389,7 +389,7 @@ void update_resident_gameplay_state(void) {
                         fast_arc_tan(path->p[0].components[0] - path->p[path->point_count - 1].components[0],
                                      path->p[0].components[1] - path->p[path->point_count - 1].components[1]),
                         segment_angle);
-                    turn_scale = 0.34906584f / maximum_turn;
+                    turn_scale = DEG(20) / maximum_turn;
                     for (point_index = 0; point_index < path->point_count; point_index++) {
                         path->p[point_index].components[3] *= turn_scale;
                     }
@@ -439,7 +439,7 @@ void update_resident_gameplay_state(void) {
             if (resident_data_0013E130.path >= 0) {
                 if (resident_data_0013E130.timer < scale_game_frame_count(150)) {
                     blend = (1.0f - FastCos(IntToFloat(resident_data_0013E130.timer) *
-                                            (3.1415927f / IntToFloat(scale_game_frame_count(120))))) *
+                                            (DEG(180) / IntToFloat(scale_game_frame_count(120))))) *
                             0.5f;
                     if (resident_data_0013E130.timer >= scale_game_frame_count(120)) {
                         blend = 1.0f;

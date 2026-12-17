@@ -17,11 +17,11 @@ void follow_camera_apply_overrides(Camera *o) {
 
     s = &((FollowCameraState *)o->state_buf)->control;
     if (hero74.camera_id == 13 && s->mode != 333) {
-        f = FastAddRots(hero74.ledge_normal_yaw, 3.14159265f);
+        f = FastAddRots(hero74.ledge_normal_yaw, DEG(180));
         v[0] = FastCos(f);
         v[1] = FastSin(f);
         v[2] = 0.0f;
-        set_follow_camera_angle_blend_from_direction(v, 0.20943952f, v[2]);
+        set_follow_camera_angle_blend_from_direction(v, DEG(12), v[2]);
         follow_camera_start_slide();
     }
     if (hero74.state.control_mode == HERO_MODE_SWIM) {
@@ -89,7 +89,7 @@ void follow_camera_apply_overrides(Camera *o) {
             if (scale_ticks(400) < x->i260)
                 x->i260 = scale_ticks(400);
             f = IntToFloat(x->i260) / IntToFloat(scale_ticks(400));
-            set_follow_camera_angle_blend_from_position((s32)(x->p25C + 0x10), f * 0.20943952f, 0.0f);
+            set_follow_camera_angle_blend_from_position((s32)(x->p25C + 0x10), f * DEG(12), 0.0f);
         }
     }
     s->mode = 0;

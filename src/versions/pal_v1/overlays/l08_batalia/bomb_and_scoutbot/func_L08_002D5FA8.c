@@ -138,21 +138,21 @@ void update_bomber_tank_damage_and_aim(Moby *m) {
         yaw = fast_atan2(vec[0], vec[1]);
         len = length_2D5FA8(vec);
         pitch = -fast_atan2(len, vec[2]);
-        if (0.34906585f < pitch) {
-            pitch = 0.34906585f;
-        } else if (pitch < -0.7853982f) {
-            pitch = -0.7853982f;
+        if (DEG(20) < pitch) {
+            pitch = DEG(20);
+        } else if (pitch < -DEG(45)) {
+            pitch = -DEG(45);
         }
         yaw = FastSubRots(yaw, m->rot.z);
-        approach_2D5FA8(&d->yaw, yaw, &d->yaw_speed, g_frame_time_sq_r * 12.566371f, g_frame_time_sq_r * 12.566371f,
-                        g_frame_time_r2 * 9.424778f);
-        approach_2D5FA8(&d->pitch, pitch, &d->pitch_speed, g_frame_time_sq_r * 12.566371f,
-                        g_frame_time_sq_r * 12.566371f, g_frame_time_r2 * 9.424778f);
+        approach_2D5FA8(&d->yaw, yaw, &d->yaw_speed, g_frame_time_sq_r * DEG(720), g_frame_time_sq_r * DEG(720),
+                        g_frame_time_r2 * DEG(540));
+        approach_2D5FA8(&d->pitch, pitch, &d->pitch_speed, g_frame_time_sq_r * DEG(720), g_frame_time_sq_r * DEG(720),
+                        g_frame_time_r2 * DEG(540));
     } else {
-        approach_2D5FA8(&d->yaw, 0.0f, &d->yaw_speed, g_frame_time_sq_r * 12.566371f, g_frame_time_sq_r * 12.566371f,
-                        g_frame_time_r2 * 9.424778f);
-        approach_2D5FA8(&d->pitch, 0.0f, &d->pitch_speed, g_frame_time_sq_r * 12.566371f,
-                        g_frame_time_sq_r * 12.566371f, g_frame_time_r2 * 9.424778f);
+        approach_2D5FA8(&d->yaw, 0.0f, &d->yaw_speed, g_frame_time_sq_r * DEG(720), g_frame_time_sq_r * DEG(720),
+                        g_frame_time_r2 * DEG(540));
+        approach_2D5FA8(&d->pitch, 0.0f, &d->pitch_speed, g_frame_time_sq_r * DEG(720), g_frame_time_sq_r * DEG(720),
+                        g_frame_time_r2 * DEG(540));
     }
     rotation_2D5FA8(vec, 1, d->pitch);
     rotation_2D5FA8(d->f110, 2, d->yaw);

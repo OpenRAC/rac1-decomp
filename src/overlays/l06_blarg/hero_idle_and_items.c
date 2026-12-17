@@ -232,7 +232,7 @@ int HeroL06_TrySetMoveState(int state, int play_anim) {
                 g_hero.ground_speed = g_frame_time * 7.0f;
             g_hero.run_quick_turn = 0;
             stick_target(1.0f, 0);
-            if (1.5707964f < FastDiffRots(g_hero.motion.rot.f[2], g_hero.motion.move_yaw)) {
+            if (DEG(90) < FastDiffRots(g_hero.motion.rot.f[2], g_hero.motion.move_yaw)) {
                 if (g_hero.state.prev_control_mode == HERO_MODE_HURT || g_hero.state.prev == HERO_STATE_STOP ||
                     g_hero.state.prev2 == HERO_STATE_STOP) {
                     g_hero.ground_speed = 0.0f;
@@ -447,7 +447,7 @@ int HeroL06_TrySetMoveState(int state, int play_anim) {
             g_hero.camera_id = HERO_CAMERA_RAIL;
             g_hero.rand_timer.range = 104;
             g_hero.grind_direction = 1;
-            g_hero.grind_yaw_offset = -1.5707964f;
+            g_hero.grind_yaw_offset = -DEG(90);
             g_hero.rail_off_frames = 0;
             g_hero.grind_anim_variant = 0;
             if (g_hero.state.prev_control_mode != HERO_MODE_GRIND) {
@@ -471,10 +471,10 @@ int HeroL06_TrySetMoveState(int state, int play_anim) {
                 }
             }
             if (g_hero.grind_look_moby != 0) {
-                if (1.5707964f < FastDiffRots(fast_atan2(g_hero.grind_look_moby->pos.x - g_hero.motion.pos.f[0],
-                                                         g_hero.grind_look_moby->pos.y - g_hero.motion.pos.f[1]),
-                                              FastAddRots(g_hero.grind_yaw_offset, fast_atan2(dir.x, dir.y)))) {
-                    g_hero.grind_yaw_offset = 1.5707964f;
+                if (DEG(90) < FastDiffRots(fast_atan2(g_hero.grind_look_moby->pos.x - g_hero.motion.pos.f[0],
+                                                      g_hero.grind_look_moby->pos.y - g_hero.motion.pos.f[1]),
+                                           FastAddRots(g_hero.grind_yaw_offset, fast_atan2(dir.x, dir.y)))) {
+                    g_hero.grind_yaw_offset = DEG(90);
                     g_hero.grind_anim_variant = 1;
                 }
             }
@@ -540,8 +540,8 @@ int HeroL06_TrySetMoveState(int state, int play_anim) {
                 if (g_hero.vehicle_mode == 0) {
                     g_hero.health.unk22B2 = allocate_hero_voice_for_entry(23, 32);
                 }
-                g_hero.pivot_rot_x_target = randf_sym(g_frame_time * 3.1415927f, g_frame_time * 4.3633232f);
-                g_hero.fatal_fall_tumble_target_y = randf_sym(g_frame_time * 3.1415927f, g_frame_time * 4.3633232f);
+                g_hero.pivot_rot_x_target = randf_sym(g_frame_time * DEG(180), g_frame_time * DEG(250));
+                g_hero.fatal_fall_tumble_target_y = randf_sym(g_frame_time * DEG(180), g_frame_time * DEG(250));
             }
             g_hero.rand_timer.range = 104;
             g_hero.state.step = 0;
@@ -650,7 +650,7 @@ int HeroL06_TrySetMoveState(int state, int play_anim) {
             g_hero.glide_min_frames = 0;
             g_hero.jump_anim_retime_scale = 0.5f;
             g_hero.air_stick_speed = g_frame_time * 5.7f;
-            g_hero.air_turn_rate = g_frame_time * 15.0098314f;
+            g_hero.air_turn_rate = g_frame_time * DEG(860);
             g_hero.fall_gravity = 0.0f;
             g_hero.wall_jump_used = 0;
             if (g_hero.state.current == HERO_STATE_JUMP) {
@@ -953,9 +953,9 @@ int HeroL06_TrySetMoveState(int state, int play_anim) {
                     set_hero_animation(HERO_ANIM_GRIND_JUMP, 4, scale_ticks(5));
                 } else if (g_hero.state.current == HERO_STATE_GRIND_RAIL_TRANSFER) {
                     int anim = HERO_ANIM_RAIL_TRANSFER;
-                    if (1.5707964f < FastDiffRots(g_hero.motion.rot.f[2],
-                                                  fast_atan2(g_hero.rail_point.f[0] - g_hero.prev_rail_point.f[0],
-                                                             g_hero.rail_point.f[1] - g_hero.prev_rail_point.f[1])))
+                    if (DEG(90) < FastDiffRots(g_hero.motion.rot.f[2],
+                                               fast_atan2(g_hero.rail_point.f[0] - g_hero.prev_rail_point.f[0],
+                                                          g_hero.rail_point.f[1] - g_hero.prev_rail_point.f[1])))
                         anim = HERO_ANIM_RAIL_TRANSFER_BACK;
                     set_hero_animation(anim, 0, scale_ticks(5));
                 } else if (g_hero.state.current == HERO_STATE_RUN_JUMP) {
@@ -1028,7 +1028,7 @@ int HeroL06_TrySetMoveState(int state, int play_anim) {
                     g_hero.camera_id = HERO_CAMERA_JUMP;
                     g_hero.attack_record = 4;
                     g_hero.saved_item[0] = 0;
-                    update_hero_target_heading(8.0f, 1.0471976f, -1.0f);
+                    update_hero_target_heading(8.0f, DEG(60), -1.0f);
                     g_hero.slam_descending = 0.0f;
                     g_hero.items[0].timer = 10;
                     if (play_anim) {
@@ -1047,7 +1047,7 @@ int HeroL06_TrySetMoveState(int state, int play_anim) {
                     COUNT_USE(item_usage[37])
                     g_hero.attack_record = 3;
                     g_hero.saved_item[0] = 0;
-                    update_hero_target_heading(14.0f, 0.5235988f, -1.0f);
+                    update_hero_target_heading(14.0f, DEG(30), -1.0f);
                     g_hero.crouch_swing_flip = g_hero.crouch_swing_flip == 0;
                     if (play_anim) {
                         int blend = scale_ticks(10);
@@ -1066,7 +1066,7 @@ int HeroL06_TrySetMoveState(int state, int play_anim) {
                         set_hero_animation(HERO_ANIM_HELD_ITEM_ATTACK, 4, -1.0f);
                         MobyBlendAnimation(g_hero.items[0].moby, 3, 4, -1);
                     }
-                    update_hero_target_heading(11.0f, 0.87266463f, -1.0f);
+                    update_hero_target_heading(11.0f, DEG(50), -1.0f);
                     break;
                 case HERO_STATE_WRENCH_COMBO: {
                     HeroAttack *attack;
@@ -1080,7 +1080,7 @@ int HeroL06_TrySetMoveState(int state, int play_anim) {
                         swing = (attack->swing + 1) % 3;
                     }
                     g_hero.attack_record = swing;
-                    update_hero_target_heading(5.0f, 0.7853982f, 0.7853982f);
+                    update_hero_target_heading(5.0f, DEG(45), DEG(45));
                     if (play_anim) {
                         Moby *wrench;
                         int start_frame = 0;
@@ -1116,7 +1116,7 @@ int HeroL06_TrySetMoveState(int state, int play_anim) {
                         swing = (attack->swing + 1) % 2;
                     }
                     g_hero.attack_record = swing + 7;
-                    update_hero_target_heading(5.0f, 0.7853982f, 0.7853982f);
+                    update_hero_target_heading(5.0f, DEG(45), DEG(45));
                     if (play_anim) {
                         int blend;
                         if (swing == 0) {
@@ -1177,7 +1177,7 @@ int HeroL06_TrySetMoveState(int state, int play_anim) {
         case HERO_STATE_WALL_BONK:
             g_hero.state.control_mode = HERO_MODE_PUSHBACK;
             g_hero.camera_id = HERO_CAMERA_FOLLOW;
-            g_hero.pushback_yaw = FastAddRots(g_hero.motion.rot.f[2], 3.1415927f);
+            g_hero.pushback_yaw = FastAddRots(g_hero.motion.rot.f[2], DEG(180));
             g_hero.ground_speed = g_frame_time * 9.0f;
             if (play_anim)
                 set_hero_animation(HERO_ANIM_WALL_BONK, 5, scale_ticks(8));

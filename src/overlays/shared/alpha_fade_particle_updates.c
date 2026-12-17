@@ -730,7 +730,7 @@ unsigned char *spawn_color_tween_emitter_particle(float *pos, unsigned char a1, 
                 float y, z;
                 x = x * g_frame_time;
                 y = random_angle_radians();
-                z = random_float_between(1.3439035f, 1.7976891f);
+                z = random_float_between(DEG(77), DEG(103));
                 BuildSphericalOffset(v, x, y, z);
                 ((struct PartBase *)r)->size = 42000.0f;
                 v[0x16] = (func_001160D8() & 0x1F) + 0x10;
@@ -1422,8 +1422,8 @@ void update_mode_controlled_orbiting_trail_particle(char *m) {
     FastVecAdd(vv, vv, (vv + 4));
     transform_vector_by_basis(vv, vv, r->iC + 0xC0);
     FastVecAdd(q, q, vv);
-    t = FastAddRots(r->unk10, g_frame_time * 0.9599311f);
-    u = g_frame_time * 4.3633232f;
+    t = FastAddRots(r->unk10, g_frame_time * DEG(55));
+    u = g_frame_time * DEG(250);
     e = r->unk14;
     r->unk10 = t;
     r->unk14 = FastAddRots(e, u);
@@ -1547,7 +1547,7 @@ unsigned char *spawn_texture_indexed_rotated_particle(void *a, int idx, float an
         ((struct PartBase *)r)->blend = 68;
         ((struct PartBase *)r)->unk_01 = 1;
         ((struct PartBase *)r)->texture = part_type70_textures[idx];
-        ((struct PartBase *)r)->spin = truncate_float_to_s32(ang * 128.0f / 3.14159274f) - 0x20;
+        ((struct PartBase *)r)->spin = truncate_float_to_s32(ang * 128.0f / DEG(180)) - 0x20;
         ((struct PartBase *)r)->size = 147000.0f;
         ((struct PartBase *)r)->timer = scale_ticks(120);
     }

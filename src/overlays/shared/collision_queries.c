@@ -35,7 +35,7 @@ void EffectQueue_Add(int a0, int a1, float f12, float f13, int *a2, int a3, int 
             case 13:
             case 31 ... 39:
                 e[11] = 2;
-                *(float *)&e[10] = 1.5707964f;
+                *(float *)&e[10] = DEG(90);
                 *((short *)e + 19) = 0;
                 break;
         }

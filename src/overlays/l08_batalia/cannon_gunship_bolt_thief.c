@@ -368,15 +368,15 @@ void draw_batalia_cannon_hud(Moby *m) {
     xy[0] += (unsigned int)((truncate_float_to_s32_r(FastSin(angle) * D_L08_00161C0C_2E0258 * 16.0f) << 16) -
                             (int)0x80000000);
     xy[0] += truncate_float_to_s32_r(FastCos(angle) * D_L08_00161C08_2E0258 * 16.0f) + 0x8000;
-    angle = FastNormalizeAngle(FastAddRots((*(float (*)[4]) & m->rot)[2] * 4.0f, 1.5707964f));
+    angle = FastNormalizeAngle(FastAddRots((*(float (*)[4]) & m->rot)[2] * 4.0f, DEG(90)));
     xy[1] += (unsigned int)((truncate_float_to_s32_r(FastSin(angle) * D_L08_00161C0C_2E0258 * 16.0f) << 16) -
                             (int)0x80000000);
     xy[1] += truncate_float_to_s32_r(FastCos(angle) * D_L08_00161C08_2E0258 * 16.0f) + 0x8000;
-    angle = FastNormalizeAngle(FastAddRots((*(float (*)[4]) & m->rot)[2] * 4.0f, -1.5707964f));
+    angle = FastNormalizeAngle(FastAddRots((*(float (*)[4]) & m->rot)[2] * 4.0f, -DEG(90)));
     xy[2] += (unsigned int)((truncate_float_to_s32_r(FastSin(angle) * D_L08_00161C0C_2E0258 * 16.0f) << 16) -
                             (int)0x80000000);
     xy[2] += truncate_float_to_s32_r(FastCos(angle) * D_L08_00161C08_2E0258 * 16.0f) + 0x8000;
-    angle = FastNormalizeAngle(FastAddRots((*(float (*)[4]) & m->rot)[2] * 4.0f, 3.1415927f));
+    angle = FastNormalizeAngle(FastAddRots((*(float (*)[4]) & m->rot)[2] * 4.0f, DEG(180)));
     xy[3] += (unsigned int)((truncate_float_to_s32_r(FastSin(angle) * D_L08_00161C0C_2E0258 * 16.0f) << 16) -
                             (int)0x80000000);
     xy[3] += truncate_float_to_s32_r(FastCos(angle) * D_L08_00161C08_2E0258 * 16.0f) + 0x8000;
@@ -389,15 +389,15 @@ void draw_batalia_cannon_hud(Moby *m) {
     xy[0] += (unsigned int)((truncate_float_to_s32_r(FastSin(angle) * D_L08_00161C0C_2E0258 * 16.0f) << 16) -
                             (int)0x80000000);
     xy[0] += truncate_float_to_s32_r(FastCos(angle) * D_L08_00161C08_2E0258 * 16.0f) + 0x8000;
-    angle = FastNormalizeAngle(FastAddRots((*(float (*)[4]) & m->rot)[1] * 8.0f, 1.5707964f));
+    angle = FastNormalizeAngle(FastAddRots((*(float (*)[4]) & m->rot)[1] * 8.0f, DEG(90)));
     xy[1] += (unsigned int)((truncate_float_to_s32_r(FastSin(angle) * D_L08_00161C0C_2E0258 * 16.0f) << 16) -
                             (int)0x80000000);
     xy[1] += truncate_float_to_s32_r(FastCos(angle) * D_L08_00161C08_2E0258 * 16.0f) + 0x8000;
-    angle = FastNormalizeAngle(FastAddRots((*(float (*)[4]) & m->rot)[1] * 8.0f, -1.5707964f));
+    angle = FastNormalizeAngle(FastAddRots((*(float (*)[4]) & m->rot)[1] * 8.0f, -DEG(90)));
     xy[2] += (unsigned int)((truncate_float_to_s32_r(FastSin(angle) * D_L08_00161C0C_2E0258 * 16.0f) << 16) -
                             (int)0x80000000);
     xy[2] += truncate_float_to_s32_r(FastCos(angle) * D_L08_00161C08_2E0258 * 16.0f) + 0x8000;
-    angle = FastNormalizeAngle(FastAddRots((*(float (*)[4]) & m->rot)[1] * 8.0f, 3.1415927f));
+    angle = FastNormalizeAngle(FastAddRots((*(float (*)[4]) & m->rot)[1] * 8.0f, DEG(180)));
     xy[3] += (unsigned int)((truncate_float_to_s32_r(FastSin(angle) * D_L08_00161C0C_2E0258 * 16.0f) << 16) -
                             (int)0x80000000);
     xy[3] += truncate_float_to_s32_r(FastCos(angle) * D_L08_00161C08_2E0258 * 16.0f) + 0x8000;
@@ -418,7 +418,7 @@ int find_batalia_cannon_aim_target(char *m) {
             FastVecSub(b, (char *)p[i] + 0x10, batalia_hero_pos);
             vec_scale_to_length(b, b, 1.0f);
             d = FastVecDot(b, a);
-            if (FastCos(0.06981317f) < d)
+            if (FastCos(DEG(4)) < d)
                 return p[i];
         }
     }
@@ -521,7 +521,7 @@ void batalia_cannon_update(Moby *moby) {
             moby->state = 4;
             node = (Moby *)(batalia_mobys_r + (data->platform_index << 8));
             qcopy(direction, &node->rot);
-            direction[2] = FastAddRots(direction[2], 3.1415927f);
+            direction[2] = FastAddRots(direction[2], DEG(180));
             vec_scale_to_length(work, &node->rot_row0, 2.5f);
             FastVecAdd(work, work, &node->pos);
             place_hero(work, direction, HERO_STATE_IDLE, 1);
@@ -543,7 +543,7 @@ void batalia_cannon_update(Moby *moby) {
             FastVecAdd(work, work, &moby->pos);
             place_hero(work, direction, HERO_STATE_IDLE, 1);
             jet_end_mount(0);
-            g_hero.motion.rot.f[2] = FastAddRots(g_hero.motion.rot.f[2], 3.1415927f);
+            g_hero.motion.rot.f[2] = FastAddRots(g_hero.motion.rot.f[2], DEG(180));
             moby->state = 4;
         } else {
             int *indices;
@@ -608,7 +608,7 @@ void batalia_cannon_update(Moby *moby) {
             if (visited52[g_current_level_index_r][moby->mission] != 255)
                 data->visual_angle = 0.0f;
             else
-                data->visual_angle = 1.5707964f;
+                data->visual_angle = DEG(90);
             break;
         }
         case CANNON_MOUNTED_CONTROL:
@@ -619,23 +619,23 @@ void batalia_cannon_update(Moby *moby) {
             magnitude = vector_length_xy(work);
             if (magnitude > 1.0f)
                 divide_vector_xyz(work, work, magnitude);
-            yaw = D_L08_00161B78_2E16A0 * 0.017453292f * g_frame_time_r * -work[0];
-            pitch = -(D_L08_00161B7C_2E16A0 * 0.017453292f * g_frame_time_r) * work[1];
+            yaw = D_L08_00161B78_2E16A0 * DEG_TO_RAD * g_frame_time_r * -work[0];
+            pitch = -(D_L08_00161B7C_2E16A0 * DEG_TO_RAD * g_frame_time_r) * work[1];
             if ((data->yaw_step >= 0.0f && data->yaw_step < yaw) || (data->yaw_step <= 0.0f && yaw < data->yaw_step))
-                ApproachValue(&data->yaw_step, yaw, D_L08_00161B80_2E16A0 * 0.017453292f * g_frame_time_sq_r);
+                ApproachValue(&data->yaw_step, yaw, D_L08_00161B80_2E16A0 * DEG_TO_RAD * g_frame_time_sq_r);
             else
-                ApproachValue(&data->yaw_step, yaw, D_L08_00161B88_2E16A0 * 0.017453292f * g_frame_time_sq_r);
+                ApproachValue(&data->yaw_step, yaw, D_L08_00161B88_2E16A0 * DEG_TO_RAD * g_frame_time_sq_r);
             if ((data->pitch_step >= 0.0f && data->pitch_step < pitch) ||
                 (data->pitch_step <= 0.0f && pitch < data->pitch_step))
-                ApproachValue(&data->pitch_step, pitch, D_L08_00161B84_2E16A0 * 0.017453292f * g_frame_time_sq_r);
+                ApproachValue(&data->pitch_step, pitch, D_L08_00161B84_2E16A0 * DEG_TO_RAD * g_frame_time_sq_r);
             else
-                ApproachValue(&data->pitch_step, pitch, D_L08_00161B8C_2E16A0 * 0.017453292f * g_frame_time_sq_r);
+                ApproachValue(&data->pitch_step, pitch, D_L08_00161B8C_2E16A0 * DEG_TO_RAD * g_frame_time_sq_r);
             moby->rot.z = FastAddRots(moby->rot.z, data->yaw_step);
             moby->rot.y = FastAddRots(moby->rot.y, data->pitch_step);
-            if (moby->rot.y < -0.7853982f)
-                moby->rot.y = -0.7853982f;
-            else if (moby->rot.y > 0.34906584f)
-                moby->rot.y = 0.34906584f;
+            if (moby->rot.y < -DEG(45))
+                moby->rot.y = -DEG(45);
+            else if (moby->rot.y > DEG(20))
+                moby->rot.y = DEG(20);
             target = find_batalia_cannon_aim_target_r((char *)moby);
             if (target) {
                 if (data->lock_timer < scale_ticks(30))
@@ -771,12 +771,12 @@ void batalia_cannon_update(Moby *moby) {
                                 moby->state = 4;
                                 node = (Moby *)(batalia_mobys_r + (data->platform_index << 8));
                                 qcopy(muzzle, &node->rot);
-                                muzzle[2] = FastAddRots(muzzle[2], 3.1415927f);
+                                muzzle[2] = FastAddRots(muzzle[2], DEG(180));
                                 vec_scale_to_length(direction, &node->rot_row0, 2.5f);
                                 FastVecAdd(direction, direction, &node->pos);
                                 place_hero(direction, muzzle, HERO_STATE_IDLE, 1);
                                 the_plumber_batalia_set_mode((char *)node, 1);
-                                data->visual_angle = 1.5707964f;
+                                data->visual_angle = DEG(90);
                                 return;
                             }
                             break;
@@ -786,7 +786,7 @@ void batalia_cannon_update(Moby *moby) {
                             Moby *)batalia_mobys_r)[*(int *)((unsigned int)indices + (data->target_index << 2))]
                                 .state < 0) {
                         data->target_timer = 1;
-                        best_angle = 3.1415927f;
+                        best_angle = DEG(180);
                         best = -1;
                         for (i = 0; i < 4; i++) {
                             Moby *node;
@@ -936,8 +936,8 @@ void falling_debris_update(Moby *m) {
 
     switch (m->state) {
         case 1:
-            d->spin_x = random_float_between(-(g_frame_time * 1.5707964f), g_frame_time * 1.5707964f);
-            d->spin_y = random_float_between(-(g_frame_time * 1.5707964f), g_frame_time * 1.5707964f);
+            d->spin_x = random_float_between(-(g_frame_time * DEG(90)), g_frame_time * DEG(90));
+            d->spin_y = random_float_between(-(g_frame_time * DEG(90)), g_frame_time * DEG(90));
             d->life = (int)random_float_between((float)scale_ticks(90), (float)scale_ticks(150));
             m->state = 2;
             /* fall through */
@@ -1163,17 +1163,17 @@ void update_linked_moby_parts(char *moby) {
     if (linked_parts_vars->links[7].part != 0) {
         linked_parts_vars->links[7].part->rot.x =
             FastAddRots(linked_parts_vars->links[7].part->rot.x,
-                        gunship_part_spin_speed_degrees_gp * 0.017453293f * *(float *)&g_frame_time_g);
+                        gunship_part_spin_speed_degrees_gp * DEG_TO_RAD * *(float *)&g_frame_time_g);
     }
     if (linked_parts_vars->links[8].part != 0) {
         linked_parts_vars->links[8].part->rot.x =
             FastAddRots(linked_parts_vars->links[8].part->rot.x,
-                        -(gunship_part_spin_speed_degrees_gp * 0.017453293f * *(float *)&g_frame_time_g));
+                        -(gunship_part_spin_speed_degrees_gp * DEG_TO_RAD * *(float *)&g_frame_time_g));
     }
     if (linked_parts_vars->links[9].part != 0) {
         linked_parts_vars->links[9].part->rot.x =
             FastAddRots(linked_parts_vars->links[9].part->rot.x,
-                        gunship_part_spin_speed_degrees_gp * 0.017453293f * *(float *)&g_frame_time_g);
+                        gunship_part_spin_speed_degrees_gp * DEG_TO_RAD * *(float *)&g_frame_time_g);
     }
     aim_part = linked_parts_vars->links[3].part;
     if (aim_part != 0) {
@@ -1375,9 +1375,9 @@ void Moby444Update(struct Moby *moby) {
             } else {
                 moby_point_position(vars->links[4].part, 1, &muzzle);
             }
-            pitch = random_float_between(0.17453292f, 0.5235988f);
-            yaw = FastAddRots(fast_atan2(target->pos.x - moby->pos.x, target->pos.y - moby->pos.y), 3.1415927f);
-            yaw = FastAddRots(yaw, random_float_between(-0.2617994f, 0.7853982f));
+            pitch = random_float_between(DEG(10), DEG(30));
+            yaw = FastAddRots(fast_atan2(target->pos.x - moby->pos.x, target->pos.y - moby->pos.y), DEG(180));
+            yaw = FastAddRots(yaw, random_float_between(-DEG(15), DEG(45)));
             if (yaw > 0.0f && yaw < 0.34f) {
                 yaw = 0.34f;
             } else if (yaw <= 0.0f && yaw > -0.34f) {
@@ -1410,9 +1410,9 @@ void Moby444Update(struct Moby *moby) {
             heading = fast_atan2(follower->path->points[next].f[0] - moby->pos.x,
                                  follower->path->points[next].f[1] - moby->pos.y);
             SteerAngleWithVelocity(&moby->rot.z, &vars->turn_speed, heading,
-                                   (gunship_turn_acceleration_degrees_gp) * 0.017453292f * g_frame_time_sq,
-                                   (gunship_turn_acceleration_degrees_gp) * 0.017453292f * g_frame_time_sq,
-                                   (gunship_max_turn_speed_degrees_gp) * 0.017453292f * g_frame_time);
+                                   (gunship_turn_acceleration_degrees_gp)*DEG_TO_RAD * g_frame_time_sq,
+                                   (gunship_turn_acceleration_degrees_gp)*DEG_TO_RAD * g_frame_time_sq,
+                                   (gunship_max_turn_speed_degrees_gp)*DEG_TO_RAD * g_frame_time);
             qcopy(&point, &follower->path->points[next]);
             if (fast_vec_dist(&moby->pos, &point) < 0.5f) {
                 follower->point = next;
@@ -1428,7 +1428,7 @@ void Moby444Update(struct Moby *moby) {
             }
             vars->fire_timer = truncate_float_to_s32(multiply_global_factor(random_float_between(300.0f, 600.0f)));
             moby_point_position(vars->links[4].part, 1, &muzzle);
-            pitch = random_float_between(-0.5235988f, -0.2617994f);
+            pitch = random_float_between(-DEG(30), -DEG(15));
             yaw = random_angle_radians();
             vec_scale_to_length(&velocity, &step, ((gunship_path_speed_gp) + (gunship_path_speed_gp)) * g_frame_time);
             bolt = spawn_rocket_435_projectile(&muzzle, 0, &velocity, pitch, yaw);
@@ -1935,9 +1935,8 @@ void update_batalia_bolt_pickup(Moby *m) {
                 if ((signed char)((Moby *)d->u7C.i)->state < 0) {
                     d = (Vars_4BE8 *)m->pvars;
                     clear_u64_value(d->v40);
-                    build_axis_roll_matrix(d, &m->rot_row1,
-                                           l08_bolt_pickup_detached_fall_spin_speed_degrees * 0.017453292f *
-                                               g_frame_time);
+                    build_axis_roll_matrix(
+                        d, &m->rot_row1, l08_bolt_pickup_detached_fall_spin_speed_degrees * DEG_TO_RAD * g_frame_time);
                     m->state = 4;
                     break;
                 }
@@ -1957,26 +1956,26 @@ void update_batalia_bolt_pickup(Moby *m) {
             switch (m->oclass) {
                 case MOBY_CLASS_TEN_BOLT_PICKUP:
                     d->f60 = FastAddRots(d->f60,
-                                         l08_ten_bolt_pickup_surface_orbit_speed_degrees * 0.017453292f * g_frame_time);
+                                         l08_ten_bolt_pickup_surface_orbit_speed_degrees * DEG_TO_RAD * g_frame_time);
                     d->f64 =
-                        FastAddRots(d->f64, ten_bolt_pickup_surface_roll_speed_degrees * 0.017453292f * g_frame_time);
+                        FastAddRots(d->f64, ten_bolt_pickup_surface_roll_speed_degrees * DEG_TO_RAD * g_frame_time);
                     break;
                 case MOBY_CLASS_FIVE_BOLT_PICKUP:
-                    d->f60 = FastAddRots(d->f60, l08_five_bolt_pickup_surface_orbit_speed_degrees * 0.017453292f *
-                                                     g_frame_time);
+                    d->f60 = FastAddRots(d->f60,
+                                         l08_five_bolt_pickup_surface_orbit_speed_degrees * DEG_TO_RAD * g_frame_time);
                     d->f64 =
-                        FastAddRots(d->f64, five_bolt_pickup_surface_roll_speed_degrees * 0.017453292f * g_frame_time);
+                        FastAddRots(d->f64, five_bolt_pickup_surface_roll_speed_degrees * DEG_TO_RAD * g_frame_time);
                     break;
                 default:
                     d->f60 = FastAddRots(d->f60,
-                                         bolt_pickup_default_surface_orbit_speed_degrees * 0.017453292f * g_frame_time);
-                    d->f64 = FastAddRots(d->f64, l08_bolt_pickup_default_surface_roll_speed_degrees * 0.017453292f *
+                                         bolt_pickup_default_surface_orbit_speed_degrees * DEG_TO_RAD * g_frame_time);
+                    d->f64 = FastAddRots(d->f64, l08_bolt_pickup_default_surface_roll_speed_degrees * DEG_TO_RAD *
                                                      g_frame_time);
                     break;
             }
             compute_batalia_bolt_pickup_surface_pose((char *)m, (float *)&m->pos, (float *)&m->rot);
             if (d->s6C != 0) {
-                d->f74 = FastAddRots(d->f74, g_frame_time * 5.2359877f);
+                d->f74 = FastAddRots(d->f74, g_frame_time * DEG(300));
                 if (d->u70.i > 12) {
                     d->u78.i += 0x5000000;
                 } else {
@@ -2004,7 +2003,7 @@ void update_batalia_bolt_pickup(Moby *m) {
             qcopy(a, mt + 8);
             if (fast_dec_timer(&d->i68) != 0) {
                 Vars_4BE8 *e = (Vars_4BE8 *)m->pvars;
-                float k = 0.017453292f;
+                float k = DEG(1);
 
                 FastVecSub(b, &m->pos, &g_hero.motion.pos);
                 vec_scale_to_length(b, b, 1.0f);
@@ -2026,15 +2025,15 @@ void update_batalia_bolt_pickup(Moby *m) {
                 m->state = 3;
             } else {
                 if (scale_ticks(10) < d->i68) {
-                    float t = FastAddRots(d->f60, FastSin((float)(d->i68 % 8 - 4) * 0.7854f) * 0.17453292f);
+                    float t = FastAddRots(d->f60, FastSin((float)(d->i68 % 8 - 4) * 0.7854f) * DEG(10));
 
-                    step_angle_toward_target_v(&d->f60, t, 0.5235988f, 0);
+                    step_angle_toward_target_v(&d->f60, t, DEG(30), 0);
                 } else {
                     float t = FastAddRots(
-                        fast_atan2(g_hero.motion.pos.f[0] - m->pos.x, g_hero.motion.pos.f[1] - m->pos.y), 1.5707964f);
+                        fast_atan2(g_hero.motion.pos.f[0] - m->pos.x, g_hero.motion.pos.f[1] - m->pos.y), DEG(90));
 
-                    step_angle_toward_target_v(&d->f60, t, 0.08726646f, 0);
-                    if (FastDiffRots(d->f60, t) < 0.08726646f) {
+                    step_angle_toward_target_v(&d->f60, t, DEG(5), 0);
+                    if (FastDiffRots(d->f60, t) < DEG(5)) {
                         d->i68 = 0;
                     }
                 }
@@ -2203,8 +2202,8 @@ void update_batalia_bolt_pickup(Moby *m) {
             if (coll_sphere(0.25f, &m->pos, 0x22, m) != 0) {
                 FastVecSub(a, &m->pos, batalia_coll_hit.pos);
                 reflect_vector(d->v40, d->v40, a);
-                if (fast_atan2(a[2], vector_length_xy(a)) < 0.7853982f &&
-                    fast_atan2(batalia_coll_hit.n[2], vector_length_xy(batalia_coll_hit.n)) < 0.7853982f) {
+                if (fast_atan2(a[2], vector_length_xy(a)) < DEG(45) &&
+                    fast_atan2(batalia_coll_hit.n[2], vector_length_xy(batalia_coll_hit.n)) < DEG(45)) {
                     Coll_4BE8 *cl = &batalia_coll_hit;
                     int n;
                     float inv;
@@ -2368,7 +2367,7 @@ void compute_batalia_bolt_pickup_surface_pose(char *m, float *out, float *rot) {
     vec_scale_to_length(u, b, -FastSin(d->f60));
     vec_scale_to_length(v, b + 4, FastCos(d->f60));
     FastVecAdd(dir, u, v);
-    t = sx * 0.017453292f;
+    t = sx * DEG_TO_RAD;
     vec_scale_to_length(u, dir, FastCos(t));
     vec_scale_to_length(v, b + 8, FastSin(t));
     FastVecAdd(up, u, v);
@@ -2439,12 +2438,12 @@ void draw_batalia_bolt_pickup_rotating_quad(char *m) {
         {
             float A = s * FastSin(d->f74);
             float B = s * FastCos(d->f74);
-            float C = s * FastSin(FastAddRots(d->f74, 1.5707964f));
-            float D = s * FastCos(FastAddRots(d->f74, 1.5707964f));
-            float E = s * FastSin(FastAddRots(d->f74, 4.712389f));
-            float F = s * FastCos(FastAddRots(d->f74, 4.712389f));
-            float G = s * FastSin(FastAddRots(d->f74, 3.1415927f));
-            float H = s * FastCos(FastAddRots(d->f74, 3.1415927f));
+            float C = s * FastSin(FastAddRots(d->f74, DEG(90)));
+            float D = s * FastCos(FastAddRots(d->f74, DEG(90)));
+            float E = s * FastSin(FastAddRots(d->f74, DEG(270)));
+            float F = s * FastCos(FastAddRots(d->f74, DEG(270)));
+            float G = s * FastSin(FastAddRots(d->f74, DEG(180)));
+            float H = s * FastCos(FastAddRots(d->f74, DEG(180)));
             t[0] = 0;
             t[1] = 0x200;
             t[2] = 0x2000000;
@@ -2617,8 +2616,7 @@ void update_shrub_parts(char *a) {
     if (*(int *)&data->slots[3].part != 0) {
         struct Moby *spinning_part_moby = *(struct Moby **)&data->slots[3].part;
         (*(struct Moby **)&data->slots[3].part)->rot.x =
-            FastAddRots(spinning_part_moby->rot.x,
-                        shrub_part_spin_speed_degrees_gp * 0.01745329238474369049072265625f * g_frame_time);
+            FastAddRots(spinning_part_moby->rot.x, shrub_part_spin_speed_degrees_gp * DEG_TO_RAD * g_frame_time);
     }
     for (i = 0; i < 12; i++) {
         struct Moby *m = ((PartLink *)(base + 0x10 + i * 16))->part;
@@ -2753,9 +2751,9 @@ void shrub_update(struct Moby *moby) {
             }
             moby->command = 0;
             moby_point_position(vars->parts[3].moby, 1, &muzzle);
-            pitch = random_float_between(0.17453292f, 0.5235988f);
-            yaw = FastAddRots(fast_atan2(target->pos.x - moby->pos.x, target->pos.y - moby->pos.y), 3.1415927f);
-            yaw = FastAddRots(yaw, random_float_between(-0.2617994f, 0.7853982f));
+            pitch = random_float_between(DEG(10), DEG(30));
+            yaw = FastAddRots(fast_atan2(target->pos.x - moby->pos.x, target->pos.y - moby->pos.y), DEG(180));
+            yaw = FastAddRots(yaw, random_float_between(-DEG(15), DEG(45)));
             if (yaw > 0.0f && yaw < 0.34f) {
                 yaw = 0.34f;
             } else if (yaw <= 0.0f && yaw > -0.34f) {
@@ -2806,7 +2804,7 @@ void shrub_update(struct Moby *moby) {
             }
             vars->fire_timer = truncate_float_to_s32_r2(multiply_global_factor(random_float_between(300.0f, 600.0f)));
             moby_point_position(vars->parts[3].moby, 1, &muzzle);
-            pitch = random_float_between(-0.5235988f, -0.2617994f);
+            pitch = random_float_between(-DEG(30), -DEG(15));
             yaw = random_angle_radians();
             vec_scale_to_length(&velocity, &step,
                                 ((*(f32 *)&D_L08_00161DB4_EA0A8) + (*(f32 *)&D_L08_00161DB4_EA0A8)) * g_frame_time_r);
@@ -3026,7 +3024,7 @@ void update_heavy_gunship_parts(char *arg) {
     if (*(struct Moby **)&data->slots[3].part != 0) {
         (*(struct Moby **)&data->slots[3].part)->rot.x =
             FastAddRots((*(struct Moby **)&data->slots[3].part)->rot.x,
-                        heavy_gunship_part_spin_speed_degrees_gp * 0.0174532925f * g_frame_time);
+                        heavy_gunship_part_spin_speed_degrees_gp * DEG_TO_RAD * g_frame_time);
     }
     part_entry_cursor = parts + 0x10;
     for (i = 0; i < 16; i++) {

@@ -595,7 +595,7 @@ void breakable_window_update(char *moby) {
                     qcopy(pos, (void *)(state + base + 0x30));
                     qcopy(from, (void *)(state + base + 0x70));
                 }
-                from[0] = D_L06_001620E0_ff * 0.017453292f;
+                from[0] = D_L06_001620E0_ff * DEG_TO_RAD;
                 qcopy(rot, D_0013F3D0_ffcb0 + 0xE9D);
                 qcopy(target, D_0013F3D0_ffcb0 + 0xE9D + 16);
                 target[1] = from[1];
@@ -1057,7 +1057,7 @@ void fred_update(Moby *moby) {
             tracking = 1;
             if (vec_distance_xy(((float *)&moby->pos), player) < 8.0f &&
                 FastDiffRots(moby->rot.z, fast_atan2(g_hero.motion.body_center.f[0] - moby->pos.x,
-                                                     g_hero.motion.body_center.f[1] - moby->pos.y)) < 1.5707964f) {
+                                                     g_hero.motion.body_center.f[1] - moby->pos.y)) < DEG(90)) {
                 if (FastVecLength((char *)&g_hero.motion.displacement) > 0.01f)
                     fred_vars->f158 = scale_ticks(120);
                 else
@@ -1069,8 +1069,8 @@ void fred_update(Moby *moby) {
             if (fast_dec_timer(&fred_vars->f15C)) {
                 float heading;
                 fred_vars->f15C = truncate_float_to_s32_r(multiply_global_factor(random_float_between(180.0f, 300.0f)));
-                heading = FastAddRots(moby->rot.z, random_float_between(-90.0f, 90.0f) * 0.017453292f);
-                BuildSphericalOffset(fred_vars->f140, 6.0f, heading, random_float_between(0.0f, 30.0f) * 0.017453292f);
+                heading = FastAddRots(moby->rot.z, random_float_between(-90.0f, 90.0f) * DEG_TO_RAD);
+                BuildSphericalOffset(fred_vars->f140, 6.0f, heading, random_float_between(0.0f, 30.0f) * DEG_TO_RAD);
                 FastVecAdd(fred_vars->f140, fred_vars->f140, ((float *)&moby->pos));
             }
             if (fred_vars->f158) {
@@ -1089,14 +1089,14 @@ void fred_update(Moby *moby) {
             FastVecSub(delta, target, eye);
             yaw = FastSubRots(fast_atan2(delta[0], delta[1]), moby->rot.z);
             pitch = -fast_atan2(vector_length_xy(delta), delta[2]);
-            if (yaw > 1.5707964f)
-                yaw = 1.5707964f;
-            else if (yaw < -1.5707964f)
-                yaw = -1.5707964f;
-            if (pitch > 0.5235988f)
-                pitch = 0.5235988f;
-            else if (pitch < -0.5235988f)
-                pitch = -0.5235988f;
+            if (yaw > DEG(90))
+                yaw = DEG(90);
+            else if (yaw < -DEG(90))
+                yaw = -DEG(90);
+            if (pitch > DEG(30))
+                pitch = DEG(30);
+            else if (pitch < -DEG(30))
+                pitch = -DEG(30);
             fred_vars->fA4 = pitch;
             fred_vars->fA8 = yaw * 0.6f;
             fred_vars->f128 = yaw * 0.4f;
@@ -1595,7 +1595,7 @@ void ShuttleUpdate(Moby *moby) {
                 FastVecAdd(a, a, ((float *)&moby->rot_row2));
                 FastVecAdd(b, b, a);
                 clear_u64_value(rot);
-                rot[2] = FastAddRots(moby->rot.z, 3.1415927f);
+                rot[2] = FastAddRots(moby->rot.z, DEG(180));
                 place_hero(b, rot, HERO_STATE_IDLE, 0);
                 if (d->f114 != 0) {
                     menu_item_enabled_19[5] = 1;
@@ -1822,8 +1822,8 @@ int update_shuttle_path_ride(char *moby, int path) {
     ((Moby *)moby)->scale = *(float *)(*(char **)&((struct Moby *)moby)->pclass + 0x24) *
                             (ride->scale_start - (ride->scale_start - ride->scale_end) * ride->progress);
     if (ride->progress > 0.8f) {
-        rate = g_frame_time_sq * 12.566371f;
-        SteerAngleWithVelocity(&ride->sway, &ride->sway_speed, 3.1415927f, rate, rate, g_frame_time * 6.2831855f);
+        rate = g_frame_time_sq * DEG(720);
+        SteerAngleWithVelocity(&ride->sway, &ride->sway_speed, DEG(180), rate, rate, g_frame_time * DEG(360));
     }
     marker = truncate_float_to_s32(first_path->p[first_index].w);
     if (first_index != 0)
@@ -2042,7 +2042,7 @@ void break_apart_shuttle_linked_mobys(struct Moby *moby) {
         speed = g_frame_time * 30.0f;
         vec_scale_to_length(push, push, -((piece->bsphere.w - largest) / largest) * speed + speed);
         push[3] = 6.0f;
-        random_vector(spin, g_frame_time * 0.2617994f, g_frame_time * 0.08726646f);
+        random_vector(spin, g_frame_time * DEG(15), g_frame_time * DEG(5));
         begin_moby_linear_and_angular_motion((char *)(level_mobys_q + (id << 8)), push, spin);
         for (i = 0; i < (shuttle_breakup_particles_per_piece_gp); i++) {
             piece = (struct Moby *)((id << 8) + (int)level_mobys_q);
@@ -2162,7 +2162,7 @@ void red_button_update(Moby *m) {
     switch (m->state) {
         case 0:
             m->update_dist = 255;
-            m->rot.x = FastSubRots(m->rot.x, 0.78539819f);
+            m->rot.x = FastSubRots(m->rot.x, DEG(45));
             m->state = 1;
             d->f48 = -1;
             break;
@@ -2171,7 +2171,7 @@ void red_button_update(Moby *m) {
         case 2: {
             float a;
             ApproachWithVelocity_r(&d->t, &d->vel, 1.0f, g_frame_time_sq_r, g_frame_time_sq_r, g_frame_time_r);
-            a = d->vel * 0.78539819f;
+            a = d->vel * DEG(45);
             m->rot.x = FastAddRots(m->rot.x, a);
             level_mobys_q_r[d->moby1].rot.x = FastSubRots(level_mobys_q_r[d->moby1].rot.x, a);
             level_mobys_q_r[d->moby2].rot.x = FastSubRots(level_mobys_q_r[d->moby2].rot.x, a);
@@ -2232,8 +2232,8 @@ void red_button_update(Moby *m) {
             set_camera_position(&v0);
             set_camera_rotation(&blarg_scene_points_r2[d->cut].b);
             f20 = f20 * 100.0f;
-            f21 = d->t * 100.0f * 0.0174532925f;
-            f20 = f20 * 0.0174532925f;
+            f21 = d->t * 100.0f * DEG_TO_RAD;
+            f20 = f20 * DEG_TO_RAD;
             ip = d->list;
             for (i = 8; i >= 0; i--, ip++) {
                 if (f20 < blarg_scene_points_r2[*ip].b.z && blarg_scene_points_r2[*ip].b.z < f21) {
@@ -2251,7 +2251,7 @@ void red_button_update(Moby *m) {
                 v20.z = v20.z + 1.0f;
                 v20.y = v20.y - 2.5f;
                 clear_u64_value(&v10);
-                v10.y = -0.2617993878f;
+                v10.y = -DEG(15);
                 v10.z = g_hero.motion.rot.f[2];
                 jet_mount(&v20, &v10, 2, scale_ticks(300), 0);
                 ((Fx *)referencePosition_r)->f160 = 0.3f;
@@ -2266,7 +2266,7 @@ void red_button_update(Moby *m) {
             v10.z = v10.z + 1.0f;
             v10.y = v10.y - 2.5f;
             clear_u64_value(&v0);
-            v0.y = -0.2617993878f;
+            v0.y = -DEG(15);
             v0.z = g_hero.motion.rot.f[2];
             set_camera_position(&v10);
             set_camera_rotation(&v0);

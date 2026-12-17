@@ -161,7 +161,7 @@ void initialize_bolt_pickup(char *moby) {
     float b = bolt_pickup_spin_increment_range_end_gp;
     struct MobyData *d;
     ((Moby *)moby)->rot.x = 0.0f;
-    ((Moby *)moby)->rot.y = 0.5235988f;
+    ((Moby *)moby)->rot.y = DEG(30);
     ((Moby *)moby)->rot.z = 0.0f;
     d = (struct MobyData *)((Moby *)moby)->pvars;
     d->fC = random_float_between(a, b);
@@ -291,7 +291,7 @@ void bolt_pickup_update(Moby *m) {
             return;
     }
     n = D_L08_001614F0_2B94B0;
-    t = (float)(d->ticks % n) / (float)(n - 1) * 6.2831855f - 3.1415927f;
+    t = (float)(d->ticks % n) / (float)(n - 1) * DEG(360) - DEG(180);
     f = FastSin(t);
     d->f8 = m->pos.z;
     m->pos.z = m->pos.z + D_L08_001614F4_2B94B0 * f;
@@ -312,8 +312,8 @@ char *spawn_bomb_with_velocity(int arg, char *pos, char *vec) {
         d->bounces = 0;
         qcopy(m + 0x10, pos);
         qcopy(&d->velocity, vec);
-        ((Moby *)m)->rot.x = random_float_between(-180.0f, 180.0f) * 0.017453292f;
-        ((Moby *)m)->rot.z = fast_atan2(*(float *)vec, *(float *)(vec + 4)) + 1.5707964f;
+        ((Moby *)m)->rot.x = random_float_between(-180.0f, 180.0f) * DEG_TO_RAD;
+        ((Moby *)m)->rot.z = fast_atan2(*(float *)vec, *(float *)(vec + 4)) + DEG(90);
         moby_build_matrix(m);
     }
     return m;
@@ -935,21 +935,21 @@ void update_bomber_tank_damage_and_aim(Moby *m) {
         yaw = fast_atan2(vec[0], vec[1]);
         len = length_2D5FA8(vec);
         pitch = -fast_atan2(len, vec[2]);
-        if (0.34906585f < pitch) {
-            pitch = 0.34906585f;
-        } else if (pitch < -0.7853982f) {
-            pitch = -0.7853982f;
+        if (DEG(20) < pitch) {
+            pitch = DEG(20);
+        } else if (pitch < -DEG(45)) {
+            pitch = -DEG(45);
         }
         yaw = FastSubRots(yaw, m->rot.z);
-        approach_2D5FA8(&d->yaw, yaw, &d->yaw_speed, g_frame_time_sq_r * 12.566371f, g_frame_time_sq_r * 12.566371f,
-                        g_frame_time_r2 * 9.424778f);
-        approach_2D5FA8(&d->pitch, pitch, &d->pitch_speed, g_frame_time_sq_r * 12.566371f,
-                        g_frame_time_sq_r * 12.566371f, g_frame_time_r2 * 9.424778f);
+        approach_2D5FA8(&d->yaw, yaw, &d->yaw_speed, g_frame_time_sq_r * DEG(720), g_frame_time_sq_r * DEG(720),
+                        g_frame_time_r2 * DEG(540));
+        approach_2D5FA8(&d->pitch, pitch, &d->pitch_speed, g_frame_time_sq_r * DEG(720), g_frame_time_sq_r * DEG(720),
+                        g_frame_time_r2 * DEG(540));
     } else {
-        approach_2D5FA8(&d->yaw, 0.0f, &d->yaw_speed, g_frame_time_sq_r * 12.566371f, g_frame_time_sq_r * 12.566371f,
-                        g_frame_time_r2 * 9.424778f);
-        approach_2D5FA8(&d->pitch, 0.0f, &d->pitch_speed, g_frame_time_sq_r * 12.566371f,
-                        g_frame_time_sq_r * 12.566371f, g_frame_time_r2 * 9.424778f);
+        approach_2D5FA8(&d->yaw, 0.0f, &d->yaw_speed, g_frame_time_sq_r * DEG(720), g_frame_time_sq_r * DEG(720),
+                        g_frame_time_r2 * DEG(540));
+        approach_2D5FA8(&d->pitch, 0.0f, &d->pitch_speed, g_frame_time_sq_r * DEG(720), g_frame_time_sq_r * DEG(720),
+                        g_frame_time_r2 * DEG(540));
     }
     rotation_2D5FA8(vec, 1, d->pitch);
     rotation_2D5FA8(d->f110, 2, d->yaw);
@@ -1004,8 +1004,8 @@ void advance_bomber_tank_along_path(struct Moby *moby, int path_id) {
     qcopy(point, path + 4 + vars->point * 4);
     heading = &moby->rot.z;
     angle = fast_atan2(point[0] - moby->pos.x, point[1] - moby->pos.y);
-    SteerAngleWithVelocity(heading, &vars->turn_speed, angle, g_frame_time_sq * 4.712389f, g_frame_time_sq * 4.712389f,
-                           g_frame_time * 3.1415927f);
+    SteerAngleWithVelocity(heading, &vars->turn_speed, angle, g_frame_time_sq * DEG(270), g_frame_time_sq * DEG(270),
+                           g_frame_time * DEG(180));
     ApproachValue_r(&vars->speed, vars->target_speed, g_frame_time_sq + g_frame_time_sq);
     step[0] = FastCos(moby->rot.z) * vars->speed;
     step[1] = FastSin(moby->rot.z) * vars->speed;
@@ -1179,7 +1179,7 @@ void scatter_bomber_tank_linked_debris(char *moby) {
             a[3] = 1.0f;
             transform_vector(a, a, batalia_scene_points + (d->unk_148 << 7));
             qcopy(&m->pos, a);
-            ang = random_float_between(-0.2617994f, 0.2617994f);
+            ang = random_float_between(-DEG(15), DEG(15));
             clear_u64_value(b);
             c[0] = FastCos(ang) * (g_frame_time * 15.0f);
             c[1] = FastSin(ang) * (g_frame_time * 15.0f);
@@ -1195,7 +1195,7 @@ void scatter_bomber_tank_linked_debris(char *moby) {
             if ((unsigned short)(cls - 0x24C) < 11) {
                 float ang;
                 float lo, hi;
-                ang = random_float_between(-0.2617994f, 0.2617994f);
+                ang = random_float_between(-DEG(15), DEG(15));
                 a[0] = FastCos(ang) * (g_frame_time * 15.0f);
                 a[1] = FastSin(ang) * (g_frame_time * 15.0f);
                 a[2] = 0.0f;
@@ -1281,7 +1281,7 @@ void scatter_bomber_tank_linked_debris(char *moby) {
                 }
                 if (FastDiffRots(fast_atan2(a[0], a[1]),
                                  fast_atan2(batalia_player_camera_r[0x50] - ((Moby *)moby)->pos.x,
-                                            batalia_player_camera_r[0x51] - ((Moby *)moby)->pos.y)) < 0.2617994f) {
+                                            batalia_player_camera_r[0x51] - ((Moby *)moby)->pos.y)) < DEG(15)) {
                     initialize_moby_launch_motion(other, (int)moby, a, b,
                                                   truncate_float_to_s32_r2(random_float_between(10.0f, 20.0f)));
                 } else {
@@ -1481,7 +1481,7 @@ char *select_blarg_bombthrower_waypoint(char *moby) {
             ang = FastDiffRots(a, fast_atan2(base->motion.pos.f[0] - *(float *)(moby + 0x10),
                                              base->motion.pos.f[1] - *(float *)(moby + 0x14)));
             d = fast_vec_dist(moby + 0x10, &((struct Moby *)p)->pos);
-            if (ang < 1.5707964f) {
+            if (ang < DEG(90)) {
                 if (bestA < ang) {
                     best = p;
                     bestD = d;
@@ -1688,7 +1688,7 @@ void blarg_bombthrower_update(Moby *moby) {
             ClassifyTargetInCone((char *)moby, d->blkD0, (float *)&d->p120->pos, (char *)d->v40);
             if (fast_vec_dist(&moby->pos, &d->p120->pos) < 3.0f) {
                 if (FastDiffRots(moby->rot.z, fast_atan2(d->p120->pos.x - moby->pos.x, d->p120->pos.y - moby->pos.y)) <
-                    0.2617994f) {
+                    DEG(15)) {
                     if (6.0f < vec_distance_xy(&moby->pos, &target->pos)) {
                         if (moby->prev_seq != 5) {
                             animate_2D5FA8(moby, 5, 0, 10);
@@ -1742,7 +1742,7 @@ void blarg_bombthrower_update(Moby *moby) {
                              0.02f, 0.3f, 0.2f);
             if (dist < 20.0f && 8.0f < dist && fast_dec_timer(&d->i128) != 0) {
                 Cam *cam = &batalia_player_camera_c;
-                if (FastDiffRots(cam->f158, fast_atan2(moby->pos.x - cam->x, moby->pos.y - cam->y)) < 0.55850536f) {
+                if (FastDiffRots(cam->f158, fast_atan2(moby->pos.x - cam->x, moby->pos.y - cam->y)) < DEG(32)) {
                     goto attack;
                 }
             }
@@ -1771,7 +1771,7 @@ void blarg_bombthrower_update(Moby *moby) {
                 Cam *cam;
                 if (vec_distance_xy(&moby->pos, &target->pos) < 6.0f ||
                     (cam = &batalia_player_camera_c,
-                     0.55850536f < FastDiffRots(cam->f158, fast_atan2(moby->pos.x - cam->x, moby->pos.y - cam->y)))) {
+                     DEG(32) < FastDiffRots(cam->f158, fast_atan2(moby->pos.x - cam->x, moby->pos.y - cam->y)))) {
                     old = d->p120;
                     if ((d->p120 = (Moby *)select_blarg_bombthrower_waypoint((char *)moby)) == 0) {
                         d->p120 = old;
@@ -1943,7 +1943,7 @@ void RoutePlatformUpdate(char *m) {
     if (vars->manip_set == 0) {
         AttachManipulator(m, 0, &vars->manip_unk0);
     }
-    vars->spin.f[0] = FastAddRots(vars->spin.f[0], g_frame_time_r2 * 1.5707964f);
+    vars->spin.f[0] = FastAddRots(vars->spin.f[0], g_frame_time_r2 * DEG(90));
     build_quaternion_from_axis_rotations(vars->spin_state, &vars->spin);
     switch (moby->state) {
         case 0:
@@ -2158,27 +2158,27 @@ void update_shuttle_wobble(char *moby) {
     float wobble_phase, wobble_value, wobble_phase_step;
     qcopy(&m->pos, pvars->pos);
     qcopy(&m->rot, &pvars->unk_70);
-    wobble_phase = FastAddRots(pvars->wobble_a, g_frame_time * 2.0943951f);
+    wobble_phase = FastAddRots(pvars->wobble_a, g_frame_time * DEG(120));
     pvars->wobble_a = wobble_phase;
     wobble_value = FastSin(wobble_phase);
-    wobble_phase_step = g_frame_time * 1.6929693f;
+    wobble_phase_step = g_frame_time * DEG(97);
     m->pos.z += wobble_value * 0.25f;
     wobble_phase = FastAddRots(pvars->wobble_b, wobble_phase_step);
     pvars->wobble_b = wobble_phase;
-    wobble_value = FastAddRots(m->rot.y, FastSin(wobble_phase) * 0.08726646f);
-    wobble_phase_step = g_frame_time * 0.9250245f;
+    wobble_value = FastAddRots(m->rot.y, FastSin(wobble_phase) * DEG(5));
+    wobble_phase_step = g_frame_time * DEG(53);
     m->rot.y = wobble_value;
     wobble_phase = FastAddRots(pvars->wobble_c, wobble_phase_step);
     pvars->wobble_c = wobble_phase;
-    m->rot.x = FastAddRots(m->rot.x, FastSin(wobble_phase) * 0.08726646f);
-    if (m->rot.x > 0.17453292f)
-        m->rot.x = 0.17453292f;
-    else if (m->rot.x < -0.17453292f)
-        m->rot.x = -0.17453292f;
-    if (m->rot.y > 0.17453292f)
-        m->rot.y = 0.17453292f;
-    else if (m->rot.y < -0.17453292f)
-        m->rot.y = -0.17453292f;
+    m->rot.x = FastAddRots(m->rot.x, FastSin(wobble_phase) * DEG(5));
+    if (m->rot.x > DEG(10))
+        m->rot.x = DEG(10);
+    else if (m->rot.x < -DEG(10))
+        m->rot.x = -DEG(10);
+    if (m->rot.y > DEG(10))
+        m->rot.y = DEG(10);
+    else if (m->rot.y < -DEG(10))
+        m->rot.y = -DEG(10);
 }
 
 extern float g_frame_time_sq MACRO_ADDR;
@@ -2195,8 +2195,8 @@ int advance_shuttle_path_travel(char *m) {
     sample_camera_path(path, 0, d->pos, &d->unk_70, 0, d->unkE4.f * (float)(*path - 1));
     d->unk_74 = 0;
     if (absolute_float(d->unkE4.f - d->unk104.f) < 0.2f) {
-        ApproachWithVelocity(&d->unk108, &d->unk10C, 3.14159f, g_frame_time_sq * 2.0943952f,
-                             g_frame_time_sq * 2.0943952f, g_frame_time * 6.2831855f);
+        ApproachWithVelocity(&d->unk108, &d->unk10C, 3.14159f, g_frame_time_sq * DEG(120), g_frame_time_sq * DEG(120),
+                             g_frame_time * DEG(360));
     } else {
         *(int *)&d->unk108 = 0;
     }
@@ -2237,8 +2237,8 @@ char *spawn_bomber_tank_bomb(char *src, char *pos, char *vec) {
         data->bounces = 0;
         qcopy(moby + 0x10, pos);
         qcopy(&data->velocity, vec);
-        ((Moby *)moby)->rot.x = random_float_between(-180.0f, 180.0f) * 0.017453293f;
-        ((Moby *)moby)->rot.z = fast_atan2(*(float *)vec, *(float *)(vec + 4)) + 1.5707964f;
+        ((Moby *)moby)->rot.x = random_float_between(-180.0f, 180.0f) * DEG_TO_RAD;
+        ((Moby *)moby)->rot.z = fast_atan2(*(float *)vec, *(float *)(vec + 4)) + DEG(90);
         moby_build_matrix(moby);
     }
     return moby;
@@ -2492,7 +2492,7 @@ void GuidedRocketUpdate(M46 *m) {
             D46 *t = d->target->data;
             int life, size0, size1;
             float yaw, pitch, radius, angle;
-            m->rotation[0] = FastAddRots(m->rotation[0], g_frame_time * 6.2831855f);
+            m->rotation[0] = FastAddRots(m->rotation[0], g_frame_time * DEG(360));
             qcopy(target, d->target->position);
             target[2] += 5.0f;
             yaw = fast_atan2(m->position[0] - target[0], m->position[1] - target[1]);
@@ -2506,7 +2506,7 @@ void GuidedRocketUpdate(M46 *m) {
             FastVecAdd(m->position, m->position, d->velocity);
             m->rotation[1] = -fast_atan2(vector_length_xy(d->velocity), d->velocity[2]);
             m->rotation[2] = fast_atan2(d->velocity[0], d->velocity[1]);
-            if (FastDiffRots(yaw, d->yaw) < 0.08726646f && FastDiffRots(pitch, d->pitch) < 0.08726646f)
+            if (FastDiffRots(yaw, d->yaw) < DEG(5) && FastDiffRots(pitch, d->pitch) < DEG(5))
                 m->state = 2;
             radius = random_float_between(0.0f, rocket_effect_radial_speed_range_end_gp) * g_frame_time;
             angle = random_angle_radians();
@@ -2527,7 +2527,7 @@ void GuidedRocketUpdate(M46 *m) {
             D46 *t = d->target->data;
             int life, size0, size1;
             float scale, radius, angle;
-            m->rotation[0] = FastAddRots(m->rotation[0], g_frame_time * 6.2831855f);
+            m->rotation[0] = FastAddRots(m->rotation[0], g_frame_time * DEG(360));
             scale = m->model->scale * 3.0f;
             ApproachValue(&m->scale, scale, m->model->scale / (float)scale_ticks(180));
             qcopy(target, d->target->position);
@@ -2680,7 +2680,7 @@ void GuidedRocketUpdate(M46 *m) {
                             b = fast_atan2(l08_camera.x - m->position[0], l08_camera.y - m->position[1]);
                             angle_delta = FastDiffRots(a, b);
                             launch_offset = effect;
-                            if (angle_delta < 0.7853982f) {
+                            if (angle_delta < DEG(45)) {
                                 lo = 10.0f;
                                 hi = 20.0f;
                             } else {
@@ -2713,9 +2713,9 @@ void GuidedRocketUpdate(M46 *m) {
             return;
         }
         case 5:
-            step_angle_toward_target(&m->rotation[2], 0, d->yaw, g_frame_time * 0.5235988f);
-            step_angle_toward_target(&m->rotation[1], 0, -d->pitch, g_frame_time * 0.5235988f);
-            m->rotation[0] = FastAddRots(m->rotation[0], g_frame_time * 6.2831855f);
+            step_angle_toward_target(&m->rotation[2], 0, d->yaw, g_frame_time * DEG(30));
+            step_angle_toward_target(&m->rotation[1], 0, -d->pitch, g_frame_time * DEG(30));
+            m->rotation[0] = FastAddRots(m->rotation[0], g_frame_time * DEG(360));
             BuildSphericalOffset(d->velocity,
                                  (rocket_configured_heading_speed_base_gp + rocket_configured_heading_speed_base_gp) *
                                      g_frame_time,
@@ -2881,7 +2881,7 @@ void path_following_moby_update(char *m) {
             float dd;
             float g;
             char *v = (char *)&d->velocity;
-            g = g_frame_time * 7.3303828f;
+            g = g_frame_time * DEG(420);
             d->velocity.z = d->velocity.z - g_frame_time_sq * c15;
             dd = FastAddRots(((Moby *)m)->rot.x, g);
             ((Moby *)m)->rot.x = ((Moby *)m)->rot.x + dd;

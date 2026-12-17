@@ -883,15 +883,15 @@ void qwarks_starfighter_update(QwarksStarfighterPart388 *moby) {
                                         moby->pos[2] - ((QwarksStarfighterPart388 *)hero->ship_moby)->pos[2]),
                             *(float *)(ship + 0x34));
                         abs_pitch_error = absolute_float(pitch_error);
-                        if (abs_yaw_error > 0.38397244f) {
+                        if (abs_yaw_error > DEG(22)) {
                             *(float *)(ship + 0x38) =
                                 FastAddRots(*(float *)(ship + 0x38),
-                                            normalize_angle((abs_yaw_error - 0.38397244f) / 0.17453292f * yaw_error));
+                                            normalize_angle((abs_yaw_error - DEG(22)) / DEG(10) * yaw_error));
                         }
-                        if (abs_pitch_error > 0.38397244f) {
+                        if (abs_pitch_error > DEG(22)) {
                             *(float *)(ship + 0x34) =
-                                FastAddRots(*(float *)(ship + 0x34), normalize_angle((abs_pitch_error - 0.38397244f) /
-                                                                                     0.17453292f * pitch_error));
+                                FastAddRots(*(float *)(ship + 0x34),
+                                            normalize_angle((abs_pitch_error - DEG(22)) / DEG(10) * pitch_error));
                         }
                     }
                 }
@@ -904,7 +904,7 @@ void qwarks_starfighter_update(QwarksStarfighterPart388 *moby) {
             {
                 Hero *hero = (Hero *)VIA_BASE(g_hero);
                 if (FastDiffRots(moby->rot[2], fast_atan2(hero->motion.pos.f[0] - moby->pos[0],
-                                                          hero->motion.pos.f[1] - moby->pos[1])) < 1.0471976f) {
+                                                          hero->motion.pos.f[1] - moby->pos[1])) < DEG(60)) {
                     AddDrawCallback(draw_starfighter_tractor_beam, moby);
                 }
             }
@@ -947,7 +947,7 @@ void qwarks_starfighter_update(QwarksStarfighterPart388 *moby) {
                 data->iF8 = scale_ticks(180);
                 moby->state = STARFIGHTER_STATE_EXPLODE_AND_REMOVE;
             }
-            moby->rot[0] = FastAddRots(moby->rot[0], g_frame_time * 4.1887903f);
+            moby->rot[0] = FastAddRots(moby->rot[0], g_frame_time * DEG(240));
             {
                 Path388 *path = (Path388 *)walker_paths[data->paths[data->b13B]];
                 int i = data->s9C;
@@ -968,10 +968,10 @@ void qwarks_starfighter_update(QwarksStarfighterPart388 *moby) {
                     -fast_atan2(flat_distance, path2->pts[(i2 + 3 >= point_count - 1) ? point_count - 1 : i2 + 3][2] -
                                                    path2->pts[i2][2]);
             }
-            MobySpringTurn(moby, &data->fA8, target_yaw, g_frame_time_sq * 3.1415927f, g_frame_time_sq * 6.2831855f,
-                           g_frame_time * 6.2831855f);
-            moby->rot[1] = SpringTurn(&data->fA4, moby->rot[1], target_pitch, g_frame_time_sq * 3.1415927f,
-                                      g_frame_time_sq * 6.2831855f, g_frame_time * 6.2831855f);
+            MobySpringTurn(moby, &data->fA8, target_yaw, g_frame_time_sq * DEG(180), g_frame_time_sq * DEG(360),
+                           g_frame_time * DEG(360));
+            moby->rot[1] = SpringTurn(&data->fA4, moby->rot[1], target_pitch, g_frame_time_sq * DEG(180),
+                                      g_frame_time_sq * DEG(360), g_frame_time * DEG(360));
             moby->scale *= 0.99925f;
             data->fAC *= 0.9992f;
             if (random_integer_below(17) == 0) {
@@ -1006,7 +1006,7 @@ void qwarks_starfighter_update(QwarksStarfighterPart388 *moby) {
                 (*(QwarksStarfighterPart388 **)&((struct Hero *)VIA_BASE(g_hero))->ship_moby)->cls_id == 69) {
                 (*(QwarksStarfighterPart388 **)&((struct Hero *)VIA_BASE(g_hero))->ship_moby)->bBC = 0;
             }
-            moby->rot[0] = FastAddRots(moby->rot[0], g_frame_time * 4.1887903f);
+            moby->rot[0] = FastAddRots(moby->rot[0], g_frame_time * DEG(240));
             view = jet_camera47;
             moby->rot[2] = *(float *)(view + 0x158);
             moby->rot[1] = *(float *)(view + 0x154);
@@ -2460,8 +2460,8 @@ void poison_vessel_1261_update(char *moby) {
                     vars->effect_level = 250;
                     vars->effect_timer = scale_ticks(60);
                     RerollEffectCounter(m, effects);
-                    m->rot.x = random_float_between(-0.034906585f, 0.034906585f);
-                    m->rot.y = random_float_between(-0.034906585f, 0.034906585f);
+                    m->rot.x = random_float_between(-DEG(2), DEG(2));
+                    m->rot.y = random_float_between(-DEG(2), DEG(2));
                 }
             }
             m->hit_slot = 255;
@@ -2606,13 +2606,13 @@ void BlargSpaceCommandoUpdate(struct Moby *moby) {
             break;
         case 1:
             SteerAngleWithVelocity_v(&moby->rot.z, fast_atan2(target->pos.x - moby->pos.x, target->pos.y - moby->pos.y),
-                                     &vars->turn, g_frame_time_sq * 6.2831855f, g_frame_time_sq * 6.2831855f,
-                                     g_frame_time * 3.1415927f);
+                                     &vars->turn, g_frame_time_sq * DEG(360), g_frame_time_sq * DEG(360),
+                                     g_frame_time * DEG(180));
             if (vars->unk164 != 2) {
                 f32 dist = vec_distance_xy(&moby->pos, &target->pos);
                 if (D_L13_00161F04_309330 < dist) {
-                    if (FastDiffRots(moby->rot.z, fast_atan2(target->pos.x - moby->pos.x,
-                                                             target->pos.y - moby->pos.y)) < 0.2617994f &&
+                    if (FastDiffRots(moby->rot.z,
+                                     fast_atan2(target->pos.x - moby->pos.x, target->pos.y - moby->pos.y)) < DEG(15) &&
                         dist < 15.0f) {
                         moby->state = 2;
                         if (moby->prev_seq != 3) {
@@ -2665,8 +2665,8 @@ void BlargSpaceCommandoUpdate(struct Moby *moby) {
             break;
         case 4:
             SteerAngleWithVelocity_v(&moby->rot.z, fast_atan2(target->pos.x - moby->pos.x, target->pos.y - moby->pos.y),
-                                     &vars->turn, g_frame_time_sq * 6.2831855f, g_frame_time_sq * 6.2831855f,
-                                     g_frame_time * 3.1415927f);
+                                     &vars->turn, g_frame_time_sq * DEG(360), g_frame_time_sq * DEG(360),
+                                     g_frame_time * DEG(180));
             if (fast_dec_timer(&vars->timer) != 0) {
                 moby->state = 3;
                 initialize_gemlik_trail((char *)moby);
@@ -2688,8 +2688,8 @@ void BlargSpaceCommandoUpdate(struct Moby *moby) {
             break;
         case 5:
             SteerAngleWithVelocity_v(&moby->rot.z, fast_atan2(target->pos.x - moby->pos.x, target->pos.y - moby->pos.y),
-                                     &vars->turn, g_frame_time_sq * 6.2831855f, g_frame_time_sq * 6.2831855f,
-                                     g_frame_time * 3.1415927f);
+                                     &vars->turn, g_frame_time_sq * DEG(360), g_frame_time_sq * DEG(360),
+                                     g_frame_time * DEG(180));
             moby_point_position(moby, 0, &a);
             qcopy(&b, &moby->pos);
             b.f[2] += 0.3f;
@@ -2727,13 +2727,13 @@ void BlargSpaceCommandoUpdate(struct Moby *moby) {
         case 7:
             MobySpringTurn_r(
                 moby, FastAddRots(fast_atan2(target->pos.x - moby->pos.x, target->pos.y - moby->pos.y), vars->unk1A8),
-                &vars->turn, 0.05f, 0.3f, g_frame_time * 6.2831855f);
+                &vars->turn, 0.05f, 0.3f, g_frame_time * DEG(360));
             a.f[0] = 2.0f * FastCos(moby->rot.z);
             a.f[1] = 2.0f * FastSin(moby->rot.z);
             a.f[2] = 0.0f;
             if (MobySteerToward(moby, &vars->ctl, &a, &b, 1.0f) & 2) {
                 func_001160D8();
-                vars->unk1A8 = IntToFloat(-1) * 1.0995574f;
+                vars->unk1A8 = IntToFloat(-1) * DEG(63);
             } else {
                 vars->unk1A8 = 0.0f;
             }
@@ -2765,7 +2765,7 @@ void BlargSpaceCommandoUpdate(struct Moby *moby) {
         case 11:
             near = 0;
             MobySpringTurn_r(moby, fast_atan2(target->pos.x - moby->pos.x, target->pos.y - moby->pos.y), &vars->turn,
-                             0.05f, 0.3f, g_frame_time * 6.2831855f);
+                             0.05f, 0.3f, g_frame_time * DEG(360));
             a.f[0] = 2.0f * FastCos(moby->rot.z);
             a.f[1] = 2.0f * FastSin(moby->rot.z);
             a.f[2] = 0.0f;
@@ -2817,12 +2817,12 @@ void BlargSpaceCommandoUpdate(struct Moby *moby) {
             break;
         case 13:
             MobySpringTurn_r(moby, fast_atan2(vars->home.f[0] - moby->pos.x, vars->home.f[1] - moby->pos.y),
-                             &vars->turn, 0.05f, 0.3f, g_frame_time * 6.2831855f);
+                             &vars->turn, 0.05f, 0.3f, g_frame_time * DEG(360));
             a.f[0] = 2.0f * FastCos(moby->rot.z);
             a.f[1] = 2.0f * FastSin(moby->rot.z);
             a.f[2] = 0.0f;
             if (FastDiffRots(moby->rot.z, fast_atan2(vars->home.f[0] - moby->pos.x, vars->home.f[1] - moby->pos.y)) <
-                0.7853982f) {
+                DEG(45)) {
                 MobySteerToward(moby, &vars->ctl, &a, &b, 1.0f);
                 resolve_point_path_segment_xy_clearance_v(vars->path, &moby->pos, &moby->pos, 0.75f);
             }
@@ -3025,7 +3025,7 @@ void update_blarg_space_commando_damage_targeting_and_ground_motion(Moby *moby) 
                 if (moby->state < 15) {
                     char *g = coll_hit_1638;
 
-                    if (fast_atan2(*(float *)(g + 0x48), vector_length_xy(g + 0x40)) > 0.6981317f) {
+                    if (fast_atan2(*(float *)(g + 0x48), vector_length_xy(g + 0x40)) > DEG(40)) {
                         vec_scale_to_length(push, g + 0x40, 0.05f);
                         FastVecAdd(&moby->pos, &moby->pos, push);
                     }
@@ -3065,7 +3065,7 @@ void initialize_gemlik_trail(char *m) {
     vec_scale_to_length(&d->normal, gemlik_trail_direction_source, 1.0f);
     moby_point_position(m, 0, &d->anchor);
     for (i = 0; i < 16; i++) {
-        float angle = (IntToFloat(i) * 0.0625f - 0.5f) * (*(float *)&gemlik_trail_arc_degrees * 0.017453292f);
+        float angle = (IntToFloat(i) * 0.0625f - 0.5f) * (*(float *)&gemlik_trail_arc_degrees * DEG_TO_RAD);
         v[0] = FastCos(FastAddRots(angle, ((Moby *)m)->rot.z)) * 0.5f;
         v[1] = FastSin(FastAddRots(angle, ((Moby *)m)->rot.z)) * 0.5f;
         v[2] = 0;
@@ -3313,8 +3313,8 @@ void gemlik_bobbing_pool_tile_update(struct Moby *moby) {
         case BOBBING_PLATFORM_INITIALIZE: {
             float rate = g_frame_time;
             moby->flags |= 1;
-            bobbing_platform_vars->angle = bobbing_platform_vars->angle * 0.017453292f;
-            bobbing_platform_vars->speed = bobbing_platform_vars->speed * 0.017453292f * rate;
+            bobbing_platform_vars->angle = bobbing_platform_vars->angle * DEG_TO_RAD;
+            bobbing_platform_vars->speed = bobbing_platform_vars->speed * DEG_TO_RAD * rate;
             if (bobbing_platform_vars->idx == 0) {
                 Light_9e88 *tile_lighting;
                 char *tb;
@@ -3549,8 +3549,8 @@ void Lift1270Update(char *mobyp) {
 
     FastVecScale(delta, &moby->pos, -1.0f);
     qcopy(rot, &moby->rot);
-    moby->rot.y = FastAddRots((1.0f - (moby->pos.z - vars->bottom) / (vars->top - vars->bottom)) * 3.1415927f,
-                              vars->angle * 0.017453292f);
+    moby->rot.y = FastAddRots((1.0f - (moby->pos.z - vars->bottom) / (vars->top - vars->bottom)) * DEG(180),
+                              vars->angle * DEG_TO_RAD);
     switch (moby->state) {
         case LIFT_INITIALIZE:
             vars->pulse = random_angle_radians();
@@ -3637,7 +3637,7 @@ void Lift1270Update(char *mobyp) {
         case LIFT_IDLE_AT_BOTTOM: {
             int i;
             struct LiftHeroView *g;
-            vars->pulse = FastAddRots(vars->pulse, g_frame_time * 6.2831855f);
+            vars->pulse = FastAddRots(vars->pulse, g_frame_time * DEG(360));
             i = truncate_float_to_s32_r_r((FastSin(vars->pulse) * 4.0f - 3.0f) * 128.0f);
             if (i > 128) {
                 i = 128;
@@ -3693,10 +3693,10 @@ void compute_lift_mount_transform(char *mobyp, float *mount_position, float *mou
     clear_u64_value(mount_rotation);
     k = 2.25f;
     if ((moby->command >= 2 && (moby->command & 1)) || (moby->state >= 2 && (moby->state & 1))) {
-        mount_offset_angle = -1.5707964f;
+        mount_offset_angle = -DEG(90);
         mount_rotation[0] = moby->rot.y;
     } else {
-        mount_offset_angle = 1.5707964f;
+        mount_offset_angle = DEG(90);
         mount_rotation[0] = -moby->rot.y;
     }
     mount_position[0] = FastCos(mount_offset_angle) * k;

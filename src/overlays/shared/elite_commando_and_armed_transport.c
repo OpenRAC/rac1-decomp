@@ -206,10 +206,10 @@ void armed_transport_rocket_update(char *m) {
     pitch = fast_atan2(vector_length_xy(delta), delta[2]);
     yaw = FastAddRots(yaw, d->yaw_rate);
     pitch = FastAddRots(pitch, d->pitch_rate);
-    if (pitch > 1.2217305f)
-        pitch = 1.2217305f;
-    else if (pitch < -1.2217305f)
-        pitch = -1.2217305f;
+    if (pitch > DEG(70))
+        pitch = DEG(70);
+    else if (pitch < -DEG(70))
+        pitch = -DEG(70);
     BuildSphericalOffset(desired, d->length, yaw, pitch);
     if (fast_dec_timer(&d->timer) == 0) {
         float a = IntToFloat(d->timer);
@@ -260,10 +260,10 @@ char *spawn_rocket_50_moby(char *owner, char *vec, void *pos, void *vel, int c) 
         len = FastVecLength(vec);
         x = rocket_50_spawn_max_yaw_deg;
         d->length = len;
-        t = random_float_between(-x, x) * 0.017453292f;
+        t = random_float_between(-x, x) * DEG_TO_RAD;
         y = rocket_50_spawn_max_pitch_deg;
         d->yaw_rate = t;
-        d->pitch_rate = random_float_between(0.0f, y) * 0.017453292f;
+        d->pitch_rate = random_float_between(0.0f, y) * DEG_TO_RAD;
         d->unk_34 = 0;
         ((Moby *)m)->rot.z = fast_atan2(*(float *)vec, *(float *)(vec + 4));
         ((Moby *)m)->rot.y = -fast_atan2(vector_length_xy(vec), *(float *)(vec + 8));
@@ -330,9 +330,9 @@ void blarg_elite_commando_update(char *m) {
             d->sway_phase_y = random_angle_radians();
             d->sway_phase_z = random_angle_radians();
             d->sway_phase_x = random_angle_radians();
-            d->sway_rate_y = random_float_between(90.0f, 180.0f) * 0.017453292f * g_frame_time;
-            d->sway_rate_z = random_float_between(90.0f, 180.0f) * 0.017453292f * g_frame_time;
-            d->sway_rate_x = random_float_between(90.0f, 180.0f) * 0.017453292f * g_frame_time;
+            d->sway_rate_y = random_float_between(90.0f, 180.0f) * DEG_TO_RAD * g_frame_time;
+            d->sway_rate_z = random_float_between(90.0f, 180.0f) * DEG_TO_RAD * g_frame_time;
+            d->sway_rate_x = random_float_between(90.0f, 180.0f) * DEG_TO_RAD * g_frame_time;
             d->node_timer = truncate_float_to_s32(multiply_global_factor(random_float_between(180.0f, 360.0f)));
             if (random_integer_below(2))
                 ((Moby *)m)->flags |= 0x8000;
@@ -379,8 +379,8 @@ void blarg_elite_commando_update(char *m) {
             } else {
                 heading = (float *)(m + 0x48);
                 angle = fast_atan2(d->target_pos.x - ((Moby *)m)->pos.x, d->target_pos.y - ((Moby *)m)->pos.y);
-                SteerAngleWithVelocity(heading, &d->turn_vel, angle, g_frame_time_sq * 12.566371f,
-                                       g_frame_time_sq * 12.566371f, g_frame_time * 12.566371f);
+                SteerAngleWithVelocity(heading, &d->turn_vel, angle, g_frame_time_sq * DEG(720),
+                                       g_frame_time_sq * DEG(720), g_frame_time * DEG(720));
                 distance = advance_blarg_elite_commando_base_position_update(m, &d->target_pos, 1);
                 if (((unsigned char *)m)[0x53] != 0)
                     MobyBlendAnimation(m, 0, 0, scale_ticks(10));
@@ -438,8 +438,8 @@ void blarg_elite_commando_update(char *m) {
         case 4:
             heading = (float *)(m + 0x48);
             angle = fast_atan2(target[0] - ((Moby *)m)->pos.x, target[1] - ((Moby *)m)->pos.y);
-            SteerAngleWithVelocity(heading, &d->turn_vel, angle, g_frame_time_sq * 12.566371f,
-                                   g_frame_time_sq * 12.566371f, g_frame_time * 12.566371f);
+            SteerAngleWithVelocity(heading, &d->turn_vel, angle, g_frame_time_sq * DEG(720), g_frame_time_sq * DEG(720),
+                                   g_frame_time * DEG(720));
             if (((unsigned char *)m)[0x70] & 2) {
                 m[0x20] = 5;
                 if (((unsigned char *)m)[0x53] != 3) {
@@ -450,8 +450,8 @@ void blarg_elite_commando_update(char *m) {
         case 5:
             heading = (float *)(m + 0x48);
             angle = fast_atan2(target[0] - ((Moby *)m)->pos.x, target[1] - ((Moby *)m)->pos.y);
-            SteerAngleWithVelocity(heading, &d->turn_vel, angle, g_frame_time_sq * 12.566371f,
-                                   g_frame_time_sq * 12.566371f, g_frame_time * 12.566371f);
+            SteerAngleWithVelocity(heading, &d->turn_vel, angle, g_frame_time_sq * DEG(720), g_frame_time_sq * DEG(720),
+                                   g_frame_time * DEG(720));
             if (is_value_within_interpolated_window(m, 2.0f) || is_value_within_interpolated_window(m, 17.0f) ||
                 is_value_within_interpolated_window(m, 32.0f)) {
                 moby_point_position(m, 0, temp);
@@ -829,7 +829,7 @@ void select_blarg_elite_commando_movement_animation(char *moby) {
     float angle = fast_atan2(*(float *)(target + 0x10) - ((Moby *)moby)->pos.x,
                              *(float *)(target + 0x14) - ((Moby *)moby)->pos.y);
     float delta = FastSubRots(angle, ((Moby *)moby)->rot.z);
-    if (delta < 0.78539819f && -0.78539819f < delta) {
+    if (delta < DEG(45) && -DEG(45) < delta) {
         if ((unsigned char)moby[0x53] != 1) {
             MobyBlendAnimation(moby, 1, 0, scale_ticks(20));
         }
@@ -931,14 +931,14 @@ void update_blarg_elite_commando_joint_aim(char *m) {
         transform_vector_by_basis(delta, delta, matrix);
         yaw = fast_atan2(delta[0], delta[1]);
         pitch = -fast_atan2(vector_length_xy(delta), delta[2]);
-        if (yaw > 0.7853982f)
-            yaw = 0.7853982f;
-        else if (yaw < -0.7853982f)
-            yaw = -0.7853982f;
-        if (pitch > 0.7853982f)
-            pitch = 0.7853982f;
-        else if (pitch < -0.7853982f)
-            pitch = -0.7853982f;
+        if (yaw > DEG(45))
+            yaw = DEG(45);
+        else if (yaw < -DEG(45))
+            yaw = -DEG(45);
+        if (pitch > DEG(45))
+            pitch = DEG(45);
+        else if (pitch < -DEG(45))
+            pitch = -DEG(45);
         {
             float halfYaw = yaw * 0.5f, halfPitch = pitch * 0.5f;
             d->joints[0].yaw = halfYaw;
@@ -957,13 +957,13 @@ void update_blarg_elite_commando_joint_aim(char *m) {
             transform_vector_by_basis(aimDelta, aimDelta, savedMatrix);
             pitch2 = -fast_atan2(vector_length_xy(aimDelta), aimDelta[2]);
             yaw2 = -fast_atan2(aimDelta[0], aimDelta[1]);
-            bound = 0.7853982f;
-            if (pitch2 > bound || pitch2 < (bound = -0.7853982f))
+            bound = DEG(45);
+            if (pitch2 > bound || pitch2 < (bound = -DEG(45)))
                 pitch2 = bound;
-            if (yaw2 > 0.34906584f)
-                yaw2 = 0.34906584f;
-            else if (yaw2 < -0.34906584f)
-                yaw2 = -0.34906584f;
+            if (yaw2 > DEG(20))
+                yaw2 = DEG(20);
+            else if (yaw2 < -DEG(20))
+                yaw2 = -DEG(20);
             d->joints[2].pitch = pitch2;
             d->joints[2].yaw = yaw2;
         }
@@ -1091,8 +1091,8 @@ void armed_transport_update(char *m) {
             }
             path = kalebo3_path_table[d->path_a];
             if (loaded && (float)(*(int *)path - d->path_node) * d->node_length < 16.0f) {
-                ApproachWithVelocity(&d->unk_17C, &d->unk_180, 1.5707964f, g_frame_time_sq * 12.566371f,
-                                     g_frame_time_sq * 12.566371f, g_frame_time * 6.2831855f);
+                ApproachWithVelocity(&d->unk_17C, &d->unk_180, DEG(90), g_frame_time_sq * DEG(720),
+                                     g_frame_time_sq * DEG(720), g_frame_time * DEG(360));
             }
             if (advance_armed_transport_along_path(m, path)) {
                 if (loaded) {
@@ -1138,8 +1138,8 @@ void armed_transport_update(char *m) {
         case 4: {
             float heading = *(float *)(kalebo3_path_table[d->path_b] + 0x1C);
 
-            ApproachWithVelocity(&((struct Moby *)m)->rot.z, &d->yaw_vel, heading, g_frame_time_sq * 6.2831855f,
-                                 g_frame_time_sq * 6.2831855f, g_frame_time * 6.2831855f);
+            ApproachWithVelocity(&((struct Moby *)m)->rot.z, &d->yaw_vel, heading, g_frame_time_sq * DEG(360),
+                                 g_frame_time_sq * DEG(360), g_frame_time * DEG(360));
             if (FastDiffRots(((Moby *)m)->rot.z, heading) < 0.01f) {
                 ((struct Moby *)m)->state = 5;
                 d->path_node = 0;
@@ -1148,8 +1148,8 @@ void armed_transport_update(char *m) {
             break;
         }
         case 5:
-            ApproachWithVelocity(&d->unk_17C, &d->unk_180, 0.0f, g_frame_time_sq * 12.566371f,
-                                 g_frame_time_sq * 12.566371f, g_frame_time * 6.2831855f);
+            ApproachWithVelocity(&d->unk_17C, &d->unk_180, 0.0f, g_frame_time_sq * DEG(720), g_frame_time_sq * DEG(720),
+                                 g_frame_time * DEG(360));
             if (advance_armed_transport_along_path(m, kalebo3_path_table[d->path_b])) {
                 if (d->unk_D0 == -1) {
                     DeleteMoby(m);
@@ -1162,13 +1162,13 @@ void armed_transport_update(char *m) {
             float *yaw = &((struct Moby *)m)->rot.z;
             float bearing;
 
-            ApproachWithVelocity(&d->unk_17C, &d->unk_180, 0.0f, g_frame_time_sq * 12.566371f,
-                                 g_frame_time_sq * 12.566371f, g_frame_time * 6.2831855f);
+            ApproachWithVelocity(&d->unk_17C, &d->unk_180, 0.0f, g_frame_time_sq * DEG(720), g_frame_time_sq * DEG(720),
+                                 g_frame_time * DEG(360));
             bearing = fast_atan2(d->target.x - ((Moby *)m)->pos.x, d->target.y - ((Moby *)m)->pos.y);
-            ApproachWithVelocity(yaw, &d->yaw_vel, bearing, g_frame_time_sq * 3.1415927f, g_frame_time_sq * 3.1415927f,
-                                 g_frame_time * 6.2831855f);
-            ApproachWithVelocity(&((struct Moby *)m)->rot.x, &d->unk_188, 0.0f, g_frame_time_sq * 1.5707964f,
-                                 g_frame_time_sq * 1.5707964f, g_frame_time * 6.2831855f);
+            ApproachWithVelocity(yaw, &d->yaw_vel, bearing, g_frame_time_sq * DEG(180), g_frame_time_sq * DEG(180),
+                                 g_frame_time * DEG(360));
+            ApproachWithVelocity(&((struct Moby *)m)->rot.x, &d->unk_188, 0.0f, g_frame_time_sq * DEG(90),
+                                 g_frame_time_sq * DEG(90), g_frame_time * DEG(360));
             if (fast_dec_timer(&d->timer_b) && d->mode != 2)
                 ((struct Moby *)m)->state = 7;
             break;
@@ -1187,7 +1187,7 @@ void armed_transport_update(char *m) {
             float dt = g_frame_time;
 
             d->base_z -= dt + dt;
-            ((Moby *)m)->rot.x += dt * 0.2617994f;
+            ((Moby *)m)->rot.x += dt * DEG(15);
             if (fast_dec_timer(&d->timer_a) || hero_vehicle_mode[0] == 2) {
                 spawn_explosion_v(m, kalebo3_zero_vec, &((struct Moby *)m)->pos, 0.0f, 0.0f, 20, 12, 8, 4.0f, 2.5f,
                                   9.0f, -1, 2.0f, 0.0f, 0, 0, -1, 0);
@@ -1205,7 +1205,7 @@ void armed_transport_update(char *m) {
         }
     }
     d->unk_18C =
-        FastAddRots(d->unk_18C, *(float *)&armed_transport_bob_phase_speed_degrees * 0.017453292f * g_frame_time);
+        FastAddRots(d->unk_18C, *(float *)&armed_transport_bob_phase_speed_degrees * DEG_TO_RAD * g_frame_time);
     ((Moby *)m)->pos.z = d->base_z + *(float *)&armed_transport_bob_amplitude * FastSin(d->unk_18C);
     update_armed_transport_joint_animation(m);
 }
@@ -1257,7 +1257,7 @@ void update_armed_transport_damage_and_targeting(char *m) {
                 if (response < 9) {
                     Moby_PlaySound_r(3, 0, m);
                     (d->flash) = 120;
-                    (d->unk_188) = randf_sym(30.0f, 50.0f) * 0.017453292f * g_frame_time;
+                    (d->unk_188) = randf_sym(30.0f, 50.0f) * DEG_TO_RAD * g_frame_time;
                 }
             } else {
                 Moby_PlaySound_r(3, 0, m);
@@ -1390,12 +1390,12 @@ void grindrail_barrier_update(unsigned char *m) {
                 barrier_data->sound_slot = Moby_PlaySound_r(0, 4, barrier_moby);
             }
             barrier_data->yaw =
-                FastAddRots(barrier_data->yaw, grindrail_barrier_ring_rotation_speed * 0.017453292f * g_frame_time);
+                FastAddRots(barrier_data->yaw, grindrail_barrier_ring_rotation_speed * DEG_TO_RAD * g_frame_time);
             cardinal_angles = &barrier_data->cardinal_angles[0];
             for (i = 0; i < 4; i++) {
                 cardinal_angles[i] =
                     FastAddRots(cardinal_angles[i],
-                                ((float *)&grindrail_barrier_accent_rotation_speeds)[i] * 0.017453292f * g_frame_time);
+                                ((float *)&grindrail_barrier_accent_rotation_speeds)[i] * DEG_TO_RAD * g_frame_time);
             }
             if (barrier_moby->visible)
                 AddDrawCallback(draw_grindrail_barrier_effect, barrier_moby);
@@ -1468,7 +1468,7 @@ void draw_grindrail_barrier_effect(char *m) {
         }
     }
     angles = data->cardinal_angles;
-    angle_step = 6.2831855f / IntToFloat(*(int *)&grindrail_barrier_ring_quad_count);
+    angle_step = DEG(360) / IntToFloat(*(int *)&grindrail_barrier_ring_quad_count);
     phase_step = 3.0f / IntToFloat(*(int *)&grindrail_barrier_ring_quad_count);
     phase = data->phase;
     while (phase < 0.0f)

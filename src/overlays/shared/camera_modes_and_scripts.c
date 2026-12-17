@@ -207,8 +207,8 @@ void update_hero_aligned_camera_from_input(Camera *o) {
         a = k * st->pitch_input;
         n = absolute_float(FastAddRots(st->pitch, a));
         /* Slow down from 64 degrees on, over 20 degrees. */
-        if (1.1170107f < n && absolute_float(st->pitch) < n)
-            a += (0.0f - a) * (FastSubRots(n, 1.1170107f) / 0.3490659f);
+        if (DEG(64) < n && absolute_float(st->pitch) < n)
+            a += (0.0f - a) * (FastSubRots(n, DEG(64)) / 0.3490659f);
         /* Looking steeply one way pushes the eye up to 0.5 forward, out of the hero's body (assumed). */
         if (n >= 1.1152654f && st->pitch > 0.0f)
             st->push = func_001EC120_EB3E8(st->push, 0.5f, 0.005f, 0.2f, 0.0f, &st->push_vel);
@@ -225,10 +225,10 @@ void update_hero_aligned_camera_from_input(Camera *o) {
             st->push = func_001EC120_EB3E8(st->push, z, 0.005f, 0.2f, z, &st->push_vel);
         n = FastAddRots(st->pitch, a);
         /* Never past 84 degrees. */
-        if (absolute_float(n) > 1.4660766f) {
-            float m = 1.4660766f;
+        if (absolute_float(n) > DEG(84)) {
+            float m = DEG(84);
             if (!(z < n))
-                m = -1.4660766f;
+                m = -DEG(84);
             a = FastSubRots(m, st->pitch);
         }
         build_look_at_matrix(o->basis, o->basis, &side, a);
@@ -304,7 +304,7 @@ int camera_transition_update(u8 *m, char *a1) {
         v.f[0] = FastCos(P.motion.rot.f[2]);
         v.f[1] = FastSin(P.motion.rot.f[2]);
         *(s32 *)&v.f[2] = 0;
-        set_follow_camera_angle_blend_from_direction(&v, 0.06981316953897476f, v.f[2]);
+        set_follow_camera_angle_blend_from_direction(&v, DEG(4), v.f[2]);
         goto tail;
     off:
         q->asked_frames = 0;
@@ -331,7 +331,7 @@ int camera_transition_update(u8 *m, char *a1) {
     if (l != 0.0f) {
         x = FastArcSin(FastVecDot(&d2, &d1) / l);
         /* 80 degrees or more apart: cut to the camera behind the hero, as a turn that far looks bad (assumed). */
-        if (1.3962633609771729f <= 1.5707964f - x) {
+        if (DEG(80) <= DEG(90) - x) {
             init_camera_system();
             return 0;
         }
@@ -343,7 +343,7 @@ tail:
         v.f[0] = FastCos(P.motion.rot.f[2]);
         v.f[1] = FastSin(P.motion.rot.f[2]);
         *(s32 *)&v.f[2] = 0;
-        set_follow_camera_angle_blend_from_direction(&v, 0.13962633907794952f, v.f[2]);
+        set_follow_camera_angle_blend_from_direction(&v, DEG(8), v.f[2]);
     }
     return 0;
 }
@@ -397,8 +397,8 @@ void select_camera_mode_by_hero_vector_alignment(char *m) {
     if (len != 0.0f) {
         len *= FastVecLength(&b);
         if (len != 0.0f) {
-            t = 1.5707964f - FastArcSin(FastVecDot(&c, &b) / len);
-            if (1.3962634f <= t) {
+            t = DEG(90) - FastArcSin(FastVecDot(&c, &b) / len);
+            if (DEG(80) <= t) {
                 g->blend.phase = CAM_BLEND_NONE;
                 ((Camera *)m)->transition_state = CAMERA_TRANSITION_CUT;
                 return;
@@ -582,7 +582,7 @@ void update_camera_pose_from_targets(void *arg) {
                way round, so the view does not spin against the orbit. */
             x = FastSubRots(c->goal_polar[0], c->polar[0]);
             y = FastSubRots(b->rot.f[2], camera_yaw);
-            if ((x > 0.34906584f && y < -0.34906584f) || (x < -0.34906584f && y > 0.34906584f)) {
+            if ((x > DEG(20) && y < -DEG(20)) || (x < -DEG(20) && y > DEG(20))) {
                 diff = c->goal_polar[0] - c->polar[0];
                 z = 0;
                 if (diff < z && y > z) {
@@ -653,7 +653,7 @@ void initialize_orbit_camera_pose(void *arg) {
     a->values[ORBIT_YAW] = FastAddRots(a->values[ORBIT_YAW], p->rot[2]);
     *(int *)&a->rot[0] = 0;
     a->rot[1] = FastAddRots(a->values[ORBIT_PITCH], a->values[ORBIT_VIEW_PITCH]);
-    a->rot[2] = FastAddRots(3.14159274101257324f, a->values[ORBIT_YAW]);
+    a->rot[2] = FastAddRots(DEG(180), a->values[ORBIT_YAW]);
     a->rot[2] = FastAddRots(a->rot[2], a->values[ORBIT_VIEW_YAW]);
     *(int *)&a->rot[3] = 0;
     euler_to_matrix(m, a->rot);
@@ -735,7 +735,7 @@ void update_orbit_camera_pose(char *camera_object) {
     obj->rot[0] = state->roll;
     obj->rot[1] = FastAddRots(obj->values[ORBIT_PITCH], obj->values[ORBIT_VIEW_PITCH]);
     /* Half a turn from the orbit's yaw, to look back at the origin. */
-    obj->rot[2] = FastAddRots(3.1415927f, obj->values[ORBIT_YAW]);
+    obj->rot[2] = FastAddRots(DEG(180), obj->values[ORBIT_YAW]);
     obj->rot[2] = FastAddRots(obj->rot[2], obj->values[ORBIT_VIEW_YAW]);
     euler_to_matrix(rotation_matrix, obj->rot);
     copy_matrix3x4(camera_object, rotation_matrix);
@@ -806,7 +806,7 @@ int update_orbit_camera_from_target_moby(char *a, char *t) {
     }
     if (x < 0.77f) {
         /* Too close: move away from the hero, in or out depending on which side the camera looks to. */
-        if (ang < 1.5707964f) {
+        if (ang < DEG(90)) {
             m->goal[ORBIT_DIST] -= 0.7f - x;
             *(int *)&n->dist_speed = 0;
         } else {
@@ -859,7 +859,7 @@ void select_camera_mode_by_hero_alignment_and_distance(char *m) {
     Moby *t = g->moby;
     float a = fast_atan2(t->pos.x - s->pos.f[0], t->pos.y - s->pos.f[1]);
     float b = FastDiffRots(s->rot.f[2], a);
-    if (b < 0.55850536f && fast_vec_dist(&g->motion.pos, &s->pos) < 8.0f) {
+    if (b < DEG(32) && fast_vec_dist(&g->motion.pos, &s->pos) < 8.0f) {
         s->blend.next_kind = CAM_BLEND_LERP;
         ((Camera *)m)->transition_state = CAMERA_TRANSITION_BLEND;
         s->blend.lerp.pos_rate_cfg = 0.018f;
@@ -910,7 +910,7 @@ void initialize_target_tracking_camera(void *arg) {
     else
         p->look_height = 1.5f;
     g = (struct Hero *)g_hero;
-    p->unk48 = 0.20943951606750488f;
+    p->unk48 = DEG(12);
     p->unk58 = 0.001745329238474369f;
     p->unk5C = -0.004363323096185923f;
     *(int *)&p->hero_moby = *(int *)&g->moby;
@@ -1130,7 +1130,7 @@ void turn_camera_view_toward_hero(Camera *m) {
     a[2] += q->look_height;
     FastVecSub(b, a, &m->pos);
     vec_scale_to_length(b, b, 1.0f);
-    t = 1.5707964f - FastArcSin(FastVecDot(b, m->basis));
+    t = DEG(90) - FastArcSin(FastVecDot(b, m->basis));
     /* KEPT: g + 0x2004 is g_hero.state.current, read from the position pointer as retail does. */
     if (*(int *)(g + 0x2004) == HERO_STATE_APPROACH_TARGET_MOBY) {
         *s = *s + 0.017f;
@@ -1333,7 +1333,6 @@ extern char *camera_descriptors MACRO_ADDR;
 extern float camera_yaw MACRO_ADDR;
 extern float camera_view_field_a4;
 
-#define DEG_TO_RAD 0.017453292f
 
 #define pad_held_r ((s32 *)(&D_0013CBE0))
 #define controller_state (*(PadSt *)(&g_controller_state))
@@ -1377,7 +1376,7 @@ void volume_camera_swing(char *arg) {
         return;
     }
     if (params->check_yaw != 0 &&
-        FastDiffRots(((VolumeCameraDef *)camera_descriptors)[cam->descriptor_index].yaw, camera_yaw) >= 1.3962634f) {
+        FastDiffRots(((VolumeCameraDef *)camera_descriptors)[cam->descriptor_index].yaw, camera_yaw) >= DEG(80)) {
         goto stop;
     }
     if (params->l_buttons_end != 0 && params->type.s == SWING_CAMERA_CUT && (pad_held_r[0] & (PAD_L2 | PAD_L1))) {
@@ -1673,7 +1672,7 @@ run:
         params->height = -up;
         angle = params->angle;
         /* Straight up or down: the division below would be by 0. */
-        if (absolute_float(angle) == 1.5707964f) {
+        if (absolute_float(angle) == DEG(90)) {
             *(s32 *)&params->offset_scale = 0;
         } else {
             params->offset_scale = params->height - params->distance * (FastSin(angle) / FastCos(angle));

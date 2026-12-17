@@ -19,7 +19,7 @@ void gadgetron_ceo_update(Moby *m) {
             *(float *)((char *)d + 0x2C) = 3.7f;
             d->initial_yaw = m->rot.z;
             if (*(int *)(race_gates_base + 0x71F) == 0)
-                m->rot.z = FastAddRots(m->rot.z, 3.14159265f);
+                m->rot.z = FastAddRots(m->rot.z, DEG(180));
             restore_gadgetron_ceo_non_challenge_environment((char *)m);
             break;
         case 1: {
@@ -151,7 +151,7 @@ void gadgetron_ceo_update(Moby *m) {
                 m->rot.z,
                 fast_atan2(((L16ChallengePlayer *)((char *)&hero_globals_base_challenge + 0xE1D))->aim[0] - m->pos.x,
                            ((L16ChallengePlayer *)((char *)&hero_globals_base_challenge + 0xE1D))->aim[1] - m->pos.y)) <
-                1.5707964f) {
+                DEG(90)) {
             if (FastVecLength(player + 0x80) > 0.01f)
                 d->moving_timer = scale_ticks(120);
             else
@@ -163,8 +163,8 @@ void gadgetron_ceo_update(Moby *m) {
         if (fast_dec_timer(&d->target_timer)) {
             float heading;
             d->target_timer = truncate_float_to_s32(multiply_global_factor(random_float_between(180.0f, 300.0f)));
-            heading = FastAddRots(m->rot.z, random_float_between(-90.0f, 90.0f) * 0.017453292f);
-            BuildSphericalOffset(d->target, 6.0f, heading, random_float_between(0.0f, 30.0f) * 0.017453292f);
+            heading = FastAddRots(m->rot.z, random_float_between(-90.0f, 90.0f) * DEG_TO_RAD);
+            BuildSphericalOffset(d->target, 6.0f, heading, random_float_between(0.0f, 30.0f) * DEG_TO_RAD);
             FastVecAdd(d->target, d->target, &m->pos);
         }
         if (d->moving_timer) {
@@ -183,14 +183,14 @@ void gadgetron_ceo_update(Moby *m) {
         FastVecSub(scratch.delta, scratch.target, scratch.eye);
         yaw = FastSubRots(fast_atan2(scratch.delta[0], scratch.delta[1]), m->rot.z);
         pitch = -fast_atan2(vector_length_xy(scratch.delta), scratch.delta[2]);
-        if (yaw > 1.5707964f)
-            yaw = 1.5707964f;
-        else if (yaw < -1.5707964f)
-            yaw = -1.5707964f;
-        if (pitch > 0.5235988f)
-            pitch = 0.5235988f;
-        else if (pitch < -0.5235988f)
-            pitch = -0.5235988f;
+        if (yaw > DEG(90))
+            yaw = DEG(90);
+        else if (yaw < -DEG(90))
+            yaw = -DEG(90);
+        if (pitch > DEG(30))
+            pitch = DEG(30);
+        else if (pitch < -DEG(30))
+            pitch = -DEG(30);
         d->pitch = pitch;
         d->yaw = yaw * 0.7f;
         d->head_yaw = yaw * 0.3f;

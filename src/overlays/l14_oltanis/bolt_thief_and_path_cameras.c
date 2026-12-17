@@ -633,7 +633,7 @@ void sam_update(char *m) {
             doit = 1;
             if (vec_distance_xy(&((Moby *)m)->pos, g) < 8.0f &&
                 FastDiffRots(((Moby *)m)->rot.z, fast_atan2(*(float *)((a_ = g - 0x80) + 0xD0) - ((Moby *)m)->pos.x,
-                                                            *(float *)(a_ + 0xD4) - ((Moby *)m)->pos.y)) < 1.5707964f) {
+                                                            *(float *)(a_ + 0xD4) - ((Moby *)m)->pos.y)) < DEG(90)) {
                 if (0.01f < FastVecLength(g + 0x80)) {
                     d->aim_timer = scale_ticks(120);
                 } else {
@@ -648,8 +648,8 @@ void sam_update(char *m) {
                 float z;
                 float x = random_float_between(180.0f, 300.0f);
                 d->aim_retarget_timer = truncate_float_to_s32_r(multiply_global_factor(x));
-                y = FastAddRots(((Moby *)m)->rot.z, random_float_between(-90.0f, 90.0f) * 0.017453292f);
-                z = random_float_between(0.0f, 30.0f) * 0.017453292f;
+                y = FastAddRots(((Moby *)m)->rot.z, random_float_between(-90.0f, 90.0f) * DEG_TO_RAD);
+                z = random_float_between(0.0f, 30.0f) * DEG_TO_RAD;
                 BuildSphericalOffset(&d->aim_target, 6.0f, y, z);
                 FastVecAdd(&d->aim_target, &d->aim_target, &((Moby *)m)->pos);
             }
@@ -671,14 +671,14 @@ void sam_update(char *m) {
             FastVecSub(u, b, w);
             f20 = FastSubRots(fast_atan2(u[0], u[1]), ((Moby *)m)->rot.z);
             f2 = -fast_atan2(vector_length_xy(u), u[2]);
-            if (f20 > 1.5707964f)
-                f20 = 1.5707964f;
-            else if (f20 < -1.5707964f)
-                f20 = -1.5707964f;
-            if (f2 > 0.5235988f)
-                f2 = 0.5235988f;
-            else if (f2 < -0.5235988f)
-                f2 = -0.5235988f;
+            if (f20 > DEG(90))
+                f20 = DEG(90);
+            else if (f20 < -DEG(90))
+                f20 = -DEG(90);
+            if (f2 > DEG(30))
+                f2 = DEG(30);
+            else if (f2 < -DEG(30))
+                f2 = -DEG(30);
             d->unk_B4 = f2;
             d->unk_B8 = f20 * 0.6f;
             d->unk_138 = f20 * 0.4f;
@@ -877,7 +877,7 @@ void bouncing_spark_update(Moby *m) {
         speed = hi;
     }
     speed -= lo;
-    m->rot.y = FastAddRots((((speed / (hi - lo)) * 7.0f) + 1.0f) * 0.017453292f, m->rot.y);
+    m->rot.y = FastAddRots((((speed / (hi - lo)) * 7.0f) + 1.0f) * DEG_TO_RAD, m->rot.y);
 }
 
 extern float oltanis_spark_start_scale SDATA(oltanis_spark_start_scale);
@@ -1059,7 +1059,7 @@ void morphoray_pickup_update(struct Moby *moby) {
             initialize_morphoray_private_state_r((void *)moby);
             probe_ground_height(&o->pos, 0, 0.5f);
             moby->rot.x = 0.0f;
-            moby->rot.y = -1.5707964f;
+            moby->rot.y = -DEG(90);
             moby->pos.z = oltanis_coll_hit_point_z_r[0] + D_L14_001622B8_06BE0;
             qcopy(&d->pos, &o->pos);
             moby->state = 1;
@@ -1256,7 +1256,7 @@ void unfolding_column_update(Moby *moby) {
             Slots *slots = &data->slots;
             Moby *o = slots->m[data->cur];
             FastDecTimer(&data->timer);
-            o->rot.y = interpolate_angle(1.5707964f, 0.0f, IntToFloat(data->timer) * data->rate);
+            o->rot.y = interpolate_angle(DEG(90), 0.0f, IntToFloat(data->timer) * data->rate);
             if (data->timer == 0) {
                 data->timer = scale_ticks(D_L14_001622D4_3071B0);
                 data->cur--;
@@ -1281,7 +1281,7 @@ void unfolding_column_update(Moby *moby) {
             FastDecTimer(&data->timer);
             slots = data->slots.m;
             t = IntToFloat(data->timer) * data->rate;
-            owner->rot.y = interpolate_scalar_linear(D_L14_001622D0_3071B0 * 0.017453292f, 0.0f, t);
+            owner->rot.y = interpolate_scalar_linear(D_L14_001622D0_3071B0 * DEG_TO_RAD, 0.0f, t);
             for (i = 0; i < 6; i++) {
                 FastVecScale(vec, &owner->rot_row2, D_L14_001622C8_3071B0 * (float)i + D_L14_001622CC_3071B0);
                 FastVecAdd(&slots[i]->pos, &owner->pos, vec);
@@ -1401,7 +1401,7 @@ void StepOnSwitchUpdate(struct Moby *moby) {
             }
             break;
         case 1:
-            angle = FastAddRots(*(f32 *)(d + 3), g_frame_time * 6.2831855f);
+            angle = FastAddRots(*(f32 *)(d + 3), g_frame_time * DEG(360));
             *(f32 *)(d + 3) = angle;
             color = truncate_float_to_s32((FastSin(angle) * 4.0f - 3.0f) * 128.0f);
             if (color > 128)
@@ -2132,7 +2132,7 @@ void update_path_camera(Camera *cam) {
             sum += q->segment_dist;
             for (n = q->segment; n < s->point[i + 1]; n++)
                 total += *(float *)(path + (n * 16 + 0x1C));
-            ang = cosine_interpolate(s->fov[i], s->fov[i + 1], sum / total) * 0.017453292f * 0.5f;
+            ang = cosine_interpolate(s->fov[i], s->fov[i + 1], sum / total) * DEG_TO_RAD * 0.5f;
             l14_camera_projection_state.fB0 = FastSin(ang) / FastCos(ang);
             UpdateViewContext();
         }
@@ -2248,11 +2248,11 @@ void initialize_path_key_camera(Camera *cam) {
     q[4] = 0;
     D_L14_00162578_16E60 = 1.0f;
     v = &((RaceCameraState *)cam->state_buf)->pose.yaw;
-    v[0] = oltanis_path_camera_keys_r[0] * 0.017453292f;
-    v[1] = oltanis_path_camera_keys_r[1] * 0.017453292f;
+    v[0] = oltanis_path_camera_keys_r[0] * DEG_TO_RAD;
+    v[1] = oltanis_path_camera_keys_r[1] * DEG_TO_RAD;
     v[2] = oltanis_path_camera_keys_r[2];
-    v[3] = oltanis_path_camera_keys_r[3] * 0.017453292f;
-    v[4] = oltanis_path_camera_keys_r[4] * 0.017453292f;
+    v[3] = oltanis_path_camera_keys_r[3] * DEG_TO_RAD;
+    v[4] = oltanis_path_camera_keys_r[4] * DEG_TO_RAD;
     w = (int *)((RaceCameraState *)cam->state_buf)->vel;
     *w = 0;
     w[1] = 0;
@@ -2364,8 +2364,8 @@ void update_path_key_camera(char *cam) {
         rec->lean_event++;
     }
     if (rec->lean_event == 1) {
-        ((CamBones171D0 *)oltanis_hero_joint_eases)->f274 = oltanis_key_cam_lean_first_deg * 0.017453292f;
-        ((CamBones171D0 *)oltanis_hero_joint_eases)->f278 = oltanis_key_cam_lean_second_deg * 0.017453292f;
+        ((CamBones171D0 *)oltanis_hero_joint_eases)->f274 = oltanis_key_cam_lean_first_deg * DEG_TO_RAD;
+        ((CamBones171D0 *)oltanis_hero_joint_eases)->f278 = oltanis_key_cam_lean_second_deg * DEG_TO_RAD;
     }
     if (rec->racer_event < 3 && path_key_camera_linked_moby_event_progress_thresholds[rec->racer_event][side] <=
                                     oltanis_key_cam_path_progress) {
@@ -2486,12 +2486,12 @@ void update_path_key_camera(char *cam) {
         t = num / den;
     }
     k = path_key_camera_heading_offset_spring_gain;
-    x = interpolate_angle(oltanis_path_camera_keys[st->key].pose.yaw * 0.017453292f,
-                          oltanis_path_camera_keys[st->key + 1].pose.yaw * 0.017453292f, t);
+    x = interpolate_angle(oltanis_path_camera_keys[st->key].pose.yaw * DEG_TO_RAD,
+                          oltanis_path_camera_keys[st->key + 1].pose.yaw * DEG_TO_RAD, t);
     cur->yaw = rope_spring_turn(vel, cur->yaw, x, k, 0.2f, 0.0f);
     k = path_key_camera_placement_elevation_spring_gain;
-    x = interpolate_angle(oltanis_path_camera_keys[st->key].pose.elevation * 0.017453292f,
-                          oltanis_path_camera_keys[st->key + 1].pose.elevation * 0.017453292f, t);
+    x = interpolate_angle(oltanis_path_camera_keys[st->key].pose.elevation * DEG_TO_RAD,
+                          oltanis_path_camera_keys[st->key + 1].pose.elevation * DEG_TO_RAD, t);
     cur->elevation = rope_spring_turn(vel + 1, cur->elevation, x, k, 0.2f, 0.0f);
     cur->distance = Cam_InterpValues_v(
         vel + 2, cur->distance,
@@ -2499,12 +2499,12 @@ void update_path_key_camera(char *cam) {
             (oltanis_path_camera_keys[st->key + 1].pose.distance - oltanis_path_camera_keys[st->key].pose.distance) * t,
         path_key_camera_placement_distance_spring_gain, 0.2f, 0.0f);
     k = path_key_camera_lateral_axis_rotation_spring_gain;
-    x = interpolate_angle(oltanis_path_camera_keys[st->key].pose.tilt * 0.017453292f,
-                          oltanis_path_camera_keys[st->key + 1].pose.tilt * 0.017453292f, t);
+    x = interpolate_angle(oltanis_path_camera_keys[st->key].pose.tilt * DEG_TO_RAD,
+                          oltanis_path_camera_keys[st->key + 1].pose.tilt * DEG_TO_RAD, t);
     cur->tilt = rope_spring_turn(vel + 3, cur->tilt, x, k, 0.2f, 0.0f);
     k = path_key_camera_up_axis_rotation_spring_gain;
-    x = interpolate_angle(oltanis_path_camera_keys[st->key].pose.turn * 0.017453292f,
-                          oltanis_path_camera_keys[st->key + 1].pose.turn * 0.017453292f, t);
+    x = interpolate_angle(oltanis_path_camera_keys[st->key].pose.turn * DEG_TO_RAD,
+                          oltanis_path_camera_keys[st->key + 1].pose.turn * DEG_TO_RAD, t);
     cur->turn = rope_spring_turn(vel + 4, cur->turn, x, k, 0.2f, 0.0f);
     ang = FastAddRots(fast_atan2(g_hero.moby->rot_row1.x, g_hero.moby->rot_row1.y), cur->yaw);
     oltanis_key_cam_yaw = ang;

@@ -432,9 +432,9 @@ void sentrybot_update(unsigned char *moby) {
         case 6:
         case 7:
         case 8:
-            if (data->sight != 2 && FastDiffRots(((Moby *)moby)->rot.z,
-                                                 fast_atan2(data->target_pos.x - ((Moby *)moby)->pos.x,
-                                                            data->target_pos.y - ((Moby *)moby)->pos.y)) < 0.5235988f) {
+            if (data->sight != 2 &&
+                FastDiffRots(((Moby *)moby)->rot.z, fast_atan2(data->target_pos.x - ((Moby *)moby)->pos.x,
+                                                               data->target_pos.y - ((Moby *)moby)->pos.y)) < DEG(30)) {
                 ((Moby *)moby)->command = 1;
                 if (data->woke != 0) {
                     ((Moby *)moby)->state = 16;
@@ -465,7 +465,7 @@ void sentrybot_update(unsigned char *moby) {
                 if (((Moby *)moby)->anim_flags & 2) {
                     int k = truncate_float_to_s32_r(animation_end(((Moby *)moby)->class_slot, anim));
                     if (tbl != 0) {
-                        ((Moby *)moby)->rot.z = FastAddRots(data->turn_yaw, tbl[k] * 0.017453292f);
+                        ((Moby *)moby)->rot.z = FastAddRots(data->turn_yaw, tbl[k] * DEG_TO_RAD);
                     }
                     ((Moby *)moby)->state = data->next_state;
                     if (((Moby *)moby)->prev_seq != data->next_anim)
@@ -475,7 +475,7 @@ void sentrybot_update(unsigned char *moby) {
                     int k = truncate_float_to_s32_r(t);
                     t -= IntToFloat(k);
                     ((Moby *)moby)->rot.z =
-                        FastAddRots(data->turn_yaw, (tbl[k] + (tbl[k + 1] - tbl[k]) * t) * 0.017453292f);
+                        FastAddRots(data->turn_yaw, (tbl[k] + (tbl[k + 1] - tbl[k]) * t) * DEG_TO_RAD);
                 }
             }
             break;
@@ -611,7 +611,7 @@ void sentrybot_update(unsigned char *moby) {
                 }
             } else if (FastDiffRots(((Moby *)moby)->rot.z, fast_atan2(data->target_pos.x - ((Moby *)moby)->pos.x,
                                                                       data->target_pos.y - ((Moby *)moby)->pos.y)) >
-                           0.7853982f &&
+                           DEG(45) &&
                        data->lost_target == 0) {
                 begin_sentrybot_turn_toward_point((char *)moby, ((unsigned char *)data), &data->target_pos.x,
                                                   (void *)16, (void *)3);
@@ -719,9 +719,9 @@ void sentrybot_update(unsigned char *moby) {
                     vec_scale_to_length(va, mat[1], sentrybot_emission_vector_speed_gp * g_frame_time);
                     FastVecSub(vb, &data->aim_point, pos);
                     vec_scale_to_length(vb, vb, sentrybot_emission_vector_speed_gp * g_frame_time);
-                    if (FastDiffRots(fast_atan2(va[0], va[1]), fast_atan2(vb[0], vb[1])) > 0.7853982f ||
+                    if (FastDiffRots(fast_atan2(va[0], va[1]), fast_atan2(vb[0], vb[1])) > DEG(45) ||
                         FastDiffRots(fast_atan2(vector_length_xy(va), va[2]), fast_atan2(vector_length_xy(vb), vb[2])) >
-                            0.7853982f) {
+                            DEG(45)) {
                         spawn_class_3a6_moby_v((char *)moby, va, (char *)pos, (char *)&data->aim_point);
                     } else {
                         spawn_class_3a6_moby_v((char *)moby, vb, (char *)pos, (char *)&data->aim_point);
@@ -742,7 +742,7 @@ void sentrybot_update(unsigned char *moby) {
                         MobyBlendAnimation(moby, 14, 0, scale_ticks(20));
                 } else if (FastDiffRots(((Moby *)moby)->rot.z, fast_atan2(data->target_pos.x - ((Moby *)moby)->pos.x,
                                                                           data->target_pos.y - ((Moby *)moby)->pos.y)) >
-                           0.7853982f) {
+                           DEG(45)) {
                     begin_sentrybot_turn_toward_point((char *)moby, ((unsigned char *)data), &data->target_pos.x,
                                                       (void *)16, (void *)3);
                 } else if (data->sight == 2) {
@@ -770,9 +770,9 @@ void sentrybot_update(unsigned char *moby) {
                     vec_scale_to_length(va, mat[1], -(sentrybot_emission_vector_speed_gp * g_frame_time));
                     FastVecSub(vb, &data->aim_point, pos);
                     vec_scale_to_length(vb, vb, sentrybot_emission_vector_speed_gp * g_frame_time);
-                    if (FastDiffRots(fast_atan2(va[0], va[1]), fast_atan2(vb[0], vb[1])) > 0.7853982f ||
+                    if (FastDiffRots(fast_atan2(va[0], va[1]), fast_atan2(vb[0], vb[1])) > DEG(45) ||
                         FastDiffRots(fast_atan2(vector_length_xy(va), va[2]), fast_atan2(vector_length_xy(vb), vb[2])) >
-                            0.7853982f) {
+                            DEG(45)) {
                         spawn_class_3a6_moby_v((char *)moby, va, (char *)pos, (char *)&data->aim_point);
                     } else {
                         spawn_class_3a6_moby_v((char *)moby, vb, (char *)pos, (char *)&data->aim_point);
@@ -793,7 +793,7 @@ void sentrybot_update(unsigned char *moby) {
                         MobyBlendAnimation(moby, 14, 0, scale_ticks(20));
                 } else if (FastDiffRots(((Moby *)moby)->rot.z, fast_atan2(data->target_pos.x - ((Moby *)moby)->pos.x,
                                                                           data->target_pos.y - ((Moby *)moby)->pos.y)) >
-                           0.7853982f) {
+                           DEG(45)) {
                     begin_sentrybot_turn_toward_point((char *)moby, ((unsigned char *)data), &data->target_pos.x,
                                                       (void *)18, (void *)5);
                 } else if (data->sight == 2) {
@@ -945,7 +945,7 @@ void sentrybot_update(unsigned char *moby) {
     } else if (lvl == 1) {
         n = scale_ticks(90);
     }
-    s = FastSin((float)(quartu_frame_count % n) / IntToFloat(n) * 2.0f * 3.1415927f + -3.1415927f);
+    s = FastSin((float)(quartu_frame_count % n) / IntToFloat(n) * 2.0f * DEG(180) + -DEG(180));
     {
         int r0 = truncate_float_to_s32_r(s * 20.0f);
         int g0 = truncate_float_to_s32_r(s * 70.0f);
@@ -986,23 +986,23 @@ int begin_sentrybot_turn_toward_heading(unsigned char *moby, char *d, int a, int
     *(float *)(d + 0x178) = n;
     d[0x15C] = a;
     d[0x15D] = b;
-    if (n > 2.0943952f || n < -2.0943952f) {
+    if (n > DEG(120) || n < -DEG(120)) {
         moby[0x20] = 8;
         v = *(float *)(d + 0x178);
         if (v > 0.0f) {
-            *(float *)(d + 0x178) = v + -6.2831855f;
+            *(float *)(d + 0x178) = v + -DEG(360);
         }
         if (moby[0x53] != 12) {
             MobyBlendAnimation(moby, 12, 0, scale_ticks(10));
         }
 
-    } else if (n < -0.7853982f) {
+    } else if (n < -DEG(45)) {
         moby[0x20] = 6;
         if (moby[0x53] != 10) {
             MobyBlendAnimation(moby, 10, 0, scale_ticks(10));
         }
 
-    } else if (n > 0.7853982f) {
+    } else if (n > DEG(45)) {
         moby[0x20] = 7;
         if (moby[0x53] != 11) {
             MobyBlendAnimation(moby, 11, 0, scale_ticks(10));
@@ -1033,10 +1033,10 @@ int move_sentrybot_toward_point(char *moby, float *point, float arg) {
     float a;
     float ang;
     a = fast_atan2(point[0] - ((Moby *)moby)->pos.x, point[1] - ((Moby *)moby)->pos.y);
-    SteerAngleWithVelocity(fp, &d->turn_vel, a, g_frame_time_sq * 12.566371f, g_frame_time_sq * 12.566371f,
-                           g_frame_time * 6.981317f);
+    SteerAngleWithVelocity(fp, &d->turn_vel, a, g_frame_time_sq * DEG(720), g_frame_time_sq * DEG(720),
+                           g_frame_time * DEG(400));
     ang = fast_atan2(point[0] - ((Moby *)moby)->pos.x, point[1] - ((Moby *)moby)->pos.y);
-    if (FastDiffRots(((Moby *)moby)->rot.z, ang) < 0.7853982f) {
+    if (FastDiffRots(((Moby *)moby)->rot.z, ang) < DEG(45)) {
         ApproachValue(&d->speed, arg, g_frame_time_sq * 9.0f);
     } else {
         ApproachValue(&d->speed, 0.0f, g_frame_time_sq * 9.0f);
@@ -1108,7 +1108,7 @@ int find_sentrybot_attention_target(char *m) {
             unsigned char st = ((char *)((id << 8) + quartu_moby_array_m))[0x20];
             if (st == 7 || st == 15)
                 d->attention_locked = 1;
-            if (d->attention_locked != 0 || f < 1.2217305f) {
+            if (d->attention_locked != 0 || f < DEG(70)) {
                 qcopy(b, (char *)((id << 8) + quartu_moby_array_m) + 0x10);
                 a[2] += 1.0f;
                 if (coll_line(a, b, 2, 0, 0) == 0) {
@@ -1242,30 +1242,30 @@ void update_sentrybot_joint_aim(void *mv) {
         yaw = FastSubRots(fast_atan2(dir[0], dir[1]), ((Moby *)m)->rot.z);
         pitch = -fast_atan2(vector_length_xy(dir), dir[2]);
         if ((unsigned int)(((unsigned char *)m)[0x20] - 0x10) < 2) {
-            if (1.5707964f < yaw)
-                yaw = 1.5707964f;
-            else if (yaw < -1.5707964f)
-                yaw = -1.5707964f;
+            if (DEG(90) < yaw)
+                yaw = DEG(90);
+            else if (yaw < -DEG(90))
+                yaw = -DEG(90);
         } else {
-            if (1.0471976f < yaw)
-                yaw = 1.0471976f;
-            else if (yaw < -1.0471976f)
-                yaw = -1.0471976f;
+            if (DEG(60) < yaw)
+                yaw = DEG(60);
+            else if (yaw < -DEG(60))
+                yaw = -DEG(60);
         }
-        if (0.5235988f < pitch)
-            pitch = 0.5235988f;
-        else if (pitch < -0.5235988f)
-            pitch = -0.5235988f;
+        if (DEG(30) < pitch)
+            pitch = DEG(30);
+        else if (pitch < -DEG(30))
+            pitch = -DEG(30);
     } else {
         pitch = 0.0f;
         yaw = pitch;
     }
     if ((unsigned int)(((unsigned char *)m)[0x20] - 0x10) < 2) {
         d->body_yaw = yaw;
-        if (1.0471976f < yaw)
-            d->body_yaw = 1.0471976f;
-        else if (yaw < -1.0471976f)
-            d->body_yaw = -1.0471976f;
+        if (DEG(60) < yaw)
+            d->body_yaw = DEG(60);
+        else if (yaw < -DEG(60))
+            d->body_yaw = -DEG(60);
         d->head_yaw = yaw - d->body_yaw;
     } else {
         d->head_yaw = yaw * 0.7f;
@@ -1472,7 +1472,7 @@ void update_sentrybot_hit_response_and_target_visibility(void *object, int flag)
         float target_angle;
         seen = 0;
         target_angle = fast_atan2(data->target_pos.x - moby->pos.x, data->target_pos.y - moby->pos.y);
-        if ((FastDiffRots(moby->rot.z, target_angle) < 1.5707964f &&
+        if ((FastDiffRots(moby->rot.z, target_angle) < DEG(90) &&
              (g_hero.magnet_mode == 0 || absolute_float(moby->pos.z - data->target_pos.z) < 4.0f)) ||
             moby->state == 16 || moby->state == 17) {
             seen = data->can_see;
@@ -1547,7 +1547,7 @@ void blarg_elite_commando_rocket_update(unsigned char *m) {
     if (((Moby *)m)->state != 0)
         return;
     s = 1.0f;
-    ((Moby *)m)->rot.x = FastAddRots(((Moby *)m)->rot.x, g_frame_time * 6.2831855f);
+    ((Moby *)m)->rot.x = FastAddRots(((Moby *)m)->rot.x, g_frame_time * DEG(360));
     FastVecAdd(next, m + 0x10, &d->vel);
     FastVecScale(back, &d->vel, -2.0f);
     FastVecAdd(back, back, m + 0x10);
@@ -1791,15 +1791,15 @@ void giant_clank_missile_update(M_29E8A0 *m) {
             }
         }
         if (t != 0) {
-            m->rot[2] = SpringTurn(&d->yawvel, m->rot[2], yaw, g_frame_time_sq * 6.2831855f,
-                                   g_frame_time_sq * 3.1415927f, g_frame_time * 6.2831855f);
-            m->rot[1] = SpringTurn(&d->pitchvel, m->rot[1], pitch, g_frame_time_sq * 6.2831855f,
-                                   g_frame_time_sq * 3.1415927f, g_frame_time * 6.2831855f);
+            m->rot[2] = SpringTurn(&d->yawvel, m->rot[2], yaw, g_frame_time_sq * DEG(360), g_frame_time_sq * DEG(180),
+                                   g_frame_time * DEG(360));
+            m->rot[1] = SpringTurn(&d->pitchvel, m->rot[1], pitch, g_frame_time_sq * DEG(360),
+                                   g_frame_time_sq * DEG(180), g_frame_time * DEG(360));
         } else {
-            m->rot[2] = SpringTurn(&d->yawvel, m->rot[2], yaw, g_frame_time_sq * 6.2831855f,
-                                   g_frame_time_sq * 3.1415927f, g_frame_time * 4.712389f);
-            m->rot[1] = SpringTurn(&d->pitchvel, m->rot[1], pitch, g_frame_time_sq * 6.2831855f,
-                                   g_frame_time_sq * 3.1415927f, g_frame_time * 4.712389f);
+            m->rot[2] = SpringTurn(&d->yawvel, m->rot[2], yaw, g_frame_time_sq * DEG(360), g_frame_time_sq * DEG(180),
+                                   g_frame_time * DEG(270));
+            m->rot[1] = SpringTurn(&d->pitchvel, m->rot[1], pitch, g_frame_time_sq * DEG(360),
+                                   g_frame_time_sq * DEG(180), g_frame_time * DEG(270));
         }
         {
             Part *p;
@@ -2458,7 +2458,7 @@ int activate_first_inactive_group_moby(int idx, void *pos) {
             ((Moby *)m)->visible = 0;
             data = (struct ActivateFirstInactiveGroupMobyVars *)((Moby *)m)->pvars;
             *(int *)&((Moby *)m)->collision = *(int *)(*(char **)&((struct Moby *)m)->pclass + 0x10);
-            data->unk_64 = random_float_between(-15.0f, 15.0f) * 0.017453292f;
+            data->unk_64 = random_float_between(-15.0f, 15.0f) * DEG_TO_RAD;
             data->unk_68 = scale_ticks(60);
             qcopy(&((struct Moby *)m)->pos, pos);
             ((Moby *)m)->pos.z -= 1.0f;
@@ -2770,7 +2770,7 @@ void draw_spark_emitter_effect_quads(unsigned char *moby) {
                 frequency++;
                 value = *(int *)((char *)spark_emitter_uv_cosine_flags_by_pass + waveform);
                 waveform += 4;
-                radians = 0.017453292f;
+                radians = DEG(1);
                 step = 0.125f;
                 if (value != 0) {
                     angle = FastCos(angle * radians);
@@ -2870,7 +2870,7 @@ void spiderbot_update(Moby *moby) {
             case 0:
                 *(u128_2A8090 *)&d->home_pos = *(u128_2A8090 *)old;
                 moby->anim_speed = d->speed / 1.5f;
-                d->unk_28 = d->unk_28 * 0.017453292f;
+                d->unk_28 = d->unk_28 * DEG_TO_RAD;
                 if (d->mode == 0) {
                     moby->state = 1;
                     d->heading = moby->rot.z;
@@ -2887,7 +2887,7 @@ void spiderbot_update(Moby *moby) {
                 *(u128_2A8090 *)D = 0;
                 *(u128_2A8090 *)B = *(u128_2A8090 *)C;
                 d->unk_28 =
-                    FastAddRots(d->unk_28, 360.0f / (d->unk_24 * 6.2831855f / d->speed) * 0.017453292f * g_frame_time);
+                    FastAddRots(d->unk_28, 360.0f / (d->unk_24 * DEG(360) / d->speed) * DEG_TO_RAD * g_frame_time);
                 moby->anim_speed = d->speed / 1.5f;
                 C[0] = FastCos(d->heading);
                 C[1] = FastSin(d->heading);
@@ -2895,8 +2895,8 @@ void spiderbot_update(Moby *moby) {
                 build_look_at_matrix(A, B, C, d->unk_28);
                 FastVecAdd(T, &d->home_pos, A);
                 *(u128_2A8090 *)&moby->pos = *(u128_2A8090 *)T;
-                D[2] = FastAddRots(d->heading, 1.5707964f);
-                D[1] = FastAddRots(-d->unk_28, 3.1415927f);
+                D[2] = FastAddRots(d->heading, DEG(90));
+                D[1] = FastAddRots(-d->unk_28, DEG(180));
                 euler_to_matrix(M, D);
                 copy_matrix3x4(&moby->rot_row0, M);
                 normalize_vector_triplet(&moby->rot_row0);
@@ -2910,10 +2910,10 @@ void spiderbot_update(Moby *moby) {
                 C[2] = -d->unk_24;
                 *(u128_2A8090 *)D = 0;
                 *(u128_2A8090 *)B = *(u128_2A8090 *)C;
-                b1 = FastAddRots(FastNormalizeAngle(FastCos(d->unk_28) * 1.5707964f), d->mode == 4 ? 1.5707964f : 0.0f);
+                b1 = FastAddRots(FastNormalizeAngle(FastCos(d->unk_28) * DEG(90)), d->mode == 4 ? DEG(90) : 0.0f);
                 d->unk_28 =
-                    FastAddRots(d->unk_28, 360.0f / (d->unk_24 * 6.2831855f / d->speed) * 0.017453292f * g_frame_time);
-                b2 = FastAddRots(FastNormalizeAngle(FastCos(d->unk_28) * 1.5707964f), d->mode == 4 ? 1.5707964f : 0.0f);
+                    FastAddRots(d->unk_28, 360.0f / (d->unk_24 * DEG(360) / d->speed) * DEG_TO_RAD * g_frame_time);
+                b2 = FastAddRots(FastNormalizeAngle(FastCos(d->unk_28) * DEG(90)), d->mode == 4 ? DEG(90) : 0.0f);
                 moby->anim_speed = d->unk_24 * FastSubRots(b2, b1) / (g_frame_time * 1.5f);
                 C[0] = FastCos(d->heading);
                 C[1] = FastSin(d->heading);
@@ -2921,7 +2921,7 @@ void spiderbot_update(Moby *moby) {
                 build_look_at_matrix(A, B, C, b2);
                 FastVecAdd(T, &d->home_pos, A);
                 *(u128_2A8090 *)&moby->pos = *(u128_2A8090 *)T;
-                D[2] = FastAddRots(d->heading, 1.5707964f);
+                D[2] = FastAddRots(d->heading, DEG(90));
                 D[1] = FastAddRots(-b2, 0.0f);
                 euler_to_matrix(M, D);
                 copy_matrix3x4(&moby->rot_row0, M);
@@ -2934,10 +2934,10 @@ void spiderbot_update(Moby *moby) {
                 float x;
                 w = FastCos(d->unk_28) * d->unk_24;
                 d->unk_28 =
-                    FastAddRots(d->unk_28, 360.0f / (d->unk_24 * 6.2831855f / d->speed) * 0.017453292f * g_frame_time);
+                    FastAddRots(d->unk_28, 360.0f / (d->unk_24 * DEG(360) / d->speed) * DEG_TO_RAD * g_frame_time);
                 x = FastCos(d->unk_28) * d->unk_24;
                 moby->anim_speed = (x - w) / (g_frame_time * 1.5f);
-                BuildSphericalOffset(A, x, d->mode != 2 ? moby->rot.z : 0.0f, d->mode == 2 ? 1.5707964f : 0.0f);
+                BuildSphericalOffset(A, x, d->mode != 2 ? moby->rot.z : 0.0f, d->mode == 2 ? DEG(90) : 0.0f);
                 FastVecAdd(B, &d->home_pos, A);
                 *(u128_2A8090 *)&moby->pos = *(u128_2A8090 *)B;
                 break;
@@ -3221,7 +3221,7 @@ void sentrybot_alarm_update(Moby *m) {
             f = FastSin(d->f14);
             r = FastTweenColor(0x801414BC, 0x801414DC, (f + 1.0f) * 0.5f);
             m->glow_color = r;
-            d->f14 = FastAddRots(d->f14, g_frame_time * 6.2831855f);
+            d->f14 = FastAddRots(d->f14, g_frame_time * DEG(360));
             if (!d->f8)
                 goto tail;
             if (quartu_game_mode == 2)
@@ -3275,7 +3275,7 @@ void sentrybot_alarm_update(Moby *m) {
             f = FastSin(d->f14);
             r = FastTweenColor(0x801414DC, 0x8004048C, (f + 1.0f) * 0.5f);
             m->glow_color = r;
-            d->f14 = FastAddRots(d->f14, g_frame_time * 12.566371f);
+            d->f14 = FastAddRots(d->f14, g_frame_time * DEG(720));
             if (fast_dec_timer(&d->timer) == 0 && quartu_game_mode != 2)
                 break;
             set_sentrybot_alarm_duration((char *)m, 0);

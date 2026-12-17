@@ -833,8 +833,8 @@ void spawn_collision_particle_bursts(void) {
     fast_atan2(v[0], v[1]);
     for (i = 19; i >= 0; i--) {
         float x, y;
-        x = FastAddRots(randf_sym(0.0f, 3.1415927f), a);
-        y = FastAddRots(randf_sym(0.0f, 3.1415927f), a);
+        x = FastAddRots(randf_sym(0.0f, DEG(180)), a);
+        y = FastAddRots(randf_sym(0.0f, DEG(180)), a);
         BuildSphericalOffset(v, 0.2f, y, x);
         FastVecScale(p, v, random_float_between(1.0f, 3.0f));
         FastVecAdd(p, p, novalis_coll_hit_point);
@@ -845,8 +845,8 @@ void spawn_collision_particle_bursts(void) {
         p[0] = novalis_coll_hit[8] + randf_sym(0.0f, 0.1f);
         p[1] = novalis_coll_hit[9] + randf_sym(0.0f, 0.1f);
         p[2] = novalis_coll_hit[10] + randf_sym(0.0f, 0.1f);
-        x = FastAddRots(randf_sym(0.0f, 3.1415927f), a);
-        y = FastAddRots(randf_sym(0.0f, 3.1415927f), a);
+        x = FastAddRots(randf_sym(0.0f, DEG(180)), a);
+        y = FastAddRots(randf_sym(0.0f, DEG(180)), a);
         BuildSphericalOffset(v, 0.05f, y, x);
         spawn_burst(p, v, 0x4F007FFF, 0x1FFFFFFF, random_int_between(scale_ticks(10), scale_ticks(20)), 1, 20000.0f);
     }
@@ -974,7 +974,7 @@ void bolt_crank_update(char *m) {
     char *p;
 
     if (s == 0) {
-        F(m, 72) = FastAddRots(F(m, 72), g_frame_time * 6.2831855f);
+        F(m, 72) = FastAddRots(F(m, 72), g_frame_time * DEG(360));
         return;
     }
 
@@ -1009,7 +1009,7 @@ void bolt_crank_update(char *m) {
                 if (*(unsigned char *)(H + 0x20A4) == 0) {
                     f = fast_atan2(F(m, 16) - F(H, 128), F(m, 20) - F(H, 132));
                     a = FastDiffRots(F(H, 152), f);
-                    if (a < 1.5707964f) {
+                    if (a < DEG(90)) {
                         g = absolute_float((F(H, 136) - 0.3f) - F(m, 24));
                         if (g < 0.2f && I(H, 0x10B8) == 8 && I(H, 0x1090) != 0) {
                             int r = pad_pressed_within(PAD_SQUARE, scale_ticks(7), 0);
@@ -1041,7 +1041,7 @@ void bolt_crank_update(char *m) {
                                     set_camera_5_track_acceleration_yz(F(s, 40), F(s, 44));
                                     ((Moby *)m)->state = 3;
                                     I(s, 36) = 0;
-                                    F(s, 24) = F(s, 0) * (F(s, 48) * 6.2831855f);
+                                    F(s, 24) = F(s, 0) * (F(s, 48) * DEG(360));
                                     goto done;
                                 }
                             }
@@ -1053,7 +1053,7 @@ void bolt_crank_update(char *m) {
                 I(s, 20) = I(s, 20) + 1;
                 ApproachValue((float *)s, 0.0f, 1.0f / (float)scale_ticks(60));
                 if (0.0f < F(s, 0)) {
-                    F(m, 72) = FastSubRots(F(m, 72), F(s, 48) * 6.2831855f / (float)scale_ticks(60));
+                    F(m, 72) = FastSubRots(F(m, 72), F(s, 48) * DEG(360) / (float)scale_ticks(60));
                 }
                 F(m, 24) = F(m, 24) + g_frame_time * 0.5f;
                 if (F(s, 60) <= F(m, 24)) {
@@ -1193,13 +1193,13 @@ void bolt_crank_update(char *m) {
                 FastVecAdd(h + 0x80, h + 0x80, V90);
                 F(h, 136) = hy;
                 if (draw_map51[1]) {
-                    F(h, 0x180) = FastAddRots(-1.5707964f, f22);
+                    F(h, 0x180) = FastAddRots(-DEG(90), f22);
                 } else {
-                    F(h, 0x180) = FastAddRots(1.5707964f, f22);
+                    F(h, 0x180) = FastAddRots(DEG(90), f22);
                 }
             }
             step_angle_toward_target_v((float *)(&((struct Hero *)VIA_BASE(g_hero))->motion.rot.f[2]), F(H, 0x180), 0,
-                                       g_frame_time * 6.2831855f);
+                                       g_frame_time * DEG(360));
             F(s, 36) = F(s, 36) + g_frame_time_sq * 9.8f;
             F(H, 136) = F(H, 136) - (F(s, 36) - 2.0f);
             g = probe_ground_height(HP, 0, 0.5f);
@@ -1209,18 +1209,18 @@ void bolt_crank_update(char *m) {
                 I(s, 36) = 0;
             }
             if ((unsigned char)(*(char **)(H + 0x2080))[0x53] != 68) {
-                float hi = 1.0471976f;
-                float lo = FastAddRots(0.2617994f, f22);
-                step_angle_toward_target_v(&((Moby *)m)->rot.z, lo, 0, g_frame_time * 3.1415927f);
+                float hi = DEG(60);
+                float lo = FastAddRots(DEG(15), f22);
+                step_angle_toward_target_v(&((Moby *)m)->rot.z, lo, 0, g_frame_time * DEG(180));
                 if (hi < FastSubRots(F(m, 72), lo)) {
                     F(m, 72) = FastSubRots(F(m, 72), hi);
-                } else if (FastSubRots(F(m, 72), lo) < -1.0471976f) {
+                } else if (FastSubRots(F(m, 72), lo) < -DEG(60)) {
                     F(m, 72) = FastAddRots(F(m, 72), hi);
                 }
             }
             f = FastDiffRots(f22, f23);
             F(s, 24) = F(s, 24) + f;
-            F(s, 0) = F(s, 24) / (F(s, 48) * 6.2831855f);
+            F(s, 0) = F(s, 24) / (F(s, 48) * DEG(360));
             if (1.0f < F(s, 0))
                 F(s, 0) = 1.0f;
             if (F(s, 0) < 0.0f)
@@ -1466,14 +1466,14 @@ void update_sand_mouse_targeted_spawning(char *moby, char *state) {
     FastVecAdd(&v, &v, &((Moby *)moby)->pos);
     v.f[2] = v.f[2] + (sand_mouse_spawn_and_fallback_aim_height_offset_gp);
     e = select_sand_mouse_spawn_target(moby, &v, &((Moby *)moby)->rot,
-                                       (sand_mouse_spawn_target_yaw_limit_degrees_gp) * 0.017453292f,
-                                       (sand_mouse_spawn_target_pitch_limit_degrees_gp) * 0.017453292f,
-                                       (sand_mouse_spawn_target_range_gp), 2.0f, 3.1415927f, 3.1415927f);
+                                       (sand_mouse_spawn_target_yaw_limit_degrees_gp)*DEG_TO_RAD,
+                                       (sand_mouse_spawn_target_pitch_limit_degrees_gp)*DEG_TO_RAD,
+                                       (sand_mouse_spawn_target_range_gp), 2.0f, DEG(180), DEG(180));
     if (e != 0) {
         *(char **)(state + 0x68) = e;
         if (hero_pos.f[2] + 1.1f < ((Moby *)moby)->pos.z) {
             t = fast_atan2(*(float *)(e + 0x10) - ((Moby *)moby)->pos.x, *(float *)(e + 0x14) - ((Moby *)moby)->pos.y);
-            if (FastDiffRots(((Moby *)moby)->rot.z, t) < 0.5235988f) {
+            if (FastDiffRots(((Moby *)moby)->rot.z, t) < DEG(30)) {
                 if ((novalis_game_mode) != 2) {
                     char *r;
                     qcopy(&q, e + 0x10);
@@ -1547,8 +1547,8 @@ void update_hover_moby_steering(M_4BA8 *m, char *p) {
     switch (m->command) {
         case 0:
             ang = fast_atan2(*(float *)(p + 0) - m->pos[0], *(float *)(p + 4) - m->pos[1]);
-            MobySpringTurn_v(m, ang, sand_mouse_move_ctl_turn_vel, g_frame_time_sq * 11.519173f,
-                             g_frame_time_sq * 3.1415927f, g_frame_time * 11.519173f);
+            MobySpringTurn_v(m, ang, sand_mouse_move_ctl_turn_vel, g_frame_time_sq * DEG(660),
+                             g_frame_time_sq * DEG(180), g_frame_time * DEG(660));
             if (m->anim_flags & 2) {
                 m->anim_speed = 1.0f;
                 if (m->prev_seq != func_001160D8() % 3) {
@@ -1572,14 +1572,14 @@ void update_hover_moby_steering(M_4BA8 *m, char *p) {
     target = *(M_4BA8 **)(p + 0x68);
     if (target == 0) {
         ang = fast_atan2(*(float *)(p + 0) - m->pos[0], *(float *)(p + 4) - m->pos[1]);
-        MobySpringTurn_v(m, ang, sand_mouse_move_ctl_turn_vel, g_frame_time_sq * 11.519173f,
-                         g_frame_time_sq * 3.1415927f, g_frame_time * 11.519173f);
+        MobySpringTurn_v(m, ang, sand_mouse_move_ctl_turn_vel, g_frame_time_sq * DEG(660), g_frame_time_sq * DEG(180),
+                         g_frame_time * DEG(660));
     } else {
         ang = fast_atan2(target->pos[0] - m->pos[0], target->pos[1] - m->pos[1]);
         MobySpringTurn_v(m, ang, sand_mouse_move_ctl_turn_vel,
-                         hover_target_yaw_spring_strength_degrees_gp * 0.017453292f * g_frame_time_sq,
-                         hover_target_yaw_damping_degrees_gp * 0.017453292f * g_frame_time_sq,
-                         hover_target_yaw_turn_rate_limit_degrees_gp * 0.017453292f * g_frame_time);
+                         hover_target_yaw_spring_strength_degrees_gp * DEG_TO_RAD * g_frame_time_sq,
+                         hover_target_yaw_damping_degrees_gp * DEG_TO_RAD * g_frame_time_sq,
+                         hover_target_yaw_turn_rate_limit_degrees_gp * DEG_TO_RAD * g_frame_time);
     }
     FastVecScale(v, v, frame_scale * 0.04f);
     FastVecSub(v, v, p + 0x10);
@@ -1791,11 +1791,11 @@ void sand_mouse_update(Moby *moby) {
                 sand_mouse_move_ctl.i38 |= 8;
                 sand_mouse_move_ctl.f4 = 0.3f;
                 sand_mouse_move_ctl.f30 = 0.005f;
-                sand_mouse_move_ctl.f3C = g_frame_time_sq * 11.519173f;
-                sand_mouse_move_ctl.f40 = g_frame_time_sq * 3.1415927f;
-                sand_mouse_move_ctl.f44 = g_frame_time * 11.519173f;
+                sand_mouse_move_ctl.f3C = g_frame_time_sq * DEG(660);
+                sand_mouse_move_ctl.f40 = g_frame_time_sq * DEG(180);
+                sand_mouse_move_ctl.f44 = g_frame_time * DEG(660);
                 sand_mouse_move_ctl.i48 = scale_ticks(4);
-                sand_mouse_move_ctl.f28 = 3.1415927f;
+                sand_mouse_move_ctl.f28 = DEG(180);
             }
             moby->state = 1;
             moby->draw_dist = 0;
@@ -1819,8 +1819,8 @@ void sand_mouse_update(Moby *moby) {
                 if (((Hero *)g_hero)->items[2].moby != 0 && ((Hero *)g_hero)->items[2].item_id == ITEM_SONIC_SUMMONER) {
                     ang = fast_atan2(((Hero *)g_hero)->motion.pos.f[0] - moby->pos.x,
                                      ((Hero *)g_hero)->motion.pos.f[1] - moby->pos.y);
-                    MobySpringTurn_r(moby, ang, &sand_mouse_move_ctl.f14, g_frame_time_sq * 11.519173f,
-                                     g_frame_time_sq * 3.1415927f, g_frame_time * 11.519173f);
+                    MobySpringTurn_r(moby, ang, &sand_mouse_move_ctl.f14, g_frame_time_sq * DEG(660),
+                                     g_frame_time_sq * DEG(180), g_frame_time * DEG(660));
                     qcopy(va, ((float *)&novalis_mobys_r[d->parent].pos));
                     va[2] = va[2] + 0.5f;
                     qcopy(vb, ((Hero *)g_hero)->motion.pos.f);
@@ -1866,8 +1866,8 @@ void sand_mouse_update(Moby *moby) {
         case 3:
             compute_sand_mouse_approach_target((int)moby, d);
             ang = fast_atan2(d->target[0] - moby->pos.x, d->target[1] - moby->pos.y);
-            MobySpringTurn_r(moby, ang, &sand_mouse_move_ctl.f14, g_frame_time_sq * 11.519173f,
-                             g_frame_time_sq * 3.1415927f, g_frame_time * 11.519173f);
+            MobySpringTurn_r(moby, ang, &sand_mouse_move_ctl.f14, g_frame_time_sq * DEG(660),
+                             g_frame_time_sq * DEG(180), g_frame_time * DEG(660));
             if ((ClassifyTargetInCone(moby, &sand_mouse_move_ctl, d->target, d->vel) & 6) ||
                 vec_distance_xy(((float *)&moby->pos), ((Hero *)g_hero)->motion.pos.f) < 1.0f) {
                 qzero(d->vel);
@@ -1950,7 +1950,7 @@ void sand_mouse_update(Moby *moby) {
                                 sand_mouse_fade_particle_time_squared_coefficient_gp * g_frame_time_sq);
                 moby->flags |= 0x200;
                 moby->alpha -= 128 / sand_mouse_fade_duration_frames_gp;
-                moby->rot.z = FastAddRots(moby->rot.z, g_frame_time * 25.132742f);
+                moby->rot.z = FastAddRots(moby->rot.z, g_frame_time * DEG(1440));
             }
             break;
         case 19: {
@@ -1969,8 +1969,8 @@ void sand_mouse_update(Moby *moby) {
             int r;
             sand_mouse_move_ctl.p50 = 0;
             ang = fast_atan2(d->target[0] - moby->pos.x, d->target[1] - moby->pos.y);
-            MobySpringTurn_r(moby, ang, &sand_mouse_move_ctl.f14, g_frame_time_sq * 11.519173f,
-                             g_frame_time_sq * 3.1415927f, g_frame_time * 11.519173f);
+            MobySpringTurn_r(moby, ang, &sand_mouse_move_ctl.f14, g_frame_time_sq * DEG(660),
+                             g_frame_time_sq * DEG(180), g_frame_time * DEG(660));
             z = moby->pos.z;
             r = ClassifyTargetInCone(moby, &sand_mouse_move_ctl, d->target, d->vel);
             moby->pos.z = z;
@@ -2177,7 +2177,7 @@ void large_amoeboid_update(unsigned char *moby) {
                         if (((Moby *)moby)->prev_seq != 1)
                             MobyBlendAnimation(moby, 1, 0, scale_ticks(10));
                         clear_u64_value(&data->stun_state);
-                        data->wander_angle = random_float_between(-0.34906584f, 0.34906584f);
+                        data->wander_angle = random_float_between(-DEG(20), DEG(20));
                     } else {
                         data->mode = 2;
                     }
@@ -2196,8 +2196,8 @@ void large_amoeboid_update(unsigned char *moby) {
             break;
         case 2:
             angle = fast_atan2(data->target_pos - ((Moby *)moby)->pos.x, data->unk_214 - ((Moby *)moby)->pos.y);
-            SteerAngleWithVelocity(&((Moby *)moby)->rot.z, &data->steer_vel, angle, g_frame_time_sq * 1.0471976f,
-                                   g_frame_time_sq * 1.0471976f, g_frame_time * 3.1415927f);
+            SteerAngleWithVelocity(&((Moby *)moby)->rot.z, &data->steer_vel, angle, g_frame_time_sq * DEG(60),
+                                   g_frame_time_sq * DEG(60), g_frame_time * DEG(180));
             move[0] = FastCos(((Moby *)moby)->rot.z);
             move[1] = FastSin(((Moby *)moby)->rot.z);
             move[2] = 0.0f;
@@ -2211,7 +2211,7 @@ void large_amoeboid_update(unsigned char *moby) {
                     if (((Moby *)moby)->prev_seq != 0)
                         MobyBlendAnimation(moby, 0, 0, scale_ticks(10));
                     clear_u64_value(&data->stun_state);
-                    angle = random_float_between(-0.34906584f, 0.34906584f);
+                    angle = random_float_between(-DEG(20), DEG(20));
                     distance = data->turn_speed * g_frame_time;
                     data->wander_angle = angle;
                     data->turn_rate = distance;
@@ -2229,8 +2229,8 @@ void large_amoeboid_update(unsigned char *moby) {
         case 15:
             blocked = 0;
             angle = fast_atan2(target->pos.x - ((Moby *)moby)->pos.x, target->pos.y - ((Moby *)moby)->pos.y);
-            SteerAngleWithVelocity(&((Moby *)moby)->rot.z, &data->steer_vel, angle, g_frame_time_sq * 1.0471976f,
-                                   g_frame_time_sq * 1.0471976f, g_frame_time * 3.1415927f);
+            SteerAngleWithVelocity(&((Moby *)moby)->rot.z, &data->steer_vel, angle, g_frame_time_sq * DEG(60),
+                                   g_frame_time_sq * DEG(60), g_frame_time * DEG(180));
             move[0] = FastCos(((Moby *)moby)->rot.z);
             move[1] = FastSin(((Moby *)moby)->rot.z);
             move[2] = 0.0f;
@@ -2279,9 +2279,8 @@ void large_amoeboid_update(unsigned char *moby) {
                 if (path_hit != 0) {
                     angle = fast_atan2(hit[0] - ((Moby *)moby)->pos.x, hit[1] - ((Moby *)moby)->pos.y);
                     angle = FastAddRots(angle, data->wander_angle);
-                    SteerAngleWithVelocity(&((Moby *)moby)->rot.z, &data->steer_vel, angle,
-                                           g_frame_time_sq * 12.566371f, g_frame_time_sq * 12.566371f,
-                                           g_frame_time * 25.132742f);
+                    SteerAngleWithVelocity(&((Moby *)moby)->rot.z, &data->steer_vel, angle, g_frame_time_sq * DEG(720),
+                                           g_frame_time_sq * DEG(720), g_frame_time * DEG(1440));
                     move[0] = FastCos(((Moby *)moby)->rot.z);
                     move[0] += move[0];
                     move[1] = FastSin(((Moby *)moby)->rot.z);
@@ -2302,8 +2301,8 @@ void large_amoeboid_update(unsigned char *moby) {
             char *target_position;
             float *rotation = &((Moby *)moby)->rot.z;
             angle = fast_atan2(target->pos.x - ((Moby *)moby)->pos.x, target->pos.y - ((Moby *)moby)->pos.y);
-            SteerAngleWithVelocity(rotation, &data->steer_vel, angle, g_frame_time_sq * 12.566371f,
-                                   g_frame_time_sq * 12.566371f, g_frame_time * 25.132742f);
+            SteerAngleWithVelocity(rotation, &data->steer_vel, angle, g_frame_time_sq * DEG(720),
+                                   g_frame_time_sq * DEG(720), g_frame_time * DEG(1440));
             distance = compute_interpolated_record_value(moby);
             if (((Moby *)moby)->seq == ((Moby *)moby)->prev_seq && 10.0f <= distance && distance <= 16.0f) {
                 move[0] = FastCos(*rotation);
@@ -2358,8 +2357,8 @@ void large_amoeboid_update(unsigned char *moby) {
             if (blocked != 0) {
                 angle = fast_atan2(hit[0] - ((Moby *)moby)->pos.x, hit[1] - ((Moby *)moby)->pos.y);
                 angle = FastAddRots(angle, data->wander_angle);
-                SteerAngleWithVelocity(&((Moby *)moby)->rot.z, &data->steer_vel, angle, g_frame_time_sq * 12.566371f,
-                                       g_frame_time_sq * 12.566371f, g_frame_time * 25.132742f);
+                SteerAngleWithVelocity(&((Moby *)moby)->rot.z, &data->steer_vel, angle, g_frame_time_sq * DEG(720),
+                                       g_frame_time_sq * DEG(720), g_frame_time * DEG(1440));
                 move[0] = FastCos(((Moby *)moby)->rot.z);
                 move[0] += move[0];
                 move[1] = FastSin(((Moby *)moby)->rot.z);
@@ -2399,7 +2398,7 @@ void large_amoeboid_update(unsigned char *moby) {
                 if (((Moby *)moby)->prev_seq != 1)
                     MobyBlendAnimation(moby, 1, 0, scale_ticks(10));
                 clear_u64_value(&data->stun_state);
-                angle = random_float_between(-0.34906584f, 0.34906584f);
+                angle = random_float_between(-DEG(20), DEG(20));
                 distance = data->turn_speed * g_frame_time;
                 data->wander_angle = angle;
                 data->turn_rate = distance;
@@ -2545,7 +2544,7 @@ void process_amoeboid_hits_and_update_targeting(char *m) {
                 q->unk_B4 = 13.0f;
                 v.q = *(u128_2F0040 *)(t + 0x10);
                 trooper_knockback_arc(&v, &a1, &q->unk_78, &q->unk_7C);
-                a1 = FastSubRots(a1, 0.7853982f);
+                a1 = FastSubRots(a1, DEG(45));
                 InitKnockback(t2, &q->carry_state, a1, 4, 8, 0);
                 t2->state = 8;
                 t2->anim_speed = f24;
@@ -2567,7 +2566,7 @@ void process_amoeboid_hits_and_update_targeting(char *m) {
                 q->unk_B4 = 13.0f;
                 v.q = *(u128_2F0040 *)(t + 0x10);
                 trooper_knockback_arc(&v, &a2, &q->unk_78, &q->unk_7C);
-                a2 = FastAddRots(a2, 0.7853982f);
+                a2 = FastAddRots(a2, DEG(45));
                 InitKnockback(t2, &q->carry_state, a2, 4, 8, 0);
                 t2->state = 8;
                 t2->anim_speed = f24;
@@ -2629,7 +2628,7 @@ void process_amoeboid_hits_and_update_targeting(char *m) {
     if (*(int *)&d->target == 0) {
         *(int *)&d->target = *(int *)&((struct Hero *)g_hero)->moby;
     }
-    ang = FastAddRots(d->wobble_angle, g_frame_time * 9.424778f);
+    ang = FastAddRots(d->wobble_angle, g_frame_time * DEG(540));
     d->wobble_angle = ang;
     ((Moby *)m)->glow_color =
         FastTweenColor_v((FastSin(ang) + 1.0f) * 0.5f, amoeboid_color_cycle_start_gp, amoeboid_color_cycle_end_gp);
@@ -2997,8 +2996,8 @@ void sandmouse_house_update(unsigned char *m) {
             if (item_available_5 != 0) {
                 if (extermibot_strike_flags_selector == 5) {
                     float s = g_frame_time_sq;
-                    ((Moby *)m)->rot.z = SpringTurn((float *)(d + 4), ((Moby *)m)->rot.z, *(float *)d, s * 6.2831855f,
-                                                    s * 5.7595863f, 0.0f);
+                    ((Moby *)m)->rot.z =
+                        SpringTurn((float *)(d + 4), ((Moby *)m)->rot.z, *(float *)d, s * DEG(360), s * DEG(330), 0.0f);
                 }
             }
         }
@@ -3417,8 +3416,8 @@ void gunship_follow_path(struct Moby *moby) {
             *(u128 *)&moby->pos = v->unkE0.q;
             apply_gunship_path_position_offsets((char *)moby, (float *)&moby->pos);
             v->unk121 = 7;
-            if (6.2831855f < v->unk12C) {
-                v->unk12C = v->unk12C * 0.017453292f;
+            if (DEG(360) < v->unk12C) {
+                v->unk12C = v->unk12C * DEG_TO_RAD;
             } else if (v->unk124 != 0.0f && v->unk12C == -1.0f) {
                 v->unk12C = random_angle_radians();
             }
@@ -3492,7 +3491,7 @@ void gunship_follow_path(struct Moby *moby) {
         f32 speed_modulation_sine = FastSin(v->unk12C);
         path_speed = v->unkFC + v->unk124 * frame_scale * speed_modulation_sine * frame_scale;
         segment_progress_step = path_speed / v->unkB0.v.w;
-        v->unk12C = FastAddRots(v->unk12C, v->unk128 * frame_scale * 0.017453292f);
+        v->unk12C = FastAddRots(v->unk12C, v->unk128 * frame_scale * DEG_TO_RAD);
     }
     v->unkE0.q = v->unkD0.q;
     evaluate_cubic_hermite_segment(v->unkF0 + segment_progress_step, &v->unkD0, &v->unkB0, &v->unkC0, &v->unk90,
@@ -3506,7 +3505,7 @@ void gunship_follow_path(struct Moby *moby) {
         }
     }
     if (!frozen) {
-        f32 k = 0.017453292f;
+        f32 k = DEG(1);
         f32 steering_angle;
         f32 turn;
         f32 yaw_offset_radians = (f32)v->unk122 * k;

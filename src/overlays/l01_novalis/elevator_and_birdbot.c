@@ -243,9 +243,9 @@ void spark_particle_emitter_update(EmitterMoby *self) {
             }
             FastVecAdd(&p, &p, &off);
             if (v->flags & 0x1000) {
-                u.rot.ang.f[0] = random_float_between(-v->vel_range[0], v->vel_range[0]) * 3.1415927f / 180.0f;
-                u.rot.ang.f[1] = random_float_between(-v->vel_range[1], v->vel_range[1]) * 3.1415927f / 180.0f;
-                u.rot.ang.f[2] = random_float_between(-v->vel_range[2], v->vel_range[2]) * 3.1415927f / 180.0f;
+                u.rot.ang.f[0] = random_float_between(-v->vel_range[0], v->vel_range[0]) * DEG(180) / 180.0f;
+                u.rot.ang.f[1] = random_float_between(-v->vel_range[1], v->vel_range[1]) * DEG(180) / 180.0f;
+                u.rot.ang.f[2] = random_float_between(-v->vel_range[2], v->vel_range[2]) * DEG(180) / 180.0f;
                 if (v->flags & 0x4000) {
                     u.rot.ang.f[0] = FastAddRots(u.rot.ang.f[0], self->rot[0]);
                     u.rot.ang.f[1] = FastAddRots(u.rot.ang.f[0], self->rot[1]);
@@ -447,7 +447,7 @@ int select_birdbot_path_node(void *arg, int *idx) {
                                  fast_atan2(target.pos.f[0] - m->pos.x, target.pos.f[1] - m->pos.y));
                 d = fast_vec_dist(&m->pos, &pt);
                 if (v->stops_only == 0 || pt.f[3] == 1.0f) {
-                    if (a < 1.5707964f) {
+                    if (a < DEG(90)) {
                         if (best_a < a) {
                             best = *idx;
                             best_d = d;
@@ -811,7 +811,7 @@ void birdbot_update(Moby *m) {
                 absolute_float((*(float *)&m->pos.z) - tgt.pos.f[2]) < 2.0f && m->visible != 0 && (!flag || res == 0) &&
                 v->w190 == 0 &&
                 FastDiffRots((*(float *)&m->rot.z), fast_atan2(tgt.pos.f[0] - (*(float *)&m->pos.x),
-                                                               tgt.pos.f[1] - (*(float *)&m->pos.y))) < 0.08726646f) {
+                                                               tgt.pos.f[1] - (*(float *)&m->pos.y))) < DEG(5)) {
                 moby_point_position(m, 0, &va);
                 vb = (*(PeVec *)&m->pos);
                 vb.f[2] = va.f[2];
@@ -957,7 +957,7 @@ void birdbot_update(Moby *m) {
                 a = (*(float *)&m->rot.z);
                 moby_point_position(m, 0, &va);
                 qcopy(&v->v180, &va);
-                if (FastDiffRots(fast_atan2(tgt.pos.f[0] - va.f[0], tgt.pos.f[1] - va.f[1]), a) < 0.08726646f) {
+                if (FastDiffRots(fast_atan2(tgt.pos.f[0] - va.f[0], tgt.pos.f[1] - va.f[1]), a) < DEG(5)) {
                     a = fast_atan2(tgt.pos.f[0] - va.f[0], tgt.pos.f[1] - va.f[1]);
                 }
                 v->v180.f[0] += FastCos(a) * v->f198;
@@ -1023,7 +1023,7 @@ void birdbot_update(Moby *m) {
                         (!flag || res == 0) && v->w190 == 0 &&
                         FastDiffRots((*(float *)&m->rot.z), fast_atan2(tgt.pos.f[0] - (*(float *)&m->pos.x),
                                                                        tgt.pos.f[1] - (*(float *)&m->pos.y))) <
-                            0.08726646f) {
+                            DEG(5)) {
                         moby_point_position(m, 0, &va);
                         vb = (*(PeVec *)&m->pos);
                         vb.f[2] = va.f[2];
@@ -1084,19 +1084,18 @@ void birdbot_update(Moby *m) {
             va.f[2] += h;
             MobySpringTurn((char *)m, &v->f194,
                            fast_atan2(va.f[0] - (*(float *)&m->pos.x), va.f[1] - (*(float *)&m->pos.y)),
-                           g_frame_time_sq * 6.2831855f, g_frame_time_sq * 3.1415927f, g_frame_time * 6.2831855f);
-            if (FastDiffRots((*(float *)&m->rot.z), fast_atan2(va.f[0] - (*(float *)&m->pos.x),
-                                                               va.f[1] - (*(float *)&m->pos.y))) < 0.7853982f) {
+                           g_frame_time_sq * DEG(360), g_frame_time_sq * DEG(180), g_frame_time * DEG(360));
+            if (FastDiffRots((*(float *)&m->rot.z),
+                             fast_atan2(va.f[0] - (*(float *)&m->pos.x), va.f[1] - (*(float *)&m->pos.y))) < DEG(45)) {
                 if (v->f1B8 < birdbot_path_speed_scale_gp * g_frame_time) {
                     v->f1B8 = v->f1B8 + birdbot_path_speed_scale_gp * g_frame_time_sq;
                 }
                 BuildSphericalOffset(&vb, v->f1B8, (*(float *)&m->rot.z),
                                      fast_atan2(vec_distance_xy(&m->pos, &va), va.f[2] - (*(float *)&m->pos.z)));
                 FastVecAdd(&m->pos, &m->pos, &vb);
-                (*(float *)&m->rot.y) =
-                    SpringTurn(&v->f1BC, (*(float *)&m->rot.y),
-                               v->f1B8 / (birdbot_path_speed_scale_gp * g_frame_time) * 0.5235988f,
-                               g_frame_time_sq * 6.2831855f, g_frame_time_sq * 3.1415927f, g_frame_time * 4.712389f);
+                (*(float *)&m->rot.y) = SpringTurn(
+                    &v->f1BC, (*(float *)&m->rot.y), v->f1B8 / (birdbot_path_speed_scale_gp * g_frame_time) * DEG(30),
+                    g_frame_time_sq * DEG(360), g_frame_time_sq * DEG(180), g_frame_time * DEG(270));
             }
             qcopy(&va, &c->path->pts[c->idx]);
             va.f[2] += h;
@@ -1113,10 +1112,9 @@ void birdbot_update(Moby *m) {
                 va.f[1] = FastSin((*(float *)&m->rot.z)) * v->f1B8;
                 va.f[2] = 0.0f;
                 FastVecAdd(&m->pos, &m->pos, &va);
-                (*(float *)&m->rot.y) =
-                    SpringTurn(&v->f1BC, (*(float *)&m->rot.y),
-                               v->f1B8 / (birdbot_path_speed_scale_gp * g_frame_time) * 0.5235988f,
-                               g_frame_time_sq * 6.2831855f, g_frame_time_sq * 3.1415927f, g_frame_time * 6.2831855f);
+                (*(float *)&m->rot.y) = SpringTurn(
+                    &v->f1BC, (*(float *)&m->rot.y), v->f1B8 / (birdbot_path_speed_scale_gp * g_frame_time) * DEG(30),
+                    g_frame_time_sq * DEG(360), g_frame_time_sq * DEG(180), g_frame_time * DEG(360));
             } else {
                 float a;
                 float k;
@@ -1126,12 +1124,12 @@ void birdbot_update(Moby *m) {
                 k = birdbot_path_speed_scale_gp * g_frame_time;
                 v->f1B8 = 0.0f;
                 (*(float *)&m->rot.y) =
-                    SpringTurn(&v->f1BC, (*(float *)&m->rot.y), v->f1B8 / k * 0.5235988f, g_frame_time_sq * 6.2831855f,
-                               g_frame_time_sq * 3.1415927f, g_frame_time * 6.2831855f);
+                    SpringTurn(&v->f1BC, (*(float *)&m->rot.y), v->f1B8 / k * DEG(30), g_frame_time_sq * DEG(360),
+                               g_frame_time_sq * DEG(180), g_frame_time * DEG(360));
             }
             if (m->prev_seq != 10 && v->f1B8 <= 0.0f &&
                 FastDiffRots((*(float *)&m->rot.z), fast_atan2(tgt.pos.f[0] - (*(float *)&m->pos.x),
-                                                               tgt.pos.f[1] - (*(float *)&m->pos.y))) < 0.034906585f) {
+                                                               tgt.pos.f[1] - (*(float *)&m->pos.y))) < DEG(2)) {
                 v->f1B8 = 0.0f;
                 if (m->prev_seq != 10) {
                     MobyBlendAnimation(m, 10, 0, scale_ticks(3));
@@ -1440,7 +1438,7 @@ void peckbot_update(Moby *m) {
                 if (random_integer_below(0x100) & 1) {
                     v->f1F8 = -v->f1F8;
                 }
-                v->f1F4 = v->f1F8 * 0.017453292f;
+                v->f1F4 = v->f1F8 * DEG_TO_RAD;
                 v->w210 = scale_ticks((int)random_float_between(30.0f, 90.0f));
                 m->state = 17;
                 clear_u64_value(&v->v40);
@@ -1494,7 +1492,7 @@ void peckbot_update(Moby *m) {
                 if (random_integer_below(0x100) & 1) {
                     v->f1F8 = -v->f1F8;
                 }
-                v->f1F4 = v->f1F8 * 0.017453292f;
+                v->f1F4 = v->f1F8 * DEG_TO_RAD;
                 v->w210 = scale_ticks((int)random_float_between(30.0f, 90.0f));
                 m->state = 3;
                 clear_u64_value(&v->v40);
@@ -1530,7 +1528,7 @@ void peckbot_update(Moby *m) {
                 if (random_integer_below(0x100) & 1) {
                     v->f1F8 = -v->f1F8;
                 }
-                v->f1F4 = v->f1F8 * 0.017453292f;
+                v->f1F4 = v->f1F8 * DEG_TO_RAD;
                 v->w210 = scale_ticks((int)random_float_between(30.0f, 90.0f));
                 m->state = 3;
                 if (m->prev_seq != 2) {
@@ -1589,7 +1587,7 @@ void peckbot_update(Moby *m) {
                 if (random_integer_below(0x100) & 1) {
                     v->f1F8 = -v->f1F8;
                 }
-                v->f1F4 = v->f1F8 * 0.017453292f;
+                v->f1F4 = v->f1F8 * DEG_TO_RAD;
                 v->w210 = scale_ticks((int)random_float_between(30.0f, 90.0f));
                 if (m->prev_seq != 2) {
                     MobyBlendAnimation(m, 2, 8, scale_ticks(3));
@@ -1615,7 +1613,7 @@ void peckbot_update(Moby *m) {
                 if (random_integer_below(0x100) & 1) {
                     v->f1F8 = -v->f1F8;
                 }
-                v->f1F4 = v->f1F8 * 0.017453292f;
+                v->f1F4 = v->f1F8 * DEG_TO_RAD;
                 v->w210 = scale_ticks((int)random_float_between(30.0f, 90.0f));
                 m->state = 3;
                 if (m->prev_seq != 2) {
@@ -1626,7 +1624,7 @@ void peckbot_update(Moby *m) {
                 if (random_integer_below(0x100) & 1) {
                     v->f1F8 = -v->f1F8;
                 }
-                v->f1F4 = v->f1F8 * 0.017453292f;
+                v->f1F4 = v->f1F8 * DEG_TO_RAD;
                 v->w210 = scale_ticks((int)random_float_between(30.0f, 90.0f));
                 m->state = 3;
                 if (m->prev_seq != 2) {
@@ -1704,7 +1702,7 @@ void peckbot_update(Moby *m) {
             MobySpringTurn((char *)m, &v->f1F0, a, 0.05f, 0.3f, 0.2f);
             if (m->seq == m->prev_seq && compute_interpolated_record_value(m) == 13.0f &&
                 absolute_float(m->pos.z - tgt.pos.f[2]) < 0.5f && vec_distance_xy(&m->pos, &tgt) < 2.0f &&
-                FastDiffRots(fast_atan2(tgt.pos.f[0] - m->pos.x, tgt.pos.f[1] - m->pos.y), m->rot.z) < 0.2617994f) {
+                FastDiffRots(fast_atan2(tgt.pos.f[0] - m->pos.x, tgt.pos.f[1] - m->pos.y), m->rot.z) < DEG(15)) {
                 va.f[0] = FastCos(m->rot.z) * 0.2f;
                 va.f[1] = FastSin(m->rot.z) * 0.2f;
                 va.f[2] = 0.0f;
@@ -1918,7 +1916,7 @@ void peckbot_update(Moby *m) {
                     z = m->pos.z;
                     a = fast_atan2(o->pos.f[0] - m->pos.x, o->pos.f[1] - m->pos.y);
                     a = FastSubRots(m->rot.z, a);
-                    d = g_frame_time * 1.5707964f;
+                    d = g_frame_time * DEG(90);
                     if (!(a > 0.0f)) {
                         d = -d;
                     }
@@ -2088,7 +2086,7 @@ void cave_door_update(char *m) {
     switch (self->state) {
         case CAVE_DOOR_STATE_INITIALIZE:
             cave_door_vars->angle = self->rot.x;
-            cave_door_vars->speed = cave_door_vars->speed * 0.0174532925f;
+            cave_door_vars->speed = cave_door_vars->speed * DEG_TO_RAD;
             self->state = 1;
             break;
         case CAVE_DOOR_STATE_UPDATE_ROTATION:
@@ -2393,13 +2391,13 @@ void stationary_ship_update(Moby *m) {
                 d = FastSubRots(camera_points_r[cv->node].yaw, a);
                 if (d < 0.0f) {
                     a = camera_points_r[cv->node].yaw;
-                } else if (v->max_deg * 0.017453292f < d) {
-                    a = FastAddRots(camera_points_r[cv->node].yaw, -v->max_deg * 0.017453292f);
+                } else if (v->max_deg * DEG_TO_RAD < d) {
+                    a = FastAddRots(camera_points_r[cv->node].yaw, -v->max_deg * DEG_TO_RAD);
                 }
                 cv->x = camera_points_r[cv->node].x;
                 cv->y = camera_points_r[cv->node].y;
-                cv->yaw = SpringTurn(&v->turn, novalis_player_camera_r.yaw, a, g_frame_time_sq * 12.566371f,
-                                     g_frame_time_sq * 125.6637039f, g_frame_time * 3.1415927f);
+                cv->yaw = SpringTurn(&v->turn, novalis_player_camera_r.yaw, a, g_frame_time_sq * DEG(720),
+                                     g_frame_time_sq * DEG(7200), g_frame_time * DEG(180));
             }
             if (v->path != -1) {
                 p = (PePath_F5D38 *)novalis_paths[v->path];
@@ -2428,7 +2426,7 @@ void stationary_ship_update(Moby *m) {
                 transform_vector_by_basis(&offs.v[i], &offs.v[i], &m->rot_row0);
                 FastVecAdd(&novalis_mobys_r2[v->riders[i]].pos, &m->pos, &offs.v[i]);
                 qcopy_nc(&novalis_mobys_r2[v->riders[i]].rot, &m->rot);
-                novalis_mobys_r2[v->riders[i]].rot.z = FastAddRots(novalis_mobys_r2[v->riders[i]].rot.z, 3.1415927f);
+                novalis_mobys_r2[v->riders[i]].rot.z = FastAddRots(novalis_mobys_r2[v->riders[i]].rot.z, DEG(180));
                 MobyAnimAdvance(&novalis_mobys_r2[v->riders[i]]);
                 moby_build_matrix(&novalis_mobys_r2[v->riders[i]]);
                 novalis_mobys_r2[v->riders[i]].flags |= 6;
@@ -2982,7 +2980,7 @@ void water_lily_update(HoverMoby *m) {
                 }
             }
             move_moby_xy_with_collision_constraints(m, &tgt, &m->pos, 3, 0.1f, *(float *)&water_lily_collision_radius,
-                                                    600.0f, 1.5707964f);
+                                                    600.0f, DEG(90));
             m->pos.v.x = tgt.v.x;
             m->pos.v.y = tgt.v.y;
             m->pos.v.z = old.v.z;
@@ -3114,7 +3112,7 @@ void apply_falling_rock_camera_overrides(char *moby) {
     u8 *camera_record = camera_points + (((FallingRockVars *)((Moby *)moby)->pvars)->idx << 7);
 
     build_look_at_matrix(rotated_vector, camera_record, camera_record + 0x20, novalis_falling_rock_cam_angle);
-    set_follow_camera_angle_blend_from_direction(rotated_vector, 0.13962633907794952f, 0.0f);
+    set_follow_camera_angle_blend_from_direction(rotated_vector, DEG(8), 0.0f);
     follow_camera_set_distance(novalis_falling_rock_cam_distance, novalis_falling_rock_cam_blend_speed, 0);
     follow_camera_set_height(novalis_falling_rock_cam_height, novalis_falling_rock_cam_blend_speed);
     follow_camera_set_offset_scale(0, novalis_falling_rock_cam_eye_offset, novalis_falling_rock_cam_blend_speed);

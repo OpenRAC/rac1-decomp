@@ -201,7 +201,7 @@ void ShipPickupUpdate(char *moby) {
             ((Moby *)moby)->scale = activated_size * 0.1f;
             break;
         case 4:
-            ((Moby *)moby)->rot.z = FastAddRots(((Moby *)moby)->rot.z, g_frame_time * 0.7853982f);
+            ((Moby *)moby)->rot.z = FastAddRots(((Moby *)moby)->rot.z, g_frame_time * DEG(45));
             if (((Moby *)moby)->pos.x < 20.0f)
                 ((Moby *)moby)->pos.x = 20.0f;
             if (1003.0f < ((Moby *)moby)->pos.x)
@@ -285,7 +285,7 @@ void ShipPickupUpdate(char *moby) {
     }
 frame_tail:
     speed = g_frame_time;
-    update_moby_vertical_oscillation(0.7f, speed * 1.2217305f, moby, vars + 6, vars + 5);
+    update_moby_vertical_oscillation(0.7f, speed * DEG(70), moby, vars + 6, vars + 5);
     if (((Moby *)moby)->pos.x < 20.0f)
         ((Moby *)moby)->pos.x = 20.0f;
     if (1003.0f < ((Moby *)moby)->pos.x)
@@ -425,10 +425,10 @@ void fighter_jet_rocket_update(Moby *m) {
             -fast_atan2(vec_distance_xy(&*(Vec4A *)&m->pos, &*(Vec4A *)&d->target->pos), d->target->pos.z - m->pos.z);
         qcopy(&d->tpos, &*(Vec4A *)&d->target->pos);
     } else {
-        SteerAngleWithVelocity_v(&m->rot.z, m->rot.z, &d->yawv, g_frame_time_sq * 251.32741f,
-                                 g_frame_time_sq * 251.32741f, g_frame_time_r * 2513.2742f);
-        SteerAngleWithVelocity_v(&m->rot.y, m->rot.y, &d->pitchv, g_frame_time_sq * 251.32741f,
-                                 g_frame_time_sq * 251.32741f, g_frame_time_r * 2513.2742f);
+        SteerAngleWithVelocity_v(&m->rot.z, m->rot.z, &d->yawv, g_frame_time_sq * DEG(14400),
+                                 g_frame_time_sq * DEG(14400), g_frame_time_r * 2513.2742f);
+        SteerAngleWithVelocity_v(&m->rot.y, m->rot.y, &d->pitchv, g_frame_time_sq * DEG(14400),
+                                 g_frame_time_sq * DEG(14400), g_frame_time_r * 2513.2742f);
         d->target = 0;
     }
     BuildSphericalOffset(d, d->speed, m->rot.z, -m->rot.y);

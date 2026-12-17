@@ -499,7 +499,7 @@ void doom_bot_spawner_update(Moby *m) {
                 } else {
                     struct Hero *P = &g_hero;
                     f20 = 0.05f;
-                    f21 = 6.2831855f;
+                    f21 = DEG(360);
                     f22 = 0.25f;
                     f0 = FastCos(((float)s->unk_3C) * f21 * f22);
                     v1.v[0] = frame_scale * f20 * f0;
@@ -856,7 +856,7 @@ void morphoray_chicken_update(Moby *m) {
             V.z += G1934_CB * s;
             FastVecAdd(&V, &V, &T);
             a = random_float_between(G192C_CB * E6C_CB, G1930_CB * E6C_CB);
-            BuildSphericalOffset(&W, a, random_angle_radians(), G1928_CB * 0.017453292f);
+            BuildSphericalOffset(&W, a, random_angle_radians(), G1928_CB * DEG_TO_RAD);
             W.z = random_float_between(3.5f, 5.5f) * E6C_CB;
             debris_CB(m, &V, &W);
         }
@@ -893,26 +893,25 @@ void morphoray_chicken_update(Moby *m) {
                 v.y = FastSin(m->rot.z) * E6C_CB * s;
                 v.z = 0.0f;
                 FastVecAdd(&v, &v, &T);
-                hit = move_moby_xy_with_collision_constraints(m, &T, &v, 0, s * 0.2f, s * 0.5f, speed, 0.2617994f);
-                if (hit != 0 || (FastDiffRots(m->rot.z, fast_atan2(T.x - m->pos.x, T.y - m->pos.y)) < 1.5707964f &&
+                hit = move_moby_xy_with_collision_constraints(m, &T, &v, 0, s * 0.2f, s * 0.5f, speed, DEG(15));
+                if (hit != 0 || (FastDiffRots(m->rot.z, fast_atan2(T.x - m->pos.x, T.y - m->pos.y)) < DEG(90) &&
                                  fast_vec_dist(&m->pos, &T) > s * 0.01f)) {
                     m->state = 3;
                     MobyBlendAnimation(m, 3, 0, scale_ticks(10));
                 } else {
                     d->h66 = random_int_between(scale_ticks(60), scale_ticks(180));
                 }
-            } else if (vec_distance_xy(&m->pos, g_hero_CB + 0x80) < s * 5.0f &&
-                       0.5235988f < FastDiffRots(ang, m->rot.z)) {
-                move_moby_xy_with_collision_constraints(m, &T, &T, 0, s * 0.2f, s * 0.5f, speed, 0.2617994f);
+            } else if (vec_distance_xy(&m->pos, g_hero_CB + 0x80) < s * 5.0f && DEG(30) < FastDiffRots(ang, m->rot.z)) {
+                move_moby_xy_with_collision_constraints(m, &T, &T, 0, s * 0.2f, s * 0.5f, speed, DEG(15));
                 m->state = 2;
                 MobyBlendAnimation(m, 3, 0, scale_ticks(10));
             } else {
-                move_moby_xy_with_collision_constraints(m, &T, &T, 0, s * 0.2f, s * 0.5f, speed, 0.2617994f);
+                move_moby_xy_with_collision_constraints(m, &T, &T, 0, s * 0.2f, s * 0.5f, speed, DEG(15));
             }
             break;
         case 2:
-            MobySpringTurn(m, &d->f68, ang, E70_CB * 0.7853982f, E70_CB * 1.5707964f, E6C_CB * 0.7853982f);
-            move_moby_xy_with_collision_constraints(m, &T, &T, 0, s * 0.2f, s * 0.5f, speed, 0.2617994f);
+            MobySpringTurn(m, &d->f68, ang, E70_CB * DEG(45), E70_CB * DEG(90), E6C_CB * DEG(45));
+            move_moby_xy_with_collision_constraints(m, &T, &T, 0, s * 0.2f, s * 0.5f, speed, DEG(15));
             if (t16_CB(&d->h66) != 0 && vec_distance_xy(&m->pos, g_hero_CB + 0x80) < s * 5.0f) {
                 v.x = FastCos(m->rot.z) * E6C_CB * s;
                 v.y = FastSin(m->rot.z) * E6C_CB * s;
@@ -922,8 +921,7 @@ void morphoray_chicken_update(Moby *m) {
                     m->state = 3;
                     MobyBlendAnimation(m, 3, 0, scale_ticks(10));
                 }
-            } else if (FastDiffRots(ang, m->rot.z) < 0.08726646f ||
-                       vec_distance_xy(&m->pos, g_hero_CB + 0x80) > s * 6.0f) {
+            } else if (FastDiffRots(ang, m->rot.z) < DEG(5) || vec_distance_xy(&m->pos, g_hero_CB + 0x80) > s * 6.0f) {
                 m->state = 1;
                 d->h66 = random_int_between(scale_ticks(60), scale_ticks(180));
                 MobyBlendAnimation(m, random_integer_below(2) == 0, 0, scale_ticks(5));
@@ -934,15 +932,15 @@ void morphoray_chicken_update(Moby *m) {
                 m->state = 1;
                 d->h66 = random_int_between(scale_ticks(60), scale_ticks(180));
                 MobyBlendAnimation(m, random_integer_below(2) == 0, 0, scale_ticks(5));
-                move_moby_xy_with_collision_constraints(m, &T, &T, 0, s * 0.2f, s * 0.5f, speed, 0.2617994f);
+                move_moby_xy_with_collision_constraints(m, &T, &T, 0, s * 0.2f, s * 0.5f, speed, DEG(15));
             } else if (vec_distance_xy(&m->pos, g_hero_CB + 0x80) < s * 3.0f) {
-                MobySpringTurn(m, &d->f68, ang, E70_CB * 0.7853982f, E70_CB * 1.5707964f, E6C_CB * 0.7853982f);
+                MobySpringTurn(m, &d->f68, ang, E70_CB * DEG(45), E70_CB * DEG(90), E6C_CB * DEG(45));
                 v.x = FastCos(m->rot.z) * (E6C_CB + E6C_CB);
                 v.y = FastSin(m->rot.z) * (E6C_CB + E6C_CB);
                 v.z = 0.0f;
                 FastVecAdd(&v, &v, &T);
-                hit = move_moby_xy_with_collision_constraints(m, &T, &v, 0, s * 0.2f, s * 0.5f, speed, 0.2617994f);
-                if (hit == 0 && (1.5707964f < FastDiffRots(m->rot.z, fast_atan2(T.x - m->pos.x, T.y - m->pos.y)) ||
+                hit = move_moby_xy_with_collision_constraints(m, &T, &v, 0, s * 0.2f, s * 0.5f, speed, DEG(15));
+                if (hit == 0 && (DEG(90) < FastDiffRots(m->rot.z, fast_atan2(T.x - m->pos.x, T.y - m->pos.y)) ||
                                  fast_vec_dist(&m->pos, &T) < s * 0.01f)) {
                     m->state = 1;
                     d->h66 = random_int_between(scale_ticks(60), scale_ticks(180));
@@ -952,13 +950,13 @@ void morphoray_chicken_update(Moby *m) {
                     MobyBlendAnimation(m, 2, 0, scale_ticks(10));
                 }
             } else {
-                MobySpringTurn(m, &d->f68, ang, E70_CB * 0.7853982f, E70_CB * 1.5707964f, E6C_CB * 0.7853982f);
+                MobySpringTurn(m, &d->f68, ang, E70_CB * DEG(45), E70_CB * DEG(90), E6C_CB * DEG(45));
                 v.x = FastCos(m->rot.z) * E6C_CB * s;
                 v.y = FastSin(m->rot.z) * E6C_CB * s;
                 v.z = 0.0f;
                 FastVecAdd(&v, &v, &T);
-                hit = move_moby_xy_with_collision_constraints(m, &T, &v, 0, s * 0.2f, s * 0.5f, speed, 0.2617994f);
-                if (hit == 0 && (1.5707964f < FastDiffRots(m->rot.z, fast_atan2(T.x - m->pos.x, T.y - m->pos.y)) ||
+                hit = move_moby_xy_with_collision_constraints(m, &T, &v, 0, s * 0.2f, s * 0.5f, speed, DEG(15));
+                if (hit == 0 && (DEG(90) < FastDiffRots(m->rot.z, fast_atan2(T.x - m->pos.x, T.y - m->pos.y)) ||
                                  fast_vec_dist(&m->pos, &T) < s * 0.01f)) {
                     m->state = 1;
                     d->h66 = random_int_between(scale_ticks(60), scale_ticks(180));
@@ -968,13 +966,13 @@ void morphoray_chicken_update(Moby *m) {
             break;
         case 4:
             if (t16_CB(&d->h66) != 0 && vec_distance_xy(&m->pos, g_hero_CB + 0x80) > s * 4.0f) {
-                MobySpringTurn(m, &d->f68, ang, E70_CB * 0.7853982f, E70_CB * 1.5707964f, E6C_CB * 0.7853982f);
+                MobySpringTurn(m, &d->f68, ang, E70_CB * DEG(45), E70_CB * DEG(90), E6C_CB * DEG(45));
                 v.x = FastCos(m->rot.z) * E6C_CB * s;
                 v.y = FastSin(m->rot.z) * E6C_CB * s;
                 v.z = 0.0f;
                 FastVecAdd(&v, &v, &T);
-                hit = move_moby_xy_with_collision_constraints(m, &T, &v, 0, s * 0.2f, s * 0.5f, speed, 0.2617994f);
-                if (hit == 0 && (1.5707964f < FastDiffRots(m->rot.z, fast_atan2(T.x - m->pos.x, T.y - m->pos.y)) ||
+                hit = move_moby_xy_with_collision_constraints(m, &T, &v, 0, s * 0.2f, s * 0.5f, speed, DEG(15));
+                if (hit == 0 && (DEG(90) < FastDiffRots(m->rot.z, fast_atan2(T.x - m->pos.x, T.y - m->pos.y)) ||
                                  fast_vec_dist(&m->pos, &T) < s * 0.01f)) {
                     m->state = 1;
                     d->h66 = random_int_between(scale_ticks(60), scale_ticks(180));
@@ -984,13 +982,13 @@ void morphoray_chicken_update(Moby *m) {
                     MobyBlendAnimation(m, 3, 0, scale_ticks(10));
                 }
             } else {
-                MobySpringTurn(m, &d->f68, ang, E70_CB * 0.7853982f, E70_CB * 1.5707964f, E6C_CB * 0.7853982f);
+                MobySpringTurn(m, &d->f68, ang, E70_CB * DEG(45), E70_CB * DEG(90), E6C_CB * DEG(45));
                 v.x = FastCos(m->rot.z) * (E6C_CB + E6C_CB) * s;
                 v.y = FastSin(m->rot.z) * (E6C_CB + E6C_CB) * s;
                 v.z = 0.0f;
                 FastVecAdd(&v, &v, &T);
-                hit = move_moby_xy_with_collision_constraints(m, &T, &v, 0, s * 0.2f, s * 0.5f, speed, 0.2617994f);
-                if (hit == 0 && (1.5707964f < FastDiffRots(m->rot.z, fast_atan2(T.x - m->pos.x, T.y - m->pos.y)) ||
+                hit = move_moby_xy_with_collision_constraints(m, &T, &v, 0, s * 0.2f, s * 0.5f, speed, DEG(15));
+                if (hit == 0 && (DEG(90) < FastDiffRots(m->rot.z, fast_atan2(T.x - m->pos.x, T.y - m->pos.y)) ||
                                  fast_vec_dist(&m->pos, &T) < s * 0.01f)) {
                     m->state = 1;
                     d->h66 = random_int_between(scale_ticks(60), scale_ticks(180));
@@ -1017,7 +1015,7 @@ void morphoray_chicken_update(Moby *m) {
                 FastVecAdd(pv, pv, &T);
                 pw = &W;
                 a = random_float_between(G192C_CB * E6C_CB, G1930_CB * E6C_CB);
-                BuildSphericalOffset(pw, a, random_angle_radians(), G1928_CB * 0.017453292f);
+                BuildSphericalOffset(pw, a, random_angle_radians(), G1928_CB * DEG_TO_RAD);
                 W.z = random_float_between(3.5f, 5.5f) * E6C_CB;
                 debris_CB(m, pv, pw);
             }
@@ -1061,8 +1059,8 @@ void morphoray_chicken_update(Moby *m) {
         V.z = W.z;
         pitch = -fast_atan2(square_root(V.x * V.x + V.z * V.z), V.y);
         roll = fast_atan2(V.z, V.x);
-        m->rot.x = FastAddRots(m->rot.x, FastSubRots(pitch, m->rot.x) * (E6C_CB * 6.2831855f));
-        m->rot.y = FastAddRots(m->rot.y, FastSubRots(roll, m->rot.y) * (E6C_CB * 6.2831855f));
+        m->rot.x = FastAddRots(m->rot.x, FastSubRots(pitch, m->rot.x) * (E6C_CB * DEG(360)));
+        m->rot.y = FastAddRots(m->rot.y, FastSubRots(roll, m->rot.y) * (E6C_CB * DEG(360)));
     }
     if (m->pos.z < 0.0f) {
         del_CB(m);
@@ -1337,15 +1335,15 @@ void homing_shot_update(Moby *m) {
         pitch = -fast_atan2(vec_distance_xy(&*(Vec4A *)&m->pos, d), d->z - m->pos.z);
     }
     if (FastVecLength(d) < 0.1f) {
-        m->rot.z = SpringTurn_r(&d->f10, m->rot.z, yaw, g_frame_time_sq_r2 * 6.2831855f,
-                                g_frame_time_sq_r2 * 3.1415927f, g_frame_time_r2 * 6.2831855f);
-        m->rot.y = SpringTurn_r(&d->f14, m->rot.y, pitch, g_frame_time_sq_r2 * 6.2831855f,
-                                g_frame_time_sq_r2 * 3.1415927f, g_frame_time_r2 * 6.2831855f);
+        m->rot.z = SpringTurn_r(&d->f10, m->rot.z, yaw, g_frame_time_sq_r2 * DEG(360), g_frame_time_sq_r2 * DEG(180),
+                                g_frame_time_r2 * DEG(360));
+        m->rot.y = SpringTurn_r(&d->f14, m->rot.y, pitch, g_frame_time_sq_r2 * DEG(360), g_frame_time_sq_r2 * DEG(180),
+                                g_frame_time_r2 * DEG(360));
     } else {
-        m->rot.z = SpringTurn_r(&d->f10, m->rot.z, yaw, g_frame_time_sq_r2 * 6.2831855f,
-                                g_frame_time_sq_r2 * 3.1415927f, g_frame_time_r2 * 4.712389f);
-        m->rot.y = SpringTurn_r(&d->f14, m->rot.y, pitch, g_frame_time_sq_r2 * 6.2831855f,
-                                g_frame_time_sq_r2 * 3.1415927f, g_frame_time_r2 * 4.712389f);
+        m->rot.z = SpringTurn_r(&d->f10, m->rot.z, yaw, g_frame_time_sq_r2 * DEG(360), g_frame_time_sq_r2 * DEG(180),
+                                g_frame_time_r2 * DEG(270));
+        m->rot.y = SpringTurn_r(&d->f14, m->rot.y, pitch, g_frame_time_sq_r2 * DEG(360), g_frame_time_sq_r2 * DEG(180),
+                                g_frame_time_r2 * DEG(270));
     }
     BuildSphericalOffset(&step, g_frame_time_r2 * 40.0f, m->rot.z, -m->rot.y);
     qcopy(&start, &*(Vec4A *)&m->pos);
@@ -1457,7 +1455,7 @@ void homing_shot_update(Moby *m) {
         return;
     }
     FastVecCross(&b, &step, player_camera_up_axis);
-    build_look_at_matrix(&b, &b, &step, randf_sym(0.0f, 3.1415927f));
+    build_look_at_matrix(&b, &b, &step, randf_sym(0.0f, DEG(180)));
     len = FastVecLength(&b);
     if (len == 0.0f) {
         return;
@@ -1568,10 +1566,10 @@ char *spawn_feather_moby(int unused, float *pos, float *vel) {
         m->pos.x += vel[0] * 3.0f;
         m->pos.y += vel[1] * 3.0f;
         qcopy(d, vel);
-        m->rot.y = randf_sym(0.17453292f, 0.5235988f);
-        m->rot.x = random_float_between(0.17453292f, 0.7853982f);
+        m->rot.y = randf_sym(DEG(10), DEG(30));
+        m->rot.x = random_float_between(DEG(10), DEG(45));
         {
-            float t = random_float_between(200.0f, 370.0f) * 0.017453292f * g_frame_time;
+            float t = random_float_between(200.0f, 370.0f) * DEG_TO_RAD * g_frame_time;
             d->i24 = -1;
             d->f2c = t;
         }
@@ -1580,7 +1578,7 @@ char *spawn_feather_moby(int unused, float *pos, float *vel) {
             m->rot.y = -m->rot.y;
         }
         m->rot.z = random_angle_radians();
-        d->f28 = -(random_float_between(200.0f, 550.0f) * 0.017453292f * g_frame_time);
+        d->f28 = -(random_float_between(200.0f, 550.0f) * DEG_TO_RAD * g_frame_time);
         d->v10 = random_angle_radians();
         {
             float r = random_angle_radians();
@@ -1619,7 +1617,7 @@ void damped_falling_moby_update(Moby *m) {
         d[2] = d[8];
     m->rot.z = FastAddRots(m->rot.z, d[10]);
     m->rot.x = FastAddRots(m->rot.x, d[11] * (float)*(int *)&d[9]);
-    if (absolute_float(m->rot.x) > 0.7853982f) {
+    if (absolute_float(m->rot.x) > DEG(45)) {
         *(int *)&d[9] = -*(int *)&d[9];
     }
     if (fast_dec_timer((int *)&d[7]) || m->visible == 0) {
@@ -1934,7 +1932,7 @@ void ryno_update(Moby *m) {
                 d->count = d->count % 7;
                 qcopy(aim.f, camera_rotation.f);
                 aim.f[1] = -aim.f[1];
-                d->target = find_target_2CDAB8(((float *)&m->pos), aim.f, d->recent, 3.1415927f, 3.1415927f, 100.0f);
+                d->target = find_target_2CDAB8(((float *)&m->pos), aim.f, d->recent, DEG(180), DEG(180), 100.0f);
                 if (d->target == 0 && d->count > 0 && (func_001160D8() & (d->count + 1)) == 0) {
                     d->target = d->recent[func_001160D8() % d->count];
                 }
@@ -2008,8 +2006,8 @@ unsigned char *spawn_ryno_rocket(int a, V4 *pos, unsigned char *tgt, float f12, 
         }
         v->timer = scale_ticks(250);
         *(int *)&v->wander = 0;
-        v->phase = random_float_between(-3.1415927f, 3.1415927f);
-        f = random_float_between(-3.1415927f, 3.1415927f);
+        v->phase = random_float_between(-DEG(180), DEG(180));
+        f = random_float_between(-DEG(180), DEG(180));
         t = frame_scale;
         t *= 0.00967f;
         v->unk_4C = f;
@@ -2146,9 +2144,9 @@ void ryno_rocket_update(Moby *m) {
                 FastVecScale(&v90, &u.v.b, t);
                 FastVecAdd(&v90, &v90, &u.v.a);
                 g = fast_atan2(v90.f[0], v90.f[1]);
-                m->rot.z = SpringTurn((float *)&d->unk_34, m->rot.z, g, g_frame_time_sq * 188.49556f, 0.0f, 0.0f);
+                m->rot.z = SpringTurn((float *)&d->unk_34, m->rot.z, g, g_frame_time_sq * DEG(10800), 0.0f, 0.0f);
                 g = fast_atan2(vector_length_xy(&v90), v90.f[2]);
-                m->rot.y = SpringTurn((float *)&d->unk_38, m->rot.y, -g, g_frame_time_sq * 188.49556f, 0.0f, 0.0f);
+                m->rot.y = SpringTurn((float *)&d->unk_38, m->rot.y, -g, g_frame_time_sq * DEG(10800), 0.0f, 0.0f);
             }
             s = FastVecLength(&u.v.a);
             if (s < 6.0f) {
@@ -2615,8 +2613,8 @@ void drone_update(struct Moby *updated_moby) {
             s32 counter = ((DroneSlots *)&hero_2CF808)->counter;
             if (next == 0)
                 next = 1;
-            v->desired_yaw = IntToFloat(counter) / (f32)divisor * 6.2831855f - 3.1415927f;
-            v->pitch = (IntToFloat((counter * (next / 5)) % next) / (f32)divisor * 6.2831855f - 3.1415927f) * 0.25f;
+            v->desired_yaw = IntToFloat(counter) / (f32)divisor * DEG(360) - DEG(180);
+            v->pitch = (IntToFloat((counter * (next / 5)) % next) / (f32)divisor * DEG(360) - DEG(180)) * 0.25f;
         }
         {
             struct HitMessage *hit = (struct HitMessage *)MobyGetHitMessage(updated_moby, 1, 0);
@@ -2725,11 +2723,11 @@ update_rotations:
         f32 yaw = fast_atan2(updated_moby->pos.x - old_pos.f[0], updated_moby->pos.y - old_pos.f[1]);
         f32 pitch = -fast_atan2(vec_distance_xy(&old_pos, &updated_moby->pos), updated_moby->pos.z - old_pos.f[2]);
         updated_moby->rot.z =
-            SpringTurn_r2(updated_moby->rot.z, yaw, frame_time_sq_2CF808 * 6.2831855f,
-                          frame_time_sq_2CF808 * 3.1415927f, frame_time_2CF808 * 6.2831855f, &v->yaw_velocity);
+            SpringTurn_r2(updated_moby->rot.z, yaw, frame_time_sq_2CF808 * DEG(360), frame_time_sq_2CF808 * DEG(180),
+                          frame_time_2CF808 * DEG(360), &v->yaw_velocity);
         updated_moby->rot.y =
-            SpringTurn_r2(updated_moby->rot.y, pitch, frame_time_sq_2CF808 * 6.2831855f,
-                          frame_time_sq_2CF808 * 3.1415927f, frame_time_2CF808 * 6.2831855f, &v->pitch_velocity);
+            SpringTurn_r2(updated_moby->rot.y, pitch, frame_time_sq_2CF808 * DEG(360), frame_time_sq_2CF808 * DEG(180),
+                          frame_time_2CF808 * DEG(360), &v->pitch_velocity);
     }
     goto update_effects;
 }

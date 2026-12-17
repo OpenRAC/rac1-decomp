@@ -541,7 +541,7 @@ f32 predict_hero_trajectory_intercept_time(f32 a, f32 b, f32 c) {
                 clip_negative_segment_endpoint_xyz(&v, t);
                 qcopy(&v, &g_hero.motion.pos);
                 if (coll_line(&v, t, COLL_SOLID, 0, 0) != 0) {
-                    if (compute_gravity_relative_vector_inclination_r((f32 *)&coll_hit_result.normal) <= 0.87266463f) {
+                    if (compute_gravity_relative_vector_inclination_r((f32 *)&coll_hit_result.normal) <= DEG(50)) {
                         c = coll_hit_result.point.f[2]; /* the z of the point that was hit */
                     }
                 }
@@ -1303,32 +1303,32 @@ void animate_hero_slot4_and_slot5_visuals(void) {
     m0 = g_hero.items[4].moby;
     if (m0) {
         if (cinematic_mode == 2)
-            g_hero.slot4_glow_phase = FastAddRots(g_hero.slot4_glow_phase, g_frame_time * 1.2217305f);
+            g_hero.slot4_glow_phase = FastAddRots(g_hero.slot4_glow_phase, g_frame_time * DEG(70));
         else
-            g_hero.slot4_glow_phase = FastAddRots(g_hero.slot4_glow_phase, g_frame_time * 2.0943952f);
+            g_hero.slot4_glow_phase = FastAddRots(g_hero.slot4_glow_phase, g_frame_time * DEG(120));
         m0->glow_color = FastTweenColor(0xD2D2D2, 0x285050, FastSin(g_hero.slot4_glow_phase) * 0.5f + 0.5f);
     }
     m1 = g_hero.items[4].moby2;
     if (m1) {
         if (cinematic_mode != 2) {
             f32 v;
-            g_hero.slot4_glow_phase2 = v = FastAddRots(g_hero.slot4_glow_phase2, g_frame_time * 2.9670596f);
+            g_hero.slot4_glow_phase2 = v = FastAddRots(g_hero.slot4_glow_phase2, g_frame_time * DEG(170));
             b = 0x1EE628;
-            if (0.0f < v && v < 1.9198622f)
+            if (0.0f < v && v < DEG(110))
                 b = 0x1E1ED2;
             m1->glow_color = FastTweenColor(m1->glow_color, b, 0.07f);
         } else {
             f32 v;
-            g_hero.slot4_glow_phase2 = v = FastAddRots(g_hero.slot4_glow_phase2, g_frame_time * 1.5707964f);
+            g_hero.slot4_glow_phase2 = v = FastAddRots(g_hero.slot4_glow_phase2, g_frame_time * DEG(90));
             m1->glow_color = FastTweenColor(0x1E1ED2, 0x1E1E50, FastSin(v) * 0.5f + 0.5f);
         }
     }
     m2 = g_hero.items[5].moby;
     if (m2) {
         if (cinematic_mode == 2)
-            g_hero.slot5_glow_phase = FastAddRots(g_hero.slot4_glow_phase2, g_frame_time * 1.3962634f);
+            g_hero.slot5_glow_phase = FastAddRots(g_hero.slot4_glow_phase2, g_frame_time * DEG(80));
         else
-            g_hero.slot5_glow_phase = FastAddRots(g_hero.slot4_glow_phase2, g_frame_time * 1.9198622f);
+            g_hero.slot5_glow_phase = FastAddRots(g_hero.slot4_glow_phase2, g_frame_time * DEG(110));
         m2->glow_color = FastTweenColor(0xAAC8AA, 0x965050, FastSin(g_hero.slot5_glow_phase) * 0.5f + 0.5f);
         if (m2) {
             if (!g_hero.slot5_spin.attached)
@@ -1418,7 +1418,7 @@ void HeroAttachManipulators(char *obj) {
     q = &g_hero;
     c1 = 0x806E8C6E;
     c0 = 0x805A3232;
-    q->glow_phase = FastAddRots(q->glow_phase, g_frame_time * 2.0943951f);
+    q->glow_phase = FastAddRots(q->glow_phase, g_frame_time * DEG(120));
     if (g_current_level_index == LEVEL_VELDIN1) {
         b = (CutsceneState *)cutscene_state;
         if (b->scene == 0) {
@@ -1426,7 +1426,7 @@ void HeroAttachManipulators(char *obj) {
                 if (b->frame <= scale_ticks(1080)) {
                     c1 = 0x806EAAFA;
                     c0 = 0x80326E5A;
-                    q->glow_phase = FastAddRots(q->glow_phase, g_frame_time * 5.9341192245f);
+                    q->glow_phase = FastAddRots(q->glow_phase, g_frame_time * DEG(340));
                 }
             }
         }

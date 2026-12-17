@@ -1057,8 +1057,8 @@ char *spawn_bombomatic_projectile(char *pos, char *vec, int c, short d) {
         ((Moby *)m)->rot.x = random_angle_radians();
         ((Moby *)m)->rot.y = random_angle_radians();
         ((Moby *)m)->rot.z = random_angle_radians();
-        ((struct SpawnBombomaticProjectileVars *)p)->unk_18 = randf_sym(100.0f, 300.0f) * 0.017453292f * g_frame_time;
-        ((struct SpawnBombomaticProjectileVars *)p)->unk_1C = randf_sym(100.0f, 300.0f) * 0.017453292f * g_frame_time;
+        ((struct SpawnBombomaticProjectileVars *)p)->unk_18 = randf_sym(100.0f, 300.0f) * DEG_TO_RAD * g_frame_time;
+        ((struct SpawnBombomaticProjectileVars *)p)->unk_1C = randf_sym(100.0f, 300.0f) * DEG_TO_RAD * g_frame_time;
         qcopy(&((Moby *)m)->pos, pos);
         qcopy(p, vec);
         ((struct SpawnBombomaticProjectileVars *)p)->unk_10 = c;
@@ -1751,14 +1751,14 @@ eb20:
                 v20[2] = 0.0f;
                 vF0[3] = -1.0f;
                 {
-                    float best = 3.1415927f;
+                    float best = DEG(180);
                     float h;
                     for (i = 1; i < 4; i++) {
                         float f;
                         float g;
                         moby_point_position(m, i, v100);
                         f = fast_atan2(v100[0] - ((Moby *)m)->pos.x, v100[1] - ((Moby *)m)->pos.y);
-                        g = FastSubRots(((struct BombomaticVars *)d)->aim_yaw, g_frame_time * 17.80235863f);
+                        g = FastSubRots(((struct BombomaticVars *)d)->aim_yaw, g_frame_time * DEG(1020));
                         f = FastDiffRots(f, g);
                         if (f < best) {
                             qcopy(vF0, v100);
@@ -1789,7 +1789,7 @@ eb20:
     }
 
     if (((Moby *)m)->state != 0) {
-        float f = g_frame_time * 17.80235863f;
+        float f = g_frame_time * DEG(1020);
         float g = FastAddRots(((struct BombomaticVars *)d)->body_yaw, f);
         ((struct BombomaticVars *)d)->body_yaw = g;
         build_axis_rotation_quaternion(&((struct BombomaticVars *)d)->body_rot, 2, g);
@@ -1853,7 +1853,7 @@ void draw_fading_ring_effect(unsigned char *moby) {
     unsigned int green_step = (green / 11) & 0xFF;
     float radius_threshold = 0.9f;
     float inner_scale = 0.96f;
-    float pi = 3.1415927f;
+    float pi = DEG(180);
     *(long *)(packet + 0x78) = GetEffectTex(data->unk_18);
     *(long *)(packet + 0x80) = 0xFF9000000260L;
     *(long *)(packet + 0x70) = 4;
@@ -1914,7 +1914,7 @@ void draw_fading_ring_effect(unsigned char *moby) {
             y = FastSin(angle);
             *(float *)(packet + 0x14) = ((Moby *)moby)->pos.y + inner_radius * y;
             y = FastSin(angle);
-            angle = angle + 0.31415927f;
+            angle = angle + DEG(18);
             *(float *)(packet + 0x34) = ((Moby *)moby)->pos.y + radius * y;
             draw_world_quad(packet, 0, 1);
             *(u128_0F0D0 *)(second + 0) = *(u128_0F0D0 *)(second + 0x10);
@@ -2036,7 +2036,7 @@ void growing_ballistic_moby_update(char *m) {
     FastVecAdd(&moby->pos, &moby->pos, moby_data);
     {
         float gravity_step = g_frame_time_sq * 9.8f;
-        float rotation_z_step = g_frame_time * 6.2831855f;
+        float rotation_z_step = g_frame_time * DEG(360);
         ((struct UpdateGrowingBallisticMobyVars *)moby_data)->unk_08 -= gravity_step;
         moby->rot.z += rotation_z_step;
     }
@@ -2333,9 +2333,9 @@ int initialize_sharkigator(char *moby, char *d) {
     ((void (*)(char *, char *))set_sharkigator_idle_state_from_water_height_gap)(moby, d);
     ((struct SharkigatorVars *)d)->wander_timer = func_001160D8() % 120;
     if (func_001160D8() & 1) {
-        ((struct SharkigatorVars *)d)->unk_140 = 0.34906584f;
+        ((struct SharkigatorVars *)d)->unk_140 = DEG(20);
     } else {
-        ((struct SharkigatorVars *)d)->unk_140 = -0.34906584f;
+        ((struct SharkigatorVars *)d)->unk_140 = -DEG(20);
     }
     *(int *)&((struct SharkigatorVars *)d)->jump_blend = 0;
     d[0x29] = 1;
@@ -2383,7 +2383,7 @@ void select_sharkigator_navigation_heading(struct Moby *moby, struct WalkerData 
             return;
         step = absolute_float(data->turnStep);
         angle = moby->rot.z;
-        for (swept = 0.0f; swept < 6.2831855f; swept += step) {
+        for (swept = 0.0f; swept < DEG(360); swept += step) {
             angle = FastAddRots(angle, data->turnStep);
             probe[0] = FastCos(angle) * 5.2f;
             probe[1] = FastSin(angle) * 5.2f;
@@ -2708,8 +2708,8 @@ void SharkigatorUpdate(unsigned char *moby) {
                     ((Moby *)moby)->state = 4;
                 }
             } else {
-                float a = 1.74532926f;
-                float b = 4.5378561f;
+                float a = DEG(100);
+                float b = DEG(260);
                 MobySpringTurn((char *)moby, &((struct SharkigatorVars *)data)->yaw_spring,
                                ((struct SharkigatorVars *)data)->heading, g_frame_time_sq * a, g_frame_time_sq * b,
                                g_frame_time * a);
@@ -2726,8 +2726,8 @@ void SharkigatorUpdate(unsigned char *moby) {
             }
             select_sharkigator_navigation_heading((struct Moby *)moby, (struct WalkerData *)data);
             if (update_sharkigator_horizontal_velocity_by_heading(
-                    (char *)moby, data, ((struct SharkigatorVars *)data)->heading, 0.209439516f, g_frame_time_sq * 6.0f,
-                    0.52359879f, g_frame_time_sq * 4.0f, g_frame_time * 7.0f, g_frame_time * 3.0f) &&
+                    (char *)moby, data, ((struct SharkigatorVars *)data)->heading, DEG(12), g_frame_time_sq * 6.0f,
+                    DEG(30), g_frame_time_sq * 4.0f, g_frame_time * 7.0f, g_frame_time * 3.0f) &&
                 wander) {
                 if (((Moby *)moby)->prev_seq != 0) {
                     MobyBlendAnimation(moby, 0, 0, 10);
@@ -2755,7 +2755,7 @@ void SharkigatorUpdate(unsigned char *moby) {
             float ang;
             float d;
             int close = 1;
-            float pi4 = 12.566371f;
+            float pi4 = DEG(720);
             float three = 3.0f;
             float zero = 0.0f;
             ang = fast_atan2(tgt.pos[0] - F(moby, 16), tgt.pos[1] - F(moby, 20));
@@ -2773,8 +2773,8 @@ void SharkigatorUpdate(unsigned char *moby) {
                              frame_scale * (0.9f - 1.0f) + 1.0f);
             }
             if (update_sharkigator_horizontal_velocity_by_heading(
-                    (char *)moby, data, ang, 0.209439516f, g_frame_time_sq * 20.0f, 0.52359879f,
-                    g_frame_time_sq * three, g_frame_time * 20.0f, g_frame_time * 5.0f) &&
+                    (char *)moby, data, ang, DEG(12), g_frame_time_sq * 20.0f, DEG(30), g_frame_time_sq * three,
+                    g_frame_time * 20.0f, g_frame_time * 5.0f) &&
                 close) {
                 if (((Moby *)moby)->prev_seq != 2) {
                     MobyBlendAnimation(moby, 2, 4, 2);
@@ -2816,7 +2816,7 @@ void SharkigatorUpdate(unsigned char *moby) {
             FastVecSub(off, pos, mpos);
             ang = fast_atan2(tgt.pos[0] - pos[0], tgt.pos[1] - pos[1]);
             func_L00_002592B0_t((char *)moby, ang, &((struct SharkigatorVars *)data)->yaw_spring,
-                                g_frame_time_sq * 12.566371f, g_frame_time_sq * 0.0f, g_frame_time * 12.566371f);
+                                g_frame_time_sq * DEG(720), g_frame_time_sq * 0.0f, g_frame_time * DEG(720));
             F(moby, 68) *= frame_scale * 0.7f;
             ((struct SharkigatorVars *)data)->jump_blend += 0.028f;
             qcopy(old, mpos);
@@ -2854,12 +2854,12 @@ void SharkigatorUpdate(unsigned char *moby) {
         }
         case 6: {
             float seven = 7.0f;
-            float pi = 3.14159274f;
-            float pi2 = 1.57079637f;
+            float pi = DEG(180);
+            float pi2 = DEG(90);
             select_sharkigator_navigation_heading((struct Moby *)moby, (struct WalkerData *)data);
             update_sharkigator_horizontal_velocity_by_heading(
-                (char *)moby, data, ((struct SharkigatorVars *)data)->heading, 0.209439516f, g_frame_time_sq * 6.0f,
-                0.52359879f, g_frame_time_sq * 4.0f, g_frame_time * seven, g_frame_time * 3.0f);
+                (char *)moby, data, ((struct SharkigatorVars *)data)->heading, DEG(12), g_frame_time_sq * 6.0f, DEG(30),
+                g_frame_time_sq * 4.0f, g_frame_time * seven, g_frame_time * 3.0f);
             advance_sharkigator_swim_movement((char *)moby, data, g_frame_time_sq * 12.0f, g_frame_time_sq * 50.0f,
                                               g_frame_time * seven);
             MobySpringTurn((char *)moby, &((struct SharkigatorVars *)data)->yaw_spring,
@@ -2914,8 +2914,8 @@ void SharkigatorUpdate(unsigned char *moby) {
                 }
                 ((Moby *)moby)->state = 9;
             } else {
-                float a = 0.785398185f;
-                float b = 1.57079637f;
+                float a = DEG(45);
+                float b = DEG(90);
                 MobySpringTurn((char *)moby, &((struct SharkigatorVars *)data)->yaw_spring,
                                ((struct SharkigatorVars *)data)->heading, g_frame_time_sq * a, g_frame_time_sq * b,
                                g_frame_time * a);
@@ -2932,8 +2932,8 @@ void SharkigatorUpdate(unsigned char *moby) {
             }
             select_sharkigator_navigation_heading((struct Moby *)moby, (struct WalkerData *)data);
             if (update_sharkigator_horizontal_velocity_by_heading(
-                    (char *)moby, data, ((struct SharkigatorVars *)data)->heading, 0.34906584f, g_frame_time_sq * 3.0f,
-                    1.04719758f, g_frame_time_sq * 9.0f, g_frame_time, g_frame_time) &&
+                    (char *)moby, data, ((struct SharkigatorVars *)data)->heading, DEG(20), g_frame_time_sq * 3.0f,
+                    DEG(60), g_frame_time_sq * 9.0f, g_frame_time, g_frame_time) &&
                 wander) {
                 if (((Moby *)moby)->prev_seq != 3) {
                     MobyBlendAnimation(moby, 3, 0, 10);
@@ -2958,11 +2958,11 @@ void SharkigatorUpdate(unsigned char *moby) {
         case 10: {
             float ang;
             float d;
-            float pi2 = 1.57079637f;
+            float pi2 = DEG(90);
             ang = fast_atan2(tgt.pos[0] - F(moby, 16), tgt.pos[1] - F(moby, 20));
             func_L00_002592B0_t((char *)moby, ang, &((struct SharkigatorVars *)data)->yaw_spring,
-                                g_frame_time_sq * 0.785398185f, g_frame_time_sq * pi2, g_frame_time * 0.785398185f);
-            if (update_sharkigator_horizontal_velocity_by_heading((char *)moby, data, ang, 0.52359879f,
+                                g_frame_time_sq * DEG(45), g_frame_time_sq * pi2, g_frame_time * DEG(45));
+            if (update_sharkigator_horizontal_velocity_by_heading((char *)moby, data, ang, DEG(30),
                                                                   g_frame_time_sq * 4.0f, pi2, g_frame_time_sq * 9.0f,
                                                                   g_frame_time * 1.5f, g_frame_time) &&
                 vec_distance_xy(&((Moby *)moby)->pos, &tgt) < 1.9f && ((Moby *)moby)->state != 10) {
@@ -3139,7 +3139,7 @@ void command_falling_platform_update(Moby *m) {
             d->b28 = 4;
             d->h3E = 13;
             if (func_001160D8() & 1) {
-                m->rot.z = FastAddRots(m->rot.z, 3.1415927f);
+                m->rot.z = FastAddRots(m->rot.z, DEG(180));
             }
             d->fA4 = m->rot.x;
             d->fA8 = m->rot.y;
@@ -3164,13 +3164,13 @@ void command_falling_platform_update(Moby *m) {
                     d->fAC = func_001160D8() % 10;
                 if (d->bBE != 0)
                     alert_group_e81e0(m->group, 2);
-                k = 0.017453292f;
+                k = DEG(1);
                 m->rot.x = FastAddRots(d->fA4, FastSin(normalize_angle(IntToFloat(d->fAC) * 0.75f)) * k);
                 m->rot.y = FastAddRots(d->fA8, FastCos(normalize_angle(IntToFloat(d->fAC) * 0.89f)) * k);
             }
             break;
         case 2: {
-            float k = 0.017453292f;
+            float k = DEG(1);
             m->rot.x = FastAddRots(d->fA4, FastSin(normalize_angle(IntToFloat(d->fAC) * 0.75f)) * k);
             m->rot.y = FastAddRots(d->fA8, FastCos(normalize_angle(IntToFloat(d->fAC) * 0.89f)) * k);
             if (fast_dec_timer(&d->fAC) != 0) {
@@ -3183,7 +3183,7 @@ void command_falling_platform_update(Moby *m) {
             break;
         }
         case 3: {
-            float inc = (1.3962634f - m->rot.x) * 0.05f;
+            float inc = (DEG(80) - m->rot.x) * 0.05f;
             m->rot.x = m->rot.x + inc;
             m->pos.z -= FastSin(inc) * 3.1f;
             d->fB0 -= d->fB4 * g_frame_time_sq_r;
@@ -3262,16 +3262,16 @@ void command_falling_platform_update(Moby *m) {
                 FastVecSub(&g_hero.motion.platform_delta, &v6, &g_hero.motion.pos);
                 g_hero.motion.platform_delta.f[2] += m->pos.z - v5.z;
             }
-            step_angle_toward_target(&m->rot.x, 0, f21, g_frame_time_r * 0.17453292f);
-            step_angle_toward_target(&m->rot.y, 0, f22, g_frame_time_r * 0.17453292f);
-            if (m->rot.x > 0.5235988f)
-                m->rot.x = 0.5235988f;
-            if (m->rot.x < -0.5235988f)
-                m->rot.x = -0.5235988f;
-            if (m->rot.y > 0.5235988f)
-                m->rot.y = 0.5235988f;
-            if (m->rot.y < -0.5235988f)
-                m->rot.y = -0.5235988f;
+            step_angle_toward_target(&m->rot.x, 0, f21, g_frame_time_r * DEG(10));
+            step_angle_toward_target(&m->rot.y, 0, f22, g_frame_time_r * DEG(10));
+            if (m->rot.x > DEG(30))
+                m->rot.x = DEG(30);
+            if (m->rot.x < -DEG(30))
+                m->rot.x = -DEG(30);
+            if (m->rot.y > DEG(30))
+                m->rot.y = DEG(30);
+            if (m->rot.y < -DEG(30))
+                m->rot.y = -DEG(30);
             break;
         }
     }
@@ -3310,8 +3310,8 @@ void hero_falling_platform_update(Moby *m) {
             ((struct FallingPlatformVars *)d)->unk_28 = 4;
             ((struct FallingPlatformVars *)d)->unk_3E = 13;
             set_moby_color(m, 80, 64, 16);
-            m->rot.x += random_float_between(-0.034906585f, 0.034906585f);
-            m->rot.y += random_float_between(-0.034906585f, 0.034906585f);
+            m->rot.x += random_float_between(-DEG(2), DEG(2));
+            m->rot.y += random_float_between(-DEG(2), DEG(2));
             m->pos.z += random_float_between(-0.02f, 0.02f);
             m->state = 1;
             break;
@@ -3327,11 +3327,11 @@ void hero_falling_platform_update(Moby *m) {
             break;
         case 2:
             m->rot.x = FastSin(normalize_angle(IntToFloat(((struct FallingPlatformVars *)d)->shake_timer) * 0.75f)) *
-                       0.017453292f;
+                       DEG_TO_RAD;
             {
                 float c = FastCos(normalize_angle(IntToFloat(((struct FallingPlatformVars *)d)->shake_timer) * 0.89f));
                 float e = frame_scale;
-                m->rot.y = c * 0.017453292f;
+                m->rot.y = c * DEG_TO_RAD;
                 m->pos.z -= e * 0.002f;
             }
             if (FastDecTimer(&((struct FallingPlatformVars *)d)->shake_timer)) {
@@ -3340,7 +3340,7 @@ void hero_falling_platform_update(Moby *m) {
             }
             break;
         case 3:
-            t = (1.3962634f - m->rot.x) * 0.05f;
+            t = (DEG(80) - m->rot.x) * 0.05f;
             m->rot.x += t;
             t = FastSin(t);
             g = g_frame_time_sq * 9.8f;
@@ -3556,7 +3556,7 @@ void draw_collision_clipped_moby_beam(Moby *arg) {
     qcopy(v50, p->f140);
     t = FastCos(normalize_angle(f20 / 11.0f));
     f20 = f20 / 10.0f;
-    t = normalize_angle(f20 + t * 1.5707964f);
+    t = normalize_angle(f20 + t * DEG(90));
     v50[0] = v50[0] + FastSin(t);
     moby_point_position(arg, 2, v30);
     FastVecSub(v10, v50, v30);

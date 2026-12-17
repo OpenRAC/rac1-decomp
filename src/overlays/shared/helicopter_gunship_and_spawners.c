@@ -128,7 +128,7 @@ void parent_following_effect_update(Moby *moby) {
     v = p->offset + p->offset_step;
     p->offset = v;
     AddSphericalOffset(&moby->pos, &moby->pos, -v, moby->rot.z, moby->rot.y);
-    moby->rot.x = FastAddRots(moby->rot.x, g_frame_time * 5.235987663269043f);
+    moby->rot.x = FastAddRots(moby->rot.x, g_frame_time * DEG(300));
     ratio = IntToFloat(p->timer);
     ratio = ratio / IntToFloat(p->duration);
     c = FastTweenColor(p->color_start, p->color_end, ratio);
@@ -544,8 +544,7 @@ void bomb_spawner_update(Moby *moby) {
                 case 0: {
                     float ang;
                     float rad;
-                    ang =
-                        normalize_angle(IntToFloat(d->count) * 2.0f * 3.1415927f / IntToFloat(d->max + 1) - 3.1415927f);
+                    ang = normalize_angle(IntToFloat(d->count) * 2.0f * DEG(180) / IntToFloat(d->max + 1) - DEG(180));
                     rad = vec_distance_xy(&moby->pos, &g_hero.motion.pos) * 0.5f;
                     if (d->b83 & 8) {
                         rad = random_float_between(rad, 3.0f);
@@ -708,8 +707,8 @@ char *spawn_class_221_moby(char *owner, float *pos, float *dir, short ang, int a
         d->owner = owner;
         qcopy(&m->pos, pos);
         qcopy(&d->velocity, dir);
-        m->rot.x = random_float_between(-3.1415927f, 3.1415927f);
-        m->rot.y = random_float_between(-3.1415927f, 3.1415927f);
+        m->rot.x = random_float_between(-DEG(180), DEG(180));
+        m->rot.y = random_float_between(-DEG(180), DEG(180));
         *(int *)&d->child = 0;
         d->life_timer = scale_ticks(500);
         d->angle = ang;
@@ -780,7 +779,7 @@ void bomb_545_update(char *moby) {
                 if (kerwan_coll_hit.moby == 0) {
                     reflect_vector(&d->velocity, &d->velocity, &kerwan_coll_hit.normal_x);
                     f0 = vector_length_xy(&kerwan_coll_hit.normal_x);
-                    if (fast_atan2(kerwan_coll_hit.normal_z, f0) < 0.6981317f) {
+                    if (fast_atan2(kerwan_coll_hit.normal_z, f0) < DEG(40)) {
                         if (CollType() == GROUND_NONE) {
                             FastVecScale(&d->velocity, &d->velocity, 0.5f);
                             if (FastVecLength(&d->velocity) < 0.025f)
@@ -790,7 +789,7 @@ void bomb_545_update(char *moby) {
                 } else if (*(short *)(kerwan_coll_hit.moby + 0xA6) != 545) {
                     reflect_vector(&d->velocity, &d->velocity, &kerwan_coll_hit.normal_x);
                     f0 = vector_length_xy(&kerwan_coll_hit.normal_x);
-                    if (fast_atan2(kerwan_coll_hit.normal_z, f0) < 0.6981317f) {
+                    if (fast_atan2(kerwan_coll_hit.normal_z, f0) < DEG(40)) {
                         if (CollType() == GROUND_NONE) {
                             FastVecScale(&d->velocity, &d->velocity, 1.2f);
                         }
@@ -811,7 +810,7 @@ void bomb_545_update(char *moby) {
                 if (kerwan_coll_hit.moby == 0) {
                     reflect_vector(&d->velocity, &d->velocity, &kerwan_coll_hit.normal_x);
                     f0 = vector_length_xy(&kerwan_coll_hit.normal_x);
-                    if (fast_atan2(kerwan_coll_hit.normal_z, f0) < 0.6981317f) {
+                    if (fast_atan2(kerwan_coll_hit.normal_z, f0) < DEG(40)) {
                         if (CollType() == GROUND_NONE) {
                             FastVecScale(&d->velocity, &d->velocity, 0.5f);
                             if (FastVecLength(&d->velocity) < 0.025f)
@@ -821,7 +820,7 @@ void bomb_545_update(char *moby) {
                 } else if (*(short *)(kerwan_coll_hit.moby + 0xA6) != 545) {
                     reflect_vector(&d->velocity, &d->velocity, &kerwan_coll_hit.normal_x);
                     f0 = vector_length_xy(&kerwan_coll_hit.normal_x);
-                    if (fast_atan2(kerwan_coll_hit.normal_z, f0) < 0.6981317f) {
+                    if (fast_atan2(kerwan_coll_hit.normal_z, f0) < DEG(40)) {
                         if (CollType() == GROUND_NONE) {
                             FastVecScale(&d->velocity, &d->velocity, 1.2f);
                         }
@@ -1185,19 +1184,19 @@ void HelicopterGunshipUpdate(HMob49_2CDDC8 *m) {
                 distance = d->speed;
             vec_scale_to_length(w.movement, w.movement, distance);
             motion_scale = 20.0f;
-            motion_gain = 1.0471976f;
+            motion_gain = DEG(60);
             {
                 float delta, roll, pitch;
                 FastVecAdd(m->position, m->position, w.movement);
                 delta = FastSubRots(fast_atan2(w.movement[0], w.movement[1]), m->rotation[2]);
-                roll = d->speed * 0.34906584f * FastCos(delta) / (g_frame_time_r * motion_scale);
-                pitch = d->speed * -0.34906584f * FastSin(delta);
+                roll = d->speed * DEG(20) * FastCos(delta) / (g_frame_time_r * motion_scale);
+                pitch = d->speed * -DEG(20) * FastSin(delta);
                 motion_scale *= g_frame_time_r;
                 pitch /= motion_scale;
-                m->rotation[1] = SpringTurn(&d->roll_velocity, m->rotation[1], roll, g_frame_time_sq_r * 0.5235988f,
-                                            g_frame_time_sq_r * motion_gain, g_frame_time_r * 0.7853982f);
+                m->rotation[1] = SpringTurn(&d->roll_velocity, m->rotation[1], roll, g_frame_time_sq_r * DEG(30),
+                                            g_frame_time_sq_r * motion_gain, g_frame_time_r * DEG(45));
                 m->rotation[0] = SpringTurn(&d->pitch_velocity, m->rotation[0], pitch, g_frame_time_sq_r * motion_gain,
-                                            g_frame_time_sq_r * 2.0943952f, g_frame_time_r * 1.5707964f);
+                                            g_frame_time_sq_r * DEG(120), g_frame_time_r * DEG(90));
             }
             break;
         }
@@ -1216,11 +1215,11 @@ void HelicopterGunshipUpdate(HMob49_2CDDC8 *m) {
                 matrix_from_basis_rows(w.offset, m->transform);
                 transform_vector(w.projected, w.projected, w.offset);
                 angle = fast_atan2(w.projected[0], w.projected[1]);
-                d->gun_yaw = SpringTurn(&d->gun_yaw_velocity, d->gun_yaw, angle, g_frame_time_sq_r * 6.2831855f,
-                                        g_frame_time_sq_r * 12.566371f, g_frame_time_r * 6.2831855f);
+                d->gun_yaw = SpringTurn(&d->gun_yaw_velocity, d->gun_yaw, angle, g_frame_time_sq_r * DEG(360),
+                                        g_frame_time_sq_r * DEG(720), g_frame_time_r * DEG(360));
                 angle = -fast_atan2(vector_length_xy(w.projected), w.projected[2]);
-                d->gun_pitch = SpringTurn(&d->gun_pitch_velocity, d->gun_pitch, angle, g_frame_time_sq_r * 3.1415927f,
-                                          g_frame_time_sq_r * 6.2831855f, g_frame_time_r * 1.5707964f);
+                d->gun_pitch = SpringTurn(&d->gun_pitch_velocity, d->gun_pitch, angle, g_frame_time_sq_r * DEG(180),
+                                          g_frame_time_sq_r * DEG(360), g_frame_time_r * DEG(90));
                 build_axis_rotation_quaternion(d->gun_yaw_matrix + 4, 2, d->gun_yaw);
                 build_axis_rotation_quaternion(d->gun_pitch_matrix + 4, 2, d->gun_pitch);
                 d->projectile = 0;
@@ -1231,11 +1230,11 @@ void HelicopterGunshipUpdate(HMob49_2CDDC8 *m) {
                 matrix_from_basis_rows(w.offset, m->transform);
                 transform_vector(w.projected, w.projected, w.offset);
                 angle = fast_atan2(w.projected[0], w.projected[1]);
-                d->gun_yaw = SpringTurn(&d->gun_yaw_velocity, d->gun_yaw, angle, g_frame_time_sq_r * 6.2831855f,
-                                        g_frame_time_sq_r * 12.566371f, g_frame_time_r * 6.2831855f);
+                d->gun_yaw = SpringTurn(&d->gun_yaw_velocity, d->gun_yaw, angle, g_frame_time_sq_r * DEG(360),
+                                        g_frame_time_sq_r * DEG(720), g_frame_time_r * DEG(360));
                 angle = -fast_atan2(vector_length_xy(w.projected), w.projected[2]);
-                d->gun_pitch = SpringTurn(&d->gun_pitch_velocity, d->gun_pitch, angle, g_frame_time_sq_r * 3.1415927f,
-                                          g_frame_time_sq_r * 6.2831855f, g_frame_time_r * 1.5707964f);
+                d->gun_pitch = SpringTurn(&d->gun_pitch_velocity, d->gun_pitch, angle, g_frame_time_sq_r * DEG(180),
+                                          g_frame_time_sq_r * DEG(360), g_frame_time_r * DEG(90));
                 build_axis_rotation_quaternion(d->gun_yaw_matrix + 4, 2, d->gun_yaw);
                 build_axis_rotation_quaternion(d->gun_pitch_matrix + 4, 2, d->gun_pitch);
             }
@@ -1266,19 +1265,19 @@ void HelicopterGunshipUpdate(HMob49_2CDDC8 *m) {
             else
                 vec_scale_to_length(w.direction, w.direction, d->speed);
             motion_scale = 10.0f;
-            motion_gain = 1.0471976f;
+            motion_gain = DEG(60);
             {
                 float delta, roll, pitch;
                 FastVecAdd(m->position, m->position, w.direction);
                 delta = FastSubRots(fast_atan2(w.direction[0], w.direction[1]), m->rotation[2]);
-                roll = d->speed * 0.34906584f * FastCos(delta) / (g_frame_time_r * motion_scale);
-                pitch = d->speed * -0.34906584f * FastSin(delta);
+                roll = d->speed * DEG(20) * FastCos(delta) / (g_frame_time_r * motion_scale);
+                pitch = d->speed * -DEG(20) * FastSin(delta);
                 motion_scale *= g_frame_time_r;
                 pitch /= motion_scale;
-                m->rotation[1] = SpringTurn(&d->roll_velocity, m->rotation[1], roll, g_frame_time_sq_r * 0.5235988f,
-                                            g_frame_time_sq_r * motion_gain, g_frame_time_r * 0.7853982f);
+                m->rotation[1] = SpringTurn(&d->roll_velocity, m->rotation[1], roll, g_frame_time_sq_r * DEG(30),
+                                            g_frame_time_sq_r * motion_gain, g_frame_time_r * DEG(45));
                 m->rotation[0] = SpringTurn(&d->pitch_velocity, m->rotation[0], pitch, g_frame_time_sq_r * motion_gain,
-                                            g_frame_time_sq_r * 2.0943952f, g_frame_time_r * 1.5707964f);
+                                            g_frame_time_sq_r * DEG(120), g_frame_time_r * DEG(90));
             }
             if (is_point_inside_clip_volume(w.target.position,
                                             d->alternate ? d->other_switch_region : d->switch_region)) {
@@ -1309,10 +1308,10 @@ void HelicopterGunshipUpdate(HMob49_2CDDC8 *m) {
             float progress, distance, step, limit, angle;
             if (d->exit_path == -1) {
                 ApproachValue(&m->position[2], 200.0f, g_frame_time_r * 8.0f);
-                m->rotation[1] = SpringTurn(&d->roll_velocity, m->rotation[1], 0.0f, g_frame_time_sq_r * 0.5235988f,
-                                            g_frame_time_sq_r * 1.0471976f, g_frame_time_r * 0.7853982f);
-                m->rotation[0] = SpringTurn(&d->pitch_velocity, m->rotation[0], 0.0f, g_frame_time_sq_r * 0.5235988f,
-                                            g_frame_time_sq_r * 1.0471976f, g_frame_time_r * 0.7853982f);
+                m->rotation[1] = SpringTurn(&d->roll_velocity, m->rotation[1], 0.0f, g_frame_time_sq_r * DEG(30),
+                                            g_frame_time_sq_r * DEG(60), g_frame_time_r * DEG(45));
+                m->rotation[0] = SpringTurn(&d->pitch_velocity, m->rotation[0], 0.0f, g_frame_time_sq_r * DEG(30),
+                                            g_frame_time_sq_r * DEG(60), g_frame_time_r * DEG(45));
                 break;
             }
             path = kerwan_paths_r[d->alternate ? d->other_exit_path : d->exit_path];
@@ -1366,19 +1365,19 @@ void HelicopterGunshipUpdate(HMob49_2CDDC8 *m) {
                 distance = d->speed;
             vec_scale_to_length(w.movement, w.movement, distance);
             motion_scale = 20.0f;
-            motion_gain = 1.0471976f;
+            motion_gain = DEG(60);
             {
                 float delta, roll, pitch;
                 FastVecAdd(m->position, m->position, w.movement);
                 delta = FastSubRots(fast_atan2(w.movement[0], w.movement[1]), m->rotation[2]);
-                roll = d->speed * 0.34906584f * FastCos(delta) / (g_frame_time_r * motion_scale);
-                pitch = d->speed * -0.34906584f * FastSin(delta);
+                roll = d->speed * DEG(20) * FastCos(delta) / (g_frame_time_r * motion_scale);
+                pitch = d->speed * -DEG(20) * FastSin(delta);
                 motion_scale *= g_frame_time_r;
                 pitch /= motion_scale;
-                m->rotation[1] = SpringTurn(&d->roll_velocity, m->rotation[1], roll, g_frame_time_sq_r * 0.5235988f,
-                                            g_frame_time_sq_r * motion_gain, g_frame_time_r * 0.7853982f);
+                m->rotation[1] = SpringTurn(&d->roll_velocity, m->rotation[1], roll, g_frame_time_sq_r * DEG(30),
+                                            g_frame_time_sq_r * motion_gain, g_frame_time_r * DEG(45));
                 m->rotation[0] = SpringTurn(&d->pitch_velocity, m->rotation[0], pitch, g_frame_time_sq_r * motion_gain,
-                                            g_frame_time_sq_r * 2.0943952f, g_frame_time_r * 1.5707964f);
+                                            g_frame_time_sq_r * DEG(120), g_frame_time_r * DEG(90));
             }
             break;
         }
@@ -1390,7 +1389,7 @@ void HelicopterGunshipUpdate(HMob49_2CDDC8 *m) {
                 if (d->speed < 0)
                     d->speed = 0;
                 motion_scale = 10.0f;
-                motion_gain = 1.0471976f;
+                motion_gain = DEG(60);
                 w.movement[0] = FastCos(m->rotation[2]) * -d->speed;
                 w.movement[1] = FastSin(m->rotation[2]) * -d->speed;
                 w.movement[2] = 0;
@@ -1398,15 +1397,15 @@ void HelicopterGunshipUpdate(HMob49_2CDDC8 *m) {
                     float delta, roll, pitch;
                     FastVecAdd(m->position, m->position, w.movement);
                     delta = FastSubRots(fast_atan2(w.movement[0], w.movement[1]), m->rotation[2]);
-                    roll = d->speed * 0.34906584f * FastCos(delta) / (g_frame_time_r * motion_scale);
-                    pitch = d->speed * -0.34906584f * FastSin(delta);
+                    roll = d->speed * DEG(20) * FastCos(delta) / (g_frame_time_r * motion_scale);
+                    pitch = d->speed * -DEG(20) * FastSin(delta);
                     motion_scale *= g_frame_time_r;
                     pitch /= motion_scale;
-                    m->rotation[1] = SpringTurn(&d->roll_velocity, m->rotation[1], roll, g_frame_time_sq_r * 0.5235988f,
-                                                g_frame_time_sq_r * motion_gain, g_frame_time_r * 0.7853982f);
+                    m->rotation[1] = SpringTurn(&d->roll_velocity, m->rotation[1], roll, g_frame_time_sq_r * DEG(30),
+                                                g_frame_time_sq_r * motion_gain, g_frame_time_r * DEG(45));
                     m->rotation[0] =
                         SpringTurn(&d->pitch_velocity, m->rotation[0], pitch, g_frame_time_sq_r * motion_gain,
-                                   g_frame_time_sq_r * 2.0943952f, g_frame_time_r * 1.5707964f);
+                                   g_frame_time_sq_r * DEG(120), g_frame_time_r * DEG(90));
                 }
             }
             break;
@@ -1420,7 +1419,7 @@ void HelicopterGunshipUpdate(HMob49_2CDDC8 *m) {
                 w.offset[0] = FastCos(angle) * 1.5f;
                 w.offset[1] = FastSin(angle) * 1.5f;
                 w.offset[2] = 0;
-                angle = FastAddRots(angle, 1.5707964f);
+                angle = FastAddRots(angle, DEG(90));
                 add_vectors(w.hit.direction, w.offset, w.projected);
             }
             moby_point_position(m, 5, w.offset);
@@ -1468,7 +1467,7 @@ void HelicopterGunshipUpdate(HMob49_2CDDC8 *m) {
     if (m->nearby && fast_vec_dist(m->position, kerwan_camera_pos_r) < 40.0f)
         set_ground_height_band(m);
     m->position[2] -= D_L03_00161A18_2CDDC8 * FastCos(d->bob);
-    d->bob = FastAddRots(d->bob, 6.2831855f / multiply_global_factor(D_L03_00161A14_2CDDC8 * 60.0f));
+    d->bob = FastAddRots(d->bob, DEG(360) / multiply_global_factor(D_L03_00161A14_2CDDC8 * 60.0f));
     m->position[2] += D_L03_00161A18_2CDDC8 * FastCos(d->bob);
     if (d->child_index != -1) {
         HMob49_2CDDC8 *child = (HMob49_2CDDC8 *)(kerwan_mobys_p + (d->child_index << 8));
@@ -1503,8 +1502,8 @@ void handle_blarg_helicopter_hits(char *m) {
             if (r->unk_10.f[3] == 5627.925f && ((Moby *)m)->state != 4) {
                 a = fast_atan2(((Moby *)m)->pos.x - r->unk_00, ((Moby *)m)->pos.y - r->unk_04);
                 b = FastSubRots(a, ((Moby *)m)->rot.z);
-                p = FastCos(b) * 0.08726646f;
-                q = FastSin(b) * -0.34906584f;
+                p = FastCos(b) * DEG(5);
+                q = FastSin(b) * -DEG(20);
                 if (absolute_float(((Moby *)m)->rot.x) < absolute_float(q)) {
                     ((Moby *)m)->rot.x = q;
                     d->sway_y = 0.0f;
@@ -1642,9 +1641,9 @@ void helicopter_spark_update(Moby *moby) {
                 d->vel.z = -lim;
             }
             ang = fast_atan2(d->vel.x, d->vel.y);
-            if (FastDiffRots(ang, fast_atan2(tgt.pos.x - moby->pos.x, tgt.pos.y - moby->pos.y)) < 1.5707964f) {
+            if (FastDiffRots(ang, fast_atan2(tgt.pos.x - moby->pos.x, tgt.pos.y - moby->pos.y)) < DEG(90)) {
                 step_angle_toward_target(&ang, 0, fast_atan2(tgt.pos.x - moby->pos.x, tgt.pos.y - moby->pos.y),
-                                         homing_spark_turn_rate_degrees_gp * 0.017453292f * g_frame_time);
+                                         homing_spark_turn_rate_degrees_gp * DEG_TO_RAD * g_frame_time);
                 d->vel.x = FastCos(ang) * vector_length_xy(d);
                 d->vel.y = FastSin(ang) * vector_length_xy(d);
             }
@@ -1669,8 +1668,8 @@ void helicopter_spark_update(Moby *moby) {
             if (d->target->pos.z - tgt.pos.z < dist) {
                 if (d->timer % scale_ticks(6) == 0) {
                     d->flip ^= 1;
-                    vD0.x = FastCos(FastAddRots(ang, d->flip ? 1.5707964f : -1.5707964f)) * 0.25f;
-                    vD0.y = FastSin(FastAddRots(ang, d->flip ? 1.5707964f : -1.5707964f)) * 0.25f;
+                    vD0.x = FastCos(FastAddRots(ang, d->flip ? DEG(90) : -DEG(90))) * 0.25f;
+                    vD0.y = FastSin(FastAddRots(ang, d->flip ? DEG(90) : -DEG(90))) * 0.25f;
                     vD0.z = 0.0f;
                     FastVecAdd(&vE0, &moby->pos, &vD0);
                     moby_point_position(d->target, 3 - d->flip, &vA0);
@@ -1907,7 +1906,7 @@ void qwark_rilgar_update(char *m) {
         tracking = 1;
         if (vec_distance_xy(&moby->pos, &hero.motion.pos) < 8.0f &&
             FastDiffRots(moby->rot.z, fast_atan2(hero.motion.body_center.f[0] - moby->pos.x,
-                                                 hero.motion.body_center.f[1] - moby->pos.y)) < 1.5707964f) {
+                                                 hero.motion.body_center.f[1] - moby->pos.y)) < DEG(90)) {
             if (FastVecLength(&hero.motion.displacement) > 0.01f)
                 watch_data->moving_timer = scale_ticks(120);
             else
@@ -1920,8 +1919,8 @@ void qwark_rilgar_update(char *m) {
             float heading;
             watch_data->target_timer =
                 truncate_float_to_s32_r(multiply_global_factor(random_float_between(180.0f, 300.0f)));
-            heading = FastAddRots(moby->rot.z, random_float_between(-90.0f, 90.0f) * 0.017453292f);
-            BuildSphericalOffset(&watch_data->target, 6.0f, heading, random_float_between(0.0f, 30.0f) * 0.017453292f);
+            heading = FastAddRots(moby->rot.z, random_float_between(-90.0f, 90.0f) * DEG_TO_RAD);
+            BuildSphericalOffset(&watch_data->target, 6.0f, heading, random_float_between(0.0f, 30.0f) * DEG_TO_RAD);
             FastVecAdd(&watch_data->target, &watch_data->target, &moby->pos);
         }
         if (watch_data->moving_timer != 0) {
@@ -1940,14 +1939,14 @@ void qwark_rilgar_update(char *m) {
         FastVecSub(s_delta, s_target, s_eye);
         yaw = FastSubRots(fast_atan2(s_delta[0], s_delta[1]), moby->rot.z);
         pitch = -fast_atan2(vector_length_xy(s_delta), s_delta[2]);
-        if (yaw > 1.5707964f)
-            yaw = 1.5707964f;
-        else if (yaw < -1.5707964f)
-            yaw = -1.5707964f;
-        if (pitch > 0.5235988f)
-            pitch = 0.5235988f;
-        else if (pitch < -0.5235988f)
-            pitch = -0.5235988f;
+        if (yaw > DEG(90))
+            yaw = DEG(90);
+        else if (yaw < -DEG(90))
+            yaw = -DEG(90);
+        if (pitch > DEG(30))
+            pitch = DEG(30);
+        else if (pitch < -DEG(30))
+            pitch = -DEG(30);
         watch_data->pitch = pitch;
         watch_data->yaw = yaw * 0.6f;
         watch_data->head_yaw = yaw * 0.4f;
@@ -2098,7 +2097,7 @@ void smooth_transform_orientation_toward_hero(char *m) {
     FastVecSub(direction, position, m + 0x30);
     vec_scale_to_length(direction, direction, 1.0f);
     angle = FastArcSin(FastVecDot(direction, m));
-    t = rope_spring_turn(data, 0.0f, 1.57079637f - angle, *(float *)(data + 4), *(float *)(data + 8),
+    t = rope_spring_turn(data, 0.0f, DEG(90) - angle, *(float *)(data + 4), *(float *)(data + 8),
                          *(float *)(data + 12));
     rotate_vector_by_scaled_angle_between_vectors(t, (float *)m, (float *)result, direction, 1);
     vec_scale_to_length(result, m, 1.0f);

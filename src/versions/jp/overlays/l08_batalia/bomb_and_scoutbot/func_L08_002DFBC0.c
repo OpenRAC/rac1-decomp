@@ -41,7 +41,7 @@ void path_following_moby_update(char *m) {
             float dd;
             float g;
             char *v = d + 0x10;
-            g = g_frame_time * 7.3303828f;
+            g = g_frame_time * DEG(420);
             *(float *)(d + 0x18) = *(float *)(d + 0x18) - g_frame_time_sq * c15;
             dd = FastAddRots(*(float *)(m + 0x40), g);
             *(float *)(m + 0x40) = *(float *)(m + 0x40) + dd;

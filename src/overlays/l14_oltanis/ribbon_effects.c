@@ -65,10 +65,10 @@ void animate_ribbon_effect_paths(char *moby) {
     c1 = 0.1f;
     c16 = 1.6f;
     one = 1.0f;
-    d->ripple_phase = FastAddRots(d->ripple_phase, 0.17453292f);
-    d->sweep_phase_a = FastSubRots(d->sweep_phase_a, 0.80285144f);
+    d->ripple_phase = FastAddRots(d->ripple_phase, DEG(10));
+    d->sweep_phase_a = FastSubRots(d->sweep_phase_a, DEG(46));
     d->sweep_phase_b = FastAddRots(d->sweep_phase_b, 0.05236f);
-    step = 360.0f / (IntToFloat(10) * 0.5f) * 0.017453292f;
+    step = 360.0f / (IntToFloat(10) * 0.5f) * DEG_TO_RAD;
 
     n = 5;
     o = d->pts;

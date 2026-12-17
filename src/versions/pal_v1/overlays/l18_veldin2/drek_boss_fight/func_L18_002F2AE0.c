@@ -101,7 +101,7 @@ void falling_moby_group_update(unsigned char *moby) {
                 int n;
                 d->f344 = d->f344 + 0.25f;
                 if (random_integer_below(truncate_float_to_s32(d->f344)) == 0) {
-                    s = random_float_between(-1.0471976f, 1.0471976f);
+                    s = random_float_between(-DEG(60), DEG(60));
                     f20 = FastAddRots(s, veldin2_camera_yaw);
                     z = random_float_between(0.0f, 20.0f);
                     v[0] = FastCos(f20) * z;

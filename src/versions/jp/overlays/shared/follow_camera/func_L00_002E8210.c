@@ -73,7 +73,7 @@ void follow_camera_setup(Camera *m) {
     q1 = (char *)&((FollowCameraState *)q1)->unk190;
     ((FollowCameraUnused *)q1)->unk08 = 0.005f;
     ((FollowCameraUnused *)q1)->unk0C = 0.2f;
-    ((FollowCameraUnused *)q1)->unk10 = 0.15707964f;
+    ((FollowCameraUnused *)q1)->unk10 = DEG(9);
     ((FollowCameraUnused *)q1)->unk04 = 0;
     ((FollowCameraUnused *)q1)->unk14 = 14.2857f;
 
@@ -81,7 +81,7 @@ void follow_camera_setup(Camera *m) {
     CLEAR_BITS(((FollowCameraState *)q2)->turn.yaw);
     q2 = (char *)&((FollowCameraState *)q2)->turn;
     ((FollowCameraTurn *)q2)->yaw_speed = follow_cam_setting_value_r2;
-    ((FollowCameraTurn *)q2)->unk18 = 0.5235988f;
+    ((FollowCameraTurn *)q2)->unk18 = DEG(30);
     CLEAR_BITS(((FollowCameraTurn *)q2)->pitch);
     CLEAR_BITS(((FollowCameraTurn *)q2)->yaw_vel);
     CLEAR_BITS(((FollowCameraTurn *)q2)->pitch_vel);

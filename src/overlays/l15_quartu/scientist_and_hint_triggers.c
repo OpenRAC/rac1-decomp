@@ -331,7 +331,7 @@ void ultramech_scientist_update(char *moby) {
             value = fast_atan2(player->motion.body_center.f[0] - ((struct Moby *)moby)->pos.x,
                                player->motion.body_center.f[1] - ((struct Moby *)moby)->pos.y);
             value = FastDiffRots(((struct Moby *)moby)->rot.z, value);
-            if (value < 1.5707964f) {
+            if (value < DEG(90)) {
                 value = FastVecLength(&player->motion.displacement);
                 if (0.01f < value) {
                     data->look_timer = scale_ticks(120);
@@ -349,7 +349,7 @@ void ultramech_scientist_update(char *moby) {
         if (fast_dec_timer(&data->unk_278) == 0) {
             goto aim_head;
         }
-        deg_to_rad = 0.017453292f;
+        deg_to_rad = DEG(1);
         value = random_float_between(180.0f, 300.0f);
         value = multiply_global_factor(value);
         data->unk_278 = truncate_float_to_s32(value);
@@ -375,15 +375,15 @@ void ultramech_scientist_update(char *moby) {
             value = vector_length_xy(eye_to_target_vector);
             value = fast_atan2(value, eye_to_target_vector[2]);
             pitch = -value;
-            if (yaw > 1.5707964f) {
-                yaw = 1.5707964f;
-            } else if (yaw < -1.5707964f) {
-                yaw = -1.5707964f;
+            if (yaw > DEG(90)) {
+                yaw = DEG(90);
+            } else if (yaw < -DEG(90)) {
+                yaw = -DEG(90);
             }
-            if (pitch > 0.5235988f) {
-                pitch = 0.5235988f;
-            } else if (pitch < -0.5235988f) {
-                pitch = -0.5235988f;
+            if (pitch > DEG(30)) {
+                pitch = DEG(30);
+            } else if (pitch < -DEG(30)) {
+                pitch = -DEG(30);
             }
             data->unk_1C8 = yaw * 0.5f;
             data->unk_1C4 = pitch * 1.25f;
@@ -677,7 +677,7 @@ void draw_scaled_moby_radial_ripple_mesh(char *moby) {
     VU1_addGSregister(0x14, 0xFF9000000260L);
     data->prev = data->angle;
     data->angle = FastAddRots(data->angle, 360.0f / multiply_global_factor(scaled_ripple_phase_advance_divisor_gp) *
-                                               0.017453292f * g_frame_time);
+                                               DEG_TO_RAD * g_frame_time);
     get_moby_color(moby, &r, &g, &b);
     color = (scaled_ripple_vertex_alpha << 24) | (b << 16) | (g << 8) | r;
     for (i = 0; i < 46; i++) {
@@ -686,7 +686,7 @@ void draw_scaled_moby_radial_ripple_mesh(char *moby) {
         float y = template_vertex[1];
         float rad = square_root(x * x + y * y);
         float radius_remainder = fast_fmod(rad, quartu_ripple_mesh_wavelength);
-        float w = FastNormalizeAngle(radius_remainder * 6.2831855f / quartu_ripple_mesh_wavelength);
+        float w = FastNormalizeAngle(radius_remainder * DEG(360) / quartu_ripple_mesh_wavelength);
         float z = FastSin(FastAddRots(w, data->angle));
         scaled_ripple_world_vertices[i][0] = quartu_ripple_vertex_scale * template_vertex[0] + m->pos.x;
         scaled_ripple_world_vertices[i][1] = quartu_ripple_vertex_scale * template_vertex[1] + m->pos.y;
@@ -755,7 +755,7 @@ void draw_scaled_88_vertex_moby_radial_ripple_mesh(char *moby) {
     VU1_addGSregister(0x14, 0xFF9000000260L);
     data->prev = data->angle;
     data->angle = FastAddRots(data->angle, 360.0f / multiply_global_factor(ripple_88_phase_advance_divisor_gp) *
-                                               0.017453292f * g_frame_time);
+                                               DEG_TO_RAD * g_frame_time);
     get_moby_color(moby, &r, &g, &b);
     color = (ripple_88_vertex_alpha << 24) | (b << 16) | (g << 8) | r;
     for (i = 0; i < 88; i++) {
@@ -764,7 +764,7 @@ void draw_scaled_88_vertex_moby_radial_ripple_mesh(char *moby) {
         float y = template_vertex[1];
         float rad = square_root(x * x + y * y);
         float radius_remainder = fast_fmod(rad, quartu_ripple88_wavelength);
-        float w = FastNormalizeAngle(radius_remainder * 6.2831855f / quartu_ripple88_wavelength);
+        float w = FastNormalizeAngle(radius_remainder * DEG(360) / quartu_ripple88_wavelength);
         float z = FastSin(FastAddRots(w, data->angle));
         ripple_88_world_vertices[i][0] =
             quartu_ripple88_vertex_scale * template_vertex[0] + ((struct Moby *)moby)->pos.x;
@@ -883,7 +883,7 @@ int check_moby_target_angular_limits(char *moby, float a, float b) {
         float t1 = fast_atan2(lenq, dot1);
         float t2 = fast_atan2(lenr, dot2);
         float t3 = FastDiffRots(t1, t2);
-        if (b * 0.017453292f < t3) {
+        if (b * DEG_TO_RAD < t3) {
             return 0;
         }
     }
@@ -895,7 +895,7 @@ int check_moby_target_angular_limits(char *moby, float a, float b) {
     if (den == 0.0f) {
         return 0;
     }
-    if (absolute_float(1.5707964f - FastArcSin(dot3 / den)) < a * 0.017453292f) {
+    if (absolute_float(DEG(90) - FastArcSin(dot3 / den)) < a * DEG_TO_RAD) {
         return 1;
     }
     return 0;
@@ -967,7 +967,7 @@ void func_L15_002F9D38_r(char *m) {
         s->frames = t4;
     }
     r = IntToFloat(s->frames) / IntToFloat(t4);
-    a = s->turn_speed * 0.017453292f * r;
+    a = s->turn_speed * DEG_TO_RAD * r;
     if (done)
         set_follow_camera_angle_blend_from_position(o + 0x30, a, 0.0f);
     if (s->distance != 0.0f) {

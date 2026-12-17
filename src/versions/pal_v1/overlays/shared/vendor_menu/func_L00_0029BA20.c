@@ -18,7 +18,7 @@ void open_vendor_menu(VendorMoby_pv *m) {
         *(f32 *)((char *)m + 0x14) = gCameraLvl.y;
         *(f32 *)((char *)m + 0x18) = gCameraLvl.z - vendor_camera_eye_local_offset_z;
         clear_u64_value(&m->rot);
-        m->rot.f[2] = 3.1415927f;
+        m->rot.f[2] = DEG(180);
         moby_build_matrix(m);
         m->state = 3;
         VP.mode = 1;
@@ -86,7 +86,7 @@ void open_vendor_menu(VendorMoby_pv *m) {
     if (VP.mode == 0) {
         transform_vector_by_basis(&VP.eye, &vendor_camera_eye_local_offset, VP.moby + 0xC0);
         FastVecAdd(&VP.eye, &VP.eye, VP.moby + 0x10);
-        VP.look.f[2] = FastAddRots(*(f32 *)(VP.moby + 0x48), 3.1415927f);
+        VP.look.f[2] = FastAddRots(*(f32 *)(VP.moby + 0x48), DEG(180));
         jet_mount(&VP.eye, &VP.look, 1, 0, 0);
         set_camera_position(&VP.eye);
         set_camera_rotation(&VP.look);

@@ -138,11 +138,11 @@ after:
     B = (CameraSystem *)(q - 0x140);
     d = fast_vec_dist(&m->pos, q);
     a = FastSubRots(fast_atan2(m->pos.f[0] - B->pos.f[0], m->pos.f[1] - B->pos.f[1]), B->rot.f[2]);
-    if (absolute_float(a) > 1.0471976f) {
+    if (absolute_float(a) > DEG(60)) {
         if (p->out_of_view_count++ >= 6)
             goto kill;
-        v[0] = FastCos(FastAddRots(B->rot.f[2], a > 0.0f ? -1.0471976f : 1.0471976f)) * d;
-        v[1] = FastSin(FastAddRots(B->rot.f[2], a > 0.0f ? -1.0471976f : 1.0471976f)) * d;
+        v[0] = FastCos(FastAddRots(B->rot.f[2], a > 0.0f ? -DEG(60) : DEG(60))) * d;
+        v[1] = FastSin(FastAddRots(B->rot.f[2], a > 0.0f ? -DEG(60) : DEG(60))) * d;
         v[2] = m->pos.f[2] - B->pos.f[2];
         FastVecAdd(&m->pos, v, q);
         qcopy(v, &m->pos);
@@ -558,7 +558,7 @@ void update_rotating_grayscale_effect_particle(struct PartBase *particle) {
         return;
     }
     particle_data->angle = FastAddRots(particle_data->angle, particle_data->rot_speed);
-    particle->spin = truncate_float_to_s32_r(particle_data->angle * 128.0f / 3.1415927f) - 0x80;
+    particle->spin = truncate_float_to_s32_r(particle_data->angle * 128.0f / DEG(180)) - 0x80;
     if (scale_ticks(rotating_gray_particle_fade_ticks) * 3 / 4 < particle_data->timer) {
         int scaled_fade_duration = scale_ticks(rotating_gray_particle_fade_ticks);
         faded_alpha = particle_data->max_alpha * (scaled_fade_duration - particle_data->timer) /
@@ -1368,7 +1368,7 @@ void update_spiraling_fade_in_out_effect_particle(struct PartBase *m) {
         FastVecSub(&a, &c, &m->pos);
         vec_scale_to_length(&a, &a, r->f1C);
         FastVecAdd(&m->pos, &m->pos, &a);
-        r->f14 = FastAddRots(r->f14, frame_scale * 0.5235988f);
+        r->f14 = FastAddRots(r->f14, frame_scale * DEG(30));
         r->f10 *= frame_scale * -0.10000002384185791f + 1.0f;
         a.y = FastSin(r->f14) * r->f10;
         a.z = FastCos(r->f14) * r->f10;
@@ -2192,7 +2192,7 @@ void update_linked_effect_particle_with_collision_and_fade(O_26e670_26e670 *o) {
         transform_vector(&w, &w, (u8 *)&g_debug_camera_r3 - 0x80);
         FastVecScale(&w, &w, 1.0f / w.f[3]);
         FastVecSub(&acc, &acc, &w);
-        o->b08 = truncate_float_to_s32(fast_atan2(acc.f[0], acc.f[1]) * 128.0f / 3.1415927f) - 0x20;
+        o->b08 = truncate_float_to_s32(fast_atan2(acc.f[0], acc.f[1]) * 128.0f / DEG(180)) - 0x20;
         if (P->h1C) {
             reflect_vector(P, P, &coll_hit_normal_r);
             FastVecScale(P, P, 0.95f);
@@ -2381,8 +2381,8 @@ char *PartType34Spawn(char *vec, float *pos, float sc, float vy) {
             *(float *)(q + 0x10) = vy;
         }
         t = random_angle_radians();
-        lo = g_frame_time * 1.7453293f;
-        hi = g_frame_time * 6.981317f;
+        lo = g_frame_time * DEG(100);
+        hi = g_frame_time * DEG(400);
         *(float *)(q + 0x14) = t;
         t = random_float_between(lo, hi);
         lo = g_frame_time * 0.5f;
@@ -2444,7 +2444,7 @@ void update_swaying_and_fading_effect_particle(struct PartBase *m) {
     *(float *)(p + 0) = v[0];
     *(float *)(p + 8) = v[2];
     *(float *)(p + 0x14) = FastAddRots(*(float *)(p + 0x14), *(float *)(p + 0x18));
-    a = FastAddRots(camera_yaw, 1.5707964f);
+    a = FastAddRots(camera_yaw, DEG(90));
     k = FastSin(*(float *)(p + 0x14)) * *(float *)(p + 0x1C);
     v[0] = FastCos(a) * k;
     v[1] = FastSin(a) * k;

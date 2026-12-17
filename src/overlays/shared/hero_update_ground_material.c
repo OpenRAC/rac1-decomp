@@ -135,8 +135,8 @@ void hero_frame_update(void) {
         period_f = IntToFloat(period);
         phase = (float)(novalis_frame_count % period) / period_f;
         phase = phase + phase;
-        phase = phase * 3.14159274f;
-        pulse = FastSin(phase + -3.14159274f);
+        phase = phase * DEG(180);
+        pulse = FastSin(phase + -DEG(180));
         red = truncate_float_to_s32(pulse * 20.0f) + 0x32;
         green = truncate_float_to_s32(pulse * 70.0f) + 0xB4;
         blue_wave = truncate_float_to_s32(pulse * 10.0f);
@@ -490,8 +490,7 @@ void update_hero_ledge_probe(void) {
         if (coll_line(v10, v20, 4, (int)g_hero.moby, 0)) {
             hit = CollType();
             if (hit != GROUND_NO_LEDGE && hit != GROUND_SLIPPERY_NO_LEDGE && hit != GROUND_WATER) {
-                if (fast_atan2(novalis_coll_hit.normal.f[2], vector_length_xy(&novalis_coll_hit.normal)) <
-                    0.3490658402442932f)
+                if (fast_atan2(novalis_coll_hit.normal.f[2], vector_length_xy(&novalis_coll_hit.normal)) < DEG(20))
                     found = 1;
             }
         }
@@ -552,7 +551,7 @@ void update_hero_ledge_probe(void) {
     }
     if (!edge)
         return;
-    if (!(FastDiffRots(g_hero.motion.rot.f[2], FastAddRots(g_hero.ledge_normal_yaw, 3.1415927f)) < 1.1344640f))
+    if (!(FastDiffRots(g_hero.motion.rot.f[2], FastAddRots(g_hero.ledge_normal_yaw, DEG(180))) < DEG(65)))
         return;
     {
         float max = 2.4f;
@@ -631,7 +630,7 @@ int test_hero_ledge_ahead(Vec4 *pos, f32 *dir) {
     step = 0.25f;
     i = 0;
     top_margin = 0.15f;
-    max_slope = 0.34906584f; /* 20 degrees */
+    max_slope = DEG(20); /* 20 degrees */
     probe.f[0] += FastCos(g_hero.motion.rot.f[2]) * g_hero.capsule_radius;
     probe.f[1] += FastSin(g_hero.motion.rot.f[2]) * g_hero.capsule_radius;
     do {
@@ -682,7 +681,7 @@ int test_hero_ledge_ahead(Vec4 *pos, f32 *dir) {
     if (!hit)
         return 0;
 
-    if (FastDiffRots(*dir, FastAddRots(wall_yaw, 3.14159274f)) < 1.13446403f) {
+    if (FastDiffRots(*dir, FastAddRots(wall_yaw, DEG(180))) < DEG(65)) {
         /* walk along the wall normal until the top ends */
         limit = 2.4f;
         inc = 0.07f;
@@ -707,7 +706,7 @@ int test_hero_ledge_ahead(Vec4 *pos, f32 *dir) {
             edge.f[2] = top.f[2];
             edge.f[0] += FastCos(wall_yaw) * d;
             edge.f[1] += FastSin(wall_yaw) * d;
-            if (0.52359879f < FastDiffRots(FastAddRots(wall_yaw, 3.14159274f), *dir))
+            if (DEG(30) < FastDiffRots(FastAddRots(wall_yaw, DEG(180)), *dir))
                 return 0;
             return 1;
         } while (d < limit);
@@ -862,8 +861,8 @@ s32 HeroL01_TryTakeHit(s32 arg) {
     } else if (tbl->source != 0) {
         FastVecSub(&v, &g_hero.motion.pos, tbl->source + 0x10);
     } else {
-        v.f[0] = FastCos(FastAddRots(g_hero.motion.rot.f[2], 3.1415927f));
-        v.f[1] = FastSin(FastAddRots(g_hero.motion.rot.f[2], 3.1415927f));
+        v.f[0] = FastCos(FastAddRots(g_hero.motion.rot.f[2], DEG(180)));
+        v.f[1] = FastSin(FastAddRots(g_hero.motion.rot.f[2], DEG(180)));
         v.f[2] = 0.0f;
     }
     switch (g_hero.vehicle_mode) {
@@ -1072,7 +1071,7 @@ void clip_hero_horizontal_velocity(int flag) {
             f20 = fast_atan2(front->normal.f[2], vector_length_xy(&front->normal));
         }
     }
-    if (f20 >= 0.87266463f || k == GROUND_SLIPPERY || k == GROUND_SLIPPERY_NO_LEDGE) {
+    if (f20 >= DEG(50) || k == GROUND_SLIPPERY || k == GROUND_SLIPPERY_NO_LEDGE) {
         h3 = &g_hero;
         wall = &novalis_coll_hit;
         u = wall->normal.f;
@@ -1184,7 +1183,7 @@ void HeroGroundProbe(void) {
         }
         if (g_hero.ground_distance < 0.02f) {
             g_hero.frames_off_ground.s = 0;
-            if (g_hero.ground_slope.f <= 0.87266463f || g_hero.gravity_mode == 1 ||
+            if (g_hero.ground_slope.f <= DEG(50) || g_hero.gravity_mode == 1 ||
                 g_hero.state.control_mode == HERO_MODE_HOVERBOARD) {
                 g_hero.air_frames.s = 0;
                 g_hero.last_landed_moby = novalis_coll_hit.moby;
@@ -1233,14 +1232,14 @@ d1:
         return;
     }
     compute_rotated_vector_angles(&g_hero.ground_normal, &work);
-    if (-0.78539819f < work.f[1] && work.f[1] < 0.78539819f) {
+    if (-DEG(45) < work.f[1] && work.f[1] < DEG(45)) {
         g_hero.ground_pitch.f = work.f[1];
     }
-    if (-0.78539819f < work.f[0] && work.f[0] < 0.78539819f) {
+    if (-DEG(45) < work.f[0] && work.f[0] < DEG(45)) {
         g_hero.ground_roll.f = work.f[0];
     }
     for (i = 0; i < 2; i++) {
-        side = 1.5707964f;
+        side = DEG(90);
         if (i == 1) {
             side = -side;
         }
@@ -1254,10 +1253,10 @@ d1:
             }
             sceVu0Normalize(&foot_normal, &novalis_coll_hit.normal);
             compute_rotated_vector_angles(&foot_normal, &foot_angles);
-            if (-0.78539819f < foot_angles.f[1] && foot_angles.f[1] < 0.78539819f) {
+            if (-DEG(45) < foot_angles.f[1] && foot_angles.f[1] < DEG(45)) {
                 g_hero.foot_pitch.f[i] = foot_angles.f[1];
             }
-            if (-0.78539819f < foot_angles.f[0] && foot_angles.f[0] < 0.78539819f) {
+            if (-DEG(45) < foot_angles.f[0] && foot_angles.f[0] < DEG(45)) {
                 g_hero.foot_roll.f[i] = foot_angles.f[0];
             }
         } else {

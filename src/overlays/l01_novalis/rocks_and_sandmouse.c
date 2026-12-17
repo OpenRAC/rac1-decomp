@@ -227,7 +227,7 @@ void fan_update(SwayMoby *m) {
     if (v->sway < -1.0f) {
         v->sway = -1.0f;
     }
-    m->rotz = FastAddRots(m->rotz, g_frame_time * -12.566371f * v->sway);
+    m->rotz = FastAddRots(m->rotz, g_frame_time * -DEG(720) * v->sway);
 }
 typedef u32 u128_FB158 __attribute__((mode(TI), aligned(16)));
 
@@ -945,7 +945,7 @@ void bridge_half_update(char *p) {
             }
             break;
     }
-    self->rot.y = pendulum_vars->swing * 0.62831855f;
+    self->rot.y = pendulum_vars->swing * DEG(36);
     arm.q = 0;
     arm.f[2] = -11.0f;
     FastVecAdd(&arm, &arm, &pendulum_vars->pivot);
@@ -1223,9 +1223,9 @@ void green_mushroom_update(char *m) {
             scale_ratio = mushroom_moby->scale / mushroom_moby->pclass->scale;
             i = 0;
             do {
-                fragment_placement_angle = (f32)i * 1.5707964f;
+                fragment_placement_angle = (f32)i * DEG(90);
                 clear_u64_value(&fragment_rotation);
-                fragment_rotation.z = FastAddRots(fragment_placement_angle, 0.87266463f);
+                fragment_rotation.z = FastAddRots(fragment_placement_angle, DEG(50));
                 fragment_spawn_position.x = FastCos(fragment_placement_angle) * -0.57f * scale_ratio;
                 fragment_spawn_position.y = FastSin(fragment_placement_angle) * -0.57f * scale_ratio;
                 fragment_spawn_position.z = 0.0f;
@@ -1663,7 +1663,7 @@ void beehive_update(SpawnerMoby *m) {
                 InitKnockback_v(
                     n, nv->path, 5, 8, 0,
                     FastAddRots(fast_atan2(g_hero_r.motion.pos.f[0] - m->x, g_hero_r.motion.pos.f[1] - m->y),
-                                3.1415927f));
+                                DEG(180)));
                 n->state = 9;
             }
             break;
@@ -2043,9 +2043,9 @@ char *SpawnDebrisMoby(char *src, void *dir, float scale) {
         ((struct Moby *)m)->visible = 1;
         ((Moby *)m)->scale = ((Moby *)m)->scale * scale;
         vec_scale_to_length(&v->vel, dir, random_float_between(0.8f, 1.2f));
-        v->spin_x = randf_sym(0.0f, 0.008726646f);
-        v->spin_y = randf_sym(0.05235988f, 0.13962634f);
-        v->spin_z = randf_sym(0.0f, 0.017453292f);
+        v->spin_x = randf_sym(0.0f, DEG(0.5));
+        v->spin_y = randf_sym(DEG(3), DEG(8));
+        v->spin_z = randf_sym(0.0f, DEG(1));
         v->timer = scale_ticks(200);
         ((void (*)(void *))moby_build_matrix_v)(m);
     }

@@ -3074,7 +3074,7 @@ int menu_draw_noop(void) {
    both preview moby slots. */
 int enter_item_preview(void *arg0) {
     MenuScreen *p = (MenuScreen *)((char *)arg0);
-    p->data.preview.rotation_angle = 3.14159274f;
+    p->data.preview.rotation_angle = DEG(180);
     p->data.preview.state = 0;
     p->data.preview.moby = 0;
     p->data.preview.second_moby = 0;
@@ -3145,7 +3145,7 @@ int update_item_preview_moby(char *arg0) {
             spawned_moby->pos.x = preview_camera_base->pos.x + 6.0f;
             spawned_moby->pos.y = preview_camera_base->pos.y;
             spawned_moby->pos.z = preview_camera_base->pos.z - 0.3f;
-            spawned_moby->rot.z = 3.1415927f;
+            spawned_moby->rot.z = DEG(180);
             spawned_moby->update = rotate_item_preview_moby;
             *(void **)spawned_moby->pvars = arg0;
         }
@@ -3353,7 +3353,7 @@ s32 update_item_preview_binding(struct ItemPreviewBinding_1F238 *preview) {
                 moby->pos.z = gCamera_r3.pos.f[2] + preview_placements_r[item_index].z;
                 moby->rot.x = preview_placements_r[item_index].rotation_x;
                 moby->rot.y = preview_placements_r[item_index].rotation_y;
-                moby->rot.z = 3.1415927f;
+                moby->rot.z = DEG(180);
                 moby->update = update_item_preview_transform;
                 preview_vars = (struct ItemPreviewVars_1F238 *)moby->pvars;
                 preview_vars->owner = preview;
@@ -4936,7 +4936,7 @@ int draw_pause_ring(char *arg0) {
         f32 ang, slot_angle, x, y;
         s32 icon_entry_index;
 
-        ang = (f32)i * 0.7853982f + -1.5707964f;
+        ang = (f32)i * DEG(45) + -DEG(90);
         slot_angle = FastNormalizeAngle_v(ang, flag);
         x = cx + FastCos(slot_angle) * radius;
         y = cy + FastSin(slot_angle) * radius;
@@ -5686,7 +5686,7 @@ int draw_menu_side_indicator(MenuScreen *arg0) {
         buf = *(Glyph2 *)menu_side_indicator_clear_glyph_string;
         FontPrintLarge(arg0->width - 0x18, arg0->height / 2 - 8, 0x80FFA888L, &buf, -1);
         draw_rotated_sprite_v(192.0f, (float)(arg0->height << 3), 32, 16, GetFrameTex_v(GetIconFrame(0xE99E, 6)),
-                              128.0f, 256.0f, 3.14159274f);
+                              128.0f, 256.0f, DEG(180));
     }
     DoGifPaging();
     return 2;
@@ -6942,7 +6942,7 @@ int initialize_menu_preview_objects(char *arg0) {
         object->pos.x = camera->pos.f[0] + 4.0f;
         object->pos.y = camera->pos.f[1];
         object->pos.z = camera->pos.f[2] - 0.6f;
-        object->rot.z = 3.1415927f;
+        object->rot.z = DEG(180);
         object->update = (void (*)(struct Moby *))gadget_moby_update_noop;
         object_variables = (int *)object->pvars;
         object_variables[0] = (int)arg0;
@@ -7632,7 +7632,7 @@ void update_ammo_preview_transform(struct AmmoPreviewMoby *moby) {
     transform_vector_by_basis(offset, offset, source_moby->basis);
     FastVecAdd(moby->position, moby->position, offset);
     clear_u64_value(angles);
-    angles[2] = FastAddRots(orbit_angle, 1.5707964f);
+    angles[2] = FastAddRots(orbit_angle, DEG(90));
     euler_rotation_basis(rotation_basis, angles);
     multiply_matrix3x3(moby->basis, rotation_basis, moby->basis);
     refresh_moby_spatial_bounds_from_basis(moby);
@@ -7711,7 +7711,7 @@ int HelperMobyMenu_Init(MenuScreen *h) {
         m->pos.y = gCamera_r.pos.f[1] + 0.0f;
         m->pos.z = gCamera_r.pos.f[2] + -1.6f;
         m->update = (void (*)(struct Moby *))helper_moby_update_noop;
-        m->rot.z = 3.1415927f;
+        m->rot.z = DEG(180);
         v[0] = (int)h;
         v[1] = 0;
         v[2] = 0;

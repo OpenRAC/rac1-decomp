@@ -122,7 +122,7 @@ void sand_shark_update(unsigned char *moby) {
             ((Moby *)moby)->pos.y += FastSin(((Moby *)moby)->rot.z) * g_frame_time;
             if (fast_dec_timer(&d->i260)) {
                 d->i260 = scale_ticks(60);
-                a = d->f248 * 0.017453292f;
+                a = d->f248 * DEG_TO_RAD;
                 d->f244 = random_float_between(-a, a);
             }
             if (((Moby *)moby)->visible != 0 && (random_integer_below(255) & 1)) {
@@ -156,7 +156,7 @@ void sand_shark_update(unsigned char *moby) {
             if (random_integer_below(4) != 0) {
                 break;
             }
-            d->f244 = d->f248 * 0.017453292f;
+            d->f244 = d->f248 * DEG_TO_RAD;
             if (d->i284 != 0) {
                 d->f244 = d->f244 * (float)d->i284;
             } else if (random_integer_below(0x100) & 1) {
@@ -224,8 +224,8 @@ void sand_shark_update(unsigned char *moby) {
         case 15: {
             float *ang = (float *)(moby + 0x48);
             a = fast_atan2(d->tgt[0] - ((Moby *)moby)->pos.x, d->tgt[1] - ((Moby *)moby)->pos.y);
-            SteerAngleWithVelocity(ang, &d->f240, a, g_frame_time_sq * 6.2831855f, g_frame_time_sq * 6.2831855f,
-                                   g_frame_time * 6.2831855f);
+            SteerAngleWithVelocity(ang, &d->f240, a, g_frame_time_sq * DEG(360), g_frame_time_sq * DEG(360),
+                                   g_frame_time * DEG(360));
             if (d->t25E == 0) {
                 ((Moby *)moby)->state = 18;
                 break;
@@ -526,7 +526,7 @@ void sand_shark_update(unsigned char *moby) {
             /* fall through */
         case 13: {
             float lim;
-            ((Moby *)moby)->rot.y = FastSubRots(((Moby *)moby)->rot.y, g_frame_time * 12.566371f);
+            ((Moby *)moby)->rot.y = FastSubRots(((Moby *)moby)->rot.y, g_frame_time * DEG(720));
             FastVecAdd(moby + 0x10, moby + 0x10, d->vel);
             d->vel[2] -= g_frame_time_sq * 10.8f;
             lim = sand_shark_sink_depth;

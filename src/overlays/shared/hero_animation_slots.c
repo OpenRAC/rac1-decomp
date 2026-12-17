@@ -95,7 +95,7 @@ int probe_hero_ledge_edge(Vec4 *pos, f32 *dir) {
     step = 0.25f;
     i = 0;
     top_margin = 0.15f;
-    max_slope = 0.34906584f; /* 20 degrees */
+    max_slope = DEG(20); /* 20 degrees */
     probe.f[0] += FastCos(g_hero.motion.rot.f[2]) * g_hero.capsule_radius;
     probe.f[1] += FastSin(g_hero.motion.rot.f[2]) * g_hero.capsule_radius;
     do {
@@ -145,7 +145,7 @@ int probe_hero_ledge_edge(Vec4 *pos, f32 *dir) {
     if (!hit)
         return 0;
 
-    if (FastDiffRots(*dir, FastAddRots(wall_yaw, 3.14159274f)) < 1.13446403f) {
+    if (FastDiffRots(*dir, FastAddRots(wall_yaw, DEG(180))) < DEG(65)) {
         /* walk along the wall normal until the top ends */
         limit = 2.4f;
         inc = 0.07f;
@@ -170,7 +170,7 @@ int probe_hero_ledge_edge(Vec4 *pos, f32 *dir) {
             edge.f[2] = top.f[2];
             edge.f[0] += FastCos(wall_yaw) * d;
             edge.f[1] += FastSin(wall_yaw) * d;
-            if (0.52359879f < FastDiffRots(FastAddRots(wall_yaw, 3.14159274f), *dir))
+            if (DEG(30) < FastDiffRots(FastAddRots(wall_yaw, DEG(180)), *dir))
                 return 0;
             return 1;
         } while (d < limit);
@@ -444,7 +444,7 @@ int hero_get_state_aim_pitch(int id, float *out) {
     *out = 0.0f;
     switch (id) {
         case 55:
-            *out = -0.95993108f;
+            *out = -DEG(55);
             return 1;
         case 49:
         case 50:
@@ -459,7 +459,7 @@ int hero_get_state_aim_pitch(int id, float *out) {
         case 29:
         case 31:
             if (25.0f < g_hero.anim_frame)
-                *out = -1.30899692f;
+                *out = -DEG(75);
             return 1;
     }
     return 0;
@@ -1599,8 +1599,8 @@ void update_hero_item_mobys(void) {
                         random_range = scale_ticks(120);
                         angle =
                             FastSin((((((f32)(level_frame_counter % random_range)) / IntToFloat(random_range)) * 2.0f) *
-                                     3.1415927f) +
-                                    (-3.1415927f));
+                                     DEG(180)) +
+                                    (-DEG(180)));
                         color_red = truncate_float_to_s32(angle * 90.0f);
                         color_green = truncate_float_to_s32(angle * 50.0f);
                         color_blue = truncate_float_to_s32(angle * 10.0f);
@@ -2313,8 +2313,8 @@ s32 hero_check_damage(s32 arg) {
     } else if (tbl->source != 0) {
         FastVecSub(&v, hero_pos, &((Moby *)tbl->source)->pos);
     } else {
-        v.f[0] = FastCos(FastAddRots(g_hero.motion.rot.f[2], 3.1415927f));
-        v.f[1] = FastSin(FastAddRots(g_hero.motion.rot.f[2], 3.1415927f));
+        v.f[0] = FastCos(FastAddRots(g_hero.motion.rot.f[2], DEG(180)));
+        v.f[1] = FastSin(FastAddRots(g_hero.motion.rot.f[2], DEG(180)));
         v.f[2] = 0.0f;
     }
     switch (g_hero.vehicle_mode) {
@@ -2637,13 +2637,13 @@ void stick_target(float scale, int mode) {
     w->motion.move_yaw = fast_atan2(-v.f[1], -v.f[0]);
     if (mode == 2) {
         w->motion.move_yaw =
-            IntToFloat(truncate_float_to_s32_r((w->motion.move_yaw + 3.1415927f) * 0.63662f + 0.5f) & 3) * 1.5707964f -
-            3.1415927f;
+            IntToFloat(truncate_float_to_s32_r((w->motion.move_yaw + DEG(180)) * 0.63662f + 0.5f) & 3) * DEG(90) -
+            DEG(180);
     }
     if (mode == 3) {
         w->motion.move_yaw =
-            IntToFloat(truncate_float_to_s32_r((w->motion.move_yaw + 3.1415927f) * 1.27324f + 0.5f) & 7) * 0.785398f -
-            3.1415927f;
+            IntToFloat(truncate_float_to_s32_r((w->motion.move_yaw + DEG(180)) * 1.27324f + 0.5f) & 7) * 0.785398f -
+            DEG(180);
     }
     if (mode == 4) {
         w->motion.move_yaw = FastAddRots(w->motion.move_yaw, w->motion.rot.f[2]);
@@ -2746,11 +2746,11 @@ void turn_hero_toward_move_direction_for_item(void) {
     if (hero_slot_item_id(0) == ITEM_PYROCITOR) {
         a = g_frame_scale_sq * 0.006f;
         b = g_frame_scale_sq * 0.07f;
-        c = g_frame_time * 13.962634086608887f;
+        c = g_frame_time * DEG(800);
     } else {
         a = g_frame_scale_sq * 0.002f;
         b = g_frame_scale_sq * 0.07f;
-        c = g_frame_time * 6.981317043304443f;
+        c = g_frame_time * DEG(400);
     }
     turn_to(0, a, b, c);
 }
@@ -2761,7 +2761,7 @@ void turn_hero_toward_move_direction_with_stick_scale(void) {
     int v;
     s = (g->stick_magnitude + 1.0f) * 0.5f;
     a = g_frame_scale_sq * 0.019f * s;
-    c = g_frame_time * 9.948376655578613f * s;
+    c = g_frame_time * DEG(570) * s;
     b = g_frame_scale_sq * 0.1f;
     if (g->run_quick_turn != 0) {
         a = a * 1.1f;
@@ -2772,7 +2772,7 @@ void turn_hero_toward_move_direction_with_stick_scale(void) {
         if (g->item_anim_active != 0) {
             a = g_frame_scale_sq * 0.003f;
             b = g_frame_scale_sq * 0.04f;
-            c = g_frame_time * 4.363323211669922f;
+            c = g_frame_time * DEG(250);
         }
     }
     turn_to(0, a, b, c);
@@ -2798,7 +2798,7 @@ void set_planar_vel(float heading) {
     float out[4];
 
     y = g->motion.rot.f[2];
-    if (heading <= 3.14159274f) {
+    if (heading <= DEG(180)) {
         y = heading;
     }
     r = g->ground_speed;
@@ -2831,7 +2831,7 @@ void correct_hero_airborne_wall_velocity(void) {
 
     if (p->air_frames.s != 0 && p->ground_distance < 0.15f) {
         if (0.0f < p->motion.displacement.f[2] && p->wall_hit != 0 && 0.0f < p->wall_contact_normal.f[2]) {
-            if (fast_atan2(p->wall_contact_normal.f[2], vector_length_xy(&p->wall_contact_normal)) >= 0.87266463f) {
+            if (fast_atan2(p->wall_contact_normal.f[2], vector_length_xy(&p->wall_contact_normal)) >= DEG(50)) {
                 qcopy(v, &p->wall_contact_normal);
                 v[2] = 0.0f;
                 sceVu0Normalize(v, v);
@@ -2917,7 +2917,7 @@ void clip_hero_velocity_against_probed_surfaces(int arg) {
                                                       vector_length_xy(&((CollisionHit *)pos_base)->normal.f[0]));
             }
         }
-        if (primary_hit_normal_angle >= 0.87266463f || r == 8 || r == 12) {
+        if (primary_hit_normal_angle >= DEG(50) || r == 8 || r == 12) {
             h4 = &g_hero;
             hit = &coll_hit_result;
             *(s32 *)&hit->normal.f[2] = 0;
@@ -3069,7 +3069,7 @@ void update_hero_ground_contact_and_surface_slopes(void) {
         }
         if (g_hero.ground_distance < 0.02f) {
             g_hero.frames_off_ground.s = 0;
-            if (g_hero.ground_slope.f <= 0.87266463f || g_hero.gravity_mode == 1 ||
+            if (g_hero.ground_slope.f <= DEG(50) || g_hero.gravity_mode == 1 ||
                 g_hero.state.control_mode == HERO_MODE_HOVERBOARD) {
                 g_hero.air_frames.s = 0;
                 g_hero.last_landed_moby = coll_hit_result.moby;
@@ -3118,14 +3118,14 @@ d1:
         return;
     }
     compute_rotated_vector_angles(&g_hero.ground_normal, &work);
-    if (-0.78539819f < work.f[1] && work.f[1] < 0.78539819f) {
+    if (-DEG(45) < work.f[1] && work.f[1] < DEG(45)) {
         g_hero.ground_pitch.f = work.f[1];
     }
-    if (-0.78539819f < work.f[0] && work.f[0] < 0.78539819f) {
+    if (-DEG(45) < work.f[0] && work.f[0] < DEG(45)) {
         g_hero.ground_roll.f = work.f[0];
     }
     for (i = 0; i < 2; i++) {
-        side = 1.5707964f;
+        side = DEG(90);
         if (i == 1) {
             side = -side;
         }
@@ -3139,10 +3139,10 @@ d1:
             }
             sceVu0Normalize(&foot_normal, &coll_hit_result.normal);
             compute_rotated_vector_angles(&foot_normal, &foot_angles);
-            if (-0.78539819f < foot_angles.f[1] && foot_angles.f[1] < 0.78539819f) {
+            if (-DEG(45) < foot_angles.f[1] && foot_angles.f[1] < DEG(45)) {
                 g_hero.foot_pitch.f[i] = foot_angles.f[1];
             }
-            if (-0.78539819f < foot_angles.f[0] && foot_angles.f[0] < 0.78539819f) {
+            if (-DEG(45) < foot_angles.f[0] && foot_angles.f[0] < DEG(45)) {
                 g_hero.foot_roll.f[i] = foot_angles.f[0];
             }
         } else {

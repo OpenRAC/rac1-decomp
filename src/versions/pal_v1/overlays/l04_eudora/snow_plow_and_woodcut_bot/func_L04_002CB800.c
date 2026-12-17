@@ -54,10 +54,10 @@ void snow_plow_update(VehicleMoby *m) {
                 break;
             }
             case 1:
-                MobySpringTurn(m, &d->turn_velocity, l04_cuboids[d->selected].angle, g_frame_time_sq * 1.0471976f,
-                               g_frame_time_sq * 3.1415927f, g_frame_time * 3.1415927f);
+                MobySpringTurn(m, &d->turn_velocity, l04_cuboids[d->selected].angle, g_frame_time_sq * DEG(60),
+                               g_frame_time_sq * DEG(180), g_frame_time * DEG(180));
                 if (vec_distance_xy(&m->pos, &l04_cuboids[d->selected].pos) < 1.0f &&
-                    FastDiffRots(m->rot.f[2], l04_cuboids[d->selected].angle) < 0.17453292f) {
+                    FastDiffRots(m->rot.f[2], l04_cuboids[d->selected].angle) < DEG(10)) {
                     d->phase = 2;
                     d->phase_timer = scale_ticks(300);
                 }
@@ -73,10 +73,10 @@ void snow_plow_update(VehicleMoby *m) {
                 break;
             case 3: {
                 float length, step;
-                MobySpringTurn(m, &d->turn_velocity, d->start_angle, g_frame_time_sq * 1.0471976f,
-                               g_frame_time_sq * 3.1415927f, g_frame_time * 3.1415927f);
+                MobySpringTurn(m, &d->turn_velocity, d->start_angle, g_frame_time_sq * DEG(60),
+                               g_frame_time_sq * DEG(180), g_frame_time * DEG(180));
                 if (vec_distance_xy(&m->pos, &d->start_pos) < 1.0f &&
-                    FastDiffRots(m->rot.f[2], d->start_angle) < 0.034906585f) {
+                    FastDiffRots(m->rot.f[2], d->start_angle) < DEG(2)) {
                     d->phase = 0;
                     d->phase_timer = scale_ticks(600);
                     d->speed = zero;
@@ -116,7 +116,7 @@ void snow_plow_update(VehicleMoby *m) {
         switch ((s16)((u16)m->cls - 0x1D2)) {
             case 0:
             case 14:
-                d->angle0 = FastAddRots(d->angle0, g_frame_time * 12.566371f);
+                d->angle0 = FastAddRots(d->angle0, g_frame_time * DEG(720));
                 build_axis_rotation_quaternion(d->matrix0 + 0x10, 0, d->angle0);
                 break;
             case 19:
@@ -125,14 +125,14 @@ void snow_plow_update(VehicleMoby *m) {
             case 29:
             case 32:
             case 89:
-                d->angle0 = FastAddRots(d->angle0, g_frame_time * 12.566371f);
+                d->angle0 = FastAddRots(d->angle0, g_frame_time * DEG(720));
                 build_axis_rotation_quaternion(d->matrix0 + 0x10, 2, d->angle0);
                 break;
             case 22:
             case 27:
-                d->angle0 = FastAddRots(d->angle0, g_frame_time * 12.566371f);
+                d->angle0 = FastAddRots(d->angle0, g_frame_time * DEG(720));
                 build_axis_rotation_quaternion(d->matrix0 + 0x10, 2, d->angle0);
-                d->angle1 = FastAddRots(d->angle1, g_frame_time * 12.566371f);
+                d->angle1 = FastAddRots(d->angle1, g_frame_time * DEG(720));
                 build_axis_rotation_quaternion(d->matrix1 + 0x10, 2, d->angle1);
                 break;
         }
@@ -148,7 +148,7 @@ void snow_plow_update(VehicleMoby *m) {
                 transform_vector_by_basis(&delta, &delta, m->matrix);
                 FastVecAdd(&other->pos, &m->pos, &delta);
                 qcopy(&other->rot, &m->rot);
-                other->rot.f[1] = FastAddRots(other->rot.f[1], 1.5707964f);
+                other->rot.f[1] = FastAddRots(other->rot.f[1], DEG(90));
                 MobyAnimAdvance(other);
                 moby_build_matrix(other);
                 refresh_moby_spatial_bounds_from_basis(other);
@@ -310,7 +310,7 @@ void snow_plow_update(VehicleMoby *m) {
     if (d->visibility_active) {
         if (fast_dec_timer(&d->visibility_timer) &&
             FastDiffRots(eudora_camera.angle,
-                         fast_atan2(m->pos.f[0] - eudora_camera.x, m->pos.f[1] - eudora_camera.y)) > 1.5707964f) {
+                         fast_atan2(m->pos.f[0] - eudora_camera.x, m->pos.f[1] - eudora_camera.y)) > DEG(90)) {
             m->sort = *(s32 *)(m->metadata + 0x10);
             m->flags &= 0xFFBE;
             d->visibility_active = 0;

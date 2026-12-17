@@ -112,7 +112,7 @@ void breakable_window_update(char *moby) {
                     qcopy(pos, (void *)(state + base + 0x30));
                     qcopy(from, (void *)(state + base + 0x70));
                 }
-                from[0] = D_L06_001620E0_ff * 0.017453292f;
+                from[0] = D_L06_001620E0_ff * DEG_TO_RAD;
                 qcopy(rot, D_0013F3D0_ffcb0 + 0xE9D);
                 qcopy(target, D_0013F3D0_ffcb0 + 0xE9D + 16);
                 target[1] = from[1];

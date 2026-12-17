@@ -266,7 +266,7 @@ void open_vendor_menu(VendorMoby_pv *m) {
         *(f32 *)((char *)m + 0x14) = gCameraLvl.y;
         *(f32 *)((char *)m + 0x18) = gCameraLvl.z - vendor_camera_eye_local_offset_z;
         clear_u64_value(&m->rot);
-        m->rot.f[2] = 3.1415927f;
+        m->rot.f[2] = DEG(180);
         moby_build_matrix(m);
         m->state = 3;
         VP.mode = 1;
@@ -333,7 +333,7 @@ void open_vendor_menu(VendorMoby_pv *m) {
     if (VP.mode == 0) {
         transform_vector_by_basis(&VP.eye, &vendor_camera_eye_local_offset, VP.moby + 0xC0);
         FastVecAdd(&VP.eye, &VP.eye, VP.moby + 0x10);
-        VP.look.f[2] = FastAddRots(*(f32 *)(VP.moby + 0x48), 3.1415927f);
+        VP.look.f[2] = FastAddRots(*(f32 *)(VP.moby + 0x48), DEG(180));
         jet_mount(&VP.eye, &VP.look, 1, 0, 0);
         set_camera_position(&VP.eye);
         set_camera_rotation(&VP.look);
@@ -414,7 +414,7 @@ void close_vendor_menu(int exit_cutscene_completed) {
         FastVecAdd(&world_position, &world_position, (char *)vendor_state_base->moby + 0x10);
         euler_rotation.x = 0.0f;
         euler_rotation.y = 0.0f;
-        euler_rotation.z = FastAddRots(*(float *)((char *)vendor_state_base->moby + 0x48), 3.1415927f);
+        euler_rotation.z = FastAddRots(*(float *)((char *)vendor_state_base->moby + 0x48), DEG(180));
         if (exit_cutscene_completed == 0) {
             place_hero(&world_position, &euler_rotation, HERO_STATE_IDLE, 0);
             jet_end_mount(2);
@@ -534,7 +534,7 @@ void start_vendor_exit_cutscene(void) {
     *(f32 *)((char *)g + 0xC8) += 2.0f;
     *(f32 *)((char *)g + 0xC8) = ProbeGroundHeight_v(0.5f, vec, 0);
     clear_u64_value((char *)g + 0xB0);
-    *(f32 *)((char *)g + 0xB8) = FastAddRots(((Moby *)g->moby)->rot.z, 3.1415927f);
+    *(f32 *)((char *)g + 0xB8) = FastAddRots(((Moby *)g->moby)->rot.z, DEG(180));
     euler_rotation_basis((char *)g + 0x80, (char *)g + 0xB0);
     FastMemSet(&cutscene_state, 0, 448);
     FastMemSet(hero_scale_manipulator, 0, 64);
@@ -600,7 +600,7 @@ void restore_hero_after_vendor_exit_cutscene(void) {
     FastVecAdd(&world_position, &world_position, &vendor_state_base->actor->pos);
     *(int *)&euler_rotation.x = 0;
     *(int *)&euler_rotation.y = 0;
-    euler_rotation.z = FastAddRots(vendor_state_base->actor->yaw, -1.5707964f);
+    euler_rotation.z = FastAddRots(vendor_state_base->actor->yaw, -DEG(90));
     place_hero(&world_position, &euler_rotation, HERO_STATE_IDLE, 1);
     decrement_resource_counter();
     mode_block = (MusicModeBlock *)(&cd_read_state);

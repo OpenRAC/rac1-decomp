@@ -19,19 +19,19 @@ void gold_bolt_update(Moby *moby) {
             moby->rot.y = random_angle_radians();
             moby->rot.z = random_angle_radians();
             moby->rot.w = random_angle_radians();
-            vars->unk68 = D_L01_00161FB0_00309078 * 0.017453292f * g_frame_time_r;
-            vars->unk64 = D_L01_00161FB4_00309078 * 0.017453292f * g_frame_time_r;
-            vars->unk60 = D_L01_00161FB8_00309078 * 0.017453292f * g_frame_time_r;
+            vars->unk68 = D_L01_00161FB0_00309078 * DEG_TO_RAD * g_frame_time_r;
+            vars->unk64 = D_L01_00161FB4_00309078 * DEG_TO_RAD * g_frame_time_r;
+            vars->unk60 = D_L01_00161FB8_00309078 * DEG_TO_RAD * g_frame_time_r;
             moby->state = 1;
             initialize_gold_bolt_data_r(moby);
             return;
         case 1:
             moby->scale = ((Class_00309078 *)moby->pclass)->scale * D_L01_00161FA0_00309078;
             moby->pos.z = vars->home.z + D_L01_00161FA4_00309078 + D_L01_00161FA8_00309078 * FastSin(moby->rot.w);
-            moby->rot.x = FastAddRots(moby->rot.x, D_L01_00161FB0_00309078 * 0.017453292f * g_frame_time_r);
-            moby->rot.y = FastAddRots(moby->rot.y, D_L01_00161FB4_00309078 * 0.017453292f * g_frame_time_r);
-            moby->rot.z = FastAddRots(moby->rot.z, D_L01_00161FB8_00309078 * 0.017453292f * g_frame_time_r);
-            moby->rot.w = FastAddRots(moby->rot.w, D_L01_00161FBC_00309078 * 0.017453292f * g_frame_time_r);
+            moby->rot.x = FastAddRots(moby->rot.x, D_L01_00161FB0_00309078 * DEG_TO_RAD * g_frame_time_r);
+            moby->rot.y = FastAddRots(moby->rot.y, D_L01_00161FB4_00309078 * DEG_TO_RAD * g_frame_time_r);
+            moby->rot.z = FastAddRots(moby->rot.z, D_L01_00161FB8_00309078 * DEG_TO_RAD * g_frame_time_r);
+            moby->rot.w = FastAddRots(moby->rot.w, D_L01_00161FBC_00309078 * DEG_TO_RAD * g_frame_time_r);
             update_gold_bolt_glow_rings_r(moby);
             if (!random_integer_below(D_L01_00161FE0_00309078)) {
                 spawn_gold_bolt_particles_r(moby);
@@ -62,7 +62,7 @@ void gold_bolt_update(Moby *moby) {
             at.z = 0.0f;
             FastVecAdd(&at, &at, &vars->home);
             clear_u64_value(&look);
-            look.z = FastAddRots(vars->home.w, 3.1415927f);
+            look.z = FastAddRots(vars->home.w, DEG(180));
             FadeToBlack(scale_ticks(10));
             if (hero_00309078.vehicle_mode == HERO_AS_HOLOGUISE) {
                 exit_hero_vehicle_mode_and_restore_moby();
@@ -72,12 +72,12 @@ void gold_bolt_update(Moby *moby) {
             at2.x = FastCos(vars->home.w) * 1.25f;
             at2.y = FastSin(vars->home.w) * 1.25f;
             at2.z = 0.0f;
-            at2.x += FastCos(FastAddRots(vars->home.w, 1.5707964f)) * 4.0f;
-            at2.y += FastSin(FastAddRots(vars->home.w, 1.5707964f)) * 4.0f;
+            at2.x += FastCos(FastAddRots(vars->home.w, DEG(90))) * 4.0f;
+            at2.y += FastSin(FastAddRots(vars->home.w, DEG(90))) * 4.0f;
             FastVecAdd(&at2, &at2, &vars->home);
             at2.z += 1.0f;
             clear_u64_value(&look2);
-            look2.z = FastSubRots(vars->home.w, 1.5707964f);
+            look2.z = FastSubRots(vars->home.w, DEG(90));
             jet_mount(&at2, &look2, 1, 0, 0);
             set_camera_position(&at2);
             set_camera_rotation(&look2);

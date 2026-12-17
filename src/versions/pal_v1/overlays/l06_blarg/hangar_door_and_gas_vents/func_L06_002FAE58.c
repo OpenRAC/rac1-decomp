@@ -152,8 +152,8 @@ void alien_queen_update(unsigned char *moby) {
             SteerAngleWithVelocity_q(
                 &((struct Moby *)moby)->rot.z,
                 fast_atan2(target->pos.x - ((Moby *)moby)->pos.x, target->pos.y - ((Moby *)moby)->pos.y), &data->unk_E0,
-                g_frame_time_sq_q * 6.2831855f, g_frame_time_sq_q * 6.2831855f, g_frame_time_q * 3.1415927f);
-            if (turn < 0.7853982f && alien_queen_attack_range < dist) {
+                g_frame_time_sq_q * DEG(360), g_frame_time_sq_q * DEG(360), g_frame_time_q * DEG(180));
+            if (turn < DEG(45) && alien_queen_attack_range < dist) {
                 ApproachValue_q(&data->unk_E8, alien_queen_walk_speed * g_frame_time_q,
                                 alien_queen_movement_acceleration_gp * g_frame_time_sq_q);
             } else if (dist < alien_queen_back_off_range) {
@@ -177,7 +177,7 @@ void alien_queen_update(unsigned char *moby) {
                 ((Moby *)moby)->state = 12;
                 break;
             }
-            if (dist < alien_queen_attack_range && turn < alien_queen_attack_arc * 0.017453292f) {
+            if (dist < alien_queen_attack_range && turn < alien_queen_attack_arc * DEG_TO_RAD) {
                 ((Moby *)moby)->state = 9;
                 ((Moby *)moby)->command = 7;
                 if ((unsigned char)((Moby *)moby)->prev_seq != 4) {
@@ -201,8 +201,8 @@ void alien_queen_update(unsigned char *moby) {
         case 9:
             fast_dec_timer(&data->timer);
             SteerAngleWithVelocity_q(&((struct Moby *)moby)->rot.z, ((Moby *)moby)->rot.z, &data->unk_E0,
-                                     g_frame_time_sq_q * 6.2831855f, g_frame_time_sq_q * 6.2831855f,
-                                     g_frame_time_q * 3.1415927f);
+                                     g_frame_time_sq_q * DEG(360), g_frame_time_sq_q * DEG(360),
+                                     g_frame_time_q * DEG(180));
             if (((Moby *)moby)->anim_flags & 2) {
                 ((Moby *)moby)->state = 10;
                 if ((unsigned char)((Moby *)moby)->prev_seq != 5) {
@@ -267,8 +267,8 @@ void alien_queen_update(unsigned char *moby) {
             SteerAngleWithVelocity_q(
                 &((struct Moby *)moby)->rot.z,
                 fast_atan2(data->home_x - ((Moby *)moby)->pos.x, data->home_y - ((Moby *)moby)->pos.y), &data->unk_E0,
-                g_frame_time_sq_q * 6.2831855f, g_frame_time_sq_q * 6.2831855f, g_frame_time_q * 3.1415927f);
-            if (turn < 0.7853982f) {
+                g_frame_time_sq_q * DEG(360), g_frame_time_sq_q * DEG(360), g_frame_time_q * DEG(180));
+            if (turn < DEG(45)) {
                 FastVecSub(v, home, pos);
                 v[2] = 0.0f;
                 vec_scale_to_length(v, v, alien_queen_walk_speed * g_frame_time_q);

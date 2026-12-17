@@ -33,8 +33,8 @@ void pool_init_tiles(VuChainRecord *records, int count) {
             libc_memset(records[i].slots[j].blocks[5], 0, 64);
             libc_memset(records[i].slots[j].tail, 0, 24);
         }
-        records[i].f30 = 1.57079637f;
-        records[i].f34 = -1.57079637f;
+        records[i].f30 = DEG(90);
+        records[i].f34 = -DEG(90);
         records[i].f38 = 0.02f;
         records[i].f3C = -0.031f;
         records[i].f40 = 0.03f;

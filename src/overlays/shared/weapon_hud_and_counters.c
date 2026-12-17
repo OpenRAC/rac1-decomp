@@ -1150,10 +1150,10 @@ void update_hud_item_selector_selection_and_visibility(Obj_38530 *p) {
     old = p->selected_slot;
     if ((p->w78 >> 24) == 1 && (((int)g_controller_state_r.held_unmasked) & 0x10)) {
         if (mag > 0.9f) {
-            a = ang + 3.1415927f + 3.1415927f + 1.5707964f + 3.1415927f / (float)quick_select_slot_count;
-            f = a * ((float)quick_select_slot_count / 6.2831855f);
-            r = (float)old * 6.2831855f / IntToFloat(quick_select_slot_count) - 3.1415927f;
-            if (old == -1 || FastDiffRots(r, FastSubRots(ang, 1.5707964f)) > 0.58904862f) {
+            a = ang + DEG(180) + DEG(180) + DEG(90) + DEG(180) / (float)quick_select_slot_count;
+            f = a * ((float)quick_select_slot_count / DEG(360));
+            r = (float)old * DEG(360) / IntToFloat(quick_select_slot_count) - DEG(180);
+            if (old == -1 || FastDiffRots(r, FastSubRots(ang, DEG(90))) > 0.58904862f) {
                 s = (int)f % quick_select_slot_count;
                 if (((s ^ 1) & 1)) {
                     float fr = f - (float)truncate_float_to_s32(f);
@@ -1165,7 +1165,7 @@ void update_hud_item_selector_selection_and_visibility(Obj_38530 *p) {
                 }
                 p->selected_slot = s;
                 n = -1;
-                (quick_select_slot_angle_offset) = FastNormalizeAngle(a - ((float)s * 0.7853982f + 0.39269909f));
+                (quick_select_slot_angle_offset) = FastNormalizeAngle(a - ((float)s * DEG(45) + DEG(22.5)));
                 if ((quick_select_slot_angle_offset) > 0.0f)
                     n = 1;
             }
@@ -1337,8 +1337,7 @@ int draw_hud_item_selector_panel(HudElem *rec) {
     draw_hud_sprite(GetIconFrame(0xe934, 0), x + GI(quick_select_width), y, -half_w, half_h, alpha);
     draw_hud_sprite(GetIconFrame(0xe934, 0), x, y + GI(quick_select_height), half_w, -half_h, alpha);
     for (i = 0; i < quick_select_slot_count; i++) {
-        angle =
-            FastAddRots(((float)i + (float)i) * 3.1415927f / (float)quick_select_slot_count - 3.1415927f, 1.5707964f);
+        angle = FastAddRots(((float)i + (float)i) * DEG(180) / (float)quick_select_slot_count - DEG(180), DEG(90));
         icon_x = x + GI(quick_select_center_x) +
                  (int)(GF(quick_select_ring_radius) * FastCos(angle) * GF(quick_select_ring_aspect));
         icon_y = y + GI(quick_select_center_y) + (int)(GF(quick_select_ring_radius) * FastSin(angle));
@@ -1515,8 +1514,7 @@ void update_hud_radial_selector_selection_and_visibility(Obj *o) {
         if (0.9f < len) {
             n = (*(int *)&quick_select_slot_count_r);
             o->selected_slot =
-                (int)((ang + 3.1415927f + 3.1415927f + 1.5707964f + 3.1415927f / (float)n) * ((float)n / 6.2831855f)) %
-                n;
+                (int)((ang + DEG(180) + DEG(180) + DEG(90) + DEG(180) / (float)n) * ((float)n / DEG(360))) % n;
         }
         if (((int)g_controller_state.pressed_unmasked) & 0xF000) {
             cur = o->selected_slot;
@@ -1676,8 +1674,7 @@ int draw_hud_radial_selector_panel(Elem *e) {
     draw_hud_sprite(GetIconFrame(0xE934, 1), x, y + D_L00_0015F7FC_239918, hw, -hh, a);
     for (i = 0; i < quick_select_slot_count_r2; i++) {
         int X, Y;
-        float f20 =
-            FastAddRots((float)i * 2.0f * 3.1415927f / (float)quick_select_slot_count_r2 - 3.1415927f, 1.5707964f);
+        float f20 = FastAddRots((float)i * 2.0f * DEG(180) / (float)quick_select_slot_count_r2 - DEG(180), DEG(90));
         X = x + D_L00_0015F800_239918 + (int)(D_L00_0015F86C_239918 * FastCos(f20) * D_L00_0015F8A4_239918);
         Y = y + D_L00_0015F804_239918 + (int)(D_L00_0015F86C_239918 * FastSin(f20));
         if (e->sel == i && hud_selector_slot_tables_r3[D_L00_0015F80C_239918][i].icon_bank != 0) {

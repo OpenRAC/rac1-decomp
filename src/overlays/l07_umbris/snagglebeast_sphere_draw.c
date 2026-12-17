@@ -83,8 +83,8 @@ void draw_snagglebeast_sphere_quad_strips(char *moby, int arg2, float fa, float 
     quad.uv[3][1] = quad.uv[2][1];
     step = (fe - ph) * 0.0625f;
     ustep = fc * 0.0625f;
-    da = 0.3926991f;
-    for (angle = -2.7488937f; angle < 3.1415927f; angle = next) {
+    da = DEG(22.5);
+    for (angle = -2.7488937f; angle < DEG(180); angle = next) {
         qcopy(&quad.pos[2], vA0);
         qcopy(&quad.pos[3], vA0);
         next = angle + da;
@@ -94,7 +94,7 @@ void draw_snagglebeast_sphere_quad_strips(char *moby, int arg2, float fa, float 
         color |= fx_tint(col);
         quad.colors[3] = color;
         quad.colors[2] = color;
-        for (theta = ustep + -1.5707964f; theta <= fc - 1.5707964f; theta += ustep) {
+        for (theta = ustep + -DEG(90); theta <= fc - DEG(90); theta += ustep) {
             qcopy(&quad.pos[0], &quad.pos[2]);
             qcopy(&quad.pos[1], &quad.pos[3]);
             ph += step;

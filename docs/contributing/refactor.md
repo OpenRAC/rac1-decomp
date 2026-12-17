@@ -145,6 +145,7 @@ top:
 - **A text id gets its name:** `msg_string(TEXT_QUIT_GAME)`, see [names.md](names.md#name-a-text).
 - **A character is written as one:** `c < ' '`, not `c < 0x20`.
 - Small numbers under 10 need no `0x`.
+- Write an angle in degrees: `DEG(90)`, not `1.5707964f`. `DEG_TO_RAD` turns a variable from degrees to radians.
 - **Floats carry `f`:** `1.0f`, never `1.0`. On the EE a `double` is done in software, so a missing
   `f` changes the code (the Majora's Mask guide says the same of IDO).
 - **True and false.** The code is C89 and has no `bool`. A function that returns only 0 or 1 and is

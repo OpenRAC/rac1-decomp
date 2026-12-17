@@ -426,8 +426,8 @@ void compute_tresspasser_pad_camera_transform(float *pos, float *rot, Moby *moby
 
     idx = vars->scene_point_idx;
     if (idx == -1) {
-        left = FastAddRots(moby->rot.z, 1.57079637f);
-        right = FastAddRots(moby->rot.z, -1.57079637f);
+        left = FastAddRots(moby->rot.z, DEG(90));
+        right = FastAddRots(moby->rot.z, -DEG(90));
         to = fast_atan2(aridia_player_camera_r.x - moby->pos.x, aridia_player_camera_r.y - moby->pos.y);
         dl = FastDiffRots(to, left);
         pick = dl < FastDiffRots(to, right) ? left : right;
@@ -439,7 +439,7 @@ void compute_tresspasser_pad_camera_transform(float *pos, float *rot, Moby *moby
         pos[2] += 1.0f;
         rot[0] = 0;
         rot[1] = 0;
-        rot[2] = FastAddRots(pick, 3.14159274f);
+        rot[2] = FastAddRots(pick, DEG(180));
     } else {
         base = l02_cuboids;
         qcopy(pos, base + idx * 128 + 0x30);
@@ -572,7 +572,7 @@ void tresspasser_pad_update(Moby *moby) {
                 jet_mount(&aridia_player_camera_r2.v140, &aridia_player_camera_r2.v150, 1, 0, 0);
             }
             i = 0;
-            if (0.99f <= data->camera_t && FastDiffRots(aridia_player_camera_r2.v150.z, camera_rot.z) < 0.017453292f) {
+            if (0.99f <= data->camera_t && FastDiffRots(aridia_player_camera_r2.v150.z, camera_rot.z) < DEG(1)) {
                 AddDrawCallback_r(draw_tresspasser_puzzle_r, moby);
                 for (i = 0; i < 12; i++) {
                     if (data->markers[i] == 1) {
@@ -580,8 +580,8 @@ void tresspasser_pad_update(Moby *moby) {
                     }
                 }
                 if (0.0f < data->turn_angle) {
-                    data->turn_angle = FastAddRots(data->turn_angle, g_frame_time_r * 6.2831855f);
-                    if (0.5235988f < data->turn_angle) {
+                    data->turn_angle = FastAddRots(data->turn_angle, g_frame_time_r * DEG(360));
+                    if (DEG(30) < data->turn_angle) {
                         data->turn_angle = 0.0f;
                         if (data->turning_ring == 1) {
                             data->ring_shift_a += 11;
@@ -595,8 +595,8 @@ void tresspasser_pad_update(Moby *moby) {
                         }
                     }
                 } else if (data->turn_angle < 0.0f) {
-                    data->turn_angle = FastAddRots(data->turn_angle, -(g_frame_time_r * 6.2831855f));
-                    if (data->turn_angle < -0.5235988f) {
+                    data->turn_angle = FastAddRots(data->turn_angle, -(g_frame_time_r * DEG(360)));
+                    if (data->turn_angle < -DEG(30)) {
                         data->turn_angle = 0.0f;
                         if (data->turning_ring == 1) {
                             data->ring_shift_a += 13;
@@ -617,9 +617,9 @@ void tresspasser_pad_update(Moby *moby) {
                     data->input_flags |= 1;
                     Moby_PlaySound_r(0, 0, moby);
                     if (((PadDwords *)(pad_globals_base_r + 0x2460))->unmasked.w.hi & 0x8000) {
-                        data->turn_angle = -(g_frame_time_r * 6.2831855f);
+                        data->turn_angle = -(g_frame_time_r * DEG(360));
                     } else {
-                        data->turn_angle = g_frame_time_r * 6.2831855f;
+                        data->turn_angle = g_frame_time_r * DEG(360);
                     }
                 } else if (((PadState *)(pad_globals_base_r + 0x2460))->pressed & 0x1000) {
                     data->input_flags |= 2;
@@ -686,7 +686,7 @@ void align_hero_to_tresspasser_pad(struct Moby *moby) {
     FastVecAdd(g, g, v);
     f = FastAddRots(moby->rot.z, 3.14159f);
     f = FastSubRots(f, *(float *)(g + 0x18));
-    lim = g_frame_time * 6.2831855f;
+    lim = g_frame_time * DEG(360);
     if (lim < f) {
         f = lim;
     } else if (f < -lim) {
@@ -767,7 +767,7 @@ void draw_tresspasser_puzzle(char *moby) {
     st0 = 0;
     st1 = 0;
     st2 = 0;
-    if (data->turn_angle > 0.31415927f) {
+    if (data->turn_angle > DEG(18)) {
         state = data->turning_ring;
         if (state == 1)
             st0 = 1;
@@ -775,7 +775,7 @@ void draw_tresspasser_puzzle(char *moby) {
             st1 = 1;
         else
             st2 = 1;
-    } else if (data->turn_angle < -0.31415927f) {
+    } else if (data->turn_angle < -DEG(18)) {
         state = data->turning_ring;
         if (state == 1)
             st0 = -1;
@@ -794,10 +794,10 @@ void draw_tresspasser_puzzle(char *moby) {
         float angle, distance, phase;
         for (; i < 12; ++i) {
             draw_second = 1;
-            phase = -0.31415927f;
+            phase = -DEG(18);
             if (data->turning_ring == 1)
                 phase = FastAddRots(phase, data->turn_angle);
-            angle = FastAddRots(phase, (float)(i * 30) * 0.017453292f);
+            angle = FastAddRots(phase, (float)(i * 30) * DEG_TO_RAD);
             index = i + data->ring_shift_a;
             slot = index % 12;
             if (first->v[slot] == 2) {
@@ -828,11 +828,11 @@ void draw_tresspasser_puzzle(char *moby) {
                         }
                     }
                 }
-                draw_tresspasser_puzzle_radial_strip(ctx.texture, FastAddRots(angle, 0.31415927f),
+                draw_tresspasser_puzzle_radial_strip(ctx.texture, FastAddRots(angle, DEG(18)),
                                                      (float)(tresspasser_first_ring_arrow_distance_gp), distance,
                                                      color);
                 if (draw_second) {
-                    draw_tresspasser_puzzle_radial_strip(ctx.texture, FastAddRots(angle, 0.31415927f), distance,
+                    draw_tresspasser_puzzle_radial_strip(ctx.texture, FastAddRots(angle, DEG(18)), distance,
                                                          (float)(tresspasser_first_ring_arrow_distance_gp),
                                                          (tresspasser_reverse_radial_strip_color_gp));
                 }
@@ -844,11 +844,11 @@ void draw_tresspasser_puzzle(char *moby) {
         float angle, distance, phase;
         for (i = 0; i < 12; ++i) {
             draw_second = 1;
-            phase = -0.31415927f;
+            phase = -DEG(18);
             color = (tresspasser_default_radial_strip_color_gp);
             if (data->turning_ring == 2)
                 phase = FastAddRots(phase, data->turn_angle);
-            angle = FastAddRots(phase, (float)(i * 30) * 0.017453292f);
+            angle = FastAddRots(phase, (float)(i * 30) * DEG_TO_RAD);
             index = i + data->ring_shift_b;
             slot = index % 12;
             if (second->v[slot] == 2) {
@@ -873,11 +873,11 @@ void draw_tresspasser_puzzle(char *moby) {
                         color = (tresspasser_reached_marker_strip_color_gp);
                     }
                 }
-                draw_tresspasser_puzzle_radial_strip(ctx.texture, FastAddRots(angle, 0.31415927f),
+                draw_tresspasser_puzzle_radial_strip(ctx.texture, FastAddRots(angle, DEG(18)),
                                                      (float)(tresspasser_second_ring_arrow_distance_gp), distance,
                                                      color);
                 if (draw_second) {
-                    draw_tresspasser_puzzle_radial_strip(ctx.texture, FastAddRots(angle, 0.31415927f), distance,
+                    draw_tresspasser_puzzle_radial_strip(ctx.texture, FastAddRots(angle, DEG(18)), distance,
                                                          (float)(tresspasser_second_ring_arrow_distance_gp),
                                                          (tresspasser_reverse_radial_strip_color_gp));
                 }
@@ -889,11 +889,11 @@ void draw_tresspasser_puzzle(char *moby) {
         float angle, distance, phase;
         for (i = 0; i < 12; ++i) {
             draw_second = 1;
-            phase = -0.31415927f;
+            phase = -DEG(18);
             color = (tresspasser_default_radial_strip_color_gp);
             if (data->turning_ring == 3)
                 phase = FastAddRots(phase, data->turn_angle);
-            angle = FastAddRots(phase, (float)(i * 30) * 0.017453292f);
+            angle = FastAddRots(phase, (float)(i * 30) * DEG_TO_RAD);
             index = i + data->ring_shift_c;
             slot = index % 12;
             if (third->v[slot] == 2) {
@@ -915,11 +915,11 @@ void draw_tresspasser_puzzle(char *moby) {
                         color = (tresspasser_reached_marker_strip_color_gp);
                     }
                 }
-                draw_tresspasser_puzzle_radial_strip(ctx.texture, FastAddRots(angle, 0.31415927f),
+                draw_tresspasser_puzzle_radial_strip(ctx.texture, FastAddRots(angle, DEG(18)),
                                                      (float)(tresspasser_third_ring_arrow_distance_gp), distance,
                                                      color);
                 if (draw_second) {
-                    draw_tresspasser_puzzle_radial_strip(ctx.texture, FastAddRots(angle, 0.31415927f), distance,
+                    draw_tresspasser_puzzle_radial_strip(ctx.texture, FastAddRots(angle, DEG(18)), distance,
                                                          (float)(tresspasser_third_ring_arrow_distance_gp),
                                                          (tresspasser_reverse_radial_strip_color_gp));
                 }
@@ -930,33 +930,33 @@ void draw_tresspasser_puzzle(char *moby) {
         int i, color;
         float angle;
         for (i = 0; i < 12; ++i) {
-            angle = -0.2617994f;
+            angle = -DEG(15);
             if (data->turning_ring == 1) {
                 color = FastTweenColor((tresspasser_selected_ring_base_color_gp),
                                        (tresspasser_selected_ring_base_color_gp) & 0xffffff,
-                                       FastSin((float)((frame_counter_ref % 60) * 6) * 0.017453292f) * 0.5f + 0.5f);
+                                       FastSin((float)((frame_counter_ref % 60) * 6) * DEG_TO_RAD) * 0.5f + 0.5f);
                 if (data->turn_angle != 0.0f)
                     angle = FastAddRots(angle, data->turn_angle);
             } else
                 color = (tresspasser_unselected_ring_color_gp);
-            angle = FastAddRots(angle, (float)(i * 30) * 0.017453292f);
-            phase = FastAddRots(angle, 0.5235988f);
+            angle = FastAddRots(angle, (float)(i * 30) * DEG_TO_RAD);
+            phase = FastAddRots(angle, DEG(30));
             draw_tresspasser_puzzle_ring_arc(ctx.texture, angle, phase,
                                              (float)(tresspasser_first_ring_arc_first_boundary_radius_gp),
                                              (float)(tresspasser_first_ring_arc_second_boundary_radius_gp), color);
             if (first->v[(i + data->ring_shift_a) % 12] != 0) {
                 if (first->v[(i + data->ring_shift_a) % 12] >= 3) {
                     draw_tresspasser_puzzle_arrow(ctx.texture, (tresspasser_arrow_unused_argument_gp), 0,
-                                                  FastAddRots(angle, 0.2617994f),
+                                                  FastAddRots(angle, DEG(15)),
                                                   (float)(tresspasser_first_ring_arrow_distance_gp));
                     first->v[(i + data->ring_shift_a) % 12] = 2;
                 } else if (first->v[(i + data->ring_shift_a) % 12] == 2) {
                     draw_tresspasser_puzzle_arrow(ctx.texture, (tresspasser_arrow_unused_argument_gp), 1,
-                                                  FastAddRots(angle, 0.2617994f),
+                                                  FastAddRots(angle, DEG(15)),
                                                   (float)(tresspasser_first_ring_arrow_distance_gp));
                 } else {
                     draw_tresspasser_puzzle_arrow(ctx.texture, (tresspasser_arrow_unused_argument_gp), 2,
-                                                  FastAddRots(angle, 0.2617994f),
+                                                  FastAddRots(angle, DEG(15)),
                                                   (float)(tresspasser_first_ring_arrow_distance_gp));
                 }
             }
@@ -966,33 +966,33 @@ void draw_tresspasser_puzzle(char *moby) {
         int i, color;
         float angle;
         for (i = 0; i < 12; ++i) {
-            angle = -0.2617994f;
+            angle = -DEG(15);
             if (data->turning_ring == 2) {
                 color = FastTweenColor((tresspasser_selected_ring_base_color_gp),
                                        (tresspasser_selected_ring_base_color_gp) & 0xffffff,
-                                       FastSin((float)((frame_counter_ref % 60) * 6) * 0.017453292f) * 0.5f + 0.5f);
+                                       FastSin((float)((frame_counter_ref % 60) * 6) * DEG_TO_RAD) * 0.5f + 0.5f);
                 if (data->turn_angle != 0.0f)
                     angle = FastAddRots(angle, data->turn_angle);
             } else
                 color = (tresspasser_unselected_ring_color_gp);
-            angle = FastAddRots(angle, (float)(i * 30) * 0.017453292f);
-            phase = FastAddRots(angle, 0.5235988f);
+            angle = FastAddRots(angle, (float)(i * 30) * DEG_TO_RAD);
+            phase = FastAddRots(angle, DEG(30));
             draw_tresspasser_puzzle_ring_arc(ctx.texture, angle, phase,
                                              (float)(tresspasser_second_ring_arc_first_boundary_radius_gp),
                                              (float)(tresspasser_second_ring_arc_second_boundary_radius_gp), color);
             if (second->v[(i + data->ring_shift_b) % 12] != 0) {
                 if (second->v[(i + data->ring_shift_b) % 12] >= 3) {
                     draw_tresspasser_puzzle_arrow(ctx.texture, (tresspasser_arrow_unused_argument_gp), 0,
-                                                  FastAddRots(angle, 0.2617994f),
+                                                  FastAddRots(angle, DEG(15)),
                                                   (float)(tresspasser_second_ring_arrow_distance_gp));
                     second->v[(i + data->ring_shift_b) % 12] = 2;
                 } else if (second->v[(i + data->ring_shift_b) % 12] == 2) {
                     draw_tresspasser_puzzle_arrow(ctx.texture, (tresspasser_arrow_unused_argument_gp), 1,
-                                                  FastAddRots(angle, 0.2617994f),
+                                                  FastAddRots(angle, DEG(15)),
                                                   (float)(tresspasser_second_ring_arrow_distance_gp));
                 } else {
                     draw_tresspasser_puzzle_arrow(ctx.texture, (tresspasser_arrow_unused_argument_gp), 2,
-                                                  FastAddRots(angle, 0.2617994f),
+                                                  FastAddRots(angle, DEG(15)),
                                                   (float)(tresspasser_second_ring_arrow_distance_gp));
                 }
             }
@@ -1002,33 +1002,33 @@ void draw_tresspasser_puzzle(char *moby) {
         int i, color;
         float angle;
         for (i = 0; i < 12; ++i) {
-            angle = -0.2617994f;
+            angle = -DEG(15);
             if (data->turning_ring == 3) {
                 color = FastTweenColor((tresspasser_selected_ring_base_color_gp),
                                        (tresspasser_selected_ring_base_color_gp) & 0xffffff,
-                                       FastSin((float)((frame_counter_ref % 60) * 6) * 0.017453292f) * 0.5f + 0.5f);
+                                       FastSin((float)((frame_counter_ref % 60) * 6) * DEG_TO_RAD) * 0.5f + 0.5f);
                 if (data->turn_angle != 0.0f)
                     angle = FastAddRots(angle, data->turn_angle);
             } else
                 color = (tresspasser_unselected_ring_color_gp);
-            angle = FastAddRots(angle, (float)(i * 30) * 0.017453292f);
-            phase = FastAddRots(angle, 0.5235988f);
+            angle = FastAddRots(angle, (float)(i * 30) * DEG_TO_RAD);
+            phase = FastAddRots(angle, DEG(30));
             draw_tresspasser_puzzle_ring_arc(ctx.texture, angle, phase,
                                              (float)(tresspasser_third_ring_arc_first_boundary_radius_gp),
                                              (float)(tresspasser_third_ring_arc_second_boundary_radius_gp), color);
             if (third->v[(i + data->ring_shift_c) % 12] != 0) {
                 if (third->v[(i + data->ring_shift_c) % 12] >= 3) {
                     draw_tresspasser_puzzle_arrow(ctx.texture, (tresspasser_arrow_unused_argument_gp), 0,
-                                                  FastAddRots(angle, 0.2617994f),
+                                                  FastAddRots(angle, DEG(15)),
                                                   (float)(tresspasser_third_ring_arrow_distance_gp));
                     third->v[(i + data->ring_shift_c) % 12] = 2;
                 } else if (third->v[(i + data->ring_shift_c) % 12] == 2) {
                     draw_tresspasser_puzzle_arrow(ctx.texture, (tresspasser_arrow_unused_argument_gp), 1,
-                                                  FastAddRots(angle, 0.2617994f),
+                                                  FastAddRots(angle, DEG(15)),
                                                   (float)(tresspasser_third_ring_arrow_distance_gp));
                 } else {
                     draw_tresspasser_puzzle_arrow(ctx.texture, (tresspasser_arrow_unused_argument_gp), 2,
-                                                  FastAddRots(angle, 0.2617994f),
+                                                  FastAddRots(angle, DEG(15)),
                                                   (float)(tresspasser_third_ring_arrow_distance_gp));
                 }
             }
@@ -1038,8 +1038,8 @@ void draw_tresspasser_puzzle(char *moby) {
         int value, color;
         float angle;
         for (i = 0; i < 12; ++i) {
-            angle = FastAddRots(-0.08726646f, (float)(i * 30) * 0.017453292f);
-            phase = FastAddRots(angle, 0.17453292f);
+            angle = FastAddRots(-DEG(5), (float)(i * 30) * DEG_TO_RAD);
+            phase = FastAddRots(angle, DEG(10));
             value = markers->v[i];
             if (value != 0) {
                 if (value == 2)
@@ -1541,8 +1541,8 @@ void swingshot_versatarget_update(char *m) {
                 float *rz = &((struct Moby *)m)->rot.z;
                 float yaw = fast_atan2(hero_ptr->motion.pos.f[0] - ((struct Moby *)m)->pos.x,
                                        hero_ptr->motion.pos.f[1] - ((struct Moby *)m)->pos.y);
-                SteerAngleWithVelocity_v(rz, yaw, &moby_data->unk38, g_frame_time_sq * 6.2831855f,
-                                         g_frame_time_sq * 6.2831855f, g_frame_time * 12.566371f);
+                SteerAngleWithVelocity_v(rz, yaw, &moby_data->unk38, g_frame_time_sq * DEG(360),
+                                         g_frame_time_sq * DEG(360), g_frame_time * DEG(720));
                 if (frame_counter_ref_r & 1) {
                     if (((struct Moby *)m)->visible != 0) {
                         float direction_sign = 1.0f;
@@ -1639,7 +1639,7 @@ void tresspasser_update(char *moby) {
 
     sel = 22;
     d = *(char **)(moby + 0x78);
-    r = 3.1415927f / (float)scale_ticks(60);
+    r = DEG(180) / (float)scale_ticks(60);
     if (((Moby *)moby)->oclass == MOBY_CLASS_TRESSPASSER) {
         sel = 26;
     }
@@ -1654,8 +1654,8 @@ void tresspasser_update(char *moby) {
                 break;
             }
             probe_ground_height(moby + 0x10, 0, 0.5f);
-            *(float *)(moby + 0x40) = 1.5707964f;
-            *(float *)(moby + 0x44) = 3.1415927f;
+            *(float *)(moby + 0x40) = DEG(90);
+            *(float *)(moby + 0x44) = DEG(180);
             ((Moby *)moby)->pos.z = aridia_coll_hit_z + k;
             moby[0x20] = 1;
             break;
@@ -2035,7 +2035,7 @@ void background_ship_1_update(char *moby) {
             int res;
             float k;
             res = FastTweenColor(background_ship_1_light_color_off, background_ship_1_light_color_on, x);
-            k = background_ship_1_light_spin_rate * 0.017453292f * g_frame_time;
+            k = background_ship_1_light_spin_rate * DEG_TO_RAD * g_frame_time;
             ((Moby *)moby)->glow_color = res;
             d->phase = FastAddRots(d->phase, k);
         }
@@ -2316,7 +2316,7 @@ void background_ship_2_update(char *moby) {
             int res;
             float k;
             res = FastTweenColor(background_ship_2_light_color_off, background_ship_2_light_color_on, x);
-            k = background_ship_2_light_spin_rate * 0.017453292f * g_frame_time;
+            k = background_ship_2_light_spin_rate * DEG_TO_RAD * g_frame_time;
             ((Moby *)moby)->glow_color = res;
             d->phase = FastAddRots(d->phase, k);
         }
@@ -2582,15 +2582,15 @@ void try_select_camera_offset_effect_moby(char *m) {
                 if (0.0f < d) {
                     if (d < *(float *)(h + 8)) {
                         if (0.0f < v[2]) {
-                            ang = 1.5707964f - FastArcSin(FastVecDot(p, v) / d);
-                            if (ang < 1.1170107f) {
+                            ang = DEG(90) - FastArcSin(FastVecDot(p, v) / d);
+                            if (ang < DEG(64)) {
                                 FastVecSub(v, m + 0x10, p + 0x30);
                                 d = FastVecLength(v);
                                 if (d == 0.0f) {
                                     d = 0.0001f;
                                 }
-                                ang = 1.5707964f - FastArcSin(FastVecDot(p, v) / d);
-                                if (ang < 0.62831855f) {
+                                ang = DEG(90) - FastArcSin(FastVecDot(p, v) / d);
+                                if (ang < DEG(36)) {
                                     f = *(float *)(h + 0xC) + camera_offset_effect_step;
                                     *(char **)(g + 0x380) = p;
                                     *(float *)(h + 8) = d;
@@ -2704,7 +2704,7 @@ int test_moby_camera_target_angle_limits(char *moby, float a, float b) {
         float t1 = fast_atan2(lenq, dot1);
         float t2 = fast_atan2(lenr, dot2);
         float t3 = FastDiffRots(t1, t2);
-        if (b * 0.017453292f < t3) {
+        if (b * DEG_TO_RAD < t3) {
             return 0;
         }
     }
@@ -2716,7 +2716,7 @@ int test_moby_camera_target_angle_limits(char *moby, float a, float b) {
     if (den == 0.0f) {
         return 0;
     }
-    if (absolute_float(1.5707964f - FastArcSin(dot3 / den)) < a * 0.017453292f) {
+    if (absolute_float(DEG(90) - FastArcSin(dot3 / den)) < a * DEG_TO_RAD) {
         return 1;
     }
     return 0;
@@ -2837,14 +2837,14 @@ void apply_moby_camera_control(char *moby) {
                  absolute_float(g_controller_state.analog[1]) >= 0.3f)
             *(float *)(data + 0x40) = angle;
         heading = *(float *)(data + 0x40);
-        if (FastDiffRots(heading, angle) > 1.5707964f)
-            FastAddRots(heading, 3.1415927f);
+        if (FastDiffRots(heading, angle) > DEG(90))
+            FastAddRots(heading, DEG(180));
     }
     if (*(short *)(data + 0x3c) == 4) {
         heading = *(float *)(l02_moby_record_table + *(short *)(moby + 0x84) * 32 + 0x18);
         angle = fast_atan2(*(float *)aridia_camera_moby, *(float *)(aridia_camera_moby + 4));
-        if (FastDiffRots(heading, angle) > 1.5707964f)
-            heading = FastAddRots(heading, 3.1415927f);
+        if (FastDiffRots(heading, angle) > DEG(90))
+            heading = FastAddRots(heading, DEG(180));
         *(float *)(data + 0x40) = heading;
     }
     active = 1;
@@ -2912,7 +2912,7 @@ void apply_moby_camera_control(char *moby) {
         *(short *)(data + 0x20) = frames;
     }
     hit = 0;
-    amount = *(float *)data * scale * 0.017453292f * ((float)*(short *)(data + 0x20) / IntToFloat(frames));
+    amount = *(float *)data * scale * DEG_TO_RAD * ((float)*(short *)(data + 0x20) / IntToFloat(frames));
     if (active) {
         if (test_moby_camera_target_angle_limits(moby, *(float *)(data + 0x30), *(float *)(data + 0x2c)) != 0) {
             hit = 1;
@@ -2963,7 +2963,7 @@ void apply_moby_camera_control(char *moby) {
             float angle;
             FastVecSub(vec, target + 0x10, &g_hero.motion.pos);
             angle = fast_atan2(vec[0], vec[1]);
-            if (hit && FastDiffRots(angle, *(float *)(data + 0x40)) > 1.9198622f) {
+            if (hit && FastDiffRots(angle, *(float *)(data + 0x40)) > DEG(110)) {
                 if (*(float *)(data + 0x34) != 0.0f)
                     follow_camera_set_distance(0, *(float *)(data + 0x34) + 3.36f, 0.003f);
                 else

@@ -204,8 +204,8 @@ void fighter_jet_missile_update(struct Moby *moby) {
     ((int *)look)[3] = 0;
     target = vars->target;
     if (target == 0 || target->state == 254 || target->state == 253 || fast_vec_dist(&target->pos, look) > 3.0f)
-        vars->target = (struct Moby *)select_homing_missile_target((float *)&moby->pos, (float *)&moby->rot, 0.2617994f,
-                                                                   0.2617994f, 60.0f);
+        vars->target = (struct Moby *)select_homing_missile_target((float *)&moby->pos, (float *)&moby->rot, DEG(15),
+                                                                   DEG(15), 60.0f);
     if (vars->target != 0) {
         copy_xyz_089d0(vars->target_pos, (float *)&vars->target->pos);
         speed = FastVecLength(vars);
@@ -216,14 +216,14 @@ void fighter_jet_missile_update(struct Moby *moby) {
             FastSubRots(-fast_atan2(vec_distance_xy(&moby->pos, &vars->target->pos), vars->target->pos.z - moby->pos.z),
                         moby->rot.y);
         pitch = absolute_float(pitch_off);
-        if (yaw < 0.2617994f && pitch < 0.2617994f) {
-            max_yaw = g_frame_time * 0.87266463f;
+        if (yaw < DEG(15) && pitch < DEG(15)) {
+            max_yaw = g_frame_time * DEG(50);
             if (max_yaw < yaw) {
                 yaw_off /= yaw;
                 yaw_off *= max_yaw;
             }
             moby->rot.z = FastAddRots(moby->rot.z, yaw_off);
-            max_pitch = g_frame_time * 0.87266463f;
+            max_pitch = g_frame_time * DEG(50);
             if (max_pitch < pitch) {
                 pitch_off /= pitch;
                 pitch_off *= max_pitch;
@@ -436,10 +436,10 @@ void rocket_1034_update(struct Moby *moby) {
         moby->rot.y = -fast_atan2(vec_distance_xy(pos, &data->target->pos), data->target->pos.z - moby->pos.z);
         qcopy(&data->target_pos, &data->target->pos);
     } else {
-        SteerAngleWithVelocity(&moby->rot.z, &data->turn_speed, moby->rot.z, g_frame_time_sq * 251.32741f,
-                               g_frame_time_sq * 251.32741f, g_frame_time * 2513.2742f);
-        SteerAngleWithVelocity(&moby->rot.y, &data->turn_speed, moby->rot.y, g_frame_time_sq * 251.32741f,
-                               g_frame_time_sq * 251.32741f, g_frame_time * 2513.2742f);
+        SteerAngleWithVelocity(&moby->rot.z, &data->turn_speed, moby->rot.z, g_frame_time_sq * DEG(14400),
+                               g_frame_time_sq * DEG(14400), g_frame_time * 2513.2742f);
+        SteerAngleWithVelocity(&moby->rot.y, &data->turn_speed, moby->rot.y, g_frame_time_sq * DEG(14400),
+                               g_frame_time_sq * DEG(14400), g_frame_time * 2513.2742f);
         data->target = 0;
     }
     BuildSphericalOffset(&data->step, data->speed, moby->rot.z, -moby->rot.y);
@@ -1149,11 +1149,11 @@ void draw_quarter_turn_textured_quads(unsigned char a, unsigned char b, unsigned
     h = GetEffectTex(66);
     w = s * 20.0f;
     append_rotated_textured_screen_quad(x, y, w, w, ang, 63, 63, h, 0xFFFFF3, a, b, c, d);
-    ang = FastAddRots(ang, 1.5707964f);
+    ang = FastAddRots(ang, DEG(90));
     append_rotated_textured_screen_quad(x, y, w, w, ang, 63, 63, h, 0xFFFFF3, a, b, c, d);
-    ang = FastAddRots(ang, 1.5707964f);
+    ang = FastAddRots(ang, DEG(90));
     append_rotated_textured_screen_quad(x, y, w, w, ang, 63, 63, h, 0xFFFFF3, a, b, c, d);
-    ang = FastAddRots(ang, 1.5707964f);
+    ang = FastAddRots(ang, DEG(90));
     append_rotated_textured_screen_quad(x, y, w, w, ang, 63, 63, h, 0xFFFFF3, a, b, c, d);
 }
 

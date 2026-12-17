@@ -474,7 +474,7 @@ void PathLiftUpdate(struct Moby *m) {
     }
     if (d->sound == -1 || (voice_is_playing(m, d->sound) == 0 && d->sound == -1))
         d->sound = Moby_PlaySound(0, 4, m);
-    d->angle = FastAddRots(d->angle, 0.17453292f);
+    d->angle = FastAddRots(d->angle, DEG(10));
     build_axis_rotation_quaternion(d->wobble, 0, d->angle);
     FastVecSub(&delta, &m->pos, &old);
     update_entity_matrix((char *)d->spring, &delta, &rot, &m->rot);
@@ -774,7 +774,7 @@ void update_wind_sparks(struct Moby *m) {
             FastVecScale(work, dir, d->f440[i]);
             FastVecAdd(pos, pos, work);
             if (in_clip != 0 && absolute_float(pos[0] - l14_camera.x) < 8.0f &&
-                absolute_float(pos[1] - l14_camera.y) < 8.0f && FastDiffRots(m->rot.z, l14_camera.yaw) > 2.3561945f) {
+                absolute_float(pos[1] - l14_camera.y) < 8.0f && FastDiffRots(m->rot.z, l14_camera.yaw) > DEG(135)) {
                 if (d->n320[i] > scale_ticks(20)) {
                     d->n320[i] = scale_ticks(20);
                 }
@@ -930,11 +930,11 @@ void looping_path_mine_update(struct Moby *m) {
             d->dir = random_integer_below(2) != 0 ? 1.0f : -1.0f;
             qcopy(&m->pos, path->points[0].pos);
             m->state = 1;
-            d->spin[0] = random_float_between(0.05235988f, 0.10471976f);
-            d->spin[1] = random_float_between(0.034906585f, 0.06981317f);
-            d->spin[2] = random_float_between(0.017453292f, 0.034906585f);
+            d->spin[0] = random_float_between(DEG(3), DEG(6));
+            d->spin[1] = random_float_between(DEG(2), DEG(4));
+            d->spin[2] = random_float_between(DEG(1), DEG(2));
             clear_u64_value(d->vel);
-            d->phase = randf_sym(0.0f, 3.1415927f);
+            d->phase = randf_sym(0.0f, DEG(180));
             break;
         case 1:
             Spline_AdvanceByDistance_r(oltanis_paths_r[d->path], v, &d->segment, &d->along, 1,
@@ -1271,16 +1271,16 @@ void update_branched_lightning_arc(char *moby) {
             row[0][0] = 0.0f;
             row[0][2] = 0.0f;
             r = random_float_between(1.0f, 10.0f);
-            ang = random_float_between(0.5235988f, 1.3962634f) * sign;
+            ang = random_float_between(DEG(30), DEG(80)) * sign;
             row[0][0] = r * FastCos(ang);
             row[0][2] = r * FastSin(ang);
             for (m = 1; m < 16; m++) {
                 float d;
                 float na;
                 r = random_float_between(1.0f, 10.0f);
-                d = randf_sym(0.0f, 40.0f) * 0.017453292f;
+                d = randf_sym(0.0f, 40.0f) * DEG_TO_RAD;
                 na = FastAddRots(ang, d);
-                if (absolute_float(na) > 1.3962634f || (ang > 0.0f && na < 0.0f) || (ang < 0.0f && na > 0.0f)) {
+                if (absolute_float(na) > DEG(80) || (ang > 0.0f && na < 0.0f) || (ang < 0.0f && na > 0.0f)) {
                     ang = FastAddRots(ang, -d);
                 } else {
                     ang = na;
@@ -1319,7 +1319,7 @@ void update_branched_lightning_arc(char *moby) {
         if (lightning_arc_remaining_frames <
             lightning_arc_initial_lifetime_frames - scale_ticks((*(int *)&lightning_grow_ticks))) {
             if (scale_ticks(60) < lightning_arc_initial_lifetime_frames) {
-                if ((*(float *)&lightning_arc_pulse_progress) < 6.2831855f) {
+                if ((*(float *)&lightning_arc_pulse_progress) < DEG(360)) {
                     (*(short *)&lightning_arc_alpha_pulse_offset) =
                         truncate_float_to_s32(FastSin(lightning_arc_alpha_pulse_phase) * 128.0f);
                     lightning_arc_alpha_pulse_phase =
@@ -1604,7 +1604,7 @@ void spawn_lightning_arc_particle_pairs(float *pos, int n) {
             if (s == 0)
                 s--;
             f21 = random_angle_radians();
-            f20 = random_float_between(0.34906584f, 1.5358897f);
+            f20 = random_float_between(DEG(20), DEG(88));
             BuildSphericalOffset(v,
                                  random_float_between(lightning_arc_particle_speed_range_start_gp,
                                                       lightning_arc_particle_speed_range_end_gp),
@@ -2057,7 +2057,7 @@ void update_elevator_idle_glow(char *moby) {
         ((struct Moby *)moby)->glow_color = FastTweenColor(((struct Moby *)moby)->glow_color, 0x80303030, 0.1f);
     } else {
         int i, col;
-        float a = FastAddRots(data->glow, *(float *)&g_frame_time_s * 6.2831855f);
+        float a = FastAddRots(data->glow, *(float *)&g_frame_time_s * DEG(360));
         data->glow = a;
         i = truncate_float_to_s32_r((FastSin(a) * 4.0f - 3.0f) * 128.0f);
         if (i > 128)
@@ -2616,7 +2616,7 @@ void qwark_oltanis_update(char *m) {
             doit = 1;
             if (vec_distance_xy(m + 0x10, g) < 8.0f &&
                 FastDiffRots(((Moby *)m)->rot.z, fast_atan2(*(float *)((a_ = g - 0x80) + 0xD0) - ((Moby *)m)->pos.x,
-                                                            *(float *)(a_ + 0xD4) - ((Moby *)m)->pos.y)) < 1.5707964f) {
+                                                            *(float *)(a_ + 0xD4) - ((Moby *)m)->pos.y)) < DEG(90)) {
                 if (0.01f < FastVecLength(g + 0x80)) {
                     d->look_timer = scale_ticks(120);
                 } else {
@@ -2631,8 +2631,8 @@ void qwark_oltanis_update(char *m) {
                 float z;
                 float x = random_float_between(180.0f, 300.0f);
                 d->look_retarget = truncate_float_to_s32_r(multiply_global_factor(x));
-                y = FastAddRots(((Moby *)m)->rot.z, random_float_between(-90.0f, 90.0f) * 0.017453292f);
-                z = random_float_between(0.0f, 30.0f) * 0.017453292f;
+                y = FastAddRots(((Moby *)m)->rot.z, random_float_between(-90.0f, 90.0f) * DEG_TO_RAD);
+                z = random_float_between(0.0f, 30.0f) * DEG_TO_RAD;
                 BuildSphericalOffset(&d->look_pos, 6.0f, y, z);
                 FastVecAdd(&d->look_pos, &d->look_pos, m + 0x10);
             }
@@ -2654,14 +2654,14 @@ void qwark_oltanis_update(char *m) {
             FastVecSub(u, b, w);
             f20 = FastSubRots(fast_atan2(u[0], u[1]), ((Moby *)m)->rot.z);
             f2 = -fast_atan2(vector_length_xy(u), u[2]);
-            if (f20 > 1.5707964f)
-                f20 = 1.5707964f;
-            else if (f20 < -1.5707964f)
-                f20 = -1.5707964f;
-            if (f2 > 0.5235988f)
-                f2 = 0.5235988f;
-            else if (f2 < -0.5235988f)
-                f2 = -0.5235988f;
+            if (f20 > DEG(90))
+                f20 = DEG(90);
+            else if (f20 < -DEG(90))
+                f20 = -DEG(90);
+            if (f2 > DEG(30))
+                f2 = DEG(30);
+            else if (f2 < -DEG(30))
+                f2 = -DEG(30);
             d->unk_E4 = f2;
             d->unk_E8 = f20 * 0.6f;
             d->unk_168 = f20 * 0.4f;
@@ -3132,7 +3132,7 @@ void rocket_strike_fighter_update(Moby *m) {
                             ((Cam *)oltanis_player_camera_r)->f158,
                             fast_atan2((*(Vec_2FE038 *)&seat->pos)[0] - ((Cam *)oltanis_player_camera_r)->pos[0],
                                        (*(Vec_2FE038 *)&seat->pos)[1] - ((Cam *)oltanis_player_camera_r)->pos[1]));
-                        if (yaw < 0.48869219f && pitch < 0.34906584f &&
+                        if (yaw < DEG(28) && pitch < DEG(20) &&
                             coll_line_r(((Cam *)oltanis_player_camera_r)->pos, vt, 0x12, seat, 0) == 0) {
                             *(int *)(level_moby_killed_r3 +
                                      (((short)m->save_id >> 5) * 4 + (g_current_level_index_m << 8))) |=
@@ -3463,7 +3463,7 @@ void FlyerUpdate(struct Moby *moby) {
                 DeleteMoby(moby);
                 return;
             }
-            moby->rot.x = FastAddRots(moby->rot.x, 2.0f * 0.017453292f);
+            moby->rot.x = FastAddRots(moby->rot.x, 2.0f * DEG_TO_RAD);
             moby->rot.y =
                 interpolate_angle(moby->rot.y, -fast_atan2(vector_length_xy(&diff), diff.z), D_L14_0016207C_2FF040);
             moby->rot.z = interpolate_angle(moby->rot.z, fast_atan2(diff.x, diff.y), D_L14_0016207C_2FF040);

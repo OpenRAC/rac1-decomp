@@ -129,8 +129,8 @@ void HeroL06_UpdateStateTransitions(void) {
                                     MobyBlendAnimation(m, 1, 0, scale_ticks(7));
                                 }
                             }
-                            if (0.61086524f < blarg_hero_joint_eases[HERO_JOINT_HEAD].rot.f[2] ||
-                                blarg_hero_joint_eases[HERO_JOINT_HEAD].rot.f[1] > 0.43633232f) {
+                            if (DEG(35) < blarg_hero_joint_eases[HERO_JOINT_HEAD].rot.f[2] ||
+                                blarg_hero_joint_eases[HERO_JOINT_HEAD].rot.f[1] > DEG(25)) {
                                 m = (unsigned char *)g_hero.items[3].moby;
                                 if (m != 0 && m[0x53] != 1) {
                                     MobyBlendAnimation(m, 1, 0, scale_ticks(12));
@@ -177,8 +177,8 @@ void HeroL06_UpdateStateTransitions(void) {
                             if (((unsigned char *)g_hero.items[3].moby2) != 0 &&
                                 ((unsigned char *)g_hero.items[3].moby2)[0x53] == 1) {
                                 if (fast_dec_timer(&g_hero.slot3_anim_timer)) {
-                                    if (0.55850536f > blarg_hero_joint_eases[HERO_JOINT_HEAD].rot.f[2] &&
-                                        blarg_hero_joint_eases[HERO_JOINT_HEAD].rot.f[1] < 0.34906584f &&
+                                    if (DEG(32) > blarg_hero_joint_eases[HERO_JOINT_HEAD].rot.f[2] &&
+                                        blarg_hero_joint_eases[HERO_JOINT_HEAD].rot.f[1] < DEG(20) &&
                                         g_hero.items[3].state == 2) {
                                         g_hero.slot3_anim_timer =
                                             random_int_between(scale_ticks(110), scale_ticks(270));
@@ -266,7 +266,7 @@ void HeroL06_UpdateStateTransitions(void) {
                                 g_hero.state.prev == HERO_STATE_LOOK_RELEASE_WAIT) {
                                 if (scale_ticks(24) > g_hero.state_timer && g_hero.magnet_mode == 0) {
                                     stick_target_v(0, 1.0f);
-                                    if (FastDiffRots(g_hero.motion.move_yaw, blarg_player_camera_yaw) > 1.2217305f) {
+                                    if (FastDiffRots(g_hero.motion.move_yaw, blarg_player_camera_yaw) > DEG(70)) {
                                         ok = 0;
                                     }
                                 }
@@ -518,7 +518,7 @@ void HeroL06_UpdateStateTransitions(void) {
                                         break;
                                     }
                                     if (g_hero.target_speed > blarg_hero_speed_steps[0].next_speed &&
-                                        FastDiffRots(g_hero.motion.move_yaw, g_hero.motion.rot.f[2]) < 1.0471976f &&
+                                        FastDiffRots(g_hero.motion.move_yaw, g_hero.motion.rot.f[2]) < DEG(60) &&
                                         blarg_hero_speed_steps[1].speed * g_frame_time * 0.85f <
                                             g_hero.motion.flat_speed) {
                                         HeroL06_TrySetMoveState(HERO_STATE_RUN_JUMP, 1);
@@ -533,7 +533,7 @@ void HeroL06_UpdateStateTransitions(void) {
                             break;
                         }
                         if (g_hero.on_ice_ground == 0 ||
-                            (g_frame_time * 2.0f > g_hero.motion.flat_speed && g_hero.ground_slope.f < 0.08726646f)) {
+                            (g_frame_time * 2.0f > g_hero.motion.flat_speed && g_hero.ground_slope.f < DEG(5))) {
                             if (g_controller_state.held & (PAD_L2 | PAD_L1)) {
                                 HeroL06_TrySetMoveState(HERO_STATE_LOOK, 1);
                                 break;
@@ -594,7 +594,7 @@ void HeroL06_UpdateStateTransitions(void) {
                     case HERO_STATE_APPROACH_TARGET_POSE:
                         if (vec_distance_xy(g_hero.motion.pos.f, g_hero.target_pose.f) < 0.2f) {
                             if (g_frame_time * 2.7f > g_hero.motion.speed_xy) {
-                                if (FastDiffRots(g_hero.motion.rot.f[2], g_hero.target_pose.f[3]) < 0.034906585f) {
+                                if (FastDiffRots(g_hero.motion.rot.f[2], g_hero.target_pose.f[3]) < DEG(2)) {
                                     HeroL06_TrySetMoveState(HERO_STATE_AT_TARGET_POSE, 1);
                                     break;
                                 }
@@ -865,9 +865,8 @@ void HeroL06_UpdateStateTransitions(void) {
                                     float ang;
 
                                     ang = FastAddRots(
-                                        fast_atan2(g_hero.motion.velocity.f[0], g_hero.motion.velocity.f[1]),
-                                        3.1415927f);
-                                    ang = FastAddRots(ang, randf_sym(0.5235988f, 0.61086524f));
+                                        fast_atan2(g_hero.motion.velocity.f[0], g_hero.motion.velocity.f[1]), DEG(180));
+                                    ang = FastAddRots(ang, randf_sym(DEG(30), DEG(35)));
                                     g_hero.motion.resolved_velocity.f[0] = FastCos(ang) * g_hero.grind_speed * 0.7f;
                                     g_hero.motion.resolved_velocity.f[1] = FastSin(ang) * g_hero.grind_speed * 0.7f;
                                     g_hero.motion.resolved_velocity.f[2] = g_frame_time * 4.5f;
@@ -985,15 +984,15 @@ void HeroL06_UpdateStateTransitions(void) {
                                 g_hero.past_jump_apex == 0 && g_hero.on_no_ledge_ground == 0 &&
                                 g_hero.stick_magnitude > 0.5f && g_hero.rail_switching == 0) {
                                 stick_target_v(0, 1.0f);
-                                if (FastDiffRots(FastDiffRots(g_hero.motion.move_yaw, g_hero.rail_dir_yaw),
-                                                 1.5707964f) < 1.2217305f) {
+                                if (FastDiffRots(FastDiffRots(g_hero.motion.move_yaw, g_hero.rail_dir_yaw), DEG(90)) <
+                                    DEG(70)) {
                                     float ang;
                                     float f;
                                     float max;
 
-                                    ang = FastAddRots(g_hero.rail_dir_yaw, 1.5707964f);
-                                    if (FastDiffRots(g_hero.motion.move_yaw, ang) > 1.5707964f) {
-                                        ang = FastAddRots(g_hero.rail_dir_yaw, -1.5707964f);
+                                    ang = FastAddRots(g_hero.rail_dir_yaw, DEG(90));
+                                    if (FastDiffRots(g_hero.motion.move_yaw, ang) > DEG(90)) {
+                                        ang = FastAddRots(g_hero.rail_dir_yaw, -DEG(90));
                                     }
                                     max = 4.5f;
                                     for (f = 2.0f; f <= max; f += 0.75f) {
@@ -1135,7 +1134,7 @@ void HeroL06_UpdateStateTransitions(void) {
                             break;
                         }
                         if ((g_hero.stick_magnitude > 0.5f && pad_pressed_within(PAD_CROSS, scale_ticks(9), 0) &&
-                             2.3561945f < FastDiffRots(g_hero.motion.move_yaw, g_hero.motion.rot.f[2])) ||
+                             DEG(135) < FastDiffRots(g_hero.motion.move_yaw, g_hero.motion.rot.f[2])) ||
                             (g_controller_state.pressed & (PAD_R2 | PAD_R1))) {
                             HeroL06_TrySetMoveState(HERO_STATE_FALL, 1);
                             g_hero.ledge_probe_cooldown = scale_ticks(10);
@@ -1146,11 +1145,11 @@ void HeroL06_UpdateStateTransitions(void) {
                             break;
                         }
                         if (0.5f < g_hero.stick_magnitude &&
-                            FastDiffRots(g_hero.motion.move_yaw, FastAddRots(g_hero.motion.rot.f[2], 1.5707964f)) <
-                                0.7853982f) {
+                            FastDiffRots(g_hero.motion.move_yaw, FastAddRots(g_hero.motion.rot.f[2], DEG(90))) <
+                                DEG(45)) {
                             qcopy(v1, g_hero.motion.pos.f);
-                            v1[0] += FastCos(FastAddRots(g_hero.motion.rot.f[2], 1.5707964f)) * 0.3f;
-                            v1[1] += FastSin(FastAddRots(g_hero.motion.rot.f[2], 1.5707964f)) * 0.3f;
+                            v1[0] += FastCos(FastAddRots(g_hero.motion.rot.f[2], DEG(90))) * 0.3f;
+                            v1[1] += FastSin(FastAddRots(g_hero.motion.rot.f[2], DEG(90))) * 0.3f;
                             sp48 = g_hero.motion.rot.f[2];
                             if (probe_hero_ledge_edge(v1, &sp48)) {
                                 HeroL06_TrySetMoveState(HERO_STATE_LEDGE_SHIMMY_POSITIVE_YAW, 1);
@@ -1158,11 +1157,11 @@ void HeroL06_UpdateStateTransitions(void) {
                             break;
                         }
                         if (0.5f < g_hero.stick_magnitude &&
-                            FastDiffRots(g_hero.motion.move_yaw, FastAddRots(g_hero.motion.rot.f[2], -1.5707964f)) <
-                                0.7853982f) {
+                            FastDiffRots(g_hero.motion.move_yaw, FastAddRots(g_hero.motion.rot.f[2], -DEG(90))) <
+                                DEG(45)) {
                             qcopy(v1, g_hero.motion.pos.f);
-                            v1[0] += FastCos(FastAddRots(g_hero.motion.rot.f[2], -1.5707964f)) * 0.3f;
-                            v1[1] += FastSin(FastAddRots(g_hero.motion.rot.f[2], -1.5707964f)) * 0.3f;
+                            v1[0] += FastCos(FastAddRots(g_hero.motion.rot.f[2], -DEG(90))) * 0.3f;
+                            v1[1] += FastSin(FastAddRots(g_hero.motion.rot.f[2], -DEG(90))) * 0.3f;
                             sp4C = g_hero.motion.rot.f[2];
                             if (probe_hero_ledge_edge(v1, &sp4C)) {
                                 HeroL06_TrySetMoveState(HERO_STATE_LEDGE_SHIMMY_NEGATIVE_YAW, 1);
@@ -1174,17 +1173,16 @@ void HeroL06_UpdateStateTransitions(void) {
                         float ang;
 
                         qcopy(v0, g_hero.motion.pos.f);
-                        ang = 1.5707964f;
+                        ang = DEG(90);
                         if (g_hero.state.current == HERO_STATE_LEDGE_SHIMMY_NEGATIVE_YAW) {
-                            ang = -1.5707964f;
+                            ang = -DEG(90);
                         }
                         v0[0] += FastCos(FastAddRots(g_hero.motion.rot.f[2], ang)) * 0.3f;
                         v0[1] += FastSin(FastAddRots(g_hero.motion.rot.f[2], ang)) * 0.3f;
                         sp50 = g_hero.motion.rot.f[2];
                         stick_target_v(0, 1.0f);
                         if (g_hero.stick_magnitude < 0.5f ||
-                            0.7853982f <
-                                FastDiffRots(g_hero.motion.move_yaw, FastAddRots(g_hero.motion.rot.f[2], ang)) ||
+                            DEG(45) < FastDiffRots(g_hero.motion.move_yaw, FastAddRots(g_hero.motion.rot.f[2], ang)) ||
                             probe_hero_ledge_edge(v0, &sp50) == 0) {
                             if (g_hero.anim_flags & 2) {
                                 HeroL06_TrySetMoveState(HERO_STATE_LEDGE_HANG, 1);
@@ -1193,7 +1191,7 @@ void HeroL06_UpdateStateTransitions(void) {
                         }
                     }
                         if (0.5f < g_hero.stick_magnitude && pad_pressed_within(PAD_CROSS, scale_ticks(9), 0) &&
-                            2.3561945f < FastDiffRots(g_hero.motion.move_yaw, g_hero.motion.rot.f[2])) {
+                            DEG(135) < FastDiffRots(g_hero.motion.move_yaw, g_hero.motion.rot.f[2])) {
                             HeroL06_TrySetMoveState(HERO_STATE_FALL, 1);
                             g_hero.ledge_probe_cooldown = scale_ticks(40);
                             break;
@@ -1426,7 +1424,7 @@ void HeroL06_UpdateStateTransitions(void) {
                             break;
                         }
                         if (g_hero.target_speed > blarg_hero_speed_steps[0].next_speed &&
-                            FastDiffRots(g_hero.motion.move_yaw, g_hero.motion.rot.f[2]) < 1.5707964f) {
+                            FastDiffRots(g_hero.motion.move_yaw, g_hero.motion.rot.f[2]) < DEG(90)) {
                             if (g_hero.on_ice_ground != 0 || g_hero.wading != 0) {
                                 HeroL06_TrySetMoveState(HERO_STATE_RUN, 1);
                                 break;
@@ -1700,7 +1698,7 @@ void HeroL06_UpdateStateTransitions(void) {
                                 if (pad_pressed_within(PAD_CROSS, scale_ticks(8), 0)) {
                                     if (g_hero.air_frames.s < scale_ticks(4)) {
                                         if (g_hero.target_speed > blarg_hero_speed_steps[0].next_speed &&
-                                            FastDiffRots(g_hero.motion.move_yaw, g_hero.motion.rot.f[2]) < 1.0471976f &&
+                                            FastDiffRots(g_hero.motion.move_yaw, g_hero.motion.rot.f[2]) < DEG(60) &&
                                             blarg_hero_speed_steps[1].speed * g_frame_time * 0.85f <
                                                 g_hero.motion.flat_speed) {
                                             HeroL06_TrySetMoveState(HERO_STATE_RUN_JUMP, 1);
@@ -1987,7 +1985,7 @@ void HeroL06_UpdateStateTransitions(void) {
                             if (g_hero.target_speed > blarg_hero_speed_steps[0].next_speed &&
                                 g_hero.stick_magnitude > 0.5f && g_hero.on_slip_ground == 0 &&
                                 g_hero.move_lock_timer == 0 &&
-                                FastDiffRots(g_hero.motion.move_yaw, g_hero.motion.rot.f[2]) < 1.5707964f) {
+                                FastDiffRots(g_hero.motion.move_yaw, g_hero.motion.rot.f[2]) < DEG(90)) {
                                 HeroL06_TrySetMoveState(HERO_STATE_CLANK_RUN, 1);
                             } else if (g_hero.rail_land_frames > scale_ticks(12)) {
                                 HeroL06_TrySetMoveState(HERO_STATE_CLANK_IDLE, 1);
@@ -2127,7 +2125,7 @@ void HeroL06_UpdateStateTransitions(void) {
                             break;
                         }
                         if (!(g_hero.air_frames.s < scale_ticks(5))) {
-                            if (g_hero.ground_distance > 0.8f || g_hero.ground_slope.f > 0.87266463f) {
+                            if (g_hero.ground_distance > 0.8f || g_hero.ground_slope.f > DEG(50)) {
                                 HeroL06_TrySetMoveState(HERO_STATE_CLANK_FALL, 1);
                                 break;
                             }
@@ -2165,7 +2163,7 @@ void HeroL06_UpdateStateTransitions(void) {
                             break;
                         }
                         if ((g_hero.stick_magnitude > 0.5f && pad_pressed_within(PAD_CROSS, scale_ticks(9), 0) &&
-                             2.3561945f < FastDiffRots(g_hero.motion.move_yaw, g_hero.motion.rot.f[2])) ||
+                             DEG(135) < FastDiffRots(g_hero.motion.move_yaw, g_hero.motion.rot.f[2])) ||
                             (g_controller_state.held & (PAD_R2 | PAD_R1))) {
                             HeroL06_TrySetMoveState(HERO_STATE_CLANK_FALL, 1);
                             g_hero.ledge_probe_cooldown = scale_ticks(10);
@@ -2176,11 +2174,11 @@ void HeroL06_UpdateStateTransitions(void) {
                             break;
                         }
                         if (0.5f < g_hero.stick_magnitude &&
-                            FastDiffRots(g_hero.motion.move_yaw, FastAddRots(g_hero.motion.rot.f[2], 1.5707964f)) <
-                                0.7853982f) {
+                            FastDiffRots(g_hero.motion.move_yaw, FastAddRots(g_hero.motion.rot.f[2], DEG(90))) <
+                                DEG(45)) {
                             qcopy(v1, g_hero.motion.pos.f);
-                            v1[0] += FastCos(FastAddRots(g_hero.motion.rot.f[2], 1.5707964f)) * 0.3f;
-                            v1[1] += FastSin(FastAddRots(g_hero.motion.rot.f[2], 1.5707964f)) * 0.3f;
+                            v1[0] += FastCos(FastAddRots(g_hero.motion.rot.f[2], DEG(90))) * 0.3f;
+                            v1[1] += FastSin(FastAddRots(g_hero.motion.rot.f[2], DEG(90))) * 0.3f;
                             sp64 = g_hero.motion.rot.f[2];
                             if (probe_hero_ledge_edge(v1, &sp64)) {
                                 HeroL06_TrySetMoveState(HERO_STATE_CLANK_LEDGE_SHIMMY_YAW_PLUS_90, 1);
@@ -2188,11 +2186,11 @@ void HeroL06_UpdateStateTransitions(void) {
                             break;
                         }
                         if (0.5f < g_hero.stick_magnitude &&
-                            FastDiffRots(g_hero.motion.move_yaw, FastAddRots(g_hero.motion.rot.f[2], -1.5707964f)) <
-                                0.7853982f) {
+                            FastDiffRots(g_hero.motion.move_yaw, FastAddRots(g_hero.motion.rot.f[2], -DEG(90))) <
+                                DEG(45)) {
                             qcopy(v1, g_hero.motion.pos.f);
-                            v1[0] += FastCos(FastAddRots(g_hero.motion.rot.f[2], -1.5707964f)) * 0.3f;
-                            v1[1] += FastSin(FastAddRots(g_hero.motion.rot.f[2], -1.5707964f)) * 0.3f;
+                            v1[0] += FastCos(FastAddRots(g_hero.motion.rot.f[2], -DEG(90))) * 0.3f;
+                            v1[1] += FastSin(FastAddRots(g_hero.motion.rot.f[2], -DEG(90))) * 0.3f;
                             sp68 = g_hero.motion.rot.f[2];
                             if (probe_hero_ledge_edge(v1, &sp68)) {
                                 HeroL06_TrySetMoveState(HERO_STATE_CLANK_LEDGE_SHIMMY_YAW_MINUS_90, 1);
@@ -2204,17 +2202,16 @@ void HeroL06_UpdateStateTransitions(void) {
                         float ang;
 
                         qcopy(v0, g_hero.motion.pos.f);
-                        ang = 1.5707964f;
+                        ang = DEG(90);
                         if (g_hero.state.current == HERO_STATE_CLANK_LEDGE_SHIMMY_YAW_MINUS_90) {
-                            ang = -1.5707964f;
+                            ang = -DEG(90);
                         }
                         v0[0] += FastCos(FastAddRots(g_hero.motion.rot.f[2], ang)) * 0.3f;
                         v0[1] += FastSin(FastAddRots(g_hero.motion.rot.f[2], ang)) * 0.3f;
                         sp6C = g_hero.motion.rot.f[2];
                         stick_target_v(0, 1.0f);
                         if (g_hero.stick_magnitude < 0.5f ||
-                            0.7853982f <
-                                FastDiffRots(g_hero.motion.move_yaw, FastAddRots(g_hero.motion.rot.f[2], ang)) ||
+                            DEG(45) < FastDiffRots(g_hero.motion.move_yaw, FastAddRots(g_hero.motion.rot.f[2], ang)) ||
                             probe_hero_ledge_edge(v0, &sp6C) == 0) {
                             if (g_hero.anim_flags & 2) {
                                 HeroL06_TrySetMoveState(HERO_STATE_CLANK_LEDGE_HANG, 1);
@@ -2223,7 +2220,7 @@ void HeroL06_UpdateStateTransitions(void) {
                         }
                     }
                         if (0.5f < g_hero.stick_magnitude && pad_pressed_within(PAD_CROSS, scale_ticks(9), 0) &&
-                            2.3561945f < FastDiffRots(g_hero.motion.move_yaw, g_hero.motion.rot.f[2])) {
+                            DEG(135) < FastDiffRots(g_hero.motion.move_yaw, g_hero.motion.rot.f[2])) {
                             HeroL06_TrySetMoveState(HERO_STATE_CLANK_FALL, 1);
                             g_hero.ledge_probe_cooldown = scale_ticks(40);
                             break;
@@ -2312,7 +2309,7 @@ void HeroL06_UpdateStateTransitions(void) {
                     case HERO_STATE_HOLOGUISE_RUN:
                         g_hero.anim_speed = g_hero.motion.speed_xy * 54.0f;
                         if (!(g_hero.air_frames.s < scale_ticks(5))) {
-                            if (g_hero.ground_distance > 0.8f || g_hero.ground_slope.f > 0.87266463f) {
+                            if (g_hero.ground_distance > 0.8f || g_hero.ground_slope.f > DEG(50)) {
                                 HeroL06_TrySetMoveState(HERO_STATE_HOLOGUISE_FALL, 1);
                                 break;
                             }

@@ -101,7 +101,7 @@ void deplanetizer_gun_update(M *moby) {
         case 2:
             if (drek_boss_camera_reset_done != 0 && moby->f40 == 0.0f) {
                 float d = 101.6f - moby->f18;
-                moby->f40 = FastAddRots(moby->f40, 3.14159274f);
+                moby->f40 = FastAddRots(moby->f40, DEG(180));
                 moby->f18 += d + d;
             }
             if (veldin2_cinematic_mode != 2) {
@@ -216,7 +216,7 @@ void rocket_tank_update(M1454 *m) {
         case 2:
             update_rocket_tank_path_movement_v(m);
             ApproachValue(&d->f130, 30.0f, g_frame_time * 6.0f);
-            d->f134 = FastAddRots(d->f134, g_frame_time * 6.2831855f);
+            d->f134 = FastAddRots(d->f134, g_frame_time * DEG(360));
             if (is_value_within_interpolated_window((char *)m, 4.0f) ||
                 is_value_within_interpolated_window((char *)m, 10.0f)) {
                 float v[4];
@@ -316,23 +316,23 @@ void update_rocket_tank_damage_and_aim(void *mv) {
         if (FastVecLength(v) > d->aim_range) {
             vec_set_length_xy(v, v, d->aim_range);
         }
-        a = FastSin(d->aim_phase) * 0.08726646f;
+        a = FastSin(d->aim_phase) * DEG(5);
         a = FastAddRots(fast_atan2(v[0], v[1]), a);
         b = -fast_atan2(vector_length_xy(v), v[2]);
-        if (b > 0.34906584f) {
-            b = 0.34906584f;
-        } else if (b < -0.7853982f) {
-            b = -0.7853982f;
+        if (b > DEG(20)) {
+            b = DEG(20);
+        } else if (b < -DEG(45)) {
+            b = -DEG(45);
         }
-        SteerAngleWithVelocity(&d->turret_yaw, &d->turret_yaw_vel, a, g_frame_time_sq * 12.566371f,
-                               g_frame_time_sq * 12.566371f, g_frame_time * 9.424778f);
-        SteerAngleWithVelocity(&d->turret_pitch, &d->turret_pitch_vel, b, g_frame_time_sq * 12.566371f,
-                               g_frame_time_sq * 12.566371f, g_frame_time * 9.424778f);
+        SteerAngleWithVelocity(&d->turret_yaw, &d->turret_yaw_vel, a, g_frame_time_sq * DEG(720),
+                               g_frame_time_sq * DEG(720), g_frame_time * DEG(540));
+        SteerAngleWithVelocity(&d->turret_pitch, &d->turret_pitch_vel, b, g_frame_time_sq * DEG(720),
+                               g_frame_time_sq * DEG(720), g_frame_time * DEG(540));
     } else {
-        SteerAngleWithVelocity(&d->turret_yaw, &d->turret_yaw_vel, ((Moby *)m)->rot.z, g_frame_time_sq * 12.566371f,
-                               g_frame_time_sq * 12.566371f, g_frame_time * 9.424778f);
-        SteerAngleWithVelocity(&d->turret_pitch, &d->turret_pitch_vel, 0.0f, g_frame_time_sq * 12.566371f,
-                               g_frame_time_sq * 12.566371f, g_frame_time * 9.424778f);
+        SteerAngleWithVelocity(&d->turret_yaw, &d->turret_yaw_vel, ((Moby *)m)->rot.z, g_frame_time_sq * DEG(720),
+                               g_frame_time_sq * DEG(720), g_frame_time * DEG(540));
+        SteerAngleWithVelocity(&d->turret_pitch, &d->turret_pitch_vel, 0.0f, g_frame_time_sq * DEG(720),
+                               g_frame_time_sq * DEG(720), g_frame_time * DEG(540));
     }
     build_axis_rotation_quaternion(v, 1, d->turret_pitch);
     build_axis_rotation_quaternion(&d->turret_rot, 2, FastSubRots(d->turret_yaw, ((Moby *)m)->rot.z));
@@ -353,10 +353,10 @@ void update_rocket_tank_path_movement(char *m) {
     char *p;
     qcopy(t, (char *)veldin2_paths[d->path_id] + d->path_index * 16 + 0x10);
     ang = fast_atan2(t[0] - ((Moby *)m)->pos.x, t[1] - ((Moby *)m)->pos.y);
-    SteerAngleWithVelocity((float *)(m + 0x48), &d->turn_vel, ang, g_frame_time_sq * 3.1415927f,
-                           g_frame_time_sq * 3.1415927f, g_frame_time * 6.2831855f);
+    SteerAngleWithVelocity((float *)(m + 0x48), &d->turn_vel, ang, g_frame_time_sq * DEG(180),
+                           g_frame_time_sq * DEG(180), g_frame_time * DEG(360));
     f = rocket_tank_path_target_speed_gp * g_frame_time;
-    if (FastDiffRots(ang, ((Moby *)m)->rot.z) > 0.2617994f) {
+    if (FastDiffRots(ang, ((Moby *)m)->rot.z) > DEG(15)) {
         f = g_frame_time_g;
     }
     ApproachValue(&d->speed, f, g_frame_time_sq);

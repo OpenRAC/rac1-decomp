@@ -232,7 +232,7 @@ void update_robot_dog_hit_reaction_and_target_detection(Moby *moby, int arg) {
         tmp[2] += 1.0f;
         r = coll_line(tmp, &g_hero.motion.body_center, 2, 0, 0) == 0;
         d->b1E4 = r;
-        if (yaw < 1.0471976f) {
+        if (yaw < DEG(60)) {
             d->b1E4 = r << 1;
         }
     }
@@ -247,8 +247,8 @@ int move_robot_dog_toward_position(char *moby, float *target, float speed) {
     float tmp[3];
     data = (struct RobotDogVars *)((Moby *)moby)->pvars;
     ang = fast_atan2(target[0] - ((Moby *)moby)->pos.x, target[1] - ((Moby *)moby)->pos.y);
-    turn = g_frame_time_sq * 12.566371f;
-    SteerAngleWithVelocity(yaw, &data->turn_vel, ang, turn, turn, g_frame_time * 7.3303828f);
+    turn = g_frame_time_sq * DEG(720);
+    SteerAngleWithVelocity(yaw, &data->turn_vel, ang, turn, turn, g_frame_time * DEG(420));
     ApproachValue(&data->speed, speed, g_frame_time_sq * 13.0f);
     tmp[0] = FastCos(((Moby *)moby)->rot.z) * data->speed;
     tmp[1] = FastSin(((Moby *)moby)->rot.z) * data->speed;
@@ -307,15 +307,15 @@ void update_robot_dog_aim_joint(char *moby) {
     FastVecSub(v, &g_hero.motion.body_center, tmp);
     yaw = FastSubRots(fast_atan2(v[0], v[1]), ((Moby *)moby)->rot.z);
     pitch = -fast_atan2(vector_length_xy(v), v[2]);
-    if (yaw > 1.0471976f) {
-        yaw = 1.0471976f;
-    } else if (yaw < -1.0471976f) {
-        yaw = -1.0471976f;
+    if (yaw > DEG(60)) {
+        yaw = DEG(60);
+    } else if (yaw < -DEG(60)) {
+        yaw = -DEG(60);
     }
-    if (pitch > 0.5235988f) {
-        pitch = 0.5235988f;
-    } else if (pitch < -0.5235988f) {
-        pitch = -0.5235988f;
+    if (pitch > DEG(30)) {
+        pitch = DEG(30);
+    } else if (pitch < -DEG(30)) {
+        pitch = -DEG(30);
     }
     d->part.pitch = pitch;
     d->part.yaw = yaw;
@@ -381,8 +381,8 @@ void update_robot_dog_glow_effects(unsigned char *moby) {
         }
         glow_pulse_sine =
             FastSin(((float)(fleet_frame_count % glow_pulse_period_frames) / IntToFloat(glow_pulse_period_frames)) *
-                        2.0f * 3.1415927f +
-                    -3.1415927f);
+                        2.0f * DEG(180) +
+                    -DEG(180));
         x = truncate_float_to_s32(glow_pulse_sine * 20.0f);
         y = truncate_float_to_s32(glow_pulse_sine * 70.0f);
         z = truncate_float_to_s32(glow_pulse_sine * 10.0f);
@@ -463,7 +463,7 @@ void draw_moby_radial_ripple_mesh_pair(char *moby) {
     VU1_addGSregister(0x14, ((long)0xFF90 << 32) | 0x260);
     ripple_vars->f0 = ripple_vars->f4;
     ripple_vars->f4 = FastAddRots(ripple_vars->f4, 360.0f / multiply_global_factor(fleet_ripple_pair_wave_period) *
-                                                       0.017453292f * g_frame_time);
+                                                       DEG_TO_RAD * g_frame_time);
     get_moby_color(moby, &r, &g, &b);
     color = (ripple_pair_vertex_alpha << 24) | (b << 16) | (g << 8) | r;
     for (i = 0; i < 2; i++) {
@@ -473,7 +473,7 @@ void draw_moby_radial_ripple_mesh_pair(char *moby) {
             float t = fleet_ripple_pair_wave_height *
                       FastSin(FastAddRots(FastNormalizeAngle(fast_fmod(square_root(p[0] * p[0] + p[1] * p[1]),
                                                                        fleet_ripple_pair_wavelength) *
-                                                             6.2831855f / fleet_ripple_pair_wavelength),
+                                                             DEG(360) / fleet_ripple_pair_wavelength),
                                           ripple_vars->f4));
             *(float *)(j * 12 + ((int *)&ripple_pair_world_vertex_tables)[i]) = p[0] + moby_obj->pos.x;
             *(float *)(j * 12 + ((int *)&ripple_pair_world_vertex_tables)[i] + 4) = p[1] + moby_obj->pos.y;
@@ -543,7 +543,7 @@ void draw_ripple_ring(char *moby) {
     VU1_addGSregister(0x14, ((long)0xFF90 << 32) | 0x260);
     d->f0 = d->f4;
     d->f4 =
-        FastAddRots(d->f4, 360.0f / multiply_global_factor(ring_ripple_phase_period_gp) * 0.017453292f * g_frame_time);
+        FastAddRots(d->f4, 360.0f / multiply_global_factor(ring_ripple_phase_period_gp) * DEG_TO_RAD * g_frame_time);
     get_moby_color(moby, &r, &g, &b);
     color = (ring_ripple_vertex_alpha << 24) | (b << 16) | (g << 8) | r;
     for (i = 0; i < ring_ripple_vertex_counts[0]; i++) {
@@ -551,7 +551,7 @@ void draw_ripple_ring(char *moby) {
         float w = ring_ripple_z_amplitude_gp *
                   FastSin(FastAddRots(FastNormalizeAngle(fast_fmod(square_root(p->x * p->x + p->y * p->y),
                                                                    ring_ripple_radial_phase_distance_scale_gp) *
-                                                         6.2831855f / ring_ripple_radial_phase_distance_scale_gp),
+                                                         DEG(360) / ring_ripple_radial_phase_distance_scale_gp),
                                       d->f4));
         l17_ripple_ring_world_vertices[i].x = p->x + ((Moby *)moby)->pos.x;
         l17_ripple_ring_world_vertices[i].y = p->y + ((Moby *)moby)->pos.y;
@@ -617,8 +617,8 @@ void DrawLightRing(char *moby) {
     VU1_addGSregister(8, 0);
     VU1_addGSregister(0x14, 0xFF9000000260L);
     data->prev = data->angle;
-    data->angle = FastAddRots(data->angle, 360.0f / multiply_global_factor(fleet_light_ring_wave_period) *
-                                               0.017453292f * g_frame_time);
+    data->angle = FastAddRots(data->angle, 360.0f / multiply_global_factor(fleet_light_ring_wave_period) * DEG_TO_RAD *
+                                               g_frame_time);
     get_moby_color(moby, &r, &g, &b);
     /* The second float of each pair in t: p->f[0] is t.f[1], p->f[2] is t.f[3]. */
     v_scroll_factors = (UvScrollFactors *)&uv_scroll_factors.f[1];
@@ -630,7 +630,7 @@ void DrawLightRing(char *moby) {
         float y = template_vertex[1];
         float rad = square_root(x * x + y * y);
         float radial_phase_input = fast_fmod(rad, fleet_light_ring_wavelength);
-        float w = FastNormalizeAngle(radial_phase_input * 6.2831855f / fleet_light_ring_wavelength);
+        float w = FastNormalizeAngle(radial_phase_input * DEG(360) / fleet_light_ring_wavelength);
         float z = FastSin(FastAddRots(w, data->angle));
         output_vertex[0] = template_vertex[0] + ((Moby *)moby)->pos.x;
         *(float *)((char *)radial_ripple_world_vertices + 4 + output_vertex_byte_offset) =
@@ -832,7 +832,7 @@ void shuttle_1448_update(unsigned char *m) {
                 FastVecAdd(a, a, m + 0xE0);
                 FastVecAdd(b, b, a);
                 clear_u64_value(rot);
-                rot[2] = FastAddRots(((Moby *)m)->rot.z, 3.1415927f);
+                rot[2] = FastAddRots(((Moby *)m)->rot.z, DEG(180));
                 place_hero(b, rot, HERO_STATE_IDLE, 0);
                 jet_end_mount(0);
                 *(int *)(level_moby_killed + (((short)((Moby *)m)->save_id >> 5) * 4 +
@@ -966,8 +966,8 @@ int update_shuttle_travel_and_camera(char *moby, int idx) {
     ((Moby *)moby)->scale =
         *(float *)(*(char **)&((struct Moby *)moby)->pclass + 0x24) * (d->f9C - (d->f9C - d->fA0) * d->fA4);
     if (d->fA4 > 0.8f) {
-        turn = g_frame_time_sq * 12.566371f;
-        SteerAngleWithVelocity(&d->f88, &d->f8C, 3.1415927f, turn, turn, g_frame_time * 6.2831855f);
+        turn = g_frame_time_sq * DEG(720);
+        SteerAngleWithVelocity(&d->f88, &d->f8C, DEG(180), turn, turn, g_frame_time * DEG(360));
     }
     return d->fA4 == 1.0f;
 }
@@ -1171,11 +1171,11 @@ void fleet_camera_box_watcher_update(char *moby) {
             char *cam;
             set_follow_camera_blend_output_flags();
             set_follow_camera_angle_blend_from_position((int)(fleet_camera_points + (d->turn_to_a << 7) + 0x30),
-                                                        0.02617994f, 0.0f);
+                                                        DEG(1.5), 0.0f);
             cam = l17_camera;
             f = fast_atan2(*(float *)(fleet_camera_points + ((d->turn_to_a << 7) + 0x30)) - *(float *)(cam + 0x140),
                            *(float *)(fleet_camera_points + ((d->turn_to_a << 7) + 0x34)) - *(float *)(cam + 0x144));
-            if (FastDiffRots(*(float *)(cam + 0x158), f) < 0.034906585f) {
+            if (FastDiffRots(*(float *)(cam + 0x158), f) < DEG(2)) {
                 ((Moby *)moby)->state = 3;
                 d->turn_timer = scale_ticks(60);
             }
@@ -1186,12 +1186,12 @@ void fleet_camera_box_watcher_update(char *moby) {
             if (fast_dec_timer_i(&d->turn_timer)) {
                 char *cam;
                 set_follow_camera_angle_blend_from_position((int)(fleet_camera_points + (d->turn_to_b << 7) + 0x30),
-                                                            0.02617994f, 0.0f);
+                                                            DEG(1.5), 0.0f);
                 cam = l17_camera;
                 f = fast_atan2(*(float *)(fleet_camera_points + ((d->turn_to_b << 7) + 0x30)) - *(float *)(cam + 0x140),
                                *(float *)(fleet_camera_points + ((d->turn_to_b << 7) + 0x34)) -
                                    *(float *)(cam + 0x144));
-                if (FastDiffRots(*(float *)(cam + 0x158), f) < 0.034906585f) {
+                if (FastDiffRots(*(float *)(cam + 0x158), f) < DEG(2)) {
                     enter_hero_idle_state_for_current_vehicle_mode();
                     d->done = 1;
                     ((Moby *)moby)->state = 1;
@@ -1334,14 +1334,14 @@ void draw_fleet_backdrop_quads(char *moby) {
         ((float *)&pkt)[10] = ((float *)&pkt)[10] + 0.0f;
         ((float *)&pkt)[12] = ((float *)&pkt)[12] + s;
         ((float *)&pkt)[14] = ((float *)&pkt)[14] - s;
-        pkt.uv[0] = FastSin(FastAddRots(ang, 4.712389f)) * 0.5f + 0.5f;
-        pkt.uv[1] = FastCos(FastAddRots(ang, 4.712389f)) * 0.5f + 0.5f;
-        pkt.uv[2] = FastSin(FastAddRots(ang, 3.1415927f)) * 0.5f + 0.5f;
-        pkt.uv[3] = FastCos(FastAddRots(ang, 3.1415927f)) * 0.5f + 0.5f;
+        pkt.uv[0] = FastSin(FastAddRots(ang, DEG(270))) * 0.5f + 0.5f;
+        pkt.uv[1] = FastCos(FastAddRots(ang, DEG(270))) * 0.5f + 0.5f;
+        pkt.uv[2] = FastSin(FastAddRots(ang, DEG(180))) * 0.5f + 0.5f;
+        pkt.uv[3] = FastCos(FastAddRots(ang, DEG(180))) * 0.5f + 0.5f;
         pkt.uv[4] = FastSin(ang) * 0.5f + 0.5f;
         pkt.uv[5] = FastCos(ang) * 0.5f + 0.5f;
-        pkt.uv[6] = FastSin(FastAddRots(ang, 1.5707964f)) * 0.5f + 0.5f;
-        pkt.uv[7] = FastCos(FastAddRots(ang, 1.5707964f)) * 0.5f + 0.5f;
+        pkt.uv[6] = FastSin(FastAddRots(ang, DEG(90))) * 0.5f + 0.5f;
+        pkt.uv[7] = FastCos(FastAddRots(ang, DEG(90))) * 0.5f + 0.5f;
         {
             int c = FastTweenColor(backdrop_quad_color_blend_source_colors[k],
                                    backdrop_quad_color_blend_target_colors[k], backdrop_quad_color_blend_factors[k]);
@@ -1476,7 +1476,7 @@ void blarg_ship_1843_update(unsigned char *moby) {
                 ((Moby *)moby)->state = 1;
                 moby_pvars->path_speed = randf_sym(0.3f, 0.5f);
                 moby_pvars->angle = random_angle_radians();
-                moby_pvars->angle_step = randf_sym(60.0f, 120.0f) * 0.017453292f * g_frame_time;
+                moby_pvars->angle_step = randf_sym(60.0f, 120.0f) * DEG_TO_RAD * g_frame_time;
                 moby_pvars->radius = random_float_between(8.0f, 12.0f);
             } else {
                 ((Moby *)moby)->state = 4;
@@ -1544,16 +1544,16 @@ void blarg_ship_1843_update(unsigned char *moby) {
             movement_distance_accumulator = 0.0f;
             qcopy(clamped_euler_angles, fleet_camera_rot);
             clamped_euler_angles[0] = 0.0f;
-            if (clamped_euler_angles[1] > 0.2617994f) {
-                clamped_euler_angles[1] = 0.2617994f;
-            } else if (clamped_euler_angles[1] < -0.2617994f) {
-                clamped_euler_angles[1] = -0.2617994f;
+            if (clamped_euler_angles[1] > DEG(15)) {
+                clamped_euler_angles[1] = DEG(15);
+            } else if (clamped_euler_angles[1] < -DEG(15)) {
+                clamped_euler_angles[1] = -DEG(15);
             }
             euler_rotation_basis(rotation_basis_row0, clamped_euler_angles);
             FastVecSub(hero_position_delta, &((struct Hero *)VIA_BASE(g_hero))->motion.pos, &moby_pvars->hero_position);
             qcopy(&moby_pvars->hero_position, &((struct Hero *)VIA_BASE(g_hero))->motion.pos);
             FastVecAdd(&((Moby *)moby)->pos, &((Moby *)moby)->pos, hero_position_delta);
-            offset_angle = FastAddRots(0.7853982f, (float)moby_pvars->quadrant * 1.5707964f);
+            offset_angle = FastAddRots(DEG(45), (float)moby_pvars->quadrant * DEG(90));
             vec_scale_to_length(scratch_vector, rotation_basis_row1, FastSin(offset_angle) * 8.0f);
             FastVecAdd(movement_target_position, fleet_camera_pos, scratch_vector);
             vec_scale_to_length(scratch_vector, rotation_basis_row2, FastCos(offset_angle) * 8.0f);
@@ -1590,11 +1590,11 @@ void blarg_ship_1843_update(unsigned char *moby) {
                 float ang;
                 FastVecSub(hero_relative_position, tgt, &((Moby *)moby)->pos);
                 ang = fast_atan2(hero_relative_position[0], hero_relative_position[1]);
-                SteerAngleWithVelocity(yaw, &moby_pvars->yaw_vel, ang, g_frame_time_sq * 12.566371f,
-                                       g_frame_time_sq * 12.566371f, g_frame_time * 12.566371f);
+                SteerAngleWithVelocity(yaw, &moby_pvars->yaw_vel, ang, g_frame_time_sq * DEG(720),
+                                       g_frame_time_sq * DEG(720), g_frame_time * DEG(720));
                 ang = -fast_atan2(vector_length_xy(hero_relative_position), hero_relative_position[2]);
-                SteerAngleWithVelocity(pitch, &moby_pvars->pitch_vel, ang, g_frame_time_sq * 12.566371f,
-                                       g_frame_time_sq * 12.566371f, g_frame_time * 12.566371f);
+                SteerAngleWithVelocity(pitch, &moby_pvars->pitch_vel, ang, g_frame_time_sq * DEG(720),
+                                       g_frame_time_sq * DEG(720), g_frame_time * DEG(720));
                 if (fleet_frame_count % 10 == 0) {
                     Moby_PlaySound(2, 0, (int)moby);
                     ApproachValue((float *)&moby_pvars->unk_94, 0.0f, 0.25f);
@@ -1674,13 +1674,13 @@ char *try_activate_blarg_ship_from_list(int list) {
         d = (struct TryActivateBlargShipFromListVars *)((Moby *)m)->pvars;
         qcopy(C, fleet_camera_rot);
         C[0] = 0;
-        if (C[1] > 0.17453292f)
-            C[1] = 0.17453292f;
-        else if (C[1] < -0.17453292f)
-            C[1] = -0.17453292f;
+        if (C[1] > DEG(10))
+            C[1] = DEG(10);
+        else if (C[1] < -DEG(10))
+            C[1] = -DEG(10);
         euler_rotation_basis(D, C);
         {
-            float f = FastAddRots(0.7853982f, (float)d->unk_88 * 1.5707964f);
+            float f = FastAddRots(DEG(45), (float)d->unk_88 * DEG(90));
             vec_scale_to_length(A, E, FastSin(f) * 12.0f);
             FastVecAdd(B, fleet_camera_pos, A);
             vec_scale_to_length(A, F, FastCos(f) * 12.0f);

@@ -187,11 +187,11 @@ void rocket_819_update(Moby *m) {
                     yaw = fast_atan2(diff[0], diff[1]);
                     pitch = -fast_atan2(vector_length_xy(diff), diff[2]);
                 }
-                m->rot.z = SpringTurn_v(m->rot.z, yaw, g_frame_time_sq * 6.2831855f, g_frame_time_sq * 3.1415927f,
-                                        g_frame_time * 6.2831855f, &d->yaw_speed);
-                m->rot.y = SpringTurn_v(m->rot.y, pitch, g_frame_time_sq * 6.2831855f, g_frame_time_sq * 3.1415927f,
-                                        g_frame_time * 6.2831855f, &d->pitch_speed);
-                m->rot.x = FastAddRots(m->rot.x, g_frame_time * 6.2831855f);
+                m->rot.z = SpringTurn_v(m->rot.z, yaw, g_frame_time_sq * DEG(360), g_frame_time_sq * DEG(180),
+                                        g_frame_time * DEG(360), &d->yaw_speed);
+                m->rot.y = SpringTurn_v(m->rot.y, pitch, g_frame_time_sq * DEG(360), g_frame_time_sq * DEG(180),
+                                        g_frame_time * DEG(360), &d->pitch_speed);
+                m->rot.x = FastAddRots(m->rot.x, g_frame_time * DEG(360));
                 BuildSphericalOffset_v(speed, m->rot.z, -m->rot.y, d);
             }
             clear_u64_value(c);
@@ -388,9 +388,9 @@ void draw_moby_animated_quad_layers(unsigned char *m) {
                     180.0f;
                 float delta;
                 if (quad_layer_uv_cosine_selectors[pass][axis] != 0) {
-                    delta = FastCos(angle * 0.017453292f);
+                    delta = FastCos(angle * DEG_TO_RAD);
                 } else {
-                    delta = FastSin(angle * 0.017453292f);
+                    delta = FastSin(angle * DEG_TO_RAD);
                 }
                 first.uv[i][axis] = quad_corner_base_uvs[i][axis] + delta * 0.125f;
             }
@@ -726,7 +726,7 @@ void update_path_flythrough_camera(char *moby) {
                     total = total + ((CameraPath *)g)->points[j2].w;
                 }
                 r = cosine_interpolate(k->fov[i], k->fov[i + 1], sum / total);
-                m = r * 0.017453292f * 0.5f;
+                m = r * DEG_TO_RAD * 0.5f;
                 aa = FastSin(m);
                 bb = FastCos(m);
                 cam = l10_camera_view;

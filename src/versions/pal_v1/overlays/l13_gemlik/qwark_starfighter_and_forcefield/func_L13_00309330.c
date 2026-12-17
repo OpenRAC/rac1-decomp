@@ -38,13 +38,13 @@ void BlargSpaceCommandoUpdate(struct Moby *moby) {
             break;
         case 1:
             SteerAngleWithVelocity_v(&moby->rot.z, fast_atan2(target->pos.x - moby->pos.x, target->pos.y - moby->pos.y),
-                                     &vars->turn, g_frame_time_sq * 6.2831855f, g_frame_time_sq * 6.2831855f,
-                                     g_frame_time * 3.1415927f);
+                                     &vars->turn, g_frame_time_sq * DEG(360), g_frame_time_sq * DEG(360),
+                                     g_frame_time * DEG(180));
             if (vars->unk164 != 2) {
                 f32 dist = vec_distance_xy(&moby->pos, &target->pos);
                 if (D_L13_00161F04_309330 < dist) {
-                    if (FastDiffRots(moby->rot.z, fast_atan2(target->pos.x - moby->pos.x,
-                                                             target->pos.y - moby->pos.y)) < 0.2617994f) {
+                    if (FastDiffRots(moby->rot.z,
+                                     fast_atan2(target->pos.x - moby->pos.x, target->pos.y - moby->pos.y)) < DEG(15)) {
                         moby->state = 2;
                         if (moby->prev_seq != 3) {
                             MobyBlendAnimation(moby, 3, 0, scale_ticks(10));
@@ -96,8 +96,8 @@ void BlargSpaceCommandoUpdate(struct Moby *moby) {
             break;
         case 4:
             SteerAngleWithVelocity_v(&moby->rot.z, fast_atan2(target->pos.x - moby->pos.x, target->pos.y - moby->pos.y),
-                                     &vars->turn, g_frame_time_sq * 6.2831855f, g_frame_time_sq * 6.2831855f,
-                                     g_frame_time * 3.1415927f);
+                                     &vars->turn, g_frame_time_sq * DEG(360), g_frame_time_sq * DEG(360),
+                                     g_frame_time * DEG(180));
             if (fast_dec_timer(&vars->timer) != 0) {
                 moby->state = 3;
                 initialize_gemlik_trail((char *)moby);
@@ -119,8 +119,8 @@ void BlargSpaceCommandoUpdate(struct Moby *moby) {
             break;
         case 5:
             SteerAngleWithVelocity_v(&moby->rot.z, fast_atan2(target->pos.x - moby->pos.x, target->pos.y - moby->pos.y),
-                                     &vars->turn, g_frame_time_sq * 6.2831855f, g_frame_time_sq * 6.2831855f,
-                                     g_frame_time * 3.1415927f);
+                                     &vars->turn, g_frame_time_sq * DEG(360), g_frame_time_sq * DEG(360),
+                                     g_frame_time * DEG(180));
             moby_point_position(moby, 0, &a);
             qcopy(&b, &moby->pos);
             b.f[2] += 0.3f;
@@ -158,13 +158,13 @@ void BlargSpaceCommandoUpdate(struct Moby *moby) {
         case 7:
             MobySpringTurn_r(
                 moby, FastAddRots(fast_atan2(target->pos.x - moby->pos.x, target->pos.y - moby->pos.y), vars->unk1A8),
-                &vars->turn, 0.05f, 0.3f, g_frame_time * 6.2831855f);
+                &vars->turn, 0.05f, 0.3f, g_frame_time * DEG(360));
             a.f[0] = 2.0f * FastCos(moby->rot.z);
             a.f[1] = 2.0f * FastSin(moby->rot.z);
             a.f[2] = 0.0f;
             if (MobySteerToward(moby, &vars->ctl, &a, &b, 1.0f) & 2) {
                 func_001160D8();
-                vars->unk1A8 = IntToFloat(-1) * 1.0995574f;
+                vars->unk1A8 = IntToFloat(-1) * DEG(63);
             } else {
                 vars->unk1A8 = 0.0f;
             }
@@ -196,7 +196,7 @@ void BlargSpaceCommandoUpdate(struct Moby *moby) {
         case 11:
             near = 0;
             MobySpringTurn_r(moby, fast_atan2(target->pos.x - moby->pos.x, target->pos.y - moby->pos.y), &vars->turn,
-                             0.05f, 0.3f, g_frame_time * 6.2831855f);
+                             0.05f, 0.3f, g_frame_time * DEG(360));
             a.f[0] = 2.0f * FastCos(moby->rot.z);
             a.f[1] = 2.0f * FastSin(moby->rot.z);
             a.f[2] = 0.0f;
@@ -248,12 +248,12 @@ void BlargSpaceCommandoUpdate(struct Moby *moby) {
             break;
         case 13:
             MobySpringTurn_r(moby, fast_atan2(vars->home.f[0] - moby->pos.x, vars->home.f[1] - moby->pos.y),
-                             &vars->turn, 0.05f, 0.3f, g_frame_time * 6.2831855f);
+                             &vars->turn, 0.05f, 0.3f, g_frame_time * DEG(360));
             a.f[0] = 2.0f * FastCos(moby->rot.z);
             a.f[1] = 2.0f * FastSin(moby->rot.z);
             a.f[2] = 0.0f;
             if (FastDiffRots(moby->rot.z, fast_atan2(vars->home.f[0] - moby->pos.x, vars->home.f[1] - moby->pos.y)) <
-                0.7853982f) {
+                DEG(45)) {
                 MobySteerToward(moby, &vars->ctl, &a, &b, 1.0f);
                 resolve_point_path_segment_xy_clearance_v(vars->path, &moby->pos, &moby->pos, 0.75f);
             }

@@ -231,7 +231,7 @@ void rocket_tank_rocket_update(char *moby) {
     float f20, f1;
     char *t;
 
-    ((Moby *)moby)->rot.x = FastAddRots(((Moby *)moby)->rot.x, g_frame_time * 6.2831855f);
+    ((Moby *)moby)->rot.x = FastAddRots(((Moby *)moby)->rot.x, g_frame_time * DEG(360));
     if (data->homing != 0) {
         f20 = FastVecLength(&data->vel_x);
         FastVecSub(&data->vel_x, &g_hero.motion.near_ground_point, moby + 0x10);
@@ -366,7 +366,7 @@ void rocket_moby_update(char *moby) {
         pitch_angle_or_remaining_frames = fast_atan2(vector_length_xy(movement_step), movement_step[2]);
         k = g_frame_time;
         ((struct Moby *)moby)->rot.y = -pitch_angle_or_remaining_frames;
-        ((struct Moby *)moby)->rot.x = FastAddRots(((struct Moby *)moby)->rot.x, k * 18.849556f);
+        ((struct Moby *)moby)->rot.x = FastAddRots(((struct Moby *)moby)->rot.x, k * DEG(1080));
         moby_vars->c = moby_vars->c + 1;
         movement_collision_result = coll_line(previous_position, &((struct Moby *)moby)->pos, 0, moby, 0);
         if (movement_collision_result) {
@@ -1441,7 +1441,7 @@ void SinkingPlatformUpdate(struct Moby *moby) {
             } else {
                 rate = (floating_platform_tilt_rate_degrees_config_84_zero_gp)*t;
             }
-            data->tilt_rate = rate * 0.017453292f * g_frame_time;
+            data->tilt_rate = rate * DEG_TO_RAD * g_frame_time;
             moby->state = 4;
             break;
         case 4:
@@ -1520,25 +1520,25 @@ void update_floating_platform_tilt_and_bob(char *moby) {
     float unclamped_rotation_y = FastAddRots(m->rot.y, data->tilt_rate);
     m->rot.y = unclamped_rotation_y;
     if (m->state == 5) {
-        if (unclamped_rotation_y > 0.5235988f) {
-            m->rot.y = 0.5235988f;
-        } else if (unclamped_rotation_y < -0.5235988f) {
-            m->rot.y = -0.5235988f;
+        if (unclamped_rotation_y > DEG(30)) {
+            m->rot.y = DEG(30);
+        } else if (unclamped_rotation_y < -DEG(30)) {
+            m->rot.y = -DEG(30);
         }
     } else if (m->state == 4) {
-        if (unclamped_rotation_y > 0.08726646f) {
-            m->rot.y = 0.08726646f;
-        } else if (unclamped_rotation_y < -0.08726646f) {
-            m->rot.y = -0.08726646f;
+        if (unclamped_rotation_y > DEG(5)) {
+            m->rot.y = DEG(5);
+        } else if (unclamped_rotation_y < -DEG(5)) {
+            m->rot.y = -DEG(5);
         }
     } else {
-        if (unclamped_rotation_y > 0.034906585f) {
-            m->rot.y = 0.034906585f;
-        } else if (unclamped_rotation_y < -0.034906585f) {
-            m->rot.y = -0.034906585f;
+        if (unclamped_rotation_y > DEG(2)) {
+            m->rot.y = DEG(2);
+        } else if (unclamped_rotation_y < -DEG(2)) {
+            m->rot.y = -DEG(2);
         }
     }
-    data->bob_phase = FastAddRots(data->bob_phase, floating_platform_bob_speed * 0.017453292f * g_frame_time);
+    data->bob_phase = FastAddRots(data->bob_phase, floating_platform_bob_speed * DEG_TO_RAD * g_frame_time);
     m->pos.z = data->z + floating_platform_bob_height * FastSin(data->bob_phase);
 }
 typedef struct {
@@ -1737,7 +1737,7 @@ void drek_boss_ring_projectile_update(char *moby) {
                 PartType02Spawn(spark_spawn_position, first_spark_vector, second_spark_vector, i0, i1, i2, i3, i4,
                                 ballistic_ring_trail_spark_resource_selector_gp);
             }
-            moby_vars[12] = FastAddRots(moby_vars[12], g_frame_time * 18.849556f);
+            moby_vars[12] = FastAddRots(moby_vars[12], g_frame_time * DEG(1080));
             {
                 int col = FastTweenColor(ring_projectile_glow_color_a, ring_projectile_glow_color_b,
                                          (FastSin(moby_vars[12]) + 1.0f) * 0.5f);
@@ -1754,7 +1754,7 @@ void drek_boss_ring_projectile_update(char *moby) {
                     *(int *)(moby_vars + 11) = scale_ticks(1);
                 }
             }
-            ((struct Moby *)moby)->rot.y = FastAddRots(((struct Moby *)moby)->rot.y, g_frame_time * 8.726646f);
+            ((struct Moby *)moby)->rot.y = FastAddRots(((struct Moby *)moby)->rot.y, g_frame_time * DEG(500));
             if (((struct Moby *)moby)->pos.z < 10.0f) {
                 DeleteMoby(moby);
             } else {
@@ -1763,7 +1763,7 @@ void drek_boss_ring_projectile_update(char *moby) {
             break;
         }
         case STATE_GROUND_IMPACT_DELAY:
-            moby_vars[12] = FastAddRots(moby_vars[12], g_frame_time * 18.849556f);
+            moby_vars[12] = FastAddRots(moby_vars[12], g_frame_time * DEG(1080));
             ((struct Moby *)moby)->glow_color = FastTweenColor(
                 ring_projectile_glow_color_a, ring_projectile_glow_color_b, (FastSin(moby_vars[12]) + 1.0f) * 0.5f);
             if (fast_dec_timer((int *)(moby_vars + 11))) {
@@ -1931,8 +1931,8 @@ void draw_expanding_projectile_ring(void *moby_v) {
             } else {
                 q[j].corner[k].f[2] = -t * D_L18_00161CFC_CE10;
             }
-            a = FastAddRots((float)(k >> 1) * (D_L18_00161CF4_CE10 * 0.017453292f) - 3.14159f,
-                            D_L18_00161CF4_CE10 * 0.25f * fj * 0.017453292f);
+            a = FastAddRots((float)(k >> 1) * (D_L18_00161CF4_CE10 * DEG_TO_RAD) - 3.14159f,
+                            D_L18_00161CF4_CE10 * 0.25f * fj * DEG_TO_RAD);
             q[j].corner[k].f[0] = FastCos(a) * rad;
             q[j].corner[k].f[1] = FastSin(a) * rad;
             q[j].corner[k].f[3] = 1.0f;
@@ -1940,7 +1940,7 @@ void draw_expanding_projectile_ring(void *moby_v) {
         }
     }
     clear_u64_value(&rv);
-    rv.f[2] = D_L18_00161CF4_CE10 * 0.017453292f;
+    rv.f[2] = D_L18_00161CF4_CE10 * DEG_TO_RAD;
     euler_rotation_basis(rot, &rv);
     for (n = 0; (float)n < 360.0f / D_L18_00161CF4_CE10; n++) {
         draw_world_quad(&q[0], m, 0);
@@ -2162,8 +2162,8 @@ void draw_class_274_ring_effect(void *moby_v) {
             quad[i].uv[j].u = class_274_ring_quad_uvs[j * 2];
             quad[i].uv[j].v = class_274_ring_quad_uvs[j * 2 + 1];
             quad[i].corner[j].f[2] = (j & 1) ? t * D_L18_00161D58_D8A8 : -t * D_L18_00161D58_D8A8;
-            a = FastAddRots((float)(j >> 1) * (D_L18_00161D50_D8A8 * 0.017453292f) - 3.14159f,
-                            D_L18_00161D50_D8A8 * 0.25f * (float)i * 0.017453292f);
+            a = FastAddRots((float)(j >> 1) * (D_L18_00161D50_D8A8 * DEG_TO_RAD) - 3.14159f,
+                            D_L18_00161D50_D8A8 * 0.25f * (float)i * DEG_TO_RAD);
             quad[i].corner[j].f[0] = FastCos(a) * r;
             quad[i].corner[j].f[1] = FastSin(a) * r;
             quad[i].corner[j].f[3] = 1.0f;
@@ -2171,7 +2171,7 @@ void draw_class_274_ring_effect(void *moby_v) {
         }
     }
     clear_u64_value(&ang);
-    ang.f[2] = D_L18_00161D50_D8A8 * 0.017453292f;
+    ang.f[2] = D_L18_00161D50_D8A8 * DEG_TO_RAD;
     euler_rotation_basis(&rot[0], &ang);
     for (k = 0; (float)k < 360.0f / D_L18_00161D50_D8A8; k++) {
         draw_world_quad(&quad[0], mat, 0);
@@ -2462,8 +2462,8 @@ void destructible_scenery_update(char *moby) {
                 float s = random_float_between(10.0f, 15.0f) * g_frame_time;
                 ((struct Moby *)moby)->collision = 0;
                 ((struct Moby *)moby)->state = 3;
-                data[2] = randf_sym(0.0f, 90.0f) * 0.017453292f * g_frame_time;
-                data[3] = randf_sym(0.0f, 90.0f) * 0.017453292f * g_frame_time;
+                data[2] = randf_sym(0.0f, 90.0f) * DEG_TO_RAD * g_frame_time;
+                data[3] = randf_sym(0.0f, 90.0f) * DEG_TO_RAD * g_frame_time;
                 FastVecSub(data + 4, &((struct Moby *)moby)->pos, &((struct Hero *)VIA_BASE(g_hero))->motion.pos);
                 data[6] = 0.0f;
                 vec_scale_to_length(data + 4, data + 4, s);
@@ -2507,8 +2507,8 @@ extern void MobySphereHitDirectional_r(int, void *, float, int, float, float, in
 /* Moby update for a homing spark (class 0x3D7). */
 void drek_boss_electric_ball_update(char *moby) {
     float *d = ((float *)((Moby *)moby)->pvars);
-    float t = FastAddRots(d[0xB], target_effect_first_rotation_rate_degrees_gp * 0.017453292f * g_frame_time);
-    float u = target_effect_second_rotation_rate_degrees_gp * 0.017453292f * g_frame_time;
+    float t = FastAddRots(d[0xB], target_effect_first_rotation_rate_degrees_gp * DEG_TO_RAD * g_frame_time);
+    float u = target_effect_second_rotation_rate_degrees_gp * DEG_TO_RAD * g_frame_time;
     d[0xB] = t;
     d[0xC] = FastAddRots(d[0xC], u);
     switch (((unsigned char *)moby)[0x20]) {
@@ -2777,7 +2777,7 @@ void spawn_explosion_burst(void *source_moby) {
     for (i = 0; i < I(homing_spark_burst_spark_count);) {
         float elevation, angle, scale;
         int x, y, z;
-        elevation = random_float_between(-0.34906584f, 0.34906584f);
+        elevation = random_float_between(-DEG(20), DEG(20));
         angle = random_angle_radians();
         BuildSphericalOffset(&velocity,
                              random_float_between(F(homing_spark_burst_speed_min), F(homing_spark_burst_speed_max)) *
@@ -2801,7 +2801,7 @@ void spawn_explosion_burst(void *source_moby) {
         int color1, color2, a, b;
         j++;
         speed = random_float_between(F(homing_spark_plume_speed_min), F(homing_spark_plume_speed_max)) * g_frame_time;
-        elevation = random_float_between(1.0471976f, 1.3962634f);
+        elevation = random_float_between(DEG(60), DEG(80));
         BuildSphericalOffset(&velocity, speed, random_angle_radians(), elevation);
         angle = random_angle_radians();
         offset_x = FastCos(angle);
@@ -2980,7 +2980,7 @@ void update_electric_bolt_geometry_and_particles(void *moby) {
     FastVecSub(&s[0], &data->target, (char *)moby + 0x10);
     vec_scale_to_length(&s[0], &s[0], 1.0f);
     FastVecCross(&s[1], &s[0], hero_gravity_dir);
-    build_look_at_matrix(&s[0], &s[0], &s[1], 0.17453292f);
+    build_look_at_matrix(&s[0], &s[0], &s[1], DEG(10));
     FastVecScale(&s[3], &s[0], scale);
     qcopy(electric_bolt_points[0], (char *)moby + 0x10);
     qcopy(electric_bolt_points[1], (char *)moby + 0x10);
@@ -3039,7 +3039,7 @@ void update_electric_bolt_geometry_and_particles(void *moby) {
             h = h * FastSin(g) + randf_sym(0.0f, 0.1f);
             electric_bolt_points[1][i].f[2] = electric_bolt_points[1][i].f[2] + h;
             electric_bolt_twist_heights[i] = h;
-            ang = FastAddRots(fast_atan2(s[1].f[0], s[1].f[1]), 1.5707964f);
+            ang = FastAddRots(fast_atan2(s[1].f[0], s[1].f[1]), DEG(90));
             m = electric_bolt_twist_width * FastCos(g);
             s[4].f[0] = FastCos(ang) * m;
             s[4].f[1] = FastSin(ang) * m;
@@ -3070,8 +3070,8 @@ void update_electric_bolt_geometry_and_particles(void *moby) {
             int j;
             electric_bolt_branch_timers[k] = scale_ticks(electric_bolt_branch_periods[k]);
             electric_bolt_branch_alpha[k] = 0;
-            scale = randf_sym(0.52359879f, 1.04719758f);
-            f20 = random_float_between(-1.04719758f, 0.17453292f);
+            scale = randf_sym(DEG(30), DEG(60));
+            f20 = random_float_between(-DEG(60), DEG(10));
             FastVecScale(&s[5], &s[0], t);
             build_look_at_matrix(&s[5], &s[5], &s[6], f20);
             build_look_at_matrix(&s[5], &s[5], &s[7], scale);
@@ -3080,7 +3080,7 @@ void update_electric_bolt_geometry_and_particles(void *moby) {
             t = 1.0f;
             for (j = 2; j < 5; j++) {
                 FastVecSub(&s[9], &l18_electric_bolt_side_arc_predecessor_view[k].p[j - 1], veldin2_camera_pos);
-                f20 = random_float_between(0.17453292f, 0.959931076f) * t;
+                f20 = random_float_between(DEG(10), DEG(55)) * t;
                 t = -t;
                 build_look_at_matrix(&s[5], &s[5], &s[9], f20);
                 FastVecAdd((l18_electric_bolt_side_arc_points[k].p + j),
@@ -3115,8 +3115,8 @@ void update_electric_bolt_geometry_and_particles(void *moby) {
             }
         }
     }
-    scale = randf_sym(0.52359879f, 1.04719758f);
-    f20 = random_float_between(-0.52359879f, 1.04719758f);
+    scale = randf_sym(DEG(30), DEG(60));
+    f20 = random_float_between(-DEG(30), DEG(60));
     FastVecScale(&s[5], &s[0], electric_bolt_particle_direction_scale_gp * frame_scale);
     build_look_at_matrix(&s[5], &s[5], &s[6], f20);
     build_look_at_matrix(&s[5], &s[5], &s[7], scale);
@@ -3216,7 +3216,7 @@ void drek_fight_missile_update(char *moby) {
     struct Moby *m = (struct Moby *)moby;
     struct DrekMissileVars *missile_vars = (struct DrekMissileVars *)m->pvars;
     if (m->state != 4) {
-        m->rot.x = FastAddRots(m->rot.x, l18_drek_missile_roll_rate_degrees_gp * 0.017453292f * g_frame_time);
+        m->rot.x = FastAddRots(m->rot.x, l18_drek_missile_roll_rate_degrees_gp * DEG_TO_RAD * g_frame_time);
     }
     if (veldin2_cinematic_mode == 2 && veldin2_cinematic_step == 3) {
         DeleteMoby(moby);
@@ -3227,8 +3227,8 @@ void drek_fight_missile_update(char *moby) {
             float a = g_frame_time_sq;
             float b = g_frame_time;
             missile_vars->z_accel = a * 10.0f;
-            missile_vars->turn_max = b * 12.566371f;
-            missile_vars->turn_accel = a * 3.1415927f;
+            missile_vars->turn_max = b * DEG(720);
+            missile_vars->turn_accel = a * DEG(180);
             missile_vars->z_max = b * 10.0f;
             missile_vars->phase = random_angle_radians();
             m->draw_dist = 255;
@@ -3285,10 +3285,10 @@ void drek_fight_missile_update(char *moby) {
         }
         case 4: {
             float x = m->rot.y;
-            if (x < 0.87266463f) {
-                x = 0.87266463f;
+            if (x < DEG(50)) {
+                x = DEG(50);
             }
-            step_angle_toward_target((float *)&m->rot.y, 0, x, g_frame_time * 12.566371f);
+            step_angle_toward_target((float *)&m->rot.y, 0, x, g_frame_time * DEG(720));
             if (fast_dec_timer(&missile_vars->timer)) {
                 int i;
                 char *pos = (char *)&m->pos;
@@ -3501,8 +3501,8 @@ void render_drek_fight_missile_group_effects(char *moby) {
         return;
     }
     p = (short *)veldin2_moby_groups[((unsigned char *)moby)[0x21]];
-    a = drek_missile_glow_pulse_speed * 0.017453292f * g_frame_time;
-    b = drek_missile_dive_glow_pulse_speed * 0.017453292f * g_frame_time;
+    a = drek_missile_glow_pulse_speed * DEG_TO_RAD * g_frame_time;
+    b = drek_missile_dive_glow_pulse_speed * DEG_TO_RAD * g_frame_time;
     do {
         char *o = veldin2_moby_table + (*(unsigned short *)p & 0x7FFF) * 256;
         if (((Moby *)o)->oclass == MOBY_CLASS_DREK_FIGHT_MISSILE) {

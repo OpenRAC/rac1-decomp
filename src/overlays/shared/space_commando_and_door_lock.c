@@ -226,12 +226,12 @@ void blarg_space_commando_update(struct Moby *moby) {
                 }
             }
             SteerAngleWithVelocity_v(&moby->rot.z, fast_atan2(target->pos.x - moby->pos.x, target->pos.y - moby->pos.y),
-                                     &vars->turn_speed, g_frame_time_sq * 6.2831855f, g_frame_time_sq * 6.2831855f,
-                                     g_frame_time * 3.1415927f);
+                                     &vars->turn_speed, g_frame_time_sq * DEG(360), g_frame_time_sq * DEG(360),
+                                     g_frame_time * DEG(180));
             if (vars->unk164 != 2) {
                 if (D_L06_00162054_FF000 < vec_distance_xy(&moby->pos, &target->pos)) {
-                    if (FastDiffRots(moby->rot.z, fast_atan2(target->pos.x - moby->pos.x,
-                                                             target->pos.y - moby->pos.y)) < 0.17453292f) {
+                    if (FastDiffRots(moby->rot.z,
+                                     fast_atan2(target->pos.x - moby->pos.x, target->pos.y - moby->pos.y)) < DEG(10)) {
                         moby->state = 2;
                         if (moby->prev_seq != 3) {
                             MobyBlendAnimation(moby, 3, 0, scale_ticks(10));
@@ -259,8 +259,8 @@ void blarg_space_commando_update(struct Moby *moby) {
             dist = vec_distance_xy(&moby->pos, &a);
             if (dist < 0.25f) {
                 angle = fast_atan2(target->pos.x - moby->pos.x, target->pos.y - moby->pos.y);
-                MobySpringTurn_v(moby, angle, &vars->turn_speed, 0.05f, 0.3f, g_frame_time * 5.5850534f);
-                if (FastDiffRots(angle, moby->rot.z) < 0.2617994f) {
+                MobySpringTurn_v(moby, angle, &vars->turn_speed, 0.05f, 0.3f, g_frame_time * DEG(320));
+                if (FastDiffRots(angle, moby->rot.z) < DEG(15)) {
                     vars->turn_speed = 0.0f;
                     vars->volume = -1;
                     if (moby->prev_seq != 0) {
@@ -270,7 +270,7 @@ void blarg_space_commando_update(struct Moby *moby) {
                 }
             } else {
                 MobySpringTurn_v(moby, fast_atan2(a.f[0] - moby->pos.x, a.f[1] - moby->pos.y), &vars->turn_speed,
-                                 0.025f, 0.3f, g_frame_time * 5.5850534f);
+                                 0.025f, 0.3f, g_frame_time * DEG(320));
                 if (dist > 2.0f) {
                     dist = 2.0f;
                 }
@@ -282,8 +282,8 @@ void blarg_space_commando_update(struct Moby *moby) {
             break;
         case 2:
             SteerAngleWithVelocity_v(&moby->rot.z, fast_atan2(target->pos.x - moby->pos.x, target->pos.y - moby->pos.y),
-                                     &vars->turn_speed, g_frame_time_sq * 6.2831855f, g_frame_time_sq * 6.2831855f,
-                                     g_frame_time * 3.1415927f);
+                                     &vars->turn_speed, g_frame_time_sq * DEG(360), g_frame_time_sq * DEG(360),
+                                     g_frame_time * DEG(180));
             if (moby->anim_flags & 2) {
                 initialize_blarg_space_commando_beam_r(moby);
                 moby->state = 3;
@@ -310,8 +310,8 @@ void blarg_space_commando_update(struct Moby *moby) {
             break;
         case 4:
             SteerAngleWithVelocity_v(&moby->rot.z, fast_atan2(target->pos.x - moby->pos.x, target->pos.y - moby->pos.y),
-                                     &vars->turn_speed, g_frame_time_sq * 6.2831855f, g_frame_time_sq * 6.2831855f,
-                                     g_frame_time * 3.1415927f);
+                                     &vars->turn_speed, g_frame_time_sq * DEG(360), g_frame_time_sq * DEG(360),
+                                     g_frame_time * DEG(180));
             if (fast_dec_timer(&vars->timer) != 0) {
                 initialize_blarg_space_commando_beam_r(moby);
                 moby->state = 3;
@@ -332,8 +332,8 @@ void blarg_space_commando_update(struct Moby *moby) {
             break;
         case 5:
             SteerAngleWithVelocity_v(&moby->rot.z, fast_atan2(target->pos.x - moby->pos.x, target->pos.y - moby->pos.y),
-                                     &vars->turn_speed, g_frame_time_sq * 6.2831855f, g_frame_time_sq * 6.2831855f,
-                                     g_frame_time * 3.1415927f);
+                                     &vars->turn_speed, g_frame_time_sq * DEG(360), g_frame_time_sq * DEG(360),
+                                     g_frame_time * DEG(180));
             Moby_GetJointWorldPos_r(moby, 0, &a);
             qcopy(&b, &moby->pos);
             b.f[2] += 0.3f;
@@ -372,7 +372,7 @@ void blarg_space_commando_update(struct Moby *moby) {
         case 11:
             near = 0;
             MobySpringTurn_v(moby, fast_atan2(target->pos.x - moby->pos.x, target->pos.y - moby->pos.y),
-                             &vars->turn_speed, 0.05f, 0.3f, g_frame_time * 6.2831855f);
+                             &vars->turn_speed, 0.05f, 0.3f, g_frame_time * DEG(360));
             a.f[0] = 2.0f * FastCos(moby->rot.z);
             a.f[1] = 2.0f * FastSin(moby->rot.z);
             a.f[2] = 0.0f;
@@ -421,12 +421,12 @@ void blarg_space_commando_update(struct Moby *moby) {
             break;
         case 13:
             MobySpringTurn_v(moby, fast_atan2(vars->home.f[0] - moby->pos.x, vars->home.f[1] - moby->pos.y),
-                             &vars->turn_speed, 0.05f, 0.3f, g_frame_time * 6.2831855f);
+                             &vars->turn_speed, 0.05f, 0.3f, g_frame_time * DEG(360));
             a.f[0] = 2.0f * FastCos(moby->rot.z);
             a.f[1] = 2.0f * FastSin(moby->rot.z);
             a.f[2] = 0.0f;
             if (FastDiffRots(moby->rot.z, fast_atan2(vars->home.f[0] - moby->pos.x, vars->home.f[1] - moby->pos.y)) <
-                0.7853982f) {
+                DEG(45)) {
                 MobySteerToward(moby, &vars->ctl, &a, &b, 1.0f);
                 resolve_point_path_segment_xy_clearance_v(vars->path, &moby->pos, &moby->pos, 0.75f);
             }
@@ -649,7 +649,7 @@ void initialize_blarg_space_commando_beam(Moby *m) {
     ((struct SpaceCommandoVars *)d)->muzzle_z = m->pos.z;
     for (i = 0; i < 16; i++) {
         float f = IntToFloat(i) * 0.0625f - 0.5f;
-        f = f * (space_commando_beam_fan_degrees * 0.017453292f);
+        f = f * (space_commando_beam_fan_degrees * DEG_TO_RAD);
         v[0] = FastCos(FastAddRots(f, m->rot.z)) * 0.2f;
         v[1] = FastSin(FastAddRots(f, m->rot.z)) * 0.2f;
         v[2] = 0.15f;
@@ -967,9 +967,9 @@ char *spawn_spinning_moby_fragment(int unused, char *pa, char *pb) {
         data = (struct FallingSpinVars *)m->pvars;
         qcopy(&m->pos, va);
         qcopy(&data->vel, vb);
-        data->rot_vel.x = random_float_between(-360.0f, 360.0f) * 0.017453292f * g_frame_time;
-        data->rot_vel.y = random_float_between(-360.0f, 360.0f) * 0.017453292f * g_frame_time;
-        data->rot_vel.z = random_float_between(-360.0f, 360.0f) * 0.017453292f * g_frame_time;
+        data->rot_vel.x = random_float_between(-360.0f, 360.0f) * DEG_TO_RAD * g_frame_time;
+        data->rot_vel.y = random_float_between(-360.0f, 360.0f) * DEG_TO_RAD * g_frame_time;
+        data->rot_vel.z = random_float_between(-360.0f, 360.0f) * DEG_TO_RAD * g_frame_time;
         m->command = rnd_a(multiply_global_factor(random_float_between(60.0f, 120.0f)));
         moby_build_matrix(m);
     }
@@ -1237,7 +1237,7 @@ void bot_door_lock_update(Moby *moby) {
 
     if (data->id[0] == -1)
         return;
-    data->f10 = FastAddRots(data->f10, (360.0f / (bot_door_lock_color_pulse_period_gp)) * 0.017453292f * g_frame_time);
+    data->f10 = FastAddRots(data->f10, (360.0f / (bot_door_lock_color_pulse_period_gp)) * DEG_TO_RAD * g_frame_time);
     *(unsigned int *)&moby->glow_color =
         ((unsigned int (*)(float, int, int))FastTweenColor)((FastCos(data->f10) + 1.0f) * 0.5f, 0x80464646, 0x80828282);
     switch ((unsigned char)*(char *)&moby->state) {
@@ -1263,8 +1263,8 @@ void bot_door_lock_update(Moby *moby) {
             }
             if (0.0f < data->f9) {
                 AddDrawCallback((void *)draw_bot_door_lock_glow, moby);
-                data->f6 = FastAddRots(data->f6,
-                                       (360.0f / (bot_door_lock_number_bob_period_gp)) * 0.017453292f * g_frame_time);
+                data->f6 =
+                    FastAddRots(data->f6, (360.0f / (bot_door_lock_number_bob_period_gp)) * DEG_TO_RAD * g_frame_time);
                 pos[2] += (bot_door_lock_number_bob_amplitude_gp)*FastCos(data->f6);
                 value = truncate_float_to_s32((bot_door_lock_number_color_pulse_amplitude_gp)*FastCos(data->f10));
                 color_channels = (value / 2 + 120) * 0x100 | 0x20000000U;
@@ -1275,31 +1275,31 @@ void bot_door_lock_update(Moby *moby) {
                         draw_number(pos, moby, data->cnt + 2, color, 127, 4, 255, 0.5f);
                     } else {
                         if (*(unsigned char *)&draw_map51) {
-                            angle = FastAddRots(moby->rot.z, 1.5707964f);
+                            angle = FastAddRots(moby->rot.z, DEG(90));
                             offset[0] = FastCos(angle) * 0.15f;
-                            angle = FastAddRots(moby->rot.z, 1.5707964f);
+                            angle = FastAddRots(moby->rot.z, DEG(90));
                             offset[1] = FastSin(angle) * 0.15f;
                             offset[2] = 0.0f;
                             add_vectors(result, offset, pos);
                             draw_number(offset, moby, data->cnt / 10 + 2, color, 127, 4, 255, 0.5f);
-                            angle = FastAddRots(moby->rot.z, 1.5707964f);
+                            angle = FastAddRots(moby->rot.z, DEG(90));
                             offset[0] = FastCos(angle) * -0.4f;
-                            angle = FastAddRots(moby->rot.z, 1.5707964f);
+                            angle = FastAddRots(moby->rot.z, DEG(90));
                             offset[1] = FastSin(angle) * -0.4f;
                             offset[2] = 0.0f;
                             add_vectors(result, offset, pos);
                             draw_number(offset, moby, data->cnt % 10 + 2, color, 127, 4, 255, 0.5f);
                         } else {
-                            angle = FastAddRots(moby->rot.z, 1.5707964f);
+                            angle = FastAddRots(moby->rot.z, DEG(90));
                             offset[0] = FastCos(angle) * -0.4f;
-                            angle = FastAddRots(moby->rot.z, 1.5707964f);
+                            angle = FastAddRots(moby->rot.z, DEG(90));
                             offset[1] = FastSin(angle) * -0.4f;
                             offset[2] = 0.0f;
                             add_vectors(result, offset, pos);
                             draw_number(offset, moby, data->cnt / 10 + 2, color, 127, 4, 255, 0.5f);
-                            angle = FastAddRots(moby->rot.z, 1.5707964f);
+                            angle = FastAddRots(moby->rot.z, DEG(90));
                             offset[0] = FastCos(angle) * 0.15f;
-                            angle = FastAddRots(moby->rot.z, 1.5707964f);
+                            angle = FastAddRots(moby->rot.z, DEG(90));
                             offset[1] = FastSin(angle) * 0.15f;
                             offset[2] = 0.0f;
                             add_vectors(result, offset, pos);

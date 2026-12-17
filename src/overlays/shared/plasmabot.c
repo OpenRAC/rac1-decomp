@@ -369,8 +369,8 @@ void plasmabot_update(char *m) {
             float ang;
             float k;
             ang = fast_atan2(owner->pos.x - ((Moby *)m)->pos.x, owner->pos.y - ((Moby *)m)->pos.y);
-            k = g_frame_time_sq * 12.566371f;
-            call_CE58(&((Moby *)m)->rot.z, ang, &data->turn_vel, k, k, g_frame_time * 6.2831855f);
+            k = g_frame_time_sq * DEG(720);
+            call_CE58(&((Moby *)m)->rot.z, ang, &data->turn_vel, k, k, g_frame_time * DEG(360));
             if (data->owner_state == 2)
                 break;
             if (FastDecTimer(&data->wait_timer) == 0)
@@ -412,8 +412,8 @@ void plasmabot_update(char *m) {
             float aim;
             scale_and_apply_plasmabot_planar_velocity(m);
             ang = fast_atan2(owner->pos.x - ((Moby *)m)->pos.x, owner->pos.y - ((Moby *)m)->pos.y);
-            k = g_frame_time_sq * 12.566371f;
-            call_CE58(&((Moby *)m)->rot.z, ang, &data->turn_vel, k, k, g_frame_time * 6.2831855f);
+            k = g_frame_time_sq * DEG(720);
+            call_CE58(&((Moby *)m)->rot.z, ang, &data->turn_vel, k, k, g_frame_time * DEG(360));
             aim = update_plasmabot_aim_quaternion(m, 0, ((Moby *)m)->rot.z);
             update_plasmabot_aim_joint_rotation(m, ang);
             if (data->owner_state == 2) {
@@ -443,9 +443,9 @@ void plasmabot_update(char *m) {
                 break;
             if (random_integer_below(4) != 0)
                 break;
-            if (!(FastDiffRots(((Moby *)m)->rot.z, ang) < 0.017453292f))
+            if (!(FastDiffRots(((Moby *)m)->rot.z, ang) < DEG(1)))
                 break;
-            if (!(aim < 0.017453292f))
+            if (!(aim < DEG(1)))
                 break;
             if (test_path_segment_strict_crossing(data->path_b, &((Moby *)m)->pos, &owner->pos) != 0)
                 break;
@@ -999,8 +999,8 @@ int follow_plasmabot_path(char *moby) {
     Spring(&((Moby *)moby)->pos.y, &data->spring_y, a[1], 0.01f, 0.2f, 0.0f);
     FastVecSub(c, a, b);
     ang = fast_atan2(c[0], c[1]);
-    k = g_frame_time_sq * 12.566371f;
-    m = g_frame_time * 6.2831855f;
+    k = g_frame_time_sq * DEG(720);
+    m = g_frame_time * DEG(360);
     SteerAngleWithVelocity_r(&((Moby *)moby)->rot.z, ang, &data->turn_vel, k, k, m);
     return r != 0;
 }
@@ -1024,13 +1024,13 @@ float update_plasmabot_aim_quaternion(char *moby, int flag, float x) {
     struct PlasmabotVars *d = (struct PlasmabotVars *)((Moby *)moby)->pvars;
     char *owner = d->owner;
     float s = FastSubRots(x, ((Moby *)moby)->rot.z);
-    if (s > 1.2217304706573486f)
-        s = 1.2217304706573486f;
-    else if (s < -1.2217304706573486f)
-        s = -1.2217304706573486f;
+    if (s > DEG(70))
+        s = DEG(70);
+    else if (s < -DEG(70))
+        s = -DEG(70);
     {
-        float w = g_frame_time_sq * 12.566370964050293f;
-        SteerAngleWithVelocity_r2(&d->spawn_ref, s, (float *)&d->unk_26C, w, w, g_frame_time * 6.2831854820251465f);
+        float w = g_frame_time_sq * DEG(720);
+        SteerAngleWithVelocity_r2(&d->spawn_ref, s, (float *)&d->unk_26C, w, w, g_frame_time * DEG(360));
     }
     build_axis_rotation_quaternion(&d->aim_quat, 2, d->spawn_ref);
     if (flag) {
@@ -1049,8 +1049,8 @@ float update_plasmabot_aim_quaternion(char *moby, int flag, float x) {
         FastVecSub(bp, a, &((Moby *)moby)->pos);
         b[2] = b[2] + 1.5f;
         t = -fast_atan2(vector_length_xy(bp), b[2]);
-        SteerAngleWithVelocity_r2(&d->aim_yaw, t, (float *)&d->aim_yaw_vel, g_frame_time_sq * 12.566370964050293f,
-                                  g_frame_time_sq * 12.566370964050293f, g_frame_time * 6.2831854820251465f);
+        SteerAngleWithVelocity_r2(&d->aim_yaw, t, (float *)&d->aim_yaw_vel, g_frame_time_sq * DEG(720),
+                                  g_frame_time_sq * DEG(720), g_frame_time * DEG(360));
         cp = c;
         build_axis_rotation_quaternion(cp, 1, d->aim_yaw);
         multiply_quaternions(&d->aim_quat, &d->aim_quat, cp);
@@ -1066,13 +1066,13 @@ void update_plasmabot_aim_joint_rotation(char *a, float x) {
     float s = -d->spawn_ref;
     float r = FastSubRots(x, ((Moby *)a)->rot.z);
     s = FastAddRots(s, -r);
-    if (s > 1.2217304706573486f)
-        s = 1.2217304706573486f;
-    else if (s < -1.2217304706573486f)
-        s = -1.2217304706573486f;
+    if (s > DEG(70))
+        s = DEG(70);
+    else if (s < -DEG(70))
+        s = -DEG(70);
     {
-        float k = g_frame_time_sq * 12.566370964050293f;
-        SteerAngleWithVelocity((float *)&d->unk_270, (float *)&d->unk_274, s, k, k, g_frame_time * 6.2831854820251465f);
+        float k = g_frame_time_sq * DEG(720);
+        SteerAngleWithVelocity((float *)&d->unk_270, (float *)&d->unk_274, s, k, k, g_frame_time * DEG(360));
     }
     build_axis_rotation_quaternion(&d->unk_130, 2, *(float *)&d->unk_270);
 }
@@ -1395,12 +1395,12 @@ unsigned char *spawn_plasmabot_death_debris(char *owner, char *pos) {
             vec, vec,
             random_float_between(plasmabot_debris_min_speed * frame_scale, plasmabot_debris_max_speed * frame_scale));
         FastVecCross(vec + 4, g, vec);
-        build_look_at_matrix(&d->bsphere, vec, g, randf_sym(0.34906584f, 1.0471976f));
+        build_look_at_matrix(&d->bsphere, vec, g, randf_sym(DEG(20), DEG(60)));
         d->bsphere.z =
             random_float_between(plasmabot_debris_min_spin * frame_scale, plasmabot_debris_max_spin * frame_scale);
-        d->pos.x = randf_sym(0.0f, 0.008726646f);
-        d->pos.y = randf_sym(0.05235988f, 0.13962634f);
-        d->pos.z = randf_sym(0.0f, 0.017453292f);
+        d->pos.x = randf_sym(0.0f, DEG(0.5));
+        d->pos.y = randf_sym(DEG(3), DEG(8));
+        d->pos.z = randf_sym(0.0f, DEG(1));
         *(int *)&d->state = scale_ticks(200);
         moby_build_matrix(m);
     }
@@ -1547,13 +1547,13 @@ unsigned char *spawn_path_or_ballistic_debris(char *owner, float *scale, int mod
                 vec, vec,
                 random_float_between(path_debris_min_speed * frame_scale, path_debris_max_speed * frame_scale));
             FastVecCross(vec + 4, hero_pos + 0x210, vec);
-            angle = randf_sym(0.5759586691856384f, 1.3962633609771729f);
+            angle = randf_sym(DEG(33), DEG(80));
             build_look_at_matrix(d + 0x30, vec, hero_pos + 0x210, angle);
             *(float *)(d + 0x38) =
                 random_float_between(path_debris_min_spin * frame_scale, path_debris_max_spin * frame_scale);
-            *(float *)(d + 0x20) = randf_sym(0.0f, 0.008726646f);
-            *(float *)(d + 0x24) = randf_sym(0.05235988f, 0.13962634f);
-            *(float *)(d + 0x28) = randf_sym(0.0f, 0.017453293f);
+            *(float *)(d + 0x20) = randf_sym(0.0f, DEG(0.5));
+            *(float *)(d + 0x24) = randf_sym(DEG(3), DEG(8));
+            *(float *)(d + 0x28) = randf_sym(0.0f, DEG(1));
         }
         moby_build_matrix(m);
     }

@@ -64,7 +64,7 @@ void snagglebeast_update(unsigned char *m) {
     if (d->unk_1C7 != 0) {
         Hero *g = (Hero *)g_hero;
         if (tgt.moby == *(void **)&g->moby && dist < 30.0f &&
-            absolute_float(FastSubRots(ang, ((Moby *)m)->rot.z)) < 1.3962634f) {
+            absolute_float(FastSubRots(ang, ((Moby *)m)->rot.z)) < DEG(80)) {
             a = 1;
         }
     }
@@ -224,7 +224,7 @@ void snagglebeast_update(unsigned char *m) {
             suck_reset(m);
             ((Moby *)m)->scale *= 1.75f;
             d->unk_1C7 = 0;
-            d->turn_limit = 1.7453293f;
+            d->turn_limit = DEG(100);
             ((unsigned char *)d)[0x29] = 1;
             d->unk_58 = truncate_float_to_s32(30.0f);
             d->unk_5A = truncate_float_to_s32(40.0f);
@@ -297,9 +297,9 @@ void snagglebeast_update(unsigned char *m) {
                 spawn_moby_point_offset_particle((char *)m, 1, 600000.0f, 5.0f);
             if (start_snagglebeast_turn_toward_target(m, ((unsigned char *)d), (float *)(g_hero + 0x80), 9, 0))
                 break;
-            MobySpringTurn_v((char *)m, ang, (float *)&d->turn_vel, g_frame_time_sq * 2.0943952f,
-                             g_frame_time_sq * 0.6981317f, g_frame_time * 2.0943952f);
-            if (FastDiffRots(((Moby *)m)->rot.z, rot) > g_frame_time * 0.17453292f) {
+            MobySpringTurn_v((char *)m, ang, (float *)&d->turn_vel, g_frame_time_sq * DEG(120),
+                             g_frame_time_sq * DEG(40), g_frame_time * DEG(120));
+            if (FastDiffRots(((Moby *)m)->rot.z, rot) > g_frame_time * DEG(10)) {
                 if (((Moby *)m)->prev_seq != 13) {
                     int r = random_int_between(0, 1);
                     MobyBlendAnimation(m, 13, r, random_int_between(15, 22));
@@ -322,8 +322,8 @@ void snagglebeast_update(unsigned char *m) {
             break;
         }
         case 3:
-            MobySpringTurn_v((char *)m, ang, (float *)&d->turn_vel, g_frame_time_sq * 1.5707964f,
-                             g_frame_time_sq * 0.6981317f, g_frame_time * 1.0471976f);
+            MobySpringTurn_v((char *)m, ang, (float *)&d->turn_vel, g_frame_time_sq * DEG(90),
+                             g_frame_time_sq * DEG(40), g_frame_time * DEG(60));
             if (is_value_within_interpolated_window(m, 31.0f) || is_value_within_interpolated_window(m, 67.0f) ||
                 is_value_within_interpolated_window(m, 101.0f)) {
                 d->phase += 1;
@@ -335,7 +335,7 @@ void snagglebeast_update(unsigned char *m) {
                 va.f[2] = ((Moby *)m)->pos.z;
                 for (i = 0; i < 55; i++) {
                     float r1 = random_angle_radians();
-                    float r2 = random_float_between(0.3926991f, 0.78539819f);
+                    float r2 = random_float_between(DEG(22.5), DEG(45));
                     BuildSphericalOffset(&vb, g_frame_time * 5.0f, r1, r2);
                     vec_scale_to_length(&vc, &vb, 0.75f);
                     vc.f[2] += 0.1f;
@@ -598,8 +598,8 @@ void snagglebeast_update(unsigned char *m) {
                 if (dz < 14.5f || (dz > 19.0f && dz < 35.5f) || dz > 40.5f) {
                     MobySpringTurn_v((char *)m,
                                      fast_atan2(d->target_x - ((Moby *)m)->pos.x, d->target_y - ((Moby *)m)->pos.y),
-                                     (float *)&d->turn_vel, g_frame_time_sq * 2.0943952f, g_frame_time_sq * 0.6981317f,
-                                     g_frame_time * 2.0943952f);
+                                     (float *)&d->turn_vel, g_frame_time_sq * DEG(120), g_frame_time_sq * DEG(40),
+                                     g_frame_time * DEG(120));
                 }
                 if (diff > 0.001f && ((Moby *)m)->prev_seq == 3) {
                     MobyBlendAnimation(m, 14, 5, random_int_between(10, 13));
@@ -812,8 +812,8 @@ void snagglebeast_update(unsigned char *m) {
                     break;
             }
             d->unk_294 = 1;
-            MobySpringTurn_v((char *)m, hang, (float *)&d->turn_vel, g_frame_time_sq * 2.0943952f,
-                             g_frame_time_sq * 0.6981317f, g_frame_time * 2.0943952f);
+            MobySpringTurn_v((char *)m, hang, (float *)&d->turn_vel, g_frame_time_sq * DEG(120),
+                             g_frame_time_sq * DEG(40), g_frame_time * DEG(120));
             moby_point_position(m, 4, &va);
             fr = update_snagglebeast_rope(m, &va);
             if (((Moby *)m)->seq != 6)
@@ -848,8 +848,8 @@ void snagglebeast_update(unsigned char *m) {
                     qcopy(g_hero + 0x80, d->rope_start);
                     {
                         char *g2 = g_hero;
-                        *(float *)(g2 + 0x1D48) = FastAddRots(*(float *)(g2 + 0x1D48), g_frame_time * 25.132742f);
-                        ((Hero *)g2)->motion.rot.f[2] = FastAddRots(*(float *)(g2 + 0x1D48), g_frame_time * 25.132742f);
+                        *(float *)(g2 + 0x1D48) = FastAddRots(*(float *)(g2 + 0x1D48), g_frame_time * DEG(1440));
+                        ((Hero *)g2)->motion.rot.f[2] = FastAddRots(*(float *)(g2 + 0x1D48), g_frame_time * DEG(1440));
                     }
                     d->rope_len = hdist;
                     slot = D_E1_L07_0020C500[d->phase][0];
@@ -986,8 +986,8 @@ void snagglebeast_update(unsigned char *m) {
                     break;
             }
             MobySpringTurn_v((char *)m, fast_atan2(d->unk_150 - ((Moby *)m)->pos.x, d->unk_154 - ((Moby *)m)->pos.y),
-                             (float *)&d->turn_vel, g_frame_time_sq * 2.0943952f, g_frame_time_sq * 0.6981317f,
-                             g_frame_time * 2.0943952f);
+                             (float *)&d->turn_vel, g_frame_time_sq * DEG(120), g_frame_time_sq * DEG(40),
+                             g_frame_time * DEG(120));
             switch (d->phase) {
                 case 0:
                     if (((Moby *)m)->prev_seq != 7)

@@ -1244,7 +1244,7 @@ int enter_streamed_moby_screen(char *h) {
         ((Moby *)m)->pos.z = *(float *)(g + 0x148) + -1.6f;
         d = ((char *)((Moby *)m)->pvars);
         *(void **)(m + 0x74) = Profile_Mark;
-        ((Moby *)m)->rot.z = 3.1415927f;
+        ((Moby *)m)->rot.z = DEG(180);
         *(char **)d = h;
         *(int *)(d + 4) = 0;
         *(int *)(d + 8) = 0;

@@ -39,10 +39,10 @@ int update_hero_hoverboard_crash(void) {
         goto no_wall;
     if (h->unk1C == 0)
         goto no_wall;
-    if (!(1.2217305f < fast_atan2(h->normal.f[2], vector_length_xy(h->normal.f))))
+    if (!(DEG(70) < fast_atan2(h->normal.f[2], vector_length_xy(h->normal.f))))
         goto no_wall;
-    g->wall_hit_yaw = FastAddRots(fast_atan2(h->normal.f[0], h->normal.f[1]), 3.1415927f);
-    if (!(FastDiffRots(fast_atan2(g->motion.velocity.f[0], g->motion.velocity.f[1]), g->wall_hit_yaw) < 0.7853982f))
+    g->wall_hit_yaw = FastAddRots(fast_atan2(h->normal.f[0], h->normal.f[1]), DEG(180));
+    if (!(FastDiffRots(fast_atan2(g->motion.velocity.f[0], g->motion.velocity.f[1]), g->wall_hit_yaw) < DEG(45)))
         goto no_wall;
     if (g->ground_distance < 1.0f) {
         Hero_TryMoveStateL05(HERO_STATE_HOVERBOARD_WALL_HIT, 1);
@@ -137,7 +137,7 @@ landing:
         return 0;
     if (!(g_hero.motion.velocity.f[2] < 0.0f))
         return 0;
-    f20 = 1.0471976f;
+    f20 = DEG(60);
     if (f20 < absolute_float(g_hero.motion.rot.f[1])) {
         Hero_TryMoveStateL05(HERO_STATE_HOVERBOARD_CRASH, 1);
         return 1;
@@ -146,7 +146,7 @@ landing:
         Hero_TryMoveStateL05(HERO_STATE_HOVERBOARD_CRASH, 1);
         return 1;
     }
-    if (1.3962634f < FastDiffRots(g_hero.motion.rot.f[2], g_hero.board_air_yaw)) {
+    if (DEG(80) < FastDiffRots(g_hero.motion.rot.f[2], g_hero.board_air_yaw)) {
         Hero_TryMoveStateL05(HERO_STATE_HOVERBOARD_CRASH, 1);
         return 1;
     }

@@ -28,7 +28,7 @@ void rotate_vector_by_scaled_angle_between_vectors(float t, float *dst, float *a
         }
         d = d / l;
     }
-    ang = (1.5707964f - FastArcSin(d)) * 0.5f * t;
+    ang = (DEG(90) - FastArcSin(d)) * 0.5f * t;
     FastVecScale(q, q, FastSin(ang));
     q[3] = FastCos(ang);
     rotate_vector_by_quaternion(dst, a, q);
@@ -86,8 +86,8 @@ void emit_radial_particle_burst(char *moby, float *position, void *extra) {
     for (i = 0; i < truncate_float_to_s32(24.0f); i++) {
         float angle;
         int sign, life;
-        angle = rand_jitter(0.1308997f);
-        build_look_at_matrix(vec, moby + 0xE0, moby + 0xC0, (float)i * 0.2617994f + angle);
+        angle = rand_jitter(DEG(7.5));
+        build_look_at_matrix(vec, moby + 0xE0, moby + 0xC0, (float)i * DEG(15) + angle);
         vec_scale_to_length(vec, vec, rand_speed());
         sign = rand_spin();
         if (coin_flip())
@@ -99,8 +99,8 @@ void emit_radial_particle_burst(char *moby, float *position, void *extra) {
     }
     for (j = 0; j < truncate_float_to_s32(6.0f); j++) {
         int n;
-        float angle = random_float_between(0.0f, 0.7853982f);
-        build_look_at_matrix(vec, moby + 0xE0, moby + 0xC0, (float)j * 1.0471976f + angle);
+        float angle = random_float_between(0.0f, DEG(45));
+        build_look_at_matrix(vec, moby + 0xE0, moby + 0xC0, (float)j * DEG(60) + angle);
         vec_scale_to_length(vec, vec, rand_speed());
         n = rand_ticks(20, 60);
         if (extra)

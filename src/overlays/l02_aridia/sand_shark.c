@@ -447,7 +447,7 @@ void sand_shark_update(unsigned char *moby) {
             ((Moby *)moby)->pos.y += FastSin(((Moby *)moby)->rot.z) * g_frame_time;
             if (fast_dec_timer(&d->i260)) {
                 d->i260 = scale_ticks(60);
-                a = d->f248 * 0.017453292f;
+                a = d->f248 * DEG_TO_RAD;
                 d->f244 = random_float_between(-a, a);
             }
             if (((Moby *)moby)->visible != 0 && (random_integer_below(255) & 1)) {
@@ -481,7 +481,7 @@ void sand_shark_update(unsigned char *moby) {
             if (random_integer_below(4) != 0) {
                 break;
             }
-            d->f244 = d->f248 * 0.017453292f;
+            d->f244 = d->f248 * DEG_TO_RAD;
             if (d->i284 != 0) {
                 d->f244 = d->f244 * (float)d->i284;
             } else if (random_integer_below(0x100) & 1) {
@@ -549,8 +549,8 @@ void sand_shark_update(unsigned char *moby) {
         case 15: {
             float *ang = (float *)(moby + 0x48);
             a = fast_atan2(d->tgt[0] - ((Moby *)moby)->pos.x, d->tgt[1] - ((Moby *)moby)->pos.y);
-            SteerAngleWithVelocity(ang, &d->f240, a, g_frame_time_sq * 6.2831855f, g_frame_time_sq * 6.2831855f,
-                                   g_frame_time * 6.2831855f);
+            SteerAngleWithVelocity(ang, &d->f240, a, g_frame_time_sq * DEG(360), g_frame_time_sq * DEG(360),
+                                   g_frame_time * DEG(360));
             if (d->t25E == 0) {
                 ((Moby *)moby)->state = 18;
                 break;
@@ -851,7 +851,7 @@ void sand_shark_update(unsigned char *moby) {
             /* fall through */
         case 13: {
             float lim;
-            ((Moby *)moby)->rot.y = FastSubRots(((Moby *)moby)->rot.y, g_frame_time * 12.566371f);
+            ((Moby *)moby)->rot.y = FastSubRots(((Moby *)moby)->rot.y, g_frame_time * DEG(720));
             FastVecAdd(moby + 0x10, moby + 0x10, d->vel);
             d->vel[2] -= g_frame_time_sq * 10.8f;
             lim = sand_shark_sink_depth;
@@ -1499,7 +1499,7 @@ void constructorbot_update(unsigned char *raw) {
         case L02_BOT_ALIGN_TO_GROUND_AT_POST:
             target = (struct Moby *)data->target;
             angle = fast_atan2(target->pos.x - moby->pos.x, target->pos.y - moby->pos.y);
-            MobySpringTurn_v((char *)moby, angle, &data->turn_speed, 0.02f, 0.3f, g_frame_time * 1.5707964f);
+            MobySpringTurn_v((char *)moby, angle, &data->turn_speed, 0.02f, 0.3f, g_frame_time * DEG(90));
             FastVecSub(position, l02_cuboids + data->post * 0x80 + 0x30, &moby->pos);
             position[2] = 0.0f;
             ClampVectorLength(position, g_frame_time * 6.0f);
@@ -1554,7 +1554,7 @@ void constructorbot_update(unsigned char *raw) {
                     target = (struct Moby *)data->target;
                     angle = fast_atan2(target->pos.x - moby->pos.x, target->pos.y - moby->pos.y);
                     MobySpringTurn_v((char *)moby, angle, &data->turn_speed, 0.02f, 0.3f, 0.1f);
-                    if (FastDiffRots(moby->rot.z, angle) < 0.08726646f) {
+                    if (FastDiffRots(moby->rot.z, angle) < DEG(5)) {
                         moby->state = 11;
                         if (moby->prev_seq != 8) {
                             MobyBlendAnimation(moby, 8, 0, scale_ticks(6));
@@ -2048,8 +2048,8 @@ void DrawRotatingQuadRing(char *m) {
             radius = aridia_elevator_ring_radius - 0.05f;
         }
         index = (float)(i >> 1);
-        (*point)[0] = FastCos(index * (aridia_elevator_ring_quad_angle * 0.017453292f)) * radius;
-        (*point)[1] = FastSin(index * (aridia_elevator_ring_quad_angle * 0.017453292f)) * radius;
+        (*point)[0] = FastCos(index * (aridia_elevator_ring_quad_angle * DEG_TO_RAD)) * radius;
+        (*point)[1] = FastSin(index * (aridia_elevator_ring_quad_angle * DEG_TO_RAD)) * radius;
         (*point)[3] = 1.0f;
         v += 2;
         u += 2;
@@ -2064,14 +2064,14 @@ void DrawRotatingQuadRing(char *m) {
             sign = -sign;
             for (j = 0; (float)j < 360.0f / aridia_elevator_ring_quad_angle; j++) {
                 matrix.basis[0][0] = FastCos(FastNormalizeAngle(
-                    ((aridia_elevator_ring_quad_angle) * 0.017453292f) * (float)j + phase * (float)sign));
+                    ((aridia_elevator_ring_quad_angle)*DEG_TO_RAD) * (float)j + phase * (float)sign));
                 matrix.basis[0][1] = FastSin(FastNormalizeAngle(
-                    ((aridia_elevator_ring_quad_angle) * 0.017453292f) * (float)j + phase * (float)sign));
+                    ((aridia_elevator_ring_quad_angle)*DEG_TO_RAD) * (float)j + phase * (float)sign));
                 matrix.basis[0][2] = 0.0f;
                 matrix.basis[1][0] = FastCos(FastNormalizeAngle(
-                    ((aridia_elevator_ring_quad_angle) * 0.017453292f) * (float)j + 1.5707964f + phase * (float)sign));
+                    ((aridia_elevator_ring_quad_angle)*DEG_TO_RAD) * (float)j + DEG(90) + phase * (float)sign));
                 matrix.basis[1][1] = FastSin(FastNormalizeAngle(
-                    ((aridia_elevator_ring_quad_angle) * 0.017453292f) * (float)j + 1.5707964f + phase * (float)sign));
+                    ((aridia_elevator_ring_quad_angle)*DEG_TO_RAD) * (float)j + DEG(90) + phase * (float)sign));
                 matrix.basis[1][2] = 0.0f;
                 matrix.basis[2][2] = 1.0f;
                 packet.color[3] = color;
@@ -2420,7 +2420,7 @@ void RotatePlatformUpdate(char *moby) {
     char *data = (char *)((struct Moby *)moby)->pvars;
     qzero(zero);
     qcopy(previous_rotation, &((struct Moby *)moby)->rot);
-    ((struct Moby *)moby)->rot.z = FastAddRots(((struct Moby *)moby)->rot.z, g_frame_time * 0.08726646f);
+    ((struct Moby *)moby)->rot.z = FastAddRots(((struct Moby *)moby)->rot.z, g_frame_time * DEG(5));
     update_entity_matrix(data + 0x20, zero, previous_rotation, &((struct Moby *)moby)->rot);
 }
 extern float transport_pod_max_speed SDATA(transport_pod_max_speed);
@@ -2865,11 +2865,11 @@ void advance_transport_pod_rails_to_offsets(char *moby) {
                          transport_pod_max_speed * g_frame_time);
     {
         float r0 = FastAddRots(m->rot.z, (transport_pod_vars->rail[0]->pos.z - m->pos.z) *
-                                             transport_pod_rail_rotation_degrees_per_height_unit_gp * 0.017453292f);
+                                             transport_pod_rail_rotation_degrees_per_height_unit_gp * DEG_TO_RAD);
         float k = transport_pod_rail_rotation_degrees_per_height_unit_gp;
         transport_pod_vars->rail[0]->rot.z = r0;
         transport_pod_vars->rail[1]->rot.z =
-            FastAddRots(m->rot.z, (transport_pod_vars->rail[1]->pos.z - m->pos.z) * k * 0.017453292f);
+            FastAddRots(m->rot.z, (transport_pod_vars->rail[1]->pos.z - m->pos.z) * k * DEG_TO_RAD);
     }
     moby_build_matrix(transport_pod_vars->rail[0]);
     moby_build_matrix(transport_pod_vars->rail[1]);
@@ -2888,11 +2888,11 @@ void snap_transport_pod_rails_to_offsets(char *moby) {
     d->unk_8C = 0;
     *(float *)(d->rail_b + 0x18) = ((Moby *)moby)->pos.z + d->rail_b_z;
     d->unk_90 = 0;
-    r = FastAddRots(((Moby *)moby)->rot.z, (*(float *)(d->rail_a + 0x18) - ((Moby *)moby)->pos.z) * k * 0.017453292f);
+    r = FastAddRots(((Moby *)moby)->rot.z, (*(float *)(d->rail_a + 0x18) - ((Moby *)moby)->pos.z) * k * DEG_TO_RAD);
     k2 = transport_pod_rail_rotation_degrees_per_height_unit_gp;
     *(float *)(d->rail_a + 0x48) = r;
     *(float *)(d->rail_b + 0x48) =
-        FastAddRots(((Moby *)moby)->rot.z, (*(float *)(d->rail_b + 0x18) - ((Moby *)moby)->pos.z) * k2 * 0.017453292f);
+        FastAddRots(((Moby *)moby)->rot.z, (*(float *)(d->rail_b + 0x18) - ((Moby *)moby)->pos.z) * k2 * DEG_TO_RAD);
     moby_build_matrix(d->rail_a);
     moby_build_matrix(d->rail_b);
 }
@@ -3016,15 +3016,15 @@ void rocket_launcher_update(unsigned char *m) {
             }
             break;
         case 1:
-            A = rocket_launcher_yaw_acceleration_gp * 0.01745329238f * g_frame_time_sq;
-            C = rocket_launcher_max_yaw_speed_gp * 0.01745329238f * g_frame_time;
+            A = rocket_launcher_yaw_acceleration_gp * DEG_TO_RAD * g_frame_time_sq;
+            C = rocket_launcher_max_yaw_speed_gp * DEG_TO_RAD * g_frame_time;
             SteerAngleWithVelocity(&moby->rot.z, &rocket_launcher_vars->yaw_vel, rocket_launcher_vars->target_yaw, A, A,
                                    C);
             if (voice_is_playing(m, rocket_launcher_vars->voice) == 0) {
                 rocket_launcher_vars->voice = Moby_PlaySound(2, 4, (int)m);
             }
             r2 = FastDiffRots(moby->rot.z, rocket_launcher_vars->target_yaw);
-            if (r2 < 0.01745329238f && rocket_launcher_vars->yaw_vel == 0.0f) {
+            if (r2 < DEG(1) && rocket_launcher_vars->yaw_vel == 0.0f) {
                 s = rocket_launcher_vars->voice;
                 if (s != -1) {
                     voice_slot = (VoicePoolRow *)(voice_pool + s * 112);
@@ -3142,16 +3142,16 @@ void rocket_door1_update(struct Moby *m) {
             qcopy(&v->start, &m->rot);
             v->start.f[3] = 0.0f;
             if (saved_mission_state[g_current_level_index][m->mission] == 255) {
-                m->rot.x = v->goal.f[0] * 0.017453292f;
-                m->rot.y = v->goal.f[1] * 0.017453292f;
-                m->rot.z = v->goal.f[2] * 0.017453292f;
+                m->rot.x = v->goal.f[0] * DEG_TO_RAD;
+                m->rot.y = v->goal.f[1] * DEG_TO_RAD;
+                m->rot.z = v->goal.f[2] * DEG_TO_RAD;
                 m->state = 3;
             } else {
                 m->state = 1;
                 m->flags |= 0x100;
-                build_axis_rotation_quaternion(&qx, 0, v->goal.f[0] * 0.017453292f);
-                build_axis_rotation_quaternion(&qy, 1, v->goal.f[1] * 0.017453292f);
-                build_axis_rotation_quaternion(&qz, 2, v->goal.f[2] * 0.017453292f);
+                build_axis_rotation_quaternion(&qx, 0, v->goal.f[0] * DEG_TO_RAD);
+                build_axis_rotation_quaternion(&qy, 1, v->goal.f[1] * DEG_TO_RAD);
+                build_axis_rotation_quaternion(&qz, 2, v->goal.f[2] * DEG_TO_RAD);
                 multiply_quaternions(&qxy, &qx, &qy);
                 multiply_quaternions(&v->goal, &qxy, &qz);
                 build_axis_rotation_quaternion(&qx, 0, m->rot.x);

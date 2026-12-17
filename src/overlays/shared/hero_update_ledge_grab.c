@@ -220,7 +220,7 @@ void update_hero_vehicle_attachments_and_effects(void) {
         }
         ca = 0x281414C8;
         cb = 0x1E00004B;
-        g_hero.glow_phase = FastAddRots(g_hero.glow_phase, g_frame_time * 2.96705961227417f);
+        g_hero.glow_phase = FastAddRots(g_hero.glow_phase, g_frame_time * DEG(170));
         if (FastDecTimer(&g_hero.antenna_flash_timer) == 0) {
             g_hero.glow_phase = FastAddRots(g_hero.glow_phase, g_frame_time * 12.217304229736328f);
             switch (g_hero.antenna_flash_kind) {
@@ -305,8 +305,8 @@ void update_hero_vehicle_attachments_and_effects(void) {
         period_f = IntToFloat(v);
         ang = (float)(blarg_frame_count % v) / period_f;
         ang = ang + ang;
-        ang = ang * 3.14159274f;
-        pulse = FastSin(ang + -3.14159274f);
+        ang = ang * DEG(180);
+        pulse = FastSin(ang + -DEG(180));
         red = truncate_float_to_s32(pulse * 20.0f) + 0x32;
         green = truncate_float_to_s32(pulse * 70.0f) + 0xB4;
         t = truncate_float_to_s32(pulse * 10.0f);
@@ -484,7 +484,7 @@ void adjust_hero_velocity_from_collision_probes(int arg) {
                                                       vector_length_xy(&((CollisionHit *)pos_base)->normal.f[0]));
             }
         }
-        if (primary_hit_normal_angle >= 0.87266463f || r == 8 || r == 12) {
+        if (primary_hit_normal_angle >= DEG(50) || r == 8 || r == 12) {
             h4 = &g_hero;
             hit = &blarg_coll_hit;
             *(s32 *)&hit->normal.f[2] = 0;
@@ -798,7 +798,7 @@ f32 calculate_hero_motion_prediction_time(f32 a, f32 b, f32 c) {
                 clip_negative_segment_endpoint_xyz(&v, t);
                 qcopy(&v, &g_hero.motion.pos);
                 if (coll_line(&v, t, COLL_SOLID | COLL_GROUND(GROUND_SINK), 0, 0) != 0) {
-                    if (compute_gravity_relative_vector_inclination_r((f32 *)&blarg_coll_hit.normal) <= 0.87266463f) {
+                    if (compute_gravity_relative_vector_inclination_r((f32 *)&blarg_coll_hit.normal) <= DEG(50)) {
                         c = blarg_coll_hit.point.f[2]; /* the z of the point that was hit */
                     }
                 }

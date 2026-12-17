@@ -177,10 +177,10 @@ void draw_ship_radar_moby_icon(char *rot, char *from, char *moby, int icon, long
 
     qzero(turn);
     turn[2] = *(float *)(rot + 8);
-    if (*(float *)(rot + 4) > 1.5707964f || *(float *)(rot + 4) < -1.5707964f) {
+    if (*(float *)(rot + 4) > DEG(90) || *(float *)(rot + 4) < -DEG(90)) {
         turn[2] = -turn[2];
     }
-    turn[2] = FastSubRots(1.5707964f, turn[2]);
+    turn[2] = FastSubRots(DEG(90), turn[2]);
     euler_to_matrix(mat, turn);
     FastVecSub(delta, moby + 0x10, from);
     delta[2] = 0.0f;
@@ -805,10 +805,10 @@ void update_player_ship_flight(void *a0, void *a1) {
         {
             float p = FastSubRots(o->f34, o->f70 * D_L11_001620A4_313D00);
             o->f34 = p;
-            if (1.3962634f < p) {
-                o->f34 = 1.3962634f;
-            } else if (p < -1.3962634f) {
-                o->f34 = -1.3962634f;
+            if (DEG(80) < p) {
+                o->f34 = DEG(80);
+            } else if (p < -DEG(80)) {
+                o->f34 = -DEG(80);
             }
         }
         o->f38 = FastSubRots(o->f38, o->f6C * D_L11_001620A8_313D00);
@@ -1393,7 +1393,7 @@ void adjust_ship_steering_for_flight_bounds(char *moby, float *a, float *b) {
     if (t - 10.0f < zz) {
         float q, w;
         q = (zz - t + 10.0f) / 10.0f;
-        w = (0.5235987901687622f - d->bank_a) / 0.5235987901687622f;
+        w = (DEG(30) - d->bank_a) / DEG(30);
         if (q > 1.0f)
             q = 1.0f;
         else if (q < 0.0f)
@@ -1411,7 +1411,7 @@ void adjust_ship_steering_for_flight_bounds(char *moby, float *a, float *b) {
     } else if (zz < 260.0f) {
         float q, w;
         q = (250.0f - zz + 10.0f) / 10.0f;
-        w = (d->bank_a + 0.5235987901687622f) / 0.5235987901687622f;
+        w = (d->bank_a + DEG(30)) / DEG(30);
         if (q > 1.0f)
             q = 1.0f;
         else if (q < 0.0f)
@@ -1573,8 +1573,8 @@ void puffoid_update(struct Moby *moby) {
         case 1: {
             char *path = ((char **)l11_paths)[d->path];
             float ang = fast_atan2(*(float *)(path + 0x20) - moby->pos.x, *(float *)(path + 0x24) - moby->pos.y);
-            SteerAngleWithVelocity(&moby->rot.z, &d->unk250, ang, g_frame_time_sq * 8.726646f,
-                                   g_frame_time_sq * 8.726646f, g_frame_time * 12.566371f);
+            SteerAngleWithVelocity(&moby->rot.z, &d->unk250, ang, g_frame_time_sq * DEG(500),
+                                   g_frame_time_sq * DEG(500), g_frame_time * DEG(720));
             if (d->unk214 != 2 && random_integer_below(9) == 0) {
                 moby->state = 7;
                 if (moby->prev_seq != 0) {
@@ -1612,7 +1612,7 @@ void puffoid_update(struct Moby *moby) {
             if (d->unk214 != 2) {
                 d->unk24C = random_float_between(-(puffoid_chase_heading_offset_limit_degrees_gp),
                                                  (puffoid_chase_heading_offset_limit_degrees_gp)) *
-                            0.017453292f;
+                            DEG_TO_RAD;
                 moby->state = 4;
                 if (moby->prev_seq != 1) {
                     MobyBlendAnimation(moby, 1, 0, scale_ticks(10));
@@ -1636,7 +1636,7 @@ void puffoid_update(struct Moby *moby) {
             if (d->unk214 != 2) {
                 d->unk24C = random_float_between(-(puffoid_chase_heading_offset_limit_degrees_gp),
                                                  (puffoid_chase_heading_offset_limit_degrees_gp)) *
-                            0.017453292f;
+                            DEG_TO_RAD;
                 moby->state = 4;
                 if (moby->prev_seq != 1) {
                     MobyBlendAnimation(moby, 1, 0, scale_ticks(10));
@@ -1670,8 +1670,8 @@ void puffoid_update(struct Moby *moby) {
             if (test_path_segment_strict_crossing(d->unk230, &moby->pos, pos)) {
                 float *rz = &moby->rot.z;
                 float ang = fast_atan2(d->target->pos.x - moby->pos.x, d->target->pos.y - moby->pos.y);
-                SteerAngleWithVelocity(rz, &d->unk250, ang, g_frame_time_sq * 12.566371f, g_frame_time_sq * 12.566371f,
-                                       g_frame_time * 12.566371f);
+                SteerAngleWithVelocity(rz, &d->unk250, ang, g_frame_time_sq * DEG(720), g_frame_time_sq * DEG(720),
+                                       g_frame_time * DEG(720));
             } else {
                 update_moby_target_heading_and_conditional_movement((char *)moby, d->unk1D0);
             }
@@ -1707,7 +1707,7 @@ void puffoid_update(struct Moby *moby) {
             } else if (d->unk214 != 2) {
                 d->unk24C = random_float_between(-(puffoid_chase_heading_offset_limit_degrees_gp),
                                                  (puffoid_chase_heading_offset_limit_degrees_gp)) *
-                            0.017453292f;
+                            DEG_TO_RAD;
                 moby->state = 4;
                 if (moby->prev_seq != 1) {
                     MobyBlendAnimation(moby, 1, 0, scale_ticks(10));
@@ -1812,7 +1812,7 @@ void puffoid_update(struct Moby *moby) {
             if (d->unk214 != 2) {
                 d->unk24C = random_float_between(-(puffoid_chase_heading_offset_limit_degrees_gp),
                                                  (puffoid_chase_heading_offset_limit_degrees_gp)) *
-                            0.017453292f;
+                            DEG_TO_RAD;
                 moby->state = 15;
                 if (moby->prev_seq != 1) {
                     MobyBlendAnimation(moby, 1, 0, scale_ticks(10));
@@ -1899,8 +1899,8 @@ void puffoid_update(struct Moby *moby) {
             {
                 float *rz = &moby->rot.z;
                 float ang = fast_atan2(pos[0] - moby->pos.x, pos[1] - moby->pos.y);
-                SteerAngleWithVelocity(rz, &d->unk250, ang, g_frame_time_sq * 12.566371f, g_frame_time_sq * 12.566371f,
-                                       g_frame_time * 12.566371f);
+                SteerAngleWithVelocity(rz, &d->unk250, ang, g_frame_time_sq * DEG(720), g_frame_time_sq * DEG(720),
+                                       g_frame_time * DEG(720));
             }
             vel[0] = FastCos(moby->rot.z) * (g_frame_time + g_frame_time);
             vel[1] = FastSin(moby->rot.z) * (g_frame_time + g_frame_time);
@@ -2197,8 +2197,8 @@ void update_moby_target_heading_and_conditional_movement(char *m, float *p) {
     float ang = fast_atan2(p[0] - ((Moby *)m)->pos.x, p[1] - ((Moby *)m)->pos.y);
     float t = FastAddRots(ang, data->heading_offset);
     float dist;
-    float b = g_frame_time_sq * 8.726646f;
-    SteerAngleWithVelocity((float *)(m + 0x48), &data->turn_vel, t, b, b, g_frame_time_r * 12.566371f);
+    float b = g_frame_time_sq * DEG(500);
+    SteerAngleWithVelocity((float *)(m + 0x48), &data->turn_vel, t, b, b, g_frame_time_r * DEG(720));
     dist = compute_interpolated_record_value(m);
     if (((Moby *)m)->seq == ((Moby *)m)->prev_seq) {
         if (8.0f < dist && dist < 22.0f) {
@@ -2340,8 +2340,8 @@ void two_door_gate_update(struct PMoby *moby) {
             r = d->left;
             qcopy(&r->rot, &moby->rot);
             {
-                float qx = (two_door_gate_tilt_deg) * 0.017453292f;
-                float qy = (two_door_gate_open_angle_deg) * 0.017453292f;
+                float qx = (two_door_gate_tilt_deg)*DEG_TO_RAD;
+                float qy = (two_door_gate_open_angle_deg)*DEG_TO_RAD;
                 r->rot.x = -qx;
                 d->left->rot.y = qy;
             }
@@ -2359,8 +2359,8 @@ void two_door_gate_update(struct PMoby *moby) {
             r = d->right;
             qcopy(&r->rot, &moby->rot);
             {
-                float qx = (two_door_gate_tilt_deg) * 0.017453292f;
-                float qy = (two_door_gate_open_angle_deg) * 0.017453292f;
+                float qx = (two_door_gate_tilt_deg)*DEG_TO_RAD;
+                float qy = (two_door_gate_open_angle_deg)*DEG_TO_RAD;
                 r->rot.x = qx;
                 d->right->rot.y = qy;
             }
@@ -2397,7 +2397,7 @@ void two_door_gate_update(struct PMoby *moby) {
             float a;
             ApproachWithVelocity(&d->t, &d->speed, 1.0f, g_frame_time_sq * 10.0f, g_frame_time_sq * 20.0f,
                                  g_frame_time * 10.0f);
-            a = (1.0f - d->t) * ((two_door_gate_open_angle_deg) * 0.017453292f);
+            a = (1.0f - d->t) * ((two_door_gate_open_angle_deg)*DEG_TO_RAD);
             d->left->rot.y = a;
             d->right->rot.y = a;
             moby_build_matrix(d->left);
@@ -2414,7 +2414,7 @@ void two_door_gate_update(struct PMoby *moby) {
                                  g_frame_time * 12.0f);
             d->left->pos.z = moby->pos.z + d->t * 0.25f;
             d->right->pos.z = moby->pos.z + d->t * 0.25f;
-            a = d->t * 1.5707964f;
+            a = d->t * DEG(90);
             d->left->rot.x = -a;
             d->right->rot.x = a;
             moby_build_matrix(d->left);
@@ -2432,8 +2432,8 @@ void two_door_gate_update(struct PMoby *moby) {
             FastVecAdd(&d->left->pos, &moby->pos, v);
             {
                 float pz = moby->pos.z + (two_door_gate_door_height);
-                float qx = (two_door_gate_tilt_deg) * 0.017453292f;
-                float qy = (two_door_gate_open_angle_deg) * 0.017453292f;
+                float qx = (two_door_gate_tilt_deg)*DEG_TO_RAD;
+                float qy = (two_door_gate_open_angle_deg)*DEG_TO_RAD;
                 d->left->pos.z = pz;
                 d->left->rot.x = -qx;
                 d->left->rot.y = qy;
@@ -2442,8 +2442,8 @@ void two_door_gate_update(struct PMoby *moby) {
             FastVecAdd(&d->right->pos, &moby->pos, v);
             {
                 float pz = moby->pos.z + (two_door_gate_door_height);
-                float qx = (two_door_gate_tilt_deg) * 0.017453292f;
-                float qy = (two_door_gate_open_angle_deg) * 0.017453292f;
+                float qx = (two_door_gate_tilt_deg)*DEG_TO_RAD;
+                float qy = (two_door_gate_open_angle_deg)*DEG_TO_RAD;
                 d->right->pos.z = pz;
                 d->right->rot.x = qx;
                 d->right->rot.y = qy;
@@ -2945,8 +2945,8 @@ void start_oil_tanker_link_destruction(char *m) {
     link_moby->state = 1;
     link_moby->collision = 0;
     FastVecSub(&((struct OilTankerLinkVars *)link_vars)->drift, &link_moby->pos, link_vars);
-    ((struct OilTankerLinkVars *)link_vars)->spin_a = random_float_between(20.0f, 60.0f) * 0.017453292f * g_frame_time;
-    ((struct OilTankerLinkVars *)link_vars)->spin_b = random_float_between(20.0f, 60.0f) * 0.017453292f * g_frame_time;
+    ((struct OilTankerLinkVars *)link_vars)->spin_a = random_float_between(20.0f, 60.0f) * DEG_TO_RAD * g_frame_time;
+    ((struct OilTankerLinkVars *)link_vars)->spin_b = random_float_between(20.0f, 60.0f) * DEG_TO_RAD * g_frame_time;
 }
 extern void spawn_energy_sphere_particles(char *moby);
 
@@ -3193,7 +3193,7 @@ void FlyingCraftUpdate(unsigned char *moby) {
                 ((Moby *)moby)->state = 1;
                 moby_vars->approach_speed = randf_sym(0.3f, 0.5f);
                 moby_vars->unk70 = random_angle_radians();
-                moby_vars->unk74 = randf_sym(60.0f, 120.0f) * 0.017453292f * g_frame_time;
+                moby_vars->unk74 = randf_sym(60.0f, 120.0f) * DEG_TO_RAD * g_frame_time;
                 moby_vars->unk78 = random_float_between(8.0f, 12.0f);
             } else {
                 ((Moby *)moby)->state = 4;
@@ -3262,16 +3262,16 @@ void FlyingCraftUpdate(unsigned char *moby) {
             movement_distance_scratch = 0.0f;
             qcopy(basis_rotation_angles, pokitaru_camera_rot);
             basis_rotation_angles[0] = 0.0f;
-            if (basis_rotation_angles[1] > 0.2617994f) {
-                basis_rotation_angles[1] = 0.2617994f;
-            } else if (basis_rotation_angles[1] < -0.2617994f) {
-                basis_rotation_angles[1] = -0.2617994f;
+            if (basis_rotation_angles[1] > DEG(15)) {
+                basis_rotation_angles[1] = DEG(15);
+            } else if (basis_rotation_angles[1] < -DEG(15)) {
+                basis_rotation_angles[1] = -DEG(15);
             }
             euler_rotation_basis(basis_row0, basis_rotation_angles);
             FastVecSub(hero_position_delta, &((Hero *)g_hero)->motion.pos, &moby_vars->hero_prev);
             qcopy(&moby_vars->hero_prev, &((Hero *)g_hero)->motion.pos);
             FastVecAdd((float *)&((Moby *)moby)->pos, (float *)&((Moby *)moby)->pos, hero_position_delta);
-            placement_angle = FastAddRots(0.7853982f, (float)moby_vars->angle_index * 1.5707964f);
+            placement_angle = FastAddRots(DEG(45), (float)moby_vars->angle_index * DEG(90));
             vec_scale_to_length(scratch_vector, basis_row1, FastSin(placement_angle) * 8.0f);
             FastVecAdd(target_position, camera_pos_b358, scratch_vector);
             vec_scale_to_length(scratch_vector, basis_row2, FastCos(placement_angle) * 8.0f);
@@ -3308,12 +3308,11 @@ void FlyingCraftUpdate(unsigned char *moby) {
                 float steering_target_angle;
                 FastVecSub(direction_to_hero, hero_position, (float *)&((Moby *)moby)->pos);
                 steering_target_angle = fast_atan2(direction_to_hero[0], direction_to_hero[1]);
-                SteerAngleWithVelocity(yaw, &moby_vars->yaw_vel, steering_target_angle, g_frame_time_sq * 12.566371f,
-                                       g_frame_time_sq * 12.566371f, g_frame_time * 12.566371f);
+                SteerAngleWithVelocity(yaw, &moby_vars->yaw_vel, steering_target_angle, g_frame_time_sq * DEG(720),
+                                       g_frame_time_sq * DEG(720), g_frame_time * DEG(720));
                 steering_target_angle = -fast_atan2(vector_length_xy(direction_to_hero), direction_to_hero[2]);
-                SteerAngleWithVelocity(pitch, &moby_vars->pitch_vel, steering_target_angle,
-                                       g_frame_time_sq * 12.566371f, g_frame_time_sq * 12.566371f,
-                                       g_frame_time * 12.566371f);
+                SteerAngleWithVelocity(pitch, &moby_vars->pitch_vel, steering_target_angle, g_frame_time_sq * DEG(720),
+                                       g_frame_time_sq * DEG(720), g_frame_time * DEG(720));
                 if (level_frame % 10 == 0) {
                     Moby_PlaySound(2, 0, (int)moby);
                     ApproachValue(&moby_vars->lead, 0.0f, 0.25f);
@@ -3396,12 +3395,12 @@ char *activate_listed_blarg_ship(int idx) {
             d = (struct BlargShipVars *)m->pvars;
             qcopy(v2, pokitaru_camera_rot);
             v2[0] = 0;
-            if (v2[1] > 0.17453292f)
-                v2[1] = 0.17453292f;
-            else if (v2[1] < -0.17453292f)
-                v2[1] = -0.17453292f;
+            if (v2[1] > DEG(10))
+                v2[1] = DEG(10);
+            else if (v2[1] < -DEG(10))
+                v2[1] = -DEG(10);
             euler_rotation_basis(v3, v2);
-            a = FastAddRots(0.7853982f, (float)d->side * 1.5707964f);
+            a = FastAddRots(DEG(45), (float)d->side * DEG(90));
             vec_scale_to_length(v0, v4, FastSin(a) * 12.0f);
             FastVecAdd(v1, camera_pos_b358, v0);
             vec_scale_to_length(v0, v5, FastCos(a) * 12.0f);

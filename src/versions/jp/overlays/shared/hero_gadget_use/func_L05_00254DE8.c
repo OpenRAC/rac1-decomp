@@ -55,7 +55,7 @@ void update_hero_hoverboard_race_progress(void) {
         next = (i + n1) % path->count;
         ang = fast_atan2(path->points[next].x - path->points[i].x, path->points[next].y - path->points[i].y);
         if (FastDiffRots(ang, fast_atan2(g_hero.motion.pos.f[0] - path->points[i].x,
-                                         g_hero.motion.pos.f[1] - path->points[i].y)) < 1.5707964f) {
+                                         g_hero.motion.pos.f[1] - path->points[i].y)) < DEG(90)) {
             g_hero.race_path_node = next;
             if (next == 0) {
                 g_hero.race_lap++;
@@ -82,7 +82,7 @@ void update_hero_hoverboard_race_progress(void) {
         next = (i + n1) % path->count;
         dir = fast_atan2(path->points[next].x - path->points[i].x, path->points[next].y - path->points[i].y);
     }
-    if (near != 0 || (FastDiffRots(g_hero.motion.rot.f[2], dir) > 1.5707964f && g_hero.trick_input == 0)) {
+    if (near != 0 || (FastDiffRots(g_hero.motion.rot.f[2], dir) > DEG(90) && g_hero.trick_input == 0)) {
         g_hero.off_course_frames++;
         if (g_hero.off_course_frames > scale_ticks(180)) {
             if (race_respawn_request_active == 0) {
@@ -120,7 +120,7 @@ void update_hero_hoverboard_race_progress(void) {
         next = (i + n1) % path->count;
         ang = fast_atan2(path->points[next].x - path->points[i].x, path->points[next].y - path->points[i].y);
         qcopy(v0, &moby_pool_4f60_r2[d->racers[j]].pos);
-        if (FastDiffRots(ang, fast_atan2(v0[0] - path->points[i].x, v0[1] - path->points[i].y)) < 1.5707964f) {
+        if (FastDiffRots(ang, fast_atan2(v0[0] - path->points[i].x, v0[1] - path->points[i].y)) < DEG(90)) {
             g_hero.racer_path_point[j] = next;
             if (next == 0) {
                 g_hero.racer_laps[j]++;

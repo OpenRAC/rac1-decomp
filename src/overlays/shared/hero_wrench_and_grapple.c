@@ -253,7 +253,7 @@ void hero_update_hop_velocity(void) {
         add_hero_forward_offset(&g_hero.motion.velocity, &g_hero.motion.velocity, g_hero.ground_speed);
     } else if (state == HERO_STATE_LEDGE_JUMP) {
         if (scale_ticks(40) < g_hero.state_timer) {
-            turn_to(0, g_frame_scale_sq * 0.04f, g_frame_scale_sq * 0.2f, g_frame_time * 15.009831f);
+            turn_to(0, g_frame_scale_sq * 0.04f, g_frame_scale_sq * 0.2f, g_frame_time * DEG(860));
             air_accel(g_frame_time_sq * 20.0f);
         }
         if (13.0f <= g_hero.anim_frame && g_hero.anim_frame <= 30.0f) {
@@ -271,7 +271,7 @@ void hero_update_hop_velocity(void) {
             allocate_hero_voice_for_entry(1, 0);
         }
         g_hero.motion.move_yaw = g_hero.takeoff_yaw;
-        turn_to(0, g_frame_scale_sq * 0.04f, g_frame_scale_sq * 0.2f, g_frame_time * 6.981317f);
+        turn_to(0, g_frame_scale_sq * 0.04f, g_frame_scale_sq * 0.2f, g_frame_time * DEG(400));
         if (g_hero.high_jump_dir != STICK_BACK) {
             g_hero.ground_speed = g_hero.air_target_speed;
         } else {
@@ -295,7 +295,7 @@ void hero_update_hop_velocity(void) {
         g_hero.motion.move_yaw = g_hero.wall_jump_plane.f[3];
         qcopy(&g_hero.motion.move_dir, &g_hero.wall_jump_plane);
         if (scale_ticks(9) < g_hero.state_timer) {
-            turn_to(-1, g_frame_scale_sq * 0.042f, g_frame_scale_sq * 0.2f, g_frame_time * 11.868238f);
+            turn_to(-1, g_frame_scale_sq * 0.042f, g_frame_scale_sq * 0.2f, g_frame_time * DEG(680));
         }
         if (scale_ticks(9) <= g_hero.state_timer) {
             if (g_hero.magnet_mode == 0) {
@@ -313,7 +313,7 @@ void hero_update_hop_velocity(void) {
             yaw = g_hero.motion.rot.f[2];
             g_hero.motion.yaw_error =
                 spring_angle(&yaw, g_hero.motion.move_yaw, &g_hero.motion.yaw_rate, 0, g_frame_scale_sq * 0.018f,
-                             g_frame_scale_sq * 0.2f, g_frame_time * 7.330383f);
+                             g_frame_scale_sq * 0.2f, g_frame_time * DEG(420));
             turn = FastSubRots(yaw, g_hero.motion.rot.f[2]);
             rotate_hero_about_fixed_local_pivot(0.0f, 0.0f, turn);
         } else {

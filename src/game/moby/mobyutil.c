@@ -235,7 +235,7 @@ float random_float_between(float a, float b) {
    an mtc1), which tools/ps2eeas_nops.py now adds. */
 float random_angle_radians(void) {
     int v = ((func_001160D8() >> 16) & 0xFFF) - 0x800;
-    return (float)v * 3.14159274f * 0.00048828125f;
+    return (float)v * DEG(180) * 0.00048828125f;
 }
 
 extern float random_angle_radians(void);
@@ -258,7 +258,7 @@ float cosine_interpolate(float a, float b, float t) {
     if (t == 1.0f) {
         return b;
     }
-    return a + (b - a) * ((1.0f - FastCos(t * 3.14159274f)) * 0.5f);
+    return a + (b - a) * ((1.0f - FastCos(t * DEG(180))) * 0.5f);
 }
 
 LINKER_REMNANT("asm/remnants/text", func_002142B8);

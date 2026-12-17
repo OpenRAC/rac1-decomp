@@ -82,7 +82,7 @@ void DrawSkyShellsScrolling(void) {
         if (i > 0) {
             f32 v = (f32)i * 2000.0f;
             s32 n = (s32)(*p + v);
-            rot[2] = (f32)(n % 10000) * 0.00062831853f - 3.1415927f;
+            rot[2] = (f32)(n % 10000) * 0.00062831853f - DEG(180);
             euler_to_matrix_ee(sky_matrix_r, rot);
             t = sky_matrix_r;
             scale_vector(t, t, scale);

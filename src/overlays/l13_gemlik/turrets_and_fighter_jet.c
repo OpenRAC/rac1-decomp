@@ -421,7 +421,7 @@ void LiftL13_UpdateAlt(unsigned char *moby) {
         case ELEVATOR_STATE_WAIT_AT_BOTTOM: {
             int i;
             struct Hero *g;
-            vars->pulse = FastAddRots(vars->pulse, g_frame_time * 6.2831855f);
+            vars->pulse = FastAddRots(vars->pulse, g_frame_time * DEG(360));
             i = truncate_float_to_s32_r((FastSin(vars->pulse) * 4.0f - 3.0f) * 128.0f);
             if (i > 128) {
                 i = 128;
@@ -483,9 +483,9 @@ void compute_elevator_camera_pose(unsigned char *moby, float *v, float *w) {
     struct Hero *x;
     if ((((struct Moby *)moby)->command >= 2 && (((struct Moby *)moby)->command & 1)) ||
         (((struct Moby *)moby)->state >= 2 && (((struct Moby *)moby)->state & 1))) {
-        ang = FastSubRots(ang, 1.5707964f);
+        ang = FastSubRots(ang, DEG(90));
     } else {
-        ang = FastAddRots(ang, 1.5707964f);
+        ang = FastAddRots(ang, DEG(90));
     }
     if (((struct Moby *)moby)->oclass == MOBY_CLASS_ELEVATOR_21) {
         r = 2.0f;
@@ -558,7 +558,7 @@ void blarg_turret_update(Moby *m) {
             break;
         case 1:
             r = FastDiffRots(fast_atan2(t->pos.x - m->pos.x, t->pos.y - m->pos.y), data->f54);
-            if (r < 1.5707964f && vec_distance_xy(&m->pos, &t->pos) < 20.0f &&
+            if (r < DEG(90) && vec_distance_xy(&m->pos, &t->pos) < 20.0f &&
                 (data->volume == -1 || is_point_inside_clip_volume(&g_hero.motion.body_center, data->volume) != 0)) {
                 data->f68 = 8.0f;
                 if (m->prev_seq != 1) {
@@ -567,8 +567,8 @@ void blarg_turret_update(Moby *m) {
                 }
                 m->state = 3;
             }
-            SteerAngleWithVelocity_v(&m->rot.z, data->f54, &data->f60, g_frame_time_sq_r * 12.566371f,
-                                     g_frame_time_sq_r * 12.566371f, g_frame_time_r * 12.566371f);
+            SteerAngleWithVelocity_v(&m->rot.z, data->f54, &data->f60, g_frame_time_sq_r * DEG(720),
+                                     g_frame_time_sq_r * DEG(720), g_frame_time_r * DEG(720));
             if (data->gun == 0 || data->gun->oclass != MOBY_CLASS_BLARG_GUNNER ||
                 (unsigned char)data->gun->state == 254 || (unsigned char)data->gun->state == 253 ||
                 (unsigned char)data->gun->state == 2) {
@@ -581,7 +581,7 @@ void blarg_turret_update(Moby *m) {
             break;
         case 3:
             r = FastDiffRots(fast_atan2(t->pos.x - m->pos.x, t->pos.y - m->pos.y), data->f54);
-            if (r >= 1.5707964f || vec_distance_xy(&m->pos, &t->pos) > 22.0f ||
+            if (r >= DEG(90) || vec_distance_xy(&m->pos, &t->pos) > 22.0f ||
                 (data->volume != -1 && is_point_inside_clip_volume(&g_hero.motion.body_center, data->volume) == 0)) {
                 if (m->prev_seq != 0) {
                     MobyBlendAnimation(m, 0, 0, random_int_between(7, 13));
@@ -591,15 +591,15 @@ void blarg_turret_update(Moby *m) {
                 float lim;
                 ApproachValue_r(&data->f68, 20.0f, g_frame_time_r * 6.0f);
                 r = FastSubRots(fast_atan2(t->pos.x - m->pos.x, t->pos.y - m->pos.y), data->f54);
-                lim = data->f6C * 0.017453292f;
+                lim = data->f6C * DEG_TO_RAD;
                 if (lim < r) {
                     r = lim;
                 } else if (r < -lim) {
                     r = -lim;
                 }
                 r = FastAddRots(r, data->f54);
-                SteerAngleWithVelocity_v(&m->rot.z, r, &data->f60, g_frame_time_sq_r * 12.566371f,
-                                         g_frame_time_sq_r * 12.566371f, g_frame_time_r * 12.566371f);
+                SteerAngleWithVelocity_v(&m->rot.z, r, &data->f60, g_frame_time_sq_r * DEG(720),
+                                         g_frame_time_sq_r * DEG(720), g_frame_time_r * DEG(720));
                 fire_blarg_turret_projectile_r(m);
                 if (data->gun == 0 || data->gun->oclass != MOBY_CLASS_BLARG_GUNNER ||
                     (unsigned char)data->gun->state == 254 || (unsigned char)data->gun->state == 253 ||
@@ -621,8 +621,8 @@ void blarg_turret_update(Moby *m) {
             return;
         }
         case 5:
-            SteerAngleWithVelocity_v(&m->rot.z, data->f54, &data->f60, g_frame_time_sq_r * 12.566371f,
-                                     g_frame_time_sq_r * 12.566371f, g_frame_time_r * 25.132742f);
+            SteerAngleWithVelocity_v(&m->rot.z, data->f54, &data->f60, g_frame_time_sq_r * DEG(720),
+                                     g_frame_time_sq_r * DEG(720), g_frame_time_r * DEG(1440));
             data->f64 -= 1.0f;
             if (data->f64 <= 0.0f) {
                 m->state = 4;
@@ -656,7 +656,7 @@ void fire_blarg_turret_projectile(char *moby) {
         moby_point_position(moby, 0, v);
         d = vec_distance_xy(moby + 0x10, data->target + 0x10);
         x = (20.0f - d) / 20.0f * 5.0f + 2.5f;
-        ang = FastAddRots(random_float_between(-x, x) * 0.017453292f, ((Moby *)moby)->rot.z);
+        ang = FastAddRots(random_float_between(-x, x) * DEG_TO_RAD, ((Moby *)moby)->rot.z);
         v2[0] = FastCos(ang) * (gemlik_turret_shot_speed * g_frame_time);
         v2[1] = FastSin(ang) * (gemlik_turret_shot_speed * g_frame_time);
         v2[2] = 0;
@@ -729,7 +729,7 @@ void process_blarg_gunner_hits(char *m, char *p) {
                     float f = FastDiffRots(fast_atan2(*(float *)(t + 0x10) - ((struct Moby *)m)->pos.x,
                                                       *(float *)(t + 0x14) - ((struct Moby *)m)->pos.y),
                                            *(float *)(*(char **)(*(char **)(p + 0x70) + 0x78) + 0x54));
-                    if (f < 1.65806282f) {
+                    if (f < DEG(95)) {
                         *(int *)&q->damage = 0;
                         k = 1;
                     }
@@ -1179,7 +1179,7 @@ void robosquawker_update(Moby *m) {
                 if (random_integer_below(0x100) & 1) {
                     v->f1F8 = -v->f1F8;
                 }
-                v->f1F4 = v->f1F8 * 0.017453292f;
+                v->f1F4 = v->f1F8 * DEG_TO_RAD;
                 v->h210 = scale_ticks((int)random_float_between(30.0f, 90.0f));
                 if (m->prev_seq != 0) {
                     MobyBlendAnimation(m, 0, 0, scale_ticks(3));
@@ -1320,7 +1320,7 @@ void robosquawker_update(Moby *m) {
                     if (random_integer_below(0x100) & 1) {
                         v->f1F8 = -v->f1F8;
                     }
-                    v->f1F4 = v->f1F8 * 0.017453292f;
+                    v->f1F4 = v->f1F8 * DEG_TO_RAD;
                     v->h210 = scale_ticks((int)random_float_between(30.0f, 90.0f));
                     if (m->prev_seq != 0) {
                         MobyBlendAnimation(m, 0, 0, scale_ticks(3));
@@ -1350,7 +1350,7 @@ void robosquawker_update(Moby *m) {
                 if (random_integer_below(0x100) & 1) {
                     v->f1F8 = -v->f1F8;
                 }
-                v->f1F4 = v->f1F8 * 0.017453292f;
+                v->f1F4 = v->f1F8 * DEG_TO_RAD;
                 v->h210 = scale_ticks((int)random_float_between(30.0f, 90.0f));
                 m->state = 3;
                 clear_u64_value(&v->v40);
@@ -1394,7 +1394,7 @@ void robosquawker_update(Moby *m) {
                 if (random_integer_below(0x100) & 1) {
                     v->f1F8 = -v->f1F8;
                 }
-                v->f1F4 = v->f1F8 * 0.017453292f;
+                v->f1F4 = v->f1F8 * DEG_TO_RAD;
                 v->h210 = scale_ticks((int)random_float_between(30.0f, 90.0f));
                 m->state = 3;
                 if (m->prev_seq != 5) {
@@ -1458,7 +1458,7 @@ void robosquawker_update(Moby *m) {
                 if (random_integer_below(0x100) & 1) {
                     v->f1F8 = -v->f1F8;
                 }
-                v->f1F4 = v->f1F8 * 0.017453292f;
+                v->f1F4 = v->f1F8 * DEG_TO_RAD;
                 v->h210 = scale_ticks((int)random_float_between(30.0f, 90.0f));
                 if (m->prev_seq != 5) {
                     MobyBlendAnimation(m, 5, 8, scale_ticks(3));
@@ -1484,7 +1484,7 @@ void robosquawker_update(Moby *m) {
                 if (random_integer_below(0x100) & 1) {
                     v->f1F8 = -v->f1F8;
                 }
-                v->f1F4 = v->f1F8 * 0.017453292f;
+                v->f1F4 = v->f1F8 * DEG_TO_RAD;
                 v->h210 = scale_ticks((int)random_float_between(30.0f, 90.0f));
                 m->state = 3;
                 if (m->prev_seq != 5) {
@@ -1495,7 +1495,7 @@ void robosquawker_update(Moby *m) {
                 if (random_integer_below(0x100) & 1) {
                     v->f1F8 = -v->f1F8;
                 }
-                v->f1F4 = v->f1F8 * 0.017453292f;
+                v->f1F4 = v->f1F8 * DEG_TO_RAD;
                 v->h210 = scale_ticks((int)random_float_between(30.0f, 90.0f));
                 m->state = 3;
                 if (m->prev_seq != 5) {
@@ -1577,7 +1577,7 @@ void robosquawker_update(Moby *m) {
             if (same && absolute_float(hh - 13.0f) < 0.2f && dz < 1.5f &&
                 (d < 2.0f || (tgt.moby != 0 && tgt.moby->hA6 == 270 && tgt.moby->state != 254 &&
                               tgt.moby->state != 253 && d < 2.6f)) &&
-                da < 0.2617994f) {
+                da < DEG(15)) {
                 va.f[0] = FastCos(m->rot.z) * 0.2f;
                 va.f[1] = FastSin(m->rot.z) * 0.2f;
                 va.f[2] = 0.0f;
@@ -1773,7 +1773,7 @@ void robosquawker_update(Moby *m) {
                     z = m->pos.z;
                     a = fast_atan2(o->pos.f[0] - m->pos.x, o->pos.f[1] - m->pos.y);
                     a = FastSubRots(m->rot.z, a);
-                    d = g_frame_time * 1.5707964f;
+                    d = g_frame_time * DEG(90);
                     if (!(a > 0.0f)) {
                         d = -d;
                     }
@@ -1833,11 +1833,11 @@ void DrawRotatedQuadCross(unsigned char a, unsigned char b, unsigned char c, uns
     h = GetEffectTex(55);
     w = s * 20.0f;
     append_rotated_textured_screen_quad(x, y, w, w, ang, 63, 63, h, 0xFFFFF3, a, b, c, d);
-    ang = FastAddRots(ang, 1.5707964f);
+    ang = FastAddRots(ang, DEG(90));
     append_rotated_textured_screen_quad(x, y, w, w, ang, 63, 63, h, 0xFFFFF3, a, b, c, d);
-    ang = FastAddRots(ang, 1.5707964f);
+    ang = FastAddRots(ang, DEG(90));
     append_rotated_textured_screen_quad(x, y, w, w, ang, 63, 63, h, 0xFFFFF3, a, b, c, d);
-    ang = FastAddRots(ang, 1.5707964f);
+    ang = FastAddRots(ang, DEG(90));
     append_rotated_textured_screen_quad(x, y, w, w, ang, 63, 63, h, 0xFFFFF3, a, b, c, d);
 }
 typedef int u128 __attribute__((mode(TI)));
@@ -1922,7 +1922,7 @@ void draw_fighter_jet_radar_icon(char *rot, char *from, char *moby, int icon, lo
 
     qzero(turn);
     turn[2] = *(float *)(rot + 8);
-    turn[2] = FastSubRots(1.5707964f, turn[2]);
+    turn[2] = FastSubRots(DEG(90), turn[2]);
     euler_to_matrix(mat, turn);
     FastVecSub(delta, moby + 0x10, from);
     delta[2] = 0.0f;
@@ -2056,7 +2056,7 @@ int select_fighter_jet_target_and_draw_indicators(int a, char *p, char *a2, void
                         u[1] = -u[2];
                         u[2] = 0.0f;
                         vec_scale_to_length(u, u, 160.0f);
-                        ang = FastAddRots(fast_atan2(u[0], u[1]), 1.5707964f);
+                        ang = FastAddRots(fast_atan2(u[0], u[1]), DEG(90));
                         u[0] += 256.0f;
                         u[1] += 208.0f;
                         dist = fast_vec_dist((char *)a + 0x10, np);
@@ -2067,10 +2067,10 @@ int select_fighter_jet_target_and_draw_indicators(int a, char *p, char *a2, void
                                                                    ((Moby *)m)->pos.z - *(float *)((char *)a + 0x18)),
                                                        *(float *)(p + 0x34)));
                         s = square_root(h * h + k * k);
-                        t = FastAddRots(*(float *)(p + 0x114), 0.1f / (s / 3.1415927f));
+                        t = FastAddRots(*(float *)(p + 0x114), 0.1f / (s / DEG(180)));
                         *(float *)(p + 0x114) = t;
                         c = truncate_float_to_s32_r((FastSin(t) + 1.4f) * 53.0f);
-                        if (h < 0.7853982f && k < 0.7853982f) {
+                        if (h < DEG(45) && k < DEG(45)) {
                             {
                                 float x = (v[0] - scr[4]) * 0.0625f;
                                 float y = (v[1] - scr[5]) * 0.0625f;
@@ -2546,15 +2546,15 @@ void PlayerFighterFlight(void *a0, void *a1) {
                       frame_scale);
         o->f34 = FastSubRots(o->f34, o->f70 * (frame_scale * 0.012271847f));
         o->f38 = FastSubRots(o->f38, o->f6C * (frame_scale * 0.012271847f));
-        if (o->f34 > 1.3962634f) {
-            o->f34 = 1.3962634f;
-        } else if (o->f34 < -1.3962634f) {
-            o->f34 = -1.3962634f;
+        if (o->f34 > DEG(80)) {
+            o->f34 = DEG(80);
+        } else if (o->f34 < -DEG(80)) {
+            o->f34 = -DEG(80);
         }
-        if (m->r44 > 1.3962634f) {
-            m->r44 = 1.3962634f;
-        } else if (m->r44 < -1.3962634f) {
-            m->r44 = -1.3962634f;
+        if (m->r44 > DEG(80)) {
+            m->r44 = DEG(80);
+        } else if (m->r44 < -DEG(80)) {
+            m->r44 = -DEG(80);
         }
     }
 
@@ -2645,7 +2645,7 @@ void PlayerFighterFlight(void *a0, void *a1) {
             jet_mount(w, ang, 0, 0, 0);
         }
     }
-    Spring(&o->fB0, &o->fC0, 1.134464f + (1.4835298f - 1.134464f) * ratio, 0.05f, 1.0f, 1.0f);
+    Spring(&o->fB0, &o->fC0, DEG(65) + (DEG(85) - DEG(65)) * ratio, 0.05f, 1.0f, 1.0f);
     h = o->fB0 * 0.5f;
     tn = FastSin(h) / FastCos(h);
     gemlik_view_tan_half_fov = tn;

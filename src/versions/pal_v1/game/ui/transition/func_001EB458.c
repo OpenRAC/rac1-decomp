@@ -52,7 +52,7 @@ void update_gameplay_frame(void) {
         }
         if (scale_game_frame_count(120) < intro_overlay_timer_r) {
             language_intro_overlay_alpha_r =
-                (s32)(FastCos((intro_overlay_timer_r - scale_game_frame_count(120)) % 60 * 0.10471976f + -3.1415927f) *
+                (s32)(FastCos((intro_overlay_timer_r - scale_game_frame_count(120)) % 60 * DEG(6) + -DEG(180)) *
                       32.0f) +
                 0x60;
         }

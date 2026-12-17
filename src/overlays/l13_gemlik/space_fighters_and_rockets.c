@@ -237,19 +237,19 @@ void level_13_homing_rocket_update(Moby *m) {
             yaw = fast_atan2(d->target->pos.x - m->pos.x, d->target->pos.y - m->pos.y);
             pitch = -fast_atan2(vec_distance_xy(&m->pos, &d->target->pos), d->target->pos.z - m->pos.z);
         }
-        if (FastDiffRots(yaw, m->rot.z) < 1.0471976f) {
+        if (FastDiffRots(yaw, m->rot.z) < DEG(60)) {
             d->speed += (d->maxspeed - d->speed) * 0.05f;
         }
-        SteerAngleWithVelocity(&m->rot.z, &d->yawv, yaw, g_frame_time_sq * 12.566371f, g_frame_time_sq * 12.566371f,
-                               g_frame_time * 25.132742f);
-        SteerAngleWithVelocity(&m->rot.y, &d->pitchv, pitch, g_frame_time_sq * 12.566371f, g_frame_time_sq * 12.566371f,
-                               g_frame_time * 25.132742f);
+        SteerAngleWithVelocity(&m->rot.z, &d->yawv, yaw, g_frame_time_sq * DEG(720), g_frame_time_sq * DEG(720),
+                               g_frame_time * DEG(1440));
+        SteerAngleWithVelocity(&m->rot.y, &d->pitchv, pitch, g_frame_time_sq * DEG(720), g_frame_time_sq * DEG(720),
+                               g_frame_time * DEG(1440));
         qcopy(&d->tpos, &d->target->pos);
     } else {
-        SteerAngleWithVelocity(&m->rot.z, &d->yawv, m->rot.z, g_frame_time_sq * 12.566371f,
-                               g_frame_time_sq * 12.566371f, g_frame_time * 25.132742f);
-        SteerAngleWithVelocity(&m->rot.y, &d->pitchv, m->rot.y, g_frame_time_sq * 12.566371f,
-                               g_frame_time_sq * 12.566371f, g_frame_time * 25.132742f);
+        SteerAngleWithVelocity(&m->rot.z, &d->yawv, m->rot.z, g_frame_time_sq * DEG(720), g_frame_time_sq * DEG(720),
+                               g_frame_time * DEG(1440));
+        SteerAngleWithVelocity(&m->rot.y, &d->pitchv, m->rot.y, g_frame_time_sq * DEG(720), g_frame_time_sq * DEG(720),
+                               g_frame_time * DEG(1440));
         d->target = 0;
     }
     if (scale_ticks(120) < d->timer) {
@@ -600,8 +600,8 @@ void hovering_rocket_attacker_update(char *m) {
         case 2:
             moby_yaw = &moby->rot.z;
             angle_or_dist = fast_atan2(target->pos.x - moby->pos.x, target->pos.y - moby->pos.y);
-            SteerAngleWithVelocity(moby_yaw, &d->yaw_vel, angle_or_dist, g_frame_time_sq * 4.71238899230957f,
-                                   g_frame_time_sq * 4.71238899230957f, g_frame_time * 10.122909545898438f);
+            SteerAngleWithVelocity(moby_yaw, &d->yaw_vel, angle_or_dist, g_frame_time_sq * DEG(270),
+                                   g_frame_time_sq * DEG(270), g_frame_time * DEG(580));
             if (d->target_status == 2) {
                 return;
             }
@@ -615,8 +615,8 @@ void hovering_rocket_attacker_update(char *m) {
         case 4:
             moby_yaw_steer = &moby->rot.z;
             angle_or_dist = fast_atan2(target->pos.x - moby->pos.x, target->pos.y - moby->pos.y);
-            SteerAngleWithVelocity(moby_yaw_steer, &d->yaw_vel, angle_or_dist, g_frame_time_sq * 12.566370964050293f,
-                                   g_frame_time_sq * 25.132741928100586f, g_frame_time * 6.2831854820251465f);
+            SteerAngleWithVelocity(moby_yaw_steer, &d->yaw_vel, angle_or_dist, g_frame_time_sq * DEG(720),
+                                   g_frame_time_sq * DEG(1440), g_frame_time * DEG(360));
             switch (moby->command) {
                 case 1:
                     if (!(moby->anim_flags & 2)) {
@@ -830,9 +830,9 @@ void update_hovering_rocket_attacker_common(unsigned char *moby) {
         moby_data->link_id = -1;
         moby_data->link_id = Moby_PlaySound_r(1, 4, m);
     }
-    update_moby_vertical_oscillation(0.5f, g_frame_time_r * 1.39626336f, m, &moby_data->wobble_x, &moby_data->wobble_y);
-    update_moby_rotation_oscillation(m, &moby_data->sway_x, &moby_data->sway_y, 0.104719758f,
-                                     g_frame_time_r * 0.314159274f, g_frame_time_r * 0.366519153f);
+    update_moby_vertical_oscillation(0.5f, g_frame_time_r * DEG(80), m, &moby_data->wobble_x, &moby_data->wobble_y);
+    update_moby_rotation_oscillation(m, &moby_data->sway_x, &moby_data->sway_y, DEG(6), g_frame_time_r * DEG(18),
+                                     g_frame_time_r * DEG(21));
     m->pos.x = moby_data->base_x + FastSin(moby_data->sway_x);
     m->pos.y = moby_data->base_y + FastSin(moby_data->sway_y);
     *(u128x_2C3FB8 *)z = 0;
@@ -985,17 +985,17 @@ void process_blarg_space_fighter_damage(unsigned char *moby, unsigned char *d, f
 void steer_blarg_space_fighter(char *moby, char *d, float p2, float p3) {
     float t;
     float v;
-    MobySpringTurn(moby, (float *)(d + 0x88), p2, g_frame_time_sq * 25.132742f, g_frame_time_sq * 6.2831855f,
-                   g_frame_time * 25.132742f);
-    ((Moby *)moby)->rot.y = SpringTurn((float *)(d + 0x84), ((Moby *)moby)->rot.y, p3, g_frame_time_sq * 25.132742f,
-                                       g_frame_time_sq * 6.2831855f, g_frame_time * 25.132742f);
-    t = (1.5707964f - absolute_float(((Moby *)moby)->rot.x)) / 1.5707964f;
+    MobySpringTurn(moby, (float *)(d + 0x88), p2, g_frame_time_sq * DEG(1440), g_frame_time_sq * DEG(360),
+                   g_frame_time * DEG(1440));
+    ((Moby *)moby)->rot.y = SpringTurn((float *)(d + 0x84), ((Moby *)moby)->rot.y, p3, g_frame_time_sq * DEG(1440),
+                                       g_frame_time_sq * DEG(360), g_frame_time * DEG(1440));
+    t = (DEG(90) - absolute_float(((Moby *)moby)->rot.x)) / DEG(90);
     v = ((Moby *)moby)->rot.x + -*(float *)(d + 0x88) * t;
     ((Moby *)moby)->rot.x = v;
-    if (1.5707964f < v)
-        ((Moby *)moby)->rot.x = 1.5707964f;
-    if (((Moby *)moby)->rot.x < -1.5707964f)
-        ((Moby *)moby)->rot.x = -1.5707964f;
+    if (DEG(90) < v)
+        ((Moby *)moby)->rot.x = DEG(90);
+    if (((Moby *)moby)->rot.x < -DEG(90))
+        ((Moby *)moby)->rot.x = -DEG(90);
     ((Moby *)moby)->rot.x = ((Moby *)moby)->rot.x * 0.98f;
     normalize_angle(((Moby *)moby)->rot.x);
 }
@@ -1450,10 +1450,10 @@ void blarg_space_fighter_update(Moby *moby) {
                                 Moby_PlaySound_s(0, 0, (int)moby);
                             }
                             d->fAC = d->fAC * ((random_float_between(0.92f, 0.94f) - 1.0f) * frame_scale + 1.0f);
-                            if (d->fB0 > 1.5707964f) {
-                                d->fB0 = d->fB0 - random_float_between(20.0f, 40.0f) * 0.017453292f * g_frame_time;
+                            if (d->fB0 > DEG(90)) {
+                                d->fB0 = d->fB0 - random_float_between(20.0f, 40.0f) * DEG_TO_RAD * g_frame_time;
                             } else {
-                                d->fB0 = d->fB0 + random_float_between(20.0f, 40.0f) * 0.017453292f * g_frame_time;
+                                d->fB0 = d->fB0 + random_float_between(20.0f, 40.0f) * DEG_TO_RAD * g_frame_time;
                             }
                         }
                     }
@@ -1632,7 +1632,7 @@ void linked_moby_rotation_update(RotMoby *m) {
             } else {
                 float step = data->seconds * 60.0f;
                 float one = 1.0f;
-                float radians = 0.017453292f;
+                float radians = DEG(1);
                 step = one / step;
                 data->t = data->t + step;
                 moby->rot.x = FastAddRots(moby->rot.x, data->speed[0] * radians * step);
@@ -1669,7 +1669,7 @@ void linked_moby_rotation_update(RotMoby *m) {
                 moby->state = 2;
             } else {
                 float step = 1.0f;
-                float radians = 0.017453292f;
+                float radians = DEG(1);
                 step = step / (data->seconds * 60.0f);
                 data->t = data->t - step;
                 moby->rot.x = FastSubRots(moby->rot.x, data->speed[0] * radians * step);
@@ -2079,7 +2079,7 @@ char *spawn_asteroid_fragment(char *owner, char *pos, char *vec, int a3, float f
         d->timer = scale_ticks(30);
         d->splits_left = a3;
         *(int *)&moby->collision = 0;
-        r = random_float_between(-30.0f, 30.0f) * 0.017453292f * g_frame_time;
+        r = random_float_between(-30.0f, 30.0f) * DEG_TO_RAD * g_frame_time;
         switch (func_001160D8() % 3) {
             case 0:
                 d->spin_x = r;
@@ -2091,7 +2091,7 @@ char *spawn_asteroid_fragment(char *owner, char *pos, char *vec, int a3, float f
                 d->spin_z = r;
                 break;
         }
-        r = random_float_between(-180.0f, 180.0f) * 0.017453292f * g_frame_time;
+        r = random_float_between(-180.0f, 180.0f) * DEG_TO_RAD * g_frame_time;
         switch (func_001160D8() % 3) {
             case 0:
                 d->spin_x = r;
@@ -2360,7 +2360,7 @@ void DriftingBlobUpdate(struct MobyP *moby) {
         case ASTEROID_RESET_AT_HOME:
             qcopy(&moby->pos, &vars->home);
             qzero(&vars->spin);
-            spin = random_float_p(-30.0f, 30.0f) * 0.017453292f * frame_time_p;
+            spin = random_float_p(-30.0f, 30.0f) * DEG_TO_RAD * frame_time_p;
             switch (rand_p() % 3) {
                 case SPIN_AXIS_X:
                     vars->spin.x = spin;
@@ -2372,7 +2372,7 @@ void DriftingBlobUpdate(struct MobyP *moby) {
                     vars->spin.z = spin;
                     break;
             }
-            spin = random_float_p(-180.0f, 180.0f) * 0.017453292f * frame_time_p;
+            spin = random_float_p(-180.0f, 180.0f) * DEG_TO_RAD * frame_time_p;
             switch (rand_p() % 3) {
                 case SPIN_AXIS_X:
                     vars->spin.x = spin;
@@ -2967,16 +2967,16 @@ void update_moby_joint_attachments(char *m, char *data) {
 /* springs a moby's pitch and yaw toward targets and clamps the pitch */
 void update_moby_spring_steering_and_banking(char *m, char *p, float a, float b) {
     float c;
-    MobySpringTurn(m, (float *)(p + 0xA8), a, g_frame_time_sq * 3.1415927f, g_frame_time_sq * 6.2831855f,
-                   g_frame_time * 6.2831855f);
-    ((Moby *)m)->rot.y = SpringTurn((float *)(p + 0xA4), ((Moby *)m)->rot.y, b, g_frame_time_sq * 3.1415927f,
-                                    g_frame_time_sq * 6.2831855f, g_frame_time * 6.2831855f);
+    MobySpringTurn(m, (float *)(p + 0xA8), a, g_frame_time_sq * DEG(180), g_frame_time_sq * DEG(360),
+                   g_frame_time * DEG(360));
+    ((Moby *)m)->rot.y = SpringTurn((float *)(p + 0xA4), ((Moby *)m)->rot.y, b, g_frame_time_sq * DEG(180),
+                                    g_frame_time_sq * DEG(360), g_frame_time * DEG(360));
     c = absolute_float(((Moby *)m)->rot.x);
-    ((Moby *)m)->rot.x += -*(float *)(p + 0xA8) * ((1.5707964f - c) / 1.5707964f) * 0.5f;
-    if (((Moby *)m)->rot.x > 1.5707964f)
-        ((Moby *)m)->rot.x = 1.5707964f;
-    if (((Moby *)m)->rot.x < -1.5707964f)
-        ((Moby *)m)->rot.x = -1.5707964f;
+    ((Moby *)m)->rot.x += -*(float *)(p + 0xA8) * ((DEG(90) - c) / DEG(90)) * 0.5f;
+    if (((Moby *)m)->rot.x > DEG(90))
+        ((Moby *)m)->rot.x = DEG(90);
+    if (((Moby *)m)->rot.x < -DEG(90))
+        ((Moby *)m)->rot.x = -DEG(90);
     ((Moby *)m)->rot.x *= 0.985f;
     normalize_angle(((Moby *)m)->rot.x);
 }
@@ -3112,15 +3112,15 @@ void detach_moby_joint_attachment(void *unused, char *p, int idx) {
         moby->state = 3;
         FastVecAdd(&moby->pos, &moby->pos, v);
         t = g_frame_time;
-        t = t * 0.34906585f;
+        t = t * DEG(20);
         r0 = random_float_between(-t, t);
         t = g_frame_time;
         data->spin_x = r0;
-        t = t * 3.1415927f;
+        t = t * DEG(180);
         r1 = random_float_between(-t, t);
         t = g_frame_time;
         data->spin_y = r1;
-        t = t * 3.1415927f;
+        t = t * DEG(180);
         r2 = random_float_between(-t, t);
         data->spin_z = r2;
         *(long *)&moby->spawn_frame = 0x40404000000000L;
@@ -3580,7 +3580,7 @@ unsigned char *fire_starfighter_homing_rocket(struct Moby *firing_moby, unsigned
     hero_state = (struct Hero *)g_hero_r;
     projectile_speed = g_frame_time_r * 18.0f + *(float *)(starfighter_data + 0xAC);
     s.c = firing_moby->rot.z;
-    s.b = 0.43633232f;
+    s.b = DEG(25);
     spawned_rocket_moby =
         spawn_level_13_homing_rocket_r(firing_moby, (char *)muzzle_position, (char *)hero_state->ship_moby, (char *)&s,
                                        projectile_speed, scale_ticks(300), g_frame_time_r * 18.0f);

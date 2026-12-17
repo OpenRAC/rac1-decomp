@@ -250,7 +250,7 @@ void HeroL16_UpdateGroundCollision(void) {
         }
         if (g_hero.ground_distance < 0.02f) {
             g_hero.frames_off_ground.s = 0;
-            if (g_hero.ground_slope.f <= 0.87266463f || g_hero.gravity_mode == 1 ||
+            if (g_hero.ground_slope.f <= DEG(50) || g_hero.gravity_mode == 1 ||
                 g_hero.state.control_mode == HERO_MODE_HOVERBOARD) {
                 g_hero.air_frames.s = 0;
                 g_hero.last_landed_moby = kalebo3_coll_hit.moby;
@@ -299,14 +299,14 @@ d1:
         return;
     }
     compute_rotated_vector_angles((u8 *)&g_hero + 0x270, &v20);
-    if (-0.78539819f < v20.f[1] && v20.f[1] < 0.78539819f) {
+    if (-DEG(45) < v20.f[1] && v20.f[1] < DEG(45)) {
         g_hero.ground_pitch.f = v20.f[1];
     }
-    if (-0.78539819f < v20.f[0] && v20.f[0] < 0.78539819f) {
+    if (-DEG(45) < v20.f[0] && v20.f[0] < DEG(45)) {
         g_hero.ground_roll.f = v20.f[0];
     }
     for (i = 0; i < 2; i++) {
-        a = 1.5707964f;
+        a = DEG(90);
         if (i == 1) {
             a = -a;
         }
@@ -320,10 +320,10 @@ d1:
             }
             sceVu0Normalize(&v60, (u8 *)&kalebo3_coll_hit.normal.f[0]);
             compute_rotated_vector_angles(&v60, &v50);
-            if (-0.78539819f < v50.f[1] && v50.f[1] < 0.78539819f) {
+            if (-DEG(45) < v50.f[1] && v50.f[1] < DEG(45)) {
                 g_hero.foot_pitch.f[i] = v50.f[1];
             }
-            if (-0.78539819f < v50.f[0] && v50.f[0] < 0.78539819f) {
+            if (-DEG(45) < v50.f[0] && v50.f[0] < DEG(45)) {
                 g_hero.foot_roll.f[i] = v50.f[0];
             }
         } else {

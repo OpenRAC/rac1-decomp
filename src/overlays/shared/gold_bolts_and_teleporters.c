@@ -508,12 +508,12 @@ struct Moby *spawn_debris_moby(Vec4f *pos, Vec4f *vel, s32 oclass, s32 a3, s32 a
         m->update_dist = 255;
         m->draw_dist = 255;
         m->visible = 1;
-        m->rot.x = random_float_between(-3.1415927f, 3.1415927f);
-        m->rot.y = random_float_between(-3.1415927f, 3.1415927f);
-        m->rot.z = random_float_between(-3.1415927f, 3.1415927f);
+        m->rot.x = random_float_between(-DEG(180), DEG(180));
+        m->rot.y = random_float_between(-DEG(180), DEG(180));
+        m->rot.z = random_float_between(-DEG(180), DEG(180));
         qcopy(&m->pos, pp);
         qcopy(&pv->vel, vp);
-        r = random_float_between(g_frame_time_r * 1.5707964f, g_frame_time_r * 6.2831855f);
+        r = random_float_between(g_frame_time_r * DEG(90), g_frame_time_r * DEG(360));
         if (func_001160D8() & 1) {
             s = -r * spin;
         } else {
@@ -573,20 +573,20 @@ void rock_update(struct Moby *m) {
     if (fast_dec_timer(&d->life)) {
         if (coll_line(&old, &m->pos, 0, m, 0) != 0 || coll_sphere(d->scale, &m->pos, 0, m) != 0) {
             ang = fast_atan2(d->vel.x, d->vel.y);
-            v.f[0] = FastCos(FastAddRots(ang, random_float_between(-3.1415927f, 3.1415927f))) *
+            v.f[0] = FastCos(FastAddRots(ang, random_float_between(-DEG(180), DEG(180)))) *
                      random_float_between(0.0f, d->vel.z * 0.35f);
-            v.f[1] = FastSin(FastAddRots(ang, random_float_between(-3.1415927f, 3.1415927f))) *
+            v.f[1] = FastSin(FastAddRots(ang, random_float_between(-DEG(180), DEG(180)))) *
                      random_float_between(0.0f, d->vel.z * 0.35f);
             v.f[2] = 0.0f;
-            m->rot.x = random_float_between(-3.1415927f, 3.1415927f);
-            m->rot.y = random_float_between(-3.1415927f, 3.1415927f);
-            m->rot.z = random_float_between(-3.1415927f, 3.1415927f);
+            m->rot.x = random_float_between(-DEG(180), DEG(180));
+            m->rot.y = random_float_between(-DEG(180), DEG(180));
+            m->rot.z = random_float_between(-DEG(180), DEG(180));
             reflect_vector(&d->vel, &d->vel, &novalis_coll_hit.normal.f[0]);
             FastVecScale(&d->vel, &d->vel, random_float_between(0.07f, 0.13f));
             FastVecAdd(&d->vel, &d->vel, &v);
             vec_scale_to_length(&novalis_coll_hit.normal.f[0], &novalis_coll_hit.normal.f[0], 0.1f);
             FastVecAdd(&m->pos, &novalis_coll_hit.normal.f[0], &novalis_coll_hit.point);
-            spin = random_float_between(g_frame_time * 1.5707964f, g_frame_time * 6.2831855f);
+            spin = random_float_between(g_frame_time * DEG(90), g_frame_time * DEG(360));
             if (0.0f < d->spin) {
                 spin = -spin;
             }
@@ -923,7 +923,7 @@ void the_plumber_update(char *m) {
             (hero_aim_view = (Hero *)(hero_position - 0x80),
              FastDiffRots(plumber_moby->rot.z,
                           fast_atan2(hero_aim_view->motion.body_center.f[0] - plumber_moby->pos.x,
-                                     hero_aim_view->motion.body_center.f[1] - plumber_moby->pos.y))) < 1.5707964f) {
+                                     hero_aim_view->motion.body_center.f[1] - plumber_moby->pos.y))) < DEG(90)) {
             if (FastVecLength(hero_position + 0x80) > 0.01f)
                 plumber_vars->moving_timer = scale_ticks(120);
             else
@@ -936,9 +936,8 @@ void the_plumber_update(char *m) {
             float heading;
             plumber_vars->target_timer =
                 truncate_float_to_s32_r(multiply_global_factor(random_float_between(180.0f, 300.0f)));
-            heading = FastAddRots(plumber_moby->rot.z, random_float_between(-90.0f, 90.0f) * 0.017453292f);
-            BuildSphericalOffset(&plumber_vars->target, 6.0f, heading,
-                                 random_float_between(0.0f, 30.0f) * 0.017453292f);
+            heading = FastAddRots(plumber_moby->rot.z, random_float_between(-90.0f, 90.0f) * DEG_TO_RAD);
+            BuildSphericalOffset(&plumber_vars->target, 6.0f, heading, random_float_between(0.0f, 30.0f) * DEG_TO_RAD);
             FastVecAdd(&plumber_vars->target, &plumber_vars->target, &plumber_moby->pos);
         }
         if (plumber_vars->moving_timer != 0) {
@@ -957,14 +956,14 @@ void the_plumber_update(char *m) {
         FastVecSub(s_delta, s_target, s_eye);
         yaw = FastSubRots(fast_atan2(s_delta[0], s_delta[1]), plumber_moby->rot.z);
         pitch = -fast_atan2(vector_length_xy(s_delta), s_delta[2]);
-        if (yaw > 1.5707964f)
-            yaw = 1.5707964f;
-        else if (yaw < -1.5707964f)
-            yaw = -1.5707964f;
-        if (pitch > 0.5235988f)
-            pitch = 0.5235988f;
-        else if (pitch < -0.5235988f)
-            pitch = -0.5235988f;
+        if (yaw > DEG(90))
+            yaw = DEG(90);
+        else if (yaw < -DEG(90))
+            yaw = -DEG(90);
+        if (pitch > DEG(30))
+            pitch = DEG(30);
+        else if (pitch < -DEG(30))
+            pitch = -DEG(30);
         plumber_vars->yaw = yaw * 0.5f;
         plumber_vars->head_yaw = yaw * 0.5f;
         plumber_vars->pitch = pitch * 1.25f;
@@ -1248,19 +1247,19 @@ void gold_bolt_update(Moby *moby) {
             moby->rot.y = random_angle_radians();
             moby->rot.z = random_angle_radians();
             moby->rot.w = random_angle_radians();
-            vars->unk68 = D_L01_00161FB0_00309078 * 0.017453292f * g_frame_time_r;
-            vars->unk64 = D_L01_00161FB4_00309078 * 0.017453292f * g_frame_time_r;
-            vars->unk60 = D_L01_00161FB8_00309078 * 0.017453292f * g_frame_time_r;
+            vars->unk68 = D_L01_00161FB0_00309078 * DEG_TO_RAD * g_frame_time_r;
+            vars->unk64 = D_L01_00161FB4_00309078 * DEG_TO_RAD * g_frame_time_r;
+            vars->unk60 = D_L01_00161FB8_00309078 * DEG_TO_RAD * g_frame_time_r;
             moby->state = 1;
             initialize_gold_bolt_data_r(moby);
             return;
         case 1:
             moby->scale = ((Class_00309078 *)moby->pclass)->scale * D_L01_00161FA0_00309078;
             moby->pos.z = vars->home.z + D_L01_00161FA4_00309078 + D_L01_00161FA8_00309078 * FastSin(moby->rot.w);
-            moby->rot.x = FastAddRots(moby->rot.x, D_L01_00161FB0_00309078 * 0.017453292f * g_frame_time_r);
-            moby->rot.y = FastAddRots(moby->rot.y, D_L01_00161FB4_00309078 * 0.017453292f * g_frame_time_r);
-            moby->rot.z = FastAddRots(moby->rot.z, D_L01_00161FB8_00309078 * 0.017453292f * g_frame_time_r);
-            moby->rot.w = FastAddRots(moby->rot.w, D_L01_00161FBC_00309078 * 0.017453292f * g_frame_time_r);
+            moby->rot.x = FastAddRots(moby->rot.x, D_L01_00161FB0_00309078 * DEG_TO_RAD * g_frame_time_r);
+            moby->rot.y = FastAddRots(moby->rot.y, D_L01_00161FB4_00309078 * DEG_TO_RAD * g_frame_time_r);
+            moby->rot.z = FastAddRots(moby->rot.z, D_L01_00161FB8_00309078 * DEG_TO_RAD * g_frame_time_r);
+            moby->rot.w = FastAddRots(moby->rot.w, D_L01_00161FBC_00309078 * DEG_TO_RAD * g_frame_time_r);
             update_gold_bolt_glow_rings_r(moby);
             if (!random_integer_below(D_L01_00161FE0_00309078)) {
                 spawn_gold_bolt_particles_r(moby);
@@ -1291,7 +1290,7 @@ void gold_bolt_update(Moby *moby) {
             at.z = 0.0f;
             FastVecAdd(&at, &at, &vars->home);
             clear_u64_value(&look);
-            look.z = FastAddRots(vars->home.w, 3.1415927f);
+            look.z = FastAddRots(vars->home.w, DEG(180));
             FadeToBlack(scale_ticks(10));
             if (hero_00309078.vehicle_mode == HERO_AS_HOLOGUISE) {
                 exit_hero_vehicle_mode_and_restore_moby();
@@ -1301,12 +1300,12 @@ void gold_bolt_update(Moby *moby) {
             at2.x = FastCos(vars->home.w) * 1.25f;
             at2.y = FastSin(vars->home.w) * 1.25f;
             at2.z = 0.0f;
-            at2.x += FastCos(FastAddRots(vars->home.w, 1.5707964f)) * 4.0f;
-            at2.y += FastSin(FastAddRots(vars->home.w, 1.5707964f)) * 4.0f;
+            at2.x += FastCos(FastAddRots(vars->home.w, DEG(90))) * 4.0f;
+            at2.y += FastSin(FastAddRots(vars->home.w, DEG(90))) * 4.0f;
             FastVecAdd(&at2, &at2, &vars->home);
             at2.z += 1.0f;
             clear_u64_value(&look2);
-            look2.z = FastSubRots(vars->home.w, 1.5707964f);
+            look2.z = FastSubRots(vars->home.w, DEG(90));
             jet_mount(&at2, &look2, 1, 0, 0);
             set_camera_position(&at2);
             set_camera_rotation(&look2);
@@ -1386,7 +1385,7 @@ void update_gold_bolt_visuals(char *moby) {
         ((Moby *)moby)->rot.x = FastAddRots(((Moby *)moby)->rot.x, data->spin_x);
         ((Moby *)moby)->rot.y = FastAddRots(((Moby *)moby)->rot.y, data->spin_y);
         r = FastAddRots(((Moby *)moby)->rot.z, data->spin_z);
-        k = l01_gold_bolt_bobbing_phase_degrees_per_second_gp * 0.017453292f * g_frame_time;
+        k = l01_gold_bolt_bobbing_phase_degrees_per_second_gp * DEG_TO_RAD * g_frame_time;
         ((Moby *)moby)->rot.z = r;
         ((Moby *)moby)->rot.w = FastAddRots(((Moby *)moby)->rot.w, k);
     }
@@ -1514,7 +1513,7 @@ void update_gold_bolt_pickup_camera(char *m) {
     if (d->camera_point_a == -1 || d->camera_point_b == -1) {
         float ang;
         g = &g_hero;
-        ang = FastAddRots(k * 0.6981317f - 0.34906585f, g->motion.rot.f[2]);
+        ang = FastAddRots(k * DEG(40) - DEG(20), g->motion.rot.f[2]);
         out[0] = FastCos(ang) * 5.0f;
         out[1] = FastSin(ang) * 5.0f;
         out[2] = 0;
@@ -1660,7 +1659,7 @@ void TeleporterPadUpdate(char *moby) {
                 c = slots[i];
                 qcopy(c + 0x10, &((Moby *)moby)->pos);
                 qcopy(c + 0x40, &((Moby *)moby)->rot);
-                *(float *)(slots[i] + 0x48) = FastAddRots(*(float *)(c + 0x48), (float)i * 2.0943952f);
+                *(float *)(slots[i] + 0x48) = FastAddRots(*(float *)(c + 0x48), (float)i * DEG(120));
             }
             if (data->start_hidden != 0 || active) {
                 ((Moby *)moby)->state = 6;
@@ -1812,14 +1811,14 @@ void update_teleporter_child_transforms(char *m) {
         float u;
         Moby *o = (Moby *)(*p);
         qcopy(&o->pos, &((Moby *)m)->pos);
-        u = teleporter_child_displacement_angle_degrees_gp * 0.017453292f;
+        u = teleporter_child_displacement_angle_degrees_gp * DEG_TO_RAD;
         o->pos.z += teleporter_child_position_z_offset_gp;
         *(float *)(*p + 0x44) = u;
         t = d->open_a * 2.4f - 1.2f;
         euler_rotation_basis(*p + 0xC0, *p + 0x40);
         vec_scale_to_length(v, *p + 0xC0, t);
         FastVecAdd(*p + 0x10, *p + 0x10, v);
-        *(float *)(*p + 0x44) = d->open_b * -1.0471976f - 0.34906584f;
+        *(float *)(*p + 0x44) = d->open_b * -DEG(60) - DEG(20);
         euler_rotation_basis(*p + 0xC0, *p + 0x40);
         moby_build_matrix(*p);
         p++;
@@ -2049,10 +2048,10 @@ void flickering_point_light_update(Moby *m) {
         }
         phase = IntToFloat(*(int *)(e + 0x70) - *(int *)(e + 0x6c));
         phase = phase / IntToFloat(*(int *)(e + 0x70));
-        phase *= 3.1415927f;
+        phase *= DEG(180);
         blend = phase * 0.5f;
         if (*(int *)(e + 0x7c) != 0)
-            blend += 1.5707964f;
+            blend += DEG(90);
         blend = FastSin(blend);
 
         if (*(int *)(e + 0x7c) != 0) {
@@ -2256,11 +2255,11 @@ void sandmouse_projectile_update(char *m) {
         desired_pitch = ((Moby *)m)->rot.y;
     }
     pos = &((Moby *)m)->pos.x;
-    desired_yaw = SpringTurn(&e->yaw_vel, ((Moby *)m)->rot.z, desired_yaw, g_frame_time_sq * 4.712389f,
-                             g_frame_time_sq * 3.1415927f, g_frame_time * 3.1415927f);
-    pitch_d = g_frame_time_sq * 3.1415927f;
-    pitch_k = g_frame_time_sq * 4.712389f;
-    pitch_max = g_frame_time * 3.1415927f;
+    desired_yaw = SpringTurn(&e->yaw_vel, ((Moby *)m)->rot.z, desired_yaw, g_frame_time_sq * DEG(270),
+                             g_frame_time_sq * DEG(180), g_frame_time * DEG(180));
+    pitch_d = g_frame_time_sq * DEG(180);
+    pitch_k = g_frame_time_sq * DEG(270);
+    pitch_max = g_frame_time * DEG(180);
     ((Moby *)m)->rot.z = desired_yaw;
     {
         f32 pitch_result = SpringTurn(&e->pitch_vel, ((Moby *)m)->rot.y, desired_pitch, pitch_k, pitch_d, pitch_max);
@@ -2411,14 +2410,14 @@ void try_fire_sandmouse_projectile(char *moby, char *state) {
     moby_point_position(moby, (state[0x56] & 1) + 1, &v);
     state[0x56] = state[0x56] ^ 1;
     e = select_sandmouse_projectile_target(moby, &v, &((Moby *)moby)->rot,
-                                           (sandmouse_projectile_target_yaw_limit_degrees_gp) * 0.017453292f,
-                                           (sandmouse_projectile_target_pitch_limit_degrees_gp) * 0.017453292f,
-                                           (sandmouse_projectile_target_range_gp), 2.0f, 3.1415927f, 3.1415927f);
+                                           (sandmouse_projectile_target_yaw_limit_degrees_gp)*DEG_TO_RAD,
+                                           (sandmouse_projectile_target_pitch_limit_degrees_gp)*DEG_TO_RAD,
+                                           (sandmouse_projectile_target_range_gp), 2.0f, DEG(180), DEG(180));
     if (e != 0) {
         *(char **)(state + 0x60) = e;
         if (hero_pos.f[2] + 1.1f < ((Moby *)moby)->pos.z) {
             t = fast_atan2(*(float *)(e + 0x10) - ((Moby *)moby)->pos.x, *(float *)(e + 0x14) - ((Moby *)moby)->pos.y);
-            if (FastDiffRots(((Moby *)moby)->rot.z, t) < 0.5235988f) {
+            if (FastDiffRots(((Moby *)moby)->rot.z, t) < DEG(30)) {
                 if ((*(int *)&novalis_game_mode_r) != 2) {
                     char *r;
                     qcopy(&q, e + 0x10);
@@ -2501,8 +2500,8 @@ void update_sandmouse_hover_movement(struct Moby *m, struct HoverVars *p) {
     switch (m->command) {
         case 0:
             ang = fast_atan2(p->goal.f[0] - m->pos.x, p->goal.f[1] - m->pos.y);
-            MobySpringTurn_r(m, &sand_mouse_move_ctl_turn_vel_r, ang, g_frame_time_sq_r * 6.2831855f,
-                             g_frame_time_sq_r * 3.1415927f, g_frame_time_r * 11.519173f);
+            MobySpringTurn_r(m, &sand_mouse_move_ctl_turn_vel_r, ang, g_frame_time_sq_r * DEG(360),
+                             g_frame_time_sq_r * DEG(180), g_frame_time_r * DEG(660));
             if (1.3f < d) {
                 m->command = 2;
             }
@@ -2510,14 +2509,14 @@ void update_sandmouse_hover_movement(struct Moby *m, struct HoverVars *p) {
         case 2:
             if (p->target == 0) {
                 ang = fast_atan2(p->goal.f[0] - m->pos.x, p->goal.f[1] - m->pos.y);
-                MobySpringTurn_r(m, &sand_mouse_move_ctl_turn_vel_r, ang, g_frame_time_sq_r * 6.2831855f,
-                                 g_frame_time_sq_r * 3.1415927f, g_frame_time_r * 11.519173f);
+                MobySpringTurn_r(m, &sand_mouse_move_ctl_turn_vel_r, ang, g_frame_time_sq_r * DEG(360),
+                                 g_frame_time_sq_r * DEG(180), g_frame_time_r * DEG(660));
             } else {
                 ang = fast_atan2(p->target->pos.x - m->pos.x, p->target->pos.y - m->pos.y);
                 MobySpringTurn_r(m, &sand_mouse_move_ctl_turn_vel_r, ang,
-                                 (*(f32 *)&D_L01_00162154_0EC58) * 0.017453292f * g_frame_time_sq_r,
-                                 (*(f32 *)&D_L01_00162158_0EC58) * 0.017453292f * g_frame_time_sq_r,
-                                 (*(f32 *)&D_L01_0016215C_0EC58) * 0.017453292f * g_frame_time_r);
+                                 (*(f32 *)&D_L01_00162154_0EC58) * DEG_TO_RAD * g_frame_time_sq_r,
+                                 (*(f32 *)&D_L01_00162158_0EC58) * DEG_TO_RAD * g_frame_time_sq_r,
+                                 (*(f32 *)&D_L01_0016215C_0EC58) * DEG_TO_RAD * g_frame_time_r);
             }
             FastVecScale(&v, &v, frame_scale_r * 0.04f);
             FastVecSub(&v, &v, &p->vel);
@@ -2740,11 +2739,11 @@ void sandmouse_update(Moby *m) {
             sand_mouse_move_ctl.f4 = 0.3f;
             sand_mouse_move_ctl.f30 = 0.005f;
             sand_mouse_move_ctl.f38 |= 8;
-            sand_mouse_move_ctl.f3C = g_frame_time_sq * 6.2831855f;
-            sand_mouse_move_ctl.f40 = g_frame_time_sq * 3.1415927f;
-            sand_mouse_move_ctl.f44 = g_frame_time * 11.519173f;
+            sand_mouse_move_ctl.f3C = g_frame_time_sq * DEG(360);
+            sand_mouse_move_ctl.f40 = g_frame_time_sq * DEG(180);
+            sand_mouse_move_ctl.f44 = g_frame_time * DEG(660);
             sand_mouse_move_ctl.f48 = scale_ticks(4);
-            sand_mouse_move_ctl.f28 = 3.1415927f;
+            sand_mouse_move_ctl.f28 = DEG(180);
             m->state = 1;
             m->draw_dist = 0;
             break;
@@ -2778,8 +2777,8 @@ void sandmouse_update(Moby *m) {
                     if (h->items[2].item_id != ITEM_SONIC_SUMMONER)
                         break;
                     a1 = fast_atan2(h->motion.pos.f[0] - m->pos.x, h->motion.pos.f[1] - m->pos.y);
-                    MobySpringTurn(m, a1, &sand_mouse_move_ctl_turn_vel, g_frame_time_sq * 6.2831855f,
-                                   g_frame_time_sq * 3.1415927f, g_frame_time * 11.519173f);
+                    MobySpringTurn(m, a1, &sand_mouse_move_ctl_turn_vel, g_frame_time_sq * DEG(360),
+                                   g_frame_time_sq * DEG(180), g_frame_time * DEG(660));
                     qcopy(&a, &LNK(p->link)->pos);
                     a.f[2] += 0.5f;
                     qcopy(&b, &h->motion.pos);
@@ -2852,8 +2851,8 @@ void sandmouse_update(Moby *m) {
             } else {
                 compute_sand_mouse_approach_target(m, p);
                 ang = fast_atan2(p->goal.f[0] - m->pos.x, p->goal.f[1] - m->pos.y);
-                MobySpringTurn(m, ang, &sand_mouse_move_ctl.f14, g_frame_time_sq * 6.2831855f,
-                               g_frame_time_sq * 3.1415927f, g_frame_time * 11.519173f);
+                MobySpringTurn(m, ang, &sand_mouse_move_ctl.f14, g_frame_time_sq * DEG(360), g_frame_time_sq * DEG(180),
+                               g_frame_time * DEG(660));
                 p->vel.f[2] = 0;
                 r = ClassifyTargetInCone(m, &sand_mouse_move_ctl, p, &p->vel);
             }
@@ -2967,7 +2966,7 @@ void sandmouse_update(Moby *m) {
                 dv = sandmouse_fade_duration_frames_gp;
                 m->flags |= 0x200;
                 m->alpha -= 128 / dv;
-                m->rot.z = FastAddRots(m->rot.z, g_frame_time * 25.132742f);
+                m->rot.z = FastAddRots(m->rot.z, g_frame_time * DEG(1440));
             }
             break;
         case 7:
@@ -2982,8 +2981,8 @@ void sandmouse_update(Moby *m) {
             qcopy(p, &LNK(p->link)->pos);
             sand_mouse_move_ctl.owner = 0;
             ang = fast_atan2(p->goal.f[0] - m->pos.x, p->goal.f[1] - m->pos.y);
-            MobySpringTurn(m, ang, &sand_mouse_move_ctl.f14, g_frame_time_sq * 6.2831855f, g_frame_time_sq * 3.1415927f,
-                           g_frame_time * 11.519173f);
+            MobySpringTurn(m, ang, &sand_mouse_move_ctl.f14, g_frame_time_sq * DEG(360), g_frame_time_sq * DEG(180),
+                           g_frame_time * DEG(660));
             if (m->prev_seq != 0) {
                 MobyBlendAnimation(m, 0, 0, scale_ticks(6));
             }
@@ -3122,7 +3121,7 @@ void reset_camera_state_and_prepare_preset_paths(Camera *cam) {
         focus->dist = 0.5f;
     }
     control = &cam->control;
-    focus->max_angle = 0.20943952f;
+    focus->max_angle = DEG(12);
     spring = &cam->orbit->spring;
     spring->dist = 6.0f;
     spring->unk4 = 0.5f;
@@ -3460,7 +3459,7 @@ void update_camera_position_and_orientation_from_paths(Cam *cam) {
     len = FastVecLength(v20);
     if (len != 0.0f) {
         FastVecScale(v20, v20, 1.0f / len);
-        ang = 1.5707964f - FastArcSin(FastVecDot(v20, cam->f0));
+        ang = DEG(90) - FastArcSin(FastVecDot(v20, cam->f0));
     } else {
         ang = 0.0f;
     }

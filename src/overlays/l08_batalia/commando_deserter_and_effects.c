@@ -201,9 +201,9 @@ void heavy_gunship_update(struct Moby *moby) {
             }
             moby->command = 0;
             moby_point_position(vars->parts[3].moby, 1, &muzzle);
-            pitch = random_float_between(0.17453292f, 0.5235988f);
-            yaw = FastAddRots(fast_atan2(target->pos.x - moby->pos.x, target->pos.y - moby->pos.y), 3.1415927f);
-            yaw = FastAddRots(yaw, random_float_between(-0.2617994f, 0.7853982f));
+            pitch = random_float_between(DEG(10), DEG(30));
+            yaw = FastAddRots(fast_atan2(target->pos.x - moby->pos.x, target->pos.y - moby->pos.y), DEG(180));
+            yaw = FastAddRots(yaw, random_float_between(-DEG(15), DEG(45)));
             if (yaw > 0.0f && yaw < 0.34f) {
                 yaw = 0.34f;
             } else if (yaw <= 0.0f && yaw > -0.34f) {
@@ -248,7 +248,7 @@ void heavy_gunship_update(struct Moby *moby) {
             }
             vars->fire_timer = truncate_float_to_s32_r(multiply_global_factor(random_float_between(300.0f, 600.0f)));
             moby_point_position(vars->parts[3].moby, 1, &muzzle);
-            pitch = random_float_between(-0.5235988f, -0.2617994f);
+            pitch = random_float_between(-DEG(30), -DEG(15));
             yaw = random_angle_radians();
             vec_scale_to_length(&velocity, &step, (D_L08_00161DC4_2EAF48 + D_L08_00161DC4_2EAF48) * g_frame_time_r);
             bolt = spawn_rocket_435_projectile(&muzzle, 0, &velocity, pitch, yaw);
@@ -395,8 +395,8 @@ void GateSwingUpdate(struct Moby *moby) {
     }
     if (moby->state != 1)
         return;
-    yaw = FastSubRots(vars->open_deg * 0.017453292f, vars->shut_deg * 0.017453292f);
-    yaw = FastAddRots(yaw * progress, vars->shut_deg * 0.017453292f);
+    yaw = FastSubRots(vars->open_deg * DEG_TO_RAD, vars->shut_deg * DEG_TO_RAD);
+    yaw = FastAddRots(yaw * progress, vars->shut_deg * DEG_TO_RAD);
     if (FastDiffRots(moby->rot.y, yaw) != 0.0f) {
         moby->rot.y = yaw;
         if (moby->oclass == 468) {
@@ -613,7 +613,7 @@ void landmine_update(struct Moby *moby) {
                 DeleteMoby_r2(moby);
                 return;
             }
-            moby->rot.y = FastAddRots(moby->rot.y, (landmine_spin_rate_degrees_gp) * 0.017453292f * g_frame_time);
+            moby->rot.y = FastAddRots(moby->rot.y, (landmine_spin_rate_degrees_gp)*DEG_TO_RAD * g_frame_time);
             distance = vec_distance_xy(&moby->pos, hero_pos);
             if (distance < 2.0f && *(s32 *)(hero_pos + 0x2004) == 66) {
                 clear_u64_value(&velocity);
@@ -868,7 +868,7 @@ void draw_flickering_mesh_effect(M45 *moby) {
                     wave = time * phase + data->noise_amp * swing;
                     noise = SmoothNoise(x, (char *)data);
                     drop = z0 * x + z1 * (1.0f - x);
-                    theta = x * 3.1415927f;
+                    theta = x * DEG(180);
                     wave += noise * data->noise_u + row_noise * data->noise_v + bias * data->noise_bias;
                     angle0 = normalize_angle(wave + phase0 + data->wave_u * x + data->wave2_v * y);
                     angle1 = normalize_angle(wave + phase1 + data->wave_v * y + data->wave2_u * x);
@@ -880,7 +880,7 @@ void draw_flickering_mesh_effect(M45 *moby) {
                     vec_scale_to_length(&scratch[0], &step, amp * sway0 * shape * noise);
                     sway1 = FastSin(angle1);
                     vec_scale_to_length(&scratch[1], &side_step[0], amp2 * sway1 * shape * noise);
-                    a = FastSin(y * 3.1415927f);
+                    a = FastSin(y * DEG(180));
                     b = FastSin(theta);
                     turn0 = normalize_angle(wave + data->wave_u * x);
                     normal_angle0 = FastSin(turn0);
@@ -961,9 +961,9 @@ void draw_flickering_mesh_effect(M45 *moby) {
                     pwidth = data->width * 0.5f;
                     px = random_float_between(-1.0f, 1.0f) * data->particle_range;
                     pfraction = random_float_between(0.0f, px);
-                    vec_scale_to_length(&scratch[2], &side_step[0],
-                                        -(data->particle_offset +
-                                          square_root(FastCos(pfraction * 3.1415927f)) * data->particle_height));
+                    vec_scale_to_length(
+                        &scratch[2], &side_step[0],
+                        -(data->particle_offset + square_root(FastCos(pfraction * DEG(180))) * data->particle_height));
                     vec_scale_to_length(&scratch[1], &step, pfraction * pwidth);
                     FastVecAdd(&scratch[1], &scratch[1], &moby->position);
                     FastVecAdd(&scratch[1], &scratch[1], &scratch[2]);
@@ -992,7 +992,7 @@ void draw_flickering_mesh_effect(M45 *moby) {
                     flife = scale_ticks(random_int_between(data->puff_life0, data->puff_life1));
                     ffraction = random_float_between(-1.0f, one) * data->puff_range;
                     ffraction = random_float_between(-ffraction, ffraction);
-                    fshape = square_root(FastCos(ffraction * 3.1415927f));
+                    fshape = square_root(FastCos(ffraction * DEG(180)));
                     vec_scale_to_length(&scratch[2], &side_step[0], -(data->puff_offset + fshape * data->puff_height));
                     vec_scale_to_length(&scratch[1], &step, ffraction * fwidth);
                     FastVecAdd(&scratch[1], &scratch[1], &moby->position);
@@ -1299,7 +1299,7 @@ void commando_update(char *m) {
             tracking = 1;
             if (vec_distance_xy(&moby->pos, player) < 8.0f &&
                 FastDiffRots(moby->rot.z, fast_atan2(((L16WatchPlayer *)(a_ = player - 0x80))->aim[0] - moby->pos.x,
-                                                     ((L16WatchPlayer *)a_)->aim[1] - moby->pos.y)) < 1.5707964f) {
+                                                     ((L16WatchPlayer *)a_)->aim[1] - moby->pos.y)) < DEG(90)) {
                 if (0.01f < FastVecLength(player + 0x80)) {
                     commando_vars->moving_timer = scale_ticks(120);
                 } else {
@@ -1314,8 +1314,8 @@ void commando_update(char *m) {
                 float z;
                 float x = random_float_between(180.0f, 300.0f);
                 commando_vars->target_timer = truncate_float_to_s32_r_r(multiply_global_factor(x));
-                y = FastAddRots(moby->rot.z, random_float_between(-90.0f, 90.0f) * 0.017453292f);
-                z = random_float_between(0.0f, 30.0f) * 0.017453292f;
+                y = FastAddRots(moby->rot.z, random_float_between(-90.0f, 90.0f) * DEG_TO_RAD);
+                z = random_float_between(0.0f, 30.0f) * DEG_TO_RAD;
                 BuildSphericalOffset(commando_vars->target, 6.0f, y, z);
                 FastVecAdd(commando_vars->target, commando_vars->target, &moby->pos);
             }
@@ -1337,14 +1337,14 @@ void commando_update(char *m) {
             FastVecSub(delta, target, eye);
             yaw = FastSubRots(fast_atan2(delta[0], delta[1]), moby->rot.z);
             pitch = -fast_atan2(vector_length_xy(delta), delta[2]);
-            if (yaw > 1.5707964f)
-                yaw = 1.5707964f;
-            else if (yaw < -1.5707964f)
-                yaw = -1.5707964f;
-            if (pitch > 0.5235988f)
-                pitch = 0.5235988f;
-            else if (pitch < -0.5235988f)
-                pitch = -0.5235988f;
+            if (yaw > DEG(90))
+                yaw = DEG(90);
+            else if (yaw < -DEG(90))
+                yaw = -DEG(90);
+            if (pitch > DEG(30))
+                pitch = DEG(30);
+            else if (pitch < -DEG(30))
+                pitch = -DEG(30);
             commando_vars->pitch = pitch;
             commando_vars->yaw = yaw * 0.6f;
             commando_vars->head_yaw = yaw * 0.4f;
@@ -1487,7 +1487,7 @@ void batalia_deserter_update(char *m) {
             tracking = 1;
             if (vec_distance_xy(&moby->pos, player) < 8.0f &&
                 FastDiffRots(moby->rot.z, fast_atan2(*(float *)((hero_base = player - 0x80) + 0xD0) - moby->pos.x,
-                                                     *(float *)(hero_base + 0xD4) - moby->pos.y)) < 1.5707964f) {
+                                                     *(float *)(hero_base + 0xD4) - moby->pos.y)) < DEG(90)) {
                 if (0.01f < FastVecLength(player + 0x80)) {
                     deserter_data->moving_timer = scale_ticks(120);
                 } else {
@@ -1502,8 +1502,8 @@ void batalia_deserter_update(char *m) {
                 float z;
                 float x = random_float_between(180.0f, 300.0f);
                 deserter_data->target_timer = truncate_float_to_s32_r_r(multiply_global_factor(x));
-                y = FastAddRots(moby->rot.z, random_float_between(-90.0f, 90.0f) * 0.017453292f);
-                z = random_float_between(0.0f, 30.0f) * 0.017453292f;
+                y = FastAddRots(moby->rot.z, random_float_between(-90.0f, 90.0f) * DEG_TO_RAD);
+                z = random_float_between(0.0f, 30.0f) * DEG_TO_RAD;
                 BuildSphericalOffset(deserter_data->target, 6.0f, y, z);
                 FastVecAdd(deserter_data->target, deserter_data->target, &moby->pos);
             }
@@ -1525,14 +1525,14 @@ void batalia_deserter_update(char *m) {
             FastVecSub(delta, target, eye);
             yaw = FastSubRots(fast_atan2(delta[0], delta[1]), moby->rot.z);
             pitch = -fast_atan2(vector_length_xy(delta), delta[2]);
-            if (yaw > 1.5707964f)
-                yaw = 1.5707964f;
-            else if (yaw < -1.5707964f)
-                yaw = -1.5707964f;
-            if (pitch > 0.5235988f)
-                pitch = 0.5235988f;
-            else if (pitch < -0.5235988f)
-                pitch = -0.5235988f;
+            if (yaw > DEG(90))
+                yaw = DEG(90);
+            else if (yaw < -DEG(90))
+                yaw = -DEG(90);
+            if (pitch > DEG(30))
+                pitch = DEG(30);
+            else if (pitch < -DEG(30))
+                pitch = -DEG(30);
             deserter_data->pitch = pitch;
             deserter_data->yaw = yaw * 0.5f;
             deserter_data->head_yaw = yaw * 0.5f;
@@ -1670,7 +1670,7 @@ void the_plumber_batalia_update(char *m) {
             if (vec_distance_xy(&((struct Moby *)m)->pos, g) < 8.0f &&
                 FastDiffRots(((struct Moby *)m)->rot.z,
                              fast_atan2((a_ = (Hero *)(g - 0x80))->motion.body_center.f[0] - ((struct Moby *)m)->pos.x,
-                                        a_->motion.body_center.f[1] - ((struct Moby *)m)->pos.y)) < 1.5707964f) {
+                                        a_->motion.body_center.f[1] - ((struct Moby *)m)->pos.y)) < DEG(90)) {
                 if (0.01f < FastVecLength(g + 0x80)) {
                     d->moving_timer = scale_ticks(120);
                 } else {
@@ -1685,8 +1685,8 @@ void the_plumber_batalia_update(char *m) {
                 float z;
                 float x = random_float_between(180.0f, 300.0f);
                 d->target_timer = truncate_float_to_s32_r_r(multiply_global_factor(x));
-                y = FastAddRots(((struct Moby *)m)->rot.z, random_float_between(-90.0f, 90.0f) * 0.017453292f);
-                z = random_float_between(0.0f, 30.0f) * 0.017453292f;
+                y = FastAddRots(((struct Moby *)m)->rot.z, random_float_between(-90.0f, 90.0f) * DEG_TO_RAD);
+                z = random_float_between(0.0f, 30.0f) * DEG_TO_RAD;
                 BuildSphericalOffset(d->target, 6.0f, y, z);
                 FastVecAdd(d->target, d->target, &((struct Moby *)m)->pos);
             }
@@ -1708,14 +1708,14 @@ void the_plumber_batalia_update(char *m) {
             FastVecSub(u, b, w);
             f20 = FastSubRots(fast_atan2(u[0], u[1]), ((struct Moby *)m)->rot.z);
             f2 = -fast_atan2(vector_length_xy(u), u[2]);
-            if (f20 > 1.5707964f)
-                f20 = 1.5707964f;
-            else if (f20 < -1.5707964f)
-                f20 = -1.5707964f;
-            if (f2 > 0.5235988f)
-                f2 = 0.5235988f;
-            else if (f2 < -0.5235988f)
-                f2 = -0.5235988f;
+            if (f20 > DEG(90))
+                f20 = DEG(90);
+            else if (f20 < -DEG(90))
+                f20 = -DEG(90);
+            if (f2 > DEG(30))
+                f2 = DEG(30);
+            else if (f2 < -DEG(30))
+                f2 = -DEG(30);
             d->pitch = f2;
             d->yaw = f20 * 0.7f;
             d->head_yaw = f20 * 0.3f;

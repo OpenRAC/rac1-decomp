@@ -307,10 +307,10 @@ void snow_plow_update(VehicleMoby *m) {
                 break;
             }
             case 1:
-                MobySpringTurn(m, &d->turn_velocity, l04_cuboids[d->selected].angle, g_frame_time_sq * 1.0471976f,
-                               g_frame_time_sq * 3.1415927f, g_frame_time * 3.1415927f);
+                MobySpringTurn(m, &d->turn_velocity, l04_cuboids[d->selected].angle, g_frame_time_sq * DEG(60),
+                               g_frame_time_sq * DEG(180), g_frame_time * DEG(180));
                 if (vec_distance_xy(&m->pos, &l04_cuboids[d->selected].pos) < 1.0f &&
-                    FastDiffRots(m->rot.f[2], l04_cuboids[d->selected].angle) < 0.17453292f) {
+                    FastDiffRots(m->rot.f[2], l04_cuboids[d->selected].angle) < DEG(10)) {
                     d->phase = 2;
                     d->phase_timer = scale_ticks(300);
                 }
@@ -326,10 +326,10 @@ void snow_plow_update(VehicleMoby *m) {
                 break;
             case 3: {
                 float length, step;
-                MobySpringTurn(m, &d->turn_velocity, d->start_angle, g_frame_time_sq * 1.0471976f,
-                               g_frame_time_sq * 3.1415927f, g_frame_time * 3.1415927f);
+                MobySpringTurn(m, &d->turn_velocity, d->start_angle, g_frame_time_sq * DEG(60),
+                               g_frame_time_sq * DEG(180), g_frame_time * DEG(180));
                 if (vec_distance_xy(&m->pos, &d->start_pos) < 1.0f &&
-                    FastDiffRots(m->rot.f[2], d->start_angle) < 0.034906585f) {
+                    FastDiffRots(m->rot.f[2], d->start_angle) < DEG(2)) {
                     d->phase = 0;
                     d->phase_timer = scale_ticks(600);
                     d->speed = zero;
@@ -369,7 +369,7 @@ void snow_plow_update(VehicleMoby *m) {
         switch ((s16)((u16)m->cls - 0x1D2)) {
             case 0:
             case 14:
-                d->angle0 = FastAddRots(d->angle0, g_frame_time * 12.566371f);
+                d->angle0 = FastAddRots(d->angle0, g_frame_time * DEG(720));
                 build_axis_rotation_quaternion(d->matrix0 + 0x10, 0, d->angle0);
                 break;
             case 19:
@@ -378,14 +378,14 @@ void snow_plow_update(VehicleMoby *m) {
             case 29:
             case 32:
             case 89:
-                d->angle0 = FastAddRots(d->angle0, g_frame_time * 12.566371f);
+                d->angle0 = FastAddRots(d->angle0, g_frame_time * DEG(720));
                 build_axis_rotation_quaternion(d->matrix0 + 0x10, 2, d->angle0);
                 break;
             case 22:
             case 27:
-                d->angle0 = FastAddRots(d->angle0, g_frame_time * 12.566371f);
+                d->angle0 = FastAddRots(d->angle0, g_frame_time * DEG(720));
                 build_axis_rotation_quaternion(d->matrix0 + 0x10, 2, d->angle0);
-                d->angle1 = FastAddRots(d->angle1, g_frame_time * 12.566371f);
+                d->angle1 = FastAddRots(d->angle1, g_frame_time * DEG(720));
                 build_axis_rotation_quaternion(d->matrix1 + 0x10, 2, d->angle1);
                 break;
         }
@@ -401,7 +401,7 @@ void snow_plow_update(VehicleMoby *m) {
                 transform_vector_by_basis(&delta, &delta, m->matrix);
                 FastVecAdd(&other->pos, &m->pos, &delta);
                 qcopy(&other->rot, &m->rot);
-                other->rot.f[1] = FastAddRots(other->rot.f[1], 1.5707964f);
+                other->rot.f[1] = FastAddRots(other->rot.f[1], DEG(90));
                 MobyAnimAdvance(other);
                 moby_build_matrix(other);
                 refresh_moby_spatial_bounds_from_basis(other);
@@ -563,7 +563,7 @@ void snow_plow_update(VehicleMoby *m) {
     if (d->visibility_active) {
         if (fast_dec_timer(&d->visibility_timer) &&
             FastDiffRots(eudora_camera.angle,
-                         fast_atan2(m->pos.f[0] - eudora_camera.x, m->pos.f[1] - eudora_camera.y)) > 1.5707964f) {
+                         fast_atan2(m->pos.f[0] - eudora_camera.x, m->pos.f[1] - eudora_camera.y)) > DEG(90)) {
             m->sort = *(s32 *)(m->metadata + 0x10);
             m->flags &= 0xFFBE;
             d->visibility_active = 0;
@@ -630,11 +630,11 @@ void FloatingPlatformUpdate(char *m) {
         }
         case 1: {
             float off = 0.0f;
-            float bob = FastCos(FastNormalizeAngle(compute_interpolated_record_value(m) * 6.2831855f / 118.0f)) * 0.75f;
+            float bob = FastCos(FastNormalizeAngle(compute_interpolated_record_value(m) * DEG(360) / 118.0f)) * 0.75f;
             int i;
             for (i = 0; i < 3; i++) {
                 float *p = &((struct FloatingPlatformUpdateVars *)d)->unk_224 + i;
-                float a = FastAddRots(*p, floating_platform_ring_rotation_rate_degrees * 0.017453292f * g_frame_time_b);
+                float a = FastAddRots(*p, floating_platform_ring_rotation_rate_degrees * DEG_TO_RAD * g_frame_time_b);
                 float g = g_frame_scale_sq;
                 *p = a;
                 *(float *)(d + 0x108 + i * 128) = a;
@@ -690,10 +690,10 @@ void initialize_woodcut_bot_movement_data(void *m) {
     initialize_leg_rig_angle_defaults(m, p);
     frameScale = g_frame_time_sq;
     otherScale = g_frame_time;
-    angleFull = frameScale * 6.2831855f;
-    angleOther = otherScale * 6.2831855f;
+    angleFull = frameScale * DEG(360);
+    angleOther = otherScale * DEG(360);
     speed = frameScale * 9.8f;
-    angleHalf = frameScale * 3.1415927f;
+    angleHalf = frameScale * DEG(180);
     amount = frameScale * 10.0f;
     d->unk_214 = 7;
     d->unk_210 = 0;
@@ -855,7 +855,7 @@ void woodcut_bot_update(Moby *m) {
                     break;
                 case 3:
                 case 6:
-                    d->f3C8 = -0.5235988f;
+                    d->f3C8 = -DEG(30);
                     if (m->seq != 4 || hd < 16.0f || hd > 27.0f) {
                         short cls;
 
@@ -885,7 +885,7 @@ void woodcut_bot_update(Moby *m) {
                     d->f3E4 = 2.0f / multiply_global_factor(15.0f);
                     *(w128 *)v = *(w128 *)(p + 0x10);
                     trooper_knockback_arc(v, &angle, &d->f3E4, &one);
-                    m->rot.z = FastAddRots(3.1415927f, angle);
+                    m->rot.z = FastAddRots(DEG(180), angle);
                     d->fB7 = 120;
                     RerollEffectCounter(m, d->fB0);
                     d->t3C4 = scale_ticks(30);
@@ -970,7 +970,7 @@ void woodcut_bot_update(Moby *m) {
                 }
             }
             if (d->t3C2 == 0) {
-                if (dist < 3.0f && adiff < 1.5707964f) {
+                if (dist < 3.0f && adiff < DEG(90)) {
                     MobyBlendAnimation(m, 4, 0, scale_ticks(10));
                     m->state = 8;
                 } else if (excited ? (dist < d->f3E8 * 2.0f) : (dist < d->f3E8)) {
@@ -1045,7 +1045,7 @@ void woodcut_bot_update(Moby *m) {
                 }
             }
             if (d->t3C2 == 0) {
-                if (dist < 3.0f && adiff < 1.5707964f) {
+                if (dist < 3.0f && adiff < DEG(90)) {
                     MobyBlendAnimation(m, 4, 0, scale_ticks(10));
                     m->state = 8;
                 } else if (excited ? (dist < d->f3E8 * 2.0f) : (dist < d->f3E8)) {
@@ -1068,14 +1068,14 @@ void woodcut_bot_update(Moby *m) {
         }
         case 4:
             if (excited) {
-                if (dist < 3.0f && adiff < 1.5707964f) {
+                if (dist < 3.0f && adiff < DEG(90)) {
                     MobyBlendAnimation(m, 4, 0, scale_ticks(10));
                     reset_walker_gait_helpers(d->f160);
                     m->state = 8;
                 } else if (d->f3DC == -1 || point_in_path_xy(tgt, l04_paths[d->f3DC] + 4, *l04_paths[d->f3DC]) != 0) {
                     m->state = 5;
                     m->command |= 8;
-                } else if (adiff > 1.5707964f) {
+                } else if (adiff > DEG(90)) {
                     d->f3D0 = 0.0f;
                     MobyBlendAnimation(m, 16, 0, scale_ticks(10));
                     reset_walker_gait_helpers(d->f160);
@@ -1092,7 +1092,7 @@ void woodcut_bot_update(Moby *m) {
             }
             leg_walker_update(m, d->f160, g_frame_time * 4.0f, fast_atan2(tgt[0] - m->pos.x, tgt[1] - m->pos.y),
                               g_frame_time_sq * 20.0f);
-            if (dist < 3.0f && adiff < 1.5707964f) {
+            if (dist < 3.0f && adiff < DEG(90)) {
                 MobyBlendAnimation(m, 4, 0, scale_ticks(10));
                 reset_walker_gait_helpers(d->f160);
                 m->state = 8;
@@ -1127,7 +1127,7 @@ void woodcut_bot_update(Moby *m) {
                 m->command &= ~8;
                 reset_leg_rig_from_animation(m, d->f160);
             }
-            if (dist < 3.0f && adiff < 1.5707964f) {
+            if (dist < 3.0f && adiff < DEG(90)) {
                 MobyBlendAnimation(m, 4, 0, scale_ticks(10));
                 reset_walker_gait_helpers(d->f160);
                 m->state = 8;
@@ -1163,7 +1163,7 @@ void woodcut_bot_update(Moby *m) {
             }
             break;
         case 7:
-            if (dist < 3.0f && adiff < 1.5707964f) {
+            if (dist < 3.0f && adiff < DEG(90)) {
                 MobyBlendAnimation(m, 4, 0, scale_ticks(10));
                 reset_walker_gait_helpers(d->f160);
                 m->state = 8;
@@ -1225,7 +1225,7 @@ void woodcut_bot_update(Moby *m) {
                         }
                         if (!found) {
                             if (m->seq == 5) {
-                                if (dist < 3.0f && adiff < 1.5707964f) {
+                                if (dist < 3.0f && adiff < DEG(90)) {
                                     MobyBlendAnimation(m, 4, 0, scale_ticks(10));
                                     m->state = 8;
                                 } else {
@@ -1253,15 +1253,15 @@ void woodcut_bot_update(Moby *m) {
                         BuildSphericalOffset(v, d->f3D8, d->f3D4, m->rot.y);
                         FastVecAdd(pos, pos, v);
                         m->rot.z = SpringTurn_v(m->rot.z, fast_atan2(tgt[0] - m->pos.x, tgt[1] - m->pos.y), &d->f3D0,
-                                                g_frame_time_sq * 3.1415927f, g_frame_time_sq * 6.2831855f,
-                                                g_frame_time * 4.1887903f);
+                                                g_frame_time_sq * DEG(180), g_frame_time_sq * DEG(360),
+                                                g_frame_time * DEG(240));
                     } else if (d->f3D8 > 0.0f) {
                         d->f3D8 -= g_frame_time_sq * 200.0f;
                         BuildSphericalOffset(v, d->f3D8, d->f3D4, m->rot.y);
                         FastVecAdd(pos, pos, v);
                         m->rot.z = SpringTurn_v(m->rot.z, fast_atan2(tgt[0] - m->pos.x, tgt[1] - m->pos.y), &d->f3D0,
-                                                g_frame_time_sq * 3.1415927f, g_frame_time_sq * 6.2831855f,
-                                                g_frame_time * 4.1887903f);
+                                                g_frame_time_sq * DEG(180), g_frame_time_sq * DEG(360),
+                                                g_frame_time * DEG(240));
                     } else {
                         m->state = 1;
                         d->t3C2 = 0;
@@ -1282,10 +1282,10 @@ void woodcut_bot_update(Moby *m) {
             } else if (m->command & 0x10) {
                 m->rot.z =
                     SpringTurn_v(m->rot.z, fast_atan2(d->f3B0[0] - m->pos.x, d->f3B0[1] - m->pos.y), &d->f3D0,
-                                 g_frame_time_sq * 3.1415927f, g_frame_time_sq * 6.2831855f, g_frame_time * 4.1887903f);
+                                 g_frame_time_sq * DEG(180), g_frame_time_sq * DEG(360), g_frame_time * DEG(240));
             } else {
                 m->rot.z = SpringTurn_v(m->rot.z, fast_atan2(tgt[0] - m->pos.x, tgt[1] - m->pos.y), &d->f3D0, 0.03f,
-                                        0.3f, g_frame_time * 6.4577184f);
+                                        0.3f, g_frame_time * DEG(370));
             }
             break;
         case 11:
@@ -1315,7 +1315,7 @@ void woodcut_bot_update(Moby *m) {
             w[2] = 0.0f;
             FastVecAdd(w, w, pos);
             d->f3E4 += -2.0f / (multiply_global_factor(15.0f) * multiply_global_factor(15.0f));
-            move_moby_xy_with_collision_constraints(m, pos, w, 1, 0.25f, 1.0f, 0.75f, 0.87266463f);
+            move_moby_xy_with_collision_constraints(m, pos, w, 1, 0.25f, 1.0f, 0.75f, DEG(50));
         }
         d->f3C8 *= 0.96f;
         build_axis_rotation_quaternion(w, 1, d->f3C8);
@@ -1509,7 +1509,7 @@ void leaf_update(struct MobyP *moby) {
                 motion[1] = st * sn;
                 motion[2] = ft * -0.5f;
             }
-            normalize_vector_xyz(&moby->rot, &initialDirection, 3.1415927f);
+            normalize_vector_xyz(&moby->rot, &initialDirection, DEG(180));
             normalize_vector_xyz(motion + 8, &initialDirection, 0.098174773f);
             normalize_vector_xyz(motion + 4, &initialDirection, leaf_motion_parameters[5] * 0.5f);
             *(int *)(motion + 16) = *(int *)(motion + 17) = random_int_between(720, 1200);
@@ -1719,7 +1719,7 @@ void suck_cannon_update(Moby *moby) {
     PortalVars_002E2DF0 *vars = (PortalVars_002E2DF0 *)moby->pvars;
     Exit_002E2DF0 *exit;
 
-    moby->rot.z = FastAddRots(moby->rot.z, g_frame_time_r * 1.5707964f);
+    moby->rot.z = FastAddRots(moby->rot.z, g_frame_time_r * DEG(90));
     if (eudora_game_mode_r == 2)
         moby->flags |= 0x41;
     else if (moby->flags & 1)
@@ -2210,10 +2210,10 @@ void woodcut_bot_debris_update(char *moby) {
                         pv->spin[0] = zero;
                         pv->spin[1] = randf_sym(woodcut_debris_bounce_spin_min_degrees_gp,
                                                 woodcut_debris_bounce_spin_max_degrees_gp) *
-                                      0.017453292f * g_frame_time;
+                                      DEG_TO_RAD * g_frame_time;
                         pv->spin[2] = randf_sym(woodcut_debris_bounce_spin_min_degrees_gp,
                                                 woodcut_debris_bounce_spin_max_degrees_gp) *
-                                      0.017453292f * g_frame_time;
+                                      DEG_TO_RAD * g_frame_time;
                     }
                 }
             }

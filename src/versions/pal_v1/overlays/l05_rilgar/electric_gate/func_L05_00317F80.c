@@ -113,7 +113,7 @@ void hoverboard_girl_update(Moby *moby) {
             absolute_angle_difference(
                 moby->rot.z, angle_from_xy((*(Hero *)&g_hero.rot_matrix[0]).motion.body_center.f[0] - moby->pos.x,
                                            (*(Hero *)&g_hero.rot_matrix[0]).motion.body_center.f[1] - moby->pos.y)) <
-                1.5707964f) {
+                DEG(90)) {
             if (vector_length(&(*(Hero *)&g_hero.rot_matrix[0]).motion.displacement) > 0.01f) {
                 state->player_look_timer = scale_frame_count(120);
             } else {
@@ -125,8 +125,8 @@ void hoverboard_girl_update(Moby *moby) {
         }
         if (advance_timer(&state->random_look_timer)) {
             state->random_look_timer = truncate_time(scale_time(random_float(180.0f, 300.0f)));
-            heading = add_angle(moby->rot.z, random_float(-90.0f, 90.0f) * 0.017453292f);
-            pitch = random_float(0.0f, 30.0f) * 0.017453292f;
+            heading = add_angle(moby->rot.z, random_float(-90.0f, 90.0f) * DEG_TO_RAD);
+            pitch = random_float(0.0f, 30.0f) * DEG_TO_RAD;
             vector_from_angles(6.0f, heading, pitch, &state->look_target);
             add_vector(&state->look_target, &state->look_target, &moby->pos);
         }
@@ -144,14 +144,14 @@ void hoverboard_girl_update(Moby *moby) {
         subtract_vector(&direction, &target_position, &head_position);
         yaw = signed_angle_difference(angle_from_xy(direction.component[0], direction.component[1]), moby->rot.z);
         pitch = -angle_from_xy(vector_length_xy_fn(&direction), direction.component[2]);
-        if (yaw > 1.5707964f)
-            yaw = 1.5707964f;
-        else if (yaw < -1.5707964f)
-            yaw = -1.5707964f;
-        if (pitch > 0.5235988f)
-            pitch = 0.5235988f;
-        else if (pitch < -0.5235988f)
-            pitch = -0.5235988f;
+        if (yaw > DEG(90))
+            yaw = DEG(90);
+        else if (yaw < -DEG(90))
+            yaw = -DEG(90);
+        if (pitch > DEG(30))
+            pitch = DEG(30);
+        else if (pitch < -DEG(30))
+            pitch = -DEG(30);
         state->joints[0].target_rotation[1] = pitch;
         state->joints[0].target_rotation[2] = yaw * 0.6f;
         state->joints[1].target_rotation[2] = yaw * 0.4f;
@@ -160,7 +160,7 @@ void hoverboard_girl_update(Moby *moby) {
     if (vector_distance(&moby->pos, &(*(Hero *)&g_hero.rot_matrix[0]).motion.pos) < 15.0f &&
         absolute_angle_difference(
             moby->rot.z, angle_from_xy((*(Hero *)&g_hero.rot_matrix[0]).motion.pos.f[0] - moby->pos.x,
-                                       (*(Hero *)&g_hero.rot_matrix[0]).motion.pos.f[1] - moby->pos.y)) < 1.2217305f) {
+                                       (*(Hero *)&g_hero.rot_matrix[0]).motion.pos.f[1] - moby->pos.y)) < DEG(70)) {
         if ((*(Hero *)&g_hero.rot_matrix[0]).state.current == HERO_STATE_HIGH_JUMP &&
             (*(Hero *)&g_hero.rot_matrix[0]).state_timer == 15) {
             state->breast_growth_count_gp++;

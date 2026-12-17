@@ -258,7 +258,7 @@ void doom_bot_update(M44 *moby) {
             hero->config.anim2C = 2;
             hero->config.anim2D = 3;
             hero->config.anim2E = 4;
-            hero->yawlim = 3.1415927f;
+            hero->yawlim = DEG(180);
             hero->move_d = frame * 0.01f;
             hero->move_k = frame * 0.02f;
             hero->move_max = frame * 0.045f;
@@ -394,7 +394,7 @@ void doom_bot_update(M44 *moby) {
             data->turn_rate = frame_scale * 0.1f * speed;
             moby->state = 4;
             if (!data->target_moby) {
-                angle = random_float_between(-3.1415927f, 3.1415927f);
+                angle = random_float_between(-DEG(180), DEG(180));
                 if (random_integer_below(4) == 0) {
                     float step_height = scale * 0.35f;
                     float range = 4.0f;
@@ -532,7 +532,7 @@ void doom_bot_update(M44 *moby) {
             hero = (Hero44 *)g_hero;
             MobySpringTurn(moby, velocity, heading, 2.0f * hero->move_k, 0.5f * hero->move_d, 2.0f * hero->move_max);
             restore_state_fields_from_hero((char *)data);
-            if (FastDiffRots(moby->rotation.v.z, heading) < 0.08726646f) {
+            if (FastDiffRots(moby->rotation.v.z, heading) < DEG(5)) {
                 MobyBlendAnimation(moby, hero->config.anim2C, 0, scale_ticks(3));
                 moby->state = 7;
             }
@@ -667,8 +667,8 @@ void update_trespasser_pickup(void *mv) {
     switch (m->state) {
         case 0:
             func_00214358_C2A80(&m->pos, 0, 0.5f);
-            m->rot.x = 1.5707964f;
-            m->rot.y = 3.1415927f;
+            m->rot.x = DEG(90);
+            m->rot.y = DEG(180);
             m->pos.z = coll_hit_result_r.point.f[2] + D_L00_001618F8_C2A80;
             m->state = 1;
             break;
@@ -837,10 +837,10 @@ void mine_glove_update(struct Moby *moby) {
             FastSubRots(g_hero_r2.moby->rot.z, fast_atan2(arc.f[0], arc.f[1]));
             angle = fast_atan2(arc.f[0], arc.f[1]);
             slope = fast_atan2(vector_length_xy(&arc), arc.f[2]);
-            if (0.593411922f < slope)
-                slope = 0.593411922f;
-            if (slope < -1.39626336f)
-                slope = -1.39626336f;
+            if (DEG(34) < slope)
+                slope = DEG(34);
+            if (slope < -DEG(80))
+                slope = -DEG(80);
             BuildSphericalOffset(&arc,
                                  D_0013E620_2DD8.unk11
                                      ? ((g_controller_state_r.held & (PAD_L2 | PAD_L1)) ? 12.0f : 4.0f)
@@ -961,7 +961,7 @@ void aim_throw_arc(float *a, float *b, float *out, float x, float y, float lim) 
     }
     r = fast_atan2(t.x - a[0], t.y - a[1]);
     base = (struct Hero *)g_hero;
-    if (0.87266463f < FastDiffRots(base->motion.rot.f[2], r) || vec_distance_xy(a, &t) < 1.5f) {
+    if (DEG(50) < FastDiffRots(base->motion.rot.f[2], r) || vec_distance_xy(a, &t) < 1.5f) {
         r = base->motion.rot.f[2];
         u[0] = FastCos(r) * 1.5f;
         u[1] = FastSin(base->motion.rot.f[2]) * 1.5f;
@@ -1110,10 +1110,10 @@ void bomb_glove_update(struct Moby *moby) {
             FastSubRots(g_hero_r3.moby->rot.z, fast_atan2(temporary.arc.f[0], temporary.arc.f[1]));
             angle = fast_atan2(temporary.arc.f[0], temporary.arc.f[1]);
             slope = fast_atan2(vector_length_xy(&temporary.arc), temporary.arc.f[2]);
-            if (0.593411922f < slope)
-                slope = 0.593411922f;
-            if (slope < -1.39626336f)
-                slope = -1.39626336f;
+            if (DEG(34) < slope)
+                slope = DEG(34);
+            if (slope < -DEG(80))
+                slope = -DEG(80);
             {
                 f32 speed = (g_controller_state.held & (PAD_L2 | PAD_L1))
                                 ? IntToFloat(bomb_glove_aimed_range_modifier[0]) * 2.5f + 8.5f
@@ -1169,8 +1169,8 @@ void bomb_glove_update(struct Moby *moby) {
                     candidateAngle = fast_atan2(temporary.arc.f[0] - pos.f[0], temporary.arc.f[1] - pos.f[1]);
                     elevation = fast_atan2(vec_distance_xy(&pos, &temporary.arc), temporary.arc.f[2] - pos.f[2]);
                     difference = FastDiffRots(angle, candidateAngle);
-                    if ((difference < 0.785398185f || (distance < 4.0f && difference < 1.57079637f)) &&
-                        distance < best && elevation < 0.959931076f && temporary.arc.f[2] - pos.f[2] < 2.0f &&
+                    if ((difference < DEG(45) || (distance < 4.0f && difference < DEG(90))) && distance < best &&
+                        elevation < DEG(55) && temporary.arc.f[2] - pos.f[2] < 2.0f &&
                         !coll_line_r2(&g_debug_camera_r2, &temporary.arc, 6, moby, 0)) {
                         best = distance;
                         g_hero_r3.throw_target = candidate;
@@ -1270,14 +1270,14 @@ void draw_moby_oscillating_textured_quads(char *m) {
         return;
     for (i = 0; i < 2; i++) {
         float f20, d, w;
-        ea[0] = FastAddRots(-fast_atan2(square_root(pv->f20 * pv->f20 + pv->f28 * pv->f28), pv->f24), 1.5707964f);
+        ea[0] = FastAddRots(-fast_atan2(square_root(pv->f20 * pv->f20 + pv->f28 * pv->f28), pv->f24), DEG(90));
         ea[1] = fast_atan2(pv->f28, pv->f20);
         ea[2] = 0;
         ea[3] = 0;
         eb[0] = 0;
         f20 = IntToFloat(level_frame_counter % scale_ticks(180));
         d = multiply_global_factor(180.0f);
-        f20 = f20 * 6.2831855f;
+        f20 = f20 * DEG(360);
         w = FastNormalizeAngle(f20 / d);
         if (i & 1)
             w = -w;
@@ -1387,7 +1387,7 @@ u8 *spawn_decoy(s32 value, u128_C48C8 *position, u128_C48C8 *other_position) {
             func_00213DE0_C48C8(m, 0, 0, scale_ticks(0));
         *(s32 *)&((Moby *)m)->collision = 0;
         ((Moby *)m)->collision_disable = -1;
-        ((Moby *)m)->rot.z = random_float_between(-3.14159274f, 3.14159274f);
+        ((Moby *)m)->rot.z = random_float_between(-DEG(180), DEG(180));
         *(s32 *)(data + 0x58) = 0;
         *(s32 *)(data + 0x5c) = 0;
         while (decoy_list_r[0] >= 6) {
@@ -1835,7 +1835,7 @@ void decoy_update(Moby *moby) {
                              frame_scale * 0.01f + FastVecLength(&g_hero_r4.motion.displacement))) {
                         angle = fast_atan2(coll_hit_result_r3.normal.f[2],
                                            vector_length_xy(&coll_hit_result_r3.normal.f[0]));
-                        if (angle < 0.61086524f) {
+                        if (angle < DEG(35)) {
                             int t44 = *(unsigned short *)&vars->timer + 1;
                             vars->timer = t44;
                             if (coll_hit_result_r3.moby == 0 || coll_hit_result_r3.unk1C > 0 ||
@@ -2400,7 +2400,7 @@ void draw_swingshot_cable(char *m) {
         if (rem < step)
             step = rem;
         prog += step;
-        x = prog * 3.14159274f;
+        x = prog * DEG(180);
         a = FastSin(x / len);
         b = FastSin(FastNormalizeAngle(x / d->cable_b));
         t = b * a;
@@ -2591,7 +2591,7 @@ void swingshot_update(Moby *m) {
                     MobyBlendAnimation(m, 4, 0, scale_ticks(10));
             }
             AddDrawCallback_r(draw_swingshot_cable_r, m);
-            d->spin = d->spin + 0.69813168f;
+            d->spin = d->spin + DEG(40);
             d->size = d->size * (frame_scale_r * -0.100000024f + 1.0f);
             if (d->size < 0.168000013f) {
                 ((Hero *)g_hero_r5)->grind_hook_flying = 0;
@@ -2622,7 +2622,7 @@ void swingshot_update(Moby *m) {
                     MobyBlendAnimation(m, 4, 0, scale_ticks(10));
             }
             d->size = d->size * (frame_scale_r * -0.100000024f + 1.0f);
-            d->spin = d->spin + 0.69813168f;
+            d->spin = d->spin + DEG(40);
             AddDrawCallback_r(draw_swingshot_cable_r, m);
             if ((unsigned int)(((Hero *)g_hero_r5)->state.current - 0x25) >= 2)
                 m->state = 6;
@@ -2674,7 +2674,7 @@ void swingshot_update(Moby *m) {
                     MobyBlendAnimation(m, 4, 0, scale_ticks(10));
             }
             AddDrawCallback_r(draw_swingshot_cable_r, m);
-            d->spin = d->spin + 0.69813168f;
+            d->spin = d->spin + DEG(40);
             d->size = d->size * (frame_scale_r * -0.600000024f + 1.0f);
             if (d->size < 0.168000013f) {
                 ((Hero *)g_hero_r5)->swing_hooked = 1;
@@ -2689,7 +2689,7 @@ void swingshot_update(Moby *m) {
                     MobyBlendAnimation(m, 4, 0, scale_ticks(10));
             }
             d->size = d->size * (frame_scale_r * -0.600000024f + 1.0f);
-            d->spin = d->spin + 0.69813168f;
+            d->spin = d->spin + DEG(40);
             AddDrawCallback_r(draw_swingshot_cable_r, m);
             if (((Hero *)g_hero_r5)->state.current != HERO_STATE_GRAPPLE_SWING_ENTRY)
                 m->state = 13;
@@ -2878,7 +2878,7 @@ void compute_glove_of_doom_launch_velocity(float *pos, float *tgt, float *out, f
     }
     ang = fast_atan2(t.x - pos[0], t.y - pos[1]);
     P = (struct Hero *)g_hero;
-    if (FastDiffRots(P->motion.rot.f[2], ang) > 0.87266463f || vec_distance_xy(pos, &t) < 1.5f) {
+    if (FastDiffRots(P->motion.rot.f[2], ang) > DEG(50) || vec_distance_xy(pos, &t) < 1.5f) {
         ang = P->motion.rot.f[2];
         u.x = FastCos(ang) * 1.5f;
         u.y = FastSin(P->motion.rot.f[2]) * 1.5f;
@@ -2964,10 +2964,10 @@ void compute_glove_of_doom_throw_velocity(int a0, Moby *m, float *a2) {
             FastSubRots(((Moby *)h->moby)->rot.z, fast_atan2(va0[0], va0[1]));
             f22 = fast_atan2(va0[0], va0[1]);
             w = fast_atan2(vector_length_xy(va0), va0[2]);
-            if (0.593411922f < w)
-                w = 0.593411922f;
-            if (w < -1.39626336f)
-                w = -1.39626336f;
+            if (DEG(34) < w)
+                w = DEG(34);
+            if (w < -DEG(80))
+                w = -DEG(80);
             BuildSphericalOffset(va0, (((PadState *)(&g_controller_state))->held & 5) ? 3.5f : 2.5f, f22, w);
             qcopy(vb0, player_camera_r2 + 0x140);
             y = vector_length_xy(va0);

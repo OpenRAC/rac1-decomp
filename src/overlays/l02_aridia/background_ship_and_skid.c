@@ -316,7 +316,7 @@ void skids_agent_update(Moby *m) {
                 m->rot.z,
                 fast_atan2(((Hero *)((char *)&hero_globals_base_r + 0xE1D))->motion.body_center.f[0] - m->pos.x,
                            ((Hero *)((char *)&hero_globals_base_r + 0xE1D))->motion.body_center.f[1] - m->pos.y)) <
-                1.5707964f) {
+                DEG(90)) {
             if (FastVecLength(player + 0x80) > 0.01f)
                 d->f174 = scale_ticks(120);
             else
@@ -328,8 +328,8 @@ void skids_agent_update(Moby *m) {
         if (FastDecTimer((int *)&d->f176)) {
             float heading;
             d->f176 = truncate_float_to_s32(multiply_global_factor(random_float_between(180.0f, 300.0f)));
-            heading = FastAddRots(m->rot.z, random_float_between(-90.0f, 90.0f) * 0.017453292f);
-            BuildSphericalOffset(d->f160, 6.0f, heading, random_float_between(0.0f, 30.0f) * 0.017453292f);
+            heading = FastAddRots(m->rot.z, random_float_between(-90.0f, 90.0f) * DEG_TO_RAD);
+            BuildSphericalOffset(d->f160, 6.0f, heading, random_float_between(0.0f, 30.0f) * DEG_TO_RAD);
             FastVecAdd(d->f160, d->f160, ((float *)&m->pos));
         }
         if (d->f174) {
@@ -348,14 +348,14 @@ void skids_agent_update(Moby *m) {
         FastVecSub(v2, v0, v1);
         yaw = FastSubRots(fast_atan2(v2[0], v2[1]), m->rot.z);
         pitch = -fast_atan2(vector_length_xy(v2), v2[2]);
-        if (yaw > 1.5707964f)
-            yaw = 1.5707964f;
-        else if (yaw < -1.5707964f)
-            yaw = -1.5707964f;
-        if (pitch > 0.5235988f)
-            pitch = 0.5235988f;
-        else if (pitch < -0.5235988f)
-            pitch = -0.5235988f;
+        if (yaw > DEG(90))
+            yaw = DEG(90);
+        else if (yaw < -DEG(90))
+            yaw = -DEG(90);
+        if (pitch > DEG(30))
+            pitch = DEG(30);
+        else if (pitch < -DEG(30))
+            pitch = -DEG(30);
         d->fA4 = pitch;
         d->fA8 = yaw * 0.7f;
         d->f128 = yaw * 0.3f;
@@ -455,7 +455,7 @@ void SkidMcMarxAridiaUpdate(char *m) {
         tracking = 1;
         if (vec_distance_xy(m + 0x10, p) < 8.0f &&
             FastDiffRots(((Moby *)m)->rot.z, fast_atan2(*(float *)((pl = p - 0x80) + 0xD0) - ((Moby *)m)->pos.x,
-                                                        *(float *)(pl + 0xD4) - ((Moby *)m)->pos.y)) < 1.5707964f) {
+                                                        *(float *)(pl + 0xD4) - ((Moby *)m)->pos.y)) < DEG(90)) {
             if (FastVecLength(p + 0x80) > 0.01f)
                 d->notice_timer = scale_ticks(120);
             else
@@ -467,8 +467,8 @@ void SkidMcMarxAridiaUpdate(char *m) {
         if (fast_dec_timer(&d->look_timer)) {
             float heading;
             d->look_timer = truncate_float_to_s32(multiply_global_factor(random_float_between(180.0f, 300.0f)));
-            heading = FastAddRots(((Moby *)m)->rot.z, random_float_between(-90.0f, 90.0f) * 0.017453292f);
-            BuildSphericalOffset(&d->look_target, 6.0f, heading, random_float_between(0.0f, 30.0f) * 0.017453292f);
+            heading = FastAddRots(((Moby *)m)->rot.z, random_float_between(-90.0f, 90.0f) * DEG_TO_RAD);
+            BuildSphericalOffset(&d->look_target, 6.0f, heading, random_float_between(0.0f, 30.0f) * DEG_TO_RAD);
             FastVecAdd(&d->look_target, &d->look_target, m + 0x10);
         }
         if (d->notice_timer != 0) {
@@ -487,14 +487,14 @@ void SkidMcMarxAridiaUpdate(char *m) {
         FastVecSub(s_delta, s_target, s_eye);
         yaw = FastSubRots(fast_atan2(s_delta[0], s_delta[1]), ((Moby *)m)->rot.z);
         pitch = -fast_atan2(vector_length_xy(s_delta), s_delta[2]);
-        if (yaw > 1.5707964f)
-            yaw = 1.5707964f;
-        else if (yaw < -1.5707964f)
-            yaw = -1.5707964f;
-        if (pitch > 0.5235988f)
-            pitch = 0.5235988f;
-        else if (pitch < -0.5235988f)
-            pitch = -0.5235988f;
+        if (yaw > DEG(90))
+            yaw = DEG(90);
+        else if (yaw < -DEG(90))
+            yaw = -DEG(90);
+        if (pitch > DEG(30))
+            pitch = DEG(30);
+        else if (pitch < -DEG(30))
+            pitch = -DEG(30);
         d->body_pitch = pitch;
         d->body_yaw = yaw * 0.6f;
         d->head_yaw = yaw * 0.4f;
@@ -569,7 +569,7 @@ void update_skid_mcmarx_relocation_sequence(char *moby) {
         fx_pos[0] += FastCos(yaw) * 1.5f;
         fx_pos[1] += FastSin(m->rot.z) * 1.5f;
         clear_u64_value(fx_rot);
-        fx_rot[2] = FastAddRots(m->rot.z, 3.1415927f);
+        fx_rot[2] = FastAddRots(m->rot.z, DEG(180));
         place_hero(fx_pos, fx_rot, HERO_STATE_IDLE, 1);
         {
             int i0 = data->slot_a;
@@ -809,7 +809,7 @@ void rocket_launcher_projectile_update(struct Moby *m) {
     }
     FastVecAdd(&m->pos, &m->pos, &v->vel);
     ApproachValue_r(&v->vel.z, 0.0f, (*(f32 *)&D_L02_00161FE8_ED358) * g_frame_time_sq_r);
-    m->rot.y = 1.5707964f - fast_atan2(vector_length_xy(&v->vel), v->vel.z);
+    m->rot.y = DEG(90) - fast_atan2(vector_length_xy(&v->vel), v->vel.z);
     qcopy(&p, &m->pos);
     FastVecScale(&half, &v->vel, 0.5f);
     FastVecScale(&back, &v->vel, -0.1f);

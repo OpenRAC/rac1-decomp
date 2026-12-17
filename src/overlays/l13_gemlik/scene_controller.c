@@ -458,11 +458,10 @@ char *spawn_poison_vessel_fragment(void *a, void *b, int c, int d) {
         set_moby_color(m, 32, 96, 16);
         qcopy(m + 0x10, a);
         qcopy(data, b);
-        r1 = random_float_between(g_frame_time * 6.2831855f, g_frame_time * 12.566371f);
+        r1 = random_float_between(g_frame_time * DEG(360), g_frame_time * DEG(720));
         dd = g_frame_time;
         ((struct SpawnPoisonVesselEffectMobyVars *)data)->unk_10 = r1;
-        ((struct SpawnPoisonVesselEffectMobyVars *)data)->unk_14 =
-            random_float_between(dd * 6.2831855f, dd * 12.566371f);
+        ((struct SpawnPoisonVesselEffectMobyVars *)data)->unk_14 = random_float_between(dd * DEG(360), dd * DEG(720));
         ((struct SpawnPoisonVesselEffectMobyVars *)data)->unk_18 = c;
         ((struct SpawnPoisonVesselEffectMobyVars *)data)->unk_1A = c;
         if (d == 0) {
@@ -544,7 +543,7 @@ void poison_vessel_fragment_update(char *moby) {
             r = random_float_between(-0.0649999976f, 0.0649999976f);
             position.f[2] = position.f[2] + r;
             qzero(&velocity);
-            r = 0.0174532924f;
+            r = DEG(1);
             velocity.f[2] =
                 random_float_between(moby_spark_first_batch_vertical_velocity_base_gp * g_frame_time * 0.899999976f,
                                      moby_spark_first_batch_vertical_velocity_base_gp * g_frame_time * 1.10000002f);
@@ -584,7 +583,7 @@ void poison_vessel_fragment_update(char *moby) {
             random_float_between(-moby_spark_second_batch_discarded_random_bound_gp,
                                  moby_spark_second_batch_discarded_random_bound_gp);
             qzero(&velocity);
-            deg = 0.0174532924f;
+            deg = DEG(1);
             velocity.f[2] =
                 random_float_between(moby_spark_second_batch_vertical_velocity_base_gp * g_frame_time * 0.699999988f,
                                      moby_spark_second_batch_vertical_velocity_base_gp * g_frame_time * 1.5f);

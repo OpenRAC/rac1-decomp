@@ -83,9 +83,9 @@ int tick_pulse_waveforms(int *out) {
             case 5: {
                 float f, g;
                 if (r < p->fall) {
-                    f = IntToFloat(r) * 3.1415927f / IntToFloat(p->fall);
+                    f = IntToFloat(r) * DEG(180) / IntToFloat(p->fall);
                 } else {
-                    f = 3.1415927f - IntToFloat(r - p->fall) * 3.1415927f / IntToFloat(p->rise);
+                    f = DEG(180) - IntToFloat(r - p->fall) * DEG(180) / IntToFloat(p->rise);
                 }
                 f = FastCos(f);
                 g = IntToFloat(p->amp);

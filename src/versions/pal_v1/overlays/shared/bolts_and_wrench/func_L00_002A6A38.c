@@ -114,7 +114,7 @@ void vendor_update(char *moby) {
                 b = 0;
             }
             if (FastDiffRots(G_pp.f98, fast_atan2(((Moby *)moby)->pos.x - G_pp.f80, ((Moby *)moby)->pos.y - G_pp.f84)) >
-                1.5707964f) {
+                DEG(90)) {
                 a = 0;
                 b = 0;
             }

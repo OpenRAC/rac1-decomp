@@ -119,7 +119,7 @@ void decoy_update(Moby *moby) {
                              frame_scale * 0.01f + FastVecLength(&g_hero_r4.motion.displacement))) {
                         angle = fast_atan2(coll_hit_result_r3.normal.f[2],
                                            vector_length_xy(&coll_hit_result_r3.normal.f[0]));
-                        if (angle < 0.61086524f) {
+                        if (angle < DEG(35)) {
                             int t44 = *(unsigned short *)&vars->timer + 1;
                             vars->timer = t44;
                             if (coll_hit_result_r3.moby == 0 || coll_hit_result_r3.unk1C > 0 ||
