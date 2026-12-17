@@ -1,160 +1,164 @@
 /* The JP version. The shared one, in src/game/ui/pause.c, says what it does. */
-int update_timed_menu_sequence(char *arg0) {
-    char *pad = g_controller_state;
-    char *g = menu_system;
-    int fast = (*(long *)(pad + 0x1A0) & 0xF) == 0xF;
-    int x;
+int update_timed_menu_sequence(MenuScreen *screen) {
+    PadState *pad = &g_controller_state;
+    MenuSystem *menu = &menu_system;
+    int fast = (*(long *)&pad->held & (PAD_L2 | PAD_R2 | PAD_L1 | PAD_R1)) == (PAD_L2 | PAD_R2 | PAD_L1 | PAD_R1);
+    int before;
 
-    if (*(int *)(g + 0xDC) == 0 || (fast && (*(int *)(pad + 0x1A0) & 0x10))) {
-        if (*(int *)(pad + 0x1C4) & 0xD00) {
-            if (*(int *)(g + 0x124) == 0) {
+    if (menu->unkDC == 0 || (fast && (pad->held & PAD_TRIANGLE))) {
+        if (pad->pressed_unmasked & PAD_MENU_CLOSE) {
+            if (menu->close_locked == 0) {
                 return 1;
             }
         }
         {
-            char *pad2 = g_controller_state;
-            if (*(int *)(pad2 + 0x1C4) & 0x10) {
-                char *g2 = menu_system;
-                int t = *(int *)(*(char **)(g2 + 4) + 0x38);
-                if (t != 0) {
-                    *(int *)(g2 + 8) = t;
+            PadState *pad = &g_controller_state;
+            if (pad->pressed_unmasked & PAD_TRIANGLE) {
+                MenuSystem *menu = &menu_system;
+                MenuPage *back = menu->current->back;
+                if (back != 0) {
+                    menu->next = back;
                     return 0;
                 }
-                if (*(int *)(g2 + 0x124) == 0) {
+                if (menu->close_locked == 0) {
                     return -1;
                 }
             }
         }
     }
-    x = *(int *)(arg0 + 0x40);
-    *(int *)(arg0 + 0x40) = x - 1;
+    before = screen->data.textbox.countdown;
+    screen->data.textbox.countdown = before - 1;
     if (fast) {
-        *(int *)(arg0 + 0x40) = x - 2;
+        screen->data.textbox.countdown = before - 2;
     }
-    if (*(int *)(arg0 + 0x40) < 0) {
-        *(int *)(arg0 + 0x40) = 0;
+    if (screen->data.textbox.countdown < 0) {
+        screen->data.textbox.countdown = 0;
     }
-    switch (*(int *)(arg0 + 0x50)) {
-        case 0:
-            *(int *)(arg0 + 0x50) = *(int *)(arg0 + 0x50) + 1;
-            *(int *)(arg0 + 0x40) = scale_game_frame_count(180);
-            *(int *)(arg0 + 0x3C) = 0;
-            timed_sequence_title_id = 0x50AA;
-            *(char **)(arg0 + 0x34) = timed_sequence_page1;
+    switch (screen->data.textbox.step) {
+        case CREDITS_START:
+            screen->data.textbox.step++;
+            screen->data.textbox.countdown = scale_game_frame_count(180);
+            screen->data.textbox.scroll = 0;
+            timed_sequence_title_id = TEXT_CREDITS_INSOMNIAC;
+            screen->data.textbox.text_list = timed_sequence_page1;
             break;
-        case 1:
-        case 5:
-        case 8:
-        case 12:
-        case 16:
-            if (*(int *)(arg0 + 0x40) != 0) {
+        case CREDITS_INSOMNIAC:
+        case CREDITS_SONY_AMERICA:
+        case CREDITS_SONY_EUROPE:
+        case CREDITS_VOICE_ACTORS:
+        case CREDITS_THANKS:
+            if (screen->data.textbox.countdown != 0) {
                 return 0;
             }
-            *(int *)(arg0 + 0x54) = 0;
-            *(int *)(arg0 + 0x50) = *(int *)(arg0 + 0x50) + 1;
+            screen->data.textbox.scroll_done = 0;
+            screen->data.textbox.step++;
             break;
-        case 2:
-        case 6:
-        case 9:
-        case 13:
-        case 17:
-            x = *(int *)(arg0 + 0x3C);
-            *(int *)(arg0 + 0x3C) = x + 10;
+        case CREDITS_INSOMNIAC_MOVES:
+        case CREDITS_SONY_AMERICA_MOVES:
+        case CREDITS_SONY_EUROPE_MOVES:
+        case CREDITS_VOICE_ACTORS_MOVES:
+        case CREDITS_THANKS_MOVES:
+            before = screen->data.textbox.scroll;
+            screen->data.textbox.scroll = before + 10;
             if (fast) {
-                *(int *)(arg0 + 0x3C) = x + 20;
+                screen->data.textbox.scroll = before + 20;
             }
-            if (*(int *)(arg0 + 0x54) == 0) {
+            if (screen->data.textbox.scroll_done == 0) {
                 return 0;
             }
-            *(int *)(arg0 + 0x40) = scale_game_frame_count(180);
-            *(int *)(arg0 + 0x50) = *(int *)(arg0 + 0x50) + 1;
+            screen->data.textbox.countdown = scale_game_frame_count(180);
+            screen->data.textbox.step++;
             break;
-        case 4:
-            if (*(int *)(arg0 + 0x40) != 0) {
+        case CREDITS_MARK_CERNY:
+            if (screen->data.textbox.countdown != 0) {
                 return 0;
             }
-            *(int *)(arg0 + 0x50) = 5;
-            *(int *)(arg0 + 0x40) = scale_game_frame_count(180);
-            *(int *)(arg0 + 0x3C) = 0;
-            timed_sequence_title_id = 0x50D7;
-            *(char **)(arg0 + 0x34) = timed_sequence_page2;
+            screen->data.textbox.step = CREDITS_SONY_AMERICA;
+            screen->data.textbox.countdown = scale_game_frame_count(180);
+            screen->data.textbox.scroll = 0;
+            timed_sequence_title_id = TEXT_CREDITS_SONY_AMERICA;
+            screen->data.textbox.text_list = timed_sequence_page2;
             break;
-        case 3:
-            if (*(int *)(arg0 + 0x40) != 0) {
+        case CREDITS_INSOMNIAC_ENDS:
+            if (screen->data.textbox.countdown != 0) {
                 return 0;
             }
-            timed_sequence_title_id = 0x50D5;
-            *(int *)(arg0 + 0x34) = 0x50D6;
-            *(int *)(arg0 + 0x40) = scale_game_frame_count(240);
-            *(int *)(arg0 + 0x3C) = 0;
-            *(int *)(arg0 + 0x50) = *(int *)(arg0 + 0x50) + 1;
+            timed_sequence_title_id = TEXT_CREDITS_CERNY_GAMES;
+            screen->data.textbox.text_id = TEXT_CREDITS_MARK_CERNY;
+            screen->data.textbox.countdown = scale_game_frame_count(240);
+            screen->data.textbox.scroll = 0;
+            screen->data.textbox.step++;
             break;
-        case 7:
-            if (*(int *)(arg0 + 0x40) != 0) {
+        case CREDITS_SONY_AMERICA_ENDS:
+            if (screen->data.textbox.countdown != 0) {
                 return 0;
             }
-            timed_sequence_title_id = 0x5107;
-            *(char **)(arg0 + 0x34) = timed_sequence_page3;
-            *(int *)(arg0 + 0x40) = scale_game_frame_count(240);
-            *(int *)(arg0 + 0x3C) = 0;
-            *(int *)(arg0 + 0x50) = *(int *)(arg0 + 0x50) + 1;
+            timed_sequence_title_id = TEXT_CREDITS_SONY_EUROPE;
+            screen->data.textbox.text_list = timed_sequence_page3;
+            screen->data.textbox.countdown = scale_game_frame_count(240);
+            screen->data.textbox.scroll = 0;
+            screen->data.textbox.step++;
             break;
-        case 10:
-            if (*(int *)(arg0 + 0x40) != 0) {
+        case CREDITS_SONY_EUROPE_ENDS:
+            if (screen->data.textbox.countdown != 0) {
                 return 0;
             }
-            timed_sequence_title_id = 0x518C;
-            *(int *)(arg0 + 0x34) = 0x518D;
-            *(int *)(arg0 + 0x40) = scale_game_frame_count(240);
-            *(int *)(arg0 + 0x3C) = 0;
-            *(int *)(arg0 + 0x50) = *(int *)(arg0 + 0x50) + 1;
+            timed_sequence_title_id = TEXT_CREDITS_MUSIC_BY;
+            screen->data.textbox.text_id = TEXT_CREDITS_COMPOSER;
+            screen->data.textbox.countdown = scale_game_frame_count(240);
+            screen->data.textbox.scroll = 0;
+            screen->data.textbox.step++;
             break;
-        case 11:
-            if (*(int *)(arg0 + 0x40) != 0) {
+        case CREDITS_COMPOSER:
+            if (screen->data.textbox.countdown != 0) {
                 return 0;
             }
-            *(int *)(arg0 + 0x40) = scale_game_frame_count(180);
-            *(int *)(arg0 + 0x3C) = 0;
-            timed_sequence_title_id = 0x518E;
-            *(char **)(arg0 + 0x34) = timed_sequence_page4;
-            *(int *)(arg0 + 0x50) = 12;
+            screen->data.textbox.countdown = scale_game_frame_count(180);
+            screen->data.textbox.scroll = 0;
+            timed_sequence_title_id = TEXT_CREDITS_VOICE_ACTORS;
+            screen->data.textbox.text_list = timed_sequence_page4;
+            screen->data.textbox.step = CREDITS_VOICE_ACTORS;
             break;
-        case 14:
-            if (*(int *)(arg0 + 0x40) != 0) {
-                return 0;
-            }
-            timed_sequence_title_id = 0;
-            *(int *)(arg0 + 0x34) = 0x5199;
-            *(int *)(arg0 + 0x40) = scale_game_frame_count(240);
-            *(int *)(arg0 + 0x3C) = 0;
-            *(int *)(arg0 + 0x50) = *(int *)(arg0 + 0x50) + 1;
-            break;
-        case 15:
-            if (*(int *)(arg0 + 0x40) != 0) {
-                return 0;
-            }
-            *(int *)(arg0 + 0x40) = scale_game_frame_count(180);
-            *(int *)(arg0 + 0x3C) = 0;
-            timed_sequence_title_id = 0x519A;
-            *(char **)(arg0 + 0x34) = timed_sequence_page5;
-            *(int *)(arg0 + 0x50) = 16;
-            break;
-        case 18:
-            if (*(int *)(arg0 + 0x40) != 0) {
+        case CREDITS_VOICE_ACTORS_ENDS:
+            if (screen->data.textbox.countdown != 0) {
                 return 0;
             }
             timed_sequence_title_id = 0;
-            *(int *)(arg0 + 0x34) = 0x51CB;
-            *(int *)(arg0 + 0x50) = *(int *)(arg0 + 0x50) + 1;
-            *(int *)(arg0 + 0x40) = scale_game_frame_count(300);
+            screen->data.textbox.text_id = TEXT_CREDITS_NAUGHTY_DOG;
+            screen->data.textbox.countdown = scale_game_frame_count(240);
+            screen->data.textbox.scroll = 0;
+            screen->data.textbox.step++;
             break;
-        case 19:
-            if (*(int *)(arg0 + 0x40) != 0) {
+        case CREDITS_NAUGHTY_DOG:
+            if (screen->data.textbox.countdown != 0) {
+                return 0;
+            }
+            screen->data.textbox.countdown = scale_game_frame_count(180);
+            screen->data.textbox.scroll = 0;
+            timed_sequence_title_id = TEXT_CREDITS_SPECIAL_THANKS;
+            screen->data.textbox.text_list = timed_sequence_page5;
+            screen->data.textbox.step = CREDITS_THANKS;
+            break;
+        case CREDITS_THANKS_ENDS:
+            if (screen->data.textbox.countdown != 0) {
+                return 0;
+            }
+            timed_sequence_title_id = 0;
+            screen->data.textbox.text_id = TEXT_CREDITS_NO_CHICKENS_HARMED;
+            {
+                /* KEPT: a pointer; with the field itself the step is read before the title is set. */
+                s32 *step = &screen->data.textbox.step;
+                *step = *step + 1;
+            }
+            screen->data.textbox.countdown = scale_game_frame_count(300);
+            break;
+        case CREDITS_LAST:
+            if (screen->data.textbox.countdown != 0) {
                 return 0;
             }
             {
-                char *g3 = menu_system;
-                if (*(int *)(g3 + 0xDC) != 0) {
+                MenuSystem *menu = &menu_system;
+                if (menu->unkDC != 0) {
                     return 1;
                 }
             }

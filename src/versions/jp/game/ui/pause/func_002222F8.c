@@ -1,69 +1,70 @@
 /* The JP version. The shared one, in src/game/ui/pause.c, says what it does. */
-int update_menu_choice_list(char *arg0) {
-    char *g = menu_system;
+int update_menu_choice_list(MenuScreen *screen) {
+    MenuSystem *menu = &menu_system;
 
-    if (*(char **)(*(char **)(g + 4) + 0x40) != arg0) {
+    if (menu->current->focus != screen) {
         return 0;
     }
+    /* KEPT: the pointers in each block, as in update_menu_option_list. */
     {
-        char *pad = g_controller_state;
-        if (*(int *)(pad + 0x1C4) & 0xD00) {
-            if (*(int *)(g + 0x124) == 0) {
+        PadState *pad = &g_controller_state;
+        if (pad->pressed_unmasked & PAD_MENU_CLOSE) {
+            if (menu->close_locked == 0) {
                 return 1;
             }
         }
     }
     {
-        char *pad2 = g_controller_state;
-        if (*(int *)(pad2 + 0x1C4) & 0x10) {
-            char *g2 = menu_system;
-            int t = *(int *)(*(char **)(g2 + 4) + 0x38);
-            if (t != 0) {
-                *(int *)(g2 + 8) = t;
+        PadState *pad = &g_controller_state;
+        if (pad->pressed_unmasked & PAD_TRIANGLE) {
+            MenuSystem *menu = &menu_system;
+            MenuPage *back = menu->current->back;
+            if (back != 0) {
+                menu->next = back;
                 return 0;
             }
-            if (*(int *)(g2 + 0x124) == 0) {
+            if (menu->close_locked == 0) {
                 return -1;
             }
         }
     }
     {
-        char *pad3 = g_controller_state;
-        int old = *(int *)(arg0 + 0x38);
-        if ((*(int *)(pad3 + 0x1C4) & 0x1000) && old != 0) {
-            *(int *)(arg0 + 0x38) = old - 1;
+        PadState *pad = &g_controller_state;
+        int before = screen->data.choices.selection;
+        if ((pad->pressed_unmasked & PAD_UP) && before != 0) {
+            screen->data.choices.selection = before - 1;
         }
         {
-            char *pad4 = g_controller_state;
-            if (*(int *)(pad4 + 0x1C4) & 0x4000) {
-                int c = *(int *)(arg0 + 0x38);
-                if ((*(Row18 **)(arg0 + 0x34))[c + 1].w0 != 0) {
-                    *(int *)(arg0 + 0x38) = c + 1;
+            PadState *pad = &g_controller_state;
+            if (pad->pressed_unmasked & PAD_DOWN) {
+                int selection = screen->data.choices.selection;
+                if (screen->data.choices.list[selection + 1].text != 0) {
+                    screen->data.choices.selection = selection + 1;
                 }
             }
         }
-        if (old != *(int *)(arg0 + 0x38)) {
-            Moby_PlaySound(1, 17, *(int *)(arg0 + 0x14));
+        if (before != screen->data.choices.selection) {
+            Moby_PlaySound(1, 17, screen->moby);
         }
     }
     {
-        Row18 *rec = &(*(Row18 **)(arg0 + 0x34))[*(int *)(arg0 + 0x38)];
-        int n = 0;
-        char *pad5;
-        int *e;
+        MenuChoice *choice = &screen->data.choices.list[screen->data.choices.selection];
+        int count = 0;
+        PadState *pad;
+        int *option;
 
-        e = rec->e;
-        if (e[0] != 0) {
+        option = choice->option;
+        if (option[0] != 0) {
             do {
-                n++;
-            } while (e[n] != 0 && n < 4);
+                count++;
+            } while (option[count] != 0 && count < 4);
         }
-        pad5 = g_controller_state;
-        if (*(int *)(pad5 + 0x1C4) & 0x60) {
-            unsigned char *buf = rec->buf;
-            if (buf != 0) {
-                buf[0] = (buf[0] + 1) % n;
-                Moby_PlaySound(0, 17, *(int *)(arg0 + 0x14));
+        pad = &g_controller_state;
+        if (pad->pressed_unmasked & (PAD_CROSS | PAD_CIRCLE)) {
+            u8 *value = choice->value;
+            if (value != 0) {
+                *value = (*value + 1) % count;
+                Moby_PlaySound(0, 17, screen->moby);
             }
         }
     }

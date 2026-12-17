@@ -103,7 +103,6 @@ extern void initialize_menu_stream_buffers(int);
 /* With a map or the planets open the draw lists get less memory, as the pictures need it. */
 #define MENU_DRAW_LIST_SIZE 0x60000
 #define MAP_DRAW_LIST_SIZE 0x30000
-#define STREAMED_PICTURE_SIZE 0x11800
 
 /* Moby.flags of a panel: without this the panel is drawn (assumed). */
 #define PANEL_FLAG_2 2
@@ -669,7 +668,7 @@ void draw_pause_menu_pages(int background_only) {
     StashMobyClassDists();
     for (i = 0; i < MENU_PANELS; i++) {
         if (pause_menu_page_render_enabled[i] != 0 && pause_menu_panel_mobys[i] != 0 &&
-            (i != MENU_PANEL_GOODIES || level_menu_system.unkD8 != 0)) {
+            (i != MENU_PANEL_GOODIES || level_menu_system.has_goodies != 0)) {
             DrawMobyList((int)pause_menu_panel_mobys[i], 1);
         }
     }
@@ -681,7 +680,7 @@ void draw_pause_menu_pages(int background_only) {
         if (pause_menu_panel_mobys[k] == 0 || pause_menu_page_render_enabled[k] == 0) {
             continue;
         }
-        if (k == MENU_PANEL_GOODIES && level_menu_system.unkD8 == 0) {
+        if (k == MENU_PANEL_GOODIES && level_menu_system.has_goodies == 0) {
             continue;
         }
         panel = (PanelMobyPvars *)pause_menu_panel_mobys[k]->pvars;
@@ -726,7 +725,7 @@ void draw_pause_menu_pages(int background_only) {
             if (pause_menu_page_render_enabled[j] == 0 || screens[j]->draw == 0) {
                 continue;
             }
-            if (j == MENU_PANEL_GOODIES && level_menu_system.unkD8 == 0) {
+            if (j == MENU_PANEL_GOODIES && level_menu_system.has_goodies == 0) {
                 continue;
             }
             if (pass == 0 && !(flags & MENU_SCREEN_FIRST)) {
@@ -815,16 +814,13 @@ void draw_pause_menu_pages(int background_only) {
     SetupGifPaging(0);
     for (flashing_panel_index = 0; flashing_panel_index < MENU_PANELS; flashing_panel_index++) {
         if (pause_menu_page_render_enabled[flashing_panel_index] != 0 &&
-            (flashing_panel_index != MENU_PANEL_GOODIES || level_menu_system.unkD8 != 0)) {
+            (flashing_panel_index != MENU_PANEL_GOODIES || level_menu_system.has_goodies != 0)) {
             draw_menu_flashing_panel((int)pause_menu_panel_mobys[flashing_panel_index]);
         }
     }
     DoGifPaging();
 }
 LINKER_REMNANT("asm/overlays", func_L00_002788C8);
-
-/* The buttons that close the menu. */
-#define PAD_MENU_CLOSE (PAD_START | PAD_R3 | PAD_SELECT)
 
 /* The buttons that every screen with the focus knows: Start, Select or R3 closes the menu, and Triangle goes to the
    page before. Returns 1 or -1 to close, 0 to stay. */
@@ -851,10 +847,6 @@ INCLUDE_ASM("asm/overlays", func_L00_00278904);
 INCLUDE_ASM("asm/overlays", func_L00_00278930);
 INCLUDE_ASM("asm/overlays", func_L00_0027895C);
 
-/* MenuItemGridData.flags: this grid is skipped while MenuSystem.unk138 or unk134 is set. */
-#define GRID_HIDDEN_BY_138 4
-#define GRID_HIDDEN_BY_134 8
-
 /* A grid of items gets the focus. If it is hidden now, the focus goes to the first grid above it that is not. */
 int Menu_SkipFilteredEntries(MenuScreen *screen, int focus_only) {
     int hidden = 0;
@@ -868,7 +860,7 @@ int Menu_SkipFilteredEntries(MenuScreen *screen, int focus_only) {
         if (menu->unk134 != 0 && (screen->data.grid.flags & GRID_HIDDEN_BY_134)) {
             hidden = 1;
         }
-        if (menu->unk138 != 0 && (screen->data.grid.flags & GRID_HIDDEN_BY_138)) {
+        if (menu->clank_is_away != 0 && (screen->data.grid.flags & GRID_NEEDS_CLANK)) {
             hidden = 1;
         }
     }
@@ -880,7 +872,7 @@ int Menu_SkipFilteredEntries(MenuScreen *screen, int focus_only) {
         if (menu->unk134 != 0 && (screen->data.grid.flags & GRID_HIDDEN_BY_134)) {
             hidden = 1;
         }
-        if (menu->unk138 != 0 && (screen->data.grid.flags & GRID_HIDDEN_BY_138)) {
+        if (menu->clank_is_away != 0 && (screen->data.grid.flags & GRID_NEEDS_CLANK)) {
             hidden = 1;
         }
     }
@@ -896,9 +888,6 @@ extern int map_menu_state_target_level;
 extern int g_current_level_index MACRO_ADDR;
 extern int memcard_last_save_slot MACRO_ADDR;
 extern int level_loop_exit_requested MACRO_ADDR;
-
-/* A screen with this flag belongs to the choice of a planet; leaving it means to stay on this one. */
-#define LIST_CHOOSES_PLANET 0x20
 
 /* The buttons of the question to quit the game: Circle quits to the title screen, the others as in
    Menu_CheckPageInput. */
@@ -945,7 +934,7 @@ int Menu_GoBackWithFlag(void) {
     }
     pressed = (unsigned int)g_controller_state.pressed;
     if (pressed & PAD_CIRCLE) {
-        level_menu_system.unkD4 = 0;
+        level_menu_system.question = 0;
         level_menu_system.next = level_menu_system.current->back;
         level_menu_system.current->confirmed = 1;
     } else if (pressed & PAD_TRIANGLE) {
@@ -961,7 +950,7 @@ int Menu_GoNextWithFlag(void) {
     if (pressed & PAD_CIRCLE) {
         MenuSystem *menu = &level_menu_system;
         MenuPage *page;
-        menu->unkD4 = 0;
+        menu->question = 0;
         page = menu->current;
         menu->next = page->back;
         page->confirmed = 1;
@@ -1095,25 +1084,17 @@ int enter_streamed_moby_screen(MenuScreen *screen) {
     return 0;
 }
 
-/* A piece of memory that a screen can borrow to read pictures or animations from the disc. */
-typedef struct {
-    int address;
-    int flags; /* MENU_BUFFER_* */
-} MenuStreamBuffer;
-
-enum MenuStreamBufferFlags { MENU_BUFFER_BIG = 1, MENU_BUFFER_FLAG_4 = 4 };
-
 extern MenuStreamBuffer stream_slots[];
 
 /* Gives the size of one of the five buffers, -1 if this address is not one of them. */
 int StreamSlot_GetSize(int address) {
     MenuStreamBuffer *slot = stream_slots;
     int i;
-    for (i = 0; i < 5; i++, slot++) {
+    for (i = 0; i < MENU_BUFFERS; i++, slot++) {
         if (slot->address == address) {
             int size = STREAMED_PICTURE_SIZE;
             if (slot->flags & MENU_BUFFER_BIG)
-                size = 0x4F000;
+                size = STREAMED_ANIMATION_SIZE;
             return size;
         }
     }
@@ -1121,12 +1102,12 @@ int StreamSlot_GetSize(int address) {
 }
 INCLUDE_ASM("asm/overlays", func_L00_00284E5C);
 
-/* Sets flag 4 of one of the five buffers. Returns 1 if this address is not one of them. */
+/* Marks that the disc reads into one of the five buffers. Returns 1 if this address is not one of them. */
 int StreamSlot_SetFlag4(int address) {
     int i;
-    for (i = 0; i < 5; i++) {
+    for (i = 0; i < MENU_BUFFERS; i++) {
         if (stream_slots[i].address == address) {
-            stream_slots[i].flags |= MENU_BUFFER_FLAG_4;
+            stream_slots[i].flags |= MENU_BUFFER_READING;
             return 0;
         }
     }
@@ -1134,12 +1115,12 @@ int StreamSlot_SetFlag4(int address) {
 }
 INCLUDE_ASM("asm/overlays", func_L00_00284EA0);
 
-/* Clears flag 4 of one of the five buffers. Returns 1 if this address is not one of them. */
+/* Marks that the disc is done with one of the five buffers. Returns 1 if this address is not one of them. */
 int StreamSlot_ClearFlag4(int address) {
     int i;
-    for (i = 0; i < 5; i++) {
+    for (i = 0; i < MENU_BUFFERS; i++) {
         if (stream_slots[i].address == address) {
-            stream_slots[i].flags &= ~MENU_BUFFER_FLAG_4;
+            stream_slots[i].flags &= ~MENU_BUFFER_READING;
             return 0;
         }
     }

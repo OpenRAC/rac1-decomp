@@ -167,7 +167,7 @@ extern int cinematic_mode_frames MACRO_ADDR;
 extern int level_menu_system_field_f0;
 extern int g_current_level_index MACRO_ADDR;
 extern PtrS *g_current_follow_cam;
-extern int D_0015EF20 MACRO_ADDR;
+extern int challenge_mode_count MACRO_ADDR;
 extern int gBolts MACRO_ADDR;
 extern int map_menu_state_field_24;
 extern int ship_level_exit_requested MACRO_ADDR;
@@ -252,7 +252,7 @@ void handle_pause_input(void) {
         return;
     }
     if (((AreaS *)memory_card_state)->wFC && !(r = (unsigned char *)gSpecialItems)[0x10] &&
-        cinematic_mode_frames >= 8 && !D_0015EF20 && !g_hero.fall_fade_pending && g_hero.health.hp &&
+        cinematic_mode_frames >= 8 && !challenge_mode_count && !g_hero.fall_fade_pending && g_hero.health.hp &&
         scale_ticks(30) < level_frame_counter && g_current_level_index) {
         mode_freeze_init(5, 0, 0);
         r[0x10] = 1;
@@ -717,7 +717,7 @@ void reset_frame_counters(void);
 extern struct PadStateWords g_controller_state_r __asm__("D_0013CA40");
 
 void update_game_frame_and_idle_counters(void);
-extern s32 D_0015EF20 MACRO_ADDR;
+extern s32 challenge_mode_count MACRO_ADDR;
 extern u8 level_profile_mark_after_mobys_r[] __asm__("D_L00_001610B8");
 extern u8 level_profile_mark_after_hero_r[] __asm__("D_L00_001610C8");
 extern u8 level_profile_mark_after_parts_r[] __asm__("D_L00_001610D8");
@@ -805,7 +805,7 @@ void update_cutscene_playback(void) {
     done = cs->f34 >= cs->h40;
     if (cs->f34 >= scale_ticks(18) && gFadeLvl_r == 0.0f) {
 
-        if (((challenge_mode) || D_0015EF20 || decode_mode || g_current_level_index <= 0) &&
+        if (((challenge_mode) || challenge_mode_count || decode_mode || g_current_level_index <= 0) &&
             (g_controller_state_r.buttons.w.pressed & 0x800)) {
             done = 1;
         } else if ((g_controller_state_r.buttons.held_pressed & 0x8000000000FUL) == 0x8000000000FUL) {

@@ -45,7 +45,7 @@ void render_level_frame(void) {
         ((g_current_level_index_r != LEVEL_NOVALIS) || (level_available_base[0] != 0))) {
         render_environment_mapped_object_r(render_sequence_slots[0]);
     }
-    if ((memory_card_state_r.busy >= 3) || (memory_card_state_r.state >= 0)) {
+    if ((memory_card_state_r.state >= 3) || (memory_card_state_r.err >= 0)) {
         VU1_addGSregister(GS_REG_TEST, GS_TEST_ALPHA(4) | GS_DEPTH_ALWAYS);
         quad_extent = 272.0f;
         texture = GetEffectTex_r(2);

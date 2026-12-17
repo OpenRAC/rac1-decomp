@@ -1,132 +1,135 @@
 /* The US version. The shared one, in src/game/ui/pause.c, says what it does. */
-int saving_data_menu(struct MenuScreen *arg0) {
-    struct MenuSystem *g = (struct MenuSystem *)menu_system;
-    int s;
-    int old;
+int saving_data_menu(MenuScreen *screen) {
+    MenuSystem *menu = &menu_system;
+    int step;
+    int before;
 
-    if (g->current->focus != arg0) {
+    if (menu->current->focus != screen) {
         return 0;
     }
-    if (arg0->data.save.step == 0) {
-        MenuPage *m = g->previous;
-        if (m == (MenuPage *)save_overwrite_confirm_page) {
-            if (m->confirmed != 0) {
-                arg0->data.save.step = 1;
+    if (screen->data.save.step == SAVE_IDLE) {
+        MenuPage *previous = menu->previous;
+        if (previous == &save_overwrite_confirm_page) {
+            if (previous->confirmed != 0) {
+                screen->data.save.step = SAVE_START;
             }
         }
     }
-    s = arg0->data.save.step;
-    if (s == 1) {
-        struct MenuSystem *g2;
+    step = screen->data.save.step;
+    if (step == SAVE_START) {
+        MenuSystem *menu;
 
-        prepare_save_game(arg0->data.save.save_data, arg0->data.save.slot);
-        g2 = (struct MenuSystem *)menu_system;
-        g2->card_op_pending = s;
-        g2->card_op_text = TEXT_CARD_SAVING;
+        prepare_save_game(screen->data.save.save_data, screen->data.save.slot);
+        menu = &menu_system;
+        menu->card_op_pending = step;
+        menu->card_op_text = TEXT_CARD_SAVING;
     }
-    arg0->data.save.step = 2;
-    old = arg0->data.save.slot;
+    screen->data.save.step = SAVE_STARTED;
+    before = screen->data.save.slot;
     {
-        char *g3 = menu_system;
+        MenuSystem *menu = &menu_system;
 
-        if (((struct MenuSystem *)g3)->card_op_pending != 0) {
-            char *d = memory_card_state;
-            char *e;
+        if (menu->card_op_pending != 0) {
+            char *dates;
+            MemoryCardState *card = &memory_card_state;
 
-            if (((MemoryCardState *)d)->busy >= 3) {
+            if (card->state >= 3) {
                 return 0;
             }
-            if (((MemoryCardState *)d)->state >= 0) {
+            if (card->err >= 0) {
                 return 0;
             }
-            ((struct MenuSystem *)g3)->card_op_pending = 0;
-            if (*(int *)(d + 0xE4) != 0) {
-                mode_freeze_flags_m |= CARD_FLAG_SAVE_FAILED;
-                ((int (*)(int, void *))mode_freeze_init)(3, *(void **)&((struct MenuSystem *)g3)->current);
+            menu->card_op_pending = 0;
+            if (card->err_latch != 0) {
+                mode_freeze_flags |= CARD_FLAG_SAVE_FAILED;
+                ((void (*)(int, void *))mode_freeze_init)(3, (void *)(menu->current));
                 return 0;
             }
-            e = d + 0x30;
-            *(int *)(d + 0x24 + *(int *)(d + 0x14) * 28) = gBolts;
-            *(int *)(d + 0x20 + *(int *)(d + 0x14) * 28) = g_current_level_index_mm;
-            *(int *)(d + 0x2C + *(int *)(d + 0x14) * 28) = game_clock_ticks;
-            *(SaveWord2 *)(e + *(int *)(d + 0x14) * 28) = save_clock_time_s;
-            *(int *)(d + 0x28 + *(int *)(d + 0x14) * 28) = D_0015EF20;
+            dates = (char *)&card->card[0].slots[0].name; /* KEPT: the first date; with the index the sum is another. */
+            card->card[0].slots[card->card[0].save_index].bolts = gBolts;
+            card->card[0].slots[card->card[0].save_index].id = g_current_level_index;
+            card->card[0].slots[card->card[0].save_index].time = game_clock_ticks;
+            *(SaveDate *)(dates + card->card[0].save_index * sizeof(McSaveSlot)) = save_clock_time_s;
+            card->card[0].slots[card->card[0].save_index].challenge_mode_count = challenge_mode_count;
         }
     }
     {
-        PadState *pad = (PadState *)g_controller_state;
-        if (*(int *)&pad->pressed_unmasked & 0xD00) {
-            struct MenuSystem *g2 = (struct MenuSystem *)menu_system;
-            if (g2->close_locked == 0) {
+        PadState *pad = &g_controller_state;
+        if (pad->pressed_unmasked & PAD_MENU_CLOSE) {
+            MenuSystem *menu = &menu_system;
+            if (menu->close_locked == 0) {
                 return 1;
             }
         }
     }
     {
-        PadState *pad = (PadState *)g_controller_state;
-        if (*(int *)&pad->pressed_unmasked & 0x10) {
-            struct MenuSystem *g2 = (struct MenuSystem *)menu_system;
-            MenuPage *t = g2->current->back;
-            if (t != 0) {
-                g2->next = t;
-            } else if (g2->close_locked == 0) {
+        PadState *pad = &g_controller_state;
+        if (pad->pressed_unmasked & PAD_TRIANGLE) {
+            MenuSystem *menu = &menu_system;
+            MenuPage *back = menu->current->back;
+            if (back != 0) {
+                menu->next = back;
+            } else if (menu->close_locked == 0) {
                 return -1;
             }
         }
     }
     if (mode_freeze_state != CARD_MENU_HAS_SAVE && mode_freeze_state != CARD_MENU_READY) {
-        struct MenuSystem *g2 = (struct MenuSystem *)menu_system;
-        g2->next = g2->current->back;
+        MenuSystem *menu = &menu_system;
+        menu->next = menu->current->back;
         return 0;
     }
     {
-        char *d = memory_card_state;
-        int p;
-        int x;
+        MemoryCardState *card = &memory_card_state;
+        int pressed;
+        int slot;
 
-        if (((MemoryCardState *)d)->busy >= 3) {
+        if (card->state >= 3) {
             return 0;
         }
-        if (((MemoryCardState *)d)->state >= 0) {
+        if (card->err >= 0) {
             return 0;
         }
-        if (*(int *)(d + 8) != 2) {
+        {
+            MenuSystem *menu = &menu_system;
+        }
+        if (card->card[0].type != 2) {
             return 0;
         }
-        if (arg0->data.save.flags & 1) {
-            PadState *pad = (PadState *)g_controller_state;
-            p = pad->raw_pressed;
+        if (screen->data.save.flags & SAVE_REPEATS) {
+            PadState *pad = &g_controller_state;
+            pressed = pad->raw_pressed;
         } else {
-            PadState *pad = (PadState *)g_controller_state;
-            p = pad->pressed;
+            PadState *pad = &g_controller_state;
+            pressed = pad->pressed;
         }
-        x = memcard_selected_slot;
-        arg0->data.save.slot = x;
-        if ((p & 0x1000) && x != 0) {
-            arg0->data.save.slot = x - 1;
+        slot = memcard_selected_slot;
+        screen->data.save.slot = slot;
+        if ((pressed & PAD_UP) && slot != 0) {
+            screen->data.save.slot = slot - 1;
         }
-        if ((p & 0x4000) && arg0->data.save.slot < 4) {
-            arg0->data.save.slot = arg0->data.save.slot + 1;
+        if ((pressed & PAD_DOWN) && screen->data.save.slot < MEMORY_CARD_SLOTS - 1) {
+            screen->data.save.slot = screen->data.save.slot + 1;
         }
-        memcard_selected_slot = arg0->data.save.slot;
-        if (p & 0x40) {
-            char *d2 = memory_card_state;
+        memcard_selected_slot = screen->data.save.slot;
+        if (pressed & PAD_CROSS) {
+            MemoryCardState *card = &memory_card_state;
 
-            if (*(int *)(d2 + 8) == 2) {
-                if (*(int *)(d2 + 0x20 + memcard_selected_slot * 28) != -1) {
-                    struct MenuSystem *g2 = (struct MenuSystem *)menu_system;
+            if (card->card[0].type == 2) {
+                if (card->card[0].slots[memcard_selected_slot].id != -1) {
+                    MenuSystem *menu = &menu_system;
 
-                    g2->unkD4 = 0;
-                    *(char **)&g2->next = save_overwrite_confirm_page;
-                    save_confirm_slot = arg0->data.save.slot;
+                    menu->question = MENU_ASK_OVERWRITE;
+                    menu->next = &save_overwrite_confirm_page;
+                    save_confirm_slot = screen->data.save.slot;
                 } else {
-                    arg0->data.save.step = 1;
+                    screen->data.save.step = SAVE_START;
                 }
             }
         }
     }
-    if (arg0->data.save.slot != old) {
-        Moby_PlaySound(1, 17, arg0->moby);
+    if (screen->data.save.slot != before) {
+        Moby_PlaySound(1, 17, screen->moby);
     }
     return 0;
 }

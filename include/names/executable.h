@@ -2906,3 +2906,4 @@
 #define s_tried_to_create_moby                                 D_001E86F0
 #define vu_chain_overflow_message                              D_001E8730
 #define movie_open_error_text                                  D_001E8E20
+#define challenge_mode_count                                   D_0015EF20

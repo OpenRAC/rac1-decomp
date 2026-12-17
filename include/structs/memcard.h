@@ -3,10 +3,17 @@
 
 #include "common.h"
 
+/* The saves on a memory card. */
+#define MEMORY_CARD_SLOTS 5
+
+/* MemoryCardState.err: set when it is negative, to ask for this. */
+#define CARD_JOB_LOAD 13
+#define CARD_JOB_SAVE 19
+
 typedef struct McSaveSlot {
     s32 id;           /* 0x00: save slot index 0..4, or -1 if empty */
     s32 bolts;        /* 0x04 */
-    s32 gold_bolts;   /* 0x08: count of collected gold bolts */
+    s32 challenge_mode_count; /* 0x08: how often the game was started again in challenge mode */
     s32 time;         /* 0x0C: play time in ticks (hours = time / 216000, minutes = (time / 3600) % 60) */
     union {
         char bytes[8];
@@ -32,7 +39,7 @@ typedef struct McCard {
     };
     s32 x18;                  /* 0x18 */
     s32 result;               /* 0x1C: last card result (-2 unformatted, 0 formatted, -1 error) */
-    McSaveSlot slots[5];      /* 0x20: 5 save slots, 0x1C bytes each */
+    McSaveSlot slots[MEMORY_CARD_SLOTS];      /* 0x20: 5 save slots, 0x1C bytes each */
     s32 used_blocks;          /* 0xAC */
     s32 request;              /* 0xB0: card request status (0 idle, 1 pending, 2 active) */
     s32 xB4;                  /* 0xB4 */
@@ -42,8 +49,10 @@ typedef struct McCard {
 
 typedef struct MemoryCardState {
     McCard card[1];           /* 0x00: primary card (0xC0 bytes) */
+#if !defined(VERSION_PAL_V1) && !defined(VERSION_US)
     s32 cmd;                  /* 0xC0 */
     s32 result;               /* 0xC4 */
+#endif /* US and PAL v1.00 do not have these two: what follows is 8 bytes lower there. */
     s32 xC8;                  /* 0xC8 */
     s32 cur;                  /* 0xCC: current card/slot index */
     s32 xD0;                  /* 0xD0 */
@@ -58,7 +67,7 @@ typedef struct MemoryCardState {
         s32 err_latch;
     };
     s32 size;                 /* 0xF0: buffer size */
-    s32 padF4;                /* 0xF4 */
+    s32 save_data;            /* 0xF4: the save to write */
     s32 padF8;                /* 0xF8 */
     union {
         s32 field_fc;         /* 0xFC: flag passed to mode_freeze_init */

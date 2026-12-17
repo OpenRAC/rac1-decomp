@@ -1,34 +1,35 @@
 /* The JP version. The shared one, in src/game/ui/pause.c, says what it does. */
 void update_skill_point_and_gold_weapon_menu_entries(void) {
-    int a = count_skill_points() >= 15;
-    int b = count_skill_points() >= 30;
-    int c = count_gold_weapons() >= 10;
+    int some_skill_points = count_skill_points() >= 15;
+    int all_skill_points = count_skill_points() >= 30;
+    int all_gold_weapons = count_gold_weapons() >= 10;
 
+    /* KEPT: a pointer to the list in each block; by the name itself the address is made in another way. */
     {
-        char *g = reward_menu_items;
-        *(short *)(g + 0x3E) = a ? 3 : 2;
+        MenuTextItem *items = reward_menu_items;
+        items[5].action = some_skill_points ? LIST_OPENS_PAGE : LIST_REFUSES;
     }
     {
-        char *g = reward_menu_items;
-        *(short *)(g + 0x4A) = b ? 3 : 2;
+        MenuTextItem *items = reward_menu_items;
+        items[6].action = all_skill_points ? LIST_OPENS_PAGE : LIST_REFUSES;
     }
     {
-        char *g = reward_menu_items;
-        *(short *)(g + 0x56) = c ? 10 : 2;
+        MenuTextItem *items = reward_menu_items;
+        items[7].action = all_gold_weapons ? LIST_PLAYS_MOVIE_LANGUAGE_0 : LIST_REFUSES;
     }
     {
-        char *g = reward_menu_items;
-        *(short *)(g + 0x62) = c ? 3 : 2;
+        MenuTextItem *items = reward_menu_items;
+        items[8].action = all_gold_weapons ? LIST_OPENS_PAGE : LIST_REFUSES;
     }
     {
-        char *h = reward_menu_page;
-        *(int *)(h + 0x14) = a ? TEXT_GOODIE_ART : TEXT_NEED_15_SKILL_POINTS;
-        *(int *)(h + 0x18) = b ? TEXT_GOODIE_EPILOGUE : TEXT_NEED_ALL_SKILL_POINTS;
-        *(int *)(h + 0x1C) = c ? TEXT_GOODIE_BEHIND_THE_SCENES : TEXT_NEED_ALL_GOLD_WEAPONS;
-        *(int *)(h + 0x20) = c ? TEXT_GOODIE_COMMERCIALS : TEXT_NEED_ALL_GOLD_WEAPONS;
+        s32 *help = reward_menu_page;
+        help[5] = some_skill_points ? TEXT_GOODIE_ART : TEXT_NEED_15_SKILL_POINTS;
+        help[6] = all_skill_points ? TEXT_GOODIE_EPILOGUE : TEXT_NEED_ALL_SKILL_POINTS;
+        help[7] = all_gold_weapons ? TEXT_GOODIE_BEHIND_THE_SCENES : TEXT_NEED_ALL_GOLD_WEAPONS;
+        help[8] = all_gold_weapons ? TEXT_GOODIE_COMMERCIALS : TEXT_NEED_ALL_GOLD_WEAPONS;
     }
     {
-        char *g = reward_menu_items;
-        *(short *)(g + 0x60) = 0;
+        MenuTextItem *items = reward_menu_items;
+        items[8].text = 0;
     }
 }

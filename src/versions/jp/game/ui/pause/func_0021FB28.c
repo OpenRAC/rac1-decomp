@@ -1,39 +1,38 @@
 /* The JP version. The shared one, in src/game/ui/pause.c, says what it does. */
-s32 DrawItemsMenu(ItemsMenu *menu) {
+s32 DrawItemsMenu(MenuScreen *menu) {
     char text_buffer[128];
     char *hyphen;
     char *source_end;
     char *destination_end;
-    char *format;
     s32 text_length;
     s32 column_divisor;
     s32 x;
     s32 y;
     s32 collected_count;
-    if (menu->help_tip != 0) {
-        DrawMobyList(menu->help_tip, 1);
+    if (menu->data.preview.moby != 0) {
+        DrawMobyList((int)menu->data.preview.moby, 1);
     }
     SetupGifPaging(0);
     column_divisor = 3;
     {
-        /* Retail clears the 24-byte text window, fills the height, left (8), signed
-           width / 3, line advance 0x10 and flags 5, copies it, then centres the anchor. */
-        struct TextRegion text_window;
-        struct TextRegion window_fields;
+        /* First measures the text, then draws it with its middle in the middle of the screen. */
+        FontWindow text_window;
+        FontWindow window_fields;
 
-        libc_memset_r(&window_fields, 0, sizeof(window_fields));
-        window_fields.bottom = menu->height;
+        libc_memset(&window_fields, 0, sizeof(window_fields));
+        window_fields.bottom = *(u16 *)&menu->height;
         window_fields.left = 8;
         window_fields.right = divide_coordinate(menu->width, column_divisor);
-        window_fields.line_advance = 16;
-        window_fields.flags = 5;
+        window_fields.line_height = 16;
+        window_fields.flags = FONT_WINDOW_CENTER_X | FONT_WINDOW_MEASURE;
         text_window = window_fields;
-        text_window.anchor_x = add_offset(text_window.left, text_window.right) >> 1;
-        libc_strcpy_r(text_buffer, msg_string_r3(TEXT_GOLD_BOLTS));
-        if (g_game_language_r2[0] == column_divisor) {
-            hyphen = libc_strchr(text_buffer, 45);
+        text_window.x = add_offset(text_window.left, text_window.right) >> 1;
+        libc_strcpy_r(text_buffer, msg_string(TEXT_GOLD_BOLTS));
+        /* In language 3 the text has a hyphen, where it may be broken: puts a space after it. */
+        if (g_game_language == column_divisor) {
+            hyphen = libc_strchr(text_buffer, '-');
             if (hyphen != 0) {
-                text_length = libc_strlen_r(text_buffer);
+                text_length = libc_strlen(text_buffer);
                 source_end = text_buffer + text_length;
                 if (hyphen < source_end) {
                     destination_end = source_end;
@@ -44,43 +43,42 @@ s32 DrawItemsMenu(ItemsMenu *menu) {
                         source_end = destination_end;
                     } while (hyphen < source_end);
                 }
-                text_buffer[add_offset(text_length, 1)] = 32;
+                text_buffer[add_offset(text_length, 1)] = ' ';
             }
         }
-        font_print_window_regular_r(&text_window, 0x8000C0C0L, text_buffer, -1);
-        text_window.flags ^= 4;
-        text_window.anchor_y = (g_screen_extent_r.height - text_window.rendered_height) >> 1;
-        font_print_window_regular_r(&text_window, 0x8000C0C0L, text_buffer, -1);
+        font_print_window_regular(&text_window, 0x8000C0C0L, text_buffer, -1);
+        text_window.flags ^= FONT_WINDOW_MEASURE;
+        text_window.y = (g_screen_extent.height - text_window.text_height) >> 1;
+        font_print_window_regular(&text_window, 0x8000C0C0L, text_buffer, -1);
     }
-    x = add_offset((*(s32 *)&text_shadow_x), 200);
-    y = add_offset((*(s32 *)&text_shadow_y), 29);
-    font_print_right_v(x, y, 0x80000000L, msg_string_r3(TEXT_BOLTS_FOUND), -1);
-    x = add_offset((*(s32 *)&text_shadow_x), 200);
-    y = add_offset((*(s32 *)&text_shadow_y), 54);
-    font_print_right_v(x, y, 0x80000000L, msg_string_r3(TEXT_BOLTS_USED), -1);
-    x = add_offset((*(s32 *)&text_shadow_x), 200);
-    y = add_offset((*(s32 *)&text_shadow_y), 84);
-    font_print_right_v(x, y, 0x80000000L, msg_string_r3(TEXT_BOLTS_REMAIN), -1);
-    font_print_right_v(200, 29, 0x80FFA888L, msg_string_r3(TEXT_BOLTS_FOUND), -1);
-    font_print_right_v(200, 54, 0x80FFA888L, msg_string_r3(TEXT_BOLTS_USED), -1);
-    font_print_right_v(200, 84, 0x80FFA888L, msg_string_r3(TEXT_BOLTS_REMAIN), -1);
+    x = add_offset(text_shadow_x, 200);
+    y = add_offset(text_shadow_y, 29);
+    font_print_right_v(x, y, MENU_SHADOW_COLOUR, msg_string(TEXT_BOLTS_FOUND), -1);
+    x = add_offset(text_shadow_x, 200);
+    y = add_offset(text_shadow_y, 54);
+    font_print_right_v(x, y, MENU_SHADOW_COLOUR, msg_string(TEXT_BOLTS_USED), -1);
+    x = add_offset(text_shadow_x, 200);
+    y = add_offset(text_shadow_y, 84);
+    font_print_right_v(x, y, MENU_SHADOW_COLOUR, msg_string(TEXT_BOLTS_REMAIN), -1);
+    font_print_right_v(200, 29, MENU_TEXT_COLOUR, msg_string(TEXT_BOLTS_FOUND), -1);
+    font_print_right_v(200, 54, MENU_TEXT_COLOUR, msg_string(TEXT_BOLTS_USED), -1);
+    font_print_right_v(200, 84, MENU_TEXT_COLOUR, msg_string(TEXT_BOLTS_REMAIN), -1);
     collected_count = count_gold_bolts();
     sprintf(text_buffer, fmt_decimal, collected_count);
-    font_print_right_large(add_offset((*(s32 *)&text_shadow_x), 240), add_offset((*(s32 *)&text_shadow_y), 29),
-                           0x80000000L, text_buffer, -1);
-    font_print_right_large(240, 29, 0x80FFA888L, text_buffer, -1);
+    font_print_right_large(add_offset(text_shadow_x, 240), add_offset(text_shadow_y, 29), MENU_SHADOW_COLOUR,
+                           text_buffer, -1);
+    font_print_right_large(240, 29, MENU_TEXT_COLOUR, text_buffer, -1);
     sprintf(text_buffer, fmt_decimal, count_gold_weapons() * 4);
-    font_print_right_large(add_offset((*(s32 *)&text_shadow_x), 240), add_offset((*(s32 *)&text_shadow_y), 54),
-                           0x80000000L, text_buffer, -1);
-    font_print_right_large(240, 54, 0x80FFA888L, text_buffer, -1);
+    font_print_right_large(add_offset(text_shadow_x, 240), add_offset(text_shadow_y, 54), MENU_SHADOW_COLOUR,
+                           text_buffer, -1);
+    font_print_right_large(240, 54, MENU_TEXT_COLOUR, text_buffer, -1);
     sprintf(text_buffer, fmt_decimal, count_unspent_gold_bolts());
-    font_print_right_large(add_offset((*(s32 *)&text_shadow_x), 240), add_offset((*(s32 *)&text_shadow_y), 84),
-                           0x80000000L, text_buffer, -1);
-    font_print_right_large(240, 84, 0x80FFA888L, text_buffer, -1);
-    draw_hud_rect_blended_r3(add_offset((*(s32 *)&text_shadow_x), 208), add_offset((*(s32 *)&text_shadow_y), 77),
-                             add_offset((*(s32 *)&text_shadow_x), 242), add_offset((*(s32 *)&text_shadow_y), 80),
-                             0x80000000L, 0);
-    draw_hud_rect_blended_r3(208, 77, 242, 80, 0x80FFA888L, 0);
+    font_print_right_large(add_offset(text_shadow_x, 240), add_offset(text_shadow_y, 84), MENU_SHADOW_COLOUR,
+                           text_buffer, -1);
+    font_print_right_large(240, 84, MENU_TEXT_COLOUR, text_buffer, -1);
+    append_screen_rect_packet(add_offset(text_shadow_x, 208), add_offset(text_shadow_y, 77),
+                              add_offset(text_shadow_x, 242), add_offset(text_shadow_y, 80), MENU_SHADOW_COLOUR, 0);
+    append_screen_rect_packet(208, 77, 242, 80, MENU_TEXT_COLOUR, 0);
     DoGifPaging();
-    return 8;
+    return MENU_DRAW_MIDDLE;
 }

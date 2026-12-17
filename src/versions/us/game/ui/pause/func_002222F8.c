@@ -1,67 +1,68 @@
 /* The US version. The shared one, in src/game/ui/pause.c, says what it does. */
-int update_menu_choice_list(struct MenuScreen *arg0) {
-    struct MenuSystem *g = (struct MenuSystem *)menu_system;
+int update_menu_choice_list(MenuScreen *screen) {
+    MenuSystem *menu = &menu_system;
 
-    if (g->current->focus != arg0) {
+    if (menu->current->focus != screen) {
         return 0;
     }
+    /* KEPT: the pointers in each block, as in update_menu_option_list. */
     {
-        PadState *pad = (PadState *)g_controller_state;
-        if (*(int *)&pad->pressed_unmasked & 0xD00) {
-            if (g->close_locked == 0) {
+        PadState *pad = &g_controller_state;
+        if (pad->pressed_unmasked & PAD_MENU_CLOSE) {
+            if (menu->close_locked == 0) {
                 return 1;
             }
         }
     }
     {
-        PadState *pad2 = (PadState *)g_controller_state;
-        if (*(int *)&pad2->pressed_unmasked & 0x10) {
-            struct MenuSystem *g2 = (struct MenuSystem *)menu_system;
-            MenuPage *t = g2->current->back;
-            if (t != 0) {
-                g2->next = t;
-            } else if (g2->close_locked == 0) {
+        PadState *pad = &g_controller_state;
+        if (pad->pressed_unmasked & PAD_TRIANGLE) {
+            MenuSystem *menu = &menu_system;
+            MenuPage *back = menu->current->back;
+            if (back != 0) {
+                menu->next = back;
+            } else if (menu->close_locked == 0) {
                 return -1;
             }
         }
     }
     {
-        PadState *pad3 = (PadState *)g_controller_state;
-        int old = arg0->data.choices.selection;
-        if ((*(int *)&pad3->pressed_unmasked & 0x1000) && old != 0) {
-            arg0->data.choices.selection = old - 1;
+        PadState *pad = &g_controller_state;
+        int before = screen->data.choices.selection;
+        if ((pad->pressed_unmasked & PAD_UP) && before != 0) {
+            screen->data.choices.selection = before - 1;
         }
         {
-            PadState *pad4 = (PadState *)g_controller_state;
-            if (*(int *)&pad4->pressed_unmasked & 0x4000) {
-                int c = arg0->data.choices.selection;
-                if ((*(Row18 **)&arg0->data.choices.list)[c + 1].w0 != 0) {
-                    arg0->data.choices.selection = c + 1;
+            PadState *pad = &g_controller_state;
+            if (pad->pressed_unmasked & PAD_DOWN) {
+                int selection = screen->data.choices.selection;
+                if (screen->data.choices.list[selection + 1].text != 0) {
+                    screen->data.choices.selection = selection + 1;
                 }
             }
         }
-        if (old != arg0->data.choices.selection) {
-            Moby_PlaySound(1, 17, arg0->moby);
+        if (before != screen->data.choices.selection) {
+            Moby_PlaySound(1, 17, screen->moby);
         }
     }
     {
-        Row18 *rec = &(*(Row18 **)&arg0->data.choices.list)[arg0->data.choices.selection];
-        int n = 0;
-        PadState *pad5;
-        int *e;
+        MenuChoice *choice = &screen->data.choices.list[screen->data.choices.selection];
+        int count = 0;
+        PadState *pad;
+        int *option;
 
-        e = rec->e;
-        if (e[0] != 0) {
+        option = choice->option;
+        if (option[0] != 0) {
             do {
-                n++;
-            } while (e[n] != 0 && n < 4);
+                count++;
+            } while (option[count] != 0 && count < 4);
         }
-        pad5 = (PadState *)g_controller_state;
-        if (*(int *)&pad5->pressed_unmasked & 0x40) {
-            unsigned char *buf = rec->buf;
-            if (buf != 0) {
-                buf[0] = (buf[0] + 1) % n;
-                Moby_PlaySound(0, 17, arg0->moby);
+        pad = &g_controller_state;
+        if (pad->pressed_unmasked & PAD_CROSS) {
+            u8 *value = choice->value;
+            if (value != 0) {
+                *value = (*value + 1) % count;
+                Moby_PlaySound(0, 17, screen->moby);
             }
         }
     }

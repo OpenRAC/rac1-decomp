@@ -1,105 +1,106 @@
 /* The PAL v1.00 version. The shared one, in src/game/ui/pause.c, says what it does. */
-s32 update_menu_stream_image(MenuScreen *stream) {
+s32 update_menu_stream_image(MenuScreen *screen) {
     s32 flags;
-    s32 idx;
-    s32 r;
-    s32 x;
-    s32 y;
-    u8 *p;
-    struct ClutImage *b;
-    u8 *p20;
-    u8 *p420;
+    s32 index;
+    s32 started;
+    s32 width;
+    s32 height;
+    u8 *address;
+    struct ClutImage *image;
+    u8 *clut;
+    u8 *pixels;
 
-    flags = stream->data.stream.flags;
-    if (flags & 1) {
-        idx = stream->data.stream.fixed_entry;
-        if (idx == -1) {
+    flags = screen->data.stream.flags;
+    if (flags & STREAM_FIXED) {
+        index = screen->data.stream.fixed_entry;
+        if (index == -1) {
             return 0;
         }
-    } else if (flags & 2) {
-        idx = selected_level_index_r[0];
-    } else if (flags & 4) {
-        idx = D_001D5F70_209A0.current->focus->data.grid.selected_cell;
-    } else if (flags & 0x100) {
-        idx = D_001D5F70_209A0.current->focus->data.save.slot;
-        if (idx <= -1) {
-            idx = 0;
+    } else if (flags & STREAM_OF_PLANET) {
+        index = selected_level_index;
+    } else if (flags & STREAM_OF_CELL) {
+        index = menu_system.current->focus->data.grid.selected_cell;
+    } else if (flags & STREAM_OF_SAVE) {
+        index = menu_system.current->focus->data.save.slot;
+        if (index < 0) {
+            index = 0;
         }
-        if (idx >= 5) {
-            idx = 4;
+        if (index >= MEMORY_CARD_SLOTS) {
+            index = MEMORY_CARD_SLOTS - 1;
         }
-        if (memory_card_state_r2.busy < 3 && memory_card_state_r2.state < 0) {
-            if (stream->data.stream.state == -1) {
-                stream->data.stream.state = 0;
+        if (memory_card_state.state < 3 && memory_card_state.err < 0) {
+            if (screen->data.stream.state == STREAM_FAILED) {
+                screen->data.stream.state = STREAM_START;
             }
-            idx = memory_card_state_r2.card[0].slots[idx].id;
+            index = memory_card_state.card[0].slots[index].id;
         } else {
-            stream->data.stream.state = -1;
+            screen->data.stream.state = STREAM_FAILED;
         }
     } else {
-        idx = D_001D5F70_209A0.current->focus->data.list.selected;
-        if (idx <= -1) {
-            idx = 0;
+        index = menu_system.current->focus->data.list.selected;
+        if (index < 0) {
+            index = 0;
         }
     }
 
-    switch (stream->data.stream.state) {
-        case 0:
-        case 2:
-            if (idx == stream->data.stream.loaded_entry[0]) {
+    switch (screen->data.stream.state) {
+        case STREAM_START:
+        case STREAM_FIRST_READY:
+            if (index == screen->data.stream.loaded_entry[0]) {
                 break;
             }
-            if (stream->data.stream.buffer[0] == 0) {
+            if (screen->data.stream.buffer[0] == 0) {
                 break;
             }
-            if (cd_read_active_r[0] != 0) {
+            if (cd_read_active[0] != 0) {
                 break;
             }
-            if (stream->data.stream.entries[idx].sector_count == 0) {
+            if (screen->data.stream.entries[index].sector_count == 0) {
                 break;
             }
-            p = (u8 *)stream->data.stream.buffer[0];
-            if (stream->data.stream.flags & 0x20) {
-                r = get_menu_stream_buffer_size_r(stream->data.stream.buffer[0]) -
-                    (stream->data.stream.entries[idx].sector_count << 11);
-                stream->data.stream.read_offset = r;
-                p += r;
+            address = (u8 *)screen->data.stream.buffer[0];
+            if (screen->data.stream.flags & STREAM_PACKED) {
+                started = get_menu_stream_buffer_size(screen->data.stream.buffer[0]) -
+                          (screen->data.stream.entries[index].sector_count << 11);
+                screen->data.stream.read_offset = started;
+                address += started;
             }
-            if (stream->data.stream.flags & 0x10) {
-                r = start_audio_stream_read_r2(p, stream->data.stream.entries[idx].sector,
-                                               stream->data.stream.entries[idx].sector_count);
+            /* KEPT: both are the same in the game too. */
+            if (screen->data.stream.flags & STREAM_FLAG_10) {
+                started = start_audio_stream_read(address, screen->data.stream.entries[index].sector,
+                                                  screen->data.stream.entries[index].sector_count);
             } else {
-                r = start_audio_stream_read_r2(p, stream->data.stream.entries[idx].sector,
-                                               stream->data.stream.entries[idx].sector_count);
+                started = start_audio_stream_read(address, screen->data.stream.entries[index].sector,
+                                                  screen->data.stream.entries[index].sector_count);
             }
-            if (r != 0) {
-                mark_menu_stream_buffer_read_active_r(stream->data.stream.buffer[0]);
-                stream->data.stream.loaded_entry[0] = idx;
-                stream->data.stream.state++;
+            if (started != 0) {
+                mark_menu_stream_buffer_read_active(screen->data.stream.buffer[0]);
+                screen->data.stream.loaded_entry[0] = index;
+                screen->data.stream.state++;
             } else {
-                stream->data.stream.state = -1;
+                screen->data.stream.state = STREAM_FAILED;
             }
             break;
-        case 1:
-        case 3:
-            if (cd_read_active_r[0] != 0) {
+        case STREAM_FIRST_READS:
+        case STREAM_SECOND_READS:
+            if (cd_read_active[0] != 0) {
                 break;
             }
-            clear_menu_stream_buffer_read_active_r(stream->data.stream.buffer[0]);
-            if (stream->data.stream.flags & 0x20) {
-                fast_decompress_r2((u8 *)stream->data.stream.buffer[0] + stream->data.stream.read_offset,
-                                   stream->data.stream.buffer[0]);
-                stream->data.stream.read_offset = 0;
+            clear_menu_stream_buffer_read_active(screen->data.stream.buffer[0]);
+            if (screen->data.stream.flags & STREAM_PACKED) {
+                fast_decompress((u8 *)screen->data.stream.buffer[0] + screen->data.stream.read_offset,
+                                screen->data.stream.buffer[0]);
+                screen->data.stream.read_offset = 0;
             }
-            b = (struct ClutImage *)stream->data.stream.buffer[0];
-            p20 = b->clut;
-            p420 = b->pixels;
-            x = log2dim(b->width);
-            y = log2dim(b->height);
-            level_map_selection.tex0 = register_8bit_texture(x, y, p20, p420, level_map_selection.tex_clut_vram,
-                                                             level_map_selection.tex0_vram);
+            image = (struct ClutImage *)screen->data.stream.buffer[0];
+            clut = image->clut;
+            pixels = image->pixels;
+            width = log2dim(image->width);
+            height = log2dim(image->height);
+            level_map_selection.tex0 = register_8bit_texture(
+                width, height, clut, pixels, level_map_selection.tex_clut_vram, level_map_selection.tex0_vram);
             flush_pending_texture_uploads();
-            stream->data.stream.state = 2;
+            screen->data.stream.state = STREAM_FIRST_READY;
             break;
     }
     return 0;

@@ -16,18 +16,18 @@ s32 update_menu_grid_selection(MenuScreen *grid) {
     MenuGridCell *entry;
     s32 slot;
 
-    if (menu_system_C840.current->focus != grid) {
+    if (menu_system.current->focus != grid) {
         return 0;
     }
-    if ((controller_state_C840.pressed_unmasked & 0xD00) && menu_system_C840.close_locked == 0) {
+    if ((g_controller_state.pressed_unmasked & PAD_MENU_CLOSE) && menu_system.close_locked == 0) {
         return 1;
     }
-    if (controller_state_C840.pressed_unmasked & 0x10) {
-        back_page = menu_system_C840.current->back;
+    if (g_controller_state.pressed_unmasked & PAD_TRIANGLE) {
+        back_page = menu_system.current->back;
         if (back_page != 0) {
-            menu_system_C840.next = back_page;
+            menu_system.next = back_page;
             return 0;
-        } else if (menu_system_C840.close_locked == 0) {
+        } else if (menu_system.close_locked == 0) {
             return -1;
         }
     }
@@ -41,7 +41,7 @@ s32 update_menu_grid_selection(MenuScreen *grid) {
 
     /* Process every pressed direction in order; a page change can also adjust
        column before the following direction checks. */
-    if (controller_state_C840.pressed_unmasked & 0x1000) {
+    if (g_controller_state.pressed_unmasked & PAD_UP) {
         if (row != 0) {
             grid->data.grid.selected_cell -= column_count;
         } else if (grid->data.grid.up != 0) {
@@ -51,14 +51,14 @@ s32 update_menu_grid_selection(MenuScreen *grid) {
                 next_rows = next->data.grid.rows;
                 next_columns = next->data.grid.cols;
                 hidden = 0;
-                if (menu_system_C840.unk134 != 0 && (next->data.grid.flags & 8)) {
+                if (menu_system.unk134 != 0 && (next->data.grid.flags & GRID_HIDDEN_BY_134)) {
                     hidden = 1;
                 }
-                if (menu_system_C840.unk138 != 0 && (next->data.grid.flags & 4)) {
+                if (menu_system.clank_is_away != 0 && (next->data.grid.flags & GRID_NEEDS_CLANK)) {
                     hidden = 1;
                 }
             } while (hidden);
-            menu_system_C840.current->pending_focus = next;
+            menu_system.current->pending_focus = next;
             if (next_columns == 5 && grid->data.grid.cols == 3) {
                 column++;
             }
@@ -72,12 +72,12 @@ s32 update_menu_grid_selection(MenuScreen *grid) {
             }
             next->data.grid.selected_cell =
                 (next_rows - 1) * next_columns + (column < next_columns - 1 ? column : next_columns - 1);
-        } else if (!(grid->data.grid.flags & 0x8000)) {
+        } else if (!(grid->data.grid.flags & GRID_NO_WRAP)) {
             grid->data.grid.selected_cell = column_count * (row_count - 1) + cursor;
         }
     }
 
-    if (controller_state_C840.pressed_unmasked & 0x4000) {
+    if (g_controller_state.pressed_unmasked & PAD_DOWN) {
         if (row + 1 < row_count) {
             grid->data.grid.selected_cell = grid->data.grid.selected_cell + column_count;
         } else if (grid->data.grid.down != 0) {
@@ -86,14 +86,14 @@ s32 update_menu_grid_selection(MenuScreen *grid) {
                 next = next->data.grid.down;
                 next_column_count = next->data.grid.cols;
                 hidden = 0;
-                if (menu_system_C840.unk134 != 0 && (next->data.grid.flags & 8)) {
+                if (menu_system.unk134 != 0 && (next->data.grid.flags & GRID_HIDDEN_BY_134)) {
                     hidden = 1;
                 }
-                if (menu_system_C840.unk138 != 0 && (next->data.grid.flags & 4)) {
+                if (menu_system.clank_is_away != 0 && (next->data.grid.flags & GRID_NEEDS_CLANK)) {
                     hidden = 1;
                 }
             } while (hidden);
-            menu_system_C840.current->pending_focus = next;
+            menu_system.current->pending_focus = next;
             if (next_column_count == 5 && grid->data.grid.cols == 3) {
                 column++;
             }
@@ -106,62 +106,63 @@ s32 update_menu_grid_selection(MenuScreen *grid) {
                 }
             }
             next->data.grid.selected_cell = column < next_column_count - 1 ? column : next_column_count - 1;
-        } else if (!(grid->data.grid.flags & 0x8000)) {
+        } else if (!(grid->data.grid.flags & GRID_NO_WRAP)) {
             grid->data.grid.selected_cell =
                 grid->data.grid.selected_cell - grid->data.grid.cols * (grid->data.grid.rows - 1);
         }
     }
 
-    if (controller_state_C840.pressed_unmasked & 0x8000) {
+    if (g_controller_state.pressed_unmasked & PAD_LEFT) {
         if (column != 0) {
             grid->data.grid.selected_cell = grid->data.grid.selected_cell - 1;
         } else if (grid->data.grid.left != 0) {
-            menu_system_C840.current->pending_focus = grid->data.grid.left;
-        } else if (!(grid->data.grid.flags & 0x8000)) {
+            menu_system.current->pending_focus = grid->data.grid.left;
+        } else if (!(grid->data.grid.flags & GRID_NO_WRAP)) {
             grid->data.grid.selected_cell += grid->data.grid.cols - 1;
         }
     }
 
-    if (controller_state_C840.pressed_unmasked & 0x2000) {
+    if (g_controller_state.pressed_unmasked & PAD_RIGHT) {
         if (column + 1 < column_count) {
             grid->data.grid.selected_cell = grid->data.grid.selected_cell + 1;
         } else if (grid->data.grid.right != 0) {
-            menu_system_C840.current->pending_focus = grid->data.grid.right;
-        } else if (!(grid->data.grid.flags & 0x8000)) {
+            menu_system.current->pending_focus = grid->data.grid.right;
+        } else if (!(grid->data.grid.flags & GRID_NO_WRAP)) {
             grid->data.grid.selected_cell -= grid->data.grid.cols - 1;
         }
     }
 
-    if (grid->data.grid.selected_cell != cursor || menu_system_C840.current->pending_focus != 0) {
-        play_menu_sound_C840(1, 17, grid->moby);
+    if (grid->data.grid.selected_cell != cursor || menu_system.current->pending_focus != 0) {
+        Moby_PlaySound(1, 17, grid->moby);
     }
 
-    if ((controller_state_C840.pressed_unmasked & 0x60) && ((grid->data.grid.flags ^ 1) & 1)) {
-        if (menu_system_C840.select_cooldown != 0) {
+    if ((g_controller_state.pressed_unmasked & (PAD_CROSS | PAD_CIRCLE)) &&
+        ((grid->data.grid.flags ^ GRID_ONLY_SHOWS) & GRID_ONLY_SHOWS)) {
+        if (menu_system.select_cooldown != 0) {
             return 0;
         }
         entry = &grid->data.grid.cells[grid->data.grid.selected_cell];
-        if (entry->id != 0 && item_available_C840[entry->id] != 0) {
-            slot = menu_item_info_C840[entry->id].slot;
-            play_menu_sound_C840(0, 17, grid->moby);
-            menu_system_C840.select_cooldown = 10;
-            if (menu_system_C840.equipped[slot] == entry->id && slot != 0 && slot != 3) {
-                menu_system_C840.equipped[slot] = 0;
+        if (entry->id != 0 && item_available[entry->id] != 0) {
+            slot = item_info_table[entry->id].slot;
+            Moby_PlaySound(0, 17, grid->moby);
+            menu_system.select_cooldown = 10;
+            if (menu_system.equipped[slot] == entry->id && slot != ITEM_IN_HAND && slot != ITEM_ON_BACK) {
+                menu_system.equipped[slot] = 0;
             } else if (entry->id == 24) {
-                if (noop_callback_p(24) != 0 && menu_system_C840.state == 3) {
+                if (noop_callback_p(24) != 0 && menu_system.state == 3) {
                     next_columns = noop_callback_p(24);
-                    hero_C840.refill_drones = 1;
-                    total = hero_C840.ammo_capacity + next_columns;
+                    g_hero.refill_drones = 1;
+                    total = g_hero.ammo_capacity + next_columns;
                     if (total > 6) {
                         total = 6;
                     }
-                    hero_C840.ammo_capacity = total;
+                    g_hero.ammo_capacity = total;
                 }
             } else {
-                menu_system_C840.equipped[slot] = entry->id;
+                menu_system.equipped[slot] = entry->id;
             }
         } else {
-            play_menu_sound_C840(2, 17, grid->moby);
+            Moby_PlaySound(2, 17, grid->moby);
         }
     }
     return 0;

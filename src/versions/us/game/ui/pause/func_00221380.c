@@ -1,71 +1,69 @@
 /* The US version. The shared one, in src/game/ui/pause.c, says what it does. */
-int draw_checking_memory_card_data_menu(struct Stream *menu) {
-    FontWindow_21380 text_window;
-    short window_fields[12];
-    struct Cell *entry;
+int draw_checking_memory_card_data_menu(MenuScreen *screen) {
+    FontWindow window;
+    FontWindow first_window;
+    MenuGridCell *entry;
     char *text;
-    int state = menu->state;
+    int state = screen->data.stream.state;
     long texture;
     int first;
-    unsigned char *tp;
 
-    if (state < 2) {
-        if (!(menu->flags & 0x100)) {
-            return 1;
+    if (state < STREAM_FIRST_READY) {
+        if (!(screen->data.stream.flags & STREAM_OF_SAVE)) {
+            return MENU_DRAW_NOTHING;
         }
-        if (((MemoryCardState *)memory_card_state)->card[0].type != 2) {
+        if (memory_card_state.card[0].type != 2) {
             goto done;
         }
-        if (((MemoryCardState *)memory_card_state)->busy < 3 && ((MemoryCardState *)memory_card_state)->state < 0) {
+        if (memory_card_state.state < 3 && memory_card_state.err < 0) {
             goto done;
         }
         SetupGifPaging(0);
-        text = ((char *(*)(int))msg_string)(((struct MS *)menu_system)->card_op_pending
-                                                ? ((struct MS *)menu_system)->card_op_text
-                                                : TEXT_CARD_CHECKING);
-        ((void *(*)(void *, int, unsigned int))libc_memset)(window_fields, 0, sizeof(window_fields));
-        window_fields[1] = menu->height + 1;
-        window_fields[0] = 1;
-        window_fields[2] = 1;
-        window_fields[3] = menu->width + 1;
-        window_fields[4] = menu->width >> 1;
-        window_fields[5] = 5;
-        window_fields[8] = 16;
-        window_fields[9] = 5;
-        text_window = *(FontWindow_21380 *)window_fields;
-        font_print_window_small(&text_window, 0x80000000L, text, -1);
-        text_window.anchor_y = (menu->height - text_window.rendered_height) >> 1;
-        text_window.flags ^= 4;
-        font_print_window_small(&text_window, 0x80000000L, text, -1);
-        text_window.top--;
-        text_window.bottom--;
-        text_window.left--;
-        text_window.right--;
-        text_window.anchor_x--;
-        text_window.anchor_y--;
-        font_print_window_small(&text_window, 0x80FFA888L, text, -1);
+        text = msg_string(menu_system.card_op_pending ? menu_system.card_op_text : TEXT_CARD_CHECKING);
+        libc_memset(&first_window, 0, sizeof(first_window));
+        first_window.bottom = screen->height + 1;
+        first_window.top = 1;
+        first_window.left = 1;
+        first_window.right = screen->width + 1;
+        first_window.x = screen->width >> 1;
+        first_window.y = 5;
+        first_window.line_height = 16;
+        first_window.flags = FONT_WINDOW_CENTER_X | FONT_WINDOW_MEASURE;
+        window = first_window;
+        font_print_window_small(&window, MENU_SHADOW_COLOUR, text, -1);
+        window.y = (screen->height - window.text_height) >> 1;
+        window.flags ^= FONT_WINDOW_MEASURE;
+        font_print_window_small(&window, MENU_SHADOW_COLOUR, text, -1);
+        window.top--;
+        window.bottom--;
+        window.left--;
+        window.right--;
+        window.x--;
+        window.y--;
+        font_print_window_small(&window, MENU_TEXT_COLOUR, text, -1);
         DoGifPaging();
         goto done;
     }
-    if (menu->flags & 4) {
-        first = state < 4;
-        entry = &((struct MS *)menu_system)->current->focus->cells[menu->loaded_entry[first ^ 1]];
-        if (entry->kind == 0 && (tp = (unsigned char *)&item_available, tp[entry->id] == 0)) {
-            return 1;
+    if (screen->data.stream.flags & STREAM_OF_CELL) {
+        first = state < STREAM_SECOND_READY;
+        entry = &menu_system.current->focus->data.grid.cells[screen->data.stream.loaded_entry[first ^ 1]];
+        if (entry->kind == 0 && item_available[entry->id] == 0) {
+            return MENU_DRAW_NOTHING;
         }
         if (entry->kind == 1 && gSpecialItems[entry->id] == 0) {
-            return 1;
+            return MENU_DRAW_NOTHING;
         }
     }
     SetupGifPaging(0);
-    if (menu->state < 4) {
-        texture = load_texture_file_v(menu->buffer[0]);
+    if (screen->data.stream.state < STREAM_SECOND_READY) {
+        texture = load_texture_file_v(screen->data.stream.buffer[0]);
     } else {
-        texture = load_texture_file_v(menu->buffer[1]);
+        texture = load_texture_file_v(screen->data.stream.buffer[1]);
     }
-    DrawTexturedQuad(0, 0, fs_aa_buffer[0xB0], fs_aa_buffer[0xB1], 0, 0, menu->tw, menu->th, 0x80808080L, texture);
+    DrawTexturedQuad(0, 0, fs_aa_buffer.target_width, fs_aa_buffer.target_height, 0, 0,
+                     screen->data.stream.texture_width, screen->data.stream.texture_height, 0x80808080L, texture);
     DoGifPaging();
-    return 16;
+    return MENU_DRAW_ALL;
 done:
-    return 2;
+    return MENU_DRAW_CORNER;
 }

@@ -1,77 +1,78 @@
 /* The JP version. The shared one, in src/game/ui/pause.c, says what it does. */
-int update_menu_option_list(char *arg0) {
-    char *g = menu_system;
-    int sel = *(char **)(*(char **)(g + 4) + 0x40) == arg0;
+int update_menu_option_list(MenuScreen *screen) {
+    MenuSystem *menu = &menu_system;
+    int has_focus = menu->current->focus == screen;
 
-    if (*(int *)(arg0 + 0x3C) != 0) {
-        int t = *(int *)(arg0 + 0x3C) - 1;
-        *(int *)(arg0 + 0x3C) = t;
-        gFade = (float)(t < 5 ? t : 4) * 0.25f;
+    if (screen->data.options.fade_timer != 0) {
+        int left = screen->data.options.fade_timer - 1;
+        screen->data.options.fade_timer = left;
+        gFade = (float)(left < 5 ? left : 4) * 0.25f;
         return 0;
     }
-    if (!sel) {
+    if (!has_focus) {
         return 0;
     }
+    /* KEPT: the pointers to the pad and the menu in each block; with one for the function other registers are used. */
     {
-        char *pad = g_controller_state;
-        if (*(int *)(pad + 0x1C4) & 0xD00) {
-            if (*(int *)(g + 0x124) == 0) {
+        PadState *pad = &g_controller_state;
+        if (pad->pressed_unmasked & PAD_MENU_CLOSE) {
+            if (menu->close_locked == 0) {
                 return 1;
             }
         }
     }
     {
-        char *pad2 = g_controller_state;
-        if (*(int *)(pad2 + 0x1C4) & 0x10) {
-            char *g2 = menu_system;
-            int t = *(int *)(*(char **)(g2 + 4) + 0x38);
-            if (t != 0) {
-                *(int *)(g2 + 8) = t;
+        PadState *pad = &g_controller_state;
+        if (pad->pressed_unmasked & PAD_TRIANGLE) {
+            MenuSystem *menu = &menu_system;
+            MenuPage *back = menu->current->back;
+            if (back != 0) {
+                menu->next = back;
                 return 0;
             }
-            if (*(int *)(g2 + 0x124) == 0) {
+            if (menu->close_locked == 0) {
                 return -1;
             }
         }
     }
     {
-        char *pad3 = g_controller_state;
-        int old = *(int *)(arg0 + 0x38);
-        if ((*(int *)(pad3 + 0x1C4) & 0x1000) && old != 0) {
-            *(int *)(arg0 + 0x38) = old - 1;
+        PadState *pad = &g_controller_state;
+        int before = screen->data.options.selection;
+        if ((pad->pressed_unmasked & PAD_UP) && before != 0) {
+            screen->data.options.selection = before - 1;
         }
         {
-            char *pad4 = g_controller_state;
-            if (*(int *)(pad4 + 0x1C4) & 0x4000) {
-                int c = *(int *)(arg0 + 0x38);
-                if ((*(Row14 **)(arg0 + 0x34))[c + 1].w0 != 0) {
-                    *(int *)(arg0 + 0x38) = c + 1;
+            PadState *pad = &g_controller_state;
+            if (pad->pressed_unmasked & PAD_DOWN) {
+                int selection = screen->data.options.selection;
+                if (screen->data.options.list[selection + 1].text != 0) {
+                    screen->data.options.selection = selection + 1;
                 }
             }
         }
         {
-            char *pad5 = g_controller_state;
-            if (*(int *)(pad5 + 0x1C4) & 0x60) {
-                Moby_PlaySound(0, 17, *(int *)(arg0 + 0x14));
-                if ((*(Row14 **)(arg0 + 0x34))[*(int *)(arg0 + 0x38)].flags & 1) {
-                    if (*(unsigned char *)&requested_video_mode_i) {
-                        char *g3 = menu_system;
-                        mode_freeze_init(6, *(void **)(g3 + 4), 0);
+            PadState *pad = &g_controller_state;
+            if (pad->pressed_unmasked & (PAD_CROSS | PAD_CIRCLE)) {
+                Moby_PlaySound(0, 17, screen->moby);
+                if (screen->data.options.list[screen->data.options.selection].flags & MENU_OPTION_VIDEO_MODE) {
+                    if (*(u8 *)&requested_video_mode) {
+                        MenuSystem *menu = &menu_system;
+                        mode_freeze_init(6, menu->current, 0);
                     } else {
                         FadeToBlack(4);
-                        *(int *)(arg0 + 0x3C) = scale_game_frame_count(16);
-                        *(unsigned char *)&requested_video_mode_i = !*(unsigned char *)&requested_video_mode_i;
+                        screen->data.options.fade_timer = scale_game_frame_count(16);
+                        *(u8 *)&requested_video_mode = !*(u8 *)&requested_video_mode;
                     }
                 } else {
-                    unsigned char *buf = (*(Row14 **)(arg0 + 0x34))[*(int *)(arg0 + 0x38)].buf;
-                    if (buf != 0) {
-                        buf[0] = !buf[0];
+                    u8 *flag = screen->data.options.list[screen->data.options.selection].flag;
+                    if (flag != 0) {
+                        *flag = !*flag;
                     }
                 }
             }
         }
-        if (*(int *)(arg0 + 0x38) != old) {
-            Moby_PlaySound(1, 17, *(int *)(arg0 + 0x14));
+        if (screen->data.options.selection != before) {
+            Moby_PlaySound(1, 17, screen->moby);
         }
     }
     return 0;

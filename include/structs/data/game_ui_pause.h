@@ -2,35 +2,13 @@
 #define STRUCTS_DATA_GAME_UI_PAUSE_H
 
 #include "common.h"
+#include "structs/menu.h"
 
 typedef struct {
     char b[32];
 } Blk32;
 
-typedef struct {
-    int val;
-    void *addr;
-    int c1;
-    int c2;
-    int zero;
-} Entry14;
-
-typedef struct {
-    unsigned short a; /* +0 */
-    short b; /* +2 */
-    short c; /* +4 */
-    short id; /* +6 */
-    short idx; /* +8 */
-} Item0A;
-
-typedef struct {
-    unsigned short a; /* +0 */
-    short b; /* +2 */
-    int c; /* +4 */
-    unsigned short d; /* +8 */
-    short e; /* +A */
-} Out0C;
-
+/* The animation in which Ratchet takes an item. */
 typedef struct HandGadgetAnimation {
     s32 resource_first;
     s32 resource_count;
@@ -46,9 +24,25 @@ typedef struct HandGadgetAnimation {
     s32 attachment2_animation;
 } HandGadgetAnimation;
 
+/* An animation of Ratchet in the menu, with what goes with it (queue_preview_animation). */
 typedef struct {
-    int unk00;
-    int arg[13];
-} Rec38;
+    s32 state; /* PreviewRequestState */
+    s32 animation;
+    s32 start; /* PreviewRequestStart */
+    s32 delay; /* so many frames after the animation the next one may start */
+    s32 item;
+    s32 item_animation;
+    s32 attachment0_class; /* -1 none */
+    s32 attachment0_animation;
+    s32 attachment1_class;
+    s32 attachment1_animation;
+    s32 attachment2_class;
+    s32 attachment2_animation;
+    s32 first_binding;
+    s32 binding_count;
+} PreviewAnimationRequest;
+
+/* The size of the queue. */
+#define PREVIEW_REQUESTS 8
 
 #endif /* STRUCTS_DATA_GAME_UI_PAUSE_H */

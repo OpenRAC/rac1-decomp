@@ -1099,7 +1099,7 @@ void check_hero_item_reward_conditions(void) {
         help_request(HELP_QUICK_SELECT_SETUP, 80);
 }
 extern int challenge_mode MACRO_ADDR;
-extern int D_0015EF20 MACRO_ADDR;
+extern int challenge_mode_count MACRO_ADDR;
 extern unsigned char selector_available[] MACRO_ADDR;
 extern unsigned char cheat_input_sequences[][16];
 
@@ -1110,7 +1110,7 @@ void scan_hero_input_sequences(void) {
     Hero *g;
     int s;
     int i;
-    if (challenge_mode == 0 && D_0015EF20 == 0)
+    if (challenge_mode == 0 && challenge_mode_count == 0)
         return;
     g = &g_hero;
     s = 0;

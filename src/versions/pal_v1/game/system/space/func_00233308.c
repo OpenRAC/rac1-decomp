@@ -41,7 +41,7 @@ void DoSpaceTransition(void) {
     view_context_b.f22C = 128.0f;
     SetBackgroundColor(0, 0, 0);
     if (space_load_level < 0) {
-        while (memory_card_state_r.busy >= 3 || memory_card_state_r.state >= 0) {
+        while (memory_card_state_r.state >= 3 || memory_card_state_r.err >= 0) {
             memcard_update_state();
             Menu_RunStateHandler();
         }
@@ -144,7 +144,7 @@ void DoSpaceTransition(void) {
                 tick_space_transition();
             } while (service_level_archive_load() == 0);
         }
-        while (memory_card_state_r.busy != 2 || memory_card_state_r.state >= 0) {
+        while (memory_card_state_r.state != 2 || memory_card_state_r.err >= 0) {
             flush_cache(0);
             sce_gs_sync_v(0);
             memcard_update_state();

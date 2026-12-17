@@ -1,58 +1,60 @@
 /* The JP version. The shared one, in src/game/ui/pause.c, says what it does. */
-int MissionMenu_DrawObjectives(char *arg) {
-    TextBox_p t;
-    TextBox_p s;
-    int mask;
-    int n;
+int MissionMenu_DrawObjectives(MenuScreen *screen) {
+    FontWindow window;
+    FontWindow first;
+    int done;
+    int count;
     int i;
     int y;
-    int *list;
-    int *ids;
+    int *choice;
+    int *missions;
 
     y = 24;
     i = 0;
-    mask = 0;
+    done = 0;
     SetupGifPaging(0);
-    n = collect_mission_ids((void *)SCRATCHPAD, &mask, (void *)0, 0);
+    count = collect_mission_ids((void *)SCRATCHPAD, &done, (void *)0, 0);
     VU1_addGSregister(GS_REG_ALPHA, GS_BLEND_MIX);
     VU1_addGSregister(GS_REG_TEST, GS_TEST_ALPHA(16));
-    FP68E8(4, 4, 0x80FFA888L, MSGS(TEXT_MISSIONS), -1);
-    ((void *(*)(void *, int, int))libc_memset)(s.f, 0, 24);
-    s.f[1] = *(unsigned short *)(arg + 0x24);
-    s.f[3] = *(unsigned short *)(arg + 0x20);
-    s.f[8] = 16;
-    t = s;
-    if (i < n) {
-        list = (int *)(arg + 0x30);
-        ids = (int *)SCRATCHPAD;
+    FontPrintLarge(4, 4, MENU_TEXT_COLOUR, msg_string(TEXT_MISSIONS), -1);
+    libc_memset(&first, 0, sizeof(first));
+    first.bottom = *(unsigned short *)&screen->height;
+    first.right = *(unsigned short *)&screen->width;
+    first.line_height = 16;
+    window = first;
+    if (i < count) {
+        choice = screen->data.missions.choice;
+        missions = (int *)SCRATCHPAD;
         do {
-            int sel = *(int *)((char *)list + (level_map_selection.level << 2)) == i;
-            int color = 0x80FFA888;
-            int h;
-            int alt = y + 0xA;
-            if (sel)
-                color = 0x8020FFFF;
-            if (sel)
+            int chosen = /* KEPT: choice[level]; by its index the sum is the other way round. */
+                *(int *)((char *)choice + (level_map_selection.level << 2)) == i;
+            int colour = MENU_TEXT_COLOUR;
+            int lines;
+            int middle = y + 10;
+            if (chosen)
+                colour = MENU_SELECTED_COLOUR;
+            if (chosen)
                 disable_font_color_codes();
-            t.f[5] = y;
-            t.f[4] = 16;
-            font_print_window_small(t.f, color, MSGS(*ids), -1);
-            if (sel)
+            window.y = y;
+            window.x = 16;
+            font_print_window_small(&window, colour, msg_string(*missions), -1);
+            if (chosen)
                 enable_font_color_codes();
-            h = (short)t.f[7];
-            h = h / (short)t.f[8];
-            ids++;
-            draw_menu_selection_marker(9, (h == 2) ? y + 0x10 : alt, (mask >> i) & 1);
-            y += h * 16;
+            lines = window.text_height;
+            lines = lines / window.line_height;
+            missions++;
+            draw_menu_selection_marker(9, (lines == 2) ? y + 16 : middle, (done >> i) & 1);
+            y += lines * 16;
             i++;
-        } while (i < n);
+        } while (i < count);
     }
-    if (mask < 0) {
-        t.f[9] = 1;
-        t.f[5] = y + 8;
-        t.f[4] = *(int *)(arg + 0x24) >> 1;
-        font_print_window_small(t.f, 0x8020FFFFL, MSGS(TEXT_ALL_MISSIONS_COMPLETE), -1);
+    /* The highest bit is set when all of them are done. */
+    if (done < 0) {
+        window.flags = FONT_WINDOW_CENTER_X;
+        window.y = y + 8;
+        window.x = screen->height >> 1;
+        font_print_window_small(&window, MENU_SELECTED_COLOUR, msg_string(TEXT_ALL_MISSIONS_COMPLETE), -1);
     }
     DoGifPaging();
-    return 2;
+    return MENU_DRAW_CORNER;
 }

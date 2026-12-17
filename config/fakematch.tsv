@@ -63,12 +63,49 @@ src/game/ui/hud.c	show_hud_element	kept	all four at once
 src/game/ui/map.c	-	padding	retail's padding between functions
 src/game/ui/menu.c	-	padding	retail's padding between functions
 src/game/ui/menu.c	-	padding	retail's padding between functions
+src/game/ui/pause.c	-	kept	an int array; as a short GCC takes its address from the gp register
+src/game/ui/pause.c	-	kept	copied as 8 bytes; as the struct in McSaveSlot it would be copied by words
+src/game/ui/pause.c	-	kept	more names for item_info_table. The three updates below need the address once for each argument
+src/game/ui/pause.c	-	kept	resident_class_slot_by_id has a second name with MACRO_ADDR here, the test is on the index and not
+src/game/ui/pause.c	-	kept	the number of texts, read through a pointer of its own; the loop of the game has a second copy of the
 src/game/ui/pause.c	-	padding	retail's padding between functions
 src/game/ui/pause.c	-	padding	retail's padding between functions
 src/game/ui/pause.c	-	padding	retail's padding between functions
 src/game/ui/pause.c	-	padding	retail's padding between functions
 src/game/ui/pause.c	-	padding	retail's padding between functions
+src/game/ui/pause.c	LoadHandGadget	kept	[i]; by its index the sum comes later
+src/game/ui/pause.c	LoadHandGadget	kept	in one line; apart the values are stored in another order
+src/game/ui/pause.c	MissionMenu_DrawObjectives	kept	choice[level]; by its index the sum is the other way round
+src/game/ui/pause.c	PauseAllSounds	kept	one pointer per group; with one for the whole function the code is different
+src/game/ui/pause.c	add_offset	kept	these two are functions in the game too; a plain + or / gives other code
+src/game/ui/pause.c	build_pause_item_list	kept	(gold != 0) << 2 in one line has a branch
+src/game/ui/pause.c	clear_menu_stream_buffer_read_active	kept	two pointers to the flags; with the struct the address is made in one step
+src/game/ui/pause.c	clear_preview_resource_bindings	kept	the three tables in locals of this block; used by their names they are loaded in another order
+src/game/ui/pause.c	close_menu_system	kept	one pointer per block; with one for the whole function the code is different
+src/game/ui/pause.c	draw_menu_preview_objects	kept	slots[i]; by its index the sum is the other way round, here and at the end
+src/game/ui/pause.c	draw_pause_ring	marked	the value is not used
+src/game/ui/pause.c	enter_menu_mission_list	kept	with the field itself the code is different
+src/game/ui/pause.c	find_next_pause_page	kept	one pointer per block; with one for the whole function the code is different
+src/game/ui/pause.c	handle_cyclic_menu_selection_input	kept	one in each block, as in update_menu_option_list
+src/game/ui/pause.c	mark_menu_stream_buffer_read_active	kept	two pointers to the flags; with the struct the address is made in one step
+src/game/ui/pause.c	move_to_shadow	kept	the sizes read as u16; as int the code reads 32 bits
+src/game/ui/pause.c	parse_typed_resource_record	kept	one return at the end; a return in each branch is one instruction shorter
+src/game/ui/pause.c	render_level_effects_and_screen_sprites	kept	the width in the first loop and the flags in the second; with two variables the registers are different
+src/game/ui/pause.c	render_level_effects_and_screen_sprites	marked	nothing uses these 80 bytes, but the stack of the game has them
+src/game/ui/pause.c	save_entry_action	kept	a function of its own that gives a short; written in place the code has no branch
+src/game/ui/pause.c	saving_data_menu	kept	the first date; with the index the sum is another
+src/game/ui/pause.c	update_ammo_preview_transform	kept	not DEG(360) and DEG(180); these have fewer digits
 src/game/ui/pause.c	update_item_preview_transform	marked	volatile: this store keeps its place (one function differs without it)
+src/game/ui/pause.c	update_menu_choice_list	kept	the pointers in each block, as in update_menu_option_list
+src/game/ui/pause.c	update_menu_cycle_selection	kept	one in each block, as in update_menu_option_list
+src/game/ui/pause.c	update_menu_item_slots	kept	the whole table; with a pointer to the row the code is different
+src/game/ui/pause.c	update_menu_option_list	kept	the pointers to the pad and the menu in each block; with one for the function other registers are used
+src/game/ui/pause.c	update_menu_resource_stream	kept	both are the same in the game too
+src/game/ui/pause.c	update_menu_resource_stream	kept	both are the same in the game too
+src/game/ui/pause.c	update_menu_resource_stream	kept	both are the same in the game too
+src/game/ui/pause.c	update_menu_stream_image	kept	both are the same in the game too
+src/game/ui/pause.c	update_skill_point_and_gold_weapon_menu_entries	kept	a pointer to the list in each block; by the name itself the address is made in another way
+src/game/ui/pause.c	update_timed_menu_sequence	kept	a pointer; with the field itself the step is read before the title is set
 src/game/ui/transition.c	-	kept	data/executable.h has it as bytes
 src/game/ui/transition.c	-	kept	it gives a whole TEX0
 src/game/ui/transition.c	-	kept	only its first byte is read
@@ -208,11 +245,29 @@ src/overlays/shared/weapon_hud_and_counters.c	hud_draw_gauge_frame	kept	a plain 
 src/overlays/shared/weapon_hud_and_counters.c	hud_screen_position	kept	not just !(anchor & HUD_ANCHOR_TOP)
 src/overlays/shared/weapon_hud_and_counters.c	initialize_eight_slot_hud_selector	kept	all four at once
 src/overlays/shared/weapon_hud_and_counters.c	select_moby_context	marked	without volatile, only this store moves, from here to near the end
+src/versions/jp/game/ui/pause/func_0021D7A0.c	update_menu_item_slots	kept	the whole table; with a pointer to the row the code is different
+src/versions/jp/game/ui/pause/func_00220690.c	MissionMenu_DrawObjectives	kept	choice[level]; by its index the sum is the other way round
+src/versions/jp/game/ui/pause/func_00221E60.c	update_menu_option_list	kept	the pointers to the pad and the menu in each block; with one for the function other registers are used
+src/versions/jp/game/ui/pause/func_002222F8.c	update_menu_choice_list	kept	the pointers in each block, as in update_menu_option_list
+src/versions/jp/game/ui/pause/func_00223490.c	update_timed_menu_sequence	kept	a pointer; with the field itself the step is read before the title is set
+src/versions/jp/game/ui/pause/func_00224040.c	saving_data_menu	kept	the first date; with the index the sum is another
+src/versions/jp/game/ui/pause/func_00228160.c	update_skill_point_and_gold_weapon_menu_entries	kept	a pointer to the list in each block; by the name itself the address is made in another way
 src/versions/jp/game/ui/transition/func_001EABE8.c	transition_load_wad	kept	the locals, and offset again for a slot below; they give the order of the loads
 src/versions/jp/game/ui/transition/func_001EABE8.c	transition_load_wad	marked	table, also in the next two; it gives the address a register of its own
 src/versions/jp/game/ui/vendor/func_0023A220.c	render_vendor_buy_label_pass	kept	the size in a variable keeps the order of the multiply
 src/versions/jp/overlays/shared/pause_menu/func_L00_00284410.c	process_unlock_code_input	marked	the number through memory; as a plain constant it is not kept in a register
 src/versions/pal_v1/game/system/pad/func_002181F0.c	func_002181F0_r	marked	a guess standing in for PAL's input lock test. `quiet` and these stores are invented:
+src/versions/pal_v1/game/ui/pause/func_00220690.c	MissionMenu_DrawObjectives	kept	choice[level]; by its index the sum is the other way round
+src/versions/pal_v1/game/ui/pause/func_002209A0.c	update_menu_stream_image	kept	both are the same in the game too
+src/versions/pal_v1/game/ui/pause/func_00220DF0.c	update_menu_resource_stream	kept	both are the same in the game too
+src/versions/pal_v1/game/ui/pause/func_00220DF0.c	update_menu_resource_stream	kept	both are the same in the game too
+src/versions/pal_v1/game/ui/pause/func_00220DF0.c	update_menu_resource_stream	kept	both are the same in the game too
+src/versions/pal_v1/game/ui/pause/func_00221E60.c	update_menu_option_list	kept	the pointers to the pad and the menu in each block; with one for the function other registers are used
+src/versions/pal_v1/game/ui/pause/func_002222F8.c	update_menu_choice_list	kept	the pointers in each block, as in update_menu_option_list
+src/versions/pal_v1/game/ui/pause/func_00222DB0.c	handle_cyclic_menu_selection_input	kept	one in each block, as in update_menu_option_list
+src/versions/pal_v1/game/ui/pause/func_00222E98.c	update_menu_cycle_selection	kept	one in each block, as in update_menu_option_list
+src/versions/pal_v1/game/ui/pause/func_00223490.c	update_timed_menu_sequence	kept	a pointer; with the field itself the step is read before the title is set
+src/versions/pal_v1/game/ui/pause/func_00224040.c	saving_data_menu	kept	the first date; with the index the sum is another
 src/versions/pal_v1/game/ui/transition/func_001EABE8.c	transition_load_wad	kept	the locals, and offset again for a slot below; they give the order of the loads
 src/versions/pal_v1/game/ui/transition/func_001EABE8.c	transition_load_wad	marked	table, also in the next two; it gives the address a register of its own
 src/versions/pal_v1/game/ui/vendor/func_0023A220.c	render_vendor_buy_label_pass	kept	the size in a variable keeps the order of the multiply
@@ -221,6 +276,14 @@ src/versions/pal_v1/overlays/shared/pause_menu/func_L00_00284410.c	process_unloc
 src/versions/pal_v1/overlays/shared/vendor_menu/func_L00_0029BA20.c	open_vendor_menu	kept	pos.y; written by its name, the next line loads its offset too early
 src/versions/pal_v1/overlays/shared/walloper_and_beam_effects/func_L00_002BA7C8.c	build_beam_and_arc_points	marked	a never-taken branch (cprop proves dead == 0, then jump deletes it). Retail
 src/versions/us/game/system/pad/func_002181F0.c	func_002181F0_r	marked	a guess standing in for PAL's input lock test. `quiet` and these stores are invented:
+src/versions/us/game/ui/pause/func_002209A0.c	update_menu_stream_image	kept	both are the same in the game too
+src/versions/us/game/ui/pause/func_00220DF0.c	update_menu_resource_stream	kept	both are the same in the game too
+src/versions/us/game/ui/pause/func_00220DF0.c	update_menu_resource_stream	kept	both are the same in the game too
+src/versions/us/game/ui/pause/func_00220DF0.c	update_menu_resource_stream	kept	both are the same in the game too
+src/versions/us/game/ui/pause/func_00221E60.c	update_menu_option_list	kept	the pointers to the pad and the menu in each block; with one for the function other registers are used
+src/versions/us/game/ui/pause/func_002222F8.c	update_menu_choice_list	kept	the pointers in each block, as in update_menu_option_list
+src/versions/us/game/ui/pause/func_00223490.c	update_timed_menu_sequence	kept	a pointer; with the field itself the step is read before the title is set
+src/versions/us/game/ui/pause/func_00224040.c	saving_data_menu	kept	the first date; with the index the sum is another
 src/versions/us/game/ui/vendor/func_0023A220.c	render_vendor_buy_label_pass	kept	the size in a variable keeps the order of the multiply
 src/versions/us/overlays/shared/pause_menu/func_L00_00284410.c	process_unlock_code_input	marked	the number through memory; as a plain constant it is not kept in a register
 src/versions/us/overlays/shared/walloper_and_beam_effects/func_L00_002BA7C8.c	build_beam_and_arc_points	marked	a never-taken branch (cprop proves dead == 0, then jump deletes it). Retail

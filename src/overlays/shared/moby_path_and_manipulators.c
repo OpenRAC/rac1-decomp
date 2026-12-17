@@ -50,7 +50,7 @@ struct MobyBound;
 extern int current_moby_mission_complete MACRO_ADDR;
 extern unsigned char mission_state[] MACRO_ADDR;
 extern int challenge_mode MACRO_ADDR;
-extern int D_0015EF20 MACRO_ADDR;
+extern int challenge_mode_count MACRO_ADDR;
 extern int active_play_frame_count MACRO_ADDR;
 extern int game_clock_ticks[] MACRO_ADDR;
 extern float g_frame_time MACRO_ADDR;
@@ -103,13 +103,13 @@ void spawn_randomized_bolt_drop(Moby *a, int b, int c, int flags, int idx) {
         b = 1;
     }
     n = random_integer_below(c - b + 1) + b;
-    if (challenge_mode || D_0015EF20) {
+    if (challenge_mode || challenge_mode_count) {
         n <<= 1;
     }
     if (n < 500) {
         if (f84 && active_play_frame_count) {
             m = (int)((float)scale_ticks(60) * 60.0f) * game_clock_ticks[2] / game_clock_ticks[1];
-            if (challenge_mode || D_0015EF20) {
+            if (challenge_mode || challenge_mode_count) {
                 m /= 2;
             }
             if (m < 150) {

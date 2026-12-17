@@ -1497,7 +1497,7 @@ int gHelpDeskVoice DATA_SECTION(D_0015EF1C) = {
 #include "data_inc/D_0015EF1C.inc"
 };
 
-u32 D_0015EF20 DATA_SECTION(D_0015EF20) = 0;
+u32 challenge_mode_count DATA_SECTION(D_0015EF20) = 0;
 
 int game_clock_ticks DATA_SECTION(D_0015EF24) = {0};
 

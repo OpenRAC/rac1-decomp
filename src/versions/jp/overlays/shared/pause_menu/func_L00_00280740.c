@@ -4,7 +4,7 @@ int Menu_GoNextWithFlag(void) {
     if (pressed & (PAD_CIRCLE | PAD_CROSS)) {
         MenuSystem *menu = &level_menu_system;
         MenuPage *page;
-        menu->unkD4 = 0;
+        menu->question = 0;
         page = menu->current;
         menu->next = page->back;
         page->confirmed = 1;

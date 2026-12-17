@@ -1,23 +1,23 @@
 /* The JP version. The shared one, in src/game/ui/pause.c, says what it does. */
-int draw_item_preview_screen(char *arg0) {
-    short buf[10];
-    char *p = *(char **)(current_menu_page + 0x40);
+int draw_item_preview_screen(MenuScreen *screen) {
+    short window[10]; /* a FontWindow, without the last two fields */
+    MenuScreen *grid = current_menu_page->focus;
 
-    if (((unsigned char *)&item_available)[*(short *)(*(int *)(p + 0x3C) * 10 + *(char **)(p + 0x48) + 6)] == 0) {
+    if (item_available[grid->data.grid.cells[grid->data.grid.selected_cell].id] == 0) {
         return 0;
     }
-    if (*(int *)(arg0 + 0x44) != 0) {
-        DrawMobyList(*(int *)(arg0 + 0x44), 1);
-        if (*(int *)(arg0 + 0x48) != 0) {
-            DrawMobyList(*(int *)(arg0 + 0x48), 1);
+    if (screen->data.preview.moby != 0) {
+        DrawMobyList((int)screen->data.preview.moby, 1);
+        if (screen->data.preview.second_moby != 0) {
+            DrawMobyList((int)screen->data.preview.second_moby, 1);
         }
-        return 8;
+        return MENU_DRAW_MIDDLE;
     }
     SetupGifPaging(0);
-    pack_image_descriptor(buf, arg0);
-    buf[8] = 16;
-    buf[9] = 3;
-    font_print_window_regular(buf, 0x80FFA888L, msg_string(TEXT_USES_NO_AMMO), -1);
+    pack_image_descriptor(window, screen);
+    ((FontWindow *)window)->line_height = 16;
+    ((FontWindow *)window)->flags = FONT_WINDOW_CENTER_X | FONT_WINDOW_CENTER_Y;
+    font_print_window_regular(window, MENU_TEXT_COLOUR, msg_string(TEXT_USES_NO_AMMO), -1);
     DoGifPaging();
-    return 2;
+    return MENU_DRAW_CORNER;
 }

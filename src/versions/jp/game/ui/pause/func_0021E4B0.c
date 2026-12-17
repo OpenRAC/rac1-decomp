@@ -1,115 +1,117 @@
 extern void func_J_001F81F8(void);
 
 /* The JP version. The shared one, in src/game/ui/pause.c, says what it does. */
-int draw_menu_text_list(Menu *menu) {
+int draw_menu_text_list(MenuScreen *menu) {
     int size;
-    int kind;
+    int font_number;
     int focused;
-    unsigned char *font;
-    int n;
-    MenuItem *p;
-    int rowh;
-    int glyphs;
+    unsigned char *metrics;
+    int count;
+    struct MenuTextItem *entry;
+    int row_height;
+    int texture;
     int i;
-    int sel;
-    int en;
+    int selected;
+    int enabled;
     int color;
     char *text;
     int end;
     int y;
 
     size = 14;
-    kind = 1;
-    font = normal_font_metrics;
-    focused = ((MenuPage *)current_menu_page)->focus == (MenuScreen *)menu;
-    if (menu->flags & 4) {
+    font_number = 1;
+    metrics = normal_font_metrics;
+    focused = current_menu_page->focus == menu;
+    if (menu->data.list.flags & LIST_LARGE_FONT) {
         size = 14;
-        kind = 1;
-        font = normal_font_metrics;
+        font_number = 1;
+        metrics = normal_font_metrics;
     }
-    if (menu->flags & 8) {
+    if (menu->data.list.flags & LIST_SMALL_FONT) {
         size = 14;
-        kind = 1;
-        font = normal_font_metrics;
+        font_number = 1;
+        metrics = normal_font_metrics;
     }
     VU1_addGSregister(GS_REG_ALPHA, GS_BLEND_MIX);
     VU1_addGSregister(GS_REG_TEST, GS_TEST_ALPHA(4) | GS_DEPTH_OFF);
     SetupGifPaging(0);
 
-    n = 0;
-    p = menu->items;
-    while (p->text != 0) {
-        p++;
-        n++;
+    count = 0;
+    entry = menu->data.list.items;
+    while (entry->text != 0) {
+        entry++;
+        count++;
     }
-    if (menu->flags & 0x10) {
-        rowh = size + 3;
+    if (menu->data.list.flags & LIST_FIXED_ROWS) {
+        row_height = size + 3;
     } else {
-        rowh = menu->height / (n + 1);
+        row_height = menu->height / (count + 1);
     }
-    y = rowh - size / 2;
+    y = row_height - size / 2;
     {
-        short box[12] = {4, menu->height - 4, 0, menu->width - 2, 0, y - menu->scroll, 0, 0, size + 2};
+        FontWindow box = {4, menu->height - 4, 0, menu->width - 2, 0, y - menu->data.list.scroll, 0, 0, size + 2};
 
-        glyphs = GetEffectTex(kind);
-        for (i = 0; menu->items[i].text != 0; i++) {
-            sel = 0;
-            if (focused && menu->sel == i) {
-                sel = 1;
+        texture = GetEffectTex(font_number);
+        for (i = 0; menu->data.list.items[i].text != 0; i++) {
+            selected = 0;
+            if (focused && menu->data.list.selected == i) {
+                selected = 1;
             }
-            en = menu->items[i].enabled != 0;
-            if (menu->flags & 2) {
-                color = 0x80FFA888;
-            } else if (sel) {
-                color = en ? 0x8020FFFF : 0x80006060;
+            enabled = menu->data.list.items[i].action != 0;
+            if (menu->data.list.flags & LIST_NO_HIGHLIGHT) {
+                color = MENU_TEXT_COLOUR;
+            } else if (selected) {
+                color = enabled ? MENU_SELECTED_COLOUR : 0x80006060;
             } else {
-                color = en ? 0x80FFA888 : 0x80303030;
+                color = enabled ? MENU_TEXT_COLOUR : 0x80303030;
             }
-            if (!(menu->flags & 0x10000) && sel && box[5] < 4) {
-                menu->scroll -= 4;
+            if (!(menu->data.list.flags & LIST_NEVER_SCROLLS) && selected && box.y < 4) {
+                menu->data.list.scroll -= 4;
             }
-            text = msg_string(menu->items[i].text);
-            box[4] = (menu->flags & 0xA00) ? 32 : 4;
-            if (menu->flags & 0x400) {
-                box[9] = 1;
-                box[4] = menu->width >> 1;
+            text = msg_string(menu->data.list.items[i].text);
+            box.x = (menu->data.list.flags & (LIST_SKILL_POINTS | LIST_LANGUAGES)) ? 32 : 4;
+            if (menu->data.list.flags & LIST_CENTER) {
+                box.flags = FONT_WINDOW_CENTER_X;
+                box.x = menu->width >> 1;
             }
-            if (sel) {
+            if (selected) {
                 disable_font_color_codes();
             }
-            ((void (*)(void *, long, char *, int, int, void *))func_J_001F81F8)(box, color, text, -1, glyphs, font);
-            if (sel) {
+            ((void (*)(void *, long, char *, int, int, void *))func_J_001F81F8)(&box, color, text, -1, texture,
+                                                                                metrics);
+            if (selected) {
                 enable_font_color_codes();
             }
-            if (menu->flags & 0x200) {
-                draw_menu_selection_marker(15, box[5] + 9, gSkillPoints[i] != 0);
+            if (menu->data.list.flags & LIST_SKILL_POINTS) {
+                draw_menu_selection_marker(15, box.y + 9, gSkillPoints[i] != 0);
             }
-            if (menu->flags & 0x800) {
-                draw_menu_selection_marker(15, box[5] + 9, g_game_language == menu->items[i].id);
+            if (menu->data.list.flags & LIST_LANGUAGES) {
+                draw_menu_selection_marker(15, box.y + 9, g_game_language == menu->data.list.items[i].param.value);
             }
-            box[5] += box[7];
-            if (menu->items[i].subtext != 0) {
-                text = msg_string(menu->items[i].subtext);
-                box[4] = 20;
-                ((void (*)(void *, long, char *, int, int, void *))func_J_001F81F8)(box, color, text, -1, glyphs, font);
-                box[5] += rowh;
+            box.y += box.text_height;
+            if (menu->data.list.items[i].subtext != 0) {
+                text = msg_string(menu->data.list.items[i].subtext);
+                box.x = 20;
+                ((void (*)(void *, long, char *, int, int, void *))func_J_001F81F8)(&box, color, text, -1, texture,
+                                                                                    metrics);
+                box.y += row_height;
             }
-            box[5] += 8;
-            if (!(menu->flags & 0x10000) && sel) {
-                end = box[5] + box[7];
-                if (box[1] < end) {
-                    if (menu->flags & 0x8000) {
-                        menu->scroll += end - box[1];
+            box.y += 8;
+            if (!(menu->data.list.flags & LIST_NEVER_SCROLLS) && selected) {
+                end = box.y + box.text_height;
+                if (box.bottom < end) {
+                    if (menu->data.list.flags & LIST_SCROLLS_AT_ONCE) {
+                        menu->data.list.scroll += end - box.bottom;
                     } else {
-                        menu->scroll += 4;
+                        menu->data.list.scroll += 4;
                     }
                 }
             }
         }
     }
     DoGifPaging();
-    if (menu->flags & 0x8000) {
-        menu->flags ^= 0x8000;
+    if (menu->data.list.flags & LIST_SCROLLS_AT_ONCE) {
+        menu->data.list.flags ^= LIST_SCROLLS_AT_ONCE;
         return 1;
     }
     return 2;

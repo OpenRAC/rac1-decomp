@@ -46,7 +46,7 @@ int play_mpeg_movie(int a, int b, int c, char *state, int e) {
 extern int movie_frame_count MACRO_ADDR;
 extern int decode_mode MACRO_ADDR;
 extern int challenge_mode MACRO_ADDR;
-extern int D_0015EF20 MACRO_ADDR;
+extern int challenge_mode_count MACRO_ADDR;
 extern int g_current_level_index MACRO_ADDR;
 /* pad state at g_controller_state: two words read at 0x1A0/0x1A4 */
 extern PadState g_controller_state;
@@ -95,7 +95,7 @@ int read_mpeg(char *vd, char *rb, int *file) {
             movie_play_step = 7;
             if (decode_mode == 2 && g_controller_state.pressed != 0) {
                 hit = 1;
-            } else if ((challenge_mode || D_0015EF20 || decode_mode || g_current_level_index <= 0) &&
+            } else if ((challenge_mode || challenge_mode_count || decode_mode || g_current_level_index <= 0) &&
                        (g_controller_state.pressed & PAD_START)) {
                 hit = 1;
             } else if ((g_controller_state.held & (PAD_L2 | PAD_R2 | PAD_L1 | PAD_R1)) == 0xF &&

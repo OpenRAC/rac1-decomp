@@ -1,18 +1,18 @@
 /* The US version. The shared one, in src/game/ui/pause.c, says what it does. */
-int draw_menu_selection_text(MenuScreen *arg0) {
-    MemoryCardState *b = (MemoryCardState *)memory_card_state;
-    int row =
-        b->card[0].slots[*(int *)(*(char **)(*(char **)&((struct MenuSystem *)menu_system)->current + 0x40) + 0x40)].id;
+int draw_menu_selection_text(MenuScreen *screen) {
+    MenuSystem *menu = &menu_system;
+    MemoryCardState *card = &memory_card_state;
+    int planet = card->card[0].slots[menu->current->focus->data.save.slot].id;
 
     SetupGifPaging(0);
-    if (b->busy < 3 && b->state < 0 && b->card[0].type == 2) {
-        if (row == -1) {
-            FontPrintCenter(arg0->width / 2, arg0->height / 2 - 8, 0x80FFA888L, msg_string(TEXT_EMPTY), -1);
+    if (card->state < 3 && card->err < 0 && card->card[0].type == 2) {
+        if (planet == -1) {
+            FontPrintCenter(screen->width / 2, screen->height / 2 - 8, MENU_TEXT_COLOUR, msg_string(TEXT_EMPTY), -1);
         } else {
-            FontPrintCenter(arg0->width / 2, 4, 0x80FFA888L, msg_string(planet_icon_rows_i[row].a), -1);
-            FontPrintCenter(arg0->width / 2, 20, 0x80FFA888L, msg_string(planet_icon_rows_i[row].b), -1);
+            FontPrintCenter(screen->width / 2, 4, MENU_TEXT_COLOUR, msg_string(level_select_texts[planet].planet), -1);
+            FontPrintCenter(screen->width / 2, 20, MENU_TEXT_COLOUR, msg_string(level_select_texts[planet].place), -1);
         }
     }
     DoGifPaging();
-    return 2;
+    return MENU_DRAW_CORNER;
 }

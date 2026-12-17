@@ -1631,7 +1631,7 @@ extern char save_clock_time[] MACRO_ADDR;
 extern unsigned char level_visit_state[];
 extern int gBolts MACRO_ADDR;
 extern int game_clock_ticks MACRO_ADDR;
-extern int D_0015EF20 MACRO_ADDR;
+extern int challenge_mode_count MACRO_ADDR;
 extern int mode_freeze_flags MACRO_ADDR;
 extern char memcard_game_data_buffer[];
 extern char memcard_level_data_buffer[];
@@ -1696,7 +1696,7 @@ int memcard_Save(int slot, int flags) {
         *(int *)(q + *(int *)(q + 0x14) * 0x1C + 0x20) = g_current_level_index_m;
         *(int *)(q + *(int *)(q + 0x14) * 0x1C + 0x2C) = game_clock_ticks;
         memcpy(names + *(int *)(q + 0x14) * 28, save_clock_time, 8);
-        *(int *)(q + *(int *)(q + 0x14) * 0x1C + 0x28) = D_0015EF20;
+        *(int *)(q + *(int *)(q + 0x14) * 0x1C + 0x28) = challenge_mode_count;
         memcard_PrepData(memcard_game_data_buffer, 0, mc_gamedata);
         memcard_PrepData(memcard_level_data_buffer, ((struct MemoryCardState *)q)->xD0, mc_leveldata);
         if (flags >= 0) {

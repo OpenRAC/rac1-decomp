@@ -1,70 +1,70 @@
 extern int D_E1_001D5C94;
 /* The PAL v1.00 version. The shared one, in src/game/ui/pause.c, says what it does. */
-s32 sound_options_menu(struct SoundMenu *menu) {
+s32 sound_options_menu(MenuScreen *menu) {
     s32 previous_selection;
     s32 *sound_volume_ptr;
     s32 previous_music_volume;
     s32 previous_sound_volume;
     s32 scaled_sound_volume;
 
-    if ((((s32)g_controller_state_r2.pressed_unmasked) & 0xD00) && (D_E1_001D5C94 == 0)) {
+    if ((g_controller_state.pressed_unmasked & PAD_MENU_CLOSE) && (D_E1_001D5C94 == 0)) {
         return 1;
     }
-    if (((s32)g_controller_state_r2.pressed_unmasked) & 0x10) {
-        MenuPage *back_page = menu_system_r5.current->back;
+    if (g_controller_state.pressed_unmasked & PAD_TRIANGLE) {
+        MenuPage *back_page = menu_system.current->back;
 
         if (back_page != 0) {
-            menu_system_r5.next = back_page;
-        } else if (menu_system_r5.close_locked == 0) {
+            menu_system.next = back_page;
+        } else if (menu_system.close_locked == 0) {
             return -1;
         }
     }
-    previous_selection = menu->selected_option;
-    if (((s32)g_controller_state_r2.pressed_unmasked) & 0x1000) {
-        menu->selected_option = (previous_selection + 2) % 3;
+    previous_selection = menu->data.list.selected;
+    if (g_controller_state.pressed_unmasked & PAD_UP) {
+        menu->data.list.selected = (previous_selection + 2) % 3;
     }
-    if (((s32)g_controller_state_r2.pressed_unmasked) & 0x4000) {
-        menu->selected_option = (menu->selected_option + 1) % 3;
+    if (g_controller_state.pressed_unmasked & PAD_DOWN) {
+        menu->data.list.selected = (menu->data.list.selected + 1) % 3;
     }
-    if ((menu->selected_option != previous_selection) || (menu_system_r5.current->pending_focus != 0)) {
-        Moby_PlaySound(1, 17, menu->sound_owner);
-        if (menu->flags & 0x20) {
-            selected_level_index_r2 = menu_level_indices_r[menu->selected_option];
+    if ((menu->data.list.selected != previous_selection) || (menu_system.current->pending_focus != 0)) {
+        Moby_PlaySound(1, 17, menu->moby);
+        if (menu->data.list.flags & LIST_CHOOSES_PLANET) {
+            selected_level_index = menu_level_indices[menu->data.list.selected];
         }
     }
-    previous_music_volume = music_volume_r;
-    previous_sound_volume = sound_volume_r;
-    sound_volume_ptr = &sound_volume_r;
-    if (((s32)g_controller_state_r2.held_unmasked) & 0x2000) {
-        if (menu->selected_option == 0) {
-            sound_volume_r = (previous_sound_volume + 3 < 0x401) ? previous_sound_volume + 3 : 0x400;
+    previous_music_volume = music_volume;
+    previous_sound_volume = sound_volume;
+    sound_volume_ptr = &sound_volume;
+    if (g_controller_state.held_unmasked & PAD_RIGHT) {
+        if (menu->data.list.selected == 0) {
+            sound_volume = (previous_sound_volume + 3 < 1025) ? previous_sound_volume + 3 : 1024;
         }
-        if (menu->selected_option == 1) {
-            music_volume_r = (previous_music_volume + 3 < 0x401) ? previous_music_volume + 3 : 0x400;
-        }
-    }
-    if (((s32)g_controller_state_r2.held_unmasked) & 0x8000) {
-        if (menu->selected_option == 0) {
-            sound_volume_r = (sound_volume_r - 3 <= 0) ? 0 : sound_volume_r - 3;
-        }
-        if (menu->selected_option == 1) {
-            music_volume_r = (music_volume_r - 3 <= 0) ? 0 : music_volume_r - 3;
+        if (menu->data.list.selected == 1) {
+            music_volume = (previous_music_volume + 3 < 1025) ? previous_music_volume + 3 : 1024;
         }
     }
-    if ((previous_music_volume != music_volume_r) || (previous_sound_volume != *sound_volume_ptr)) {
-        voice_pool_r.group_0_volume = *sound_volume_ptr * 8 / 10;
-        voice_pool_r.group_2_volume = voice_pool_r.group_1_volume = music_volume_r;
-        voice_pool_r.group_3_volume = *sound_volume_ptr * 7 / 10;
+    if (g_controller_state.held_unmasked & PAD_LEFT) {
+        if (menu->data.list.selected == 0) {
+            sound_volume = (sound_volume - 3 <= 0) ? 0 : sound_volume - 3;
+        }
+        if (menu->data.list.selected == 1) {
+            music_volume = (music_volume - 3 <= 0) ? 0 : music_volume - 3;
+        }
+    }
+    if ((previous_music_volume != music_volume) || (previous_sound_volume != *sound_volume_ptr)) {
+        voice_pool.group_volume[0] = *sound_volume_ptr * 8 / 10;
+        voice_pool.group_volume[2] = voice_pool.group_volume[1] = music_volume;
+        voice_pool.group_volume[3] = *sound_volume_ptr * 7 / 10;
         scaled_sound_volume = *sound_volume_ptr * 7 / 10;
-        voice_pool_r.group_4_volume = scaled_sound_volume;
-        voice_pool_r.group_5_volume = *sound_volume_ptr;
+        voice_pool.group_volume[4] = scaled_sound_volume;
+        voice_pool.group_volume[5] = *sound_volume_ptr;
     }
-    if (((s32)g_controller_state_r2.pressed_unmasked) & 0x40) {
-        if (menu->selected_option == 2) {
-            playback_mode_r = !playback_mode_r;
+    if (g_controller_state.pressed_unmasked & PAD_CROSS) {
+        if (menu->data.list.selected == 2) {
+            playback_mode = !playback_mode;
         }
-        snd_SetPlaybackMode(!playback_mode_r);
-        Moby_PlaySound(0, 17, menu->sound_owner);
+        snd_SetPlaybackMode(!playback_mode);
+        Moby_PlaySound(0, 17, menu->moby);
     }
     return 0;
 }

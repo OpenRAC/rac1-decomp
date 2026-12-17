@@ -1,22 +1,22 @@
 /* The US version. The shared one, in src/game/ui/pause.c, says what it does. */
 int rebuild_configured_text_label_list(void) {
-    int ids[8];
-    int names[7];
-    int i, n;
+    int cheats[8];
+    int texts[7];
+    int i, count;
 
-    *(Blk32 *)ids = cheat_menu_ids_init;
-    *(Blk28 *)names = cheat_menu_text_ids_init;
-    n = 0;
+    *(Blk32 *)cheats = cheat_menu_ids_init;
+    *(Blk28 *)texts = cheat_menu_text_ids_init;
+    count = 0;
     for (i = 0; i < 12; i++) {
-        if (ids[i] != -1 && selector_available[ids[i]] != 0) {
-            cheat_toggle_menu_items[n].val = names[i];
-            cheat_toggle_menu_items[n].addr = &gCheats[ids[i]];
-            cheat_toggle_menu_items[n].c1 = TEXT_ON;
-            cheat_toggle_menu_items[n].c2 = TEXT_OFF;
-            cheat_toggle_menu_items[n].zero = 0;
-            n++;
+        if (cheats[i] != -1 && selector_available[cheats[i]] != 0) {
+            cheat_toggle_menu_items[count].text = texts[i];
+            cheat_toggle_menu_items[count].flag = &gCheats[cheats[i]];
+            cheat_toggle_menu_items[count].on_text = TEXT_ON;
+            cheat_toggle_menu_items[count].off_text = TEXT_OFF;
+            cheat_toggle_menu_items[count].flags = 0;
+            count++;
         }
     }
-    cheat_toggle_menu_items[n].val = 0;
+    cheat_toggle_menu_items[count].text = 0;
     return 0;
 }

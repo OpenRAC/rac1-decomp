@@ -1,8 +1,8 @@
 /* The JP version. The shared one, in src/game/ui/pause.c, says what it does. */
-s32 DrawCheatsMenu(struct CheatsMenu *menu) {
-    FontWindow text_window;
-    s16 window_fields[12];
-    struct CheatMenuEntry *entry;
+s32 DrawCheatsMenu(MenuScreen *menu) {
+    FontWindow window;
+    FontWindow first_window;
+    MenuOption *entry;
     s32 entry_count;
     s32 entry_index;
     s32 draw_index;
@@ -11,47 +11,46 @@ s32 DrawCheatsMenu(struct CheatsMenu *menu) {
     s32 color;
     s32 enabled;
 
-    VU1_addGSregister_r3(GS_REG_TEST, GS_TEST_ALPHA(4) | GS_DEPTH_OFF);
+    VU1_addGSregister(GS_REG_TEST, GS_TEST_ALPHA(4) | GS_DEPTH_OFF);
     SetupGifPaging(0);
-    if ((menu->flags & 1) && menu->entries->text_id == 0) {
-        libc_memset_r2(window_fields, 0, sizeof(window_fields));
-        window_fields[1] = menu->height + 1;
-        window_fields[3] = menu->width + 1;
-        window_fields[4] = menu->width >> 1;
-        window_fields[0] = 1;
-        window_fields[2] = 1;
-        window_fields[5] = menu->height / 3;
-        window_fields[8] = 16;
-        window_fields[9] = 1;
+    if ((menu->data.options.flags & 1) && menu->data.options.list->text == 0) {
+        libc_memset(&first_window, 0, sizeof(first_window));
+        first_window.bottom = menu->height + 1;
+        first_window.right = menu->width + 1;
+        first_window.x = menu->width >> 1;
+        first_window.top = 1;
+        first_window.left = 1;
+        first_window.y = menu->height / 3;
+        first_window.line_height = 16;
+        first_window.flags = FONT_WINDOW_CENTER_X;
 
-        text_window = *(FontWindow *)window_fields;
-        font_print_window_regular_r2(&text_window, 0x80FFA888, msg_string_r4(TEXT_NO_CHEATS), -1);
+        window = first_window;
+        font_print_window_regular(&window, MENU_TEXT_COLOUR, msg_string(TEXT_NO_CHEATS), -1);
     }
-    /* Entries end at a zero text ID; each retail entry occupies 0x14 bytes. */
     entry_count = 0;
-    while (menu->entries[entry_count].text_id != 0) {
+    while (menu->data.options.list[entry_count].text != 0) {
         entry_count++;
     }
     line_spacing = menu->height / (entry_count + 1);
     draw_y = menu->height / (entry_count + 1) - 8;
     entry_index = 0;
     draw_index = 0;
-    if (menu->entries[0].text_id != 0) {
+    if (menu->data.options.list[0].text != 0) {
         do {
-            entry = &menu->entries[draw_index];
-            color = entry_index == menu->selected_entry ? 0x8020FFFF : 0x80FFA888;
+            entry = &menu->data.options.list[draw_index];
+            color = entry_index == menu->data.options.selection ? MENU_SELECTED_COLOUR : MENU_TEXT_COLOUR;
             enabled = 0;
-            if (entry->enabled_flag != 0) {
-                enabled = *entry->enabled_flag;
+            if (entry->flag != 0) {
+                enabled = *entry->flag;
             }
-            FontPrintLarge_r2(12, draw_y, color, msg_string_r4(entry->text_id), -1);
-            font_print_right_v(menu->width - 0xC, draw_y, 0x80FFA888,
-                               msg_string_r4(enabled ? entry->enabled_text_id : entry->disabled_text_id), -1);
+            FontPrintLarge(12, draw_y, color, msg_string(entry->text), -1);
+            font_print_right_v(menu->width - 12, draw_y, MENU_TEXT_COLOUR,
+                               msg_string(enabled ? entry->on_text : entry->off_text), -1);
             draw_y += line_spacing;
             draw_index++;
             entry_index++;
-        } while (menu->entries[entry_index].text_id != 0);
+        } while (menu->data.options.list[entry_index].text != 0);
     }
     DoGifPaging();
-    return 2;
+    return MENU_DRAW_CORNER;
 }

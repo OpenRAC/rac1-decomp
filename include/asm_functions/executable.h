@@ -174,7 +174,6 @@ extern void sync_dcache_range(void *, void *);
 extern int terminate_thread(int);
 extern void transform_vector(void *, void *, void *);
 extern void update_moby_grids(void *, int);
-extern void update_preview_animation_and_attachments(int, void *, void *, void *, void *, void *);
 extern void upload_used_moby_textures(int);
 extern float vec_distance_xy(void *, void *);
 extern float func_001F9CE8(void *);

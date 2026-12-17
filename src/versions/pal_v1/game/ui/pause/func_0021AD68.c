@@ -1,61 +1,53 @@
 extern int D_E1_001D5C94;
 /* The PAL v1.00 version. The shared one, in src/game/ui/pause.c, says what it does. */
-int update_menu_icon_list(MenuScreen *arg0) {
-    {
-        PadState *pad = (PadState *)g_controller_state;
-        if (*(int *)&pad->pressed_unmasked & 0xD00) {
-            if (D_E1_001D5C94 == 0) {
-                return 1;
-            }
+int update_menu_icon_list(MenuScreen *screen) {
+    if ((g_controller_state.pressed_unmasked & PAD_MENU_CLOSE) && D_E1_001D5C94 == 0) {
+        return 1;
+    }
+    if (g_controller_state.pressed_unmasked & PAD_TRIANGLE) {
+        MenuSystem *menu = &menu_system;
+        MenuPage *back = menu->current->back;
+        if (back != 0) {
+            menu->next = back;
+        } else if (menu->close_locked == 0) {
+            return -1;
         }
     }
     {
-        PadState *pad2 = (PadState *)g_controller_state;
-        if (*(int *)&pad2->pressed_unmasked & 0x10) {
-            struct MenuSystem *g = (struct MenuSystem *)menu_system;
-            MenuPage *t = g->current->back;
-            if (t != 0) {
-                g->next = t;
-            } else if (g->close_locked == 0) {
-                return -1;
+        PadState *pad = &g_controller_state;
+        int pressed = pad->pressed_unmasked;
+        int old = screen->data.icons.cursor;
+        if ((pressed & PAD_UP) && old != 0) {
+            screen->data.icons.cursor = old - 1;
+        }
+        if (pressed & PAD_DOWN) {
+            int next = screen->data.icons.cursor + 1;
+            if (next < screen->data.icons.count) {
+                screen->data.icons.cursor = next;
             }
+        }
+        if (screen->data.icons.cursor != old) {
+            Moby_PlaySound(1, 17, screen->moby);
         }
     }
     {
-        PadState *pad3 = (PadState *)g_controller_state;
-        int v = *(int *)&pad3->pressed_unmasked;
-        int old = arg0->data.icons.cursor;
-        if ((v & 0x1000) && old != 0) {
-            arg0->data.icons.cursor = old - 1;
-        }
-        if (v & 0x4000) {
-            int c = arg0->data.icons.cursor + 1;
-            if (c < arg0->data.icons.count) {
-                arg0->data.icons.cursor = c;
-            }
-        }
-        if (arg0->data.icons.cursor != old) {
-            Moby_PlaySound(1, 17, arg0->moby);
-        }
-    }
-    {
-        int t = arg0->height * 16;
-        if (t / 608 >= arg0->data.icons.count) {
-            arg0->data.icons.first_y = 96;
+        int height = screen->height * 16;
+        if (height / ICON_ROW_HEIGHT >= screen->data.icons.count) {
+            screen->data.icons.first_y = 96;
         } else {
-            int q = (t - 0x28) / 608;
-            int n;
-            if (arg0->data.stream.read_offset >= arg0->data.icons.cursor) {
-                arg0->data.stream.read_offset = arg0->data.icons.cursor - 1;
-                if (arg0->data.stream.read_offset < 0) {
-                    arg0->data.stream.read_offset = 0;
+            int rows = (height - 40) / ICON_ROW_HEIGHT;
+            int before_last;
+            if (screen->data.icons.first_row >= screen->data.icons.cursor) {
+                screen->data.icons.first_row = screen->data.icons.cursor - 1;
+                if (screen->data.icons.first_row < 0) {
+                    screen->data.icons.first_row = 0;
                 }
             }
-            n = q - 2;
-            if (arg0->data.stream.read_offset < arg0->data.icons.cursor - n) {
-                arg0->data.stream.read_offset = arg0->data.icons.cursor - n;
+            before_last = rows - 2;
+            if (screen->data.icons.first_row < screen->data.icons.cursor - before_last) {
+                screen->data.icons.first_row = screen->data.icons.cursor - before_last;
             }
-            arg0->data.icons.first_y = 0x190 - arg0->data.stream.read_offset * 608;
+            screen->data.icons.first_y = 400 - screen->data.icons.first_row * ICON_ROW_HEIGHT;
         }
     }
     return 0;

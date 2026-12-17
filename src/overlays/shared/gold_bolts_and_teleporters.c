@@ -1597,7 +1597,7 @@ void activate_teleporter_and_record_state(char *moby) {
 extern LevelState novalis_checkpoint_level_state;
 
 extern float g_frame_time_sq MACRO_ADDR;
-extern int D_0015EF20 MACRO_ADDR;
+extern int challenge_mode_count MACRO_ADDR;
 extern unsigned char g_hero_field_20a5[] NOT_SDA;
 extern float teleporter_child_motion_acceleration_gp SDATA(teleporter_child_motion_acceleration_gp);
 extern float teleporter_child_motion_deceleration_gp SDATA(teleporter_child_motion_deceleration_gp);
@@ -1635,7 +1635,7 @@ void TeleporterPadUpdate(char *moby) {
             ((Moby *)moby)->state = 1;
     }
     if (data->hide_until_flag != 0) {
-        if (D_0015EF20 == 0) {
+        if (challenge_mode_count == 0) {
             *(int *)&((Moby *)moby)->collision = 0;
             ((Moby *)moby)->flags |= 0x41;
             return;

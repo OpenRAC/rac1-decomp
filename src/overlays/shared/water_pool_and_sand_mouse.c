@@ -1262,7 +1262,7 @@ typedef struct {
     u8 pad_10[48];
     s32 slot; /* 0x40: -1 none, else index into D_L01_001DEB10 */
 } SaleVars;
-extern s32 D_0015EF20 SDATA(D_0015EF20);
+extern s32 challenge_mode_count SDATA(challenge_mode_count);
 extern s32 novalis_game_mode_r __asm__("D_L01_0015F6A8") MACRO_ADDR;
 extern s32 gBolts MACRO_ADDR;
 extern s32 gold_weapon_case_item_ids_by_slot[];
@@ -1278,7 +1278,7 @@ void gold_weapon_case_update(struct Moby *m) {
     s32 item;
     ItemPrice *price;
 
-    if (v != 0 && v->slot != -1 && ((v->slot ^ 1) & 1) && (D_0015EF20) == 0) {
+    if (v != 0 && v->slot != -1 && ((v->slot ^ 1) & 1) && (challenge_mode_count) == 0) {
         DeleteMoby_r(m);
         return;
     }

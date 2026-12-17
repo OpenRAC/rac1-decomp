@@ -1,38 +1,38 @@
 extern int D_E1_001D5C94;
 /* The PAL v1.00 version. The shared one, in src/game/ui/pause.c, says what it does. */
-int handle_cyclic_menu_selection_input(struct MenuScreen *arg0) {
-    PadState *pad = (PadState *)g_controller_state;
-    int w, old;
+int handle_cyclic_menu_selection_input(MenuScreen *screen) {
+    PadState *pad = &g_controller_state; /* KEPT: one in each block, as in update_menu_option_list. */
+    int pressed, before;
 
-    if (*(int *)&pad->pressed_unmasked & 0xD00) {
+    if (pad->pressed_unmasked & PAD_MENU_CLOSE) {
         if (D_E1_001D5C94 == 0) {
             return 1;
         }
     }
     {
-        PadState *pad2 = (PadState *)g_controller_state;
-        if (*(int *)&pad2->pressed_unmasked & 0x10) {
-            struct MenuSystem *g = (struct MenuSystem *)menu_system;
-            MenuPage *t = g->current->back;
-            if (t != 0) {
-                g->next = t;
-            } else if (g->close_locked == 0) {
+        PadState *pad = &g_controller_state;
+        if (pad->pressed_unmasked & PAD_TRIANGLE) {
+            MenuSystem *menu = &menu_system;
+            MenuPage *back = menu->current->back;
+            if (back != 0) {
+                menu->next = back;
+            } else if (menu->close_locked == 0) {
                 return -1;
             }
         }
     }
     {
-        PadState *pad3 = (PadState *)g_controller_state;
-        w = pad3->pressed;
+        PadState *pad = &g_controller_state;
+        pressed = pad->pressed;
     }
-    old = arg0->data.list.selected;
-    if (w & 0x40) {
-        arg0->data.list.selected = (old + 1) % 30;
-    } else if (w & 0x20) {
-        arg0->data.list.selected = (old + 29) % 30;
+    before = screen->data.list.selected;
+    if (pressed & PAD_CROSS) {
+        screen->data.list.selected = (before + 1) % 30;
+    } else if (pressed & PAD_CIRCLE) {
+        screen->data.list.selected = (before + 29) % 30;
     }
-    if (arg0->data.list.selected != old) {
-        Moby_PlaySound(1, 17, arg0->moby);
+    if (screen->data.list.selected != before) {
+        Moby_PlaySound(1, 17, screen->moby);
     }
     return 0;
 }

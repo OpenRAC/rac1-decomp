@@ -20,7 +20,7 @@ void play_level_loading_slides(s32 language_index, s32 first_slide, s32 second_s
     }
     sce_gs_sync_v(0);
     VU1_initChain();
-    for (frame = 0; frame < duration_ticks && memory_card_state_r.busy < 3 && memory_card_state_r.state < 0; frame++) {
+    for (frame = 0; frame < duration_ticks && memory_card_state_r.state < 3 && memory_card_state_r.err < 0; frame++) {
         alpha = 128;
         ResetGsRegisters();
         PutDrawBufferSmall();

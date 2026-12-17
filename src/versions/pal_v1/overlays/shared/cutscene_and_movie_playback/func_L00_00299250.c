@@ -67,7 +67,7 @@ void handle_pause_input(void) {
         return;
     }
     if (((AreaS *)memory_card_state)->wFC && !(r = (unsigned char *)gSpecialItems)[0x10] &&
-        cinematic_mode_frames >= 8 && !D_0015EF20 && !g_hero.fall_fade_pending && g_hero.health.hp &&
+        cinematic_mode_frames >= 8 && !challenge_mode_count && !g_hero.fall_fade_pending && g_hero.health.hp &&
         scale_ticks(30) < level_frame_counter && g_current_level_index) {
         ((void (*)(int, int))mode_freeze_init)(5, 0);
         r[0x10] = 1;

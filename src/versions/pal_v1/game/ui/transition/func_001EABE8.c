@@ -161,6 +161,6 @@ void transition_load_wad(void) {
     cnt = (offset = resident_class_slot_by_id[MOBY_CLASS_MENU_PANEL]);
     if (cnt >= 0) {
         moby_class_resources[cnt]->sound_defs = (s32)D_E1_00186160;
-        moby_class_resources[cnt]->pad_D[0] = 5;
+        moby_class_resources[cnt]->unkD = 5;
     }
 }

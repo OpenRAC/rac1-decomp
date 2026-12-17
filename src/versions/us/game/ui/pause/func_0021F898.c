@@ -1,38 +1,38 @@
 /* The US version. The shared one, in src/game/ui/pause.c, says what it does. */
-int DrawQuitGameMenu(char *arg0) {
-    short box[12];
-    int w = *(int *)(arg0 + 0x20);
-    int h = *(int *)(arg0 + 0x24);
-    int cx;
-    int y1, y2, y3;
-    int a, b, x;
+int DrawQuitGameMenu(MenuScreen *screen) {
+    FontWindow window;
+    int width = screen->width;
+    int height = screen->height;
+    int middle;
+    int title_y, no_y, yes_y;
+    int answer_width, yes_width, x;
 
-    libc_memset(box, 0, 24);
-    cx = w / 2;
-    y1 = h - 0x40;
-    y2 = h - 0x28;
-    y3 = h - 0x14;
-    box[2] = 4;
-    box[3] = w - 4;
-    box[4] = cx;
-    box[5] = 6;
-    box[6] = w;
-    box[7] = h;
-    box[8] = 16;
-    box[9] = 1;
-    box[1] = h;
+    libc_memset(&window, 0, sizeof(window));
+    middle = width / 2;
+    title_y = height - 64;
+    no_y = height - 40;
+    yes_y = height - 20;
+    window.left = 4;
+    window.right = width - 4;
+    window.x = middle;
+    window.y = 6;
+    window.text_width = width;
+    window.text_height = height;
+    window.line_height = 16;
+    window.flags = FONT_WINDOW_CENTER_X;
+    window.bottom = height;
     SetupGifPaging(0);
     VU1_addGSregister(GS_REG_TEST, GS_TEST_ALPHA(4) | GS_DEPTH_OFF);
-    font_print_window_regular(box, 0x80FFA888L, msg_string(TEXT_CONFIRM_QUIT_GAME), -1);
-    FontPrintCenter(cx, y1, 0x80FFA888L, msg_string(TEXT_QUIT_GAME), -1);
-    a = measure_text_width_regular(msg_string(TEXT_NO_TRIANGLE), -1);
-    b = measure_text_width_regular(msg_string(TEXT_YES_CIRCLE), -1);
-    if (b >= a) {
-        a = b;
+    font_print_window_regular(&window, MENU_TEXT_COLOUR, msg_string(TEXT_CONFIRM_QUIT_GAME), -1);
+    FontPrintCenter(middle, title_y, MENU_TEXT_COLOUR, msg_string(TEXT_QUIT_GAME), -1);
+    answer_width = measure_text_width_regular(msg_string(TEXT_NO_TRIANGLE), -1);
+    yes_width = measure_text_width_regular(msg_string(TEXT_YES_CIRCLE), -1);
+    if (yes_width >= answer_width) {
+        answer_width = yes_width;
     }
-    x = (*(int *)(arg0 + 0x20) - a) >> 1;
-    FontPrintLarge(x, y2, 0x80FFA888L, msg_string(TEXT_NO_TRIANGLE), -1);
-    FontPrintLarge(x, y3, 0x80FFA888L, msg_string(TEXT_YES_CIRCLE), -1);
+    x = (screen->width - answer_width) >> 1;
+    FontPrintLarge(x, no_y, MENU_TEXT_COLOUR, msg_string(TEXT_NO_TRIANGLE), -1);
+    FontPrintLarge(x, yes_y, MENU_TEXT_COLOUR, msg_string(TEXT_YES_CIRCLE), -1);
     DoGifPaging();
-    return 2;
+    return MENU_DRAW_CORNER;
 }

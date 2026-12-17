@@ -1,141 +1,139 @@
 /* The JP version. The shared one, in src/game/ui/pause.c, says what it does. */
-s32 saving_data_menu2(MenuScreen *w) {
-    s32 old;
-    s32 pad;
+s32 saving_data_menu2(MenuScreen *screen) {
+    s32 before;
+    s32 pressed;
     s32 cursor;
-    s32 cur;
-    s32 f2;
-    s32 one;
+    s32 slot;
+    s32 flags;
     MenuPage *back;
 
-    if (menu_system_pv.current->focus != w) {
+    if (menu_system.current->focus != screen) {
         return 0;
     }
-    old = w->data.save.slot;
-    if (w->data.save.step == 0 && menu_system_pv.previous == ((MenuPage *)save_menu_overwrite_confirm_page) &&
-        menu_system_pv.previous->confirmed != 0) {
-        w->data.save.step = 1;
+    before = screen->data.save.slot;
+    if (screen->data.save.step == SAVE_IDLE && menu_system.previous == &save_menu_overwrite_confirm_page &&
+        menu_system.previous->confirmed != 0) {
+        screen->data.save.step = SAVE_START;
     }
-    if (w->data.save.step == 0 && menu_system_pv.previous == ((MenuPage *)save_menu_load_confirm_page) &&
-        menu_system_pv.previous->confirmed != 0) {
-        w->data.save.step = 1;
+    if (screen->data.save.step == SAVE_IDLE && menu_system.previous == &save_menu_load_confirm_page &&
+        menu_system.previous->confirmed != 0) {
+        screen->data.save.step = SAVE_START;
     }
-    if (w->data.save.step == 1) {
-        if (w->data.save.flags & 0x2000) {
-            load_level_zero_preserving_progress(w->data.save.slot);
+    if (screen->data.save.step == SAVE_START) {
+        if (screen->data.save.flags & SAVE_FOR_CHALLENGE) {
+            load_level_zero_preserving_progress(screen->data.save.slot);
         } else {
-            start_memory_card_save(w->data.save.save_data, w->data.save.slot);
+            start_memory_card_save(screen->data.save.save_data, screen->data.save.slot);
         }
-        menu_system_pv.card_op_pending = 1;
-        menu_system_pv.card_op_text = TEXT_CARD_SAVING;
+        menu_system.card_op_pending = 1;
+        menu_system.card_op_text = TEXT_CARD_SAVING;
         memory_card_error_latch = 0;
     }
-    w->data.save.step = 2;
+    screen->data.save.step = SAVE_STARTED;
 
-    if (menu_system_pv.card_op_pending != 0) {
-        if (memory_card_state_pv.state >= 3 || memory_card_state_pv.err >= 0 || menu_system_pv.card_idle_frames < 11) {
+    if (menu_system.card_op_pending != 0) {
+        if (memory_card_state.state >= 3 || memory_card_state.err >= 0 || menu_system.card_idle_frames < 11) {
             return 0;
         }
-        menu_system_pv.card_op_pending = 0;
-        if (memory_card_state_pv.err_latch != 0 || memory_card_state_pv.card[0].result != 0 ||
-            memory_card_error_latch != 0) {
+        menu_system.card_op_pending = 0;
+        if (memory_card_state.err_latch != 0 || memory_card_state.card[0].result != 0 || memory_card_error_latch != 0) {
             if (pause_restart_reset_flag != 0) {
-                mode_freeze_flags_m |= CARD_FLAG_SAVE_FAILED;
-                mode_freeze_init(8, menu_system_pv.current, memory_card_state_pv.unkFC);
-                memory_card_state_pv.unkFC = 0;
+                mode_freeze_flags |= CARD_FLAG_SAVE_FAILED;
+                mode_freeze_init(8, menu_system.current, memory_card_state.unkFC);
+                memory_card_state.unkFC = 0;
                 return 0;
             } else {
-                mode_freeze_flags_m |= CARD_FLAG_SAVE_FAILED;
-                memory_card_state_pv.unkFC = 0;
-                mode_freeze_init(3, menu_system_pv.current, 0);
+                mode_freeze_flags |= CARD_FLAG_SAVE_FAILED;
+                memory_card_state.unkFC = 0;
+                mode_freeze_init(3, menu_system.current, 0);
                 return 0;
             }
         }
-        memory_card_state_pv.unkFC = 1;
-        memory_card_state_pv.card[0].slots[memory_card_state_pv.card[0].save_index].bolts = gBolts;
-        memory_card_state_pv.card[0].slots[memory_card_state_pv.card[0].save_index].id = g_current_level_index_mm;
-        memory_card_state_pv.card[0].slots[memory_card_state_pv.card[0].save_index].time = game_clock_ticks;
-        *(SaveWord2 *)&memory_card_state_pv.card[0].slots[memory_card_state_pv.card[0].save_index].name =
-            save_clock_time_s;
-        memory_card_state_pv.card[0].slots[memory_card_state_pv.card[0].save_index].gold_bolts = D_0015EF20;
+        memory_card_state.unkFC = 1;
+        memory_card_state.card[0].slots[memory_card_state.card[0].save_index].bolts = gBolts;
+        memory_card_state.card[0].slots[memory_card_state.card[0].save_index].id = g_current_level_index;
+        memory_card_state.card[0].slots[memory_card_state.card[0].save_index].time = game_clock_ticks;
+        *(SaveDate *)&memory_card_state.card[0].slots[memory_card_state.card[0].save_index].name = save_clock_time_s;
+        memory_card_state.card[0].slots[memory_card_state.card[0].save_index].challenge_mode_count =
+            challenge_mode_count;
         request_space_load(0);
         screen_globals_base[0] = 1;
         return 0;
     }
 
-    if ((controller_state_pv.pressed_unmasked & 0xD00) && menu_system_pv.close_locked == 0) {
+    if ((g_controller_state.pressed_unmasked & PAD_MENU_CLOSE) && menu_system.close_locked == 0) {
         return 1;
     }
-    if (controller_state_pv.pressed_unmasked & 0x10) {
-        back = menu_system_pv.current->back;
+    if (g_controller_state.pressed_unmasked & PAD_TRIANGLE) {
+        back = menu_system.current->back;
         if (back != 0) {
-            menu_system_pv.next = back;
+            menu_system.next = back;
             return 0;
-        } else if (menu_system_pv.close_locked == 0) {
+        } else if (menu_system.close_locked == 0) {
             return -1;
         }
     }
     if (mode_freeze_state != CARD_MENU_HAS_SAVE && mode_freeze_state != CARD_MENU_READY) {
-        menu_system_pv.next = menu_system_pv.current->back;
+        menu_system.next = menu_system.current->back;
         return 0;
     }
-    if (memory_card_state_pv.state >= 3 || memory_card_state_pv.err >= 0 || menu_system_pv.card_idle_frames < 11 ||
-        memory_card_state_pv.card[0].type != 2) {
+    if (memory_card_state.state >= 3 || memory_card_state.err >= 0 || menu_system.card_idle_frames < 11 ||
+        memory_card_state.card[0].type != 2) {
         return 0;
     }
 
-    if (w->data.save.flags & 1) {
-        pad = controller_state_pv.raw_pressed;
+    if (screen->data.save.flags & SAVE_REPEATS) {
+        pressed = g_controller_state.raw_pressed;
     } else {
-        pad = controller_state_pv.pressed;
+        pressed = g_controller_state.pressed;
     }
-    w->data.save.slot = memcard_selected_slot;
-    if ((pad & 0x1000) && memcard_selected_slot != 0) {
-        w->data.save.slot = memcard_selected_slot - 1;
+    screen->data.save.slot = memcard_selected_slot;
+    if ((pressed & PAD_UP) && memcard_selected_slot != 0) {
+        screen->data.save.slot = memcard_selected_slot - 1;
     }
-    if (pad & 0x4000) {
-        cur = w->data.save.slot;
-        if (cur < 4) {
-            w->data.save.slot = cur + 1;
+    if (pressed & PAD_DOWN) {
+        slot = screen->data.save.slot;
+        if (slot < MEMORY_CARD_SLOTS - 1) {
+            screen->data.save.slot = slot + 1;
         }
     }
-    cursor = w->data.save.slot;
+    cursor = screen->data.save.slot;
     memcard_selected_slot = cursor;
-    if ((pad & 0x20) && memory_card_state_pv.card[0].type == 2) {
-        if (memory_card_state_pv.card[0].slots[cursor].id != -1) {
-            menu_system_pv.next = (w->data.save.flags & 0x2000) ? ((MenuPage *)save_menu_load_confirm_page)
-                                                                : ((MenuPage *)save_menu_overwrite_confirm_page);
-            menu_system_pv.unkD4 = (w->data.save.flags & 0x2000) ? 2 : 1;
-            save_confirm_slot = w->data.save.slot;
+    if ((pressed & PAD_CIRCLE) && memory_card_state.card[0].type == 2) {
+        if (memory_card_state.card[0].slots[cursor].id != -1) {
+            menu_system.next = (screen->data.save.flags & SAVE_FOR_CHALLENGE) ? &save_menu_load_confirm_page
+                                                                              : &save_menu_overwrite_confirm_page;
+            menu_system.question = (screen->data.save.flags & SAVE_FOR_CHALLENGE) ? MENU_ASK_OVERWRITE_FOR_CHALLENGE
+                                                                                  : MENU_ASK_OVERWRITE_AT_END;
+            save_confirm_slot = screen->data.save.slot;
         } else {
-            w->data.save.step = 1;
+            screen->data.save.step = SAVE_START;
         }
-    } else if (pad & 0x40) {
-        if (w->data.save.flags & 0x2000) {
-            if (memory_card_state_pv.unkFC != 0) {
+    } else if (pressed & PAD_CROSS) {
+        if (screen->data.save.flags & SAVE_FOR_CHALLENGE) {
+            if (memory_card_state.unkFC != 0) {
                 mode_freeze_init(7, 0, 0);
-                goto moved;
+                goto sound;
             }
-            memory_card_state_pv.unkFC = 0;
+            memory_card_state.unkFC = 0;
             load_level_zero_preserving_progress(-1);
         } else {
-            goto cont;
+            goto no_save;
         }
-    done:
+    load:
         request_space_load(0);
         screen_globals_base[0] = 1;
         return 0;
-    cont:
-        memory_card_state_pv.unkFC = 0;
-        f2 = mode_freeze_flags_m & ~CARD_FLAG_SAVE;
-        mode_freeze_flags_m = f2 & ~CARD_FLAG_LOAD;
+    no_save:
+        memory_card_state.unkFC = 0;
+        flags = mode_freeze_flags & ~CARD_FLAG_SAVE;
+        mode_freeze_flags = flags & ~CARD_FLAG_LOAD;
         load_and_initialize_level_chunk();
-        goto done;
+        goto load;
     }
-moved:
-    if (w->data.save.slot != old) {
-        Moby_PlaySound(1, 17, w->moby);
+sound:
+    if (screen->data.save.slot != before) {
+        Moby_PlaySound(1, 17, screen->moby);
     }
-out:
     return 0;
 }

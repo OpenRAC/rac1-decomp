@@ -3,7 +3,7 @@ void scan_hero_input_sequences(void) {
     Hero *g;
     int s;
     int i;
-    if (challenge_mode == 0 && D_0015EF20 == 0)
+    if (challenge_mode == 0 && challenge_mode_count == 0)
         return;
     g = (Hero *)VIA_BASE(g_hero);
     s = 0;

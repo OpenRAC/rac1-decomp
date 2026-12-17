@@ -10,7 +10,7 @@ int Menu_GoBackWithFlag(void) {
     }
     pressed = (unsigned int)g_controller_state.pressed;
     if (pressed & (PAD_CIRCLE | PAD_CROSS)) {
-        D_J_001B9E70.unkD4 = 0;
+        D_J_001B9E70.question = 0;
         D_J_001B9E70.next = D_J_001B9E70.current->back;
         D_J_001B9E70.current->confirmed = 1;
     } else if (pressed & PAD_TRIANGLE) {

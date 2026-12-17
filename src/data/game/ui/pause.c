@@ -199,11 +199,11 @@ u32 D_001CEFA0[] DATA_SECTION(D_001CEFA0) = {
 #include "data_inc/D_001CEFA0.inc"
 };
 
-Item0A D_001CEFE0[] DATA_SECTION(D_001CEFE0) = {
+MenuGridCell D_001CEFE0[] DATA_SECTION(D_001CEFE0) = {
 #include "data_inc/D_001CEFE0.inc"
 };
 
-Item0A D_001CF000[] DATA_SECTION(D_001CF000) = {
+MenuGridCell D_001CF000[] DATA_SECTION(D_001CF000) = {
 #include "data_inc/D_001CF000.inc"
 };
 
@@ -308,7 +308,7 @@ u32 reward_menu_page[] DATA_SECTION(D_001D2BF8) = {
 #include "data_inc/D_001D2BF8.inc"
 };
 
-Entry14 cheat_toggle_menu_items[13] DATA_SECTION(D_001D3E90) = {0};
+MenuOption cheat_toggle_menu_items[13] DATA_SECTION(D_001D3E90) = {0};
 
 #include "data_inc/D_001D48A8.refs"
 int D_001D48A8[] DATA_SECTION(D_001D48A8) = {
@@ -412,7 +412,7 @@ float ammo_preview_offsets[6] DATA_SECTION(D_001D6220) = {0};
 
 f32 ammo_preview_velocities[6] DATA_SECTION(D_001D6238) = {0};
 
-Rec38 preview_animation_requests[8] DATA_SECTION(D_001D6250) = {0};
+PreviewAnimationRequest preview_animation_requests[PREVIEW_REQUESTS] DATA_SECTION(D_001D6250) = {0};
 
 int menu_stream_buffers[10] DATA_SECTION(D_001D6448) = {0};
 
@@ -426,7 +426,7 @@ int D_001D65D8[14] DATA_SECTION(D_001D65D8) = {0};
 
 int D_001D6610[14] DATA_SECTION(D_001D6610) = {0};
 
-Out0C D_001D6648[23] DATA_SECTION(D_001D6648) = {0};
+MenuTextItem D_001D6648[23] DATA_SECTION(D_001D6648) = {0};
 
 int D_001D6760[64] DATA_SECTION(D_001D6760) = {0};
 

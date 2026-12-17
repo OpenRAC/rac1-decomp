@@ -1,11 +1,11 @@
 extern short D_E1_0013E05A[];
 /* The PAL v1.00 version. The shared one, in src/game/ui/pause.c, says what it does. */
 int process_global_state_flags(void) {
-    int v = pad0_pressed;
+    int pressed = g_controller_state.pressed;
 
-    if (v & 0x20) {
+    if (pressed & PAD_CIRCLE) {
         if (mode_freeze_state == CARD_MENU_READY || mode_freeze_state == CARD_MENU_HAS_SAVE) {
-            ((struct MenuSystem *)menu_system)->next = (MenuPage *)restart_confirm_page;
+            menu_system.next = &restart_confirm_page;
         } else {
             load_level_zero_preserving_progress(-1);
             request_space_load(0);
@@ -13,34 +13,35 @@ int process_global_state_flags(void) {
         }
         return 0;
     }
-    if (v & 0x40) {
-        unsigned char save[4];
-        unsigned char tag;
+    if (pressed & PAD_CROSS) {
+        /* What was found after the save stays found. */
+        u8 gold_bolts[4];
+        u8 skill_point;
         int i;
 
         {
-            unsigned char *m = gSkillPoints;
-            tag = m[0x1D];
+            u8 *done = gSkillPoints;
+            skill_point = done[29];
         }
         for (i = 0; i < 4; i++) {
-            save[i] = gold_bolts_collected_18[i];
+            gold_bolts[i] = gold_bolts_collected_18[i];
         }
         {
-            struct MenuSystem *g = (struct MenuSystem *)menu_system;
-            memcard_RestoreGame(g->unkE0);
+            MenuSystem *menu = &menu_system;
+            memcard_RestoreGame(menu->kept_save);
         }
         {
-            unsigned char *m2 = gSkillPoints;
-            m2[0x1D] = tag;
+            u8 *done = gSkillPoints;
+            done[29] = skill_point;
         }
         for (i = 0; i < 4; i++) {
-            gold_bolts_collected_18[i] = save[i];
+            gold_bolts_collected_18[i] = gold_bolts[i];
         }
         challenge_mode = 1;
         memcard_Save(0, -1);
         clear_scene_state_buffers();
         FadeToBlack(scale_game_frame_count(16));
-        g_hero[0x20B1] = 1;
+        g_hero.fall_fade_pending = 1;
         return -1;
     }
     return 0;

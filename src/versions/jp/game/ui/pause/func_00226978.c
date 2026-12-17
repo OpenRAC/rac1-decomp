@@ -1,33 +1,30 @@
 /* The JP version. The shared one, in src/game/ui/pause.c, says what it does. */
-s32 update_streamed_moby_animation(MobyAnimationStream *stream) {
-    extern s16 cd_read_active[];
-    extern int mark_menu_stream_buffer_read_active(int);
-    extern char *moby_class_resources[];
-    StreamedAnimationMoby *moby;
+s32 update_streamed_moby_animation(MenuScreen *screen) {
+    Moby *moby;
     AnimationTableHeader *header;
-    StreamedClassResource **class_resource;
-    StreamedClassResource **classes;
+    MobyClass **moby_class;
+    MobyClass **classes;
     s32 table_index;
     s32 k;
     u8 *animation_table;
     s32 animation_index;
     u16 class_slot;
 
-    switch (stream->state) {
+    switch (screen->data.scene.step) {
         case 0:
             if (cd_read_active[0] != 0) {
                 break;
             }
-            table_index = 0x4F000 - (disc_table[0x1614 / 4] << 11);
-            if (start_audio_stream_read((int)(stream->buffer + table_index), disc_table[0x1610 / 4],
-                                        disc_table[0x1614 / 4]) != 0) {
-                stream->read_offset = table_index;
-                stream->state = 1;
+            table_index = STREAMED_ANIMATION_SIZE - (disc_table.animation_table.size << 11);
+            if (start_audio_stream_read((int)((u8 *)screen->data.scene.buffer + table_index),
+                                        disc_table.animation_table.sector, disc_table.animation_table.size) != 0) {
+                screen->data.scene.read_offset = table_index;
+                screen->data.scene.step = HELPER_READS;
                 animation_asset_read_active[0] = 1;
-                mark_menu_stream_buffer_read_active((s32)stream->buffer);
+                mark_menu_stream_buffer_read_active((s32)(u8 *)screen->data.scene.buffer);
                 return 0;
             }
-            stream->state = 3;
+            screen->data.scene.step = HELPER_FAILED;
             break;
         case 1:
             /* Decompress the completed read and relocate three animation tables. */
@@ -35,81 +32,83 @@ s32 update_streamed_moby_animation(MobyAnimationStream *stream) {
                 break;
             }
             animation_asset_read_active[0] = 0;
-            fast_decompress((int)(stream->buffer + stream->read_offset), (int)stream->buffer);
-            class_slot = resident_class_slot_by_id[0x7A5];
-            classes = (StreamedClassResource **)moby_class_resources;
-            header = (AnimationTableHeader *)stream->buffer;
-            class_resource = &classes[class_slot];
+            fast_decompress((int)((u8 *)screen->data.scene.buffer + screen->data.scene.read_offset),
+                            (int)(u8 *)screen->data.scene.buffer);
+            class_slot = resident_class_slot_by_id[MOBY_CLASS_MENU_PREVIEW];
+            classes = moby_class_resources;
+            header = (AnimationTableHeader *)(u8 *)screen->data.scene.buffer;
+            moby_class = &classes[class_slot];
             for (k = 0; k < 3; k++) {
-                animation_table = stream->buffer + ((AnimationTableHeader *)((u8 *)header + (k << 3)))->offset;
-                (*class_resource)->animation_tables[k + 1] = animation_table;
-                relocate_asset_entry_pointers((char *)*class_resource, k + 1);
+                animation_table =
+                    (u8 *)screen->data.scene.buffer + ((AnimationTableHeader *)((u8 *)header + (k << 3)))->offset;
+                (*moby_class)->seqs[k + 1] = (struct AnimSeq *)animation_table;
+                relocate_asset_entry_pointers((char *)*moby_class, k + 1);
             }
-            stream->state = 2;
-            if (D_0015EF20 == 0) {
-                stream->moby->moby_state = 0;
+            screen->data.scene.step = HELPER_TALKS;
+            if (challenge_mode_count == 0) {
+                screen->data.scene.ratchet->state = 0;
             } else {
-                stream->moby->moby_state = 4;
+                screen->data.scene.ratchet->state = 4;
             }
-            stream->moby->animation_frame_counter = 0;
+            screen->data.scene.ratchet->command = 0;
             break;
         case 2:
-            /* Even phases queue dialogue; odd phases wait for animation completion. */
-            moby = stream->moby;
-            switch (moby->moby_state) {
+            /* He says three things, each followed by its animation; then he waits and says the last again. */
+            moby = screen->data.scene.ratchet;
+            switch (moby->state) {
                 case 0:
                 case 2:
                 case 4:
-                    animation_index = moby->moby_state >> 1;
-                    if (moby->animation_frame_counter == 0) {
+                    animation_index = moby->state >> 1;
+                    if (moby->command == 0) {
                         queued_dialogue_id[0] = animation_index * 6 + 60005;
                     }
-                    moby->animation_frame_counter++;
-                    if (moby->animation_frame_counter > scale_game_frame_count(120)) {
-                        moby->animation_frame_counter = scale_game_frame_count(120);
+                    moby->command++;
+                    if (moby->command > scale_game_frame_count(120)) {
+                        moby->command = scale_game_frame_count(120);
                     }
-                    if (moby->animation_frame_counter < scale_game_frame_count(120)) {
+                    if (moby->command < scale_game_frame_count(120)) {
                         return 0;
                     }
                     if (dialogue_playback_phase[0] != 3) {
                         return 0;
                     }
-                    moby->animation_frame_counter = 0;
-                    moby->moby_state++;
+                    moby->command = 0;
+                    moby->state++;
                     MobyBlendAnimation(moby, animation_index + 1, 0, scale_game_frame_count(24));
                     break;
                 case 1:
                 case 3:
                 case 5:
-                    if (moby->animation_frame_counter == 0 && moby->primary_animation == moby->secondary_animation) {
+                    if (moby->command == 0 && moby->seq == moby->prev_seq) {
                         continue_audio_stream_if_ready();
-                        moby->animation_frame_counter = 1;
+                        moby->command = 1;
                     }
-                    if (moby->transition_flags & 2) {
-                        if (moby->moby_state == 1) {
-                            moby->moby_state = moby->moby_state + 1;
+                    if (moby->anim_flags & 2) {
+                        if (moby->state == 1) {
+                            moby->state = moby->state + 1;
                         } else {
-                            moby->moby_state = 6;
+                            moby->state = 6;
                         }
-                        moby->animation_frame_counter = 0;
+                        moby->command = 0;
                         MobyBlendAnimation(moby, 0, 0, scale_game_frame_count(24));
                         break;
                     }
                     break;
                 case 6:
-                    moby->animation_frame_counter++;
-                    if (moby->animation_frame_counter > scale_game_frame_count(240)) {
-                        moby->animation_frame_counter = scale_game_frame_count(240);
+                    moby->command++;
+                    if (moby->command > scale_game_frame_count(240)) {
+                        moby->command = scale_game_frame_count(240);
                     }
-                    if (moby->animation_frame_counter < scale_game_frame_count(240)) {
+                    if (moby->command < scale_game_frame_count(240)) {
                         return 0;
                     }
-                    if (D_0015EF20 == 0) {
-                        moby->moby_state = 0;
+                    if (challenge_mode_count == 0) {
+                        moby->state = 0;
                     } else {
-                        moby->moby_state = 4;
+                        moby->state = 4;
                     }
-                    moby->animation_frame_counter = 0;
+                    moby->command = 0;
                     break;
             }
             break;

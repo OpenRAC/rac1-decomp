@@ -1,36 +1,36 @@
 extern int D_E1_001D5C94;
 /* The PAL v1.00 version. The shared one, in src/game/ui/pause.c, says what it does. */
-int update_menu_cycle_selection(struct MenuScreen *arg0) {
-    PadState *pad = (PadState *)g_controller_state;
-    int w;
+int update_menu_cycle_selection(MenuScreen *screen) {
+    PadState *pad = &g_controller_state; /* KEPT: one in each block, as in update_menu_option_list. */
+    int pressed;
 
-    if (*(int *)&pad->pressed_unmasked & 0xD00) {
+    if (pad->pressed_unmasked & PAD_MENU_CLOSE) {
         if (D_E1_001D5C94 == 0) {
             return 1;
         }
     }
     {
-        PadState *pad2 = (PadState *)g_controller_state;
-        if (*(int *)&pad2->pressed_unmasked & 0x10) {
-            struct MenuSystem *g = (struct MenuSystem *)menu_system;
-            MenuPage *t = g->current->back;
-            if (t != 0) {
-                g->next = t;
-            } else if (g->close_locked == 0) {
+        PadState *pad = &g_controller_state;
+        if (pad->pressed_unmasked & PAD_TRIANGLE) {
+            MenuSystem *menu = &menu_system;
+            MenuPage *back = menu->current->back;
+            if (back != 0) {
+                menu->next = back;
+            } else if (menu->close_locked == 0) {
                 return -1;
             }
         }
     }
     {
-        PadState *pad3 = (PadState *)g_controller_state;
-        w = pad3->pressed;
+        PadState *pad = &g_controller_state;
+        pressed = pad->pressed;
     }
-    if (w & 0x2040) {
-        arg0->data.cycle.selection = (arg0->data.cycle.selection + 1) % 12;
-        Moby_PlaySound(1, 17, arg0->moby);
-    } else if (w & 0x8020) {
-        arg0->data.cycle.selection = (arg0->data.cycle.selection + 11) % 12;
-        Moby_PlaySound(1, 17, arg0->moby);
+    if (pressed & (PAD_CROSS | PAD_RIGHT)) {
+        screen->data.cycle.selection = (screen->data.cycle.selection + 1) % 12;
+        Moby_PlaySound(1, 17, screen->moby);
+    } else if (pressed & (PAD_CIRCLE | PAD_LEFT)) {
+        screen->data.cycle.selection = (screen->data.cycle.selection + 11) % 12;
+        Moby_PlaySound(1, 17, screen->moby);
     }
     return 0;
 }

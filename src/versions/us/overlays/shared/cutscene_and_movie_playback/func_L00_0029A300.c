@@ -45,7 +45,7 @@ void update_cutscene_playback(void) {
     done = cs->f34 >= cs->h40;
     if (cs->f34 >= scale_ticks(18) && gFadeLvl_r == 0.0f) {
 
-        if (((challenge_mode) || D_0015EF20 || decode_mode || g_current_level_index <= 0) &&
+        if (((challenge_mode) || challenge_mode_count || decode_mode || g_current_level_index <= 0) &&
             (g_controller_state_r.buttons.w.pressed & 0x800)) {
             done = 1;
         } else if ((g_controller_state_r.buttons.held_pressed & 0x8000000000FUL) == 0x8000000000FUL) {

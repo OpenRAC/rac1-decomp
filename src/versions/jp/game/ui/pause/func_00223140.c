@@ -1,18 +1,17 @@
 /* The JP version. The shared one, in src/game/ui/pause.c, says what it does. */
-int draw_selected_menu_item_text(char *arg0) {
-    char *p = *(char **)(current_menu_page + 0x40);
-    int row = *(int *)(*(char **)(p + 0x34) + *(int *)(p + 0x40) * 12 + 4);
+int draw_selected_menu_item_text(MenuScreen *screen) {
+    MenuScreen *list = current_menu_page->focus;
+    int planet = list->data.list.items[list->data.list.selected].param.value;
 
     SetupGifPaging(0);
-    if (row == -1) {
-        FontPrintCenter(*(int *)(arg0 + 0x20) / 2, *(int *)(arg0 + 0x24) / 2 - 8, 0x80FFA888L,
-                        msg_string(TEXT_ALL_LEVELS), -1);
+    if (planet == -1) {
+        FontPrintCenter(screen->width / 2, screen->height / 2 - 8, MENU_TEXT_COLOUR, msg_string(TEXT_ALL_LEVELS), -1);
     } else {
-        FontPrintCenter(*(int *)(arg0 + 0x20) / 2, *(int *)(arg0 + 0x24) / 3 - 8, 0x80FFA888L,
-                        msg_string(planet_icon_rows_i[row].a), -1);
-        FontPrintCenter(*(int *)(arg0 + 0x20) / 2, *(int *)(arg0 + 0x24) * 2 / 3 - 8, 0x80FFA888L,
-                        msg_string(planet_icon_rows_i[row].b), -1);
+        FontPrintCenter(screen->width / 2, screen->height / 3 - 8, MENU_TEXT_COLOUR,
+                        msg_string(level_select_texts[planet].planet), -1);
+        FontPrintCenter(screen->width / 2, screen->height * 2 / 3 - 8, MENU_TEXT_COLOUR,
+                        msg_string(level_select_texts[planet].place), -1);
     }
     DoGifPaging();
-    return 2;
+    return MENU_DRAW_CORNER;
 }

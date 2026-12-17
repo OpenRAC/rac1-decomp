@@ -3748,6 +3748,7 @@ D_L14_00161D40	lightning_grow_ticks	wind_lightning_and_taxi.c update_branched_li
 D_0013D2D0	memcard_save_dir_name	memcard.c memcard_get_name: 13-byte save folder name built from the region and disc id, copied to the name buffers and passed to the dir call.	
 D_L00_0016007C	free_moby_slot_count	mission_conditions.c CountExpiredMobys: counts moby slots that are dead or past state 0xFF; spawners check it against 20/50/100.	
 D_L03_0016C9E0	kerwan_cutscene_state	joint_particle_helpers.c, taxi_and_mine_layer.c: scene id +0x30, frame +0x34, moby count +0x44 like L00 cutscene_state.	
+D_0015EF20	challenge_mode_count	pause.c load_level_zero_preserving_progress: one more each time the game starts again in challenge mode; shown in the list of the saves.	
 D_0015EFA0	challenge_mode	pause.c process_global_state_flags: set to 1 when the game restarts keeping cheats and skill points; bolt drops double and movies can be skipped.	
 D_L02_0015F6A8	aridia_cinematic_mode	sand_shark.c, background_ship_and_skid.c: tested against 2 and 6 like the shared cinematic_mode slot.	
 D_L00_0015F6E0	occlusion_grid	level_gameplay_loading.c, debug_menu_and_text.c: set from the level header and read as the three-level occlusion grid.	

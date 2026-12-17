@@ -3,113 +3,113 @@ void update_menu_system(void) {
     s32 i;
     s32 j;
     s32 k;
-    s32 flag;
-    MenuScreen *obj;
-    MenuScreen **objs;
-    MenuScreen *m;
+    s32 turn_back;
+    MenuScreen *screen;
+    MenuScreen **screens;
+    MenuScreen *focus;
 
-    menu_system_r2.update_count = menu_system_r2.update_count + 1;
-    reset_active_camera_position_and_basis_r();
-    if (menu_system_r2.state == 20) {
-        if (menu_system_r2.timer != 0) {
-            menu_system_r2.timer = menu_system_r2.timer - 1;
-            if (menu_system_r2.timer != 0) {
+    menu_system.update_count = menu_system.update_count + 1;
+    reset_active_camera_position_and_basis();
+    if (menu_system.state == MENU_CLOSING) {
+        if (menu_system.timer != 0) {
+            menu_system.timer = menu_system.timer - 1;
+            if (menu_system.timer != 0) {
                 return;
             }
         }
-        if (cd_read_active_r[0] != 0) {
+        if (cd_read_active[0] != 0) {
             return;
         }
         vu1_chain_reserved_bytes = 0x1E000;
         select_level_vu_chain();
         UpdateFog();
-        space_load_in_progress_r = 1;
-        menu_system_r2.help_text_buffer = 0;
-        menu_system_r2.unk10C = 0;
-        menu_system_r2.unk104 = 0;
-        menu_system_r2.background = 0;
-        g_game_mode_r = 0;
+        space_load_in_progress = 1;
+        menu_system.help_text_buffer = 0;
+        menu_system.unk10C = 0;
+        menu_system.unk104 = 0;
+        menu_system.background = 0;
+        g_game_mode = GAME_MODE_PLAY;
         return;
     }
-    if (menu_system_r2.state == 0 || menu_system_r2.state == 45) {
-        initialize_menu_preview_scene_r();
+    if (menu_system.state == MENU_OPEN || menu_system.state == 45) {
+        initialize_menu_preview_scene();
     }
-    if (mode_freeze_flags_r & CARD_FLAG_REMOVED) {
-        ((void (*)(s32, MenuPage *))mode_freeze_init_r)(3, menu_system_r2.current);
+    if (mode_freeze_flags & CARD_FLAG_REMOVED) {
+        ((void (*)(int, void *))mode_freeze_init)(3, (void *)(menu_system.current));
         return;
     }
-    if (menu_system_r2.state == 1) {
-        menu_system_r2.timer = (menu_system_r2.timer < 1) ? 0 : menu_system_r2.timer - 1;
-        if (menu_system_r2.timer == 0) {
-            MenuPage *o8 = menu_system_r2.next;
-            menu_system_r2.next = 0;
-            menu_system_r2.current = o8;
-            menu_system_r2.state = o8->state;
-            for (i = 0; i < 14; i++) {
-                obj = menu_system_r2.current->screens[i];
-                if (obj != 0 && obj->enter != 0) {
-                    obj->enter(obj, 0);
+    if (menu_system.state == MENU_SWITCHING) {
+        menu_system.timer = (menu_system.timer < 1) ? 0 : menu_system.timer - 1;
+        if (menu_system.timer == 0) {
+            MenuPage *next = menu_system.next;
+            menu_system.next = 0;
+            menu_system.current = next;
+            menu_system.state = next->state;
+            for (i = 0; i < MENU_PANELS; i++) {
+                screen = menu_system.current->screens[i];
+                if (screen != 0 && screen->enter != 0) {
+                    screen->enter(screen, 0);
                 }
             }
         }
-    } else if (menu_system_r2.next != 0) {
-        if (menu_system_r2.current == menu_system_r2.next) {
-            Moby_PlaySound_r(3, 17, panel_slots_r2[0]);
+    } else if (menu_system.next != 0) {
+        if (menu_system.current == menu_system.next) {
+            Moby_PlaySound(3, 17, panel_slots[0]);
         } else {
-            Moby_PlaySound_r(4, 17, panel_slots_r2[0]);
+            Moby_PlaySound(4, 17, panel_slots[0]);
         }
-        for (i = 0; i < 14; i++) {
-            obj = menu_system_r2.current->screens[i];
-            if (obj != 0 && obj->leave != 0) {
-                obj->leave(obj, 0);
+        for (i = 0; i < MENU_PANELS; i++) {
+            screen = menu_system.current->screens[i];
+            if (screen != 0 && screen->leave != 0) {
+                screen->leave(screen, 0);
             }
         }
-        flag = (menu_system_r2.next == menu_system_r2.current->back);
-        if (menu_system_r2.current == menu_system_r2.next) {
-            flag = flag ^ 1;
+        turn_back = (menu_system.next == menu_system.current->back);
+        if (menu_system.current == menu_system.next) {
+            turn_back = turn_back ^ 1;
         }
-        for (j = 0; j < 14; j++) {
-            if (menu_system_r2.next->screens[j] != 0) {
-                menu_system_r2.next->screens[j]->moby = (s32)panel_slots_r2[j];
+        for (j = 0; j < MENU_PANELS; j++) {
+            if (menu_system.next->screens[j] != 0) {
+                menu_system.next->screens[j]->moby = (s32)panel_slots[j];
             }
-            if (flag) {
-                s32 n = menu_system_r2.current->moby_anims[j];
-                MobySetAnimation_r2(panel_slots_r2[j], n, panel_slots_r2[j]->unk24->unk48[n]->unk10 - 1);
-                panel_slots_r2[j]->unk58 = -1.0f;
+            if (turn_back) {
+                s32 anim = menu_system.current->moby_anims[j];
+                MobySetAnimation(panel_slots[j], anim, panel_slots[j]->pclass->seqs[anim]->nframes - 1);
+                panel_slots[j]->anim_speed = -1.0f;
             } else {
-                MobySetAnimation_r2(panel_slots_r2[j], menu_system_r2.next->moby_anims[j], 0);
-                panel_slots_r2[j]->unk58 = 1.0f;
+                MobySetAnimation(panel_slots[j], menu_system.next->moby_anims[j], 0);
+                panel_slots[j]->anim_speed = 1.0f;
             }
         }
-        menu_system_r2.state = 1;
-        menu_system_r2.timer = 12;
-        menu_system_r2.previous = menu_system_r2.current;
-        menu_system_r2.current = 0;
+        menu_system.state = MENU_SWITCHING;
+        menu_system.timer = 12;
+        menu_system.previous = menu_system.current;
+        menu_system.current = 0;
     }
-    if (menu_system_r2.current != 0) {
-        objs = menu_system_r2.current->screens;
-        for (k = 0; k < 14; k++) {
-            if (objs != 0 && objs[k] != 0 && objs[k]->update != 0) {
-                if (objs[k]->update(objs[k]) != 0) {
-                    menu_system_r2.close_request = 1;
+    if (menu_system.current != 0) {
+        screens = menu_system.current->screens;
+        for (k = 0; k < MENU_PANELS; k++) {
+            if (screens != 0 && screens[k] != 0 && screens[k]->update != 0) {
+                if (screens[k]->update(screens[k]) != 0) {
+                    menu_system.close_request = MENU_CLOSE;
                 }
             }
         }
-        if (menu_system_r2.current != 0 && menu_system_r2.current->pending_focus != 0) {
-            m = menu_system_r2.current->focus;
-            if (m->leave != 0) {
-                m->leave(m, 1);
+        if (menu_system.current != 0 && menu_system.current->pending_focus != 0) {
+            focus = menu_system.current->focus;
+            if (focus->leave != 0) {
+                focus->leave(focus, 1);
             }
-            menu_system_r2.current->focus = menu_system_r2.current->pending_focus;
-            menu_system_r2.current->pending_focus = 0;
-            m = menu_system_r2.current->focus;
-            if (m->enter != 0) {
-                m->enter(m, 1);
+            menu_system.current->focus = menu_system.current->pending_focus;
+            menu_system.current->pending_focus = 0;
+            focus = menu_system.current->focus;
+            if (focus->enter != 0) {
+                focus->enter(focus, 1);
             }
         }
     }
     update_visible_resident_objects();
-    if (menu_system_r2.close_request != 0) {
-        close_menu_system_r();
+    if (menu_system.close_request != MENU_STAYS_OPEN) {
+        close_menu_system();
     }
 }
