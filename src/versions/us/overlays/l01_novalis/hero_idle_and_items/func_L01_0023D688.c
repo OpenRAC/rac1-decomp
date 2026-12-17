@@ -1,3 +1,4 @@
+/* The US version. The shared one, in src/overlays/l01_novalis/hero_idle_and_items.c, says what it does. */
 int l01_hero_set_state(int a, int b) {
     int old2088;
     char *moby;

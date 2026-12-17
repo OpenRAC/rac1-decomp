@@ -1,3 +1,4 @@
+/* The JP version. The shared one, in src/game/ui/pause.c, says what it does. */
 int loading_data_menu(struct MenuScreen *arg0) {
     char *g = menu_system;
     int old = arg0->data.save.slot;
@@ -120,7 +121,7 @@ int loading_data_menu(struct MenuScreen *arg0) {
                     }
                     g2 = (struct MenuSystem *)menu_system;
                     g2->card_op_pending = 1;
-                    g2->card_op_text = 0x4FB7;
+                    g2->card_op_text = TEXT_CARD_LOADING;
                     memory_card_error_latch = 0;
                 }
             }

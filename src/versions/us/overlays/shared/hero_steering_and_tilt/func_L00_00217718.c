@@ -1,3 +1,4 @@
+/* The US version. The shared one, in src/overlays/shared/hero_steering_and_tilt.c, says what it does. */
 void set_race_camera(void *a, void *b, int c, int d) {
     char *p = &((struct Hero *)((char *)&hero_globals_base + 0xE1D))->motion.pos;
     char *q;

@@ -1,4 +1,5 @@
 extern char *D_E1_L00_0015FFA4 MACRO_ADDR;
+/* The PAL v1.00 version. The shared one, in src/overlays/shared/morphoray_chicken_and_drones.c, says what it does. */
 char *select_ryno_target(float *pos, float *lim, int *skip, float maxy, float maxp, float maxd) {
     char *best = 0;
     float bestScore = 1e9f;

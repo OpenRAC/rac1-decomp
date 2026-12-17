@@ -1,3 +1,4 @@
+/* The US version. The shared one, in src/overlays/shared/hero_idle_and_animation.c, says what it does. */
 void draw_hero_glow_quads(void) {
     Hero *g;
     int i;

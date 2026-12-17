@@ -1,3 +1,4 @@
+/* The US version. The shared one, in src/overlays/l18_veldin2/drek_boss_fight.c, says what it does. */
 void Moby1402Update(unsigned char *m) {
     VD *d = ((VD *)((Moby *)m)->pvars);
     switch (((Moby *)m)->state) {

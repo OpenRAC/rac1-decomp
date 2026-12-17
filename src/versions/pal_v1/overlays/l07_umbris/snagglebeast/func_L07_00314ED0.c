@@ -1,3 +1,4 @@
+/* The PAL v1.00 version. The shared one, in src/overlays/l07_umbris/snagglebeast.c, says what it does. */
 int update_snagglebeast_chase_movement(char *m, char *a, void *p6, float *p7, float thr) {
     float v[4];
     char *mp = (char *)&((Moby *)m)->pos;

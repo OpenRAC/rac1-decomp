@@ -1,3 +1,4 @@
+/* The US version. The shared one, in src/overlays/shared/hero_vehicle_and_collision.c, says what it does. */
 int HeroEnterMoveState(int a, int b) {
     int old2088;
     Moby *moby;

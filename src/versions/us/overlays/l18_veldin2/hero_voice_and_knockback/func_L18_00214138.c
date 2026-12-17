@@ -1,3 +1,4 @@
+/* The US version. The shared one, in src/overlays/l18_veldin2/hero_voice_and_knockback.c, says what it does. */
 void HeroL18_UpdateStateFlags(void) {
     struct Hero *g = &g_hero;
     int c = g->ground_sound_class;

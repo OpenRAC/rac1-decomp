@@ -1,3 +1,4 @@
+/* The PAL v1.00 version. The shared one, in src/overlays/shared/numeric_hud_sprites.c, says what it does. */
 int draw_hud_progress_and_rank(char *e) {
     char buf[80] __attribute__((aligned(16)));
     int x, y, y1, tx, px, py, w;
@@ -15,7 +16,7 @@ int draw_hud_progress_and_rank(char *e) {
     draw_stretchable_ui_frame(*(int *)&(rilgar_progress_frame_x), x, *(int *)&(rilgar_progress_frame_width),
                               *(int *)&(rilgar_progress_frame_height), *(int *)&(rilgar_progress_frame_alpha));
     tx = *(int *)&(rilgar_progress_label_x);
-    sprintf(buf, rilgar_fmt_label, msg_string(0x523F));
+    sprintf(buf, rilgar_fmt_label, msg_string(TEXT_LAP));
     print_text_with_texture_3_v(tx - 1, y1, 0x80000000L, buf, -1);
     print_text_with_texture_3_v(tx, y, *(int *)&(rilgar_progress_label_color), buf, -1);
     w = measure_text_width_regular(buf, -1);
@@ -34,13 +35,13 @@ int draw_hud_progress_and_rank(char *e) {
         n = n - 1;
         if (!(n < 5))
             n = 4;
-        sprintf(buf, rilgar_fmt_string, msg_string(n + 0x5224));
+        sprintf(buf, rilgar_fmt_string, msg_string(n + TEXT_PLACE_FIRST));
     }
     w = measure_text_width_regular(buf, -1);
     tx = tx - w;
     print_text_with_texture_3_v(tx + 1, y1, 0x80000000L, buf, -1);
     print_text_with_texture_3_v(tx, y, *(int *)&(rilgar_progress_value_color), buf, -1);
-    sprintf(buf, rilgar_fmt_rank_label, msg_string(0x5240));
+    sprintf(buf, rilgar_fmt_rank_label, msg_string(TEXT_PLACE));
     w = measure_text_width_regular(buf, -1);
     tx = tx - w;
     print_text_with_texture_3_v(tx + 1, y1, 0x80000000L, buf, -1);

@@ -1,4 +1,5 @@
 extern int D_E1_001D5C94;
+/* The PAL v1.00 version. The shared one, in src/game/ui/pause.c, says what it does. */
 int handle_cyclic_menu_selection_input(struct MenuScreen *arg0) {
     PadState *pad = (PadState *)g_controller_state;
     int w, old;

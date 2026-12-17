@@ -1,3 +1,4 @@
+/* The US version. The shared one, in src/overlays/l15_quartu/hero_idle_animation.c, says what it does. */
 int HeroQuartu_TrySetMoveState(int a, int b) {
     int old2088;
     char *moby;

@@ -1,3 +1,4 @@
+/* The US version. The shared one, in src/overlays/shared/walloper_and_beam_effects.c, says what it does. */
 void build_beam_and_arc_points(u8 *o) {
     Vec4 target0, target1;
     struct {

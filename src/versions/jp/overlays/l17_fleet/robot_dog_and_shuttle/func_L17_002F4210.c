@@ -1,3 +1,4 @@
+/* The JP version. The shared one, in src/overlays/l17_fleet/robot_dog_and_shuttle.c, says what it does. */
 void fleet_camera_box_watcher_update(char *moby) {
     int off;
     char *d = *(char **)(moby + 0x78);
@@ -35,7 +36,7 @@ void fleet_camera_box_watcher_update(char *moby) {
                 if (gSkillPoints[0x1C] == 0) {
                     gSkillPoints[0x1C] = 1;
                     allocate_voice_for_bank_entry(1, 0, 0);
-                    queue_dialogue_message(0x542D, -1);
+                    queue_dialogue_message(TEXT_GOT_SKILL_POINT, -1);
                 }
             }
             break;
@@ -58,7 +59,7 @@ void fleet_camera_box_watcher_update(char *moby) {
                 if (*(int *)(d + 0x74) == 0 && sk[0x1B] == 0) {
                     sk[0x1B] = 1;
                     allocate_voice_for_bank_entry(1, 0, 0);
-                    queue_dialogue_message(0x542D, -1);
+                    queue_dialogue_message(TEXT_GOT_SKILL_POINT, -1);
                 }
                 *(int *)(d + 0x70) = 0;
                 *(int *)(d + 0x74) = 0;
@@ -120,7 +121,7 @@ void fleet_camera_box_watcher_update(char *moby) {
                 gHaveHologuise != 0) {
                 *(int *)(d + 0x38) = scale_ticks(1800);
                 if (*(int *)(help_stats_base + 0x739) >= 0) {
-                    help_request(0x3A9A, 125);
+                    help_request(HELP_HOLOGUISE_WAVE, 125);
                 }
                 *(int *)(d + 0x30) = tgt;
                 *(int *)(d + 0xC) = 0;
@@ -132,7 +133,7 @@ void fleet_camera_box_watcher_update(char *moby) {
                 int w = *(int *)(help_stats_base + 0x761);
                 mask = 1 << g_current_level_index;
                 if (!(w & mask)) {
-                    help_request(0x3A9D, 130);
+                    help_request(HELP_NEED_HYDRO_PACK, 130);
                 }
             }
             tgt = -1;
@@ -155,7 +156,7 @@ void fleet_camera_box_watcher_update(char *moby) {
             if (scale_ticks(3600) < *(int *)(d + 0x2C) && tgt != -1 && hero_is_in_special_state() &&
                 fleet_help_request_gate_state[0] == 0 && fleet_help_request_gate_state[9] == -1 &&
                 gHaveHeliPack[2] != 0) {
-                help_request(0x4E2E, 120);
+                help_request(HELP_HYDRO_PACK_JETS, 120);
                 *(int *)(d + 0x30) = tgt;
                 *(int *)(d + 0x2C) = 0;
             }
@@ -167,7 +168,7 @@ void fleet_camera_box_watcher_update(char *moby) {
                 is_point_inside_clip_volume(hero_globals_base + 0xE9D, *(int *)(d + 0x3C))) {
                 clear_active_help_record();
                 if (*(int *)(help_stats_base + 0x7A9) >= 0) {
-                    help_request(0x4268, 139);
+                    help_request(HELP_TURRETS_DETOUR, 139);
                 }
                 if (fleet_help_request_gate_state[0] != 0 || fleet_help_request_gate_state[9] != -1) {
                     *(int *)(d + 0x50) = 0;

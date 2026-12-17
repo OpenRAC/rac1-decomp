@@ -1,3 +1,4 @@
+/* The PAL v1.00 version. The shared one, in src/overlays/l05_rilgar/sharkigator_and_faucet.c, says what it does. */
 void WaterSurfaceUpdate(Moby *moby) {
     Data_0030DED8 *d = *(Data_0030DED8 **)&moby->pvars;
 

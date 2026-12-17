@@ -1,3 +1,4 @@
+/* The PAL v1.00 version. The shared one, in src/overlays/l15_quartu/gates_helicopters_ultramechs.c, says what it does. */
 void draw_quartu_cutscene_messages(void) {
     char buf[80];
     int flag = 0;
@@ -10,7 +11,7 @@ void draw_quartu_cutscene_messages(void) {
         if (scale_ticks(181) < *(int *)(s + 0x34)) {
             if (*(int *)(s + 0x34) < scale_ticks(0x104)) {
                 flag = 1;
-                sprintf(buf, quartu_cutscene_msg_format, msg_string(0x526A));
+                sprintf(buf, quartu_cutscene_msg_format, msg_string(TEXT_QUARTU_SON));
                 val = (*(int *)(s + 0x34) - scale_ticks(181)) >> 2;
             }
         }
@@ -18,7 +19,7 @@ void draw_quartu_cutscene_messages(void) {
         if (scale_ticks(450) < *(int *)(s2 + 0x34)) {
             if (*(int *)(s2 + 0x34) < scale_ticks(0x280)) {
                 flag = 1;
-                sprintf(buf, quartu_cutscene_msg_format, msg_string(0x526B));
+                sprintf(buf, quartu_cutscene_msg_format, msg_string(TEXT_QUARTU_DONE_WELL));
                 val = (*(int *)(s2 + 0x34) - scale_ticks(450)) >> 2;
             }
         }
@@ -26,7 +27,7 @@ void draw_quartu_cutscene_messages(void) {
         if (scale_ticks(750) < *(int *)(s3 + 0x34)) {
             if (*(int *)(s3 + 0x34) < scale_ticks(930)) {
                 flag = 1;
-                sprintf(buf, quartu_cutscene_msg_format, msg_string(0x526C));
+                sprintf(buf, quartu_cutscene_msg_format, msg_string(TEXT_QUARTU_MORE_TO_DO));
                 val = (*(int *)(s3 + 0x34) - scale_ticks(750)) >> 2;
             }
         }
@@ -34,7 +35,7 @@ void draw_quartu_cutscene_messages(void) {
         if (scale_ticks(2300) < *(int *)(s + 0x34)) {
             if (*(int *)(s + 0x34) < scale_ticks(2400)) {
                 flag = 1;
-                sprintf(buf, quartu_cutscene_msg_format, msg_string(0x526E));
+                sprintf(buf, quartu_cutscene_msg_format, msg_string(TEXT_ALREADY_HAVE));
                 val = (*(int *)(s + 0x34) - scale_ticks(2300)) >> 2;
             }
         }

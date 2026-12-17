@@ -1,3 +1,4 @@
+/* The US version. The shared one, in src/game/ui/pause.c, says what it does. */
 void initialize_menu_preview_scene(void) {
     s32 i;
     s32 a, b, c, d;

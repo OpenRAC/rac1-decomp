@@ -2,6 +2,7 @@ extern s32 D_J_0015F050 MACRO_ADDR;
 extern s32 D_J_0015F054 MACRO_ADDR;
 extern s32 D_J_0015F058 MACRO_ADDR;
 extern s32 D_J_0015F05C MACRO_ADDR;
+/* The JP version. The shared one, in src/game/ui/transition.c, says what it does. */
 void transition_do_transition(void) {
     WadHeader_BB48 *hdr;
     u8 *p;

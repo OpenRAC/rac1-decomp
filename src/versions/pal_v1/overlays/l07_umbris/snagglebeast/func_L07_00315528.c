@@ -1,4 +1,5 @@
 extern int D_E1_L07_0020C500[][4];
+/* The PAL v1.00 version. The shared one, in src/overlays/l07_umbris/snagglebeast.c, says what it does. */
 void snagglebeast_update(unsigned char *m) {
     SbVec oldpos;
     SbTarget tgt;

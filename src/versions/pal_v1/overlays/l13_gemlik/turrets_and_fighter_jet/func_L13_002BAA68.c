@@ -1,3 +1,4 @@
+/* The PAL v1.00 version. The shared one, in src/overlays/l13_gemlik/turrets_and_fighter_jet.c, says what it does. */
 void DrawGemlikTurretHud(char *moby) {
     char *d = *(char **)(moby + 0x78);
     char *s;
@@ -78,7 +79,7 @@ void DrawGemlikTurretHud(char *moby) {
                                0.5f);
     b = (char *)&g_hero;
     if (*(float *)(b + 0x15FC) < *(float *)(b + 0x1600) / 10.0f && (gemlik_frame_count / 90) & 1) {
-        FontPrintCenterSmall(0x100, 390, 0x80000080L, msg_string(0x5269), 100);
+        FontPrintCenterSmall(0x100, 390, 0x80000080L, msg_string(TEXT_SHIP_NEEDS_REPAIR), 100);
     }
     h = (char *)&g_hero;
     f = *(float *)(h + 0x15FC) - *(float *)(d + 0xF0);

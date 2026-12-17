@@ -1,3 +1,4 @@
+/* The US version. The shared one, in src/overlays/shared/npc_dialog_and_pad_history.c, says what it does. */
 int Npc_TryStartDialog(char *p, char *q) {
     extern float fast_vec_dist(void *, void *);
     extern s32 get_dialogue_entry(void *);

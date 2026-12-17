@@ -1,3 +1,4 @@
+/* The PAL v1.00 version. The shared one, in src/overlays/l02_aridia/hero_movement.c, says what it does. */
 void process_hero_ground_material_effects(void) {
     struct Hero *g = &g_hero;
     int keep = g->ground_sound_class;

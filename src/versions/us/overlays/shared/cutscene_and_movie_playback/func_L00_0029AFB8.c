@@ -1,4 +1,5 @@
 extern int slideshow_image_end_times[];
+/* The US version. The shared one, in src/overlays/shared/cutscene_and_movie_playback.c, says what it does. */
 void update_slideshow(void) {
     int s0, t, i, r, one;
     int *src, *dst;

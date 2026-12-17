@@ -1,3 +1,4 @@
+/* The JP version. The shared one, in src/overlays/shared/follow_camera.c, says what it does. */
 void follow_camera_apply_overrides(O_y *o) {
     S220_y *s;
     S40_y *q;

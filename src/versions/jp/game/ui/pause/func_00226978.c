@@ -1,3 +1,4 @@
+/* The JP version. The shared one, in src/game/ui/pause.c, says what it does. */
 s32 update_streamed_moby_animation(MobyAnimationStream *stream) {
     extern s16 cd_read_active[];
     extern int mark_menu_stream_buffer_read_active(int);

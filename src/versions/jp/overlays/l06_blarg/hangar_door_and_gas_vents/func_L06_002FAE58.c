@@ -1,3 +1,4 @@
+/* The JP version. The shared one, in src/overlays/l06_blarg/hangar_door_and_gas_vents.c, says what it does. */
 void alien_queen_update(unsigned char *moby) {
     unsigned char *data = *(unsigned char **)(moby + 0x78);
     char *target;
@@ -327,7 +328,7 @@ void alien_queen_update(unsigned char *moby) {
                 return;
             flag[0xA] = 1;
             allocate_voice_for_bank_entry(1, 0, 0);
-            queue_dialogue_message(0x542D, -1);
+            queue_dialogue_message(TEXT_GOT_SKILL_POINT, -1);
             return;
         }
         case 15: {

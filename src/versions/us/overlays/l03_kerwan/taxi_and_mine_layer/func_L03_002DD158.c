@@ -1,3 +1,4 @@
+/* The US version. The shared one, in src/overlays/l03_kerwan/taxi_and_mine_layer.c, says what it does. */
 void robot_qwark_update(unsigned char *m) {
     Vars *d = *(Vars **)(m + 0x78);
     Hit_DD158 *hit;
@@ -31,7 +32,7 @@ void robot_qwark_update(unsigned char *m) {
         if (p5[5] == 0) {
             p5[5] = 1;
             allocate_voice_for_bank_entry(1, 0, 0);
-            queue_dialogue_message(0x53D6, -1);
+            queue_dialogue_message(TEXT_GOT_SKILL_POINT, -1);
         }
         *(u128_DD158 *)pos = *(u128_DD158 *)(m + 0x10);
         pos[2] += 1.0f;

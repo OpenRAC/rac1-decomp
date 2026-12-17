@@ -1,3 +1,4 @@
+/* The JP version. The shared one, in src/overlays/l04_eudora/snow_plow_and_woodcut_bot.c, says what it does. */
 void suck_cannon_update(Moby *moby) {
     PortalVars_002E2DF0 *vars = (PortalVars_002E2DF0 *)moby->pvars;
     Exit_002E2DF0 *exit;
@@ -29,9 +30,9 @@ void suck_cannon_update(Moby *moby) {
             if (eudora_game_mode_r == 2)
                 break;
             if (!*(gHaveHeliPack_r + 7))
-                queue_dialogue_message(4007, -1);
+                queue_dialogue_message(TEXT_FOUND_SUCK_CANNON, -1);
             else
-                queue_dialogue_message(0x5436, -1);
+                queue_dialogue_message(TEXT_GOT_SUCK_CANNON_AGAIN, -1);
             dialogue_message_duration_frames_r = 180;
             grant_inventory_item(9, 1);
             if (vars->exitMoby != -1) {

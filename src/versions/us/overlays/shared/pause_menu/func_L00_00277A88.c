@@ -1,3 +1,4 @@
+/* The US version. The shared one, in src/overlays/shared/pause_menu.c, says what it does. */
 void update_pause_menu(void) {
     Own *u8p;
     Mth *m;

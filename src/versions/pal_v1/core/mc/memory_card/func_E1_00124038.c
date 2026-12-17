@@ -1,3 +1,4 @@
+/* Only in PAL v1.00, with the code of src/core/mc/memory_card.c. */
 void func_E1_00124038(char *dst) {
     extern char D_E1_00159FC0[];
     int n;

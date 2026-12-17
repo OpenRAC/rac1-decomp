@@ -1,3 +1,4 @@
+/* The PAL v1.00 version. The shared one, in src/overlays/l03_kerwan/train_locomotive.c, says what it does. */
 void update_spline_moby_destruction_and_respawn(char *moby, void *vel_in, int flag) {
     float spot[4];
     float vel[4];
@@ -89,7 +90,7 @@ void update_spline_moby_destruction_and_respawn(char *moby, void *vel_in, int fl
         if (*(short *)(moby + 0xA6) == 795 && gSkillPoints_r[4] == 0) {
             gSkillPoints_r[4] = 1;
             allocate_voice_for_bank_entry(1, 0, 0);
-            queue_dialogue_message(0x53D6, -1);
+            queue_dialogue_message(TEXT_GOT_SKILL_POINT, -1);
         }
         allocate_voice_for_group_entry_r(0, 0, moby);
     }

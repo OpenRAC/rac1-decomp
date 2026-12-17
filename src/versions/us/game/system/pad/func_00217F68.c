@@ -1,3 +1,4 @@
+/* The US version. The shared one, in src/game/system/pad.c, says what it does. */
 void poll_pad_device_state(void *arg0) {
     PadState *p = arg0;
     unsigned char buf[64];

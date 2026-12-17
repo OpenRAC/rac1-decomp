@@ -1,3 +1,4 @@
+/* The US version. The shared one, in src/overlays/l13_gemlik/turrets_and_fighter_jet.c, says what it does. */
 void JetFighterUpdateL13(Jet47 *m) {
     JetData47 *d;
     JVec47 impulse_value;
@@ -109,7 +110,7 @@ void JetFighterUpdateL13(Jet47 *m) {
                 gemlik_fade_level = 0.99f;
                 enter = 1;
             } else if (jet_distance(m, ((JetPlayer47 *)(hero_globals_base + 0xE1D))->moby) < 2.0f) {
-                int pressed = try_set_help_message(7, 0x53E4) != 0;
+                int pressed = try_set_help_message(7, TEXT_ASK_ENTER_SHIP) != 0;
                 if (*(int *)(pad_globals_base + 0x2604) & 0x10)
                     enter = pressed;
             }

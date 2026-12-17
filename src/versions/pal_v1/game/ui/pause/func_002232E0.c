@@ -1,4 +1,5 @@
 extern short D_E1_0013E05A[];
+/* The PAL v1.00 version. The shared one, in src/game/ui/pause.c, says what it does. */
 int process_global_state_flags(void) {
     int v = pad0_pressed;
 

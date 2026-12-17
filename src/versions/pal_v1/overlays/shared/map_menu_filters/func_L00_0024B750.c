@@ -1,3 +1,4 @@
+/* The PAL v1.00 version. The shared one, in src/overlays/shared/map_menu_filters.c, says what it does. */
 void AdvanceCardMenu(void) {
     int old = mode_freeze_flags;
     int intermediate = old & ~4;

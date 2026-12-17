@@ -1,5 +1,6 @@
 extern unsigned char D_E1_L00_001BB684[];
 extern Tfrag *D_E1_L00_00160F0C SDATA(D_E1_L00_00160F0C);
+/* The PAL v1.00 version. The shared one, in src/overlays/shared/level_gameplay_loading.c, says what it does. */
 char *load_level_gameplay(int arg0) {
     Hdr_422D8 *hdr;
     char *mem;

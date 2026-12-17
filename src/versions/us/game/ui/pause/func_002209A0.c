@@ -1,3 +1,4 @@
+/* The US version. The shared one, in src/game/ui/pause.c, says what it does. */
 s32 update_menu_stream_image(MenuScreen *stream) {
     s32 flags;
     s32 idx;

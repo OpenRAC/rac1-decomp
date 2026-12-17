@@ -1,4 +1,5 @@
 extern char draw_registration_value_target[];
+/* The JP version. The shared one, in src/overlays/shared/doors_and_bridges.c, says what it does. */
 void moby_draw_registration_update(unsigned char *moby) {
     switch (moby[0x20]) {
         case 0:

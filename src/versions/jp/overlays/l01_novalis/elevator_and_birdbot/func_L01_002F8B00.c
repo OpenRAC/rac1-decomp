@@ -1,3 +1,4 @@
+/* The JP version. The shared one, in src/overlays/l01_novalis/elevator_and_birdbot.c, says what it does. */
 void bomber_jet_update(Moby *m) {
     Vars *d = (void *)m->pvars;
     Sub *sub = &d->sub;
@@ -22,7 +23,7 @@ void bomber_jet_update(Moby *m) {
         if ((&menu_item_enabled_115_k)[1] == 0) {
             (&menu_item_enabled_115_k)[1] = 1;
             allocate_voice_for_bank_entry(1, 0, 0);
-            queue_dialogue_message(0x542D, -1);
+            queue_dialogue_message(TEXT_GOT_SKILL_POINT, -1);
         }
         FastVecSub(&b, d->vD0, d->vE0);
         *(u128 *)&a = *(u128 *)&b;

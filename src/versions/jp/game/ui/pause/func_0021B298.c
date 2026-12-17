@@ -3,6 +3,7 @@ extern void func_J_001F81F8(void);
 #define DRAW(c, t) \
     ((void (*)(void *, long, char *, long, long, unsigned char *))func_J_001F81F8)(&win, c, t, -1, tex, glyphs)
 
+/* The JP version. The shared one, in src/game/ui/pause.c, says what it does. */
 int render_configured_text_label(MenuScreen *w) {
     extern void disable_font_color_codes(void);
     extern void enable_font_color_codes(void);
@@ -135,20 +136,20 @@ int render_configured_text_label(MenuScreen *w) {
         unsigned int at = (unsigned int)(content * *(int *)&w->data.label.text_stride) >> 2 << 2;
         char *table = *(char **)&w->data.label.text_id;
         int id = *(int *)(at + (unsigned int)table);
-        if (id != 0x4ED2 && id != 0x4ED9 && id != 0x4EDD) {
-            sprintf(buf, fmt_two_strings, TEXT(0x4ECC), text);
+        if (id != TEXT_NEBULA_G34 && id != TEXT_OLTANIS_ORBIT && id != TEXT_VELDIN_ORBIT) {
+            sprintf(buf, fmt_two_strings, TEXT(TEXT_PLANET), text);
             text = buf;
         }
     }
     f = w->data.label.flags;
     a23 = 4;
     a21 = 4;
-    if ((f & 0x4004) == 0x4004 && w->data.label.text_id == 0x5295) {
+    if ((f & 0x4004) == 0x4004 && w->data.label.text_id == TEXT_MISSION_COMPLETED) {
         f |= 1;
         a21 = 12;
     }
     if ((w->data.label.flags & 0x800) && gSkillPoints[content] == 0) {
-        text = TEXT(0x4F55);
+        text = TEXT(TEXT_UNKNOWN_NAME);
         f |= 3;
     }
     if (text == 0) {

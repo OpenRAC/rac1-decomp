@@ -1,4 +1,5 @@
 extern short D_J_L02_001620AC;
+/* The JP version. The shared one, in src/overlays/shared/trespasser_pad_and_background_ships.c, says what it does. */
 void spawn_background_ship_2_level_10_joint_sparks(char *moby, void *arg) {
     float v0[4];
     float v1[4];

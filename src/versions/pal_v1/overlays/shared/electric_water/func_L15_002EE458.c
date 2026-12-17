@@ -3,6 +3,7 @@ extern int D_E1_0015F5A4 MACRO_ADDR;
 extern Moby *D_E1_L15_0015FF58 MACRO_ADDR;
 extern Moby *pads_gp SDATA(D_E1_L15_0015FF58);
 extern int D_E1_L15_0015F574 SDATA(D_E1_L15_0015F574);
+/* The PAL v1.00 version. The shared one, in src/overlays/shared/electric_water.c, says what it does. */
 void giant_clank_pad_update(char *m) {
     struct GiantClankPadVars *data = (struct GiantClankPadVars *)((Moby *)m)->pvars;
     Moby *other;
@@ -54,10 +55,10 @@ void giant_clank_pad_update(char *m) {
                 break;
             v = g_hero_r.vehicle_mode;
             if (v == 0) {
-                try_set_help_message(4, 0x3AA4);
+                try_set_help_message(4, TEXT_ASK_BECOME_GIANT);
             } else if (v == st) {
                 if (D_E1_L15_0015ED84 != LEVEL_VELDIN2)
-                    try_set_help_message(4, 0x3AA5);
+                    try_set_help_message(4, TEXT_ASK_BECOME_SMALL);
             }
             if ((g_controller_state.pressed & PAD_TRIANGLE) == 0)
                 return;

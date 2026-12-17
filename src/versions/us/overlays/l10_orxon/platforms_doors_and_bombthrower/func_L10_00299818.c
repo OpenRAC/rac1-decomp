@@ -1,3 +1,4 @@
+/* The US version. The shared one, in src/overlays/l10_orxon/platforms_doors_and_bombthrower.c, says what it does. */
 void magnetboots_update(Moby *m) {
     char *d = (char *)m->pvars;
     m->rot.z = FastAddRots(m->rot.z, g_frame_time_x * 1.5707964f);
@@ -25,7 +26,7 @@ void magnetboots_update(Moby *m) {
             break;
         case 2:
             if (orxon_cinematic_mode_r != 2) {
-                queue_dialogue_message(0x271B, -1);
+                queue_dialogue_message(TEXT_FOUND_MAGNEBOOTS, -1);
                 dialogue_message_duration_r = 180;
                 grant_inventory_item(28, 1);
                 if (*(int *)(d + 4) != -1) {

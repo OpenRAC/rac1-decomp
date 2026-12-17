@@ -1,3 +1,4 @@
+/* The US version. The shared one, in src/game/system/loaders.c, says what it does. */
 void LoadHudBanks(void) {
     SrcHdr *base;
     int *out;

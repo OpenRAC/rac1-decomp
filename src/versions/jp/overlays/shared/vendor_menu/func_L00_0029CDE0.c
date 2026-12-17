@@ -1,3 +1,4 @@
+/* The JP version. The shared one, in src/overlays/shared/vendor_menu.c, says what it does. */
 void update_vendor_purchase(void) {
     float v[4];
     int n;
@@ -155,10 +156,10 @@ void update_vendor_purchase(void) {
                             handle_vendor_auxiliary_moby_event(3);
                             gBolts = gBolts - price;
                             build_vendor_menu_rows(vendor_menu_r4.f40 != 0);
-                            set_scrolling_status_message(msg_string(0x4F60));
+                            set_scrolling_status_message(msg_string(TEXT_THANK_YOU));
                             Moby_PlaySound(7, 0, vendor_menu_r4.cam);
                         } else {
-                            set_scrolling_status_message(msg_string(0x4F61));
+                            set_scrolling_status_message(msg_string(TEXT_CANT_AFFORD_THAT));
                             Moby_PlaySound(0, 0, vendor_menu_r4.cam);
                         }
                     } else {
@@ -193,10 +194,10 @@ void update_vendor_purchase(void) {
                             }
                             initialize_vendor_selected_item_mobys();
                         }
-                        set_scrolling_status_message(msg_string(0x4F60));
+                        set_scrolling_status_message(msg_string(TEXT_THANK_YOU));
                         Moby_PlaySound(7, 0, vendor_menu_r4.cam);
                     } else {
-                        set_scrolling_status_message(msg_string(0x4F61));
+                        set_scrolling_status_message(msg_string(TEXT_CANT_AFFORD_THAT));
                         Moby_PlaySound(0, 0, vendor_menu_r4.cam);
                     }
                 }

@@ -1,3 +1,4 @@
+/* The PAL v1.00 version. The shared one, in src/overlays/shared/hero_gadget_use.c, says what it does. */
 void update_hero_hoverboard_race_progress(void) {
     float v0[4] __attribute__((aligned(16)));
     float v1[4] __attribute__((aligned(16)));
@@ -167,7 +168,7 @@ void update_hero_hoverboard_race_progress(void) {
             if (((Flags *)(menu_item_enabled_115_r + 1))->f9 == 0) {
                 ((Flags *)(menu_item_enabled_115_r + 1))->f9 = 1;
                 allocate_voice_for_bank_entry(1, 0, 0);
-                queue_dialogue_message(0x53D6, -1);
+                queue_dialogue_message(TEXT_GOT_SKILL_POINT, -1);
             }
         }
         if (d->f28 == -1) {

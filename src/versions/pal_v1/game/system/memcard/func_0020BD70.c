@@ -1,3 +1,4 @@
+/* The PAL v1.00 version. The shared one, in src/game/system/memcard.c, says what it does. */
 int memcard_RestoreData(void *src, int slot, int *table) {
     unsigned char *buf = src;
     struct RestoreEntry *tbl = (struct RestoreEntry *)table;

@@ -1,3 +1,4 @@
+/* The JP version. The shared one, in src/game/system/space.c, says what it does. */
 void initialize_level_runtime(void) {
     s64 texture_packet[4];
     LevelHeader *header;

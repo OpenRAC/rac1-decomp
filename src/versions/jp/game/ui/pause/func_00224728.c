@@ -1,3 +1,4 @@
+/* The JP version. The shared one, in src/game/ui/pause.c, says what it does. */
 s32 saving_data_menu2(MenuScreen *w) {
     s32 old;
     s32 pad;
@@ -26,7 +27,7 @@ s32 saving_data_menu2(MenuScreen *w) {
             start_memory_card_save(w->data.save.save_data, w->data.save.slot);
         }
         menu_system_pv.card_op_pending = 1;
-        menu_system_pv.card_op_text = 0x4FB6;
+        menu_system_pv.card_op_text = TEXT_CARD_SAVING;
         memory_card_error_latch = 0;
     }
     w->data.save.step = 2;

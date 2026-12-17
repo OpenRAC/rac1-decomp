@@ -1,4 +1,5 @@
 extern char D_E1_L11_001DA640[];
+/* The PAL v1.00 version. The shared one, in src/overlays/l11_pokitaru/resort_owner_and_water.c, says what it does. */
 void water_tile_update(struct Moby *m) {
     int *pv = (int *)m->pvars;
     int i;

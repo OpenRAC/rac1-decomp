@@ -1,3 +1,4 @@
+/* The PAL v1.00 version. The shared one, in src/overlays/l10_orxon/toxic_crabs_and_gates.c, says what it does. */
 void update_toxic_crab_hit_reactions_and_targeting(void *mv) {
     Moby *m = mv;
     V_2E52B0 vA;
@@ -36,7 +37,7 @@ void update_toxic_crab_hit_reactions_and_targeting(void *mv) {
             if (d->f1AC != 0 && ((Flags *)gSkillPoints)->b11 == 0) {
                 ((Flags *)gSkillPoints)->b11 = 1;
                 PlayBankSound_r(1, 0, 0);
-                queue_dialogue_message(0x53D6, -1);
+                queue_dialogue_message(TEXT_GOT_SKILL_POINT, -1);
             }
         }
         if (d->h26 != 0 && r->b28 == 0) {

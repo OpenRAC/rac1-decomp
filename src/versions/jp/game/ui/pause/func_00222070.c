@@ -1,3 +1,4 @@
+/* The JP version. The shared one, in src/game/ui/pause.c, says what it does. */
 s32 DrawCheatsMenu(struct CheatsMenu *menu) {
     FontWindow text_window;
     s16 window_fields[12];
@@ -24,7 +25,7 @@ s32 DrawCheatsMenu(struct CheatsMenu *menu) {
         window_fields[9] = 1;
 
         text_window = *(FontWindow *)window_fields;
-        font_print_window_regular_r2(&text_window, 0x80FFA888, msg_string_r4(0x4FC1), -1);
+        font_print_window_regular_r2(&text_window, 0x80FFA888, msg_string_r4(TEXT_NO_CHEATS), -1);
     }
     /* Entries end at a zero text ID; each retail entry occupies 0x14 bytes. */
     entry_count = 0;

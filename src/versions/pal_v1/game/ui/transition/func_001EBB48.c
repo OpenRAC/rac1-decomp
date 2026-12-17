@@ -1,5 +1,6 @@
 extern int func_001160D8(void);
 extern SoundCue_BB48 D_E1_00186230[];
+/* The PAL v1.00 version. The shared one, in src/game/ui/transition.c, says what it does. */
 void transition_do_transition(void) {
     WadHeader_BB48 *hdr;
     u8 *p;

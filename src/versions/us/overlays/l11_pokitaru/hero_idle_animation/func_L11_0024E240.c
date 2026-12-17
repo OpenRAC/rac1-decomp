@@ -1,3 +1,4 @@
+/* The US version. The shared one, in src/overlays/l11_pokitaru/hero_idle_animation.c, says what it does. */
 int Hero_TrySetMoveStateL11(int a, int b) {
     int old2088;
     char *moby;

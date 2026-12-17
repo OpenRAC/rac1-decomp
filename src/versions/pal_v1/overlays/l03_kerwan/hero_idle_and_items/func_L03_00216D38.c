@@ -1,3 +1,4 @@
+/* The PAL v1.00 version. The shared one, in src/overlays/l03_kerwan/hero_idle_and_items.c, says what it does. */
 int HeroL03_SetMoveState(int a, int b) {
     int old2088;
     Moby *moby;

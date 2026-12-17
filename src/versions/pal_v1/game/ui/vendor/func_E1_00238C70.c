@@ -1,3 +1,4 @@
+/* Only in PAL v1.00, with the code of src/game/ui/vendor.c. */
 void func_E1_00238C70(void) {
     Vendor *v;
     int idx;
@@ -18,7 +19,7 @@ void func_E1_00238C70(void) {
                 price = ((WeaponInfo *)(vendor_item_prices + v->slots[idx].type * 24))->price;
             }
             if (gBolts >= price) {
-                FontPrintCenterSmall(40, 20, 0x80F0F0F0L, msg_string(0x4EE0), -1);
+                FontPrintCenterSmall(40, 20, 0x80F0F0F0L, msg_string(TEXT_EXIT), -1);
             }
         } else {
             if (gHavePersuader[0] != 0) {
@@ -27,10 +28,10 @@ void func_E1_00238C70(void) {
                 price = ((WeaponInfoA *)(vendor_item_prices + v->slots[idx].type * 24))->first;
             }
             if (gBolts >= price) {
-                FontPrintCenterSmall(40, 20, 0x80F0F0F0L, msg_string(0x524B), -1);
+                FontPrintCenterSmall(40, 20, 0x80F0F0F0L, msg_string(TEXT_NO_TRIANGLE), -1);
             }
         }
     } else {
-        FontPrintCenterSmall(40, 20, 0x80F0F0F0L, msg_string(0x4EE0), -1);
+        FontPrintCenterSmall(40, 20, 0x80F0F0F0L, msg_string(TEXT_EXIT), -1);
     }
 }

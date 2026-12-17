@@ -1,3 +1,4 @@
+/* The PAL v1.00 version. The shared one, in src/overlays/l13_gemlik/turrets_and_fighter_jet.c, says what it does. */
 char *spawn_blarg_turret_child(char *parent) {
     Moby *m = (Moby *)CreateMoby(36);
     if (m) {

@@ -1,3 +1,4 @@
+/* The US version. The shared one, in src/overlays/shared/homing_missile_and_water_sheet.c, says what it does. */
 void update_moby_hit_stats_and_state(char *m) {
     char *d = *(char **)(m + 0x78);
     char *info = MobyGetHitMessage(m, 0x330000, 0);
@@ -25,7 +26,7 @@ void update_moby_hit_stats_and_state(char *m) {
             if (++skill_point_18_kill_count >= 3 && gSkillPoints[0x12] == 0) {
                 gSkillPoints[0x12] = 1;
                 allocate_voice_for_bank_entry(1, 0, 0);
-                queue_dialogue_message(0x53D6, -1);
+                queue_dialogue_message(TEXT_GOT_SKILL_POINT, -1);
             }
         }
         if (*(int *)(d + 0x88) != 0) {

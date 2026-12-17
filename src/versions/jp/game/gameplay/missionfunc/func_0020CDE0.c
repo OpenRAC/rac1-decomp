@@ -1,3 +1,4 @@
+/* The JP version. The shared one, in src/game/gameplay/missionfunc.c, says what it does. */
 void update_map_icons(s32 level, s32 flag) {
     char label_text[128];
     f32 map_x;

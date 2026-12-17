@@ -1,3 +1,4 @@
+/* The JP version. The shared one, in src/game/ui/pause.c, says what it does. */
 s32 draw_save_slot_list(MenuScreen *menu) {
     char text[80];
     McSaveSlot *slot;
@@ -37,7 +38,7 @@ s32 draw_save_slot_list(MenuScreen *menu) {
         } else {
             if (slot->id == -1) {
                 y += 16;
-                FontPrintCenterSmall_r(menu->width / 2, y, 0x80FFA888, func_001FE540_24C30(0x526D), -1);
+                FontPrintCenterSmall_r(menu->width / 2, y, 0x80FFA888, func_001FE540_24C30(TEXT_EMPTY), -1);
                 y += 32;
             } else {
                 play_ticks = slot->time;

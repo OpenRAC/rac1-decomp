@@ -1,3 +1,4 @@
+/* The US version. The shared one, in src/overlays/l18_veldin2/hero_idle_and_items.c, says what it does. */
 int HeroL18_SetMoveState(int a, int b) {
     int old2088;
     Moby *moby;

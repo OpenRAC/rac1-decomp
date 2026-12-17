@@ -1,3 +1,4 @@
+/* The PAL v1.00 version. The shared one, in src/game/ui/pause.c, says what it does. */
 s32 saving_data_menu2(MenuScreen *w) {
     s32 old;
     s32 pad;
@@ -26,7 +27,7 @@ s32 saving_data_menu2(MenuScreen *w) {
             start_memory_card_save(w->data.save.save_data, w->data.save.slot);
         }
         menu_system_pv.card_op_pending = 1;
-        menu_system_pv.card_op_text = 0x4FB5;
+        menu_system_pv.card_op_text = TEXT_CARD_SAVING;
     }
     w->data.save.step = 2;
 

@@ -1,4 +1,5 @@
 extern char D_J_L14_001EA3A0[];
+/* The JP version. The shared one, in src/overlays/l14_oltanis/bolt_thief_and_path_cameras.c, says what it does. */
 void audio_stream_callback_keeper_update(unsigned char *moby) {
     switch (moby[0x20]) {
         case 0:

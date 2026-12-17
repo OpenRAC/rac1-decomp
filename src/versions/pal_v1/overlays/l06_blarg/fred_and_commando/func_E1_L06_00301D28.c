@@ -9,6 +9,7 @@ typedef struct {
     int b[6];
     int c[3][6];
 } CommandoVoices;
+/* Only in PAL v1.00, with the code of src/overlays/l06_blarg/fred_and_commando.c. */
 void func_E1_L06_00301D28(unsigned char *m, int kind) {
     int sel = -1;
     CommandoVoices *d = *(CommandoVoices **)(m + 0x78);
@@ -61,5 +62,5 @@ void func_E1_L06_00301D28(unsigned char *m, int kind) {
         }
     }
     if (sel != -1)
-        D_E1_L06_001516EC = sel + 0x4E20;
+        D_E1_L06_001516EC = sel + HELP_AIM_BLASTER;
 }

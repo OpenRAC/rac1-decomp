@@ -1,3 +1,4 @@
+/* The PAL v1.00 version. The shared one, in src/game/ui/transition.c, says what it does. */
 void update_gameplay_frame(void) {
     Vec4A first_position;
     Vec4A next_position;

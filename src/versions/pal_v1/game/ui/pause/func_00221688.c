@@ -1,3 +1,4 @@
+/* The PAL v1.00 version. The shared one, in src/game/ui/pause.c, says what it does. */
 int advance_audio_stream_state(MenuScreen *arg0) {
     switch (arg0->data.stream.state) {
         case 0:

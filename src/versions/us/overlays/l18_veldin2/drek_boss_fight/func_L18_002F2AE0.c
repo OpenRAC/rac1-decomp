@@ -1,3 +1,4 @@
+/* The US version. The shared one, in src/overlays/l18_veldin2/drek_boss_fight.c, says what it does. */
 void falling_moby_group_update(unsigned char *moby) {
     VData *d = ((VData *)((Moby *)moby)->pvars);
     if (d) {

@@ -1,5 +1,6 @@
 extern char *D_E1_001413D0;
 extern void func_0020D6D0(void *);
+/* Only in PAL v1.00, with the code of src/overlays/shared/hero_mapped_animations.c. */
 void func_E1_L00_00232180(int a, int b) {
     char *p = D_E1_001413D0;
 

@@ -7,6 +7,7 @@ typedef struct BossShared46 {
     char p38[14];
     short f46;
 } BossShared46;
+/* The US version. The shared one, in src/overlays/l18_veldin2/drek_boss_fight.c, says what it does. */
 void drek_final_boss_robot_update(Moby *moby) {
     BossData *d = (BossData *)(*(char **)&moby->pvars);
     Moby *tgt;

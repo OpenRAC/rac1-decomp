@@ -1,3 +1,4 @@
+/* The US version. The shared one, in src/overlays/l08_batalia/hero_idle_and_items.c, says what it does. */
 int Hero_TryMoveStateL08(int a, int b) {
     int old2088;
     Moby *moby;

@@ -2,6 +2,7 @@ extern s32 D_J_0015F050 MACRO_ADDR;
 extern s32 D_J_0015F054 MACRO_ADDR;
 extern s32 D_J_0015F05C MACRO_ADDR;
 extern s64 D_J_0015F048 SDATA(D_J_0015F048);
+/* The JP version. The shared one, in src/game/ui/transition.c, says what it does. */
 void Transition_DefaultDraw(s32 *arg0) {
     s32 n;
 

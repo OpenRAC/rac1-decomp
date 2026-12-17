@@ -1,3 +1,4 @@
+/* The US version. The shared one, in src/game/gameplay/freeze.c, says what it does. */
 void mode_freeze_init(int arg0, int arg1) {
     char *s;
 
@@ -13,9 +14,9 @@ void mode_freeze_init(int arg0, int arg1) {
     switch (arg0) {
         case 0: {
             char *p = mode_freeze_info;
-            *(int *)(p + 8) = msg_string(0x4F6E);
-            *(int *)(p + 0xC) = msg_string(0x5248);
-            *(int *)(p + 0x10) = msg_string(0x5249);
+            *(int *)(p + 8) = msg_string(TEXT_QUIT_RACE);
+            *(int *)(p + 0xC) = msg_string(TEXT_QUIT_CROSS);
+            *(int *)(p + 0x10) = msg_string(TEXT_CONTINUE_CIRCLE);
             *(int *)(p + 4) = 0;
             *(int *)(p + 0x1C) = 0;
             *(int *)(p + 0x20) = 0;
@@ -24,7 +25,7 @@ void mode_freeze_init(int arg0, int arg1) {
             break;
         }
         case 2: {
-            int v = msg_string(0x524A);
+            int v = msg_string(TEXT_CONTINUE_CROSS);
             char *p = mode_freeze_info;
             *(int *)(p + 8) = v;
             *(int *)(p + 0xC) = 0;
@@ -34,15 +35,15 @@ void mode_freeze_init(int arg0, int arg1) {
         case 1:
         case 4: {
             char *p = mode_freeze_info;
-            *(int *)(p + 8) = msg_string(0x5229);
-            *(int *)(p + 0xC) = msg_string(0x4EE0);
-            *(int *)(p + 0x10) = msg_string(0x524A);
+            *(int *)(p + 8) = msg_string(TEXT_QUIT_QUESTION);
+            *(int *)(p + 0xC) = msg_string(TEXT_EXIT);
+            *(int *)(p + 0x10) = msg_string(TEXT_CONTINUE_CROSS);
             *(int *)(p + 4) = 0;
             break;
         }
         case 5: {
             char *p = mode_freeze_info;
-            push_help_history(0x4E2B);
+            push_help_history(HELP_SAVE_ICON);
             *(int *)(p + 4) = scale_game_frame_count(30);
             *(int *)(p + 0x20) = 0;
             *(int *)(p + 0x24) = scale_game_frame_count(30);

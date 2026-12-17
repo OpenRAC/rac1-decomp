@@ -1,4 +1,5 @@
 extern char D_J_L03_001DC860[];
+/* The JP version. The shared one, in src/overlays/shared/helicopter_gunship_and_spawners.c, says what it does. */
 void moby_draw_callback_update(unsigned char *moby) {
     switch (moby[0x20]) {
         case 0:

@@ -1,3 +1,4 @@
+/* The PAL v1.00 version. The shared one, in src/overlays/shared/pause_menu.c, says what it does. */
 void process_unlock_code_input(void) {
     char *pad = g_controller_state;
     int lim0, lim;
@@ -60,7 +61,7 @@ void process_unlock_code_input(void) {
             if (!*q) {
                 *q = 1;
                 allocate_voice_for_bank_entry(1, 0, 0);
-                queue_dialogue_message(0x53D6, -1);
+                queue_dialogue_message(TEXT_GOT_SKILL_POINT, -1);
             }
         }
     } else {

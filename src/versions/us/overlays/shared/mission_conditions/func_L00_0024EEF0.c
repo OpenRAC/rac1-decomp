@@ -1,3 +1,4 @@
+/* The US version. The shared one, in src/overlays/shared/mission_conditions.c, says what it does. */
 int CollectMissionNodes(int *out, int *mask, int *nums, int arg3) {
     MissionNode_0024EEF0 *p = mission_node_list;
     int count = 0;
@@ -23,7 +24,7 @@ int CollectMissionNodes(int *out, int *mask, int *nums, int arg3) {
         if (!(f & 2) && t != 0 && !((f & 1) && t == 2)) {
             out[count] = p->id;
             if (arg3 != 0) {
-                out[count] = (p->status == 2) ? 0x523E : p->ids[p->sel];
+                out[count] = (p->status == 2) ? TEXT_MISSION_COMPLETED : p->ids[p->sel];
             }
             if (mask != 0 && p->status == 2) {
                 *mask |= 1 << count;

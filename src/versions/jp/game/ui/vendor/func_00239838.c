@@ -3,6 +3,7 @@ extern int D_00161174 SDATA(D_00161174);
 extern void func_J_00239ED0(unsigned char *);
 extern void func_J_001F78F0(int, float, float, char *, int, float);
 
+/* The JP version. The shared one, in src/game/ui/vendor.c, says what it does. */
 void update_scrolling_status_message(void) {
     char *v;
     char *w;

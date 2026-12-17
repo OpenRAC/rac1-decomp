@@ -1,3 +1,4 @@
+/* The PAL v1.00 version. The shared one, in src/overlays/shared/pause_menu.c, says what it does. */
 int pause_menu_entry_input(char *entry) {
     unsigned int pressed = g_controller_state_r.pressed_unmasked;
     if (pressed & 0xD00) {

@@ -1,3 +1,4 @@
+/* The JP version. The shared one, in src/overlays/l12_hoven/water_grid_and_troopers.c, says what it does. */
 void process_helicopter_hits_and_reactivation(char *m, int flag) {
     char *d = *(char **)(m + 0x78);
     float a[4];
@@ -11,7 +12,7 @@ void process_helicopter_hits_and_reactivation(char *m, int flag) {
                 if (q[0x15] == 0) {
                     q[0x15] = 1;
                     allocate_voice_for_bank_entry(1, 0, 0);
-                    queue_dialogue_message(0x542D, -1);
+                    queue_dialogue_message(TEXT_GOT_SKILL_POINT, -1);
                 }
             }
         }

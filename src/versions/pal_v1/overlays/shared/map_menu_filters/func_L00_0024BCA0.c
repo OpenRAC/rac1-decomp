@@ -1,3 +1,4 @@
+/* The PAL v1.00 version. The shared one, in src/overlays/shared/map_menu_filters.c, says what it does. */
 void CardMenu_AdvanceOrAlternate(void) {
     MenuState *p = &memory_card_state;
     if (p->v[53] == 2 && p->v[55] < 0) {

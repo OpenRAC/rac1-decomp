@@ -1,3 +1,4 @@
+/* The US version. The shared one, in src/overlays/shared/hero_idle_and_animation.c, says what it does. */
 void apply_hero_selected_flags_and_state_transitions(void) {
     char *g = (char *)hero_globals_base + 0xE1D;
     unsigned char keep = *(unsigned char *)(g + 0x12ED);

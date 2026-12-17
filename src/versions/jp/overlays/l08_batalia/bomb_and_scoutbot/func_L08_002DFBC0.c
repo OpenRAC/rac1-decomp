@@ -1,3 +1,4 @@
+/* The JP version. The shared one, in src/overlays/l08_batalia/bomb_and_scoutbot.c, says what it does. */
 void path_following_moby_update(char *m) {
     float a[4];
     float b[4];
@@ -69,7 +70,7 @@ void path_following_moby_update(char *m) {
         if (hero_current_state == 50 && gSkillPoints[0xC] == 0) {
             gSkillPoints[0xC] = 1;
             allocate_voice_for_bank_entry(1, 0, 0);
-            queue_dialogue_message(0x542D, -1);
+            queue_dialogue_message(TEXT_GOT_SKILL_POINT, -1);
         }
         FastVecSub(b, m + 0x10, a);
         qcopy(d + 0x10, b);

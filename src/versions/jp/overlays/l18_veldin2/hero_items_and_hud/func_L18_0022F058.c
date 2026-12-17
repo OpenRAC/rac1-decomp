@@ -1,3 +1,4 @@
+/* The JP version. The shared one, in src/overlays/l18_veldin2/hero_items_and_hud.c, says what it does. */
 void HeroStateTransitions(void) {
     unsigned char *moby;
     int prevSub;

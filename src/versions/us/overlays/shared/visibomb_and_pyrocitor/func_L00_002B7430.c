@@ -1,3 +1,4 @@
+/* The US version. The shared one, in src/overlays/shared/visibomb_and_pyrocitor.c, says what it does. */
 void visibomb_missile_update(Moby *m) {
     V_2B7430 v20;
     V_2B7430 k30;

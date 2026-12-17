@@ -1,3 +1,4 @@
+/* The JP version. The shared one, in src/game/ui/pause.c, says what it does. */
 int rebuild_configured_text_label_list(void) {
     int ids[8];
     int names[7];
@@ -10,8 +11,8 @@ int rebuild_configured_text_label_list(void) {
         if (selector_available[ids[i]] != 0) {
             cheat_toggle_menu_items[n].val = names[i];
             cheat_toggle_menu_items[n].addr = &gCheats[ids[i]];
-            cheat_toggle_menu_items[n].c1 = 0x4F5B;
-            cheat_toggle_menu_items[n].c2 = 0x4F5C;
+            cheat_toggle_menu_items[n].c1 = TEXT_ON;
+            cheat_toggle_menu_items[n].c2 = TEXT_OFF;
             cheat_toggle_menu_items[n].zero = 0;
             n++;
         }

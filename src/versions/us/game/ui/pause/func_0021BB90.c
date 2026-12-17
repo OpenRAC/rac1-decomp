@@ -1,4 +1,5 @@
 extern int mode_freeze_state MACRO_ADDR;
+/* The US version. The shared one, in src/game/ui/pause.c, says what it does. */
 s32 update_menu_entry_actions(MenuScreen *menu) {
     s32 focused;
     s32 entry_index;

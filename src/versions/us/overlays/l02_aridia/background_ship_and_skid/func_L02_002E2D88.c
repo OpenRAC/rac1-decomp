@@ -1,3 +1,4 @@
+/* The US version. The shared one, in src/overlays/l02_aridia/background_ship_and_skid.c, says what it does. */
 void SkidMcMarxAridiaUpdate(char *m) {
     struct SkidMcMarxVars *d;
     char *p;
@@ -36,7 +37,7 @@ void SkidMcMarxAridiaUpdate(char *m) {
                 ((Moby *)m)->state = 2;
             }
             if (d->dialog_result == 2) {
-                help_request(2000, 10);
+                help_request(HELP_GOT_HOVERBOARD, 10);
                 grant_inventory_item(30, 1);
                 jet_clear_persistent(((Moby *)m)->mission);
                 jet_reset_camera(&g_hero.motion.pos, &g_hero.motion.rot);

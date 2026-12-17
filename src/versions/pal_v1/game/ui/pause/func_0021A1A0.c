@@ -1,3 +1,4 @@
+/* The PAL v1.00 version. The shared one, in src/game/ui/pause.c, says what it does. */
 void update_menu_system(void) {
     s32 i;
     s32 j;

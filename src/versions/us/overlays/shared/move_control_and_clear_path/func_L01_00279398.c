@@ -6,6 +6,7 @@ typedef struct {
     char pad1[26];
     short f;
 } GGv1;
+/* The US version. The shared one, in src/overlays/shared/move_control_and_clear_path.c, says what it does. */
 void begin_dialogue_camera_transition(float scale, char *moby) {
     GGv1 *c = (GGv1 *)&fx_cutscene;
     c->f = 1;

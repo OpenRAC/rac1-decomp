@@ -1,5 +1,6 @@
 extern void func_J_001F6EE8(void *, void *, void *, void *, void *, long, unsigned char *);
 
+/* The JP version. The shared one, in src/game/render/draw.c, says what it does. */
 void FontPrintLarge(void *a, void *b, void *c, void *d, void *e) {
     long mode = GetEffectTex64(1);
 

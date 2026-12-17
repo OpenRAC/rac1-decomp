@@ -1,3 +1,4 @@
+/* The PAL v1.00 version. The shared one, in src/overlays/l14_oltanis/bolt_thief_and_path_cameras.c, says what it does. */
 void SkillPointUpdate(unsigned char *moby) {
     int *d = *(int **)(moby + 0x78);
     unsigned v;
@@ -7,7 +8,7 @@ void SkillPointUpdate(unsigned char *moby) {
             if (gSkillPoints[0x17] == 0) {
                 gSkillPoints[0x17] = 1;
                 allocate_voice_for_bank_entry(1, 0, 0);
-                queue_dialogue_message(0x53D6, -1);
+                queue_dialogue_message(TEXT_GOT_SKILL_POINT, -1);
             }
         }
     }

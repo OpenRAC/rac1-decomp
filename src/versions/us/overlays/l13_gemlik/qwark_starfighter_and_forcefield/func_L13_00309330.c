@@ -1,3 +1,4 @@
+/* The US version. The shared one, in src/overlays/l13_gemlik/qwark_starfighter_and_forcefield.c, says what it does. */
 void BlargSpaceCommandoUpdate(struct Moby *moby) {
     Vars *vars = (Vars *)moby->pvars;
     struct Moby *target;

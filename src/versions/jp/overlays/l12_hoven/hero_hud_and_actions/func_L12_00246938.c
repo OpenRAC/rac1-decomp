@@ -1,3 +1,4 @@
+/* The JP version. The shared one, in src/overlays/l12_hoven/hero_hud_and_actions.c, says what it does. */
 void HeroL12_UpdateStateTransitions(void) {
     unsigned char *moby;
     int prevSub;

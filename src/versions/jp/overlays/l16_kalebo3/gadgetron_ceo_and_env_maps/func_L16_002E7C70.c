@@ -1,3 +1,4 @@
+/* The JP version. The shared one, in src/overlays/l16_kalebo3/gadgetron_ceo_and_env_maps.c, says what it does. */
 void gadgetron_ceo_update(Moby *m) {
     L16ChallengeScratch scratch;
     L16ChallengeData *d = (L16ChallengeData *)m->pvars;
@@ -40,7 +41,7 @@ void gadgetron_ceo_update(Moby *m) {
                 elapsed -= *(unsigned short *)(statistics + 0x43A) * period;
                 if (elapsed > (int)((float)scale_ticks(18) * 60.0f) ||
                     *(unsigned short *)(statistics + 0x43A) * period == 0) {
-                    help_request(0x3E83, 135);
+                    help_request(HELP_NEED_HOVERBOARD, 135);
                 } else if (scale_ticks(gameplay_event_frame_count) / 600 > *(unsigned short *)(statistics + 0x43A)) {
                     *(unsigned short *)(statistics + 0x43A) = scale_ticks(gameplay_event_frame_count) / 600;
                 }
@@ -96,7 +97,7 @@ void gadgetron_ceo_update(Moby *m) {
                 if (!flags[0x1A]) {
                     flags[0x1A] = 1;
                     allocate_voice_for_bank_entry(1, 0, 0);
-                    queue_dialogue_message(0x542D, -1);
+                    queue_dialogue_message(TEXT_GOT_SKILL_POINT, -1);
                 }
                 if (race_best_records_challenge[1] < 4500)
                     race_best_records_challenge[1] = player->points;

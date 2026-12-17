@@ -1,3 +1,4 @@
+/* The PAL v1.00 version. The shared one, in src/overlays/shared/visibomb_and_pyrocitor.c, says what it does. */
 void visibomb_update(char *m) {
     int *p;
     struct Hero *g;

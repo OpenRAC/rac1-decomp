@@ -1,3 +1,4 @@
+/* The PAL v1.00 version. The shared one, in src/overlays/l02_aridia/hero_idle_and_item_input.c, says what it does. */
 int HeroL02_SetMoveState(int a, int b) {
     int old2088;
     char *moby;

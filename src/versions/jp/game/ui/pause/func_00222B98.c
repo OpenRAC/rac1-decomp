@@ -1,3 +1,4 @@
+/* The JP version. The shared one, in src/game/ui/pause.c, says what it does. */
 int draw_prompt_box(char *arg0) {
     char *text;
     int v;
@@ -11,10 +12,10 @@ int draw_prompt_box(char *arg0) {
         case 0:
         case 1:
         case 2:
-            text = msg_string(0x4FB4);
+            text = msg_string(TEXT_CARD_OVERWRITE);
             break;
         case 3:
-            text = msg_string(0x4FB6);
+            text = msg_string(TEXT_CARD_SAVING);
             break;
     }
     {

@@ -1,3 +1,4 @@
+/* The PAL v1.00 version. The shared one, in src/overlays/shared/hero_idle_and_animation.c, says what it does. */
 void update_hero_and_equipped_item_glows(void) {
     Vec4 v;
     Moby *m;

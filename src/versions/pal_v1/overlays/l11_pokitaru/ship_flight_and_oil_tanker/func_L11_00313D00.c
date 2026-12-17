@@ -12,6 +12,7 @@ extern float D_E1_L11_00161FA4 SDATA(D_E1_L11_00161FA4);
 extern float D_E1_L11_00161FA8 SDATA(D_E1_L11_00161FA8);
 extern float D_E1_L11_00161F88_f SDATA(D_E1_L11_00161F88);
 extern float D_E1_L11_00161F8C_f SDATA(D_E1_L11_00161F8C);
+/* The PAL v1.00 version. The shared one, in src/overlays/l11_pokitaru/ship_flight_and_oil_tanker.c, says what it does. */
 void update_player_ship_flight(void *a0, void *a1) {
     Moby *moby = a0;
     Jet *o = a1;
@@ -208,7 +209,7 @@ void update_player_ship_flight(void *a0, void *a1) {
         }
     }
     if (*(unsigned short *)(help_stats_base_r + 0x5F5) == 0) {
-        help_request(0x2AFC, 85);
+        help_request(HELP_JET_CONTROLS, 85);
     }
     AddDrawCallback(draw_313D00, moby);
     exhaust_313D00(moby, o);

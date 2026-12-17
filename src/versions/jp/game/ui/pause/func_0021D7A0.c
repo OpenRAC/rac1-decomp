@@ -1,3 +1,4 @@
+/* The JP version. The shared one, in src/game/ui/pause.c, says what it does. */
 int update_menu_item_slots(SelList_0021D7A0 *arg0) {
     char *q = *(char **)(current_menu_page + 0x40);
     int item = *(short *)(*(int *)(q + 0x3C) * 10 + *(char **)(q + 0x48) + 6);

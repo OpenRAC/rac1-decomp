@@ -1,3 +1,4 @@
+/* The PAL v1.00 version. The shared one, in src/overlays/shared/hero_item_input_and_hud.c, says what it does. */
 void hero_update_transitions(void) {
     unsigned char *moby;
     int prevSub;

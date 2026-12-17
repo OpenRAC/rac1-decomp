@@ -1,4 +1,5 @@
 extern int D_E1_001D5C94;
+/* The PAL v1.00 version. The shared one, in src/game/ui/pause.c, says what it does. */
 s32 DrawMapScreen(MenuScreen *screen) {
     s32 prev;
     s32 idx;

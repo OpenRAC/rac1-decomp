@@ -1,3 +1,4 @@
+/* The PAL v1.00 version. The shared one, in src/game/ui/vendor.c, says what it does. */
 void render_vendor_buy_label_pass(char *unused, int x, int y) {
     char sp[24];
     VendorA *v;
@@ -21,7 +22,7 @@ void render_vendor_buy_label_pass(char *unused, int x, int y) {
                 ((WeaponInfoA *)(vendor_item_prices +
                                  ((VendorA *)vendor_state)->slots[((VendorA *)vendor_state)->idx].type * sz))
                     ->max) {
-            m = 0x5233;
+            m = TEXT_BACK;
         } else {
             v = (VendorA *)vendor_state;
             if (v->slots[v->idx].kind == 1) {
@@ -30,9 +31,9 @@ void render_vendor_buy_label_pass(char *unused, int x, int y) {
                 } else {
                     price = ((WeaponInfoA *)(vendor_item_prices + v->slots[v->idx].type * 24))->price;
                 }
-                m = 0x5233;
+                m = TEXT_BACK;
                 if (gBolts >= price)
-                    m = 0x5234;
+                    m = TEXT_BUY;
             } else {
                 int cost;
                 if (gHavePersuader[0] != 0) {
@@ -40,19 +41,19 @@ void render_vendor_buy_label_pass(char *unused, int x, int y) {
                 } else {
                     cost = ((WeaponInfoA *)(vendor_item_prices + v->slots[v->idx].type * 24))->first;
                 }
-                m = 0x5233;
+                m = TEXT_BACK;
                 if (gBolts >= cost)
-                    m = 0x524E;
+                    m = TEXT_YES_CROSS;
             }
         }
     } else {
-        m = 0x5234;
+        m = TEXT_BUY;
     }
     if (m != 0) {
         *(unsigned short *)(sp + 0x12) |= 4;
-        font_print_window_small(sp, 0x80F0F0F0L, msg_string(0x5234), -1);
+        font_print_window_small(sp, 0x80F0F0F0L, msg_string(TEXT_BUY), -1);
         *(unsigned short *)(sp + 0x12) ^= 4;
         *(short *)(sp + 0xA) = (y - *(short *)(sp + 0xE)) >> 1;
-        font_print_window_small(sp, 0x80F0F0F0L, msg_string(0x5234), -1);
+        font_print_window_small(sp, 0x80F0F0F0L, msg_string(TEXT_BUY), -1);
     }
 }

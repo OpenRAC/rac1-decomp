@@ -1,3 +1,4 @@
+/* The PAL v1.00 version. The shared one, in src/overlays/l02_aridia/hero_idle_and_item_input.c, says what it does. */
 void HeroL02_UpdateStateTransitions(void) {
     unsigned char *moby;
     int prevSub;

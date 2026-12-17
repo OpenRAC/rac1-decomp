@@ -1,3 +1,4 @@
+/* The PAL v1.00 version. The shared one, in src/overlays/shared/morphoray_chicken_and_drones.c, says what it does. */
 void morphoray_chicken_update(Moby *m) {
     Vec4A T;
     Vec4A v;

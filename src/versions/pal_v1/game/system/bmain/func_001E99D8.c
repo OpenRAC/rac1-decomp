@@ -1,6 +1,7 @@
 extern u8 D_E1_001653B0[];
 extern SoundSlot D_E1_00186080[];
 extern SoundSlot D_E1_00186160[];
+/* The PAL v1.00 version. The shared one, in src/game/system/bmain.c, says what it does. */
 void startlevel(void) {
     LevelHeader *hdr;
     LevelChunk *tbl;

@@ -1,3 +1,4 @@
+/* The JP version. The shared one, in src/overlays/shared/vendor_menu.c, says what it does. */
 void func_L00_0029D988_r(void) {
     Vec4 a;
     Vec4 b;

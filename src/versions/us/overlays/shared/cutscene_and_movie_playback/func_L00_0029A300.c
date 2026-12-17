@@ -1,3 +1,4 @@
+/* The US version. The shared one, in src/overlays/shared/cutscene_and_movie_playback.c, says what it does. */
 void update_cutscene_playback(void) {
     VendorCutscene *cs;
     Moby *m;

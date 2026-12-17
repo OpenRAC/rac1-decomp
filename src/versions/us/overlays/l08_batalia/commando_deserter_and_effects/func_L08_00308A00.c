@@ -1,3 +1,4 @@
+/* The US version. The shared one, in src/overlays/l08_batalia/commando_deserter_and_effects.c, says what it does. */
 void Moby1349Update(char *m) {
     VData *data = *(VData **)(m + 0x78);
     int elapsed;
@@ -16,7 +17,7 @@ void Moby1349Update(char *m) {
             } else if (is_point_inside_clip_volume(&hero_p.motion.pos, data->fourth) && unl_p[0xB] == 0) {
                 unl_p[0xB] = 1;
                 allocate_voice_for_bank_entry(1, 0, 0);
-                queue_dialogue_message(0x53D6, -1);
+                queue_dialogue_message(TEXT_GOT_SKILL_POINT, -1);
             }
             break;
     }
@@ -24,7 +25,7 @@ void Moby1349Update(char *m) {
         if (is_point_inside_clip_volume(&hero_p.motion.pos, data->first)) {
             elapsed = scale_ticks(gameplay_event_frame_count) - HR[48].best * 600;
             if ((int)((float)scale_ticks(18) * 60.0f) < elapsed || HR[48].best * 600 == 0) {
-                help_request(8000, 48);
+                help_request(HELP_NEED_GRINDBOOTS, 48);
             } else {
                 time = scale_ticks(gameplay_event_frame_count) / 600;
                 if (HR[48].best < time)
@@ -37,7 +38,7 @@ void Moby1349Update(char *m) {
             if (HR[49].count != 0) {
                 elapsed = scale_ticks(gameplay_event_frame_count) - HR[49].best * 600;
                 if ((int)((float)scale_ticks(18) * 60.0f) < elapsed || HR[49].best * 600 == 0) {
-                    help_request(8001, 49);
+                    help_request(HELP_USE_GRINDBOOTS, 49);
                 } else {
                     time = scale_ticks(gameplay_event_frame_count) / 600;
                     if (HR[49].best < time)
@@ -56,7 +57,7 @@ void Moby1349Update(char *m) {
         if (is_point_inside_clip_volume(&hero_p.motion.pos, data->second) && level_available_base[7] != 0) {
             elapsed = scale_ticks(gameplay_event_frame_count) - HR[50].best * 600;
             if ((int)((float)scale_ticks(18) * 60.0f) < elapsed || HR[50].best * 600 == 0) {
-                help_request(8002, 50);
+                help_request(HELP_NEED_MAGNEBOOTS, 50);
             } else {
                 time = scale_ticks(gameplay_event_frame_count) / 600;
                 if (HR[50].best < time)
@@ -70,7 +71,7 @@ void Moby1349Update(char *m) {
             if (HR[112].count != 0) {
                 elapsed = scale_ticks(gameplay_event_frame_count) - HR[112].best * 600;
                 if ((int)((float)scale_ticks(18) * 60.0f) < elapsed || HR[112].best * 600 == 0) {
-                    help_request(8005, 112);
+                    help_request(HELP_USE_MAGNEBOOTS, 112);
                 } else {
                     time = scale_ticks(gameplay_event_frame_count) / 600;
                     if (HR[112].best < time)

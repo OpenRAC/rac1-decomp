@@ -1,3 +1,4 @@
+/* The US version. The shared one, in src/overlays/l09_gaspar/asteroids_airship_debris.c, says what it does. */
 void Moby1000Update(char *moby) {
     int *data = *(int **)(moby + 0x78);
     unsigned char *q;
@@ -10,7 +11,7 @@ void Moby1000Update(char *moby) {
             if (q[0xE] == 0) {
                 q[0xE] = 1;
                 allocate_voice_for_bank_entry(1, 0, 0);
-                queue_dialogue_message(0x53D6, -1);
+                queue_dialogue_message(TEXT_GOT_SKILL_POINT, -1);
                 airship_parts_alive_count = 0;
             } else {
                 airship_parts_alive_count = 0;
@@ -31,7 +32,7 @@ void Moby1000Update(char *moby) {
         }
         *(int *)(b + 0x2DC) = *(int *)(b + 0x2DC) | (1 << g_current_level_index_m) | 0x80000000;
         if (is_point_inside_clip_volume(hero_pos, *data) != 0) {
-            help_request(0x2329, 91);
+            help_request(HELP_DEVASTATOR_FOR_PARATROOPERS, 91);
         }
     }
 }

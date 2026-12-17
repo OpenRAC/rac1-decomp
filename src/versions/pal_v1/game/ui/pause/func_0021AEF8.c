@@ -1,3 +1,4 @@
+/* The PAL v1.00 version. The shared one, in src/game/ui/pause.c, says what it does. */
 int draw_menu_icon_list(char *arg0) {
     int x = (*(int *)(arg0 + 0x20) * 16 - 0x200) >> 1;
     int y = *(int *)(arg0 + 0x5C);

@@ -1,3 +1,4 @@
+/* The PAL v1.00 version. The shared one, in src/overlays/l01_novalis/hero_items_and_hud.c, says what it does. */
 void HeroL01_UpdateStateTransitions(void) {
     unsigned char *moby;
     int prevSub;

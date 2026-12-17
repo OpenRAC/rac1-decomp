@@ -1,3 +1,4 @@
+/* The PAL v1.00 version. The shared one, in src/game/ui/pause.c, says what it does. */
 int saving_data_menu(struct MenuScreen *arg0) {
     struct MenuSystem *g = (struct MenuSystem *)menu_system;
     int s;
@@ -21,7 +22,7 @@ int saving_data_menu(struct MenuScreen *arg0) {
         prepare_save_game(arg0->data.save.save_data, arg0->data.save.slot);
         g2 = (struct MenuSystem *)menu_system;
         g2->card_op_pending = s;
-        g2->card_op_text = 0x4FB5;
+        g2->card_op_text = TEXT_CARD_SAVING;
     }
     arg0->data.save.step = 2;
     old = arg0->data.save.slot;

@@ -1,4 +1,5 @@
 extern V4_30C728 D_E1_L11_001627C0 SDATA(D_E1_L11_001627C0);
+/* The PAL v1.00 version. The shared one, in src/overlays/shared/homing_missile_and_water_sheet.c, says what it does. */
 void ocean_pokitaru_update(Moby *moby) {
     OceanVars *d = (OceanVars *)moby->pvars;
     float src[4];

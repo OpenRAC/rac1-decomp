@@ -1,3 +1,4 @@
+/* The PAL v1.00 version. The shared one, in src/overlays/shared/cutscene_and_movie_playback.c, says what it does. */
 void play_queued_movie(void) {
     flush_cache(0);
     sound_StopAllSounds();

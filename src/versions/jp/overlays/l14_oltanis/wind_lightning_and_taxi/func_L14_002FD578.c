@@ -1,3 +1,4 @@
+/* The JP version. The shared one, in src/overlays/l14_oltanis/wind_lightning_and_taxi.c, says what it does. */
 void enemy_fighter_update(struct Moby *moby) {
     Jet908Vars *data = (Jet908Vars *)moby->pvars;
     int hit = MobyGetHitMessage_r(moby, 0x800000, 0);
@@ -11,7 +12,7 @@ void enemy_fighter_update(struct Moby *moby) {
             if (fighter_skill_hit_count_r > 2 && D_0013D510_FD578.flag == 0) {
                 D_0013D510_FD578.flag = 1;
                 PlayBankSound_r(1, 0, 0);
-                queue_dialogue_message(0x542D, -1);
+                queue_dialogue_message(TEXT_GOT_SKILL_POINT, -1);
             }
         }
         moby->state = 2;

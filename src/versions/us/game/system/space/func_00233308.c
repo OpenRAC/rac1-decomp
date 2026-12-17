@@ -1,3 +1,4 @@
+/* The US version. The shared one, in src/game/system/space.c, says what it does. */
 void DoSpaceTransition(void) {
     int lvl;
     int ok;

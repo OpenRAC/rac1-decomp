@@ -1,3 +1,4 @@
+/* The PAL v1.00 version. The shared one, in src/overlays/l05_rilgar/electric_gate.c, says what it does. */
 void hoverboard_girl_update(Moby *moby) {
     HGState *state = (HGState *)moby->pvars;
     HGVec target_position;
@@ -86,10 +87,10 @@ void hoverboard_girl_update(Moby *moby) {
                 moby->state = 1;
                 if (state->previous_dialogue_state == 4) {
                     (*(unsigned char *)(special_items_base + 0x13B)) = 1;
-                    queue_dialogue_message_fn(0x1395, scale_frame_count(300));
+                    queue_dialogue_message_fn(TEXT_WON_ZOOMERATOR, scale_frame_count(300));
                     if (menu_item_enabled_115[0xA] != 0) {
                         func_0022EE28_x(1, 0, 0);
-                        queue_dialogue_message_fn(0x53D6, -1);
+                        queue_dialogue_message_fn(TEXT_GOT_SKILL_POINT, -1);
                     }
                     func_0020BFC8_x(0, -1);
                 }

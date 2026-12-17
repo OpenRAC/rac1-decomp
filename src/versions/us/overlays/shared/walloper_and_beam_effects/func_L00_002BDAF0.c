@@ -1,3 +1,4 @@
+/* The US version. The shared one, in src/overlays/shared/walloper_and_beam_effects.c, says what it does. */
 void morphoray_update(Moby *m) {
     Vq v0;
     Vq v[3];
@@ -107,7 +108,7 @@ void morphoray_update(Moby *m) {
                 ((Skill_2BDAF0 *)gSkillPoints_r)->f8 == 0) {
                 ((Skill_2BDAF0 *)gSkillPoints_r)->f8 = 1;
                 allocate_voice_for_bank_entry(1, 0, 0);
-                queue_dialogue_message(0x53D6, -1);
+                queue_dialogue_message(TEXT_GOT_SKILL_POINT, -1);
             }
             spawn_morphoray_chicken(p->target);
             p->target = 0;

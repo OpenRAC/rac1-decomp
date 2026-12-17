@@ -1,3 +1,4 @@
+/* Only in PAL v1.00, with the code of src/overlays/shared/hero_mapped_animations.c. */
 void func_E1_L00_00234718(char *obj) {
     float f20 = hero_scale;
     char *s0;

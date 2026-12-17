@@ -1,3 +1,4 @@
+/* The US version. The shared one, in src/overlays/shared/hero_steering_and_tilt.c, says what it does. */
 void apply_hero_reference_tilt(void) {
     unsigned char *g = (unsigned char *)hero_globals_base + 0xE1D;
     struct Hero *h;

@@ -4,6 +4,7 @@ typedef struct {
     char pad20[22];
     short f36;
 } Shared36;
+/* The US version. The shared one, in src/overlays/l11_pokitaru/resort_owner_and_water.c, says what it does. */
 void update_resort_owner_state_transitions(void *mp) {
     Moby *moby = mp;
     Data_2D2670 *d = (Data_2D2670 *)moby->pvars;
@@ -227,7 +228,7 @@ void update_resort_owner_state_transitions(void *mp) {
             if (pokitaru_cinematic_mode != 2) {
                 grant_inventory_item(6, 1);
                 memcard_Save(0, -1);
-                help_request(0x2AF8, 58);
+                help_request(HELP_O2_MASK, 58);
                 DeleteMoby(moby);
             }
             break;

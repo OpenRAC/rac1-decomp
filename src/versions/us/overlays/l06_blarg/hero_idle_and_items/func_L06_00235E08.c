@@ -1,3 +1,4 @@
+/* The US version. The shared one, in src/overlays/l06_blarg/hero_idle_and_items.c, says what it does. */
 int HeroL06_TrySetMoveState(int a, int b) {
     int old2088;
     char *moby;

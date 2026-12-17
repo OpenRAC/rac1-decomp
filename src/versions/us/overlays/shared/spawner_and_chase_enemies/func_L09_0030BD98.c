@@ -1,3 +1,4 @@
+/* The US version. The shared one, in src/overlays/shared/spawner_and_chase_enemies.c, says what it does. */
 void process_spawner_hit_record(char *moby, char *d) {
     int n;
     struct HitMessage *m = (struct HitMessage *)MobyGetHitMessage(moby, 0xC30000, 0);

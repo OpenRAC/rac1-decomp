@@ -1,3 +1,4 @@
+/* The US version. The shared one, in src/game/system/bmain.c, says what it does. */
 void start_level(int level) {
     int a;
     int b;

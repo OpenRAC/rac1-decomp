@@ -1,3 +1,4 @@
+/* The JP version. The shared one, in src/game/ui/pause.c, says what it does. */
 s32 sound_options_menu(struct SoundMenu *menu) {
     s32 previous_selection;
     s32 *sound_volume_ptr;

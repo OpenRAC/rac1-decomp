@@ -12,8 +12,7 @@ member has the same value and type as the number, so the bytes do not change.
 Two kinds of number are rewritten: one inside the argument of a function that takes a text id, and any other hex
 number in the range of the menu texts. The files in NOT_TEXT use numbers in that range for other things.
 
-src/versions is left alone on purpose. The other versions number many texts differently: 21018 is "mono" in PAL v2.00
-and another text in PAL v1.00 and US.
+The versions number many texts differently, so a file under src/versions/<K> is read with that version's numbers.
 """
 import re
 import sys
@@ -28,15 +27,22 @@ INCLUDE = '#include "enums/text_id.h"'
 CALL = re.compile(r"\b(?:msg_string\w*|[Hh]elp_[Rr]equest\w*|push_help_history\w*|queue_dialogue_message\w*"
                   r"|find_help_entry\w*|TEXT|MSGS|func_001FE540\w*)\(|\btry_set_help_message\w*\([^,()]*,")
 NUMBER = re.compile(r"\b(?:0x[0-9A-Fa-f]+|\d{4,5})\b")
-MENU_TEXT = re.compile(r"\b0x(?:4E[2-9A-F]|4F[0-9A-F]|5[0-3][0-9A-F])[0-9A-F]\b")
+MENU_TEXT = re.compile(r"\b0x(?:4E[2-9A-F]|4F[0-9A-F]|5[0-4][0-9A-F])[0-9A-F]\b")
 # 0x5000 is a pair of moby flags, 0x4FFF a colour and 0x5353 a list of GS registers.
 NOT_TEXT_VALUES = {0x4FFF, 0x5000, 0x5353}
-NOT_TEXT = ("render/framebuf.c", "shared/fast_vector_math.c", "system/pad.c")
+NOT_TEXT = ("render/framebuf", "shared/fast_vector_math", "system/pad")
+# The order of the numbers in the header's TEXT_ID(...).
+VERSIONS = ("pal", "pal_v1", "us", "jp")
 
 
-def names():
-    """Text id to name, from the header."""
-    return {int(m.group(2)): m.group(1) for m in re.finditer(r"^    (\w+) = (\d+)", HEADER.read_text(), re.M)}
+def names(version="pal"):
+    """Text id to name in one version, from the header."""
+    found = {}
+    for m in re.finditer(r"^    (\w+) =\s+(?:TEXT_ID\(([^)]*)\)|(\d+))", HEADER.read_text(), re.M):
+        number = m.group(3) or m.group(2).split(",")[VERSIONS.index(version)].strip()
+        if number.isdigit():
+            found[int(number)] = m.group(1)
+    return found
 
 
 def masked(text):
@@ -94,14 +100,14 @@ def add_include(text):
 
 
 def main():
-    write, show, known = "--write" in sys.argv, "--list" in sys.argv, names()
+    write, show = "--write" in sys.argv, "--list" in sys.argv
+    known = {version: names(version) for version in VERSIONS}
     total = files = 0
     for path in sorted((ROOT / "src").rglob("*.c")):
         name = path.relative_to(ROOT).as_posix()
-        if name.startswith("src/versions"):
-            continue
+        version = name.split("/")[2] if name.startswith("src/versions/") else "pal"
         text = path.read_text(errors="surrogateescape")
-        new, sites = rewrite(text, known, menu_texts=not name.endswith(NOT_TEXT))
+        new, sites = rewrite(text, known[version], menu_texts=not any(part in name for part in NOT_TEXT))
         if not sites:
             continue
         files += 1
@@ -110,7 +116,8 @@ def main():
             for at, old, value in sites:
                 print(f"{name}:{text.count(chr(10), 0, at) + 1}: {old} -> {value}")
         if write:
-            path.write_text(add_include(new), errors="surrogateescape")
+            # A version's function is compiled inside the shared file, which has the include.
+            path.write_text(new if version != "pal" else add_include(new), errors="surrogateescape")
     print(f"{'changed' if write else 'would change'} {total} text ids in {files} files")
 
 

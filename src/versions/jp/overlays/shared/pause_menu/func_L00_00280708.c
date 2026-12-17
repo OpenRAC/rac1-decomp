@@ -1,4 +1,5 @@
 extern struct MenuSystem_280708 D_J_001B9E70;
+/* The JP version. The shared one, in src/overlays/shared/pause_menu.c, says what it does. */
 int Menu_GoBackWithFlag(void) {
     int state = mode_freeze_state;
     unsigned int pressed;

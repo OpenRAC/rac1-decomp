@@ -1,3 +1,4 @@
+/* The JP version. The shared one, in src/game/ui/pause.c, says what it does. */
 int draw_selected_item_ammo(char *arg0) {
     char text[80];
     short box[10];
@@ -15,7 +16,7 @@ int draw_selected_item_ammo(char *arg0) {
     VU1_addGSregister(0x42, 0x44);
     VU1_addGSregister(0x47, 0xB);
     if (*(unsigned short *)(rec + 8) == 0) {
-        sprintf(text, msg_string(0x4F53));
+        sprintf(text, msg_string(TEXT_NO_AMMO));
     } else {
         char *q;
         if (have < 1000) {

@@ -1,3 +1,4 @@
+/* The US version. The shared one, in src/overlays/shared/vendor_screen_drawing.c, says what it does. */
 void draw_vendor_purchase_text(void *m, int x, int y) {
     TBox box;
     char text[256];
@@ -24,7 +25,7 @@ void draw_vendor_purchase_text(void *m, int x, int y) {
 
     if (MENU.rows[MENU.f58].fD4 == 1 &&
         weapon_ammo_counts[MENU.rows[MENU.f58].fD0] >= item_price_table[MENU.rows[MENU.f58].fD0].max_ammo) {
-        message_id = 0x5236;
+        message_id = TEXT_MAXED_OUT;
         goto message;
     }
     if (MENU.rows[MENU.f58].fD4 != 1)
@@ -38,7 +39,7 @@ void draw_vendor_purchase_text(void *m, int x, int y) {
     DrawMobyList(MENU.f20 + 0x500, 1);
     box.half_y = 6;
     box.style = 1;
-    font_print_window_small((void *)&box, 0x80f0f0f0L, msg_string(0x5237), -1);
+    font_print_window_small((void *)&box, 0x80f0f0f0L, msg_string(TEXT_HOW_MANY), -1);
     sprintf(text, vendor_purchase_decimal_format, vendor_buy_quantity);
     if (vendor_buy_quantity >= 100)
         text_x = 23;
@@ -63,7 +64,7 @@ quantity_done:
     font_print_right_small(64, 76, 0x80f0f0f0L, text, -1);
     return;
 no_money:
-    message_id = 0x5238;
+    message_id = TEXT_CANT_AFFORD_IT;
 message:
     font_print_window_small((void *)&box, 0x80f0f0f0L, msg_string(message_id), -1);
     return;
@@ -71,10 +72,10 @@ purchase:
     cost = gHavePersuader ? item_price_table[MENU.rows[MENU.f58].fD0].discount_price
                           : item_price_table[MENU.rows[MENU.f58].fD0].price;
     if (gBolts >= cost) {
-        FontPrintSmall(6, 6, 0x80f0f0f0L, msg_string(0x5239), -1);
-        FontPrintSmall(2, 32, 0x80f0f0f0L, msg_string(0x524E), -1);
-        FontPrintSmall(2, 62, 0x80f0f0f0L, msg_string(0x524B), -1);
+        FontPrintSmall(6, 6, 0x80f0f0f0L, msg_string(TEXT_PURCHASE), -1);
+        FontPrintSmall(2, 32, 0x80f0f0f0L, msg_string(TEXT_YES_CROSS), -1);
+        FontPrintSmall(2, 62, 0x80f0f0f0L, msg_string(TEXT_NO_TRIANGLE), -1);
     } else {
-        font_print_window_small((void *)&box, 0x80f0f0f0L, msg_string(0x5238), -1);
+        font_print_window_small((void *)&box, 0x80f0f0f0L, msg_string(TEXT_CANT_AFFORD_IT), -1);
     }
 }

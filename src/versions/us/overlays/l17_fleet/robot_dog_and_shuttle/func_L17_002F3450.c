@@ -1,3 +1,4 @@
+/* The US version. The shared one, in src/overlays/l17_fleet/robot_dog_and_shuttle.c, says what it does. */
 void shuttle_1448_update(unsigned char *m) {
     Vars1448 *v = ((Vars1448 *)((Moby *)m)->pvars);
     float old_pos[4];

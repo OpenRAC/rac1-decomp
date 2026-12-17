@@ -1,3 +1,4 @@
+/* The PAL v1.00 version. The shared one, in src/game/ui/pause.c, says what it does. */
 int update_menu_option_list(struct MenuScreen *arg0) {
     struct MenuSystem *g = (struct MenuSystem *)menu_system;
     int sel = g->current->focus == arg0;

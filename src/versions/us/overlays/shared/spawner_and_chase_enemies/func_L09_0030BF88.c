@@ -1,3 +1,4 @@
+/* The US version. The shared one, in src/overlays/shared/spawner_and_chase_enemies.c, says what it does. */
 void spawner_1885_update(char *moby) {
     struct SpawnerVars *d = (struct SpawnerVars *)((Moby *)moby)->pvars;
     float v[4];

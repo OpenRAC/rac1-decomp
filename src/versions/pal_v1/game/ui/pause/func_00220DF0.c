@@ -1,3 +1,4 @@
+/* The PAL v1.00 version. The shared one, in src/game/ui/pause.c, says what it does. */
 s32 update_menu_resource_stream(MenuScreen *stream) {
     LanguageResourceOffsets language_offsets;
     s32 *completed_buffer_slot;

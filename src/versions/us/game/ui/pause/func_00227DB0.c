@@ -1,3 +1,4 @@
+/* The US version. The shared one, in src/game/ui/pause.c, says what it does. */
 void load_level_zero_preserving_progress(s32 slot) {
     s32 saved;
     u32 count;

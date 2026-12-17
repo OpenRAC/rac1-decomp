@@ -1,3 +1,4 @@
+/* The PAL v1.00 version. The shared one, in src/game/system/memcard.c, says what it does. */
 int check_memory_card(void) {
     int type, free, format, cmd, result;
 

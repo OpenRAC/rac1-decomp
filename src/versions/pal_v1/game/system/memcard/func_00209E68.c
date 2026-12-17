@@ -39,6 +39,7 @@ extern char D_E1_001506D0[];
 
 #define MC (*(McStateV1 *)&mc_data_0013D390)
 
+/* The PAL v1.00 version. The shared one, in src/game/system/memcard.c, says what it does. */
 void memcard_update_state(void) {
     char workspace[64];
 

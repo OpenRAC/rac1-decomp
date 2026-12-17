@@ -1,3 +1,4 @@
+/* The US version. The shared one, in src/overlays/shared/gold_bolts_and_teleporters.c, says what it does. */
 void gold_bolt_update(Moby *moby) {
     Vars_00309078 *vars = (Vars_00309078 *)moby->pvars;
     Hero *h;
@@ -49,7 +50,7 @@ void gold_bolt_update(Moby *moby) {
             }
             if (vars->unkC != 0) {
                 novalis_banner_display_ticks_r = scale_ticks(180);
-                queue_dialogue_message(0x53B3, -1);
+                queue_dialogue_message(TEXT_GOT_GOLD_BOLT, -1);
                 gold_bolts_collected_r[vars->id + g_current_level_index_r * 4] = 1;
                 save_00309078(0, -1);
             remove:
@@ -122,7 +123,7 @@ void gold_bolt_update(Moby *moby) {
                 return;
             }
             novalis_banner_display_ticks_r = scale_ticks(180);
-            queue_dialogue_message(0x53B3, -1);
+            queue_dialogue_message(TEXT_GOT_GOLD_BOLT, -1);
             gold_bolts_collected_r[vars->id + g_current_level_index_r * 4] = 1;
             cutscene_active_r = 0;
             set_race_camera(&h->motion.pos, &h->motion.rot, 0, 0);

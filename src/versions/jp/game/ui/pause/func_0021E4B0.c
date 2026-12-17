@@ -1,5 +1,6 @@
 extern void func_J_001F81F8(void);
 
+/* The JP version. The shared one, in src/game/ui/pause.c, says what it does. */
 int draw_menu_text_list(Menu *menu) {
     int size;
     int kind;

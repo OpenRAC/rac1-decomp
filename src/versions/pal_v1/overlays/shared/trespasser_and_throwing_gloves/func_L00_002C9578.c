@@ -1,3 +1,4 @@
+/* The PAL v1.00 version. The shared one, in src/overlays/shared/trespasser_and_throwing_gloves.c, says what it does. */
 char *spawn_glove_of_doom_held_moby(int a0, char *pos, char *vec) {
     char *m = CreateMoby_m(230);
     struct GloveHeldVars *d;

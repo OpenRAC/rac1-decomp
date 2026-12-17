@@ -1,4 +1,5 @@
 extern B_00284e50 D_J_L00_001BB410;
+/* The JP version. The shared one, in src/overlays/shared/pause_menu.c, says what it does. */
 void jet_reset_camera(void *a0, void *a1) {
     unsigned char *src;
     int i;

@@ -1,4 +1,5 @@
 extern int D_J_00173AF0[];
+/* The JP version. The shared one, in src/overlays/shared/cutscene_and_movie_playback.c, says what it does. */
 void update_slideshow(void) {
     int t, i, r;
     int *src, *dst;

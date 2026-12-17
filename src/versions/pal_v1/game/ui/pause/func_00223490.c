@@ -1,3 +1,4 @@
+/* The PAL v1.00 version. The shared one, in src/game/ui/pause.c, says what it does. */
 int update_timed_menu_sequence(char *arg0) {
     PadState *pad = (PadState *)g_controller_state;
     struct MenuSystem *g = (struct MenuSystem *)menu_system;
@@ -36,7 +37,7 @@ int update_timed_menu_sequence(char *arg0) {
             *(int *)(arg0 + 0x50) = *(int *)(arg0 + 0x50) + 1;
             *(int *)(arg0 + 0x40) = scale_game_frame_count(180);
             *(int *)(arg0 + 0x3C) = 0;
-            timed_sequence_title_id = 0x50A9;
+            timed_sequence_title_id = TEXT_CREDITS_INSOMNIAC;
             *(char **)(arg0 + 0x34) = timed_sequence_page1;
             break;
         case 1:
@@ -73,15 +74,15 @@ int update_timed_menu_sequence(char *arg0) {
             *(int *)(arg0 + 0x50) = 5;
             *(int *)(arg0 + 0x40) = scale_game_frame_count(180);
             *(int *)(arg0 + 0x3C) = 0;
-            timed_sequence_title_id = 0x50D6;
+            timed_sequence_title_id = TEXT_CREDITS_SONY_AMERICA;
             *(char **)(arg0 + 0x34) = timed_sequence_page2;
             break;
         case 3:
             if (*(int *)(arg0 + 0x40) != 0) {
                 return 0;
             }
-            timed_sequence_title_id = 0x50D4;
-            *(int *)(arg0 + 0x34) = 0x50D5;
+            timed_sequence_title_id = TEXT_CREDITS_CERNY_GAMES;
+            *(int *)(arg0 + 0x34) = TEXT_CREDITS_MARK_CERNY;
             *(int *)(arg0 + 0x40) = scale_game_frame_count(240);
             *(int *)(arg0 + 0x3C) = 0;
             *(int *)(arg0 + 0x50) = *(int *)(arg0 + 0x50) + 1;
@@ -90,7 +91,7 @@ int update_timed_menu_sequence(char *arg0) {
             if (*(int *)(arg0 + 0x40) != 0) {
                 return 0;
             }
-            timed_sequence_title_id = 0x5106;
+            timed_sequence_title_id = TEXT_CREDITS_SONY_EUROPE;
             *(char **)(arg0 + 0x34) = timed_sequence_page3;
             *(int *)(arg0 + 0x40) = scale_game_frame_count(240);
             *(int *)(arg0 + 0x3C) = 0;
@@ -100,8 +101,8 @@ int update_timed_menu_sequence(char *arg0) {
             if (*(int *)(arg0 + 0x40) != 0) {
                 return 0;
             }
-            timed_sequence_title_id = 0x5136;
-            *(int *)(arg0 + 0x34) = 0x5137;
+            timed_sequence_title_id = TEXT_CREDITS_MUSIC_BY;
+            *(int *)(arg0 + 0x34) = TEXT_CREDITS_COMPOSER;
             *(int *)(arg0 + 0x40) = scale_game_frame_count(240);
             *(int *)(arg0 + 0x3C) = 0;
             *(int *)(arg0 + 0x50) = *(int *)(arg0 + 0x50) + 1;
@@ -112,7 +113,7 @@ int update_timed_menu_sequence(char *arg0) {
             }
             *(int *)(arg0 + 0x40) = scale_game_frame_count(180);
             *(int *)(arg0 + 0x3C) = 0;
-            timed_sequence_title_id = 0x5138;
+            timed_sequence_title_id = TEXT_CREDITS_VOICE_ACTORS;
             *(char **)(arg0 + 0x34) = timed_sequence_page4;
             *(int *)(arg0 + 0x50) = 12;
             break;
@@ -121,7 +122,7 @@ int update_timed_menu_sequence(char *arg0) {
                 return 0;
             }
             timed_sequence_title_id = 0;
-            *(int *)(arg0 + 0x34) = 0x5143;
+            *(int *)(arg0 + 0x34) = TEXT_CREDITS_NAUGHTY_DOG;
             *(int *)(arg0 + 0x40) = scale_game_frame_count(240);
             *(int *)(arg0 + 0x3C) = 0;
             *(int *)(arg0 + 0x50) = *(int *)(arg0 + 0x50) + 1;
@@ -132,7 +133,7 @@ int update_timed_menu_sequence(char *arg0) {
             }
             *(int *)(arg0 + 0x40) = scale_game_frame_count(180);
             *(int *)(arg0 + 0x3C) = 0;
-            timed_sequence_title_id = 0x5144;
+            timed_sequence_title_id = TEXT_CREDITS_SPECIAL_THANKS;
             *(char **)(arg0 + 0x34) = timed_sequence_page5;
             *(int *)(arg0 + 0x50) = 16;
             break;
@@ -141,7 +142,7 @@ int update_timed_menu_sequence(char *arg0) {
                 return 0;
             }
             timed_sequence_title_id = 0;
-            *(int *)(arg0 + 0x34) = 0x5175;
+            *(int *)(arg0 + 0x34) = TEXT_CREDITS_NO_CHICKENS_HARMED;
             *(int *)(arg0 + 0x50) = *(int *)(arg0 + 0x50) + 1;
             *(int *)(arg0 + 0x40) = scale_game_frame_count(300);
             break;

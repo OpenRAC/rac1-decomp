@@ -1,3 +1,4 @@
+/* The JP version. The shared one, in src/overlays/l17_fleet/fighter_jet_and_turrets.c, says what it does. */
 void DrawFleetHud(char *moby) {
     char *d = *(char **)(moby + 0x78);
     char *s;
@@ -85,10 +86,10 @@ void DrawFleetHud(char *moby) {
                                0.5f);
     b = (char *)&g_hero;
     if (*(float *)(b + 0x15FC) < *(float *)(b + 0x1600) / 10.0f && (fleet_frame_count / 90) & 1) {
-        FontPrintCenterSmall(0x100, 390, 0x80000080L, msg_string(0x52C0), 100);
+        FontPrintCenterSmall(0x100, 390, 0x80000080L, msg_string(TEXT_SHIP_NEEDS_REPAIR), 100);
     }
     if (*(unsigned char *)(moby + 0x20) == 8) {
-        FontPrintCenterSmall(0x100, 200, 0x80005080L, msg_string(0x5295), 100);
+        FontPrintCenterSmall(0x100, 200, 0x80005080L, msg_string(TEXT_MISSION_COMPLETED), 100);
     }
     h = (char *)&g_hero;
     f = *(float *)(h + 0x15FC) - *(float *)(d + 0xF0);

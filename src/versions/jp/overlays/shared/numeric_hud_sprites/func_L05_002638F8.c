@@ -1,3 +1,4 @@
+/* The JP version. The shared one, in src/overlays/shared/numeric_hud_sprites.c, says what it does. */
 int draw_trick_combo_hud(char *a) {
     unsigned char *u = (unsigned char *)(a + 0x70);
     char buf[128];
@@ -31,7 +32,7 @@ int draw_trick_combo_hud(char *a) {
             FontPrintCenterLarge_x(trick_combo_spin_text_x + 1, trick_combo_spin_text_y + 1, h, (int)buf, -1);
             FontPrintCenterLarge_x(trick_combo_spin_text_x, trick_combo_spin_text_y, acc, (int)buf, -1);
             sprintf_r(buf, rilgar_fmt_count_and_word, trick_combo_trick_count,
-                      msg_string_r(trick_combo_trick_count == 1 ? 0x51CD : 0x51CE));
+                      msg_string_r(trick_combo_trick_count == 1 ? TEXT_POSE : TEXT_POSES));
             FontPrintCenterLarge_x(trick_combo_count_text_x + 1, trick_combo_count_text_y + 1, h, (int)buf, -1);
             FontPrintCenterLarge_x(trick_combo_count_text_x, trick_combo_count_text_y, acc, (int)buf, -1);
         } else if (u[2] == 3) {
@@ -67,7 +68,7 @@ int draw_trick_combo_hud(char *a) {
                 trick_combo_score = trick_combo_score / cnt;
                 sprintf_r(buf, rilgar_fmt_number, trick_combo_score);
                 draw_framed_text(trick_combo_result_x, trick_combo_result_y - 0x18, acc, (int)buf);
-                sprintf_r(buf, rilgar_fmt_string, msg_string_r(idx + 0x5093));
+                sprintf_r(buf, rilgar_fmt_string, msg_string_r(idx + TEXT_TRICK_COMBO_FIRST));
                 draw_framed_text(trick_combo_result_x, trick_combo_result_y, acc, (int)buf);
             } else if (trick_combo_trick_count > 0) {
                 int n = 0;
@@ -82,15 +83,15 @@ int draw_trick_combo_hud(char *a) {
                     trick_combo_score = trick_combo_spins * 10;
                     sprintf_r(buf, rilgar_fmt_number, trick_combo_score);
                     draw_framed_text(trick_combo_result_x, trick_combo_result_y - 0x18, acc, (int)buf);
-                    sprintf_r(buf, rilgar_fmt_single_trick_line, msg_string_r(out[0] + 0x51D4), trick_combo_spins,
-                              msg_string_r(trick_combo_spins == 360 ? 0x50A8 : 0x50A9));
+                    sprintf_r(buf, rilgar_fmt_single_trick_line, msg_string_r(out[0] + TEXT_TRICK_FIRST),
+                              trick_combo_spins, msg_string_r(trick_combo_spins == 360 ? TEXT_FLIP : TEXT_FLIPS));
                     draw_framed_text(trick_combo_result_x, trick_combo_result_y, acc, (int)buf);
                 } else {
                     trick_combo_score = trick_combo_spins * 20;
                     sprintf_r(buf, rilgar_fmt_number, trick_combo_score);
                     draw_framed_text(trick_combo_result_x, trick_combo_result_y - 0x18, acc, (int)buf);
-                    sprintf_r(buf, rilgar_fmt_double_trick_line, msg_string_r(out[0] + 0x51D4),
-                              msg_string_r(out[1] + 0x51D4), trick_combo_spins);
+                    sprintf_r(buf, rilgar_fmt_double_trick_line, msg_string_r(out[0] + TEXT_TRICK_FIRST),
+                              msg_string_r(out[1] + TEXT_TRICK_FIRST), trick_combo_spins);
                     draw_framed_text(trick_combo_result_x, trick_combo_result_y, acc, (int)buf);
                 }
             }
@@ -114,7 +115,7 @@ int draw_trick_combo_hud(char *a) {
         f0 = IntToFloat(rilgar_frame_count % r3) / (float)r3;
         f0 = FastSin(f0 * 6.283180236816406f - 3.141590118408203f);
         r3 = FastTweenColor(trick_combo_banner_color_from, trick_combo_banner_color_to, f0 * 0.5f + 0.5f);
-        sprintf_r(buf, msg_string_r(0x5371));
+        sprintf_r(buf, msg_string_r(TEXT_WRONG_WAY));
         draw_framed_text(trick_combo_banner_x + 1, trick_combo_banner_y + 1, 0x80000000, (int)buf);
         draw_framed_text(trick_combo_banner_x, trick_combo_banner_y, r3, (int)buf);
     }

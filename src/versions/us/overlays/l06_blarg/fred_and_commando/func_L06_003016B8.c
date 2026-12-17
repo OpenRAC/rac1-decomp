@@ -1,3 +1,4 @@
+/* The US version. The shared one, in src/overlays/l06_blarg/fred_and_commando.c, says what it does. */
 void spawn_moby_breakup_effect(char *m, int burst) {
     struct Moby *n;
     float w[4];

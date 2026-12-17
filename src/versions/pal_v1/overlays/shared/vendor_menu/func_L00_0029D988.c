@@ -1,5 +1,6 @@
 extern int D_E1_L00_00161E30 SDATA(D_E1_L00_00161E30);
 extern float D_E1_L00_00161E24 MACRO_ADDR;
+/* The PAL v1.00 version. The shared one, in src/overlays/shared/vendor_menu.c, says what it does. */
 void update_vendor_menu(void) {
     Vec4 a;
     Vec4 b;

@@ -1,3 +1,4 @@
+/* The JP version. The shared one, in src/overlays/shared/level_camera_setup.c, says what it does. */
 void setup_level_cameras(void) {
     CameraSystem *g = &gCameraLvl;
     CameraSystem *g1;

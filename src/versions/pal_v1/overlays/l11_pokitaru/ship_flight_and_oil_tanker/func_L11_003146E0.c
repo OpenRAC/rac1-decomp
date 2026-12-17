@@ -2,6 +2,7 @@ extern short D_E1_L11_00161F88;
 extern short D_E1_L11_00161F8C;
 extern float D_E1_L11_00161FA4 SDATA(D_E1_L11_00161FA4);
 extern float D_E1_L11_00161FA8 SDATA(D_E1_L11_00161FA8);
+/* The PAL v1.00 version. The shared one, in src/overlays/l11_pokitaru/ship_flight_and_oil_tanker.c, says what it does. */
 void jet_fighter_update(Moby *moby) {
     State_3146E0 *d;
     struct HitMessage *r;
@@ -92,7 +93,7 @@ void jet_fighter_update(Moby *moby) {
                 Glob *g = (Glob *)g_hero;
                 if (jet_distance(moby, g->p2080) < ship_board_radius) {
                     if (item_available[7] != 0) {
-                        try_set_help_message(7, 0x2B09);
+                        try_set_help_message(7, TEXT_ASK_FLY_JET);
                     } else {
                         int elapsed, period;
                         HelpTab *statistics;
@@ -101,7 +102,7 @@ void jet_fighter_update(Moby *moby) {
                         statistics = (HelpTab *)help_records;
                         elapsed -= statistics->r[0x3C].best * period;
                         if (elapsed > (int)((float)scale_ticks(18) * 60.0f) || statistics->r[0x3C].best * period == 0) {
-                            help_request(0x2AFA, 60);
+                            help_request(HELP_NEED_PILOTS_HELMET, 60);
                         } else if (scale_ticks(gameplay_event_frame_count) / 600 > statistics->r[0x3C].best) {
                             statistics->r[0x3C].best = scale_ticks(gameplay_event_frame_count) / 600;
                         }
@@ -134,7 +135,7 @@ void jet_fighter_update(Moby *moby) {
                     d->v30[2] = d->v20[2];
                     d->t114 = scale_ticks(1800);
                     if (*(unsigned short *)(help_stats_base + 0x5F5) == 0) {
-                        help_request(0x2AFC, 85);
+                        help_request(HELP_JET_CONTROLS, 85);
                     }
                     moby->state = 4;
                     {

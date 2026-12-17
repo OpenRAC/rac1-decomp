@@ -1,3 +1,4 @@
+/* The JP version. The shared one, in src/overlays/l15_quartu/hero_hud_and_actions.c, says what it does. */
 void HeroL15_UpdateStateTransitions(void) {
     unsigned char *moby;
     int prevSub;

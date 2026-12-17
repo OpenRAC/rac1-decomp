@@ -1,3 +1,4 @@
+/* The JP version. The shared one, in src/overlays/l13_gemlik/turrets_and_fighter_jet.c, says what it does. */
 void JetFighterUpdateL13(Jet47 *m) {
     JetData47 *d;
     JVec47 impulse_value;
@@ -110,7 +111,7 @@ void JetFighterUpdateL13(Jet47 *m) {
                        ((JetPlayer47 *)(hero_globals_base + 0xE1D))->state != 50 &&
                        ((JetPlayer47 *)(hero_globals_base + 0xE1D))->state != 29 &&
                        !((JetPlayer47 *)(hero_globals_base + 0xE1D))->busy) {
-                int pressed = try_set_help_message(7, 0x543B) != 0;
+                int pressed = try_set_help_message(7, TEXT_ASK_ENTER_SHIP) != 0;
                 if (*(int *)(pad_globals_base + 0x2604) & 0x10)
                     enter = pressed;
             }

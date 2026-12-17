@@ -1,3 +1,4 @@
+/* The US version. The shared one, in src/game/ui/pause.c, says what it does. */
 s32 update_menu_grid_selection(MenuScreen *grid) {
     s32 column_count;
     s32 row_count;

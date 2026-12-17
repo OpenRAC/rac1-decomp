@@ -1,3 +1,4 @@
+/* The US version. The shared one, in src/overlays/shared/debug_menu_and_text.c, says what it does. */
 void draw_dialog_background_and_text(void) {
     if (skip_frame == 0) {
         if (GetDebugOverlayMode() == 0) {

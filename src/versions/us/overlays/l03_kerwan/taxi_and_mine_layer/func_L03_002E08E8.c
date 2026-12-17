@@ -1,3 +1,4 @@
+/* The US version. The shared one, in src/overlays/l03_kerwan/taxi_and_mine_layer.c, says what it does. */
 void TutorialHintTriggerUpdate(Moby *moby) {
     Data_2E08E8 *data = *(Data_2E08E8 **)&moby->pvars;
 
@@ -26,7 +27,7 @@ void TutorialHintTriggerUpdate(Moby *moby) {
                         l03_help_message_playback_state[0] == 0 && l03_help_message_playback_state[9] == -1) {
                         Help_2E08E8 *b = help_records_r;
                         if (!(b[0x14].mask & 0x80000000)) {
-                            help_request(3000, 20);
+                            help_request(HELP_GLIDE, 20);
                         }
                     }
                     if (is_point_inside_clip_volume(hero_globals_base + 0xE9D, data->fC) != 0 &&
@@ -35,7 +36,7 @@ void TutorialHintTriggerUpdate(Moby *moby) {
                         l03_help_message_playback_state[0] == 0 && l03_help_message_playback_state[9] == -1) {
                         Help_2E08E8 *b = help_records_r;
                         if (!(b[0x15].mask & 0x80000000)) {
-                            help_request(3001, 21);
+                            help_request(HELP_BOOST_JUMP, 21);
                         }
                     }
                     if (is_point_inside_clip_volume(hero_globals_base + 0xE9D, data->f18) != 0 &&
@@ -44,7 +45,7 @@ void TutorialHintTriggerUpdate(Moby *moby) {
                         l03_help_message_playback_state[0] == 0 && l03_help_message_playback_state[9] == -1) {
                         Help_2E08E8 *b = help_records_r;
                         if (!(b[0x17].mask & 0x80000000)) {
-                            help_request(3003, 23);
+                            help_request(HELP_STRETCH_JUMP, 23);
                         }
                     }
                 }
@@ -84,7 +85,7 @@ void TutorialHintTriggerUpdate(Moby *moby) {
                 l03_help_message_playback_state[9] == -1) {
                 Help_2E08E8 *b = help_records_r;
                 if (b[0x16].count == 0) {
-                    help_request(3002, 22);
+                    help_request(HELP_JUMP_SLOT, 22);
                 }
             }
 
@@ -96,7 +97,7 @@ void TutorialHintTriggerUpdate(Moby *moby) {
                 if (b[0x18].count == 0) {
                     int t = scale_ticks(gameplay_event_frame_count) - usage_stats_r[9].time * 600;
                     if (scale_ticks(0x34BC0) < t) {
-                        help_request(3004, 24);
+                        help_request(HELP_MAP_OF_PLANET, 24);
                     }
                 }
             }
@@ -117,7 +118,7 @@ void TutorialHintTriggerUpdate(Moby *moby) {
                     (gHaveHeliPack + 0xD)[0] != 0 && get_ammo(15) >= 21 && l03_help_message_playback_state[0] == 0 &&
                     l03_help_message_playback_state[9] == -1 && (help_records_r)[0x4A].count == 0 &&
                     usage_stats_r[0x13].count == 0) {
-                    help_request(0x4E20, 74);
+                    help_request(HELP_AIM_BLASTER, 74);
                 } else if (((Hero *)(hero_globals_base + 0xE1D))->state.current == HERO_STATE_LOOK_RELEASE_WAIT) {
                     Help_2E08E8 *h = usage_stats_r;
                     unsigned int c = h[0x13].count;
@@ -138,7 +139,7 @@ void TutorialHintTriggerUpdate(Moby *moby) {
                 l03_help_message_playback_state[9] == -1) {
                 Help_2E08E8 *b = help_records_r;
                 if (b[0x40].count == 0) {
-                    help_request(1004, 64);
+                    help_request(HELP_LOOK_AROUND, 64);
                 }
             }
 
@@ -150,7 +151,7 @@ void TutorialHintTriggerUpdate(Moby *moby) {
                 l03_help_message_playback_state[9] == -1) {
                 Help_2E08E8 *b = help_records_r;
                 if (b[0x40].count != 0 && b[0x41].count == 0) {
-                    help_request(1005, 65);
+                    help_request(HELP_LOOK_AROUND_WEAPONS, 65);
                 }
             }
 
@@ -160,7 +161,7 @@ void TutorialHintTriggerUpdate(Moby *moby) {
                 l03_help_message_playback_state[0] == 0 && l03_help_message_playback_state[9] == -1) {
                 Help_2E08E8 *b = help_records_r;
                 if (b[0x54].count == 0) {
-                    help_request(3008, 84);
+                    help_request(HELP_MOVING_JUMP_SLOT, 84);
                 }
             }
 
@@ -168,7 +169,7 @@ void TutorialHintTriggerUpdate(Moby *moby) {
                 l03_help_message_playback_state[9] == -1) {
                 Help_2E08E8 *b = help_records_r;
                 if (b[0x19].count == 0) {
-                    help_request(3005, 25);
+                    help_request(HELP_GOT_SWINGSHOT, 25);
                 }
             }
 
@@ -197,7 +198,7 @@ void TutorialHintTriggerUpdate(Moby *moby) {
                 data->f54 >= 3 && l03_help_message_playback_state[0] == 0 && l03_help_message_playback_state[9] == -1) {
                 Help_2E08E8 *b = help_records_r;
                 if (b[0x1A].count == 0) {
-                    help_request(3006, 26);
+                    help_request(HELP_HOLD_SWINGSHOT, 26);
                 }
             }
 
@@ -221,7 +222,7 @@ void TutorialHintTriggerUpdate(Moby *moby) {
                 l03_help_message_playback_state[0] == 0 && l03_help_message_playback_state[9] == -1) {
                 Help_2E08E8 *b = help_records_r;
                 if (b[0x1B].count == 0) {
-                    help_request(3007, 27);
+                    help_request(HELP_ZIPLINE, 27);
                 }
             }
 
@@ -231,7 +232,7 @@ void TutorialHintTriggerUpdate(Moby *moby) {
                 l03_help_message_playback_state[0] == 0 && l03_help_message_playback_state[9] == -1) {
                 Help_2E08E8 *b = help_records_r;
                 if (b[0x79].count == 0) {
-                    help_request(0x4E2F, 121);
+                    help_request(HELP_CENTER_CAMERA, 121);
                 }
             }
 
@@ -249,7 +250,7 @@ void TutorialHintTriggerUpdate(Moby *moby) {
                         }
                     }
                     if (count >= 2) {
-                        help_request(0x4E25, 79);
+                        help_request(HELP_QUICK_SELECT, 79);
                     }
                 }
             }
@@ -263,7 +264,7 @@ void TutorialHintTriggerUpdate(Moby *moby) {
                 if (q[3] == 0) {
                     q[3] = 1;
                     allocate_voice_for_bank_entry(1, 0, 0);
-                    queue_dialogue_message(0x53D6, -1);
+                    queue_dialogue_message(TEXT_GOT_SKILL_POINT, -1);
                 }
             }
             break;

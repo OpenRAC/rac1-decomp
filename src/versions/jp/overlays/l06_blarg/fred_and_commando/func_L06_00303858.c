@@ -1,3 +1,4 @@
+/* The JP version. The shared one, in src/overlays/l06_blarg/fred_and_commando.c, says what it does. */
 void queue_moby_dialogue_line(char *moby, int mode) {
     Pick *data;
     int id;
@@ -31,5 +32,5 @@ void queue_moby_dialogue_line(char *moby, int mode) {
             break;
     }
     if (id != -1)
-        queued_dialogue_id = id + 0x4E20;
+        queued_dialogue_id = id + HELP_AIM_BLASTER;
 }

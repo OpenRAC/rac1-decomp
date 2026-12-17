@@ -1,3 +1,4 @@
+/* The PAL v1.00 version. The shared one, in src/overlays/l02_aridia/sand_shark.c, says what it does. */
 void sand_shark_update(unsigned char *moby) {
     float v0[4];
     float v1[4];

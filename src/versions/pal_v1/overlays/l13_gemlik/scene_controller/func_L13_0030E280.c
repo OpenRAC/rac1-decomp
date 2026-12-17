@@ -1,3 +1,4 @@
+/* The PAL v1.00 version. The shared one, in src/overlays/l13_gemlik/scene_controller.c, says what it does. */
 void blarg_ship_1805_update(void *moby) {
     char *m = moby;
     char *data;
@@ -44,7 +45,7 @@ void blarg_ship_1805_update(void *moby) {
                     if (t[0x16] == 0) {
                         t[0x16] = r;
                         allocate_voice_for_bank_entry(1, 0, 0);
-                        queue_dialogue_message(0x53D6, -1);
+                        queue_dialogue_message(TEXT_GOT_SKILL_POINT, -1);
                     }
                 }
             }

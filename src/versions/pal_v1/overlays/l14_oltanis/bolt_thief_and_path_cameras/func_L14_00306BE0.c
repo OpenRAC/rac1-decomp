@@ -1,3 +1,4 @@
+/* The PAL v1.00 version. The shared one, in src/overlays/l14_oltanis/bolt_thief_and_path_cameras.c, says what it does. */
 void morphoray_pickup_update(struct Moby *moby) {
     u8 *o = (u8 *)moby;
     u8 *d = (u8 *)moby->pvars;
@@ -45,10 +46,10 @@ void morphoray_pickup_update(struct Moby *moby) {
                     memcard_Save(0, -1);
                 }
                 if (*(s32 *)(d + 0x18) != 0)
-                    queue_dialogue_message(0x53E0, -1);
+                    queue_dialogue_message(TEXT_GOT_MORPH_O_RAY_AGAIN, -1);
                 else
-                    queue_dialogue_message(0x36b2, -1);
-                help_request(0x36b0, 122);
+                    queue_dialogue_message(TEXT_FOUND_MORPH_O_RAY, -1);
+                help_request(HELP_GOT_MORPH_O_RAY, 122);
                 DeleteMoby(moby);
                 return;
             }

@@ -1,3 +1,4 @@
+/* The US version. The shared one, in src/overlays/shared/moby_ground_collision.c, says what it does. */
 void spawn_explosion(struct Moby *m, void *unused, char *pos, float fA, float fB, int n, int k8, int k9, float fC,
                      float fD, float fE, float fF, int k10, float fG, int k11, int s16, int s18, unsigned char flag) {
     Q_25F4A8 vb;

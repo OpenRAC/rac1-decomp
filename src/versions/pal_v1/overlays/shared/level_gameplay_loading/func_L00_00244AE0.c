@@ -1,4 +1,5 @@
 extern int D_E1_L00_001AFC80[];
+/* The PAL v1.00 version. The shared one, in src/overlays/shared/level_gameplay_loading.c, says what it does. */
 s32 load_level_archive_resources(s32 full, s32 keep) {
     Load244110 *ld = ((Load244110 *)&lvl_resource_buffers);
     Hdr244 *h = (Hdr244 *)ld->f4;

@@ -1,4 +1,5 @@
 extern float D_E1_L18_001624DC MACRO_ADDR;
+/* The PAL v1.00 version. The shared one, in src/overlays/l18_veldin2/deplanetizer_and_gadgebots.c, says what it does. */
 void draw_three_scaled_camera_facing_quads(void) {
     extern ML_9780 veldin2_cutscene_state;
     extern int scale_ticks(int);

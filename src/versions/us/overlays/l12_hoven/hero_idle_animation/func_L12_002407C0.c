@@ -1,3 +1,4 @@
+/* The US version. The shared one, in src/overlays/l12_hoven/hero_idle_animation.c, says what it does. */
 int HeroL12_SetMoveState(int a, int b) {
     int old2088;
     Moby *moby;

@@ -2,6 +2,7 @@ extern int mode_freeze_flags MACRO_ADDR;
 extern struct TextRegionP D_E1_001E77F0;
 extern struct TextRegionP D_E1_001E7808;
 
+/* The PAL v1.00 version. The shared one, in src/game/gameplay/freeze.c, says what it does. */
 void draw_freeze_message_box(void) {
     char buf[512];
 
@@ -25,7 +26,7 @@ void draw_freeze_message_box(void) {
                 f32 pivot;
 
                 color = FastTweenColor(freeze_text_fade_color_start, freeze_text_fade_color_end, alpha);
-                libc_strncpy((void *)0x70000000, msg_string(0x4E2B), 0x400);
+                libc_strncpy((void *)0x70000000, msg_string(HELP_SAVE_ICON), 0x400);
                 p = (u8 *)0x70000000;
                 while (*p >= 2) {
                     p++;
@@ -50,7 +51,7 @@ void draw_freeze_message_box(void) {
                 tint = FastTweenColor(0x20FFFF, 0x8020FFFF,
                                       1.0f - (f32)((MessageBoxP *)mode_freeze_info)->unk24 /
                                                  (f32)scale_game_frame_count(30));
-                FontPrintCenter(0x100, 0x140, tint, msg_string(0x524A), -1);
+                FontPrintCenter(0x100, 0x140, tint, msg_string(TEXT_CONTINUE_CROSS), -1);
                 mid = (y + box.anchor_y) >> 1;
                 VU1_addGSregister(0x47, 0x3004B);
                 top = mid - 0x20;
@@ -74,100 +75,103 @@ void draw_freeze_message_box(void) {
             right = 0;
             switch (*(s32 *)&mode_freeze_state) {
                 case 6:
-                    left = 0x524F;
-                    right = 0x524B;
-                    text = msg_string(0x4FAF);
+                    left = TEXT_YES_CIRCLE;
+                    right = TEXT_NO_TRIANGLE;
+                    text = msg_string(TEXT_CARD_UNFORMATTED_A);
                     break;
                 case 12:
                     if (!(mode_freeze_flags & 2)) {
-                        mid = 0x4FA8;
-                        text = msg_string(0x4FA7);
+                        mid = TEXT_GO_BACK;
+                        text = msg_string(TEXT_CARD_INSERT_WITH_SAVE);
                         break;
                     }
                     /* fall through */
                 case 13:
-                    left = 0x524F;
-                    right = 0x524B;
-                    text = msg_string(0x4FAD);
+                    left = TEXT_YES_CIRCLE;
+                    right = TEXT_NO_TRIANGLE;
+                    text = msg_string(TEXT_CARD_CREATE_SAVE);
                     break;
                 case 10:
                 case 11:
-                    text = msg_string(0x4FC1);
+                    text = msg_string(TEXT_CARD_READING);
                     break;
                 case 7:
                 case 8:
-                    text = msg_string(0x4FB7);
+                    text = msg_string(TEXT_CARD_FORMATTING);
                     break;
                 case 14:
                 case 15:
-                    text = msg_string(0x4FB8);
+                    text = msg_string(TEXT_CARD_CREATING_SAVE);
                     break;
                 case 17:
-                    mid = 0x524A;
-                    text = msg_string(0x4FBA);
+                    mid = TEXT_CONTINUE_CROSS;
+                    text = msg_string(TEXT_CARD_FORMAT_FAILED);
                     break;
                 case 18:
-                    mid = 0x524A;
-                    text = msg_string(0x4FBC);
+                    mid = TEXT_CONTINUE_CROSS;
+                    text = msg_string(TEXT_CARD_SAVE_FAILED);
                     break;
                 case 2:
-                    mid = 0x524A;
-                    text = msg_string(0x4FA6);
+                    mid = TEXT_CONTINUE_CROSS;
+                    text = msg_string(TEXT_CARD_REMOVED);
                     if (((MessageBoxP *)mode_freeze_info)->timer != 0) {
                         mid = 0;
                     }
                     break;
                 case 19:
                     if (mode_freeze_flags & 4) {
-                        mid = 0x4FA8;
-                        text = msg_string(0x4FA7);
+                        mid = TEXT_GO_BACK;
+                        text = msg_string(TEXT_CARD_INSERT_WITH_SAVE);
                     } else if (boot_level_active != 0) {
-                        left = 0x524E;
-                        right = 0x524B;
-                        sprintf(buf, freeze_prompt_number_format, msg_string(0x4FA9), 1, 1, msg_string(0x4FAA));
+                        left = TEXT_YES_CROSS;
+                        right = TEXT_NO_TRIANGLE;
+                        sprintf(buf, freeze_prompt_number_format, msg_string(TEXT_CARD_FULL), 1, 1,
+                                msg_string(TEXT_CONTINUE_ANYWAY));
                         text = buf;
                     } else {
-                        mid = 0x4FA8;
-                        text = msg_string(0x4FA9);
+                        mid = TEXT_GO_BACK;
+                        text = msg_string(TEXT_CARD_FULL);
                     }
                     break;
                 case 21:
-                    mid = 0x524A;
-                    text = msg_string(0x4FBD);
+                    mid = TEXT_CONTINUE_CROSS;
+                    text = msg_string(TEXT_CARD_AUTO_SAVE_FAILED);
                     break;
                 case 20:
-                    mid = 0x524A;
-                    text = msg_string(0x4FBB);
+                    mid = TEXT_CONTINUE_CROSS;
+                    text = msg_string(TEXT_CARD_LOAD_FAILED);
                     break;
                 case 24:
-                    left = 0x524E;
-                    right = 0x524B;
-                    sprintf(buf, freeze_prompt_number_format, msg_string(0x4FAE), 1, 1, msg_string(0x4FAA));
+                    left = TEXT_YES_CROSS;
+                    right = TEXT_NO_TRIANGLE;
+                    sprintf(buf, freeze_prompt_number_format, msg_string(TEXT_CARD_NO_SAVE_WARNING), 1, 1,
+                            msg_string(TEXT_CONTINUE_ANYWAY));
                     text = buf;
                     break;
                 case 23:
-                    left = 0x524E;
-                    right = 0x524B;
-                    text = msg_string(0x4FB1);
+                    left = TEXT_YES_CROSS;
+                    right = TEXT_NO_TRIANGLE;
+                    text = msg_string(TEXT_CARD_UNFORMATTED_B);
                     break;
                 case 3:
                 case 4:
                     f = mode_freeze_flags;
                     if (boot_level_active != 0 && (f & 2)) {
-                        left = 0x524E;
-                        right = 0x524B;
-                        text = msg_string(0x4FAB);
+                        left = TEXT_YES_CROSS;
+                        right = TEXT_NO_TRIANGLE;
+                        text = msg_string(TEXT_CARD_MISSING_A);
                     } else if (f & 4) {
-                        mid = 0x4FA8;
-                        text = msg_string(0x4FA7);
+                        mid = TEXT_GO_BACK;
+                        text = msg_string(TEXT_CARD_INSERT_WITH_SAVE);
                     } else {
-                        mid = 0x4FA8;
-                        text = msg_string(0x4FAC);
+                        mid = TEXT_GO_BACK;
+                        text = msg_string(TEXT_CARD_MISSING_B);
                     }
                     break;
                 case 5:
-                    mid = 0x4FA8;
-                    sprintf(buf, freeze_prompt_number_format, msg_string(0x4FB0), 1, 1, msg_string(0x4FA7));
+                    mid = TEXT_GO_BACK;
+                    sprintf(buf, freeze_prompt_number_format, msg_string(TEXT_CARD_UNFORMATTED), 1, 1,
+                            msg_string(TEXT_CARD_INSERT_WITH_SAVE));
                     text = buf;
                     break;
             }
@@ -190,18 +194,18 @@ void draw_freeze_message_box(void) {
             switch (((MessageBoxP *)mode_freeze_info)->choice) {
                 case 0:
                 case 1:
-                    FontPrintCenter(202, 280, button_color, msg_string(0x524E), -1);
-                    FontPrintCenter(309, 280, button_color, msg_string(0x524B), -1);
-                    id = 0x522A;
+                    FontPrintCenter(202, 280, button_color, msg_string(TEXT_YES_CROSS), -1);
+                    FontPrintCenter(309, 280, button_color, msg_string(TEXT_NO_TRIANGLE), -1);
+                    id = TEXT_60HZ_WARNING;
                     break;
                 case 2:
-                    FontPrintCenter(202, 280, button_color, msg_string(0x524E), -1);
-                    FontPrintCenter(309, 280, button_color, msg_string(0x524B), -1);
-                    id = 0x522B;
+                    FontPrintCenter(202, 280, button_color, msg_string(TEXT_YES_CROSS), -1);
+                    FontPrintCenter(309, 280, button_color, msg_string(TEXT_NO_TRIANGLE), -1);
+                    id = TEXT_60HZ_KEEP;
                     break;
                 case 3:
-                    FontPrintCenter(0x100, 280, button_color, msg_string(0x524A), -1);
-                    id = 0x522C;
+                    FontPrintCenter(0x100, 280, button_color, msg_string(TEXT_CONTINUE_CROSS), -1);
+                    id = TEXT_50HZ_RESTORED;
                     break;
                 default:
                     id = 0;
@@ -263,9 +267,9 @@ void draw_freeze_message_box(void) {
                     freeze_short_box_center_y + truncate_float_to_s32((f32)freeze_short_box_half_height * scale),
                     freeze_short_box_center_x - truncate_float_to_s32((f32)freeze_short_box_half_width * scale),
                     freeze_short_box_center_x + truncate_float_to_s32((f32)freeze_short_box_half_width * scale), pulse);
-                FontPrintCenter(0x100, freeze_short_box_text_y, c1, msg_string(0x4F6E), -1);
-                FontPrintCenter(0x100, freeze_short_box_text_y + 0x18, c1, msg_string(0x5249), -1);
-                FontPrintCenter(0x100, freeze_short_box_text_y + 0x30, c1, msg_string(0x5248), -1);
+                FontPrintCenter(0x100, freeze_short_box_text_y, c1, msg_string(TEXT_QUIT_RACE), -1);
+                FontPrintCenter(0x100, freeze_short_box_text_y + 0x18, c1, msg_string(TEXT_CONTINUE_CIRCLE), -1);
+                FontPrintCenter(0x100, freeze_short_box_text_y + 0x30, c1, msg_string(TEXT_QUIT_CROSS), -1);
             } else {
                 draw_outlined_rect(
                     freeze_long_box_center_y - truncate_float_to_s32((f32)freeze_long_box_half_height * scale),
@@ -276,7 +280,7 @@ void draw_freeze_message_box(void) {
                 if (!(sel < 5)) {
                     sel = 4;
                 }
-                sprintf(line, freeze_rank_line_format, msg_string(sel + 0x5224), msg_string(0x5240));
+                sprintf(line, freeze_rank_line_format, msg_string(sel + TEXT_PLACE_FIRST), msg_string(TEXT_PLACE));
                 if (((Hero *)g_hero)->race_position == 1) {
                     FontPrintCenter(0x100, freeze_long_box_text_y, c2, line, -1);
                 } else {
@@ -290,26 +294,26 @@ void draw_freeze_message_box(void) {
                     rem = best - min * unit;
                     sec = rem / per;
                     hund = (rem - sec * per) * 100 / per;
-                    sprintf(line, freeze_text_line_format, msg_string(0x50A3));
+                    sprintf(line, freeze_text_line_format, msg_string(TEXT_NEW_BEST_TIME));
                     FontPrintCenter(0x100, freeze_long_box_text_y + 0x26, c2, line, -1);
                     sprintf(line, freeze_race_time_format, min, sec, hund);
                     FontPrintCenter(0x100, freeze_long_box_text_y + 0x3A, c2, line, -1);
                 } else {
-                    sprintf(line, freeze_text_line_format, msg_string(0x50A2));
+                    sprintf(line, freeze_text_line_format, msg_string(TEXT_NO_NEW_TIME));
                     FontPrintCenter(0x100, freeze_long_box_text_y + 0x30, c3, line, -1);
                 }
                 record = race_best_records[(g_current_level_index ^ 0x10) ? 0 : 1];
                 if (record != 0 && record == ((Hero *)g_hero)->race_score) {
-                    sprintf(line, freeze_text_line_format, msg_string(0x50A5));
+                    sprintf(line, freeze_text_line_format, msg_string(TEXT_NEW_HIGH_SCORE));
                     FontPrintCenter(0x100, freeze_long_box_text_y + 0x56, c2, line, -1);
                     sprintf(line, freeze_record_value_format, ((Hero *)g_hero)->race_score);
                     FontPrintCenter(0x100, freeze_long_box_text_y + 0x6A, c2, line, -1);
                 } else {
-                    sprintf(line, freeze_text_line_format, msg_string(0x50A4));
+                    sprintf(line, freeze_text_line_format, msg_string(TEXT_NO_NEW_SCORE));
                     FontPrintCenter(0x100, freeze_long_box_text_y + 0x60, c3, line, -1);
                 }
-                FontPrintCenter(0x100, freeze_long_box_text_y + 0x90, c1, msg_string(0x5249), -1);
-                FontPrintCenter(0x100, freeze_long_box_text_y + 0xA8, c1, msg_string(0x5248), -1);
+                FontPrintCenter(0x100, freeze_long_box_text_y + 0x90, c1, msg_string(TEXT_CONTINUE_CIRCLE), -1);
+                FontPrintCenter(0x100, freeze_long_box_text_y + 0xA8, c1, msg_string(TEXT_QUIT_CROSS), -1);
             }
             break;
         }

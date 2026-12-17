@@ -1,3 +1,4 @@
+/* The PAL v1.00 version. The shared one, in src/game/system/loaders.c, says what it does. */
 void LoadHudBanks(void) {
     SrcHdr *base;
     int *out;

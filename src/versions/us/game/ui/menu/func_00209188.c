@@ -1,3 +1,4 @@
+/* The US version. The shared one, in src/game/ui/menu.c, says what it does. */
 void save_card_state_good_save(void) {
     int flags = mode_freeze_flags;
     char *b;

@@ -1,3 +1,4 @@
+/* The PAL v1.00 version. The shared one, in src/game/system/loaders.c, says what it does. */
 void update_world_object_animation(void *arg0) {
     struct ModelRec *rec;
     struct Moby *mob;

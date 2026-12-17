@@ -1,3 +1,4 @@
+/* Only in JP, with the code of src/game/ui/vendor.c. */
 void func_J_00239ED0(unsigned char *src) {
     char *st = vendor_state;
     char *e;

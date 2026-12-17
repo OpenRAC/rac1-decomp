@@ -1,4 +1,5 @@
 extern int D_E1_001D5C94;
+/* The PAL v1.00 version. The shared one, in src/game/ui/pause.c, says what it does. */
 int update_menu_icon_list(MenuScreen *arg0) {
     {
         PadState *pad = (PadState *)g_controller_state;

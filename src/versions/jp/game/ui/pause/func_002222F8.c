@@ -1,3 +1,4 @@
+/* The JP version. The shared one, in src/game/ui/pause.c, says what it does. */
 int update_menu_choice_list(char *arg0) {
     char *g = menu_system;
 

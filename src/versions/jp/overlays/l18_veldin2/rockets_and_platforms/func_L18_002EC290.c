@@ -1,4 +1,5 @@
 extern short D_J_L18_001620AC;
+/* The JP version. The shared one, in src/overlays/l18_veldin2/rockets_and_platforms.c, says what it does. */
 void update_electric_bolt_geometry_and_particles(void *moby) {
     V_ec290 s[10];
     V_ec290 d[5];

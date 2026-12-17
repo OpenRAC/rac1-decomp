@@ -1,4 +1,5 @@
 extern char D_J_L07_00208C20[];
+/* The JP version. The shared one, in src/overlays/l07_umbris/taxi_platform.c, says what it does. */
 void ocean_umbris_update(unsigned char *moby) {
     switch (moby[0x20]) {
         case 0:

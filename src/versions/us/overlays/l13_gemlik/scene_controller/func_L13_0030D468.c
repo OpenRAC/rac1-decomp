@@ -1,3 +1,4 @@
+/* The US version. The shared one, in src/overlays/l13_gemlik/scene_controller.c, says what it does. */
 char *spawn_hit_proxy(char *owner, void *position, float scale) {
     char *moby = CreateMoby(1632);
     if (moby != 0) {

@@ -30,6 +30,10 @@ class TextIds(unittest.TestCase):
         self.assertGreater(len(found), 250)
         self.assertEqual(len(found), len(set(found.values())))
 
+    def test_each_version_has_its_numbers(self):
+        self.assertEqual([next(n for n, name in ti.names(v).items() if name == "TEXT_MONO") for v in ti.VERSIONS],
+                         [21018, 21013, 21013, 21099])
+
 
 if __name__ == "__main__":
     unittest.main()

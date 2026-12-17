@@ -2,6 +2,7 @@ typedef struct {
     char pad[328];
     int o[20];
 } OutV1;
+/* The PAL v1.00 version. The shared one, in src/overlays/shared/alpha_fade_particle_updates.c, says what it does. */
 void load_misc_animations_into_stash(void) {
     int h = lvl_load_scratch_buffer;
     int i;

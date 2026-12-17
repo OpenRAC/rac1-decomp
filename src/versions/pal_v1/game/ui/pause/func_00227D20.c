@@ -1,3 +1,4 @@
+/* The PAL v1.00 version. The shared one, in src/game/ui/pause.c, says what it does. */
 void start_memory_card_save(int arg0, int arg1) {
     load_and_initialize_level_chunk();
     sce_cd_read_clock(save_clock_time);

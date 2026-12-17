@@ -1,3 +1,4 @@
+/* The PAL v1.00 version. The shared one, in src/overlays/l16_kalebo3/gadgetron_ceo_and_env_maps.c, says what it does. */
 void clip_volume_dialogue_trigger_update(char *moby) {
     char *data = *(char **)(moby + 0x78);
     switch (*(int *)(data + 8)) {
@@ -19,7 +20,7 @@ void clip_volume_dialogue_trigger_update(char *moby) {
                 if (f[0x19] == 0) {
                     f[0x19] = 1;
                     allocate_voice_for_bank_entry(1, 0, 0);
-                    queue_dialogue_message(0x53D6, -1);
+                    queue_dialogue_message(TEXT_GOT_SKILL_POINT, -1);
                 }
             }
             break;

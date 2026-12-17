@@ -1,5 +1,6 @@
 extern int *D_E1_00161180 MACRO_ADDR;
 extern void func_E1_002A0738(void);
+/* The PAL v1.00 version. The shared one, in src/game/render/draw.c, says what it does. */
 void queue_framebuffer_upload(unsigned int source) {
     int remaining = frame_size[0];
     int destination = draw_buffer_address >> 8;

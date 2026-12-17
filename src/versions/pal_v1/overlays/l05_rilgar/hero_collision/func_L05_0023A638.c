@@ -1,3 +1,4 @@
+/* The PAL v1.00 version. The shared one, in src/overlays/l05_rilgar/hero_collision.c, says what it does. */
 void HeroL05_ProcessContactType(void) {
     char *g = g_hero;
     unsigned char keep = GB(0x12ED);

@@ -1,3 +1,4 @@
+/* The US version. The shared one, in src/overlays/l17_fleet/hero_idle_and_items.c, says what it does. */
 int HeroL17_SetMoveState(int a, int b) {
     int old2088;
     Moby *moby;

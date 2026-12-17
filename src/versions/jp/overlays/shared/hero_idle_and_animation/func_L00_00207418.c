@@ -1,3 +1,4 @@
+/* The JP version. The shared one, in src/overlays/shared/hero_idle_and_animation.c, says what it does. */
 void scan_hero_input_sequences(void) {
     char *g;
     int s;
@@ -81,7 +82,7 @@ void scan_hero_input_sequences(void) {
                 int t = gCheats[i] == 0;
                 selector_available[i] = 1;
                 gCheats[i] = t;
-                queue_dialogue_message(t ? 0x4FBF : 0x4FC0, -1);
+                queue_dialogue_message(t ? TEXT_CHEAT_ENABLED : TEXT_CHEAT_DISABLED, -1);
                 break;
             }
         }

@@ -1,3 +1,4 @@
+/* The US version. The shared one, in src/overlays/l01_novalis/elevator_and_birdbot.c, says what it does. */
 void TetheredMineUpdate(char *m) {
     float dir[4];
     float tmp[4];
@@ -30,7 +31,7 @@ void TetheredMineUpdate(char *m) {
         if ((&menu_item_enabled_115_k)[1] == 0) {
             (&menu_item_enabled_115_k)[1] = 1;
             allocate_voice_for_bank_entry(1, 0, 0);
-            queue_dialogue_message(0x53D6, -1);
+            queue_dialogue_message(TEXT_GOT_SKILL_POINT, -1);
         }
         FastVecSub(tmp, d + 0xD0, d + 0xE0);
         m[0x20] = 101;

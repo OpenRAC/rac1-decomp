@@ -1,3 +1,4 @@
+/* The US version. The shared one, in src/game/system/space.c, says what it does. */
 void render_level_frame(void) {
     f32 rotation_angle;
     f32 screen_y;

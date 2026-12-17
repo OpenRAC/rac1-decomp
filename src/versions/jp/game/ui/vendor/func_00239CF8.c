@@ -1,3 +1,4 @@
+/* The JP version. The shared one, in src/game/ui/vendor.c, says what it does. */
 void render_vendor_item_details_pass(void) {
     char buf[256];
     int w;
@@ -8,7 +9,7 @@ void render_vendor_item_details_pass(void) {
     if (vendor_state_m.slots[vendor_state_m.idx].kind == 1) {
         FontPrintSmall(6, 8, 0x80F0F0F0L,
                        msg_string(item_info_table_t[vendor_state_m.slots[vendor_state_m.idx].id].text), -1);
-        FontPrintSmall(24, 24, 0x80F0F0F0L, msg_string(0x4F5E), -1);
+        FontPrintSmall(24, 24, 0x80F0F0F0L, msg_string(TEXT_AMMO), -1);
         format_scaled_display_value(buf, vendor_item_prices_p[vendor_state_m.slots[vendor_state_m.idx].id].c);
         font_print_right_small(118, 101, 0x80F0F0F0L, buf, -1);
         if (vendor_state_m.f40 != 0) {

@@ -5,6 +5,7 @@ extern float D_E1_L13_00161318 SDATA(D_E1_L13_00161318);
 extern float D_E1_L13_0016131C SDATA(D_E1_L13_0016131C);
 extern short D_E1_L13_00161320;
 extern int D_E1_L13_00161330[] MACRO_ADDR;
+/* The PAL v1.00 version. The shared one, in src/overlays/l13_gemlik/turrets_and_fighter_jet.c, says what it does. */
 void robosquawker_update(Moby *m) {
     RsVars *v;
     RsVec old;

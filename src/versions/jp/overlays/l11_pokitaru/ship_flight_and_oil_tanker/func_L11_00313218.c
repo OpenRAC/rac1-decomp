@@ -1,3 +1,4 @@
+/* The JP version. The shared one, in src/overlays/l11_pokitaru/ship_flight_and_oil_tanker.c, says what it does. */
 void draw_ship_hud(char *moby) {
     char *d = *(char **)(moby + 0x78);
     char *s;
@@ -104,11 +105,11 @@ void draw_ship_hud(char *moby) {
         if (*(float *)(b + 0x15FC) < *(float *)(b + 0x1600) * 0.25f) {
             int cnt = ((HelpTab *)help_records)->r[0x58].count;
             if (cnt == 0) {
-                help_request(0x2AFF, 88);
+                help_request(HELP_SHOOT_FOR_HEALTH, 88);
             } else if (cnt < 2) {
                 *(int *)(d + 0x11C) += 1;
                 if (*(int *)(d + 0x11C) > scale_ticks(1800)) {
-                    help_request(0x2AFF, 88);
+                    help_request(HELP_SHOOT_FOR_HEALTH, 88);
                 }
             }
         } else if (*(int *)(d + 0x11C) != 0) {
@@ -129,17 +130,17 @@ void draw_ship_hud(char *moby) {
         unsigned char *g2 = g_hero;
         if ((g2[0x15F6] < 5 && ((HelpTab *)help_records)->r[0x57].count == 0) ||
             (g2[0x15F6] == 0 && ((HelpTab *)help_records)->r[0x57].count < 2 && *(int *)(d + 0x120) == 0)) {
-            help_request(0x2AFE, 87);
+            help_request(HELP_SHOOT_FOR_MISSILES, 87);
             *(int *)(d + 0x120) = scale_ticks(1200);
         }
     }
     if (((HelpTab *)help_records)->r[0x56].count == 0) {
         if ((*(int *)(d + 0x128))++ > scale_ticks(3600)) {
-            help_request(0x2AFD, 86);
+            help_request(HELP_JET_MISSILES, 86);
         }
     }
     if (*(unsigned char *)(moby + 0x20) == 8) {
-        FontPrintCenterLarge_c(0x100, 200, 0x80005080L, msg_string(0x5295), 17);
+        FontPrintCenterLarge_c(0x100, 200, 0x80005080L, msg_string(TEXT_MISSION_COMPLETED), 17);
     }
     {
         unsigned char *h = g_hero;

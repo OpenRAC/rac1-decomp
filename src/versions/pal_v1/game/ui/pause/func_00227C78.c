@@ -1,3 +1,4 @@
+/* The PAL v1.00 version. The shared one, in src/game/ui/pause.c, says what it does. */
 void prepare_save_game(int arg0, int arg1) {
     MemoryCardState *b = (MemoryCardState *)memory_card_state;
     int one;

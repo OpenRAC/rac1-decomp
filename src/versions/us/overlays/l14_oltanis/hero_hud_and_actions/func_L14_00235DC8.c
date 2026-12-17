@@ -1,3 +1,4 @@
+/* The US version. The shared one, in src/overlays/l14_oltanis/hero_hud_and_actions.c, says what it does. */
 void HeroOltanis_UpdateStateTransitions(void) {
     unsigned char *moby;
     int prevSub;

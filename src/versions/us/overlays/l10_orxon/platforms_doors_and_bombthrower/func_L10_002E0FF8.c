@@ -1,3 +1,4 @@
+/* The US version. The shared one, in src/overlays/l10_orxon/platforms_doors_and_bombthrower.c, says what it does. */
 void update_screamer_hit_reactions_and_targeting(struct Moby *moby) {
     extern unsigned char menu_item_enabled_115[];
     extern void MobyBlendAnimation(void *, int, int, int);
@@ -32,7 +33,7 @@ void update_screamer_hit_reactions_and_targeting(struct Moby *moby) {
                 if (hero_inside_conditional_help_volume != 0 && (f = gSkillPoints, f[0x10]) == 0) {
                     f[0x10] = 1;
                     PlayBankSound_v(1, 0, 0);
-                    queue_dialogue_message(0x53D6, -1);
+                    queue_dialogue_message(TEXT_GOT_SKILL_POINT, -1);
                 }
                 data->f20 = 0.0f;
                 moby->flags &= 0xEFFF;

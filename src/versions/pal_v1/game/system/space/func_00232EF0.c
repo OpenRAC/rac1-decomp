@@ -1,3 +1,4 @@
+/* The PAL v1.00 version. The shared one, in src/game/system/space.c, says what it does. */
 void play_level_loading_slides(s32 language_index, s32 first_slide, s32 second_slide, s32 duration_ticks,
                                s32 preload_level) {
     u64 shared_texture;

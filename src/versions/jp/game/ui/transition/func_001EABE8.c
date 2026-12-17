@@ -1,5 +1,6 @@
 extern s32 D_J_0015F058 MACRO_ADDR;
 extern s64 D_J_0015F048 SDATA(D_J_0015F048);
+/* The JP version. The shared one, in src/game/ui/transition.c, says what it does. */
 void transition_load_wad(void) {
     u8 li[96];
     WadHeader *hdr;

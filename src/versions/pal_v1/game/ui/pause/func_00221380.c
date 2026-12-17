@@ -1,3 +1,4 @@
+/* The PAL v1.00 version. The shared one, in src/game/ui/pause.c, says what it does. */
 int draw_checking_memory_card_data_menu(struct Stream *menu) {
     FontWindow_21380 text_window;
     short window_fields[12];
@@ -19,8 +20,9 @@ int draw_checking_memory_card_data_menu(struct Stream *menu) {
             goto done;
         }
         SetupGifPaging(0);
-        text = ((char *(*)(int))msg_string)(
-            ((struct MS *)menu_system)->card_op_pending ? ((struct MS *)menu_system)->card_op_text : 0x4FB9);
+        text = ((char *(*)(int))msg_string)(((struct MS *)menu_system)->card_op_pending
+                                                ? ((struct MS *)menu_system)->card_op_text
+                                                : TEXT_CARD_CHECKING);
         ((void *(*)(void *, int, unsigned int))libc_memset)(window_fields, 0, sizeof(window_fields));
         window_fields[1] = menu->height + 1;
         window_fields[0] = 1;

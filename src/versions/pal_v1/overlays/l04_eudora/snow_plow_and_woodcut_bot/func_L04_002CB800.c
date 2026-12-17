@@ -1,3 +1,4 @@
+/* The PAL v1.00 version. The shared one, in src/overlays/l04_eudora/snow_plow_and_woodcut_bot.c, says what it does. */
 void snow_plow_update(VehicleMoby *m) {
     VehicleVec old, delta;
     VehicleData *d = m->data;
@@ -170,7 +171,7 @@ void snow_plow_update(VehicleMoby *m) {
         if (++eudora_skill_snow_plow_hits >= 10 && gSkillPoints.flag == 0) {
             gSkillPoints.flag = 1;
             allocate_voice_for_bank_entry(1, 0, 0);
-            queue_dialogue_message(0x53D6, -1);
+            queue_dialogue_message(TEXT_GOT_SKILL_POINT, -1);
         }
         switch ((s16)((u16)m->cls - 0x1D2)) {
             case 19:

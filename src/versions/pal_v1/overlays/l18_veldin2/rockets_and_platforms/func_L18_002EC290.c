@@ -1,4 +1,5 @@
 extern short D_E1_L18_00161FAC;
+/* The PAL v1.00 version. The shared one, in src/overlays/l18_veldin2/rockets_and_platforms.c, says what it does. */
 void update_electric_bolt_geometry_and_particles(void *moby) {
     V_ec290 s[10];
     V_ec290 d[5];

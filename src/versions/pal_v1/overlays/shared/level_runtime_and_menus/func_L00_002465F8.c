@@ -1,4 +1,5 @@
 extern char memory_card_state[];
+/* The PAL v1.00 version. The shared one, in src/overlays/shared/level_runtime_and_menus.c, says what it does. */
 void run_level_main_loop(void) {
     int i;
     int v;

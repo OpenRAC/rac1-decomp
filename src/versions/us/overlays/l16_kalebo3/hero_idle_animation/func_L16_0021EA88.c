@@ -1,3 +1,4 @@
+/* The US version. The shared one, in src/overlays/l16_kalebo3/hero_idle_animation.c, says what it does. */
 int Hero_TryMoveState(int a, int b) {
     int old2088;
     char *moby;

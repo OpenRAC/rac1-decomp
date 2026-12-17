@@ -1,3 +1,4 @@
+/* The PAL v1.00 version. The shared one, in src/game/system/memcard.c, says what it does. */
 void load_and_initialize_level_chunk(void) {
     int a;
     int b;

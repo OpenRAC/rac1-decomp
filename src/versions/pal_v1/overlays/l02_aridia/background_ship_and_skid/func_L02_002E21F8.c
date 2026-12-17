@@ -1,3 +1,4 @@
+/* The PAL v1.00 version. The shared one, in src/overlays/l02_aridia/background_ship_and_skid.c, says what it does. */
 void skids_agent_update(Moby *m) {
     float v0[4];
     float v1[4];
@@ -42,7 +43,7 @@ void skids_agent_update(Moby *m) {
                     period = 600;
                     elapsed -= stats->f72 * period;
                     if (elapsed > (int)((float)scale_ticks(18) * 60.0f) || stats->f72 * period == 0) {
-                        help_request(2004, 14);
+                        help_request(HELP_WIN_HOVERBOARD_RACE, 14);
                     } else if (scale_ticks(gameplay_event_frame_count) / 600 > stats->f72) {
                         stats->f72 = scale_ticks(gameplay_event_frame_count) / 600;
                     }

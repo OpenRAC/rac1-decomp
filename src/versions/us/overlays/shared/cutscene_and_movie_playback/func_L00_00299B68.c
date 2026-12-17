@@ -1,4 +1,5 @@
 extern int skip_frame_gp SDATA(skip_frame);
+/* The US version. The shared one, in src/overlays/shared/cutscene_and_movie_playback.c, says what it does. */
 void start_scene(int arg) {
     struct Hero *d;
     Obj *p;

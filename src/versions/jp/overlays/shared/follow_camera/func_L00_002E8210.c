@@ -1,3 +1,4 @@
+/* The JP version. The shared one, in src/overlays/shared/follow_camera.c, says what it does. */
 void follow_camera_setup(Camera *m) {
     CamA *a;
     CamB *b;

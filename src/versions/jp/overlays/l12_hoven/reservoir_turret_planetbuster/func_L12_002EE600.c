@@ -1,3 +1,4 @@
+/* The JP version. The shared one, in src/overlays/l12_hoven/reservoir_turret_planetbuster.c, says what it does. */
 void HovenChallengeUpdate(char *m) {
     int *d = *(int **)(m + 0x78);
     if (count_active_moby_group_members(d[3], -1) == 0) {
@@ -5,7 +6,7 @@ void HovenChallengeUpdate(char *m) {
         if (s[0x14] == 0) {
             s[0x14] = 1;
             allocate_voice_for_bank_entry(1, 0, 0);
-            queue_dialogue_message(0x542D, -1);
+            queue_dialogue_message(TEXT_GOT_SKILL_POINT, -1);
         }
     }
     {
@@ -20,7 +21,7 @@ void HovenChallengeUpdate(char *m) {
             }
             *(unsigned int *)(h + 0x36C) = *(unsigned int *)(h + 0x36C) | (1 << g_current_level_index_e) | 0x80000000;
             if (is_point_inside_clip_volume(q + 0x80, d[0])) {
-                help_request(0x2EE3, 109);
+                help_request(HELP_HOVER, 109);
             }
         }
     }
@@ -54,7 +55,7 @@ void HovenChallengeUpdate(char *m) {
                     int b = scale_ticks(1800);
                     char *k = help_records;
                     if (*(unsigned short *)(k + 0x370) * a + b < d[1]) {
-                        help_request(0x2EE4, 110);
+                        help_request(HELP_HOVER_STRAFE, 110);
                     }
                 }
             }
@@ -63,7 +64,7 @@ void HovenChallengeUpdate(char *m) {
     if (gHaveHeliPack_e[2] != 0) {
         char *k = help_records;
         if (*(unsigned short *)(k + 0x1F0) == 0) {
-            help_request(0x2EE0, 62);
+            help_request(HELP_GOT_HYDRO_PACK, 62);
         }
     }
 }

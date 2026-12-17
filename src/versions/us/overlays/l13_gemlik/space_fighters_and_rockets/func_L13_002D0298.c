@@ -1,3 +1,4 @@
+/* The US version. The shared one, in src/overlays/l13_gemlik/space_fighters_and_rockets.c, says what it does. */
 void forcefield_tower_update(char *moby) {
     struct ForcefieldTowerVars *d = (struct ForcefieldTowerVars *)((Moby *)moby)->pvars;
     float vec[4];

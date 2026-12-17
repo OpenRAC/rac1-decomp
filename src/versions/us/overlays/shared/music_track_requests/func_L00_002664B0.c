@@ -1,3 +1,4 @@
+/* The US version. The shared one, in src/overlays/shared/music_track_requests.c, says what it does. */
 void request_music_track(int track, int stinger) {
     char *b = cd_read_state;
     if (*(short *)(b + 0x38) == track) {

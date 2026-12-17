@@ -1,6 +1,7 @@
 extern int D_E1_L00_00161E28 MACRO_ADDR;
 extern int D_E1_L00_00161E2C MACRO_ADDR;
 extern int D_E1_L00_00161E30 SDATA(D_E1_L00_00161E30);
+/* The PAL v1.00 version. The shared one, in src/overlays/shared/vendor_menu.c, says what it does. */
 void update_vendor_purchase(void) {
     float v[4];
     int n;
@@ -156,10 +157,10 @@ void update_vendor_purchase(void) {
                             handle_vendor_auxiliary_moby_event(3);
                             gBolts = gBolts - price;
                             build_vendor_menu_rows(vendor_menu_r4.f40 != 0);
-                            set_scrolling_status_message(msg_string(0x4F5F));
+                            set_scrolling_status_message(msg_string(TEXT_THANK_YOU));
                             Moby_PlaySound(7, 0, vendor_menu_r4.cam);
                         } else {
-                            set_scrolling_status_message(msg_string(0x4F60));
+                            set_scrolling_status_message(msg_string(TEXT_CANT_AFFORD_THAT));
                             Moby_PlaySound(0, 0, vendor_menu_r4.cam);
                         }
                     } else {
@@ -194,10 +195,10 @@ void update_vendor_purchase(void) {
                             }
                             initialize_vendor_selected_item_mobys();
                         }
-                        set_scrolling_status_message(msg_string(0x4F5F));
+                        set_scrolling_status_message(msg_string(TEXT_THANK_YOU));
                         Moby_PlaySound(7, 0, vendor_menu_r4.cam);
                     } else {
-                        set_scrolling_status_message(msg_string(0x4F60));
+                        set_scrolling_status_message(msg_string(TEXT_CANT_AFFORD_THAT));
                         Moby_PlaySound(0, 0, vendor_menu_r4.cam);
                     }
                 }

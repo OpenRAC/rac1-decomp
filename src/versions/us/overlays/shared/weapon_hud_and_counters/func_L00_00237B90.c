@@ -1,3 +1,4 @@
+/* The US version. The shared one, in src/overlays/shared/weapon_hud_and_counters.c, says what it does. */
 int draw_hud_text_panel(char *e) {
     int w1, tex, l1, y, i, width, left, w2, l2, alpha, color, c, level, elapsed, score, interval, per, seconds, minutes,
         rem, idx;
@@ -93,10 +94,10 @@ int draw_hud_text_panel(char *e) {
                 rem = elapsed - seconds * interval;
                 minutes = rem / per;
                 rem = (rem - minutes * per) * 100 / per;
-                sprintf(text, hud_text_panel_time_format, msg_string(0x531B), seconds, minutes, rem);
+                sprintf(text, hud_text_panel_time_format, msg_string(TEXT_BEST_TIME), seconds, minutes, rem);
                 draw_framed_text(0x100, y + 0x28, color, text);
                 if (score != 0) {
-                    sprintf(text, hud_text_panel_score_format, msg_string(0x531C), score);
+                    sprintf(text, hud_text_panel_score_format, msg_string(TEXT_BEST_SCORE), score);
                     draw_framed_text(0x100, y + 0x48, color, text);
                 }
             }

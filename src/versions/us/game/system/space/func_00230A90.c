@@ -1,3 +1,4 @@
+/* The US version. The shared one, in src/game/system/space.c, says what it does. */
 void update_resident_gameplay_state(void) {
     Vector4_230A90 scratch_vectors[4];
     s32 keyframe_flags;

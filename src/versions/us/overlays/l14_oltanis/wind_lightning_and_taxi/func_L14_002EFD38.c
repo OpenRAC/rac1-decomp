@@ -1,3 +1,4 @@
+/* The US version. The shared one, in src/overlays/l14_oltanis/wind_lightning_and_taxi.c, says what it does. */
 void elevator_685_update(char *moby) {
     struct ElevatorVars *data;
     char *tbl;

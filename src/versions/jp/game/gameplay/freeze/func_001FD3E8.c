@@ -1,3 +1,4 @@
+/* The JP version. The shared one, in src/game/gameplay/freeze.c, says what it does. */
 void update_mode_freeze(void) {
     Freeze *q;
     Freeze *r5;

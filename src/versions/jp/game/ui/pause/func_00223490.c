@@ -1,3 +1,4 @@
+/* The JP version. The shared one, in src/game/ui/pause.c, says what it does. */
 int update_timed_menu_sequence(char *arg0) {
     char *pad = g_controller_state;
     char *g = menu_system;

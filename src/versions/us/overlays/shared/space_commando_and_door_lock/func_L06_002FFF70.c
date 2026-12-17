@@ -1,3 +1,4 @@
+/* The US version. The shared one, in src/overlays/shared/space_commando_and_door_lock.c, says what it does. */
 void process_blarg_space_commando_hits(char *m) {
     extern unsigned char gSkillPoints[];
     char *d;
@@ -30,7 +31,7 @@ void process_blarg_space_commando_hits(char *m) {
             *(short *)(*(char **)(t + 0x20) + 0xA6) == 794 && gSkillPoints[0x11] == 0) {
             gSkillPoints[0x11] = 1;
             allocate_voice_for_bank_entry(1, 0, 0);
-            queue_dialogue_message(0x53D6, -1);
+            queue_dialogue_message(TEXT_GOT_SKILL_POINT, -1);
         }
         f = *(float *)(d + 0x20) - dt;
         *(float *)(d + 0x20) = f;

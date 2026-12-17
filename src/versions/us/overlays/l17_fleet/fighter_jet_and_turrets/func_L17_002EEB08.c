@@ -1,3 +1,4 @@
+/* The US version. The shared one, in src/overlays/l17_fleet/fighter_jet_and_turrets.c, says what it does. */
 void FighterJetUpdate(FighterJet1379 *moby) {
     State1379 *d;
     struct HitMessage *r;
@@ -101,7 +102,7 @@ void FighterJetUpdate(FighterJet1379 *moby) {
                 Glob1379 *g = (Glob1379 *)(&g_hero);
                 int ok = 0;
                 if (jet_distance(moby, g->p2080) < fleet_jet_board_radius) {
-                    if (try_set_help_message(7, 0x53E4) != 0) {
+                    if (try_set_help_message(7, TEXT_ASK_ENTER_SHIP) != 0) {
                         int m = *(int *)pad0_pressed & PAD_TRIANGLE;
                         ok = m != 0;
                     }

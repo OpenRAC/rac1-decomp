@@ -1,3 +1,4 @@
+/* The US version. The shared one, in src/overlays/l10_orxon/platforms_doors_and_bombthrower.c, says what it does. */
 void hero_relocation_trigger_update(char *m) {
     char *d = *(char **)(m + 0x78);
     unsigned short id;
@@ -52,7 +53,7 @@ void hero_relocation_trigger_update(char *m) {
                         w |= 0x80000000;
                         *(int *)(T + 0x104) = w;
                     }
-                    try_set_help_message(1, 0x53F1);
+                    try_set_help_message(1, TEXT_O2_MASK_REQUIRED);
                     if (((unsigned char *)hero_globals_base)[0x2EC1] == 1)
                         return;
                 } else {

@@ -1,4 +1,5 @@
 extern B_00284e50 D_E1_L00_001BB280;
+/* The PAL v1.00 version. The shared one, in src/overlays/shared/pause_menu.c, says what it does. */
 void jet_reset_camera(void *a0, void *a1) {
     unsigned char *src;
     int i;

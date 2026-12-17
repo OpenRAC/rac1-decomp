@@ -1,3 +1,4 @@
+/* The US version. The shared one, in src/overlays/shared/trespasser_and_throwing_gloves.c, says what it does. */
 void decoy_update(Moby *moby) {
     int active = hero_globals_base[6];
     struct DecoyVars *vars = (struct DecoyVars *)moby->pvars;

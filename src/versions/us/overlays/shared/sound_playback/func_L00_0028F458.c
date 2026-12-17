@@ -1,3 +1,4 @@
+/* The US version. The shared one, in src/overlays/shared/sound_playback.c, says what it does. */
 void update_moby_proximity_interaction(unsigned char *m) {
     char *d = *(char **)(m + 0x78);
     float *p;
@@ -41,7 +42,7 @@ void update_moby_proximity_interaction(unsigned char *m) {
             *(short *)(d + 0xC) = 0;
         }
         if (*(short *)(d + 0xC) != 0) {
-            int r = try_set_help_message(2, 0x53E4) != 0;
+            int r = try_set_help_message(2, TEXT_ASK_ENTER_SHIP) != 0;
             if ((*(int *)pad0_pressed & PAD_TRIANGLE) && r) {
                 if (g_current_level_index_m == LEVEL_ORXON && *(unsigned char *)hero_vehicle_mode == 1) {
                     m[0x20] = 42;

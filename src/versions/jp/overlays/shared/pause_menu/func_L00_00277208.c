@@ -1,3 +1,4 @@
+/* The JP version. The shared one, in src/overlays/shared/pause_menu.c, says what it does. */
 void initialize_pause_menu(void) {
     Menu *m = &(*(Menu *)level_menu_system);
     int *page;

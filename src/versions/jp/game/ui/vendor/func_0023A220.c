@@ -1,3 +1,4 @@
+/* The JP version. The shared one, in src/game/ui/vendor.c, says what it does. */
 void render_vendor_buy_label_pass(char *unused, int x, int y) {
     char sp[24];
     VendorA *v;
@@ -20,7 +21,7 @@ void render_vendor_buy_label_pass(char *unused, int x, int y) {
                 ((WeaponInfoA *)(vendor_item_prices +
                                  ((VendorA *)vendor_state)->slots[((VendorA *)vendor_state)->idx].type * sz))
                     ->max) {
-            m = 0x528A;
+            m = TEXT_BACK;
         } else {
             v = (VendorA *)vendor_state;
             if (v->slots[v->idx].kind == 1) {
@@ -29,9 +30,9 @@ void render_vendor_buy_label_pass(char *unused, int x, int y) {
                 } else {
                     price = ((WeaponInfoA *)(vendor_item_prices + v->slots[v->idx].type * 24))->price;
                 }
-                m = 0x528A;
+                m = TEXT_BACK;
                 if (gBolts >= price)
-                    m = 0x528B;
+                    m = TEXT_BUY;
             } else {
                 int cost;
                 if (gHavePersuader[0] != 0) {
@@ -39,11 +40,11 @@ void render_vendor_buy_label_pass(char *unused, int x, int y) {
                 } else {
                     cost = ((WeaponInfoA *)(vendor_item_prices + v->slots[v->idx].type * 24))->first;
                 }
-                m = gBolts < cost ? 0x528A : 0;
+                m = gBolts < cost ? TEXT_BACK : 0;
             }
         }
     } else {
-        m = 0x528B;
+        m = TEXT_BUY;
     }
     if (m != 0) {
         *(unsigned short *)(sp + 0x12) |= 4;

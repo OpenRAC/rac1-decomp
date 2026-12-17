@@ -1,3 +1,4 @@
+/* The US version. The shared one, in src/overlays/l08_batalia/bomb_and_scoutbot.c, says what it does. */
 void update_bomber_tank_damage_and_aim(Moby *m) {
     Data_2D5FA8 *d = (Data_2D5FA8 *)m->pvars;
     Hit_2D5FA8 *t;
@@ -89,7 +90,7 @@ void update_bomber_tank_damage_and_aim(Moby *m) {
                             if (flags[0xD] == 0) {
                                 flags[0xD] = one;
                                 allocate_voice_for_bank_entry(1, 0, 0);
-                                queue_dialogue_message(0x53D6, -1);
+                                queue_dialogue_message(TEXT_GOT_SKILL_POINT, -1);
                             }
                         }
                     }

@@ -1,3 +1,4 @@
+/* The PAL v1.00 version. The shared one, in src/overlays/l15_quartu/hero_movement.c, says what it does. */
 void Hero_UpdateAimFlags(void) {
     struct Hero *g = &g_hero;
     int c = g->ground_sound_class;

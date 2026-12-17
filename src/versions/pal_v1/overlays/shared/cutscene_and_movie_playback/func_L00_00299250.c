@@ -1,3 +1,4 @@
+/* The PAL v1.00 version. The shared one, in src/overlays/shared/cutscene_and_movie_playback.c, says what it does. */
 void handle_pause_input(void) {
     int lvl, area, noctl, special;
     unsigned char *r;

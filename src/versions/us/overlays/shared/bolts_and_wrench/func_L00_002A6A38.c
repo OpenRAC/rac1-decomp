@@ -1,3 +1,4 @@
+/* The US version. The shared one, in src/overlays/shared/bolts_and_wrench.c, says what it does. */
 void vendor_update(char *moby) {
     struct VendorVars *p = (struct VendorVars *)((Moby *)moby)->pvars;
     char *c;
@@ -119,7 +120,7 @@ void vendor_update(char *moby) {
             }
             r = 0;
             if (b != 0)
-                r = try_set_help_message(1, 0x53E3) != 0;
+                r = try_set_help_message(1, TEXT_ASK_USE_VENDOR) != 0;
             if (*(int *)pad0_pressed & PAD_TRIANGLE) {
                 if (a != 0 && r != 0) {
                     open_vendor_menu(moby);

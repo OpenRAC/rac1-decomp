@@ -1,5 +1,6 @@
 extern void func_J_001F6EE8(void *, void *, void *, void *, void *, long, unsigned char *);
 
+/* Only in JP, with the code of src/game/render/draw.c. */
 void func_J_001F7AB0(char *a, void *b, void *c, unsigned char *d, int e) {
     char *p = a - measure_text_width_large(d, e);
     long mode = GetEffectTex64(1);

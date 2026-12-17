@@ -1,3 +1,4 @@
+/* The JP version. The shared one, in src/game/ui/pause.c, says what it does. */
 s32 DrawItemsMenu(ItemsMenu *menu) {
     char text_buffer[128];
     char *hyphen;
@@ -28,7 +29,7 @@ s32 DrawItemsMenu(ItemsMenu *menu) {
         window_fields.flags = 5;
         text_window = window_fields;
         text_window.anchor_x = add_offset(text_window.left, text_window.right) >> 1;
-        libc_strcpy_r(text_buffer, msg_string_r3(0x4F4F));
+        libc_strcpy_r(text_buffer, msg_string_r3(TEXT_GOLD_BOLTS));
         if (g_game_language_r2[0] == column_divisor) {
             hyphen = libc_strchr(text_buffer, 45);
             if (hyphen != 0) {
@@ -53,16 +54,16 @@ s32 DrawItemsMenu(ItemsMenu *menu) {
     }
     x = add_offset((*(s32 *)&text_shadow_x), 200);
     y = add_offset((*(s32 *)&text_shadow_y), 29);
-    font_print_right_v(x, y, 0x80000000L, msg_string_r3(0x4F50), -1);
+    font_print_right_v(x, y, 0x80000000L, msg_string_r3(TEXT_BOLTS_FOUND), -1);
     x = add_offset((*(s32 *)&text_shadow_x), 200);
     y = add_offset((*(s32 *)&text_shadow_y), 54);
-    font_print_right_v(x, y, 0x80000000L, msg_string_r3(0x4F51), -1);
+    font_print_right_v(x, y, 0x80000000L, msg_string_r3(TEXT_BOLTS_USED), -1);
     x = add_offset((*(s32 *)&text_shadow_x), 200);
     y = add_offset((*(s32 *)&text_shadow_y), 84);
-    font_print_right_v(x, y, 0x80000000L, msg_string_r3(0x4F52), -1);
-    font_print_right_v(200, 29, 0x80FFA888L, msg_string_r3(0x4F50), -1);
-    font_print_right_v(200, 54, 0x80FFA888L, msg_string_r3(0x4F51), -1);
-    font_print_right_v(200, 84, 0x80FFA888L, msg_string_r3(0x4F52), -1);
+    font_print_right_v(x, y, 0x80000000L, msg_string_r3(TEXT_BOLTS_REMAIN), -1);
+    font_print_right_v(200, 29, 0x80FFA888L, msg_string_r3(TEXT_BOLTS_FOUND), -1);
+    font_print_right_v(200, 54, 0x80FFA888L, msg_string_r3(TEXT_BOLTS_USED), -1);
+    font_print_right_v(200, 84, 0x80FFA888L, msg_string_r3(TEXT_BOLTS_REMAIN), -1);
     collected_count = count_gold_bolts();
     sprintf(text_buffer, fmt_decimal, collected_count);
     font_print_right_large(add_offset((*(s32 *)&text_shadow_x), 240), add_offset((*(s32 *)&text_shadow_y), 29),

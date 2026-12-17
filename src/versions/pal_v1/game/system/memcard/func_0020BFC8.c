@@ -1,4 +1,5 @@
 extern char D_E1_001506D0[];
+/* The PAL v1.00 version. The shared one, in src/game/system/memcard.c, says what it does. */
 int memcard_Save(int slot, int flags) {
     unsigned char saved;
 

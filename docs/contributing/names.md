@@ -86,8 +86,8 @@ The game shows a text by its id: `msg_string(TEXT_QUIT_GAME)`. The names are in 
    button, `TEXT_` for the rest. Say what the text is about. Do not copy the text into the repo.
 3. `python3 tools/tidy/text_ids.py --write` uses it in the code.
 
-The ids are those of PAL v2.00. The other versions number many texts differently, so `src/versions` keeps its
-numbers.
+The versions number many texts differently. `TEXT_ID(pal, pal_v1, us, jp)` in the header gives each one its number,
+so the same name works in `src/versions` too.
 
 ## The NTSC decomp's names
 

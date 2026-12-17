@@ -1,3 +1,4 @@
+/* The US version. The shared one, in src/game/system/pad.c, says what it does. */
 void func_002181F0_r(PadState *p, u8 *buf, s32 len) {
     float v[2];
     s32 i, j, k;

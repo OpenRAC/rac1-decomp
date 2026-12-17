@@ -1,3 +1,4 @@
+/* The PAL v1.00 version. The shared one, in src/game/ui/pause.c, says what it does. */
 int func_00227100_r(char *moby, char *m1, char *m2, char **o0, char **o1, char **o2) {
     int flagA = 0;
     int flagB = 0;

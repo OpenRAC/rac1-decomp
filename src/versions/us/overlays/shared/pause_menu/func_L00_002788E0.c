@@ -1,3 +1,4 @@
+/* The US version. The shared one, in src/overlays/shared/pause_menu.c, says what it does. */
 int Menu_CheckPageInput(void *screen) {
     if (menu_system_p.current->focus != screen) {
         return 0;

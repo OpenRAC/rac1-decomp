@@ -1,3 +1,4 @@
+/* The JP version. The shared one, in src/overlays/l17_fleet/hero_items_and_hud.c, says what it does. */
 void HeroL17_UpdateStateTransitions(void) {
     unsigned char *moby;
     int prevSub;

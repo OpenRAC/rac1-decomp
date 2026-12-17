@@ -1,3 +1,4 @@
+/* The JP version. The shared one, in src/game/system/memcard.c, says what it does. */
 void memcard_update_state(void) {
     union {
         char name[64];

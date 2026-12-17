@@ -1,4 +1,5 @@
 #define breakup_v1(m) (((void (*)(char *))func_L06_003016B8)(m))
+/* The US version. The shared one, in src/overlays/l06_blarg/fred_and_commando.c, says what it does. */
 void breakable_window_update(char *moby) {
     int *data = ((int *)((Moby *)moby)->pvars);
     float pos[4], rot[4], from[4], target[4], offset[4];

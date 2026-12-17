@@ -1,6 +1,7 @@
 extern void func_J_001F6EE8(s32, s32, u64, char *, s32, s64, u8 *);
 extern int func_J_001F6B60(char *, int, void *);
 
+/* The JP version. The shared one, in src/game/ui/pause.c, says what it does. */
 s32 render_localized_ui_entry_list(MenuDescriptor *menu) {
     s32 focused;
     u8 *glyphs;
@@ -109,7 +110,7 @@ s32 render_localized_ui_entry_list(MenuDescriptor *menu) {
             }
             text_id = msg_string_r(menu->items[entry_index].text_id);
             if (menu->items[entry_index].enabled == 2) {
-                text_id = msg_string_r(0x4F55);
+                text_id = msg_string_r(TEXT_UNKNOWN_NAME);
             }
             x = half_width - (func_J_001F6B60(text_id, -1, glyphs) >> 1);
             if (menu->flags & 0x40) {

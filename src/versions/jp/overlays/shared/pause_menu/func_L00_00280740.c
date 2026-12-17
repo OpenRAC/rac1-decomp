@@ -1,3 +1,4 @@
+/* The JP version. The shared one, in src/overlays/shared/pause_menu.c, says what it does. */
 int Menu_GoNextWithFlag(void) {
     int f = *(int *)pad0_pressed;
     if (f & 0x60) {

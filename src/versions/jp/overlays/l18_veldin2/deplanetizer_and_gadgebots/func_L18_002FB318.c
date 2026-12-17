@@ -1,4 +1,5 @@
 extern float D_J_L18_001E0290[4][4];
+/* The JP version. The shared one, in src/overlays/l18_veldin2/deplanetizer_and_gadgebots.c, says what it does. */
 void draw_moby_three_scaled_two_tint_quads(struct Moby *m) {
     Pk_9c20_FB318 pk;
     float mat[4][4];

@@ -1,4 +1,5 @@
 extern char music_track_table_by_language[];
+/* The PAL v1.00 version. The shared one, in src/game/audio/music.c, says what it does. */
 void music_start_track_30000(int arg0, int arg1, int arg2) {
     int *p = (int *)(music_track_table_by_language + (arg0 * 4 + g_game_language * 600));
     char *s;

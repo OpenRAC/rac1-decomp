@@ -1,5 +1,6 @@
 extern int func_L00_002347B8(void);
 extern int D_E1_0015F5A4 MACRO_ADDR;
+/* Only in PAL v1.00, with the code of src/overlays/shared/hero_animation_slots.c. */
 int func_E1_L00_0020F978(void) {
     unsigned char *h;
     int x;

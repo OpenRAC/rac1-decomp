@@ -1,3 +1,4 @@
+/* The US version. The shared one, in src/game/ui/menu.c, says what it does. */
 void save_card_state_format_pending(void) {
     char *s = memory_card_state;
     *(int *)(s + 0x1C) = 0;

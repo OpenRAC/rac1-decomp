@@ -1,5 +1,6 @@
 extern int start_audio_stream_read(int, int, int);
 extern short update_audio_stream_until_idle(int);
+/* The JP version. The shared one, in src/game/system/bmain.c, says what it does. */
 void startlevel(void) {
     LevelHeader *hdr;
     LevelChunk *tbl;

@@ -1,3 +1,4 @@
+/* The PAL v1.00 version. The shared one, in src/overlays/l04_eudora/snow_plow_and_woodcut_bot.c, says what it does. */
 void lieutenant_update(char *m) {
     char *data = ((char *)((Moby *)m)->pvars);
     float a[4];

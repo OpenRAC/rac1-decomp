@@ -1,4 +1,5 @@
 extern u8 D_E1_00186160[];
+/* The PAL v1.00 version. The shared one, in src/game/ui/transition.c, says what it does. */
 void transition_load_wad(void) {
     u8 li[96];
     WadHeader *hdr;

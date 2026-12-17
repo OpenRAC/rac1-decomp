@@ -1,3 +1,4 @@
+/* The US version. The shared one, in src/overlays/l02_aridia/background_ship_and_skid.c, says what it does. */
 void TutorialHintUpdate(unsigned char *moby) {
     int *data = *(int **)(moby + 0x78);
     moby[0x30] = 255;
@@ -16,7 +17,7 @@ void TutorialHintUpdate(unsigned char *moby) {
                 }
             }
             if (count >= 2) {
-                help_request(0x4E25, 79);
+                help_request(HELP_QUICK_SELECT, 79);
             }
         }
     }
@@ -38,7 +39,7 @@ void TutorialHintUpdate(unsigned char *moby) {
                 if (q[1] == 0) {
                     q[1] = 1;
                     allocate_voice_for_bank_entry(1, 0, 0);
-                    queue_dialogue_message(0x53D6, -1);
+                    queue_dialogue_message(TEXT_GOT_SKILL_POINT, -1);
                 }
             }
             break;
@@ -55,7 +56,7 @@ void TutorialHintUpdate(unsigned char *moby) {
                     if (f[0x10] != 0 && ((int *)(help_stats_base + 0xD875))[lvl] >= 6) {
                         int t = scale_ticks(gameplay_event_frame_count) - item_usage_entry36_last_time * 600;
                         if (scale_ticks(0x4650) < t) {
-                            help_request(2002, 12);
+                            help_request(HELP_TRY_PYROCITOR, 12);
                         }
                     }
                 }
@@ -70,13 +71,13 @@ void TutorialHintUpdate(unsigned char *moby) {
         if (usage_stats_entry8_count < 3) {
             char *b = help_stats_base + 0x34D;
             if (!(*(unsigned int *)(b + 0x264) & (1 << g_current_level_index))) {
-                help_request(0x4E22, 76);
+                help_request(HELP_CAMERA_STICK, 76);
             }
         }
         if (invert52[0] != 0 && opt_cam_invert[0] != 0) {
             char *b = help_stats_base + 0x34D;
             if (!(*(unsigned int *)(b + 0x3B4) & (1 << g_current_level_index))) {
-                help_request(0x4E2C, 118);
+                help_request(HELP_REVERSE_CAMERA, 118);
             }
         } else {
             char *b = help_stats_base + 0x34D;
@@ -92,7 +93,7 @@ void TutorialHintUpdate(unsigned char *moby) {
                 if (saved_mission_state[g_current_level_index][lvl] != 255) {
                     unsigned char *f = menu_item_enabled_115 + 0xB9;
                     if (f[0x10] == 0 && (float)((int *)(help_stats_base + 0xD875))[lvl] >= 3.0f) {
-                        help_request(2003, 13);
+                        help_request(HELP_BUY_PYROCITOR, 13);
                     }
                 }
             }
@@ -112,7 +113,7 @@ void TutorialHintUpdate(unsigned char *moby) {
             }
             if (data[0xC] >= 2) {
                 if (is_point_inside_clip_volume(hero_globals_base + 0xE9D, data[7]) != 0) {
-                    help_request(2006, 16);
+                    help_request(HELP_SWING_FARTHER, 16);
                 }
             }
         }
@@ -123,7 +124,7 @@ void TutorialHintUpdate(unsigned char *moby) {
             char *b = help_stats_base + 0x34D;
             int t = scale_ticks(gameplay_event_frame_count) - *(unsigned short *)(b + 0x8A) * 600;
             if ((int)(scale_ticks(18) * 60.0f) < t || *(unsigned short *)(b + 0x8A) * 600 == 0) {
-                help_request(2007, 17);
+                help_request(HELP_NEED_SWINGSHOT, 17);
             } else {
                 int n = scale_ticks(gameplay_event_frame_count) / 600;
                 if (*(unsigned short *)(b + 0x8A) < n) {
@@ -138,7 +139,7 @@ void TutorialHintUpdate(unsigned char *moby) {
         if (*(unsigned short *)(b + 0x90) != 0) {
             int t = scale_ticks(gameplay_event_frame_count) - *(unsigned short *)(b + 0x92) * 600;
             if ((int)(scale_ticks(18) * 60.0f) < t || *(unsigned short *)(b + 0x92) * 600 == 0) {
-                help_request(2008, 18);
+                help_request(HELP_USE_SWINGSHOT, 18);
             } else {
                 int n = scale_ticks(gameplay_event_frame_count) / 600;
                 if (*(unsigned short *)(b + 0x92) < n) {
@@ -168,11 +169,11 @@ void TutorialHintUpdate(unsigned char *moby) {
                 char *p = *(char **)(h + 0x2FC);
                 if (p != 0 && *(short *)(p + 0xA6) == 615) {
                     if (v == 0) {
-                        help_request(2011, 70);
+                        help_request(HELP_INVINCO_LOCK, 70);
                     } else if (*(unsigned short *)(b + 0x238) == 0) {
                         data[0x14]++;
                         if (scale_ticks(600) < data[0x14]) {
-                            help_request(2012, 71);
+                            help_request(HELP_TRESPASSER_CONTROLS, 71);
                         }
                     }
                 }

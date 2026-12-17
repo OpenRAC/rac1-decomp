@@ -8,6 +8,7 @@ typedef struct {
     Mob *m[1];
 } CTv1;
 extern int skip_frame_gp SDATA(skip_frame);
+/* The PAL v1.00 version. The shared one, in src/overlays/shared/cutscene_and_movie_playback.c, says what it does. */
 void finish_cutscene(void) {
     Obj *o;
     O5A *h = (O5A *)(cd_read_state - 0);

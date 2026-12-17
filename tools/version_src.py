@@ -68,7 +68,8 @@ def spliced(v, src, funcs):
         spans.append((first, last, path.read_text().rstrip("\n").splitlines()))
     for first, last, body in sorted(spans, reverse=True):
         lines[first:last + 1] = body
-    return "\n".join(lines + extra) + "\n"
+    # Headers with a value per version (enums/text_id.h) pick it by this.
+    return "\n".join([f"#define VERSION_{v.key.upper()} 1"] + lines + extra) + "\n"
 
 
 def segment_of(src):

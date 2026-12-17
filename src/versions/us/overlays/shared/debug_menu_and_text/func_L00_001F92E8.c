@@ -1,3 +1,4 @@
+/* The US version. The shared one, in src/overlays/shared/debug_menu_and_text.c, says what it does. */
 void draw_framebuffer_with_timed_text(void) {
     DbgRec *p;
     int n;

@@ -1,3 +1,4 @@
+/* The US version. The shared one, in src/overlays/shared/trespasser_pad_and_background_ships.c, says what it does. */
 void background_ship_1_update(char *moby) {
     char *d;
     char *t;
@@ -81,7 +82,7 @@ void background_ship_1_update(char *moby) {
                     if (p[2] == 0) {
                         p[2] = 1;
                         allocate_voice_for_bank_entry(1, 0, 0);
-                        queue_dialogue_message(0x53D6, -1);
+                        queue_dialogue_message(TEXT_GOT_SKILL_POINT, -1);
                     }
                 }
             }
@@ -93,7 +94,7 @@ void background_ship_1_update(char *moby) {
                         if (p[0xF] == 0) {
                             p[0xF] = 1;
                             allocate_voice_for_bank_entry(1, 0, 0);
-                            queue_dialogue_message(0x53D6, -1);
+                            queue_dialogue_message(TEXT_GOT_SKILL_POINT, -1);
                         }
                     }
                 }

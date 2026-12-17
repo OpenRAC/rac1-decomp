@@ -1,5 +1,6 @@
 extern void func_J_001F6EE8(void *, void *, void *, void *, void *, long, unsigned char *);
 
+/* The JP version. The shared one, in src/game/render/draw.c, says what it does. */
 int FontPrintCenter(int a, int b, int c, int d, int e) {
     int p = a - (measure_text_width_small((unsigned char *)d, e) >> 1);
     long mode = GetEffectTex64(1);

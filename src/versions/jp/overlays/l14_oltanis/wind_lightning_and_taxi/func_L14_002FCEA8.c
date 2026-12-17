@@ -1,3 +1,4 @@
+/* The JP version. The shared one, in src/overlays/l14_oltanis/wind_lightning_and_taxi.c, says what it does. */
 void qwark_oltanis_update(char *m) {
     char *d = *(char **)(m + 0x78);
     attach_big_head_cheat_manipulator_to_matching_moby(m);
@@ -53,9 +54,9 @@ void qwark_oltanis_update(char *m) {
             if (*(short *)(d + 4) != 3 && *(short *)(d + 4) != 4)
                 break;
             if (*(short *)(d + 4) == 4) {
-                queue_dialogue_message(0x5434, -1);
+                queue_dialogue_message(TEXT_GOT_PDA_AGAIN, -1);
             } else {
-                queue_dialogue_message(0x36B3, -1);
+                queue_dialogue_message(TEXT_BOUGHT_PDA, -1);
             }
             grant_inventory_item(32, 1);
             mark_elevator_collected(oltanis_mobys_r + (*(int *)(d + 0x44) << 8));
