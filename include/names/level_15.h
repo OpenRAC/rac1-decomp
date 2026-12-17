@@ -112,7 +112,7 @@
 #define quartu_moby_array                                                 D_L15_00160058
 #define g_mission                                                         D_L15_0016CEE0
 #define l15_camera                                                        D_L15_00167300
-#define quartu_hero_speed_bands                                           D_L15_0017C438
+#define quartu_hero_speed_steps                                           D_L15_0017C438
 #define l15_moby_group_member_lists                                       D_L15_001AC140
 #define ultramech_path_horizontal_speed_gp                                D_L15_00161B9C
 #define quartu_moby_killed                                                D_L15_001BADE0

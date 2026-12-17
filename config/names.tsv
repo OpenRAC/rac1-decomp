@@ -4210,11 +4210,11 @@ D_L12_00167180	l12_camera	descriptive	the NTSC decomp	l12_camera at US level 12 
 D_001D4B90	title_options_items_with_video	descriptive	the NTSC decomp	title_options_items_with_video at US boot 0x001D4810 (include/rnc/ui/menus/menu_pages.h); US/PAL address translation (code of both refers to it)	pause_action_list_pal
 D_001A0448	transition_overlay_tex0	descriptive	config/names_local.tsv	pause.c: draw_transition_overlay passes it as the GS TEX0 word (last arg) of DrawTexturedQuad.	
 func_001FA058	fast_arc_tan	descriptive	config/names_local.tsv	mobyutil.c: takes two components (dx, dy) and returns an angle fed to FastCos/FastSin and yaw/pitch; NTSC candidate name.	
-D_L01_0017C2B8	novalis_hero_speed_bands	descriptive	config/names_local.tsv	hero_movement.c: .fC/.f8/.f18 compared with target_speed exactly like hero_speed_bands (L00 copy).	
+D_L01_0017C2B8	novalis_hero_speed_steps	descriptive	config/names_local.tsv	hero_movement.c: .fC/.f8/.f18 compared with target_speed exactly like hero_speed_bands (L00 copy).	
 D_L00_001CA780	vendor_hologram_cone_quads	descriptive	config/names_local.tsv	vendor_screen_drawing.c: draw_vendor_hologram_cone reads 4 vertex/color indices per 16-byte entry for each of the 4 quads.	
 D_00194220	coll_hit_pos	descriptive	config/names_local.tsv	mobyutil.c/camera.c: after a func_001EFE10 line test its +8 float is the ground height and it is copied as the hit point; lies inside coll_output.	
 D_L01_0015F6B0	novalis_frame_count	descriptive	config/names_local.tsv	rocks_and_sandmouse.c: level frame counter used for % and & 0x3F animation phase and frame stamps; other levels name it <planet>_frame_count.	level_frame_count
-D_L06_0017C638	blarg_hero_speed_bands	descriptive	config/names_local.tsv	hero_movement.c: [2]/[3]/[6] (= f8/fC/f18) set target_speed like hero_speed_bands.	
+D_L06_0017C638	blarg_hero_speed_steps	descriptive	config/names_local.tsv	hero_movement.c: [2]/[3]/[6] (= f8/fC/f18) set target_speed like hero_speed_bands.	
 D_0015EEF0	sound_volume	descriptive	config/names_local.tsv	memcard.c/pause.c: saved and restored beside music_volume; pause sets voice volumes to 8/10 and 7/10 of it.	
 D_L08_0015F6A8	batalia_game_mode	descriptive	config/names_local.tsv	commando_deserter_and_effects.c: compared to 0/2 like the other levels' <planet>_game_mode at 0x15F6A8.	level_game_mode
 D_L11_001AC540	pokitaru_moby_groups	descriptive	config/names_local.tsv	resort_owner_and_water.c: indexed by moby group (+0x21 / ->group) to get a short list of moby indices; same as blarg_moby_groups.	
@@ -4227,11 +4227,11 @@ D_L02_00167440	aridia_camera_pos	descriptive	config/names_local.tsv	sand_shark.c
 D_0015EF24	game_clock_ticks	descriptive	config/names_local.tsv	pause.c: SpaceTransition_Tick adds 1 per frame (+10 per 50 on PAL); stored in the memory card save slot.	
 D_L16_0015F6A8	kalebo3_game_mode	descriptive	config/names_local.tsv	gadgetron_ceo_and_env_maps.c: compared to 0/2/6 like the other levels' <planet>_game_mode.	
 D_L00_0015F54C	level_fog_far_distance	descriptive	config/names_local.tsv	level_gameplay_loading.c: loaded from level fog data after the RGB bytes and near distance; debug menu clamps it to 524288 and above near.	
-D_L03_0017BF38	kerwan_hero_speed_bands	descriptive	config/names_local.tsv	hero_items_and_hud.c: .fC/.f18 compared with target_speed like hero_speed_bands.	
+D_L03_0017BF38	kerwan_hero_speed_steps	descriptive	config/names_local.tsv	hero_items_and_hud.c: .fC/.f18 compared with target_speed like hero_speed_bands.	
 D_L11_001DA9E0	l11_three_per_side_child_mobys	descriptive	the NTSC decomp	l11_three_per_side_child_mobys at US level 11 0x001DA710 (src/overlays/l11/mobys/child_sets_controller.c); US/PAL address translation (code of both refers to it)	child_set0_mobys
 D_L12_0017C128	hoven_attack_records	descriptive	config/names_local.tsv	hero_movement.c: indexed by g_hero.attack_record, .f18/.f20 against anim_frame like attack_records.	
-D_L15_0017C438	quartu_hero_speed_bands	descriptive	config/names_local.tsv	hero_hud_and_actions.c: .fC/.f18 compared with target_speed like hero_speed_bands.	
-D_L17_0017C738	fleet_hero_speed_bands	descriptive	config/names_local.tsv	hero_items_and_hud.c: .fC/.f18 compared with target_speed like hero_speed_bands.	
+D_L15_0017C438	quartu_hero_speed_steps	descriptive	config/names_local.tsv	hero_hud_and_actions.c: .fC/.f18 compared with target_speed like hero_speed_bands.	
+D_L17_0017C738	fleet_hero_speed_steps	descriptive	config/names_local.tsv	hero_items_and_hud.c: .fC/.f18 compared with target_speed like hero_speed_bands.	
 D_0016104C	registered_object_render_class_count	descriptive	config/names_local.tsv	tiefunc.c/loaders.c: loop bound over object_render_classes and append index into object_render_class_ids; NTSC candidate.	
 D_L10_00160058	orxon_mobys	descriptive	config/names_local.tsv	toxic_crabs_and_gates.c: base + (index << 8) gives a Moby; level copy of level_mobys.	
 D_L15_001AC140	l15_moby_group_member_lists	descriptive	the NTSC decomp	l15_moby_group_member_lists at US level 15 0x001ABE40 (src/overlays/l15/mobys/construction_arm.c); US/PAL address translation (code of both refers to it)	quartu_moby_groups
@@ -4276,8 +4276,8 @@ D_L00_0015F6E0	occlusion_grid	descriptive	config/names_local.tsv	level_gameplay_
 D_L04_00179610	eudora_help_popup_state	descriptive	config/names_local.tsv	snow_plow_and_woodcut_bot.c: [0] state == 0 and [9] message == -1 checks, the L00 help_popup_state layout.	
 D_L11_00161FB0	pokitaru_class_481_mobys	descriptive	config/names_local.tsv	resort_owner_and_water.c update_child_sets_controller: four mobys created with class 0x481, shown/hidden as a set.	
 D_L12_001B0C30	l12_paths	descriptive	the NTSC decomp	l12_paths at US level 12 0x001B0930 (include/rnc/overlay/shared/world/level_path.h); US/PAL address translation (code of both refers to it)	hoven_paths
-D_L16_0017C298	kalebo3_hero_speed_bands	descriptive	config/names_local.tsv	hero_movement.c, hero_hud_and_actions.c: S17BEB8 speed thresholds fC/f8/f18 compared with g_hero.target_speed; L00 copy is hero_speed_bands.	
-D_L18_0017C838	veldin2_hero_speed_bands	descriptive	config/names_local.tsv	hero_items_and_hud.c, hero_ground_movement.c: speed thresholds fC/f8/f18 against g_hero.target_speed; L00 copy is hero_speed_bands.	
+D_L16_0017C298	kalebo3_hero_speed_steps	descriptive	config/names_local.tsv	hero_movement.c, hero_hud_and_actions.c: S17BEB8 speed thresholds fC/f8/f18 compared with g_hero.target_speed; L00 copy is hero_speed_bands.	
+D_L18_0017C838	veldin2_hero_speed_steps	descriptive	config/names_local.tsv	hero_items_and_hud.c, hero_ground_movement.c: speed thresholds fC/f8/f18 against g_hero.target_speed; L00 copy is hero_speed_bands.	
 D_00160040	graphics_setup_tag_slot	descriptive	config/names_local.tsv	mobyfunc.c configure_graphics_setup_dma_chain: pointer to the DMA tag it writes as cnt or a jump to the setup stream; cleared in DrawMobysSetup.	
 D_L05_0015FBB8	trick_combo_score	descriptive	config/names_local.tsv	numeric_hud_sprites.c: trick value from the table divided by repeats, printed, then added to hero counters when the combo ends.	
 D_L00_001B0AF0	active_homing_missiles	descriptive	config/names_local.tsv	bolts_and_wrench.c, mine_bomb_and_debris.c: count-prefixed moby index list (max 0x1F) of homing bolts/devastator missiles, searched by target.	
@@ -4321,15 +4321,15 @@ D_L08_001746C0	batalia_coll_hit	descriptive	config/names_local.tsv	cannon_gunshi
 D_L00_001601AC	level_cuboids	descriptive	config/names_local.tsv	level_gameplay_loading.c:1430 loads 0x80-byte records; collision_queries.c IsPointInVolume type 3 does a local-space unit box test.	
 D_L00_001E6358	suck_beam_segment_alpha	descriptive	config/names_local.tsv	nanotech_ball_and_suck_cannon.c: 10 shorts clamped to 0x40 and faded by 4 per frame; SuckBeam_QueueDraw draws while [0] > 0.	
 D_L00_00161080	level_tie_instances	descriptive	the NTSC decomp	level_tie_instances at US level 00 0x00160FC0 (src/overlays/shared/world/load_level_gameplay.c); US/PAL address translation (code of both refers to it)	tie_instances
-D_L08_0017C638	batalia_hero_speed_bands	descriptive	config/names_local.tsv	hero_movement.c: speed thresholds at +0x8/+0xC/+0x18 compared with target_speed; L08 copy of hero_speed_bands.	
-D_L14_0017C5B8	oltanis_hero_speed_bands	descriptive	config/names_local.tsv	hero_movement.c: speed thresholds at +0x8/+0xC/+0x18 compared with target_speed; L14 copy of hero_speed_bands.	
+D_L08_0017C638	batalia_hero_speed_steps	descriptive	config/names_local.tsv	hero_movement.c: speed thresholds at +0x8/+0xC/+0x18 compared with target_speed; L08 copy of hero_speed_bands.	
+D_L14_0017C5B8	oltanis_hero_speed_steps	descriptive	config/names_local.tsv	hero_movement.c: speed thresholds at +0x8/+0xC/+0x18 compared with target_speed; L14 copy of hero_speed_bands.	
 D_L17_0015F6A8	fleet_game_mode	descriptive	config/names_local.tsv	fighter_jet_and_turrets.c/hero_idle_and_items.c: L17 copy of the game mode word at 0x15F6A8, tested against 2 and 6.	
 D_L18_001623B8	lift_mesh_quad_color_gp	descriptive	the NTSC decomp	lift_mesh_quad_color_gp at US level 18 0x00162328 (src/overlays/l18/mobys/lift.c); US/PAL address translation (code of both refers to it)	lift_mesh_color
 D_L00_00166ED8	camera_yaw	descriptive	config/names_local.tsv	camera_modes_and_scripts.c/hero_water_and_ground_motion.c: float angle compared to the hero move yaw and camera descriptor yaw; z of the camera rotation after g_debug_camera.	
 D_L00_0015FD48	mission_state	descriptive	config/names_local.tsv	level_gameplay_loading.c:1925: 16 bytes copied from saved_mission_state for the current level; 0xFF entries tested per mission.	
 D_L14_001AC2C0	oltanis_moby_groups	descriptive	config/names_local.tsv	plasmabot.c/wind_lightning_and_taxi.c: per-group pointers to u16 moby id lists; L14 copy of *_moby_groups.	
 D_L15_0016016C	quartu_cuboids	descriptive	config/names_local.tsv	electric_water.c/scientist_and_hint_triggers.c: 0x80-byte records with position at +0x30, same slot as L00 level_cuboids.	
-D_L05_0017C318	rilgar_hero_speed_bands	descriptive	config/names_local.tsv	hero_movement.c: speed thresholds at +0x8/+0xC/+0x18 compared with target_speed; L05 copy of hero_speed_bands.	
+D_L05_0017C318	rilgar_hero_speed_steps	descriptive	config/names_local.tsv	hero_movement.c: speed thresholds at +0x8/+0xC/+0x18 compared with target_speed; L05 copy of hero_speed_bands.	
 D_L11_00161350	pokitaru_pool_draw_tiles	descriptive	config/names_local.tsv	hero_movement.c: water tile grid pointer passed to RippleDisturb; same slot as L01 pool_draw_tiles.	
 D_L13_001D3718	qwarks_starfighter_command_path_slots	descriptive	the NTSC decomp	qwarks_starfighter_command_path_slots at US level 13 0x001D3448 (src/overlays/l13/mobys/qwarks_starfighter.c); US/PAL address translation (code of both refers to it)	qwark_starfighter_path_by_state
 D_0015F6F0	world_update_time	descriptive	config/names_local.tsv	mobyfunc.c: frame stamp put in deleted mobys (+0x38) and compared before a slot is reused; reset to 0 on transition.	
@@ -4348,7 +4348,7 @@ func_L08_00259040	add_uv_scroll_offset	descriptive	config/names_local.tsv	span_p
 D_L00_0015F80C	quick_select_page	descriptive	config/names_local.tsv	weapon_hud_and_counters.c: zeroed in initialize_eight_slot_hud_selector and used as the row index into the quick-select slot table D_L00_0015FB78.	
 D_L17_00160058	fleet_mobys	descriptive	config/names_local.tsv	fighter_jet_and_turrets.c/moby_class_flag_update.c: base of the 0x100-byte moby array indexed by id << 8, as other levels' level_mobys.	
 D_001D0A88	no_helipack_menu_table	descriptive	config/names_local.tsv	pause.c SelectHeliPackMenuTable: menu table set at screen +0x34 when gHaveHeliPack is 0 (D_001D0A50 otherwise).	
-D_L02_0017C438	aridia_hero_speed_bands	descriptive	config/names_local.tsv	l02 hero_movement.c: same S17BEB8 table as shared hero_speed_bands; fC is the run threshold, f8/f18 the walk/run target speeds.	
+D_L02_0017C438	aridia_hero_speed_steps	descriptive	config/names_local.tsv	l02 hero_movement.c: same S17BEB8 table as shared hero_speed_bands; fC is the run threshold, f8/f18 the walk/run target speeds.	
 D_L00_00161F30	vendor_buy_quantity	descriptive	config/names_local.tsv	vendor_menu.c/vendor_screen_drawing.c: count stepped up/down in the vendor menu and multiplied by the item price for the total.	
 D_L18_0015F660	veldin2_zero_vec	descriptive	config/names_local.tsv	drek_boss_fight.c/deplanetizer_and_gadgebots.c: passed as the zero vector arg to spawn_glow_particle, draw_trail and debris spawns, never written.	
 D_L00_00161D58	beam_slot_id	descriptive	the NTSC decomp	beam_slot_id at US level 00 0x00161C88 (src/overlays/l00/mobys/beam_slot_controller.c); US/PAL address translation (code of both refers to it)	beam_slot_ids
@@ -4363,7 +4363,7 @@ D_L10_001672C0	orxon_camera_pos	descriptive	config/names_local.tsv	toxic_crabs_a
 func_001EFE10	coll_line_fix	descriptive	config/names_local.tsv	camera.c: line collision test between two points with a mask (0x12) used for the camera underwater check; the NTSC decomp's coll_line_fix.	
 D_L00_0015F548	level_fog_near_distance	descriptive	config/names_local.tsv	level_gameplay_loading.c: loaded with fog color/far/intensity from the level header; debug menu steps it by 1024 under D_L00_0015F54C.	
 D_L00_0015FB48	quick_select_slot_count	descriptive	config/names_local.tsv	weapon_hud_and_counters.c: set to 8 and used to split 2*pi into quick-select wheel slots.	
-D_L11_0017C838	pokitaru_hero_speed_bands	descriptive	config/names_local.tsv	l11 hero_movement.c: same S17BEB8 table as hero_speed_bands; fC run threshold, f8/f18 walk/run speeds.	
+D_L11_0017C838	pokitaru_hero_speed_steps	descriptive	config/names_local.tsv	l11 hero_movement.c: same S17BEB8 table as hero_speed_bands; fC run threshold, f8/f18 walk/run speeds.	
 D_L11_0015F660	pokitaru_zero_vec	descriptive	config/names_local.tsv	ship_flight_and_oil_tanker.c: passed as the zero vector args of particle spawns, never written.	
 D_L14_0016146C	l14_blarg_heavy_interceptor_path_easing_damping_coefficient	descriptive	the NTSC decomp	l14_blarg_heavy_interceptor_path_easing_damping_coefficient at US level 14 0x001613A4 (src/overlays/l14/mobys/blarg_heavy_interceptor.c); US/PAL address translation (code of both refers to it)	interceptor_spring_damping
 D_L17_00167600	l17_camera	descriptive	the NTSC decomp	l17_camera at US level 17 0x00167580 (include/rnc/overlay/shared/camera/level_camera.h); US/PAL address translation (code of both refers to it)	fleet_player_camera
@@ -10358,7 +10358,7 @@ func_0023B578	settle_attachment_weight_and_update	descriptive	config/names_local
 D_L01_00161B00	novalis_peckbot_spawn_d0_record	descriptive	config/names_local.tsv	short whose address peckbot spawn stores in vars+0xD0; sits after the peckbot constants	
 D_L01_001BBE14	novalis_checkpoint_level_state_killed	descriptive	config/names_local.tsv	D_L01_001BB9C0 (checkpoint level state, 0xC60 above novalis_current_level_state) +0x454 .killed[save_id]	
 D_L01_0016CC80	novalis_hero_state_1e_clear_word	descriptive	config/names_local.tsv	int the hero state 0x1E handler zeroes each pass; same in rilgar/hoven	
-D_L01_0017C2D0	novalis_hero_speed_bands_6	descriptive	config/names_local.tsv	novalis_hero_speed_bands+0x18, element 6 (also read as [6] in hero_update_ground_material)	
+D_L01_0017C2D0	novalis_hero_speed_steps_6	descriptive	config/names_local.tsv	novalis_hero_speed_bands+0x18, element 6 (also read as [6] in hero_update_ground_material)	
 D_L01_00161288	novalis_water_ripple_params_0	descriptive	config/names_local.tsv	first of four floats the pool update writes before drawing tiles (0)	
 D_L01_0016128C	novalis_water_ripple_params_1	descriptive	config/names_local.tsv	second pool draw float, set to 32768.0	
 D_L01_00161290	novalis_water_ripple_params_2	descriptive	config/names_local.tsv	third pool draw float, set to 255.0	
@@ -10410,7 +10410,7 @@ D_L05_0016CC80	rilgar_hero_state_1e_clear_word	descriptive	config/names_local.ts
 D_L05_0015F768	rilgar_usage_event_timer	descriptive	config/names_local.tsv	timer fast_dec_timer counts down before bumping usage_stats record 18; like aridia_usage_event_timer	
 D_L05_0015F76C	l05_look_timer_expiry_count	descriptive	the NTSC decomp	l05_look_timer_expiry_count at US level 05 0x0015F68C (src/overlays/l05/hero/update_hero_motion_by_state.c); US/PAL address translation (code of both refers to it)	rilgar_usage_event_count
 D_L05_00179CE0	l05_hoverboard_trick_rotation_pivots	descriptive	the NTSC decomp	l05_hoverboard_trick_rotation_pivots at US level 05 0x00179BE0 (src/overlays/l05/hero/update_hero_motion_by_state.c); US/PAL address translation (code of both refers to it)	rilgar_hero_air_pose_vectors
-D_L05_0017C324	rilgar_hero_speed_bands_3	descriptive	config/names_local.tsv	rilgar_hero_speed_bands+0xC, element 3	
+D_L05_0017C324	rilgar_hero_speed_steps_3	descriptive	config/names_local.tsv	rilgar_hero_speed_bands+0xC, element 3	
 D_L05_001C4430	ledge_shimmy_planar_speed_samples	descriptive	the NTSC decomp	ledge_shimmy_planar_speed_samples at US level 05 0x001C4130 (src/overlays/l05/hero/update_hero_motion_by_state.c); US/PAL address translation (code of both refers to it)	rilgar_hero_ledge_shimmy_frame_speeds
 D_L05_001612C4	rilgar_zone_tint2_red	descriptive	config/names_local.tsv	byte after rilgar_zone_tint_alpha, set with the water patches; like novalis_water_tint2_r	
 D_L05_001612C5	rilgar_zone_tint2_green	descriptive	config/names_local.tsv	second tint green byte, set to 0xB with the water patches	
@@ -10436,7 +10436,7 @@ D_L06_00167658	blarg_player_camera_yaw	descriptive	config/names_local.tsv	refere
 D_L06_0016D000	blarg_hero_state_1e_clear_word	descriptive	config/names_local.tsv	int the hero state 0x1E handler zeroes each pass; same as novalis/aridia	
 D_L06_00178980	l06_moby_hit_entries	descriptive	the NTSC decomp	l06_moby_hit_entries at US level 06 0x00178880 (src/overlays/l06/hero/update_hero_motion_for_current_state.c); US/PAL address translation (code of both refers to it)	blarg_moby_hit_records
 D_L06_0017C644	hero_run_stick_scaled_turn_threshold	descriptive	the NTSC decomp	hero_run_stick_scaled_turn_threshold at US level 06 0x0017C544 (src/overlays/l06/hero/update_hero_motion_for_current_state.c); US/PAL address translation (code of both refers to it)	blarg_hero_speed_bands_3
-D_L06_0017C650	blarg_hero_speed_bands_6	descriptive	config/names_local.tsv	blarg_hero_speed_bands+0x18, element 6	
+D_L06_0017C650	blarg_hero_speed_steps_6	descriptive	config/names_local.tsv	blarg_hero_speed_bands+0x18, element 6	
 D_L07_00161BF4	snagglebeast_start_cleared_word	descriptive	config/names_local.tsv	int the snagglebeast's state 0 zeroes; sits before snagglebeast_rope_reset_pending	
 D_L07_0020DD60	l07_rope_previous_ring_rows	descriptive	the NTSC decomp	l07_rope_previous_ring_rows at US level 07 0x0020DAA0 (src/overlays/l07/mobys/snagglebeast.c); US/PAL address translation (code of both refers to it)	rope_grid_prev_row_base
 D_L07_0020DDA0	l07_rope_previous_segment_start_points	descriptive	the NTSC decomp	l07_rope_previous_segment_start_points at US level 07 0x0020DAE0 (src/overlays/l07/mobys/snagglebeast.c); US/PAL address translation (code of both refers to it)	rope_previous_points_prev_base
@@ -10675,7 +10675,7 @@ D_0013F580	g_hero_resolved_velocity_xy	descriptive	config/names_local.tsv	g_hero
 D_00140C00	thrown_wrench_transform_history	descriptive	the NTSC decomp	thrown_wrench_transform_history at US boot 0x00140B00 (src/overlays/shared/weapons/wrench.c); US/PAL address translation (code of both refers to it)	g_hero_transform_history
 D_L00_00167114	hero_control_mode_11_flag	descriptive	config/names_local.tsv	1 when hero control_mode is 0x11, else 0; leaving water clears it	
 D_L00_0017B48C	lean_state_18_scale	descriptive	config/names_local.tsv	lean_state + 18*0xB0 + 0xAC is entry 18 .scale; big-head cheat sets it	
-D_L00_0017BED0	hero_speed_bands_field_18	descriptive	config/names_local.tsv	hero_speed_bands + 0x18, read elsewhere as hero_speed_bands.f18 (5.7)	
+D_L00_0017BED0	hero_speed_steps_field_18	descriptive	config/names_local.tsv	hero_speed_bands + 0x18, read elsewhere as hero_speed_bands.f18 (5.7)	
 D_L06_00161C80	blarg_frog_pvars_d0_table	descriptive	config/names_local.tsv	byte table frog_update stores into pvars +0xD0 at spawn	
 D_L06_00161DD4	rotation_group_fallback_proximity_trigger_inhibit_gp	descriptive	the NTSC decomp	rotation_group_fallback_proximity_trigger_inhibit_gp at US level 06 0x00161D44 (include/rnc/overlay/shared/props/group_rotator_data/moby_rotation_group_update.h); US/PAL address translation (code of both refers to it)	blarg_rotation_group_proximity_suppress
 D_L06_00167640	blarg_camera_pos	descriptive	config/names_local.tsv	same slot as the other levels' *_camera_pos; distance and direction checks from it	
@@ -10729,7 +10729,7 @@ D_0015EE94	hero_slot3_mode_3_selected	descriptive	config/names_local.tsv	set 1 w
 D_L00_00173F5C	coll_hit_type	descriptive	config/names_local.tsv	coll_hit_result + 0x1C, the word CollType masks with 0x1F; as novalis/quartu_coll_hit_type	
 func_L00_002539C8	moby_blend_anim_frames_to_spr	descriptive	config/names_local.tsv	handwritten: DMAs the two frame packets to scratchpad (toSPR) and blends them; ends advance_moby_animation_blend	
 func_L00_00252D20	moby_blend_anim_frames_to_spr_slot	descriptive	config/names_local.tsv	handwritten: same toSPR frame blend into a given scratchpad slot; hero anim slots pass slot | 0x300	
-D_L02_0017C450	aridia_hero_speed_bands_field_18	descriptive	config/names_local.tsv	aridia_hero_speed_bands + 0x18, read like hero_speed_bands.f18	
+D_L02_0017C450	aridia_hero_speed_steps_field_18	descriptive	config/names_local.tsv	aridia_hero_speed_bands + 0x18, read like hero_speed_bands.f18	
 func_L00_002347F0	shared_return_two	descriptive	config/names_local.tsv	returns 2; branch target of the anim id switch above and of two other functions	
 D_L00_0015F7BC	hero_run_step_start_frames_1	descriptive	config/names_local.tsv	hero_run_step_start_frames + 4; set_hero_animation(4, [1]) as the step code does 3+step	
 D_L00_00179BB0	idle_fidgets_field_220	descriptive	config/names_local.tsv	idle_fidgets + 0x220; nonzero blocks the low-health fidget	
@@ -10738,7 +10738,7 @@ func_L00_002003C8	bitmap_run_length_encode	descriptive	config/names_local.tsv	ha
 func_L00_0024E798	flush_queued_texture_uploads	descriptive	config/names_local.tsv	handwritten: level copy of flush_pending_texture_uploads; builds BITBLT/TRX + ref DMA packets per queued texture	
 func_L00_0024E8FC	miscproc_empty_function	descriptive	config/names_local.tsv	empty function (two nops) in the miscproc block	
 D_0013D9B4	race_gates_47_flag	descriptive	config/names_local.tsv	race_gates + 0x2FC is entry 47 .flag (16-byte {x,y,z,flag}); the Obj2F mission conditions test it	
-D_L12_0017C2D0	hoven_hero_speed_bands_field_18	descriptive	config/names_local.tsv	hoven speed bands (D_L12_X_f) + 0x18, read like hero_speed_bands.f18	
+D_L12_0017C2D0	hoven_hero_speed_steps_field_18	descriptive	config/names_local.tsv	hoven speed bands (D_L12_X_f) + 0x18, read like hero_speed_bands.f18	
 D_L00_0016C880	level_render_setup_packet_default	descriptive	config/names_local.tsv	load_level_gameplay picks it for most levels; hero state 31 zeroes its first word	
 D_L16_0016CD10	kalebo3_cutscene_scene_id	descriptive	config/names_local.tsv	cutscene_state + 0x30 (scene id) with the L16 +0x380 shift; scenes 3..5 delete the moby	
 D_L00_0015EE60	frame_scale_alias	descriptive	config/names_local.tsv	same address as core frame_scale (0x15EE60, below the level lit block); scales the glint step	
@@ -12498,7 +12498,7 @@ D_L12_00161E88	oscillating_link_strip_fade_pivot_ticks	descriptive	the NTSC deco
 D_L12_00161FD0	planetbuster_maximus_detached_owner_rotation	descriptive	the NTSC decomp	planetbuster_maximus_detached_owner_rotation at US level 12 0x00161F50 (include/rnc/overlay/l12/mobys/planetbuster_maximus_part_globals.h); US/PAL address translation (code of both refers to it)	
 D_L12_00162154	hoven_scrolling_second_layer_fixed_alpha	descriptive	the NTSC decomp	hoven_scrolling_second_layer_fixed_alpha at US level 12 0x001620D4 (include/rnc/overlay/l12/mobys/scrolling_texture_layers_globals.h); US/PAL address translation (code of both refers to it)	
 D_L12_00174358	hit_moby	descriptive	the NTSC decomp	hit_moby at US level 12 0x001742D8 (src/overlays/l12/mobys/homing_mine.c); US/PAL address translation (code of both refers to it)	
-D_L12_0017C2B8	D_L12_X_f	descriptive	the NTSC decomp	D_L12_X_f at US level 12 0x0017C238 (src/overlays/l12/hero/update_hero_motion_for_current_state.c); US/PAL address translation (code of both refers to it)	
+D_L12_0017C2B8	hoven_hero_speed_steps	descriptive	the NTSC decomp	D_L12_X_f at US level 12 0x0017C238 (src/overlays/l12/hero/update_hero_motion_for_current_state.c); US/PAL address translation (code of both refers to it)	
 D_L13_0015F6B4	optional_glow_suppression_level	descriptive	the NTSC decomp	optional_glow_suppression_level at US level 13 0x0015F5D0 (include/rnc/overlay/l13/effect_suppression_levels.h); US/PAL address translation (code of both refers to it)	
 D_L13_0015F6B8	blarg_space_fighter_fire_suppression_level	descriptive	the NTSC decomp	blarg_space_fighter_fire_suppression_level at US level 13 0x0015F5D4 (include/rnc/overlay/l13/effect_suppression_levels.h); US/PAL address translation (code of both refers to it)	
 D_L13_00161358	gemlik_pool_tile_count	descriptive	the NTSC decomp	gemlik_pool_tile_count at US level 13 0x001612D8 (include/rnc/overlay/l13/mobys/gemlik_bobbing_pool_tile_globals.h); US/PAL address translation (code of both refers to it)	

@@ -114,7 +114,7 @@
 #define tresspasser_second_ring_arrow_distance_gp                        D_L02_00161BD4
 #define sand_shark_sink_depth                                            D_L02_001619AC
 #define tresspasser_third_ring_arrow_distance_gp                         D_L02_00161BC8
-#define aridia_hero_speed_bands                                          D_L02_0017C438
+#define aridia_hero_speed_steps                                          D_L02_0017C438
 #define aridia_camera_moby                                               D_L02_00167480
 #define aridia_fade_level                                                D_L02_0015F4FC
 #define tresspasser_first_ring_arrow_distance_gp                         D_L02_00161BE0
@@ -501,7 +501,7 @@
 #define sand_shark_spawn_d0_record                                       D_L02_00161A40
 #define textured_grid_transform_cells                                    func_L02_00250720
 #define textured_grid_build_gif_packet                                   func_L02_00250A58
-#define aridia_hero_speed_bands_field_18                                 D_L02_0017C450
+#define aridia_hero_speed_steps_field_18                                 D_L02_0017C450
 #define aridia_banner_display_ticks                                      D_L02_0015F720
 #define tresspasser_arrow_unused_argument_gp                             D_L02_00161C38
 #define aridia_player_camera_follow                                      D_L02_00167490

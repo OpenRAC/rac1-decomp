@@ -3343,7 +3343,7 @@ void PathPickup_Update(char *moby) {
     if (((Moby *)moby)->state >= 3 && ((Moby *)moby)->state <= 5) {
         g2 = (struct Hero *)g_hero;
         g2->jump_lock_timer = 2;
-        g2->unk1F4 = 2;
+        g2->carried_timer = 2;
         transform_moby_table_entry_vectors((char *)&((Moby *)moby)->bsphere);
         if (voice_is_playing(moby, d->unk_AA) == 0) {
             d->unk_AA = Moby_PlaySound_i(0, 4, moby);

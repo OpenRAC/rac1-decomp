@@ -15,6 +15,7 @@
 #include "overlays/shared/hero_steering_and_tilt.h"
 #include "overlays/shared/moby_ground_collision.h"
 #include "game/moby/mobyutil.h"
+#include "structs/hero_speed_step.h"
 extern Hero g_hero;
 
 extern char hoven_item_defs[];
@@ -55,7 +56,7 @@ extern Hero g_hero;
 extern float g_frame_scale_sq MACRO_ADDR;
 extern float g_frame_time MACRO_ADDR;
 extern float g_frame_time_sq MACRO_ADDR;
-extern float hoven_hero_speed_bands_field_18[];
+extern HeroSpeedStep hoven_hero_speed_steps[];
 
 extern void stick_target_v(int, float) __asm__("func_L00_00211F80");
 
@@ -109,7 +110,7 @@ void hero_update_hop_movement(void) {
         }
         g_hero.motion.move_yaw = g_hero.takeoff_yaw;
         turn_to(0, g_frame_scale_sq * 0.04f, g_frame_scale_sq * 0.2f, g_frame_time * 6.981317f);
-        if (g_hero.unk450 != 3) {
+        if (g_hero.high_jump_dir != 3) {
             g_hero.ground_speed = g_hero.air_target_speed;
         } else {
             g_hero.ground_speed = 0.0f;
@@ -129,8 +130,8 @@ void hero_update_hop_movement(void) {
         build_scaled_hero_move_impulse(0.7f, g_frame_time * 0.0f);
         qcopy(&g_hero.motion.momentum, &g_hero.move_impulse);
     } else if (state == 17) {
-        g_hero.motion.move_yaw = g_hero.unk470.f[3];
-        qcopy(&g_hero.motion.move_dir, &g_hero.unk470);
+        g_hero.motion.move_yaw = g_hero.wall_jump_plane.f[3];
+        qcopy(&g_hero.motion.move_dir, &g_hero.wall_jump_plane);
         if (scale_ticks(9) < g_hero.state_timer) {
             turn_to(-1, g_frame_scale_sq * 0.042f, g_frame_scale_sq * 0.2f, g_frame_time * 11.868238f);
         }
@@ -159,7 +160,7 @@ void hero_update_hop_movement(void) {
         build_scaled_hero_move_impulse(0.7f, g_frame_time * 0.0f);
         qcopy(&g_hero.motion.momentum, &g_hero.move_impulse);
         arg = g_frame_time_sq * 20.0f;
-        if (g_hero.target_speed < hoven_hero_speed_bands_field_18[0] * g_frame_time * 0.2f) {
+        if (g_hero.target_speed < hoven_hero_speed_steps[1].speed * g_frame_time * 0.2f) {
             if (g_hero.state.control_mode == HERO_MODE_FALL) {
                 d = g_hero.stickless_decel;
                 if (g_hero.on_ice_ground)
@@ -175,7 +176,7 @@ void hero_update_hop_movement(void) {
                 arg = g_frame_time_sq * 2.0f;
             }
         }
-        if (g_hero.unk4A8 && g_hero.on_ice_ground) {
+        if (g_hero.jump_from_ice && g_hero.on_ice_ground) {
             arg = g_frame_time_sq * 0.17f;
             if (g_hero.state.current == HERO_STATE_JUMP_15) {
                 stick_target_v(0, g_frame_time * 2.5f);

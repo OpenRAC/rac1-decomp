@@ -56,7 +56,7 @@
 #define select_hero_hoverboard_animation_variant                      func_L05_002559A0
 #define hero_select_anim_id_by_flags                                  func_L05_002559B8
 #define Hero_SelectAnimIdByFlag                                       func_L05_002559DC
-#define update_hero_hoverboard_crash                                           func_L05_002559F0
+#define update_hero_hoverboard_crash                                  func_L05_002559F0
 #define HeroL05_UpdateStateTransitions                                func_L05_00256148
 #define hero_update_linked_target                                     func_L05_0025BDA8
 #define hud_release_held_element                                      func_L05_00264C88
@@ -137,7 +137,7 @@
 #define rilgar_camera_pos                                             D_L05_001672C0
 #define trick_combo_score                                             D_L05_0015FBB8
 #define rilgar_water_patches                                          D_L05_00161390
-#define rilgar_hero_speed_bands                                       D_L05_0017C318
+#define rilgar_hero_speed_steps                                       D_L05_0017C318
 #define sharkigator_scale                                             D_L05_00161B58
 #define rilgar_item_defs                                              D_L05_0017A020
 #define hero_item_input_r1_double_press_timer_gp                      D_L05_0015F754
@@ -438,7 +438,7 @@
 #define rilgar_usage_event_timer                                      D_L05_0015F768
 #define l05_look_timer_expiry_count                                   D_L05_0015F76C
 #define l05_hoverboard_trick_rotation_pivots                          D_L05_00179CE0
-#define rilgar_hero_speed_bands_3                                     D_L05_0017C324
+#define rilgar_hero_speed_steps_3                                     D_L05_0017C324
 #define ledge_shimmy_planar_speed_samples                             D_L05_001C4430
 #define rilgar_zone_tint2_red                                         D_L05_001612C4
 #define rilgar_zone_tint2_green                                       D_L05_001612C5

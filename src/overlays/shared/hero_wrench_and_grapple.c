@@ -26,12 +26,13 @@
 #include "overlays/shared/moby_ground_collision.h"
 #include "game/moby/mobyutil.h"
 #include "enums/moby_class.h"
+#include "structs/hero_speed_step.h"
 extern Hero g_hero;
 
 LINKER_REMNANT("asm/overlays", func_L02_0021A2E0);
 
 extern float g_frame_time MACRO_ADDR;
-extern float aridia_hero_speed_bands[];
+extern HeroSpeedStep aridia_hero_speed_steps[];
 extern void stick_target_v(int, float) __asm__("func_L00_00211F80");
 
 /* Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py: src/overlays/shared/ui/help/00220b80.c, FUN_L02_00220b80. */
@@ -47,10 +48,10 @@ void update_hero_stick_target_magnitude(void) {
             x->target_speed = two;
         }
     } else if (0.0f < x->target_speed) {
-        if (x->target_speed < aridia_hero_speed_bands[3]) {
-            x->target_speed = aridia_hero_speed_bands[2] * g_frame_time;
+        if (x->target_speed < aridia_hero_speed_steps[0].next_speed) {
+            x->target_speed = aridia_hero_speed_steps[0].speed * g_frame_time;
         } else {
-            x->target_speed = aridia_hero_speed_bands[6] * g_frame_time;
+            x->target_speed = aridia_hero_speed_steps[1].speed * g_frame_time;
         }
     }
 }
@@ -204,7 +205,6 @@ extern Hero g_hero;
 extern float g_frame_scale_sq MACRO_ADDR;
 extern float g_frame_time_sq MACRO_ADDR;
 extern int g_current_level_index MACRO_ADDR;
-extern float aridia_hero_speed_bands_field_18[];
 
 // Per-state hop velocity update for the player. Adapted from Lombyte's project (GPL-3.0) for PAL: src/overlays/shared/ui_help_00220b80.c, FUN_L02_00223450.
 void hero_update_hop_velocity(void) {
@@ -257,7 +257,7 @@ void hero_update_hop_velocity(void) {
         }
         g_hero.motion.move_yaw = g_hero.takeoff_yaw;
         turn_to(0, g_frame_scale_sq * 0.04f, g_frame_scale_sq * 0.2f, g_frame_time * 6.981317f);
-        if (g_hero.unk450 != 3) {
+        if (g_hero.high_jump_dir != 3) {
             g_hero.ground_speed = g_hero.air_target_speed;
         } else {
             g_hero.ground_speed = 0.0f;
@@ -277,8 +277,8 @@ void hero_update_hop_velocity(void) {
         build_scaled_hero_move_impulse(0.7f, g_frame_time * 0.0f);
         qcopy(&g_hero.motion.momentum, &g_hero.move_impulse);
     } else if (state == 17) {
-        g_hero.motion.move_yaw = g_hero.unk470.f[3];
-        qcopy(&g_hero.motion.move_dir, &g_hero.unk470);
+        g_hero.motion.move_yaw = g_hero.wall_jump_plane.f[3];
+        qcopy(&g_hero.motion.move_dir, &g_hero.wall_jump_plane);
         if (scale_ticks(9) < g_hero.state_timer) {
             turn_to(-1, g_frame_scale_sq * 0.042f, g_frame_scale_sq * 0.2f, g_frame_time * 11.868238f);
         }
@@ -307,7 +307,7 @@ void hero_update_hop_velocity(void) {
         build_scaled_hero_move_impulse(0.7f, g_frame_time * 0.0f);
         qcopy(&g_hero.motion.momentum, &g_hero.move_impulse);
         arg = g_frame_time_sq * 20.0f;
-        if (g_hero.target_speed < aridia_hero_speed_bands_field_18[0] * g_frame_time * 0.2f) {
+        if (g_hero.target_speed < aridia_hero_speed_steps[1].speed * g_frame_time * 0.2f) {
             if (g_hero.state.control_mode == HERO_MODE_FALL) {
                 d = g_hero.stickless_decel;
                 speed = vector_length_xy(&g_hero.motion.velocity);
@@ -411,9 +411,9 @@ int process_hero_item_action_input(void) {
                 g_hero_h22F568.state.current == HERO_STATE_PACK_GLIDE ||
                 g_hero_h22F568.state.current == HERO_STATE_FALL ||
                 (g_hero_h22F568.state.current == HERO_STATE_DOUBLE_JUMP && g_hero_h22F568.anim_frame > 32.0f) ||
-                (g_hero_h22F568.state.current == HERO_STATE_HIGH_JUMP && g_hero_h22F568.unk450 != 3 &&
+                (g_hero_h22F568.state.current == HERO_STATE_HIGH_JUMP && g_hero_h22F568.high_jump_dir != 3 &&
                  g_hero_h22F568.anim_frame > 18.0f) ||
-                (g_hero_h22F568.state.current == HERO_STATE_HIGH_JUMP && g_hero_h22F568.unk450 == 3 &&
+                (g_hero_h22F568.state.current == HERO_STATE_HIGH_JUMP && g_hero_h22F568.high_jump_dir == 3 &&
                  g_hero_h22F568.anim_frame > 20.0f) ||
                 g_hero_h22F568.state.current == HERO_STATE_ITEM_RELEASE_FALL ||
                 g_hero_h22F568.state.current == HERO_STATE_WALL_JUMP) {
@@ -506,7 +506,7 @@ int process_hero_item_action_input(void) {
                     ((g_controller_state.held & mask) && g_hero_h22F568.items[0].ready_frames > scale_ticks(15))) {
                     if (g_hero_h22F568.swing_target_in_sight != 0) {
                         if (g_hero_h22F568.grapple_target_in_sight != 0) {
-                            if (g_hero_h22F568.swing_target_dist < g_hero_h22F568.unk984) {
+                            if (g_hero_h22F568.swing_target_dist < g_hero_h22F568.grapple_target_dist) {
                                 g_hero_h22F568.grapple_target_in_sight = 0;
                             } else {
                                 g_hero_h22F568.swing_target_in_sight = 0;
@@ -597,7 +597,7 @@ int process_hero_item_action_input(void) {
                 g_hero_h22F568.state.control_mode == HERO_MODE_CROUCH ||
                 g_hero_h22F568.state.control_mode == HERO_MODE_LAND ||
                 g_hero_h22F568.state.control_mode == HERO_MODE_GRIND ||
-                (g_hero_h22F568.state.control_mode == HERO_MODE_JUMP && g_hero_h22F568.unk4AC != 0) ||
+                (g_hero_h22F568.state.control_mode == HERO_MODE_JUMP && g_hero_h22F568.jump_allows_items != 0) ||
                 (g_hero_h22F568.state.current == HERO_STATE_THROW && g_hero_h22F568.anim_frame > 25.0f)) {
                 int t;
                 int n;
@@ -675,7 +675,7 @@ int process_hero_item_action_input(void) {
                    g_hero_h22F568.state.current != HERO_STATE_THRUSTER_HOVER &&
                    g_hero_h22F568.state.current != HERO_STATE_CROUCH_SWING &&
                    g_hero_h22F568.state.current != HERO_STATE_HURT) {
-            g_hero_h22F568.unk22CA = 0;
+            g_hero_h22F568.hover_active = 0;
         }
     }
     return g_hero_h22F568.state_timer < start;

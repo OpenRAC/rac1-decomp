@@ -26,12 +26,13 @@
 #include "overlays/shared/moby_frame_packet.h"
 #include "overlays/shared/hero_vehicle_and_collision.h"
 #include "overlays/shared/moby_ground_collision.h"
+#include "structs/hero_speed_step.h"
 
 extern Hero g_hero_s __asm__("D_0013F450");
 extern float g_frame_scale_sq MACRO_ADDR;
 extern float g_frame_time MACRO_ADDR;
 extern float g_frame_time_sq MACRO_ADDR;
-extern float hero_speed_bands_field_18[];
+extern HeroSpeedStep hero_speed_steps[];
 
 extern void stick_target_v(int, float) __asm__("func_L00_00211F80");
 
@@ -99,7 +100,7 @@ void hero_move_state_velocity(void) {
         }
         g_hero_s.motion.move_yaw = g_hero_s.takeoff_yaw;
         turn_to(0, g_frame_scale_sq * 0.04f, g_frame_scale_sq * 0.2f, g_frame_time * 6.981317f);
-        if (g_hero_s.unk450 != 3) {
+        if (g_hero_s.high_jump_dir != 3) {
             g_hero_s.ground_speed = g_hero_s.air_target_speed;
         } else {
             g_hero_s.ground_speed = 0.0f;
@@ -119,8 +120,8 @@ void hero_move_state_velocity(void) {
         build_scaled_hero_move_impulse(0.7f, g_frame_time * 0.0f);
         qcopy(&g_hero_s.motion.momentum, &g_hero_s.move_impulse);
     } else if (state == 17) {
-        g_hero_s.motion.move_yaw = g_hero_s.unk470.f[3];
-        qcopy(&g_hero_s.motion.move_dir, &g_hero_s.unk470);
+        g_hero_s.motion.move_yaw = g_hero_s.wall_jump_plane.f[3];
+        qcopy(&g_hero_s.motion.move_dir, &g_hero_s.wall_jump_plane);
         if (scale_ticks(9) < g_hero_s.state_timer) {
             turn_to(-1, g_frame_scale_sq * 0.042f, g_frame_scale_sq * 0.2f, g_frame_time * 11.868238f);
         }
@@ -149,7 +150,7 @@ void hero_move_state_velocity(void) {
         build_scaled_hero_move_impulse(0.7f, g_frame_time * 0.0f);
         qcopy(&g_hero_s.motion.momentum, &g_hero_s.move_impulse);
         arg = g_frame_time_sq * 20.0f;
-        if (g_hero_s.target_speed < hero_speed_bands_field_18[0] * g_frame_time * 0.2f) {
+        if (g_hero_s.target_speed < hero_speed_steps[1].speed * g_frame_time * 0.2f) {
             if (g_hero_s.state.control_mode == HERO_MODE_FALL) {
                 d = g_hero_s.stickless_decel;
                 if (g_hero_s.on_ice_ground)
@@ -165,7 +166,7 @@ void hero_move_state_velocity(void) {
                 arg = g_frame_time_sq * 2.0f;
             }
         }
-        if (g_hero_s.unk4A8 && g_hero_s.on_ice_ground) {
+        if (g_hero_s.jump_from_ice && g_hero_s.on_ice_ground) {
             arg = g_frame_time_sq * 0.17f;
             if (g_hero_s.state.current == HERO_STATE_JUMP_15) {
                 stick_target_v(0, g_frame_time * 2.5f);
@@ -906,10 +907,10 @@ void update_hero_planar_movement_velocity(void) {
         m->unk3B0 = m->unk3B0 / (k * (g_frame_time * 5.9f));
     }
     clip_hero_velocity_against_probed_surfaces(0);
-    if (m->unk3B4.f < 0.0174532924f && 0.0872664601f < m->ground_pitch.f) {
+    if (m->ice_ground_pitch.f < 0.0174532924f && 0.0872664601f < m->ground_pitch.f) {
         FastVecScale(hero_velocity, hero_velocity, FastCos(m->ground_pitch.f));
     }
-    g_hero_r3.unk3B4.f = g_hero_r3.ground_pitch.f;
+    g_hero_r3.ice_ground_pitch.f = g_hero_r3.ground_pitch.f;
     if (absolute_float(g_hero_r3.motion.pos.f[2] - g_hero_r3.ground_z.f) < 0.15f) {
         g_hero_r3.motion.pos.f[2] = g_hero_r3.ground_z.f;
     }

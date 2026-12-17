@@ -38,14 +38,6 @@ typedef struct {
 } HeroBoneScalars;
 
 typedef struct {
-    char p0[8];
-    float f8;
-    float fC;
-    char p10[8];
-    float f18;
-} HeroSpeedBands;
-
-typedef struct {
     char p0[4];
     int f4;
     char p8[4];

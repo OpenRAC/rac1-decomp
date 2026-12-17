@@ -599,7 +599,7 @@ void wind_control_update(Moby *m) {
         wind_push_vector.f10 = 1.0f;
         update_wind_sparks_r(m);
         h = &g_hero;
-        if (h->magnet_mode == 0 && h->unk2284 != 13 && (h->on_ice_ground != 0 || h->frames_off_ground.s != 0) &&
+        if (h->magnet_mode == 0 && h->camera_id != 13 && (h->on_ice_ground != 0 || h->frames_off_ground.s != 0) &&
             is_point_inside_clip_volume(&g_hero.motion.pos, d->vol0)) {
             float t;
             FastDecTimer(&d->timer2);
@@ -2360,7 +2360,7 @@ void TaxiUpdate(Moby *moby) {
         Hero *g = &g_hero;
         if (g->ground_moby == moby && g->air_frames.s == 0) {
             g->jump_lock_timer = 2;
-            g->unk1F4 = 2;
+            g->carried_timer = 2;
             transform_moby_vector_table_to_world_space((char *)moby);
         }
         if (voice_is_playing(moby, taxi_vars->sound) == 0) {

@@ -6,7 +6,7 @@
 #include "common.h"
 
 extern float hoven_camera_yaw;
-extern short hoven_look_stat_timer;
+extern int hoven_look_stat_timer SDATA(hoven_look_stat_timer);
 extern char *D_L12_001B0C30[];
 
 #endif /* DATA_LEVEL_12_H */

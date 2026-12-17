@@ -2016,7 +2016,7 @@ extern void set_follow_camera_orbit_clamp_mode(int);
 extern void follow_camera_set_lateral_spring(float, float);
 extern void set_follow_camera_angle_blend_from_position(int, float, float);
 
-/* Per-frame hero-driven tweaks of the type-0 follow camera O: swings behind the hero on event 0xD (unk2284), picks
+/* Per-frame hero-driven tweaks of the type-0 follow camera O: swings behind the hero on event 0xD (camera_id), picks
    orbit distance and height for the vehicle and control modes, runs the player-camera hook table (gCameraLvl),
    looks toward a nearby flagged moby, then times the look-ahead easing (h12/h14/h16) from the recent heading
    changes, writing the blend weight into follow_cam_turn_blend_weight. */
@@ -2036,7 +2036,7 @@ void follow_camera_apply_overrides(Camera *o) {
     u8 *e;
 
     s = &((FollowCameraState *)o->state_buf)->control;
-    if (hero74.unk2284 == 13 && s->mode != 333) {
+    if (hero74.camera_id == 13 && s->mode != 333) {
         f = FastAddRots(hero74.ledge_normal_yaw, 3.14159265f);
         v[0] = FastCos(f);
         v[1] = FastSin(f);
@@ -3255,7 +3255,7 @@ extern int gameplay_event_frame_count MACRO_ADDR;
 extern f32 D_L00_0015F044_2E9E60 SDATA(D_L00_0015F044);
 extern s32 D_L00_00161E5C_2E9E60 SDATA(D_L00_00161E5C);
 extern s32 D_L00_00161E60_2E9E60 SDATA(D_L00_00161E60);
-extern MoveUsageTable usage_stats_r __asm__("D_00141948");
+extern MoveUsage usage_stats_r[] __asm__("D_00141948");
 
 void func_L00_002E9E60_r(char *o, float *a, float *b) __asm__("func_L00_002E9E60");
 
@@ -3264,7 +3264,7 @@ void func_L00_002E9E60_r(char *o, float *a, float *b) __asm__("func_L00_002E9E60
    It also counts, up to three times, that the player turned the camera for a second, for the help messages. */
 void func_L00_002E9E60_r(char *o, float *a, float *b) {
     FollowCameraTurn *s = &((FollowCameraState *)((Camera *)o)->state_buf)->turn;
-    MoveUsageTable *g;
+    MoveUsage *g;
 
     if (s->flags & FOLLOW_CAMERA_LOCK_YAW) {
         *a = 0.0f;
@@ -3282,18 +3282,18 @@ void func_L00_002E9E60_r(char *o, float *a, float *b) {
         }
     } else {
         s->yaw_speed = D_L00_0015F044_2E9E60;
-        g = &usage_stats_r;
-        if (g->e[8].count < 3) {
+        g = usage_stats_r;
+        if (g[8].count < 3) {
             D_L00_00161E5C_2E9E60++;
             if (D_L00_00161E60_2E9E60 == 0 && scale_ticks(60) < D_L00_00161E5C_2E9E60) {
-                if (g->e[8].count <= 0xFFFE) {
-                    g->e[8].count++;
+                if (g[8].count <= 0xFFFE) {
+                    g[8].count++;
                 }
-                if (scale_ticks(gameplay_event_frame_count) / 600 > g->e[8].best_minutes) {
-                    g->e[8].best_minutes = scale_ticks(gameplay_event_frame_count) / 600;
+                if (scale_ticks(gameplay_event_frame_count) / 600 > g[8].last_time) {
+                    g[8].last_time = scale_ticks(gameplay_event_frame_count) / 600;
                 }
                 D_L00_00161E60_2E9E60 = 1;
-                g->e[8].level_mask = g->e[8].level_mask | (1 << g_current_level_index_r) | 0x80000000;
+                g[8].level_mask = g[8].level_mask | (1 << g_current_level_index_r) | 0x80000000;
             }
         }
     }

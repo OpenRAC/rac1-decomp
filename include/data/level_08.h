@@ -12,6 +12,6 @@ extern int D_L08_001E85D0[];
 extern int D_L08_001E2B18[];
 extern int D_L08_001DE1E0[];
 extern int D_L08_001DB7D8[];
-extern short batalia_usage_event_timer;
+extern int batalia_usage_event_timer SDATA(batalia_usage_event_timer);
 
 #endif /* DATA_LEVEL_08_H */

@@ -20,4 +20,6 @@ struct HitMessage {
     u8 pad_38[8];
 };
 
+typedef struct HitMessage HitMessage;
+
 #endif /* STRUCTS_HIT_MESSAGE_H */

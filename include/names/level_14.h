@@ -174,7 +174,7 @@
 #define race_paths                                                               D_L14_0015F7EC
 #define oltanis_coll_hit                                                         D_L14_00174640
 #define oltanis_game_mode                                                        D_L14_0015F6A8
-#define oltanis_hero_speed_bands                                                 D_L14_0017C5B8
+#define oltanis_hero_speed_steps                                                 D_L14_0017C5B8
 #define oltanis_moby_groups                                                      D_L14_001AC2C0
 #define l14_blarg_heavy_interceptor_path_easing_damping_coefficient              D_L14_0016146C
 #define l14_cuboids                                                              D_L14_001601AC

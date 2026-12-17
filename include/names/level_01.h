@@ -217,7 +217,7 @@
 #define novalis_lean_state                                               D_L01_0017AB80
 #define novalis_coll_hit                                                 D_L01_00174340
 #define novalis_paths                                                    D_L01_001B0C30
-#define novalis_hero_speed_bands                                         D_L01_0017C2B8
+#define novalis_hero_speed_steps                                         D_L01_0017C2B8
 #define novalis_frame_count                                              D_L01_0015F6B0
 #define novalis_mobys                                                    D_L01_00160058
 #define novalis_moby_list                                                D_L01_00160064
@@ -499,7 +499,7 @@
 #define novalis_peckbot_spawn_d0_record                                  D_L01_00161B00
 #define novalis_checkpoint_level_state_killed                            D_L01_001BBE14
 #define novalis_hero_state_1e_clear_word                                 D_L01_0016CC80
-#define novalis_hero_speed_bands_6                                       D_L01_0017C2D0
+#define novalis_hero_speed_steps_6                                       D_L01_0017C2D0
 #define novalis_water_ripple_params_0                                    D_L01_00161288
 #define novalis_water_ripple_params_1                                    D_L01_0016128C
 #define novalis_water_ripple_params_2                                    D_L01_00161290

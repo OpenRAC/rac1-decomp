@@ -129,7 +129,7 @@
 #define veldin2_frame_count                                               D_L18_0015F6B0
 #define veldin2_moby_groups                                               D_L18_001AC540
 #define l18_splines                                                       D_L18_0015F7EC
-#define veldin2_hero_speed_bands                                          D_L18_0017C838
+#define veldin2_hero_speed_steps                                          D_L18_0017C838
 #define veldin2_camera_pos                                                D_L18_00167840
 #define lift_mesh_quad_color_gp                                           D_L18_001623B8
 #define deplanetizer_quads_start_tick                                     D_L18_00162528

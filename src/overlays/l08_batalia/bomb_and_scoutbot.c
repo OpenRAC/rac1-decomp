@@ -1984,7 +1984,7 @@ void RoutePlatformUpdate(char *m) {
         case 3: {
             Hero *q = &g_hero;
             q->jump_lock_timer = 5;
-            q->unk1F4 = 5;
+            q->carried_timer = 5;
             q->path_constrain_pending = vars->stop.u;
             if (advance_shuttle_path_travel(m)) {
                 select_shuttle_route_for_hero(m);

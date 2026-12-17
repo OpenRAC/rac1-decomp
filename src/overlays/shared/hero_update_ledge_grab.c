@@ -609,13 +609,13 @@ void update_hero_timers_and_spatial_state(void) {
     FastDecTimer(&g_hero_r3.rail_grab_cooldown);
     FastDecTimer(&g_hero_r3.grapple_lockout_timer);
     fast_dec_timer(&g_hero_r3.collision_off_frames);
-    fast_dec_timer(&g_hero_r3.unk1D0);
+    fast_dec_timer(&g_hero_r3.item_release_timer);
     fast_dec_timer(&g_hero_r3.jump_buffer_lockout);
     FastDecTimer(&g_hero_r3.fidget_cooldown);
     FastDecTimer(&g_hero_r3.unk1E0);
-    FastDecTimer(&g_hero_r3.unk1EE);
-    FastDecTimer(&g_hero_r3.unk1EA);
-    FastDecTimer(&g_hero_r3.unk1F4);
+    FastDecTimer(&g_hero_r3.hurt_glow_timer);
+    FastDecTimer(&g_hero_r3.wall_push_timer);
+    FastDecTimer(&g_hero_r3.carried_timer);
     FastDecTimer(&g_hero_r3.jump_lock_timer);
     FastDecTimer(&g_hero_r3.unk1DC);
     FastDecTimer(&g_hero_r3.unk1F6);

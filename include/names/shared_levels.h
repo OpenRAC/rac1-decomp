@@ -2318,7 +2318,7 @@
 #define current_moby_mission_complete                                        D_L00_0015F678
 #define hero_control_mode_11_flag                                            D_L00_00167114
 #define lean_state_18_scale                                                  D_L00_0017B48C
-#define hero_speed_bands_field_18                                            D_L00_0017BED0
+#define hero_speed_steps_field_18                                            D_L00_0017BED0
 #define l00_suck_beam_step_blend_elapsed_frames                              D_L00_00161C24
 #define suck_beam_init_zero_1                                                D_L00_00161C28
 #define suck_beam_ring_vertices_base                                         D_L00_001E6230

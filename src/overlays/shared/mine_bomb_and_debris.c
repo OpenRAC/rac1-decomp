@@ -227,7 +227,7 @@ void mine_update(M910 *m) {
     up.f[2] = 1.0f;
     c.q = old.q;
     v = m->v;
-    if ((D_G910.unk20A5 != 0 || D_G910.hide_item != 0) && m->state == 0) {
+    if ((D_G910.hide_hero != 0 || D_G910.hide_item != 0) && m->state == 0) {
         m->flags |= 0x41;
     } else {
         m->flags &= 0xFFBE;
@@ -1501,7 +1501,7 @@ void bomb_update(M_2aedd0 *m) {
         DeleteMoby(m);
         return;
     }
-    if ((D_G910.unk20A5 != 0 || D_G910.hide_item != 0) && m->state == 0) {
+    if ((D_G910.hide_hero != 0 || D_G910.hide_item != 0) && m->state == 0) {
         m->flags |= 0x41;
     } else {
         m->flags &= ~0x41;

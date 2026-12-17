@@ -185,8 +185,8 @@ void TutorialHintTriggerUpdate(Moby *moby) {
                 }
             }
 
-            if (((Hero *)VIA_BASE(g_hero))->unk988 != 0 && usage_stats_r[0xF].count == 0) {
-                ((Hero *)VIA_BASE(g_hero))->unk988 = 0;
+            if (((Hero *)VIA_BASE(g_hero))->swingshot_released != 0 && usage_stats_r[0xF].count == 0) {
+                ((Hero *)VIA_BASE(g_hero))->swingshot_released = 0;
                 data->f54++;
             }
             if (usage_stats_r[0xF].count == 0 &&

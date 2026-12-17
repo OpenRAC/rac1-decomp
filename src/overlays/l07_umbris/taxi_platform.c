@@ -2836,7 +2836,7 @@ void SharkigatorUpdate(unsigned char *moby) {
                 g->health.hp = 0;
                 HeroEnterMoveState(HERO_STATE_DYING, 1);
                 *(int *)(*(char **)&g->moby + 0x98) = -1;
-                *(char *)&g->unk20A5 = 1;
+                *(char *)&g->hide_hero = 1;
                 ((Moby *)moby)->state = 6;
             } else {
                 ((struct SharkigatorVars *)data)->heading = ang;

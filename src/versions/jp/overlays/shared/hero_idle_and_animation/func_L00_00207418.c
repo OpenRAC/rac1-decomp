@@ -11,7 +11,7 @@ void scan_hero_input_sequences(void) {
         if (g->state.control_mode == HERO_MODE_JUMP) {
             int b = g->state.current;
             if (b == HERO_STATE_HIGH_JUMP) {
-                int c = g->unk450;
+                int c = g->high_jump_dir;
                 if (c == 0) {
                     s = 1;
                     if (draw_map51[0])

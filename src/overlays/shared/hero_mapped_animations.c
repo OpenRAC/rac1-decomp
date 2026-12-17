@@ -1250,7 +1250,7 @@ void update_hero_attachment(void) {
                                   &v90);
         if ((((Hero *)g_hero)->state.current == HERO_STATE_LOOK ||
              ((Hero *)g_hero)->state.current == HERO_STATE_LOOK_RELEASE_WAIT) &&
-            ((Hero *)g_hero)->unk20A5 != 0) {
+            ((Hero *)g_hero)->hide_hero != 0) {
             ((Hero *)g_hero)->motion.rot.f[2] = v50.z;
         } else if (((Hero *)g_hero)->attach_flags & 2) {
             ((Hero *)g_hero)->motion.rot.f[2] = v70.z;

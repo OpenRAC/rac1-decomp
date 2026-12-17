@@ -8,7 +8,7 @@
 extern char fleet_camera_pos[];
 extern char fleet_camera_rot[];
 extern float fleet_camera_yaw;
-extern short fleet_look_stat_timer;
+extern int fleet_look_stat_timer SDATA(fleet_look_stat_timer);
 extern short *fleet_moby_groups[];
 extern char fleet_paths[];
 

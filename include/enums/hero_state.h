@@ -54,6 +54,7 @@ enum HeroStateId {
     HERO_STATE_GRAPPLE_TARGET_ENTRY = 0x24,
     HERO_STATE_APPROACH_TARGET_MOBY = 0x25,
     HERO_STATE_CONSTRAIN_TO_TARGET_RADIUS = 0x26,
+    HERO_STATE_ITEM_RELEASE_WAIT_39 = 0x27, /* nothing starts it */
     HERO_STATE_GRIND = 0x28,
     HERO_STATE_GRIND_JUMP = 0x29,
     HERO_STATE_GRIND_RAIL_TRANSFER = 0x2A,
@@ -155,6 +156,22 @@ enum HeroGravityMode {
     HERO_GRAVITY_WORLD_DOWN = 0x0,
     HERO_GRAVITY_OPPOSITE_GROUND_NORMAL = 0x1,
     HERO_GRAVITY_TOWARD_REFERENCE_POINT = 0x2
+};
+
+/* Where the stick points, seen from the hero (stick_direction_vs_facing; Hero.high_jump_dir). Our names. */
+enum StickDirection { STICK_LEFT = 0, STICK_RIGHT = 1, STICK_FORWARD = 2, STICK_BACK = 3 };
+
+/* Hero.camera_id: the camera (Camera.id) that the state asks for. Our names. */
+enum HeroCameraId {
+    HERO_CAMERA_FOLLOW = 0,
+    HERO_CAMERA_RAIL = 3,
+    HERO_CAMERA_LOOK = 4,
+    HERO_CAMERA_SWINGSHOT = 7,
+    HERO_CAMERA_HOVERBOARD = 8,
+    HERO_CAMERA_SWIM = 11,
+    HERO_CAMERA_LEDGE = 13,
+    HERO_CAMERA_JUMP = 80,
+    HERO_CAMERA_LOOK_END = 81
 };
 
 /* Values of HeroState.control_mode. Our names, read from the states HeroEnterMoveState pairs with each value.

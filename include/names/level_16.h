@@ -127,7 +127,7 @@
 #define kalebo3_moby_array                                    D_L16_00160098
 #define kalebo3_coll_hit                                      D_L16_001742C0
 #define kalebo3_game_mode                                     D_L16_0015F6A8
-#define kalebo3_hero_speed_bands                              D_L16_0017C298
+#define kalebo3_hero_speed_steps                              D_L16_0017C298
 #define kalebo3_zero_vec                                      D_L16_0015F660
 #define kalebo3_attack_records                                D_L16_0017C108
 #define kalebo3_path_spring_stiffness                         D_L16_00161E54

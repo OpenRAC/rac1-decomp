@@ -2471,7 +2471,7 @@ void PickupL05_Update(char *moby) {
     if (((struct Moby *)moby)->state >= 3 && ((struct Moby *)moby)->state <= 5) {
         travel_hero = &g_hero;
         travel_hero->jump_lock_timer = 2;
-        travel_hero->unk1F4 = 2;
+        travel_hero->carried_timer = 2;
         transform_moby_vector_table_to_world_space(moby);
         if (voice_is_playing(moby, taxi_data->voice) == 0) {
             taxi_data->voice = Moby_PlaySound_i(0, 4, moby);

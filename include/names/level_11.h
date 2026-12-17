@@ -131,7 +131,7 @@
 #define l11_ocean_wave_grid_vertex_positions                      D_L11_001DA1D8
 #define pokitaru_pool_draw_tiles                                  D_L11_00161350
 #define pokitaru_fade_level                                       D_L11_0015F4FC
-#define pokitaru_hero_speed_bands                                 D_L11_0017C838
+#define pokitaru_hero_speed_steps                                 D_L11_0017C838
 #define pokitaru_zero_vec                                         D_L11_0015F660
 #define l11_ocean_wave_grid_vertex_uvs                            D_L11_001DA7E0
 #define puffoid_chase_heading_offset_limit_degrees_gp             D_L11_00162378

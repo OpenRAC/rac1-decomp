@@ -333,7 +333,7 @@ void doom_bot_spawner_update(Moby *m) {
     }
     {
         struct Hero *P = &g_hero;
-        if (P->unk20A5 != 0 && m->state < 2) {
+        if (P->hide_hero != 0 && m->state < 2) {
             m->flags = m->flags | 0x41;
         } else {
             m->flags = m->flags & 0xFFBE;

@@ -290,7 +290,7 @@
 #define hoven_pool_draw_max_255                                                    D_L12_00161290
 #define hoven_pool_draw_param_48                                                   D_L12_00161294
 #define water_tile_direction_inputs                                                D_L12_001803C0
-#define hoven_hero_speed_bands_field_18                                            D_L12_0017C2D0
+#define hoven_hero_speed_steps_field_18                                            D_L12_0017C2D0
 #define emit_phase_selected_moby_effects                                           func_L12_0030A880
 #define draw_hoven_jittered_quad_layers                                            func_L12_00309730
 #define hoven_anklebiter_nonlethal_knockback_z_scale_gp                            D_L12_00161950
@@ -302,4 +302,4 @@
 #define planetbuster_maximus_detached_owner_rotation                               D_L12_00161FD0
 #define hoven_scrolling_second_layer_fixed_alpha                                   D_L12_00162154
 #define hit_moby                                                                   D_L12_00174358
-#define D_L12_X_f                                                                  D_L12_0017C2B8
+#define hoven_hero_speed_steps                                                     D_L12_0017C2B8

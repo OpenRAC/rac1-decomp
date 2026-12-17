@@ -36,7 +36,7 @@ void decoy_update(Moby *moby) {
         }
     }
     vars->counter = vars->counter + 1;
-    if (g_hero_r4.unk20A5 != 0 && moby->state < 2)
+    if (g_hero_r4.hide_hero != 0 && moby->state < 2)
         moby->flags = moby->flags | 0x41;
     else
         moby->flags = moby->flags & 0xFFBE;

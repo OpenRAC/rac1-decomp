@@ -595,18 +595,18 @@ void update_hero_glow_and_extra_manipulators(void) {
     gc = k + 0xA0;
     b12 = t3 + 0xC;
     b = t3 + 0x4C;
-    if (((Hero *)g)->unk1EE != 0) {
+    if (((Hero *)g)->hurt_glow_timer != 0) {
         f32 kk = 1.0f;
         s32 t5 = scale_ticks(5);
         s32 t20 = scale_ticks(20);
-        s32 h = ((Hero *)g)->unk1EE;
+        s32 h = ((Hero *)g)->hurt_glow_timer;
 
         if (scale_ticks(45) - t5 < h) {
-            kk = IntToFloat(scale_ticks(45) - ((Hero *)g)->unk1EE);
+            kk = IntToFloat(scale_ticks(45) - ((Hero *)g)->hurt_glow_timer);
             kk = kk / IntToFloat(t5);
         }
-        if (((Hero *)g)->unk1EE < t20) {
-            kk = IntToFloat(((Hero *)g)->unk1EE);
+        if (((Hero *)g)->hurt_glow_timer < t20) {
+            kk = IntToFloat(((Hero *)g)->hurt_glow_timer);
             kk = kk / IntToFloat(t20);
         }
         r = r - truncate_float_to_s32((f32)r12 * kk);
@@ -1130,7 +1130,7 @@ void scan_hero_input_sequences(void) {
         if (g->state.control_mode == HERO_MODE_JUMP) {
             int b = g->state.current;
             if (b == HERO_STATE_HIGH_JUMP) {
-                int c = g->unk450;
+                int c = g->high_jump_dir;
                 if (c == 0) {
                     s = 1;
                     if (draw_map51[0])
@@ -1861,7 +1861,7 @@ void update_hero_moby(void) {
     float f20, f13;
     Vq4 v;
     g0->moby->hit_slot = 255;
-    if (g0->unk20A5 != 0) {
+    if (g0->hide_hero != 0) {
         set_hero_item_moby_flag_bit0();
     } else {
         update_hero_item_moby_flags();
@@ -1910,7 +1910,7 @@ void update_hero_vehicle_moby(void) {
     Hero *q = (Hero *)VIA_BASE(g_hero);
     float v[4];
     float f;
-    if (q->unk20A5 != 0) {
+    if (q->hide_hero != 0) {
         set_hero_moby_flag_bit0();
     } else {
         clear_hero_moby_flag_bit0();
@@ -2432,7 +2432,7 @@ typedef struct {
 
 extern float g_frame_time_sq MACRO_ADDR;
 
-/* The smoke and sparks at the hero's feet, while the timers unk49C and unk49E run. */
+/* The smoke and sparks at the hero's feet, while the timers foot_smoke_timer and foot_spark_timer run. */
 /* Adapted from Lombyte's project (GPL-3.0) for PAL: overlays/shared/ui_help_00203b18.c, FUN_L00_00209ec8. */
 void emit_hero_timed_effects(void) {
     V4 v;
@@ -2442,7 +2442,7 @@ void emit_hero_timed_effects(void) {
     float a, r, r0, f, a1, a2;
     int t, c, col, life, n1, n2, k;
     V4 *pt;
-    g = &((Hero *)VIA_BASE(g_hero))->unk49E; /* KEPT: the other fields go from it, base is the hero */
+    g = &((Hero *)VIA_BASE(g_hero))->foot_spark_timer; /* KEPT: the other fields go from it, base is the hero */
     if (FastDecTimer(g)) {
         qcopy(&v, g - 0x41E);
         base = g - 0x49E;
@@ -2453,7 +2453,7 @@ void emit_hero_timed_effects(void) {
         ((int *)&w)[2] = 0;
         w.f[3] = g_frame_time_sq * -8.0f;
         spawn_color_decaying_effect_particle((char *)&v, (char *)&w, 0);
-        ((Hero *)base)->unk49E = random_int_between(2, 3);
+        ((Hero *)base)->foot_spark_timer = random_int_between(2, 3);
     }
     if (!FastDecTimer(g - 2))
         return;
@@ -2482,7 +2482,7 @@ void emit_hero_timed_effects(void) {
     t = random_int_between(scale_ticks(3), scale_ticks(7));
     {
         Hero *b2 = (Hero *)VIA_BASE(g_hero);
-        b2->unk49C = t;
+        b2->foot_smoke_timer = t;
     }
 }
 extern struct HeroEase D_L00_0017A780[];
@@ -3012,18 +3012,18 @@ void probe_hero_airborne_wall_contact(void) {
     }
     {
         CollisionHit *q2;
-        *(u128_20b5b8 *)&k2->unk460 = *(u128_20b5b8 *)pz;
+        *(u128_20b5b8 *)&k2->wall_plane = *(u128_20b5b8 *)pz;
         q2 = (CollisionHit *)(pz - 0x40);
         f = fast_atan2(q2->normal.f[0], q2->normal.f[1]);
     }
-    k2->unk460.f[3] = f;
+    k2->wall_plane.f[3] = f;
     if (k2->state.control_mode != HERO_MODE_JUMP && k2->state.prev_control_mode != HERO_MODE_JUMP &&
         k2->state.prev2_control_mode != HERO_MODE_JUMP) {
         return;
     }
     h = (Hero *)g_hero_r10;
-    if (h->unk22B4 != 0) {
-        f = FastDiffRots(h->unk470.f[3], h->unk460.f[3]);
+    if (h->wall_jump_used != 0) {
+        f = FastDiffRots(h->wall_jump_plane.f[3], h->wall_plane.f[3]);
         if (f < 2.9670596f) {
             return;
         }

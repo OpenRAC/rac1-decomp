@@ -41,6 +41,9 @@
 #define PAD_RIGHT 0x2000
 #define PAD_DOWN 0x4000
 #define PAD_LEFT 0x8000
+#define PAD_STICK_FLICK 0x10000 /* pressed only: the left stick was pushed or turned fast */
+/* Any direction, or a flick of the stick */
+#define PAD_MOVE (PAD_UP | PAD_RIGHT | PAD_DOWN | PAD_LEFT | PAD_STICK_FLICK)
 
 struct PadState {
     u8 pad_0[256] __attribute__((aligned(16)));

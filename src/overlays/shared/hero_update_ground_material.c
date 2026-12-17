@@ -34,6 +34,7 @@
 #include "overlays/l01_novalis/hero_idle_and_items.h"
 #include "overlays/l01_novalis/hero_items_and_hud.h"
 #include "game/moby/mobyutil.h"
+#include "structs/hero_speed_step.h"
 extern Hero g_hero;
 extern char g_hero_moby[];
 extern int pad_held;
@@ -972,7 +973,7 @@ void HeroSetCollisionSize(void) {
     }
 }
 extern float g_frame_time MACRO_ADDR;
-extern float novalis_hero_speed_bands[];
+extern HeroSpeedStep novalis_hero_speed_steps[];
 extern void stick_target_v(int, float) __asm__("func_L00_00211F80");
 
 /* Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py: src/overlays/shared/ui/help/00226f10.c, FUN_L01_00232290. */
@@ -981,10 +982,10 @@ void hero_speed_from_table(void) {
     stick_target_v(0, 1.0f);
     x = &g_hero;
     if (0.0f < x->target_speed) {
-        if (x->target_speed < novalis_hero_speed_bands[3]) {
-            x->target_speed = novalis_hero_speed_bands[2] * g_frame_time;
+        if (x->target_speed < novalis_hero_speed_steps[0].next_speed) {
+            x->target_speed = novalis_hero_speed_steps[0].speed * g_frame_time;
         } else {
-            x->target_speed = novalis_hero_speed_bands[6] * g_frame_time;
+            x->target_speed = novalis_hero_speed_steps[1].speed * g_frame_time;
         }
     }
     {
@@ -1480,13 +1481,13 @@ void update_hero_timers_and_vehicle_transitions(void) {
     FastDecTimer(&g_hero_r.rail_grab_cooldown);
     FastDecTimer(&g_hero_r.grapple_lockout_timer);
     fast_dec_timer(&g_hero_r.collision_off_frames);
-    fast_dec_timer(&g_hero_r.unk1D0);
+    fast_dec_timer(&g_hero_r.item_release_timer);
     fast_dec_timer(&g_hero_r.jump_buffer_lockout);
     FastDecTimer(&g_hero_r.fidget_cooldown);
     FastDecTimer(&g_hero_r.unk1E0);
-    FastDecTimer(&g_hero_r.unk1EE);
-    FastDecTimer(&g_hero_r.unk1EA);
-    FastDecTimer(&g_hero_r.unk1F4);
+    FastDecTimer(&g_hero_r.hurt_glow_timer);
+    FastDecTimer(&g_hero_r.wall_push_timer);
+    FastDecTimer(&g_hero_r.carried_timer);
     FastDecTimer(&g_hero_r.jump_lock_timer);
     FastDecTimer(&g_hero_r.unk1DC);
     FastDecTimer(&g_hero_r.unk1F6);
@@ -1599,7 +1600,7 @@ void select_hero_locomotion_state(void) {
     char *d;
     int n;
     b = (char *)&g_hero;
-    ((struct Hero *)b)->unk2284 = 0;
+    ((struct Hero *)b)->camera_id = 0;
     stick_target_v(0, 1.0f);
     if (pad_held & (PAD_R2 | PAD_R1)) {
         l01_hero_set_state(4, 0);

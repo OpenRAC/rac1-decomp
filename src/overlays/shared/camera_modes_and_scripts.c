@@ -160,8 +160,8 @@ void update_hero_aligned_camera_from_input(Camera *o) {
     st = (FirstPersonCameraState *)o->state_buf;
     func_L00_002EB170_EB3E8(o);
     vec_scale_to_length(&up, &g_hero_r.moby->rot_row2, 1.0f);
-    if (player_camera_r.blend.phase == 0 && g_hero_r.unk20A5 == 0)
-        g_hero_r.unk20A5 = 1;
+    if (player_camera_r.blend.phase == 0 && g_hero_r.hide_hero == 0)
+        g_hero_r.hide_hero = 1;
     /* Yaw: the right stick, else the left stick, else the left and right buttons. */
     t = -g_controller_state.analog[2];
     if (t == 0.0f)
@@ -279,7 +279,7 @@ int camera_transition_update(u8 *m, char *a1) {
 
     q = camera_descriptors_r[((Camera *)m)->def_index].info;
     g = &P;
-    st = g->unk2284;
+    st = g->camera_id;
     if (st == ((Camera *)m)->id || st == 81) {
         o = g_current_follow_cam_r;
         /* Only from a camera that follows the hero, and only after 7 ticks in a row. */
@@ -376,7 +376,7 @@ void select_camera_mode_by_hero_vector_alignment(char *m) {
     Vec4A a, b, c;
     char *v;
     float len, t;
-    int st = p->unk2284;
+    int st = p->camera_id;
     if (st == 81 || st == 4)
         return;
     g = &gCameraLvl;
@@ -1008,11 +1008,11 @@ void update_target_tracking_camera_position(Camera *cam) {
     /* The lower the hero hangs below the target, the farther back and higher the camera. */
     if (hero_2ED320.swing_target_moby != 0 && hero_2ED320.state.current == HERO_STATE_GRAPPLE_SWING_ENTRY) {
         fraction = ((Moby *)hero_2ED320.swing_target_moby)->pos.z - hero_2ED320.motion.pos.f[2];
-        if (fraction > hero_2ED320.unk9A0)
-            fraction = hero_2ED320.unk9A0;
+        if (fraction > hero_2ED320.swing_rest_length)
+            fraction = hero_2ED320.swing_rest_length;
         else if (fraction < 0.0f)
             fraction = 0.0f;
-        fraction /= hero_2ED320.unk9A0;
+        fraction /= hero_2ED320.swing_rest_length;
         target = fraction + 3.65f;
         rate = fraction + fraction;
     } else {
@@ -1193,7 +1193,7 @@ done:
 /* Hands the view to the next camera once the hero no longer asks for this one. A falling hero keeps it. */
 void conditionally_set_camera_state_three(char *a) {
     struct Hero *g = (struct Hero *)g_hero;
-    if (g->unk2284 != ((Camera *)a)->id && g->state.current != HERO_STATE_FALL) {
+    if (g->camera_id != ((Camera *)a)->id && g->state.current != HERO_STATE_FALL) {
         ((Camera *)a)->handoff_state = 0;
         ((Camera *)a)->transition_state = CAMERA_TRANSITION_HANDOFF;
     }
@@ -1565,7 +1565,7 @@ int volume_camera_swing_check(char *m) {
             if (hero_data->frames_off_ground.s != 0) {
                 if (*(int *)&g_current_level_index != LEVEL_OLTANIS)
                     return 0;
-                if (hero_data->unk2284 != 13)
+                if (hero_data->camera_id != 13)
                     return 0;
             }
         }

@@ -289,7 +289,7 @@ int Camera_ActivationCheckPriority(Camera *cur, Camera *other) {
             struct Hero *base = (struct Hero *)g_hero;
             short e = cur->id;
 
-            if (e != base->unk2284) {
+            if (e != base->camera_id) {
                 return 0;
             }
             if (other->transition_state == 0 && !(state[8] > other->priority)) {
@@ -798,7 +798,7 @@ void update_camera_tracking_state(void) {
     FastVecScale(&f->hero_delta_side, &f->hero_delta_side, 1.0f / f->side_dist);
     qcopy(&f->hero_prev, &g_hero_r.motion.pos);
 
-    if (g_hero_r.unk2284 != 80 || g_hero_r.state.current == HERO_STATE_WALL_JUMP) {
+    if (g_hero_r.camera_id != 80 || g_hero_r.state.current == HERO_STATE_WALL_JUMP) {
         f->pos.f[0] = g_hero_r.motion.pos.f[0];
         f->pos.f[1] = g_hero_r.motion.pos.f[1];
         f->pos.f[2] = Cam_InterpValues_r(&f->z_vel, f->pos.f[2], g_hero_r.motion.pos.f[2], 0.0075f, 0.175f, 0.0f);

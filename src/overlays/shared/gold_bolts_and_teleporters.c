@@ -3540,7 +3540,7 @@ void initialize_camera_transform_and_paths(Camera *cam) {
 void update_camera_mode_from_preset(Camera *o) {
     CameraPreset *d = novalis_camera_descriptors_r[o->preset].preset;
 
-    if (hero_00309078.unk2284 == o->id) {
+    if (hero_00309078.camera_id == o->id) {
         if (d->target < 0) {
             return;
         }

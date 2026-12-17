@@ -96,7 +96,7 @@
 #define kerwan_hero_bones                                        D_L03_0017A800
 #define kerwan_zero_vec                                          D_L03_0015F660
 #define kerwan_mobys                                             D_L03_00160058
-#define kerwan_hero_speed_bands                                  D_L03_0017BF38
+#define kerwan_hero_speed_steps                                  D_L03_0017BF38
 #define kerwan_camera_pos                                        D_L03_00166F40
 #define kerwan_cutscene_state                                    D_L03_0016C9E0
 #define kerwan_game_mode                                         D_L03_0015F6A8

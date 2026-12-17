@@ -736,7 +736,7 @@ void novalis_elevator_update(unsigned char *moby) {
             if (data->locked == 0 && is_hero_on_moby(moby)) {
                 struct Hero *g = (struct Hero *)g_hero;
                 g->jump_lock_timer = 4;
-                g->unk1F4 = 4;
+                g->carried_timer = 4;
             }
             if (data->wait_timer != 0 ||
                 (data->unk_BC < 0.0f &&

@@ -37,6 +37,7 @@
 #include "overlays/shared/hero_vehicle_and_collision.h"
 #include "overlays/shared/visibomb_and_pyrocitor.h"
 #include "overlays/shared/hero_water_and_ground_motion.h"
+#include "structs/hero_speed_step.h"
 extern u8 hero_pos[];
 extern char g_hero_pos_z[];
 extern char hero_motion_rotation_for_local_pivot[];
@@ -2670,7 +2671,7 @@ void stick_target(float scale, int mode) {
     transform_vector_by_basis(&((Hero *)VIA_BASE(g_hero))->motion.move_dir, &v, player_camera_matrix);
     ((Hero *)VIA_BASE(g_hero))->target_speed = scale * vector_length_xy(&v);
 }
-extern float hero_speed_steps[];
+extern HeroSpeedStep hero_speed_steps[];
 extern void stick_target(float, int);
 
 /* The speed the stick asks for: a walk or a run, whichever it is pushed for. States 63 and 115 have their own speed. */
@@ -2688,10 +2689,10 @@ void update_hero_target_speed_from_stick(void) {
         return;
     }
     if (0.0f < x->target_speed) {
-        if (x->target_speed < hero_speed_steps[3]) {
-            x->target_speed = hero_speed_steps[2] * g_frame_time;
+        if (x->target_speed < hero_speed_steps[0].next_speed) {
+            x->target_speed = hero_speed_steps[0].speed * g_frame_time;
         } else {
-            x->target_speed = hero_speed_steps[6] * g_frame_time;
+            x->target_speed = hero_speed_steps[1].speed * g_frame_time;
         }
     }
     {
@@ -2773,7 +2774,7 @@ void turn_hero_toward_move_direction_with_stick_scale(void) {
     a = g_frame_scale_sq * 0.019f * s;
     c = g_frame_time * 9.948376655578613f * s;
     b = g_frame_scale_sq * 0.1f;
-    if (g->unk3BE != 0) {
+    if (g->run_quick_turn != 0) {
         a = a * 1.1f;
         c = c * 1.2f;
     }

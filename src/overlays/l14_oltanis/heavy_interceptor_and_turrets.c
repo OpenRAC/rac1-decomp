@@ -387,7 +387,7 @@ void KeyframePlatformUpdate(unsigned char *moby) {
         case PATH_MOVER_COMMAND_TRAVERSE_PATH:
             if (vars->silent == 0 && is_hero_on_moby(m)) {
                 hero.jump_lock_timer = 4;
-                hero.unk1F4 = 4;
+                hero.carried_timer = 4;
             }
             if (vars->wait != 0 ||
                 (vars->rise < 0.0f && vec_distance_xy(&m->pos, &hero.motion.pos) < 2.0f &&

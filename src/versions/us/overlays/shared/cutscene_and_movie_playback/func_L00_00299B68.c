@@ -40,7 +40,7 @@ void start_scene(int arg) {
     cinematic_mode = 2;
     level_white_fade_level = 0;
     HeroEnterMoveState(HERO_STATE_CUTSCENE, 2);
-    *(char *)&d->unk20A5 = 1;
+    *(char *)&d->hide_hero = 1;
     set_hero_item_moby_flag_bit0();
     if (active_scene_trigger_target != 0)
         *(unsigned short *)(active_scene_trigger_target + 0x34) |= 1;

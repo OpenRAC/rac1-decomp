@@ -57,15 +57,24 @@ src/game/ui/vendor.c	-	padding	retail's padding between functions
 src/game/ui/vendor.c	-	padding	retail's padding between functions
 src/game/ui/vendor.c	-	padding	retail's padding between functions
 src/game/ui/vendor.c	-	padding	retail's padding between functions
+src/overlays/l01_novalis/hero_idle_and_items.c	-	kept	a small type, for the gp-relative address; HeroVelocityKey[]
+src/overlays/l02_aridia/hero_idle_and_item_input.c	-	kept	a small type, for the gp-relative address; HeroVelocityKey[]
+src/overlays/l03_kerwan/hero_idle_and_items.c	-	kept	a small type, for the gp-relative address; HeroVelocityKey[]
 src/overlays/l04_eudora/snow_plow_and_woodcut_bot.c	leaf_update	marked	volatile: a nop stays in this delay slot (7/1572 bytes differ without it)
 src/overlays/l04_eudora/snow_plow_and_woodcut_bot.c	leaf_update	marked	volatile: a nop stays in this delay slot (7/1572 bytes differ without it)
 src/overlays/l04_eudora/walker_rig_gait.c	rig_animate	marked	the later fields are read through the rig shifted by one leg stride
+src/overlays/l05_rilgar/hero_idle_and_items.c	-	kept	a small type, for the gp-relative address; HeroVelocityKey[]
 src/overlays/l05_rilgar/sharkigator_and_faucet.c	extermitank_update	kept	the short declaration is for $gp, so volatile has to be in the cast
 src/overlays/l05_rilgar/sharkigator_and_faucet.c	extermitank_update	marked	volatile: a nop stays in this delay slot (8/3672 bytes differ without it)
+src/overlays/l06_blarg/hero_idle_and_items.c	-	kept	a small type, for the gp-relative address; HeroVelocityKey[]
 src/overlays/l07_umbris/scene_mobys_and_trails.c	MovingMobyL07_Update	kept	retail loads 0xFF before the byte. A local does that, and it is ordinary C
 src/overlays/l08_batalia/commando_deserter_and_effects.c	-	kept	short and MACRO_ADDR select how each function addresses this global
+src/overlays/l08_batalia/hero_idle_and_items.c	-	kept	a small type, for the gp-relative address; HeroVelocityKey[]
+src/overlays/l11_pokitaru/hero_idle_animation.c	-	kept	a small type, for the gp-relative address; HeroVelocityKey[]
+src/overlays/l12_hoven/hero_idle_animation.c	-	kept	a small type, for the gp-relative address; HeroVelocityKey[]
 src/overlays/l13_gemlik/qwark_starfighter_and_forcefield.c	-	kept	the calls disagree on where the float goes: the argument order changes the moves
 src/overlays/l14_oltanis/bolt_thief_and_path_cameras.c	check_path_key_camera_priority	kept	every "return 0" leaves through the one shared exit at the end
+src/overlays/l14_oltanis/hero_idle_animation.c	-	kept	a small type, for the gp-relative address; HeroVelocityKey[]
 src/overlays/l14_oltanis/wind_lightning_and_taxi.c	-	kept	short and SDATA select how each function addresses this global
 src/overlays/l14_oltanis/wind_lightning_and_taxi.c	-	kept	signed and unsigned give lh and lhu
 src/overlays/l14_oltanis/wind_lightning_and_taxi.c	-	kept	signed and unsigned give lh and lhu
@@ -73,8 +82,12 @@ src/overlays/l14_oltanis/wind_lightning_and_taxi.c	update_wind_sparks	marked	sto
 src/overlays/l15_quartu/gates_helicopters_ultramechs.c	steer_helicopter	marked	volatile: a nop stays, and so does the size (10/816 bytes differ without it)
 src/overlays/l15_quartu/gates_helicopters_ultramechs.c	steer_helicopter	marked	volatile: a nop stays, and so does the size (14/816 bytes differ without it)
 src/overlays/l15_quartu/gates_helicopters_ultramechs.c	steer_helicopter	marked	volatile: this store stays before the next load (22/816 bytes differ without it)
+src/overlays/l15_quartu/hero_idle_animation.c	-	kept	a small type, for the gp-relative address; HeroVelocityKey[]
 src/overlays/l15_quartu/scientist_and_hint_triggers.c	ultramech_scientist_update	marked	an always-true flag around the aiming block keeps retail's register allocation
+src/overlays/l16_kalebo3/hero_idle_animation.c	-	kept	a small type, for the gp-relative address; HeroVelocityKey[]
+src/overlays/l17_fleet/hero_idle_and_items.c	-	kept	a small type, for the gp-relative address; HeroVelocityKey[]
 src/overlays/l18_veldin2/deplanetizer_and_gadgebots.c	-	kept	the views place n at 0x30 and 0x34: this record is not understood yet
+src/overlays/l18_veldin2/hero_idle_and_items.c	-	kept	a small type, for the gp-relative address; HeroVelocityKey[]
 src/overlays/shared/camera_modes_and_scripts.c	camera_transition_update	kept	camera_view is gCameraLvl.follow, and the block is reached from it as retail does
 src/overlays/shared/camera_modes_and_scripts.c	turn_camera_view_toward_hero	kept	g + 0x2004 is g_hero.state.current, read from the position pointer as retail does
 src/overlays/shared/camera_modes_and_scripts.c	update_hero_aligned_camera_from_input	kept	basis is a 128-bit integer, so its y has no field
@@ -120,6 +133,9 @@ src/overlays/shared/hero_mapped_animations.c	compute_hero_ground_aligned_heading
 src/overlays/shared/hero_mapped_animations.c	configure_moby_from_source_bone4	kept	this order, and the four frame and seq bytes cleared as one word
 src/overlays/shared/hero_mapped_animations.c	request_hero_target_pose	kept	target_pose by its address, which base is then made from
 src/overlays/shared/hero_mapped_animations.c	select_hero_slot3_animation_pair	kept	tbl + n and &tbl[n] add in another order
+src/overlays/shared/hero_vehicle_and_collision.c	-	kept	a small type, for the gp-relative address; HeroVelocityKey[]
+src/overlays/shared/hero_vehicle_and_collision.c	-	kept	a small type, for the gp-relative address; int[2][2]
+src/overlays/shared/hero_vehicle_and_collision.c	try_transition_hero_water_state	kept	declared as a function without a result, so the compiler does not merge this call with the one above
 src/overlays/shared/level_runtime_and_menus.c	-	marked	a second view of map_menu_state. One view with casts matches, but reads worse
 src/overlays/shared/moby_drops_and_death.c	-	kept	short and MACRO_ADDR select how each function addresses this global
 src/overlays/shared/npc_dialog_and_pad_history.c	get_dialogue_entry	kept	the callers pass one argument, the definition takes two

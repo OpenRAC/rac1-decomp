@@ -118,7 +118,7 @@
 #define deserter_scale_manipulator                                    D_L08_0017CCC0
 #define batalia_attack_records                                        D_L08_0017C4A8
 #define batalia_coll_hit                                              D_L08_001746C0
-#define batalia_hero_speed_bands                                      D_L08_0017C638
+#define batalia_hero_speed_steps                                      D_L08_0017C638
 #define add_uv_scroll_offset                                          func_L08_00259040
 #define batalia_cannon_hud_frame_texture_offset                       D_L08_00161C30
 #define batalia_cannon_hud_marker_texture                             D_L08_00161C34

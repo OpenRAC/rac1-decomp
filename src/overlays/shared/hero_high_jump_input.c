@@ -131,7 +131,7 @@ void update_hero_locomotion_state(void) {
     char *b, *c, *d;
     int n;
     b = (char *)&g_hero;
-    ((struct Hero *)b)->unk2284 = 0;
+    ((struct Hero *)b)->camera_id = 0;
     if (((struct Hero *)b)->on_ice_ground != 0 &&
         *(float *)&g_frame_time_r * 0.5f < ((struct Hero *)b)->motion.flat_speed) {
         HeroEnterMoveState(HERO_STATE_RUN_CLEAR_VELOCITY_Z, 1);
@@ -197,7 +197,8 @@ int hero_handle_jump_press(void) {
     }
     n = get_hero_high_jump_input_window_frames();
     t = scale_ticks(5);
-    if ((pad_held & (PAD_R2 | PAD_R1)) != 0 && n > 0 && check_pad_press_separation(64, 0x1F000, t + n, n) != 0) {
+    if ((pad_held & (PAD_R2 | PAD_R1)) != 0 && n > 0 &&
+        check_pad_press_separation(PAD_CROSS, PAD_MOVE, t + n, n) != 0) {
         m = 11;
     found:
         HeroEnterMoveState(m, 1);

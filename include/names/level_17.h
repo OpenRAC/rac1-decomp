@@ -66,7 +66,7 @@
 #define fleet_frame_count                                                  D_L17_0015F6B0
 #define fleet_lean_state                                                   D_L17_0017B000
 #define fleet_paths                                                        D_L17_001B10B0
-#define fleet_hero_speed_bands                                             D_L17_0017C738
+#define fleet_hero_speed_steps                                             D_L17_0017C738
 #define fighter_jet_scale                                                  D_L17_0016211C
 #define fleet_attack_records                                               D_L17_0017C5A8
 #define fleet_game_mode                                                    D_L17_0015F6A8

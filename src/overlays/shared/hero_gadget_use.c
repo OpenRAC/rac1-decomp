@@ -726,9 +726,9 @@ int process_hero_primary_item_input(void) {
                 g_hero_h2523C8.state.current == HERO_STATE_PACK_GLIDE ||
                 g_hero_h2523C8.state.current == HERO_STATE_FALL ||
                 (g_hero_h2523C8.state.current == HERO_STATE_DOUBLE_JUMP && g_hero_h2523C8.anim_frame > 32.0f) ||
-                (g_hero_h2523C8.state.current == HERO_STATE_HIGH_JUMP && g_hero_h2523C8.unk450 != 3 &&
+                (g_hero_h2523C8.state.current == HERO_STATE_HIGH_JUMP && g_hero_h2523C8.high_jump_dir != 3 &&
                  g_hero_h2523C8.anim_frame > 18.0f) ||
-                (g_hero_h2523C8.state.current == HERO_STATE_HIGH_JUMP && g_hero_h2523C8.unk450 == 3 &&
+                (g_hero_h2523C8.state.current == HERO_STATE_HIGH_JUMP && g_hero_h2523C8.high_jump_dir == 3 &&
                  g_hero_h2523C8.anim_frame > 20.0f) ||
                 g_hero_h2523C8.state.current == HERO_STATE_ITEM_RELEASE_FALL ||
                 g_hero_h2523C8.state.current == HERO_STATE_WALL_JUMP) {
@@ -822,7 +822,7 @@ int process_hero_primary_item_input(void) {
                     ((g_controller_state.held & mask) && g_hero_h2523C8.items[0].ready_frames > scale_ticks(15))) {
                     if (g_hero_h2523C8.swing_target_in_sight != 0) {
                         if (g_hero_h2523C8.grapple_target_in_sight != 0) {
-                            if (g_hero_h2523C8.swing_target_dist < g_hero_h2523C8.unk984) {
+                            if (g_hero_h2523C8.swing_target_dist < g_hero_h2523C8.grapple_target_dist) {
                                 g_hero_h2523C8.grapple_target_in_sight = 0;
                             } else {
                                 g_hero_h2523C8.swing_target_in_sight = 0;
@@ -913,7 +913,7 @@ int process_hero_primary_item_input(void) {
                 g_hero_h2523C8.state.control_mode == HERO_MODE_CROUCH ||
                 g_hero_h2523C8.state.control_mode == HERO_MODE_LAND ||
                 g_hero_h2523C8.state.control_mode == HERO_MODE_GRIND ||
-                (g_hero_h2523C8.state.control_mode == HERO_MODE_JUMP && g_hero_h2523C8.unk4AC != 0) ||
+                (g_hero_h2523C8.state.control_mode == HERO_MODE_JUMP && g_hero_h2523C8.jump_allows_items != 0) ||
                 (g_hero_h2523C8.state.current == HERO_STATE_THROW && g_hero_h2523C8.anim_frame > 25.0f)) {
                 int t;
                 int n;
@@ -971,7 +971,7 @@ int process_hero_primary_item_input(void) {
         case ITEM_DEVASTATOR_36: {
             Moby *m;
             Moby *best;
-            MoveUsageTable *stats;
+            MoveUsage *stats;
             int now, per;
 
             if (g_hero_h2523C8.race_ammo != 0) {
@@ -1036,18 +1036,18 @@ int process_hero_primary_item_input(void) {
                     i++;
                 }
             }
-            stats = (MoveUsageTable *)usage_stats;
+            stats = (MoveUsage *)usage_stats;
             m->command = scale_ticks(7);
             g_hero_h2523C8.shot_cooldown = scale_ticks(50);
-            if (stats->e[27].count < 0xFFFF) {
-                stats->e[27].count++;
+            if (stats[27].count < 0xFFFF) {
+                stats[27].count++;
             }
             now = scale_ticks(gameplay_event_frame_count_r);
             per = 600;
-            if (now / per > stats->e[27].best_minutes) {
-                stats->e[27].best_minutes = scale_ticks(gameplay_event_frame_count_r) / 600;
+            if (now / per > stats[27].last_time) {
+                stats[27].last_time = scale_ticks(gameplay_event_frame_count_r) / 600;
             }
-            stats->e[27].level_mask = stats->e[27].level_mask | (1 << g_current_level_index_r) | 0x80000000;
+            stats[27].level_mask = stats[27].level_mask | (1 << g_current_level_index_r) | 0x80000000;
             Moby_PlaySound(0, 0, (int)m);
             moby_point_position(m, 0, v);
             create_rocket_1475_moby(m, v, best, g_hero_h2523C8.motion.rot.f[2], g_hero_h2523C8.motion.rot.f[1]);
@@ -1075,7 +1075,7 @@ int process_hero_primary_item_input(void) {
                    g_hero_h2523C8.state.current != HERO_STATE_THRUSTER_HOVER &&
                    g_hero_h2523C8.state.current != HERO_STATE_CROUCH_SWING &&
                    g_hero_h2523C8.state.current != HERO_STATE_HURT) {
-            g_hero_h2523C8.unk22CA = 0;
+            g_hero_h2523C8.hover_active = 0;
         }
     }
     return g_hero_h2523C8.state_timer < start;
@@ -1281,13 +1281,8 @@ void update_hero_hoverboard_trick_score(void) {
     if (VIA_BASE(gSpecialItems)[SPECIAL_ITEM_ZOOMERATOR] == 0)
         return;
     if (HERO->race_score != 0) {
-        MoveUsageTable *stats = (MoveUsageTable *)VIA_BASE(usage_stats);
-        if (stats->e[ITEM_HOVERBOARD].count < 0xFFFF)
-            stats->e[ITEM_HOVERBOARD].count++;
-        if (scale_ticks(gameplay_event_frame_count) / 600 > stats->e[ITEM_HOVERBOARD].best_minutes)
-            stats->e[ITEM_HOVERBOARD].best_minutes = scale_ticks(gameplay_event_frame_count) / 600;
-        stats->e[ITEM_HOVERBOARD].level_mask =
-            stats->e[ITEM_HOVERBOARD].level_mask | (1 << g_current_level_index) | 0x80000000;
+        MoveUsage *stats = (MoveUsage *)VIA_BASE(usage_stats);
+        COUNT_USE(stats[ITEM_HOVERBOARD])
     }
     /* A turn counts 10 degrees after the half. */
     for (i = 0; i < 3; i++) {

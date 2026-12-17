@@ -911,7 +911,7 @@ void rail_taxi_update(struct Moby *m) {
         case 5:
             if (is_hero_on_moby(m)) {
                 g_hero_r.jump_lock_timer = 4;
-                g_hero_r.unk1F4 = 4;
+                g_hero_r.carried_timer = 4;
             }
             if (func_L03_002D4CE0_D4560(m, v->back[m->command], &v->snd)) {
                 m->state = 6;
@@ -2165,7 +2165,7 @@ void rail_lift_update(struct Moby *m) {
         case 3:
             if (is_hero_on_moby(m)) {
                 g_hero_r.jump_lock_timer = 4;
-                g_hero_r.unk1F4 = 4;
+                g_hero_r.carried_timer = 4;
             }
             if (func_L03_002D4CE0_DE088(m, d->path[m->command], &d->snd)) {
                 m->state = 1;
@@ -2457,8 +2457,8 @@ void TutorialHintTriggerUpdate(Moby *moby) {
                 }
             }
 
-            if (((Hero *)VIA_BASE(g_hero))->unk988 != 0 && usage_stats_r[0xF].count == 0) {
-                ((Hero *)VIA_BASE(g_hero))->unk988 = 0;
+            if (((Hero *)VIA_BASE(g_hero))->swingshot_released != 0 && usage_stats_r[0xF].count == 0) {
+                ((Hero *)VIA_BASE(g_hero))->swingshot_released = 0;
                 data->f54++;
             }
             if (usage_stats_r[0xF].count == 0 &&
@@ -2766,7 +2766,7 @@ void update_smoothed_hero_relative_camera_position(void *arg) {
     float v1[4];
     float v2[4];
     struct Hero *h;
-    if (g->unk2284 != 80 || g->state.current == HERO_STATE_WALL_JUMP) {
+    if (g->camera_id != 80 || g->state.current == HERO_STATE_WALL_JUMP) {
         *(float *)(b + 0x34) = g->motion.pos.f[2];
     }
     vec_scale_to_length(v1, &g_hero.gravity_dir, -*(float *)(a + 0x10));
@@ -2813,7 +2813,7 @@ void rebuild_camera_orientation_axes(void *arg) {
 int hero_in_state_6_or_mode_50(void) {
     struct Hero *g = &g_hero;
 
-    if (g->unk2284 != 80 || g->state.current == HERO_STATE_WALL_JUMP) {
+    if (g->camera_id != 80 || g->state.current == HERO_STATE_WALL_JUMP) {
         if (g->state.current != HERO_STATE_FALL) {
             goto none;
         }

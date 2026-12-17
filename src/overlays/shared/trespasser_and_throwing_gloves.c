@@ -1419,7 +1419,7 @@ u8 *spawn_decoy(s32 value, u128_C48C8 *position, u128_C48C8 *other_position) {
         *(u16 *)(data + 0x0c) = 4;
         *(u16 *)(data + 0x0e) = 15;
         append_unique_moby_index(m, decoy_list_r, 31);
-        if (g_hero_r4.unk20A5 != 0 || g_hero_r4.hide_item != 0)
+        if (g_hero_r4.hide_hero != 0 || g_hero_r4.hide_item != 0)
             ((Moby *)m)->flags |= 0x41;
     }
     return m;
@@ -1752,7 +1752,7 @@ void decoy_update(Moby *moby) {
         }
     }
     vars->counter = vars->counter + 1;
-    if (g_hero_r4.unk20A5 != 0 && moby->state < 2)
+    if (g_hero_r4.hide_hero != 0 && moby->state < 2)
         moby->flags = moby->flags | 0x41;
     else
         moby->flags = moby->flags & 0xFFBE;
@@ -2507,7 +2507,8 @@ void swingshot_update(Moby *m) {
                 (*(M3_2C74B8 *)&d->hook->rot_row0) = (*(M3_2C74B8 *)&m->rot_row0);
             }
             if (((Hero *)g_hero_r5)->state.current == HERO_STATE_GRAPPLE_TARGET_ENTRY ||
-                (((Hero *)g_hero_r5)->state.control_mode == HERO_MODE_GRIND && ((Hero *)g_hero_r5)->unk5B4)) {
+                (((Hero *)g_hero_r5)->state.control_mode == HERO_MODE_GRIND &&
+                 ((Hero *)g_hero_r5)->grind_hook_flying)) {
                 if (hd) {
                     d->size = 0.280000001f;
                     d->scale = 1.0f;
@@ -2543,7 +2544,7 @@ void swingshot_update(Moby *m) {
             FastVecSub(&v0, &((Hero *)g_hero_r5)->grapple_target->pos, &d->hook->pos);
             speed = hd->speed;
             if (((Hero *)g_hero_r5)->state.control_mode == HERO_MODE_GRIND) {
-                speed = speed + ((Hero *)g_hero_r5)->unk574;
+                speed = speed + ((Hero *)g_hero_r5)->grind_speed;
             } else if (((Hero *)g_hero_r5)->state.prev_control_mode == HERO_MODE_JUMP ||
                        ((Hero *)g_hero_r5)->state.prev_control_mode == HERO_MODE_FALL) {
                 if (2.0f < ((Hero *)g_hero_r5)->ground_distance)
@@ -2593,10 +2594,10 @@ void swingshot_update(Moby *m) {
             d->spin = d->spin + 0.69813168f;
             d->size = d->size * (frame_scale_r * -0.100000024f + 1.0f);
             if (d->size < 0.168000013f) {
-                ((Hero *)g_hero_r5)->unk5B4 = 0;
+                ((Hero *)g_hero_r5)->grind_hook_flying = 0;
                 if (d->hook && 3.5f < fast_vec_dist(&d->hook->pos, &((Hero *)g_hero_r5)->motion.pos)) {
                     if (!(pad_2C74B8.held & ((Hero *)g_hero_r5)->items[0].button_mask)) {
-                        ((Hero *)g_hero_r5)->unk988 = 1;
+                        ((Hero *)g_hero_r5)->swingshot_released = 1;
                         HeroEnterMoveState(HERO_STATE_IDLE, 0);
                         set_hero_animation(hero_idle_sequence(0), 0, (float)scale_ticks(14));
                         m->state = 6;
@@ -2676,7 +2677,7 @@ void swingshot_update(Moby *m) {
             d->spin = d->spin + 0.69813168f;
             d->size = d->size * (frame_scale_r * -0.600000024f + 1.0f);
             if (d->size < 0.168000013f) {
-                ((Hero *)g_hero_r5)->unk99C = 1;
+                ((Hero *)g_hero_r5)->swing_hooked = 1;
                 m->state = 12;
             }
             break;
@@ -3196,7 +3197,7 @@ char *spawn_glove_of_doom_held_moby(int a0, char *pos, char *vec) {
         d->timer = 0;
         ((Moby *)m)->scale = *(float *)(*(char **)&((struct Moby *)m)->pclass + 0x24) * 0.01f;
         g = (struct Hero *)g_hero;
-        if (g->unk20A5 != 0 || g->hide_item != 0) {
+        if (g->hide_hero != 0 || g->hide_item != 0) {
             ((Moby *)m)->flags |= 0x41;
         }
         old = (char *)glove_of_doom_ring[glove_of_doom_ring_index];

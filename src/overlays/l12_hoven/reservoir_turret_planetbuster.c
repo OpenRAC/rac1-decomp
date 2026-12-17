@@ -1016,7 +1016,7 @@ void hoven_turret_update(Moby *moby) {
         }
         case 4:
             hoven_turret_manned = 1;
-            g_hero.unk20A5 = 1;
+            g_hero.hide_hero = 1;
             g_hero.collision_off_frames = scale_ticks(120);
             g_hero.invulnerable_frames = scale_ticks(120);
             if (hoven_cinematic_mode != 2 && planetbuster_death_cam_active == 0) {

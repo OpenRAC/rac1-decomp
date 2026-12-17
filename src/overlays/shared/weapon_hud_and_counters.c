@@ -1107,7 +1107,7 @@ extern int quick_select_last_state MACRO_ADDR;
 extern int quick_select_close_frame MACRO_ADDR;
 
 extern Hero g_hero_r __asm__("D_0013F450");
-extern MoveUsageTable usage_stats;
+extern MoveUsage usage_stats[];
 extern VendorItemPrice item_price_table_r[] __asm__("D_L00_001C43B0");
 extern u8 hud_item_selector_close_timer[];
 extern float quick_select_snap_margin SDATA(quick_select_snap_margin);
@@ -1226,12 +1226,12 @@ void update_hud_item_selector_selection_and_visibility(Obj_38530 *p) {
             VendorItemPrice *rr;
             int ri = id;
             if (g_hero_r.items[0].item_id != id) {
-                if (usage_stats.e[20].count < 0xFFFF)
-                    usage_stats.e[20].count++;
+                if (usage_stats[20].count < 0xFFFF)
+                    usage_stats[20].count++;
             }
-            if (scale_ticks(gameplay_event_frame_count) / 600 > usage_stats.e[20].best_minutes)
-                usage_stats.e[20].best_minutes = scale_ticks(gameplay_event_frame_count) / 600;
-            usage_stats.e[20].level_mask = usage_stats.e[20].level_mask | (1 << g_current_level_index) | 0x80000000;
+            if (scale_ticks(gameplay_event_frame_count) / 600 > usage_stats[20].last_time)
+                usage_stats[20].last_time = scale_ticks(gameplay_event_frame_count) / 600;
+            usage_stats[20].level_mask = usage_stats[20].level_mask | (1 << g_current_level_index) | 0x80000000;
             if (id == 24)
                 g_hero_r.unk1FF5 = 1;
             else

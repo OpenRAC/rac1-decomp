@@ -152,7 +152,7 @@
 #define blarg_coll_hit                                                D_L06_001746C0
 #define blarg_moby_groups                                             D_L06_001AC340
 #define blarg_scene_points                                            D_L06_0016016C
-#define blarg_hero_speed_bands                                        D_L06_0017C638
+#define blarg_hero_speed_steps                                        D_L06_0017C638
 #define blarg_attack_records                                          D_L06_0017C4A8
 #define l06_dual_texture_mesh_first_pass_vertex_color                 D_L06_00162024
 #define dual_texture_mesh_second_pass_vertex_color_gp                 D_L06_00162028
@@ -603,7 +603,7 @@
 #define blarg_hero_state_1e_clear_word                                D_L06_0016D000
 #define l06_moby_hit_entries                                          D_L06_00178980
 #define hero_run_stick_scaled_turn_threshold                          D_L06_0017C644
-#define blarg_hero_speed_bands_6                                      D_L06_0017C650
+#define blarg_hero_speed_steps_6                                      D_L06_0017C650
 #define draw_segmented_hud_meter_base                                 func_L06_0024A080
 #define blarg_frog_pvars_d0_table                                     D_L06_00161C80
 #define rotation_group_fallback_proximity_trigger_inhibit_gp          D_L06_00161DD4
