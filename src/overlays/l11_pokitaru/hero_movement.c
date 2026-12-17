@@ -4,6 +4,7 @@
 #include "callees.h"
 #include "include_asm.h"
 #include "enums/item_id.h"
+#include "structs/camera.h"
 #include "structs/usage_stats.h"
 #include "structs/pad.h"
 #include "structs/hero.h"
@@ -166,7 +167,7 @@ extern int level_frame MACRO_ADDR;
 extern int l11_look_timer_completion_count SDATA(l11_look_timer_completion_count);
 extern unsigned char *pokitaru_pool_draw_tiles MACRO_ADDR;
 extern int pokitaru_pool_draw_count MACRO_ADDR;
-extern HeroPlayerCameraView l11_camera;
+extern CameraSystem l11_camera;
 
 extern Moby *sphere_query_moby_results[];
 extern struct HeroEase pokitaru_hero_joint_eases[];
@@ -215,8 +216,8 @@ void HeroL11_UpdateMovement(void) {
                 if (g_hero.hide_hero != 0) {
                     *(u128 *)vec[0] = 0;
                     vec[0][0] = 1.0f;
-                    transform_vector_by_basis(g_hero.motion.move_dir.f, vec[0], l11_camera.f350);
-                    g_hero.motion.move_yaw = l11_camera.f158;
+                    transform_vector_by_basis(g_hero.motion.move_dir.f, vec[0], l11_camera.matrix);
+                    g_hero.motion.move_yaw = l11_camera.rot.f[2];
                     turn_to(0, g_frame_scale_sq, g_frame_scale_sq * 0.0f, g_frame_time * DEG(10000));
                     if (pokitaru_look_stat_timer > 0) {
                         if (fast_dec_timer(&pokitaru_look_stat_timer)) {
@@ -1127,8 +1128,8 @@ void HeroL11_UpdateMovement(void) {
             if (g_hero.past_apex != 0.0f) {
                 if (g_hero.air_frames.s == 0) {
                     if (g_hero.rise_fall_land_frames == 0) {
-                        l11_camera.f160 = 0.2f;
-                        l11_camera.f168 = scale_ticks(40);
+                        l11_camera.shake[0].amplitude = 0.2f;
+                        l11_camera.shake[0].frames = scale_ticks(40);
                     }
                     g_hero.rise_fall_land_frames++;
                 }

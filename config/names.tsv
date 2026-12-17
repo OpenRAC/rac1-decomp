@@ -4102,7 +4102,7 @@ D_L12_00174340	hoven_coll_hit	descriptive	config/names_local.tsv	hero_movement.c
 D_L00_0016128C	lvl_vu_chain_buffer_size	descriptive	config/names_local.tsv	scratch_buffer_offset.c:16 buffers + it like help.c with vu_chain_buffer_size; movie code reserves space from it.	
 D_L15_00180940	quartu_lights	descriptive	config/names_local.tsv	sentrybot.c:1954 0x20-byte light entries indexed by d->light, pos at +0x10.	
 D_L08_00160058	batalia_mobys	descriptive	config/names_local.tsv	bomb_and_scoutbot.c:1123 (struct Moby *)base + index: level moby array.	
-D_L18_00167700	veldin2_player_camera	descriptive	config/names_local.tsv	hero_ground_movement.c:212 move_yaw = f158 and matrix f350, as shared code does with player_camera.	l18_camera
+D_L18_00167700	l18_camera	descriptive	config/names_local.tsv	hero_ground_movement.c:212 move_yaw = f158 and matrix f350, as shared code does with player_camera.	l18_camera
 D_L05_00174340	rilgar_coll_hit	descriptive	config/names_local.tsv	hero_collision.c:339 collision hit result: moby at +0x18, point v20.	HH
 D_L01_0015F504	cutscene_active	descriptive	config/names_local.tsv	gold_bolts_and_teleporters.c:658 set to 1 when a CameraScript starts, 0 when it ends; halves effect counts while set.	
 D_L06_0017AF00	blarg_hero_joint_eases	descriptive	config/names_local.tsv	hero_movement.c:1906 writes Bone[2]/[3].f60 rotations from hero lean.	
@@ -9792,7 +9792,7 @@ D_L01_001B28E0	pool_bubble_texture_table	descriptive	the NTSC decomp	pool_bubble
 D_L01_001B28E4	pool_bubbles_texture_table	descriptive	the NTSC decomp	pool_bubbles_texture_table at US level 01 0x001B25E4 (src/overlays/l01/mobys/pool_bubbles.c); US/PAL address translation (code of both refers to it)	novalis_part_type57_textures
 D_L02_0015F768	aridia_usage_event_timer	descriptive	config/names_local.tsv	countdown; at 0 bumps usage_stats f90 and is set to -1 (as batalia_usage_event_timer)	
 D_L02_0015F76C	l02_look_timer_expiration_count	descriptive	the NTSC decomp	l02_look_timer_expiration_count at US level 02 0x0015F68C (src/overlays/l02/hero/update_hero_state_motion.c); US/PAL address translation (code of both refers to it)	aridia_usage_event_count
-D_L02_00167300	aridia_player_camera	descriptive	config/names_local.tsv	camera matrix f350 and yaw f158 steer the hero (as batalia_player_camera)	l02_camera_lui
+D_L02_00167300	l02_camera	descriptive	config/names_local.tsv	camera matrix f350 and yaw f158 steer the hero (as batalia_player_camera)	l02_camera_lui
 D_L02_00178580	l02_sphere_query_moby_results	descriptive	the NTSC decomp	l02_sphere_query_moby_results at US level 02 0x00178500 (src/overlays/l02/hero/update_hero_state_motion.c); US/PAL address translation (code of both refers to it)	aridia_coll_sphere_moby_hits
 D_L02_00178780	l02_moby_hurt_response_entries	descriptive	the NTSC decomp	l02_moby_hurt_response_entries at US level 02 0x00178700 (src/overlays/l02/hero/update_hero_state_motion.c); US/PAL address translation (code of both refers to it)	aridia_moby_hits
 D_L02_0017C2A8	aridia_attack_records	descriptive	config/names_local.tsv	indexed by g_hero.attack_record for frame windows f18/f20 (as batalia_attack_records)	
@@ -11696,7 +11696,7 @@ D_L00_00173F80	coll_hit_normal	descriptive	config/names_local.tsv	kept: the NTSC
 D_L00_001CA7C0	vendor_menu	descriptive	config/names_local.tsv	kept: the NTSC decomp holds its name for this symbol	
 D_L01_0016016C	camera_points	descriptive	config/names_local.tsv	kept: the NTSC decomp holds its name for this symbol	l01_cuboids_macro
 D_L01_00179910	help_state	descriptive	config/names_local.tsv	kept: the NTSC decomp holds its name for this symbol	
-D_L06_00167500	referencePosition	descriptive	config/names_local.tsv	kept: the NTSC decomp holds its name for this symbol	l06_camera
+D_L06_00167500	l06_camera	descriptive	config/names_local.tsv	kept: the NTSC decomp holds its name for this symbol	l06_camera
 D_L11_0016016C	path_points_14b0	descriptive	config/names_local.tsv	kept: the NTSC decomp holds its name for this symbol	l11_cuboids
 func_001E9770	noop_callback_a	descriptive	the NTSC decomp	noop_callback_a at US boot 0x001E93F0 (src/game/update_resident_gameplay_state.c); US function table counterpart	
 func_001E9788	noop_callback_d	descriptive	the NTSC decomp	noop_callback_d at US boot 0x001E9408 (src/game/update_resident_gameplay_state.c); US function table counterpart	

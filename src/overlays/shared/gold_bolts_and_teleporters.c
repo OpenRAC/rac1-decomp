@@ -223,13 +223,13 @@ void rail_hero_motion_update(struct Moby *m) {
         g_hero_r.rail_ride_pitch = fast_atan2(vector_length_xy(&dir), dir.f[2]);
         g_hero_r.rail_yaw = fast_atan2(dir.f[0], dir.f[1]);
         dir.i[2] = 0;
-        if (g_hero_r.unk9DC < d->speed) {
-            ApproachValue_r(&g_hero_r.unk9DC, d->speed, (*(f32 *)&D_0015EE70_F7700) * 6.0f);
+        if (g_hero_r.rail_speed < d->speed) {
+            ApproachValue_r(&g_hero_r.rail_speed, d->speed, (*(f32 *)&D_0015EE70_F7700) * 6.0f);
         } else {
-            ApproachValue_r(&g_hero_r.unk9DC, d->speed, (*(f32 *)&D_0015EE70_F7700) * 6.0f);
+            ApproachValue_r(&g_hero_r.rail_speed, d->speed, (*(f32 *)&D_0015EE70_F7700) * 6.0f);
         }
         if (0.001f < FastVecLength(&dir)) {
-            vec_scale_to_length(&g_hero_r.motion.platform_delta, &dir, g_hero_r.unk9DC);
+            vec_scale_to_length(&g_hero_r.motion.platform_delta, &dir, g_hero_r.rail_speed);
         }
         FastVecSub(&pull, &best_pt, &g_hero_r.motion.pos);
         rate = g_frame_time_r * 5.0f;
@@ -2455,7 +2455,7 @@ struct HoverVars {
     u8 pad40[16];
     s16 stuck; /* 0x50: frames it has been blocked and nearly still */
     u8 pad52[14];
-    struct Moby *target; /* 0x60: set by FUN_L01_0030d5f0 */
+    struct Moby *target; /* 0x60: set by try_fire_sandmouse_projectile */
 };
 struct HoverTuning {
     s32 unk0; /* passed to FUN_L00_00258ad0 */

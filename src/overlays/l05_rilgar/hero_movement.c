@@ -4,6 +4,7 @@
 #include "callees.h"
 #include "include_asm.h"
 #include "enums/item_id.h"
+#include "structs/camera.h"
 #include "structs/usage_stats.h"
 #include "structs/pad.h"
 #include "structs/hero.h"
@@ -77,7 +78,7 @@ extern int rilgar_frame_count MACRO_ADDR;
 extern int l05_look_timer_expiry_count SDATA(l05_look_timer_expiry_count);
 extern unsigned char *rilgar_water_patches MACRO_ADDR;
 extern int rilgar_water_patch_count MACRO_ADDR;
-extern HeroPlayerCameraView l05_camera;
+extern CameraSystem l05_camera;
 
 extern Moby *rilgar_nearby_mobys[];
 extern FVec4 l05_hoverboard_trick_rotation_pivots[];
@@ -131,8 +132,8 @@ void Hero_UpdateMovement(void) {
                 if (g_hero.hide_hero != 0) {
                     *(u128 *)vec[0] = 0;
                     vec[0][0] = 1.0f;
-                    transform_vector_by_basis(g_hero.motion.move_dir.f, vec[0], l05_camera.f350);
-                    g_hero.motion.move_yaw = l05_camera.f158;
+                    transform_vector_by_basis(g_hero.motion.move_dir.f, vec[0], l05_camera.matrix);
+                    g_hero.motion.move_yaw = l05_camera.rot.f[2];
                     turn_to_v(g_frame_scale_sq, g_frame_scale_sq * 0.0f, g_frame_time * DEG(10000), 0);
                     if (rilgar_usage_event_timer > 0) {
                         if (fast_dec_timer(&rilgar_usage_event_timer)) {
@@ -779,8 +780,8 @@ void Hero_UpdateMovement(void) {
                     g_hero.boost_min_frames = scale_ticks(20);
                 }
                 g_hero.board_boost_active = 1;
-                Spring(&g_hero.unk87C, &g_hero.unk858, DEG(70), g_frame_scale_sq * 0.01f, g_frame_scale_sq * 0.3f,
-                       g_frame_time * DEG(40));
+                Spring(&g_hero.board_fov, &g_hero.board_fov_rate, DEG(70), g_frame_scale_sq * 0.01f,
+                       g_frame_scale_sq * 0.3f, g_frame_time * DEG(40));
                 ApproachValue(&g_hero.boost_speed, g_frame_time * 11.0f, g_frame_time_sq * 20.0f);
                 if (g_hero.boost_pad_timer != 0) {
                     fast_dec_timer(&g_hero.boost_pad_timer);
@@ -792,8 +793,8 @@ void Hero_UpdateMovement(void) {
                 }
             } else {
                 g_hero.board_boost_active = 0;
-                Spring(&g_hero.unk87C, &g_hero.unk858, DEG(70), g_frame_scale_sq * 0.007f, g_frame_scale_sq * 0.3f,
-                       g_frame_time * DEG(30));
+                Spring(&g_hero.board_fov, &g_hero.board_fov_rate, DEG(70), g_frame_scale_sq * 0.007f,
+                       g_frame_scale_sq * 0.3f, g_frame_time * DEG(30));
                 ApproachValue(&g_hero.boost_speed, 0.0f, g_frame_time_sq * 10.0f);
             }
             if (g_hero.air_frames.s == 0) {
@@ -831,7 +832,7 @@ void Hero_UpdateMovement(void) {
             }
             if (g_hero.frames_off_ground.s == 0 || g_hero.trick_input == 0) {
                 smooth_and_clamp_value_pair(vec[0], g_hero.smoothed_steer_stick.f, g_frame_scale_sq * 0.17f);
-                g_hero.motion.move_yaw = FastAddRots(l05_camera.f158, fast_atan2(-vec[0][1], vec[0][0]));
+                g_hero.motion.move_yaw = FastAddRots(l05_camera.rot.f[2], fast_atan2(-vec[0][1], vec[0][0]));
                 if (g_hero.stick_magnitude > 0.2f) {
                     float ka;
                     float kb;
@@ -1324,8 +1325,8 @@ void Hero_UpdateMovement(void) {
             if (g_hero.past_apex != 0.0f) {
                 if (g_hero.air_frames.s == 0) {
                     if (g_hero.rise_fall_land_frames == 0) {
-                        l05_camera.f160 = 0.2f;
-                        l05_camera.f168 = scale_ticks(40);
+                        l05_camera.shake[0].amplitude = 0.2f;
+                        l05_camera.shake[0].frames = scale_ticks(40);
                     }
                     g_hero.rise_fall_land_frames++;
                 }

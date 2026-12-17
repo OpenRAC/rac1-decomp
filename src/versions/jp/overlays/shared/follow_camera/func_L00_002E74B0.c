@@ -16,7 +16,7 @@ void follow_camera_apply_overrides(Camera *o) {
     u8 *e;
 
     s = &((FollowCameraState *)o->state_buf)->control;
-    if (hero74.camera_id == 13 && s->mode != 333) {
+    if (hero74.camera_id == HERO_CAMERA_LEDGE && s->mode != 333) {
         f = FastAddRots(hero74.ledge_normal_yaw, DEG(180));
         v[0] = FastCos(f);
         v[1] = FastSin(f);

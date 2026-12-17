@@ -64,7 +64,7 @@ int l17_HeroEnterMoveState(int state, int play_anim) {
             }
             qcopy(&g_hero.motion.momentum, &g_hero.motion.resolved_velocity);
             if (g_hero.on_ice_ground != 0 && vector_length_xy(&g_hero.motion.momentum) > g_frame_time * 0.5f) {
-                l17_HeroEnterMoveState(HERO_STATE_RUN_CLEAR_VELOCITY_Z, 1);
+                l17_HeroEnterMoveState(HERO_STATE_ICE_RUN, 1);
                 return 0;
             }
             if (g_hero.on_slip_ground != 0 && g_hero.frames_off_ground.s == 0) {
@@ -350,7 +350,7 @@ int l17_HeroEnterMoveState(int state, int play_anim) {
             set_hero_animation(HERO_ANIM_ITEM_BUTTON_HOLD, 0, scale_ticks(5));
             break;
         case HERO_STATE_RUN:
-        case HERO_STATE_RUN_CLEAR_VELOCITY_Z:
+        case HERO_STATE_ICE_RUN:
         case HERO_STATE_MAGNET_RUN:
         case HERO_STATE_WADE:
             g_hero.state.control_mode = HERO_MODE_RUN;
@@ -373,13 +373,13 @@ int l17_HeroEnterMoveState(int state, int play_anim) {
                 l17_HeroEnterMoveState(HERO_STATE_SLIP, 1);
                 return 0;
             }
-            if (g_hero.on_ice_ground != 0 || g_hero.state.current == HERO_STATE_RUN_CLEAR_VELOCITY_Z) {
+            if (g_hero.on_ice_ground != 0 || g_hero.state.current == HERO_STATE_ICE_RUN) {
                 if (g_frame_time * 7.7f < g_hero.ground_speed)
                     g_hero.ground_speed = g_frame_time * 7.7f;
                 g_hero.motion.velocity.f[2] = 0.0f;
                 ClampVectorLength(&g_hero.motion.velocity, g_frame_time * 7.7f);
                 g_hero.ice_ground_pitch.i = 0;
-                g_hero.state.current = HERO_STATE_RUN_CLEAR_VELOCITY_Z;
+                g_hero.state.current = HERO_STATE_ICE_RUN;
                 set_hero_animation(HERO_ANIM_ICE_RUN, 0, scale_ticks(8));
             } else if (g_hero.wading != 0 || g_hero.state.current == HERO_STATE_WADE) {
                 g_hero.state.current = HERO_STATE_WADE;
@@ -451,7 +451,7 @@ int l17_HeroEnterMoveState(int state, int play_anim) {
             g_hero.camera_id = HERO_CAMERA_FOLLOW;
             qcopy(&g_hero.motion.momentum, &g_hero.motion.resolved_velocity);
             if (g_hero.on_ice_ground != 0) {
-                l17_HeroEnterMoveState(HERO_STATE_RUN_CLEAR_VELOCITY_Z, 1);
+                l17_HeroEnterMoveState(HERO_STATE_ICE_RUN, 1);
                 return 0;
             }
             if (g_hero.on_slip_ground != 0 && g_hero.frames_off_ground.s == 0) {

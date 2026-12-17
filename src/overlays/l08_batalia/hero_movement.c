@@ -4,6 +4,7 @@
 #include "callees.h"
 #include "include_asm.h"
 #include "enums/item_id.h"
+#include "structs/camera.h"
 #include "structs/usage_stats.h"
 #include "structs/pad.h"
 #include "structs/hero.h"
@@ -184,7 +185,7 @@ extern int batalia_frame_count MACRO_ADDR;
 extern int l08_look_timer_completion_count SDATA(l08_look_timer_completion_count);
 extern unsigned char *batalia_pool_draw_tiles MACRO_ADDR;
 extern int batalia_pool_draw_count MACRO_ADDR;
-extern HeroPlayerCameraView l08_camera;
+extern CameraSystem l08_camera;
 
 extern int *l08_sphere_query_moby_results[];
 extern ItemDef batalia_item_info[];
@@ -239,8 +240,8 @@ void HeroL08_UpdateStatePhysics(void) {
                 if (g_hero.hide_hero != 0) {
                     *(u128 *)vec[0] = 0;
                     vec[0][0] = 1.0f;
-                    transform_vector_by_basis(g_hero.motion.move_dir.f, vec[0], l08_camera.f350);
-                    g_hero.motion.move_yaw = l08_camera.f158;
+                    transform_vector_by_basis(g_hero.motion.move_dir.f, vec[0], l08_camera.matrix);
+                    g_hero.motion.move_yaw = l08_camera.rot.f[2];
                     turn_to(0, g_frame_scale_sq, g_frame_scale_sq * 0.0f, g_frame_time * DEG(10000));
                     if (batalia_usage_event_timer > 0) {
                         if (fast_dec_timer(&batalia_usage_event_timer)) {
@@ -1127,8 +1128,8 @@ void HeroL08_UpdateStatePhysics(void) {
             if (g_hero.past_apex != 0.0f) {
                 if (g_hero.air_frames.s == 0) {
                     if (g_hero.rise_fall_land_frames == 0) {
-                        l08_camera.f160 = 0.2f;
-                        l08_camera.f168 = scale_ticks(40);
+                        l08_camera.shake[0].amplitude = 0.2f;
+                        l08_camera.shake[0].frames = scale_ticks(40);
                     }
                     g_hero.rise_fall_land_frames++;
                 }
@@ -1947,9 +1948,9 @@ void HeroL08_UpdateStatePhysics(void) {
                             float a;
 
                             stick_target(1.0f, 0);
-                            a = FastDiffRots(g_hero.motion.move_yaw, l08_camera.f158);
+                            a = FastDiffRots(g_hero.motion.move_yaw, l08_camera.rot.f[2]);
                             if (FastDiffRots(a, DEG(90)) < DEG(70) || FastDiffRots(a, -DEG(90)) < DEG(70)) {
-                                if (FastDiffRots(FastSubRots(g_hero.motion.move_yaw, l08_camera.f158), DEG(90)) <
+                                if (FastDiffRots(FastSubRots(g_hero.motion.move_yaw, l08_camera.rot.f[2]), DEG(90)) <
                                     DEG(45)) {
                                     g_hero.grind_pose = 2;
                                 } else {

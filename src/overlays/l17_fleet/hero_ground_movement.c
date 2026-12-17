@@ -4,6 +4,7 @@
 #include "callees.h"
 #include "include_asm.h"
 #include "enums/item_id.h"
+#include "structs/camera.h"
 #include "structs/usage_stats.h"
 #include "structs/pad.h"
 #include "structs/hero.h"
@@ -75,7 +76,7 @@ extern int fleet_frame_count MACRO_ADDR;
 extern int l17_look_usage_event_count SDATA(l17_look_usage_event_count);
 extern unsigned char *fleet_water_patches MACRO_ADDR;
 extern int fleet_water_patch_count MACRO_ADDR;
-extern HeroPlayerCameraView l17_camera;
+extern CameraSystem l17_camera;
 
 extern int *nearby_moby_query_results[];
 extern ItemDef fleet_item_defs[];
@@ -136,8 +137,8 @@ void l17_hero_update_movement(void) {
                 if (g_hero.hide_hero != 0) {
                     *(u128 *)vec[0] = 0;
                     vec[0][0] = 1.0f;
-                    transform_vector_by_basis(g_hero.motion.move_dir.f, vec[0], l17_camera.f350);
-                    g_hero.motion.move_yaw = l17_camera.f158;
+                    transform_vector_by_basis(g_hero.motion.move_dir.f, vec[0], l17_camera.matrix);
+                    g_hero.motion.move_yaw = l17_camera.rot.f[2];
                     turn_to(0, g_frame_scale_sq, g_frame_scale_sq * 0.0f, g_frame_time * DEG(10000));
                     if (fleet_look_stat_timer > 0) {
                         if (fast_dec_timer(&fleet_look_stat_timer)) {
@@ -1055,8 +1056,8 @@ void l17_hero_update_movement(void) {
             if (g_hero.past_apex != 0.0f) {
                 if (g_hero.air_frames.s == 0) {
                     if (g_hero.rise_fall_land_frames == 0) {
-                        l17_camera.f160 = 0.2f;
-                        l17_camera.f168 = scale_ticks(40);
+                        l17_camera.shake[0].amplitude = 0.2f;
+                        l17_camera.shake[0].frames = scale_ticks(40);
                     }
                     g_hero.rise_fall_land_frames++;
                 }
@@ -1617,7 +1618,7 @@ void l17_hero_update_movement(void) {
                 add_hero_gravity_offset(g_hero.motion.velocity.f, g_hero.motion.velocity.f, g_frame_time_sq * 54.0f);
             }
         } break;
-        case HERO_STATE_RUN_CLEAR_VELOCITY_Z:
+        case HERO_STATE_ICE_RUN:
             update_hero_planar_movement_velocity();
             Hero_SetTiltSpringParams(0.04f, 0.2f);
             Hero_SetTiltSpringParams(0.04f, 0.2f);
@@ -1977,9 +1978,9 @@ void l17_hero_update_movement(void) {
                             float a;
 
                             stick_target(1.0f, 0);
-                            a = FastDiffRots(g_hero.motion.move_yaw, l17_camera.f158);
+                            a = FastDiffRots(g_hero.motion.move_yaw, l17_camera.rot.f[2]);
                             if (FastDiffRots(a, DEG(90)) < DEG(70) || FastDiffRots(a, -DEG(90)) < DEG(70)) {
-                                if (FastDiffRots(FastSubRots(g_hero.motion.move_yaw, l17_camera.f158), DEG(90)) <
+                                if (FastDiffRots(FastSubRots(g_hero.motion.move_yaw, l17_camera.rot.f[2]), DEG(90)) <
                                     DEG(45)) {
                                     g_hero.grind_pose = 2;
                                 } else {

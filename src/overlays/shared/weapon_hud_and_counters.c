@@ -1225,13 +1225,8 @@ void update_hud_item_selector_selection_and_visibility(Obj_38530 *p) {
         if (sel >= 0 && (id = hud_selector_slot_tables_r[(*(s32 *)&quick_select_page)][sel].selection_id) != 0) {
             VendorItemPrice *rr;
             int ri = id;
-            if (g_hero_r.items[0].item_id != id) {
-                if (usage_stats[20].count < 0xFFFF)
-                    usage_stats[20].count++;
-            }
-            if (scale_ticks(gameplay_event_frame_count) / 600 > usage_stats[20].last_time)
-                usage_stats[20].last_time = scale_ticks(gameplay_event_frame_count) / 600;
-            usage_stats[20].level_mask = usage_stats[20].level_mask | (1 << g_current_level_index) | 0x80000000;
+            if (g_hero_r.items[0].item_id != id)
+                COUNT_USE(usage_stats[USAGE_QUICK_SELECT])
             if (id == 24)
                 g_hero_r.refill_drones = 1;
             else

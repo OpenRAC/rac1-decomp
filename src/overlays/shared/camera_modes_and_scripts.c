@@ -1564,7 +1564,7 @@ int volume_camera_swing_check(char *m) {
             if (hero_data->frames_off_ground.s != 0) {
                 if (*(int *)&g_current_level_index != LEVEL_OLTANIS)
                     return 0;
-                if (hero_data->camera_id != 13)
+                if (hero_data->camera_id != HERO_CAMERA_LEDGE)
                     return 0;
             }
         }

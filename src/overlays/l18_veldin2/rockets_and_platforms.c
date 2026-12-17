@@ -733,7 +733,7 @@ void func_L18_002D7310_r(unsigned char *m) {
     }
     hit = MobyGetHitMessage(m, 0x330000, 0);
     ((Moby *)m)->hit_slot = 255;
-    if (g->coll_hit_moby == m || *(unsigned char **)&g->unk240 == m || d->landed != 0) {
+    if (g->coll_hit_moby == m || *(unsigned char **)&g->moby_ahead == m || d->landed != 0) {
         spawn_explosion(m, veldin2_zero_vec_r, 0, 1.5f, 1.0f, 20, 6, 32, 3.0f, 1.5f, 9.0f, 1.5f, 1, 0.0f, 1, 0, -1, 0);
         ((Moby *)m)->state = 5;
         *(short *)&((Moby *)m)->flags = (*(short *)&((Moby *)m)->flags | 0x41) & ~0x1000;
@@ -2585,7 +2585,7 @@ void refresh_moby_position_and_activate(unsigned char *arg, void *src, void *pos
     }
 }
 
-extern float veldin2_player_camera[];
+extern float l18_camera[];
 extern float homing_spark_quad_uvs[][2];
 extern float homing_spark_quad_vertices[][4][4];
 extern int l18_homing_spark_blend_minuend_selector SDATA(l18_homing_spark_blend_minuend_selector);
@@ -2613,10 +2613,8 @@ void homing_spark_draw(char *moby) {
     struct HomingSparkVars *data = (struct HomingSparkVars *)((Moby *)moby)->pvars;
 
     clear_u64_value(rot);
-    rot[2] = fast_atan2(veldin2_player_camera[0x50] - ((Moby *)moby)->pos.x,
-                        veldin2_player_camera[0x51] - ((Moby *)moby)->pos.y);
-    rot[1] = -fast_atan2(vec_distance_xy(moby + 0x10, &veldin2_player_camera[0x50]),
-                         veldin2_player_camera[0x52] - ((Moby *)moby)->pos.z);
+    rot[2] = fast_atan2(l18_camera[0x50] - ((Moby *)moby)->pos.x, l18_camera[0x51] - ((Moby *)moby)->pos.y);
+    rot[1] = -fast_atan2(vec_distance_xy(moby + 0x10, &l18_camera[0x50]), l18_camera[0x52] - ((Moby *)moby)->pos.z);
     euler_to_matrix(m[0][0], rot);
     euler_to_matrix(m[1][0], rot);
     FastVecScale(m[1][1], m[1][1], data->speed);
@@ -2843,7 +2841,7 @@ void spawn_explosion_burst(void *source_moby) {
                             homing_spark_glow3_gba[1], homing_spark_glow3_gba[2]);
     }
     if (F(homing_spark_burst_shake_amplitude) > 0.0f) {
-        L18FlareView *camera = (L18FlareView *)veldin2_player_camera;
+        L18FlareView *camera = (L18FlareView *)l18_camera;
         camera->shake_amplitude = F(homing_spark_burst_shake_amplitude);
         camera->shake_frames = scale_ticks(I(homing_spark_burst_shake_frames));
     }

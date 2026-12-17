@@ -1357,12 +1357,12 @@ struct Manip_F9E50;
 struct GifEntry_F9E50;
 struct AnimSeq_F9E50;
 
-extern char aridia_player_camera[];
+extern char l02_camera[];
 
 /* Sets the vendor camera mode; mode 3 also aims it from the hero's position.
    Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py: src/overlays/l02/gameplay/vendor/002ebf20.c, FUN_L02_002f8a18. */
 void set_active_camera_mode(int mode, int arg) {
-    char *g = aridia_player_camera;
+    char *g = l02_camera;
     char *cam = *(char **)(g + 0x180);
     char *d = *(char **)(cam + 0x70);
     char *e = d + 0xE0;

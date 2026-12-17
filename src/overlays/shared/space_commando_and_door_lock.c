@@ -1023,7 +1023,7 @@ void set_moby_state_two(char *arg) {
 }
 /* Draws a spinning 4-quad textured cage plus a fading inner quad around the moby (data at moby+0x78: scale at 0x24, uv
    scroll at 0x1C, fade at 0x20; both advance 0.01 per call and wrap at 1.0): corners come from the level tables
-   door_lock_glow_corner_vertices/ECB0/ECF8/ED20 rotated by a matrix built from referencePosition+0x158, each quad
+   door_lock_glow_corner_vertices/ECB0/ECF8/ED20 rotated by a matrix built from l06_camera+0x158, each quad
    submitted with draw_world_quad. Written from the asm alone (no NTSC draft); the packet layout (pos 0x00, colour
    0x40, uv 0x50, tags 0x70) follows its stores. Nothing unchecked. */
 typedef struct {
@@ -1033,7 +1033,7 @@ typedef struct {
     long tag[4];
 } Pkt89B8 __attribute__((aligned(16)));
 
-extern char referencePosition[];
+extern char l06_camera[];
 extern int door_lock_glow_quad_corner_indices[][4];
 extern float door_lock_glow_corner_uvs[][2];
 extern char door_lock_glow_corner_vertices[];
@@ -1048,7 +1048,7 @@ void draw_bot_door_lock_glow(char *o) {
     char *data = *(char **)&((Moby *)o)->pvars;
     float f;
     int i, col;
-    float *g = (float *)referencePosition;
+    float *g = (float *)l06_camera;
     float *g2;
 
     axis[2] = g[0x56];
@@ -1131,7 +1131,7 @@ void draw_bot_door_lock_glow(char *o) {
         *(u128 *)w[2] = *(u128 *)c[2];
         *(u128 *)w[3] = *(u128 *)c[3];
     }
-    g2 = (float *)referencePosition;
+    g2 = (float *)l06_camera;
     axis[2] = g2[0x56];
     axis[0] = 0.0f;
     axis[1] = 0.0f;
@@ -1191,7 +1191,7 @@ void activate_bot_door_lock_target(unsigned char *a, unsigned char *m) {
             break;
     }
 }
-/* The NTSC decomp's matched C for the same instructions (FUN_L06_00307d30), carried to PAL's
+/* The NTSC decomp's matched C for the same instructions (bot_door_lock_update), carried to PAL's
    names by OpenRAC's tools/port.py. Not a PAL match: PAL's compiler gives our 1680 bytes for retail's 1664 bytes. */
 void activate_bot_door_lock_target(unsigned char *a, unsigned char *m);
 typedef int OvlQuad_p __attribute__((mode(TI)));

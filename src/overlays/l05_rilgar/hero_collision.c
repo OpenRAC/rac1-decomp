@@ -107,7 +107,7 @@ void l05_apply_hero_selected_flags_and_state_transitions(void) {
     }
     if (s == 6) {
         Hero *g = &g_hero;
-        g->unk12E9 = 1;
+        g->selector_6 = 1;
     }
     if (s == GROUND_SLIDE) {
         Hero *g = &g_hero;
@@ -568,7 +568,8 @@ void l05_apply_hero_motion_and_resolve_collisions(void) {
         if (coll_line(position, plane.f, 2, 0, 0)) {
             char *hit = collision_hit_moby;
 
-            if (!hit || *(short *)(hit + 0xA6) == 502 || *(short *)(hit + 0xA6) == 1439) {
+            if (!hit || ((Moby *)hit)->oclass == MOBY_CLASS_METAL_CRATE ||
+                ((Moby *)hit)->oclass == MOBY_CLASS_GRINDRAIL_GATE_1439) {
                 player = &g_hero;
                 if (!player->collision_off_frames) {
                     float length;

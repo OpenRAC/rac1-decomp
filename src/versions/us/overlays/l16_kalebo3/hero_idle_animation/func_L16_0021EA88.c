@@ -337,7 +337,7 @@ int l16_HeroEnterMoveState(int state, int play_anim) {
                 g_hero.hoverboard_moby = board;
                 g_hero.race_prize_giver = kalebo3_moby_array + (((HoverboardVars *)board->pvars)->prize_giver << 8);
                 g_hero.board_gravity = g_frame_time_sq * 22.0f;
-                g_hero.unk87C = DEG(70);
+                g_hero.board_fov = DEG(70);
                 g_hero.trick_hud_handle = -1;
                 if (VIA_BASE(gSpecialItems)[SPECIAL_ITEM_ZOOMERATOR] != 0) {
                     hud_release_held_element();

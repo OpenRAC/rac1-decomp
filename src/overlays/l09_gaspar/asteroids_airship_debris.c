@@ -1512,8 +1512,8 @@ extern char gaspar_coll_hit_normal[];
 
 extern int coll_line_r2(void *, void *, int, void *, void *) __asm__("func_L00_001EFFF0");
 
-/* The heavier tumbling debris: as FUN_L09_002ef430, inside a 2..1021 box, with eight sparks; on a hit it either slows
-   down or bounces off, shrinking, with a new random spin.
+/* The heavier tumbling debris: as tumbling_debris_update, inside a 2..1021 box, with eight sparks; on a hit it either
+   slows down or bounces off, shrinking, with a new random spin.
    Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py: src/overlays/l09/gameplay/entities/0021e538.c, FUN_L09_002ef9b0. */
 void shrinking_tumbling_debris_update(struct Moby *moby) {
     float old[4];

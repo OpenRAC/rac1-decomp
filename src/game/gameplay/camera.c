@@ -798,7 +798,7 @@ void update_camera_tracking_state(void) {
     FastVecScale(&f->hero_delta_side, &f->hero_delta_side, 1.0f / f->side_dist);
     qcopy(&f->hero_prev, &g_hero_r.motion.pos);
 
-    if (g_hero_r.camera_id != 80 || g_hero_r.state.current == HERO_STATE_WALL_JUMP) {
+    if (g_hero_r.camera_id != HERO_CAMERA_JUMP || g_hero_r.state.current == HERO_STATE_WALL_JUMP) {
         f->pos.f[0] = g_hero_r.motion.pos.f[0];
         f->pos.f[1] = g_hero_r.motion.pos.f[1];
         f->pos.f[2] = Cam_InterpValues_r(&f->z_vel, f->pos.f[2], g_hero_r.motion.pos.f[2], 0.0075f, 0.175f, 0.0f);

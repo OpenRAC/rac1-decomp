@@ -82,7 +82,7 @@ struct DriftVars {
     Vec4A spin; /* 0x10 */
 };
 
-extern f32 referencePosition[];
+extern f32 l06_camera[];
 typedef u32 u128_FE5D0 __attribute__((mode(TI), aligned(16)));
 typedef struct {
     u128_FE5D0 v[4];
@@ -117,8 +117,8 @@ void draw_dual_texture_50_quad_mesh(void) {
     float matrix[4][4] __attribute__((aligned(16)));
     float vec2[4] __attribute__((aligned(16)));
     float vec1[4] __attribute__((aligned(16)));
-    float y_offset = (dual_texture_mesh_first_pass_u_offset_multiplier_gp)*referencePosition[86];
-    float x_offset = (dual_texture_mesh_first_pass_v_offset_multiplier_gp)*referencePosition[85];
+    float y_offset = (dual_texture_mesh_first_pass_u_offset_multiplier_gp)*l06_camera[86];
+    float x_offset = (dual_texture_mesh_first_pass_v_offset_multiplier_gp)*l06_camera[85];
     void *matrix_ptr;
     long flags;
     int i, j;
@@ -205,8 +205,8 @@ void draw_dual_texture_58_quad_mesh(void) {
     float vec2[4] __attribute__((aligned(16)));
     float vec1[4] __attribute__((aligned(16)));
     void *matrix_ptr;
-    float y_offset = (dual_texture_mesh_first_pass_u_offset_multiplier_gp)*referencePosition[86];
-    float x_offset = (dual_texture_mesh_first_pass_v_offset_multiplier_gp)*referencePosition[85];
+    float y_offset = (dual_texture_mesh_first_pass_u_offset_multiplier_gp)*l06_camera[86];
+    float x_offset = (dual_texture_mesh_first_pass_v_offset_multiplier_gp)*l06_camera[85];
     long flags;
     int i, j;
     float facing;
@@ -301,8 +301,8 @@ void draw_dual_texture_864_quad_mesh(void) {
     float vec2[4] __attribute__((aligned(16)));
     float vec1[4] __attribute__((aligned(16)));
     void *matrix_ptr;
-    float y_offset = (dual_texture_mesh_first_pass_u_offset_multiplier_gp)*referencePosition[86];
-    float x_offset = (dual_texture_mesh_first_pass_v_offset_multiplier_gp)*referencePosition[85];
+    float y_offset = (dual_texture_mesh_first_pass_u_offset_multiplier_gp)*l06_camera[86];
+    float x_offset = (dual_texture_mesh_first_pass_v_offset_multiplier_gp)*l06_camera[85];
     long flags;
     int i, j;
     float facing;

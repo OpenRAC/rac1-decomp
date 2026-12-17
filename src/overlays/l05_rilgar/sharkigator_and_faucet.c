@@ -1754,8 +1754,9 @@ extern f32 SteerAngleWithVelocity_r(f32 *angle, f32 target, f32 *vel, f32, f32, 
 extern s32 test_extermibot_offset_path_clearance(char *moby, float *goal, float s);
 extern f32 push_point_from_path(s32, void *, void *, f32);
 
-/* Walks m toward its next path node, steering `side` radians off the direct heading while FUN_L05_00303e50 reports the
-   way blocked; slows near the goal and arms the stuck timer when it drifts off the path.
+/* Walks m toward its next path node, steering `side` radians off the direct heading while
+   test_extermibot_offset_path_clearance reports the way blocked; slows near the goal and arms the stuck timer when it
+   drifts off the path.
    Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py: src/overlays/l05/gameplay/entities/002d1688.c, FUN_L05_00303b08. */
 void move_extermibot_along_path(struct Moby *m, s32 node, f32 side) {
     PathWalkerVars *v = (PathWalkerVars *)m->pvars;

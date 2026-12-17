@@ -607,7 +607,7 @@ extern float g_frame_time_sq MACRO_ADDR;
 extern int gameplay_event_frame_count MACRO_ADDR;
 
 extern int l02_look_timer_expiration_count SDATA(l02_look_timer_expiration_count);
-extern HeroPlayerCameraView aridia_player_camera;
+extern CameraSystem l02_camera;
 
 extern Moby *l02_sphere_query_moby_results[];
 extern HeroAttack aridia_attack_records[];
@@ -653,8 +653,8 @@ void update_hero_state_motion(void) {
                 if (g_hero.hide_hero != 0) {
                     *(u128 *)vec[0] = 0;
                     vec[0][0] = 1.0f;
-                    transform_vector_by_basis(g_hero.motion.move_dir.f, vec[0], aridia_player_camera.f350);
-                    g_hero.motion.move_yaw = aridia_player_camera.f158;
+                    transform_vector_by_basis(g_hero.motion.move_dir.f, vec[0], l02_camera.matrix);
+                    g_hero.motion.move_yaw = l02_camera.rot.f[2];
                     turn_to(0, g_frame_scale_sq, g_frame_scale_sq * 0.0f, g_frame_time * DEG(10000));
                     if (aridia_usage_event_timer > 0) {
                         if (fast_dec_timer(&aridia_usage_event_timer)) {
@@ -1131,8 +1131,8 @@ void update_hero_state_motion(void) {
             if (g_hero.past_apex != 0.0f) {
                 if (g_hero.air_frames.s == 0) {
                     if (g_hero.rise_fall_land_frames == 0) {
-                        aridia_player_camera.f160 = 0.2f;
-                        aridia_player_camera.f168 = scale_ticks(40);
+                        l02_camera.shake[0].amplitude = 0.2f;
+                        l02_camera.shake[0].frames = scale_ticks(40);
                     }
                     g_hero.rise_fall_land_frames++;
                 }

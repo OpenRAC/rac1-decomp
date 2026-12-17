@@ -27,7 +27,7 @@ struct MobyAnimSlot;
 /*
  * A trail of moby copies following a source moby (shared/gameplay/state/00261968.c):
  * FUN_L00_00262500 sets the source, FUN_L00_00262528 adds a copy,
- * FUN_L00_00262608 records the source's last 8 positions and places each copy
+ * update_moby_transform_history records the source's last 8 positions and places each copy
  * `delay` frames behind, FUN_L00_00262840 removes the copies.
  */
 struct MobyTrail {
@@ -86,7 +86,7 @@ struct HeroEase {
     u8 joint; /* 0x00 */
     u8 attached; /* 0x01: attached to its moby (attach_manipulator / detach_manipulator) */
     u8 pad_2[14];
-    Vec4 quat; /* 0x10: rotation built from rot (FUN_L00_00259f50) */
+    Vec4 quat; /* 0x10: rotation built from rot */
     Vec4 scale3; /* 0x20: x/y/z = scale */
     Vec4 translation; /* 0x30: copy of pos */
     Vec4 rot; /* 0x40: eased toward rot_target */
@@ -96,14 +96,14 @@ struct HeroEase {
     Vec4 pos_vel; /* 0x80 */
     Vec4 pos_target; /* 0x90: cleared every frame */
     s16 attach_joint; /* 0xA0: -1 = unused */
-    s16 kind; /* 0xA2: picks the moby (FUN_L00_00205110) */
+    s16 kind; /* 0xA2: picks the moby (lookup_help_id_pair) */
     f32 accel; /* 0xA4 */
     f32 max_speed; /* 0xA8 */
     f32 scale; /* 0xAC: reset to 1 every frame */
 };
 
 /* A manipulator record: an eased transform attached to one of the hero's
-   joints while rand_timer runs (FUN_L00_002056a8). */
+   joints while rand_timer runs (update_hero_rotation_targets_and_random_manipulators). */
 /* A sound the hero makes after some frames (queue_hero_sound). */
 struct HeroDelayedSound {
     s16 used;
@@ -155,7 +155,7 @@ struct HeroItemSlot {
     s32 ready_frames; /* 0x20 */
     s32 state; /* 0x24: 0 empty, 2 ready, 3 released */
     s32 item_id; /* 0x28: item in the slot */
-    f32 glow_phase; /* 0x2C: phase of the item moby's colour pulse (FUN_L00_002080b0) */
+    f32 glow_phase; /* 0x2C: phase of the item moby's colour pulse */
     f32 dust_size; /* 0x30: items[6]: dust at the hero's feet (configure_hero_point_effect_emission) */
     f32 dust_size_range; /* 0x34: so much more or less */
     s32 dust_frames; /* 0x38: frames left */
@@ -170,7 +170,7 @@ struct HeroItemSlot {
 
 /*
  * One key of the hero's per-state vertical velocity curve (hero.velocity_keys[i]),
- * run by hero_integrate_velocity between state frames velocity_keys_start_frame and unk3D4. Entering a
+ * run by hero_integrate_velocity between state frames velocity_keys_start_frame and velocity_keys_end_frame. Entering a
  * key sets hero.key_velocity to value * D_0015ED70 (-1000000 keeps it); each later
  * frame adds delta * D_0015ED70. A key lasts scale_game_frames(frames).
  */
@@ -206,7 +206,7 @@ struct HeroMotion {
     Vec4 resolved_velocity_z; /* 0x120 */
     Vec4 resolved_velocity_xy; /* 0x130 */
     Vec4 platform_carry; /* 0x140 */
-    Vec4 momentum; /* 0x150: copied from unk110/displacement on hero_set_state */
+    Vec4 momentum; /* 0x150: copied from resolved_velocity/displacement on hero_set_state */
     f32 speed_xy; /* 0x160: current horizontal speed per frame; eases toward ground_speed, capped at frame_time * 52 */
     f32 flat_speed; /* 0x164 */
     f32 forward_speed; /* 0x168 */
@@ -251,10 +251,10 @@ struct HeroHealth {
  * pad_XXX = no named access. Some level overlays read the item-slot mobys and
  * 0x2080 as raw bytes, and one view reads 0x560 as an int *.
  * Notes on unknown fields:
- *   unk200 / unk210 - copied from the collision hit (FUN_L00_002133a8)
- *   unk458 / unk45C - speeds eased in and scaled into velocity (FUN_L02_00223450)
- *   unk22D2         - set on a pad bit-0x10 press (no C reader yet)
- *   unk22DA         - nonzero makes FUN_L00_002133a8 call FUN_L00_002347c0
+ *   wall_contact_normal / wall_contact_point - copied from the collision hit
+ *   high_jump_drift_speed / ledge_jump_speed - speeds eased in and scaled into velocity
+ *   item_selector_timer         - set on a pad bit-0x10 press (no C reader yet)
+ *   path_constrain_pending         - nonzero makes FUN_L00_002133a8 call FUN_L00_002347c0
  * Item switching (hero_switch_item): a nonzero pending_item[i] that differs
  * moves into selected_item[i] and changes slot i; saved_item[i] keeps the
  * slot's item while 0x1C, 0x1D, 6 or 4 is forced in (0x26 when it was empty).
@@ -311,9 +311,9 @@ struct Hero {
     f32 capsule_bottom_target; /* 0x22C */
     f32 capsule_radius_target; /* 0x230 */
     f32 capsule_radius; /* 0x234 */
-    f32 capsule_radius_velocity; /* 0x238: velocity of the unk234 spring (FUN_L00_00211380) */
+    f32 capsule_radius_velocity; /* 0x238: velocity of the capsule_radius spring (update_hero_collision_capsule_dimensions) */
     u8 *coll_hit_moby; /* 0x23C: moby of the last push-out collision hit */
-    s32 unk240; /* 0x240 */
+    s32 moby_ahead; /* 0x240: the moby that a probe ahead of the hero hit */
     f32 wall_push_speed; /* 0x244 */
     f32 wall_probe_distance; /* 0x248 */
     u8 pad_24C[4];
@@ -377,12 +377,12 @@ struct Hero {
         s16 s;
         u16 u;
     } air_frames; /* 0x30E: frames off the ground, 0 on landing */
-    Vec4 platform_local_pos; /* 0x310: attach anchor position (written by FUN_L00_00260668, read by FUN_L00_002604f0) */
+    Vec4 platform_local_pos; /* 0x310: attach anchor position */
     Vec4 attach_anchor_rot; /* 0x320: attach anchor rotation */
     Vec4 attach_anchor_alt_pos; /* 0x330: attach anchor second position */
     u8 pad_340[16];
-    Vec4 attached_moby_move; /* 0x350: per-frame move of the moby the hero is attached to (FUN_L00_00233f80) */
-    void *platform_moby; /* 0x360: attached moby (FUN_L00_00233f80) */
+    Vec4 attached_moby_move; /* 0x350: per-frame move of the moby the hero is attached to (update_hero_attachment) */
+    void *platform_moby; /* 0x360: attached moby (update_hero_attachment) */
     s32 attach_flags; /* 0x364: attach flags, bits 0 and 1 */
     u8 pad_368[72];
     f32 slide_control; /* 0x3B0: how much of the way the stick asks for a sliding hero goes, 1 for all */
@@ -400,7 +400,8 @@ struct Hero {
     f32 keyed_move_target_frame; /* 0x3D8 */
     f32 keyed_apex_anim_frame; /* 0x3DC: always the same as apex_anim_frame; nothing reads it */
     s32 keyed_anim_target_frame; /* 0x3E0 */
-    struct HeroVelocityKey *velocity_keys; /* 0x3E4: keys run by hero_integrate_velocity while unk41C is set */
+    struct HeroVelocityKey
+        *velocity_keys; /* 0x3E4: keys run by hero_integrate_velocity while velocity_keys_active is set */
     s32 velocity_key; /* 0x3E8: current key in velocity_keys, -1 before the first */
     s32 velocity_key_frames; /* 0x3EC: frames spent in the current key */
     f32 key_velocity; /* 0x3F0: value added to velocity.z each frame */
@@ -410,7 +411,7 @@ struct Hero {
     Vec4 takeoff_pos; /* 0x400 */
     f32 smoothed_ground_z; /* 0x410 */
     f32 air_turn_rate; /* 0x414 */
-    s32 rail_land_frames; /* 0x418: set when velocity.z clamps to unk500.z, counts up */
+    s32 rail_land_frames; /* 0x418: set when velocity.z clamps to rail_point.z, counts up */
     s16 velocity_keys_active; /* 0x41C */
     s16 past_jump_apex; /* 0x41E: set to 1 when gravity_z(velocity) < 0.001 */
     s32 takeoff_frame; /* 0x420: per-state scale_game_frames(N), compared with state_timer */
@@ -457,13 +458,13 @@ struct Hero {
     s32 rise_fall_land_frames; /* 0x4C4 */
     u8 pad_4C8[8];
     Vec4 ledge_hang_pos; /* 0x4D0 */
-    f32 ledge_top_z; /* 0x4E0: ledge height (FUN_L00_0020bed0) */
+    f32 ledge_top_z; /* 0x4E0: ledge height */
     f32 ledge_normal_yaw; /* 0x4E4 */
     s32 ledge_found; /* 0x4E8 */
     f32 ledge_pull_gravity; /* 0x4EC */
     f32 ledge_smoothed_z; /* 0x4F0 */
-    u32 ledge_flags; /* 0x4F4: ledge flags, bit 0: no headroom above the ledge (FUN_L00_0020bed0) */
-    s32 ledge_moby; /* 0x4F8: first argument of FUN_L00_00233f80 (FUN_L01_00233de0) */
+    u32 ledge_flags; /* 0x4F4: ledge flags, bit 0: no headroom above the ledge */
+    s32 ledge_moby; /* 0x4F8: first argument of update_hero_attachment */
     u8 pad_4FC[4];
     Vec4 rail_point; /* 0x500 */
     Vec4 joint9_world_pos; /* 0x510 */
@@ -534,10 +535,10 @@ struct Hero {
     f32 surface_z; /* 0x69C: the water surface, followed with a spring */
     s32 surface_z_vel; /* 0x6A0 */
     struct Moby *sink_effect_moby; /* 0x6A4 */
-    f32 unk6A8; /* 0x6A8 */
-    f32 unk6AC; /* 0x6AC */
-    f32 unk6B0; /* 0x6B0 */
-    f32 unk6B4; /* 0x6B4 */
+    f32 bob_phase; /* 0x6A8: an angle; the hero goes up and down while sinking and on the hoverboard */
+    f32 bob_offset; /* 0x6AC: how far up they are now */
+    f32 rock_phase_a; /* 0x6B0 */
+    f32 rock_phase_b; /* 0x6B4 */
     u8 pad_6B8[8];
     Vec4 smoothed_spin_stick; /* 0x6C0: 0x60 bytes cleared by FillTransferWords */
     f32 trick_rot[3]; /* 0x6D0: turned in this jump, around each axis */
@@ -554,7 +555,7 @@ struct Hero {
     u8 pad_718[8];
     Vec4 smoothed_steer_stick; /* 0x720 */
     u8 pad_730[16];
-    Vec4 unk740; /* 0x740 */
+    Vec4 board_ground_normal; /* 0x740: ground normal at the last time on the ground with the hoverboard */
     Vec4 landing_displacement; /* 0x750 */
     Vec4 board_ground_pos; /* 0x760 */
     Vec4 board_forward; /* 0x770: Kalebo hoverboard: where it points, flat on the ground */
@@ -566,7 +567,7 @@ struct Hero {
     f32 ground_distance_history[32]; /* 0x7D0 */
     u8 pad_850[4];
     f32 board_vertical_speed; /* 0x854 */
-    f32 unk858; /* 0x858 */
+    f32 board_fov_rate; /* 0x858: (assumed) how fast board_fov changes */
     f32 hoverboard_speed; /* 0x85C */
     f32 board_gravity; /* 0x860 */
     s32 boost_frames; /* 0x864 */
@@ -575,7 +576,7 @@ struct Hero {
     s32 unk870; /* 0x870 */
     f32 board_air_yaw; /* 0x874 */
     f32 air_yaw_spring_vel; /* 0x878 */
-    f32 unk87C; /* 0x87C */
+    f32 board_fov; /* 0x87C: (assumed) field of view in a race, eased to 70 degrees */
     s32 trick_hud_handle; /* 0x880 */
     s16 board_boost_active; /* 0x884 */
     s16 landing_turn_delay; /* 0x886 */
@@ -586,14 +587,14 @@ struct Hero {
     u8 vert_ramp_launch; /* 0x88E */
     u8 air_pose_index; /* 0x88F */
     struct Moby *race_prize_giver; /* 0x890: moby that gives the prize after the race */
-    s32 race_time_frames; /* 0x894: frame counter shown as m:ss.hh on the HUD (FUN_L05_00266710) */
+    s32 race_time_frames; /* 0x894: frame counter shown as m:ss.hh on the HUD (draw_hud_timer) */
     s16 race_path_node; /* 0x898 */
-    s16 race_lap; /* 0x89A: shown + 1 (capped at 3) on the HUD (FUN_L05_00266320) */
+    s16 race_lap; /* 0x89A: shown + 1 (capped at 3) on the HUD */
     s16 board_jump_frames; /* 0x89C */
     s16 board_jump_cooldown; /* 0x89E */
     f32 board_floor_z; /* 0x8A0 */
     f32 wall_hit_yaw; /* 0x8A4: yaw away from the wall the hoverboard hit */
-    s32 race_score; /* 0x8A8: count shown on the HUD (FUN_L05_00266710) */
+    s32 race_score; /* 0x8A8: count shown on the HUD (draw_hud_timer) */
     s16 high_jump_window; /* 0x8AC */
     u8 off_course_frames; /* 0x8AE */
     u8 off_course_reset_pending; /* 0x8AF */
@@ -606,7 +607,7 @@ struct Hero {
     } board_last_ground_z; /* 0x8B8: ground height of the last frame; read as a float, zeroed as an int */
     s16 hoverboard_airborne; /* 0x8BC */
     s16 board_respawn_delay; /* 0x8BE */
-    s32 race_position; /* 0x8C0: 1..3 picks the HUD rank string (FUN_L05_00266320) */
+    s32 race_position; /* 0x8C0: 1..3 picks the HUD rank string */
     s32 boost_pad_timer; /* 0x8C4 */
     s16 wrong_way_path_point; /* 0x8C8 */
     s16 help_hint_frames; /* 0x8CA */
@@ -677,10 +678,10 @@ struct Hero {
     f32 swing_rope_spring_k; /* 0x9C4 */
     f32 swing_rope_damping; /* 0x9C8 */
     f32 swing_rope_max_speed; /* 0x9CC */
-    f32 rail_yaw; /* 0x9D0: rail yaw (FUN_L01_002f6328) */
+    f32 rail_yaw; /* 0x9D0: rail yaw (rail_hero_motion_update) */
     f32 rail_ride_pitch; /* 0x9D4 */
     u8 pad_9D8[4];
-    f32 unk9DC; /* 0x9DC: rail speed, eased toward the rail's speed */
+    f32 rail_speed; /* 0x9DC: rail speed, eased toward the rail's speed */
     f32 rail_pull_step; /* 0x9E0: pull toward the rail, capped at the distance */
     f32 roll_spring_velocity; /* 0x9E4 */
     f32 rail_ride_pitch_vel; /* 0x9E8 */
@@ -694,7 +695,7 @@ struct Hero {
     f32 pushback_yaw; /* 0xA68 */
     f32 speed_scale; /* 0xA6C: multiplier on the run target in some states (target = frame_time * 5.7 * speed_scale); 1.0 normally */
     f32 slam_descending; /* 0xA70 */
-    f32 aim_yaw; /* 0xA74: gadget aim yaw (FUN_L00_00217658) */
+    f32 aim_yaw; /* 0xA74: gadget aim yaw (launch_hero_wrench) */
     f32 aim_pitch; /* 0xA78: gadget aim pitch */
     s32 crouch_swing_flip; /* 0xA7C: flips on every crouch swing; nothing reads it */
     s32 last_landed_moby; /* 0xA80 */
@@ -720,14 +721,15 @@ struct Hero {
     u8 pad_D18[8];
     f32 height_probe_pitch; /* 0xD20: angle the shadow probe goes down at */
     u8 pad_D24[12];
-    struct HeroManipulator manipulators[7]; /* 0xD30: attached by FUN_L00_002056a8 while rand_timer runs */
+    struct HeroManipulator manipulators
+        [7]; /* 0xD30: attached by update_hero_rotation_targets_and_random_manipulators while rand_timer runs */
     struct HeroManipulator clank_manipulators[4]; /* 0xEF0: the same for Clank on the back */
     struct HeroRandTimer rand_timer; /* 0xFF0 */
     s16 clank_blink_delay; /* 0xFFC: frames to the next time clank_manipulators run */
     s16 clank_blink_phase; /* 0xFFE: 0 off, else how far it is */
     u8 pad_1000[4];
-    s32 idle_look_pitch; /* 0x1004: where the hero looks while standing still */
-    s32 idle_look_yaw; /* 0x1008 */
+    f32 idle_look_pitch; /* 0x1004: where the hero looks while standing still */
+    f32 idle_look_yaw; /* 0x1008 */
     u8 pad_100C[4];
     s32 idle_look_timer; /* 0x1010: frames to the next look */
     f32 idle_look_ease_rate; /* 0x1014 */
@@ -746,7 +748,7 @@ struct Hero {
     u8 on_quicksand; /* 0x12E6 */
     u8 on_magnet_ground; /* 0x12E7 */
     u8 selector_5; /* 0x12E8 */
-    u8 unk12E9; /* 0x12E9 */
+    u8 selector_6; /* 0x12E9 */
     u8 on_slip_ground; /* 0x12EA */
     u8 on_deadly_ground; /* 0x12EB */
     u8 on_sink_ground; /* 0x12EC */
@@ -756,7 +758,7 @@ struct Hero {
     f32 item_history[16][3][4]; /* 0x12F0: rotations of the item in the hand, in the last frames */
     struct Moby *ship_moby; /* 0x15F0: the ship the hero is flying (l17 fighter_jet_update) */
     s16 ship_oclass; /* 0x15F4: its oclass, -1 when none */
-    u8 ship_ammo; /* 0x15F6: shots left in the space levels; firing needs one and takes it (FUN_L11_003126f8) */
+    u8 ship_ammo; /* 0x15F6: shots left in the space levels; firing needs one and takes it */
     u8 ship_ammo_max; /* 0x15F7: ammo pips the ship HUD draws, lit while below ship_ammo */
     u8 unk15F8; /* 0x15F8 */
     u8 unk15F9; /* 0x15F9 */
@@ -768,7 +770,7 @@ struct Hero {
     s32 ship_hp_percent; /* 0x1608: ship_hp as a percentage for the HUD */
     s16 unk160C; /* 0x160C */
     u8 unk160E; /* 0x160E */
-    u8 ship_flags; /* 0x160F: 2 = being steered back from the edge or height limit of the space arena (FUN_L11_00313f60) */
+    u8 ship_flags; /* 0x160F: 2 = being steered back from the edge or height limit of the space arena */
     u8 pad_1610[4];
     s32 fidget_moby; /* 0x1614: the prop of an idle move */
     u8 pad_1618[8];
@@ -789,13 +791,13 @@ struct Hero {
     u8 unk17B0[320]; /* 0x17B0: buffer handed to FUN_L00_00262500 / FUN_L00_00262528 */
     struct HeroEase
         item_eases[3]; /* 0x18F0: eased records, kind 5 set when an item slot is ready (hero_update_items) */
-    Vec4 pos_history[32]; /* 0x1B00: ring of 32 quads indexed by unk21B0 */
+    Vec4 pos_history[32]; /* 0x1B00: ring of 32 quads indexed by pos_history_index */
     u8 saved_pos_rot[32]; /* 0x1D00 */
     f32 stick_x; /* 0x1D20: stick vector (d-pad when the stick is idle) */
     f32 stick_y; /* 0x1D24 */
     u8 pad_1D28[40];
     Vec4 glow_pos[4]; /* 0x1D50: three points of the Hologuise; [3] the pack or the antenna */
-    struct HeroManipulator slot5_spin; /* 0x1D90: manipulator record (FUN_L00_00234808) */
+    struct HeroManipulator slot5_spin; /* 0x1D90: manipulator record (animate_hero_slot4_and_slot5_visuals) */
     Vec4 draw_queue_vec[8]; /* 0x1DD0: quad positions */
     s32 draw_queue_val[8]; /* 0x1E50: colors/values */
     f32 draw_queue_f0[8]; /* 0x1E70: size/param0 */
@@ -819,9 +821,9 @@ struct Hero {
     s8 unk1F3F; /* 0x1F3F */
     f32 unk1F40; /* 0x1F40 */
     u8 pad_1F44[28];
-    u8 unk1F60[64]; /* 0x1F60: 0x40-byte buffer cleared by FUN_L00_002b58d8 */
-    u8 unk1FA0[64]; /* 0x1FA0: 0x40-byte buffer cleared by FUN_L00_002b58d8 */
-    u8 *unk1FE0; /* 0x1FE0: moby set by FUN_L00_002b58d8 */
+    u8 unk1F60[64]; /* 0x1F60: 0x40-byte buffer cleared by spawn_visibomb_missile */
+    u8 unk1FA0[64]; /* 0x1FA0: 0x40-byte buffer cleared by spawn_visibomb_missile */
+    u8 *unk1FE0; /* 0x1FE0: moby set by spawn_visibomb_missile */
     u8 pad_1FE4[17];
     u8 refill_drones; /* 0x1FF5 */
     u8 ammo_used; /* 0x1FF6 */
@@ -830,10 +832,10 @@ struct Hero {
     u8 *unk2020[6]; /* 0x2020: six moby slots, filled at the index a moby carries at +0x54 */
     u8 pad_2038[8];
     struct Moby *metal_detector_target; /* 0x2040: nearest oclass 0x25D moby (metal_detector_update) */
-    f32 detector_target_dist; /* 0x2044: distance to unk2040; 100000 when none */
+    f32 detector_target_dist; /* 0x2044: distance to metal_detector_target; 100000 when none */
     s32 nearby_moby_close; /* 0x2048 */
     u8 pad_204C[4];
-    struct Moby *unk2050[10]; /* 0x2050 */
+    struct Moby *suction_mobys[10]; /* 0x2050: the mobies on their way into the Suck Cannon */
     s32 sucked_moby_count; /* 0x2078 */
     s32 suck_cannon_incoming; /* 0x207C */
     struct Moby *moby; /* 0x2080: the hero's moby */
@@ -861,11 +863,11 @@ struct Hero {
     s32 selected_item[7]; /* 0x20D4: per slot: item after a switch */
     s32 saved_item[7]; /* 0x20F0: per slot: item kept while another is forced in */
     s32 restore_item[7]; /* 0x210C: per slot: 1 puts saved_item back */
-    f32 yaw_history[32]; /* 0x2128: ring of 32 yaws (motion.rot.z) indexed by unk21A8 */
-    s32 yaw_history_index; /* 0x21A8: unk2128 ring index */
-    s32 yaw_ring_count; /* 0x21AC: unk2128 ring count */
-    s32 pos_history_index; /* 0x21B0: unk1B00 ring index */
-    s32 pos_history_count; /* 0x21B4: unk1B00 ring count */
+    f32 yaw_history[32]; /* 0x2128: ring of 32 yaws (motion.rot.z) indexed by yaw_history_index */
+    s32 yaw_history_index; /* 0x21A8: yaw_history ring index */
+    s32 yaw_ring_count; /* 0x21AC: yaw_history ring count */
+    s32 pos_history_index; /* 0x21B0: pos_history ring index */
+    s32 pos_history_count; /* 0x21B4: pos_history ring count */
     s32 item_history_index; /* 0x21B8: next row of item_history */
     s32 item_history_count; /* 0x21BC */
     s32 item_history_delay; /* 0x21C0: how many of the last rows count */
@@ -886,7 +888,8 @@ struct Hero {
         s32 sound_slots[8];
     };
     union {
-        struct Moby *unk2238[8]; /* 0x2238: per sound slot (unk2218 + i * 4): moby the sound plays on, 0 = hero.moby */
+        struct Moby
+            *unk2238[8]; /* 0x2238: per sound slot (grind_voice + i * 4): moby the sound plays on, 0 = hero.moby */
         struct Moby *sound_slot_mobys[8];
     };
     u8 pad_2258[24];
@@ -918,7 +921,7 @@ struct Hero {
     u8 pad_22D0[2];
     s16 item_selector_timer; /* 0x22D2 */
     s16 quick_swap_tap_timer; /* 0x22D4: countdown set on pad bit 0x10 press */
-    s16 quick_swap_tap_window; /* 0x22D6: countdown; nonzero with unk22D4 switches pending_item[0] */
+    s16 quick_swap_tap_window; /* 0x22D6: countdown; nonzero with quick_swap_tap_timer switches pending_item[0] */
     s16 pack_disabled; /* 0x22D8 */
     s16 path_constrain_pending; /* 0x22DA */
     s16 scale_sequence_step; /* 0x22DC: step in hero_scale_sequence_table, 0 off */

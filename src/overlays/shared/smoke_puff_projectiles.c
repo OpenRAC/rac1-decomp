@@ -110,9 +110,9 @@ extern f32 eudora_camera_pos[];
 extern u128_B0290 eudora_coll_hit_point;
 extern u8 eudora_coll_hit_normal[];
 
-/* Update of the class 0xB8 shot (spawned by FUN_L04_002aee30): moves along its direction, plays its sound once it
-   starts moving away from the hero within 3 units, dies off the arena, and on a hit (probing for its owner's targets
-   until the timer runs out) bursts into five sparks and is removed.
+/* Update of the class 0xB8 shot (spawned by spawn_blarg_trooper_projectile): moves along its direction, plays its sound
+   once it starts moving away from the hero within 3 units, dies off the arena, and on a hit (probing for its owner's
+   targets until the timer runs out) bursts into five sparks and is removed.
    Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py: src/overlays/shared/gameplay/entities/002aee30.c, FUN_L04_002af058. */
 void blarg_trooper_projectile_update(struct Moby *m) {
     Vec4 old;

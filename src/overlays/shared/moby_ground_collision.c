@@ -764,7 +764,7 @@ int MobySphereHitDirectional(void *moby, void *position, int c, float d, float e
 
 extern int MobySphereHitDirectional(void *, void *, int, float, float, float, int, int, int);
 
-/* Calls FUN_L00_002598b0 at a moby point; the f13 argument is ignored and c is passed again as a float.
+/* Calls MobySphereHitDirectional at a moby point; the f13 argument is ignored and c is passed again as a float.
    Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py: src/overlays/shared/gameplay/entities/00259710.c, FUN_L00_002599e8. */
 int collect_mobies_in_sphere_at_moby_point(void *moby, int point, int c, float d, float unused, float f, int g, int h,
                                            int i) {

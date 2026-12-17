@@ -1536,7 +1536,7 @@ struct RailPath_DC560 {
 extern struct Moby *CreateMoby_r(int) __asm__("func_0020D348");
 extern void copy_hero_moby_field_38_r(struct Moby *) __asm__("func_L00_0025E210");
 
-/* Spawns a path mover (class 0x382, moved by FUN_L03_002db020) on path, dist units along it, facing the path's last
+/* Spawns a path mover (class 0x382, moved by RailMobyUpdate) on path, dist units along it, facing the path's last
    point.
    Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py: src/overlays/l03/gameplay/entities/002c9eb8.c, FUN_L03_002db198. */
 struct Moby *func_L03_002DC560_r(struct RailPath_DC560 *path, float dist) __asm__("func_L03_002DC560");
@@ -2763,7 +2763,7 @@ void update_smoothed_hero_relative_camera_position(void *arg) {
     float v1[4];
     float v2[4];
     struct Hero *h;
-    if (g->camera_id != 80 || g->state.current == HERO_STATE_WALL_JUMP) {
+    if (g->camera_id != HERO_CAMERA_JUMP || g->state.current == HERO_STATE_WALL_JUMP) {
         *(float *)(b + 0x34) = g->motion.pos.f[2];
     }
     vec_scale_to_length(v1, &g_hero.gravity_dir, -*(float *)(a + 0x10));
@@ -2810,7 +2810,7 @@ void rebuild_camera_orientation_axes(void *arg) {
 int hero_in_state_6_or_mode_50(void) {
     struct Hero *g = &g_hero;
 
-    if (g->camera_id != 80 || g->state.current == HERO_STATE_WALL_JUMP) {
+    if (g->camera_id != HERO_CAMERA_JUMP || g->state.current == HERO_STATE_WALL_JUMP) {
         if (g->state.current != HERO_STATE_FALL) {
             goto none;
         }

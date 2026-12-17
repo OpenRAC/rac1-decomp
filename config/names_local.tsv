@@ -3581,7 +3581,7 @@ D_L12_00174340	hoven_coll_hit	hero_movement.c:268 collision hit result: moby at 
 D_L00_0016128C	lvl_vu_chain_buffer_size	scratch_buffer_offset.c:16 buffers + it like help.c with vu_chain_buffer_size; movie code reserves space from it.	
 D_L15_00180940	quartu_lights	sentrybot.c:1954 0x20-byte light entries indexed by d->light, pos at +0x10.	
 D_L08_00160058	batalia_mobys	bomb_and_scoutbot.c:1123 (struct Moby *)base + index: level moby array.	
-D_L18_00167700	veldin2_player_camera	hero_ground_movement.c:212 move_yaw = f158 and matrix f350, as shared code does with player_camera.	
+D_L18_00167700	l18_camera	hero_ground_movement.c:212 move_yaw = f158 and matrix f350, as shared code does with player_camera.	
 D_L05_00174340	rilgar_coll_hit	hero_collision.c:339 collision hit result: moby at +0x18, point v20.	
 D_L01_0015F504	cutscene_active	gold_bolts_and_teleporters.c:658 set to 1 when a CameraScript starts, 0 when it ends; halves effect counts while set.	
 D_L06_0017AF00	blarg_hero_joint_eases	hero_movement.c:1906 writes Bone[2]/[3].f60 rotations from hero lean.	
@@ -9285,7 +9285,7 @@ D_L01_001B28E4	novalis_part_type57_textures	entry 0x39 of the part texture table
 func_L01_002635C8	build_overlay_layer_wave_vertices	VU0 sin/cos (vcallms) wave offsets written per vertex to scratchpad; called by update_and_draw_scrolling_overlay_layers	
 D_L02_0015F768	aridia_usage_event_timer	countdown; at 0 bumps usage_stats f90 and is set to -1 (as batalia_usage_event_timer)	
 D_L02_0015F76C	aridia_usage_event_count	incremented when aridia_usage_event_timer runs out	
-D_L02_00167300	aridia_player_camera	camera matrix f350 and yaw f158 steer the hero (as batalia_player_camera)	
+D_L02_00167300	l02_camera	camera matrix f350 and yaw f158 steer the hero (as batalia_player_camera)	
 D_L02_00178580	aridia_coll_sphere_moby_hits	moby list from coll_sphere_mobys, each sent PostHitMessage	
 D_L02_00178780	aridia_moby_hits	0x40-byte hit records indexed by moby byte 0xA4, owner at +0x34 (as quartu_moby_hits)	
 D_L02_0017C2A8	aridia_attack_records	indexed by g_hero.attack_record for frame windows f18/f20 (as batalia_attack_records)	
@@ -11265,5 +11265,5 @@ D_L00_00173F80	coll_hit_normal	kept: the NTSC decomp holds its name for this sym
 D_L00_001CA7C0	vendor_menu	kept: the NTSC decomp holds its name for this symbol	
 D_L01_0016016C	camera_points	kept: the NTSC decomp holds its name for this symbol	
 D_L01_00179910	help_state	kept: the NTSC decomp holds its name for this symbol	
-D_L06_00167500	referencePosition	kept: the NTSC decomp holds its name for this symbol	
+D_L06_00167500	l06_camera	kept: the NTSC decomp holds its name for this symbol	
 D_L11_0016016C	path_points_14b0	kept: the NTSC decomp holds its name for this symbol	

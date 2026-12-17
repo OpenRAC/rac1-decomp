@@ -1152,9 +1152,10 @@ extern s32 coll_line_r(void *, void *, s32, void *, CollisionProbe *) __asm__("f
 extern void spawn_explosion_r(void *, void *, void *, f32, f32, s32, s32, s32, f32, f32, f32, s32, f32, f32, s32, s32,
                               s32, s32) __asm__("func_L00_0025F4A8");
 
-/* Update of the shot FUN_L09_00307ba8 spawns (cf. FUN_L04_002af058): moves along vel, plays its sound once it starts
-   moving away from the hero within 3 units, dies outside the level box, and on a hit (probing along the line from the
-   hero until the timer runs out) bursts into five sparks and a flash, damages around the hit and is removed.
+/* Update of the shot spawn_turret_shot spawns (cf. blarg_trooper_projectile_update): moves along vel, plays its sound
+   once it starts moving away from the hero within 3 units, dies outside the level box, and on a hit (probing along the
+   line from the hero until the timer runs out) bursts into five sparks and a flash, damages around the hit and is
+   removed.
    Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py: src/overlays/shared/gameplay/vendor/00307ba8.c, FUN_L09_00307d68. */
 void turret_shot_update(struct Moby *m) {
     Vec4 old;
@@ -1581,7 +1582,7 @@ void remove_spawner_egg(void *moby, char *data);
 typedef struct {
     Vec4 vel; /* 0x00 */
     struct Moby *owner; /* 0x10: Spawner spawner; its pvars hold the bubble list at 0xB0 */
-    struct Moby *held; /* 0x14: from FUN_L09_0030a778 when the bubble settles */
+    struct Moby *held; /* 0x14: from respawn_spawner_child when the bubble settles */
     s16 life; /* 0x18 */
     u8 unk1A;
     u8 sound_delay; /* 0x1B */

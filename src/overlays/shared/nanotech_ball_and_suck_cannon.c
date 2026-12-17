@@ -1014,8 +1014,8 @@ int process_suck_cannon_suction_candidate(u8 *p, void *q, void *m_, void *r_, vo
                 ((Moby *)m)->anim_speed = 1.0f;
                 *(float *)(r + 0x64) = vec_distance_xy(&((Moby *)m)->pos, buf);
                 for (i = 0; i < (gGoldSuckCannon_r == 0 ? 5 : 10); i++) {
-                    if (g_hero_r.unk2050[i] == 0) {
-                        g_hero_r.unk2050[i] = (Moby *)m;
+                    if (g_hero_r.suction_mobys[i] == 0) {
+                        g_hero_r.suction_mobys[i] = (Moby *)m;
                         *(short *)(r + 0x6A) = i;
                         g_hero_r.suck_cannon_incoming++;
                         break;
@@ -1166,13 +1166,13 @@ void refresh_suck_cannon_slots(void) {
     for (i = 0; i < (gold_weapon_purchased_r[9] == 0 ? 5 : 10); i++) {
         u8 *o;
         s32 k;
-        if (g_hero_r3.unk2050[i] == 0)
+        if (g_hero_r3.suction_mobys[i] == 0)
             continue;
-        o = func_L00_002DCD40_002da660((u8 *)g_hero_r3.unk2050[i]);
+        o = func_L00_002DCD40_002da660((u8 *)g_hero_r3.suction_mobys[i]);
         if (o == 0 || (k = *(s16 *)(o + 0x68)) < 3 || k >= 5 || *(s16 *)(o + 0x6A) == -1) {
-            struct Moby *m = (struct Moby *)((u8 *)g_hero_r3.unk2050[i]);
+            struct Moby *m = (struct Moby *)((u8 *)g_hero_r3.suction_mobys[i]);
             func_001E9730_002da660(suck_cannon_cleaned_up_moby_fmt, *(s16 *)&m->save_id, m->oclass);
-            g_hero_r3.unk2050[i] = 0;
+            g_hero_r3.suction_mobys[i] = 0;
         } else if (k == 3) {
             g_hero_r3.suck_cannon_incoming++;
         } else if (k == 4) {
@@ -2280,7 +2280,7 @@ int CarriedMobyUpdate(Moby *self, char *q) {
                     g_hero_r4.suck_cannon_incoming--;
                     g_hero_r4.sucked_moby_count++;
                     invoke_optional_moby_callback_or_return_one_r(self, &fr.v[0]);
-                    g_hero_r4.unk2050[m->idx]->flags &= 0xEFFF;
+                    g_hero_r4.suction_mobys[m->idx]->flags &= 0xEFFF;
                 } else {
                     matrix_from_basis_rows(&fr.v[5], hero_basis);
                     FastVecSub(&fr.v[2], &self->pos, &fr.v[0]);

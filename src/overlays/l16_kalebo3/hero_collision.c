@@ -99,7 +99,7 @@ void HeroL16_UpdateStateFlags(void) {
     }
     if (saved_ground_type == 6) {
         struct Hero *q = &g_hero;
-        q->unk12E9 = 1;
+        q->selector_6 = 1;
     }
     if (saved_ground_type == GROUND_MAGNET) {
         struct Hero *q = &g_hero;
@@ -539,7 +539,8 @@ void l16_apply_hero_motion_and_resolve_collisions(void) {
         if (coll_line(position, plane.f, 2, 0, 0)) {
             char *hit = kalebo3_coll_hit_moby;
 
-            if (!hit || *(short *)(hit + 0xA6) == 502 || *(short *)(hit + 0xA6) == 1439) {
+            if (!hit || ((Moby *)hit)->oclass == MOBY_CLASS_METAL_CRATE ||
+                ((Moby *)hit)->oclass == MOBY_CLASS_GRINDRAIL_GATE_1439) {
                 player = &g_hero;
                 if (!player->collision_off_frames) {
                     float length;

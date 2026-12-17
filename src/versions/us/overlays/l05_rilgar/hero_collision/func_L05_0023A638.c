@@ -62,7 +62,7 @@ void l05_apply_hero_selected_flags_and_state_transitions(void) {
     }
     if (s == 6) {
         Hero *g = &g_hero;
-        g->unk12E9 = 1;
+        g->selector_6 = 1;
     }
     if (s == GROUND_SLIDE) {
         Hero *g = &g_hero;

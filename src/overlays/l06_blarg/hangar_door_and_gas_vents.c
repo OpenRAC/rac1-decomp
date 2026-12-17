@@ -2157,7 +2157,7 @@ void update_alien_snapper_hit_response_and_targeting(Moby *moby) {
     if (data->f1AC != 0) {
         data->f1A0 = D_L06_00161F60_2FA618 + 6.0f;
     } else if (moby->state == 1) {
-        if (moby == ((Moby *)g_hero.unk240) || moby == ((Moby *)g_hero.coll_hit_moby)) {
+        if (moby == ((Moby *)g_hero.moby_ahead) || moby == ((Moby *)g_hero.coll_hit_moby)) {
             data->f1A0 = 6.0f;
         } else {
             data->f1A0 = 0.0f;

@@ -1064,7 +1064,7 @@ void update_toxic_crab_hit_reactions_and_targeting(void *mv) {
     if (d->f1AC != 0) {
         d->f1A0 = D_L10_00161EC0_2E52B0 + 6.0f;
     } else if (m->state == 1) {
-        if (m == ((Moby *)g_hero.unk240) || m == ((Moby *)g_hero.coll_hit_moby)) {
+        if (m == ((Moby *)g_hero.moby_ahead) || m == ((Moby *)g_hero.coll_hit_moby)) {
             d->f1A0 = 6.0f;
         } else {
             d->f1A0 = 0.0f;

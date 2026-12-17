@@ -476,7 +476,7 @@
 #define camera_update_callbacks                                          D_L02_00169670
 #define aridia_usage_event_timer                                         D_L02_0015F768
 #define l02_look_timer_expiration_count                                  D_L02_0015F76C
-#define aridia_player_camera                                             D_L02_00167300
+#define l02_camera                                                       D_L02_00167300
 #define l02_sphere_query_moby_results                                    D_L02_00178580
 #define l02_moby_hurt_response_entries                                   D_L02_00178780
 #define aridia_attack_records                                            D_L02_0017C2A8

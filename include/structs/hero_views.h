@@ -18,17 +18,6 @@ typedef struct {
 } HeroIdleFidget;
 
 typedef struct {
-    char p0[344];
-    float f158;
-    char p15C[4];
-    float f160;
-    char p164[4];
-    int f168;
-    char p16C[484];
-    float f350[4];
-} HeroPlayerCameraView;
-
-typedef struct {
     char p0[4];
     int f4;
     char p8[4];

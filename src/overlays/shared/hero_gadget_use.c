@@ -24,6 +24,7 @@
 #include "structs/moby_anim.h"
 #include "structs/path.h"
 #include "structs/usage_stats.h"
+#include "structs/hero_attack.h"
 #include "pvars/hoverboard.h"
 #include "enums/level.h"
 #include "enums/hero_anim.h"
@@ -633,17 +634,9 @@ typedef struct {
     s32 empty_voice; /* 0x0C the click of the empty gun */
 } BlasterItemVars;
 
-/* One wrench attack. */
-typedef struct {
-    u8 pad00[12];
-    s32 buffer_frame; /* 0x0C a press after this frame starts the next attack */
-    s32 next_frame; /* 0x10 the next attack starts at this frame */
-    u8 pad14[24];
-} WrenchAttack;
-
 extern PadState g_controller_state;
 extern int last_weapon_id_r __asm__("D_00141760");
-extern WrenchAttack rilgar_attack_records[];
+extern HeroAttack rilgar_attack_records[];
 extern int hero_item_input_r1_double_press_timer_gp SDATA(hero_item_input_r1_double_press_timer_gp);
 
 extern int truncate_float_to_s32(float);
@@ -652,7 +645,6 @@ extern unsigned short help_records_131_count[] NOT_SDA;
 extern unsigned short usage_stats_entry27_count[] NOT_SDA;
 
 extern Moby *moby_pool_4f60_r __asm__("D_L05_00160098") MACRO_ADDR;
-extern int gameplay_event_frame_count_r __asm__("D_0015EFA4") MACRO_ADDR;
 extern int g_current_level_index_r __asm__("D_0015EE84") MACRO_ADDR;
 
 /* What the button of the item in hand does: an attack with the Wrench, a swing, a shot, a throw. Each item has its own
@@ -753,7 +745,7 @@ int process_hero_primary_item_input(void) {
                 }
             }
             if (g_hero.state.control_mode == HERO_MODE_ATTACK) {
-                WrenchAttack *rec = &rilgar_attack_records[g_hero.attack_record];
+                HeroAttack *rec = &rilgar_attack_records[g_hero.attack_record];
                 int t;
 
                 if (g_hero.state.current == HERO_STATE_CROUCH_SWING) {
@@ -959,7 +951,6 @@ int process_hero_primary_item_input(void) {
             Moby *m;
             Moby *best;
             MoveUsage *stats;
-            int now, per;
 
             if (g_hero.race_ammo != 0) {
                 if (help_records_131_count[0] == 0 && usage_stats_entry27_count[0] == 0) {
@@ -1025,15 +1016,7 @@ int process_hero_primary_item_input(void) {
             stats = (MoveUsage *)usage_stats;
             m->command = scale_ticks(7);
             g_hero.shot_cooldown = scale_ticks(50);
-            if (stats[27].count < 0xFFFF) {
-                stats[27].count++;
-            }
-            now = scale_ticks(gameplay_event_frame_count_r);
-            per = 600;
-            if (now / per > stats[27].last_time) {
-                stats[27].last_time = scale_ticks(gameplay_event_frame_count_r) / 600;
-            }
-            stats[27].level_mask = stats[27].level_mask | (1 << g_current_level_index_r) | 0x80000000;
+            COUNT_USE(stats[USAGE_RACE_ROCKET])
             Moby_PlaySound(0, 0, (int)m);
             moby_point_position(m, 0, v);
             create_rocket_1475_moby(m, v, best, g_hero.motion.rot.f[2], g_hero.motion.rot.f[1]);
@@ -1260,7 +1243,7 @@ void update_hero_hoverboard_trick_score(void) {
         return;
     if (HERO->race_score != 0) {
         MoveUsage *stats = (MoveUsage *)VIA_BASE(usage_stats);
-        COUNT_USE(stats[ITEM_HOVERBOARD])
+        COUNT_USE(stats[USAGE_BOARD_TRICK])
     }
     /* A turn counts 10 degrees after the half. */
     for (i = 0; i < 3; i++) {

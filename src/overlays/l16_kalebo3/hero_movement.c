@@ -4,6 +4,7 @@
 #include "callees.h"
 #include "include_asm.h"
 #include "enums/item_id.h"
+#include "structs/camera.h"
 #include "structs/usage_stats.h"
 #include "structs/pad.h"
 #include "structs/hero.h"
@@ -77,7 +78,7 @@ extern int kalebo3_frame_count MACRO_ADDR;
 extern int l16_recorded_look_usage_count SDATA(l16_recorded_look_usage_count);
 extern unsigned char *kalebo3_water_patches MACRO_ADDR;
 extern int kalebo3_water_patch_count MACRO_ADDR;
-extern HeroPlayerCameraView l16_camera;
+extern CameraSystem l16_camera;
 
 extern FVec4 l16_hoverboard_trick_pivots_by_air_pose[];
 extern ItemDef kalebo3_item_defs[];
@@ -136,8 +137,8 @@ void l16_hero_update_movement(void) {
                 if (g_hero.hide_hero != 0) {
                     *(u128 *)vec[0] = 0;
                     vec[0][0] = 1.0f;
-                    transform_vector_by_basis(g_hero.motion.move_dir.f, vec[0], l16_camera.f350);
-                    g_hero.motion.move_yaw = l16_camera.f158;
+                    transform_vector_by_basis(g_hero.motion.move_dir.f, vec[0], l16_camera.matrix);
+                    g_hero.motion.move_yaw = l16_camera.rot.f[2];
                     turn_to_v(g_frame_scale_sq, g_frame_scale_sq * 0.0f, g_frame_time * DEG(10000), 0);
                     if (kalebo3_look_stat_timer > 0) {
                         if (fast_dec_timer(&kalebo3_look_stat_timer)) {
@@ -794,7 +795,7 @@ void l16_hero_update_movement(void) {
                 }
             }
             if (g_hero.air_frames.s == 0) {
-                qcopy(g_hero.unk740.f, g_hero.ground_normal.f);
+                qcopy(g_hero.board_ground_normal.f, g_hero.ground_normal.f);
                 if (g_hero.air_frames.s == 0) {
                     if (pad_pressed_within(PAD_CROSS, scale_ticks(9), 0)) {
                         if (steep || tilted) {
@@ -950,8 +951,8 @@ void l16_hero_update_movement(void) {
                     g_hero.boost_min_frames = scale_ticks(20);
                 }
                 g_hero.board_boost_active = 1;
-                Spring(&g_hero.unk87C, &g_hero.unk858, DEG(70), g_frame_scale_sq * 0.01f, g_frame_scale_sq * 0.3f,
-                       g_frame_time * DEG(40));
+                Spring(&g_hero.board_fov, &g_hero.board_fov_rate, DEG(70), g_frame_scale_sq * 0.01f,
+                       g_frame_scale_sq * 0.3f, g_frame_time * DEG(40));
                 ApproachValue(&g_hero.boost_speed, g_frame_time * 11.0f, g_frame_time_sq * 20.0f);
                 if (g_hero.boost_pad_timer != 0) {
                     fast_dec_timer(&g_hero.boost_pad_timer);
@@ -963,8 +964,8 @@ void l16_hero_update_movement(void) {
                 }
             } else {
                 g_hero.board_boost_active = 0;
-                Spring(&g_hero.unk87C, &g_hero.unk858, DEG(70), g_frame_scale_sq * 0.007f, g_frame_scale_sq * 0.3f,
-                       g_frame_time * DEG(30));
+                Spring(&g_hero.board_fov, &g_hero.board_fov_rate, DEG(70), g_frame_scale_sq * 0.007f,
+                       g_frame_scale_sq * 0.3f, g_frame_time * DEG(30));
                 ApproachValue(&g_hero.boost_speed, 0.0f, g_frame_time_sq * 10.0f);
             }
             if (g_hero.air_frames.s == 0) {
@@ -1004,7 +1005,7 @@ void l16_hero_update_movement(void) {
             }
             if (g_hero.frames_off_ground.s == 0 || g_hero.trick_input == 0) {
                 smooth_and_clamp_value_pair(vec[0], g_hero.smoothed_steer_stick.f, g_frame_scale_sq * 0.17f);
-                g_hero.motion.move_yaw = FastAddRots(l16_camera.f158, fast_atan2(-vec[0][1], vec[0][0]));
+                g_hero.motion.move_yaw = FastAddRots(l16_camera.rot.f[2], fast_atan2(-vec[0][1], vec[0][0]));
                 if (g_hero.stick_magnitude > 0.2f) {
                     float a;
                     float b;
@@ -1475,8 +1476,8 @@ void l16_hero_update_movement(void) {
             if (g_hero.past_apex != 0.0f) {
                 if (g_hero.air_frames.s == 0) {
                     if (g_hero.rise_fall_land_frames == 0) {
-                        l16_camera.f160 = 0.2f;
-                        l16_camera.f168 = scale_ticks(40);
+                        l16_camera.shake[0].amplitude = 0.2f;
+                        l16_camera.shake[0].frames = scale_ticks(40);
                     }
                     g_hero.rise_fall_land_frames++;
                 }
@@ -2296,9 +2297,9 @@ void l16_hero_update_movement(void) {
                             float a;
 
                             stick_target(1.0f, 0);
-                            a = FastDiffRots(g_hero.motion.move_yaw, l16_camera.f158);
+                            a = FastDiffRots(g_hero.motion.move_yaw, l16_camera.rot.f[2]);
                             if (FastDiffRots(a, DEG(90)) < DEG(70) || FastDiffRots(a, -DEG(90)) < DEG(70)) {
-                                if (FastDiffRots(FastSubRots(g_hero.motion.move_yaw, l16_camera.f158), DEG(90)) <
+                                if (FastDiffRots(FastSubRots(g_hero.motion.move_yaw, l16_camera.rot.f[2]), DEG(90)) <
                                     DEG(45)) {
                                     g_hero.grind_pose = 2;
                                 } else {

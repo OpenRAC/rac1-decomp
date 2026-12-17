@@ -1428,7 +1428,7 @@ void adjust_ship_steering_for_flight_bounds(char *moby, float *a, float *b) {
         }
     }
 }
-/* The NTSC decomp's matched C for the same instructions (FUN_L11_00314318), carried to PAL's
+/* The NTSC decomp's matched C for the same instructions (puffoid_update), carried to PAL's
    names by OpenRAC's tools/port.py. Not a PAL match: PAL's compiler gives our 5720 bytes for retail's 5712 bytes. */
 extern f32 g_frame_time MACRO_ADDR;
 extern f32 g_frame_time_sq MACRO_ADDR;
@@ -1472,7 +1472,7 @@ typedef struct {
     s32 unk214; /* 0x214: 2 = target in range */
     u8 pad218[8];
     f32 home[4]; /* 0x220 */
-    s32 unk230; /* 0x230: path index for FUN_L00_00261968 / the landing check */
+    s32 unk230; /* 0x230: path index for test_path_segment_strict_crossing / the landing check */
     s32 path; /* 0x234: index into D_L11_001B0EB0 */
     s32 mode; /* 0x238: start mode */
     u8 pad23C[8];

@@ -104,6 +104,7 @@ src/overlays/shared/electric_water.c	-	marked	second views of these globals
 src/overlays/shared/follow_camera.c	-	kept	sets a float to 0 with an integer store inside a struct, which is how retail clears them
 src/overlays/shared/follow_camera.c	cam_set_eye_offset_tail	kept	swc1, jr, nop: probably a volatile field of a record not known yet
 src/overlays/shared/follow_camera.c	compute_follow_camera_collision_delta	kept	to FollowCameraState.target.origin; retail moves the pointer itself
+src/overlays/shared/follow_camera.c	func_L00_002E9E60_r	kept	COUNT_USE written out; the flag is set between its second and third step
 src/overlays/shared/follow_camera.c	reset_follow_camera_state_from_position	kept	to FollowCameraState.target; retail moves this pointer and copies it to e
 src/overlays/shared/follow_camera.c	return_follow_camera_no_collision	kept	the unused buffer gives the function its stack frame
 src/overlays/shared/hero_animation_slots.c	-	kept	items[i] adds in another order
@@ -113,9 +114,6 @@ src/overlays/shared/hero_animation_slots.c	find_grind_rail	kept	a plain copy; qc
 src/overlays/shared/hero_animation_slots.c	hero_get_collision_ray_endpoints	kept	back from Hero.gravity_dir to motion.pos
 src/overlays/shared/hero_animation_slots.c	hero_integrate_velocity	kept	Hero.takeoff_pos
 src/overlays/shared/hero_animation_slots.c	resolve_hero_collisions_with_history	kept	Hero.motion.pos; table is Hero.pos_history
-src/overlays/shared/hero_animation_slots.c	resolve_hero_current_position_collisions	kept	Hero.motion.pos; the state is read from it
-src/overlays/shared/hero_animation_slots.c	resolve_hero_current_position_collisions	kept	state.current
-src/overlays/shared/hero_animation_slots.c	resolve_hero_current_position_collisions	kept	to wall_contact_normal and wall_contact_point
 src/overlays/shared/hero_animation_slots.c	scale_hero_motion	kept	Hero.motion.displacement
 src/overlays/shared/hero_animation_slots.c	score_hero_target_candidate	kept	to Hero.motion.pos, with the hero from it below
 src/overlays/shared/hero_animation_slots.c	steer_hero_planar_velocity	kept	Hero.motion.velocity; momentum and move_impulse go from it
@@ -147,9 +145,6 @@ src/overlays/shared/hero_mapped_animations.c	select_hero_slot3_animation_pair	ke
 src/overlays/shared/hero_steering_and_tilt.c	spawn_hero_radial_particle_burst	marked	the empty test keeps yaw alive after the loop, which puts i-- where retail has it
 src/overlays/shared/hero_update_bone_attachment.c	-	kept	the same variable, read through the gp here
 src/overlays/shared/hero_update_ground_material.c	-	kept	the same variable, read through the gp here
-src/overlays/shared/hero_update_ground_material.c	l01_resolve_hero_current_position_collisions	kept	Hero.motion.pos; the state is read from it
-src/overlays/shared/hero_update_ground_material.c	l01_resolve_hero_current_position_collisions	kept	state.current
-src/overlays/shared/hero_update_ground_material.c	l01_resolve_hero_current_position_collisions	kept	to wall_contact_normal and wall_contact_point
 src/overlays/shared/hero_update_ground_material.c	l01_steer_hero_planar_velocity	kept	Hero.motion.velocity; momentum and move_impulse go from it
 src/overlays/shared/hero_update_ground_material.c	l01_steer_hero_planar_velocity	kept	Hero.move_impulse
 src/overlays/shared/hero_update_ledge_grab.c	-	kept	the same variable, read through the gp here

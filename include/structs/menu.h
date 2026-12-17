@@ -242,7 +242,7 @@ struct MenuPage {
 typedef struct MenuPage MenuPage;
 
 struct MenuSystem {
-    /* Page switching (FUN_002192a8) */
+    /* Page switching (update_menu_system) */
     s32 state; /* 0x000: menu state, from page->state; 0x2D at init */
     struct MenuPage *current; /* 0x004: active page */
     struct MenuPage *next; /* 0x008: requested page */
@@ -280,14 +280,14 @@ struct MenuSystem {
     s32 unkF4; /* 0x0F4: 0, 2, 0xB or 0xF */
     s32 unkF8; /* 0x0F8: read by pause_all_sounds */
 
-    /* Buffers carved at init (FUN_00218f98) */
+    /* Buffers carved at init (initialize_menu_preview_scene) */
     s32 unkFC; /* 0x0FC: from D_001940C0[1] */
     s32 unk100; /* 0x100: from D_001940C0[2] */
     s32 unk104; /* 0x104: D_001940C0[1] + 0xA0000 */
     s32 help_text_buffer; /* 0x108: help text read target, D_001940C0[1] + 0xDC000 */
     s32 unk10C; /* 0x10C: D_001940C0[2] + 0x180000 */
 
-    s32 update_count; /* 0x110: FUN_002192a8 updates */
+    s32 update_count; /* 0x110: update_menu_system updates */
     u8 pad_114[4];
 
     /* Preview moby resources */

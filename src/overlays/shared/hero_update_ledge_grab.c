@@ -488,7 +488,7 @@ void l06_clip_hero_velocity_against_probed_surfaces(int arg) {
             h4 = &g_hero;
             hit = &blarg_coll_hit;
             *(s32 *)&hit->normal.f[2] = 0;
-            h4->unk240 = hit->moby;
+            h4->moby_ahead = hit->moby;
             sceVu0Normalize(&hit->normal.f[0], &hit->normal.f[0]);
             inward_velocity_component =
                 -h4->motion.velocity.f[0] * hit->normal.f[0] - h4->motion.velocity.f[1] * hit->normal.f[1];

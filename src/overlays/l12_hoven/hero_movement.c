@@ -390,7 +390,7 @@ extern int hoven_frame_count MACRO_ADDR;
 extern int l12_look_usage_event_count SDATA(l12_look_usage_event_count);
 extern unsigned char *hoven_water_patches MACRO_ADDR;
 extern int hoven_water_patch_count MACRO_ADDR;
-extern HeroPlayerCameraView l12_camera;
+extern CameraSystem l12_camera;
 
 extern Moby *hoven_nearby_mobys[];
 extern struct HeroEase hoven_hero_joint_eases[];
@@ -445,8 +445,8 @@ void Hero_UpdateStatePhysicsL12(void) {
                 if (g_hero.hide_hero != 0) {
                     *(u128 *)vec[0] = 0;
                     vec[0][0] = 1.0f;
-                    transform_vector_by_basis(g_hero.motion.move_dir.f, vec[0], l12_camera.f350);
-                    g_hero.motion.move_yaw = l12_camera.f158;
+                    transform_vector_by_basis(g_hero.motion.move_dir.f, vec[0], l12_camera.matrix);
+                    g_hero.motion.move_yaw = l12_camera.rot.f[2];
                     turn_to(0, g_frame_scale_sq, g_frame_scale_sq * 0.0f, g_frame_time * DEG(10000));
                     if (hoven_look_stat_timer > 0) {
                         if (fast_dec_timer(&hoven_look_stat_timer)) {
@@ -1361,8 +1361,8 @@ void Hero_UpdateStatePhysicsL12(void) {
             if (g_hero.past_apex != 0.0f) {
                 if (g_hero.air_frames.s == 0) {
                     if (g_hero.rise_fall_land_frames == 0) {
-                        l12_camera.f160 = 0.2f;
-                        l12_camera.f168 = scale_ticks(40);
+                        l12_camera.shake[0].amplitude = 0.2f;
+                        l12_camera.shake[0].frames = scale_ticks(40);
                     }
                     g_hero.rise_fall_land_frames++;
                 }
@@ -1923,7 +1923,7 @@ void Hero_UpdateStatePhysicsL12(void) {
                 add_hero_gravity_offset(g_hero.motion.velocity.f, g_hero.motion.velocity.f, g_frame_time_sq * 54.0f);
             }
         } break;
-        case HERO_STATE_RUN_CLEAR_VELOCITY_Z:
+        case HERO_STATE_ICE_RUN:
             update_hero_planar_movement_velocity();
             Hero_SetTiltSpringParams(0.04f, 0.2f);
             Hero_SetTiltSpringParams(0.04f, 0.2f);

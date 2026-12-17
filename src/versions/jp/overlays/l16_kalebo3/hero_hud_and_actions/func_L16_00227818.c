@@ -57,7 +57,7 @@ void Hero_ChooseStateTransition(void) {
                         next = last_weapon_id;
                     }
                     if (next != 0 && g_hero.items[0].item_id != quick_swap_item) {
-                        COUNT_USE(usage_stats[31])
+                        COUNT_USE(usage_stats[USAGE_QUICK_SWAP])
                         g_hero.pending_item[0] = next;
                         g_hero.quick_swap_tap_timer = 0;
                         g_hero.quick_swap_tap_window = 0;
@@ -601,7 +601,7 @@ void Hero_ChooseStateTransition(void) {
                         }
                         break;
                     case HERO_STATE_RUN:
-                    case HERO_STATE_RUN_CLEAR_VELOCITY_Z:
+                    case HERO_STATE_ICE_RUN:
                     case HERO_STATE_WADE:
                     case HERO_STATE_RUN_126:
                         if (g_hero.run_start_blending != 0 && (moby->anim_time > 0.9f || moby->seq != 255)) {
@@ -954,7 +954,7 @@ void Hero_ChooseStateTransition(void) {
                             l16_HeroEnterMoveState(HERO_STATE_FALL, 0);
                             set_hero_animation(HERO_ANIM_FALL_LOW, 0, scale_ticks(17));
                         }
-                        g_hero.camera_id = 0;
+                        g_hero.camera_id = HERO_CAMERA_FOLLOW;
                         g_hero.stickless_decel = g_frame_time_sq * 42.0f;
                         g_hero.fall_state_gravity = g_frame_time_sq * 29.0f;
                         break;
@@ -971,7 +971,7 @@ void Hero_ChooseStateTransition(void) {
                             break;
                         }
                         l16_HeroEnterMoveState(HERO_STATE_FALL, 1);
-                        g_hero.camera_id = 0;
+                        g_hero.camera_id = HERO_CAMERA_FOLLOW;
                         break;
                     case HERO_STATE_GRAPPLE_SWING_ENTRY:
                         if (g_controller_state.held & g_hero.items[0].button_mask) {
@@ -1437,9 +1437,9 @@ void Hero_ChooseStateTransition(void) {
                                 set_hero_animation(HERO_ANIM_FALL, 0, scale_ticks(16));
                                 g_hero.state.step = 1;
                                 if (g_hero.state.current == HERO_STATE_ITEM_RELEASE_FALL) {
-                                    g_hero.camera_id = 7;
+                                    g_hero.camera_id = HERO_CAMERA_SWINGSHOT;
                                 } else {
-                                    g_hero.camera_id = 0;
+                                    g_hero.camera_id = HERO_CAMERA_FOLLOW;
                                 }
                             }
                         }

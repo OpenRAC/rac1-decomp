@@ -4,6 +4,7 @@
 #include "callees.h"
 #include "include_asm.h"
 #include "enums/item_id.h"
+#include "structs/camera.h"
 #include "structs/usage_stats.h"
 #include "structs/pad.h"
 #include "structs/vector.h"
@@ -361,7 +362,7 @@ extern int quartu_frame_count MACRO_ADDR;
 extern int l15_hero_look_timer_completion_count SDATA(l15_hero_look_timer_completion_count);
 extern unsigned char *quartu_pool_draw_tiles MACRO_ADDR;
 extern int quartu_pool_draw_count MACRO_ADDR;
-extern HeroPlayerCameraView l15_camera;
+extern CameraSystem l15_camera;
 
 extern Moby *quartu_coll_sphere_moby_hits[];
 extern struct HeroEase quartu_hero_joint_eases[];
@@ -409,8 +410,8 @@ void Hero_UpdateStatePhysicsL15(void) {
                 if (g_hero.hide_hero != 0) {
                     *(u128 *)vec[0] = 0;
                     vec[0][0] = 1.0f;
-                    transform_vector_by_basis(g_hero.motion.move_dir.f, vec[0], l15_camera.f350);
-                    g_hero.motion.move_yaw = l15_camera.f158;
+                    transform_vector_by_basis(g_hero.motion.move_dir.f, vec[0], l15_camera.matrix);
+                    g_hero.motion.move_yaw = l15_camera.rot.f[2];
                     turn_to(0, g_frame_scale_sq, g_frame_scale_sq * 0.0f, g_frame_time * DEG(10000));
                     if (quartu_usage_event_timer > 0) {
                         if (fast_dec_timer(&quartu_usage_event_timer)) {
@@ -1255,8 +1256,8 @@ void Hero_UpdateStatePhysicsL15(void) {
             if (g_hero.past_apex != 0.0f) {
                 if (g_hero.air_frames.s == 0) {
                     if (g_hero.rise_fall_land_frames == 0) {
-                        l15_camera.f160 = 0.2f;
-                        l15_camera.f168 = scale_ticks(40);
+                        l15_camera.shake[0].amplitude = 0.2f;
+                        l15_camera.shake[0].frames = scale_ticks(40);
                     }
                     g_hero.rise_fall_land_frames++;
                 }
@@ -2404,8 +2405,8 @@ void Hero_UpdateStatePhysicsL15(void) {
                 MobySphereHitDirectional((int)g_hero.moby, 2.7f, vec[0], 0x30000, 40.0f, 1.0f, 0, 1, 0);
             }
             if (test_hero_animation_frame_window(30.0f) || test_hero_animation_frame_window(0.0f)) {
-                l15_camera.f160 = 0.1f;
-                l15_camera.f168 = scale_ticks(20);
+                l15_camera.shake[0].amplitude = 0.1f;
+                l15_camera.shake[0].frames = scale_ticks(20);
             }
             k = 1.0f;
             stick_target(g_frame_time * 6.0f, 0);

@@ -2037,7 +2037,7 @@ void follow_camera_apply_overrides(Camera *o) {
     u8 *e;
 
     s = &((FollowCameraState *)o->state_buf)->control;
-    if (hero74.camera_id == 13 && s->mode != 333) {
+    if (hero74.camera_id == HERO_CAMERA_LEDGE && s->mode != 333) {
         f = FastAddRots(hero74.ledge_normal_yaw, DEG(180));
         v[0] = FastCos(f);
         v[1] = FastSin(f);
@@ -3254,8 +3254,8 @@ extern int opt_cam_invert MACRO_ADDR;
 extern int invert52 MACRO_ADDR;
 extern int gameplay_event_frame_count MACRO_ADDR;
 extern f32 D_L00_0015F044_2E9E60 SDATA(D_L00_0015F044);
-extern s32 D_L00_00161E5C_2E9E60 SDATA(D_L00_00161E5C);
-extern s32 D_L00_00161E60_2E9E60 SDATA(D_L00_00161E60);
+extern s32 camera_turn_frames SDATA(D_L00_00161E5C);
+extern s32 camera_turn_counted SDATA(D_L00_00161E60);
 extern MoveUsage usage_stats_r[] __asm__("D_00141948");
 
 void func_L00_002E9E60_r(char *o, float *a, float *b) __asm__("func_L00_002E9E60");
@@ -3276,25 +3276,27 @@ void func_L00_002E9E60_r(char *o, float *a, float *b) {
         }
     }
     if (*a == 0.0f) {
-        D_L00_00161E5C_2E9E60 = 0;
-        D_L00_00161E60_2E9E60 = 0;
+        camera_turn_frames = 0;
+        camera_turn_counted = 0;
         if (s->auto_yaw != 0.0f) {
             *a = s->auto_yaw;
         }
     } else {
         s->yaw_speed = D_L00_0015F044_2E9E60;
         g = usage_stats_r;
-        if (g[8].count < 3) {
-            D_L00_00161E5C_2E9E60++;
-            if (D_L00_00161E60_2E9E60 == 0 && scale_ticks(60) < D_L00_00161E5C_2E9E60) {
-                if (g[8].count <= 0xFFFE) {
-                    g[8].count++;
+        if (g[USAGE_TURN_CAMERA].count < 3) {
+            camera_turn_frames++;
+            if (camera_turn_counted == 0 && scale_ticks(60) < camera_turn_frames) {
+                /* KEPT: COUNT_USE written out; the flag is set between its second and third step. */
+                if (g[USAGE_TURN_CAMERA].count <= 0xFFFE) {
+                    g[USAGE_TURN_CAMERA].count++;
                 }
-                if (scale_ticks(gameplay_event_frame_count) / 600 > g[8].last_time) {
-                    g[8].last_time = scale_ticks(gameplay_event_frame_count) / 600;
+                if (scale_ticks(gameplay_event_frame_count) / 600 > g[USAGE_TURN_CAMERA].last_time) {
+                    g[USAGE_TURN_CAMERA].last_time = scale_ticks(gameplay_event_frame_count) / 600;
                 }
-                D_L00_00161E60_2E9E60 = 1;
-                g[8].level_mask = g[8].level_mask | (1 << g_current_level_index_r) | 0x80000000;
+                camera_turn_counted = 1;
+                g[USAGE_TURN_CAMERA].level_mask =
+                    g[USAGE_TURN_CAMERA].level_mask | (1 << g_current_level_index_r) | 0x80000000;
             }
         }
     }

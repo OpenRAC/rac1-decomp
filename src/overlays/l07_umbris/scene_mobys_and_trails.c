@@ -22,7 +22,7 @@
 extern Hero g_hero;
 extern char weapon_ammo_counts[];
 
-/* The NTSC decomp's matched C for the same instructions (FUN_L07_0031a9e8), carried to PAL's
+/* The NTSC decomp's matched C for the same instructions (MovingMobyL07_Update), carried to PAL's
    names by OpenRAC's tools/port.py. Not a PAL match: exact alone, but its file's other functions stop matching with it
    in place. */
 extern s32 g_current_level_index MACRO_ADDR;

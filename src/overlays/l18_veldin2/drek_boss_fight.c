@@ -2527,7 +2527,7 @@ extern float ApproachWithVelocity_p(float *, float, float *, float, float, float
 extern char *l18_drek_boss_scalar_record_lookup_table MACRO_ADDR;
 extern int drek_boss_scalar_scan_entry_gates[];
 extern char l18_drek_boss_scalar_scan_records[];
-extern char veldin2_player_camera[];
+extern char l18_camera[];
 extern float drek_boss_scalar_maximum_speed_gp SDATA(drek_boss_scalar_maximum_speed_gp);
 extern float l18_drek_boss_scalar_acceleration_and_braking_gp SDATA(l18_drek_boss_scalar_acceleration_and_braking_gp);
 extern float drek_boss_scalar_blend_min_hero_distance_gp SDATA(drek_boss_scalar_blend_min_hero_distance_gp);
@@ -2625,7 +2625,7 @@ void update_drek_boss_state_dependent_scalars(char *moby) {
                     if (((Moby *)moby)->state >= 2) {
                         if (d->stood_on_platform != 0 || drek_boss_camera_reset_done != 0) {
                             char *w;
-                            q = veldin2_player_camera;
+                            q = l18_camera;
                             w = *(char **)(q + 0x180);
                             if (w != 0 && *(short *)(w + 0x86) == 0) {
                                 follow_camera_set_distance(drek_boss_follow_camera_distance_target_gp, 0.003f, 0);

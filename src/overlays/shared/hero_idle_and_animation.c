@@ -104,7 +104,7 @@ int help_request(int a, int b) {
         return 0;
     if (cd->queued_secondary_track != c)
         return 0;
-    if (((HelpRecord *)VIA_BASE(help_records))[b].count == 0xFFFF)
+    if (((HelpRecord *)VIA_BASE(help_records))[b].count == 65535)
         return 0;
     ((HelpPopup *)help_popup_state)->request_slot = b;
     ((HelpPopup *)help_popup_state)->request = a;
@@ -1447,10 +1447,12 @@ void apply_hero_vertical_oscillation(void) {
     Vec4 v;
     float m[16] __attribute__((aligned(16)));
     if (P->state.current == HERO_STATE_SINK) {
-        update_moby_vertical_oscillation_v((char *)P->moby, &P->unk6A8, &P->unk6AC, 0.3f, g_frame_time * DEG(400));
+        update_moby_vertical_oscillation_v((char *)P->moby, &P->bob_phase, &P->bob_offset, 0.3f,
+                                           g_frame_time * DEG(400));
     }
     if (P->state.current == HERO_STATE_HOVERBOARD && P->hoverboard_airborne == 0) {
-        update_moby_vertical_oscillation_v((char *)P->moby, &P->unk6A8, &P->unk6AC, 1.1f, g_frame_time * DEG(300));
+        update_moby_vertical_oscillation_v((char *)P->moby, &P->bob_phase, &P->bob_offset, 1.1f,
+                                           g_frame_time * DEG(300));
         if (P->hoverboard_moby) {
             Moby *s = P->moby;
             qcopy(&((Moby *)P->hoverboard_moby)->pos, &s->pos);
@@ -1468,7 +1470,7 @@ void apply_hero_vertical_oscillation(void) {
 void apply_hero_rotation_oscillation(void) {
     Hero *g = &g_hero;
     if (g->state.current == HERO_STATE_SINK) {
-        update_moby_rotation_oscillation(*(int *)&g->moby, (char *)&g->unk6B0, (char *)&g->unk6B4, DEG(10),
+        update_moby_rotation_oscillation(*(int *)&g->moby, (char *)&g->rock_phase_a, (char *)&g->rock_phase_b, DEG(10),
                                          g_frame_time * DEG(90), g_frame_time * DEG(120));
     }
 }
@@ -2594,8 +2596,8 @@ void update_hero_pitch_and_yaw_easing_targets(void) {
         q->idle_look_timer = random_int_between(scale_ticks(40), scale_ticks(70));
     }
     if (fast_dec_timer((int *)&q->idle_look_timer) != 0) {
-        *(float *)&q->idle_look_pitch = -random_float_between(-DEG(9), DEG(25));
-        *(float *)&q->idle_look_yaw = randf_sym(DEG(20), 0.994837642f);
+        q->idle_look_pitch = -random_float_between(-DEG(9), DEG(25));
+        q->idle_look_yaw = randf_sym(DEG(20), 0.99483764f); /* 57 degrees, one float step less */
         f = random_float_between(0.0f, 1.0f);
         q->idle_look_ease_rate = interpolate_scalar_linear(0.015f, 0.007f, f);
         q->idle_look_damping = interpolate_scalar_linear(0.29f, 0.3f, f);
@@ -2603,23 +2605,23 @@ void update_hero_pitch_and_yaw_easing_targets(void) {
         q->idle_look_timer += truncate_float_to_s32((float)scale_ticks(80) * f);
     }
     if ((unsigned)(q->moby->prev_seq - 1) < 2) {
-        if (*(float *)&q->idle_look_yaw > DEG(20)) {
-            *(float *)&q->idle_look_yaw = DEG(20);
-        } else if (*(float *)&q->idle_look_yaw < -DEG(20)) {
-            *(float *)&q->idle_look_yaw = -DEG(20);
+        if (q->idle_look_yaw > DEG(20)) {
+            q->idle_look_yaw = DEG(20);
+        } else if (q->idle_look_yaw < -DEG(20)) {
+            q->idle_look_yaw = -DEG(20);
         }
         g3 = &g_hero;
-        if (*(float *)&g3->idle_look_pitch > DEG(15))
-            *(float *)&g3->idle_look_pitch = DEG(15);
-        if (*(float *)&g3->idle_look_pitch < 0.0f)
-            *(float *)&g3->idle_look_pitch = 0.0f;
+        if (g3->idle_look_pitch > DEG(15))
+            g3->idle_look_pitch = DEG(15);
+        if (g3->idle_look_pitch < 0.0f)
+            g3->idle_look_pitch = 0.0f;
     }
     g4 = &g_hero;
     Hero_SetTiltSpringParams(g4->idle_look_ease_rate, g4->idle_look_damping);
     f2 = g_frame_scale_sq_m;
     h4 = hero_joint_eases;
-    h4[3].rot_target.f[2] = *(float *)&g4->idle_look_yaw;
-    h4[3].rot_target.f[1] = *(float *)&g4->idle_look_pitch;
+    h4[3].rot_target.f[2] = g4->idle_look_yaw;
+    h4[3].rot_target.f[1] = g4->idle_look_pitch;
     Hero_SetTiltSpringParams(f2 * 0.008f, f2 * 0.3f);
     h4[1].rot_target.f[2] = h4[3].rot_target.f[2] * 0.52f;
     h4[1].rot_target.f[1] = h4[3].rot_target.f[1] * 0.55f;
@@ -2645,7 +2647,7 @@ void update_hero_idle_random_rotation_targets(void) {
         if (fast_dec_timer(&q[i])) {
             if (i == 0) {
                 int *s;
-                *(float *)&((Hero *)g)->idle_joint_rot[0].f[2] = randf_sym(DEG(10), DEG(30));
+                ((Hero *)g)->idle_joint_rot[0].f[2] = randf_sym(DEG(10), DEG(30));
                 s = (int *)VIA_BASE(hero_idle_rotation_timers);
                 *s = random_int_between(scale_ticks(70), scale_ticks(150));
             } else if (i == 1) {

@@ -16,10 +16,16 @@ typedef struct MoveUsage MoveUsage;
 enum MoveUsageId {
     USAGE_WRENCH_SLAM = 0,
     USAGE_CROUCH_SWING = 1,
+    USAGE_TURN_CAMERA = 8, /* turned the camera for a second; counts to three */
     USAGE_SWIM_HARD_PRESS = 11, /* Cross held hard while swimming */
     USAGE_DROWN = 12,
     USAGE_LOOK = 18, /* stood with L1 or L2 for a second */
-    USAGE_DROWN_TAPPING_CROSS = 29 /* they tapped Cross at least three times */
+    USAGE_QUICK_SELECT = 20,     /* took an item from the quick select */
+    USAGE_QUICK_SELECT_SET = 21, /* put an item in the quick select */
+    USAGE_RACE_ROCKET = 27,      /* fired a rocket in a hoverboard race */
+    USAGE_DROWN_TAPPING_CROSS = 29, /* they tapped Cross at least three times */
+    USAGE_BOARD_TRICK = 30, /* did a trick on the hoverboard */
+    USAGE_QUICK_SWAP = 31 /* went back to the last item with a short press */
 };
 
 /* Counts one use. Not one statement: after an if without braces, only the count depends on it, as in the game. */

@@ -2980,7 +2980,7 @@ void crate_update(struct Moby *moby) {
 
         case CRATE_STATE_PROCESS_HITS:
             if (moby->oclass == MOBY_CLASS_OOM_OOM_BOX &&
-                (g_hero_r.unk240 == (s32)moby || g_hero_r.coll_hit_moby == (u8 *)moby ||
+                (g_hero_r.moby_ahead == (s32)moby || g_hero_r.coll_hit_moby == (u8 *)moby ||
                  (g_hero_r.ground_moby == moby && g_hero_r.air_frames.s == 0) || g_hero_r.ledge_moby == (s32)moby ||
                  touched)) {
                 moby->command = 0;

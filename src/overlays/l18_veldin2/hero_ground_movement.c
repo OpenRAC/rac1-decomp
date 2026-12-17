@@ -4,6 +4,7 @@
 #include "callees.h"
 #include "include_asm.h"
 #include "enums/item_id.h"
+#include "structs/camera.h"
 #include "structs/usage_stats.h"
 #include "structs/pad.h"
 #include "structs/hero.h"
@@ -74,7 +75,7 @@ extern int veldin2_frame_count MACRO_ADDR;
 extern int l18_look_timer_expiration_count SDATA(l18_look_timer_expiration_count);
 extern unsigned char *veldin2_water_patches MACRO_ADDR;
 extern int veldin2_water_patch_count MACRO_ADDR;
-extern HeroPlayerCameraView veldin2_player_camera;
+extern CameraSystem l18_camera;
 
 extern int *hero_long_jump_contact_mobies[];
 extern ItemDef veldin2_item_defs[];
@@ -130,8 +131,8 @@ void l18_hero_update_movement(void) {
                 if (g_hero.hide_hero != 0) {
                     *(u128 *)vec[0] = 0;
                     vec[0][0] = 1.0f;
-                    transform_vector_by_basis(g_hero.motion.move_dir.f, vec[0], veldin2_player_camera.f350);
-                    g_hero.motion.move_yaw = veldin2_player_camera.f158;
+                    transform_vector_by_basis(g_hero.motion.move_dir.f, vec[0], l18_camera.matrix);
+                    g_hero.motion.move_yaw = l18_camera.rot.f[2];
                     turn_to(0, g_frame_scale_sq, g_frame_scale_sq * 0.0f, g_frame_time * DEG(10000));
                     if (veldin2_look_stat_timer > 0) {
                         if (fast_dec_timer(&veldin2_look_stat_timer)) {
@@ -1000,8 +1001,8 @@ void l18_hero_update_movement(void) {
             if (g_hero.past_apex != 0.0f) {
                 if (g_hero.air_frames.s == 0) {
                     if (g_hero.rise_fall_land_frames == 0) {
-                        veldin2_player_camera.f160 = 0.2f;
-                        veldin2_player_camera.f168 = scale_ticks(40);
+                        l18_camera.shake[0].amplitude = 0.2f;
+                        l18_camera.shake[0].frames = scale_ticks(40);
                     }
                     g_hero.rise_fall_land_frames++;
                 }
@@ -1820,10 +1821,10 @@ void l18_hero_update_movement(void) {
                             float a;
 
                             stick_target(1.0f, 0);
-                            a = FastDiffRots(g_hero.motion.move_yaw, veldin2_player_camera.f158);
+                            a = FastDiffRots(g_hero.motion.move_yaw, l18_camera.rot.f[2]);
                             if (FastDiffRots(a, DEG(90)) < DEG(70) || FastDiffRots(a, -DEG(90)) < DEG(70)) {
-                                if (FastDiffRots(FastSubRots(g_hero.motion.move_yaw, veldin2_player_camera.f158),
-                                                 DEG(90)) < DEG(45)) {
+                                if (FastDiffRots(FastSubRots(g_hero.motion.move_yaw, l18_camera.rot.f[2]), DEG(90)) <
+                                    DEG(45)) {
                                     g_hero.grind_pose = 2;
                                 } else {
                                     g_hero.grind_pose = 3;
@@ -2557,8 +2558,8 @@ void l18_hero_update_movement(void) {
                 MobySphereHitDirectional((int)g_hero.moby, 2.7f, vec[0], 0x30000, 40.0f, 1.0f, 0, 1, 0);
             }
             if (test_hero_animation_frame_window(30.0f) || test_hero_animation_frame_window(0.0f)) {
-                veldin2_player_camera.f160 = 0.1f;
-                veldin2_player_camera.f168 = scale_ticks(20);
+                l18_camera.shake[0].amplitude = 0.1f;
+                l18_camera.shake[0].frames = scale_ticks(20);
             }
             k = 1.0f;
             stick_target(g_frame_time * 6.0f, 0);

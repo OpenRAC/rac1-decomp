@@ -152,7 +152,7 @@ void draw_snagglebeast_sphere_effect(char *moby) {
     }
     draw_snagglebeast_sphere_quad_strips(moby, 0, 1.0f, 5.8f, ang, 1.0f, data->sphere_t);
 }
-/* The NTSC decomp's matched C for the same instructions (FUN_L07_00312e70), carried to PAL's
+/* The NTSC decomp's matched C for the same instructions (draw_snagglebeast_rope_attack_layer), carried to PAL's
    names by OpenRAC's tools/port.py. Not a PAL match: its PAL file declares a symbol it uses with another type, so it
    was not built there. */
 typedef u32 u128 __attribute__((mode(TI), aligned(16)));

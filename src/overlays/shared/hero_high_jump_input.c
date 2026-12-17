@@ -21,37 +21,27 @@
 #include "structs/moby_anim.h"
 #include "enums/hero_anim.h"
 #include "structs/item_def.h"
+#include "structs/hero_views.h"
 
 extern ItemDef item_defs[] NOT_SDA;
 extern CollisionHit coll_hit_result;
 extern Hero g_hero;
 extern int pad_held;
 
-typedef struct {
-    char pad0[68];
-    int use_state_40;
-    char pad48[8];
-    int item_id;
-    char pad54[4];
-    float interval;
-    char pad5c[4];
-    int duration_frames;
-    char pad64[12];
-} Ent;
-extern Ent idle_fidgets[] NOT_SDA;
-extern int idle_fidgets_field_220 NOT_SDA;
+extern HeroIdleFidget idle_fidgets[] NOT_SDA;
 extern int g_current_level_index MACRO_ADDR;
 
-/* Hero idle-fidget picker; returns 1 and writes the chosen index if one is picked. */
+/* Picks what the hero does while standing still, at random by how often each one comes. Returns 1 with its row in
+   index. With one hit point left it is always row 4. Row 3 needs open sky, and only comes on Hoven. */
 int pick_idle_fidget(int *index) {
     int choices[20];
     Vec4 end;
     Vec4 start;
-    Ent *entry;
+    HeroIdleFidget *entry;
     Vec4 *startp, *endp;
     int i, item, count, j;
     int *next;
-    Ent *table;
+    HeroIdleFidget *table;
     float total, pick;
 
     count = 0;
@@ -59,7 +49,7 @@ int pick_idle_fidget(int *index) {
         return 0;
     if (g_hero.health.hp == 1) {
         *index = 4;
-        if (idle_fidgets_field_220 != 0)
+        if (idle_fidgets[4].wait_timer != 0)
             return 0;
         if (!(g_hero.anim_flags & 2))
             return 0;
@@ -72,14 +62,14 @@ int pick_idle_fidget(int *index) {
     for (; i < 5; i++) {
         table = idle_fidgets;
         entry = &table[i];
-        if (entry->duration_frames != 0)
+        if (entry->wait_timer != 0)
             continue;
         if (entry->interval == 0.0f)
             continue;
         item = hero_slot_item_id(0);
         if (entry->item_id != -1 && entry->item_id != item)
             continue;
-        if (entry->use_state_40 != 0 && ((int)g_hero.ground_moby) != 0)
+        if (entry->is_state != 0 && ((int)g_hero.ground_moby) != 0)
             continue;
         if (i == 3) {
             if (g_current_level_index != LEVEL_HOVEN)
@@ -108,14 +98,14 @@ int pick_idle_fidget(int *index) {
         return 0;
     total = 0.0f;
     for (i = 0; i < count; i++) {
-        Ent *choice = &idle_fidgets[choices[i]];
+        HeroIdleFidget *choice = &idle_fidgets[choices[i]];
         total += 1.0f / (float)(int)(multiply_global_factor(choice->interval) * 60.0f);
     }
     pick = random_float_between(0.0f, 1.0f);
     if (pick < total) {
         for (j = 0; j < count; j++) {
             int picked = choices[j];
-            Ent *choice;
+            HeroIdleFidget *choice;
             *index = picked;
             choice = &idle_fidgets[picked];
             total -= 1.0f / (float)(int)(multiply_global_factor(choice->interval) * 60.0f);
@@ -142,7 +132,7 @@ void update_hero_locomotion_state(void) {
     b = &g_hero;
     b->camera_id = HERO_CAMERA_FOLLOW;
     if (b->on_ice_ground != 0 && g_frame_time_s * 0.5f < b->motion.flat_speed) {
-        HeroEnterMoveState(HERO_STATE_RUN_CLEAR_VELOCITY_Z, 1);
+        HeroEnterMoveState(HERO_STATE_ICE_RUN, 1);
         return;
     }
     stick_target_v(0, 1.0f);

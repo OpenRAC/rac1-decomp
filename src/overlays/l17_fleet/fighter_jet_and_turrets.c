@@ -955,7 +955,7 @@ void floating_mine_update(char *m) {
             qcopy(pos, m + 0x10);
             pos[2] = pos[2] + 0.75f;
             g = &g_hero;
-            if (*(char **)&g->coll_hit_moby == m || *(char **)&g->unk240 == m ||
+            if (*(char **)&g->coll_hit_moby == m || *(char **)&g->moby_ahead == m ||
                 coll_sphere_mobys(1.0f, pos, 0x10, m, w)) {
                 if (fleet_coll_hit_moby != 0 && *(short *)(fleet_coll_hit_moby + 0xA6) != 835) {
                     spawn_explosion(m, v, 0, 0.0f, 0.0f, 3, 3, 5, 2.0f, 1.0f, 4.0f, 1.0f, 1, 7.0f, 0, 1, -1, 0);

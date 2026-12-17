@@ -193,7 +193,8 @@ void l15_apply_hero_vertical_oscillation(void) {
     if (P->state.current == HERO_STATE_SINK) {
     }
     if (P->state.current == HERO_STATE_HOVERBOARD && P->hoverboard_airborne == 0) {
-        update_moby_vertical_oscillation_v((char *)P->moby, &P->unk6A8, &P->unk6AC, 1.1f, g_frame_time * DEG(300));
+        update_moby_vertical_oscillation_v((char *)P->moby, &P->bob_phase, &P->bob_offset, 1.1f,
+                                           g_frame_time * DEG(300));
         if (P->hoverboard_moby) {
             Moby *s = P->moby;
             qcopy(&((Moby *)P->hoverboard_moby)->pos, &s->pos);
@@ -394,7 +395,7 @@ void l15_clip_hero_velocity_against_probed_surfaces(int arg) {
             h4 = &g_hero;
             hit = &quartu_coll_hit;
             *(s32 *)&hit->normal.f[2] = 0;
-            h4->unk240 = hit->moby;
+            h4->moby_ahead = hit->moby;
             sceVu0Normalize(&hit->normal.f[0], &hit->normal.f[0]);
             inward_velocity_component =
                 -h4->motion.velocity.f[0] * hit->normal.f[0] - h4->motion.velocity.f[1] * hit->normal.f[1];

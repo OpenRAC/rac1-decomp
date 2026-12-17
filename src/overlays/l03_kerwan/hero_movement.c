@@ -4,6 +4,7 @@
 #include "callees.h"
 #include "include_asm.h"
 #include "enums/item_id.h"
+#include "structs/camera.h"
 #include "structs/usage_stats.h"
 #include "structs/pad.h"
 #include "structs/hero.h"
@@ -118,7 +119,7 @@ extern int kerwan_usage_event_timer SDATA(kerwan_usage_event_timer);
 extern int kerwan_usage_event_count SDATA(kerwan_usage_event_count);
 extern unsigned char *kerwan_water_patches MACRO_ADDR;
 extern int kerwan_water_patch_count MACRO_ADDR;
-extern HeroPlayerCameraView l03_camera;
+extern CameraSystem l03_camera;
 
 extern Moby *kerwan_coll_sphere_moby_hits[];
 extern struct HeroEase kerwan_hero_joint_eases[];
@@ -169,8 +170,8 @@ void HeroL03_UpdateStatePhysics(void) {
                 if (g_hero.hide_hero != 0) {
                     *(u128 *)vec[0] = 0;
                     vec[0][0] = 1.0f;
-                    transform_vector_by_basis(g_hero.motion.move_dir.f, vec[0], l03_camera.f350);
-                    g_hero.motion.move_yaw = l03_camera.f158;
+                    transform_vector_by_basis(g_hero.motion.move_dir.f, vec[0], l03_camera.matrix);
+                    g_hero.motion.move_yaw = l03_camera.rot.f[2];
                     turn_to(0, g_frame_scale_sq, g_frame_scale_sq * 0.0f, g_frame_time * DEG(10000));
                     if (kerwan_usage_event_timer > 0) {
                         if (fast_dec_timer(&kerwan_usage_event_timer)) {
@@ -1057,8 +1058,8 @@ void HeroL03_UpdateStatePhysics(void) {
             if (g_hero.past_apex != 0.0f) {
                 if (g_hero.air_frames.s == 0) {
                     if (g_hero.rise_fall_land_frames == 0) {
-                        l03_camera.f160 = 0.2f;
-                        l03_camera.f168 = scale_ticks(40);
+                        l03_camera.shake[0].amplitude = 0.2f;
+                        l03_camera.shake[0].frames = scale_ticks(40);
                     }
                     g_hero.rise_fall_land_frames++;
                 }

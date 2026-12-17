@@ -47,10 +47,10 @@ struct Moby {
     u8 state;                         /* >= 0xFE: dead, waiting to respawn */
     u8 group; /* linked group: index into the level moby-list table D_Lxx_001ABCC0 (0xFF: none) */
     u8 class_slot; /* class slot: pclass = D_L00_00197300[class_slot] (crate_update) */
-    u8 alpha; /* 0x80 by default; 0x40 for the smoke trail FUN_L09_00307ba8 spawns */
+    u8 alpha; /* 0x80 by default; 0x40 for the smoke trail spawn_turret_shot spawns */
     struct MobyClass *pclass;
     struct Moby *next;
-    f32 scale; /* draw scale (FUN_L01_002fa068 halves it, FUN_L00_00215ef8 divides by it) */
+    f32 scale; /* draw scale (spawn_birdbot_projectile halves it, update_hero_lean_and_sway_parameters divides by it) */
     u8 update_dist; /* update distance; 0xFF (always) or 0x7F for beams, set by spawners */
     u8 visible; /* drawn last frame; set to 1 by spawners */
     s16 draw_dist; /* draw distance; 0xFF (0x7F for beams), set by spawners */
@@ -75,7 +75,7 @@ struct Moby {
     void (*update)(struct Moby *moby);
     u8 *pvars;
     u8 unk7C;
-    u8 sound_slot; /* D_0013E550 slot of its looping sound, 0xFF: none (FUN_L00_00232670) */
+    u8 sound_slot; /* D_0013E550 slot of its looping sound, 0xFF: none (advance_hero_animation) */
     u8 anim_trigger_count;
     u8 shadow_range; /* shadow range in units of 1024; set to 0x17 by seeker_update near D_L09_00166F40 */
     s32 unk80; /* colour from the level's moby records, c2 << 16 | c1 << 8 | c0 (func_L00_002422D8) */
@@ -104,7 +104,7 @@ struct Moby {
     u16 save_id; /* index into the level collected[]/killed[] tables and save bits D_0014C290[level][id >> 5] */
     s16 unkB4;
     s16 unkB6; /* set from the level's moby records (func_L00_002422D8) */
-    void *parent; /* 0xB8: spawner (bolt source record); its byte 0xB1 is a per-level id (FUN_L00_002a6b70) */
+    void *parent; /* 0xB8: spawner (bolt source record); its byte 0xB1 is a per-level id (collect_bolt) */
     u8 command; /* external command byte */
     u8 unkBD; /* 0xBD */
     u8 padBE[2];

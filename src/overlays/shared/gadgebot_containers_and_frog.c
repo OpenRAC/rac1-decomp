@@ -246,7 +246,7 @@ typedef struct {
     long unk88;
 } L06BackdropQuad;
 extern char blarg_camera_pos[];
-extern char referencePosition[];
+extern char l06_camera[];
 extern float gadgebot_container_local_vertices[][4];
 extern float gadgebot_container_vertex_normals[][4];
 extern float gadgebot_container_transformed_vertices[][4];
@@ -290,7 +290,7 @@ void draw_gadgebot_spawn_container(char *moby) {
     pos[2] = ((Moby *)moby)->pos.z;
     pos[3] = 1.0f;
     near = 0;
-    g = (float *)referencePosition;
+    g = (float *)l06_camera;
     if (absolute_float(g[0x140 / 4] - pos[0]) < 16.0f && absolute_float(g[0x144 / 4] - ((Moby *)moby)->pos.y) < 16.0f) {
         near = 1;
     }
@@ -1128,8 +1128,8 @@ typedef struct {
 
 void func_00213DE0_EBA10(MobyAnim_EBA10 *arg0, int arg1, int arg2, int arg3) __asm__("func_00213DE0");
 
-/* Grabbed check: while FUN_L00_002db8f8 holds the moby, park it in state 0x10 (remembering the state it came from)
-   unless it is in a state that cannot be grabbed; once released, drop it back to state 8.
+/* Grabbed check: while process_moby_suck_cannon_suction holds the moby, park it in state 0x10 (remembering the state it
+   came from) unless it is in a state that cannot be grabbed; once released, drop it back to state 8.
    Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py: src/overlays/shared/gameplay/entities/00297d10.c, FUN_L06_002ea5e0. */
 extern int process_moby_suck_cannon_suction(void *, void *, void *);
 int update_moby_grab_state(struct Moby *moby, void *position, void *target) {
@@ -2045,7 +2045,7 @@ void GadgebotUpdate(Moby *moby) {
 /* scores a target moby by distance, heading differences and flags */
 float score_gadgebot_target_candidate(char *a, char *b, int c) {
     float r = vec_distance_xy(&((Moby *)a)->pos, &((Moby *)b)->pos);
-    float *g = (float *)referencePosition;
+    float *g = (float *)l06_camera;
     float t = FastDiffRots(
         g[0x56], fast_atan2(((Moby *)b)->pos.x - ((Moby *)a)->pos.x, ((Moby *)b)->pos.y - ((Moby *)a)->pos.y));
     float u = FastDiffRots(((Moby *)a)->rot.z, fast_atan2(((Moby *)b)->pos.x - ((Moby *)a)->pos.x,
