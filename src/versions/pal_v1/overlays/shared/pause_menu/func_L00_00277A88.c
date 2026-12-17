@@ -99,7 +99,7 @@ void update_pause_menu(void) {
     if (v == 0 || v == 10 || v == 14 || v == 17 || v == 33 || v == 45 || v == 35) {
         initialize_pause_menu();
     }
-    if ((mode_freeze_flags & 1) && !(cinematic_mode_frames < 8)) {
+    if ((mode_freeze_flags & CARD_FLAG_REMOVED) && !(cinematic_mode_frames < 8)) {
         ((void (*)(int, int))mode_freeze_init)(3, GS.owner);
         return;
     }

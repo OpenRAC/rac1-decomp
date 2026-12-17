@@ -510,9 +510,9 @@ void func_0022CA00_r(struct Shell *shell) {
             dest = ((&sky_tile_spr_buffers))[1 - D_00160510_2CA00];
             c_dest = dest + shell->tiles[i].unkC;
             a_dest = dest + shell->tiles[i].unkA;
-            if (sky_transform_vertices(dest + shell->tiles[i].unk8, 0x70002000, shell->tiles[i].unk4,
+            if (sky_transform_vertices(dest + shell->tiles[i].unk8, (SCRATCHPAD + 0x2000), shell->tiles[i].unk4,
                                        (&shell->tiles[i])->unkC) == 0) {
-                sky_build_gif_textured(shell->tiles[i].unk6, c_dest, a_dest, 0x70002000);
+                sky_build_gif_textured(shell->tiles[i].unk6, c_dest, a_dest, (SCRATCHPAD + 0x2000));
             }
         }
     }
@@ -599,9 +599,9 @@ void func_0022CC40_r(struct Shell_2CC40 *shell) {
             dest = ((&sky_tile_spr_buffers))[1 - D_00160510_2CC40];
             c_dest = dest + shell->tiles[i].unkC;
             a_dest = dest + shell->tiles[i].unkA;
-            if (sky_transform_vertices(dest + shell->tiles[i].unk8, 0x70002000, shell->tiles[i].unk4,
+            if (sky_transform_vertices(dest + shell->tiles[i].unk8, (SCRATCHPAD + 0x2000), shell->tiles[i].unk4,
                                        (&shell->tiles[i])->unkC) == 0) {
-                sky_build_gif_gouraud(shell->tiles[i].unk6, c_dest, a_dest, 0x70002000);
+                sky_build_gif_gouraud(shell->tiles[i].unk6, c_dest, a_dest, (SCRATCHPAD + 0x2000));
             }
         }
     }

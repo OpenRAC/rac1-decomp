@@ -4,5 +4,5 @@ void func_E1_00208478(void) {
 
     b->state = -1;
     b->sub = -1;
-    mode_freeze_state = 4;
+    mode_freeze_state = CARD_MENU_CHECK_CARD;
 }

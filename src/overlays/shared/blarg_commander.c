@@ -42,7 +42,7 @@ void draw_textured_effect_list(void *list_, int count, int tex0, int tex1) {
     l12_render_packet_cursor[3] = 0x50000009;
     l12_render_packet_cursor += 4;
     font_queue_vu_state();
-    sp = (int *)0x70000000;
+    sp = (int *)SCRATCHPAD;
     for (i = 179; i >= 0; i--) {
         *sp++ = 0x80808080;
     }
@@ -51,9 +51,9 @@ void draw_textured_effect_list(void *list_, int count, int tex0, int tex1) {
             idx = FastBSphereCheck(list, 256.0f);
             if (idx != -1) {
                 compute_reflection_env_uvs(*(int *)(list + 0x1C), *(int *)(list + 0x10), *(int *)(list + 0x18),
-                                           0x70001000);
-                emit_textured_strip_packet(*(int *)(list + 0x1C), *(int *)(list + 0x10), 0x70000000,
-                                           *(int *)(list + 0x14), 0x70001000, idx == 0);
+                                           (SCRATCHPAD + 0x1000));
+                emit_textured_strip_packet(*(int *)(list + 0x1C), *(int *)(list + 0x10), SCRATCHPAD,
+                                           *(int *)(list + 0x14), (SCRATCHPAD + 0x1000), idx == 0);
             }
             list += 32;
         }

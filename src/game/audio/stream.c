@@ -421,14 +421,14 @@ void process_menu_entry(void *arg0, Menu *menu, s32 arg2) {
     kind = e->unk8;
     if (kind == 6) {
         sfx = menu_bolt_threshold_thousands_separators;
-        libc_strcpy((Cfg13 *)((char *)0x70000000), msg_string(e->unk0));
-        p = find_substring(((char *)0x70000000), help_text_integer_placeholder);
+        libc_strcpy((Cfg13 *)((char *)SCRATCHPAD), msg_string(e->unk0));
+        p = find_substring(((char *)SCRATCHPAD), help_text_integer_placeholder);
         if (p != 0) {
             p[1] = 's';
         }
         t = vendor_item_prices[e->unkA].unk14;
         sprintf(num, bolt_threshold_number_format, t / 1000, sfx.s[g_game_language % 6], t % 1000);
-        sprintf(buf, ((char *)0x70000000), num);
+        sprintf(buf, ((char *)SCRATCHPAD), num);
     } else {
         sprintf(buf, msg_string(e->unk0));
     }

@@ -17,20 +17,20 @@
 #include "game/render/vuchain.h"
 #include "core/gs/put_draw_env.h"
 #include "overlays/l01_novalis/hero_idle_and_items.h"
-extern char cd_read_state[];
+#include "structs/vendor.h"
+#include "structs/item_def.h"
+#include "structs/cutscene.h"
+#include "structs/music.h"
+#include "enums/hero_state.h"
+extern struct MusicStreamState cd_read_state;
 extern Hero g_hero;
 
-typedef struct {
-    char p0[16];
-    int f10;
-    char p14[0x4C - 0x14];
-} R_2afd00;
-extern char vendor_screen_state_storage[];
-extern char fx_cutscene[];
+extern VendorState vendor_screen_state_storage;
+extern CutsceneState fx_cutscene;
 extern char novalis_hero_scale_manipulator[];
 extern int vendor_relocation_offsets[];
 extern int level_table_pair_indices[];
-extern R_2afd00 novalis_item_defs[];
+extern ItemDef novalis_item_defs[];
 extern int novalis_skip_frame MACRO_ADDR;
 extern int novalis_game_mode MACRO_ADDR;
 extern float novalis_fade_level MACRO_ADDR;
@@ -38,64 +38,64 @@ extern int relocated_address_base MACRO_ADDR;
 extern int novalis_white_fade_level SDATA(novalis_white_fade_level);
 extern char vendor_camera_local_position_offset;
 
-/* Opens the vendor screen for moby m in level lvl: sets up its camera, resets the screen state and runs it until it
-   closes. */
-void initialize_vendor_screen(char *m, int lvl) {
-    struct Hero *g = &g_hero;
-    char *s = vendor_screen_state_storage;
-    char *c = fx_cutscene;
-    char *sc;
-    char *c2;
-    struct Hero *g2;
-    char *q;
-    char *qq;
-    int n;
-    int r;
+/* Starts the scene in which giver hands item to Ratchet. It uses the state of the vendor. */
+void initialize_vendor_screen(Moby *giver, int item) {
+    struct Hero *hero = &g_hero;
+    VendorState *vendor = &vendor_screen_state_storage;
+    CutsceneState *cutscene = &fx_cutscene;
+    Vec4 *scene_pos;
+    CutsceneState *same_cutscene;
+    struct Hero *same_hero;
+    struct MusicStreamState *cd;
+    struct MusicStreamState *same_cd;
+    int offset;
+    int scene;
+
     snd_PauseAllSoundsInGroup(29);
     music_Pause(0);
     snd_FlushSoundCommands();
     novalis_skip_frame = 1;
-    FastMemSet(s, 0, 544);
-    *(int *)vendor_screen_state_storage = 3;
+    FastMemSet(vendor, 0, sizeof(VendorState));
+    vendor_screen_state_storage.step = VENDOR_GIVES_ITEM;
     novalis_game_mode = 5;
-    *(int *)(s + 4) = 0;
-    *(char **)(s + 0x28) = m;
-    sc = s + 0xC0;
+    vendor->timer = 0;
+    vendor->giver = giver;
+    scene_pos = &vendor->scene_pos;
     reset_hud_and_suspend_weapon_updates();
     clear_active_help_record();
-    l01_hero_set_state(100, 1);
-    g->item_use_locked = 1;
-    g->hide_hero = 1;
+    l01_hero_set_state(HERO_STATE_CUTSCENE, 1);
+    hero->item_use_locked = 1;
+    hero->hide_hero = 1;
     set_hero_item_moby_flag_bit0();
-    transform_vector_by_basis(sc, &vendor_camera_local_position_offset, m + 0xC0);
-    FastVecAdd(sc, sc, m + 0x10);
-    *(float *)(s + 0xC8) = probe_ground_height(sc, 0, 0.5f);
-    clear_u64_value(s + 0xB0);
-    *(float *)(s + 0xB8) = FastAddRots(*(float *)(m + 0x48), -DEG(90));
-    euler_rotation_basis(s + 0x80, s + 0xB0);
-    FastMemSet(c, 0, 448);
+    transform_vector_by_basis(scene_pos, &vendor_camera_local_position_offset, &giver->rot_row0);
+    FastVecAdd(scene_pos, scene_pos, &giver->pos);
+    vendor->scene_pos.f[2] = probe_ground_height(scene_pos, 0, 0.5f);
+    clear_u64_value(&vendor->scene_rot);
+    vendor->scene_rot.f[2] = FastAddRots(giver->rot.z, -DEG(90));
+    euler_rotation_basis(vendor->scene_axes, &vendor->scene_rot);
+    FastMemSet(cutscene, 0, 448);
     FastMemSet(novalis_hero_scale_manipulator, 0, 64);
     select_level_vu_chain();
-    n = relocated_address_base + (int)0xFFFC0000;
-    *(int *)(c + 0x58) = vendor_relocation_offsets[1] + n;
-    r = level_table_pair_indices[lvl];
-    *(int *)(c + 0x5C) = vendor_relocation_offsets[2] + n;
+    offset = relocated_address_base + (int)0xFFFC0000;
+    cutscene->memory = vendor_relocation_offsets[1] + offset;
+    scene = level_table_pair_indices[item];
+    cutscene->memory2 = vendor_relocation_offsets[2] + offset;
     novalis_fade_level = 1.0f;
-    relocated_address_base = n;
+    relocated_address_base = offset;
     novalis_white_fade_level = 0;
     clear_hero_item_slot(0, 0);
-    g->pending_item[0] = lvl;
-    select_world_object_resource_tables(novalis_item_defs[lvl].f10, -1);
-    load_scene_chunks_with_fade(r);
-    q = cd_read_state;
-    *(int *)(q + 0x1C) = 0x2734;
+    hero->pending_item[0] = item;
+    select_world_object_resource_tables(novalis_item_defs[item].oclass, -1);
+    load_scene_chunks_with_fade(scene);
+    cd = &cd_read_state;
+    cd->queued_secondary_track = 10036;
     parse_space_scene_chunk(0);
-    while (qq = cd_read_state, *(short *)(qq + 0x5A) != 3) {
+    while (same_cd = &cd_read_state, same_cd->secondary.state != STREAM_READY) {
         sound_update();
         sce_gs_sync_v(0);
     }
-    c2 = fx_cutscene;
-    g2 = &g_hero;
-    update_item_tint_from_hero(*(int *)(c2 + 0x17C), *(int *)&g2->moby);
+    same_cutscene = &fx_cutscene;
+    same_hero = &g_hero;
+    update_item_tint_from_hero(same_cutscene->mobys[1], same_hero->moby);
     continue_audio_stream_if_ready();
 }

@@ -34,7 +34,7 @@ void update_menu_system(void) {
     if (menu_system_r2.state == 0 || menu_system_r2.state == 45) {
         initialize_menu_preview_scene_r();
     }
-    if (mode_freeze_flags_r & 1) {
+    if (mode_freeze_flags_r & CARD_FLAG_REMOVED) {
         ((void (*)(s32, MenuPage *))mode_freeze_init_r)(3, menu_system_r2.current);
         return;
     }

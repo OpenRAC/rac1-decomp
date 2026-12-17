@@ -728,7 +728,7 @@ char *load_level_gameplay(int arg0) {
         int i = 0;
 
         while (i < tfrag_count) {
-            unsigned short *q = (unsigned short *)0x70003000;
+            unsigned short *q = (unsigned short *)(SCRATCHPAD + 0x3000);
             int j;
 
             for (j = 0; j < 1023 && i < tfrag_count; j++) {
@@ -737,7 +737,7 @@ char *load_level_gameplay(int arg0) {
                 i++;
             }
             *q = 0xFFFF;
-            LightTfrags((void *)0x70003000);
+            LightTfrags((void *)(SCRATCHPAD + 0x3000));
         }
     }
     if (hdr->f10[0] != 0) {
@@ -828,14 +828,14 @@ char *load_level_gameplay(int arg0) {
         }
     }
     {
-        unsigned short *q = (unsigned short *)0x70000000;
+        unsigned short *q = (unsigned short *)SCRATCHPAD;
         int i;
 
         for (i = 0; i < tie_instance_count; i++) {
             *q++ = i;
         }
         *q = 0xFFFF;
-        LightTies((void *)0x70000000);
+        LightTies((void *)SCRATCHPAD);
     }
     {
         char *p = (char *)hdr + hdr->f3C;
@@ -942,14 +942,14 @@ char *load_level_gameplay(int arg0) {
         }
     }
     {
-        unsigned short *q = (unsigned short *)0x70000000;
+        unsigned short *q = (unsigned short *)SCRATCHPAD;
         int i;
 
         for (i = 0; i < level_shrub_count; i++) {
             *q++ = i;
         }
         *q = 0xFFFF;
-        LightShrubs((void *)0x70000000);
+        LightShrubs((void *)SCRATCHPAD);
     }
     {
         int i;

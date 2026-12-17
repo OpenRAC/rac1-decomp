@@ -5,11 +5,13 @@
 #include "structs/misc.h"
 #include "structs/hero.h"
 #include "structs/memcard.h"
+#include "structs/moby.h"
 #include "asm_functions/executable.h"
 #include "game/ui/hud.h"
 #include "game/ui/help.h"
 #include "structs/hud.h"
 #include "structs/map.h"
+#include "enums/card_menu.h"
 
 /*
  * menu.cpp in the original source; text 0x2071A8-0x209A60.
@@ -19,7 +21,7 @@
 
 extern MapState level_map_selection;
 
-/* Map hit test: point_is_clockwise of (x1, y1) against one fixed map edge. */
+/* Is this point of the map on the near side of one fixed line? Returns what point_is_clockwise returns. */
 int Menu_IsPointInFixedQuad(int x1, int y1) {
     return point_is_clockwise(x1, y1, 211, 219, 297, 249);
 }
@@ -47,22 +49,19 @@ int map_filter_l02_0(void) {
 
 extern Hero g_hero;
 
-/* Menu hit test: arg3 is the third float ($f14). b (state 16) is
-   computed before a, as retail evaluates it; the second if's own
-   `arg1 >= 0xC8` is retail's second test of $a1. */
-int map_filter_l01_3(void *unused_input, int reveal_test_selector, float unused1, float unused2,
-                     float reveal_test_value) {
-    Hero *hero_ptr = (Hero *)&g_hero;
-    int hero_state_blocks_high_range_reveal = hero_ptr->state.control_mode == 16;
-    int hero_state_blocks_low_range_reveal = hero_ptr->state.control_mode == HERO_MODE_SWIM ||
-                                             hero_ptr->state.control_mode == HERO_MODE_WATER_SURFACE ||
-                                             hero_ptr->base_condition == 1;
+/* Map filters: is this point of the map (px, py) explored by a hero who stands at x, y, z? They tell apart parts of a
+   level that lie over each other on the map. This one: out of the water at a height of 39.5 to 42.5, or on the right
+   half above 87. */
+int map_filter_l01_3(int px, int py, float x, float y, float z) {
+    Hero *hero = &g_hero;
+    int in_mode_16 = hero->state.control_mode == 16;
+    int in_water = hero->state.control_mode == HERO_MODE_SWIM || hero->state.control_mode == HERO_MODE_WATER_SURFACE ||
+                   hero->base_condition == 1;
 
-    if (reveal_test_selector < 200 && reveal_test_value >= 39.5f && reveal_test_value <= 42.5f &&
-        !hero_state_blocks_low_range_reveal) {
+    if (py < 200 && z >= 39.5f && z <= 42.5f && !in_water) {
         return 1;
     }
-    if (reveal_test_selector >= 200 && reveal_test_value >= 87.0f && !hero_state_blocks_high_range_reveal) {
+    if (py >= 200 && z >= 87.0f && !in_mode_16) {
         return 1;
     }
     return 0;
@@ -71,31 +70,28 @@ int map_filter_l01_3(void *unused_input, int reveal_test_selector, float unused1
 extern int hero_control_mode_early __asm__("D_001414DC") NOT_SDA;
 extern unsigned char menu_item_enabled_2 NOT_SDA;
 
-/* `if (x) return 1;` in both arms with one shared `return 0;` keeps the
-   flag test a beqz with the li in its slot; a result variable or a
-   return 0 per arm becomes sltu. */
-int map_filter_l01_4(int arg0, float unused1, float unused2, float arg1) {
-    int is16 = hero_control_mode_early == 16;
+/* Map filter: on the left half once flag 2 is set, or on the right half at a height of 58 to 86. */
+int map_filter_l01_4(int px, int py, float x, float y, float z) {
+    int in_mode_16 = hero_control_mode_early == 16;
 
-    if (arg0 < 256) {
+    if (px < 256) {
         if (menu_item_enabled_2 != 0) {
             return 1;
         }
-    } else if (arg1 >= 58.0f && arg1 <= 86.0f && !is16) {
+    } else if (z >= 58.0f && z <= 86.0f && !in_mode_16) {
         return 1;
     }
     return 0;
 }
 
-/* The struct's address in a local keeps one base register for both
-   field reads. */
-int map_filter_l01_5(int reveal_test_selector, float unused1, float unused2, float reveal_test_value) {
-    if (reveal_test_selector < 256) {
-        struct Hero *hero_ptr = (struct Hero *)&g_hero;
-        return hero_ptr->state.control_mode == HERO_MODE_SWIM ||
-               hero_ptr->state.control_mode == HERO_MODE_WATER_SURFACE || hero_ptr->base_condition == 1;
+/* Map filter: on the left half in the water, or on the right half above 95. */
+int map_filter_l01_5(int px, int py, float x, float y, float z) {
+    if (px < 256) {
+        struct Hero *hero = &g_hero;
+        return hero->state.control_mode == HERO_MODE_SWIM || hero->state.control_mode == HERO_MODE_WATER_SURFACE ||
+               hero->base_condition == 1;
     }
-    return (reveal_test_value >= 95.0f) ? 1 : 0;
+    return (z >= 95.0f) ? 1 : 0;
 }
 
 extern int menu_selection_count SDATA(menu_selection_count);
@@ -141,7 +137,6 @@ int map_filter_l06_0(void) {
 }
 
 typedef u32 u128 __attribute__((mode(TI), aligned(16)));
-extern struct Hero g_hero_r __asm__("D_0013F450");
 extern s32 region_enabled[];
 union RegionVector {
     u128 region_center;
@@ -149,21 +144,20 @@ union RegionVector {
 };
 extern s32 point_is_clockwise(s32, s32, s32, s32, s32, s32);
 extern f32 vec_distance_xy_r(union RegionVector *, union RegionVector *) __asm__("func_001F9D48");
-s32 map_filter_l07_0(s32 projected_x, s32 projected_y, f32 x, f32 y, f32 z);
+/* Map filter: three areas with lines as their sides: one from height 43.9 up, one around a fixed place, and one in the
+   water.
+   Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py: src/textbin/fun_00206bd8.c, passes_projected_region_callback_0. */
+int map_filter_l07_0(int px, int py, float x, float y, float z) {
+    s32 in_water;
 
-/* Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py: src/textbin/fun_00206bd8.c, passes_projected_region_callback_0. */
-s32 map_filter_l07_0(s32 projected_x, s32 projected_y, f32 x, f32 y, f32 z) {
-    s32 special_state;
-
-    if (point_is_clockwise(projected_x, projected_y, 393, 367, 135, 237)) {
-        if (point_is_clockwise(projected_x, projected_y, 117, 326, 395, 460) &&
-            point_is_clockwise(projected_x, projected_y, 321, 304, 176, 304)) {
+    if (point_is_clockwise(px, py, 393, 367, 135, 237)) {
+        if (point_is_clockwise(px, py, 117, 326, 395, 460) && point_is_clockwise(px, py, 321, 304, 176, 304)) {
             if (43.9f <= z) {
                 return 1;
             }
             return 0;
         }
-    } else if (point_is_clockwise(projected_x, projected_y, 401, 205, 210, 315)) {
+    } else if (point_is_clockwise(px, py, 401, 205, 210, 315)) {
         union RegionVector position;
         union RegionVector region_center;
 
@@ -176,19 +170,18 @@ s32 map_filter_l07_0(s32 projected_x, s32 projected_y, f32 x, f32 y, f32 z) {
         if (vec_distance_xy_r(&position, &region_center) <= 7.0f) {
             return 1;
         }
-        if (point_is_clockwise(projected_x, projected_y, 322, 298, 371, 252) && region_enabled[0]) {
+        if (point_is_clockwise(px, py, 322, 298, 371, 252) && region_enabled[0]) {
             return 1;
         }
         return 0;
     } else {
-        special_state = 0;
-        if ((u32)(g_hero_r.state.control_mode - 17) < 2 || g_hero_r.base_condition == 1) {
-            special_state = 1;
+        in_water = 0;
+        if ((u32)(g_hero.state.control_mode - HERO_MODE_SWIM) < 2 || g_hero.base_condition == 1) {
+            in_water = 1;
         }
-        if (special_state && point_is_clockwise(projected_x, projected_y, 299, 184, 314, 242) &&
-            point_is_clockwise(projected_x, projected_y, 304, 237, 357, 203) &&
-            point_is_clockwise(projected_x, projected_y, 353, 220, 315, 176) &&
-            point_is_clockwise(projected_x, projected_y, 342, 168, 281, 209)) {
+        if (in_water && point_is_clockwise(px, py, 299, 184, 314, 242) &&
+            point_is_clockwise(px, py, 304, 237, 357, 203) && point_is_clockwise(px, py, 353, 220, 315, 176) &&
+            point_is_clockwise(px, py, 342, 168, 281, 209)) {
             return 1;
         }
     }
@@ -197,64 +190,51 @@ s32 map_filter_l07_0(s32 projected_x, s32 projected_y, f32 x, f32 y, f32 z) {
 
 extern int map_region_enabled_0 NOT_SDA;
 
-/* Menu hit test (map_filter_l01_3's family: `a` is the Hero state test
-   shared with map_filter_l01_5/map_filter_l07_3). Two independent ways to hit:
-   the first box with arg1 >= 0x135 and map_region_enabled_0 set and arg3 >= 47.7,
-   which can succeed even when `a` is true; or, only when `a` is true,
-   all three of a second group of boxes hit. */
-int map_filter_l07_1(int arg0, int arg1, float unused1, float unused2, float arg3) {
-    Hero *s = &g_hero;
-    int a = s->state.control_mode == HERO_MODE_SWIM || s->state.control_mode == HERO_MODE_WATER_SURFACE ||
-            s->base_condition == 1;
+/* Map filter: the lower area once region 0 is open and from height 47.7 up, or an area in the water. */
+int map_filter_l07_1(int px, int py, float x, float y, float z) {
+    Hero *hero = &g_hero;
+    int in_water = hero->state.control_mode == HERO_MODE_SWIM || hero->state.control_mode == HERO_MODE_WATER_SURFACE ||
+                   hero->base_condition == 1;
 
-    if (point_is_clockwise(arg0, arg1, 147, 360, 386, 360) != 0 && arg1 >= 309 && map_region_enabled_0 != 0 &&
-        arg3 >= 47.7f) {
+    if (point_is_clockwise(px, py, 147, 360, 386, 360) != 0 && py >= 309 && map_region_enabled_0 != 0 && z >= 47.7f) {
         return 1;
     }
-    if (!a) {
+    if (!in_water) {
         return 0;
     }
-    if (point_is_clockwise(arg0, arg1, 197, 154, 316, 225) != 0 &&
-        point_is_clockwise(arg0, arg1, 214, 195, 343, 197) != 0 &&
-        point_is_clockwise(arg0, arg1, 263, 218, 369, 160) != 0) {
+    if (point_is_clockwise(px, py, 197, 154, 316, 225) != 0 && point_is_clockwise(px, py, 214, 195, 343, 197) != 0 &&
+        point_is_clockwise(px, py, 263, 218, 369, 160) != 0) {
         return 1;
     }
     return 0;
 }
 
-/* Menu hit test. Left of x 0xE9 (arg1 < 0xE9) the point must be inside
-   all four point_is_clockwise boxes. Otherwise it needs a hit in each of
-   three pairs of boxes, where both boxes of a pair are always tested.
-   Each pair's results are locals of their own block: the first one then
-   lives in one basic block across the second call, so local-alloc gives
-   it $s0 before the arguments are allocated, as retail has it. The two
-   compound conditions (`&&` chain, `!a && !b`) keep the return values
-   as branches instead of an sltu. */
-int map_filter_l07_2(int arg0, int arg1) {
-    if (arg1 < 233) {
-        if (point_is_clockwise(arg0, arg1, 306, 160, 351, 216) && point_is_clockwise(arg0, arg1, 333, 216, 385, 154) &&
-            point_is_clockwise(arg0, arg1, 386, 180, 311, 147) && point_is_clockwise(arg0, arg1, 343, 140, 304, 170)) {
+/* Map filter: the upper area inside four lines, or the lower one right of one line of each of three pairs. */
+int map_filter_l07_2(int px, int py, float x, float y, float z) {
+    if (py < 233) {
+        if (point_is_clockwise(px, py, 306, 160, 351, 216) && point_is_clockwise(px, py, 333, 216, 385, 154) &&
+            point_is_clockwise(px, py, 386, 180, 311, 147) && point_is_clockwise(px, py, 343, 140, 304, 170)) {
             return 1;
         }
         return 0;
     }
     {
-        int a = point_is_clockwise(arg0, arg1, 143, 277, 328, 331);
-        int b = point_is_clockwise(arg0, arg1, 231, 264, 295, 356);
+        int a = point_is_clockwise(px, py, 143, 277, 328, 331);
+        int b = point_is_clockwise(px, py, 231, 264, 295, 356);
         if (a == 0 && b == 0) {
             return 0;
         }
     }
     {
-        int a = point_is_clockwise(arg0, arg1, 237, 351, 340, 270);
-        int b = point_is_clockwise(arg0, arg1, 162, 299, 367, 327);
+        int a = point_is_clockwise(px, py, 237, 351, 340, 270);
+        int b = point_is_clockwise(px, py, 162, 299, 367, 327);
         if (a == 0 && b == 0) {
             return 0;
         }
     }
     {
-        int a = point_is_clockwise(arg0, arg1, 306, 355, 321, 204);
-        int b = point_is_clockwise(arg0, arg1, 194, 264, 416, 302);
+        int a = point_is_clockwise(px, py, 306, 355, 321, 204);
+        int b = point_is_clockwise(px, py, 194, 264, 416, 302);
         if (!a && !b) {
             return 0;
         }
@@ -267,24 +247,19 @@ __asm__(".section .text\n\tnop\n");
 
 extern int map_region_enabled_5 NOT_SDA;
 
-/* Menu hit test in two layouts (map_filter_l01_3's family). The first arm
-   needs its own `return 0`: jump.c then sets v0 = 1 before the test
-   there too, which gives retail's registers and lets the arm be
-   cross-jumped into the second one. */
-int map_filter_l07_3(int px, int py, float unused1, float unused2, float reveal_test_value) {
+/* Map filter: the upper part out of the water once region 5 is open, or the lower part at a height of 51.5 to 54. */
+int map_filter_l07_3(int px, int py, float x, float y, float z) {
     if (py < 187) {
-        Hero *hero_ptr = (Hero *)&g_hero;
-        int hero_state_blocks_low_y_reveal = hero_ptr->state.control_mode == HERO_MODE_SWIM ||
-                                             hero_ptr->state.control_mode == HERO_MODE_WATER_SURFACE ||
-                                             hero_ptr->base_condition == 1;
+        Hero *hero = &g_hero;
+        int in_water = hero->state.control_mode == HERO_MODE_SWIM ||
+                       hero->state.control_mode == HERO_MODE_WATER_SURFACE || hero->base_condition == 1;
 
-        if (!hero_state_blocks_low_y_reveal && map_region_enabled_5 != 0) {
+        if (!in_water && map_region_enabled_5 != 0) {
             return 1;
         }
         return 0;
     }
-    if (reveal_test_value >= 51.5f && reveal_test_value <= 54.0f &&
-        point_is_clockwise(px, py, 266, 229, 292, 249) != 0) {
+    if (z >= 51.5f && z <= 54.0f && point_is_clockwise(px, py, 266, 229, 292, 249) != 0) {
         return 1;
     }
     return 0;
@@ -292,15 +267,10 @@ int map_filter_l07_3(int px, int py, float unused1, float unused2, float reveal_
 
 extern int map_region_enabled_3 NOT_SDA;
 
-/* Same hit test as Menu_IsPointInFixedQuad, run against two boxes: nonzero when
-   map_region_enabled_3 is set and either box is hit. Retail sets the result before
-   each test (0, 1, 0, then 1 on the fall-through), so the C does the same.
-   The last store goes through a short: jump.c folds `r = 0; if (b) r = 1;`
-   into an sltu only when the store sets a whole register, and a subreg
-   store keeps retail's beqz. */
-int map_filter_l07_4(int x1, int y1) {
-    int a = point_is_clockwise(x1, y1, 153, 237, 352, 279);
-    int b = point_is_clockwise(x1, y1, 270, 247, 317, 281);
+/* Map filter: two areas, once region 3 is open. */
+int map_filter_l07_4(int px, int py, float x, float y, float z) {
+    int a = point_is_clockwise(px, py, 153, 237, 352, 279);
+    int b = point_is_clockwise(px, py, 270, 247, 317, 281);
     int r = 0;
 
     if (map_region_enabled_3 != 0) {
@@ -318,18 +288,16 @@ int map_filter_l07_4(int x1, int y1) {
 extern int map_region_enabled_6 NOT_SDA;
 extern int map_region_enabled_4 NOT_SDA;
 
-/* Hit test in two layouts: arg3 (the third float, $f14) must lie in
-   [73.5, 80] with map_region_enabled_6 set, or for arg1 >= 0x9D in [51.5, 54] with
-   map_region_enabled_4 set. Written as `<`/`>` rejections so they compile to retail's
-   c.lt/bc1t; the second arm's `return 0` cross-jumps into the first's. */
-int map_filter_l07_5(void *arg0, int arg1, float unused1, float unused2, float arg3) {
-    if (arg1 < 157) {
-        if (arg3 < 73.5f || arg3 > 80.0f || map_region_enabled_6 == 0) {
+/* Map filter: the upper part at a height of 73.5 to 80 once region 6 is open, the lower part at 51.5 to 54 once region
+   4 is open. */
+int map_filter_l07_5(int px, int py, float x, float y, float z) {
+    if (py < 157) {
+        if (z < 73.5f || z > 80.0f || map_region_enabled_6 == 0) {
             return 0;
         }
         return 1;
     } else {
-        if (arg3 < 51.5f || arg3 > 54.0f || map_region_enabled_4 == 0) {
+        if (z < 51.5f || z > 54.0f || map_region_enabled_4 == 0) {
             return 0;
         }
         return 1;
@@ -339,44 +307,39 @@ int map_filter_l07_5(void *arg0, int arg1, float unused1, float unused2, float a
 extern int map_region_enabled_1 NOT_SDA;
 extern int point_is_clockwise(int, int, int, int, int, int);
 
-/* Menu hit test (map_filter_l01_3's family): for arg1 >= 0x105, needs
-   map_region_enabled_1 set and arg3 >= 47.7; otherwise returns `a` directly when
-   arg1 < 0xC1, else `a` unless point_is_clockwise's box test hits (which
-   clears it to 0). */
-int map_filter_l07_6(int px, int py, float fparg0, float fparg1, float reveal_test_value) {
-    Hero *hero = (Hero *)&g_hero;
-    int hit = hero->state.control_mode == HERO_MODE_SWIM || hero->state.control_mode == HERO_MODE_WATER_SURFACE ||
-              hero->base_condition == 1;
+/* Map filter: the lowest part from height 47.7 up once region 1 is open; above it in the water, but not in one area. */
+int map_filter_l07_6(int px, int py, float x, float y, float z) {
+    Hero *hero = &g_hero;
+    int in_water = hero->state.control_mode == HERO_MODE_SWIM || hero->state.control_mode == HERO_MODE_WATER_SURFACE ||
+                   hero->base_condition == 1;
     int result;
 
     if (py >= 261) {
         if (map_region_enabled_1 == 0) {
             return 0;
         }
-        return (reveal_test_value >= 47.7f) ? 1 : 0;
+        return (z >= 47.7f) ? 1 : 0;
     }
     if (py < 193) {
-        return hit;
+        return in_water;
     }
-    result = hit;
+    result = in_water;
     if (point_is_clockwise(px, py, 217, 184, 342, 210) != 0) {
         result = 0;
     }
     return result;
 }
 
-/* Menu hit test (map_filter_l01_3's family): hits unless the menu state
-   blocks it, arg3 ($f14) is below 71.5, or the first box is hit, and
-   then only if the second box is not. */
-s32 map_filter_l07_7(s32 px, s32 py, f32 fparg0, f32 fparg1, f32 reveal_test_value) {
-    struct Hero *hero = (struct Hero *)&g_hero;
-    s32 var_4_15 = hero->state.control_mode == HERO_MODE_SWIM || hero->state.control_mode == HERO_MODE_WATER_SURFACE ||
+/* Map filter: out of the water from height 71.5 up, between two lines. */
+int map_filter_l07_7(int px, int py, float x, float y, float z) {
+    struct Hero *hero = &g_hero;
+    s32 in_water = hero->state.control_mode == HERO_MODE_SWIM || hero->state.control_mode == HERO_MODE_WATER_SURFACE ||
                    hero->base_condition == 1;
 
-    if (var_4_15) {
+    if (in_water) {
         return 0;
     }
-    if (reveal_test_value < 71.5f) {
+    if (z < 71.5f) {
         return 0;
     }
     if (point_is_clockwise(px, py, 305, 226, 198, 147) != 0) {
@@ -388,49 +351,44 @@ s32 map_filter_l07_7(s32 px, s32 py, f32 fparg0, f32 fparg1, f32 reveal_test_val
 extern unsigned char menu_item_enabled_41 NOT_SDA;
 extern int hero_control_mode NOT_SDA;
 
-/* Map filter: above y 0x100 needs hero control mode 15, else menu item flag 41. */
-int map_filter_l08_0(int arg0, int arg1) {
-    if (arg1 >= 257) {
+/* Map filter: the lower part needs hero control mode 15, else menu item flag 41. */
+int map_filter_l08_0(int px, int py, float x, float y, float z) {
+    if (py >= 257) {
         return hero_control_mode == HERO_MODE_GRIND;
     }
     return menu_item_enabled_41 != 0;
 }
 
-/* The two unused float parameters put the threshold's argument in
-   $f14 (floats count consecutively from $f12). The nops after the mtc1
-   and the compare are ps2eeas's (tools/ps2eeas_nops.py). */
-int map_filter_l08_1(int arg0, float unused1, float unused2, float arg1) {
-    if (arg0 < 224) {
-        return (arg1 >= 47.75f) ? 1 : 0;
+/* Map filter: the left part from height 47.75 up, the right part below 29. */
+int map_filter_l08_1(int px, int py, float x, float y, float z) {
+    if (px < 224) {
+        return (z >= 47.75f) ? 1 : 0;
     }
-    return (arg1 < 29.0f) ? 1 : 0;
+    return (z < 29.0f) ? 1 : 0;
 }
 
-/* `(a && b) ? 1 : 0` gives retail's bc1f then bc1tl; the other arm is
-   a plain `? 1 : 0`. */
-int map_filter_l08_2(int arg0, float unused1, float unused2, float arg1) {
-    if (arg0 < 224) {
-        return (arg1 >= 44.0f && arg1 <= 45.0f) ? 1 : 0;
+/* Map filter: the left part at a height of 44 to 45, the right part from 37 up. */
+int map_filter_l08_2(int px, int py, float x, float y, float z) {
+    if (px < 224) {
+        return (z >= 44.0f && z <= 45.0f) ? 1 : 0;
     }
-    return (arg1 >= 37.0f) ? 1 : 0;
+    return (z >= 37.0f) ? 1 : 0;
 }
 
-/* map_filter_l08_2's twin. */
-int map_filter_l08_3(int arg0, float unused1, float unused2, float arg1) {
-    if (arg0 < 224) {
-        return (arg1 >= 42.0f && arg1 <= 43.0f) ? 1 : 0;
+/* Map filter: the left part at a height of 42 to 43, the right part from 39 up. */
+int map_filter_l08_3(int px, int py, float x, float y, float z) {
+    if (px < 224) {
+        return (z >= 42.0f && z <= 43.0f) ? 1 : 0;
     }
-    return (arg1 >= 39.0f) ? 1 : 0;
+    return (z >= 39.0f) ? 1 : 0;
 }
 
-/* Returning the compare as `? 1 : 0` gives bc1t with the `li 1` in its
-   slot; folded into `&&` it becomes bc1tl. The two nops, after the mtc1
-   and after the compare, are ps2eeas's (tools/ps2eeas_nops.py). */
-int map_filter_l08_4(int arg0, float unused1, float unused2, float arg1) {
-    if (arg0 >= 224) {
+/* Map filter: the left part up to height 38. */
+int map_filter_l08_4(int px, int py, float x, float y, float z) {
+    if (px >= 224) {
         return 0;
     }
-    return (arg1 <= 38.0f) ? 1 : 0;
+    return (z <= 38.0f) ? 1 : 0;
 }
 
 extern unsigned char menu_item_enabled_36 NOT_SDA;
@@ -471,12 +429,11 @@ int map_filter_l09_2(void) {
 }
 
 extern unsigned char menu_item_enabled_68 NOT_SDA;
-/* The recorded C was right; the two ps2eeas nops were the only
-   residual. */
-int map_filter_l10_0(int arg0, float unused1, float unused2, float arg1) {
-    if (arg0 >= 190)
+/* Map filter: the right part once flag 68 is set, the left part from height 58.5 up. */
+int map_filter_l10_0(int px, int py, float x, float y, float z) {
+    if (px >= 190)
         return menu_item_enabled_68 != 0;
-    return (arg1 >= 58.5f) ? 1 : 0;
+    return (z >= 58.5f) ? 1 : 0;
 }
 
 extern unsigned char menu_item_enabled_64 NOT_SDA;
@@ -512,59 +469,56 @@ int map_filter_l10_5(void) {
 
 extern unsigned char menu_item_enabled_74 NOT_SDA;
 
-/* Map filter: height band 232-235 plus flag 74 below 0xDD, else height at most 180. */
-int map_filter_l11_0(int arg0, float unused1, float unused2, float arg1) {
-    if (arg0 < 221) {
-        return arg1 >= 232.0f && arg1 <= 235.0f && menu_item_enabled_74 != 0;
+/* Map filter: height band 232-235 plus flag 74 on the left part, else height at most 180. */
+int map_filter_l11_0(int px, int py, float x, float y, float z) {
+    if (px < 221) {
+        return z >= 232.0f && z <= 235.0f && menu_item_enabled_74 != 0;
     }
-    return (arg1 <= 180.0f) ? 1 : 0;
+    return (z <= 180.0f) ? 1 : 0;
 }
 
 extern unsigned char menu_item_enabled_75 NOT_SDA;
 
-/* Map filter: height at least 242 below 0xDD, else height at most 180 plus flag 75. */
-int map_filter_l11_1(int arg0, float unused1, float unused2, float arg1) {
-    if (arg0 < 221) {
-        return (arg1 >= 242.0f) ? 1 : 0;
+/* Map filter: height at least 242 on the left part, else height at most 180 plus flag 75. */
+int map_filter_l11_1(int px, int py, float x, float y, float z) {
+    if (px < 221) {
+        return (z >= 242.0f) ? 1 : 0;
     }
-    return arg1 <= 180.0f && menu_item_enabled_75 != 0;
+    return z <= 180.0f && menu_item_enabled_75 != 0;
 }
 
 extern unsigned char menu_item_enabled_76 NOT_SDA;
 
-/* Map filter: height band 238-241 below 0xDD, else height at most 180 plus flag 76. */
-int map_filter_l11_2(int arg0, float unused1, float unused2, float arg1) {
-    if (arg0 < 221) {
-        return (arg1 >= 238.0f && arg1 <= 241.0f) ? 1 : 0;
+/* Map filter: height band 238-241 on the left part, else height at most 180 plus flag 76. */
+int map_filter_l11_2(int px, int py, float x, float y, float z) {
+    if (px < 221) {
+        return (z >= 238.0f && z <= 241.0f) ? 1 : 0;
     }
-    return arg1 <= 180.0f && menu_item_enabled_76 != 0;
+    return z <= 180.0f && menu_item_enabled_76 != 0;
 }
 
 extern unsigned char menu_item_enabled_78 NOT_SDA;
 
-/* The Hero state test of map_filter_l01_5, computed up front (retail
-   evaluates it before the arg0 branch), gates the arg0 < 0x15F arm; the
-   other arm is map_filter_l11_4's second test with menu_item_enabled_78. */
-int map_filter_l11_3(int reveal_test_selector, float unused1, float unused2, float reveal_test_value) {
-    struct Hero *hero_ptr = (struct Hero *)&g_hero;
-    int hero_state_allows_reveal = hero_ptr->state.control_mode == HERO_MODE_SWIM ||
-                                   hero_ptr->state.control_mode == HERO_MODE_WATER_SURFACE ||
-                                   hero_ptr->base_condition == 1;
+/* Map filter: the left part in the water from height 200 up, the right part at 233 to 235 once flag 78 is set. */
+int map_filter_l11_3(int px, int py, float x, float y, float z) {
+    struct Hero *hero = &g_hero;
+    int in_water = hero->state.control_mode == HERO_MODE_SWIM || hero->state.control_mode == HERO_MODE_WATER_SURFACE ||
+                   hero->base_condition == 1;
 
-    if (reveal_test_selector < 351) {
-        return (reveal_test_value >= 200.0f) ? hero_state_allows_reveal : 0;
+    if (px < 351) {
+        return (z >= 200.0f) ? in_water : 0;
     }
-    return reveal_test_value >= 233.0f && reveal_test_value <= 235.0f && menu_item_enabled_78 != 0;
+    return z >= 233.0f && z <= 235.0f && menu_item_enabled_78 != 0;
 }
 
 extern unsigned char menu_item_enabled_79 NOT_SDA;
 
-/* Map filter: height band 228-230 below 0x15F, else band 233-235 plus flag 79. */
-int map_filter_l11_4(int arg0, float unused1, float unused2, float arg1) {
-    if (arg0 < 351) {
-        return (arg1 >= 228.0f && arg1 <= 230.0f) ? 1 : 0;
+/* Map filter: height band 228-230 on the left part, else band 233-235 plus flag 79. */
+int map_filter_l11_4(int px, int py, float x, float y, float z) {
+    if (px < 351) {
+        return (z >= 228.0f && z <= 230.0f) ? 1 : 0;
     }
-    return arg1 >= 233.0f && arg1 <= 235.0f && menu_item_enabled_79 != 0;
+    return z >= 233.0f && z <= 235.0f && menu_item_enabled_79 != 0;
 }
 
 extern unsigned char menu_item_enabled_77 NOT_SDA;
@@ -574,15 +528,11 @@ int map_filter_l11_5(void) {
     return menu_item_enabled_77 != 0;
 }
 
-/* arg0 is unused; the two unused float parameters put arg3 in $f14
-   (floats count consecutively from $f12, one register each; see
-   map_filter_l08_1). With `r` defaulting to 1, reorg turns the reset into
-   retail's bc1fl with `r = 0` in its delay slot. The nop after the mtc1
-   is ps2eeas's (tools/ps2eeas_nops.py). */
-int map_filter_l12_0(void *arg0, int arg1, float unused1, float unused2, float arg3) {
+/* Map filter: the lower part, and the upper part from height 63.5 up. */
+int map_filter_l12_0(int px, int py, float x, float y, float z) {
     int r = 1;
 
-    if (arg1 < 321 && !(63.5f <= arg3)) {
+    if (py < 321 && !(63.5f <= z)) {
         r = 0;
     }
     return r;
@@ -600,13 +550,10 @@ int map_filter_l12_2(void) {
 
 typedef float FVec4[4] __attribute__((aligned(16)));
 
-/* True when (x, y) is within 35 of the point (161.5, 249), or always
-   while map_region_enabled_0 is set. Both vectors are 16-byte aligned like the
-   SDK's sceVu0FVECTOR; a partial initializer then clears the whole
-   quadword with one por/sq (a plain float[4] gets a memset call). */
-int map_filter_l15_0(int x, int y) {
+/* Map filter: within 35 points of one place, or everywhere once region 0 is open. */
+int map_filter_l15_0(int px, int py, float x, float y, float z) {
     if (map_region_enabled_0 == 0) {
-        FVec4 p = {(float)x, (float)y};
+        FVec4 p = {(float)px, (float)py};
         FVec4 c = {0};
 
         c[0] = 161.5f;
@@ -654,27 +601,22 @@ extern void noop_memory_callback(void);
 
 extern void downsample_map_coverage(void *dst);
 
-/* The same object, twice. gp is 0x00166D00, so the `lw $4,-0x7E7C($28)`
-   in retail's delay slot and the `lui/%lo(g_current_level_index)` a few
-   instructions later are the SAME address; retail reaches it both ways
-   inside one function. Declared small it lands in SDA at -G2, declared
-   int it stays out. */
 extern int g_current_level_index MACRO_ADDR;
 
-/* Read a sector into arg0 from the open file (level_map_selection slot state) or
-   clear it when none is open, and track the largest read per slot in
-   max_coverage_save_result_by_level. Adapted from Lombyte's project (GPL-3.0) for PAL. */
-void save_map_coverage(int arg0) {
+/* Writes what the hero has seen of this level into its page of the save (dst, 2048 bytes), packed when it fits and
+   else with less detail. Clears the page when there is nothing to keep.
+   Adapted from Lombyte's project (GPL-3.0) for PAL. */
+void save_map_coverage(int dst) {
     int n;
 
     noop_memory_callback();
     if (level_map_selection.can_save == 0) {
-        FastMemSet((void *)arg0, 0, 2048);
+        FastMemSet((void *)dst, 0, 2048);
         return;
     }
-    n = compress_map_coverage((void *)arg0, 2048, level_map_selection.shown_mask, level_map_selection.explored);
+    n = compress_map_coverage((void *)dst, 2048, level_map_selection.shown_mask, level_map_selection.explored);
     if (n == -1) {
-        downsample_map_coverage((void *)arg0);
+        downsample_map_coverage((void *)dst);
     }
     if (max_coverage_save_result_by_level[g_current_level_index] < n) {
         max_coverage_save_result_by_level[g_current_level_index] = n;
@@ -685,24 +627,22 @@ extern int map_coverage_active[] NOT_SDA;
 extern void decode_compressed_occlusion_map(void *, unsigned char *, int);
 extern void expand_map_coverage(void *, unsigned char *);
 
-/* Load a saved map coverage chunk, decoding it as compressed or plain by its first bit. */
-void load_map_chunk(void *arg0, unsigned char *arg1, int arg2) {
-    /* noop_memory_callback is empty in retail and takes no arguments; $4/$5/$6
-       still hold our own incoming arguments across it, which is why retail
-       saves them into $16-$18 rather than reloading. */
+/* Reads a page of save_map_coverage back into the bits of a map. The first bit says whether it is packed. */
+void load_map_chunk(void *bits, unsigned char *page, int map_mask) {
     noop_memory_callback();
     if (!map_coverage_active[0]) {
         return;
     }
-    if (*arg1 & 1) {
-        decode_compressed_occlusion_map(arg0, arg1, arg2);
+    if (*page & 1) {
+        decode_compressed_occlusion_map(bits, page, map_mask);
     } else {
-        expand_map_coverage(arg0, arg1);
+        expand_map_coverage(bits, page);
     }
 }
 
-/* Decodes the run-length compressed 1-bit occlusion map into 0x8000 bytes at dst: runs are expanded one byte per bit
-   in the scratchpad, packed eight to a byte and copied out 0x400 bytes at a time. */
+/* Unpacks a saved page of compress_map_coverage into the bits of a map (32 KB at dst). The page holds run lengths of
+   seen and unseen points, and only for points that the map shows: spans says where those are. A point is one byte in
+   the scratchpad first, then eight go to a byte, 1 KB at a time. */
 void decode_compressed_occlusion_map(void *dst, unsigned char *ctrl, int spans) {
     unsigned char *dst_end;
     unsigned char *end;
@@ -719,16 +659,16 @@ void decode_compressed_occlusion_map(void *dst, unsigned char *ctrl, int spans) 
     int n;
     int bit;
 
-    dst_end = (unsigned char *)dst + 0x8000;
-    end = (unsigned char *)0x70002000;
+    dst_end = (unsigned char *)dst + 32768;
+    end = (unsigned char *)(SCRATCHPAD + 0x2000);
     span = (unsigned char *)spans;
     count = *ctrl >> 1;
     ctrl++;
-    FastMemSet((void *)0x70000000, 0, 0x2400);
+    FastMemSet((void *)SCRATCHPAD, 0, 0x2400);
     bit = 1;
-    cursor = (unsigned char *)0x70000000;
+    cursor = (unsigned char *)SCRATCHPAD;
     for (;;) {
-        next_dst = (unsigned char *)dst + 0x400;
+        next_dst = (unsigned char *)dst + 1024;
         do {
             cursor += *span++;
             n = *span++;
@@ -748,8 +688,8 @@ void decode_compressed_occlusion_map(void *dst, unsigned char *ctrl, int spans) 
                 } while (n != 0);
             }
         } while (cursor < end);
-        r = (unsigned char *)0x70000000;
-        w = (unsigned char *)0x70000000;
+        r = (unsigned char *)SCRATCHPAD;
+        w = (unsigned char *)SCRATCHPAD;
         do {
             *w = *r++;
             *w |= *r++ << 1;
@@ -761,32 +701,26 @@ void decode_compressed_occlusion_map(void *dst, unsigned char *ctrl, int spans) 
             *w |= *r++ << 7;
             w++;
         } while (r < end);
-        FastMemCopy(dst, (void *)0x70000000, 0x400);
+        FastMemCopy(dst, (void *)SCRATCHPAD, 0x400);
         dst = next_dst;
         if (next_dst == dst_end) {
             return;
         }
-        FastMemSet((void *)0x70000000, 0, 0x2000);
-        wrapped = cursor - 0x2000;
-        from = (unsigned char *)0x70002000;
-        to = (unsigned char *)0x70000000;
+        FastMemSet((void *)SCRATCHPAD, 0, 0x2000);
+        wrapped = cursor - 8192;
+        from = (unsigned char *)(SCRATCHPAD + 0x2000);
+        to = (unsigned char *)SCRATCHPAD;
         if (cursor > end) {
             do {
                 *to++ = *from++;
             } while (from < cursor);
         }
-        FastMemSet((void *)0x70002000, 0, 1024);
+        FastMemSet((void *)(SCRATCHPAD + 0x2000), 0, 1024);
         cursor = wrapped;
     }
 }
 
-/* Expands 128 rows of 16 source bytes into 4-bit-per-pixel masks: a
-   256-entry table maps each byte to a word with nibble k set to 0xF when
-   bit k is set, each row's 16 bytes are looked up into a 64-byte row
-   buffer, and the buffer is copied to dst four times (0x100 bytes of dst
-   per source row). The first bit is a plain store over the zeroed entry
-   (retail's store-in-delay-slot), and the row buffer is filled through
-   a block-local pointer, which gives retail's separate buffer copies. */
+/* Unpacks a saved page of downsample_map_coverage: each bit stands for 4x4 points of the map. */
 void expand_map_coverage(void *dst, unsigned char *src) {
     unsigned int table[256];
     unsigned int rowbuf[16];
@@ -825,13 +759,13 @@ void expand_map_coverage(void *dst, unsigned char *src) {
             *p++ = table[*src++];
         }
         FastMemCopy(dst, rowbuf, 64);
-        dst = (char *)dst + 0x40;
+        dst = (char *)dst + 64;
         FastMemCopy(dst, rowbuf, 64);
-        dst = (char *)dst + 0x40;
+        dst = (char *)dst + 64;
         FastMemCopy(dst, rowbuf, 64);
-        dst = (char *)dst + 0x40;
+        dst = (char *)dst + 64;
         FastMemCopy(dst, rowbuf, 64);
-        dst = (char *)dst + 0x40;
+        dst = (char *)dst + 64;
     }
 }
 
@@ -842,12 +776,8 @@ LINKER_REMNANT("asm/remnants/text", func_00208858);
 extern NibbleBits map_coverage_nibble_contribution_table;
 extern unsigned char *map_coverage_buffer;
 
-/* Condenses map_coverage_buffer's 0x200 rows of 64 bytes (two 4-bit samples
-   each) into a 1-bit image at arg0: every four rows the per-column
-   bit counts (map_coverage_nibble_contribution_table is the nibble popcount table, copied onto the
-   stack) are summed, and a column with 8 or more set bits becomes a
-   set bit, packed eight columns to a byte. The first byte is then
-   flagged with 0x02 and bit 0 cleared. */
+/* Saves what was seen with less detail: one bit for each 4x4 points, set when at least 8 of them were seen. The first
+   byte gets the mark that says it is not packed. */
 void downsample_map_coverage(void *arg0) {
     unsigned char *dst = arg0;
     int acc[128];
@@ -887,27 +817,21 @@ void downsample_map_coverage(void *arg0) {
 
 extern char menu_item_decimal_format[]; /* "%d" */
 extern char menu_token_error_text[]; /* "error" */
-extern char vendor_item_prices[];
+extern VendorItemPrice vendor_item_prices[];
 extern int sprintf_3(void *, char *, int) __asm__("func_00116248");
 extern int sprintf_2(void *, char *) __asm__("func_00116248");
 
-/* Copies the text of menu entry `bank` (text id at +0xA of its 0x28-byte
-   record in the table at level_map_selection.icons) into dst, expanding the first
-   '%' escape: "%b" becomes the entry's vendor_item_prices value (the record's
-   +0xC item, first int of its 0x18-byte row) printed with "%d", any
-   other letter becomes "error". The strings are unsigned char (one lbu
-   serves both the test and the copy), and each block that reads
-   level_map_selection has its own char * local, which gives retail's kept %hi
-   and rebuilt %lo. */
-void FormatMenuItemText(int bank, unsigned char *dst) {
-    unsigned char buf[16];
+/* Writes the label of a map icon to dst. "%b" in the text becomes the price of the item of that icon; any other "%"
+   gives "error". */
+void FormatMenuItemText(int icon, unsigned char *dst) {
+    unsigned char value[16];
     unsigned char *src;
     unsigned char *p;
-    MapState *t;
+    MapState *map;
 
-    t = &level_map_selection;
-    src = msg_string(t->icons[bank].label_text_id);
-    p = buf;
+    map = &level_map_selection;
+    src = msg_string(map->icons[icon].label_text_id);
+    p = value;
     if (src == 0) {
         return;
     }
@@ -920,10 +844,10 @@ void FormatMenuItemText(int bank, unsigned char *dst) {
     }
     src++;
     if (*src == 'b') {
-        MapState *t2 = &level_map_selection;
-        sprintf_3(buf, menu_item_decimal_format, *(int *)(vendor_item_prices + t2->icons[bank].label_item * 24));
+        MapState *same_map = &level_map_selection;
+        sprintf_3(value, menu_item_decimal_format, vendor_item_prices[same_map->icons[icon].label_item].price);
     } else {
-        sprintf_2(buf, menu_token_error_text);
+        sprintf_2(value, menu_token_error_text);
     }
     src++;
     while (*p != 0) {
@@ -939,43 +863,40 @@ void FormatMenuItemText(int bank, unsigned char *dst) {
 __asm__(".section .text\n\tnop\n\tnop\n\tnop\n");
 
 typedef struct {
-    float a, b, c, d;
-} OrientEntry;
-extern OrientEntry level_map_transforms[];
+    float x_offset, x_scale, y_offset, y_scale; /* in points of a 512x512 map */
+} LevelMapTransform;
+extern LevelMapTransform level_map_transforms[];
 
-/* arg2 (a table index, offset by 100 when the +100 variant is wanted)
-   selects a row of level_map_transforms (19 rows, 0..0x12); -1 means "use
-   g_current_level_index"; anything out of [0,0x13) collapses to row 0. Row 6 with
-   the +100 variant blends against fixed constants instead of the
-   generic per-row formula. */
-void world_to_map_coords(float *out0, float *out1, int arg2, float arg3, float arg4) {
-    int idx;
-    int flag = 0;
+/* Turns a place in a level into a place on its map, 0 to 1. level -1 is the current one, and level + 100 the other map
+   of level 6. */
+void world_to_map_coords(float *map_x, float *map_y, int level, float x, float y) {
+    int row;
+    int other_map = 0;
 
-    if (arg2 >= 100) {
-        arg2 -= 100;
-        flag = 1;
+    if (level >= 100) {
+        level -= 100;
+        other_map = 1;
     }
 
-    idx = arg2;
-    if (idx == -1) {
-        idx = g_current_level_index;
+    row = level;
+    if (row == -1) {
+        row = g_current_level_index;
     }
-    if (idx < 0) {
-        idx = 0;
+    if (row < 0) {
+        row = 0;
     }
-    if (idx >= 19) {
-        idx = 0;
+    if (row >= 19) {
+        row = 0;
     }
 
-    if (idx == 6 && flag) {
-        *out0 = (level_map_transforms[6].d * arg4 + 1053.0f) * (1.0f / 512.0f);
-        *out1 = (740.0f - level_map_transforms[6].b * arg3) * (1.0f / 512.0f);
+    if (row == 6 && other_map) {
+        *map_x = (level_map_transforms[6].y_scale * y + 1053.0f) * (1.0f / 512.0f);
+        *map_y = (740.0f - level_map_transforms[6].x_scale * x) * (1.0f / 512.0f);
         return;
     }
 
-    *out0 = (level_map_transforms[idx].a + level_map_transforms[idx].b * arg3) * (1.0f / 512.0f);
-    *out1 = (level_map_transforms[idx].c + level_map_transforms[idx].d * arg4) * (1.0f / 512.0f);
+    *map_x = (level_map_transforms[row].x_offset + level_map_transforms[row].x_scale * x) * (1.0f / 512.0f);
+    *map_y = (level_map_transforms[row].y_offset + level_map_transforms[row].y_scale * y) * (1.0f / 512.0f);
 }
 
 LINKER_REMNANT("asm/remnants/text", func_00208D30);
@@ -984,12 +905,12 @@ extern int marker_half_size MACRO_ADDR;
 
 extern HudState hud_state;
 
-/* Draw the level's map markers inside the given screen rectangle, scaled by map zoom. */
+/* Draws the markers of the level inside this rectangle: squares, or icons that grow a little with the zoom. */
 void draw_map_markers(int left, int top, int right, int bottom) {
     float nx;
     float ny;
     int n = level_map_selection.marker_count;
-    MapMarker *m = (MapMarker *)level_map_selection.markers;
+    MapMarker *m = level_map_selection.markers;
 
     while (n-- != 0) {
         int sx;
@@ -998,7 +919,7 @@ void draw_map_markers(int left, int top, int right, int bottom) {
         world_to_map_coords(&nx, &ny, g_current_level_index, m->x, m->y);
         sx = left + (int)((float)(right - left) * nx);
         sy = top + (int)((float)(bottom - top) * ny);
-        if (sx < -0x199 || sy < -0x199 || sx >= 0x219A || sy >= 7066) {
+        if (sx < -409 || sy < -409 || sx >= 8602 || sy >= 7066) {
             m++;
             continue;
         }
@@ -1025,10 +946,7 @@ extern int level_object_index_boundaries[];
 extern void *menu_action_messages[];
 extern char level_object_states[];
 
-/* Copies three floats (+0x10, +0x14, +0x48) of each of level
-   g_current_level_index's objects in menu_action_messages into the 16-byte slots at
-   level_object_states; the index range is level_object_index_boundaries[i]..[i + 1]. Binding the
-   two bases to locals in retail's order orders their %hi halves. */
+/* Keeps the place and the angle of each object of this level, so the map can show them from another level. */
 void copy_level_object_positions(void) {
     int i = g_current_level_index;
     if ((unsigned int)i < 19) {
@@ -1041,11 +959,11 @@ void copy_level_object_positions(void) {
             void **src = &sbase[start];
             start = end - start;
             do {
-                char *p = (char *)*src;
-                if (p != 0) {
-                    dst[0] = *(float *)(p + 0x10);
-                    dst[1] = *(float *)(p + 0x14);
-                    dst[2] = *(float *)(p + 0x48);
+                Moby *moby = *src;
+                if (moby != 0) {
+                    dst[0] = moby->pos.x;
+                    dst[1] = moby->pos.y;
+                    dst[2] = moby->rot.z;
                 }
                 dst += 4;
                 start--;
@@ -1091,9 +1009,8 @@ extern int memory_card_error_latch MACRO_ADDR;
 extern int menu_state_frame_count MACRO_ADDR;
 extern void (*menu_state_handlers[])(void);
 
-/* Calls the handler for the state in mode_freeze_state from the table at
-   menu_state_handlers. Bits 0x80 and 0x100 of mode_freeze_flags request states 0x15 and
-   0x14; menu_state_frame_count counts calls since the state last changed. */
+/* Runs the memory card menu for a frame: a failed save or load goes to its message first, then the handler of the step
+   runs. menu_state_frame_count counts the frames since the last step began. */
 void Menu_RunStateHandler(void) {
     MemoryCardState *b = (MemoryCardState *)memory_card_state;
     int old;
@@ -1102,13 +1019,13 @@ void Menu_RunStateHandler(void) {
         memory_card_error_latch = 1;
     }
     old = mode_freeze_state;
-    if (mode_freeze_flags & 0x80) {
-        mode_freeze_state = 21;
-        mode_freeze_flags = (mode_freeze_flags & ~0x80) | 0x40;
+    if (mode_freeze_flags & CARD_FLAG_SAVE_FAILED) {
+        mode_freeze_state = CARD_MENU_SAVE_FAILED;
+        mode_freeze_flags = (mode_freeze_flags & ~CARD_FLAG_SAVE_FAILED) | CARD_FLAG_MESSAGE;
     }
-    if (mode_freeze_flags & 0x100) {
-        mode_freeze_state = 20;
-        mode_freeze_flags = (mode_freeze_flags & ~0x100) | 0x40;
+    if (mode_freeze_flags & CARD_FLAG_LOAD_FAILED) {
+        mode_freeze_state = CARD_MENU_LOAD_FAILED;
+        mode_freeze_flags = (mode_freeze_flags & ~CARD_FLAG_LOAD_FAILED) | CARD_FLAG_MESSAGE;
     }
     menu_state_handlers[mode_freeze_state]();
     menu_state_frame_count++;
@@ -1128,54 +1045,49 @@ extern int memory_card_status;
    record address's lui/addiu pair together before the mode_freeze_state store. */
 extern int memory_card_state_i[] __asm__("D_0013D390");
 
-/* Sets menu state 3, clears the record's word at +0xFC and copies +0xC4
-   into +0x1C. */
+/* Begins to look at the card, and forgets that it had a save of this game. */
 void save_card_state_init(void) {
-    mode_freeze_state = 3;
-    memory_card_state_i[0x3F] = 0;
-    memory_card_state_i[0x07] = memory_card_state_i[0x31];
+    mode_freeze_state = CARD_MENU_START;
+    memory_card_state_i[63] = 0;
+    memory_card_state_i[7] = memory_card_state_i[49];
 }
 
-/* Clears the 4 and 2 flag bits of mode_freeze_flags, then picks the next
-   state into mode_freeze_state from the 0x80/0x100/0x200 bits and the
-   memory_card_state record. The cross-jumped `b` back into the 0x80 arm is
-   one GNU as pads as a short loop and ps2eeas did not;
-   tools/ps2eeas_nops.py writes it as a .word. */
+/* There is a save of this game on the card: waits for an error, an auto save, or the card to go. */
 void save_card_state_good_save(void) {
     int flags = mode_freeze_flags;
     MemoryCardState *b;
     int nf;
-    mode_freeze_flags = flags & ~4;
+    mode_freeze_flags = flags & ~CARD_FLAG_LOAD;
     b = (MemoryCardState *)memory_card_state;
-    nf = mode_freeze_flags & ~2;
+    nf = mode_freeze_flags & ~CARD_FLAG_SAVE;
     mode_freeze_flags = nf;
     if (b->field_fc == 0) {
-        mode_freeze_state = 3;
+        mode_freeze_state = CARD_MENU_START;
         return;
     }
-    if (flags & 0x80) {
-        mode_freeze_state = 21;
-        mode_freeze_flags = (nf ^ 0x80) | 0x40;
+    if (flags & CARD_FLAG_SAVE_FAILED) {
+        mode_freeze_state = CARD_MENU_SAVE_FAILED;
+        mode_freeze_flags = (nf ^ CARD_FLAG_SAVE_FAILED) | CARD_FLAG_MESSAGE;
         return;
     }
-    if (flags & 0x100) {
-        mode_freeze_state = 20;
-        mode_freeze_flags = (nf ^ 0x100) | 0x40;
+    if (flags & CARD_FLAG_LOAD_FAILED) {
+        mode_freeze_state = CARD_MENU_LOAD_FAILED;
+        mode_freeze_flags = (nf ^ CARD_FLAG_LOAD_FAILED) | CARD_FLAG_MESSAGE;
         return;
     }
     if (b->card[0].result != 0) {
         b->field_fc = 0;
-        mode_freeze_flags = nf | 1;
-        mode_freeze_state = 2;
+        mode_freeze_flags = nf | CARD_FLAG_REMOVED;
+        mode_freeze_state = CARD_MENU_REMOVED;
         return;
     }
-    if (flags & 0x200) {
-        mode_freeze_flags = nf ^ 0x200;
-        mode_freeze_state = 22;
+    if (flags & CARD_FLAG_AUTO_SAVE) {
+        mode_freeze_flags = nf ^ CARD_FLAG_AUTO_SAVE;
+        mode_freeze_state = CARD_MENU_AUTO_SAVING;
     }
 }
 
-/* Card menu warning state: clear a busy slot, then go to state 3 when flag 1 clears. */
+/* The card with the save is gone: waits until the player closes the message, then starts again. */
 void save_card_state_warning(void) {
     MemoryCardState *b = (MemoryCardState *)memory_card_state;
     char *base = (char *)&b->card[0].request;
@@ -1184,12 +1096,12 @@ void save_card_state_warning(void) {
     if (*slot == 2) {
         *slot = 0;
     }
-    if ((mode_freeze_flags ^ 1) & 1) {
-        mode_freeze_state = 3;
+    if ((mode_freeze_flags ^ CARD_FLAG_REMOVED) & CARD_FLAG_REMOVED) {
+        mode_freeze_state = CARD_MENU_START;
     }
 }
 
-/* Card menu state 3: reset the pending card requests and the busy slot, then go to state 4. */
+/* Forgets the saves of the last card and goes on to check the card. */
 void CardMenu_State03ClearSlots(void) {
     MemoryCardState *b = (MemoryCardState *)memory_card_state;
     char *base = (char *)&b->card[0].request;
@@ -1206,120 +1118,112 @@ void CardMenu_State03ClearSlots(void) {
     if (*slot == 2) {
         *slot = 0;
     }
-    mode_freeze_state = 4;
+    mode_freeze_state = CARD_MENU_CHECK_CARD;
 }
 
-/* Card menu state 4: once the card is checked, pick state 9 or 5 (unformatted) from its result. */
+/* Waits for the answer of the card: formatted or not. */
 void CardMenu_State04AdvanceOnStatus(void) {
     MemoryCardState *b = (MemoryCardState *)memory_card_state;
     int v;
-    mode_freeze_flags &= ~0x20;
+    mode_freeze_flags &= ~CARD_FLAG_NO;
     if (b->card[0].type != 2) {
         return;
     }
     v = b->card[0].result;
     if (v == 0) {
-        mode_freeze_state = 9;
+        mode_freeze_state = CARD_MENU_FORMATTED;
     } else if (v == -1) {
         b->card[0].result = 0;
-        mode_freeze_state = 9;
+        mode_freeze_state = CARD_MENU_FORMATTED;
     } else if (v == -2) {
-        mode_freeze_state = 5;
+        mode_freeze_state = CARD_MENU_UNFORMATTED;
     }
 }
 
-/* Card unformatted state: back to state 3 if the card changed, to state 6 on confirm. */
+/* The card is not formatted: asks to format it when the player wants to save. */
 void save_card_state_unformatted(void) {
     if (memory_card_status != -2) {
-        mode_freeze_state = 3;
+        mode_freeze_state = CARD_MENU_START;
         return;
     }
-    if (mode_freeze_flags & 2) {
-        mode_freeze_state = 6;
+    if (mode_freeze_flags & CARD_FLAG_SAVE) {
+        mode_freeze_state = CARD_MENU_ASK_FORMAT;
     }
 }
 
 extern int boot_level_active MACRO_ADDR;
 
-/* Card format prompt: flag 0x20 returns to state 5 (0x17 at boot), flag 8 goes to state 7. */
+/* Asks to format the card. No goes back (or to the start of the game), yes formats it. */
 void save_card_state_prompt_format(void) {
     int flags;
     if (memory_card_status != -2) {
-        mode_freeze_state = 3;
+        mode_freeze_state = CARD_MENU_START;
         return;
     }
     flags = mode_freeze_flags;
-    if (flags & 0x20) {
-        mode_freeze_flags = flags ^ 0x20;
+    if (flags & CARD_FLAG_NO) {
+        mode_freeze_flags = flags ^ CARD_FLAG_NO;
         if (boot_level_active != 0) {
-            mode_freeze_state = 23;
+            mode_freeze_state = CARD_MENU_BEGIN_UNFORMATTED;
             return;
         }
-        mode_freeze_state = 5;
+        mode_freeze_state = CARD_MENU_UNFORMATTED;
         return;
     }
-    if (flags & 8) {
-        mode_freeze_flags = flags ^ 8;
-        mode_freeze_state = 7;
+    if (flags & CARD_FLAG_FORMAT) {
+        mode_freeze_flags = flags ^ CARD_FLAG_FORMAT;
+        mode_freeze_state = CARD_MENU_START_FORMAT;
     }
 }
 
-/* Card format request: queue the format command if idle, then go to state 8. */
+/* Gives the order to format the card. */
 void save_card_state_format_pending(void) {
     MemoryCardState *s = (MemoryCardState *)memory_card_state;
     s->card[0].result = 0;
     if (s->err < 0) {
         s->errCard = 0;
-        s->err = 3;
+        s->err = CARD_DO_FORMAT;
     }
-    mode_freeze_state = 8;
+    mode_freeze_state = CARD_MENU_FORMATTING;
 }
 
-/* Card formatting state: when the format ends, go to state 0xE or to failure state 0x11. */
+/* Waits for the format. It can fail. */
 void save_card_state_formatting(void) {
     MemoryCardState *s = (MemoryCardState *)memory_card_state;
     if (s->state == 2 && s->err < 0) {
         if (s->buf != 0) {
-            mode_freeze_state = 17;
-            mode_freeze_flags |= 0x40;
+            mode_freeze_state = CARD_MENU_FORMAT_FAILED;
+            mode_freeze_flags |= CARD_FLAG_MESSAGE;
             return;
         }
-        mode_freeze_state = 14;
+        mode_freeze_state = CARD_MENU_START_CREATE;
     }
 }
 
-/* Card formatted state: back to state 3 if the card changed, to state 0xA on confirm. */
+/* The card is formatted: looks for a save when the player wants to save or load. */
 void save_card_state_formatted(void) {
     if (memory_card_status != 0) {
-        mode_freeze_state = 3;
+        mode_freeze_state = CARD_MENU_START;
         return;
     }
-    if (mode_freeze_flags & 6) {
-        mode_freeze_state = 10;
+    if (mode_freeze_flags & (CARD_FLAG_SAVE | CARD_FLAG_LOAD)) {
+        mode_freeze_state = CARD_MENU_LOOK_FOR_SAVE;
     }
 }
 
-/* Card save check: when idle, queue the save-file scan and go to state 0xB. */
+/* Gives the order to look for a save file, once the card is free. */
 void save_card_state_check_save(void) {
     MemoryCardState *s = (MemoryCardState *)memory_card_state;
     if (s->state == 2 && s->err < 0) {
-        s->err = 7;
+        s->err = CARD_DO_LOOK_FOR_SAVES;
         s->errCard = 0;
-        mode_freeze_state = 11;
+        mode_freeze_state = CARD_MENU_LOOKING;
     }
 }
 
 extern char memory_card_state[];
 
-/* Dispatch-table handler for menu.cpp's memory_card_state state record. First,
-   guarded by unkDC>=3 || unkE4>=0, clears a per-index slot in the
-   0xB0-byte array (memory_card_state+0xB0 + idx*0xC0) from 1 to 2 -- named as
-   its own `base` local, computed before `idx`, matching the sibling
-   save_card_state_warning's identical slot-lookup shape (that ordering is what
-   makes the allocator put the base pointer in $a0 and the literal 1 in
-   $a1, as retail does; keeping `b` mutated in place puts them the other
-   way round). Then it re-reads the record fresh and sets mode_freeze_state
-   (the next-state word) from unk1C/unkEC/unk14/unkC+unkAC. */
+/* Waits for the search: there is a save, there is none, or there is not even room for one (350 KB). */
 void CardMenu_State11MarkSlotChoose(void) {
     MemoryCardState *b = (MemoryCardState *)memory_card_state;
     int v;
@@ -1333,118 +1237,116 @@ void CardMenu_State11MarkSlotChoose(void) {
     }
     b = (MemoryCardState *)memory_card_state;
     if (b->card[0].result < -1 || b->buf != 0) {
-        mode_freeze_state = 3;
+        mode_freeze_state = CARD_MENU_START;
         return;
     }
     v = b->card[0].x14;
     if (v == -2) {
         if (b->card[0].free + b->card[0].used_blocks < 350) {
-            mode_freeze_state = 19;
+            mode_freeze_state = CARD_MENU_FULL;
         } else {
-            mode_freeze_state = 12;
+            mode_freeze_state = CARD_MENU_NO_SAVE;
         }
         return;
     }
     if (v >= -1) {
-        mode_freeze_state = 16;
+        mode_freeze_state = CARD_MENU_HAS_SAVE;
     }
 }
 
-/* Card no-save state: back to state 3 if the card changed, to state 0xD on confirm. */
+/* There is no save on the card: asks to make one when the player wants to save. */
 void save_card_state_no_save(void) {
     if (memory_card_status != 0) {
-        mode_freeze_state = 3;
+        mode_freeze_state = CARD_MENU_START;
         return;
     }
-    if (mode_freeze_flags & 2) {
-        mode_freeze_state = 13;
+    if (mode_freeze_flags & CARD_FLAG_SAVE) {
+        mode_freeze_state = CARD_MENU_ASK_CREATE;
     }
 }
 
-/* Create-save prompt: flag 0x20 returns to state 0xC (0x18 at boot), flag 0x10 goes to 0xE. */
+/* Asks to make a save file. No goes back (or to the start of the game), yes makes it. */
 void save_card_state_prompt_create_save(void) {
     int flags;
     if (memory_card_status != 0) {
-        mode_freeze_state = 3;
+        mode_freeze_state = CARD_MENU_START;
         return;
     }
     flags = mode_freeze_flags;
-    if (flags & 0x20) {
-        mode_freeze_flags = flags ^ 0x20;
+    if (flags & CARD_FLAG_NO) {
+        mode_freeze_flags = flags ^ CARD_FLAG_NO;
         if (boot_level_active != 0) {
-            mode_freeze_state = 24;
+            mode_freeze_state = CARD_MENU_BEGIN_NO_SAVE;
             return;
         }
-        mode_freeze_state = 12;
+        mode_freeze_state = CARD_MENU_NO_SAVE;
         return;
     }
-    if (flags & 0x10) {
-        mode_freeze_flags = flags ^ 0x10;
-        mode_freeze_state = 14;
+    if (flags & CARD_FLAG_CREATE) {
+        mode_freeze_flags = flags ^ CARD_FLAG_CREATE;
+        mode_freeze_state = CARD_MENU_START_CREATE;
     }
 }
 
-/* Create-save request: when idle, queue the create command and go to state 0xF. */
+/* Gives the order to make the save file, once the card is free. */
 void save_card_state_create_save_pending(void) {
     MemoryCardState *s = (MemoryCardState *)memory_card_state;
     if (s->state == 2 && s->err < 0) {
-        s->err = 9;
+        s->err = CARD_DO_CREATE_SAVE;
         s->errCard = 0;
-        mode_freeze_state = 15;
+        mode_freeze_state = CARD_MENU_CREATING;
     }
 }
 
-/* Creating-save state: when done, rescan and go to state 0x10, or fail to state 0x12. */
+/* Waits for the new save file, and then looks at it. It can fail. */
 void save_card_state_creating_save(void) {
     MemoryCardState *s = (MemoryCardState *)memory_card_state;
     if (s->state == 2 && s->err < 0) {
         if (s->buf != 0) {
-            mode_freeze_state = 18;
-            mode_freeze_flags |= 0x40;
+            mode_freeze_state = CARD_MENU_CREATE_FAILED;
+            mode_freeze_flags |= CARD_FLAG_MESSAGE;
             return;
         }
-        s->err = 7;
+        s->err = CARD_DO_LOOK_FOR_SAVES;
         s->xC8 = 0;
         s->card[0].x14 = 0;
         s->errCard = 0;
-        mode_freeze_state = 16;
+        mode_freeze_state = CARD_MENU_HAS_SAVE;
     }
 }
 
-/* save_card_state_good_save's sibling: clears the 4 and 2 bits, then the same
-   0x80/0x100 arms and the memory_card_state record's tests. Its cross-jumped
-   `b` is written as a .word too (tools/ps2eeas_nops.py). */
+/* There is a save file on the card: waits until it is known to be of this game, or for something to go wrong. */
 void CardMenu_State16NextState(void) {
     int flags;
     MemoryCardState *b;
-    if (mode_freeze_flags & 4) {
-        mode_freeze_flags &= ~4;
+    if (mode_freeze_flags & CARD_FLAG_LOAD) {
+        mode_freeze_flags &= ~CARD_FLAG_LOAD;
     }
-    if (mode_freeze_flags & 2) {
-        mode_freeze_flags &= ~2;
+    if (mode_freeze_flags & CARD_FLAG_SAVE) {
+        mode_freeze_flags &= ~CARD_FLAG_SAVE;
     }
     flags = mode_freeze_flags;
-    if (flags & 0x80) {
-        mode_freeze_state = 21;
-        mode_freeze_flags = (flags ^ 0x80) | 0x40;
+    if (flags & CARD_FLAG_SAVE_FAILED) {
+        mode_freeze_state = CARD_MENU_SAVE_FAILED;
+        mode_freeze_flags = (flags ^ CARD_FLAG_SAVE_FAILED) | CARD_FLAG_MESSAGE;
         return;
     }
-    if (flags & 0x100) {
-        mode_freeze_state = 20;
-        mode_freeze_flags = (flags ^ 0x100) | 0x40;
+    if (flags & CARD_FLAG_LOAD_FAILED) {
+        mode_freeze_state = CARD_MENU_LOAD_FAILED;
+        mode_freeze_flags = (flags ^ CARD_FLAG_LOAD_FAILED) | CARD_FLAG_MESSAGE;
         return;
     }
     b = (MemoryCardState *)memory_card_state;
     if (b->card[0].result != 0) {
-        mode_freeze_state = 3;
+        mode_freeze_state = CARD_MENU_START;
         return;
     }
     if (b->field_fc != 0) {
-        mode_freeze_state = 1;
+        mode_freeze_state = CARD_MENU_READY;
     }
 }
 
-/* Format failed state: free the busy slot and go to state 3 once the message closes. */
+/* The format failed: waits until the player closes the message, then starts again. */
 void save_card_state_format_failed(void) {
     MemoryCardState *b = (MemoryCardState *)memory_card_state;
     char *base = (char *)&b->card[0].request;
@@ -1453,12 +1355,12 @@ void save_card_state_format_failed(void) {
     if (*slot == 2) {
         *slot = 0;
     }
-    if (!(mode_freeze_flags & 0x40)) {
-        mode_freeze_state = 3;
+    if (!(mode_freeze_flags & CARD_FLAG_MESSAGE)) {
+        mode_freeze_state = CARD_MENU_START;
     }
 }
 
-/* Create failed state: free the busy slot and go to state 3 once the message closes. */
+/* The new save file failed: waits until the player closes the message, then starts again. */
 void save_card_state_create_failed(void) {
     MemoryCardState *b = (MemoryCardState *)memory_card_state;
     char *base = (char *)&b->card[0].request;
@@ -1467,19 +1369,19 @@ void save_card_state_create_failed(void) {
     if (*slot == 2) {
         *slot = 0;
     }
-    if (!(mode_freeze_flags & 0x40)) {
-        mode_freeze_state = 3;
+    if (!(mode_freeze_flags & CARD_FLAG_MESSAGE)) {
+        mode_freeze_state = CARD_MENU_START;
     }
 }
 
-/* Card no-room state: go back to state 3 when the card status changes. */
+/* The card is full: starts again when there is another card. */
 void save_card_state_no_room(void) {
     if (memory_card_status != 0) {
-        mode_freeze_state = 3;
+        mode_freeze_state = CARD_MENU_START;
     }
 }
 
-/* Load failed state: free the busy slot and go to state 3 once the message closes. */
+/* The load failed: waits until the player closes the message, then starts again. */
 void save_card_state_load_failed(void) {
     MemoryCardState *b = (MemoryCardState *)memory_card_state;
     char *base = (char *)&b->card[0].request;
@@ -1488,12 +1390,12 @@ void save_card_state_load_failed(void) {
     if (*slot == 2) {
         *slot = 0;
     }
-    if (!(mode_freeze_flags & 0x40)) {
-        mode_freeze_state = 3;
+    if (!(mode_freeze_flags & CARD_FLAG_MESSAGE)) {
+        mode_freeze_state = CARD_MENU_START;
     }
 }
 
-/* Save failed state: free the busy slot and go to state 3 once the message closes. */
+/* The save failed: waits until the player closes the message, then starts again. */
 void save_card_state_save_failed(void) {
     MemoryCardState *b = (MemoryCardState *)memory_card_state;
     char *base = (char *)&b->card[0].request;
@@ -1502,49 +1404,49 @@ void save_card_state_save_failed(void) {
     if (*slot == 2) {
         *slot = 0;
     }
-    if (!(mode_freeze_flags & 0x40)) {
-        mode_freeze_state = 3;
+    if (!(mode_freeze_flags & CARD_FLAG_MESSAGE)) {
+        mode_freeze_state = CARD_MENU_START;
     }
 }
 
-/* Card state 22: when idle, finish to state 1 or show the error state 0x15. */
+/* Waits for the auto save. It can fail. */
 void CardMenu_State22StartOrFinish(void) {
     MemoryCardState *b = (MemoryCardState *)memory_card_state;
     if (b->state < 3 && b->err < 0) {
         if (b->buf != 0) {
             b->field_fc = 0;
-            mode_freeze_state = 21;
-            mode_freeze_flags |= 0x440;
+            mode_freeze_state = CARD_MENU_SAVE_FAILED;
+            mode_freeze_flags |= CARD_FLAG_MESSAGE | CARD_FLAG_AUTO_SAVE_FAILED;
             return;
         }
-        mode_freeze_state = 1;
+        mode_freeze_state = CARD_MENU_READY;
     }
 }
 
-/* Begin prompt on an unformatted card: state 3 if the card changed, state 5 on flag 0x20. */
+/* The start of the game with a card that is not formatted: waits until the player goes on without saving. */
 void save_card_state_prompt_begin_unformatted(void) {
     int flags;
     if (memory_card_status != -2) {
-        mode_freeze_state = 3;
+        mode_freeze_state = CARD_MENU_START;
         return;
     }
     flags = mode_freeze_flags;
-    if (flags & 0x20) {
-        mode_freeze_flags = flags ^ 0x20;
-        mode_freeze_state = 5;
+    if (flags & CARD_FLAG_NO) {
+        mode_freeze_flags = flags ^ CARD_FLAG_NO;
+        mode_freeze_state = CARD_MENU_UNFORMATTED;
     }
 }
 
-/* Begin prompt on a card with no save: state 3 if the card changed, state 0xC on flag 0x20. */
+/* The start of the game with a card that has no save: waits until the player goes on without saving. */
 void save_card_state_prompt_begin_no_save(void) {
     int flags;
     if (memory_card_status != 0) {
-        mode_freeze_state = 3;
+        mode_freeze_state = CARD_MENU_START;
         return;
     }
     flags = mode_freeze_flags;
-    if (flags & 0x20) {
-        mode_freeze_flags = flags ^ 0x20;
-        mode_freeze_state = 12;
+    if (flags & CARD_FLAG_NO) {
+        mode_freeze_flags = flags ^ CARD_FLAG_NO;
+        mode_freeze_state = CARD_MENU_NO_SAVE;
     }
 }

@@ -47,7 +47,7 @@ int rig_probe_setup(char *moby, int index, unsigned int *type, float *result, fl
         if (joint != 0) {
             moby_joints_to_scratchpad(moby, joint, 0);
         }
-        qcopy(result, (void *)(0x70000000 + *(int *)(entry + 4) * 16));
+        qcopy(result, (void *)(SCRATCHPAD + *(int *)(entry + 4) * 16));
         FastVecScale(result, result, scale);
         transform_vector(result, result, matrix);
         FastVecAdd(result, result, moby + 0x10);
@@ -60,8 +60,8 @@ int rig_probe_setup(char *moby, int index, unsigned int *type, float *result, fl
             moby_joints_to_scratchpad(moby, joint, 0);
         }
         joints = (short *)(entry + 4);
-        scale_vector_v(scale, first, (void *)(0x70000000 + joints[0] * 16));
-        scale_vector_v(scale, second, (void *)(0x70000000 + joints[1] * 16));
+        scale_vector_v(scale, first, (void *)(SCRATCHPAD + joints[0] * 16));
+        scale_vector_v(scale, second, (void *)(SCRATCHPAD + joints[1] * 16));
         if (first[2] < second[2]) {
             qcopy(result, first);
         } else {

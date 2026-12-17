@@ -59,32 +59,32 @@ extern struct HeroEase hero_joint_eases[];
 extern struct MusicStreamState cd_read_state;
 
 extern char help_popup_state[] NOT_SDA;
-#define POPUP (*(HelpPopup *)D_L00_00179510)
+#define POPUP (*(HelpState *)help_popup_state)
 /* Sends the help box away, or forgets the message that waits. */
 void HelpPopup_StepClose(void) {
     switch (POPUP.state) {
-        case 0:
-            POPUP.request = -1;
+        case HELP_CLOSED:
+            POPUP.pending = -1;
             break;
-        case 1:
-        case 2:
-            POPUP.state = 7;
-            POPUP.frames = 0;
+        case HELP_OPENING:
+        case HELP_PROMPT:
+            POPUP.state = HELP_CLOSING;
+            POPUP.timer = 0;
             break;
-        case 3:
-            POPUP.state = 7;
-            POPUP.frames = 0;
+        case HELP_GROWING:
+            POPUP.state = HELP_CLOSING;
+            POPUP.timer = 0;
             break;
-        case 4:
-            POPUP.state = 6;
-            POPUP.frames = 4 - POPUP.frames;
+        case HELP_FADE_IN:
+            POPUP.state = HELP_FADE_OUT;
+            POPUP.timer = 4 - POPUP.timer;
             break;
-        case 5:
-            POPUP.state = 6;
-            POPUP.frames = 0;
+        case HELP_READING:
+            POPUP.state = HELP_FADE_OUT;
+            POPUP.timer = 0;
             break;
-        case 6:
-        case 7:
+        case HELP_FADE_OUT:
+        case HELP_CLOSING:
             break;
     }
 }
@@ -96,9 +96,9 @@ INCLUDE_ASM("asm/overlays", func_L00_00203F08);
 int help_request(int a, int b) {
     int c;
     struct MusicStreamState *cd;
-    if (((HelpPopup *)help_popup_state)->state != 0)
+    if (POPUP.state != HELP_CLOSED)
         return 0;
-    c = ((HelpPopup *)help_popup_state)->request;
+    c = POPUP.pending;
     if (c != -1)
         return 0;
     cd = &cd_read_state;
@@ -106,29 +106,29 @@ int help_request(int a, int b) {
         return 0;
     if (cd->queued_secondary_track != c)
         return 0;
-    if (((HelpRecord *)VIA_BASE(help_records))[b].count == 65535)
+    if (((MoveUsage *)VIA_BASE(help_records))[b].count == 65535)
         return 0;
-    ((HelpPopup *)help_popup_state)->request_slot = b;
-    ((HelpPopup *)help_popup_state)->request = a;
+    POPUP.record = b;
+    POPUP.pending = a;
     push_help_history(a);
     return 1;
 }
 extern HelpText *help_text_entries MACRO_ADDR;
 /* Removes the help box at once, and stops its voice when that is the one that plays. */
 void clear_active_help_record(void) {
-    if (((HelpPopup *)help_popup_state)->state != 0) {
-        int v = help_text_entries[((HelpPopup *)help_popup_state)->entry].voice;
+    if (POPUP.state != HELP_CLOSED) {
+        int v = help_text_entries[POPUP.msg].voice;
         if (v != -1) {
             struct MusicStreamState *cd = &cd_read_state;
-            if (v == cd->secondary.track - 30000) {
+            if (v == cd->secondary.track - HELP_VOICE_FIRST_TRACK) {
                 if ((unsigned)((unsigned short)cd->secondary.state - 6) >= 2)
                     cd->secondary.state = 5;
             }
         }
-        ((HelpPopup *)help_popup_state)->state = 0;
-        ((HelpPopup *)help_popup_state)->request = -1;
-        ((HelpPopup *)help_popup_state)->entry = -1;
-        ((HelpPopup *)help_popup_state)->frames = 0;
+        POPUP.state = HELP_CLOSED;
+        POPUP.pending = -1;
+        POPUP.msg = -1;
+        POPUP.timer = 0;
     }
 }
 /* Clears the top flag of every help record. */
@@ -148,13 +148,13 @@ void clear_help_record_high_bits(void) {
 extern void HelpPopup_StepClose(void);
 /* Starts the hint of the jet camera: for 60 ticks, in place of the help box. */
 void jet_camera_mode(void) {
-    HelpPopup *g = (HelpPopup *)help_popup_state;
+    HelpState *g = (HelpState *)help_popup_state;
     if (g->jet_hint == 0) {
         g->jet_hint = 1;
         g->jet_hint_timer = scale_ticks(60);
         HelpPopup_StepClose();
-        if (g->state == 0)
-            g->state = 8;
+        if (g->state == HELP_CLOSED)
+            g->state = HELP_WAITING;
     }
 }
 extern char jet_camera_mode_setup_latch[];
@@ -1071,7 +1071,7 @@ void release_and_clear_hero_voice_slots(void) {
         *p = none;
     }
 }
-extern HelpRecord help_records[];
+extern MoveUsage help_records[];
 extern unsigned short usage_stats_entry21_count NOT_SDA;
 extern unsigned char item_available[] NOT_SDA;
 
@@ -2128,9 +2128,9 @@ typedef struct {
 #define PACKED_IDENTITY 0x7fff000000000000UL
 #define PACKED_UNIT_SCALE 0x100010001000UL
 #define PACKED_XYZ_MASK 0xffffffffffffUL
-#define SPR_JOINT_ROTATION 0x70000000
-#define SPR_JOINT_SCALE 0x70000010
-#define SPR_JOINT_TRANSLATION 0x70000020
+#define SPR_JOINT_ROTATION SCRATCHPAD
+#define SPR_JOINT_SCALE (SCRATCHPAD + 0x10)
+#define SPR_JOINT_TRANSLATION (SCRATCHPAD + 0x20)
 /* Packs the pose that is in the scratchpad into one frame of animation: all rotations, and only the scales and
    places that are not the model's own. padding adds empty rotations. */
 void pack_pose(int *joints, PackedPose *pose, unsigned char *model, int padding, int context) {

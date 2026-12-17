@@ -353,12 +353,12 @@ unsigned char *initialize_level_render_state(LevelHeaderE9EC8 *hdr) {
     }
     i1 = 0;
     while (i1 < tfrag_render_record_count) {
-        sp = (unsigned short *)0x70003000;
+        sp = (unsigned short *)(SCRATCHPAD + 0x3000);
         for (j = 0; j < 1023 && i1 < tfrag_render_record_count; j++, i1++) {
             *sp++ = (unsigned short)i1;
         }
         *sp = 0xFFFF;
-        ((void (*)(void *))LightTfrags)((void *)0x70003000);
+        ((void (*)(void *))LightTfrags)((void *)(SCRATCHPAD + 0x3000));
     }
 
     sc = (unsigned char *)hdr + hdr->x34;
@@ -422,12 +422,12 @@ unsigned char *initialize_level_render_state(LevelHeaderE9EC8 *hdr) {
         sh->x1C = *(unsigned short *)sc;
         sc += 16;
     }
-    spa = (unsigned short *)0x70000000;
+    spa = (unsigned short *)SCRATCHPAD;
     for (i3 = 0; i3 < tie_count; i3++) {
         *spa++ = (unsigned short)i3;
     }
     *spa = 0xFFFF;
-    ((void (*)(void *))LightTies)((void *)0x70000000);
+    ((void (*)(void *))LightTies)((void *)SCRATCHPAD);
 
     tc = (unsigned char *)hdr + hdr->x3C;
     shrub_count = *(int *)tc;
@@ -523,12 +523,12 @@ unsigned char *initialize_level_render_state(LevelHeaderE9EC8 *hdr) {
         scale_vector(tie, tie, td->m3.w);
         FastVecAdd(tie, tie, t3);
     }
-    spb = (unsigned short *)0x70000000;
+    spb = (unsigned short *)SCRATCHPAD;
     for (i5 = 0; i5 < shrub_count; i5++) {
         *spb++ = (unsigned short)i5;
     }
     *spb = 0xFFFF;
-    ((void (*)(void *))LightShrubs)((void *)0x70000000);
+    ((void (*)(void *))LightShrubs)((void *)SCRATCHPAD);
 
     for (i6 = 0; i6 < shrub_count; i6++) {
         unsigned char *cp;

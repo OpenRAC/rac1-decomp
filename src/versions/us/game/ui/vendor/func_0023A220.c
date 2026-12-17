@@ -1,59 +1,59 @@
 /* The US version. The shared one, in src/game/ui/vendor.c, says what it does. */
 void render_vendor_buy_label_pass(char *unused, int x, int y) {
-    char sp[24];
-    VendorA *v;
-    int idx;
-    int m;
+    FontWindow window;
+    VendorState *vendor;
+    int selected;
+    int text_id;
     int price;
-    int sz = 24;
+    int row_size = sizeof(VendorItemPrice); /* KEPT: the size in a variable keeps the order of the multiply */
 
     draw_framebuffer_rect(0, 0, 0x200, 128, 0x200, 128, 0);
-    ((void *(*)(void *, int, int))libc_memset)(sp, 0, 24);
-    *(short *)(sp + 0x2) = y;
-    *(short *)(sp + 0x6) = x;
-    *(short *)(sp + 0x8) = x >> 1;
-    *(short *)(sp + 0xA) = (y >> 1) - 7;
-    *(short *)(sp + 0x10) = 16;
-    *(short *)(sp + 0x12) = 1;
-    if (((VendorA *)vendor_state)->sel != 0) {
-        m = 0;
-        if (((VendorA *)vendor_state)->slots[((VendorA *)vendor_state)->idx].kind == 1 &&
-            weapon_ammo_counts[((VendorA *)vendor_state)->slots[((VendorA *)vendor_state)->idx].type] >=
-                ((WeaponInfoA *)(vendor_item_prices +
-                                 ((VendorA *)vendor_state)->slots[((VendorA *)vendor_state)->idx].type * sz))
-                    ->max) {
-            m = TEXT_BACK;
+    ((void *(*)(void *, int, int))libc_memset)(&window, 0, sizeof(window));
+    window.bottom = y;
+    window.right = x;
+    window.x = x >> 1;
+    window.y = (y >> 1) - 7;
+    window.line_height = 16;
+    window.flags = FONT_WINDOW_CENTER_X;
+    if (vendor_state.buy_step != VENDOR_BUY_NONE) {
+        text_id = 0;
+        if (vendor_state.rows[vendor_state.selected].is_ammo == 1 &&
+            weapon_ammo_counts[vendor_state.rows[vendor_state.selected].item] >=
+                ((VendorItemPrice *)((char *)vendor_item_prices +
+                                     vendor_state.rows[vendor_state.selected].item * row_size))
+                    ->max_ammo) {
+            text_id = TEXT_BACK;
         } else {
-            v = (VendorA *)vendor_state;
-            if (v->slots[v->idx].kind == 1) {
-                if (v->alt) {
-                    price = ((WeaponInfoA *)(vendor_item_prices + v->slots[v->idx].type * 24))->priceAlt;
+            vendor = &vendor_state;
+            if (vendor->rows[vendor->selected].is_ammo == 1) {
+                if (vendor->is_portable) {
+                    price = vendor_item_prices[vendor->rows[vendor->selected].item].ammo_price_alt;
                 } else {
-                    price = ((WeaponInfoA *)(vendor_item_prices + v->slots[v->idx].type * 24))->price;
+                    price = vendor_item_prices[vendor->rows[vendor->selected].item].ammo_price;
                 }
-                m = TEXT_BACK;
+                text_id = TEXT_BACK;
                 if (gBolts >= price)
-                    m = TEXT_BUY;
+                    text_id = TEXT_BUY;
             } else {
                 int cost;
                 if (gHavePersuader[0] != 0) {
-                    cost = ((struct { WeaponInfoA a[1]; } *)vendor_item_prices)->a[v->slots[v->idx].type].second;
+                    cost = vendor_item_prices[vendor->rows[vendor->selected].item].discount_price;
                 } else {
-                    cost = ((WeaponInfoA *)(vendor_item_prices + v->slots[v->idx].type * 24))->first;
+                    cost = vendor_item_prices[vendor->rows[vendor->selected].item].price;
                 }
-                m = TEXT_BACK;
+                text_id = TEXT_BACK;
                 if (gBolts >= cost)
-                    m = TEXT_YES_CROSS;
+                    text_id = TEXT_YES_CROSS;
             }
         }
     } else {
-        m = TEXT_BUY;
+        text_id = TEXT_BUY;
     }
-    if (m != 0) {
-        *(unsigned short *)(sp + 0x12) |= 4;
-        font_print_window_small(sp, 0x80F0F0F0L, msg_string(TEXT_BUY), -1);
-        *(unsigned short *)(sp + 0x12) ^= 4;
-        *(short *)(sp + 0xA) = (y - *(short *)(sp + 0xE)) >> 1;
-        font_print_window_small(sp, 0x80F0F0F0L, msg_string(TEXT_BUY), -1);
+    if (text_id != 0) {
+        window.flags |= FONT_WINDOW_MEASURE;
+        font_print_window_small(&window, 0x80F0F0F0L, msg_string(TEXT_BUY), -1);
+        window.flags ^= FONT_WINDOW_MEASURE;
+        window.y = (y - window.text_height) >> 1;
+        font_print_window_small(&window, 0x80F0F0F0L, msg_string(TEXT_BUY), -1);
     }
 }

@@ -130,7 +130,7 @@ void draw_level09_scrolling_textured_strips(char *list, float t, int count, long
     font_queue_vu_state();
     s0 = 1.0f - (float)(gaspar_frame_count & 0x7FF) * 0.00048828125f;
     s1 = s0 + s0 + 0.5f;
-    sp = (int *)0x70000000;
+    sp = (int *)SCRATCHPAD;
     for (i = 0; i < 256; i++) {
         sp[i] = ((i * 137) & 0xF) * 0x20200 + 0x80787070;
     }
@@ -142,8 +142,8 @@ void draw_level09_scrolling_textured_strips(char *list, float t, int count, long
         for (j = 0; j < *(int *)(e + 0x1C); j++) {
             int n;
             float *src;
-            float *a = (float *)0x70001000;
-            float *b = (float *)0x70002000;
+            float *a = (float *)(SCRATCHPAD + 0x1000);
+            float *b = (float *)(SCRATCHPAD + 0x2000);
             n = ((Strip *)e)->idx[j + 1] - ((Strip *)e)->idx[j];
             src = (float *)(*(int *)(e + 0x14) + ((Strip *)e)->idx[j] * 8);
             for (c = 0; c < n; c++) {
@@ -153,8 +153,8 @@ void draw_level09_scrolling_textured_strips(char *list, float t, int count, long
                 *a++ = *src + s0;
                 *b++ = *src++ + s1;
             }
-            emit_textured_strip_packet(n, *(int *)(e + 0x10) + ((Strip *)e)->idx[j] * 12, 0x70000000, 0x70001000,
-                                       0x70002000, idx == 0);
+            emit_textured_strip_packet(n, *(int *)(e + 0x10) + ((Strip *)e)->idx[j] * 12, SCRATCHPAD,
+                                       (SCRATCHPAD + 0x1000), (SCRATCHPAD + 0x2000), idx == 0);
         }
     }
 }

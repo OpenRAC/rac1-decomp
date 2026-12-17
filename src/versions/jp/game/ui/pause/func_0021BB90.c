@@ -46,7 +46,8 @@ s32 update_menu_entry_actions(MenuScreen *menu) {
             return -1;
         }
     }
-    if ((g_controller_state_r.pressed_unmasked & 0x60) && ((mode_freeze_flags_r ^ 1) & 1)) {
+    if ((g_controller_state_r.pressed_unmasked & 0x60) &&
+        ((mode_freeze_flags_r ^ CARD_FLAG_REMOVED) & CARD_FLAG_REMOVED)) {
         /* Index through menu-> directly: locals for items/selected change
            which register keeps the copy of selected that actions 6 and 9 reuse. */
         switch (menu->data.list.items[menu->data.list.selected].action) {
@@ -59,12 +60,12 @@ s32 update_menu_entry_actions(MenuScreen *menu) {
             case 4:
                 Moby_PlaySound(0, 17, menu->moby);
                 menu_system_r3.unk150 = 0;
-                mode_freeze_flags_r = (mode_freeze_flags_r | 2) & ~4;
+                mode_freeze_flags_r = (mode_freeze_flags_r | CARD_FLAG_SAVE) & ~CARD_FLAG_LOAD;
                 mode_freeze_init_r2(3, menu->data.list.items[menu->data.list.selected].param.value, 0);
                 break;
             case 5:
                 Moby_PlaySound(0, 17, menu->moby);
-                mode_freeze_flags_r = (mode_freeze_flags_r | 4) & ~2;
+                mode_freeze_flags_r = (mode_freeze_flags_r | CARD_FLAG_LOAD) & ~CARD_FLAG_SAVE;
                 mode_freeze_init_r2(3, menu->data.list.items[menu->data.list.selected].param.value, 0);
                 menu_system_r3.unk150 = 1;
                 break;

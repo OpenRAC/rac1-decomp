@@ -22,30 +22,14 @@
 #include "overlays/shared/vendor_menu.h"
 #include "callees.h"
 #include "structs/gs_packet.h"
+#include "structs/vendor.h"
+#include "structs/font_window.h"
+#include "structs/camera.h"
+#include "structs/disc.h"
 
 extern void *libc_memset(void *, int, int);
 
-typedef struct {
-    short unused0, y, unused4, x, half_x, half_y, left, top, width, style;
-    unsigned char rest[4];
-} TBox;
-typedef struct {
-    int fD0;
-    int fD4;
-    char pad[12];
-} DRow;
-typedef struct {
-    char pad0[32];
-    int f20;
-    char pad24[28];
-    int f40;
-    char pad44[20];
-    int f58;
-    char pad5c[116];
-    DRow rows[16];
-} DMenu;
-extern int vendor_menu[];
-#define MENU (*(DMenu *)D_L00_001CA7C0)
+extern VendorState vendor_menu;
 extern VendorItemPrice item_price_table[] NOT_SDA;
 extern int weapon_ammo_counts[] NOT_SDA;
 extern unsigned char gHavePersuader NOT_SDA;
@@ -55,9 +39,10 @@ extern int vendor_buy_quantity MACRO_ADDR;
 extern char vendor_quantity_left_label[];
 extern char vendor_quantity_right_label[];
 
-/* Draws the vendor's item cost and purchase text box at x, y. */
+/* Draws the text of the purchase panel: how many of the ammo and for how much, or the question to buy the item, or why
+   the player cannot buy it. */
 void draw_vendor_purchase_text(void *m, int x, int y) {
-    TBox box;
+    FontWindow window;
     char text[256];
     int cost;
     int message_id;
@@ -66,37 +51,38 @@ void draw_vendor_purchase_text(void *m, int x, int y) {
     char *fmt;
     int total;
 
-    draw_framebuffer_rect(0, 0, 0x200, 128, 0x200, 128, 0);
+    draw_framebuffer_rect(0, 0, 512, 128, 512, 128, 0);
     {
-        int n = sizeof(box);
-        libc_memset((void *)&box, 0, n);
+        int size = sizeof(window);
+        libc_memset(&window, 0, size);
     }
-    box.half_x = x / 2;
-    box.half_y = y / 2;
-    box.left = x - 8;
-    box.top = y - 8;
-    box.width = 16;
-    box.style = 3;
-    box.y = (short)y;
-    box.x = (short)x;
+    window.x = x / 2;
+    window.y = y / 2;
+    window.text_width = x - 8;
+    window.text_height = y - 8;
+    window.line_height = 16;
+    window.flags = FONT_WINDOW_CENTER_X | FONT_WINDOW_CENTER_Y;
+    window.bottom = (short)y;
+    window.right = (short)x;
 
-    if (MENU.rows[MENU.f58].fD4 == 1 &&
-        weapon_ammo_counts[MENU.rows[MENU.f58].fD0] >= item_price_table[MENU.rows[MENU.f58].fD0].max_ammo) {
+    if (vendor_menu.rows[vendor_menu.selected].is_ammo == 1 &&
+        weapon_ammo_counts[vendor_menu.rows[vendor_menu.selected].item] >=
+            item_price_table[vendor_menu.rows[vendor_menu.selected].item].max_ammo) {
         message_id = TEXT_MAXED_OUT;
         goto message;
     }
-    if (MENU.rows[MENU.f58].fD4 != 1)
+    if (vendor_menu.rows[vendor_menu.selected].is_ammo != 1)
         goto purchase;
-    if (MENU.f40)
-        ammo_cost = item_price_table[MENU.rows[MENU.f58].fD0].ammo_price_alt;
+    if (vendor_menu.is_portable)
+        ammo_cost = item_price_table[vendor_menu.rows[vendor_menu.selected].item].ammo_price_alt;
     else
-        ammo_cost = item_price_table[MENU.rows[MENU.f58].fD0].ammo_price;
+        ammo_cost = item_price_table[vendor_menu.rows[vendor_menu.selected].item].ammo_price;
     if (gBolts < ammo_cost)
         goto no_money;
-    DrawMobyList(MENU.f20 + 0x500, 1);
-    box.half_y = 6;
-    box.style = 1;
-    font_print_window_small((void *)&box, 0x80f0f0f0L, msg_string(TEXT_HOW_MANY), -1);
+    DrawMobyList(&vendor_menu.models[VENDOR_MODEL_BUY_BOLT], 1);
+    window.y = 6;
+    window.flags = FONT_WINDOW_CENTER_X;
+    font_print_window_small(&window, 0x80F0F0F0L, msg_string(TEXT_HOW_MANY), -1);
     sprintf(text, vendor_purchase_decimal_format, vendor_buy_quantity);
     if (vendor_buy_quantity >= 100)
         text_x = 23;
@@ -105,41 +91,42 @@ void draw_vendor_purchase_text(void *m, int x, int y) {
             goto quantity_small;
         text_x = 30;
     }
-    FontPrintSmall(text_x, 50, 0x80f0f0f0L, text, -1);
+    FontPrintSmall(text_x, 50, 0x80F0F0F0L, text, -1);
     goto quantity_done;
 quantity_small:
-    FontPrintSmall(37, 50, 0x80f0f0f0L, text, -1);
+    FontPrintSmall(37, 50, 0x80F0F0F0L, text, -1);
 quantity_done:
-    FontPrintSmall(12, 50, 0x80f0f0f0L, vendor_quantity_left_label, -1);
-    FontPrintSmall(64, 50, 0x80f0f0f0L, vendor_quantity_right_label, -1);
+    FontPrintSmall(12, 50, 0x80F0F0F0L, vendor_quantity_left_label, -1);
+    FontPrintSmall(64, 50, 0x80F0F0F0L, vendor_quantity_right_label, -1);
     fmt = vendor_purchase_decimal_format;
-    if (MENU.f40)
-        total = vendor_buy_quantity * item_price_table[MENU.rows[MENU.f58].fD0].ammo_price_alt;
+    if (vendor_menu.is_portable)
+        total = vendor_buy_quantity * item_price_table[vendor_menu.rows[vendor_menu.selected].item].ammo_price_alt;
     else
-        total = vendor_buy_quantity * item_price_table[MENU.rows[MENU.f58].fD0].ammo_price;
+        total = vendor_buy_quantity * item_price_table[vendor_menu.rows[vendor_menu.selected].item].ammo_price;
     sprintf(text, fmt, total);
-    font_print_right_small(64, 76, 0x80f0f0f0L, text, -1);
+    font_print_right_small(64, 76, 0x80F0F0F0L, text, -1);
     return;
 no_money:
     message_id = TEXT_CANT_AFFORD_IT;
 message:
-    font_print_window_small((void *)&box, 0x80f0f0f0L, msg_string(message_id), -1);
+    font_print_window_small(&window, 0x80F0F0F0L, msg_string(message_id), -1);
     return;
 purchase:
-    cost = gHavePersuader ? item_price_table[MENU.rows[MENU.f58].fD0].discount_price
-                          : item_price_table[MENU.rows[MENU.f58].fD0].price;
+    cost = gHavePersuader ? item_price_table[vendor_menu.rows[vendor_menu.selected].item].discount_price
+                          : item_price_table[vendor_menu.rows[vendor_menu.selected].item].price;
     if (gBolts >= cost) {
-        FontPrintSmall(6, 6, 0x80f0f0f0L, msg_string(TEXT_PURCHASE), -1);
-        FontPrintSmall(2, 32, 0x80f0f0f0L, msg_string(TEXT_BUY), -1);
-        FontPrintSmall(2, 62, 0x80f0f0f0L, msg_string(TEXT_NO_TRIANGLE), -1);
+        FontPrintSmall(6, 6, 0x80F0F0F0L, msg_string(TEXT_PURCHASE), -1);
+        FontPrintSmall(2, 32, 0x80F0F0F0L, msg_string(TEXT_BUY), -1);
+        FontPrintSmall(2, 62, 0x80F0F0F0L, msg_string(TEXT_NO_TRIANGLE), -1);
     } else {
-        font_print_window_small((void *)&box, 0x80f0f0f0L, msg_string(TEXT_CANT_AFFORD_IT), -1);
+        font_print_window_small(&window, 0x80F0F0F0L, msg_string(TEXT_CANT_AFFORD_IT), -1);
     }
 }
 
 extern float vendor_quad_inset_parameters[][4];
 
-// draws five glass quads around a moby's joints
+/* Draws a sheet of glass over each of the five lower screens of the vendor. Three joints of the vendor are the corners
+   of a screen. */
 void draw_vendor_inset_quads(char *m) {
     float A[4];
     float B[4];
@@ -200,7 +187,6 @@ void draw_vendor_inset_quads(char *m) {
         draw_world_quad(&q, 0, 1);
     }
 }
-typedef int q2A __attribute__((mode(TI)));
 typedef struct {
     int a, b, c;
 } I3_2A;
@@ -210,17 +196,19 @@ extern void draw_vendor_purchase_text(void *, int, int);
 
 extern long capture_texture_tex0 MACRO_ADDR;
 
-/* Draws a screen-space rectangle from five joints of a moby: builds a box from its joint vectors, projects it and draws the rectangle. Adapted from Lombyte's project (GPL-3.0) for PAL: overlays/shared/unclassified_0029f990.c, FUN_L00_0029fcd0. */
+/* Draws the panel that folds out when the player buys something. The text goes to a buffer first, and from there onto
+   the panel, which three of its joints place.
+   Adapted from Lombyte's project (GPL-3.0) for PAL: overlays/shared/unclassified_0029f990.c, FUN_L00_0029fcd0. */
 void draw_vendor_purchase_panel(void *m) {
-    q2A d1[1];
-    q2A d2[1];
-    q2A base[1];
-    q2A out[3];
+    VecQuad d1[1];
+    VecQuad d2[1];
+    VecQuad base[1];
+    VecQuad out[3];
     I3_2A ids;
-    q2A tmp[1];
-    q2A c[4];
-    q2A pad[5];
-    q2A a, b;
+    VecQuad tmp[1];
+    VecQuad c[4];
+    VecQuad pad[5];
+    VecQuad a, b;
     int x, y, w, h;
     float len;
     ids = vendor_purchase_panel_joint_ids;
@@ -244,25 +232,21 @@ void draw_vendor_purchase_panel(void *m) {
     b = c[3];
     project_graphics_bounds(&a, &b, &x, &y, &w, &h);
     configure_capture_target(9, 7, 1.0f);
-    draw_centered_capture_background(0x200, 0x200);
+    draw_centered_capture_background(512, 512);
     VU1_addGSregister(GS_REG_ALPHA, GS_BLEND_MIX_FIXED | GS_BLEND_FIXED(128));
     draw_vendor_purchase_text(m, x, y);
     render_vendor_capture_texture_overlays_pass(6, (float)x, (float)y);
     begin_draw_frame();
-    draw_centered_capture_background(0x200, 0x200);
+    draw_centered_capture_background(512, 512);
     VU1_addGSregister(GS_REG_ALPHA, GS_BLEND_MIX_FIXED | GS_BLEND_FIXED(128));
     DrawMobyList((int)m, 1);
     DrawTexturedQuad(w, h, x, y, 0, 0, x, y, 0x80808080L, capture_texture_tex0);
 }
 
-struct Quad {
-    int a, b, c, d;
-};
-extern struct Quad vendor_hologram_cone_quads[];
+extern int vendor_hologram_cone_quads[][4]; /* the four corners of each side */
 extern float vendor_hologram_vertex_offsets[][4];
 extern float vendor_hologram_vertex_uvs[][2];
 extern int vendor_hologram_cone_colors[];
-extern int vendor_menu[];
 extern float vendor_screen_uv_scroll SDATA(vendor_screen_uv_scroll);
 
 struct HoloPacket {
@@ -272,7 +256,7 @@ struct HoloPacket {
     long hdr[4];
 };
 
-/* Draws the four quads of the hologram cone, scrolling the texture coordinates. */
+/* Draws the four sides of the cone of light under the hologram. Its pattern moves up all the time. */
 void draw_vendor_hologram_cone(void) {
     struct HoloPacket s;
     float v[4][4];
@@ -285,95 +269,43 @@ void draw_vendor_hologram_cone(void) {
     s.hdr[0] = 0;
     s.hdr[1] = GetEffectTex(24);
     for (i = 0; i < 4; i++) {
-        transform_vector_by_basis(v[0], vendor_hologram_vertex_offsets[vendor_hologram_cone_quads[i].a],
-                                  (char *)vendor_menu[7] + 0xC0);
-        transform_vector_by_basis(
-            v[1], vendor_hologram_vertex_offsets[*(int *)((char *)vendor_hologram_cone_quads + i * 16 + 4)],
-            (char *)vendor_menu[7] + 0xC0);
-        transform_vector_by_basis(
-            v[2], vendor_hologram_vertex_offsets[*(int *)((char *)vendor_hologram_cone_quads + i * 16 + 8)],
-            (char *)vendor_menu[7] + 0xC0);
-        transform_vector_by_basis(v[3], vendor_hologram_vertex_offsets[vendor_hologram_cone_quads[i].d],
-                                  (char *)vendor_menu[7] + 0xC0);
-        s.pos[0][0] = *(float *)((char *)vendor_menu[7] + 0x10) + v[0][0];
-        s.pos[0][1] = *(float *)((char *)vendor_menu[7] + 0x14) + v[0][1];
-        s.pos[0][2] = *(float *)((char *)vendor_menu[7] + 0x18) + v[0][2];
-        s.pos[1][0] = *(float *)((char *)vendor_menu[7] + 0x10) + v[1][0];
-        s.pos[1][1] = *(float *)((char *)vendor_menu[7] + 0x14) + v[1][1];
-        s.pos[1][2] = *(float *)((char *)vendor_menu[7] + 0x18) + v[1][2];
-        s.pos[2][0] = *(float *)((char *)vendor_menu[7] + 0x10) + v[2][0];
-        s.pos[2][1] = *(float *)((char *)vendor_menu[7] + 0x14) + v[2][1];
-        s.pos[2][2] = *(float *)((char *)vendor_menu[7] + 0x18) + v[2][2];
-        s.pos[3][0] = *(float *)((char *)vendor_menu[7] + 0x10) + v[3][0];
-        s.pos[3][1] = *(float *)((char *)vendor_menu[7] + 0x14) + v[3][1];
-        s.pos[3][2] = *(float *)((char *)vendor_menu[7] + 0x18) + v[3][2];
-        s.col[0] = vendor_hologram_cone_colors[vendor_hologram_cone_quads[i].a];
-        s.col[1] = vendor_hologram_cone_colors[*(int *)((char *)vendor_hologram_cone_quads + i * 16 + 4)];
-        s.col[2] = vendor_hologram_cone_colors[*(int *)((char *)vendor_hologram_cone_quads + i * 16 + 8)];
-        s.col[3] = vendor_hologram_cone_colors[vendor_hologram_cone_quads[i].d];
-        s.uv[0][0] = vendor_hologram_vertex_uvs[vendor_hologram_cone_quads[i].a][0];
-        s.uv[0][1] = vendor_hologram_vertex_uvs[vendor_hologram_cone_quads[i].a][1] + vendor_screen_uv_scroll;
-        s.uv[1][0] = vendor_hologram_vertex_uvs[*(int *)((char *)vendor_hologram_cone_quads + i * 16 + 4)][0];
-        s.uv[1][1] = vendor_hologram_vertex_uvs[*(int *)((char *)vendor_hologram_cone_quads + i * 16 + 4)][1] +
-                     vendor_screen_uv_scroll;
-        s.uv[2][0] = vendor_hologram_vertex_uvs[*(int *)((char *)vendor_hologram_cone_quads + i * 16 + 8)][0];
-        s.uv[2][1] = vendor_hologram_vertex_uvs[*(int *)((char *)vendor_hologram_cone_quads + i * 16 + 8)][1] +
-                     vendor_screen_uv_scroll;
-        s.uv[3][0] = vendor_hologram_vertex_uvs[vendor_hologram_cone_quads[i].d][0];
-        s.uv[3][1] = vendor_hologram_vertex_uvs[vendor_hologram_cone_quads[i].d][1] + vendor_screen_uv_scroll;
+        transform_vector_by_basis(v[0], vendor_hologram_vertex_offsets[vendor_hologram_cone_quads[i][0]],
+                                  &vendor_menu.moby->rot_row0);
+        transform_vector_by_basis(v[1], vendor_hologram_vertex_offsets[vendor_hologram_cone_quads[i][1]],
+                                  &vendor_menu.moby->rot_row0);
+        transform_vector_by_basis(v[2], vendor_hologram_vertex_offsets[vendor_hologram_cone_quads[i][2]],
+                                  &vendor_menu.moby->rot_row0);
+        transform_vector_by_basis(v[3], vendor_hologram_vertex_offsets[vendor_hologram_cone_quads[i][3]],
+                                  &vendor_menu.moby->rot_row0);
+        s.pos[0][0] = vendor_menu.moby->pos.x + v[0][0];
+        s.pos[0][1] = vendor_menu.moby->pos.y + v[0][1];
+        s.pos[0][2] = vendor_menu.moby->pos.z + v[0][2];
+        s.pos[1][0] = vendor_menu.moby->pos.x + v[1][0];
+        s.pos[1][1] = vendor_menu.moby->pos.y + v[1][1];
+        s.pos[1][2] = vendor_menu.moby->pos.z + v[1][2];
+        s.pos[2][0] = vendor_menu.moby->pos.x + v[2][0];
+        s.pos[2][1] = vendor_menu.moby->pos.y + v[2][1];
+        s.pos[2][2] = vendor_menu.moby->pos.z + v[2][2];
+        s.pos[3][0] = vendor_menu.moby->pos.x + v[3][0];
+        s.pos[3][1] = vendor_menu.moby->pos.y + v[3][1];
+        s.pos[3][2] = vendor_menu.moby->pos.z + v[3][2];
+        s.col[0] = vendor_hologram_cone_colors[vendor_hologram_cone_quads[i][0]];
+        s.col[1] = vendor_hologram_cone_colors[vendor_hologram_cone_quads[i][1]];
+        s.col[2] = vendor_hologram_cone_colors[vendor_hologram_cone_quads[i][2]];
+        s.col[3] = vendor_hologram_cone_colors[vendor_hologram_cone_quads[i][3]];
+        s.uv[0][0] = vendor_hologram_vertex_uvs[vendor_hologram_cone_quads[i][0]][0];
+        s.uv[0][1] = vendor_hologram_vertex_uvs[vendor_hologram_cone_quads[i][0]][1] + vendor_screen_uv_scroll;
+        s.uv[1][0] = vendor_hologram_vertex_uvs[vendor_hologram_cone_quads[i][1]][0];
+        s.uv[1][1] = vendor_hologram_vertex_uvs[vendor_hologram_cone_quads[i][1]][1] + vendor_screen_uv_scroll;
+        s.uv[2][0] = vendor_hologram_vertex_uvs[vendor_hologram_cone_quads[i][2]][0];
+        s.uv[2][1] = vendor_hologram_vertex_uvs[vendor_hologram_cone_quads[i][2]][1] + vendor_screen_uv_scroll;
+        s.uv[3][0] = vendor_hologram_vertex_uvs[vendor_hologram_cone_quads[i][3]][0];
+        s.uv[3][1] = vendor_hologram_vertex_uvs[vendor_hologram_cone_quads[i][3]][1] + vendor_screen_uv_scroll;
         draw_world_quad(&s, 0, 1);
     }
 }
-typedef int u128_2A1540 __attribute__((mode(TI)));
-typedef struct {
-    char pad[8];
-    s32 f8;
-    s32 fC;
-    s32 f10;
-    s32 f14;
-    s32 f18;
-    u8 *f1C;
-    u8 *f20;
-    char pad24[8];
-    s32 f2C;
-    char pad30[16];
-    s32 f40;
-    char pad44[20];
-    s32 f58;
-    s32 f5C;
-    char pad60[16];
-    u128_2A1540 f70;
-    char pad80[80];
-    struct {
-        s32 a;
-        s32 b;
-        s32 c[3];
-    } arr[4];
-} A02b0_obj;
-typedef struct {
-    char pad[48];
-    s32 f30;
-    char pad2[12];
-} A02b0_tab;
-/* The four floats this function sets in gCameraLvl. */
-typedef struct {
-    char pad[848];
-    f32 f350;
-    char pad354[16];
-    f32 f364;
-    char pad368[16];
-    f32 f378;
-    f32 f37C;
-} A02b0_mtx;
-/* The disc table entry read here (disc_table + 0x198: sector and size of one stream). */
-typedef struct {
-    char pad[408];
-    s32 sector;
-    s32 size;
-} A02b0_disc;
 
 extern s32 skip_frame MACRO_ADDR;
-extern char vendor_menu_r[] __asm__("D_L00_001CA7C0");
 extern s32 debug_profiler_color MACRO_ADDR;
 extern s32 rendered_frame_count MACRO_ADDR;
 extern s32 lvl_vu_chain_buffer_size MACRO_ADDR;
@@ -382,14 +314,14 @@ extern s32 vendor_selection_changed MACRO_ADDR;
 extern s16 cd_read_active[];
 extern u32 frame_size[];
 extern u32 draw_buffer_address MACRO_ADDR;
-extern char disc_table[];
-extern u128_2A1540 camera_rotation[];
-extern u128_2A1540 vendor_saved_camera_basis[];
-extern u128_2A1540 camera_lateral_axis[];
-extern u128_2A1540 player_camera_up_axis[];
-extern u128_2A1540 player_camera_matrix_r[] __asm__("D_L00_001670D0");
-extern char gCameraLvl[];
-extern A02b0_tab vendor_item_slot2_placement[];
+extern DiscTable disc_table;
+extern VecQuad camera_rotation[];
+extern VecQuad vendor_saved_camera_basis[];
+extern VecQuad camera_lateral_axis[];
+extern VecQuad player_camera_up_axis[];
+extern VecQuad player_camera_matrix_r[] __asm__("D_L00_001670D0");
+extern CameraSystem gCameraLvl;
+extern VendorAmmoPlace vendor_item_slot2_placement[];
 
 extern s32 start_audio_stream_read(void *, s32, s32);
 
@@ -399,45 +331,44 @@ extern void draw_vendor_hologram_cone_r(void) __asm__("func_L00_002A11E8");
 extern void draw_vendor_purchase_panel_r(void *) __asm__("func_L00_002A0F60");
 extern void draw_vendor_inset_quads_r(char *) __asm__("func_L00_002A0C20");
 
-/* Vendor screen frame: on the first frame sets up the camera rows, the two preview mobys and the stream read; then
- * draws the vendor mobys, the capture pass and the HUD.
- * Adapted from Lombyte's project (GPL-3.0) for PAL: overlays/shared/gameplay/entities/0029f990.c, FUN_L00_002a02b0. */
+/* Draws the vendor instead of the level. The first time it keeps a copy of the screen, which is the background from
+   then on, and sets up the mobys and starts to load the animations of the shopkeeper.
+   Adapted from Lombyte's project (GPL-3.0) for PAL: overlays/shared/gameplay/entities/0029f990.c, FUN_L00_002a02b0. */
 void draw_vendor_screen(void) {
-    A02b0_obj *e;
-    A02b0_tab *g;
+    VendorAmmoPlace *place;
 
     if (skip_frame != 0) {
         return;
     }
     append_gif_transfer_packet();
-    switch (((A02b0_obj *)vendor_menu_r)->f8) {
+    switch (vendor_menu.draw_ready) {
         case 0:
-            if (((A02b0_obj *)vendor_menu_r)->fC != 0) {
-                *(u16 *)(((A02b0_obj *)vendor_menu_r)->f1C + 0x34) |= 1;
+            if (vendor_menu.draw_wanted != 0) {
+                vendor_menu.moby->flags |= 1;
             }
             debug_profiler_color = 0x100FF;
-            if (((A02b0_obj *)vendor_menu_r)->fC != 0 || *(s32 *)vendor_menu_r == 3) {
+            if (vendor_menu.draw_wanted != 0 || vendor_menu.step == VENDOR_GIVES_ITEM) {
                 debug_profiler_color = 0x7F;
             }
             DrawDebugProfiler();
-            if (((A02b0_obj *)vendor_menu_r)->fC == 0) {
+            if (vendor_menu.draw_wanted == 0) {
                 return;
             }
-            ((A02b0_obj *)vendor_menu_r)->f8 = 1;
-            ((A02b0_obj *)vendor_menu_r)->fC = 0;
+            vendor_menu.draw_ready = 1;
+            vendor_menu.draw_wanted = 0;
             VU1_syncChain(1);
             sce_gs_sync_v(0);
             rendered_frame_count = rendered_frame_count + 1;
             VU1_sendChain();
             VU1_swapChain();
-            lvl_vu_chain_buffer_size = 0x60000;
-            capture_draw_buffer(((A02b0_obj *)vendor_menu_r)->f10);
-            *(u16 *)(((A02b0_obj *)vendor_menu_r)->f1C + 0x34) &= 0xFFFE;
-            *(f32 *)(((A02b0_obj *)vendor_menu_r)->f1C + 0x2C) = 0.14190800487995148f;
-            if (((A02b0_obj *)vendor_menu_r)->f40 != 0) {
-                qcopy(&((A02b0_obj *)vendor_menu_r)->f70, &camera_rotation[0]);
+            lvl_vu_chain_buffer_size = VENDOR_DRAW_LIST_SIZE;
+            capture_draw_buffer(vendor_menu.screen_copy);
+            vendor_menu.moby->flags &= 0xFFFE;
+            vendor_menu.moby->scale = 0.141908f;
+            if (vendor_menu.is_portable != 0) {
+                qcopy(&vendor_menu.camera_rot, &camera_rotation[0]);
                 {
-                    u128_2A1540 *s = &camera_rotation[32];
+                    VecQuad *s = &camera_rotation[32];
                     vendor_saved_camera_basis[0] = s[0];
                     vendor_saved_camera_basis[1] = s[1];
                     vendor_saved_camera_basis[2] = s[2];
@@ -445,10 +376,10 @@ void draw_vendor_screen(void) {
                 }
                 qzero(camera_lateral_axis);
                 qzero(player_camera_up_axis);
-                ((A02b0_mtx *)gCameraLvl)->f350 = 1.0f;
-                ((A02b0_mtx *)gCameraLvl)->f364 = 1.0f;
-                ((A02b0_mtx *)gCameraLvl)->f378 = 1.0f;
-                ((A02b0_mtx *)gCameraLvl)->f37C = 1.0f;
+                gCameraLvl.matrix[0].f[0] = 1.0f;
+                gCameraLvl.matrix[1].f[1] = 1.0f;
+                gCameraLvl.matrix[2].f[2] = 1.0f;
+                gCameraLvl.matrix[2].f[3] = 1.0f;
                 update_camera_view_matrices();
             } else {
                 vendor_saved_camera_basis[0] = player_camera_matrix_r[0];
@@ -456,23 +387,22 @@ void draw_vendor_screen(void) {
                 vendor_saved_camera_basis[2] = player_camera_matrix_r[2];
                 FastVecCross(&player_camera_matrix_r[1], &player_camera_matrix_r[0], &player_camera_matrix_r[2]);
             }
-            ((A02b0_obj *)vendor_menu_r)->f20 = ((A02b0_obj *)vendor_menu_r)->f14 + 0x100;
-            InitMobyInstance(((A02b0_obj *)vendor_menu_r)->f20, 13);
-            *(u16 *)(((A02b0_obj *)vendor_menu_r)->f20 + 0x32) = 64;
-            moby_build_matrix(((A02b0_obj *)vendor_menu_r)->f20);
-            pack_render_command_fields(((A02b0_obj *)vendor_menu_r)->f20, 0x202020, 14, 14, 0);
-            InitMobyInstance(((A02b0_obj *)vendor_menu_r)->f20 + 0x500, 13);
-            *(u16 *)(((A02b0_obj *)vendor_menu_r)->f20 + 0x532) = 64;
-            moby_build_matrix(((A02b0_obj *)vendor_menu_r)->f20 + 0x500);
-            pack_render_command_fields(((A02b0_obj *)vendor_menu_r)->f20 + 0x500, 0x202020, 14, 14, 0);
+            vendor_menu.models = (Moby *)(vendor_menu.memory + sizeof(Moby));
+            InitMobyInstance(vendor_menu.models, BOLT_CLASS_ONE);
+            vendor_menu.models[VENDOR_MODEL_PRICE_BOLT].draw_dist = 64;
+            moby_build_matrix(vendor_menu.models);
+            pack_render_command_fields(vendor_menu.models, 0x202020, 14, 14, 0);
+            InitMobyInstance(&vendor_menu.models[VENDOR_MODEL_BUY_BOLT], BOLT_CLASS_ONE);
+            vendor_menu.models[VENDOR_MODEL_BUY_BOLT].draw_dist = 64;
+            moby_build_matrix(&vendor_menu.models[VENDOR_MODEL_BUY_BOLT]);
+            pack_render_command_fields(&vendor_menu.models[VENDOR_MODEL_BUY_BOLT], 0x202020, 14, 14, 0);
             initialize_vendor_selected_item_mobys();
-            ((A02b0_obj *)vendor_menu_r)->f2C = ((A02b0_obj *)vendor_menu_r)->f14 + 0x1400;
-            FastMemZero16(((A02b0_obj *)vendor_menu_r)->f2C, 0x400);
-            ((A02b0_obj *)vendor_menu_r)->f18 = ((A02b0_obj *)vendor_menu_r)->f2C + 0x400;
+            vendor_menu.status = vendor_menu.memory + 20 * sizeof(Moby);
+            FastMemZero16(vendor_menu.status, 1024);
+            vendor_menu.shopkeeper_file = (s32)(vendor_menu.status + 1024);
             if (cd_read_active[0] == 0) {
-                if (start_audio_stream_read(((A02b0_obj *)vendor_menu_r)->f18 + 0x80000,
-                                            ((A02b0_disc *)disc_table)->sector,
-                                            ((A02b0_disc *)disc_table)->size) != 0) {
+                if (start_audio_stream_read(vendor_menu.shopkeeper_file + VENDOR_PACKED_OFFSET,
+                                            disc_table.shopkeeper.sector, disc_table.shopkeeper.size) != 0) {
                     vendor_auxiliary_moby_load_pending = 1;
                 } else {
                     vendor_auxiliary_moby_load_pending = 0;
@@ -486,32 +416,32 @@ void draw_vendor_screen(void) {
         default:
             return;
     }
-    append_draw_buffer_upload_packets(((A02b0_obj *)vendor_menu_r)->f10, draw_buffer_address, frame_size[0] << 11);
+    append_draw_buffer_upload_packets(vendor_menu.screen_copy, draw_buffer_address, frame_size[0] << 11);
     SetupGifPaging(0);
     update_camera_view_matrices();
     ResetGsRegisters();
     DrawMobysSetup();
     InitMobyClassDists();
     StashMobyClassDists();
-    if (vendor_selection_changed == 0 && ((A02b0_obj *)vendor_menu_r)->f40 == 0) {
-        if (((A02b0_obj *)vendor_menu_r)->arr[((A02b0_obj *)vendor_menu_r)->f58].b == 1) {
-            g = &vendor_item_slot2_placement[((A02b0_obj *)vendor_menu_r)->arr[((A02b0_obj *)vendor_menu_r)->f58].a];
-            if (g->f30 != 0) {
-                DrawMobyList_r(((A02b0_obj *)vendor_menu_r)->f20 + 0x200, 1);
+    if (vendor_selection_changed == 0 && vendor_menu.is_portable == 0) {
+        if (vendor_menu.rows[vendor_menu.selected].is_ammo == 1) {
+            place = &vendor_item_slot2_placement[vendor_menu.rows[vendor_menu.selected].item];
+            if (place->oclass) {
+                DrawMobyList_r(&vendor_menu.models[VENDOR_MODEL_AMMO_HOLOGRAM], 1);
             }
         } else {
-            DrawMobyList_r(((A02b0_obj *)vendor_menu_r)->f20 + 0x300, 1);
+            DrawMobyList_r(&vendor_menu.models[VENDOR_MODEL_ITEM_HOLOGRAM], 1);
         }
     }
-    DrawMobyList_r(((A02b0_obj *)vendor_menu_r)->f1C, 1);
-    if (((A02b0_obj *)vendor_menu_r)->f40 == 0) {
+    DrawMobyList_r(vendor_menu.moby, 1);
+    if (vendor_menu.is_portable == 0) {
         draw_vendor_hologram_cone_r();
     }
-    render_vendor_capture_pass_sequence(((A02b0_obj *)vendor_menu_r)->f1C);
-    if (((A02b0_obj *)vendor_menu_r)->f5C != 0) {
-        draw_vendor_purchase_panel_r(((A02b0_obj *)vendor_menu_r)->f20 + 0x400);
+    render_vendor_capture_pass_sequence(vendor_menu.moby);
+    if (vendor_menu.buy_step != 0) {
+        draw_vendor_purchase_panel_r(&vendor_menu.models[VENDOR_MODEL_BUY_PANEL]);
     }
-    draw_vendor_inset_quads_r(((A02b0_obj *)vendor_menu_r)->f1C);
+    draw_vendor_inset_quads_r(vendor_menu.moby);
     VU1_addGSregister(GS_REG_ALPHA, GS_BLEND_MIX | GS_BLEND_FIXED(128));
     update_hud();
     DoGifPaging();

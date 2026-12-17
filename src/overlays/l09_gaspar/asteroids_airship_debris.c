@@ -247,7 +247,7 @@ void build_packet_and_draw_scaled_entries(void *data_ptr, void *list_ptr, int co
         words[15] = 71;
         l09_packet = (int *)(words + 16);
     }
-    scratch = (int *)0x70000000;
+    scratch = (int *)SCRATCHPAD;
     for (i = 255; i >= 0; i--)
         scratch[i] = scratch_color;
     i = 0;
@@ -261,7 +261,7 @@ void build_packet_and_draw_scaled_entries(void *data_ptr, void *list_ptr, int co
             if (visible != -1) {
                 int n = *(int *)(entry + 0x1c);
                 float *source = *(float **)(entry + 0x14);
-                float *destination = (float *)0x70001000;
+                float *destination = (float *)(SCRATCHPAD + 0x1000);
                 if (n > 0) {
                     j = n;
                     do {
@@ -269,7 +269,8 @@ void build_packet_and_draw_scaled_entries(void *data_ptr, void *list_ptr, int co
                         *destination++ = *source++ * 0.5f;
                     } while (--j != 0);
                 }
-                draw_env_overlay_mesh(n, ((int *)list)[(i << 3) + 4], 0x70000000, (void *)0x70001000, visible == 0);
+                draw_env_overlay_mesh(n, ((int *)list)[(i << 3) + 4], SCRATCHPAD, (void *)(SCRATCHPAD + 0x1000),
+                                      visible == 0);
             }
             i++;
         } while (i < count);

@@ -337,7 +337,7 @@ void AttachManipulator(char *arg0, int arg1, unsigned char *arg2) {
     *(float *)(arg2 + 0x28) = 1.0f;
 
     e = *(unsigned char **)(*(char **)(*(char **)(arg0 + 0x24) + 0x1C) + arg2[0] * 4 + 4);
-    *(int *)(arg2 + 4) = e[*e + 4] * 0x40 + 0x70000000;
+    *(int *)(arg2 + 4) = e[*e + 4] * 0x40 + SCRATCHPAD;
 
     *(int *)(arg2 + 8) = *(int *)(arg0 + 0x64);
     *(int *)(arg0 + 0x64) = (int)arg2;
@@ -616,25 +616,25 @@ extern int vu1_chain_safe_end MACRO_ADDR;
    load, scheduled into the jal delay slot, becomes $gp-relative. */
 void ProcessMobyAnimData(void) {
     flush_cache(0);
-    FastMemCopy((void *)0x70003800, normal_lut, 0x800);
+    FastMemCopy((void *)(SCRATCHPAD + 0x3800), normal_lut, 0x800);
     MobyAnimProc(render_packet_end, vu1_chain_safe_end);
 }
 
 /* InitMobyClassDists(void) */
 void InitMobyClassDists(void) {
-    FastMemSet((void *)0x70003A00, (void *)0x40000000, 896);
+    FastMemSet((void *)(SCRATCHPAD + 0x3A00), (void *)0x40000000, 896);
 }
 
 extern char moby_backup_buffer[];
 
 /* StashMobyClassDists(void) */
 void StashMobyClassDists(void) {
-    FastMemCopy(moby_backup_buffer, (void *)0x70003A00, 896);
+    FastMemCopy(moby_backup_buffer, (void *)(SCRATCHPAD + 0x3A00), 896);
 }
 
 /* RestoreMobyClassDists(void) */
 void RestoreMobyClassDists(void) {
-    FastMemCopy((void *)0x70003A00, moby_backup_buffer, 896);
+    FastMemCopy((void *)(SCRATCHPAD + 0x3A00), moby_backup_buffer, 896);
 }
 
 extern unsigned short moby_vu1_data_qwc NOT_SDA;

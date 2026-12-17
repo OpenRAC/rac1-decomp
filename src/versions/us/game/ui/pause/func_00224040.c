@@ -41,7 +41,7 @@ int saving_data_menu(struct MenuScreen *arg0) {
             }
             ((struct MenuSystem *)g3)->card_op_pending = 0;
             if (*(int *)(d + 0xE4) != 0) {
-                mode_freeze_flags_m |= 0x80;
+                mode_freeze_flags_m |= CARD_FLAG_SAVE_FAILED;
                 ((int (*)(int, void *))mode_freeze_init)(3, *(void **)&((struct MenuSystem *)g3)->current);
                 return 0;
             }
@@ -74,7 +74,7 @@ int saving_data_menu(struct MenuScreen *arg0) {
             }
         }
     }
-    if (mode_freeze_state != 16 && mode_freeze_state != 1) {
+    if (mode_freeze_state != CARD_MENU_HAS_SAVE && mode_freeze_state != CARD_MENU_READY) {
         struct MenuSystem *g2 = (struct MenuSystem *)menu_system;
         g2->next = g2->current->back;
         return 0;

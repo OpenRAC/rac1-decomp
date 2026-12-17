@@ -42,64 +42,54 @@
 #include "game/render/lights.h"
 #include "structs/hud.h"
 #include "enums/hud_icon.h"
+#include "structs/vendor.h"
+#include "structs/item_def.h"
+#include "structs/camera.h"
+#include "structs/cutscene.h"
+#include "structs/music.h"
 extern Hero g_hero;
 extern char cd_read_active[];
-extern struct S16_29ad08 cd_read_state;
-extern struct Hero g_hero;
+extern struct MusicStreamState cd_read_state;
 extern char pad0_pressed[];
 extern int queued_dialogue_id;
 extern s32 weapon_ammo_counts[];
 
-extern int vendor_menu[];
+extern VendorState vendor_menu;
+extern PadState g_controller_state;
+extern ItemDef item_defs[] __attribute__((section(".data")));
 extern unsigned char g_class_slot_12 NOT_SDA;
 extern char *moby_class_headers[] NOT_SDA;
 
-// load a table of 16 offsets relative to the base pointer and register each entry
+/* Unpacks the animations of the shopkeeper and hooks them into the header of its class. */
 void decompress_and_relocate_vendor_moby_assets(void) {
     int i;
-    int *p;
-    char *base;
-    int v;
-    v = vendor_menu[6] + 0x80000;
+    int *offsets;
+    MobyClass *class_header;
+    int packed;
+
+    packed = vendor_menu.shopkeeper_file + VENDOR_PACKED_OFFSET;
     flush_cache(0);
-    fast_decompress(v, vendor_menu[6]);
+    fast_decompress(packed, vendor_menu.shopkeeper_file);
     flush_cache(0);
-    p = (int *)vendor_menu[6];
-    base = moby_class_headers[g_class_slot_12];
+    offsets = (int *)vendor_menu.shopkeeper_file;
+    class_header = (MobyClass *)moby_class_headers[g_class_slot_12];
     for (i = 0; i < 16; i++) {
-        int e = *p++;
-        if (e) {
-            *(int *)(base + 0x48 + i * 4) = vendor_menu[6] + e;
-            relocate_asset_entry_pointers(base, i);
+        int offset = *offsets++;
+        if (offset) {
+            class_header->seqs[i] = (struct AnimSeq *)(vendor_menu.shopkeeper_file + offset);
+            relocate_asset_entry_pointers(class_header, i);
         }
     }
 }
 extern VendorItemPrice item_price_table[];
-typedef struct {
-    s32 item;
-    s32 selected;
-    s32 state;
-    s32 unused;
-    s32 sound;
-} VendorListEntry;
-typedef struct {
-    u8 pad[208];
-    VendorListEntry entries[16];
-    s32 count;
-} VendorList;
-typedef struct {
-    s32 sound;
-    s32 pad[4];
-} VendorSound;
-extern VendorList vendor_menu_r2 __asm__("D_L00_001CA7C0");
-extern VendorSound vendor_item_info[];
+extern VendorItemInfo vendor_item_info[];
 extern u8 vendor_stock[] MACRO_ADDR;
 extern u8 item_available[];
 
-/* Builds the vendor list from stock, followed by ammo rows for other owned items
-   with a nonzero ammo price.
+/* Makes the list of what is for sale: what this vendor has in stock, then ammo for every other weapon the player owns.
+   ammo_only: leaves the items themselves out.
    Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py: src/overlays/shared/gameplay/entities/00295100.c, FUN_L00_0029a400. */
-void build_vendor_menu_rows(s32 skip_unflagged) {
+void build_vendor_menu_rows(s32 ammo_only) {
     s32 count, i, j, value, item, k;
 
     count = 0;
@@ -108,123 +98,63 @@ void build_vendor_menu_rows(s32 skip_unflagged) {
             count++;
         while (count < 12 && vendor_stock[count] != 255);
     }
-    vendor_menu_r2.count = 0;
+    vendor_menu.row_count = 0;
     for (i = 0; i < count; i++) {
         value = vendor_stock[i];
         if (value == 255)
             continue;
         item = value & 0x3F;
         if (value & 0x40) {
-            s32 sound;
+            s32 info;
             if (item_price_table[item].ammo_price == 0)
                 continue;
-            sound = vendor_item_info[item].sound;
-            vendor_menu_r2.entries[vendor_menu_r2.count].item = item;
-            vendor_menu_r2.entries[vendor_menu_r2.count].selected = 1;
-            vendor_menu_r2.entries[vendor_menu_r2.count].state = 0;
-            vendor_menu_r2.entries[vendor_menu_r2.count].sound = sound;
-            vendor_menu_r2.count++;
+            info = vendor_item_info[item].unk00;
+            vendor_menu.rows[vendor_menu.row_count].item = item;
+            vendor_menu.rows[vendor_menu.row_count].is_ammo = 1;
+            vendor_menu.rows[vendor_menu.row_count].locked = 0;
+            vendor_menu.rows[vendor_menu.row_count].unk10 = info;
+            vendor_menu.row_count++;
         } else {
-            s32 sound;
-            if (skip_unflagged)
+            s32 info;
+            if (ammo_only)
                 continue;
-            sound = vendor_item_info[item].sound;
-            vendor_menu_r2.entries[vendor_menu_r2.count].item = item;
-            vendor_menu_r2.entries[vendor_menu_r2.count].selected = 0;
-            vendor_menu_r2.entries[vendor_menu_r2.count].state = 0;
-            vendor_menu_r2.entries[vendor_menu_r2.count].sound = sound;
-            vendor_menu_r2.count++;
+            info = vendor_item_info[item].unk00;
+            vendor_menu.rows[vendor_menu.row_count].item = item;
+            vendor_menu.rows[vendor_menu.row_count].is_ammo = 0;
+            vendor_menu.rows[vendor_menu.row_count].locked = 0;
+            vendor_menu.rows[vendor_menu.row_count].unk10 = info;
+            vendor_menu.row_count++;
         }
     }
     for (k = 0; k < 37; k++) {
-        s32 sound;
+        s32 info;
         if (!item_available[k])
             continue;
         if (!item_price_table[k].ammo_price)
             continue;
-        for (j = 0; j < vendor_menu_r2.count; j++) {
-            if (vendor_menu_r2.entries[j].item == k)
+        for (j = 0; j < vendor_menu.row_count; j++) {
+            if (vendor_menu.rows[j].item == k)
                 break;
         }
-        if (j < vendor_menu_r2.count)
+        if (j < vendor_menu.row_count)
             continue;
-        sound = vendor_item_info[k].sound;
-        vendor_menu_r2.entries[vendor_menu_r2.count].item = k;
-        vendor_menu_r2.entries[vendor_menu_r2.count].selected = 1;
-        vendor_menu_r2.entries[vendor_menu_r2.count].state = 0;
-        vendor_menu_r2.entries[vendor_menu_r2.count].sound = sound;
-        vendor_menu_r2.count++;
+        info = vendor_item_info[k].unk00;
+        vendor_menu.rows[vendor_menu.row_count].item = k;
+        vendor_menu.rows[vendor_menu.row_count].is_ammo = 1;
+        vendor_menu.rows[vendor_menu.row_count].locked = 0;
+        vendor_menu.rows[vendor_menu.row_count].unk10 = info;
+        vendor_menu.row_count++;
     }
 }
 extern struct {
-    int x0, x4, x8;
+    int unk0, file, memory;
 } lvl_resource_buffers;
 
 typedef u32 Q_pv __attribute__((mode(TI), aligned(16)));
-typedef struct {
-    s32 item;
-    s32 selected;
-    s32 state;
-    s32 unused;
-    s32 sound;
-} VendorEntry_pv;
-typedef struct {
-    s32 f0;
-    s32 f4;
-    s32 f8;
-    s32 fC;
-    s32 f10;
-    s32 f14;
-    s32 f18;
-    char *moby;
-    u8 pad20[24];
-    s32 timer;
-    s32 f3C;
-    s32 mode;
-    s32 f44;
-    s32 f48;
-    s32 scroll;
-    s32 item_text;
-    s32 title_text;
-    s32 cursor;
-    s32 f5C;
-    Vec4 eye;
-    Vec4 look;
-    u8 pad80[80];
-    VendorEntry_pv entries[16];
-    u8 pad210[0x210 - 0xD0 - 16 * 0x14];
-    s32 count;
-    u8 pad214[12];
-} Vendor_pv;
 
-typedef struct {
-    u8 b0;
-    u8 hidden;
-    u8 pad2[50];
-    f32 offset;
-    u8 pad38[8];
-} VendorSlot_pv;
-typedef struct {
-    u8 pad0[16];
-    Vec4 pos;
-    u8 state;
-    u8 pad21[17];
-    s16 h32;
-    u8 pad34[12];
-    Vec4 rot;
-    u8 pad50[8];
-    f32 f58;
-} VendorMoby_pv;
 
-#define VP (*(Vendor_pv *)D_L00_001CA7C0)
-extern VendorSlot_pv vendor_slot_manipulators[4];
-typedef struct {
-    u8 p[320];
-    f32 x;
-    f32 y;
-    f32 z;
-} VendorCam_pv;
-extern VendorCam_pv gCameraLvl;
+extern HeroManipulator vendor_slot_manipulators[4];
+extern CameraSystem gCameraLvl;
 extern s32 l00_vendor_close_pending MACRO_ADDR;
 extern s32 l00_vendor_opening_countdown_active MACRO_ADDR;
 extern f32 vendor_item_spin_angle MACRO_ADDR;
@@ -233,7 +163,7 @@ extern s32 gBolts MACRO_ADDR;
 extern s32 weapon_ammo_counts[];
 extern Vec4 level_moby_lights_14_field_20;
 extern s32 skip_frame MACRO_ADDR;
-extern s32 gFadeLvl MACRO_ADDR;
+extern f32 gFadeLvl MACRO_ADDR;
 extern s32 level_white_fade_level SDATA(level_white_fade_level);
 extern char hero_globals_base[];
 
@@ -250,120 +180,123 @@ extern short vendor_light_color;
 extern u8 vendor_extra[];
 extern s32 g_game_language MACRO_ADDR;
 extern f32 frame_scale MACRO_ADDR;
-/* Opens the vendor menu. */
-void open_vendor_menu(VendorMoby_pv *m) {
+/* Opens the vendor. moby is the vendor the player stands at; with 0 the player used the PDA, and it makes a vendor in
+   front of the camera that sells ammo only. */
+void open_vendor_menu(Moby *moby) {
     s32 i;
     Vec4 *v;
     s32 half;
     s32 sel;
     s32 k;
-    VendorSlot_pv *slot;
+    HeroManipulator *door;
 
-    FastMemSet((Vendor_pv *)vendor_menu, 0, 544);
+    FastMemSet(&vendor_menu, 0, sizeof(VendorState));
     FastMemSet(vendor_extra, 0, 64);
-    if (m == 0) {
-        m = CreateMoby(11);
-        *(s16 *)((char *)m + 0x32) = 64;
-        *(f32 *)((char *)m + 0x10) = gCameraLvl.x + *(f32 *)&vendor_camera_eye_local_offset;
-        *(f32 *)((char *)m + 0x14) = gCameraLvl.y;
-        *(f32 *)((char *)m + 0x18) = gCameraLvl.z - vendor_camera_eye_local_offset_z;
-        clear_u64_value(&m->rot);
-        m->rot.f[2] = DEG(180);
-        moby_build_matrix(m);
-        m->state = 3;
-        VP.mode = 1;
+    if (moby == 0) {
+        moby = CreateMoby(MOBY_CLASS_VENDOR);
+        moby->draw_dist = 64;
+        moby->pos.x = gCameraLvl.pos.f[0] + *(f32 *)&vendor_camera_eye_local_offset;
+        /* KEPT: pos.y; written by its name, the next line loads its offset too early. */
+        (&moby->pos.x)[1] = gCameraLvl.pos.f[1];
+        moby->pos.z = gCameraLvl.pos.f[2] - vendor_camera_eye_local_offset_z;
+        clear_u64_value(&moby->rot);
+        moby->rot.z = DEG(180);
+        moby_build_matrix(moby);
+        moby->state = 3;
+        vendor_menu.is_portable = 1;
     }
-    if ((VP.timer = g_game_language - 1) < 0) {
-        VP.timer = 0;
+    if ((vendor_menu.voice_language = g_game_language - 1) < 0) {
+        vendor_menu.voice_language = 0;
     }
-    VP.f44 = 0;
-    VP.f48 = VP.title_text = VP.item_text = -1;
-    VP.cursor = 0;
+    vendor_menu.status_scroll = 0;
+    vendor_menu.bought_item = vendor_menu.bolts_hud = vendor_menu.ammo_hud = -1;
+    vendor_menu.selected = 0;
     l00_vendor_close_pending = 0;
     l00_vendor_opening_countdown_active = 0;
-    VP.f5C = 0;
+    vendor_menu.buy_step = VENDOR_BUY_NONE;
     vendor_buy_quantity = 0;
     vendor_item_spin_angle = 0;
     snd_PauseAllSoundsInGroup(29);
     music_Pause(0);
     snd_FlushSoundCommands();
-    build_vendor_menu_rows(VP.mode != 0);
-    half = VP.count;
+    build_vendor_menu_rows(vendor_menu.is_portable != 0);
+    half = vendor_menu.row_count;
     sel = half / 2;
     if (half < 3)
         sel = 1;
-    VP.cursor = half / 2;
-    VP.scroll = (sel - half / 2) * 40;
+    vendor_menu.selected = half / 2;
+    vendor_menu.row_scroll = (sel - half / 2) * 40;
     reset_hud_and_suspend_weapon_updates();
-    VP.title_text = show_hud_element(HUD_SLOT_BOLTS | HUD_KEEP_VISIBLE, HUD_ICON_BOLTS, initialize_bolt_counter_hud,
-                                     update_bolt_counter_hud_animation_and_visibility, draw_bolt_counter_hud_panel,
-                                     &gBolts, 9999999);
-    if (VP.entries[VP.cursor].selected == 1) {
-        s32 item = VP.entries[VP.cursor].item;
+    vendor_menu.bolts_hud = show_hud_element(
+        HUD_SLOT_BOLTS | HUD_KEEP_VISIBLE, HUD_ICON_BOLTS, initialize_bolt_counter_hud,
+        update_bolt_counter_hud_animation_and_visibility, draw_bolt_counter_hud_panel, &gBolts, 9999999);
+    if (vendor_menu.rows[vendor_menu.selected].is_ammo == 1) {
+        s32 item = vendor_menu.rows[vendor_menu.selected].item;
 
-        VP.item_text =
+        vendor_menu.ammo_hud =
             show_hud_element(HUD_SLOT_AMMO | HUD_KEEP_VISIBLE | HUD_SWAP_AT_ONCE, item + HUD_ICON_WEAPON_FIRST,
                              initialize_numeric_hud_timer_and_base_dimensions, Hud_UpdateCounter,
                              draw_weapon_ammo_hud_panel, &weapon_ammo_counts[item], item_price_table[item].max_ammo);
     }
     skip_frame = 1;
-    VP.f0 = 0;
-    VP.f10 = lvl_resource_buffers.x8 + 0x60000;
-    VP.f14 = lvl_resource_buffers.x4 + 0x60000;
-    VP.f8 = 0;
-    VP.moby = (char *)m;
-    Moby_PlaySound(3, 0, m);
-    if (VP.mode == 0) {
+    vendor_menu.step = VENDOR_OPENING;
+    vendor_menu.screen_copy = lvl_resource_buffers.memory + VENDOR_DRAW_LIST_SIZE;
+    vendor_menu.memory = lvl_resource_buffers.file + VENDOR_DRAW_LIST_SIZE;
+    vendor_menu.draw_ready = 0;
+    vendor_menu.moby = moby;
+    Moby_PlaySound(3, 0, moby);
+    if (vendor_menu.is_portable == 0) {
         FadeToBlack(4);
     }
     clear_active_help_record();
-    *(f32 *)&gFadeLvl = 1.0f;
+    gFadeLvl = 1.0f;
     *(s32 *)((char *)&skip_frame - 0x14) = 5;
     level_white_fade_level = 0;
     HeroEnterMoveState(HERO_STATE_CUTSCENE, 1);
     {
-        u8 *hp = (u8 *)(char *)&g_hero;
-        hp[0x20AC] = 1;
-        hp[0x20A5] = 1;
+        Hero *hero = &g_hero;
+        hero->item_use_locked = 1;
+        hero->hide_hero = 1;
     }
     set_hero_item_moby_flag_bit0();
-    if (VP.mode != 0) {
-        MobySetAnimation(m, 3, 0);
+    if (vendor_menu.is_portable != 0) {
+        MobySetAnimation(moby, 3, 0);
     } else {
-        MobySetAnimation(m, 2, 0);
+        MobySetAnimation(moby, 2, 0);
     }
-    m->f58 = frame_scale * 0.5f;
-    if (VP.mode == 0) {
-        transform_vector_by_basis(&VP.eye, &vendor_camera_eye_local_offset, VP.moby + 0xC0);
-        FastVecAdd(&VP.eye, &VP.eye, VP.moby + 0x10);
-        VP.look.f[2] = FastAddRots(*(f32 *)(VP.moby + 0x48), DEG(180));
-        jet_mount(&VP.eye, &VP.look, 1, 0, 0);
-        set_camera_position(&VP.eye);
-        set_camera_rotation(&VP.look);
+    moby->anim_speed = frame_scale * 0.5f;
+    if (vendor_menu.is_portable == 0) {
+        transform_vector_by_basis(&vendor_menu.camera_pos, &vendor_camera_eye_local_offset,
+                                  &vendor_menu.moby->rot_row0);
+        FastVecAdd(&vendor_menu.camera_pos, &vendor_menu.camera_pos, &vendor_menu.moby->pos);
+        vendor_menu.camera_rot.f[2] = FastAddRots(vendor_menu.moby->rot.z, DEG(180));
+        jet_mount(&vendor_menu.camera_pos, &vendor_menu.camera_rot, 1, 0, 0);
+        set_camera_position(&vendor_menu.camera_pos);
+        set_camera_rotation(&vendor_menu.camera_rot);
     }
     v = &level_moby_lights_14_direction;
-    transform_vector_by_basis(v, &vendor_light_local_direction, VP.moby + 0xC0);
+    transform_vector_by_basis(v, &vendor_light_local_direction, &vendor_menu.moby->rot_row0);
     qcopy(v - 1, &vendor_light_color);
     v += 2;
     qzero(v);
     qzero(&level_moby_lights_14_field_20);
     for (i = 0; i < 4; i++) {
-        slot = &vendor_slot_manipulators[i];
-        if (slot->hidden == 0) {
-            AttachManipulator(VP.moby, i + 20, slot);
+        door = &vendor_slot_manipulators[i];
+        if (door->attached == 0) {
+            AttachManipulator(vendor_menu.moby, i + 20, door);
         }
     }
-    if (VP.count < 8) {
-        k = 7 - VP.count;
-        vendor_slot_manipulators[0].offset = k * 1665;
-        vendor_slot_manipulators[1].offset = k * -1665;
-        vendor_slot_manipulators[2].offset = k * 1665;
-        vendor_slot_manipulators[3].offset = k * -1665;
+    if (vendor_menu.row_count < 8) {
+        k = 7 - vendor_menu.row_count;
+        vendor_slot_manipulators[0].translation.f[1] = k * 1665;
+        vendor_slot_manipulators[1].translation.f[1] = k * -1665;
+        vendor_slot_manipulators[2].translation.f[1] = k * 1665;
+        vendor_slot_manipulators[3].translation.f[1] = k * -1665;
     } else {
-        vendor_slot_manipulators[0].offset = 0;
-        vendor_slot_manipulators[1].offset = 0;
-        vendor_slot_manipulators[2].offset = 0;
-        vendor_slot_manipulators[3].offset = 0;
+        vendor_slot_manipulators[0].translation.f[1] = 0;
+        vendor_slot_manipulators[1].translation.f[1] = 0;
+        vendor_slot_manipulators[2].translation.f[1] = 0;
+        vendor_slot_manipulators[3].translation.f[1] = 0;
     }
     vendor_auxiliary_moby_active = 0;
     vendor_auxiliary_moby_load_pending = 0;
@@ -375,50 +308,33 @@ extern unsigned char g_hero_field_20a5[] NOT_SDA;
 
 extern char vendor_close_hero_local_offset_gp;
 
-/* Leaves the vendor screen: releases two handles, resets state, repositions the hero and restores the game state.
+/* Closes the vendor: removes its HUD elements, puts the hero in front of it and gives the control back. after_scene:
+   the hero just got the item in a scene, so the camera does not have to move back.
    Adapted from Lombyte's project (GPL-3.0) for PAL: src/overlays/shared/unclassified_00295100.c, FUN_L00_0029ab70. */
-/* The mode word at help_stats_base + 0x100B5 + 0x5A. */
-typedef struct MusicModeBlock {
-    u8 pad_00[90];
-    u16 mode; /* 0x5A */
-} MusicModeBlock;
-
-typedef struct VendorMenuState {
-    u8 pad_00[28];
-    struct Moby *moby; /* 0x1C: the vendor's moby, only passed on or cleared here */
-    u8 pad_20[32];
-    s32 unk40; /* 0x40 */
-    u8 pad_44[12];
-    s32 hud_bar_50; /* 0x50: HUD bar id, -1 when none */
-    s32 hud_bar_54; /* 0x54: HUD bar id, -1 when none */
-} VendorMenuState;
-
-/* Closes the vendor menu: clears its HUD bars, gives control back to the hero and puts the hero in
-   front of the vendor moby. exit_cutscene_completed skips the camera script when set. */
-void close_vendor_menu(int exit_cutscene_completed) {
+void close_vendor_menu(int after_scene) {
     Vec4A world_position;
     Vec4A euler_rotation;
-    VendorMenuState *vendor_state_base = (VendorMenuState *)vendor_menu;
-    if (vendor_state_base->hud_bar_54 != -1)
-        set_hud_element_flags(vendor_state_base->hud_bar_54, 0);
-    if (vendor_state_base->hud_bar_50 != -1)
-        set_hud_element_flags(vendor_state_base->hud_bar_50, 0);
-    vendor_state_base->hud_bar_54 = -1;
-    vendor_state_base->hud_bar_50 = -1;
+    VendorState *vendor = &vendor_menu;
+
+    if (vendor->bolts_hud != -1)
+        set_hud_element_flags(vendor->bolts_hud, 0);
+    if (vendor->ammo_hud != -1)
+        set_hud_element_flags(vendor->ammo_hud, 0);
+    vendor->bolts_hud = -1;
+    vendor->ammo_hud = -1;
     decrement_resource_counter();
     skip_frame = 1;
     cinematic_mode = 0;
     HeroEnterMoveState(HERO_STATE_IDLE, 1);
     g_hero_field_20a5[0] = 0;
     update_hero_item_moby_flags();
-    if (vendor_state_base->unk40 == 0) {
-        transform_vector_by_basis(&world_position, &vendor_close_hero_local_offset_gp,
-                                  (char *)vendor_state_base->moby + 0xC0);
-        FastVecAdd(&world_position, &world_position, (char *)vendor_state_base->moby + 0x10);
+    if (vendor->is_portable == 0) {
+        transform_vector_by_basis(&world_position, &vendor_close_hero_local_offset_gp, &vendor->moby->rot_row0);
+        FastVecAdd(&world_position, &world_position, &vendor->moby->pos);
         euler_rotation.x = 0.0f;
         euler_rotation.y = 0.0f;
-        euler_rotation.z = FastAddRots(*(float *)((char *)vendor_state_base->moby + 0x48), DEG(180));
-        if (exit_cutscene_completed == 0) {
+        euler_rotation.z = FastAddRots(vendor->moby->rot.z, DEG(180));
+        if (after_scene == 0) {
             place_hero(&world_position, &euler_rotation, HERO_STATE_IDLE, 0);
             jet_end_mount(2);
         } else {
@@ -426,13 +342,14 @@ void close_vendor_menu(int exit_cutscene_completed) {
         }
     }
     {
-        VendorMenuState *vendor_state = (VendorMenuState *)vendor_menu;
-        MusicModeBlock *music = (MusicModeBlock *)(&cd_read_state);
-        *((char *)vendor_state->moby + 0x20) = 1;
-        if ((unsigned short)(music->mode - 6) >= 2)
-            music->mode = 5;
-        if (vendor_state->unk40)
-            DeleteMoby(vendor_state->moby);
+        VendorState *same_vendor = &vendor_menu;
+        struct MusicStreamState *cd = &cd_read_state;
+
+        same_vendor->moby->state = 1;
+        if ((unsigned short)(cd->secondary.state - STREAM_STOPPING) >= 2)
+            cd->secondary.state = STREAM_STOP;
+        if (same_vendor->is_portable)
+            DeleteMoby(same_vendor->moby);
     }
     snd_ContinueAllSoundsInGroup(29);
     music_Unpause();
@@ -443,172 +360,101 @@ extern s32 lvl_vu_chain_buffer_size MACRO_ADDR;
 typedef u32 u128 __attribute__((mode(TI), aligned(16)));
 extern struct Hero g_hero;
 
-typedef struct {
-    char pad[48];
-    int x30;
-    int x34;
-    int x38;
-    int x3c;
-    char pad40[8];
-    short x48;
-    char pad4a[14];
-    int x58;
-    int x5c;
-} C_298840;
-extern C_298840 cutscene_state;
+extern CutsceneState cutscene_state;
 
-extern s32 gFadeLvl MACRO_ADDR;
+extern f32 gFadeLvl MACRO_ADDR;
 
-typedef struct {
-    s32 item;
-    s32 selected;
-    s32 state;
-    s32 unused;
-    s32 sound;
-} VendorEntry;
-typedef struct {
-    s32 f0;
-    s32 f4;
-    s32 f8;
-    s32 fC;
-    s32 f10;
-    s32 f14;
-    s32 f18;
-    char *moby;
-    u8 pad20[24];
-    s32 timer;
-    s32 f3C;
-    s32 mode;
-    s32 f44;
-    s32 f48;
-    s32 scroll;
-    s32 item_text;
-    s32 title_text;
-    s32 cursor;
-    s32 f5C;
-    Vec4 eye;
-    Vec4 look;
-    u8 pad80[80];
-    VendorEntry entries[16];
-    u8 pad210[0x210 - 0xD0 - 16 * 0x14];
-    s32 count;
-    u8 pad214[12];
-} Vendor_29a6b0;
 extern s32 vendor_exit_cutscene_ids_by_item[];
-extern Vendor_29a6b0 vendor_menu_r3 __asm__("D_L00_001CA7C0");
 extern s32 level_white_fade_level SDATA(level_white_fade_level);
 extern s32 vendor_exit_cutscene_local_offset_gp SDATA(vendor_exit_cutscene_local_offset_gp);
-struct S16_29ad08 {
-    char pad[90];
-    s16 mode;
-};
-extern struct S16_29ad08 cd_read_state;
-struct T_29ad08 {
-    char p0[16];
-    s32 id;
-    char p1[56];
-};
-extern struct T_29ad08 item_defs_r[] __asm__("D_L00_00179BC0");
 
 extern float ProbeGroundHeight_v(float, void *, s32) __asm__("func_00214358");
 
-/* Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py: src/overlays/shared/gameplay/entities/00295100.c, FUN_L00_0029ad08. */
+/* Starts the scene in which Ratchet gets the item that he just bought. It is played in front of the vendor.
+   Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py: src/overlays/shared/gameplay/entities/00295100.c, FUN_L00_0029ad08. */
 void start_vendor_exit_cutscene(void) {
-    Vendor_29a6b0 *g;
+    VendorState *vendor;
     Moby *moby;
-    s32 index, item, offset;
+    s32 index, scene, offset;
     f32 *vec;
-    struct S16_29ad08 *state;
+    struct MusicStreamState *cd;
     s32 *selected;
-    s16 mode;
+    s16 voice_state;
 
     jet_end_mount(2);
-    if ((u16)(cd_read_state.mode - 6) >= 2)
-        cd_read_state.mode = 5;
-    g = &vendor_menu_r3;
+    if ((u16)(cd_read_state.secondary.state - STREAM_STOPPING) >= 2)
+        cd_read_state.secondary.state = STREAM_STOP;
+    vendor = &vendor_menu;
     skip_frame = 1;
-    ((Moby *)g->moby)->state = 1;
-    g->f0 = 3;
-    g->f4 = 0;
-    vec = (f32 *)((char *)g + 0xC0);
-    transform_vector_by_basis(vec, &(vendor_exit_cutscene_local_offset_gp), g->moby + 0xC0);
-    moby = (Moby *)g->moby;
-    FastVecAdd(vec, vec, (char *)moby + 0x10);
-    *(f32 *)((char *)g + 0xC8) += 2.0f;
-    *(f32 *)((char *)g + 0xC8) = ProbeGroundHeight_v(0.5f, vec, 0);
-    clear_u64_value((char *)g + 0xB0);
-    *(f32 *)((char *)g + 0xB8) = FastAddRots(((Moby *)g->moby)->rot.z, DEG(180));
-    euler_rotation_basis((char *)g + 0x80, (char *)g + 0xB0);
+    vendor->moby->state = 1;
+    vendor->step = VENDOR_GIVES_ITEM;
+    vendor->timer = 0;
+    vec = vendor->scene_pos.f;
+    transform_vector_by_basis(vec, &vendor_exit_cutscene_local_offset_gp, &vendor->moby->rot_row0);
+    moby = vendor->moby;
+    FastVecAdd(vec, vec, &moby->pos);
+    vendor->scene_pos.f[2] += 2.0f;
+    vendor->scene_pos.f[2] = ProbeGroundHeight_v(0.5f, vec, 0);
+    clear_u64_value(&vendor->scene_rot);
+    vendor->scene_rot.f[2] = FastAddRots(vendor->moby->rot.z, DEG(180));
+    euler_rotation_basis(vendor->scene_axes, &vendor->scene_rot);
     FastMemSet(&cutscene_state, 0, 448);
     FastMemSet(hero_scale_manipulator, 0, 64);
     VU1_syncChain(1);
     select_level_vu_chain();
-    selected = (s32 *)((char *)g + 0x48);
+    selected = &vendor->bought_item;
     offset = lvl_vu_chain_buffer_size - 0x40000;
     lvl_vu_chain_buffer_size = offset;
-    index = vendor_menu_r3.f48;
-    cutscene_state.x58 = lvl_resource_buffers.x4 + offset;
-    cutscene_state.x5c = lvl_resource_buffers.x8 + offset;
-    item = vendor_exit_cutscene_ids_by_item[index];
+    index = vendor_menu.bought_item;
+    cutscene_state.memory = lvl_resource_buffers.file + offset;
+    cutscene_state.memory2 = lvl_resource_buffers.memory + offset;
+    scene = vendor_exit_cutscene_ids_by_item[index];
     gFadeLvl = 0;
-    (level_white_fade_level) = 0;
+    level_white_fade_level = 0;
     if (g_hero.items[0].item_id != 0 && index != g_hero.items[0].item_id)
         clear_hero_item_slot(0, 0);
-    g_hero.pending_item[0] = vendor_menu_r3.f48;
+    g_hero.pending_item[0] = vendor_menu.bought_item;
     if (g_hero.pending_item[0] == ITEM_DRONE_DEVICE)
         g_hero.pending_item[0] = 0;
-    select_world_object_resource_tables(item_defs_r[vendor_menu_r3.f48].id, -1);
-    load_scene_chunks_with_fade(item);
-    state = &cd_read_state;
-    *(s32 *)&state->pad[0x1C] = 0x2734;
+    select_world_object_resource_tables(item_defs[vendor_menu.bought_item].oclass, -1);
+    load_scene_chunks_with_fade(scene);
+    cd = &cd_read_state;
+    cd->queued_secondary_track = 10036;
     parse_space_scene_chunk(0);
-    mode = cd_read_state.mode;
-    while (mode != 3) {
+    voice_state = cd_read_state.secondary.state;
+    while (voice_state != STREAM_READY) {
         sound_update();
         sce_gs_sync_v(0);
-        mode = cd_read_state.mode;
+        voice_state = cd_read_state.secondary.state;
     }
     continue_audio_stream_if_ready();
 }
 extern short vendor_exit_hero_local_offset_gp;
 
-/* The 0x28-byte record at vendor_menu: the actor it follows is at +0x28. */
-typedef struct VendorExitActor {
-    u8 pad_00[16];
-    Vec4f pos; /* 0x10: position, added to the spawn point */
-    u8 pad_20[40];
-    f32 yaw; /* 0x48: rot.z */
-    u8 pad_4C[116];
-    Vec4f basis[3]; /* 0xC0: rotation rows */
-} VendorExitActor;
 
-typedef struct VendorExitState {
-    u8 pad_00[40];
-    VendorExitActor *actor; /* 0x28 */
-} VendorExitState;
-
-/* resets state and snaps the camera for a new scene */
+/* Puts the hero in front of the one who gave the item, after the scene of initialize_vendor_screen. */
 void restore_hero_after_vendor_exit_cutscene(void) {
     Vec4f world_position;
     Vec4f euler_rotation;
-    VendorExitState *vendor_state_base;
-    MusicModeBlock *mode_block;
+    VendorState *vendor;
+    struct MusicStreamState *cd;
+
     skip_frame = 1;
     cinematic_mode = 0;
     HeroEnterMoveState(HERO_STATE_IDLE, 1);
     g_hero_field_20a5[0] = 0;
     update_hero_item_moby_flags();
-    vendor_state_base = (VendorExitState *)vendor_menu;
-    transform_vector_by_basis(&world_position, &vendor_exit_hero_local_offset_gp, vendor_state_base->actor->basis);
-    FastVecAdd(&world_position, &world_position, &vendor_state_base->actor->pos);
+    vendor = &vendor_menu;
+    transform_vector_by_basis(&world_position, &vendor_exit_hero_local_offset_gp, &vendor->giver->rot_row0);
+    FastVecAdd(&world_position, &world_position, &vendor->giver->pos);
     *(int *)&euler_rotation.x = 0;
     *(int *)&euler_rotation.y = 0;
-    euler_rotation.z = FastAddRots(vendor_state_base->actor->yaw, -DEG(90));
+    euler_rotation.z = FastAddRots(vendor->giver->rot.z, -DEG(90));
     place_hero(&world_position, &euler_rotation, HERO_STATE_IDLE, 1);
     decrement_resource_counter();
-    mode_block = (MusicModeBlock *)(&cd_read_state);
-    if (!(mode_block->mode >= 6 && mode_block->mode <= 7))
-        mode_block->mode = 5;
+    cd = &cd_read_state;
+    if (!((u16)cd->secondary.state >= STREAM_STOPPING && (u16)cd->secondary.state <= STREAM_ENDED))
+        cd->secondary.state = STREAM_STOP;
     snd_ContinueAllSoundsInGroup(29);
     music_Unpause();
     snd_FlushSoundCommands();
@@ -619,581 +465,372 @@ extern int rendered_frame_count MACRO_ADDR;
 extern int vendor_auxiliary_reaction_started MACRO_ADDR;
 extern int vendor_auxiliary_reaction_reset_flag MACRO_ADDR;
 
-/* steps the pickup-spawn state machine for the given mode */
-void handle_vendor_auxiliary_moby_event(int a) {
-    char *b;
-    unsigned char *m;
-    int s;
-    int s2;
-    int r0;
-    int r1;
+/* Lets the shopkeeper react to the player: to a move to another item (now and then, with a remark), to the start of the
+   visit (a greeting), or to a purchase (it only waits longer for its next idle remark). */
+void handle_vendor_auxiliary_moby_event(int event) {
+    VendorState *vendor;
+    Moby *shopkeeper;
+    int state;
+    int state_after_buy;
+    int remark;
+    int greeting;
+
     if (vendor_auxiliary_moby_active == 0)
         return;
-    b = vendor_menu;
-    m = *(unsigned char **)(b + 0x24);
-    switch (a) {
-        case 0:
-            s = m[0x20];
-            if (s == 2 || s == 0) {
+    vendor = &vendor_menu;
+    shopkeeper = vendor->shopkeeper;
+    switch (event) {
+        case VENDOR_EVENT_OTHER_ITEM:
+            state = shopkeeper->state;
+            if (state == 2 || state == 0) {
                 if (random_integer_below(4) == 0) {
-                    if (*(int *)(b + 0x30) + scale_ticks(360) < rendered_frame_count) {
-                        *(int *)(b + 0x30) = rendered_frame_count;
-                        r0 = random_integer_below(2);
-                        *(int *)(b + 0x3C) = r0;
+                    if (vendor->last_reaction + scale_ticks(360) < rendered_frame_count) {
+                        vendor->last_reaction = rendered_frame_count;
+                        remark = random_integer_below(2);
+                        vendor->remark = remark;
                         vendor_auxiliary_reaction_started = 1;
                         vendor_auxiliary_reaction_reset_flag = 0;
-                        queued_dialogue_id = (r0 * 3 + 2) * 6 + *(int *)(b + 0x38) + 10000;
-                        m[0x20] = 11;
+                        queued_dialogue_id = (remark * 3 + 2) * 6 + vendor->voice_language + 10000;
+                        shopkeeper->state = 11;
                     }
                 }
             }
             break;
-        case 1:
-            r1 = random_integer_below(2);
-            *(int *)(b + 0x3C) = r1;
-            vendor_auxiliary_reaction_started = a;
+        case VENDOR_EVENT_OPENED:
+            greeting = random_integer_below(2);
+            vendor->remark = greeting;
+            vendor_auxiliary_reaction_started = event;
             vendor_auxiliary_reaction_reset_flag = 0;
-            queued_dialogue_id = r1 * 0x12 + *(int *)(b + 0x38) + 10000;
-            if (m[0x53] != a)
-                MobyBlendAnimation(m, 1, 0, 10);
-            m[0x20] = 10;
+            queued_dialogue_id = greeting * 18 + vendor->voice_language + 10000;
+            if (shopkeeper->prev_seq != event)
+                MobyBlendAnimation(shopkeeper, 1, 0, 10);
+            shopkeeper->state = 10;
             break;
-        case 2:
-        case 3:
-            s2 = m[0x20];
-            if (s2 == 2 || s2 == 0) {
-                char *q = vendor_menu;
-                *(int *)(q + 0x34) = 0;
+        case VENDOR_EVENT_BOUGHT_ITEM:
+        case VENDOR_EVENT_BOUGHT_AMMO:
+            state_after_buy = shopkeeper->state;
+            if (state_after_buy == 2 || state_after_buy == 0) {
+                VendorState *same_vendor = &vendor_menu;
+                same_vendor->idle_timer = 0;
             }
             break;
     }
 }
-typedef struct {
-    int pad[4];
-    int f;
-    char pad2[56];
-} Rec;
-typedef struct {
-    char p0[12];
-    float c;
-    float d0;
-    float d4;
-    float d8;
-    char pad[20];
-} A;
-typedef struct {
-    char p0[48];
-    int v;
-    char pad[12];
-} B;
-typedef struct {
-    int a;
-    int b;
-    int c;
-    int d;
-    int e;
-} Ent;
-typedef struct {
-    char pad[28];
-    char *cam;
-    char *obj;
-    char pad2[0x58 - 0x24];
-    int idx;
-    char pad3[0xD0 - 0x5C];
-    Ent tbl[4];
-} S;
-extern Rec item_defs[] __attribute__((section(".data")));
-extern A vendor_item_slot1_placement_offset[];
-extern A vendor_item_slot1_placement[];
-extern B vendor_item_slot2_placement[];
+extern VendorItemPlace vendor_item_slot1_placement[];
+extern VendorAmmoPlace vendor_item_slot2_placement[];
 extern short vendor_selected_item_local_offset_gp;
 extern int vendor_selection_changed __attribute__((section(".sdata")));
 extern unsigned char gHavePersuader[] __attribute__((section(".data")));
 
-#define GG g
-#define P (GG->obj)
-#define TA (GG->tbl[GG->idx].a)
-#define TB (*(int *)((char *)GG - (-(GG->idx * 0x14)) + 0xD4))
+/* The row that is selected, and a model of the vendor that v points to. */
+#define ROW(v) ((v)->rows[(v)->selected])
+#define MODEL(v, model) ((v)->models[VENDOR_MODEL_##model])
 
-// builds the three UI objects for the current entry
+/* Sets up the mobys of the item that is selected now: one for the screen, and the holograms
+   of its ammo and of itself. */
 void initialize_vendor_selected_item_mobys(void) {
-    float v[4];
-    A *q;
-    B *r;
-    S *g = (S *)vendor_menu;
-    S *g1;
-    S *g2;
-    S *g3;
-    int k;
-    int cls;
-    k = TA;
-    cls = item_defs[k].pad[4];
-    if (k == 24) {
-        cls = 479;
+    float offset[4];
+    VendorItemPlace *place;
+    VendorAmmoPlace *ammo_place;
+    VendorState *vendor = &vendor_menu;
+    VendorState *screen;
+    VendorState *screen2;
+    VendorState *hologram;
+    int item;
+    int oclass;
+
+    item = ROW(vendor).item;
+    oclass = item_defs[item].oclass;
+    if (item == ITEM_DRONE_DEVICE) {
+        oclass = MOBY_CLASS_DRONE;
     } else {
-        select_world_object_resource_tables(cls, -1);
+        select_world_object_resource_tables(oclass, -1);
     }
-    g1 = (S *)vendor_menu;
-#undef GG
-#define GG g1
-    InitMobyInstance(P + 0x100, cls);
-    *(short *)(P + 0x132) = 64;
-    *(int *)(P + 0x194) = 0;
-    FastVecAdd(v, &vendor_selected_item_local_offset_gp, &vendor_item_slot1_placement_offset[TA]);
-    if (TB == 0) {
-        v[2] += vendor_item_slot1_placement_offset[TA].c;
+    screen = &vendor_menu;
+    InitMobyInstance(&MODEL(screen, ITEM), oclass);
+    MODEL(screen, ITEM).draw_dist = 64;
+    MODEL(screen, ITEM).collision = 0;
+    FastVecAdd(offset, &vendor_selected_item_local_offset_gp, &vendor_item_slot1_placement[ROW(screen).item].offset);
+    if (ROW(screen).is_ammo == 0) {
+        offset[2] += vendor_item_slot1_placement[ROW(screen).item].offset.f[3];
         if (gHavePersuader[0]) {
-            v[2] += vendor_item_slot1_placement_offset[TA].c;
+            offset[2] += vendor_item_slot1_placement[ROW(screen).item].offset.f[3];
         }
     }
-    g2 = (S *)vendor_menu;
-#undef GG
-#define GG g2
-    transform_vector_by_basis(P + 0x110, v, GG->cam + 0xC0);
-    FastVecAdd(P + 0x110, P + 0x110, GG->cam + 0x10);
-    q = vendor_item_slot1_placement;
-    *(float *)(P + 0x140) = q[TA].d0;
-    *(float *)(P + 0x144) = q[TA].d4;
-    *(float *)(P + 0x148) = q[TA].d8 + *(float *)(GG->cam + 0x48);
-    moby_build_matrix(P + 0x100);
-    MobySetAnimation(P + 0x100, 0, 0);
-    if (*(unsigned char *)(*(char **)(P + 0x124) + 0xC) >= 2) {
-        MobySetAnimation(P + 0x100, 1, 0);
+    screen2 = &vendor_menu;
+    transform_vector_by_basis(&MODEL(screen2, ITEM).pos, offset, &screen2->moby->rot_row0);
+    FastVecAdd(&MODEL(screen2, ITEM).pos, &MODEL(screen2, ITEM).pos, &screen2->moby->pos);
+    place = vendor_item_slot1_placement;
+    MODEL(screen2, ITEM).rot.x = place[ROW(screen2).item].rot.f[0];
+    MODEL(screen2, ITEM).rot.y = place[ROW(screen2).item].rot.f[1];
+    MODEL(screen2, ITEM).rot.z = place[ROW(screen2).item].rot.f[2] + screen2->moby->rot.z;
+    moby_build_matrix(&MODEL(screen2, ITEM));
+    MobySetAnimation(&MODEL(screen2, ITEM), 0, 0);
+    if (MODEL(screen2, ITEM).pclass->seq_count >= 2) {
+        MobySetAnimation(&MODEL(screen2, ITEM), 1, 0);
     }
-    *(int *)(P + 0x158) = 0;
-    *(char *)(P + 0x151) = 0;
-    update_moby_animation_state(P + 0x100);
-    pack_render_command_fields(P + 0x100, 0x202020, 14, 14, 0);
-    r = vendor_item_slot2_placement;
-    if (r[TA].v != 0) {
-        InitMobyInstance(P + 0x200, r[TA].v);
-        if (*(unsigned char *)(*(char **)(P + 0x224) + 6) != 0) {
-            *(char *)(P + 0x273) = 24;
+    *(int *)&MODEL(screen2, ITEM).anim_speed = 0;
+    MODEL(screen2, ITEM).prev_frame = 0;
+    update_moby_animation_state(&MODEL(screen2, ITEM));
+    pack_render_command_fields(&MODEL(screen2, ITEM), 0x202020, 14, 14, 0);
+    ammo_place = vendor_item_slot2_placement;
+    if (ammo_place[ROW(screen2).item].oclass) {
+        InitMobyInstance(&MODEL(screen2, AMMO_HOLOGRAM), ammo_place[ROW(screen2).item].oclass);
+        if (((u8 *)MODEL(screen2, AMMO_HOLOGRAM).pclass)[6] != 0) {
+            MODEL(screen2, AMMO_HOLOGRAM).unk73 = 24;
         }
-        *(short *)(P + 0x232) = 64;
-        moby_build_matrix(P + 0x200);
-        pack_render_command_fields(P + 0x200, 0x202020, 14, 14, 0);
+        MODEL(screen2, AMMO_HOLOGRAM).draw_dist = 64;
+        moby_build_matrix(&MODEL(screen2, AMMO_HOLOGRAM));
+        pack_render_command_fields(&MODEL(screen2, AMMO_HOLOGRAM), 0x202020, 14, 14, 0);
     }
-    g3 = (S *)vendor_menu;
-#undef GG
-#define GG g3
-    InitMobyInstance(P + 0x300, cls);
-    if (*(unsigned char *)(*(char **)(P + 0x224) + 6) != 0) {
-        *(char *)(P + 0x273) = 24;
+    hologram = &vendor_menu;
+    InitMobyInstance(&MODEL(hologram, ITEM_HOLOGRAM), oclass);
+    /* BUG: this looks at the ammo hologram again; the item hologram is meant (assumed). */
+    if (((u8 *)MODEL(hologram, AMMO_HOLOGRAM).pclass)[6] != 0) {
+        MODEL(hologram, AMMO_HOLOGRAM).unk73 = 24;
     }
-    *(short *)(P + 0x332) = 64;
-    *(int *)(P + 0x394) = 0;
-    moby_build_matrix(P + 0x300);
-    MobySetAnimation(P + 0x300, 0, 0);
-    if (*(unsigned char *)(*(char **)(P + 0x324) + 0xC) >= 2) {
-        MobySetAnimation(P + 0x300, 1, 0);
+    MODEL(hologram, ITEM_HOLOGRAM).draw_dist = 64;
+    MODEL(hologram, ITEM_HOLOGRAM).collision = 0;
+    moby_build_matrix(&MODEL(hologram, ITEM_HOLOGRAM));
+    MobySetAnimation(&MODEL(hologram, ITEM_HOLOGRAM), 0, 0);
+    if (MODEL(hologram, ITEM_HOLOGRAM).pclass->seq_count >= 2) {
+        MobySetAnimation(&MODEL(hologram, ITEM_HOLOGRAM), 1, 0);
     }
-    *(int *)(P + 0x358) = 0;
-    *(char *)(P + 0x351) = 0;
-    update_moby_animation_state(P + 0x300);
-    *(unsigned short *)(P + 0x334) |= 0x100;
-    pack_render_command_fields(P + 0x300, 0x202020, 14, 14, 0);
+    *(int *)&MODEL(hologram, ITEM_HOLOGRAM).anim_speed = 0;
+    MODEL(hologram, ITEM_HOLOGRAM).prev_frame = 0;
+    update_moby_animation_state(&MODEL(hologram, ITEM_HOLOGRAM));
+    MODEL(hologram, ITEM_HOLOGRAM).flags |= 0x100;
+    pack_render_command_fields(&MODEL(hologram, ITEM_HOLOGRAM), 0x202020, 14, 14, 0);
     vendor_selection_changed = 0;
 }
-typedef int u128_9CDE0 __attribute__((mode(TI)));
-typedef struct {
-    s32 item;
-    s32 sel;
-    s32 f8;
-    s32 fC;
-    s32 f10;
-} VBEnt;
-typedef struct {
-    u8 pad0[28];
-    char *cam;
-    char *obj;
-    u8 pad24[28];
-    s32 f40;
-    s32 f44;
-    s32 f48;
-    s32 f4C;
-    s32 f50;
-    s32 f54;
-    s32 idx;
-    s32 state;
-    u8 pad60[112];
-    VBEnt e[16];
-    s32 count;
-} VBuy;
-typedef struct {
-    u8 pad[16];
-    u8 cnt;
-} VBSub;
-typedef struct {
-    u8 pad[72];
-    VBSub *sub;
-} VBCls;
-typedef struct {
-    u8 pad[1060];
-    VBCls *pc;
-} VBObj;
-extern VBuy vendor_menu_r4 __asm__("D_L00_001CA7C0");
-extern struct {
-    char pad[448];
-    s32 held;
-    s32 pressed;
-} D_0013CA40_9CDE0 __asm__("D_0013CA40");
 extern int vendor_purchase_confirmed SDATA(vendor_purchase_confirmed);
 extern int vendor_quantity_adjustable SDATA(vendor_quantity_adjustable);
 extern s32 vendor_quantity_decrease_hold_frames MACRO_ADDR;
 extern s32 vendor_quantity_increase_hold_frames MACRO_ADDR;
 extern char level_render_state_base[];
 
-/* vendor buy dialog: quantity selection with held-button repeat, confirm and purchase */
+/* The purchase panel: asks how many of the ammo (a button that is held goes faster after a while) or whether to buy
+   the item, and then pays. */
 void update_vendor_purchase(void) {
     float v[4];
     int n;
     int room;
     int price;
     int cost;
-    if (vendor_menu_r4.state == 0)
+    if (vendor_menu.buy_step == VENDOR_BUY_NONE)
         return;
-    if (vendor_menu_r4.state == 1) {
+    if (vendor_menu.buy_step == VENDOR_BUY_START) {
         int pr1;
         vendor_buy_quantity = 1;
         vendor_purchase_confirmed = 0;
-        InitMobyInstance(vendor_menu_r4.obj + 0x400, 1137);
-        *(short *)(vendor_menu_r4.obj + 0x432) = 64;
-        *(u128_9CDE0 *)v = 0;
-        FastVecAdd(vendor_menu_r4.obj + 0x410, v, vendor_menu_r4.cam + 0x10);
-        qcopy_nc(vendor_menu_r4.obj + 0x440, vendor_menu_r4.cam + 0x40);
-        MobySetAnimation(vendor_menu_r4.obj + 0x400, 0, 0);
-        if (*(u8 *)(*(char **)(*(char **)(vendor_menu_r4.obj + 0x424) + 0x48) + 0x10) < 2) {
-            *(int *)(vendor_menu_r4.obj + 0x458) = 0;
-            *(char *)(vendor_menu_r4.obj + 0x451) = 0;
-            update_moby_animation_state(vendor_menu_r4.obj + 0x400);
+        InitMobyInstance(&vendor_menu.models[VENDOR_MODEL_BUY_PANEL], MOBY_CLASS_VENDOR_BUY_PANEL);
+        vendor_menu.models[VENDOR_MODEL_BUY_PANEL].draw_dist = 64;
+        *(u128 *)v = 0;
+        FastVecAdd(&vendor_menu.models[VENDOR_MODEL_BUY_PANEL].pos, v, &vendor_menu.moby->pos);
+        qcopy_nc(&vendor_menu.models[VENDOR_MODEL_BUY_PANEL].rot, &vendor_menu.moby->rot);
+        MobySetAnimation(&vendor_menu.models[VENDOR_MODEL_BUY_PANEL], 0, 0);
+        if (vendor_menu.models[VENDOR_MODEL_BUY_PANEL].pclass->seqs[0]->nframes < 2) {
+            vendor_menu.models[VENDOR_MODEL_BUY_PANEL].anim_speed = 0;
+            vendor_menu.models[VENDOR_MODEL_BUY_PANEL].prev_frame = 0;
+            update_moby_animation_state(&vendor_menu.models[VENDOR_MODEL_BUY_PANEL]);
         }
-        moby_build_matrix(vendor_menu_r4.obj + 0x400);
-        pack_render_command_fields(vendor_menu_r4.obj + 0x400, 0x101010, 14, 14, 0);
+        moby_build_matrix(&vendor_menu.models[VENDOR_MODEL_BUY_PANEL]);
+        pack_render_command_fields(&vendor_menu.models[VENDOR_MODEL_BUY_PANEL], 0x101010, 14, 14, 0);
         vendor_quantity_adjustable = 0;
-        if (vendor_menu_r4.e[vendor_menu_r4.idx].sel == 1 &&
-            weapon_ammo_counts[vendor_menu_r4.e[vendor_menu_r4.idx].item] >=
-                item_price_table[vendor_menu_r4.e[vendor_menu_r4.idx].item].max_ammo) {
-            Moby_PlaySound(2, 0, vendor_menu_r4.cam);
-        } else if (vendor_menu_r4.e[vendor_menu_r4.idx].sel == 1) {
-            pr1 = vendor_menu_r4.f40 ? item_price_table[vendor_menu_r4.e[vendor_menu_r4.idx].item].ammo_price_alt
-                                     : item_price_table[vendor_menu_r4.e[vendor_menu_r4.idx].item].ammo_price;
+        if (vendor_menu.rows[vendor_menu.selected].is_ammo == 1 &&
+            weapon_ammo_counts[vendor_menu.rows[vendor_menu.selected].item] >=
+                item_price_table[vendor_menu.rows[vendor_menu.selected].item].max_ammo) {
+            Moby_PlaySound(2, 0, vendor_menu.moby);
+        } else if (vendor_menu.rows[vendor_menu.selected].is_ammo == 1) {
+            pr1 = vendor_menu.is_portable ? item_price_table[vendor_menu.rows[vendor_menu.selected].item].ammo_price_alt
+                                          : item_price_table[vendor_menu.rows[vendor_menu.selected].item].ammo_price;
             if (gBolts < pr1) {
-                Moby_PlaySound(2, 0, vendor_menu_r4.cam);
+                Moby_PlaySound(2, 0, vendor_menu.moby);
             } else {
                 vendor_quantity_adjustable = 1;
             }
         } else {
-            pr1 = gHavePersuader[0] ? item_price_table[vendor_menu_r4.e[vendor_menu_r4.idx].item].discount_price
-                                    : item_price_table[vendor_menu_r4.e[vendor_menu_r4.idx].item].price;
+            pr1 = gHavePersuader[0] ? item_price_table[vendor_menu.rows[vendor_menu.selected].item].discount_price
+                                    : item_price_table[vendor_menu.rows[vendor_menu.selected].item].price;
             if (gBolts < pr1) {
-                Moby_PlaySound(2, 0, vendor_menu_r4.cam);
+                Moby_PlaySound(2, 0, vendor_menu.moby);
             }
         }
-        vendor_menu_r4.state = 2;
-    } else if (vendor_menu_r4.state == 2) {
+        vendor_menu.buy_step = VENDOR_BUY_ASK;
+    } else if (vendor_menu.buy_step == VENDOR_BUY_ASK) {
         int n2;
         if (vendor_quantity_adjustable == 1) {
-            if (D_0013CA40_9CDE0.held & 0x8000)
+            if (g_controller_state.held_unmasked & PAD_LEFT)
                 vendor_quantity_decrease_hold_frames++;
             else
                 vendor_quantity_decrease_hold_frames = 0;
-            if (D_0013CA40_9CDE0.held & 0x2000)
+            if (g_controller_state.held_unmasked & PAD_RIGHT)
                 vendor_quantity_increase_hold_frames++;
             else
                 vendor_quantity_increase_hold_frames = 0;
-            if ((D_0013CA40_9CDE0.pressed & 0x8000) ||
+            if ((g_controller_state.pressed_unmasked & PAD_LEFT) ||
                 (vendor_quantity_decrease_hold_frames >= 16 && !(vendor_quantity_decrease_hold_frames & 7)) ||
                 vendor_quantity_decrease_hold_frames >= 48) {
                 if (vendor_buy_quantity >= 2) {
                     vendor_buy_quantity--;
                     if (!(vendor_quantity_decrease_hold_frames & 3) || vendor_quantity_decrease_hold_frames < 16) {
-                        Moby_PlaySound(1, 0, vendor_menu_r4.cam);
+                        Moby_PlaySound(1, 0, vendor_menu.moby);
                     }
                 }
             }
-            if ((D_0013CA40_9CDE0.pressed & 0x2000) ||
+            if ((g_controller_state.pressed_unmasked & PAD_RIGHT) ||
                 (vendor_quantity_increase_hold_frames >= 16 && !(vendor_quantity_increase_hold_frames & 7)) ||
                 vendor_quantity_increase_hold_frames >= 48) {
-                if ((vendor_menu_r4.f40 ? item_price_table[vendor_menu_r4.e[vendor_menu_r4.idx].item].ammo_price_alt
-                                        : item_price_table[vendor_menu_r4.e[vendor_menu_r4.idx].item].ammo_price) > 0) {
-                    n2 = vendor_menu_r4.f40
-                             ? gBolts / item_price_table[vendor_menu_r4.e[vendor_menu_r4.idx].item].ammo_price_alt
-                             : gBolts / item_price_table[vendor_menu_r4.e[vendor_menu_r4.idx].item].ammo_price;
-                    room = item_price_table[vendor_menu_r4.e[vendor_menu_r4.idx].item].max_ammo -
-                           weapon_ammo_counts[vendor_menu_r4.e[vendor_menu_r4.idx].item];
+                if ((vendor_menu.is_portable
+                         ? item_price_table[vendor_menu.rows[vendor_menu.selected].item].ammo_price_alt
+                         : item_price_table[vendor_menu.rows[vendor_menu.selected].item].ammo_price) > 0) {
+                    n2 = vendor_menu.is_portable
+                             ? gBolts / item_price_table[vendor_menu.rows[vendor_menu.selected].item].ammo_price_alt
+                             : gBolts / item_price_table[vendor_menu.rows[vendor_menu.selected].item].ammo_price;
+                    room = item_price_table[vendor_menu.rows[vendor_menu.selected].item].max_ammo -
+                           weapon_ammo_counts[vendor_menu.rows[vendor_menu.selected].item];
                     if (room < n2)
                         n2 = room;
                     if (vendor_buy_quantity < n2) {
                         vendor_buy_quantity++;
                         if (!(vendor_quantity_increase_hold_frames & 3) || vendor_quantity_increase_hold_frames < 16) {
-                            Moby_PlaySound(1, 0, vendor_menu_r4.cam);
+                            Moby_PlaySound(1, 0, vendor_menu.moby);
                         }
                     }
                 }
             }
         }
-        if (D_0013CA40_9CDE0.pressed & 0x10) {
-            char *m;
-            vendor_menu_r4.state = 3;
-            m = vendor_menu_r4.obj;
+        if (g_controller_state.pressed_unmasked & PAD_TRIANGLE) {
+            Moby *models;
+            vendor_menu.buy_step = VENDOR_BUY_ANSWERED;
+            models = vendor_menu.models;
             vendor_purchase_confirmed = 0;
-            MobyBlendAnimation(m + 0x400, 0, ((VBObj *)m)->pc->sub->cnt - 1, 1);
-            moby_build_matrix(vendor_menu_r4.obj + 0x400);
-        } else if (D_0013CA40_9CDE0.pressed & 0x40) {
-            char *m;
-            vendor_menu_r4.state = 3;
-            m = vendor_menu_r4.obj;
+            MobyBlendAnimation(&models[VENDOR_MODEL_BUY_PANEL], 0,
+                               models[VENDOR_MODEL_BUY_PANEL].pclass->seqs[0]->nframes - 1, 1);
+            moby_build_matrix(&vendor_menu.models[VENDOR_MODEL_BUY_PANEL]);
+        } else if (g_controller_state.pressed_unmasked & PAD_CROSS) {
+            Moby *models;
+            vendor_menu.buy_step = VENDOR_BUY_ANSWERED;
+            models = vendor_menu.models;
             vendor_purchase_confirmed = 1;
-            MobyBlendAnimation(m + 0x400, 0, ((VBObj *)m)->pc->sub->cnt - 1, 8);
-            moby_build_matrix(vendor_menu_r4.obj + 0x400);
+            MobyBlendAnimation(&models[VENDOR_MODEL_BUY_PANEL], 0,
+                               models[VENDOR_MODEL_BUY_PANEL].pclass->seqs[0]->nframes - 1, 8);
+            moby_build_matrix(&vendor_menu.models[VENDOR_MODEL_BUY_PANEL]);
         } else {
-            MobyAnimAdvance(vendor_menu_r4.obj + 0x400);
-            if (*(u8 *)(vendor_menu_r4.obj + 0x453) == 0 && (*(u8 *)(vendor_menu_r4.obj + 0x470) & 2)) {
-                MobyBlendAnimation(vendor_menu_r4.obj + 0x400, 1, 0, 1);
+            MobyAnimAdvance(&vendor_menu.models[VENDOR_MODEL_BUY_PANEL]);
+            if (vendor_menu.models[VENDOR_MODEL_BUY_PANEL].prev_seq == 0 &&
+                (vendor_menu.models[VENDOR_MODEL_BUY_PANEL].anim_flags & 2)) {
+                MobyBlendAnimation(&vendor_menu.models[VENDOR_MODEL_BUY_PANEL], 1, 0, 1);
             }
-            moby_build_matrix(vendor_menu_r4.obj + 0x400);
+            moby_build_matrix(&vendor_menu.models[VENDOR_MODEL_BUY_PANEL]);
         }
-    } else if (vendor_menu_r4.state == 3) {
-        MobyAnimAdvance(vendor_menu_r4.obj + 0x400);
-        if (*(u8 *)(vendor_menu_r4.obj + 0x453) == 0 && (*(u8 *)(vendor_menu_r4.obj + 0x470) & 2)) {
-            *(float *)(vendor_menu_r4.obj + 0x458) = -1.0f;
-            vendor_menu_r4.state = 4;
+    } else if (vendor_menu.buy_step == VENDOR_BUY_ANSWERED) {
+        MobyAnimAdvance(&vendor_menu.models[VENDOR_MODEL_BUY_PANEL]);
+        if (vendor_menu.models[VENDOR_MODEL_BUY_PANEL].prev_seq == 0 &&
+            (vendor_menu.models[VENDOR_MODEL_BUY_PANEL].anim_flags & 2)) {
+            vendor_menu.models[VENDOR_MODEL_BUY_PANEL].anim_speed = -1.0f;
+            vendor_menu.buy_step = VENDOR_BUY_FINISH;
         }
-        moby_build_matrix(vendor_menu_r4.obj + 0x400);
-    } else if (vendor_menu_r4.state == 4) {
-        MobyAnimAdvance(vendor_menu_r4.obj + 0x400);
-        if (*(u8 *)(vendor_menu_r4.obj + 0x470) & 2) {
+        moby_build_matrix(&vendor_menu.models[VENDOR_MODEL_BUY_PANEL]);
+    } else if (vendor_menu.buy_step == VENDOR_BUY_FINISH) {
+        MobyAnimAdvance(&vendor_menu.models[VENDOR_MODEL_BUY_PANEL]);
+        if (vendor_menu.models[VENDOR_MODEL_BUY_PANEL].anim_flags & 2) {
             if (vendor_purchase_confirmed == 1) {
-                if (vendor_menu_r4.e[vendor_menu_r4.idx].sel == 1) {
-                    cost = vendor_menu_r4.f40
-                               ? item_price_table[vendor_menu_r4.e[vendor_menu_r4.idx].item].ammo_price_alt *
+                if (vendor_menu.rows[vendor_menu.selected].is_ammo == 1) {
+                    cost = vendor_menu.is_portable
+                               ? item_price_table[vendor_menu.rows[vendor_menu.selected].item].ammo_price_alt *
                                      vendor_buy_quantity
-                               : item_price_table[vendor_menu_r4.e[vendor_menu_r4.idx].item].ammo_price *
+                               : item_price_table[vendor_menu.rows[vendor_menu.selected].item].ammo_price *
                                      vendor_buy_quantity;
                 } else {
                     cost = gHavePersuader[0]
-                               ? item_price_table[vendor_menu_r4.e[vendor_menu_r4.idx].item].discount_price
-                               : item_price_table[vendor_menu_r4.e[vendor_menu_r4.idx].item].price;
+                               ? item_price_table[vendor_menu.rows[vendor_menu.selected].item].discount_price
+                               : item_price_table[vendor_menu.rows[vendor_menu.selected].item].price;
                 }
-                if (gBolts < cost && weapon_ammo_counts[vendor_menu_r4.e[vendor_menu_r4.idx].item] >=
-                                         item_price_table[vendor_menu_r4.e[vendor_menu_r4.idx].item].max_ammo) {
-                    Moby_PlaySound(0, 0, vendor_menu_r4.cam);
-                } else if (vendor_menu_r4.e[vendor_menu_r4.idx].sel == 1) {
-                    if (weapon_ammo_counts[vendor_menu_r4.e[vendor_menu_r4.idx].item] <
-                        item_price_table[vendor_menu_r4.e[vendor_menu_r4.idx].item].max_ammo) {
-                        price = (vendor_menu_r4.f40
-                                     ? item_price_table[vendor_menu_r4.e[vendor_menu_r4.idx].item].ammo_price_alt
-                                     : item_price_table[vendor_menu_r4.e[vendor_menu_r4.idx].item].ammo_price) *
+                if (gBolts < cost && weapon_ammo_counts[vendor_menu.rows[vendor_menu.selected].item] >=
+                                         item_price_table[vendor_menu.rows[vendor_menu.selected].item].max_ammo) {
+                    Moby_PlaySound(0, 0, vendor_menu.moby);
+                } else if (vendor_menu.rows[vendor_menu.selected].is_ammo == 1) {
+                    if (weapon_ammo_counts[vendor_menu.rows[vendor_menu.selected].item] <
+                        item_price_table[vendor_menu.rows[vendor_menu.selected].item].max_ammo) {
+                        price = (vendor_menu.is_portable
+                                     ? item_price_table[vendor_menu.rows[vendor_menu.selected].item].ammo_price_alt
+                                     : item_price_table[vendor_menu.rows[vendor_menu.selected].item].ammo_price) *
                                 vendor_buy_quantity;
                         if (gBolts >= price) {
-                            if (weapon_ammo_counts[vendor_menu_r4.e[vendor_menu_r4.idx].item] >
-                                item_price_table[vendor_menu_r4.e[vendor_menu_r4.idx].item].max_ammo) {
-                                weapon_ammo_counts[vendor_menu_r4.e[vendor_menu_r4.idx].item] =
-                                    item_price_table[vendor_menu_r4.e[vendor_menu_r4.idx].item].max_ammo;
+                            if (weapon_ammo_counts[vendor_menu.rows[vendor_menu.selected].item] >
+                                item_price_table[vendor_menu.rows[vendor_menu.selected].item].max_ammo) {
+                                weapon_ammo_counts[vendor_menu.rows[vendor_menu.selected].item] =
+                                    item_price_table[vendor_menu.rows[vendor_menu.selected].item].max_ammo;
                             }
                             n = vendor_buy_quantity;
-                            n -= add_ammo(vendor_menu_r4.e[vendor_menu_r4.idx].item, n);
-                            price = (vendor_menu_r4.f40
-                                         ? item_price_table[vendor_menu_r4.e[vendor_menu_r4.idx].item].ammo_price_alt
-                                         : item_price_table[vendor_menu_r4.e[vendor_menu_r4.idx].item].ammo_price) *
+                            n -= add_ammo(vendor_menu.rows[vendor_menu.selected].item, n);
+                            price = (vendor_menu.is_portable
+                                         ? item_price_table[vendor_menu.rows[vendor_menu.selected].item].ammo_price_alt
+                                         : item_price_table[vendor_menu.rows[vendor_menu.selected].item].ammo_price) *
                                     n;
-                            ((int *)(level_render_state_base + 0xA))[vendor_menu_r4.e[vendor_menu_r4.idx].item] += n;
-                            handle_vendor_auxiliary_moby_event(3);
+                            ((int *)VIA_BASE(weapon_ammo_bought_totals))[vendor_menu.rows[vendor_menu.selected].item] +=
+                                n;
+                            handle_vendor_auxiliary_moby_event(VENDOR_EVENT_BOUGHT_AMMO);
                             gBolts = gBolts - price;
-                            build_vendor_menu_rows(vendor_menu_r4.f40 != 0);
+                            build_vendor_menu_rows(vendor_menu.is_portable != 0);
                             set_scrolling_status_message(msg_string(TEXT_THANK_YOU));
-                            Moby_PlaySound(7, 0, vendor_menu_r4.cam);
+                            Moby_PlaySound(7, 0, vendor_menu.moby);
                         } else {
                             set_scrolling_status_message(msg_string(TEXT_CANT_AFFORD_THAT));
-                            Moby_PlaySound(0, 0, vendor_menu_r4.cam);
+                            Moby_PlaySound(0, 0, vendor_menu.moby);
                         }
                     } else {
-                        Moby_PlaySound(0, 0, vendor_menu_r4.cam);
+                        Moby_PlaySound(0, 0, vendor_menu.moby);
                     }
                 } else {
                     price = gHavePersuader[0]
-                                ? item_price_table[vendor_menu_r4.e[vendor_menu_r4.idx].item].discount_price
-                                : item_price_table[vendor_menu_r4.e[vendor_menu_r4.idx].item].price;
+                                ? item_price_table[vendor_menu.rows[vendor_menu.selected].item].discount_price
+                                : item_price_table[vendor_menu.rows[vendor_menu.selected].item].price;
                     if (gBolts >= price) {
-                        handle_vendor_auxiliary_moby_event(2);
-                        grant_inventory_item(vendor_menu_r4.e[vendor_menu_r4.idx].item, 1);
-                        vendor_menu_r4.f48 = vendor_menu_r4.e[vendor_menu_r4.idx].item;
-                        if (vendor_menu_r4.e[vendor_menu_r4.idx].item == 24) {
-                            hero_globals_base[0x2E12] = 1;
+                        handle_vendor_auxiliary_moby_event(VENDOR_EVENT_BOUGHT_ITEM);
+                        grant_inventory_item(vendor_menu.rows[vendor_menu.selected].item, 1);
+                        vendor_menu.bought_item = vendor_menu.rows[vendor_menu.selected].item;
+                        if (vendor_menu.rows[vendor_menu.selected].item == ITEM_DRONE_DEVICE) {
+                            ((Hero *)VIA_BASE(g_hero))->refill_drones = 1;
                         }
                         gBolts = gBolts - price;
-                        build_vendor_menu_rows(vendor_menu_r4.f40 != 0);
-                        if (vendor_menu_r4.f50 != -1)
-                            set_hud_element_flags(vendor_menu_r4.f50, 0);
-                        vendor_menu_r4.f50 = -1;
-                        if (vendor_menu_r4.e[vendor_menu_r4.idx].sel == 1) {
-                            vendor_menu_r4.f50 =
-                                show_hud_element(HUD_SLOT_AMMO | HUD_KEEP_VISIBLE | HUD_SWAP_AT_ONCE,
-                                                 vendor_menu_r4.e[vendor_menu_r4.idx].item + HUD_ICON_WEAPON_FIRST,
-                                                 initialize_numeric_hud_timer_and_base_dimensions, Hud_UpdateCounter,
-                                                 draw_weapon_ammo_hud_panel,
-                                                 &weapon_ammo_counts[vendor_menu_r4.e[vendor_menu_r4.idx].item],
-                                                 item_price_table[vendor_menu_r4.e[vendor_menu_r4.idx].item].max_ammo);
+                        build_vendor_menu_rows(vendor_menu.is_portable != 0);
+                        if (vendor_menu.ammo_hud != -1)
+                            set_hud_element_flags(vendor_menu.ammo_hud, 0);
+                        vendor_menu.ammo_hud = -1;
+                        if (vendor_menu.rows[vendor_menu.selected].is_ammo == 1) {
+                            vendor_menu.ammo_hud = show_hud_element(
+                                HUD_SLOT_AMMO | HUD_KEEP_VISIBLE | HUD_SWAP_AT_ONCE,
+                                vendor_menu.rows[vendor_menu.selected].item + HUD_ICON_WEAPON_FIRST,
+                                initialize_numeric_hud_timer_and_base_dimensions, Hud_UpdateCounter,
+                                draw_weapon_ammo_hud_panel,
+                                &weapon_ammo_counts[vendor_menu.rows[vendor_menu.selected].item],
+                                item_price_table[vendor_menu.rows[vendor_menu.selected].item].max_ammo);
                         } else {
-                            if (vendor_menu_r4.count - 1 < vendor_menu_r4.idx) {
-                                vendor_menu_r4.idx = vendor_menu_r4.count - 1;
+                            if (vendor_menu.row_count - 1 < vendor_menu.selected) {
+                                vendor_menu.selected = vendor_menu.row_count - 1;
                             }
                             initialize_vendor_selected_item_mobys();
                         }
                         set_scrolling_status_message(msg_string(TEXT_THANK_YOU));
-                        Moby_PlaySound(7, 0, vendor_menu_r4.cam);
+                        Moby_PlaySound(7, 0, vendor_menu.moby);
                     } else {
                         set_scrolling_status_message(msg_string(TEXT_CANT_AFFORD_THAT));
-                        Moby_PlaySound(0, 0, vendor_menu_r4.cam);
+                        Moby_PlaySound(0, 0, vendor_menu.moby);
                     }
                 }
             } else {
-                Moby_PlaySound(0, 0, vendor_menu_r4.cam);
+                Moby_PlaySound(0, 0, vendor_menu.moby);
             }
-            vendor_menu_r4.state = 0;
+            vendor_menu.buy_step = VENDOR_BUY_NONE;
         }
-        moby_build_matrix(vendor_menu_r4.obj + 0x400);
+        moby_build_matrix(&vendor_menu.models[VENDOR_MODEL_BUY_PANEL]);
     }
 }
-typedef struct {
-    u8 pad[12];
-    u8 count;
-    u8 padD[59];
-    void *slots[1];
-} PClassD;
-typedef struct VMobD {
-    u8 pad0[16];
-    Vec4 pos;
-    u8 pad20[2];
-    u8 class_id;
-    u8 pad23;
-    PClassD *pclass;
-    u8 pad28[10];
-    s16 h32;
-    u8 pad34[12];
-    Vec4 rot;
-    u8 frame;
-    u8 next_frame;
-    u8 pad52;
-    u8 b53;
-    f32 blend;
-    f32 f58;
-    u8 pad5C[20];
-    u8 b70;
-    u8 b71;
-    u8 pad72[6];
-    Vec4 *keys;
-    u8 pad7C[3];
-    u8 b7F;
-    u8 pad80[38];
-    s16 oclass;
-    u8 padA8[24];
-    f32 mtx[16];
-} VMobD;
-typedef struct {
-    s32 fD0;
-    s32 fD4;
-    s32 fD8;
-    char pad[0x14 - 0xC];
-} VItemD;
-typedef struct {
-    s32 state;
-    s32 f4;
-    s32 f8;
-    s32 fC;
-    char pad10[4];
-    VMobD *f14;
-    char pad18[4];
-    VMobD *f1c;
-    VMobD *f20;
-    VMobD *f24;
-    s32 f28;
-    char pad2C[20];
-    u32 f40;
-    char pad44[4];
-    s32 f48;
-    s32 f4c;
-    s32 f50;
-    char pad54[4];
-    s32 f58;
-    s32 f5c;
-    Vec4 f60;
-    Vec4 f70;
-    Vec4 f80[4];
-    Vec4 fC0;
-    VItemD fD0[16];
-    s32 f210;
-} VMenuD;
-typedef struct {
-    char pad[448];
-    s32 held;
-    s32 pressed;
-} PadD;
-typedef struct {
-    char pad[8];
-    s32 flags;
-} UpdD;
-typedef struct {
-    f32 p[3];
-    u8 flag;
-    u8 padD[3];
-    f32 rot[4];
-} CamKeyD;
-typedef struct {
-    char pad0[52];
-    s32 f34;
-    s32 f38;
-    s32 f3C;
-    s16 h40;
-    char pad42[2];
-    s16 h44;
-    char pad46[14];
-    CamKeyD *f54;
-    char pad58[288];
-    VMobD *f178[1];
-} CutD;
-typedef struct {
-    char pad0[320];
-    Vec4 pos;
-    char pad150[512];
-    f32 basis[12];
-} CamD;
-typedef struct {
-    char pad0[16];
-    s32 sound;
-} SoundD;
-typedef struct {
-    char pad0[16];
-    f32 f10;
-    f32 f14;
-    char pad18[8];
-    Vec4 v20;
-    char pad30[16];
-} Slot40D;
-typedef struct {
-    f32 f0;
-    f32 f4;
-    f32 f8;
-    char padC[4];
-    f32 f10;
-    f32 f14;
-    char pad18[8];
-    Vec4 v20;
-} Slot30D;
-typedef struct {
-    char pad0;
-    u8 b1;
-    char pad2[62];
-} RowD;
-typedef struct {
-    char pad[4240];
-    VMobD *moby;
-} HeroD;
 
-extern PadD g_controller_state;
-extern UpdD gDebugFreeCamLvl;
-extern Slot30D vendor_item_slot3_placement[];
+extern DebugFreeCam gDebugFreeCamLvl;
+extern VendorItemPlace vendor_item_slot3_placement[];
 extern Vec4 vendor_saved_camera_basis[3];
 extern u8 vendor_profile_mark_after_mobys[];
 extern u8 vendor_profile_mark_after_hero[];
@@ -1224,608 +861,463 @@ extern void initialize_vendor_selected_item_mobys();
 
 extern void restore_hero_after_vendor_exit_cutscene();
 
-#define vendor_menu_r (*(VMenuD *)&D_L00_001CA7C0)
-#define pad_state D_0013CA40
-#define upd_d D_L00_0016C158
-#define cut_d (*(CutD *)&D_L00_0016C960)
-#define cam_d (*(CamD *)&D_L00_00166D80)
-#define snd_d ((SoundD *)&D_L00_001C2488)
-#define slot40_d ((Slot40D *)&D_L00_001C92F0)
-#define slot30_d D_L00_001C9C30
-#define row_d ((RowD *)D_L00_00165F80)
-#define idx_d ((s32 *)&D_L00_001CA320)
-#define snap_d D_L00_00166080
-#define cls_d ((void **)&D_L00_00197680)
-#define t0_d D_L00_001611E8
-#define t1_d D_L00_001611F8
-#define t2_d D_L00_00161208
-#define off_a_d (*(Vec4 *)&D_L00_00161140)
-#define off_b_d (*(Vec4 *)&D_L00_00161160)
-#define off_c_d (*(Vec4 *)&D_L00_00161170)
-#define off_d_d (*(Vec4 *)&D_L00_00161180)
-#define fade_level_d (*(f32 *)&D_L00_0015F4FC)
-#define G1248_d D_L00_00161248
-#define G124C_d D_L00_0016124C
-#define G1F14_d D_L00_00161F14
-#define G1F18_d D_L00_00161F18
-#define G1F1C_d D_L00_00161F1C
-#define G1F20_d D_L00_00161F20
-#define G1F24_d D_L00_00161F24
-#define G1F34_d D_L00_00161F34
-#define G15F6BC_d D_L00_0015F6BC
-#define G15EE80_d D_0015EE80
-#define G15EE60_d D_0015EE60
-#define G16CBF0_d D_L00_0016CBF0
-#define d_00299108 ((void (*)(void))(func_L00_00299108))
-#define d_00297e70 ((void (*)(void))(func_L00_00299148))
-#define d_update_visible ((void (*)(void))(func_00213C78))
-#define d_0022dc50 ((void (*)(void))(func_0022EF68))
-#define d_timing ((void (*)(void *, s32))(func_001E9768))
-#define d_002070d0 ((void (*)(void))(func_L00_002076E8))
-#define d_00217b88 ((void (*)(void))(func_00218A80))
-#define d_scale ((s32 (*)(s32))(func_001F9850))
-#define d_blend ((void (*)(void *, s32, s32, s32))(func_00213DE0))
-#define d_voice ((s32 (*)(s32, s32, void *))(func_0022ED80))
-#define d_0020cb88 ((void (*)(void *, void *))(func_0020D9D8))
-#define d_0029ad08 ((void (*)(void))(func_L00_0029C070))
-#define d_0029ab70 ((void (*)(s32))(func_L00_0029BED8))
-#define d_0023ac78 ((void (*)(s32))(func_L00_0023B610))
-#define d_001f4600 ((void (*)(void *, void *))(func_001F49B0))
-#define d_0029f990 ((void (*)(void))(func_L00_002A0C20))
-#define d_ea9d8 ((void (*)(void *))(func_L00_002EBE88))
-#define d_eaa30 ((void (*)(void *))(func_L00_002EBEE0))
-#define d_00201a28 ((void (*)(void))(func_00202260))
-#define d_0029a330 ((void (*)(void))(func_L00_0029B6A0))
-#define d_0020c5f0 ((void (*)(void *, s32))(func_0020D440))
-#define d_00250df8 ((void (*)(void *))(func_L00_00251E30))
-#define d_0020d4f0 ((void (*)(void *, s32, s32, s32, s32))(func_0020E340))
-#define d_0029b4d8 ((void (*)(s32))(func_L00_0029C840))
-#define d_0020d580 ((void (*)(void *))(func_L00_002514B8))
-#define d_mtx_apply ((void (*)(void *, void *, void *))(func_001F9EC0))
-#define d_vadd ((void (*)(void *, void *, void *))(func_001F9BD8))
-#define d_00237ed0 ((void (*)(void *))(func_002391E8))
-#define d_scalef ((f32 (*)(f32))(func_001F9878))
-#define d_addang ((f32 (*)(f32, f32))(func_001FA748))
-#define d_cos ((f32 (*)(f32))(func_001F9FA8))
-#define d_001fa030 ((void (*)(void *, void *))(func_001FA1F8))
-#define d_helptext ((s32 (*)(s32))(func_001FE540))
-#define d_status ((void (*)(s32))(func_002391A8))
-#define d_meter_free ((void (*)(s32, s32))(func_001FFDA0))
-#define d_meter ((s32 (*)(s32, s32, void *, void *, void *, void *, s32))(func_001FFB38))
-#define d_0029ba78 ((void (*)(void))(func_L00_0029CDE0))
-#define d_002335a0 ((void (*)(void))(func_002348B8))
-#define d_00204a40 ((void (*)(s32, s32))(func_00205270))
-#define d_0020c880 ((void (*)(void *))(func_0020D6D0))
-#define d_0029b680 ((void (*)(void))(func_L00_0029C9E8))
-#define d_001f2d98 ((void (*)(void))(func_001F3140))
-#define d_0020c828 ((void (*)(void *))(func_0020D678))
-#define d_0029af80 ((void (*)(void))(func_L00_0029C2E8))
-#define d_002049f0 ((void (*)(s32))(func_00205220))
-#define d_mat_id ((void (*)(void *))(func_00125358))
-#define d_mat_a ((void (*)(void *, void *, f32))(func_001254A0))
-#define d_mat_b ((void (*)(void *, void *, f32))(func_00125548))
-#define d_mat_c ((void (*)(void *, void *, f32))(func_001253F8))
-#define d_001fa6c0 ((f32 (*)(s32))(func_001FA888))
-#define d_vscale ((void (*)(void *, void *, f32))(func_001F9C30))
-#define d_00213700 ((void (*)(void *))(func_00214550))
-#define d_00234b38 ((void (*)(void *))(func_L00_002353B8))
-#define d_0022ca50 ((void (*)(void))(func_0022DD68))
-#define d_cb1 ((void (*)(void))(func_L00_0023B0F8))
-#define d_cb2 ((void (*)(void))(func_L00_00236830))
-#define d_cb3 ((void (*)(void))(func_L00_0023B140))
-#define func_L00_0029D988_r func_L00_0029D988
 
-/* Updates the vendor menu state machine. */
-void func_L00_0029D988_r(void) {
+/* Does this part of the game still run while the free camera of the debug menu is on? */
+#define RUNS(part)                        \
+    ((gDebugFreeCamLvl.flags & (part)) || \
+     ((gDebugFreeCamLvl.flags & DEBUG_RUN_STEPS) && (*(s32 *)pad0_pressed & PAD_L3)))
+
+/* One frame of the vendor: it opens, the player picks from the row of items, it closes, or the scene of a new item
+   plays. The level goes on behind it only while it opens and closes. */
+void update_vendor_menu(void) {
     Vec4 a;
     Vec4 b;
     f32 m[4][4];
-    s32 st;
-    s32 ok;
+    s32 step;
+    s32 has_scene;
     s32 i;
     s32 j;
     s32 k;
     s32 id;
-    f32 k1;
-    f32 k2;
-    f32 k3;
-    f32 ang;
-    RowD *row;
-    CutD *cs;
-    CamKeyD *cam;
+    f32 pitch_speed;
+    f32 roll;
+    f32 yaw_speed;
+    f32 yaw;
+    HeroManipulator *door;
+    CutsceneState *scene;
+    CutsceneCameraKey *cam;
     f32 *rot;
-    VMobD *mb;
-    VMobD *m2;
-    Vec4 *keys;
-    s32 lim;
-    u8 flag;
+    Moby *moby;
+    Moby *actor;
+    Vec4 *path;
+    s32 first_chunk_frame;
+    u8 cut;
 
-    switch (vendor_menu_r.state) {
-        case 0:
-        case 2:
-            if (vendor_menu_r.f40 == 0 || vendor_menu_r.state == 2) {
-                if ((((upd_d.flags & (2)) || ((upd_d.flags & 0x10) && (*(s32 *)pad0_pressed & PAD_L3))))) {
-                    d_00299108();
+    switch (vendor_menu.step) {
+        case VENDOR_OPENING:
+        case VENDOR_CLOSING:
+            if (vendor_menu.is_portable == 0 || vendor_menu.step == VENDOR_CLOSING) {
+                if (RUNS(DEBUG_RUN_MOBYS)) {
+                    reset_frame_counters();
                 }
-                if ((((upd_d.flags & (2)) || ((upd_d.flags & 0x10) && (*(s32 *)pad0_pressed & PAD_L3))))) {
-                    d_update_visible();
-                    d_0022dc50();
+                if (RUNS(DEBUG_RUN_MOBYS)) {
+                    update_visible_resident_objects();
+                    enqueue_voice_request();
                 }
-                d_timing(t0_d, 3);
-                if ((((upd_d.flags & (1)) || ((upd_d.flags & 0x10) && (*(s32 *)pad0_pressed & PAD_L3))))) {
-                    d_002070d0();
+                Profile_Mark(vendor_profile_mark_after_mobys, 3);
+                if (RUNS(DEBUG_RUN_HERO)) {
+                    coordinate_hero_frame_update();
                 }
-                d_timing(t1_d, 7);
-                if ((((upd_d.flags & (4)) || ((upd_d.flags & 0x10) && (*(s32 *)pad0_pressed & PAD_L3))))) {
-                    d_00217b88();
+                Profile_Mark(vendor_profile_mark_after_hero, 7);
+                if (RUNS(DEBUG_RUN_PARTS)) {
+                    UpdateParts();
                 }
-                d_timing(t2_d, 5);
+                Profile_Mark(vendor_profile_mark_after_parts, 5);
             }
-            st = vendor_menu_r.state;
-            if (st == 0) {
-                fade_level_d -= 0.34f;
-                if (fade_level_d < 0.0f) {
-                    fade_level_d = 0.0f;
+            step = vendor_menu.step;
+            if (step == VENDOR_OPENING) {
+                gFadeLvl -= 0.34f;
+                if (gFadeLvl < 0.0f) {
+                    gFadeLvl = 0.0f;
                 }
-                vendor_menu_r.f4++;
-                if (vendor_menu_r.f4 >= d_scale(40) || vendor_menu_r.f40 != 0) {
-                    fade_level_d = 0.0f;
-                    vendor_menu_r.fC = 1;
-                    vendor_menu_r.state = 1;
-                    vendor_menu_r.f4 = 0;
-                    d_blend(vendor_menu_r.f1c, 3, 0, 8);
-                    vendor_menu_r.f1c->f58 = 1.0f;
-                    G1F20_d = 1;
-                    G1F1C_d = 8;
-                    d_voice(4, 0, vendor_menu_r.f1c);
+                vendor_menu.timer++;
+                if (vendor_menu.timer >= scale_ticks(40) || vendor_menu.is_portable != 0) {
+                    gFadeLvl = 0.0f;
+                    vendor_menu.draw_wanted = 1;
+                    vendor_menu.step = VENDOR_OPEN;
+                    vendor_menu.timer = 0;
+                    MobyBlendAnimation(vendor_menu.moby, 3, 0, 8);
+                    vendor_menu.moby->anim_speed = 1.0f;
+                    l00_vendor_opening_countdown_active = 1;
+                    vendor_opening_countdown_frames = 8;
+                    Moby_PlaySound(4, 0, vendor_menu.moby);
                 }
-            } else if (st == 2) {
-                ok = 0;
-                if (vendor_menu_r.f40 == 0 && vendor_menu_r.f48 >= 0) {
-                    if (idx_d[vendor_menu_r.f48] >= 0) {
-                        ok = 1;
+            } else if (step == VENDOR_CLOSING) {
+                has_scene = 0;
+                if (vendor_menu.is_portable == 0 && vendor_menu.bought_item >= 0) {
+                    if (vendor_exit_cutscene_ids_by_item[vendor_menu.bought_item] >= 0) {
+                        has_scene = 1;
                     }
                 }
-                vendor_menu_r.f4++;
-                if (vendor_menu_r.f4 >= d_scale(40) || vendor_menu_r.f40 != 0) {
-                    d_blend(vendor_menu_r.f1c, 1, 0, 8);
-                    row = row_d;
+                vendor_menu.timer++;
+                if (vendor_menu.timer >= scale_ticks(40) || vendor_menu.is_portable != 0) {
+                    MobyBlendAnimation(vendor_menu.moby, 1, 0, 8);
+                    door = vendor_slot_manipulators;
                     for (k = 0; k < 4; k++) {
-                        if (row->b1 == 1) {
-                            d_0020cb88(vendor_menu_r.f1c, row);
+                        if (door->attached == 1) {
+                            DetachManipulator(vendor_menu.moby, door);
                         }
-                        row++;
+                        door++;
                     }
-                    if (ok) {
-                        d_0029ad08();
+                    if (has_scene) {
+                        start_vendor_exit_cutscene();
                     } else {
-                        d_0029ab70(0);
-                        d_voice(6, 0, vendor_menu_r.f1c);
+                        close_vendor_menu(0);
+                        Moby_PlaySound(6, 0, vendor_menu.moby);
                     }
                 }
-                d_0023ac78(1);
+                update_hud_elements(1);
             }
-            if (vendor_menu_r.f4 <= d_scale(36)) {
-                d_001f4600(d_0029f990, vendor_menu_r.f1c);
+            if (vendor_menu.timer <= scale_ticks(36)) {
+                AddDrawCallback(draw_vendor_inset_quads, vendor_menu.moby);
             }
-            if (vendor_menu_r.f40 == 0) {
-                d_ea9d8(&vendor_menu_r.f60);
-                d_eaa30(&vendor_menu_r.f70);
+            if (vendor_menu.is_portable == 0) {
+                set_camera_position(&vendor_menu.camera_pos);
+                set_camera_rotation(&vendor_menu.camera_rot);
             }
-            d_00201a28();
-            if ((((upd_d.flags & (2)) || ((upd_d.flags & 0x10) && (*(s32 *)pad0_pressed & PAD_L3))))) {
-                d_00297e70();
+            UpdateAllPointLights();
+            if (RUNS(DEBUG_RUN_MOBYS)) {
+                update_game_frame_and_idle_counters();
             }
             break;
-        case 1:
-            if (G1248_d == 0 && *(s16 *)cd_read_active == 0 && G124C_d != 0) {
-                d_0029a330();
-                vendor_menu_r.f24 = vendor_menu_r.f14;
-                d_0020c5f0(vendor_menu_r.f24, 12);
-                vendor_menu_r.f24->h32 = 64;
-                vendor_menu_r.f24->rot.f[2] = vendor_menu_r.f1c->rot.f[2];
-                d_00250df8(vendor_menu_r.f24);
-                d_0020d4f0(vendor_menu_r.f24, 0x202020, 14, 14, 0);
-                G1248_d = 1;
-                G124C_d = 0;
-                d_0029b4d8(1);
+        case VENDOR_OPEN:
+            if (vendor_auxiliary_moby_active == 0 && *(s16 *)cd_read_active == 0 &&
+                vendor_auxiliary_moby_load_pending != 0) {
+                decompress_and_relocate_vendor_moby_assets();
+                vendor_menu.shopkeeper = (Moby *)vendor_menu.memory;
+                InitMobyInstance(vendor_menu.shopkeeper, MOBY_CLASS_SHOPKEEPER);
+                vendor_menu.shopkeeper->draw_dist = 64;
+                vendor_menu.shopkeeper->rot.z = vendor_menu.moby->rot.z;
+                moby_build_matrix(vendor_menu.shopkeeper);
+                pack_render_command_fields(vendor_menu.shopkeeper, 0x202020, 14, 14, 0);
+                vendor_auxiliary_moby_active = 1;
+                vendor_auxiliary_moby_load_pending = 0;
+                handle_vendor_auxiliary_moby_event(VENDOR_EVENT_OPENED);
             }
-            d_0020d580(vendor_menu_r.f1c);
-            d_00250df8(vendor_menu_r.f1c);
-            if (G1248_d == 1) {
-                d_mtx_apply(&vendor_menu_r.f24->pos, &off_a_d, vendor_menu_r.f1c->mtx);
-                d_vadd(&vendor_menu_r.f24->pos, &vendor_menu_r.f24->pos, &vendor_menu_r.f1c->pos);
-                d_0020d580(vendor_menu_r.f24);
-                d_00250df8(vendor_menu_r.f24);
-                d_00237ed0(vendor_menu_r.f24);
+            MobyAnimAdvance(vendor_menu.moby);
+            moby_build_matrix(vendor_menu.moby);
+            if (vendor_auxiliary_moby_active == 1) {
+                transform_vector_by_basis(&vendor_menu.shopkeeper->pos, &vendor_auxiliary_moby_local_offset,
+                                          &vendor_menu.moby->rot_row0);
+                FastVecAdd(&vendor_menu.shopkeeper->pos, &vendor_menu.shopkeeper->pos, &vendor_menu.moby->pos);
+                MobyAnimAdvance(vendor_menu.shopkeeper);
+                moby_build_matrix(vendor_menu.shopkeeper);
+                update_resident_dialogue_animation_state(vendor_menu.shopkeeper);
             }
-            k1 = -0.05f;
-            k2 = -0.36f;
-            d_mtx_apply(&vendor_menu_r.f20[0].pos, &off_c_d, vendor_menu_r.f1c->mtx);
-            k3 = 0.05f;
-            d_vadd(&vendor_menu_r.f20[0].pos, &vendor_menu_r.f20[0].pos, &vendor_menu_r.f1c->pos);
-            vendor_menu_r.f20[0].rot.f[0] = d_addang(vendor_menu_r.f20[0].rot.f[0], d_scalef(k1));
-            vendor_menu_r.f20[0].rot.f[1] = k2;
-            vendor_menu_r.f20[0].rot.f[2] = d_addang(vendor_menu_r.f20[0].rot.f[2], d_scalef(k3));
-            d_00250df8(&vendor_menu_r.f20[0]);
-            d_mtx_apply(&vendor_menu_r.f20[5].pos, &off_d_d, vendor_menu_r.f1c->mtx);
-            d_vadd(&vendor_menu_r.f20[5].pos, &vendor_menu_r.f20[5].pos, &vendor_menu_r.f1c->pos);
-            vendor_menu_r.f20[5].rot.f[0] = d_addang(vendor_menu_r.f20[5].rot.f[0], d_scalef(k1));
-            vendor_menu_r.f20[5].rot.f[1] = k2;
-            vendor_menu_r.f20[5].rot.f[2] = d_addang(vendor_menu_r.f20[5].rot.f[2], d_scalef(k3));
-            d_00250df8(&vendor_menu_r.f20[5]);
-            G1F24_d = d_addang(G1F24_d, d_scalef(k3));
-            d_0020d580(&vendor_menu_r.f20[1]);
-            if (!vendor_menu_r.f20[1].b53 && (vendor_menu_r.f20[1].b70 & 2)) {
-                d_blend(&vendor_menu_r.f20[1], 1, 0, 8);
+            pitch_speed = -0.05f;
+            roll = -0.36f;
+            transform_vector_by_basis(&vendor_menu.models[VENDOR_MODEL_PRICE_BOLT].pos, &vendor_spin_moby0_local_offset,
+                                      &vendor_menu.moby->rot_row0);
+            yaw_speed = 0.05f;
+            FastVecAdd(&vendor_menu.models[VENDOR_MODEL_PRICE_BOLT].pos,
+                       &vendor_menu.models[VENDOR_MODEL_PRICE_BOLT].pos, &vendor_menu.moby->pos);
+            vendor_menu.models[VENDOR_MODEL_PRICE_BOLT].rot.x =
+                FastAddRots(vendor_menu.models[VENDOR_MODEL_PRICE_BOLT].rot.x, multiply_global_factor(pitch_speed));
+            vendor_menu.models[VENDOR_MODEL_PRICE_BOLT].rot.y = roll;
+            vendor_menu.models[VENDOR_MODEL_PRICE_BOLT].rot.z =
+                FastAddRots(vendor_menu.models[VENDOR_MODEL_PRICE_BOLT].rot.z, multiply_global_factor(yaw_speed));
+            moby_build_matrix(&vendor_menu.models[VENDOR_MODEL_PRICE_BOLT]);
+            transform_vector_by_basis(&vendor_menu.models[VENDOR_MODEL_BUY_BOLT].pos, &vendor_spin_moby5_local_offset,
+                                      &vendor_menu.moby->rot_row0);
+            FastVecAdd(&vendor_menu.models[VENDOR_MODEL_BUY_BOLT].pos, &vendor_menu.models[VENDOR_MODEL_BUY_BOLT].pos,
+                       &vendor_menu.moby->pos);
+            vendor_menu.models[VENDOR_MODEL_BUY_BOLT].rot.x =
+                FastAddRots(vendor_menu.models[VENDOR_MODEL_BUY_BOLT].rot.x, multiply_global_factor(pitch_speed));
+            vendor_menu.models[VENDOR_MODEL_BUY_BOLT].rot.y = roll;
+            vendor_menu.models[VENDOR_MODEL_BUY_BOLT].rot.z =
+                FastAddRots(vendor_menu.models[VENDOR_MODEL_BUY_BOLT].rot.z, multiply_global_factor(yaw_speed));
+            moby_build_matrix(&vendor_menu.models[VENDOR_MODEL_BUY_BOLT]);
+            vendor_item_spin_angle = FastAddRots(vendor_item_spin_angle, multiply_global_factor(yaw_speed));
+            MobyAnimAdvance(&vendor_menu.models[VENDOR_MODEL_ITEM]);
+            if (!vendor_menu.models[VENDOR_MODEL_ITEM].prev_seq &&
+                (vendor_menu.models[VENDOR_MODEL_ITEM].anim_flags & 2)) {
+                MobyBlendAnimation(&vendor_menu.models[VENDOR_MODEL_ITEM], 1, 0, 8);
             }
-            d_00250df8(&vendor_menu_r.f20[1]);
+            moby_build_matrix(&vendor_menu.models[VENDOR_MODEL_ITEM]);
             b.q = 0;
-            b.f[2] = d_cos(G1F24_d) / 20.0f;
+            b.f[2] = FastSin(vendor_item_spin_angle) / 20.0f;
             a.q = b.q;
-            d_vadd(&a, &off_b_d, &a);
-            d_vadd(&a, &a, &slot40_d[(vendor_menu_r.fD0[vendor_menu_r.f58]).fD0].v20);
-            d_mtx_apply(&vendor_menu_r.f20[2].pos, &a, vendor_menu_r.f1c->mtx);
-            d_vadd(&vendor_menu_r.f20[2].pos, &vendor_menu_r.f20[2].pos, &vendor_menu_r.f1c->pos);
-            vendor_menu_r.f20[2].rot.f[0] = slot40_d[(vendor_menu_r.fD0[vendor_menu_r.f58]).fD0].f10;
-            vendor_menu_r.f20[2].rot.f[1] = slot40_d[(vendor_menu_r.fD0[vendor_menu_r.f58]).fD0].f14;
-            vendor_menu_r.f20[2].rot.f[2] = G1F24_d;
-            d_00250df8(&vendor_menu_r.f20[2]);
+            FastVecAdd(&a, &vendor_item_display_local_offset, &a);
+            FastVecAdd(&a, &a, &vendor_item_slot2_placement[vendor_menu.rows[vendor_menu.selected].item].offset);
+            transform_vector_by_basis(&vendor_menu.models[VENDOR_MODEL_AMMO_HOLOGRAM].pos, &a,
+                                      &vendor_menu.moby->rot_row0);
+            FastVecAdd(&vendor_menu.models[VENDOR_MODEL_AMMO_HOLOGRAM].pos,
+                       &vendor_menu.models[VENDOR_MODEL_AMMO_HOLOGRAM].pos, &vendor_menu.moby->pos);
+            vendor_menu.models[VENDOR_MODEL_AMMO_HOLOGRAM].rot.x =
+                vendor_item_slot2_placement[vendor_menu.rows[vendor_menu.selected].item].rot.f[0];
+            vendor_menu.models[VENDOR_MODEL_AMMO_HOLOGRAM].rot.y =
+                vendor_item_slot2_placement[vendor_menu.rows[vendor_menu.selected].item].rot.f[1];
+            vendor_menu.models[VENDOR_MODEL_AMMO_HOLOGRAM].rot.z = vendor_item_spin_angle;
+            moby_build_matrix(&vendor_menu.models[VENDOR_MODEL_AMMO_HOLOGRAM]);
             b.q = 0;
-            b.f[2] = d_cos(G1F24_d) / 20.0f;
+            b.f[2] = FastSin(vendor_item_spin_angle) / 20.0f;
             a.q = b.q;
-            d_vadd(&a, &off_b_d, &a);
-            d_vadd(&a, &a, &slot30_d[(vendor_menu_r.fD0[vendor_menu_r.f58]).fD0].v20);
-            d_mtx_apply(&vendor_menu_r.f20[3].pos, &a, vendor_menu_r.f1c->mtx);
-            d_vadd(&vendor_menu_r.f20[3].pos, &vendor_menu_r.f20[3].pos, &vendor_menu_r.f1c->pos);
-            vendor_menu_r.f20[3].rot.f[0] = slot30_d[(vendor_menu_r.fD0[vendor_menu_r.f58]).fD0].f10;
-            vendor_menu_r.f20[3].rot.f[1] = slot30_d[(vendor_menu_r.fD0[vendor_menu_r.f58]).fD0].f14;
-            vendor_menu_r.f20[3].rot.f[2] = G1F24_d;
-            d_0020d580(&vendor_menu_r.f20[3]);
-            if (!vendor_menu_r.f20[3].b53 && (vendor_menu_r.f20[3].b70 & 2)) {
-                d_blend(&vendor_menu_r.f20[3], 1, 0, 8);
+            FastVecAdd(&a, &vendor_item_display_local_offset, &a);
+            FastVecAdd(&a, &a, &vendor_item_slot3_placement[vendor_menu.rows[vendor_menu.selected].item].offset);
+            transform_vector_by_basis(&vendor_menu.models[VENDOR_MODEL_ITEM_HOLOGRAM].pos, &a,
+                                      &vendor_menu.moby->rot_row0);
+            FastVecAdd(&vendor_menu.models[VENDOR_MODEL_ITEM_HOLOGRAM].pos,
+                       &vendor_menu.models[VENDOR_MODEL_ITEM_HOLOGRAM].pos, &vendor_menu.moby->pos);
+            vendor_menu.models[VENDOR_MODEL_ITEM_HOLOGRAM].rot.x =
+                vendor_item_slot3_placement[vendor_menu.rows[vendor_menu.selected].item].rot.f[0];
+            vendor_menu.models[VENDOR_MODEL_ITEM_HOLOGRAM].rot.y =
+                vendor_item_slot3_placement[vendor_menu.rows[vendor_menu.selected].item].rot.f[1];
+            vendor_menu.models[VENDOR_MODEL_ITEM_HOLOGRAM].rot.z = vendor_item_spin_angle;
+            MobyAnimAdvance(&vendor_menu.models[VENDOR_MODEL_ITEM_HOLOGRAM]);
+            if (!vendor_menu.models[VENDOR_MODEL_ITEM_HOLOGRAM].prev_seq &&
+                (vendor_menu.models[VENDOR_MODEL_ITEM_HOLOGRAM].anim_flags & 2)) {
+                MobyBlendAnimation(&vendor_menu.models[VENDOR_MODEL_ITEM_HOLOGRAM], 1, 0, 8);
             }
-            d_00250df8(&vendor_menu_r.f20[3]);
-            b.f[0] = slot30_d[(vendor_menu_r.fD0[vendor_menu_r.f58]).fD0].f0;
-            b.f[1] = slot30_d[(vendor_menu_r.fD0[vendor_menu_r.f58]).fD0].f4;
-            b.f[2] = slot30_d[(vendor_menu_r.fD0[vendor_menu_r.f58]).fD0].f8;
-            d_001fa030(vendor_menu_r.f20[3].mtx, &vendor_menu_r.f20[3].rot);
-            d_mtx_apply(&b, &b, vendor_menu_r.f20[3].mtx);
-            d_vadd(&vendor_menu_r.f20[3].pos, &vendor_menu_r.f20[3].pos, &b);
-            vendor_menu_r.f4++;
-            if (vendor_menu_r.f5c == 0 && G1F18_d == 0) {
-                if (vendor_menu_r.f210 < 8) {
-                    if ((pad_state.pressed & PAD_RIGHT)) {
-                        if (vendor_menu_r.f58 < vendor_menu_r.f210 - 1) {
-                            G1F34_d = 1;
-                            d_0029b4d8(0);
-                            vendor_menu_r.f58++;
-                            d_voice(1, 0, vendor_menu_r.f1c);
-                            d_status(d_helptext(vendor_item_info[(vendor_menu_r.fD0[vendor_menu_r.f58]).fD0].pad[3]));
-                            if (vendor_menu_r.f50 != -1) {
-                                d_meter_free(vendor_menu_r.f50, 0);
+            moby_build_matrix(&vendor_menu.models[VENDOR_MODEL_ITEM_HOLOGRAM]);
+            b.f[0] = vendor_item_slot3_placement[vendor_menu.rows[vendor_menu.selected].item].center.f[0];
+            b.f[1] = vendor_item_slot3_placement[vendor_menu.rows[vendor_menu.selected].item].center.f[1];
+            b.f[2] = vendor_item_slot3_placement[vendor_menu.rows[vendor_menu.selected].item].center.f[2];
+            euler_rotation_basis(&vendor_menu.models[VENDOR_MODEL_ITEM_HOLOGRAM].rot_row0,
+                                 &vendor_menu.models[VENDOR_MODEL_ITEM_HOLOGRAM].rot);
+            transform_vector_by_basis(&b, &b, &vendor_menu.models[VENDOR_MODEL_ITEM_HOLOGRAM].rot_row0);
+            FastVecAdd(&vendor_menu.models[VENDOR_MODEL_ITEM_HOLOGRAM].pos,
+                       &vendor_menu.models[VENDOR_MODEL_ITEM_HOLOGRAM].pos, &b);
+            vendor_menu.timer++;
+            if (vendor_menu.buy_step == VENDOR_BUY_NONE && l00_vendor_close_pending == 0) {
+                if (vendor_menu.row_count < 8) {
+                    if ((g_controller_state.pressed_unmasked & PAD_RIGHT)) {
+                        if (vendor_menu.selected < vendor_menu.row_count - 1) {
+                            vendor_selection_changed = 1;
+                            handle_vendor_auxiliary_moby_event(VENDOR_EVENT_OTHER_ITEM);
+                            vendor_menu.selected++;
+                            Moby_PlaySound(1, 0, vendor_menu.moby);
+                            set_scrolling_status_message(
+                                msg_string(vendor_item_info[vendor_menu.rows[vendor_menu.selected].item].text_id));
+                            if (vendor_menu.ammo_hud != -1) {
+                                set_hud_element_flags(vendor_menu.ammo_hud, 0);
                             }
-                            vendor_menu_r.f50 = -1;
-                            if ((vendor_menu_r.fD0[vendor_menu_r.f58]).fD4 == 1) {
-                                vendor_menu_r.f50 =
-                                    d_meter(HUD_SLOT_AMMO | HUD_KEEP_VISIBLE | HUD_SWAP_AT_ONCE,
-                                            (vendor_menu_r.fD0[vendor_menu_r.f58]).fD0 + HUD_ICON_WEAPON_FIRST, d_cb1,
-                                            d_cb2, d_cb3,
-                                            &((*(s32 *)((char *)&weapon_ammo_counts +
-                                                        ((vendor_menu_r.fD0[vendor_menu_r.f58]).fD0) * 4))),
-                                            item_price_table[(vendor_menu_r.fD0[vendor_menu_r.f58]).fD0].max_ammo);
+                            vendor_menu.ammo_hud = -1;
+                            if (vendor_menu.rows[vendor_menu.selected].is_ammo == 1) {
+                                vendor_menu.ammo_hud = show_hud_element(
+                                    HUD_SLOT_AMMO | HUD_KEEP_VISIBLE | HUD_SWAP_AT_ONCE,
+                                    vendor_menu.rows[vendor_menu.selected].item + HUD_ICON_WEAPON_FIRST,
+                                    initialize_numeric_hud_timer_and_base_dimensions, Hud_UpdateCounter,
+                                    draw_weapon_ammo_hud_panel,
+                                    &weapon_ammo_counts[vendor_menu.rows[vendor_menu.selected].item],
+                                    item_price_table[vendor_menu.rows[vendor_menu.selected].item].max_ammo);
                             }
                         }
                     }
-                    if ((pad_state.pressed & PAD_LEFT)) {
-                        if (vendor_menu_r.f58 > 0) {
-                            G1F34_d = 1;
-                            d_0029b4d8(0);
-                            vendor_menu_r.f58--;
-                            d_voice(1, 0, vendor_menu_r.f1c);
-                            d_status(d_helptext(vendor_item_info[(vendor_menu_r.fD0[vendor_menu_r.f58]).fD0].pad[3]));
-                            if (vendor_menu_r.f50 != -1) {
-                                d_meter_free(vendor_menu_r.f50, 0);
+                    if ((g_controller_state.pressed_unmasked & PAD_LEFT)) {
+                        if (vendor_menu.selected > 0) {
+                            vendor_selection_changed = 1;
+                            handle_vendor_auxiliary_moby_event(VENDOR_EVENT_OTHER_ITEM);
+                            vendor_menu.selected--;
+                            Moby_PlaySound(1, 0, vendor_menu.moby);
+                            set_scrolling_status_message(
+                                msg_string(vendor_item_info[vendor_menu.rows[vendor_menu.selected].item].text_id));
+                            if (vendor_menu.ammo_hud != -1) {
+                                set_hud_element_flags(vendor_menu.ammo_hud, 0);
                             }
-                            vendor_menu_r.f50 = -1;
-                            if ((vendor_menu_r.fD0[vendor_menu_r.f58]).fD4 == 1) {
-                                vendor_menu_r.f50 =
-                                    d_meter(HUD_SLOT_AMMO | HUD_KEEP_VISIBLE | HUD_SWAP_AT_ONCE,
-                                            (vendor_menu_r.fD0[vendor_menu_r.f58]).fD0 + HUD_ICON_WEAPON_FIRST, d_cb1,
-                                            d_cb2, d_cb3,
-                                            &((*(s32 *)((char *)&weapon_ammo_counts +
-                                                        ((vendor_menu_r.fD0[vendor_menu_r.f58]).fD0) * 4))),
-                                            item_price_table[(vendor_menu_r.fD0[vendor_menu_r.f58]).fD0].max_ammo);
+                            vendor_menu.ammo_hud = -1;
+                            if (vendor_menu.rows[vendor_menu.selected].is_ammo == 1) {
+                                vendor_menu.ammo_hud = show_hud_element(
+                                    HUD_SLOT_AMMO | HUD_KEEP_VISIBLE | HUD_SWAP_AT_ONCE,
+                                    vendor_menu.rows[vendor_menu.selected].item + HUD_ICON_WEAPON_FIRST,
+                                    initialize_numeric_hud_timer_and_base_dimensions, Hud_UpdateCounter,
+                                    draw_weapon_ammo_hud_panel,
+                                    &weapon_ammo_counts[vendor_menu.rows[vendor_menu.selected].item],
+                                    item_price_table[vendor_menu.rows[vendor_menu.selected].item].max_ammo);
                             }
                         }
                     }
                 } else {
-                    if ((pad_state.pressed & PAD_RIGHT)) {
-                        if (vendor_menu_r.f4c <= 56) {
-                            G1F34_d = 1;
-                            vendor_menu_r.f4c += 56;
-                            d_voice(1, 0, vendor_menu_r.f1c);
-                            d_0029b4d8(0);
-                            if (vendor_menu_r.f58 < vendor_menu_r.f210 - 1) {
-                                vendor_menu_r.f58++;
+                    if ((g_controller_state.pressed_unmasked & PAD_RIGHT)) {
+                        if (vendor_menu.row_scroll <= VENDOR_ITEM_WIDTH) {
+                            vendor_selection_changed = 1;
+                            vendor_menu.row_scroll += VENDOR_ITEM_WIDTH;
+                            Moby_PlaySound(1, 0, vendor_menu.moby);
+                            handle_vendor_auxiliary_moby_event(VENDOR_EVENT_OTHER_ITEM);
+                            if (vendor_menu.selected < vendor_menu.row_count - 1) {
+                                vendor_menu.selected++;
                             } else {
-                                vendor_menu_r.f58 = 0;
+                                vendor_menu.selected = 0;
                             }
-                            d_status(d_helptext(vendor_item_info[(vendor_menu_r.fD0[vendor_menu_r.f58]).fD0].pad[3]));
-                            if (vendor_menu_r.f50 != -1) {
-                                d_meter_free(vendor_menu_r.f50, 0);
+                            set_scrolling_status_message(
+                                msg_string(vendor_item_info[vendor_menu.rows[vendor_menu.selected].item].text_id));
+                            if (vendor_menu.ammo_hud != -1) {
+                                set_hud_element_flags(vendor_menu.ammo_hud, 0);
                             }
-                            vendor_menu_r.f50 = -1;
-                            if ((vendor_menu_r.fD0[vendor_menu_r.f58]).fD4 == 1) {
-                                vendor_menu_r.f50 =
-                                    d_meter(HUD_SLOT_AMMO | HUD_KEEP_VISIBLE | HUD_SWAP_AT_ONCE,
-                                            (vendor_menu_r.fD0[vendor_menu_r.f58]).fD0 + HUD_ICON_WEAPON_FIRST, d_cb1,
-                                            d_cb2, d_cb3,
-                                            &((*(s32 *)((char *)&weapon_ammo_counts +
-                                                        ((vendor_menu_r.fD0[vendor_menu_r.f58]).fD0) * 4))),
-                                            item_price_table[(vendor_menu_r.fD0[vendor_menu_r.f58]).fD0].max_ammo);
+                            vendor_menu.ammo_hud = -1;
+                            if (vendor_menu.rows[vendor_menu.selected].is_ammo == 1) {
+                                vendor_menu.ammo_hud = show_hud_element(
+                                    HUD_SLOT_AMMO | HUD_KEEP_VISIBLE | HUD_SWAP_AT_ONCE,
+                                    vendor_menu.rows[vendor_menu.selected].item + HUD_ICON_WEAPON_FIRST,
+                                    initialize_numeric_hud_timer_and_base_dimensions, Hud_UpdateCounter,
+                                    draw_weapon_ammo_hud_panel,
+                                    &weapon_ammo_counts[vendor_menu.rows[vendor_menu.selected].item],
+                                    item_price_table[vendor_menu.rows[vendor_menu.selected].item].max_ammo);
                             }
                         }
                     }
-                    if ((pad_state.pressed & PAD_LEFT)) {
-                        if (vendor_menu_r.f4c >= -56) {
-                            G1F34_d = 1;
-                            vendor_menu_r.f4c -= 56;
-                            d_voice(1, 0, vendor_menu_r.f1c);
-                            d_0029b4d8(0);
-                            if (vendor_menu_r.f58 > 0) {
-                                vendor_menu_r.f58--;
+                    if ((g_controller_state.pressed_unmasked & PAD_LEFT)) {
+                        if (vendor_menu.row_scroll >= -VENDOR_ITEM_WIDTH) {
+                            vendor_selection_changed = 1;
+                            vendor_menu.row_scroll -= VENDOR_ITEM_WIDTH;
+                            Moby_PlaySound(1, 0, vendor_menu.moby);
+                            handle_vendor_auxiliary_moby_event(VENDOR_EVENT_OTHER_ITEM);
+                            if (vendor_menu.selected > 0) {
+                                vendor_menu.selected--;
                             } else {
-                                vendor_menu_r.f58 = vendor_menu_r.f210 - 1;
+                                vendor_menu.selected = vendor_menu.row_count - 1;
                             }
-                            d_status(d_helptext(vendor_item_info[(vendor_menu_r.fD0[vendor_menu_r.f58]).fD0].pad[3]));
-                            if (vendor_menu_r.f50 != -1) {
-                                d_meter_free(vendor_menu_r.f50, 0);
+                            set_scrolling_status_message(
+                                msg_string(vendor_item_info[vendor_menu.rows[vendor_menu.selected].item].text_id));
+                            if (vendor_menu.ammo_hud != -1) {
+                                set_hud_element_flags(vendor_menu.ammo_hud, 0);
                             }
-                            vendor_menu_r.f50 = -1;
-                            if ((vendor_menu_r.fD0[vendor_menu_r.f58]).fD4 == 1) {
-                                vendor_menu_r.f50 =
-                                    d_meter(HUD_SLOT_AMMO | HUD_KEEP_VISIBLE | HUD_SWAP_AT_ONCE,
-                                            (vendor_menu_r.fD0[vendor_menu_r.f58]).fD0 + HUD_ICON_WEAPON_FIRST, d_cb1,
-                                            d_cb2, d_cb3,
-                                            &((*(s32 *)((char *)&weapon_ammo_counts +
-                                                        ((vendor_menu_r.fD0[vendor_menu_r.f58]).fD0) * 4))),
-                                            item_price_table[(vendor_menu_r.fD0[vendor_menu_r.f58]).fD0].max_ammo);
+                            vendor_menu.ammo_hud = -1;
+                            if (vendor_menu.rows[vendor_menu.selected].is_ammo == 1) {
+                                vendor_menu.ammo_hud = show_hud_element(
+                                    HUD_SLOT_AMMO | HUD_KEEP_VISIBLE | HUD_SWAP_AT_ONCE,
+                                    vendor_menu.rows[vendor_menu.selected].item + HUD_ICON_WEAPON_FIRST,
+                                    initialize_numeric_hud_timer_and_base_dimensions, Hud_UpdateCounter,
+                                    draw_weapon_ammo_hud_panel,
+                                    &weapon_ammo_counts[vendor_menu.rows[vendor_menu.selected].item],
+                                    item_price_table[vendor_menu.rows[vendor_menu.selected].item].max_ammo);
                             }
                         }
                     }
                 }
-                if ((pad_state.pressed & PAD_CROSS) && (vendor_menu_r.fD0[vendor_menu_r.f58]).fD8 == 0) {
-                    vendor_menu_r.f5c = 1;
-                    d_voice(0, 0, vendor_menu_r.f1c);
+                if ((g_controller_state.pressed_unmasked & PAD_CROSS) &&
+                    vendor_menu.rows[vendor_menu.selected].locked == 0) {
+                    vendor_menu.buy_step = VENDOR_BUY_START;
+                    Moby_PlaySound(0, 0, vendor_menu.moby);
                 }
-                if ((pad_state.pressed & PAD_TRIANGLE) && G124C_d == 0) {
-                    G1F14_d = 8;
-                    G1F18_d = 1;
-                    d_voice(5, 0, vendor_menu_r.f1c);
+                if ((g_controller_state.pressed_unmasked & PAD_TRIANGLE) && vendor_auxiliary_moby_load_pending == 0) {
+                    vendor_close_delay_frames_remaining = 8;
+                    l00_vendor_close_pending = 1;
+                    Moby_PlaySound(5, 0, vendor_menu.moby);
                 }
             }
-            d_0029ba78();
-            if (G1F20_d == 1) {
-                if (G1F1C_d == 0) {
-                    G1F20_d = 0;
+            update_vendor_purchase();
+            if (l00_vendor_opening_countdown_active == 1) {
+                if (vendor_opening_countdown_frames == 0) {
+                    l00_vendor_opening_countdown_active = 0;
                 } else {
-                    G1F1C_d--;
+                    vendor_opening_countdown_frames--;
                 }
             }
-            if (G1F18_d == 1) {
-                if (--G1F14_d == 0) {
-                    G15F6BC_d = 1;
-                    d_002335a0();
-                    d_blend(vendor_menu_r.f1c, 4, 9, 8);
-                    vendor_menu_r.f1c->f58 = G15EE60_d * -0.5f;
-                    if (vendor_menu_r.f40 != 0) {
-                        qcopy((char *)&cam_d.pos + 16, &vendor_menu_r.f70);
+            if (l00_vendor_close_pending == 1) {
+                if (--vendor_close_delay_frames_remaining == 0) {
+                    skip_frame = 1;
+                    select_level_vu_chain();
+                    MobyBlendAnimation(vendor_menu.moby, 4, 9, 8);
+                    vendor_menu.moby->anim_speed = frame_scale * -0.5f;
+                    if (vendor_menu.is_portable != 0) {
+                        qcopy(&gCameraLvl.rot, &vendor_menu.camera_rot);
                     }
-                    ((Vec4 *)cam_d.basis)[0].q = snap_d[0].q;
-                    ((Vec4 *)cam_d.basis)[1].q = snap_d[1].q;
-                    ((Vec4 *)cam_d.basis)[2].q = snap_d[2].q;
-                    vendor_menu_r.state = 2;
-                    vendor_menu_r.f8 = 0;
-                    vendor_menu_r.f4 = 0;
-                    if (((HeroD *)(&g_hero))->moby != 0) {
-                        d_00204a40(((HeroD *)(&g_hero))->moby->oclass, -1);
-                        ((HeroD *)(&g_hero))->moby->pclass = cls_d[((HeroD *)(&g_hero))->moby->class_id];
-                        d_0020c880(((HeroD *)(&g_hero))->moby);
+                    {
+                        Vec4 *matrix = gCameraLvl.matrix;
+                        matrix[0].q = vendor_saved_camera_basis[0].q;
+                        matrix[1].q = vendor_saved_camera_basis[1].q;
+                        matrix[2].q = vendor_saved_camera_basis[2].q;
+                    }
+                    vendor_menu.step = VENDOR_CLOSING;
+                    vendor_menu.draw_ready = 0;
+                    vendor_menu.timer = 0;
+                    if (g_hero.items[0].moby != 0) {
+                        select_world_object_resource_tables(g_hero.items[0].moby->oclass, -1);
+                        g_hero.items[0].moby->pclass = moby_class_headers[g_hero.items[0].moby->class_slot];
+                        update_moby_animation_state(g_hero.items[0].moby);
                     }
                 }
-            } else if (G1F34_d != 0) {
-                d_0029b680();
+            } else if (vendor_selection_changed != 0) {
+                initialize_vendor_selected_item_mobys();
             }
-            d_0023ac78(1);
+            update_hud_elements(1);
             break;
-        case 3:
-            d_00299108();
-            d_update_visible();
-            d_0022dc50();
-            d_002070d0();
-            d_00217b88();
-            cut_d.f38++;
-            cut_d.f34++;
-            if (cut_d.h40 - 12 < cut_d.f34) {
-                fade_level_d += 0.1f;
-                if (fade_level_d > 1.0f) {
-                    fade_level_d = 1.0f;
+        case VENDOR_GIVES_ITEM:
+            reset_frame_counters();
+            update_visible_resident_objects();
+            enqueue_voice_request();
+            coordinate_hero_frame_update();
+            UpdateParts();
+            cutscene_state.camera_frame++;
+            cutscene_state.frame++;
+            if (cutscene_state.length - 12 < cutscene_state.frame) {
+                gFadeLvl += 0.1f;
+                if (gFadeLvl > 1.0f) {
+                    gFadeLvl = 1.0f;
                 }
             } else {
-                fade_level_d -= 0.125f;
-                if (fade_level_d < 0.0f) {
-                    fade_level_d = 0.0f;
+                gFadeLvl -= 0.125f;
+                if (gFadeLvl < 0.0f) {
+                    gFadeLvl = 0.0f;
                 }
             }
-            cs = &cut_d;
-            if (cs->f34 >= cs->h40) {
-                fade_level_d = 0.0f;
-                d_002335a0();
-                G16CBF0_d = 0.63f;
-                d_001f2d98();
-                for (j = 0; j < cut_d.h44; j++) {
-                    m2 = cut_d.f178[j];
-                    if (m2 != 0) {
-                        m2->pclass->count--;
-                        m2->pclass->slots[m2->pclass->count] = 0;
-                        d_0020c828(m2);
+            scene = &cutscene_state;
+            if (scene->frame >= scene->length) {
+                gFadeLvl = 0.0f;
+                select_level_vu_chain();
+                render_view_tan_half_fov = 0.63f;
+                UpdateViewContext();
+                for (j = 0; j < cutscene_state.moby_count; j++) {
+                    actor = cutscene_state.mobys[j];
+                    if (actor != 0) {
+                        actor->pclass->seq_count--;
+                        actor->pclass->seqs[actor->pclass->seq_count] = 0;
+                        DeleteMoby(actor);
                     }
                 }
-                if (vendor_menu_r.f28 != 0) {
-                    d_0029af80();
+                if (vendor_menu.giver != 0) {
+                    restore_hero_after_vendor_exit_cutscene();
                 } else {
-                    d_0029ab70(1);
+                    close_vendor_menu(1);
                 }
                 break;
             }
-            lim = G15EE80_d ? 80 : 96;
-            if (cs->f38 >= lim) {
-                cs->f3C++;
-                d_002049f0(cs->f3C);
+            first_chunk_frame = pal_mode ? 80 : 96;
+            if (scene->camera_frame >= first_chunk_frame) {
+                scene->chunk++;
+                parse_space_scene_chunk(scene->chunk);
             }
-            cam = &cs->f54[cs->f38];
+            cam = &scene->camera_path[scene->camera_frame];
             rot = cam->rot;
-            flag = cam->flag;
-            G16CBF0_d = rot[3];
-            d_001f2d98();
-            qcopy(cam_d.pos.f, cam);
-            d_mtx_apply(cam_d.pos.f, cam_d.pos.f, vendor_menu_r.f80);
-            d_vadd(cam_d.pos.f, cam_d.pos.f, &vendor_menu_r.fC0);
-            ang = d_addang(rot[2], vendor_menu_r.f80[3].f[2]);
-            d_mat_id(m);
-            d_mat_a(m, m, rot[0]);
-            d_mat_b(m, m, rot[1]);
-            d_mat_c(m, m, ang);
-            cam_d.basis[0] = -m[2][0];
-            cam_d.basis[4] = -m[0][0];
-            cam_d.basis[8] = m[1][0];
-            cam_d.basis[1] = -m[2][1];
-            cam_d.basis[5] = -m[0][1];
-            cam_d.basis[9] = m[1][1];
-            cam_d.basis[2] = -m[2][2];
-            cam_d.basis[6] = -m[0][2];
-            cam_d.basis[10] = m[1][2];
-            for (i = 0; i < cut_d.h44; i++) {
-                mb = cut_d.f178[i];
-                id = cut_d.f38 >> 1;
-                mb->next_frame = id + 1;
-                mb->frame = id;
-                d_0020c880(mb);
-                mb->blend = d_001fa6c0(cut_d.f38 & 1) * 0.5f;
-                if (flag && (cut_d.f38 & 1)) {
-                    mb->blend = 1.0f;
+            cut = cam->cut;
+            render_view_tan_half_fov = rot[3];
+            UpdateViewContext();
+            qcopy(gCameraLvl.pos.f, cam);
+            transform_vector_by_basis(gCameraLvl.pos.f, gCameraLvl.pos.f, vendor_menu.scene_axes);
+            FastVecAdd(gCameraLvl.pos.f, gCameraLvl.pos.f, &vendor_menu.scene_pos);
+            yaw = FastAddRots(rot[2], vendor_menu.scene_rot.f[2]);
+            sceVu0UnitMatrix(m);
+            sceVu0RotMatrixX(m, m, rot[0]);
+            sceVu0RotMatrixY(m, m, rot[1]);
+            sceVu0RotMatrixZ(m, m, yaw);
+            gCameraLvl.matrix[0].f[0] = -m[2][0];
+            gCameraLvl.matrix[1].f[0] = -m[0][0];
+            gCameraLvl.matrix[2].f[0] = m[1][0];
+            gCameraLvl.matrix[0].f[1] = -m[2][1];
+            gCameraLvl.matrix[1].f[1] = -m[0][1];
+            gCameraLvl.matrix[2].f[1] = m[1][1];
+            gCameraLvl.matrix[0].f[2] = -m[2][2];
+            gCameraLvl.matrix[1].f[2] = -m[0][2];
+            gCameraLvl.matrix[2].f[2] = m[1][2];
+            for (i = 0; i < cutscene_state.moby_count; i++) {
+                moby = cutscene_state.mobys[i];
+                id = cutscene_state.camera_frame >> 1;
+                moby->prev_frame = id + 1;
+                moby->frame = id;
+                update_moby_animation_state(moby);
+                moby->anim_time = IntToFloat(cutscene_state.camera_frame & 1) * 0.5f;
+                if (cut && (cutscene_state.camera_frame & 1)) {
+                    moby->anim_time = 1.0f;
                 }
-                keys = mb->keys;
-                d_vscale(&a, &keys[mb->frame], 1.0f - mb->blend);
-                d_vscale(&b, &keys[mb->next_frame], mb->blend);
-                d_vadd(&mb->pos, &a, &b);
-                d_mtx_apply(&mb->pos, &mb->pos, vendor_menu_r.f80);
-                d_vadd(&mb->pos, &mb->pos, &vendor_menu_r.fC0);
-                mb->rot.f[2] = vendor_menu_r.f80[3].f[2];
-                mb->b71 = 255;
-                d_00250df8(mb);
-                if (mb->b7F) {
-                    d_00213700(mb);
+                path = (Vec4 *)moby->pvars;
+                FastVecScale(&a, &path[moby->frame], 1.0f - moby->anim_time);
+                FastVecScale(&b, &path[moby->prev_frame], moby->anim_time);
+                FastVecAdd(&moby->pos, &a, &b);
+                transform_vector_by_basis(&moby->pos, &moby->pos, vendor_menu.scene_axes);
+                FastVecAdd(&moby->pos, &moby->pos, &vendor_menu.scene_pos);
+                moby->rot.z = vendor_menu.scene_rot.f[2];
+                moby->unk71 = 255;
+                moby_build_matrix(moby);
+                if (moby->shadow_range) {
+                    update_moby_shadow_range(moby);
                 }
-                if (mb->oclass == MOBY_CLASS_RATCHET) {
-                    d_00234b38(mb);
+                if (moby->oclass == MOBY_CLASS_RATCHET) {
+                    HeroAttachManipulators(moby);
                 }
             }
-            d_00201a28();
-            d_00297e70();
+            UpdateAllPointLights();
+            update_game_frame_and_idle_counters();
             break;
     }
-    d_0022ca50();
+    sound_update();
 }
-
-#undef vendor_menu_r
-#undef pad_state
-#undef upd_d
-#undef cut_d
-#undef cam_d
-#undef snd_d
-#undef slot40_d
-#undef slot30_d
-#undef row_d
-#undef idx_d
-#undef snap_d
-#undef cls_d
-#undef t0_d
-#undef t1_d
-#undef t2_d
-#undef off_a_d
-#undef off_b_d
-#undef off_c_d
-#undef off_d_d
-#undef fade_level_d
-#undef G1248_d
-#undef G124C_d
-#undef G1F14_d
-#undef G1F18_d
-#undef G1F1C_d
-#undef G1F20_d
-#undef G1F24_d
-#undef G1F34_d
-#undef G15F6BC_d
-#undef G15EE80_d
-#undef G15EE60_d
-#undef G16CBF0_d
-#undef d_00299108
-#undef d_00297e70
-#undef d_update_visible
-#undef d_0022dc50
-#undef d_timing
-#undef d_002070d0
-#undef d_00217b88
-#undef d_scale
-#undef d_blend
-#undef d_voice
-#undef d_0020cb88
-#undef d_0029ad08
-#undef d_0029ab70
-#undef d_0023ac78
-#undef d_001f4600
-#undef d_0029f990
-#undef d_ea9d8
-#undef d_eaa30
-#undef d_00201a28
-#undef d_0029a330
-#undef d_0020c5f0
-#undef d_00250df8
-#undef d_0020d4f0
-#undef d_0029b4d8
-#undef d_0020d580
-#undef d_mtx_apply
-#undef d_vadd
-#undef d_00237ed0
-#undef d_scalef
-#undef d_addang
-#undef d_cos
-#undef d_001fa030
-#undef d_helptext
-#undef d_status
-#undef d_meter_free
-#undef d_meter
-#undef d_0029ba78
-#undef d_002335a0
-#undef d_00204a40
-#undef d_0020c880
-#undef d_0029b680
-#undef d_001f2d98
-#undef d_0020c828
-#undef d_0029af80
-#undef d_002049f0
-#undef d_mat_id
-#undef d_mat_a
-#undef d_mat_b
-#undef d_mat_c
-#undef d_001fa6c0
-#undef d_vscale
-#undef d_00213700
-#undef d_00234b38
-#undef d_0022ca50
-#undef d_cb1
-#undef d_cb2
-#undef d_cb3
-#undef func_L00_0029D988_r

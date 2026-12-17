@@ -8,6 +8,18 @@
 
 #include "common.h"
 
+/* MusicStreamChannel.state. The sound engine never frees a channel at once: STREAM_STOP asks for it. */
+enum StreamState {
+    STREAM_NONE = 0,
+    STREAM_STARTING = 1,
+    STREAM_BUFFERING = 2,
+    STREAM_READY = 3, /* waits for continue_audio_stream_if_ready */
+    STREAM_PLAYING = 4,
+    STREAM_STOP = 5,
+    STREAM_STOPPING = 6,
+    STREAM_ENDED = 7
+};
+
 struct MusicStreamChannel {
     s32 handle; /* 0x00: stream handle from the start callback; -1 while starting */
     s16 track; /* 0x04 */

@@ -60,7 +60,7 @@ void setImageTag(unsigned long *p, unsigned int image, int w, int h) {
     ((unsigned int *)p)[6] = 0;
     ((unsigned int *)p)[7] = 0x50000025;
     p += 4;
-    p[0] = 0x70000000;
+    p[0] = SCRATCHPAD;
     p[1] = 0;
 }
 ASM_FUNC("asm/handwritten/text", func_0023C7A8); /* vblankHandler */

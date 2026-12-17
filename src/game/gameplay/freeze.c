@@ -24,6 +24,7 @@
 #include "structs/hud.h"
 #include "enums/hud_icon.h"
 #include "structs/gs_packet.h"
+#include "enums/card_menu.h"
 
 /*
  * freeze.cpp in the original source; text 0x1FBC80-0x1FDF10.
@@ -256,8 +257,8 @@ void draw_freeze_message_box(void) {
                 f32 pivot;
 
                 color = FastTweenColor(freeze_text_fade_color_start, freeze_text_fade_color_end, alpha);
-                libc_strncpy((void *)0x70000000, msg_string(HELP_SAVE_ICON), 0x400);
-                p = (u8 *)0x70000000;
+                libc_strncpy((void *)SCRATCHPAD, msg_string(HELP_SAVE_ICON), 0x400);
+                p = (u8 *)SCRATCHPAD;
                 while (*p >= 2) {
                     p++;
                 }
@@ -266,7 +267,7 @@ void draw_freeze_message_box(void) {
                         *p++ = 0;
                     } while (*p == 1);
                 }
-                font_print_window_regular(&box, color, (char *)0x70000000, -1);
+                font_print_window_regular(&box, color, (char *)SCRATCHPAD, -1);
                 pivot = 272.0f;
                 box.flags |= 4;
                 y = box.anchor_y;
@@ -297,8 +298,8 @@ void draw_freeze_message_box(void) {
             if (((MessageBoxP *)mode_freeze_info)->unk20 <= 0) {
                 break;
             }
-            text = libc_strncpy((void *)0x70000000, msg_string(TEXT_CARD_REMOVED), 0x400);
-            p = (u8 *)0x70000000;
+            text = libc_strncpy((void *)SCRATCHPAD, msg_string(TEXT_CARD_REMOVED), 0x400);
+            p = (u8 *)SCRATCHPAD;
             while (*p >= 2) {
                 p++;
             }
@@ -342,47 +343,47 @@ void draw_freeze_message_box(void) {
             mid = 0;
             right = 0;
             switch (*(s32 *)&mode_freeze_state) {
-                case 6:
+                case CARD_MENU_ASK_FORMAT:
                     left = TEXT_YES_CIRCLE;
                     right = TEXT_NO_TRIANGLE;
                     text = msg_string(TEXT_CARD_UNFORMATTED_A);
                     break;
-                case 12:
+                case CARD_MENU_NO_SAVE:
                     if (freeze_prompt_override_flag != 0) {
                         mid = TEXT_GO_BACK;
                         text = msg_string(TEXT_CARD_INSERT_WITH_SAVE);
                         break;
                     }
                     /* fall through */
-                case 13:
+                case CARD_MENU_ASK_CREATE:
                     left = TEXT_YES_CIRCLE;
                     right = TEXT_NO_TRIANGLE;
                     text = msg_string(TEXT_CARD_CREATE_SAVE);
                     break;
-                case 7:
-                case 8:
+                case CARD_MENU_START_FORMAT:
+                case CARD_MENU_FORMATTING:
                     text = msg_string(TEXT_CARD_FORMATTING);
                     break;
-                case 14:
-                case 15:
+                case CARD_MENU_START_CREATE:
+                case CARD_MENU_CREATING:
                     text = msg_string(TEXT_CARD_CREATING_SAVE);
                     break;
-                case 17:
+                case CARD_MENU_FORMAT_FAILED:
                     mid = TEXT_CONTINUE_CROSS;
                     text = msg_string(TEXT_CARD_FORMAT_FAILED);
                     break;
-                case 18:
+                case CARD_MENU_CREATE_FAILED:
                     mid = TEXT_CONTINUE_CROSS;
                     text = msg_string(TEXT_CARD_SAVE_FAILED);
                     break;
-                case 2:
+                case CARD_MENU_REMOVED:
                     mid = TEXT_CONTINUE_CROSS;
                     text = msg_string(TEXT_CARD_REMOVED);
                     if (((MessageBoxP *)mode_freeze_info)->timer != 0) {
                         mid = 0;
                     }
                     break;
-                case 19:
+                case CARD_MENU_FULL:
                     if (freeze_prompt_override_flag != 0) {
                         mid = TEXT_GO_BACK;
                         text = msg_string(TEXT_CARD_INSERT_WITH_SAVE);
@@ -397,28 +398,28 @@ void draw_freeze_message_box(void) {
                         text = msg_string(TEXT_CARD_FULL);
                     }
                     break;
-                case 21:
+                case CARD_MENU_SAVE_FAILED:
                     mid = TEXT_CONTINUE_CROSS;
                     text = msg_string(TEXT_CARD_AUTO_SAVE_FAILED);
                     break;
-                case 20:
+                case CARD_MENU_LOAD_FAILED:
                     mid = TEXT_CONTINUE_CROSS;
                     text = msg_string(TEXT_CARD_LOAD_FAILED);
                     break;
-                case 24:
+                case CARD_MENU_BEGIN_NO_SAVE:
                     left = TEXT_YES_CROSS;
                     right = TEXT_NO_TRIANGLE;
                     sprintf(buf, freeze_prompt_number_format, msg_string(TEXT_CARD_NO_SAVE_WARNING), 1, 1,
                             msg_string(TEXT_CONTINUE_ANYWAY));
                     text = buf;
                     break;
-                case 23:
+                case CARD_MENU_BEGIN_UNFORMATTED:
                     left = TEXT_YES_CROSS;
                     right = TEXT_NO_TRIANGLE;
                     text = msg_string(TEXT_CARD_UNFORMATTED_B);
                     break;
-                case 3:
-                case 4:
+                case CARD_MENU_START:
+                case CARD_MENU_CHECK_CARD:
                     if (boot_level_active != 0 && freeze_prompt_override_flag == 0) {
                         left = TEXT_YES_CROSS;
                         right = TEXT_NO_TRIANGLE;
@@ -435,14 +436,14 @@ void draw_freeze_message_box(void) {
                         text = msg_string(TEXT_CARD_INSERT_WITH_SAVE);
                     }
                     break;
-                case 5:
+                case CARD_MENU_UNFORMATTED:
                     mid = TEXT_GO_BACK;
                     text = msg_string(TEXT_CARD_INSERT_WITH_SAVE);
                     break;
-                case 9:
-                case 10:
-                case 11:
-                case 16:
+                case CARD_MENU_FORMATTED:
+                case CARD_MENU_LOOK_FOR_SAVE:
+                case CARD_MENU_LOOKING:
+                case CARD_MENU_HAS_SAVE:
                     draw = 0;
                     break;
             }
@@ -714,7 +715,7 @@ void update_mode_freeze(void) {
                 R.x24--;
             }
             if (R.x24 == 0 && (PAD & 0x40)) {
-                mode_freeze_flags &= ~0x40;
+                mode_freeze_flags &= ~CARD_FLAG_MESSAGE;
                 memory_card_state_field_fc[0] = 0;
                 load_level_zero_preserving_progress(-1);
                 request_space_load(0);
@@ -884,23 +885,23 @@ void update_mode_freeze(void) {
             }
             v = mode_freeze_state - 1;
             switch (v) {
-                case 1:
+                case CARD_MENU_REMOVED - 1:
                     if (R.x24 == 0 && (PAD & 0x40)) {
-                        mode_freeze_flags &= ~1;
+                        mode_freeze_flags &= ~CARD_FLAG_REMOVED;
                         g_game_mode = R.x14;
                     }
                     break;
-                case 5:
+                case CARD_MENU_ASK_FORMAT - 1:
                     if (R.x24 == 0 && (PAD & 0x20)) {
-                        mode_freeze_flags |= 8;
+                        mode_freeze_flags |= CARD_FLAG_FORMAT;
                         break;
                     }
                     if (R.x4 == 0 && (PAD & 0x10)) {
                         {
                             int fl = mode_freeze_flags;
-                            fl |= 0x20;
-                            fl &= ~2;
-                            fl &= ~4;
+                            fl |= CARD_FLAG_NO;
+                            fl &= ~CARD_FLAG_SAVE;
+                            fl &= ~CARD_FLAG_LOAD;
                             mode_freeze_flags = fl;
                         }
                         if (boot_level_active == 0) {
@@ -908,17 +909,17 @@ void update_mode_freeze(void) {
                         }
                     }
                     break;
-                case 12:
+                case CARD_MENU_ASK_CREATE - 1:
                     if (R.x24 == 0 && (PAD & 0x20)) {
-                        mode_freeze_flags |= 0x10;
+                        mode_freeze_flags |= CARD_FLAG_CREATE;
                         break;
                     }
                     if (R.x4 == 0 && (PAD & 0x10)) {
                         {
                             int fl = mode_freeze_flags;
-                            fl |= 0x20;
-                            fl &= ~2;
-                            fl &= ~4;
+                            fl |= CARD_FLAG_NO;
+                            fl &= ~CARD_FLAG_SAVE;
+                            fl &= ~CARD_FLAG_LOAD;
                             mode_freeze_flags = fl;
                         }
                         if (boot_level_active == 0) {
@@ -926,14 +927,14 @@ void update_mode_freeze(void) {
                         }
                     }
                     break;
-                case 19:
+                case CARD_MENU_LOAD_FAILED - 1:
                     if (R.x24 == 0 && (PAD & 0x40)) {
                         {
                             int fl = mode_freeze_flags;
-                            fl &= ~0x40;
-                            fl &= ~0x400;
-                            fl &= ~2;
-                            fl &= ~4;
+                            fl &= ~CARD_FLAG_MESSAGE;
+                            fl &= ~CARD_FLAG_AUTO_SAVE_FAILED;
+                            fl &= ~CARD_FLAG_SAVE;
+                            fl &= ~CARD_FLAG_LOAD;
                             mode_freeze_flags = fl;
                         }
                         if (boot_level_active != 0) {
@@ -947,41 +948,41 @@ void update_mode_freeze(void) {
                         }
                     }
                     break;
-                case 16:
-                case 17:
-                case 20:
+                case CARD_MENU_FORMAT_FAILED - 1:
+                case CARD_MENU_CREATE_FAILED - 1:
+                case CARD_MENU_SAVE_FAILED - 1:
                     if (R.x24 == 0 && (PAD & 0x40)) {
                         g_game_mode = R.x14;
                         {
                             int fl = mode_freeze_flags;
-                            fl &= ~0x40;
-                            fl &= ~0x400;
-                            fl &= ~2;
-                            fl &= ~4;
+                            fl &= ~CARD_FLAG_MESSAGE;
+                            fl &= ~CARD_FLAG_AUTO_SAVE_FAILED;
+                            fl &= ~CARD_FLAG_SAVE;
+                            fl &= ~CARD_FLAG_LOAD;
                             mode_freeze_flags = fl;
                         }
                     }
                     break;
-                case 0:
-                case 15:
+                case CARD_MENU_READY - 1:
+                case CARD_MENU_HAS_SAVE - 1:
                     g_game_mode = R.x14;
                     pause_current_action_list[0] = R.x18;
                     break;
-                case 11:
+                case CARD_MENU_NO_SAVE - 1:
                     if (freeze_prompt_override_flag == 0) {
                         break;
                     }
                     if (R.x24 == 0 && (PAD & 0x10)) {
                         {
                             int fl = mode_freeze_flags;
-                            fl &= ~2;
-                            fl &= ~4;
+                            fl &= ~CARD_FLAG_SAVE;
+                            fl &= ~CARD_FLAG_LOAD;
                             mode_freeze_flags = fl;
                         }
                         g_game_mode = R.x14;
                     }
                     break;
-                case 18:
+                case CARD_MENU_FULL - 1:
                     if (boot_level_active != 0 && freeze_prompt_override_flag == 0) {
                         if (R.x24 != 0) {
                             break;
@@ -991,9 +992,9 @@ void update_mode_freeze(void) {
                             load_and_initialize_level_chunk();
                             {
                                 int fl = mode_freeze_flags;
-                                fl &= ~2;
-                                fl &= ~4;
-                                fl |= 0x20;
+                                fl &= ~CARD_FLAG_SAVE;
+                                fl &= ~CARD_FLAG_LOAD;
+                                fl |= CARD_FLAG_NO;
                                 mode_freeze_flags = fl;
                             }
                             request_space_load(0);
@@ -1003,8 +1004,8 @@ void update_mode_freeze(void) {
                         if (p9 & 0x10) {
                             {
                                 int fl = mode_freeze_flags;
-                                fl &= ~2;
-                                fl &= ~4;
+                                fl &= ~CARD_FLAG_SAVE;
+                                fl &= ~CARD_FLAG_LOAD;
                                 mode_freeze_flags = fl;
                             }
                             g_game_mode = R.x14;
@@ -1012,20 +1013,20 @@ void update_mode_freeze(void) {
                         break;
                     }
                     /* fall through */
-                case 2:
-                case 4:
+                case CARD_MENU_START - 1:
+                case CARD_MENU_UNFORMATTED - 1:
                     if (R.x24 == 0 && (PAD & 0x10)) {
                         {
                             int fl = mode_freeze_flags;
-                            fl &= ~2;
-                            fl &= ~4;
+                            fl &= ~CARD_FLAG_SAVE;
+                            fl &= ~CARD_FLAG_LOAD;
                             mode_freeze_flags = fl;
                         }
                         g_game_mode = R.x14;
                     }
                     break;
-                case 22:
-                case 23:
+                case CARD_MENU_BEGIN_UNFORMATTED - 1:
+                case CARD_MENU_BEGIN_NO_SAVE - 1:
                     if (R.x24 != 0) {
                         break;
                     }
@@ -1034,9 +1035,9 @@ void update_mode_freeze(void) {
                         load_and_initialize_level_chunk();
                         {
                             int fl = mode_freeze_flags;
-                            fl &= ~2;
-                            fl &= ~4;
-                            fl |= 0x20;
+                            fl &= ~CARD_FLAG_SAVE;
+                            fl &= ~CARD_FLAG_LOAD;
+                            fl |= CARD_FLAG_NO;
                             mode_freeze_flags = fl;
                         }
                         request_space_load(0);
@@ -1044,11 +1045,11 @@ void update_mode_freeze(void) {
                         break;
                     }
                     if (pa & 0x10) {
-                        mode_freeze_flags |= 0x20;
+                        mode_freeze_flags |= CARD_FLAG_NO;
                         g_game_mode = R.x14;
                     }
                     break;
-                case 3:
+                case CARD_MENU_CHECK_CARD - 1:
                     if (boot_level_active == 0) {
                         goto cardb;
                     }
@@ -1063,8 +1064,8 @@ void update_mode_freeze(void) {
                         load_and_initialize_level_chunk();
                         {
                             int fl = mode_freeze_flags;
-                            fl &= ~2;
-                            fl &= ~4;
+                            fl &= ~CARD_FLAG_SAVE;
+                            fl &= ~CARD_FLAG_LOAD;
                             mode_freeze_flags = fl;
                         }
                         request_space_load(0);
@@ -1076,9 +1077,9 @@ void update_mode_freeze(void) {
                     if (*(int *)(c + 0x1A4) & 0x10) {
                         {
                             int fl = mode_freeze_flags;
-                            fl |= 0x20;
-                            fl &= ~2;
-                            fl &= ~4;
+                            fl |= CARD_FLAG_NO;
+                            fl &= ~CARD_FLAG_SAVE;
+                            fl &= ~CARD_FLAG_LOAD;
                             mode_freeze_flags = fl;
                         }
                         g_game_mode = R.x14;
@@ -1096,9 +1097,9 @@ void update_mode_freeze(void) {
                         g_game_mode = R.x14;
                         {
                             int fl = mode_freeze_flags;
-                            fl |= 0x20;
-                            fl &= ~2;
-                            fl &= ~4;
+                            fl |= CARD_FLAG_NO;
+                            fl &= ~CARD_FLAG_SAVE;
+                            fl &= ~CARD_FLAG_LOAD;
                             mode_freeze_flags = fl;
                         }
                     }
@@ -1115,16 +1116,16 @@ void update_mode_freeze(void) {
                     if (PAD & 0x10) {
                         {
                             int fl = mode_freeze_flags;
-                            fl |= 0x20;
-                            fl &= ~2;
-                            fl &= ~4;
+                            fl |= CARD_FLAG_NO;
+                            fl &= ~CARD_FLAG_SAVE;
+                            fl &= ~CARD_FLAG_LOAD;
                             mode_freeze_flags = fl;
                         }
                         g_game_mode = R.x14;
                     }
                     break;
-                case 8:
-                    if (boot_level_active == 0 || (mode_freeze_flags & 6) != 0) {
+                case CARD_MENU_FORMATTED - 1:
+                    if (boot_level_active == 0 || (mode_freeze_flags & (CARD_FLAG_SAVE | CARD_FLAG_LOAD)) != 0) {
                         break;
                     }
                     g_game_mode = R.x14;

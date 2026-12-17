@@ -100,7 +100,7 @@ extern char textured_grid_scratchpad_index_table[];
 /* Draw the textured grid moby: build and upload its DMA packet, draw, then restore the view. */
 void draw_textured_grid(char *moby) {
     build_interpolated_dma_packet(moby);
-    write_spr_dma_channel(textured_grid_scratchpad_index_table, 0x70002800, 0xF8);
+    write_spr_dma_channel(textured_grid_scratchpad_index_table, (SCRATCHPAD + 0x2800), 0xF8);
     textured_grid_transform_cells(moby);
     textured_grid_build_gif_packet(moby);
     restore_view_after_textured_grid(moby);

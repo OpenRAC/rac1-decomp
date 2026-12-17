@@ -162,7 +162,8 @@ void func_L01_002BA898_r(s32 count, ScrollLayer *l) {
         q[9] = 7;
         l01_packet.tag = tag + 6;
         build_overlay_layer_wave_vertices(l);
-        emit_textured_strip_packet(l->shape, 0x70000000, 0x70003000, 0x70001000, 0x70002000, 1 - vis);
+        emit_textured_strip_packet(l->shape, SCRATCHPAD, (SCRATCHPAD + 0x3000), (SCRATCHPAD + 0x1000),
+                                   (SCRATCHPAD + 0x2000), 1 - vis);
     }
 }
 LINKER_REMNANT("asm/overlays", func_L01_002BABE8);

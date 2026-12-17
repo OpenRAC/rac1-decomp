@@ -136,7 +136,7 @@ void begin_animated_frame_rendering(int a, int b, int c, int d, float x, float y
     ((unsigned char *)scratch)[0x3F] = 128;
     *(int *)(scratch + 0x1C) = g;
     build_interpolated_dma_packet(scratch);
-    write_spr_dma_channel(animated_frame_scratchpad_dma_source, 0x70002800, 0xF8);
+    write_spr_dma_channel(animated_frame_scratchpad_dma_source, (SCRATCHPAD + 0x2800), 0xF8);
 }
 typedef int u128b __attribute__((mode(TI)));
 

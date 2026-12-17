@@ -13,6 +13,7 @@
 #include "game/ui/help.h"
 #include "core/gs/put_draw_env.h"
 #include "core/libc/sprintf.h"
+#include "enums/card_menu.h"
 
 /*
  * memcard.cpp in the original source; text 0x209A60-0x20C210.
@@ -1669,7 +1670,7 @@ int memcard_Save(int slot, int flags) {
             goto done;
         }
         if (slot == 0) {
-            mode_freeze_flags |= 0x200;
+            mode_freeze_flags |= CARD_FLAG_AUTO_SAVE;
         }
         if (((struct MemoryCardState *)p)->state >= 3) {
             goto done;

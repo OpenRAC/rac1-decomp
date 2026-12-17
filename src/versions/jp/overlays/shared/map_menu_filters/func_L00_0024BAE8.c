@@ -11,17 +11,17 @@ void MarkSelectedCardSlot(void) {
     }
     p = (char *)memory_card_state;
     if (*(int *)(p + 0x1C) < -1 || *(int *)(p + 0xEC)) {
-        mode_freeze_state = 3;
+        mode_freeze_state = CARD_MENU_START;
         return;
     }
     if (*(int *)(p + 0x14) == -2) {
         if (*(int *)(p + 0xC) + *(int *)(p + 0xAC) < 351) {
-            mode_freeze_state = 19;
+            mode_freeze_state = CARD_MENU_FULL;
             return;
         }
-        mode_freeze_state = 12;
+        mode_freeze_state = CARD_MENU_NO_SAVE;
         return;
     }
     if (*(int *)(p + 0x14) >= -1)
-        mode_freeze_state = 16;
+        mode_freeze_state = CARD_MENU_HAS_SAVE;
 }

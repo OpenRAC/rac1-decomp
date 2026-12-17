@@ -55,21 +55,21 @@ s32 update_menu_entry_actions(MenuScreen *menu) {
                 break;
             case 4:
                 Moby_PlaySound(0, 17, menu->moby);
-                if (mode_freeze_state == 1 || mode_freeze_state == 16) {
+                if (mode_freeze_state == CARD_MENU_READY || mode_freeze_state == CARD_MENU_HAS_SAVE) {
                     menu_system_r3.next = (MenuPage *)menu->data.list.items[menu->data.list.selected].param.value;
                     break;
                 }
-                mode_freeze_flags_r |= 2;
+                mode_freeze_flags_r |= CARD_FLAG_SAVE;
                 ((void (*)(s32, s32))mode_freeze_init_r2)(3,
                                                           menu->data.list.items[menu->data.list.selected].param.value);
                 break;
             case 5:
                 Moby_PlaySound(0, 17, menu->moby);
-                if (mode_freeze_state == 1 || mode_freeze_state == 16) {
+                if (mode_freeze_state == CARD_MENU_READY || mode_freeze_state == CARD_MENU_HAS_SAVE) {
                     menu_system_r3.next = (MenuPage *)menu->data.list.items[menu->data.list.selected].param.value;
                     break;
                 }
-                mode_freeze_flags_r |= 4;
+                mode_freeze_flags_r |= CARD_FLAG_LOAD;
                 ((void (*)(s32, s32))mode_freeze_init_r2)(3,
                                                           menu->data.list.items[menu->data.list.selected].param.value);
                 break;

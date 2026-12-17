@@ -33,6 +33,7 @@
 #define VIA_BASE_wrench_return_position (hero_globals_base + 0x1E8D)
 #define VIA_BASE_hero_current_state (hero_globals_base + 0x2EA1)
 #define VIA_BASE_hero_control_mode (hero_globals_base + 0x2EA9)
+#define VIA_BASE_weapon_ammo_bought_totals (level_render_state_base + 0xA)
 #define VIA_BASE_weapon_ammo_pickup_totals (level_render_state_base + 0xA2)
 #define VIA_BASE_gSkillPoints (menu_item_enabled_115 + 0x1)
 #define VIA_BASE_weapon_ammo_counts (menu_item_enabled_115 + 0x21)

@@ -6,6 +6,7 @@
 #include "structs/hero.h"
 #include "game/ui/map.h"
 #include "data/shared_levels.h"
+#include "enums/card_menu.h"
 extern int memory_card_state[];
 extern int memory_card_status;
 
@@ -292,24 +293,24 @@ extern int memory_card_state[];
 /* advances the card menu according to input and card status */
 void AdvanceCardMenu(void) {
     int old = mode_freeze_flags;
-    int intermediate = old & ~4;
+    int intermediate = old & ~CARD_FLAG_LOAD;
     int flags = intermediate & ~2;
     mode_freeze_flags = flags;
     if (memory_card_state[0xfc / 4] == 0)
-        mode_freeze_state = 3;
-    else if (old & 0x80) {
-        mode_freeze_state = 21;
-        mode_freeze_flags = (flags ^ 0x80) | 0x40;
-    } else if (old & 0x100) {
-        mode_freeze_state = 20;
-        mode_freeze_flags = (flags ^ 0x100) | 0x40;
+        mode_freeze_state = CARD_MENU_START;
+    else if (old & CARD_FLAG_SAVE_FAILED) {
+        mode_freeze_state = CARD_MENU_SAVE_FAILED;
+        mode_freeze_flags = (flags ^ CARD_FLAG_SAVE_FAILED) | CARD_FLAG_MESSAGE;
+    } else if (old & CARD_FLAG_LOAD_FAILED) {
+        mode_freeze_state = CARD_MENU_LOAD_FAILED;
+        mode_freeze_flags = (flags ^ CARD_FLAG_LOAD_FAILED) | CARD_FLAG_MESSAGE;
     } else if (memory_card_state[7] != 0) {
         memory_card_state[0xfc / 4] = 0;
-        mode_freeze_flags = flags | 1;
-        mode_freeze_state = 2;
-    } else if (old & 0x200) {
-        mode_freeze_flags = flags ^ 0x200;
-        mode_freeze_state = 22;
+        mode_freeze_flags = flags | CARD_FLAG_REMOVED;
+        mode_freeze_state = CARD_MENU_REMOVED;
+    } else if (old & CARD_FLAG_AUTO_SAVE) {
+        mode_freeze_flags = flags ^ CARD_FLAG_AUTO_SAVE;
+        mode_freeze_state = CARD_MENU_AUTO_SAVING;
     }
 }
 INCLUDE_ASM("asm/overlays", func_L00_0024B788);
@@ -318,16 +319,16 @@ extern int mode_freeze_flags MACRO_ADDR;
 extern int mode_freeze_state MACRO_ADDR;
 /* clears the menu flag and advances based on card status */
 void CardMenu_AdvanceOnStatus(void) {
-    mode_freeze_flags &= ~0x20;
+    mode_freeze_flags &= ~CARD_FLAG_NO;
     if (memory_card_state[2] == 2) {
         int v = memory_card_state[7];
         if (v == 0)
-            mode_freeze_state = 9;
+            mode_freeze_state = CARD_MENU_FORMATTED;
         else if (v == -1) {
             memory_card_state[7] = 0;
-            mode_freeze_state = 9;
+            mode_freeze_state = CARD_MENU_FORMATTED;
         } else if (v == -2)
-            mode_freeze_state = 5;
+            mode_freeze_state = CARD_MENU_UNFORMATTED;
     }
 }
 INCLUDE_ASM("asm/overlays", func_L00_0024B8F0);
@@ -339,11 +340,11 @@ void CardMenu_AdvanceOnCardStatus(void) {
        neighbours in this file read the same word as memory_card_state[7]; that spelling does not give retail's
        bytes here. Accepted as a last resort. */
     if (memory_card_status != -2) {
-        mode_freeze_state = 3;
+        mode_freeze_state = CARD_MENU_START;
         return;
     }
-    if (mode_freeze_flags & 2) {
-        mode_freeze_state = 6;
+    if (mode_freeze_flags & CARD_FLAG_SAVE) {
+        mode_freeze_state = CARD_MENU_ASK_FORMAT;
     }
 }
 INCLUDE_ASM("asm/overlays", func_L00_0024B940);
@@ -352,22 +353,22 @@ extern int memcard_menu_alt_route MACRO_ADDR;
 void card_menu_advance_on_ready_flags(void) {
     int flags;
     if (memory_card_status != -2) {
-        mode_freeze_state = 3;
+        mode_freeze_state = CARD_MENU_START;
         return;
     }
     flags = mode_freeze_flags;
-    if (flags & 0x20) {
-        mode_freeze_flags = flags ^ 0x20;
+    if (flags & CARD_FLAG_NO) {
+        mode_freeze_flags = flags ^ CARD_FLAG_NO;
         if (memcard_menu_alt_route != 0) {
-            mode_freeze_state = 23;
+            mode_freeze_state = CARD_MENU_BEGIN_UNFORMATTED;
             return;
         }
-        mode_freeze_state = 5;
+        mode_freeze_state = CARD_MENU_UNFORMATTED;
         return;
     }
-    if (flags & 8) {
-        mode_freeze_flags = flags ^ 8;
-        mode_freeze_state = 7;
+    if (flags & CARD_FLAG_FORMAT) {
+        mode_freeze_flags = flags ^ CARD_FLAG_FORMAT;
+        mode_freeze_state = CARD_MENU_START_FORMAT;
     }
 }
 INCLUDE_ASM("asm/overlays", func_L00_0024B980);
@@ -380,10 +381,10 @@ void SetMenuStateFromCardStatus(void) {
     char *b = (char *)&memory_card_state;
     if (*(int *)(b + 0xDC) == 2 && *(int *)(b + 0xE4) < 0) {
         if (*(int *)(b + 0xEC) != 0) {
-            mode_freeze_state = 17;
-            mode_freeze_flags |= 0x40;
+            mode_freeze_state = CARD_MENU_FORMAT_FAILED;
+            mode_freeze_flags |= CARD_FLAG_MESSAGE;
         } else {
-            mode_freeze_state = 14;
+            mode_freeze_state = CARD_MENU_START_CREATE;
         }
     }
 }
@@ -391,11 +392,11 @@ INCLUDE_ASM("asm/overlays", func_L00_0024BA60);
 /* sets the menu state to 3 while memory_card_state[7] is set, else to 10 when flag 2 or 4 is up */
 void CardMenu_AdvanceOnSaveByte(void) {
     if (memory_card_state[7] != 0) {
-        mode_freeze_state = 3;
+        mode_freeze_state = CARD_MENU_START;
         return;
     }
-    if (mode_freeze_flags & 6) {
-        mode_freeze_state = 10;
+    if (mode_freeze_flags & (CARD_FLAG_SAVE | CARD_FLAG_LOAD)) {
+        mode_freeze_state = CARD_MENU_LOOK_FOR_SAVE;
     }
 }
 extern int mode_freeze_state;
@@ -414,19 +415,19 @@ void MarkSelectedCardSlot(void) {
     }
     p = (char *)memory_card_state;
     if (*(int *)(p + 0x1C) < -1 || *(int *)(p + 0xEC)) {
-        mode_freeze_state = 3;
+        mode_freeze_state = CARD_MENU_START;
         return;
     }
     if (*(int *)(p + 0x14) == -2) {
         if (*(int *)(p + 0xC) + *(int *)(p + 0xAC) < 350) {
-            mode_freeze_state = 19;
+            mode_freeze_state = CARD_MENU_FULL;
             return;
         }
-        mode_freeze_state = 12;
+        mode_freeze_state = CARD_MENU_NO_SAVE;
         return;
     }
     if (*(int *)(p + 0x14) >= -1)
-        mode_freeze_state = 16;
+        mode_freeze_state = CARD_MENU_HAS_SAVE;
 }
 INCLUDE_ASM("asm/overlays", func_L00_0024BB5C);
 INCLUDE_ASM("asm/overlays", func_L00_0024BB90);
@@ -438,28 +439,28 @@ void CardMenu_AdvanceOnFlags(void) {
     int flags;
 
     if (memory_card_state[7] != 0) {
-        mode_freeze_state = 3;
+        mode_freeze_state = CARD_MENU_START;
         return;
     }
     flags = mode_freeze_flags;
-    if (flags & 0x20) {
-        mode_freeze_flags = flags ^ 0x20;
+    if (flags & CARD_FLAG_NO) {
+        mode_freeze_flags = flags ^ CARD_FLAG_NO;
         if (memcard_menu_alt_route != 0) {
-            mode_freeze_state = 24;
+            mode_freeze_state = CARD_MENU_BEGIN_NO_SAVE;
             return;
         }
-        mode_freeze_state = 12;
+        mode_freeze_state = CARD_MENU_NO_SAVE;
         return;
     }
-    if (flags & 0x10) {
-        mode_freeze_flags = flags ^ 0x10;
-        mode_freeze_state = 14;
+    if (flags & CARD_FLAG_CREATE) {
+        mode_freeze_flags = flags ^ CARD_FLAG_CREATE;
+        mode_freeze_state = CARD_MENU_START_CREATE;
     }
 }
 INCLUDE_ASM("asm/overlays", func_L00_0024BC04);
 // Stores 12 into the word global mode_freeze_state.
 void CardMenu_SetStateTwelve(void) {
-    *(int *)&mode_freeze_state = 12;
+    *(int *)&mode_freeze_state = CARD_MENU_NO_SAVE;
 }
 INCLUDE_ASM("asm/overlays", func_L00_0024BC38);
 typedef struct {
@@ -471,34 +472,34 @@ void CardMenu_AdvanceOrAlternate(void) {
     MenuState *p = &memory_card_state;
     if (p->v[55] == 2 && p->v[57] < 0) {
         if (p->v[59]) {
-            mode_freeze_state = 18;
-            mode_freeze_flags_m |= 64;
+            mode_freeze_state = CARD_MENU_CREATE_FAILED;
+            mode_freeze_flags_m |= CARD_FLAG_MESSAGE;
         } else {
             p->v[50] = 0;
             p->v[57] = 7;
             p->v[5] = 0;
             p->v[58] = 0;
-            mode_freeze_state = 16;
+            mode_freeze_state = CARD_MENU_HAS_SAVE;
         }
     }
 }
 INCLUDE_ASM("asm/overlays", func_L00_0024BCF0);
 /* clears the menu flags 4 and 2, then picks the card menu's next state from the flags and the card status */
 void CardMenu_NextStateFromFlags(void) {
-    if (mode_freeze_flags & 4)
-        mode_freeze_flags &= ~4;
-    if (mode_freeze_flags & 2)
-        mode_freeze_flags &= ~2;
-    if (mode_freeze_flags & 0x80) {
-        mode_freeze_state = 21;
-        mode_freeze_flags = (mode_freeze_flags ^ 0x80) | 0x40;
-    } else if (mode_freeze_flags & 0x100) {
-        mode_freeze_state = 20;
-        mode_freeze_flags = (mode_freeze_flags ^ 0x100) | 0x40;
+    if (mode_freeze_flags & CARD_FLAG_LOAD)
+        mode_freeze_flags &= ~CARD_FLAG_LOAD;
+    if (mode_freeze_flags & CARD_FLAG_SAVE)
+        mode_freeze_flags &= ~CARD_FLAG_SAVE;
+    if (mode_freeze_flags & CARD_FLAG_SAVE_FAILED) {
+        mode_freeze_state = CARD_MENU_SAVE_FAILED;
+        mode_freeze_flags = (mode_freeze_flags ^ CARD_FLAG_SAVE_FAILED) | CARD_FLAG_MESSAGE;
+    } else if (mode_freeze_flags & CARD_FLAG_LOAD_FAILED) {
+        mode_freeze_state = CARD_MENU_LOAD_FAILED;
+        mode_freeze_flags = (mode_freeze_flags ^ CARD_FLAG_LOAD_FAILED) | CARD_FLAG_MESSAGE;
     } else if (memory_card_state[7] != 0)
-        mode_freeze_state = 3;
+        mode_freeze_state = CARD_MENU_START;
     else if (memory_card_state[0xfc / 4] != 0)
-        mode_freeze_state = 1;
+        mode_freeze_state = CARD_MENU_READY;
 }
 INCLUDE_ASM("asm/overlays", func_L00_0024BD84);
 INCLUDE_ASM("asm/overlays", func_L00_0024BDB8);
@@ -509,10 +510,10 @@ void CardMenu_NextStateOnCounters(void) {
     if (memory_card_state[55] < 3 && memory_card_state[57] < 0) {
         if (memory_card_state[59] != 0) {
             memory_card_state[63] = 0;
-            mode_freeze_state = 21;
-            mode_freeze_flags |= 0x440;
+            mode_freeze_state = CARD_MENU_SAVE_FAILED;
+            mode_freeze_flags |= CARD_FLAG_MESSAGE | CARD_FLAG_AUTO_SAVE_FAILED;
         } else {
-            mode_freeze_state = 1;
+            mode_freeze_state = CARD_MENU_READY;
         }
     }
 }

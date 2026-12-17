@@ -6,10 +6,10 @@ void func_E1_002089F8(void) {
     if (b->busy < 3 && b->state < 0) {
         if (b->err != 0) {
             mode_freeze_init(3, 0);
-            mode_freeze_state = 21;
-            mode_freeze_flags |= 0x40;
+            mode_freeze_state = CARD_MENU_SAVE_FAILED;
+            mode_freeze_flags |= CARD_FLAG_MESSAGE;
         } else {
-            mode_freeze_state = 1;
+            mode_freeze_state = CARD_MENU_READY;
         }
     }
 }

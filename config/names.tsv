@@ -10780,6 +10780,7 @@ D_L00_00161288	lvl_vu_chain_buffer_size_base	descriptive	config/names_local.tsv	
 D_L13_001741D8	gemlik_coll_hit_moby	descriptive	config/names_local.tsv	gemlik_coll_hit_result + 0x18, the hit moby read after coll_sphere (like batalia_coll_hit_moby)	
 D_L06_0015F050	target_reference_table	descriptive	the NTSC decomp	target_reference_table at US level 06 0x0015EF50 (src/overlays/shared/camera/moby_controlled_camera.c); US/PAL address translation (code of both refers to it)	blarg_camera_descriptors
 D_0013DE6E	level_render_state_base	descriptive	config/names_local.tsv	fake base: +0x2C2 is level_render_state, +0x2E2 ship_substate, +0xA/+0xA2 per-item stat arrays	
+D_0013DE78	weapon_ammo_bought_totals	descriptive	config/names_local.tsv	ammo bought for each item, next to weapon_ammo_pickup_totals (update_vendor_purchase)	
 D_0013E62A	bomb_glove_aimed_range_modifier	descriptive	the NTSC decomp	bomb_glove_aimed_range_modifier at US boot 0x0013E52A (src/overlays/shared/weapons/bomb_glove.c); US/PAL address translation (code of both refers to it)	gGoldBombGlove
 D_L02_0015F720	aridia_banner_display_ticks	descriptive	config/names_local.tsv	cleared after granting item 0x16; same slot as L00 banner_display_ticks	
 D_L02_00161C38	tresspasser_arrow_unused_argument_gp	descriptive	the NTSC decomp	tresspasser_arrow_unused_argument_gp at US level 02 0x00161BA8 (include/rnc/overlay/shared/props/trespasser_pad_data/draw_tresspasser_puzzle.h); US/PAL address translation (code of both refers to it)	trespasser_arrow_unused_color

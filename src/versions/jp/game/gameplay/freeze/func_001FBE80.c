@@ -28,8 +28,8 @@ void draw_freeze_message_box(void) {
                 f32 pivot;
 
                 color = FastTweenColor(freeze_text_fade_color_start, freeze_text_fade_color_end, alpha);
-                libc_strncpy((void *)0x70000000, msg_string(HELP_SAVE_ICON), 0x400);
-                p = (u8 *)0x70000000;
+                libc_strncpy((void *)SCRATCHPAD, msg_string(HELP_SAVE_ICON), 0x400);
+                p = (u8 *)SCRATCHPAD;
                 while (*p >= 2) {
                     p++;
                 }
@@ -38,7 +38,7 @@ void draw_freeze_message_box(void) {
                         *p++ = 0;
                     } while (*p == 1);
                 }
-                font_print_window_regular(&box, color, (char *)0x70000000, -1);
+                font_print_window_regular(&box, color, (char *)SCRATCHPAD, -1);
                 pivot = 272.0f;
                 box.flags |= 4;
                 y = box.anchor_y;
@@ -69,8 +69,8 @@ void draw_freeze_message_box(void) {
             if (((MessageBoxP *)mode_freeze_info)->unk20 <= 0) {
                 break;
             }
-            text = libc_strncpy((void *)0x70000000, msg_string(TEXT_CARD_REMOVED), 0x400);
-            p = (u8 *)0x70000000;
+            text = libc_strncpy((void *)SCRATCHPAD, msg_string(TEXT_CARD_REMOVED), 0x400);
+            p = (u8 *)SCRATCHPAD;
             while (*p >= 2) {
                 p++;
             }
@@ -114,47 +114,47 @@ void draw_freeze_message_box(void) {
             mid = 0;
             right = 0;
             switch (*(s32 *)&mode_freeze_state) {
-                case 6:
+                case CARD_MENU_ASK_FORMAT:
                     left = TEXT_YES_CIRCLE;
                     right = TEXT_NO_TRIANGLE;
                     text = msg_string(TEXT_CARD_UNFORMATTED_A);
                     break;
-                case 12:
+                case CARD_MENU_NO_SAVE:
                     if (freeze_prompt_override_flag != 0) {
                         mid = TEXT_GO_BACK;
                         text = msg_string(TEXT_CARD_INSERT_WITH_SAVE);
                         break;
                     }
                     /* fall through */
-                case 13:
+                case CARD_MENU_ASK_CREATE:
                     left = TEXT_YES_CIRCLE;
                     right = TEXT_NO_TRIANGLE;
                     text = msg_string(TEXT_CARD_CREATE_SAVE);
                     break;
-                case 7:
-                case 8:
+                case CARD_MENU_START_FORMAT:
+                case CARD_MENU_FORMATTING:
                     text = msg_string(TEXT_CARD_FORMATTING);
                     break;
-                case 14:
-                case 15:
+                case CARD_MENU_START_CREATE:
+                case CARD_MENU_CREATING:
                     text = msg_string(TEXT_CARD_CREATING_SAVE);
                     break;
-                case 17:
+                case CARD_MENU_FORMAT_FAILED:
                     mid = TEXT_CONTINUE_CIRCLE;
                     text = msg_string(TEXT_CARD_FORMAT_FAILED);
                     break;
-                case 18:
+                case CARD_MENU_CREATE_FAILED:
                     mid = TEXT_CONTINUE_CIRCLE;
                     text = msg_string(TEXT_CARD_SAVE_FAILED);
                     break;
-                case 2:
+                case CARD_MENU_REMOVED:
                     mid = TEXT_CONTINUE_CIRCLE;
                     text = msg_string(TEXT_CARD_REMOVED);
                     if (((MessageBoxP *)mode_freeze_info)->timer != 0) {
                         mid = 0;
                     }
                     break;
-                case 19:
+                case CARD_MENU_FULL:
                     if (freeze_prompt_override_flag != 0) {
                         mid = TEXT_GO_BACK;
                         text = msg_string(TEXT_CARD_INSERT_WITH_SAVE);
@@ -169,28 +169,28 @@ void draw_freeze_message_box(void) {
                         text = msg_string(TEXT_CARD_FULL);
                     }
                     break;
-                case 21:
+                case CARD_MENU_SAVE_FAILED:
                     mid = TEXT_CONTINUE_CIRCLE;
                     text = msg_string(TEXT_CARD_AUTO_SAVE_FAILED);
                     break;
-                case 20:
+                case CARD_MENU_LOAD_FAILED:
                     mid = TEXT_CONTINUE_CIRCLE;
                     text = msg_string(TEXT_CARD_LOAD_FAILED);
                     break;
-                case 24:
+                case CARD_MENU_BEGIN_NO_SAVE:
                     left = TEXT_YES_CIRCLE;
                     right = TEXT_NO_TRIANGLE;
                     sprintf(buf, freeze_prompt_number_format, msg_string(TEXT_CARD_NO_SAVE_WARNING), 1, 1,
                             msg_string(TEXT_CONTINUE_ANYWAY));
                     text = buf;
                     break;
-                case 23:
+                case CARD_MENU_BEGIN_UNFORMATTED:
                     left = TEXT_YES_CIRCLE;
                     right = TEXT_NO_TRIANGLE;
                     text = msg_string(TEXT_CARD_UNFORMATTED_B);
                     break;
-                case 3:
-                case 4:
+                case CARD_MENU_START:
+                case CARD_MENU_CHECK_CARD:
                     if (boot_level_active != 0 && freeze_prompt_override_flag == 0) {
                         left = TEXT_YES_CIRCLE;
                         right = TEXT_NO_TRIANGLE;
@@ -207,14 +207,14 @@ void draw_freeze_message_box(void) {
                         text = msg_string(TEXT_CARD_MISSING_B);
                     }
                     break;
-                case 5:
+                case CARD_MENU_UNFORMATTED:
                     mid = TEXT_GO_BACK;
                     text = msg_string(TEXT_CARD_INSERT_WITH_SAVE);
                     break;
-                case 9:
-                case 10:
-                case 11:
-                case 16:
+                case CARD_MENU_FORMATTED:
+                case CARD_MENU_LOOK_FOR_SAVE:
+                case CARD_MENU_LOOKING:
+                case CARD_MENU_HAS_SAVE:
                     draw = 0;
                     break;
             }

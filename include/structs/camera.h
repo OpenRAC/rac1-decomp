@@ -258,7 +258,8 @@ CAMERA_SIZE(CamBlend, 0xE0);
 typedef struct CameraSystem {
     u8 pad000[64];
     f32 view_matrix[4][4];     /* 0x040 the renderer's view matrix (draw.c) */
-    u8 pad080[192];
+    u8 pad080[128];
+    f32 screen_matrix[4][4];   /* 0x100 from the level to the screen, from the eye */
     Vec4 pos;                  /* 0x140 eye position (D_00187180) */
     Vec4 rot;                  /* 0x150 Euler angles of matrix; z is the yaw (D_00187198) */
     CameraShake shake[2];      /* 0x160 (D_001871A0) */
@@ -284,10 +285,19 @@ CAMERA_AT(CameraSystem, underwater, 0x394);
 CAMERA_AT(CameraSystem, frames, 0x398);
 CAMERA_SIZE(CameraSystem, 0x3A0);
 
+/* What still runs each frame. DEBUG_RUN_STEPS: all of it, but only in frames in which L3 is pressed. */
+enum DebugRunFlags {
+    DEBUG_RUN_HERO = 0x1,
+    DEBUG_RUN_MOBYS = 0x2,
+    DEBUG_RUN_PARTS = 0x4,
+    DEBUG_RUN_CAMERA = 0x8,
+    DEBUG_RUN_STEPS = 0x10
+};
+
 /* The debug free camera (D_0018C418, level D_L00_0016C158; update_debug_camera). */
 typedef struct DebugFreeCam {
     u8 pad00[8];
-    s32 flags;                 /* 0x08 bit 3 read by update_debug_camera */
+    s32 flags;                 /* 0x08 enum DebugRunFlags */
     u8 pad0C[8];
     s32 active;                /* 0x14 nonzero: the camera code stops writing gCamera's view */
     u8 pad18[4];

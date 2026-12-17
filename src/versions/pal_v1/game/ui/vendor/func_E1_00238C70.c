@@ -1,31 +1,31 @@
 /* Only in PAL v1.00, with the code of src/game/ui/vendor.c. */
 void func_E1_00238C70(void) {
-    Vendor *v;
-    int idx;
+    VendorState *vendor;
+    int selected;
     int price;
 
     draw_framebuffer_rect(0, 0, 0x200, 128, 0x200, 128, 0);
-    v = &vendor_state_v;
-    if (v->sel != 0) {
-        idx = v->idx;
-        if (v->slots[idx].kind == 1 && weapon_ammo_counts[v->slots[idx].type] >=
-                                           ((WeaponInfo *)(vendor_item_prices + v->slots[idx].type * 24))->max) {
+    vendor = &vendor_state;
+    if (vendor->buy_step != VENDOR_BUY_NONE) {
+        selected = vendor->selected;
+        if (vendor->rows[selected].is_ammo == 1 && weapon_ammo_counts[vendor->rows[selected].item] >=
+                                                       vendor_item_prices[vendor->rows[selected].item].max_ammo) {
             return;
         }
-        if (v->slots[idx].kind == 1) {
-            if (v->alt) {
-                price = ((WeaponInfo *)(vendor_item_prices + v->slots[idx].type * 24))->priceAlt;
+        if (vendor->rows[selected].is_ammo == 1) {
+            if (vendor->is_portable) {
+                price = vendor_item_prices[vendor->rows[selected].item].ammo_price_alt;
             } else {
-                price = ((WeaponInfo *)(vendor_item_prices + v->slots[idx].type * 24))->price;
+                price = vendor_item_prices[vendor->rows[selected].item].ammo_price;
             }
             if (gBolts >= price) {
                 FontPrintCenterSmall(40, 20, 0x80F0F0F0L, msg_string(TEXT_EXIT), -1);
             }
         } else {
             if (gHavePersuader[0] != 0) {
-                price = ((struct { WeaponInfoA a[1]; } *)vendor_item_prices)->a[v->slots[idx].type].second;
+                price = vendor_item_prices[vendor->rows[selected].item].discount_price;
             } else {
-                price = ((WeaponInfoA *)(vendor_item_prices + v->slots[idx].type * 24))->first;
+                price = vendor_item_prices[vendor->rows[selected].item].price;
             }
             if (gBolts >= price) {
                 FontPrintCenterSmall(40, 20, 0x80F0F0F0L, msg_string(TEXT_NO_TRIANGLE), -1);

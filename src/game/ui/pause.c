@@ -45,6 +45,7 @@
 #include "enums/hud_icon.h"
 #include "structs/map.h"
 #include "structs/gs_packet.h"
+#include "enums/card_menu.h"
 
 /*
  * pause.cpp in the original source; text 0x219C08-0x228A58.
@@ -416,7 +417,7 @@ void update_menu_system(void) {
     if (menu_system_r2.state == 0 || menu_system_r2.state == 45) {
         initialize_menu_preview_scene_r();
     }
-    if (mode_freeze_flags_r & 1) {
+    if (mode_freeze_flags_r & CARD_FLAG_REMOVED) {
         mode_freeze_init_r(3, menu_system_r2.current, 0);
         return;
     }
@@ -1276,7 +1277,8 @@ s32 update_menu_entry_actions(MenuScreen *menu) {
             return -1;
         }
     }
-    if ((g_controller_state_r.pressed_unmasked & 0x40) && ((mode_freeze_flags_r ^ 1) & 1)) {
+    if ((g_controller_state_r.pressed_unmasked & 0x40) &&
+        ((mode_freeze_flags_r ^ CARD_FLAG_REMOVED) & CARD_FLAG_REMOVED)) {
         /* Index through menu-> directly: locals for items/selected change
            which register keeps the copy of selected that actions 6 and 9 reuse. */
         switch (menu->data.list.items[menu->data.list.selected].action) {
@@ -1289,12 +1291,12 @@ s32 update_menu_entry_actions(MenuScreen *menu) {
             case 4:
                 Moby_PlaySound(0, 17, menu->moby);
                 menu_system_r3.unk150 = 0;
-                mode_freeze_flags_r = (mode_freeze_flags_r | 2) & ~4;
+                mode_freeze_flags_r = (mode_freeze_flags_r | CARD_FLAG_SAVE) & ~CARD_FLAG_LOAD;
                 mode_freeze_init_r2(3, menu->data.list.items[menu->data.list.selected].param.value, 0);
                 break;
             case 5:
                 Moby_PlaySound(0, 17, menu->moby);
-                mode_freeze_flags_r = (mode_freeze_flags_r | 4) & ~2;
+                mode_freeze_flags_r = (mode_freeze_flags_r | CARD_FLAG_LOAD) & ~CARD_FLAG_SAVE;
                 mode_freeze_init_r2(3, menu->data.list.items[menu->data.list.selected].param.value, 0);
                 menu_system_r3.unk150 = 1;
                 break;
@@ -2106,12 +2108,12 @@ int enter_menu_mission_list(void *arg0) {
     int *p;
 
     update_mission_list_v((void *)arg0);
-    *(int *)((char *)arg0 + 0x7C) = collect_mission_ids((void *)0x70000000, (void *)0, (void *)0x70000100, 1);
+    *(int *)((char *)arg0 + 0x7C) = collect_mission_ids((void *)SCRATCHPAD, (void *)0, (void *)(SCRATCHPAD + 0x100), 1);
     p = (int *)((char *)arg0 + 0x30);
     p += selected_level_index;
     if (*p != -1) {
-        selected_mission_id = ((int *)0x70000000)[*p];
-        selected_mission_index = ((int *)0x70000100)[*p];
+        selected_mission_id = ((int *)SCRATCHPAD)[*p];
+        selected_mission_index = ((int *)(SCRATCHPAD + 0x100))[*p];
     }
     return 0;
 }
@@ -3921,7 +3923,7 @@ int MissionMenu_DrawObjectives(char *arg) {
     i = 0;
     mask = 0;
     SetupGifPaging(0);
-    n = collect_mission_ids((void *)0x70000000, &mask, (void *)0, 0);
+    n = collect_mission_ids((void *)SCRATCHPAD, &mask, (void *)0, 0);
     VU1_addGSregister(GS_REG_ALPHA, GS_BLEND_MIX);
     VU1_addGSregister(GS_REG_TEST, GS_TEST_ALPHA(16));
     FP68E8(4, 4, 0x80FFA888L, MSGS(TEXT_MISSIONS), -1);
@@ -3932,7 +3934,7 @@ int MissionMenu_DrawObjectives(char *arg) {
     t = s;
     if (i < n) {
         list = (int *)(arg + 0x30);
-        ids = (int *)0x70000000;
+        ids = (int *)SCRATCHPAD;
         do {
             int sel = *(int *)((char *)list + (level_map_selection.level << 2)) == i;
             int color = 0x80FFA888;
@@ -5373,7 +5375,7 @@ extern char menu_system[] NOT_SDA;
 /* Prompt input: outside modes 1 and 0x10 just goes back; otherwise pad bit 0x20
    confirms (page +0x84 = 1) and 0x10 cancels, both going back. */
 int Menu_ConfirmPromptInput(void) {
-    if (mode_freeze_state != 16 && mode_freeze_state != 1) {
+    if (mode_freeze_state != CARD_MENU_HAS_SAVE && mode_freeze_state != CARD_MENU_READY) {
         struct MenuSystem *g = (struct MenuSystem *)menu_system;
         g->next = g->current->back;
         return 0;
@@ -5617,7 +5619,7 @@ int process_global_state_flags(void) {
     int v = pad0_pressed;
 
     if (v & 0x20) {
-        mode_freeze_flags_m |= 2;
+        mode_freeze_flags_m |= CARD_FLAG_SAVE;
         mode_freeze_init(3, restart_confirm_page, 0);
         return 0;
     }
@@ -6145,7 +6147,7 @@ int saving_data_menu(struct MenuScreen *arg0) {
                 char *d2 = memory_card_state;
                 struct MenuSystem *g4 = (struct MenuSystem *)menu_system;
 
-                mode_freeze_flags_m |= 0x80;
+                mode_freeze_flags_m |= CARD_FLAG_SAVE_FAILED;
                 *(int *)(d2 + 0xFC) = 0;
                 mode_freeze_init(3, *(void **)&g4->current, 0);
                 return 0;
@@ -6182,7 +6184,7 @@ int saving_data_menu(struct MenuScreen *arg0) {
             }
         }
     }
-    if (mode_freeze_state != 16 && mode_freeze_state != 1) {
+    if (mode_freeze_state != CARD_MENU_HAS_SAVE && mode_freeze_state != CARD_MENU_READY) {
         struct MenuSystem *g2 = (struct MenuSystem *)menu_system;
         g2->next = g2->current->back;
         return 0;
@@ -6270,7 +6272,7 @@ int loading_data_menu(struct MenuScreen *arg0) {
             char *d2 = memory_card_state;
             struct MenuSystem *g4 = (struct MenuSystem *)menu_system;
 
-            mode_freeze_flags_m |= 0x100;
+            mode_freeze_flags_m |= CARD_FLAG_LOAD_FAILED;
             *(int *)(d2 + 0xFC) = 0;
             mode_freeze_init(3, *(void **)&g4->current, 0);
             return 0;
@@ -6314,7 +6316,7 @@ int loading_data_menu(struct MenuScreen *arg0) {
             }
         }
     }
-    if (mode_freeze_state != 16 && mode_freeze_state != 1) {
+    if (mode_freeze_state != CARD_MENU_HAS_SAVE && mode_freeze_state != CARD_MENU_READY) {
         struct MenuSystem *g2 = (struct MenuSystem *)menu_system;
         g2->next = g2->current->back;
         return 0;
@@ -6439,12 +6441,12 @@ s32 saving_data_menu2(MenuScreen *w) {
         if (memory_card_state_pv.err_latch != 0 || memory_card_state_pv.card[0].result != 0 ||
             memory_card_error_latch != 0) {
             if (pause_restart_reset_flag != 0) {
-                mode_freeze_flags_m |= 0x80;
+                mode_freeze_flags_m |= CARD_FLAG_SAVE_FAILED;
                 mode_freeze_init(8, menu_system_pv.current, memory_card_state_pv.unkFC);
                 memory_card_state_pv.unkFC = 0;
                 return 0;
             } else {
-                mode_freeze_flags_m |= 0x80;
+                mode_freeze_flags_m |= CARD_FLAG_SAVE_FAILED;
                 memory_card_state_pv.unkFC = 0;
                 mode_freeze_init(3, menu_system_pv.current, 0);
                 return 0;
@@ -6474,7 +6476,7 @@ s32 saving_data_menu2(MenuScreen *w) {
             return -1;
         }
     }
-    if (mode_freeze_state != 16 && mode_freeze_state != 1) {
+    if (mode_freeze_state != CARD_MENU_HAS_SAVE && mode_freeze_state != CARD_MENU_READY) {
         menu_system_pv.next = menu_system_pv.current->back;
         return 0;
     }
@@ -6526,8 +6528,8 @@ s32 saving_data_menu2(MenuScreen *w) {
         return 0;
     cont:
         memory_card_state_pv.unkFC = 0;
-        f2 = mode_freeze_flags_m & ~2;
-        mode_freeze_flags_m = f2 & ~4;
+        f2 = mode_freeze_flags_m & ~CARD_FLAG_SAVE;
+        mode_freeze_flags_m = f2 & ~CARD_FLAG_LOAD;
         load_and_initialize_level_chunk();
         goto done;
     }
@@ -8433,40 +8435,40 @@ void load_level_zero_preserving_progress(s32 slot) {
     u32 count;
     u8 flag4;
     u8 flag5;
-    s32 *items = (s32 *)0x70000150;
+    s32 *items = (s32 *)(SCRATCHPAD + 0x150);
     u8 *bytes;
     s32 i;
     s32 j;
 
-    copy_memory_aligned((void *)0x70000000, gold_weapon_purchased_r, 40);
-    copy_memory_aligned((void *)0x70000030, item_available_r, 37);
-    copy_memory_aligned((void *)0x70000060, weapon_ammo_counts_r, 148);
-    copy_memory_aligned((void *)0x70000100, gold_bolts_collected_r, 80);
-    copy_memory_aligned((void *)0x70000150, quick_select_items_r, 32);
-    copy_memory_aligned((void *)0x70000170, vendor_stock, 12);
-    copy_memory_aligned((void *)0x70000180, gSkillPoints_r, 32);
-    copy_memory_aligned((void *)0x700001A0, gCheats_r, 12);
-    copy_memory_aligned((void *)0x700001B0, selector_available_r, 12);
+    copy_memory_aligned((void *)SCRATCHPAD, gold_weapon_purchased_r, 40);
+    copy_memory_aligned((void *)(SCRATCHPAD + 0x30), item_available_r, 37);
+    copy_memory_aligned((void *)(SCRATCHPAD + 0x60), weapon_ammo_counts_r, 148);
+    copy_memory_aligned((void *)(SCRATCHPAD + 0x100), gold_bolts_collected_r, 80);
+    copy_memory_aligned((void *)(SCRATCHPAD + 0x150), quick_select_items_r, 32);
+    copy_memory_aligned((void *)(SCRATCHPAD + 0x170), vendor_stock, 12);
+    copy_memory_aligned((void *)(SCRATCHPAD + 0x180), gSkillPoints_r, 32);
+    copy_memory_aligned((void *)(SCRATCHPAD + 0x1A0), gCheats_r, 12);
+    copy_memory_aligned((void *)(SCRATCHPAD + 0x1B0), selector_available_r, 12);
     saved = gBolts_r;
     count = D_0015EF20_27DB0;
     flag4 = gSpecialItems_r[4] != 0;
     flag5 = gSpecialItems_r[5] != 0;
-    bytes = (u8 *)0x70000030;
+    bytes = (u8 *)(SCRATCHPAD + 0x30);
     load_and_initialize_level_chunk();
-    copy_memory_aligned(gold_weapon_purchased_r, (void *)0x70000000, 40);
+    copy_memory_aligned(gold_weapon_purchased_r, (void *)SCRATCHPAD, 40);
     for (j = 0; preserved_item_available_indices[j] != -1; j++) {
         item_available_r[preserved_item_available_indices[j]] = bytes[preserved_item_available_indices[j]];
     }
-    copy_memory_aligned(weapon_ammo_counts_r, (void *)0x70000060, 148);
-    copy_memory_aligned(gold_bolts_collected_r, (void *)0x70000100, 80);
+    copy_memory_aligned(weapon_ammo_counts_r, (void *)(SCRATCHPAD + 0x60), 148);
+    copy_memory_aligned(gold_bolts_collected_r, (void *)(SCRATCHPAD + 0x100), 80);
     for (i = 0; i < 8; i++) {
         s32 item = items[i];
         quick_select_items_r[i] = item_available_r[item] ? item : 0;
     }
-    copy_memory_aligned(vendor_stock, (void *)0x70000170, 12);
-    copy_memory_aligned(gSkillPoints_r, (void *)0x70000180, 32);
-    copy_memory_aligned(gCheats_r, (void *)0x700001A0, 12);
-    copy_memory_aligned(selector_available_r, (void *)0x700001B0, 12);
+    copy_memory_aligned(vendor_stock, (void *)(SCRATCHPAD + 0x170), 12);
+    copy_memory_aligned(gSkillPoints_r, (void *)(SCRATCHPAD + 0x180), 32);
+    copy_memory_aligned(gCheats_r, (void *)(SCRATCHPAD + 0x1A0), 12);
+    copy_memory_aligned(selector_available_r, (void *)(SCRATCHPAD + 0x1B0), 12);
     gBolts_r = saved;
     if (flag4) {
         gSpecialItems_r[4] = 1;
@@ -8882,7 +8884,7 @@ void submit_graphics_setup_command_stream(u8 *command_stream) {
         for (command_index = 0; command_index < record->command_count; command_index++) {
             command_stream = parse_typed_resource_record_r(command_stream);
             stretch_scratchpad_segments_to_depths(first_vector, second_vector);
-            project_setup_strips_to_screen(0x70000000, graphics_setup_word, record->command_flags);
+            project_setup_strips_to_screen(SCRATCHPAD, graphics_setup_word, record->command_flags);
             emit_selected_graphics_dma_packets(2, 1, 2);
             emit_selected_graphics_dma_packets(1, 0, 2);
         }

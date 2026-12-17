@@ -20,7 +20,7 @@ int loading_data_menu(struct MenuScreen *arg0) {
             char *d2 = memory_card_state;
             struct MenuSystem *g4 = (struct MenuSystem *)menu_system;
 
-            mode_freeze_flags_m |= 0x100;
+            mode_freeze_flags_m |= CARD_FLAG_LOAD_FAILED;
             *(int *)(d2 + 0xFC) = 0;
             mode_freeze_init(3, *(void **)&g4->current, 0);
             return 0;
@@ -64,7 +64,7 @@ int loading_data_menu(struct MenuScreen *arg0) {
             }
         }
     }
-    if (mode_freeze_state != 16 && mode_freeze_state != 1) {
+    if (mode_freeze_state != CARD_MENU_HAS_SAVE && mode_freeze_state != CARD_MENU_READY) {
         struct MenuSystem *g2 = (struct MenuSystem *)menu_system;
         g2->next = g2->current->back;
         return 0;

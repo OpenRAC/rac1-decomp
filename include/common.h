@@ -66,4 +66,7 @@ static __inline__ void CpuDisableInt(void) {
     __asm__ __volatile__("di");
 }
 
+/* The 16 KB of fast memory in the CPU. */
+#define SCRATCHPAD 0x70000000
+
 #endif /* COMMON_H */

@@ -4,6 +4,6 @@ void save_card_state_check_save(void) {
     if (*(int *)(s + 0xD4) == 2 && *(int *)(s + 0xDC) < 0) {
         *(int *)(s + 0xDC) = 7;
         *(int *)(s + 0xE0) = 0;
-        mode_freeze_state = 11;
+        mode_freeze_state = CARD_MENU_LOOKING;
     }
 }

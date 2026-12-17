@@ -12,7 +12,7 @@ void handle_pause_input(void) {
         gDebugFreeCamLvl.wA0 = ((PadS *)(&g_controller_state))->w1A0 & ~0x200;
     }
     lvl = cinematic_mode;
-    if (lvl == 0 && (mode_freeze_flags & 0x1) && cinematic_mode_frames >= 8) {
+    if (lvl == 0 && (mode_freeze_flags & CARD_FLAG_REMOVED) && cinematic_mode_frames >= 8) {
         ((void (*)(int, int))mode_freeze_init)(3, 0);
         return;
     }

@@ -1739,6 +1739,7 @@
 #define race_gates_47_flag                                     D_0013D9B4
 #define music_flagged_track_started                            D_001517F0
 #define level_render_state_base                                D_0013DE6E
+#define weapon_ammo_bought_totals                              D_0013DE78
 #define bomb_glove_aimed_range_modifier                        D_0013E62A
 #define hoverboard_race_help_shown_count                       D_00141D60
 #define pyrocitor_help_shown_count                             D_00141CD8

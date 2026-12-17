@@ -5,415 +5,452 @@ void update_vendor_menu(void) {
     Vec4 a;
     Vec4 b;
     f32 m[4][4];
-    s32 st;
-    s32 ok;
+    s32 step;
+    s32 has_scene;
     s32 i;
     s32 j;
     s32 k;
     s32 id;
-    f32 k1;
-    f32 k2;
-    f32 k3;
-    f32 ang;
-    RowD *row;
-    CutD *cs;
-    CamKeyD *cam;
+    f32 pitch_speed;
+    f32 roll;
+    f32 yaw_speed;
+    f32 yaw;
+    HeroManipulator *door;
+    CutsceneState *scene;
+    CutsceneCameraKey *cam;
     f32 *rot;
-    VMobD *mb;
-    VMobD *m2;
-    Vec4 *keys;
-    s32 lim;
-    u8 flag;
+    Moby *moby;
+    Moby *actor;
+    Vec4 *path;
+    s32 first_chunk_frame;
+    u8 cut;
 
-    switch (vendor_menu_r.state) {
-        case 0:
-        case 2:
-            if (vendor_menu_r.f40 == 0 || vendor_menu_r.state == 2) {
-                if ((((upd_d.flags & (2)) || ((upd_d.flags & 0x10) && (*(s32 *)pad0_pressed & PAD_L3))))) {
-                    d_00299108();
+    switch (vendor_menu.step) {
+        case VENDOR_OPENING:
+        case VENDOR_CLOSING:
+            if (vendor_menu.is_portable == 0 || vendor_menu.step == VENDOR_CLOSING) {
+                if (RUNS(DEBUG_RUN_MOBYS)) {
+                    reset_frame_counters();
                 }
-                if ((((upd_d.flags & (2)) || ((upd_d.flags & 0x10) && (*(s32 *)pad0_pressed & PAD_L3))))) {
-                    d_update_visible();
-                    d_0022dc50();
+                if (RUNS(DEBUG_RUN_MOBYS)) {
+                    update_visible_resident_objects();
+                    enqueue_voice_request();
                 }
-                d_timing(t0_d, 3);
-                if ((((upd_d.flags & (1)) || ((upd_d.flags & 0x10) && (*(s32 *)pad0_pressed & PAD_L3))))) {
-                    d_002070d0();
+                Profile_Mark(vendor_profile_mark_after_mobys, 3);
+                if (RUNS(DEBUG_RUN_HERO)) {
+                    coordinate_hero_frame_update();
                 }
-                d_timing(t1_d, 7);
-                if ((((upd_d.flags & (4)) || ((upd_d.flags & 0x10) && (*(s32 *)pad0_pressed & PAD_L3))))) {
-                    d_00217b88();
+                Profile_Mark(vendor_profile_mark_after_hero, 7);
+                if (RUNS(DEBUG_RUN_PARTS)) {
+                    UpdateParts();
                 }
-                d_timing(t2_d, 5);
+                Profile_Mark(vendor_profile_mark_after_parts, 5);
             }
-            st = vendor_menu_r.state;
-            if (st == 0) {
-                fade_level_d -= 0.34f;
-                if (fade_level_d < 0.0f) {
-                    fade_level_d = 0.0f;
+            step = vendor_menu.step;
+            if (step == VENDOR_OPENING) {
+                gFadeLvl -= 0.34f;
+                if (gFadeLvl < 0.0f) {
+                    gFadeLvl = 0.0f;
                 }
-                vendor_menu_r.f4++;
-                if (vendor_menu_r.f4 >= d_scale(40) || vendor_menu_r.f40 != 0) {
-                    fade_level_d = 0.0f;
-                    vendor_menu_r.fC = 1;
-                    vendor_menu_r.state = 1;
-                    vendor_menu_r.f4 = 0;
-                    d_blend(vendor_menu_r.f1c, 3, 0, 8);
-                    vendor_menu_r.f1c->f58 = 1.0f;
-                    G1F20_d = 1;
-                    G1F1C_d = 8;
-                    d_voice(4, 0, vendor_menu_r.f1c);
+                vendor_menu.timer++;
+                if (vendor_menu.timer >= scale_ticks(40) || vendor_menu.is_portable != 0) {
+                    gFadeLvl = 0.0f;
+                    vendor_menu.draw_wanted = 1;
+                    vendor_menu.step = VENDOR_OPEN;
+                    vendor_menu.timer = 0;
+                    MobyBlendAnimation(vendor_menu.moby, 3, 0, 8);
+                    vendor_menu.moby->anim_speed = 1.0f;
+                    l00_vendor_opening_countdown_active = 1;
+                    vendor_opening_countdown_frames = 8;
+                    Moby_PlaySound(4, 0, vendor_menu.moby);
                 }
-            } else if (st == 2) {
-                ok = 0;
-                if (vendor_menu_r.f40 == 0 && vendor_menu_r.f48 >= 0) {
-                    if (idx_d[vendor_menu_r.f48] >= 0) {
-                        ok = 1;
+            } else if (step == VENDOR_CLOSING) {
+                has_scene = 0;
+                if (vendor_menu.is_portable == 0 && vendor_menu.bought_item >= 0) {
+                    if (vendor_exit_cutscene_ids_by_item[vendor_menu.bought_item] >= 0) {
+                        has_scene = 1;
                     }
                 }
-                vendor_menu_r.f4++;
-                if (vendor_menu_r.f4 >= d_scale(40) || vendor_menu_r.f40 != 0) {
-                    d_blend(vendor_menu_r.f1c, 1, 0, 8);
-                    row = row_d;
+                vendor_menu.timer++;
+                if (vendor_menu.timer >= scale_ticks(40) || vendor_menu.is_portable != 0) {
+                    MobyBlendAnimation(vendor_menu.moby, 1, 0, 8);
+                    door = vendor_slot_manipulators;
                     for (k = 0; k < 4; k++) {
-                        if (row->b1 == 1) {
-                            d_0020cb88(vendor_menu_r.f1c, row);
+                        if (door->attached == 1) {
+                            DetachManipulator(vendor_menu.moby, door);
                         }
-                        row++;
+                        door++;
                     }
-                    if (ok) {
-                        d_0029ad08();
+                    if (has_scene) {
+                        start_vendor_exit_cutscene();
                     } else {
-                        d_0029ab70(0);
-                        d_voice(6, 0, vendor_menu_r.f1c);
+                        close_vendor_menu(0);
+                        Moby_PlaySound(6, 0, vendor_menu.moby);
                     }
                 }
-                d_0023ac78(1);
+                update_hud_elements(1);
             }
-            if (vendor_menu_r.f4 <= d_scale(36)) {
-                d_001f4600(d_0029f990, vendor_menu_r.f1c);
+            if (vendor_menu.timer <= scale_ticks(36)) {
+                AddDrawCallback(draw_vendor_inset_quads, vendor_menu.moby);
             }
-            if (vendor_menu_r.f40 == 0) {
-                d_ea9d8(&vendor_menu_r.f60);
-                d_eaa30(&vendor_menu_r.f70);
+            if (vendor_menu.is_portable == 0) {
+                set_camera_position(&vendor_menu.camera_pos);
+                set_camera_rotation(&vendor_menu.camera_rot);
             }
-            d_00201a28();
-            if ((((upd_d.flags & (2)) || ((upd_d.flags & 0x10) && (*(s32 *)pad0_pressed & PAD_L3))))) {
-                d_00297e70();
+            UpdateAllPointLights();
+            if (RUNS(DEBUG_RUN_MOBYS)) {
+                update_game_frame_and_idle_counters();
             }
             break;
-        case 1:
-            if (G1248_d == 0 && *(s16 *)cd_read_active == 0 && G124C_d != 0) {
-                d_0029a330();
-                vendor_menu_r.f24 = vendor_menu_r.f14;
-                d_0020c5f0(vendor_menu_r.f24, 12);
-                vendor_menu_r.f24->h32 = 64;
-                vendor_menu_r.f24->rot.f[2] = vendor_menu_r.f1c->rot.f[2];
-                d_00250df8(vendor_menu_r.f24);
-                d_0020d4f0(vendor_menu_r.f24, 0x202020, 14, 14, 0);
-                G1248_d = 1;
-                G124C_d = 0;
-                d_0029b4d8(1);
+        case VENDOR_OPEN:
+            if (vendor_auxiliary_moby_active == 0 && *(s16 *)cd_read_active == 0 &&
+                vendor_auxiliary_moby_load_pending != 0) {
+                decompress_and_relocate_vendor_moby_assets();
+                vendor_menu.shopkeeper = (Moby *)vendor_menu.memory;
+                InitMobyInstance(vendor_menu.shopkeeper, MOBY_CLASS_SHOPKEEPER);
+                vendor_menu.shopkeeper->draw_dist = 64;
+                vendor_menu.shopkeeper->rot.z = vendor_menu.moby->rot.z;
+                moby_build_matrix(vendor_menu.shopkeeper);
+                pack_render_command_fields(vendor_menu.shopkeeper, 0x202020, 14, 14, 0);
+                vendor_auxiliary_moby_active = 1;
+                vendor_auxiliary_moby_load_pending = 0;
+                handle_vendor_auxiliary_moby_event(VENDOR_EVENT_OPENED);
             }
-            d_0020d580(vendor_menu_r.f1c);
-            d_00250df8(vendor_menu_r.f1c);
-            if (G1248_d == 1) {
-                d_mtx_apply(&vendor_menu_r.f24->pos, &off_a_d, vendor_menu_r.f1c->mtx);
-                d_vadd(&vendor_menu_r.f24->pos, &vendor_menu_r.f24->pos, &vendor_menu_r.f1c->pos);
-                d_0020d580(vendor_menu_r.f24);
-                d_00250df8(vendor_menu_r.f24);
-                d_00237ed0(vendor_menu_r.f24);
+            MobyAnimAdvance(vendor_menu.moby);
+            moby_build_matrix(vendor_menu.moby);
+            if (vendor_auxiliary_moby_active == 1) {
+                transform_vector_by_basis(&vendor_menu.shopkeeper->pos, &vendor_auxiliary_moby_local_offset,
+                                          &vendor_menu.moby->rot_row0);
+                FastVecAdd(&vendor_menu.shopkeeper->pos, &vendor_menu.shopkeeper->pos, &vendor_menu.moby->pos);
+                MobyAnimAdvance(vendor_menu.shopkeeper);
+                moby_build_matrix(vendor_menu.shopkeeper);
+                update_resident_dialogue_animation_state(vendor_menu.shopkeeper);
             }
-            k1 = -0.05f;
-            k2 = -0.36f;
-            d_mtx_apply(&vendor_menu_r.f20[0].pos, &off_c_d, vendor_menu_r.f1c->mtx);
-            k3 = 0.05f;
-            d_vadd(&vendor_menu_r.f20[0].pos, &vendor_menu_r.f20[0].pos, &vendor_menu_r.f1c->pos);
-            vendor_menu_r.f20[0].rot.f[0] = d_addang(vendor_menu_r.f20[0].rot.f[0], d_scalef(k1));
-            vendor_menu_r.f20[0].rot.f[1] = k2;
-            vendor_menu_r.f20[0].rot.f[2] = d_addang(vendor_menu_r.f20[0].rot.f[2], d_scalef(k3));
-            d_00250df8(&vendor_menu_r.f20[0]);
-            d_mtx_apply(&vendor_menu_r.f20[5].pos, &off_d_d, vendor_menu_r.f1c->mtx);
-            d_vadd(&vendor_menu_r.f20[5].pos, &vendor_menu_r.f20[5].pos, &vendor_menu_r.f1c->pos);
-            vendor_menu_r.f20[5].rot.f[0] = d_addang(vendor_menu_r.f20[5].rot.f[0], d_scalef(k1));
-            vendor_menu_r.f20[5].rot.f[1] = k2;
-            vendor_menu_r.f20[5].rot.f[2] = d_addang(vendor_menu_r.f20[5].rot.f[2], d_scalef(k3));
-            d_00250df8(&vendor_menu_r.f20[5]);
-            D_E1_L00_00161E24 = d_addang(D_E1_L00_00161E24, d_scalef(k3));
-            d_0020d580(&vendor_menu_r.f20[1]);
-            if (!vendor_menu_r.f20[1].b53 && (vendor_menu_r.f20[1].b70 & 2)) {
-                d_blend(&vendor_menu_r.f20[1], 1, 0, 8);
+            pitch_speed = -0.05f;
+            roll = -0.36f;
+            transform_vector_by_basis(&vendor_menu.models[VENDOR_MODEL_PRICE_BOLT].pos, &vendor_spin_moby0_local_offset,
+                                      &vendor_menu.moby->rot_row0);
+            yaw_speed = 0.05f;
+            FastVecAdd(&vendor_menu.models[VENDOR_MODEL_PRICE_BOLT].pos,
+                       &vendor_menu.models[VENDOR_MODEL_PRICE_BOLT].pos, &vendor_menu.moby->pos);
+            vendor_menu.models[VENDOR_MODEL_PRICE_BOLT].rot.x =
+                FastAddRots(vendor_menu.models[VENDOR_MODEL_PRICE_BOLT].rot.x, multiply_global_factor(pitch_speed));
+            vendor_menu.models[VENDOR_MODEL_PRICE_BOLT].rot.y = roll;
+            vendor_menu.models[VENDOR_MODEL_PRICE_BOLT].rot.z =
+                FastAddRots(vendor_menu.models[VENDOR_MODEL_PRICE_BOLT].rot.z, multiply_global_factor(yaw_speed));
+            moby_build_matrix(&vendor_menu.models[VENDOR_MODEL_PRICE_BOLT]);
+            transform_vector_by_basis(&vendor_menu.models[VENDOR_MODEL_BUY_BOLT].pos, &vendor_spin_moby5_local_offset,
+                                      &vendor_menu.moby->rot_row0);
+            FastVecAdd(&vendor_menu.models[VENDOR_MODEL_BUY_BOLT].pos, &vendor_menu.models[VENDOR_MODEL_BUY_BOLT].pos,
+                       &vendor_menu.moby->pos);
+            vendor_menu.models[VENDOR_MODEL_BUY_BOLT].rot.x =
+                FastAddRots(vendor_menu.models[VENDOR_MODEL_BUY_BOLT].rot.x, multiply_global_factor(pitch_speed));
+            vendor_menu.models[VENDOR_MODEL_BUY_BOLT].rot.y = roll;
+            vendor_menu.models[VENDOR_MODEL_BUY_BOLT].rot.z =
+                FastAddRots(vendor_menu.models[VENDOR_MODEL_BUY_BOLT].rot.z, multiply_global_factor(yaw_speed));
+            moby_build_matrix(&vendor_menu.models[VENDOR_MODEL_BUY_BOLT]);
+            D_E1_L00_00161E24 = FastAddRots(D_E1_L00_00161E24, multiply_global_factor(yaw_speed));
+            MobyAnimAdvance(&vendor_menu.models[VENDOR_MODEL_ITEM]);
+            if (!vendor_menu.models[VENDOR_MODEL_ITEM].prev_seq &&
+                (vendor_menu.models[VENDOR_MODEL_ITEM].anim_flags & 2)) {
+                MobyBlendAnimation(&vendor_menu.models[VENDOR_MODEL_ITEM], 1, 0, 8);
             }
-            d_00250df8(&vendor_menu_r.f20[1]);
+            moby_build_matrix(&vendor_menu.models[VENDOR_MODEL_ITEM]);
             b.q = 0;
-            b.f[2] = d_cos(D_E1_L00_00161E24) / 20.0f;
+            b.f[2] = FastSin(D_E1_L00_00161E24) / 20.0f;
             a.q = b.q;
-            d_vadd(&a, &off_b_d, &a);
-            d_vadd(&a, &a, &slot40_d[(vendor_menu_r.fD0[vendor_menu_r.f58]).fD0].v20);
-            d_mtx_apply(&vendor_menu_r.f20[2].pos, &a, vendor_menu_r.f1c->mtx);
-            d_vadd(&vendor_menu_r.f20[2].pos, &vendor_menu_r.f20[2].pos, &vendor_menu_r.f1c->pos);
-            vendor_menu_r.f20[2].rot.f[0] = slot40_d[(vendor_menu_r.fD0[vendor_menu_r.f58]).fD0].f10;
-            vendor_menu_r.f20[2].rot.f[1] = slot40_d[(vendor_menu_r.fD0[vendor_menu_r.f58]).fD0].f14;
-            vendor_menu_r.f20[2].rot.f[2] = D_E1_L00_00161E24;
-            d_00250df8(&vendor_menu_r.f20[2]);
+            FastVecAdd(&a, &vendor_item_display_local_offset, &a);
+            FastVecAdd(&a, &a, &vendor_item_slot2_placement[vendor_menu.rows[vendor_menu.selected].item].offset);
+            transform_vector_by_basis(&vendor_menu.models[VENDOR_MODEL_AMMO_HOLOGRAM].pos, &a,
+                                      &vendor_menu.moby->rot_row0);
+            FastVecAdd(&vendor_menu.models[VENDOR_MODEL_AMMO_HOLOGRAM].pos,
+                       &vendor_menu.models[VENDOR_MODEL_AMMO_HOLOGRAM].pos, &vendor_menu.moby->pos);
+            vendor_menu.models[VENDOR_MODEL_AMMO_HOLOGRAM].rot.x =
+                vendor_item_slot2_placement[vendor_menu.rows[vendor_menu.selected].item].rot.f[0];
+            vendor_menu.models[VENDOR_MODEL_AMMO_HOLOGRAM].rot.y =
+                vendor_item_slot2_placement[vendor_menu.rows[vendor_menu.selected].item].rot.f[1];
+            vendor_menu.models[VENDOR_MODEL_AMMO_HOLOGRAM].rot.z = D_E1_L00_00161E24;
+            moby_build_matrix(&vendor_menu.models[VENDOR_MODEL_AMMO_HOLOGRAM]);
             b.q = 0;
-            b.f[2] = d_cos(D_E1_L00_00161E24) / 20.0f;
+            b.f[2] = FastSin(D_E1_L00_00161E24) / 20.0f;
             a.q = b.q;
-            d_vadd(&a, &off_b_d, &a);
-            d_vadd(&a, &a, &slot30_d[(vendor_menu_r.fD0[vendor_menu_r.f58]).fD0].v20);
-            d_mtx_apply(&vendor_menu_r.f20[3].pos, &a, vendor_menu_r.f1c->mtx);
-            d_vadd(&vendor_menu_r.f20[3].pos, &vendor_menu_r.f20[3].pos, &vendor_menu_r.f1c->pos);
-            vendor_menu_r.f20[3].rot.f[0] = slot30_d[(vendor_menu_r.fD0[vendor_menu_r.f58]).fD0].f10;
-            vendor_menu_r.f20[3].rot.f[1] = slot30_d[(vendor_menu_r.fD0[vendor_menu_r.f58]).fD0].f14;
-            vendor_menu_r.f20[3].rot.f[2] = D_E1_L00_00161E24;
-            d_0020d580(&vendor_menu_r.f20[3]);
-            if (!vendor_menu_r.f20[3].b53 && (vendor_menu_r.f20[3].b70 & 2)) {
-                d_blend(&vendor_menu_r.f20[3], 1, 0, 8);
+            FastVecAdd(&a, &vendor_item_display_local_offset, &a);
+            FastVecAdd(&a, &a, &vendor_item_slot3_placement[vendor_menu.rows[vendor_menu.selected].item].offset);
+            transform_vector_by_basis(&vendor_menu.models[VENDOR_MODEL_ITEM_HOLOGRAM].pos, &a,
+                                      &vendor_menu.moby->rot_row0);
+            FastVecAdd(&vendor_menu.models[VENDOR_MODEL_ITEM_HOLOGRAM].pos,
+                       &vendor_menu.models[VENDOR_MODEL_ITEM_HOLOGRAM].pos, &vendor_menu.moby->pos);
+            vendor_menu.models[VENDOR_MODEL_ITEM_HOLOGRAM].rot.x =
+                vendor_item_slot3_placement[vendor_menu.rows[vendor_menu.selected].item].rot.f[0];
+            vendor_menu.models[VENDOR_MODEL_ITEM_HOLOGRAM].rot.y =
+                vendor_item_slot3_placement[vendor_menu.rows[vendor_menu.selected].item].rot.f[1];
+            vendor_menu.models[VENDOR_MODEL_ITEM_HOLOGRAM].rot.z = D_E1_L00_00161E24;
+            MobyAnimAdvance(&vendor_menu.models[VENDOR_MODEL_ITEM_HOLOGRAM]);
+            if (!vendor_menu.models[VENDOR_MODEL_ITEM_HOLOGRAM].prev_seq &&
+                (vendor_menu.models[VENDOR_MODEL_ITEM_HOLOGRAM].anim_flags & 2)) {
+                MobyBlendAnimation(&vendor_menu.models[VENDOR_MODEL_ITEM_HOLOGRAM], 1, 0, 8);
             }
-            d_00250df8(&vendor_menu_r.f20[3]);
-            b.f[0] = slot30_d[(vendor_menu_r.fD0[vendor_menu_r.f58]).fD0].f0;
-            b.f[1] = slot30_d[(vendor_menu_r.fD0[vendor_menu_r.f58]).fD0].f4;
-            b.f[2] = slot30_d[(vendor_menu_r.fD0[vendor_menu_r.f58]).fD0].f8;
-            d_001fa030(vendor_menu_r.f20[3].mtx, &vendor_menu_r.f20[3].rot);
-            d_mtx_apply(&b, &b, vendor_menu_r.f20[3].mtx);
-            d_vadd(&vendor_menu_r.f20[3].pos, &vendor_menu_r.f20[3].pos, &b);
-            vendor_menu_r.f4++;
-            if (vendor_menu_r.f5c == 0 && G1F18_d == 0) {
-                if (vendor_menu_r.f210 < 8) {
-                    if ((pad_state.pressed & PAD_RIGHT) && !(D_E1_L00_00161E30 & PAD_RIGHT)) {
-                        if (vendor_menu_r.f58 < vendor_menu_r.f210 - 1) {
-                            G1F34_d = 1;
-                            d_0029b4d8(0);
-                            vendor_menu_r.f58++;
-                            d_voice(1, 0, vendor_menu_r.f1c);
-                            d_status(d_helptext(vendor_item_info[(vendor_menu_r.fD0[vendor_menu_r.f58]).fD0].pad[3]));
-                            if (vendor_menu_r.f50 != -1) {
-                                d_meter_free(vendor_menu_r.f50, 0);
+            moby_build_matrix(&vendor_menu.models[VENDOR_MODEL_ITEM_HOLOGRAM]);
+            b.f[0] = vendor_item_slot3_placement[vendor_menu.rows[vendor_menu.selected].item].center.f[0];
+            b.f[1] = vendor_item_slot3_placement[vendor_menu.rows[vendor_menu.selected].item].center.f[1];
+            b.f[2] = vendor_item_slot3_placement[vendor_menu.rows[vendor_menu.selected].item].center.f[2];
+            euler_rotation_basis(&vendor_menu.models[VENDOR_MODEL_ITEM_HOLOGRAM].rot_row0,
+                                 &vendor_menu.models[VENDOR_MODEL_ITEM_HOLOGRAM].rot);
+            transform_vector_by_basis(&b, &b, &vendor_menu.models[VENDOR_MODEL_ITEM_HOLOGRAM].rot_row0);
+            FastVecAdd(&vendor_menu.models[VENDOR_MODEL_ITEM_HOLOGRAM].pos,
+                       &vendor_menu.models[VENDOR_MODEL_ITEM_HOLOGRAM].pos, &b);
+            vendor_menu.timer++;
+            if (vendor_menu.buy_step == VENDOR_BUY_NONE && l00_vendor_close_pending == 0) {
+                if (vendor_menu.row_count < 8) {
+                    if ((g_controller_state.pressed_unmasked & PAD_RIGHT) && !(D_E1_L00_00161E30 & PAD_RIGHT)) {
+                        if (vendor_menu.selected < vendor_menu.row_count - 1) {
+                            vendor_selection_changed = 1;
+                            handle_vendor_auxiliary_moby_event(VENDOR_EVENT_OTHER_ITEM);
+                            vendor_menu.selected++;
+                            Moby_PlaySound(1, 0, vendor_menu.moby);
+                            set_scrolling_status_message(
+                                msg_string(vendor_item_info[vendor_menu.rows[vendor_menu.selected].item].text_id));
+                            if (vendor_menu.ammo_hud != -1) {
+                                set_hud_element_flags(vendor_menu.ammo_hud, 0);
                             }
-                            vendor_menu_r.f50 = -1;
-                            if ((vendor_menu_r.fD0[vendor_menu_r.f58]).fD4 == 1) {
-                                vendor_menu_r.f50 = d_meter(
-                                    48, (vendor_menu_r.fD0[vendor_menu_r.f58]).fD0 + 0xEA60, d_cb1, d_cb2, d_cb3,
-                                    &((*(s32 *)((char *)&weapon_ammo_counts +
-                                                ((vendor_menu_r.fD0[vendor_menu_r.f58]).fD0) * 4))),
-                                    item_price_table[(vendor_menu_r.fD0[vendor_menu_r.f58]).fD0].max_ammo);
+                            vendor_menu.ammo_hud = -1;
+                            if (vendor_menu.rows[vendor_menu.selected].is_ammo == 1) {
+                                vendor_menu.ammo_hud = show_hud_element(
+                                    HUD_SLOT_AMMO | HUD_KEEP_VISIBLE | HUD_SWAP_AT_ONCE,
+                                    vendor_menu.rows[vendor_menu.selected].item + HUD_ICON_WEAPON_FIRST,
+                                    initialize_numeric_hud_timer_and_base_dimensions, Hud_UpdateCounter,
+                                    draw_weapon_ammo_hud_panel,
+                                    &weapon_ammo_counts[vendor_menu.rows[vendor_menu.selected].item],
+                                    item_price_table[vendor_menu.rows[vendor_menu.selected].item].max_ammo);
                             }
                         }
                     }
-                    if ((pad_state.pressed & PAD_LEFT) && !(D_E1_L00_00161E30 & PAD_LEFT)) {
-                        if (vendor_menu_r.f58 > 0) {
-                            G1F34_d = 1;
-                            d_0029b4d8(0);
-                            vendor_menu_r.f58--;
-                            d_voice(1, 0, vendor_menu_r.f1c);
-                            d_status(d_helptext(vendor_item_info[(vendor_menu_r.fD0[vendor_menu_r.f58]).fD0].pad[3]));
-                            if (vendor_menu_r.f50 != -1) {
-                                d_meter_free(vendor_menu_r.f50, 0);
+                    if ((g_controller_state.pressed_unmasked & PAD_LEFT) && !(D_E1_L00_00161E30 & PAD_LEFT)) {
+                        if (vendor_menu.selected > 0) {
+                            vendor_selection_changed = 1;
+                            handle_vendor_auxiliary_moby_event(VENDOR_EVENT_OTHER_ITEM);
+                            vendor_menu.selected--;
+                            Moby_PlaySound(1, 0, vendor_menu.moby);
+                            set_scrolling_status_message(
+                                msg_string(vendor_item_info[vendor_menu.rows[vendor_menu.selected].item].text_id));
+                            if (vendor_menu.ammo_hud != -1) {
+                                set_hud_element_flags(vendor_menu.ammo_hud, 0);
                             }
-                            vendor_menu_r.f50 = -1;
-                            if ((vendor_menu_r.fD0[vendor_menu_r.f58]).fD4 == 1) {
-                                vendor_menu_r.f50 = d_meter(
-                                    48, (vendor_menu_r.fD0[vendor_menu_r.f58]).fD0 + 0xEA60, d_cb1, d_cb2, d_cb3,
-                                    &((*(s32 *)((char *)&weapon_ammo_counts +
-                                                ((vendor_menu_r.fD0[vendor_menu_r.f58]).fD0) * 4))),
-                                    item_price_table[(vendor_menu_r.fD0[vendor_menu_r.f58]).fD0].max_ammo);
+                            vendor_menu.ammo_hud = -1;
+                            if (vendor_menu.rows[vendor_menu.selected].is_ammo == 1) {
+                                vendor_menu.ammo_hud = show_hud_element(
+                                    HUD_SLOT_AMMO | HUD_KEEP_VISIBLE | HUD_SWAP_AT_ONCE,
+                                    vendor_menu.rows[vendor_menu.selected].item + HUD_ICON_WEAPON_FIRST,
+                                    initialize_numeric_hud_timer_and_base_dimensions, Hud_UpdateCounter,
+                                    draw_weapon_ammo_hud_panel,
+                                    &weapon_ammo_counts[vendor_menu.rows[vendor_menu.selected].item],
+                                    item_price_table[vendor_menu.rows[vendor_menu.selected].item].max_ammo);
                             }
                         }
                     }
                 } else {
-                    if ((pad_state.pressed & PAD_RIGHT) && !(D_E1_L00_00161E30 & PAD_RIGHT)) {
-                        if (vendor_menu_r.f4c <= 56) {
-                            G1F34_d = 1;
-                            vendor_menu_r.f4c += 56;
-                            d_voice(1, 0, vendor_menu_r.f1c);
-                            d_0029b4d8(0);
-                            if (vendor_menu_r.f58 < vendor_menu_r.f210 - 1) {
-                                vendor_menu_r.f58++;
+                    if ((g_controller_state.pressed_unmasked & PAD_RIGHT) && !(D_E1_L00_00161E30 & PAD_RIGHT)) {
+                        if (vendor_menu.row_scroll <= VENDOR_ITEM_WIDTH) {
+                            vendor_selection_changed = 1;
+                            vendor_menu.row_scroll += VENDOR_ITEM_WIDTH;
+                            Moby_PlaySound(1, 0, vendor_menu.moby);
+                            handle_vendor_auxiliary_moby_event(VENDOR_EVENT_OTHER_ITEM);
+                            if (vendor_menu.selected < vendor_menu.row_count - 1) {
+                                vendor_menu.selected++;
                             } else {
-                                vendor_menu_r.f58 = 0;
+                                vendor_menu.selected = 0;
                             }
-                            d_status(d_helptext(vendor_item_info[(vendor_menu_r.fD0[vendor_menu_r.f58]).fD0].pad[3]));
-                            if (vendor_menu_r.f50 != -1) {
-                                d_meter_free(vendor_menu_r.f50, 0);
+                            set_scrolling_status_message(
+                                msg_string(vendor_item_info[vendor_menu.rows[vendor_menu.selected].item].text_id));
+                            if (vendor_menu.ammo_hud != -1) {
+                                set_hud_element_flags(vendor_menu.ammo_hud, 0);
                             }
-                            vendor_menu_r.f50 = -1;
-                            if ((vendor_menu_r.fD0[vendor_menu_r.f58]).fD4 == 1) {
-                                vendor_menu_r.f50 = d_meter(
-                                    48, (vendor_menu_r.fD0[vendor_menu_r.f58]).fD0 + 0xEA60, d_cb1, d_cb2, d_cb3,
-                                    &((*(s32 *)((char *)&weapon_ammo_counts +
-                                                ((vendor_menu_r.fD0[vendor_menu_r.f58]).fD0) * 4))),
-                                    item_price_table[(vendor_menu_r.fD0[vendor_menu_r.f58]).fD0].max_ammo);
+                            vendor_menu.ammo_hud = -1;
+                            if (vendor_menu.rows[vendor_menu.selected].is_ammo == 1) {
+                                vendor_menu.ammo_hud = show_hud_element(
+                                    HUD_SLOT_AMMO | HUD_KEEP_VISIBLE | HUD_SWAP_AT_ONCE,
+                                    vendor_menu.rows[vendor_menu.selected].item + HUD_ICON_WEAPON_FIRST,
+                                    initialize_numeric_hud_timer_and_base_dimensions, Hud_UpdateCounter,
+                                    draw_weapon_ammo_hud_panel,
+                                    &weapon_ammo_counts[vendor_menu.rows[vendor_menu.selected].item],
+                                    item_price_table[vendor_menu.rows[vendor_menu.selected].item].max_ammo);
                             }
                         }
                     }
-                    if ((pad_state.pressed & PAD_LEFT) && !(D_E1_L00_00161E30 & PAD_LEFT)) {
-                        if (vendor_menu_r.f4c >= -0x38) {
-                            G1F34_d = 1;
-                            vendor_menu_r.f4c -= 56;
-                            d_voice(1, 0, vendor_menu_r.f1c);
-                            d_0029b4d8(0);
-                            if (vendor_menu_r.f58 > 0) {
-                                vendor_menu_r.f58--;
+                    if ((g_controller_state.pressed_unmasked & PAD_LEFT) && !(D_E1_L00_00161E30 & PAD_LEFT)) {
+                        if (vendor_menu.row_scroll >= -VENDOR_ITEM_WIDTH) {
+                            vendor_selection_changed = 1;
+                            vendor_menu.row_scroll -= VENDOR_ITEM_WIDTH;
+                            Moby_PlaySound(1, 0, vendor_menu.moby);
+                            handle_vendor_auxiliary_moby_event(VENDOR_EVENT_OTHER_ITEM);
+                            if (vendor_menu.selected > 0) {
+                                vendor_menu.selected--;
                             } else {
-                                vendor_menu_r.f58 = vendor_menu_r.f210 - 1;
+                                vendor_menu.selected = vendor_menu.row_count - 1;
                             }
-                            d_status(d_helptext(vendor_item_info[(vendor_menu_r.fD0[vendor_menu_r.f58]).fD0].pad[3]));
-                            if (vendor_menu_r.f50 != -1) {
-                                d_meter_free(vendor_menu_r.f50, 0);
+                            set_scrolling_status_message(
+                                msg_string(vendor_item_info[vendor_menu.rows[vendor_menu.selected].item].text_id));
+                            if (vendor_menu.ammo_hud != -1) {
+                                set_hud_element_flags(vendor_menu.ammo_hud, 0);
                             }
-                            vendor_menu_r.f50 = -1;
-                            if ((vendor_menu_r.fD0[vendor_menu_r.f58]).fD4 == 1) {
-                                vendor_menu_r.f50 = d_meter(
-                                    48, (vendor_menu_r.fD0[vendor_menu_r.f58]).fD0 + 0xEA60, d_cb1, d_cb2, d_cb3,
-                                    &((*(s32 *)((char *)&weapon_ammo_counts +
-                                                ((vendor_menu_r.fD0[vendor_menu_r.f58]).fD0) * 4))),
-                                    item_price_table[(vendor_menu_r.fD0[vendor_menu_r.f58]).fD0].max_ammo);
+                            vendor_menu.ammo_hud = -1;
+                            if (vendor_menu.rows[vendor_menu.selected].is_ammo == 1) {
+                                vendor_menu.ammo_hud = show_hud_element(
+                                    HUD_SLOT_AMMO | HUD_KEEP_VISIBLE | HUD_SWAP_AT_ONCE,
+                                    vendor_menu.rows[vendor_menu.selected].item + HUD_ICON_WEAPON_FIRST,
+                                    initialize_numeric_hud_timer_and_base_dimensions, Hud_UpdateCounter,
+                                    draw_weapon_ammo_hud_panel,
+                                    &weapon_ammo_counts[vendor_menu.rows[vendor_menu.selected].item],
+                                    item_price_table[vendor_menu.rows[vendor_menu.selected].item].max_ammo);
                             }
                         }
                     }
                 }
-                if ((pad_state.pressed & PAD_CROSS) && !(D_E1_L00_00161E30 & PAD_CROSS) &&
-                    (vendor_menu_r.fD0[vendor_menu_r.f58]).fD8 == 0) {
-                    vendor_menu_r.f5c = 1;
-                    d_voice(0, 0, vendor_menu_r.f1c);
+                if ((g_controller_state.pressed_unmasked & PAD_CROSS) && !(D_E1_L00_00161E30 & PAD_CROSS) &&
+                    vendor_menu.rows[vendor_menu.selected].locked == 0) {
+                    vendor_menu.buy_step = VENDOR_BUY_START;
+                    Moby_PlaySound(0, 0, vendor_menu.moby);
                 }
-                if ((pad_state.pressed & PAD_TRIANGLE) && G124C_d == 0) {
-                    G1F14_d = 8;
-                    G1F18_d = 1;
-                    d_voice(5, 0, vendor_menu_r.f1c);
+                if ((g_controller_state.pressed_unmasked & PAD_TRIANGLE) && vendor_auxiliary_moby_load_pending == 0) {
+                    vendor_close_delay_frames_remaining = 8;
+                    l00_vendor_close_pending = 1;
+                    Moby_PlaySound(5, 0, vendor_menu.moby);
                 }
             }
-            d_0029ba78();
-            D_E1_L00_00161E30 = pad_state.pressed;
-            if (G1F20_d == 1) {
-                if (G1F1C_d == 0) {
-                    G1F20_d = 0;
+            update_vendor_purchase();
+            D_E1_L00_00161E30 = g_controller_state.pressed_unmasked;
+            if (l00_vendor_opening_countdown_active == 1) {
+                if (vendor_opening_countdown_frames == 0) {
+                    l00_vendor_opening_countdown_active = 0;
                 } else {
-                    G1F1C_d--;
+                    vendor_opening_countdown_frames--;
                 }
             }
-            if (G1F18_d == 1) {
-                if (--G1F14_d == 0) {
-                    G15F6BC_d = 1;
-                    d_002335a0();
-                    d_blend(vendor_menu_r.f1c, 4, 9, 8);
-                    vendor_menu_r.f1c->f58 = G15EE60_d * -0.5f;
-                    if (vendor_menu_r.f40 != 0) {
-                        qcopy((char *)&cam_d.pos + 0x10, &vendor_menu_r.f70);
+            if (l00_vendor_close_pending == 1) {
+                if (--vendor_close_delay_frames_remaining == 0) {
+                    skip_frame = 1;
+                    select_level_vu_chain();
+                    MobyBlendAnimation(vendor_menu.moby, 4, 9, 8);
+                    vendor_menu.moby->anim_speed = frame_scale * -0.5f;
+                    if (vendor_menu.is_portable != 0) {
+                        qcopy(&gCameraLvl.rot, &vendor_menu.camera_rot);
                     }
-                    ((Vec4 *)cam_d.basis)[0].q = snap_d[0].q;
-                    ((Vec4 *)cam_d.basis)[1].q = snap_d[1].q;
-                    ((Vec4 *)cam_d.basis)[2].q = snap_d[2].q;
-                    vendor_menu_r.state = 2;
-                    vendor_menu_r.f8 = 0;
-                    vendor_menu_r.f4 = 0;
-                    if (((HeroD *)(&g_hero))->moby != 0) {
-                        d_00204a40(((HeroD *)(&g_hero))->moby->oclass, -1);
-                        ((HeroD *)(&g_hero))->moby->pclass = cls_d[((HeroD *)(&g_hero))->moby->class_id];
-                        d_0020c880(((HeroD *)(&g_hero))->moby);
+                    {
+                        Vec4 *matrix = gCameraLvl.matrix;
+                        matrix[0].q = vendor_saved_camera_basis[0].q;
+                        matrix[1].q = vendor_saved_camera_basis[1].q;
+                        matrix[2].q = vendor_saved_camera_basis[2].q;
+                    }
+                    vendor_menu.step = VENDOR_CLOSING;
+                    vendor_menu.draw_ready = 0;
+                    vendor_menu.timer = 0;
+                    if (g_hero.items[0].moby != 0) {
+                        select_world_object_resource_tables(g_hero.items[0].moby->oclass, -1);
+                        g_hero.items[0].moby->pclass = moby_class_headers[g_hero.items[0].moby->class_slot];
+                        update_moby_animation_state(g_hero.items[0].moby);
                     }
                 }
-            } else if (G1F34_d != 0) {
-                d_0029b680();
+            } else if (vendor_selection_changed != 0) {
+                initialize_vendor_selected_item_mobys();
             }
-            d_0023ac78(1);
+            update_hud_elements(1);
             break;
-        case 3:
-            d_00299108();
-            d_update_visible();
-            d_0022dc50();
-            d_002070d0();
-            d_00217b88();
-            cut_d.f38++;
-            cut_d.f34++;
-            if (cut_d.h40 - 12 < cut_d.f34) {
-                fade_level_d += 0.1f;
-                if (fade_level_d > 1.0f) {
-                    fade_level_d = 1.0f;
+        case VENDOR_GIVES_ITEM:
+            reset_frame_counters();
+            update_visible_resident_objects();
+            enqueue_voice_request();
+            coordinate_hero_frame_update();
+            UpdateParts();
+            cutscene_state.camera_frame++;
+            cutscene_state.frame++;
+            if (cutscene_state.length - 12 < cutscene_state.frame) {
+                gFadeLvl += 0.1f;
+                if (gFadeLvl > 1.0f) {
+                    gFadeLvl = 1.0f;
                 }
             } else {
-                fade_level_d -= 0.125f;
-                if (fade_level_d < 0.0f) {
-                    fade_level_d = 0.0f;
+                gFadeLvl -= 0.125f;
+                if (gFadeLvl < 0.0f) {
+                    gFadeLvl = 0.0f;
                 }
             }
-            cs = &cut_d;
-            if (cs->f34 >= cs->h40) {
-                fade_level_d = 0.0f;
-                d_002335a0();
-                G16CBF0_d = 0.63f;
-                d_001f2d98();
-                for (j = 0; j < cut_d.h44; j++) {
-                    m2 = cut_d.f178[j];
-                    if (m2 != 0) {
-                        m2->pclass->count--;
-                        m2->pclass->slots[m2->pclass->count] = 0;
-                        d_0020c828(m2);
+            scene = &cutscene_state;
+            if (scene->frame >= scene->length) {
+                gFadeLvl = 0.0f;
+                select_level_vu_chain();
+                render_view_tan_half_fov = 0.63f;
+                UpdateViewContext();
+                for (j = 0; j < cutscene_state.moby_count; j++) {
+                    actor = cutscene_state.mobys[j];
+                    if (actor != 0) {
+                        actor->pclass->seq_count--;
+                        actor->pclass->seqs[actor->pclass->seq_count] = 0;
+                        DeleteMoby(actor);
                     }
                 }
-                if (vendor_menu_r.f28 != 0) {
-                    d_0029af80();
+                if (vendor_menu.giver != 0) {
+                    restore_hero_after_vendor_exit_cutscene();
                 } else {
-                    d_0029ab70(1);
+                    close_vendor_menu(1);
                 }
                 break;
             }
-            lim = G15EE80_d ? 80 : 96;
-            if (cs->f38 >= lim) {
-                cs->f3C++;
-                d_002049f0(cs->f3C);
+            first_chunk_frame = pal_mode ? 80 : 96;
+            if (scene->camera_frame >= first_chunk_frame) {
+                scene->chunk++;
+                parse_space_scene_chunk(scene->chunk);
             }
-            cam = &cs->f54[cs->f38];
+            cam = &scene->camera_path[scene->camera_frame];
             rot = cam->rot;
-            flag = cam->flag;
-            G16CBF0_d = rot[3];
-            d_001f2d98();
-            qcopy(cam_d.pos.f, cam);
-            d_mtx_apply(cam_d.pos.f, cam_d.pos.f, vendor_menu_r.f80);
-            d_vadd(cam_d.pos.f, cam_d.pos.f, &vendor_menu_r.fC0);
-            ang = d_addang(rot[2], vendor_menu_r.f80[3].f[2]);
-            d_mat_id(m);
-            d_mat_a(m, m, rot[0]);
-            d_mat_b(m, m, rot[1]);
-            d_mat_c(m, m, ang);
-            cam_d.basis[0] = -m[2][0];
-            cam_d.basis[4] = -m[0][0];
-            cam_d.basis[8] = m[1][0];
-            cam_d.basis[1] = -m[2][1];
-            cam_d.basis[5] = -m[0][1];
-            cam_d.basis[9] = m[1][1];
-            cam_d.basis[2] = -m[2][2];
-            cam_d.basis[6] = -m[0][2];
-            cam_d.basis[10] = m[1][2];
-            for (i = 0; i < cut_d.h44; i++) {
-                mb = cut_d.f178[i];
-                id = cut_d.f38 >> 1;
-                mb->next_frame = id + 1;
-                mb->frame = id;
-                d_0020c880(mb);
-                mb->blend = d_001fa6c0(cut_d.f38 & 1) * 0.5f;
-                if (flag && (cut_d.f38 & 1)) {
-                    mb->blend = 1.0f;
+            cut = cam->cut;
+            render_view_tan_half_fov = rot[3];
+            UpdateViewContext();
+            qcopy(gCameraLvl.pos.f, cam);
+            transform_vector_by_basis(gCameraLvl.pos.f, gCameraLvl.pos.f, vendor_menu.scene_axes);
+            FastVecAdd(gCameraLvl.pos.f, gCameraLvl.pos.f, &vendor_menu.scene_pos);
+            yaw = FastAddRots(rot[2], vendor_menu.scene_rot.f[2]);
+            sceVu0UnitMatrix(m);
+            sceVu0RotMatrixX(m, m, rot[0]);
+            sceVu0RotMatrixY(m, m, rot[1]);
+            sceVu0RotMatrixZ(m, m, yaw);
+            gCameraLvl.matrix[0].f[0] = -m[2][0];
+            gCameraLvl.matrix[1].f[0] = -m[0][0];
+            gCameraLvl.matrix[2].f[0] = m[1][0];
+            gCameraLvl.matrix[0].f[1] = -m[2][1];
+            gCameraLvl.matrix[1].f[1] = -m[0][1];
+            gCameraLvl.matrix[2].f[1] = m[1][1];
+            gCameraLvl.matrix[0].f[2] = -m[2][2];
+            gCameraLvl.matrix[1].f[2] = -m[0][2];
+            gCameraLvl.matrix[2].f[2] = m[1][2];
+            for (i = 0; i < cutscene_state.moby_count; i++) {
+                moby = cutscene_state.mobys[i];
+                id = cutscene_state.camera_frame >> 1;
+                moby->prev_frame = id + 1;
+                moby->frame = id;
+                update_moby_animation_state(moby);
+                moby->anim_time = IntToFloat(cutscene_state.camera_frame & 1) * 0.5f;
+                if (cut && (cutscene_state.camera_frame & 1)) {
+                    moby->anim_time = 1.0f;
                 }
-                keys = mb->keys;
-                d_vscale(&a, &keys[mb->frame], 1.0f - mb->blend);
-                d_vscale(&b, &keys[mb->next_frame], mb->blend);
-                d_vadd(&mb->pos, &a, &b);
-                d_mtx_apply(&mb->pos, &mb->pos, vendor_menu_r.f80);
-                d_vadd(&mb->pos, &mb->pos, &vendor_menu_r.fC0);
-                mb->rot.f[2] = vendor_menu_r.f80[3].f[2];
-                mb->b71 = 255;
-                d_00250df8(mb);
-                if (mb->b7F) {
-                    d_00213700(mb);
+                path = (Vec4 *)moby->pvars;
+                FastVecScale(&a, &path[moby->frame], 1.0f - moby->anim_time);
+                FastVecScale(&b, &path[moby->prev_frame], moby->anim_time);
+                FastVecAdd(&moby->pos, &a, &b);
+                transform_vector_by_basis(&moby->pos, &moby->pos, vendor_menu.scene_axes);
+                FastVecAdd(&moby->pos, &moby->pos, &vendor_menu.scene_pos);
+                moby->rot.z = vendor_menu.scene_rot.f[2];
+                moby->unk71 = 255;
+                moby_build_matrix(moby);
+                if (moby->shadow_range) {
+                    update_moby_shadow_range(moby);
                 }
-                if (mb->oclass == MOBY_CLASS_RATCHET) {
-                    d_00234b38(mb);
+                if (moby->oclass == MOBY_CLASS_RATCHET) {
+                    HeroAttachManipulators(moby);
                 }
             }
-            d_00201a28();
-            d_00297e70();
+            UpdateAllPointLights();
+            update_game_frame_and_idle_counters();
             break;
     }
-    d_0022ca50();
+    sound_update();
 }

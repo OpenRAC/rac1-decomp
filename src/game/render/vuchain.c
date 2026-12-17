@@ -124,7 +124,7 @@ void VU1_sendChain(void) {
         }
     }
     if (err == 0) {
-        g_render_packet_cursor[0] = 0x70000000;
+        g_render_packet_cursor[0] = SCRATCHPAD;
         g_render_packet_cursor[1] = 0;
         g_render_packet_cursor[2] = 0;
         g_render_packet_cursor[3] = 0;

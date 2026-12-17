@@ -48,6 +48,7 @@ extern char sif_lib_version_string[];
 extern unsigned char small_font_metrics[];
 extern float big_head_clank_scale SDATA(big_head_clank_scale);
 extern float tfrag_render_ranges[3];
-extern char vendor_state[];
+#include "structs/vendor.h"
+extern VendorState vendor_state;
 
 #endif /* DATA_EXECUTABLE_H */

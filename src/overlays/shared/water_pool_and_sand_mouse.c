@@ -177,8 +177,8 @@ void step_pool_wave_simulation(char *base, int n) {
         char *p = base + i * 0x1190;
         if (*(unsigned short *)(p + 0x1E) != 0) {
             int off = pool_wave_source_slot_index * 0x5C0 + 0x50;
-            ripple_heights_to_scratchpad((char *)0x70000000, p + off);
-            ripple_patch_step((char *)0x70000000, i, pool_wave_next_source_slot_index, base);
+            ripple_heights_to_scratchpad((char *)SCRATCHPAD, p + off);
+            ripple_patch_step((char *)SCRATCHPAD, i, pool_wave_next_source_slot_index, base);
         }
     }
     {
@@ -271,12 +271,12 @@ void pool_ripple(float x, float y, float z, float w, void *a, int b) {
 
 /* Fills the ripple grid vertices in scratchpad from a base position. */
 void build_height_grid_positions(float *pos) {
-    float *dst = (float *)0x70002000;
+    float *dst = (float *)(SCRATCHPAD + 0x2000);
     float y = pos[1] + pool_light[3];
     int i, j;
     for (i = 0; i < 17; i++) {
         float x = pos[0] + pool_light[2];
-        float *row = (float *)0x70000010 + (i + 1) * 24;
+        float *row = (float *)(SCRATCHPAD + 0x10) + (i + 1) * 24;
         for (j = 0; j < 17; j++) {
             *dst++ = x;
             *dst++ = y;
@@ -554,27 +554,27 @@ void render_water_grids(f32 *pos, s32 count) {
             if ((near_bits & 0x20202020) == 0x20202020)
                 goto next_entity;
 
-            ripple_heights_to_scratchpad((void *)0x70000000, (u8 *)pos + ((ripple_draw_buffer) * 0x5c0 + 0x50));
+            ripple_heights_to_scratchpad((void *)SCRATCHPAD, (u8 *)pos + ((ripple_draw_buffer) * 0x5c0 + 0x50));
             ripple_shade_vertices(pos);
             build_height_grid_positions(pos);
             update_animated_offset_pairs(pos);
             if (*(u32 *)(pos + 0x11) & 1) {
-                height = (f32 *)0x70002008;
+                height = (f32 *)(SCRATCHPAD + 0x2008);
                 for (height_index = 16; height_index >= 0; height_index--, height += 3)
                     *height = pos[2];
             }
             if (*(u32 *)(pos + 0x11) & 2) {
-                height = (f32 *)0x700020c8;
+                height = (f32 *)(SCRATCHPAD + 0x20C8);
                 for (height_index = 16; height_index >= 0; height_index--, height += 51)
                     *height = pos[2];
             }
             if (*(u32 *)(pos + 0x11) & 4) {
-                height = (f32 *)0x70002cc8;
+                height = (f32 *)(SCRATCHPAD + 0x2CC8);
                 for (height_index = 16; height_index >= 0; height_index--, height += 3)
                     *height = pos[2];
             }
             if (*(u32 *)(pos + 0x11) & 8) {
-                height = (f32 *)0x70002008;
+                height = (f32 *)(SCRATCHPAD + 0x2008);
                 for (height_index = 16; height_index >= 0; height_index--, height += 51)
                     *height = pos[2];
             }

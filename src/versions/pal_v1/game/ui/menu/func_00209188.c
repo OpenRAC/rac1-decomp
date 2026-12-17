@@ -3,32 +3,32 @@ void save_card_state_good_save(void) {
     int flags = mode_freeze_flags;
     char *b;
     int nf;
-    mode_freeze_flags = flags & ~4;
+    mode_freeze_flags = flags & ~CARD_FLAG_LOAD;
     b = memory_card_state;
-    nf = mode_freeze_flags & ~2;
+    nf = mode_freeze_flags & ~CARD_FLAG_SAVE;
     mode_freeze_flags = nf;
     if (*(int *)(b + 0xF4) == 0) {
-        mode_freeze_state = 3;
+        mode_freeze_state = CARD_MENU_START;
         return;
     }
-    if (flags & 0x80) {
-        mode_freeze_state = 21;
-        mode_freeze_flags = (nf ^ 0x80) | 0x40;
+    if (flags & CARD_FLAG_SAVE_FAILED) {
+        mode_freeze_state = CARD_MENU_SAVE_FAILED;
+        mode_freeze_flags = (nf ^ CARD_FLAG_SAVE_FAILED) | CARD_FLAG_MESSAGE;
         return;
     }
-    if (flags & 0x100) {
-        mode_freeze_state = 20;
-        mode_freeze_flags = (nf ^ 0x100) | 0x40;
+    if (flags & CARD_FLAG_LOAD_FAILED) {
+        mode_freeze_state = CARD_MENU_LOAD_FAILED;
+        mode_freeze_flags = (nf ^ CARD_FLAG_LOAD_FAILED) | CARD_FLAG_MESSAGE;
         return;
     }
     if (*(int *)(b + 0x1C) != 0) {
         *(int *)(b + 0xF4) = 0;
-        mode_freeze_flags = nf | 1;
-        mode_freeze_state = 2;
+        mode_freeze_flags = nf | CARD_FLAG_REMOVED;
+        mode_freeze_state = CARD_MENU_REMOVED;
         return;
     }
-    if (flags & 0x200) {
-        mode_freeze_flags = nf ^ 0x200;
-        mode_freeze_state = 22;
+    if (flags & CARD_FLAG_AUTO_SAVE) {
+        mode_freeze_flags = nf ^ CARD_FLAG_AUTO_SAVE;
+        mode_freeze_state = CARD_MENU_AUTO_SAVING;
     }
 }

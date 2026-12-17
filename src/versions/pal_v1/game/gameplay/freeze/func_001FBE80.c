@@ -26,8 +26,8 @@ void draw_freeze_message_box(void) {
                 f32 pivot;
 
                 color = FastTweenColor(freeze_text_fade_color_start, freeze_text_fade_color_end, alpha);
-                libc_strncpy((void *)0x70000000, msg_string(HELP_SAVE_ICON), 0x400);
-                p = (u8 *)0x70000000;
+                libc_strncpy((void *)SCRATCHPAD, msg_string(HELP_SAVE_ICON), 0x400);
+                p = (u8 *)SCRATCHPAD;
                 while (*p >= 2) {
                     p++;
                 }
@@ -37,7 +37,7 @@ void draw_freeze_message_box(void) {
                     } while (*p == 1);
                 }
                 ((void (*)(struct TextRegionP *, long, char *, s32, s32, u8 *))FontPrintWindow)(
-                    &box, color, (char *)0x70000000, -1, GetEffectTex(1), normal_font_metrics);
+                    &box, color, (char *)SCRATCHPAD, -1, GetEffectTex(1), normal_font_metrics);
                 pivot = 272.0f;
                 box.flags |= 4;
                 y = box.anchor_y;
@@ -75,52 +75,52 @@ void draw_freeze_message_box(void) {
             mid = 0;
             right = 0;
             switch (*(s32 *)&mode_freeze_state) {
-                case 6:
+                case CARD_MENU_ASK_FORMAT:
                     left = TEXT_YES_CIRCLE;
                     right = TEXT_NO_TRIANGLE;
                     text = msg_string(TEXT_CARD_UNFORMATTED_A);
                     break;
-                case 12:
-                    if (!(mode_freeze_flags & 2)) {
+                case CARD_MENU_NO_SAVE:
+                    if (!(mode_freeze_flags & CARD_FLAG_SAVE)) {
                         mid = TEXT_GO_BACK;
                         text = msg_string(TEXT_CARD_INSERT_WITH_SAVE);
                         break;
                     }
                     /* fall through */
-                case 13:
+                case CARD_MENU_ASK_CREATE:
                     left = TEXT_YES_CIRCLE;
                     right = TEXT_NO_TRIANGLE;
                     text = msg_string(TEXT_CARD_CREATE_SAVE);
                     break;
-                case 10:
-                case 11:
+                case CARD_MENU_LOOK_FOR_SAVE:
+                case CARD_MENU_LOOKING:
                     text = msg_string(TEXT_CARD_READING);
                     break;
-                case 7:
-                case 8:
+                case CARD_MENU_START_FORMAT:
+                case CARD_MENU_FORMATTING:
                     text = msg_string(TEXT_CARD_FORMATTING);
                     break;
-                case 14:
-                case 15:
+                case CARD_MENU_START_CREATE:
+                case CARD_MENU_CREATING:
                     text = msg_string(TEXT_CARD_CREATING_SAVE);
                     break;
-                case 17:
+                case CARD_MENU_FORMAT_FAILED:
                     mid = TEXT_CONTINUE_CROSS;
                     text = msg_string(TEXT_CARD_FORMAT_FAILED);
                     break;
-                case 18:
+                case CARD_MENU_CREATE_FAILED:
                     mid = TEXT_CONTINUE_CROSS;
                     text = msg_string(TEXT_CARD_SAVE_FAILED);
                     break;
-                case 2:
+                case CARD_MENU_REMOVED:
                     mid = TEXT_CONTINUE_CROSS;
                     text = msg_string(TEXT_CARD_REMOVED);
                     if (((MessageBoxP *)mode_freeze_info)->timer != 0) {
                         mid = 0;
                     }
                     break;
-                case 19:
-                    if (mode_freeze_flags & 4) {
+                case CARD_MENU_FULL:
+                    if (mode_freeze_flags & CARD_FLAG_LOAD) {
                         mid = TEXT_GO_BACK;
                         text = msg_string(TEXT_CARD_INSERT_WITH_SAVE);
                     } else if (boot_level_active != 0) {
@@ -134,34 +134,34 @@ void draw_freeze_message_box(void) {
                         text = msg_string(TEXT_CARD_FULL);
                     }
                     break;
-                case 21:
+                case CARD_MENU_SAVE_FAILED:
                     mid = TEXT_CONTINUE_CROSS;
                     text = msg_string(TEXT_CARD_AUTO_SAVE_FAILED);
                     break;
-                case 20:
+                case CARD_MENU_LOAD_FAILED:
                     mid = TEXT_CONTINUE_CROSS;
                     text = msg_string(TEXT_CARD_LOAD_FAILED);
                     break;
-                case 24:
+                case CARD_MENU_BEGIN_NO_SAVE:
                     left = TEXT_YES_CROSS;
                     right = TEXT_NO_TRIANGLE;
                     sprintf(buf, freeze_prompt_number_format, msg_string(TEXT_CARD_NO_SAVE_WARNING), 1, 1,
                             msg_string(TEXT_CONTINUE_ANYWAY));
                     text = buf;
                     break;
-                case 23:
+                case CARD_MENU_BEGIN_UNFORMATTED:
                     left = TEXT_YES_CROSS;
                     right = TEXT_NO_TRIANGLE;
                     text = msg_string(TEXT_CARD_UNFORMATTED_B);
                     break;
-                case 3:
-                case 4:
+                case CARD_MENU_START:
+                case CARD_MENU_CHECK_CARD:
                     f = mode_freeze_flags;
-                    if (boot_level_active != 0 && (f & 2)) {
+                    if (boot_level_active != 0 && (f & CARD_FLAG_SAVE)) {
                         left = TEXT_YES_CROSS;
                         right = TEXT_NO_TRIANGLE;
                         text = msg_string(TEXT_CARD_MISSING_A);
-                    } else if (f & 4) {
+                    } else if (f & CARD_FLAG_LOAD) {
                         mid = TEXT_GO_BACK;
                         text = msg_string(TEXT_CARD_INSERT_WITH_SAVE);
                     } else {
@@ -169,7 +169,7 @@ void draw_freeze_message_box(void) {
                         text = msg_string(TEXT_CARD_MISSING_B);
                     }
                     break;
-                case 5:
+                case CARD_MENU_UNFORMATTED:
                     mid = TEXT_GO_BACK;
                     sprintf(buf, freeze_prompt_number_format, msg_string(TEXT_CARD_UNFORMATTED), 1, 1,
                             msg_string(TEXT_CARD_INSERT_WITH_SAVE));

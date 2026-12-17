@@ -41,6 +41,13 @@ src/game/system/space.c	-	padding	retail's padding between functions
 src/game/system/space.c	update_level_gameplay_frame	marked	((*(LevelFrame_LGS *)&render_sequence)), see its declaration
 src/game/system/space.c	update_level_gameplay_frame	marked	the u16 copy gives the second 2 its own register
 src/game/system/stash.c	-	padding	retail's padding between functions
+src/game/system/update.c	project_graphics_bounds	kept	screen_matrix of gCamera, through its pos
+src/game/system/update.c	project_graphics_bounds	kept	the same
+src/game/system/update.c	project_graphics_bounds	marked	adds 0, also below; it keeps the address in another register
+src/game/system/update.c	project_graphics_bounds_float	kept	screen_matrix of gCamera, through its pos
+src/game/system/update.c	project_graphics_bounds_float	kept	the same
+src/game/system/update.c	project_graphics_bounds_float	marked	adds 0, also below; it keeps the address in another register
+src/game/ui/help.c	-	kept	the cast is needed as g_help_state is declared as bytes for other files
 src/game/ui/help.c	-	padding	retail's padding between functions
 src/game/ui/help.c	-	padding	retail's padding between functions
 src/game/ui/help.c	-	padding	retail's padding between functions
@@ -62,10 +69,15 @@ src/game/ui/pause.c	-	padding	retail's padding between functions
 src/game/ui/pause.c	-	padding	retail's padding between functions
 src/game/ui/pause.c	-	padding	retail's padding between functions
 src/game/ui/pause.c	update_item_preview_transform	marked	volatile: this store keeps its place (one function differs without it)
+src/game/ui/vendor.c	-	kept	as bytes, so the copy is the unaligned one of the game
+src/game/ui/vendor.c	-	kept	the
+src/game/ui/vendor.c	-	kept	the two
 src/game/ui/vendor.c	-	padding	retail's padding between functions
 src/game/ui/vendor.c	-	padding	retail's padding between functions
 src/game/ui/vendor.c	-	padding	retail's padding between functions
 src/game/ui/vendor.c	-	padding	retail's padding between functions
+src/game/ui/vendor.c	render_vendor_buy_label_pass	kept	the size in a variable keeps the order of the multiply
+src/game/ui/vendor.c	render_vendor_item_icon_strip_pass	kept	the same row as rows[...], with the offset worked out once
 src/overlays/l01_novalis/hero_idle_and_items.c	-	kept	a small type, for the gp-relative address; HeroVelocityKey[]
 src/overlays/l01_novalis/hero_movement.c	l01_apply_hero_motion_and_resolve_collisions	kept	the offsets below go from one field of Hero.motion to the next. With field names the registers change
 src/overlays/l02_aridia/hero_idle_and_item_input.c	-	kept	a small type, for the gp-relative address; HeroVelocityKey[]
@@ -173,6 +185,7 @@ src/overlays/shared/projectile_expiry_particles.c	spawn_moby_point_offset_partic
 src/overlays/shared/projectile_expiry_particles.c	spawn_moby_point_offset_particle	marked	volatile: store order unk_09, blend, unk_01, size (6/376 bytes differ without it)
 src/overlays/shared/rocket_and_path_camera.c	initialize_path_camera	kept	by offset. The plain index makes GCC count it in another way
 src/overlays/shared/trigger_switches_and_hoverboard.c	breakable_lamp_update	marked	the distance passes through a second variable; assigned directly,
+src/overlays/shared/vendor_menu.c	open_vendor_menu	kept	pos.y; written by its name, the next line loads its offset too early
 src/overlays/shared/walloper_and_beam_effects.c	build_beam_and_arc_points	marked	a never-taken branch (cprop proves dead == 0, then jump deletes it). Retail
 src/overlays/shared/water_pool_and_sand_mouse.c	activate_smaller_amoeboid	marked	volatile: nops stay in the delay slots (28/296 bytes differ without it)
 src/overlays/shared/water_pool_and_sand_mouse.c	activate_smaller_amoeboid	marked	volatile: nops stay in the delay slots (28/296 bytes differ without it)
@@ -184,8 +197,12 @@ src/overlays/shared/weapon_hud_and_counters.c	hud_draw_gauge_frame	kept	a plain 
 src/overlays/shared/weapon_hud_and_counters.c	hud_screen_position	kept	not just !(anchor & HUD_ANCHOR_TOP)
 src/overlays/shared/weapon_hud_and_counters.c	initialize_eight_slot_hud_selector	kept	all four at once
 src/overlays/shared/weapon_hud_and_counters.c	select_moby_context	marked	without volatile, only this store moves, from here to near the end
+src/versions/jp/game/ui/vendor/func_0023A220.c	render_vendor_buy_label_pass	kept	the size in a variable keeps the order of the multiply
 src/versions/pal_v1/game/system/pad/func_002181F0.c	func_002181F0_r	marked	a guess standing in for PAL's input lock test. `quiet` and these stores are invented:
+src/versions/pal_v1/game/ui/vendor/func_0023A220.c	render_vendor_buy_label_pass	kept	the size in a variable keeps the order of the multiply
 src/versions/pal_v1/overlays/l07_umbris/snagglebeast/func_L07_00315528.c	snagglebeast_update	marked	a guess at code v1 had here and later versions dropped. Retail only shows the
+src/versions/pal_v1/overlays/shared/vendor_menu/func_L00_0029BA20.c	open_vendor_menu	kept	pos.y; written by its name, the next line loads its offset too early
 src/versions/pal_v1/overlays/shared/walloper_and_beam_effects/func_L00_002BA7C8.c	build_beam_and_arc_points	marked	a never-taken branch (cprop proves dead == 0, then jump deletes it). Retail
 src/versions/us/game/system/pad/func_002181F0.c	func_002181F0_r	marked	a guess standing in for PAL's input lock test. `quiet` and these stores are invented:
+src/versions/us/game/ui/vendor/func_0023A220.c	render_vendor_buy_label_pass	kept	the size in a variable keeps the order of the multiply
 src/versions/us/overlays/shared/walloper_and_beam_effects/func_L00_002BA7C8.c	build_beam_and_arc_points	marked	a never-taken branch (cprop proves dead == 0, then jump deletes it). Retail

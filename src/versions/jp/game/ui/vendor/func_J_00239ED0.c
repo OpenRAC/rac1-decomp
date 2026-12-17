@@ -1,12 +1,12 @@
 /* Only in JP, with the code of src/game/ui/vendor.c. */
 void func_J_00239ED0(unsigned char *src) {
-    char *st = vendor_state;
-    char *e;
+    VendorState *vendor = &vendor_state;
+    VendorState *same_vendor;
     unsigned char *d;
     int i;
 
-    FastMemSet(*(char **)(st + 0x2C), 0x20202020, 36);
-    d = (unsigned char *)(*(char **)(st + 0x2C) + 0x24);
+    FastMemSet(vendor->status, 0x20202020, 36);
+    d = (unsigned char *)(vendor->status + 0x24);
     for (i = 0; src[i] != 0; i++) {
         if (src[i] == 'b') {
             *d = 15;
@@ -24,6 +24,6 @@ void func_J_00239ED0(unsigned char *src) {
         d++;
     }
     *d = 0;
-    e = vendor_state;
-    *(int *)(e + 0x44) = 0;
+    same_vendor = &vendor_state;
+    same_vendor->status_scroll = 0;
 }

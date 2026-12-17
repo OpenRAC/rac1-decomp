@@ -3,19 +3,19 @@ void CardMenu_State11MarkSlotChoose(void) {
     MemoryCardState *b = (MemoryCardState *)memory_card_state;
     int v;
     if (b->card[0].result < -1) {
-        mode_freeze_state = 3;
+        mode_freeze_state = CARD_MENU_START;
         return;
     }
     v = b->card[0].x14;
     if (v == -2) {
         if (b->card[0].free < 350) {
-            mode_freeze_state = 19;
+            mode_freeze_state = CARD_MENU_FULL;
         } else {
-            mode_freeze_state = 12;
+            mode_freeze_state = CARD_MENU_NO_SAVE;
         }
         return;
     }
     if (v >= -1) {
-        mode_freeze_state = 16;
+        mode_freeze_state = CARD_MENU_HAS_SAVE;
     }
 }

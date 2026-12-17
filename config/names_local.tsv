@@ -11267,3 +11267,4 @@ D_L01_0016016C	camera_points	kept: the NTSC decomp holds its name for this symbo
 D_L01_00179910	help_state	kept: the NTSC decomp holds its name for this symbol	
 D_L06_00167500	l06_camera	kept: the NTSC decomp holds its name for this symbol	
 D_L11_0016016C	path_points_14b0	kept: the NTSC decomp holds its name for this symbol	
+D_0013DE78	weapon_ammo_bought_totals	ammo bought for each item, next to weapon_ammo_pickup_totals (update_vendor_purchase)	

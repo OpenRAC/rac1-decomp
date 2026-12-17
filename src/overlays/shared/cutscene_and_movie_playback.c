@@ -59,6 +59,7 @@
 #include "structs/hud.h"
 #include "enums/hud_icon.h"
 #include "enums/cheat.h"
+#include "enums/card_menu.h"
 extern char gSpecialItems[];
 extern char cd_read_active[];
 extern char cd_read_state[];
@@ -193,8 +194,8 @@ void handle_pause_input(void) {
         gDebugFreeCamLvl.wA0 = ((PadS *)(&g_controller_state))->w1A0 & ~0x200;
     }
     lvl = cinematic_mode;
-    if (lvl == 0 && (mode_freeze_flags & 0x401) && cinematic_mode_frames >= 8 &&
-        g_hero.state.current != HERO_STATE_VISIBOMB) {
+    if (lvl == 0 && (mode_freeze_flags & (CARD_FLAG_REMOVED | CARD_FLAG_AUTO_SAVE_FAILED)) &&
+        cinematic_mode_frames >= 8 && g_hero.state.current != HERO_STATE_VISIBOMB) {
         mode_freeze_init(3, 0, 0);
         return;
     }

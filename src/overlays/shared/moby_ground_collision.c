@@ -1394,7 +1394,7 @@ int func_L00_0025BCF8_r(float density, unsigned char *entity, int maximum, Vec4 
                                 scale_vector_v(((Moby *)entity)->scale * 0.0009765625f, &first, &first);
                                 radius = first.f[3];
                             } else {
-                                qcopy(&first, (void *)((0x70000000 + (*(int *)list << 4))));
+                                qcopy(&first, (void *)((SCRATCHPAD + (*(int *)list << 4))));
                                 qcopy(&second, (void *)((entry + 0x10)));
                                 FastVecAdd(&first, &first, &second);
                                 f_vscale_BCF8(((Moby *)entity)->scale * 0.0009765625f, &first, &first);
@@ -1416,9 +1416,9 @@ int func_L00_0025BCF8_r(float density, unsigned char *entity, int maximum, Vec4 
                         }
                         case SHAPE_ENDPOINT_SEGMENT_WITH_BALL_OFFSET: {
                             sceVu0ScaleVector(((Moby *)entity)->scale * 0.0009765625f, &first,
-                                              (void *)(0x70000000 + (*(short *)list << 4)));
+                                              (void *)(SCRATCHPAD + (*(short *)list << 4)));
                             sceVu0ScaleVector(((Moby *)entity)->scale * 0.0009765625f, &second,
-                                              (void *)(0x70000000 + (*(short *)(list + 2) << 4)));
+                                              (void *)(SCRATCHPAD + (*(short *)(list + 2) << 4)));
                             FastVecSub(&third, &first, &second);
                             radius = FastVecLength(&third);
                             extent = *(float *)(list + 8) * ((Moby *)entity)->scale * 0.0009765625f;
@@ -1456,7 +1456,7 @@ int func_L00_0025BCF8_r(float density, unsigned char *entity, int maximum, Vec4 
                     f_vscale_BCF8(((Moby *)entity)->scale, &first, &first);
                     extent = first.f[3] * ((Moby *)entity)->scale;
                 } else {
-                    qcopy(&first, (void *)((0x70000000 + (*(int *)(entry + 4) << 4))));
+                    qcopy(&first, (void *)((SCRATCHPAD + (*(int *)(entry + 4) << 4))));
                     qcopy(&second, (void *)((entry + 0x10)));
                     FastVecAdd(&first, &first, &second);
                     f_vscale_BCF8(((Moby *)entity)->scale, &first, &first);
@@ -1500,8 +1500,8 @@ int func_L00_0025BCF8_r(float density, unsigned char *entity, int maximum, Vec4 
             case SHAPE_ENDPOINT_SEGMENT_WITH_BALL_OFFSET: {
                 float extent, weight;
                 list = entry + 4;
-                sceVu0ScaleVector(((Moby *)entity)->scale, &first, (void *)(0x70000000 + (*(short *)list << 4)));
-                sceVu0ScaleVector(((Moby *)entity)->scale, &second, (void *)(0x70000000 + (*(short *)(list + 2) << 4)));
+                sceVu0ScaleVector(((Moby *)entity)->scale, &first, (void *)(SCRATCHPAD + (*(short *)list << 4)));
+                sceVu0ScaleVector(((Moby *)entity)->scale, &second, (void *)(SCRATCHPAD + (*(short *)(list + 2) << 4)));
                 FastVecSub(&third, &second, &first);
                 weight = random_float_between(0.0f, 1.0f);
                 f_vscale_BCF8(weight, &third, &third);

@@ -13,7 +13,7 @@ int MissionMenu_DrawObjectives(char *arg) {
     i = 0;
     mask = 0;
     SetupGifPaging(0);
-    n = collect_mission_ids((void *)0x70000000, &mask, (void *)0, 0);
+    n = collect_mission_ids((void *)SCRATCHPAD, &mask, (void *)0, 0);
     VU1_addGSregister(GS_REG_ALPHA, GS_BLEND_MIX);
     VU1_addGSregister(GS_REG_TEST, GS_TEST_ALPHA(16));
     FP68E8(4, 4, 0x80FFA888L, MSGS(TEXT_MISSIONS), -1);
@@ -24,7 +24,7 @@ int MissionMenu_DrawObjectives(char *arg) {
     t = s;
     if (i < n) {
         list = (int *)(arg + 0x30);
-        ids = (int *)0x70000000;
+        ids = (int *)SCRATCHPAD;
         do {
             int sel = *(int *)((char *)list + (level_map_selection.level << 2)) == i;
             int color = 0x80FFA888;

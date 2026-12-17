@@ -40,12 +40,12 @@ s32 saving_data_menu2(MenuScreen *w) {
         if (memory_card_state_pv.err_latch != 0 || memory_card_state_pv.card[0].result != 0 ||
             memory_card_error_latch != 0) {
             if (pause_restart_reset_flag != 0) {
-                mode_freeze_flags_m |= 0x80;
+                mode_freeze_flags_m |= CARD_FLAG_SAVE_FAILED;
                 mode_freeze_init(8, menu_system_pv.current, memory_card_state_pv.unkFC);
                 memory_card_state_pv.unkFC = 0;
                 return 0;
             } else {
-                mode_freeze_flags_m |= 0x80;
+                mode_freeze_flags_m |= CARD_FLAG_SAVE_FAILED;
                 memory_card_state_pv.unkFC = 0;
                 mode_freeze_init(3, menu_system_pv.current, 0);
                 return 0;
@@ -75,7 +75,7 @@ s32 saving_data_menu2(MenuScreen *w) {
             return -1;
         }
     }
-    if (mode_freeze_state != 16 && mode_freeze_state != 1) {
+    if (mode_freeze_state != CARD_MENU_HAS_SAVE && mode_freeze_state != CARD_MENU_READY) {
         menu_system_pv.next = menu_system_pv.current->back;
         return 0;
     }
@@ -127,8 +127,8 @@ s32 saving_data_menu2(MenuScreen *w) {
         return 0;
     cont:
         memory_card_state_pv.unkFC = 0;
-        f2 = mode_freeze_flags_m & ~2;
-        mode_freeze_flags_m = f2 & ~4;
+        f2 = mode_freeze_flags_m & ~CARD_FLAG_SAVE;
+        mode_freeze_flags_m = f2 & ~CARD_FLAG_LOAD;
         load_and_initialize_level_chunk();
         goto done;
     }

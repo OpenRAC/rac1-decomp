@@ -17,7 +17,8 @@ struct DiscTable {
     u8 pad_0[8];
     struct DiscFile debug_font; /* 0x8 */
     struct DiscFile memcard_data; /* 0x10, read by memcard_update_state and memcard_restore_game */
-    struct DiscFile animation_streams[49]; /* 0x18, streamed animations by archive index */
+    struct DiscFile animation_streams[48]; /* 0x18, streamed animations by archive index */
+    struct DiscFile shopkeeper; /* 0x198, animations of the robot in the vendor */
     struct DiscFile music_10000[37]; /* 0x1A0, music tracks 10000.. */
     struct DiscFile unk2C8[6]; /* 0x2C8, one per language */
     struct DiscFile unk2F8[6]; /* 0x2F8, one per language */

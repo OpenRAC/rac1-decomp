@@ -21,7 +21,7 @@ int memcard_Save(int slot, int flags) {
             goto done;
         }
         if (slot == 0) {
-            mode_freeze_flags |= 0x200;
+            mode_freeze_flags |= CARD_FLAG_AUTO_SAVE;
         }
         if (((struct MemoryCardState *)p)->busy >= 3) {
             goto done;

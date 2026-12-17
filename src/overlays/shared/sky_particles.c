@@ -479,7 +479,7 @@ void draw_three_sky_shells_with_three_particle_types(void) {
             p2->f18 = FastCos(b) * 50.0f;
             p2->col &= 0xFFFFFF;
             if (((u16)p2->u.h.h0 & 0x3F) < 8) {
-                p2->col |= 0x70000000;
+                p2->col |= SCRATCHPAD;
             } else {
                 p2->col |= 0x24000000;
             }
@@ -754,7 +754,7 @@ void render_three_shell_particle_sky(void) {
             s->z = FastCos(b) * 50.0f;
             s->color &= 0xFFFFFF;
             if ((s->c.h.a & 0x3F) < 8)
-                s->color |= 0x70000000;
+                s->color |= SCRATCHPAD;
             else
                 s->color |= 0x24000000;
         } else {

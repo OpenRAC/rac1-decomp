@@ -4,7 +4,7 @@ int process_global_state_flags(void) {
     int v = pad0_pressed;
 
     if (v & 0x20) {
-        if (mode_freeze_state == 1 || mode_freeze_state == 16) {
+        if (mode_freeze_state == CARD_MENU_READY || mode_freeze_state == CARD_MENU_HAS_SAVE) {
             ((struct MenuSystem *)menu_system)->next = (MenuPage *)restart_confirm_page;
         } else {
             load_level_zero_preserving_progress(-1);

@@ -559,7 +559,7 @@ void draw_map_overlay(void) {
     }
 
     if (level_map_selection.icons != 0) {
-        icon_bounds = ((MapIconBounds *)0x70000000);
+        icon_bounds = ((MapIconBounds *)SCRATCHPAD);
         icon_scale = (level_map_selection.zoom[level_map_selection.loaded] * 2.0f + 5.0f) / 13.0f;
         if (!(level_map_selection.icons[0].flags & MAP_ICON_END)) {
             MapIconBounds *r;
@@ -822,7 +822,7 @@ void draw_map_overlay(void) {
    its bit. Sixteen rows lie side by side in the output. */
 void decode_map_mask(int *dst, unsigned char *src, short *offs) {
     int row;
-    unsigned char *scr = (unsigned char *)0x70000000;
+    unsigned char *scr = (unsigned char *)SCRATCHPAD;
 
     for (row = 0; row < 256; row++) {
         int *p;
