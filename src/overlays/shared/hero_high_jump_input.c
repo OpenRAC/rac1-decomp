@@ -17,8 +17,15 @@
 #include "overlays/shared/npc_dialog_and_pad_history.h"
 #include "overlays/shared/moby_ground_collision.h"
 #include "structs/pad.h"
-extern int pad_held;
+#include "structs/collision.h"
+#include "structs/moby_anim.h"
+#include "enums/hero_anim.h"
+#include "structs/item_def.h"
+
+extern ItemDef item_defs[] NOT_SDA;
+extern CollisionHit coll_hit_result;
 extern Hero g_hero;
+extern int pad_held;
 
 typedef struct {
     char pad0[68];
@@ -122,59 +129,61 @@ int pick_idle_fidget(int *index) {
 
 extern void stick_target_v(int, float) __asm__("func_L00_00211F80");
 
-extern short g_frame_time_r __asm__("D_0015EE6C");
+extern float g_frame_time_s SDATA(g_frame_time); /* KEPT: read through the gp here */
 extern float g_frame_scale_sq MACRO_ADDR;
 extern int hero_run_step_start_frames_1 MACRO_ADDR;
 
-/* Menu/hint update: picks an action for the player from the game block's timers and flags. Adapted from Lombyte's project (GPL-3.0) for PAL: overlays/shared/ui_help_00229010.c, FUN_L00_002293a8. */
+/* What the hero does when a move ends on the ground: slide on ice, crouch, run, stop, or stand still once they have been
+   on the ground for a while.
+   Adapted from Lombyte's project (GPL-3.0) for PAL: overlays/shared/ui_help_00229010.c, FUN_L00_002293a8. */
 void update_hero_locomotion_state(void) {
-    char *b, *c, *d;
+    Hero *b, *c, *d;
     int n;
-    b = (char *)&g_hero;
-    ((struct Hero *)b)->camera_id = 0;
-    if (((struct Hero *)b)->on_ice_ground != 0 &&
-        *(float *)&g_frame_time_r * 0.5f < ((struct Hero *)b)->motion.flat_speed) {
+    b = &g_hero;
+    b->camera_id = HERO_CAMERA_FOLLOW;
+    if (b->on_ice_ground != 0 && g_frame_time_s * 0.5f < b->motion.flat_speed) {
         HeroEnterMoveState(HERO_STATE_RUN_CLEAR_VELOCITY_Z, 1);
         return;
     }
     stick_target_v(0, 1.0f);
-    if (*(int *)(&pad_held) & 0xA) {
+    if (pad_held & (PAD_R2 | PAD_R1)) {
         HeroEnterMoveState(HERO_STATE_CROUCH, 0);
-        set_hero_animation(13, 2, -2.0f);
+        set_hero_animation(HERO_ANIM_CROUCH, 2, -2.0f);
         hero_queue_sequence(3, 18);
         return;
     }
-    c = (char *)&g_hero;
-    if (0.3f < *(float *)(c + 0x229C) && *(int *)(c + 0x1C4) == 0) {
-        if (*(unsigned char *)(c + 0x12E2) != 0 || *(unsigned char *)(c + 0x20A9) != 0) {
+    c = &g_hero;
+    if (0.3f < c->stick_magnitude && c->move_lock_timer == 0) {
+        if (c->on_ice_ground != 0 || c->wading != 0) {
             HeroEnterMoveState(HERO_STATE_RUN, 1);
             return;
         }
         if (HeroEnterMoveState(HERO_STATE_RUN, 0)) {
-            *(int *)(c + 0x2088) = 1;
+            c->state.step = 1;
             n = scale_ticks(8);
-            if (scale_ticks(5) < *(int *)(c + 0x418))
+            if (scale_ticks(5) < c->rail_land_frames)
                 n = scale_ticks(14);
-            set_hero_animation(4, hero_run_step_start_frames_1, (float)n);
-            *(short *)(c + 0x3BC) = 1;
+            set_hero_animation(HERO_ANIM_RUN, hero_run_step_start_frames_1, (float)n);
+            c->run_start_blending = 1;
         }
         return;
     }
-    d = (char *)&g_hero;
-    if ((*(float *)&g_frame_time_r * 3.0f < *(float *)(d + 0x168) && scale_ticks(3) < *(int *)(d + 0x418)) ||
-        *(int *)(d + 0x2084) == 16) {
+    d = &g_hero;
+    if ((g_frame_time_s * 3.0f < d->motion.forward_speed && scale_ticks(3) < d->rail_land_frames) ||
+        d->state.current == HERO_STATE_PACK_LONG_JUMP) {
         if (HeroEnterMoveState(HERO_STATE_STOP, 0)) {
-            set_hero_animation(5, 0, -1.0f);
-            ClampVectorLength(&g_hero.motion.momentum, *(float *)((char *)&g_frame_scale_sq + 8) * 5.0f);
+            set_hero_animation(HERO_ANIM_STOP_FROM_STEP, 0, -1.0f);
+            /* KEPT: g_frame_time, reached from the variable before it */
+            ClampVectorLength(&g_hero.motion.momentum, (&g_frame_scale_sq)[2] * 5.0f);
         }
         return;
     }
-    if (scale_ticks(12) < *(int *)(d + 0x418) || (*(int *)(d + 0xA98) & 2)) {
+    if (scale_ticks(12) < d->rail_land_frames || (d->anim_flags & MOBY_ANIM_LOOPED)) {
         if (HeroEnterMoveState(HERO_STATE_IDLE, 0)) {
-            if (hero_idle_sequence(0) == 84) {
+            if (hero_idle_sequence(0) == HERO_ANIM_IDLE_HURT) {
                 n = hero_idle_sequence(0);
                 set_hero_animation(n, 0, (float)scale_ticks(15));
-            } else if (*(int *)(d + 0xA98) & 2) {
+            } else if (d->anim_flags & MOBY_ANIM_LOOPED) {
                 set_hero_animation(hero_idle_sequence(0), 0, -2.0f);
             }
         }
@@ -186,7 +195,9 @@ extern float g_frame_time MACRO_ADDR;
 
 extern int HeroEnterMoveState_b(int, int) __asm__("func_L00_00222B80");
 
-// Tries the crouch-jump style moves in priority order and starts the first whose conditions hold. Adapted from Lombyte's project (GPL-3.0) for PAL: overlays/shared/ui_help_00229010.c, FUN_L00_00229660.
+/* Cross while crouched: the high jump when R1/R2 is held, else the jump of the pack on the hero's back, or a plain one.
+   Returns 1 when it took the press.
+   Adapted from Lombyte's project (GPL-3.0) for PAL: overlays/shared/ui_help_00229010.c, FUN_L00_00229660. */
 int hero_handle_jump_press(void) {
     struct Hero *g = &g_hero;
     int n, t, k;
@@ -199,7 +210,7 @@ int hero_handle_jump_press(void) {
     t = scale_ticks(5);
     if ((pad_held & (PAD_R2 | PAD_R1)) != 0 && n > 0 &&
         check_pad_press_separation(PAD_CROSS, PAD_MOVE, t + n, n) != 0) {
-        m = 11;
+        m = HERO_STATE_HIGH_JUMP;
     found:
         HeroEnterMoveState(m, 1);
         return 1;
@@ -213,7 +224,7 @@ int hero_handle_jump_press(void) {
         if (hero_slot_item_id(3) == ITEM_HELI_PACK && gHaveHeliPack != 0 && p->pack_disabled == 0 &&
             (2.5f < p->wall_probe_distance || p->wall_normal_pitch < 0.785398185f) && 0.7f < p->stick_magnitude &&
             g_frame_time * 0.9f < p->motion.forward_speed) {
-            m = 10;
+            m = HERO_STATE_PACK_JUMP;
             goto found;
         }
         if (hero_slot_item_id(3) == ITEM_THRUSTER_PACK) {
@@ -224,21 +235,21 @@ int hero_handle_jump_press(void) {
                 if (q->long_jump_lockout != 0) {
                     return 1;
                 }
-                m = 16;
+                m = HERO_STATE_PACK_LONG_JUMP;
                 goto found;
             }
         }
         if (hero_slot_item_id(3) == ITEM_THRUSTER_PACK) {
             struct Hero *r = &g_hero;
             if (r->pack_disabled == 0) {
-                m = 13;
+                m = HERO_STATE_THRUSTER_JUMP;
                 goto found;
             }
         }
         if (hero_slot_item_id(3) == ITEM_HELI_PACK) {
             struct Hero *s = &g_hero;
             if (s->pack_disabled == 0 && gHaveHeliPack != 0) {
-                m = 15;
+                m = HERO_STATE_HELI_JUMP;
                 goto found;
             }
         }
@@ -248,9 +259,7 @@ int hero_handle_jump_press(void) {
     return 0;
 }
 
-extern float collision_hit_z;
-
-/* Test whether the player can reach the point in front of him. */
+/* Whether there is a wall just ahead of the moving hero. */
 int check_hero_forward_collision_height(void) {
     struct Hero *g = &g_hero;
     Vec4A a, b;
@@ -267,19 +276,13 @@ int check_hero_forward_collision_height(void) {
     a.z += 0.47f;
     b.z -= 1.0f;
     if (coll_line(&a, &b, 2, *(int *)&g->moby, 0)) {
-        d = collision_hit_z - g->motion.pos.f[2];
+        d = coll_hit_result.point.f[2] - g->motion.pos.f[2];
         if (d < 0.37f && -1.0f < d)
             return 1;
         return 0;
     }
     return 0;
 }
-typedef struct {
-    char pad[36];
-    int v;
-    char pad2[36];
-} Rec;
-extern Rec item_defs[] __attribute__((section(".data")));
 
 /* starts the pending global action if conditions hold; returns 1 on success */
 int try_start_hero_item_idle_animation(void) {
@@ -291,7 +294,7 @@ int try_start_hero_item_idle_animation(void) {
             cancel_hero_item_animation();
             return 0;
         }
-        v = item_defs[i].v;
+        v = item_defs[i].idle_anim;
         if (HeroEnterMoveState(HERO_STATE_IDLE, 0) == 0)
             return 0;
         set_hero_animation(v, 0, (float)scale_ticks(11));

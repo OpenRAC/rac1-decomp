@@ -16,7 +16,6 @@
 #include "overlays/shared/hero_steering_and_tilt.h"
 #include "overlays/l08_batalia/hero_idle_and_items.h"
 
-typedef int Q_8 __attribute__((mode(TI)));
 extern Hero g_hero;
 extern s32 batalia_game_mode MACRO_ADDR;
 extern struct HitMessage l08_moby_hit_records[];
@@ -28,7 +27,7 @@ extern u8 hero_velocity[];
 
 /* Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py: src/overlays/shared/ui_help_00222800.c, FUN_L08_00222800. */
 s32 handle_hero_hit(s32 arg) {
-    u8 *m;
+    Moby *m;
     struct HitMessage *tbl;
     struct Moby *mob;
     s32 flag;
@@ -52,11 +51,11 @@ s32 handle_hero_hit(s32 arg) {
         return 0;
     }
     g_hero.damage_source_moby = 0;
-    m = (u8 *)g_hero.moby;
-    if (m[0xA4] == 255) {
+    m = g_hero.moby;
+    if (m->hit_slot == 255) {
         return 0;
     }
-    tbl = &l08_moby_hit_records[m[0xA4]];
+    tbl = &l08_moby_hit_records[m->hit_slot];
     if (tbl->target != m) {
         return 0;
     }
@@ -77,21 +76,21 @@ s32 handle_hero_hit(s32 arg) {
     flag = 0;
     if (tbl->unk_30 & 1) {
         qcopy(&v, &tbl->unk_10);
-        if (*(f32 *)((u8 *)tbl + 0x1C) == 5627.9248046875f) {
+        if (tbl->unk_10.f[3] == 5627.9248046875f) {
             flag = 1;
         }
     } else if (tbl->source != 0) {
-        FastVecSub(&v, (u8 *)&g_hero + 0x80, tbl->source + 0x10);
+        FastVecSub(&v, &g_hero.motion.pos, tbl->source + 0x10);
     } else {
         v.f[0] = FastCos(FastAddRots(g_hero.motion.rot.f[2], 3.1415927f));
         v.f[1] = FastSin(FastAddRots(g_hero.motion.rot.f[2], 3.1415927f));
-        v.i[2] = 0;
+        v.f[2] = 0.0f;
     }
     switch (g_hero.vehicle_mode) {
-        case 0:
-            mob = (struct Moby *)((u8 *)g_hero.damage_source_moby);
+        case HERO_AS_RATCHET:
+            mob = g_hero.damage_source_moby;
             if (mob != 0 && (mob->oclass == 1259 || mob->oclass == 1368)) {
-                id = 128;
+                id = HERO_STATE_DYING_SPEED_LIMITED;
             call_ret:
                 Hero_TryMoveStateL08(id, 1);
                 return 1;
@@ -102,29 +101,29 @@ s32 handle_hero_hit(s32 arg) {
                 return 1;
             }
             if (g_hero.state.control_mode == HERO_MODE_WATER_SURFACE) {
-                mob = (struct Moby *)((u8 *)g_hero.damage_source_moby);
+                mob = g_hero.damage_source_moby;
                 if (mob != 0 && mob->oclass == 655) {
-                    id = 130;
+                    id = HERO_STATE_DYING_ZERO_HEALTH;
                     goto call_ret;
                 }
                 Hero_TryMoveStateL08(HERO_STATE_WATER_SURFACE_HURT, 1);
             } else if (g_hero.state.control_mode == HERO_MODE_SWIM) {
-                mob = (struct Moby *)((u8 *)g_hero.damage_source_moby);
+                mob = g_hero.damage_source_moby;
                 if (mob != 0 && mob->oclass == 655) {
-                    id = 130;
+                    id = HERO_STATE_DYING_ZERO_HEALTH;
                     goto call_ret;
                 }
                 if (g_current_level_index == LEVEL_QUARTU || g_current_level_index == LEVEL_FLEET) {
-                    mob = (struct Moby *)((u8 *)g_hero.damage_source_moby);
+                    mob = g_hero.damage_source_moby;
                     if (mob != 0 && (mob->oclass == 655 || mob->oclass == MOBY_CLASS_SPIDERBOT || mob->oclass == 669)) {
                         allocate_hero_voice_for_entry(28, 0);
                     }
                 }
                 Hero_TryMoveStateL08(HERO_STATE_SWIM_HURT, 1);
             } else if (g_hero.state.control_mode == HERO_MODE_LEDGE) {
-                mob = (struct Moby *)((u8 *)g_hero.damage_source_moby);
+                mob = g_hero.damage_source_moby;
                 if (mob != 0) {
-                    id = 130;
+                    id = HERO_STATE_DYING_ZERO_HEALTH;
                     if (mob->oclass == 655) {
                         goto call_ret;
                     }
@@ -145,7 +144,7 @@ s32 handle_hero_hit(s32 arg) {
                 v.f[2] += v.f[2];
             }
             break;
-        case 3:
+        case HERO_AS_HOLOGUISE:
             Hero_TryMoveStateL08(HERO_STATE_HOLOGUISE_HURT, 1);
             hero_knockback(&v, flag, g_frame_time * 5.0f, g_frame_time * 2.4f);
             break;

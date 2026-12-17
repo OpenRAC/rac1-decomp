@@ -36,6 +36,8 @@
 #include "overlays/shared/effect_particle_updates.h"
 #include "overlays/shared/moby_frame_packet.h"
 #include "structs/hero_speed_step.h"
+
+extern Hero g_hero;
 extern int g_controller_state_no_direction;
 
 typedef int u128 __attribute__((mode(TI)));
@@ -51,7 +53,6 @@ typedef struct {
     char p1C[20];
 } Hit __attribute__((aligned(16)));
 
-extern Hero g_hero;
 extern PadState g_controller_state;
 
 extern unsigned char item_available[];
@@ -72,7 +73,7 @@ extern HeroPlayerCameraView veldin2_player_camera;
 
 extern int *hero_long_jump_contact_mobies[];
 extern HeroItemDefView veldin2_item_defs[];
-extern HeroBoneRow veldin2_hero_bones[];
+extern struct HeroEase veldin2_hero_joint_eases[];
 extern float veldin2_hero_lean_angles[];
 extern HeroAttackRecord veldin2_attack_records[];
 extern HeroSpeedStep veldin2_hero_speed_steps[];
@@ -507,13 +508,13 @@ void HeroL18_UpdateStatePhysics(void) {
             Hero_SetTiltSpringParams(0.009f, 0.22f);
             Hero_SetTiltSpringParams(0.04f, 0.2f);
             Hero_SetTiltSpringParams(0.02f, 0.2f);
-            veldin2_hero_bones[1].f60[1] = roll * 47.0f;
-            veldin2_hero_bones[1].f60[2] = lean * 1.5f;
-            veldin2_hero_bones[1].f60[0] = lean * 1.4f;
-            if (veldin2_hero_bones[1].f60[1] > 0.87266463f) {
-                veldin2_hero_bones[1].f60[1] = 0.87266463f;
-            } else if (veldin2_hero_bones[1].f60[1] < -0.87266463f) {
-                veldin2_hero_bones[1].f60[1] = -0.87266463f;
+            veldin2_hero_joint_eases[HERO_JOINT_NECK].rot_target.f[1] = roll * 47.0f;
+            veldin2_hero_joint_eases[HERO_JOINT_NECK].rot_target.f[2] = lean * 1.5f;
+            veldin2_hero_joint_eases[HERO_JOINT_NECK].rot_target.f[0] = lean * 1.4f;
+            if (veldin2_hero_joint_eases[HERO_JOINT_NECK].rot_target.f[1] > 0.87266463f) {
+                veldin2_hero_joint_eases[HERO_JOINT_NECK].rot_target.f[1] = 0.87266463f;
+            } else if (veldin2_hero_joint_eases[HERO_JOINT_NECK].rot_target.f[1] < -0.87266463f) {
+                veldin2_hero_joint_eases[HERO_JOINT_NECK].rot_target.f[1] = -0.87266463f;
             }
             {
                 float ry;
@@ -521,14 +522,14 @@ void HeroL18_UpdateStatePhysics(void) {
 
                 ry = roll * 40.0f;
                 lz = lean * 1.1f;
-                veldin2_hero_bones[4].fA0[1] = 0.03f;
-                veldin2_hero_bones[4].fA0[2] = 0.22f;
-                veldin2_hero_bones[4].f60[1] = ry;
-                veldin2_hero_bones[4].f60[2] = lz;
-                veldin2_hero_bones[5].fA0[1] = 0.03f;
-                veldin2_hero_bones[5].fA0[2] = 0.22f;
-                veldin2_hero_bones[5].f60[1] = ry;
-                veldin2_hero_bones[5].f60[2] = lz;
+                veldin2_hero_joint_eases[HERO_JOINT_FOOT_1].accel = 0.03f;
+                veldin2_hero_joint_eases[HERO_JOINT_FOOT_1].max_speed = 0.22f;
+                veldin2_hero_joint_eases[HERO_JOINT_FOOT_1].rot_target.f[1] = ry;
+                veldin2_hero_joint_eases[HERO_JOINT_FOOT_1].rot_target.f[2] = lz;
+                veldin2_hero_joint_eases[HERO_JOINT_FOOT_2].accel = 0.03f;
+                veldin2_hero_joint_eases[HERO_JOINT_FOOT_2].max_speed = 0.22f;
+                veldin2_hero_joint_eases[HERO_JOINT_FOOT_2].rot_target.f[1] = ry;
+                veldin2_hero_joint_eases[HERO_JOINT_FOOT_2].rot_target.f[2] = lz;
             }
         } break;
         case HERO_STATE_SWIM_HURT: {
@@ -1427,7 +1428,7 @@ void HeroL18_UpdateStatePhysics(void) {
                 }
             }
             update_hero_target_speed_from_stick();
-            if (g_hero.unk930 > 0.0f) {
+            if (g_hero.impulse_speed > 0.0f) {
 
                 build_scaled_hero_move_impulse(0.7f, 0.0f);
                 *(u128 *)vec[0] = *(u128 *)g_hero.move_impulse.f;
@@ -1553,8 +1554,8 @@ void HeroL18_UpdateStatePhysics(void) {
                 Hero_SetTiltSpringParams(0.009f, 0.22f);
                 Hero_SetTiltSpringParams(0.04f, 0.2f);
                 Hero_SetTiltSpringParams(0.02f, 0.2f);
-                veldin2_hero_bones[1].f60[2] = lean * 2.1f;
-                veldin2_hero_bones[1].f60[0] = lean * 3.5f;
+                veldin2_hero_joint_eases[HERO_JOINT_NECK].rot_target.f[2] = lean * 2.1f;
+                veldin2_hero_joint_eases[HERO_JOINT_NECK].rot_target.f[0] = lean * 3.5f;
             }
             break;
         case HERO_STATE_GRIND:
@@ -1701,25 +1702,34 @@ void HeroL18_UpdateStatePhysics(void) {
                         a = fast_atan2(vec[2][0], vec[2][1]);
                         if (g_hero.moby->seq == 49) {
                             a = FastSubRots(a, 1.5707964f);
-                            veldin2_hero_bones[3].f60[2] = a * 0.3f;
-                            veldin2_hero_bones[2].f60[2] = a * 0.2f;
+                            veldin2_hero_joint_eases[HERO_JOINT_HEAD].rot_target.f[2] = a * 0.3f;
+                            veldin2_hero_joint_eases[HERO_JOINT_HEAD_BASE].rot_target.f[2] = a * 0.2f;
                         } else {
                             a = FastSubRots(a, -1.5707964f);
-                            veldin2_hero_bones[3].f60[2] = a * 0.3f;
-                            veldin2_hero_bones[2].f60[2] = a * 0.5f;
+                            veldin2_hero_joint_eases[HERO_JOINT_HEAD].rot_target.f[2] = a * 0.3f;
+                            veldin2_hero_joint_eases[HERO_JOINT_HEAD_BASE].rot_target.f[2] = a * 0.5f;
                         }
                     } else if (g_hero.moby->prev_seq == 49) {
-                        veldin2_hero_bones[3].f60[2] = FastAddRots(-0.82030475f, g_hero.rail_lean);
-                        veldin2_hero_bones[1].f60[2] = FastAddRots(0.7330383f, g_hero.rail_lean / 1.7f);
-                        veldin2_hero_bones[2].f60[2] = FastAddRots(0.7330383f, g_hero.rail_lean / 1.7f);
+                        veldin2_hero_joint_eases[HERO_JOINT_HEAD].rot_target.f[2] =
+                            FastAddRots(-0.82030475f, g_hero.rail_lean);
+                        veldin2_hero_joint_eases[HERO_JOINT_NECK].rot_target.f[2] =
+                            FastAddRots(0.7330383f, g_hero.rail_lean / 1.7f);
+                        veldin2_hero_joint_eases[HERO_JOINT_HEAD_BASE].rot_target.f[2] =
+                            FastAddRots(0.7330383f, g_hero.rail_lean / 1.7f);
                     } else if (g_hero.moby->prev_seq == 75) {
-                        veldin2_hero_bones[3].f60[2] = FastAddRots(0.13962634f, g_hero.rail_lean);
-                        veldin2_hero_bones[1].f60[2] = FastAddRots(-0.06981317f, g_hero.rail_lean * 0.5f);
-                        veldin2_hero_bones[2].f60[2] = FastAddRots(-0.06981317f, g_hero.rail_lean * 0.5f);
+                        veldin2_hero_joint_eases[HERO_JOINT_HEAD].rot_target.f[2] =
+                            FastAddRots(0.13962634f, g_hero.rail_lean);
+                        veldin2_hero_joint_eases[HERO_JOINT_NECK].rot_target.f[2] =
+                            FastAddRots(-0.06981317f, g_hero.rail_lean * 0.5f);
+                        veldin2_hero_joint_eases[HERO_JOINT_HEAD_BASE].rot_target.f[2] =
+                            FastAddRots(-0.06981317f, g_hero.rail_lean * 0.5f);
                     } else if (g_hero.moby->prev_seq == 74) {
-                        veldin2_hero_bones[3].f60[2] = FastAddRots(-0.82030475f, g_hero.rail_lean);
-                        veldin2_hero_bones[1].f60[2] = FastAddRots(0.7330383f, g_hero.rail_lean / 1.7f);
-                        veldin2_hero_bones[2].f60[2] = FastAddRots(0.7330383f, g_hero.rail_lean / 1.7f);
+                        veldin2_hero_joint_eases[HERO_JOINT_HEAD].rot_target.f[2] =
+                            FastAddRots(-0.82030475f, g_hero.rail_lean);
+                        veldin2_hero_joint_eases[HERO_JOINT_NECK].rot_target.f[2] =
+                            FastAddRots(0.7330383f, g_hero.rail_lean / 1.7f);
+                        veldin2_hero_joint_eases[HERO_JOINT_HEAD_BASE].rot_target.f[2] =
+                            FastAddRots(0.7330383f, g_hero.rail_lean / 1.7f);
                     }
                 }
                 {
@@ -2117,9 +2127,9 @@ void HeroL18_UpdateStatePhysics(void) {
         case HERO_STATE_PACK_JUMP:
         case HERO_STATE_HIGH_JUMP:
         case HERO_STATE_JUMP_12:
-        case HERO_STATE_JUMP_13:
+        case HERO_STATE_THRUSTER_JUMP:
         case HERO_STATE_DOUBLE_JUMP:
-        case HERO_STATE_JUMP_15:
+        case HERO_STATE_HELI_JUMP:
         case HERO_STATE_PACK_LONG_JUMP:
         case HERO_STATE_WALL_JUMP:
         case HERO_STATE_WATER_JUMP:
@@ -2251,7 +2261,7 @@ void HeroL18_UpdateStatePhysics(void) {
             if (g_hero.vehicle_mode == 0) {
                 adjust_hero_pose_targets_from_motion();
             }
-            if (g_hero.state.current == HERO_STATE_PACK_LONG_JUMP || g_hero.state.current == HERO_STATE_JUMP_13) {
+            if (g_hero.state.current == HERO_STATE_PACK_LONG_JUMP || g_hero.state.current == HERO_STATE_THRUSTER_JUMP) {
                 int late;
 
                 late = g_hero.state_timer > scale_ticks(12);
@@ -2568,15 +2578,15 @@ void HeroL18_UpdateStatePhysics(void) {
             } else if (a < -1.7f) {
                 a = -1.7f;
             }
-            veldin2_hero_bones[29].fA0[1] = g_frame_scale_sq * 0.01f;
-            veldin2_hero_bones[29].fA0[2] = g_frame_scale_sq * 0.3f;
-            veldin2_hero_bones[27].fA0[1] = g_frame_scale_sq * 0.015f;
-            veldin2_hero_bones[27].fA0[2] = g_frame_scale_sq * 0.3f;
-            veldin2_hero_bones[28].fA0[1] = g_frame_scale_sq * 0.02f;
-            veldin2_hero_bones[28].fA0[2] = g_frame_scale_sq * 0.3f;
-            veldin2_hero_bones[27].f60[0] = -a * 0.14f;
-            veldin2_hero_bones[27].f60[2] = a * 0.25f;
-            veldin2_hero_bones[28].f60[2] = a * 0.57f;
+            veldin2_hero_joint_eases[29].accel = g_frame_scale_sq * 0.01f;
+            veldin2_hero_joint_eases[29].max_speed = g_frame_scale_sq * 0.3f;
+            veldin2_hero_joint_eases[27].accel = g_frame_scale_sq * 0.015f;
+            veldin2_hero_joint_eases[27].max_speed = g_frame_scale_sq * 0.3f;
+            veldin2_hero_joint_eases[CLANK_JOINT_BIG_HEAD].accel = g_frame_scale_sq * 0.02f;
+            veldin2_hero_joint_eases[CLANK_JOINT_BIG_HEAD].max_speed = g_frame_scale_sq * 0.3f;
+            veldin2_hero_joint_eases[27].rot_target.f[0] = -a * 0.14f;
+            veldin2_hero_joint_eases[27].rot_target.f[2] = a * 0.25f;
+            veldin2_hero_joint_eases[CLANK_JOINT_BIG_HEAD].rot_target.f[2] = a * 0.57f;
             if (g_hero.run_turning != 0 && g_hero.magnet_mode == 0) {
                 set_planar_vel(g_hero.motion.move_yaw);
             } else {

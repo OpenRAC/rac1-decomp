@@ -111,7 +111,8 @@ void HeroL12_UpdateStateTransitions(void) {
                                     MobyBlendAnimation(m, 1, 0, scale_ticks(7));
                                 }
                             }
-                            if (0.61086524f < hoven_hero_bones.f258 || hoven_hero_bones.f254 > 0.43633232f) {
+                            if (0.61086524f < hoven_hero_joint_eases[HERO_JOINT_HEAD].rot.f[2] ||
+                                hoven_hero_joint_eases[HERO_JOINT_HEAD].rot.f[1] > 0.43633232f) {
                                 m = (unsigned char *)g_hero.items[3].moby;
                                 if (m != 0 && m[0x53] != 1) {
                                     MobyBlendAnimation(m, 1, 0, scale_ticks(12));
@@ -158,7 +159,8 @@ void HeroL12_UpdateStateTransitions(void) {
                             if (((unsigned char *)g_hero.items[3].moby2) != 0 &&
                                 ((unsigned char *)g_hero.items[3].moby2)[0x53] == 1) {
                                 if (fast_dec_timer(&g_hero.slot3_anim_timer)) {
-                                    if (0.55850536f > hoven_hero_bones.f258 && hoven_hero_bones.f254 < 0.34906584f &&
+                                    if (0.55850536f > hoven_hero_joint_eases[HERO_JOINT_HEAD].rot.f[2] &&
+                                        hoven_hero_joint_eases[HERO_JOINT_HEAD].rot.f[1] < 0.34906584f &&
                                         g_hero.items[3].state == 2) {
                                         g_hero.slot3_anim_timer =
                                             random_int_between(scale_ticks(110), scale_ticks(270));
@@ -766,7 +768,7 @@ void HeroL12_UpdateStateTransitions(void) {
                                 }
                             }
                             if (moby[0x53] == 55) {
-                                g_hero.anim_speed = (1.0f - g_hero.unk3B0) * 2.0f;
+                                g_hero.anim_speed = (1.0f - g_hero.slide_control) * 2.0f;
                                 if (g_hero.anim_speed > 1.7f) {
                                     g_hero.anim_speed = 1.7f;
                                 }
@@ -1029,7 +1031,7 @@ void HeroL12_UpdateStateTransitions(void) {
                         if (g_hero.state_timer < scale_ticks(12) &&
                             (g_hero.state.prev2 != HERO_STATE_PACK_LONG_JUMP ||
                              (g_hero.state.prev != HERO_STATE_PACK_GLIDE && g_hero.state.prev != HERO_STATE_FALL)) &&
-                            g_hero.state.prev != HERO_STATE_JUMP_15 && g_hero.state.prev != HERO_STATE_PACK_JUMP &&
+                            g_hero.state.prev != HERO_STATE_HELI_JUMP && g_hero.state.prev != HERO_STATE_PACK_JUMP &&
                             g_hero.state.prev != HERO_STATE_PACK_LONG_JUMP &&
                             g_hero.state.prev != HERO_STATE_WATER_JUMP && g_hero.state.prev != HERO_STATE_SINK_JUMP &&
                             (g_controller_state.pressed & PAD_CROSS)) {
@@ -1403,9 +1405,9 @@ void HeroL12_UpdateStateTransitions(void) {
                     case HERO_STATE_PACK_JUMP:
                     case HERO_STATE_HIGH_JUMP:
                     case HERO_STATE_JUMP_12:
-                    case HERO_STATE_JUMP_13:
+                    case HERO_STATE_THRUSTER_JUMP:
                     case HERO_STATE_DOUBLE_JUMP:
-                    case HERO_STATE_JUMP_15:
+                    case HERO_STATE_HELI_JUMP:
                     case HERO_STATE_PACK_LONG_JUMP:
                     case HERO_STATE_WALL_JUMP:
                     case HERO_STATE_WATER_JUMP:
@@ -1445,7 +1447,7 @@ void HeroL12_UpdateStateTransitions(void) {
                             g_hero.state.current != HERO_STATE_WALL_JUMP &&
                             g_hero.state.current != HERO_STATE_WATER_JUMP &&
                             g_hero.state.current != HERO_STATE_SINK_JUMP &&
-                            g_hero.state.current != HERO_STATE_JUMP_15 &&
+                            g_hero.state.current != HERO_STATE_HELI_JUMP &&
                             g_hero.state.current != HERO_STATE_PACK_JUMP &&
                             g_hero.state.current != HERO_STATE_JUMP_FROM_RESPAWN_WAIT &&
                             (g_hero.state.current == HERO_STATE_DOUBLE_JUMP || scale_ticks(9) < g_hero.state_timer) &&
@@ -1476,7 +1478,8 @@ void HeroL12_UpdateStateTransitions(void) {
                             (g_hero.past_jump_apex == 0 || scale_ticks(10) < g_hero.frames_to_land) &&
                             g_hero.stick_magnitude < 0.3f &&
                             (g_hero.state.current == HERO_STATE_JUMP || g_hero.state.current == HERO_STATE_RUN_JUMP ||
-                             g_hero.state.current == HERO_STATE_JUMP_13 || g_hero.state.current == HERO_STATE_JUMP_15 ||
+                             g_hero.state.current == HERO_STATE_THRUSTER_JUMP ||
+                             g_hero.state.current == HERO_STATE_HELI_JUMP ||
                              g_hero.state.current == HERO_STATE_DOUBLE_JUMP)) {
                             if (pad_pressed_within((PAD_R2 | PAD_R1), scale_ticks(9), 0)) {
                                 if (hero_slot_item_id(3) != ITEM_THRUSTER_PACK) {
@@ -1708,8 +1711,8 @@ void HeroL12_UpdateStateTransitions(void) {
                                 g_hero.state.current != HERO_STATE_JUMP_FROM_RESPAWN_WAIT) {
                                 if (pad_pressed_within(PAD_CROSS, n, 0) ||
                                     g_hero.state.current == HERO_STATE_DOUBLE_JUMP ||
-                                    g_hero.state.current == HERO_STATE_JUMP_15 ||
-                                    g_hero.state.current == HERO_STATE_JUMP_13) {
+                                    g_hero.state.current == HERO_STATE_HELI_JUMP ||
+                                    g_hero.state.current == HERO_STATE_THRUSTER_JUMP) {
                                     if (g_hero.state.current != HERO_STATE_DOUBLE_JUMP &&
                                         g_hero.item_anim_active == 0 &&
                                         (g_hero.on_slip_ground == 0 || !(g_hero.ground_distance < 0.4f)) &&

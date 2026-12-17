@@ -96,7 +96,7 @@ struct Moby {
     s32 collision_disable; /* per-primitive collision disable bits; 1 while a carrier holds the moby (glove_of_doom_update) */
     u8 pad9C[8];
     u8 hit_slot; /* hit-message slot (0xFF: none) */
-    u8 padA5;
+    u8 default_anim; /* 0xA5: sequence that a blend to "255" goes to (resolve_moby_animation_id) */
     s16 oclass;
     u8 padA8[8];
     u8 mission; /* 0xB0: index into the level's D_0014C050 row (0xFF: not spawned) */

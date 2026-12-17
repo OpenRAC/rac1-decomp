@@ -163,7 +163,7 @@ extern void HeroEnterMoveState_r(int, int) __asm__("func_L00_00222B80");
 
 extern void EffectQueue_Add_r(int, int, float, void *, float, int, int, float, int) __asm__("func_L00_001EE2E0");
 
-extern Aim *GetFlaggedPvarWord_r(void *) __asm__("func_L00_0025D390");
+extern Aim *get_moby_target_info_r(void *) __asm__("func_L00_0025D390");
 
 extern int FastDecTimer_r(short *) __asm__("func_001F9938");
 
@@ -274,7 +274,7 @@ void devastator_update(Moby *m) {
                 while (o) {
                     if ((*(signed char *)&o->state) >= 0) {
                         qcopy(&point, &o->pos);
-                        r = GetFlaggedPvarWord_r(o);
+                        r = get_moby_target_info_r(o);
                         if (r)
                             point.f.z += r->height;
                         else
@@ -348,12 +348,12 @@ void devastator_update(Moby *m) {
             if (hero_2B33E8.item_near_wall == 1 && hero_2B33E8.state.current != HERO_STATE_LOOK_RELEASE_WAIT) {
                 pitch = weapon_aim_mode1_launch_pitch;
                 yaw = m->rot.z;
-                r = GetFlaggedPvarWord_r(data->target);
+                r = get_moby_target_info_r(data->target);
                 if (r)
                     height = r->height;
                 spawn_devastator_missile(m, &launch, data->target, yaw, pitch, height, yaw, pitch);
             } else if (limit < 2.0f) {
-                r = GetFlaggedPvarWord_r(data->target);
+                r = get_moby_target_info_r(data->target);
                 if (r)
                     height = r->height;
                 spawn_devastator_missile(m, &launch, data->target, yaw, pitch, height, yaw, pitch);
@@ -362,7 +362,7 @@ void devastator_update(Moby *m) {
                     if (best) {
                         limit = calculate_eased_step_sum(6);
                         qcopy(&point, &best->pos);
-                        r = GetFlaggedPvarWord_r(best);
+                        r = get_moby_target_info_r(best);
                         if (r)
                             point.f.z += r->height;
                         else
@@ -464,7 +464,7 @@ void visibomb_update(char *m) {
                         if (y == 0 || (*(short *)(y + 0xA6) != 318 && *(short *)(y + 0xA6) != 1135)) {
                             if (use_ammo(-1, 1) != 0) {
                                 f21 = 0;
-                                f20 = g->held_pose_yaw;
+                                f20 = g->held_pose_rot.f[2];
                                 if (g->state.current == HERO_STATE_LOOK &&
                                     (*(unsigned short *)(*(int *)&g->moby + 0x34) & 1)) {
                                     char *v = g2 + 0x350;
@@ -1027,7 +1027,7 @@ unsigned char *select_blaster_auto_aim_target(int ign, Vec4 *from, float *yaw, f
             continue;
         }
         qcopy(&tp, &m->pos);
-        r = GetFlaggedPvarWord(m);
+        r = get_moby_target_info_lvl(m);
         if (r != 0) {
             tp.f[2] += *(float *)(r + 0x10);
         } else {
@@ -1049,7 +1049,7 @@ unsigned char *select_blaster_auto_aim_target(int ign, Vec4 *from, float *yaw, f
         e = FastArcSin(fast_vec_dist(&w, &tp) / (d + d));
         e = e + e;
         if (0.15707964f < e) {
-            r = GetFlaggedPvarWord(m);
+            r = get_moby_target_info_lvl(m);
             if (r != 0) {
                 s = IntToFloat(r[0xA]) * 0.125f;
                 t = FastArcSin(s / d);
@@ -1150,7 +1150,7 @@ extern void EffectQueue_Add_r2(int, int, float, void *, float, int, int, float, 
 
 extern Moby *select_blaster_auto_aim_target_r(Moby *, void *, float *, float *) __asm__("func_L00_002B5998");
 
-extern Aim_2B5C98 *GetFlaggedPvarWord_r2(void *) __asm__("func_L00_0025D390");
+extern Aim_2B5C98 *get_moby_target_info_r2(void *) __asm__("func_L00_0025D390");
 
 extern void coll_sphere_mobys_r(void *, float, int, void *, void *) __asm__("func_L00_001F2BE8");
 
@@ -1234,7 +1234,7 @@ void blaster_update(Moby *m) {
     }
     if (target && data->lock == 0) {
         if (get_ammo(-1)) {
-            Aim_2B5C98 *r = GetFlaggedPvarWord_r2(target);
+            Aim_2B5C98 *r = get_moby_target_info_r2(target);
             float d = fast_vec_dist(g_debug_camera_r, &target->pos) / 50.0f;
             float h;
             qcopy(&w.point, &target->pos);
@@ -1253,7 +1253,7 @@ void blaster_update(Moby *m) {
                     float speed = g_frame_time_r * 40.0f;
                     Aim_2B5C98 *r;
                     qcopy(&tpoint, &target->pos);
-                    r = GetFlaggedPvarWord_r2(target);
+                    r = get_moby_target_info_r2(target);
                     if (r)
                         tpoint.f.z += r->height;
                     else
@@ -1947,7 +1947,7 @@ int func_L00_002B7EC0_r(char *m, float r) {
     lim = random_integer_below(n > 0 ? n : 1);
     d[5] = 0;
     for (i = 0; (e = active_mobies[i]) != 0; i++) {
-        c = GetFlaggedPvarWord(e);
+        c = get_moby_target_info_lvl(e);
         if (c) {
             dist = vec_distance_xy(&pos, e + 0x10);
             if (dist < 12.0f) {
@@ -2763,7 +2763,7 @@ extern void Help_Request_r(int, int) __asm__("func_L00_00203F20");
 extern int FastDecTimer_r3(short *) __asm__("func_001F9938");
 extern int fast_dec_timer_r4(int *) __asm__("func_001F9908");
 
-extern Aim_2B9AD8 *GetFlaggedPvarWord_r3(void *) __asm__("func_L00_0025D390");
+extern Aim_2B9AD8 *get_moby_target_info_r3(void *) __asm__("func_L00_0025D390");
 
 extern void initialize_tesla_claw_beam_r(void *) __asm__("func_L00_002BA608");
 
@@ -2840,7 +2840,7 @@ void tesla_claw_update(Moby *m) {
                     Aim_2B9AD8 *a;
                     short n;
                     s->hold++;
-                    a = GetFlaggedPvarWord_r3(s->target);
+                    a = get_moby_target_info_r3(s->target);
                     if (a && a->kind == 1)
                         lim = 5;
                     n = s->hold;
@@ -2856,7 +2856,7 @@ void tesla_claw_update(Moby *m) {
                     Aim_2B9AD8 *a;
                     short n;
                     s->hold2++;
-                    a = GetFlaggedPvarWord_r3(s->target2);
+                    a = get_moby_target_info_r3(s->target2);
                     if (a && a->kind == 1)
                         lim = 5;
                     n = s->hold2;

@@ -37,6 +37,7 @@
 #include "overlays/shared/glint_effects.h"
 #include "overlays/shared/alpha_fade_particle_updates.h"
 #include "structs/pad.h"
+#include "enums/ground_type.h"
 extern char g_hero[];
 extern char hero_pos[];
 extern char pad0_pressed[];
@@ -1668,7 +1669,7 @@ int get_wrench_hit_sound_variant(void) {
     int r = 0;
     char *x = 0;
     if (g_coll_hit_moby != 0)
-        x = GetFlaggedPvarWord(g_coll_hit_moby);
+        x = get_moby_target_info_lvl(g_coll_hit_moby);
     if (x != 0)
         r = *(unsigned char *)(x + 9) == 1;
     return r;
@@ -1676,7 +1677,7 @@ int get_wrench_hit_sound_variant(void) {
 
 /* Return 1 when the moby the wrench hit is flagged to react to wrench hits. */
 int should_trigger_wrench_hit_reaction(void) {
-    char *x = GetFlaggedPvarWord(g_coll_hit_moby);
+    char *x = get_moby_target_info_lvl(g_coll_hit_moby);
     if (x != 0) {
         if (*(unsigned short *)(x + 0x1E) & 2) {
             return 1;
@@ -2277,7 +2278,7 @@ void wrench_update(Wrench48 *m) {
                  coll_sphere_mobys_v(work.v[5], 0.4f, 0, wplayer48()->moby, work.v[1]))) {
                 if (!wplayer48()->attack_cooldown && wrench_hit48.moby &&
                     (!wrench_hit48.moby->model || wrench_hit48.moby->model->kind != 20)) {
-                    WDamage48 *hit = (WDamage48 *)GetFlaggedPvarWord(wrench_hit48.moby);
+                    WDamage48 *hit = (WDamage48 *)get_moby_target_info_lvl(wrench_hit48.moby);
                     if (!hit || hit->hit_count < 2 || hit->hit_index != work.shifted.query.class_id) {
                         work.q[7] = *(WQuad48 *)wrench_hit48.moby->position;
                         interpolate_vector(work.v[6], work.v[5], work.v[7], 0.5f);
@@ -2332,7 +2333,7 @@ char *spawn_giant_clank_missile(void *owner, void *pos, float a, float b, float 
         d->unk_20 = 0;
         d->target = tgt;
         if (tgt != 0) {
-            unsigned char *e = (unsigned char *)GetFlaggedPvarWord(tgt);
+            unsigned char *e = (unsigned char *)get_moby_target_info_lvl(tgt);
             if (e != 0) {
                 *(unsigned short *)(e + 0x1E) |= 0x80;
                 if (e[0xB] != 0)
@@ -2752,7 +2753,7 @@ int predict_mine_impact(char *a0, char *o, int mode) {
         *(u128 *)box = *(u128 *)(b2 + 0x10);
         box[2] = w[2];
         if (coll_line(box, w, 0x10, (int)b2, 0) != 0) {
-            if (CollType() != 0 && coll_hit_result[7] > 0) {
+            if (CollType() != GROUND_WATER && coll_hit_result[7] > 0) {
                 qcopy(a0 + 0x10, (char *)coll_hit_result + 0x20);
             }
         }
@@ -2766,7 +2767,7 @@ int predict_mine_impact(char *a0, char *o, int mode) {
         } while (--i >= 0);
         if (coll_line(C, w, 0x12, (int)o, 0) == 0)
             continue;
-        if (CollType() == 0 && 0.0f < B[2])
+        if (CollType() == GROUND_WATER && 0.0f < B[2])
             continue;
         if (coll_hit_result[7] > 0) {
             qcopy(a0 + 0x10, (char *)coll_hit_result + 0x20);

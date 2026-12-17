@@ -195,7 +195,7 @@ extern R_2cfcb8 *level_paths_r[] __asm__("D_L00_001B0830");
 extern void DeleteMoby_r(M_2cfcb8 *) __asm__("func_0020D678");
 extern s32 coll_line_r(V_2cfcb8 *, V_2cfcb8 *, s32, M_2cfcb8 *, s32) __asm__("func_L00_001EFFF0");
 extern s32 is_moby_in_class_range_500_to_540_r(M_2cfcb8 *) __asm__("func_L00_0025F410");
-extern s32 GetFlaggedPvarWord_r(M_2cfcb8 *) __asm__("func_L00_00261448");
+extern s32 get_moby_target_info_r(M_2cfcb8 *) __asm__("func_L00_00261448");
 
 extern void FastVecAdd_r(V_2cfcb8 *, V_2cfcb8 *, void *) __asm__("func_001F9BD8");
 
@@ -251,7 +251,7 @@ void ground_attached_update(M_2cfcb8 *moby) {
             return;
         vars->pA4 = 0;
         vars->flags |= 8;
-        if (GetFlaggedPvarWord_r((*(H_2cfcb8 *)&coll_hit_result).moby) != 0) {
+        if (get_moby_target_info_r((*(H_2cfcb8 *)&coll_hit_result).moby) != 0) {
             if (moby != 0)
                 moby->occlusion = 0x7F80;
             convert_pose_to_reference_local(member, (*(H_2cfcb8 *)&coll_hit_result).moby, &moby->pos, &moby->rot_x,
@@ -333,7 +333,7 @@ void ground_attached_update(M_2cfcb8 *moby) {
             probe_down.z = 0.1f;
             if (coll_line_r(&probe_up, &probe_down, 2, moby, 0) != 0) {
                 if ((*(H_2cfcb8 *)&coll_hit_result).moby != 0 &&
-                    GetFlaggedPvarWord_r((*(H_2cfcb8 *)&coll_hit_result).moby) != 0) {
+                    get_moby_target_info_r((*(H_2cfcb8 *)&coll_hit_result).moby) != 0) {
                     if (moby != 0)
                         moby->occlusion = 0x7F80;
                     convert_pose_to_reference_local(member, (*(H_2cfcb8 *)&coll_hit_result).moby, &member->pos,

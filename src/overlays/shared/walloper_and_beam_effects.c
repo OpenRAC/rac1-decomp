@@ -262,7 +262,7 @@ void build_beam_and_arc_points(u8 *o) {
                     goto next_candidate;
                 if (candidate->state == 253)
                     goto next_candidate;
-                if (!GetFlaggedPvarWord(candidate))
+                if (!get_moby_target_info_lvl(candidate))
                     continue;
                 FastVecSub(&target0, &candidate->position, v);
                 distance_w16 = vector_length_xy(&target0);
@@ -314,14 +314,14 @@ void build_beam_and_arc_points(u8 *o) {
     }
     primary_distance = 0.0f;
     if (v->target) {
-        data = (char *)GetFlaggedPvarWord(v->target);
+        data = (char *)get_moby_target_info_lvl(v->target);
         qcopy(&target0, &v->target->position);
         target0.f[2] += *(float *)(data + 0x10);
         primary_distance = fast_vec_dist(v, &target0);
         spacing = primary_distance * 0.05f;
     }
     if (v->second_target) {
-        data = (char *)GetFlaggedPvarWord(v->second_target);
+        data = (char *)get_moby_target_info_lvl(v->second_target);
         qcopy(&target1, &v->second_target->position);
         target1.f[2] += *(float *)(data + 0x10);
         spacing = (fast_vec_dist(&target0, &target1) + primary_distance) * 0.05f;
@@ -466,7 +466,8 @@ void build_beam_and_arc_points(u8 *o) {
         if (hit_result) {
             candidate = (M43 *)(*(int *)((char *)&collision_hit_point - 8));
             if (candidate) {
-                if (!GetFlaggedPvarWord(candidate) || !candidate->cls || *(short *)((char *)candidate->cls + 0x46) != 5)
+                if (!get_moby_target_info_lvl(candidate) || !candidate->cls ||
+                    *(short *)((char *)candidate->cls + 0x46) != 5)
                     record_moby_hit(candidate, &hit);
                 else {
                     hit_result = 0;
@@ -505,7 +506,7 @@ void build_beam_and_arc_points(u8 *o) {
         {
             char *aim;
             int frames = 5;
-            aim = (char *)GetFlaggedPvarWord(v->target);
+            aim = (char *)get_moby_target_info_lvl(v->target);
             if (aim && *(short *)(aim + 4) == 1)
                 frames = 1;
             v->unk44 = scale_ticks(frames);
@@ -525,7 +526,7 @@ void build_beam_and_arc_points(u8 *o) {
         {
             char *aim;
             int frames = 5;
-            aim = (char *)GetFlaggedPvarWord(v->second_target);
+            aim = (char *)get_moby_target_info_lvl(v->second_target);
             if (aim && *(short *)(aim + 4) == 1)
                 frames = 1;
             v->unk46 = scale_ticks(frames);
@@ -1333,7 +1334,7 @@ char *select_morphoray_target_and_adjust_aim(char *self, float *position, float 
                 ((Moby *)candidate)->oclass == MOBY_CLASS_SNAGGLEBEAST)
                 continue;
             qcopy(target, &((Moby *)candidate)->pos);
-            data = (char *)GetFlaggedPvarWord(candidate);
+            data = (char *)get_moby_target_info_lvl(candidate);
             if (!data)
                 continue;
             target[2] += *(float *)(data + 0x10);
@@ -1370,7 +1371,7 @@ char *select_morphoray_target_and_adjust_aim(char *self, float *position, float 
             apparentAngle = FastArcSin(fast_vec_dist(offset, target) / (distance + distance));
             apparentAngle += apparentAngle;
             if (morphoray_target_angle_threshold_degrees_gp * 0.017453292f < apparentAngle) {
-                data = (char *)GetFlaggedPvarWord(candidate);
+                data = (char *)get_moby_target_info_lvl(candidate);
                 if (data) {
                     radius = IntToFloat(*(unsigned char *)(data + 10)) * 0.125f;
                     reduction = FastArcSin(radius / distance);
@@ -1451,7 +1452,7 @@ extern float g_frame_time_r __asm__("D_0015EE6C") MACRO_ADDR;
 
 extern Moby *select_morphoray_target_and_adjust_aim_r(void *, void *, void *, void *) __asm__("func_L00_002BD6B8");
 
-extern float *GetFlaggedPvarWord_r(Moby *) __asm__("func_L00_0025D390");
+extern float *get_moby_target_info_r(Moby *) __asm__("func_L00_0025D390");
 
 extern int queue_animation_update_r(int, int, void *, void *, void *, int *, int) __asm__("func_001FFB38");
 extern int truncate_float_to_s32_r2(float) __asm__("func_001FA898");
@@ -1543,7 +1544,7 @@ void morphoray_update(Moby *m) {
         }
         if (hit != 0 || p->delay != 0) {
             if (hit != 0) {
-                float *s = GetFlaggedPvarWord_r(hit);
+                float *s = get_moby_target_info_r(hit);
                 if (hit != p->target && p->delay == 0) {
                     p->target = hit;
                     p->total = IntToFloat(((short *)s)[2]);
@@ -1736,7 +1737,7 @@ extern Tab l00_beam_origin_particle_color_palette;
 extern char hero_globals_base_r2[] __asm__("D_0013E633");
 extern void reset_beam_chain_and_pulse_state_r(void) __asm__("func_L00_002BE2A0");
 
-extern Info *GetFlaggedPvarWord_r2(Moby *) __asm__("func_L00_0025D390");
+extern Info *get_moby_target_info_r2(Moby *) __asm__("func_L00_0025D390");
 
 extern int coll_line_r(void *, void *, int, void *, int) __asm__("func_L00_001EFFF0");
 
@@ -1780,7 +1781,7 @@ void update_beam_ring_rail_and_pulse_effects(Moby *m) {
     reset_beam_chain_and_pulse_state_r();
     tesla_rail_twist_phase_r = normalize_angle(tesla_rail_twist_phase_r + D_L00_001617C8_2BE3A8);
     BuildSphericalOffset(&aim, tesla_chain_segment_length_r, p->f48, p->f4C);
-    if (p->target != 0 && (info = GetFlaggedPvarWord_r2(p->target)) != 0) {
+    if (p->target != 0 && (info = get_moby_target_info_r2(p->target)) != 0) {
         qcopy(&end, &p->target->pos);
         end.z = end.z + info->height;
     } else {

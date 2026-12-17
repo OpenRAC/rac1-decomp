@@ -1489,7 +1489,7 @@ float hero_scale DATA_SECTION(D_0015EF14) = {
 #include "data_inc/D_0015EF14.inc"
 };
 
-short sound_volume_10[] DATA_SECTION(D_0015EF18) = {
+short big_head_clank_scale[] DATA_SECTION(D_0015EF18) = {
 #include "data_inc/D_0015EF18.inc"
 };
 

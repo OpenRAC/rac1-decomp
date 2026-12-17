@@ -316,7 +316,7 @@ unsigned char *spawn_fighter_jet_rocket(char *src, char *pos, char *target, char
         if (target != 0) {
             char *e;
             data->target_uid = *(short *)(target + 0xA6);
-            e = GetFlaggedPvarWord(target);
+            e = get_moby_target_info_lvl(target);
             if (e != 0) {
                 *(unsigned short *)(e + 0x1E) |= 0x80;
             }

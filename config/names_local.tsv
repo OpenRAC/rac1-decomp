@@ -186,7 +186,7 @@ func_L00_002162B8	CameraLeanFromPad	sets camera lean/offset terms from pad input
 func_L00_002167C8	VecToHeroAngles	writes elevation and -azimuth of a vector rotated into the hero moby's frame (comment)	
 func_L00_00216880	CameraLookAtMatrix	builds the camera rotation matrix looking along v, with pitch smoothing (comment)	
 func_L00_00216B40	BuildCameraViewVectors	builds the three view vectors and applies the camera offset to the moby (comment)	
-func_L00_00217648	Help_QueueAdd	fills the first free record in the help queue (comment)	
+func_L00_00217648	queue_hero_sound	fills the first free record in the help queue (comment)	
 func_L00_00217DE0	LaunchGadgetMoby	launches the equipped gadget moby aimed at target or camera, builds matrix, starts anim/sound (comment)	
 func_L00_00222520	GetStickTilt	returns a tick count for stick tilt (comment)	
 func_L00_00222B80	HeroEnterMoveState	puts hero into move state A with optional animation, 0 if refused (comment)	
@@ -1241,7 +1241,7 @@ func_L00_00216E98	Hero_DecayMomentum	comment: bleeds off hero momentum vector by
 func_L00_00217570	Hero_PlayActiveSound	comment: passes pointer chosen by a mode byte to func_0022ED80	
 func_L00_002175D0	Hero_StartSlotSound	comment: per-slot sound start	
 func_L00_00217698	Hero_TickReleaseTimers	comment: ticks eight timer slots and calls the release helper for each expired	
-func_L00_00217718	Hero_ResetToPosition	comment: resets level state from two vectors, sets camera matrices, clears flags, starts sound bank	
+func_L00_00217718	place_hero	comment: resets level state from two vectors, sets camera matrices, clears flags, starts sound bank	
 func_L00_002178A0	Hero_EdgeBrake	body: probes ahead of hero velocity with collision, brakes via func_L00_002144A0 if no ground	
 func_L00_00217BD8	Hero_SpawnParticleBurst	body: spawns ten PartType04 particles around hero with random spherical velocity	
 func_L00_002180F8	Hero_UpdateStateMovement	body: 3000-line switch on hero state.current doing per-state movement and physics	
@@ -1395,7 +1395,7 @@ func_L00_0025D0E0	PermuteChannels	body: swaps three ints pairwise according to m
 func_L00_0025D140	PermuteColorChannels	body: splits packed colour, permutes rgb with PermuteChannels by mask, repacks	
 func_L00_0025D288	GetLocalAxisCoord	body: point minus origin transformed by inverse matrix, returns component d	
 func_L00_0025D308	ReflectVelocity	body: v - n*(dot(n,v)*s) with n normalized	
-func_L00_0025D390	GetFlaggedPvarWord	comment: returns first pvars word when flag 0x20 of moby+0x34 set, else 0	
+func_L00_0025D390	get_moby_target_info_lvl	comment: returns first pvars word when flag 0x20 of moby+0x34 set, else 0	
 func_L00_0025D3F0	SpawnPointParticles	comment: one PartType04 particle per point from func_L00_0025BCF8 at random offset	
 func_L00_0025D5B0	InitKnockback	comment: initialises effect record from angle (velocity, timer 300), blends moby animation	
 func_L00_0025D6F0	StepMobyPhysics	comment: steps moby motion from state; gravity, drag, ground probe, returns flag bits	
@@ -3505,7 +3505,7 @@ func_L00_001FD1D8	draw_world_quad	src/overlays/shared/point_lights_and_glows.c: 
 D_L14_001B0F30	oltanis_paths	src/overlays/l14_oltanis/bolt_thief_and_path_cameras.c: pointer table indexed by path id; each entry starts with a point count and 16-byte points.	
 D_L00_0015F6A8	cinematic_mode	src/overlays/shared/cutscene_and_movie_playback.c: set 1 for movies, 2 for cutscenes, 6 for ship entry, 7 for slideshows, 0 when done.	
 D_L00_001C43B0	item_price_table	src/overlays/shared/vendor_menu.c: 24-byte per-item records with price, discounted price, ammo costs and max ammo.	
-D_L16_0017AB60	kalebo3_hero_bones	src/overlays/l16_kalebo3/hero_movement.c: Bone array whose f60 rotations get clamped head/torso angles from the hero yaw.	
+D_L16_0017AB60	kalebo3_hero_joint_eases	src/overlays/l16_kalebo3/hero_movement.c: Bone array whose f60 rotations get clamped head/torso angles from the hero yaw.	
 D_L05_0015F660	rilgar_zero_vec	src/overlays/l05_rilgar/sharkigator_and_faucet.c: passed as the default zero velocity/rotation vector to SpawnBreakFragment and spawn_splash.	
 D_L00_001BDB70	sky_shell_matrix	src/overlays/shared/sky_particles.c: set to identity or a rotation before each SkyDrawShell call.	
 D_001414DC	hero_control_mode	include/structs/hero.h: g_hero + 0x208C is HeroState.control_mode; map filters compare it to 15/16.	
@@ -3513,13 +3513,13 @@ D_L00_00173F58	g_coll_hit_moby	the NTSC decomp's name is a struct field, local o
 D_L07_001B0830	umbris_paths	src/overlays/l07_umbris/snagglebeast.c: pointer table of paths indexed by path id, used with select_point_index_by_distance.	
 D_L04_001B0930	eudora_paths	src/overlays/l04_eudora/big_axebot.c: pointer table of count-prefixed point lists used as paths and IsPointInPolygon areas.	
 D_L18_0016016C	veldin2_arena_nodes	src/overlays/l18_veldin2/drek_boss_fight.c: 0x80-byte node records with a position at +0x30 used for the boss arena.	
-D_L15_0017AD00	quartu_hero_bones	src/overlays/l15_quartu/hero_movement.c: Bone array of hero bone rotations clamped from lean and yaw.	
+D_L15_0017AD00	quartu_hero_joint_eases	src/overlays/l15_quartu/hero_movement.c: Bone array of hero bone rotations clamped from lean and yaw.	
 func_L00_001FF040	copy_memory_by_alignment	asm: dst/src/size copy that picks a quadword, word or byte loop from the alignment of all three.	
 func_001FAA28	compress_map_coverage	src/game/menu.c: save_map_coverage packs the 0x40000-bit map into an RLE buffer of 0x800 bytes; -1 on overflow.	
 D_L00_0016CB40	render_view_params	src/overlays/shared/pause_menu.c: view settings (fov scale at 0xB0, far z, fog, background color, screen offset) read by the renderer.	
 D_001A0218	map_coverage_active	src/game/menu.c: level_map_selection[10]; load_map_chunk and save_map_coverage skip when it is 0.	
 D_001602B0	panel_clear_color	src/game/pause.c: color word passed to draw_hud_rect_blended for panel backgrounds.	
-D_L12_0017AB80	hoven_hero_bones	src/overlays/l12_hoven/hero_movement.c: Bone array of hero bone rotations clamped from lean and yaw.	
+D_L12_0017AB80	hoven_hero_joint_eases	src/overlays/l12_hoven/hero_movement.c: Bone array of hero bone rotations clamped from lean and yaw.	
 D_0015F718	render_packet_end	src/game/vuchain.c: VU1_initChain/swapChain set it to the end of the render packet buffer; D_0015F71C is end - 0x2000.	
 D_L15_00167440	quartu_camera_pos	src/overlays/shared/electric_water.c: camera struct +0x140 position; billboards face it and distances are measured from it.	
 D_L18_0015F6A8	veldin2_cinematic_mode	src/overlays/l18_veldin2/drek_boss_fight.c: same slot as the shared cinematic mode; 2 means a cutscene is playing.	
@@ -3532,12 +3532,12 @@ D_L10_001B0C30	orxon_paths	src/overlays/l10_orxon/toxic_crabs_and_gates.c: point
 D_L18_001D9FD0	electric_bolt_points	src/overlays/l18_veldin2/rockets_and_platforms.c: two rows of 20 points rebuilt each frame for the arc bolt and its mirror.	
 D_001414F4	hero_vehicle_mode	include/structs/hero.h: g_hero + 0x20A4 is vehicle_mode; enemies check it for 1/2.	
 D_L03_00173FC0	kerwan_coll_hit	src/overlays/shared/helicopter_gunship_and_spawners.c: collision result with hit point, normal and moby.	
-D_L03_0017A800	kerwan_hero_bones	src/overlays/l03_kerwan/hero_movement.c: Bone array of hero bone rotations clamped from lean and roll.	
+D_L03_0017A800	kerwan_hero_joint_eases	src/overlays/l03_kerwan/hero_movement.c: Bone array of hero bone rotations clamped from lean and roll.	
 D_L00_0016009C	level_mobys_end	src/overlays/shared/level_gameplay_loading.c: set to moby_table + count after placing level mobys, marked 0xFF; spawned ones follow.	
 D_L16_0015F6B0	kalebo3_frame_count	src/overlays/l16_kalebo3/gadgetron_ceo_and_env_maps.c: frame counter used for glow phases and generation stamps.	
 func_0020C468	fast_decompress	src/game/loaders.c: decompresses a packed resource (src) into a buffer and returns the bytes used.	
 D_L08_001E8608	batalia_uv_scroll	src/overlays/shared/scoutbot_and_paratrooper.c: float pairs moved by speed*frame time and wrapped to -1..1, passed to scrolled mesh drawing.	
-D_L11_0017B100	pokitaru_hero_bones	src/overlays/l11_pokitaru/hero_movement.c: Bone array of hero bone rotations clamped from lean and yaw.	
+D_L11_0017B100	pokitaru_hero_joint_eases	src/overlays/l11_pokitaru/hero_movement.c: Bone array of hero bone rotations clamped from lean and yaw.	
 D_0015EF84	draw_buffer_address	src/game/framebuf.c: frame buffer address; shifted >>13 for FBP and >>8 for transfers.	
 D_L16_001ABFC0	kalebo3_moby_groups	src/overlays/l16_kalebo3/test_dummies_and_conveyors.c: per-group short lists of moby ids (high bit ends list).	
 D_L07_0015F660	umbris_zero_vec	src/overlays/l07_umbris/scene_mobys_and_trails.c: passed as the zero velocity/rotation vector to SpawnBreakFragment.	
@@ -3552,7 +3552,7 @@ D_L03_0015F660	kerwan_zero_vec	train_locomotive.c: passed for the vector args of
 D_L00_001BA070	level_menu_system	pause_menu.c:993 menu_system_p view (current/next page, state, queued); level copy of menu_system (D_001D5F70).	
 D_L00_001842F0	map_menu_state	level_runtime_and_menus.c:431-436 loads/decodes the map chunk and mask; map_menu_filters.c:178 uses it as the map row cache.	
 D_001414D0	g_hero_moby	g_hero (0x13F450) + 0x2080 = Hero.moby (structs/hero.h:737); used as ignore-moby in coll_sphere and pos at +0x10.	
-D_L18_0017B100	veldin2_hero_bones	hero_ground_movement.c:594 writes Bone[1].f60 rotations from hero roll/lean.	
+D_L18_0017B100	veldin2_hero_joint_eases	hero_ground_movement.c:594 writes Bone[1].f60 rotations from hero roll/lean.	
 D_0015EE8C	quick_swap_item	hero_item_input_and_hud.c:210 double-tap triangle sets pending_item to it when not already equipped.	
 D_L00_00173F00	lvl_resource_buffers	scratch_buffer_offset.c:16 words 1/2 plus D_L00_0016128C, same as help.c with level_resource_buffers; level copy.	
 D_L17_0016016C	fleet_camera_points	robot_dog_and_shuttle.c: 128-byte entries, pos at +0x30 and rot at +0x70 for Hero_ResetToPosition; L01 copy is camera_points.	
@@ -3584,14 +3584,14 @@ D_L08_00160058	batalia_mobys	bomb_and_scoutbot.c:1123 (struct Moby *)base + inde
 D_L18_00167700	veldin2_player_camera	hero_ground_movement.c:212 move_yaw = f158 and matrix f350, as shared code does with player_camera.	
 D_L05_00174340	rilgar_coll_hit	hero_collision.c:339 collision hit result: moby at +0x18, point v20.	
 D_L01_0015F504	cutscene_active	gold_bolts_and_teleporters.c:658 set to 1 when a CameraScript starts, 0 when it ends; halves effect counts while set.	
-D_L06_0017AF00	blarg_hero_bones	hero_movement.c:1906 writes Bone[2]/[3].f60 rotations from hero lean.	
+D_L06_0017AF00	blarg_hero_joint_eases	hero_movement.c:1906 writes Bone[2]/[3].f60 rotations from hero lean.	
 D_001CFAD8	selected_mission_index	pause.c:2858 set from collect_mission_ids nums (base + sel) for the selected level's mission.	
 D_0014C150	saved_mission_state	level_gameplay_loading.c: 16-byte row per level copied into mission_state on load; 0xFF entries mark done items (doors, drops, pause map).	
 D_L04_0015F660	eudora_zero_vector	l04 snow_plow_and_woodcut_bot.c: passed as the rest/velocity vectors of SpawnBreakFragment next to zero scalars.	
 D_L00_0016C960	cutscene_state	cutscene_and_movie_playback.c: 0x1C0 block cleared on cutscene start; +0x30 scene id, +0x44 moby count, +0x178 moby list.	
 D_L00_00160098	moby_array_start	level_gameplay_loading.c: set to the allocated moby array; loops walk Moby entries from it until state 0xFF or the end pointer.	
 D_0015F694	bank_sound_count	game/sound.c: PlayBankSound rejects idx >= it; group sound entries are indexed after it.	
-D_L17_0017B000	fleet_lean_state	l17 hero_ground_movement.c: per-joint Bone array whose f60 tilt angles are set from roll/lean, the L17 copy of lean_state.	
+D_L17_0017B000	fleet_hero_joint_eases	l17 hero_ground_movement.c: per-joint Bone array whose f60 tilt angles are set from roll/lean, the L17 copy of lean_state.	
 D_L00_00161280	dma_packet_cursor	draw_buffers_and_walker_gait.c, debug_menu_and_text.c: write pointer that DMA tags and GS packets are appended through and advanced.	
 D_L16_001B0C30	kalebo3_path_table	elite_commando_and_armed_transport.c: pointer array indexed by path id; each path has a count then 16-byte points from +0x10.	
 D_00152178	background_rgbaq	game/framebuf.c: SetBackgroundColor packs r,g,b and 0x80000000 into this 64-bit word.	
@@ -3600,7 +3600,7 @@ D_L15_0015F6A8	quartu_game_mode	sentrybot.c, electric_water.c: L15 copy of the g
 D_001A0468	map_slot_use	game/map.c: the 5-entry use[] array of PadSlots inside level_map_selection; find_free_map_slot scans it.	
 D_L14_001F67C8	oltanis_path_camera_keys	l14 bolt_thief_and_path_cameras.c: CamKey array whose t24/t28/t2C times are interpolated against the path timer.	
 D_L06_001746C0	blarg_coll_hit	gadgebot_containers_and_frog.c: collision result after coll_sphere/ray: f18 hit moby, f30 push-out pos, f40 normal.	
-D_L14_0017AE80	oltanis_lean_state	l14 hero_movement.c: per-joint Bone array whose f60 tilt angles are set from lean, the L14 copy of lean_state.	
+D_L14_0017AE80	oltanis_hero_joint_eases	l14 hero_movement.c: per-joint Bone array whose f60 tilt angles are set from lean, the L14 copy of lean_state.	
 D_0014BFC0	gold_bolts_collected	l08 cannon_gunship_bolt_thief.c: [level][4] flags set when a 0x305 moby is collected; mobyutil counts up to 40.	
 D_L00_001605DC	sky_data	sky_particles.c: pointer to the level sky block (SkyData) whose layer count at +6 the sky loops walk.	
 D_0013D4B0	menu_item_enabled_20	missionfunc.c: byte in the menu_item_enabled_N row at 0x13D49C+20, read as a set/unset flag by mission conditions.	
@@ -3637,9 +3637,9 @@ func_L00_001FFA40	fast_euler_to_matrix	asm: builds rotation matrix from x/y/z an
 D_L02_0015F660	aridia_zero_vec	trespasser_pad_and_background_ships.c: passed as velocity/spin vectors to SpawnBreakFragment, never written.	
 D_L15_001B0DB0	quartu_paths	sentrybot.c: indexed path table, entry word 0 = point count, points at +0x10 stride 0x10, walked by patrol index.	
 D_0015EED0	vendor_stock	weapon_hud_and_counters.c init_level_item_inventory fills 12 item ids; vendor_menu.c and moby_drops_and_death.c scan up to 12 until 0xFF, id = byte & 0x3F.	
-D_L08_0017AF00	batalia_lean_state	l08 hero_movement.c: 0xB0-stride bone tweak array (f60 rotation, fA0) as L00's lean_state; hero_items_and_hud.c reads lean angles at +0x254/+0x258.	
+D_L08_0017AF00	batalia_hero_joint_eases	l08 hero_movement.c: 0xB0-stride bone tweak array (f60 rotation, fA0) as L00's lean_state; hero_items_and_hud.c reads lean angles at +0x254/+0x258.	
 D_L00_00166F00	g_current_follow_cam	the NTSC decomp's name is a struct field, local or alias in src/, so names.h would leave it out	clash
-D_L05_0017ABE0	rilgar_lean_state	l05 hero_movement.c: 0xB0-stride bone tweak array (f60 lean angles clamped), same layout as L00 lean_state.	
+D_L05_0017ABE0	rilgar_hero_joint_eases	l05 hero_movement.c: 0xB0-stride bone tweak array (f60 lean angles clamped), same layout as L00 lean_state.	
 D_L05_001B0CB0	rilgar_paths	sharkigator_and_faucet.c: indexed table, word 0 = point count, points at +0x10, used with IsPointInPolygon and as moby path.	
 D_0013D49D	g_menu_item_enabled_1	menu.c map_filter_l01_2 tests it; water_pool_and_sand_mouse.c sets it; NTSC menu_item_enabled_1 is a macro alias in electric_gate.c.	
 D_0013D668	max_map_coverage_size	menu.c save_map_coverage: per-level int array keeping the largest size returned by the map coverage encoder.	
@@ -3658,7 +3658,7 @@ D_L00_00178000	coll_sphere_moby_hits	moby_ground_collision.c and hero_steering_a
 D_L09_00166FC0	gaspar_camera_pos	asteroids_airship_debris.c: after BuildViewMatrices it gives the -1024 scaled view offset, view matrices sit before it, and debris is kept within 100 units of it.	
 D_0015F558	pending_texture_upload_count	map.c indexes pending_texture_uploads with it (max 0x40); draw.c and skyfunc.c reset it to 0.	
 D_L02_0016016C	aridia_scene_points	sand_shark.c: 0x80-stride point records with position at +0x30, used as the shark's post.	
-D_L01_0017AB80	novalis_lean_state	l01 hero_movement.c: 0xB0-stride bone tweak array, same layout as L00 lean_state; hero_items_and_hud.c reads lean angles at +0x254/+0x258.	
+D_L01_0017AB80	novalis_hero_joint_eases	l01 hero_movement.c: 0xB0-stride bone tweak array, same layout as L00 lean_state; hero_items_and_hud.c reads lean angles at +0x254/+0x258.	
 func_L00_0025805C	apply_env_zone_lighting	asm: EnvZoneLookup on moby pos, then blends the zone colors from D_L00_0017EFC0 into moby +0x38/+0x80; called on the hero moby each frame.	
 D_001E8980	load_file_start_failed_string	data.data.s: "****Load file failed to start!****"; stream.c prints it before a trap.	
 D_L15_00160058	quartu_moby_array	sentrybot.c/electric_water.c: base of the level moby array, index << 8 gives a moby.	
@@ -8871,7 +8871,7 @@ D_L13_001F50C0	linked_switch_group_open_timeout_debug_format	STUB_printf format 
 D_L13_001D3778	gemlik_attachment_joint_by_command	joint index per parent command in update_moby_joint_attachments, -1 for none	
 D_L13_00161520	hovering_rocket_attacker_scale_multiplier	multiplies the class scale (existing candidate)	
 D_L02_001744E0	aridia_coll_hit_point	aridia_coll_hit+0x20, read where the shared hero code reads collision_hit_point	
-D_L02_0017AD00	aridia_lean_state	same reads (f254, f258) as lean_state in the shared hero item input code	
+D_L02_0017AD00	aridia_hero_joint_eases	same reads (f254, f258) as lean_state in the shared hero item input code	
 D_L02_0015F758	aridia_hero_double_tap_timer	30-tick window set on pad 8 press; a second press inside it counts as both	
 D_L02_0017A140	aridia_item_defs	read as [id].f24 for the animation, as item_defs in the shared hero code	
 D_L02_0017C470	aridia_hero_anim_time_curves	[hero+0xAA0][hero+0xAA4++] values written to the moby anim time	
@@ -10142,7 +10142,7 @@ D_L15_001D3E70	electric_water_side_arc_points_base	+0x10 is electric_water_side_
 D_001404E0	g_hero_item_slot0_moby	g_hero + 0x1090 is items[0].moby (structs/hero.h); mode 5 of get_hero_easing_moby_by_kind	
 D_001405D4	g_hero_item_slot3_moby2	g_hero + 0x1184 is items[3].moby2 (structs/hero.h); mode 1 of get_hero_easing_moby_by_kind	
 D_001419F0	usage_stats_entry21_count	usage_stats + 0xA8 is entry 21 .count (8-byte UStat entries); gates the item help hint	
-D_0015EF18	sound_volume_10	sound_volume + 0x28, read as sound_volume_r[10]	
+D_0015EF18	big_head_clank_scale	sound_volume + 0x28, read as sound_volume_r[10]	
 D_L00_00160600	ship_level_entry_active	initialize_moby_state_record sets it 1; when set the hero spawn pose is not recorded	
 D_L00_0017B95C	lean_state_25_scale	lean_state + 25*0xB0 + 0xAC is entry 25 .scale (HeroEase, 31 entries)	
 D_L00_0017BB6C	lean_state_28_scale	lean_state + 28*0xB0 + 0xAC is entry 28 .scale; big-head cheat sets it	

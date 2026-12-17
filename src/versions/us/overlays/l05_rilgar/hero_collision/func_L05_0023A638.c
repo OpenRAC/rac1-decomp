@@ -1,6 +1,6 @@
 /* The US version. The shared one, in src/overlays/l05_rilgar/hero_collision.c, says what it does. */
 void HeroL05_ProcessContactType(void) {
-    char *g = g_hero;
+    char *g = (char *)&g_hero;
     unsigned char keep = GB(0x12ED);
     int s = GH(0x12E0);
     FastMemZero16(g + 0x12E0, 16);
@@ -22,30 +22,30 @@ void HeroL05_ProcessContactType(void) {
         }
     }
     if (s == 14) {
-        char *g = g_hero;
+        char *g = (char *)&g_hero;
         GB(0x12E4) = 1;
         GF(0x22A4) = 0.2f;
         GF(0x2F0) = GF(0x2D8) + 0.2f;
     }
     if (s == 0) {
-        char *g = g_hero;
+        char *g = (char *)&g_hero;
         float d = GF(0x2F0) - GF(0x2D8);
         GF(0x22A4) = d;
         if (d < 0.85f && 0.25f < d) {
             GB(0x20A9) = 1;
         }
-        g = g_hero;
+        g = (char *)&g_hero;
         GB(0x12E4) = 1;
     }
     if (s == 3) {
-        char *g = g_hero;
+        char *g = (char *)&g_hero;
         GB(0x12E6) = 1;
     }
     if (g_current_level_index_m == LEVEL_GEMLIK) {
-        char *g = g_hero;
+        char *g = (char *)&g_hero;
         if (GW(0x2084) != 123) {
             if (coll_sphere(GF(0x234) + 0.03f, g + 0xD0, 2, 0)) {
-                if (CollType() == 11) {
+                if (CollType() == GROUND_DEADLY) {
                     Hero_TryMoveStateL05(HERO_STATE_HEIGHT_OR_TIMEOUT_RESPAWN_WAIT, 1);
                     return;
                 }
@@ -53,43 +53,43 @@ void HeroL05_ProcessContactType(void) {
         }
     }
     if (s == 11) {
-        char *g = g_hero;
+        char *g = (char *)&g_hero;
         GB(0x12EB) = 1;
     }
     if (s == 5) {
-        char *g = g_hero;
+        char *g = (char *)&g_hero;
         GB(0x12E8) = 1;
     }
     if (s == 6) {
-        char *g = g_hero;
+        char *g = (char *)&g_hero;
         GB(0x12E9) = 1;
     }
     if (s == 4) {
-        char *g = g_hero;
+        char *g = (char *)&g_hero;
         GB(0x12E3) = 1;
     }
     if (s == 13) {
-        char *g = g_hero;
+        char *g = (char *)&g_hero;
         GB(0x12EC) = 1;
     }
     if (s == 1) {
-        char *g = g_hero;
+        char *g = (char *)&g_hero;
         GB(0x12E5) = 1;
     }
     if (s == 8) {
-        char *g = g_hero;
+        char *g = (char *)&g_hero;
         GB(0x12EA) = 1;
     }
     if (s == 9) {
-        char *g = g_hero;
+        char *g = (char *)&g_hero;
         GB(0x12EE) = 1;
     }
     if (s == 12) {
-        char *g = g_hero;
+        char *g = (char *)&g_hero;
         GB(0x12EA) = 1;
     }
     {
-        char *g = g_hero;
+        char *g = (char *)&g_hero;
         if (GB(0x12E3) != 0 && GW(0x300) != 0) {
             int v = GW(0x208C);
             if (v != 16 && v != 20 && v != 7) {
@@ -99,7 +99,7 @@ void HeroL05_ProcessContactType(void) {
         }
     }
     {
-        char *g = g_hero;
+        char *g = (char *)&g_hero;
         if (GB(0x12E5) != 0) {
             if (GW(0x300) != 0) {
                 if (!(GW(0x2084) == 60 && GH(0x41E) == 0)) {
@@ -115,7 +115,7 @@ void HeroL05_ProcessContactType(void) {
         }
     }
     {
-        char *g = g_hero;
+        char *g = (char *)&g_hero;
         if (GB(0x12EC) != 0 && GW(0x2084) != 127) {
             if (absolute_float(GF(0x2F0) - (GF(0x88) + 0.25f)) < 1.0f && GF(0x2F0) - GF(0x88) > 0.0f &&
                 GF(0x108) < 0.0f) {
@@ -126,7 +126,7 @@ void HeroL05_ProcessContactType(void) {
         }
     }
     {
-        char *g = g_hero;
+        char *g = (char *)&g_hero;
         if (GB(0x12E6) != 0 && GW(0x2084) != 104 && GW(0x2084) != 123) {
             if (absolute_float(GF(0x2F4) - (GF(0x88) + 0.25f)) < 1.0f && GF(0x2F4) - GF(0x88) > 0.0f) {
                 if ((GW(0x2084) != 105 || GH(0x41E) != 0) && GF(0x108) < 0.0f) {
@@ -142,7 +142,7 @@ void HeroL05_ProcessContactType(void) {
         }
     }
     {
-        char *g = g_hero;
+        char *g = (char *)&g_hero;
         if (GB(0x12EB) != 0 && GW(0x2084) != 123) {
             if (absolute_float(GF(0x2F4) - (GF(0x88) + 0.25f)) < 1.0f && GF(0x2F4) - GF(0x88) > 0.0f &&
                 GF(0x108) < 0.0f) {

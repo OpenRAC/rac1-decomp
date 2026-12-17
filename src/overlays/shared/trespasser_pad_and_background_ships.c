@@ -1705,7 +1705,7 @@ void tresspasser_update(char *moby) {
                 help_request(HELP_GOT_TRESPASSER, 19);
                 aridia_fade_level = 1.0f;
                 moby[0x20] = 4;
-                set_race_camera(hero_pos, hero_pos + 0x10, HERO_STATE_STAND_STILL, 1);
+                place_hero(hero_pos, hero_pos + 0x10, HERO_STATE_STAND_STILL, 1);
             } else {
                 memcard_Save(0, -1);
                 DeleteMoby(moby);
@@ -1754,7 +1754,7 @@ void tresspasser_update(char *moby) {
                 ApproachValue(&aridia_fade_level, 0.0f, g_frame_time * 4.0f);
             }
             if (aridia_fade_level == 1.0f) {
-                set_race_camera(hero_pos, hero_pos + 0x10, HERO_STATE_IDLE, 0);
+                place_hero(hero_pos, hero_pos + 0x10, HERO_STATE_IDLE, 0);
                 jet_end_mount(0);
                 moby[0x20] = 5;
             }

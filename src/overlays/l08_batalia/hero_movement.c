@@ -37,8 +37,10 @@
 #include "overlays/l08_batalia/hero_idle_and_items.h"
 #include "enums/moby_class.h"
 #include "structs/hero_speed_step.h"
-extern int g_controller_state_no_direction;
+#include "enums/ground_type.h"
+
 extern Hero g_hero;
+extern int g_controller_state_no_direction;
 
 extern int g_current_level_index MACRO_ADDR;
 
@@ -51,12 +53,12 @@ void HeroL08_ResetActionState(void) {
     v = hero_ptr->ground_type;
     FastMemZero16(&hero_ptr->ground_type, 16);
     hero_ptr->ground_sound_class = saved;
-    hero_ptr->ground_type = -1;
+    hero_ptr->ground_type = GROUND_NONE;
     hero_ptr->wading = 0;
     hero_ptr->magnet_mode = 0;
-    if (v == -1)
+    if (v == GROUND_NONE)
         return;
-    if (v == 2) {
+    if (v == GROUND_MAGNET) {
         if (hero_ptr->frames_off_ground.s == 0 || hero_ptr->ground_distance < 0.3f) {
             hero_ptr->on_magnet_ground = 1;
             if (hero_ptr->vehicle_mode == 0) {
@@ -66,13 +68,13 @@ void HeroL08_ResetActionState(void) {
             }
         }
     }
-    if (v == 14) {
+    if (v == GROUND_SHALLOW_WATER) {
         struct Hero *q = &g_hero;
         q->base_condition = 1;
         q->water_depth = 0.2f;
         q->water_surface_z = q->ground_z.f + 0.2f;
     }
-    if (v == 0) {
+    if (v == GROUND_WATER) {
         struct Hero *q = &g_hero;
         q->water_depth = q->water_surface_z - q->ground_z.f;
         if (q->water_depth < 0.85f) {
@@ -86,44 +88,44 @@ void HeroL08_ResetActionState(void) {
         struct Hero *q = &g_hero;
         if (q->state.current != HERO_STATE_HEIGHT_OR_TIMEOUT_RESPAWN_WAIT) {
             if (coll_sphere(q->capsule_radius + 0.03f, &q->motion.body_center, 2, 0)) {
-                if (CollType() == 11) {
+                if (CollType() == GROUND_DEADLY) {
                     Hero_TryMoveStateL08(HERO_STATE_HEIGHT_OR_TIMEOUT_RESPAWN_WAIT, 1);
                     return;
                 }
             }
         }
     }
-    if (v == 11) {
+    if (v == GROUND_DEADLY) {
         struct Hero *q = &g_hero;
-        q->selector_11 = 1;
+        q->on_deadly_ground = 1;
     }
-    if (v == 2) {
+    if (v == GROUND_MAGNET) {
         struct Hero *q = &g_hero;
         q->on_magnet_ground = 1;
     }
-    if (v == 4) {
+    if (v == GROUND_SLIDE) {
         struct Hero *q = &g_hero;
-        q->selector_4 = 1;
+        q->on_slide_ground = 1;
     }
-    if (v == 13) {
+    if (v == GROUND_SINK) {
         struct Hero *q = &g_hero;
-        q->selector_13 = 1;
+        q->on_sink_ground = 1;
     }
-    if (v == 8) {
+    if (v == GROUND_SLIPPERY) {
         struct Hero *q = &g_hero;
         q->on_slip_ground = 1;
     }
-    if (v == 9) {
+    if (v == GROUND_NO_LEDGE) {
         struct Hero *q = &g_hero;
-        q->unk12EE = 1;
+        q->on_no_ledge_ground = 1;
     }
-    if (v == 12) {
+    if (v == GROUND_SLIPPERY_NO_LEDGE) {
         struct Hero *q = &g_hero;
         q->on_slip_ground = 1;
     }
     {
         struct Hero *q = &g_hero;
-        if (q->selector_4 != 0 && q->grounded_frames != 0) {
+        if (q->on_slide_ground != 0 && q->grounded_frames != 0) {
             x = q->state.control_mode;
             if (x != 16 && x != 20 && x != 7) {
                 Hero_TryMoveStateL08(HERO_STATE_VOICE_SLOT_CLEANUP_IDLE_EXIT, 1);
@@ -133,7 +135,7 @@ void HeroL08_ResetActionState(void) {
     }
     {
         struct Hero *r = &g_hero;
-        if (r->selector_13 != 0) {
+        if (r->on_sink_ground != 0) {
             if (r->state.current == HERO_STATE_SINK)
                 return;
             if (absolute_float(r->water_surface_z - (r->motion.pos.f[2] + 0.25f)) < 1.0f) {
@@ -160,7 +162,6 @@ typedef struct {
     char p1C[20];
 } Hit __attribute__((aligned(16)));
 
-extern Hero g_hero;
 extern PadState g_controller_state;
 
 extern unsigned char item_available[];
@@ -180,7 +181,7 @@ extern HeroPlayerCameraView l08_camera;
 
 extern int *l08_sphere_query_moby_results[];
 extern HeroItemDefView batalia_item_info[];
-extern HeroBoneRow batalia_lean_state[];
+extern struct HeroEase batalia_hero_joint_eases[];
 extern float batalia_hero_lean_angles[];
 extern HeroAttackRecord batalia_attack_records[];
 extern HeroSpeedStep batalia_hero_speed_steps[];
@@ -656,13 +657,13 @@ void HeroL08_UpdateStatePhysics(void) {
             Hero_SetTiltSpringParams(0.009f, 0.22f);
             Hero_SetTiltSpringParams(0.04f, 0.2f);
             Hero_SetTiltSpringParams(0.02f, 0.2f);
-            batalia_lean_state[1].f60[1] = roll * 47.0f;
-            batalia_lean_state[1].f60[2] = lean * 1.5f;
-            batalia_lean_state[1].f60[0] = lean * 1.4f;
-            if (batalia_lean_state[1].f60[1] > 0.87266463f) {
-                batalia_lean_state[1].f60[1] = 0.87266463f;
-            } else if (batalia_lean_state[1].f60[1] < -0.87266463f) {
-                batalia_lean_state[1].f60[1] = -0.87266463f;
+            batalia_hero_joint_eases[HERO_JOINT_NECK].rot_target.f[1] = roll * 47.0f;
+            batalia_hero_joint_eases[HERO_JOINT_NECK].rot_target.f[2] = lean * 1.5f;
+            batalia_hero_joint_eases[HERO_JOINT_NECK].rot_target.f[0] = lean * 1.4f;
+            if (batalia_hero_joint_eases[HERO_JOINT_NECK].rot_target.f[1] > 0.87266463f) {
+                batalia_hero_joint_eases[HERO_JOINT_NECK].rot_target.f[1] = 0.87266463f;
+            } else if (batalia_hero_joint_eases[HERO_JOINT_NECK].rot_target.f[1] < -0.87266463f) {
+                batalia_hero_joint_eases[HERO_JOINT_NECK].rot_target.f[1] = -0.87266463f;
             }
             {
                 float ry;
@@ -670,14 +671,14 @@ void HeroL08_UpdateStatePhysics(void) {
 
                 ry = roll * 40.0f;
                 lz = lean * 1.1f;
-                batalia_lean_state[4].fA0[1] = 0.03f;
-                batalia_lean_state[4].fA0[2] = 0.22f;
-                batalia_lean_state[4].f60[1] = ry;
-                batalia_lean_state[4].f60[2] = lz;
-                batalia_lean_state[5].fA0[1] = 0.03f;
-                batalia_lean_state[5].fA0[2] = 0.22f;
-                batalia_lean_state[5].f60[1] = ry;
-                batalia_lean_state[5].f60[2] = lz;
+                batalia_hero_joint_eases[HERO_JOINT_FOOT_1].accel = 0.03f;
+                batalia_hero_joint_eases[HERO_JOINT_FOOT_1].max_speed = 0.22f;
+                batalia_hero_joint_eases[HERO_JOINT_FOOT_1].rot_target.f[1] = ry;
+                batalia_hero_joint_eases[HERO_JOINT_FOOT_1].rot_target.f[2] = lz;
+                batalia_hero_joint_eases[HERO_JOINT_FOOT_2].accel = 0.03f;
+                batalia_hero_joint_eases[HERO_JOINT_FOOT_2].max_speed = 0.22f;
+                batalia_hero_joint_eases[HERO_JOINT_FOOT_2].rot_target.f[1] = ry;
+                batalia_hero_joint_eases[HERO_JOINT_FOOT_2].rot_target.f[2] = lz;
             }
         } break;
         case HERO_STATE_SWIM_HURT: {
@@ -1552,7 +1553,7 @@ void HeroL08_UpdateStatePhysics(void) {
                 }
             }
             update_hero_target_speed_from_stick();
-            if (g_hero.unk930 > 0.0f) {
+            if (g_hero.impulse_speed > 0.0f) {
 
                 build_scaled_hero_move_impulse(0.7f, 0.0f);
                 *(u128 *)vec[0] = *(u128 *)g_hero.move_impulse.f;
@@ -1678,8 +1679,8 @@ void HeroL08_UpdateStatePhysics(void) {
                 Hero_SetTiltSpringParams(0.009f, 0.22f);
                 Hero_SetTiltSpringParams(0.04f, 0.2f);
                 Hero_SetTiltSpringParams(0.02f, 0.2f);
-                batalia_lean_state[1].f60[2] = lean * 2.1f;
-                batalia_lean_state[1].f60[0] = lean * 3.5f;
+                batalia_hero_joint_eases[HERO_JOINT_NECK].rot_target.f[2] = lean * 2.1f;
+                batalia_hero_joint_eases[HERO_JOINT_NECK].rot_target.f[0] = lean * 3.5f;
             }
             break;
         case HERO_STATE_GRIND:
@@ -1826,25 +1827,34 @@ void HeroL08_UpdateStatePhysics(void) {
                         a = fast_atan2(vec[2][0], vec[2][1]);
                         if (g_hero.moby->seq == 49) {
                             a = FastSubRots(a, 1.5707964f);
-                            batalia_lean_state[3].f60[2] = a * 0.3f;
-                            batalia_lean_state[2].f60[2] = a * 0.2f;
+                            batalia_hero_joint_eases[HERO_JOINT_HEAD].rot_target.f[2] = a * 0.3f;
+                            batalia_hero_joint_eases[HERO_JOINT_HEAD_BASE].rot_target.f[2] = a * 0.2f;
                         } else {
                             a = FastSubRots(a, -1.5707964f);
-                            batalia_lean_state[3].f60[2] = a * 0.3f;
-                            batalia_lean_state[2].f60[2] = a * 0.5f;
+                            batalia_hero_joint_eases[HERO_JOINT_HEAD].rot_target.f[2] = a * 0.3f;
+                            batalia_hero_joint_eases[HERO_JOINT_HEAD_BASE].rot_target.f[2] = a * 0.5f;
                         }
                     } else if (g_hero.moby->prev_seq == 49) {
-                        batalia_lean_state[3].f60[2] = FastAddRots(-0.82030475f, g_hero.rail_lean);
-                        batalia_lean_state[1].f60[2] = FastAddRots(0.7330383f, g_hero.rail_lean / 1.7f);
-                        batalia_lean_state[2].f60[2] = FastAddRots(0.7330383f, g_hero.rail_lean / 1.7f);
+                        batalia_hero_joint_eases[HERO_JOINT_HEAD].rot_target.f[2] =
+                            FastAddRots(-0.82030475f, g_hero.rail_lean);
+                        batalia_hero_joint_eases[HERO_JOINT_NECK].rot_target.f[2] =
+                            FastAddRots(0.7330383f, g_hero.rail_lean / 1.7f);
+                        batalia_hero_joint_eases[HERO_JOINT_HEAD_BASE].rot_target.f[2] =
+                            FastAddRots(0.7330383f, g_hero.rail_lean / 1.7f);
                     } else if (g_hero.moby->prev_seq == 75) {
-                        batalia_lean_state[3].f60[2] = FastAddRots(0.13962634f, g_hero.rail_lean);
-                        batalia_lean_state[1].f60[2] = FastAddRots(-0.06981317f, g_hero.rail_lean * 0.5f);
-                        batalia_lean_state[2].f60[2] = FastAddRots(-0.06981317f, g_hero.rail_lean * 0.5f);
+                        batalia_hero_joint_eases[HERO_JOINT_HEAD].rot_target.f[2] =
+                            FastAddRots(0.13962634f, g_hero.rail_lean);
+                        batalia_hero_joint_eases[HERO_JOINT_NECK].rot_target.f[2] =
+                            FastAddRots(-0.06981317f, g_hero.rail_lean * 0.5f);
+                        batalia_hero_joint_eases[HERO_JOINT_HEAD_BASE].rot_target.f[2] =
+                            FastAddRots(-0.06981317f, g_hero.rail_lean * 0.5f);
                     } else if (g_hero.moby->prev_seq == 74) {
-                        batalia_lean_state[3].f60[2] = FastAddRots(-0.82030475f, g_hero.rail_lean);
-                        batalia_lean_state[1].f60[2] = FastAddRots(0.7330383f, g_hero.rail_lean / 1.7f);
-                        batalia_lean_state[2].f60[2] = FastAddRots(0.7330383f, g_hero.rail_lean / 1.7f);
+                        batalia_hero_joint_eases[HERO_JOINT_HEAD].rot_target.f[2] =
+                            FastAddRots(-0.82030475f, g_hero.rail_lean);
+                        batalia_hero_joint_eases[HERO_JOINT_NECK].rot_target.f[2] =
+                            FastAddRots(0.7330383f, g_hero.rail_lean / 1.7f);
+                        batalia_hero_joint_eases[HERO_JOINT_HEAD_BASE].rot_target.f[2] =
+                            FastAddRots(0.7330383f, g_hero.rail_lean / 1.7f);
                     }
                 }
                 {
@@ -2242,9 +2252,9 @@ void HeroL08_UpdateStatePhysics(void) {
         case HERO_STATE_PACK_JUMP:
         case HERO_STATE_HIGH_JUMP:
         case HERO_STATE_JUMP_12:
-        case HERO_STATE_JUMP_13:
+        case HERO_STATE_THRUSTER_JUMP:
         case HERO_STATE_DOUBLE_JUMP:
-        case HERO_STATE_JUMP_15:
+        case HERO_STATE_HELI_JUMP:
         case HERO_STATE_PACK_LONG_JUMP:
         case HERO_STATE_WALL_JUMP:
         case HERO_STATE_WATER_JUMP:
@@ -2376,7 +2386,7 @@ void HeroL08_UpdateStatePhysics(void) {
             if (g_hero.vehicle_mode == 0) {
                 adjust_hero_pose_targets_from_motion();
             }
-            if (g_hero.state.current == HERO_STATE_PACK_LONG_JUMP || g_hero.state.current == HERO_STATE_JUMP_13) {
+            if (g_hero.state.current == HERO_STATE_PACK_LONG_JUMP || g_hero.state.current == HERO_STATE_THRUSTER_JUMP) {
                 int late;
 
                 late = g_hero.state_timer > scale_ticks(12);

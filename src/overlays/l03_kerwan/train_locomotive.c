@@ -38,6 +38,7 @@
 #include "callees.h"
 #include "overlays/shared/moby_drops_and_death.h"
 #include "core/libc/printf_rand.h"
+#include "enums/ground_type.h"
 extern Hero g_hero;
 
 typedef struct Train292890 {
@@ -2787,10 +2788,10 @@ void kerwan_path_enemy_update(Moby *m) {
                 qcopy(b, (*(float (*)[4]) & m->pos));
                 b[2] += q->f28;
                 if (FastVecLength(q) > (float)q->i20) {
-                    coll_line(a, b, 0x24, m, 0);
+                    coll_line(a, b, COLL_SOLID, m, 0);
                     qcopy(b, kerwan_coll_hit_point);
                 }
-                if (coll_sphere(IntToFloat(q->i20) * 0.0009765625f, b, 0x24, m)) {
+                if (coll_sphere(IntToFloat(q->i20) * 0.0009765625f, b, COLL_SOLID, m)) {
                     qcopy((*(float (*)[4]) & m->pos), sphere_collision_resolved_position);
                     (*(float (*)[4]) & m->pos)[2] = a[2] + q->f8 - q->f28;
                 }

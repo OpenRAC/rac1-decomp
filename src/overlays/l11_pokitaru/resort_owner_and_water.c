@@ -1403,7 +1403,7 @@ void teleporter_318_update(struct Moby *moby) {
                 td = (struct TeleporterVars *)((Moby *)t)->pvars;
                 qcopy(v, t + 0x10);
                 v[2] += 0.2f;
-                set_race_camera(v, t + 0x40, HERO_STATE_IDLE, 1);
+                place_hero(v, t + 0x40, HERO_STATE_IDLE, 1);
                 g_hero_field_20a5 = 1;
                 if (data->music_track != -1 && data->music_slot != -1) {
                     request_music_track(data->music_track, data->music_slot);
@@ -1596,7 +1596,7 @@ unsigned char *spawn_ship_rocket(char *src, char *pos, char *target, char *vec, 
         qcopy(&((struct Moby *)moby)->rot, vec);
         if (target != 0) {
             char *e;
-            e = GetFlaggedPvarWord(target);
+            e = get_moby_target_info_lvl(target);
             if (e != 0) {
                 *(unsigned short *)(e + 0x1E) |= 0x80;
             }
@@ -2122,7 +2122,7 @@ void child_sets_controller_update(Moby *moby) {
                 a[2] = probe_ground_height(a, 0, 0.5f);
                 clear_u64_value(b);
                 b[2] = fast_atan2(moby->pos.x - a[0], moby->pos.y - a[1]);
-                set_race_camera(a, b, HERO_STATE_STAND_STILL, 1);
+                place_hero(a, b, HERO_STATE_STAND_STILL, 1);
                 jet_mount(path_points_14b0 + (data->f4 << 7) + 0x30, path_points_14b0 + (data->f8 << 7) + 0x70, 1, 0,
                           0);
                 for (m = 0; m < 6; m++) {
@@ -2214,7 +2214,7 @@ void child_sets_controller_update(Moby *moby) {
                 update_child_set_poses(moby);
                 moby->state = 4;
                 jet_end_mount(3);
-                set_race_camera(g_hero.motion.pos.f, g_hero.motion.rot.f, HERO_STATE_IDLE, 1);
+                place_hero(g_hero.motion.pos.f, g_hero.motion.rot.f, HERO_STATE_IDLE, 1);
                 ((Flags *)gSpecialItems)->f56 = 1;
             }
             break;
@@ -2476,7 +2476,7 @@ void child_grid_controller_update(char *m) {
             if (old < 0.0f) {
                 if (0.0f <= d->f78) {
                     struct Moby *link = (struct Moby *)(D_L11_00160058_m + (d->w60 << 8));
-                    set_race_camera(&link->pos, &link->rot, HERO_STATE_STAND_STILL, 1);
+                    place_hero(&link->pos, &link->rot, HERO_STATE_STAND_STILL, 1);
                     source_pose_point = path_points_14b0 + (d->w64 << 7);
                     jet_mount(source_pose_point + 0x30, source_pose_point + 0x70, 1, 0, 0);
                     break;
@@ -2525,7 +2525,7 @@ void child_grid_controller_update(char *m) {
             *(float *)&pokitaru_fade_level = f20;
             if (old < 0.0f) {
                 if (0.0f <= d->f78) {
-                    set_race_camera(&g_hero.motion.pos, &g_hero.motion.rot, HERO_STATE_IDLE, 1);
+                    place_hero(&g_hero.motion.pos, &g_hero.motion.rot, HERO_STATE_IDLE, 1);
                     jet_end_mount(3);
                     break;
                 }

@@ -56,7 +56,7 @@ void gadgetron_ceo_update(Moby *m) {
                 activation->pending = pending;
                 m->command = 0;
                 pose = gadgetron_ceo_hero_and_camera_pose;
-                set_race_camera(pose, pose + 0x10, HERO_STATE_IDLE, 1);
+                place_hero(pose, pose + 0x10, HERO_STATE_IDLE, 1);
                 camera = g_hero.saved_pos_rot;
                 qcopy(camera, pose + 0x20);
                 qcopy(camera + 0x10, pose + 0x30);
@@ -108,8 +108,7 @@ void gadgetron_ceo_update(Moby *m) {
             event = m->command;
             if (event == 1) {
                 m->state = event;
-                set_race_camera(gadgetron_ceo_hero_return_pose, gadgetron_ceo_hero_return_pose + 0x10, HERO_STATE_IDLE,
-                                1);
+                place_hero(gadgetron_ceo_hero_return_pose, gadgetron_ceo_hero_return_pose + 0x10, HERO_STATE_IDLE, 1);
                 m->command = 0;
                 if (!race_gates_base[0xA]) {
                     int pending;
@@ -125,8 +124,7 @@ void gadgetron_ceo_update(Moby *m) {
             }
             if (m->command == 2) {
                 m->state = 1;
-                set_race_camera(gadgetron_ceo_hero_return_pose, gadgetron_ceo_hero_return_pose + 0x10, HERO_STATE_IDLE,
-                                1);
+                place_hero(gadgetron_ceo_hero_return_pose, gadgetron_ceo_hero_return_pose + 0x10, HERO_STATE_IDLE, 1);
                 m->command = 0;
                 restore_gadgetron_ceo_non_challenge_environment((char *)m);
             }
@@ -134,7 +132,7 @@ void gadgetron_ceo_update(Moby *m) {
                 char *camera;
                 char *pose = gadgetron_ceo_hero_and_camera_pose;
                 m->command = 0;
-                set_race_camera(pose, pose + 0x10, HERO_STATE_IDLE, 1);
+                place_hero(pose, pose + 0x10, HERO_STATE_IDLE, 1);
                 camera = g_hero.saved_pos_rot;
                 qcopy(camera, pose + 0x20);
                 qcopy(camera + 0x10, pose + 0x30);

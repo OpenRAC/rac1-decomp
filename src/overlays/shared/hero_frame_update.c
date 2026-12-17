@@ -15,8 +15,8 @@
 #include "game/system/stub.h"
 #include "overlays/l03_kerwan/hero_items_and_hud.h"
 #include "enums/hero_state.h"
-extern Hero g_hero;
 
+extern Hero g_hero;
 /* Per-frame driver: validates the cursor, then runs each update pass in order. */
 void update_hero_frame_pipeline(void) {
     struct Hero *g = &g_hero;

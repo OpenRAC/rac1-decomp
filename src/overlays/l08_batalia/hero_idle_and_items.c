@@ -27,6 +27,7 @@
 #include "structs/usage_stats.h"
 #include "pvars/swing_target.h"
 #include "overlays/shared/bolts_and_wrench.h"
+
 extern Hero g_hero;
 extern MoveUsage item_usage[];
 extern MoveUsage usage_stats[];
@@ -263,15 +264,15 @@ int Hero_TryMoveStateL08(int state, int play_anim) {
             g_hero.surface_still_timer = 0;
             if (g_hero.state.prev_control_mode == HERO_MODE_SWIM) {
                 if ((float)g_hero.underwater_air < 2500.0f) {
-                    help_queue_add(8, scale_ticks(30), 0);
+                    queue_hero_sound(8, scale_ticks(30), 0);
                 } else if ((float)g_hero.underwater_air < 7500.0f) {
-                    help_queue_add(7, scale_ticks(27), 0);
+                    queue_hero_sound(7, scale_ticks(27), 0);
                 }
                 if (g_hero.state.prev_control_mode == HERO_MODE_SWIM) {
                     if ((float)g_hero.underwater_air < 2500.0f) {
-                        help_queue_add(8, scale_ticks(30), 0);
+                        queue_hero_sound(8, scale_ticks(30), 0);
                     } else if ((float)g_hero.underwater_air < 7500.0f) {
-                        help_queue_add(7, scale_ticks(40), 0);
+                        queue_hero_sound(7, scale_ticks(40), 0);
                     }
                 }
             }
@@ -786,9 +787,9 @@ int Hero_TryMoveStateL08(int state, int play_anim) {
         case HERO_STATE_PACK_JUMP:
         case HERO_STATE_HIGH_JUMP:
         case HERO_STATE_JUMP_12:
-        case HERO_STATE_JUMP_13:
+        case HERO_STATE_THRUSTER_JUMP:
         case HERO_STATE_DOUBLE_JUMP:
-        case HERO_STATE_JUMP_15:
+        case HERO_STATE_HELI_JUMP:
         case HERO_STATE_PACK_LONG_JUMP:
         case HERO_STATE_WALL_JUMP:
         case HERO_STATE_WATER_JUMP:
@@ -1007,7 +1008,7 @@ int Hero_TryMoveStateL08(int state, int play_anim) {
                 g_hero.wall_jump_used = 1;
                 g_hero.item_select_blocked = 1;
                 g_hero.jump_allows_items = 1;
-            } else if (g_hero.state.current == HERO_STATE_JUMP_13) {
+            } else if (g_hero.state.current == HERO_STATE_THRUSTER_JUMP) {
 
                 g_hero.jump_height = 0.1f;
                 g_hero.takeoff_frame = scale_ticks(9);
@@ -1032,7 +1033,7 @@ int Hero_TryMoveStateL08(int state, int play_anim) {
                 g_hero.keyed_anim_target_frame = scale_ticks(45);
                 g_hero.velocity_keys = batalia_hero_state_d_jump_velocity_keys;
                 g_hero.can_chain_high_jump = 1;
-            } else if (g_hero.state.current == HERO_STATE_JUMP_15) {
+            } else if (g_hero.state.current == HERO_STATE_HELI_JUMP) {
                 g_hero.jump_height = 1.9f;
                 g_hero.takeoff_frame = scale_ticks(9);
                 g_hero.jump_capsule_bottom = 0.6f;
@@ -1136,12 +1137,12 @@ int Hero_TryMoveStateL08(int state, int play_anim) {
                     set_hero_animation(HERO_ANIM_LEDGE_JUMP, 0, scale_ticks(4));
                 } else if (g_hero.state.current == HERO_STATE_WALL_JUMP) {
                     set_hero_animation(HERO_ANIM_WALL_JUMP, 2, scale_ticks(7));
-                } else if (g_hero.state.current == HERO_STATE_JUMP_13) {
-                    set_hero_animation(HERO_ANIM_JUMP_13, 0, scale_ticks(5));
+                } else if (g_hero.state.current == HERO_STATE_THRUSTER_JUMP) {
+                    set_hero_animation(HERO_ANIM_THRUSTER_JUMP, 0, scale_ticks(5));
                 } else if (g_hero.state.current == HERO_STATE_DOUBLE_JUMP) {
                     set_hero_animation(HERO_ANIM_DOUBLE_JUMP, 3, scale_ticks(7));
                     g_hero.anim_speed = frame_scale * 0.8f;
-                } else if (g_hero.state.current == HERO_STATE_JUMP_15) {
+                } else if (g_hero.state.current == HERO_STATE_HELI_JUMP) {
                     set_hero_animation(HERO_ANIM_JUMP_15, 0, scale_ticks(5));
                 } else if (g_hero.state.current == HERO_STATE_HIGH_JUMP) {
                     int anim;

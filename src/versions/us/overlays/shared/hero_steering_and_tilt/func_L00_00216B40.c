@@ -1,38 +1,33 @@
 /* The US version. The shared one, in src/overlays/shared/hero_steering_and_tilt.c, says what it does. */
 void apply_hero_reference_tilt(void) {
-    unsigned char *g = (unsigned char *)VIA_BASE(g_hero);
-    struct Hero *h;
-    M_c m;
-    V_c a, b, c;
-    float f20, one = 1.0f, k = 0.8f;
-    U128 z = 0;
-    f20 = g_frame_scale_sq * 0.3f;
-    *(U128 *)&a = z;
-    *(U128 *)&b = z;
-    *(U128 *)&c = z;
-    a.f[2] = one;
-    b.f[2] = k;
-    c.f[2] = k;
-    transform_vector(&b, &b, g);
-    *(U128 *)&a = *(U128 *)&((struct Hero *)g)->ground_normal.i[0];
-    if (((struct Hero *)g)->gravity_mode == 2)
-        FastVecScale(&a, &((struct Hero *)g)->gravity_dir, -1.0f);
-    if (((struct Hero *)g)->gravity_mode == 1) {
-        if (((struct Hero *)g)->air_frames.s < scale_ticks(10) || ((struct Hero *)g)->ground_distance < one)
-            *(U128 *)&a = *(U128 *)&((struct Hero *)g)->ground_normal.i[0];
+    HeroMatrix matrix;
+    Vec4 up, old_middle, new_middle;
+    float damping;
+    float up_length = 1.0f, middle_height = 0.8f;
+
+    damping = g_frame_scale_sq * 0.3f;
+    up.q = 0;
+    old_middle.q = 0;
+    new_middle.q = 0;
+    up.f[2] = up_length;
+    old_middle.f[2] = middle_height;
+    new_middle.f[2] = middle_height;
+    transform_vector(&old_middle, &old_middle, &g_hero);
+    up.q = g_hero.ground_normal.q;
+    if (g_hero.gravity_mode == 2)
+        FastVecScale(&up, &g_hero.gravity_dir, -1.0f);
+    if (g_hero.gravity_mode == 1) {
+        if (g_hero.air_frames.s < scale_ticks(10) || g_hero.ground_distance < up_length)
+            up.q = g_hero.ground_normal.q;
     }
-    h = (struct Hero *)((unsigned char *)VIA_BASE(g_hero));
-    if (h->air_frames.s != 0 && h->unk1F8 != 0) {
-        f20 = g_frame_scale_sq * 0.001f;
+    if (g_hero.air_frames.s != 0 && g_hero.unk1F8 != 0) {
+        damping = g_frame_scale_sq * 0.001f;
     }
-    ((void (*)(V_c *, M_c *, float, float, float, void *))compute_hero_reference_tilt_rotation)(&a, &m, f20, f20, 0.0f,
-                                                                                                0);
-    {
-        struct Hero *n = (struct Hero *)((unsigned char *)VIA_BASE(g_hero));
-        if (n->gravity_mode == 1 && n->air_frames.s != 0) {
-            transform_vector(&c, &c, &m);
-            FastVecSub(&n->motion.pos, &n->motion.pos, &c);
-            FastVecAdd(&n->motion.pos, &n->motion.pos, &b);
-        }
+    compute_hero_reference_tilt_rotation(&up, &matrix, damping, damping, 0.0f, 0);
+    /* In the air they turn around their middle, not their feet. */
+    if (g_hero.gravity_mode == 1 && g_hero.air_frames.s != 0) {
+        transform_vector(&new_middle, &new_middle, &matrix);
+        FastVecSub(&g_hero.motion.pos, &g_hero.motion.pos, &new_middle);
+        FastVecAdd(&g_hero.motion.pos, &g_hero.motion.pos, &old_middle);
     }
 }

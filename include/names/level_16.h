@@ -119,7 +119,7 @@
 #define PathPickup_Update                                     func_L16_002E5848
 #define transform_moby_table_entry_vectors                    func_L16_002E6398
 #define chicken_relocator_update                              func_L16_002E9DE8
-#define kalebo3_hero_bones                                    D_L16_0017AB60
+#define kalebo3_hero_joint_eases                              D_L16_0017AB60
 #define kalebo3_frame_count                                   D_L16_0015F6B0
 #define kalebo3_moby_groups                                   D_L16_001ABFC0
 #define kalebo3_path_table                                    D_L16_001B0C30

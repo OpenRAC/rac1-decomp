@@ -28,9 +28,10 @@ enum HeroStateId {
     HERO_STATE_PACK_JUMP = 0xA,
     HERO_STATE_HIGH_JUMP = 0xB,
     HERO_STATE_JUMP_12 = 0xC, /* nothing starts it */
-    HERO_STATE_JUMP_13 = 0xD, /* nothing starts it */
+    HERO_STATE_THRUSTER_JUMP =
+        0xD, /* R1/R2 and Cross with the Thruster-Pack on, standing still (hero_handle_jump_press) */
     HERO_STATE_DOUBLE_JUMP = 0xE,
-    HERO_STATE_JUMP_15 = 0xF, /* nothing starts it */
+    HERO_STATE_HELI_JUMP = 0xF, /* the same with the Heli-Pack */
     HERO_STATE_PACK_LONG_JUMP = 0x10,
     HERO_STATE_WALL_JUMP = 0x11, /* Cross while wall_jump_window is open, from a jump, a glide or another wall jump */
     HERO_STATE_WATER_JUMP = 0x12, /* Cross at the surface of the water */

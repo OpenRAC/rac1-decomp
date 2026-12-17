@@ -93,7 +93,7 @@
 #define attach_shared_manipulator_to_matching_class_moby         func_L03_002DC848
 #define fred_1_update                                            func_L03_002DD6D8
 #define kerwan_coll_hit                                          D_L03_00173FC0
-#define kerwan_hero_bones                                        D_L03_0017A800
+#define kerwan_hero_joint_eases                                  D_L03_0017A800
 #define kerwan_zero_vec                                          D_L03_0015F660
 #define kerwan_mobys                                             D_L03_00160058
 #define kerwan_hero_speed_steps                                  D_L03_0017BF38

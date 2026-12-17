@@ -19,6 +19,7 @@
 #include "overlays/shared/alpha_fade_particle_updates.h"
 #include "overlays/shared/weapon_hud_and_counters.h"
 #include "core/libc/printf_rand.h"
+#include "enums/ground_type.h"
 extern Hero g_hero;
 
 extern int level_frame_counter MACRO_ADDR;
@@ -2505,7 +2506,7 @@ void update_ballistic_effect_particle_with_contact_spawns(struct PartBase *p) {
         particle_position = &p->pos;
         FastVecAdd(&next_position, particle_position, particle_data);
         if (coll_line(particle_position, &next_position, 2, 0, 0)) {
-            if (CollType() == 0) {
+            if (CollType() == GROUND_WATER) {
                 spawn_moving_resizing_height_snapped_alpha_fade_particle(&collision_hit_point, 0, -1, 0.2f, 5250.0f);
             }
             KillPart(p);
@@ -2526,7 +2527,7 @@ void update_ballistic_effect_particle_with_contact_spawns(struct PartBase *p) {
         particle_position = &p->pos;
         FastVecAdd(&next_position, particle_position, particle_data);
         if (coll_line(particle_position, &next_position, 2, 0, 0)) {
-            if (CollType() != 0) {
+            if (CollType() != GROUND_WATER) {
                 int *collision_data = coll_hit_result;
                 *(float *)((char *)collision_data + 0x28) += 0.05f;
                 spawn_random_planar_drift_particle(collision_data + 8, -1, 0.25f, 3150.0f);

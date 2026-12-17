@@ -80,10 +80,10 @@ void hero_relocation_trigger_update(char *m) {
         byte = saved_mission_state[((unsigned char *)m)[0xB0] + eo];
         if (byte == 255 || *(int *)(d + 0x14) == -1) {
             k = *(int *)(d + 0x14);
-            set_race_camera(l10_cuboids + (k << 7) + 0x30, l10_cuboids + (k << 7) + 0x70, HERO_STATE_IDLE, 1);
+            place_hero(l10_cuboids + (k << 7) + 0x30, l10_cuboids + (k << 7) + 0x70, HERO_STATE_IDLE, 1);
         } else {
             k = *(int *)(d + 8);
-            set_race_camera(l10_cuboids + (k << 7) + 0x30, l10_cuboids + (k << 7) + 0x70, HERO_STATE_IDLE, 1);
+            place_hero(l10_cuboids + (k << 7) + 0x30, l10_cuboids + (k << 7) + 0x70, HERO_STATE_IDLE, 1);
         }
         enter_hero_vehicle_mode(1, 67, orxon_mobys_r + (*(int *)d << 8));
         request_music_track(2, 4);
@@ -92,8 +92,8 @@ void hero_relocation_trigger_update(char *m) {
         if (h[0x20A4] == 1) {
             exit_hero_vehicle_mode();
             {
-                set_race_camera(l10_cuboids + (*(int *)(d + 4) << 7) + 0x30,
-                                l10_cuboids + (*(int *)(d + 4) << 7) + 0x70, HERO_STATE_IDLE, 1);
+                place_hero(l10_cuboids + (*(int *)(d + 4) << 7) + 0x30, l10_cuboids + (*(int *)(d + 4) << 7) + 0x70,
+                           HERO_STATE_IDLE, 1);
             }
             request_music_track(0, 5);
             {

@@ -1,41 +1,37 @@
 /* The US version. The shared one, in src/overlays/shared/hero_steering_and_tilt.c, says what it does. */
-void set_race_camera(void *a, void *b, int c, int d) {
-    char *p = &((struct Hero *)VIA_BASE(g_hero))->motion.pos;
-    char *q;
-    qcopy(p, a);
-    q = p - 0x80;
-    qcopy(*(char **)(q + 0x2080) + 0x10, a);
-    qcopy(p + 0x10, b);
-    euler_to_matrix(q, p + 0x10);
-    euler_rotation_basis(*(char **)(q + 0x2080) + 0xC0, p + 0x10);
+void place_hero(Vec4 *pos, Vec4 *rot, int state, int reset_camera) {
+    qcopy(&g_hero.motion.pos, pos);
+    qcopy(&g_hero.moby->pos, pos);
+    qcopy(&g_hero.motion.rot, rot);
+    euler_to_matrix(&g_hero, &g_hero.motion.rot);
+    euler_rotation_basis(&g_hero.moby->rot_row0, &g_hero.motion.rot);
     clear_hero_target_and_ground_speeds();
-    clear_moby_transform_history(p + 0x15F0);
-    *(int *)(q + 0x364) &= -2;
-    *(short *)(q + 0x30E) = 1;
-    *(int *)(q + 0x364) &= -3;
-    *(int *)(q + 0x360) = 0;
-    clear_u64_value(p + 0x70);
-    clear_u64_value(p + 0x60);
-    clear_u64_value(p + 0x80);
-    clear_u64_value(p + 0x90);
-    clear_u64_value(p + 0xA0);
-    clear_u64_value(p + 0xD0);
-    clear_u64_value(p + 0x20);
-    *(int *)(q + 0x184) = 0;
-    *(char *)(q + 0x22CA) = 0;
+    clear_moby_transform_history(&g_hero.trail);
+    g_hero.attach_flags &= -2;
+    g_hero.air_frames.s = 1;
+    g_hero.attach_flags &= -3;
+    g_hero.platform_moby = 0;
+    clear_u64_value(&g_hero.motion.platform_delta);
+    clear_u64_value(&g_hero.motion.velocity);
+    clear_u64_value(&g_hero.motion.displacement);
+    clear_u64_value(&g_hero.motion.resolved_velocity);
+    clear_u64_value(&g_hero.motion.resolved_velocity_z);
+    clear_u64_value(&g_hero.motion.momentum);
+    clear_u64_value(&g_hero.motion.rot_spring_vel);
+    g_hero.motion.yaw_rate = 0.0f;
+    g_hero.hover_active = 0;
     reset_pad_history();
     cancel_hero_item_animation();
     reset_hero_easing_records();
-    if (c != -1)
-        HeroEnterMoveState(c, 1);
-    HeroStartSequenceInBank(*(unsigned char *)(*(char **)(q + 0x2080) + 0x53),
-                            *(unsigned char *)(*(char **)(q + 0x2080) + 0x51));
-    if (*(int *)(q + 0x208C) == 17)
+    if (state != -1)
+        HeroEnterMoveState(state, 1);
+    HeroStartSequenceInBank(g_hero.moby->prev_seq, g_hero.moby->prev_frame);
+    if (g_hero.state.control_mode == HERO_MODE_SWIM)
         hero_control_mode_11_flag = 1;
     else
         hero_control_mode_11_flag = 0;
     update_hero_ground_contact_and_surface_slopes();
-    if (d)
+    if (reset_camera)
         init_camera_system();
-    apply_nearest_environment_sample(*(int *)&((struct Hero *)VIA_BASE(g_hero))->moby);
+    apply_nearest_environment_sample(g_hero.moby);
 }

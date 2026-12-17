@@ -28,7 +28,7 @@ void visibomb_update(char *m) {
                         if (y == 0 || (*(short *)(y + 0xA6) != 318 && *(short *)(y + 0xA6) != 1135)) {
                             if (use_ammo(-1, 1) != 0) {
                                 f21 = 0;
-                                f20 = g->held_pose_yaw;
+                                f20 = g->held_pose_rot.f[2];
                                 if (g->state.current == HERO_STATE_LOOK &&
                                     (*(unsigned short *)(*(int *)&g->moby + 0x34) & 1)) {
                                     char *v = g2 + 0x350;

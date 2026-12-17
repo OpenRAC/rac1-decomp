@@ -91,7 +91,7 @@ void spawn_randomized_bolt_drop(Moby *a, int b, int c, int flags, int idx) {
         return;
     }
     if (flags & 4) {
-        r = (unsigned char *)GetFlaggedPvarWord((struct Moby *)a);
+        r = (unsigned char *)get_moby_target_info_lvl((struct Moby *)a);
         if (r) {
             qcopy(s0, r + 0x20);
         }
@@ -933,7 +933,7 @@ struct Moby *select_auto_aim_target_moby(void *ignore, Vec4 *pos_in, Vec4 *dir_i
         if ((s8)m->state < 0)
             continue;
         qcopy(&target, &m->pos);
-        b = GetFlaggedPvarWord(m);
+        b = get_moby_target_info_lvl(m);
         if (b)
             target.f[2] += b->height;
         else

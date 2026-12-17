@@ -167,7 +167,7 @@
 #define oltanis_camera_pos                                                       D_L14_001675C0
 #define oltanis_mobys                                                            D_L14_00160098
 #define oltanis_path_camera_keys                                                 D_L14_001F67C8
-#define oltanis_lean_state                                                       D_L14_0017AE80
+#define oltanis_hero_joint_eases                                                 D_L14_0017AE80
 #define oltanis_zero_vector                                                      D_L14_0015F660
 #define oltanis_attack_records                                                   D_L14_0017C428
 #define lightning_grow_ticks                                                     D_L14_00161D40

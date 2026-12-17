@@ -145,7 +145,7 @@ void FighterJetUpdate(FighterJet1379 *moby) {
                     request_music_track(2, 4);
                     if (d->i120 != -1) {
                         char *e = fleet_camera_points + d->i120 * 128;
-                        set_race_camera(e + 0x30, e + 0x70, HERO_STATE_RIDE, 1);
+                        place_hero(e + 0x30, e + 0x70, HERO_STATE_RIDE, 1);
                         {
                             int i = d->i120;
                             char *b2 = fleet_camera_points;
@@ -226,7 +226,7 @@ void FighterJetUpdate(FighterJet1379 *moby) {
                 moby->scale = *(float *)(moby->cls + 0x24);
                 refresh_moby_spatial_bounds_from_basis(moby);
                 e = fleet_camera_points + d->iFC * 128;
-                set_race_camera(e + 0x30, e + 0x70, HERO_STATE_IDLE, 1);
+                place_hero(e + 0x30, e + 0x70, HERO_STATE_IDLE, 1);
                 request_music_track(0, 5);
                 if (d->i108 != -1) {
                     char *e = voice_pool + d->i108 * 112;
@@ -317,7 +317,7 @@ void FighterJetUpdate(FighterJet1379 *moby) {
                         }
                         set_class_mobys_flags_and_collision(0x325, 1, 1, -1);
                         e = fleet_camera_points + d->iFC * 128;
-                        set_race_camera(e + 0x30, e + 0x70, HERO_STATE_IDLE, 1);
+                        place_hero(e + 0x30, e + 0x70, HERO_STATE_IDLE, 1);
                     }
                     if (moby->b0 != 255) {
                         jet_clear_persistent(moby->b0);

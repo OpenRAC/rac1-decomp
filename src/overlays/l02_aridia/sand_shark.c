@@ -2707,7 +2707,7 @@ void transport_pod_update(unsigned char *moby) {
                 }
                 ((struct Moby *)moby)->pos.z -= 6.0f;
                 FastVecAdd(b, HP, a);
-                set_race_camera(b, camera_position_or_stop_look, HERO_STATE_STAND_STILL, 0);
+                place_hero(b, camera_position_or_stop_look, HERO_STATE_STAND_STILL, 0);
                 transport_pod_vars->speed = -transport_pod_vars->speed;
                 moby[0x20] = 9;
                 set_active_camera_mode(2, scale_ticks(180));

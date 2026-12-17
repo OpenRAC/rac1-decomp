@@ -10,13 +10,6 @@ typedef struct {
     float f[4];
 } FogPreset;
 
-struct MusicCdReadMode {
-    u8 trycount; /* 0x20 from reset_music */
-    u8 spindlctrl;
-    u8 datapattern;
-    u8 pad;
-};
-
 typedef struct {
     float v[4][4];
     int rgba[4];

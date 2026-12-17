@@ -69,7 +69,7 @@ void build_beam_and_arc_points(u8 *o) {
                     goto next_candidate;
                 if (candidate->state == 253)
                     goto next_candidate;
-                if (!GetFlaggedPvarWord(candidate))
+                if (!get_moby_target_info_lvl(candidate))
                     continue;
                 FastVecSub(&target0, &candidate->position, v);
                 distance_w16 = vector_length_xy(&target0);
@@ -121,14 +121,14 @@ void build_beam_and_arc_points(u8 *o) {
     }
     primary_distance = 0.0f;
     if (v->target) {
-        data = (char *)GetFlaggedPvarWord(v->target);
+        data = (char *)get_moby_target_info_lvl(v->target);
         qcopy(&target0, &v->target->position);
         target0.f[2] += *(float *)(data + 0x10);
         primary_distance = fast_vec_dist(v, &target0);
         spacing = primary_distance * 0.05f;
     }
     if (v->second_target) {
-        data = (char *)GetFlaggedPvarWord(v->second_target);
+        data = (char *)get_moby_target_info_lvl(v->second_target);
         qcopy(&target1, &v->second_target->position);
         target1.f[2] += *(float *)(data + 0x10);
         spacing = (fast_vec_dist(&target0, &target1) + primary_distance) * 0.05f;
@@ -272,7 +272,8 @@ void build_beam_and_arc_points(u8 *o) {
         if (hit_result) {
             candidate = (M43 *)(*(int *)((char *)&collision_hit_point - 8));
             if (candidate) {
-                if (!GetFlaggedPvarWord(candidate) || !candidate->cls || *(short *)((char *)candidate->cls + 0x46) != 5)
+                if (!get_moby_target_info_lvl(candidate) || !candidate->cls ||
+                    *(short *)((char *)candidate->cls + 0x46) != 5)
                     record_moby_hit(candidate, &hit);
                 else {
                     hit_result = 0;
@@ -310,7 +311,7 @@ void build_beam_and_arc_points(u8 *o) {
         {
             char *aim;
             int frames = 5;
-            aim = (char *)GetFlaggedPvarWord(v->target);
+            aim = (char *)get_moby_target_info_lvl(v->target);
             if (aim && *(short *)(aim + 4) == 1)
                 frames = 1;
             v->unk44 = scale_ticks(frames);
@@ -329,7 +330,7 @@ void build_beam_and_arc_points(u8 *o) {
         {
             char *aim;
             int frames = 5;
-            aim = (char *)GetFlaggedPvarWord(v->second_target);
+            aim = (char *)get_moby_target_info_lvl(v->second_target);
             if (aim && *(short *)(aim + 4) == 1)
                 frames = 1;
             v->unk46 = scale_ticks(frames);

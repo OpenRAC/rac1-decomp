@@ -907,16 +907,16 @@ void refresh_camera_control_flags(void) {
         cam_coll_flag |= 0x80;
         /* The line probe also carries a ground type, in bits 8 and up. It stays until the hero is on another one. */
         cam_coll_mode = 0xB4;
-        if (g3->selector_1) {
+        if (g3->on_burning_ground) {
             f->coll_bits = 0x100;
             cam_coll_mode |= f->coll_bits;
-        } else if (g3->selector_11) {
+        } else if (g3->on_deadly_ground) {
             f->coll_bits = 0xB00;
             cam_coll_mode |= f->coll_bits;
-        } else if (g3->selector_3) {
+        } else if (g3->on_quicksand) {
             f->coll_bits = 0x300;
             cam_coll_mode |= f->coll_bits;
-        } else if (g3->selector_13) {
+        } else if (g3->on_sink_ground) {
             f->coll_bits = 0xD00;
             cam_coll_mode |= f->coll_bits;
         } else if (g3->base_condition) {

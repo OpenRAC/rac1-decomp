@@ -39,6 +39,8 @@
 #include "overlays/shared/bolts_and_wrench.h"
 #include "overlays/l16_kalebo3/hero_collision.h"
 #include "structs/hero_speed_step.h"
+
+extern Hero g_hero;
 extern int g_controller_state_no_direction;
 
 typedef int u128 __attribute__((mode(TI)));
@@ -54,7 +56,6 @@ typedef struct {
     char p1C[20];
 } Hit __attribute__((aligned(16)));
 
-extern Hero g_hero;
 extern PadState g_controller_state;
 
 extern unsigned char item_available[];
@@ -75,7 +76,7 @@ extern HeroPlayerCameraView l16_camera;
 
 extern FVec4 l16_hoverboard_trick_pivots_by_air_pose[];
 extern HeroItemDefView kalebo3_item_defs[];
-extern HeroBoneRow kalebo3_hero_bones[];
+extern struct HeroEase kalebo3_hero_joint_eases[];
 extern float kalebo3_hero_lean_angles[];
 extern HeroAttackRecord kalebo3_attack_records[];
 extern HeroSpeedStep kalebo3_hero_speed_steps[];
@@ -555,13 +556,13 @@ void Hero_UpdateStatePhysics(void) {
             Hero_SetTiltSpringParams(0.009f, 0.22f);
             Hero_SetTiltSpringParams(0.04f, 0.2f);
             Hero_SetTiltSpringParams(0.02f, 0.2f);
-            kalebo3_hero_bones[1].f60[1] = roll * 47.0f;
-            kalebo3_hero_bones[1].f60[2] = lean * 1.5f;
-            kalebo3_hero_bones[1].f60[0] = lean * 1.4f;
-            if (kalebo3_hero_bones[1].f60[1] > 0.87266463f) {
-                kalebo3_hero_bones[1].f60[1] = 0.87266463f;
-            } else if (kalebo3_hero_bones[1].f60[1] < -0.87266463f) {
-                kalebo3_hero_bones[1].f60[1] = -0.87266463f;
+            kalebo3_hero_joint_eases[HERO_JOINT_NECK].rot_target.f[1] = roll * 47.0f;
+            kalebo3_hero_joint_eases[HERO_JOINT_NECK].rot_target.f[2] = lean * 1.5f;
+            kalebo3_hero_joint_eases[HERO_JOINT_NECK].rot_target.f[0] = lean * 1.4f;
+            if (kalebo3_hero_joint_eases[HERO_JOINT_NECK].rot_target.f[1] > 0.87266463f) {
+                kalebo3_hero_joint_eases[HERO_JOINT_NECK].rot_target.f[1] = 0.87266463f;
+            } else if (kalebo3_hero_joint_eases[HERO_JOINT_NECK].rot_target.f[1] < -0.87266463f) {
+                kalebo3_hero_joint_eases[HERO_JOINT_NECK].rot_target.f[1] = -0.87266463f;
             }
             {
                 float ry;
@@ -569,14 +570,14 @@ void Hero_UpdateStatePhysics(void) {
 
                 ry = roll * 40.0f;
                 lz = lean * 1.1f;
-                kalebo3_hero_bones[4].fA0[1] = 0.03f;
-                kalebo3_hero_bones[4].fA0[2] = 0.22f;
-                kalebo3_hero_bones[4].f60[1] = ry;
-                kalebo3_hero_bones[4].f60[2] = lz;
-                kalebo3_hero_bones[5].fA0[1] = 0.03f;
-                kalebo3_hero_bones[5].fA0[2] = 0.22f;
-                kalebo3_hero_bones[5].f60[1] = ry;
-                kalebo3_hero_bones[5].f60[2] = lz;
+                kalebo3_hero_joint_eases[HERO_JOINT_FOOT_1].accel = 0.03f;
+                kalebo3_hero_joint_eases[HERO_JOINT_FOOT_1].max_speed = 0.22f;
+                kalebo3_hero_joint_eases[HERO_JOINT_FOOT_1].rot_target.f[1] = ry;
+                kalebo3_hero_joint_eases[HERO_JOINT_FOOT_1].rot_target.f[2] = lz;
+                kalebo3_hero_joint_eases[HERO_JOINT_FOOT_2].accel = 0.03f;
+                kalebo3_hero_joint_eases[HERO_JOINT_FOOT_2].max_speed = 0.22f;
+                kalebo3_hero_joint_eases[HERO_JOINT_FOOT_2].rot_target.f[1] = ry;
+                kalebo3_hero_joint_eases[HERO_JOINT_FOOT_2].rot_target.f[2] = lz;
             }
         } break;
         case HERO_STATE_SWIM_HURT: {
@@ -765,23 +766,24 @@ void Hero_UpdateStatePhysics(void) {
             g_hero.prev_air_frames = g_hero.air_frames.s;
             if (g_hero.air_frames.s == 0) {
                 Hero_SetTiltSpringParams(0.008f, 0.1f);
-                kalebo3_hero_bones[0].f60[0] = g_hero.motion.yaw_rate * -12.0f;
-                if (kalebo3_hero_bones[0].f60[0] > 0.55850536f) {
-                    kalebo3_hero_bones[0].f60[0] = 0.55850536f;
-                } else if (kalebo3_hero_bones[0].f60[0] < -0.55850536f) {
-                    kalebo3_hero_bones[0].f60[0] = -0.55850536f;
+                kalebo3_hero_joint_eases[HERO_JOINT_BASE].rot_target.f[0] = g_hero.motion.yaw_rate * -12.0f;
+                if (kalebo3_hero_joint_eases[HERO_JOINT_BASE].rot_target.f[0] > 0.55850536f) {
+                    kalebo3_hero_joint_eases[HERO_JOINT_BASE].rot_target.f[0] = 0.55850536f;
+                } else if (kalebo3_hero_joint_eases[HERO_JOINT_BASE].rot_target.f[0] < -0.55850536f) {
+                    kalebo3_hero_joint_eases[HERO_JOINT_BASE].rot_target.f[0] = -0.55850536f;
                 }
             }
             if (g_hero.air_frames.s != 0) {
                 if (g_hero.vert_ramp_launch == 0) {
                     Hero_SetTiltSpringParams(0.015f, 0.08f);
                     transform_vector(vec[1], g_hero.motion.displacement.f, g_hero.inv_rot_matrix);
-                    kalebo3_hero_bones[0].f60[1] = -fast_atan2(vector_length_xy(vec[1]), vec[1][2]);
-                    if (kalebo3_hero_bones[0].f60[1] > 0.61086524f) {
-                        kalebo3_hero_bones[0].f60[1] = 0.61086524f;
+                    kalebo3_hero_joint_eases[HERO_JOINT_BASE].rot_target.f[1] =
+                        -fast_atan2(vector_length_xy(vec[1]), vec[1][2]);
+                    if (kalebo3_hero_joint_eases[HERO_JOINT_BASE].rot_target.f[1] > 0.61086524f) {
+                        kalebo3_hero_joint_eases[HERO_JOINT_BASE].rot_target.f[1] = 0.61086524f;
                     }
-                    if (kalebo3_hero_bones[0].f60[1] < -0.61086524f) {
-                        kalebo3_hero_bones[0].f60[1] = -0.61086524f;
+                    if (kalebo3_hero_joint_eases[HERO_JOINT_BASE].rot_target.f[1] < -0.61086524f) {
+                        kalebo3_hero_joint_eases[HERO_JOINT_BASE].rot_target.f[1] = -0.61086524f;
                     }
                 }
             }
@@ -875,7 +877,7 @@ void Hero_UpdateStatePhysics(void) {
             if (g_hero.motion.pos.f[0] < 5.0f || g_hero.motion.pos.f[1] < 5.0f) {
                 compute_hero_hoverboard_respawn_transform(vec[0], vec[1]);
                 g_hero.board_air_yaw = vec[1][2];
-                set_race_camera(vec[0], vec[1], HERO_STATE_HOVERBOARD, 1);
+                place_hero(vec[0], vec[1], HERO_STATE_HOVERBOARD, 1);
             }
             if (g_hero.hoverboard_airborne != 0) {
                 if (g_hero.frames_off_ground.s == 0 && g_hero.board_jump_frames == 0) {
@@ -965,13 +967,13 @@ void Hero_UpdateStatePhysics(void) {
                     qcopy(g_hero.tilt_up_dir.f, g_hero.ground_normal.f);
                     vec_scale_to_length(g_hero.tilt_up_dir.f, g_hero.tilt_up_dir.f, 1.0f);
                 }
-                compute_hero_reference_tilt_rotation(g_hero.tilt_up_dir.f, vec[3], 0, g_frame_time_sq * 52.35988f,
-                                                     g_frame_time_sq * 0.0034906585f, 0.0f);
+                compute_hero_reference_tilt_rotation(g_hero.tilt_up_dir.f, vec[3], g_frame_time_sq * 52.35988f,
+                                                     g_frame_time_sq * 0.0034906585f, 0.0f, 0);
             } else if (g_hero.trick_input == 0) {
                 clear_u64_value(g_hero.tilt_up_dir.f);
                 g_hero.tilt_up_dir.f[2] = 1.0f;
-                compute_hero_reference_tilt_rotation(g_hero.tilt_up_dir.f, vec[3], 0, g_frame_time_sq * 43.633232f,
-                                                     g_frame_scale_sq * 0.2f, 0.0f);
+                compute_hero_reference_tilt_rotation(g_hero.tilt_up_dir.f, vec[3], g_frame_time_sq * 43.633232f,
+                                                     g_frame_scale_sq * 0.2f, 0.0f, 0);
             }
             if (g_hero.wall_hit != 0) {
                 ApproachValue(&g_hero.hoverboard_speed, 0.0f, g_frame_time_sq * 5.0f);
@@ -1026,21 +1028,21 @@ void Hero_UpdateStatePhysics(void) {
                 lean = 0.0f;
             }
             Hero_SetTiltSpringParams(0.02f, 0.2f);
-            kalebo3_hero_bones[3].f60[2] = lean * 37.0f;
-            kalebo3_hero_bones[3].f60[1] = lean * -22.0f;
+            kalebo3_hero_joint_eases[HERO_JOINT_HEAD].rot_target.f[2] = lean * 37.0f;
+            kalebo3_hero_joint_eases[HERO_JOINT_HEAD].rot_target.f[1] = lean * -22.0f;
             if (lean > 0.0f) {
-                kalebo3_hero_bones[3].f60[0] = lean * -22.0f;
+                kalebo3_hero_joint_eases[HERO_JOINT_HEAD].rot_target.f[0] = lean * -22.0f;
             }
             Hero_SetTiltSpringParams(0.008f, 0.1f);
-            kalebo3_hero_bones[0].f60[0] += lean * -11.0f;
-            if (kalebo3_hero_bones[0].f60[0] > 0.6632251f) {
-                kalebo3_hero_bones[0].f60[0] = 0.6632251f;
-            } else if (kalebo3_hero_bones[0].f60[0] < -0.6632251f) {
-                kalebo3_hero_bones[0].f60[0] = -0.6632251f;
+            kalebo3_hero_joint_eases[HERO_JOINT_BASE].rot_target.f[0] += lean * -11.0f;
+            if (kalebo3_hero_joint_eases[HERO_JOINT_BASE].rot_target.f[0] > 0.6632251f) {
+                kalebo3_hero_joint_eases[HERO_JOINT_BASE].rot_target.f[0] = 0.6632251f;
+            } else if (kalebo3_hero_joint_eases[HERO_JOINT_BASE].rot_target.f[0] < -0.6632251f) {
+                kalebo3_hero_joint_eases[HERO_JOINT_BASE].rot_target.f[0] = -0.6632251f;
             }
             Hero_SetTiltSpringParams(0.012f, 0.22f);
-            kalebo3_hero_bones[1].f60[1] = lean * 25.0f;
-            kalebo3_hero_bones[1].f60[0] = lean * -10.0f;
+            kalebo3_hero_joint_eases[HERO_JOINT_NECK].rot_target.f[1] = lean * 25.0f;
+            kalebo3_hero_joint_eases[HERO_JOINT_NECK].rot_target.f[0] = lean * -10.0f;
             if (g_hero.air_frames.s != 0 && g_hero.trick_input != 0) {
                 float x;
                 float y;
@@ -1901,7 +1903,7 @@ void Hero_UpdateStatePhysics(void) {
                 }
             }
             update_hero_target_speed_from_stick();
-            if (g_hero.unk930 > 0.0f) {
+            if (g_hero.impulse_speed > 0.0f) {
 
                 build_scaled_hero_move_impulse(0.7f, 0.0f);
                 *(u128 *)vec[0] = *(u128 *)g_hero.move_impulse.f;
@@ -2027,8 +2029,8 @@ void Hero_UpdateStatePhysics(void) {
                 Hero_SetTiltSpringParams(0.009f, 0.22f);
                 Hero_SetTiltSpringParams(0.04f, 0.2f);
                 Hero_SetTiltSpringParams(0.02f, 0.2f);
-                kalebo3_hero_bones[1].f60[2] = lean * 2.1f;
-                kalebo3_hero_bones[1].f60[0] = lean * 3.5f;
+                kalebo3_hero_joint_eases[HERO_JOINT_NECK].rot_target.f[2] = lean * 2.1f;
+                kalebo3_hero_joint_eases[HERO_JOINT_NECK].rot_target.f[0] = lean * 3.5f;
             }
             break;
         case HERO_STATE_GRIND:
@@ -2175,25 +2177,34 @@ void Hero_UpdateStatePhysics(void) {
                         a = fast_atan2(vec[2][0], vec[2][1]);
                         if (g_hero.moby->seq == 49) {
                             a = FastSubRots(a, 1.5707964f);
-                            kalebo3_hero_bones[3].f60[2] = a * 0.3f;
-                            kalebo3_hero_bones[2].f60[2] = a * 0.2f;
+                            kalebo3_hero_joint_eases[HERO_JOINT_HEAD].rot_target.f[2] = a * 0.3f;
+                            kalebo3_hero_joint_eases[HERO_JOINT_HEAD_BASE].rot_target.f[2] = a * 0.2f;
                         } else {
                             a = FastSubRots(a, -1.5707964f);
-                            kalebo3_hero_bones[3].f60[2] = a * 0.3f;
-                            kalebo3_hero_bones[2].f60[2] = a * 0.5f;
+                            kalebo3_hero_joint_eases[HERO_JOINT_HEAD].rot_target.f[2] = a * 0.3f;
+                            kalebo3_hero_joint_eases[HERO_JOINT_HEAD_BASE].rot_target.f[2] = a * 0.5f;
                         }
                     } else if (g_hero.moby->prev_seq == 49) {
-                        kalebo3_hero_bones[3].f60[2] = FastAddRots(-0.82030475f, g_hero.rail_lean);
-                        kalebo3_hero_bones[1].f60[2] = FastAddRots(0.7330383f, g_hero.rail_lean / 1.7f);
-                        kalebo3_hero_bones[2].f60[2] = FastAddRots(0.7330383f, g_hero.rail_lean / 1.7f);
+                        kalebo3_hero_joint_eases[HERO_JOINT_HEAD].rot_target.f[2] =
+                            FastAddRots(-0.82030475f, g_hero.rail_lean);
+                        kalebo3_hero_joint_eases[HERO_JOINT_NECK].rot_target.f[2] =
+                            FastAddRots(0.7330383f, g_hero.rail_lean / 1.7f);
+                        kalebo3_hero_joint_eases[HERO_JOINT_HEAD_BASE].rot_target.f[2] =
+                            FastAddRots(0.7330383f, g_hero.rail_lean / 1.7f);
                     } else if (g_hero.moby->prev_seq == 75) {
-                        kalebo3_hero_bones[3].f60[2] = FastAddRots(0.13962634f, g_hero.rail_lean);
-                        kalebo3_hero_bones[1].f60[2] = FastAddRots(-0.06981317f, g_hero.rail_lean * 0.5f);
-                        kalebo3_hero_bones[2].f60[2] = FastAddRots(-0.06981317f, g_hero.rail_lean * 0.5f);
+                        kalebo3_hero_joint_eases[HERO_JOINT_HEAD].rot_target.f[2] =
+                            FastAddRots(0.13962634f, g_hero.rail_lean);
+                        kalebo3_hero_joint_eases[HERO_JOINT_NECK].rot_target.f[2] =
+                            FastAddRots(-0.06981317f, g_hero.rail_lean * 0.5f);
+                        kalebo3_hero_joint_eases[HERO_JOINT_HEAD_BASE].rot_target.f[2] =
+                            FastAddRots(-0.06981317f, g_hero.rail_lean * 0.5f);
                     } else if (g_hero.moby->prev_seq == 74) {
-                        kalebo3_hero_bones[3].f60[2] = FastAddRots(-0.82030475f, g_hero.rail_lean);
-                        kalebo3_hero_bones[1].f60[2] = FastAddRots(0.7330383f, g_hero.rail_lean / 1.7f);
-                        kalebo3_hero_bones[2].f60[2] = FastAddRots(0.7330383f, g_hero.rail_lean / 1.7f);
+                        kalebo3_hero_joint_eases[HERO_JOINT_HEAD].rot_target.f[2] =
+                            FastAddRots(-0.82030475f, g_hero.rail_lean);
+                        kalebo3_hero_joint_eases[HERO_JOINT_NECK].rot_target.f[2] =
+                            FastAddRots(0.7330383f, g_hero.rail_lean / 1.7f);
+                        kalebo3_hero_joint_eases[HERO_JOINT_HEAD_BASE].rot_target.f[2] =
+                            FastAddRots(0.7330383f, g_hero.rail_lean / 1.7f);
                     }
                 }
                 {
@@ -2592,9 +2603,9 @@ void Hero_UpdateStatePhysics(void) {
         case HERO_STATE_PACK_JUMP:
         case HERO_STATE_HIGH_JUMP:
         case HERO_STATE_JUMP_12:
-        case HERO_STATE_JUMP_13:
+        case HERO_STATE_THRUSTER_JUMP:
         case HERO_STATE_DOUBLE_JUMP:
-        case HERO_STATE_JUMP_15:
+        case HERO_STATE_HELI_JUMP:
         case HERO_STATE_PACK_LONG_JUMP:
         case HERO_STATE_WALL_JUMP:
         case HERO_STATE_WATER_JUMP:
@@ -2726,7 +2737,7 @@ void Hero_UpdateStatePhysics(void) {
             if (g_hero.vehicle_mode == 0) {
                 adjust_hero_pose_targets_from_motion();
             }
-            if (g_hero.state.current == HERO_STATE_PACK_LONG_JUMP || g_hero.state.current == HERO_STATE_JUMP_13) {
+            if (g_hero.state.current == HERO_STATE_PACK_LONG_JUMP || g_hero.state.current == HERO_STATE_THRUSTER_JUMP) {
                 int late;
 
                 late = g_hero.state_timer > scale_ticks(12);

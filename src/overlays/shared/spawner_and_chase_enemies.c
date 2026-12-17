@@ -27,6 +27,7 @@
 #include "overlays/shared/particle_spawns_and_path_splines.h"
 #include "overlays/shared/moby_drops_and_death.h"
 #include "core/libc/printf_rand.h"
+#include "enums/ground_type.h"
 extern Hero g_hero;
 
 /* Spawner: picks a target, then throws eggs (Spawner Egg) towards it, up to max_eggs alive. */
@@ -1048,7 +1049,7 @@ void ground_melee_enemy_update(Moby *m) {
     }
     if (ground == -1.0f)
         ground = probe_ground_height(&m->pos, 0, 0.5f);
-    if (ground != 0.0f && m->pos.z - ground < 0.1f && CollType() == 1) {
+    if (ground != 0.0f && m->pos.z - ground < 0.1f && CollType() == GROUND_BURNING) {
         cart_burst(m, &m->pos, 6, 0.5f, 13.0f);
         delete_2E39E0(m);
         return;
@@ -1303,7 +1304,7 @@ struct Moby *respawn_spawner_child(struct Moby *owner, Vec4 *pos) {
         copy_hero_moby_field_38(m);
         moby_build_matrix_r2(m);
         result = m;
-        data = GetFlaggedPvarWord(result);
+        data = get_moby_target_info_lvl(result);
         if (data != 0) {
             *(f32 *)((u8 *)data + 0x34) = 0.0f;
             *(f32 *)((u8 *)data + 0x30) = 0.0f;
@@ -1601,7 +1602,8 @@ static inline void bubble_bounce(struct Moby *moby, BubbleVars *vars) {
 
     if (hit->moby == 0) {
         reflect_vector(&vars->vel, &vars->vel, &hit->normal.f[0]);
-        if (fast_atan2(hit->normal.f[2], vector_length_xy(&hit->normal.f[0])) < 0.6981317f && CollType() == -1) {
+        if (fast_atan2(hit->normal.f[2], vector_length_xy(&hit->normal.f[0])) < 0.6981317f &&
+            CollType() == GROUND_NONE) {
             FastVecScale(&vars->vel, &vars->vel, 0.5f);
             if (FastVecLength(&vars->vel) < 0.025f) {
                 moby->state = 1;
@@ -1609,7 +1611,8 @@ static inline void bubble_bounce(struct Moby *moby, BubbleVars *vars) {
         }
     } else if (((struct Moby *)hit->moby)->oclass != MOBY_CLASS_SPAWNER_EGG) {
         reflect_vector(&vars->vel, &vars->vel, &hit->normal.f[0]);
-        if (fast_atan2(hit->normal.f[2], vector_length_xy(&hit->normal.f[0])) < 0.6981317f && CollType() == -1) {
+        if (fast_atan2(hit->normal.f[2], vector_length_xy(&hit->normal.f[0])) < 0.6981317f &&
+            CollType() == GROUND_NONE) {
             FastVecScale(&vars->vel, &vars->vel, 1.2f);
         }
     } else {

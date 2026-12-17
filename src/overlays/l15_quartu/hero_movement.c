@@ -39,8 +39,10 @@
 #include "overlays/shared/moby_frame_packet.h"
 #include "overlays/l15_quartu/hero_idle_animation.h"
 #include "structs/hero_speed_step.h"
-extern int g_controller_state_no_direction;
+#include "enums/ground_type.h"
+
 extern Hero g_hero;
+extern int g_controller_state_no_direction;
 
 extern int g_current_level_index MACRO_ADDR;
 
@@ -52,12 +54,12 @@ void Hero_UpdateAimFlags(void) {
     int t;
     FastMemZero16(&g->ground_type, 16);
     g->ground_sound_class = c;
-    g->ground_type = -1;
+    g->ground_type = GROUND_NONE;
     g->wading = 0;
     g->magnet_mode = 0;
-    if (s == -1)
+    if (s == GROUND_NONE)
         return;
-    if (s == 2) {
+    if (s == GROUND_MAGNET) {
         if (g->frames_off_ground.s == 0 || g->ground_distance < 0.3f) {
             g->on_magnet_ground = 1;
             if (g->vehicle_mode == 0) {
@@ -68,13 +70,13 @@ void Hero_UpdateAimFlags(void) {
             }
         }
     }
-    if (s == 14) {
+    if (s == GROUND_SHALLOW_WATER) {
         struct Hero *p = &g_hero;
         p->base_condition = 1;
         p->water_depth = 0.2f;
         p->water_surface_z = p->ground_z.f + 0.2f;
     }
-    if (s == 0) {
+    if (s == GROUND_WATER) {
         struct Hero *p = &g_hero;
         float d = p->water_surface_z - p->ground_z.f;
         p->water_depth = d;
@@ -84,44 +86,44 @@ void Hero_UpdateAimFlags(void) {
         p = &g_hero;
         p->base_condition = 1;
     }
-    if (s == 3) {
+    if (s == GROUND_QUICKSAND) {
         struct Hero *p = &g_hero;
-        p->selector_3 = 1;
+        p->on_quicksand = 1;
     }
     if (g_current_level_index == LEVEL_GEMLIK) {
         struct Hero *p = &g_hero;
         if (p->state.current != HERO_STATE_HEIGHT_OR_TIMEOUT_RESPAWN_WAIT) {
             if (coll_sphere(p->capsule_radius + 0.03f, &p->motion.body_center, 2, 0) != 0) {
-                if (CollType() == 11) {
+                if (CollType() == GROUND_DEADLY) {
                     HeroQuartu_TrySetMoveState(HERO_STATE_HEIGHT_OR_TIMEOUT_RESPAWN_WAIT, 1);
                     return;
                 }
             }
         }
     }
-    if (s == 11) {
+    if (s == GROUND_DEADLY) {
         struct Hero *p = &g_hero;
-        p->selector_11 = 1;
+        p->on_deadly_ground = 1;
     }
-    if (s == 4) {
+    if (s == GROUND_SLIDE) {
         struct Hero *p = &g_hero;
-        p->selector_4 = 1;
+        p->on_slide_ground = 1;
     }
-    if (s == 8) {
+    if (s == GROUND_SLIPPERY) {
         struct Hero *p = &g_hero;
         p->on_slip_ground = 1;
     }
-    if (s == 9) {
+    if (s == GROUND_NO_LEDGE) {
         struct Hero *p = &g_hero;
-        p->unk12EE = 1;
+        p->on_no_ledge_ground = 1;
     }
-    if (s == 12) {
+    if (s == GROUND_SLIPPERY_NO_LEDGE) {
         struct Hero *p = &g_hero;
         p->on_slip_ground = 1;
     }
     {
         struct Hero *p = &g_hero;
-        if (p->selector_4 != 0 && p->grounded_frames != 0) {
+        if (p->on_slide_ground != 0 && p->grounded_frames != 0) {
             t = p->state.control_mode;
             if (t != 16 && t != 20 && t != 7) {
                 HeroQuartu_TrySetMoveState(HERO_STATE_VOICE_SLOT_CLEANUP_IDLE_EXIT, 1);
@@ -131,7 +133,7 @@ void Hero_UpdateAimFlags(void) {
     }
     {
         struct Hero *p = &g_hero;
-        if (p->selector_3 != 0) {
+        if (p->on_quicksand != 0) {
             t = p->state.current;
             if (t != 104 && t != 123) {
                 if (absolute_float(p->sink_surface_z - (p->motion.pos.f[2] + 0.25f)) < 1.0f) {
@@ -154,7 +156,7 @@ void Hero_UpdateAimFlags(void) {
     }
     {
         struct Hero *p = &g_hero;
-        if (p->selector_11 != 0) {
+        if (p->on_deadly_ground != 0) {
             if (p->state.current != HERO_STATE_HEIGHT_OR_TIMEOUT_RESPAWN_WAIT) {
                 if (absolute_float(p->sink_surface_z - (p->motion.pos.f[2] + 0.25f)) < 1.0f) {
                     if (0.0f < p->sink_surface_z - p->motion.pos.f[2]) {
@@ -185,7 +187,6 @@ typedef struct {
     u8 *p34;
     u8 pad38[8];
 } T_210ce8;
-extern Hero g_hero;
 extern s32 quartu_game_mode MACRO_ADDR;
 extern T_210ce8 quartu_moby_hits[];
 extern s32 g_current_level_index MACRO_ADDR;
@@ -371,7 +372,7 @@ extern int quartu_pool_draw_count MACRO_ADDR;
 extern HeroPlayerCameraView l15_camera;
 
 extern Moby *quartu_coll_sphere_moby_hits[];
-extern HeroBoneRow quartu_hero_bones[];
+extern struct HeroEase quartu_hero_joint_eases[];
 extern HeroAttackRecord quartu_attack_records[];
 extern HeroSpeedStep quartu_hero_speed_steps[];
 extern float hero_turn_input_or_approach_distance_threshold;
@@ -799,13 +800,13 @@ void Hero_UpdateStatePhysicsL15(void) {
             Hero_SetTiltSpringParams(0.009f, 0.22f);
             Hero_SetTiltSpringParams(0.04f, 0.2f);
             Hero_SetTiltSpringParams(0.02f, 0.2f);
-            quartu_hero_bones[1].f60[1] = roll * 47.0f;
-            quartu_hero_bones[1].f60[2] = lean * 1.5f;
-            quartu_hero_bones[1].f60[0] = lean * 1.4f;
-            if (quartu_hero_bones[1].f60[1] > 0.87266463f) {
-                quartu_hero_bones[1].f60[1] = 0.87266463f;
-            } else if (quartu_hero_bones[1].f60[1] < -0.87266463f) {
-                quartu_hero_bones[1].f60[1] = -0.87266463f;
+            quartu_hero_joint_eases[HERO_JOINT_NECK].rot_target.f[1] = roll * 47.0f;
+            quartu_hero_joint_eases[HERO_JOINT_NECK].rot_target.f[2] = lean * 1.5f;
+            quartu_hero_joint_eases[HERO_JOINT_NECK].rot_target.f[0] = lean * 1.4f;
+            if (quartu_hero_joint_eases[HERO_JOINT_NECK].rot_target.f[1] > 0.87266463f) {
+                quartu_hero_joint_eases[HERO_JOINT_NECK].rot_target.f[1] = 0.87266463f;
+            } else if (quartu_hero_joint_eases[HERO_JOINT_NECK].rot_target.f[1] < -0.87266463f) {
+                quartu_hero_joint_eases[HERO_JOINT_NECK].rot_target.f[1] = -0.87266463f;
             }
             {
                 float ry;
@@ -813,14 +814,14 @@ void Hero_UpdateStatePhysicsL15(void) {
 
                 ry = roll * 40.0f;
                 lz = lean * 1.1f;
-                quartu_hero_bones[4].fA0[1] = 0.03f;
-                quartu_hero_bones[4].fA0[2] = 0.22f;
-                quartu_hero_bones[4].f60[1] = ry;
-                quartu_hero_bones[4].f60[2] = lz;
-                quartu_hero_bones[5].fA0[1] = 0.03f;
-                quartu_hero_bones[5].fA0[2] = 0.22f;
-                quartu_hero_bones[5].f60[1] = ry;
-                quartu_hero_bones[5].f60[2] = lz;
+                quartu_hero_joint_eases[HERO_JOINT_FOOT_1].accel = 0.03f;
+                quartu_hero_joint_eases[HERO_JOINT_FOOT_1].max_speed = 0.22f;
+                quartu_hero_joint_eases[HERO_JOINT_FOOT_1].rot_target.f[1] = ry;
+                quartu_hero_joint_eases[HERO_JOINT_FOOT_1].rot_target.f[2] = lz;
+                quartu_hero_joint_eases[HERO_JOINT_FOOT_2].accel = 0.03f;
+                quartu_hero_joint_eases[HERO_JOINT_FOOT_2].max_speed = 0.22f;
+                quartu_hero_joint_eases[HERO_JOINT_FOOT_2].rot_target.f[1] = ry;
+                quartu_hero_joint_eases[HERO_JOINT_FOOT_2].rot_target.f[2] = lz;
             }
         } break;
         case HERO_STATE_SWIM_HURT: {
@@ -1652,7 +1653,7 @@ void Hero_UpdateStatePhysicsL15(void) {
                 }
             }
             hero_speed_from_table();
-            if (g_hero.unk930 > 0.0f) {
+            if (g_hero.impulse_speed > 0.0f) {
 
                 build_scaled_hero_move_impulse(0.7f, 0.0f);
                 *(u128 *)vec[0] = *(u128 *)g_hero.move_impulse.f;
@@ -1778,8 +1779,8 @@ void Hero_UpdateStatePhysicsL15(void) {
                 Hero_SetTiltSpringParams(0.009f, 0.22f);
                 Hero_SetTiltSpringParams(0.04f, 0.2f);
                 Hero_SetTiltSpringParams(0.02f, 0.2f);
-                quartu_hero_bones[1].f60[2] = lean * 2.1f;
-                quartu_hero_bones[1].f60[0] = lean * 3.5f;
+                quartu_hero_joint_eases[HERO_JOINT_NECK].rot_target.f[2] = lean * 2.1f;
+                quartu_hero_joint_eases[HERO_JOINT_NECK].rot_target.f[0] = lean * 3.5f;
             }
             break;
         case HERO_STATE_LEDGE_HANG_ENTRY:
@@ -1984,9 +1985,9 @@ void Hero_UpdateStatePhysicsL15(void) {
         case HERO_STATE_PACK_JUMP:
         case HERO_STATE_HIGH_JUMP:
         case HERO_STATE_JUMP_12:
-        case HERO_STATE_JUMP_13:
+        case HERO_STATE_THRUSTER_JUMP:
         case HERO_STATE_DOUBLE_JUMP:
-        case HERO_STATE_JUMP_15:
+        case HERO_STATE_HELI_JUMP:
         case HERO_STATE_PACK_LONG_JUMP:
         case HERO_STATE_WALL_JUMP:
         case HERO_STATE_WATER_JUMP:
@@ -2116,7 +2117,7 @@ void Hero_UpdateStatePhysicsL15(void) {
             if (g_hero.vehicle_mode == 0) {
                 adjust_hero_pose_targets_from_motion();
             }
-            if (g_hero.state.current == HERO_STATE_PACK_LONG_JUMP || g_hero.state.current == HERO_STATE_JUMP_13) {
+            if (g_hero.state.current == HERO_STATE_PACK_LONG_JUMP || g_hero.state.current == HERO_STATE_THRUSTER_JUMP) {
                 int late;
 
                 late = g_hero.state_timer > scale_ticks(12);
@@ -2433,15 +2434,15 @@ void Hero_UpdateStatePhysicsL15(void) {
             } else if (a < -1.7f) {
                 a = -1.7f;
             }
-            quartu_hero_bones[29].fA0[1] = g_frame_scale_sq * 0.01f;
-            quartu_hero_bones[29].fA0[2] = g_frame_scale_sq * 0.3f;
-            quartu_hero_bones[27].fA0[1] = g_frame_scale_sq * 0.015f;
-            quartu_hero_bones[27].fA0[2] = g_frame_scale_sq * 0.3f;
-            quartu_hero_bones[28].fA0[1] = g_frame_scale_sq * 0.02f;
-            quartu_hero_bones[28].fA0[2] = g_frame_scale_sq * 0.3f;
-            quartu_hero_bones[27].f60[0] = -a * 0.14f;
-            quartu_hero_bones[27].f60[2] = a * 0.25f;
-            quartu_hero_bones[28].f60[2] = a * 0.57f;
+            quartu_hero_joint_eases[29].accel = g_frame_scale_sq * 0.01f;
+            quartu_hero_joint_eases[29].max_speed = g_frame_scale_sq * 0.3f;
+            quartu_hero_joint_eases[27].accel = g_frame_scale_sq * 0.015f;
+            quartu_hero_joint_eases[27].max_speed = g_frame_scale_sq * 0.3f;
+            quartu_hero_joint_eases[CLANK_JOINT_BIG_HEAD].accel = g_frame_scale_sq * 0.02f;
+            quartu_hero_joint_eases[CLANK_JOINT_BIG_HEAD].max_speed = g_frame_scale_sq * 0.3f;
+            quartu_hero_joint_eases[27].rot_target.f[0] = -a * 0.14f;
+            quartu_hero_joint_eases[27].rot_target.f[2] = a * 0.25f;
+            quartu_hero_joint_eases[CLANK_JOINT_BIG_HEAD].rot_target.f[2] = a * 0.57f;
             if (g_hero.run_turning != 0 && g_hero.magnet_mode == 0) {
                 set_planar_vel(g_hero.motion.move_yaw);
             } else {

@@ -80,7 +80,7 @@ void morphoray_update(Moby *m) {
         }
         if (hit != 0 || p->delay != 0) {
             if (hit != 0) {
-                float *s = GetFlaggedPvarWord_r(hit);
+                float *s = get_moby_target_info_r(hit);
                 if (hit != p->target && p->delay == 0) {
                     p->target = hit;
                     p->total = IntToFloat(((short *)s)[2]);

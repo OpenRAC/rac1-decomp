@@ -2023,7 +2023,7 @@ void setup_path_camera(Camera *cam) {
     p = l14_cuboids + obj->hero_cuboid * 128 + 0x30;
     *(u128_316388 *)v = 0;
     v[3] = 1.0f;
-    set_race_camera(p, v, HERO_STATE_STAND_STILL, 0);
+    place_hero(p, v, HERO_STATE_STAND_STILL, 0);
 }
 extern s32 path_camera_active MACRO_ADDR;
 extern char path_camera_target_offset_basis[];
@@ -2324,7 +2324,7 @@ extern float path_key_camera_rail_distances[][1000];
 extern float path_key_camera_angle_override_progress_thresholds[][3];
 extern float path_key_camera_linked_moby_event_progress_thresholds[][3];
 extern RaceCameraKey oltanis_path_camera_keys[];
-extern char oltanis_lean_state[];
+extern char oltanis_hero_joint_eases[];
 
 extern float Cam_InterpValues_v(void *, float, float, float, float, float) __asm__("func_001EC120");
 
@@ -2364,8 +2364,8 @@ void update_path_key_camera(char *cam) {
         rec->lean_event++;
     }
     if (rec->lean_event == 1) {
-        ((CamBones171D0 *)oltanis_lean_state)->f274 = oltanis_key_cam_lean_first_deg * 0.017453292f;
-        ((CamBones171D0 *)oltanis_lean_state)->f278 = oltanis_key_cam_lean_second_deg * 0.017453292f;
+        ((CamBones171D0 *)oltanis_hero_joint_eases)->f274 = oltanis_key_cam_lean_first_deg * 0.017453292f;
+        ((CamBones171D0 *)oltanis_hero_joint_eases)->f278 = oltanis_key_cam_lean_second_deg * 0.017453292f;
     }
     if (rec->racer_event < 3 && path_key_camera_linked_moby_event_progress_thresholds[rec->racer_event][side] <=
                                     oltanis_key_cam_path_progress) {

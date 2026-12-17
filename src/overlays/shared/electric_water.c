@@ -1378,7 +1378,7 @@ void giant_clank_pad_update(char *m) {
             V[2] = f + 0.1f;
             if (g_current_level_index == LEVEL_QUARTU)
                 jet_reset_camera(V, m + 0x40);
-            set_race_camera(V, m + 0x40, HERO_STATE_IDLE, 1);
+            place_hero(V, m + 0x40, HERO_STATE_IDLE, 1);
             o3 = (char *)other->pclass;
             other->collision = *(int *)(o3 + 0x10);
             other->visible = 1;

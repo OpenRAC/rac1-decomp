@@ -5,14 +5,13 @@ void draw_hero_glow_quads(void) {
     float f;
     float u;
     if (cinematic_mode == 2 || cinematic_mode == 6) {
-        for (i = 0; i < ((Hero *)VIA_BASE(g_hero))->draw_queue_count; i++) {
-            draw_offset_textured_effect_quad(
-                &((Hero *)VIA_BASE(g_hero))->draw_queue_vec[i], ((Hero *)VIA_BASE(g_hero))->draw_queue_val[i],
-                ((Hero *)VIA_BASE(g_hero))->draw_queue_f0[i], ((Hero *)VIA_BASE(g_hero))->draw_queue_f1[i]);
+        for (i = 0; i < g_hero.draw_queue_count; i++) {
+            draw_offset_textured_effect_quad(&g_hero.draw_queue_vec[i], g_hero.draw_queue_val[i],
+                                             g_hero.draw_queue_f0[i], g_hero.draw_queue_f1[i]);
         }
         return;
     }
-    g = (Hero *)VIA_BASE(g_hero);
+    g = &g_hero;
     if (g->vehicle_mode == HERO_AS_HOLOGUISE) {
         int v = g->hologuise_glow_color;
         Vec4 *q = g->glow_pos;
@@ -32,10 +31,9 @@ void draw_hero_glow_quads(void) {
             draw_offset_textured_effect_quad(&g->glow_pos[3], 0x280000C0, 0.057f, 0.08f);
             g->glow_pos[3].f[2] = g->glow_pos[3].f[2] - u;
         }
-        for (i = 0; i < ((Hero *)VIA_BASE(g_hero))->draw_queue_count; i++) {
-            draw_offset_textured_effect_quad(
-                &((Hero *)VIA_BASE(g_hero))->draw_queue_vec[i], ((Hero *)VIA_BASE(g_hero))->draw_queue_val[i],
-                ((Hero *)VIA_BASE(g_hero))->draw_queue_f0[i], ((Hero *)VIA_BASE(g_hero))->draw_queue_f1[i]);
+        for (i = 0; i < g_hero.draw_queue_count; i++) {
+            draw_offset_textured_effect_quad(&g_hero.draw_queue_vec[i], g_hero.draw_queue_val[i],
+                                             g_hero.draw_queue_f0[i], g_hero.draw_queue_f1[i]);
         }
         return;
     }
@@ -56,9 +54,9 @@ void draw_hero_glow_quads(void) {
         } else {
             g->glow_pos[3].f[2] = g->glow_pos[3].f[2] - 0.02f;
         }
-        ApproachValue(&((Hero *)VIA_BASE(g_hero))->antenna_glow_size, f, frame_scale * 0.003f);
+        ApproachValue(&g_hero.antenna_glow_size, f, frame_scale * 0.003f);
         {
-            Hero *h = (Hero *)VIA_BASE(g_hero);
+            Hero *h = &g_hero;
             draw_offset_textured_effect_quad(&h->glow_pos[3], h->antenna_glow_color, h->antenna_glow_size, 0.08f);
         }
     }

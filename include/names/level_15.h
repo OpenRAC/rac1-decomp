@@ -102,7 +102,7 @@
 #define draw_scaled_moby_radial_ripple_mesh                               func_L15_002EF030
 #define draw_spark_emitter_effect_quads                                   func_L15_002A4318
 #define helicopter_update                                                 func_L15_002C6950
-#define quartu_hero_bones                                                 D_L15_0017AD00
+#define quartu_hero_joint_eases                                           D_L15_0017AD00
 #define quartu_camera_pos                                                 D_L15_00167440
 #define quartu_frame_count                                                D_L15_0015F6B0
 #define quartu_zero_vec                                                   D_L15_0015F660

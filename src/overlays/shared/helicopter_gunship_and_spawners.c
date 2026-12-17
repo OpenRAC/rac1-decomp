@@ -32,6 +32,7 @@
 #include "overlays/shared/type_31_particle.h"
 #include "overlays/shared/moby_drops_and_death.h"
 #include "core/libc/printf_rand.h"
+#include "enums/ground_type.h"
 extern Hero g_hero;
 extern struct Hero g_hero;
 extern char voice_pool[];
@@ -286,7 +287,7 @@ char *revive_spawner_pooled_child(char *m, float *at, int cls) {
         copy_hero_moby_field_38(current_moby);
         moby_build_matrix(current_moby);
         spawned = current_moby;
-        sound = (SpawnSound *)GetFlaggedPvarWord(spawned);
+        sound = (SpawnSound *)get_moby_target_info_lvl(spawned);
         if (sound != 0) {
             sound->unk34 = 0;
             sound->unk30 = 0;
@@ -780,7 +781,7 @@ void bomb_545_update(char *moby) {
                     reflect_vector(&d->velocity, &d->velocity, &kerwan_coll_hit.normal_x);
                     f0 = vector_length_xy(&kerwan_coll_hit.normal_x);
                     if (fast_atan2(kerwan_coll_hit.normal_z, f0) < 0.6981317f) {
-                        if (CollType() == -1) {
+                        if (CollType() == GROUND_NONE) {
                             FastVecScale(&d->velocity, &d->velocity, 0.5f);
                             if (FastVecLength(&d->velocity) < 0.025f)
                                 ((Moby *)moby)->state = 1;
@@ -790,7 +791,7 @@ void bomb_545_update(char *moby) {
                     reflect_vector(&d->velocity, &d->velocity, &kerwan_coll_hit.normal_x);
                     f0 = vector_length_xy(&kerwan_coll_hit.normal_x);
                     if (fast_atan2(kerwan_coll_hit.normal_z, f0) < 0.6981317f) {
-                        if (CollType() == -1) {
+                        if (CollType() == GROUND_NONE) {
                             FastVecScale(&d->velocity, &d->velocity, 1.2f);
                         }
                     }
@@ -811,7 +812,7 @@ void bomb_545_update(char *moby) {
                     reflect_vector(&d->velocity, &d->velocity, &kerwan_coll_hit.normal_x);
                     f0 = vector_length_xy(&kerwan_coll_hit.normal_x);
                     if (fast_atan2(kerwan_coll_hit.normal_z, f0) < 0.6981317f) {
-                        if (CollType() == -1) {
+                        if (CollType() == GROUND_NONE) {
                             FastVecScale(&d->velocity, &d->velocity, 0.5f);
                             if (FastVecLength(&d->velocity) < 0.025f)
                                 ((Moby *)moby)->state = 1;
@@ -821,7 +822,7 @@ void bomb_545_update(char *moby) {
                     reflect_vector(&d->velocity, &d->velocity, &kerwan_coll_hit.normal_x);
                     f0 = vector_length_xy(&kerwan_coll_hit.normal_x);
                     if (fast_atan2(kerwan_coll_hit.normal_z, f0) < 0.6981317f) {
-                        if (CollType() == -1) {
+                        if (CollType() == GROUND_NONE) {
                             FastVecScale(&d->velocity, &d->velocity, 1.2f);
                         }
                     }

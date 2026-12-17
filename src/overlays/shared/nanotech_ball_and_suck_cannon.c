@@ -1063,11 +1063,11 @@ void compute_suck_cannon_suction_aim_and_origin(Moby *m, float *a, float *b, flo
         c[0] = v[0] + g->motion.pos.f[0];
         c[1] = v[1] + g->motion.pos.f[1];
     } else if (g->item_near_wall == 1) {
-        *a = g->held_pose_yaw;
+        *a = g->held_pose_rot.f[2];
         *b = m->rot.y;
     } else {
-        *a = g->held_pose_yaw;
-        *b = g->basis_pitch;
+        *a = g->held_pose_rot.f[2];
+        *b = g->held_pose_rot.f[1];
     }
 }
 typedef struct M_da360 {
@@ -1855,7 +1855,7 @@ int launch_suck_cannon_projectile(Moby *m, float *pos, char *other, float f) {
         d->unk_94 = scale_ticks(300);
         d->other = other;
         if (other) {
-            e = GetFlaggedPvarWord(other);
+            e = get_moby_target_info_lvl(other);
             if (e)
                 *(unsigned short *)(e + 0x1E) |= 0x80;
             qcopy(d->unk_40, &((Moby *)other)->pos);

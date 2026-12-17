@@ -448,7 +448,7 @@
 #define l02_tresspasser_pad_tool_equipped_glow_color                     D_L02_00161B30
 #define write_spr_dma_channel                                            func_L02_002100E8
 #define aridia_coll_hit_point                                            D_L02_001744E0
-#define aridia_lean_state                                                D_L02_0017AD00
+#define aridia_hero_joint_eases                                          D_L02_0017AD00
 #define aridia_hero_double_tap_timer                                     D_L02_0015F758
 #define aridia_item_defs                                                 D_L02_0017A140
 #define hero_animation_blend_curve_samples                               D_L02_0017C470

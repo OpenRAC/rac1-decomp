@@ -97,7 +97,7 @@ void update_hero_hoverboard_race_progress(void) {
                 compute_hero_hoverboard_respawn_transform_r(v0, v1);
                 g_hero.off_course_frames = 0;
                 g_hero.board_air_yaw = v1[2];
-                set_race_camera(v0, v1, HERO_STATE_HOVERBOARD, 1);
+                place_hero(v0, v1, HERO_STATE_HOVERBOARD, 1);
                 if (g_hero.race_path != 0) {
                     int r = select_point_index_by_distance(g_hero.motion.pos.f, g_hero.race_path, 0.0f);
 

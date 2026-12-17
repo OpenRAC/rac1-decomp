@@ -310,7 +310,7 @@ void morphoray_chicken_update(Moby *m) {
             m->pos.z = g;
         }
     }
-    if (CollType() == 0) {
+    if (CollType() == GROUND_WATER) {
         d->f78 = 0.0f;
     }
     if (m->state != 5) {

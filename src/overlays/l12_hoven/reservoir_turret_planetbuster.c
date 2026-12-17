@@ -1065,7 +1065,7 @@ void hoven_turret_update(Moby *moby) {
                         Vec_304920 crot = {0.0f, 0.0f, -1.7f};
 
                         hoven_turret_manned = 0;
-                        set_race_camera(cpos, crot, HERO_STATE_IDLE, 1);
+                        place_hero(cpos, crot, HERO_STATE_IDLE, 1);
                     }
                     moby->state = 5;
                     break;
@@ -2352,7 +2352,7 @@ void spawn_next_linked_moby(char *moby) {
         spawn_jittered_effect_particle_with_optional_basis(
             random_float_between(g_frame_time * 3.0f, g_frame_time * 5.0f), &spawner->pos, 0);
     }
-    aim_height_data = (short *)GetFlaggedPvarWord(spawned_moby);
+    aim_height_data = (short *)get_moby_target_info_lvl(spawned_moby);
     if (aim_height_data != 0) {
         *(float *)aim_height_data = (float)aim_height_data[2];
     }

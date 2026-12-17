@@ -889,7 +889,7 @@ void drawbridge_update(Moby *m) {
             ApproachValue_r(&s->f6C, 1.0f, 1.0f / scale_ticks(20));
             blarg_fade_level = 1.0f - absolute_float(s->f6C);
             if (old < 0.0f && 0.0f <= s->f6C) {
-                set_race_camera(&g_hero.motion.pos, &g_hero.motion.rot, HERO_STATE_STAND_STILL, 1);
+                place_hero(&g_hero.motion.pos, &g_hero.motion.rot, HERO_STATE_STAND_STILL, 1);
                 jet_mount(blarg_scene_points_r + (s->i60 << 7) + 0x30, blarg_scene_points_r + (s->i60 << 7) + 0x70, 1,
                           0, 0);
             } else if (1.0f <= s->f6C) {
@@ -2814,7 +2814,7 @@ void update_alien_queen_hit_response_and_recovery(void *moby_) {
                 moby[0x20] = 5;
                 data->unk_170 = 0;
                 base = blarg_scene_points + (data->unk_F8 << 7);
-                set_race_camera(base + 0x30, base + 0x70, HERO_STATE_STAND_STILL, 1);
+                place_hero(base + 0x30, base + 0x70, HERO_STATE_STAND_STILL, 1);
                 qcopy(moby + 0x10, &data->home_x);
                 ((Moby *)moby)->rot.z = fast_atan2(g_hero.motion.pos.f[0] - ((Moby *)moby)->pos.x,
                                                    g_hero.motion.pos.f[1] - ((Moby *)moby)->pos.y);
@@ -2862,7 +2862,7 @@ void start_alien_queen_intro(char *moby) {
     struct AlienQueenVars *data = (struct AlienQueenVars *)((Moby *)moby)->pvars;
     char *base = blarg_scene_points + (data->unk_F8 << 7);
     *(int *)&data->cam_t = 0;
-    set_race_camera(base + 0x30, base + 0x70, HERO_STATE_STAND_STILL, 0);
+    place_hero(base + 0x30, base + 0x70, HERO_STATE_STAND_STILL, 0);
     qcopy(v0, moby + 0x10);
     v0[2] = g_hero.motion.pos.f[2] + 2.0f;
     vec_scale_to_length(v1, moby + 0xC0, 8.0f);
@@ -3347,7 +3347,7 @@ void CallableLiftUpdate(Moby *moby) {
                         restore_hero_from_vehicle_mode();
                         {
                             char *b = blarg_scene_points + (d->f7C << 7);
-                            set_race_camera(b + 0x30, b + 0x70, HERO_STATE_IDLE, 1);
+                            place_hero(b + 0x30, b + 0x70, HERO_STATE_IDLE, 1);
                         }
                         request_music_track(0, 10);
                         ((Moby *)level_mobys_q)[d->f6C].flags |= 1;
@@ -3369,7 +3369,7 @@ void CallableLiftUpdate(Moby *moby) {
                         ((Moby *)level_mobys_q)[d->f6C].flags &= 0xFFFE;
                         {
                             char *b = blarg_scene_points + (d->f80 << 7);
-                            set_race_camera(b + 0x30, b + 0x70, HERO_STATE_IDLE, 1);
+                            place_hero(b + 0x30, b + 0x70, HERO_STATE_IDLE, 1);
                         }
                         enter_hero_vehicle_mode_and_set_moby(1, 67, (int)(level_mobys_q + (d->f6C << 8)));
                         request_music_track(2, 7);
@@ -3382,7 +3382,7 @@ void CallableLiftUpdate(Moby *moby) {
                         d->f94 = 1;
                         {
                             char *b = blarg_scene_points + (d->f80 << 7);
-                            set_race_camera(b + 0x30, b + 0x70, HERO_STATE_IDLE, 1);
+                            place_hero(b + 0x30, b + 0x70, HERO_STATE_IDLE, 1);
                         }
                     } else {
                         FadeToBlack(scale_ticks(16));
@@ -3393,7 +3393,7 @@ void CallableLiftUpdate(Moby *moby) {
                         d->f94 = 0;
                         {
                             char *b = blarg_scene_points + (d->f7C << 7);
-                            set_race_camera(b + 0x30, b + 0x70, HERO_STATE_IDLE, 1);
+                            place_hero(b + 0x30, b + 0x70, HERO_STATE_IDLE, 1);
                         }
                     }
                 }

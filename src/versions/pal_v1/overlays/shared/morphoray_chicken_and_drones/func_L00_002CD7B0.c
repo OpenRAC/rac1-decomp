@@ -21,7 +21,7 @@ char *select_ryno_target(float *pos, float *lim, int *skip, float maxy, float ma
                 goto next;
             }
             {
-                float *r = (float *)GetFlaggedPvarWord(m);
+                float *r = (float *)get_moby_target_info_lvl(m);
                 if (r != 0 && !(r[0] < 0.0f) && (((struct Moby *)m)->flags & 0x1000) && m != 0 &&
                     *(int *)&((struct Moby *)m)->pclass != 0 &&
                     *(short *)(*(int *)&((struct Moby *)m)->pclass + 0x46) == 5) {

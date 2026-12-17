@@ -36,8 +36,8 @@
 #include "overlays/l08_batalia/hero_idle_and_items.h"
 #include "structs/hero_speed_step.h"
 
-typedef int u128 __attribute__((mode(TI)));
 extern Hero g_hero;
+typedef int u128 __attribute__((mode(TI)));
 extern PadState g_controller_state;
 extern char voice_pool[];
 extern MoveUsage usage_stats[];
@@ -57,7 +57,7 @@ extern int hero_animation_4_start_frame MACRO_ADDR;
 extern int batalia_hero_double_tap_timer SDATA(batalia_hero_double_tap_timer);
 
 extern int batalia_look_release_reset_word;
-extern HeroBoneScalars batalia_lean_state;
+extern struct HeroEase batalia_hero_joint_eases[];
 extern HeroIdleFidget l08_hero_idle_fidget_entries[];
 extern HeroItemDefView batalia_item_info[];
 extern HeroAttackRecord batalia_attack_records[];
@@ -185,7 +185,8 @@ void HeroL08_UpdateStateTransitions(void) {
                                     MobyBlendAnimation(m, 1, 0, scale_ticks(7));
                                 }
                             }
-                            if (0.61086524f < batalia_lean_state.f258 || batalia_lean_state.f254 > 0.43633232f) {
+                            if (0.61086524f < batalia_hero_joint_eases[HERO_JOINT_HEAD].rot.f[2] ||
+                                batalia_hero_joint_eases[HERO_JOINT_HEAD].rot.f[1] > 0.43633232f) {
                                 m = (unsigned char *)g_hero.items[3].moby;
                                 if (m != 0 && m[0x53] != 1) {
                                     MobyBlendAnimation(m, 1, 0, scale_ticks(12));
@@ -232,8 +233,9 @@ void HeroL08_UpdateStateTransitions(void) {
                             if (((unsigned char *)g_hero.items[3].moby2) != 0 &&
                                 ((unsigned char *)g_hero.items[3].moby2)[0x53] == 1) {
                                 if (fast_dec_timer(&g_hero.slot3_anim_timer)) {
-                                    if (0.55850536f > batalia_lean_state.f258 &&
-                                        batalia_lean_state.f254 < 0.34906584f && g_hero.items[3].state == 2) {
+                                    if (0.55850536f > batalia_hero_joint_eases[HERO_JOINT_HEAD].rot.f[2] &&
+                                        batalia_hero_joint_eases[HERO_JOINT_HEAD].rot.f[1] < 0.34906584f &&
+                                        g_hero.items[3].state == 2) {
                                         g_hero.slot3_anim_timer =
                                             random_int_between(scale_ticks(110), scale_ticks(270));
                                         blend_hero_slot3_animation_pair();
@@ -891,7 +893,7 @@ void HeroL08_UpdateStateTransitions(void) {
                         }
                         break;
                     case HERO_STATE_VOICE_SLOT_CLEANUP_IDLE_EXIT:
-                        if (g_hero.selector_4 != 0) {
+                        if (g_hero.on_slide_ground != 0) {
                             break;
                         }
                         if (g_hero.unk1E0 != 0) {
@@ -1069,7 +1071,7 @@ void HeroL08_UpdateStateTransitions(void) {
                         if (g_hero.state_timer < scale_ticks(12) &&
                             (g_hero.state.prev2 != HERO_STATE_PACK_LONG_JUMP ||
                              (g_hero.state.prev != HERO_STATE_PACK_GLIDE && g_hero.state.prev != HERO_STATE_FALL)) &&
-                            g_hero.state.prev != HERO_STATE_JUMP_15 && g_hero.state.prev != HERO_STATE_PACK_JUMP &&
+                            g_hero.state.prev != HERO_STATE_HELI_JUMP && g_hero.state.prev != HERO_STATE_PACK_JUMP &&
                             g_hero.state.prev != HERO_STATE_PACK_LONG_JUMP &&
                             g_hero.state.prev != HERO_STATE_WATER_JUMP && g_hero.state.prev != HERO_STATE_SINK_JUMP &&
                             (g_controller_state.pressed & PAD_CROSS)) {
@@ -1259,8 +1261,8 @@ void HeroL08_UpdateStateTransitions(void) {
                                 break;
                             }
                             if (g_hero.state.current == HERO_STATE_GRIND_JUMP && g_hero.state_timer < scale_ticks(10) &&
-                                g_hero.past_jump_apex == 0 && g_hero.unk12EE == 0 && g_hero.stick_magnitude > 0.5f &&
-                                g_hero.rail_switching == 0) {
+                                g_hero.past_jump_apex == 0 && g_hero.on_no_ledge_ground == 0 &&
+                                g_hero.stick_magnitude > 0.5f && g_hero.rail_switching == 0) {
                                 stick_target_v(0, 1.0f);
                                 if (FastDiffRots(FastDiffRots(g_hero.motion.move_yaw, g_hero.rail_dir_yaw),
                                                  1.5707964f) < 1.2217305f) {
@@ -1749,9 +1751,9 @@ void HeroL08_UpdateStateTransitions(void) {
                     case HERO_STATE_PACK_JUMP:
                     case HERO_STATE_HIGH_JUMP:
                     case HERO_STATE_JUMP_12:
-                    case HERO_STATE_JUMP_13:
+                    case HERO_STATE_THRUSTER_JUMP:
                     case HERO_STATE_DOUBLE_JUMP:
-                    case HERO_STATE_JUMP_15:
+                    case HERO_STATE_HELI_JUMP:
                     case HERO_STATE_PACK_LONG_JUMP:
                     case HERO_STATE_WALL_JUMP:
                     case HERO_STATE_WATER_JUMP:
@@ -1791,7 +1793,7 @@ void HeroL08_UpdateStateTransitions(void) {
                             g_hero.state.current != HERO_STATE_WALL_JUMP &&
                             g_hero.state.current != HERO_STATE_WATER_JUMP &&
                             g_hero.state.current != HERO_STATE_SINK_JUMP &&
-                            g_hero.state.current != HERO_STATE_JUMP_15 &&
+                            g_hero.state.current != HERO_STATE_HELI_JUMP &&
                             g_hero.state.current != HERO_STATE_PACK_JUMP &&
                             g_hero.state.current != HERO_STATE_JUMP_FROM_RESPAWN_WAIT &&
                             (g_hero.state.current == HERO_STATE_DOUBLE_JUMP || scale_ticks(9) < g_hero.state_timer) &&
@@ -1822,7 +1824,8 @@ void HeroL08_UpdateStateTransitions(void) {
                             (g_hero.past_jump_apex == 0 || scale_ticks(10) < g_hero.frames_to_land) &&
                             g_hero.stick_magnitude < 0.3f &&
                             (g_hero.state.current == HERO_STATE_JUMP || g_hero.state.current == HERO_STATE_RUN_JUMP ||
-                             g_hero.state.current == HERO_STATE_JUMP_13 || g_hero.state.current == HERO_STATE_JUMP_15 ||
+                             g_hero.state.current == HERO_STATE_THRUSTER_JUMP ||
+                             g_hero.state.current == HERO_STATE_HELI_JUMP ||
                              g_hero.state.current == HERO_STATE_DOUBLE_JUMP)) {
                             if (pad_pressed_within((PAD_R2 | PAD_R1), scale_ticks(9), 0)) {
                                 if (hero_slot_item_id(3) != ITEM_THRUSTER_PACK) {
@@ -2058,8 +2061,8 @@ void HeroL08_UpdateStateTransitions(void) {
                                 g_hero.state.current != HERO_STATE_JUMP_FROM_RESPAWN_WAIT) {
                                 if (pad_pressed_within(PAD_CROSS, n, 0) ||
                                     g_hero.state.current == HERO_STATE_DOUBLE_JUMP ||
-                                    g_hero.state.current == HERO_STATE_JUMP_15 ||
-                                    g_hero.state.current == HERO_STATE_JUMP_13) {
+                                    g_hero.state.current == HERO_STATE_HELI_JUMP ||
+                                    g_hero.state.current == HERO_STATE_THRUSTER_JUMP) {
                                     if (g_hero.state.current != HERO_STATE_DOUBLE_JUMP &&
                                         g_hero.item_anim_active == 0 &&
                                         (g_hero.on_slip_ground == 0 || !(g_hero.ground_distance < 0.4f)) &&

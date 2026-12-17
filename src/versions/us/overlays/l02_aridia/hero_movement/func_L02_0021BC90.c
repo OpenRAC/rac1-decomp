@@ -5,12 +5,12 @@ void process_hero_ground_material_effects(void) {
     int st = g->ground_type;
     FastMemZero16(&g->ground_type, 16);
     g->ground_sound_class = keep;
-    g->ground_type = -1;
+    g->ground_type = GROUND_NONE;
     g->wading = 0;
     g->magnet_mode = 0;
-    if (st == -1)
+    if (st == GROUND_NONE)
         return;
-    if (st == 2) {
+    if (st == GROUND_MAGNET) {
         if (g->frames_off_ground.s == 0 || g->ground_distance < 0.3f) {
             g->on_magnet_ground = 1;
             if (g->vehicle_mode == 0) {
@@ -21,48 +21,48 @@ void process_hero_ground_material_effects(void) {
             }
         }
     }
-    if (st == 3) {
+    if (st == GROUND_QUICKSAND) {
         struct Hero *q = &g_hero;
-        q->selector_3 = 1;
+        q->on_quicksand = 1;
     }
     if (g_current_level_index == LEVEL_GEMLIK) {
         struct Hero *q = &g_hero;
         if (q->state.current != HERO_STATE_HEIGHT_OR_TIMEOUT_RESPAWN_WAIT) {
             if (coll_sphere(q->capsule_radius + 0.03f, &q->motion.body_center, 2, 0) != 0) {
-                if (CollType() == 11) {
+                if (CollType() == GROUND_DEADLY) {
                     HeroL02_SetMoveState(HERO_STATE_HEIGHT_OR_TIMEOUT_RESPAWN_WAIT, 1);
                     return;
                 }
             }
         }
     }
-    if (st == 11) {
+    if (st == GROUND_DEADLY) {
         struct Hero *q = &g_hero;
-        q->selector_11 = 1;
+        q->on_deadly_ground = 1;
     }
-    if (st == 2) {
+    if (st == GROUND_MAGNET) {
         struct Hero *q = &g_hero;
         q->on_magnet_ground = 1;
     }
-    if (st == 13) {
+    if (st == GROUND_SINK) {
         struct Hero *q = &g_hero;
-        q->selector_13 = 1;
+        q->on_sink_ground = 1;
     }
-    if (st == 8) {
+    if (st == GROUND_SLIPPERY) {
         struct Hero *q = &g_hero;
         q->on_slip_ground = 1;
     }
-    if (st == 9) {
+    if (st == GROUND_NO_LEDGE) {
         struct Hero *q = &g_hero;
-        q->unk12EE = 1;
+        q->on_no_ledge_ground = 1;
     }
-    if (st == 12) {
+    if (st == GROUND_SLIPPERY_NO_LEDGE) {
         struct Hero *q = &g_hero;
         q->on_slip_ground = 1;
     }
     {
         struct Hero *q = &g_hero;
-        if (q->selector_13 != 0 && q->state.current != HERO_STATE_SINK) {
+        if (q->on_sink_ground != 0 && q->state.current != HERO_STATE_SINK) {
             if (absolute_float(q->water_surface_z - (q->motion.pos.f[2] + 0.25f)) < 1.0f) {
                 if (q->water_surface_z - q->motion.pos.f[2] > 0.0f) {
                     if (q->motion.displacement.f[2] < 0.0f) {
@@ -76,7 +76,7 @@ void process_hero_ground_material_effects(void) {
     }
     {
         struct Hero *h = &g_hero;
-        if (h->selector_3 != 0 && h->state.current != HERO_STATE_WAIT_FOR_JUMP_OR_RESPAWN &&
+        if (h->on_quicksand != 0 && h->state.current != HERO_STATE_WAIT_FOR_JUMP_OR_RESPAWN &&
             h->state.current != HERO_STATE_HEIGHT_OR_TIMEOUT_RESPAWN_WAIT) {
             if (absolute_float(h->sink_surface_z - (h->motion.pos.f[2] + 0.25f)) < 1.0f) {
                 if (h->sink_surface_z - h->motion.pos.f[2] > 0.0f) {
@@ -96,7 +96,7 @@ void process_hero_ground_material_effects(void) {
     }
     {
         struct Hero *h = &g_hero;
-        if (h->selector_11 != 0 && h->state.current != HERO_STATE_HEIGHT_OR_TIMEOUT_RESPAWN_WAIT) {
+        if (h->on_deadly_ground != 0 && h->state.current != HERO_STATE_HEIGHT_OR_TIMEOUT_RESPAWN_WAIT) {
             if (absolute_float(h->sink_surface_z - (h->motion.pos.f[2] + 0.25f)) < 1.0f) {
                 if (h->sink_surface_z - h->motion.pos.f[2] > 0.0f) {
                     if (h->motion.displacement.f[2] < 0.0f) {

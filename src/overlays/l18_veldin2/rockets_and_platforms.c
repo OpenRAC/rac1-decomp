@@ -2208,7 +2208,7 @@ void boss_camera_transition_update(char *moby) {
                     camera_transition_active = 1;
                     clear_u64_value(v);
                     v[2] = data->hero_w;
-                    set_race_camera(&data->hero_x, v, HERO_STATE_STAND_STILL, 1);
+                    place_hero(&data->hero_x, v, HERO_STATE_STAND_STILL, 1);
                     jet_mount(((char *)data), &data->rot_a_x, 1, 0, 0);
                     if (data->mode == 1) {
                         help_request(HELP_POWER_SLAM_COUNTDOWN, 133);
@@ -2240,13 +2240,13 @@ void boss_camera_transition_update(char *moby) {
                     camera_transition_active = 0;
                     clear_u64_value(v + 8);
                     v[10] = data->hero_w;
-                    set_race_camera(&data->hero_x, v + 8, HERO_STATE_IDLE, 0);
+                    place_hero(&data->hero_x, v + 8, HERO_STATE_IDLE, 0);
                     jet_end_mount(2);
                     moby[0x20] = 5;
                 } else if (g_hero.state.current != HERO_STATE_STAND_STILL) {
                     clear_u64_value(v + 8);
                     v[10] = data->hero_w;
-                    set_race_camera(&data->hero_x, v + 8, HERO_STATE_STAND_STILL, 1);
+                    place_hero(&data->hero_x, v + 8, HERO_STATE_STAND_STILL, 1);
                     return;
                 }
             }
@@ -2274,14 +2274,14 @@ void boss_camera_transition_update(char *moby) {
                     data->t = 1.0f;
                     clear_u64_value(v + 8);
                     v[10] = data->hero_w;
-                    set_race_camera(&data->hero_x, v + 8, HERO_STATE_IDLE, 0);
+                    place_hero(&data->hero_x, v + 8, HERO_STATE_IDLE, 0);
                     jet_end_mount(3);
                     moby[0x20] = 5;
                 }
             } else if (g_hero.state.current != HERO_STATE_STAND_STILL) {
                 clear_u64_value(v + 8);
                 v[10] = data->hero_w;
-                set_race_camera(&data->hero_x, v + 8, HERO_STATE_STAND_STILL, 1);
+                place_hero(&data->hero_x, v + 8, HERO_STATE_STAND_STILL, 1);
                 return;
             } else {
                 ApproachValue(&data->fade, 0.0f, g_frame_time * 4.0f);

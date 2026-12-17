@@ -17,8 +17,8 @@
 #include "overlays/l17_fleet/hero_idle_and_items.h"
 #include "overlays/shared/moby_ground_collision.h"
 #include "game/moby/mobyutil.h"
-extern Hero g_hero;
 
+extern Hero g_hero;
 typedef struct {
     char pad[36];
     int v;
@@ -62,7 +62,6 @@ int select_hero_help_value(int a) {
     }
 }
 typedef int Q_8 __attribute__((mode(TI)));
-extern Hero g_hero;
 extern s32 fleet_game_mode MACRO_ADDR;
 extern struct HitMessage l17_moby_hit_response_entries[];
 extern s32 g_current_level_index MACRO_ADDR;

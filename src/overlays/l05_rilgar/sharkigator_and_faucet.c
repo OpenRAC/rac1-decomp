@@ -401,7 +401,7 @@ state_three: {
                 qcopy_nc(v, h + 0x80);
                 v[2] = HF(0x2F0);
                 ((void (*)(char *, void *))spawn_sharkigator_splash_effects)(moby, v);
-                set_race_camera(h + 0x80, h + 0x90, HERO_STATE_STAND_STILL, 0);
+                place_hero(h + 0x80, h + 0x90, HERO_STATE_STAND_STILL, 0);
                 *(unsigned char *)(h + 0x20A5) = one;
                 HF(0x88) += 20.0f;
             } else {

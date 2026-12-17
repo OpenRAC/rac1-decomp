@@ -97,7 +97,7 @@ void follow_camera_apply_overrides(Camera *o) {
     if (n > 0) {
         lp = (s32 *)coll_sphere_moby_hits;
         for (i = 0; i < n; lp++, i++) {
-            e = GetFlaggedPvarWord(*lp);
+            e = get_moby_target_info_lvl(*lp);
             if (e != 0 && (f32)e[0xD] != 0.0f) {
                 s->mode = 1;
                 break;

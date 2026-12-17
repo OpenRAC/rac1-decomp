@@ -44,6 +44,7 @@
 #include "overlays/shared/moby_drops_and_death.h"
 #include "core/libc/printf_rand.h"
 #include "structs/pad.h"
+#include "enums/ground_type.h"
 extern char gSpecialItems[];
 extern Hero g_hero;
 extern u8 saved_mission_state[];
@@ -1548,7 +1549,7 @@ void shrinking_tumbling_debris_update(struct Moby *moby) {
         return;
     }
     if (coll_line_r2(old, pos, 2, moby, 0)) {
-        if (CollType() == 1) {
+        if (CollType() == GROUND_BURNING) {
             FastVecScale(vel, vel, 0.4f);
             vel[4] *= 0.25f;
             vel[5] *= 0.25f;

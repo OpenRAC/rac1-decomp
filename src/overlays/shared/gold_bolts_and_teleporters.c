@@ -710,10 +710,10 @@ void cutscene_trigger_update(Moby *m) {
             qcopy(a, camera_pos_c);
             qcopy(b, camera_pos_c + 0x10);
             if (d->hero_point == -1) {
-                set_race_camera(g, g + 0x10, HERO_STATE_STAND_STILL, 1);
+                place_hero(g, g + 0x10, HERO_STATE_STAND_STILL, 1);
             } else {
                 char *o = camera_points_c + d->hero_point * 128;
-                set_race_camera(o + 0x30, o + 0x70, HERO_STATE_STAND_STILL, 1);
+                place_hero(o + 0x30, o + 0x70, HERO_STATE_STAND_STILL, 1);
             }
             if (d->scripted != 0) {
                 jet_mount(a, b, 2, d->script_arg, 0);
@@ -1296,7 +1296,7 @@ void gold_bolt_update(Moby *moby) {
             if (hero_00309078.vehicle_mode == HERO_AS_HOLOGUISE) {
                 exit_hero_vehicle_mode_and_restore_moby();
             }
-            set_race_camera(&at, &look, HERO_STATE_STAND_STILL, 0);
+            place_hero(&at, &look, HERO_STATE_STAND_STILL, 0);
             voice_00309078(0, 0, moby);
             at2.x = FastCos(vars->home.w) * 1.25f;
             at2.y = FastSin(vars->home.w) * 1.25f;
@@ -1355,7 +1355,7 @@ void gold_bolt_update(Moby *moby) {
             queue_dialogue_message(TEXT_GOT_GOLD_BOLT, -1);
             gold_bolts_collected_r[vars->id + g_current_level_index_r * 4] = 1;
             cutscene_active_r = 0;
-            set_race_camera(&h->motion.pos, &h->motion.rot, HERO_STATE_IDLE, 0);
+            place_hero(&h->motion.pos, &h->motion.rot, HERO_STATE_IDLE, 0);
             jet_end_mount(0);
             save_00309078(0, -1);
             DeleteMoby(moby);
@@ -1754,7 +1754,7 @@ void TeleporterPadUpdate(char *moby) {
                 float v[4];
                 qcopy(v, t + 0x10);
                 v[2] += 0.2f;
-                set_race_camera(v, t + 0x40, HERO_STATE_IDLE, 1);
+                place_hero(v, t + 0x40, HERO_STATE_IDLE, 1);
                 g_hero_field_20a5[0] = 1;
                 if (data->music_track != -1 && data->music_arg != -1) {
                     request_music_track(data->music_track, data->music_arg);
@@ -2318,7 +2318,7 @@ void compute_sandmouse_follow_goal(void *unused, float *p) {
 }
 extern char *l01_sandmouse_projectile_target_candidates[];
 extern char novalis_coll_hit_r[] __asm__("D_L01_00174340");
-extern float *GetFlaggedPvarWord_r(void *) __asm__("func_L00_0025D390");
+extern float *get_moby_target_info_r(void *) __asm__("func_L00_0025D390");
 extern int coll_line_r2(void *, void *, int, void *, void *) __asm__("func_L00_001EFFF0");
 
 /* Picks the best lock-on target for moby from the target table: a drawn class-5 enemy with health, within range, whose
@@ -2342,7 +2342,7 @@ void *select_sandmouse_projectile_target(void *moby, void *from, void *reference
 
         if (candidate_moby->draw_dist == 0)
             continue;
-        hp = GetFlaggedPvarWord_r(candidate_moby);
+        hp = get_moby_target_info_r(candidate_moby);
         if (candidate_moby == 0 || candidate_moby->pclass == 0)
             continue;
         candidate_target_kind = candidate_moby->pclass->type;
@@ -2384,7 +2384,7 @@ void *select_sandmouse_projectile_target(void *moby, void *from, void *reference
     return best;
 }
 
-extern void *GetFlaggedPvarWord(void *);
+extern void *get_moby_target_info_lvl(void *);
 extern void Moby_PlaySound_r(int, int, char *) __asm__("func_0022ED80");
 extern void *select_sandmouse_projectile_target(void *, void *, void *, float, float, float, float, float, float);
 extern void spawn_sandmouse_projectile_r(void *, void *, float, float, float, float) __asm__("func_L01_0030DC70");
@@ -2422,7 +2422,7 @@ void try_fire_sandmouse_projectile(char *moby, char *state) {
                 if ((*(int *)&novalis_game_mode_r) != 2) {
                     char *r;
                     qcopy(&q, e + 0x10);
-                    r = GetFlaggedPvarWord(e);
+                    r = get_moby_target_info_lvl(e);
                     if (r != 0)
                         q.f[2] = q.f[2] + *(float *)(r + 0x10);
                     else

@@ -566,7 +566,7 @@ extern int count_moby_group_members_r(struct Moby *) __asm__("func_L14_002B0288"
 extern int try_retract_turret_group(int);
 extern int is_turret_group_activated_or_empty(int);
 extern void MobyBlendAnimation_r(struct Moby *, int, int, int) __asm__("func_00213DE0");
-extern u8 *GetFlaggedPvarWord_v(struct Moby *) __asm__("func_L00_0025D390");
+extern u8 *get_moby_target_info_v(struct Moby *) __asm__("func_L00_0025D390");
 
 extern void Profile_Mark_v(void *, float) __asm__("func_001E9768");
 
@@ -667,7 +667,7 @@ void blarg_heavy_interceptor_update(struct Moby *m) {
     }
     switch (m->state) {
         case 0:
-            GetFlaggedPvarWord_v(m)[0xE] = 1;
+            get_moby_target_info_v(m)[0xE] = 1;
             if (d->group_drawer == 1) {
                 m->flags = (m->flags | 0x41) & 0xEFFF;
                 m->collision = 0;
@@ -3279,7 +3279,7 @@ void reset_racer_group_to_hero_path_position(struct Moby *m) {
             rot[3] = 0.0f;
             g_hero.f564 = idx;
             g_hero.f568 = 0.0f;
-            set_race_camera(path + (idx * 16 + 0x10), rot, HERO_STATE_GRIND, 0);
+            place_hero(path + (idx * 16 + 0x10), rot, HERO_STATE_GRIND, 0);
         }
         *out++ = o;
     } while ((short)*p++ >= 0);

@@ -51,7 +51,7 @@ void finish_cutscene(void) {
         f = probe_ground_height(cutscene_state_c.v, 0, 0.5f);
         if (2.0f < f && absolute_float(cutscene_state_c.v[2] - f) < 2.0f)
             cutscene_state_c.v[2] = f;
-        set_race_camera(cutscene_hero_pos, cutscene_hero_pos + 0x10, HERO_STATE_IDLE, 1);
+        place_hero(cutscene_hero_pos, cutscene_hero_pos + 0x10, HERO_STATE_IDLE, 1);
     }
     if (active_scene_trigger.a)
         active_scene_trigger.a->flags &= ~1;

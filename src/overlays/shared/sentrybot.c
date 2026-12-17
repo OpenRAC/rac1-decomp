@@ -36,6 +36,7 @@
 #include "overlays/shared/owner_target_particles.h"
 #include "overlays/shared/moby_drops_and_death.h"
 #include "core/libc/printf_rand.h"
+#include "enums/ground_type.h"
 extern Hero g_hero;
 extern struct Hero g_hero;
 
@@ -865,7 +866,7 @@ void sentrybot_update(unsigned char *moby) {
             int r = step_moby_motion(moby, data->knockback);
             if (r & 0x40) {
                 probe_ground_height(&((struct Moby *)moby)->pos, 0, 0.5f);
-                if (CollType() == -1 && data->home_pos.z - 5.0f < ((Moby *)moby)->pos.z) {
+                if (CollType() == GROUND_NONE && data->home_pos.z - 5.0f < ((Moby *)moby)->pos.z) {
                     if (((Hero98BB8 *)(&g_hero))->f2084 == 101) {
                         ((Moby *)moby)->state = 12;
                         if (((Moby *)moby)->prev_seq != 0)
@@ -3463,7 +3464,7 @@ int hero_is_near_ground(void) {
         *(u128 *)vec = *(u128 *)&p->motion.pos.i[0];
         vec[2] = vec[2] + 2.0f;
         h = probe_ground_height(vec, 0, 0.5f);
-        if (CollType() != 0)
+        if (CollType() != GROUND_WATER)
             return 0;
         if (p->motion.pos.f[2] <= h)
             return 1;

@@ -43,6 +43,7 @@
 #include "overlays/shared/cutscene_and_movie_playback.h"
 #include "overlays/shared/moby_drops_and_death.h"
 #include "core/libc/printf_rand.h"
+#include "enums/ground_type.h"
 extern Hero g_hero;
 extern char saved_mission_state[];
 extern char gSpecialItems[];
@@ -562,7 +563,7 @@ void umbris_scene_progression_update(Moby *moby) {
             if (umbris_scene_state == 2)
                 break;
             if (data->f18 != -1) {
-                set_race_camera(scene_points_r[data->f18].f30, scene_points_r[data->f18].f70, HERO_STATE_IDLE, 1);
+                place_hero(scene_points_r[data->f18].f30, scene_points_r[data->f18].f70, HERO_STATE_IDLE, 1);
             }
             moby->state = 7;
             break;
@@ -584,8 +585,8 @@ void umbris_scene_progression_update(Moby *moby) {
                 if (data->fC == -1 || (e = &level_mobys_r[data->fC]) == 0 || e->state == 254 || e->state == 253) {
                     if (data->f4 != -1) {
                         if (is_point_inside_clip_volume(&g_hero.motion.pos, data->f4) != 0) {
-                            set_race_camera(scene_points_r[data->f1C].f30, scene_points_r[data->f1C].f70,
-                                            HERO_STATE_STAND_STILL, 1);
+                            place_hero(scene_points_r[data->f1C].f30, scene_points_r[data->f1C].f70,
+                                       HERO_STATE_STAND_STILL, 1);
                             ((Flags *)gSpecialItems)->f2A = 1;
                             moby->state = 9;
                             start_scene(3);
@@ -618,7 +619,7 @@ void umbris_scene_progression_update(Moby *moby) {
             if (umbris_scene_state == 2)
                 break;
             if (data->f1C != -1) {
-                set_race_camera(scene_points_r[data->f1C].f30, scene_points_r[data->f1C].f70, HERO_STATE_IDLE, 1);
+                place_hero(scene_points_r[data->f1C].f30, scene_points_r[data->f1C].f70, HERO_STATE_IDLE, 1);
             }
             if (data->f10 != -1) {
                 Moby *e = &level_mobys_r[data->f10];
@@ -700,7 +701,7 @@ void reset_moby_from_class_defaults(struct Moby *m) {
     m->collision = ((struct SpawnClassView *)m->pclass)->unk10;
     copy_hero_moby_field_38_r(m);
     moby_build_matrix(m);
-    t = GetFlaggedPvarWord(m);
+    t = get_moby_target_info_lvl(m);
     if (t != 0)
         t->frames = t->length;
 }
@@ -2378,7 +2379,7 @@ void select_sharkigator_navigation_heading(struct Moby *moby, struct WalkerData 
         *(s32 *)&probe[2] = 0;
         FastVecAdd(probe, probe, &moby->pos);
         if (point_in_path_xy(probe, data->path->pts, data->path->count) &&
-            !coll_line_r3(&moby->pos, probe, 0x24, moby, 0) && !coll_sphere(1.5f, probe, 0x24, moby))
+            !coll_line_r3(&moby->pos, probe, COLL_SOLID, moby, 0) && !coll_sphere(1.5f, probe, COLL_SOLID, moby))
             return;
         step = absolute_float(data->turnStep);
         angle = moby->rot.z;
@@ -2389,7 +2390,7 @@ void select_sharkigator_navigation_heading(struct Moby *moby, struct WalkerData 
             *(s32 *)&probe[2] = 0;
             FastVecAdd(probe, probe, &moby->pos);
             if (point_in_path_xy(probe, data->path->pts, data->path->count) &&
-                !coll_line_r3(&moby->pos, probe, 0x24, moby, 0) && !coll_sphere(1.5f, probe, 0x24, moby)) {
+                !coll_line_r3(&moby->pos, probe, COLL_SOLID, moby, 0) && !coll_sphere(1.5f, probe, COLL_SOLID, moby)) {
                 data->heading = angle;
                 return;
             }
@@ -2616,7 +2617,7 @@ void SharkigatorUpdate(unsigned char *moby) {
         anim = ((struct { unsigned char t[3][3]; } *)&l07_sharkigator_water_gap_transition_sequences)->t[prev][cur];
     }
     moby_point_position(moby, 0, pos);
-    if (coll_sphere(0.8f, pos, 1, moby) != 0 && CollType() == 0) {
+    if (coll_sphere(0.8f, pos, 1, moby) != 0 && CollType() == GROUND_WATER) {
         float s;
         float f;
         s = *((struct SharkigatorVars *)data)->water_height;

@@ -524,7 +524,7 @@ void batalia_cannon_update(Moby *moby) {
             direction[2] = FastAddRots(direction[2], 3.1415927f);
             vec_scale_to_length(work, &node->rot_row0, 2.5f);
             FastVecAdd(work, work, &node->pos);
-            set_race_camera(work, direction, HERO_STATE_IDLE, 1);
+            place_hero(work, direction, HERO_STATE_IDLE, 1);
             the_plumber_batalia_set_mode((char *)node, 0);
             return;
         }
@@ -541,7 +541,7 @@ void batalia_cannon_update(Moby *moby) {
             direction[2] = moby->rot.z;
             transform_vector_by_basis(work, &D_L08_00161B20_2E16A0, &moby->rot_row0);
             FastVecAdd(work, work, &moby->pos);
-            set_race_camera(work, direction, HERO_STATE_IDLE, 1);
+            place_hero(work, direction, HERO_STATE_IDLE, 1);
             jet_end_mount(0);
             g_hero.motion.rot.f[2] = FastAddRots(g_hero.motion.rot.f[2], 3.1415927f);
             moby->state = 4;
@@ -774,7 +774,7 @@ void batalia_cannon_update(Moby *moby) {
                                 muzzle[2] = FastAddRots(muzzle[2], 3.1415927f);
                                 vec_scale_to_length(direction, &node->rot_row0, 2.5f);
                                 FastVecAdd(direction, direction, &node->pos);
-                                set_race_camera(direction, muzzle, HERO_STATE_IDLE, 1);
+                                place_hero(direction, muzzle, HERO_STATE_IDLE, 1);
                                 the_plumber_batalia_set_mode((char *)node, 1);
                                 data->visual_angle = 1.5707964f;
                                 return;

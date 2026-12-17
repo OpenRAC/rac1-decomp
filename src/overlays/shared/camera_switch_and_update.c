@@ -18,6 +18,7 @@
 #include "enums/level.h"
 #include "enums/hero_state.h"
 #include "asm_functions/executable.h"
+#include "enums/ground_type.h"
 extern Hero g_hero;
 
 /* The level copies of the camera tables (include/structs/camera.h). */
@@ -361,24 +362,24 @@ void Camera_PickCollisionMasksLvl(void) {
     camera_collision_mask = 0xB4;
     {
         Hero *g = &g_hero;
-        if (g->selector_1) {
-            d->coll_bits = 0x100;
-            camera_collision_mask = 0x1B4;
+        if (g->on_burning_ground) {
+            d->coll_bits = COLL_GROUND(GROUND_BURNING);
+            camera_collision_mask = 0xB4 | COLL_GROUND(GROUND_BURNING);
             return;
         }
-        if (g->selector_11) {
-            d->coll_bits = 0xB00;
-            camera_collision_mask = 0xBB4;
+        if (g->on_deadly_ground) {
+            d->coll_bits = COLL_GROUND(GROUND_DEADLY);
+            camera_collision_mask = 0xB4 | COLL_GROUND(GROUND_DEADLY);
             return;
         }
-        if (g->selector_3) {
-            d->coll_bits = 0x300;
-            camera_collision_mask = 0x3B4;
+        if (g->on_quicksand) {
+            d->coll_bits = COLL_GROUND(GROUND_QUICKSAND);
+            camera_collision_mask = 0xB4 | COLL_GROUND(GROUND_QUICKSAND);
             return;
         }
-        if (g->selector_13) {
-            d->coll_bits = 0xD00;
-            camera_collision_mask = 0xDB4;
+        if (g->on_sink_ground) {
+            d->coll_bits = COLL_GROUND(GROUND_SINK);
+            camera_collision_mask = 0xB4 | COLL_GROUND(GROUND_SINK);
             return;
         }
         if (g->base_condition != 0) {

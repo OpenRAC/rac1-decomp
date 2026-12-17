@@ -25,6 +25,7 @@
 #include "asm_functions/shared_levels.h"
 #include "core/libc/printf_rand.h"
 #include "enums/hero_state.h"
+#include "enums/ground_type.h"
 extern char gold_weapon_purchased[];
 
 /* Returns a random integer in the inclusive range lo..hi. */
@@ -250,7 +251,7 @@ int move_moby_xy_with_collision_constraints(void *ign, Vec4 *to, Vec4 *pos, int 
         do {
             qcopy(&t, pos);
             t.f[2] += zz;
-            if (!coll_sphere_v(&t, r, 0x24, ign)) {
+            if (!coll_sphere_v(&t, r, COLL_SOLID, ign)) {
                 break;
             }
             ang = fast_atan2(vec_distance_xy(pos, q60), *(float *)(q40 + 0x28) - pos->f[2]);
@@ -1030,7 +1031,7 @@ extern unsigned char hero_globals_base[];
 extern short hit_damage_by_reaction_class;
 extern float hit_push_scale_table[][8];
 extern unsigned char hit_reaction_table[][4];
-extern Q_25a478 *GetFlaggedPvarWord_q(void *) __asm__("func_L00_0025D390");
+extern Q_25a478 *get_moby_target_info_q(void *) __asm__("func_L00_0025D390");
 
 /* Picks a moby's animation/reaction index from its state and input flags. Adapted from Lombyte's project (GPL-3.0) for PAL: src/overlays/shared/gameplay_entities_00259710.c, FUN_L00_0025a478. */
 int ComputeHitResponse(O_25a478 *obj, P_25a478 *p, Q_25a478 *q, unsigned int flags, int *out, float *fp, int *kp,
@@ -1058,7 +1059,7 @@ int ComputeHitResponse(O_25a478 *obj, P_25a478 *p, Q_25a478 *q, unsigned int fla
         return 0;
     }
     if (!q) {
-        q = GetFlaggedPvarWord_q(obj);
+        q = get_moby_target_info_q(obj);
         if (!q) {
             *out = 0;
             return 0;
@@ -1827,7 +1828,7 @@ void subtract_homogeneous_scaled_vector_xyz(void *a, void *b, void *c, float s) 
 }
 /* Returns the first word of the moby's data block (the pointer at 0x78) when flag 0x20 of the word at 0x34 is set,
    else 0. */
-int GetFlaggedPvarWord(char *m) {
+int get_moby_target_info_lvl(char *m) {
     if (m == 0) {
     none:
         return 0;
@@ -1877,7 +1878,7 @@ void spawn_particles_at_shape_points(void *a0, void *a1, void *a2) {
     }
 }
 
-extern int GetFlaggedPvarWord(char *);
+extern int get_moby_target_info_lvl(char *);
 
 /* Initialises an effect record S for moby O from angle ANG. */
 void InitKnockback(float ang, char *o, float *s, int a, int b, int c) {
@@ -1892,7 +1893,7 @@ void InitKnockback(float ang, char *o, float *s, int a, int b, int c) {
     *(short *)((char *)s + 0x2C) = scale_ticks(300);
     *(short *)((char *)s + 0x3E) = 0;
     *(char *)((char *)s + 0x3C) = 1;
-    p = (float *)GetFlaggedPvarWord(o);
+    p = (float *)get_moby_target_info_lvl(o);
     if (p != 0 && *p == 0.0f) {
         *(int *)((char *)s + 0x24) |= 0x20;
         ((Moby *)o)->collision = 0;
@@ -1970,7 +1971,7 @@ int step_moby_motion(char *moby, struct FallState *st) {
     qcopy(v10, &((Moby *)moby)->pos);
     v10[2] = v10[2] + st->unk_28;
     f21 = probe_ground_height(v10, 0, 0.5f);
-    if (CollType() == 0) {
+    if (CollType() == GROUND_WATER) {
         if (st->unk_5C == 0.0f && f21 <= v10[2] && v10[2] + st->vel_z < f21) {
             st->unk_5C = 1.0f;
             v10[2] = f21;
@@ -2079,10 +2080,10 @@ int step_moby_motion(char *moby, struct FallState *st) {
     sc = 0.0009765625f;
     t = FastVecLength(&st->vel_x);
     if ((float)st->unk_20 * sc < t) {
-        coll_line_p(v0, v20, 36, moby, 0);
+        coll_line_p(v0, v20, COLL_SOLID, moby, 0);
         qcopy(v20, &collision_hit_point);
     }
-    if (coll_sphere_v(v20, IntToFloat(st->unk_20) * sc, 36, moby) != 0) {
+    if (coll_sphere_v(v20, IntToFloat(st->unk_20) * sc, COLL_SOLID, moby) != 0) {
         flags |= 2;
         g = &coll_hit_position;
         qcopy(((char *)&((Moby *)moby)->pos), g);

@@ -25,19 +25,6 @@ typedef struct {
 } HeroPlayerCameraView;
 
 typedef struct {
-    char p0[96];
-    float f60[4];
-    char p70[48];
-    float fA0[4];
-} HeroBoneRow;
-
-typedef struct {
-    char p0[596];
-    float f254;
-    float f258;
-} HeroBoneScalars;
-
-typedef struct {
     char p0[4];
     int f4;
     char p8[4];

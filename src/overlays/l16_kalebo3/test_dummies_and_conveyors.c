@@ -2649,8 +2649,8 @@ void test_dummy_challenge_update(char *m) {
             moby->state = 4;
             moby->flags &= 0xFFFE;
             jet_end_mount(3);
-            set_race_camera(kalebo3_level_cuboids_m + (scene_data->pose << 7) + 0x30,
-                            kalebo3_level_cuboids_m + (scene_data->pose << 7) + 0x70, HERO_STATE_IDLE, 1);
+            place_hero(kalebo3_level_cuboids_m + (scene_data->pose << 7) + 0x30,
+                       kalebo3_level_cuboids_m + (scene_data->pose << 7) + 0x70, HERO_STATE_IDLE, 1);
             MobySphereHitDirectional((int)m, 5.0f, kalebo3_level_cuboids_m + (scene_data->pose << 7) + 0x30, 0x10000,
                                      50.0f, 1.0f, 0, 1, 0);
             ((L16ObjectiveEntry *)(gSpecialItems + scene_data->objective))->complete = 1;
@@ -2841,7 +2841,7 @@ void help_desk_lady_update(Moby *moby) {
             if (kalebo3_game_mode != 2) {
                 char *player;
                 moby->state = 1;
-                set_race_camera(help_desk_hero_reset_pose, help_desk_hero_reset_pose + 4, HERO_STATE_IDLE, 1);
+                place_hero(help_desk_hero_reset_pose, help_desk_hero_reset_pose + 4, HERO_STATE_IDLE, 1);
                 help_request(HELP_GOT_MAP_O_MATIC, 132);
                 grant_inventory_item(ITEM_MAP_O_MATIC, 1);
                 jet_clear_persistent(moby->mission);

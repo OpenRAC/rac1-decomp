@@ -18,8 +18,9 @@
 #include "overlays/shared/hero_steering_and_tilt.h"
 #include "overlays/shared/bolts_and_wrench.h"
 #include "overlays/l18_veldin2/hero_idle_and_items.h"
-extern Hero g_hero;
+#include "enums/ground_type.h"
 
+extern Hero g_hero;
 extern int g_current_level_index MACRO_ADDR;
 
 /* Updates the pickup/aim flags after a state change, and requests a follow-up state when the target is in range. */
@@ -30,12 +31,12 @@ void HeroL18_UpdateStateFlags(void) {
     int t;
     FastMemZero16(&g->ground_type, 16);
     g->ground_sound_class = c;
-    g->ground_type = -1;
+    g->ground_type = GROUND_NONE;
     g->wading = 0;
     g->magnet_mode = 0;
-    if (s == -1)
+    if (s == GROUND_NONE)
         return;
-    if (s == 2) {
+    if (s == GROUND_MAGNET) {
         if (g->frames_off_ground.s == 0 || g->ground_distance < 0.3f) {
             g->on_magnet_ground = 1;
             if (g->vehicle_mode == 0) {
@@ -46,13 +47,13 @@ void HeroL18_UpdateStateFlags(void) {
             }
         }
     }
-    if (s == 14) {
+    if (s == GROUND_SHALLOW_WATER) {
         struct Hero *p = &g_hero;
         p->base_condition = 1;
         p->water_depth = 0.2f;
         p->water_surface_z = p->ground_z.f + 0.2f;
     }
-    if (s == 0) {
+    if (s == GROUND_WATER) {
         struct Hero *p = &g_hero;
         float d = p->water_surface_z - p->ground_z.f;
         p->water_depth = d;
@@ -62,48 +63,48 @@ void HeroL18_UpdateStateFlags(void) {
         p = &g_hero;
         p->base_condition = 1;
     }
-    if (s == 3) {
+    if (s == GROUND_QUICKSAND) {
         struct Hero *p = &g_hero;
-        p->selector_3 = 1;
+        p->on_quicksand = 1;
     }
     if (g_current_level_index == LEVEL_GEMLIK) {
         struct Hero *p = &g_hero;
         if (p->state.current != HERO_STATE_HEIGHT_OR_TIMEOUT_RESPAWN_WAIT) {
             if (coll_sphere(p->capsule_radius + 0.03f, &p->motion.body_center, 2, 0) != 0) {
-                if (CollType() == 11) {
+                if (CollType() == GROUND_DEADLY) {
                     HeroL18_SetMoveState(HERO_STATE_HEIGHT_OR_TIMEOUT_RESPAWN_WAIT, 1);
                     return;
                 }
             }
         }
     }
-    if (s == 11) {
+    if (s == GROUND_DEADLY) {
         struct Hero *p = &g_hero;
-        p->selector_11 = 1;
+        p->on_deadly_ground = 1;
     }
-    if (s == 2) {
+    if (s == GROUND_MAGNET) {
         struct Hero *p = &g_hero;
         p->on_magnet_ground = 1;
     }
-    if (s == 4) {
+    if (s == GROUND_SLIDE) {
         struct Hero *p = &g_hero;
-        p->selector_4 = 1;
+        p->on_slide_ground = 1;
     }
-    if (s == 8) {
+    if (s == GROUND_SLIPPERY) {
         struct Hero *p = &g_hero;
         p->on_slip_ground = 1;
     }
-    if (s == 9) {
+    if (s == GROUND_NO_LEDGE) {
         struct Hero *p = &g_hero;
-        p->unk12EE = 1;
+        p->on_no_ledge_ground = 1;
     }
-    if (s == 12) {
+    if (s == GROUND_SLIPPERY_NO_LEDGE) {
         struct Hero *p = &g_hero;
         p->on_slip_ground = 1;
     }
     {
         struct Hero *p = &g_hero;
-        if (p->selector_4 != 0 && p->grounded_frames != 0) {
+        if (p->on_slide_ground != 0 && p->grounded_frames != 0) {
             t = p->state.control_mode;
             if (t != 16 && t != 20 && t != 7) {
                 HeroL18_SetMoveState(HERO_STATE_VOICE_SLOT_CLEANUP_IDLE_EXIT, 1);
@@ -113,7 +114,7 @@ void HeroL18_UpdateStateFlags(void) {
     }
     {
         struct Hero *p = &g_hero;
-        if (p->selector_3 != 0) {
+        if (p->on_quicksand != 0) {
             t = p->state.current;
             if (t != 104 && t != 123) {
                 if (absolute_float(p->sink_surface_z - (p->motion.pos.f[2] + 0.25f)) < 1.0f) {
@@ -136,7 +137,7 @@ void HeroL18_UpdateStateFlags(void) {
     }
     {
         struct Hero *p = &g_hero;
-        if (p->selector_11 != 0) {
+        if (p->on_deadly_ground != 0) {
             if (p->state.current != HERO_STATE_HEIGHT_OR_TIMEOUT_RESPAWN_WAIT) {
                 if (absolute_float(p->sink_surface_z - (p->motion.pos.f[2] + 0.25f)) < 1.0f) {
                     if (0.0f < p->sink_surface_z - p->motion.pos.f[2]) {
@@ -167,7 +168,6 @@ typedef struct {
     u8 *p34;
     u8 pad38[8];
 } T_210ce8;
-extern Hero g_hero;
 extern s32 veldin2_cinematic_mode MACRO_ADDR;
 extern T_210ce8 l18_moby_hurt_response_records[];
 extern s32 g_current_level_index MACRO_ADDR;

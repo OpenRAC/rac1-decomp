@@ -457,7 +457,7 @@ void swinging_door_update(struct Moby *moby) {
                 close = 1;
             }
             for (m = (struct Moby *)quartu_moby_list; m != 0; m = m->next) {
-                if (GetFlaggedPvarWord(m) == 0) {
+                if (get_moby_target_info_lvl(m) == 0) {
                     continue;
                 }
                 if (is_point_inside_clip_volume(&m->pos, vars->open_volume)) {
@@ -3042,7 +3042,7 @@ void quartu_cutscene_trigger_update(unsigned char *moby) {
                 update_hero_item_moby_flags();
                 if (data[1] != -1) {
                     char *p = quartu_cuboids + data[1] * 128;
-                    set_race_camera(p + 0x30, p + 0x70, HERO_STATE_IDLE, 1);
+                    place_hero(p + 0x30, p + 0x70, HERO_STATE_IDLE, 1);
                 }
             }
             break;
@@ -3296,7 +3296,7 @@ void codebot_slot_update(char *moby) {
             vec[2] = probe_ground_height(vec, 0, 0.5f);
             clear_u64_value(tmp);
             tmp[2] = FastAddRots(m->rot.z, 1.5707964f);
-            set_race_camera(vec, tmp, HERO_STATE_STAND_STILL, 0);
+            place_hero(vec, tmp, HERO_STATE_STAND_STILL, 0);
             {
                 int d = data[8];
                 if (d != -1)

@@ -1378,7 +1378,7 @@ s32 update_sand_mouse_fall_motion(void *ctx, struct Moby *m) {
                                                      sand_mouse_move_ctl_r.spread);
 }
 extern char novalis_coll_hit_h[] __asm__("D_L01_00174340");
-extern float *GetFlaggedPvarWord_t(void *) __asm__("func_L00_0025D390");
+extern float *get_moby_target_info_t(void *) __asm__("func_L00_0025D390");
 
 extern int coll_line_t(void *, void *, int, void *, void *) __asm__("func_L00_001EFFF0");
 
@@ -1400,7 +1400,7 @@ void *select_sand_mouse_spawn_target(void *moby, void *from, void *ang, float ya
         float dist, score, p2;
         if (((struct Moby *)t)->draw_dist == 0)
             continue;
-        hp = GetFlaggedPvarWord_t(t);
+        hp = get_moby_target_info_t(t);
         if (!(((struct Moby *)t)->flags & 0x1000) || t == 0 || *(char **)&((struct Moby *)t)->pclass == 0)
             continue;
         cls = *(short *)(*(char **)&((struct Moby *)t)->pclass + 0x46);
@@ -1477,7 +1477,7 @@ void update_sand_mouse_targeted_spawning(char *moby, char *state) {
                 if ((novalis_game_mode) != 2) {
                     char *r;
                     qcopy(&q, e + 0x10);
-                    r = GetFlaggedPvarWord(e);
+                    r = get_moby_target_info_lvl(e);
                     if (r != 0)
                         q.f[2] = q.f[2] + *(float *)(r + 0x10);
                     else

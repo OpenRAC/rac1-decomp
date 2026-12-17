@@ -109,7 +109,8 @@ void HeroL05_UpdateStateTransitions(void) {
                                     MobyBlendAnimation(m, 1, 0, scale_ticks(7));
                                 }
                             }
-                            if (0.61086524f < rilgar_lean_state.f258 || rilgar_lean_state.f254 > 0.43633232f) {
+                            if (0.61086524f < rilgar_hero_joint_eases[HERO_JOINT_HEAD].rot.f[2] ||
+                                rilgar_hero_joint_eases[HERO_JOINT_HEAD].rot.f[1] > 0.43633232f) {
                                 m = (unsigned char *)g_hero.items[3].moby;
                                 if (m != 0 && m[0x53] != 1) {
                                     MobyBlendAnimation(m, 1, 0, scale_ticks(12));
@@ -156,7 +157,8 @@ void HeroL05_UpdateStateTransitions(void) {
                             if (((unsigned char *)g_hero.items[3].moby2) != 0 &&
                                 ((unsigned char *)g_hero.items[3].moby2)[0x53] == 1) {
                                 if (fast_dec_timer(&g_hero.slot3_anim_timer)) {
-                                    if (0.55850536f > rilgar_lean_state.f258 && rilgar_lean_state.f254 < 0.34906584f &&
+                                    if (0.55850536f > rilgar_hero_joint_eases[HERO_JOINT_HEAD].rot.f[2] &&
+                                        rilgar_hero_joint_eases[HERO_JOINT_HEAD].rot.f[1] < 0.34906584f &&
                                         g_hero.items[3].state == 2) {
                                         g_hero.slot3_anim_timer =
                                             random_int_between(scale_ticks(110), scale_ticks(270));
@@ -795,7 +797,7 @@ void HeroL05_UpdateStateTransitions(void) {
                         }
                         break;
                     case HERO_STATE_VOICE_SLOT_CLEANUP_IDLE_EXIT:
-                        if (g_hero.selector_4 != 0) {
+                        if (g_hero.on_slide_ground != 0) {
                             break;
                         }
                         if (g_hero.unk1E0 != 0) {
@@ -969,7 +971,7 @@ void HeroL05_UpdateStateTransitions(void) {
                         if (g_hero.state_timer < scale_ticks(12) &&
                             (g_hero.state.prev2 != HERO_STATE_PACK_LONG_JUMP ||
                              (g_hero.state.prev != HERO_STATE_PACK_GLIDE && g_hero.state.prev != HERO_STATE_FALL)) &&
-                            g_hero.state.prev != HERO_STATE_JUMP_15 && g_hero.state.prev != HERO_STATE_PACK_JUMP &&
+                            g_hero.state.prev != HERO_STATE_HELI_JUMP && g_hero.state.prev != HERO_STATE_PACK_JUMP &&
                             g_hero.state.prev != HERO_STATE_PACK_LONG_JUMP &&
                             g_hero.state.prev != HERO_STATE_WATER_JUMP && g_hero.state.prev != HERO_STATE_SINK_JUMP &&
                             (g_controller_state.pressed & PAD_CROSS)) {
@@ -1343,9 +1345,9 @@ void HeroL05_UpdateStateTransitions(void) {
                     case HERO_STATE_PACK_JUMP:
                     case HERO_STATE_HIGH_JUMP:
                     case HERO_STATE_JUMP_12:
-                    case HERO_STATE_JUMP_13:
+                    case HERO_STATE_THRUSTER_JUMP:
                     case HERO_STATE_DOUBLE_JUMP:
-                    case HERO_STATE_JUMP_15:
+                    case HERO_STATE_HELI_JUMP:
                     case HERO_STATE_PACK_LONG_JUMP:
                     case HERO_STATE_WALL_JUMP:
                     case HERO_STATE_WATER_JUMP:
@@ -1385,7 +1387,7 @@ void HeroL05_UpdateStateTransitions(void) {
                             g_hero.state.current != HERO_STATE_WALL_JUMP &&
                             g_hero.state.current != HERO_STATE_WATER_JUMP &&
                             g_hero.state.current != HERO_STATE_SINK_JUMP &&
-                            g_hero.state.current != HERO_STATE_JUMP_15 &&
+                            g_hero.state.current != HERO_STATE_HELI_JUMP &&
                             g_hero.state.current != HERO_STATE_PACK_JUMP &&
                             g_hero.state.current != HERO_STATE_JUMP_FROM_RESPAWN_WAIT &&
                             (g_hero.state.current == HERO_STATE_DOUBLE_JUMP || scale_ticks(9) < g_hero.state_timer) &&
@@ -1416,7 +1418,8 @@ void HeroL05_UpdateStateTransitions(void) {
                             (g_hero.past_jump_apex == 0 || scale_ticks(10) < g_hero.frames_to_land) &&
                             g_hero.stick_magnitude < 0.3f &&
                             (g_hero.state.current == HERO_STATE_JUMP || g_hero.state.current == HERO_STATE_RUN_JUMP ||
-                             g_hero.state.current == HERO_STATE_JUMP_13 || g_hero.state.current == HERO_STATE_JUMP_15 ||
+                             g_hero.state.current == HERO_STATE_THRUSTER_JUMP ||
+                             g_hero.state.current == HERO_STATE_HELI_JUMP ||
                              g_hero.state.current == HERO_STATE_DOUBLE_JUMP)) {
                             if (pad_pressed_within((PAD_R2 | PAD_R1), scale_ticks(9), 0)) {
                                 if (hero_slot_item_id(3) != ITEM_THRUSTER_PACK) {
@@ -1648,8 +1651,8 @@ void HeroL05_UpdateStateTransitions(void) {
                                 g_hero.state.current != HERO_STATE_JUMP_FROM_RESPAWN_WAIT) {
                                 if (pad_pressed_within(PAD_CROSS, n, 0) ||
                                     g_hero.state.current == HERO_STATE_DOUBLE_JUMP ||
-                                    g_hero.state.current == HERO_STATE_JUMP_15 ||
-                                    g_hero.state.current == HERO_STATE_JUMP_13) {
+                                    g_hero.state.current == HERO_STATE_HELI_JUMP ||
+                                    g_hero.state.current == HERO_STATE_THRUSTER_JUMP) {
                                     if (g_hero.state.current != HERO_STATE_DOUBLE_JUMP &&
                                         g_hero.item_anim_active == 0 &&
                                         (g_hero.on_slip_ground == 0 || !(g_hero.ground_distance < 0.4f)) &&
@@ -1688,7 +1691,7 @@ void HeroL05_UpdateStateTransitions(void) {
                         }
                         if (g_hero.state_timer > scale_ticks(27)) {
                             if (g_hero.health.hp <= 0) {
-                                if (g_hero.selector_1 != 0) {
+                                if (g_hero.on_burning_ground != 0) {
                                     Hero_TryMoveStateL05(HERO_STATE_DEATH_DESCENT, 1);
                                     break;
                                 }
@@ -1880,7 +1883,7 @@ void HeroL05_UpdateStateTransitions(void) {
                         if (g_hero.anim_flags & 2) {
                             compute_hero_hoverboard_respawn_transform(v0, v1);
                             g_hero.board_air_yaw = v1[2];
-                            set_race_camera(v0, v1, HERO_STATE_HOVERBOARD, 1);
+                            place_hero(v0, v1, HERO_STATE_HOVERBOARD, 1);
                         }
                         break;
                     case HERO_STATE_HOVERBOARD_SPLASH:
@@ -1888,14 +1891,14 @@ void HeroL05_UpdateStateTransitions(void) {
                             g_hero.state_timer > g_hero.board_respawn_delay) {
                             compute_hero_hoverboard_respawn_transform(v0, v1);
                             g_hero.board_air_yaw = v1[2];
-                            set_race_camera(v0, v1, HERO_STATE_HOVERBOARD, 1);
+                            place_hero(v0, v1, HERO_STATE_HOVERBOARD, 1);
                         }
                         break;
                     case HERO_STATE_HOVERBOARD_WALL_HIT:
                         if (g_hero.anim_flags & 2) {
                             compute_hero_hoverboard_respawn_transform(v0, v1);
                             g_hero.board_air_yaw = v1[2];
-                            set_race_camera(v0, v1, HERO_STATE_HOVERBOARD, 1);
+                            place_hero(v0, v1, HERO_STATE_HOVERBOARD, 1);
                         }
                         break;
                     case HERO_STATE_HOLOGUISE_IDLE:

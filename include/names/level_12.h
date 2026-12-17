@@ -84,7 +84,7 @@
 #define spawn_blarg_trooper_death_effects                                          func_L12_002E8610
 #define process_helicopter_hits_and_reactivation                                   func_L12_002ED028
 #define update_hoven_turret_camera                                                 func_L12_003046C8
-#define hoven_hero_bones                                                           D_L12_0017AB80
+#define hoven_hero_joint_eases                                                     D_L12_0017AB80
 #define hoven_coll_hit                                                             D_L12_00174340
 #define hoven_ripple_patches                                                       D_L12_001CC1C0
 #define l12_camera                                                                 D_L12_00167180

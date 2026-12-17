@@ -36,16 +36,19 @@
 #include "overlays/shared/sound_playback.h"
 #include "overlays/shared/weapon_hud_and_counters.h"
 #include "overlays/shared/bolts_and_wrench.h"
+#include "enums/ground_type.h"
+
+extern int gameplay_event_frame_count MACRO_ADDR;
+extern unsigned char hero_globals_base[] NOT_SDA;
+extern CollisionHit coll_hit_result;
 extern MoveUsage item_usage[];
 extern unsigned int pad_held;
 extern MoveUsage usage_stats[];
 
 typedef u32 u128 __attribute__((mode(TI), aligned(16)));
 extern struct Hero g_hero;
-typedef int OvlQuad __attribute__((mode(TI)));
 
 extern s32 level_frame_counter MACRO_ADDR;
-extern CollisionHit coll_hit_result;
 
 extern s32 probe_hero_forward_collision_v(f32 *, f32, f32) __asm__("func_L00_0020A8B8");
 
@@ -126,10 +129,10 @@ struct AnimSeq_21D50;
 typedef struct {
     s32 w0;
     u8 pad4[0x70 - 4];
-} Entry70_2215c8_21D50;
+} HeroCountdown;
 extern struct PadState g_controller_state_r __asm__("D_0013CA40");
-extern Entry70_2215c8_21D50 D_L00_001799F0[];
-extern short D_L00_0015F6A8_21D50 SDATA(D_L00_0015F6A8);
+extern HeroCountdown l00_hero_countdown_records[];
+extern int cinematic_mode_s SDATA(cinematic_mode); /* KEPT: the same variable, read through the gp here */
 extern u8 gHaveBoltGrabber NOT_SDA;
 extern f32 g_frame_time_r __asm__("D_0015EE6C") MACRO_ADDR;
 
@@ -197,7 +200,7 @@ void update_hero_timers_and_reach_state(void) {
         g_hero.stick_held_frames++;
     }
     if (g_hero.vehicle_toggle_timer != 0 && FastDecTimer(&g_hero.vehicle_toggle_timer) != 0 && g_hero.health.hp != 0 &&
-        (*(s32 *)&D_L00_0015F6A8_21D50) == 0) {
+        cinematic_mode_s == 0) {
         if (g_hero.vehicle_mode == HERO_AS_HOLOGUISE) {
             exit_hero_vehicle_mode();
             if (pad_pressed_within_r(PAD_SQUARE, scale_ticks(18), 0)) {
@@ -283,7 +286,6 @@ skip:
         hero_respawn();
     }
 }
-extern unsigned char hero_globals_base[] NOT_SDA;
 extern float g_frame_time MACRO_ADDR;
 extern float g_frame_scale_sq MACRO_ADDR;
 
@@ -494,7 +496,6 @@ extern int truncate_float_to_s32(float);
 extern int cinematic_mode MACRO_ADDR;
 extern int water_patches MACRO_ADDR;
 extern int water_patch_count MACRO_ADDR;
-extern int gameplay_event_frame_count MACRO_ADDR;
 extern int g_current_level_index MACRO_ADDR;
 extern float g_frame_time_sq MACRO_ADDR;
 extern int pal_mode MACRO_ADDR;
@@ -720,15 +721,15 @@ int HeroEnterMoveState(int state, int play_anim) {
             g_hero.surface_still_timer = 0;
             if (g_hero.state.prev_control_mode == HERO_MODE_SWIM) {
                 if ((float)g_hero.underwater_air < 2500.0f) {
-                    help_queue_add(8, scale_ticks(30), 0);
+                    queue_hero_sound(8, scale_ticks(30), 0);
                 } else if ((float)g_hero.underwater_air < 7500.0f) {
-                    help_queue_add(7, scale_ticks(27), 0);
+                    queue_hero_sound(7, scale_ticks(27), 0);
                 }
                 if (g_hero.state.prev_control_mode == HERO_MODE_SWIM) {
                     if ((float)g_hero.underwater_air < 2500.0f) {
-                        help_queue_add(8, scale_ticks(30), 0);
+                        queue_hero_sound(8, scale_ticks(30), 0);
                     } else if ((float)g_hero.underwater_air < 7500.0f) {
-                        help_queue_add(7, scale_ticks(40), 0);
+                        queue_hero_sound(7, scale_ticks(40), 0);
                     }
                 }
             }
@@ -1301,9 +1302,9 @@ int HeroEnterMoveState(int state, int play_anim) {
         case HERO_STATE_PACK_JUMP:
         case HERO_STATE_HIGH_JUMP:
         case HERO_STATE_JUMP_12:
-        case HERO_STATE_JUMP_13:
+        case HERO_STATE_THRUSTER_JUMP:
         case HERO_STATE_DOUBLE_JUMP:
-        case HERO_STATE_JUMP_15:
+        case HERO_STATE_HELI_JUMP:
         case HERO_STATE_PACK_LONG_JUMP:
         case HERO_STATE_WALL_JUMP:
         case HERO_STATE_WATER_JUMP:
@@ -1546,7 +1547,6 @@ int HeroEnterMoveState(int state, int play_anim) {
                 g_hero.fall_delay_frames = scale_ticks(90);
                 g_hero.glide_min_frames = scale_ticks(70);
             } else if (g_hero.state.current == HERO_STATE_PACK_LONG_JUMP) {
-
                 g_hero.jump_height = 1.5f;
                 g_hero.takeoff_frame = scale_ticks(5);
                 g_hero.jump_capsule_bottom = 0.8f;
@@ -1613,8 +1613,7 @@ int HeroEnterMoveState(int state, int play_anim) {
                 g_hero.wall_jump_used = 1;
                 g_hero.item_select_blocked = 1;
                 g_hero.jump_allows_items = 1;
-            } else if (g_hero.state.current == HERO_STATE_JUMP_13) {
-
+            } else if (g_hero.state.current == HERO_STATE_THRUSTER_JUMP) {
                 g_hero.jump_height = 0.1f;
                 g_hero.takeoff_frame = scale_ticks(9);
                 g_hero.jump_capsule_bottom = 0.6f;
@@ -1638,7 +1637,7 @@ int HeroEnterMoveState(int state, int play_anim) {
                 g_hero.keyed_anim_target_frame = scale_ticks(45);
                 g_hero.velocity_keys = hero_state_d_jump_velocity_keys;
                 g_hero.can_chain_high_jump = 1;
-            } else if (g_hero.state.current == HERO_STATE_JUMP_15) {
+            } else if (g_hero.state.current == HERO_STATE_HELI_JUMP) {
                 g_hero.jump_height = 1.9f;
                 g_hero.takeoff_frame = scale_ticks(9);
                 g_hero.jump_capsule_bottom = 0.6f;
@@ -1752,12 +1751,12 @@ int HeroEnterMoveState(int state, int play_anim) {
                     set_hero_animation(CLANK_ANIM_LEDGE_JUMP, 0, scale_ticks(4));
                 } else if (g_hero.state.current == HERO_STATE_WALL_JUMP) {
                     set_hero_animation(HERO_ANIM_WALL_JUMP, 2, scale_ticks(7));
-                } else if (g_hero.state.current == HERO_STATE_JUMP_13) {
-                    set_hero_animation(HERO_ANIM_JUMP_13, 0, scale_ticks(5));
+                } else if (g_hero.state.current == HERO_STATE_THRUSTER_JUMP) {
+                    set_hero_animation(HERO_ANIM_THRUSTER_JUMP, 0, scale_ticks(5));
                 } else if (g_hero.state.current == HERO_STATE_DOUBLE_JUMP) {
                     set_hero_animation(HERO_ANIM_DOUBLE_JUMP, 3, scale_ticks(7));
                     g_hero.anim_speed = frame_scale * 0.8f;
-                } else if (g_hero.state.current == HERO_STATE_JUMP_15) {
+                } else if (g_hero.state.current == HERO_STATE_HELI_JUMP) {
                     set_hero_animation(HERO_ANIM_JUMP_15, 0, scale_ticks(5));
                 } else if (g_hero.state.current == HERO_STATE_HIGH_JUMP) {
                     int anim;
@@ -2461,7 +2460,6 @@ int try_start_hero_weapon_fire_state(void) {
 typedef u32 u128_27F48 __attribute__((mode(TI), aligned(16)));
 struct Moby;
 extern unsigned char item_available[];
-extern unsigned int pad_held;
 extern int hero_control_mode_11_flag[];
 
 extern int HeroEnterMoveState(int, int);
@@ -2522,9 +2520,7 @@ on_surface:
     return 0;
 }
 
-extern float collision_hit_z;
 extern int level_frame_counter MACRO_ADDR;
-
 
 /* Puts a hero who has reached the water into it: on its surface, or straight under it when there is ground above them.
    Returns whether it did. */
@@ -2585,8 +2581,8 @@ int try_enter_hero_water_state(void) {
         hero_get_collision_ray_endpoints(&from, &to, 0, ray_length, 1.3f);
         if (coll_line(&from, &to, 2, g_hero.moby, 0) != 0) {
             g_hero.ground_type = CollType();
-            if (g_hero.ground_type == 0) {
-                from.f[2] = collision_hit_z - 0.01f;
+            if (g_hero.ground_type == GROUND_WATER) {
+                from.f[2] = coll_hit_result.point.f[2] - 0.01f;
                 if (coll_line(&from, &to, 2, g_hero.moby, 0) == 0) {
                     HeroEnterMoveState(HERO_STATE_SWIM_IDLE, 1);
                     return 1;

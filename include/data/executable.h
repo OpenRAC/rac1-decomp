@@ -46,7 +46,7 @@ extern int resident_class_original_field_2c[];
 extern int D_001B3900[];
 extern char sif_lib_version_string[];
 extern unsigned char small_font_metrics[];
-extern short sound_volume_10;
+extern float big_head_clank_scale SDATA(big_head_clank_scale);
 extern float tfrag_render_ranges[3];
 extern char vendor_state[];
 

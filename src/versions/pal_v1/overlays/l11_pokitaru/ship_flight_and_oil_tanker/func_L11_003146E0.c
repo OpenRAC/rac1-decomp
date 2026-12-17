@@ -216,7 +216,7 @@ void jet_fighter_update(Moby *moby) {
                 moby->scale = *(float *)(*(char **)&moby->pclass + 0x24);
                 refresh_moby_spatial_bounds_from_basis(moby);
                 e = path_points_14b0 + d->iFC * 128;
-                set_race_camera(e + 0x30, e + 0x70, HERO_STATE_IDLE, 1);
+                place_hero(e + 0x30, e + 0x70, HERO_STATE_IDLE, 1);
                 if (d->h12C != -1) {
                     char *e = voice_pool + d->h12C * 112;
                     if (*(void **)(e + 0x88) == moby && *(unsigned char *)(e + 0x74) != 0) {
@@ -277,7 +277,7 @@ void jet_fighter_update(Moby *moby) {
                         } else {
                             char *e;
                             e = path_points_14b0 + d->iFC * 128;
-                            set_race_camera(e + 0x30, e + 0x70, HERO_STATE_IDLE, 1);
+                            place_hero(e + 0x30, e + 0x70, HERO_STATE_IDLE, 1);
                         }
                         if (moby->mission != 255) {
                             jet_clear_persistent(moby->mission);

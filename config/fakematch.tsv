@@ -106,35 +106,53 @@ src/overlays/shared/follow_camera.c	return_follow_camera_no_collision	kept	the u
 src/overlays/shared/hero_animation_slots.c	-	kept	items[i] adds in another order
 src/overlays/shared/hero_animation_slots.c	apply_hero_motion_and_resolve_collisions	kept	Hero.move_impulse
 src/overlays/shared/hero_animation_slots.c	apply_hero_motion_and_resolve_collisions	kept	resolved_velocity; the pointers below go from it
-src/overlays/shared/hero_animation_slots.c	build_scaled_hero_move_impulse	kept	Hero.move_impulse; q is the hero
-src/overlays/shared/hero_animation_slots.c	correct_hero_ground_penetration	kept	the fields below go from Hero.motion.pos.z
+src/overlays/shared/hero_animation_slots.c	find_grind_rail	kept	a plain copy; qcopy changes the registers
 src/overlays/shared/hero_animation_slots.c	hero_get_collision_ray_endpoints	kept	back from Hero.gravity_dir to motion.pos
 src/overlays/shared/hero_animation_slots.c	hero_integrate_velocity	kept	Hero.takeoff_pos
 src/overlays/shared/hero_animation_slots.c	resolve_hero_collisions_with_history	kept	Hero.motion.pos; table is Hero.pos_history
 src/overlays/shared/hero_animation_slots.c	resolve_hero_current_position_collisions	kept	Hero.motion.pos; the state is read from it
+src/overlays/shared/hero_animation_slots.c	resolve_hero_current_position_collisions	kept	state.current
 src/overlays/shared/hero_animation_slots.c	resolve_hero_current_position_collisions	kept	to wall_contact_normal and wall_contact_point
 src/overlays/shared/hero_animation_slots.c	scale_hero_motion	kept	Hero.motion.displacement
 src/overlays/shared/hero_animation_slots.c	score_hero_target_candidate	kept	to Hero.motion.pos, with the hero from it below
 src/overlays/shared/hero_animation_slots.c	steer_hero_planar_velocity	kept	Hero.motion.velocity; momentum and move_impulse go from it
+src/overlays/shared/hero_animation_slots.c	steer_hero_planar_velocity	kept	Hero.move_impulse
 src/overlays/shared/hero_animation_slots.c	turn_hero_toward_transformed_move_direction	kept	Hero.motion.move_dir; the fields below go from it
 src/overlays/shared/hero_animation_slots.c	update_hero_item_mobys	kept	no field yet
 src/overlays/shared/hero_animation_slots.c	update_hero_item_mobys	kept	the same
+src/overlays/shared/hero_animation_slots.c	update_hero_item_rotation_from_history	kept	fp[i], added the other way round
 src/overlays/shared/hero_animation_slots.c	update_hero_item_slot_blends	kept	seq, then prev_seq
 src/overlays/shared/hero_animation_slots.c	update_hero_offset_rail_candidate	kept	the rail point of the hero (+0x5E0); pad2 goes from it
 src/overlays/shared/hero_gadget_use.c	-	kept	items[i] adds in another order
 src/overlays/shared/hero_gadget_use.c	apply_hero_item_slot_selection	kept	selected_item[i] gives other registers
 src/overlays/shared/hero_gadget_use.c	compute_hero_hoverboard_respawn_transform	kept	the header of the path is as long as a point, and retail adds the index first, so this is the path
+src/overlays/shared/hero_high_jump_input.c	-	kept	read through the gp here
+src/overlays/shared/hero_high_jump_input.c	update_hero_locomotion_state	kept	g_frame_time, reached from the variable before it
 src/overlays/shared/hero_idle_and_animation.c	emit_hero_timed_effects	kept	the other fields go from it, base is the hero
+src/overlays/shared/hero_idle_and_animation.c	lookup_help_id_pair	kept	added the other way round
+src/overlays/shared/hero_idle_and_animation.c	release_and_clear_hero_voice_slots	kept	mb[i], added the other way round
+src/overlays/shared/hero_idle_and_animation.c	scan_hero_input_sequences	kept	b[k], added the other way round
 src/overlays/shared/hero_idle_and_animation.c	update_hero_idle_random_rotation_targets	kept	idle_joint_rot[1].f[2]
 src/overlays/shared/hero_idle_and_animation.c	update_hero_idle_random_rotation_targets	kept	idle_joint_rot[2].f[2]
+src/overlays/shared/hero_idle_and_animation.c	update_moby_pulsing_glow_effects	kept	big_head_clank_scale, from the volume table
 src/overlays/shared/hero_mapped_animations.c	add_hero_gravity_offset	kept	gravity_dir by its address
 src/overlays/shared/hero_mapped_animations.c	blend_hero_slot3_animation_pair	kept	each one in a local first, as retail holds it across the scale_ticks call
 src/overlays/shared/hero_mapped_animations.c	compute_hero_ground_aligned_heading	kept	motion.rot by its address, which base is then made from
 src/overlays/shared/hero_mapped_animations.c	configure_moby_from_source_bone4	kept	this order, and the four frame and seq bytes cleared as one word
 src/overlays/shared/hero_mapped_animations.c	request_hero_target_pose	kept	target_pose by its address, which base is then made from
 src/overlays/shared/hero_mapped_animations.c	select_hero_slot3_animation_pair	kept	tbl + n and &tbl[n] add in another order
+src/overlays/shared/hero_steering_and_tilt.c	spawn_hero_radial_particle_burst	marked	the empty test keeps yaw alive after the loop, which puts i-- where retail has it
+src/overlays/shared/hero_update_bone_attachment.c	-	kept	the same variable, read through the gp here
+src/overlays/shared/hero_update_ground_material.c	-	kept	the same variable, read through the gp here
+src/overlays/shared/hero_update_ground_material.c	air_accel	kept	Hero.motion.velocity; momentum and move_impulse go from it
+src/overlays/shared/hero_update_ground_material.c	air_accel	kept	Hero.move_impulse
+src/overlays/shared/hero_update_ground_material.c	resolve_hero_position_with_collision_queries	kept	Hero.motion.pos; the state is read from it
+src/overlays/shared/hero_update_ground_material.c	resolve_hero_position_with_collision_queries	kept	state.current
+src/overlays/shared/hero_update_ground_material.c	resolve_hero_position_with_collision_queries	kept	to wall_contact_normal and wall_contact_point
+src/overlays/shared/hero_update_ledge_grab.c	-	kept	the same variable, read through the gp here
 src/overlays/shared/hero_vehicle_and_collision.c	-	kept	a small type, for the gp-relative address; HeroVelocityKey[]
 src/overlays/shared/hero_vehicle_and_collision.c	-	kept	a small type, for the gp-relative address; int[2][2]
+src/overlays/shared/hero_vehicle_and_collision.c	-	kept	the same variable, read through the gp here
 src/overlays/shared/hero_vehicle_and_collision.c	try_transition_hero_water_state	kept	declared as a function without a result, so the compiler does not merge this call with the one above
 src/overlays/shared/level_runtime_and_menus.c	-	marked	a second view of map_menu_state. One view with casts matches, but reads worse
 src/overlays/shared/moby_drops_and_death.c	-	kept	short and MACRO_ADDR select how each function addresses this global

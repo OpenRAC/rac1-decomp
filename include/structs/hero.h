@@ -51,10 +51,33 @@ struct MobyTrail {
  * A slot change clears +0x1A, sets +0x20 to 3 and blends the moby (2, 0, 2).
  */
 /* A 0xB0-byte record FUN_L00_00205168 eases toward its targets; the
-   D_L00_0017A780 table FUN_L00_002054e8 walks has the same layout. */
-/* What the records of the table are for, as far as known: 1 to 3 the neck and head, 4 and 5 the feet, 6 and 7 the
-   legs, 8 and 9 the arms, 12 the body, 13 to 16 idle turns, 17 Ratchet's big head, 18, 25 and 28 Clank's, 30 the
-   Hologuise's. */
+   hero_joint_eases table that update_hero_easing_records walks has the same layout. */
+/* What the records of hero_joint_eases are for, as far as known. The names come from how the code moves them. */
+enum HeroJoint {
+    HERO_JOINT_BASE = 0,
+    HERO_JOINT_NECK = 1,
+    HERO_JOINT_HEAD_BASE = 2,
+    HERO_JOINT_HEAD = 3,
+    HERO_JOINT_FOOT_1 = 4,
+    HERO_JOINT_FOOT_2 = 5,
+    HERO_JOINT_LEG_1 = 6,
+    HERO_JOINT_LEG_2 = 7,
+    HERO_JOINT_ARM_1 = 8,
+    HERO_JOINT_ARM_2 = 9,
+    HERO_JOINT_BODY = 12,
+    HERO_JOINT_TAIL_1 = 13, /* the tail is (assumed): four joints that trail behind a turn */
+    HERO_JOINT_TAIL_2 = 14,
+    HERO_JOINT_TAIL_3 = 15,
+    HERO_JOINT_TAIL_4 = 16,
+    HERO_JOINT_BIG_HEAD = 17,
+    HERO_JOINT_PACK = 18, /* the pack, or Clank, on Ratchet's back */
+    CLANK_JOINT_NECK = 24,
+    CLANK_JOINT_HEAD = 25,
+    CLANK_JOINT_BASE = 26,
+    CLANK_JOINT_BIG_HEAD = 28,
+    HOLOGUISE_JOINT_HEAD = 30
+};
+
 /* A manipulator record eased by FUN_L00_00205168: it moves rot and pos toward
    their targets, then rebuilds quat, scale3 and translation (the part
    attach_manipulator, FUN_0020cb10, hands to the moby) from them. */
@@ -80,6 +103,14 @@ struct HeroEase {
 
 /* A manipulator record: an eased transform attached to one of the hero's
    joints while rand_timer runs (FUN_L00_002056a8). */
+/* A sound the hero makes after some frames (queue_hero_sound). */
+struct HeroDelayedSound {
+    s16 used;
+    s16 sound;
+    s16 delay;
+    s16 flags; /* for Moby_PlaySound */
+};
+
 struct HeroManipulator {
     u8 anim_joint; /* 0x00 */
     u8 attached; /* 0x01 */
@@ -353,7 +384,7 @@ struct Hero {
     void *platform_moby; /* 0x360: attached moby (FUN_L00_00233f80) */
     s32 attach_flags; /* 0x364: attach flags, bits 0 and 1 */
     u8 pad_368[72];
-    f32 unk3B0; /* 0x3B0 */
+    f32 slide_control; /* 0x3B0: how much of the way the stick asks for a sliding hero goes, 1 for all */
     union {
         f32 f;
         s32 i;
@@ -494,10 +525,8 @@ struct Hero {
     Vec4 basis[3]; /* 0x640: rotation rows (transform_vector_by_basis) */
     f32 facing_x; /* 0x670 */
     f32 facing_y; /* 0x674 */
-    u8 pad_678[12];
-    f32 basis_pitch; /* 0x684 */
-    f32 held_pose_yaw; /* 0x688 */
-    u8 pad_68C[4];
+    u8 pad_678[8];
+    Vec4 held_pose_rot; /* 0x680: the angles of the pose that the held items go by */
     f32 surface_bob; /* 0x690: height above the resting height in the water */
     f32 surface_bob_vel; /* 0x694 */
     s32 surface_still_timer; /* 0x698: no paddling yet while it runs */
@@ -606,9 +635,9 @@ struct Hero {
     u8 pad_918[8];
     Vec4
         move_impulse; /* 0x920: one-frame displacement; the hero update adds it to motion.pos and clears it (some states; zero while running) */
-    f32 unk930; /* 0x930 */
-    f32 unk934; /* 0x934 */
-    f32 unk938; /* 0x938 */
+    f32 impulse_speed; /* 0x930: build_scaled_hero_move_impulse makes move_impulse from these three */
+    f32 impulse_pitch; /* 0x934 */
+    f32 impulse_yaw; /* 0x938 */
     u8 pad_93C[4];
     f32 fall_state_gravity; /* 0x940 */
     f32 stickless_decel; /* 0x944 */
@@ -708,20 +737,20 @@ struct Hero {
     u8 pad_1070[32];
     struct HeroItemSlot items[7]; /* 0x1090: item slots; slot 0 is the equipped gadget */
     u8 pad_12C0[32];
-    s16 ground_type; /* 0x12E0 */
+    s16 ground_type; /* 0x12E0: enum GroundType */
     u8 on_ice_ground; /* 0x12E2 */
-    u8 selector_4; /* 0x12E3 */
+    u8 on_slide_ground; /* 0x12E3 */
     u8 base_condition; /* 0x12E4 */
-    u8 selector_1; /* 0x12E5 */
-    u8 selector_3; /* 0x12E6 */
+    u8 on_burning_ground; /* 0x12E5 */
+    u8 on_quicksand; /* 0x12E6 */
     u8 on_magnet_ground; /* 0x12E7 */
     u8 selector_5; /* 0x12E8 */
     u8 unk12E9; /* 0x12E9 */
     u8 on_slip_ground; /* 0x12EA */
-    u8 selector_11; /* 0x12EB */
-    u8 selector_13; /* 0x12EC */
+    u8 on_deadly_ground; /* 0x12EB */
+    u8 on_sink_ground; /* 0x12EC */
     u8 ground_sound_class; /* 0x12ED */
-    u8 unk12EE; /* 0x12EE */
+    u8 on_no_ledge_ground; /* 0x12EE */
     u8 pad_12EF;
     f32 item_history[16][3][4]; /* 0x12F0: rotations of the item in the hand, in the last frames */
     struct Moby *ship_moby; /* 0x15F0: the ship the hero is flying (l17 fighter_jet_update) */
@@ -841,7 +870,7 @@ struct Hero {
     s32 item_history_delay; /* 0x21C0: how many of the last rows count */
     u8 cheat_moves[16]; /* 0x21C4: ring of the last moves, to find the cheat codes in */
     s32 cheat_moves_index; /* 0x21D4 */
-    s16 unk21D8[8][4]; /* 0x21D8: 8 slots of four s16 */
+    struct HeroDelayedSound delayed_sounds[8]; /* 0x21D8 */
     union {
         struct {
             s32 grind_voice; /* 0x2218: voice of sound slot 0, -1 = none (slots 0-7 run to 0x2234, FUN_L00_00206c08) */

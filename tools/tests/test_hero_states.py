@@ -53,8 +53,8 @@ class HeroStatesTest(unittest.TestCase):
     def test_ranges_and_pose_calls(self):
         self.assertEqual(hs.rewrite("if (g_hero.state.current >= 7) x();", TABLE),
                          ("if (g_hero.state.current >= HERO_STATE_JUMP) x();", 1))
-        self.assertEqual(hs.rewrite("set_race_camera(p, p + 16, 7, 1);", TABLE),
-                         ("set_race_camera(p, p + 16, HERO_STATE_JUMP, 1);", 1))
+        self.assertEqual(hs.rewrite("place_hero(p, p + 16, 7, 1);", TABLE),
+                         ("place_hero(p, p + 16, HERO_STATE_JUMP, 1);", 1))
 
 
 if __name__ == "__main__":

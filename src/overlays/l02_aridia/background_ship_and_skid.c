@@ -570,7 +570,7 @@ void update_skid_mcmarx_relocation_sequence(char *moby) {
         fx_pos[1] += FastSin(m->rot.z) * 1.5f;
         clear_u64_value(fx_rot);
         fx_rot[2] = FastAddRots(m->rot.z, 3.1415927f);
-        set_race_camera(fx_pos, fx_rot, HERO_STATE_IDLE, 1);
+        place_hero(fx_pos, fx_rot, HERO_STATE_IDLE, 1);
         {
             int i0 = data->slot_a;
             int i1 = data->slot_b;

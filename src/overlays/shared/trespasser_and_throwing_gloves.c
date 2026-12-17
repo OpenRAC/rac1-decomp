@@ -193,7 +193,7 @@ extern int coll_hit_result[];
 extern M44 *g_coll_hit_moby;
 extern f32 g_frame_time_sq MACRO_ADDR;
 
-extern u8 *GetFlaggedPvarWord_r(struct Moby *) __asm__("func_L00_0025D390");
+extern u8 *get_moby_target_info_r(struct Moby *) __asm__("func_L00_0025D390");
 extern int move_moby_with_collision_integer_radius_v(void *, void *, int, int, float,
                                                      float) __asm__("func_L00_00259B08");
 
@@ -364,7 +364,7 @@ void doom_bot_update(M44 *moby) {
             target = data->target_moby;
             if (target && target->state != 254 && target->state != 253) {
                 height = target->position.v.z;
-                aim = (Aim44 *)GetFlaggedPvarWord_r((struct Moby *)data->target_moby);
+                aim = (Aim44 *)get_moby_target_info_r((struct Moby *)data->target_moby);
                 reach = speed;
                 if (aim) {
                     reach = speed + IntToFloat(aim->radius) * 0.125f;
@@ -1022,7 +1022,7 @@ typedef struct {
 } DeliveryStats;
 extern DeliveryStats item_usage;
 extern struct Moby *active_mobies[];
-extern u8 *GetFlaggedPvarWord_r(struct Moby *) __asm__("func_L00_0025D390");
+extern u8 *get_moby_target_info_r(struct Moby *) __asm__("func_L00_0025D390");
 extern struct PadState g_controller_state;
 
 extern s32 gameplay_event_frame_count MACRO_ADDR;
@@ -1160,7 +1160,7 @@ void bomb_glove_update(struct Moby *moby) {
             struct Moby *candidate;
             g_hero_r3.throw_target = 0;
             while ((candidate = active_mobies[entry]) != 0) {
-                u8 *data = GetFlaggedPvarWord_r(candidate);
+                u8 *data = get_moby_target_info_r(candidate);
                 if ((s8)candidate->state >= 0 && data && (candidate->flags & 0x1000)) {
                     f32 candidateAngle, elevation, difference;
                     qcopy(&temporary.arc, &candidate->pos);

@@ -214,7 +214,7 @@
 #define novalis_game_mode                                                D_L01_0015F6A8
 #define novalis_zero_vec                                                 D_L01_0015F660
 #define sand_mouse_move_ctl                                              D_L01_001DEE08
-#define novalis_lean_state                                               D_L01_0017AB80
+#define novalis_hero_joint_eases                                         D_L01_0017AB80
 #define novalis_coll_hit                                                 D_L01_00174340
 #define novalis_paths                                                    D_L01_001B0C30
 #define novalis_hero_speed_steps                                         D_L01_0017C2B8

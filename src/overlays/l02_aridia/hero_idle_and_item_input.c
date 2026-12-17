@@ -36,6 +36,7 @@
 #include "pvars/swing_target.h"
 #include "overlays/l02_aridia/hero_movement.h"
 #include "structs/hero_speed_step.h"
+
 extern Hero g_hero;
 extern MoveUsage item_usage[];
 extern MoveUsage usage_stats[];
@@ -569,9 +570,9 @@ int HeroL02_SetMoveState(int state, int play_anim) {
         case HERO_STATE_PACK_JUMP:
         case HERO_STATE_HIGH_JUMP:
         case HERO_STATE_JUMP_12:
-        case HERO_STATE_JUMP_13:
+        case HERO_STATE_THRUSTER_JUMP:
         case HERO_STATE_DOUBLE_JUMP:
-        case HERO_STATE_JUMP_15:
+        case HERO_STATE_HELI_JUMP:
         case HERO_STATE_PACK_LONG_JUMP:
         case HERO_STATE_WALL_JUMP:
         case HERO_STATE_WATER_JUMP:
@@ -743,7 +744,7 @@ int HeroL02_SetMoveState(int state, int play_anim) {
                 g_hero.wall_jump_used = 1;
                 g_hero.item_select_blocked = 1;
                 g_hero.jump_allows_items = 1;
-            } else if (g_hero.state.current == HERO_STATE_JUMP_13) {
+            } else if (g_hero.state.current == HERO_STATE_THRUSTER_JUMP) {
 
                 g_hero.jump_height = 0.1f;
                 g_hero.takeoff_frame = scale_ticks(9);
@@ -768,7 +769,7 @@ int HeroL02_SetMoveState(int state, int play_anim) {
                 g_hero.keyed_anim_target_frame = scale_ticks(45);
                 g_hero.velocity_keys = aridia_hero_state_d_jump_velocity_keys;
                 g_hero.can_chain_high_jump = 1;
-            } else if (g_hero.state.current == HERO_STATE_JUMP_15) {
+            } else if (g_hero.state.current == HERO_STATE_HELI_JUMP) {
                 g_hero.jump_height = 1.9f;
                 g_hero.takeoff_frame = scale_ticks(9);
                 g_hero.jump_capsule_bottom = 0.6f;
@@ -863,12 +864,12 @@ int HeroL02_SetMoveState(int state, int play_anim) {
                     set_hero_animation(HERO_ANIM_LEDGE_JUMP, 0, scale_ticks(4));
                 } else if (g_hero.state.current == HERO_STATE_WALL_JUMP) {
                     set_hero_animation(HERO_ANIM_WALL_JUMP, 2, scale_ticks(7));
-                } else if (g_hero.state.current == HERO_STATE_JUMP_13) {
-                    set_hero_animation(HERO_ANIM_JUMP_13, 0, scale_ticks(5));
+                } else if (g_hero.state.current == HERO_STATE_THRUSTER_JUMP) {
+                    set_hero_animation(HERO_ANIM_THRUSTER_JUMP, 0, scale_ticks(5));
                 } else if (g_hero.state.current == HERO_STATE_DOUBLE_JUMP) {
                     set_hero_animation(HERO_ANIM_DOUBLE_JUMP, 3, scale_ticks(7));
                     g_hero.anim_speed = frame_scale * 0.8f;
-                } else if (g_hero.state.current == HERO_STATE_JUMP_15) {
+                } else if (g_hero.state.current == HERO_STATE_HELI_JUMP) {
                     set_hero_animation(HERO_ANIM_JUMP_15, 0, scale_ticks(5));
                 } else if (g_hero.state.current == HERO_STATE_HIGH_JUMP) {
                     int anim;
@@ -1286,7 +1287,7 @@ extern int l02_hero_run_start_frame MACRO_ADDR;
 extern int aridia_hero_double_tap_timer SDATA(aridia_hero_double_tap_timer);
 
 extern int aridia_hero_state_1e_clear_word;
-extern HeroBoneScalars aridia_lean_state;
+extern struct HeroEase aridia_hero_joint_eases[];
 extern HeroIdleFidget l02_idle_fidget_records[];
 extern HeroItemDefView aridia_item_defs[];
 extern HeroAttackRecord aridia_attack_records_rec[] __asm__("D_L02_0017C2A8");
@@ -1406,7 +1407,8 @@ void HeroL02_UpdateStateTransitions(void) {
                                     MobyBlendAnimation(m, 1, 0, scale_ticks(7));
                                 }
                             }
-                            if (0.61086524f < aridia_lean_state.f258 || aridia_lean_state.f254 > 0.43633232f) {
+                            if (0.61086524f < aridia_hero_joint_eases[HERO_JOINT_HEAD].rot.f[2] ||
+                                aridia_hero_joint_eases[HERO_JOINT_HEAD].rot.f[1] > 0.43633232f) {
                                 m = (unsigned char *)g_hero.items[3].moby;
                                 if (m != 0 && m[0x53] != 1) {
                                     MobyBlendAnimation(m, 1, 0, scale_ticks(12));
@@ -1453,7 +1455,8 @@ void HeroL02_UpdateStateTransitions(void) {
                             if (((unsigned char *)g_hero.items[3].moby2) != 0 &&
                                 ((unsigned char *)g_hero.items[3].moby2)[0x53] == 1) {
                                 if (fast_dec_timer(&g_hero.slot3_anim_timer)) {
-                                    if (0.55850536f > aridia_lean_state.f258 && aridia_lean_state.f254 < 0.34906584f &&
+                                    if (0.55850536f > aridia_hero_joint_eases[HERO_JOINT_HEAD].rot.f[2] &&
+                                        aridia_hero_joint_eases[HERO_JOINT_HEAD].rot.f[1] < 0.34906584f &&
                                         g_hero.items[3].state == 2) {
                                         g_hero.slot3_anim_timer =
                                             random_int_between(scale_ticks(110), scale_ticks(270));
@@ -2113,7 +2116,7 @@ void HeroL02_UpdateStateTransitions(void) {
                         if (g_hero.state_timer < scale_ticks(12) &&
                             (g_hero.state.prev2 != HERO_STATE_PACK_LONG_JUMP ||
                              (g_hero.state.prev != HERO_STATE_PACK_GLIDE && g_hero.state.prev != HERO_STATE_FALL)) &&
-                            g_hero.state.prev != HERO_STATE_JUMP_15 && g_hero.state.prev != HERO_STATE_PACK_JUMP &&
+                            g_hero.state.prev != HERO_STATE_HELI_JUMP && g_hero.state.prev != HERO_STATE_PACK_JUMP &&
                             g_hero.state.prev != HERO_STATE_PACK_LONG_JUMP &&
                             g_hero.state.prev != HERO_STATE_WATER_JUMP && g_hero.state.prev != HERO_STATE_SINK_JUMP &&
                             (g_controller_state.pressed & PAD_CROSS)) {
@@ -2488,9 +2491,9 @@ void HeroL02_UpdateStateTransitions(void) {
                     case HERO_STATE_PACK_JUMP:
                     case HERO_STATE_HIGH_JUMP:
                     case HERO_STATE_JUMP_12:
-                    case HERO_STATE_JUMP_13:
+                    case HERO_STATE_THRUSTER_JUMP:
                     case HERO_STATE_DOUBLE_JUMP:
-                    case HERO_STATE_JUMP_15:
+                    case HERO_STATE_HELI_JUMP:
                     case HERO_STATE_PACK_LONG_JUMP:
                     case HERO_STATE_WALL_JUMP:
                     case HERO_STATE_WATER_JUMP:
@@ -2530,7 +2533,7 @@ void HeroL02_UpdateStateTransitions(void) {
                             g_hero.state.current != HERO_STATE_WALL_JUMP &&
                             g_hero.state.current != HERO_STATE_WATER_JUMP &&
                             g_hero.state.current != HERO_STATE_SINK_JUMP &&
-                            g_hero.state.current != HERO_STATE_JUMP_15 &&
+                            g_hero.state.current != HERO_STATE_HELI_JUMP &&
                             g_hero.state.current != HERO_STATE_PACK_JUMP &&
                             g_hero.state.current != HERO_STATE_JUMP_FROM_RESPAWN_WAIT &&
                             (g_hero.state.current == HERO_STATE_DOUBLE_JUMP || scale_ticks(9) < g_hero.state_timer) &&
@@ -2561,7 +2564,8 @@ void HeroL02_UpdateStateTransitions(void) {
                             (g_hero.past_jump_apex == 0 || scale_ticks(10) < g_hero.frames_to_land) &&
                             g_hero.stick_magnitude < 0.3f &&
                             (g_hero.state.current == HERO_STATE_JUMP || g_hero.state.current == HERO_STATE_RUN_JUMP ||
-                             g_hero.state.current == HERO_STATE_JUMP_13 || g_hero.state.current == HERO_STATE_JUMP_15 ||
+                             g_hero.state.current == HERO_STATE_THRUSTER_JUMP ||
+                             g_hero.state.current == HERO_STATE_HELI_JUMP ||
                              g_hero.state.current == HERO_STATE_DOUBLE_JUMP)) {
                             if (pad_pressed_within((PAD_R2 | PAD_R1), scale_ticks(9), 0)) {
                                 if (hero_slot_item_id(3) != ITEM_THRUSTER_PACK) {
@@ -2793,8 +2797,8 @@ void HeroL02_UpdateStateTransitions(void) {
                                 g_hero.state.current != HERO_STATE_JUMP_FROM_RESPAWN_WAIT) {
                                 if (pad_pressed_within(PAD_CROSS, n, 0) ||
                                     g_hero.state.current == HERO_STATE_DOUBLE_JUMP ||
-                                    g_hero.state.current == HERO_STATE_JUMP_15 ||
-                                    g_hero.state.current == HERO_STATE_JUMP_13) {
+                                    g_hero.state.current == HERO_STATE_HELI_JUMP ||
+                                    g_hero.state.current == HERO_STATE_THRUSTER_JUMP) {
                                     if (g_hero.state.current != HERO_STATE_DOUBLE_JUMP &&
                                         g_hero.item_anim_active == 0 &&
                                         (g_hero.on_slip_ground == 0 || !(g_hero.ground_distance < 0.4f)) &&
@@ -3042,7 +3046,6 @@ void HeroL02_UpdateStateTransitions(void) {
     }
 }
 typedef int V4q_32b90 __attribute__((mode(TI), aligned(16)));
-extern Hero g_hero_r __asm__("D_0013F450");
 extern u8 aridia_coll_hit_normal[];
 extern f32 aridia_coll_hit_point;
 
@@ -3055,15 +3058,15 @@ f32 resolve_hero_trajectory_parameter(f32 a, f32 b, f32 c) {
     f32 o[6];
     f32 x, y, z;
 
-    switch ((&g_hero_r)->gravity_mode) {
+    switch ((&g_hero)->gravity_mode) {
         case 0:
             if (c < 0.0f) {
-                FastVecScale(t, &(&g_hero_r)->motion.velocity, a);
+                FastVecScale(t, &(&g_hero)->motion.velocity, a);
                 t[2] -= ((a * a + a) * 0.5f) * b;
-                FastVecAdd(t, t, &(&g_hero_r)->motion.pos);
-                v.q = (&g_hero_r)->motion.pos.q;
+                FastVecAdd(t, t, &(&g_hero)->motion.pos);
+                v.q = (&g_hero)->motion.pos.q;
                 clip_negative_segment_endpoint_xyz(&v, t);
-                qcopy(&v, &(&g_hero_r)->motion.pos);
+                qcopy(&v, &(&g_hero)->motion.pos);
                 if (coll_line(&v, t, 0x324, 0, 0) != 0) {
                     if (compute_gravity_relative_vector_inclination((f32 *)aridia_coll_hit_normal) <= 0.87266463f) {
                         c = *(f32 *)(aridia_coll_hit_normal - 0x18);
@@ -3071,28 +3074,28 @@ f32 resolve_hero_trajectory_parameter(f32 a, f32 b, f32 c) {
                 }
             }
             if (c > 0.0f) {
-                if (solve_quadratic_equation(&o[0], &o[1], b * -0.5f, (&g_hero_r)->motion.velocity.f[2] - b * -0.5f,
-                                             (&g_hero_r)->motion.pos.f[2] - c) > 0 &&
+                if (solve_quadratic_equation(&o[0], &o[1], b * -0.5f, (&g_hero)->motion.velocity.f[2] - b * -0.5f,
+                                             (&g_hero)->motion.pos.f[2] - c) > 0 &&
                     o[0] > 0.0f) {
                     return o[0];
                 }
             }
             break;
         case 1:
-            qcopy(&v, &(&g_hero_r)->ground_normal);
+            qcopy(&v, &(&g_hero)->ground_normal);
             vec_scale_to_length(&v, &v, b);
             FastVecScale(&v, &v, -1.0f);
-            FastVecScale(t, &(&g_hero_r)->motion.velocity, a);
+            FastVecScale(t, &(&g_hero)->motion.velocity, a);
             FastVecScale(&t1, &v, ((a * a + a) * 0.5f) * b);
             FastVecAdd(t, &t1, t);
-            FastVecAdd(t, &(&g_hero_r)->motion.pos, t);
-            v2.q = (&g_hero_r)->motion.pos.q;
+            FastVecAdd(t, &(&g_hero)->motion.pos, t);
+            v2.q = (&g_hero)->motion.pos.q;
             clip_negative_segment_endpoint_xyz(&v2, t);
-            if (coll_line(&(&g_hero_r)->motion.pos, t, 0x324, 0, 0) != 0) {
+            if (coll_line(&(&g_hero)->motion.pos, t, 0x324, 0, 0) != 0) {
                 f32 nb;
                 nb = b * -0.5f;
-                z = gravity_z(&(&g_hero_r)->motion.velocity) - nb;
-                x = gravity_z(&(&g_hero_r)->motion.pos);
+                z = gravity_z(&(&g_hero)->motion.velocity) - nb;
+                x = gravity_z(&(&g_hero)->motion.pos);
                 y = gravity_z(&aridia_coll_hit_point);
                 if (solve_quadratic_equation(&o[2], &o[3], nb, z, x - y) > 0 && o[2] > 0.0f) {
                     return o[2];
@@ -3103,20 +3106,20 @@ f32 resolve_hero_trajectory_parameter(f32 a, f32 b, f32 c) {
             t1.f[2] = 100.0f;
             t1.f[1] = 100.0f;
             t1.f[0] = 100.0f;
-            FastVecSub(&v, &(&g_hero_r)->motion.pos, &t1);
+            FastVecSub(&v, &(&g_hero)->motion.pos, &t1);
             vec_scale_to_length(&v, &v, b);
             FastVecScale(&v, &v, -1.0f);
-            FastVecScale(t, &(&g_hero_r)->motion.velocity, a);
+            FastVecScale(t, &(&g_hero)->motion.velocity, a);
             FastVecScale(&t1, &v, ((a * a + a) * 0.5f) * b);
             FastVecAdd(t, &t1, t);
-            FastVecAdd(t, &(&g_hero_r)->motion.pos, t);
-            v2.q = (&g_hero_r)->motion.pos.q;
+            FastVecAdd(t, &(&g_hero)->motion.pos, t);
+            v2.q = (&g_hero)->motion.pos.q;
             clip_negative_segment_endpoint_xyz(&v2, t);
-            if (coll_line(&(&g_hero_r)->motion.pos, t, 0x324, 0, 0) != 0) {
+            if (coll_line(&(&g_hero)->motion.pos, t, 0x324, 0, 0) != 0) {
                 f32 nb;
                 nb = b * -0.5f;
-                z = gravity_z(&(&g_hero_r)->motion.velocity) - nb;
-                x = gravity_z(&(&g_hero_r)->motion.pos);
+                z = gravity_z(&(&g_hero)->motion.velocity) - nb;
+                x = gravity_z(&(&g_hero)->motion.pos);
                 y = gravity_z(&aridia_coll_hit_point);
                 if (solve_quadratic_equation(&o[4], &o[5], nb, z, x - y) > 0 && o[4] > 0.0f) {
                     return o[4];

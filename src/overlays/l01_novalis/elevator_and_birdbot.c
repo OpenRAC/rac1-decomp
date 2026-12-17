@@ -38,6 +38,7 @@
 #include "overlays/l01_novalis/range_centered_on_value.h"
 #include "overlays/shared/moby_drops_and_death.h"
 #include "core/libc/printf_rand.h"
+#include "enums/ground_type.h"
 extern char hero_pos[];
 extern struct Hero g_hero;
 extern int level_moby_killed[][64];
@@ -1209,7 +1210,7 @@ void birdbot_update(Moby *m) {
         ground = probe_ground_height(&m->pos, 0, 0.5f);
     }
     set_range_centered_on_value((char *)m, ground);
-    if (CollType() == 0 && (*(float *)&m->pos.z) < ground + 1.0f) {
+    if (CollType() == GROUND_WATER && (*(float *)&m->pos.z) < ground + 1.0f) {
         spawn_explosion(m, &v->v40, &m->pos, 0.0f, 0.0f, 5, 2, 4, 2.0f, 1.0f, 9.0f, 1.0f, 4, 15.0f, 1, 1, -1, 0);
         SpawnBreakFragment((char *)m, 1736, (float *)&m->pos, &m->rot, 0, 0, 0.0f, novalis_zero_vec, novalis_zero_vec,
                            novalis_zero_vec);
@@ -1686,7 +1687,7 @@ void peckbot_update(Moby *m) {
                 m->state = 5;
             }
             probe_ground_height(&m->pos, 0, 0.5f);
-            if (CollType() == 0 || CollType() == 8) {
+            if (CollType() == GROUND_WATER || CollType() == GROUND_SLIPPERY) {
                 m->state = 16;
                 if (m->prev_seq != 0) {
                     MobyBlendAnimation(m, 0, 0, scale_ticks(3));
@@ -1772,7 +1773,7 @@ void peckbot_update(Moby *m) {
                 }
             }
             probe_ground_height(&m->pos, 0, 0.5f);
-            if (CollType() == 0 || CollType() == 8) {
+            if (CollType() == GROUND_WATER || CollType() == GROUND_SLIPPERY) {
                 m->state = 16;
                 if (m->prev_seq != 0) {
                     MobyBlendAnimation(m, 0, 0, scale_ticks(3));
@@ -1879,7 +1880,7 @@ void peckbot_update(Moby *m) {
                 MobyBlendAnimation(m, anim, 0, scale_ticks(3));
             }
             probe_ground_height(&m->pos, 0, 0.5f);
-            if (CollType() == 0 || CollType() == 8) {
+            if (CollType() == GROUND_WATER || CollType() == GROUND_SLIPPERY) {
                 m->state = 16;
                 if (m->prev_seq != 0) {
                     MobyBlendAnimation(m, 0, 0, scale_ticks(3));

@@ -24,4 +24,12 @@ typedef struct HelpRecord {
     u32 flags; /* 0x04 */
 } HelpRecord;
 
+/* A help message (help_text_entries). */
+typedef struct HelpText {
+    s32 text; /* 0x00 the string; an offset until the level is loaded */
+    s32 unk04;
+    s32 voice; /* 0x08 the line that is spoken with it, -1 none */
+    s32 unk0C;
+} HelpText;
+
 #endif /* STRUCTS_HELP_H */

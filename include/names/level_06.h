@@ -148,7 +148,7 @@
 #define draw_hud_segment_meter                                        func_L06_0024A0A0
 #define blarg_paths                                                   D_L06_001B0FB0
 #define blarg_zero_vec                                                D_L06_0015F660
-#define blarg_hero_bones                                              D_L06_0017AF00
+#define blarg_hero_joint_eases                                        D_L06_0017AF00
 #define blarg_coll_hit                                                D_L06_001746C0
 #define blarg_moby_groups                                             D_L06_001AC340
 #define blarg_scene_points                                            D_L06_0016016C

@@ -1705,8 +1705,8 @@ extern void update_hoverboard_girl_cutscene_instances();
 #define initialize_moby_grounding_r ((void (*)(Moby *))(func_L02_0025D750))
 #define update_npc_dialogue ((int (*)(Moby *, HGState *))(func_L00_00267290))
 #define begin_dialogue_camera_transition_fn ((void (*)(float, Moby *))(func_L01_00279398))
-#define set_race_camera_fn ((void (*)(HGVec *, HGVec *, int, int))(func_L00_00217718))
-#define set_race_camera_mode ((void (*)(int, int))(func_L00_002664B0))
+#define place_hero_fn ((void (*)(HGVec *, HGVec *, int, int))(func_L00_00217718))
+#define place_hero_mode ((void (*)(int, int))(func_L00_002664B0))
 #define queue_dialogue_message_fn ((void (*)(int, int))(func_L00_00264DB8))
 #define func_0020BFC8_x ((void (*)(int, int))(func_0020BFC8))
 #define vector_distance ((float (*)(void *, void *))(func_001F9D48))
@@ -1768,16 +1768,16 @@ void hoverboard_girl_update(Moby *moby) {
                     state->dialogue_state = 2;
                     state->dialogue_state_frame = frame_number;
                     moby->command = 0;
-                    set_race_camera_fn(&race_camera_vectors[0], &race_camera_vectors[1], HERO_STATE_IDLE, 1);
+                    place_hero_fn(&race_camera_vectors[0], &race_camera_vectors[1], HERO_STATE_IDLE, 1);
                     qcopy(&((HGVec *)(g_hero.saved_pos_rot))[0], &race_camera_vectors[2]);
                     qcopy(&((HGVec *)(g_hero.saved_pos_rot))[1], &race_camera_vectors[3]);
                     (*(Hero *)&g_hero.rot_matrix[0]).item_use_locked = 1;
-                    set_race_camera_mode(2, 6);
+                    place_hero_mode(2, 6);
                 }
             }
             if (moby->command == 1) {
-                set_race_camera_fn(&race_camera_vectors[2], &race_camera_vectors[3], HERO_STATE_IDLE, 1);
-                set_race_camera_mode(0, 8);
+                place_hero_fn(&race_camera_vectors[2], &race_camera_vectors[3], HERO_STATE_IDLE, 1);
+                place_hero_mode(0, 8);
                 if ((*(unsigned char *)VIA_BASE(gSpecialItems)) == 0) {
                     state->previous_dialogue_state = state->dialogue_state;
                     state->dialogue_state = 4;
@@ -1787,14 +1787,14 @@ void hoverboard_girl_update(Moby *moby) {
                 moby->command = 0;
             }
             if (moby->command == 2) {
-                set_race_camera_mode(0, 8);
-                set_race_camera_fn(&race_camera_vectors[2], &race_camera_vectors[3], HERO_STATE_IDLE, 1);
+                place_hero_mode(0, 8);
+                place_hero_fn(&race_camera_vectors[2], &race_camera_vectors[3], HERO_STATE_IDLE, 1);
                 moby->command = 0;
             }
             if (moby->command == 3) {
-                set_race_camera_mode(0, 8);
+                place_hero_mode(0, 8);
                 moby->command = 0;
-                set_race_camera_fn(&race_camera_vectors[0], &race_camera_vectors[1], HERO_STATE_IDLE, 1);
+                place_hero_fn(&race_camera_vectors[0], &race_camera_vectors[1], HERO_STATE_IDLE, 1);
                 qcopy(&((HGVec *)(g_hero.saved_pos_rot))[0], &race_camera_vectors[2]);
                 qcopy(&((HGVec *)(g_hero.saved_pos_rot))[1], &race_camera_vectors[3]);
             }
@@ -1826,7 +1826,7 @@ void hoverboard_girl_update(Moby *moby) {
             break;
         default:
             if (moby->command != 0) {
-                set_race_camera_fn(&race_camera_vectors[2], &race_camera_vectors[3], HERO_STATE_IDLE, 1);
+                place_hero_fn(&race_camera_vectors[2], &race_camera_vectors[3], HERO_STATE_IDLE, 1);
                 moby->command = 0;
             }
             break;
@@ -1937,8 +1937,8 @@ void hoverboard_girl_update(Moby *moby) {
 #undef initialize_moby_grounding_r
 #undef update_npc_dialogue
 #undef begin_dialogue_camera_transition_fn
-#undef set_race_camera_fn
-#undef set_race_camera_mode
+#undef place_hero_fn
+#undef place_hero_mode
 #undef queue_dialogue_message_fn
 #undef func_0020BFC8_x
 #undef vector_distance

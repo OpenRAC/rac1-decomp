@@ -35,8 +35,9 @@
 #include "overlays/shared/bolts_and_wrench.h"
 #include "enums/moby_class.h"
 #include "structs/hero_speed_step.h"
-extern int g_controller_state_no_direction;
+
 extern Hero g_hero;
+extern int g_controller_state_no_direction;
 
 typedef int Q_2343F8 __attribute__((mode(TI)));
 
@@ -329,7 +330,7 @@ extern int pool_draw_count MACRO_ADDR;
 extern HeroPlayerCameraView l01_camera;
 
 extern Moby *l01_sphere_query_moby_results[];
-extern HeroBoneRow novalis_lean_state[];
+extern struct HeroEase novalis_hero_joint_eases[];
 extern HeroAttackRecord novalis_attack_records[];
 extern float hero_swim_animation_speed_weights[];
 extern float hero_ledge_shimmy_speed_by_animation_frame[];
@@ -801,13 +802,13 @@ void HeroStatePhysics(void) {
             Hero_SetTiltSpringParams(0.009f, 0.22f);
             Hero_SetTiltSpringParams(0.04f, 0.2f);
             Hero_SetTiltSpringParams(0.02f, 0.2f);
-            novalis_lean_state[1].f60[1] = roll * 47.0f;
-            novalis_lean_state[1].f60[2] = lean * 1.5f;
-            novalis_lean_state[1].f60[0] = lean * 1.4f;
-            if (novalis_lean_state[1].f60[1] > 0.87266463f) {
-                novalis_lean_state[1].f60[1] = 0.87266463f;
-            } else if (novalis_lean_state[1].f60[1] < -0.87266463f) {
-                novalis_lean_state[1].f60[1] = -0.87266463f;
+            novalis_hero_joint_eases[HERO_JOINT_NECK].rot_target.f[1] = roll * 47.0f;
+            novalis_hero_joint_eases[HERO_JOINT_NECK].rot_target.f[2] = lean * 1.5f;
+            novalis_hero_joint_eases[HERO_JOINT_NECK].rot_target.f[0] = lean * 1.4f;
+            if (novalis_hero_joint_eases[HERO_JOINT_NECK].rot_target.f[1] > 0.87266463f) {
+                novalis_hero_joint_eases[HERO_JOINT_NECK].rot_target.f[1] = 0.87266463f;
+            } else if (novalis_hero_joint_eases[HERO_JOINT_NECK].rot_target.f[1] < -0.87266463f) {
+                novalis_hero_joint_eases[HERO_JOINT_NECK].rot_target.f[1] = -0.87266463f;
             }
             {
                 float ry;
@@ -815,14 +816,14 @@ void HeroStatePhysics(void) {
 
                 ry = roll * 40.0f;
                 lz = lean * 1.1f;
-                novalis_lean_state[4].fA0[1] = 0.03f;
-                novalis_lean_state[4].fA0[2] = 0.22f;
-                novalis_lean_state[4].f60[1] = ry;
-                novalis_lean_state[4].f60[2] = lz;
-                novalis_lean_state[5].fA0[1] = 0.03f;
-                novalis_lean_state[5].fA0[2] = 0.22f;
-                novalis_lean_state[5].f60[1] = ry;
-                novalis_lean_state[5].f60[2] = lz;
+                novalis_hero_joint_eases[HERO_JOINT_FOOT_1].accel = 0.03f;
+                novalis_hero_joint_eases[HERO_JOINT_FOOT_1].max_speed = 0.22f;
+                novalis_hero_joint_eases[HERO_JOINT_FOOT_1].rot_target.f[1] = ry;
+                novalis_hero_joint_eases[HERO_JOINT_FOOT_1].rot_target.f[2] = lz;
+                novalis_hero_joint_eases[HERO_JOINT_FOOT_2].accel = 0.03f;
+                novalis_hero_joint_eases[HERO_JOINT_FOOT_2].max_speed = 0.22f;
+                novalis_hero_joint_eases[HERO_JOINT_FOOT_2].rot_target.f[1] = ry;
+                novalis_hero_joint_eases[HERO_JOINT_FOOT_2].rot_target.f[2] = lz;
             }
         } break;
         case HERO_STATE_SWIM_HURT: {
@@ -1403,7 +1404,7 @@ void HeroStatePhysics(void) {
                 }
             }
             hero_speed_from_table();
-            if (g_hero.unk930 > 0.0f) {
+            if (g_hero.impulse_speed > 0.0f) {
 
                 build_scaled_hero_move_impulse(0.7f, 0.0f);
                 *(u128 *)vec[0] = *(u128 *)g_hero.move_impulse.f;
@@ -1529,8 +1530,8 @@ void HeroStatePhysics(void) {
                 Hero_SetTiltSpringParams(0.009f, 0.22f);
                 Hero_SetTiltSpringParams(0.04f, 0.2f);
                 Hero_SetTiltSpringParams(0.02f, 0.2f);
-                novalis_lean_state[1].f60[2] = lean * 2.1f;
-                novalis_lean_state[1].f60[0] = lean * 3.5f;
+                novalis_hero_joint_eases[HERO_JOINT_NECK].rot_target.f[2] = lean * 2.1f;
+                novalis_hero_joint_eases[HERO_JOINT_NECK].rot_target.f[0] = lean * 3.5f;
             }
             break;
         case HERO_STATE_LEDGE_HANG_ENTRY:
@@ -1717,9 +1718,9 @@ void HeroStatePhysics(void) {
         case HERO_STATE_PACK_JUMP:
         case HERO_STATE_HIGH_JUMP:
         case HERO_STATE_JUMP_12:
-        case HERO_STATE_JUMP_13:
+        case HERO_STATE_THRUSTER_JUMP:
         case HERO_STATE_DOUBLE_JUMP:
-        case HERO_STATE_JUMP_15:
+        case HERO_STATE_HELI_JUMP:
         case HERO_STATE_PACK_LONG_JUMP:
         case HERO_STATE_WALL_JUMP:
         case HERO_STATE_WATER_JUMP:
@@ -1849,7 +1850,7 @@ void HeroStatePhysics(void) {
             if (g_hero.vehicle_mode == 0) {
                 adjust_hero_pose_targets_from_motion();
             }
-            if (g_hero.state.current == HERO_STATE_PACK_LONG_JUMP || g_hero.state.current == HERO_STATE_JUMP_13) {
+            if (g_hero.state.current == HERO_STATE_PACK_LONG_JUMP || g_hero.state.current == HERO_STATE_THRUSTER_JUMP) {
                 int late;
 
                 late = g_hero.state_timer > scale_ticks(12);

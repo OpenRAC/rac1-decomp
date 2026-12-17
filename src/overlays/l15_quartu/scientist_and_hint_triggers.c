@@ -272,8 +272,8 @@ void ultramech_scientist_update(char *moby) {
             if (data->hero_path != -1) {
                 char *paths = quartu_cuboids;
                 char *paths_again;
-                set_race_camera(paths + (data->hero_path << 7) + 0x30, paths + (data->hero_path << 7) + 0x70,
-                                HERO_STATE_IDLE, 1);
+                place_hero(paths + (data->hero_path << 7) + 0x30, paths + (data->hero_path << 7) + 0x70,
+                           HERO_STATE_IDLE, 1);
                 paths_again = quartu_cuboids;
                 jet_reset_camera(paths_again + (data->hero_path << 7) + 0x30,
                                  paths_again + (data->hero_path << 7) + 0x70);

@@ -190,7 +190,7 @@ void drek_final_boss_robot_update(Moby *moby) {
                 restore_saved_hero_moby_and_clear_vehicle_mode();
                 {
                     char *b = veldin2_arena_nodes + d->f2A0 * 128;
-                    set_race_camera(b + 0x30, b + 0x70, HERO_STATE_IDLE, 1);
+                    place_hero(b + 0x30, b + 0x70, HERO_STATE_IDLE, 1);
                 }
                 jet_clear_persistent(d->f2B0);
                 jet_reset_camera(g_hero.motion.pos.f, g_hero.motion.rot.f);

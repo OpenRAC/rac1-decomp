@@ -11,7 +11,7 @@ extern int ComputeHitResponse(void *, void *, void *, int, void *, void *, int, 
 extern float func_L00_00258E58(float, float, float, float, float);
 extern int FindNearestEligibleMoby(float, void *, void *, int, int, void *, int);
 extern int FindNearestTargetMoby(void *, void *, float);
-extern void *GetFlaggedPvarWord(void *);
+extern void *get_moby_target_info_lvl(void *);
 extern void func_L00_0025BBA0(void *, void *, void *, void *);
 extern void func_L00_0025A8C0(void *, void *, int, float, void *);
 extern void InitKnockback(void *, void *, float, int, int, int);

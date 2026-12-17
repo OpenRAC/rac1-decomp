@@ -129,7 +129,7 @@
 #define game_mode                                                     D_L05_0015F6A8
 #define rilgar_coll_hit                                               D_L05_00174340
 #define rilgar_frame_count                                            D_L05_0015F6B0
-#define rilgar_lean_state                                             D_L05_0017ABE0
+#define rilgar_hero_joint_eases                                       D_L05_0017ABE0
 #define l05_paths                                                     D_L05_001B0CB0
 #define g_breast_growth_count                                         D_L05_00161F90
 #define g_light                                                       D_L05_001CB000

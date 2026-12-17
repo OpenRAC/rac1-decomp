@@ -123,7 +123,7 @@
 #define veldin2_cinematic_mode                                            D_L18_0015F6A8
 #define veldin2_moby_table                                                D_L18_00160058
 #define electric_bolt_points                                              D_L18_001D9FD0
-#define veldin2_hero_bones                                                D_L18_0017B100
+#define veldin2_hero_joint_eases                                          D_L18_0017B100
 #define veldin2_player_camera                                             D_L18_00167700
 #define veldin2_cutscene_state                                            D_L18_0016D2E0
 #define veldin2_frame_count                                               D_L18_0015F6B0

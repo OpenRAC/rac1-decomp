@@ -1720,7 +1720,7 @@
 #define g_hero_item_slot0_moby                                 D_001404E0
 #define hero_slot_three_secondary_moby                         D_001405D4
 #define usage_stats_entry21_count                              D_001419F0
-#define sound_volume_10                                        D_0015EF18
+#define big_head_clank_scale                                   D_0015EF18
 #define g_controller_state_analog                              D_0013CB40
 #define g_hero_pending_item_2                                  D_00141510
 #define pilots_helmet_help_record                              D_00141C08

@@ -31,6 +31,7 @@
 #include "overlays/shared/crates_and_veldin_ship.h"
 #include "overlays/shared/trespasser_and_throwing_gloves.h"
 #include "structs/pad.h"
+#include "enums/ground_type.h"
 extern Hero g_hero;
 extern int pad_held;
 extern char voice_pool[];
@@ -314,7 +315,7 @@ void mine_update(M910 *m) {
             }
             m->pos.f[2] -= v->f6C * FastSin(v->f70) * k;
             if (!(m->state & 4) && coll_line(&old, &m->pos, 0x10, (int)m, (int)&q) != 0) {
-                if (v->h50 == 0 && CollType() == 0 && v->vel.f[2] < 0.0f) {
+                if (v->h50 == 0 && CollType() == GROUND_WATER && v->vel.f[2] < 0.0f) {
                     V910 t;
                     V910 n;
                     {
@@ -344,7 +345,7 @@ void mine_update(M910 *m) {
                             PartType35Spawn(t, n, random_integer_below(2), life);
                         }
                     }
-                } else if (v->h50 != 0 || CollType() != 0) {
+                } else if (v->h50 != 0 || CollType() != GROUND_WATER) {
                     V910 t;
                     V910 n;
                     V910 r;
@@ -382,7 +383,7 @@ void mine_update(M910 *m) {
                         } else if ((D_H910.moby != 0 && D_H910.moby != ((M910 *)D_G910.moby) &&
                                     D_H910.moby != v->owner) ||
                                    D_H910.i1C > 0) {
-                            if (v->h50 != 0 || CollType() == 0 || v->vel.f[2] < g_frame_time * -9.8f) {
+                            if (v->h50 != 0 || CollType() == GROUND_WATER || v->vel.f[2] < g_frame_time * -9.8f) {
                                 m->bBC = 1;
                                 qcopy(&m->pos, &D_H910.pos);
                                 reflect_vector(&c, v, &D_H910.nrm);
@@ -642,7 +643,7 @@ void mine_update(M910 *m) {
                             goto next;
                         }
                         rg = range;
-                        p = GetFlaggedPvarWord((unsigned char *)o);
+                        p = get_moby_target_info_lvl((unsigned char *)o);
                         if (p != 0) {
                             rg = range + IntToFloat(p[0xA]) * 0.125f;
                         }
@@ -1605,7 +1606,7 @@ void bomb_update(M_2aedd0 *m) {
                 d->h68++;
             }
             if (coll_line(&old, &m->pos, 0x10, (int)m, (int)&q)) {
-                if (d->h68 == 0 && CollType() == 0 && d->v.f[2] < 0.0f) {
+                if (d->h68 == 0 && CollType() == GROUND_WATER && d->v.f[2] < 0.0f) {
                     V2AE110 p;
                     V2AE110 vel;
                     char *s;
@@ -1633,7 +1634,7 @@ void bomb_update(M_2aedd0 *m) {
                         n = random_int_between(90, 120);
                         PartType35Spawn(&p, &vel, random_integer_below(2), n);
                     }
-                } else if (d->h68 != 0 || CollType() != 0) {
+                } else if (d->h68 != 0 || CollType() != GROUND_WATER) {
                     if (D_H910.moby != 0) {
                         if ((D_H910.moby != ((M910 *)D_G910.moby) && D_H910.moby != d->owner) ||
                             d->h54 < scale_ticks(300) - scale_ticks(10)) {
@@ -2167,7 +2168,7 @@ unsigned char *spawn_devastator_missile(unsigned char *a, Vec4 *pos, unsigned ch
         v->target = tgt;
         v->unk_20 = t / 3.0f;
         if (tgt != 0) {
-            r = GetFlaggedPvarWord(tgt);
+            r = get_moby_target_info_lvl(tgt);
             if (r != 0) {
                 *(unsigned short *)(r + 0x1E) |= 0x80;
                 if (r[0xB]) {
@@ -2246,7 +2247,7 @@ extern E gold_weapon_purchased;
 extern s32 coll_hit_result[28];
 
 extern s32 coll_line_r(void *, void *, s32, char *, void *) __asm__("func_L00_001EFFF0");
-extern s32 GetFlaggedPvarWord_r(char *) __asm__("func_L00_0025D390");
+extern s32 get_moby_target_info_r(char *) __asm__("func_L00_0025D390");
 
 /* Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py: src/overlays/shared/unclassified_002aa670.c, FUN_L00_002affa8. */
 void select_gold_devastator_missile_target(char *self, O *out, char *skip) {
@@ -2279,7 +2280,7 @@ void select_gold_devastator_missile_target(char *self, O *out, char *skip) {
         opos = (char *)&((struct Moby *)o)->pos;
         if (40.0f < fast_vec_dist(&v, spos))
             goto next;
-        p = GetFlaggedPvarWord_r(o);
+        p = get_moby_target_info_r(o);
         if (p == 0)
             goto np;
         if (p <= 0x100000)

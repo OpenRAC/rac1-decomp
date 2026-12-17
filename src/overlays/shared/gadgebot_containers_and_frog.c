@@ -2216,7 +2216,7 @@ void assign_gadgebot_attack_targets(void) {
         selv = sel[bi];
         found = 0;
         cnt2 = 1;
-        p = (char *)GetFlaggedPvarWord(selv);
+        p = (char *)get_moby_target_info_lvl(selv);
         if (p != 0)
             cnt2 = S16(p, 4);
         while (found < cnt2) {

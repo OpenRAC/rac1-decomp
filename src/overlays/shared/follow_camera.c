@@ -1323,7 +1323,7 @@ void CamAttach_UpdateMode(char *m) {
             e->blend_rate = 1.0f / IntToFloat(e->blend_frames);
         } else {
             struct Hero *p1 = (struct Hero *)g_hero;
-            if (p1->state.current == HERO_STATE_JUMP_15 && camera_view_field_dc == 0.0f) {
+            if (p1->state.current == HERO_STATE_HELI_JUMP && camera_view_field_dc == 0.0f) {
                 e->prev_mode = e->mode;
                 e->mode = 3;
                 e->move_frames = scale_ticks(follow_camera_project_hero_focus_blend_base_frames_gp);
@@ -1360,7 +1360,8 @@ void CamAttach_UpdateMode(char *m) {
                         qcopy(&e->move_from, &e->pos_up);
                     } else {
                         struct Hero *p4 = (struct Hero *)g_hero;
-                        if ((p4->state.current == HERO_STATE_JUMP_13 || p4->state.current == HERO_STATE_DOUBLE_JUMP) &&
+                        if ((p4->state.current == HERO_STATE_THRUSTER_JUMP ||
+                             p4->state.current == HERO_STATE_DOUBLE_JUMP) &&
                             camera_view_field_dc == 0.0f) {
                             e->prev_mode = e->mode;
                             e->mode = 5;
@@ -2117,7 +2118,7 @@ void follow_camera_apply_overrides(Camera *o) {
     if (n > 0) {
         lp = (s32 *)coll_sphere_moby_hits;
         for (i = 0; i < n; lp++, i++) {
-            e = GetFlaggedPvarWord(*lp);
+            e = get_moby_target_info_lvl(*lp);
             if (e != 0 && (f32)e[0xD] != 0.0f) {
                 s->mode = 1;
                 break;

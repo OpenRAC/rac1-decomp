@@ -112,7 +112,7 @@
 #define batalia_mobys                                                 D_L08_00160058
 #define l08_paths                                                     D_L08_001B0FB0
 #define batalia_cutscene_state                                        D_L08_0016D0E0
-#define batalia_lean_state                                            D_L08_0017AF00
+#define batalia_hero_joint_eases                                      D_L08_0017AF00
 #define batalia_hero_pos                                              D_L08_00167640
 #define batalia_game_mode                                             D_L08_0015F6A8
 #define deserter_scale_manipulator                                    D_L08_0017CCC0

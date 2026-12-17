@@ -34,7 +34,7 @@ int update_hero_hoverboard_crash(void) {
     FastVecAdd(vp, v1, v3);
     if (!coll_line(v1, vp, 2, 0, 0))
         goto no_wall;
-    h = &rilgar_coll_hit_r;
+    h = &rilgar_coll_hit;
     if (h->moby != 0)
         goto no_wall;
     if (h->unk1C == 0)

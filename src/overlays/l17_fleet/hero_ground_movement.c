@@ -36,6 +36,8 @@
 #include "overlays/shared/moby_frame_packet.h"
 #include "overlays/shared/bolts_and_wrench.h"
 #include "structs/hero_speed_step.h"
+
+extern Hero g_hero;
 extern int g_controller_state_no_direction;
 extern int pad_held;
 
@@ -52,7 +54,6 @@ typedef struct {
     char p1C[20];
 } Hit __attribute__((aligned(16)));
 
-extern Hero g_hero;
 extern PadState g_controller_state;
 
 extern unsigned char item_available[];
@@ -73,7 +74,7 @@ extern HeroPlayerCameraView l17_camera;
 
 extern int *nearby_moby_query_results[];
 extern HeroItemDefView fleet_item_defs[];
-extern HeroBoneRow fleet_lean_state[];
+extern struct HeroEase fleet_hero_joint_eases[];
 extern float fleet_hero_lean_angles[];
 extern HeroAttackRecord fleet_attack_records[];
 extern HeroSpeedStep fleet_hero_speed_steps[];
@@ -562,13 +563,13 @@ void HeroL17_UpdateStatePhysics(void) {
             Hero_SetTiltSpringParams(0.009f, 0.22f);
             Hero_SetTiltSpringParams(0.04f, 0.2f);
             Hero_SetTiltSpringParams(0.02f, 0.2f);
-            fleet_lean_state[1].f60[1] = roll * 47.0f;
-            fleet_lean_state[1].f60[2] = lean * 1.5f;
-            fleet_lean_state[1].f60[0] = lean * 1.4f;
-            if (fleet_lean_state[1].f60[1] > 0.87266463f) {
-                fleet_lean_state[1].f60[1] = 0.87266463f;
-            } else if (fleet_lean_state[1].f60[1] < -0.87266463f) {
-                fleet_lean_state[1].f60[1] = -0.87266463f;
+            fleet_hero_joint_eases[HERO_JOINT_NECK].rot_target.f[1] = roll * 47.0f;
+            fleet_hero_joint_eases[HERO_JOINT_NECK].rot_target.f[2] = lean * 1.5f;
+            fleet_hero_joint_eases[HERO_JOINT_NECK].rot_target.f[0] = lean * 1.4f;
+            if (fleet_hero_joint_eases[HERO_JOINT_NECK].rot_target.f[1] > 0.87266463f) {
+                fleet_hero_joint_eases[HERO_JOINT_NECK].rot_target.f[1] = 0.87266463f;
+            } else if (fleet_hero_joint_eases[HERO_JOINT_NECK].rot_target.f[1] < -0.87266463f) {
+                fleet_hero_joint_eases[HERO_JOINT_NECK].rot_target.f[1] = -0.87266463f;
             }
             {
                 float ry;
@@ -576,14 +577,14 @@ void HeroL17_UpdateStatePhysics(void) {
 
                 ry = roll * 40.0f;
                 lz = lean * 1.1f;
-                fleet_lean_state[4].fA0[1] = 0.03f;
-                fleet_lean_state[4].fA0[2] = 0.22f;
-                fleet_lean_state[4].f60[1] = ry;
-                fleet_lean_state[4].f60[2] = lz;
-                fleet_lean_state[5].fA0[1] = 0.03f;
-                fleet_lean_state[5].fA0[2] = 0.22f;
-                fleet_lean_state[5].f60[1] = ry;
-                fleet_lean_state[5].f60[2] = lz;
+                fleet_hero_joint_eases[HERO_JOINT_FOOT_1].accel = 0.03f;
+                fleet_hero_joint_eases[HERO_JOINT_FOOT_1].max_speed = 0.22f;
+                fleet_hero_joint_eases[HERO_JOINT_FOOT_1].rot_target.f[1] = ry;
+                fleet_hero_joint_eases[HERO_JOINT_FOOT_1].rot_target.f[2] = lz;
+                fleet_hero_joint_eases[HERO_JOINT_FOOT_2].accel = 0.03f;
+                fleet_hero_joint_eases[HERO_JOINT_FOOT_2].max_speed = 0.22f;
+                fleet_hero_joint_eases[HERO_JOINT_FOOT_2].rot_target.f[1] = ry;
+                fleet_hero_joint_eases[HERO_JOINT_FOOT_2].rot_target.f[2] = lz;
             }
         } break;
         case HERO_STATE_SWIM_HURT: {
@@ -1539,7 +1540,7 @@ void HeroL17_UpdateStatePhysics(void) {
                 }
             }
             update_hero_target_speed_from_stick();
-            if (g_hero.unk930 > 0.0f) {
+            if (g_hero.impulse_speed > 0.0f) {
 
                 build_scaled_hero_move_impulse(0.7f, 0.0f);
                 *(u128 *)vec[0] = *(u128 *)g_hero.move_impulse.f;
@@ -1627,12 +1628,12 @@ void HeroL17_UpdateStatePhysics(void) {
                 } else if (a < -1.4f) {
                     a = -1.4f;
                 }
-                fleet_lean_state[0].f60[0] = a * -0.14f;
-                fleet_lean_state[1].f60[2] = a * 0.3f;
-                fleet_lean_state[2].f60[0] = a * -0.22f;
-                fleet_lean_state[3].f60[2] = a * 0.4f;
-                fleet_lean_state[3].f60[1] = absolute_float(a) * -0.09f;
-                fleet_lean_state[3].f60[0] = absolute_float(a) * 0.08f;
+                fleet_hero_joint_eases[HERO_JOINT_BASE].rot_target.f[0] = a * -0.14f;
+                fleet_hero_joint_eases[HERO_JOINT_NECK].rot_target.f[2] = a * 0.3f;
+                fleet_hero_joint_eases[HERO_JOINT_HEAD_BASE].rot_target.f[0] = a * -0.22f;
+                fleet_hero_joint_eases[HERO_JOINT_HEAD].rot_target.f[2] = a * 0.4f;
+                fleet_hero_joint_eases[HERO_JOINT_HEAD].rot_target.f[1] = absolute_float(a) * -0.09f;
+                fleet_hero_joint_eases[HERO_JOINT_HEAD].rot_target.f[0] = absolute_float(a) * 0.08f;
             } else if (moby->prev_seq == 109) {
                 float b;
                 float s;
@@ -1649,8 +1650,8 @@ void HeroL17_UpdateStatePhysics(void) {
                 }
                 x = FastCos(b) * s;
                 y = -FastSin(b) * s;
-                fleet_lean_state[1].f60[1] = x;
-                fleet_lean_state[1].f60[0] = y;
+                fleet_hero_joint_eases[HERO_JOINT_NECK].rot_target.f[1] = x;
+                fleet_hero_joint_eases[HERO_JOINT_NECK].rot_target.f[0] = y;
             }
             if (g_hero.air_frames.s != 0) {
                 add_hero_gravity_offset(g_hero.motion.velocity.f, g_hero.motion.displacement.f,
@@ -1713,8 +1714,8 @@ void HeroL17_UpdateStatePhysics(void) {
                 Hero_SetTiltSpringParams(0.009f, 0.22f);
                 Hero_SetTiltSpringParams(0.04f, 0.2f);
                 Hero_SetTiltSpringParams(0.02f, 0.2f);
-                fleet_lean_state[1].f60[2] = lean * 2.1f;
-                fleet_lean_state[1].f60[0] = lean * 3.5f;
+                fleet_hero_joint_eases[HERO_JOINT_NECK].rot_target.f[2] = lean * 2.1f;
+                fleet_hero_joint_eases[HERO_JOINT_NECK].rot_target.f[0] = lean * 3.5f;
             }
             break;
         case HERO_STATE_GRIND:
@@ -1861,25 +1862,34 @@ void HeroL17_UpdateStatePhysics(void) {
                         a = fast_atan2(vec[2][0], vec[2][1]);
                         if (g_hero.moby->seq == 49) {
                             a = FastSubRots(a, 1.5707964f);
-                            fleet_lean_state[3].f60[2] = a * 0.3f;
-                            fleet_lean_state[2].f60[2] = a * 0.2f;
+                            fleet_hero_joint_eases[HERO_JOINT_HEAD].rot_target.f[2] = a * 0.3f;
+                            fleet_hero_joint_eases[HERO_JOINT_HEAD_BASE].rot_target.f[2] = a * 0.2f;
                         } else {
                             a = FastSubRots(a, -1.5707964f);
-                            fleet_lean_state[3].f60[2] = a * 0.3f;
-                            fleet_lean_state[2].f60[2] = a * 0.5f;
+                            fleet_hero_joint_eases[HERO_JOINT_HEAD].rot_target.f[2] = a * 0.3f;
+                            fleet_hero_joint_eases[HERO_JOINT_HEAD_BASE].rot_target.f[2] = a * 0.5f;
                         }
                     } else if (g_hero.moby->prev_seq == 49) {
-                        fleet_lean_state[3].f60[2] = FastAddRots(-0.82030475f, g_hero.rail_lean);
-                        fleet_lean_state[1].f60[2] = FastAddRots(0.7330383f, g_hero.rail_lean / 1.7f);
-                        fleet_lean_state[2].f60[2] = FastAddRots(0.7330383f, g_hero.rail_lean / 1.7f);
+                        fleet_hero_joint_eases[HERO_JOINT_HEAD].rot_target.f[2] =
+                            FastAddRots(-0.82030475f, g_hero.rail_lean);
+                        fleet_hero_joint_eases[HERO_JOINT_NECK].rot_target.f[2] =
+                            FastAddRots(0.7330383f, g_hero.rail_lean / 1.7f);
+                        fleet_hero_joint_eases[HERO_JOINT_HEAD_BASE].rot_target.f[2] =
+                            FastAddRots(0.7330383f, g_hero.rail_lean / 1.7f);
                     } else if (g_hero.moby->prev_seq == 75) {
-                        fleet_lean_state[3].f60[2] = FastAddRots(0.13962634f, g_hero.rail_lean);
-                        fleet_lean_state[1].f60[2] = FastAddRots(-0.06981317f, g_hero.rail_lean * 0.5f);
-                        fleet_lean_state[2].f60[2] = FastAddRots(-0.06981317f, g_hero.rail_lean * 0.5f);
+                        fleet_hero_joint_eases[HERO_JOINT_HEAD].rot_target.f[2] =
+                            FastAddRots(0.13962634f, g_hero.rail_lean);
+                        fleet_hero_joint_eases[HERO_JOINT_NECK].rot_target.f[2] =
+                            FastAddRots(-0.06981317f, g_hero.rail_lean * 0.5f);
+                        fleet_hero_joint_eases[HERO_JOINT_HEAD_BASE].rot_target.f[2] =
+                            FastAddRots(-0.06981317f, g_hero.rail_lean * 0.5f);
                     } else if (g_hero.moby->prev_seq == 74) {
-                        fleet_lean_state[3].f60[2] = FastAddRots(-0.82030475f, g_hero.rail_lean);
-                        fleet_lean_state[1].f60[2] = FastAddRots(0.7330383f, g_hero.rail_lean / 1.7f);
-                        fleet_lean_state[2].f60[2] = FastAddRots(0.7330383f, g_hero.rail_lean / 1.7f);
+                        fleet_hero_joint_eases[HERO_JOINT_HEAD].rot_target.f[2] =
+                            FastAddRots(-0.82030475f, g_hero.rail_lean);
+                        fleet_hero_joint_eases[HERO_JOINT_NECK].rot_target.f[2] =
+                            FastAddRots(0.7330383f, g_hero.rail_lean / 1.7f);
+                        fleet_hero_joint_eases[HERO_JOINT_HEAD_BASE].rot_target.f[2] =
+                            FastAddRots(0.7330383f, g_hero.rail_lean / 1.7f);
                     }
                 }
                 {
@@ -2360,9 +2370,9 @@ void HeroL17_UpdateStatePhysics(void) {
         case HERO_STATE_PACK_JUMP:
         case HERO_STATE_HIGH_JUMP:
         case HERO_STATE_JUMP_12:
-        case HERO_STATE_JUMP_13:
+        case HERO_STATE_THRUSTER_JUMP:
         case HERO_STATE_DOUBLE_JUMP:
-        case HERO_STATE_JUMP_15:
+        case HERO_STATE_HELI_JUMP:
         case HERO_STATE_PACK_LONG_JUMP:
         case HERO_STATE_WALL_JUMP:
         case HERO_STATE_WATER_JUMP:
@@ -2510,7 +2520,7 @@ void HeroL17_UpdateStatePhysics(void) {
             if (g_hero.vehicle_mode == HERO_AS_CLANK) {
                 update_hero_motion_response_parameters();
             }
-            if (g_hero.state.current == HERO_STATE_PACK_LONG_JUMP || g_hero.state.current == HERO_STATE_JUMP_13) {
+            if (g_hero.state.current == HERO_STATE_PACK_LONG_JUMP || g_hero.state.current == HERO_STATE_THRUSTER_JUMP) {
                 int late;
 
                 late = g_hero.state_timer > scale_ticks(12);

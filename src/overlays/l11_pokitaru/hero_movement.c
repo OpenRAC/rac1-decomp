@@ -36,8 +36,10 @@
 #include "overlays/shared/bolts_and_wrench.h"
 #include "overlays/l11_pokitaru/hero_idle_animation.h"
 #include "structs/hero_speed_step.h"
-extern int g_controller_state_no_direction;
+#include "enums/ground_type.h"
+
 extern Hero g_hero;
+extern int g_controller_state_no_direction;
 
 extern int g_current_level_index MACRO_ADDR;
 
@@ -50,12 +52,12 @@ void update_hero_surface_condition_flags(void) {
     state = hero_object_ptr->ground_type;
     FastMemZero16(&hero_object_ptr->ground_type, 16);
     hero_object_ptr->ground_sound_class = saved;
-    hero_object_ptr->ground_type = -1;
+    hero_object_ptr->ground_type = GROUND_NONE;
     hero_object_ptr->wading = 0;
     hero_object_ptr->magnet_mode = 0;
-    if (state == -1)
+    if (state == GROUND_NONE)
         return;
-    if (state == 2) {
+    if (state == GROUND_MAGNET) {
         if (hero_object_ptr->frames_off_ground.s == 0 || hero_object_ptr->ground_distance < 0.3f) {
             hero_object_ptr->on_magnet_ground = 1;
             if (hero_object_ptr->vehicle_mode == 0) {
@@ -65,13 +67,13 @@ void update_hero_surface_condition_flags(void) {
             }
         }
     }
-    if (state == 14) {
+    if (state == GROUND_SHALLOW_WATER) {
         struct Hero *hero_ptr = &g_hero;
         hero_ptr->base_condition = 1;
         hero_ptr->water_depth = 0.2f;
         hero_ptr->water_surface_z = hero_ptr->ground_z.f + 0.2f;
     }
-    if (state == 0) {
+    if (state == GROUND_WATER) {
         struct Hero *hero_ptr = &g_hero;
         struct Hero *base_condition_hero_ptr;
         float water_surface_to_ground_z_difference = hero_ptr->water_surface_z - hero_ptr->ground_z.f;
@@ -86,36 +88,36 @@ void update_hero_surface_condition_flags(void) {
         if (collision_hero_ptr->state.current != HERO_STATE_HEIGHT_OR_TIMEOUT_RESPAWN_WAIT) {
             if (coll_sphere(collision_hero_ptr->capsule_radius + 0.03f, &collision_hero_ptr->motion.body_center, 2,
                             0)) {
-                if (CollType() == 11) {
+                if (CollType() == GROUND_DEADLY) {
                     Hero_TrySetMoveStateL11(HERO_STATE_HEIGHT_OR_TIMEOUT_RESPAWN_WAIT, 1);
                     return;
                 }
             }
         }
     }
-    if (state == 11) {
+    if (state == GROUND_DEADLY) {
         struct Hero *d = &g_hero;
-        d->selector_11 = 1;
+        d->on_deadly_ground = 1;
     }
-    if (state == 13) {
+    if (state == GROUND_SINK) {
         struct Hero *d = &g_hero;
-        d->selector_13 = 1;
+        d->on_sink_ground = 1;
     }
-    if (state == 8) {
+    if (state == GROUND_SLIPPERY) {
         struct Hero *d = &g_hero;
         d->on_slip_ground = 1;
     }
-    if (state == 9) {
+    if (state == GROUND_NO_LEDGE) {
         struct Hero *d = &g_hero;
-        d->unk12EE = 1;
+        d->on_no_ledge_ground = 1;
     }
-    if (state == 12) {
+    if (state == GROUND_SLIPPERY_NO_LEDGE) {
         struct Hero *d = &g_hero;
         d->on_slip_ground = 1;
     }
     {
         struct Hero *hero_ptr = &g_hero;
-        if (hero_ptr->selector_13) {
+        if (hero_ptr->on_sink_ground) {
             if (hero_ptr->state.current != HERO_STATE_SINK) {
                 float absolute_water_surface_z_difference =
                     absolute_float(hero_ptr->water_surface_z - (hero_ptr->motion.pos.f[2] + 0.25f));
@@ -144,7 +146,6 @@ typedef struct {
     char p1C[20];
 } Hit __attribute__((aligned(16)));
 
-extern Hero g_hero;
 extern PadState g_controller_state;
 
 extern unsigned char item_available[];
@@ -163,7 +164,7 @@ extern int pokitaru_pool_draw_count MACRO_ADDR;
 extern HeroPlayerCameraView l11_camera;
 
 extern Moby *sphere_query_moby_results[];
-extern HeroBoneRow pokitaru_hero_bones[];
+extern struct HeroEase pokitaru_hero_joint_eases[];
 extern HeroAttackRecord pokitaru_attack_records[];
 extern HeroSpeedStep pokitaru_hero_speed_steps[];
 extern float swim_animation_speed_factors[];
@@ -634,13 +635,13 @@ void HeroL11_UpdateMovement(void) {
             Hero_SetTiltSpringParams(0.009f, 0.22f);
             Hero_SetTiltSpringParams(0.04f, 0.2f);
             Hero_SetTiltSpringParams(0.02f, 0.2f);
-            pokitaru_hero_bones[1].f60[1] = roll * 47.0f;
-            pokitaru_hero_bones[1].f60[2] = lean * 1.5f;
-            pokitaru_hero_bones[1].f60[0] = lean * 1.4f;
-            if (pokitaru_hero_bones[1].f60[1] > 0.87266463f) {
-                pokitaru_hero_bones[1].f60[1] = 0.87266463f;
-            } else if (pokitaru_hero_bones[1].f60[1] < -0.87266463f) {
-                pokitaru_hero_bones[1].f60[1] = -0.87266463f;
+            pokitaru_hero_joint_eases[HERO_JOINT_NECK].rot_target.f[1] = roll * 47.0f;
+            pokitaru_hero_joint_eases[HERO_JOINT_NECK].rot_target.f[2] = lean * 1.5f;
+            pokitaru_hero_joint_eases[HERO_JOINT_NECK].rot_target.f[0] = lean * 1.4f;
+            if (pokitaru_hero_joint_eases[HERO_JOINT_NECK].rot_target.f[1] > 0.87266463f) {
+                pokitaru_hero_joint_eases[HERO_JOINT_NECK].rot_target.f[1] = 0.87266463f;
+            } else if (pokitaru_hero_joint_eases[HERO_JOINT_NECK].rot_target.f[1] < -0.87266463f) {
+                pokitaru_hero_joint_eases[HERO_JOINT_NECK].rot_target.f[1] = -0.87266463f;
             }
             {
                 float ry;
@@ -648,14 +649,14 @@ void HeroL11_UpdateMovement(void) {
 
                 ry = roll * 40.0f;
                 lz = lean * 1.1f;
-                pokitaru_hero_bones[4].fA0[1] = 0.03f;
-                pokitaru_hero_bones[4].fA0[2] = 0.22f;
-                pokitaru_hero_bones[4].f60[1] = ry;
-                pokitaru_hero_bones[4].f60[2] = lz;
-                pokitaru_hero_bones[5].fA0[1] = 0.03f;
-                pokitaru_hero_bones[5].fA0[2] = 0.22f;
-                pokitaru_hero_bones[5].f60[1] = ry;
-                pokitaru_hero_bones[5].f60[2] = lz;
+                pokitaru_hero_joint_eases[HERO_JOINT_FOOT_1].accel = 0.03f;
+                pokitaru_hero_joint_eases[HERO_JOINT_FOOT_1].max_speed = 0.22f;
+                pokitaru_hero_joint_eases[HERO_JOINT_FOOT_1].rot_target.f[1] = ry;
+                pokitaru_hero_joint_eases[HERO_JOINT_FOOT_1].rot_target.f[2] = lz;
+                pokitaru_hero_joint_eases[HERO_JOINT_FOOT_2].accel = 0.03f;
+                pokitaru_hero_joint_eases[HERO_JOINT_FOOT_2].max_speed = 0.22f;
+                pokitaru_hero_joint_eases[HERO_JOINT_FOOT_2].rot_target.f[1] = ry;
+                pokitaru_hero_joint_eases[HERO_JOINT_FOOT_2].rot_target.f[2] = lz;
             }
         } break;
         case HERO_STATE_SWIM_HURT: {
@@ -1511,7 +1512,7 @@ void HeroL11_UpdateMovement(void) {
                 }
             }
             hero_speed_from_table();
-            if (g_hero.unk930 > 0.0f) {
+            if (g_hero.impulse_speed > 0.0f) {
 
                 build_scaled_hero_move_impulse(0.7f, 0.0f);
                 *(u128 *)vec[0] = *(u128 *)g_hero.move_impulse.f;
@@ -1785,9 +1786,9 @@ void HeroL11_UpdateMovement(void) {
         case HERO_STATE_PACK_JUMP:
         case HERO_STATE_HIGH_JUMP:
         case HERO_STATE_JUMP_12:
-        case HERO_STATE_JUMP_13:
+        case HERO_STATE_THRUSTER_JUMP:
         case HERO_STATE_DOUBLE_JUMP:
-        case HERO_STATE_JUMP_15:
+        case HERO_STATE_HELI_JUMP:
         case HERO_STATE_PACK_LONG_JUMP:
         case HERO_STATE_WALL_JUMP:
         case HERO_STATE_WATER_JUMP:
@@ -1917,7 +1918,7 @@ void HeroL11_UpdateMovement(void) {
             if (g_hero.vehicle_mode == 0) {
                 adjust_hero_pose_targets_from_motion();
             }
-            if (g_hero.state.current == HERO_STATE_PACK_LONG_JUMP || g_hero.state.current == HERO_STATE_JUMP_13) {
+            if (g_hero.state.current == HERO_STATE_PACK_LONG_JUMP || g_hero.state.current == HERO_STATE_THRUSTER_JUMP) {
                 int late;
 
                 late = g_hero.state_timer > scale_ticks(12);

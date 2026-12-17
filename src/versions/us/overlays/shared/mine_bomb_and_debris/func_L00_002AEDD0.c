@@ -126,7 +126,7 @@ void bomb_update(M_2aedd0 *m) {
                 d->h68++;
             }
             if (coll_line(&old, &m->pos, 0x10, (int)m, (int)&q)) {
-                if (d->h68 == 0 && CollType() == 0 && d->v.f[2] < 0.0f) {
+                if (d->h68 == 0 && CollType() == GROUND_WATER && d->v.f[2] < 0.0f) {
                     V2AE110 p;
                     V2AE110 vel;
                     char *s;
@@ -154,7 +154,7 @@ void bomb_update(M_2aedd0 *m) {
                         n = random_int_between(90, 120);
                         PartType35Spawn(&p, &vel, random_integer_below(2), n);
                     }
-                } else if (d->h68 != 0 || CollType() != 0) {
+                } else if (d->h68 != 0 || CollType() != GROUND_WATER) {
                     if (D_H910.moby != 0) {
                         if ((D_H910.moby != ((M910 *)D_G910.moby) && D_H910.moby != d->owner) ||
                             d->h54 < scale_ticks(300) - scale_ticks(10)) {

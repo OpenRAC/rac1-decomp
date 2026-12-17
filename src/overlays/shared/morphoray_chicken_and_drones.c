@@ -36,6 +36,7 @@
 #include "overlays/shared/hero_animation_slots.h"
 #include "overlays/shared/moby_drops_and_death.h"
 #include "core/libc/printf_rand.h"
+#include "enums/ground_type.h"
 extern Hero g_hero;
 extern char g_controller_state[];
 
@@ -192,7 +193,7 @@ extern s32 coll_line_r(void *, void *, s32, void *, s32) __asm__("func_L00_001EF
 extern s32 fast_dec_timer_r(s32 *) __asm__("func_001F9908");
 extern void ProbeGroundHeight_r(void *, s32, f32) __asm__("func_00214358");
 
-extern unsigned char *GetFlaggedPvarWord_r(int) __asm__("func_L00_00261448");
+extern unsigned char *get_moby_target_info_r(int) __asm__("func_L00_00261448");
 
 /* Predicts where a thrown moby lands: steps the velocity (with gravity) from its start until collision_line_2c8440
    hits ground (or a moby other than the hero and the holder), for up to `timer` steps. Stores the landing point and
@@ -221,7 +222,7 @@ s32 predict_doom_bot_spawner_landing(ThrowVars *v, struct Moby *m, s32 mode) {
         qcopy(&e, &v->vel);
         if (g_hero_r.state.control_mode == HERO_MODE_GRIND)
             FastVecAdd(&e, &e, &g_hero_r.motion.displacement);
-        if (g_hero_r.ground_moby && GetFlaggedPvarWord_r((int)g_hero_r.ground_moby) && mode)
+        if (g_hero_r.ground_moby && get_moby_target_info_r((int)g_hero_r.ground_moby) && mode)
             FastVecAdd(&e, &e, &g_hero_r.motion.displacement);
         t = scale_ticks(300);
     } else {
@@ -289,10 +290,10 @@ s32 predict_doom_bot_spawner_landing(ThrowVars *v, struct Moby *m, s32 mode) {
     if (mode == 0) {
         if (coll_hit_result_r.moby == 0)
             return 0;
-        if (GetFlaggedPvarWord_r(coll_hit_result_r.moby) == 0)
+        if (get_moby_target_info_r(coll_hit_result_r.moby) == 0)
             goto ret0;
     }
-    if (mode != 2 || coll_hit_result_r.moby == 0 || !GetFlaggedPvarWord_r(coll_hit_result_r.moby))
+    if (mode != 2 || coll_hit_result_r.moby == 0 || !get_moby_target_info_r(coll_hit_result_r.moby))
         AddDrawCallback(draw_bomb_landing_marker, m);
     v->normal.q = coll_hit_normal_r.q;
     FastVecSub(&a, &v->landing, &g_debug_camera_r);
@@ -635,7 +636,7 @@ char *spawn_morphoray_chicken(char *src) {
         d->color_index = g2[0x15];
         ((Moby *)m)->command = *(unsigned char *)&d->color_index;
         SetDeathBits(src, 0, -1);
-        r = (unsigned char *)GetFlaggedPvarWord(src);
+        r = (unsigned char *)get_moby_target_info_lvl(src);
         if (r != 0 && r[0xE] == 1) {
             r[0xE] = 2;
         } else {
@@ -1047,7 +1048,7 @@ void morphoray_chicken_update(Moby *m) {
             m->pos.z = g;
         }
     }
-    if (CollType() == 0) {
+    if (CollType() == GROUND_WATER) {
         d->f78 = 0.0f;
     }
     if (m->state != 5) {
@@ -1168,7 +1169,7 @@ char *spawn_homing_shot(char *a, char *vec, char *b, float f12, float f13, float
         if (b != 0) {
             int rr;
             qcopy(&d->vel_x, b + 0x10);
-            rr = GetFlaggedPvarWord(b);
+            rr = get_moby_target_info_lvl(b);
             if (rr != 0) {
                 d->vel_z = d->vel_z + *(float *)(rr + 0x10);
             } else {
@@ -1372,7 +1373,7 @@ void homing_shot_update(Moby *m) {
         return;
     }
     if (coll_line_r2(&start, &*(Vec4A *)&m->pos, 0, d->i20, &q) != 0) {
-        if (CollType() == 0) {
+        if (CollType() == GROUND_WATER) {
             if (d->h24 > scale_ticks(3)) {
                 d->h24 = scale_ticks(3);
             }
@@ -1657,7 +1658,7 @@ char *select_ryno_target(float *pos, float *lim, int *skip, float maxy, float ma
                 goto next;
             }
             {
-                float *r = (float *)GetFlaggedPvarWord(m);
+                float *r = (float *)get_moby_target_info_lvl(m);
                 if (r != 0 && !(r[0] < 0.0f) && (((struct Moby *)m)->flags & 0x1000) && m != 0 &&
                     *(int *)&((struct Moby *)m)->pclass != 0 &&
                     *(short *)(*(int *)&((struct Moby *)m)->pclass + 0x46) == 5) {
@@ -1997,7 +1998,7 @@ unsigned char *spawn_ryno_rocket(int a, V4 *pos, unsigned char *tgt, float f12, 
         ((Moby *)m)->scale = *(float *)(*(unsigned char **)&((Moby *)m)->pclass + 0x24) * 0.25f;
         if (tgt != 0) {
             v->target_oclass = *(short *)(tgt + 0xA6);
-            r = (unsigned char *)GetFlaggedPvarWord(tgt);
+            r = (unsigned char *)get_moby_target_info_lvl(tgt);
             if (r != 0) {
                 *(unsigned short *)(r + 0x1E) |= 0x80;
             }
@@ -2399,7 +2400,7 @@ char *select_nearest_drone_target(char *a, int *excl) {
         h = get_moby_suck_cannon_record(m);
         if (h != 0 && *(short *)(h + 0x68) > 0)
             continue;
-        x = (char *)GetFlaggedPvarWord(m);
+        x = (char *)get_moby_target_info_lvl(m);
         qcopy(v, &((Moby *)m)->pos);
         if (x != 0)
             v[2] = v[2] + (*(float *)(x + 0x10) + 0.05f);
@@ -2573,7 +2574,7 @@ void drone_update(struct Moby *updated_moby) {
             other = select_nearest_drone_target_r(&hero_2CF808.motion, ((DroneSlots *)&hero_2CF808)->exclusions);
             if (other != 0) {
                 char *h;
-                h = GetFlaggedPvarWord(other);
+                h = get_moby_target_info_lvl(other);
                 qcopy(&old_pos, &other->pos);
                 if (h != 0)
                     old_pos.f[2] += *(f32 *)(h + 0x10);
@@ -2595,7 +2596,7 @@ void drone_update(struct Moby *updated_moby) {
                     char *h2;
                     assigned->target = other;
                     assigned->target_oclass = other->oclass;
-                    h2 = GetFlaggedPvarWord(other);
+                    h2 = get_moby_target_info_lvl(other);
                     qcopy(&old_pos, &other->pos);
                     if (h2 != 0)
                         old_pos.f[2] += *(f32 *)(h2 + 0x10);
@@ -2741,7 +2742,7 @@ state3: {
     ensure_drone_attached_particles_r(updated_moby);
     target = v->target;
     if (target != 0 && target->oclass == v->target_oclass && target->state != 254 && target->state != 253) {
-        char *h = GetFlaggedPvarWord(target);
+        char *h = get_moby_target_info_lvl(target);
         qcopy(&target_pos, &v->target->pos);
         if (h != 0)
             target_pos.f[2] += *(f32 *)(h + 0x10);
@@ -2805,7 +2806,7 @@ state4: {
     if (target->state == 253)
         goto fade_clear;
     {
-        char *h = GetFlaggedPvarWord(target);
+        char *h = get_moby_target_info_lvl(target);
         qcopy(&old_pos, &v->target->pos);
         if (h != 0)
             old_pos.f[2] += *(f32 *)(h + 0x10);

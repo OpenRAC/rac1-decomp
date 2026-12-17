@@ -86,7 +86,7 @@ void giant_clank_pad_update(char *m) {
             *(u128_2EE458 *)V = *(u128_2EE458 *)(m + 0x10);
             f = probe_ground_height(V, 0, 0.5f);
             V[2] = f + 0.1f;
-            set_race_camera(V, m + 0x40, HERO_STATE_IDLE, 1);
+            place_hero(V, m + 0x40, HERO_STATE_IDLE, 1);
             o3 = (char *)other->pclass;
             other->collision = *(int *)(o3 + 0x10);
             other->visible = 1;

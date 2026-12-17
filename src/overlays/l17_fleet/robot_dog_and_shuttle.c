@@ -791,8 +791,8 @@ void shuttle_1448_update(unsigned char *m) {
                 set_selected_object_float_triplets(0.001f, 1.0f, 1.0f, 0.001f, 1.0f, 1.0f);
                 set_camera_position(a);
                 set_camera_rotation(rot);
-                set_race_camera(fleet_camera_points + (v->cut << 7) + 0x30, fleet_camera_points + (v->cut << 7) + 0x70,
-                                HERO_STATE_STAND_STILL, 0);
+                place_hero(fleet_camera_points + (v->cut << 7) + 0x30, fleet_camera_points + (v->cut << 7) + 0x70,
+                           HERO_STATE_STAND_STILL, 0);
             } else if (l17_save_id_collection_state.collected[(short)((Moby *)m)->save_id] != 0 ||
                        (*(int *)(level_moby_killed +
                                  (((short)((Moby *)m)->save_id >> 5) * 4 + (g_current_level_index_m << 8))) >>
@@ -833,7 +833,7 @@ void shuttle_1448_update(unsigned char *m) {
                 FastVecAdd(b, b, a);
                 clear_u64_value(rot);
                 rot[2] = FastAddRots(((Moby *)m)->rot.z, 3.1415927f);
-                set_race_camera(b, rot, HERO_STATE_IDLE, 0);
+                place_hero(b, rot, HERO_STATE_IDLE, 0);
                 jet_end_mount(0);
                 *(int *)(level_moby_killed + (((short)((Moby *)m)->save_id >> 5) * 4 +
                                               (g_current_level_index_m << 8))) |= 1 << (((Moby *)m)->save_id & 0x1F);
@@ -937,7 +937,7 @@ int update_shuttle_travel_and_camera(char *moby, int idx) {
     set_camera_position(pos);
     {
         char *base = fleet_camera_points + (d->e84 << 7);
-        set_race_camera(base + 0x30, base + 0x70, HERO_STATE_STAND_STILL, 0);
+        place_hero(base + 0x30, base + 0x70, HERO_STATE_STAND_STILL, 0);
     }
     if (i3 > 0) {
         ang = fast_atan2(c3->p[i3].x - c3->p[i3 - 1].x, c3->p[i3].y - c3->p[i3 - 1].y);

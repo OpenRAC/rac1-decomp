@@ -120,7 +120,7 @@
 #define draw_quarter_turn_textured_quads                          func_L11_00312510
 #define update_moby_path_transform                                func_L11_0031B8A8
 #define draw_linked_moby_trails                                   func_L11_0031A738
-#define pokitaru_hero_bones                                       D_L11_0017B100
+#define pokitaru_hero_joint_eases                                 D_L11_0017B100
 #define l11_camera                                                D_L11_00167700
 #define l11_gif_packet_cursor                                     D_L11_00161240
 #define pokitaru_mobys                                            D_L11_00160058

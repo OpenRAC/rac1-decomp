@@ -121,7 +121,7 @@ src/overlays/l18_veldin2/help_00214138.c	hero_voice_and_knockback.c	voice slots,
 src/overlays/l18_veldin2/help_0021F1D8.c	hero_ground_movement.c	hero move impulse, turning, surface effects
 src/overlays/l18_veldin2/help_002284E0.c	hero_idle_and_items.c	idle states, item animations, yaw history
 src/overlays/l18_veldin2/help_0022F058.c	hero_items_and_hud.c	HUD selectors, item input, water states
-src/overlays/l18_veldin2/mobyutil_00267000.c	flagged_pvar_word.c	single GetFlaggedPvarWord
+src/overlays/l18_veldin2/mobyutil_00267000.c	flagged_pvar_word.c	single get_moby_target_info
 src/overlays/l18_veldin2/pause_00282F48.c	save_serialize.c	serializes whole save once
 src/overlays/l18_veldin2/vendor_002A8400.c	rockets_and_platforms.c	rockets, thruster locks, floating platforms, rings
 src/overlays/l18_veldin2/vendor_002F2AE0.c	drek_boss_fight.c	Drek boss phases, lifts, glows

@@ -19,8 +19,9 @@
 #include "overlays/l16_kalebo3/hero_idle_animation.h"
 #include "overlays/shared/moby_ground_collision.h"
 #include "game/moby/mobyutil.h"
-extern Hero g_hero;
+#include "enums/ground_type.h"
 
+extern Hero g_hero;
 extern int g_current_level_index MACRO_ADDR;
 
 /* Per-frame update of the pickup/hit state flags from the state code. */
@@ -31,12 +32,12 @@ void HeroL16_UpdateStateFlags(void) {
     int level_index;
     FastMemZero16(&hero_data->ground_type, 16);
     hero_data->ground_sound_class = keep;
-    hero_data->ground_type = -1;
+    hero_data->ground_type = GROUND_NONE;
     hero_data->wading = 0;
     hero_data->magnet_mode = 0;
-    if (saved_ground_type == -1)
+    if (saved_ground_type == GROUND_NONE)
         return;
-    if (saved_ground_type == 2) {
+    if (saved_ground_type == GROUND_MAGNET) {
         if (hero_data->frames_off_ground.s == 0 || hero_data->ground_distance < 0.3f) {
             hero_data->on_magnet_ground = 1;
             if (hero_data->vehicle_mode == 0) {
@@ -46,13 +47,13 @@ void HeroL16_UpdateStateFlags(void) {
             }
         }
     }
-    if (saved_ground_type == 14) {
+    if (saved_ground_type == GROUND_SHALLOW_WATER) {
         struct Hero *q = &g_hero;
         q->base_condition = 1;
         q->water_depth = 0.2f;
         q->water_surface_z = q->ground_z.f + 0.2f;
     }
-    if (saved_ground_type == 0) {
+    if (saved_ground_type == GROUND_WATER) {
         struct Hero *q = &g_hero;
         float water_depth = q->water_surface_z - q->ground_z.f;
         q->water_depth = water_depth;
@@ -70,16 +71,16 @@ void HeroL16_UpdateStateFlags(void) {
         struct Hero *q = &g_hero;
         if (q->state.current != HERO_STATE_HEIGHT_OR_TIMEOUT_RESPAWN_WAIT) {
             if (coll_sphere(q->capsule_radius + 0.03f, &q->motion.body_center, 2, 0)) {
-                if (CollType() == 11) {
+                if (CollType() == GROUND_DEADLY) {
                     Hero_TryMoveState(HERO_STATE_HEIGHT_OR_TIMEOUT_RESPAWN_WAIT, 1);
                     return;
                 }
             }
         }
     }
-    if (saved_ground_type == 11) {
+    if (saved_ground_type == GROUND_DEADLY) {
         struct Hero *q = &g_hero;
-        q->selector_11 = 1;
+        q->on_deadly_ground = 1;
     }
     if (saved_ground_type == 5) {
         struct Hero *q = &g_hero;
@@ -89,34 +90,34 @@ void HeroL16_UpdateStateFlags(void) {
         struct Hero *q = &g_hero;
         q->unk12E9 = 1;
     }
-    if (saved_ground_type == 2) {
+    if (saved_ground_type == GROUND_MAGNET) {
         struct Hero *q = &g_hero;
         q->on_magnet_ground = 1;
     }
-    if (saved_ground_type == 4) {
+    if (saved_ground_type == GROUND_SLIDE) {
         struct Hero *q = &g_hero;
-        q->selector_4 = 1;
+        q->on_slide_ground = 1;
     }
-    if (saved_ground_type == 13) {
+    if (saved_ground_type == GROUND_SINK) {
         struct Hero *q = &g_hero;
-        q->selector_13 = 1;
+        q->on_sink_ground = 1;
     }
-    if (saved_ground_type == 8) {
+    if (saved_ground_type == GROUND_SLIPPERY) {
         struct Hero *q = &g_hero;
         q->on_slip_ground = 1;
     }
-    if (saved_ground_type == 9) {
+    if (saved_ground_type == GROUND_NO_LEDGE) {
         struct Hero *q = &g_hero;
-        q->unk12EE = 1;
+        q->on_no_ledge_ground = 1;
     }
-    if (saved_ground_type == 12) {
+    if (saved_ground_type == GROUND_SLIPPERY_NO_LEDGE) {
         struct Hero *q = &g_hero;
         q->on_slip_ground = 1;
     }
     {
         struct Hero *q = &g_hero;
         struct Hero *h;
-        if (q->selector_4 != 0 && q->grounded_frames != 0) {
+        if (q->on_slide_ground != 0 && q->grounded_frames != 0) {
             int k = q->state.control_mode;
             if (k != 16 && k != 20 && k != 7) {
                 Hero_TryMoveState(HERO_STATE_VOICE_SLOT_CLEANUP_IDLE_EXIT, 1);
@@ -124,7 +125,7 @@ void HeroL16_UpdateStateFlags(void) {
             }
         }
         h = &g_hero;
-        if (h->selector_13 != 0 && h->state.current != HERO_STATE_SINK) {
+        if (h->on_sink_ground != 0 && h->state.current != HERO_STATE_SINK) {
             if (absolute_float(h->water_surface_z - (h->motion.pos.f[2] + 0.25f)) < 1.0f) {
                 if (h->water_surface_z - h->motion.pos.f[2] > 0.0f) {
                     if (h->motion.displacement.f[2] < 0.0f) {
@@ -153,7 +154,6 @@ typedef int Q __attribute__((mode(TI)));
 extern u8 kalebo3_coll_hit_point[];
 extern s32 g_current_level_index MACRO_ADDR;
 
-extern Hero g_hero;
 extern struct CollisionHit kalebo3_coll_hit;
 
 /* Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py: src/overlays/l16/ui_help_002097a0.c, FUN_L16_0020ffb0. */
@@ -199,12 +199,12 @@ void HeroL16_UpdateGroundCollision(void) {
     }
     g_hero.ground_sound_class = r;
     g_hero.ground_type = CollType();
-    if (g_hero.ground_type == 0) {
+    if (g_hero.ground_type == GROUND_WATER) {
         g_hero.water_surface_z = resolve_camera_surface_height(kalebo3_coll_hit_point, (u8 *)&g_hero + 0x280);
         if (g_hero.motion.pos.f[2] < g_hero.water_surface_z && g_hero.in_water_frames <= 0) {
             g_hero.in_water_frames = 1;
         }
-        if (coll_line(&v10, &v0, 0x24, (s32)g_hero.moby, 0) == 0) {
+        if (coll_line(&v10, &v0, COLL_SOLID, (s32)g_hero.moby, 0) == 0) {
             goto d1;
         }
         r = coll_sound_class();
@@ -213,14 +213,14 @@ void HeroL16_UpdateGroundCollision(void) {
         }
         g_hero.ground_sound_class = r;
     }
-    if (g_hero.ground_type == 13) {
+    if (g_hero.ground_type == GROUND_SINK) {
         g_hero.water_surface_z = kalebo3_coll_hit.point.f[2];
         v10.f[2] = kalebo3_coll_hit.point.f[2] - 0.01f;
         if (coll_line(&v10, &v0, 4, (s32)g_hero.moby, 0) == 0) {
             goto d1;
         }
     }
-    if (g_hero.ground_type == 11) {
+    if (g_hero.ground_type == GROUND_DEADLY) {
         g_hero.sink_surface_z = kalebo3_coll_hit.point.f[2];
         goto d1;
     }
@@ -231,7 +231,7 @@ void HeroL16_UpdateGroundCollision(void) {
                 add_hero_gravity_offset((u8 *)&kalebo3_coll_hit.point, (u8 *)&kalebo3_coll_hit.point, 1.0f);
             }
         }
-        p = GetFlaggedPvarWord(kalebo3_coll_hit.moby);
+        p = get_moby_target_info_lvl(kalebo3_coll_hit.moby);
         if (p != 0 && (*(u16 *)(p + 0x1E) & 8)) {
             g_hero.on_flagged_ground_moby = 1;
         }
@@ -377,9 +377,9 @@ int HeroL16_ApplyPositionOffset(int mode) {
         }
     }
     FastVecAdd(&hero.motion.pos, &hero.motion.pos, &collision_position_offset);
-    mask = 0x24;
+    mask = COLL_SOLID;
     if (hero.state.current == HERO_STATE_SINK) {
-        mask = 0xD24;
+        mask = COLL_SOLID | COLL_GROUND(GROUND_SINK);
     }
     for (i = 0; i < 8; i++) {
         if (hero.gravity_mode != 0) {

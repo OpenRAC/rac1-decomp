@@ -27,7 +27,7 @@ void set_moby_attached_effect_alpha_from_distance(Level18Moby *moby, float scale
     if (moby == 0) {
         return;
     }
-    effect = GetFlaggedPvarWord(moby);
+    effect = get_moby_target_info_lvl(moby);
     if (effect == 0) {
         return;
     }

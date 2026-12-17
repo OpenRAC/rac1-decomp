@@ -333,7 +333,7 @@
 #define compute_rotated_vector_angles                                        func_L00_002167C8
 #define compute_hero_reference_tilt_rotation                                 func_L00_00216880
 #define apply_hero_reference_tilt                                            func_L00_00216B40
-#define help_queue_add                                                       func_L00_00217648
+#define queue_hero_sound                                                     func_L00_00217648
 #define launch_hero_wrench                                                   func_L00_00217DE0
 #define get_hero_high_jump_input_window_frames                               func_L00_00222520
 #define HeroEnterMoveState                                                   func_L00_00222B80
@@ -567,7 +567,7 @@
 #define allocate_hero_voice_for_entry                                        func_L00_00217570
 #define release_voice_slot_cf                                                func_L00_002175D0
 #define update_hero_delayed_voice_requests                                   func_L00_00217698
-#define set_race_camera                                                      func_L00_00217718
+#define place_hero                                                           func_L00_00217718
 #define spawn_hero_radial_particle_burst                                     func_L00_00217BD8
 #define hero_update_movement                                                 func_L00_002180F8
 #define update_hero_timers_and_reach_state                                   func_L00_00221D50
@@ -684,7 +684,7 @@
 #define swap_color_channel_words                                             func_L00_0025D0E0
 #define swap_packed_color_channels                                           func_L00_0025D140
 #define compute_transformed_delta_component                                  func_L00_0025D288
-#define GetFlaggedPvarWord                                                   func_L00_0025D390
+#define get_moby_target_info_lvl                                             func_L00_0025D390
 #define spawn_particles_at_shape_points                                      func_L00_0025D3F0
 #define InitKnockback                                                        func_L00_0025D5B0
 #define step_moby_motion                                                     func_L00_0025D6F0
@@ -2672,3 +2672,4 @@
 #define start_point_format                                                   D_L00_001E7CE0
 #define moby_class_size_format                                               D_L00_001E89C0
 #define l00_crate_drop_unused_stack_copy_source                              D_L00_001EA1B0
+#define hero_joint_eases                                                     D_L00_0017A780

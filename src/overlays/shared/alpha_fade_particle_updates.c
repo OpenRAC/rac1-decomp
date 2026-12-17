@@ -1876,7 +1876,7 @@ unsigned char *spawn_proximity_corrected_size_alpha_tween_particle(void *pos, in
         *(int *)(q + 0x18) = h;
         *(float *)(q + 0x1C) = 0;
         if (h) {
-            unsigned char *r = GetFlaggedPvarWord(h);
+            unsigned char *r = get_moby_target_info_lvl(h);
             if (r)
                 *(float *)(q + 0x1C) = *(float *)(r + 0x10);
         }

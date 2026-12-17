@@ -26,7 +26,7 @@ FIELD = r"(?:\.|->)state\.(?:current|prev2?)\b"
 COMPARE = re.compile(r"(" + FIELD + r"\s*(?:==|!=|>=|<=)\s*)" + NUMBER + r"\b")
 ASSIGN = re.compile(r"(" + FIELD + r"\s*=\s*)" + NUMBER + r"(?=\s*;)")
 CALL = re.compile(r"(\b\w*MoveState\w*\s*\(\s*)" + NUMBER + r"(?=\s*[,)])")
-POSE_CALL = re.compile(r"(\bset_race_camera\w*\s*\([^;{}]*,\s*)" + NUMBER + r"(?=,\s*[0-2]\s*\))")
+POSE_CALL = re.compile(r"(\bplace_hero\w*\s*\([^;{}]*,\s*)" + NUMBER + r"(?=,\s*[0-2]\s*\))")
 SWITCH = re.compile(r"\bswitch\s*\([^(){};]*" + FIELD + r"\s*\)\s*\{")
 
 

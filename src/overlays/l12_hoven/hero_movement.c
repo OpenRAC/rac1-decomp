@@ -39,8 +39,10 @@
 #include "overlays/shared/moby_frame_packet.h"
 #include "overlays/shared/bolts_and_wrench.h"
 #include "structs/hero_speed_step.h"
-extern int g_controller_state_no_direction;
+#include "enums/ground_type.h"
+
 extern Hero g_hero;
+extern int g_controller_state_no_direction;
 extern int pad_held;
 
 /* Level 12 pickup/ability state update. Adapted from Lombyte's project (GPL-3.0) for PAL: src/overlays/l12/ui_help_0022de30.c, FUN_L12_0022de30. */
@@ -52,12 +54,12 @@ void update_hero_ground_material_flags(void) {
     state = hero_for_ground_flags_update->ground_type;
     FastMemZero16(&hero_for_ground_flags_update->ground_type, 16);
     hero_for_ground_flags_update->ground_sound_class = saved;
-    hero_for_ground_flags_update->ground_type = -1;
+    hero_for_ground_flags_update->ground_type = GROUND_NONE;
     hero_for_ground_flags_update->wading = 0;
     hero_for_ground_flags_update->magnet_mode = 0;
-    if (state == -1)
+    if (state == GROUND_NONE)
         return;
-    if (state == 2) {
+    if (state == GROUND_MAGNET) {
         if (hero_for_ground_flags_update->frames_off_ground.s == 0 ||
             hero_for_ground_flags_update->ground_distance < 0.3f) {
             hero_for_ground_flags_update->on_magnet_ground = 1;
@@ -68,13 +70,13 @@ void update_hero_ground_material_flags(void) {
             }
         }
     }
-    if (state == 14) {
+    if (state == GROUND_SHALLOW_WATER) {
         struct Hero *hero_for_surface_update = &g_hero;
         hero_for_surface_update->base_condition = 1;
         hero_for_surface_update->water_depth = 0.2f;
         hero_for_surface_update->water_surface_z = hero_for_surface_update->ground_z.f + 0.2f;
     }
-    if (state == 0) {
+    if (state == GROUND_WATER) {
         struct Hero *hero_for_water_height_check = &g_hero;
         struct Hero *hero_for_base_condition_update;
         float water_surface_ground_z_delta =
@@ -85,33 +87,33 @@ void update_hero_ground_material_flags(void) {
         hero_for_base_condition_update = &g_hero;
         hero_for_base_condition_update->base_condition = 1;
     }
-    if (state == 2) {
+    if (state == GROUND_MAGNET) {
         struct Hero *d = &g_hero;
         d->on_magnet_ground = 1;
     }
-    if (state == 7) {
+    if (state == GROUND_ICE) {
         struct Hero *d = &g_hero;
         d->on_ice_ground = 1;
     }
-    if (state == 13) {
+    if (state == GROUND_SINK) {
         struct Hero *d = &g_hero;
-        d->selector_13 = 1;
+        d->on_sink_ground = 1;
     }
-    if (state == 8) {
+    if (state == GROUND_SLIPPERY) {
         struct Hero *d = &g_hero;
         d->on_slip_ground = 1;
     }
-    if (state == 9) {
+    if (state == GROUND_NO_LEDGE) {
         struct Hero *d = &g_hero;
-        d->unk12EE = 1;
+        d->on_no_ledge_ground = 1;
     }
-    if (state == 12) {
+    if (state == GROUND_SLIPPERY_NO_LEDGE) {
         struct Hero *d = &g_hero;
         d->on_slip_ground = 1;
     }
     {
         struct Hero *hero_for_sink_check = &g_hero;
-        if (hero_for_sink_check->selector_13) {
+        if (hero_for_sink_check->on_sink_ground) {
             if (hero_for_sink_check->state.current != HERO_STATE_SINK) {
                 float water_surface_distance = absolute_float(hero_for_sink_check->water_surface_z -
                                                               (hero_for_sink_check->motion.pos.f[2] + 0.25f));
@@ -127,7 +129,6 @@ void update_hero_ground_material_flags(void) {
         }
     }
 }
-extern Hero g_hero_r __asm__("D_0013F450");
 
 extern f32 frame_scale MACRO_ADDR;
 extern f32 g_frame_scale_sq MACRO_ADDR;
@@ -138,37 +139,37 @@ void func_L00_0025C918_33130(f32 *, f32 *, f32, f32, f32, f32) __asm__("func_L00
 
 /* Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py: src/overlays/l12/ui_help_0022de30.c, FUN_L12_00232b18. */
 void update_hero_smoothing_targets_and_values(void) {
-    switch (g_hero_r.vehicle_mode) {
+    switch (g_hero.vehicle_mode) {
         case 0:
-            g_hero_r.capsule_top_target = 0.8f;
-            g_hero_r.capsule_bottom_target = 0.7f;
-            g_hero_r.capsule_radius_target = 0.45f;
+            g_hero.capsule_top_target = 0.8f;
+            g_hero.capsule_bottom_target = 0.7f;
+            g_hero.capsule_radius_target = 0.45f;
             break;
         case 3:
-            g_hero_r.capsule_top_target = 0.8f;
-            g_hero_r.capsule_bottom_target = 0.6f;
-            g_hero_r.capsule_radius_target = 0.45f;
+            g_hero.capsule_top_target = 0.8f;
+            g_hero.capsule_bottom_target = 0.6f;
+            g_hero.capsule_radius_target = 0.45f;
             break;
     }
-    if (g_hero_r.state.control_mode == HERO_MODE_JUMP) {
-        if (g_hero_r.state_timer > g_hero_r.takeoff_frame && g_hero_r.past_jump_apex == 0)
-            g_hero_r.capsule_bottom_target = g_hero_r.jump_capsule_bottom;
-    } else if (g_hero_r.state.current == HERO_STATE_FALL) {
-        g_hero_r.capsule_bottom_target = 0.5f;
-    } else if (g_hero_r.state.current == HERO_STATE_CROUCH) {
-        g_hero_r.capsule_top_target = 0.35000002f;
-    } else if ((u32)(g_hero_r.state.control_mode - 0x11) < 2) {
-        g_hero_r.capsule_top_target = 0.0f;
-        g_hero_r.capsule_bottom_target = 0.0f;
-    } else if (g_hero_r.on_ice_ground && g_hero_r.grounded_frames) {
-        g_hero_r.capsule_top_target = 0.8f;
-        g_hero_r.capsule_bottom_target = 0.9f;
-    } else if (g_hero_r.state.current == HERO_STATE_SINK) {
-        g_hero_r.capsule_radius_target = 0.8f;
+    if (g_hero.state.control_mode == HERO_MODE_JUMP) {
+        if (g_hero.state_timer > g_hero.takeoff_frame && g_hero.past_jump_apex == 0)
+            g_hero.capsule_bottom_target = g_hero.jump_capsule_bottom;
+    } else if (g_hero.state.current == HERO_STATE_FALL) {
+        g_hero.capsule_bottom_target = 0.5f;
+    } else if (g_hero.state.current == HERO_STATE_CROUCH) {
+        g_hero.capsule_top_target = 0.35000002f;
+    } else if ((u32)(g_hero.state.control_mode - 0x11) < 2) {
+        g_hero.capsule_top_target = 0.0f;
+        g_hero.capsule_bottom_target = 0.0f;
+    } else if (g_hero.on_ice_ground && g_hero.grounded_frames) {
+        g_hero.capsule_top_target = 0.8f;
+        g_hero.capsule_bottom_target = 0.9f;
+    } else if (g_hero.state.current == HERO_STATE_SINK) {
+        g_hero.capsule_radius_target = 0.8f;
     }
-    if (!g_hero_r.wall_hit || g_hero_r.state.prev_control_mode == HERO_MODE_WATER_SURFACE ||
-        g_hero_r.state.control_mode == HERO_MODE_SWIM || g_hero_r.base_condition ||
-        vec_distance_xy(g_hero_r.wall_contact_point.f, g_hero_r.motion.pos.f) > g_hero_r.capsule_radius * 0.5f) {
+    if (!g_hero.wall_hit || g_hero.state.prev_control_mode == HERO_MODE_WATER_SURFACE ||
+        g_hero.state.control_mode == HERO_MODE_SWIM || g_hero.base_condition ||
+        vec_distance_xy(g_hero.wall_contact_point.f, g_hero.motion.pos.f) > g_hero.capsule_radius * 0.5f) {
         f32 *q = g_hero_capsule_top;
         Hero *b = (Hero *)((u8 *)q - 0x220);
         func_00214D28_33130(b->capsule_top_target, frame_scale * 0.02f, q);
@@ -181,7 +182,6 @@ typedef int Q __attribute__((mode(TI)));
 extern u8 hoven_coll_hit_point[];
 extern s32 g_current_level_index MACRO_ADDR;
 
-extern Hero g_hero;
 extern struct CollisionHit hoven_coll_hit;
 
 /* Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py: src/overlays/l12/ui_help_0022de30.c, FUN_L12_00233e80. */
@@ -229,13 +229,14 @@ void Hero_ProbeGround(void) {
     }
     g_hero.ground_sound_class = collision_sound_class;
     g_hero.ground_type = CollType();
-    if (g_hero.ground_type == 0) {
+    if (g_hero.ground_type == GROUND_WATER) {
         g_hero.water_surface_z =
             resolve_camera_surface_height(hoven_coll_hit_point, (u8 *)&g_hero.water_surface_normal);
         if (g_hero.motion.pos.f[2] < g_hero.water_surface_z && g_hero.in_water_frames <= 0) {
             g_hero.in_water_frames = 1;
         }
-        if (coll_line(&ground_ray_first_endpoint, &collision_ray_second_endpoint, 0x24, (s32)g_hero.moby, 0) == 0) {
+        if (coll_line(&ground_ray_first_endpoint, &collision_ray_second_endpoint, COLL_SOLID, (s32)g_hero.moby, 0) ==
+            0) {
             goto d1;
         }
         collision_sound_class = coll_sound_class();
@@ -244,7 +245,7 @@ void Hero_ProbeGround(void) {
         }
         g_hero.ground_sound_class = collision_sound_class;
     }
-    if (g_hero.ground_type == 13) {
+    if (g_hero.ground_type == GROUND_SINK) {
         g_hero.water_surface_z = hoven_coll_hit.point.f[2];
         ground_ray_first_endpoint.f[2] = hoven_coll_hit.point.f[2] - 0.01f;
         if (coll_line(&ground_ray_first_endpoint, &collision_ray_second_endpoint, 4, (s32)g_hero.moby, 0) == 0) {
@@ -255,7 +256,7 @@ void Hero_ProbeGround(void) {
         if (is_moby_in_class_range_500_to_540(hoven_coll_hit.moby)) {
             g_hero.on_flagged_ground_moby = 1;
         }
-        hit_moby_flag_data = GetFlaggedPvarWord(hoven_coll_hit.moby);
+        hit_moby_flag_data = get_moby_target_info_lvl(hoven_coll_hit.moby);
         if (hit_moby_flag_data != 0 && (*(u16 *)(hit_moby_flag_data + 0x1E) & 8)) {
             g_hero.on_flagged_ground_moby = 1;
         }
@@ -389,7 +390,7 @@ extern int hoven_water_patch_count MACRO_ADDR;
 extern HeroPlayerCameraView l12_camera;
 
 extern Moby *hoven_nearby_mobys[];
-extern HeroBoneRow hoven_hero_bones[];
+extern struct HeroEase hoven_hero_joint_eases[];
 extern HeroAttackRecord hoven_attack_records[];
 extern HeroSpeedStep hoven_hero_speed_steps[];
 extern float hero_swim_speed_animation_curve[];
@@ -870,13 +871,13 @@ void Hero_UpdateStatePhysicsL12(void) {
             Hero_SetTiltSpringParams(0.009f, 0.22f);
             Hero_SetTiltSpringParams(0.04f, 0.2f);
             Hero_SetTiltSpringParams(0.02f, 0.2f);
-            hoven_hero_bones[1].f60[1] = roll * 47.0f;
-            hoven_hero_bones[1].f60[2] = lean * 1.5f;
-            hoven_hero_bones[1].f60[0] = lean * 1.4f;
-            if (hoven_hero_bones[1].f60[1] > 0.87266463f) {
-                hoven_hero_bones[1].f60[1] = 0.87266463f;
-            } else if (hoven_hero_bones[1].f60[1] < -0.87266463f) {
-                hoven_hero_bones[1].f60[1] = -0.87266463f;
+            hoven_hero_joint_eases[HERO_JOINT_NECK].rot_target.f[1] = roll * 47.0f;
+            hoven_hero_joint_eases[HERO_JOINT_NECK].rot_target.f[2] = lean * 1.5f;
+            hoven_hero_joint_eases[HERO_JOINT_NECK].rot_target.f[0] = lean * 1.4f;
+            if (hoven_hero_joint_eases[HERO_JOINT_NECK].rot_target.f[1] > 0.87266463f) {
+                hoven_hero_joint_eases[HERO_JOINT_NECK].rot_target.f[1] = 0.87266463f;
+            } else if (hoven_hero_joint_eases[HERO_JOINT_NECK].rot_target.f[1] < -0.87266463f) {
+                hoven_hero_joint_eases[HERO_JOINT_NECK].rot_target.f[1] = -0.87266463f;
             }
             {
                 float ry;
@@ -884,14 +885,14 @@ void Hero_UpdateStatePhysicsL12(void) {
 
                 ry = roll * 40.0f;
                 lz = lean * 1.1f;
-                hoven_hero_bones[4].fA0[1] = 0.03f;
-                hoven_hero_bones[4].fA0[2] = 0.22f;
-                hoven_hero_bones[4].f60[1] = ry;
-                hoven_hero_bones[4].f60[2] = lz;
-                hoven_hero_bones[5].fA0[1] = 0.03f;
-                hoven_hero_bones[5].fA0[2] = 0.22f;
-                hoven_hero_bones[5].f60[1] = ry;
-                hoven_hero_bones[5].f60[2] = lz;
+                hoven_hero_joint_eases[HERO_JOINT_FOOT_1].accel = 0.03f;
+                hoven_hero_joint_eases[HERO_JOINT_FOOT_1].max_speed = 0.22f;
+                hoven_hero_joint_eases[HERO_JOINT_FOOT_1].rot_target.f[1] = ry;
+                hoven_hero_joint_eases[HERO_JOINT_FOOT_1].rot_target.f[2] = lz;
+                hoven_hero_joint_eases[HERO_JOINT_FOOT_2].accel = 0.03f;
+                hoven_hero_joint_eases[HERO_JOINT_FOOT_2].max_speed = 0.22f;
+                hoven_hero_joint_eases[HERO_JOINT_FOOT_2].rot_target.f[1] = ry;
+                hoven_hero_joint_eases[HERO_JOINT_FOOT_2].rot_target.f[2] = lz;
             }
         } break;
         case HERO_STATE_SWIM_HURT: {
@@ -1847,7 +1848,7 @@ void Hero_UpdateStatePhysicsL12(void) {
                 }
             }
             update_hero_target_speed_from_stick();
-            if (g_hero.unk930 > 0.0f) {
+            if (g_hero.impulse_speed > 0.0f) {
 
                 build_scaled_hero_move_impulse(0.7f, 0.0f);
                 *(u128 *)vec[0] = *(u128 *)g_hero.move_impulse.f;
@@ -1935,12 +1936,12 @@ void Hero_UpdateStatePhysicsL12(void) {
                 } else if (a < -1.4f) {
                     a = -1.4f;
                 }
-                hoven_hero_bones[0].f60[0] = a * -0.14f;
-                hoven_hero_bones[1].f60[2] = a * 0.3f;
-                hoven_hero_bones[2].f60[0] = a * -0.22f;
-                hoven_hero_bones[3].f60[2] = a * 0.4f;
-                hoven_hero_bones[3].f60[1] = absolute_float(a) * -0.09f;
-                hoven_hero_bones[3].f60[0] = absolute_float(a) * 0.08f;
+                hoven_hero_joint_eases[HERO_JOINT_BASE].rot_target.f[0] = a * -0.14f;
+                hoven_hero_joint_eases[HERO_JOINT_NECK].rot_target.f[2] = a * 0.3f;
+                hoven_hero_joint_eases[HERO_JOINT_HEAD_BASE].rot_target.f[0] = a * -0.22f;
+                hoven_hero_joint_eases[HERO_JOINT_HEAD].rot_target.f[2] = a * 0.4f;
+                hoven_hero_joint_eases[HERO_JOINT_HEAD].rot_target.f[1] = absolute_float(a) * -0.09f;
+                hoven_hero_joint_eases[HERO_JOINT_HEAD].rot_target.f[0] = absolute_float(a) * 0.08f;
             } else if (moby->prev_seq == 109) {
                 float b;
                 float s;
@@ -1957,8 +1958,8 @@ void Hero_UpdateStatePhysicsL12(void) {
                 }
                 x = FastCos(b) * s;
                 y = -FastSin(b) * s;
-                hoven_hero_bones[1].f60[1] = x;
-                hoven_hero_bones[1].f60[0] = y;
+                hoven_hero_joint_eases[HERO_JOINT_NECK].rot_target.f[1] = x;
+                hoven_hero_joint_eases[HERO_JOINT_NECK].rot_target.f[0] = y;
             }
             if (g_hero.air_frames.s != 0) {
                 add_hero_gravity_offset(g_hero.motion.velocity.f, g_hero.motion.displacement.f,
@@ -2175,9 +2176,9 @@ void Hero_UpdateStatePhysicsL12(void) {
         case HERO_STATE_PACK_JUMP:
         case HERO_STATE_HIGH_JUMP:
         case HERO_STATE_JUMP_12:
-        case HERO_STATE_JUMP_13:
+        case HERO_STATE_THRUSTER_JUMP:
         case HERO_STATE_DOUBLE_JUMP:
-        case HERO_STATE_JUMP_15:
+        case HERO_STATE_HELI_JUMP:
         case HERO_STATE_PACK_LONG_JUMP:
         case HERO_STATE_WALL_JUMP:
         case HERO_STATE_WATER_JUMP:
@@ -2322,7 +2323,7 @@ void Hero_UpdateStatePhysicsL12(void) {
             if (g_hero.vehicle_mode == 0) {
                 adjust_hero_pose_targets_from_motion();
             }
-            if (g_hero.state.current == HERO_STATE_PACK_LONG_JUMP || g_hero.state.current == HERO_STATE_JUMP_13) {
+            if (g_hero.state.current == HERO_STATE_PACK_LONG_JUMP || g_hero.state.current == HERO_STATE_THRUSTER_JUMP) {
                 int late;
 
                 late = g_hero.state_timer > scale_ticks(12);
