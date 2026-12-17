@@ -3207,7 +3207,7 @@ void begin_starfighter_death_sequence(struct Moby *moby, char *vars, int *result
     *(short *)(vars + 0x138) = 0;
     vars[0x148] = 0;
     if (*(int *)(vars + 0x104) != -1) {
-        set_animation_parameter(*(int *)(vars + 0x104), 0);
+        set_hud_element_flags(*(int *)(vars + 0x104), 0);
         *(int *)(vars + 0x104) = -1;
     }
     *(int *)(vars + 0x13C) = -1;

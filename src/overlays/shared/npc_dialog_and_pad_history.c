@@ -13,6 +13,8 @@
 #include "game/ui/hud.h"
 #include "overlays/shared/cutscene_and_movie_playback.h"
 #include "enums/hero_state.h"
+#include "structs/hud.h"
+#include "enums/hud_icon.h"
 extern char gSpecialItems[];
 extern Hero g_hero;
 extern int pad0_pressed;
@@ -180,15 +182,15 @@ int Npc_TryStartDialog(char *p, char *q) {
         return 1;
     }
     if (hud_keep_visible(bolt_hud_item, 10)) {
-        bolt_hud_item = queue_animation_update(12, 0, (void *)initialize_numeric_hud_element,
-                                               (void *)DefaultVtbl_DeleteMoby, (void *)draw_hud_text_panel, 0, 0);
+        bolt_hud_item = show_hud_element(HUD_SLOT_TEXT, 0, (void *)initialize_numeric_hud_element,
+                                         (void *)DefaultVtbl_DeleteMoby, (void *)draw_hud_text_panel, 0, 0);
     }
     {
         char *e2 = (char *)*(int *)(q + 0x3C) + *(short *)(q + 0x36) * 28;
         if (*(short *)(e2 + 8) == 1 || *(short *)(e2 + 8) == 6) {
-            m = queue_animation_update(2, 0x754E, (void *)initialize_bolt_counter_hud,
-                                       (void *)update_bolt_counter_hud_animation_and_visibility,
-                                       (void *)draw_bolt_counter_hud_panel, &gBolts, 0x98967F);
+            m = show_hud_element(HUD_SLOT_BOLTS, HUD_ICON_BOLTS, (void *)initialize_bolt_counter_hud,
+                                 (void *)update_bolt_counter_hud_animation_and_visibility,
+                                 (void *)draw_bolt_counter_hud_panel, &gBolts, 9999999);
             hud_keep_visible(m, scale_ticks(60));
         }
     }

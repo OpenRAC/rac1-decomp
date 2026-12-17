@@ -5,17 +5,17 @@ void LoadHudBanks(void) {
     int *p;
     int n;
     int v;
-    int size24;
-    HudHdr *header;
-    int bank2;
-    unsigned int shift54;
-    int size58;
-    char *bank58;
-    unsigned int shift5C;
-    unsigned int shift60;
-    unsigned int shift64;
+    int header_size;
+    HudFileHeader *header;
+    int bank0;
+    unsigned int quadwords0;
+    int bank1_size;
+    char *bank1;
+    unsigned int quadwords2;
+    unsigned int quadwords3;
+    unsigned int quadwords4;
     char *fname;
-    int *d941c0;
+    int *buffers;
 
     base = level_root_src;
     out = hud_bank_sizes;
@@ -26,49 +26,49 @@ void LoadHudBanks(void) {
     }
 
     fname = hud_bank_alloc_file;
-    d941c0 = level_resource_buffers;
-    size24 = ALIGN64(base->bank[0].size);
-    header = (HudHdr *)Hud_HeapAlloc(size24, 0, fname, 570);
-    FastMemCopy(header, (void *)(base->bank[0].off + (int)base), size24);
+    buffers = level_resource_buffers;
+    header_size = ALIGN64(base->bank[0].size);
+    header = (HudFileHeader *)Hud_HeapAlloc(header_size, 0, fname, 570);
+    FastMemCopy(header, (void *)(base->bank[0].off + (int)base), header_size);
 
-    hud_state_arena.header = header;
-    hud_state_arena.unk1C = (char *)header + header->unk04;
-    bank2 = d941c0[2] + 0x60000;
-    hud_state_arena.unk20 = (char *)header + header->unk08;
-    hud_state_arena.unk28 = (char *)header + header->unk0C;
-    hud_state_arena.unk24 = (char *)header + header->unk10;
+    hud_state.header = header;
+    hud_state.icons = (HudIcon *)((char *)header + header->icons_offset);
+    bank0 = buffers[2] + 0x60000;
+    hud_state.frames = (HudFrame *)((char *)header + header->frames_offset);
+    hud_state.palettes = (HudTexture *)((char *)header + header->palettes_offset);
+    hud_state.images = (HudTexture *)((char *)header + header->images_offset);
 
-    if (header->unk54 != 0) {
-        shift54 = (unsigned int)ALIGN64(base->bank[1].size) >> 4;
-        LoadCompressedHudBank(0, bank2);
-        hud_state_arena.header->unk94 =
-            Stash_SendData(base->bank[1].off + (int)base, shift54, shift54, (int)hud_bank1_stash_comment);
-        Hud_SendResidentBank(0, (void *)bank2, 1);
+    if (header->bank_size[0] != 0) {
+        quadwords0 = (unsigned int)ALIGN64(base->bank[1].size) >> 4;
+        LoadCompressedHudBank(0, bank0);
+        hud_state.header->bank_packed[0] =
+            Stash_SendData(base->bank[1].off + (int)base, quadwords0, quadwords0, (int)hud_bank1_stash_comment);
+        Hud_SendResidentBank(0, (void *)bank0, 1);
     }
 
-    size58 = hud_state_arena.header->unk58;
-    if (size58 != 0) {
-        bank58 = Hud_HeapAlloc(size58, 0, fname, 609);
-        LoadCompressedHudBank(1, (int)bank58);
+    bank1_size = hud_state.header->bank_size[1];
+    if (bank1_size != 0) {
+        bank1 = Hud_HeapAlloc(bank1_size, 0, fname, 609);
+        LoadCompressedHudBank(1, (int)bank1);
         flush_cache(0);
-        LinkHudBank(1, (int)bank58);
+        LinkHudBank(1, (int)bank1);
     }
 
-    if (hud_state_arena.header->unk5C != 0) {
-        shift5C = (unsigned int)ALIGN64(base->bank[3].size) >> 4;
-        hud_state_arena.header->unk9C =
-            Stash_SendData(base->bank[3].off + (int)base, shift5C, shift5C, (int)hud_bank3_stash_comment);
+    if (hud_state.header->bank_size[2] != 0) {
+        quadwords2 = (unsigned int)ALIGN64(base->bank[3].size) >> 4;
+        hud_state.header->bank_packed[2] =
+            Stash_SendData(base->bank[3].off + (int)base, quadwords2, quadwords2, (int)hud_bank3_stash_comment);
     }
 
-    if (hud_state_arena.header->unk60 != 0) {
-        shift60 = (unsigned int)ALIGN64(base->bank[4].size) >> 4;
-        hud_state_arena.header->unkA0 =
-            Stash_SendData(base->bank[4].off + (int)base, shift60, shift60, (int)hud_bank4_stash_comment);
+    if (hud_state.header->bank_size[3] != 0) {
+        quadwords3 = (unsigned int)ALIGN64(base->bank[4].size) >> 4;
+        hud_state.header->bank_packed[3] =
+            Stash_SendData(base->bank[4].off + (int)base, quadwords3, quadwords3, (int)hud_bank4_stash_comment);
     }
 
-    if (hud_state_arena.header->unk64 != 0) {
-        shift64 = (unsigned int)ALIGN64(base->bank[5].size) >> 4;
-        hud_state_arena.header->unkA4 =
-            Stash_SendData(base->bank[5].off + (int)base, shift64, shift64, (int)hud_bank5_stash_comment);
+    if (hud_state.header->bank_size[4] != 0) {
+        quadwords4 = (unsigned int)ALIGN64(base->bank[5].size) >> 4;
+        hud_state.header->bank_packed[4] =
+            Stash_SendData(base->bank[5].off + (int)base, quadwords4, quadwords4, (int)hud_bank5_stash_comment);
     }
 }

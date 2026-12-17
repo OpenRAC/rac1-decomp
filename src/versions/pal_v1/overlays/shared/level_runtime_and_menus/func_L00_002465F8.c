@@ -139,10 +139,11 @@ void run_level_main_loop(void) {
                 SetupGifPaging(0);
                 size = 272.0f;
                 VU1_addGSregister(0x47, 0x3004B);
-                t = GetIconFrame(0x755D, 0);
+                t = GetIconFrame(HUD_ICON_CONTINUE, 0);
                 draw_hud_sprite(t, 50, 300, 64, 64, 128);
                 ang = (float)(rendered_frame_count_r % n) * -DEG(360) / (float)n;
-                draw_rotated_sprite_r(1312.0f, 5312.0f, 64, 64, GetFrameTex(GetIconFrame(0x755D, 1)), size, size, ang);
+                draw_rotated_sprite_r(1312.0f, 5312.0f, 64, 64, GetFrameTex(GetIconFrame(HUD_ICON_CONTINUE, 1)), size,
+                                      size, ang);
                 DoGifPaging();
             }
         }

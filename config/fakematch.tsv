@@ -24,6 +24,9 @@ src/game/render/draw.c	-	padding	retail's padding between functions
 src/game/render/draw.c	-	padding	retail's padding between functions
 src/game/render/draw.c	-	padding	retail's padding between functions
 src/game/render/draw.c	-	padding	retail's padding between functions
+src/game/render/draw.c	SetupGifPaging	kept	&images[i].gs_block as numbers; a pointer sum swaps the operands of the addition
+src/game/render/draw.c	func_001F4868_r	kept	image_data
+src/game/render/draw.c	get_hud_state	kept	read through a function, so the first loop below loads the address again each time
 src/game/render/draw.c	update_render_debug_menu	kept	char and char[] are addressed differently at -G2
 src/game/render/framebuf.c	-	padding	retail's padding between functions
 src/game/render/skyfunc.c	-	padding	retail's padding between functions
@@ -44,6 +47,12 @@ src/game/ui/help.c	-	padding	retail's padding between functions
 src/game/ui/hud.c	-	padding	retail's padding between functions
 src/game/ui/hud.c	-	padding	retail's padding between functions
 src/game/ui/hud.c	-	padding	retail's padding between functions
+src/game/ui/hud.c	GetIconFrame	kept	both sums as numbers; pointer sums swap the operands of the addition
+src/game/ui/hud.c	Hud_SendResidentBank	kept	image_ends[bank]
+src/game/ui/hud.c	func_00200248_r	kept	image_data
+src/game/ui/hud.c	func_00200248_r	kept	image_data
+src/game/ui/hud.c	func_00200248_r	kept	the sum as numbers; a pointer sum swaps the operands of the addition
+src/game/ui/hud.c	show_hud_element	kept	all four at once
 src/game/ui/map.c	-	padding	retail's padding between functions
 src/game/ui/menu.c	-	padding	retail's padding between functions
 src/game/ui/menu.c	-	padding	retail's padding between functions
@@ -169,6 +178,11 @@ src/overlays/shared/water_pool_and_sand_mouse.c	activate_smaller_amoeboid	marked
 src/overlays/shared/water_pool_and_sand_mouse.c	activate_smaller_amoeboid	marked	volatile: nops stay in the delay slots (28/296 bytes differ without it)
 src/overlays/shared/water_pool_and_sand_mouse.c	gunship_follow_path	marked	duplicating the reset preserves retail's voice-call argument scheduling
 src/overlays/shared/water_pool_and_sand_mouse.c	gunship_follow_path	marked	the never-taken call keeps gcse from propagating &off[1] into the call, so dir
+src/overlays/shared/weapon_hud_and_counters.c	draw_hud_stars	kept	a plain copy is stored in another order
+src/overlays/shared/weapon_hud_and_counters.c	draw_uniform_size_hud_stars	kept	a plain copy is stored in another order
+src/overlays/shared/weapon_hud_and_counters.c	hud_draw_gauge_frame	kept	a plain copy is stored in another order
+src/overlays/shared/weapon_hud_and_counters.c	hud_screen_position	kept	not just !(anchor & HUD_ANCHOR_TOP)
+src/overlays/shared/weapon_hud_and_counters.c	initialize_eight_slot_hud_selector	kept	all four at once
 src/overlays/shared/weapon_hud_and_counters.c	select_moby_context	marked	without volatile, only this store moves, from here to near the end
 src/versions/pal_v1/game/system/pad/func_002181F0.c	func_002181F0_r	marked	a guess standing in for PAL's input lock test. `quiet` and these stores are invented:
 src/versions/pal_v1/overlays/l07_umbris/snagglebeast/func_L07_00315528.c	snagglebeast_update	marked	a guess at code v1 had here and later versions dropped. Retail only shows the

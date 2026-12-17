@@ -32,6 +32,8 @@
 #include "overlays/shared/hero_vehicle_and_collision.h"
 #include "structs/collision.h"
 #include "enums/ground_type.h"
+#include "structs/hud.h"
+#include "enums/hud_icon.h"
 
 extern CollisionHit coll_hit_result;
 extern Hero g_hero;
@@ -1485,8 +1487,8 @@ extern char health_hud_bank_data[];
 
 /* Shows the nanotech at the top of the screen. */
 void show_health_hud(void) {
-    queue_animation_update(1, 0x7535, initialize_hud_element_with_counters, update_health_hud_animation_and_visibility,
-                           draw_health_hud_panel, health_hud_bank_data, 8);
+    show_hud_element(HUD_SLOT_HEALTH, HUD_ICON_HEALTH, initialize_hud_element_with_counters,
+                     update_health_hud_animation_and_visibility, draw_health_hud_panel, health_hud_bank_data, 8);
 }
 
 /* No linked moby any more. hero_update_linked_target sets it again each frame. */

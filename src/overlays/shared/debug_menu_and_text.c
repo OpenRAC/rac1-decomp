@@ -1042,8 +1042,8 @@ void draw_debug_menu(void) {
 
     append_gif_transfer_packet();
     if (skip_frame == 0) {
-        print_debug_text_centered(0x100, 16, 0x80C0C000, debug_menu_title_text);
-        print_debug_text_centered(0x100, 24, 0x80C0C000, debug_menu_title_underline);
+        print_debug_text_centered(256, 16, 0x80C0C000, debug_menu_title_text);
+        print_debug_text_centered(256, 24, 0x80C0C000, debug_menu_title_underline);
         print_debug_text(12, 44, 0x8000C000, debug_menu_update_heading);
         print_debug_text(12, 50, 0x8000C000, debug_menu_update_heading_underline);
         print_debug_text(20, 64, 0x8000C0C0, debug_menu_ratchet_update_label);
@@ -1068,29 +1068,29 @@ void draw_debug_menu(void) {
         print_debug_text(168, 44, 0x8000C000, debug_menu_mode_heading);
         print_debug_text(168, 50, 0x8000C000, debug_menu_section_heading_underline);
         print_debug_text(176, 64, 0x8000C0C0, debug_menu_control_mode_label);
-        print_debug_text(0x108, 64, 0x80F0F0F0, debug_menu_control_mode_texts[debug_menu60.camera_mode]);
+        print_debug_text(264, 64, 0x80F0F0F0, debug_menu_control_mode_texts[debug_menu60.camera_mode]);
         print_debug_text(176, 79, 0x8000C0C0, debug_menu_profiler_mode_label);
-        print_debug_text(0x108, 79, 0x80F0F0F0, debug_menu_profiler_mode_texts[debug_menu60.display_mode]);
+        print_debug_text(264, 79, 0x80F0F0F0, debug_menu_profiler_mode_texts[debug_menu60.display_mode]);
         print_debug_text(176, 94, 0x8000C0C0, debug_menu_occlusion_mode_label);
-        print_debug_text(0x108, 94, 0x80F0F0F0, debug_menu_occlusion_mode_texts[debug_menu60.occl_mode]);
+        print_debug_text(264, 94, 0x80F0F0F0, debug_menu_occlusion_mode_texts[debug_menu60.occl_mode]);
         print_debug_text(176, 109, 0x8000C0C0, debug_menu_bookmark_label);
-        print_debug_text(0x108, 109, 0x80F0F0F0, debug_menu_toggle_value_texts[(debug_menu60.f20 != 0) ? 0 : 1]);
+        print_debug_text(264, 109, 0x80F0F0F0, debug_menu_toggle_value_texts[(debug_menu60.f20 != 0) ? 0 : 1]);
         print_debug_text(176, 124, 0x8000C0C0, debug_menu_invincibility_label);
-        print_debug_text(0x108, 124, 0x80F0F0F0, debug_menu_toggle_value_texts[debug_menu60.f24]);
+        print_debug_text(264, 124, 0x80F0F0F0, debug_menu_toggle_value_texts[debug_menu60.f24]);
         print_debug_text(176, 139, 0x8000C0C0, debug_menu_draw_distance_override_label);
-        print_debug_text(0x108, 139, 0x80F0F0F0, debug_menu_draw_distance_override_texts[debug_menu60.f28]);
+        print_debug_text(264, 139, 0x80F0F0F0, debug_menu_draw_distance_override_texts[debug_menu60.f28]);
         print_debug_text(176, 154, 0x8000C0C0, debug_menu_collision_mode_label);
-        print_debug_text(0x108, 154, 0x80F0F0F0, debug_menu_collision_mode_texts[debug_menu60.f2C]);
+        print_debug_text(264, 154, 0x80F0F0F0, debug_menu_collision_mode_texts[debug_menu60.f2C]);
         print_debug_text(176, 169, 0x8000C0C0, debug_menu_television_mode_label);
-        print_debug_text(0x108, 169, 0x80F0F0F0, debug_menu_television_mode_texts[debug_menu60.f30]);
+        print_debug_text(264, 169, 0x80F0F0F0, debug_menu_television_mode_texts[debug_menu60.f30]);
         print_debug_text(176, 184, 0x8000C0C0, debug_menu_screen_mode_label);
-        print_debug_text(0x108, 184, 0x80F0F0F0, debug_menu_screen_mode_texts[debug_menu60.f34]);
+        print_debug_text(264, 184, 0x80F0F0F0, debug_menu_screen_mode_texts[debug_menu60.f34]);
         print_debug_text(176, 199, 0x8000C0C0, debug_menu_scene_label);
         if (debug_menu60.selection >= 0) {
             sprintf(buf, debug_menu_integer_format, debug_menu60.selection);
-            print_debug_text(0x108, 199, 0x80F0F0F0, buf);
+            print_debug_text(264, 199, 0x80F0F0F0, buf);
         } else {
-            print_debug_text(0x108, 199, 0x80F0F0F0, debug_menu_no_scene_text);
+            print_debug_text(264, 199, 0x80F0F0F0, debug_menu_no_scene_text);
         }
         stride = 16;
         print_debug_text(176, 214, 0x8000C0C0, debug_menu_segment_label);
@@ -1099,7 +1099,7 @@ void draw_debug_menu(void) {
             sprintf(buf, debug_menu_segment_visited_format, mission,
                     (VIA_BASE(saved_mission_state))[mission + g_current_level_index * stride]);
         }
-        print_debug_text(0x108, 214, 0x80F0F0F0, buf);
+        print_debug_text(264, 214, 0x80F0F0F0, buf);
         if (debug_menu60.group == 1) {
             print_debug_text(165, (debug_menu60.item * 15) + 0x40, 0x800000C0, debug_menu_selection_marker);
         }
@@ -1199,7 +1199,7 @@ void draw_debug_menu(void) {
         print_debug_text(20, 381, 0x8000C0C0, debug_menu_bolts_label);
         sprintf(buf, fmt, gBolts);
         print_debug_text(140, 381, 0x80F0F0F0, buf);
-        print_debug_text(188, 0x100, 0x8000C000, debug_menu_fog_heading);
+        print_debug_text(188, 256, 0x8000C000, debug_menu_fog_heading);
         print_debug_text(188, 262, 0x8000C000, debug_menu_fog_heading_underline);
         if (debug_menu60.group == 4) {
             print_debug_text(185, (debug_menu60.item * 15) + 0x112, 0x800000C0, debug_menu_selection_marker);
@@ -1225,7 +1225,7 @@ void draw_debug_menu(void) {
         print_debug_text(196, 366, 0x8000C0C0, debug_menu_fog_blue_label);
         sprintf(buf, fmt, (s32)level_fog_color_blue[0]);
         print_debug_text(284, 366, 0x80F0F0F0, buf);
-        print_debug_text(352, 0x100, 0x8000C000, debug_menu_misc_heading);
+        print_debug_text(352, 256, 0x8000C000, debug_menu_misc_heading);
         print_debug_text(352, 262, 0x8000C000, debug_menu_section_heading_underline);
         if (debug_menu60.group == 5) {
             print_debug_text(349, (debug_menu60.item * 15) + 0x112, 0x800000C0, debug_menu_selection_marker);
@@ -1454,7 +1454,7 @@ void draw_timed_text_line(int x, int y, int mode, unsigned char *p, float scale,
             r = x + (off >> 1);
             break;
     }
-    draw_stretchable_ui_frame(l - 0x20, y - 0xE, r - l + 0x40, 28, truncate_float_to_s32_r(scale * 112.0f));
+    draw_stretchable_ui_frame(l - 0x20, y - 14, r - l + 0x40, 28, truncate_float_to_s32_r(scale * 112.0f));
     disable_font_color_codes();
     c = (int)(alpha * 128.0f) << 24;
     d = c + 0xE0E0E0;
@@ -1482,18 +1482,18 @@ void draw_timed_text(void *rv, int t) {
     if (end < t)
         return;
     f21 = 1.0f;
-    if (t < x8 + 0x10)
+    if (t < x8 + 16)
         f21 = (float)(t - x8) * 0.0625f;
     if (end - 8 < t)
         f21 = (float)(end - t) * 0.125f;
     f20 = 1.0f;
-    if (t < x8 + 0x20) {
-        k = t - 0x10;
+    if (t < x8 + 32) {
+        k = t - 16;
         f20 = (float)(k - x8) * 0.0625f;
         if (f20 < 0.0f)
             f20 = 0.0f;
     }
-    if (end - 0x10 < t) {
+    if (end - 16 < t) {
         k = t + 8;
         f20 = (float)(end - k) * 0.125f;
         if (f20 < 0.0f)

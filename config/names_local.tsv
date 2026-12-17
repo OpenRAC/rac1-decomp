@@ -988,7 +988,7 @@ func_001F9478	DrawBillboardBatch	body: loops 16 billboard records, projects each
 func_001FA888	IntToFloat	body: returns (float)arg0; used for ints converted for 1.0f/x tick math	
 func_001FDF10	GetTailBufferPair	returns -1 if size>0x20000 else two buffer addresses = table[1/2]+base-size; used by memcard load	
 func_001FDF78	DrawLevelSelectMap	body: draws map background then per-level markers, labels and lines for levels 1..19 by availability	
-func_001FFDA0	Hud_SetBarValueById	body: finds the 13-entry D_00199C60 record whose +0x64 id matches, stores value at +0x24 and at +0x04 if +0x68 is 0	
+func_001FFDA0	set_hud_element_flags	body: finds the 13-entry D_00199C60 record whose +0x64 id matches, stores value at +0x24 and at +0x04 if +0x68 is 0	
 func_001FFFA0	TickDownCounter	body: loads int at D_0015F9D0 and decrements it when nonzero	
 func_00202AA8	UploadMipTexture	body: clears an upload record, picks palette size by psm, sets mip addresses/sizes and issues GS load-image calls	
 func_00203B70	MobyClassRelocate	body: adds the blob base to every serialized group/material/counted pointer of a class render header	
@@ -5350,7 +5350,7 @@ D_L00_0015F848	hud_stars_scale_x	draw_hud_stars/draw_morphoray_progress_hud: fra
 D_L00_0015F84C	hud_stars_scale_y	draw_hud_stars/draw_morphoray_progress_hud: fraction of hud_star_height used for the centre and margin	
 D_L00_0015F860	quick_select_fade_steps	both selectors: cap of the open/fade counters, divisor for the 0..1 fades	
 D_L00_0015F8D0	health_hud_fade_steps	health and bolt-exclamation panels: cap of the open/text counters, divisor for the fades	
-D_L00_0017E5D8	texture_group_header	decompress_and_relocate_selected_groups/apply_group_entry_adjustment: block whose +0x18 table gives group sizes and data uploaded per group	
+D_L00_0017E5D8	hud_state_lvl	decompress_and_relocate_selected_groups/apply_group_entry_adjustment: block whose +0x18 table gives group sizes and data uploaded per group	
 D_L00_0015F7F8	quick_select_width	selector init/draw: panel width (x+w, w/2 corner sprites)	
 D_L00_0015F7FC	quick_select_height	selector init/draw: panel height (y+h, h/2 corner sprites)	
 D_L00_001C4198	level_item_ids	init_level_item_inventory/append_level_item_if_absent: item id per index, searched and appended to a 0xFF-terminated list	
@@ -5431,7 +5431,7 @@ D_L00_0015FA04	weapon_hud_ammo_color_from	HudWeaponDraw: ammo text colour tween 
 D_L00_0015FA08	weapon_hud_ammo_color_to	HudWeaponDraw: ammo text colour tween end when ammo is nonzero	
 D_L00_0015FA0C	weapon_hud_empty_color_from	HudWeaponDraw: ammo text colour tween start when ammo is 0	
 D_L00_0015FA10	weapon_hud_empty_color_to	HudWeaponDraw: ammo text colour tween end when ammo is 0	
-D_L00_0017E5F4	hud_anim_sequences	update_hud_animation_frame: 8-byte sequence records indexed by the element's anim id	
+D_L00_0017E5F4	hud_icons_lvl	update_hud_animation_frame: 8-byte sequence records indexed by the element's anim id	
 D_L00_0015FA44	weapon_hud_item	update_weapon_hud_state: weapon id shown (D_hud_pair[0]); reset to 0	
 D_L00_0015FA48	weapon_hud_handle	update_weapon_hud_state: queued HUD element handle (D_hud_pair[1]); -1 when none	
 D_L00_0015FB54	quick_select_last_slot	both selector updates: selected slot saved when the selector closes	
@@ -10936,7 +10936,7 @@ D_0013A548	disc_table_level_entries	disc_table (0x137C80) + 0x28C8; 8-byte {sect
 func_001144D0	setlocale_r_stripped_tail	comment: linker dead-stripped _setlocale_r down to its last word	
 func_001144E8	setlocale_stripped_tail	comment: linker dead-stripped setlocale down to its last word	
 func_001FF950	link_hud_bank_tail	linker remnant (1 word) right after LinkHudBank	
-func_001FFD98	load_animation_definition_tail	linker remnant (1 word) right after load_animation_definition	
+func_001FFD98	set_hud_element_icon_tail	linker remnant (1 word) right after load_animation_definition	
 func_001FFE18	hud_set_bar_value_by_id_tail	linker remnant (stack epilogues only) right after Hud_SetBarValueById	
 func_001FFF08	copy_text_to_shared_buffer_tail	linker remnant right after copy_text_to_shared_buffer	
 func_00200190	update_hud_tail	linker remnant (1 word) right after update_hud	

@@ -605,7 +605,7 @@ void update_veldin_robot_damage_and_targeting(void *mv) {
     ComputeHitResponse(m, coll, &vars->health, 0, &hit, &dmg, 0, 4);
     if (hit != 1 && m->state != 8 && dmg != 0.0f) {
         vars->health -= dmg;
-        vars->unk90 = 0x200;
+        vars->unk90 = 512;
         vars->unk80 = veldin_robot_knockback_gravity_gp * g_frame_time_sq;
         vars->unk84 = veldin_robot_knockback_xy_speed_step_gp * g_frame_time_sq;
         vars->unk88 = veldin1_robot_hit_knock_speed * g_frame_time;

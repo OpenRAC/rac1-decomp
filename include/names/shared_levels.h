@@ -1468,7 +1468,7 @@
 #define hud_stars_scale_y                                                    D_L00_0015F84C
 #define l00_hud_selector_fade_counter_limit_gp                               D_L00_0015F860
 #define l00_hud_panel_visibility_counter_limit_gp                            D_L00_0015F8D0
-#define texture_group_header                                                 D_L00_0017E5D8
+#define hud_state_lvl                                                        D_L00_0017E5D8
 #define quick_select_width                                                   D_L00_0015F7F8
 #define quick_select_height                                                  D_L00_0015F7FC
 #define level_item_ids                                                       D_L00_001C4198
@@ -1548,7 +1548,7 @@
 #define ammo_hud_nonzero_text_color_blend_end                                D_L00_0015FA08
 #define ammo_hud_zero_text_color_blend_start                                 D_L00_0015FA0C
 #define ammo_hud_zero_text_color_blend_end                                   D_L00_0015FA10
-#define hud_anim_sequences                                                   D_L00_0017E5F4
+#define hud_icons_lvl                                                        D_L00_0017E5F4
 #define weapon_hud_item                                                      D_L00_0015FA44
 #define weapon_hud_handle                                                    D_L00_0015FA48
 #define quick_select_last_slot                                               D_L00_0015FB54

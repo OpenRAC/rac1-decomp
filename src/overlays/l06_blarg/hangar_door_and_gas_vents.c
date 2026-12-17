@@ -2264,7 +2264,7 @@ void clear_moby_list_state_18(int index) {
 extern void update_alien_queen_hit_response_and_recovery(void *);
 extern void Manipulator_ApplyScale_q(void *, int, float, void *) __asm__("func_L00_00264B40");
 
-extern int queue_animation_update_q(int, int, void *, void *, void *, void *, int) __asm__("func_001FFB38");
+extern int show_hud_element_q(int, int, void *, void *, void *, void *, int) __asm__("func_001FFB38");
 extern void reset_numeric_hud_element_q(void) __asm__("func_L00_00236710");
 
 extern char draw_segmented_hud_meter_base_q[] __asm__("func_L06_0024A080");
@@ -2336,8 +2336,8 @@ void alien_queen_update(unsigned char *moby) {
         ((Moby *)moby)->shadow_range = 36;
     }
     if ((unsigned char)((Moby *)moby)->state >= 3 && (unsigned char)((Moby *)moby)->state <= 13) {
-        data->hud_handle = queue_animation_update_q(22, 0xFFFF, reset_numeric_hud_element_q, Hud_UpdateCounter,
-                                                    draw_segmented_hud_meter_base_q + 0x20, &data->hud_value, 495);
+        data->hud_handle = show_hud_element_q(22, 0xFFFF, reset_numeric_hud_element_q, Hud_UpdateCounter,
+                                              draw_segmented_hud_meter_base_q + 0x20, &data->hud_value, 495);
     }
     switch ((unsigned char)((Moby *)moby)->state) {
         case 0: {
@@ -2762,7 +2762,7 @@ void update_alien_queen_hit_response_and_recovery(void *moby_) {
             case 2: {
                 char *base;
                 if (data->hud_handle != -1) {
-                    set_animation_parameter(data->hud_handle, 0);
+                    set_hud_element_flags(data->hud_handle, 0);
                     data->hud_handle = -1;
                 }
                 moby[0x20] = 14;
@@ -2783,7 +2783,7 @@ void update_alien_queen_hit_response_and_recovery(void *moby_) {
     StepColorFade(moby, data->color_fade);
     if ((*(char *)&data->hit_state & 2) && (unsigned char)moby[0x20] != 15) {
         if (data->hud_handle != -1) {
-            set_animation_parameter(data->hud_handle, 0);
+            set_hud_element_flags(data->hud_handle, 0);
             data->hud_handle = -1;
         }
         moby[0x20] = 14;

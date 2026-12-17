@@ -13,8 +13,8 @@ void alien_queen_update(unsigned char *moby) {
         ((Moby *)moby)->shadow_range = 36;
     }
     if ((unsigned char)((Moby *)moby)->state >= 3 && (unsigned char)((Moby *)moby)->state <= 13) {
-        data->hud_handle = queue_animation_update_q(22, 0xFFFF, reset_numeric_hud_element_q, Hud_UpdateCounter,
-                                                    draw_segmented_hud_meter_base_q + 0x20, &data->hud_value, 495);
+        data->hud_handle = show_hud_element_q(22, 0xFFFF, reset_numeric_hud_element_q, Hud_UpdateCounter,
+                                              draw_segmented_hud_meter_base_q + 0x20, &data->hud_value, 495);
     }
     switch ((unsigned char)((Moby *)moby)->state) {
         case 0: {

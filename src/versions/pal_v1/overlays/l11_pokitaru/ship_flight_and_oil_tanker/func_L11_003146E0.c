@@ -209,7 +209,7 @@ void jet_fighter_update(Moby *moby) {
                 g->p2080->motion.rot.i[2] = 0;
                 Hero_TrySetMoveStateL11(HERO_STATE_IDLE, 1);
                 jet_end_mount(0);
-                set_animation_parameter(g->h160C, 0);
+                set_hud_element_flags(g->h160C, 0);
                 request_music_track(0, 8);
                 qcopy(((float *)&moby->pos), d->v40);
                 qcopy(((float *)&moby->rot), d->v50);

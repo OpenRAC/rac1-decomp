@@ -12,8 +12,8 @@ void alien_queen_update(unsigned char *moby) {
         moby[0x7F] = 36;
     }
     if ((unsigned char)moby[0x20] >= 3 && (unsigned char)moby[0x20] <= 13) {
-        *(int *)(data + 0x10C) = queue_animation_update_q(22, 0xFFFF, reset_numeric_hud_element_q, Hud_UpdateCounter,
-                                                          draw_segmented_hud_meter_base_q + 0x20, data + 0x110, 495);
+        *(int *)(data + 0x10C) = show_hud_element_q(22, 0xFFFF, reset_numeric_hud_element_q, Hud_UpdateCounter,
+                                                    draw_segmented_hud_meter_base_q + 0x20, data + 0x110, 495);
     }
     switch ((unsigned char)moby[0x20]) {
         case 0: {

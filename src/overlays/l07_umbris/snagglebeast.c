@@ -43,6 +43,8 @@
 #include "overlays/shared/effect_particle_updates.h"
 #include "overlays/shared/moby_drops_and_death.h"
 #include "core/libc/printf_rand.h"
+#include "structs/hud.h"
+#include "enums/hud_icon.h"
 extern char weapon_ammo_counts[];
 /* Snagglebeast: senses the target, chases along umbris paths and whips its rope. */
 struct SnagglebeastVars {
@@ -907,9 +909,9 @@ void snagglebeast_update(unsigned char *m) {
         AddDrawCallback(draw_snagglebeast_sphere_effect, m);
     update_snagglebeast_target_joint_animation((char *)m, (char *)((unsigned char *)d), (float *)(g_hero + 0x80));
     if (((Moby *)m)->state != 0 && ((Moby *)m)->state != 10 && ((Moby *)m)->state != 16) {
-        d->hud_anim = queue_animation_update(22, 0xFFFF, (int)reset_numeric_hud_element, (int)Hud_UpdateCounter,
-                                             (int)((char *)draw_segmented_hud_meter_base + 0x20), (int)&d->unk_1B4,
-                                             (d->hit_timer << 4) | 0xF);
+        d->hud_anim = show_hud_element(HUD_SLOT_METER | HUD_KEEP_VISIBLE, HUD_NO_ICON, (int)reset_numeric_hud_element,
+                                       (int)Hud_UpdateCounter, (int)((char *)draw_segmented_hud_meter_base + 0x20),
+                                       (int)&d->unk_1B4, (d->hit_timer << 4) | 0xF);
     }
     switch (((Moby *)m)->state) {
         case 0:
@@ -1788,7 +1790,7 @@ void snagglebeast_update(unsigned char *m) {
             break;
         case 10:
             if (d->hud_anim != -1) {
-                set_animation_parameter(d->hud_anim, 0);
+                set_hud_element_flags(d->hud_anim, 0);
                 d->hud_anim = -1;
             }
             if (((Moby *)m)->anim_flags & 2) {

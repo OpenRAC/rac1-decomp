@@ -43,10 +43,10 @@ int draw_hud_text_panel(char *e) {
             left = l1;
             width = w1;
         }
-        draw_hud_sprite(GetIconFrame(0x7580, 0), left + 0x20, y, width, 54, alpha);
+        draw_hud_sprite(GetIconFrame(HUD_ICON_TEXT_FRAME, 0), left + 0x20, y, width, 54, alpha);
         c = color;
-        draw_hud_sprite(GetIconFrame(0x7580, 1), left, y, 32, 54, alpha);
-        tex = GetIconFrame(0x7580, 1);
+        draw_hud_sprite(GetIconFrame(HUD_ICON_TEXT_FRAME, 1), left, y, 32, 54, alpha);
+        tex = GetIconFrame(HUD_ICON_TEXT_FRAME, 1);
         {
             int t = width + 0x20;
             draw_hud_sprite_flipped(tex, left + t, y, 32, 54, alpha);
@@ -57,9 +57,9 @@ int draw_hud_text_panel(char *e) {
         int w, x;
         w = measure_text_width_regular((const char *)hud_text_panel_string, -1);
         x = 0xe0 - (w >> 1);
-        draw_hud_sprite(GetIconFrame(0x7580, 1), x, y, 32, 32, alpha);
-        draw_hud_sprite(GetIconFrame(0x7580, 0), x + 0x20, y, w, 32, alpha);
-        tex = GetIconFrame(0x7580, 1);
+        draw_hud_sprite(GetIconFrame(HUD_ICON_TEXT_FRAME, 1), x, y, 32, 32, alpha);
+        draw_hud_sprite(GetIconFrame(HUD_ICON_TEXT_FRAME, 0), x + 0x20, y, w, 32, alpha);
+        tex = GetIconFrame(HUD_ICON_TEXT_FRAME, 1);
         {
             int t = w + 0x20;
             draw_hud_sprite_flipped(tex, x + t, y, 32, 32, alpha);

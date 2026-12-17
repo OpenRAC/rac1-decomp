@@ -40,6 +40,8 @@
 #include "overlays/shared/cutscene_and_movie_playback.h"
 #include "game/system/update.h"
 #include "game/render/lights.h"
+#include "structs/hud.h"
+#include "enums/hud_icon.h"
 extern Hero g_hero;
 extern char cd_read_active[];
 extern struct S16_29ad08 cd_read_state;
@@ -257,7 +259,7 @@ void open_vendor_menu(VendorMoby_pv *m) {
     s32 k;
     VendorSlot_pv *slot;
 
-    FastMemSet((Vendor_pv *)vendor_menu, 0, 0x220);
+    FastMemSet((Vendor_pv *)vendor_menu, 0, 544);
     FastMemSet(vendor_extra, 0, 64);
     if (m == 0) {
         m = CreateMoby(11);
@@ -293,15 +295,16 @@ void open_vendor_menu(VendorMoby_pv *m) {
     VP.cursor = half / 2;
     VP.scroll = (sel - half / 2) * 40;
     reset_hud_and_suspend_weapon_updates();
-    VP.title_text = queue_animation_update(18, 0x754E, initialize_bolt_counter_hud,
-                                           update_bolt_counter_hud_animation_and_visibility,
-                                           draw_bolt_counter_hud_panel, &gBolts, 0x98967F);
+    VP.title_text = show_hud_element(HUD_SLOT_BOLTS | HUD_KEEP_VISIBLE, HUD_ICON_BOLTS, initialize_bolt_counter_hud,
+                                     update_bolt_counter_hud_animation_and_visibility, draw_bolt_counter_hud_panel,
+                                     &gBolts, 9999999);
     if (VP.entries[VP.cursor].selected == 1) {
         s32 item = VP.entries[VP.cursor].item;
 
-        VP.item_text = queue_animation_update(48, item + 0xEA60, initialize_numeric_hud_timer_and_base_dimensions,
-                                              Hud_UpdateCounter, draw_weapon_ammo_hud_panel, &weapon_ammo_counts[item],
-                                              item_price_table[item].max_ammo);
+        VP.item_text =
+            show_hud_element(HUD_SLOT_AMMO | HUD_KEEP_VISIBLE | HUD_SWAP_AT_ONCE, item + HUD_ICON_WEAPON_FIRST,
+                             initialize_numeric_hud_timer_and_base_dimensions, Hud_UpdateCounter,
+                             draw_weapon_ammo_hud_panel, &weapon_ammo_counts[item], item_price_table[item].max_ammo);
     }
     skip_frame = 1;
     VP.f0 = 0;
@@ -347,15 +350,15 @@ void open_vendor_menu(VendorMoby_pv *m) {
     for (i = 0; i < 4; i++) {
         slot = &vendor_slot_manipulators[i];
         if (slot->hidden == 0) {
-            AttachManipulator(VP.moby, i + 0x14, slot);
+            AttachManipulator(VP.moby, i + 20, slot);
         }
     }
     if (VP.count < 8) {
         k = 7 - VP.count;
         vendor_slot_manipulators[0].offset = k * 1665;
-        vendor_slot_manipulators[1].offset = k * -0x681;
+        vendor_slot_manipulators[1].offset = k * -1665;
         vendor_slot_manipulators[2].offset = k * 1665;
-        vendor_slot_manipulators[3].offset = k * -0x681;
+        vendor_slot_manipulators[3].offset = k * -1665;
     } else {
         vendor_slot_manipulators[0].offset = 0;
         vendor_slot_manipulators[1].offset = 0;
@@ -397,9 +400,9 @@ void close_vendor_menu(int exit_cutscene_completed) {
     Vec4A euler_rotation;
     VendorMenuState *vendor_state_base = (VendorMenuState *)vendor_menu;
     if (vendor_state_base->hud_bar_54 != -1)
-        set_animation_parameter(vendor_state_base->hud_bar_54, 0);
+        set_hud_element_flags(vendor_state_base->hud_bar_54, 0);
     if (vendor_state_base->hud_bar_50 != -1)
-        set_animation_parameter(vendor_state_base->hud_bar_50, 0);
+        set_hud_element_flags(vendor_state_base->hud_bar_50, 0);
     vendor_state_base->hud_bar_54 = -1;
     vendor_state_base->hud_bar_50 = -1;
     decrement_resource_counter();
@@ -1022,15 +1025,16 @@ void update_vendor_purchase(void) {
                         gBolts = gBolts - price;
                         build_vendor_menu_rows(vendor_menu_r4.f40 != 0);
                         if (vendor_menu_r4.f50 != -1)
-                            set_animation_parameter(vendor_menu_r4.f50, 0);
+                            set_hud_element_flags(vendor_menu_r4.f50, 0);
                         vendor_menu_r4.f50 = -1;
                         if (vendor_menu_r4.e[vendor_menu_r4.idx].sel == 1) {
-                            vendor_menu_r4.f50 = queue_animation_update(
-                                48, vendor_menu_r4.e[vendor_menu_r4.idx].item + 0xEA60,
-                                initialize_numeric_hud_timer_and_base_dimensions, Hud_UpdateCounter,
-                                draw_weapon_ammo_hud_panel,
-                                &weapon_ammo_counts[vendor_menu_r4.e[vendor_menu_r4.idx].item],
-                                item_price_table[vendor_menu_r4.e[vendor_menu_r4.idx].item].max_ammo);
+                            vendor_menu_r4.f50 =
+                                show_hud_element(HUD_SLOT_AMMO | HUD_KEEP_VISIBLE | HUD_SWAP_AT_ONCE,
+                                                 vendor_menu_r4.e[vendor_menu_r4.idx].item + HUD_ICON_WEAPON_FIRST,
+                                                 initialize_numeric_hud_timer_and_base_dimensions, Hud_UpdateCounter,
+                                                 draw_weapon_ammo_hud_panel,
+                                                 &weapon_ammo_counts[vendor_menu_r4.e[vendor_menu_r4.idx].item],
+                                                 item_price_table[vendor_menu_r4.e[vendor_menu_r4.idx].item].max_ammo);
                         } else {
                             if (vendor_menu_r4.count - 1 < vendor_menu_r4.idx) {
                                 vendor_menu_r4.idx = vendor_menu_r4.count - 1;
@@ -1503,11 +1507,13 @@ void func_L00_0029D988_r(void) {
                             }
                             vendor_menu_r.f50 = -1;
                             if ((vendor_menu_r.fD0[vendor_menu_r.f58]).fD4 == 1) {
-                                vendor_menu_r.f50 = d_meter(
-                                    48, (vendor_menu_r.fD0[vendor_menu_r.f58]).fD0 + 0xEA60, d_cb1, d_cb2, d_cb3,
-                                    &((*(s32 *)((char *)&weapon_ammo_counts +
-                                                ((vendor_menu_r.fD0[vendor_menu_r.f58]).fD0) * 4))),
-                                    item_price_table[(vendor_menu_r.fD0[vendor_menu_r.f58]).fD0].max_ammo);
+                                vendor_menu_r.f50 =
+                                    d_meter(HUD_SLOT_AMMO | HUD_KEEP_VISIBLE | HUD_SWAP_AT_ONCE,
+                                            (vendor_menu_r.fD0[vendor_menu_r.f58]).fD0 + HUD_ICON_WEAPON_FIRST, d_cb1,
+                                            d_cb2, d_cb3,
+                                            &((*(s32 *)((char *)&weapon_ammo_counts +
+                                                        ((vendor_menu_r.fD0[vendor_menu_r.f58]).fD0) * 4))),
+                                            item_price_table[(vendor_menu_r.fD0[vendor_menu_r.f58]).fD0].max_ammo);
                             }
                         }
                     }
@@ -1523,11 +1529,13 @@ void func_L00_0029D988_r(void) {
                             }
                             vendor_menu_r.f50 = -1;
                             if ((vendor_menu_r.fD0[vendor_menu_r.f58]).fD4 == 1) {
-                                vendor_menu_r.f50 = d_meter(
-                                    48, (vendor_menu_r.fD0[vendor_menu_r.f58]).fD0 + 0xEA60, d_cb1, d_cb2, d_cb3,
-                                    &((*(s32 *)((char *)&weapon_ammo_counts +
-                                                ((vendor_menu_r.fD0[vendor_menu_r.f58]).fD0) * 4))),
-                                    item_price_table[(vendor_menu_r.fD0[vendor_menu_r.f58]).fD0].max_ammo);
+                                vendor_menu_r.f50 =
+                                    d_meter(HUD_SLOT_AMMO | HUD_KEEP_VISIBLE | HUD_SWAP_AT_ONCE,
+                                            (vendor_menu_r.fD0[vendor_menu_r.f58]).fD0 + HUD_ICON_WEAPON_FIRST, d_cb1,
+                                            d_cb2, d_cb3,
+                                            &((*(s32 *)((char *)&weapon_ammo_counts +
+                                                        ((vendor_menu_r.fD0[vendor_menu_r.f58]).fD0) * 4))),
+                                            item_price_table[(vendor_menu_r.fD0[vendor_menu_r.f58]).fD0].max_ammo);
                             }
                         }
                     }
@@ -1549,16 +1557,18 @@ void func_L00_0029D988_r(void) {
                             }
                             vendor_menu_r.f50 = -1;
                             if ((vendor_menu_r.fD0[vendor_menu_r.f58]).fD4 == 1) {
-                                vendor_menu_r.f50 = d_meter(
-                                    48, (vendor_menu_r.fD0[vendor_menu_r.f58]).fD0 + 0xEA60, d_cb1, d_cb2, d_cb3,
-                                    &((*(s32 *)((char *)&weapon_ammo_counts +
-                                                ((vendor_menu_r.fD0[vendor_menu_r.f58]).fD0) * 4))),
-                                    item_price_table[(vendor_menu_r.fD0[vendor_menu_r.f58]).fD0].max_ammo);
+                                vendor_menu_r.f50 =
+                                    d_meter(HUD_SLOT_AMMO | HUD_KEEP_VISIBLE | HUD_SWAP_AT_ONCE,
+                                            (vendor_menu_r.fD0[vendor_menu_r.f58]).fD0 + HUD_ICON_WEAPON_FIRST, d_cb1,
+                                            d_cb2, d_cb3,
+                                            &((*(s32 *)((char *)&weapon_ammo_counts +
+                                                        ((vendor_menu_r.fD0[vendor_menu_r.f58]).fD0) * 4))),
+                                            item_price_table[(vendor_menu_r.fD0[vendor_menu_r.f58]).fD0].max_ammo);
                             }
                         }
                     }
                     if ((pad_state.pressed & PAD_LEFT)) {
-                        if (vendor_menu_r.f4c >= -0x38) {
+                        if (vendor_menu_r.f4c >= -56) {
                             G1F34_d = 1;
                             vendor_menu_r.f4c -= 56;
                             d_voice(1, 0, vendor_menu_r.f1c);
@@ -1574,11 +1584,13 @@ void func_L00_0029D988_r(void) {
                             }
                             vendor_menu_r.f50 = -1;
                             if ((vendor_menu_r.fD0[vendor_menu_r.f58]).fD4 == 1) {
-                                vendor_menu_r.f50 = d_meter(
-                                    48, (vendor_menu_r.fD0[vendor_menu_r.f58]).fD0 + 0xEA60, d_cb1, d_cb2, d_cb3,
-                                    &((*(s32 *)((char *)&weapon_ammo_counts +
-                                                ((vendor_menu_r.fD0[vendor_menu_r.f58]).fD0) * 4))),
-                                    item_price_table[(vendor_menu_r.fD0[vendor_menu_r.f58]).fD0].max_ammo);
+                                vendor_menu_r.f50 =
+                                    d_meter(HUD_SLOT_AMMO | HUD_KEEP_VISIBLE | HUD_SWAP_AT_ONCE,
+                                            (vendor_menu_r.fD0[vendor_menu_r.f58]).fD0 + HUD_ICON_WEAPON_FIRST, d_cb1,
+                                            d_cb2, d_cb3,
+                                            &((*(s32 *)((char *)&weapon_ammo_counts +
+                                                        ((vendor_menu_r.fD0[vendor_menu_r.f58]).fD0) * 4))),
+                                            item_price_table[(vendor_menu_r.fD0[vendor_menu_r.f58]).fD0].max_ammo);
                             }
                         }
                     }
@@ -1608,7 +1620,7 @@ void func_L00_0029D988_r(void) {
                     d_blend(vendor_menu_r.f1c, 4, 9, 8);
                     vendor_menu_r.f1c->f58 = G15EE60_d * -0.5f;
                     if (vendor_menu_r.f40 != 0) {
-                        qcopy((char *)&cam_d.pos + 0x10, &vendor_menu_r.f70);
+                        qcopy((char *)&cam_d.pos + 16, &vendor_menu_r.f70);
                     }
                     ((Vec4 *)cam_d.basis)[0].q = snap_d[0].q;
                     ((Vec4 *)cam_d.basis)[1].q = snap_d[1].q;

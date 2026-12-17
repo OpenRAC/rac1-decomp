@@ -31,6 +31,8 @@
 #include "game/ui/transition.h"
 #include "game/render/effects.h"
 #include "game/render/drawquad.h"
+#include "structs/hud.h"
+#include "structs/gs.h"
 
 /*
  * draw.cpp in the original source; text 0x1F0F30-0x1F7C60.
@@ -1850,26 +1852,16 @@ extern int *gif_page_marker MACRO_ADDR;
 extern int effect_tex_cnt MACRO_ADDR;
 extern int pending_texture_upload_count MACRO_ADDR;
 extern PageSlot effect_texture_definitions[];
-extern char hud_state[];
+extern HudState hud_state;
 
-/* Returns the HUD state block that serves as the GIF paging arena. */
-static inline char *PagingArena(void) {
-    return hud_state;
+/* KEPT: read through a function, so the first loop below loads the address again each time. */
+static inline HudState *get_hud_state(void) {
+    return &hud_state;
 }
 
-/* SetupGifPaging(int): marks the g_render_packet_cursor packet in gif_page_marker and
-   reserves 0x10 bytes, copies g_gs_texture_allocation_start to g_gs_texture_allocation_cursor, clears
-   pending_texture_upload_count and the first dword of the effect_tex_cnt paging slots, then,
-   when arg0 is 0, clears the +4 half of the arena's 8-byte list entries:
-   the list at hud_state + 0x24 (count at +0x44 of the record at +0x18)
-   where it is at least g_gs_texture_allocation_base >> 8, and all of the list at + 0x28
-   (count at +0x24). The slot loop has its own counter, which loop
-   reversal copies from the count (retail's $v1). The first list reads
-   the arena through a static inline accessor (a fresh pseudo per read
-   gives retail's copy for the loop) with the element offset first
-   (`i * 8 + base`); the second through a block-local pointer, whose
-   %hi retail keeps. */
-void SetupGifPaging(int arg0) {
+/* Starts the draw packet of a frame: keeps room for a tag (gif_page_marker) that DoGifPaging fills in, and forgets
+   which effect textures are in GS memory. Without keep_hud the HUD pictures there are forgotten too. */
+void SetupGifPaging(int keep_hud) {
     int *p = g_render_packet_cursor;
     int i;
 
@@ -1885,20 +1877,23 @@ void SetupGifPaging(int arg0) {
             effect_texture_definitions[k].unk0 = 0;
         }
     }
-    if (arg0 == 0) {
-        for (i = 0; i < *(int *)(*(char **)(PagingArena() + 0x18) + 0x44); i++) {
-            unsigned short *el = (unsigned short *)(i * 8 + *(int *)(PagingArena() + 0x24) + 4);
+    if (keep_hud == 0) {
+        /* The last bank ends where the pictures end. Images below the base stay: they were put there by
+           Hud_SendResidentBank. */
+        for (i = 0; i < get_hud_state()->header->image_ends[4]; i++) {
+            /* KEPT: &images[i].gs_block as numbers; a pointer sum swaps the operands of the addition. */
+            u16 *gs_block = (u16 *)(i * sizeof(HudTexture) + (int)get_hud_state()->images + 4);
 
-            if (*el >= (g_gs_texture_allocation_base >> 8)) {
-                *el = 0;
+            if (*gs_block >= (g_gs_texture_allocation_base >> 8)) {
+                *gs_block = 0;
             }
         }
         {
-            char *b = hud_state;
+            HudState *hud = &hud_state;
             int j;
 
-            for (j = 0; j < *(int *)(*(char **)(b + 0x18) + 0x24); j++) {
-                *(short *)(*(char **)(b + 0x28) + j * 8 + 4) = 0;
+            for (j = 0; j < hud->header->palette_ends[4]; j++) {
+                hud->palettes[j].gs_block = 0;
             }
         }
     }
@@ -1951,18 +1946,9 @@ struct EffectTextureDefinition_et {
     s16 width_log2;
     s16 height_log2;
 };
-struct TextureUpload_et {
-    s32 clut_data;
-    s16 unk4;
-    s16 cbp;
-    s32 image_data;
-    u8 tw;
-    u8 th;
-    s16 tbp;
-};
 
 extern struct EffectTextureDefinition_et effect_texture_definitions_et[] __asm__("D_0018D540");
-extern struct TextureUpload_et pending_texture_uploads[64];
+extern TextureUpload pending_texture_uploads[MAX_TEXTURE_UPLOADS];
 extern s32 pending_texture_upload_count_et __asm__("D_0015F558") MACRO_ADDR;
 extern s32 level_texture_payload_address MACRO_ADDR;
 extern s32 gs_texture_allocation_cursor_et __asm__("D_0015EF74") MACRO_ADDR;
@@ -1977,7 +1963,7 @@ u64 func_001F4868_r(s32 index) __asm__("func_001F4868");
 /* GetEffectTex with its real 64-bit return: builds and returns the GS TEX0 word for an effect texture. */
 u64 func_001F4868_r(s32 index) {
     struct EffectTextureDefinition_et *texture;
-    struct TextureUpload_et *upload;
+    TextureUpload *upload;
     s32 width_log2;
     s32 buffer_width_shift;
     s32 palette_block_offset;
@@ -1993,7 +1979,7 @@ u64 func_001F4868_r(s32 index) {
         width_log2 = texture->width_log2;
         buffer_width_shift = width_log2 - 6;
         palette_block_offset = gs_texture_allocation_cursor_et >> 8;
-        texel_address = gs_texture_allocation_cursor_et + 0x400;
+        texel_address = gs_texture_allocation_cursor_et + GS_PALETTE_SIZE;
         texel_block_offset = texel_address >> 8;
         pending_texture_upload_count_snapshot = pending_texture_upload_count_et;
         tex0_word = ((u64)(1 << ((buffer_width_shift <= -1) ? 0 : buffer_width_shift)) << 14);
@@ -2008,12 +1994,13 @@ u64 func_001F4868_r(s32 index) {
         tex0_word |= (u64)1 << 63;
         gs_texture_allocation_cursor_et = texel_address + (1 << width_log2);
         texture->tex0 = tex0_word;
-        if (pending_texture_upload_count_snapshot < 64) {
+        if (pending_texture_upload_count_snapshot < MAX_TEXTURE_UPLOADS) {
             upload = &pending_texture_uploads[pending_texture_upload_count_snapshot];
             upload->clut_data = level_texture_payload_address + texture->palette_offset_quadwords * 16;
             upload->cbp = palette_block_offset;
             upload->unk4 = 0;
-            *(s32 *)((u8 *)pending_texture_uploads + pending_texture_upload_count_snapshot * 0x10 + 8) =
+            *(s32 *)((u8 *)pending_texture_uploads + pending_texture_upload_count_snapshot * 16 +
+                     8) = /* KEPT: image_data */
                 level_texture_payload_address + texture->texel_offset_quadwords * 16;
             upload->tw = (u8)texture->width_log2;
             upload->th = (u8)texture->height_log2;

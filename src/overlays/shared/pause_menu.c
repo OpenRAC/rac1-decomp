@@ -39,6 +39,8 @@
 #include "game/gameplay/missionfunc.h"
 #include "overlays/shared/ship_mode_and_level_entry.h"
 #include "overlays/shared/level_runtime_and_menus.h"
+#include "structs/hud.h"
+#include "enums/hud_icon.h"
 extern int frame_size;
 extern char gSkillPoints[];
 extern char gSpecialItems[];
@@ -281,7 +283,7 @@ void initialize_pause_menu(void) {
         (*(Menu *)level_menu_system).unk100 = f;
         initialize_menu_stream_buffers(1);
     }
-    level_vu1_chain_reserved_bytes = 0x2000;
+    level_vu1_chain_reserved_bytes = 8192;
     VU1_initChain();
 
     if ((*(Menu *)level_menu_system).state == 11 || (*(Menu *)level_menu_system).state == 15) {
@@ -301,7 +303,7 @@ void initialize_pause_menu(void) {
         (*(Snd *)map_menu_state).unk240 = t;
         u = t + 0x40000;
         (*(Snd *)map_menu_state).unk244 = u;
-        g_gs_texture_allocation_start = u + 0x400;
+        g_gs_texture_allocation_start = u + 1024;
         for (j = 0; j < 4; j++) {
             int v = g_gs_texture_allocation_start;
             (*(Snd *)map_menu_state).bufs[j] = v;
@@ -354,7 +356,7 @@ extern int gBolts MACRO_ADDR;
 extern int g_gs_texture_allocation_start MACRO_ADDR;
 extern struct HEnt *l00_pause_menu_page_mobys[];
 extern MobyClass *moby_class_headers[] NOT_SDA;
-extern unsigned char texture_group_header[];
+extern unsigned char hud_state_lvl[];
 extern int coll_hit_result[];
 
 /* PageMenuClose: closes the pause menu. */
@@ -399,7 +401,7 @@ void close_pause_menu(void) {
         {
             MenuSystem *state = (MenuSystem *)level_menu_system;
             int value;
-            table = texture_group_header;
+            table = hud_state_lvl;
             value = *(int *)(*(char **)(table + 0x18) + 0x74);
             *(int *)&g_gs_texture_allocation_start = state->saved_texture_start;
             Hud_SendResidentBank(0, value, 0);
@@ -419,9 +421,9 @@ void close_pause_menu(void) {
         }
         handle = show_health_hud();
         hud_keep_visible(handle, scale_ticks(180));
-        handle = queue_animation_update(2, 0x754E, initialize_bolt_counter_hud,
-                                        update_bolt_counter_hud_animation_and_visibility, draw_bolt_counter_hud_panel,
-                                        &gBolts, 9999999);
+        handle = show_hud_element(HUD_SLOT_BOLTS, HUD_ICON_BOLTS, initialize_bolt_counter_hud,
+                                  update_bolt_counter_hud_animation_and_visibility, draw_bolt_counter_hud_panel,
+                                  &gBolts, 9999999);
         hud_keep_visible(handle, scale_ticks(180));
         {
             char *s = level_menu_system;
@@ -1202,13 +1204,13 @@ void process_unlock_code_input(void) {
         }
         if (code == -1)
             return;
-        va = code - 0x24;
-        vb = code - 0x37;
-        vc = code - 0x3d;
+        va = code - 36;
+        vb = code - 55;
+        vc = code - 61;
         if (code < 37) {
             (item_available)[code] = 1;
             (gHavePersuader + 5)[code] = 1;
-        } else if ((unsigned)(code - 0x25) < 18) {
+        } else if ((unsigned)(code - 37) < 18) {
             unlock_planet(va);
         } else if ((unsigned)vb < 6) {
             char *p3 = gSpecialItems;
@@ -1404,7 +1406,7 @@ void jet_reset_camera(void *a0, void *a1) {
     int lvl;
     struct CheckpointState *g;
 
-    copy_memory_by_alignment((int)&checkpoint_moby_states, &current_moby_states, 0x404);
+    copy_memory_by_alignment((int)&checkpoint_moby_states, &current_moby_states, 1028);
     lvl = g_current_level_index_m;
     for (src = current_moby_states.f, i = 0; i < 2047; i++, src++) {
         int v = *src;
@@ -1511,7 +1513,7 @@ extern unsigned char *level_mobys_end MACRO_ADDR;
 /* Finds the 0x100-byte record whose short at +0xB2 equals id, or 0 if none. */
 int find_moby_by_id(int a, int id) {
     unsigned char *p;
-    for (p = moby_array_start; p != level_mobys_end; p += 0x100) {
+    for (p = moby_array_start; p != level_mobys_end; p += 256) {
         if (*(short *)(p + 0xB2) == id)
             return (int)p;
     }

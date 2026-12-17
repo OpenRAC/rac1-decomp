@@ -10,6 +10,8 @@
 #include "game/render/vuchain.h"
 #include "game/ui/hud.h"
 #include "game/ui/menu.h"
+#include "structs/hud.h"
+#include "enums/hud_icon.h"
 
 /*
  * map.cpp in the original source; text 0x205520-0x2071A8.
@@ -47,13 +49,13 @@ long load_texture_file(char *p) {
     long reg;
 
     t.clut = p + 0x20;
-    t.clutSize = 0x400;
+    t.clutSize = 1024;
     t.tw = log2dim(*(int *)(p + 8));
     t.th = log2dim(*(int *)(p + 0xC));
     t.pix = p + 0x20 + t.clutSize;
     addr = g_gs_texture_allocation_cursor;
     cbp = addr >> 8;
-    addr += 0x400;
+    addr += 1024;
     tbp = addr >> 8;
     g_gs_texture_allocation_cursor = addr + (1 << (t.tw + t.th));
     w = t.tw - 6;
@@ -258,7 +260,7 @@ extern int *menu_level_indices MACRO_ADDR;
    ternary that gives retail's select (slti/movn). */
 int pick_next_map(void) {
     char *m = (char *)level_map_selection;
-    int off = gHaveMapOMatic ? 0x100 : 0;
+    int off = gHaveMapOMatic ? 256 : 0;
     int key;
     int i;
     int step;
@@ -509,23 +511,6 @@ typedef struct {
 } MapOverlayState;
 
 typedef struct {
-    s16 pad0;
-    s16 image_index;
-} MapTextureReference;
-
-typedef struct {
-    u8 pad0[6];
-    u8 width_exponent;
-    u8 height_exponent;
-} MapTextureInfo;
-
-typedef struct {
-    u8 pad0[32];
-    MapTextureReference *references; /* 0x20 */
-    MapTextureInfo *textures;        /* 0x24 */
-} MapTextureTables;
-
-typedef struct {
     s16 s[12];
 } FontWindow;
 
@@ -540,7 +525,7 @@ extern struct TagPtr g_render_packet_cursor MACRO_ADDR;
 extern struct ScreenOffsets g_screen_extent;
 extern MapOverlayState map_data_001A01F0 __asm__("D_001A01F0");
 extern Hero g_hero;
-extern MapTextureTables hud_state;
+extern HudState hud_state;
 extern MapIdFlags map_icon_flags_table[];
 extern u16 occl_cam_param1[];
 extern s32 map_data_0015EE84 __asm__("D_0015EE84") MACRO_ADDR;
@@ -586,7 +571,7 @@ void draw_map_overlay(void) {
     MapIconBounds *r;
     MapIconBounds *icon_bounds;
     MapIcon *icon;
-    MapTextureInfo *texture_info;
+    HudTexture *texture_info;
     f32 zoom;
     f32 icon_scale;
     f32 icon_size_multiplier;
@@ -609,7 +594,7 @@ void draw_map_overlay(void) {
         u8 *font = no_map_available_text;
 
         SetupGifPaging(0);
-        print_debug_text_centered(0x100, (s16)occl_cam_param1[0] >> 1, 0x80909090, font);
+        print_debug_text_centered(256, (s16)occl_cam_param1[0] >> 1, 0x80909090, font);
         DoGifPaging();
         return;
     }
@@ -617,16 +602,16 @@ void draw_map_overlay(void) {
         return;
     }
 
-    rx0 = 0x1000;
+    rx0 = 4096;
     SetupGifPaging(0);
-    ry0 = 0x800;
+    ry0 = 2048;
     mirror_sign = draw_map51[0] ? -1 : 1;
     zoom = map_data_001A01F0.zoom[map_data_001A01F0.selected_map];
     pan_y = zoom * (f32)(map_data_001A01F0.offset_y[map_data_001A01F0.selected_map] >> 15);
     map_extent = zoom * 8192.0f;
     pan_x = zoom * (f32)(map_data_001A01F0.offset_x[map_data_001A01F0.selected_map] >> 15);
     tile_size = zoom * 512.0f;
-    tile_limit = tile_size + 0x2000;
+    tile_limit = tile_size + 8192;
     rx0 -= pan_x * mirror_sign;
     ry0 -= pan_y;
     rx1 = rx0 + map_extent * mirror_sign;
@@ -639,8 +624,8 @@ void draw_map_overlay(void) {
     y0 = ry0 - tile_size * top_tile_count;
     x1 = rx1 + tile_size * right_tile_count;
     y1 = ry1 + tile_size * bottom_tile_count;
-    u = ((left_tile_count + right_tile_count) << 9) + 0x2000;
-    v = ((top_tile_count + bottom_tile_count) << 9) + 0x2000;
+    u = ((left_tile_count + right_tile_count) << 9) + 8192;
+    v = ((top_tile_count + bottom_tile_count) << 9) + 8192;
 
     VU1_addGSregister(8, 0);
     VU1_addGSregister(0x47, 0);
@@ -649,7 +634,7 @@ void draw_map_overlay(void) {
     g_render_packet_cursor.p->vif0 = 0;
     g_render_packet_cursor.p->vif1 = 0x50000005;
     g_render_packet_cursor.p++;
-    background_tex0 = GetFrameTex(GetIconFrame(0xE999, map_data_001A01F0.selected_map));
+    background_tex0 = GetFrameTex(GetIconFrame(HUD_ICON_MAP, map_data_001A01F0.selected_map));
     packet_words = (u64 *)g_render_packet_cursor.p;
     packet_words[0] = 0x7400000000008001;
     packet_words[1] = 0x5353106;
@@ -716,7 +701,7 @@ void draw_map_overlay(void) {
             f32 icon_size_multiplier;
             s32 image_index;
             f32 icon_center_x, icon_center_y;
-            MapTextureInfo *texture_info;
+            HudTexture *texture_info;
             f32 s;
             s32 texture_id;
 
@@ -732,20 +717,20 @@ void draw_map_overlay(void) {
                     image_index = GetIconFrame(texture_id, map_data_001A01F0.icons[i].frame_index);
                     icon_center_x = (f32)rx0 + map_data_001A01F0.icons[i].x * (f32)(rx1 - rx0);
                     icon_center_y = (f32)ry0 + map_data_001A01F0.icons[i].y * (f32)(ry1 - ry0);
-                    texture_info = &hud_state.textures[hud_state.references[image_index].image_index];
+                    texture_info = &hud_state.images[hud_state.frames[image_index].image];
                     if (map_data_001A01F0.icons[i].flags & 0x200) {
                         s = map_data_001A01F0.zoom[map_data_001A01F0.selected_map];
                     } else {
                         s = icon_scale;
                     }
                     icon_bounds[i].x0 =
-                        icon_center_x - icon_size_multiplier * s * (f32)(1 << (texture_info->width_exponent + 3));
-                    icon_bounds[i].x1 = (f32)icon_bounds[i].x0 +
-                                        icon_size_multiplier * s * (f32)(1 << (texture_info->width_exponent + 4));
+                        icon_center_x - icon_size_multiplier * s * (f32)(1 << (texture_info->width_log2 + 3));
+                    icon_bounds[i].x1 =
+                        (f32)icon_bounds[i].x0 + icon_size_multiplier * s * (f32)(1 << (texture_info->width_log2 + 4));
                     icon_bounds[i].y0 =
-                        icon_center_y - icon_size_multiplier * s * (f32)(1 << (texture_info->height_exponent + 3));
-                    icon_bounds[i].y1 = (f32)icon_bounds[i].y0 +
-                                        icon_size_multiplier * s * (f32)(1 << (texture_info->height_exponent + 4));
+                        icon_center_y - icon_size_multiplier * s * (f32)(1 << (texture_info->height_log2 + 3));
+                    icon_bounds[i].y1 =
+                        (f32)icon_bounds[i].y0 + icon_size_multiplier * s * (f32)(1 << (texture_info->height_log2 + 4));
                 }
                 i++;
             } while (!(map_data_001A01F0.icons[i].flags & 4));
@@ -829,9 +814,9 @@ void draw_map_overlay(void) {
                         sprite_word = map_data_001A01F0.icons[i].frame_index;
                         if (id != 0) {
                             if (map_data_001A01F0.icons[i].flags & 0x40) {
-                                append_screen_rect_packet(icon_bounds[i].x0 - 0x20, icon_bounds[i].y0 - 0x20,
-                                                          icon_bounds[i].x1 + 0x20, icon_bounds[i].y1 + 0x20,
-                                                          0x80000000, 1);
+                                append_screen_rect_packet(icon_bounds[i].x0 - 32, icon_bounds[i].y0 - 32,
+                                                          icon_bounds[i].x1 + 32, icon_bounds[i].y1 + 32, 0x80000000,
+                                                          1);
                             }
                             if (map_data_001A01F0.icons[i].flags & 0x200) {
                                 s = map_data_001A01F0.zoom[map_data_001A01F0.selected_map];
@@ -928,7 +913,7 @@ void draw_map_overlay(void) {
             f32 angle;
             s32 flip;
 
-            image_index = GetIconFrame(0xE99A, 5);
+            image_index = GetIconFrame(HUD_ICON_MAP_PARTS, 5);
             s = ((m->zoom[m->selected_map] * 4.0f + 10.0f) * 0.75f) / 13.0f;
             angle = g_hero.motion.rot.f[2];
             flip = g_hero.state.control_mode == HERO_MODE_GRIND;
@@ -975,7 +960,7 @@ void decode_map_mask(int *dst, unsigned char *src, short *offs) {
     int row;
     unsigned char *scr = (unsigned char *)0x70000000;
 
-    for (row = 0; row < 0x100; row++) {
+    for (row = 0; row < 256; row++) {
         int *p;
         int j;
 
@@ -1046,7 +1031,7 @@ void decode_map_rle_row(unsigned char *dst, int row, unsigned char *src, short *
             v &= 0xF;
         }
         pair = v | (v << 4);
-        count = 0x100;
+        count = 256;
         if (c != 0) {
             count = c;
         }

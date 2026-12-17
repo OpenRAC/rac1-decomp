@@ -234,11 +234,11 @@ func_001FF7F0	LinkHudBank	recovered	config/symbol_names.txt	text: NTSC/PAL funct
 func_001FF958	Hud_SendResidentBank	recovered	config/symbol_names.txt	text: NTSC/PAL function-size alignment	hud_send_resident_bank
 func_001FFA90	Hud_HeapReset	recovered	config/symbol_names.txt	text: NTSC/PAL function-size alignment	hud_heap_reset
 func_001FFAB8	Hud_HeapAlloc	recovered	config/symbol_names.txt	text: NTSC/PAL function-size alignment	hud_heap_alloc
-func_001FFB38	queue_animation_update	descriptive	Lombyte recovered_names.json	proposal (high, gameplay/animation) at US 0x1FF308; US/PAL size alignment	HudShow
-func_001FFC48	apply_pending_animation	descriptive	Lombyte recovered_names.json	proposal (high, gameplay/animation) at US 0x1FF418; US/PAL size alignment	
+func_001FFB38	show_hud_element	descriptive	Lombyte recovered_names.json	proposal (high, gameplay/animation) at US 0x1FF308; US/PAL size alignment	HudShow
+func_001FFC48	start_hud_element	descriptive	Lombyte recovered_names.json	proposal (high, gameplay/animation) at US 0x1FF418; US/PAL size alignment	
 func_001FFCB0	remove_hud_item	descriptive	the NTSC decomp	remove_hud_item at US boot 0x001FF480 (include/rnc/ui/hud/remove_hud_item.h); US function table counterpart	Hud_RemoveBank
-func_001FFD30	load_animation_definition	descriptive	Lombyte recovered_names.json	proposal (high, gameplay/animation) at US 0x1FF500; US/PAL size alignment	
-func_001FFDA0	set_animation_parameter	descriptive	the NTSC decomp	set_animation_parameter at US boot 0x001FF570 (include/rnc/mobys/animation/set_animation_parameter.h); US function table counterpart	Hud_SetBarValueById
+func_001FFD30	set_hud_element_icon	descriptive	Lombyte recovered_names.json	proposal (high, gameplay/animation) at US 0x1FF500; US/PAL size alignment	
+func_001FFDA0	set_hud_element_flags	descriptive	the NTSC decomp	set_animation_parameter at US boot 0x001FF570 (include/rnc/mobys/animation/set_animation_parameter.h); US function table counterpart	Hud_SetBarValueById
 func_001FFE88	copy_text_to_shared_buffer	descriptive	Lombyte recovered_names.json	proposal (high, ui/text) at US 0x1FF658; US/PAL size alignment	
 func_001FFFB8	update_hud	descriptive	the NTSC decomp	update_hud at US boot 0x001FF780 (include/rnc/ui/hud.h); US function table counterpart	HudDraw
 func_00200198	GetIconFrame	recovered	config/symbol_names.txt	text: NTSC/PAL function-size alignment	find_valid_animation_frame_index,get_icon_frame
@@ -5871,7 +5871,7 @@ D_L00_0015F848	hud_stars_scale_x	descriptive	config/names_local.tsv	draw_hud_sta
 D_L00_0015F84C	hud_stars_scale_y	descriptive	config/names_local.tsv	draw_hud_stars/draw_morphoray_progress_hud: fraction of hud_star_height used for the centre and margin	
 D_L00_0015F860	l00_hud_selector_fade_counter_limit_gp	descriptive	the NTSC decomp	l00_hud_selector_fade_counter_limit_gp at US level 00 0x0015F780 (src/overlays/shared/ui/hud/draw_hud_item_selector_panel.c); US/PAL address translation (code of both refers to it)	quick_select_fade_steps
 D_L00_0015F8D0	l00_hud_panel_visibility_counter_limit_gp	descriptive	the NTSC decomp	l00_hud_panel_visibility_counter_limit_gp at US level 00 0x0015F7F0 (src/overlays/shared/ui/hud/draw_hud_item_selector_panel.c); US/PAL address translation (code of both refers to it)	health_hud_fade_steps
-D_L00_0017E5D8	texture_group_header	descriptive	config/names_local.tsv	decompress_and_relocate_selected_groups/apply_group_entry_adjustment: block whose +0x18 table gives group sizes and data uploaded per group	
+D_L00_0017E5D8	hud_state_lvl	descriptive	config/names_local.tsv	decompress_and_relocate_selected_groups/apply_group_entry_adjustment: block whose +0x18 table gives group sizes and data uploaded per group	
 D_L00_0015F7F8	quick_select_width	descriptive	config/names_local.tsv	selector init/draw: panel width (x+w, w/2 corner sprites)	
 D_L00_0015F7FC	quick_select_height	descriptive	config/names_local.tsv	selector init/draw: panel height (y+h, h/2 corner sprites)	
 D_L00_001C4198	level_item_ids	descriptive	config/names_local.tsv	init_level_item_inventory/append_level_item_if_absent: item id per index, searched and appended to a 0xFF-terminated list	
@@ -5952,7 +5952,7 @@ D_L00_0015FA04	ammo_hud_nonzero_text_color_blend_start	descriptive	the NTSC deco
 D_L00_0015FA08	ammo_hud_nonzero_text_color_blend_end	descriptive	the NTSC decomp	ammo_hud_nonzero_text_color_blend_end at US level 00 0x0015F930 (src/overlays/shared/ui/hud/draw_weapon_ammo_hud_panel.c); US/PAL address translation (code of both refers to it)	weapon_hud_ammo_color_to
 D_L00_0015FA0C	ammo_hud_zero_text_color_blend_start	descriptive	the NTSC decomp	ammo_hud_zero_text_color_blend_start at US level 00 0x0015F934 (src/overlays/shared/ui/hud/draw_weapon_ammo_hud_panel.c); US/PAL address translation (code of both refers to it)	weapon_hud_empty_color_from
 D_L00_0015FA10	ammo_hud_zero_text_color_blend_end	descriptive	the NTSC decomp	ammo_hud_zero_text_color_blend_end at US level 00 0x0015F938 (src/overlays/shared/ui/hud/draw_weapon_ammo_hud_panel.c); US/PAL address translation (code of both refers to it)	weapon_hud_empty_color_to
-D_L00_0017E5F4	hud_anim_sequences	descriptive	config/names_local.tsv	update_hud_animation_frame: 8-byte sequence records indexed by the element's anim id	
+D_L00_0017E5F4	hud_icons_lvl	descriptive	config/names_local.tsv	update_hud_animation_frame: 8-byte sequence records indexed by the element's anim id	
 D_L00_0015FA44	weapon_hud_item	descriptive	config/names_local.tsv	update_weapon_hud_state: weapon id shown (D_hud_pair[0]); reset to 0	
 D_L00_0015FA48	weapon_hud_handle	descriptive	config/names_local.tsv	update_weapon_hud_state: queued HUD element handle (D_hud_pair[1]); -1 when none	
 D_L00_0015FB54	quick_select_last_slot	descriptive	config/names_local.tsv	both selector updates: selected slot saved when the selector closes	saved_hud_selector_slot_index
@@ -11432,7 +11432,7 @@ D_0013A548	level_archive_disc_extents	descriptive	the NTSC decomp	level_archive_
 func_001144D0	setlocale_r_stripped_tail	descriptive	config/names_local.tsv	comment: linker dead-stripped _setlocale_r down to its last word	
 func_001144E8	setlocale_stripped_tail	descriptive	config/names_local.tsv	comment: linker dead-stripped setlocale down to its last word	
 func_001FF950	link_hud_bank_tail	descriptive	config/names_local.tsv	linker remnant (1 word) right after LinkHudBank	
-func_001FFD98	load_animation_definition_tail	descriptive	config/names_local.tsv	linker remnant (1 word) right after load_animation_definition	
+func_001FFD98	set_hud_element_icon_tail	descriptive	config/names_local.tsv	linker remnant (1 word) right after load_animation_definition	
 func_001FFE18	hud_set_bar_value_by_id_tail	descriptive	config/names_local.tsv	linker remnant (stack epilogues only) right after Hud_SetBarValueById	
 func_001FFF08	copy_text_to_shared_buffer_tail	descriptive	config/names_local.tsv	linker remnant right after copy_text_to_shared_buffer	
 func_00200190	update_hud_tail	descriptive	config/names_local.tsv	linker remnant (1 word) right after update_hud	
@@ -11929,7 +11929,7 @@ D_001404B0	hero_idle_rotation_timers	descriptive	the NTSC decomp	hero_idle_rotat
 D_001404C0	wrench_return_position	descriptive	the NTSC decomp	wrench_return_position at US boot 0x001403C0 (src/overlays/shared/weapons/wrench.c); US/PAL address translation (code of both refers to it)	
 D_00141948	usage_stats	descriptive	the NTSC decomp	usage_stats at US boot 0x00141848 (include/rnc/game/usage_stats.h); US/PAL address translation (code of both refers to it)	
 D_00141F08	active_message_records	descriptive	the NTSC decomp	active_message_records at US boot 0x00141E08 (include/rnc/ui/help/message_state.h); US/PAL address translation (code of both refers to it)	
-D_00141FA0	pause_iop_sprite_lists	descriptive	the NTSC decomp	pause_iop_sprite_lists at US boot 0x00141EA0 (include/rnc/game/item_state.h); US/PAL address translation (code of both refers to it)	
+D_00141FA0	quick_select_items	descriptive	the NTSC decomp	pause_iop_sprite_lists at US boot 0x00141EA0 (include/rnc/game/item_state.h); US/PAL address translation (code of both refers to it)	
 D_001517D8	cd_read_active	descriptive	the NTSC decomp	cd_read_active at US boot 0x001516D8 (include/rnc/game/game_globals.h); US/PAL address translation (code of both refers to it)	
 D_001517EC	queued_dialogue_id	descriptive	the NTSC decomp	queued_dialogue_id at US boot 0x001516EC (src/overlays/l06/mobys/countdown_sequence.c); US/PAL address translation (code of both refers to it)	
 D_00151804	music_player_main	descriptive	the NTSC decomp	music_player_main at US boot 0x00151704 (src/audio/music/music_update.c); US/PAL address translation (code of both refers to it)	

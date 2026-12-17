@@ -12,6 +12,8 @@
 #include "game/render/vuchain.h"
 #include "game/audio/music.h"
 #include "game/audio/sound.h"
+#include "structs/hud.h"
+#include "enums/hud_icon.h"
 
 /*
  * help.cpp in the original source; text 0x1FDF10-0x1FF668.
@@ -136,13 +138,13 @@ void draw_level_selection_map(s32 left, s32 right, s32 top, s32 bottom) {
     SetupGifPaging(0);
     VU1_addGSregister(0x42, 0x8000000044);
     VU1_addGSregister(0x47, 0x4B);
-    append_screen_rect_packet(0, 0, 0x200, 448, 0x80000000, 0);
-    texture_index = GetIconFrame(0xE99A, 14);
+    append_screen_rect_packet(0, 0, 512, 448, 0x80000000, 0);
+    texture_index = GetIconFrame(HUD_ICON_MAP_PARTS, 14);
     screen_width_subpixels = (right - left) * 16;
     screen_height_subpixels = (bottom - top) * 16;
     draw_hud_sprite_uv(texture_index, 0, 0, screen_width_subpixels, screen_height_subpixels, 0, 0, 128);
     VU1_addGSregister(8, 0);
-    draw_hud_sprite_uv(GetIconFrame(0xE99A, 15), 0, 0, screen_width_subpixels, screen_height_subpixels,
+    draw_hud_sprite_uv(GetIconFrame(HUD_ICON_MAP_PARTS, 15), 0, 0, screen_width_subpixels, screen_height_subpixels,
                        game_frame_counter & 0xFFF, 0, 128);
     VU1_addGSregister(8, 5);
     for (level_index = 1; level_index < 20; level_index++) {
@@ -161,7 +163,7 @@ void draw_level_selection_map(s32 left, s32 right, s32 top, s32 bottom) {
         if (availability == 3 ||
             (availability == 2 && game_frame_counter % (scale_game_frame_count(22) + scale_game_frame_count(8)) <
                                       scale_game_frame_count(22))) {
-            draw_hud_sprite(GetIconFrame(0xE99A, 12), marker_x - 5, marker_y - 5, 10, 10, 128);
+            draw_hud_sprite(GetIconFrame(HUD_ICON_MAP_PARTS, 12), marker_x - 5, marker_y - 5, 10, 10, 128);
         }
         if (level_index == level_map_selection.level) {
             label_x = marker_x + level_map_markers[level_index].label_offset_x;
@@ -186,7 +188,7 @@ void draw_level_selection_map(s32 left, s32 right, s32 top, s32 bottom) {
             draw_hud_rect(line_start_x, line_start_y, label_x, label_y, 0x80F0F0F0, 0);
             draw_hud_rect(label_x, label_y, line_end_x, label_y, 0x80F0F0F0, 0);
             FontPrintLarge(text_x, label_y - (map_label_text_y_offset), 0x80F0F0F0, label_text, -1);
-            draw_hud_sprite(GetIconFrame(0xE99A, 13), marker_x - 10, marker_y - 10, 20, 20, 128);
+            draw_hud_sprite(GetIconFrame(HUD_ICON_MAP_PARTS, 13), marker_x - 10, marker_y - 10, 20, 20, 128);
         }
     }
     DoGifPaging();
@@ -295,23 +297,23 @@ void link_localized_display_text(void) {
 
     idx = ((HelpState *)g_help_state)->pad[6];
     text = help_msgs[idx].text;
-    FontSetWindow((void *)win, 240, 480, 44, 468, 0x100, 360, 16, 7);
+    FontSetWindow((void *)win, 240, 480, 44, 468, 256, 360, 16, 7);
     font_print_window_small((void *)win, 0x80FFA888L, text, -1);
 
     screenY = frame_size;
     w = win[6];
     h = win[7];
     hHalf5 = (h >> 1) + 5;
-    y0 = screenY - 0x3C;
+    y0 = screenY - 60;
 
     ((HelpState *)g_help_state)->pad[0] = (w >> 1) + 10;
     ((HelpState *)g_help_state)->pad[1] = hHalf5;
-    ((HelpState *)g_help_state)->pad[2] = 0x100;
+    ((HelpState *)g_help_state)->pad[2] = 256;
     ((HelpState *)g_help_state)->pad[4] = 8;
     ((HelpState *)g_help_state)->pad[5] = 8;
     ((HelpState *)g_help_state)->pad[3] = y0;
-    if (screenY - 0xC < y0 + hHalf5) {
-        ((HelpState *)g_help_state)->pad[3] = screenY - 0xC - hHalf5;
+    if (screenY - 12 < y0 + hHalf5) {
+        ((HelpState *)g_help_state)->pad[3] = screenY - 12 - hHalf5;
     }
 }
 
@@ -563,8 +565,8 @@ void Help_DrawPrompt(void) {
 
     ((HelpState *)g_help_state)->pad[4] = 32;
     ((HelpState *)g_help_state)->pad[5] = 32;
-    DrawUIFrame(((HelpState *)g_help_state)->pad[3] - 0x20, ((HelpState *)g_help_state)->pad[3] + 0x20,
-                ((HelpState *)g_help_state)->pad[2] - 0x20, ((HelpState *)g_help_state)->pad[2] + 0x20, 96);
+    DrawUIFrame(((HelpState *)g_help_state)->pad[3] - 32, ((HelpState *)g_help_state)->pad[3] + 32,
+                ((HelpState *)g_help_state)->pad[2] - 32, ((HelpState *)g_help_state)->pad[2] + 32, 96);
     if (((HelpState *)g_help_state)->state == 1 || ((HelpState *)g_help_state)->state == 7) {
         alpha = ((HelpState *)g_help_state)->x04 * 21;
     } else {
@@ -573,8 +575,8 @@ void Help_DrawPrompt(void) {
     if (alpha > 128) {
         alpha = 128;
     }
-    DrawTexturedQuad(((HelpState *)g_help_state)->pad[2] - 0x20, ((HelpState *)g_help_state)->pad[3] - 0x20, 64, 64, 0,
-                     0, 64, 64, (alpha << 24) | 0x808080, GetEffectTex_v(4));
+    DrawTexturedQuad(((HelpState *)g_help_state)->pad[2] - 32, ((HelpState *)g_help_state)->pad[3] - 32, 64, 64, 0, 0,
+                     64, 64, (alpha << 24) | 0x808080, GetEffectTex_v(4));
 }
 
 __asm__(".section .text\n\tnop\n");
@@ -614,8 +616,8 @@ void draw_help(void) {
             break;
         case 3:
             if (D_0015EF1D_b) {
-                int a = (((HelpState *)g_help_state)->pad[0] - 0x20) * ((HelpState *)g_help_state)->x04 / 8 + 0x20;
-                int b = (((HelpState *)g_help_state)->pad[1] - 0x20) * ((HelpState *)g_help_state)->x04 / 8 + 0x20;
+                int a = (((HelpState *)g_help_state)->pad[0] - 32) * ((HelpState *)g_help_state)->x04 / 8 + 32;
+                int b = (((HelpState *)g_help_state)->pad[1] - 32) * ((HelpState *)g_help_state)->x04 / 8 + 32;
                 int alpha;
 
                 ((HelpState *)g_help_state)->pad[4] = a;
@@ -626,8 +628,8 @@ void draw_help(void) {
                 if (alpha < 0) {
                     alpha = 0;
                 }
-                DrawTexturedQuad(((HelpState *)g_help_state)->pad[2] - 0x20, ((HelpState *)g_help_state)->pad[3] - 0x20,
-                                 64, 64, 0, 0, 64, 64, (alpha << 24) | 0x808080, GetEffectTex_v(4));
+                DrawTexturedQuad(((HelpState *)g_help_state)->pad[2] - 32, ((HelpState *)g_help_state)->pad[3] - 32, 64,
+                                 64, 0, 0, 64, 64, (alpha << 24) | 0x808080, GetEffectTex_v(4));
             }
             break;
         case 4:
@@ -650,7 +652,7 @@ void draw_help(void) {
                     col = ((4 - ((HelpState *)g_help_state)->x04) << 29) | 0xFFA888;
                 }
                 text = help_msgs[((HelpState *)g_help_state)->pad[6]].text;
-                FontSetWindow((void *)win, 240, 480, 44, 468, 0x100, ((HelpState *)g_help_state)->pad[3], 16, 3);
+                FontSetWindow((void *)win, 240, 480, 44, 468, 256, ((HelpState *)g_help_state)->pad[3], 16, 3);
                 font_print_window_small((void *)win, col, text, -1);
             }
             break;

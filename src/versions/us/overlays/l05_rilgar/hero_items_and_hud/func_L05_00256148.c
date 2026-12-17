@@ -31,14 +31,14 @@ void HeroL05_UpdateStateTransitions(void) {
                     } else {
                         g_hero.item_selector_timer = scale_ticks(15);
                     }
-                    queue_animation_update(3, 0, (int)initialize_eight_slot_hud_selector,
-                                           (int)update_hud_item_selector_selection_and_visibility,
-                                           (int)draw_hud_item_selector_panel, 0, 0);
+                    show_hud_element(HUD_SLOT_SELECTOR, 0, (int)initialize_eight_slot_hud_selector,
+                                     (int)update_hud_item_selector_selection_and_visibility,
+                                     (int)draw_hud_item_selector_panel, 0, 0);
                     id = show_health_hud();
                     hud_keep_visible(id, scale_ticks(180));
-                    id = queue_animation_update(2, 30030, (int)initialize_bolt_counter_hud,
-                                                (int)update_bolt_counter_hud_animation_and_visibility,
-                                                (int)draw_bolt_counter_hud_panel, (int)&gBolts, 9999999);
+                    id = show_hud_element(HUD_SLOT_BOLTS, HUD_ICON_BOLTS, (int)initialize_bolt_counter_hud,
+                                          (int)update_bolt_counter_hud_animation_and_visibility,
+                                          (int)draw_bolt_counter_hud_panel, (int)&gBolts, 9999999);
                     hud_keep_visible(id, scale_ticks(180));
                 }
             }

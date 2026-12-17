@@ -1,0 +1,148 @@
+#ifndef STRUCTS_HUD_H
+#define STRUCTS_HUD_H
+
+#include "common.h"
+
+/*
+ * The HUD: 13 elements (hud_elements in a level, hud_chan_slots in the executable), each with a function that starts
+ * it, one that updates it and one that draws it. show_hud_element puts something into an element; what it showed
+ * before slides out first. Our names.
+ */
+
+#define HUD_ELEMENT_COUNT 13
+#define HUD_NO_ICON 0xFFFF /* ends hud_icon_table; as the icon of an element: none */
+
+/* Time an element stays hidden or takes to slide: slide goes from HUD_SLIDE_HIDDEN up while it is shown. */
+#define HUD_SLIDE_HIDDEN (-6)
+#define HUD_SLIDE_SHOWN 24
+#define HUD_SLIDE_MAX 30
+
+/* HudElement.flags. The low four bits of the first argument of show_hud_element are the element. */
+#define HUD_KEEP_VISIBLE 0x10 /* its timer does not run out */
+#define HUD_SWAP_AT_ONCE 0x20 /* set in the old and the new flags: no sliding out between the two */
+
+/* HudElement.anchor: where x and y are on the element, and the side of the screen it slides in from. */
+enum HudAnchor {
+    HUD_ANCHOR_TOP = 1,
+    HUD_ANCHOR_BOTTOM = 2,
+    HUD_ANCHOR_LEFT = 4,
+    HUD_ANCHOR_RIGHT = 8 /* without left and right, or top and bottom: the middle */
+};
+
+/* How the icon of an element moves through its frames (HudIcon.mode). */
+enum HudIconMode {
+    HUD_ICON_STILL = 0,
+    HUD_ICON_LOOP = 1,
+    HUD_ICON_BACK_AND_FORTH = 2,
+    HUD_ICON_BACK_AND_FORTH_PAUSE = 3 /* with a wait of 10 to 40 ticks */
+};
+
+/* An icon: count frames from first_frame on in HudState.frames. */
+typedef struct HudIcon {
+    u16 id; /* HUD_NO_ICON ends the table */
+    u16 count;
+    u16 first_frame;
+    u8 mode;        /* enum HudIconMode */
+    u8 frame_ticks; /* how long each frame shows */
+} HudIcon;
+
+/* One picture: the rows of HudState.palettes and HudState.images it uses. */
+typedef struct HudFrame {
+    s16 palette;
+    s16 image;
+} HudFrame;
+
+/* The top bit of HudTexture.data. */
+#define HUD_NOT_LOADED 0x80000000
+
+/* Pixels or colours of a HUD picture. */
+typedef struct HudTexture {
+    u32 data;     /* address; the top bit is set until its bank is loaded (LinkHudBank) */
+    u16 gs_block; /* where it is in GS memory, 0 when it is not there */
+    u8 width_log2;
+    u8 height_log2;
+} HudTexture;
+
+/* The head of the HUD file. The pictures come in banks that are loaded one by one; the ends tables say before which row
+   each bank ends. */
+#define HUD_BANK_COUNT 8
+typedef struct HudFileHeader {
+    u8 pad00[4];
+    s32 icons_offset; /* 0x04 from the start of the file */
+    s32 frames_offset;
+    s32 palettes_offset;
+    s32 images_offset;
+    s32 palette_ends[HUD_BANK_COUNT]; /* 0x14 */
+    s32 image_ends[HUD_BANK_COUNT]; /* 0x34 */
+    s32 bank_size[HUD_BANK_COUNT]; /* 0x54: 0 when the file does not have the bank */
+    s32 bank_address[HUD_BANK_COUNT]; /* 0x74: 0 when the bank is not loaded */
+    s32 bank_packed[HUD_BANK_COUNT]; /* 0x94: where the packed bank is kept (Stash_SendData) */
+} HudFileHeader;
+
+/* State of the HUD (hud_state in the executable, texture_group_header in a level). */
+typedef struct HudState {
+    s32 next_id; /* 0x00: id the next element gets */
+    s32 unk04;
+    s32 unk08;
+    s32 z; /* 0x0C: depth that the pictures are drawn at */
+    s32 heap_next; /* 0x10: Hud_HeapAlloc gives memory from here */
+    s32 heap_end; /* 0x14 */
+    HudFileHeader *header; /* 0x18 */
+    HudIcon *icons; /* 0x1C */
+    HudFrame *frames; /* 0x20 */
+    HudTexture *images; /* 0x24 */
+    HudTexture *palettes; /* 0x28 */
+    s32 unk2C;
+    s32 skip_update; /* 0x30: leave the HUD out for one frame */
+} HudState;
+
+/* The moving icon of an element. */
+typedef struct HudIconAnim {
+    s16 icon; /* row of HudState.icons */
+    u8 mode; /* enum HudIconMode */
+    u8 pad03;
+    s32 frame; /* 0x04 the frame that shows now */
+    s16 x_offset; /* 0x08 added to the place of the picture */
+    s16 y_offset;
+    s32 start; /* 0x0C level_frame_counter when it started */
+} HudIconAnim;
+
+struct HudElement;
+typedef void (*HudElementFunc)(struct HudElement *);
+
+typedef struct HudElement {
+    s32 icon; /* 0x00 id of the icon */
+    s32 flags; /* 0x04 HUD_KEEP_VISIBLE, HUD_SWAP_AT_ONCE */
+    s32 max; /* 0x08 highest number it shows */
+    s32 *value; /* 0x0C the number it shows; 0 for none */
+    HudElementFunc init; /* 0x10 */
+    HudElementFunc update; /* 0x14 */
+    HudElementFunc draw; /* 0x18 */
+    u8 pad1C[4];
+    /* What it shows next, once the old one is gone. */
+    s32 next_icon; /* 0x20 */
+    s32 next_flags; /* 0x24 */
+    s32 next_max; /* 0x28 */
+    s32 *next_value; /* 0x2C */
+    HudElementFunc next_init; /* 0x30 */
+    HudElementFunc next_update; /* 0x34 */
+    HudElementFunc next_draw; /* 0x38 */
+    u8 pad3C[4];
+    HudIconAnim anim; /* 0x40 */
+    s32 x; /* 0x50 */
+    s32 y; /* 0x54 */
+    s32 w; /* 0x58 */
+    s32 h; /* 0x5C */
+    s32 anchor; /* 0x60 enum HudAnchor */
+    s32 id; /* 0x64 what show_hud_element returned for it */
+    s32 pending; /* 0x68 the next one waits */
+    s32 slide; /* 0x6C HUD_SLIDE_HIDDEN to 30 */
+    u8 fade[4]; /* 0x70 steps of its own fades: 0 the panel, 1 the text; counters use 2 and 3 to count up or down */
+    s32 shown; /* 0x74 the number on the screen; moves toward target */
+    s32 target; /* 0x78 */
+    s32 timer; /* 0x7C frames until it hides */
+    void *data; /* 0x80 for the functions of this element */
+    u8 pad84[12];
+} HudElement;
+
+#endif /* STRUCTS_HUD_H */

@@ -29,125 +29,104 @@
 #include "overlays/shared/debug_menu_and_text.h"
 #include "overlays/shared/particle_type_registry.h"
 #include "enums/hero_state.h"
-extern char g_hero[];
+#include "structs/hud.h"
+#include "structs/gs_packet.h"
+#include "enums/hud_icon.h"
+extern Hero g_hero;
 extern char item_available[];
 extern int weapon_ammo_counts[];
 
-typedef struct {
-    char pad[80];
-    int sz[8];
-    char pad2[32];
-    void *p[8];
-} T_234fd0;
-typedef struct {
-    char pad[24];
-    T_234fd0 *t;
-} G_234fd0;
+/* The part of the level's menu system that this file uses. */
 typedef struct {
     char pad[16];
-    void *h;
+    void *unpack_buffer; /* 0x10 packed data is fetched to here */
     char pad2[0x104 - 0x14];
-    int off;
-} B_234fd0;
-extern G_234fd0 texture_group_header_r __asm__("D_L00_0017E5D8") __attribute__((section(".data")));
-extern B_234fd0 level_menu_system __attribute__((section(".data")));
+    int bank_memory; /* 0x104 */
+} MenuBankMemory;
+extern HudState hud_state_lvl NOT_SDA;
+extern MenuBankMemory level_menu_system __attribute__((section(".data")));
 extern int texture_group1_upload_size __attribute__((section(".data")));
 extern int texture_group3_upload_size __attribute__((section(".data")));
 extern int texture_group4_upload_size __attribute__((section(".data")));
 extern int texture_group5_upload_size __attribute__((section(".data")));
-void func_00234238_234fd0(void *, void *, int, int, int) __asm__("func_00234238");
-void func_0020C468_234fd0(void *, int) __asm__("func_0020C468");
 
-/* HUD update. Adapted from Lombyte's project (GPL-3.0) for PAL: overlays/shared/ui_hud_00234fd0.c, FUN_L00_00234fd0. */
+extern void Stash_GetData_r(void *, void *, int, int, int) __asm__("func_00234238");
+extern void UnpackWad_r(void *, int) __asm__("func_0020C468");
+
+/* Unpacks HUD banks into the memory of the menus: banks 0 and 2 always, 3 in modes 0 and 2, and 4 in modes 1 and 2.
+   Adapted from Lombyte's project (GPL-3.0) for PAL: overlays/shared/ui_hud_00234fd0.c, FUN_L00_00234fd0. */
 void decompress_and_relocate_selected_groups(int mode) {
-    G_234fd0 *g = &texture_group_header_r;
-    int off = level_menu_system.off;
-    void *h = level_menu_system.h;
+    HudState *hud = &hud_state_lvl;
+    int memory = level_menu_system.bank_memory;
+    void *packed = level_menu_system.unpack_buffer;
     {
-        int n1;
-        if ((n1 = g->t->sz[1])) {
-            func_00234238_234fd0(h, g->t->p[1], 0, texture_group1_upload_size / 16, 0);
-            func_0020C468_234fd0(h, off);
-            LinkHudBank(0, off);
-            off += n1;
+        int size;
+        if ((size = hud->header->bank_size[0])) {
+            Stash_GetData_r(packed, (void *)hud->header->bank_packed[0], 0, texture_group1_upload_size / 16, 0);
+            UnpackWad_r(packed, memory);
+            LinkHudBank(0, memory);
+            memory += size;
         }
     }
     {
-        int n3;
-        if ((n3 = g->t->sz[3])) {
-            func_00234238_234fd0(h, g->t->p[3], 0, texture_group3_upload_size / 16, 0);
-            func_0020C468_234fd0(h, off);
-            LinkHudBank(2, off);
-            off += n3;
+        int size;
+        if ((size = hud->header->bank_size[2])) {
+            Stash_GetData_r(packed, (void *)hud->header->bank_packed[2], 0, texture_group3_upload_size / 16, 0);
+            UnpackWad_r(packed, memory);
+            LinkHudBank(2, memory);
+            memory += size;
         }
     }
     if (mode == 0 || mode == 2) {
         {
-            int n4;
-            if ((n4 = g->t->sz[4])) {
-                func_00234238_234fd0(h, g->t->p[4], 0, texture_group4_upload_size / 16, 0);
-                func_0020C468_234fd0(h, off);
-                LinkHudBank(3, off);
-                off += n4;
+            int size;
+            if ((size = hud->header->bank_size[3])) {
+                Stash_GetData_r(packed, (void *)hud->header->bank_packed[3], 0, texture_group4_upload_size / 16, 0);
+                UnpackWad_r(packed, memory);
+                LinkHudBank(3, memory);
+                memory += size;
             }
         }
     }
     if ((unsigned)(mode - 1) < 2) {
-        G_234fd0 *g2 = &texture_group_header_r;
-        if (g2->t->sz[5]) {
-            func_00234238_234fd0(h, g2->t->p[5], 0, texture_group5_upload_size / 16, 0);
-            func_0020C468_234fd0(h, off);
-            LinkHudBank(4, off);
+        HudState *hud = &hud_state_lvl;
+        if (hud->header->bank_size[4]) {
+            Stash_GetData_r(packed, (void *)hud->header->bank_packed[4], 0, texture_group5_upload_size / 16, 0);
+            UnpackWad_r(packed, memory);
+            LinkHudBank(4, memory);
         }
     }
 }
-typedef struct {
-    int pad[5];
-    int a[8];
-    int b[16];
-    int c[8];
-} T_235310;
-typedef struct {
-    int v;
-    short s;
-    short pad;
-} E_235310;
-typedef struct {
-    char pad[24];
-    T_235310 *t;
-    char pad2[8];
-    E_235310 *a;
-    E_235310 *b;
-} G_235310;
-extern G_235310 texture_group_header_r2 __asm__("D_L00_0017E5D8") __attribute__((section(".data")));
-/* HUD update. Adapted from Lombyte's project (GPL-3.0) for PAL: overlays/shared/ui_hud_00234fd0.c, FUN_L00_00235310. */
-void apply_group_entry_adjustment(int n) {
-    int d = texture_group_header_r2.t->c[n];
-    int i, j, s, end;
-    if (n == 0) {
-        for (j = 0; j < texture_group_header_r2.t->b[0]; j++) {
-            texture_group_header_r2.a[j].s = 0;
+/* A HUD bank leaves memory: its addresses become offsets again (LinkHudBank the other way). For bank 0 it also forgets
+   where its images are in GS memory.
+   Adapted from Lombyte's project (GPL-3.0) for PAL: overlays/shared/ui_hud_00234fd0.c, FUN_L00_00235310. */
+void apply_group_entry_adjustment(int bank) {
+    int address = hud_state_lvl.header->bank_address[bank];
+    int i, j, start, end;
+    if (bank == 0) {
+        for (j = 0; j < hud_state_lvl.header->image_ends[0]; j++) {
+            hud_state_lvl.images[j].gs_block = 0;
         }
     }
-    if (n)
-        s = texture_group_header_r2.t->a[n - 1];
+    if (bank)
+        start = hud_state_lvl.header->palette_ends[bank - 1];
     else
-        s = 0;
-    end = texture_group_header_r2.t->a[n];
-    for (i = s; i < end; i++) {
-        texture_group_header_r2.b[i].v -= d;
-        texture_group_header_r2.b[i].v |= 0x80000000;
+        start = 0;
+    end = hud_state_lvl.header->palette_ends[bank];
+    for (i = start; i < end; i++) {
+        hud_state_lvl.palettes[i].data -= address;
+        hud_state_lvl.palettes[i].data |= HUD_NOT_LOADED;
     }
-    if (n)
-        s = texture_group_header_r2.t->b[n - 1];
+    if (bank)
+        start = hud_state_lvl.header->image_ends[bank - 1];
     else
-        s = 0;
-    end = texture_group_header_r2.t->b[n];
-    for (i = s; i < end; i++) {
-        texture_group_header_r2.a[i].v -= d;
-        texture_group_header_r2.a[i].v |= 0x80000000;
+        start = 0;
+    end = hud_state_lvl.header->image_ends[bank];
+    for (i = start; i < end; i++) {
+        hud_state_lvl.images[i].data -= address;
+        hud_state_lvl.images[i].data |= HUD_NOT_LOADED;
     }
-    texture_group_header_r2.t->c[n] = 0;
+    hud_state_lvl.header->bank_address[bank] = 0;
 }
 extern volatile s32 level_mobys_end MACRO_ADDR;
 extern volatile int l00_inactive_moby_array_start MACRO_ADDR;
@@ -184,72 +163,33 @@ void select_moby_context(int state) {
         l00_inactive_moby_pool_end = oldE8;
     }
 }
-typedef struct {
-    int unk00, unk04;
-    char pad08[24];
-    int unk20, unk24;
-    char pad28[60];
-    int unk64, unk68, unk6C;
-    char pad70[12];
-    int unk7C;
-    char pad80[16];
-} HudBank;
+extern HudElement hud_elements[];
 
-extern HudBank hud_elements[];
-
-/* The level's HUD bank reset, a shorter init_hud (src/game/ui/hud.c):
-   for each of the 13 bank records at hud_elements, queue_animation_update(i,
-   0xFFFF, 0, 0, 0, 0, 1), +0x7C = 0, +0x6C = -6, then reloads it with
-   apply_pending_animation. */
+/* Empties all HUD elements at once: init_hud (src/game/ui/hud.c) for a level. */
 void reset_hud_animation_channels(void) {
     int i;
 
-    for (i = 0; i < 13; i++) {
-        queue_animation_update(i, 0xFFFF, 0, 0, 0, 0, 1);
-        hud_elements[i].unk7C = 0;
-        hud_elements[i].unk6C = -6;
-        apply_pending_animation(&hud_elements[i]);
+    for (i = 0; i < HUD_ELEMENT_COUNT; i++) {
+        show_hud_element(i, HUD_NO_ICON, 0, 0, 0, 0, 1);
+        hud_elements[i].timer = 0;
+        hud_elements[i].slide = HUD_SLIDE_HIDDEN;
+        start_hud_element(&hud_elements[i]);
     }
 }
-typedef struct {
-    char pad0[8];
-    int unk08;
-    int *unk0C;
-    char pad10[56];
-    short unk48;
-    short unk4A;
-    char pad4C[4];
-    int unk50;
-    int unk54;
-    int w;
-    int h;
-    int flags;
-    char pad64[8];
-    int unk6C;
-    unsigned char cnt[4];
-    int unk74;
-    int unk78;
-    int unk7C;
-    void *unk80;
-} HudElem;
 
-/* Aligns a HUD element's anchor by its flags (+0x60): unless bit 0 or 1
-   is set, *Y moves up by half the height (+0x5C); unless bit 2 is set,
-   *X moves left by the width (+0x58) with bit 3, else by half of it.
-   Returns 0. The flags are read once for the first test and again after
-   the store; `(flags ^ 1) & 1` is retail's xori / andi test of bit 0. */
-int hud_screen_position(HudElem *rec, int *x, int *y) {
+/* Moves x, y from the anchor of the element to its upper left corner. Returns 0. */
+int hud_screen_position(HudElement *rec, int *x, int *y) {
     int w = rec->w;
     int h = rec->h;
-    int flags = rec->flags;
+    int anchor = rec->anchor;
 
-    if ((flags ^ 1) & 1) {
-        if (!(flags & 2)) {
+    if ((anchor ^ HUD_ANCHOR_TOP) & HUD_ANCHOR_TOP) { /* KEPT: not just !(anchor & HUD_ANCHOR_TOP) */
+        if (!(anchor & HUD_ANCHOR_BOTTOM)) {
             *y -= h >> 1;
         }
     }
-    if (!(rec->flags & 4)) {
-        if (rec->flags & 8) {
+    if (!(rec->anchor & HUD_ANCHOR_LEFT)) {
+        if (rec->anchor & HUD_ANCHOR_RIGHT) {
             *x -= w;
         } else {
             *x -= w >> 1;
@@ -262,18 +202,14 @@ extern int truncate_float_to_s32(float);
 extern float hud_slide_timer_active_scales[];
 extern float hud_slide_timer_inactive_scales[];
 
-/* Slides a HUD element in or out from its anchored edge: step T moves by
-   D (back while the timer +0x7C runs, forward otherwise), clamped to
-   0..23, picks a ramp value from hud_slide_timer_active_scales (timer running) or
-   hud_slide_timer_inactive_scales, and offsets *Y by it times (height + 52) for flags 1
-   (up) / 2 (down), or *X by it times (width + 20) for flags 4 (left) /
-   8 (right), rounded (IntToFloat / truncate_float_to_s32 convert). */
-void apply_hud_slide_offset(HudElem *e, int *x, int *y, int t, int d) {
+/* Moves x, y off the screen by how far the element has slid out, over the side it is anchored to. t is its slide, and d
+   a delay in the same steps. The ways in and out have their own curves. */
+void apply_hud_slide_offset(HudElement *e, int *x, int *y, int t, int d) {
     int dx = 0;
     int dy = 0;
     float s;
 
-    if (e->unk7C != 0) {
+    if (e->timer != 0) {
         t -= d;
     } else {
         t += d;
@@ -281,43 +217,43 @@ void apply_hud_slide_offset(HudElem *e, int *x, int *y, int t, int d) {
     if (t < 0) {
         t = 0;
     }
-    if (t > 23) {
-        t = 23;
+    if (t > HUD_SLIDE_SHOWN - 1) {
+        t = HUD_SLIDE_SHOWN - 1;
     }
-    if (e->unk7C != 0) {
+    if (e->timer != 0) {
         s = hud_slide_timer_active_scales[t];
     } else {
         s = hud_slide_timer_inactive_scales[t];
     }
-    if (e->flags & 1) {
+    if (e->anchor & HUD_ANCHOR_TOP) {
         dy = -truncate_float_to_s32(s * (IntToFloat(e->h) + 52.0f) + 0.5f);
-    } else if (e->flags & 2) {
+    } else if (e->anchor & HUD_ANCHOR_BOTTOM) {
         dy = truncate_float_to_s32(s * (IntToFloat(e->h) + 52.0f) + 0.5f);
-    } else if (e->flags & 4) {
+    } else if (e->anchor & HUD_ANCHOR_LEFT) {
         dx = -truncate_float_to_s32(s * (IntToFloat(e->w) + 20.0f) + 0.5f);
-    } else if (e->flags & 8) {
+    } else if (e->anchor & HUD_ANCHOR_RIGHT) {
         dx = truncate_float_to_s32(s * (IntToFloat(e->w) + 20.0f) + 0.5f);
     }
     *x += dx;
     *y += dy;
 }
 /* updates numeric HUD values and dimensions from digit count */
-void initialize_numeric_hud_values_and_dimensions(HudElem *e) {
-    int *value = e->unk0C;
+void initialize_numeric_hud_values_and_dimensions(HudElement *e) {
+    int *value = e->value;
     int digits;
     int v, flags, width;
     if (value && !((int)value & 3)) {
-        e->unk78 = *value;
-        if (e->unk08 < e->unk78)
-            e->unk78 = e->unk08;
-        e->unk74 = e->unk78;
+        e->target = *value;
+        if (e->max < e->target)
+            e->target = e->max;
+        e->shown = e->target;
     } else {
-        e->unk78 = 99999;
-        e->unk74 = 99999;
+        e->target = 99999;
+        e->shown = 99999;
     }
-    v = e->unk08;
+    v = e->max;
     digits = 0;
-    flags = e->flags;
+    flags = e->anchor;
     width = e->h;
     while (v >= 10) {
         v /= 10;
@@ -335,46 +271,45 @@ void initialize_numeric_hud_values_and_dimensions(HudElem *e) {
 }
 INCLUDE_ASM("asm/overlays", func_L00_002366DC);
 
-extern void initialize_numeric_hud_values_and_dimensions(HudElem *);
+extern void initialize_numeric_hud_values_and_dimensions(HudElement *);
 
-/* Resets a HUD element: a timer of 30 + scale_ticks(180) (+0x7C),
-   offsets 0x48 / 0x4A cleared, then initialize_numeric_hud_values_and_dimensions. */
-void reset_numeric_hud_element(HudElem *e) {
-    e->unk7C = scale_ticks(180) + 0x1E;
-    e->unk48 = 0;
-    e->unk4A = 0;
+/* init function of a counter element: shows it for 180 ticks and half a second, with the number at once. */
+void reset_numeric_hud_element(HudElement *e) {
+    e->timer = scale_ticks(180) + 30;
+    e->anim.x_offset = 0;
+    e->anim.y_offset = 0;
     initialize_numeric_hud_values_and_dimensions(e);
 }
 /* reset_numeric_hud_element for a 32 x 32 element. */
-void reset_numeric_hud_element_32x32_base(HudElem *e) {
-    e->unk7C = scale_ticks(180) + 0x1E;
-    e->unk48 = 0;
-    e->unk4A = 0;
+void reset_numeric_hud_element_32x32_base(HudElement *e) {
+    e->timer = scale_ticks(180) + 30;
+    e->anim.x_offset = 0;
+    e->anim.y_offset = 0;
     e->w = 32;
     e->h = 32;
     initialize_numeric_hud_values_and_dimensions(e);
 }
-/* Extend the hold time of an idle HUD element with this key to val; returns 0 if found, else 1. */
-int hud_keep_visible(int key, int val) {
+/* Shows the element with this id for at least frames more. Returns 0, or 1 when there is none or it waits to change. */
+int hud_keep_visible(int id, int frames) {
     int i;
     int r;
-    HudBank *e;
+    HudElement *e;
     r = 1;
-    for (i = 0; i < 13; i++) {
-        if (hud_elements[i].unk64 == key)
+    for (i = 0; i < HUD_ELEMENT_COUNT; i++) {
+        if (hud_elements[i].id == id)
             break;
     }
-    if (i < 13 && hud_elements[i].unk68 == 0) {
+    if (i < HUD_ELEMENT_COUNT && hud_elements[i].pending == 0) {
         e = hud_elements + i;
-        e->unk7C = (val < e->unk7C) ? e->unk7C : val;
+        e->timer = (frames < e->timer) ? e->timer : frames;
         return 0;
     }
     return 1;
 }
 
 /* Eases a counter's shown value toward its target and animates its two drifting digits. */
-void Hud_UpdateCounter(HudElem *e) {
-    unsigned char *c = e->cnt;
+void Hud_UpdateCounter(HudElement *e) {
+    unsigned char *c = e->fade;
     int v;
     int cap;
     int d;
@@ -382,21 +317,21 @@ void Hud_UpdateCounter(HudElem *e) {
     int x;
     unsigned char t;
 
-    if (e->unk0C != 0) {
-        v = *e->unk0C;
-        cap = e->unk08;
+    if (e->value != 0) {
+        v = *e->value;
+        cap = e->max;
         if (v < 0) {
             v = 0;
         }
-        e->unk78 = v;
+        e->target = v;
         if (cap < v) {
-            e->unk78 = cap;
+            e->target = cap;
         }
     }
-    if (e->unk74 != e->unk78) {
-        e->unk7C = scale_ticks(180);
-        if (e->unk6C >= 24) {
-            x = e->unk74 - e->unk78;
+    if (e->shown != e->target) {
+        e->timer = scale_ticks(180);
+        if (e->slide >= 24) {
+            x = e->shown - e->target;
             d = x;
             d = d < 0 ? -d : d;
             if (d != 0) {
@@ -411,17 +346,17 @@ void Hud_UpdateCounter(HudElem *e) {
                 t = c[3];
                 if (scale_ticks(2) < t) {
                     n = c[3] / scale_ticks(2);
-                    if (e->unk78 < e->unk74) {
-                        e->unk74 = e->unk74 - n;
+                    if (e->target < e->shown) {
+                        e->shown = e->shown - n;
                     } else {
-                        e->unk74 = e->unk74 + n;
+                        e->shown = e->shown + n;
                     }
                     c[3] -= n * scale_ticks(2);
                 }
             }
         }
     }
-    if (e->unk7C >= scale_ticks(5)) {
+    if (e->timer >= scale_ticks(5)) {
         if (c[0] < scale_ticks(8)) {
             c[0]++;
         } else if (c[1] < scale_ticks(8)) {
@@ -429,7 +364,7 @@ void Hud_UpdateCounter(HudElem *e) {
         }
     } else {
         if (c[1] != 0 || c[0] != 0) {
-            e->unk6C = 1;
+            e->slide = 1;
         }
         if (c[1] != 0) {
             c[1]--;
@@ -437,40 +372,35 @@ void Hud_UpdateCounter(HudElem *e) {
             c[0]--;
         }
     }
-    update_hud_animation_frame((char *)e + 0x40);
+    update_hud_animation_frame(&e->anim);
 }
-extern int update_hud_animation_frame(char *);
+extern int update_hud_animation_frame(HudIconAnim *);
 
-/* A counter whose digits (+0x70, +0x71) drift at random: the target +0x78
-   is *(+0x0C) clamped to [0, +0x08]; when it differs from the shown value
-   (+0x74) the timer restarts at scale_ticks(180), and the shown value
-   follows once +0x6C reaches 24. While the timer is at least
-   scale_ticks(5) each digit rises when below scale_ticks(8), else
-   they fall (setting +0x6C to 1 while any is left). Ends with
-   update_hud_animation_frame on the block at +0x40. */
-void update_numeric_hud_element_direct_value(HudElem *e) {
-    unsigned char *c = e->cnt;
+/* update function of a counter: the number on the screen changes only when the element has slid in all the way, and a
+   change keeps it visible for 180 ticks more. Its panel and then its text fade in and out. */
+void update_numeric_hud_element_direct_value(HudElement *e) {
+    unsigned char *c = e->fade;
     int v;
     int cap;
 
-    if (e->unk0C != 0) {
-        v = *e->unk0C;
-        cap = e->unk08;
+    if (e->value != 0) {
+        v = *e->value;
+        cap = e->max;
         if (v < 0) {
             v = 0;
         }
-        e->unk78 = v;
+        e->target = v;
         if (cap < v) {
-            e->unk78 = cap;
+            e->target = cap;
         }
     }
-    if (e->unk74 != e->unk78) {
-        e->unk7C = scale_ticks(180);
-        if (e->unk6C >= 24) {
-            e->unk74 = e->unk78;
+    if (e->shown != e->target) {
+        e->timer = scale_ticks(180);
+        if (e->slide >= 24) {
+            e->shown = e->target;
         }
     }
-    if (e->unk7C >= scale_ticks(5)) {
+    if (e->timer >= scale_ticks(5)) {
         if (c[0] < scale_ticks(8)) {
             c[0]++;
         } else if (c[1] < scale_ticks(8)) {
@@ -478,7 +408,7 @@ void update_numeric_hud_element_direct_value(HudElem *e) {
         }
     } else {
         if (c[1] != 0 || c[0] != 0) {
-            e->unk6C = 1;
+            e->slide = 1;
         }
         if (c[1] != 0) {
             c[1]--;
@@ -486,7 +416,7 @@ void update_numeric_hud_element_direct_value(HudElem *e) {
             c[0]--;
         }
     }
-    update_hud_animation_frame((char *)e + 0x40);
+    update_hud_animation_frame(&e->anim);
 }
 
 extern float l00_hud_star_particles[][4];
@@ -496,7 +426,7 @@ extern float star_init_limit2_gp SDATA(star_init_limit2_gp);
 extern int hud_star_column_count SDATA(hud_star_column_count);
 
 /* fills 100 hud particle records with randomised positions and drift */
-void hud_init_particles(HudElem *e) {
+void hud_init_particles(HudElement *e) {
     int i;
     float v, lo, span, hi;
     int n;
@@ -523,15 +453,14 @@ void hud_init_particles(HudElem *e) {
         l00_hud_star_particles[i][3] += random_float_between(-0.6f, 0.6f);
     }
 }
-extern void Hud_UpdateCounter_v(HudElem *) __asm__("func_L00_00236830");
+extern void Hud_UpdateCounter_v(HudElement *) __asm__("func_L00_00236830");
 extern int rendered_frame_count MACRO_ADDR;
 extern float star_init_limit0_gp SDATA(star_init_limit0_gp);
 extern float star_init_limit1_gp SDATA(star_init_limit1_gp);
 extern float star_init_limit2_gp SDATA(star_init_limit2_gp);
 
-/* bounces the drifting particles around a box that depends on their index, after updating its
-   HUD element (the element it is the callback of, passed on in $a0) */
-void hud_update_particles(HudElem *e) {
+/* update function of the stars: moves each one and turns it round at the sides of a box that depends on its number. */
+void hud_update_particles(HudElement *e) {
     int i;
     int cnt;
     int par;
@@ -577,8 +506,8 @@ void hud_update_particles(HudElem *e) {
         p += 8;
     }
 }
-extern int hud_screen_position(HudElem *rec, int *x, int *y);
-extern void apply_hud_slide_offset(HudElem *, int *, int *, int, int);
+extern int hud_screen_position(HudElement *rec, int *x, int *y);
+extern void apply_hud_slide_offset(HudElement *, int *, int *, int, int);
 
 extern void draw_rotated_hud_sprite(int tex, int x, int y, int w, int h, int alpha);
 extern int hud_stars_width SDATA(hud_stars_width);
@@ -586,18 +515,18 @@ extern int hud_star_height SDATA(hud_star_height);
 extern float hud_stars_scale_x SDATA(hud_stars_scale_x);
 extern float hud_stars_scale_y SDATA(hud_stars_scale_y);
 
-// HUD element update: places sprite pairs along a 100-step arc
-int draw_hud_stars(HudElem *rec) {
-    char *r = (char *)rec;
+/* draw function of the stars: pairs of pictures along an arc of 100 steps. */
+int draw_hud_stars(HudElement *rec) {
     int x, y, a, b, n, i, flagA, flagB, s, t21, tex, w;
     float v0[4], v10[4], v20[4], v30[4], v40[4], v50[4];
     float f0, f20, f21, f22;
 
     {
         int ww = hud_stars_width;
-        x = rec->unk50;
-        y = rec->unk54;
+        x = rec->x;
+        y = rec->y;
         rec->w = ww;
+        /* KEPT: a plain copy is stored in another order. */
         {
             int *src = &hud_star_height;
             int *dst = &rec->h;
@@ -605,15 +534,15 @@ int draw_hud_stars(HudElem *rec) {
         }
     }
     hud_screen_position(rec, &x, &y);
-    apply_hud_slide_offset(rec, &x, &y, ((HudElem *)r)->unk6C, 0);
+    apply_hud_slide_offset(rec, &x, &y, rec->slide, 0);
 
     {
         int w = hud_stars_width * 208;
         int h = hud_star_height * 160;
         int bh = hud_stars_width * 608;
         int bottom = hud_star_height * 3744;
-        int left = (x + rec->unk48) << 4;
-        int top = (y + rec->unk4A) << 4;
+        int left = (x + rec->anim.x_offset) << 4;
+        int top = (y + rec->anim.y_offset) << 4;
         int right;
         left += w / 64;
         top += h / 256;
@@ -622,7 +551,7 @@ int draw_hud_stars(HudElem *rec) {
         append_screen_rect_packet(left, top, right, bottom, 0x80684C2F, 1);
     }
 
-    n = ((HudElem *)r)->unk74;
+    n = rec->shown;
     if (n * 3 < 10001) {
         s = scale_ticks(1);
         f0 = multiply_global_factor(0.75f);
@@ -630,7 +559,7 @@ int draw_hud_stars(HudElem *rec) {
     } else {
         flagA = 0;
     }
-    n = ((HudElem *)r)->unk74;
+    n = rec->shown;
     if (n * 3 < 10001) {
         s = scale_ticks(1);
         f0 = multiply_global_factor(0.75f);
@@ -642,10 +571,11 @@ int draw_hud_stars(HudElem *rec) {
         allocate_hero_voice_for_entry(11, 0);
     }
     w = 0;
-    tex = GetIconFrame(*(int *)r, flagB);
+    tex = GetIconFrame(rec->icon, flagB);
     f20 = 16.0f;
     f22 = 32.0f;
-    draw_rotated_hud_sprite(tex, x + rec->unk48, y + rec->unk4A, (hud_stars_width), (hud_star_height), 128);
+    draw_rotated_hud_sprite(tex, x + rec->anim.x_offset, y + rec->anim.y_offset, (hud_stars_width), (hud_star_height),
+                            128);
 
     {
         float cx, cy, ox, oy;
@@ -653,8 +583,8 @@ int draw_hud_stars(HudElem *rec) {
         oy = -(hud_star_height * hud_stars_scale_y * 0.5f) / 116.0f;
         v0[2] = 1.0f;
         v0[3] = 1.0f;
-        cx = hud_stars_width * hud_stars_scale_x * 0.5f + (x + rec->unk48);
-        cy = hud_star_height * hud_stars_scale_y * 0.5f + (y + rec->unk4A);
+        cx = hud_stars_width * hud_stars_scale_x * 0.5f + (x + rec->anim.x_offset);
+        cy = hud_star_height * hud_stars_scale_y * 0.5f + (y + rec->anim.y_offset);
         v10[0] = (cx + (1.0f - hud_stars_scale_x) * 0.5f * hud_stars_width) * f20;
         v10[1] = (cy + (1.0f - hud_stars_scale_y) * 0.5f * hud_star_height) * f20;
         v10[2] = 0.0f;
@@ -662,9 +592,9 @@ int draw_hud_stars(HudElem *rec) {
         v0[0] = ox * f20;
         v0[1] = oy * f20;
     }
-    f21 = (float)(10000 - ((HudElem *)r)->unk74) / 10000.0f;
+    f21 = (float)(10000 - rec->shown) / 10000.0f;
     f21 = 116.0f - (f21 + f21) * 116.0f;
-    t21 = GetIconFrame(*(int *)r, 2);
+    t21 = GetIconFrame(rec->icon, 2);
 
     clear_u64_value(v20);
     clear_u64_value(v30);
@@ -718,17 +648,8 @@ int draw_hud_stars(HudElem *rec) {
         FastVecAdd(v50, v50, v10);
         draw_hud_sprite_subpixel(t21, (int)v50[0], (int)v50[1], w, w, 128);
     }
-    return ((HudElem *)r)->w;
+    return rec->w;
 }
-/* draw_uniform_size_hud_stars -- src/overlays/shared/hud_00235960.c
- * EXACT. The e->h copy goes through __builtin_memcpy (scalar MEM, as in
- * hud_draw_gauge_frame) so the hud_star_height load is not anti-dependent on
- * the e->w store. The offsets are computed first (half-size / 17 and
- * -half-size / 116) and scaled by 16 after the v1 rows: that keeps the
- * neg/div chain early but its *16 and store late, which gives the
- * scale-Y chain the higher local-alloc priority ($f4) as in retail.
- */
-
 extern void draw_rotated_hud_sprite(int, int, int, int, int, int);
 
 extern int hud_stars_width SDATA(hud_stars_width);
@@ -736,8 +657,8 @@ extern int hud_star_height SDATA(hud_star_height);
 extern float hud_stars_scale_x SDATA(hud_stars_scale_x);
 extern float hud_stars_scale_y SDATA(hud_stars_scale_y);
 
-/* Draws a HUD element's backdrop and the 100 entries of its particle table that are due */
-int draw_uniform_size_hud_stars(HudElem *e) {
+/* draw function of the stars that all have one size. */
+int draw_uniform_size_hud_stars(HudElement *e) {
     float v0[4], v1[4], v2[4], v3[4], v4[4], v5[4];
     int x, y;
     float t;
@@ -745,9 +666,10 @@ int draw_uniform_size_hud_stars(HudElem *e) {
 
     {
         int ww = hud_stars_width;
-        x = e->unk50;
-        y = e->unk54;
+        x = e->x;
+        y = e->y;
         e->w = ww;
+        /* KEPT: a plain copy is stored in another order. */
         {
             int *src = &hud_star_height;
             int *dst = &e->h;
@@ -755,17 +677,17 @@ int draw_uniform_size_hud_stars(HudElem *e) {
         }
     }
     hud_screen_position(e, &x, &y);
-    apply_hud_slide_offset(e, &x, &y, e->unk6C, 0);
-    tex = GetIconFrame(*(int *)e, 0);
-    draw_rotated_hud_sprite(tex, x + e->unk48, y + e->unk4A, hud_stars_width, hud_star_height, 128);
+    apply_hud_slide_offset(e, &x, &y, e->slide, 0);
+    tex = GetIconFrame(e->icon, 0);
+    draw_rotated_hud_sprite(tex, x + e->anim.x_offset, y + e->anim.y_offset, hud_stars_width, hud_star_height, 128);
     {
         float cx, cy, ox, oy;
         ox = (hud_stars_width * hud_stars_scale_x * 0.5f) / 17.0f;
         oy = -(hud_star_height * hud_stars_scale_y * 0.5f) / 116.0f;
         v0[2] = 1.0f;
         v0[3] = 1.0f;
-        cx = hud_stars_width * hud_stars_scale_x * 0.5f + (x + e->unk48);
-        cy = hud_star_height * hud_stars_scale_y * 0.5f + (y + e->unk4A);
+        cx = hud_stars_width * hud_stars_scale_x * 0.5f + (x + e->anim.x_offset);
+        cy = hud_star_height * hud_stars_scale_y * 0.5f + (y + e->anim.y_offset);
         v1[0] = (cx + (1.0f - hud_stars_scale_x) * 0.5f * hud_stars_width) * 16.0f;
         v1[1] = (cy + (1.0f - hud_stars_scale_y) * 0.5f * hud_star_height) * 16.0f;
         v1[2] = 0.0f;
@@ -773,9 +695,9 @@ int draw_uniform_size_hud_stars(HudElem *e) {
         v0[0] = ox * 16.0f;
         v0[1] = oy * 16.0f;
     }
-    t = (10000 - e->unk74) / 10000.0f;
+    t = (10000 - e->shown) / 10000.0f;
     t = 116.0f - (t + t) * 116.0f;
-    tex = GetIconFrame(*(int *)e, 1);
+    tex = GetIconFrame(e->icon, 1);
     clear_u64_value(v2);
     clear_u64_value(v3);
     clear_u64_value(v4);
@@ -798,15 +720,15 @@ int draw_uniform_size_hud_stars(HudElem *e) {
     return e->w;
 }
 /* Set up a 32x32 numeric HUD element with a 10-tick show timer, then its values and size. */
-void initialize_numeric_hud_element(HudElem *e) {
-    e->unk7C = scale_ticks(10) + 0x1E;
-    e->unk48 = 0;
-    e->unk4A = 0;
+void initialize_numeric_hud_element(HudElement *e) {
+    e->timer = scale_ticks(10) + 30;
+    e->anim.x_offset = 0;
+    e->anim.y_offset = 0;
     e->w = 32;
     e->h = 32;
     initialize_numeric_hud_values_and_dimensions(e);
 }
-// Wrapper function (declaration provided by includes)
+/* update function of an element that only has to show its number. */
 void DefaultVtbl_DeleteMoby(void *e) {
     Hud_UpdateCounter(e);
 }
@@ -825,7 +747,7 @@ extern int race_best_records[] MACRO_ADDR;
 extern const char hud_text_panel_time_format[];
 extern const char hud_text_panel_score_format[];
 /* Draw the fading HUD text panel, plus the best race time and score near the race start points. */
-int draw_hud_text_panel(char *e) {
+int draw_hud_text_panel(HudElement *e) {
     int w1, tex, l1, y, i, width, left, w2, l2, alpha, color, c, level, elapsed, score, interval, per, seconds, minutes,
         rem, idx;
     float fade;
@@ -834,12 +756,12 @@ int draw_hud_text_panel(char *e) {
     char text[64];
     int text_y;
     void *pt;
-    unsigned char *opacity = (unsigned char *)e + 0x70;
+    unsigned char *opacity = e->fade;
 
     if (pal_mode != 0) {
-        y = hud_text_panel_y + 0xa;
+        y = hud_text_panel_y + 10;
     } else {
-        y = hud_text_panel_y + 0x12;
+        y = hud_text_panel_y + 18;
     }
     fade = IntToFloat(*opacity);
     fade /= multiply_global_factor(8.0f);
@@ -859,9 +781,9 @@ int draw_hud_text_panel(char *e) {
     if (hud_text_panel_string[i] == 1) {
         hud_text_panel_string[i] = 0;
         w1 = measure_text_width_regular((const char *)hud_text_panel_string, -1);
-        l1 = 0xe0 - (w1 >> 1);
+        l1 = 224 - (w1 >> 1);
         w2 = measure_text_width_regular((const char *)&hud_text_panel_string[1] + i, -1);
-        l2 = 0xe0 - (w2 >> 1);
+        l2 = 224 - (w2 >> 1);
         if (l1 >= l2) {
             left = l2;
             width = w2;
@@ -869,28 +791,28 @@ int draw_hud_text_panel(char *e) {
             left = l1;
             width = w1;
         }
-        draw_hud_sprite(GetIconFrame(0x7580, 0), left + 0x20, y, width, 54, alpha);
+        draw_hud_sprite(GetIconFrame(HUD_ICON_TEXT_FRAME, 0), left + 32, y, width, 54, alpha);
         c = color;
-        draw_hud_sprite(GetIconFrame(0x7580, 1), left, y, 32, 54, alpha);
-        tex = GetIconFrame(0x7580, 1);
+        draw_hud_sprite(GetIconFrame(HUD_ICON_TEXT_FRAME, 1), left, y, 32, 54, alpha);
+        tex = GetIconFrame(HUD_ICON_TEXT_FRAME, 1);
         {
-            int t = width + 0x20;
+            int t = width + 32;
             draw_hud_sprite_flipped(tex, left + t, y, 32, 54, alpha);
         }
-        FontPrintCenter(0x100, text_y, c, hud_text_panel_string, -1);
-        FontPrintCenter(0x100, y + 0x1b, c, &hud_text_panel_string[1] + i, -1);
+        FontPrintCenter(256, text_y, c, hud_text_panel_string, -1);
+        FontPrintCenter(256, y + 0x1b, c, &hud_text_panel_string[1] + i, -1);
     } else {
         int w, x;
         w = measure_text_width_regular((const char *)hud_text_panel_string, -1);
-        x = 0xe0 - (w >> 1);
-        draw_hud_sprite(GetIconFrame(0x7580, 1), x, y, 32, 32, alpha);
-        draw_hud_sprite(GetIconFrame(0x7580, 0), x + 0x20, y, w, 32, alpha);
-        tex = GetIconFrame(0x7580, 1);
+        x = 224 - (w >> 1);
+        draw_hud_sprite(GetIconFrame(HUD_ICON_TEXT_FRAME, 1), x, y, 32, 32, alpha);
+        draw_hud_sprite(GetIconFrame(HUD_ICON_TEXT_FRAME, 0), x + 0x20, y, w, 32, alpha);
+        tex = GetIconFrame(HUD_ICON_TEXT_FRAME, 1);
         {
-            int t = w + 0x20;
+            int t = w + 32;
             draw_hud_sprite_flipped(tex, x + t, y, 32, 32, alpha);
         }
-        FontPrintCenter(0x100, text_y, color, hud_text_panel_string, -1);
+        FontPrintCenter(256, text_y, color, hud_text_panel_string, -1);
     }
     level = g_current_level_index;
     if (level == 5 || level == 16) {
@@ -921,59 +843,53 @@ int draw_hud_text_panel(char *e) {
                 minutes = rem / per;
                 rem = (rem - minutes * per) * 100 / per;
                 sprintf(text, hud_text_panel_time_format, msg_string(TEXT_BEST_TIME), seconds, minutes, rem);
-                draw_framed_text(0x100, y + 0x28, color, text);
+                draw_framed_text(256, y + 0x28, color, text);
                 if (score != 0) {
                     sprintf(text, hud_text_panel_score_format, msg_string(TEXT_BEST_SCORE), score);
-                    draw_framed_text(0x100, y + 0x48, color, text);
+                    draw_framed_text(256, y + 0x48, color, text);
                 }
             }
         }
     }
-    return *(int *)(e + 0x58);
+    return e->w;
 }
 extern unsigned char gGoldSuckCannon NOT_SDA;
-extern void Hud_UpdateCounter(HudElem *);
+extern void Hud_UpdateCounter(HudElement *);
 
-/* Sets E up with Hud_UpdateCounter, then +0x08 to 10 or, without the
-   flag gGoldSuckCannon, 5. In mode 9 (g_hero + 0x10B8) with +0x20A4 clear
-   it restarts the timer at 30 + scale_ticks(120); otherwise it caps it
-   at 30. */
-void update_hud_counter_cap_and_visibility(HudElem *e) {
+/* update function of the Suck Cannon element: Hud_UpdateCounter with room for 5, or 10 for the gold one. It stays up
+   while the hero holds the cannon. */
+void update_hud_counter_cap_and_visibility(HudElement *e) {
     struct Hero *base;
 
     Hud_UpdateCounter(e);
     if (gGoldSuckCannon != 0) {
-        e->unk08 = 10;
+        e->max = 10;
     } else {
-        e->unk08 = 5;
+        e->max = 5;
     }
-    base = (struct Hero *)g_hero;
+    base = &g_hero;
     if (base->items[0].item_id == ITEM_SUCK_CANNON && base->vehicle_mode == 0) {
-        e->unk7C = scale_ticks(120) + 0x1E;
-    } else if (e->unk7C > 30) {
-        e->unk7C = 30;
+        e->timer = scale_ticks(120) + 30;
+    } else if (e->timer > 30) {
+        e->timer = 30;
     }
 }
-/* hud_draw_gauge_frame -- src/overlays/shared/hud_00235960.c
- * Draws a HUD gauge frame. EXACT: e->h is copied with __builtin_memcpy so
- * the hud_star_height load is a scalar MEM (no anti-dep on the e->w/e->h
- * stores), which moves it later in sched1 and gives it $a3 in local-alloc.
- */
 extern int hud_stars_width SDATA(hud_stars_width);
 extern int hud_star_height SDATA(hud_star_height);
 
-extern void apply_hud_slide_offset(HudElem *, int *, int *, int, int);
+extern void apply_hud_slide_offset(HudElement *, int *, int *, int, int);
 extern void draw_rotated_hud_sprite(int, int, int, int, int, int);
 
 /* Draws a HUD gauge frame. */
-int hud_draw_gauge_frame(HudElem *e) {
+int hud_draw_gauge_frame(HudElement *e) {
     int pos[2];
     int left, top, right, bottom, w, h, bh, step, i;
     {
         int ww = hud_stars_width;
-        pos[0] = e->unk50;
-        pos[1] = e->unk54;
+        pos[0] = e->x;
+        pos[1] = e->y;
         e->w = ww;
+        /* KEPT: a plain copy is stored in another order. */
         {
             int *src = &hud_star_height;
             int *dst = &e->h;
@@ -981,13 +897,13 @@ int hud_draw_gauge_frame(HudElem *e) {
         }
     }
     hud_screen_position(e, &pos[0], &pos[1]);
-    apply_hud_slide_offset(e, &pos[0], &pos[1], e->unk6C, 0);
+    apply_hud_slide_offset(e, &pos[0], &pos[1], e->slide, 0);
     w = hud_stars_width * 208;
     h = hud_star_height * 160;
     bh = hud_stars_width * 608;
     bottom = hud_star_height * 3744;
-    left = (pos[0] + e->unk48) << 4;
-    top = (pos[1] + e->unk4A) << 4;
+    left = (pos[0] + e->anim.x_offset) << 4;
+    top = (pos[1] + e->anim.y_offset) << 4;
     left += w / 64;
     top += h / 256;
     right = left + bh / 64;
@@ -996,40 +912,29 @@ int hud_draw_gauge_frame(HudElem *e) {
     {
         int st = hud_star_height * 3744;
         h = hud_star_height;
-        top = (pos[1] + e->unk4A) << 4;
+        top = (pos[1] + e->anim.y_offset) << 4;
         top += (h * 3904) / 256;
-        bh = (e->unk74 * st) / (e->unk08 << 8);
+        bh = (e->shown * st) / (e->max << 8);
         append_screen_rect_packet(left, top, right, top - bh, 0x80829E00, 1);
     }
     i = 1;
-    if (i < e->unk74)
+    if (i < e->shown)
         do {
             int hh = hud_star_height;
-            top = (pos[1] + e->unk4A) << 4;
+            top = (pos[1] + e->anim.y_offset) << 4;
             top += (hh * 3904) / 256;
             step = hud_star_height * 3744;
-            step = i * step / (e->unk08 << 8);
+            step = i * step / (e->max << 8);
             i++;
             top -= step;
             top -= 16;
             append_screen_rect_packet(left, top, right, top + 32, 0x80000000, 1);
-        } while (i < e->unk74);
-    w = GetIconFrame(*(int *)e, 0);
-    draw_rotated_hud_sprite(w, pos[0] + e->unk48, pos[1] + e->unk4A, hud_stars_width, hud_star_height, 128);
+        } while (i < e->shown);
+    w = GetIconFrame(e->icon, 0);
+    draw_rotated_hud_sprite(w, pos[0] + e->anim.x_offset, pos[1] + e->anim.y_offset, hud_stars_width, hud_star_height,
+                            128);
     return e->w;
 }
-typedef struct {
-    char pad_00[72];
-    short x48;
-    short x4a;
-    char pad_4C[0x58 - 0x4C];
-    int x58;
-    int x5c;
-    char pad_60[0x70 - 0x60];
-    int x70;
-    int x74;
-    int x78;
-} Obj238478;
 /* Both HUD selectors use this overlay record. An icon bank of zero marks
  * an empty slot. The directional fields give the neighboring slot indices.
  * The selection ID is an item ID or a Gadgebot command, depending on the selector. */
@@ -1055,11 +960,11 @@ extern SrcElem item_defs[];
 extern short quick_select_width;
 extern short quick_select_height;
 extern short quick_select_page;
-extern int help_stats_base_i[] __asm__("D_0014171B");
+extern unsigned char help_stats_base[] NOT_SDA;
 
-// initializes a quick-select object and fills its 8-entry table from the info table
-// Adapted from Lombyte's project (GPL-3.0) for PAL: overlays/shared/ui_text_002377b8.c, FUN_L00_00237ae8.
-void initialize_eight_slot_hud_selector(Obj238478 *o) {
+/* init function of the quick select ring: fills its eight slots from the items the player put there.
+   Adapted from Lombyte's project (GPL-3.0) for PAL: overlays/shared/ui_text_002377b8.c, FUN_L00_00237ae8. */
+void initialize_eight_slot_hud_selector(HudElement *o) {
     int i, a, b;
     HudSelectorSlot *d;
     int *s;
@@ -1068,17 +973,17 @@ void initialize_eight_slot_hud_selector(Obj238478 *o) {
     hud_selector_slot_tables = &quick_select_page + 6;
     a = *(int *)&quick_select_width;
     b = *(int *)&quick_select_height;
-    o->x48 = 0;
-    o->x4a = 0;
-    o->x5c = b;
-    o->x58 = a;
-    o->x74 = -2;
-    o->x78 = scale_ticks(30);
-    o->x70 = 0;
+    o->anim.x_offset = 0;
+    o->anim.y_offset = 0;
+    o->h = b;
+    o->w = a;
+    o->shown = -2;
+    o->target = scale_ticks(30);
+    *(int *)o->fade = 0; /* KEPT: all four at once */
     *(int *)&quick_select_page = 0;
     d = l00_eight_slot_hud_selector_entries;
     tab = item_defs;
-    s = (int *)((char *)help_stats_base_i + 0x885);
+    s = (int *)VIA_BASE(quick_select_items);
     for (i = 7; i >= 0; i--) {
         d->selection_id = *s;
         d->icon_bank = tab[*s].x38;
@@ -1087,18 +992,6 @@ void initialize_eight_slot_hud_selector(Obj238478 *o) {
     }
 }
 
-typedef struct {
-    u8 p0[100];
-    int w64;
-    u8 p68[4];
-    int w6C;
-    u8 b70;
-    u8 b71;
-    u8 p72[2];
-    int selected_slot;
-    int w78;
-    int w7C;
-} Obj_38530;
 extern PadState g_controller_state_r __asm__("D_0013CA40");
 extern short l00_hud_selector_fade_counter_limit_gp;
 extern int D_L00_0015FB54_38530 SDATA(D_L00_0015FB54);
@@ -1106,7 +999,6 @@ extern HudSelectorSlot **hud_selector_slot_tables_r __asm__("D_L00_0015FB78") MA
 extern int quick_select_last_state MACRO_ADDR;
 extern int quick_select_close_frame MACRO_ADDR;
 
-extern Hero g_hero_r __asm__("D_0013F450");
 extern MoveUsage usage_stats[];
 extern VendorItemPrice item_price_table_r[] __asm__("D_L00_001C43B0");
 extern u8 hud_item_selector_close_timer[];
@@ -1123,13 +1015,13 @@ extern int gameplay_event_frame_count MACRO_ADDR;
    its item in pending_item[0]. The Drone Device queues drone replenishment
    through a separate hero flag.
    Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py: src/overlays/shared/ui/text/002377b8.c, FUN_L00_00237ba0. */
-void update_hud_item_selector_selection_and_visibility(Obj_38530 *p) {
+void update_hud_item_selector_selection_and_visibility(HudElement *p) {
     float x, y, mag, ang, a, f, r;
     int old, n, s, k, id;
-    u8 *c = &p->b70;
+    u8 *c = p->fade;
 
-    p->w7C = scale_ticks(180);
-    p->w6C = 24;
+    p->timer = scale_ticks(180);
+    p->slide = 24;
     if (FastDecTimer(hud_item_selector_close_timer))
         g_controller_state_r.mode = 2;
     x = g_controller_state_r.analog_prev[2];
@@ -1140,15 +1032,15 @@ void update_hud_item_selector_selection_and_visibility(Obj_38530 *p) {
         y /= mag;
     }
     ang = fast_atan2(x, y);
-    if ((p->w78 >> 24) == 0) {
-        if ((((int)g_controller_state_r.pressed_unmasked) & 0xF000) || mag < 0.5f || --p->w78 == -1) {
-            p->selected_slot = -1;
-            p->w78 = 0x10000FF;
+    if ((p->target >> 24) == 0) {
+        if ((((int)g_controller_state_r.pressed_unmasked) & 0xF000) || mag < 0.5f || --p->target == -1) {
+            p->shown = -1;
+            p->target = 0x10000FF;
         }
     }
     n = 0;
-    old = p->selected_slot;
-    if ((p->w78 >> 24) == 1 && (((int)g_controller_state_r.held_unmasked) & 0x10)) {
+    old = p->shown;
+    if ((p->target >> 24) == 1 && (((int)g_controller_state_r.held_unmasked) & 0x10)) {
         if (mag > 0.9f) {
             a = ang + DEG(180) + DEG(180) + DEG(90) + DEG(180) / (float)quick_select_slot_count;
             f = a * ((float)quick_select_slot_count / DEG(360));
@@ -1163,7 +1055,7 @@ void update_hud_item_selector_selection_and_visibility(Obj_38530 *p) {
                         s--;
                     s = (s + quick_select_slot_count) % quick_select_slot_count;
                 }
-                p->selected_slot = s;
+                p->shown = s;
                 n = -1;
                 (quick_select_slot_angle_offset) = FastNormalizeAngle(a - ((float)s * DEG(45) + DEG(22.5)));
                 if ((quick_select_slot_angle_offset) > 0.0f)
@@ -1204,33 +1096,33 @@ void update_hud_item_selector_selection_and_visibility(Obj_38530 *p) {
                     t = hud_selector_slot_tables_r[(*(s32 *)&quick_select_page)][w].right_slot;
                 w = t;
             }
-            p->selected_slot = w;
+            p->shown = w;
         }
         {
             HudSelectorSlot *t = hud_selector_slot_tables_r[(*(s32 *)&quick_select_page)];
-            int cur = p->selected_slot;
+            int cur = p->shown;
             if (t[cur].icon_bank == 0 && n != 0) {
                 k = (cur + n) % quick_select_slot_count;
                 if (t[k].icon_bank != 0)
-                    p->selected_slot = k;
+                    p->shown = k;
             }
         }
     }
-    if (p->selected_slot != old)
+    if (p->shown != old)
         c[1] = 0;
     else if (c[1] < (*(int *)&l00_hud_selector_fade_counter_limit_gp))
         c[1]++;
     if (!(((int)g_controller_state_r.held_unmasked) & 0x10)) {
-        int sel = p->selected_slot;
+        int sel = p->shown;
         if (sel >= 0 && (id = hud_selector_slot_tables_r[(*(s32 *)&quick_select_page)][sel].selection_id) != 0) {
             VendorItemPrice *rr;
             int ri = id;
-            if (g_hero_r.items[0].item_id != id)
+            if (g_hero.items[0].item_id != id)
                 COUNT_USE(usage_stats[USAGE_QUICK_SELECT])
             if (id == 24)
-                g_hero_r.refill_drones = 1;
+                g_hero.refill_drones = 1;
             else
-                g_hero_r.pending_item[0] = id;
+                g_hero.pending_item[0] = id;
             rr = &item_price_table_r[ri];
             if (rr->ammo_price && rr->max_ammo < weapon_ammo_counts[id])
                 weapon_ammo_counts[id] = rr->max_ammo;
@@ -1241,13 +1133,13 @@ void update_hud_item_selector_selection_and_visibility(Obj_38530 *p) {
         c[0]++;
     if (c[0] == 0) {
         {
-            int a = p->w78;
-            int b = p->selected_slot;
+            int a = p->target;
+            int b = p->shown;
             D_L00_0015FB54_38530 = b;
             quick_select_last_state = a;
         }
-        remove_hud_item(p->w64);
-        p->w6C = -6;
+        remove_hud_item(p->id);
+        p->slide = HUD_SLIDE_HIDDEN;
         quick_select_close_frame = rendered_frame_count;
     }
 }
@@ -1259,7 +1151,7 @@ typedef struct {
     char pad4A[2];
 } TI_238C30;
 
-extern void hud_frame(char *, int, int, int, int, int);
+extern void hud_frame(HudElement *, int, int, int, int, int);
 
 extern unsigned char screen_globals_base[];
 extern short quick_select_pulse_period;
@@ -1286,7 +1178,7 @@ extern char menu_item_enabled_115[];
 #define GI(x) (*(int *)&(x))
 #define GF(x) (*(float *)&(x))
 /* Draw the quick select panel: opening fade, pulsing marker, item icons and the selected name. */
-int draw_hud_item_selector_panel(HudElem *rec) {
+int draw_hud_item_selector_panel(HudElement *rec) {
     VendorItemPrice *wr;
     int x, y, half_w, half_h, alpha;
     int marker_alpha;
@@ -1296,7 +1188,7 @@ int draw_hud_item_selector_panel(HudElem *rec) {
     float open, fade, angle;
     const char *text, *suffix;
     char *entry;
-    unsigned char *q = rec->cnt;
+    unsigned char *q = rec->fade;
     char formatted[80];
 
     open = IntToFloat(q[0]) / IntToFloat(GI(l00_hud_selector_fade_counter_limit_gp));
@@ -1321,31 +1213,31 @@ int draw_hud_item_selector_panel(HudElem *rec) {
         angle += 0.875f;
         marker_alpha = truncate_float_to_s32(radius * angle);
     }
-    x = rec->unk50;
-    y = rec->unk54;
+    x = rec->x;
+    y = rec->y;
     hud_screen_position(rec, &x, &y);
     half_w = GI(quick_select_width) / 2;
     half_h = GI(quick_select_height) / 2;
-    draw_hud_sprite(GetIconFrame(0xe934, 0), x, y, half_w, half_h, alpha);
-    draw_hud_sprite(GetIconFrame(0xe934, 0), x + GI(quick_select_width), y + GI(quick_select_height), -half_w, -half_h,
-                    alpha);
-    draw_hud_sprite(GetIconFrame(0xe934, 0), x + GI(quick_select_width), y, -half_w, half_h, alpha);
-    draw_hud_sprite(GetIconFrame(0xe934, 0), x, y + GI(quick_select_height), half_w, -half_h, alpha);
+    draw_hud_sprite(GetIconFrame(HUD_ICON_SELECTOR_CORNER, 0), x, y, half_w, half_h, alpha);
+    draw_hud_sprite(GetIconFrame(HUD_ICON_SELECTOR_CORNER, 0), x + GI(quick_select_width), y + GI(quick_select_height),
+                    -half_w, -half_h, alpha);
+    draw_hud_sprite(GetIconFrame(HUD_ICON_SELECTOR_CORNER, 0), x + GI(quick_select_width), y, -half_w, half_h, alpha);
+    draw_hud_sprite(GetIconFrame(HUD_ICON_SELECTOR_CORNER, 0), x, y + GI(quick_select_height), half_w, -half_h, alpha);
     for (i = 0; i < quick_select_slot_count; i++) {
         angle = FastAddRots(((float)i + (float)i) * DEG(180) / (float)quick_select_slot_count - DEG(180), DEG(90));
         icon_x = x + GI(quick_select_center_x) +
                  (int)(GF(quick_select_ring_radius) * FastCos(angle) * GF(quick_select_ring_aspect));
         icon_y = y + GI(quick_select_center_y) + (int)(GF(quick_select_ring_radius) * FastSin(angle));
-        if (rec->unk74 == i && ((HudSelectorSlot **)hud_selector_slot_tables)[GI(quick_select_page)][i].icon_bank != 0)
-            draw_hud_sprite(GetIconFrame(0xe99c, 0), icon_x - 0x13, icon_y - 0x13, 38, 38, marker_alpha);
+        if (rec->shown == i && ((HudSelectorSlot **)hud_selector_slot_tables)[GI(quick_select_page)][i].icon_bank != 0)
+            draw_hud_sprite(GetIconFrame(HUD_ICON_SELECTOR_GLOW, 0), icon_x - 19, icon_y - 19, 38, 38, marker_alpha);
         if (((HudSelectorSlot **)hud_selector_slot_tables)[GI(quick_select_page)][i].icon_bank != 0) {
             int icon_alpha;
-            if (i != rec->unk74)
+            if (i != rec->shown)
                 icon_alpha = truncate_float_to_s32((float)alpha * GF(quick_select_unselected_alpha_scale));
             else
                 icon_alpha = alpha;
             hud_frame(
-                (char *)rec,
+                rec,
                 GetIconFrame(
                     ((HudSelectorSlot **)hud_selector_slot_tables)[GI(quick_select_page)][i].icon_bank,
                     ((unsigned char *)VIA_BASE(
@@ -1356,17 +1248,18 @@ int draw_hud_item_selector_panel(HudElem *rec) {
                 icon_x, icon_y, 1, icon_alpha);
         }
     }
-    selected = rec->unk74;
-    if (selected >= 0 && *(int *)(((char **)hud_selector_slot_tables)[GI(quick_select_page)] + selected * 28) != 0) {
+    selected = rec->shown;
+    if (selected >= 0 &&
+        ((HudSelectorSlot **)hud_selector_slot_tables)[GI(quick_select_page)][selected].icon_bank != 0) {
         color = FastTweenColor(GI(l00_hud_item_selector_text_shadow_color_from),
                                GI(hud_item_selector_text_shadow_color_to), open * fade);
         {
             int id;
-            id = *(int *)((char *)help_stats_base_i + 0x885 + selected * 4);
+            id = ((int *)VIA_BASE(quick_select_items))[selected];
             wr = &item_price_table[id];
             if (wr->ammo_price != 0) {
                 int shadow, item;
-                item = *(int *)(VIA_BASE(weapon_ammo_counts) + id * 4);
+                item = ((int *)VIA_BASE(weapon_ammo_counts))[id];
                 sprintf(formatted, hud_ammo_format, item, wr->max_ammo);
                 if (item != 0)
                     shadow = FastTweenColor(GI(l00_hud_item_selector_nonzero_ammo_text_color_from),
@@ -1385,7 +1278,7 @@ int draw_hud_item_selector_panel(HudElem *rec) {
                                 open * fade);
         {
             int item, id;
-            item = *(int *)(((char **)hud_selector_slot_tables)[GI(quick_select_page)] + selected * 0x1C + 0x18);
+            item = ((HudSelectorSlot **)hud_selector_slot_tables)[GI(quick_select_page)][selected].selection_id;
             if (((unsigned char *)VIA_BASE(gold_weapon_purchased))[item])
                 id = ((TI_238C30 *)item_defs)[item].h48;
             else
@@ -1421,7 +1314,7 @@ int draw_hud_item_selector_panel(HudElem *rec) {
         {
             int id;
             VendorItemPrice *wr;
-            id = *(int *)((char *)help_stats_base_i + 0x885 + selected * 4);
+            id = ((int *)VIA_BASE(quick_select_items))[selected];
             wr = &item_price_table[id];
             if (wr->ammo_price != 0)
                 text_y += GI(hud_item_selector_title_with_ammo_y_offset);
@@ -1445,32 +1338,20 @@ int draw_hud_item_selector_panel(HudElem *rec) {
 }
 extern short radial_select_slot_tables;
 /* Set up the HUD selector for four slots: slot tables, size, timer and first page. */
-void initialize_four_slot_hud_selector(HudElem *a) {
+void initialize_four_slot_hud_selector(HudElement *a) {
     int x = *(int *)&quick_select_width;
     int y = *(int *)&quick_select_height;
     quick_select_slot_count = 4;
     hud_selector_slot_tables = &radial_select_slot_tables;
-    a->unk48 = 0;
-    a->unk4A = 0;
+    a->anim.x_offset = 0;
+    a->anim.y_offset = 0;
     a->w = x;
     a->h = y;
-    a->unk74 = -2;
-    a->unk78 = scale_ticks(30);
+    a->shown = -2;
+    a->target = scale_ticks(30);
     *(int *)&quick_select_page = 0;
 }
 extern short quick_select_page_r __asm__("D_L00_0015F80C");
-typedef struct {
-    u8 p0[100];
-    int w64;
-    u8 p68[4];
-    int w6C;
-    u8 b70;
-    u8 b71;
-    u8 p72[2];
-    int selected_slot;
-    int w78;
-    int w7C;
-} Obj;
 extern PadState g_controller_state;
 extern int radial_select_auto_close_flag;
 extern short quick_select_slot_count_r __asm__("D_L00_0015FB48");
@@ -1482,13 +1363,13 @@ extern int radial_select_default_up_slot;
 extern int radial_select_default_down_slot;
 
 /* Updates radial HUD selection and fades, closing it when the display fade reaches zero. Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py: src/overlays/shared/ui_text_002377b8.c, FUN_L00_00238b80. */
-void update_hud_radial_selector_selection_and_visibility(Obj *o) {
+void update_hud_radial_selector_selection_and_visibility(HudElement *o) {
     float x, y, len, ang;
     int old, cur, n, t;
-    u8 *c = &o->b70;
+    u8 *c = o->fade;
 
-    o->w7C = scale_ticks(180);
-    o->w6C = 24;
+    o->timer = scale_ticks(180);
+    o->slide = 24;
     g_controller_state.mode = 2;
     x = g_controller_state.analog_prev[2];
     y = g_controller_state.analog_prev[3];
@@ -1498,21 +1379,20 @@ void update_hud_radial_selector_selection_and_visibility(Obj *o) {
         y /= len;
     }
     ang = fast_atan2(x, y);
-    if ((o->w78 >> 24) == 0 && radial_select_auto_close_flag != 0) {
-        if ((((int)g_controller_state.pressed_unmasked) & 0xF000) || len < 0.5f || --o->w78 == -1) {
-            o->selected_slot = -1;
-            o->w78 = 0x10000FF;
+    if ((o->target >> 24) == 0 && radial_select_auto_close_flag != 0) {
+        if ((((int)g_controller_state.pressed_unmasked) & 0xF000) || len < 0.5f || --o->target == -1) {
+            o->shown = -1;
+            o->target = 0x10000FF;
         }
     }
-    old = o->selected_slot;
-    if (*((s8 *)o + 0x7B) == 1) {
+    old = o->shown;
+    if (((s8 *)&o->target)[3] == 1) { /* the stick or a button was used */
         if (0.9f < len) {
             n = (*(int *)&quick_select_slot_count_r);
-            o->selected_slot =
-                (int)((ang + DEG(180) + DEG(180) + DEG(90) + DEG(180) / (float)n) * ((float)n / DEG(360))) % n;
+            o->shown = (int)((ang + DEG(180) + DEG(180) + DEG(90) + DEG(180) / (float)n) * ((float)n / DEG(360))) % n;
         }
         if (((int)g_controller_state.pressed_unmasked) & 0xF000) {
-            cur = o->selected_slot;
+            cur = o->shown;
             if (((int)g_controller_state.pressed_unmasked) & 0x1000) {
                 if (cur == -1)
                     t = radial_select_default_up_slot;
@@ -1541,20 +1421,20 @@ void update_hud_radial_selector_selection_and_visibility(Obj *o) {
                     t = hud_selector_slot_tables_r2[(*(int *)&quick_select_page_r)][cur].right_slot;
                 cur = t;
             }
-            o->selected_slot = cur;
+            o->shown = cur;
         }
     }
-    if (o->selected_slot != old) {
+    if (o->shown != old) {
         c[1] = 0;
     } else if (c[1] < (*(int *)&l00_hud_selector_fade_counter_limit_gp)) {
         c[1]++;
     }
     if (!(((int)g_controller_state.held_unmasked) & 0x10)) {
-        if (o->selected_slot == -1)
+        if (o->shown == -1)
             radial_select_choice[0] = 0;
         else
             radial_select_choice[0] =
-                hud_selector_slot_tables_r2[(*(int *)&quick_select_page_r)][o->selected_slot].selection_id;
+                hud_selector_slot_tables_r2[(*(int *)&quick_select_page_r)][o->shown].selection_id;
         if (c[0] != 0)
             c[0]--;
     } else if (c[0] < (*(int *)&l00_hud_selector_fade_counter_limit_gp)) {
@@ -1562,32 +1442,19 @@ void update_hud_radial_selector_selection_and_visibility(Obj *o) {
     }
     if (c[0] == 0) {
         {
-            int a = o->w78;
-            int b = o->selected_slot;
+            int a = o->target;
+            int b = o->shown;
             quick_select_last_slot_export = b;
             quick_select_last_state = a;
         }
-        remove_hud_item(o->w64);
-        o->w6C = -6;
+        remove_hud_item(o->id);
+        o->slide = HUD_SLIDE_HIDDEN;
         quick_select_close_frame = rendered_frame_count;
     }
 }
 typedef struct {
     int v[4];
 } Ids;
-typedef struct {
-    char pad0[44];
-    int f2C;
-} Arena;
-typedef struct {
-    char pad0[80];
-    int x;
-    int y;
-    int ret;
-    char pad5C[20];
-    unsigned char cnt[4];
-    int sel;
-} Elem;
 
 extern int level_frame_counter_r __asm__("D_L00_0015F6B0") MACRO_ADDR;
 extern int quick_select_slot_count_r2 __asm__("D_L00_0015FB48") MACRO_ADDR;
@@ -1606,29 +1473,28 @@ extern int D_L00_0015F8B4_239918 SDATA(D_L00_0015F8B4);
 extern int D_L00_0015F8B8_239918 SDATA(D_L00_0015F8B8);
 extern int D_L00_0015F8BC_239918 SDATA(D_L00_0015F8BC);
 extern Ids quick_select_label_msg_ids;
-extern char texture_group_header_r3[] __asm__("D_L00_0017E5D8");
 
 extern int truncate_float_to_s32_r(float) __asm__("func_001FA898");
 
-extern void HudFrame_r(void *, int, int, int, int, int) __asm__("func_L00_0023BAB8");
+extern void HudFrame_r(HudElement *, int, int, int, int, int) __asm__("func_L00_0023BAB8");
 extern int msg_string_r(int) __asm__("func_001FE540");
 extern int libc_strlen_r(int) __asm__("func_00116810");
 
 extern int FontPrintCenter_r(int, int, int, int, int) __asm__("func_001F6EA8");
 extern int hud_screen_position_r(void *, int *, int *) __asm__("func_L00_00236400");
 
-/* Draws the radial selection HUD element: the four mirrored corners of its ring, one icon per entry on a circle
- * (the selected one with a glow), then the selected entry's name; returns the element's word at 0x58. */
-int draw_hud_radial_selector_panel(Elem *e) {
+/* draw function of the Gadgebot command ring: four mirrored corners, an icon for each command on a circle with a glow
+   behind the chosen one, and the name of that command. */
+int draw_hud_radial_selector_panel(HudElement *e) {
     Ids tmp;
     int x, y;
     int a, b, hw, hh, i, alpha, k, yy, col, shadow, str;
     float f22, f23;
     unsigned char *q;
 
-    q = e->cnt;
+    q = e->fade;
     {
-        float t = IntToFloat(e->cnt[0]);
+        float t = IntToFloat(e->fade[0]);
         f22 = t / IntToFloat(D_L00_0015F860_239918);
     }
     if (1.0f < f22) {
@@ -1663,25 +1529,26 @@ int draw_hud_radial_selector_panel(Elem *e) {
     hud_screen_position_r(e, &x, &y);
     hw = D_L00_0015F7F8_239918 / 2;
     hh = D_L00_0015F7FC_239918 / 2;
-    draw_hud_sprite(GetIconFrame(0xE934, 1), x, y, hw, hh, a);
-    draw_hud_sprite(GetIconFrame(0xE934, 1), x + D_L00_0015F7F8_239918, y + D_L00_0015F7FC_239918, -hw, -hh, a);
-    draw_hud_sprite(GetIconFrame(0xE934, 1), x + D_L00_0015F7F8_239918, y, -hw, hh, a);
-    draw_hud_sprite(GetIconFrame(0xE934, 1), x, y + D_L00_0015F7FC_239918, hw, -hh, a);
+    draw_hud_sprite(GetIconFrame(HUD_ICON_SELECTOR_CORNER, 1), x, y, hw, hh, a);
+    draw_hud_sprite(GetIconFrame(HUD_ICON_SELECTOR_CORNER, 1), x + D_L00_0015F7F8_239918, y + D_L00_0015F7FC_239918,
+                    -hw, -hh, a);
+    draw_hud_sprite(GetIconFrame(HUD_ICON_SELECTOR_CORNER, 1), x + D_L00_0015F7F8_239918, y, -hw, hh, a);
+    draw_hud_sprite(GetIconFrame(HUD_ICON_SELECTOR_CORNER, 1), x, y + D_L00_0015F7FC_239918, hw, -hh, a);
     for (i = 0; i < quick_select_slot_count_r2; i++) {
         int X, Y;
         float f20 = FastAddRots((float)i * 2.0f * DEG(180) / (float)quick_select_slot_count_r2 - DEG(180), DEG(90));
         X = x + D_L00_0015F800_239918 + (int)(D_L00_0015F86C_239918 * FastCos(f20) * D_L00_0015F8A4_239918);
         Y = y + D_L00_0015F804_239918 + (int)(D_L00_0015F86C_239918 * FastSin(f20));
-        if (e->sel == i && hud_selector_slot_tables_r3[D_L00_0015F80C_239918][i].icon_bank != 0) {
-            draw_hud_sprite(GetIconFrame(0xE99C, 0), X - 0x13, Y - 0x13, 38, 38, b);
+        if (e->shown == i && hud_selector_slot_tables_r3[D_L00_0015F80C_239918][i].icon_bank != 0) {
+            draw_hud_sprite(GetIconFrame(HUD_ICON_SELECTOR_GLOW, 0), X - 19, Y - 19, 38, 38, b);
         }
         if (hud_selector_slot_tables_r3[D_L00_0015F80C_239918][i].icon_bank != 0) {
-            if (i != e->sel) {
+            if (i != e->shown) {
                 alpha = truncate_float_to_s32_r((float)a * D_L00_0015F8A0_239918);
             } else {
                 alpha = a;
             }
-            if (((Arena *)texture_group_header_r3)->f2C != 0) {
+            if (hud_state_lvl.unk2C != 0) {
                 HudFrame_r(e,
                            GetIconFrame(hud_selector_slot_tables_r3[D_L00_0015F80C_239918][i].icon_bank,
                                         hud_selector_slot_tables_r3[D_L00_0015F80C_239918][i].icon_frame),
@@ -1694,7 +1561,7 @@ int draw_hud_radial_selector_panel(Elem *e) {
             }
         }
     }
-    k = e->sel;
+    k = e->shown;
     if (k >= 0 && hud_selector_slot_tables_r3[D_L00_0015F80C_239918][k].icon_bank != 0) {
         tmp = quick_select_label_msg_ids;
         if (hud_selector_slot_tables_r3[D_L00_0015F80C_239918][k].icon_bank != 0) {
@@ -1709,7 +1576,7 @@ int draw_hud_radial_selector_panel(Elem *e) {
             }
         }
     }
-    return e->ret;
+    return e->w;
 }
 typedef struct {
     short unk0;
@@ -1720,19 +1587,16 @@ typedef struct {
 
 extern HudCounter l00_hud_element_counter_state MACRO_ADDR;
 
-/* reset_numeric_hud_element for a 64 x 64 element with offset 0x48 at 32, then
-   points +0x80 at the four shorts of l00_hud_element_counter_state and sets them to
-   0, 0, 0, 1. They are declared as one 8-byte struct: as separate shorts
-   -G2 would put them in $gp's reach, where retail stores them through
-   lui $at. */
-void initialize_hud_element_with_counters(HudElem *e) {
-    e->unk7C = scale_ticks(180) + 0x1E;
+/* init function of the health element: a 64 x 64 counter 32 pixels to the right, with its animation counters at 0, 0,
+   0, 1. */
+void initialize_hud_element_with_counters(HudElement *e) {
+    e->timer = scale_ticks(180) + 30;
     e->w = 64;
     e->h = 64;
-    e->unk48 = 32;
-    e->unk4A = 0;
+    e->anim.x_offset = 32;
+    e->anim.y_offset = 0;
     initialize_numeric_hud_values_and_dimensions(e);
-    e->unk80 = &l00_hud_element_counter_state;
+    e->data = &l00_hud_element_counter_state;
     l00_hud_element_counter_state.unk0 = 0;
     l00_hud_element_counter_state.unk2 = 0;
     l00_hud_element_counter_state.unk4 = 0;
@@ -1740,18 +1604,18 @@ void initialize_hud_element_with_counters(HudElem *e) {
 }
 extern int l00_hud_panel_visibility_counter_limit_gp SDATA(l00_hud_panel_visibility_counter_limit_gp);
 
-/* Updates the health HUD element: advances the wobble counters in its HudCounter (+0x80), clamps the target (+0x78) to
-   +0x08, and steps the two digits (+0x70, +0x71) up or down. */
-void update_health_hud_animation_and_visibility(HudElem *e) {
-    unsigned char *c = e->cnt;
+/* update function of the health element: steps the counters that make the bubbles wobble, keeps the health within its
+   maximum, and fades the panel and then the bubbles in or out. */
+void update_health_hud_animation_and_visibility(HudElement *e) {
+    unsigned char *c = e->fade;
     HudCounter *h;
     int t;
     int max;
 
-    if (e->unk0C != 0) {
-        t = *e->unk0C;
-        e->unk78 = t > -1 ? t : 0;
-        h = e->unk80;
+    if (e->value != 0) {
+        t = *e->value;
+        e->target = t > -1 ? t : 0;
+        h = e->data;
         h->unk0 = (h->unk0 + 1) % 60;
         h->unk2 += h->unk4;
         h->unk4 += h->unk6;
@@ -1760,12 +1624,12 @@ void update_health_hud_animation_and_visibility(HudElem *e) {
         } else if (h->unk4 < -60) {
             h->unk4 = -60;
         }
-        if (h->unk2 >= 0x800) {
+        if (h->unk2 >= 2048) {
             if (h->unk4 > 0) {
                 h->unk6 = -1;
             }
         }
-        if (h->unk2 >= 0x1000) {
+        if (h->unk2 >= 4096) {
             h->unk2 = 4095;
         }
         if (h->unk2 < 2047) {
@@ -1776,31 +1640,31 @@ void update_health_hud_animation_and_visibility(HudElem *e) {
         if (h->unk2 < 0) {
             h->unk2 = 0;
         }
-        if (e->unk78 > e->unk08) {
-            e->unk78 = e->unk08;
+        if (e->target > e->max) {
+            e->target = e->max;
         }
     }
-    if (e->unk74 != e->unk78 || e->unk74 == 1) {
-        e->unk7C = scale_ticks(120);
-        e->unk74 = e->unk78;
+    if (e->shown != e->target || e->shown == 1) {
+        e->timer = scale_ticks(120);
+        e->shown = e->target;
     }
-    if (e->unk7C >= scale_ticks(5)) {
+    if (e->timer >= scale_ticks(5)) {
         if (l00_hud_panel_visibility_counter_limit_gp > c[0]) {
             c[0]++;
         } else if (c[1] < l00_hud_panel_visibility_counter_limit_gp) {
             c[1]++;
         }
     } else {
-        e->unk6C = 1;
+        e->slide = 1;
         if (c[1] != 0) {
             c[1]--;
         } else if (c[0] != 0) {
             c[0]--;
         } else {
-            e->unk6C = -6;
+            e->slide = HUD_SLIDE_HIDDEN;
         }
     }
-    update_hud_animation_frame((char *)e + 0x40);
+    update_hud_animation_frame(&e->anim);
 }
 
 extern int pal_mode_m __asm__("D_0015EE80") MACRO_ADDR;
@@ -1814,10 +1678,10 @@ extern short health_hud_default_icon_offsets;
 extern short l00_health_hud_eight_capacity_icon_offsets[];
 extern short l00_health_hud_five_capacity_icon_offsets[];
 
-extern void hud_frame(char *, int, int, int, int, int);
+extern void hud_frame(HudElement *, int, int, int, int, int);
 
-/* Draws the health bar (and its nanotech orbs) of a HUD element; returns the element's field 0x58. */
-int draw_health_hud_panel(HudElem *e) {
+/* draw function of the health element: the panel and one bubble for each point of health. */
+int draw_health_hud_panel(HudElement *e) {
     int y0, n, alpha;
     char *ip;
     short *tbl;
@@ -1828,27 +1692,27 @@ int draw_health_hud_panel(HudElem *e) {
     unsigned char *q;
 
     if (({
-            char *gb = g_hero;
-            *(unsigned char *)(gb + (0x20A4));
+            Hero *hero = &g_hero;
+            hero->vehicle_mode;
         }) == 2 ||
         ({
-            char *gb = g_hero;
-            *(int *)(gb + (0x2084));
+            Hero *hero = &g_hero;
+            hero->state.current;
         }) == 50) {
         return e->w;
     }
-    x0 = e->unk50;
+    x0 = e->x;
     if (pal_mode_m) {
-        y0 = health_hud_base_y_offset + 0xA;
+        y0 = health_hud_base_y_offset + 10;
     } else {
-        y0 = health_hud_base_y_offset + 0x12;
+        y0 = health_hud_base_y_offset + 18;
     }
-    n = e->unk78;
-    q = (char *)e->cnt;
-    if (e->cnt[0] == 0) {
+    n = e->target;
+    q = (char *)e->fade;
+    if (e->fade[0] == 0) {
         return e->w;
     }
-    f20 = IntToFloat(e->cnt[0]);
+    f20 = IntToFloat(e->fade[0]);
     f21 = f20 / IntToFloat((l00_hud_panel_visibility_counter_limit_gp));
     if (f21 > 1.0f) {
         f21 = 1.0f;
@@ -1864,19 +1728,19 @@ int draw_health_hud_panel(HudElem *e) {
     }
     alpha = truncate_float_to_s32(f22 * 128.0f);
     w = truncate_float_to_s32((float)health_hud_panel_max_alpha * f21);
-    ip = *(char **)&e->unk80;
+    ip = *(char **)&e->data;
     phase = *(short *)ip >> 1;
     if (n == 0) {
         phase = 30;
     }
     cnt = hero_max_health;
     if (({
-            char *gb = g_hero;
-            *(unsigned char *)(gb + (0x20A4));
+            Hero *hero = &g_hero;
+            hero->vehicle_mode;
         }) == 1) {
         cnt = ({
-            char *gb = g_hero;
-            *(int *)(gb + (0x22AC));
+            Hero *hero = &g_hero;
+            hero->health.vehicle_mode_hp;
         });
     }
     if (cnt == 8) {
@@ -1896,8 +1760,8 @@ int draw_health_hud_panel(HudElem *e) {
     }
     x = x0 - bw;
     y = y0 + health_hud_panel_y_offset;
-    tex = GetIconFrame(0x7580, 1);
-    tex2 = GetIconFrame(0x7580, 0);
+    tex = GetIconFrame(HUD_ICON_TEXT_FRAME, 1);
+    tex2 = GetIconFrame(HUD_ICON_TEXT_FRAME, 0);
     draw_hud_sprite_flipped(tex, x0 + bw, y, (health_hud_panel_cap_size), (health_hud_panel_cap_size), w);
     draw_hud_sprite(tex2, x, y, bw << 1, (health_hud_panel_cap_size), w);
     {
@@ -1916,16 +1780,16 @@ int draw_health_hud_panel(HudElem *e) {
         }
     }
     for (i = 0; i < cnt; i++) {
-        hud_frame((char *)e, GetIconFrame(0x7536, phase), x0 + tbl[i * 2], y0 + tbl[i * 2 + 1], 1, alpha);
+        hud_frame(e, GetIconFrame(HUD_ICON_HEALTH_BUBBLE, phase), x0 + tbl[i * 2], y0 + tbl[i * 2 + 1], 1, alpha);
         if (phase != 30) {
             int a, b, px, py;
-            hud_frame((char *)e, GetIconFrame(0x7536, 30), x0 + tbl[i * 2], y0 + tbl[i * 2 + 1], 1, alpha);
-            a = GetIconFrame(0x7536, 31);
+            hud_frame(e, GetIconFrame(HUD_ICON_HEALTH_BUBBLE, 30), x0 + tbl[i * 2], y0 + tbl[i * 2 + 1], 1, alpha);
+            a = GetIconFrame(HUD_ICON_HEALTH_BUBBLE, 31);
             px = x0 + tbl[i * 2];
             py = y0 + tbl[i * 2 + 1];
             px += 14;
             py -= 17;
-            b = truncate_float_to_s32((float)(*(short *)(ip + 2) >> 4) * f22);
+            b = truncate_float_to_s32((float)(((short *)ip)[1] >> 4) * f22);
             draw_hud_sprite(a, px, py, 34, 34, b);
             if (n == i + 1) {
                 phase = 30;
@@ -1937,14 +1801,12 @@ int draw_health_hud_panel(HudElem *e) {
     return e->w;
 }
 extern HudCounter l00_bolt_hud_icon_animation_counters MACRO_ADDR;
-extern void initialize_numeric_hud_timer_and_base_dimensions(HudElem *);
+extern void initialize_numeric_hud_timer_and_base_dimensions(HudElement *);
 
-/* Sets E up with initialize_numeric_hud_timer_and_base_dimensions, points +0x80 at the shorts of
-   l00_bolt_hud_icon_animation_counters (declared like l00_hud_element_counter_state, out of $gp's reach) and
-   clears the first. */
-void initialize_bolt_counter_hud(HudElem *e) {
+/* init function of the bolt counter: a counter whose icon starts at its first frame. */
+void initialize_bolt_counter_hud(HudElement *e) {
     initialize_numeric_hud_timer_and_base_dimensions(e);
-    e->unk80 = &l00_bolt_hud_icon_animation_counters;
+    e->data = &l00_bolt_hud_icon_animation_counters;
     l00_bolt_hud_icon_animation_counters.unk0 = 0;
 }
 /* Words reached through $gp: under -G2 that takes declarations of at
@@ -1953,63 +1815,36 @@ extern int bolt_panel_open_steps_gp SDATA(bolt_panel_open_steps_gp);
 extern int bolt_text_fade_steps_gp SDATA(bolt_text_fade_steps_gp);
 extern int gBolts MACRO_ADDR;
 
-/* Steps the element's tick (the short at +0x80) modulo 60; when the value
-   gBolts changes, records it (+0x74) and restarts the timer at
-   scale_ticks(90). Then, like update_hud_panel_visibility, while the timer is at
-   least scale_ticks(5) it raises the first digit, then the second, up
-   to bolt_panel_open_steps_gp / bolt_text_fade_steps_gp; otherwise it lowers them and
-   sets +0x6C to 1, or to -6 once both are 0. gBolts is read before
-   the tick update, where retail loads it. */
-void update_bolt_counter_hud_animation_and_visibility(HudElem *e) {
-    unsigned char *c = e->cnt;
-    short *tick = e->unk80;
+/* update function of the bolt counter: turns the bolt, and when the number of bolts changes keeps the counter up for
+   90 ticks. Then it fades the panel and the text in or out. */
+void update_bolt_counter_hud_animation_and_visibility(HudElement *e) {
+    unsigned char *c = e->fade;
+    short *tick = e->data;
     int v;
 
     v = gBolts;
     *tick = (*tick + 1) % 60;
-    if (e->unk74 != v) {
-        e->unk74 = v;
-        e->unk7C = scale_ticks(90);
+    if (e->shown != v) {
+        e->shown = v;
+        e->timer = scale_ticks(90);
     }
-    if (e->unk7C >= scale_ticks(5)) {
-        if (e->cnt[0] < bolt_panel_open_steps_gp) {
-            e->cnt[0]++;
+    if (e->timer >= scale_ticks(5)) {
+        if (e->fade[0] < bolt_panel_open_steps_gp) {
+            e->fade[0]++;
         } else if (c[1] < bolt_text_fade_steps_gp) {
             c[1]++;
         }
     } else {
-        e->unk6C = 1;
+        e->slide = 1;
         if (c[1] != 0) {
             c[1]--;
-        } else if (e->cnt[0] != 0) {
-            e->cnt[0]--;
+        } else if (e->fade[0] != 0) {
+            e->fade[0]--;
         } else {
-            e->unk6C = -6;
+            e->slide = HUD_SLIDE_HIDDEN;
         }
     }
 }
-typedef struct {
-    char pad0[8];
-    int unk08;
-    int *unk0C;
-    char pad10[52];
-    int icon; /* 0x44: icon sprite id */
-    short unk48;
-    short unk4A;
-    char pad4C[4];
-    int unk50;
-    int unk54;
-    int w;
-    int h;
-    int flags;
-    char pad64[8];
-    int unk6C;
-    unsigned char cnt[4];
-    int unk74;
-    int unk78;
-    int unk7C;
-    void *unk80;
-} HudElem_3A788;
 extern s32 truncate_float_to_s32(f32);
 
 extern s32 pal_mode_r __asm__("D_0015EE80") MACRO_ADDR;
@@ -2028,11 +1863,11 @@ extern char bolt_count_format[];
 extern char bolt_separator_string[];
 extern char bolt_separator_alt_string[];
 
-extern void HudFrame_r2(void *, int, int, int, int, int) __asm__("func_L00_0023BAB8");
+extern void HudFrame_r2(HudElement *, int, int, int, int, int) __asm__("func_L00_0023BAB8");
 extern int sprintf_r() __asm__("func_00116248");
 
 /* Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py: src/overlays/shared/ui/text/002377b8.c, FUN_L00_00239df8. */
-int draw_bolt_counter_hud_panel(HudElem_3A788 *m) {
+int draw_bolt_counter_hud_panel(HudElement *m) {
     char buf[16];
     s16 *frame;
     u8 *fade;
@@ -2042,17 +1877,17 @@ int draw_bolt_counter_hud_panel(HudElem_3A788 *m) {
     int y, x, digits, alpha, n, slide, color, shadow, sx, sy, i, dx, dy;
     f32 open, text;
 
-    frame = m->unk80;
+    frame = m->data;
     /* the byte offset kept in a local is load-bearing (retail tests m + off) */
     off = 112;
     if (hero_current_state == 50 || ((u8 *)m)[off] == 0)
         return m->w;
 
-    fade = m->cnt;
+    fade = m->fade;
     y = pal_mode_r ? 10 : 18;
-    x = m->unk50;
+    x = m->x;
 
-    open = IntToFloat(m->cnt[0]) / IntToFloat((bolt_panel_open_steps_gp));
+    open = IntToFloat(m->fade[0]) / IntToFloat((bolt_panel_open_steps_gp));
     if (1.0f < open)
         open = 1.0f;
     else if (open < 0.0f)
@@ -2074,11 +1909,11 @@ int draw_bolt_counter_hud_panel(HudElem_3A788 *m) {
 
     /* panel: right cap, stretched middle, left cap */
     slide = truncate_float_to_s32((f32)((digit_width)*digits) * open);
-    draw_hud_sprite_flipped(GetIconFrame(0x7580, 1), cap_x, y, 32, 32, alpha);
+    draw_hud_sprite_flipped(GetIconFrame(HUD_ICON_TEXT_FRAME, 1), cap_x, y, 32, 32, alpha);
     panel_x -= slide;
-    draw_hud_sprite(GetIconFrame(0x7580, 0), panel_x, y, slide + 0x10, 32, alpha);
-    draw_hud_sprite(GetIconFrame(0x7580, 1), panel_x - 0x20, y, 32, 32, alpha);
-    HudFrame_r2(m, GetIconFrame(0x754F, *frame >> 1), icon_x, y, 0, 128);
+    draw_hud_sprite(GetIconFrame(HUD_ICON_TEXT_FRAME, 0), panel_x, y, slide + 16, 32, alpha);
+    draw_hud_sprite(GetIconFrame(HUD_ICON_TEXT_FRAME, 1), panel_x - 32, y, 32, 32, alpha);
+    HudFrame_r2(m, GetIconFrame(HUD_ICON_BOLT_SPIN, *frame >> 1), icon_x, y, 0, 128);
 
     /* the count, shadow first */
     color = FastTweenColor((bolt_text_color_clear), (bolt_text_color_opaque), text);
@@ -2102,40 +1937,31 @@ int draw_bolt_counter_hud_panel(HudElem_3A788 *m) {
     return m->w;
 }
 LINKER_REMNANT("asm/overlays", func_L00_0023AB88);
-/* A word reached through $gp: under -G2 that takes a declaration of at
-   most two bytes. */
-
-/* Steps a two-digit HUD counter (+0x70, +0x71): while the flag at
-   g_hero + 0x2048 is set, restarts the timer at scale_ticks(10)
-   and raises the first digit, then the second, up to l00_hud_panel_visibility_counter_limit_gp;
-   otherwise clears the timer, sets +0x6C to 1 and lowers the second
-   digit, then the first, setting +0x6C to -6 once both are 0. The
-   second digit goes through a pointer kept across the call, as retail
-   holds e + 0x70 in a saved register; the limit is read before the
-   timer is stored. */
-void update_hud_panel_visibility(HudElem *e) {
-    unsigned char *c = e->cnt;
+/* update function of the "!" panel: fades the panel and then its text in while something to use is near, and out when
+   not. */
+void update_hud_panel_visibility(HudElement *e) {
+    unsigned char *c = e->fade;
     int max;
     int t;
 
-    if (*(int *)(g_hero + 0x2048) != 0) {
+    if (g_hero.nearby_moby_close != 0) {
         t = scale_ticks(10);
         max = l00_hud_panel_visibility_counter_limit_gp;
-        e->unk7C = t;
-        if (e->cnt[0] < max) {
-            e->cnt[0]++;
+        e->timer = t;
+        if (e->fade[0] < max) {
+            e->fade[0]++;
         } else if (c[1] < max) {
             c[1]++;
         }
     } else {
-        e->unk7C = 0;
-        e->unk6C = 1;
+        e->timer = 0;
+        e->slide = 1;
         if (c[1] != 0) {
             c[1]--;
-        } else if (e->cnt[0] != 0) {
-            e->cnt[0]--;
+        } else if (e->fade[0] != 0) {
+            e->fade[0]--;
         } else {
-            e->unk6C = -6;
+            e->slide = HUD_SLIDE_HIDDEN;
         }
     }
 }
@@ -2151,13 +1977,13 @@ extern int bolt_exclamation_pulse_ticks SDATA(bolt_exclamation_pulse_ticks);
 extern char bolt_exclamation_label_format[];
 
 /* Draw the bolt counter panel sliding in with its fade; skipped in some hero states. */
-int draw_hud_bolt_exclamation_panel(HudElem *m) {
+int draw_hud_bolt_exclamation_panel(HudElement *m) {
     char buf[16];
     unsigned char *q;
     int x, y, panel_right, panel_left, slide, alpha, text_alpha;
     int color, shadow, period, text_x, text_y;
     float open, text, pulse, scaled_text;
-    struct Hero *g = (struct Hero *)g_hero;
+    struct Hero *g = &g_hero;
 
     {
         int panel_y = g_screen_extent[1] - 42;
@@ -2166,12 +1992,12 @@ int draw_hud_bolt_exclamation_panel(HudElem *m) {
         if (pal_mode == 0)
             y = alternate_y;
     }
-    x = m->unk50;
+    x = m->x;
     if (g->vehicle_mode == HERO_AS_GIANT_CLANK)
         return m->w;
     if (g->state.current == HERO_STATE_RIDE)
         return m->w;
-    q = &m->cnt[0];
+    q = m->fade;
     if (q[0] == 0)
         return m->w;
 
@@ -2190,11 +2016,11 @@ int draw_hud_bolt_exclamation_panel(HudElem *m) {
     alpha = truncate_float_to_s32((float)bolt_exclamation_panel_alpha * open);
     panel_right = x + bolt_exclamation_panel_right_x;
     slide = truncate_float_to_s32((float)bolt_exclamation_panel_width * open);
-    draw_hud_sprite_flipped(GetIconFrame(0x7580, 1), panel_right + 16, y, 32, 32, alpha);
+    draw_hud_sprite_flipped(GetIconFrame(HUD_ICON_TEXT_FRAME, 1), panel_right + 16, y, 32, 32, alpha);
     panel_left = panel_right - slide;
-    draw_hud_sprite(GetIconFrame(0x7580, 0), panel_left, y, slide + 16, 32, alpha);
-    draw_hud_sprite(GetIconFrame(0x7580, 1), panel_left - 32, y, 32, 32, alpha);
-    hud_frame((char *)m, GetIconFrame(0x754f, level_frame_counter % 60 >> 1), x - 32, y, 0, text_alpha);
+    draw_hud_sprite(GetIconFrame(HUD_ICON_TEXT_FRAME, 0), panel_left, y, slide + 16, 32, alpha);
+    draw_hud_sprite(GetIconFrame(HUD_ICON_TEXT_FRAME, 1), panel_left - 32, y, 32, 32, alpha);
+    hud_frame(m, GetIconFrame(HUD_ICON_BOLT_SPIN, level_frame_counter % 60 >> 1), x - 32, y, 0, text_alpha);
 
     sprintf(buf, bolt_exclamation_label_format);
     text_x = x + bolt_exclamation_text_x;
@@ -2212,37 +2038,32 @@ int draw_hud_bolt_exclamation_panel(HudElem *m) {
 }
 extern short g_hero_vehicle_triangle_cooldown NOT_SDA;
 
-extern void apply_hud_slide_offset(HudElem *, int *, int *, int, int);
+extern void apply_hud_slide_offset(HudElement *, int *, int *, int, int);
 extern void draw_cropped_hud_sprite(int, int, int, int, int, int);
 
-/* Draws a HUD meter: a 256 x 64 element placed from its position (+0x50,
-   +0x54) by hud_screen_position and apply_hud_slide_offset, then texture 0x7558
-   frame 1 as a bar 27 + 221 * value / max (+0x74, +0x08) long
-   (draw_cropped_hud_sprite), frame 0 as the 256 x 64 frame, and frame 2 as a
-   32 x 32 icon that is visible only while g_hero_vehicle_triangle_cooldown is set. Returns the
-   width. The position is two scalars, not an array: that gives retail's
-   argument order. */
-int draw_hud_cropped_gauge_panel(HudElem *e) {
+/* draw function of the gauge: a 256 x 64 frame with the bar in it cut off at shown / max, and an icon while the
+   Triangle button of the vehicle is cooling down. Returns the width. */
+int draw_hud_cropped_gauge_panel(HudElement *e) {
     int x;
     int y;
     int len;
 
-    x = e->unk50;
-    y = e->unk54;
-    e->w = 0x100;
+    x = e->x;
+    y = e->y;
+    e->w = 256;
     e->h = 64;
     hud_screen_position(e, &x, &y);
-    apply_hud_slide_offset(e, &x, &y, e->unk6C, 0);
-    len = e->unk74 * 221 / e->unk08 + 0x1B;
-    draw_cropped_hud_sprite(GetIconFrame(0x7558, 1), x, y, len, 64, 128);
-    draw_hud_sprite(GetIconFrame(0x7558, 0), x, y, 0x100, 64, 128);
-    draw_hud_sprite(GetIconFrame(0x7558, 2), x, y, 32, 32, g_hero_vehicle_triangle_cooldown != 0 ? 128 : 0);
+    apply_hud_slide_offset(e, &x, &y, e->slide, 0);
+    len = e->shown * 221 / e->max + 27;
+    draw_cropped_hud_sprite(GetIconFrame(HUD_ICON_GAUGE, 1), x, y, len, 64, 128);
+    draw_hud_sprite(GetIconFrame(HUD_ICON_GAUGE, 0), x, y, 256, 64, 128);
+    draw_hud_sprite(GetIconFrame(HUD_ICON_GAUGE, 2), x, y, 32, 32, g_hero_vehicle_triangle_cooldown != 0 ? 128 : 0);
     return e->w;
 }
 /* reset_numeric_hud_element_32x32_base without the offsets: a 32 x 32 element with a timer
    of 30 + scale_ticks(120). */
-void initialize_numeric_hud_timer_and_base_dimensions(HudElem *e) {
-    e->unk7C = scale_ticks(120) + 0x1E;
+void initialize_numeric_hud_timer_and_base_dimensions(HudElement *e) {
+    e->timer = scale_ticks(120) + 30;
     e->w = 32;
     e->h = 32;
     initialize_numeric_hud_values_and_dimensions(e);
@@ -2258,29 +2079,29 @@ extern int ammo_hud_zero_text_color_blend_end SDATA(ammo_hud_zero_text_color_ble
 extern int ammo_hud_text_right_x_offset SDATA(ammo_hud_text_right_x_offset);
 extern int ammo_hud_text_y_offset SDATA(ammo_hud_text_y_offset);
 
-extern void hud_frame(char *, int, int, int, int, int);
+extern void hud_frame(HudElement *, int, int, int, int, int);
 
 /* Draws the weapon HUD tile: three-part frame, weapon icon and ammo text with shadow, faded by the slide-in timers. */
-int draw_weapon_ammo_hud_panel(char *m) {
+int draw_weapon_ammo_hud_panel(HudElement *m) {
     char buf[16];
-    char *q = (char *)((HudElem *)m)->cnt;
+    char *q = (char *)m->fade;
     int x4;
     int y = 18;
     int x, a, alpha, w, s16, tex, c1, wd, v74;
     float f21, f20;
     if (pal_mode)
         y = 10;
-    x = ((HudElem *)m)->unk50;
-    if (((HudElem *)m)->cnt[0] == 0)
-        return ((HudElem *)m)->w;
+    x = m->x;
+    if (m->fade[0] == 0)
+        return m->w;
     {
-        f20 = IntToFloat(((HudElem *)m)->cnt[0]);
+        f20 = IntToFloat(m->fade[0]);
         f21 = f20 / IntToFloat(weapon_hud_open_steps);
         if (f21 > 1.0f)
             f21 = 1.0f;
         else if (f21 < 0.0f)
             f21 = 0.0f;
-        f20 = IntToFloat(*(unsigned char *)(q + 1));
+        f20 = IntToFloat(((unsigned char *)q)[1]);
         f20 = f20 / IntToFloat(weapon_hud_text_fade_steps);
         if (f20 > 1.0f)
             f20 = 1.0f;
@@ -2288,20 +2109,20 @@ int draw_weapon_ammo_hud_panel(char *m) {
             f20 = 0.0f;
         alpha = truncate_float_to_s32(f21 * 128.0f);
         a = truncate_float_to_s32((float)alpha * 0.7f);
-        if (((HudElem *)m)->unk08 < 100)
+        if (m->max < 100)
             w = ammo_hud_frame_width_below_100;
         else
             w = ammo_hud_frame_width_at_least_100;
         x4 = x + 4;
         wd = x + truncate_float_to_s32((float)w * f21);
-        draw_hud_sprite(GetIconFrame(0x7580, 1), x - 0x1C, y, 32, 32, a);
-        draw_hud_sprite(GetIconFrame(0x7580, 0), x4, y, wd, 32, a);
-        draw_hud_sprite_flipped(GetIconFrame(0x7580, 1), x4 + wd, y, 32, 32, a);
-        tex = GetIconFrame(*(int *)m, 3);
-        *(int *)(m + 0x44) = tex;
+        draw_hud_sprite(GetIconFrame(HUD_ICON_TEXT_FRAME, 1), x - 0x1C, y, 32, 32, a);
+        draw_hud_sprite(GetIconFrame(HUD_ICON_TEXT_FRAME, 0), x4, y, wd, 32, a);
+        draw_hud_sprite_flipped(GetIconFrame(HUD_ICON_TEXT_FRAME, 1), x4 + wd, y, 32, 32, a);
+        tex = GetIconFrame(m->icon, 3);
+        m->anim.frame = tex;
         hud_frame(m, tex, x, y, 0, alpha);
-        v74 = ((HudElem *)m)->unk74;
-        sprintf(buf, hud_ammo_format, v74, ((HudElem *)m)->unk08);
+        v74 = m->shown;
+        sprintf(buf, hud_ammo_format, v74, m->max);
         if (v74 != 0)
             s16 = FastTweenColor(ammo_hud_nonzero_text_color_blend_start, ammo_hud_nonzero_text_color_blend_end, f20);
         else
@@ -2310,120 +2131,102 @@ int draw_weapon_ammo_hud_panel(char *m) {
         font_print_right(x + ammo_hud_text_right_x_offset + w + 1, y + ammo_hud_text_y_offset + 1, c1, buf, -1);
         font_print_right(x + ammo_hud_text_right_x_offset + w, y + ammo_hud_text_y_offset, s16, buf, -1);
     }
-    return ((HudElem *)m)->w;
+    return m->w;
 }
 LINKER_REMNANT("asm/overlays", func_L00_0023B430);
 
-extern char *hud_anim_sequences;
+extern HudIcon *hud_icons_lvl;
 
-/* Evaluates an animated counter: picks a frame index from a table entry by mode (hold, loop, ping-pong, random pause)
-   and stores it at +4. */
-int update_hud_animation_frame(char *p) {
-    char *e = hud_anim_sequences + *(short *)p * 8;
-    int r = 0;
+/* Finds which frame of its icon an element shows now, keeps it in anim and returns it. */
+int update_hud_animation_frame(HudIconAnim *anim) {
+    HudIcon *icon = hud_icons_lvl + anim->icon;
+    int frame = 0;
 
-    if (*(unsigned short *)e != 0xFFFF) {
-        switch (*(unsigned char *)(p + 2)) {
-            case 0:
-                r = *(unsigned short *)(e + 4);
+    if (icon->id != HUD_NO_ICON) {
+        switch (anim->mode) {
+            case HUD_ICON_STILL:
+                frame = icon->first_frame;
                 break;
-            case 1:
-                r = *(unsigned short *)(e + 4) +
-                    (level_frame_counter - *(int *)(p + 12)) / *(unsigned char *)(e + 7) % *(unsigned short *)(e + 2);
+            case HUD_ICON_LOOP:
+                frame = icon->first_frame + (level_frame_counter - anim->start) / icon->frame_ticks % icon->count;
                 break;
-            case 2:
-                r = (level_frame_counter - *(int *)(p + 12)) / *(unsigned char *)(e + 7) %
-                    (*(unsigned short *)(e + 2) * 2 - 2);
-                if (r >= *(unsigned short *)(e + 2)) {
-                    int t = r + 2;
-                    r = *(unsigned short *)(e + 2) * 2 - t;
+            case HUD_ICON_BACK_AND_FORTH:
+                frame = (level_frame_counter - anim->start) / icon->frame_ticks % (icon->count * 2 - 2);
+                if (frame >= icon->count) {
+                    int t = frame + 2;
+                    frame = icon->count * 2 - t;
                 }
-                r += *(unsigned short *)(e + 4);
+                frame += icon->first_frame;
                 break;
-            case 3: {
-                int t = *(int *)(p + 12);
-                if (t < level_frame_counter) {
-                    r = (level_frame_counter - t) / *(unsigned char *)(e + 7);
-                    if (r < *(unsigned short *)(e + 2) * 2 - 2) {
-                        if (r >= *(unsigned short *)(e + 2)) {
-                            int t = r + 2;
-                            r = *(unsigned short *)(e + 2) * 2 - t;
+            case HUD_ICON_BACK_AND_FORTH_PAUSE: {
+                int start = anim->start;
+                if (start < level_frame_counter) {
+                    frame = (level_frame_counter - start) / icon->frame_ticks;
+                    if (frame < icon->count * 2 - 2) {
+                        if (frame >= icon->count) {
+                            int t = frame + 2;
+                            frame = icon->count * 2 - t;
                         }
-                        r += *(unsigned short *)(e + 4);
+                        frame += icon->first_frame;
                     } else {
                         int a, b;
-                        r = *(unsigned short *)(e + 4);
+                        frame = icon->first_frame;
                         a = scale_ticks(10);
                         b = random_integer_below(scale_ticks(30));
-                        *(int *)(p + 12) = *(unsigned short *)(e + 2) * 2 + a + b;
+                        /* BUG: level_frame_counter is not added, so there is no pause later on (assumed). */
+                        anim->start = icon->count * 2 + a + b;
                     }
                 } else {
-                    r = *(int *)(p + 4);
+                    frame = anim->frame;
                 }
                 break;
             }
         }
     }
-    *(int *)(p + 4) = r;
-    return r;
+    anim->frame = frame;
+    return frame;
 }
-typedef struct E_23ac78 {
-    int a;
-    unsigned int flags;
-    int b[3];
-    void (*cb)(struct E_23ac78 *);
-    char pad[0x68 - 0x18];
-    int on;
-    int lvl;
-    char pad2[0x7C - 0x70];
-    int t;
-    char pad3[0x90 - 0x80];
-} E_23ac78;
-extern E_23ac78 hud_elements_r[] __asm__("D_L00_0017DD50") __attribute__((section(".data")));
-typedef struct {
-    int a;
-    int b;
-} H_23ac78;
-extern H_23ac78 texture_group_header_r4 __asm__("D_L00_0017E5D8") __attribute__((section(".data")));
 extern void update_weapon_hud_state_r(void) __asm__("func_L00_0023B750");
 
-/* Text/HUD update. Adapted from Lombyte's project (GPL-3.0) for PAL: overlays/shared/ui_text_0023a7a8.c, FUN_L00_0023ac78. */
-int update_hud_elements(int call) {
-    int n = 0;
-    E_23ac78 *e;
-    H_23ac78 *h;
+/* Steps the timer and the slide of every HUD element, starts what waits once the old one has slid out,
+   and with run_updates calls their update functions. Returns how many are visible.
+   Adapted from Lombyte's project (GPL-3.0) for PAL: overlays/shared/ui_text_0023a7a8.c, FUN_L00_0023ac78. */
+int update_hud_elements(int run_updates) {
+    int visible = 0;
+    HudElement *e;
+    HudState *hud;
     update_weapon_hud_state_r();
-    e = hud_elements_r;
-    h = &texture_group_header_r4;
+    e = hud_elements;
+    hud = &hud_state_lvl;
     do {
-        if ((e->flags & 0x10) || h->b != 0) {
-            if (e->t < scale_ticks(10)) {
-                e->t = scale_ticks(10);
+        if ((e->flags & HUD_KEEP_VISIBLE) || hud->unk04 != 0) {
+            if (e->timer < scale_ticks(10)) {
+                e->timer = scale_ticks(10);
             }
         }
-        if (e->t > 0 && --e->t > 0) {
-            n++;
-            if (e->lvl < 30)
-                e->lvl++;
+        if (e->timer > 0 && --e->timer > 0) {
+            visible++;
+            if (e->slide < HUD_SLIDE_MAX)
+                e->slide++;
         } else {
-            if (e->lvl >= -5)
-                e->lvl--;
+            if (e->slide > HUD_SLIDE_HIDDEN)
+                e->slide--;
         }
-        if (e->on && e->lvl == -6) {
-            apply_pending_animation(e);
+        if (e->pending && e->slide == HUD_SLIDE_HIDDEN) {
+            start_hud_element(e);
         }
-        if (call && e->cb) {
-            e->cb(e);
+        if (run_updates && e->update) {
+            e->update(e);
         }
         e++;
-    } while ((int)e < (int)(hud_elements_r + 13));
-    return n;
+    } while ((int)e < (int)(hud_elements + HUD_ELEMENT_COUNT));
+    return visible;
 }
 
 extern int weapon_hud_updates_suspended_gp SDATA(weapon_hud_updates_suspended_gp);
 extern int D_hud_pair[2] __asm__("D_L00_0015FA44") MACRO_ADDR;
 
-extern int draw_weapon_ammo_hud_panel(char *);
+extern int draw_weapon_ammo_hud_panel(HudElement *);
 
 /* Shows or hides the weapon HUD element depending on the current weapon. Adapted from Lombyte's project (GPL-3.0) for PAL: overlays/shared/ui_text_002377b8.c, FUN_L00_0023adb8. */
 void update_weapon_hud_state(void) {
@@ -2432,7 +2235,7 @@ void update_weapon_hud_state(void) {
     int mode;
 
     if (weapon_hud_updates_suspended_gp == 0) {
-        base = (struct Hero *)g_hero;
+        base = &g_hero;
         w = base->items[0].item_id;
         mode = base->vehicle_mode;
         if (item_price_table[w].ammo_price == 0) {
@@ -2443,21 +2246,21 @@ void update_weapon_hud_state(void) {
         }
         if (w != 0) {
             D_hud_pair[0] = w;
-            D_hud_pair[1] =
-                queue_animation_update(16, w + 60000, (int)initialize_numeric_hud_timer_and_base_dimensions,
-                                       (int)hud_weapon_update, (int)draw_weapon_ammo_hud_panel,
-                                       (int)((char *)&weapon_ammo_counts + w * 4), item_price_table[w].max_ammo);
+            D_hud_pair[1] = show_hud_element(HUD_SLOT_AMMO | HUD_KEEP_VISIBLE, w + HUD_ICON_WEAPON_FIRST,
+                                             (int)initialize_numeric_hud_timer_and_base_dimensions,
+                                             (int)hud_weapon_update, (int)draw_weapon_ammo_hud_panel,
+                                             (int)((char *)&weapon_ammo_counts + w * 4), item_price_table[w].max_ammo);
         } else if (mode == 2) {
             if (D_hud_pair[1] != -1) {
-                set_animation_parameter(D_hud_pair[1], 0);
+                set_hud_element_flags(D_hud_pair[1], 0);
                 D_hud_pair[1] = -1;
             }
-            base->vehicle_anim_param =
-                queue_animation_update(16, 0xFFFF, (int)reset_numeric_hud_element, (int)Hud_UpdateCounter,
-                                       (int)draw_hud_cropped_gauge_panel, (int)((char *)&base->vehicle_hp), 200);
+            base->vehicle_anim_param = show_hud_element(
+                HUD_SLOT_AMMO | HUD_KEEP_VISIBLE, HUD_NO_ICON, (int)reset_numeric_hud_element, (int)Hud_UpdateCounter,
+                (int)draw_hud_cropped_gauge_panel, (int)((char *)&base->vehicle_hp), 200);
         } else {
             if (D_hud_pair[1] != -1) {
-                set_animation_parameter(D_hud_pair[1], 0);
+                set_hud_element_flags(D_hud_pair[1], 0);
                 D_hud_pair[1] = -1;
             }
         }
@@ -2477,21 +2280,20 @@ void reset_hud_and_suspend_weapon_updates(void) {
     weapon_hud_handle = -1;
     weapon_hud_item = 0;
 }
-extern char texture_group_header[];
 
-// Places a HUD element: looks up its size, offsets x/y by the anchor flags and draws it.
-void hud_frame(char *e, int id, int x, int y, int flags, int alpha) {
+/* Draws picture id of an element at x, y. flags: 1 x, y is the middle, 2 half as big around the middle, 4 twice. */
+void hud_frame(HudElement *e, int id, int x, int y, int flags, int alpha) {
     if (id >= 0) {
-        char *g = texture_group_header;
-        char *a = *(char **)(g + 0x20);
-        char *b = *(char **)(g + 0x24);
-        unsigned char *t;
+        HudState *hud = &hud_state_lvl;
+        HudFrame *frames = hud->frames;
+        HudTexture *images = hud->images;
+        HudTexture *image;
         int w0, h0, w, h;
-        t = (unsigned char *)b + *(short *)(a + id * 4 + 2) * 8;
-        x += *(short *)(e + 0x48);
-        y += *(short *)(e + 0x4A);
-        w0 = 1 << t[6];
-        h0 = 1 << t[7];
+        image = &images[frames[id].image];
+        x += e->anim.x_offset;
+        y += e->anim.y_offset;
+        w0 = 1 << image->width_log2;
+        h0 = 1 << image->height_log2;
         w = w0;
         h = h0;
         if (flags & 1) {
@@ -2515,121 +2317,80 @@ void hud_frame(char *e, int id, int x, int y, int flags, int alpha) {
 }
 extern int *dma_packet_cursor MACRO_ADDR;
 
-/* The level's draw_hud_sprite (src/game/ui/hud.c) with the UV given: draws
-   texture TEX as a sprite at (x, y), w x h, with ALPHA, through the
-   packet pointer dma_packet_cursor, the far UV being (w, h) itself rather
-   than the texture's full size. The arena pointer is taken after the
-   TEX0 call, where retail forms it. */
+/* draw_hud_sprite (src/game/ui/hud.c) that shows only the first w by h pixels of the picture. */
 void draw_cropped_hud_sprite(int tex, int x, int y, int w, int h, int alpha) {
-    char *arena;
+    HudState *hud;
     int *base;
     long *p;
 
-    dma_packet_cursor[0] = 0x10000005;
+    dma_packet_cursor[0] = DMA_CNT(5);
     dma_packet_cursor[1] = 0;
     dma_packet_cursor[2] = 0;
-    dma_packet_cursor[3] = 0x50000005;
+    dma_packet_cursor[3] = VIF_DIRECT(5);
 
     base = dma_packet_cursor;
     dma_packet_cursor = base + 4;
     p = (long *)dma_packet_cursor;
-    p[0] = 0x7400000000008001L;
-    p[1] = 0x5353106;
+    p[0] = GIF_REGLIST_END(7);
+    p[1] = GS_REGS_SPRITE;
     p[2] = GetFrameTex(tex);
-    arena = texture_group_header;
-    p[3] = 342;
-    p[4] = ((long)alpha << 24) | 0x7F7F7F;
+    hud = &hud_state_lvl;
+    p[3] = GS_PRIM_SPRITE | GS_PRIM_TEXTURE | GS_PRIM_BLEND | GS_PRIM_UV;
+    p[4] = GS_GREY_WITH_ALPHA(alpha);
     p[5] = 0;
-    p[6] = (x * 16 + g_screen_extent[4] - 8) | ((long)(y * 16 + g_screen_extent[5] - 8) << 16) |
-           ((long)*(int *)(arena + 0xC) << 32);
+    p[6] = GS_XYZ(SCREEN_X(x * 16), SCREEN_Y(y * 16), hud->z);
     p[7] = (h << 20) + w * 16;
-    p[8] = ((x + w) * 16 + g_screen_extent[4] - 8) | ((long)((y + h) * 16 + g_screen_extent[5] - 8) << 16) |
-           ((long)*(int *)(arena + 0xC) << 32);
+    p[8] = GS_XYZ(SCREEN_X((x + w) * 16), SCREEN_Y((y + h) * 16), hud->z);
     p[9] = 0;
-    dma_packet_cursor = (int *)((char *)dma_packet_cursor + 0x50);
+    dma_packet_cursor = (int *)((char *)dma_packet_cursor + 80);
 }
-extern int *dma_packet_cursor __attribute__((section(".sdata")));
-
-typedef struct {
-    u8 pad_00[6];
-    u8 lw; /* 0x06: log2 of the texture width */
-    u8 lh; /* 0x07: log2 of the texture height */
-} R_23bac0;
-
-typedef struct {
-    u8 pad_00[2];
-    s16 k; /* 0x02: index into the record table */
-} T_23bac0;
-
-typedef struct {
-    u8 pad_00[12];
-    s32 zc; /* 0x0C */
-    u8 pad_10[16];
-    T_23bac0 *tab; /* 0x20 */
-    R_23bac0 *rec; /* 0x24 */
-} G_23bac0;
-
-/* Draws texture TEX as a four-vertex strip, turned a quarter, through the packet pointer. */
+/* Draws HUD picture id as four corners, mirrored and upside down. */
 void draw_rotated_hud_sprite(int id, int x, int y, int draw_width, int draw_height, int alpha) {
-    G_23bac0 *g = (G_23bac0 *)texture_group_header;
-    R_23bac0 *image_page = &g->rec[g->tab[id].k];
-    int ww = 1 << image_page->lw;
-    int hh = 1 << image_page->lh;
+    HudState *hud = &hud_state_lvl;
+    HudTexture *image = &hud->images[hud->frames[id].image];
+    int ww = 1 << image->width_log2;
+    int hh = 1 << image->height_log2;
     int *base;
     u64 *packet_words;
 
-    dma_packet_cursor[0] = 0x10000007;
+    dma_packet_cursor[0] = DMA_CNT(7);
     dma_packet_cursor[1] = 0;
     dma_packet_cursor[2] = 0;
-    dma_packet_cursor[3] = 0x50000007;
+    dma_packet_cursor[3] = VIF_DIRECT(7);
 
     base = dma_packet_cursor;
     dma_packet_cursor = base + 4;
     packet_words = (u64 *)dma_packet_cursor;
-    packet_words[0] = 0xB400000000008001UL;
-    packet_words[1] = 0x53535353106UL;
+    packet_words[0] = GIF_REGLIST_END(11);
+    packet_words[1] = GS_REGS_QUAD;
     packet_words[2] = GetFrameTex(id);
-    packet_words[3] = 340;
-    packet_words[4] = ((u64)alpha << 24) | 0x7F7F7F;
+    packet_words[3] = GS_PRIM_TRIANGLE_STRIP | GS_PRIM_TEXTURE | GS_PRIM_BLEND | GS_PRIM_UV;
+    packet_words[4] = GS_GREY_WITH_ALPHA(alpha);
     packet_words[5] = ww * 16;
-    packet_words[6] =
-        (x * 16 + g_screen_extent[4] - 8) | ((u64)(y * 16 + g_screen_extent[5] - 8) << 16) | ((u64)g->zc << 32);
+    packet_words[6] = GS_XYZ(SCREEN_X(x * 16), SCREEN_Y(y * 16), hud->z);
     packet_words[7] = (hh << 20) + ww * 16;
-    packet_words[8] = ((x + draw_width) * 16 + g_screen_extent[4] - 8) |
-                      ((u64)(y * 16 + g_screen_extent[5] - 8) << 16) | ((u64)g->zc << 32);
+    packet_words[8] = GS_XYZ(SCREEN_X((x + draw_width) * 16), SCREEN_Y(y * 16), hud->z);
     packet_words[9] = 0;
-    packet_words[10] = (x * 16 + g_screen_extent[4] - 8) |
-                       ((u64)((y + draw_height) * 16 + g_screen_extent[5] - 8) << 16) | ((u64)g->zc << 32);
+    packet_words[10] = GS_XYZ(SCREEN_X(x * 16), SCREEN_Y((y + draw_height) * 16), hud->z);
     packet_words[11] = hh << 20;
-    packet_words[12] = ((x + draw_width) * 16 + g_screen_extent[4] - 8) |
-                       ((u64)((y + draw_height) * 16 + g_screen_extent[5] - 8) << 16) | ((u64)g->zc << 32);
+    packet_words[12] = GS_XYZ(SCREEN_X((x + draw_width) * 16), SCREEN_Y((y + draw_height) * 16), hud->z);
     packet_words[13] = 0;
-    dma_packet_cursor = (int *)((char *)dma_packet_cursor + 0x70);
+    dma_packet_cursor = (int *)((char *)dma_packet_cursor + 112);
 }
-typedef struct O23D750 {
-    u8 pad0[8];
-    s32 max;
-    s32 *src;
-    u8 pad10[92];
-    s32 f6C;
-    u8 c[4];
-    s32 val;
-    u8 pad78[4];
-    s32 timer;
-} O23D750;
 extern s32 D_L00_0015F9F4_23D750 SDATA(D_L00_0015F9F4);
 extern s32 D_L00_0015F9F8_23D750 SDATA(D_L00_0015F9F8);
-void func_L00_0023D750_r(O23D750 *p) __asm__("func_L00_0023D750");
+void func_L00_0023D750_r(HudElement *p) __asm__("func_L00_0023D750");
 
-/* Steps a HUD element: clamps the shown value to 0..max, then on a random timer ramps its two-stage counter up to the limits or back down. Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py: src/overlays/shared/ui/hud/0023b120.c, FUN_L00_0023cdb8. */
-void func_L00_0023D750_r(O23D750 *p) {
-    u8 *c = p->c;
-    s32 v = *p->src;
-    p->val = v;
+/* update function of the ammo element: shows the number at once, and fades the panel and then the text in or out.
+   Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py: src/overlays/shared/ui/hud/0023b120.c, FUN_L00_0023cdb8. */
+void func_L00_0023D750_r(HudElement *p) {
+    u8 *c = p->fade;
+    s32 v = *p->value;
+    p->shown = v;
     if (p->max < v)
-        p->val = p->max;
+        p->shown = p->max;
     else if (v < 0)
-        p->val = 0;
+        p->shown = 0;
     if (p->timer >= scale_ticks(5)) {
         p->timer = scale_ticks(5);
         if (c[0] < D_L00_0015F9F4_23D750)
@@ -2637,13 +2398,13 @@ void func_L00_0023D750_r(O23D750 *p) {
         else if (c[1] < D_L00_0015F9F8_23D750)
             c[1]++;
     } else {
-        p->f6C = 1;
+        p->slide = 1;
         if (c[1] != 0)
             c[1]--;
         else if (c[0] != 0)
             c[0]--;
         else
-            p->f6C = -6;
+            p->slide = HUD_SLIDE_HIDDEN;
     }
 }
 LINKER_REMNANT("asm/overlays", func_L00_0023D838);
@@ -2664,12 +2425,8 @@ extern char shrub_class_slot_flags[];
 
 extern void init_level_item_inventory(void);
 
-/* The level's start-up: runs the resident and level init steps in turn,
-   copies g_gs_texture_allocation_base into g_gs_texture_allocation_cursor / g_gs_texture_allocation_start, fills ten
-   level
-   tables with 0x87654321, -1 or 0 (FastMemSet), calls
-   unlock_planet with g_current_level_index when that is set, and advances
-   game_clock_ticks by 180. */
+/* The start-up of a level: runs the init functions in turn, gives the GS texture memory back, empties ten level
+   tables, unlocks the planet and moves the clock on by 180 ticks. */
 void init_level_runtime_state(void) {
     register_audio_stream_callback();
     select_level_vu_chain();
@@ -2677,14 +2434,14 @@ void init_level_runtime_state(void) {
     g_gs_texture_allocation_cursor = g_gs_texture_allocation_base;
     g_gs_texture_allocation_start = g_gs_texture_allocation_base;
     FastMemSet(coll_hit_moby_record, 0x87654321, 16);
-    FastMemSet(g_class_slot, -1, 0x800);
+    FastMemSet(g_class_slot, -1, 2048);
     FastMemSet(moby_class_slot_records, -1, 3584);
     FastMemSet(moby_class_slot_flags, 0, 224);
-    FastMemSet(tie_class_slot_by_id, -1, 0xC00);
-    FastMemSet(tie_class_slot_records, -1, 0x800);
+    FastMemSet(tie_class_slot_by_id, -1, 3072);
+    FastMemSet(tie_class_slot_records, -1, 2048);
     FastMemSet(tie_class_slot_flags, 0, 128);
-    FastMemSet(shrub_class_slot_by_id, -1, 0x400);
-    FastMemSet(shrub_class_slot_records, -1, 0x400);
+    FastMemSet(shrub_class_slot_by_id, -1, 1024);
+    FastMemSet(shrub_class_slot_records, -1, 1024);
     FastMemSet(shrub_class_slot_flags, 0, 64);
     InitViewContext();
     UpdateViewContext();
@@ -2725,14 +2482,14 @@ void init_level_item_inventory(void) {
         vendor_stock[9] = 89;
         vendor_stock[10] = 88;
         vendor_stock[11] = 83;
-        *(int *)VIA_BASE(pause_iop_sprite_lists) = 15;
-        *(int *)(help_stats_base + 0x889) = 12;
-        *(int *)(help_stats_base + 0x88D) = 13;
-        *(int *)(help_stats_base + 0x891) = 11;
-        *(int *)(help_stats_base + 0x895) = 17;
-        *(int *)(help_stats_base + 0x899) = 10;
-        *(int *)(help_stats_base + 0x89D) = 16;
-        *(int *)(help_stats_base + 0x8A1) = 19;
+        ((int *)VIA_BASE(quick_select_items))[0] = ITEM_BLASTER;
+        ((int *)VIA_BASE(quick_select_items))[1] = ITEM_SWINGSHOT;
+        ((int *)VIA_BASE(quick_select_items))[2] = ITEM_VISIBOMB;
+        ((int *)VIA_BASE(quick_select_items))[3] = ITEM_DEVASTATOR;
+        ((int *)VIA_BASE(quick_select_items))[4] = ITEM_MINE_GLOVE;
+        ((int *)VIA_BASE(quick_select_items))[5] = ITEM_BOMB_GLOVE;
+        ((int *)VIA_BASE(quick_select_items))[6] = ITEM_PYROCITOR;
+        ((int *)VIA_BASE(quick_select_items))[7] = ITEM_TESLA_CLAW;
     } else {
         if (gHaveHeliPack[8] == 0) {
             grant_inventory_item(ITEM_BOMB_GLOVE, 1);
@@ -2758,10 +2515,8 @@ void init_level_item_inventory(void) {
     }
 }
 
-/* Adds the id level_item_ids[IDX] to the 0xFF-terminated byte list at
-   vendor_stock (ids in the low six bits) unless it is already there. The
-   list is MACRO_ADDR: its first byte, loaded in a delay slot, is reached
-   through $gp as retail does, the address itself through lui. */
+/* Adds the item that belongs to a level to the list of the vendor, unless it is there already. The list ends at 0xFF,
+   and the item is in the low six bits. */
 void append_level_item_if_absent(int idx) {
     int id = level_item_ids[idx];
     int i;

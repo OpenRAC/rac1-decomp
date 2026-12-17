@@ -42,6 +42,8 @@
 #include "overlays/shared/moby_context_table.h"
 #include "asm_functions/level_03.h"
 #include "overlays/shared/moby_drops_and_death.h"
+#include "structs/hud.h"
+#include "enums/hud_icon.h"
 
 extern char gSkillPoints[];
 extern Hero g_hero;
@@ -2050,8 +2052,8 @@ void update_rail_lift_help_and_hud(char *m, int mode) {
     }
     h = d->unk_A4;
     if (h == -1) {
-        d->unk_A4 = queue_animation_update(12, 0, (int)initialize_numeric_hud_element, (int)DefaultVtbl_DeleteMoby,
-                                           (int)draw_hud_text_panel, 0, 0);
+        d->unk_A4 = show_hud_element(HUD_SLOT_TEXT, 0, (int)initialize_numeric_hud_element, (int)DefaultVtbl_DeleteMoby,
+                                     (int)draw_hud_text_panel, 0, 0);
     } else {
         hud_keep_visible(h, 10);
     }

@@ -1,12 +1,12 @@
 /* The PAL v1.00 version. The shared one, in src/overlays/shared/numeric_hud_sprites.c, says what it does. */
-int draw_hud_timer(HudElem_002670A0 *e) {
+int draw_hud_timer(HudElement *e) {
     char buf[64];
     int y0, y1, y2;
     int frames, per_min, per_sec;
     int min, sec, hund;
     int x;
 
-    if (e->unk6C <= 0) {
+    if (e->slide <= 0) {
         return 0;
     }
     y0 = -(pal_mode_r ? D_L05_0015FAD0_002670A0 + 10 : D_L05_0015FAD0_002670A0 + 18) + g_screen_extent_r[1];

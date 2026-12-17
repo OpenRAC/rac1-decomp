@@ -3453,10 +3453,10 @@ void grant_inventory_item(int id, int flag) {
             }
         }
         if (item_defs[id].t == 0) {
-            for (i = 0; i < 8 && pause_iop_sprite_lists[i] != 0; i++) {
+            for (i = 0; i < 8 && quick_select_items[i] != 0; i++) {
             }
             if (i < 8) {
-                pause_iop_sprite_lists[i] = id;
+                quick_select_items[i] = id;
             }
         }
     }

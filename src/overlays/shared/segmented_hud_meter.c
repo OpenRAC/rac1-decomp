@@ -5,6 +5,8 @@
 #include "game/ui/hud.h"
 #include "asm_functions/executable.h"
 #include "game/math/fastfunc.h"
+#include "structs/hud.h"
+#include "enums/hud_icon.h"
 
 LINKER_REMNANT("asm/overlays", func_L06_0024A080);
 
@@ -18,7 +20,7 @@ extern float l06_hud_segment_meter_last_segment_fill_scale SDATA(l06_hud_segment
 extern float l06_hud_segment_meter_first_segment_fill_scale SDATA(l06_hud_segment_meter_first_segment_fill_scale);
 
 /* Draw the segmented HUD meter (3, 6 or 7 segments by level), fading with the element's opacity. */
-int draw_hud_segment_meter(unsigned char *p) {
+int draw_hud_segment_meter(HudElement *p) {
     int y;
     int ntsc_y;
     int level;
@@ -36,15 +38,15 @@ int draw_hud_segment_meter(unsigned char *p) {
         segments = 6;
     if (level == 18)
         segments = 7;
-    if (p[0x70] == 0)
-        return *(int *)(p + 0x58);
+    if (p->fade[0] == 0)
+        return p->w;
     {
         if (level == 13) {
             y = 18;
             if (pal_mode != 0)
                 y = 10;
         }
-        alpha = IntToFloat(p[0x70]) * 0.125f;
+        alpha = IntToFloat(p->fade[0]) * 0.125f;
         if (alpha > 1.0f)
             alpha = 1.0f;
         else if (alpha < 0.0f)
@@ -56,13 +58,13 @@ int draw_hud_segment_meter(unsigned char *p) {
         start_x = center_x - segments * 16;
         x = start_x;
         for (k = 0; k < segments; k++) {
-            draw_hud_sprite_flipped(GetIconFrame(0x7562, 3), x, y + 6, 32, 18, i);
+            draw_hud_sprite_flipped(GetIconFrame(HUD_ICON_SEGMENT_METER, 3), x, y + 6, 32, 18, i);
             x += 32;
         }
         x = 0;
         color = 0x800000ff;
-        if (*(int *)(p + 0x74) != 0) {
-            fill = (float)*(int *)(p + 0x74) / IntToFloat(*(int *)(p + 8));
+        if (p->shown != 0) {
+            fill = (float)p->shown / IntToFloat(p->max);
             step = 1.0f / IntToFloat(segments);
             limit = remaining * step;
             if (limit < fill) {
@@ -87,14 +89,14 @@ int draw_hud_segment_meter(unsigned char *p) {
         if (remaining > 0) {
             tile_count = remaining;
             do {
-                draw_hud_sprite(GetIconFrame(0x7562, 1), x, y, 32, 32, inner);
+                draw_hud_sprite(GetIconFrame(HUD_ICON_SEGMENT_METER, 1), x, y, 32, 32, inner);
                 x += 32;
                 tile_count--;
             } while (tile_count != 0);
         }
-        draw_hud_sprite(GetIconFrame(0x7562, 2), x, y, 32, 32, inner);
-        draw_hud_sprite(GetIconFrame(0x7562, 4), segments, y - 8, 48, 48, i);
-        draw_hud_sprite(GetIconFrame(0x7562, 0), segments, y - 8, 48, 48, i);
+        draw_hud_sprite(GetIconFrame(HUD_ICON_SEGMENT_METER, 2), x, y, 32, 32, inner);
+        draw_hud_sprite(GetIconFrame(HUD_ICON_SEGMENT_METER, 4), segments, y - 8, 48, 48, i);
+        draw_hud_sprite(GetIconFrame(HUD_ICON_SEGMENT_METER, 0), segments, y - 8, 48, 48, i);
     }
-    return *(int *)(p + 0x58);
+    return p->w;
 }

@@ -33,6 +33,8 @@
 #include "pvars/hoverboard.h"
 #include "enums/special_item.h"
 #include "overlays/shared/particle_spawns_and_path_splines.h"
+#include "structs/hud.h"
+#include "enums/hud_icon.h"
 
 extern Hero g_hero;
 extern MoveUsage item_usage[];
@@ -396,16 +398,16 @@ int l05_HeroEnterMoveState(int state, int play_anim) {
                 g_hero.trick_hud_handle = -1;
                 if (VIA_BASE(gSpecialItems)[SPECIAL_ITEM_ZOOMERATOR] != 0) {
                     hud_release_held_element();
-                    g_hero.trick_hud_handle = queue_animation_update(
-                        16, 0xFFFF, (int)initialize_trick_combo_hud, (int)update_trick_combo_hud,
-                        (int)draw_trick_combo_hud, (int)&g_hero.boost_frames, (int)((float)scale_ticks(17) * 60.0f));
+                    g_hero.trick_hud_handle =
+                        show_hud_element(HUD_SLOT_AMMO | HUD_KEEP_VISIBLE, HUD_NO_ICON, (int)initialize_trick_combo_hud,
+                                         (int)update_trick_combo_hud, (int)draw_trick_combo_hud,
+                                         (int)&g_hero.boost_frames, (int)((float)scale_ticks(17) * 60.0f));
                 }
                 g_hero.board_air_yaw = g_hero.motion.rot.f[2];
-                queue_animation_update(5, 0xFFFF, (int)initialize_hud_element_defaults,
-                                       (int)set_progress_hud_fade_from_hero_mode, (int)draw_hud_progress_and_rank, 0,
-                                       0);
-                queue_animation_update(7, 0xFFFF, (int)initialize_hud_element_defaults,
-                                       (int)set_progress_hud_fade_from_hero_mode, (int)draw_hud_timer, 0, 0);
+                show_hud_element(HUD_SLOT_COUNTER_A, HUD_NO_ICON, (int)initialize_hud_element_defaults,
+                                 (int)set_progress_hud_fade_from_hero_mode, (int)draw_hud_progress_and_rank, 0, 0);
+                show_hud_element(HUD_SLOT_NOTICE, HUD_NO_ICON, (int)initialize_hud_element_defaults,
+                                 (int)set_progress_hud_fade_from_hero_mode, (int)draw_hud_timer, 0, 0);
             } else {
                 g_hero.board_vertical_speed = -FastVecDot(&g_hero.gravity_dir, &g_hero.motion.displacement);
             }

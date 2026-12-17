@@ -80,9 +80,9 @@ void handle_pause_input(void) {
         int x;
         x = show_health_hud();
         hud_keep_visible(x, scale_ticks(180));
-        x = queue_animation_update(2, 0x754E, (int)initialize_bolt_counter_hud,
-                                   (int)update_bolt_counter_hud_animation_and_visibility,
-                                   (int)draw_bolt_counter_hud_panel, (int)&gBolts, 9999999);
+        x = show_hud_element(HUD_SLOT_BOLTS, HUD_ICON_BOLTS, (int)initialize_bolt_counter_hud,
+                             (int)update_bolt_counter_hud_animation_and_visibility, (int)draw_bolt_counter_hud_panel,
+                             (int)&gBolts, 9999999);
         hud_keep_visible(x, scale_ticks(180));
     }
     if (map_menu_state_field_24) {

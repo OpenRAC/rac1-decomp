@@ -55,7 +55,7 @@ void initialize_vendor_screen(char *m, int lvl) {
     music_Pause(0);
     snd_FlushSoundCommands();
     novalis_skip_frame = 1;
-    FastMemSet(s, 0, 0x220);
+    FastMemSet(s, 0, 544);
     *(int *)vendor_screen_state_storage = 3;
     novalis_game_mode = 5;
     *(int *)(s + 4) = 0;

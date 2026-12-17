@@ -69,4 +69,18 @@ typedef struct {
     int reserved170;            /* 0x170 */
 } FsAa_FAB40;
 
+#define MAX_TEXTURE_UPLOADS 64
+#define GS_PALETTE_SIZE 0x400
+
+/* A texture that waits for its upload to the GS (pending_texture_uploads). */
+typedef struct TextureUpload {
+    s32 clut_data;  /* 0x00 address of the palette */
+    s16 unk4;       /* 0x04 always 0 */
+    s16 cbp;        /* 0x06 block in GS memory for the palette (TEX0.CBP) */
+    s32 image_data; /* 0x08 address of the pixels */
+    u8 tw;          /* 0x0C log2 of the width (TEX0.TW) */
+    u8 th;          /* 0x0D log2 of the height (TEX0.TH) */
+    s16 tbp;        /* 0x0E block in GS memory for the pixels (TEX0.TBP0) */
+} TextureUpload;
+
 #endif /* STRUCTS_GS_H */

@@ -15,7 +15,7 @@
 #define VIA_BASE_item_usage (help_stats_base + 0x65)
 #define VIA_BASE_usage_stats (help_stats_base + 0x22D)
 #define VIA_BASE_help_records (help_stats_base + 0x34D)
-#define VIA_BASE_pause_iop_sprite_lists (help_stats_base + 0x885)
+#define VIA_BASE_quick_select_items (help_stats_base + 0x885)
 #define VIA_BASE_saved_mission_state (help_stats_base + 0xAA35)
 #define VIA_BASE_level_moby_killed (help_stats_base + 0xAB75)
 #define VIA_BASE_mission_death_counts (help_stats_base + 0xD875)

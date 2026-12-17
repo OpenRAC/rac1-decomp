@@ -40,6 +40,8 @@
 #include "overlays/shared/collision_queries.h"
 #include "game/ui/vendor.h"
 #include "overlays/shared/moby_drops_and_death.h"
+#include "structs/hud.h"
+#include "enums/hud_icon.h"
 extern Hero g_hero NOT_SDA;
 extern char item_usage[];
 extern int pad_held;
@@ -1344,9 +1346,8 @@ void suckcannon_update(M40 *self) {
     int special, i, sound, next_state;
     M40 *stored;
 
-    queue_animation_update(4, 0x753F, (int)initialize_suck_cannon_hud_counter,
-                           (int)update_hud_counter_cap_and_visibility, (int)hud_draw_gauge_frame, (int)&hero40.count,
-                           5);
+    show_hud_element(HUD_SLOT_AIR, HUD_ICON_STAR, (int)initialize_suck_cannon_hud_counter,
+                     (int)update_hud_counter_cap_and_visibility, (int)hud_draw_gauge_frame, (int)&hero40.count, 5);
     data = self->data;
     special = hero40.weapon_mode == 3;
     if ((u8)self->state != 3 && (u8)self->state != 0)

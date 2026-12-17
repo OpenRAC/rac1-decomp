@@ -220,7 +220,7 @@ void restore_saved_hero_moby_and_clear_vehicle_mode(void) {
     if (base->vehicle_mode == HERO_AS_GIANT_CLANK) {
         int v = base->vehicle_anim_param;
         if (v != -1) {
-            set_animation_parameter(v, 0);
+            set_hud_element_flags(v, 0);
             base->vehicle_anim_param = -1;
         }
     }

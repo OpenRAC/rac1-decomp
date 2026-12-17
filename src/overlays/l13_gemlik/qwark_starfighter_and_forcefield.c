@@ -48,6 +48,8 @@
 #include "overlays/l13_gemlik/scene_controller.h"
 #include "overlays/shared/moby_drops_and_death.h"
 #include "core/libc/printf_rand.h"
+#include "structs/hud.h"
+#include "enums/hud_icon.h"
 extern char g_hero[];
 extern char level_moby_killed[];
 extern char level_render_state[];
@@ -660,7 +662,7 @@ void qwarks_starfighter_update(QwarksStarfighterPart388 *moby) {
             data->b148 = 0;
             data->i13C = 0;
             if (data->hud104 != -1) {
-                set_animation_parameter(data->hud104, 0);
+                set_hud_element_flags(data->hud104, 0);
                 data->hud104 = -1;
             }
             moby->i94 = 0;
@@ -706,9 +708,9 @@ void qwarks_starfighter_update(QwarksStarfighterPart388 *moby) {
                     ((QwarksStarfighterPart388 *)hero->ship_moby)->bBC = 0;
                 }
             }
-            data->hud104 = queue_animation_update(17, 0xFFFF, (int)reset_numeric_hud_element, (int)Hud_UpdateCounter,
-                                                  (int)((char *)draw_segmented_hud_meter_base + 0x20), (int)&data->i108,
-                                                  (data->s24 << 4) | 0xF);
+            data->hud104 = show_hud_element(
+                HUD_SLOT_HEALTH | HUD_KEEP_VISIBLE, HUD_NO_ICON, (int)reset_numeric_hud_element, (int)Hud_UpdateCounter,
+                (int)((char *)draw_segmented_hud_meter_base + 0x20), (int)&data->i108, (data->s24 << 4) | 0xF);
             data->fAC += (g_frame_time * 42.0f - data->fAC) * 0.1f;
             if (advance_moby_along_selected_path(moby, data, 0, 1) != 0) {
                 Hero *hero = (Hero *)VIA_BASE(g_hero);
@@ -734,9 +736,9 @@ void qwarks_starfighter_update(QwarksStarfighterPart388 *moby) {
         }
         case STARFIGHTER_STATE_FOLLOW_COMMAND_PATH:
         case STARFIGHTER_STATE_FOLLOW_COMMAND_PATH_WITH_TIMED_VOLLEY:
-            data->hud104 = queue_animation_update(17, 0xFFFF, (int)reset_numeric_hud_element, (int)Hud_UpdateCounter,
-                                                  (int)((char *)draw_segmented_hud_meter_base + 0x20), (int)&data->i108,
-                                                  (data->s24 << 4) | 0xF);
+            data->hud104 = show_hud_element(
+                HUD_SLOT_HEALTH | HUD_KEEP_VISIBLE, HUD_NO_ICON, (int)reset_numeric_hud_element, (int)Hud_UpdateCounter,
+                (int)((char *)draw_segmented_hud_meter_base + 0x20), (int)&data->i108, (data->s24 << 4) | 0xF);
             {
                 Hero *hero = (Hero *)VIA_BASE(g_hero);
                 if (((QwarksStarfighterPart388 *)hero->ship_moby) != 0 &&
@@ -769,9 +771,9 @@ void qwarks_starfighter_update(QwarksStarfighterPart388 *moby) {
             break;
         case STARFIGHTER_STATE_TRACTOR_BEAM: {
             float hero_distance;
-            data->hud104 = queue_animation_update(17, 0xFFFF, (int)reset_numeric_hud_element, (int)Hud_UpdateCounter,
-                                                  (int)((char *)draw_segmented_hud_meter_base + 0x20), (int)&data->i108,
-                                                  (data->s24 << 4) | 0xF);
+            data->hud104 = show_hud_element(
+                HUD_SLOT_HEALTH | HUD_KEEP_VISIBLE, HUD_NO_ICON, (int)reset_numeric_hud_element, (int)Hud_UpdateCounter,
+                (int)((char *)draw_segmented_hud_meter_base + 0x20), (int)&data->i108, (data->s24 << 4) | 0xF);
             update_qwarks_starfighter_attack_commands(moby, data);
             moby_point_position(moby, 19, joint);
             hero_distance = fast_vec_dist(data->v80, &((struct Hero *)VIA_BASE(g_hero))->motion.pos);
@@ -1072,7 +1074,7 @@ void qwarks_starfighter_update(QwarksStarfighterPart388 *moby) {
                 release_point_light_slot(data->light120);
             }
             if (data->hud104 != -1) {
-                set_animation_parameter(data->hud104, 0);
+                set_hud_element_flags(data->hud104, 0);
                 data->hud104 = -1;
             }
             path = walker_paths[data->paths[0]];

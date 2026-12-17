@@ -12,6 +12,8 @@
 #include "game/render/vuchain.h"
 #include "overlays/shared/weapon_hud_and_counters.h"
 #include "core/libc/sprintf.h"
+#include "structs/hud.h"
+#include "enums/hud_icon.h"
 
 // Ticks two small counters up or down depending on a random roll; copies a value.
 void update_hud_counter_transition(char *m) {
@@ -97,14 +99,14 @@ s32 draw_hud_counter(HudElem *m) {
     x = m->unk50;
     y = m->unk54;
     hud_screen_position(m, &x, &y);
-    left = x < 0x101;
+    left = x < 257;
     if (left) {
         x = (l02_hud_counter_left_anchor_x);
     } else {
         x = (l02_hud_counter_right_anchor_x);
     }
     bottom = frame_size[0];
-    y = pal_mode != 0 ? bottom - 0x2A : bottom - 0x32;
+    y = pal_mode != 0 ? bottom - 42 : bottom - 50;
     grow = IntToFloat(fade[0]) / IntToFloat((aridia_hud_counter_open_steps));
     if (1.0f < grow) {
         grow = 1.0f;
@@ -128,34 +130,34 @@ s32 draw_hud_counter(HudElem *m) {
     bar = px + 4;
     width = truncate_float_to_s32((f32)len * grow);
     if (left) {
-        frame = GetIconFrame(0x7580, 1);
-        draw_hud_sprite(frame, px - 0x1C, y, 32, 32, alpha);
-        frame = GetIconFrame(0x7580, 0);
+        frame = GetIconFrame(HUD_ICON_TEXT_FRAME, 1);
+        draw_hud_sprite(frame, px - 28, y, 32, 32, alpha);
+        frame = GetIconFrame(HUD_ICON_TEXT_FRAME, 0);
         draw_hud_sprite(frame, bar, y, width, 32, alpha);
-        frame = GetIconFrame(0x7580, 1);
+        frame = GetIconFrame(HUD_ICON_TEXT_FRAME, 1);
         draw_hud_sprite_flipped(frame, bar + width, y, 32, 32, alpha);
     } else {
-        frame = GetIconFrame(0x7580, 1);
+        frame = GetIconFrame(HUD_ICON_TEXT_FRAME, 1);
         draw_hud_sprite_flipped(frame, bar, y, 32, 32, alpha);
         px = bar - width;
-        frame = GetIconFrame(0x7580, 0);
+        frame = GetIconFrame(HUD_ICON_TEXT_FRAME, 0);
         draw_hud_sprite(frame, px, y, width, 32, alpha);
-        frame = GetIconFrame(0x7580, 1);
-        draw_hud_sprite(frame, px - 0x20, y, 32, 32, alpha);
+        frame = GetIconFrame(HUD_ICON_TEXT_FRAME, 1);
+        draw_hud_sprite(frame, px - 32, y, 32, 32, alpha);
     }
     if (left) {
         hud_frame(m, m->icon, x, y, 0, 128);
     } else {
-        hud_frame(m, m->icon, x - 0x16, y, 0, 128);
+        hud_frame(m, m->icon, x - 22, y, 0, 128);
     }
     bright = FastTweenColor((l02_hud_counter_text_fade_start_color), (l02_hud_counter_text_fade_end_color), shade);
     dark = FastTweenColor(0, 0x80000000, shade);
     if (left) {
-        font_print_right(x + 0x43, y + 9, dark, text, -1);
-        font_print_right(x + 0x42, y + 8, bright, text, -1);
+        font_print_right(x + 67, y + 9, dark, text, -1);
+        font_print_right(x + 66, y + 8, bright, text, -1);
     } else {
-        font_print_right(x - 0x19, y + 9, dark, text, -1);
-        font_print_right(x - 0x1A, y + 8, bright, text, -1);
+        font_print_right(x - 25, y + 9, dark, text, -1);
+        font_print_right(x - 26, y + 8, bright, text, -1);
     }
     return m->w;
 }

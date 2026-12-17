@@ -13,26 +13,21 @@
 #include "game/ui/help.h"
 #include "core/libc/sprintf.h"
 #include "game/moby/mobyutil.h"
+#include "structs/hud.h"
+#include "enums/hud_icon.h"
 extern char gSpecialItems[];
 extern Hero g_hero;
 
-typedef struct {
-    u8 pad[72];
-    s16 unk48;
-    s16 unk4A;
-    u8 pad2[0x7C - 0x4C];
-    s32 unk7C;
-} HudElemX;
 
 extern s32 trick_combo_recent3 MACRO_ADDR;
 
 /* Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py: src/overlays/shared/ui/text/00262ae8.c, FUN_L05_00262ae8. */
-void initialize_trick_combo_hud(HudElemX *e) {
+void initialize_trick_combo_hud(HudElement *e) {
     s32 i;
     s32 *p;
-    e->unk7C = scale_ticks(180) + 0x1E;
-    e->unk48 = 0;
-    e->unk4A = 0;
+    e->timer = scale_ticks(180) + 30;
+    e->anim.x_offset = 0;
+    e->anim.y_offset = 0;
     i = 3;
     p = &trick_combo_recent3;
     for (; i >= 0; i--) {
@@ -56,7 +51,7 @@ extern short trick_combo_flash_ticks;
 
 /* HUD element update for the level 5 challenge: eases the shown count toward the target and runs the start / running /
    result states. */
-void update_trick_combo_hud(char *a) {
+void update_trick_combo_hud(HudElement *a) {
     float cur;
     unsigned char *u;
     char *H;
@@ -65,10 +60,10 @@ void update_trick_combo_hud(char *a) {
     int *q;
     int v;
 
-    cur = (float)*(int *)(a + 0x74);
-    ApproachValue(&cur, (float)**(int **)(a + 0xC), 6.0f);
-    u = (unsigned char *)(a + 0x70);
-    *(int *)(a + 0x74) = truncate_float_to_s32_r(cur);
+    cur = (float)a->shown;
+    ApproachValue(&cur, (float)*a->value, 6.0f);
+    u = a->fade;
+    a->shown = truncate_float_to_s32_r(cur);
     switch (u[2]) {
         case 0: {
             struct Hero *H = &g_hero;
@@ -96,8 +91,8 @@ void update_trick_combo_hud(char *a) {
             struct Hero *T;
             struct Hero *H;
             char *G;
-            if (*(unsigned char *)(a + 0x70) < 10) {
-                *(unsigned char *)(a + 0x70) += 1;
+            if (a->fade[0] < 10) {
+                a->fade[0] += 1;
             }
             if (u[1] != 0) {
                 u[1]--;
@@ -173,11 +168,11 @@ void update_trick_combo_hud(char *a) {
                 u[0] = 0;
             } else if (u[2] == 3 && u[0] == scale_ticks(110)) {
                 int n = trick_combo_score;
-                H = (char *)&g_hero;
-                *(int *)(H + 0x8A8) += n;
-                *(int *)(H + 0x864) += n * 5;
-                if ((int)((float)scale_ticks(17) * 60.0f) < *(int *)(H + 0x864)) {
-                    *(int *)(H + 0x864) = (int)((float)scale_ticks(17) * 60.0f);
+                Hero *hero = &g_hero;
+                hero->race_score += n;
+                hero->boost_frames += n * 5;
+                if ((int)((float)scale_ticks(17) * 60.0f) < hero->boost_frames) {
+                    hero->boost_frames = (int)((float)scale_ticks(17) * 60.0f);
                 }
             }
             u[0]--;
@@ -213,8 +208,8 @@ extern int trick_combo_banner_color_from SDATA(trick_combo_banner_color_from);
 extern int trick_combo_banner_color_to SDATA(trick_combo_banner_color_to);
 
 /* HUD element update: draws the level 5 challenge readouts and the progress bar; returns the element's width. */
-int draw_trick_combo_hud(char *a) {
-    unsigned char *u = (unsigned char *)(a + 0x70);
+int draw_trick_combo_hud(HudElement *a) {
+    unsigned char *u = a->fade;
     char buf[128];
     int out[4];
     int xa, xb;
@@ -228,7 +223,7 @@ int draw_trick_combo_hud(char *a) {
     }
     E = &g_hero;
     if (E->state.control_mode != HERO_MODE_HOVERBOARD) {
-        return *(int *)(a + 0x58);
+        return a->w;
     }
     if (u[2] != 0) {
         sprintf_r(buf, rilgar_fmt_number, trick_combo_spins * 360);
@@ -281,7 +276,7 @@ int draw_trick_combo_hud(char *a) {
                 }
                 trick_combo_score = trick_combo_score / cnt;
                 sprintf_r(buf, rilgar_fmt_number, trick_combo_score);
-                draw_framed_text(trick_combo_result_x, trick_combo_result_y - 0x18, acc, (int)buf);
+                draw_framed_text(trick_combo_result_x, trick_combo_result_y - 24, acc, (int)buf);
                 sprintf_r(buf, rilgar_fmt_string, msg_string_r(idx + TEXT_TRICK_COMBO_FIRST));
                 draw_framed_text(trick_combo_result_x, trick_combo_result_y, acc, (int)buf);
             } else if (trick_combo_trick_count > 0) {
@@ -296,14 +291,14 @@ int draw_trick_combo_hud(char *a) {
                 if (trick_combo_trick_count == 1) {
                     trick_combo_score = trick_combo_spins * 10;
                     sprintf_r(buf, rilgar_fmt_number, trick_combo_score);
-                    draw_framed_text(trick_combo_result_x, trick_combo_result_y - 0x18, acc, (int)buf);
+                    draw_framed_text(trick_combo_result_x, trick_combo_result_y - 24, acc, (int)buf);
                     sprintf_r(buf, rilgar_fmt_single_trick_line, msg_string_r(out[0] + TEXT_TRICK_FIRST),
                               trick_combo_spins, msg_string_r(trick_combo_spins == 360 ? TEXT_FLIP : TEXT_FLIPS));
                     draw_framed_text(trick_combo_result_x, trick_combo_result_y, acc, (int)buf);
                 } else {
                     trick_combo_score = trick_combo_spins * 20;
                     sprintf_r(buf, rilgar_fmt_number, trick_combo_score);
-                    draw_framed_text(trick_combo_result_x, trick_combo_result_y - 0x18, acc, (int)buf);
+                    draw_framed_text(trick_combo_result_x, trick_combo_result_y - 24, acc, (int)buf);
                     sprintf_r(buf, rilgar_fmt_double_trick_line, msg_string_r(out[0] + TEXT_TRICK_FIRST),
                               msg_string_r(out[1] + TEXT_TRICK_FIRST), trick_combo_spins);
                     draw_framed_text(trick_combo_result_x, trick_combo_result_y, acc, (int)buf);
@@ -312,16 +307,16 @@ int draw_trick_combo_hud(char *a) {
         }
     }
 
-    xa = *(int *)(a + 0x50);
-    xb = *(int *)(a + 0x54);
-    *(int *)(a + 0x58) = 0x100;
-    *(int *)(a + 0x5C) = 64;
+    xa = a->x;
+    xb = a->y;
+    a->w = 256;
+    a->h = 64;
     hud_screen_position(a, &xa, &xb);
-    s16 = (*(int *)(a + 0x74) * 221) / *(int *)(a + 0x8) + 0x1B;
-    id = GetIconFrame(0x7558, 1);
+    s16 = (a->shown * 221) / a->max + 27;
+    id = GetIconFrame(HUD_ICON_GAUGE, 1);
     draw_cropped_hud_sprite(id, xa, xb, s16, 64, 128);
-    id2 = GetIconFrame(0x7558, 0);
-    draw_hud_sprite(id2, xa, xb, 0x100, 64, 128);
+    id2 = GetIconFrame(HUD_ICON_GAUGE, 0);
+    draw_hud_sprite(id2, xa, xb, 256, 64, 128);
     E = &g_hero;
     t = (unsigned char)*(char *)&E->off_course_frames;
     if (scale_ticks(120) < t) {
@@ -333,49 +328,39 @@ int draw_trick_combo_hud(char *a) {
         draw_framed_text(trick_combo_banner_x + 1, trick_combo_banner_y + 1, 0x80000000, (int)buf);
         draw_framed_text(trick_combo_banner_x, trick_combo_banner_y, r3, (int)buf);
     }
-    return *(int *)(a + 0x58);
+    return a->w;
 }
 
 extern int animation_parameter_target_id MACRO_ADDR;
 extern int rilgar_hud_hold_active MACRO_ADDR;
 extern int rilgar_hud_release_count SDATA(rilgar_hud_release_count);
-// Releases the held hud element if any, clears a flag and bumps a counter.
+/* Lets go of the element that stays up for the trick combo, and counts that. */
 void hud_release_held_element(void) {
     if (animation_parameter_target_id != -1) {
-        set_animation_parameter(animation_parameter_target_id, 0);
+        set_hud_element_flags(animation_parameter_target_id, 0);
         animation_parameter_target_id = -1;
     }
     rilgar_hud_hold_active = 0;
     rilgar_hud_release_count = rilgar_hud_release_count + 1;
 }
 
-typedef struct {
-    char pad0[72];
-    short unk48;
-    short unk4A;
-    char pad4C[12];
-    int w;
-    int h;
-    char pad60[28];
-    int unk7C;
-} HudElem;
 
 /* Sets up a HUD element: timer, 128x128 size, zero offsets. */
-void initialize_hud_element_defaults(HudElem *e) {
-    e->unk7C = scale_ticks(180) + 0x1E;
+void initialize_hud_element_defaults(HudElement *e) {
+    e->timer = scale_ticks(180) + 30;
     e->w = 128;
-    e->unk48 = 0;
+    e->anim.x_offset = 0;
     e->h = 128;
-    e->unk4A = 0;
+    e->anim.y_offset = 0;
 }
 
 /* Fades the progress HUD in when the hero is in mode 0x16, else fades it out. */
-void set_progress_hud_fade_from_hero_mode(char *moby) {
+void set_progress_hud_fade_from_hero_mode(HudElement *moby) {
     if (g_hero.state.control_mode == HERO_MODE_HOVERBOARD) {
-        *(int *)(moby + 0x7C) = scale_ticks(30);
-        *(int *)(moby + 0x6C) = 5;
+        moby->timer = scale_ticks(30);
+        moby->slide = 5;
     } else {
-        *(int *)(moby + 0x6C) = -6;
+        moby->slide = HUD_SLIDE_HIDDEN;
     }
 }
 extern int pal_mode MACRO_ADDR;
@@ -418,14 +403,15 @@ static inline int hud_py_66D10(int pal) {
 }
 
 /* Draws the progress frame with its label, count and rank; returns 0 when hidden. */
-int draw_hud_progress_and_rank(char *e) {
+int draw_hud_progress_and_rank(HudElement *e) {
     char buf[80] __attribute__((aligned(16)));
     int x, y, y1, tx, px, py, w;
     int pal;
     struct Hero *hd;
-    char *t, *f, *h2;
+    char *t, *f;
+    Hero *hero;
 
-    if (*(int *)(e + 0x6C) <= 0)
+    if (e->slide <= 0)
         return 0;
     pal = pal_mode;
     x = hud_sub_66D10(g_screen_extent[1], pal, &rilgar_progress_frame_bottom);
@@ -466,34 +452,27 @@ int draw_hud_progress_and_rank(char *e) {
     print_text_with_texture_3_v(tx + 1, y1, 0x80000000L, buf, -1);
     print_text_with_texture_3_v(tx, y, *(int *)&(rilgar_progress_label_color), buf, -1);
     if (g_current_level_index != LEVEL_KALEBO3)
-        return *(int *)(e + 0x58);
-    sprintf(buf + 0x40, rilgar_fmt_number, hd->race_ammo);
+        return e->w;
+    sprintf(buf + 64, rilgar_fmt_number, hd->race_ammo);
     py = pal_mode ? 10 : 18;
-    px = *(int *)(e + 0x50);
+    px = e->x;
     if (*(unsigned char *)gSpecialItems == 0) {
         py = pal_mode ? 10 : 18;
     } else {
         px = *(int *)&(rilgar_counter_box_alt_x);
         py = *(int *)&(rilgar_counter_box_alt_y);
     }
-    draw_stretchable_ui_frame(px - 0x18, py, *(int *)&(rilgar_counter_frame_width), 32, 96);
-    w = GetIconFrame(0x7558, 2);
+    draw_stretchable_ui_frame(px - 24, py, *(int *)&(rilgar_counter_frame_width), 32, 96);
+    w = GetIconFrame(HUD_ICON_GAUGE, 2);
     draw_hud_sprite(w, px, py, 32, 32, 128);
-    print_text_with_texture_3_v(px + 0x29, py + 8, 0x80000000L, buf + 0x40, -1);
-    h2 = (char *)&g_hero;
-    if (*(unsigned char *)(h2 + 0x8CE) != 0)
-        print_text_with_texture_3_v(px + 0x28, py + 7, 0x80E08060L, buf + 0x40, -1);
+    print_text_with_texture_3_v(px + 41, py + 8, 0x80000000L, buf + 64, -1);
+    hero = &g_hero;
+    if (hero->race_ammo != 0)
+        print_text_with_texture_3_v(px + 40, py + 7, 0x80E08060L, buf + 64, -1);
     else
-        print_text_with_texture_3_v(px + 0x28, py + 7, 0x80202080L, buf + 0x40, -1);
-    return *(int *)(e + 0x58);
+        print_text_with_texture_3_v(px + 40, py + 7, 0x80202080L, buf + 64, -1);
+    return e->w;
 }
-typedef struct {
-    char pad0[88];
-    int w;
-    int h;
-    char pad60[12];
-    int unk6C;
-} HudElem_002670A0;
 extern Hero hero_002670A0 __asm__("D_0013F450");
 extern int g_screen_extent_r[] __asm__("D_0013E600");
 extern int pal_mode_r __asm__("D_0015EE80") MACRO_ADDR;
@@ -523,14 +502,14 @@ extern void print_text_with_texture_3_r(int x, int y, u64 color, char *text, int
 /* Draws the race timer HUD: the lap count line when laps are shown, then the time split into minutes, seconds and
    hundredths; returns the element's width.
    Adapted from Lombyte's project (GPL-3.0) for PAL: src/overlays/shared/ui/hud/002661a0.c, FUN_L05_00266710. */
-int draw_hud_timer(HudElem_002670A0 *e) {
+int draw_hud_timer(HudElement *e) {
     char buf[64];
     int y0, y1, y2;
     int frames, per_min, per_sec;
     int min, sec, hund;
     int x;
 
-    if (e->unk6C <= 0) {
+    if (e->slide <= 0) {
         return 0;
     }
     y0 = -(pal_mode_r ? D_L05_0015FAD0_002670A0 + 10 : D_L05_0015FAD0_002670A0 + 18) + g_screen_extent_r[1];

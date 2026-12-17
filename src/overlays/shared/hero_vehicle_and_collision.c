@@ -37,6 +37,8 @@
 #include "overlays/shared/weapon_hud_and_counters.h"
 #include "overlays/shared/bolts_and_wrench.h"
 #include "enums/ground_type.h"
+#include "structs/hud.h"
+#include "enums/hud_icon.h"
 
 extern int gameplay_event_frame_count MACRO_ADDR;
 extern unsigned char hero_globals_base[] NOT_SDA;
@@ -2479,8 +2481,8 @@ int try_transition_hero_water_state(void) {
             decrement = 0;
         } else {
             decrement = 10000 / (scale_ticks(60) * 15);
-            queue_animation_update(4, 0x753F, hud_init_particles, hud_update_particles, draw_hud_stars,
-                                   &g_hero.underwater_air, 10000);
+            show_hud_element(HUD_SLOT_AIR, HUD_ICON_STAR, hud_init_particles, hud_update_particles, draw_hud_stars,
+                             &g_hero.underwater_air, 10000);
         }
         g_hero.underwater_air -= decrement;
         if (g_hero.underwater_air < 0)

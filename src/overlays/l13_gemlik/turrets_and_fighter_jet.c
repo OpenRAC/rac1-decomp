@@ -3043,7 +3043,7 @@ void JetFighterUpdateL13(Jet47 *m) {
             *(int *)((char *)((JetPlayer47 *)VIA_BASE(g_hero))->moby + 0x98) = 0;
             HeroEnterMoveState(HERO_STATE_IDLE, 1);
             jet_end_mount(0);
-            set_animation_parameter(((JetPlayer47 *)VIA_BASE(g_hero))->weapon, 0);
+            set_hud_element_flags(((JetPlayer47 *)VIA_BASE(g_hero))->weapon, 0);
             qcopy(m->position, d->spawn_position);
             qcopy(m->rotation, d->spawn_rotation);
             m->scale = m->model->scale;

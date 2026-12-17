@@ -220,7 +220,7 @@ void FighterJetUpdate(FighterJet1379 *moby) {
                 g->p2080->i98 = 0;
                 l17_HeroEnterMoveState(HERO_STATE_IDLE, 1);
                 jet_end_mount(0);
-                set_animation_parameter(g->h160C, 0);
+                set_hud_element_flags(g->h160C, 0);
                 qcopy(moby->pos, d->v40);
                 qcopy(moby->rot, d->v50);
                 moby->scale = *(float *)(moby->cls + 0x24);

@@ -180,15 +180,16 @@ void update_vendor_purchase(void) {
                         gBolts = gBolts - price;
                         build_vendor_menu_rows(vendor_menu_r4.f40 != 0);
                         if (vendor_menu_r4.f50 != -1)
-                            set_animation_parameter(vendor_menu_r4.f50, 0);
+                            set_hud_element_flags(vendor_menu_r4.f50, 0);
                         vendor_menu_r4.f50 = -1;
                         if (vendor_menu_r4.e[vendor_menu_r4.idx].sel == 1) {
-                            vendor_menu_r4.f50 = queue_animation_update(
-                                48, vendor_menu_r4.e[vendor_menu_r4.idx].item + 0xEA60,
-                                initialize_numeric_hud_timer_and_base_dimensions, Hud_UpdateCounter,
-                                draw_weapon_ammo_hud_panel,
-                                &weapon_ammo_counts[vendor_menu_r4.e[vendor_menu_r4.idx].item],
-                                item_price_table[vendor_menu_r4.e[vendor_menu_r4.idx].item].max_ammo);
+                            vendor_menu_r4.f50 =
+                                show_hud_element(HUD_SLOT_AMMO | HUD_KEEP_VISIBLE | HUD_SWAP_AT_ONCE,
+                                                 vendor_menu_r4.e[vendor_menu_r4.idx].item + HUD_ICON_WEAPON_FIRST,
+                                                 initialize_numeric_hud_timer_and_base_dimensions, Hud_UpdateCounter,
+                                                 draw_weapon_ammo_hud_panel,
+                                                 &weapon_ammo_counts[vendor_menu_r4.e[vendor_menu_r4.idx].item],
+                                                 item_price_table[vendor_menu_r4.e[vendor_menu_r4.idx].item].max_ammo);
                         } else {
                             if (vendor_menu_r4.count - 1 < vendor_menu_r4.idx) {
                                 vendor_menu_r4.idx = vendor_menu_r4.count - 1;

@@ -1454,7 +1454,7 @@ extern Moby *select_morphoray_target_and_adjust_aim_r(void *, void *, void *, vo
 
 extern float *get_moby_target_info_r(Moby *) __asm__("func_L00_0025D390");
 
-extern int queue_animation_update_r(int, int, void *, void *, void *, int *, int) __asm__("func_001FFB38");
+extern int show_hud_element_r(int, int, void *, void *, void *, int *, int) __asm__("func_001FFB38");
 extern int truncate_float_to_s32_r2(float) __asm__("func_001FA898");
 
 extern void update_beam_ring_rail_and_pulse_effects_r(void *) __asm__("func_L00_002BE3A8");
@@ -1553,8 +1553,8 @@ void morphoray_update(Moby *m) {
                     if (p->total <= 1.0f) {
                         p->left = 0.0f;
                     }
-                    p->snd = queue_animation_update_r(4, 0x7533, hud_init_particles, hud_update_particles,
-                                                      draw_uniform_size_hud_stars, &D_L00_001617BC_2BDAF0, 10000);
+                    p->snd = show_hud_element_r(4, 0x7533, hud_init_particles, hud_update_particles,
+                                                draw_uniform_size_hud_stars, &D_L00_001617BC_2BDAF0, 10000);
                 }
             }
             {

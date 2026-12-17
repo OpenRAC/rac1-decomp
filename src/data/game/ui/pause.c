@@ -19,7 +19,7 @@ u8 last_weapon_id[8] DATA_SECTION(D_00141760) = {0};
 
 u8 usage_stats_entry21_count[24] DATA_SECTION(D_001419F0) = {0};
 
-u8 pause_iop_sprite_lists[8] DATA_SECTION(D_00141FA0) = {0};
+u8 quick_select_items[8] DATA_SECTION(D_00141FA0) = {0};
 
 u8 D_00141FA8[8] DATA_SECTION(D_00141FA8) = {0};
 

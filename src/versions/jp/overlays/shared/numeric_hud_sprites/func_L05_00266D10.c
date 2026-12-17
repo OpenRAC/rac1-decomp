@@ -1,12 +1,13 @@
 /* The JP version. The shared one, in src/overlays/shared/numeric_hud_sprites.c, says what it does. */
-int draw_hud_progress_and_rank(char *e) {
+int draw_hud_progress_and_rank(HudElement *e) {
     char buf[80] __attribute__((aligned(16)));
     int x, y, y1, tx, px, py, w;
     int pal;
     char *hd;
-    char *t, *f, *h2;
+    char *t, *f;
+    Hero *hero;
 
-    if (*(int *)(e + 0x6C) <= 0)
+    if (e->slide <= 0)
         return 0;
     pal = pal_mode;
     x = hud_sub_66D10(g_screen_extent[1], pal, &rilgar_progress_frame_bottom);
@@ -47,10 +48,10 @@ int draw_hud_progress_and_rank(char *e) {
     print_text_with_texture_3_v(tx + 1, y1, 0x80000000L, buf, -1);
     print_text_with_texture_3_v(tx, y, *(int *)&(rilgar_progress_label_color), buf, -1);
     if (g_current_level_index != LEVEL_KALEBO3)
-        return *(int *)(e + 0x58);
+        return e->w;
     sprintf(buf + 0x40, rilgar_fmt_number, *(unsigned char *)(hd + 0x8CE));
     py = pal_mode ? 10 : 18;
-    px = *(int *)(e + 0x50);
+    px = e->x;
     if (*(unsigned char *)gSpecialItems == 0) {
         py = pal_mode ? 10 : 18;
     } else {
@@ -58,13 +59,13 @@ int draw_hud_progress_and_rank(char *e) {
         py = *(int *)&(rilgar_counter_box_alt_y);
     }
     draw_stretchable_ui_frame(px - 0x18, py, *(int *)&(rilgar_counter_frame_width), 32, 96);
-    w = GetIconFrame(0x7558, 2);
+    w = GetIconFrame(HUD_ICON_GAUGE, 2);
     draw_hud_sprite(w, px, py, 32, 32, 128);
     print_text_with_texture_3_v(px + 0x29, py + 8, 0x80000000L, buf + 0x40, -1);
-    h2 = (char *)&g_hero;
-    if (*(unsigned char *)(h2 + 0x8CE) != 0)
+    hero = &g_hero;
+    if (hero->race_ammo != 0)
         print_text_with_texture_3_v(px + 0x28, py + 7, 0x80E08060L, buf + 0x40, -1);
     else
         print_text_with_texture_3_v(px + 0x28, py + 7, 0x80202080L, buf + 0x40, -1);
-    return *(int *)(e + 0x58);
+    return e->w;
 }

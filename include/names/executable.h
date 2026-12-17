@@ -428,11 +428,11 @@
 #define find_help_entry                                        func_001FF4F8
 #define push_help_history                                      func_001FF560
 #define init_hud                                               func_001FF6B8
-#define queue_animation_update                                 func_001FFB38
-#define apply_pending_animation                                func_001FFC48
+#define show_hud_element                                       func_001FFB38
+#define start_hud_element                                      func_001FFC48
 #define remove_hud_item                                        func_001FFCB0
-#define load_animation_definition                              func_001FFD30
-#define set_animation_parameter                                func_001FFDA0
+#define set_hud_element_icon                                   func_001FFD30
+#define set_hud_element_flags                                  func_001FFDA0
 #define copy_text_to_shared_buffer                             func_001FFE88
 #define update_hud                                             func_001FFFB8
 #define draw_hud_sprite                                        func_00200468
@@ -2336,7 +2336,7 @@
 #define setlocale_r_stripped_tail                              func_001144D0
 #define setlocale_stripped_tail                                func_001144E8
 #define link_hud_bank_tail                                     func_001FF950
-#define load_animation_definition_tail                         func_001FFD98
+#define set_hud_element_icon_tail                              func_001FFD98
 #define hud_set_bar_value_by_id_tail                           func_001FFE18
 #define copy_text_to_shared_buffer_tail                        func_001FFF08
 #define update_hud_tail                                        func_00200190
@@ -2567,7 +2567,7 @@
 #define wrench_return_position                                 D_001404C0
 #define usage_stats                                            D_00141948
 #define active_message_records                                 D_00141F08
-#define pause_iop_sprite_lists                                 D_00141FA0
+#define quick_select_items                                     D_00141FA0
 #define cd_read_active                                         D_001517D8
 #define queued_dialogue_id                                     D_001517EC
 #define music_player_main                                      D_00151804

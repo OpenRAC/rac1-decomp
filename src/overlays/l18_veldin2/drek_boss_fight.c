@@ -40,6 +40,8 @@
 #include "overlays/l18_veldin2/deplanetizer_and_gadgebots.h"
 #include "overlays/l18_veldin2/flagged_pvar_word.h"
 #include "overlays/shared/effect_particle_updates.h"
+#include "structs/hud.h"
+#include "enums/hud_icon.h"
 extern Hero g_hero;
 extern char voice_pool[];
 
@@ -2040,7 +2042,7 @@ void update_drek_boss_damage_and_phase_transitions(char *moby) {
                 RerollEffectCounter(moby, (short *)&boss_data->p34[0x2C]);
                 if (boss_data->f38C == 0.0f) {
                     if (boss_data->f368 != -1) {
-                        set_animation_parameter(boss_data->f368, 0);
+                        set_hud_element_flags(boss_data->f368, 0);
                         boss_data->f368 = -1;
                     }
                     ((Moby *)moby)->state = 26;
@@ -2619,7 +2621,7 @@ void update_drek_boss_state_dependent_scalars(char *moby) {
                 if (*(short *)(m + 0x86) == 18) {
                     release_moby_camera_control(m);
                     if (d->f368 != -1) {
-                        set_animation_parameter(d->f368, 0);
+                        set_hud_element_flags(d->f368, 0);
                         d->f368 = -1;
                     }
                     if (((Moby *)moby)->state >= 2) {
@@ -2643,8 +2645,9 @@ void update_drek_boss_state_dependent_scalars(char *moby) {
         p2 = &d->cam_dist_vel;
         p3 = &d->cam_height_vel;
         if (d->f38C > 0.0f) {
-            d->f368 = queue_animation_update(22, 0xFFFF, (int)reset_numeric_hud_element, (int)Hud_UpdateCounter,
-                                             (int)draw_segmented_hud_meter_base + 0x20, (int)d->p36C, 350);
+            d->f368 =
+                show_hud_element(HUD_SLOT_METER | HUD_KEEP_VISIBLE, HUD_NO_ICON, (int)reset_numeric_hud_element,
+                                 (int)Hud_UpdateCounter, (int)draw_segmented_hud_meter_base + 0x20, (int)d->p36C, 350);
         }
     }
     ApproachWithVelocity_p(p0, x, p2, l18_drek_boss_scalar_acceleration_and_braking_gp * g_frame_time_sq,

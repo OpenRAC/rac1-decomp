@@ -36,6 +36,8 @@
 #include "overlays/shared/ship_mode_and_level_entry.h"
 #include "overlays/shared/pause_menu.h"
 #include "overlays/shared/vendor_screen_drawing.h"
+#include "structs/hud.h"
+#include "enums/hud_icon.h"
 extern char item_available[];
 extern char map_coverage_pages[];
 
@@ -147,7 +149,7 @@ void run_level_main_loop(void) {
     rendered_frame_count_r = 0;
     sce_gs_sync_v(0);
     PutDispBuffer();
-    music_StartTrack(((Music *)cd_read_state_r)->track, 1, 0x400);
+    music_StartTrack(((Music *)cd_read_state_r)->track, 1, 1024);
     if ((g_current_level_index_r == one && level_available_base_r[0] == 0) ||
         (g_current_level_index_r == LEVEL_VELDIN1 && D_0013D498_2465F8[0] != 0)) {
         music_Unpause();
@@ -251,10 +253,11 @@ void run_level_main_loop(void) {
                 SetupGifPaging(0);
                 size = 272.0f;
                 VU1_addGSregister(0x47, 0x3004B);
-                t = GetIconFrame(0x755D, 0);
+                t = GetIconFrame(HUD_ICON_CONTINUE, 0);
                 draw_hud_sprite(t, 50, 300, 64, 64, 128);
                 ang = (float)(rendered_frame_count_r % n) * -DEG(360) / (float)n;
-                draw_rotated_sprite_r(1312.0f, 5312.0f, 64, 64, GetFrameTex(GetIconFrame(0x755D, 1)), size, size, ang);
+                draw_rotated_sprite_r(1312.0f, 5312.0f, 64, 64, GetFrameTex(GetIconFrame(HUD_ICON_CONTINUE, 1)), size,
+                                      size, ang);
                 DoGifPaging();
             }
         }
@@ -311,7 +314,7 @@ void run_level_main_loop(void) {
             music_Stop();
             load_level_archive_resources(0, full);
             cinematic_mode_r = 0;
-            music_StartTrack(((Music *)cd_read_state_r)->track, 1, 0x400);
+            music_StartTrack(((Music *)cd_read_state_r)->track, 1, 1024);
             init_hud();
         }
         per = 600;
@@ -403,11 +406,11 @@ void initialize_level_map_archive(void) {
         second_size = archive[2] - archive[1];
         gl[5] = Hud_HeapAlloc(second_size, 0, (char *)heap_tag, 748);
         FastMemCopy((void *)gl[5], (char *)archive + archive[1], second_size);
-        gl[2] = Hud_HeapAlloc(0x1000, 0, (char *)heap_tag, 755);
+        gl[2] = Hud_HeapAlloc(4096, 0, (char *)heap_tag, 755);
         for (i = 0; i < 8; i++) {
             map_menu_state[12 + i * 4] = -1;
             map_menu_state[13 + i * 4] = -1;
-            map_menu_state[14 + i * 4] = map_menu_state[2] + i * 0x200;
+            map_menu_state[14 + i * 4] = map_menu_state[2] + i * 512;
         }
         w = Hud_HeapAlloc(0x8000, 0, render_archive_source_file, 764);
         level_data = map_coverage_pages + map_menu_state[0x89] * 0x800;
@@ -552,7 +555,7 @@ void initialize_render_archive_transfer(void) {
             state->loaded = 1;
             state->transfer_bytes = bytes;
             send_dma_to_stash_slot(state->buffer, state->file_handle, 0, bytes);
-            state->level_slot = g_current_level_index + 0x100;
+            state->level_slot = g_current_level_index + 256;
             state->last_transfer_bytes = bytes;
             state->active = 1;
             state->load_state = -2;
@@ -561,7 +564,7 @@ void initialize_render_archive_transfer(void) {
         if (map_menu_state.file_handle != -1) {
             map_menu_state.last_transfer_bytes = map_menu_state.transfer_bytes;
             stash_receive_data(map_menu_state.buffer, map_menu_state.file_handle, 0, map_menu_state.transfer_bytes, 0);
-            map_menu_state.level_slot = gHaveMapOMatic != 0 ? g_current_level_index + 0x100 : g_current_level_index;
+            map_menu_state.level_slot = gHaveMapOMatic != 0 ? g_current_level_index + 256 : g_current_level_index;
             map_menu_state.active = 1;
             map_menu_state.load_state = -2;
             return;

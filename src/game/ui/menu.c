@@ -8,6 +8,7 @@
 #include "asm_functions/executable.h"
 #include "game/ui/hud.h"
 #include "game/ui/help.h"
+#include "structs/hud.h"
 
 /*
  * menu.cpp in the original source; text 0x2071A8-0x209A60.
@@ -75,7 +76,7 @@ extern unsigned char menu_item_enabled_2 NOT_SDA;
 int map_filter_l01_4(int arg0, float unused1, float unused2, float arg1) {
     int is16 = hero_control_mode_early == 16;
 
-    if (arg0 < 0x100) {
+    if (arg0 < 256) {
         if (menu_item_enabled_2 != 0) {
             return 1;
         }
@@ -88,7 +89,7 @@ int map_filter_l01_4(int arg0, float unused1, float unused2, float arg1) {
 /* The struct's address in a local keeps one base register for both
    field reads. */
 int map_filter_l01_5(int reveal_test_selector, float unused1, float unused2, float reveal_test_value) {
-    if (reveal_test_selector < 0x100) {
+    if (reveal_test_selector < 256) {
         struct Hero *hero_ptr = (struct Hero *)&g_hero;
         return hero_ptr->state.control_mode == HERO_MODE_SWIM ||
                hero_ptr->state.control_mode == HERO_MODE_WATER_SURFACE || hero_ptr->base_condition == 1;
@@ -180,7 +181,7 @@ s32 map_filter_l07_0(s32 projected_x, s32 projected_y, f32 x, f32 y, f32 z) {
         return 0;
     } else {
         special_state = 0;
-        if ((u32)(g_hero_r.state.control_mode - 0x11) < 2 || g_hero_r.base_condition == 1) {
+        if ((u32)(g_hero_r.state.control_mode - 17) < 2 || g_hero_r.base_condition == 1) {
             special_state = 1;
         }
         if (special_state && point_is_clockwise(projected_x, projected_y, 299, 184, 314, 242) &&
@@ -238,7 +239,7 @@ int map_filter_l07_2(int arg0, int arg1) {
     }
     {
         int a = point_is_clockwise(arg0, arg1, 143, 277, 328, 331);
-        int b = point_is_clockwise(arg0, arg1, 231, 0x108, 295, 356);
+        int b = point_is_clockwise(arg0, arg1, 231, 264, 295, 356);
         if (a == 0 && b == 0) {
             return 0;
         }
@@ -252,7 +253,7 @@ int map_filter_l07_2(int arg0, int arg1) {
     }
     {
         int a = point_is_clockwise(arg0, arg1, 306, 355, 321, 204);
-        int b = point_is_clockwise(arg0, arg1, 194, 0x108, 416, 302);
+        int b = point_is_clockwise(arg0, arg1, 194, 264, 416, 302);
         if (!a && !b) {
             return 0;
         }
@@ -388,7 +389,7 @@ extern int hero_control_mode NOT_SDA;
 
 /* Map filter: above y 0x100 needs hero control mode 15, else menu item flag 41. */
 int map_filter_l08_0(int arg0, int arg1) {
-    if (arg1 >= 0x101) {
+    if (arg1 >= 257) {
         return hero_control_mode == HERO_MODE_GRIND;
     }
     return menu_item_enabled_41 != 0;
@@ -668,10 +669,10 @@ void save_map_coverage(int arg0) {
 
     noop_memory_callback();
     if (level_map_selection[0xA] == 0) {
-        FastMemSet((void *)arg0, 0, 0x800);
+        FastMemSet((void *)arg0, 0, 2048);
         return;
     }
-    n = compress_map_coverage((void *)arg0, 0x800, level_map_selection[5], level_map_selection[3]);
+    n = compress_map_coverage((void *)arg0, 2048, level_map_selection[5], level_map_selection[3]);
     if (n == -1) {
         downsample_map_coverage((void *)arg0);
     }
@@ -774,7 +775,7 @@ void decode_compressed_occlusion_map(void *dst, unsigned char *ctrl, int spans) 
                 *to++ = *from++;
             } while (from < cursor);
         }
-        FastMemSet((void *)0x70002000, 0, 0x400);
+        FastMemSet((void *)0x70002000, 0, 1024);
         cursor = wrapped;
     }
 }
@@ -858,9 +859,9 @@ void downsample_map_coverage(void *arg0) {
     bits = map_coverage_nibble_contribution_table;
     src = map_coverage_buffer;
     out = dst;
-    for (i = 0; i < 0x200; i++) {
+    for (i = 0; i < 512; i++) {
         if ((i & 3) == 0) {
-            FastMemSet(acc, 0, 0x200);
+            FastMemSet(acc, 0, 512);
         }
         for (j = 0; j < 128; j += 2) {
             unsigned int b = *src++;
@@ -989,7 +990,7 @@ typedef struct {
 
 extern int marker_half_size MACRO_ADDR;
 
-extern char hud_state[];
+extern HudState hud_state;
 
 /* Draw the level's map markers inside the given screen rectangle, scaled by map zoom. */
 void draw_map_markers(int left, int top, int right, int bottom) {
@@ -1005,7 +1006,7 @@ void draw_map_markers(int left, int top, int right, int bottom) {
         world_to_map_coords(&nx, &ny, g_current_level_index, m->x, m->y);
         sx = left + (int)((float)(right - left) * nx);
         sy = top + (int)((float)(bottom - top) * ny);
-        if (sx < -0x199 || sy < -0x199 || sx >= 0x219A || sy >= 0x1B9A) {
+        if (sx < -0x199 || sy < -0x199 || sx >= 0x219A || sy >= 7066) {
             m++;
             continue;
         }
@@ -1018,16 +1019,15 @@ void draw_map_markers(int left, int top, int right, int bottom) {
             float *sc =
                 (float
                      *)(st +
-                        0x2D); /* the zoom scale table, at 0xB4 of the same block (the assembly's marker_scale_by_level) */
-            char *arena = hud_state;
-            unsigned char *e =
-                (unsigned char *)(*(char **)(arena + 0x24) + *(short *)(*(char **)(arena + 0x20) + tex * 4 + 2) * 8);
+                        45); /* the zoom scale table, at 0xB4 of the same block (the assembly's marker_scale_by_level) */
+            HudState *hud = &hud_state;
+            HudTexture *image = &hud->images[hud->frames[tex].image];
             float scale = (2.0f * sc[st[0x89]] + 5.0f) / 13.0f;
-            float w = scale * (float)(1 << (e[6] + 4));
+            float w = scale * (float)(1 << (image->width_log2 + 4));
 
-            draw_hud_sprite_subpixel(tex, sx - (int)(scale * (float)(1 << (e[6] + 3))),
-                                     sy - (int)(scale * (float)(1 << (e[7] + 3))), (int)w,
-                                     (int)(scale * (float)(1 << (e[7] + 4))), 128);
+            draw_hud_sprite_subpixel(tex, sx - (int)(scale * (float)(1 << (image->width_log2 + 3))),
+                                     sy - (int)(scale * (float)(1 << (image->height_log2 + 3))), (int)w,
+                                     (int)(scale * (float)(1 << (image->height_log2 + 4))), 128);
         }
         m++;
     }

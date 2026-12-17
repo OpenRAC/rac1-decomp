@@ -288,9 +288,9 @@ unsigned char *initialize_level_render_state(LevelHeaderE9EC8 *hdr) {
     FRowE9EC8 *t3;
 
     p = level_resource_buffers_data_end;
-    ((void (*)(void *, int, int))FastMemSet)(g_hero, 0, 0x2310);
+    ((void (*)(void *, int, int))FastMemSet)(g_hero, 0, 8976);
     ((void (*)(void *, int, int))FastMemSet)(gCamera, 0, 928);
-    ((void (*)(void *, int, int))FastMemSet)(level_start_cleared_state, 0, 0x180);
+    ((void (*)(void *, int, int))FastMemSet)(level_start_cleared_state, 0, 384);
     if (pal_mode != 0) {
         if (frame_scale == 1.0f) {
             set_video_timing(1);
@@ -332,9 +332,9 @@ unsigned char *initialize_level_render_state(LevelHeaderE9EC8 *hdr) {
     part_clip_dist = 0x1F4000;
     SetBackgroundColor(view_context.x23C, view_context.x240, view_context.x244);
     ((void (*)(void *))VU0_loadMicroProgram)(frame_vu0_micro_program);
-    FastMemZero16(point_lights, 0x100);
-    FastMemZero16(point_light_data, 0x180);
-    FastMemZero16(dir_lights, 0x400);
+    FastMemZero16(point_lights, 256);
+    FastMemZero16(point_light_data, 384);
+    FastMemZero16(dir_lights, 1024);
 
     lc = (unsigned char *)hdr + hdr->x4;
     n = *(int *)lc;
@@ -557,14 +557,14 @@ unsigned char *initialize_level_render_state(LevelHeaderE9EC8 *hdr) {
     moby_instance_end = resident_object_pool;
     *((unsigned char *)resident_object_pool + 0x20) = 255;
     g_moby_vars = p;
-    p += 0x2000;
+    p += 8192;
     part_instance_pool = p;
     moby_instance_perm_end = (Ent100E9EC8 *)((unsigned char *)resident_object_pool + 0x3F00);
     p += 0x20000;
     part_slot_high_water = -1;
     part_slot_search_start = 0;
     part_active_count = 0;
-    FastMemZero16(part_slot_bitmap, 0x200);
+    FastMemZero16(part_slot_bitmap, 512);
     for (e = resident_object_pool; e != moby_instance_perm_end; e++) {
         e->x36 = 0x7F80;
     }
@@ -730,7 +730,7 @@ void transition_load_wad(void) {
     WadSound *snd;
     TextEntry *te;
     WadTex *new_var2;
-    s32 k_800 = 0x800;
+    s32 k_800 = 2048;
     s32 adj;
     s64 t;
     s64 u;
@@ -822,7 +822,7 @@ void transition_load_wad(void) {
     new_var3 = data + hdr->x64;
     new_var4 = hdr->x54;
     ParseParticleTexs(((u8 *)hdr) + (new_var = hdr->x6C), new_var3, ((u8 *)hdr) + new_var4, hdr->x50);
-    sceGsSetDefLoadImage(li, (g_gs_texture_allocation_cursor_r << 8) >> 16, 4, 0, 0, 0, 0x100, 128);
+    sceGsSetDefLoadImage(li, (g_gs_texture_allocation_cursor_r << 8) >> 16, 4, 0, 0, 0, 256, 128);
     flush_cache(0);
     sceGsExecLoadImage(li, data + hdr->x84);
     wait_for_graphics_pipeline_idle(0, 0);
@@ -1043,7 +1043,7 @@ void update_gameplay_frame(void) {
             language_intro_overlay_alpha_r =
                 (s32)(FastCos((intro_overlay_timer_r - scale_game_frame_count(120)) % 60 * DEG(6) + -DEG(180)) *
                       32.0f) +
-                0x60;
+                96;
         }
         if (pad0_pressed_r[0] & 0x840) {
             enter_main_menu();
@@ -1142,7 +1142,7 @@ void Transition_DefaultDraw(s32 *arg0) {
     AA_BlurPass();
     ResetGsRegisters();
     if (intro_overlay_alpha != 0) {
-        DrawTexturedQuad(236, 16, 0x100, 128, 0, 0, 0x100, 128, (long)(intro_overlay_alpha << 24 | 0x808080),
+        DrawTexturedQuad(236, 16, 256, 128, 0, 0, 256, 128, (long)(intro_overlay_alpha << 24 | 0x808080),
                          (intro_overlay_tex0));
     }
     if (language_intro_overlay_alpha != 0) {
@@ -1150,7 +1150,7 @@ void Transition_DefaultDraw(s32 *arg0) {
         if (n < 0) {
             n = 0;
         }
-        DrawTexturedQuad(160, frame_size[0] - 0x50, 192, 96, 0, 0, 0x100, 128,
+        DrawTexturedQuad(160, frame_size[0] - 80, 192, 96, 0, 0, 256, 128,
                          (long)(language_intro_overlay_alpha << 24 | 0x808080), GetEffectTex_v(n + 4));
     }
     DoGifPaging();
@@ -1296,16 +1296,16 @@ void transition_do_transition(void) {
     p += ((u32)first_size + 0xF) & alignment_mask;
     hdr->chunk[2].size = Load(p, tbl->wad_chunks[2].sector, tbl->wad_chunks[2].size);
     hdr->chunk[2].off = p - (u8 *)hdr;
-    p += ((u32)hdr->chunk[2].size + 0xF) & alignment_mask;
+    p += ((u32)hdr->chunk[2].size + 15) & alignment_mask;
     hdr->chunk[3].size = Load(p, tbl->wad_chunks[3].sector, tbl->wad_chunks[3].size);
     hdr->chunk[3].off = p - (u8 *)hdr;
-    p += ((u32)hdr->chunk[3].size + 0xF) & alignment_mask;
+    p += ((u32)hdr->chunk[3].size + 15) & alignment_mask;
     hdr->chunk[4].size = Load(p, tbl->wad_chunks[4].sector, tbl->wad_chunks[4].size);
     hdr->chunk[4].off = p - (u8 *)hdr;
-    p += ((u32)hdr->chunk[4].size + 0xF) & alignment_mask;
+    p += ((u32)hdr->chunk[4].size + 15) & alignment_mask;
     hdr->chunk[5].size = Load(p, tbl->wad_chunks[5].sector, tbl->wad_chunks[5].size);
     hdr->chunk[5].off = p - (u8 *)hdr;
-    p += ((u32)hdr->chunk[5].size + 0xF) & alignment_mask;
+    p += ((u32)hdr->chunk[5].size + 15) & alignment_mask;
     hdr->chunk[0].size = Load(p, tbl->wad_chunks[0].sector, tbl->wad_chunks[0].size);
     hdr->chunk[0].off = p - (u8 *)hdr;
     Hud_HeapReset();

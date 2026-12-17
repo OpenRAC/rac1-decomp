@@ -21,6 +21,8 @@
 #include "core/libc/sprintf.h"
 #include "overlays/shared/particle_type_registry.h"
 #include "overlays/shared/effect_particle_updates.h"
+#include "structs/hud.h"
+#include "enums/hud_icon.h"
 extern struct Hero g_hero;
 /* Break fragment: velocity, spin, life and gravity. */
 struct BreakFragmentVars {
@@ -1373,8 +1375,8 @@ void update_timed_hud_visibility(void) {
         (*(int *)&timed_hud_handle) = -1;
     } else if ((*(int *)&timed_hud_handle) == -1) {
         (*(int *)&timed_hud_handle) =
-            queue_animation_update(12, 0, (void *)((char *)draw_uniform_size_hud_stars + 0x340), DefaultVtbl_DeleteMoby,
-                                   draw_hud_text_panel, 0, 0);
+            show_hud_element(HUD_SLOT_TEXT, 0, (void *)((char *)draw_uniform_size_hud_stars + 0x340),
+                             DefaultVtbl_DeleteMoby, draw_hud_text_panel, 0, 0);
     } else {
         hud_keep_visible((*(int *)&timed_hud_handle), 10);
     }

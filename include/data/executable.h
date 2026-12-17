@@ -40,7 +40,7 @@ extern char D_00141FC0[];
 extern char level_render_state_base[];
 extern char moby_vu1_data[];
 extern unsigned char normal_font_metrics[];
-extern int pause_iop_sprite_lists[];
+extern int quick_select_items[];
 extern int radial_select_choice[];
 extern int resident_class_original_field_2c[];
 extern int D_001B3900[];

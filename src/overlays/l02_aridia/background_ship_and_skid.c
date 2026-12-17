@@ -37,6 +37,8 @@
 #include "overlays/l02_aridia/hud_frame_and_sky_shells.h"
 #include "overlays/l02_aridia/sand_shark.h"
 #include "callees.h"
+#include "structs/hud.h"
+#include "enums/hud_icon.h"
 extern Hero g_hero;
 
 extern struct Hero g_hero;
@@ -543,9 +545,9 @@ void update_skid_mcmarx_relocation_sequence(char *moby) {
     if (data->state == 1) {
         if (is_point_inside_clip_volume(hero_pos, data->clip_volume) == 0) {
             data->state = 0;
-            set_animation_parameter(data->hud_bar_a, 0);
+            set_hud_element_flags(data->hud_bar_a, 0);
             data->hud_bar_a = -1;
-            set_animation_parameter(data->hud_bar_b, 0);
+            set_hud_element_flags(data->hud_bar_b, 0);
             data->hud_bar_b = -1;
             return;
         }
@@ -555,9 +557,9 @@ void update_skid_mcmarx_relocation_sequence(char *moby) {
             return;
         data->state = 2;
         FadeToBlack(scale_ticks(16));
-        set_animation_parameter(data->hud_bar_a, 0);
+        set_hud_element_flags(data->hud_bar_a, 0);
         data->hud_bar_a = -1;
-        set_animation_parameter(data->hud_bar_b, 0);
+        set_hud_element_flags(data->hud_bar_b, 0);
         table = l02_cuboids;
         entry_off = data->entry_index << 7;
         mobys = table;
@@ -585,11 +587,12 @@ void update_skid_mcmarx_relocation_sequence(char *moby) {
         if (is_point_inside_clip_volume(hero_pos, data->clip_volume) != 0) {
             data->state = 1;
             data->hud_bar_b =
-                queue_animation_update(21, 2000, initialize_numeric_hud_timer_and_base_dimensions,
-                                       update_hud_counter_transition, draw_hud_counter, &data->hud_value_a, 100);
-            data->hud_bar_a =
-                queue_animation_update(23, 2001, initialize_numeric_hud_timer_and_base_dimensions,
-                                       update_hud_counter_transition, draw_hud_counter, &data->hud_value_b, 7);
+                show_hud_element(HUD_SLOT_COUNTER_A | HUD_KEEP_VISIBLE, HUD_ICON_COUNTER_A,
+                                 initialize_numeric_hud_timer_and_base_dimensions, update_hud_counter_transition,
+                                 draw_hud_counter, &data->hud_value_a, 100);
+            data->hud_bar_a = show_hud_element(HUD_SLOT_NOTICE | HUD_KEEP_VISIBLE, HUD_ICON_COUNTER_B,
+                                               initialize_numeric_hud_timer_and_base_dimensions,
+                                               update_hud_counter_transition, draw_hud_counter, &data->hud_value_b, 7);
         }
     }
 }

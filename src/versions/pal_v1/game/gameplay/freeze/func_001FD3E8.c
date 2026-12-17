@@ -142,7 +142,7 @@ void update_mode_freeze(void) {
                         h3 = g_hero;
                         p7 = *(int *)(h3 + 0x880);
                         if (p7 != -1) {
-                            set_animation_parameter(p7, 0);
+                            set_hud_element_flags(p7, 0);
                             *(int *)(h3 + 0x880) = -1;
                         }
                         decrement_resource_counter();

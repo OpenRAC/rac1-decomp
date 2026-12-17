@@ -89,8 +89,8 @@ void morphoray_update(Moby *m) {
                     if (p->total <= 1.0f) {
                         p->left = 0.0f;
                     }
-                    p->snd = queue_animation_update_r(4, 0x7533, hud_init_particles, hud_update_particles,
-                                                      draw_uniform_size_hud_stars, &D_L00_001617BC_2BDAF0, 10000);
+                    p->snd = show_hud_element_r(4, 0x7533, hud_init_particles, hud_update_particles,
+                                                draw_uniform_size_hud_stars, &D_L00_001617BC_2BDAF0, 10000);
                 }
             }
             {

@@ -37,6 +37,8 @@
 #include "overlays/shared/weapon_hud_and_counters.h"
 #include "overlays/shared/moby_drops_and_death.h"
 #include "enums/hero_state.h"
+#include "structs/hud.h"
+#include "enums/hud_icon.h"
 extern Hero g_hero;
 
 /* Bolt thief: scans a fixed list of mobys for its targets. */
@@ -2143,9 +2145,9 @@ void update_batalia_bolt_pickup(Moby *m) {
                     }
                     gBolts += value;
                     level_bolts[g_current_level_index] += value;
-                    queue_animation_update(2, 0x754E, initialize_bolt_counter_hud_r,
-                                           update_bolt_counter_hud_animation_and_visibility,
-                                           draw_bolt_counter_hud_panel, &gBolts, 9999999);
+                    show_hud_element(HUD_SLOT_BOLTS, HUD_ICON_BOLTS, initialize_bolt_counter_hud_r,
+                                     update_bolt_counter_hud_animation_and_visibility, draw_bolt_counter_hud_panel,
+                                     &gBolts, 9999999);
                     if (m < batalia_mobys_last) {
                         l08_bolt_pickup_collection_marks_by_save_id.killed[(short)m->save_id] = m->mission + 2;
                         if (m->mission == 255 || (batalia_mission_group_state[m->mission] != 255 &&

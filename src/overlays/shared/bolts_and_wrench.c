@@ -38,6 +38,8 @@
 #include "overlays/shared/alpha_fade_particle_updates.h"
 #include "structs/pad.h"
 #include "enums/ground_type.h"
+#include "structs/hud.h"
+#include "enums/hud_icon.h"
 extern char g_hero[];
 extern char hero_pos[];
 extern char pad0_pressed[];
@@ -1203,8 +1205,8 @@ void collect_bolt(struct Moby *bolt) {
     level_bolts[g_current_level_index_r2] += value;
 
     k = 0.7f;
-    queue_animation_update(2, 0x754E, initialize_bolt_counter_hud, update_bolt_counter_hud_animation_and_visibility,
-                           draw_bolt_counter_hud_panel, &gBolts, 9999999);
+    show_hud_element(HUD_SLOT_BOLTS, HUD_ICON_BOLTS, initialize_bolt_counter_hud,
+                     update_bolt_counter_hud_animation_and_visibility, draw_bolt_counter_hud_panel, &gBolts, 9999999);
 
     /* two sparkles 10 units out along a random direction, spinning opposite ways */
     random_vector(&vel, g_frame_time * k, g_frame_time);

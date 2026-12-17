@@ -1577,7 +1577,7 @@ void update_hero_hoverboard_race_progress(void) {
         }
         moby_pool_4f60_r2[d->prize_giver].update_dist = 255;
         if (g_hero.trick_hud_handle != -1) {
-            set_animation_parameter(g_hero.trick_hud_handle, 0);
+            set_hud_element_flags(g_hero.trick_hud_handle, 0);
             g_hero.trick_hud_handle = -1;
         }
         decrement_resource_counter();
@@ -1604,7 +1604,7 @@ void update_hero_hoverboard_race_progress(void) {
         }
         moby_pool_4f60_r2[d->prize_giver].update_dist = 255;
         if (g_hero.trick_hud_handle != -1) {
-            set_animation_parameter(g_hero.trick_hud_handle, 0);
+            set_hud_element_flags(g_hero.trick_hud_handle, 0);
             g_hero.trick_hud_handle = -1;
         }
         decrement_resource_counter();

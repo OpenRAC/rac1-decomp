@@ -16,6 +16,8 @@
 #include "game/math/fastfunc.h"
 #include "core/libc/sprintf.h"
 #include "game/ui/help.h"
+#include "structs/hud.h"
+#include "enums/hud_icon.h"
 
 /*
  * vendor.cpp in the original source; text 0x239628-0x23B670.
@@ -55,7 +57,7 @@ void render_capture_scrolling_text(char *text, s32 start_x, s32 start_y, f32 sca
 
     blink_next_glyph = 0;
     cursor_text = text;
-    texture = GetFrameTex(GetIconFrame(0xE935, 0));
+    texture = GetFrameTex(GetIconFrame(HUD_ICON_VENDOR_FONT, 0));
     cursor_x = start_x;
     cursor_y = start_y;
 
@@ -65,7 +67,7 @@ void render_capture_scrolling_text(char *text, s32 start_x, s32 start_y, f32 sca
             return;
         }
         character = (u8)*cursor_text++;
-        glyph_index = (s32)character - 0x20;
+        glyph_index = (s32)character - 32;
 
         if (glyph_index == 66) {
             blink_next_glyph = 1;
@@ -100,7 +102,7 @@ void render_capture_scrolling_text(char *text, s32 start_x, s32 start_y, f32 sca
                         texture_u = (packed_coordinates & 0xFFFF) >> 4;
 
                         if (cursor_x + 9 > 0) {
-                            if (cursor_x < 0x100) {
+                            if (cursor_x < 256) {
                                 glyph_width = TRUNC(IntToFloat(9) * scale);
                                 glyph_height = TRUNC(IntToFloat(9) * scale);
                                 DrawTexturedQuad(cursor_x, cursor_y, glyph_width, glyph_height, texture_u, texture_v, 9,
@@ -126,7 +128,7 @@ extern void render_capture_scrolling_text(char *, int, int, float);
 void update_scrolling_status_message(void) {
     char *v;
     char *w;
-    draw_framebuffer_rect(0, 0, 0x200, 128, 0x200, 128, 0);
+    draw_framebuffer_rect(0, 0, 512, 128, 512, 128, 0);
     v = vendor_state;
     if (libc_strlen(*(char **)(v + 0x2C)) - *(int *)(v + 0x44) / 20 > 0) {
         *(int *)(v + 0x44) += 2;
@@ -135,8 +137,8 @@ void update_scrolling_status_message(void) {
     }
     w = vendor_state;
     render_capture_scrolling_text(*(char **)(w + 0x2C), -*(int *)(w + 0x44), 8, 2.0f);
-    draw_framebuffer_rect(0, 0, 4, 64, 0x200, 128, 0);
-    draw_framebuffer_rect(226, 0, 230, 64, 0x200, 128, 0);
+    draw_framebuffer_rect(0, 0, 4, 64, 512, 128, 0);
+    draw_framebuffer_rect(226, 0, 230, 64, 512, 128, 0);
 }
 
 extern int capture_moby_pass_enabled MACRO_ADDR;
@@ -144,7 +146,7 @@ extern int capture_effect_source_address;
 
 /* Draws the capture framebuffer rect and its moby list when enabled. */
 void render_capture_effect_pass(void) {
-    draw_framebuffer_rect(0, 0, 0x200, 128, 0x200, 128, 0);
+    draw_framebuffer_rect(0, 0, 512, 128, 512, 128, 0);
     if (capture_moby_pass_enabled == 1) {
         DrawMobyList(capture_effect_source_address, 1);
     }
@@ -201,15 +203,15 @@ void render_vendor_item_icon_strip_pass(void) {
     s32 *slotKind;
     s32 pulseColor;
 
-    draw_framebuffer_rect(0, 0, 0x200, 128, 0x200, 128, 0);
+    draw_framebuffer_rect(0, 0, 512, 128, 512, 128, 0);
     if (vendor_state_ui.slotCount < 8) {
         itemX = 12;
         itemIndex = 0;
         selectedOffset = vendor_state_ui.selectedIndex * 56;
-        pulseColor = ((subtract_integer_with_clamp(((vendor_state_ui.pulseTick * 4) & 0x3F) - 0x20) + 0x40) * 0x10202) |
-                     0x80000000;
-        draw_framebuffer_rect(selectedOffset + 8, 2, selectedOffset + 0x40, 58, 0x200, 128, pulseColor);
-        func_001FBAB8_u(selectedOffset + 0xA, 4, selectedOffset + 0x3E, 56, 0x200, 128, 0x80000000);
+        pulseColor =
+            ((subtract_integer_with_clamp(((vendor_state_ui.pulseTick * 4) & 0x3F) - 32) + 64) * 0x10202) | 0x80000000;
+        draw_framebuffer_rect(selectedOffset + 8, 2, selectedOffset + 64, 58, 512, 128, pulseColor);
+        func_001FBAB8_u(selectedOffset + 10, 4, selectedOffset + 62, 56, 512, 128, 0x80000000);
         if (vendor_state_ui.slotCount > 0) {
             do {
                 slotKind = (s32 *)(void *)((u8 *)&vendor_state_ui + 0xD4 + itemIndex * 20);
@@ -231,12 +233,12 @@ void render_vendor_item_icon_strip_pass(void) {
             vendor_state_ui.scrollOffset = (s32)(vendor_state_ui.scrollOffset - 4);
         } else {
             draw_framebuffer_rect(
-                176, 2, 232, 58, 0x200, 128,
-                ((subtract_integer_with_clamp(((vendor_state_ui.pulseTick * 4) & 0x3F) - 0x20) + 0x40) * 0x10202) -
+                176, 2, 232, 58, 512, 128,
+                ((subtract_integer_with_clamp(((vendor_state_ui.pulseTick * 4) & 0x3F) - 32) + 64) * 0x10202) -
                     (s32)0x80000000);
-            func_001FBAB8_u(178, 4, 230, 56, 0x200, 128, 0x80000000);
+            func_001FBAB8_u(178, 4, 230, 56, 512, 128, 0x80000000);
         }
-        x = vendor_state_ui.scrollOffset - 0x64;
+        x = vendor_state_ui.scrollOffset - 100;
         i = -2;
         do {
             selectedMinusThree = vendor_state_ui.selectedIndex - 3;
@@ -297,8 +299,8 @@ void render_vendor_item_details_pass(void) {
     char buf[256];
     int w;
 
-    draw_framebuffer_rect(0, 0, 0x200, 128, 0x200, 128, 0);
-    DrawMobyList(vendor_state_m.f20 + 0x100, 1);
+    draw_framebuffer_rect(0, 0, 512, 128, 512, 128, 0);
+    DrawMobyList(vendor_state_m.f20 + 256, 1);
     DrawMobyList(vendor_state_m.f20, 1);
     if (vendor_state_m.slots[vendor_state_m.idx].kind == 1) {
         FontPrintSmall(6, 8, 0x80F0F0F0L,
@@ -308,13 +310,13 @@ void render_vendor_item_details_pass(void) {
         font_print_right_small(118, 101, 0x80F0F0F0L, buf, -1);
         if (vendor_state_m.f40 != 0) {
             w = measure_text_width_regular((unsigned char *)buf, -1);
-            append_screen_rect_packet(0x75 - w, 109, 123, 112, 0x20959544L, 0);
-            append_screen_rect_packet(0x76 - w, 109, 122, 112, 0x30959544L, 0);
-            append_screen_rect_packet(0x77 - w, 109, 121, 112, 0x40959544L, 0);
-            append_screen_rect_packet(0x78 - w, 109, 120, 112, 0x50959544L, 0);
-            append_screen_rect_packet(0x79 - w, 109, 119, 112, 0x60959544L, 0);
-            append_screen_rect_packet(0x7A - w, 109, 118, 112, 0x70959544L, 0);
-            append_screen_rect_packet(0x7B - w, 109, 117, 112, 0x80959544L, 0);
+            append_screen_rect_packet(117 - w, 109, 123, 112, 0x20959544L, 0);
+            append_screen_rect_packet(118 - w, 109, 122, 112, 0x30959544L, 0);
+            append_screen_rect_packet(119 - w, 109, 121, 112, 0x40959544L, 0);
+            append_screen_rect_packet(120 - w, 109, 120, 112, 0x50959544L, 0);
+            append_screen_rect_packet(121 - w, 109, 119, 112, 0x60959544L, 0);
+            append_screen_rect_packet(122 - w, 109, 118, 112, 0x70959544L, 0);
+            append_screen_rect_packet(123 - w, 109, 117, 112, 0x80959544L, 0);
             format_scaled_display_value(buf, vendor_state_m.f40
                                                  ? vendor_item_prices_p[vendor_state_m.slots[vendor_state_m.idx].id].d
                                                  : vendor_item_prices_p[vendor_state_m.slots[vendor_state_m.idx].id].c);
@@ -327,13 +329,13 @@ void render_vendor_item_details_pass(void) {
         font_print_right_small(118, 101, item_available_b[0x23] ? 0x80808080L : 0x80F0F0F0L, buf, -1);
         if (item_available_b[0x23] != 0) {
             w = measure_text_width_regular((unsigned char *)buf, -1);
-            append_screen_rect_packet(0x75 - w, 109, 123, 112, 0x20959544L, 0);
-            append_screen_rect_packet(0x76 - w, 109, 122, 112, 0x30959544L, 0);
-            append_screen_rect_packet(0x77 - w, 109, 121, 112, 0x40959544L, 0);
-            append_screen_rect_packet(0x78 - w, 109, 120, 112, 0x50959544L, 0);
-            append_screen_rect_packet(0x79 - w, 109, 119, 112, 0x60959544L, 0);
-            append_screen_rect_packet(0x7A - w, 109, 118, 112, 0x70959544L, 0);
-            append_screen_rect_packet(0x7B - w, 109, 117, 112, 0x80959544L, 0);
+            append_screen_rect_packet(117 - w, 109, 123, 112, 0x20959544L, 0);
+            append_screen_rect_packet(118 - w, 109, 122, 112, 0x30959544L, 0);
+            append_screen_rect_packet(119 - w, 109, 121, 112, 0x40959544L, 0);
+            append_screen_rect_packet(120 - w, 109, 120, 112, 0x50959544L, 0);
+            append_screen_rect_packet(121 - w, 109, 119, 112, 0x60959544L, 0);
+            append_screen_rect_packet(122 - w, 109, 118, 112, 0x70959544L, 0);
+            append_screen_rect_packet(123 - w, 109, 117, 112, 0x80959544L, 0);
             format_scaled_display_value(buf, item_available_b[0x23]
                                                  ? vendor_item_prices_p[vendor_state_m.slots[vendor_state_m.idx].id].b
                                                  : vendor_item_prices_p[vendor_state_m.slots[vendor_state_m.idx].id].a);
@@ -380,7 +382,7 @@ void render_vendor_buy_label_pass(char *unused, int x, int y) {
     int price;
     int sz = 24;
 
-    draw_framebuffer_rect(0, 0, 0x200, 128, 0x200, 128, 0);
+    draw_framebuffer_rect(0, 0, 512, 128, 512, 128, 0);
     ((void *(*)(void *, int, int))libc_memset)(sp, 0, 24);
     *(short *)(sp + 0x2) = y;
     *(short *)(sp + 0x6) = x;
@@ -472,7 +474,7 @@ void VendorDrawAmmoPrompt(void) {
     int idx;
     int price;
 
-    draw_framebuffer_rect(0, 0, 0x200, 128, 0x200, 128, 0);
+    draw_framebuffer_rect(0, 0, 512, 128, 512, 128, 0);
     v = &vendor_state_v;
     if (v->sel != 0) {
         idx = v->idx;
@@ -531,7 +533,7 @@ void render_vendor_capture_texture_overlays_pass(s32 pass_index, f32 capture_wid
         random_u = random_integer_below(200);
         random_v = random_integer_below(200);
         zero_offset = 0.0f;
-        flash_opacity = 0x80 - subtract_integer_with_clamp(flash_timer - 0x80);
+        flash_opacity = 128 - subtract_integer_with_clamp(flash_timer - 128);
         VU1_addGSregister_r(8, 0);
         flash_opacity *= 2;
         if (flash_opacity > 128)
@@ -540,7 +542,7 @@ void render_vendor_capture_texture_overlays_pass(s32 pass_index, f32 capture_wid
         append_subpixel_textured_screen_quad(0.0f, 0.0f, capture_width, capture_height, random_u + zero_offset,
                                              random_v + zero_offset, capture_width + random_u,
                                              capture_height + random_v, 0x808080, GetEffectTex(26));
-        if (vendor_flash_timers[pass_index] >= 0x100) {
+        if (vendor_flash_timers[pass_index] >= 256) {
             vendor_flash_timers[pass_index] = 0;
         }
     }
@@ -553,16 +555,16 @@ void render_vendor_capture_texture_overlays_pass(s32 pass_index, f32 capture_wid
         if (vendor_scroll_timers[pass_index] != 0) {
             vendor_scroll_timers[pass_index] += 2;
             overlay_width = capture_width;
-            scroll_opacity = 0x100 - subtract_integer_with_clamp(vendor_scroll_timers[pass_index] - 0x100);
+            scroll_opacity = 256 - subtract_integer_with_clamp(vendor_scroll_timers[pass_index] - 256);
             if (scroll_opacity > 80) {
                 scroll_opacity = 80;
             }
-            scroll_offset = -(IntToFloat(0x200 - vendor_scroll_timers[pass_index]) * 0.03125f);
+            scroll_offset = -(IntToFloat(512 - vendor_scroll_timers[pass_index]) * 0.03125f);
             overlay_height = capture_height + 16.0f;
             append_subpixel_textured_screen_quad(0.0f, scroll_offset, capture_width, overlay_height, 0, 0,
                                                  overlay_width, (s32)(overlay_height * 1.5f),
                                                  (scroll_opacity << 24) | 0x505050, GetEffectTex(28));
-            if (vendor_scroll_timers[pass_index] >= 0x200) {
+            if (vendor_scroll_timers[pass_index] >= 512) {
                 vendor_scroll_timers[pass_index] = 0;
             }
         } else if (random_integer_below(360) == 0) {
@@ -684,7 +686,7 @@ void render_vendor_capture_pass_sequence(char *m) {
         b[0] = c[3];
         project_graphics_bounds_float(a, b, &x, &y, &w, &h);
         configure_capture_target(9, 7, 1.0f);
-        draw_centered_capture_background(0x200, 0x200);
+        draw_centered_capture_background(512, 512);
         VU1_addGSregister(0x42, 0x8000000064L);
         switch (i) {
             case 0:
@@ -708,7 +710,7 @@ void render_vendor_capture_pass_sequence(char *m) {
         }
         render_vendor_capture_texture_overlays_pass(i, x, y);
         setup_view_context();
-        draw_centered_capture_background(0x200, 0x200);
+        draw_centered_capture_background(512, 512);
         VU1_addGSregister(0x42, 0x8000000064L);
         VU1_addGSregister(8, 5);
         VU1_texFlush();
@@ -757,10 +759,10 @@ int find_zone_at_point(float x, float y, float z) {
         if (ix < b->x || iy < b->y || iz < b->z) {
             continue;
         }
-        if (ix >= b->x + b->w || iy >= b->y + b->h || iz >= b->z + 0x800) {
+        if (ix >= b->x + b->w || iy >= b->y + b->h || iz >= b->z + 2048) {
             continue;
         }
-        zn = surface_height_tiles + i * 0x1190;
+        zn = surface_height_tiles + i * 4496;
         cx = truncate_float_to_s32_i((x - (*(float *)(zn + 0) + surface_height_grid[2])) / surface_height_grid[4]);
         cy = truncate_float_to_s32_i((y - (*(float *)(zn + 4) + surface_height_grid[3])) / surface_height_grid[5]);
         bit = 1 << (((cx >> 2) & 3) | (cy & 0xC));

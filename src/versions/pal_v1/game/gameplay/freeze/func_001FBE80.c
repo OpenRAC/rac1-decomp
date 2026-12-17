@@ -55,10 +55,11 @@ void draw_freeze_message_box(void) {
                 mid = (y + box.anchor_y) >> 1;
                 VU1_addGSregister(0x47, 0x3004B);
                 top = mid - 0x20;
-                draw_hud_sprite(GetIconFrame(0x755D, 0), 224, top, 64, 64, 128);
+                draw_hud_sprite(GetIconFrame(HUD_ICON_CONTINUE, 0), 224, top, 64, 64, 128);
                 pos = (f32)(mid << 4);
                 angle = (f32)(game_frame_counter % 55) * -DEG(360) / 55.0f;
-                draw_rotated_sprite(4096.0f, pos, pivot, pivot, angle, 64, 64, GetFrameTex(GetIconFrame(0x755D, 1)));
+                draw_rotated_sprite(4096.0f, pos, pivot, pivot, angle, 64, 64,
+                                    GetFrameTex(GetIconFrame(HUD_ICON_CONTINUE, 1)));
             }
             break;
         }

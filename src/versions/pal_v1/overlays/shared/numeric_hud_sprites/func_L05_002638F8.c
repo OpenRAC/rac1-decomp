@@ -1,6 +1,6 @@
 /* The PAL v1.00 version. The shared one, in src/overlays/shared/numeric_hud_sprites.c, says what it does. */
-int draw_trick_combo_hud(char *a) {
-    unsigned char *u = (unsigned char *)(a + 0x70);
+int draw_trick_combo_hud(HudElement *a) {
+    unsigned char *u = a->fade;
     char buf[128];
     int out[4];
     int xa, xb;
@@ -14,7 +14,7 @@ int draw_trick_combo_hud(char *a) {
     }
     E = (char *)&g_hero;
     if (*(int *)(E + 0x208C) != 22) {
-        return *(int *)(a + 0x58);
+        return a->w;
     }
     if (u[2] != 0) {
         sprintf_r(buf, rilgar_fmt_number, trick_combo_spins * 360);
@@ -98,15 +98,15 @@ int draw_trick_combo_hud(char *a) {
         }
     }
 
-    xa = *(int *)(a + 0x50);
-    xb = *(int *)(a + 0x54);
-    *(int *)(a + 0x58) = 0x100;
-    *(int *)(a + 0x5C) = 64;
+    xa = a->x;
+    xb = a->y;
+    a->w = 0x100;
+    a->h = 64;
     hud_screen_position(a, &xa, &xb);
-    s16 = (*(int *)(a + 0x74) * 221) / *(int *)(a + 0x8) + 0x1B;
-    id = GetIconFrame(0x7558, 1);
+    s16 = (a->shown * 221) / a->max + 0x1B;
+    id = GetIconFrame(HUD_ICON_GAUGE, 1);
     draw_cropped_hud_sprite(id, xa, xb, s16, 64, 128);
-    id2 = GetIconFrame(0x7558, 0);
+    id2 = GetIconFrame(HUD_ICON_GAUGE, 0);
     draw_hud_sprite(id2, xa, xb, 0x100, 64, 128);
     E = (char *)&g_hero;
     t = (unsigned char)E[0x8AE];
@@ -119,5 +119,5 @@ int draw_trick_combo_hud(char *a) {
         draw_framed_text(trick_combo_banner_x + 1, trick_combo_banner_y + 1, 0x80000000, (int)buf);
         draw_framed_text(trick_combo_banner_x, trick_combo_banner_y, r3, (int)buf);
     }
-    return *(int *)(a + 0x58);
+    return a->w;
 }
