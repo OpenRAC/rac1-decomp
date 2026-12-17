@@ -13,8 +13,8 @@ void draw_moby_three_scaled_two_tint_quads(struct Moby *m) {
     pk.c = 0x0000FF9000000260ULL;
     pk.d = 0x8000000048ULL;
     pk.a = 0;
-    VU1_addGSregister(0x4A, 0);
-    VU1_addGSregister(0x47, 0x51001);
+    VU1_addGSregister(GS_REG_FBA, 0);
+    VU1_addGSregister(GS_REG_TEST, GS_TEST_NO_ALPHA(0) | GS_FAIL_COLOUR_AND_ALPHA | GS_DEPTH_CLOSER);
     transform_vector_by_basis(mat[3], &deplanetizer_glow_local_offset_x, &m->rot_row0);
     FastVecAdd(mat[3], mat[3], &m->pos);
     *(u128_9c20_FB318 *)up = 0;

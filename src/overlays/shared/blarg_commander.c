@@ -14,6 +14,8 @@
 #include "game/render/vuchain.h"
 #include "asm_functions/level_12.h"
 #include "overlays/shared/moby_ground_collision.h"
+#include "enums/cheat.h"
+#include "structs/gs_packet.h"
 
 /* Blarg commander shot (Blarg Commander): thrown by the commander, falls with step_moby_motion and bursts. */
 struct CommanderShotVars {
@@ -32,8 +34,8 @@ void draw_textured_effect_list(void *list_, int count, int tex0, int tex1) {
     int i;
     int *sp;
     int idx;
-    VU1_addGSregister(6, tex0);
-    VU1_addGSregister(7, tex1);
+    VU1_addGSregister(GS_REG_TEX0, tex0);
+    VU1_addGSregister(GS_REG_TEX0_2, tex1);
     l12_render_packet_cursor[0] = 0x30000009;
     l12_render_packet_cursor[1] = (int)textured_effect_gs_state_packet;
     l12_render_packet_cursor[2] = 0;
@@ -73,7 +75,7 @@ extern unsigned char l12_npc_big_head_manipulator[];
    (attach_big_head_cheat_manipulator_to_matching_moby with argument 1). */
 void apply_npc_big_head_cheat(char *moby) {
     int i;
-    if (hoven_cinematic_mode == 2 && gCheats[0] != 0) {
+    if (hoven_cinematic_mode == 2 && gCheats[CHEAT_BIG_HEAD_NPCS] != 0) {
         for (i = 0; i < hoven_cutscene_state.count; i++) {
             Moby *e = (Moby *)hoven_cutscene_state.mobys[i];
             if (e->oclass == ((Moby *)moby)->oclass) {

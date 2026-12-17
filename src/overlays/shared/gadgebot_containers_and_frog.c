@@ -37,6 +37,7 @@
 #include "overlays/shared/radial_particle_burst.h"
 #include "overlays/l06_blarg/hero_idle_and_items.h"
 #include "overlays/shared/moby_drops_and_death.h"
+#include "enums/cheat.h"
 extern char level_moby_killed[];
 extern unsigned char saved_mission_state[];
 extern Hero g_hero;
@@ -1381,7 +1382,7 @@ void GadgebotUpdate(Moby *moby) {
             }
         }
     }
-    if (gCheats[3] != 0) {
+    if (gCheats[CHEAT_BIG_HEAD_CLANK] != 0) {
         if (d->f101 == 0) {
             AttachManipulator((char *)moby, 0, &d->f100);
         }
@@ -1454,7 +1455,7 @@ void GadgebotUpdate(Moby *moby) {
                         }
                     }
                 }
-                if (gCheats[3] != 0) {
+                if (gCheats[CHEAT_BIG_HEAD_CLANK] != 0) {
                     gadgebot_position_snapshot_z_offset_gp = 0.35f;
                     d->ctl.i00 = 375;
                 } else {
@@ -2644,7 +2645,7 @@ void draw_gadgebot_group_glow_effects(char *owner) {
     int i;
     char *d;
     char *p;
-    if (gCheats[3] != 0)
+    if (gCheats[CHEAT_BIG_HEAD_CLANK] != 0)
         f = 0.114f;
     get_first_moby_in_group(&list, ((unsigned char *)owner)[0x21], 0, 0);
     while (list != 0) {

@@ -124,7 +124,7 @@ void ClearPadInput(PadState *p) {
    compiler, so it never lands in a delay slot. */
 struct PadOptions {
     s32 unk0;
-    u8 mirror;                /* draw_map51 */
+    u8 mirror;                /* CHEAT_MIRRORED_LEVELS */
     u8 pad5[7];
 };
 extern struct PadOptions gCheats MACRO_ADDR;

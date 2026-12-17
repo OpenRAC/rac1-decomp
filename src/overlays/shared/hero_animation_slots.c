@@ -1429,7 +1429,7 @@ extern struct HeroEase hero_joint_eases[];
 extern int cinematic_mode MACRO_ADDR;
 extern short D_L00_0015F770 MACRO_ADDR;
 extern s32 level_frame_counter MACRO_ADDR;
-extern u8 draw_map51[] MACRO_ADDR;
+extern unsigned char gCheats[] MACRO_ADDR;
 extern u8 l00_hero_item_10_17_20_25_joint_selection[];
 extern u8 l00_hero_item_10_17_20_25_packed_pose[];
 extern u8 source_bone4_joints_class1b1[];
@@ -1568,7 +1568,7 @@ void update_hero_item_mobys(void) {
                             update_hero_item_rotation_from_history((char *)moby,
                                                                    (u8 *)((joint * 64) + ((s32)joint_mtx)));
                         moby_build_matrix(moby);
-                        if (draw_map51[1])
+                        if (gCheats[CHEAT_MIRRORED_HERO])
                             FastVecCross(&moby->rot_row2, &moby->rot_row0, &moby->rot_row1);
                         refresh_moby_spatial_bounds_from_basis(moby);
                         moby->flags |= 6;
@@ -2595,7 +2595,6 @@ void clear_hero_target_and_ground_speeds(void) {
     *(int *)&p->target_speed = 0;
     *(int *)&p->ground_speed = 0;
 }
-extern unsigned char draw_map51_m[4] __asm__("D_0015EEB4") MACRO_ADDR;
 extern float camera_yaw;
 
 extern int truncate_float_to_s32_r(float) __asm__("func_001FA898");
@@ -2661,7 +2660,7 @@ void stick_target(float scale, int mode) {
     v.f[1] = -x;
     v.f[0] = -y;
     v.f[2] = v.f[3] = 0.0f;
-    if (draw_map51_m[0]) {
+    if (gCheats[CHEAT_MIRRORED_LEVELS]) {
         v.f[1] = x;
     }
     transform_vector_by_basis(&g_hero.motion.move_dir, &v, player_camera_matrix);

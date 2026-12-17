@@ -58,6 +58,7 @@
 #include "overlays/l00_veldin1/sky_shells.h"
 #include "structs/hud.h"
 #include "enums/hud_icon.h"
+#include "enums/cheat.h"
 extern char gSpecialItems[];
 extern char cd_read_active[];
 extern char cd_read_state[];
@@ -552,7 +553,6 @@ void finish_cutscene(void) {
 extern char render_view_params[];
 extern unsigned char gCheats[] MACRO_ADDR;
 extern char g_debug_camera[];
-extern unsigned char draw_map51[4] MACRO_ADDR;
 extern float big_head_cutscene_camera_pullback SDATA(big_head_cutscene_camera_pullback);
 
 typedef struct CutsceneCamKey {
@@ -595,7 +595,7 @@ unsigned char apply_cutscene_camera_key(void) {
     r = e->flag;
     f0 = p[3];
     b->unkB0 = f0;
-    if (gCheats[0] != 0) {
+    if (gCheats[CHEAT_BIG_HEAD_NPCS] != 0) {
         b->unkB0 = f0 * big_head_cutscene_fov_scale;
     }
     UpdateViewContext();
@@ -615,10 +615,10 @@ unsigned char apply_cutscene_camera_key(void) {
     cc->matrix[0].z = -m[10];
     cc->matrix[1].z = -m[2];
     cc->matrix[2].z = m[6];
-    if (draw_map51[0] != 0) {
+    if (gCheats[CHEAT_MIRRORED_LEVELS] != 0) {
         FastVecCross(c + 0x220, c + 0x230, c + 0x210);
     }
-    if (gCheats[0] != 0) {
+    if (gCheats[CHEAT_BIG_HEAD_NPCS] != 0) {
         float f = big_head_cutscene_camera_pullback;
         if (f != 0.0f) {
             qcopy(v, c + 0x210);

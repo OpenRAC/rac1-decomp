@@ -37,6 +37,7 @@
 #include "overlays/shared/camera_switch_and_update.h"
 #include "overlays/shared/collision_queries.h"
 #include "overlays/shared/follow_camera_angle_blend.h"
+#include "structs/gs_packet.h"
 extern char g_hero[];
 extern u8 hero_gravity_dir[];
 extern char hero_pos[];
@@ -635,7 +636,7 @@ extern void draw_beam_strand_with_glow(int, int, void *, int, int, int);
 void draw_active_beam_slots(char *m) {
     int *d = ((int *)((Moby *)m)->pvars);
     int i;
-    VU1_addGSregister(0x47, 0x51001);
+    VU1_addGSregister(GS_REG_TEST, GS_TEST_NO_ALPHA(0) | GS_FAIL_COLOUR_AND_ALPHA | GS_DEPTH_CLOSER);
     for (i = 0; i < 3; i++) {
         float f;
         int a, b;

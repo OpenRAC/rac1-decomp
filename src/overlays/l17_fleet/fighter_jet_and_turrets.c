@@ -46,6 +46,8 @@
 #include "overlays/shared/moby_drops_and_death.h"
 #include "core/libc/printf_rand.h"
 #include "structs/pad.h"
+#include "enums/cheat.h"
+#include "structs/gs_packet.h"
 extern int frame_size;
 extern char g_controller_state[];
 extern Hero g_hero;
@@ -1340,7 +1342,7 @@ void Effect_DrawFourQuadStar(unsigned char a, unsigned char b, unsigned char c, 
     append_rotated_textured_screen_quad(x, y, w, w, ang, 63, 63, h, 0xFFFFF3, a, b, c, d);
 }
 
-extern unsigned char draw_map51[4] MACRO_ADDR;
+extern unsigned char gCheats[] MACRO_ADDR;
 
 /* One radar icon: its texture (counted from the radar's own), its rectangle in that texture and its hot spot. */
 typedef struct {
@@ -1376,7 +1378,7 @@ void draw_fighter_jet_radar_contact_icon(char *rot, char *from, char *moby, int 
     FastVecScale(pos, pos, 0.0714285746f);
     len = FastVecLength(pos);
     side = 1.0f;
-    if (draw_map51[0] != 0) {
+    if (gCheats[CHEAT_MIRRORED_LEVELS] != 0) {
         side = -1.0f;
     }
     x = truncate_float_to_s32_r(side * pos[0]);
@@ -1748,12 +1750,12 @@ void DrawFleetHud(char *moby) {
     float f;
     float q;
 
-    VU1_addGSregister(0x42, 0x8000000044L);
+    VU1_addGSregister(GS_REG_ALPHA, GS_BLEND_MIX | GS_BLEND_FIXED(128));
     DrawTexturedQuad(368, (s = g_screen_extent, *(int *)(s + 4)) - 0x90, 128, 128, 0, 0, 128, 128, 0x70808080,
                      GetEffectTex_l(d->hud_frame_count + 0x28));
     DrawTexturedQuad(368, *(int *)(s + 4) - 0x90, 128, 128, 0, 0, 128, 128, 0x70808080,
                      GetEffectTex_l(d->hud_frame_count + 0x29));
-    VU1_addGSregister(0x42, 0x8000000048L);
+    VU1_addGSregister(GS_REG_ALPHA, GS_BLEND_ADD | GS_BLEND_FIXED(128));
     update_fighter_jet_target_lock((int)moby, ((char *)d));
     if (*(int *)&d->lock_target != 0) {
         project_world_point_to_screen_pixels(d->lock_target + 0x10, &sp10, &sp14, 0);

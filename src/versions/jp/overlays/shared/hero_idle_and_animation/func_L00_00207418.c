@@ -14,11 +14,11 @@ void scan_hero_input_sequences(void) {
                 int c = g->high_jump_dir;
                 if (c == 0) {
                     s = 1;
-                    if (draw_map51[0])
+                    if (gCheats[CHEAT_MIRRORED_LEVELS])
                         s = 2;
                 } else if (c == 1) {
                     s = 2;
-                    if (draw_map51[0])
+                    if (gCheats[CHEAT_MIRRORED_LEVELS])
                         s = 1;
                 } else if (c == 3) {
                     s = 3;

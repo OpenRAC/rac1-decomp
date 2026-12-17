@@ -36,6 +36,7 @@
 #include "overlays/shared/mine_bomb_and_debris.h"
 #include "overlays/shared/walloper_and_beam_effects.h"
 #include "overlays/shared/morphoray_chicken_and_drones.h"
+#include "structs/gs_packet.h"
 extern Hero g_hero;
 extern unsigned char usage_stats[];
 extern u32 g_controller_state[];
@@ -709,11 +710,11 @@ void draw_joint_aligned_beam_effect(Moby *m) {
         transform_vector(pk.pos[i], pk.pos[i], &a);
     }
     draw_world_quad(&pk, 0, 0);
-    VU1_addGSregister(6, GetEffectTex_r(10));
-    VU1_addGSregister(0x42, pk.tag[3]);
-    VU1_addGSregister(8, 0);
-    VU1_addGSregister(0x14, 0xFF9000000260);
-    VU1_addGSregister(0x4A, 0);
+    VU1_addGSregister(GS_REG_TEX0, GetEffectTex_r(10));
+    VU1_addGSregister(GS_REG_ALPHA, pk.tag[3]);
+    VU1_addGSregister(GS_REG_CLAMP, GS_CLAMP_REPEAT);
+    VU1_addGSregister(GS_REG_TEX1, GS_TEX1_SMOOTH);
+    VU1_addGSregister(GS_REG_FBA, 0);
     font_queue_vu_state();
     for (i = 0; i < 196; i++) {
         FastVecScale(&e, joint_beam_ribbon_model_points[i], data->f20);

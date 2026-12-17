@@ -32,6 +32,7 @@
 #include "game/system/memcard.h"
 #include "game/system/pad.h"
 #include "game/system/initonce.h"
+#include "structs/gs_packet.h"
 
 /*
  * transition.cpp in the original source; text 0x1E9E70-0x1EC038.
@@ -49,8 +50,8 @@
  * body confirmed correct via objdump before reverting this to
  * INCLUDE_ASM):
  *   SetupSkyGifPaging(); SkyLevelGeneric___maybe(); DoSkyGifPaging();
- *   VU1_addGSregister(0x47, 0x5360B);
- *   VU1_addGSregister(0x4E, 0x1000000 | (depth_buffer_address >> 13));
+ *   VU1_addGSregister(GS_REG_TEST, GS_TEST_ALPHA(96) | GS_FAIL_COLOUR | GS_DEPTH_CLOSER);
+ *   VU1_addGSregister(GS_REG_ZBUF, GS_ZBUF_24(depth_buffer_address));
  * Means the sq/lq choice isn't purely "s-regs vs ra", it's something
  * more granular retail decides per-function (maybe per translation
  * unit, or some other property not yet isolated). See "Open toolchain
@@ -65,8 +66,8 @@ void Transition_DrawSky(void) {
     SetupSkyGifPaging();
     SkyLevelGeneric___maybe();
     DoSkyGifPaging();
-    VU1_addGSregister(0x47, 0x5360B);
-    VU1_addGSregister(0x4E, 0x1000000 | (depth_buffer_address >> 13));
+    VU1_addGSregister(GS_REG_TEST, GS_TEST_ALPHA(96) | GS_FAIL_COLOUR | GS_DEPTH_CLOSER);
+    VU1_addGSregister(GS_REG_ZBUF, GS_ZBUF_24(depth_buffer_address));
 }
 
 /* Level init from the level header hdr: loads the frame and fog constants, uploads the VU0
@@ -1133,7 +1134,7 @@ void Transition_DefaultDraw(s32 *arg0) {
     }
     vu1_gs_regs_alt();
     if (transition_draw_particles[0] != 0) {
-        VU1_addGSregister_r(8, 5);
+        VU1_addGSregister_r(GS_REG_CLAMP, GS_CLAMP_EDGE);
         vu1_gs_regs_alt();
         flush_cache(0);
         PartProc();

@@ -33,6 +33,7 @@
 #include "game/system/memcard.h"
 #include "overlays/shared/music_track_requests.h"
 #include "overlays/l16_kalebo3/test_dummies_and_conveyors.h"
+#include "structs/gs_packet.h"
 extern char hero_pos[];
 extern char gSkillPoints[];
 extern Hero g_hero;
@@ -1058,10 +1059,10 @@ void env_map_a_draw(void) {
     int *e = &reflection_mesh_trio_colour_tables;
     int i;
 
-    VU1_addGSregister(6, GetEffectTex(41));
-    VU1_addGSregister(0x42, 0x4000000064);
-    VU1_addGSregister(8, 0);
-    VU1_addGSregister(0x14, 0xFF9000000260);
+    VU1_addGSregister(GS_REG_TEX0, GetEffectTex(41));
+    VU1_addGSregister(GS_REG_ALPHA, GS_BLEND_MIX_FIXED | GS_BLEND_FIXED(64));
+    VU1_addGSregister(GS_REG_CLAMP, GS_CLAMP_REPEAT);
+    VU1_addGSregister(GS_REG_TEX1, GS_TEX1_SMOOTH);
     font_queue_vu_state();
     for (i = 0; i < 3; i++) {
         if (FastBSphereCheck(envmap_a_bounding_spheres[i], 512.0f) != -1) {
@@ -1157,10 +1158,10 @@ void draw_level16_visible_single_reflection_mesh(void) {
     int i;
     char (*p)[16] = envmap_b_bound_spheres_draw;
 
-    VU1_addGSregister(6, GetEffectTex(41));
-    VU1_addGSregister(0x42, 0x4000000064);
-    VU1_addGSregister(8, 0);
-    VU1_addGSregister(0x14, 0xFF9000000260);
+    VU1_addGSregister(GS_REG_TEX0, GetEffectTex(41));
+    VU1_addGSregister(GS_REG_ALPHA, GS_BLEND_MIX_FIXED | GS_BLEND_FIXED(64));
+    VU1_addGSregister(GS_REG_CLAMP, GS_CLAMP_REPEAT);
+    VU1_addGSregister(GS_REG_TEX1, GS_TEX1_SMOOTH);
     font_queue_vu_state();
     for (i = 0; i < 1; i++) {
         if (FastBSphereCheck(p[i], 512.0f) != -1) {
@@ -1256,10 +1257,10 @@ void draw_level16_visible_textured_batches(void) {
     int *e = &reflection_mesh_pair_colour_tables;
     int i;
 
-    VU1_addGSregister(6, GetEffectTex(41));
-    VU1_addGSregister(0x42, 0x4000000064);
-    VU1_addGSregister(8, 0);
-    VU1_addGSregister(0x14, 0xFF9000000260);
+    VU1_addGSregister(GS_REG_TEX0, GetEffectTex(41));
+    VU1_addGSregister(GS_REG_ALPHA, GS_BLEND_MIX_FIXED | GS_BLEND_FIXED(64));
+    VU1_addGSregister(GS_REG_CLAMP, GS_CLAMP_REPEAT);
+    VU1_addGSregister(GS_REG_TEX1, GS_TEX1_SMOOTH);
     font_queue_vu_state();
     for (i = 0; i < 2; i++) {
         if (FastBSphereCheck(envmap_c_bounding_spheres[i], 512.0f) != -1) {
@@ -1347,10 +1348,10 @@ extern char level16_reflection_mesh_coordinate_scratch[];
 /* Sets up the draw state then runs both per-slot calls over three entries. */
 void draw_level16_reflection_mesh_batch(void) {
     int i;
-    VU1_addGSregister(6, GetEffectTex(41));
-    VU1_addGSregister(0x42, 0x4000000064L);
-    VU1_addGSregister(8, 0);
-    VU1_addGSregister(0x14, 0xFF9000000260L);
+    VU1_addGSregister(GS_REG_TEX0, GetEffectTex(41));
+    VU1_addGSregister(GS_REG_ALPHA, GS_BLEND_MIX_FIXED | GS_BLEND_FIXED(64));
+    VU1_addGSregister(GS_REG_CLAMP, GS_CLAMP_REPEAT);
+    VU1_addGSregister(GS_REG_TEX1, GS_TEX1_SMOOTH);
     font_queue_vu_state();
     for (i = 0; i < 3; i++) {
         compute_level16_reflection_map_coordinates(

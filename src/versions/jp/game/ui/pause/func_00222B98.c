@@ -3,8 +3,8 @@ int draw_prompt_box(char *arg0) {
     char *text;
     int v;
 
-    VU1_addGSregister(0x42, 0x44);
-    VU1_addGSregister(0x47, 0x2004B);
+    VU1_addGSregister(GS_REG_ALPHA, GS_BLEND_MIX);
+    VU1_addGSregister(GS_REG_TEST, GS_TEST_ALPHA(4) | GS_DEPTH_OFF);
     SetupGifPaging(0);
     text = fallback_prompt_text;
     v = menu_system_save_prompt_kind;

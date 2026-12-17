@@ -24,6 +24,8 @@
 #include "overlays/shared/particle_spawns_and_path_splines.h"
 #include "game/render/partupd.h"
 #include "overlays/shared/moby_drops_and_death.h"
+#include "enums/cheat.h"
+#include "structs/gs_packet.h"
 extern char g_hero_moby[];
 extern struct Hero g_hero;
 extern char g_screen_extent[];
@@ -799,7 +801,7 @@ void DrawBeam(char *moby) {
     f32 *v;
     u64 regs;
 
-    VU1_addGSregister(0x47, 0x5380B);
+    VU1_addGSregister(GS_REG_TEST, GS_TEST_ALPHA(128) | GS_FAIL_COLOUR | GS_DEPTH_CLOSER);
     i = 0;
     pk[0].tag[1] = GetEffectTex_v((space_commando_beam_texture));
     pk[1].tag[1] = GetEffectTex_v((space_commando_beam_texture));
@@ -852,7 +854,7 @@ void DrawBeam(char *moby) {
         i++;
         draw_world_quad(pk, mat, 0);
     } while (i < 15);
-    VU1_addGSregister(0x47, 0x5360B);
+    VU1_addGSregister(GS_REG_TEST, GS_TEST_ALPHA(96) | GS_FAIL_COLOUR | GS_DEPTH_CLOSER);
 }
 
 extern int truncate_float_to_s32_r(float) __asm__("func_001FA898");
@@ -1202,7 +1204,7 @@ extern float bot_door_lock_color_pulse_period_gp SDATA(bot_door_lock_color_pulse
 extern float bot_door_lock_number_color_pulse_amplitude_gp SDATA(bot_door_lock_number_color_pulse_amplitude_gp);
 extern float bot_door_lock_max_effect_horizontal_scale_gp SDATA(bot_door_lock_max_effect_horizontal_scale_gp);
 extern unsigned char hero_vehicle_mode NOT_SDA;
-extern int draw_map51 MACRO_ADDR;
+extern unsigned char gCheats[] MACRO_ADDR;
 extern unsigned char saved_mission_state[];
 extern int g_current_level_index SDATA(g_current_level_index);
 extern int level_mobys_q SDATA(level_mobys_q);
@@ -1274,7 +1276,7 @@ void bot_door_lock_update(Moby *moby) {
                     if (data->cnt < 10) {
                         draw_number(pos, moby, data->cnt + 2, color, 127, 4, 255, 0.5f);
                     } else {
-                        if (*(unsigned char *)&draw_map51) {
+                        if (gCheats[CHEAT_MIRRORED_LEVELS]) {
                             angle = FastAddRots(moby->rot.z, DEG(90));
                             offset[0] = FastCos(angle) * 0.15f;
                             angle = FastAddRots(moby->rot.z, DEG(90));
@@ -1453,7 +1455,7 @@ void draw_projected_fading_quad(char *moby) {
         fade = 1.0f;
     else if (fade < 0.0f)
         fade = 0.0f;
-    VU1_addGSregister(0x47, 0x5380B);
+    VU1_addGSregister(GS_REG_TEST, GS_TEST_ALPHA(128) | GS_FAIL_COLOUR | GS_DEPTH_CLOSER);
     project_to_screen(screen, &pos);
     screen_center = (s32 *)g_screen_extent;
     raw_x = truncate_float_to_s32(screen[0] - (float)screen_center[4]);
@@ -1485,7 +1487,7 @@ void draw_projected_fading_quad(char *moby) {
     corners[3] += x - radius;
     texture = GetEffectTex_v(D_L06_001624A4_FF000);
     draw_geometry_quad_5188_v(corners, uvs, colors, texture, 1);
-    VU1_addGSregister(0x47, 0x5360B);
+    VU1_addGSregister(GS_REG_TEST, GS_TEST_ALPHA(96) | GS_FAIL_COLOUR | GS_DEPTH_CLOSER);
 }
 extern char *target_reference_table MACRO_ADDR;
 

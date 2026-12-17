@@ -39,6 +39,7 @@
 #include "enums/ground_type.h"
 #include "structs/hud.h"
 #include "enums/hud_icon.h"
+#include "enums/cheat.h"
 
 extern int gameplay_event_frame_count MACRO_ADDR;
 extern unsigned char hero_globals_base[] NOT_SDA;
@@ -503,7 +504,7 @@ extern float g_frame_time_sq MACRO_ADDR;
 extern int pal_mode MACRO_ADDR;
 extern float frame_scale MACRO_ADDR;
 
-extern unsigned char draw_map51[4] MACRO_ADDR;
+extern unsigned char gCheats[] MACRO_ADDR;
 extern int veldin1_look_stat_timer SDATA(veldin1_look_stat_timer);
 extern short hero_run_step_start_frames;
 extern short hero_state_f_jump_velocity_keys; /* KEPT: a small type, for the gp-relative address; HeroVelocityKey[] */
@@ -1765,7 +1766,7 @@ int HeroEnterMoveState(int state, int play_anim) {
                     if (g_hero.high_jump_dir == 2)
                         g_hero.high_jump_dir = 0;
                     anim = g_hero.high_jump_dir + HERO_ANIM_HIGH_JUMP;
-                    if (draw_map51[1] != 0) {
+                    if (gCheats[CHEAT_MIRRORED_HERO] != 0) {
                         if (anim == HERO_ANIM_HIGH_JUMP) {
                             anim = HERO_ANIM_HIGH_JUMP + 1;
                         } else if (anim == HERO_ANIM_HIGH_JUMP + 1) {

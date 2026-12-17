@@ -40,6 +40,7 @@
 #include "overlays/shared/moby_drops_and_death.h"
 #include "enums/hero_state.h"
 #include "structs/pad.h"
+#include "structs/gs_packet.h"
 
 extern Hero g_hero;
 extern char level_moby_killed[];
@@ -457,10 +458,10 @@ void draw_moby_radial_ripple_mesh_pair(char *moby) {
     int i, j, uv_strip_index, uv_vertex_index, draw_strip_index;
 
     scale = IntToFloat(fleet_frame_count) * (fleet_ripple_pair_uv_scroll_speed * g_frame_time);
-    VU1_addGSregister(6, GetEffectTex(ripple_pair_effect_texture_id));
-    VU1_addGSregister(0x42, ((long)ripple_pair_alpha_1_fix << 32) | 0x44);
-    VU1_addGSregister(8, 0);
-    VU1_addGSregister(0x14, ((long)0xFF90 << 32) | 0x260);
+    VU1_addGSregister(GS_REG_TEX0, GetEffectTex(ripple_pair_effect_texture_id));
+    VU1_addGSregister(GS_REG_ALPHA, ((long)ripple_pair_alpha_1_fix << 32) | GS_BLEND_MIX);
+    VU1_addGSregister(GS_REG_CLAMP, GS_CLAMP_REPEAT);
+    VU1_addGSregister(GS_REG_TEX1, GS_TEX1_SMOOTH);
     ripple_vars->f0 = ripple_vars->f4;
     ripple_vars->f4 = FastAddRots(ripple_vars->f4, 360.0f / multiply_global_factor(fleet_ripple_pair_wave_period) *
                                                        DEG_TO_RAD * g_frame_time);
@@ -537,10 +538,10 @@ void draw_ripple_ring(char *moby) {
     int i, j, n, k;
 
     scale = IntToFloat(fleet_frame_count) * (ring_ripple_uv_scroll_rate_gp * g_frame_time);
-    VU1_addGSregister(6, GetEffectTex(ring_ripple_effect_texture_id));
-    VU1_addGSregister(0x42, ((long)ring_ripple_alpha_1_fix << 32) | 0x44);
-    VU1_addGSregister(8, 0);
-    VU1_addGSregister(0x14, ((long)0xFF90 << 32) | 0x260);
+    VU1_addGSregister(GS_REG_TEX0, GetEffectTex(ring_ripple_effect_texture_id));
+    VU1_addGSregister(GS_REG_ALPHA, ((long)ring_ripple_alpha_1_fix << 32) | GS_BLEND_MIX);
+    VU1_addGSregister(GS_REG_CLAMP, GS_CLAMP_REPEAT);
+    VU1_addGSregister(GS_REG_TEX1, GS_TEX1_SMOOTH);
     d->f0 = d->f4;
     d->f4 =
         FastAddRots(d->f4, 360.0f / multiply_global_factor(ring_ripple_phase_period_gp) * DEG_TO_RAD * g_frame_time);
@@ -612,10 +613,10 @@ void DrawLightRing(char *moby) {
     UvScrollFactors *v_scroll_factors;
     float *output_vertex;
     scale = IntToFloat(fleet_frame_count) * (fleet_light_ring_uv_scroll_speed * g_frame_time);
-    VU1_addGSregister(6, GetEffectTex(radial_ripple_effect_texture_id));
-    VU1_addGSregister(0x42, ((long)radial_ripple_alpha_1_fix << 32) | 0x44);
-    VU1_addGSregister(8, 0);
-    VU1_addGSregister(0x14, 0xFF9000000260L);
+    VU1_addGSregister(GS_REG_TEX0, GetEffectTex(radial_ripple_effect_texture_id));
+    VU1_addGSregister(GS_REG_ALPHA, ((long)radial_ripple_alpha_1_fix << 32) | GS_BLEND_MIX);
+    VU1_addGSregister(GS_REG_CLAMP, GS_CLAMP_REPEAT);
+    VU1_addGSregister(GS_REG_TEX1, GS_TEX1_SMOOTH);
     data->prev = data->angle;
     data->angle = FastAddRots(data->angle, 360.0f / multiply_global_factor(fleet_light_ring_wave_period) * DEG_TO_RAD *
                                                g_frame_time);
@@ -1264,7 +1265,7 @@ void draw_fleet_backdrop_quads(char *moby) {
     u128_2F4E30 *vb;
     float *pu;
     float *pv;
-    VU1_addGSregister(0x47, 0x513F1);
+    VU1_addGSregister(GS_REG_TEST, GS_TEST_NO_ALPHA(63) | GS_FAIL_COLOUR_AND_ALPHA | GS_DEPTH_CLOSER);
     vb = &vv[2];
     pos = (char *)&data->far_pos;
     pu = &pkt.uv[0];
@@ -1352,7 +1353,7 @@ void draw_fleet_backdrop_quads(char *moby) {
         }
         draw_world_quad(&pkt, 0, 0);
     }
-    VU1_addGSregister(0x47, 0x5360B);
+    VU1_addGSregister(GS_REG_TEST, GS_TEST_ALPHA(96) | GS_FAIL_COLOUR | GS_DEPTH_CLOSER);
 }
 
 extern void draw_fleet_backdrop_quads(char *);
@@ -1813,10 +1814,10 @@ extern short reflection_strip_pair0_colour_tables;
 void draw_reflection_strips(void) {
     int i;
     float *p;
-    VU1_addGSregister(6, GetEffectTex(48));
-    VU1_addGSregister(0x42, 0x2000000064L);
-    VU1_addGSregister(8, 0);
-    VU1_addGSregister(0x14, 0xFF9000000260L);
+    VU1_addGSregister(GS_REG_TEX0, GetEffectTex(48));
+    VU1_addGSregister(GS_REG_ALPHA, GS_BLEND_MIX_FIXED | GS_BLEND_FIXED(32));
+    VU1_addGSregister(GS_REG_CLAMP, GS_CLAMP_REPEAT);
+    VU1_addGSregister(GS_REG_TEX1, GS_TEX1_SMOOTH);
     font_queue_vu_state();
     p = (float *)reflection_strip_uv_buffer;
     for (i = 0; i < 2; i++) {
@@ -1840,10 +1841,10 @@ extern short reflection_strip0_colour_tables;
 void draw_reflection_strip(void) {
     int i;
     float *p;
-    VU1_addGSregister(6, GetEffectTex(48));
-    VU1_addGSregister(0x42, 0x2000000064L);
-    VU1_addGSregister(8, 0);
-    VU1_addGSregister(0x14, 0xFF9000000260L);
+    VU1_addGSregister(GS_REG_TEX0, GetEffectTex(48));
+    VU1_addGSregister(GS_REG_ALPHA, GS_BLEND_MIX_FIXED | GS_BLEND_FIXED(32));
+    VU1_addGSregister(GS_REG_CLAMP, GS_CLAMP_REPEAT);
+    VU1_addGSregister(GS_REG_TEX1, GS_TEX1_SMOOTH);
     font_queue_vu_state();
     p = (float *)reflection_sphere_map_uv_buffer;
     for (i = 0; i < 1; i++) {

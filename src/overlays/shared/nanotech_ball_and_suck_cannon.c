@@ -42,6 +42,8 @@
 #include "overlays/shared/moby_drops_and_death.h"
 #include "structs/hud.h"
 #include "enums/hud_icon.h"
+#include "enums/cheat.h"
+#include "structs/gs_packet.h"
 extern Hero g_hero NOT_SDA;
 extern char item_usage[];
 extern int pad_held;
@@ -429,7 +431,7 @@ extern float nanotech_slot_pulse_phase_steps[];
 extern char g_debug_camera_r2[] __asm__("D_L00_00166EC0") NOT_SDA;
 extern Moby *primary_nanotech_ball_moby MACRO_ADDR;
 extern int hero_max_health MACRO_ADDR;
-extern unsigned char draw_map51[] MACRO_ADDR;
+extern unsigned char gCheats[] MACRO_ADDR;
 extern float D_L00_00161AE4_2D9EA0 SDATA(D_L00_00161AE4);
 extern float D_L00_00161B2C_2D9EA0 SDATA(D_L00_00161B2C);
 extern int D_L00_00161B28_2D9EA0 SDATA(D_L00_00161B28);
@@ -557,12 +559,12 @@ void nanotech_ball_update(Moby *m) {
                 if (m->state != 1 && primary_nanotech_ball_moby != 0 &&
                     ((D_2D9EA0 *)primary_nanotech_ball_moby->pvars) != 0 && g->health.hp != 0 &&
                     (g->health.hp + ((D_2D9EA0 *)primary_nanotech_ball_moby->pvars)->f7C < lim ||
-                     (draw_map51[2] != 0 && g->invulnerable_frames == 0)) &&
+                     (gCheats[CHEAT_HEALTH_INVINCIBLE] != 0 && g->invulnerable_frames == 0)) &&
                     fast_vec_dist(&m->pos, &g->motion.pos) < 10.0f && is_nanotech_ball_target_line_clear_r(m)) {
                     int i;
                     m->state = 3;
                     ((D_2D9EA0 *)primary_nanotech_ball_moby->pvars)->f7C++;
-                    if (draw_map51[2] != 0)
+                    if (gCheats[CHEAT_HEALTH_INVINCIBLE] != 0)
                         g->invulnerable_frames = scale_ticks(600);
                     d->h54 = scale_ticks(D_L00_00161B0C_2D9EA0);
                     FastVecScale(&v30, &g->gravity_dir, -D_L00_00161B24_2D9EA0);
@@ -663,7 +665,7 @@ void nanotech_ball_update(Moby *m) {
                 int lim = hero_max_health;
                 if (g->vehicle_mode == HERO_AS_CLANK)
                     lim = 4;
-                if (g->health.hp == lim && g->invulnerable_frames != 0 && draw_map51[2] != 0) {
+                if (g->health.hp == lim && g->invulnerable_frames != 0 && gCheats[CHEAT_HEALTH_INVINCIBLE] != 0) {
                     int r = scale_ticks(D_L00_00161B10_2D9EA0);
                     if (d->h54 < r) {
                         int i;
@@ -2591,7 +2593,7 @@ void suck_beam_draw_mesh(void) {
         }
         a = a2;
     }
-    VU1_addGSregister(0x47, 0x5360B);
+    VU1_addGSregister(GS_REG_TEST, GS_TEST_ALPHA(96) | GS_FAIL_COLOUR | GS_DEPTH_CLOSER);
 }
 extern int suck_beam_clear_particles SDATA(suck_beam_clear_particles);
 extern int suck_beam_rebuild SDATA(suck_beam_rebuild);

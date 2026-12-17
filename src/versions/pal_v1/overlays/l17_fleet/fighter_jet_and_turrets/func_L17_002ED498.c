@@ -30,12 +30,12 @@ void DrawFleetHud(char *moby) {
     float f;
     float q;
 
-    VU1_addGSregister(0x42, 0x8000000044L);
+    VU1_addGSregister(GS_REG_ALPHA, GS_BLEND_MIX | GS_BLEND_FIXED(128));
     DrawTexturedQuad(368, (s = g_screen_extent, *(int *)(s + 4)) - 0x90, 128, 128, 0, 0, 128, 128, 0x70808080,
                      GetEffectTex_l(*(int *)(d + 0x104) + 0x28));
     DrawTexturedQuad(368, *(int *)(s + 4) - 0x90, 128, 128, 0, 0, 128, 128, 0x70808080,
                      GetEffectTex_l(*(int *)(d + 0x104) + 0x29));
-    VU1_addGSregister(0x42, 0x8000000048L);
+    VU1_addGSregister(GS_REG_ALPHA, GS_BLEND_ADD | GS_BLEND_FIXED(128));
     update_fighter_jet_target_lock((int)moby, d);
     if (*(int *)(d + 0x88) != 0) {
         project_world_point_to_screen_pixels(*(char **)(d + 0x88) + 0x10, &sp10, &sp14, 0);

@@ -45,6 +45,8 @@
 #include "overlays/l14_oltanis/bolt_thief_and_path_cameras.h"
 #include "overlays/shared/rocket_and_path_camera.h"
 #include "overlays/shared/space_commando_and_door_lock.h"
+#include "enums/cheat.h"
+#include "structs/gs_packet.h"
 
 extern Hero g_hero;
 extern char saved_mission_state[];
@@ -161,7 +163,7 @@ void draw_ribbon_effect(char *m) {
     if (v <= -8.0f) {
         d->scroll = v + 8.0f;
     }
-    VU1_addGSregister(0x47, 0x51001);
+    VU1_addGSregister(GS_REG_TEST, GS_TEST_NO_ALPHA(0) | GS_FAIL_COLOUR_AND_ALPHA | GS_DEPTH_CLOSER);
     draw_ribbon_effect_path(m, ((char *)d), 128, 64, 10);
     draw_ribbon_effect_path(m, d->path_b, 48, 16, 20);
 }
@@ -826,8 +828,8 @@ void draw_wind_sparks(struct Moby *m) {
     pk.c = 0x0000FF9000000260ULL;
     pk.d = 0x8000000048ULL;
     pk.a = 0;
-    VU1_addGSregister(0x4A, 0);
-    VU1_addGSregister(0x47, 0x51001);
+    VU1_addGSregister(GS_REG_FBA, 0);
+    VU1_addGSregister(GS_REG_TEST, GS_TEST_NO_ALPHA(0) | GS_FAIL_COLOUR_AND_ALPHA | GS_DEPTH_CLOSER);
     pk.uv[0] = 1.0f;
     pk.uv[1] = 1.0f;
     pk.uv[2] = 0.0f;
@@ -2668,7 +2670,7 @@ void qwark_oltanis_update(char *m) {
             d->unk_E8 = f20 * 0.6f;
             d->unk_168 = f20 * 0.4f;
         }
-        if (gCheats[0] != 0)
+        if (gCheats[CHEAT_BIG_HEAD_NPCS] != 0)
             d->height = 2.75f;
         update_joint_animation(m, d->body_manip, 0, sx * g_frame_scale_sq, sy * g_frame_scale_sq);
         update_joint_animation(m, d->head_manip, 1, sx * g_frame_scale_sq, sy * g_frame_scale_sq);

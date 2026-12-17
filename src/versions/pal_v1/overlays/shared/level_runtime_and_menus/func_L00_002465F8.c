@@ -138,7 +138,7 @@ void run_level_main_loop(void) {
 
                 SetupGifPaging(0);
                 size = 272.0f;
-                VU1_addGSregister(0x47, 0x3004B);
+                VU1_addGSregister(GS_REG_TEST, GS_TEST_ALPHA(4) | GS_DEPTH_ALWAYS);
                 t = GetIconFrame(HUD_ICON_CONTINUE, 0);
                 draw_hud_sprite(t, 50, 300, 64, 64, 128);
                 ang = (float)(rendered_frame_count_r % n) * -DEG(360) / (float)n;

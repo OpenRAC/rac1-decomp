@@ -14,6 +14,7 @@
 #include "asm_functions/shared_levels.h"
 #include "game/render/vuchain.h"
 #include "overlays/l11_pokitaru/ship_flight_and_oil_tanker.h"
+#include "structs/gs_packet.h"
 
 extern int layered_effect_texture_2c_fixed_alpha SDATA(layered_effect_texture_2c_fixed_alpha);
 extern int layered_effect_texture_2a_pair_zero_fixed_alpha SDATA(layered_effect_texture_2a_pair_zero_fixed_alpha);
@@ -24,38 +25,38 @@ extern int l11_layered_effect_texture_29_distance_fade_alpha MACRO_ADDR;
 
 // Draws the pokitaru HUD elements with their colours.
 void draw_level11_layered_effect_batches(void) {
-    VU1_addGSregister(0x42, 0x8000000044L);
-    VU1_addGSregister(8, 0);
-    VU1_addGSregister(0x14, 0xFF9000000260L);
-    VU1_addGSregister(0x47, 0x513F1);
+    VU1_addGSregister(GS_REG_ALPHA, GS_BLEND_MIX | GS_BLEND_FIXED(128));
+    VU1_addGSregister(GS_REG_CLAMP, GS_CLAMP_REPEAT);
+    VU1_addGSregister(GS_REG_TEX1, GS_TEX1_SMOOTH);
+    VU1_addGSregister(GS_REG_TEST, GS_TEST_NO_ALPHA(63) | GS_FAIL_COLOUR_AND_ALPHA | GS_DEPTH_CLOSER);
     font_queue_vu_state();
-    VU1_addGSregister(6, GetEffectTex(44));
-    VU1_addGSregister(0x42, (long)layered_effect_texture_2c_fixed_alpha << 32 | 0x44);
+    VU1_addGSregister(GS_REG_TEX0, GetEffectTex(44));
+    VU1_addGSregister(GS_REG_ALPHA, (long)layered_effect_texture_2c_fixed_alpha << 32 | GS_BLEND_MIX);
     emit_level11_layered_effect_batches_with_pair_offset(0);
     if (*(unsigned char *)&l11_layered_effect_texture_29_distance_fade_alpha != 0) {
-        VU1_addGSregister(6, GetEffectTex(41));
-        VU1_addGSregister(0x42, (long)((layered_effect_texture_29_fixed_alpha_scale *
-                                        *(unsigned char *)&l11_layered_effect_texture_29_distance_fade_alpha) >>
-                                       8)
-                                        << 32 |
-                                    0x68);
+        VU1_addGSregister(GS_REG_TEX0, GetEffectTex(41));
+        VU1_addGSregister(GS_REG_ALPHA, (long)((layered_effect_texture_29_fixed_alpha_scale *
+                                                *(unsigned char *)&l11_layered_effect_texture_29_distance_fade_alpha) >>
+                                               8)
+                                                << 32 |
+                                            0x68);
         emit_level11_layered_effect_batches_with_pair_offset(1);
-        VU1_addGSregister(0x42, (long)((layered_effect_texture_29_fixed_alpha_scale *
-                                        *(unsigned char *)&l11_layered_effect_texture_29_distance_fade_alpha) >>
-                                       8)
-                                        << 32 |
-                                    0x62);
+        VU1_addGSregister(GS_REG_ALPHA, (long)((layered_effect_texture_29_fixed_alpha_scale *
+                                                *(unsigned char *)&l11_layered_effect_texture_29_distance_fade_alpha) >>
+                                               8)
+                                                << 32 |
+                                            0x62);
         emit_level11_layered_effect_batches_with_pair_offset(2);
     }
-    VU1_addGSregister(6, GetEffectTex(42));
-    VU1_addGSregister(0x42, (long)layered_effect_texture_2a_pair_zero_fixed_alpha << 32 | 0x48);
+    VU1_addGSregister(GS_REG_TEX0, GetEffectTex(42));
+    VU1_addGSregister(GS_REG_ALPHA, (long)layered_effect_texture_2a_pair_zero_fixed_alpha << 32 | GS_BLEND_ADD);
     emit_pair_offset_render_batch(0);
-    VU1_addGSregister(0x42, (long)layered_effect_texture_2a_pair_one_fixed_alpha << 32 | 0x48);
+    VU1_addGSregister(GS_REG_ALPHA, (long)layered_effect_texture_2a_pair_one_fixed_alpha << 32 | GS_BLEND_ADD);
     emit_pair_offset_render_batch(1);
-    VU1_addGSregister(6, GetEffectTex(43));
-    VU1_addGSregister(0x42, (long)layered_effect_texture_2b_fixed_alpha << 32 | 0x48);
+    VU1_addGSregister(GS_REG_TEX0, GetEffectTex(43));
+    VU1_addGSregister(GS_REG_ALPHA, (long)layered_effect_texture_2b_fixed_alpha << 32 | GS_BLEND_ADD);
     draw_eleven_entry_scrolled_texture_batch(0);
-    VU1_addGSregister(0x47, 0x5360B);
+    VU1_addGSregister(GS_REG_TEST, GS_TEST_ALPHA(96) | GS_FAIL_COLOUR | GS_DEPTH_CLOSER);
 }
 typedef struct {
     int a, b;
@@ -213,10 +214,10 @@ void draw_level11_distance_faded_effect_batches(char *m) {
     int *d = ((int *)((Moby *)m)->pvars);
     int flag = 0;
     char *cam;
-    VU1_addGSregister(0x42, 0x8000000044L);
-    VU1_addGSregister(8, 0);
-    VU1_addGSregister(0x14, 0xFF9000000260L);
-    VU1_addGSregister(0x47, 0x513F1L);
+    VU1_addGSregister(GS_REG_ALPHA, GS_BLEND_MIX | GS_BLEND_FIXED(128));
+    VU1_addGSregister(GS_REG_CLAMP, GS_CLAMP_REPEAT);
+    VU1_addGSregister(GS_REG_TEX1, GS_TEX1_SMOOTH);
+    VU1_addGSregister(GS_REG_TEST, GS_TEST_NO_ALPHA(63) | GS_FAIL_COLOUR_AND_ALPHA | GS_DEPTH_CLOSER);
     font_queue_vu_state();
     cam = l11_camera;
     if (*(float *)(cam + 0x148) > 255.0f || is_point_inside_clip_volume(cam + 0x140, d[0]) ||
@@ -224,33 +225,34 @@ void draw_level11_distance_faded_effect_batches(char *m) {
         flag = 1;
     }
     if (flag) {
-        VU1_addGSregister(6, GetEffectTex(44));
-        VU1_addGSregister(0x42, ((long)distance_faded_effect_texture_2c_fixed_alpha_gp << 32) | 0x44);
+        VU1_addGSregister(GS_REG_TEX0, GetEffectTex(44));
+        VU1_addGSregister(GS_REG_ALPHA, ((long)distance_faded_effect_texture_2c_fixed_alpha_gp << 32) | GS_BLEND_MIX);
         emit_render_batches_with_pair_offset(0);
     }
     if (*(unsigned char *)&distance_faded_effect_fade_alpha != 0 && flag) {
-        VU1_addGSregister(6, GetEffectTex(41));
-        VU1_addGSregister(0x42, ((long)((distance_faded_effect_texture_29_fixed_alpha_scale *
-                                         *(unsigned char *)&distance_faded_effect_fade_alpha) >>
-                                        8)
-                                 << 32) |
-                                    0x68);
+        VU1_addGSregister(GS_REG_TEX0, GetEffectTex(41));
+        VU1_addGSregister(GS_REG_ALPHA, ((long)((distance_faded_effect_texture_29_fixed_alpha_scale *
+                                                 *(unsigned char *)&distance_faded_effect_fade_alpha) >>
+                                                8)
+                                         << 32) |
+                                            0x68);
         emit_render_batches_with_pair_offset(1);
-        VU1_addGSregister(0x42, ((long)((distance_faded_effect_texture_29_fixed_alpha_scale *
-                                         *(unsigned char *)&distance_faded_effect_fade_alpha) >>
-                                        8)
-                                 << 32) |
-                                    0x62);
+        VU1_addGSregister(GS_REG_ALPHA, ((long)((distance_faded_effect_texture_29_fixed_alpha_scale *
+                                                 *(unsigned char *)&distance_faded_effect_fade_alpha) >>
+                                                8)
+                                         << 32) |
+                                            0x62);
         emit_render_batches_with_pair_offset(2);
     }
-    VU1_addGSregister(6, GetEffectTex(42));
-    VU1_addGSregister(0x42, ((long)distance_faded_effect_texture_2a_pair_zero_fixed_alpha_gp << 32) | 0x48);
+    VU1_addGSregister(GS_REG_TEX0, GetEffectTex(42));
+    VU1_addGSregister(GS_REG_ALPHA,
+                      ((long)distance_faded_effect_texture_2a_pair_zero_fixed_alpha_gp << 32) | GS_BLEND_ADD);
     emit_oil_tanker_render_batches_with_pair_offset(0);
-    VU1_addGSregister(0x42, ((long)distance_faded_effect_texture_2a_pair_one_fixed_alpha << 32) | 0x48);
+    VU1_addGSregister(GS_REG_ALPHA, ((long)distance_faded_effect_texture_2a_pair_one_fixed_alpha << 32) | GS_BLEND_ADD);
     emit_oil_tanker_render_batches_with_pair_offset(1);
     if (flag) {
-        VU1_addGSregister(6, GetEffectTex(43));
-        VU1_addGSregister(0x42, ((long)distance_faded_effect_texture_2b_fixed_alpha_gp << 32) | 0x48);
+        VU1_addGSregister(GS_REG_TEX0, GetEffectTex(43));
+        VU1_addGSregister(GS_REG_ALPHA, ((long)distance_faded_effect_texture_2b_fixed_alpha_gp << 32) | GS_BLEND_ADD);
         queue_oil_tanker_front_texture_2b_batches(0);
     }
 }

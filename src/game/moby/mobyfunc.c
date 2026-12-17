@@ -11,6 +11,7 @@
 #include "game/audio/sound.h"
 #include "game/system/stub.h"
 #include "game/ui/pause.h"
+#include "structs/gs_packet.h"
 
 /*
  * mobyfunc.cpp in the original source; text 0x20D348-0x20E6B8.
@@ -656,7 +657,7 @@ void DrawMobysSetup(void) {
     VU1_addDataRef(moby_vu1_data, moby_vu1_data_qwc);
     font_state = 6;
     VU0_loadMicroProgram(moby_draw_vu0_micro_program);
-    VU1_addGSregister(0x47, 0x5360B);
+    VU1_addGSregister(GS_REG_TEST, GS_TEST_ALPHA(96) | GS_FAIL_COLOUR | GS_DEPTH_CLOSER);
     p = g_render_packet_cursor;
     moby_texture_tag_slot = p;
     g_gs_texture_allocation_cursor = g_gs_texture_allocation_start;
@@ -670,7 +671,7 @@ void DrawMobysSetup(void) {
 
 /* DrawMobyList */
 void DrawMobyList(int arg0, int arg1) {
-    VU1_addGSregister(0x47, 0x5360B);
+    VU1_addGSregister(GS_REG_TEST, GS_TEST_ALPHA(96) | GS_FAIL_COLOUR | GS_DEPTH_CLOSER);
     flush_cache(0);
     RestoreMobyClassDists();
     moby_anim_head = moby_proc(arg0, moby_anim_head, arg1, 0);

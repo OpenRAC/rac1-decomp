@@ -21,6 +21,7 @@
 #include "overlays/shared/moby_frame_packet.h"
 #include "overlays/shared/npc_dialog_and_pad_history.h"
 #include "overlays/shared/moby_drops_and_death.h"
+#include "enums/cheat.h"
 extern char usage_stats[];
 extern char gSpecialItems[];
 extern Hero g_hero;
@@ -255,7 +256,7 @@ typedef struct {
     float pos[4];
 } VendHit;
 
-extern unsigned char draw_map51[4] MACRO_ADDR;
+extern unsigned char gCheats[] MACRO_ADDR;
 extern short g_frame_scale_sq;
 extern float g_frame_time MACRO_ADDR;
 extern float g_frame_time_sq MACRO_ADDR;
@@ -308,7 +309,7 @@ void veldin_robot_enemy_update(Moby *moby) {
     update_veldin_robot_damage_and_targeting(moby);
     target = vars->target;
     manipulator_set_scale(vars->unk120, 2.5f);
-    if (draw_map51[3] != 0) {
+    if (gCheats[CHEAT_BIG_HEAD_ENEMIES] != 0) {
         update_joint_animation((char *)moby, (char *)vars->unk120, 2, *(float *)&g_frame_scale_sq * 0.03f,
                                *(float *)&g_frame_scale_sq * 0.3f);
     }

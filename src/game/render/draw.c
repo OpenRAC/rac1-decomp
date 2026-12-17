@@ -33,6 +33,7 @@
 #include "game/render/drawquad.h"
 #include "structs/hud.h"
 #include "structs/gs.h"
+#include "structs/gs_packet.h"
 
 /*
  * draw.cpp in the original source; text 0x1F0F30-0x1F7C60.
@@ -1305,11 +1306,11 @@ void UpdateViewContext(void) {
     packet_view->gif[1].i[3] = 0x302EC000;
     packet_view->gif[2].i[0] = *(s32 *)&packet_view->fog_mul;
     packet_view->gif[2].i[1] = 0x20364000;
-    packet_view->gif[2].i[2] = 65;
+    packet_view->gif[2].i[2] = GS_PRIM_LINE | GS_PRIM_BLEND;
     packet_view->gif[2].i[3] = 0;
     packet_view->gif[3].i[0] = *(s32 *)&packet_view->fog_mul;
     packet_view->gif[3].i[1] = 0x20264000;
-    packet_view->gif[3].i[2] = 65;
+    packet_view->gif[3].i[2] = GS_PRIM_LINE | GS_PRIM_BLEND;
     packet_view->gif[3].i[3] = 0;
     qcopy(&packet_view->regs[0], &packet_view->gif[0]);
     qcopy(&packet_view->regs[1], &packet_view->viewport_aspect);
@@ -1544,12 +1545,12 @@ void ResetGsRegisters(void) {
     g_render_packet_cursor[0] = 0x30000013;
     g_render_packet_cursor[1] = (int)reset_gs_regs_fixed;
     g_render_packet_cursor[2] = 0;
-    g_render_packet_cursor[3] = 0x50000013;
+    g_render_packet_cursor[3] = VIF_DIRECT(19);
     g_render_packet_cursor += 4;
     g_render_packet_cursor[0] = 0x3000000B;
     g_render_packet_cursor[1] = (int)draw_environment;
     g_render_packet_cursor[2] = 0;
-    g_render_packet_cursor[3] = 0x5000000B;
+    g_render_packet_cursor[3] = VIF_DIRECT(11);
     g_render_packet_cursor += 4;
     VU1_addGSregister(0x3D,
                       (long)view_context[0x8C] | ((long)view_context[0x8D] << 8) | ((long)view_context[0x8E] << 16));
@@ -1712,7 +1713,7 @@ void DrawDebugProfiler(void) {
             if (draw_callback_count != 0) {
                 dispatch_callback_list_1();
             }
-            VU1_addGSregister(0x42, 0x8000000048L);
+            VU1_addGSregister(GS_REG_ALPHA, GS_BLEND_ADD | GS_BLEND_FIXED(128));
             draw_lens_flare();
             vu1_gs_regs_alt();
             draw_light_quads();
@@ -1720,7 +1721,7 @@ void DrawDebugProfiler(void) {
         ProfileMarker_End_a(moby_effects_label, 6);
         ProfileMarker_Begin_a(moby_effects_label, 6);
         if (draw_config[0x38 / 4] != 0) {
-            VU1_addGSregister(8, 5);
+            VU1_addGSregister(GS_REG_CLAMP, GS_CLAMP_EDGE);
             vu1_gs_regs_alt();
             flush_cache(0);
             PartProc();
@@ -1736,7 +1737,7 @@ void DrawDebugProfiler(void) {
             if (g_game_mode == 0) {
                 append_billboard_batch();
             }
-            VU1_addGSregister(0x42, 0x8000000044L);
+            VU1_addGSregister(GS_REG_ALPHA, GS_BLEND_MIX | GS_BLEND_FIXED(128));
             render_queued_rotated_sprites();
         }
         ProfileMarker_End_a(post_effects_label, 6);
@@ -1763,7 +1764,7 @@ void DrawDebugProfiler(void) {
     DoGifPaging();
     if (draw_enable_mask_f & 0x40) {
         if (draw_config[0x44 / 4] != 0) {
-            VU1_addGSregister(0x42, 0x8000000044L);
+            VU1_addGSregister(GS_REG_ALPHA, GS_BLEND_MIX | GS_BLEND_FIXED(128));
             if (use_alt_fog != 0) {
                 emit_rgba_draw_packet(underwater_screen_tint_r[0], underwater_screen_tint_g[0],
                                       underwater_screen_tint_b[0], underwater_screen_tint_a[0]);
@@ -2170,12 +2171,12 @@ void FadeToBlack(int frames) {
             q = (n << 7) / (n + 1);
             n--;
 
-            VU1_addGSregister(1, (long)(0x80 - q) << 24);
+            VU1_addGSregister(GS_REG_RGBAQ, (long)(0x80 - q) << 24);
 
             g_render_packet_cursor[0] = 0x30000014;
             g_render_packet_cursor[1] = (int)second_clear_packet;
             g_render_packet_cursor[2] = 0;
-            g_render_packet_cursor[3] = 0x50000014;
+            g_render_packet_cursor[3] = VIF_DIRECT(20);
             g_render_packet_cursor += 4;
 
             VU1_syncChain(1);
@@ -2288,10 +2289,10 @@ void draw_letterbox_bars(void) {
         return;
     }
     h <<= 4;
-    g_render_packet_cursor[0] = 0x10000007;
+    g_render_packet_cursor[0] = DMA_CNT(7);
     g_render_packet_cursor[1] = 0;
     g_render_packet_cursor[2] = 0;
-    g_render_packet_cursor[3] = 0x50000007;
+    g_render_packet_cursor[3] = VIF_DIRECT(7);
     {
         int *base = g_render_packet_cursor;
         g_render_packet_cursor = base + 4;
@@ -2326,7 +2327,7 @@ void draw_letterbox_bars(void) {
         p[6] = g_screen_extent[4] | ((long)g_screen_extent[7] << 16) | ((long)0xFFFFF3 << 32);
         p[7] = g_screen_extent[4] | ((long)(g_screen_extent[7] - h) << 16) | ((long)0xFFFFF3 << 32);
     }
-    g_render_packet_cursor = (int *)((char *)g_render_packet_cursor + 0x40);
+    g_render_packet_cursor = (int *)((char *)g_render_packet_cursor + 64);
 }
 
 typedef struct {
@@ -2364,7 +2365,7 @@ void draw_screen_effect(void) {
     w = fs_aa_buffer[0xA9];
     e = STRIPES->enable;
     if (e != 0) {
-        VU1_addGSregister(0x42, e & 0xFF000000FFL);
+        VU1_addGSregister(GS_REG_ALPHA, e & 0xFF000000FFL);
     }
     c = STRIPES->color;
     if (c & 0xFF000000) {
@@ -2375,7 +2376,7 @@ void draw_screen_effect(void) {
         do {
             e18 = STRIPES->enable0;
             if (e18 != 0) {
-                VU1_addGSregister(0x42, e18 & mask);
+                VU1_addGSregister(GS_REG_ALPHA, e18 & mask);
             }
             v14 = STRIPES->color0;
             if (v14 & 0xFF000000) {
@@ -2385,7 +2386,7 @@ void draw_screen_effect(void) {
             i = i + STRIPES->step0;
             e28 = STRIPES->enable1;
             if (e28 != 0) {
-                VU1_addGSregister(0x42, e28 & mask);
+                VU1_addGSregister(GS_REG_ALPHA, e28 & mask);
             }
             v24 = STRIPES->color1;
             if (v24 & 0xFF000000) {
@@ -2408,15 +2409,15 @@ void draw_fogged_fullscreen_sprite(char *arg0) {
     long v = *(long *)(arg0 + 8);
 
     if (v != 0) {
-        VU1_addGSregister(0x42, v & 0xFF000000FFL);
+        VU1_addGSregister(GS_REG_ALPHA, v & 0xFF000000FFL);
     }
     if ((*(int *)(arg0 + 4) & 0xFF000000) != 0) {
-        VU1_addGSregister(0x4E, (depth_buffer_address >> 13) | 0x1000000 | 0x100000000L);
+        VU1_addGSregister(GS_REG_ZBUF, (depth_buffer_address >> 13) | GS_DEPTH_24_BITS | GS_DEPTH_NOT_WRITTEN);
         DrawRectOverlay_FiiiiUl(0, fs_aa_buffer[0xA9], 0, fs_aa_buffer[0xA8], *(unsigned int *)(arg0 + 4));
-        VU1_addGSregister(0x4E, 0x1000000 | (depth_buffer_address >> 13));
+        VU1_addGSregister(GS_REG_ZBUF, GS_ZBUF_24(depth_buffer_address));
     }
     if (*(long *)(arg0 + 8) != 0) {
-        VU1_addGSregister(0x42, 0x8000000044L);
+        VU1_addGSregister(GS_REG_ALPHA, GS_BLEND_MIX | GS_BLEND_FIXED(128));
     }
 }
 
@@ -2427,11 +2428,11 @@ void draw_fogged_fullscreen_sprite(char *arg0) {
 
 /* Appends a GIF packet that sets GS register 1 from the four bytes a, b, c, d. */
 void emit_rgba_draw_packet(int a, int b, int c, int d) {
-    VU1_addGSregister(1, (long)a | ((long)b << 8) | ((long)c << 16) | ((long)d << 24));
+    VU1_addGSregister(GS_REG_RGBAQ, (long)a | ((long)b << 8) | ((long)c << 16) | ((long)d << 24));
     g_render_packet_cursor[0] = 0x30000014;
     g_render_packet_cursor[1] = (int)first_clear_packet;
     g_render_packet_cursor[2] = 0;
-    g_render_packet_cursor[3] = 0x50000014;
+    g_render_packet_cursor[3] = VIF_DIRECT(20);
     g_render_packet_cursor += 4;
 }
 
@@ -2442,10 +2443,10 @@ void emit_rgba_draw_packet(int a, int b, int c, int d) {
    then four XYZ values at Z 0xFFFFF0. Each packet step has its own
    block-scoped base pointer, which gives retail's registers. */
 void DrawRectOverlay_FiiiiUl(int y0, int y1, int x0, int x1, unsigned long rgba) {
-    g_render_packet_cursor[0] = 0x10000005;
+    g_render_packet_cursor[0] = DMA_CNT(5);
     g_render_packet_cursor[1] = 0;
     g_render_packet_cursor[2] = 0;
-    g_render_packet_cursor[3] = 0x50000005;
+    g_render_packet_cursor[3] = VIF_DIRECT(5);
     {
         int *base = g_render_packet_cursor;
         g_render_packet_cursor = base + 4;
@@ -2457,7 +2458,7 @@ void DrawRectOverlay_FiiiiUl(int y0, int y1, int x0, int x1, unsigned long rgba)
         long *p;
         g_render_packet_cursor = base + 4;
         p = (long *)g_render_packet_cursor;
-        p[0] = 324;
+        p[0] = GS_PRIM_TRIANGLE_STRIP | GS_PRIM_BLEND | GS_PRIM_UV;
         p[1] = rgba;
     }
     {
@@ -2471,16 +2472,12 @@ void DrawRectOverlay_FiiiiUl(int y0, int y1, int x0, int x1, unsigned long rgba)
         long *p;
         g_render_packet_cursor = base + 4;
         p = (long *)g_render_packet_cursor;
-        p[0] = (x0 * 16 + g_screen_extent[4] - 8) | ((long)(y0 * 16 + g_screen_extent[5] - 8) << 16) |
-               ((long)0xFFFFF0 << 32);
-        p[1] = (x1 * 16 + g_screen_extent[4] - 8) | ((long)(y0 * 16 + g_screen_extent[5] - 8) << 16) |
-               ((long)0xFFFFF0 << 32);
-        p[2] = (x0 * 16 + g_screen_extent[4] - 8) | ((long)(y1 * 16 + g_screen_extent[5] - 8) << 16) |
-               ((long)0xFFFFF0 << 32);
-        p[3] = (x1 * 16 + g_screen_extent[4] - 8) | ((long)(y1 * 16 + g_screen_extent[5] - 8) << 16) |
-               ((long)0xFFFFF0 << 32);
+        p[0] = GS_XYZ(SCREEN_X(x0 * 16), SCREEN_Y(y0 * 16), 0xFFFFF0);
+        p[1] = GS_XYZ(SCREEN_X(x1 * 16), SCREEN_Y(y0 * 16), 0xFFFFF0);
+        p[2] = GS_XYZ(SCREEN_X(x0 * 16), SCREEN_Y(y1 * 16), 0xFFFFF0);
+        p[3] = GS_XYZ(SCREEN_X(x1 * 16), SCREEN_Y(y1 * 16), 0xFFFFF0);
     }
-    g_render_packet_cursor = (int *)((char *)g_render_packet_cursor + 0x20);
+    g_render_packet_cursor = (int *)((char *)g_render_packet_cursor + 32);
 }
 
 LINKER_REMNANT("asm/remnants/text", func_001F57F8);
@@ -2501,17 +2498,17 @@ void DrawTexturedQuad(int x, int y, int w, int h, int u, int v, int uw, int vh, 
     long *p;
     int *base;
 
-    g_render_packet_cursor[0] = 0x10000007;
+    g_render_packet_cursor[0] = DMA_CNT(7);
     g_render_packet_cursor[1] = 0;
     g_render_packet_cursor[2] = 0;
-    g_render_packet_cursor[3] = 0x50000007;
+    g_render_packet_cursor[3] = VIF_DIRECT(7);
     base = g_render_packet_cursor;
     g_render_packet_cursor = base + 4;
     qcopy(base + 4, textured_quad_header);
     p = (long *)(base + 8);
     g_render_packet_cursor = base + 8;
     p[0] = tex;
-    p[1] = 340;
+    p[1] = GS_PRIM_TRIANGLE_STRIP | GS_PRIM_TEXTURE | GS_PRIM_BLEND | GS_PRIM_UV;
     p[2] = rgba;
     p[3] = (v << 20) + s0;
     p[4] = x0 | ((long)y0 << 16) | ((long)0xFFFFF0 << 32);
@@ -2522,7 +2519,7 @@ void DrawTexturedQuad(int x, int y, int w, int h, int u, int v, int uw, int vh, 
     p[9] = (vb << 20) + s1;
     p[10] = x1 | ((long)y1 << 16) | ((long)0xFFFFF0 << 32);
     p[11] = 0;
-    g_render_packet_cursor = (int *)((char *)g_render_packet_cursor + 0x60);
+    g_render_packet_cursor = (int *)((char *)g_render_packet_cursor + 96);
 }
 
 extern int truncate_float_to_s32_r(float) __asm__("func_001FA898");
@@ -2541,17 +2538,17 @@ void append_subpixel_textured_screen_quad(float x, float y, float w, float h, in
     long *p;
     int *base;
 
-    g_render_packet_cursor[0] = 0x10000007;
+    g_render_packet_cursor[0] = DMA_CNT(7);
     g_render_packet_cursor[1] = 0;
     g_render_packet_cursor[2] = 0;
-    g_render_packet_cursor[3] = 0x50000007;
+    g_render_packet_cursor[3] = VIF_DIRECT(7);
     base = g_render_packet_cursor;
     g_render_packet_cursor = base + 4;
     qcopy(base + 4, textured_quad_header);
     p = (long *)(base + 8);
     g_render_packet_cursor = base + 8;
     p[0] = tex;
-    p[1] = 340;
+    p[1] = GS_PRIM_TRIANGLE_STRIP | GS_PRIM_TEXTURE | GS_PRIM_BLEND | GS_PRIM_UV;
     p[2] = rgba;
     p[3] = (v << 20) + s0;
     p[4] = x0 | ((long)y0 << 16) | ((long)0xFFFFF0 << 32);
@@ -2562,7 +2559,7 @@ void append_subpixel_textured_screen_quad(float x, float y, float w, float h, in
     p[9] = (vb << 20) + s1;
     p[10] = x1 | ((long)y1 << 16) | ((long)0xFFFFF0 << 32);
     p[11] = 0;
-    g_render_packet_cursor = (int *)((char *)g_render_packet_cursor + 0x60);
+    g_render_packet_cursor = (int *)((char *)g_render_packet_cursor + 96);
 }
 
 extern char textured_rectangle_packet_header_template[];
@@ -2586,10 +2583,10 @@ void emit_textured_rectangle(float x, float y, float w, float h, int u, int v, i
     if (x0 > 0x9000 || x1 < 0x7000 || y0 > 0x9000 || y1 < 0x7000) {
         return;
     }
-    g_render_packet_cursor[0] = 0x10000008;
+    g_render_packet_cursor[0] = DMA_CNT(8);
     g_render_packet_cursor[1] = 0;
     g_render_packet_cursor[2] = 0;
-    g_render_packet_cursor[3] = 0x50000008;
+    g_render_packet_cursor[3] = VIF_DIRECT(8);
     ub = u + uw;
     vb = v + vh;
     s0 = u * 16;
@@ -2600,7 +2597,7 @@ void emit_textured_rectangle(float x, float y, float w, float h, int u, int v, i
     p = (long *)(base + 8);
     g_render_packet_cursor = base + 8;
     p[0] = tex;
-    p[1] = 340;
+    p[1] = GS_PRIM_TRIANGLE_STRIP | GS_PRIM_TEXTURE | GS_PRIM_BLEND | GS_PRIM_UV;
     p[2] = 0xA | ((long)u << 4) | ((long)ub << 14) | ((long)v << 24) | ((long)vb << 34);
     p[3] = rgba;
     p[4] = (v << 20) + s0;
@@ -2613,7 +2610,7 @@ void emit_textured_rectangle(float x, float y, float w, float h, int u, int v, i
     p[11] = x1 | ((long)y1 << 16) | ((long)0xFFFFF0 << 32);
     p[12] = 5;
     p[13] = 0;
-    g_render_packet_cursor = (int *)((char *)g_render_packet_cursor + 0x70);
+    g_render_packet_cursor = (int *)((char *)g_render_packet_cursor + 112);
 }
 
 struct Screen {
@@ -2704,17 +2701,17 @@ void append_rotated_sprite_quad(f32 center_x, f32 center_y, f32 quad_width, f32 
     FastVecSub(&bottom_right, &center, &temporary);
     FastVecScale(&temporary, &horizontal_edge, pivot_u);
     FastVecAdd(&bottom_right, &bottom_right, &temporary);
-    g_render_packet_cursor_r.tag->tag = 0x10000007;
+    g_render_packet_cursor_r.tag->tag = DMA_CNT(7);
     g_render_packet_cursor_r.tag->addr = 0;
     g_render_packet_cursor_r.tag->vif0 = 0;
-    g_render_packet_cursor_r.tag->vif1 = 0x50000007;
+    g_render_packet_cursor_r.tag->vif1 = VIF_DIRECT(7);
     tag = g_render_packet_cursor_r.tag;
     packet_words = (u64 *)(tag + 1);
     g_render_packet_cursor_r.tag = tag + 1;
-    packet_words[0] = 0xB400000000008001;
-    packet_words[1] = 0x53535353106;
+    packet_words[0] = GIF_REGLIST_END(11);
+    packet_words[1] = GS_REGS_QUAD;
     packet_words[2] = texture_tex0;
-    packet_words[3] = 340;
+    packet_words[3] = GS_PRIM_TRIANGLE_STRIP | GS_PRIM_TEXTURE | GS_PRIM_BLEND | GS_PRIM_UV;
     packet_words[4] = color;
     packet_words[5] = texture_left | texture_top;
     packet_words[6] = (truncate_float_to_s32(top_left.x * 16.0f) + g_screen_extent_r.left - 8) |
@@ -3280,11 +3277,11 @@ void queue_framebuffer_upload(unsigned int source) {
         count = (long)remaining;
         if (count > 128)
             count = 128;
-        *(unsigned int *)(PK + 0) = 0x10000006;
+        *(unsigned int *)(PK + 0) = DMA_CNT(6);
         remaining -= 128;
         *(unsigned int *)(PK + 4) = 0;
         *(unsigned int *)(PK + 8) = 0;
-        *(unsigned int *)(PK + 12) = 0x50000006;
+        *(unsigned int *)(PK + 12) = VIF_DIRECT(6);
         packet = PK;
         g_render_packet_cursor = (int *)(packet + 0x10);
         transfer = (unsigned long)count << 7;
@@ -3338,7 +3335,7 @@ void font_queue_vu_state(void) {
         VU1_addDataRef(font_vu_program, font_vu_program_tag);
         font_state = 7;
     }
-    g_render_packet_cursor[0] = 0x10000000;
+    g_render_packet_cursor[0] = DMA_CNT(0);
     g_render_packet_cursor[1] = 0;
     g_render_packet_cursor[2] = 0x11000000;
     g_render_packet_cursor[3] = 0x01000404;
@@ -3403,11 +3400,11 @@ void configure_graphics_render_target_and_projection(int a, int b, int flag, flo
     setup_render_target(a, b, base);
     configure_graphics_projection(1 << a, 1 << b, f, 0.0f, 524288.0f, 255.0f, 0.0f);
     if (flag != 0) {
-        VU1_addGSregister(0x47, 0);
+        VU1_addGSregister(GS_REG_TEST, 0);
     } else {
-        VU1_addGSregister(0x47, 0x30000);
+        VU1_addGSregister(GS_REG_TEST, GS_DEPTH_ALWAYS);
     }
-    VU1_addGSregister(0x42, 0x8000000044L);
+    VU1_addGSregister(GS_REG_ALPHA, GS_BLEND_MIX | GS_BLEND_FIXED(128));
 }
 
 __asm__(".section .text\n\tnop\n");
@@ -3432,16 +3429,16 @@ extern void font_queue_vu_state(void);
 /* Optional extra draw pass, enabled by font_quad_count. */
 void draw_debug_font(void) {
     if (font_quad_count != 0) {
-        VU1_addGSregister(8, 5);
-        VU1_addGSregister(0x14, 0x61);
-        VU1_addGSregister(0x47, 0x513F1);
-        VU1_addGSregister(0x4A, 1);
+        VU1_addGSregister(GS_REG_CLAMP, GS_CLAMP_EDGE);
+        VU1_addGSregister(GS_REG_TEX1, 0x61);
+        VU1_addGSregister(GS_REG_TEST, GS_TEST_NO_ALPHA(63) | GS_FAIL_COLOUR_AND_ALPHA | GS_DEPTH_CLOSER);
+        VU1_addGSregister(GS_REG_FBA, 1);
         prepare_font_quads();
         *(float *)&font_depth_bias = -0.04f;
         font_queue_vu_state();
         draw_font_quad_packets();
         *(int *)&font_depth_bias = 0;
-        VU1_addGSregister(0x4A, 0);
+        VU1_addGSregister(GS_REG_FBA, 0);
     }
 }
 

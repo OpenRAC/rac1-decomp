@@ -24,6 +24,7 @@ void noop_graphics_callback(void) {
 }
 
 #include "structs/vector.h"
+#include "enums/cheat.h"
 typedef struct {
     char unk_000[400];
     float scale[2];
@@ -159,7 +160,7 @@ void update_resident_dialogue_animation_state(Moby *m) {
     s32 r;
     s32 a;
 
-    if (gCheats[0] != 0) {
+    if (gCheats[CHEAT_BIG_HEAD_NPCS] != 0) {
         if (resident_cheat_scale_manip.active == 0) {
             AttachManipulator(m, 0, &resident_cheat_scale_manip);
         }

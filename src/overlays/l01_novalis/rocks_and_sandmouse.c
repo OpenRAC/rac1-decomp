@@ -42,6 +42,8 @@
 #include "overlays/shared/ship_mode_and_level_entry.h"
 #include "overlays/shared/moby_drops_and_death.h"
 #include "core/libc/printf_rand.h"
+#include "enums/cheat.h"
+#include "structs/gs_packet.h"
 extern char gSpecialItems[];
 extern Hero g_hero;
 
@@ -632,7 +634,7 @@ extern unsigned char novalis_big_head_cheat_manipulator[];
 
 /* Arms the 0x32B mobys' marker record once, while the level flag is 2. */
 void apply_cutscene_big_head_cheat(void) {
-    if (novalis_game_mode == 2 && gCheats[0] != 0) {
+    if (novalis_game_mode == 2 && gCheats[CHEAT_BIG_HEAD_NPCS] != 0) {
         int i;
         for (i = 0; i < fx_cutscene.n; i++) {
             char *moby = fx_cutscene.m[i];
@@ -2298,10 +2300,10 @@ extern int level01_environment_mesh_vertex_attribute_addresses[];
 /* Draw callback: sets up draw state, then draws five shapes from parallel tables. */
 void draw_level01_environment_mapped_meshes(void) {
     int i;
-    VU1_addGSregister(6, GetEffectTex(40));
-    VU1_addGSregister(0x42, 0x2000000064L);
-    VU1_addGSregister(8, 0);
-    VU1_addGSregister(0x14, 0xFF9000000260L);
+    VU1_addGSregister(GS_REG_TEX0, GetEffectTex(40));
+    VU1_addGSregister(GS_REG_ALPHA, GS_BLEND_MIX_FIXED | GS_BLEND_FIXED(32));
+    VU1_addGSregister(GS_REG_CLAMP, GS_CLAMP_REPEAT);
+    VU1_addGSregister(GS_REG_TEX1, GS_TEX1_SMOOTH);
     font_queue_vu_state();
     for (i = 4; i >= 0; i--) {
         generate_level01_environment_map_uvs(level01_environment_mesh_vertex_counts[4 - i],

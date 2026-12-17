@@ -47,6 +47,7 @@
 #include "overlays/shared/visibomb_and_pyrocitor.h"
 #include "core/libc/printf_rand.h"
 #include "structs/pad.h"
+#include "enums/cheat.h"
 extern Hero g_hero;
 extern int pad0_pressed;
 extern unsigned char saved_mission_state[];
@@ -641,7 +642,7 @@ extern unsigned char novalis_big_head_cheat_manipulator[];
 
 /* Arms the marker record once for Qwark Rilgar mobys or 0x1BF, while the level flag is 2. */
 void attach_cutscene_fixed_scale_manipulator(void) {
-    if (novalis_game_mode == 2 && gCheats[0] != 0) {
+    if (novalis_game_mode == 2 && gCheats[CHEAT_BIG_HEAD_NPCS] != 0) {
         int i;
         for (i = 0; i < fx_cutscene.n; i++) {
             char *moby = fx_cutscene.m[i];
@@ -764,7 +765,7 @@ extern float cutscene_big_head_scale_gp SDATA(cutscene_big_head_scale_gp);
 
 /* Resets the marker record's scale once, for mobys of the caller's class or class 0x32B. */
 void attach_cutscene_big_head_manipulator(char *a) {
-    if (novalis_game_mode == 2 && gCheats[0] != 0) {
+    if (novalis_game_mode == 2 && gCheats[CHEAT_BIG_HEAD_NPCS] != 0) {
         int i;
         for (i = 0; i < fx_cutscene.n; i++) {
             char *moby = fx_cutscene.m[i];
@@ -968,7 +969,7 @@ void the_plumber_update(char *m) {
         plumber_vars->head_yaw = yaw * 0.5f;
         plumber_vars->pitch = pitch * 1.25f;
     }
-    if (gCheats[0] != 0)
+    if (gCheats[CHEAT_BIG_HEAD_NPCS] != 0)
         plumber_vars->height = 2.75f;
     update_joint_animation(m, plumber_vars->body, 0, rate * g_frame_scale_sq, head_rate * g_frame_scale_sq);
     update_joint_animation(m, plumber_vars->head, 1, rate * g_frame_scale_sq, head_rate * g_frame_scale_sq);
@@ -1198,7 +1199,6 @@ typedef struct {
 
 extern Hero hero_00309078 __asm__("D_0013F450");
 extern u8 gold_bolts_collected_r[] __asm__("D_0014BFC0");
-extern u8 draw_map51_r[] __asm__("D_0015EEB4") MACRO_ADDR;
 extern s32 novalis_banner_display_ticks_r __asm__("D_L01_0015F720") MACRO_ADDR;
 extern s32 cutscene_active_r __asm__("D_L01_0015F504") MACRO_ADDR;
 extern f32 D_L01_00161FA0_00309078 SDATA(D_L01_00161FA0);
@@ -1315,7 +1315,7 @@ void gold_bolt_update(Moby *moby) {
                 set_seq_00309078(moby, 1, 0, 0);
             }
             set_hero_animation_r(0.0f, 130, 0);
-            if (draw_map51_r[1]) {
+            if (gCheats[CHEAT_MIRRORED_HERO]) {
                 moby->flags |= 0x8000;
             }
             hero_00309078.hide_item = 1;
@@ -2686,7 +2686,7 @@ void sandmouse_update(Moby *m) {
         }
     }
     if (m->state >= 3) {
-        if (gCheats[0] != 0) {
+        if (gCheats[CHEAT_BIG_HEAD_NPCS] != 0) {
             if (*((u8 *)p + 0x91) == 0) {
                 AttachManipulator(m, 5, (u8 *)p + 0x90);
             }

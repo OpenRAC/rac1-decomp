@@ -46,7 +46,7 @@ void render_level_frame(void) {
         render_environment_mapped_object_r(render_sequence_slots[0]);
     }
     if ((memory_card_state_r.busy >= 3) || (memory_card_state_r.state >= 0)) {
-        VU1_addGSregister(0x47, 0x3004B);
+        VU1_addGSregister(GS_REG_TEST, GS_TEST_ALPHA(4) | GS_DEPTH_ALWAYS);
         quad_extent = 272.0f;
         texture = GetEffectTex_r(2);
         display_state = &g_screen_extent_r;

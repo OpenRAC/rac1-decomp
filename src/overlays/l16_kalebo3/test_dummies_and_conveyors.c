@@ -42,6 +42,7 @@
 #include "core/libc/printf_rand.h"
 #include "structs/pad.h"
 #include "enums/hero_state.h"
+#include "enums/cheat.h"
 extern unsigned short active_marker_id NOT_SDA;
 extern char gSpecialItems[];
 extern char g_hero[];
@@ -2916,7 +2917,7 @@ void help_desk_lady_update(Moby *moby) {
         watch_data->yaw = yaw * 0.7f;
         watch_data->head_yaw = yaw * 0.3f;
     }
-    if (gCheats[0])
+    if (gCheats[CHEAT_BIG_HEAD_NPCS])
         watch_data->height = 2.75f;
     EaseManipulatorOffsets_v(rate * g_frame_scale_sq, head_rate * g_frame_scale_sq, moby, watch_data->body, 0);
     EaseManipulatorOffsets_v(rate * g_frame_scale_sq, head_rate * g_frame_scale_sq, moby, watch_data->head, 2);

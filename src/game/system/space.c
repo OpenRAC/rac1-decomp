@@ -41,6 +41,8 @@
 #include "game/render/lights.h"
 #include "core/libc/printf_rand.h"
 #include "game/gameplay/camera.h"
+#include "enums/cheat.h"
+#include "structs/gs_packet.h"
 
 /*
  * space.cpp in the original source; text 0x22F128-0x233FF8.
@@ -64,11 +66,11 @@ extern char camera_position[];
 
 extern char render_sequence_c[] __asm__("D_0018CC20");
 extern float view_tan_half_fov;
-extern unsigned char draw_map51_m[4] __asm__("D_0015EEB4") MACRO_ADDR;
+extern unsigned char gCheats[] MACRO_ADDR;
 
 /* Movie-camera keyframe step (as Transition_UpdateMovieCamera): the keyframe's +0x1C
    sets view_tan_half_fov, its position and X/Y/Z angles set the camera position
-   and matrix rows, and with the draw_map51 flag set the row at +0x220 is
+   and matrix rows, and with CHEAT_MIRRORED_LEVELS on the row at +0x220 is
    rebuilt from the other two by FastVecCross. Returns the flag byte.
    The flag is read through a 4-byte MACRO_ADDR alias: over -G2, so the
    macro expands to lui/lbu through the destination register. */
@@ -99,7 +101,7 @@ unsigned char build_object_rotation_matrix(void) {
     *(float *)(cam + 0x358) = -m[10];
     *(float *)(cam + 0x368) = -m[2];
     *(float *)(cam + 0x378) = m[6];
-    if (draw_map51_m[0] != 0) {
+    if (gCheats[CHEAT_MIRRORED_LEVELS] != 0) {
         FastVecCross(pos + 0x220, pos + 0x230, pos + 0x210);
     }
     return flag;
@@ -420,7 +422,7 @@ void draw_resident_textured_quad(void) {
     float s;
     int i;
 
-    VU1_addGSregister(0x47, 0x31801);
+    VU1_addGSregister(GS_REG_TEST, GS_TEST_NO_ALPHA(128) | GS_FAIL_COLOUR_AND_ALPHA | GS_DEPTH_ALWAYS);
     s = 1.0f;
     q.gs[0] = 0;
     q.gs[1] = resident_quad_texture;
@@ -435,7 +437,7 @@ void draw_resident_textured_quad(void) {
         FastVecAdd(q.v[i], q.v[i], &resident_quad_pos);
     }
     draw_world_quad_packet(&q, 0, 0);
-    VU1_addGSregister(0x47, 0x5360B);
+    VU1_addGSregister(GS_REG_TEST, GS_TEST_ALPHA(96) | GS_FAIL_COLOUR | GS_DEPTH_CLOSER);
 }
 
 /* The 64-bit argument form of VU1_addGSregister is needed here (one call
@@ -448,11 +450,11 @@ extern long resident_banner_texture MACRO_ADDR;
 
 /* Draws the 256x32 banner texture near the bottom of the screen with alpha arg0. */
 void draw_resident_textured_banner(int arg0) {
-    VU1_addGSregister(0x47, 0x31801);
-    VU1_addGSregister(0x42, ((long)0x8000 << 24) | 0x44);
+    VU1_addGSregister(GS_REG_TEST, GS_TEST_NO_ALPHA(128) | GS_FAIL_COLOUR_AND_ALPHA | GS_DEPTH_ALWAYS);
+    VU1_addGSregister(GS_REG_ALPHA, ((long)0x8000 << 24) | GS_BLEND_MIX);
     DrawTexturedQuad(32, frame_size - 0x58, 0x100, 32, 0, 0, 0x100, 32, (arg0 << 24) | 0x808080,
                      resident_banner_texture);
-    VU1_addGSregister(0x47, 0x5360B);
+    VU1_addGSregister(GS_REG_TEST, GS_TEST_ALPHA(96) | GS_FAIL_COLOUR | GS_DEPTH_CLOSER);
 }
 
 typedef unsigned int LevelFrame_u128 __attribute__((mode(TI)));
@@ -854,7 +856,7 @@ void render_level_frame(void) {
         render_environment_mapped_object_r(render_sequence_slots[0]);
     }
     if ((memory_card_state_r.state >= 3) || (memory_card_state_r.err >= 0)) {
-        VU1_addGSregister(0x47, 0x3004B);
+        VU1_addGSregister(GS_REG_TEST, GS_TEST_ALPHA(4) | GS_DEPTH_ALWAYS);
         quad_extent = 272.0f;
         texture = GetEffectTex_r(2);
         display_state = &g_screen_extent_r;
@@ -1073,7 +1075,6 @@ extern f32 resident_data_0015EE60 __asm__("D_0015EE60") MACRO_ADDR;
 extern f32 resident_data_0015EE6C __asm__("D_0015EE6C") MACRO_ADDR;
 extern f32 resident_data_0015EE70 __asm__("D_0015EE70") MACRO_ADDR;
 extern s32 resident_data_0015EE80 __asm__("D_0015EE80") MACRO_ADDR;
-extern u8 resident_data_0015EEB4[4] __asm__("D_0015EEB4") MACRO_ADDR;
 extern f32 resident_data_0015F53C __asm__("D_0015F53C") MACRO_ADDR;
 extern f32 resident_data_0015F540 __asm__("D_0015F540") MACRO_ADDR;
 extern s16 resident_data_0015F690 __asm__("D_0015F690");
@@ -1269,7 +1270,7 @@ void update_resident_gameplay_state(void) {
             resident_data_00187040.forward.components[2] = -scratch_vectors[2].components[2];
             resident_data_00187040.right.components[2] = -scratch_vectors[0].components[2];
             resident_data_00187040.up.components[2] = scratch_vectors[1].components[2];
-            if (resident_data_0015EEB4[0] != 0) {
+            if (gCheats[CHEAT_MIRRORED_LEVELS] != 0) {
                 FastVecCross(&resident_data_00187040.right, &resident_data_00187040.up,
                              &resident_data_00187040.forward);
             }
@@ -2282,8 +2283,8 @@ void play_level_loading_slides(s32 language_index, s32 first_slide, s32 second_s
         alpha = 128;
         ResetGsRegisters();
         PutDrawBufferSmall();
-        VU1_addGSregister_r2(1, (u64)0x8000 << 16);
-        VU1_addGSregister_r2(8, 0);
+        VU1_addGSregister_r2(GS_REG_RGBAQ, (u64)0x8000 << 16);
+        VU1_addGSregister_r2(GS_REG_CLAMP, GS_CLAMP_REPEAT);
         g_render_packet_cursor_r.words[0] = 0x30000014;
         fade_in_alpha = frame * 4;
         if (frame <= 31) {

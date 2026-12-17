@@ -46,6 +46,8 @@
 #include "overlays/shared/hero_animation_slots.h"
 #include "overlays/shared/effect_particle_updates.h"
 #include "structs/pad.h"
+#include "enums/cheat.h"
+#include "structs/gs_packet.h"
 extern Hero g_hero;
 extern u8 gSpecialItems[];
 extern int pad0_pressed;
@@ -1102,7 +1104,7 @@ void fred_update(Moby *moby) {
             fred_vars->f128 = yaw * 0.4f;
         }
     }
-    if (gCheats[0])
+    if (gCheats[CHEAT_BIG_HEAD_NPCS])
         fred_vars->fB0 = 2.75f;
     EaseManipulatorOffsets_v(rate * g_frame_scale_sq, head_rate * g_frame_scale_sq, moby, fred_vars->f40, 0);
     EaseManipulatorOffsets_v(rate * g_frame_scale_sq, head_rate * g_frame_scale_sq, moby, fred_vars->fC0, 2);
@@ -2573,13 +2575,13 @@ void draw_moby_vector_streams(char *m) {
     euler_to_matrix(a, (float *)(m + 0x40));
     set_scale_matrix(b, vector_stream_matrix_scale);
     multiply_matrix(a, a, b);
-    VU1_addGSregister(6, GetEffectTex(14));
-    VU1_addGSregister(0x14, 0xFF9000000260L);
-    VU1_addGSregister(8, 0);
-    VU1_addGSregister(0x42, (long)vector_stream_blend_color_a_selector_gp |
-                                ((long)vector_stream_blend_color_b_selector_gp << 2) |
-                                ((long)vector_stream_blend_alpha_c_selector_gp << 4) |
-                                ((long)vector_stream_blend_color_d_selector_gp << 6) | 0x8000000000L);
+    VU1_addGSregister(GS_REG_TEX0, GetEffectTex(14));
+    VU1_addGSregister(GS_REG_TEX1, GS_TEX1_SMOOTH);
+    VU1_addGSregister(GS_REG_CLAMP, GS_CLAMP_REPEAT);
+    VU1_addGSregister(GS_REG_ALPHA, (long)vector_stream_blend_color_a_selector_gp |
+                                        ((long)vector_stream_blend_color_b_selector_gp << 2) |
+                                        ((long)vector_stream_blend_alpha_c_selector_gp << 4) |
+                                        ((long)vector_stream_blend_color_d_selector_gp << 6) | 0x8000000000L);
     font_queue_vu_state();
     m0 = mat[0];
     sp = s;

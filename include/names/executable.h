@@ -626,7 +626,7 @@
 #define gBolts                                                 D_0015EE98
 #define hero_max_health                                        D_0015EEA0
 #define gCheats                                                D_0015EEB0
-#define draw_map51                                             D_0015EEB4
+#define gCheatMirroredLevels                                   D_0015EEB4
 #define playback_mode                                          D_0015EEE8
 #define gHelpDeskVoice                                         D_0015EF1C
 #define gHelpDeskText                                          D_0015EF1D

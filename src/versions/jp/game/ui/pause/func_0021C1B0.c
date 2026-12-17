@@ -42,8 +42,8 @@ s32 render_localized_ui_entry_list(MenuDescriptor *menu) {
         font_texture_index = 1;
         glyphs = normal_font_metrics;
     }
-    VU1_addGSregister(0x42, 0x44);
-    VU1_addGSregister(0x47, 0x2004B);
+    VU1_addGSregister(GS_REG_ALPHA, GS_BLEND_MIX);
+    VU1_addGSregister(GS_REG_TEST, GS_TEST_ALPHA(4) | GS_DEPTH_OFF);
     SetupGifPaging(0);
     entry_count = 0;
     entry = menu->items;

@@ -47,6 +47,7 @@
 #include "overlays/shared/space_commando_and_door_lock.h"
 #include "overlays/shared/moby_drops_and_death.h"
 #include "structs/pad.h"
+#include "structs/gs_packet.h"
 
 extern char gSkillPoints[];
 extern Hero g_hero;
@@ -1396,13 +1397,13 @@ void draw_beam_barrier_segments(char *moby) {
     euler_to_matrix(base_matrix, moby + 0x40);
     set_scale_matrix(yaw_matrix, (l06_beam_barrier_transform_scale));
     multiply_matrix(base_matrix, base_matrix, yaw_matrix);
-    VU1_addGSregister(6, GetEffectTex(14));
-    VU1_addGSregister(0x14, 0xFF9000000260L);
-    VU1_addGSregister(8, 0);
-    VU1_addGSregister(0x42, (long)(l06_beam_barrier_gs_alpha_a_selector) |
-                                ((long)(l06_beam_barrier_gs_alpha_b_selector) << 2) |
-                                ((long)(l06_beam_barrier_gs_alpha_c_selector) << 4) |
-                                ((long)(l06_beam_barrier_gs_alpha_d_selector) << 6) | 0x8000000000L);
+    VU1_addGSregister(GS_REG_TEX0, GetEffectTex(14));
+    VU1_addGSregister(GS_REG_TEX1, GS_TEX1_SMOOTH);
+    VU1_addGSregister(GS_REG_CLAMP, GS_CLAMP_REPEAT);
+    VU1_addGSregister(GS_REG_ALPHA, (long)(l06_beam_barrier_gs_alpha_a_selector) |
+                                        ((long)(l06_beam_barrier_gs_alpha_b_selector) << 2) |
+                                        ((long)(l06_beam_barrier_gs_alpha_c_selector) << 4) |
+                                        ((long)(l06_beam_barrier_gs_alpha_d_selector) << 6) | 0x8000000000L);
     font_queue_vu_state();
     first_matrix = segment_matrix[0];
     segment_params = params;

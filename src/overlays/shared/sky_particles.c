@@ -10,6 +10,7 @@
 #include "game/render/vuchain.h"
 #include "game/render/skyfunc.h"
 #include "core/libc/printf_rand.h"
+#include "structs/gs_packet.h"
 
 typedef struct {
     unsigned char b0, b1, b2, b3;
@@ -274,7 +275,7 @@ void draw_four_sky_shells_with_animated_particles(void) {
         }
     }
     SkySpriteProc();
-    VU1_addGSregister(0x42, 0x8000000044L);
+    VU1_addGSregister(GS_REG_ALPHA, GS_BLEND_MIX | GS_BLEND_FIXED(128));
     SkyDrawShell(2);
     SkyDrawShell(3);
 }
@@ -334,7 +335,7 @@ void draw_sky_shells_with_particles_and_modulo_50000_rotation(void) {
         sky_particles_init(120, 8);
     sky_particles_update();
     SkySpriteProc();
-    VU1_addGSregister(0x42, (0x8000L << 24) | 0x44);
+    VU1_addGSregister(GS_REG_ALPHA, GS_BLEND_MIX | GS_BLEND_FIXED(128));
     qzero(v);
     v[2] = (level_frame_counter % 50000) * 0.000125663704f - DEG(180);
     fast_euler_to_matrix(sky_shell_matrix, v);
@@ -515,7 +516,7 @@ void draw_three_sky_shells_with_three_particle_types(void) {
         }
     }
     SkySpriteProc();
-    VU1_addGSregister_r(0x42, 0x8000000044LL);
+    VU1_addGSregister_r(GS_REG_ALPHA, GS_BLEND_MIX | GS_BLEND_FIXED(128));
     SkyDrawShell(1);
     SkyDrawShell(2);
 }
@@ -531,7 +532,7 @@ void draw_three_sky_shells_with_particles_and_modulo_50000_rotation(void) {
         sky_particles_init(120, 8);
     sky_particles_update();
     SkySpriteProc();
-    VU1_addGSregister(0x42, (0x8000L << 24) | 0x44);
+    VU1_addGSregister(GS_REG_ALPHA, GS_BLEND_MIX | GS_BLEND_FIXED(128));
     SkyDrawShell(1);
     qzero(v);
     v[2] = (level_frame_counter % 50000) * 0.000125663704f - DEG(180);
@@ -653,7 +654,7 @@ void draw_three_sky_shells_with_particles(void) {
         sky_particles_init(120, 8);
     sky_particles_update();
     SkySpriteProc();
-    VU1_addGSregister(0x42, 0x8000000044L);
+    VU1_addGSregister(GS_REG_ALPHA, GS_BLEND_MIX | GS_BLEND_FIXED(128));
     SkyDrawShell(2);
 }
 
@@ -678,7 +679,7 @@ void draw_two_sky_shells_with_particles(void) {
         sky_particles_init(120, 8);
     sky_particles_update();
     SkySpriteProc();
-    VU1_addGSregister(0x42, 0x8000000044L);
+    VU1_addGSregister(GS_REG_ALPHA, GS_BLEND_MIX | GS_BLEND_FIXED(128));
     SkyDrawShell(1);
 }
 
@@ -768,7 +769,7 @@ void render_three_shell_particle_sky(void) {
         }
     }
     SkySpriteProc();
-    VU1_addGSregister(0x42, 0x8000000044L);
+    VU1_addGSregister(GS_REG_ALPHA, GS_BLEND_MIX | GS_BLEND_FIXED(128));
     SkyDrawShell(1);
     SkyDrawShell(2);
 }

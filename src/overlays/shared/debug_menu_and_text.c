@@ -23,6 +23,7 @@
 #include "overlays/shared/pause_menu.h"
 #include "game/gameplay/freeze.h"
 #include "overlays/shared/global_state_pointer.h"
+#include "structs/gs_packet.h"
 extern Hero g_hero;
 extern int frame_size;
 extern char gold_weapon_purchased[];
@@ -67,8 +68,8 @@ void draw_debug_text(int x, int y, int color, int s_) {
     u64 *glyph_tag;
     u64 *cursor;
 
-    VU1_addGSregister(0x42, 0x8000000044L);
-    VU1_addGSregister(0x47, 0x5360B);
+    VU1_addGSregister(GS_REG_ALPHA, GS_BLEND_MIX | GS_BLEND_FIXED(128));
+    VU1_addGSregister(GS_REG_TEST, GS_TEST_ALPHA(96) | GS_FAIL_COLOUR | GS_DEPTH_CLOSER);
     packet = (u64 *)dma_packet_cursor;
     dma_packet_cursor = (int *)(packet + 2);
     packet[2] = 0x10AB400000000001UL;

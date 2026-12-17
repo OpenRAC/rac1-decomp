@@ -87,7 +87,7 @@ void gold_bolt_update(Moby *moby) {
                 set_seq_00309078(moby, 1, 0, 0);
             }
             set_hero_animation_r(0.0f, 130, 0);
-            if (draw_map51_r[1]) {
+            if (gCheats[CHEAT_MIRRORED_HERO]) {
                 moby->flags |= 0x8000;
             }
             hero_00309078.hide_item = 1;

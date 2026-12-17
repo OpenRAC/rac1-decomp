@@ -9,6 +9,7 @@
 #include "game/render/vuchain.h"
 #include "core/gs/put_draw_env.h"
 #include "core/gs/put_disp_env.h"
+#include "structs/gs_packet.h"
 
 /*
  * framebuf.cpp in the original source; text 0x1FAA28-0x1FBC80.
@@ -102,8 +103,8 @@ void SetupFS_AA_buffer(int display_width, int display_height, int storage_width,
                    ((long)(FA->storage_height * 8 + 0x7FF8) << 16);
         }
     }
-    q[76] = 0x4400000000008001UL;
-    q[77] = 0x4410;
+    q[76] = GIF_REGLIST_END(4);
+    q[77] = GS_REGS_FLAT;
     q[78] = 385;
     q[79] = 0x80000000UL;
     q[80] = 0x6FF8 | ((long)(0x7FF8 - FA->storage_height * 8) << 16);
@@ -162,12 +163,12 @@ void SetupFS_AA_buffer(int display_width, int display_height, int storage_width,
     q[1] = 14;
     q[2] = 0x30000;
     q[3] = 71;
-    q[4] = 0x2400000000008001UL;
+    q[4] = GIF_REGLIST_END(2);
     q[5] = 16;
     q[6] = 262;
     q[7] = 0x80008000UL;
     q[8] = 0x2400000000008010UL;
-    q[9] = 68;
+    q[9] = GS_PRIM_TRIANGLE_STRIP | GS_PRIM_BLEND;
     {
         unsigned long *p = q + 10;
         int i;
@@ -221,7 +222,7 @@ void PutDrawBufferLarge(void) {
         g_render_packet_cursor[0] = 0x30000009;
         g_render_packet_cursor[1] = ((int)active_fs_aa_buffer + 0x30) & 0xFFFFFFF;
         g_render_packet_cursor[2] = 0;
-        g_render_packet_cursor[3] = 0x50000009;
+        g_render_packet_cursor[3] = VIF_DIRECT(9);
         g_render_packet_cursor += 4;
     } else {
         sceGsPutDrawEnv((char *)active_fs_aa_buffer + 0x30);
@@ -235,7 +236,7 @@ void append_gif_transfer_packet(void) {
         g_render_packet_cursor[0] = 0x30000015;
         g_render_packet_cursor[1] = (int)fs_aa_clear_packet;
         g_render_packet_cursor[2] = 0;
-        g_render_packet_cursor[3] = 0x50000015;
+        g_render_packet_cursor[3] = VIF_DIRECT(21);
         g_render_packet_cursor += 4;
     }
 }
@@ -245,7 +246,7 @@ void PutDrawBufferSmall(void) {
     g_render_packet_cursor[0] = 0x30000009;
     g_render_packet_cursor[1] = ((int)active_fs_aa_buffer + 0xC0) & 0xFFFFFFF;
     g_render_packet_cursor[2] = 0;
-    g_render_packet_cursor[3] = 0x50000009;
+    g_render_packet_cursor[3] = VIF_DIRECT(9);
     g_render_packet_cursor += 4;
 }
 
@@ -296,10 +297,10 @@ void setup_render_target(int a, int b, int c) {
     capture_texture_tex0 = (unsigned long)(c >> 8) | ((unsigned long)(1 << x) << 14) | ((unsigned long)0 << 20) |
                            ((unsigned long)a << 26) | ((unsigned long)b << 30) | ((unsigned long)1 << 34);
     FastMemZero16(g_render_packet_cursor, 240);
-    g_render_packet_cursor[0] = 0x1000000E;
+    g_render_packet_cursor[0] = DMA_CNT(14);
     g_render_packet_cursor[1] = 0;
     g_render_packet_cursor[2] = 0;
-    g_render_packet_cursor[3] = 0x5000000E;
+    g_render_packet_cursor[3] = VIF_DIRECT(14);
     g_render_packet_cursor += 4;
     q = (long *)g_render_packet_cursor;
     q[0] = 0x1000000000000008L;
@@ -315,8 +316,8 @@ void setup_render_target(int a, int b, int c) {
     r[1] = 14;
     r[2] = 0x30003;
     r[3] = 71;
-    r[4] = 0x4400000000008001L;
-    r[5] = 0x4410;
+    r[4] = GIF_REGLIST_END(4);
+    r[5] = GS_REGS_FLAT;
     r[6] = 262;
     r[7] = 0;
     r[8] = (long)(0x8000 - fs_aa_buffer_f.w * 8) | ((long)(0x8000 - fs_aa_buffer_f.h * 8) << 16);
@@ -332,7 +333,7 @@ void AA_BlurPass(void) {
     g_render_packet_cursor[0] = 0x30000026;
     g_render_packet_cursor[1] = (int)fs_aa_draw_packet;
     g_render_packet_cursor[2] = 0;
-    g_render_packet_cursor[3] = 0x50000026;
+    g_render_packet_cursor[3] = VIF_DIRECT(38);
     g_render_packet_cursor += 4;
 }
 
@@ -341,7 +342,7 @@ void append_palette_transfer_packet(void) {
     g_render_packet_cursor[0] = 0x30000029;
     g_render_packet_cursor[1] = (int)fs_aa_transfer_packet;
     g_render_packet_cursor[2] = 0;
-    g_render_packet_cursor[3] = 0x50000029;
+    g_render_packet_cursor[3] = VIF_DIRECT(41);
     g_render_packet_cursor += 4;
 }
 
@@ -360,7 +361,7 @@ void draw_centered_capture_background(int w, int h) {
     long hi;
 
     n = w / 32;
-    VU1_addGSregister(0x42, 0x800000004AL);
+    VU1_addGSregister(GS_REG_ALPHA, 0x800000004AL);
     g_render_packet_cursor[0] = (n + 5) | 0x10000000;
     g_render_packet_cursor[1] = 0;
     g_render_packet_cursor[2] = 0;
@@ -373,12 +374,12 @@ void draw_centered_capture_background(int w, int h) {
     q[1] = 14;
     q[2] = 0x32003;
     q[3] = 71;
-    q[4] = 0x2400000000000001L;
+    q[4] = GIF_REGLIST(2);
     q[5] = 16;
-    q[6] = 326;
+    q[6] = GS_PRIM_SPRITE | GS_PRIM_BLEND | GS_PRIM_UV;
     q[7] = 0x80008080L;
     q[8] = (long)(n | 0x8000) | 0x2400000000000000L;
-    q[9] = 68;
+    q[9] = GS_PRIM_TRIANGLE_STRIP | GS_PRIM_BLEND;
     i = zero;
     if (n > zero) {
         lo = (long)(0x8000 - h * 8) << 16;
@@ -413,29 +414,29 @@ void draw_framebuffer_rect(int x0, int y0, int x1, int y1, int w, int h, unsigne
     int hw, hh;
 
     vu1_add_vif_code(0x13000000);
-    VU1_addGSregister(0x42, 0x64);
+    VU1_addGSregister(GS_REG_ALPHA, GS_BLEND_MIX_FIXED);
     ax = (x0 << 4) + 0x8000;
     ay = (y0 << 4) + 0x8000;
     bx = (x1 << 4) + 0x8000;
     by = (y1 << 4) + 0x8000;
     hw = w << 3;
     hh = h << 3;
-    g_render_packet_cursor[0] = 0x10000006;
+    g_render_packet_cursor[0] = DMA_CNT(6);
     g_render_packet_cursor[1] = 0;
     g_render_packet_cursor[2] = 0;
-    g_render_packet_cursor[3] = 0x50000006;
+    g_render_packet_cursor[3] = VIF_DIRECT(6);
     g_render_packet_cursor += 4;
     q = (long *)g_render_packet_cursor;
     q[0] = 0x1000000000000001L;
     q[1] = 14;
     q[2] = 0x33003;
     q[3] = 71;
-    q[4] = 0x2400000000000001L;
+    q[4] = GIF_REGLIST(2);
     q[5] = 16;
     q[6] = 262;
     q[7] = rgba;
-    q[8] = 0x2400000000008001L;
-    q[9] = 68;
+    q[8] = GIF_REGLIST_END(2);
+    q[9] = GS_PRIM_TRIANGLE_STRIP | GS_PRIM_BLEND;
     {
         long X1 = bx - hw;
         long X0 = ax - hw;
@@ -446,7 +447,7 @@ void draw_framebuffer_rect(int x0, int y0, int x1, int y1, int w, int h, unsigne
         q[11] = X1 | (Y1 << 16);
     }
     g_render_packet_cursor += 24;
-    VU1_addGSregister(0x42, 0x8000000044L);
+    VU1_addGSregister(GS_REG_ALPHA, GS_BLEND_MIX | GS_BLEND_FIXED(128));
     vu1_add_vif_code(0x13000000);
 }
 

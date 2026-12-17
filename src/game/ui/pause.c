@@ -43,6 +43,8 @@
 #include "game/gameplay/missionfunc.h"
 #include "structs/hud.h"
 #include "enums/hud_icon.h"
+#include "structs/map.h"
+#include "structs/gs_packet.h"
 
 /*
  * pause.cpp in the original source; text 0x219C08-0x228A58.
@@ -52,8 +54,7 @@
 
 extern char voice_pool[];
 
-extern PadSlots level_map_selection_slots __asm__("D_001A01F0");
-extern int level_map_selection[];
+extern MapState level_map_selection;
 
 /* MACRO_ADDR: lui/lw where retail has them, $gp-relative in a delay slot
    (Menu_BackInput, handle_menu_action_buttons). */
@@ -550,7 +551,7 @@ void render_level_effects_and_screen_sprites(void) {
     s32 frame_y;
 
     slot_count = 14;
-    VU1_addGSregister(0x47, (s64)0x5360B);
+    VU1_addGSregister(GS_REG_TEST, GS_TEST_ALPHA(96) | GS_FAIL_COLOUR | GS_DEPTH_CLOSER);
     DrawMobysSetup();
     InitMobyClassDists();
     StashMobyClassDists();
@@ -688,8 +689,8 @@ void render_level_effects_and_screen_sprites(void) {
             } else if (!(draw_result & 0x10)) {
                 continue;
             }
-            VU1_addGSregister(0x42, (s64)0x8000000064L);
-            VU1_addGSregister(0x47, (s64)0x43);
+            VU1_addGSregister(GS_REG_ALPHA, GS_BLEND_MIX_FIXED | GS_BLEND_FIXED(128));
+            VU1_addGSregister(GS_REG_TEST, (s64)0x43);
             DrawTexturedQuad(frame_x, frame_y, frame_width, frame_height, texture_left, texture_top,
                              texture_right - texture_left, texture_bottom - texture_top, (s64)0x80808080L,
                              (s64)capture_texture_tex0);
@@ -1006,7 +1007,7 @@ int render_configured_text_label(MenuScreen *w) {
         font = 2;
         glyphs = small_font_metrics;
     }
-    VU1_addGSregister(0x42, 0x44);
+    VU1_addGSregister(GS_REG_ALPHA, GS_BLEND_MIX);
     ((void (*)(int, long))VU1_addGSregister)(71, 0x2004B);
 
     flags = w->data.label.flags;
@@ -1450,8 +1451,8 @@ s32 render_localized_ui_entry_list(MenuDescriptor *menu) {
         font_texture_index = 2;
         glyphs = small_font_metrics;
     }
-    VU1_addGSregister(0x42, 0x44);
-    VU1_addGSregister(0x47, 0x2004B);
+    VU1_addGSregister(GS_REG_ALPHA, GS_BLEND_MIX);
+    VU1_addGSregister(GS_REG_TEST, GS_TEST_ALPHA(4) | GS_DEPTH_OFF);
     SetupGifPaging(0);
     entry_count = 0;
     entry = menu->items;
@@ -1857,11 +1858,11 @@ int leave_map_screen(void) {
     int cur;
 
     if (cd_read_state[4] == 0) {
-        cur = level_map_selection_slots.sel;
+        cur = level_map_selection.filling_slot;
         if (cur != -1) {
             animation_asset_read_active[0] = 0;
-            level_map_selection_slots.flags[cur] ^= 0x1000;
-            level_map_selection_slots.sel = -1;
+            level_map_selection.slot_id[cur] ^= MAP_SLOT_LOADING;
+            level_map_selection.filling_slot = -1;
         }
     }
     if (cd_read_state[4] != 0) {
@@ -1869,74 +1870,15 @@ int leave_map_screen(void) {
         if (g->pending_buffer != 0) {
             request_audio_stream_break();
             g->pending_buffer = 0;
-            level_map_selection_slots.flags[level_map_selection_slots.sel] = -1;
-            level_map_selection_slots.sel = -1;
+            level_map_selection.slot_id[level_map_selection.filling_slot] = -1;
+            level_map_selection.filling_slot = -1;
         }
     }
     return 0;
 }
 
-struct MapIcon_1CE60;
-struct MapMarker_1CE60;
-struct MapHdr;
-
-struct MapState {
-    u8 pad0[8];
-    s32 unk8;
-    u8 *mask;
-    u8 pad10[4];
-    s32 unk14;
-    s32 z;
-    struct MapMarker_1CE60 *markers;
-    struct MapIcon_1CE60 *icons;
-    s32 unk24;
-    s32 unk28;
-    s32 unk2C;
-    struct {
-        s32 unk0;
-        u8 pad4[12];
-    } unk30[8];
-    s32 marker_count;
-    f32 zoom[20];
-    s32 pan_x[20];
-    s32 pan_y[20];
-    u8 pad1A4[128];
-    s32 level;
-    s32 loaded;
-    s32 unk22C;
-    s32 unk230;
-    s32 unk234;
-    u8 pad238[4];
-    struct MapHdr *hdr;
-    s32 map_image_vram;
-    s32 tex_clut_vram;
-    s32 tex0_vram;
-    s32 tex1_vram;
-    s32 tex2_vram;
-    u8 pad254[4];
-    s64 tex0;
-    s64 tex1;
-    s64 tex2;
-    u8 pad270[8];
-    s32 slot[5];
-    s32 slot_id[5];
-    s32 sel;
-    s32 slot_size[5];
-};
-
-extern struct MapState level_map_selection_r __asm__("D_001A01F0");
 
 extern MenuSystem menu_system_r4 __asm__("D_001D5F70");
-
-struct MapHdr {
-    s32 unk0;
-    s32 unk4;
-    s32 unk8;
-    s32 unkC;
-    s32 unk10;
-    s32 unk14;
-    s32 unk18;
-};
 
 struct MapEntry {
     s32 a;
@@ -1990,7 +1932,7 @@ s32 DrawMapScreen(MenuScreen *screen) {
     s32 id;
     s32 slot;
     s32 n;
-    struct MapHdr *hdr;
+    MapHdr *hdr;
     u8 *pal;
     u8 *pix;
     s32 buf;
@@ -2007,7 +1949,7 @@ s32 DrawMapScreen(MenuScreen *screen) {
 
     update_map_zoom_and_pan();
     if (!(screen->data.raw.unk34 & 0x40)) {
-        prev = level_map_selection_r.level;
+        prev = level_map_selection.level;
         if (g_controller_state_r.pressed_unmasked & 0xD00) {
             if (menu_system_r4.close_locked == 0) {
                 return 1;
@@ -2024,62 +1966,63 @@ s32 DrawMapScreen(MenuScreen *screen) {
         if (g_controller_state_r.pressed_unmasked & 0x40) {
             menu_system_r4.next = (MenuPage *)mission_menu_page;
         }
-        if ((g_controller_state_r.pressed_unmasked & 0x20) && level_map_selection_r.level != 0) {
+        if ((g_controller_state_r.pressed_unmasked & 0x20) && level_map_selection.level != 0) {
             menu_system_r4.unkF0 = (MenuPage *)map_menu_page;
             menu_system_r4.unkF4 = 11;
             menu_system_r4.close_request = 3;
-            menu_system_r4.unkE4 = level_map_selection_r.level;
+            menu_system_r4.unkE4 = level_map_selection.level;
             Moby_PlaySound_r3(0, 17, screen->moby);
             return 0;
         }
-        idx = find_id_in_terminated_table(level_map_selection_r.level);
+        idx = find_id_in_terminated_table(level_map_selection.level);
         if (idx >= 0) {
             if (g_controller_state_r.pressed_unmasked & 8) {
                 if (idx < 19) {
                     t = menu_level_indices_r[idx + 1];
                     if (t != 0) {
-                        level_map_selection_r.level = t;
+                        level_map_selection.level = t;
                     }
                 }
             }
             if ((g_controller_state_r.pressed_unmasked & 4) && idx != 0) {
                 if (menu_level_indices_r[idx - 1] != 0) {
-                    level_map_selection_r.level = menu_level_indices_r[idx - 1];
+                    level_map_selection.level = menu_level_indices_r[idx - 1];
                 }
             }
         }
-        if (level_map_selection_r.level != prev) {
+        if (level_map_selection.level != prev) {
             Moby_PlaySound_r3(1, 17, screen->moby);
             update_mission_list_r();
         }
     }
 
-    id = level_map_selection_r.level;
+    id = level_map_selection.level;
     if (gHaveMapOMatic[0] != 0) {
         id += 256;
     }
     slot = find_map_entry_slot(id);
-    if (level_map_selection_r.level != level_map_selection_r.loaded && slot != -1) {
+    if (level_map_selection.level != level_map_selection.loaded && slot != -1) {
         n = pick_map_slot_to_evict();
-        if (level_map_selection_r.slot[0] != 0 && n > 0) {
+        if (level_map_selection.slot[0] != 0 && n > 0) {
             move_map_entry_slot(n, 0);
             if (slot == 0) {
                 slot = n;
             }
         }
-        fast_decompress_r(level_map_selection_r.slot[slot], level_map_selection_r.hdr);
-        hdr = level_map_selection_r.hdr;
-        pix = (u8 *)hdr + hdr->unk8;
-        pal = (u8 *)hdr + hdr->unkC;
+        fast_decompress_r(level_map_selection.slot[slot], level_map_selection.hdr);
+        hdr = level_map_selection.hdr;
+        pix = (u8 *)hdr + hdr->image_offset;
+        pal = (u8 *)hdr + hdr->cover_offset;
         buf = acquire_menu_stream_buffer_r(0);
         if (buf != 0) {
-            base = (u8 *)level_map_selection_r.hdr;
+            base = (u8 *)level_map_selection.hdr;
             a = base + hdr->unk0 + 8;
-            if (level_map_selection_r.level == g_current_level_index_r) {
-                compose_bitmap_from_mask(pal, pix, pal, level_map_selection_r.mask);
+            if (level_map_selection.level == g_current_level_index_r) {
+                compose_bitmap_from_mask(pal, pix, pal, level_map_selection.explored);
             } else {
-                if (level_visit_state[level_map_selection_r.level] != 0) {
-                    load_map_chunk(buf, level_map_coverage_r + (level_map_selection_r.level << 11), base + hdr->unk4);
+                if (level_visit_state[level_map_selection.level] != 0) {
+                    load_map_chunk(buf, level_map_coverage_r + (level_map_selection.level << 11),
+                                   base + hdr->mask_offset);
                 } else {
                     decode_map_mask(buf, a, a, base);
                 }
@@ -2087,34 +2030,34 @@ s32 DrawMapScreen(MenuScreen *screen) {
             }
         }
         if (!(screen->data.raw.unk34 & 0x80)) {
-            tbase = (u8 *)level_map_selection_r.hdr;
-            tex = tbase + hdr->unk10;
-            b = tbase + hdr->unk14 + 1056;
-            c = tbase + hdr->unk18 + 1056;
-            level_map_selection_r.tex0 = register_8bit_texture_r(
-                7, 7, tex + 0x20, tex + 0x420, level_map_selection_r.tex_clut_vram, level_map_selection_r.tex0_vram);
-            level_map_selection_r.tex1 = register_8bit_texture_r(
-                7, 7, tex + 0x20, b, level_map_selection_r.tex_clut_vram, level_map_selection_r.tex1_vram);
-            level_map_selection_r.tex2 = register_8bit_texture_r(
-                7, 7, tex + 0x20, c, level_map_selection_r.tex_clut_vram, level_map_selection_r.tex2_vram);
+            tbase = (u8 *)level_map_selection.hdr;
+            tex = tbase + hdr->picture_offset[0];
+            b = tbase + hdr->picture_offset[1] + 1056;
+            c = tbase + hdr->picture_offset[2] + 1056;
+            level_map_selection.tex0 = register_8bit_texture_r(
+                7, 7, tex + 0x20, tex + 0x420, level_map_selection.tex_clut_vram, level_map_selection.tex0_vram);
+            level_map_selection.tex1 = register_8bit_texture_r(7, 7, tex + 0x20, b, level_map_selection.tex_clut_vram,
+                                                               level_map_selection.tex1_vram);
+            level_map_selection.tex2 = register_8bit_texture_r(7, 7, tex + 0x20, c, level_map_selection.tex_clut_vram,
+                                                               level_map_selection.tex2_vram);
             if (buf != 0) {
-                register_8bit_texture_r(9, 9, pal, pal, 0x3FF000, level_map_selection_r.map_image_vram);
+                register_8bit_texture_r(9, 9, pal, pal, 0x3FF000, level_map_selection.map_image_vram);
             }
             flush_pending_texture_uploads_r();
         }
         if (buf != 0) {
             release_menu_stream_buffer_r(buf);
         }
-        level_map_selection_r.slot[0] = (s32)pix;
-        level_map_selection_r.loaded = level_map_selection_r.level;
-        update_map_icons(level_map_selection_r.level, 0);
+        level_map_selection.slot[0] = (s32)pix;
+        level_map_selection.loaded = level_map_selection.level;
+        update_map_icons(level_map_selection.level, 0);
     }
 
     if (cd_read_state_r.unk8 == 0) {
-        if (level_map_selection_r.sel != -1) {
+        if (level_map_selection.filling_slot != -1) {
             menu_system_r4.pending_buffer = 0;
-            level_map_selection_r.slot_id[level_map_selection_r.sel] ^= 0x1000;
-            level_map_selection_r.sel = -1;
+            level_map_selection.slot_id[level_map_selection.filling_slot] ^= MAP_SLOT_LOADING;
+            level_map_selection.filling_slot = -1;
         }
     }
     pick = -1;
@@ -2123,30 +2066,30 @@ s32 DrawMapScreen(MenuScreen *screen) {
         if (pick != -1) {
             next = pick_next_map();
             if (next != -1) {
-                k = (g_current_level_index_r + level_map_selection_r.unk230 == 0) ? 0 : 256;
+                k = (g_current_level_index_r + level_map_selection.stash_level == 0) ? 0 : 256;
                 if (k == next) {
-                    stash_receive_data_r(level_map_selection_r.slot[pick], level_map_selection_r.unk22C, 0,
-                                         level_map_selection_r.unk234, 0);
-                    level_map_selection_r.slot_size[pick] = level_map_selection_r.unk234;
+                    stash_receive_data_r(level_map_selection.slot[pick], level_map_selection.stash_address, 0,
+                                         level_map_selection.stash_size, 0);
+                    level_map_selection.slot_size[pick] = level_map_selection.stash_size;
                 } else {
                     if (next & 0x100) {
                         e = &map_screen_disc_entries_alt[next ^ 0x100];
                     } else {
                         e = &map_screen_disc_entries[next];
                     }
-                    start_audio_stream_read_r(level_map_selection_r.slot[pick], e->a, e->b);
+                    start_audio_stream_read_r(level_map_selection.slot[pick], e->a, e->b);
                     menu_system_r4.pending_buffer = 1;
-                    level_map_selection_r.slot_size[pick] = (e->b << 11) >> 4;
+                    level_map_selection.slot_size[pick] = (e->b << 11) >> 4;
                 }
-                level_map_selection_r.slot_id[pick] = next | 0x1000;
-                level_map_selection_r.sel = pick;
+                level_map_selection.slot_id[pick] = next | MAP_SLOT_LOADING;
+                level_map_selection.filling_slot = pick;
             }
         }
     }
     slot = find_map_entry_slot(id);
-    if (level_map_selection_r.level != level_map_selection_r.loaded) {
+    if (level_map_selection.level != level_map_selection.loaded) {
         if (cd_read_state_r.unk8 == 0 && slot == -1 && pick == slot) {
-            pick_map_slot_to_evict(level_map_selection_r.loaded);
+            pick_map_slot_to_evict(level_map_selection.loaded);
         }
     }
     return 0;
@@ -2182,22 +2125,12 @@ struct Menu {
     int choice[19];
     int count;
 };
-typedef struct {
-    char pad0[548];
-    int level;
-} LevelG;
 extern MenuSystem menu_system_g __asm__("D_001D5F70") NOT_SDA;
 extern PadState g_controller_state_g __asm__("D_0013CA40");
-extern LevelG level_map_selection_lv __asm__("D_001A01F0");
 extern unsigned char level_available[];
 
 /* Pause slot-select tick. Adapted from Lombyte's project (GPL-3.0) for PAL: src/ui/menus/fun_0021c4c0.c, FUN_0021c4c0. */
 /* Map selection at level_map_selection (fields used here only). */
-struct MapSelection {
-    u8 pad_0[548];
-    s32 level; /* 0x224: selected level 0..19 */
-};
-
 /* Mission list input of the level map screen; returns 1 to close the menu. */
 int update_menu_mission_list(struct Menu *menu_screen) {
     int old;
@@ -2209,7 +2142,7 @@ int update_menu_mission_list(struct Menu *menu_screen) {
 
     {
         struct Menu *owner = (struct Menu *)((MenuSystem *)&menu_system_g)->current->focus;
-        old = ((struct MapSelection *)&level_map_selection_lv)->level;
+        old = level_map_selection.level;
         if (owner != menu_screen) {
             if (old < 20) {
                 menu_screen->choice[old] = -1;
@@ -2222,44 +2155,43 @@ int update_menu_mission_list(struct Menu *menu_screen) {
         return 1;
     }
     if (((struct PadState *)&g_controller_state_g)->pressed_unmasked & PAD_R1) {
-        for (i = ((struct MapSelection *)&level_map_selection_lv)->level + 1; i < 20; i++) {
+        for (i = level_map_selection.level + 1; i < 20; i++) {
             if (level_available[i] != 0 || g_current_level_index == i) {
-                ((struct MapSelection *)&level_map_selection_lv)->level = i;
+                level_map_selection.level = i;
                 break;
             }
         }
     }
     if (((struct PadState *)&g_controller_state_g)->pressed_unmasked & PAD_L1) {
-        for (i = ((struct MapSelection *)&level_map_selection_lv)->level - 1; i >= 0; i--) {
+        for (i = level_map_selection.level - 1; i >= 0; i--) {
             if (level_available[i] != 0 || g_current_level_index == i) {
-                ((struct MapSelection *)&level_map_selection_lv)->level = i;
+                level_map_selection.level = i;
                 break;
             }
         }
     }
-    if (((struct MapSelection *)&level_map_selection_lv)->level != old) {
+    if (level_map_selection.level != old) {
         Moby_PlaySound(1, 17, menu_screen->unk14);
         update_mission_list_i();
     }
     if (menu_screen->count != 0) {
         pad = ((struct PadState *)&g_controller_state_g)->pressed_unmasked;
         ch = menu_screen->choice;
-        previous_mission_choice_index = menu_screen->choice[((struct MapSelection *)&level_map_selection_lv)->level];
+        previous_mission_choice_index = menu_screen->choice[level_map_selection.level];
         if (pad & PAD_UP) {
-            menu_screen->choice[((struct MapSelection *)&level_map_selection_lv)->level] =
+            menu_screen->choice[level_map_selection.level] =
                 (previous_mission_choice_index + menu_screen->count - 1) % menu_screen->count;
         }
         if (pad & PAD_DOWN) {
-            menu_screen->choice[((struct MapSelection *)&level_map_selection_lv)->level] =
-                (menu_screen->choice[((struct MapSelection *)&level_map_selection_lv)->level] + 1) % menu_screen->count;
+            menu_screen->choice[level_map_selection.level] =
+                (menu_screen->choice[level_map_selection.level] + 1) % menu_screen->count;
         }
-        if (menu_screen->choice[((struct MapSelection *)&level_map_selection_lv)->level] !=
-            previous_mission_choice_index) {
+        if (menu_screen->choice[level_map_selection.level] != previous_mission_choice_index) {
             Moby_PlaySound(1, 17, menu_screen->unk14);
         }
-        if ((pad & (PAD_UP | PAD_DOWN)) || ((struct MapSelection *)&level_map_selection_lv)->level != old) {
+        if ((pad & (PAD_UP | PAD_DOWN)) || level_map_selection.level != old) {
             menu_screen->count = collect_mission_ids((void *)(7 << 28), (void *)0, (void *)((7 << 28) + 0x100), 1);
-            mission_choice_ptr = &ch[((struct MapSelection *)&level_map_selection_lv)->level];
+            mission_choice_ptr = &ch[level_map_selection.level];
             selected_mission_id = ((unsigned int *)(7 << 28))[*mission_choice_ptr];
             selected_mission_index = ((unsigned int *)((7 << 28) + 0x100))[*mission_choice_ptr];
         }
@@ -2796,8 +2728,8 @@ int draw_menu_text_list(Menu *menu) {
         kind = 2;
         font = small_font_metrics;
     }
-    VU1_addGSregister(0x42, 0x44);
-    VU1_addGSregister(0x47, 0x2004B);
+    VU1_addGSregister(GS_REG_ALPHA, GS_BLEND_MIX);
+    VU1_addGSregister(GS_REG_TEST, GS_TEST_ALPHA(4) | GS_DEPTH_OFF);
     SetupGifPaging(0);
 
     n = 0;
@@ -2915,8 +2847,8 @@ s32 draw_menu_item_grid(MenuScreen *grid) {
     pvars = (PanelMobyPvars *)((Moby *)grid->moby)->pvars;
     focused = D_001D5F70_1E950.current->focus == grid;
     cell = grid->data.grid.cells;
-    VU1_addGSregister_r2(0x42, 0x8000000044L);
-    VU1_addGSregister_r2(0x47, 0xB);
+    VU1_addGSregister_r2(GS_REG_ALPHA, GS_BLEND_MIX | GS_BLEND_FIXED(128));
+    VU1_addGSregister_r2(GS_REG_TEST, GS_TEST_ALPHA(0));
     SetupGifPaging(0);
 
     if (grid->data.grid.cols >= 2) {
@@ -3561,7 +3493,7 @@ int DrawQuitGameMenu(MenuScreen *arg0) {
     box[9] = 1;
     box[1] = h;
     SetupGifPaging(0);
-    VU1_addGSregister(0x47, 0x2004B);
+    VU1_addGSregister(GS_REG_TEST, GS_TEST_ALPHA(4) | GS_DEPTH_OFF);
     font_print_window_regular(box, 0x80FFA888L, msg_string(TEXT_CONFIRM_QUIT_GAME), -1);
     FontPrintCenter(cx, y1, 0x80FFA888L, msg_string(TEXT_QUIT_GAME), -1);
     a = measure_text_width_regular(msg_string(TEXT_NO_TRIANGLE), -1);
@@ -3795,13 +3727,13 @@ int DrawGBsShipMenu__maybe(char *arg0) {
     {
         int k;
         for (k = 0; k < 4; k++) {
-            if (gold_bolts_collected[level_map_selection[0x89] * 4 + k] != 0) {
+            if (gold_bolts_collected[level_map_selection.level * 4 + k] != 0) {
                 count = count + 1;
             }
         }
     }
     sprintf(buf, setup_menu_text_format, msg_string(TEXT_BOLTS_FOUND), count, msg_string(TEXT_OF),
-            menu_display_value_by_level[level_map_selection[0x89]]);
+            menu_display_value_by_level[level_map_selection.level]);
     font_print_right_c(screen->width - 16, (g_screen_extent[1] >> 1) - 8, 0x80000000L, buf, -1);
     font_print_right_c(screen->width - 17, (g_screen_extent[1] >> 1) - 9, 0x80FFA888L, buf, -1);
     DoGifPaging();
@@ -3844,8 +3776,8 @@ int draw_selected_item_ammo(char *arg0) {
     have = weapon_ammo_counts[id];
     rec = (VendorItemPrice *)vendor_item_prices + id;
     total = rec->max_ammo;
-    VU1_addGSregister(0x42, 0x44);
-    VU1_addGSregister(0x47, 0xB);
+    VU1_addGSregister(GS_REG_ALPHA, GS_BLEND_MIX);
+    VU1_addGSregister(GS_REG_TEST, GS_TEST_ALPHA(0));
     if (rec->ammo_price == 0) {
         sprintf(text, msg_string(TEXT_NO_AMMO));
     } else {
@@ -3874,8 +3806,8 @@ extern void draw_map_overlay(void);
 
 /* Draws the map screen overlay with the needed GS registers set. Returns 8. */
 int draw_map_screen_overlay(void) {
-    VU1_addGSregister(0x42, 0x44);
-    VU1_addGSregister(0x47, 0xB);
+    VU1_addGSregister(GS_REG_ALPHA, GS_BLEND_MIX);
+    VU1_addGSregister(GS_REG_TEST, GS_TEST_ALPHA(0));
     draw_map_overlay();
     return 8;
 }
@@ -3892,8 +3824,8 @@ int DrawMissionsMenu(char *arg0) {
     int y;
     int step;
 
-    VU1_addGSregister(0x42, 0x44);
-    VU1_addGSregister(0x47, 0xB);
+    VU1_addGSregister(GS_REG_ALPHA, GS_BLEND_MIX);
+    VU1_addGSregister(GS_REG_TEST, GS_TEST_ALPHA(0));
     SetupGifPaging(0);
     w = measure_text_width_small(msg_string(TEXT_VIEW_MISSIONS), -1);
     text_width = measure_text_width_small(msg_string(TEXT_PREVIOUS_MAP), -1);
@@ -3953,8 +3885,8 @@ __asm__(".section .text\n\tnop\n");
    calls, then two banner draws. 0x80FFA888 is spelled `long` (64-bit)
    so it builds via ori/dsll/ori rather than a sign-extending lui. */
 int draw_mission_menu_labels(void) {
-    VU1_addGSregister(0x42, 0x44);
-    VU1_addGSregister(0x47, 0xB);
+    VU1_addGSregister(GS_REG_ALPHA, GS_BLEND_MIX);
+    VU1_addGSregister(GS_REG_TEST, GS_TEST_ALPHA(0));
     SetupGifPaging(0);
     FontPrintLarge(4, 7, 0x80FFA888L, msg_string(TEXT_EXIT), -1);
     FontPrintLarge(4, 23, 0x80FFA888L, msg_string(TEXT_SELECT), -1);
@@ -3990,8 +3922,8 @@ int MissionMenu_DrawObjectives(char *arg) {
     mask = 0;
     SetupGifPaging(0);
     n = collect_mission_ids((void *)0x70000000, &mask, (void *)0, 0);
-    VU1_addGSregister(0x42, 0x44);
-    VU1_addGSregister(0x47, 0x10B);
+    VU1_addGSregister(GS_REG_ALPHA, GS_BLEND_MIX);
+    VU1_addGSregister(GS_REG_TEST, GS_TEST_ALPHA(16));
     FP68E8(4, 4, 0x80FFA888L, MSGS(TEXT_MISSIONS), -1);
     ((void *(*)(void *, int, int))libc_memset)(s.f, 0, 24);
     s.f[1] = *(unsigned short *)(arg + 0x24);
@@ -4002,7 +3934,7 @@ int MissionMenu_DrawObjectives(char *arg) {
         list = (int *)(arg + 0x30);
         ids = (int *)0x70000000;
         do {
-            int sel = *(int *)((char *)list + (level_map_selection[0x89] << 2)) == i;
+            int sel = *(int *)((char *)list + (level_map_selection.level << 2)) == i;
             int color = 0x80FFA888;
             int h;
             int alt = y + 0xA;
@@ -4048,55 +3980,6 @@ void draw_menu_selection_marker(int x, int y, int flag) {
 
 extern MenuSystem D_001D5F70_209A0 __asm__("D_001D5F70");
 
-struct MapIcon_209A0;
-struct MapMarker_209A0;
-struct MapHdr_209A0;
-
-struct MapState_209A0 {
-    u8 pad0[8];
-    s32 unk8;
-    u8 *mask;
-    u8 pad10[4];
-    s32 unk14;
-    s32 z;
-    struct MapMarker_209A0 *markers;
-    struct MapIcon_209A0 *icons;
-    s32 unk24;
-    s32 unk28;
-    s32 unk2C;
-    struct {
-        s32 unk0;
-        u8 pad4[12];
-    } unk30[8];
-    s32 marker_count;
-    f32 zoom[20];
-    s32 pan_x[20];
-    s32 pan_y[20];
-    u8 pad1A4[128];
-    s32 level;
-    s32 loaded;
-    s32 unk22C;
-    s32 unk230;
-    s32 unk234;
-    u8 pad238[4];
-    struct MapHdr_209A0 *hdr;
-    s32 map_image_vram;
-    s32 tex_clut_vram;
-    s32 tex0_vram;
-    s32 tex1_vram;
-    s32 tex2_vram;
-    u8 pad254[4];
-    s64 tex0;
-    s64 tex1;
-    s64 tex2;
-    u8 pad270[8];
-    s32 slot[5];
-    s32 slot_id[5];
-    s32 sel;
-    s32 slot_size[5];
-};
-
-extern struct MapState_209A0 level_map_selection_r2 __asm__("D_001A01F0");
 
 struct ClutImage {
     u8 pad0[8];
@@ -4217,8 +4100,8 @@ s32 update_menu_stream_image(MenuScreen *stream) {
             p420 = b->pixels;
             x = log2dim(b->width);
             y = log2dim(b->height);
-            level_map_selection_r2.tex0 = register_8bit_texture(x, y, p20, p420, level_map_selection_r2.tex_clut_vram,
-                                                                level_map_selection_r2.tex0_vram);
+            level_map_selection.tex0 = register_8bit_texture(x, y, p20, p420, level_map_selection.tex_clut_vram,
+                                                             level_map_selection.tex0_vram);
             flush_pending_texture_uploads();
             stream->data.stream.state = 2;
             break;
@@ -4783,7 +4666,6 @@ int draw_menu_stream_image(MenuScreen *arg0) {
     return 8;
 }
 
-extern char level_map_selection_c[] __asm__("D_001A01F0");
 extern char fs_aa_buffer_c[] __asm__("D_00151880");
 extern int game_frame_counter MACRO_ADDR;
 extern int map_layer_screen_insets[];
@@ -4795,15 +4677,6 @@ extern int map_layer_screen_insets[];
    Each branch reaches the two globals through its own block-scoped
    pointers, which gives retail's registers. */
 /* The map-selection block at level_map_selection: only the fields this function reads. */
-typedef struct LevelMapSelection {
-    u8 pad000[552];
-    s32 loaded; /* 0x228: index of the loaded map, -1 none */
-    u8 pad22C[44];
-    long tex0; /* 0x258: TEX0 of the image at hdr +0x10, passed as a 64-bit long */
-    long tex1; /* 0x260: TEX0 of the image at hdr +0x14 */
-    long tex2; /* 0x268: TEX0 of the image at hdr +0x18 */
-} LevelMapSelection;
-
 /* The full-screen AA buffer at fs_aa_buffer: only the render target size is read here. */
 typedef struct FsAaBuffer {
     u8 pad000[352];
@@ -4813,7 +4686,7 @@ typedef struct FsAaBuffer {
 
 /* Draws the loaded level map's background and overlay layers on the map screen. */
 int draw_map_screen_layers(void) {
-    LevelMapSelection *g = (LevelMapSelection *)level_map_selection_c;
+    MapState *g = &level_map_selection;
     s32 loaded_map_index = g->loaded;
     s32 size;
     s32 screen_extent_reduction;
@@ -4824,16 +4697,16 @@ int draw_map_screen_layers(void) {
         return 0;
     }
     if (loaded_map_index == 6 || loaded_map_index == 13 || loaded_map_index == 17) {
-        LevelMapSelection *g2;
+        MapState *g2;
         FsAaBuffer *fb;
 
-        VU1_addGSregister(0x47, 0);
-        VU1_addGSregister(8, 5);
-        g2 = (LevelMapSelection *)level_map_selection_c;
+        VU1_addGSregister(GS_REG_TEST, 0);
+        VU1_addGSregister(GS_REG_CLAMP, GS_CLAMP_EDGE);
+        g2 = &level_map_selection;
         fb = (FsAaBuffer *)fs_aa_buffer_c;
         append_power_of_two_textured_screen_sprite(g2->tex0, 0, 0, 7, 7, fb->target_width << 4, fb->target_height << 4,
                                                    0, 0, 128);
-        VU1_addGSregister(0x47, 0x360B);
+        VU1_addGSregister(GS_REG_TEST, GS_TEST_ALPHA(96) | GS_FAIL_COLOUR);
         if (game_frame_counter % 60 < 40) {
             append_power_of_two_textured_screen_sprite(g2->tex1, 0, 0, 7, 7, fb->target_width << 4,
                                                        fb->target_height << 4, 0, 0, 128);
@@ -4849,14 +4722,14 @@ int draw_map_screen_layers(void) {
         size = map_layer_screen_insets[loaded_map_index];
         screen_extent_reduction = size * 2;
         ph = map_adjusted_frame_count % 2048;
-        VU1_addGSregister(0x47, 0);
-        VU1_addGSregister(8, 0);
+        VU1_addGSregister(GS_REG_TEST, 0);
+        VU1_addGSregister(GS_REG_CLAMP, GS_CLAMP_REPEAT);
         fb = (FsAaBuffer *)fs_aa_buffer_c;
         append_power_of_two_textured_screen_sprite(g->tex0, size, size, 7, 7,
                                                    (fb->target_width << 4) - screen_extent_reduction,
                                                    (fb->target_height << 4) - screen_extent_reduction, ph, 0, 128);
-        VU1_addGSregister(0x47, 0x360B);
-        VU1_addGSregister(8, 5);
+        VU1_addGSregister(GS_REG_TEST, GS_TEST_ALPHA(96) | GS_FAIL_COLOUR);
+        VU1_addGSregister(GS_REG_CLAMP, GS_CLAMP_EDGE);
         append_power_of_two_textured_screen_sprite(g->tex1, size, size, 7, 7,
                                                    (fb->target_width << 4) - screen_extent_reduction,
                                                    (fb->target_height << 4) - screen_extent_reduction, 0, 0, 128);
@@ -5099,7 +4972,7 @@ s32 DrawCheatsMenu(struct CheatsMenu *menu) {
     s32 color;
     s32 enabled;
 
-    VU1_addGSregister_r3(0x47, 0x2004B);
+    VU1_addGSregister_r3(GS_REG_TEST, GS_TEST_ALPHA(4) | GS_DEPTH_OFF);
     SetupGifPaging(0);
     if ((menu->flags & 1) && menu->entries->text_id == 0) {
         libc_memset_r2(window_fields, 0, sizeof(window_fields));
@@ -5254,7 +5127,7 @@ int draw_menu_choice_list(struct OptMenu *m) {
     int y;
     int color;
 
-    VU1_addGSregister(0x47, 0x2004B);
+    VU1_addGSregister(GS_REG_TEST, GS_TEST_ALPHA(4) | GS_DEPTH_OFF);
     SetupGifPaging(0);
     n = 0;
     for (p = m->items; p->text != 0; p++) {
@@ -5396,8 +5269,8 @@ int initialize_selection_entries_and_index(MenuObj40 *arg0) {
     arg0->sel = 0;
     arg0->flags |= 0x8000;
     for (i = 0; menu_level_indices_m[i] != 0; i++) {
-        char *slots = (char *)level_map_selection;
-        if (*(int *)(slots + 0x224) == menu_level_indices_m[i]) {
+        MapState *map = &level_map_selection;
+        if (map->level == menu_level_indices_m[i]) {
             arg0->sel = i;
             break;
         }
@@ -5537,8 +5410,8 @@ int draw_prompt_box(struct MenuScreen *arg0) {
     char *text;
     int v;
 
-    VU1_addGSregister(0x42, 0x44);
-    VU1_addGSregister(0x47, 0x2004B);
+    VU1_addGSregister(GS_REG_ALPHA, GS_BLEND_MIX);
+    VU1_addGSregister(GS_REG_TEST, GS_TEST_ALPHA(4) | GS_DEPTH_OFF);
     SetupGifPaging(0);
     text = fallback_prompt_text;
     v = menu_system_save_prompt_kind;
@@ -5990,8 +5863,8 @@ int draw_menu_text_box(MenuScreen *screen) {
     int n;
     int i;
 
-    VU1_addGSregister(0x47, 0x30000);
-    VU1_addGSregister(0x42, 0x8000000044L);
+    VU1_addGSregister(GS_REG_TEST, GS_DEPTH_ALWAYS);
+    VU1_addGSregister(GS_REG_ALPHA, GS_BLEND_MIX | GS_BLEND_FIXED(128));
     SetupGifPaging(0);
     pack_image_descriptor(box, (char *)screen);
     box[9] = 9;
@@ -6826,17 +6699,17 @@ void draw_menu_flashing_panel(struct MenuPanelOwner *owner) {
     if (!((*(s32 *)&pal_mode_r2) != 0 ? y < 449 : y < 417) || y + height < 0) {
         return;
     }
-    VU1_addGSregister_r4(8, 0);
-    VU1_addGSregister_r4(0x42, 0x8000000044ULL);
+    VU1_addGSregister_r4(GS_REG_CLAMP, GS_CLAMP_REPEAT);
+    VU1_addGSregister_r4(GS_REG_ALPHA, GS_BLEND_MIX | GS_BLEND_FIXED(128));
     draw_hud_sprite_subpixel(GetIconFrame(HUD_ICON_MENU_PARTS, 7), x << 4, y << 4, width << 4, height << 4, 128);
     if (panel->active) {
         panel->time += 2;
         u = random_integer_below(200);
         v = random_integer_below(200);
         alpha = 128 - subtract_integer_with_clamp(panel->time - 128);
-        VU1_addGSregister_r4(8, 0);
+        VU1_addGSregister_r4(GS_REG_CLAMP, GS_CLAMP_REPEAT);
         alpha = alpha * 2;
-        VU1_addGSregister_r4(0x42, ((u64)(alpha > 128 ? 128 : alpha) << 32) | 0x68);
+        VU1_addGSregister_r4(GS_REG_ALPHA, ((u64)(alpha > 128 ? 128 : alpha) << 32) | GS_BLEND_ADD_FIXED);
         DrawTexturedQuad(x, y, width, height, u, v, width, height, 0x808080, GetEffectTex_r2(26));
         if (panel->time >= 256) {
             panel->active = 0;
@@ -6845,8 +6718,8 @@ void draw_menu_flashing_panel(struct MenuPanelOwner *owner) {
         panel->time = 0;
         panel->active = 1;
     }
-    VU1_addGSregister_r4(8, 0);
-    VU1_addGSregister_r4(0x42, 0x8000000044ULL);
+    VU1_addGSregister_r4(GS_REG_CLAMP, GS_CLAMP_REPEAT);
+    VU1_addGSregister_r4(GS_REG_ALPHA, GS_BLEND_MIX | GS_BLEND_FIXED(128));
     width_adjustment = -2;
     height_adjustment = -2;
     DrawTexturedQuad(x, y, width, height, 0, 0, width, (height * 3) >> 1, 0x50606060, GetEffectTex_r2(28));
@@ -8791,7 +8664,7 @@ void emit_selected_graphics_dma_packets(int arg0, int idx, int n) {
     g_render_packet_cursor[0] = 0x30000003;
     g_render_packet_cursor[1] = (int)(graphics_dma_reference_records + n * 48);
     g_render_packet_cursor[2] = 0x13000000;
-    g_render_packet_cursor[3] = 0x50000003;
+    g_render_packet_cursor[3] = VIF_DIRECT(3);
     g_render_packet_cursor += 4;
     emit_setup_strips_of_kind(arg0, ((int *)&graphics_packet_payload_words_by_slot)[idx]);
 }
@@ -8830,7 +8703,7 @@ void append_fullscreen_setup_strips(void) {
     display_height = dimensions->display_height;
     dividend = (display_width > -1) ? display_width : (display_width + 31);
     strip_count = dividend >> 5;
-    VU1_addGSregister(0x42, 0x64);
+    VU1_addGSregister(GS_REG_ALPHA, GS_BLEND_MIX_FIXED);
     strip_index = 0;
     g_render_packet_cursor_r[0] = (strip_count + 5) | 0x10000000;
     g_render_packet_cursor_r[1] = 0;
@@ -8843,12 +8716,12 @@ void append_fullscreen_setup_strips(void) {
     commands[1] = 14;
     commands[2] = 0x31001;
     commands[3] = 71;
-    commands[4] = 0x2400000000008001;
+    commands[4] = GIF_REGLIST_END(2);
     commands[5] = 16;
-    commands[6] = 326;
+    commands[6] = GS_PRIM_SPRITE | GS_PRIM_BLEND | GS_PRIM_UV;
     commands[7] = 0x7F808080;
     commands[8] = (s64)(strip_count | 0x8000) | 0x2400000000000000;
-    commands[9] = 68;
+    commands[9] = GS_PRIM_TRIANGLE_STRIP | GS_PRIM_BLEND;
     if (strip_index < strip_count) {
         bottom_y = display_height * 8 + 0x7FF0;
         top_y = 0x8000 - display_height * 8;
@@ -8922,12 +8795,12 @@ void append_fullscreen_clear_strips(s64 color) {
     commands[1] = 14;
     commands[2] = 0x3D801;
     commands[3] = 71;
-    commands[4] = 0x2400000000000001;
+    commands[4] = GIF_REGLIST(2);
     commands[5] = 16;
-    commands[6] = 326;
+    commands[6] = GS_PRIM_SPRITE | GS_PRIM_BLEND | GS_PRIM_UV;
     commands[7] = color;
     commands[8] = (s64)(strip_count | 0x8000) | 0x2400000000000000;
-    commands[9] = 68;
+    commands[9] = GS_PRIM_TRIANGLE_STRIP | GS_PRIM_BLEND;
     if (strip_index < strip_count) {
         bottom_y = display_height * 8 + 0x7FF0;
         top_y = 0x8000 - display_height * 8;
@@ -8950,7 +8823,7 @@ void append_fullscreen_clear_strips(s64 color) {
         } while (strip_index < strip_count);
     }
     g_render_packet_cursor_r2 = (s32 *)((u8 *)g_render_packet_cursor_r2 + (strip_count * 0x10 + 0x50));
-    g_render_packet_cursor_r2[0] = 0x10000000;
+    g_render_packet_cursor_r2[0] = DMA_CNT(0);
     g_render_packet_cursor_r2[1] = 0;
     g_render_packet_cursor_r2[2] = 0x13000000;
     g_render_packet_cursor_r2[3] = 0;
@@ -8996,7 +8869,7 @@ void submit_graphics_setup_command_stream(u8 *command_stream) {
     *(u32 *)(g_render_packet_cursor_r3 + 4) =
         (u32)(pal_mode_r3.v != 0 ? pal_graphics_setup_packet : ntsc_graphics_setup_packet);
     *(u32 *)(g_render_packet_cursor_r3 + 8) = 0x13000000;
-    *(u32 *)(g_render_packet_cursor_r3 + 12) = 0x50000007;
+    *(u32 *)(g_render_packet_cursor_r3 + 12) = VIF_DIRECT(7);
     /* Remaining vector components are filled from each setup record. */
     second_vector[1] = first_vector[1] = second_vector[0] = first_vector[0] = 0.0f;
     g_render_packet_cursor_r3 += 16;
@@ -9016,12 +8889,12 @@ void submit_graphics_setup_command_stream(u8 *command_stream) {
         record = (struct GraphicsSetupRecord *)command_stream;
     }
     if (pal_mode_r3.v) {
-        VU1_addGSregister(0x4C, 0x80080);
+        VU1_addGSregister(GS_REG_FRAME, 0x80080);
     } else {
-        VU1_addGSregister(0x4C, 0x80070);
+        VU1_addGSregister(GS_REG_FRAME, 0x80070);
     }
-    VU1_addGSregister(0x42, 0x2000000064LL);
+    VU1_addGSregister(GS_REG_ALPHA, GS_BLEND_MIX_FIXED | GS_BLEND_FIXED(32));
     append_fullscreen_clear_strips(0);
-    VU1_addGSregister(0x47, 0x5360B);
-    VU1_addGSregister(0x42, 0x8000000044LL);
+    VU1_addGSregister(GS_REG_TEST, GS_TEST_ALPHA(96) | GS_FAIL_COLOUR | GS_DEPTH_CLOSER);
+    VU1_addGSregister(GS_REG_ALPHA, GS_BLEND_MIX | GS_BLEND_FIXED(128));
 }

@@ -32,6 +32,7 @@
 #include "overlays/shared/hero_vehicle_and_collision.h"
 #include "overlays/shared/point_lights_and_glows.h"
 #include "overlays/shared/morphoray_chicken_and_drones.h"
+#include "structs/gs_packet.h"
 
 extern char g_hero[];
 extern char item_usage[];
@@ -800,7 +801,7 @@ void draw_beam_and_arc_two_pass_quads(void *m, int a, int b, int n, float sx, fl
         }
         draw_world_quad(q2, 0, 0);
     }
-    VU1_addGSregister(0x47, 0x5360B);
+    VU1_addGSregister(GS_REG_TEST, GS_TEST_ALPHA(96) | GS_FAIL_COLOUR | GS_DEPTH_CLOSER);
 }
 typedef struct {
     float f[4];
@@ -1219,7 +1220,7 @@ void draw_walloper_arc_two_pass_quads(char *m, int a, int b, int n, float sx, fl
         }
         draw_world_quad(q2, 0, 0);
     }
-    VU1_addGSregister(0x47, 0x5360B);
+    VU1_addGSregister(GS_REG_TEST, GS_TEST_ALPHA(96) | GS_FAIL_COLOUR | GS_DEPTH_CLOSER);
 }
 
 extern float walloper_quad_corner_scale_gp SDATA(walloper_quad_corner_scale_gp);
@@ -2222,7 +2223,7 @@ void draw_scrolling_ribbon_colored(P_2BF380 *m, int a, int b, float sx, float sy
         }
         draw_world_quad(q2, 0, 0);
     }
-    VU1_addGSregister(0x47, 0x5360B);
+    VU1_addGSregister(GS_REG_TEST, GS_TEST_ALPHA(96) | GS_FAIL_COLOUR | GS_DEPTH_CLOSER);
 }
 extern V_t tesla_quad_corners[];
 

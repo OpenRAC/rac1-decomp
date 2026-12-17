@@ -23,7 +23,7 @@ int render_configured_text_label(MenuScreen *w) {
         font = 2;
         glyphs = small_font_metrics;
     }
-    VU1_addGSregister(0x42, 0x44);
+    VU1_addGSregister(GS_REG_ALPHA, GS_BLEND_MIX);
     ((void (*)(int, long))VU1_addGSregister)(71, 0x2004B);
 
     flags = w->data.label.flags;

@@ -204,7 +204,7 @@ void skids_agent_update(Moby *m) {
         d->fA8 = yaw * 0.7f;
         d->f128 = yaw * 0.3f;
     }
-    if (gCheats[0])
+    if (gCheats[CHEAT_BIG_HEAD_NPCS])
         d->fB0 = 2.75f;
     EaseManipulatorOffsets_r(rate * g_frame_scale_sq, head_rate * g_frame_scale_sq, m, d->f40, 0);
     EaseManipulatorOffsets_r(rate * g_frame_scale_sq, head_rate * g_frame_scale_sq, m, d->fC0, 1);

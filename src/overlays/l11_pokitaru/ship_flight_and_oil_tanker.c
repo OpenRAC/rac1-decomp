@@ -46,6 +46,8 @@
 #include "game/ui/help.h"
 #include "overlays/shared/moby_drops_and_death.h"
 #include "core/libc/printf_rand.h"
+#include "enums/cheat.h"
+#include "structs/gs_packet.h"
 extern char g_controller_state[];
 extern unsigned char g_hero[];
 extern char usage_stats[];
@@ -149,7 +151,7 @@ struct BubbleVars {
 
 extern int truncate_float_to_s32_r(float) __asm__("func_001FA898");
 
-extern unsigned char draw_map51[4] MACRO_ADDR;
+extern unsigned char gCheats[] MACRO_ADDR;
 
 /* One radar icon: its texture, its rectangle in that texture and its hot spot. */
 typedef struct {
@@ -188,7 +190,7 @@ void draw_ship_radar_moby_icon(char *rot, char *from, char *moby, int icon, long
     FastVecScale(pos, pos, 0.142857149f);
     len = FastVecLength(pos);
     side = 1.0f;
-    if (draw_map51[0] != 0) {
+    if (gCheats[CHEAT_MIRRORED_LEVELS] != 0) {
         side = -1.0f;
     }
     x = truncate_float_to_s32_r(side * pos[0]);
@@ -395,11 +397,11 @@ void draw_ship_hud(char *moby) {
     float f;
     float q;
 
-    VU1_addGSregister(0x42, 0x8000000044L);
+    VU1_addGSregister(GS_REG_ALPHA, GS_BLEND_MIX | GS_BLEND_FIXED(128));
     DrawTexturedQuad(368, (s = g_screen_extent, *(int *)(s + 4)) - 0x90, 128, 128, 0, 0, 128, 128, 0x70808080,
                      GetEffectTex_l(60));
     DrawTexturedQuad(368, *(int *)(s + 4) - 0x90, 128, 128, 0, 0, 128, 128, 0x70808080, GetEffectTex_l(61));
-    VU1_addGSregister(0x42, 0x8000000048L);
+    VU1_addGSregister(GS_REG_ALPHA, GS_BLEND_ADD | GS_BLEND_FIXED(128));
     GetEffectTex(62);
     p = pokitaru_moby_groups[d->target_group];
     if (p != 0) {

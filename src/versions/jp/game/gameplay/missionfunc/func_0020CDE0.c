@@ -3,22 +3,22 @@ void update_map_icons(s32 level, s32 flag) {
     char label_text[128];
     f32 map_x;
     f32 map_y;
-    struct MapIcon *icon;
+    MapIcon *icon;
     s32 icon_index;
 
     if (level < 19 && level_visit_state_r[level] != 0) {
-        level_map_selection_r.icons = map_icon_lists[level];
+        level_map_selection.icons = map_icon_lists[level];
     } else {
-        level_map_selection_r.icons = 0;
+        level_map_selection.icons = 0;
     }
 
     if (g_hero.motion.pos.f[2] != 0.0f && level == g_current_level_index && flag) {
         world_to_map_coords(&map_x, &map_y, map_use_alt_level_layout ? level + 100 : level, g_hero.motion.pos.f[0],
                             g_hero.motion.pos.f[1]);
-        level_map_selection_r.pan_x[level] = (s32)(map_x * 4096.0f) << 16;
-        level_map_selection_r.pan_y[level] = (s32)(map_y * 4096.0f) << 16;
+        level_map_selection.pan_x[level] = (s32)(map_x * 4096.0f) << 16;
+        level_map_selection.pan_y[level] = (s32)(map_y * 4096.0f) << 16;
     } else {
-        /* D_001A02F4_0CDE0 is &level_map_selection_r.posx: a null-guarded reset that can
+        /* D_001A02F4_0CDE0 is &level_map_selection.posx: a null-guarded reset that can
            never run, but retail still emits it with p folded to 0. */
         s32 *p = D_001A02F4_0CDE0;
         if (p == 0) {
@@ -27,14 +27,14 @@ void update_map_icons(s32 level, s32 flag) {
         }
     }
 
-    if (level_map_selection_r.icons == 0) {
+    if (level_map_selection.icons == 0) {
         return;
     }
 
-    if (!(level_map_selection_r.icons->flags & 4)) {
+    if (!(level_map_selection.icons->flags & MAP_ICON_END)) {
         icon_index = 0;
         do {
-            icon = &level_map_selection_r.icons[icon_index];
+            icon = &level_map_selection.icons[icon_index];
             if (icon->id == -1) {
                 icon->x = 0.234375f;
                 icon->y = 0.30078125f;
@@ -64,32 +64,32 @@ void update_map_icons(s32 level, s32 flag) {
                     if (menu_action_messages[icon->id] != 0) {
                         world_to_map_coords(&icon->x, &icon->y, level, menu_action_messages[icon->id]->x,
                                             menu_action_messages[icon->id]->y);
-                        level_map_selection_r.icons[icon_index].angle = menu_action_messages[icon->id]->z;
+                        level_map_selection.icons[icon_index].angle = menu_action_messages[icon->id]->z;
                     }
                 } else {
                     world_to_map_coords(&icon->x, &icon->y, level, race_gates_r2[icon->id].x,
                                         race_gates_r2[icon->id].y);
-                    level_map_selection_r.icons[icon_index].angle = race_gates_r2[icon->id].z;
+                    level_map_selection.icons[icon_index].angle = race_gates_r2[icon->id].z;
                 }
             }
             icon_index++;
-        } while (!(level_map_selection_r.icons[icon_index].flags & 4));
+        } while (!(level_map_selection.icons[icon_index].flags & MAP_ICON_END));
     }
 
-    for (icon_index = 0; !(level_map_selection_r.icons[icon_index].flags & 4); icon_index++) {
-        icon = &level_map_selection_r.icons[icon_index];
-        icon->flags &= ~0x10;
+    for (icon_index = 0; !(level_map_selection.icons[icon_index].flags & MAP_ICON_END); icon_index++) {
+        icon = &level_map_selection.icons[icon_index];
+        icon->flags &= ~MAP_ICON_LABEL;
         icon->active = 0;
         if (icon->link == -1) {
             icon->active = 1;
         } else {
             icon->active = D_001A2F90_0CDE0.links[icon->link].active == 1;
         }
-        if ((icon->flags & 0x1000) && (map_icon_flags_table[icon->id * 4] ^ 1) & 1) {
+        if ((icon->flags & MAP_ICON_SHAPE_C) && (map_icon_flags_table[icon->id * 4] ^ 1) & 1) {
             icon->active = 0;
         }
-        if (level_map_selection_r.icons[icon_index].label_text_id != 0) {
-            level_map_selection_r.icons[icon_index].flags |= 0x10;
+        if (level_map_selection.icons[icon_index].label_text_id != 0) {
+            level_map_selection.icons[icon_index].flags |= MAP_ICON_LABEL;
             FormatMenuItemText(icon_index, label_text);
             {
                 struct TextRegion text_window = {0, icon->label_height, 0, icon->label_width, 4, 4, 0, 0, 15, 4};

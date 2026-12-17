@@ -29,6 +29,7 @@
 #include "overlays/shared/effect_particle_updates.h"
 #include "overlays/shared/alpha_fade_particle_updates.h"
 #include "overlays/shared/moby_drops_and_death.h"
+#include "structs/gs_packet.h"
 extern char hero_pos[];
 extern struct Hero g_hero;
 extern s32 g_hero_moby;
@@ -1163,8 +1164,8 @@ void draw_plasmabot_glow_quad(Moby *m) {
     pk.c = 0x0000FF9000000260ULL;
     pk.d = 0x8000000048ULL;
     pk.a = 0;
-    VU1_addGSregister(0x4A, 0);
-    VU1_addGSregister(0x47, 0x51001);
+    VU1_addGSregister(GS_REG_FBA, 0);
+    VU1_addGSregister(GS_REG_TEST, GS_TEST_NO_ALPHA(0) | GS_FAIL_COLOUR_AND_ALPHA | GS_DEPTH_CLOSER);
     FastVecSub(v, oltanis_camera_pos, pos);
     len = FastVecLength(v);
     if (0.0f < len) {

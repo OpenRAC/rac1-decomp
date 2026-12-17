@@ -11,7 +11,7 @@ s32 DrawCheatsMenu(struct CheatsMenu *menu) {
     s32 color;
     s32 enabled;
 
-    VU1_addGSregister_r3(0x47, 0x2004B);
+    VU1_addGSregister_r3(GS_REG_TEST, GS_TEST_ALPHA(4) | GS_DEPTH_OFF);
     SetupGifPaging(0);
     if ((menu->flags & 1) && menu->entries->text_id == 0) {
         libc_memset_r2(window_fields, 0, sizeof(window_fields));

@@ -50,6 +50,7 @@
 #include "asm_functions/level_11.h"
 #include "overlays/shared/pause_menu.h"
 #include "overlays/shared/moby_drops_and_death.h"
+#include "enums/cheat.h"
 extern char gSpecialItems[];
 extern Hero g_hero;
 extern char help_records[];
@@ -367,7 +368,7 @@ void bob_update(char *m) {
             moby_vars->yaw = yaw * 0.5f;
             moby_vars->head_yaw = yaw * 0.5f;
         }
-        if (gCheats[0] != 0)
+        if (gCheats[CHEAT_BIG_HEAD_NPCS] != 0)
             moby_vars->height = 2.75f;
         EaseManipulatorOffsets_r(m, moby_vars->body, 0, rate * g_frame_scale_sq, head_rate * g_frame_scale_sq);
         EaseManipulatorOffsets_r(m, moby_vars->head, 1, rate * g_frame_scale_sq, head_rate * g_frame_scale_sq);
@@ -1112,7 +1113,7 @@ void func_L11_002D3970_r(WM11_2D3970 *m) {
         d->yaw = yaw * 0.7f;
         d->head_yaw = yaw * 0.3f;
     }
-    if (*gCheats)
+    if (gCheats[CHEAT_BIG_HEAD_NPCS])
         d->height = 2.75f;
     EaseManipulatorOffsets_r2(rate * g_frame_scale_sq, head_rate * g_frame_scale_sq, m, d->body, 0);
     EaseManipulatorOffsets_r2(rate * g_frame_scale_sq, head_rate * g_frame_scale_sq, m, d->head, 1);
@@ -1282,7 +1283,7 @@ void fred_pokitaru_update(char *m) {
         moby_vars->yaw = yaw * 0.5f;
         moby_vars->head_yaw = yaw * 0.5f;
     }
-    if (gCheats[0] != 0)
+    if (gCheats[CHEAT_BIG_HEAD_NPCS] != 0)
         moby_vars->height = 2.75f;
     EaseManipulatorOffsets_r(m, (char *)moby_vars->body, 0, rate * g_frame_scale_sq, head_rate * g_frame_scale_sq);
     EaseManipulatorOffsets_r(m, (char *)moby_vars->head, 1, rate * g_frame_scale_sq, head_rate * g_frame_scale_sq);

@@ -29,11 +29,11 @@ void draw_ship_hud(char *moby) {
     float f;
     float q;
 
-    VU1_addGSregister(0x42, 0x8000000044L);
+    VU1_addGSregister(GS_REG_ALPHA, GS_BLEND_MIX | GS_BLEND_FIXED(128));
     DrawTexturedQuad(368, (s = g_screen_extent, *(int *)(s + 4)) - 0x90, 128, 128, 0, 0, 128, 128, 0x70808080,
                      GetEffectTex_l(60));
     DrawTexturedQuad(368, *(int *)(s + 4) - 0x90, 128, 128, 0, 0, 128, 128, 0x70808080, GetEffectTex_l(61));
-    VU1_addGSregister(0x42, 0x8000000048L);
+    VU1_addGSregister(GS_REG_ALPHA, GS_BLEND_ADD | GS_BLEND_FIXED(128));
     GetEffectTex(62);
     p = pokitaru_moby_groups[*(short *)(d + 0x108)];
     if (p != 0) {

@@ -37,6 +37,7 @@
 #include "overlays/l14_oltanis/ribbon_effects.h"
 #include "overlays/shared/moby_drops_and_death.h"
 #include "enums/hero_state.h"
+#include "structs/gs_packet.h"
 extern char hero_pos[];
 
 /* Blarg heavy interceptor: flies a patrol path while its light beam sweeps an
@@ -1105,12 +1106,12 @@ void draw_blarg_heavy_interceptor_light_ring(char *moby) {
     FastVecCross(f.mat[2], f.mat[1], f.mat[0]);
     qcopy(f.mat[3], &d->beam_origin);
     f.mat[3][3] = 1.0f;
-    VU1_addGSregister(6, GetEffectTex_r(22));
-    VU1_addGSregister(0x42, 0x8000000048);
-    VU1_addGSregister(8, 5);
-    VU1_addGSregister(0x14, 0xFF9000000260);
-    VU1_addGSregister(0x47, 0x50000);
-    VU1_addGSregister(0x4A, 0);
+    VU1_addGSregister(GS_REG_TEX0, GetEffectTex_r(22));
+    VU1_addGSregister(GS_REG_ALPHA, GS_BLEND_ADD | GS_BLEND_FIXED(128));
+    VU1_addGSregister(GS_REG_CLAMP, GS_CLAMP_EDGE);
+    VU1_addGSregister(GS_REG_TEX1, GS_TEX1_SMOOTH);
+    VU1_addGSregister(GS_REG_TEST, GS_DEPTH_CLOSER);
+    VU1_addGSregister(GS_REG_FBA, 0);
     font_queue_vu_state();
     for (i = 0; i < (interceptor_ring_vertex_count); i++) {
         float *s = blarg_heavy_interceptor_light_ring_vertex_positions[i];
@@ -1236,7 +1237,7 @@ void draw_blarg_heavy_interceptor_spinning_beam(char *moby) {
     g = (interceptor_beam_g);
     b = (interceptor_beam_b);
     a = (interceptor_beam_a);
-    VU1_addGSregister(0x47, 0x51001);
+    VU1_addGSregister(GS_REG_TEST, GS_TEST_NO_ALPHA(0) | GS_FAIL_COLOUR_AND_ALPHA | GS_DEPTH_CLOSER);
     for (i = 0; i < 16; i++) {
         col = (a << 24) | (b << 16) | (g << 8) | r;
         pk.col[3] = col;
@@ -1309,7 +1310,7 @@ void draw_blarg_heavy_interceptor_camera_facing_glow(char *moby) {
     pk.c = 0xFF9000000260L;
     pk.d = 0x8000000048L;
     pk.a = 0;
-    VU1_addGSregister(0x47, 0x51001);
+    VU1_addGSregister(GS_REG_TEST, GS_TEST_NO_ALPHA(0) | GS_FAIL_COLOUR_AND_ALPHA | GS_DEPTH_CLOSER);
     FastVecSub(glow_to_camera_vector, oltanis_camera_pos, glow_quad_transform[3]);
     f = fast_atan2(glow_to_camera_vector[0], glow_to_camera_vector[1]);
     camera_facing_angles[2] = f;
@@ -1376,8 +1377,8 @@ void draw_blarg_heavy_interceptor_camera_pulled_glow(char *m) {
     pk.c = 0x0000FF9000000260ULL;
     pk.d = 0x8000000048ULL;
     pk.a = 0;
-    VU1_addGSregister(0x4A, 0);
-    VU1_addGSregister(0x47, 0x51001);
+    VU1_addGSregister(GS_REG_FBA, 0);
+    VU1_addGSregister(GS_REG_TEST, GS_TEST_NO_ALPHA(0) | GS_FAIL_COLOUR_AND_ALPHA | GS_DEPTH_CLOSER);
     FastVecSub(v, oltanis_camera_pos, pos);
     len = FastVecLength(v);
     if (0.0f < len) {

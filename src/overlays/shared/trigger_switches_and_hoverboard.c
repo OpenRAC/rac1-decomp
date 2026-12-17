@@ -32,6 +32,7 @@
 #include "overlays/l05_rilgar/electric_gate.h"
 #include "asm_functions/level_05.h"
 #include "game/gameplay/camera.h"
+#include "enums/cheat.h"
 extern char g_hero[];
 /* Hydrodisplacer faucet: pulse phase and strength. */
 struct FaucetPulseVars {
@@ -795,7 +796,7 @@ extern float big_head_manipulator_scale_gp SDATA(big_head_manipulator_scale_gp);
 
 /* Resets the marker record's scale once for every moby sharing this one's class, while the level flag is 2. */
 void attach_big_head_cheat_manipulator(char *a) {
-    if (game_mode == 2 && gCheats[0] != 0) {
+    if (game_mode == 2 && gCheats[CHEAT_BIG_HEAD_NPCS] != 0) {
         int i;
         for (i = 0; i < rilgar_cutscene_state.n; i++) {
             char *moby = rilgar_cutscene_state.m[i];

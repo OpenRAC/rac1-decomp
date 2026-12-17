@@ -34,6 +34,7 @@
 #include "enums/ground_type.h"
 #include "structs/hud.h"
 #include "enums/hud_icon.h"
+#include "enums/cheat.h"
 
 extern CollisionHit coll_hit_result;
 extern Hero g_hero;
@@ -286,7 +287,7 @@ void sync_hero_mapped_moby_animation_frames(void) {
     m->prev_frame_data = m->pclass->seqs[m->prev_seq]->frames[m->prev_frame];
 }
 
-extern unsigned char draw_map51[4] MACRO_ADDR;
+extern unsigned char gCheats[] MACRO_ADDR;
 extern char hero_anim_slot_positions[];
 extern short hero_blend_curve_frame_counts;
 
@@ -310,7 +311,7 @@ void set_hero_animation(int a0, int a1, float t) {
         *(int *)&obj->anim_time = 0;
     }
     /* Mirror mode swaps the two that lean left and right. */
-    if (draw_map51[1] != 0) {
+    if (gCheats[CHEAT_MIRRORED_HERO] != 0) {
         if (a0 == 49) {
             a0 = 50;
         } else if (a0 == 50) {

@@ -13,8 +13,8 @@ int draw_selected_item_ammo(char *arg0) {
     have = weapon_ammo_counts[id];
     rec = vendor_item_prices + id * 24;
     total = *(unsigned short *)(rec + 0xE);
-    VU1_addGSregister(0x42, 0x44);
-    VU1_addGSregister(0x47, 0xB);
+    VU1_addGSregister(GS_REG_ALPHA, GS_BLEND_MIX);
+    VU1_addGSregister(GS_REG_TEST, GS_TEST_ALPHA(0));
     if (*(unsigned short *)(rec + 8) == 0) {
         sprintf(text, msg_string(TEXT_NO_AMMO));
     } else {

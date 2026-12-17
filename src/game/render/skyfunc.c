@@ -10,6 +10,7 @@
 #include "game/math/fastfunc.h"
 #include "game/moby/mobyutil.h"
 #include "asm_functions/executable.h"
+#include "structs/gs_packet.h"
 
 /*
  * skyfunc.cpp in the original source; text 0x22BEB0-0x22CEB8.
@@ -236,7 +237,7 @@ void SkyLevelGeneric___maybe(void) {
         }
     }
     SkySpriteProc();
-    VU1_addGSregister_r(0x42, (0x8000ULL << 24) | 0x44);
+    VU1_addGSregister_r(GS_REG_ALPHA, (0x8000ULL << 24) | GS_BLEND_MIX);
     SkyDrawShell(2);
     SkyDrawShell(3);
 }
@@ -314,8 +315,8 @@ void draw_sky_shells(void) {
         } while (shell_index < level_sky_effect_data_r3->shell_count);
     }
     DoSkyGifPaging();
-    VU1_addGSregister(0x47, 0x5360B);
-    VU1_addGSregister(0x4E, 0x1000000 | (depth_buffer_address >> 13));
+    VU1_addGSregister(GS_REG_TEST, GS_TEST_ALPHA(96) | GS_FAIL_COLOUR | GS_DEPTH_CLOSER);
+    VU1_addGSregister(GS_REG_ZBUF, GS_ZBUF_24(depth_buffer_address));
 }
 
 extern int g_render_packet_cursor MACRO_ADDR;
@@ -605,6 +606,6 @@ void func_0022CC40_r(struct Shell_2CC40 *shell) {
         }
     }
 
-    VU1_addGSregister_r3(0x47, 0x3180B);
-    VU1_addGSregister_r3(0x4E, (depth_buffer_address >> 13) | 0x1000000 | ((s64)1 << 32));
+    VU1_addGSregister_r3(GS_REG_TEST, GS_TEST_ALPHA(128) | GS_FAIL_COLOUR_AND_ALPHA | GS_DEPTH_ALWAYS);
+    VU1_addGSregister_r3(GS_REG_ZBUF, (depth_buffer_address >> 13) | GS_DEPTH_24_BITS | GS_DEPTH_NOT_WRITTEN);
 }

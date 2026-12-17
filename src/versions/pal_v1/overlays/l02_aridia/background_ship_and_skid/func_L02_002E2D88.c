@@ -124,7 +124,7 @@ void SkidMcMarxAridiaUpdate(char *m) {
         d->body_yaw = yaw * 0.6f;
         d->head_yaw = yaw * 0.4f;
     }
-    if (gCheats[0] != 0)
+    if (gCheats[CHEAT_BIG_HEAD_NPCS] != 0)
         d->unk_B0 = 2.75f;
     EaseManipulatorOffsets_r2(m, d->body_manip, 0, rate * g_frame_scale_sq, head_rate * g_frame_scale_sq);
     EaseManipulatorOffsets_r2(m, d->head_manip, 1, rate * g_frame_scale_sq, head_rate * g_frame_scale_sq);

@@ -45,6 +45,7 @@
 #include "overlays/shared/moby_drops_and_death.h"
 #include "core/libc/printf_rand.h"
 #include "structs/pad.h"
+#include "enums/cheat.h"
 extern char g_hero[];
 extern char level_moby_killed[];
 extern char voice_pool[];
@@ -940,7 +941,7 @@ void set_novalis_bolt_crank_completion_flags(char *moby) {
 extern float g_frame_scale_sq MACRO_ADDR;
 extern float g_frame_time_sq MACRO_ADDR;
 extern int g_current_level_index MACRO_ADDR;
-extern unsigned char draw_map51[] MACRO_ADDR;
+extern unsigned char gCheats[] MACRO_ADDR;
 extern int novalis_camera_moby;
 
 extern char *novalis_moby_list MACRO_ADDR;
@@ -1192,7 +1193,7 @@ void bolt_crank_update(char *m) {
                 vec_scale_to_length(V90, V90, bolt_crank_radial_correction_step_gp);
                 FastVecAdd(h + 0x80, h + 0x80, V90);
                 F(h, 136) = hy;
-                if (draw_map51[1]) {
+                if (gCheats[CHEAT_MIRRORED_HERO]) {
                     F(h, 0x180) = FastAddRots(-DEG(90), f22);
                 } else {
                     F(h, 0x180) = FastAddRots(DEG(90), f22);

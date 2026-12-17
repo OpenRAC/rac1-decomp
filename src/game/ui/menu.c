@@ -9,6 +9,7 @@
 #include "game/ui/hud.h"
 #include "game/ui/help.h"
 #include "structs/hud.h"
+#include "structs/map.h"
 
 /*
  * menu.cpp in the original source; text 0x2071A8-0x209A60.
@@ -16,7 +17,7 @@
  * sizes -- see docs/history/decomp-progress.md. Compiled as C for now.
  */
 
-extern int level_map_selection[];
+extern MapState level_map_selection;
 
 /* Map hit test: point_is_clockwise of (x1, y1) against one fixed map edge. */
 int Menu_IsPointInFixedQuad(int x1, int y1) {
@@ -648,7 +649,6 @@ int map_filter_l18_0(void) {
     return menu_item_enabled_115 != 0;
 }
 
-extern int level_map_selection[];
 extern int max_coverage_save_result_by_level[];
 extern void noop_memory_callback(void);
 
@@ -668,11 +668,11 @@ void save_map_coverage(int arg0) {
     int n;
 
     noop_memory_callback();
-    if (level_map_selection[0xA] == 0) {
+    if (level_map_selection.can_save == 0) {
         FastMemSet((void *)arg0, 0, 2048);
         return;
     }
-    n = compress_map_coverage((void *)arg0, 2048, level_map_selection[5], level_map_selection[3]);
+    n = compress_map_coverage((void *)arg0, 2048, level_map_selection.shown_mask, level_map_selection.explored);
     if (n == -1) {
         downsample_map_coverage((void *)arg0);
     }
@@ -892,7 +892,7 @@ extern int sprintf_3(void *, char *, int) __asm__("func_00116248");
 extern int sprintf_2(void *, char *) __asm__("func_00116248");
 
 /* Copies the text of menu entry `bank` (text id at +0xA of its 0x28-byte
-   record in the table at level_map_selection[8]) into dst, expanding the first
+   record in the table at level_map_selection.icons) into dst, expanding the first
    '%' escape: "%b" becomes the entry's vendor_item_prices value (the record's
    +0xC item, first int of its 0x18-byte row) printed with "%d", any
    other letter becomes "error". The strings are unsigned char (one lbu
@@ -903,10 +903,10 @@ void FormatMenuItemText(int bank, unsigned char *dst) {
     unsigned char buf[16];
     unsigned char *src;
     unsigned char *p;
-    char *t;
+    MapState *t;
 
-    t = (char *)level_map_selection;
-    src = msg_string(*(short *)(*(char **)(t + 0x20) + bank * 0x28 + 0xA));
+    t = &level_map_selection;
+    src = msg_string(t->icons[bank].label_text_id);
     p = buf;
     if (src == 0) {
         return;
@@ -920,9 +920,8 @@ void FormatMenuItemText(int bank, unsigned char *dst) {
     }
     src++;
     if (*src == 'b') {
-        char *t2 = (char *)level_map_selection;
-        sprintf_3(buf, menu_item_decimal_format,
-                  *(int *)(vendor_item_prices + *(short *)(*(char **)(t2 + 0x20) + bank * 0x28 + 0xC) * 24));
+        MapState *t2 = &level_map_selection;
+        sprintf_3(buf, menu_item_decimal_format, *(int *)(vendor_item_prices + t2->icons[bank].label_item * 24));
     } else {
         sprintf_2(buf, menu_token_error_text);
     }
@@ -981,13 +980,6 @@ void world_to_map_coords(float *out0, float *out1, int arg2, float arg3, float a
 
 LINKER_REMNANT("asm/remnants/text", func_00208D30);
 
-typedef struct {
-    float x;
-    float y;
-    int icon; /* icon id, or -1 for a plain square */
-    unsigned int sub; /* the icon's frame, or the square's colour */
-} MapMarker;
-
 extern int marker_half_size MACRO_ADDR;
 
 extern HudState hud_state;
@@ -996,8 +988,8 @@ extern HudState hud_state;
 void draw_map_markers(int left, int top, int right, int bottom) {
     float nx;
     float ny;
-    int n = level_map_selection[0x2C];
-    MapMarker *m = (MapMarker *)level_map_selection[7];
+    int n = level_map_selection.marker_count;
+    MapMarker *m = (MapMarker *)level_map_selection.markers;
 
     while (n-- != 0) {
         int sx;
@@ -1012,17 +1004,13 @@ void draw_map_markers(int left, int top, int right, int bottom) {
         }
         if (m->icon == -1) {
             append_screen_rect_packet(sx - marker_half_size, sy - marker_half_size, sx + marker_half_size,
-                                      sy + marker_half_size, m->sub, 1);
+                                      sy + marker_half_size, m->frame, 1);
         } else {
-            int tex = GetIconFrame(m->icon, m->sub);
-            int *st = level_map_selection;
-            float *sc =
-                (float
-                     *)(st +
-                        45); /* the zoom scale table, at 0xB4 of the same block (the assembly's marker_scale_by_level) */
+            int tex = GetIconFrame(m->icon, m->frame);
+            MapState *map = &level_map_selection;
             HudState *hud = &hud_state;
             HudTexture *image = &hud->images[hud->frames[tex].image];
-            float scale = (2.0f * sc[st[0x89]] + 5.0f) / 13.0f;
+            float scale = (2.0f * map->zoom[map->level] + 5.0f) / 13.0f;
             float w = scale * (float)(1 << (image->width_log2 + 4));
 
             draw_hud_sprite_subpixel(tex, sx - (int)(scale * (float)(1 << (image->width_log2 + 3))),

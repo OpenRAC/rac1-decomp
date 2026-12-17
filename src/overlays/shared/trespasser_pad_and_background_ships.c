@@ -42,6 +42,8 @@
 #include "overlays/shared/geometry_quad_packet.h"
 #include "overlays/shared/camera_update_callbacks.h"
 #include "overlays/shared/hero_update_ground_material.h"
+#include "enums/cheat.h"
+#include "structs/gs_packet.h"
 extern Hero g_hero;
 extern char hero_pos[];
 extern char gSkillPoints[];
@@ -754,7 +756,7 @@ void draw_tresspasser_puzzle(char *moby) {
     int i, state, st2;
     float phase;
 
-    VU1_addGSregister(0x47, 0x5380b);
+    VU1_addGSregister(GS_REG_TEST, GS_TEST_ALPHA(128) | GS_FAIL_COLOUR | GS_DEPTH_CLOSER);
     ctx.texture = GetEffectTex(16);
     draw_tresspasser_puzzle_textured_quads();
     {
@@ -1054,7 +1056,7 @@ void draw_tresspasser_puzzle(char *moby) {
             }
         }
     }
-    VU1_addGSregister(0x47, 0x5360b);
+    VU1_addGSregister(GS_REG_TEST, GS_TEST_ALPHA(96) | GS_FAIL_COLOUR | GS_DEPTH_CLOSER);
 }
 #undef func_001F4868
 #undef func_L02_002DB810
@@ -1594,7 +1596,7 @@ extern unsigned char l02_big_head_cheat_manipulator[];
 /* Re-arms the matching entry of the moby list when the level mode is 2. */
 void attach_big_head_cheat_manipulator_to_matching_moby(Moby *moby) {
     int i;
-    if (aridia_cinematic_mode == 2 && gCheats[0] != 0) {
+    if (aridia_cinematic_mode == 2 && gCheats[CHEAT_BIG_HEAD_NPCS] != 0) {
         for (i = 0; i < talk_camera.count; i++) {
             char *e = talk_camera.mobys[i];
             if (((Moby *)e)->oclass == moby->oclass) {

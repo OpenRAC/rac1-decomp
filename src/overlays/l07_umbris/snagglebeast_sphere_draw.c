@@ -14,6 +14,7 @@
 #include "game/math/fastfunc.h"
 #include "overlays/shared/moby_frame_packet.h"
 #include "game/render/vuchain.h"
+#include "structs/gs_packet.h"
 
 /* Snagglebeast sphere effect: only the draw state is read here. */
 struct SnaggleSphereVars {
@@ -56,7 +57,7 @@ void draw_snagglebeast_sphere_quad_strips(char *moby, int arg2, float fa, float 
     int color;
     float da, alpha, spin, step, ustep, angle, next, wrapped, theta, ph;
 
-    VU1_addGSregister(0x4E, (u64)(depth_buffer_address >> 13) | 0x1000000L | (0x8000L << 17));
+    VU1_addGSregister(GS_REG_ZBUF, (u64)(depth_buffer_address >> 13) | GS_DEPTH_24_BITS | GS_DEPTH_NOT_WRITTEN);
     texture = GetEffectTex(60);
     ph = fd;
     color = truncate_float_to_s32(IntToFloat(0) * ph) << 24;
@@ -119,5 +120,5 @@ void draw_snagglebeast_sphere_quad_strips(char *moby, int arg2, float fa, float 
             draw_world_quad(&quad, 0, 1);
         }
     }
-    VU1_addGSregister(0x4E, (u64)(depth_buffer_address >> 13) | 0x1000000L);
+    VU1_addGSregister(GS_REG_ZBUF, (u64)(depth_buffer_address >> 13) | GS_DEPTH_24_BITS);
 }

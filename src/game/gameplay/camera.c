@@ -24,6 +24,7 @@
 #include "game/moby/mobyfunc.h"
 #include "game/system/stub.h"
 #include "enums/hero_state.h"
+#include "enums/cheat.h"
 
 /* The camera block and the debug free camera (include/structs/camera.h). */
 extern CameraSystem gCamera;
@@ -946,7 +947,7 @@ void advance_timed_camera_control(void) {
 }
 
 extern int text_screen_active;
-extern unsigned char draw_map51[4] MACRO_ADDR;
+extern unsigned char gCheats[] MACRO_ADDR;
 
 /* The whole camera update, once per frame: picks the camera, moves the view to it, then adds shake and the underwater
    test. */
@@ -1005,7 +1006,7 @@ frozen:
     update_camera_underwater_flag();
     update_camera_environment_from_regions((char *)v - 0x20); /* &gCamera.pos */
     /* A mirrored level flips the view, so its side vector has to turn round too. */
-    if (draw_map51[0] != 0) {
+    if (gCheats[CHEAT_MIRRORED_LEVELS] != 0) {
         FastVecCross((char *)v + 0x200, (char *)v + 0x210, (char *)v + 0x1F0); /* matrix[1] = matrix[2] x matrix[0] */
     }
 }

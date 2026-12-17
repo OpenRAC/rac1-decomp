@@ -41,6 +41,7 @@
 #include "overlays/shared/level_runtime_and_menus.h"
 #include "structs/hud.h"
 #include "enums/hud_icon.h"
+#include "structs/gs_packet.h"
 extern int frame_size;
 extern char gSkillPoints[];
 extern char gSpecialItems[];
@@ -819,7 +820,7 @@ void draw_pause_menu_pages(int transfer_only) {
     if (PM.state == 20) {
         return;
     }
-    VU1_addGSregister(0x47, 0x5360B);
+    VU1_addGSregister(GS_REG_TEST, GS_TEST_ALPHA(96) | GS_FAIL_COLOUR | GS_DEPTH_CLOSER);
     DrawMobysSetup();
     InitMobyClassDists();
     StashMobyClassDists();
@@ -916,8 +917,8 @@ void draw_pause_menu_pages(int transfer_only) {
             draw_hud_rect_depth(0, 0, target_width, target_height, pause_menu_panel_bg_color, 0, 0);
             draw_result = (*(int (**)(char *))(page_objects[j] + 4))(page_objects[j]);
             begin_draw_frame();
-            VU1_addGSregister(0x42, 0x8000000064L);
-            VU1_addGSregister(0x47, 0x43);
+            VU1_addGSregister(GS_REG_ALPHA, GS_BLEND_MIX_FIXED | GS_BLEND_FIXED(128));
+            VU1_addGSregister(GS_REG_TEST, 0x43);
             if (draw_result & 1) {
                 continue;
             }

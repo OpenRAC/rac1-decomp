@@ -22,7 +22,7 @@ int DrawQuitGameMenu(char *arg0) {
     box[9] = 1;
     box[1] = h;
     SetupGifPaging(0);
-    VU1_addGSregister(0x47, 0x2004B);
+    VU1_addGSregister(GS_REG_TEST, GS_TEST_ALPHA(4) | GS_DEPTH_OFF);
     font_print_window_regular(box, 0x80FFA888L, msg_string(TEXT_CONFIRM_QUIT_GAME), -1);
     FontPrintCenter(cx, y1, 0x80FFA888L, msg_string(TEXT_QUIT_GAME), -1);
     a = measure_text_width_regular(msg_string(TEXT_NO_TRIANGLE), -1);

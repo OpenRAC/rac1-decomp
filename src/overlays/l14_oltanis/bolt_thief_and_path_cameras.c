@@ -41,6 +41,7 @@
 #include "overlays/shared/cutscene_and_movie_playback.h"
 #include "overlays/shared/moby_drops_and_death.h"
 #include "enums/hero_state.h"
+#include "enums/cheat.h"
 extern Hero g_hero;
 extern char hero_pos[];
 extern struct Hero g_hero;
@@ -683,7 +684,7 @@ void sam_update(char *m) {
             d->unk_B8 = f20 * 0.6f;
             d->unk_138 = f20 * 0.4f;
         }
-        if (gCheats[0] != 0)
+        if (gCheats[CHEAT_BIG_HEAD_NPCS] != 0)
             d->unk_C0 = 2.75f;
         update_joint_animation(m, d->head_manip, 0, sx * g_frame_scale_sq, sy * g_frame_scale_sq);
         update_joint_animation(m, d->body_manip, 1, sx * g_frame_scale_sq, sy * g_frame_scale_sq);

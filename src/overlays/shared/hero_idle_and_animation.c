@@ -352,7 +352,7 @@ INCLUDE_ASM("asm/overlays", func_L00_00205754);
 INCLUDE_ASM("asm/overlays", func_L00_00205768);
 INCLUDE_ASM("asm/overlays", func_L00_00205778);
 extern unsigned char hero_globals_base_r[] __asm__("D_0013E633");
-extern unsigned char draw_map51_r[] __asm__("D_0015EEB4") MACRO_ADDR;
+extern unsigned char gCheats[] MACRO_ADDR;
 extern float g_frame_scale_sq_r __asm__("D_0015EE64") MACRO_ADDR;
 int func_L00_00205728_00205780(int) __asm__("func_L00_00205728");
 
@@ -384,7 +384,7 @@ void update_hero_easing_record(char *p) {
         if (m->attached != 0)
             DetachManipulator_r(v, m);
     } else {
-        if (draw_map51_r[1] != 0) {
+        if (gCheats[CHEAT_MIRRORED_HERO] != 0) {
             m->rot_target.f[0] = -m->rot_target.f[0];
             m->rot_target.f[2] = -m->rot_target.f[2];
             m->pos.f[1] = -m->pos.f[1];
@@ -1100,12 +1100,11 @@ void check_hero_item_reward_conditions(void) {
 }
 extern int challenge_mode MACRO_ADDR;
 extern int D_0015EF20 MACRO_ADDR;
-extern unsigned char draw_map51[4] MACRO_ADDR;
 extern unsigned char selector_available[] MACRO_ADDR;
 extern unsigned char cheat_input_sequences[][16];
 
 /* The cheat codes. Each flip, jump, crouch or swing of the hero is a move; the last 16 are kept, and when they end
-   with the moves of a cheat it goes on or off. Only in challenge mode. draw_map51[0] mirrors the level, so left and
+   with the moves of a cheat it goes on or off. Only in challenge mode. gCheats[CHEAT_MIRRORED_LEVELS] mirrors the level, so left and
    right change. */
 void scan_hero_input_sequences(void) {
     Hero *g;
@@ -1122,11 +1121,11 @@ void scan_hero_input_sequences(void) {
                 int c = g->high_jump_dir;
                 if (c == 0) {
                     s = 1;
-                    if (draw_map51[0])
+                    if (gCheats[CHEAT_MIRRORED_LEVELS])
                         s = 2;
                 } else if (c == 1) {
                     s = 2;
-                    if (draw_map51[0])
+                    if (gCheats[CHEAT_MIRRORED_LEVELS])
                         s = 1;
                 } else if (c == 3) {
                     s = 3;
@@ -1814,7 +1813,6 @@ void update_hero_and_equipped_item_glows(void) {
 typedef struct {
     int a[4];
 } Vq4 __attribute__((aligned(16)));
-extern unsigned char draw_map51_m[4] __asm__("D_0015EEB4") MACRO_ADDR;
 
 extern void apply_hero_vertical_oscillation(void);
 extern void apply_hero_rotation_oscillation(void);
@@ -1864,7 +1862,7 @@ void update_hero_moby(void) {
     g3 = &g_hero;
     m = (struct Moby *)(*(char **)&g3->moby);
     if (m->oclass == MOBY_CLASS_RATCHET) {
-        if (draw_map51_m[1] != 0) {
+        if (gCheats[CHEAT_MIRRORED_HERO] != 0) {
             m->flags |= 0x8000;
         } else {
             m->flags &= 0x7FFF;

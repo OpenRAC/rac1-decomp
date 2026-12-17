@@ -13,6 +13,7 @@
 #include "game/render/vuchain.h"
 #include "overlays/l04_eudora/polygon_segment_xy.h"
 #include "game/moby/mobyutil.h"
+#include "structs/gs_packet.h"
 
 /* index of the nearest of n vectors to a + 0x10 */
 int find_nearest_point_index_xy(char *a, char *b, int n) {
@@ -316,6 +317,6 @@ void DrawEudoraSky(void) {
         update_sky_shells_static();
     }
     DoSkyGifPaging();
-    VU1_addGSregister(0x47, 0x5360B);
-    VU1_addGSregister(0x4E, 0x1000000 | (depth_buffer_address >> 13));
+    VU1_addGSregister(GS_REG_TEST, GS_TEST_ALPHA(96) | GS_FAIL_COLOUR | GS_DEPTH_CLOSER);
+    VU1_addGSregister(GS_REG_ZBUF, GS_ZBUF_24(depth_buffer_address));
 }

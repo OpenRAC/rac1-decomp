@@ -44,6 +44,7 @@
 #include "overlays/shared/moby_drops_and_death.h"
 #include "core/libc/printf_rand.h"
 #include "enums/hero_state.h"
+#include "structs/gs_packet.h"
 extern char hero_pos[];
 extern char gSpecialItems[];
 extern Hero g_hero;
@@ -2871,10 +2872,10 @@ void draw_moby_radial_ripple_mesh_buffers(char *moby) {
     int i, j, uv_buffer_index, uv_vertex_index, draw_buffer_index;
 
     scale = IntToFloat(quartu_frame_count) * (quartu_ripple_uv_scroll_rate * g_frame_time);
-    VU1_addGSregister(6, GetEffectTex(ripple_mesh_buffers_effect_texture_id));
-    VU1_addGSregister(0x42, ((long)ripple_mesh_buffers_alpha_1_fix << 32) | 0x44);
-    VU1_addGSregister(8, 0);
-    VU1_addGSregister(0x14, ((long)0xFF90 << 32) | 0x260);
+    VU1_addGSregister(GS_REG_TEX0, GetEffectTex(ripple_mesh_buffers_effect_texture_id));
+    VU1_addGSregister(GS_REG_ALPHA, ((long)ripple_mesh_buffers_alpha_1_fix << 32) | GS_BLEND_MIX);
+    VU1_addGSregister(GS_REG_CLAMP, GS_CLAMP_REPEAT);
+    VU1_addGSregister(GS_REG_TEX1, GS_TEX1_SMOOTH);
     ripple_data->f0 = ripple_data->f4;
     ripple_data->f4 =
         FastAddRots(ripple_data->f4, 360.0f / multiply_global_factor(ripple_mesh_buffers_phase_advance_divisor_gp) *
@@ -2961,10 +2962,10 @@ void RingWave_DrawA(char *moby) {
     UvScrollFactors *v_scroll_factors;
     float *output_vertex;
     scale = IntToFloat(quartu_frame_count) * (ring_wave_uv_scroll_rate * g_frame_time);
-    VU1_addGSregister(6, GetEffectTex(ripple_mesh_effect_texture_id));
-    VU1_addGSregister(0x42, ((long)ripple_mesh_alpha_1_fix << 32) | 0x44);
-    VU1_addGSregister(8, 0);
-    VU1_addGSregister(0x14, 0xFF9000000260L);
+    VU1_addGSregister(GS_REG_TEX0, GetEffectTex(ripple_mesh_effect_texture_id));
+    VU1_addGSregister(GS_REG_ALPHA, ((long)ripple_mesh_alpha_1_fix << 32) | GS_BLEND_MIX);
+    VU1_addGSregister(GS_REG_CLAMP, GS_CLAMP_REPEAT);
+    VU1_addGSregister(GS_REG_TEX1, GS_TEX1_SMOOTH);
     data->prev = data->angle;
     data->angle = FastAddRots(data->angle, 360.0f / multiply_global_factor(ripple_mesh_phase_advance_divisor_gp) *
                                                DEG_TO_RAD * g_frame_time);

@@ -19,6 +19,7 @@
 #include "enums/hero_state.h"
 #include "asm_functions/executable.h"
 #include "enums/ground_type.h"
+#include "enums/cheat.h"
 extern Hero g_hero;
 
 /* The level copies of the camera tables (include/structs/camera.h). */
@@ -394,7 +395,7 @@ INCLUDE_ASM("asm/overlays", func_L00_001ED380);
 INCLUDE_ASM("asm/overlays", func_L00_001ED3D4);
 extern int cinematic_mode MACRO_ADDR;
 extern int vendor_menu_field_40;
-extern unsigned char draw_map51[4] MACRO_ADDR;
+extern unsigned char gCheats[] MACRO_ADDR;
 
 /* The whole camera update, once per frame. Level copy of update_camera, joined with Camera_UpdateFrame_store_tail and
    Camera_UpdateFrame_body_tail (config/overlays/joined.tsv). */
@@ -453,7 +454,7 @@ frozen:
     update_camera_underwater_flag();
     update_camera_environment_from_regions((char *)v - 0x20); /* &gCameraLvl.pos */
     /* A mirrored level flips the view, so its side vector has to turn round too. */
-    if (draw_map51[0] != 0) {
+    if (gCheats[CHEAT_MIRRORED_LEVELS] != 0) {
         FastVecCross((char *)v + 0x200, (char *)v + 0x210, (char *)v + 0x1F0); /* matrix[1] = matrix[2] x matrix[0] */
     }
 }

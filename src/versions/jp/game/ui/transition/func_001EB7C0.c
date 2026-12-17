@@ -37,7 +37,7 @@ void Transition_DefaultDraw(s32 *arg0) {
     }
     vu1_gs_regs_alt();
     if (transition_draw_particles[0] != 0) {
-        VU1_addGSregister_r(8, 5);
+        VU1_addGSregister_r(GS_REG_CLAMP, GS_CLAMP_EDGE);
         vu1_gs_regs_alt();
         flush_cache(0);
         PartProc();

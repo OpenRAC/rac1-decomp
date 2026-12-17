@@ -11,15 +11,6 @@ typedef struct {
     void (*fn_10)(void *);
 } DispatchRec;
 
-/* The slot tables of the pad-driven selector state at D_001A01F0. */
-typedef struct {
-    int _pad0[158];
-    int use[5];
-    int flags[5];
-    int sel;
-    int size[5];
-} PadSlots;
-
 /* An animation sequence header. */
 typedef struct AnimSeq {
     u8 _pad00[16];

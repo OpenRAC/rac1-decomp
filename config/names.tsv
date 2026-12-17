@@ -1022,7 +1022,7 @@ D_0013F4D0	hero_pos	descriptive	the NTSC decomp	hero_pos at US boot 0x0013F3D0 (
 D_0015EE98	gBolts	descriptive	RaC1 PAL memory map	sheet row "Bolts"	current_bolt_count_macro
 D_0015EEA0	hero_max_health	descriptive	the NTSC decomp	hero_max_health at US boot 0x0015EDA0 (include/rnc/game/game_globals.h); US/PAL address translation (code of both refers to it)	gMaxNanotech
 D_0015EEB0	gCheats	descriptive	RaC1 PAL memory map	sheet row "Actors have oversized craniums (first of the 8 cheat flags)"	big_head_cheat_enabled_macro
-D_0015EEB4	draw_map51	descriptive	the NTSC decomp	draw_map51 at US boot 0x0015EDB4 (src/overlays/l08/mobys/batalia_cannon.c); US/PAL address translation (code of both refers to it)	gCheatMirroredLevels
+D_0015EEB4	gCheatMirroredLevels	descriptive	the NTSC decomp	draw_map51 at US boot 0x0015EDB4 (src/overlays/l08/mobys/batalia_cannon.c); US/PAL address translation (code of both refers to it)	gCheatMirroredLevels
 D_0015EEE8	playback_mode	descriptive	the NTSC decomp	playback_mode at US boot 0x0015EDE8 (include/rnc/game/options.h); US/PAL address translation (code of both refers to it)	gStereo
 D_0015EF1C	gHelpDeskVoice	descriptive	RaC1 PAL memory map	sheet row "HelpDesk voice setting"	
 D_0015EF1D	gHelpDeskText	descriptive	RaC1 PAL memory map	sheet row "HelpDesk text setting"	

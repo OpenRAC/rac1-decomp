@@ -38,6 +38,7 @@
 #include "overlays/shared/trespasser_and_throwing_gloves.h"
 #include "game/moby/mobyfunc.h"
 #include "overlays/shared/moby_drops_and_death.h"
+#include "structs/gs_packet.h"
 extern char g_hero[];
 extern char item_usage[];
 extern int pad0_pressed;
@@ -3521,8 +3522,8 @@ void draw_smoke_fire_spawner(P *spawner) {
     quad.texture_state = 0xFF9000000260L;
     quad.primitive = 0x8000000048L;
     quad.reserved.value = 0;
-    VU1_addGSregister(0x4A, 0);
-    VU1_addGSregister(0x47, 0x51001);
+    VU1_addGSregister(GS_REG_FBA, 0);
+    VU1_addGSregister(GS_REG_TEST, GS_TEST_NO_ALPHA(0) | GS_FAIL_COLOUR_AND_ALPHA | GS_DEPTH_CLOSER);
     front = facing;
     for (i = q->start; i < end; i++) {
         phase = smoke_particle_scroll[i] - smoke_particle_scroll_speed[i] * frame_scale;

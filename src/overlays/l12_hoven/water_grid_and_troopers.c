@@ -44,6 +44,7 @@
 #include "overlays/shared/moby_drops_and_death.h"
 #include "core/libc/printf_rand.h"
 #include "enums/hero_state.h"
+#include "enums/cheat.h"
 extern Hero g_hero;
 extern char hero_current_state[];
 extern char gSkillPoints[];
@@ -1712,7 +1713,7 @@ void miner_update(Moby *m) {
         d->yaw = yaw * 0.3f;
         d->head_yaw = yaw * 0.7f;
     }
-    if (gCheats[0])
+    if (gCheats[CHEAT_BIG_HEAD_NPCS])
         d->height = 2.75f;
     EaseManipulatorOffsets_r2(rate * g_frame_scale_sq, head_rate * g_frame_scale_sq, m, d->body, 1);
     EaseManipulatorOffsets_r2(rate * g_frame_scale_sq, head_rate * g_frame_scale_sq, m, d->head, 0);
@@ -3392,7 +3393,7 @@ void edwina_update(char *m) {
             moby_data->yaw = f20 * 0.5f;
             moby_data->head_yaw = f20 * 0.5f;
         }
-        if (gCheats[0] != 0)
+        if (gCheats[CHEAT_BIG_HEAD_NPCS] != 0)
             moby_data->height = 2.75f;
         update_joint_animation(moby, moby_data->body, 1, sx * g_frame_scale_sq, sy * g_frame_scale_sq);
         update_joint_animation(moby, moby_data->head, 0, sx * g_frame_scale_sq, sy * g_frame_scale_sq);

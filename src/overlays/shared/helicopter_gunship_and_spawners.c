@@ -33,6 +33,7 @@
 #include "overlays/shared/moby_drops_and_death.h"
 #include "core/libc/printf_rand.h"
 #include "enums/ground_type.h"
+#include "enums/cheat.h"
 extern Hero g_hero;
 extern struct Hero g_hero;
 extern char voice_pool[];
@@ -1794,7 +1795,7 @@ extern float shared_manipulator_attachment_scale SDATA(shared_manipulator_attach
 
 /* Re-arms the matching entry of the level's moby list in mode 2 (attach_big_head_cheat_manipulator with argument 1). */
 void attach_shared_manipulator_to_matching_class_moby(char *a) {
-    if (kerwan_game_mode == 2 && gCheats[0] != 0) {
+    if (kerwan_game_mode == 2 && gCheats[CHEAT_BIG_HEAD_NPCS] != 0) {
         int i;
         for (i = 0; i < kerwan_cutscene_state.n; i++) {
             char *moby = kerwan_cutscene_state.m[i];
@@ -1951,7 +1952,7 @@ void qwark_rilgar_update(char *m) {
         watch_data->yaw = yaw * 0.6f;
         watch_data->head_yaw = yaw * 0.4f;
     }
-    if (gCheats[0] != 0)
+    if (gCheats[CHEAT_BIG_HEAD_NPCS] != 0)
         watch_data->height = 2.75f;
     update_joint_animation(m, (char *)watch_data, 0, rate * g_frame_scale_sq, head_rate * g_frame_scale_sq);
     update_joint_animation(m, (char *)watch_data + 0x80, 1, rate * g_frame_scale_sq, head_rate * g_frame_scale_sq);

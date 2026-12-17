@@ -41,6 +41,7 @@
 #include "overlays/l12_hoven/jittered_quad_layers.h"
 #include "callees.h"
 #include "overlays/shared/moby_drops_and_death.h"
+#include "structs/gs_packet.h"
 
 extern char gSkillPoints[];
 extern Hero g_hero;
@@ -1257,7 +1258,7 @@ void draw_hoven_turret_hud(Moby *moby) {
     int j;
     float a;
 
-    VU1_addGSregister(0x42, 0x8000000044L);
+    VU1_addGSregister(GS_REG_ALPHA, GS_BLEND_MIX | GS_BLEND_FIXED(128));
     uv[0] = hoven_turret_hud_frame_vertex_0_uv;
     uv[1] = hoven_turret_hud_frame_vertex_1_uv;
     uv[2] = hoven_turret_hud_frame_vertex_2_uv;
@@ -2613,12 +2614,12 @@ void draw_hoven_scrolling_texture_layers(char *m) {
     int *d = ((int *)((Moby *)m)->pvars);
     int i;
     font_queue_vu_state();
-    VU1_addGSregister(0x42, 0x7F00000064L);
-    VU1_addGSregister(8, 0);
-    VU1_addGSregister(0x14, 0xFF9000000260L);
-    VU1_addGSregister(0x47, 0x5360A);
+    VU1_addGSregister(GS_REG_ALPHA, GS_BLEND_MIX_FIXED | GS_BLEND_FIXED(127));
+    VU1_addGSregister(GS_REG_CLAMP, GS_CLAMP_REPEAT);
+    VU1_addGSregister(GS_REG_TEX1, GS_TEX1_SMOOTH);
+    VU1_addGSregister(GS_REG_TEST, 0x5360A);
     if (is_point_inside_clip_volume(hoven_camera_pos, d[0])) {
-        VU1_addGSregister(6, GetEffectTex(44));
+        VU1_addGSregister(GS_REG_TEX0, GetEffectTex(44));
         for (i = 0; i < 10; i++) {
             add_uv_scroll_offset(hoven_scrolling_clipped_scrolled_uv_buffer, hoven_scrolling_clipped_base_uv_tables[i],
                                  hoven_scrolling_clipped_vertex_counts[i], hoven_overlay_uv_scroll);
@@ -2627,10 +2628,10 @@ void draw_hoven_scrolling_texture_layers(char *m) {
                 hoven_scrolling_clipped_vertex_color_tables[i], hoven_scrolling_clipped_scrolled_uv_buffer, 1);
         }
     }
-    VU1_addGSregister(6, GetEffectTex(47));
+    VU1_addGSregister(GS_REG_TEX0, GetEffectTex(47));
     queue_oil_tanker_front_texture_2b_batches(0);
-    VU1_addGSregister(0x42, ((long)hoven_scrolling_second_layer_fixed_alpha << 32) | 0x68);
-    VU1_addGSregister(6, GetEffectTex(48));
+    VU1_addGSregister(GS_REG_ALPHA, ((long)hoven_scrolling_second_layer_fixed_alpha << 32) | GS_BLEND_ADD_FIXED);
+    VU1_addGSregister(GS_REG_TEX0, GetEffectTex(48));
     queue_oil_tanker_front_texture_2b_batches(1);
 }
 extern float hoven_overlay_uv_scroll_r[2] __asm__("D_L12_00162188") MACRO_ADDR;

@@ -178,7 +178,7 @@ void hoverboard_girl_update(Moby *moby) {
     }
     if (game_mode != 2) {
         update_hoverboard_girl_boobs_animation_r(moby, state);
-        if ((gCheats[0]) != 0)
+        if ((gCheats[CHEAT_BIG_HEAD_NPCS]) != 0)
             state->joints[0].target_scale = 2.75f;
         update_joint_animation_fn(moby, &state->joints[0], 0, rotation_step * frame_scale_sq,
                                   rotation_limit * frame_scale_sq);

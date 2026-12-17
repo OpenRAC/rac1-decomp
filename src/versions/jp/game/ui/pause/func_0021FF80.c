@@ -16,13 +16,13 @@ int DrawGBsShipMenu__maybe(char *arg0) {
     {
         int k;
         for (k = 0; k < 4; k++) {
-            if (gold_bolts_collected[level_map_selection[0x89] * 4 + k] != 0) {
+            if (gold_bolts_collected[level_map_selection.level * 4 + k] != 0) {
                 count = count + 1;
             }
         }
     }
     sprintf(buf, setup_menu_text_format, msg_string(TEXT_BOLTS_FOUND), count, msg_string(TEXT_OF),
-            menu_display_value_by_level[level_map_selection[0x89]]);
+            menu_display_value_by_level[level_map_selection.level]);
     font_print_right_c(*(int *)(arg0 + 0x20) - 0x10, (g_screen_extent[1] >> 1) - 8, 0x80000000L, buf, -1);
     font_print_right_c(*(int *)(arg0 + 0x20) - 0x11, (g_screen_extent[1] >> 1) - 9, 0x80FFA888L, buf, -1);
     DoGifPaging();

@@ -39,6 +39,7 @@
 #include "overlays/shared/trigger_switches_and_hoverboard.h"
 #include "overlays/l05_rilgar/electric_gate.h"
 #include "overlays/shared/moby_drops_and_death.h"
+#include "enums/cheat.h"
 extern Hero g_hero;
 extern struct Hero g_hero;
 extern int hero_control_mode;
@@ -834,7 +835,7 @@ void draw_group_scenery_ship_trails(char *moby) {
 
     if (*(int *)&l05_scenery_ship_trail_callback_disabled != 0)
         return;
-    if (gCheats[2] != 0)
+    if (gCheats[CHEAT_LONG_TRAILS] != 0)
         *(float *)&l05_scenery_ship_trail_segment_limit = 16.0f;
     else
         *(float *)&l05_scenery_ship_trail_segment_limit = 5.0f;

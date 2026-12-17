@@ -39,6 +39,8 @@
 #include "enums/hero_state.h"
 #include "structs/hud.h"
 #include "enums/hud_icon.h"
+#include "enums/cheat.h"
+#include "structs/gs_packet.h"
 extern Hero g_hero;
 
 /* Bolt thief: scans a fixed list of mobys for its targets. */
@@ -88,7 +90,7 @@ extern int truncate_float_to_s32_r(float) __asm__("func_001FA898");
 
 extern char *batalia_mobys_r __asm__("D_L08_00160058") MACRO_ADDR;
 extern int batalia_frame_count MACRO_ADDR;
-extern unsigned char draw_map51[4] MACRO_ADDR;
+extern unsigned char gCheats[] MACRO_ADDR;
 extern float D_L08_00161B50_2E0258 SDATA(D_L08_00161B50);
 extern float D_L08_00161BF0_2E0258 SDATA(D_L08_00161BF0);
 extern float D_L08_00161BF4_2E0258 SDATA(D_L08_00161BF4);
@@ -146,7 +148,7 @@ void draw_batalia_cannon_hud(Moby *m) {
     int outer_x, outer_y, inner_x, inner_y;
     int color_a, color_b;
     long base;
-    VU1_addGSregister(0x42, 0x8000000044L);
+    VU1_addGSregister(GS_REG_ALPHA, GS_BLEND_MIX | GS_BLEND_FIXED(128));
     texture = texture51(D_L08_00161C30_2E0258 + 0x28);
     uv_words[0] = D_L08_00161C40_2E0258;
     uv_words[1] = D_L08_00161C44_2E0258;
@@ -198,7 +200,7 @@ void draw_batalia_cannon_hud(Moby *m) {
                                 (*(float (*)[4]) & m->rot)[2]);
                 radius = fast_vec_dist((*(float (*)[4]) & data->linked[k]->pos), (*(float (*)[4]) & m->pos)) *
                          D_L08_00161B50_2E0258;
-                sign = draw_map51[0] ? -1 : 1;
+                sign = gCheats[CHEAT_MIRRORED_LEVELS] ? -1 : 1;
                 relative[0] = (float)-sign * FastSin(angle) * radius;
                 relative[1] = -FastCos(angle) * radius;
                 xy[3] = 0xFFFFF000000000L;
@@ -2468,9 +2470,9 @@ void draw_batalia_bolt_pickup_rotating_quad(char *m) {
             v[3] += (truncate_float_to_s32(H) << 20) + r18;
             v[3] += (truncate_float_to_s32(G) << 4) + r19;
         }
-        VU1_addGSregister(0x42, 0x8000000048L);
+        VU1_addGSregister(GS_REG_ALPHA, GS_BLEND_ADD | GS_BLEND_FIXED(128));
         AppendDisplayListEntry(v, t, w, GetEffectTex(19), 1);
-        VU1_addGSregister(0x42, 0x8000000044L);
+        VU1_addGSregister(GS_REG_ALPHA, GS_BLEND_MIX | GS_BLEND_FIXED(128));
     }
 }
 /* spawns the child mobys this object owns and fills its part table */

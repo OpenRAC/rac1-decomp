@@ -8,6 +8,7 @@
 #include "data/executable.h"
 #include "game/math/fastfunc.h"
 #include "structs/gs.h"
+#include "structs/gs_packet.h"
 
 ASM_FUNC("asm/overlays", func_L00_001FEF78);
 ASM_FUNC("asm/overlays", func_L00_001FEFE0);
@@ -139,8 +140,8 @@ void setup_fs_aa_buffer_level(int display_width, int display_height, int storage
                    ((long)(FA->storage_height * 8 + 0x7FF8) << 16);
         }
     }
-    q[76] = 0x4400000000008001UL;
-    q[77] = 0x4410;
+    q[76] = GIF_REGLIST_END(4);
+    q[77] = GS_REGS_FLAT;
     q[78] = 385;
     q[79] = 0x80000000UL;
     q[80] = 0x6FF8 | ((long)(0x7FF8 - FA->storage_height * 8) << 16);
@@ -199,12 +200,12 @@ void setup_fs_aa_buffer_level(int display_width, int display_height, int storage
     q[1] = 14;
     q[2] = 0x30000;
     q[3] = 71;
-    q[4] = 0x2400000000008001UL;
+    q[4] = GIF_REGLIST_END(2);
     q[5] = 16;
     q[6] = 262;
     q[7] = 0x80008000UL;
     q[8] = 0x2400000000008010UL;
-    q[9] = 68;
+    q[9] = GS_PRIM_TRIANGLE_STRIP | GS_PRIM_BLEND;
     {
         unsigned long *p = q + 10;
         int i;

@@ -44,6 +44,7 @@
 #include "overlays/shared/moby_drops_and_death.h"
 #include "structs/hud.h"
 #include "enums/hud_icon.h"
+#include "enums/cheat.h"
 
 extern char gSkillPoints[];
 extern Hero g_hero;
@@ -1242,7 +1243,7 @@ extern float kerwan_big_head_scale SDATA(kerwan_big_head_scale);
 /* triggers objects matching the moby's class, with per-segment settings */
 void apply_helga_big_head_cutscene_adjustments(char *class_reference_moby) {
     int i;
-    if (kerwan_game_mode == 2 && gCheats[0]) {
+    if (kerwan_game_mode == 2 && gCheats[CHEAT_BIG_HEAD_NPCS]) {
         if (kerwan_cutscene_state.a == 2 && kerwan_cutscene_state.b >= 490 && kerwan_cutscene_state.b < 614) {
             helga_big_head_cutscene_adjustment = -0.2f;
         }
@@ -1475,7 +1476,7 @@ void helga_update(struct Moby *m) {
         v->pitch = pitch;
         v->yaw = yaw * 0.5f;
     }
-    if (gCheats[0])
+    if (gCheats[CHEAT_BIG_HEAD_NPCS])
         v->height = 2.75f;
     update_joint_animation(m, v->body, 0, rate * g_frame_scale_sq, head_rate * g_frame_scale_sq);
     update_joint_animation(m, v->head, 1, rate * g_frame_scale_sq, head_rate * g_frame_scale_sq);
@@ -1857,7 +1858,7 @@ void big_al_update(struct Moby *m) {
         v->head.pitch = pitch;
         v->body.yaw = v->head.yaw = yaw * 0.5f;
     }
-    if (gCheats[0])
+    if (gCheats[CHEAT_BIG_HEAD_NPCS])
         v->head.height = 2.75f;
     update_joint_animation(m, &v->head, 1, rate * g_frame_scale_sq, head_rate * g_frame_scale_sq);
     update_joint_animation(m, &v->body, 0, rate * g_frame_scale_sq, head_rate * g_frame_scale_sq);

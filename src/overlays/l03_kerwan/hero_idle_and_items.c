@@ -26,6 +26,7 @@
 #include "structs/usage_stats.h"
 #include "pvars/swing_target.h"
 #include "overlays/shared/bolts_and_wrench.h"
+#include "enums/cheat.h"
 
 extern Hero g_hero;
 extern MoveUsage item_usage[];
@@ -42,7 +43,7 @@ extern float g_frame_time_sq MACRO_ADDR;
 extern int pal_mode MACRO_ADDR;
 extern float frame_scale MACRO_ADDR;
 
-extern unsigned char draw_map51[4] MACRO_ADDR;
+extern unsigned char gCheats[] MACRO_ADDR;
 extern int kerwan_usage_event_timer SDATA(kerwan_usage_event_timer);
 extern short kerwan_hero_idle_anim_modes;
 extern short
@@ -1061,7 +1062,7 @@ int HeroL03_SetMoveState(int state, int play_anim) {
                     if (g_hero.high_jump_dir == 2)
                         g_hero.high_jump_dir = 0;
                     anim = g_hero.high_jump_dir + HERO_ANIM_HIGH_JUMP;
-                    if (draw_map51[1] != 0) {
+                    if (gCheats[CHEAT_MIRRORED_HERO] != 0) {
                         if (anim == HERO_ANIM_HIGH_JUMP) {
                             anim = HERO_ANIM_HIGH_JUMP + 1;
                         } else if (anim == HERO_ANIM_HIGH_JUMP + 1) {

@@ -27,6 +27,7 @@
 #include "overlays/shared/sentrybot.h"
 #include "overlays/l16_kalebo3/gadgetron_ceo_and_env_maps.h"
 #include "overlays/shared/moby_drops_and_death.h"
+#include "enums/cheat.h"
 extern char gSkillPoints[];
 extern Hero g_hero;
 extern char voice_pool[];
@@ -289,7 +290,7 @@ extern char *spawn_blarg_elite_commando_rocket(char *, float *, char *);
 extern int Moby_PlaySound_update(int, int, void *) __asm__("func_0022ED80");
 
 extern char hero_globals_base[];
-extern unsigned char draw_map51[4] MACRO_ADDR;
+extern unsigned char gCheats[] MACRO_ADDR;
 extern float g_frame_time MACRO_ADDR;
 extern float g_frame_time_sq MACRO_ADDR;
 extern int g_current_level_index MACRO_ADDR;
@@ -317,7 +318,7 @@ void blarg_elite_commando_update(char *m) {
     } else {
         qcopy(target, owner + 0x10);
     }
-    if (draw_map51[3])
+    if (gCheats[CHEAT_BIG_HEAD_ENEMIES])
         manipulator_set_scale(d->joints, 2.5f);
     switch (((unsigned char *)m)[0x20]) {
         case 0:

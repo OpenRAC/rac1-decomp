@@ -8,6 +8,7 @@
 #include "game/render/vuchain.h"
 #include "game/render/skyfunc.h"
 #include "overlays/shared/sky_particles.h"
+#include "structs/gs_packet.h"
 
 typedef u32 u128 __attribute__((mode(TI), aligned(16)));
 extern char *sky_data MACRO_ADDR;
@@ -25,7 +26,7 @@ void draw_sky_shells_with_particles_and_rotating_shell(void) {
         sky_particles_init(244, 12);
     sky_particles_update();
     SkySpriteProc();
-    VU1_addGSregister(0x42, 0x8000000044L);
+    VU1_addGSregister(GS_REG_ALPHA, GS_BLEND_MIX | GS_BLEND_FIXED(128));
     SkyDrawShell(2);
     qzero(&rot);
     rot.f[2] = (f32)(*(int *)&level_frame_counter & 0x7FFF) * 1.9174760e-4f - DEG(180);

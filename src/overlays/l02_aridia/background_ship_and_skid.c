@@ -39,6 +39,7 @@
 #include "callees.h"
 #include "structs/hud.h"
 #include "enums/hud_icon.h"
+#include "enums/cheat.h"
 extern Hero g_hero;
 
 extern struct Hero g_hero;
@@ -362,7 +363,7 @@ void skids_agent_update(Moby *m) {
         d->fA8 = yaw * 0.7f;
         d->f128 = yaw * 0.3f;
     }
-    if (gCheats[0])
+    if (gCheats[CHEAT_BIG_HEAD_NPCS])
         d->fB0 = 2.75f;
     EaseManipulatorOffsets_r(rate * g_frame_scale_sq, head_rate * g_frame_scale_sq, m, d->f40, 0);
     EaseManipulatorOffsets_r(rate * g_frame_scale_sq, head_rate * g_frame_scale_sq, m, d->fC0, 1);
@@ -501,7 +502,7 @@ void SkidMcMarxAridiaUpdate(char *m) {
         d->body_yaw = yaw * 0.6f;
         d->head_yaw = yaw * 0.4f;
     }
-    if (gCheats[0] != 0)
+    if (gCheats[CHEAT_BIG_HEAD_NPCS] != 0)
         d->unk_B0 = 2.75f;
     EaseManipulatorOffsets_r2(m, d->body_manip, 0, rate * g_frame_scale_sq, head_rate * g_frame_scale_sq);
     EaseManipulatorOffsets_r2(m, d->head_manip, 1, rate * g_frame_scale_sq, head_rate * g_frame_scale_sq);

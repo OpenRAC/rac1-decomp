@@ -18,6 +18,7 @@
 #include "game/ui/help.h"
 #include "structs/hud.h"
 #include "enums/hud_icon.h"
+#include "structs/gs_packet.h"
 
 /*
  * vendor.cpp in the original source; text 0x239628-0x23B670.
@@ -518,7 +519,7 @@ void render_vendor_capture_texture_overlays_pass(s32 pass_index, f32 capture_wid
     f32 overlay_height;
     s32 overlay_width;
 
-    VU1_addGSregister_r(0x47, 0x32003);
+    VU1_addGSregister_r(GS_REG_TEST, 0x32003);
     if (vendor_flash_timers[pass_index] != 0 || pass_index == 0) {
         if (vendor_flash_timers[pass_index] != 0) {
             vendor_flash_timers[pass_index] += 2;
@@ -534,11 +535,11 @@ void render_vendor_capture_texture_overlays_pass(s32 pass_index, f32 capture_wid
         random_v = random_integer_below(200);
         zero_offset = 0.0f;
         flash_opacity = 128 - subtract_integer_with_clamp(flash_timer - 128);
-        VU1_addGSregister_r(8, 0);
+        VU1_addGSregister_r(GS_REG_CLAMP, GS_CLAMP_REPEAT);
         flash_opacity *= 2;
         if (flash_opacity > 128)
             flash_opacity = 128;
-        VU1_addGSregister_r(0x42, ((u64)flash_opacity << 32) | 0x68);
+        VU1_addGSregister_r(GS_REG_ALPHA, ((u64)flash_opacity << 32) | GS_BLEND_ADD_FIXED);
         append_subpixel_textured_screen_quad(0.0f, 0.0f, capture_width, capture_height, random_u + zero_offset,
                                              random_v + zero_offset, capture_width + random_u,
                                              capture_height + random_v, 0x808080, GetEffectTex(26));
@@ -549,8 +550,8 @@ void render_vendor_capture_texture_overlays_pass(s32 pass_index, f32 capture_wid
     if (vendor_flash_timers[pass_index] == 0 && random_integer_below(700) == 0) {
         vendor_flash_timers[pass_index] = 2;
     }
-    VU1_addGSregister_r(8, 0);
-    VU1_addGSregister_r(0x42, 0x8000000044ULL);
+    VU1_addGSregister_r(GS_REG_CLAMP, GS_CLAMP_REPEAT);
+    VU1_addGSregister_r(GS_REG_ALPHA, GS_BLEND_MIX | GS_BLEND_FIXED(128));
     if (pass_index > 0) {
         if (vendor_scroll_timers[pass_index] != 0) {
             vendor_scroll_timers[pass_index] += 2;
@@ -592,8 +593,8 @@ void configure_capture_target(int a, int b, float f) {
     }
     setup_render_target(a, b, ((0x3FF000 - (4 << t)) >> 13) << 13);
     configure_graphics_projection(1 << a, 1 << b, f, 0.0f, 524288.0f, 255.0f, 0.0f);
-    VU1_addGSregister(0x47, 0x30000);
-    VU1_addGSregister(0x42, 0x8000000044L);
+    VU1_addGSregister(GS_REG_TEST, GS_DEPTH_ALWAYS);
+    VU1_addGSregister(GS_REG_ALPHA, GS_BLEND_MIX | GS_BLEND_FIXED(128));
 }
 
 /* Retail carries 4 bytes of inter-function padding after this endlabel. */
@@ -687,7 +688,7 @@ void render_vendor_capture_pass_sequence(char *m) {
         project_graphics_bounds_float(a, b, &x, &y, &w, &h);
         configure_capture_target(9, 7, 1.0f);
         draw_centered_capture_background(512, 512);
-        VU1_addGSregister(0x42, 0x8000000064L);
+        VU1_addGSregister(GS_REG_ALPHA, GS_BLEND_MIX_FIXED | GS_BLEND_FIXED(128));
         switch (i) {
             case 0:
                 update_scrolling_status_message_r(m);
@@ -711,8 +712,8 @@ void render_vendor_capture_pass_sequence(char *m) {
         render_vendor_capture_texture_overlays_pass(i, x, y);
         setup_view_context();
         draw_centered_capture_background(512, 512);
-        VU1_addGSregister(0x42, 0x8000000064L);
-        VU1_addGSregister(8, 5);
+        VU1_addGSregister(GS_REG_ALPHA, GS_BLEND_MIX_FIXED | GS_BLEND_FIXED(128));
+        VU1_addGSregister(GS_REG_CLAMP, GS_CLAMP_EDGE);
         VU1_texFlush();
         tex = capture_texture_tex0;
         if (pal_mode != 0) {
@@ -721,7 +722,7 @@ void render_vendor_capture_pass_sequence(char *m) {
         } else {
             append_subpixel_textured_screen_quad(w, h, x, y, 0, 0, (int)(sx - 1.0f), (int)(sy - 1.0f), 0x80808080, tex);
         }
-        VU1_addGSregister(8, 0);
+        VU1_addGSregister(GS_REG_CLAMP, GS_CLAMP_REPEAT);
     }
 }
 

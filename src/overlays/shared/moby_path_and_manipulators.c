@@ -23,6 +23,7 @@
 #include "overlays/shared/effect_particle_updates.h"
 #include "structs/hud.h"
 #include "enums/hud_icon.h"
+#include "enums/cheat.h"
 extern struct Hero g_hero;
 /* Break fragment: velocity, spin, life and gravity. */
 struct BreakFragmentVars {
@@ -1159,12 +1160,12 @@ void cutscene_set_camera_target(struct Moby *m) {
         }
     }
 }
-extern unsigned char draw_map51[4] MACRO_ADDR;
+extern unsigned char gCheats[] MACRO_ADDR;
 
 /* Sets a moby's three float fields to x, running its setup call first when it has a flag byte; without the global flag
    only runs DetachManipulator on a flagged moby. */
 void Manipulator_ApplyScale(float x, int a, int b, struct ManipState *m) {
-    if (draw_map51[3] != 0) {
+    if (gCheats[CHEAT_BIG_HEAD_ENEMIES] != 0) {
         if (m->attached == 0) {
             AttachManipulator(a, b, m);
         }

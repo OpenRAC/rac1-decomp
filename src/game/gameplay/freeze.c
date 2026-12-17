@@ -23,6 +23,7 @@
 #include "core/libc/sprintf.h"
 #include "structs/hud.h"
 #include "enums/hud_icon.h"
+#include "structs/gs_packet.h"
 
 /*
  * freeze.cpp in the original source; text 0x1FBC80-0x1FDF10.
@@ -279,7 +280,7 @@ void draw_freeze_message_box(void) {
                                                  (f32)scale_game_frame_count(30));
                 FontPrintCenter(0x100, 0x140, tint, msg_string(TEXT_CONTINUE_CROSS), -1);
                 mid = (y + box.anchor_y) >> 1;
-                VU1_addGSregister(0x47, 0x3004B);
+                VU1_addGSregister(GS_REG_TEST, GS_TEST_ALPHA(4) | GS_DEPTH_ALWAYS);
                 top = mid - 0x20;
                 draw_hud_sprite(GetIconFrame(HUD_ICON_CONTINUE, 0), 224, top, 64, 64, 128);
                 pos = (f32)(mid << 4);

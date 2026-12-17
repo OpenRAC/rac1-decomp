@@ -32,8 +32,8 @@ int draw_menu_text_list(Menu *menu) {
         kind = 1;
         font = normal_font_metrics;
     }
-    VU1_addGSregister(0x42, 0x44);
-    VU1_addGSregister(0x47, 0x2004B);
+    VU1_addGSregister(GS_REG_ALPHA, GS_BLEND_MIX);
+    VU1_addGSregister(GS_REG_TEST, GS_TEST_ALPHA(4) | GS_DEPTH_OFF);
     SetupGifPaging(0);
 
     n = 0;

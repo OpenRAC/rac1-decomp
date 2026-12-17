@@ -24,8 +24,8 @@ void play_level_loading_slides(s32 language_index, s32 first_slide, s32 second_s
         alpha = 128;
         ResetGsRegisters();
         PutDrawBufferSmall();
-        VU1_addGSregister_r2(1, (u64)0x8000 << 16);
-        VU1_addGSregister_r2(8, 0);
+        VU1_addGSregister_r2(GS_REG_RGBAQ, (u64)0x8000 << 16);
+        VU1_addGSregister_r2(GS_REG_CLAMP, GS_CLAMP_REPEAT);
         g_render_packet_cursor_r.words[0] = 0x30000014;
         fade_in_alpha = frame * 4;
         if (frame <= 31) {

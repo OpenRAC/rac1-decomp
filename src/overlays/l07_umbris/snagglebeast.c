@@ -45,6 +45,8 @@
 #include "core/libc/printf_rand.h"
 #include "structs/hud.h"
 #include "enums/hud_icon.h"
+#include "enums/cheat.h"
+#include "structs/gs_packet.h"
 extern char weapon_ammo_counts[];
 /* Snagglebeast: senses the target, chases along umbris paths and whips its rope. */
 struct SnagglebeastVars {
@@ -640,12 +642,12 @@ extern unsigned char l07_snagglebeast_big_head_manipulator[];
 
 /* When the level flag is 2, find the moby sharing the caller's class and restart its effect. */
 void apply_snagglebeast_big_head_cheat(char *arg) {
-    if (umbris_scene_state == 2 && gCheats[0] != 0) {
+    if (umbris_scene_state == 2 && gCheats[CHEAT_BIG_HEAD_NPCS] != 0) {
         int i;
         for (i = 0; i < umbris_cutscene_state.count; i++) {
             char *m = umbris_cutscene_state.mobs[i];
             if (((struct Moby *)m)->oclass == *(short *)(arg + 0xA6)) {
-                if (gCheats[0] != 0) {
+                if (gCheats[CHEAT_BIG_HEAD_NPCS] != 0) {
                     unsigned char *p = l07_snagglebeast_big_head_manipulator;
                     if (p[1] == 0) {
                         AttachManipulator(m, 11, p);
@@ -1877,11 +1879,11 @@ void draw_rope_strips(void) {
     (scroll_phase) += 0.001f;
     if ((scroll_phase) > 7.0f)
         (scroll_phase) -= 7.0f;
-    VU1_addGSregister(0x47, 0x5301b);
+    VU1_addGSregister(GS_REG_TEST, GS_TEST_ALPHA(1) | GS_FAIL_COLOUR | GS_DEPTH_CLOSER);
     phase_step = 0.3f;
     phase += phase_step;
     column_step = 0.05f;
-    VU1_addGSregister(0x4e, (depth_buffer_address >> 13) | 0x1000000 | ((u64)0x8000 << 17));
+    VU1_addGSregister(GS_REG_ZBUF, (depth_buffer_address >> 13) | GS_DEPTH_24_BITS | GS_DEPTH_NOT_WRITTEN);
     for (row = 1; row < 10; row++) {
         row_phase = (row_start_phase);
         (row_start_phase) += (row_phase_step_gp);
@@ -1923,8 +1925,8 @@ void draw_rope_strips(void) {
         }
         phase += phase_step;
     }
-    VU1_addGSregister(0x4e, (s64)(depth_buffer_address >> 13) | 0x1000000);
-    VU1_addGSregister(0x47, 0x5360b);
+    VU1_addGSregister(GS_REG_ZBUF, (s64)(depth_buffer_address >> 13) | GS_DEPTH_24_BITS);
+    VU1_addGSregister(GS_REG_TEST, GS_TEST_ALPHA(96) | GS_FAIL_COLOUR | GS_DEPTH_CLOSER);
 }
 typedef int u128_319080 __attribute__((mode(TI)));
 typedef union {

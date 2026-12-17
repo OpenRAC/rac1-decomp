@@ -146,7 +146,7 @@ void update_resident_gameplay_state(void) {
             resident_data_00187040.forward.components[2] = -scratch_vectors[2].components[2];
             resident_data_00187040.right.components[2] = -scratch_vectors[0].components[2];
             resident_data_00187040.up.components[2] = scratch_vectors[1].components[2];
-            if (resident_data_0015EEB4[0] != 0) {
+            if (gCheats[CHEAT_MIRRORED_LEVELS] != 0) {
                 FastVecCross(&resident_data_00187040.right, &resident_data_00187040.up,
                              &resident_data_00187040.forward);
             }

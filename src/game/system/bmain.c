@@ -24,6 +24,7 @@
 #include "game/system/initonce.h"
 #include "game/gameplay/actuator.h"
 #include "game/system/pad.h"
+#include "structs/gs_packet.h"
 
 /*
  * bmain.cpp in the original source; text 0x1E9808-0x1E9E70.
@@ -215,7 +216,7 @@ void startlevel(void) {
         append_gif_transfer_packet();
         queue_framebuffer_upload(hdr->code + (s32)hdr);
         if (frames < 8) {
-            VU1_addGSregister(0x42, 0x8000000044);
+            VU1_addGSregister(GS_REG_ALPHA, GS_BLEND_MIX | GS_BLEND_FIXED(128));
             emit_rgba_draw_packet(0, 0, 0, fade);
         }
         PutDrawBufferSmall();

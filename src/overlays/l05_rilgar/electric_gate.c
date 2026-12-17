@@ -36,6 +36,7 @@
 #include "overlays/shared/moby_context_table.h"
 #include "overlays/l05_rilgar/velocity_particles.h"
 #include "structs/pad.h"
+#include "enums/cheat.h"
 extern Hero g_hero;
 extern struct Hero g_hero;
 extern char pad0_pressed[];
@@ -1612,12 +1613,12 @@ extern void update_hoverboard_girl_boobs_animation(char *, int);
 
 /* For every moby sharing this one's class: arms the marker record, and notifies it while the level flag is set. */
 void update_hoverboard_girl_cutscene_instances(char *arg) {
-    if (game_mode == 2 && (gCheats[0] != 0 || g_breast_growth_count != 0)) {
+    if (game_mode == 2 && (gCheats[CHEAT_BIG_HEAD_NPCS] != 0 || g_breast_growth_count != 0)) {
         int i;
         for (i = 0; i < rilgar_cutscene_state.n; i++) {
             char *moby = rilgar_cutscene_state.m[i];
             if (((struct Moby *)moby)->oclass == ((Moby *)arg)->oclass) {
-                if (gCheats[0] != 0) {
+                if (gCheats[CHEAT_BIG_HEAD_NPCS] != 0) {
                     unsigned char *q = rilgar_big_head_manipulator;
                     if (q[1] == 0) {
                         AttachManipulator(moby, 0, q);
@@ -1906,7 +1907,7 @@ void hoverboard_girl_update(Moby *moby) {
     }
     if (game_mode != 2) {
         update_hoverboard_girl_boobs_animation_r(moby, state);
-        if ((gCheats[0]) != 0)
+        if ((gCheats[CHEAT_BIG_HEAD_NPCS]) != 0)
             state->joints[0].target_scale = 2.75f;
         update_joint_animation_fn(moby, &state->joints[0], 0, rotation_step * frame_scale_sq,
                                   rotation_limit * frame_scale_sq);
@@ -2106,7 +2107,7 @@ void qwarks_bouncer_update(char *m) {
         bouncer_data->body.yaw = yaw * 0.5f;
         bouncer_data->head.yaw = yaw * 0.5f;
     }
-    if (gCheats[0] != 0)
+    if (gCheats[CHEAT_BIG_HEAD_NPCS] != 0)
         bouncer_data->body.height = 2.75f;
     update_joint_animation(m, &bouncer_data->body, 0, rate * g_frame_scale_sq, head_rate * g_frame_scale_sq);
     update_joint_animation(m, &bouncer_data->head, 1, rate * g_frame_scale_sq, head_rate * g_frame_scale_sq);
@@ -2248,7 +2249,7 @@ void shady_salesman_update(char *m) {
         npc_data->yaw = yaw * 0.6f;
         npc_data->head_yaw = yaw * 0.4f;
     }
-    if (gCheats[0] != 0)
+    if (gCheats[CHEAT_BIG_HEAD_NPCS] != 0)
         npc_data->height = 2.75f;
     update_joint_animation(m, npc_data->body, 0, rate * g_frame_scale_sq, head_rate * g_frame_scale_sq);
     update_joint_animation(m, npc_data->head, 1, rate * g_frame_scale_sq, head_rate * g_frame_scale_sq);

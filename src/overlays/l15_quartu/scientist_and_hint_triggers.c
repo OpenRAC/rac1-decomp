@@ -33,6 +33,8 @@
 #include "overlays/shared/trespasser_pad_and_background_ships.h"
 #include "overlays/shared/shot_tracking.h"
 #include "enums/hero_state.h"
+#include "enums/cheat.h"
+#include "structs/gs_packet.h"
 extern Hero g_hero;
 extern char saved_mission_state[];
 
@@ -389,7 +391,7 @@ void ultramech_scientist_update(char *moby) {
             data->unk_1C4 = pitch * 1.25f;
             data->unk_248 = yaw * 0.5f;
         }
-        if (gCheats[0] != 0) {
+        if (gCheats[CHEAT_BIG_HEAD_NPCS] != 0) {
             data->unk_1D0 = 2.75f;
         }
         update_joint_animation(moby, (char *)&data->manip_160, 1, ease_rate * g_frame_scale_sq,
@@ -671,10 +673,10 @@ void draw_scaled_moby_radial_ripple_mesh(char *moby) {
     int color;
     float scale;
     scale = IntToFloat(quartu_frame_count) * (quartu_ripple_mesh_uv_scroll_rate * g_frame_time);
-    VU1_addGSregister(6, GetEffectTex(scaled_ripple_effect_texture_id));
-    VU1_addGSregister(0x42, ((long)scaled_ripple_alpha_1_fix << 32) | 0x44);
-    VU1_addGSregister(8, 0);
-    VU1_addGSregister(0x14, 0xFF9000000260L);
+    VU1_addGSregister(GS_REG_TEX0, GetEffectTex(scaled_ripple_effect_texture_id));
+    VU1_addGSregister(GS_REG_ALPHA, ((long)scaled_ripple_alpha_1_fix << 32) | GS_BLEND_MIX);
+    VU1_addGSregister(GS_REG_CLAMP, GS_CLAMP_REPEAT);
+    VU1_addGSregister(GS_REG_TEX1, GS_TEX1_SMOOTH);
     data->prev = data->angle;
     data->angle = FastAddRots(data->angle, 360.0f / multiply_global_factor(scaled_ripple_phase_advance_divisor_gp) *
                                                DEG_TO_RAD * g_frame_time);
@@ -749,10 +751,10 @@ void draw_scaled_88_vertex_moby_radial_ripple_mesh(char *moby) {
     int color;
     float scale;
     scale = IntToFloat(quartu_frame_count) * (quartu_ripple88_uv_scroll_rate * g_frame_time);
-    VU1_addGSregister(6, GetEffectTex(ripple_88_effect_texture_id));
-    VU1_addGSregister(0x42, ((long)ripple_88_alpha_1_fix << 32) | 0x44);
-    VU1_addGSregister(8, 0);
-    VU1_addGSregister(0x14, 0xFF9000000260L);
+    VU1_addGSregister(GS_REG_TEX0, GetEffectTex(ripple_88_effect_texture_id));
+    VU1_addGSregister(GS_REG_ALPHA, ((long)ripple_88_alpha_1_fix << 32) | GS_BLEND_MIX);
+    VU1_addGSregister(GS_REG_CLAMP, GS_CLAMP_REPEAT);
+    VU1_addGSregister(GS_REG_TEX1, GS_TEX1_SMOOTH);
     data->prev = data->angle;
     data->angle = FastAddRots(data->angle, 360.0f / multiply_global_factor(ripple_88_phase_advance_divisor_gp) *
                                                DEG_TO_RAD * g_frame_time);

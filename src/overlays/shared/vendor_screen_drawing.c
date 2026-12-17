@@ -21,6 +21,7 @@
 #include "game/ui/vendor.h"
 #include "overlays/shared/vendor_menu.h"
 #include "callees.h"
+#include "structs/gs_packet.h"
 
 extern void *libc_memset(void *, int, int);
 
@@ -195,7 +196,7 @@ void draw_vendor_inset_quads(char *m) {
         q.uv[2][1] = uvv;
         q.uv[3][0] = uvv;
         q.uv[3][1] = uvv;
-        VU1_addGSregister(0x47, 0x32003);
+        VU1_addGSregister(GS_REG_TEST, 0x32003);
         draw_world_quad(&q, 0, 1);
     }
 }
@@ -244,12 +245,12 @@ void draw_vendor_purchase_panel(void *m) {
     project_graphics_bounds(&a, &b, &x, &y, &w, &h);
     configure_capture_target(9, 7, 1.0f);
     draw_centered_capture_background(0x200, 0x200);
-    VU1_addGSregister(0x42, 0x8000000064L);
+    VU1_addGSregister(GS_REG_ALPHA, GS_BLEND_MIX_FIXED | GS_BLEND_FIXED(128));
     draw_vendor_purchase_text(m, x, y);
     render_vendor_capture_texture_overlays_pass(6, (float)x, (float)y);
     begin_draw_frame();
     draw_centered_capture_background(0x200, 0x200);
-    VU1_addGSregister(0x42, 0x8000000064L);
+    VU1_addGSregister(GS_REG_ALPHA, GS_BLEND_MIX_FIXED | GS_BLEND_FIXED(128));
     DrawMobyList((int)m, 1);
     DrawTexturedQuad(w, h, x, y, 0, 0, x, y, 0x80808080L, capture_texture_tex0);
 }
@@ -511,7 +512,7 @@ void draw_vendor_screen(void) {
         draw_vendor_purchase_panel_r(((A02b0_obj *)vendor_menu_r)->f20 + 0x400);
     }
     draw_vendor_inset_quads_r(((A02b0_obj *)vendor_menu_r)->f1C);
-    VU1_addGSregister(0x42, 0x8000000044LL);
+    VU1_addGSregister(GS_REG_ALPHA, GS_BLEND_MIX | GS_BLEND_FIXED(128));
     update_hud();
     DoGifPaging();
     RestoreMobyClassDists();

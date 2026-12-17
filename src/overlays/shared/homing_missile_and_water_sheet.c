@@ -30,6 +30,8 @@
 #include "overlays/shared/alpha_fade_particle_updates.h"
 #include "overlays/shared/particle_spawns_and_path_splines.h"
 #include "core/libc/sprintf.h"
+#include "enums/cheat.h"
+#include "structs/gs_packet.h"
 extern Hero g_hero;
 extern int g_screen_extent[];
 extern char help_records[];
@@ -419,7 +421,7 @@ void rocket_1034_update(struct Moby *moby) {
         if (p != 0) {
             unsigned char *texture_pixels = *(unsigned char **)(texture + 0x5c);
             unsigned char texture_pixel = texture_pixels[0];
-            p[3] = 68;
+            p[3] = GS_PRIM_TRIANGLE_STRIP | GS_PRIM_BLEND;
             p[2] = texture_pixel;
         }
         random.q = 0;
@@ -541,11 +543,11 @@ void draw_pokitaru_ocean(Moby *moby) {
         ((Fog *)render_fog_context)->f228 = 255.0f;
         ((Fog *)render_fog_context)->f22C = 249.9f;
     }
-    VU1_addGSregister(0x42, 0x3200000044L);
-    VU1_addGSregister(8, 0);
-    VU1_addGSregister(0x14, 0xFF9000000260L);
-    VU1_addGSregister(0x47, 0x513F1);
-    VU1_addGSregister(6, GetEffectTex(22));
+    VU1_addGSregister(GS_REG_ALPHA, GS_BLEND_MIX | GS_BLEND_FIXED(50));
+    VU1_addGSregister(GS_REG_CLAMP, GS_CLAMP_REPEAT);
+    VU1_addGSregister(GS_REG_TEX1, GS_TEX1_SMOOTH);
+    VU1_addGSregister(GS_REG_TEST, GS_TEST_NO_ALPHA(63) | GS_FAIL_COLOUR_AND_ALPHA | GS_DEPTH_CLOSER);
+    VU1_addGSregister(GS_REG_TEX0, GetEffectTex(22));
     font_queue_vu_state();
     a.x = 1.0f;
     a.y = 0.0f;
@@ -627,10 +629,10 @@ void draw_pokitaru_ocean(Moby *moby) {
         q.v[3].z = ((Cam *)l11_camera)->z - d->f24;
         draw_world_quad(&q, 0, 0);
     }
-    VU1_addGSregister(0x42, 0x8000000048L);
-    VU1_addGSregister(8, 0);
-    VU1_addGSregister(0x14, 0xFF9000000260L);
-    VU1_addGSregister(0x47, 0x513F1);
+    VU1_addGSregister(GS_REG_ALPHA, GS_BLEND_ADD | GS_BLEND_FIXED(128));
+    VU1_addGSregister(GS_REG_CLAMP, GS_CLAMP_REPEAT);
+    VU1_addGSregister(GS_REG_TEX1, GS_TEX1_SMOOTH);
+    VU1_addGSregister(GS_REG_TEST, GS_TEST_NO_ALPHA(63) | GS_FAIL_COLOUR_AND_ALPHA | GS_DEPTH_CLOSER);
     colA = d->fC;
     colB = d->f10;
     t = 1.0f - (((Cam *)l11_camera)->z - pokitaru_ocean_height) / d->f2C;
@@ -642,7 +644,7 @@ void draw_pokitaru_ocean(Moby *moby) {
         colB = FastTweenColor(0, colB, t);
         for (layer = 0; layer < 2; layer++) {
             int id = layer + 0x28;
-            VU1_addGSregister(6, GetEffectTex(d->f1C + id));
+            VU1_addGSregister(GS_REG_TEX0, GetEffectTex(d->f1C + id));
             for (y = d->f18 * -2.0f; y < d->f18 * 2.0f; y += d->f18) {
                 n = 0;
                 for (x = d->f18 * -2.0f; x < d->f18 * 2.0f; x += d->f18) {
@@ -700,7 +702,7 @@ void draw_pokitaru_ocean(Moby *moby) {
     }
     ((Fog *)render_fog_context)->f228 = s228;
     ((Fog *)render_fog_context)->f22C = s22C;
-    VU1_addGSregister(0x47, 0x5360B);
+    VU1_addGSregister(GS_REG_TEST, GS_TEST_ALPHA(96) | GS_FAIL_COLOUR | GS_DEPTH_CLOSER);
 }
 typedef struct {
     float u, v;
@@ -1008,7 +1010,7 @@ void append_scaled_screen_triangle_strip(short *pts, int n, float x0, float y0, 
     {
         unsigned long *t2 = (unsigned long *)((char *)l11_gif_packet_cursor + 0x10);
         l11_gif_packet_cursor = (int)t2;
-        t2[0] = 324;
+        t2[0] = GS_PRIM_TRIANGLE_STRIP | GS_PRIM_BLEND | GS_PRIM_UV;
         t2[1] = prim;
     }
     {
@@ -1080,18 +1082,18 @@ void append_rotated_textured_screen_quad(float fa, float fb, float fc, float fd,
     FastVecSub(y, v, t);
     qcopy(z, v);
 
-    *(int *)(l11_gif_packet_cursor + 0) = 0x10000007;
+    *(int *)(l11_gif_packet_cursor + 0) = DMA_CNT(7);
     c1 = c1 << 8;
     c0 = c0 | c1;
-    v5 = 0x50000007;
-    v4 = 0x53535353106;
+    v5 = VIF_DIRECT(7);
+    v4 = GS_REGS_QUAD;
     *(int *)(l11_gif_packet_cursor + 4) = 0;
     c2 = c2 << 16;
     c0 = c0 | c2;
     c3 = c3 << 24;
     v6 = 340;
     v8 = 0x100010;
-    v7 = 0xB400000000008001;
+    v7 = GIF_REGLIST_END(11);
     c0 = c0 | c3;
     *(int *)(l11_gif_packet_cursor + 8) = 0;
     k = 16.0f;
@@ -1252,7 +1254,7 @@ void draw_linked_moby_trails(Moby *m) {
     if (m->group == 255) {
         return;
     }
-    if (gCheats[2] != 0) {
+    if (gCheats[CHEAT_LONG_TRAILS] != 0) {
         moby_trail_length = 16.0f;
     } else {
         moby_trail_length = 5.0f;

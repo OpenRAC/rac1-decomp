@@ -43,6 +43,8 @@
 #include "overlays/l08_batalia/cannon_gunship_bolt_thief.h"
 #include "overlays/l08_batalia/offset_effects.h"
 #include "overlays/l08_batalia/bomb_and_scoutbot.h"
+#include "enums/cheat.h"
+#include "structs/gs_packet.h"
 extern char g_hero[] NOT_SDA;
 
 /* Lift/gate moby that follows a driver moby's progress between a base and a top height. */
@@ -438,15 +440,15 @@ extern int offset_mesh_second_pass_fixed_alpha MACRO_ADDR;
 extern int layered_mesh_effect_fade_alpha MACRO_ADDR;
 /* Draws three rows of HUD elements with their colours. */
 void draw_layered_mesh_effect(void) {
-    VU1_addGSregister(0x42, 0x8000000044L);
-    VU1_addGSregister(8, 0);
-    VU1_addGSregister(0x14, 0xFF9000000260L);
-    VU1_addGSregister(0x47, 0x513F1);
+    VU1_addGSregister(GS_REG_ALPHA, GS_BLEND_MIX | GS_BLEND_FIXED(128));
+    VU1_addGSregister(GS_REG_CLAMP, GS_CLAMP_REPEAT);
+    VU1_addGSregister(GS_REG_TEX1, GS_TEX1_SMOOTH);
+    VU1_addGSregister(GS_REG_TEST, GS_TEST_NO_ALPHA(63) | GS_FAIL_COLOUR_AND_ALPHA | GS_DEPTH_CLOSER);
     font_queue_vu_state();
-    VU1_addGSregister(6, GetEffectTex(58));
-    VU1_addGSregister(0x42, (long)scrolled_mesh_unscaled_fixed_alpha << 32 | 0x44);
+    VU1_addGSregister(GS_REG_TEX0, GetEffectTex(58));
+    VU1_addGSregister(GS_REG_ALPHA, (long)scrolled_mesh_unscaled_fixed_alpha << 32 | GS_BLEND_MIX);
     draw_scrolled_mesh_batch(0);
-    VU1_addGSregister(6, GetEffectTex(59));
+    VU1_addGSregister(GS_REG_TEX0, GetEffectTex(59));
     VU1_addGSregister(
         0x42,
         (long)((scrolled_mesh_subtractive_base_fixed_alpha * *(unsigned char *)&layered_mesh_effect_fade_alpha) >> 8)
@@ -458,13 +460,13 @@ void draw_layered_mesh_effect(void) {
                       << 32 |
                   0x68);
     draw_scrolled_mesh_batch(2);
-    VU1_addGSregister(6, GetEffectTex(60));
-    VU1_addGSregister(0x42, (long)offset_mesh_first_pass_fixed_alpha << 32 | 0x48);
+    VU1_addGSregister(GS_REG_TEX0, GetEffectTex(60));
+    VU1_addGSregister(GS_REG_ALPHA, (long)offset_mesh_first_pass_fixed_alpha << 32 | GS_BLEND_ADD);
     draw_eleven_entry_scrolled_texture_batch(0);
-    VU1_addGSregister(0x42, (long)offset_mesh_second_pass_fixed_alpha << 32 | 0x48);
+    VU1_addGSregister(GS_REG_ALPHA, (long)offset_mesh_second_pass_fixed_alpha << 32 | GS_BLEND_ADD);
     draw_eleven_entry_scrolled_texture_batch(1);
-    VU1_addGSregister(6, GetEffectTex(61));
-    VU1_addGSregister(0x42, (long)pair_offset_mesh_fixed_alpha << 32 | 0x48);
+    VU1_addGSregister(GS_REG_TEX0, GetEffectTex(61));
+    VU1_addGSregister(GS_REG_ALPHA, (long)pair_offset_mesh_fixed_alpha << 32 | GS_BLEND_ADD);
     emit_pair_offset_render_batch(0);
 }
 typedef struct {
@@ -1349,7 +1351,7 @@ void commando_update(char *m) {
             commando_vars->yaw = yaw * 0.6f;
             commando_vars->head_yaw = yaw * 0.4f;
         }
-        if (gCheats[0] != 0)
+        if (gCheats[CHEAT_BIG_HEAD_NPCS] != 0)
             commando_vars->height = 2.75f;
         update_joint_animation(m, commando_vars->body, 0, rate * g_frame_scale_sq, head_rate * g_frame_scale_sq);
         update_joint_animation(m, commando_vars->head, 1, rate * g_frame_scale_sq, head_rate * g_frame_scale_sq);
@@ -1372,7 +1374,7 @@ extern unsigned char deserter_scale_manipulator[];
 /* triggers objects matching the moby's class */
 void attach_batalia_deserter_class_manipulator(char *moby) {
     int i;
-    if (batalia_game_mode == 2 && gCheats[0]) {
+    if (batalia_game_mode == 2 && gCheats[CHEAT_BIG_HEAD_NPCS]) {
         if (batalia_cutscene_state.a == 3 && batalia_cutscene_state.b >= 442 && batalia_cutscene_state.b < 644) {
             batalia_big_head_cutscene_fov_scale = 1.0f;
             batalia_big_head_cutscene_camera_pullback = -0.3f;
@@ -1537,7 +1539,7 @@ void batalia_deserter_update(char *m) {
             deserter_data->yaw = yaw * 0.5f;
             deserter_data->head_yaw = yaw * 0.5f;
         }
-        if (gCheats[0] != 0)
+        if (gCheats[CHEAT_BIG_HEAD_NPCS] != 0)
             deserter_data->height = 2.75f;
         update_joint_animation(m, deserter_data->body, 0, rate * g_frame_scale_sq, head_rate * g_frame_scale_sq);
         update_joint_animation(m, deserter_data->head, 1, rate * g_frame_scale_sq, head_rate * g_frame_scale_sq);
@@ -1548,7 +1550,7 @@ extern float batalia_plumber_manipulator_replicated_value SDATA(batalia_plumber_
 /* triggers objects matching the moby's class, with per-segment settings */
 void attach_batalia_plumber_class_manipulator(char *moby) {
     int i;
-    if (batalia_game_mode == 2 && gCheats[0]) {
+    if (batalia_game_mode == 2 && gCheats[CHEAT_BIG_HEAD_NPCS]) {
         if (batalia_cutscene_state.a == 6 && batalia_cutscene_state.b >= 620 && batalia_cutscene_state.b < 716) {
             batalia_big_head_cutscene_fov_scale = 1.0f;
             batalia_big_head_cutscene_camera_pullback = -0.2f;
@@ -1720,7 +1722,7 @@ void the_plumber_batalia_update(char *m) {
             d->yaw = f20 * 0.7f;
             d->head_yaw = f20 * 0.3f;
         }
-        if (gCheats[0] != 0)
+        if (gCheats[CHEAT_BIG_HEAD_NPCS] != 0)
             d->height = 2.75f;
         update_joint_animation(m, d->body, 0, sx * g_frame_scale_sq, sy * g_frame_scale_sq);
         update_joint_animation(m, d->head, 1, sx * g_frame_scale_sq, sy * g_frame_scale_sq);
@@ -1994,34 +1996,34 @@ extern int batalia_textured_effect_fade_alpha MACRO_ADDR;
 
 // Draws three rows of HUD elements with their colours.
 void queue_batalia_textured_batch_passes(void) {
-    VU1_addGSregister(0x42, 0x8000000044L);
-    VU1_addGSregister(8, 0);
-    VU1_addGSregister(0x14, 0xFF9000000260L);
-    VU1_addGSregister(0x47, 0x513F1);
+    VU1_addGSregister(GS_REG_ALPHA, GS_BLEND_MIX | GS_BLEND_FIXED(128));
+    VU1_addGSregister(GS_REG_CLAMP, GS_CLAMP_REPEAT);
+    VU1_addGSregister(GS_REG_TEX1, GS_TEX1_SMOOTH);
+    VU1_addGSregister(GS_REG_TEST, GS_TEST_NO_ALPHA(63) | GS_FAIL_COLOUR_AND_ALPHA | GS_DEPTH_CLOSER);
     font_queue_vu_state();
-    VU1_addGSregister(6, GetEffectTex(58));
-    VU1_addGSregister(0x42, (long)batalia_texture_3a_blend_factor << 32 | 0x64);
+    VU1_addGSregister(GS_REG_TEX0, GetEffectTex(58));
+    VU1_addGSregister(GS_REG_ALPHA, (long)batalia_texture_3a_blend_factor << 32 | GS_BLEND_MIX_FIXED);
     queue_batalia_eight_textured_batches(0);
-    VU1_addGSregister(6, GetEffectTex(59));
-    VU1_addGSregister(0x42, (long)((batalia_texture_3b_pair_one_blend_factor_base *
-                                    *(unsigned char *)&batalia_textured_effect_fade_alpha) >>
-                                   8)
-                                    << 32 |
-                                0x62);
+    VU1_addGSregister(GS_REG_TEX0, GetEffectTex(59));
+    VU1_addGSregister(GS_REG_ALPHA, (long)((batalia_texture_3b_pair_one_blend_factor_base *
+                                            *(unsigned char *)&batalia_textured_effect_fade_alpha) >>
+                                           8)
+                                            << 32 |
+                                        0x62);
     queue_batalia_eight_textured_batches(1);
-    VU1_addGSregister(0x42, (long)((batalia_texture_3b_pair_two_blend_factor_base *
-                                    *(unsigned char *)&batalia_textured_effect_fade_alpha) >>
-                                   8)
-                                    << 32 |
-                                0x68);
+    VU1_addGSregister(GS_REG_ALPHA, (long)((batalia_texture_3b_pair_two_blend_factor_base *
+                                            *(unsigned char *)&batalia_textured_effect_fade_alpha) >>
+                                           8)
+                                            << 32 |
+                                        0x68);
     queue_batalia_eight_textured_batches(2);
-    VU1_addGSregister(6, GetEffectTex(60));
-    VU1_addGSregister(0x42, (long)batalia_texture_3c_pair_zero_blend_factor << 32 | 0x48);
+    VU1_addGSregister(GS_REG_TEX0, GetEffectTex(60));
+    VU1_addGSregister(GS_REG_ALPHA, (long)batalia_texture_3c_pair_zero_blend_factor << 32 | GS_BLEND_ADD);
     queue_batalia_six_textured_batches(0);
-    VU1_addGSregister(0x42, (long)batalia_texture_3c_pair_one_blend_factor << 32 | 0x48);
+    VU1_addGSregister(GS_REG_ALPHA, (long)batalia_texture_3c_pair_one_blend_factor << 32 | GS_BLEND_ADD);
     queue_batalia_six_textured_batches(1);
-    VU1_addGSregister(6, GetEffectTex(61));
-    VU1_addGSregister(0x42, (long)batalia_texture_3d_blend_factor << 32 | 0x48);
+    VU1_addGSregister(GS_REG_TEX0, GetEffectTex(61));
+    VU1_addGSregister(GS_REG_ALPHA, (long)batalia_texture_3d_blend_factor << 32 | GS_BLEND_ADD);
     queue_batalia_offset_textured_batches(0);
 }
 

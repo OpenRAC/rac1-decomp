@@ -134,7 +134,7 @@ void qwark_oltanis_update(char *m) {
             *(float *)(d + 0xE8) = f20 * 0.6f;
             *(float *)(d + 0x168) = f20 * 0.4f;
         }
-        if (gCheats[0] != 0)
+        if (gCheats[CHEAT_BIG_HEAD_NPCS] != 0)
             *(float *)(d + 0xF0) = 2.75f;
         update_joint_animation(m, d + 0x80, 0, sx * g_frame_scale_sq, sy * g_frame_scale_sq);
         update_joint_animation(m, d + 0x100, 1, sx * g_frame_scale_sq, sy * g_frame_scale_sq);

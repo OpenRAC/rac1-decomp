@@ -42,6 +42,7 @@
 #include "overlays/shared/effect_particle_updates.h"
 #include "structs/hud.h"
 #include "enums/hud_icon.h"
+#include "enums/cheat.h"
 extern Hero g_hero;
 extern char voice_pool[];
 
@@ -729,7 +730,7 @@ extern float drek_boss_big_head_manipulator_scale_gp SDATA(drek_boss_big_head_ma
 
 /* Re-initialize the Drek effect block for each listed moby that has no active effect. */
 void attach_drek_boss_big_head_manipulator(char *moby) {
-    if (veldin2_cinematic_mode == 2 && gCheats[0] != 0) {
+    if (veldin2_cinematic_mode == 2 && gCheats[CHEAT_BIG_HEAD_NPCS] != 0) {
         int i;
         for (i = 0; i < veldin2_cutscene_state.count; i++) {
             char *m = veldin2_cutscene_state.mobs[i];

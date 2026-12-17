@@ -96,8 +96,8 @@ s32 update_menu_stream_image(MenuScreen *stream) {
             p420 = b->pixels;
             x = log2dim(b->width);
             y = log2dim(b->height);
-            level_map_selection_r2.tex0 = register_8bit_texture(x, y, p20, p420, level_map_selection_r2.tex_clut_vram,
-                                                                level_map_selection_r2.tex0_vram);
+            level_map_selection.tex0 = register_8bit_texture(x, y, p20, p420, level_map_selection.tex_clut_vram,
+                                                             level_map_selection.tex0_vram);
             flush_pending_texture_uploads();
             stream->data.stream.state = 2;
             break;

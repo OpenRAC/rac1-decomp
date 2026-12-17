@@ -6,6 +6,7 @@
 #include "asm_functions/executable.h"
 #include "game/math/fastfunc.h"
 #include "game/render/vuchain.h"
+#include "structs/gs_packet.h"
 
 /*
  * drawquad.cpp in the original source; text 0x1F7C60-0x1F9810.
@@ -110,7 +111,7 @@ void append_billboard_batch(void) {
     s64 *packet_words;
     BillboardRecord *records;
 
-    VU1_addGSregister(0x42, 0x8000000048);
+    VU1_addGSregister(GS_REG_ALPHA, GS_BLEND_ADD | GS_BLEND_FIXED(128));
     for (record_idx = 0; record_idx < 16; record_idx++) {
         records = billboard_records;
         record = records + record_idx;
@@ -169,5 +170,5 @@ void append_billboard_batch(void) {
         packet_words[15] = 0;
         g_render_packet_cursor.p = (struct DmaTag *)((u8 *)g_render_packet_cursor.p + 0x80);
     }
-    VU1_addGSregister(0x42, 0x8000000044);
+    VU1_addGSregister(GS_REG_ALPHA, GS_BLEND_MIX | GS_BLEND_FIXED(128));
 }

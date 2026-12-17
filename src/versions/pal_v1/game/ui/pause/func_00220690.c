@@ -14,8 +14,8 @@ int MissionMenu_DrawObjectives(char *arg) {
     mask = 0;
     SetupGifPaging(0);
     n = collect_mission_ids((void *)0x70000000, &mask, (void *)0, 0);
-    VU1_addGSregister(0x42, 0x44);
-    VU1_addGSregister(0x47, 0x10B);
+    VU1_addGSregister(GS_REG_ALPHA, GS_BLEND_MIX);
+    VU1_addGSregister(GS_REG_TEST, GS_TEST_ALPHA(16));
     FP68E8(4, 4, 0x80FFA888L, MSGS(TEXT_MISSIONS), -1);
     ((void *(*)(void *, int, int))libc_memset)(s.f, 0, 24);
     s.f[1] = *(unsigned short *)(arg + 0x24);
@@ -26,7 +26,7 @@ int MissionMenu_DrawObjectives(char *arg) {
         list = (int *)(arg + 0x30);
         ids = (int *)0x70000000;
         do {
-            int sel = *(int *)((char *)list + (level_map_selection[0x89] << 2)) == i;
+            int sel = *(int *)((char *)list + (level_map_selection.level << 2)) == i;
             int color = 0x80FFA888;
             int h;
             int alt = y + 0xA;
