@@ -57,7 +57,7 @@ int update_menu_option_list(MenuScreen *screen) {
                 if (screen->data.options.list[screen->data.options.selection].flags & MENU_OPTION_VIDEO_MODE) {
                     if (*(u8 *)&requested_video_mode) {
                         MenuSystem *menu = &menu_system;
-                        mode_freeze_init(6, menu->current, 0);
+                        mode_freeze_init(FREEZE_VIDEO_MODE, menu->current, 0);
                     } else {
                         FadeToBlack(4);
                         screen->data.options.fade_timer = scale_game_frame_count(16);

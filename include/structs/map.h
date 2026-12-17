@@ -5,6 +5,7 @@
 
 #define MAP_COUNT 20
 #define MAP_SLOT_COUNT 5
+#define MAP_SQUARE_COUNT 8
 /* Added to a level id for the map that the Map-O-Matic shows. */
 #define MAP_WITH_SECRETS 256
 /* Set in MapState.slot_id while the map is still being read. */
@@ -56,37 +57,88 @@ typedef struct MapMarker {
 typedef struct MapHdr {
     s32 unk0;
     s32 mask_offset; /* 0x04: bits of the points that the map shows at all */
-    s32 image_offset; /* 0x08: the map, 512x512 with a byte for each point */
-    s32 cover_offset; /* 0x0C: what is seen where the hero has not been; the map is put together here */
+    s32 unseen_offset; /* 0x08: the map as it looks where the hero has not been, 512x512 with a byte for each point */
+    s32 map_offset; /* 0x0C: the map; the points that were not seen are put in here */
     s32 picture_offset[3]; /* 0x10: textures around the map (MapState.tex0 to tex2) */
 } MapHdr;
 
+/* An unpacked square of the mask, 32x32 points with 4 bits each. The map has 16x16 of them. */
+typedef struct MapSquare {
+    s32 cell; /* 0x0: which one, or -1 */
+    s32 last_used; /* 0x4: rendered_frame_count */
+    u8 *points; /* 0x8 */
+    s32 padC;
+} MapSquare;
+
+/* From a place in a level to a point of its map: start + scale * place (map_coefficients). */
+typedef struct MapScale {
+    f32 x_start; /* 0x0 */
+    f32 x_scale; /* 0x4 */
+    f32 y_start; /* 0x8 */
+    f32 y_scale; /* 0xC */
+} MapScale;
+
+/* Two places in a level and where they are on its map (map_points). */
+typedef struct MapPoints {
+    f32 x0, y0, x1, y1;
+    f32 u0, v0, u1, v1; /* 0x10: from 0 to 512 */
+} MapPoints;
+
+/* MapFilter.flags */
+enum MapFilterFlags {
+    MAP_FILTER_IN_WATER = 0x1, /* the hero has to be in the water */
+    MAP_FILTER_NOT_IN_WATER = 0x2,
+    MAP_FILTER_MODE_16 = 0x4, /* HeroState.control_mode */
+    MAP_FILTER_NOT_MODE_16 = 0x8,
+    MAP_FILTER_GRIND = 0x10, /* on a rail */
+    MAP_FILTER_NOT_GRIND = 0x20,
+    MAP_FILTER_MAGNET = 0x40, /* held by the Magneboots */
+    MAP_FILTER_FLAG = 0x80, /* MapState.filter_flags */
+    MAP_FILTER_CALLBACK_0 = 0x100, /* eight functions of the level (map_filter_callback_table) */
+    MAP_FILTER_CALLBACK_1 = 0x200,
+    MAP_FILTER_CALLBACK_2 = 0x400,
+    MAP_FILTER_CALLBACK_3 = 0x800,
+    MAP_FILTER_CALLBACK_4 = 0x1000,
+    MAP_FILTER_CALLBACK_5 = 0x2000,
+    MAP_FILTER_CALLBACK_6 = 0x4000,
+    MAP_FILTER_CALLBACK_7 = 0x8000
+};
+
+#define MAP_FILTER_COUNT 16
+
+/* Each point of a map has a kind from 0 to 15. This says when the hero can uncover the points of one kind, so that
+   a floor below or above the hero stays hidden (map_filter_range_table). */
+typedef struct MapFilter {
+    f32 lower; /* 0x0: the height that the hero has to be at, any when both are the same */
+    f32 upper;
+    u32 flags; /* 0x8: MapFilterFlags; all of them have to be true */
+    s32 flag; /* 0xC */
+} MapFilter;
+
 /* The level maps and their screen (level_map_selection). */
 typedef struct MapState {
-    u8 pad0[8];
-    s32 marks_enabled; /* 0x008 */
-    u8 *explored; /* 0x00C: 1 bit for each of the 512x512 points of this level that the hero has seen */
-    u8 pad10[4];
+    u8 *mask_codes; /* 0x000: the packed points that the map shows at all */
+    s16 *mask_ends; /* 0x004: where each square of it ends */
+    u8 *square_points; /* 0x008: memory of squares */
+    u8 *hidden; /* 0x00C: 1 bit for each of the 512x512 points of this level: set until the hero comes near */
+    s32 unk10; /* 0x010: 1 from the start of a level */
     s32 shown_mask; /* 0x014: address of the bits of the points that the map shows at all */
     s32 z; /* 0x018: depth of the map quads for the GS */
     MapMarker *markers; /* 0x01C: may be null */
     MapIcon *icons; /* 0x020: icon list of the shown level, may be null */
     s32 available; /* 0x024: 0 gives the text "no map available" */
-    s32 can_save; /* 0x028: 0 clears the page in the save, so nothing is kept */
-    s32 show_marks; /* 0x02C */
-    struct {
-        s32 cell; /* one of 16x16 squares to darken, or -1 */
-        u8 pad4[12];
-    } marks[8]; /* 0x030 */
+    s32 has_map; /* 0x028: 0 when this level has no map; then its page in the save is cleared */
+    s32 show_squares; /* 0x02C: darkens the squares that are unpacked */
+    MapSquare squares[MAP_SQUARE_COUNT]; /* 0x030 */
     s32 marker_count; /* 0x0B0 */
     f32 zoom[MAP_COUNT]; /* 0x0B4: 0.65 to 4 */
     s32 pan_x[MAP_COUNT]; /* 0x104: the whole map is 0x10000000 */
     s32 pan_y[MAP_COUNT]; /* 0x154 */
-    u8 pad1A4[128];
+    u8 outside_circle[32][4]; /* 0x1A4: 32x32 bits, set outside the circle that the hero sees */
     s32 level; /* 0x224: the chosen level */
     s32 loaded; /* 0x228: the map on the screen, -1 none */
     s32 stash_address; /* 0x22C: packed map of the current level in IOP memory */
-    s32 stash_level; /* 0x230: its level, negative for the map without secrets (assumed) */
+    s32 stash_has_secrets; /* 0x230: 1 when it is the map for the Map-O-Matic */
     s32 stash_size; /* 0x234 */
     u8 pad238[4];
     MapHdr *hdr; /* 0x23C */
@@ -104,6 +156,7 @@ typedef struct MapState {
     s32 slot_id[MAP_SLOT_COUNT]; /* 0x28C: the map in it, -1 if none */
     s32 filling_slot; /* 0x2A0: the slot that is being read, -1 none */
     s32 slot_size[MAP_SLOT_COUNT]; /* 0x2A4: in 16-byte units */
+    s32 filter_flags[8]; /* 0x2B8: for MAP_FILTER_FLAG, by MapFilter.flag (the count is assumed) */
 } MapState;
 
 #endif /* STRUCTS_MAP_H */

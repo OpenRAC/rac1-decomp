@@ -39,13 +39,13 @@ s32 saving_data_menu2(MenuScreen *screen) {
         if (memory_card_state.err_latch != 0 || memory_card_state.card[0].result != 0 || memory_card_error_latch != 0) {
             if (pause_restart_reset_flag != 0) {
                 mode_freeze_flags |= CARD_FLAG_SAVE_FAILED;
-                mode_freeze_init(8, menu_system.current, memory_card_state.unkFC);
+                mode_freeze_init(FREEZE_SAVE_FAILED, menu_system.current, memory_card_state.unkFC);
                 memory_card_state.unkFC = 0;
                 return 0;
             } else {
                 mode_freeze_flags |= CARD_FLAG_SAVE_FAILED;
                 memory_card_state.unkFC = 0;
-                mode_freeze_init(3, menu_system.current, 0);
+                mode_freeze_init(FREEZE_CARD, menu_system.current, 0);
                 return 0;
             }
         }
@@ -112,7 +112,7 @@ s32 saving_data_menu2(MenuScreen *screen) {
     } else if (pressed & PAD_CROSS) {
         if (screen->data.save.flags & SAVE_FOR_CHALLENGE) {
             if (memory_card_state.unkFC != 0) {
-                mode_freeze_init(7, 0, 0);
+                mode_freeze_init(FREEZE_CARD_REMOVED, 0, 0);
                 goto sound;
             }
             memory_card_state.unkFC = 0;

@@ -73,7 +73,7 @@ s32 update_menu_entry_actions(MenuScreen *menu) {
             case LIST_PLAYS_SCENE:
                 message_index = menu->data.list.items[menu->data.list.selected].param.half.hi;
                 if (message_index != 0) {
-                    menu_system.scene_message = menu_action_messages[message_index];
+                    menu_system.scene_moby = menu_action_messages[message_index];
                 }
                 menu_system.close_request = MENU_CLOSE_SCENE;
                 menu_system.return_page = menu_system.current;

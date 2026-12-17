@@ -1,15 +1,16 @@
 /* The US version. The shared one, in src/overlays/shared/map_menu_filters.c, says what it does. */
 void CardMenu_AdvanceOrAlternate(void) {
-    MenuState *p = &memory_card_state;
-    if (p->v[53] == 2 && p->v[55] < 0) {
-        if (p->v[57]) {
+    MemoryCardState *card = &memory_card_state;
+
+    if (card->state == 2 && card->err < 0) {
+        if (card->buf) {
             mode_freeze_state = CARD_MENU_CREATE_FAILED;
-            mode_freeze_flags_m |= CARD_FLAG_MESSAGE;
+            mode_freeze_flags |= CARD_FLAG_MESSAGE;
         } else {
-            p->v[48] = 0;
-            p->v[55] = 7;
-            p->v[5] = 0;
-            p->v[56] = 0;
+            card->xC8 = 0;
+            card->err = CARD_DO_LOOK_FOR_SAVES;
+            card->card[0].x14 = 0;
+            card->errCard = 0;
             mode_freeze_state = CARD_MENU_HAS_SAVE;
         }
     }

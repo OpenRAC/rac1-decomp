@@ -101,7 +101,7 @@ void update_resident_gameplay_state(void) {
                     }
                 }
                 if (resident_data_0013E130.state == 0) {
-                    PauseAllSounds(0);
+                    PauseAllSounds(MENU_OPEN);
                     resident_data_001D5F70 = 14;
                     resident_data_0015F6FC[0] = 1;
                     return;

@@ -1,4 +1,5 @@
 #include "common.h"
+#include "ee_timer.h"
 #include "callees.h"
 #include "structs/misc.h"
 
@@ -17,6 +18,6 @@ extern long frm_vsync_time MACRO_ADDR;
 
 int vsync_callback(void) {
     frm_vsync_cnt++;
-    frm_vsync_time = frm_clock_time + (unsigned int)*(volatile int *)0x10000800;
+    frm_vsync_time = frm_clock_time + (unsigned int)EE_TIMER0_COUNT;
     return 0;
 }

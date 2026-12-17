@@ -1,70 +1,65 @@
-typedef struct {
-    char pad[16];
-    float v[4];
-    char pad2[36];
-    short n;
-    short x46;
-    char pad4[304];
-    Mob *m[1];
-} CTv1;
 extern int skip_frame_gp SDATA(skip_frame);
 /* The US version. The shared one, in src/overlays/shared/cutscene_and_movie_playback.c, says what it does. */
 void finish_cutscene(void) {
-    Obj *o;
-    O5A *h = (O5A *)(cd_read_state - 0);
-    char *p, *b;
-    float g, f;
+    Moby *moby;
+    struct MusicStreamState *music = &cd_read_state;
+    float *pos;
+    Hero *hero;
+    float ground, floor;
     int i;
-    if ((unsigned short)(h->x5a - 6) >= 2)
-        h->x5a = 5;
+
+    if ((unsigned short)(music->secondary.state - 6) >= 2)
+        music->secondary.state = 5;
     skip_frame_gp = 1;
     select_level_vu_chain();
     FadeToBlack(12);
     render_view_tan_half_fov = 0.63f;
-    cinematic_mode = 0;
+    cinematic_mode = GAME_MODE_PLAY;
     gFadeLvl = 0;
     UpdateViewContext();
-    for (i = 0; i < cutscene_state_c.n; i++) {
-        Mob *m = cutscene_state_c.m[i];
-        if (m) {
-            m->cls->n--;
-            m->cls->x48[m->cls->n] = 0;
-            DeleteMoby(m);
+    for (i = 0; i < cutscene_state_c.moby_count; i++) {
+        Moby *actor = cutscene_state_c.mobys[i];
+        if (actor) {
+            /* its animation is the last one of the class */
+            actor->pclass->seq_count--;
+            actor->pclass->seqs[actor->pclass->seq_count] = 0;
+            DeleteMoby(actor);
         }
     }
-    for (o = level_mobys_end; o->st != 255; o++) {
-        if (!(o->st & 0x80) && (o->type == 74 || o->type == 203))
-            o->flags &= 0xFF7F;
+    for (moby = level_mobys_end; moby->state != MOBY_LIST_END; moby++) {
+        if (!(moby->state & MOBY_GONE) && (moby->oclass == MOBY_CLASS_MINE_74 || moby->oclass == MOBY_CLASS_DECOY))
+            moby->flags &= 0xFFFF ^ MOBY_HIDDEN_BY_SCENE;
     }
-    p = &g_hero.motion.pos;
+    pos = &g_hero.motion.pos.f[0];
     HeroEnterMoveState(HERO_STATE_IDLE, 1);
-    g = probe_ground_height(p, 0, 0.5f);
-    if (2.0f < g) {
-        p -= 128;
-        if (absolute_float(*(float *)(p + 0x88) - g) < 4.5f)
-            *(float *)(p + 0x88) = g;
+    ground = probe_ground_height(pos, 0, 0.5f);
+    if (2.0f < ground) {
+        /* KEPT: back from the place to the start of the hero; with pos[2] the code is different. */
+        pos -= 32;
+        if (absolute_float(((Hero *)pos)->motion.pos.f[2] - ground) < 4.5f)
+            ((Hero *)pos)->motion.pos.f[2] = ground;
     }
-    b = (char *)&g_hero;
-    b[0x20A5] = 0;
+    hero = &g_hero;
+    hero->hide_hero = 0;
     update_hero_item_moby_flags();
-    if (((CTv1 *)&cutscene_state_c)->x46) {
-        f = probe_ground_height(cutscene_state_c.v, 0, 0.5f);
-        if (2.0f < f && absolute_float(cutscene_state_c.v[2] - f) < 2.0f)
-            cutscene_state_c.v[2] = f;
-        place_hero(cutscene_hero_pos, cutscene_hero_pos + 0x10, HERO_STATE_IDLE, 1);
+    if (cutscene_state_c.moves_hero) {
+        floor = probe_ground_height(&cutscene_state_c.hero_pos, 0, 0.5f);
+        if (2.0f < floor && absolute_float(cutscene_state_c.hero_pos.f[2] - floor) < 2.0f)
+            cutscene_state_c.hero_pos.f[2] = floor;
+        place_hero(cutscene_hero_pos, cutscene_hero_pos + 16, HERO_STATE_IDLE, 1);
     }
-    if (active_scene_trigger.a)
-        active_scene_trigger.a->flags &= ~1;
-    if (level_menu_system.p) {
-        level_menu_system.p->flags &= ~1;
-        level_menu_system.p = 0;
+    if (active_scene_trigger.moby)
+        active_scene_trigger.moby->flags &= ~MOBY_HIDDEN;
+    if (level_menu_system.scene_moby) {
+        ((Moby *)level_menu_system.scene_moby)->flags &= ~MOBY_HIDDEN;
+        level_menu_system.scene_moby = 0;
     }
-    if (active_scene_trigger.a) {
-        Fl *a = active_scene_trigger.a;
-        void *b = active_scene_trigger.b;
-        active_scene_trigger.a = 0;
-        active_scene_trigger.b = 0;
-        process_menu_entry(a, b, 1);
+    if (active_scene_trigger.moby) {
+        Moby *trigger = active_scene_trigger.moby;
+        void *entry = active_scene_trigger.entry;
+        active_scene_trigger.moby = 0;
+        active_scene_trigger.entry = 0;
+        process_menu_entry(trigger, entry, 1);
     }
     music_set_active_track_value(scale_ticks(30));
 }

@@ -8,8 +8,8 @@ s32 DrawMapScreen(MenuScreen *screen) {
     s32 slot;
     s32 free_slot;
     MapHdr *hdr;
-    u8 *cover;
-    u8 *image;
+    u8 *map_image;
+    u8 *unseen;
     s32 buffer;
     u8 *base;
     u8 *a;
@@ -85,14 +85,14 @@ s32 DrawMapScreen(MenuScreen *screen) {
         }
         fast_decompress(level_map_selection.slot[slot], level_map_selection.hdr);
         hdr = level_map_selection.hdr;
-        image = (u8 *)hdr + hdr->image_offset;
-        cover = (u8 *)hdr + hdr->cover_offset;
+        unseen = (u8 *)hdr + hdr->unseen_offset;
+        map_image = (u8 *)hdr + hdr->map_offset;
         buffer = acquire_menu_stream_buffer(0);
         if (buffer != 0) {
             base = (u8 *)level_map_selection.hdr;
             a = base + hdr->unk0 + 8;
             if (level_map_selection.level == g_current_level_index) {
-                compose_bitmap_from_mask(cover, image, cover, level_map_selection.explored);
+                compose_bitmap_from_mask(map_image, unseen, map_image, level_map_selection.hidden);
             } else {
                 if (level_visit_state[level_map_selection.level] != 0) {
                     load_map_chunk(buffer, map_coverage_pages + (level_map_selection.level << 11),
@@ -100,7 +100,7 @@ s32 DrawMapScreen(MenuScreen *screen) {
                 } else {
                     decode_map_mask(buffer, a, a, base);
                 }
-                compose_bitmap_from_mask(cover, image, cover, buffer);
+                compose_bitmap_from_mask(map_image, unseen, map_image, buffer);
             }
         }
         if (!(screen->data.raw.unk34 & MAP_SCREEN_NO_TEXTURES)) {
@@ -115,14 +115,14 @@ s32 DrawMapScreen(MenuScreen *screen) {
             level_map_selection.tex2 = register_8bit_texture(7, 7, tex + 0x20, c, level_map_selection.tex_clut_vram,
                                                              level_map_selection.tex2_vram);
             if (buffer != 0) {
-                register_8bit_texture(9, 9, cover, cover, 0x3FF000, level_map_selection.map_image_vram);
+                register_8bit_texture(9, 9, map_image, map_image, 0x3FF000, level_map_selection.map_image_vram);
             }
             flush_pending_texture_uploads();
         }
         if (buffer != 0) {
             release_menu_stream_buffer(buffer);
         }
-        level_map_selection.slot[0] = (s32)image;
+        level_map_selection.slot[0] = (s32)unseen;
         level_map_selection.loaded = level_map_selection.level;
         update_map_icons(level_map_selection.level, 0);
     }
@@ -140,7 +140,7 @@ s32 DrawMapScreen(MenuScreen *screen) {
         if (pick != -1) {
             next = pick_next_map();
             if (next != -1) {
-                stashed = (g_current_level_index + level_map_selection.stash_level == 0) ? 0 : MAP_WITH_SECRETS;
+                stashed = (g_current_level_index + level_map_selection.stash_has_secrets == 0) ? 0 : MAP_WITH_SECRETS;
                 if (stashed == next) {
                     stash_receive_data(level_map_selection.slot[pick], level_map_selection.stash_address, 0,
                                        level_map_selection.stash_size, 0);

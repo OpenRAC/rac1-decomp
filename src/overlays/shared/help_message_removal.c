@@ -1,6 +1,8 @@
-/* Shared level code following mobyutil. Starts at 0x00265558 (was mobyutil_00265558.c). */
+/* Shared level code following mobyutil: takes a help message away, and runs all mobys. Starts at 0x00265558 (was
+   mobyutil_00265558.c). */
 #include "common.h"
 #include "include_asm.h"
+#include "structs/moby.h"
 #include "game/ui/hud.h"
 #include "asm_functions/shared_levels.h"
 
@@ -8,9 +10,9 @@ extern int timed_hud_visible MACRO_ADDR;
 extern int timed_hud_frames_left MACRO_ADDR;
 extern int timed_hud_handle MACRO_ADDR;
 
-/* Removes the timed help message if it belongs to selector a; returns 1 when removed. */
-int remove_help_message_for_selector(int a) {
-    if (timed_hud_visible == a) {
+/* Takes the timed help message away if it is the one with this number. Returns 1 when it did. */
+int remove_help_message_for_selector(int message) {
+    if (timed_hud_visible == message) {
         if (timed_hud_handle != -1) {
             timed_hud_frames_left = 0;
             timed_hud_visible = 0;
@@ -22,43 +24,28 @@ int remove_help_message_for_selector(int a) {
     return 0;
 }
 
-/*
- * Builds the frame's moby update list from the level's moby array, then
- * walks that list calling each moby's per-frame update hooks.
- */
-
-typedef struct MobyRecord {
-    char pad0[32];
-    signed char state; /* +0x20 */
-    char pad1[0x28 - 0x21];
-    struct MobyRecord *next; /* +0x28 */
-    char pad2[0x34 - 0x2C];
-    unsigned short flags; /* +0x34 */
-    char pad3[0x74 - 0x36];
-    void (*updateFn)(struct MobyRecord *); /* +0x74 */
-    char pad4[0x100 - 0x78];
-} MobyRecord;
-
 extern int active_mobies;
-extern MobyRecord *suck_moby_list MACRO_ADDR;
-extern MobyRecord *moby_array_start MACRO_ADDR;
+extern Moby *suck_moby_list MACRO_ADDR;
+extern Moby *moby_array_start MACRO_ADDR;
 
+/* Runs all mobys for a frame: puts the ones that want it in a list, and then for each of them moves its animation on,
+   calls its update function and works out its matrix. */
 void link_and_update_all_mobys(void) {
-    MobyRecord *cur;
-    MobyRecord *m;
-    MobyRecord *prev;
-    unsigned char st;
+    Moby *cur;
+    Moby *m;
+    Moby *prev;
+    unsigned char state;
 
     active_mobies = 0;
     suck_moby_list = 0;
 
     m = moby_array_start;
     prev = 0;
-    st = m->state;
-    if (st != 255) {
+    state = m->state;
+    if (state != MOBY_LIST_END) {
         do {
-            if (!(st & 0x80)) {
-                if (!(m->flags & 0x2)) {
+            if (!(state & MOBY_GONE)) {
+                if (!(m->flags & MOBY_NO_UPDATE)) {
                     if (prev != 0)
                         prev->next = m;
                     else
@@ -66,9 +53,9 @@ void link_and_update_all_mobys(void) {
                     prev = m;
                 }
             }
-            m = (MobyRecord *)((char *)m + 0x100);
-            st = m->state;
-        } while (st != 255);
+            m++;
+            state = m->state;
+        } while (state != MOBY_LIST_END);
     }
     if (prev != 0)
         prev->next = 0;
@@ -76,8 +63,8 @@ void link_and_update_all_mobys(void) {
     cur = suck_moby_list;
     if (cur != 0) {
         do {
-            if (cur->state >= 0) {
-                if (!(cur->flags & 0x40)) {
+            if ((signed char)cur->state >= 0) {
+                if (!(cur->flags & MOBY_NO_ANIM)) {
                     MobyAnimAdvance(cur);
                 }
                 /* inline asm: hook call (beq/move/jal with empty slots). The original used inline asm here too: GCC
@@ -86,10 +73,10 @@ void link_and_update_all_mobys(void) {
                     int r;
                     __asm__ volatile("beq %1,$0,1f\n\tmove $4,%2\n\tjal $31,%1\n1:"
                                      : "=r"(r)
-                                     : "r"(cur->updateFn), "r"(cur)
+                                     : "r"(cur->update), "r"(cur)
                                      : "$4", "$31", "memory");
                 }
-                if (!(cur->flags & 0x4)) {
+                if (!(cur->flags & MOBY_NO_BOUNDS)) {
                     moby_build_matrix(cur);
                 }
             }

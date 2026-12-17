@@ -1,465 +1,390 @@
 /* The JP version. The shared one, in src/game/gameplay/freeze.c, says what it does. */
 void update_mode_freeze(void) {
-    Freeze *q;
-    Freeze *r5;
-    char *dp1, *dp2;
-    char *h1, *h2, *h3, *h4;
-    int t;
-    int p1, p2, p3, p4, p5, p6, p7, p8, p9, pa;
-    char *m, *m2;
-    char *c;
-    int v;
+    FreezeScreen *screen;
+    FreezeScreen *opened;
+    int frames;
+    int value; /* KEPT: the step of the race box, and then the handle of a number on the screen. */
 
     ((int (*)(void))sound_update)();
-    q = &R;
-    if (q->x4 != 0) {
-        q->x4--;
+    screen = &mode_freeze_info;
+    if (screen->open_timer != 0) {
+        screen->open_timer--;
     }
-    if (q->x2C != 0) {
-        q->x2C--;
+    if (screen->card_timer != 0) {
+        screen->card_timer--;
     }
-    switch (R.kind) {
-        case 5:
-            R.x20++;
-            t = scale_game_frame_count(90);
-            if (t < R.x20 && R.x24 != 0) {
-                R.x24--;
+    switch (mode_freeze_info.reason) {
+        case FREEZE_SAVE_ICON:
+            mode_freeze_info.frames++;
+            frames = scale_game_frame_count(90);
+            if (frames < mode_freeze_info.frames && mode_freeze_info.button_timer != 0) {
+                mode_freeze_info.button_timer--;
             }
-            r5 = &R;
-            t = scale_game_frame_count(120);
-            if (t < r5->x20 && (PAD & 0x60)) {
-                g_game_mode = 0;
+            opened = &mode_freeze_info;
+            frames = scale_game_frame_count(120);
+            if (frames < opened->frames && (pad0_pressed & (PAD_CROSS | PAD_CIRCLE))) {
+                g_game_mode = GAME_MODE_PLAY;
                 if (g_current_level_index == LEVEL_NOVALIS) {
                     memcard_Save(0, -1);
                 }
             }
             break;
-        case 8:
-            R.x20++;
-            t = scale_game_frame_count(30);
-            if (t < R.x20 && R.x24 != 0) {
-                R.x24--;
+        case FREEZE_SAVE_FAILED:
+            mode_freeze_info.frames++;
+            frames = scale_game_frame_count(30);
+            if (frames < mode_freeze_info.frames && mode_freeze_info.button_timer != 0) {
+                mode_freeze_info.button_timer--;
             }
-            if (R.x24 == 0 && (PAD & 0x60)) {
+            if (mode_freeze_info.button_timer == 0 && (pad0_pressed & (PAD_CROSS | PAD_CIRCLE))) {
                 mode_freeze_flags &= ~CARD_FLAG_MESSAGE;
-                memory_card_state_field_fc[0] = 0;
+                memory_card_state_field_fc = 0;
                 load_level_zero_preserving_progress(-1);
                 request_space_load(0);
                 screen_globals_base[0] = 1;
             }
             break;
-        case 7:
-            R.x20++;
-            t = scale_game_frame_count(30);
-            if (t < R.x20 && R.x24 != 0) {
-                R.x24--;
+        case FREEZE_CARD_REMOVED:
+            mode_freeze_info.frames++;
+            frames = scale_game_frame_count(30);
+            if (frames < mode_freeze_info.frames && mode_freeze_info.button_timer != 0) {
+                mode_freeze_info.button_timer--;
             }
-            if (R.x24 == 0 && (PAD & 0x60)) {
-                memory_card_state_field_fc[0] = 0;
+            if (mode_freeze_info.button_timer == 0 && (pad0_pressed & (PAD_CROSS | PAD_CIRCLE))) {
+                memory_card_state_field_fc = 0;
                 load_level_zero_preserving_progress(-1);
                 request_space_load(0);
                 screen_globals_base[0] = 1;
             }
             break;
-        case 4:
-            p1 = PAD;
-            if (p1 & 0x10) {
-                h1 = g_hero;
-                m = *(char **)&((struct Hero *)h1)->moby;
-                m[0x31] = 0;
-                *(int *)(m + 0x94) = 0;
-                *(unsigned short *)(m + 0x34) |= 1;
+        case FREEZE_LEAVE_GIANT_CLANK: {
+            int pressed = pad0_pressed;
+            if (pressed & PAD_TRIANGLE) {
+                Hero *hero = &g_hero;
+                Moby *moby = hero->moby;
+                moby->visible = 0;
+                moby->collision = 0;
+                moby->flags |= 1;
                 Profile_Mark_v();
-                noop_callback_k(((struct Hero *)h1)->saved_pos_rot, h1 + 0x1D10, 0, 1);
-                g_game_mode = 0;
-            } else if (p1 & 0x60) {
-                g_game_mode = 0;
+                noop_callback_k(hero->saved_pos_rot, hero->saved_pos_rot + 16, 0, 1);
+                g_game_mode = GAME_MODE_PLAY;
+            } else if (pressed & (PAD_CROSS | PAD_CIRCLE)) {
+                g_game_mode = GAME_MODE_PLAY;
             }
             break;
-        case 6:
-            switch (R.x1C) {
-                case 0:
-                    if (R.x4 == 0) {
-                        R.x1C = 1;
+        }
+        case FREEZE_VIDEO_MODE:
+            switch (mode_freeze_info.step) {
+                case VIDEO_BOX_OPENS:
+                    if (mode_freeze_info.open_timer == 0) {
+                        mode_freeze_info.step = VIDEO_ASKS_TO_TRY;
                     }
                     break;
-                case 1:
-                    p2 = PAD;
-                    if (p2 & 0x10) {
-                        g_game_mode = R.x14;
-                    } else if (p2 & 0x60) {
+                case VIDEO_ASKS_TO_TRY: {
+                    int pressed = pad0_pressed;
+                    if (pressed & PAD_TRIANGLE) {
+                        g_game_mode = mode_freeze_info.mode_before;
+                    } else if (pressed & (PAD_CROSS | PAD_CIRCLE)) {
                         FadeToBlack(4);
                         requested_video_mode[0] = 0;
-                        R.x1C = 2;
-                        R.x20 = scale_game_frame_count(600);
+                        mode_freeze_info.step = VIDEO_ASKS_TO_KEEP;
+                        mode_freeze_info.frames = scale_game_frame_count(600);
                     }
                     break;
-                case 2:
-                    if (R.x20 == 0 || --R.x20 == 0) {
-                        R.x1C = 3;
+                }
+                case VIDEO_ASKS_TO_KEEP: {
+                    int pressed;
+                    if (mode_freeze_info.frames == 0 || --mode_freeze_info.frames == 0) {
+                        mode_freeze_info.step = VIDEO_IS_BACK;
                         requested_video_mode[0] = 1;
                         break;
                     }
-                    p3 = PAD;
-                    if (p3 & 0x10) {
+                    pressed = pad0_pressed;
+                    if (pressed & PAD_TRIANGLE) {
                         FadeToBlack(4);
-                        g_game_mode = R.x14;
+                        g_game_mode = mode_freeze_info.mode_before;
                         requested_video_mode[0] = 1;
-                    } else if (p3 & 0x60) {
-                        g_game_mode = R.x14;
+                    } else if (pressed & (PAD_CROSS | PAD_CIRCLE)) {
+                        g_game_mode = mode_freeze_info.mode_before;
                         requested_video_mode[0] = 0;
                     }
                     break;
-                case 3:
-                    if (PAD & 0x60) {
-                        g_game_mode = R.x14;
+                }
+                case VIDEO_IS_BACK:
+                    if (pad0_pressed & (PAD_CROSS | PAD_CIRCLE)) {
+                        g_game_mode = mode_freeze_info.mode_before;
                     }
                     break;
                 default:
-                    g_game_mode = R.x14;
+                    g_game_mode = mode_freeze_info.mode_before;
                     break;
             }
             break;
-        case 1:
-            p4 = PAD;
+        case FREEZE_LEAVE_FLIGHT: {
+            int pressed = pad0_pressed;
             occl_fallback_mode = 2;
-            if (p4 & 0x10) {
-                g_game_mode = 0;
-                h2 = g_hero;
-                h2[0x160F] |= 1;
-            } else if (p4 & 0x60) {
-                g_game_mode = 0;
+            if (pressed & PAD_TRIANGLE) {
+                g_game_mode = GAME_MODE_PLAY;
+                g_hero.ship_flags |= 1;
+            } else if (pressed & (PAD_CROSS | PAD_CIRCLE)) {
+                g_game_mode = GAME_MODE_PLAY;
             }
             break;
-        case 2:
-            p5 = PAD;
+        }
+        case FREEZE_TITLE_ONLY: {
+            int pressed = pad0_pressed;
             occl_fallback_mode = 2;
-            if (p5 & 0x60) {
-                g_game_mode = 0;
+            if (pressed & (PAD_CROSS | PAD_CIRCLE)) {
+                g_game_mode = GAME_MODE_PLAY;
             }
             break;
-        case 0:
-            switch (R.x1C) {
-                case 0:
-                    if (R.x20 < 8) {
-                        R.x20++;
-                    } else if (R.x24 < 8) {
-                        R.x24++;
+        }
+        case FREEZE_RACE:
+            switch (mode_freeze_info.step) {
+                case RACE_BOX_OPENS:
+                    if (mode_freeze_info.box_size < 8) {
+                        mode_freeze_info.box_size++;
+                    } else if (mode_freeze_info.text_flash < 8) {
+                        mode_freeze_info.text_flash++;
                     } else {
-                        R.x1C = 1;
+                        mode_freeze_info.step = RACE_BOX_WAITS;
                     }
                     break;
-                case 1:
-                    p6 = PAD;
-                    if (p6 & 0x60) {
-                        R.x1C = 2;
-                    } else if (p6 & 0x810) {
-                        R.x1C = 3;
+                case RACE_BOX_WAITS: {
+                    int pressed = pad0_pressed;
+                    if (pressed & (PAD_CROSS | PAD_CIRCLE)) {
+                        mode_freeze_info.step = RACE_BOX_QUITS;
+                    } else if (pressed & (PAD_START | PAD_TRIANGLE)) {
+                        mode_freeze_info.step = RACE_BOX_CONTINUES;
                     }
                     break;
-                case 2:
-                case 3:
-                    if (R.x24 != 0) {
-                        R.x24--;
+                }
+                case RACE_BOX_QUITS:
+                case RACE_BOX_CONTINUES:
+                    if (mode_freeze_info.text_flash != 0) {
+                        mode_freeze_info.text_flash--;
                         break;
                     }
-                    if (R.x20 != 0) {
-                        R.x20--;
+                    if (mode_freeze_info.box_size != 0) {
+                        mode_freeze_info.box_size--;
                         break;
                     }
-                    v = R.x1C;
-                    if (v == 2) {
-                        h3 = g_hero;
-                        v = *(int *)(h3 + 0x880);
-                        if (v != -1) {
-                            set_hud_element_flags(v, 0);
-                            *(int *)(h3 + 0x880) = -1;
+                    value = mode_freeze_info.step;
+                    if (value == RACE_BOX_QUITS) {
+                        Hero *hero = &g_hero;
+                        value = hero->trick_hud_handle;
+                        if (value != -1) {
+                            set_hud_element_flags(value, 0);
+                            hero->trick_hud_handle = -1;
                         }
                         decrement_resource_counter();
-                        t = scale_game_frame_count(0x1068);
-                        if (t < *(int *)(h3 + 0x19C)) {
+                        frames = scale_game_frame_count(4200);
+                        if (frames < hero->control_mode_timer) {
                             if (g_current_level_index == LEVEL_RILGAR) {
-                                rilgar_hoverboard_races_finished = rilgar_hoverboard_races_finished + 1;
+                                rilgar_hoverboard_races_finished++;
                             } else if (g_current_level_index == LEVEL_KALEBO3) {
-                                kalebo3_hoverboard_races_finished = kalebo3_hoverboard_races_finished + 1;
+                                kalebo3_hoverboard_races_finished++;
                             }
                         }
-                        g_game_mode = 0;
+                        g_game_mode = GAME_MODE_PLAY;
                         Music_QueueTrack(0, 8);
-                        noop_callback_k(D_00141150, D_00141150 + 0x10, 0, 1);
+                        noop_callback_k(D_00141150, D_00141150 + 16, 0, 1);
                         break;
                     }
-                    g_game_mode = 0;
-                    h4 = g_hero;
-                    if (*(short *)(h4 + 0x89A) >= 3) {
-                        *(short *)(h4 + 0x89A) = *(unsigned short *)(h4 + 0x89A) - 1;
-                        m2 = *(char **)(h4 + 0x890);
-                        m2[0xBC] = 3;
+                    g_game_mode = GAME_MODE_PLAY;
+                    {
+                        Hero *hero = &g_hero;
+                        if (hero->race_lap >= 3) {
+                            hero->race_lap--;
+                            hero->race_prize_giver->command = 3;
+                        }
                     }
                     break;
             }
             break;
-        case 3:
-            dp1 = memory_card_state;
-            if (*(int *)(dp1 + 0xB0) == 1) {
+        case FREEZE_CARD:
+            if (memory_card_state.card[0].request == 1) {
                 break;
             }
-            R.x20++;
-            t = scale_game_frame_count(30);
-            if (t < R.x20 && R.x24 != 0) {
-                R.x24--;
+            mode_freeze_info.frames++;
+            frames = scale_game_frame_count(30);
+            if (frames < mode_freeze_info.frames && mode_freeze_info.button_timer != 0) {
+                mode_freeze_info.button_timer--;
             }
-            v = mode_freeze_state - 1;
-            switch (v) {
-                case CARD_MENU_REMOVED - 1:
-                    if (R.x24 == 0 && (PAD & 0x60)) {
+            switch (mode_freeze_state) {
+                case CARD_MENU_REMOVED:
+                    if (mode_freeze_info.button_timer == 0 && (pad0_pressed & (PAD_CROSS | PAD_CIRCLE))) {
                         mode_freeze_flags &= ~CARD_FLAG_REMOVED;
-                        g_game_mode = R.x14;
+                        g_game_mode = mode_freeze_info.mode_before;
                     }
                     break;
-                case CARD_MENU_ASK_FORMAT - 1:
-                    if (R.x24 == 0 && (PAD & 0x60)) {
+                case CARD_MENU_ASK_FORMAT:
+                    if (mode_freeze_info.button_timer == 0 && (pad0_pressed & (PAD_CROSS | PAD_CIRCLE))) {
                         mode_freeze_flags |= CARD_FLAG_FORMAT;
                         break;
                     }
-                    if (R.x4 == 0 && (PAD & 0x10)) {
-                        {
-                            int fl = mode_freeze_flags;
-                            fl |= CARD_FLAG_NO;
-                            fl &= ~CARD_FLAG_SAVE;
-                            fl &= ~CARD_FLAG_LOAD;
-                            mode_freeze_flags = fl;
-                        }
+                    if (mode_freeze_info.open_timer == 0 && (pad0_pressed & PAD_TRIANGLE)) {
+                        refuse_card_question();
                         if (boot_level_active == 0) {
-                            g_game_mode = R.x14;
+                            g_game_mode = mode_freeze_info.mode_before;
                         }
                     }
                     break;
-                case CARD_MENU_ASK_CREATE - 1:
-                    if (R.x24 == 0 && (PAD & 0x60)) {
+                case CARD_MENU_ASK_CREATE:
+                    if (mode_freeze_info.button_timer == 0 && (pad0_pressed & (PAD_CROSS | PAD_CIRCLE))) {
                         mode_freeze_flags |= CARD_FLAG_CREATE;
                         break;
                     }
-                    if (R.x4 == 0 && (PAD & 0x10)) {
-                        {
-                            int fl = mode_freeze_flags;
-                            fl |= CARD_FLAG_NO;
-                            fl &= ~CARD_FLAG_SAVE;
-                            fl &= ~CARD_FLAG_LOAD;
-                            mode_freeze_flags = fl;
-                        }
+                    if (mode_freeze_info.open_timer == 0 && (pad0_pressed & PAD_TRIANGLE)) {
+                        refuse_card_question();
                         if (boot_level_active == 0) {
-                            g_game_mode = R.x14;
+                            g_game_mode = mode_freeze_info.mode_before;
                         }
                     }
                     break;
-                case CARD_MENU_LOAD_FAILED - 1:
-                    if (R.x24 == 0 && (PAD & 0x60)) {
-                        {
-                            int fl = mode_freeze_flags;
-                            fl &= ~CARD_FLAG_MESSAGE;
-                            fl &= ~CARD_FLAG_AUTO_SAVE_FAILED;
-                            fl &= ~CARD_FLAG_SAVE;
-                            fl &= ~CARD_FLAG_LOAD;
-                            mode_freeze_flags = fl;
-                        }
+                case CARD_MENU_LOAD_FAILED:
+                    if (mode_freeze_info.button_timer == 0 && (pad0_pressed & (PAD_CROSS | PAD_CIRCLE))) {
+                        close_card_message();
                         if (boot_level_active != 0) {
-                            g_game_mode = R.x14;
+                            g_game_mode = mode_freeze_info.mode_before;
                         } else {
-                            dp2 = memory_card_state;
-                            *(int *)(dp2 + 0xFC) = 0;
+                            memory_card_state.unkFC = 0;
                             space_load_level = -1;
                             space_load_pending = 1;
                             space_load_in_progress = 1;
                         }
                     }
                     break;
-                case CARD_MENU_FORMAT_FAILED - 1:
-                case CARD_MENU_CREATE_FAILED - 1:
-                case CARD_MENU_SAVE_FAILED - 1:
-                    if (R.x24 == 0 && (PAD & 0x60)) {
-                        g_game_mode = R.x14;
-                        {
-                            int fl = mode_freeze_flags;
-                            fl &= ~CARD_FLAG_MESSAGE;
-                            fl &= ~CARD_FLAG_AUTO_SAVE_FAILED;
-                            fl &= ~CARD_FLAG_SAVE;
-                            fl &= ~CARD_FLAG_LOAD;
-                            mode_freeze_flags = fl;
-                        }
+                case CARD_MENU_FORMAT_FAILED:
+                case CARD_MENU_CREATE_FAILED:
+                case CARD_MENU_SAVE_FAILED:
+                    if (mode_freeze_info.button_timer == 0 && (pad0_pressed & (PAD_CROSS | PAD_CIRCLE))) {
+                        g_game_mode = mode_freeze_info.mode_before;
+                        close_card_message();
                     }
                     break;
-                case CARD_MENU_READY - 1:
-                case CARD_MENU_HAS_SAVE - 1:
-                    g_game_mode = R.x14;
-                    pause_current_action_list[0] = R.x18;
+                case CARD_MENU_READY:
+                case CARD_MENU_HAS_SAVE:
+                    g_game_mode = mode_freeze_info.mode_before;
+                    pause_current_action_list = mode_freeze_info.page;
                     break;
-                case CARD_MENU_NO_SAVE - 1:
+                case CARD_MENU_NO_SAVE:
                     if (freeze_prompt_override_flag == 0) {
                         break;
                     }
-                    if (R.x24 == 0 && (PAD & 0x10)) {
-                        {
-                            int fl = mode_freeze_flags;
-                            fl &= ~CARD_FLAG_SAVE;
-                            fl &= ~CARD_FLAG_LOAD;
-                            mode_freeze_flags = fl;
-                        }
-                        g_game_mode = R.x14;
+                    if (mode_freeze_info.button_timer == 0 && (pad0_pressed & PAD_TRIANGLE)) {
+                        forget_card_request();
+                        g_game_mode = mode_freeze_info.mode_before;
                     }
                     break;
-                case CARD_MENU_FULL - 1:
+                case CARD_MENU_FULL: {
+                    int pressed;
                     if (boot_level_active != 0 && freeze_prompt_override_flag == 0) {
-                        if (R.x24 != 0) {
+                        if (mode_freeze_info.button_timer != 0) {
                             break;
                         }
-                        p9 = PAD;
-                        if (p9 & 0x60) {
+                        pressed = pad0_pressed;
+                        if (pressed & (PAD_CROSS | PAD_CIRCLE)) {
                             load_and_initialize_level_chunk();
-                            {
-                                int fl = mode_freeze_flags;
-                                fl &= ~CARD_FLAG_SAVE;
-                                fl &= ~CARD_FLAG_LOAD;
-                                fl |= CARD_FLAG_NO;
-                                mode_freeze_flags = fl;
-                            }
+                            forget_and_refuse();
                             request_space_load(0);
                             screen_globals_base[0] = 1;
                             break;
                         }
-                        if (p9 & 0x10) {
-                            {
-                                int fl = mode_freeze_flags;
-                                fl &= ~CARD_FLAG_SAVE;
-                                fl &= ~CARD_FLAG_LOAD;
-                                mode_freeze_flags = fl;
-                            }
-                            g_game_mode = R.x14;
+                        if (pressed & PAD_TRIANGLE) {
+                            forget_card_request();
+                            g_game_mode = mode_freeze_info.mode_before;
                         }
                         break;
                     }
                     /* fall through */
-                case CARD_MENU_START - 1:
-                case CARD_MENU_UNFORMATTED - 1:
-                    if (R.x24 == 0 && (PAD & 0x10)) {
-                        {
-                            int fl = mode_freeze_flags;
-                            fl &= ~CARD_FLAG_SAVE;
-                            fl &= ~CARD_FLAG_LOAD;
-                            mode_freeze_flags = fl;
-                        }
-                        g_game_mode = R.x14;
+                }
+                case CARD_MENU_START:
+                case CARD_MENU_UNFORMATTED:
+                    if (mode_freeze_info.button_timer == 0 && (pad0_pressed & PAD_TRIANGLE)) {
+                        forget_card_request();
+                        g_game_mode = mode_freeze_info.mode_before;
                     }
                     break;
-                case CARD_MENU_BEGIN_UNFORMATTED - 1:
-                case CARD_MENU_BEGIN_NO_SAVE - 1:
-                    if (R.x24 != 0) {
+                case CARD_MENU_BEGIN_UNFORMATTED:
+                case CARD_MENU_BEGIN_NO_SAVE: {
+                    int pressed;
+                    if (mode_freeze_info.button_timer != 0) {
                         break;
                     }
-                    pa = PAD;
-                    if (pa & 0x60) {
+                    pressed = pad0_pressed;
+                    if (pressed & (PAD_CROSS | PAD_CIRCLE)) {
                         load_and_initialize_level_chunk();
-                        {
-                            int fl = mode_freeze_flags;
-                            fl &= ~CARD_FLAG_SAVE;
-                            fl &= ~CARD_FLAG_LOAD;
-                            fl |= CARD_FLAG_NO;
-                            mode_freeze_flags = fl;
-                        }
+                        forget_and_refuse();
                         request_space_load(0);
                         screen_globals_base[0] = 1;
                         break;
                     }
-                    if (pa & 0x10) {
+                    if (pressed & PAD_TRIANGLE) {
                         mode_freeze_flags |= CARD_FLAG_NO;
-                        g_game_mode = R.x14;
+                        g_game_mode = mode_freeze_info.mode_before;
                     }
                     break;
-                case CARD_MENU_CHECK_CARD - 1:
-                    if (boot_level_active == 0) {
-                        goto cardb;
-                    }
-                    if (freeze_prompt_override_flag != 0) {
-                        goto set20;
-                    }
-                    if (R.x24 != 0) {
+                }
+                case CARD_MENU_CHECK_CARD:
+                    if (boot_level_active != 0) {
+                        if (freeze_prompt_override_flag == 0) {
+                            PadState *pad;
+
+                            if (mode_freeze_info.button_timer != 0) {
+                                break;
+                            }
+                            pad = &g_controller_state;
+                            if (pad->pressed & (PAD_CROSS | PAD_CIRCLE)) {
+                                load_and_initialize_level_chunk();
+                                forget_card_request();
+                                request_space_load(0);
+                                screen_globals_base[0] = 1;
+                            }
+                            if (mode_freeze_info.button_timer != 0) {
+                                break;
+                            }
+                            if (pad->pressed & PAD_TRIANGLE) {
+                                refuse_card_question();
+                                g_game_mode = mode_freeze_info.mode_before;
+                            }
+                            break;
+                        }
+                    } else if (pause_restart_reset_flag != 0) {
+                        int pressed;
+
+                        if (mode_freeze_info.button_timer != 0) {
+                            break;
+                        }
+                        pressed = pad0_pressed;
+                        if (pressed & PAD_TRIANGLE) {
+                            g_game_mode = mode_freeze_info.mode_before;
+                            refuse_card_question();
+                        }
+                        if (pressed & (PAD_CROSS | PAD_CIRCLE)) {
+                            load_level_zero_preserving_progress(-1);
+                            request_space_load(0);
+                            screen_globals_base[0] = 1;
+                        }
                         break;
                     }
-                    c = g_controller_state;
-                    if (*(int *)(c + 0x1A4) & 0x60) {
-                        load_and_initialize_level_chunk();
-                        {
-                            int fl = mode_freeze_flags;
-                            fl &= ~CARD_FLAG_SAVE;
-                            fl &= ~CARD_FLAG_LOAD;
-                            mode_freeze_flags = fl;
-                        }
-                        request_space_load(0);
-                        screen_globals_base[0] = 1;
-                    }
-                    if (R.x24 != 0) {
+                    if (mode_freeze_info.button_timer != 0) {
                         break;
                     }
-                    if (*(int *)(c + 0x1A4) & 0x10) {
-                        {
-                            int fl = mode_freeze_flags;
-                            fl |= CARD_FLAG_NO;
-                            fl &= ~CARD_FLAG_SAVE;
-                            fl &= ~CARD_FLAG_LOAD;
-                            mode_freeze_flags = fl;
-                        }
-                        g_game_mode = R.x14;
+                    if (pad0_pressed & PAD_TRIANGLE) {
+                        refuse_card_question();
+                        g_game_mode = mode_freeze_info.mode_before;
                     }
                     break;
-                cardb:
-                    if (pause_restart_reset_flag == 0) {
-                        goto set20;
-                    }
-                    if (R.x24 != 0) {
-                        break;
-                    }
-                    p8 = PAD;
-                    if (p8 & 0x10) {
-                        g_game_mode = R.x14;
-                        {
-                            int fl = mode_freeze_flags;
-                            fl |= CARD_FLAG_NO;
-                            fl &= ~CARD_FLAG_SAVE;
-                            fl &= ~CARD_FLAG_LOAD;
-                            mode_freeze_flags = fl;
-                        }
-                    }
-                    if (p8 & 0x60) {
-                        load_level_zero_preserving_progress(-1);
-                        request_space_load(0);
-                        screen_globals_base[0] = 1;
-                    }
-                    break;
-                set20:
-                    if (R.x24 != 0) {
-                        break;
-                    }
-                    if (PAD & 0x10) {
-                        {
-                            int fl = mode_freeze_flags;
-                            fl |= CARD_FLAG_NO;
-                            fl &= ~CARD_FLAG_SAVE;
-                            fl &= ~CARD_FLAG_LOAD;
-                            mode_freeze_flags = fl;
-                        }
-                        g_game_mode = R.x14;
-                    }
-                    break;
-                case CARD_MENU_FORMATTED - 1:
+                case CARD_MENU_FORMATTED:
                     if (boot_level_active == 0 || (mode_freeze_flags & (CARD_FLAG_SAVE | CARD_FLAG_LOAD)) != 0) {
                         break;
                     }
-                    g_game_mode = R.x14;
+                    g_game_mode = mode_freeze_info.mode_before;
                     break;
             }
             break;
     }
-    if ((unsigned int)(g_game_mode - 3) >= 2) {
+    if ((unsigned int)(g_game_mode - GAME_MODE_MENU) >= 2) {
         snd_ContinueAllSoundsInGroup(29);
         music_Unpause();
         snd_FlushSoundCommands();

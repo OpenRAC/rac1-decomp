@@ -285,26 +285,6 @@ CAMERA_AT(CameraSystem, underwater, 0x394);
 CAMERA_AT(CameraSystem, frames, 0x398);
 CAMERA_SIZE(CameraSystem, 0x3A0);
 
-/* What still runs each frame. DEBUG_RUN_STEPS: all of it, but only in frames in which L3 is pressed. */
-enum DebugRunFlags {
-    DEBUG_RUN_HERO = 0x1,
-    DEBUG_RUN_MOBYS = 0x2,
-    DEBUG_RUN_PARTS = 0x4,
-    DEBUG_RUN_CAMERA = 0x8,
-    DEBUG_RUN_STEPS = 0x10
-};
-
-/* The debug free camera (D_0018C418, level D_L00_0016C158; update_debug_camera). */
-typedef struct DebugFreeCam {
-    u8 pad00[8];
-    s32 flags;                 /* 0x08 enum DebugRunFlags */
-    u8 pad0C[8];
-    s32 active;                /* 0x14 nonzero: the camera code stops writing gCamera's view */
-    u8 pad18[4];
-    s32 unk1C;                 /* 0x1C cleared on a level load (transition.c) */
-} DebugFreeCam;
-CAMERA_AT(DebugFreeCam, active, 0x14);
-
 /*
  * The states that Camera.state_buf points to. Each camera type has its own layout in the same CAMERA_STATE_SIZE bytes.
  */

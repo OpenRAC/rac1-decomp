@@ -511,7 +511,7 @@ struct MenuSystem {
     s32 kept_save; /* 0x0E0: buffer with the game as it was at the start of the last level (assumed) */
     s32 action_value; /* 0x0E4: movie, scene or level of close_request */
     f32 saved_tan_half_fov; /* 0x0E8 */
-    s32 scene_message; /* 0x0EC: from menu_action_messages */
+    s32 scene_moby; /* 0x0EC: address of the moby that is hidden while the scene of close_request plays, 0 none */
     struct MenuPage *return_page; /* 0x0F0: open here the next time, after a movie from the menu; 0 none */
     s32 return_state; /* 0x0F4: its MenuState */
     s32 unkF8; /* 0x0F8: read by pause_all_sounds */
@@ -537,7 +537,7 @@ struct MenuSystem {
     s32 saved_decode_mode; /* 0x130: decode_mode from before a movie of the menu */
     s32 unk134; /* 0x134: hides the grids with GRID_HIDDEN_BY_134 */
     s32 clank_is_away; /* 0x138: hides the grids with GRID_NEEDS_CLANK */
-    s32 unk13C; /* 0x13C: written by FUN_00218d78 */
+    s32 card_icon_hidden; /* 0x13C: set by the page with the card; the level loop draws no turning icon then */
     s32 unk140; /* 0x140: oclass at the last resource table select */
     s32 last_resource_table_toggle; /* 0x144: resource_table_toggle at the last select */
     s32 select_cooldown; /* 0x148: PAL only, counts down to 0 */

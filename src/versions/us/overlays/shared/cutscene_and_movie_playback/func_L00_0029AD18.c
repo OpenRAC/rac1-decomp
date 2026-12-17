@@ -5,14 +5,14 @@ void play_queued_movie(void) {
     music_Stop();
     snd_StreamSafeCdSync(0);
     for (;;) {
-        char *ld = memory_card_state;
-        if (*(int *)(ld + 0xD4) < 3 && *(int *)(ld + 0xDC) < 0) {
+        MemoryCardState *card = (MemoryCardState *)memory_card_state;
+        if (card->state < 3 && card->err < 0) {
             break;
         }
         memcard_update_state();
     }
-    play_mpeg_movie(queued_movie_request, movie_request_source_mode, (movie_request_decoder_buffer + 0x3F) & ~0x3F,
-                    (movie_request_decoder_state + 0x3F) & ~0x3F, movie_request_audio_context);
+    play_mpeg_movie(queued_movie_request, movie_request_source_mode, (movie_request_decoder_buffer + 63) & ~63,
+                    (movie_request_decoder_state + 63) & ~63, movie_request_audio_context);
     sce_cd_sync_s(0);
     movie_exit_to_gameplay();
 }

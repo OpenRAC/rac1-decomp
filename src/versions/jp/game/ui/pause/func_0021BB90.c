@@ -58,18 +58,18 @@ s32 update_menu_entry_actions(MenuScreen *menu) {
                 Moby_PlaySound(0, 17, menu->moby);
                 menu_system.unk150 = 0;
                 mode_freeze_flags = (mode_freeze_flags | CARD_FLAG_SAVE) & ~CARD_FLAG_LOAD;
-                mode_freeze_init(3, menu->data.list.items[menu->data.list.selected].param.value, 0);
+                mode_freeze_init(FREEZE_CARD, menu->data.list.items[menu->data.list.selected].param.value, 0);
                 break;
             case LIST_LOADS:
                 Moby_PlaySound(0, 17, menu->moby);
                 mode_freeze_flags = (mode_freeze_flags | CARD_FLAG_LOAD) & ~CARD_FLAG_SAVE;
-                mode_freeze_init(3, menu->data.list.items[menu->data.list.selected].param.value, 0);
+                mode_freeze_init(FREEZE_CARD, menu->data.list.items[menu->data.list.selected].param.value, 0);
                 menu_system.unk150 = 1;
                 break;
             case LIST_PLAYS_SCENE:
                 message_index = menu->data.list.items[menu->data.list.selected].param.half.hi;
                 if (message_index != 0) {
-                    menu_system.scene_message = menu_action_messages[message_index];
+                    menu_system.scene_moby = menu_action_messages[message_index];
                 }
                 menu_system.close_request = MENU_CLOSE_SCENE;
                 menu_system.return_page = menu_system.current;

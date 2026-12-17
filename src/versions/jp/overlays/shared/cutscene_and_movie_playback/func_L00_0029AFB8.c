@@ -1,56 +1,58 @@
-extern int D_J_00173AF0[];
+extern int D_J_00173AF0[]; /* slideshow_slide_durations */
 /* The JP version. The shared one, in src/overlays/shared/cutscene_and_movie_playback.c, says what it does. */
 void update_slideshow(void) {
-    int t, i, r;
-    int *src, *dst;
-    float f;
+    int column, i, file;
+    int *source, *destination;
+    float fade;
+
     update_audio_stream_until_idle(0);
-    f = *(float *)&gFadeLvl - 0.05f;
-    *(float *)&gFadeLvl = f;
-    if (f < 0.0f) {
-        *(float *)&gFadeLvl = 0.0f;
+    fade = gFadeLvl - 0.05f;
+    gFadeLvl = fade;
+    if (fade < 0.0f) {
+        gFadeLvl = 0.0f;
     }
-    if (IST == 0) {
-        if (ITMR >= D_J_00173AF0[IIDX] - 0x24) {
+    if (slideshow.state == SLIDESHOW_SHOWS) {
+        if (slideshow.time >= D_J_00173AF0[slideshow.slide] - SLIDE_CHANGE_FRAMES) {
             if (*(short *)cd_read_active != 0) {
                 update_audio_stream_until_idle(1);
             }
-            if (IIDX < 37) {
-                ICNT = -1;
-                IST = 1;
+            if (slideshow.slide < 37) {
+                slideshow.column = -1;
+                slideshow.state = SLIDESHOW_CHANGES;
             } else {
                 end_slideshow();
                 return;
             }
         }
-    } else if (IST == 1) {
+    } else if (slideshow.state == SLIDESHOW_CHANGES) {
         VU1_syncChain(1);
-        t = ICNT;
-        if (t < 32) {
-            src = (int *)slideshow[3];
-            dst = (int *)slideshow[2];
-            src += t;
-            dst += t;
-            for (i = 0; i <= 0x37FFF; i += 32) {
-                *dst = *src;
-                dst += 32;
-                src += 32;
+        column = slideshow.column;
+        if (column < SLIDE_COLUMNS) {
+            source = (int *)slideshow.next;
+            destination = (int *)slideshow.shown;
+            source += column;
+            destination += column;
+            for (i = 0; i < SLIDE_MEMORY / 4; i += SLIDE_COLUMNS) {
+                *destination = *source;
+                destination += SLIDE_COLUMNS;
+                source += SLIDE_COLUMNS;
             }
-        } else if (t >= 36) {
-            IST = 0;
-            ICNT = -1;
-            IIDX = IIDX + 1;
-            r = IIDX % 20;
+        } else if (column >= SLIDE_CHANGE_FRAMES) {
+            slideshow.state = SLIDESHOW_SHOWS;
+            slideshow.column = -1;
+            slideshow.slide = slideshow.slide + 1;
+            file = slideshow.slide % 20;
             if (pal_mode != 0) {
-                start_audio_stream_read(slideshow[3], disc_table.alt[r].a, disc_table.alt[r].b);
+                start_audio_stream_read(slideshow.next, disc_table.slides_50hz[file].sector,
+                                        disc_table.slides_50hz[file].size);
             } else {
-                start_audio_stream_read(slideshow[3], disc_table.normal[r].a, disc_table.normal[r].b);
+                start_audio_stream_read(slideshow.next, disc_table.slides[file].sector, disc_table.slides[file].size);
             }
         }
     }
-    ICNT = ICNT + 1;
-    ITMR = ITMR + 1;
-    if (*(int *)(&pad0_pressed) & 0x800) {
+    slideshow.column = slideshow.column + 1;
+    slideshow.time = slideshow.time + 1;
+    if (*(int *)(&pad0_pressed) & PAD_START) {
         end_slideshow();
     }
     sound_update();

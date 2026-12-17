@@ -42,6 +42,21 @@ struct MobyClass {
     struct AnimSeq *seqs[1];          /* animation sequences, indexed by Moby.seq */
 };
 
+/* Moby.flags, the ones that are clear so far (docs/game/data-structures.md) */
+enum MobyFlags {
+    MOBY_HIDDEN = 0x1, /* not drawn */
+    MOBY_NO_UPDATE = 0x2, /* not in the list of the mobys to update */
+    MOBY_NO_BOUNDS = 0x4, /* its matrix and bounds are not worked out again each frame */
+    MOBY_GLOWS = 0x10, /* glow_color */
+    MOBY_NO_ANIM = 0x40, /* its animation does not go on */
+    MOBY_HIDDEN_BY_SCENE = 0x80, /* not drawn while a scene plays */
+    MOBY_HAS_SHADOW = 0x400
+};
+
+/* Moby.state: from here on the moby is not there (any more), and 255 ends the list of the mobys. */
+#define MOBY_GONE 0x80
+#define MOBY_LIST_END 255
+
 struct Moby {
     Vec4f bsphere;
     Vec4f pos;

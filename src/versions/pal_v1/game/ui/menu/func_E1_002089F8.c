@@ -5,7 +5,7 @@ void func_E1_002089F8(void) {
 
     if (b->state < 3 && b->err < 0) {
         if (b->err_latch != 0) {
-            mode_freeze_init(3, 0);
+            mode_freeze_init(FREEZE_CARD, 0);
             mode_freeze_state = CARD_MENU_SAVE_FAILED;
             mode_freeze_flags |= CARD_FLAG_MESSAGE;
         } else {

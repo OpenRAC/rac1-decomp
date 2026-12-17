@@ -1,14 +1,15 @@
-extern char memory_card_state[];
+extern MemoryCardState memory_card_state;
 /* The US version. The shared one, in src/overlays/shared/level_runtime_and_menus.c, says what it does. */
 void run_level_main_loop(void) {
     int i;
-    int v;
-    int quit;
-    int full;
+    int game_mode;
+    int reload;
+    int respawn;
     int one;
     int per;
-    char *q;
+    MemoryCardState *card;
 
+    /* Clears the memory of the level: 16 bytes at a time when it is aligned. */
     if (((level_bss_end_r - level_bss_start_r) & 0xF) == 0 && ((unsigned int)level_bss_start_r & 0xF) == 0) {
         FastMemZero16(level_bss_start_r, level_bss_end_r - level_bss_start_r);
     } else {
@@ -19,16 +20,16 @@ void run_level_main_loop(void) {
     }
     init_stash();
     cinematic_mode_frames_r = 0;
-    cinematic_mode_r = 6;
+    cinematic_mode_r = GAME_MODE_SPACE;
     one = 1;
     init_level_runtime_state();
-    ((Music *)cd_read_state_r)->track = 0;
+    cd_read_state_r.primary.track = 0;
     load_level_archive_resources(1, 0);
-    ((Cam *)g_debug_menu_r)->f8 = 15;
-    ((Cam *)g_debug_menu_r)->f30 = pal_mode_r;
-    ((Cam *)g_debug_menu_r)->f38 = -1;
-    ((Cam *)g_debug_menu_r)->fC = one;
-    ((Cam *)g_debug_menu_r)->actuator_enabled = one;
+    gDebugFreeCamLvl_r.run_flags = DEBUG_RUN_ALL;
+    gDebugFreeCamLvl_r.television_mode = pal_mode_r;
+    gDebugFreeCamLvl_r.scene = -1;
+    gDebugFreeCamLvl_r.column = one;
+    gDebugFreeCamLvl_r.actuator = one;
     reset_draw_config();
     initialize_level_map_archive_r();
     init_hud();
@@ -37,9 +38,10 @@ void run_level_main_loop(void) {
     rendered_frame_count_r = 0;
     sce_gs_sync_v(0);
     PutDispBuffer();
-    music_StartTrack(((Music *)cd_read_state_r)->track, 1, 0x400);
+    music_StartTrack(cd_read_state_r.primary.track, 1, 1024);
+    /* The music waits for the end of the flight, but not on Novalis until Kerwan is open. */
     if ((g_current_level_index_r == one && level_available_base_r[0] == 0) ||
-        (g_current_level_index_r == LEVEL_VELDIN1 && D_0013D498_2465F8[0] != 0)) {
+        (g_current_level_index_r == LEVEL_VELDIN1 && VELDIN_MUSIC_FLAG != 0)) {
         music_Unpause();
     } else {
         music_Pause(0);
@@ -47,22 +49,23 @@ void run_level_main_loop(void) {
     if (level_visit_state_r[g_current_level_index_r] == 0) {
         level_visit_state_r[g_current_level_index_r] = 1;
     }
+    /* The visits are counted in the table of the items: the row of the item with the number of this level. */
     if (item_usage_r[g_current_level_index_r].count < 0xFFFF) {
         item_usage_r[g_current_level_index_r].count++;
     }
     per = 600;
-    if (scale_ticks(gameplay_event_frame_count_r) / per > item_usage_r[g_current_level_index_r].minutes) {
-        item_usage_r[g_current_level_index_r].minutes = scale_ticks(gameplay_event_frame_count_r) / 600;
+    if (scale_ticks(gameplay_event_frame_count_r) / per > item_usage_r[g_current_level_index_r].last_time) {
+        item_usage_r[g_current_level_index_r].last_time = scale_ticks(gameplay_event_frame_count_r) / 600;
     }
-    item_usage_r[g_current_level_index_r].flags =
-        item_usage_r[g_current_level_index_r].flags | (1 << g_current_level_index_r) | 0x80000000;
+    item_usage_r[g_current_level_index_r].level_mask =
+        item_usage_r[g_current_level_index_r].level_mask | (1 << g_current_level_index_r) | 0x80000000;
     snd_reenable_command_flush();
 
     while (level_loop_exit_requested_r == 0) {
-        quit = 0;
-        full = 0;
-        frm_clock_time_r += (unsigned int)*(volatile int *)0x10000800;
-        *(volatile int *)0x10000800 = 0;
+        reload = 0;
+        respawn = 0;
+        frm_clock_time_r += (unsigned int)EE_TIMER0_COUNT;
+        EE_TIMER0_COUNT = 0;
         frame_roll_counter();
         skip_frame_r = 0;
         VU1_sendChain();
@@ -71,53 +74,53 @@ void run_level_main_loop(void) {
         AA_BlurPass();
         PutDrawBufferLarge();
         snd_FlushSoundCommands();
-        v = cinematic_mode_r;
-        switch (v) {
-            case -1:
+        game_mode = cinematic_mode_r;
+        switch (game_mode) {
+            case GAME_MODE_DEBUG_MENU:
                 UpdatePadL00();
                 update_debug_menu();
                 draw_debug_menu();
                 break;
-            case 0:
+            case GAME_MODE_PLAY:
                 UpdatePadL00();
                 handle_pause_input();
                 draw_debug_profiler_if_enabled();
                 break;
-            case 1:
+            case GAME_MODE_MOVIE:
                 play_queued_movie();
                 break;
-            case 2:
+            case GAME_MODE_CUTSCENE:
                 UpdatePadL00();
                 update_cutscene_playback();
                 prepare_debug_profiler_render();
                 break;
-            case 3:
+            case GAME_MODE_MENU:
                 UpdatePadL00();
                 update_pause_menu();
                 draw_page_contents();
                 break;
-            case 4:
+            case GAME_MODE_MESSAGE:
                 UpdatePadL00();
                 update_mode_freeze();
                 draw_dialog_background_and_text();
                 break;
-            case 5:
+            case GAME_MODE_VENDOR:
                 UpdatePadL00();
                 update_vendor_menu();
                 draw_vendor_screen();
                 break;
-            case 6:
+            case GAME_MODE_SPACE:
                 UpdatePadL00();
                 update_resident_gameplay_state();
                 dispatch_game_state_update();
                 break;
-            case 7:
+            case GAME_MODE_SLIDESHOW:
                 UpdatePadL00();
                 update_slideshow();
                 draw_framebuffer_with_timed_text();
                 break;
         }
-        if (cinematic_mode_r != v) {
+        if (cinematic_mode_r != game_mode) {
             cinematic_mode_frames_r = 0;
         } else {
             cinematic_mode_frames_r = cinematic_mode_frames_r + 1;
@@ -129,49 +132,52 @@ void run_level_main_loop(void) {
         }
         memcard_update_state();
         Menu_RunStateHandler_r();
-        if (*(int *)((q = memory_card_state) + 0xD4) >= 3 || *(int *)(q + 0xDC) >= 0) {
-            if (((Gs *)level_menu_system_r)->f13C == 0) {
-                int n = 55;
+        /* A job on the card runs: shows an icon that turns. */
+        if ((card = &memory_card_state)->state >= 3 || card->err >= 0) {
+            if (level_menu_system.card_icon_hidden == 0) {
+                int turn_frames = 55;
                 float size;
-                float ang;
-                int t;
+                float angle;
+                int frame;
 
                 SetupGifPaging(0);
                 size = 272.0f;
                 VU1_addGSregister(GS_REG_TEST, GS_TEST_ALPHA(4) | GS_DEPTH_ALWAYS);
-                t = GetIconFrame(HUD_ICON_CONTINUE, 0);
-                draw_hud_sprite(t, 50, 300, 64, 64, 128);
-                ang = (float)(rendered_frame_count_r % n) * -DEG(360) / (float)n;
+                frame = GetIconFrame(HUD_ICON_CONTINUE, 0);
+                draw_hud_sprite(frame, 50, 300, 64, 64, 128);
+                angle = (float)(rendered_frame_count_r % turn_frames) * -DEG(360) / (float)turn_frames;
                 draw_rotated_sprite_r(1312.0f, 5312.0f, 64, 64, GetFrameTex(GetIconFrame(HUD_ICON_CONTINUE, 1)), size,
-                                      size, ang);
+                                      size, angle);
                 DoGifPaging();
             }
         }
-        ((Gs *)level_menu_system_r)->f13C = 0;
+        level_menu_system.card_icon_hidden = 0;
         flush_debug_text_queue();
         Profile_MarkL00_b(level_main_loop_profile_label_r, 16);
         Profile_MarkL00_c(level_main_loop_profile_label_r, 16);
         VU1_syncChain(1);
         {
-            cpu_frame_load_r = IntToFloat(*(volatile int *)0x10000800) / (pal_mode_r != 0 ? 11520.0f : 9600.0f);
+            cpu_frame_load_r =
+                IntToFloat(EE_TIMER0_COUNT) / (pal_mode_r != 0 ? (float)FRAME_TICKS_50HZ : (float)FRAME_TICKS_60HZ);
         }
-        if (cinematic_mode_r == 0 && ((Cam *)g_debug_menu_r)->f18 != 0) {
-            func_001E9768_v_2465F8();
+        if (cinematic_mode_r == GAME_MODE_PLAY && gDebugFreeCamLvl_r.profiler_mode != 0) {
+            Profile_MarkL00_end();
         }
-        if (((Hero *)g_hero_r)->fall_fade_pending == 0) {
-            int mode = cinematic_mode_r;
+        if (g_hero.fall_fade_pending == 0) {
+            int now = cinematic_mode_r;
 
-            if (mode == 0 || mode == 2) {
-                int lim = 9600;
+            if (now == GAME_MODE_PLAY || now == GAME_MODE_CUTSCENE) {
+                int frame_ticks = FRAME_TICKS_60HZ;
 
                 if (pal_mode_r != 0) {
-                    lim = 11520;
+                    frame_ticks = FRAME_TICKS_50HZ;
                 }
-                if (lim < *(volatile int *)0x10000800) {
-                    if (mode == 0) {
+                /* The frame took too long: runs the game once more without drawing, to keep its speed. */
+                if (frame_ticks < EE_TIMER0_COUNT) {
+                    if (now == GAME_MODE_PLAY) {
                         UpdatePadL00();
                         handle_pause_input();
-                    } else if (mode == 2 && D_L00_0016C9B0_2465F8 == 0) {
+                    } else if (now == GAME_MODE_CUTSCENE && cutscene_unk50 == 0) {
                         UpdatePadL00();
                         update_cutscene_playback();
                     }
@@ -184,28 +190,28 @@ void run_level_main_loop(void) {
                 sce_gs_sync_v(0);
                 rendered_frame_count_r = rendered_frame_count_r + 1;
                 tick_space_transition();
-                level_game_clock_paused_f_2465F8 = 0.0f;
+                level_game_clock_paused_f = 0.0f;
             }
         }
         ResetGsRegistersPr();
-        if (cinematic_mode_r == 0 && ((Hero *)g_hero_r)->fall_fade_pending != 0) {
-            quit = 1;
-            full = 1;
+        if (cinematic_mode_r == GAME_MODE_PLAY && g_hero.fall_fade_pending != 0) {
+            reload = 1;
+            respawn = 1;
         }
-        if (quit != 0) {
+        if (reload != 0) {
             VU1_initChain();
             snd_reset_state_and_flush_commands();
             snd_FlushSoundCommands();
             sound_StopAllSounds();
             music_Stop();
-            load_level_archive_resources(0, full);
-            cinematic_mode_r = 0;
-            music_StartTrack(((Music *)cd_read_state_r)->track, 1, 0x400);
+            load_level_archive_resources(0, respawn);
+            cinematic_mode_r = GAME_MODE_PLAY;
+            music_StartTrack(cd_read_state_r.primary.track, 1, 1024);
             init_hud();
         }
         per = 600;
-        if (scale_ticks(gameplay_event_frame_count_r) / per > item_usage_r[g_current_level_index_r].minutes) {
-            item_usage_r[g_current_level_index_r].minutes = scale_ticks(gameplay_event_frame_count_r) / 600;
+        if (scale_ticks(gameplay_event_frame_count_r) / per > item_usage_r[g_current_level_index_r].last_time) {
+            item_usage_r[g_current_level_index_r].last_time = scale_ticks(gameplay_event_frame_count_r) / 600;
         }
     }
     DoSpaceTransition();

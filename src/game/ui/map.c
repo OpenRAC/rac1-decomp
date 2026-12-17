@@ -115,14 +115,14 @@ int find_free_map_slot(int arg0) {
     int *b = map_slot_table + 5;
     int i = 0;
     do {
-        int idx = 4 - i;
+        int idx = MAP_SLOT_COUNT - 1 - i;
         if (arg0 == 0)
             idx = i;
         if (a[idx] != 0 && b[idx] == -1) {
             return idx;
         }
         i++;
-    } while (i < 5);
+    } while (i < MAP_SLOT_COUNT);
     return -1;
 }
 
@@ -145,7 +145,7 @@ int promote_first_available_map_entry(void) {
         return i;
     }
     i = 1;
-    while (i < 5) {
+    while (i < MAP_SLOT_COUNT) {
         if ((level_map_selection.slot_id[i] & MAP_SLOT_LOADING) == 0 && level_map_selection.slot[i] != 0) {
             break;
         }
@@ -175,7 +175,7 @@ void move_map_entry_slot(int a, int b) {
 /* Returns the used map slot that holds map arg0, or -1. */
 int find_map_entry_slot(int arg0) {
     int i;
-    for (i = 0; i < 5; i++) {
+    for (i = 0; i < MAP_SLOT_COUNT; i++) {
         if (level_map_selection.slot[i] != 0 && level_map_selection.slot_id[i] == arg0) {
             return i;
         }
@@ -256,7 +256,7 @@ int pick_map_slot_to_evict(void) {
         if (cur == -1) {
             return 1;
         }
-        for (i = 0; i < 5; i++) {
+        for (i = 0; i < MAP_SLOT_COUNT; i++) {
             if (level_map_selection.slot[i] != 0 && i != level_map_selection.filling_slot) {
                 int d;
                 if (level_map_selection.slot_id[i] == -1) {
@@ -544,11 +544,11 @@ void draw_map_overlay(void) {
     g_render_packet_cursor.p = (struct DmaTag *)((u8 *)g_render_packet_cursor.p + 80);
     VU1_addGSregister(GS_REG_TEST, GS_TEST_ALPHA(96) | GS_FAIL_COLOUR);
 
-    if (level_map_selection.show_marks != 0 && level_map_selection.marks_enabled != 0) {
+    if (level_map_selection.show_squares != 0 && level_map_selection.square_points != 0) {
         dx = rx1 - rx0;
         dy = ry1 - ry0;
-        for (i = 0; i < 8; i++) {
-            cell = level_map_selection.marks[i].cell;
+        for (i = 0; i < MAP_SQUARE_COUNT; i++) {
+            cell = level_map_selection.squares[i].cell;
             if (cell >= 0) {
                 cell_x = cell % 16;
                 cell_y = cell / 16;

@@ -51,7 +51,7 @@ int saving_data_menu(MenuScreen *screen) {
 
                 mode_freeze_flags |= CARD_FLAG_SAVE_FAILED;
                 card->unkFC = 0;
-                mode_freeze_init(3, menu->current, 0);
+                mode_freeze_init(FREEZE_CARD, menu->current, 0);
                 return 0;
             }
             dates = (char *)&card->card[0].slots[0].name; /* KEPT: the first date; with the index the sum is another. */

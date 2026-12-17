@@ -1,73 +1,74 @@
 extern int skip_frame_gp SDATA(skip_frame);
 /* The US version. The shared one, in src/overlays/shared/cutscene_and_movie_playback.c, says what it does. */
-void start_scene(int arg) {
-    struct Hero *d;
-    Obj *p;
-    char *h;
-    char *q;
-    char *qq;
+void start_scene(int scene) {
+    struct Hero *hero;
+    Moby *moby;
+    struct MusicStreamState *music;
+    struct MusicStreamState *stream;
+    CutsceneState *cs;
     int i;
-    int v;
+    int offset;
     float one;
-    if (arg < 0)
+
+    if (scene < 0)
         return;
-    d = &g_hero;
-    if (d->health.hp == 0) {
+    hero = &g_hero;
+    if (hero->health.hp == 0) {
         hero_respawn();
         return;
     }
     music_Pause(0);
     update_audio_stream_until_idle(0);
     skip_frame_gp = 1;
-    FastMemSet(cutscene_state, 0, 448);
+    FastMemSet(&cutscene_state, 0, 448);
     FastMemSet(extra_scale_manipulator, 0, 64);
     FastMemSet(hero_scale_manipulator, 0, 64);
     FastMemSet(cheat_scale_manipulator, 0, 64);
     FastMemSet(cheat_scale_manipulator_class_555, 0, 64);
     FastMemSet(cheat_scale_manipulator_giant_clank, 0, 64);
-    *(int *)(cutscene_state + 0x30) = arg;
-    v = lvl_vu_chain_buffer_size - 0x3C000;
+    cutscene_state.scene = scene;
+    offset = lvl_vu_chain_buffer_size - SCENE_PART_MEMORY;
     one = 1.0f;
     big_head_cutscene_fov_scale = one;
-    *(int *)((char *)&big_head_cutscene_fov_scale + 4) = 0;
-    *(int *)(cutscene_state + 0x34) = 0;
-    *(int *)(cutscene_state + 0x3C) = 0;
-    lvl_vu_chain_buffer_size = v;
-    *(int *)(cutscene_state + 0x58) = lvl_resource_buffers[1] + v;
-    *(int *)(cutscene_state + 0x5C) = lvl_resource_buffers[2] + v;
+    *(int *)((char *)&big_head_cutscene_fov_scale + 4) = 0; /* big_head_cutscene_camera_pullback */
+    cutscene_state.frame = 0;
+    cutscene_state.chunk = 0;
+    lvl_vu_chain_buffer_size = offset;
+    cutscene_state.memory = lvl_resource_buffers[1] + offset;
+    cutscene_state.memory2 = lvl_resource_buffers[2] + offset;
     clear_active_help_record();
-    *(float *)&gFadeLvl = one;
-    cinematic_mode = 2;
+    gFadeLvl = one;
+    cinematic_mode = GAME_MODE_CUTSCENE;
     level_white_fade_level = 0;
     HeroEnterMoveState(HERO_STATE_CUTSCENE, 2);
-    *(char *)&d->hide_hero = 1;
+    hero->hide_hero = 1;
     set_hero_item_moby_flag_bit0();
     if (active_scene_trigger_target != 0)
-        *(unsigned short *)(active_scene_trigger_target + 0x34) |= 1;
+        active_scene_trigger_target->flags |= MOBY_HIDDEN;
     if (level_menu_system_target != 0)
-        *(unsigned short *)(level_menu_system_target + 0x34) |= 1;
+        level_menu_system_target->flags |= MOBY_HIDDEN;
     start_cutscene_chunk_read(0);
     FadeToBlack(scale_ticks(6));
     update_audio_stream_until_idle(1);
     update_world_object_animation();
-    for (p = level_mobys_end; p->st != 255; p++) {
-        if (p->st & 0x80)
+    for (moby = level_mobys_end; moby->state != MOBY_LIST_END; moby++) {
+        if (moby->state & MOBY_GONE)
             continue;
-        if (p->type == 74 || p->type == 203) {
-            p->flags |= 0x80;
+        if (moby->oclass == MOBY_CLASS_MINE_74 || moby->oclass == MOBY_CLASS_DECOY) {
+            moby->flags |= MOBY_HIDDEN_BY_SCENE;
         }
     }
-    h = cd_read_state;
-    *(int *)(h + 0x1C) = ((Vd *)cutscene_state)->a30;
-    while (qq = cd_read_state, *(short *)(qq + 0x5A) != 3) {
+    music = &cd_read_state;
+    music->queued_secondary_track = cutscene_state.scene;
+    while (stream = &cd_read_state, stream->secondary.state != STREAM_READY) {
         sound_update();
         sce_gs_sync_v(0);
     }
-    q = cutscene_state;
-    *(short *)(q + 0x48) = -3;
+    cs = &cutscene_state;
+    cs->sound_start = -3;
     ((int (*)(void))continue_audio_stream_if_ready)();
     ((int (*)(int))start_cutscene_chunk_read)(1);
-    for (i = 0; *(short *)(q + 0x48) < i; i--) {
+    for (i = 0; cs->sound_start < i; i--) {
         sce_gs_sync_v(0);
     }
 }

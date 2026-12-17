@@ -45,6 +45,7 @@
 #include "structs/vendor.h"
 #include "structs/item_def.h"
 #include "structs/camera.h"
+#include "structs/debug_menu.h"
 #include "structs/cutscene.h"
 #include "structs/music.h"
 extern Hero g_hero;
@@ -829,7 +830,7 @@ void update_vendor_purchase(void) {
     }
 }
 
-extern DebugFreeCam gDebugFreeCamLvl;
+extern DebugMenu gDebugFreeCamLvl;
 extern VendorItemPlace vendor_item_slot3_placement[];
 extern Vec4 vendor_saved_camera_basis[3];
 extern u8 vendor_profile_mark_after_mobys[];
@@ -863,9 +864,9 @@ extern void restore_hero_after_vendor_exit_cutscene();
 
 
 /* Does this part of the game still run while the free camera of the debug menu is on? */
-#define RUNS(part)                        \
-    ((gDebugFreeCamLvl.flags & (part)) || \
-     ((gDebugFreeCamLvl.flags & DEBUG_RUN_STEPS) && (*(s32 *)pad0_pressed & PAD_L3)))
+#define RUNS(part)                            \
+    ((gDebugFreeCamLvl.run_flags & (part)) || \
+     ((gDebugFreeCamLvl.run_flags & DEBUG_RUN_STEPS) && (*(s32 *)pad0_pressed & PAD_L3)))
 
 /* One frame of the vendor: it opens, the player picks from the row of items, it closes, or the scene of a new item
    plays. The level goes on behind it only while it opens and closes. */

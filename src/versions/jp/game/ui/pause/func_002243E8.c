@@ -22,7 +22,7 @@ int loading_data_menu(MenuScreen *screen) {
 
             mode_freeze_flags |= CARD_FLAG_LOAD_FAILED;
             card->unkFC = 0;
-            mode_freeze_init(3, menu->current, 0);
+            mode_freeze_init(FREEZE_CARD, menu->current, 0);
             return 0;
         }
         {

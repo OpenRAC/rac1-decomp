@@ -585,7 +585,6 @@ typedef struct {
 #define TITLE_TEXTURES 0x2C0000
 /* Every part of a scene is unpacked to a buffer of this size. */
 #define SCENE_CHUNK_SIZE 0x40000
-#define SCENE_CHUNK_FRAMES 96
 #define DISC_SECTOR_SIZE 2048
 #define LANGUAGES 8
 

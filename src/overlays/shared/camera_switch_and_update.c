@@ -6,6 +6,7 @@
 #include "common.h"
 #include "include_asm.h"
 #include "structs/camera.h"
+#include "structs/debug_menu.h"
 #include "structs/vector.h"
 #include "structs/hero.h"
 #include "structs/moby.h"
@@ -26,7 +27,7 @@ extern Hero g_hero;
 extern Camera gCameraSlotsLvl[];
 extern CameraDef *camera_descriptors MACRO_ADDR;
 extern CameraType gCameraTypesLvl[];
-extern DebugFreeCam gDebugFreeCamLvl;
+extern DebugMenu gDebugFreeCamLvl;
 
 extern int gCamPostUpdCountLvl MACRO_ADDR;
 extern void (*gCamPostUpdFuncsLvl[])(void);
@@ -193,7 +194,7 @@ void SwitchCamera(Camera *next_camera) {
     Camera_runSetupToNewCam(next_camera);
     BackupCurrentCam();
     /* The debug free camera owns the view while it is on. */
-    if (gDebugFreeCamLvl.active == 0) {
+    if (gDebugFreeCamLvl.control == 0) {
         qcopy(&gCameraLvl.pos, &next_camera->pos);
     }
     previous_position = &next_camera->prev_pos.x;
@@ -430,8 +431,8 @@ void Camera_UpdateFrame(void) {
     if (c->blend.phase == CAM_BLEND_RUNNING) {
         update_camera_blend((char *)target);
     } else {
-        DebugFreeCam *st = &gDebugFreeCamLvl;
-        if (st->active != 0) {
+        DebugMenu *st = &gDebugFreeCamLvl;
+        if (st->control != 0) {
             goto frozen;
         }
         qcopy(&c->pos, &target->pos);
@@ -440,8 +441,8 @@ void Camera_UpdateFrame(void) {
         qcopy(&c->matrix[2], &target->basis[2]);
     }
     {
-        DebugFreeCam *st = &gDebugFreeCamLvl;
-        if (st->active == 0) {
+        DebugMenu *st = &gDebugFreeCamLvl;
+        if (st->control == 0) {
             copy_matrix_rotation(m, gCameraLvl.matrix);
             matrix_to_euler(m, &gCameraLvl.rot);
         }
@@ -550,7 +551,7 @@ void resolve_camera_movement_collisions(float *pos, float r) {
     ((int *)v)[3] = 0;
     /* snap asks for the exact position once, walls or not. */
     if (o->snap != 0) {
-        if (gDebugFreeCamLvl.active == 0) {
+        if (gDebugFreeCamLvl.control == 0) {
             qcopy(&gCameraLvl.pos, pos);
         }
         o->snap = 0;
@@ -575,7 +576,7 @@ void resolve_camera_movement_collisions(float *pos, float r) {
             }
         }
     }
-    if (gDebugFreeCamLvl.active == 0) {
+    if (gDebugFreeCamLvl.control == 0) {
         qcopy(&gCameraLvl.pos, pos);
     }
 }

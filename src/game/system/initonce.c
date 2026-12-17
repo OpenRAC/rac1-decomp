@@ -1,4 +1,5 @@
 #include "common.h"
+#include "ee_timer.h"
 #include "callees.h"
 #include "structs/records.h"
 #include "structs/misc.h"
@@ -167,7 +168,7 @@ void InitOnce(void) {
     wait_for_graphics_pipeline_idle(0, 0);
     LoadDebugFont();
     *(volatile int *)0x10000810 = 130;
-    *(volatile int *)0x10000800 = 0;
+    EE_TIMER0_COUNT = 0;
     initialize_sif_rpc();
     initialize_alpha_lookup_table();
 

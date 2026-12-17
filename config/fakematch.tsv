@@ -11,6 +11,10 @@ src/game/gameplay/camera.c	-	padding	retail's padding between functions
 src/game/gameplay/camera.c	start_camera_blend	kept	r - 0xF0 is &gCamera.current, read through the blend pointer as retail does
 src/game/gameplay/camera.c	update_camera	kept	the view's fields are reached from the shake pointer, as retail does
 src/game/gameplay/freeze.c	-	padding	retail's padding between functions
+src/game/gameplay/freeze.c	forget_and_refuse	kept	the same as refuse_card_question in another order, for the new game that starts without a save
+src/game/gameplay/freeze.c	mode_freeze_init	kept	each case has its own pointer to the screen, and its last store is at the start of the box
+src/game/gameplay/freeze.c	update_mode_freeze	kept	each case has its own variable for the buttons; with one for all the game uses other registers
+src/game/gameplay/freeze.c	update_mode_freeze	kept	the step of the race box, and then the handle of a number on the screen
 src/game/gameplay/missionfunc.c	-	padding	retail's padding between functions
 src/game/gameplay/missionfunc.c	-	padding	retail's padding between functions
 src/game/moby/mobyfunc.c	-	padding	retail's padding between functions
@@ -165,6 +169,10 @@ src/overlays/shared/camera_modes_and_scripts.c	update_target_tracking_camera_pos
 src/overlays/shared/camera_modes_and_scripts.c	volume_camera_swing	kept	type and timer are tested as one word, so this is type 5 on its first frame
 src/overlays/shared/camera_switch_and_update.c	Camera_CaptureTransform	kept	r - 0xF0 is &gCameraLvl.current, read through the blend pointer as retail does
 src/overlays/shared/camera_switch_and_update.c	Camera_UpdateFrame	kept	the view's fields are reached from the shake pointer, as retail does
+src/overlays/shared/cutscene_and_movie_playback.c	-	kept	called as if it gave an int
+src/overlays/shared/cutscene_and_movie_playback.c	-	kept	the names that end in _r, with the symbol given apart: the compiler sorts the addresses by the spelling
+src/overlays/shared/cutscene_and_movie_playback.c	finish_cutscene	kept	back from the place to the start of the hero; with pos[2] the code is different
+src/overlays/shared/debug_menu_and_text.c	-	kept	the calls below pass the floats before the text. The registers are the same
 src/overlays/shared/debug_menu_and_text.c	draw_debug_menu	kept	&gold_weapon_purchased. VIA_BASE gives other registers
 src/overlays/shared/debug_menu_and_text.c	update_debug_menu	kept	char and char[] are addressed differently at -G2
 src/overlays/shared/electric_water.c	-	marked	second views of these globals
@@ -220,7 +228,7 @@ src/overlays/shared/hero_vehicle_and_collision.c	-	kept	a small type, for the gp
 src/overlays/shared/hero_vehicle_and_collision.c	-	kept	the same variable, read through the gp here
 src/overlays/shared/hero_vehicle_and_collision.c	try_transition_hero_water_state	kept	declared as a function without a result, so the compiler does not merge this call with the one above
 src/overlays/shared/hero_wrench_and_grapple.c	l02_apply_hero_motion_and_resolve_collisions	kept	the offsets below go from one field of Hero.motion to the next. With field names the registers change
-src/overlays/shared/level_runtime_and_menus.c	-	marked	a second view of map_menu_state. One view with casts matches, but reads worse
+src/overlays/shared/level_runtime_and_menus.c	-	kept	the names that end in _r, with the symbol given apart. The compiler sorts the addresses by the spelling of the
 src/overlays/shared/moby_drops_and_death.c	-	kept	short and MACRO_ADDR select how each function addresses this global
 src/overlays/shared/npc_dialog_and_pad_history.c	get_dialogue_entry	kept	the callers pass one argument, the definition takes two
 src/overlays/shared/npc_dialog_and_pad_history.c	stream_slot_clear_state	kept	sh, jr, nop: probably a volatile field of a record not known yet
@@ -245,6 +253,7 @@ src/overlays/shared/weapon_hud_and_counters.c	hud_draw_gauge_frame	kept	a plain 
 src/overlays/shared/weapon_hud_and_counters.c	hud_screen_position	kept	not just !(anchor & HUD_ANCHOR_TOP)
 src/overlays/shared/weapon_hud_and_counters.c	initialize_eight_slot_hud_selector	kept	all four at once
 src/overlays/shared/weapon_hud_and_counters.c	select_moby_context	marked	without volatile, only this store moves, from here to near the end
+src/versions/jp/game/gameplay/freeze/func_001FD3E8.c	update_mode_freeze	kept	the step of the race box, and then the handle of a number on the screen
 src/versions/jp/game/ui/pause/func_0021D7A0.c	update_menu_item_slots	kept	the whole table; with a pointer to the row the code is different
 src/versions/jp/game/ui/pause/func_00220690.c	MissionMenu_DrawObjectives	kept	choice[level]; by its index the sum is the other way round
 src/versions/jp/game/ui/pause/func_00221E60.c	update_menu_option_list	kept	the pointers to the pad and the menu in each block; with one for the function other registers are used
@@ -256,6 +265,7 @@ src/versions/jp/game/ui/transition/func_001EABE8.c	transition_load_wad	kept	the 
 src/versions/jp/game/ui/transition/func_001EABE8.c	transition_load_wad	marked	table, also in the next two; it gives the address a register of its own
 src/versions/jp/game/ui/vendor/func_0023A220.c	render_vendor_buy_label_pass	kept	the size in a variable keeps the order of the multiply
 src/versions/jp/overlays/shared/pause_menu/func_L00_00284410.c	process_unlock_code_input	marked	the number through memory; as a plain constant it is not kept in a register
+src/versions/pal_v1/game/gameplay/freeze/func_001FD3E8.c	update_mode_freeze	kept	the step of the race box, and then boot_level_active
 src/versions/pal_v1/game/system/pad/func_002181F0.c	func_002181F0_r	marked	a guess standing in for PAL's input lock test. `quiet` and these stores are invented:
 src/versions/pal_v1/game/ui/pause/func_00220690.c	MissionMenu_DrawObjectives	kept	choice[level]; by its index the sum is the other way round
 src/versions/pal_v1/game/ui/pause/func_002209A0.c	update_menu_stream_image	kept	both are the same in the game too
@@ -272,6 +282,8 @@ src/versions/pal_v1/game/ui/transition/func_001EABE8.c	transition_load_wad	kept	
 src/versions/pal_v1/game/ui/transition/func_001EABE8.c	transition_load_wad	marked	table, also in the next two; it gives the address a register of its own
 src/versions/pal_v1/game/ui/vendor/func_0023A220.c	render_vendor_buy_label_pass	kept	the size in a variable keeps the order of the multiply
 src/versions/pal_v1/overlays/l07_umbris/snagglebeast/func_L07_00315528.c	snagglebeast_update	marked	a guess at code v1 had here and later versions dropped. Retail only shows the
+src/versions/pal_v1/overlays/shared/cutscene_and_movie_playback/func_L00_00299250.c	handle_pause_input	kept	this version reads a word just after the state of the card here, not the one that the menu sets
+src/versions/pal_v1/overlays/shared/cutscene_and_movie_playback/func_L00_00299E70.c	finish_cutscene	kept	back from the place to the start of the hero; with pos[2] the code is different
 src/versions/pal_v1/overlays/shared/pause_menu/func_L00_00284410.c	process_unlock_code_input	marked	the number through memory; as a plain constant it is not kept in a register
 src/versions/pal_v1/overlays/shared/vendor_menu/func_L00_0029BA20.c	open_vendor_menu	kept	pos.y; written by its name, the next line loads its offset too early
 src/versions/pal_v1/overlays/shared/walloper_and_beam_effects/func_L00_002BA7C8.c	build_beam_and_arc_points	marked	a never-taken branch (cprop proves dead == 0, then jump deletes it). Retail
@@ -285,5 +297,6 @@ src/versions/us/game/ui/pause/func_002222F8.c	update_menu_choice_list	kept	the p
 src/versions/us/game/ui/pause/func_00223490.c	update_timed_menu_sequence	kept	a pointer; with the field itself the step is read before the title is set
 src/versions/us/game/ui/pause/func_00224040.c	saving_data_menu	kept	the first date; with the index the sum is another
 src/versions/us/game/ui/vendor/func_0023A220.c	render_vendor_buy_label_pass	kept	the size in a variable keeps the order of the multiply
+src/versions/us/overlays/shared/cutscene_and_movie_playback/func_L00_00299E70.c	finish_cutscene	kept	back from the place to the start of the hero; with pos[2] the code is different
 src/versions/us/overlays/shared/pause_menu/func_L00_00284410.c	process_unlock_code_input	marked	the number through memory; as a plain constant it is not kept in a register
 src/versions/us/overlays/shared/walloper_and_beam_effects/func_L00_002BA7C8.c	build_beam_and_arc_points	marked	a never-taken branch (cprop proves dead == 0, then jump deletes it). Retail

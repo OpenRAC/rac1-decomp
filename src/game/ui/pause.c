@@ -10,6 +10,7 @@
 #include "structs/pad.h"
 #include "structs/moby.h"
 #include "structs/misc.h"
+#include "structs/freeze_screen.h"
 #include "structs/menu.h"
 #include "structs/memcard.h"
 #include "core/cdvd/read.h"
@@ -206,7 +207,7 @@ void PauseAllSounds(int state) {
     update_skill_point_and_gold_weapon_menu_entries();
     {
         MenuSystem *menu = &menu_system;
-        menu->unk13C = 1;
+        menu->card_icon_hidden = 1;
         menu->unk140 = 0;
     }
 }
@@ -391,7 +392,7 @@ void update_menu_system(void) {
         initialize_menu_preview_scene();
     }
     if (mode_freeze_flags & CARD_FLAG_REMOVED) {
-        mode_freeze_init(3, menu_system.current, 0);
+        mode_freeze_init(FREEZE_CARD, menu_system.current, 0);
         return;
     }
     if (menu_system.state == MENU_SWITCHING) {
@@ -1203,18 +1204,18 @@ s32 update_menu_entry_actions(MenuScreen *menu) {
                 Moby_PlaySound(0, 17, menu->moby);
                 menu_system.unk150 = 0;
                 mode_freeze_flags = (mode_freeze_flags | CARD_FLAG_SAVE) & ~CARD_FLAG_LOAD;
-                mode_freeze_init(3, menu->data.list.items[menu->data.list.selected].param.value, 0);
+                mode_freeze_init(FREEZE_CARD, menu->data.list.items[menu->data.list.selected].param.value, 0);
                 break;
             case LIST_LOADS:
                 Moby_PlaySound(0, 17, menu->moby);
                 mode_freeze_flags = (mode_freeze_flags | CARD_FLAG_LOAD) & ~CARD_FLAG_SAVE;
-                mode_freeze_init(3, menu->data.list.items[menu->data.list.selected].param.value, 0);
+                mode_freeze_init(FREEZE_CARD, menu->data.list.items[menu->data.list.selected].param.value, 0);
                 menu_system.unk150 = 1;
                 break;
             case LIST_PLAYS_SCENE:
                 message_index = menu->data.list.items[menu->data.list.selected].param.half.hi;
                 if (message_index != 0) {
-                    menu_system.scene_message = menu_action_messages[message_index];
+                    menu_system.scene_moby = menu_action_messages[message_index];
                 }
                 menu_system.close_request = MENU_CLOSE_SCENE;
                 menu_system.return_page = menu_system.current;
@@ -1762,8 +1763,8 @@ s32 DrawMapScreen(MenuScreen *screen) {
     s32 slot;
     s32 free_slot;
     MapHdr *hdr;
-    u8 *cover;
-    u8 *image;
+    u8 *map_image;
+    u8 *unseen;
     s32 buffer;
     u8 *base;
     u8 *a;
@@ -1840,14 +1841,14 @@ s32 DrawMapScreen(MenuScreen *screen) {
         }
         fast_decompress(level_map_selection.slot[slot], level_map_selection.hdr);
         hdr = level_map_selection.hdr;
-        image = (u8 *)hdr + hdr->image_offset;
-        cover = (u8 *)hdr + hdr->cover_offset;
+        unseen = (u8 *)hdr + hdr->unseen_offset;
+        map_image = (u8 *)hdr + hdr->map_offset;
         buffer = acquire_menu_stream_buffer(0);
         if (buffer != 0) {
             base = (u8 *)level_map_selection.hdr;
             a = base + hdr->unk0 + 8;
             if (level_map_selection.level == g_current_level_index) {
-                compose_bitmap_from_mask(cover, image, cover, level_map_selection.explored);
+                compose_bitmap_from_mask(map_image, unseen, map_image, level_map_selection.hidden);
             } else {
                 if (level_visit_state[level_map_selection.level] != 0) {
                     load_map_chunk(buffer, map_coverage_pages + (level_map_selection.level << 11),
@@ -1855,7 +1856,7 @@ s32 DrawMapScreen(MenuScreen *screen) {
                 } else {
                     decode_map_mask(buffer, a, a, base);
                 }
-                compose_bitmap_from_mask(cover, image, cover, buffer);
+                compose_bitmap_from_mask(map_image, unseen, map_image, buffer);
             }
         }
         if (!(screen->data.raw.unk34 & MAP_SCREEN_NO_TEXTURES)) {
@@ -1870,14 +1871,14 @@ s32 DrawMapScreen(MenuScreen *screen) {
             level_map_selection.tex2 = register_8bit_texture(7, 7, tex + 0x20, c, level_map_selection.tex_clut_vram,
                                                              level_map_selection.tex2_vram);
             if (buffer != 0) {
-                register_8bit_texture(9, 9, cover, cover, 0x3FF000, level_map_selection.map_image_vram);
+                register_8bit_texture(9, 9, map_image, map_image, 0x3FF000, level_map_selection.map_image_vram);
             }
             flush_pending_texture_uploads();
         }
         if (buffer != 0) {
             release_menu_stream_buffer(buffer);
         }
-        level_map_selection.slot[0] = (s32)image;
+        level_map_selection.slot[0] = (s32)unseen;
         level_map_selection.loaded = level_map_selection.level;
         update_map_icons(level_map_selection.level, 0);
     }
@@ -1895,7 +1896,7 @@ s32 DrawMapScreen(MenuScreen *screen) {
         if (pick != -1) {
             next = pick_next_map();
             if (next != -1) {
-                stashed = (g_current_level_index + level_map_selection.stash_level == 0) ? 0 : MAP_WITH_SECRETS;
+                stashed = (g_current_level_index + level_map_selection.stash_has_secrets == 0) ? 0 : MAP_WITH_SECRETS;
                 if (stashed == next) {
                     stash_receive_data(level_map_selection.slot[pick], level_map_selection.stash_address, 0,
                                        level_map_selection.stash_size, 0);
@@ -4150,7 +4151,7 @@ int update_menu_option_list(MenuScreen *screen) {
                 if (screen->data.options.list[screen->data.options.selection].flags & MENU_OPTION_VIDEO_MODE) {
                     if (*(u8 *)&requested_video_mode) {
                         MenuSystem *menu = &menu_system;
-                        mode_freeze_init(6, menu->current, 0);
+                        mode_freeze_init(FREEZE_VIDEO_MODE, menu->current, 0);
                     } else {
                         FadeToBlack(4);
                         screen->data.options.fade_timer = scale_game_frame_count(16);
@@ -4729,7 +4730,7 @@ int process_global_state_flags(void) {
 
     if (pressed & PAD_CIRCLE) {
         mode_freeze_flags |= CARD_FLAG_SAVE;
-        mode_freeze_init(3, &restart_confirm_page, 0);
+        mode_freeze_init(FREEZE_CARD, &restart_confirm_page, 0);
         return 0;
     }
     if (pressed & PAD_CROSS) {
@@ -5229,7 +5230,7 @@ int saving_data_menu(MenuScreen *screen) {
 
                 mode_freeze_flags |= CARD_FLAG_SAVE_FAILED;
                 card->unkFC = 0;
-                mode_freeze_init(3, menu->current, 0);
+                mode_freeze_init(FREEZE_CARD, menu->current, 0);
                 return 0;
             }
             dates = (char *)&card->card[0].slots[0].name; /* KEPT: the first date; with the index the sum is another. */
@@ -5352,7 +5353,7 @@ int loading_data_menu(MenuScreen *screen) {
 
             mode_freeze_flags |= CARD_FLAG_LOAD_FAILED;
             card->unkFC = 0;
-            mode_freeze_init(3, menu->current, 0);
+            mode_freeze_init(FREEZE_CARD, menu->current, 0);
             return 0;
         }
         {
@@ -5510,13 +5511,13 @@ s32 saving_data_menu2(MenuScreen *screen) {
         if (memory_card_state.err_latch != 0 || memory_card_state.card[0].result != 0 || memory_card_error_latch != 0) {
             if (pause_restart_reset_flag != 0) {
                 mode_freeze_flags |= CARD_FLAG_SAVE_FAILED;
-                mode_freeze_init(8, menu_system.current, memory_card_state.unkFC);
+                mode_freeze_init(FREEZE_SAVE_FAILED, menu_system.current, memory_card_state.unkFC);
                 memory_card_state.unkFC = 0;
                 return 0;
             } else {
                 mode_freeze_flags |= CARD_FLAG_SAVE_FAILED;
                 memory_card_state.unkFC = 0;
-                mode_freeze_init(3, menu_system.current, 0);
+                mode_freeze_init(FREEZE_CARD, menu_system.current, 0);
                 return 0;
             }
         }
@@ -5583,7 +5584,7 @@ s32 saving_data_menu2(MenuScreen *screen) {
     } else if (pressed & PAD_CIRCLE) {
         if (screen->data.save.flags & SAVE_FOR_CHALLENGE) {
             if (memory_card_state.unkFC != 0) {
-                mode_freeze_init(7, 0, 0);
+                mode_freeze_init(FREEZE_CARD_REMOVED, 0, 0);
                 goto sound;
             }
             memory_card_state.unkFC = 0;

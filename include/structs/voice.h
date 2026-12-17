@@ -42,6 +42,13 @@ typedef struct SoundVoice {
     u8 pad68[8];
 } SoundVoice;
 
+/* SoundVoices.reverb_commands: what sound_update sends next. */
+enum ReverbCommand {
+    REVERB_AUTO = 0x4, /* goes to the depth by itself */
+    REVERB_OFF = 0x8,
+    REVERB_ON = 0x10 /* with the stored values */
+};
+
 /* voice_pool */
 typedef struct SoundVoices {
     Vec4f listener_history[4]; /* 0x000 */
@@ -53,7 +60,7 @@ typedef struct SoundVoices {
     u8 reverb_type;
     u8 reverb_delay;
     u8 reverb_feedback;
-    u8 reverb_commands; /* 0x06B one bit for each of the three above that must be sent (assumed) */
+    u8 reverb_commands; /* 0x06B ReverbCommand */
     s32 pending_commands; /* 0x06C */
     SoundVoice voices[30]; /* 0x070 */
 } SoundVoices;

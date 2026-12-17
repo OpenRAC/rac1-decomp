@@ -1,4 +1,5 @@
 #include "common.h"
+#include "structs/freeze_screen.h"
 #include "structs/data/game_ui_menu.h"
 #include "callees.h"
 #include "structs/records.h"
@@ -610,11 +611,11 @@ void save_map_coverage(int dst) {
     int n;
 
     noop_memory_callback();
-    if (level_map_selection.can_save == 0) {
+    if (level_map_selection.has_map == 0) {
         FastMemSet((void *)dst, 0, 2048);
         return;
     }
-    n = compress_map_coverage((void *)dst, 2048, level_map_selection.shown_mask, level_map_selection.explored);
+    n = compress_map_coverage((void *)dst, 2048, level_map_selection.shown_mask, level_map_selection.hidden);
     if (n == -1) {
         downsample_map_coverage((void *)dst);
     }

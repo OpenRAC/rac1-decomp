@@ -2,6 +2,7 @@
    and edges around the hero, and the hoverboard races of Rilgar and Kalebo III (tricks, boosts, laps, crashes). Starts
    at 0x00237B00. */
 #include "common.h"
+#include "structs/freeze_screen.h"
 #include "enums/item_id.h"
 #include "enums/text_id.h"
 #include "include_asm.h"
@@ -1562,7 +1563,7 @@ void update_hero_hoverboard_race_progress(void) {
             moby_pool_4f60_r2[d->prize_giver].command = 1;
         } else {
             g_hero.race_prize_giver = &moby_pool_4f60_r2[d->prize_giver];
-            mode_freeze_init(0, 0, 0);
+            mode_freeze_init(FREEZE_RACE, 0, 0);
         }
         if (race_best_times_r[0] == 0) {
             race_best_times_r[0] = g_hero.race_time_frames;
@@ -1589,7 +1590,7 @@ void update_hero_hoverboard_race_progress(void) {
             moby_pool_4f60_r2[d->prize_giver].command = 1;
         } else {
             g_hero.race_prize_giver = &moby_pool_4f60_r2[d->prize_giver];
-            mode_freeze_init(0, 0, 0);
+            mode_freeze_init(FREEZE_RACE, 0, 0);
         }
         if (race_best_times_r[1] == 0) {
             race_best_times_r[1] = g_hero.race_time_frames;

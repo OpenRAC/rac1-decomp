@@ -997,7 +997,7 @@ void drek_final_boss_robot_update(Moby *moby) {
                 } else if (k == 11 && veldin2_cinematic_mode == 0) {
                     drek_boss_intro_started = 0;
                     drek_boss_camera_reset_done = 0;
-                    PauseAllSounds(33);
+                    PauseAllSounds(MENU_OPEN_GAME_WON);
                     DeleteMoby(d->f3A0);
                     if (d->f3A4 != 0) {
                         DeleteMoby(d->f3A4);

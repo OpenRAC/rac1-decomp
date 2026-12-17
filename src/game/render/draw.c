@@ -1,4 +1,5 @@
 #include "common.h"
+#include "ee_timer.h"
 #include "structs/data/game_render_draw.h"
 #include "structs/camera.h"
 #include "structs/hero.h"
@@ -1789,8 +1790,8 @@ void DrawDebugProfiler(void) {
     }
     VU0_loadMicroProgram(frame_vu0_micro_program);
     flush_cache(0);
-    t = IntToFloat(*(volatile int *)0x10000800);
-    draw_frame_time_ratio = t / (pal_mode != 0 ? 11520.0f : 9600.0f);
+    t = IntToFloat(EE_TIMER0_COUNT);
+    draw_frame_time_ratio = t / (pal_mode != 0 ? (float)FRAME_TICKS_50HZ : (float)FRAME_TICKS_60HZ);
     VU1_syncChain(2);
     ProfileMarker_End_a(dma_sync_empty_label, 17);
     if (draw_enable_mask_f & 2) {

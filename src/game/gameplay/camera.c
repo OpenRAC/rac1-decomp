@@ -11,6 +11,7 @@
 #include "structs/records.h"
 #include "structs/misc.h"
 #include "structs/camera.h"
+#include "structs/debug_menu.h"
 #include "structs/hero.h"
 #include "structs/moby.h"
 #include "game/gameplay/camera.h"
@@ -28,7 +29,7 @@
 
 /* The camera block and the debug free camera (include/structs/camera.h). */
 extern CameraSystem gCamera;
-extern DebugFreeCam occl_cam_state;
+extern DebugMenu occl_cam_state;
 
 extern Camera backup_cam;
 extern char gCamBackupState[];
@@ -218,7 +219,7 @@ void switch_active_camera_record(Camera *next_camera) {
     Camera_runSetupToNewCam(next_camera);
     BackupCurrentCam();
     /* The debug free camera owns the view while it is on. */
-    if (occl_cam_state.active == 0) {
+    if (occl_cam_state.control == 0) {
         qcopy(&gCamera.pos, &next_camera->pos);
     }
     previous_position = &next_camera->prev_pos.x;
@@ -548,7 +549,7 @@ extern float frame_scale MACRO_ADDR;
 int step_camera_blend(Camera *to, CamBlendLerp *lerp) {
     float m[4];
     float q[16];
-    DebugFreeCam *st;
+    DebugMenu *st;
     float t;
     float *rot;
 
@@ -562,7 +563,7 @@ int step_camera_blend(Camera *to, CamBlendLerp *lerp) {
     lerp->pos.f[0] = lerp->from_pos.f[0] + (to->pos.x - lerp->from_pos.f[0]) * t;
     lerp->pos.f[1] = lerp->from_pos.f[1] + (to->pos.y - lerp->from_pos.f[1]) * t;
     lerp->pos.f[2] = lerp->from_pos.f[2] + (to->pos.z - lerp->from_pos.f[2]) * t;
-    if (st->active == 0) {
+    if (st->control == 0) {
         qcopy(&gCamera.pos, &lerp->pos);
     }
     extract_matrix_rotation_quaternion(m, to);
@@ -570,7 +571,7 @@ int step_camera_blend(Camera *to, CamBlendLerp *lerp) {
     t = cosine_interpolate(0.0f, 1.0f, lerp->rot_t);
     quaternion_nlerp(rot, &lerp->from_rot, m, t);
     quaternion_to_matrix(rot, q);
-    if (st->active == 0) {
+    if (st->control == 0) {
         copy_matrix3x4(gCamera.matrix, q);
     }
     lerp->pos_t += lerp->pos_rate * frame_scale;
@@ -648,7 +649,7 @@ int advance_alternate_camera_transition(Camera *cam, CamBlendOrbit *o) {
     fast_vec_normalize(&side, &side, 1.0f);
     build_look_at_matrix(&pos, &pos, &side, o->pitch);
     FastVecAdd(&o->pos, &target, &pos);
-    if (occl_cam_state.active == 0) {
+    if (occl_cam_state.control == 0) {
         qcopy(&gCamera.pos, &o->pos);
     }
     /* The turn left to the new camera's forward, about the view's own up axis (m[2]). */
@@ -716,7 +717,7 @@ void update_camera_blend(Camera *cam) {
         result = advance_alternate_camera_transition(cam, &b->orbit);
     }
     if (result != 0) {
-        if (occl_cam_state.active == 0) {
+        if (occl_cam_state.control == 0) {
             qcopy(&gCamera.matrix[0], &cam->basis[0]);
             qcopy(&gCamera.matrix[1], &cam->basis[1]);
             qcopy(&gCamera.matrix[2], &cam->basis[2]);
@@ -982,8 +983,8 @@ void update_camera(void) {
     if (c->blend.phase == CAM_BLEND_RUNNING) {
         update_camera_blend(target);
     } else {
-        DebugFreeCam *st = &occl_cam_state;
-        if (st->active != 0) {
+        DebugMenu *st = &occl_cam_state;
+        if (st->control != 0) {
             goto frozen;
         }
         qcopy(&c->pos, &target->pos);
@@ -992,8 +993,8 @@ void update_camera(void) {
         qcopy(&c->matrix[2], &target->basis[2]);
     }
     {
-        DebugFreeCam *st = &occl_cam_state;
-        if (st->active == 0) {
+        DebugMenu *st = &occl_cam_state;
+        if (st->control == 0) {
             copy_matrix_rotation(m, camera_rows);
             matrix_to_euler(m, camera_rows - 0x200);
         }
