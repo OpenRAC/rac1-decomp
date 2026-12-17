@@ -7,7 +7,7 @@
 
 extern void draw_pause_menu_pages(int);
 extern int find_or_assign_bolt_source_slot(int, int);
-extern void jet_reset_camera(void *, void *);
+extern void set_checkpoint(void *, void *);
 extern void restore_or_clear_level_state(void);
 extern void update_pause_menu(void);
 

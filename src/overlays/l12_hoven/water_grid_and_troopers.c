@@ -1653,7 +1653,7 @@ void miner_update(Moby *m) {
                 jet_clear_persistent(m->mission);
                 if (d->node != -1) {
                     char *t = hoven_camera_points + (d->node << 7);
-                    jet_reset_camera(t + 0x30, t + 0x70);
+                    set_checkpoint(t + 0x30, t + 0x70);
                 }
                 memcard_Save(0, -1);
                 m->state = 1;
@@ -3261,7 +3261,7 @@ void edwina_update(char *m) {
                 jet_clear_persistent(moby->mission);
                 if (moby_data->region != -1) {
                     char *t = hoven_camera_points + (moby_data->region << 7);
-                    jet_reset_camera(t + 0x30, t + 0x70);
+                    set_checkpoint(t + 0x30, t + 0x70);
                 }
                 moby->state = 1;
                 if (moby_data->activation.unk04 == 2) {
@@ -3269,7 +3269,7 @@ void edwina_update(char *m) {
                     queue_dialogue_message(TEXT_BOUGHT_HYDRO_PACK, -1);
                     if (moby_data->region != -1) {
                         char *t = hoven_camera_points + (moby_data->region << 7);
-                        jet_reset_camera(t + 0x30, t + 0x70);
+                        set_checkpoint(t + 0x30, t + 0x70);
                     }
                     memcard_Save(0, -1);
                 }

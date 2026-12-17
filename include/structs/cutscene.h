@@ -14,7 +14,8 @@ typedef struct CutsceneCameraKey {
     f32 tan_half_fov; /* 0x1C */
 } CutsceneCameraKey;
 
-/* The cutscene that plays (cutscene_state). */
+/* The cutscene that plays (cutscene_state). In the main program it is a flight through space: the title screen or the
+   way to the next planet (render_sequence). Every part has 96 frames. */
 typedef struct CutsceneState {
     u8 pad00[48];
     s32 scene; /* 0x30 number of the scene in this level */
@@ -28,7 +29,7 @@ typedef struct CutsceneState {
     CutsceneCameraKey *camera_path; /* 0x54 */
     s32 memory; /* 0x58 */
     s32 memory2; /* 0x5C */
-    u8 pad60[280];
+    s32 packed_chunks[70]; /* 0x60 where each part of the scene is, still packed */
     struct Moby *mobys[1]; /* 0x178 moby_count of them: the actors */
 } CutsceneState;
 typedef char cutscene_state_mobys_offset[((s32) & ((CutsceneState *)0)->mobys == 0x178) ? 1 : -1];

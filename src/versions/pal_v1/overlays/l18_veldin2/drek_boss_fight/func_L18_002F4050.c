@@ -88,7 +88,7 @@ void drek_final_boss_robot_update(Moby *moby) {
                 }
                 if (drek_boss_camera_reset_done == 0) {
                     char *b = veldin2_arena_nodes + d->f294 * 128;
-                    jet_reset_camera(b + 0x30, b + 0x70);
+                    set_checkpoint(b + 0x30, b + 0x70);
                     drek_boss_camera_reset_done = 1;
                 }
             }
@@ -193,7 +193,7 @@ void drek_final_boss_robot_update(Moby *moby) {
                     place_hero(b + 0x30, b + 0x70, HERO_STATE_IDLE, 1);
                 }
                 jet_clear_persistent(d->f2B0);
-                jet_reset_camera(g_hero.motion.pos.f, g_hero.motion.rot.f);
+                set_checkpoint(g_hero.motion.pos.f, g_hero.motion.rot.f);
                 show_drek_boss_moby_group((int)moby, d->f204[0]);
                 start_scene(1);
                 moby->state = 7;

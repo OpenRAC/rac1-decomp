@@ -21,7 +21,7 @@ void initialize_menu_preview_scene(void) {
     menu_system_r.unk100 = d + 0x11800;
     current_vu_chain = 0xA0000;
     menu_system_r.unk104 = a;
-    menu_system_r.unk10 = b;
+    menu_system_r.background = b;
     menu_system_r.help_text_buffer = c;
     menu_system_r.unk10C = d;
     func_00226D50_19E90(1);

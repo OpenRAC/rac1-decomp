@@ -73,7 +73,7 @@ void robot_qwark_update(unsigned char *m) {
             m[0x20] = 1;
             if (d->mode == 2 && d->warp != -1) {
                 w = WARPTAB + d->warp * 128;
-                jet_reset_camera((unsigned char *)(w + 0x30), (unsigned char *)(w + 0x70));
+                set_checkpoint((unsigned char *)(w + 0x30), (unsigned char *)(w + 0x70));
             }
             break;
         case 3:

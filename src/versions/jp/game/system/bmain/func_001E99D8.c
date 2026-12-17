@@ -68,7 +68,7 @@ void startlevel(void) {
     if (prev != 0) {
         FadeToBlack(8);
     }
-    start_audio_stream_read(0x1400000, disc_table_r.unk14E8.sector, disc_table_r.unk14E8.size);
+    start_audio_stream_read(0x1400000, disc_table_r.title_screen.sector, disc_table_r.title_screen.size);
     prev = 0;
     cur = 128;
     flush_cache(0);

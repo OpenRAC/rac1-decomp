@@ -1374,8 +1374,8 @@ void helga_update(struct Moby *m) {
                         LINK_HELPER(m, v)
                     }
                     if (v->talk.warp != -1) {
-                        jet_reset_camera((l03_cuboids) + v->talk.warp * 128 + 0x30,
-                                         (l03_cuboids) + v->talk.warp * 128 + 0x70);
+                        set_checkpoint((l03_cuboids) + v->talk.warp * 128 + 0x30,
+                                       (l03_cuboids) + v->talk.warp * 128 + 0x70);
                     }
                 }
                 m->state = 1;
@@ -1771,7 +1771,7 @@ void big_al_update(struct Moby *m) {
                     }
                 }
                 if (v->warp != -1) {
-                    jet_reset_camera(WT + v->warp * 128 + 0x30, WT + v->warp * 128 + 0x70);
+                    set_checkpoint(WT + v->warp * 128 + 0x30, WT + v->warp * 128 + 0x70);
                 }
             }
             m->state = 1;
@@ -1801,7 +1801,7 @@ void big_al_update(struct Moby *m) {
                 }
             }
             if (v->warp != -1) {
-                jet_reset_camera(WT + v->warp * 128 + 0x30, WT + v->warp * 128 + 0x70);
+                set_checkpoint(WT + v->warp * 128 + 0x30, WT + v->warp * 128 + 0x70);
             }
             ((int (*)(int, int))memcard_Save)(0, -1);
             place_hero(WT + v->warp * 128 + 0x30, WT + v->warp * 128 + 0x70, HERO_STATE_IDLE, 1);
@@ -1979,7 +1979,7 @@ void robot_qwark_update(unsigned char *m) {
             ((Moby *)m)->state = 1;
             if (d->mode == 2 && d->warp != -1) {
                 w = WARPTAB + d->warp * 128;
-                jet_reset_camera((unsigned char *)(w + 0x30), (unsigned char *)(w + 0x70));
+                set_checkpoint((unsigned char *)(w + 0x30), (unsigned char *)(w + 0x70));
             }
             break;
         case 3:

@@ -32,7 +32,7 @@ void magnetboots_update(Moby *m) {
                 grant_inventory_item(ITEM_MAGNEBOOTS, 1);
                 if (*(int *)(d + 4) != -1) {
                     char *o = orxon_mobys_r + (*(int *)(d + 4) << 8);
-                    jet_reset_camera(o + 0x10, o + 0x40);
+                    set_checkpoint(o + 0x10, o + 0x40);
                 }
                 memcard_Save(0, -1);
                 m->state = 3;

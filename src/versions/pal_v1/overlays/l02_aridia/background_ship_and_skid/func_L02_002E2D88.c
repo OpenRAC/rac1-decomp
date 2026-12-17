@@ -40,7 +40,7 @@ void SkidMcMarxAridiaUpdate(char *m) {
                 help_request(HELP_GOT_HOVERBOARD, 10);
                 grant_inventory_item(ITEM_HOVERBOARD, 1);
                 jet_clear_persistent(((Moby *)m)->mission);
-                jet_reset_camera(&g_hero.motion.pos, &g_hero.motion.rot);
+                set_checkpoint(&g_hero.motion.pos, &g_hero.motion.rot);
                 memcard_Save(0, -1);
                 DeleteMoby(m);
                 return;

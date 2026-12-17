@@ -1377,7 +1377,7 @@ void giant_clank_pad_update(char *m) {
             f = probe_ground_height(V, 0, 0.5f);
             V[2] = f + 0.1f;
             if (g_current_level_index == LEVEL_QUARTU)
-                jet_reset_camera(V, m + 0x40);
+                set_checkpoint(V, m + 0x40);
             place_hero(V, m + 0x40, HERO_STATE_IDLE, 1);
             o3 = (char *)other->pclass;
             other->collision = *(int *)(o3 + 0x10);

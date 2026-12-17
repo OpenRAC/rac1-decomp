@@ -1508,7 +1508,7 @@ func_L00_00284E20	StreamSlot_GetSize	body: looks id up in five {id, flags} pairs
 func_L00_00284E70	StreamSlot_SetFlag4	body: finds id in five {id,flags} pairs at D_L00_001BA548, sets flag 4, returns 0 or 1 if missing	
 func_L00_00284EB8	StreamSlot_ClearFlag4	body: finds id in the same five pairs and clears flag 4, returns 0 or 1 if missing	
 func_L00_00286068	BoltTally_FindSlot	body: scans down from slot 63 of D_0014D690[lvl] for uid+1 or the first empty slot and stores uid (source comment: bolt tally)	
-func_L00_00286128	PauseMenu_SeedSnapshot	body: copies header, marks valid entries in bitmasks, saves hero position/rotation and state into snapshot block	
+func_L00_00286128	set_checkpoint	body: copies header, marks valid entries in bitmasks, saves hero position/rotation and state into snapshot block	
 func_L00_002862E0	PauseMenu_LoadSnapshot	body: restores saved snapshot block into game globals (hero pos, moby fields), or zeroes the buffer when none	
 func_L00_00286498	Moby_FindByRecordId	body: walks 0x100-byte records between D_L00_00160098 and 9C, returns the one whose short at +0xB2 equals id	
 func_L00_002864E0	Moby_ApplyPatchTable	body: for each patch entry finds the record by id and copies len bytes at off into the record or its pvars	
@@ -3564,7 +3564,7 @@ D_L06_0015F660	blarg_zero_vec	space_commando_and_door_lock.c:390 passed for Spaw
 func_L00_00200210	fast_fmod	asm: q=a/b, truncates q, returns (q-trunc(q))*b; scientist_and_hint_triggers.c wraps UV scroll by 1.0.	
 D_0013D4E5	menu_item_enabled_73	D_0013D49C + 73 in the menu_item_enabled_N byte table; resort_owner_and_water.c:1322 sets it to 1.	
 D_0015F71C	vu1_chain_safe_end	vuchain.c:354 set to chain end (D_0015F718) - 0x2000; mobyfunc.c:833 derives vu1_chain_limit from it.	
-D_L00_001BA220	menu_preview_mobys	pause_menu.c:302 fills 14 slots with create_menu_preview_moby(0x472).	
+D_L00_001BA220	pause_menu_panel_mobys	pause_menu.c:302 fills 14 slots with create_menu_preview_moby(0x472).	
 D_0013D4F1	menu_item_enabled_85	D_0013D49C + 85 in the menu_item_enabled_N byte table; missionfunc.c:326 tests it as a flag.	
 D_L03_00160058	kerwan_mobys	taxi_and_mine_layer.c: base of 0x100-byte moby array indexed by id << 8; L07 copy is level_mobys.	
 D_L00_0015F660	veldin1_zero_vec	vendor_orb_and_robots.c:481 passed for SpawnBreakFragment default (zero) vectors.	
@@ -10240,15 +10240,15 @@ D_L00_0015EE60	frame_scale_alias	same address as core frame_scale (0x15EE60, bel
 D_001517F0	music_flagged_track_started	set to 1 when a flagged music channel moves to state 4 (stream.c callbacks)	
 func_L00_00267130	stream_slot_wake_waiting	overlay copy of music_primary_replace_callback: state 9 to 4	
 D_L00_0015F658	level_vu1_chain_reserved_bytes	set 0x2000/0x1E000 after lvl_vu_chain_buffer_size, as boot pause.c sets vu1_chain_reserved_bytes	
-D_L00_0015F68C	pause_menu_state_21_opened	set 1 when initialize_pause_menu opens the state 0x21 page	
+D_L00_0015F68C	pause_menu_game_won_opened	set 1 when initialize_pause_menu opens the state 0x21 page	
 D_L00_0015F690	level_game_clock_paused	set 1 in pause states 2/0x1A/0x1E/0x1F; boot game_clock_paused 0x15F6D0 is the same +0x40 shift as gFade/gFadeLvl	
 D_L00_00160340	pause_menu_light_direction	scaled to unit length into moby light 14 direction on pause open	
 D_L00_00160350	pause_menu_light_color	copied into moby light 14 color on pause open (next to pause_menu_panel_bg_color)	
 D_L00_00180350	level_moby_lights_14_direction	level_moby_lights + 14*0x40 + 0x10; color at -0x10, zeros at +0x10/+0x20	
 D_L00_00184514	map_menu_state_target_level	map_menu_state + 0x224, passed to prepare_target_level_transition	
-D_L00_001B3898	pause_menu_state_0a_page	page opened when the menu state is 10 (moves to 11, map/mission setup)	
-D_L00_001B6408	pause_menu_state_0e_page	page opened when the menu state is 14 (moves to 15, map/mission setup)	
-D_L00_001B7570	pause_menu_state_21_page	page opened when the menu state is 0x21 (moves to 0x22)	
+D_L00_001B3898	pause_menu_map_page	page opened when the menu state is 10 (moves to 11, map/mission setup)	
+D_L00_001B6408	pause_menu_planets_page	page opened when the menu state is 14 (moves to 15, map/mission setup)	
+D_L00_001B7570	pause_menu_game_won_page	page opened when the menu state is 0x21 (moves to 0x22)	
 D_L00_001B6EB8	pause_menu_state_23_page	page opened when the menu state is 0x23	
 D_L00_001B8A48	pause_menu_state_2d_page	page opened when the menu state is 0x2D	
 D_L00_001B6778	pause_menu_no_toggle_page_1	one of the pages whose reopen keeps the preview-anim flag untoggled	

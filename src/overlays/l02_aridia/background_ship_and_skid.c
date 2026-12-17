@@ -233,7 +233,7 @@ void skids_agent_update(Moby *m) {
                     jet_clear_persistent(m->mission);
                     if (d->f150 != -1) {
                         char *t = l02_cuboids + (d->f150 << 7);
-                        jet_reset_camera(t + 0x30, t + 0x70);
+                        set_checkpoint(t + 0x30, t + 0x70);
                     }
                 } else if (d->f4 == 2) {
                     m->visible = 0;
@@ -418,7 +418,7 @@ void SkidMcMarxAridiaUpdate(char *m) {
                 help_request(HELP_GOT_HOVERBOARD, 10);
                 grant_inventory_item(ITEM_HOVERBOARD, 1);
                 jet_clear_persistent(((Moby *)m)->mission);
-                jet_reset_camera(&g_hero.motion.pos, &g_hero.motion.rot);
+                set_checkpoint(&g_hero.motion.pos, &g_hero.motion.rot);
                 memcard_Save(0, -1);
                 DeleteMoby(m);
                 return;

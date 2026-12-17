@@ -29,7 +29,7 @@ void sam_update(char *m) {
                     char *t;
                     jet_clear_persistent((unsigned char)*(char *)&((Moby *)m)->mission);
                     t = l14_cuboids + (d->clip_start << 7);
-                    jet_reset_camera(t + 0x30, t + 0x70);
+                    set_checkpoint(t + 0x30, t + 0x70);
                 }
                 d->talk_range = 255.0f;
             } else {

@@ -3144,7 +3144,7 @@ void infobot_update(struct Moby *moby) {
             unlock_planet(infobot->planet);
             jet_clear_persistent(moby->mission);
             if (infobot->cutscene != -1) {
-                jet_reset_camera(&CUTS[infobot->cutscene].pos, &CUTS[infobot->cutscene].dir);
+                set_checkpoint(&CUTS[infobot->cutscene].pos, &CUTS[infobot->cutscene].dir);
             }
             moby->state = 9;
             if (infobot->msg0 != -1) {

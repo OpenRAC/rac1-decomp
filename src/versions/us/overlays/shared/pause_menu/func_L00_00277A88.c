@@ -1,190 +1,195 @@
 /* The US version. The shared one, in src/overlays/shared/pause_menu.c, says what it does. */
 void update_pause_menu(void) {
-    Own *u8p;
-    Mth *m;
-    NO *obj;
+    MenuPage *next;
+    MenuScreen *focus;
+    MenuScreen *screen;
     int v;
-    int i, tmp;
-    int flag;
+    int i, mode;
+    int turn_back;
     int k;
     int j;
-    NO **objs;
-    struct MemoryCardState *q;
+    MenuScreen **screens;
 
-    GS.progress = GS.progress + 1;
-    switch (GS.state) {
-        case 2:
+    level_menu_system.update_count = level_menu_system.update_count + 1;
+    switch (level_menu_system.state) {
+        case MENU_MAIN:
         case 26:
         case 30:
         case 31:
             level_game_clock_paused = 1;
             break;
     }
-    if (GS.state == 20) {
-        if (GS.unk14 != 0) {
-            GS.unk14 = GS.unk14 - 1;
-            if (GS.unk14 != 0) {
+    if (level_menu_system.state == MENU_CLOSING) {
+        if (level_menu_system.timer != 0) {
+            level_menu_system.timer = level_menu_system.timer - 1;
+            if (level_menu_system.timer != 0) {
                 return;
             }
         }
-        if (*(short *)(cd_read_state + 8) != 0) {
+        if (cd_read_state.read_state != 0) {
             return;
         }
         level_vu1_chain_reserved_bytes = 0x1E000;
         select_level_vu_chain();
-        qcopy(g_debug_camera, &GS.v40);
-        qcopy(g_debug_camera + 4, &GS.v50);
-        render_view_tan_half_fov = GS.unkE8;
+        qcopy(&g_debug_camera[0], &level_menu_system.saved_camera_pos);
+        qcopy(&g_debug_camera[1], &level_menu_system.saved_camera_rot);
+        render_view_tan_half_fov = level_menu_system.saved_tan_half_fov;
         select_moby_context(0);
-        if (GS.unk140 != 0) {
+        if (level_menu_system.unk140 != 0) {
             loaded_swap_moby_class_set = -1;
-            select_world_object_resource_tables(GS.unk140, GS.unk144);
+            select_world_object_resource_tables(level_menu_system.unk140, level_menu_system.last_resource_table_toggle);
         }
         UpdateFog();
         skip_frame = 1;
-        GS.unk108 = 0;
-        GS.unk10C = 0;
-        GS.unk104 = 0;
-        GS.unk10 = 0;
-        if (GS.unkC == 2) {
-            char *w = map_menu_state;
-            STUB_printf(level_transition_target_fmt, *(int *)(w + 0x224));
-            prepare_target_level_transition(*(int *)(w + 0x224));
-        } else if (GS.unkC == 3) {
-            tmp = decode_mode;
+        level_menu_system.help_text_buffer = 0;
+        level_menu_system.unk10C = 0;
+        level_menu_system.unk104 = 0;
+        level_menu_system.background = 0;
+        if (level_menu_system.close_request == MENU_CLOSE_TRAVEL) {
+            MapState *map = &map_menu_state;
+            STUB_printf(level_transition_target_fmt, map->level);
+            prepare_target_level_transition(map->level);
+        } else if (level_menu_system.close_request == MENU_CLOSE_MOVIE) {
+            mode = decode_mode;
             decode_mode = 2;
-            GS.unk130 = tmp;
+            level_menu_system.saved_decode_mode = mode;
             FadeToBlack(scale_ticks(16));
-            cinematic_mode = 0;
-            PlayMovieEntryIfIdle((int)GS.unkE4);
-        } else if (GS.unkC == 4) {
-            tmp = decode_mode;
+            cinematic_mode = GAME_MODE_PLAY;
+            PlayMovieEntryIfIdle(level_menu_system.action_value);
+        } else if (level_menu_system.close_request == MENU_CLOSE_MOVIE_IN_LANGUAGE) {
+            mode = decode_mode;
             decode_mode = 1;
-            GS.unk130 = tmp;
+            level_menu_system.saved_decode_mode = mode;
             FadeToBlack(scale_ticks(16));
-            cinematic_mode = 0;
-            queue_movie_with_game_language((int)GS.unkE4);
-        } else if (GS.unkC == 6) {
-            tmp = decode_mode;
+            cinematic_mode = GAME_MODE_PLAY;
+            queue_movie_with_game_language(level_menu_system.action_value);
+        } else if (level_menu_system.close_request == MENU_CLOSE_MOVIE_LANGUAGE_0) {
+            mode = decode_mode;
             decode_mode = 1;
-            GS.unk130 = tmp;
+            level_menu_system.saved_decode_mode = mode;
             FadeToBlack(scale_ticks(16));
-            cinematic_mode = 0;
-            queue_language_zero_movie((int)GS.unkE4);
-        } else if (GS.unkC == 5) {
-            tmp = decode_mode;
+            cinematic_mode = GAME_MODE_PLAY;
+            queue_language_zero_movie(level_menu_system.action_value);
+        } else if (level_menu_system.close_request == MENU_CLOSE_SCENE) {
+            mode = decode_mode;
             decode_mode = 1;
-            GS.unk130 = tmp;
+            level_menu_system.saved_decode_mode = mode;
             FadeToBlack(scale_ticks(16));
-            cinematic_mode = 0;
-            start_scene((int)GS.unkE4);
-        } else if (GS.unkC == 7) {
-            tmp = decode_mode;
-            GS.unk130 = tmp;
+            cinematic_mode = GAME_MODE_PLAY;
+            start_scene(level_menu_system.action_value);
+        } else if (level_menu_system.close_request == MENU_CLOSE_SLIDESHOW) {
+            mode = decode_mode;
+            level_menu_system.saved_decode_mode = mode;
             FadeToBlack(scale_ticks(16));
-            cinematic_mode = 0;
+            cinematic_mode = GAME_MODE_PLAY;
             start_slideshow();
         } else {
-            cinematic_mode = 0;
+            cinematic_mode = GAME_MODE_PLAY;
         }
         snd_ContinueAllSoundsInGroup(29);
-        if (GS.unkC != 2) {
+        if (level_menu_system.close_request != MENU_CLOSE_TRAVEL) {
             music_Unpause();
         }
         snd_FlushSoundCommands();
         sound_update();
         return;
     }
-    v = GS.state;
-    if (v == 0 || v == 10 || v == 14 || v == 17 || v == 33 || v == 45 || v == 35) {
+    v = level_menu_system.state;
+    if (v == MENU_OPEN || v == MENU_OPEN_MAP || v == MENU_OPEN_PLANETS || v == 17 || v == MENU_OPEN_GAME_WON ||
+        v == 45 || v == 35) {
         initialize_pause_menu();
     }
     if ((mode_freeze_flags & CARD_FLAG_REMOVED) && !(cinematic_mode_frames < 8)) {
-        ((void (*)(int, int))mode_freeze_init)(3, GS.owner);
+        ((void (*)(int, MenuPage *))mode_freeze_init)(3, level_menu_system.current);
         return;
     }
     process_unlock_code_input();
-    if (GS.state == 1) {
-        GS.unk14 = (GS.unk14 < 1) ? 0 : GS.unk14 - 1;
-        if (GS.unk14 == 0) {
-            u8p = GS.unk8;
-            GS.unk8 = 0;
-            GS.owner = u8p;
-            GS.state = u8p->unk3C;
-            for (i = 0; i < 14; i++) {
-                obj = GS.owner->objs[i];
-                if (obj != 0 && obj->f8 != 0) {
-                    obj->f8(obj, 0);
+    if (level_menu_system.state == MENU_SWITCHING) {
+        level_menu_system.timer = (level_menu_system.timer < 1) ? 0 : level_menu_system.timer - 1;
+        if (level_menu_system.timer == 0) {
+            next = level_menu_system.next;
+            level_menu_system.next = 0;
+            level_menu_system.current = next;
+            level_menu_system.state = next->state;
+            for (i = 0; i < MENU_PANELS; i++) {
+                screen = level_menu_system.current->screens[i];
+                if (screen != 0 && screen->enter != 0) {
+                    screen->enter(screen, 0);
                 }
             }
-            goto L2;
+            goto update_screens;
         }
-    } else if (GS.unk8 != 0) {
-        if (GS.owner == GS.unk8) {
-            Moby_PlaySound(3, 17, l00_pause_menu_page_mobys[0]);
+    } else if (level_menu_system.next != 0) {
+        if (level_menu_system.current == level_menu_system.next) {
+            Moby_PlaySound(3, 17, pause_menu_panel_mobys[0]);
         } else {
-            Moby_PlaySound(4, 17, l00_pause_menu_page_mobys[0]);
+            Moby_PlaySound(4, 17, pause_menu_panel_mobys[0]);
         }
-        for (i = 0; i < 14; i++) {
-            obj = GS.owner->objs[i];
-            if (obj != 0 && obj->fC != 0) {
-                obj->fC(obj, 0);
+        for (i = 0; i < MENU_PANELS; i++) {
+            screen = level_menu_system.current->screens[i];
+            if (screen != 0 && screen->leave != 0) {
+                screen->leave(screen, 0);
             }
         }
-        flag = (GS.unk8 == GS.owner->unk38);
-        if (GS.owner == GS.unk8 && GS.owner != &pause_menu_state_21_page && GS.owner != &pause_menu_no_toggle_page_4 &&
-            GS.owner != &pause_menu_no_toggle_page_5 &&
-            GS.owner != &l00_pause_menu_self_transition_animation_guard_page_owner &&
-            GS.owner != &pause_menu_no_toggle_page_3 && GS.owner != &pause_menu_no_toggle_page_2) {
-            if (GS.state != 35) {
-                flag = flag ^ 1;
+        /* The panels turn backward to the page before, and when a page comes again, but not for a few pages. */
+        turn_back = (level_menu_system.next == level_menu_system.current->back);
+        if (level_menu_system.current == level_menu_system.next &&
+            level_menu_system.current != &pause_menu_game_won_page &&
+            level_menu_system.current != &pause_menu_no_toggle_page_4 &&
+            level_menu_system.current != &pause_menu_no_toggle_page_5 &&
+            level_menu_system.current != &pause_menu_no_toggle_page_1 &&
+            level_menu_system.current != &pause_menu_no_toggle_page_3 &&
+            level_menu_system.current != &pause_menu_no_toggle_page_2) {
+            if (level_menu_system.state != 35) {
+                turn_back = turn_back ^ 1;
             }
         }
-        for (j = 0; j < 14; j++) {
-            if (GS.unk8->objs[j] != 0) {
-                GS.unk8->objs[j]->f14 = l00_pause_menu_page_mobys[j];
+        for (j = 0; j < MENU_PANELS; j++) {
+            if (level_menu_system.next->screens[j] != 0) {
+                level_menu_system.next->screens[j]->moby = (s32)pause_menu_panel_mobys[j];
             }
-            if (flag) {
-                int n = GS.owner->ids[j];
-                HEnt *e = l00_pause_menu_page_mobys[j];
-                MobySetAnimation(e, n, e->unk24->unk48[n]->unk10 - 1);
-                l00_pause_menu_page_mobys[j]->unk58 = -1.0f;
+            if (turn_back) {
+                int anim = level_menu_system.current->moby_anims[j];
+                Moby *panel = pause_menu_panel_mobys[j];
+                MobySetAnimation(panel, anim, panel->pclass->seqs[anim]->nframes - 1);
+                pause_menu_panel_mobys[j]->anim_speed = -1.0f;
             } else {
-                MobySetAnimation(l00_pause_menu_page_mobys[j], GS.unk8->ids[j], 0);
-                l00_pause_menu_page_mobys[j]->unk58 = 1.0f;
+                MobySetAnimation(pause_menu_panel_mobys[j], level_menu_system.next->moby_anims[j], 0);
+                pause_menu_panel_mobys[j]->anim_speed = 1.0f;
             }
         }
-        GS.state = 1;
-        GS.unk14 = 12;
-        GS.unkD0 = GS.owner;
-        GS.owner = 0;
+        level_menu_system.state = MENU_SWITCHING;
+        level_menu_system.timer = 12;
+        level_menu_system.previous = level_menu_system.current;
+        level_menu_system.current = 0;
     }
-L2:
-    if (GS.owner != 0) {
-        objs = GS.owner->objs;
-        for (k = 0; k < 14; k++) {
-            if (objs != 0 && objs[k] != 0 && objs[k]->f0 != 0) {
-                if (objs[k]->f0(objs[k]) != 0) {
-                    GS.unkC = ((unsigned int)(GS.state - 15) < 2) ? 2 : 1;
+update_screens:
+    if (level_menu_system.current != 0) {
+        screens = level_menu_system.current->screens;
+        for (k = 0; k < MENU_PANELS; k++) {
+            if (screens != 0 && screens[k] != 0 && screens[k]->update != 0) {
+                if (screens[k]->update(screens[k]) != 0) {
+                    level_menu_system.close_request =
+                        ((unsigned int)(level_menu_system.state - MENU_PLANETS) < 2) ? MENU_CLOSE_TRAVEL : MENU_CLOSE;
                 }
             }
         }
-        if (GS.owner != 0 && GS.owner->unk80 != 0) {
-            m = GS.owner->unk40;
-            if (m->fC != 0) {
-                m->fC(m, 1);
+        if (level_menu_system.current != 0 && level_menu_system.current->pending_focus != 0) {
+            focus = level_menu_system.current->focus;
+            if (focus->leave != 0) {
+                focus->leave(focus, 1);
             }
-            GS.owner->unk40 = GS.owner->unk80;
-            GS.owner->unk80 = 0;
-            m = GS.owner->unk40;
-            if (m->f8 != 0) {
-                m->f8(m, 1);
+            level_menu_system.current->focus = level_menu_system.current->pending_focus;
+            level_menu_system.current->pending_focus = 0;
+            focus = level_menu_system.current->focus;
+            if (focus->enter != 0) {
+                focus->enter(focus, 1);
             }
         }
     }
     update_visible_resident_objects();
     sound_update();
-    if (GS.unkC != 0) {
+    if (level_menu_system.close_request != MENU_STAYS_OPEN) {
         close_pause_menu();
     }
 }

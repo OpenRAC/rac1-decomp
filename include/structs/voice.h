@@ -23,4 +23,39 @@ typedef struct VoicePoolRow {
     Vec4f position;
 } VoicePoolRow;
 
+/* One sound that plays. */
+typedef struct SoundVoice {
+    u32 handle; /* 0x00 */
+    u8 state;
+    u8 flags;
+    u8 pad06[2];
+    struct VoiceDefinition *definition; /* 0x08 */
+    s32 pad0C;
+    s32 volume; /* 0x10 */
+    s32 pitch_bend;
+    struct Moby *moby; /* 0x18 */
+    s32 owner_context;
+    Vec4f position; /* 0x20 */
+    Vec4f position_offset; /* 0x30 */
+    u32 occlusion_history_position; /* 0x40 */
+    u8 occlusion_history[36];
+    u8 pad68[8];
+} SoundVoice;
+
+/* voice_pool */
+typedef struct SoundVoices {
+    Vec4f listener_history[4]; /* 0x000 */
+    s32 listener_history_position; /* 0x040 */
+    s32 pad44;
+    s32 group_volume[6]; /* 0x048 */
+    s32 pad60;
+    s32 reverb_depth; /* 0x064 */
+    u8 reverb_type;
+    u8 reverb_delay;
+    u8 reverb_feedback;
+    u8 reverb_commands; /* 0x06B one bit for each of the three above that must be sent (assumed) */
+    s32 pending_commands; /* 0x06C */
+    SoundVoice voices[30]; /* 0x070 */
+} SoundVoices;
+
 #endif /* STRUCTS_VOICE_H */

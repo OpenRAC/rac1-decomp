@@ -1624,7 +1624,7 @@ void ShuttleUpdate(Moby *moby) {
                 unlock_planet(5);
                 moby->state = 8;
                 jet_clear_persistent(d->fF8);
-                jet_reset_camera(b, rot);
+                set_checkpoint(b, rot);
             }
             break;
         case 2:

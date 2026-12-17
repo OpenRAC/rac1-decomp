@@ -41,10 +41,10 @@ s32 DrawMapScreen(MenuScreen *screen) {
             menu_system_r4.next = (MenuPage *)mission_menu_page;
         }
         if ((g_controller_state_r.pressed_unmasked & 0x20) && level_map_selection.level != 0) {
-            menu_system_r4.unkF0 = (MenuPage *)map_menu_page;
-            menu_system_r4.unkF4 = 11;
+            menu_system_r4.return_page = (MenuPage *)map_menu_page;
+            menu_system_r4.return_state = 11;
             menu_system_r4.close_request = 3;
-            menu_system_r4.unkE4 = level_map_selection.level;
+            menu_system_r4.action_value = level_map_selection.level;
             Moby_PlaySound_r3(0, 17, screen->moby);
             return 0;
         }

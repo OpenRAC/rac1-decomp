@@ -157,7 +157,7 @@ void PauseAllSounds(int arg0) {
         g_game_mode = 3;
         g->state = arg0;
         g->close_request = 0;
-        g->unk10 = 0;
+        g->background = 0;
         g->update_count = 0;
     }
     if (g_current_level_index < LEVEL_COUNT) {
@@ -183,7 +183,7 @@ void enter_main_menu(void) {
     g_game_mode = 3;
     p->state = 45;
     p->close_request = 0;
-    p->unk10 = 0;
+    p->background = 0;
     p->update_count = 0;
 }
 
@@ -253,7 +253,7 @@ void initialize_menu_preview_scene(void) {
     menu_system_r.unk100 = d + 0x11800;
     current_vu_chain = 0xA0000;
     menu_system_r.unk104 = a;
-    menu_system_r.unk10 = b;
+    menu_system_r.background = b;
     menu_system_r.help_text_buffer = c;
     menu_system_r.unk10C = d;
     func_00226D50_19E90(1);
@@ -385,13 +385,13 @@ void update_menu_system(void) {
         menu_system_r2.update_count = 0x7D00;
     }
     reset_active_camera_position_and_basis_r();
-    if (menu_system_r2.unk148 != 0) {
-        menu_system_r2.unk148 = menu_system_r2.unk148 - 1;
+    if (menu_system_r2.select_cooldown != 0) {
+        menu_system_r2.select_cooldown = menu_system_r2.select_cooldown - 1;
     }
     if (memory_card_state_r.state < 3 && memory_card_state_r.err < 0) {
-        menu_system_r2.unk154 = menu_system_r2.unk154 + 1;
+        menu_system_r2.card_idle_frames = menu_system_r2.card_idle_frames + 1;
     } else {
-        menu_system_r2.unk154 = 0;
+        menu_system_r2.card_idle_frames = 0;
     }
     if (menu_system_r2.state == 20) {
         if (menu_system_r2.timer != 0) {
@@ -410,7 +410,7 @@ void update_menu_system(void) {
         menu_system_r2.help_text_buffer = 0;
         menu_system_r2.unk10C = 0;
         menu_system_r2.unk104 = 0;
-        menu_system_r2.unk10 = 0;
+        menu_system_r2.background = 0;
         g_game_mode_r = 0;
         return;
     }
@@ -1307,35 +1307,35 @@ s32 update_menu_entry_actions(MenuScreen *menu) {
                     menu_system_r3.unkEC = menu_action_messages_r[message_index];
                 }
                 menu_system_r3.close_request = 5;
-                menu_system_r3.unkF0 = menu_system_r3.current;
-                menu_system_r3.unkF4 = 0;
-                menu_system_r3.unkE4 = menu->data.list.items[menu->data.list.selected].param.half.lo;
+                menu_system_r3.return_page = menu_system_r3.current;
+                menu_system_r3.return_state = 0;
+                menu_system_r3.action_value = menu->data.list.items[menu->data.list.selected].param.half.lo;
                 Moby_PlaySound(0, 17, menu->moby);
                 return 0;
             case 7:
-                menu_system_r3.unkF4 = 2;
-                menu_system_r3.unkF0 = menu_system_r3.current;
+                menu_system_r3.return_state = 2;
+                menu_system_r3.return_page = menu_system_r3.current;
                 menu_system_r3.close_request = 3;
-                menu_system_r3.unkE4 = menu->data.list.items[menu->data.list.selected].param.value;
+                menu_system_r3.action_value = menu->data.list.items[menu->data.list.selected].param.value;
                 Moby_PlaySound(0, 17, menu->moby);
                 return 0;
             case 8:
-                menu_system_r3.unkF4 = 2;
-                menu_system_r3.unkF0 = menu_system_r3.current;
+                menu_system_r3.return_state = 2;
+                menu_system_r3.return_page = menu_system_r3.current;
                 menu_system_r3.close_request = 4;
-                menu_system_r3.unkE4 = menu->data.list.items[menu->data.list.selected].param.value;
+                menu_system_r3.action_value = menu->data.list.items[menu->data.list.selected].param.value;
                 Moby_PlaySound(0, 17, menu->moby);
                 return 0;
             case 10:
-                menu_system_r3.unkF4 = 2;
-                menu_system_r3.unkF0 = menu_system_r3.current;
+                menu_system_r3.return_state = 2;
+                menu_system_r3.return_page = menu_system_r3.current;
                 menu_system_r3.close_request = 6;
-                menu_system_r3.unkE4 = menu->data.list.items[menu->data.list.selected].param.value;
+                menu_system_r3.action_value = menu->data.list.items[menu->data.list.selected].param.value;
                 Moby_PlaySound(0, 17, menu->moby);
                 return 0;
             case 11:
-                menu_system_r3.unkF0 = menu_system_r3.current;
-                menu_system_r3.unkF4 = 2;
+                menu_system_r3.return_page = menu_system_r3.current;
+                menu_system_r3.return_state = 2;
                 menu_system_r3.close_request = 7;
                 Moby_PlaySound(0, 17, menu->moby);
                 return 0;
@@ -1969,10 +1969,10 @@ s32 DrawMapScreen(MenuScreen *screen) {
             menu_system_r4.next = (MenuPage *)mission_menu_page;
         }
         if ((g_controller_state_r.pressed_unmasked & 0x20) && level_map_selection.level != 0) {
-            menu_system_r4.unkF0 = (MenuPage *)map_menu_page;
-            menu_system_r4.unkF4 = 11;
+            menu_system_r4.return_page = (MenuPage *)map_menu_page;
+            menu_system_r4.return_state = 11;
             menu_system_r4.close_request = 3;
-            menu_system_r4.unkE4 = level_map_selection.level;
+            menu_system_r4.action_value = level_map_selection.level;
             Moby_PlaySound_r3(0, 17, screen->moby);
             return 0;
         }
@@ -4034,7 +4034,7 @@ s32 update_menu_stream_image(MenuScreen *stream) {
         if (idx >= 5) {
             idx = 4;
         }
-        if (memory_card_state_r2.state < 3 && memory_card_state_r2.err < 0 && D_001D5F70_209A0.unk154 >= 11) {
+        if (memory_card_state_r2.state < 3 && memory_card_state_r2.err < 0 && D_001D5F70_209A0.card_idle_frames >= 11) {
             if (stream->data.stream.state == -1) {
                 stream->data.stream.state = 0;
             }
@@ -4276,7 +4276,7 @@ s32 update_menu_resource_stream(MenuScreen *stream) {
                 resource_index = 4;
             }
             if (memory_card_state_r3.state < 3) {
-                if (memory_card_state_r3.err < 0 && D_001D5F70_20DF0.unk154 >= 11) {
+                if (memory_card_state_r3.err < 0 && D_001D5F70_20DF0.card_idle_frames >= 11) {
                     if (stream->data.stream.state == -1) {
                         stream->data.stream.state = 0;
                     }
@@ -4518,7 +4518,7 @@ struct MS {
     int card_op_pending;
     int card_op_text;
     char pad130[36];
-    int ticks;
+    int card_idle_frames;
 };
 extern long load_texture_file_v(int) __asm__("func_00205520");
 
@@ -4543,7 +4543,7 @@ int draw_checking_memory_card_data_menu(struct Stream *menu) {
             goto done;
         }
         if (((MemoryCardState *)memory_card_state)->state < 3 && ((MemoryCardState *)memory_card_state)->err < 0 &&
-            ((struct MS *)menu_system)->ticks >= 11) {
+            ((struct MS *)menu_system)->card_idle_frames >= 11) {
             goto done;
         }
         SetupGifPaging(0);
@@ -5322,10 +5322,10 @@ int handle_menu_action_buttons(MenuScreen *arg0) {
         return 1;
     } else if (v & 0x20) {
         struct MenuSystem *g = (struct MenuSystem *)menu_system;
-        g->unkE4 = selected_level_index;
-        *(int *)&g->unkF0 = *(int *)&g->current;
+        g->action_value = selected_level_index;
+        *(int *)&g->return_page = *(int *)&g->current;
         g->close_request = 3;
-        g->unkF4 = 15;
+        g->return_state = 15;
         Moby_PlaySound(0, 17, arg0->moby);
     }
     return 0;
@@ -6434,7 +6434,7 @@ s32 saving_data_menu2(MenuScreen *w) {
     w->data.save.step = 2;
 
     if (menu_system_pv.card_op_pending != 0) {
-        if (memory_card_state_pv.state >= 3 || memory_card_state_pv.err >= 0 || menu_system_pv.ticks < 11) {
+        if (memory_card_state_pv.state >= 3 || memory_card_state_pv.err >= 0 || menu_system_pv.card_idle_frames < 11) {
             return 0;
         }
         menu_system_pv.card_op_pending = 0;
@@ -6480,7 +6480,7 @@ s32 saving_data_menu2(MenuScreen *w) {
         menu_system_pv.next = menu_system_pv.current->back;
         return 0;
     }
-    if (memory_card_state_pv.state >= 3 || memory_card_state_pv.err >= 0 || menu_system_pv.ticks < 11 ||
+    if (memory_card_state_pv.state >= 3 || memory_card_state_pv.err >= 0 || menu_system_pv.card_idle_frames < 11 ||
         memory_card_state_pv.card[0].type != 2) {
         return 0;
     }
@@ -6588,15 +6588,15 @@ s32 draw_save_slot_list(MenuScreen *menu) {
         inner_right = width - 3;
         inner_top = y - 1;
         inner_bottom = y + 0x31;
-        if (memory_card_state_r4.state < 3 && memory_card_state_r4.err < 0 && D_001D5F70_24C30.unk154 >= 11 &&
+        if (memory_card_state_r4.state < 3 && memory_card_state_r4.err < 0 && D_001D5F70_24C30.card_idle_frames >= 11 &&
             menu->data.save.slot == i) {
             draw_hud_rect_blended_r4(0, highlight_top, width, highlight_bottom, 0x8020FFFF, 0);
             draw_hud_rect_blended_r4(3, inner_top, inner_right, inner_bottom, panel_clear_color_r, 0);
         }
         draw_hud_rect_blended_r4(3, inner_top, inner_right, inner_bottom, 0x80303030, 0);
         slot = &memory_card_state_r4.card[0].slots[i];
-        if (memory_card_state_r4.state >= 3 || memory_card_state_r4.err >= 0 || D_001D5F70_24C30.unk154 < 11 ||
-            memory_card_state_r4.card[0].type != 2) {
+        if (memory_card_state_r4.state >= 3 || memory_card_state_r4.err >= 0 ||
+            D_001D5F70_24C30.card_idle_frames < 11 || memory_card_state_r4.card[0].type != 2) {
             y += 48;
         } else {
             if (slot->id == -1) {

@@ -1,18 +1,18 @@
 /* The JP version. The shared one, in src/overlays/shared/pause_menu.c, says what it does. */
 int Menu_GoNextWithFlag(void) {
-    int f = *(int *)pad0_pressed;
-    if (f & 0x60) {
-        char *p = level_menu_system;
-        char *q;
-        *(int *)(p + 0xD4) = 0;
-        q = *(char **)(p + 4);
-        *(int *)(p + 8) = *(int *)(q + 0x38);
-        *(int *)(q + 0x84) = 1;
-    } else if (f & 0x10) {
-        char *p = level_menu_system;
-        char *q = *(char **)(p + 4);
-        *(int *)(p + 8) = *(int *)(q + 0x38);
-        *(int *)(q + 0x84) = 0;
+    int pressed = g_controller_state.pressed;
+    if (pressed & (PAD_CIRCLE | PAD_CROSS)) {
+        MenuSystem *menu = &level_menu_system;
+        MenuPage *page;
+        menu->unkD4 = 0;
+        page = menu->current;
+        menu->next = page->back;
+        page->confirmed = 1;
+    } else if (pressed & PAD_TRIANGLE) {
+        MenuSystem *menu = &level_menu_system;
+        MenuPage *page = menu->current;
+        menu->next = page->back;
+        page->confirmed = 0;
     }
     return 0;
 }

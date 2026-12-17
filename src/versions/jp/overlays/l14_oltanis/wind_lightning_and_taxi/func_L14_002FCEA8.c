@@ -35,7 +35,7 @@ void qwark_oltanis_update(char *m) {
                     char *t;
                     jet_clear_persistent((unsigned char)m[0xB0]);
                     t = oltanis_clip_volumes_r + (*(int *)(d + 0x48) << 7);
-                    jet_reset_camera(t + 0x30, t + 0x70);
+                    set_checkpoint(t + 0x30, t + 0x70);
                 }
                 enable_elevator_alternate_route_r(oltanis_mobys_r + (*(int *)(d + 0x44) << 8));
                 *(float *)(d + 0xC) = 255.0f;

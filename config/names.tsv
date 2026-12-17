@@ -2179,7 +2179,7 @@ func_L00_00284E20	StreamSlot_GetSize	descriptive	config/names_local.tsv	body: lo
 func_L00_00284E70	StreamSlot_SetFlag4	descriptive	config/names_local.tsv	body: finds id in five {id,flags} pairs at D_L00_001BA548, sets flag 4, returns 0 or 1 if missing	
 func_L00_00284EB8	StreamSlot_ClearFlag4	descriptive	config/names_local.tsv	body: finds id in the same five pairs and clears flag 4, returns 0 or 1 if missing	
 func_L00_00286068	find_or_assign_bolt_source_slot	descriptive	the NTSC decomp	find_or_assign_bolt_source_slot at US level 00 0x00284D90 (include/rnc/overlay/shared/ui/menus.h); US function table counterpart	BoltTally_FindSlot
-func_L00_00286128	jet_reset_camera	descriptive	the NTSC decomp	jet_reset_camera at US level 00 0x00284E50 (include/rnc/overlay/shared/game/restore_or_clear_level_state.h); US function table counterpart	PauseMenu_SeedSnapshot
+func_L00_00286128	set_checkpoint	descriptive	the NTSC decomp	jet_reset_camera at US level 00 0x00284E50 (include/rnc/overlay/shared/game/restore_or_clear_level_state.h); US function table counterpart	PauseMenu_SeedSnapshot
 func_L00_002862E0	restore_or_clear_level_state	descriptive	the NTSC decomp	restore_or_clear_level_state at US level 00 0x00285008 (include/rnc/overlay/shared/game/restore_or_clear_level_state.h); US function table counterpart	PauseMenu_LoadSnapshot
 func_L00_00286498	find_moby_by_id	descriptive	the NTSC decomp	find_moby_by_id at US level 00 0x002851C0 (src/overlays/shared/game/restore_or_clear_level_state.c); US function table counterpart	Moby_FindByRecordId
 func_L00_002864E0	restore_moby_state_entries	descriptive	the NTSC decomp	restore_moby_state_entries at US level 00 0x00285208 (src/overlays/shared/game/restore_or_clear_level_state.c); US function table counterpart	Moby_ApplyPatchTable
@@ -4087,7 +4087,7 @@ D_L06_0015F660	blarg_zero_vec	descriptive	config/names_local.tsv	space_commando_
 func_L00_00200210	fast_fmod	descriptive	config/names_local.tsv	asm: q=a/b, truncates q, returns (q-trunc(q))*b; scientist_and_hint_triggers.c wraps UV scroll by 1.0.	
 D_0013D4E5	menu_item_enabled_73	descriptive	config/names_local.tsv	D_0013D49C + 73 in the menu_item_enabled_N byte table; resort_owner_and_water.c:1322 sets it to 1.	
 D_0015F71C	vu1_chain_safe_end	descriptive	config/names_local.tsv	vuchain.c:354 set to chain end (D_0015F718) - 0x2000; mobyfunc.c:833 derives vu1_chain_limit from it.	
-D_L00_001BA220	l00_pause_menu_page_mobys	descriptive	the NTSC decomp	l00_pause_menu_page_mobys at US level 00 0x001B9E90 (src/overlays/shared/ui/menus/initialize_pause_menu.c); US/PAL address translation (code of both refers to it)	menu_preview_mobys
+D_L00_001BA220	pause_menu_panel_mobys	descriptive	the NTSC decomp	l00_pause_menu_page_mobys at US level 00 0x001B9E90 (src/overlays/shared/ui/menus/initialize_pause_menu.c); US/PAL address translation (code of both refers to it)	menu_preview_mobys
 D_0013D4F1	menu_item_enabled_85	descriptive	config/names_local.tsv	D_0013D49C + 85 in the menu_item_enabled_N byte table; missionfunc.c:326 tests it as a flag.	
 D_L03_00160058	kerwan_mobys	descriptive	config/names_local.tsv	taxi_and_mine_layer.c: base of 0x100-byte moby array indexed by id << 8; L07 copy is level_mobys.	
 D_L00_0015F660	veldin1_zero_vec	descriptive	config/names_local.tsv	vendor_orb_and_robots.c:481 passed for SpawnBreakFragment default (zero) vectors.	zero_vector
@@ -10745,18 +10745,18 @@ D_L00_0015EE60	frame_scale_alias	descriptive	config/names_local.tsv	same address
 D_001517F0	music_flagged_track_started	descriptive	config/names_local.tsv	set to 1 when a flagged music channel moves to state 4 (stream.c callbacks)	
 func_L00_00267130	stream_slot_wake_waiting	descriptive	config/names_local.tsv	overlay copy of music_primary_replace_callback: state 9 to 4	
 D_L00_0015F658	level_vu1_chain_reserved_bytes	descriptive	config/names_local.tsv	set 0x2000/0x1E000 after lvl_vu_chain_buffer_size, as boot pause.c sets vu1_chain_reserved_bytes	
-D_L00_0015F68C	pause_menu_state_21_opened	descriptive	config/names_local.tsv	set 1 when initialize_pause_menu opens the state 0x21 page	
+D_L00_0015F68C	pause_menu_game_won_opened	descriptive	config/names_local.tsv	set 1 when initialize_pause_menu opens the state 0x21 page	
 D_L00_0015F690	level_game_clock_paused	descriptive	config/names_local.tsv	set 1 in pause states 2/0x1A/0x1E/0x1F; boot game_clock_paused 0x15F6D0 is the same +0x40 shift as gFade/gFadeLvl	
 D_L00_00160340	pause_menu_light_direction	descriptive	config/names_local.tsv	scaled to unit length into moby light 14 direction on pause open	
 D_L00_00160350	pause_menu_light_color	descriptive	config/names_local.tsv	copied into moby light 14 color on pause open (next to pause_menu_panel_bg_color)	
 D_L00_00180350	level_moby_lights_14_direction	descriptive	config/names_local.tsv	level_moby_lights + 14*0x40 + 0x10; color at -0x10, zeros at +0x10/+0x20	
 D_L00_00184514	map_menu_state_target_level	descriptive	config/names_local.tsv	map_menu_state + 0x224, passed to prepare_target_level_transition	
-D_L00_001B3898	pause_menu_state_0a_page	descriptive	config/names_local.tsv	page opened when the menu state is 10 (moves to 11, map/mission setup)	
-D_L00_001B6408	pause_menu_state_0e_page	descriptive	config/names_local.tsv	page opened when the menu state is 14 (moves to 15, map/mission setup)	
-D_L00_001B7570	pause_menu_state_21_page	descriptive	config/names_local.tsv	page opened when the menu state is 0x21 (moves to 0x22)	
+D_L00_001B3898	pause_menu_map_page	descriptive	config/names_local.tsv	page opened when the menu state is 10 (moves to 11, map/mission setup)	
+D_L00_001B6408	pause_menu_planets_page	descriptive	config/names_local.tsv	page opened when the menu state is 14 (moves to 15, map/mission setup)	
+D_L00_001B7570	pause_menu_game_won_page	descriptive	config/names_local.tsv	page opened when the menu state is 0x21 (moves to 0x22)	
 D_L00_001B6EB8	pause_menu_state_23_page	descriptive	config/names_local.tsv	page opened when the menu state is 0x23	
 D_L00_001B8A48	pause_menu_state_2d_page	descriptive	config/names_local.tsv	page opened when the menu state is 0x2D	
-D_L00_001B6778	l00_pause_menu_self_transition_animation_guard_page_owner	descriptive	the NTSC decomp	l00_pause_menu_self_transition_animation_guard_page_owner at US level 00 0x001B63F8 (src/overlays/shared/ui/menus/initialize_pause_menu.c); US/PAL address translation (code of both refers to it)	pause_menu_no_toggle_page_1
+D_L00_001B6778	pause_menu_no_toggle_page_1	descriptive	the NTSC decomp	l00_pause_menu_self_transition_animation_guard_page_owner at US level 00 0x001B63F8 (src/overlays/shared/ui/menus/initialize_pause_menu.c); US/PAL address translation (code of both refers to it)	pause_menu_no_toggle_page_1
 D_L00_001B6BA0	pause_menu_no_toggle_page_2	descriptive	config/names_local.tsv	one of the pages whose reopen keeps the preview-anim flag untoggled	
 D_L00_001B7C70	pause_menu_no_toggle_page_3	descriptive	config/names_local.tsv	one of the pages whose reopen keeps the preview-anim flag untoggled	
 D_L00_001B8150	pause_menu_no_toggle_page_4	descriptive	config/names_local.tsv	one of the pages whose reopen keeps the preview-anim flag untoggled	

@@ -3,6 +3,15 @@
 #include "callees.h"
 #include "structs/moby.h"
 #include "structs/misc.h"
+#include "structs/camera.h"
+#include "structs/cutscene.h"
+#include "structs/help.h"
+#include "structs/level_geometry.h"
+#include "structs/level_memory.h"
+#include "structs/pad.h"
+#include "structs/voice.h"
+#include "enums/game_mode.h"
+#include "enums/moby_class.h"
 #include "game/math/fastfunc.h"
 #include "game/render/skyfunc.h"
 #include "game/audio/stream.h"
@@ -40,28 +49,9 @@
  * sizes -- see docs/history/decomp-progress.md. Compiled as C for now.
  */
 
-/*
- * Close but not yet byte-matching, new evidence for the sq/lq open
- * question below: this function only saves $ra (no $s0-$s7 at all), and
- * retail STILL spills it as `sq` here -- unlike every other function
- * seen so far, where retail consistently uses `sd` for a lone $ra save.
- * This compiler always uses `sd` for $ra regardless. Logic/instructions
- * otherwise identical (return SetupSkyGifPaging(); ... 5 calls in a row,
- * body confirmed correct via objdump before reverting this to
- * INCLUDE_ASM):
- *   SetupSkyGifPaging(); SkyLevelGeneric___maybe(); DoSkyGifPaging();
- *   VU1_addGSregister(GS_REG_TEST, GS_TEST_ALPHA(96) | GS_FAIL_COLOUR | GS_DEPTH_CLOSER);
- *   VU1_addGSregister(GS_REG_ZBUF, GS_ZBUF_24(depth_buffer_address));
- * Means the sq/lq choice isn't purely "s-regs vs ra", it's something
- * more granular retail decides per-function (maybe per translation
- * unit, or some other property not yet isolated). See "Open toolchain
- * questions" in docs/history/decomp-progress.md.
- */
-
 extern int depth_buffer_address MACRO_ADDR;
 
-/* VU1_addGSregister is (int, long) and depth_buffer_address MACRO_ADDR; the older
-   sq/sd note is obsolete. */
+/* Draws the sky, and then sets the depth test for everything in front of it. */
 void Transition_DrawSky(void) {
     SetupSkyGifPaging();
     SkyLevelGeneric___maybe();
@@ -70,108 +60,49 @@ void Transition_DrawSky(void) {
     VU1_addGSregister(GS_REG_ZBUF, GS_ZBUF_24(depth_buffer_address));
 }
 
-/* Level init from the level header hdr: loads the frame and fog constants, uploads the VU0
-   program, unpacks the shrub and tie records (class lists, rotations, scales, colour
-   averages) into the level arena, clears the ent tables and returns the next free address. */
+/* The file with the parts of a level. Each is the offset of a part from the start of the file. */
+typedef struct {
+    int settings; /* 0x00 colours and fog */
+    int dir_lights; /* 0x04 */
+    unsigned char pad08[44];
+    int ties; /* 0x34 */
+    unsigned char pad38[4];
+    int shrubs; /* 0x3C */
+} LevelPartsHeader;
 
 typedef struct {
-    int x0;
-    int x4;
-    unsigned char pad08[44];
-    int x34;
-    unsigned char pad38[4];
-    int x3C;
-} LevelHeaderE9EC8;
-typedef struct {
-    float v[3];
-    float w;
-} __attribute__((aligned(16))) FRowE9EC8;
-typedef struct {
-    float v[3];
-    int w;
-} __attribute__((aligned(16))) IRowE9EC8;
-typedef struct {
-    FRowE9EC8 m[4];
-    unsigned char pad40[256];
-    unsigned char x140[128];
-} ShrubDataE9EC8;
-typedef struct {
-    IRowE9EC8 m[3];
-    FRowE9EC8 m3;
-} TieDataE9EC8;
-typedef struct {
-    float v[3];
-    float scale;
-    void *data;
-    float x14;
-    short x18;
-    unsigned char cls;
-    unsigned char x1B;
-    unsigned short x1C;
-    unsigned short x1E;
-} ShrubE9EC8;
-typedef struct {
-    float v[3];
-    float scale;
-    float radius;
-    unsigned char pad14[3];
-    unsigned char x17;
-    short x18;
-    unsigned char cls;
-    unsigned char x1B;
-    unsigned short x1C;
-    unsigned short x1E;
-} TieE9EC8;
-typedef struct {
-    unsigned char pad00[38];
-    unsigned short count;
-    ShrubE9EC8 *first;
-    unsigned char pad2C[4];
-    float x30[3];
-    float scale;
-    float x40;
-} ShrubClassE9EC8;
-typedef struct {
-    unsigned char pad00[12];
-    float scale;
-    unsigned char pad10[6];
-    unsigned short count;
-    TieE9EC8 *first;
-    float *x1C;
-    float x20;
-} TieClassE9EC8;
-typedef struct {
-    unsigned char pad00[54];
-    unsigned short x36;
-    unsigned char pad38[2];
-    short x3A;
-    unsigned char pad3C[4];
-} Ent40E9EC8;
-typedef struct {
-    unsigned char pad00[32];
-    unsigned char x20;
-    unsigned char pad21[21];
-    short x36;
-    unsigned char pad38[200];
-} Ent100E9EC8;
-typedef struct {
     unsigned char pad00[572];
-    int x23C;
-    int x240;
-    int x244;
-} DisplayE9EC8;
+    int background_red; /* 0x23C */
+    int background_green;
+    int background_blue;
+} ViewContextView;
+
+/* What the collision code gives back. */
 typedef struct {
     int x0;
-    unsigned char *x4;
-    unsigned char *x8;
+    unsigned char *pos; /* 0x04 */
+    unsigned char *moby; /* 0x08 */
     int xC;
     int x10;
     int x14;
-} BufE9EC8;
+} CollisionOutputView;
+
 typedef struct {
-    int x0;
-    unsigned char *x4;
-} S160E9EC8;
+    int tag;
+    unsigned char *address;
+} DmaRefTag;
+
+/* Memory for the mobys of a scene, behind the parts of the level. */
+#define SCENE_MOBYS 64
+#define SCENE_MOBY_VARS_SIZE 0x2000
+#define SCENE_PARTICLES_SIZE 0x20000
+
+#define MAX_DIR_LIGHTS 12
+#define SHRUB_COLORS 24
+/* A list of numbers for the light code ends with this. */
+#define LIST_END 0xFFFF
+/* Moves an address up to a multiple of 64. */
+#define ALIGN_64(p) ((unsigned char *)(((unsigned int)(p) + 63) & ~63U))
 
 extern int truncate_float_to_s32(float);
 
@@ -180,14 +111,14 @@ extern float frame_scale MACRO_ADDR;
 extern int requested_video_mode MACRO_ADDR;
 extern unsigned char *level_resource_buffers_data_end;
 extern unsigned char g_hero[];
-extern unsigned char gCamera[];
+extern CameraSystem gCamera;
 extern unsigned char level_start_cleared_state[];
-extern BufE9EC8 coll_output;
+extern CollisionOutputView coll_output;
 extern unsigned char image_clear_buffer[];
 extern unsigned char coll_output_aux_buffer[];
 extern unsigned char moby_grids[];
 extern unsigned char moby_grid_block_bitmap[];
-extern DisplayE9EC8 view_context;
+extern ViewContextView view_context;
 extern int fog_color_red MACRO_ADDR;
 extern int fog_color_green MACRO_ADDR;
 extern int fog_color_blue MACRO_ADDR;
@@ -206,44 +137,45 @@ extern unsigned char point_light_data[];
 extern unsigned char dir_lights[];
 extern char too_many_directional_lights_message[];
 extern int tfrag_render_record_count MACRO_ADDR;
-extern Ent40E9EC8 *tfrag_render_records MACRO_ADDR;
+extern TfragRecord *tfrag_render_records MACRO_ADDR;
 extern int tie_count MACRO_ADDR;
-extern ShrubE9EC8 *ties MACRO_ADDR;
-extern ShrubE9EC8 *ties_end MACRO_ADDR;
-extern ShrubDataE9EC8 *tie_data_table MACRO_ADDR;
+extern TieInstance *ties MACRO_ADDR;
+extern TieInstance *ties_end MACRO_ADDR;
+extern TieMatrix *tie_data_table MACRO_ADDR;
 extern unsigned char object_render_class_slot_by_id[];
-extern ShrubClassE9EC8 *object_render_classes[];
+extern ObjectRenderClass *object_render_classes[];
 extern unsigned char shrub_render_class_slot_by_id[];
-extern TieClassE9EC8 *shrub_render_classes[];
+extern ShrubClass *shrub_render_classes[];
 extern int shrub_count MACRO_ADDR;
-extern TieE9EC8 *shrubs MACRO_ADDR;
-extern TieE9EC8 *shrubs_end MACRO_ADDR;
-extern TieDataE9EC8 *shrub_data_table MACRO_ADDR;
+extern ShrubInstance *shrubs MACRO_ADDR;
+extern ShrubInstance *shrubs_end MACRO_ADDR;
+extern ShrubMatrix *shrub_data_table MACRO_ADDR;
 extern unsigned char *shrub_colors MACRO_ADDR;
-extern S160E9EC8 shrub_color_dma_ref_tag;
-extern Ent100E9EC8 *resident_object_pool MACRO_ADDR;
-extern Ent100E9EC8 *moby_instance_end MACRO_ADDR;
-extern Ent100E9EC8 *moby_instance_perm_end MACRO_ADDR;
+extern DmaRefTag shrub_color_dma_ref_tag;
+extern Moby *resident_object_pool MACRO_ADDR;
+extern Moby *moby_instance_end MACRO_ADDR;
+extern Moby *moby_instance_perm_end MACRO_ADDR;
 extern unsigned char *g_moby_vars MACRO_ADDR;
 extern unsigned char *part_instance_pool MACRO_ADDR;
 extern int part_slot_search_start MACRO_ADDR;
 extern int part_slot_high_water MACRO_ADDR;
 extern int part_active_count MACRO_ADDR;
 extern unsigned char part_slot_bitmap[];
-extern unsigned char occl_cam_state[];
+extern int occl_cam_state[];
 extern int world_update_time MACRO_ADDR;
 extern float gFade MACRO_ADDR;
 
-/* Level-load parser: builds the runtime object tables from the level header and returns the end pointer. */
-unsigned char *initialize_level_render_state(LevelHeaderE9EC8 *hdr) {
+/* Sets up everything that a level needs from its file: fog, lights, ties and shrubs, and then room for the mobys and
+   the particles. Puts all of it behind the file in memory, and returns where that ends. */
+unsigned char *initialize_level_render_state(LevelPartsHeader *hdr) {
     unsigned char *p;
-    unsigned char *c;
-    unsigned char *lc;
-    unsigned char *sc;
-    unsigned char *tc;
-    unsigned short *sp;
-    unsigned short *spa;
-    unsigned short *spb;
+    unsigned char *settings;
+    unsigned char *lights;
+    unsigned char *tie_file;
+    unsigned char *shrub_file;
+    unsigned short *tfrag_list;
+    unsigned short *tie_list;
+    unsigned short *shrub_list;
     int n;
     int i;
     int i0;
@@ -254,44 +186,44 @@ unsigned char *initialize_level_render_state(LevelHeaderE9EC8 *hdr) {
     int i6;
     int j;
     int k;
-    int id;
-    int cls;
-    int last;
-    int lastTie;
-    int size0;
-    int size1;
-    int size2;
-    int size3;
-    int size4;
-    int r;
-    int g;
-    int bl;
-    int x;
-    int y;
-    float s;
-    float a;
-    float b;
+    int occlusion;
+    int slot;
+    int last_tie_slot;
+    int last_shrub_slot;
+    int ties_size;
+    int tie_matrices_size;
+    int shrubs_size;
+    int shrub_matrices_size;
+    int shrub_colors_size;
+    int red;
+    int green;
+    int blue;
+    int width;
+    int height;
+    float longest;
+    float mean_width;
+    float length_z;
     float len0;
     float len1;
     float len2;
-    float rad;
-    ShrubE9EC8 *sh;
-    ShrubDataE9EC8 *sd;
-    TieE9EC8 *tie;
-    TieDataE9EC8 *td;
-    Ent100E9EC8 *e;
-    ShrubE9EC8 *o;
-    FRowE9EC8 *r1;
-    FRowE9EC8 *r2;
-    FRowE9EC8 *r3;
-    IRowE9EC8 *t1;
-    IRowE9EC8 *t2;
-    FRowE9EC8 *t3;
+    float nearest;
+    TieInstance *tie;
+    TieMatrix *tie_matrix;
+    ShrubInstance *shrub;
+    ShrubMatrix *shrub_matrix;
+    Moby *moby;
+    TieInstance *o;
+    MatrixRow *row1;
+    MatrixRow *row2;
+    MatrixRow *row3;
+    MatrixRowInt *shrub_row1;
+    MatrixRowInt *shrub_row2;
+    MatrixRow *shrub_row3;
 
     p = level_resource_buffers_data_end;
-    ((void (*)(void *, int, int))FastMemSet)(g_hero, 0, 8976);
-    ((void (*)(void *, int, int))FastMemSet)(gCamera, 0, 928);
-    ((void (*)(void *, int, int))FastMemSet)(level_start_cleared_state, 0, 384);
+    FastMemSet(g_hero, 0, 8976);
+    FastMemSet(&gCamera, 0, sizeof(CameraSystem));
+    FastMemSet(level_start_cleared_state, 0, 384);
     if (pal_mode != 0) {
         if (frame_scale == 1.0f) {
             set_video_timing(1);
@@ -300,286 +232,286 @@ unsigned char *initialize_level_render_state(LevelHeaderE9EC8 *hdr) {
         set_video_timing(0);
     }
     *(unsigned char *)&requested_video_mode = *(unsigned char *)&pal_mode;
-    coll_output.x4 = image_clear_buffer;
-    coll_output.x8 = coll_output_aux_buffer;
+    coll_output.pos = image_clear_buffer;
+    coll_output.moby = coll_output_aux_buffer;
     coll_output.xC = 0;
     coll_output.x10 = 0;
     coll_output.x14 = 0;
     FastMemZero16(moby_grids, 0x10000);
     FastMemZero16(moby_grid_block_bitmap, 96);
 
-    c = (unsigned char *)hdr + hdr->x0;
-    view_context.x23C = *(int *)c;
-    c += 4;
-    view_context.x240 = *(int *)c;
-    c += 4;
-    view_context.x244 = *(int *)c;
-    c += 4;
-    *(unsigned char *)&fog_color_red = *c;
-    c += 4;
-    *(unsigned char *)&fog_color_green = *c;
-    c += 4;
-    *(unsigned char *)&fog_color_blue = *c;
-    c += 4;
-    fog_near_distance = *(float *)c;
-    fog_far_distance = *(float *)(c + 4);
-    fog_near_intensity = *(float *)(c + 8);
-    fog_far_intensity = *(float *)(c + 12);
-    ((void (*)(void))UpdateFog)();
+    settings = (unsigned char *)hdr + hdr->settings;
+    view_context.background_red = *(int *)settings;
+    settings += 4;
+    view_context.background_green = *(int *)settings;
+    settings += 4;
+    view_context.background_blue = *(int *)settings;
+    settings += 4;
+    *(unsigned char *)&fog_color_red = *settings;
+    settings += 4;
+    *(unsigned char *)&fog_color_green = *settings;
+    settings += 4;
+    *(unsigned char *)&fog_color_blue = *settings;
+    settings += 4;
+    fog_near_distance = ((float *)settings)[0];
+    fog_far_distance = ((float *)settings)[1];
+    fog_near_intensity = ((float *)settings)[2];
+    fog_far_intensity = ((float *)settings)[3];
+    UpdateFog();
     tfrag_draw_distance = 512000.0f;
     tie_draw_distance = 720.0f;
     occl_fog_density_set = 500.0f;
     occl_fog_count = 500;
-    part_clip_dist = 0x1F4000;
-    SetBackgroundColor(view_context.x23C, view_context.x240, view_context.x244);
-    ((void (*)(void *))VU0_loadMicroProgram)(frame_vu0_micro_program);
+    part_clip_dist = 2000 * 1024;
+    SetBackgroundColor(view_context.background_red, view_context.background_green, view_context.background_blue);
+    VU0_loadMicroProgram(frame_vu0_micro_program);
     FastMemZero16(point_lights, 256);
     FastMemZero16(point_light_data, 384);
     FastMemZero16(dir_lights, 1024);
 
-    lc = (unsigned char *)hdr + hdr->x4;
-    n = *(int *)lc;
-    lc += 16;
-    if (n >= 12) {
+    lights = (unsigned char *)hdr + hdr->dir_lights;
+    n = *(int *)lights;
+    lights += 16;
+    if (n >= MAX_DIR_LIGHTS) {
         STUB_printf(too_many_directional_lights_message);
-        n = 12;
+        n = MAX_DIR_LIGHTS;
     }
     if (n != 0) {
-        copy_memory_aligned(dir_lights, lc, n << 6);
+        copy_memory_aligned(dir_lights, lights, n * 64);
     }
 
     for (i0 = 0; i0 < tfrag_render_record_count; i0++) {
-        tfrag_render_records[i0].x36 = 0xFFFF;
+        tfrag_render_records[i0].point_lights = NO_POINT_LIGHTS;
     }
     i1 = 0;
     while (i1 < tfrag_render_record_count) {
-        sp = (unsigned short *)(SCRATCHPAD + 0x3000);
+        tfrag_list = (unsigned short *)(SCRATCHPAD + 12288);
         for (j = 0; j < 1023 && i1 < tfrag_render_record_count; j++, i1++) {
-            *sp++ = (unsigned short)i1;
+            *tfrag_list++ = (unsigned short)i1;
         }
-        *sp = 0xFFFF;
-        ((void (*)(void *))LightTfrags)((void *)(SCRATCHPAD + 0x3000));
+        *tfrag_list = LIST_END;
+        LightTfrags((void *)(SCRATCHPAD + 12288));
     }
 
-    sc = (unsigned char *)hdr + hdr->x34;
-    tie_count = *(int *)sc;
-    sc += 16;
-    ties = (ShrubE9EC8 *)p;
-    size0 = tie_count << 5;
-    p += size0;
+    tie_file = (unsigned char *)hdr + hdr->ties;
+    tie_count = *(int *)tie_file;
+    tie_file += 16;
+    ties = (TieInstance *)p;
+    ties_size = tie_count * sizeof(TieInstance);
+    p += ties_size;
     if (tie_count != 0) {
-        ((void (*)(void *, int, int))FastMemSet)(ties, 0, size0);
+        FastMemSet(ties, 0, ties_size);
     }
-    size1 = tie_count * 448;
-    p = (unsigned char *)(((unsigned int)p + 0x3F) & ~0x3FU);
-    tie_data_table = (ShrubDataE9EC8 *)p;
-    p += size1;
+    tie_matrices_size = tie_count * sizeof(TieMatrix);
+    p = ALIGN_64(p);
+    tie_data_table = (TieMatrix *)p;
+    p += tie_matrices_size;
     if (tie_count != 0) {
-        ((void (*)(void *, int, int))FastMemSet)(tie_data_table, 0, size1);
+        FastMemSet(tie_data_table, 0, tie_matrices_size);
     }
-    last = -1;
+    last_tie_slot = -1;
     ties_end = &ties[tie_count];
     for (i2 = 0; i2 < tie_count; i2++) {
-        sh = &ties[i2];
-        sd = &tie_data_table[i2];
-        sh->cls = object_render_class_slot_by_id[*(int *)sc];
-        if (sh->cls != last) {
-            object_render_classes[sh->cls]->first = sh;
-            object_render_classes[sh->cls]->count = 0;
-            last = sh->cls;
+        tie = &ties[i2];
+        tie_matrix = &tie_data_table[i2];
+        tie->class_slot = object_render_class_slot_by_id[((LevelTieRecord *)tie_file)->class_id];
+        /* The file has all ties of one class after each other. */
+        if (tie->class_slot != last_tie_slot) {
+            object_render_classes[tie->class_slot]->first_instance = tie;
+            object_render_classes[tie->class_slot]->instance_count = 0;
+            last_tie_slot = tie->class_slot;
         }
-        object_render_classes[sh->cls]->count++;
-        sh->data = sd;
-        sh->x14 = (float)*(int *)(sc + 4);
-        sh->x1E = 0xFFFF;
-        sh->x1B = 0;
-        sh->x1C = 0;
-        id = *(int *)(sc + 0xC);
-        qcopy(sd, sc + 0x10);
-        r1 = &sd->m[1];
-        qcopy(r1, sc + 0x20);
-        r2 = &sd->m[2];
-        qcopy(r2, sc + 0x30);
-        r3 = &sd->m[3];
-        qcopy(r3, sc + 0x40);
-        sh->x18 = (short)id;
-        sc += 80;
-        sd->m[3].w = object_render_classes[sh->cls]->x40;
-        transform_vector_by_basis(sh, object_render_classes[sh->cls]->x30, sd);
-        s = FastVecLength(sd);
-        len1 = FastVecLength(r1);
-        s = max_float(s, len1);
-        len2 = FastVecLength(r2);
-        s = max_float(s, len2);
-        sh->scale = object_render_classes[sh->cls]->scale * s;
-        scale_vector(sh, sh, sd->m[3].w);
-        FastVecAdd(sh, sh, r3);
-        tie_data_table[i2].m[0].w = 1.0f / FastVecLength(&tie_data_table[i2].m[0]);
-        tie_data_table[i2].m[1].w = 1.0f / FastVecLength(&tie_data_table[i2].m[1]);
-        tie_data_table[i2].m[2].w = 1.0f / FastVecLength(&tie_data_table[i2].m[2]);
-        copy_memory_aligned(sd->x140, sc, 128);
-        sc += 128;
-        sh->x1C = *(unsigned short *)sc;
-        sc += 16;
+        object_render_classes[tie->class_slot]->instance_count++;
+        tie->matrix = tie_matrix;
+        tie->draw_distance = (float)((LevelTieRecord *)tie_file)->draw_distance;
+        tie->point_lights = NO_POINT_LIGHTS;
+        tie->light_changed = 0;
+        tie->dir_lights = 0;
+        occlusion = ((LevelTieRecord *)tie_file)->occlusion;
+        qcopy(tie_matrix, ((LevelTieRecord *)tie_file)->matrix[0]);
+        row1 = &tie_matrix->axes[1];
+        qcopy(row1, ((LevelTieRecord *)tie_file)->matrix[1]);
+        row2 = &tie_matrix->axes[2];
+        qcopy(row2, ((LevelTieRecord *)tie_file)->matrix[2]);
+        row3 = &tie_matrix->pos;
+        qcopy(row3, ((LevelTieRecord *)tie_file)->matrix[3]);
+        tie->occlusion = (short)occlusion;
+        tie_file += sizeof(LevelTieRecord);
+        tie_matrix->pos.w = object_render_classes[tie->class_slot]->unit;
+        transform_vector_by_basis(tie, object_render_classes[tie->class_slot]->center, tie_matrix);
+        longest = FastVecLength(tie_matrix);
+        len1 = FastVecLength(row1);
+        longest = max_float(longest, len1);
+        len2 = FastVecLength(row2);
+        longest = max_float(longest, len2);
+        tie->radius = object_render_classes[tie->class_slot]->radius * longest;
+        scale_vector(tie, tie, tie_matrix->pos.w);
+        FastVecAdd(tie, tie, row3);
+        tie_data_table[i2].axes[0].w = 1.0f / FastVecLength(&tie_data_table[i2].axes[0]);
+        tie_data_table[i2].axes[1].w = 1.0f / FastVecLength(&tie_data_table[i2].axes[1]);
+        tie_data_table[i2].axes[2].w = 1.0f / FastVecLength(&tie_data_table[i2].axes[2]);
+        copy_memory_aligned(tie_matrix->colors, tie_file, 128);
+        tie_file += 128;
+        tie->dir_lights = *(unsigned short *)tie_file;
+        tie_file += 16;
     }
-    spa = (unsigned short *)SCRATCHPAD;
+    tie_list = (unsigned short *)SCRATCHPAD;
     for (i3 = 0; i3 < tie_count; i3++) {
-        *spa++ = (unsigned short)i3;
+        *tie_list++ = (unsigned short)i3;
     }
-    *spa = 0xFFFF;
-    ((void (*)(void *))LightTies)((void *)SCRATCHPAD);
+    *tie_list = LIST_END;
+    LightTies((void *)SCRATCHPAD);
 
-    tc = (unsigned char *)hdr + hdr->x3C;
-    shrub_count = *(int *)tc;
-    tc += 16;
-    shrubs = (TieE9EC8 *)p;
-    size2 = shrub_count << 5;
-    p += size2;
+    shrub_file = (unsigned char *)hdr + hdr->shrubs;
+    shrub_count = *(int *)shrub_file;
+    shrub_file += 16;
+    shrubs = (ShrubInstance *)p;
+    shrubs_size = shrub_count * sizeof(ShrubInstance);
+    p += shrubs_size;
     if (shrub_count != 0) {
-        ((void (*)(void *, int, int))FastMemSet)(shrubs, 0, size2);
+        FastMemSet(shrubs, 0, shrubs_size);
     }
-    p = (unsigned char *)(((unsigned int)p + 0x3F) & ~0x3FU);
-    shrub_data_table = (TieDataE9EC8 *)p;
-    size3 = shrub_count << 6;
-    p += size3;
+    p = ALIGN_64(p);
+    shrub_data_table = (ShrubMatrix *)p;
+    shrub_matrices_size = shrub_count * sizeof(ShrubMatrix);
+    p += shrub_matrices_size;
     if (shrub_count != 0) {
-        ((void (*)(void *, int, int))FastMemSet)(shrub_data_table, 0, size3);
+        FastMemSet(shrub_data_table, 0, shrub_matrices_size);
     }
     shrub_colors = p;
-    size4 = shrub_count * 96;
-    p += size4;
-    p = (unsigned char *)(((unsigned int)p + 0x3F) & ~0x3FU);
+    shrub_colors_size = shrub_count * (SHRUB_COLORS * 4);
+    p += shrub_colors_size;
+    p = ALIGN_64(p);
     if (shrub_count != 0) {
-        ((void (*)(void *, int, int))FastMemSet)(shrub_colors, 0, size4);
+        FastMemSet(shrub_colors, 0, shrub_colors_size);
     }
-    lastTie = -1;
-    shrub_color_dma_ref_tag.x4 = shrub_colors;
+    last_shrub_slot = -1;
+    shrub_color_dma_ref_tag.address = shrub_colors;
     shrubs_end = shrubs + shrub_count;
 
     for (i = 0; i < shrub_count; i++) {
-        tie = &shrubs[i];
-        td = &shrub_data_table[i];
-        cls = shrub_render_class_slot_by_id[*(int *)tc];
-        tie->cls = (unsigned char)cls;
-        if (cls != lastTie) {
-            lastTie = cls;
-            shrub_render_classes[cls]->first = tie;
-            shrub_render_classes[cls]->count = 0;
+        shrub = &shrubs[i];
+        shrub_matrix = &shrub_data_table[i];
+        slot = shrub_render_class_slot_by_id[((LevelShrubRecord *)shrub_file)->class_id];
+        shrub->class_slot = (unsigned char)slot;
+        if (slot != last_shrub_slot) {
+            last_shrub_slot = slot;
+            shrub_render_classes[slot]->first_instance = shrub;
+            shrub_render_classes[slot]->instance_count = 0;
         }
-        shrub_render_classes[cls]->count++;
-        tie->x18 = (short)i;
-        tie->radius = *(float *)(tc + 4);
-        if (tie->radius < 16.0f) {
-            tie->radius = 16.0f;
+        shrub_render_classes[slot]->instance_count++;
+        shrub->index = (short)i;
+        shrub->draw_distance = ((LevelShrubRecord *)shrub_file)->draw_distance;
+        if (shrub->draw_distance < 16.0f) {
+            shrub->draw_distance = 16.0f;
         }
-        tie->x1B = 0;
-        tie->x1E = 0xFFFF;
-        if (shrub_render_classes[cls]->x1C != 0) {
-            tie->x17 = (unsigned char)truncate_float_to_s32(*shrub_render_classes[cls]->x1C);
-            rad = IntToFloat(tie->x17) + 24.0f;
-            if (tie->radius < rad) {
-                tie->radius = rad;
+        shrub->light_changed = 0;
+        shrub->point_lights = NO_POINT_LIGHTS;
+        if (shrub_render_classes[slot]->flat_picture != 0) {
+            /* The flat picture must show for a while before the shrub is gone. */
+            shrub->flat_distance = (unsigned char)truncate_float_to_s32(*shrub_render_classes[slot]->flat_picture);
+            nearest = IntToFloat(shrub->flat_distance) + 24.0f;
+            if (shrub->draw_distance < nearest) {
+                shrub->draw_distance = nearest;
             }
         }
-        qcopy(td, tc + 0x10);
-        t1 = &td->m[1];
-        qcopy(t1, tc + 0x20);
-        t2 = &td->m[2];
-        qcopy(t2, tc + 0x30);
-        t3 = &td->m3;
-        qcopy(t3, tc + 0x40);
-        tc += 80;
-        td->m3.w = shrub_render_classes[cls]->x20;
-        len0 = FastVecLength(td);
-        len1 = FastVecLength(t1);
-        a = (len0 + len1) * 0.5f;
-        b = FastVecLength(t2);
-        x = truncate_float_to_s32(a * 4096.0f);
-        y = truncate_float_to_s32(b * 4096.0f);
-        if (x > 0x10000) {
-            x = 0x10000;
+        qcopy(shrub_matrix, ((LevelShrubRecord *)shrub_file)->matrix[0]);
+        shrub_row1 = &shrub_matrix->y_axis;
+        qcopy(shrub_row1, ((LevelShrubRecord *)shrub_file)->matrix[1]);
+        shrub_row2 = &shrub_matrix->z_axis;
+        qcopy(shrub_row2, ((LevelShrubRecord *)shrub_file)->matrix[2]);
+        shrub_row3 = &shrub_matrix->pos;
+        qcopy(shrub_row3, ((LevelShrubRecord *)shrub_file)->matrix[3]);
+        shrub_file += sizeof(LevelShrubRecord);
+        shrub_matrix->pos.w = shrub_render_classes[slot]->unit;
+        len0 = FastVecLength(shrub_matrix);
+        len1 = FastVecLength(shrub_row1);
+        mean_width = (len0 + len1) * 0.5f;
+        length_z = FastVecLength(shrub_row2);
+        width = truncate_float_to_s32(mean_width * 4096.0f);
+        height = truncate_float_to_s32(length_z * 4096.0f);
+        if (width > 0x10000) {
+            width = 0x10000;
         }
-        if (y > 0x10000) {
-            y = 0x10000;
+        if (height > 0x10000) {
+            height = 0x10000;
         }
-        td->m[2].w = (int)((unsigned int)x | ((unsigned int)y << 16));
-        r = *(int *)tc;
-        tc += 4;
-        g = *(int *)tc;
-        tc += 4;
-        bl = *(int *)tc;
-        tc += 8;
-        g = (int)(((unsigned int)g << 8) | 0x80000000U);
-        td->m[0].w = (int)(((unsigned int)bl << 16) | (unsigned int)g | (unsigned int)r);
-        tie->x1C = *(unsigned short *)tc;
-        tc += 16;
-        transform_vector_by_basis(tie, shrub_render_classes[cls], td);
-        s = FastVecLength(td);
-        len1 = FastVecLength(t1);
-        s = max_float(s, len1);
-        len2 = FastVecLength(t2);
-        s = max_float(s, len2);
-        tie->scale = shrub_render_classes[cls]->scale * s;
-        scale_vector(tie, tie, td->m3.w);
-        FastVecAdd(tie, tie, t3);
+        shrub_matrix->z_axis.w = (int)((unsigned int)width | ((unsigned int)height << 16));
+        red = *(int *)shrub_file;
+        shrub_file += 4;
+        green = *(int *)shrub_file;
+        shrub_file += 4;
+        blue = *(int *)shrub_file;
+        shrub_file += 8;
+        green = (int)(((unsigned int)green << 8) | 0x80000000U);
+        shrub_matrix->x_axis.w = (int)(((unsigned int)blue << 16) | (unsigned int)green | (unsigned int)red);
+        shrub->dir_lights = *(unsigned short *)shrub_file;
+        shrub_file += 16;
+        transform_vector_by_basis(shrub, shrub_render_classes[slot], shrub_matrix);
+        longest = FastVecLength(shrub_matrix);
+        len1 = FastVecLength(shrub_row1);
+        longest = max_float(longest, len1);
+        len2 = FastVecLength(shrub_row2);
+        longest = max_float(longest, len2);
+        shrub->radius = shrub_render_classes[slot]->radius * longest;
+        scale_vector(shrub, shrub, shrub_matrix->pos.w);
+        FastVecAdd(shrub, shrub, shrub_row3);
     }
-    spb = (unsigned short *)SCRATCHPAD;
+    shrub_list = (unsigned short *)SCRATCHPAD;
     for (i5 = 0; i5 < shrub_count; i5++) {
-        *spb++ = (unsigned short)i5;
+        *shrub_list++ = (unsigned short)i5;
     }
-    *spb = 0xFFFF;
-    ((void (*)(void *))LightShrubs)((void *)SCRATCHPAD);
+    *shrub_list = LIST_END;
+    LightShrubs((void *)SCRATCHPAD);
 
+    /* LightShrubs gave each shrub 24 colours. The flat picture uses the mean of them. */
     for (i6 = 0; i6 < shrub_count; i6++) {
-        unsigned char *cp;
-        int cr;
-        int cg;
-        int cb;
+        unsigned char *color;
+        int red_sum;
+        int green_sum;
+        int blue_sum;
 
-        cp = shrub_colors + i6 * 96;
-        cr = 0;
-        cg = 0;
-        cb = 0;
-        for (k = 0; k < 24; k++) {
-            cr += cp[0];
-            cg += cp[1];
-            cb += cp[2];
-            cp += 4;
+        color = shrub_colors + i6 * (SHRUB_COLORS * 4);
+        red_sum = 0;
+        green_sum = 0;
+        blue_sum = 0;
+        for (k = 0; k < SHRUB_COLORS; k++) {
+            red_sum += color[0];
+            green_sum += color[1];
+            blue_sum += color[2];
+            color += 4;
         }
-        cr /= 24;
-        cg /= 24;
-        cb /= 24;
-        *(int *)((unsigned char *)&shrub_data_table[i6] + 0x1C) = (cb << 16) | (cg << 8) | cr;
+        red_sum /= SHRUB_COLORS;
+        green_sum /= SHRUB_COLORS;
+        blue_sum /= SHRUB_COLORS;
+        /* KEPT: y_axis.w; written by its name, the loop reads shrub_colors only once. */
+        ((int *)&shrub_data_table[i6])[7] = (blue_sum << 16) | (green_sum << 8) | red_sum;
     }
 
-    resident_object_pool = (Ent100E9EC8 *)p;
-    ((void (*)(void *, int, int))FastMemSet)(p, 0, 0x4000);
-    p += 0x4000;
+    resident_object_pool = (Moby *)p;
+    FastMemSet(p, 0, SCENE_MOBYS * sizeof(Moby));
+    p += SCENE_MOBYS * sizeof(Moby);
     moby_instance_end = resident_object_pool;
-    *((unsigned char *)resident_object_pool + 0x20) = 255;
+    resident_object_pool->state = 255;
     g_moby_vars = p;
-    p += 8192;
+    p += SCENE_MOBY_VARS_SIZE;
     part_instance_pool = p;
-    moby_instance_perm_end = (Ent100E9EC8 *)((unsigned char *)resident_object_pool + 0x3F00);
-    p += 0x20000;
+    moby_instance_perm_end = &resident_object_pool[SCENE_MOBYS - 1];
+    p += SCENE_PARTICLES_SIZE;
     part_slot_high_water = -1;
     part_slot_search_start = 0;
     part_active_count = 0;
     FastMemZero16(part_slot_bitmap, 512);
-    for (e = resident_object_pool; e != moby_instance_perm_end; e++) {
-        e->x36 = 0x7F80;
+    for (moby = resident_object_pool; moby != moby_instance_perm_end; moby++) {
+        moby->occlusion = OCCLUSION_ALWAYS_VISIBLE;
     }
     for (o = ties; o != ties_end; o++) {
-        o->x18 = 0x7F80;
+        o->occlusion = OCCLUSION_ALWAYS_VISIBLE;
     }
     for (i0 = 0; i0 < tfrag_render_record_count; i0++) {
-        tfrag_render_records[i0].x3A = 0x7F80;
+        tfrag_render_records[i0].occlusion = OCCLUSION_ALWAYS_VISIBLE;
     }
-    {
-        char *st = (char *)occl_cam_state;
-
-        *(int *)(st + 0x1C) = 0;
-    }
+    occl_cam_state[7] = 0;
     ResetDrawGlobals();
     reset_pad_history();
     enable_font_color_codes();
@@ -588,92 +520,86 @@ unsigned char *initialize_level_render_state(LevelHeaderE9EC8 *hdr) {
     return p;
 }
 
-extern struct DiscTable disc_table_r __asm__("D_00137C80");
-
+/* The start of the file of the title screen. Offsets are from here, or from `data` where the comment says so. */
 typedef struct {
-    s32 x0;
-    s32 data;
-    s32 x8;
-    s32 xC;
-    s32 x10;
-    s32 x14;
-    s32 n18;
-    s32 x1C;
-    s32 n20;
-    s32 x24;
-    s32 n28;
-    s32 x2C;
-    s32 n30;
-    s32 x34;
-    s32 n38;
-    s32 x3C;
-    s32 n40;
-    s32 x44;
-    s32 n48;
-    s32 x4C;
-    s32 x50;
-    s32 x54;
-    s32 x58;
-    s32 x5C;
-    s32 x60;
-    s32 x64;
-    s32 x68;
-    s32 x6C;
-    s32 x70;
-    s32 x74;
+    s32 textures;
+    s32 data; /* 0x04 */
+    s32 texture_count;
+    s32 texture_table; /* 0x0C */
+    s32 tfrags; /* 0x10 in data */
+    s32 sky; /* in data */
+    s32 moby_class_count; /* 0x18 */
+    s32 moby_classes;
+    s32 tie_class_count; /* 0x20 */
+    s32 tie_classes;
+    s32 shrub_class_count; /* 0x28 */
+    s32 shrub_classes;
+    s32 tfrag_texture_count; /* 0x30 */
+    s32 tfrag_textures;
+    s32 moby_texture_count; /* 0x38 */
+    s32 moby_textures;
+    s32 tie_texture_count; /* 0x40 */
+    s32 tie_textures;
+    s32 shrub_texture_count; /* 0x48 */
+    s32 shrub_textures;
+    s32 particle_texture_count; /* 0x50 */
+    s32 particle_textures;
+    s32 effect_texture_count; /* 0x58 */
+    s32 effect_textures;
+    s32 texture_images; /* 0x60 in data */
+    s32 particle_images; /* in data */
+    s32 texture_payload; /* 0x68 in data */
+    s32 particle_table;
+    s32 special_image; /* 0x70 in GS memory, from the first texture */
+    s32 special_palette; /* 0x74 the same */
     s32 x78;
-    s32 x7C;
-    s32 x80;
-    s32 x84;
-} WadHeader;
+    s32 parts; /* 0x7C in data: LevelPartsHeader */
+    s32 scene; /* 0x80 in data: SceneChunkEntry */
+    s32 logo; /* 0x84 in data */
+} TitleScreenHeader;
 typedef struct {
     s32 offset;
-    u16 x4;
-    u16 pad6;
+    u16 width;
+    u16 height;
     s32 pad8[2];
-} WadTex;
+} LevelTextureEntry;
 typedef struct {
-    s32 offset;
-    s32 x4;
+    s32 offset; /* in data; 0 none */
+    s32 class_id;
     s32 pad8[2];
-    u8 x10[16];
-} WadClass20_EABE8;
+    u8 texture_map[16]; /* 0x10 */
+} LevelClassEntry;
 typedef struct {
     s32 offset;
-    s32 x4;
+    s32 class_id;
     s32 pad8[2];
-    u8 x10[16];
-    u8 x20[16];
-} WadClass30_EABE8;
+    u8 texture_map[16]; /* 0x10 */
+    u8 flat_picture[16]; /* 0x20 */
+} LevelShrubClassEntry;
 typedef struct {
-    s32 offset;
-    s32 size;
-} WadSound;
-typedef struct {
-    u8 pad0[20];
-    u8 *hdr;
-    s32 x18;
-    s32 x1C;
-} LoadState;
-typedef struct {
-    u8 pad0[88];
-    s32 x58;
-    s32 x5C;
-    s32 x60[70];
-} SoundBanks;
-typedef struct {
-    s32 offset;
-    s32 pad[3];
-} TextEntry;
-extern s32 g_gs_texture_allocation_cursor_r __asm__("D_0015EF74") MACRO_ADDR;
-extern s32 g_gs_texture_allocation_start_r __asm__("D_0015EF78") MACRO_ADDR;
-extern s32 g_gs_texture_allocation_base_r __asm__("D_0015EF8C") MACRO_ADDR;
-extern s64 intro_overlay_tex0_r __asm__("D_0015F048") MACRO_ADDR;
-extern s32 intro_overlay_timer_r __asm__("D_0015F058") MACRO_ADDR;
-extern s32 help_msg_data_r __asm__("D_0015F060") MACRO_ADDR;
-extern s32 help_offset_table_r __asm__("D_0015F064") MACRO_ADDR;
+    s32 offset; /* from the end of the first 2048 bytes */
+    s32 size; /* 0 at the end of the list */
+} SceneChunkEntry;
+
+/* GS memory from here on is for textures. */
+#define TITLE_TEXTURES 0x2C0000
+/* Every part of a scene is unpacked to a buffer of this size. */
+#define SCENE_CHUNK_SIZE 0x40000
+#define SCENE_CHUNK_FRAMES 96
+#define DISC_SECTOR_SIZE 2048
+#define LANGUAGES 8
+
+extern struct DiscTable disc_table;
+extern s32 g_gs_texture_allocation_cursor MACRO_ADDR;
+extern s32 g_gs_texture_allocation_start MACRO_ADDR;
+extern s32 g_gs_texture_allocation_base MACRO_ADDR;
+/* KEPT: the functions below read these in another way. */
+extern s64 intro_overlay_tex0_store __asm__("D_0015F048") MACRO_ADDR;
+extern HelpText *help_msgs_load __asm__("D_0015F780") MACRO_ADDR;
+extern s32 intro_overlay_timer MACRO_ADDR;
+extern s32 help_msg_data MACRO_ADDR;
+extern s32 help_offset_table MACRO_ADDR;
 extern s32 level_texture_payload_address MACRO_ADDR;
-extern TextEntry *help_msgs_r __asm__("D_0015F780") MACRO_ADDR;
 extern s32 resident_moby_class_count MACRO_ADDR;
 extern s32 resident_indexed_texture_count MACRO_ADDR;
 extern s32 registered_shrub_render_class_count MACRO_ADDR;
@@ -684,436 +610,361 @@ extern s32 registered_object_render_class_count MACRO_ADDR;
 extern s32 object_render_texture_definition_count MACRO_ADDR;
 extern u8 moby_class_472_sound_defs[];
 extern u8 level_init_cleared_block[];
-extern SoundBanks render_sequence_r __asm__("D_0018CC20");
-extern LoadState level_resource_buffers;
-extern u8 coll_output_aux_buffer_r[] __asm__("D_00194280");
-extern HelpState g_help_state_r __asm__("D_001997D0");
+extern CutsceneState render_sequence;
+extern LevelMemory level_resource_buffers;
+extern HelpState title_help_state __asm__("D_001997D0"); /* KEPT: data/executable.h has it as bytes */
 extern u64 special_material_template[];
 extern MobyClass *moby_class_resources[];
 extern u8 resident_class_slot_by_id[];
 extern s32 moby_texture_lookup_table[];
-extern s32 resident_class_original_field_2c_r[] __asm__("D_001B6500");
+extern s32 resident_class_original_field_2c[];
 extern u8 resident_class_material_maps[];
 extern s32 shrub_render_texture_lookup_table[];
 extern s32 tfrag_texture_size_table[];
 extern s32 object_render_texture_lookup_table[];
 
-extern void queue_dma_transfer_r(s32) __asm__("func_001EB300");
-
-extern s32 initialize_level_render_state_r(u8 *) __asm__("func_001E9EC8");
+extern void load_help_message_group(int language);
 
 extern void start_audio_stream_read(u8 *, s32, s32);
-extern unsigned int Load_r(s32, s32, s32) __asm__("func_002176C8");
+extern unsigned int Load(u8 *, s32, s32);
 extern void update_audio_stream_until_idle(s32);
 
-/* Loads the space-transition wad to 0x1400000 and unpacks it at the level arena: textures and
-   their tables, the three kinds of moby classes, sound and help text tables, the loading image;
-   then resets the sequence state and relocates the eight help text tables.
+/* A texture in the lookup tables: its address, with log2 of its width in the top four bits. */
+#define TEXTURE_LOOKUP(images, texture) ((((s32)(images)) + (texture).offset) + (log2dim((texture).width) << 28))
+
+/* Loads the title screen: its textures and classes, its level parts, the scene that flies through them, the logo, and
+   the help texts of every language.
    Adapted from Lombyte's project (GPL-3.0) for PAL: src/gameplay/state/transition_load_wad.c, transition_load_wad. */
 void transition_load_wad(void) {
-    u8 li[96];
-    WadHeader *hdr;
+    u8 load_image[96];
+    TitleScreenHeader *hdr;
     u8 *data;
-    u8 *base;
+    u8 *images;
     s32 size;
     s32 i;
     s32 j;
     s32 k;
     s32 cnt;
-    s32 v;
-    s32 *out;
-    int new_var;
-    WadTex *tex;
-    s32 new_var4;
-    WadClass20_EABE8 *c20;
-    u8 *new_var3;
-    WadClass30_EABE8 *c30;
-    WadSound *snd;
-    TextEntry *te;
-    WadTex *new_var2;
-    s32 k_800 = 2048;
+    s32 logo;
+    s32 *chunk_address;
+    LevelTextureEntry *textures;
+    LevelTextureEntry *table;
+    u8 *particle_images;
+    s32 particle_textures;
+    s32 offset;
+    LevelClassEntry *class_entry;
+    LevelShrubClassEntry *shrub_class;
+    SceneChunkEntry *chunk;
+    HelpText *text;
+    s32 k_800 = DISC_SECTOR_SIZE;
     s32 adj;
-    s64 t;
-    s64 u;
-    intro_overlay_timer_r = 0;
+    s64 tex0_low;
+    s64 tex0_palette;
+    intro_overlay_timer = 0;
     i = 0;
     select_level_vu_chain();
     InitMemSlots();
     current_vu_chain = 0x100000;
-    g_gs_texture_allocation_base_r = 0x2C0000;
-    g_gs_texture_allocation_start_r = 0x2C0000;
-    g_gs_texture_allocation_cursor_r = 0x2C0000;
-    FastMemSet(coll_output_aux_buffer_r, 0x87654321, 16);
+    g_gs_texture_allocation_base = TITLE_TEXTURES;
+    g_gs_texture_allocation_start = TITLE_TEXTURES;
+    g_gs_texture_allocation_cursor = TITLE_TEXTURES;
+    FastMemSet(coll_output_aux_buffer, 0x87654321, 16);
     FastMemSet(resident_class_slot_by_id, -1, k_800);
     FastMemSet(resident_class_material_maps, -1, 3584);
-    FastMemSet(resident_class_original_field_2c_r, 0, 224);
+    FastMemSet(resident_class_original_field_2c, 0, 224);
     InitViewContext();
     UpdateViewContext();
     VU1_initChain();
-    start_audio_stream_read((u8 *)0x1400000, disc_table_r.unk14E8.sector, disc_table_r.unk14E8.size);
+    start_audio_stream_read((u8 *)0x1400000, disc_table.title_screen.sector, disc_table.title_screen.size);
     update_audio_stream_until_idle(1);
     flush_cache(0);
-    size = fast_decompress((u8 *)0x1400000, level_resource_buffers.hdr);
+    size = fast_decompress((u8 *)0x1400000, level_resource_buffers.assets);
     flush_cache(0);
-    hdr = (WadHeader *)level_resource_buffers.hdr;
-    upload_texture_images(((u8 *)hdr) + hdr->x0, hdr->x8, ((u8 *)hdr) + hdr->xC);
-    t = ((s64)((g_gs_texture_allocation_base_r + hdr->x70) >> 8)) | 0x1D308000;
-    u = (((s64)((g_gs_texture_allocation_base_r + hdr->x74) >> 8)) << 37) | (((s64)0xB800) << 19);
+    hdr = (TitleScreenHeader *)level_resource_buffers.assets;
+    upload_texture_images(((u8 *)hdr) + hdr->textures, hdr->texture_count, ((u8 *)hdr) + hdr->texture_table);
+    /* TEX0 of the special material: 128 x 128 points of 8 bits. The others are TEX1 and MIPTBP1. */
+    tex0_low = ((s64)((g_gs_texture_allocation_base + hdr->special_image) >> 8)) | 0x1D308000;
+    tex0_palette = (((s64)((g_gs_texture_allocation_base + hdr->special_palette) >> 8)) << 37) | (((s64)0xB800) << 19);
     data = ((u8 *)hdr) + hdr->data;
-    base = data + hdr->x60;
-    special_material_template[0] = (t | u) | (((s64)(-1)) << 63);
+    images = data + hdr->texture_images;
+    special_material_template[0] = (tex0_low | tex0_palette) | (((s64)(-1)) << 63);
     special_material_template[1] = 0xFFA0000000E0;
     special_material_template[2] = 0x0040000400004000;
-    tex = (WadTex *)(((u8 *)hdr) + hdr->x34);
-    if ((tfrag_texture_definition_count = hdr->n30) > 0) {
-        do {
-            tfrag_texture_size_table[i] = (((s32)base) + tex[i].offset) + (log2dim(tex[i].x4) << 28);
-            i++;
-        } while (i < tfrag_texture_definition_count);
+    textures = (LevelTextureEntry *)(((u8 *)hdr) + hdr->tfrag_textures);
+    tfrag_texture_definition_count = hdr->tfrag_texture_count;
+    for (i = 0; i < tfrag_texture_definition_count; i++) {
+        tfrag_texture_size_table[i] = TEXTURE_LOOKUP(images, textures[i]);
     }
-    k = 0;
-    tex = (new_var2 = (WadTex *)(((u8 *)hdr) + hdr->x3C));
-    if ((resident_indexed_texture_count = hdr->n38) > 0) {
-        do {
-            moby_texture_lookup_table[k] = (((s32)base) + tex[k].offset) + (log2dim(tex[k].x4) << 28);
-            k++;
-        } while (k < resident_indexed_texture_count);
+    /* FAKEMATCH: table, also in the next two; it gives the address a register of its own. */
+    textures = (table = (LevelTextureEntry *)(((u8 *)hdr) + hdr->moby_textures));
+    resident_indexed_texture_count = hdr->moby_texture_count;
+    for (k = 0; k < resident_indexed_texture_count; k++) {
+        moby_texture_lookup_table[k] = TEXTURE_LOOKUP(images, textures[k]);
     }
-    k = 0;
-    tex = (new_var2 = (WadTex *)(((u8 *)hdr) + hdr->x44));
-    if ((object_render_texture_definition_count = hdr->n40) > 0) {
-        do {
-            object_render_texture_lookup_table[k] = (((s32)base) + tex[k].offset) + (log2dim(tex[k].x4) << 28);
-            k++;
-        } while (k < object_render_texture_definition_count);
+    textures = (table = (LevelTextureEntry *)(((u8 *)hdr) + hdr->tie_textures));
+    object_render_texture_definition_count = hdr->tie_texture_count;
+    for (k = 0; k < object_render_texture_definition_count; k++) {
+        object_render_texture_lookup_table[k] = TEXTURE_LOOKUP(images, textures[k]);
     }
-    k = 0;
-    tex = (new_var2 = (WadTex *)(((u8 *)hdr) + hdr->x4C));
-    if ((shrub_render_texture_definition_count = hdr->n48) > 0) {
-        do {
-            shrub_render_texture_lookup_table[k] = (((s32)base) + tex[k].offset) + (log2dim(tex[k].x4) << 28);
-            k++;
-        } while (k < shrub_render_texture_definition_count);
+    textures = (table = (LevelTextureEntry *)(((u8 *)hdr) + hdr->shrub_textures));
+    shrub_render_texture_definition_count = hdr->shrub_texture_count;
+    for (k = 0; k < shrub_render_texture_definition_count; k++) {
+        shrub_render_texture_lookup_table[k] = TEXTURE_LOOKUP(images, textures[k]);
     }
-    initialize_tfrag_render_data(data + hdr->x10, ((u8 *)hdr) + hdr->x34);
-    relocate_sky_definition(data + hdr->x14);
-    c20 = (WadClass20_EABE8 *)(((u8 *)hdr) + hdr->x1C);
+    initialize_tfrag_render_data(data + hdr->tfrags, ((u8 *)hdr) + hdr->tfrag_textures);
+    relocate_sky_definition(data + hdr->sky);
+    class_entry = (LevelClassEntry *)(((u8 *)hdr) + hdr->moby_classes);
     resident_moby_class_count = 0;
     registered_object_render_class_count = 0;
     registered_shrub_render_class_count = 0;
-    for (k = 0; k < hdr->n18; k++) {
-        register_moby_class((c20->offset != 0) ? (data + c20->offset) : (0), ((u8 *)hdr) + hdr->x3C, c20->x10, c20->x4);
-        c20++;
+    for (k = 0; k < hdr->moby_class_count; k++) {
+        register_moby_class((class_entry->offset != 0) ? (data + class_entry->offset) : (0),
+                            ((u8 *)hdr) + hdr->moby_textures, class_entry->texture_map, class_entry->class_id);
+        class_entry++;
     }
 
-    c20 = (WadClass20_EABE8 *)(((u8 *)hdr) + hdr->x24);
-    for (k = 0; k < hdr->n20; k++) {
-        register_object_render_class(data + c20->offset, ((u8 *)hdr) + hdr->x44, c20->x10, c20->x4);
-        c20++;
+    class_entry = (LevelClassEntry *)(((u8 *)hdr) + hdr->tie_classes);
+    for (k = 0; k < hdr->tie_class_count; k++) {
+        register_object_render_class(data + class_entry->offset, ((u8 *)hdr) + hdr->tie_textures,
+                                     class_entry->texture_map, class_entry->class_id);
+        class_entry++;
     }
 
-    c30 = (WadClass30_EABE8 *)(((u8 *)hdr) + hdr->x2C);
-    for (k = 0; k < hdr->n28; k++) {
-        register_shrub_render_class(data + c30->offset, ((u8 *)hdr) + hdr->x4C, c30->x10, c30->x20, c30->x4);
-        c30++;
+    shrub_class = (LevelShrubClassEntry *)(((u8 *)hdr) + hdr->shrub_classes);
+    for (k = 0; k < hdr->shrub_class_count; k++) {
+        register_shrub_render_class(data + shrub_class->offset, ((u8 *)hdr) + hdr->shrub_textures,
+                                    shrub_class->texture_map, shrub_class->flat_picture, shrub_class->class_id);
+        shrub_class++;
     }
 
-    level_texture_payload_address = (s32)(data + hdr->x68);
-    unpack_point_records(((u8 *)hdr) + hdr->x5C, hdr->x58);
-    new_var3 = data + hdr->x64;
-    new_var4 = hdr->x54;
-    ParseParticleTexs(((u8 *)hdr) + (new_var = hdr->x6C), new_var3, ((u8 *)hdr) + new_var4, hdr->x50);
-    sceGsSetDefLoadImage(li, (g_gs_texture_allocation_cursor_r << 8) >> 16, 4, 0, 0, 0, 256, 128);
+    level_texture_payload_address = (s32)(data + hdr->texture_payload);
+    unpack_point_records(((u8 *)hdr) + hdr->effect_textures, hdr->effect_texture_count);
+    /* KEPT: the locals, and offset again for a slot below; they give the order of the loads. */
+    particle_images = data + hdr->particle_images;
+    particle_textures = hdr->particle_textures;
+    ParseParticleTexs(((u8 *)hdr) + (offset = hdr->particle_table), particle_images, ((u8 *)hdr) + particle_textures,
+                      hdr->particle_texture_count);
+    sceGsSetDefLoadImage(load_image, (g_gs_texture_allocation_cursor << 8) >> 16, 4, 0, 0, 0, 256, 128);
     flush_cache(0);
-    sceGsExecLoadImage(li, data + hdr->x84);
+    sceGsExecLoadImage(load_image, data + hdr->logo);
     wait_for_graphics_pipeline_idle(0, 0);
-    level_resource_buffers.x18 = ((s32)level_resource_buffers.hdr) + size;
-    v = g_gs_texture_allocation_cursor_r;
-    intro_overlay_tex0_r = ((v >> 8) | 0x20010000) | (((s64)0xB800) << 19);
-    g_gs_texture_allocation_cursor_r = v + 0x20000;
-    g_gs_texture_allocation_start_r = v + 0x20000;
-    level_resource_buffers.x1C = initialize_level_render_state_r(data + hdr->x7C);
-    FastMemSet(&render_sequence_r, 0, 448);
+    level_resource_buffers.assets_end = ((s32)level_resource_buffers.assets) + size;
+    logo = g_gs_texture_allocation_cursor;
+    intro_overlay_tex0_store = ((logo >> 8) | 0x20010000) | (((s64)0xB800) << 19);
+    g_gs_texture_allocation_cursor = logo + 0x20000;
+    g_gs_texture_allocation_start = logo + 0x20000;
+    level_resource_buffers.end = (s32)initialize_level_render_state((LevelPartsHeader *)(data + hdr->parts));
+    FastMemSet(&render_sequence, 0, 448);
     FastMemSet(level_init_cleared_block, 0, 64);
-    render_sequence_r.x58 = level_resource_buffers.x1C;
-    render_sequence_r.x5C = (level_resource_buffers.x1C += 0x40000);
-    level_resource_buffers.x1C += 0x40000;
-    snd = (WadSound *)(data + hdr->x80);
+    render_sequence.memory = level_resource_buffers.end;
+    render_sequence.memory2 = (level_resource_buffers.end += SCENE_CHUNK_SIZE);
+    level_resource_buffers.end += SCENE_CHUNK_SIZE;
+    chunk = (SceneChunkEntry *)(data + hdr->scene);
     cnt = 0;
-    if (snd->size != 0) {
-        out = render_sequence_r.x60;
+    if (chunk->size != 0) {
+        chunk_address = render_sequence.packed_chunks;
         do {
             cnt++;
-            *out = ((s32)(data + hdr->x80)) + (snd->offset + k_800);
-            snd++;
-            out++;
-        } while ((cnt < 70) && (snd->size != 0));
+            *chunk_address = ((s32)(data + hdr->scene)) + (chunk->offset + k_800);
+            chunk++;
+            chunk_address++;
+        } while ((cnt < 70) && (chunk->size != 0));
     }
     parse_space_scene_chunk(0);
-    help_msg_data_r = level_resource_buffers.x1C;
-    Load_r(level_resource_buffers.x1C, disc_table_r.help_text.sector, disc_table_r.help_text.size);
-    help_offset_table_r = help_msg_data_r;
-    level_resource_buffers.x1C = help_msg_data_r + (disc_table_r.help_text.size << 11);
-    for (k = 0; k < 8; k++) {
-        queue_dma_transfer_r(k);
+    help_msg_data = level_resource_buffers.end;
+    Load((u8 *)level_resource_buffers.end, disc_table.help_text.sector, disc_table.help_text.size);
+    help_offset_table = help_msg_data;
+    level_resource_buffers.end = help_msg_data + disc_table.help_text.size * DISC_SECTOR_SIZE;
+    /* The texts are offsets from the header of their language; make them addresses. */
+    for (k = 0; k < LANGUAGES; k++) {
+        load_help_message_group(k);
         j = 0;
-        if (g_help_state_r.count > 0) {
-            te = help_msgs_r;
-            adj = ((s32)te) - 8;
+        if (title_help_state.count > 0) {
+            text = help_msgs_load;
+            adj = ((s32)text) - 8;
             {
                 do {
-                    te[j].offset += adj;
+                    text[j].text += adj;
                     j++;
-                } while (j < g_help_state_r.count);
+                } while (j < title_help_state.count);
             }
         }
     }
 
-    queue_dma_transfer_r(0);
-    cnt = (new_var = resident_class_slot_by_id[0x472]);
+    load_help_message_group(0);
+    cnt = (offset = resident_class_slot_by_id[MOBY_CLASS_MENU_PANEL]);
     if (cnt >= 0) {
         moby_class_resources[cnt]->sound_defs = (s32)moby_class_472_sound_defs;
-        (*(u8 *)&moby_class_resources[cnt]->pad_D) = 5;
+        moby_class_resources[cnt]->pad_D[0] = 5;
     }
 }
 
-extern int help_offset_table MACRO_ADDR;
-extern int help_msg_data MACRO_ADDR;
 extern int help_msg_count;
-/* gp-relative, no retail symbol: gp 0x166D00 - 0x7580 = 0x15F780
-   (cursor into the table walked below). */
-extern char *help_msgs SDATA(help_msgs);
+extern HelpText *help_msgs SDATA(help_msgs);
 
-/* Points the help_msgs cursor at entry arg0 of the table help_offset_table
-   indexes into help_msg_data, past its 8-byte header, and keeps the
-   header's first word in help_msg_count. Both table pointers are MACRO_ADDR
-   (one register each), and the index goes first in the addition. */
-void load_help_message_group(int arg0) {
-    int *entry = (int *)(arg0 * 4 + help_offset_table);
+/* Makes help_msgs the help texts of one language. */
+void load_help_message_group(int language) {
+    int *entry = (int *)(language * 4 + help_offset_table);
     int off = *entry;
     char *p = (char *)(help_msg_data + off);
 
     help_msg_count = *(int *)p;
     p += 8;
-    help_msgs = p;
+    help_msgs = (HelpText *)p;
 }
 
-extern char render_sequence[];
 extern float view_tan_half_fov;
-extern char camera_position[];
 
-/* Transition_UpdateMovieCamera: the current keyframe (0x20 bytes: position,
-   a flag byte at +0xC, then X/Y/Z angles) sets the camera position and
-   its orientation matrix (negated first two rows); returns the flag. */
+/* Puts the camera where the scene has it in this frame. Returns 1 when the next frame is another shot. */
 unsigned char Transition_UpdateMovieCamera(void) {
-    char *t = render_sequence;
-    char *key = *(char **)(t + 0x54) + *(int *)(t + 0x38) * 32;
-    unsigned char flag = key[0xC];
-    float *ang = (float *)(key + 0x10);
-    char *pos;
-    char *cam;
-    float m[16];
+    CutsceneCameraKey *key = &render_sequence.camera_path[render_sequence.camera_frame];
+    unsigned char cut = key->cut;
+    float *rot = key->rot;
+    CameraSystem *camera;
+    float m[4][4];
 
     view_tan_half_fov = 0.63f;
     UpdateViewContext();
-    pos = camera_position;
-    qcopy(pos, key);
+    qcopy(&gCamera.pos, key);
     sceVu0UnitMatrix(m);
-    sceVu0RotMatrixX(m, m, *(float *)(key + 0x10));
-    sceVu0RotMatrixY(m, m, ang[1]);
-    sceVu0RotMatrixZ(m, m, ang[2]);
-    cam = pos - 0x140;
-    *(float *)(cam + 0x350) = -m[8];
-    *(float *)(cam + 0x360) = -m[0];
-    *(float *)(cam + 0x370) = m[4];
-    *(float *)(cam + 0x354) = -m[9];
-    *(float *)(cam + 0x364) = -m[1];
-    *(float *)(cam + 0x374) = m[5];
-    *(float *)(cam + 0x358) = -m[10];
-    *(float *)(cam + 0x368) = -m[2];
-    *(float *)(cam + 0x378) = m[6];
-    return flag;
+    sceVu0RotMatrixX(m, m, key->rot[0]);
+    sceVu0RotMatrixY(m, m, rot[1]);
+    sceVu0RotMatrixZ(m, m, rot[2]);
+    camera = &gCamera;
+    camera->matrix[0].f[0] = -m[2][0];
+    camera->matrix[1].f[0] = -m[0][0];
+    camera->matrix[2].f[0] = m[1][0];
+    camera->matrix[0].f[1] = -m[2][1];
+    camera->matrix[1].f[1] = -m[0][1];
+    camera->matrix[2].f[1] = m[1][1];
+    camera->matrix[0].f[2] = -m[2][2];
+    camera->matrix[1].f[2] = -m[0][2];
+    camera->matrix[2].f[2] = m[1][2];
+    return cut;
 }
 
-typedef struct {
-    u8 pad0[16];
-    Vec4A position;
-    u8 pad20[48];
-    u8 current_frame;
-    u8 next_frame;
-    u8 pad52[2];
-    f32 frame_fraction;
-    u8 pad58[25];
-    u8 cached_frame;
-    u8 pad72[13];
-    u8 update_enabled;
-    u8 pad80[38];
-    s16 class_id;
-} RenderSequenceActor;
+extern s32 intro_overlay_alpha MACRO_ADDR;
+extern s32 language_intro_overlay_alpha MACRO_ADDR;
+extern s32 g_game_mode MACRO_ADDR;
+extern PadState g_controller_state;
 
-typedef struct {
-    u8 pad0[120];
-    Vec4A *animation_positions;
-} RenderSequenceSidecar;
-
-typedef struct {
-    u8 pad0[52];
-    s32 time;
-    s32 frame;
-    s32 sequence_frame;
-    s16 end_time;
-    u8 pad42[2];
-    s16 count;
-    u8 pad46[306];
-    RenderSequenceActor *actors[1];
-} RenderSequenceState;
-
-extern RenderSequenceState render_sequence_r2 __asm__("D_0018CC20");
-extern f32 gFade_r __asm__("D_0015F53C") MACRO_ADDR;
-extern s32 intro_overlay_alpha_r __asm__("D_0015F050") MACRO_ADDR;
-extern s32 language_intro_overlay_alpha_r __asm__("D_0015F054") MACRO_ADDR;
-extern s32 g_game_mode_r __asm__("D_0015F6E8") MACRO_ADDR;
-extern s32 pad0_pressed_r[] __asm__("D_0013CBE4");
-
-extern void noop_callback_e_r(RenderSequenceActor *) __asm__("func_001E9790");
-
-extern void Transition_UpdateMovieCamera_r(void) __asm__("func_001EB338");
-
-extern void FastVecAdd_r(Vec4A *, Vec4A *, Vec4A *) __asm__("func_001F9BD8");
-extern void FastVecScale_r(Vec4A *, Vec4A *, f32) __asm__("func_001F9C30");
-
-extern void update_moby_animation_state_r(RenderSequenceActor *) __asm__("func_0020D6D0");
-extern void refresh_moby_spatial_bounds_r(RenderSequenceActor *) __asm__("func_0020ED48");
-
-/* One frame of the space-flight sequence between levels: steps the sequence clock and its
-   scene chunks, the movie camera, each actor's animation frame and interpolated position,
-   then the intro overlay fades and the mode's own update (pause menu, freeze) and sound.
+/* One frame of the title screen: the flight goes on (and starts again at its end), its actors move, and the logo and
+   the text to press Start fade in. With the menu open both are gone.
    Adapted from Lombyte's project (GPL-3.0) for PAL: src/textbin/fun_001eb0a8.c, update_gameplay_frame. */
 void update_gameplay_frame(void) {
-    Vec4A first_position;
-    Vec4A next_position;
-    RenderSequenceActor *actor;
-    Vec4A *animation_positions;
+    Vec4 first_position;
+    Vec4 next_position;
+    Moby *actor;
+    Vec4 *positions;
     s32 actor_index;
     f32 fade;
 
     noop_callback_i();
-    fade = gFade_r - 0.0625f;
-    render_sequence_r2.frame++;
-    render_sequence_r2.time++;
-    gFade_r = fade;
+    fade = gFade - 0.0625f;
+    render_sequence.camera_frame++;
+    render_sequence.frame++;
+    gFade = fade;
     if (fade < 0.0f) {
-        gFade_r = 0.0f;
+        gFade = 0.0f;
     }
-    if (render_sequence_r2.time >= render_sequence_r2.end_time) {
-        render_sequence_r2.time = 0;
-        render_sequence_r2.sequence_frame = 0;
+    if (render_sequence.frame >= render_sequence.length) {
+        render_sequence.frame = 0;
+        render_sequence.chunk = 0;
         parse_space_scene_chunk(0);
-    } else if (render_sequence_r2.frame >= 96) {
-        parse_space_scene_chunk(++render_sequence_r2.sequence_frame);
+    } else if (render_sequence.camera_frame >= SCENE_CHUNK_FRAMES) {
+        parse_space_scene_chunk(++render_sequence.chunk);
     }
-    Transition_UpdateMovieCamera_r();
-    for (actor_index = 0; actor_index < render_sequence_r2.count; actor_index++) {
-        u8 frame_index;
-        actor = render_sequence_r2.actors[actor_index];
-        frame_index = render_sequence_r2.frame >> 1;
-        actor->current_frame = render_sequence_r2.frame >> 1;
-        actor->next_frame = frame_index + 1;
-        update_moby_animation_state_r(actor);
-        actor->frame_fraction = IntToFloat(render_sequence_r2.frame & 1) * 0.5f;
-        animation_positions = ((RenderSequenceSidecar *)actor)->animation_positions;
-        FastVecScale_r(&first_position, &animation_positions[actor->current_frame], 1.0f - actor->frame_fraction);
-        FastVecScale_r(&next_position, &animation_positions[actor->next_frame], actor->frame_fraction);
-        FastVecAdd_r(&actor->position, &first_position, &next_position);
-        actor->cached_frame = 255;
-        refresh_moby_spatial_bounds_r(actor);
-        actor->update_enabled = 0;
-        if (actor->class_id == 0) {
-            noop_callback_e_r(actor);
+    Transition_UpdateMovieCamera();
+    /* The actors have a frame for every two frames of the game; in between it takes the middle. */
+    for (actor_index = 0; actor_index < render_sequence.moby_count; actor_index++) {
+        u8 frame;
+        actor = render_sequence.mobys[actor_index];
+        frame = render_sequence.camera_frame >> 1;
+        actor->frame = render_sequence.camera_frame >> 1;
+        actor->prev_frame = frame + 1;
+        update_moby_animation_state(actor);
+        actor->anim_time = IntToFloat(render_sequence.camera_frame & 1) * 0.5f;
+        positions = (Vec4 *)actor->pvars;
+        FastVecScale(&first_position, &positions[actor->frame], 1.0f - actor->anim_time);
+        FastVecScale(&next_position, &positions[actor->prev_frame], actor->anim_time);
+        FastVecAdd(&actor->pos, &first_position, &next_position);
+        actor->unk71 = 255;
+        refresh_moby_spatial_bounds(actor);
+        actor->shadow_range = 0;
+        if (actor->oclass == MOBY_CLASS_RATCHET) {
+            noop_callback_e(actor);
         }
     }
     noop_callback_h();
-    if (g_game_mode_r == 0) {
-        intro_overlay_timer_r++;
-        if (scale_game_frame_count(30) < intro_overlay_timer_r) {
-            if (++intro_overlay_alpha_r > 64) {
-                intro_overlay_alpha_r = 64;
+    if (g_game_mode == GAME_MODE_PLAY) {
+        intro_overlay_timer++;
+        if (scale_game_frame_count(30) < intro_overlay_timer) {
+            if (++intro_overlay_alpha > 64) {
+                intro_overlay_alpha = 64;
             }
         }
-        if (scale_game_frame_count(120) < intro_overlay_timer_r) {
-            language_intro_overlay_alpha_r =
-                (s32)(FastCos((intro_overlay_timer_r - scale_game_frame_count(120)) % 60 * DEG(6) + -DEG(180)) *
-                      32.0f) +
+        if (scale_game_frame_count(120) < intro_overlay_timer) {
+            language_intro_overlay_alpha =
+                (s32)(FastCos((intro_overlay_timer - scale_game_frame_count(120)) % 60 * DEG(6) + -DEG(180)) * 32.0f) +
                 96;
         }
-        if (pad0_pressed_r[0] & 0x840) {
+        if (g_controller_state.pressed & (PAD_START | PAD_CROSS)) {
             enter_main_menu();
         }
         sound_update();
-    } else if (g_game_mode_r == 3) {
-        intro_overlay_timer_r = scale_game_frame_count(60);
-        if ((intro_overlay_alpha_r -= 16) < 0) {
-            intro_overlay_alpha_r = 0;
+    } else if (g_game_mode == GAME_MODE_MENU) {
+        intro_overlay_timer = scale_game_frame_count(60);
+        if ((intro_overlay_alpha -= 16) < 0) {
+            intro_overlay_alpha = 0;
         }
-        if ((language_intro_overlay_alpha_r -= 16) < 0) {
-            language_intro_overlay_alpha_r = 0;
+        if ((language_intro_overlay_alpha -= 16) < 0) {
+            language_intro_overlay_alpha = 0;
         }
         update_menu_system();
         sound_update();
-    } else if (g_game_mode_r == 4) {
+    } else if (g_game_mode == GAME_MODE_MESSAGE) {
         update_mode_freeze();
         sound_update();
     }
 }
 
-struct M2c_D_0016045C {
-    u8 pad_0[4];
+typedef struct {
+    u8 pad00[4];
     s16 unk4;
-    u8 pad_6[2];
-};
-extern u8 frame_vu0_micro_program[];
+    u8 pad06[2];
+} SkyHeaderView;
+
 extern s32 frame_size[];
 extern s32 g_game_language SDATA(g_game_language);
 extern s64 intro_overlay_tex0 SDATA(intro_overlay_tex0);
-extern s32 intro_overlay_alpha MACRO_ADDR;
-extern s32 language_intro_overlay_alpha MACRO_ADDR;
-extern f32 gFade MACRO_ADDR;
 extern s32 draw_callback_count MACRO_ADDR;
-extern s32 g_game_mode MACRO_ADDR;
 extern s32 font_state MACRO_ADDR;
-extern struct M2c_D_0016045C *level_sky_effect_data MACRO_ADDR;
+extern SkyHeaderView *level_sky_effect_data MACRO_ADDR;
 extern s32 transition_draw_particles[];
 extern u8 occl_visibility[];
 extern u8 shrub_scratchpad_copy[];
 extern u8 tfrag_dma_block[];
 extern u8 tie_light_data[];
 
-extern s32 Transition_DrawSky_r() __asm__("func_001E9E70");
-extern s32 Transition_UpdateMovieCamera_r2() __asm__("func_001EB338");
+extern u64 GetEffectTex_v() __asm__("func_001F4868"); /* KEPT: it gives a whole TEX0 */
 
-extern u64 GetEffectTex_v() __asm__("func_001F4868");
-
-extern s32 truncate_float_to_s32(f32);
-
-extern s32 VU1_addGSregister_r() __asm__("func_00234C98");
-
-void Transition_DefaultDraw(s32 *arg0);
-
-/* Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py: src/gameplay/state/transition_default_draw.c, transition_default_draw. */
-void Transition_DefaultDraw(s32 *arg0) {
-    s32 n;
+/* Draws a frame of the title screen: sky, level, mobys and particles, then the logo, the text to press Start and the
+   fade. After that it lights what the next frame draws.
+   Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py: src/gameplay/state/transition_default_draw.c, transition_default_draw. */
+void Transition_DefaultDraw(void) {
+    s32 language;
 
     if (level_sky_effect_data == 0 || level_sky_effect_data->unk4 != 0) {
         append_gif_transfer_packet();
     }
     FastMemSet(occl_visibility, -1, 128);
-    Transition_UpdateMovieCamera_r2();
+    Transition_UpdateMovieCamera();
     update_camera_view_matrices();
     prune_moby_references();
     ResetGsRegisters();
     font_state = -1;
     if (level_sky_effect_data != 0) {
-        Transition_DrawSky_r();
+        Transition_DrawSky();
     }
     DrawTfrag();
     append_dma_tag(0x02010000);
@@ -1121,7 +972,7 @@ void Transition_DefaultDraw(s32 *arg0) {
     append_dma_tag(0x02020000);
     DrawShrubs();
     append_dma_tag(0x02040000);
-    if (g_game_mode == 3) {
+    if (g_game_mode == GAME_MODE_MENU) {
         render_level_effects_and_screen_sprites();
     } else {
         DrawMobys();
@@ -1134,7 +985,7 @@ void Transition_DefaultDraw(s32 *arg0) {
     }
     vu1_gs_regs_alt();
     if (transition_draw_particles[0] != 0) {
-        VU1_addGSregister_r(GS_REG_CLAMP, GS_CLAMP_EDGE);
+        VU1_addGSregister(GS_REG_CLAMP, GS_CLAMP_EDGE);
         vu1_gs_regs_alt();
         flush_cache(0);
         PartProc();
@@ -1144,15 +995,15 @@ void Transition_DefaultDraw(s32 *arg0) {
     ResetGsRegisters();
     if (intro_overlay_alpha != 0) {
         DrawTexturedQuad(236, 16, 256, 128, 0, 0, 256, 128, (long)(intro_overlay_alpha << 24 | 0x808080),
-                         (intro_overlay_tex0));
+                         intro_overlay_tex0);
     }
     if (language_intro_overlay_alpha != 0) {
-        n = (g_game_language)-1;
-        if (n < 0) {
-            n = 0;
+        language = g_game_language - 1;
+        if (language < 0) {
+            language = 0;
         }
         DrawTexturedQuad(160, frame_size[0] - 80, 192, 96, 0, 0, 256, 128,
-                         (long)(language_intro_overlay_alpha << 24 | 0x808080), GetEffectTex_v(n + 4));
+                         (long)(language_intro_overlay_alpha << 24 | 0x808080), GetEffectTex_v(language + 4));
     }
     DoGifPaging();
     if (gFade > 0.0f) {
@@ -1163,9 +1014,10 @@ void Transition_DefaultDraw(s32 *arg0) {
     }
     VU0_loadMicroProgram(frame_vu0_micro_program);
     flush_cache(0);
-    if (g_game_mode == 4) {
+    if (g_game_mode == GAME_MODE_MESSAGE) {
         draw_freeze_message_box();
     }
+    /* Each kind of object waits until it is drawn, and is then lit for the next frame. */
     VU1_syncChain(2);
     LightTfrags(tfrag_dma_block);
     PatchTfragGifs();
@@ -1181,17 +1033,15 @@ void Transition_DefaultDraw(s32 *arg0) {
 }
 
 extern char voice_pool[];
-
 extern int bank_sound_count MACRO_ADDR;
 
-/* The older register residual was the split load of bank_sound_count; read
-   through a MACRO_ADDR alias it is retail's one-register load. */
-int is_voice_active(int arg0, int arg1) {
-    if (arg0 >= 0) {
-        char *p = voice_pool + arg0 * 112;
-        if (*(short *)(p + 0x7E) == arg1 + bank_sound_count) {
-            unsigned char s = p[0x74];
-            if (s == 1 || s == 2) {
+/* Does this voice still play this sound? */
+int is_voice_active(int voice, int sound) {
+    if (voice >= 0) {
+        VoicePoolRow *row = (VoicePoolRow *)(voice_pool + voice * 112);
+        if (row->linked_index == sound + bank_sound_count) {
+            unsigned char state = row->state;
+            if (state == 1 || state == 2) {
                 return 1;
             }
         }
@@ -1202,71 +1052,44 @@ int is_voice_active(int arg0, int arg1) {
 typedef struct {
     s32 off;
     s32 size;
-} WadChunk_BB48;
+} WadChunk;
 
+/* level_root: where the files are that stay in memory. */
 typedef struct {
     char pad0[32];
-    WadChunk_BB48 chunk[6];
-} WadHeader_BB48;
+    WadChunk chunk[6];
+} WadHeader;
 
-typedef struct {
-    s32 sector;
-    s32 size;
-} DiscFile_BB48;
-
+/* A sound of the title screen, from frame start to frame end of the flight. The list ends with start -1. */
 typedef struct {
     s32 start;
-    s32 end;
+    s32 end; /* -1: play it once */
     s32 sound;
-    s32 voice;
-} SoundCue_BB48;
+    s32 voice; /* -1 silent */
+} SceneSoundCue;
 
-typedef struct {
-    char pad0[52];
-    s32 time;
-    s32 pad38;
-    s32 f3C;
-} TransferState_BB48;
+/* EE timer 0 counts the lines of the picture here. */
+#define TIMER0_COUNT (*(volatile u32 *)0x10000000)
+#define TIMER0_MODE (*(volatile u32 *)0x10000010)
 
 extern s32 g_current_level_index MACRO_ADDR;
 extern s32 playback_mode MACRO_ADDR;
-extern WadHeader_BB48 *volatile vu1_chain_buffer_2[];
-extern DiscTable disc_table_BB48 __asm__("D_00137C80");
-extern WadHeader_BB48 *level_root MACRO_ADDR;
+extern WadHeader *volatile vu1_chain_buffer_2[];
+extern WadHeader *level_root MACRO_ADDR;
 extern s32 space_load_pending MACRO_ADDR;
 extern s32 space_load_in_progress MACRO_ADDR;
-extern s32 dma_index_BB48 __asm__("D_0015EE88") MACRO_ADDR;
-extern SoundCue_BB48 transition_sound_cues[];
-extern TransferState_BB48 transfer_BB48 __asm__("D_0018CC20");
-extern s32 game_mode_BB48 __asm__("D_0015F6E8") MACRO_ADDR;
-extern f32 sequence_BB48 __asm__("D_0015F53C") MACRO_ADDR;
-extern s32 intro_alpha_BB48 __asm__("D_0015F050") MACRO_ADDR;
-extern s32 language_alpha_BB48 __asm__("D_0015F054") MACRO_ADDR;
-extern s32 intro_timer_BB48 __asm__("D_0015F058") MACRO_ADDR;
-extern u8 requested_video_mode_BB48 __asm__("D_0016044C") MACRO_ADDR;
-extern s32 pal_mode_BB48 __asm__("D_0015EE80") MACRO_ADDR;
-extern s32 tex_start_BB48 __asm__("D_0015EF78") MACRO_ADDR;
-extern s32 tex_cursor_BB48 __asm__("D_0015EF74") MACRO_ADDR;
-extern volatile s32 tex_base_BB48 __asm__("D_0015EF8C") MACRO_ADDR;
+extern s32 title_language __asm__("D_0015EE88") MACRO_ADDR; /* KEPT: the function above reads it in another way */
+/* KEPT: the last line of transition_do_transition reads it again after the write. */
+extern volatile s32 texture_memory_start __asm__("D_0015EF8C") MACRO_ADDR;
+extern SceneSoundCue transition_sound_cues[];
+extern u8 requested_video_mode_byte __asm__("D_0016044C") MACRO_ADDR; /* KEPT: only its first byte is read */
 extern s32 game_frame_counter MACRO_ADDR;
 
-extern void transition_load_wad_BB48(void) __asm__("func_001EABE8");
-extern s32 Load(u8 *dst, s32 sector, s32 size);
-
-extern s32 snd_reset_BB48(void) __asm__("func_0012EC40");
-
-extern void queue_dma_BB48(s32) __asm__("func_001EB300");
-extern s32 is_active_BB48(s32, s32) __asm__("func_001EBAF0");
-
-extern void update_gameplay_BB48(void) __asm__("func_001EB458");
-extern void default_draw_BB48(void) __asm__("func_001EB7C0");
-
-extern s32 reset_vif1_gif_BB48(void) __asm__("func_001207B8");
-extern void reset_graph_BB48(s16, s16, s16, s16) __asm__("func_00121B78");
-
-/* Adapted from Lombyte's project (GPL-3.0): src/gameplay/state/transition_do_transition.c, transition_do_transition. */
+/* The title screen: loads it and the files that stay in memory, shows the logos for at least 180 frames, and runs until
+   the menu starts a game. After 1500 frames without the menu it plays a demo of level 1, 2 or 3.
+   Adapted from Lombyte's project (GPL-3.0): src/gameplay/state/transition_do_transition.c, transition_do_transition. */
 void transition_do_transition(void) {
-    WadHeader_BB48 *hdr;
+    WadHeader *hdr;
     u8 *p;
     s32 n;
     s32 level;
@@ -1276,48 +1099,47 @@ void transition_do_transition(void) {
     s32 saved;
     s32 first_size;
     u32 alignment_mask = 0xFFFFFFF0;
-    DiscTable *tbl;
+    DiscTable *disc;
 
     g_current_level_index = 0;
-    *(volatile u32 *)0x10000010 = 131;
-    *(volatile u32 *)0x10000000 = 0;
+    TIMER0_MODE = 131;
+    TIMER0_COUNT = 0;
     saved = playback_mode;
     load_and_initialize_level_chunk();
     playback_mode = saved;
-    transition_load_wad_BB48();
-    tbl = &disc_table_BB48;
+    transition_load_wad();
+    disc = &disc_table;
     p = (u8 *)vu1_chain_buffer_2[0];
-    hdr = (WadHeader_BB48 *)p;
-    p = (u8 *)hdr + 0x60;
+    hdr = (WadHeader *)p;
+    p = (u8 *)hdr + 96;
     level_root = hdr;
-    first_size = Load(p, ((DiscFile_BB48 *)((DiscFile_BB48 *)&tbl->wad_chunks[1]))->sector,
-                      ((DiscFile_BB48 *)((DiscFile_BB48 *)&tbl->wad_chunks[1]))->size);
+    first_size = Load(p, disc->wad_chunks[1].sector, disc->wad_chunks[1].size);
     hdr->chunk[1].size = first_size;
     hdr->chunk[1].off = p - (u8 *)hdr;
-    p += ((u32)first_size + 0xF) & alignment_mask;
-    hdr->chunk[2].size = Load(p, tbl->wad_chunks[2].sector, tbl->wad_chunks[2].size);
+    p += ((u32)first_size + 15) & alignment_mask;
+    hdr->chunk[2].size = Load(p, disc->wad_chunks[2].sector, disc->wad_chunks[2].size);
     hdr->chunk[2].off = p - (u8 *)hdr;
     p += ((u32)hdr->chunk[2].size + 15) & alignment_mask;
-    hdr->chunk[3].size = Load(p, tbl->wad_chunks[3].sector, tbl->wad_chunks[3].size);
+    hdr->chunk[3].size = Load(p, disc->wad_chunks[3].sector, disc->wad_chunks[3].size);
     hdr->chunk[3].off = p - (u8 *)hdr;
     p += ((u32)hdr->chunk[3].size + 15) & alignment_mask;
-    hdr->chunk[4].size = Load(p, tbl->wad_chunks[4].sector, tbl->wad_chunks[4].size);
+    hdr->chunk[4].size = Load(p, disc->wad_chunks[4].sector, disc->wad_chunks[4].size);
     hdr->chunk[4].off = p - (u8 *)hdr;
     p += ((u32)hdr->chunk[4].size + 15) & alignment_mask;
-    hdr->chunk[5].size = Load(p, tbl->wad_chunks[5].sector, tbl->wad_chunks[5].size);
+    hdr->chunk[5].size = Load(p, disc->wad_chunks[5].sector, disc->wad_chunks[5].size);
     hdr->chunk[5].off = p - (u8 *)hdr;
     p += ((u32)hdr->chunk[5].size + 15) & alignment_mask;
-    hdr->chunk[0].size = Load(p, tbl->wad_chunks[0].sector, tbl->wad_chunks[0].size);
+    hdr->chunk[0].size = Load(p, disc->wad_chunks[0].sector, disc->wad_chunks[0].size);
     hdr->chunk[0].off = p - (u8 *)hdr;
     Hud_HeapReset();
     initialize_sif_rpc();
     init_stash();
     init_hud();
     LoadHudBanks();
-    for (n = *(volatile u32 *)0x10000000 / 265; n < scale_game_frame_count(180); n++) {
+    for (n = TIMER0_COUNT / 265; n < scale_game_frame_count(180); n++) {
         sce_gs_sync_v(0);
     }
-    snd_reset_BB48();
+    snd_reset_state_and_flush_commands();
     while (snd_FlushSoundCommands() != 0) {
     }
     snd_reenable_command_flush();
@@ -1332,34 +1154,34 @@ void transition_do_transition(void) {
         memcard_update_state();
         Menu_RunStateHandler();
         UpdatePad();
-        queue_dma_BB48(dma_index_BB48);
+        load_help_message_group(title_language);
         space_load_in_progress = 0;
         for (i = 0; transition_sound_cues[i].start != -1; i++) {
             if (transition_sound_cues[i].end == -1) {
-                if (transfer_BB48.time < transition_sound_cues[i].start) {
+                if (render_sequence.frame < transition_sound_cues[i].start) {
                     transition_sound_cues[i].voice = -1;
                     continue;
                 }
                 if (transition_sound_cues[i].voice != -1) {
                     continue;
                 }
-            } else if (transfer_BB48.time < transition_sound_cues[i].start ||
-                       transition_sound_cues[i].end < transfer_BB48.time) {
+            } else if (render_sequence.frame < transition_sound_cues[i].start ||
+                       transition_sound_cues[i].end < render_sequence.frame) {
                 goto stop;
-            } else if (is_active_BB48(transition_sound_cues[i].voice, transition_sound_cues[i].sound) != 0) {
+            } else if (is_voice_active(transition_sound_cues[i].voice, transition_sound_cues[i].sound) != 0) {
                 continue;
             }
             transition_sound_cues[i].voice = allocate_voice_for_group_entry(transition_sound_cues[i].sound, 0, 0);
             continue;
         stop:
-            if (is_active_BB48(transition_sound_cues[i].voice, transition_sound_cues[i].sound) != 0) {
+            if (is_voice_active(transition_sound_cues[i].voice, transition_sound_cues[i].sound) != 0) {
                 release_voice_slot(transition_sound_cues[i].voice);
             }
             transition_sound_cues[i].voice = -1;
         }
-        update_gameplay_BB48();
-        default_draw_BB48();
-        if (game_mode_BB48 != 0) {
+        update_gameplay_frame();
+        Transition_DefaultDraw();
+        if (g_game_mode != GAME_MODE_PLAY) {
             wait = 0;
         } else if (++wait >= scale_game_frame_count(1500)) {
             start_level(level);
@@ -1368,34 +1190,34 @@ void transition_do_transition(void) {
             if (level == 0) {
                 level++;
             }
-            sequence_BB48 = 1.0f;
-            transfer_BB48.time = 0;
-            transfer_BB48.f3C = 0;
+            gFade = 1.0f;
+            render_sequence.frame = 0;
+            render_sequence.chunk = 0;
             parse_space_scene_chunk(0);
-            intro_alpha_BB48 = 0;
-            language_alpha_BB48 = 0;
-            intro_timer_BB48 = 0;
+            intro_overlay_alpha = 0;
+            language_intro_overlay_alpha = 0;
+            intro_overlay_timer = 0;
             VU1_initChain();
             continue;
         }
-        if (requested_video_mode_BB48 != pal_mode_BB48) {
-            pal_mode_BB48 = pal_mode_BB48 == 0;
+        if (requested_video_mode_byte != pal_mode) {
+            pal_mode = pal_mode == 0;
             FadeToBlack(4);
-            reset_vif1_gif_BB48();
-            reset_graph_BB48(0, 1, pal_mode_BB48 != 0 ? 3 : 2, 0);
-            old = tex_start_BB48;
-            sequence_BB48 = 1.0f;
+            reset_vif1_gif();
+            sceGsResetGraph(0, 1, pal_mode != 0 ? 3 : 2, 0);
+            old = g_gs_texture_allocation_start;
+            gFade = 1.0f;
             SetPalMode();
-            tex_start_BB48 = old;
+            g_gs_texture_allocation_start = old;
         }
         VU1_syncChain(1);
         sce_gs_sync_v(0);
         game_frame_counter++;
     }
-    if (pal_mode_BB48 == 0) {
-        tex_base_BB48 = 0x280000;
+    if (pal_mode == 0) {
+        texture_memory_start = 0x280000;
     }
-    tex_cursor_BB48 = tex_start_BB48 = tex_base_BB48;
+    g_gs_texture_allocation_cursor = g_gs_texture_allocation_start = texture_memory_start;
 }
 
 /* Not a standalone function: single `addiu $sp,$sp,0x30`, no `jr $31` --

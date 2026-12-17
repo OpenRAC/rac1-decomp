@@ -382,7 +382,7 @@ void JetFighterUpdateL13(Jet47 *m) {
                 }
                 d->weapon_sound = -1;
             }
-            jet_reset_camera(VIA_BASE(hero_pos), VIA_BASE(hero_motion_rotation_for_local_pivot));
+            set_checkpoint(VIA_BASE(hero_pos), VIA_BASE(hero_motion_rotation_for_local_pivot));
             m->state = 9;
             break;
         case 9:

@@ -17,7 +17,7 @@ int draw_checking_memory_card_data_menu(struct Stream *menu) {
             goto done;
         }
         if (((MemoryCardState *)memory_card_state)->state < 3 && ((MemoryCardState *)memory_card_state)->err < 0 &&
-            ((struct MS *)menu_system)->ticks >= 11) {
+            ((struct MS *)menu_system)->card_idle_frames >= 11) {
             goto done;
         }
         SetupGifPaging(0);

@@ -74,7 +74,7 @@ void skids_agent_update(Moby *m) {
                     jet_clear_persistent(m->mission);
                     if (d->f150 != -1) {
                         char *t = l02_cuboids + (d->f150 << 7);
-                        jet_reset_camera(t + 0x30, t + 0x70);
+                        set_checkpoint(t + 0x30, t + 0x70);
                     }
                 } else if (d->f4 == 2) {
                     m->visible = 0;

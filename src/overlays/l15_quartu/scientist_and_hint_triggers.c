@@ -225,7 +225,7 @@ void ultramech_scientist_update(char *moby) {
             if (data->unk_04 == 0) {
                 if (data->camera_path != -1) {
                     char *paths = quartu_cuboids;
-                    jet_reset_camera(paths + (data->camera_path << 7) + 0x30, paths + (data->camera_path << 7) + 0x70);
+                    set_checkpoint(paths + (data->camera_path << 7) + 0x30, paths + (data->camera_path << 7) + 0x70);
                 }
                 ((struct Moby *)moby)->state = 3;
             } else {
@@ -277,8 +277,8 @@ void ultramech_scientist_update(char *moby) {
                 place_hero(paths + (data->hero_path << 7) + 0x30, paths + (data->hero_path << 7) + 0x70,
                            HERO_STATE_IDLE, 1);
                 paths_again = quartu_cuboids;
-                jet_reset_camera(paths_again + (data->hero_path << 7) + 0x30,
-                                 paths_again + (data->hero_path << 7) + 0x70);
+                set_checkpoint(paths_again + (data->hero_path << 7) + 0x30,
+                               paths_again + (data->hero_path << 7) + 0x70);
             }
             ((struct Moby *)moby)->state = 5;
             break;

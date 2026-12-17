@@ -381,8 +381,8 @@ void JetFighterUpdateL13(Jet47 *m) {
                 }
                 d->weapon_sound = -1;
             }
-            jet_reset_camera(&((struct Hero *)VIA_BASE(g_hero))->motion.pos,
-                             &((struct Hero *)VIA_BASE(g_hero))->motion.rot);
+            set_checkpoint(&((struct Hero *)VIA_BASE(g_hero))->motion.pos,
+                           &((struct Hero *)VIA_BASE(g_hero))->motion.rot);
             m->state = 9;
             break;
         case 9:

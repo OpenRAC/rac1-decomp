@@ -2847,7 +2847,7 @@ void help_desk_lady_update(Moby *moby) {
                 grant_inventory_item(ITEM_MAP_O_MATIC, 1);
                 jet_clear_persistent(moby->mission);
                 player = &((struct Hero *)((char *)&hero_globals_base_watch + 0xE1D))->motion.pos;
-                jet_reset_camera(player, player + 0x10);
+                set_checkpoint(player, player + 0x10);
                 memcard_Save(0, -1);
                 moby->state = 3;
             }

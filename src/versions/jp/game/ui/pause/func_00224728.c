@@ -33,7 +33,7 @@ s32 saving_data_menu2(MenuScreen *w) {
     w->data.save.step = 2;
 
     if (menu_system_pv.card_op_pending != 0) {
-        if (memory_card_state_pv.state >= 3 || memory_card_state_pv.err >= 0 || menu_system_pv.ticks < 11) {
+        if (memory_card_state_pv.state >= 3 || memory_card_state_pv.err >= 0 || menu_system_pv.card_idle_frames < 11) {
             return 0;
         }
         menu_system_pv.card_op_pending = 0;
@@ -79,7 +79,7 @@ s32 saving_data_menu2(MenuScreen *w) {
         menu_system_pv.next = menu_system_pv.current->back;
         return 0;
     }
-    if (memory_card_state_pv.state >= 3 || memory_card_state_pv.err >= 0 || menu_system_pv.ticks < 11 ||
+    if (memory_card_state_pv.state >= 3 || memory_card_state_pv.err >= 0 || menu_system_pv.card_idle_frames < 11 ||
         memory_card_state_pv.card[0].type != 2) {
         return 0;
     }

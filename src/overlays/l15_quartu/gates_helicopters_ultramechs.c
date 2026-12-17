@@ -3051,7 +3051,7 @@ void quartu_cutscene_trigger_update(unsigned char *moby) {
                 unlock_planet(17);
                 if (data[1] != -1) {
                     char *p = quartu_cuboids + data[1] * 128;
-                    jet_reset_camera(p + 0x30, p + 0x70);
+                    set_checkpoint(p + 0x30, p + 0x70);
                 }
                 queue_planet_unlock_message(17);
                 memcard_Save(0, -1);

@@ -875,7 +875,7 @@ void the_plumber_update(char *m) {
                     jet_clear_persistent(plumber_moby->mission);
                     if (plumber_vars->i4C != -1) {
                         char *t = camera_points_c + (plumber_vars->i4C << 7);
-                        jet_reset_camera(t + 0x30, t + 0x70);
+                        set_checkpoint(t + 0x30, t + 0x70);
                     }
                 }
                 plumber_moby->state = 1;
@@ -1042,7 +1042,7 @@ void spawn_point_update(struct Moby *moby) {
             if (absolute_float(moby->pos.z - pos.z) > 2.0f) {
                 pos.z = moby->pos.z;
             }
-            jet_reset_camera(&pos, &moby->rot);
+            set_checkpoint(&pos, &moby->rot);
             novalis_current_level_state.collected[(s16)moby->save_id] = 0;
             novalis_checkpoint_level_state_r.collected[(s16)moby->save_id] = 0;
             level_moby_killed[g_current_level_index_r][(s16)moby->save_id >> 5] &= ~(armed << (moby->save_id & 0x1F));

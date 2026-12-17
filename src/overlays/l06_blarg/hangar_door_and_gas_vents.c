@@ -2769,7 +2769,7 @@ void update_alien_queen_hit_response_and_recovery(void *moby_) {
                 moby[0x20] = 14;
                 SetDeathBits(moby, 0, -1);
                 base = blarg_scene_points + (data->unk_F8 << 7);
-                jet_reset_camera(base + 0x30, base + 0x70);
+                set_checkpoint(base + 0x30, base + 0x70);
                 ((Moby *)moby)->flags &= 0xEFFF;
                 if ((unsigned char)moby[0x53] != 10)
                     MobyBlendAnimation(moby, 10, 0, scale_ticks(10));

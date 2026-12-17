@@ -1282,7 +1282,7 @@ void commando_update(char *m) {
                 queue_planet_unlock_message(10);
                 jet_clear_persistent((unsigned char)m[0xB0]);
                 g = &((struct Hero *)g_hero)->motion.pos;
-                jet_reset_camera(g, g + 0x10);
+                set_checkpoint(g, g + 0x10);
                 memcard_Save(0, -1);
                 DeleteMoby(m);
                 return;
@@ -1636,7 +1636,7 @@ void the_plumber_batalia_update(char *m) {
             v = d->h36;
             if (v == 2) {
                 char *t = batalia_scene_points + (d->i48 << 7);
-                jet_reset_camera(t + 0x30, t + 0x70);
+                set_checkpoint(t + 0x30, t + 0x70);
                 ((struct Moby *)m)->state = v;
                 request_batalia_cannon_mount(batalia_mobys + (d->i50 << 8));
             }

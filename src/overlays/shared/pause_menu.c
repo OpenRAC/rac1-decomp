@@ -43,207 +43,159 @@
 #include "enums/hud_icon.h"
 #include "structs/gs_packet.h"
 #include "enums/card_menu.h"
+#include "enums/moby_class.h"
+#include "enums/game_mode.h"
+#include "structs/voice.h"
+#include "structs/view.h"
+#include "structs/music.h"
+#include "structs/map.h"
+#include "structs/level_memory.h"
+#include "structs/checkpoint.h"
+#include "structs/camera.h"
+#include "structs/anim.h"
 extern int frame_size;
-extern char gSkillPoints[];
-extern char gSpecialItems[];
-extern char g_controller_state[];
-extern char g_hero[];
-extern char item_available[];
-extern char last_weapon_id[];
-extern char pad0_pressed[];
-
-typedef unsigned int Q_277208 __attribute__((mode(TI), aligned(16)));
-
-typedef struct {
-    unsigned char pad0[16];
-    unsigned char b10;
-} AnimInfo;
-typedef struct {
-    unsigned char pad0[72];
-    AnimInfo *anims[1];
-} Class_277208;
-typedef struct {
-    unsigned char pad0[16];
-    float x, y, z;
-    unsigned char pad1C[0x24 - 0x1C];
-    Class_277208 *cls;
-    unsigned char pad28[0x34 - 0x28];
-    unsigned short flags;
-    unsigned char pad36[0x40 - 0x36];
-    int r40, r44, r48;
-    unsigned char pad4C[0x74 - 0x4C];
-    void *update;
-} Moby_277208;
-typedef struct {
-    int state;
-    int *page;
-    int *next;
-    int unkC;
-    int unk10;
-    int unk14;
-    int unk18;
-    unsigned char pad1C[0x30 - 0x1C];
-    int unk30[4];
-    Q_277208 v40;
-    Q_277208 v50;
-    unsigned char pad60[0xCC - 0x60];
-    int unkCC;
-    int unkD0;
-    unsigned char padD4[0xE4 - 0xD4];
-    int unkE4;
-    float unkE8;
-    unsigned char padEC[0xF0 - 0xEC];
-    int *queued;
-    int queuedState;
-    unsigned char padF8[0xFC - 0xF8];
-    int unkFC;
-    int unk100;
-    int unk104;
-    int unk108;
-    int unk10C;
-    unsigned char pad110[0x124 - 0x110];
-    int unk124;
-    unsigned char pad128[0x130 - 0x128];
-    int unk130;
-} Menu;
-typedef struct {
-    unsigned char pad0[4];
-    int f4;
-    int f8;
-} Vram;
-typedef struct {
-    unsigned char padA[176];
-    float fB0;
-    unsigned char padB[0x218 - 0xB4];
-    int i218;
-    float f21C;
-    unsigned char padC[0x228 - 0x220];
-    float f228;
-    int i22C;
-} Cam;
-
-typedef struct {
-    unsigned char pad0[548];
-    int unk224;
-    unsigned char pad228[0x240 - 0x228];
-    int unk240;
-    int unk244;
-    int bufs[4];
-} Snd;
-
-extern char level_menu_system[] NOT_SDA;
+extern u8 gSkillPoints[];
+extern u8 gSpecialItems[];
+extern u8 item_available[];
+extern u8 items_acquired[];
+extern int last_weapon_id[];
+extern struct PadState g_controller_state;
+extern Hero g_hero;
+extern MenuSystem level_menu_system;
+extern MapState map_menu_state;
+extern SoundVoices voice_pool;
+extern struct MusicStreamState cd_read_state;
+extern unsigned char help_stats_base[] NOT_SDA;
 extern int coll_hit_result[];
-extern int pause_menu_state_0a_page[];
-extern int pause_menu_state_0e_page[];
-extern struct Own pause_menu_state_21_page;
-extern int pause_menu_state_23_page[];
-extern int pause_menu_state_2d_page[];
-extern int pause_menu_default_page[];
-extern int pause_menu_state_21_opened MACRO_ADDR;
+
+/* The pages that the menu can open with, and others that the panels do not turn back from. */
+extern struct MenuPage pause_menu_map_page;
+extern struct MenuPage pause_menu_planets_page;
+extern struct MenuPage pause_menu_game_won_page;
+extern struct MenuPage pause_menu_state_23_page;
+extern struct MenuPage pause_menu_state_2d_page;
+extern struct MenuPage pause_menu_default_page;
+extern struct MenuPage pause_menu_no_toggle_page_1;
+extern struct MenuPage pause_menu_no_toggle_page_2;
+extern struct MenuPage pause_menu_no_toggle_page_3;
+extern struct MenuPage pause_menu_no_toggle_page_4;
+extern struct MenuPage pause_menu_no_toggle_page_5;
+
+extern Moby *pause_menu_panel_mobys[];
+extern MobyClass *moby_class_headers[] NOT_SDA;
+extern int pause_menu_game_won_opened MACRO_ADDR;
 extern int decode_mode MACRO_ADDR;
-extern char map_menu_state[];
-extern Q_277208 level_moby_lights_14_direction[];
+extern Vec4 level_moby_lights_14_direction[];
 extern short pause_menu_light_direction;
 extern short pause_menu_light_color;
-extern float g_debug_camera[];
-extern char render_view_params[];
+extern Vec4 g_debug_camera[];
+extern ViewParams render_view_params;
 extern int rendered_frame_count MACRO_ADDR;
-extern Vram lvl_resource_buffers;
+extern LevelMemory lvl_resource_buffers;
 extern int lvl_vu_chain_buffer_size MACRO_ADDR;
 extern int level_vu1_chain_reserved_bytes SDATA(level_vu1_chain_reserved_bytes);
-
 extern int draw_buffer_address MACRO_ADDR;
 extern int g_gs_texture_allocation_start MACRO_ADDR;
-extern MobyClass *moby_class_headers[] NOT_SDA;
-extern unsigned char help_stats_base NOT_SDA;
-extern struct HEnt *l00_pause_menu_page_mobys[];
-extern char gCameraLvl[];
+extern CameraSystem gCameraLvl;
 
 extern void initialize_menu_stream_buffers(int);
 
-/* Open the pause menu: pick its page from the menu state, then set up the menu camera and view. */
+/* With a map or the planets open the draw lists get less memory, as the pictures need it. */
+#define MENU_DRAW_LIST_SIZE 0x60000
+#define MAP_DRAW_LIST_SIZE 0x30000
+#define STREAMED_PICTURE_SIZE 0x11800
+
+/* Moby.flags of a panel: without this the panel is drawn (assumed). */
+#define PANEL_FLAG_2 2
+
+/* The room that the animations of the panels take in the class header of Ratchet, behind their own. */
+#define MENU_HERO_ANIMS 28
+
+/* Sets up the menu: picks the page, keeps the camera of the game, divides the memory, copies the screen for the
+   background, and makes the 14 panels. */
 void initialize_pause_menu(void) {
-    Menu *m = &(*(Menu *)level_menu_system);
-    int *page;
-    int queued = 0;
-    int s, i, j, n, k, t, u;
-    int *p;
+    MenuSystem *menu = &level_menu_system;
+    MenuPage *page;
+    int map_open = 0;
+    int state, i, j, n, anim, texture, palette;
+    int *slot;
 
     coll_hit_result[4] |= 0x80000000;
-    s = m->state;
-    m->unk124 = 0;
-    m->unkD0 = 0;
-    if (s == 10) {
-        (*(Menu *)level_menu_system).state = 11;
-        page = pause_menu_state_0a_page;
-        m->page = page;
-        m->next = page;
-        queued = 1;
-    } else if (s == 14) {
-        (*(Menu *)level_menu_system).state = 15;
-        page = pause_menu_state_0e_page;
-        m->page = page;
-        m->next = page;
-        queued = 1;
-    } else if (s == 33) {
-        (*(Menu *)level_menu_system).state = 34;
-        page = (int *)&pause_menu_state_21_page;
-        m->page = page;
-        m->next = page;
-        m->unk124 = 1;
-        pause_menu_state_21_opened = 1;
-    } else if (s == 35) {
-        page = pause_menu_state_23_page;
-        m->page = page;
-        m->next = page;
-    } else if (s == 45) {
-        page = pause_menu_state_2d_page;
-        (*(Menu *)level_menu_system).state = 2;
-        m->page = page;
-        m->next = page;
+    state = menu->state;
+    menu->close_locked = 0;
+    menu->previous = 0;
+    if (state == MENU_OPEN_MAP) {
+        level_menu_system.state = MENU_MAP;
+        page = &pause_menu_map_page;
+        menu->current = page;
+        menu->next = page;
+        map_open = 1;
+    } else if (state == MENU_OPEN_PLANETS) {
+        level_menu_system.state = MENU_PLANETS;
+        page = &pause_menu_planets_page;
+        menu->current = page;
+        menu->next = page;
+        map_open = 1;
+    } else if (state == MENU_OPEN_GAME_WON) {
+        level_menu_system.state = MENU_GAME_WON;
+        page = &pause_menu_game_won_page;
+        menu->current = page;
+        menu->next = page;
+        menu->close_locked = 1;
+        pause_menu_game_won_opened = 1;
+    } else if (state == 35) {
+        page = &pause_menu_state_23_page;
+        menu->current = page;
+        menu->next = page;
+    } else if (state == 45) {
+        page = &pause_menu_state_2d_page;
+        level_menu_system.state = MENU_MAIN;
+        menu->current = page;
+        menu->next = page;
     } else {
-        page = pause_menu_default_page;
-        (*(Menu *)level_menu_system).state = 2;
-        m->page = page;
-        m->next = page;
+        page = &pause_menu_default_page;
+        level_menu_system.state = MENU_MAIN;
+        menu->current = page;
+        menu->next = page;
     }
 
-    if ((*(Menu *)level_menu_system).queued != 0) {
-        int st;
-        decode_mode = (*(Menu *)level_menu_system).unk130;
-        (*(Menu *)level_menu_system).page = (*(Menu *)level_menu_system).queued;
-        (*(Menu *)level_menu_system).next = (*(Menu *)level_menu_system).queued;
-        st = (*(Menu *)level_menu_system).queuedState;
-        (*(Menu *)level_menu_system).state = st;
-        if (st == 11 || st == 15) {
-            queued = 1;
-            (*(Snd *)map_menu_state).unk224 = (*(Menu *)level_menu_system).unkE4;
+    if (level_menu_system.return_page != 0) {
+        int return_state;
+        decode_mode = level_menu_system.saved_decode_mode;
+        level_menu_system.current = level_menu_system.return_page;
+        level_menu_system.next = level_menu_system.return_page;
+        return_state = level_menu_system.return_state;
+        level_menu_system.state = return_state;
+        if (return_state == MENU_MAP || return_state == MENU_PLANETS) {
+            map_open = 1;
+            map_menu_state.level = level_menu_system.action_value;
             update_mission_list();
         }
-        (*(Menu *)level_menu_system).queued = 0;
-        (*(Menu *)level_menu_system).queuedState = 0;
+        level_menu_system.return_page = 0;
+        level_menu_system.return_state = 0;
     }
 
+    /* The panels have one light of their own. */
     {
-        char *r = (char *)level_moby_lights_14_direction;
-        FastVecScale(r, &pause_menu_light_direction, 1.0f);
-        qcopy(r - 0x10, &pause_menu_light_color);
-        r += 32;
-        qzero(r);
+        Vec4 *light = level_moby_lights_14_direction;
+        FastVecScale(light, &pause_menu_light_direction, 1.0f);
+        qcopy(light - 1, &pause_menu_light_color);
+        light += 2;
+        qzero(light);
     }
-    qzero((char *)level_moby_lights_14_direction + 0x10);
-    qcopy(&(*(Menu *)level_menu_system).v40, &g_debug_camera[0]);
-    qcopy(&(*(Menu *)level_menu_system).v50, &g_debug_camera[4]);
+    qzero(&level_moby_lights_14_direction[1]);
+    qcopy(&level_menu_system.saved_camera_pos, &g_debug_camera[0]);
+    qcopy(&level_menu_system.saved_camera_rot, &g_debug_camera[1]);
     {
-        float zfar = 524288.0f;
-        float fog = 255.0f;
-        float scale = 0.63f;
-        (*(Menu *)level_menu_system).unkE8 = ((Cam *)render_view_params)->fB0;
-        ((Cam *)render_view_params)->fB0 = scale;
-        ((Cam *)render_view_params)->f21C = zfar;
-        ((Cam *)render_view_params)->f228 = fog;
-        ((Cam *)render_view_params)->i22C = 0;
-        ((Cam *)render_view_params)->i218 = 0;
+        float fog_far = 524288.0f;
+        float no_fog = 255.0f;
+        float tan_half_fov = 0.63f;
+        level_menu_system.saved_tan_half_fov = render_view_params.tan_half_fov;
+        render_view_params.tan_half_fov = tan_half_fov;
+        render_view_params.fog_far = fog_far;
+        render_view_params.fog_near_intensity = no_fog;
+        render_view_params.fog_far_intensity = 0;
+        render_view_params.fog_near = 0;
     }
     UpdateViewContext();
     reset_active_camera_position_and_basis();
@@ -252,130 +204,125 @@ void initialize_pause_menu(void) {
     sce_gs_sync_v(0);
     rendered_frame_count = rendered_frame_count + 1;
 
-    if (queued) {
-        int a, b, c, d;
-        a = lvl_resource_buffers.f4 + 0x30000;
-        b = lvl_resource_buffers.f8 + 0x30000;
-        c = a + 0x3C000;
-        d = b + 0xE0000;
-        (*(Menu *)level_menu_system).unkFC = c + 0x11800;
-        lvl_vu_chain_buffer_size = 0x30000;
-        (*(Menu *)level_menu_system).unk104 = a;
-        (*(Menu *)level_menu_system).unk10 = b;
-        (*(Menu *)level_menu_system).unk108 = c;
-        (*(Menu *)level_menu_system).unk10C = d;
-        (*(Menu *)level_menu_system).unk100 = d;
+    if (map_open) {
+        int buffer, background, help_text, packed_picture;
+        buffer = lvl_resource_buffers.draw_lists[0] + MAP_DRAW_LIST_SIZE;
+        background = lvl_resource_buffers.draw_lists[1] + MAP_DRAW_LIST_SIZE;
+        help_text = buffer + 0x3C000;
+        packed_picture = background + 0xE0000;
+        level_menu_system.unkFC = help_text + STREAMED_PICTURE_SIZE;
+        lvl_vu_chain_buffer_size = MAP_DRAW_LIST_SIZE;
+        level_menu_system.unk104 = buffer;
+        level_menu_system.background = background;
+        level_menu_system.help_text_buffer = help_text;
+        level_menu_system.unk10C = packed_picture;
+        level_menu_system.unk100 = packed_picture;
         initialize_menu_stream_buffers(0);
     } else {
-        int a, b, c, d, e, f;
-        a = lvl_resource_buffers.f4 + 0x60000;
-        b = lvl_resource_buffers.f8 + 0x60000;
-        b = b + 0xC000;
-        a = a + 0xC000;
-        c = a + 0x30000;
-        d = b + 0xE0000;
-        e = c + 0xC1000;
-        f = d + 0x11800;
-        (*(Menu *)level_menu_system).unkFC = e;
-        lvl_vu_chain_buffer_size = 0x60000;
-        (*(Menu *)level_menu_system).unk104 = a;
-        (*(Menu *)level_menu_system).unk10 = b;
-        (*(Menu *)level_menu_system).unk108 = c;
-        (*(Menu *)level_menu_system).unk10C = d;
-        (*(Menu *)level_menu_system).unk100 = f;
+        int buffer, background, help_text, packed_picture, picture, picture_end;
+        buffer = lvl_resource_buffers.draw_lists[0] + MENU_DRAW_LIST_SIZE;
+        background = lvl_resource_buffers.draw_lists[1] + MENU_DRAW_LIST_SIZE;
+        background = background + 0xC000;
+        buffer = buffer + 0xC000;
+        help_text = buffer + 0x30000;
+        packed_picture = background + 0xE0000;
+        picture = help_text + 0xC1000;
+        picture_end = packed_picture + STREAMED_PICTURE_SIZE;
+        level_menu_system.unkFC = picture;
+        lvl_vu_chain_buffer_size = MENU_DRAW_LIST_SIZE;
+        level_menu_system.unk104 = buffer;
+        level_menu_system.background = background;
+        level_menu_system.help_text_buffer = help_text;
+        level_menu_system.unk10C = packed_picture;
+        level_menu_system.unk100 = picture_end;
         initialize_menu_stream_buffers(1);
     }
     level_vu1_chain_reserved_bytes = 8192;
     VU1_initChain();
 
-    if ((*(Menu *)level_menu_system).state == 11 || (*(Menu *)level_menu_system).state == 15) {
+    if (level_menu_system.state == MENU_MAP || level_menu_system.state == MENU_PLANETS) {
         initialize_render_archive_transfer();
     }
     apply_group_entry_adjustment(0);
-    if ((*(Menu *)level_menu_system).state == 11 || (*(Menu *)level_menu_system).state == 15 ||
-        (*(Menu *)level_menu_system).state == 18) {
+    if (level_menu_system.state == MENU_MAP || level_menu_system.state == MENU_PLANETS ||
+        level_menu_system.state == 18) {
         decompress_and_relocate_selected_groups(1);
     } else {
         decompress_and_relocate_selected_groups(0);
     }
-    transfer_draw_buffer_chunks((*(Menu *)level_menu_system).unk10, draw_buffer_address, frame_size << 11);
-    t = g_gs_texture_allocation_start;
-    (*(Menu *)level_menu_system).unk18 = t;
-    if ((*(Menu *)level_menu_system).state == 11 || (*(Menu *)level_menu_system).state == 15) {
-        (*(Snd *)map_menu_state).unk240 = t;
-        u = t + 0x40000;
-        (*(Snd *)map_menu_state).unk244 = u;
-        g_gs_texture_allocation_start = u + 1024;
+    transfer_draw_buffer_chunks(level_menu_system.background, draw_buffer_address, frame_size << 11);
+    texture = g_gs_texture_allocation_start;
+    level_menu_system.saved_texture_start = texture;
+    if (level_menu_system.state == MENU_MAP || level_menu_system.state == MENU_PLANETS) {
+        map_menu_state.map_image_vram = texture;
+        palette = texture + 512 * 512;
+        map_menu_state.tex_clut_vram = palette;
+        g_gs_texture_allocation_start = palette + 1024;
         for (j = 0; j < 4; j++) {
-            int v = g_gs_texture_allocation_start;
-            (*(Snd *)map_menu_state).bufs[j] = v;
-            g_gs_texture_allocation_start = v + 0x4000;
+            int picture = g_gs_texture_allocation_start;
+            (&map_menu_state.tex0_vram)[j] = picture;
+            g_gs_texture_allocation_start = picture + 128 * 128;
         }
     } else {
         int z;
-        (*(Snd *)map_menu_state).unk240 = 0;
-        (*(Snd *)map_menu_state).unk244 = 0;
-        p = &(*(Snd *)map_menu_state).bufs[3];
+        map_menu_state.map_image_vram = 0;
+        map_menu_state.tex_clut_vram = 0;
+        slot = &(&map_menu_state.tex0_vram)[3];
         for (z = 0; z < 4; z++) {
-            *p = 0;
-            p--;
+            *slot = 0;
+            slot--;
         }
     }
     select_moby_context(1);
-    (*(Menu *)level_menu_system).unkCC = moby_class_headers[0]->seq_count;
-    moby_class_headers[0]->seq_count += 28;
+    level_menu_system.streamed_animation_base = moby_class_headers[0]->seq_count;
+    moby_class_headers[0]->seq_count += MENU_HERO_ANIMS;
     for (n = 0; n < 4; n++) {
-        (*(Menu *)level_menu_system).unk30[n] = ((int *)last_weapon_id)[n];
+        level_menu_system.equipped[n] = last_weapon_id[n];
     }
 
-    if ((*(Menu *)level_menu_system).page != 0) {
-        for (i = 0; i < 14; i++) {
-            Moby_277208 *o = create_menu_preview_moby(1138);
-            ((Moby_277208 **)l00_pause_menu_page_mobys)[i] = o;
-            if (o != 0) {
-                char *mtx;
-                o->flags &= 0xFFFD;
-                ((Moby_277208 **)l00_pause_menu_page_mobys)[i]->update = (void *)quad_moby_update;
-                mtx = gCameraLvl;
-                ((Moby_277208 **)l00_pause_menu_page_mobys)[i]->x = *(float *)(mtx + 0x140);
-                ((Moby_277208 **)l00_pause_menu_page_mobys)[i]->y = *(float *)(mtx + 0x144);
-                ((Moby_277208 **)l00_pause_menu_page_mobys)[i]->z = *(float *)(mtx + 0x148);
-                ((Moby_277208 **)l00_pause_menu_page_mobys)[i]->r40 = 0;
-                ((Moby_277208 **)l00_pause_menu_page_mobys)[i]->r44 = 0;
-                ((Moby_277208 **)l00_pause_menu_page_mobys)[i]->r48 = 0;
-                k = ((struct { int ids[14]; } *)(*(Menu *)level_menu_system).page)->ids[i];
-                MobySetAnimation(((Moby_277208 **)l00_pause_menu_page_mobys)[i], k,
-                                 ((Moby_277208 **)l00_pause_menu_page_mobys)[i]->cls->anims[k]->b10 - 1);
+    if (level_menu_system.current != 0) {
+        for (i = 0; i < MENU_PANELS; i++) {
+            Moby *panel = create_menu_preview_moby(MOBY_CLASS_MENU_PANEL);
+            pause_menu_panel_mobys[i] = panel;
+            if (panel != 0) {
+                CameraSystem *camera;
+                panel->flags &= ~PANEL_FLAG_2;
+                pause_menu_panel_mobys[i]->update = (void *)quad_moby_update;
+                camera = &gCameraLvl;
+                pause_menu_panel_mobys[i]->pos.x = camera->pos.f[0];
+                pause_menu_panel_mobys[i]->pos.y = camera->pos.f[1];
+                pause_menu_panel_mobys[i]->pos.z = camera->pos.f[2];
+                pause_menu_panel_mobys[i]->rot.x = 0;
+                pause_menu_panel_mobys[i]->rot.y = 0;
+                pause_menu_panel_mobys[i]->rot.z = 0;
+                anim = level_menu_system.current->moby_anims[i];
+                MobySetAnimation(pause_menu_panel_mobys[i], anim,
+                                 pause_menu_panel_mobys[i]->pclass->seqs[anim]->nframes - 1);
             }
         }
     }
 }
-extern char level_menu_system[] NOT_SDA;
+
 extern int skip_frame MACRO_ADDR;
-extern unsigned char help_stats_base NOT_SDA;
-
 extern int gBolts MACRO_ADDR;
-extern int g_gs_texture_allocation_start MACRO_ADDR;
-extern struct HEnt *l00_pause_menu_page_mobys[];
-extern MobyClass *moby_class_headers[] NOT_SDA;
-extern unsigned char hud_state_lvl[];
-extern int coll_hit_result[];
+extern HudState hud_state_lvl;
 
-/* PageMenuClose: closes the pause menu. */
+/* Closes the menu: removes the panels, gives the hero the items that were chosen, loads the textures of the HUD again
+   and shows its counters for a while. The menu then runs a few frames more in state MENU_CLOSING. */
 void close_pause_menu(void) {
     int i;
     int value;
     int handle;
-    unsigned char *table;
-    char *st = level_menu_system;
+    HudState *hud;
+    MenuSystem *menu = &level_menu_system;
 
-    if (*(int *)(st + 0x110) >= 10) {
+    if (menu->update_count >= 10) {
         VU1_syncChain(1);
         VU1_initChain();
-        if (*(int *)(st + 4) != 0) {
+        if (menu->current != 0) {
             {
-                for (i = 0; i < 14; i++) {
-                    MenuSystem *s = (MenuSystem *)level_menu_system;
+                for (i = 0; i < MENU_PANELS; i++) {
+                    MenuSystem *s = &level_menu_system;
                     MenuScreen *screen = s->current->screens[i];
                     if (screen != 0) {
                         if (screen->leave != 0) {
@@ -385,40 +332,40 @@ void close_pause_menu(void) {
                 }
             }
             {
-                MenuSystem *s = (MenuSystem *)level_menu_system;
+                MenuSystem *s = &level_menu_system;
                 s->current = 0;
             }
         }
         {
             int i;
-            int value = 38;
+            int no_item = 38;
             for (i = 3; i >= 0; i--) {
-                MenuSystem *s = (MenuSystem *)level_menu_system;
-                struct Hero *h = (struct Hero *)g_hero;
-                if (((int *)last_weapon_id)[3 - i] != s->equipped[3 - i]) {
-                    h->pending_item[3 - i] = s->equipped[3 - i] != 0 ? s->equipped[3 - i] : value;
+                MenuSystem *s = &level_menu_system;
+                Hero *h = &g_hero;
+                if (last_weapon_id[3 - i] != s->equipped[3 - i]) {
+                    h->pending_item[3 - i] = s->equipped[3 - i] != 0 ? s->equipped[3 - i] : no_item;
                 }
             }
         }
         {
-            MenuSystem *state = (MenuSystem *)level_menu_system;
-            int value;
-            table = hud_state_lvl;
-            value = *(int *)(*(char **)(table + 0x18) + 0x74);
+            MenuSystem *state = &level_menu_system;
+            int bank;
+            hud = &hud_state_lvl;
+            bank = hud->header->bank_address[0];
             *(int *)&g_gs_texture_allocation_start = state->saved_texture_start;
-            Hud_SendResidentBank(0, value, 0);
+            Hud_SendResidentBank(0, bank, 0);
         }
         apply_group_entry_adjustment(2);
-        if (*(int *)(*(char **)(table + 0x18) + 0x80) != 0) {
+        if (hud->header->bank_address[3] != 0) {
             apply_group_entry_adjustment(3);
         }
-        if (*(int *)(*(char **)(table + 0x18) + 0x84) != 0) {
+        if (hud->header->bank_address[4] != 0) {
             apply_group_entry_adjustment(4);
         }
         {
             int k;
-            for (k = 0; k < 14; k++) {
-                l00_pause_menu_page_mobys[k] = delete_moby(l00_pause_menu_page_mobys[k]);
+            for (k = 0; k < MENU_PANELS; k++) {
+                pause_menu_panel_mobys[k] = delete_moby(pause_menu_panel_mobys[k]);
             }
         }
         handle = show_health_hud();
@@ -428,381 +375,276 @@ void close_pause_menu(void) {
                                   &gBolts, 9999999);
         hud_keep_visible(handle, scale_ticks(180));
         {
-            char *s = level_menu_system;
-            *(int *)s = 20;
-            *(int *)(s + 0x14) = 2;
-            value = *(int *)(s + 0xCC);
+            MenuSystem *s = &level_menu_system;
+            s->state = MENU_CLOSING;
+            s->timer = 2;
+            value = s->streamed_animation_base;
             while (value < moby_class_headers[0]->seq_count) {
                 moby_class_headers[0]->seqs[value] = 0;
                 value++;
             }
         }
         {
-            char *s = level_menu_system;
-            moby_class_headers[0]->seq_count = *(unsigned char *)(s + 0xCC);
+            MenuSystem *s = &level_menu_system;
+            moby_class_headers[0]->seq_count = *(unsigned char *)&s->streamed_animation_base;
         }
         skip_frame = 1;
         {
-            int *tbl = (int *)coll_hit_result;
+            int *result = coll_hit_result;
             ((struct {
                 int p[4];
-                int f;
-            } *)tbl)
-                ->f &= 0x7FFFFFFF;
+                int flags;
+            } *)result)
+                ->flags &= 0x7FFFFFFF;
         }
         VU1_sendChain();
         VU1_syncChain(1);
     }
 }
-typedef unsigned int PQ __attribute__((mode(TI), aligned(16)));
 
-typedef struct Mth Mth;
-typedef struct NO NO;
-typedef struct HEnt HEnt;
-typedef struct Own Own;
-struct Ent3;
-
-struct Mth {
-    unsigned char pad0[8];
-    void (*f8)(Mth *, int);
-    void (*fC)(Mth *, int);
-};
-struct NO {
-    int (*f0)(NO *);
-    int f4;
-    void (*f8)(NO *, int);
-    void (*fC)(NO *, int);
-    unsigned char pad10[4];
-    HEnt *f14;
-};
-struct Own {
-    int ids[14];
-    Own *unk38;
-    int unk3C;
-    Mth *unk40;
-    NO *objs[14];
-    unsigned char pad7C[4];
-    Mth *unk80;
-};
-typedef struct {
-    int state;
-    Own *owner;
-    Own *unk8;
-    int unkC;
-    int unk10;
-    int unk14;
-    unsigned char pad18[40];
-    Vec4 v40;
-    Vec4 v50;
-    unsigned char pad60[112];
-    Own *unkD0;
-    unsigned char padD4[16];
-    void *unkE4;
-    float unkE8;
-    unsigned char padEC[0x104 - 0xEC];
-    int unk104;
-    int unk108;
-    int unk10C;
-    int progress;
-    unsigned char pad114[0x130 - 0x114];
-    int unk130;
-    unsigned char pad134[0x140 - 0x134];
-    int unk140;
-    int unk144;
-    int unk148;
-    int unk14C;
-    int unk150;
-    int unk154;
-} GS_t;
-
-typedef struct Ent2 {
-    unsigned char pad0[72];
-    struct Ent3 *unk48[1];
-} Ent2;
-struct Ent3 {
-    unsigned char pad0[16];
-    unsigned char unk10;
-};
-struct HEnt {
-    unsigned char pad0[36];
-    Ent2 *unk24;
-    unsigned char pad28[48];
-    float unk58;
-};
-
-extern GS_t GS __asm__("D_L00_001BA070");
-extern HEnt *l00_pause_menu_page_mobys[];
-extern float g_debug_camera[];
-extern Own pause_menu_state_21_page;
-extern Own pause_menu_no_toggle_page_4;
-extern Own pause_menu_no_toggle_page_5;
-extern Own l00_pause_menu_self_transition_animation_guard_page_owner;
-extern Own pause_menu_no_toggle_page_3;
-extern Own pause_menu_no_toggle_page_2;
-extern char map_menu_state[];
-extern char cd_read_state[];
-extern char memory_card_state[];
-extern int decode_mode MACRO_ADDR;
+extern struct MemoryCardState memory_card_state;
 extern int mode_freeze_flags MACRO_ADDR;
 extern int level_game_clock_paused MACRO_ADDR;
-extern int level_vu1_chain_reserved_bytes SDATA(level_vu1_chain_reserved_bytes);
 extern int loaded_swap_moby_class_set SDATA(loaded_swap_moby_class_set);
 extern int cinematic_mode_frames SDATA(cinematic_mode_frames);
-extern int skip_frame MACRO_ADDR;
 extern int cinematic_mode MACRO_ADDR;
 extern float render_view_tan_half_fov;
 extern unsigned char level_transition_target_fmt[];
 
 extern int sound_update(void); /* sound update: ends in `return 0`, so it returns a value */
-extern void initialize_pause_menu(void);
-
 extern void process_unlock_code_input(void);
 
-extern void close_pause_menu(void);
-
-// Page-menu (pause/map/planet-select) per-frame update: state machine over the menu pages.
-// Adapted from Lombyte's project (GPL-3.0) for PAL: src/overlays/shared/audio_voices_00276368.c, FUN_L00_00276bd0.
+/* One frame of the menu. While it closes it waits for the disc, puts the camera back, and starts what comes next: a
+   level, a movie, a scene or the game. While it is open the panels turn when the page changes, and after that every
+   screen of the page gets its update.
+   Adapted from Lombyte's project (GPL-3.0) for PAL: src/overlays/shared/audio_voices_00276368.c, FUN_L00_00276bd0. */
 void update_pause_menu(void) {
-    Own *u8p;
-    Mth *m;
-    NO *obj;
+    MenuPage *next;
+    MenuScreen *focus;
+    MenuScreen *screen;
     int v;
-    int i, tmp;
-    int flag;
+    int i, mode;
+    int turn_back;
     int k;
     int j;
-    NO **objs;
-    struct MemoryCardState *q;
+    MenuScreen **screens;
+    struct MemoryCardState *card;
 
-    GS.progress = GS.progress + 1;
-    if (GS.progress >= 0x7D01) {
-        GS.progress = 0x7D00;
+    level_menu_system.update_count = level_menu_system.update_count + 1;
+    if (level_menu_system.update_count >= 32001) {
+        level_menu_system.update_count = 32000;
     }
-    if (GS.unk148 != 0) {
-        GS.unk148 = GS.unk148 - 1;
+    if (level_menu_system.select_cooldown != 0) {
+        level_menu_system.select_cooldown = level_menu_system.select_cooldown - 1;
     }
-    q = (struct MemoryCardState *)memory_card_state;
-    if (q->state < 3 && q->err < 0) {
-        GS.unk154 = GS.unk154 + 1;
+    card = &memory_card_state;
+    if (card->state < 3 && card->err < 0) {
+        level_menu_system.card_idle_frames = level_menu_system.card_idle_frames + 1;
     } else {
-        GS.unk154 = 0;
+        level_menu_system.card_idle_frames = 0;
     }
-    switch (GS.state) {
-        case 2:
+    switch (level_menu_system.state) {
+        case MENU_MAIN:
         case 26:
         case 30:
         case 31:
             level_game_clock_paused = 1;
             break;
     }
-    if (GS.state == 20) {
-        if (GS.unk14 != 0) {
-            GS.unk14 = GS.unk14 - 1;
-            if (GS.unk14 != 0) {
+    if (level_menu_system.state == MENU_CLOSING) {
+        if (level_menu_system.timer != 0) {
+            level_menu_system.timer = level_menu_system.timer - 1;
+            if (level_menu_system.timer != 0) {
                 return;
             }
         }
-        if (*(short *)(cd_read_state + 8) != 0) {
+        if (cd_read_state.read_state != 0) {
             return;
         }
         level_vu1_chain_reserved_bytes = 0x1E000;
         select_level_vu_chain();
-        qcopy(g_debug_camera, &GS.v40);
-        qcopy(g_debug_camera + 4, &GS.v50);
-        render_view_tan_half_fov = GS.unkE8;
+        qcopy(&g_debug_camera[0], &level_menu_system.saved_camera_pos);
+        qcopy(&g_debug_camera[1], &level_menu_system.saved_camera_rot);
+        render_view_tan_half_fov = level_menu_system.saved_tan_half_fov;
         select_moby_context(0);
-        if (GS.unk140 != 0) {
+        if (level_menu_system.unk140 != 0) {
             loaded_swap_moby_class_set = -1;
-            select_world_object_resource_tables(GS.unk140, GS.unk144);
+            select_world_object_resource_tables(level_menu_system.unk140, level_menu_system.last_resource_table_toggle);
         }
         UpdateFog();
         skip_frame = 1;
-        GS.unk108 = 0;
-        GS.unk10C = 0;
-        GS.unk104 = 0;
-        GS.unk10 = 0;
-        if (GS.unkC == 2) {
-            char *w = map_menu_state;
-            STUB_printf(level_transition_target_fmt, *(int *)(w + 0x224));
-            prepare_target_level_transition(*(int *)(w + 0x224));
-        } else if (GS.unkC == 3) {
-            tmp = decode_mode;
+        level_menu_system.help_text_buffer = 0;
+        level_menu_system.unk10C = 0;
+        level_menu_system.unk104 = 0;
+        level_menu_system.background = 0;
+        if (level_menu_system.close_request == MENU_CLOSE_TRAVEL) {
+            MapState *map = &map_menu_state;
+            STUB_printf(level_transition_target_fmt, map->level);
+            prepare_target_level_transition(map->level);
+        } else if (level_menu_system.close_request == MENU_CLOSE_MOVIE) {
+            mode = decode_mode;
             decode_mode = 2;
-            GS.unk130 = tmp;
+            level_menu_system.saved_decode_mode = mode;
             FadeToBlack(scale_ticks(16));
-            cinematic_mode = 0;
-            PlayMovieEntryIfIdle((int)GS.unkE4);
-        } else if (GS.unkC == 4) {
-            tmp = decode_mode;
+            cinematic_mode = GAME_MODE_PLAY;
+            PlayMovieEntryIfIdle(level_menu_system.action_value);
+        } else if (level_menu_system.close_request == MENU_CLOSE_MOVIE_IN_LANGUAGE) {
+            mode = decode_mode;
             decode_mode = 1;
-            GS.unk130 = tmp;
+            level_menu_system.saved_decode_mode = mode;
             FadeToBlack(scale_ticks(16));
-            cinematic_mode = 0;
-            queue_movie_with_game_language((int)GS.unkE4);
-        } else if (GS.unkC == 6) {
-            tmp = decode_mode;
+            cinematic_mode = GAME_MODE_PLAY;
+            queue_movie_with_game_language(level_menu_system.action_value);
+        } else if (level_menu_system.close_request == MENU_CLOSE_MOVIE_LANGUAGE_0) {
+            mode = decode_mode;
             decode_mode = 1;
-            GS.unk130 = tmp;
+            level_menu_system.saved_decode_mode = mode;
             FadeToBlack(scale_ticks(16));
-            cinematic_mode = 0;
-            queue_language_zero_movie((int)GS.unkE4);
-        } else if (GS.unkC == 5) {
-            tmp = decode_mode;
+            cinematic_mode = GAME_MODE_PLAY;
+            queue_language_zero_movie(level_menu_system.action_value);
+        } else if (level_menu_system.close_request == MENU_CLOSE_SCENE) {
+            mode = decode_mode;
             decode_mode = 1;
-            GS.unk130 = tmp;
+            level_menu_system.saved_decode_mode = mode;
             FadeToBlack(scale_ticks(16));
-            cinematic_mode = 0;
-            start_scene((int)GS.unkE4);
-        } else if (GS.unkC == 7) {
-            tmp = decode_mode;
-            GS.unk130 = tmp;
+            cinematic_mode = GAME_MODE_PLAY;
+            start_scene(level_menu_system.action_value);
+        } else if (level_menu_system.close_request == MENU_CLOSE_SLIDESHOW) {
+            mode = decode_mode;
+            level_menu_system.saved_decode_mode = mode;
             FadeToBlack(scale_ticks(16));
-            cinematic_mode = 0;
+            cinematic_mode = GAME_MODE_PLAY;
             start_slideshow();
         } else {
-            cinematic_mode = 0;
+            cinematic_mode = GAME_MODE_PLAY;
         }
         snd_ContinueAllSoundsInGroup(29);
-        if (GS.unkC != 2) {
+        if (level_menu_system.close_request != MENU_CLOSE_TRAVEL) {
             music_Unpause();
         }
         snd_FlushSoundCommands();
         sound_update();
         return;
     }
-    v = GS.state;
-    if (v == 0 || v == 10 || v == 14 || v == 17 || v == 33 || v == 45 || v == 35) {
+    v = level_menu_system.state;
+    if (v == MENU_OPEN || v == MENU_OPEN_MAP || v == MENU_OPEN_PLANETS || v == 17 || v == MENU_OPEN_GAME_WON ||
+        v == 45 || v == 35) {
         initialize_pause_menu();
     }
     if ((mode_freeze_flags & CARD_FLAG_REMOVED) && !(cinematic_mode_frames < 8)) {
-        mode_freeze_init(3, GS.owner, 0);
+        mode_freeze_init(3, level_menu_system.current, 0);
         return;
     }
     process_unlock_code_input();
-    if (GS.state == 1) {
-        GS.unk14 = (GS.unk14 < 1) ? 0 : GS.unk14 - 1;
-        if (GS.unk14 == 0) {
-            u8p = GS.unk8;
-            GS.unk8 = 0;
-            GS.owner = u8p;
-            GS.state = u8p->unk3C;
-            for (i = 0; i < 14; i++) {
-                obj = GS.owner->objs[i];
-                if (obj != 0 && obj->f8 != 0) {
-                    obj->f8(obj, 0);
+    if (level_menu_system.state == MENU_SWITCHING) {
+        level_menu_system.timer = (level_menu_system.timer < 1) ? 0 : level_menu_system.timer - 1;
+        if (level_menu_system.timer == 0) {
+            next = level_menu_system.next;
+            level_menu_system.next = 0;
+            level_menu_system.current = next;
+            level_menu_system.state = next->state;
+            for (i = 0; i < MENU_PANELS; i++) {
+                screen = level_menu_system.current->screens[i];
+                if (screen != 0 && screen->enter != 0) {
+                    screen->enter(screen, 0);
                 }
             }
-            goto L2;
+            goto update_screens;
         }
-    } else if (GS.unk8 != 0) {
-        if (GS.owner == GS.unk8) {
-            Moby_PlaySound(3, 17, l00_pause_menu_page_mobys[0]);
+    } else if (level_menu_system.next != 0) {
+        if (level_menu_system.current == level_menu_system.next) {
+            Moby_PlaySound(3, 17, pause_menu_panel_mobys[0]);
         } else {
-            Moby_PlaySound(4, 17, l00_pause_menu_page_mobys[0]);
+            Moby_PlaySound(4, 17, pause_menu_panel_mobys[0]);
         }
-        for (i = 0; i < 14; i++) {
-            obj = GS.owner->objs[i];
-            if (obj != 0 && obj->fC != 0) {
-                obj->fC(obj, 0);
+        for (i = 0; i < MENU_PANELS; i++) {
+            screen = level_menu_system.current->screens[i];
+            if (screen != 0 && screen->leave != 0) {
+                screen->leave(screen, 0);
             }
         }
-        flag = (GS.unk8 == GS.owner->unk38);
-        if (GS.owner == GS.unk8 && GS.owner != &pause_menu_state_21_page && GS.owner != &pause_menu_no_toggle_page_4 &&
-            GS.owner != &pause_menu_no_toggle_page_5 &&
-            GS.owner != &l00_pause_menu_self_transition_animation_guard_page_owner &&
-            GS.owner != &pause_menu_no_toggle_page_3 && GS.owner != &pause_menu_no_toggle_page_2) {
-            if (GS.state != 35) {
-                flag = flag ^ 1;
+        /* The panels turn backward to the page before, and when a page comes again, but not for a few pages. */
+        turn_back = (level_menu_system.next == level_menu_system.current->back);
+        if (level_menu_system.current == level_menu_system.next &&
+            level_menu_system.current != &pause_menu_game_won_page &&
+            level_menu_system.current != &pause_menu_no_toggle_page_4 &&
+            level_menu_system.current != &pause_menu_no_toggle_page_5 &&
+            level_menu_system.current != &pause_menu_no_toggle_page_1 &&
+            level_menu_system.current != &pause_menu_no_toggle_page_3 &&
+            level_menu_system.current != &pause_menu_no_toggle_page_2) {
+            if (level_menu_system.state != 35) {
+                turn_back = turn_back ^ 1;
             }
         }
-        for (j = 0; j < 14; j++) {
-            if (GS.unk8->objs[j] != 0) {
-                GS.unk8->objs[j]->f14 = l00_pause_menu_page_mobys[j];
+        for (j = 0; j < MENU_PANELS; j++) {
+            if (level_menu_system.next->screens[j] != 0) {
+                level_menu_system.next->screens[j]->moby = (s32)pause_menu_panel_mobys[j];
             }
-            if (flag) {
-                int n = GS.owner->ids[j];
-                HEnt *e = l00_pause_menu_page_mobys[j];
-                MobySetAnimation(e, n, e->unk24->unk48[n]->unk10 - 1);
-                l00_pause_menu_page_mobys[j]->unk58 = -1.0f;
+            if (turn_back) {
+                int anim = level_menu_system.current->moby_anims[j];
+                Moby *panel = pause_menu_panel_mobys[j];
+                MobySetAnimation(panel, anim, panel->pclass->seqs[anim]->nframes - 1);
+                pause_menu_panel_mobys[j]->anim_speed = -1.0f;
             } else {
-                MobySetAnimation(l00_pause_menu_page_mobys[j], GS.unk8->ids[j], 0);
-                l00_pause_menu_page_mobys[j]->unk58 = 1.0f;
+                MobySetAnimation(pause_menu_panel_mobys[j], level_menu_system.next->moby_anims[j], 0);
+                pause_menu_panel_mobys[j]->anim_speed = 1.0f;
             }
         }
-        GS.state = 1;
-        GS.unk14 = 12;
-        GS.unkD0 = GS.owner;
-        GS.owner = 0;
+        level_menu_system.state = MENU_SWITCHING;
+        level_menu_system.timer = 12;
+        level_menu_system.previous = level_menu_system.current;
+        level_menu_system.current = 0;
     }
-L2:
-    if (GS.owner != 0) {
-        objs = GS.owner->objs;
-        for (k = 0; k < 14; k++) {
-            if (objs != 0 && objs[k] != 0 && objs[k]->f0 != 0) {
-                if (objs[k]->f0(objs[k]) != 0) {
-                    GS.unkC = ((unsigned int)(GS.state - 15) < 2) ? 2 : 1;
+update_screens:
+    if (level_menu_system.current != 0) {
+        screens = level_menu_system.current->screens;
+        for (k = 0; k < MENU_PANELS; k++) {
+            if (screens != 0 && screens[k] != 0 && screens[k]->update != 0) {
+                if (screens[k]->update(screens[k]) != 0) {
+                    level_menu_system.close_request =
+                        ((unsigned int)(level_menu_system.state - MENU_PLANETS) < 2) ? MENU_CLOSE_TRAVEL : MENU_CLOSE;
                 }
             }
         }
-        if (GS.owner != 0 && GS.owner->unk80 != 0) {
-            m = GS.owner->unk40;
-            if (m->fC != 0) {
-                m->fC(m, 1);
+        if (level_menu_system.current != 0 && level_menu_system.current->pending_focus != 0) {
+            focus = level_menu_system.current->focus;
+            if (focus->leave != 0) {
+                focus->leave(focus, 1);
             }
-            GS.owner->unk40 = GS.owner->unk80;
-            GS.owner->unk80 = 0;
-            m = GS.owner->unk40;
-            if (m->f8 != 0) {
-                m->f8(m, 1);
+            level_menu_system.current->focus = level_menu_system.current->pending_focus;
+            level_menu_system.current->pending_focus = 0;
+            focus = level_menu_system.current->focus;
+            if (focus->enter != 0) {
+                focus->enter(focus, 1);
             }
         }
     }
     update_visible_resident_objects();
     sound_update();
-    if (GS.unkC != 0) {
+    if (level_menu_system.close_request != MENU_STAYS_OPEN) {
         close_pause_menu();
     }
 }
-typedef int u128 __attribute__((mode(TI)));
 
 extern void draw_menu_flashing_panel(int);
-
-typedef struct PageMenu {
-    int state;
-    char *owner;
-    int unk8;
-    int unkC;
-    int unk10;
-    char pad14[196];
-    int unkD8;
-} PageMenu;
-extern PageMenu PM __asm__("D_L00_001BA070");
-extern int draw_buffer_address MACRO_ADDR;
 
 extern int pause_menu_page_render_enabled[];
 extern long capture_texture_tex0 MACRO_ADDR;
 extern int pause_menu_panel_bg_color SDATA(pause_menu_panel_bg_color);
-typedef struct PageMobyData {
-    u128 row[4];
-    char pad40[16];
-    int x;
-    int y;
-    int w;
-    int h;
-} PageMobyData;
 
-/* draws the pause menu pages: lays out each page moby's screen rect, then renders each page's texture */
-void draw_pause_menu_pages(int transfer_only) {
-    u128 corners[4];
-    u128 pad[5];
-    u128 box[2];
+/* Draws the menu: the copy of the screen, darker, then the panels, and on each panel its screen. Most screens are drawn
+   to a texture first, which is then put on the panel. background_only: no more than the copy of the screen. */
+void draw_pause_menu_pages(int background_only) {
+    VecQuad corners[4];
+    VecQuad pad[5];
+    VecQuad box[2];
     struct {
         int w;
         int h;
         int x;
         int y;
     } rect;
-    char **page_objects;
+    MenuScreen **screens;
     int i;
     int k;
     int j;
@@ -811,96 +653,98 @@ void draw_pause_menu_pages(int transfer_only) {
     int flags;
 
     append_gif_transfer_packet();
-    page_objects = 0;
-    append_draw_buffer_upload_packets(PM.unk10, draw_buffer_address, frame_size << 11);
-    if (transfer_only != 0) {
+    screens = 0;
+    append_draw_buffer_upload_packets(level_menu_system.background, draw_buffer_address, frame_size << 11);
+    if (background_only != 0) {
         return;
     }
     ResetGsRegisters();
     emit_rgba_draw_packet(0, 0, 0, 48);
-    if (PM.state == 20) {
+    if (level_menu_system.state == MENU_CLOSING) {
         return;
     }
     VU1_addGSregister(GS_REG_TEST, GS_TEST_ALPHA(96) | GS_FAIL_COLOUR | GS_DEPTH_CLOSER);
     DrawMobysSetup();
     InitMobyClassDists();
     StashMobyClassDists();
-    for (i = 0; i < 14; i++) {
-        if (pause_menu_page_render_enabled[i] != 0 && l00_pause_menu_page_mobys[i] != 0 && (i != 6 || PM.unkD8 != 0)) {
-            DrawMobyList((int)l00_pause_menu_page_mobys[i], 1);
+    for (i = 0; i < MENU_PANELS; i++) {
+        if (pause_menu_page_render_enabled[i] != 0 && pause_menu_panel_mobys[i] != 0 &&
+            (i != MENU_PANEL_GOODIES || level_menu_system.unkD8 != 0)) {
+            DrawMobyList((int)pause_menu_panel_mobys[i], 1);
         }
     }
-    if (PM.owner != 0) {
-        page_objects = (char **)(PM.owner + 0x44);
+    if (level_menu_system.current != 0) {
+        screens = level_menu_system.current->screens;
     }
-    for (k = 0; k < 14; k++) {
-        PageMobyData *page_data;
-        if (l00_pause_menu_page_mobys[k] == 0 || pause_menu_page_render_enabled[k] == 0) {
+    for (k = 0; k < MENU_PANELS; k++) {
+        PanelMobyPvars *panel;
+        if (pause_menu_panel_mobys[k] == 0 || pause_menu_page_render_enabled[k] == 0) {
             continue;
         }
-        if (k == 6 && PM.unkD8 == 0) {
+        if (k == MENU_PANEL_GOODIES && level_menu_system.unkD8 == 0) {
             continue;
         }
-        page_data = *(PageMobyData **)((char *)l00_pause_menu_page_mobys[k] + 0x78);
-        qcopy(&corners[0], page_data);
-        qcopy(&corners[1], &page_data->row[1]);
-        qcopy(&corners[2], &page_data->row[2]);
-        qcopy(&corners[3], &page_data->row[3]);
+        panel = (PanelMobyPvars *)pause_menu_panel_mobys[k]->pvars;
+        qcopy(&corners[0], panel);
+        qcopy(&corners[1], &panel->frame_vectors[1]);
+        qcopy(&corners[2], &panel->frame_vectors[2]);
+        qcopy(&corners[3], &panel->frame_vectors[3]);
         box[0] = corners[0];
         box[1] = corners[3];
         project_graphics_bounds(&box[0], &box[1], &rect.w, &rect.h, &rect.x, &rect.y);
         flags = rect.w;
         rect.x++;
         rect.y++;
-        if (page_objects != 0 && page_objects[k] != 0) {
-            *(int *)(page_objects[k] + 0x20) = flags;
-            *(int *)(page_objects[k] + 0x24) = rect.h;
-            *(int *)(page_objects[k] + 0x18) = rect.x;
-            *(int *)(page_objects[k] + 0x1C) = rect.y;
+        if (screens != 0 && screens[k] != 0) {
+            screens[k]->width = flags;
+            screens[k]->height = rect.h;
+            screens[k]->x = rect.x;
+            screens[k]->y = rect.y;
         }
-        page_data->x = rect.x;
-        page_data->y = rect.y;
-        page_data->w = rect.w;
-        page_data->h = rect.h;
+        panel->screen_x = rect.x;
+        panel->screen_y = rect.y;
+        panel->projected_width = rect.w;
+        panel->projected_height = rect.h;
         append_screen_rect_packet(rect.x + 1, rect.y + 1, rect.x + rect.w - 1, rect.y + rect.h - 1,
                                   pause_menu_panel_bg_color, 0);
     }
     for (pass = 0; pass < 2; pass++) {
-        HEnt **mobys = l00_pause_menu_page_mobys;
-        for (j = 0; j < 14; j++) {
-            char *moby = (char *)mobys[j];
-            PageMobyData *vars;
+        Moby **mobys = pause_menu_panel_mobys;
+        for (j = 0; j < MENU_PANELS; j++) {
+            Moby *moby = mobys[j];
+            PanelMobyPvars *vars;
             int width, height, x, y;
             int width_log2, height_log2, target_width, target_height;
             int draw_result, u_start, v_start, u_end, v_end;
-            if (moby == 0 || page_objects == 0 || page_objects[j] == 0) {
+            if (moby == 0 || screens == 0 || screens[j] == 0) {
                 continue;
             }
-            flags = *(int *)(page_objects[j] + 0x10);
-            if (flags & 4) {
+            flags = screens[j]->flags;
+            if (flags & MENU_SCREEN_HIDDEN) {
                 continue;
             }
-            if (pause_menu_page_render_enabled[j] == 0 || *(int *)(page_objects[j] + 4) == 0) {
+            if (pause_menu_page_render_enabled[j] == 0 || screens[j]->draw == 0) {
                 continue;
             }
-            if (j == 6 && PM.unkD8 == 0) {
+            if (j == MENU_PANEL_GOODIES && level_menu_system.unkD8 == 0) {
                 continue;
             }
-            if (pass == 0 && !(flags & 2)) {
+            if (pass == 0 && !(flags & MENU_SCREEN_FIRST)) {
                 continue;
             }
-            if (pass == 1 && (flags & 2)) {
+            if (pass == 1 && (flags & MENU_SCREEN_FIRST)) {
                 continue;
             }
-            if (flags & 1) {
-                (*(int (**)(char *))(page_objects[j] + 4))(page_objects[j]);
+            if (flags & MENU_SCREEN_DRAWS_DIRECTLY) {
+                screens[j]->draw(screens[j]);
                 continue;
             }
-            vars = ((PageMobyData *)((Moby *)moby)->pvars);
-            x = vars->x;
-            y = vars->y;
-            width = vars->w;
-            height = vars->h;
+            vars = (PanelMobyPvars *)moby->pvars;
+            x = vars->screen_x;
+            y = vars->screen_y;
+            width = vars->projected_width;
+            height = vars->projected_height;
+            /* The smallest texture that fits, from 128 x 128 to 131072 points. */
             width_log2 = 7;
             while ((1 << width_log2) < width) {
                 width_log2++;
@@ -916,21 +760,21 @@ void draw_pause_menu_pages(int transfer_only) {
             target_width = 1 << width_log2;
             target_height = 1 << height_log2;
             draw_hud_rect_depth(0, 0, target_width, target_height, pause_menu_panel_bg_color, 0, 0);
-            draw_result = (*(int (**)(char *))(page_objects[j] + 4))(page_objects[j]);
+            draw_result = screens[j]->draw(screens[j]);
             begin_draw_frame();
             VU1_addGSregister(GS_REG_ALPHA, GS_BLEND_MIX_FIXED | GS_BLEND_FIXED(128));
             VU1_addGSregister(GS_REG_TEST, 0x43);
-            if (draw_result & 1) {
+            if (draw_result & MENU_DRAW_NOTHING) {
                 continue;
             }
             u_start = 0;
             u_end = target_width;
             v_start = 0;
             v_end = target_height;
-            if (draw_result & 2) {
+            if (draw_result & MENU_DRAW_CORNER) {
                 u_end = width;
                 v_end = height;
-            } else if (draw_result & 8) {
+            } else if (draw_result & MENU_DRAW_MIDDLE) {
                 u_start = (u_end - width) / 2;
                 v_start = (v_end - height) / 2;
                 u_end -= u_start;
@@ -947,7 +791,7 @@ void draw_pause_menu_pages(int transfer_only) {
                 if (v_end > target_height) {
                     v_end = target_height;
                 }
-            } else if (draw_result & 4) {
+            } else if (draw_result & MENU_DRAW_KEEP_SHAPE) {
                 if (width < height) {
                     u_start = u_end / 2 - (width * u_end) / (height * 2);
                     u_end -= u_start;
@@ -955,7 +799,7 @@ void draw_pause_menu_pages(int transfer_only) {
                     v_start = v_end / 2 - (height * v_end) / (width * 2);
                     v_end -= v_start;
                 }
-            } else if (!(draw_result & 0x10)) {
+            } else if (!(draw_result & MENU_DRAW_ALL)) {
                 continue;
             }
             DrawTexturedQuad(x, y, width, height, u_start, v_start, u_end - u_start, v_end - v_start, 0x80808080L,
@@ -969,46 +813,35 @@ void draw_pause_menu_pages(int transfer_only) {
         }
     }
     SetupGifPaging(0);
-    for (flashing_panel_index = 0; flashing_panel_index < 14; flashing_panel_index++) {
-        if (pause_menu_page_render_enabled[flashing_panel_index] != 0 && (flashing_panel_index != 6 || PM.unkD8 != 0)) {
-            draw_menu_flashing_panel((int)l00_pause_menu_page_mobys[flashing_panel_index]);
+    for (flashing_panel_index = 0; flashing_panel_index < MENU_PANELS; flashing_panel_index++) {
+        if (pause_menu_page_render_enabled[flashing_panel_index] != 0 &&
+            (flashing_panel_index != MENU_PANEL_GOODIES || level_menu_system.unkD8 != 0)) {
+            draw_menu_flashing_panel((int)pause_menu_panel_mobys[flashing_panel_index]);
         }
     }
     DoGifPaging();
 }
 LINKER_REMNANT("asm/overlays", func_L00_002788C8);
-struct MenuPageP {
-    unsigned char pad0[56];
-    struct MenuPageP *back;
-    unsigned char pad3C[4];
-    void *focus;
-};
-struct MenuSystemP {
-    unsigned char pad0[4];
-    struct MenuPageP *current;
-    struct MenuPageP *next;
-    unsigned char pad0C[0x124 - 0xC];
-    int close_locked;
-};
-extern char level_menu_system[] NOT_SDA;
-extern char g_controller_state[];
-#define menu_system_p (*(struct MenuSystemP *)D_L00_001BA070)
-#define controller_state_p (*(struct PadState *)D_0013CA40)
-/* Menu input check for the page `screen`. */
-int Menu_CheckPageInput(void *screen) {
-    if (menu_system_p.current->focus != screen) {
+
+/* The buttons that close the menu. */
+#define PAD_MENU_CLOSE (PAD_START | PAD_R3 | PAD_SELECT)
+
+/* The buttons that every screen with the focus knows: Start, Select or R3 closes the menu, and Triangle goes to the
+   page before. Returns 1 or -1 to close, 0 to stay. */
+int Menu_CheckPageInput(MenuScreen *screen) {
+    if (level_menu_system.current->focus != screen) {
         return 0;
     }
-    if ((controller_state_p.pressed_unmasked & 0xD00) && menu_system_p.close_locked == 0) {
+    if ((g_controller_state.pressed_unmasked & PAD_MENU_CLOSE) && level_menu_system.close_locked == 0) {
         return 1;
     }
-    if (controller_state_p.pressed_unmasked & 0x10) {
-        struct MenuPageP *back = menu_system_p.current->back;
+    if (g_controller_state.pressed_unmasked & PAD_TRIANGLE) {
+        MenuPage *back = level_menu_system.current->back;
         if (back != 0) {
-            menu_system_p.next = back;
+            level_menu_system.next = back;
             return 0;
         }
-        if (menu_system_p.close_locked == 0) {
+        if (level_menu_system.close_locked == 0) {
             return -1;
         }
     }
@@ -1017,75 +850,78 @@ int Menu_CheckPageInput(void *screen) {
 INCLUDE_ASM("asm/overlays", func_L00_00278904);
 INCLUDE_ASM("asm/overlays", func_L00_00278930);
 INCLUDE_ASM("asm/overlays", func_L00_0027895C);
-extern char level_menu_system[] NOT_SDA;
 
-// Skips the linked menu entries the two active pause filters exclude and, if it moved, makes the entry it stopped on
-// the current one.
-int Menu_SkipFilteredEntries(char *arg0, int arg1) {
-    int ok = 0;
-    int found = 0;
+/* MenuItemGridData.flags: this grid is skipped while MenuSystem.unk138 or unk134 is set. */
+#define GRID_HIDDEN_BY_138 4
+#define GRID_HIDDEN_BY_134 8
 
-    if (arg1 != 0) {
+/* A grid of items gets the focus. If it is hidden now, the focus goes to the first grid above it that is not. */
+int Menu_SkipFilteredEntries(MenuScreen *screen, int focus_only) {
+    int hidden = 0;
+    int moved = 0;
+
+    if (focus_only != 0) {
         return 0;
     }
     {
-        char *g = level_menu_system;
-        if (*(int *)(g + 0x134) != 0 && (*(int *)(arg0 + 0x30) & 8)) {
-            ok = 1;
+        MenuSystem *menu = &level_menu_system;
+        if (menu->unk134 != 0 && (screen->data.grid.flags & GRID_HIDDEN_BY_134)) {
+            hidden = 1;
         }
-        if (*(int *)(g + 0x138) != 0 && (*(int *)(arg0 + 0x30) & 4)) {
-            ok = 1;
-        }
-    }
-    while (ok) {
-        char *g = level_menu_system;
-        found = 1;
-        arg0 = *(char **)(arg0 + 0x4C);
-        ok = 0;
-        if (*(int *)(g + 0x134) != 0 && (*(int *)(arg0 + 0x30) & 8)) {
-            ok = 1;
-        }
-        if (*(int *)(g + 0x138) != 0 && (*(int *)(arg0 + 0x30) & 4)) {
-            ok = 1;
+        if (menu->unk138 != 0 && (screen->data.grid.flags & GRID_HIDDEN_BY_138)) {
+            hidden = 1;
         }
     }
-    if (found) {
-        char *g2 = level_menu_system;
-        *(char **)(*(char **)(g2 + 4) + 0x80) = arg0;
+    while (hidden) {
+        MenuSystem *menu = &level_menu_system;
+        moved = 1;
+        screen = screen->data.grid.up;
+        hidden = 0;
+        if (menu->unk134 != 0 && (screen->data.grid.flags & GRID_HIDDEN_BY_134)) {
+            hidden = 1;
+        }
+        if (menu->unk138 != 0 && (screen->data.grid.flags & GRID_HIDDEN_BY_138)) {
+            hidden = 1;
+        }
+    }
+    if (moved) {
+        MenuSystem *menu = &level_menu_system;
+        menu->current->pending_focus = screen;
     }
     return 0;
 }
 INCLUDE_ASM("asm/overlays", func_L00_0027A3AC);
-extern struct PadState g_controller_state_r __asm__("D_0013CA40");
-extern struct MenuSystemP level_menu_system_r __asm__("D_L00_001BA070");
 extern int memory_card_state_field_fc;
 extern int map_menu_state_target_level;
-extern int g_current_level_index_m __asm__("D_0015EE84") MACRO_ADDR;
+extern int g_current_level_index MACRO_ADDR;
 extern int memcard_last_save_slot MACRO_ADDR;
 extern int level_loop_exit_requested MACRO_ADDR;
 
-/* input of a pause menu entry: accept returns -1, cancel goes back a page or returns -1 when closing is allowed, and
-   0x20 sets the transition flags */
-int pause_menu_entry_input(char *entry) {
-    unsigned int pressed = g_controller_state_r.pressed_unmasked;
-    if (pressed & 0xD00) {
-        if (*(int *)(entry + 0x30) & 0x20)
-            map_menu_state_target_level = g_current_level_index_m;
+/* A screen with this flag belongs to the choice of a planet; leaving it means to stay on this one. */
+#define LIST_CHOOSES_PLANET 0x20
+
+/* The buttons of the question to quit the game: Circle quits to the title screen, the others as in
+   Menu_CheckPageInput. */
+int pause_menu_entry_input(MenuScreen *screen) {
+    unsigned int pressed = g_controller_state.pressed_unmasked;
+    if (pressed & PAD_MENU_CLOSE) {
+        if (screen->data.list.flags & LIST_CHOOSES_PLANET)
+            map_menu_state_target_level = g_current_level_index;
         return -1;
     }
-    if (pressed & 0x10) {
-        struct MenuPageP *back;
-        if (*(int *)(entry + 0x30) & 0x20)
-            map_menu_state_target_level = g_current_level_index_m;
-        back = level_menu_system_r.current->back;
+    if (pressed & PAD_TRIANGLE) {
+        MenuPage *back;
+        if (screen->data.list.flags & LIST_CHOOSES_PLANET)
+            map_menu_state_target_level = g_current_level_index;
+        back = level_menu_system.current->back;
         if (back) {
-            level_menu_system_r.next = back;
+            level_menu_system.next = back;
             return 0;
         }
-        if (!level_menu_system_r.close_locked)
+        if (!level_menu_system.close_locked)
             return -1;
     }
-    if (g_controller_state_r.pressed_unmasked & 0x20) {
+    if (g_controller_state.pressed_unmasked & PAD_CIRCLE) {
         memory_card_state_field_fc = 0;
         memcard_last_save_slot = -1;
         level_loop_exit_requested = 1;
@@ -1095,61 +931,45 @@ int pause_menu_entry_input(char *entry) {
 }
 INCLUDE_ASM("asm/overlays", func_L00_0027D454);
 INCLUDE_ASM("asm/overlays", func_L00_0027D464);
-struct MenuPage_280708 {
-    unsigned char pad0[56];
-    struct MenuPage_280708 *back;
-    unsigned char pad3C[0x84 - 0x3C];
-    int unk84;
-};
-struct MenuSystem_280708 {
-    unsigned char pad0[4];
-    struct MenuPage_280708 *current;
-    struct MenuPage_280708 *next;
-    unsigned char pad0C[0xD4 - 0xC];
-    int unkD4;
-};
-extern struct MenuSystem_280708 level_menu_system_r2 __asm__("D_L00_001BA070");
-extern struct PadState g_controller_state_r2 __asm__("D_0013CA40");
 extern int mode_freeze_state MACRO_ADDR;
 
-/* goes back a page, but in menu state 0x10 or 1 only on button 0x20 (setting the page flag at
-   +0x84 and clearing +0xD4) or 0x10 (clearing the page flag) */
+/* The buttons of a question about the memory card: Circle is yes, Triangle no. Both go to the page before. Without a
+   save on the card it goes back at once. */
 int Menu_GoBackWithFlag(void) {
     int state = mode_freeze_state;
     unsigned int pressed;
 
-    if (state != 16 && state != 1) {
-        level_menu_system_r2.next = level_menu_system_r2.current->back;
+    if (state != CARD_MENU_HAS_SAVE && state != CARD_MENU_READY) {
+        level_menu_system.next = level_menu_system.current->back;
         return 0;
     }
-    pressed = (unsigned int)g_controller_state_r2.pressed;
-    if (pressed & 0x20) {
-        level_menu_system_r2.unkD4 = 0;
-        level_menu_system_r2.next = level_menu_system_r2.current->back;
-        level_menu_system_r2.current->unk84 = 1;
-    } else if (pressed & 0x10) {
-        level_menu_system_r2.next = level_menu_system_r2.current->back;
-        level_menu_system_r2.current->unk84 = 0;
+    pressed = (unsigned int)g_controller_state.pressed;
+    if (pressed & PAD_CIRCLE) {
+        level_menu_system.unkD4 = 0;
+        level_menu_system.next = level_menu_system.current->back;
+        level_menu_system.current->confirmed = 1;
+    } else if (pressed & PAD_TRIANGLE) {
+        level_menu_system.next = level_menu_system.current->back;
+        level_menu_system.current->confirmed = 0;
     }
     return 0;
 }
 
-extern char level_menu_system[] NOT_SDA;
-/* Menu left/right handler; sets the page flag and next page link. Returns 0. */
+/* The same for a question that does not depend on the memory card. */
 int Menu_GoNextWithFlag(void) {
-    int f = *(int *)pad0_pressed;
-    if (f & 0x20) {
-        char *p = level_menu_system;
-        char *q;
-        *(int *)(p + 0xD4) = 0;
-        q = *(char **)(p + 4);
-        *(int *)(p + 8) = *(int *)(q + 0x38);
-        *(int *)(q + 0x84) = 1;
-    } else if (f & 0x10) {
-        char *p = level_menu_system;
-        char *q = *(char **)(p + 4);
-        *(int *)(p + 8) = *(int *)(q + 0x38);
-        *(int *)(q + 0x84) = 0;
+    int pressed = g_controller_state.pressed;
+    if (pressed & PAD_CIRCLE) {
+        MenuSystem *menu = &level_menu_system;
+        MenuPage *page;
+        menu->unkD4 = 0;
+        page = menu->current;
+        menu->next = page->back;
+        page->confirmed = 1;
+    } else if (pressed & PAD_TRIANGLE) {
+        MenuSystem *menu = &level_menu_system;
+        MenuPage *page = menu->current;
+        menu->next = page->back;
+        page->confirmed = 0;
     }
     return 0;
 }
@@ -1157,44 +977,48 @@ int Menu_GoNextWithFlag(void) {
 extern short unlock_code_input[];
 extern unsigned char unlock_code_key_table[];
 extern int unlock_code_input_count SDATA(unlock_code_input_count);
-extern char gHavePersuader[];
 
-/* Cheat-code entry on the pause screen. */
+#define UNLOCK_CODE_LENGTH 20
+
+/* The secret codes: hold exactly L1 and R2 and press 20 directions, Squares or Circles. The codes are not in the game
+   as a list; each is worked out from a table of 256 keys. Code 0 to 36 gives an item, then come 18 planets, 6 special
+   items and 30 skill points. */
 void process_unlock_code_input(void) {
-    char *pad = g_controller_state;
-    int lim0, lim;
-    int va, vb, vc;
-    int pressed, direction, count, j, code, index, matched;
-    if ((*(long *)(pad + 0x1C0) & 0xF) == 6) {
-        pressed = *(int *)(pad + 0x1C4);
-        if (!(pressed & 0xF0A0))
+    PadDwords *pad = (PadDwords *)&g_controller_state;
+    int count0, code_count;
+    int planet, special, skill_point;
+    int pressed, key, count, j, code, index, matched;
+    if ((pad->unmasked.l & (PAD_L2 | PAD_R2 | PAD_L1 | PAD_R1)) == (PAD_R2 | PAD_L1)) {
+        pressed = pad->unmasked.w.hi;
+        if (!(pressed & (PAD_UP | PAD_RIGHT | PAD_DOWN | PAD_LEFT | PAD_SQUARE | PAD_CIRCLE)))
             return;
 
-        if (unlock_code_input_count >= 20)
+        if (unlock_code_input_count >= UNLOCK_CODE_LENGTH)
             return;
-        if (pressed & 0x1000)
-            direction = 0;
-        else if (pressed & 0x4000)
-            direction = 1;
-        else if (pressed & 0x8000)
-            direction = 2;
-        else if (pressed & 0x2000)
-            direction = 3;
+        if (pressed & PAD_UP)
+            key = 0;
+        else if (pressed & PAD_DOWN)
+            key = 1;
+        else if (pressed & PAD_LEFT)
+            key = 2;
+        else if (pressed & PAD_RIGHT)
+            key = 3;
         else
-            direction = (pressed & 0x80) ? 4 : 5;
+            key = (pressed & PAD_SQUARE) ? 4 : 5;
         count = unlock_code_input_count;
-        unlock_code_input[count++] = direction;
+        unlock_code_input[count++] = key;
         unlock_code_input_count = count;
-        if (count != 20)
+        if (count != UNLOCK_CODE_LENGTH)
             return;
         code = -1;
         index = 2;
-        lim0 = 147;
-        lim = *(int *)&lim0;
-        for (; index < lim; index++) {
+        /* FAKEMATCH: the number through memory; as a plain constant it is not kept in a register. */
+        count0 = 147;
+        code_count = *(int *)&count0;
+        for (; index < code_count; index++) {
             matched = 1;
-            for (j = 0; j < 20; j++) {
-                if (unlock_code_input[j] != unlock_code_key_table[(j * index + index) & 0xff]) {
+            for (j = 0; j < UNLOCK_CODE_LENGTH; j++) {
+                if (unlock_code_input[j] != unlock_code_key_table[(j * index + index) & 255]) {
                     matched = 0;
                     break;
                 }
@@ -1206,21 +1030,21 @@ void process_unlock_code_input(void) {
         }
         if (code == -1)
             return;
-        va = code - 36;
-        vb = code - 55;
-        vc = code - 61;
+        planet = code - 36;
+        special = code - 55;
+        skill_point = code - 61;
         if (code < 37) {
-            (item_available)[code] = 1;
-            (gHavePersuader + 5)[code] = 1;
+            item_available[code] = 1;
+            items_acquired[code] = 1;
         } else if ((unsigned)(code - 37) < 18) {
-            unlock_planet(va);
-        } else if ((unsigned)vb < 6) {
-            char *p3 = gSpecialItems;
-            p3[vb] = 1;
-        } else if ((unsigned)vc < 30) {
-            unsigned char *q = gSkillPoints + vc;
-            if (!*q) {
-                *q = 1;
+            unlock_planet(planet);
+        } else if ((unsigned)special < 6) {
+            u8 *items = gSpecialItems;
+            items[special] = 1;
+        } else if ((unsigned)skill_point < 30) {
+            u8 *done = gSkillPoints + skill_point;
+            if (!*done) {
+                *done = 1;
                 allocate_voice_for_bank_entry(1, 0, 0);
                 queue_dialogue_message(TEXT_GOT_SKILL_POINT, -1);
             }
@@ -1230,322 +1054,306 @@ void process_unlock_code_input(void) {
     }
 }
 
-extern char gCameraLvl[];
+/* The variables of the moby that shows an item, or Ratchet, on a screen of the menu. */
+typedef struct {
+    MenuScreen *screen;
+    int unk4;
+    int unk8;
+} PreviewMobyVars;
 
-/* sets up a pause-menu helper moby in front of the camera */
-int enter_streamed_moby_screen(char *h) {
-    char *m;
-    int r;
-    m = create_menu_preview_moby(1957);
-    *(int *)(h + 0x34) = 0;
-    if (m != 0) {
-        char *d;
-        char *g = gCameraLvl;
-        *(char **)(h + 0x44) = m;
-        *(short *)&((Moby *)m)->flags = 0;
-        ((Moby *)m)->pos.x = *(float *)(g + 0x140) + 2.2f;
-        ((Moby *)m)->pos.y = *(float *)(g + 0x144) + 0.0f;
-        ((Moby *)m)->pos.z = *(float *)(g + 0x148) + -1.6f;
-        d = ((char *)((Moby *)m)->pvars);
-        *(void **)(m + 0x74) = Profile_Mark;
-        ((Moby *)m)->rot.z = DEG(180);
-        *(char **)d = h;
-        *(int *)(d + 4) = 0;
-        *(int *)(d + 8) = 0;
+/* MenuItemPreviewData.state when there is no moby or no memory for it. */
+#define PREVIEW_FAILED 3
+
+/* A screen that shows a moby opens: makes the moby in front of the camera, and gets the memory for its animations. */
+int enter_streamed_moby_screen(MenuScreen *screen) {
+    Moby *moby;
+    int buffer;
+    moby = create_menu_preview_moby(MOBY_CLASS_MENU_PREVIEW);
+    screen->data.preview.state = 0;
+    if (moby != 0) {
+        PreviewMobyVars *vars;
+        CameraSystem *camera = &gCameraLvl;
+        screen->data.preview.moby = moby;
+        moby->flags = 0;
+        moby->pos.x = camera->pos.f[0] + 2.2f;
+        moby->pos.y = camera->pos.f[1] + 0.0f;
+        moby->pos.z = camera->pos.f[2] + -1.6f;
+        vars = (PreviewMobyVars *)moby->pvars;
+        moby->update = (void *)Profile_Mark; /* an empty function */
+        moby->rot.z = DEG(180);
+        vars->screen = screen;
+        vars->unk4 = 0;
+        vars->unk8 = 0;
     } else {
-        *(int *)(h + 0x34) = 3;
+        screen->data.preview.state = PREVIEW_FAILED;
     }
-    r = acquire_menu_stream_buffer(1);
-    *(int *)(h + 0x3C) = r;
-    if (r == 0) {
-        *(int *)(h + 0x34) = 3;
+    buffer = acquire_menu_stream_buffer(1);
+    screen->data.raw.unk3C = buffer;
+    if (buffer == 0) {
+        screen->data.preview.state = PREVIEW_FAILED;
     }
     return 0;
 }
-extern int stream_slots[];
-// Finds one of five entries and returns its flag-selected size.
-int StreamSlot_GetSize(int id) {
-    int *p = stream_slots;
+
+/* A piece of memory that a screen can borrow to read pictures or animations from the disc. */
+typedef struct {
+    int address;
+    int flags; /* MENU_BUFFER_* */
+} MenuStreamBuffer;
+
+enum MenuStreamBufferFlags { MENU_BUFFER_BIG = 1, MENU_BUFFER_FLAG_4 = 4 };
+
+extern MenuStreamBuffer stream_slots[];
+
+/* Gives the size of one of the five buffers, -1 if this address is not one of them. */
+int StreamSlot_GetSize(int address) {
+    MenuStreamBuffer *slot = stream_slots;
     int i;
-    for (i = 0; i < 5; i++, p += 2) {
-        if (p[0] == id) {
-            int result = 0x11800;
-            if (p[1] & 1)
-                result = 0x4F000;
-            return result;
+    for (i = 0; i < 5; i++, slot++) {
+        if (slot->address == address) {
+            int size = STREAMED_PICTURE_SIZE;
+            if (slot->flags & MENU_BUFFER_BIG)
+                size = 0x4F000;
+            return size;
         }
     }
     return -1;
 }
 INCLUDE_ASM("asm/overlays", func_L00_00284E5C);
-/* Looks for id in the five {id, flags} pairs at stream_slots; if found sets flags |= 4 and returns 0, else returns 1.
-   Joined with StreamSlot_SetFlag4_tail loop tail. */
-extern int stream_slots_r[] __asm__("D_L00_001BA548");
-/* Sets flag 4 on the entry with the given id; returns 0, or 1 if not found. */
-int StreamSlot_SetFlag4(int id) {
+
+/* Sets flag 4 of one of the five buffers. Returns 1 if this address is not one of them. */
+int StreamSlot_SetFlag4(int address) {
     int i;
     for (i = 0; i < 5; i++) {
-        if (stream_slots_r[i * 2] == id) {
-            stream_slots_r[i * 2 + 1] |= 4;
+        if (stream_slots[i].address == address) {
+            stream_slots[i].flags |= MENU_BUFFER_FLAG_4;
             return 0;
         }
     }
     return 1;
 }
 INCLUDE_ASM("asm/overlays", func_L00_00284EA0);
-/* Looks for id in the five {id, flags} pairs at stream_slots; if found clears flag 4 and returns 0, else returns 1.
-   Joined with the copy of StreamSlot_SetFlag4_tail after it. */
-int StreamSlot_ClearFlag4(int id) {
+
+/* Clears flag 4 of one of the five buffers. Returns 1 if this address is not one of them. */
+int StreamSlot_ClearFlag4(int address) {
     int i;
     for (i = 0; i < 5; i++) {
-        if (stream_slots_r[i * 2] == id) {
-            stream_slots_r[i * 2 + 1] &= ~4;
+        if (stream_slots[i].address == address) {
+            stream_slots[i].flags &= ~MENU_BUFFER_FLAG_4;
             return 0;
         }
     }
     return 1;
 }
-typedef struct {
-    int f[14];
-} Rec;
-extern int queued_record_count MACRO_ADDR;
-extern Rec queued_records[];
 
-/* appends one 13-argument record to the queue of 8 entries; returns 0, or -1 when full */
-int QueueRecord(int a0, int a1, int a2, int a3, int a4, int a5, int a6, int a7, int s0, int s1, int s2, int s3,
-                int s4) {
+/* What the 13 numbers mean is not known: nothing in C calls QueueRecord. */
+typedef struct {
+    int state;
+    int values[13];
+} QueuedRecord;
+extern int queued_record_count MACRO_ADDR;
+extern QueuedRecord queued_records[];
+
+/* Puts a record of 13 numbers in the queue, which has room for 8. Returns -1 when it is full. */
+int QueueRecord(int value0, int value1, int value2, int value3, int value4, int value5, int value6, int value7,
+                int value8, int value9, int value10, int value11, int value12) {
     int n = queued_record_count;
-    Rec *r;
+    QueuedRecord *record;
     if (n >= 8) {
         return -1;
     }
     queued_record_count = n + 1;
-    r = &queued_records[n];
-    r->f[1] = a0;
-    r->f[2] = a1;
-    r->f[3] = a2;
-    r->f[4] = a3;
-    r->f[5] = a4;
-    r->f[6] = a5;
-    r->f[7] = a6;
-    r->f[8] = a7;
-    r->f[9] = s0;
-    r->f[10] = s1;
-    r->f[11] = s2;
-    r->f[0] = 0;
-    r->f[12] = s3;
-    r->f[13] = s4;
+    record = &queued_records[n];
+    record->values[0] = value0;
+    record->values[1] = value1;
+    record->values[2] = value2;
+    record->values[3] = value3;
+    record->values[4] = value4;
+    record->values[5] = value5;
+    record->values[6] = value6;
+    record->values[7] = value7;
+    record->values[8] = value8;
+    record->values[9] = value9;
+    record->values[10] = value10;
+    record->state = 0;
+    record->values[11] = value11;
+    record->values[12] = value12;
     return 0;
 }
+
 typedef struct {
-    short uid;
+    short save_id; /* plus 1; 0 is a free row */
     short bolts;
 } BoltSource;
 extern BoltSource bolt_source_stats[][64];
 
-/* the bolt tally slot of moby uid in level lvl: scanning down from slot 63, the first slot that
-   holds uid (stored as uid + 1) or is free, which it claims; -1 when there is none or uid < 0 */
-int find_or_assign_bolt_source_slot(int lvl, int uid) {
-    int k = -1;
+/* Which row counts the bolts that came out of this moby? A moby without one gets a free row, from the last to the
+   first. -1 when all 64 rows of the level are taken, or for a moby without a save id. */
+int find_or_assign_bolt_source_slot(int level, int save_id) {
+    int row = -1;
 
-    if (uid >= 0) {
-        uid++;
-        k = 63;
-        while (k >= 0 && bolt_source_stats[lvl][k].uid != uid && bolt_source_stats[lvl][k].uid != 0) {
-            k--;
+    if (save_id >= 0) {
+        save_id++;
+        row = 63;
+        while (row >= 0 && bolt_source_stats[level][row].save_id != save_id &&
+               bolt_source_stats[level][row].save_id != 0) {
+            row--;
         }
-        if (k >= 0) {
-            bolt_source_stats[lvl][k].uid = uid;
+        if (row >= 0) {
+            bolt_source_stats[level][row].save_id = save_id;
         }
     }
-    return k;
+    return row;
 }
 
-/* level data, not declared anywhere else yet */
-typedef struct {
-    unsigned char h[1028];
-    unsigned char f[2047];
-} B_00284e50;
-extern B_00284e50 current_moby_states;
-extern B_00284e50 checkpoint_moby_states;
-
-extern char g_hero[];
-extern char voice_pool[];
+extern MobyStates current_moby_states;
+extern MobyStates checkpoint_moby_states;
 extern unsigned char saved_mission_state[][16] NOT_SDA;
 extern int level_moby_killed[][64] NOT_SDA;
-extern unsigned char checkpoint_level_state[3160];
+extern CheckpointState checkpoint_level_state;
 
-/* core data, big blobs addressed with lui/addiu, never through $gp */
-extern unsigned char help_stats_base NOT_SDA;
-
-extern int g_current_level_index_m __asm__("D_0015EE84") MACRO_ADDR;
-
-/* layout of checkpoint_level_state (0xC58 bytes) */
-struct CheckpointState {
-    s32 valid;
-    u8 pad_04[12];
-    Vec4 hero_position;
-    Vec4 hero_rot;
-    s32 unk_30;
-    s32 unk_34;
-    s32 unk_38;
-    s32 unk_3C;
-    u8 unk_40;
-    u8 unk_41;
-    u8 unk_42;
-    u8 pad_43[1];
-    s32 vehicle_mode;
-    s32 unk_48;
-    s32 unk_4C;
-    u8 pad_50[3076];
-    s32 unk_C54;
-};
-
-/* Seeds the pause-menu snapshot: copies the header, marks valid entries in the bitmasks, fills the state record. Adapted from Lombyte's project (GPL-3.0) for PAL: overlays/shared/gameplay_state_00284e50.c, FUN_L00_00284e50. */
-void jet_reset_camera(void *a0, void *a1) {
-    unsigned char *src;
+/* Makes this the place where the hero comes back after they die. Everything that was killed or collected until now
+   stays gone, except what belongs to a mission that is not done; the save gets it too. The sound and the music are kept
+   as well.
+   Adapted from Lombyte's project (GPL-3.0) for PAL: overlays/shared/gameplay_state_00284e50.c, FUN_L00_00284e50. */
+void set_checkpoint(void *pos, void *rot) {
+    unsigned char *killed;
     int i;
-    int lvl;
-    struct CheckpointState *g;
+    int level;
+    CheckpointState *state;
 
     copy_memory_by_alignment((int)&checkpoint_moby_states, &current_moby_states, 1028);
-    lvl = g_current_level_index_m;
-    for (src = current_moby_states.f, i = 0; i < 2047; i++, src++) {
-        int v = *src;
-        if ((unsigned char)v == 0)
+    level = g_current_level_index;
+    for (killed = current_moby_states.killed, i = 0; i < 2047; i++, killed++) {
+        int how = *killed;
+        if ((unsigned char)how == 0)
             continue;
-        if ((unsigned char)v != 1 && saved_mission_state[lvl][(unsigned char)v - 2] != 255)
+        if ((unsigned char)how != 1 && saved_mission_state[level][(unsigned char)how - 2] != 255)
             continue;
-        checkpoint_moby_states.f[i] = v;
-        level_moby_killed[lvl][i >> 5] |= 1 << (i & 0x1F);
-        session_moby_killed[i >> 5] |= 1 << (i & 0x1F);
+        checkpoint_moby_states.killed[i] = how;
+        level_moby_killed[level][i >> 5] |= 1 << (i & 31);
+        session_moby_killed[i >> 5] |= 1 << (i & 31);
     }
-    g = (struct CheckpointState *)((char *)checkpoint_level_state);
-    g->valid = 1;
-    qcopy(&g->hero_position, a0);
-    qcopy(&g->hero_rot, a1);
+    state = &checkpoint_level_state;
+    state->valid = 1;
+    qcopy(&state->hero_position, pos);
+    qcopy(&state->hero_rot, rot);
     {
-        struct Hero *hero = (struct Hero *)g_hero;
-        char *stat = voice_pool;
-        char *fb = cd_read_state;
-        char *p = *(char **)&hero->moby;
-        signed char v = *(signed char *)(fb + 0x22);
+        Hero *hero = &g_hero;
+        SoundVoices *voices = &voice_pool;
+        struct MusicStreamState *music = &cd_read_state;
+        Moby *moby = hero->moby;
+        signed char requested_track = music->requested_track;
 
-        g->unk_30 = *(int *)((char *)p + 0x38);
-        g->unk_34 = *(int *)((char *)p + 0x3C);
-        g->unk_38 = *(int *)((char *)p + 0x80);
-        g->vehicle_mode = hero->vehicle_mode;
-        g->unk_48 = (int)p;
-        g->unk_4C = hero->vehicle_start_state;
-        g->unk_3C = *(int *)(stat + 0x64);
-        g->unk_40 = *(unsigned char *)(stat + 0x68);
-        g->unk_41 = *(unsigned char *)(stat + 0x69);
-        g->unk_42 = *(unsigned char *)(stat + 0x6A);
-        if (v != -1) {
-            g->unk_C54 = v;
+        state->hero_light[0] = ((int *)&moby->spawn_frame)[0];
+        state->hero_light[1] = ((int *)&moby->spawn_frame)[1];
+        state->hero_unk80 = moby->unk80;
+        state->vehicle_mode = hero->vehicle_mode;
+        state->hero_moby = (int)moby;
+        state->vehicle_start_state = hero->vehicle_start_state;
+        state->reverb_depth = voices->reverb_depth;
+        state->reverb_type = voices->reverb_type;
+        state->reverb_delay = voices->reverb_delay;
+        state->reverb_feedback = voices->reverb_feedback;
+        if (requested_track != -1) {
+            state->music_track = requested_track;
         } else {
-            g->unk_C54 = *(short *)(fb + 0x38);
+            state->music_track = music->primary.track;
         }
     }
 }
-extern char current_level_state[] NOT_SDA;
-extern unsigned char *moby_array_start MACRO_ADDR;
-extern unsigned char *level_mobys_end MACRO_ADDR;
+extern CheckpointState current_level_state NOT_SDA;
+extern Moby *moby_array_start MACRO_ADDR;
+extern Moby *level_mobys_end MACRO_ADDR;
 
 extern void raise_kernel_trap(void);
 
 extern void euler_rotation_basis(void *, void *);
 
-/* loads the saved pause-menu state block into the game globals */
+/* Starts the level at the checkpoint: puts the hero there, with the same light, sound and music, and lets them be Clank
+   or giant Clank again. Without a checkpoint it forgets the state of the mobys. */
 void restore_or_clear_level_state(void) {
-    struct CheckpointState *p = (struct CheckpointState *)((char *)checkpoint_level_state);
-    struct Hero *g;
-    unsigned char *b;
-    char *e;
-    int k, s, i;
-    if (*(int *)checkpoint_level_state == 0) {
-        FastMemSet(current_level_state, 0, 3168);
+    CheckpointState *state = &checkpoint_level_state;
+    Hero *hero;
+    SoundVoices *voices;
+    Moby *moby;
+    int mode, wanted, i;
+    if (checkpoint_level_state.valid == 0) {
+        FastMemSet(&current_level_state, 0, 3168);
         return;
     }
-    copy_memory_by_alignment((int)current_level_state, p, 3168);
-    qcopy(g_hero + 0x80, &p->hero_position);
-    qcopy(g_hero + 0x90, &p->hero_rot);
-    g = (struct Hero *)((unsigned char *)g_hero);
-    *(int *)(*(char **)&g->moby + 0x38) = p->unk_30;
-    *(int *)(*(char **)&g->moby + 0x3C) = p->unk_34;
-    *(int *)(*(char **)&g->moby + 0x80) = p->unk_38;
-    b = (unsigned char *)voice_pool;
-    *(int *)(b + 0x64) = p->unk_3C;
-    b[0x68] = *(char *)&p->unk_40;
-    b[0x69] = *(char *)&p->unk_41;
-    b[0x6A] = *(char *)&p->unk_42;
-    *(unsigned short *)(&help_stats_base + 0x100ED) = *(unsigned short *)&p->unk_C54;
-    b[0x6B] |= 7;
-    k = p->vehicle_mode;
-    if (k == 0 || k == 3)
+    copy_memory_by_alignment((int)&current_level_state, state, 3168);
+    qcopy(&g_hero.motion.pos, &state->hero_position);
+    qcopy(&g_hero.motion.rot, &state->hero_rot);
+    hero = &g_hero;
+    ((int *)&hero->moby->spawn_frame)[0] = state->hero_light[0];
+    ((int *)&hero->moby->spawn_frame)[1] = state->hero_light[1];
+    hero->moby->unk80 = state->hero_unk80;
+    voices = &voice_pool;
+    voices->reverb_depth = state->reverb_depth;
+    voices->reverb_type = state->reverb_type;
+    voices->reverb_delay = state->reverb_delay;
+    voices->reverb_feedback = state->reverb_feedback;
+    ((struct MusicStreamState *)VIA_BASE(cd_read_state))->primary.track = *(unsigned short *)&state->music_track;
+    voices->reverb_commands |= 7;
+    mode = state->vehicle_mode;
+    if (mode == 0 || mode == 3)
         goto done;
-    s = 0;
-    switch (k) {
+    wanted = 0;
+    switch (mode) {
         case 1:
-            s = 87;
+            wanted = MOBY_CLASS_CLANK;
             break;
         case 2:
-            s = 419;
+            wanted = MOBY_CLASS_GIANT_CLANK;
             break;
         default:
             raise_kernel_trap();
     }
-    for (i = 0; (e = (char *)moby_array_start + (i << 8)) < (char *)level_mobys_end; i++) {
-        if (*(short *)(e + 0xA6) == s) {
-            int *q = (int *)checkpoint_level_state;
-            enter_hero_vehicle_mode(q[0x11], q[0x13], e);
+    for (i = 0; (moby = &moby_array_start[i]) < level_mobys_end; i++) {
+        if (moby->oclass == wanted) {
+            CheckpointState *from = &checkpoint_level_state;
+            enter_hero_vehicle_mode(from->vehicle_mode, from->vehicle_start_state, moby);
             break;
         }
     }
 done: {
-    struct Hero *h = (struct Hero *)g_hero;
-    moby_build_matrix(*(void **)&h->moby);
-    euler_rotation_basis(*(char **)&h->moby + 0xC0, &h->motion.rot);
+    Hero *h = &g_hero;
+    moby_build_matrix(h->moby);
+    euler_rotation_basis(&h->moby->rot_row0, &h->motion.rot);
 }
     init_camera_system();
     register_audio_stream_callback();
 }
-extern unsigned char *moby_array_start MACRO_ADDR;
-extern unsigned char *level_mobys_end MACRO_ADDR;
-/* Finds the 0x100-byte record whose short at +0xB2 equals id, or 0 if none. */
-int find_moby_by_id(int a, int id) {
-    unsigned char *p;
-    for (p = moby_array_start; p != level_mobys_end; p += 256) {
-        if (*(short *)(p + 0xB2) == id)
-            return (int)p;
+
+/* Gives the moby with this save id, 0 if there is none. */
+Moby *find_moby_by_id(int unused, int save_id) {
+    Moby *moby;
+    for (moby = moby_array_start; moby != level_mobys_end; moby++) {
+        if ((s16)moby->save_id == save_id)
+            return moby;
     }
     return 0;
 }
 INCLUDE_ASM("asm/overlays", func_L00_002864CC);
-typedef struct {
-    int off;
-    int pad;
-    unsigned short len;
-    short kind;
-    short a;
-    short b;
-} Ent;
-extern int find_moby_by_id(int, int);
 
-/* Applies a patch table to the matching records. */
-void restore_moby_state_entries(int *h) {
+/* KEPT: states->entries[i]; by its name the 4 bytes before the entries are added later. */
+#define STATE_ENTRY(i) (((MobyStateEntry *)((int *)states + 1))[i])
+
+/* Puts the kept bytes back in the mobys, after the level was loaded again. */
+void restore_moby_state_entries(MobyStates *states) {
     int i;
 
-    for (i = 0; i < *h; i++) {
-        int m = find_moby_by_id(((Ent *)(h + 1))[i].b, ((Ent *)(h + 1))[i].a);
-        if (m != 0) {
-            int dst;
-            if (((Ent *)(h + 1))[i].kind == 1) {
-                dst = ((Ent *)(h + 1))[i].off + m;
+    for (i = 0; i < states->count; i++) {
+        Moby *moby = find_moby_by_id(STATE_ENTRY(i).unkE, STATE_ENTRY(i).save_id);
+        if (moby != 0) {
+            int to;
+            if (STATE_ENTRY(i).in_moby == 1) {
+                to = STATE_ENTRY(i).offset + (int)moby;
             } else {
-                dst = ((Ent *)(h + 1))[i].off + *(int *)(m + 0x78);
+                to = STATE_ENTRY(i).offset + (int)moby->pvars;
             }
-            copy_memory_by_alignment(dst, &((Ent *)(h + 1))[i].pad, ((Ent *)(h + 1))[i].len);
+            copy_memory_by_alignment(to, &STATE_ENTRY(i).value, STATE_ENTRY(i).size);
         }
     }
 }

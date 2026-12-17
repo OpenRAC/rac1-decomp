@@ -877,7 +877,7 @@ void agnogg_ship_front_update(Moby *moby) {
             }
             jet_clear_persistent(moby->mission);
             if (data->rec != -1) {
-                jet_reset_camera(&camera_points[data->rec].a, &camera_points[data->rec].b);
+                set_checkpoint(&camera_points[data->rec].a, &camera_points[data->rec].b);
             }
             memcard_Save(0, -1);
             show_tracked_moby();

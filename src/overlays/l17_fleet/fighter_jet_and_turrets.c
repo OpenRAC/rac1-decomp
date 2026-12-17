@@ -2755,7 +2755,7 @@ void FighterJetUpdate(FighterJet1379 *moby) {
                         }
                     }
                     d->i10C = -1;
-                    jet_reset_camera(hero_pos, hero_pos + 0x10);
+                    set_checkpoint(hero_pos, hero_pos + 0x10);
                     moby->state = 9;
                 }
                 break;

@@ -36,7 +36,7 @@ struct DiscTable {
     struct DiscFile music_40000[36]; /* 0x13C0, music tracks 40000.. */
     s32 sound_bank; /* 0x14E0, passed to load_audio_bank_by_location */
     s32 pad_14E4;
-    struct DiscFile unk14E8; /* 0x14E8 */
+    struct DiscFile title_screen; /* 0x14E8, the flight behind the title */
     u8 pad_14F0[8];
     struct DiscFile wad_chunks[6]; /* 0x14F8, level wad chunks */
     struct DiscFile help_text; /* 0x1528, per-language archive read by update_menu_help_text_load */

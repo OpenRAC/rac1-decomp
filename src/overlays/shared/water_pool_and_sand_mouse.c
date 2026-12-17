@@ -1071,7 +1071,7 @@ void bolt_crank_update(char *m) {
                     jet_clear_persistent((unsigned char)*(char *)&((Moby *)m)->mission);
                     if (I(s, 52) != -1) {
                         char *b = camera_points + (I(s, 52) << 7);
-                        jet_reset_camera(b + 0x30, b + 0x70);
+                        set_checkpoint(b + 0x30, b + 0x70);
                     }
                 }
                 F(m, 24) = F(m, 24) - g_frame_time * 0.5f;
@@ -1112,7 +1112,7 @@ void bolt_crank_update(char *m) {
                             jet_clear_persistent((unsigned char)*(char *)&((Moby *)m)->mission);
                             if (I(s, 52) != -1) {
                                 char *b = camera_points + (I(s, 52) << 7);
-                                jet_reset_camera(b + 0x30, b + 0x70);
+                                set_checkpoint(b + 0x30, b + 0x70);
                             }
                         }
                     }

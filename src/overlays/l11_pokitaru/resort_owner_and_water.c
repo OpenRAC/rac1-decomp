@@ -299,7 +299,7 @@ void bob_update(char *m) {
                 moby->state = 1;
                 if (moby_vars->h04 == 2) {
                     grant_inventory_item(ITEM_THRUSTER_PACK, 1);
-                    jet_reset_camera(&g_hero.motion.pos, &g_hero.motion.rot);
+                    set_checkpoint(&g_hero.motion.pos, &g_hero.motion.rot);
                     memcard_Save(0, -1);
                     clear_active_help_record();
                     help_request(HELP_POWER_SLAM, 61);
@@ -1212,7 +1212,7 @@ void fred_pokitaru_update(char *m) {
                     char *t;
                     jet_clear_persistent(moby->mission);
                     t = path_points_14b0_r2 + (moby_vars->slot << 7);
-                    jet_reset_camera(t + 0x30, t + 0x70);
+                    set_checkpoint(t + 0x30, t + 0x70);
                 }
             }
             break;

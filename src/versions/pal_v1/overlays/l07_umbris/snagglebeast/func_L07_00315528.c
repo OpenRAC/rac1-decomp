@@ -735,8 +735,8 @@ void snagglebeast_update(unsigned char *m) {
                             set_moby_dialogue_record_value(m, 1);
                             SetDeathBits(m, 0, -1);
                             jet_clear_persistent(((Moby *)m)->mission);
-                            jet_reset_camera(l07_cuboids + (d->unk_1F0 << 7) + 0x30,
-                                             l07_cuboids + (d->unk_1F0 << 7) + 0x70);
+                            set_checkpoint(l07_cuboids + (d->unk_1F0 << 7) + 0x30,
+                                           l07_cuboids + (d->unk_1F0 << 7) + 0x70);
                         }
                         ((Moby *)m)->state = 10;
                     } else {

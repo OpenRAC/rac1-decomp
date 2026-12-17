@@ -31,10 +31,13 @@ typedef struct ObjectRenderClass {
     u8 lod_counts[3];           /* 0x20: count for each LOD table */
     u8 packet_count;            /* 0x23: count of render packets */
     s16 flags;                  /* 0x24 */
-    s16 instance_count;         /* 0x26 */
+    u16 instance_count;         /* 0x26 */
     void *first_instance;       /* 0x28 */
     s32 packets_offset;         /* 0x2C: relative offset to packets */
-    u8 pad30[22];             /* 0x30 */
+    f32 center[3];              /* 0x30: sphere around it */
+    f32 radius;                 /* 0x3C */
+    f32 unit;                   /* 0x40: the size of one unit of its corners */
+    u8 pad44[2];              /* 0x44 */
     s16 class_slot;             /* 0x46 */
     f32 scale;                  /* 0x48 */
 } ObjectRenderClass;

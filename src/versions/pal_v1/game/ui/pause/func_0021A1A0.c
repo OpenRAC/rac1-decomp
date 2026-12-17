@@ -27,7 +27,7 @@ void update_menu_system(void) {
         menu_system_r2.help_text_buffer = 0;
         menu_system_r2.unk10C = 0;
         menu_system_r2.unk104 = 0;
-        menu_system_r2.unk10 = 0;
+        menu_system_r2.background = 0;
         g_game_mode_r = 0;
         return;
     }

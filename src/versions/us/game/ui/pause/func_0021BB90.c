@@ -80,35 +80,35 @@ s32 update_menu_entry_actions(MenuScreen *menu) {
                     menu_system_r3.unkEC = menu_action_messages_r[message_index];
                 }
                 menu_system_r3.close_request = 5;
-                menu_system_r3.unkF0 = menu_system_r3.current;
-                menu_system_r3.unkF4 = 0;
-                menu_system_r3.unkE4 = menu->data.list.items[menu->data.list.selected].param.half.lo;
+                menu_system_r3.return_page = menu_system_r3.current;
+                menu_system_r3.return_state = 0;
+                menu_system_r3.action_value = menu->data.list.items[menu->data.list.selected].param.half.lo;
                 Moby_PlaySound(0, 17, menu->moby);
                 return 0;
             case 7:
-                menu_system_r3.unkF4 = 2;
-                menu_system_r3.unkF0 = menu_system_r3.current;
+                menu_system_r3.return_state = 2;
+                menu_system_r3.return_page = menu_system_r3.current;
                 menu_system_r3.close_request = 3;
-                menu_system_r3.unkE4 = menu->data.list.items[menu->data.list.selected].param.value;
+                menu_system_r3.action_value = menu->data.list.items[menu->data.list.selected].param.value;
                 Moby_PlaySound(0, 17, menu->moby);
                 return 0;
             case 8:
-                menu_system_r3.unkF4 = 2;
-                menu_system_r3.unkF0 = menu_system_r3.current;
+                menu_system_r3.return_state = 2;
+                menu_system_r3.return_page = menu_system_r3.current;
                 menu_system_r3.close_request = 4;
-                menu_system_r3.unkE4 = menu->data.list.items[menu->data.list.selected].param.value;
+                menu_system_r3.action_value = menu->data.list.items[menu->data.list.selected].param.value;
                 Moby_PlaySound(0, 17, menu->moby);
                 return 0;
             case 10:
-                menu_system_r3.unkF4 = 2;
-                menu_system_r3.unkF0 = menu_system_r3.current;
+                menu_system_r3.return_state = 2;
+                menu_system_r3.return_page = menu_system_r3.current;
                 menu_system_r3.close_request = 6;
-                menu_system_r3.unkE4 = menu->data.list.items[menu->data.list.selected].param.value;
+                menu_system_r3.action_value = menu->data.list.items[menu->data.list.selected].param.value;
                 Moby_PlaySound(0, 17, menu->moby);
                 return 0;
             case 11:
-                menu_system_r3.unkF0 = menu_system_r3.current;
-                menu_system_r3.unkF4 = 2;
+                menu_system_r3.return_page = menu_system_r3.current;
+                menu_system_r3.return_state = 2;
                 menu_system_r3.close_request = 7;
                 Moby_PlaySound(0, 17, menu->moby);
                 return 0;

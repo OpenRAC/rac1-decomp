@@ -37,7 +37,7 @@ void suck_cannon_update(Moby *moby) {
             grant_inventory_item(ITEM_SUCK_CANNON, 1);
             if (vars->exitMoby != -1) {
                 exit = &portal_mobys_002E2DF0[vars->exitMoby];
-                jet_reset_camera(&exit->pos, &exit->rot);
+                set_checkpoint(&exit->pos, &exit->rot);
             } else {
                 STUB_printf_r(suck_cannon_no_exit_fmt_r, *(s16 *)&moby->save_id);
             }

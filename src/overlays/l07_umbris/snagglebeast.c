@@ -409,7 +409,7 @@ void func_L07_00314800_r(Moby *moby, ThinkData *data, Vec *vec) {
                         set_moby_dialogue_record_value(moby, 1);
                         SetDeathBits(moby, 0, -1);
                         jet_clear_persistent(moby->mission);
-                        jet_reset_camera(scene_points_r[data->f1F0].f30, scene_points_r[data->f1F0].f70);
+                        set_checkpoint(scene_points_r[data->f1F0].f30, scene_points_r[data->f1F0].f70);
                     }
                     moby->state = 10;
                 } else {
@@ -1461,8 +1461,8 @@ void snagglebeast_update(unsigned char *m) {
                             set_moby_dialogue_record_value(m, 1);
                             SetDeathBits(m, 0, -1);
                             jet_clear_persistent(((Moby *)m)->mission);
-                            jet_reset_camera(l07_cuboids + (d->unk_1F0 << 7) + 0x30,
-                                             l07_cuboids + (d->unk_1F0 << 7) + 0x70);
+                            set_checkpoint(l07_cuboids + (d->unk_1F0 << 7) + 0x30,
+                                           l07_cuboids + (d->unk_1F0 << 7) + 0x70);
                         }
                         ((Moby *)m)->state = 10;
                     } else {

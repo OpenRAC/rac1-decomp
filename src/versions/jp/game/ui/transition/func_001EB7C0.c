@@ -3,20 +3,20 @@ extern s32 D_J_0015F054 MACRO_ADDR;
 extern s32 D_J_0015F05C MACRO_ADDR;
 extern s64 D_J_0015F048 SDATA(D_J_0015F048);
 /* The JP version. The shared one, in src/game/ui/transition.c, says what it does. */
-void Transition_DefaultDraw(s32 *arg0) {
-    s32 n;
+void Transition_DefaultDraw(void) {
+    s32 language;
 
     if (level_sky_effect_data == 0 || level_sky_effect_data->unk4 != 0) {
         append_gif_transfer_packet();
     }
     FastMemSet(occl_visibility, -1, 128);
-    Transition_UpdateMovieCamera_r2();
+    Transition_UpdateMovieCamera();
     update_camera_view_matrices();
     prune_moby_references();
     ResetGsRegisters();
     font_state = -1;
     if (level_sky_effect_data != 0) {
-        Transition_DrawSky_r();
+        Transition_DrawSky();
     }
     DrawTfrag();
     append_dma_tag(0x02010000);
@@ -24,7 +24,7 @@ void Transition_DefaultDraw(s32 *arg0) {
     append_dma_tag(0x02020000);
     DrawShrubs();
     append_dma_tag(0x02040000);
-    if (g_game_mode == 3) {
+    if (g_game_mode == GAME_MODE_MENU) {
         render_level_effects_and_screen_sprites();
     } else {
         DrawMobys();
@@ -37,7 +37,7 @@ void Transition_DefaultDraw(s32 *arg0) {
     }
     vu1_gs_regs_alt();
     if (transition_draw_particles[0] != 0) {
-        VU1_addGSregister_r(GS_REG_CLAMP, GS_CLAMP_EDGE);
+        VU1_addGSregister(GS_REG_CLAMP, GS_CLAMP_EDGE);
         vu1_gs_regs_alt();
         flush_cache(0);
         PartProc();
@@ -46,21 +46,19 @@ void Transition_DefaultDraw(s32 *arg0) {
     AA_BlurPass();
     ResetGsRegisters();
     if (D_J_0015F050 != 0) {
-        DrawTexturedQuad(236, 16, 0x100, 128, 0, 0, 0x100, 128, (long)(D_J_0015F050 << 24 | 0x808080), (D_J_0015F048));
+        DrawTexturedQuad(236, 16, 256, 128, 0, 0, 256, 128, (long)(D_J_0015F050 << 24 | 0x808080), D_J_0015F048);
     }
     if (D_J_0015F054 != 0) {
-        n = (g_game_language)-1;
-        if (n < 0) {
-            n = 0;
+        language = g_game_language - 1;
+        if (language < 0) {
+            language = 0;
         }
-        DrawTexturedQuad(234, 100, 0x100, 128, 0, 0, 0x100, 128, (long)(D_J_0015F054 << 24 | 0x808080),
-                         GetEffectTex_v(n + 4));
+        DrawTexturedQuad(234, 100, 256, 128, 0, 0, 256, 128, (long)(D_J_0015F054 << 24 | 0x808080),
+                         GetEffectTex_v(language + 4));
     }
     if (D_J_0015F05C != 0) {
-        DrawTexturedQuad(96, 308, 0x100, 128, 0, 0, 0x100, 128, (long)(D_J_0015F05C << 24 | 0x808080),
-                         GetEffectTex_v(5));
-        DrawTexturedQuad(352, 308, 0x100, 128, 0, 0, 0x100, 128, (long)(D_J_0015F05C << 24 | 0x808080),
-                         GetEffectTex_v(6));
+        DrawTexturedQuad(96, 308, 256, 128, 0, 0, 256, 128, (long)(D_J_0015F05C << 24 | 0x808080), GetEffectTex_v(5));
+        DrawTexturedQuad(352, 308, 256, 128, 0, 0, 256, 128, (long)(D_J_0015F05C << 24 | 0x808080), GetEffectTex_v(6));
     }
     DoGifPaging();
     if (gFade > 0.0f) {
@@ -71,9 +69,10 @@ void Transition_DefaultDraw(s32 *arg0) {
     }
     VU0_loadMicroProgram(frame_vu0_micro_program);
     flush_cache(0);
-    if (g_game_mode == 4) {
+    if (g_game_mode == GAME_MODE_MESSAGE) {
         draw_freeze_message_box();
     }
+    /* Each kind of object waits until it is drawn, and is then lit for the next frame. */
     VU1_syncChain(2);
     LightTfrags(tfrag_dma_block);
     PatchTfragGifs();

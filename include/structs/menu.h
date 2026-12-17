@@ -12,6 +12,52 @@
 
 struct MenuScreen;
 
+/* MenuSystem.state, also in MenuPage.state. Not every value has a name: some pages have a number of their own. */
+enum MenuState {
+    MENU_OPEN = 0, /* asked for; the first update sets it up */
+    MENU_SWITCHING = 1, /* the panels turn to the next page */
+    MENU_MAIN = 2,
+    MENU_OPEN_MAP = 10,
+    MENU_MAP = 11,
+    MENU_OPEN_PLANETS = 14,
+    MENU_PLANETS = 15, /* choose the planet to fly to; 16 too */
+    MENU_CLOSING = 20,
+    MENU_OPEN_GAME_WON = 33, /* after the last movie: save the game */
+    MENU_GAME_WON = 34
+};
+
+/* MenuSystem.close_request: what comes after the menu. */
+enum MenuClose {
+    MENU_STAYS_OPEN = 0,
+    MENU_CLOSE = 1,
+    MENU_CLOSE_TRAVEL = 2, /* to the planet that was chosen */
+    MENU_CLOSE_MOVIE = 3, /* the number is in action_value, also for the next three */
+    MENU_CLOSE_MOVIE_IN_LANGUAGE = 4,
+    MENU_CLOSE_SCENE = 5,
+    MENU_CLOSE_MOVIE_LANGUAGE_0 = 6,
+    MENU_CLOSE_SLIDESHOW = 7
+};
+
+#define MENU_PANELS 14
+/* This panel of the 14 is only there with MenuSystem.unkD8. */
+#define MENU_PANEL_GOODIES 6
+
+/* MenuScreen.flags */
+enum MenuScreenFlags {
+    MENU_SCREEN_DRAWS_DIRECTLY = 1, /* on the screen, not through a texture */
+    MENU_SCREEN_FIRST = 2, /* drawn before the others */
+    MENU_SCREEN_HIDDEN = 4
+};
+
+/* What MenuScreen.draw gives back: which part of its texture goes on the panel. */
+enum MenuDrawResult {
+    MENU_DRAW_NOTHING = 1,
+    MENU_DRAW_CORNER = 2, /* as many points as the panel has, from the corner */
+    MENU_DRAW_KEEP_SHAPE = 4, /* the biggest part with the shape of the panel */
+    MENU_DRAW_MIDDLE = 8, /* as many points as the panel has, from the middle */
+    MENU_DRAW_ALL = 16
+};
+
 struct MenuScreenWords {
     u8 pad_30[4];
     s32 unk34; /* 0x34: flags 0x40 / 0x80 (draw_map_screen) */
@@ -247,13 +293,15 @@ struct MenuSystem {
     struct MenuPage *current; /* 0x004: active page */
     struct MenuPage *next; /* 0x008: requested page */
     s32 close_request; /* 0x00C: nonzero closes the menu */
-    s32 unk10; /* 0x010: buffer address D_001940C0[2] + 0xA0000 */
+    s32 background; /* 0x010: copy of the screen, drawn behind the menu */
     s32 timer; /* 0x014: 12 on a switch, 2 on close; counts down */
     s32 saved_texture_start; /* 0x018: gs_texture_allocation_start to restore on close */
     s32 current_gadget; /* 0x01C: gadget of the queued preview animation, -1 none */
     u8 pad_20[16];
     s32 equipped[4]; /* 0x030: gadget id held by each slot */
-    u8 pad_40[96];
+    Vec4 saved_camera_pos; /* 0x040 the camera of the game, put back on close */
+    Vec4 saved_camera_rot; /* 0x050 */
+    u8 pad_60[64];
 
     /* Preview animation stream */
     s32 stream_buffer[2]; /* 0x0A0: double buffer */
@@ -273,11 +321,11 @@ struct MenuSystem {
     s32 unkD8; /* 0x0D8: fun_002196b8 draws slot 6 only while set */
     s32 unkDC; /* 0x0DC: pause_all_sounds: (mode == 0x23) */
     s32 unkE0; /* 0x0E0: memcard_make_whole_save / memcard_restore_game argument */
-    s32 unkE4; /* 0x0E4: written with unkF0/unkF4 before close_request 3 */
-    u8 pad_E8[4];
+    s32 action_value; /* 0x0E4: movie, scene or level of close_request */
+    f32 saved_tan_half_fov; /* 0x0E8 */
     s32 unkEC; /* 0x0EC: menu_action_messages[] entry (fun_0021abf8) */
-    struct MenuPage *unkF0; /* 0x0F0: menu_system.current, or D_001CF418 (draw_map_screen) */
-    s32 unkF4; /* 0x0F4: 0, 2, 0xB or 0xF */
+    struct MenuPage *return_page; /* 0x0F0: open here the next time, after a movie from the menu; 0 none */
+    s32 return_state; /* 0x0F4: its MenuState */
     s32 unkF8; /* 0x0F8: read by pause_all_sounds */
 
     /* Buffers carved at init (initialize_menu_preview_scene) */
@@ -298,22 +346,16 @@ struct MenuSystem {
     s32 close_locked; /* 0x124: nonzero blocks start/back closing the menu */
     s32 card_op_pending; /* 0x128: card save/load started, waiting for the card */
     s32 card_op_text; /* 0x12C: text shown while pending (0x4FB5 save, 0x4FB6 load) */
-    u8 pad_130[4];
+    s32 saved_decode_mode; /* 0x130: decode_mode from before a movie of the menu */
     s32 unk134; /* 0x134: hides pages / items with flags 8 */
     s32 unk138; /* 0x138: hides pages / items with flags 4 */
     s32 unk13C; /* 0x13C: written by FUN_00218d78 */
     s32 unk140; /* 0x140: oclass at the last resource table select */
     s32 last_resource_table_toggle; /* 0x144: resource_table_toggle at the last select */
-    union {
-        s32 unk148; /* 0x148: PAL only, counts down to 0 */
-        s32 select_cooldown;
-    };
+    s32 select_cooldown; /* 0x148: PAL only, counts down to 0 */
     u8 pad_14C[4];
     s32 unk150; /* 0x150: PAL only: 0 after action 4, 1 after action 5 */
-    union {
-        s32 unk154; /* 0x154: PAL only, updates since the memory card went idle */
-        s32 ticks;
-    };
+    s32 card_idle_frames; /* 0x154: PAL only, updates since the memory card went idle */
 };
 
 typedef struct MenuSystem MenuSystem;

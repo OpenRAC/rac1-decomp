@@ -1,16 +1,16 @@
 /* The US version. The shared one, in src/overlays/shared/pause_menu.c, says what it does. */
-int Menu_CheckPageInput(void *screen) {
-    if (menu_system_p.current->focus != screen) {
+int Menu_CheckPageInput(MenuScreen *screen) {
+    if (level_menu_system.current->focus != screen) {
         return 0;
     }
-    if ((controller_state_p.pressed_unmasked & 0xD00) && menu_system_p.close_locked == 0) {
+    if ((g_controller_state.pressed_unmasked & PAD_MENU_CLOSE) && level_menu_system.close_locked == 0) {
         return 1;
     }
-    if (controller_state_p.pressed_unmasked & 0x10) {
-        struct MenuPageP *back = menu_system_p.current->back;
+    if (g_controller_state.pressed_unmasked & PAD_TRIANGLE) {
+        MenuPage *back = level_menu_system.current->back;
         if (back != 0) {
-            menu_system_p.next = back;
-        } else if (menu_system_p.close_locked == 0) {
+            level_menu_system.next = back;
+        } else if (level_menu_system.close_locked == 0) {
             return -1;
         }
     }
