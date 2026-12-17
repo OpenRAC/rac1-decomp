@@ -73,6 +73,7 @@
 180	walloper
 182	door
 183	door
+184	blarg_shot
 185	morphoray
 186	doom_bot
 188	trespasser
@@ -373,6 +374,7 @@
 925	shady_salesman
 928	moving_platform_large
 933	mine
+934	sentrybot_shot
 938	bomb
 939	bombthrower_grass
 941	water
@@ -449,6 +451,7 @@
 1188	airship_part
 1189	airship_part
 1190	lieutenant
+1192	blast_glow
 1196	screamer
 1201	turret
 1202	toxic_crab

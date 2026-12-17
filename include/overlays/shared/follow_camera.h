@@ -28,7 +28,7 @@ extern void set_follow_camera_blend_output_flags(void);
 extern void set_follow_camera_flag_226(void);
 extern void set_follow_camera_float_22c(float);
 extern void set_follow_camera_orbit_clamp_mode(int);
-extern int test_hydrodisplacer_activation_flag(void *);
+extern int can_use_hydrodisplacer_pad(void *);
 extern int try_select_follow_camera_volume(void *);
 extern float update_follow_camera_angle_blend_from_direction(void *, void *, float);
 extern void update_follow_camera_pose(void *);

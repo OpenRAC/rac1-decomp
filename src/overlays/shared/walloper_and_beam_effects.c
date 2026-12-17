@@ -1,6 +1,7 @@
 /* Shared code following vendor: the beam of the Tesla Claw, the Walloper, the Morph-o-Ray and its beam, and how a
    Doom Bot finds its way. Starts at 0x002BA7C8 (was vendor_002BA7C8.c). */
 #include "common.h"
+#include "enums/hud_icon.h"
 #include "enums/text_id.h"
 #include "include_asm.h"
 #include "structs/collision.h"
@@ -1424,8 +1425,9 @@ void morphoray_update(Moby *m) {
                     if (vars->full_health <= 1.0f) {
                         vars->health_left = 0.0f;
                     }
-                    vars->meter = show_hud_element_v(4, 30003, hud_init_particles, hud_update_particles,
-                                                     draw_uniform_size_hud_stars, &morphoray_meter, METER_FULL);
+                    vars->meter =
+                        show_hud_element_v(HUD_SLOT_AIR, HUD_ICON_MORPHORAY_METER, init_hud_bubbles, update_hud_bubbles,
+                                           draw_morphoray_hud_meter, &morphoray_meter, METER_FULL);
                 }
             }
             {

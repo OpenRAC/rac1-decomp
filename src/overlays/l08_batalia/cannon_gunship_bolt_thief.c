@@ -1839,7 +1839,7 @@ extern void draw_batalia_bolt_pickup_rotating_quad(char *m);
 
 extern float step_angle_toward_target_v(float *, float, float, int) __asm__("func_L00_0025CC58");
 
-extern void initialize_bolt_counter_hud_r(void) __asm__("func_L00_0023A658");
+extern void init_bolt_hud_r(void) __asm__("func_L00_0023A658");
 
 extern int l08_bolt_pickup_last_collection_sound_frame SDATA(l08_bolt_pickup_last_collection_sound_frame);
 extern short batalia_bolt_scale, batalia_bolt5_scale, batalia_bolt10_scale;
@@ -2147,8 +2147,7 @@ void update_batalia_bolt_pickup(Moby *m) {
                     }
                     gBolts += value;
                     level_bolts[g_current_level_index] += value;
-                    show_hud_element(HUD_SLOT_BOLTS, HUD_ICON_BOLTS, initialize_bolt_counter_hud_r,
-                                     update_bolt_counter_hud_animation_and_visibility, draw_bolt_counter_hud_panel,
+                    show_hud_element(HUD_SLOT_BOLTS, HUD_ICON_BOLTS, init_bolt_hud_r, update_bolt_hud, draw_bolt_hud,
                                      &gBolts, 9999999);
                     if (m < batalia_mobys_last) {
                         l08_bolt_pickup_collection_marks_by_save_id.killed[(short)m->save_id] = m->mission + 2;

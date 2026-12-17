@@ -16,7 +16,7 @@ void skids_agent_update(Moby *m) {
             d->f20 = skids_agent_dialogue_name;
             m->state = 1;
             DialogRequest_Init(m, d);
-            initialize_moby_grounding(m);
+            init_moby_height_range(m);
             d->f178 = (Moby *)CreateMoby(56);
             d->f178->draw_dist = 64;
             d->f178->visible = 1;

@@ -795,9 +795,6 @@ void Group_CopyZToTableSlots(Moby *m) {
     } while (*index++ >= 0);
 }
 
-/* Moby.state of the lock. */
-enum ThrusterPackLockState { LOCK_STARTS = 0, LOCK_CLOSED = 1, LOCK_PRESSED = 2 };
-
 /* Rows of help_records. */
 #define RECORD_POWER_SLAM_SWITCH 108
 #define RECORD_NEED_THRUSTER_PACK 113
@@ -907,7 +904,7 @@ void thruster_pack_lock_update(Moby *m) {
 }
 
 /* Is this a lock that has been pressed? */
-int test_linked_moby_turn_trigger(Moby *m) {
+int is_pack_lock_pressed(Moby *m) {
     if (m->oclass == MOBY_CLASS_THRUSTER_PACK_LOCK && m->state == LOCK_PRESSED) {
         return 1;
     }

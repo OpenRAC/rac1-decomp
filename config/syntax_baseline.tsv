@@ -8,7 +8,5 @@ src/overlays/l14_oltanis/wind_lightning_and_taxi.c	redeclaration of 'D_L14_001E0
 src/overlays/l14_oltanis/wind_lightning_and_taxi.c	redeclaration of 'D_L14_001E06A0'
 src/overlays/l18_veldin2/deplanetizer_and_gadgebots.c	redeclaration of 'D_L18_0016D2E0'
 src/overlays/shared/debug_menu_and_text.c	redeclaration of 'D_L00_0015F0E0'
-src/overlays/shared/electric_water.c	cannot apply asm label to variable after its first use
-src/overlays/shared/electric_water.c	redeclaration of 'D_L15_00167440'
 src/overlays/shared/moby_drops_and_death.c	redeclaration of 'D_0015EE84'
 src/overlays/shared/npc_dialog_and_pad_history.c	conflicting types for 'func_L00_00267618'

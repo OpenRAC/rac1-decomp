@@ -708,9 +708,9 @@ void qwarks_starfighter_update(QwarksStarfighterPart388 *moby) {
                     ((QwarksStarfighterPart388 *)hero->ship_moby)->bBC = 0;
                 }
             }
-            data->hud104 = show_hud_element(
-                HUD_SLOT_HEALTH | HUD_KEEP_VISIBLE, HUD_NO_ICON, (int)reset_numeric_hud_element, (int)Hud_UpdateCounter,
-                (int)((char *)draw_segmented_hud_meter_base + 0x20), (int)&data->i108, (data->s24 << 4) | 0xF);
+            data->hud104 = show_hud_element(HUD_SLOT_HEALTH | HUD_KEEP_VISIBLE, HUD_NO_ICON, (int)init_hud_counter,
+                                            (int)Hud_UpdateCounter, (int)((char *)draw_segmented_hud_meter_base + 0x20),
+                                            (int)&data->i108, (data->s24 << 4) | 0xF);
             data->fAC += (g_frame_time * 42.0f - data->fAC) * 0.1f;
             if (advance_moby_along_selected_path(moby, data, 0, 1) != 0) {
                 Hero *hero = (Hero *)VIA_BASE(g_hero);
@@ -736,9 +736,9 @@ void qwarks_starfighter_update(QwarksStarfighterPart388 *moby) {
         }
         case STARFIGHTER_STATE_FOLLOW_COMMAND_PATH:
         case STARFIGHTER_STATE_FOLLOW_COMMAND_PATH_WITH_TIMED_VOLLEY:
-            data->hud104 = show_hud_element(
-                HUD_SLOT_HEALTH | HUD_KEEP_VISIBLE, HUD_NO_ICON, (int)reset_numeric_hud_element, (int)Hud_UpdateCounter,
-                (int)((char *)draw_segmented_hud_meter_base + 0x20), (int)&data->i108, (data->s24 << 4) | 0xF);
+            data->hud104 = show_hud_element(HUD_SLOT_HEALTH | HUD_KEEP_VISIBLE, HUD_NO_ICON, (int)init_hud_counter,
+                                            (int)Hud_UpdateCounter, (int)((char *)draw_segmented_hud_meter_base + 0x20),
+                                            (int)&data->i108, (data->s24 << 4) | 0xF);
             {
                 Hero *hero = (Hero *)VIA_BASE(g_hero);
                 if (((QwarksStarfighterPart388 *)hero->ship_moby) != 0 &&
@@ -771,9 +771,9 @@ void qwarks_starfighter_update(QwarksStarfighterPart388 *moby) {
             break;
         case STARFIGHTER_STATE_TRACTOR_BEAM: {
             float hero_distance;
-            data->hud104 = show_hud_element(
-                HUD_SLOT_HEALTH | HUD_KEEP_VISIBLE, HUD_NO_ICON, (int)reset_numeric_hud_element, (int)Hud_UpdateCounter,
-                (int)((char *)draw_segmented_hud_meter_base + 0x20), (int)&data->i108, (data->s24 << 4) | 0xF);
+            data->hud104 = show_hud_element(HUD_SLOT_HEALTH | HUD_KEEP_VISIBLE, HUD_NO_ICON, (int)init_hud_counter,
+                                            (int)Hud_UpdateCounter, (int)((char *)draw_segmented_hud_meter_base + 0x20),
+                                            (int)&data->i108, (data->s24 << 4) | 0xF);
             update_qwarks_starfighter_attack_commands(moby, data);
             moby_point_position(moby, 19, joint);
             hero_distance = fast_vec_dist(data->v80, &((struct Hero *)VIA_BASE(g_hero))->motion.pos);
@@ -1025,7 +1025,7 @@ void qwarks_starfighter_update(QwarksStarfighterPart388 *moby) {
                 if (data->light120 != -1) {
                     release_point_light_slot(data->light120);
                 }
-                flag_vendor_item(data->i12C);
+                end_path_camera(data->i12C);
                 DeleteMoby(moby);
                 return;
             }
@@ -2158,7 +2158,7 @@ void gemlik_projectile_update(struct Moby *moby) {
                 FastVecAdd(&work.direction, &work.random_direction, &work.direction);
                 vec_scale_to_length(&work.direction, &work.direction,
                                     random_float_between(g_frame_time + g_frame_time, g_frame_time * 4.0f));
-                spawn_projectile_expiry_particle(&moby->pos, &work.direction);
+                spawn_puff_particle(&moby->pos, &work.direction);
             }
         }
         goto remove;
@@ -2338,20 +2338,20 @@ void spawn_poison_vessel_destruction_effects(void *moby, void *data) {
 
     if (9.0f < distance) {
         float s = 4.0f;
-        spawn_randomly_rotated_colored_moby(moby, pos, velocity, scale * s, scale_ticks(15), 127, 127, 127, 32);
-        spawn_randomly_rotated_colored_moby(moby, pos, velocity, scale * s, scale_ticks(24), 32, 127, 0, 32);
+        spawn_blast_glow(moby, pos, velocity, scale * s, scale_ticks(15), 127, 127, 127, 32);
+        spawn_blast_glow(moby, pos, velocity, scale * s, scale_ticks(24), 32, 127, 0, 32);
     }
     {
         float s = 4.0f;
-        spawn_randomly_rotated_colored_moby(moby, pos, velocity, scale * s, scale_ticks(20), 63, 127, 0, 48);
+        spawn_blast_glow(moby, pos, velocity, scale * s, scale_ticks(20), 63, 127, 0, 48);
     }
     {
         float s = 3.5f;
-        spawn_randomly_rotated_colored_moby(moby, pos, velocity, scale * s, scale_ticks(27), 16, 96, 0, 64);
+        spawn_blast_glow(moby, pos, velocity, scale * s, scale_ticks(27), 16, 96, 0, 64);
     }
     {
         float s = 3.0f;
-        spawn_randomly_rotated_colored_moby(moby, pos, velocity, scale * s, scale_ticks(29), 0, 32, 0, 32);
+        spawn_blast_glow(moby, pos, velocity, scale * s, scale_ticks(29), 0, 32, 0, 32);
     }
 }
 

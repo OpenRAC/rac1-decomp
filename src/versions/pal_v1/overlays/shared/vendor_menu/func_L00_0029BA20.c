@@ -47,16 +47,15 @@ void open_vendor_menu(Moby *moby) {
     vendor_menu.selected = half / 2;
     vendor_menu.row_scroll = (sel - half / 2) * 40;
     reset_hud_and_suspend_weapon_updates();
-    vendor_menu.bolts_hud = show_hud_element(
-        HUD_SLOT_BOLTS | HUD_KEEP_VISIBLE, HUD_ICON_BOLTS, initialize_bolt_counter_hud,
-        update_bolt_counter_hud_animation_and_visibility, draw_bolt_counter_hud_panel, &gBolts, 9999999);
+    vendor_menu.bolts_hud = show_hud_element(HUD_SLOT_BOLTS | HUD_KEEP_VISIBLE, HUD_ICON_BOLTS, init_bolt_hud,
+                                             update_bolt_hud, draw_bolt_hud, &gBolts, 9999999);
     if (vendor_menu.rows[vendor_menu.selected].is_ammo == 1) {
         s32 item = vendor_menu.rows[vendor_menu.selected].item;
 
         vendor_menu.ammo_hud =
             show_hud_element(HUD_SLOT_AMMO | HUD_KEEP_VISIBLE | HUD_SWAP_AT_ONCE, item + HUD_ICON_WEAPON_FIRST,
-                             initialize_numeric_hud_timer_and_base_dimensions, Hud_UpdateCounter,
-                             draw_weapon_ammo_hud_panel, &weapon_ammo_counts[item], item_price_table[item].max_ammo);
+                             init_hud_counter_no_offset, Hud_UpdateCounter, draw_weapon_ammo_hud,
+                             &weapon_ammo_counts[item], item_price_table[item].max_ammo);
     }
     skip_frame = 1;
     vendor_menu.step = VENDOR_OPENING;

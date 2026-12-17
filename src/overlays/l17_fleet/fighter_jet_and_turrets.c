@@ -1493,15 +1493,15 @@ int select_fighter_jet_target_and_draw_contacts(int a, char *p, char *a2, char *
                             float x = (v[0] - scr[4]) * 0.0625f;
                             float y = (v[1] - scr[5]) * 0.0625f;
                             float ang = normalize_angle(IntToFloat(fleet_frame_count) / 20.0f);
-                            emit_transformed_2d_vertex_packet(fighter_jet_screen_marker_vertices, 30, 0xFFFFF3,
-                                                              0x500000FF, x, y, 1.0f, ang);
+                            draw_turned_shape_2d(fighter_jet_screen_marker_vertices, 30, 0xFFFFF3, 0x500000FF, x, y,
+                                                 1.0f, ang);
                         }
                         {
                             float x = (v[0] - scr[4]) * 0.0625f;
                             float y = (v[1] - scr[5]) * 0.0625f;
                             float ang = normalize_angle(IntToFloat(fleet_frame_count) / 20.0f);
-                            emit_transformed_2d_vertex_packet(fighter_jet_screen_marker_vertices, 30, 0xFFFFF3,
-                                                              0x500000FF, x, y, 1.3f, -ang);
+                            draw_turned_shape_2d(fighter_jet_screen_marker_vertices, 30, 0xFFFFF3, 0x500000FF, x, y,
+                                                 1.3f, -ang);
                         }
                     }
                 }
@@ -1520,15 +1520,15 @@ int select_fighter_jet_target_and_draw_contacts(int a, char *p, char *a2, char *
                         float x = (v[0] - scr[4]) * 0.0625f;
                         float y = (v[1] - scr[5]) * 0.0625f;
                         float ang = normalize_angle(IntToFloat(fleet_frame_count) / 20.0f);
-                        emit_transformed_2d_vertex_packet(fighter_jet_screen_marker_vertices, 30, 0xFFFFF3, 0x400000FF,
-                                                          x, y, 2.0f, ang);
+                        draw_turned_shape_2d(fighter_jet_screen_marker_vertices, 30, 0xFFFFF3, 0x400000FF, x, y, 2.0f,
+                                             ang);
                     }
                     {
                         float x = (v[0] - scr[4]) * 0.0625f;
                         float y = (v[1] - scr[5]) * 0.0625f;
                         float ang = normalize_angle(IntToFloat(fleet_frame_count) / 20.0f);
-                        emit_transformed_2d_vertex_packet(fighter_jet_screen_marker_vertices, 30, 0xFFFFF3, 0x400000FF,
-                                                          x, y, 2.5f, -ang);
+                        draw_turned_shape_2d(fighter_jet_screen_marker_vertices, 30, 0xFFFFF3, 0x400000FF, x, y, 2.5f,
+                                             -ang);
                     }
                 }
                 dd = fast_vec_dist(&((struct Moby *)m)->pos, &g_hero.motion.pos);
@@ -1548,8 +1548,8 @@ int select_fighter_jet_target_and_draw_contacts(int a, char *p, char *a2, char *
                             float x = (v[0] - scr[4]) * 0.0625f;
                             float y = (v[1] - scr[5]) * 0.0625f;
                             float ang = normalize_angle(IntToFloat(fleet_frame_count) / 20.0f);
-                            emit_transformed_2d_vertex_packet(fighter_jet_screen_marker_vertices, 30, 0xFFFFF3,
-                                                              0xFF00FF00, x, y, 1.0f, -ang);
+                            draw_turned_shape_2d(fighter_jet_screen_marker_vertices, 30, 0xFFFFF3, 0xFF00FF00, x, y,
+                                                 1.0f, -ang);
                         }
                     }
                     draw_fighter_jet_radar_contact_icon(a3, a2, m, 1, 0x70808080, *(int *)(p + 0x104));
@@ -1563,8 +1563,8 @@ int select_fighter_jet_target_and_draw_contacts(int a, char *p, char *a2, char *
                             float x = (v[0] - scr[4]) * 0.0625f;
                             float y = (v[1] - scr[5]) * 0.0625f;
                             float ang = normalize_angle(IntToFloat(fleet_frame_count) / 20.0f);
-                            emit_transformed_2d_vertex_packet(fighter_jet_screen_marker_vertices, 30, 0xFFFFF3,
-                                                              0xFF00FF00, x, y, 1.0f, -ang);
+                            draw_turned_shape_2d(fighter_jet_screen_marker_vertices, 30, 0xFFFFF3, 0xFF00FF00, x, y,
+                                                 1.0f, -ang);
                         }
                     }
                     draw_fighter_jet_radar_contact_icon(a3, a2, m, 1, 0x70808080, *(int *)(p + 0x104));
@@ -1625,9 +1625,9 @@ int select_fighter_jet_target_and_draw_contacts(int a, char *p, char *a2, char *
         s = square_root(h * h + k * k);
         t = FastAddRots(*(float *)(p + 0x114), 0.1f / (s / DEG(180)));
         *(float *)(p + 0x114) = t;
-        emit_transformed_2d_vertex_packet(&l17_fighter_jet_offscreen_arrow_vertices, 3, 0xFFFFF3,
-                                          (truncate_float_to_s32_r((FastSin(t) + 1.4f) * 53.0f) << 24) | 0x8000, v[0],
-                                          v[1], 240.0f / dist + 1.5f, ang);
+        draw_turned_shape_2d(&l17_fighter_jet_offscreen_arrow_vertices, 3, 0xFFFFF3,
+                             (truncate_float_to_s32_r((FastSin(t) + 1.4f) * 53.0f) << 24) | 0x8000, v[0], v[1],
+                             240.0f / dist + 1.5f, ang);
     }
     return (int)ret;
 }
@@ -2153,18 +2153,18 @@ void PlayerShipUpdate(Moby *m, Obj *o) {
     }
 
     d = vec_distance_xy((*(W4 *)&m->pos), &fleet_jet_default_heading_target);
-    o->f38 = interpolate_value_with_repeated_squaring(
-        1, 5, d, o->f38, fast_atan2(target[0] - (*(W4 *)&m->pos)[0], target[1] - (*(W4 *)&m->pos)[1]), 50.0f, lenB);
-    m->rot.z = interpolate_value_with_repeated_squaring(
-        1, 5, d, m->rot.z, fast_atan2(target[0] - (*(W4 *)&m->pos)[0], target[1] - (*(W4 *)&m->pos)[1]), 50.0f, lenB);
+    o->f38 = ease_between(1, 5, d, o->f38, fast_atan2(target[0] - (*(W4 *)&m->pos)[0], target[1] - (*(W4 *)&m->pos)[1]),
+                          50.0f, lenB);
+    m->rot.z = ease_between(1, 5, d, m->rot.z,
+                            fast_atan2(target[0] - (*(W4 *)&m->pos)[0], target[1] - (*(W4 *)&m->pos)[1]), 50.0f, lenB);
     e1 = absolute_float(target[2] - (*(W4 *)&m->pos)[2]);
-    o->f34 = interpolate_value_with_repeated_squaring(
-        1, 5, e1, o->f34, -fast_atan2(vec_distance_xy((*(W4 *)&m->pos), target), target[2] - (*(W4 *)&m->pos)[2]),
-        50.0f, lenA);
+    o->f34 = ease_between(1, 5, e1, o->f34,
+                          -fast_atan2(vec_distance_xy((*(W4 *)&m->pos), target), target[2] - (*(W4 *)&m->pos)[2]),
+                          50.0f, lenA);
     e2 = absolute_float(target[2] - (*(W4 *)&m->pos)[2]);
-    m->rot.y = interpolate_value_with_repeated_squaring(
-        1, 5, e2, m->rot.y, -fast_atan2(vec_distance_xy((*(W4 *)&m->pos), target), target[2] - (*(W4 *)&m->pos)[2]),
-        50.0f, lenA);
+    m->rot.y = ease_between(1, 5, e2, m->rot.y,
+                            -fast_atan2(vec_distance_xy((*(W4 *)&m->pos), target), target[2] - (*(W4 *)&m->pos)[2]),
+                            50.0f, lenA);
     BuildSphericalOffset(dir, o->speed, o->f38, -o->f34);
     vec_scale_to_length(o->v10, dir, 1.0f);
     qcopy(old, (*(W4 *)&m->pos));

@@ -81,7 +81,7 @@ s32 draw_hud_counter(HudElement *hud) {
     }
     x = hud->x;
     y = hud->y;
-    hud_screen_position(hud, &x, &y);
+    hud_corner_from_anchor(hud, &x, &y);
     on_left = x <= 256;
     if (on_left) {
         x = l02_hud_counter_left_anchor_x;

@@ -1060,7 +1060,7 @@ void flying_bolt_update(struct Moby *m) {
                 vec_scale_to_length(&dir, &dir, FastVecLength(&spark) * 0.1f);
                 FastVecAdd(&dir, &spark, &dir);
                 vec_scale_to_length(&dir, &dir, random_float_between(g_frame_time + g_frame_time, g_frame_time * 4.0f));
-                spawn_projectile_expiry_particle(&m->pos, &dir);
+                spawn_puff_particle(&m->pos, &dir);
             }
         }
         DeleteMoby(m);
@@ -3358,7 +3358,7 @@ int advance_rocket_strike_fighter_along_flight_path(char *m) {
                                         rocket_strike_fighter_path_step_rate_gp * g_frame_time);
     if (*(int *)(((char *)moby_vars) + 0x8C) != 0 &&
         (path_boundary_reached != 0 || *(short *)(race_state + 0x86) != 19)) {
-        flag_vendor_item(((Moby *)((char *)moby_vars))->glow_color);
+        end_path_camera(((Moby *)((char *)moby_vars))->glow_color);
         if (moby_vars->sound != -1) {
             char *voice_entry = voice_pool + moby_vars->sound * 112;
             if (((VoicePoolRow *)voice_entry)->owner == moby && ((VoicePoolRow *)voice_entry)->state != 0) {

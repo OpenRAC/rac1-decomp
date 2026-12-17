@@ -1077,7 +1077,7 @@
 #define quaternion_nlerp                                       func_001FA5C8
 #define hoven_available                                        D_0013DE54
 #define g_help_play_time_offset                                D_00141992
-#define radial_select_choice                                   D_00141710
+#define gadgebot_command_chosen                                D_00141710
 #define multiply_matrix3x3                                     func_001FA4F0
 #define rilgar_hoverboard_races_finished                       D_0015EF38
 #define kalebo3_available                                      D_0013DE58

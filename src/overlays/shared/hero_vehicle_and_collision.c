@@ -357,7 +357,7 @@ int stick_direction_vs_facing(void) {
     }
     return dir;
 }
-extern char *suck_moby_list MACRO_ADDR;
+extern char *updated_mobys MACRO_ADDR;
 
 extern float score_hero_target_candidate_v(void *, int *, float, float, float, float) __asm__("func_L00_0020DD48");
 
@@ -374,7 +374,7 @@ void select_hero_grapple_swing_target(void) {
     best = 0;
     g_hero.swing_target_in_sight = 0;
     best_score = 1e8f;
-    for (moby = (Moby *)suck_moby_list; moby != 0; moby = moby->next) {
+    for (moby = (Moby *)updated_mobys; moby != 0; moby = moby->next) {
         if (moby->oclass != MOBY_CLASS_SWINGSHOT_SWINGING_VERSATARGET)
             continue;
         vars = (SwingTargetVars *)moby->pvars;
@@ -439,7 +439,7 @@ int select_hero_grapple_target(void) {
     best = 0;
     best_score = 1e8f;
     g_hero.grapple_target_in_sight = 0;
-    for (moby = (Moby *)suck_moby_list; moby != 0; moby = moby->next) {
+    for (moby = (Moby *)updated_mobys; moby != 0; moby = moby->next) {
         if (moby->oclass != MOBY_CLASS_SWINGSHOT_VERSATARGET)
             continue;
         if (moby->flags & 1)
@@ -2482,7 +2482,7 @@ int try_transition_hero_water_state(void) {
             decrement = 0;
         } else {
             decrement = 10000 / (scale_ticks(60) * 15);
-            show_hud_element(HUD_SLOT_AIR, HUD_ICON_STAR, hud_init_particles, hud_update_particles, draw_hud_stars,
+            show_hud_element(HUD_SLOT_AIR, HUD_ICON_AIR_METER, init_hud_bubbles, update_hud_bubbles, draw_air_hud_meter,
                              &g_hero.underwater_air, 10000);
         }
         g_hero.underwater_air -= decrement;

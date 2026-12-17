@@ -1634,7 +1634,7 @@ void miner_update(Moby *m) {
             }
             m->state = 1;
             DialogRequest_Init(m, d->activation);
-            initialize_moby_grounding(m);
+            init_moby_height_range(m);
             break;
         case 1:
             if (((Flags *)gSpecialItems)->f1 == 0 && Npc_TryStartDialog(m, d->activation)) {
@@ -2344,7 +2344,7 @@ void process_blarg_trooper_damage_and_alerts(char *moby) {
     dmg = 0.0f;
     ComputeHitResponse(moby, coll, &vars->health, 0, &hit, &dmg, 0, 4);
     if (coll != 0) {
-        if (coll->moby->oclass != ((struct Moby *)moby)->oclass && coll->moby->oclass != 184 &&
+        if (coll->moby->oclass != ((struct Moby *)moby)->oclass && coll->moby->oclass != MOBY_CLASS_BLARG_SHOT &&
             ((struct Moby *)moby)->state != 9 && dmg != 0.0f) {
             if (((struct Moby *)moby)->group != 255) {
                 alert_group_e81e0(((struct Moby *)moby)->group, 1);
@@ -2447,7 +2447,7 @@ void update_blarg_trooper_attachment(unsigned char *moby) {
     } else {
         char vector[16];
         moby_point_position(moby, 1, vector);
-        *(void **)&data->attachment = spawn_moby_attachment(moby, vector);
+        *(void **)&data->attachment = spawn_gun(moby, vector);
     }
 }
 
@@ -3130,7 +3130,7 @@ void process_blarg_helicopter_hits(char *m) {
     fv = 0.0f;
     hit_record = MobyGetHitMessage(moby, 0x330000, 0);
     hit_reaction_code = ComputeHitResponse(moby, hit_record, &vars->health, 0, &hit_processing_status, &fv, 0, 4);
-    if (hit_processing_status != 1 && moby->state != 6 && hit_record->hit_moby->oclass != 184 &&
+    if (hit_processing_status != 1 && moby->state != 6 && hit_record->hit_moby->oclass != MOBY_CLASS_BLARG_SHOT &&
         hit_record->hit_moby->oclass != MOBY_CLASS_ROCKET_409) {
         float remaining_health;
         if (hit_record->hit_moby->oclass == MOBY_CLASS_ROCKET_458)
@@ -3244,7 +3244,7 @@ void edwina_update(char *m) {
             moby->state = 1;
             DialogRequest_Init(moby, &moby_data->activation);
             moby_data->activation.radius = 1.7f;
-            initialize_moby_grounding(moby);
+            init_moby_height_range(moby);
             if (gHaveHeliPack[2] != 0)
                 moby_data->activation.unk36 = -1;
             break;

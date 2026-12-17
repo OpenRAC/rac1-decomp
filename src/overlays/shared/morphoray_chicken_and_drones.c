@@ -59,7 +59,7 @@ extern Vec4 coll_hit_normal; /* coll_hit_result.normal */
 extern Vec4 g_debug_camera; /* gCameraLvl.pos */
 extern Moby *coll_sphere_moby_hits[];
 extern Moby *active_mobies[];
-extern Moby *suck_moby_list MACRO_ADDR; /* all mobys that get an update */
+extern Moby *updated_mobys MACRO_ADDR; /* all mobys that get an update */
 
 extern float g_frame_time MACRO_ADDR;
 extern float g_frame_time_sq MACRO_ADDR;
@@ -414,7 +414,7 @@ void doom_bot_spawner_update(Moby *m) {
                 RotateWithMoby((int)m, g_coll_hit_moby, (char *)&m->pos, &m->rot, (char *)&m->pos, &m->rot);
             }
             if (FastDecTimer(&vars->timer) != 0) {
-                Moby *other = suck_moby_list;
+                Moby *other = updated_mobys;
                 int bots = 0;
                 while (other != 0) {
                     if (other->oclass == MOBY_CLASS_DOOM_BOT && (other->state & 0xF0) != 0xF0) {
@@ -481,14 +481,14 @@ void doom_bot_spawner_update(Moby *m) {
 /* Makes the Suck Cannon record of a chicken ready for a new one. */
 void reset_morphoray_chicken_slot_defaults(SuckRecord *record) {
     if (record != 0) {
-        record->unk78 = 0;
-        record->unk7C = 0.05f;
-        record->unk80 = 0.863f;
-        record->unk84 = 4;
-        record->unk88 = 3;
-        record->unk8C = 0.625f;
-        record->unk9C = -1;
-        record->unk9E = -1;
+        *(int *)&record->fall_anim_speed = 0;
+        record->growth = 0.05f;
+        record->radius = 0.863f;
+        record->end_collision_disable = 4;
+        record->shot_collision_disable = 3;
+        record->fall_radius = 0.625f;
+        record->fire_sound = -1;
+        record->hit_sound = -1;
         record->unkA0 = -1;
         record->unkA4 = -1;
         record->unkA8 = -1;
@@ -1037,7 +1037,7 @@ int launch_suck_cannon_projectile_and_update_moby_state(Moby *m, int velocity, i
     } else if (m->state == CHICKEN_CARRIED) {
         m->state = CHICKEN_STANDS;
     }
-    if (record->state == 6) {
+    if (record->state == SUCK_ROLLS) {
         Moby_PlaySound(1, 0, m);
     }
     return fired;
@@ -2290,7 +2290,7 @@ char *select_nearest_drone_target(char *pos, int *skip) {
     Moby *m;
     float nearest = 1e9f;
     float aim[4];
-    for (m = suck_moby_list; m != 0; m = m->next) {
+    for (m = updated_mobys; m != 0; m = m->next) {
         MobyClass *pclass = m->pclass;
         int type = 0;
         float distance;
@@ -2814,7 +2814,7 @@ void crate_update(Moby *m) {
             if (m->oclass == MOBY_CLASS_AMMO_CRATE) {
                 vars->ammo_item = 100;
             } else if (m->oclass == MOBY_CLASS_NANOTECH_CRATE) {
-                create_linked_class_0326_moby(m);
+                create_linked_nanotech_ball(m);
             }
             break;
 

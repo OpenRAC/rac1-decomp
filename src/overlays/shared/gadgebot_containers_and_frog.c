@@ -1358,7 +1358,7 @@ void GadgebotUpdate(Moby *moby) {
             }
             if (ok) {
                 l06_gadgebot_command_range_stats.f2C++;
-                switch (radial_select_choice[0]) {
+                switch (gadgebot_command_chosen[0]) {
                     case 1:
                         if (moby->state != 3) {
                             moby->state = 3;

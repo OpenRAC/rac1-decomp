@@ -2648,7 +2648,7 @@ void update_drek_boss_state_dependent_scalars(char *moby) {
         p3 = &d->cam_height_vel;
         if (d->f38C > 0.0f) {
             d->f368 =
-                show_hud_element(HUD_SLOT_METER | HUD_KEEP_VISIBLE, HUD_NO_ICON, (int)reset_numeric_hud_element,
+                show_hud_element(HUD_SLOT_METER | HUD_KEEP_VISIBLE, HUD_NO_ICON, (int)init_hud_counter,
                                  (int)Hud_UpdateCounter, (int)draw_segmented_hud_meter_base + 0x20, (int)d->p36C, 350);
         }
     }

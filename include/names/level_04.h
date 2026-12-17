@@ -44,11 +44,11 @@
 #define update_circular_saw_engine_sound             func_L04_002C2F00
 #define spawn_circular_saw_destruction_effects       func_L04_002C30F0
 #define get_circular_saw_enemy_suck_cannon_record    func_L04_002C5530
-#define spawn_moby_table_segment_puffs               func_L04_002C5938
-#define spawn_moby_table_puff_pattern                func_L04_002C5A50
+#define spawn_puffs_along_edge                       func_L04_002C5938
+#define spawn_puffs_along_edges                      func_L04_002C5A50
 #define destroy_blarg_trooper                        func_L04_002C5B88
 #define transport_ship_update                        func_L04_002CF440
-#define spawn_moby_attachment                        func_L04_002CF460
+#define spawn_gun                                    func_L04_002CF460
 #define update_suck_cannon_particles                 func_L04_002E30E0
 #define woodcut_bot_debris_update                    func_L04_002E6558
 #define launch_circular_saw_enemy_from_suck_cannon   func_L04_002C5450
@@ -91,8 +91,8 @@
 #define blarg_trooper_missing_path_fields_format     D_L04_001DBF80
 #define eudora_coll_hit_moby                         D_L04_00174058
 #define eudora_coll_hit_normal                       D_L04_00174080
-#define moby_segment_puff_local_endpoint_table       D_L04_001D2F60
-#define moby_segment_puff_scale_multiplier           D_L04_00161940
+#define puff_edge_points                             D_L04_001D2F60
+#define puff_edge_scale                              D_L04_00161940
 #define eudora_puff_count_c                          D_L04_00161958
 #define eudora_puff_count_d                          D_L04_0016195C
 #define eudora_puff_count_e                          D_L04_00161960

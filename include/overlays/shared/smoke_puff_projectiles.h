@@ -5,8 +5,8 @@
 
 #include "common.h"
 
-extern void *func_L04_002B0068(void *, void *, void *, int);
-extern void *spawn_moby_attachment(void *, void *);
-extern void spawn_moby_table_puff_pattern(void *);
+extern void *spawn_blarg_trooper_projectile(void *, void *, void *, int);
+extern void *spawn_gun(void *, void *);
+extern void spawn_puffs_along_edges(void *);
 
 #endif /* OVERLAYS_SHARED_SMOKE_PUFF_PROJECTILES_H */

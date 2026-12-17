@@ -41,6 +41,7 @@
 #include "structs/hud.h"
 #include "enums/hud_icon.h"
 #include "enums/hero_anim.h"
+#include "pvars/charged_blast.h"
 #include "pvars/missile.h"
 #include "pvars/wrench.h"
 #include "structs/checkpoint.h"
@@ -1144,8 +1145,7 @@ void collect_bolt(Moby *bolt) {
     level_bolts[g_current_level_index] += value;
 
     scale = 0.7f;
-    show_hud_element(HUD_SLOT_BOLTS, HUD_ICON_BOLTS, initialize_bolt_counter_hud,
-                     update_bolt_counter_hud_animation_and_visibility, draw_bolt_counter_hud_panel, &gBolts, 9999999);
+    show_hud_element(HUD_SLOT_BOLTS, HUD_ICON_BOLTS, init_bolt_hud, update_bolt_hud, draw_bolt_hud, &gBolts, 9999999);
 
     random_vector(&vel, g_frame_time * scale, g_frame_time);
     FastVecScale(&pos, &vel, 10.0f);
@@ -1657,7 +1657,7 @@ void spawn_wrench_impact_effects(Moby *m) {
     if (((WrenchVars *)m->pvars)->trail_anim == HERO_ANIM_WRENCH_SLAM)
         emit_randomized_sparkle_pairs(collision_hit_point, 10);
 }
-extern Moby *suck_moby_list MACRO_ADDR;
+extern Moby *updated_mobys MACRO_ADDR;
 
 extern int begin_bolt_attraction(void *, int, float, float);
 
@@ -1666,7 +1666,7 @@ extern int begin_bolt_attraction(void *, int, float, float);
 
 /* The wrench on its way back takes things along: one bolt or one piece of ammo that is within 2.7 goes to the hero. */
 void process_mobies_near_returning_wrench(Moby *wrench) {
-    Moby *m = suck_moby_list;
+    Moby *m = updated_mobys;
     if (m != 0) {
         Hero *hero = &g_hero;
         do {
@@ -2233,16 +2233,6 @@ extern int level_screen_overlay_rgba MACRO_ADDR;
 extern long level_screen_overlay_gs_reg MACRO_ADDR;
 extern long level_screen_fade_gs_reg MACRO_ADDR;
 
-/* Charged blast of Giant Clank */
-typedef struct ChargedBlastVars {
-    Vec4 velocity; /* 0x00 */
-    s32 charge_frames; /* 0x10 */
-    s32 fly_frames; /* 0x14 */
-    u8 pad18[20];
-    s16 light; /* 0x2C point light, -1 none */
-    s16 charging; /* 0x2E set each frame while Clank still holds it */
-} ChargedBlastVars;
-
 /* Makes the charged blast; there is only one at a time. The screen gets its colours later, as it charges. */
 void *spawn_giant_clank_charged_blast(int unused, float *pos) {
     Moby *m = CreateMoby(MOBY_CLASS_GIANT_CLANK_CHARGED_BLAST);
@@ -2483,7 +2473,7 @@ void initialize_moby_motion_at_position(Vec4 *pos, Moby *self, void *velocity) {
     count = 0;
     oldest = 0;
     oldest_frame = 0;
-    for (other = suck_moby_list; other; other = other->next) {
+    for (other = updated_mobys; other; other = other->next) {
         if (other->state != 254)
             if (other->state != 253)
                 if (other->oclass == self->oclass)

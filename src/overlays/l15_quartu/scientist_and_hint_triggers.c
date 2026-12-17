@@ -131,7 +131,7 @@ void ultramech_scientist_update(char *moby) {
     } else {
         ((struct Moby *)moby)->collision = ((struct Moby *)moby)->pclass->collision;
         ((struct Moby *)moby)->flags &= 0xFFBE;
-        initialize_moby_grounding(moby);
+        init_moby_height_range(moby);
     }
 
     switch (((struct Moby *)moby)->state) {

@@ -56,7 +56,7 @@
 #define select_homing_missile_target                              func_L11_00309A40
 #define spawn_blarg_ship_shot                                     func_L11_0030A318
 #define Group_CopyZToTableSlots                                   func_L11_0030FB58
-#define test_linked_moby_turn_trigger                             func_L11_00310738
+#define is_pack_lock_pressed                                      func_L11_00310738
 #define spawn_moby_with_random_yaw                                func_L11_00310A70
 #define spawn_ship_pickup_child                                   func_L11_00311260
 #define emit_type_74_particles_from_moby_joints                   func_L11_00312780

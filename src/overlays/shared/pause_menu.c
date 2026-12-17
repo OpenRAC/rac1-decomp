@@ -243,12 +243,12 @@ void initialize_pause_menu(void) {
     if (level_menu_system.state == MENU_MAP || level_menu_system.state == MENU_PLANETS) {
         initialize_render_archive_transfer();
     }
-    apply_group_entry_adjustment(0);
+    unlink_hud_bank(0);
     if (level_menu_system.state == MENU_MAP || level_menu_system.state == MENU_PLANETS ||
         level_menu_system.state == 18) {
-        decompress_and_relocate_selected_groups(1);
+        unpack_hud_banks(1);
     } else {
-        decompress_and_relocate_selected_groups(0);
+        unpack_hud_banks(0);
     }
     transfer_draw_buffer_chunks(level_menu_system.background, draw_buffer_address, frame_size << 11);
     texture = g_gs_texture_allocation_start;
@@ -355,12 +355,12 @@ void close_pause_menu(void) {
             *(int *)&g_gs_texture_allocation_start = state->saved_texture_start;
             Hud_SendResidentBank(0, bank, 0);
         }
-        apply_group_entry_adjustment(2);
+        unlink_hud_bank(2);
         if (hud->header->bank_address[3] != 0) {
-            apply_group_entry_adjustment(3);
+            unlink_hud_bank(3);
         }
         if (hud->header->bank_address[4] != 0) {
-            apply_group_entry_adjustment(4);
+            unlink_hud_bank(4);
         }
         {
             int k;
@@ -370,8 +370,7 @@ void close_pause_menu(void) {
         }
         handle = show_health_hud();
         hud_keep_visible(handle, scale_ticks(180));
-        handle = show_hud_element(HUD_SLOT_BOLTS, HUD_ICON_BOLTS, initialize_bolt_counter_hud,
-                                  update_bolt_counter_hud_animation_and_visibility, draw_bolt_counter_hud_panel,
+        handle = show_hud_element(HUD_SLOT_BOLTS, HUD_ICON_BOLTS, init_bolt_hud, update_bolt_hud, draw_bolt_hud,
                                   &gBolts, 9999999);
         hud_keep_visible(handle, scale_ticks(180));
         {

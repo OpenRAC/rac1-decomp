@@ -33,7 +33,7 @@ void initialize_trick_combo_hud(HudElement *e) {
     for (; i >= 0; i--) {
         *p-- = -1;
     }
-    initialize_numeric_hud_values_and_dimensions(e);
+    init_hud_counter_value_and_size(e);
 }
 
 extern int truncate_float_to_s32_r(float) __asm__("func_001FA898");
@@ -311,7 +311,7 @@ int draw_trick_combo_hud(HudElement *a) {
     xb = a->y;
     a->w = 256;
     a->h = 64;
-    hud_screen_position(a, &xa, &xb);
+    hud_corner_from_anchor(a, &xa, &xb);
     s16 = (a->shown * 221) / a->max + 27;
     id = GetIconFrame(HUD_ICON_GAUGE, 1);
     draw_cropped_hud_sprite(id, xa, xb, s16, 64, 128);

@@ -32,7 +32,7 @@ void snagglebeast_update(unsigned char *m) {
     if (d->unk_1A4 != -1 && !is_point_inside_clip_volume(g_hero + 0x80, d->unk_1A4))
         return;
     if (((Moby *)m)->visible != 0) {
-        if (fast_vec_dist(&((Moby *)m)->pos, debris_far_point) < 35.0f) {
+        if (fast_vec_dist(&((Moby *)m)->pos, umbris_camera_pos) < 35.0f) {
             set_ground_height_band(m);
             ((Moby *)m)->shadow_range = 28;
         }
@@ -176,7 +176,7 @@ void snagglebeast_update(unsigned char *m) {
         AddDrawCallback(draw_snagglebeast_sphere_effect, m);
     update_snagglebeast_target_joint_animation((char *)m, (char *)((unsigned char *)d), (float *)(g_hero + 0x80));
     if (((Moby *)m)->state != 0 && ((Moby *)m)->state != 10 && ((Moby *)m)->state != 16) {
-        d->hud_anim = show_hud_element(HUD_SLOT_METER | HUD_KEEP_VISIBLE, HUD_NO_ICON, (int)reset_numeric_hud_element,
+        d->hud_anim = show_hud_element(HUD_SLOT_METER | HUD_KEEP_VISIBLE, HUD_NO_ICON, (int)init_hud_counter,
                                        (int)Hud_UpdateCounter, (int)((char *)draw_segmented_hud_meter_base + 0x20),
                                        (int)&d->unk_1B4, (d->hit_timer << 4) | 0xF);
     }

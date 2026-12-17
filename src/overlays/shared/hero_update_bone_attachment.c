@@ -218,10 +218,10 @@ void restore_saved_hero_moby_and_clear_vehicle_mode(void) {
     Moby *q;
     Moby *m;
     if (base->vehicle_mode == HERO_AS_GIANT_CLANK) {
-        int v = base->vehicle_anim_param;
+        int v = base->vehicle_hud_element;
         if (v != -1) {
             set_hud_element_flags(v, 0);
-            base->vehicle_anim_param = -1;
+            base->vehicle_hud_element = -1;
         }
     }
     reset_hero_easing_records();

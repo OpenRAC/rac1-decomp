@@ -102,7 +102,7 @@ int draw_trick_combo_hud(HudElement *a) {
     xb = a->y;
     a->w = 0x100;
     a->h = 64;
-    hud_screen_position(a, &xa, &xb);
+    hud_corner_from_anchor(a, &xa, &xb);
     s16 = (a->shown * 221) / a->max + 0x1B;
     id = GetIconFrame(HUD_ICON_GAUGE, 1);
     draw_cropped_hud_sprite(id, xa, xb, s16, 64, 128);

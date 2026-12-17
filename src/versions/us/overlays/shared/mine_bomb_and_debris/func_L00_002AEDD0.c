@@ -297,33 +297,29 @@ void bomb_update(Moby *m) {
                         int green;
                         int blue;
 
-                        spawn_randomly_rotated_colored_moby(m, &m->pos, &blast_velocity, scale * 4.0f, scale_ticks(15),
-                                                            127, 127, 127, 32);
+                        spawn_blast_glow(m, &m->pos, &blast_velocity, scale * 4.0f, scale_ticks(15), 127, 127, 127, 32);
                         r = 127;
                         green = 32;
                         blue = 0;
                         swap_color_channel_words(&r, &green, &blue, gold_weapon_purchased[ITEM_BOMB_GLOVE]);
-                        spawn_randomly_rotated_colored_moby(m, &m->pos, &blast_velocity, scale * 4.0f, scale_ticks(24),
-                                                            r, green, blue, 32);
+                        spawn_blast_glow(m, &m->pos, &blast_velocity, scale * 4.0f, scale_ticks(24), r, green, blue,
+                                         32);
                     }
                     red = 127;
                     green = 63;
                     blue = 0;
                     swap_color_channel_words(&red, &green, &blue, gold_weapon_purchased[ITEM_BOMB_GLOVE]);
-                    spawn_randomly_rotated_colored_moby(m, &m->pos, &blast_velocity, scale * 4.0f, scale_ticks(20), red,
-                                                        green, blue, 48);
+                    spawn_blast_glow(m, &m->pos, &blast_velocity, scale * 4.0f, scale_ticks(20), red, green, blue, 48);
                     red = 96;
                     green = 16;
                     blue = 0;
                     swap_color_channel_words(&red, &green, &blue, gold_weapon_purchased[ITEM_BOMB_GLOVE]);
-                    spawn_randomly_rotated_colored_moby(m, &m->pos, &blast_velocity, scale * 3.5f, scale_ticks(27), red,
-                                                        green, blue, 64);
+                    spawn_blast_glow(m, &m->pos, &blast_velocity, scale * 3.5f, scale_ticks(27), red, green, blue, 64);
                     red = 32;
                     green = 0;
                     blue = 0;
                     swap_color_channel_words(&red, &green, &blue, gold_weapon_purchased[ITEM_BOMB_GLOVE]);
-                    spawn_randomly_rotated_colored_moby(m, &m->pos, &blast_velocity, scale * 3.0f, scale_ticks(29), red,
-                                                        green, blue, 32);
+                    spawn_blast_glow(m, &m->pos, &blast_velocity, scale * 3.0f, scale_ticks(29), red, green, blue, 32);
                 }
                 if (vars->water_frames >= scale_ticks(20)) {
                     float surface;

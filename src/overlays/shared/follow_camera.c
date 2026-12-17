@@ -91,7 +91,7 @@ void emit_hydrodisplacer_effect(Moby *m) {
 extern u8 *moby_array_start_r __asm__("D_L00_00160098") MACRO_ADDR;
 
 /* Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py: src/overlays/shared/gameplay/vendor/002df730.c, FUN_L00_002e02e0. */
-s32 test_hydrodisplacer_activation_flag(void) {
+s32 can_use_hydrodisplacer_pad(void) {
     struct Hero *base;
     u8 *tbl;
     s32 v;

@@ -688,7 +688,7 @@ extern void update_timed_point_light_color(char *);
 extern void draw_collision_clipped_moby_beam();
 extern void draw_and_probe_snagglebeast_rope_attack();
 
-extern char debris_far_point[];
+extern char umbris_camera_pos[];
 extern float frame_scale MACRO_ADDR;
 extern char voice_pool[];
 extern char *level_mobys MACRO_ADDR;
@@ -767,7 +767,7 @@ void snagglebeast_update(unsigned char *m) {
     if (d->unk_1A4 != -1 && !is_point_inside_clip_volume(g_hero + 0x80, d->unk_1A4))
         return;
     if (((Moby *)m)->visible != 0) {
-        if (fast_vec_dist(&((Moby *)m)->pos, debris_far_point) < 35.0f) {
+        if (fast_vec_dist(&((Moby *)m)->pos, umbris_camera_pos) < 35.0f) {
             set_ground_height_band(m);
             ((Moby *)m)->shadow_range = 28;
         }
@@ -911,7 +911,7 @@ void snagglebeast_update(unsigned char *m) {
         AddDrawCallback(draw_snagglebeast_sphere_effect, m);
     update_snagglebeast_target_joint_animation((char *)m, (char *)((unsigned char *)d), (float *)(g_hero + 0x80));
     if (((Moby *)m)->state != 0 && ((Moby *)m)->state != 10 && ((Moby *)m)->state != 16) {
-        d->hud_anim = show_hud_element(HUD_SLOT_METER | HUD_KEEP_VISIBLE, HUD_NO_ICON, (int)reset_numeric_hud_element,
+        d->hud_anim = show_hud_element(HUD_SLOT_METER | HUD_KEEP_VISIBLE, HUD_NO_ICON, (int)init_hud_counter,
                                        (int)Hud_UpdateCounter, (int)((char *)draw_segmented_hud_meter_base + 0x20),
                                        (int)&d->unk_1B4, (d->hit_timer << 4) | 0xF);
     }
@@ -2630,7 +2630,7 @@ typedef struct {
     f32 kind;
 } MobyHit;
 
-extern Vec4 debris_far_point_r __asm__("D_L07_00166EC0");
+extern Vec4 umbris_camera_pos_r __asm__("D_L07_00166EC0");
 extern struct Moby *debris_target_r __asm__("D_L07_00173F58");
 extern Vec4 umbris_coll_resolved_pos_r __asm__("D_L07_00173F70");
 extern f32 g_frame_time_r __asm__("D_0015EE6C") MACRO_ADDR;
@@ -2675,7 +2675,7 @@ void diving_mine_update(struct Moby *moby) {
     collision = vars->collision;
     spawner_vars = (SwooperSpawnerVars_31AAB0 *)vars->spawner->pvars;
     see_31AAB0(moby, &sight, spawner_vars->view_range);
-    if (moby->visible && fast_vec_dist(&moby->pos, &debris_far_point_r) < 27.0f) {
+    if (moby->visible && fast_vec_dist(&moby->pos, &umbris_camera_pos_r) < 27.0f) {
         set_ground_height_band_r(moby);
         moby->shadow_range = 21;
     }

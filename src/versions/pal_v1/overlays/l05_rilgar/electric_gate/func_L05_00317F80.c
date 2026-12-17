@@ -29,7 +29,7 @@ void hoverboard_girl_update(Moby *moby) {
             state->dialogue_name = race_girl_name;
             moby->state = 1;
             initialize_npc_dialogue(moby, state);
-            initialize_moby_grounding_r(moby);
+            init_moby_height_range_r(moby);
             break;
         case 1: {
             if (update_npc_dialogue(moby, state) != 0) {

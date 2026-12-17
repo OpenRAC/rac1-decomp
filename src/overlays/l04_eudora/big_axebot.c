@@ -2189,7 +2189,7 @@ void destroy_blarg_trooper(char *arg) {
     if (other != 0) {
         DeleteMoby(other);
     }
-    spawn_moby_table_puff_pattern(arg);
+    spawn_puffs_along_edges(arg);
     DeleteMoby(arg);
 }
 typedef int u128_5BD0 __attribute__((mode(TI)));
@@ -2779,7 +2779,7 @@ void BlargTrooperUpdate(char *moby) {
         *(unsigned short *)(data->weapon + 0x34) |= 6;
     } else {
         moby_point_position(moby, 1, st.w.m);
-        data->weapon = spawn_moby_attachment(moby, st.w.m);
+        data->weapon = spawn_gun(moby, st.w.m);
     }
     data->fall_speed = data->fall_speed + g_frame_time_sq * 9.8f;
     ((Moby *)moby)->pos.z = ((Moby *)moby)->pos.z - (data->fall_speed - 2.0f);

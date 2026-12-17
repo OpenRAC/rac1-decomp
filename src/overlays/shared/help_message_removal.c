@@ -25,7 +25,7 @@ int remove_help_message_for_selector(int message) {
 }
 
 extern int active_mobies;
-extern Moby *suck_moby_list MACRO_ADDR;
+extern Moby *updated_mobys MACRO_ADDR;
 extern Moby *moby_array_start MACRO_ADDR;
 
 /* Runs all mobys for a frame: puts the ones that want it in a list, and then for each of them moves its animation on,
@@ -37,7 +37,7 @@ void link_and_update_all_mobys(void) {
     unsigned char state;
 
     active_mobies = 0;
-    suck_moby_list = 0;
+    updated_mobys = 0;
 
     m = moby_array_start;
     prev = 0;
@@ -49,7 +49,7 @@ void link_and_update_all_mobys(void) {
                     if (prev != 0)
                         prev->next = m;
                     else
-                        suck_moby_list = m;
+                        updated_mobys = m;
                     prev = m;
                 }
             }
@@ -60,7 +60,7 @@ void link_and_update_all_mobys(void) {
     if (prev != 0)
         prev->next = 0;
 
-    cur = suck_moby_list;
+    cur = updated_mobys;
     if (cur != 0) {
         do {
             if ((signed char)cur->state >= 0) {

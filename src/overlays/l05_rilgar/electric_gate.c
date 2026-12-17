@@ -1703,7 +1703,7 @@ extern void update_hoverboard_girl_cutscene_instances();
 #define find_ground_height ((float (*)(float, HGVec *, int))(func_00214358))
 #define get_dialogue_entry_r ((int (*)(Moby *))(func_L00_00267618))
 #define initialize_npc_dialogue ((void (*)(Moby *, HGState *))(func_L00_002676E8))
-#define initialize_moby_grounding_r ((void (*)(Moby *))(func_L02_0025D750))
+#define init_moby_height_range_r ((void (*)(Moby *))(func_L02_0025D750))
 #define update_npc_dialogue ((int (*)(Moby *, HGState *))(func_L00_00267290))
 #define begin_dialogue_camera_transition_fn ((void (*)(float, Moby *))(func_L01_00279398))
 #define place_hero_fn ((void (*)(HGVec *, HGVec *, int, int))(func_L00_00217718))
@@ -1756,7 +1756,7 @@ void hoverboard_girl_update(Moby *moby) {
             state->dialogue_name = race_girl_name;
             moby->state = 1;
             initialize_npc_dialogue(moby, state);
-            initialize_moby_grounding_r(moby);
+            init_moby_height_range_r(moby);
             break;
         case 1:
             if ((*(Hero *)&g_hero.rot_matrix[0]).state.current != HERO_STATE_VISIBOMB) {
@@ -1935,7 +1935,7 @@ void hoverboard_girl_update(Moby *moby) {
 #undef find_ground_height
 #undef get_dialogue_entry_r
 #undef initialize_npc_dialogue
-#undef initialize_moby_grounding_r
+#undef init_moby_height_range_r
 #undef update_npc_dialogue
 #undef begin_dialogue_camera_transition_fn
 #undef place_hero_fn
@@ -2028,7 +2028,7 @@ void qwarks_bouncer_update(char *m) {
             bouncer_moby->state = 1;
             DialogRequest_Init(m, bouncer_data);
             bouncer_data->fC = 3.7f;
-            initialize_moby_grounding(m);
+            init_moby_height_range(m);
             break;
         case QWARKS_BOUNCER_UPDATE_DIALOGUE:
             if (Npc_TryStartDialog(m, bouncer_data))

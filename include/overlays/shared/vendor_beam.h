@@ -5,6 +5,6 @@
 
 #include "common.h"
 
-extern void func_L14_00303430(void *);
+extern void draw_electric_beam(void *);
 
 #endif /* OVERLAYS_SHARED_VENDOR_BEAM_H */

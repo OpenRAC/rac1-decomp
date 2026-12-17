@@ -2108,7 +2108,7 @@ void child_sets_controller_update(Moby *moby) {
             moby->state = 1;
             break;
         case 1:
-            if (data->f0 != -1 && test_linked_moby_turn_trigger(pokitaru_mobys_r + (data->f0 << 8))) {
+            if (data->f0 != -1 && is_pack_lock_pressed(pokitaru_mobys_r + (data->f0 << 8))) {
                 moby->state = 2;
             }
             break;
@@ -3031,7 +3031,7 @@ void link_triggered_moby_turn_update(char *moby) {
             private_data[2] = turning_moby->rot.z;
             break;
         case LINKED_TURN_STATE_WAIT_FOR_LINK:
-            if (test_linked_moby_turn_trigger((char *)(pokitaru_mobys_d + (*(int *)private_data << 8)))) {
+            if (is_pack_lock_pressed((char *)(pokitaru_mobys_d + (*(int *)private_data << 8)))) {
                 if (level_frame > 10) {
                     menu_item_enabled_79 = entry_state;
                     turning_moby->state = 2;

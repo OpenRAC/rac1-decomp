@@ -279,8 +279,7 @@ void bolt_pickup_update(Moby *m) {
             gBolts = gBolts + d->f20;
             ((int *)level_bolts)[g_current_level_index_r] = ((int *)level_bolts)[g_current_level_index_r] + d->f20;
             Moby_PlaySound_r(0, 0, m);
-            show_hud_element(HUD_SLOT_BOLTS, HUD_ICON_BOLTS, initialize_bolt_counter_hud,
-                             update_bolt_counter_hud_animation_and_visibility, draw_bolt_counter_hud_panel, &gBolts,
+            show_hud_element(HUD_SLOT_BOLTS, HUD_ICON_BOLTS, init_bolt_hud, update_bolt_hud, draw_bolt_hud, &gBolts,
                              9999999);
             DeleteMoby(m);
             return;
@@ -1607,7 +1606,7 @@ void blarg_bombthrower_update(Moby *moby) {
         int c = d->s132;
         moby->alpha = truncate_float_to_s32_r2(
             (float)c + (float)-c * ((float)(l08_bombthrower_fade_interpolation_divisor_gp - d->s130) / t));
-        spawn_moby_table_puff_pattern(moby);
+        spawn_puffs_along_edges(moby);
         return;
     }
     damage_2D5FA8(moby, find_2D5FA8(moby, 0x330000, 0), &d->health, 0, &hit, &damage, 0, 4);
@@ -1873,7 +1872,7 @@ void blarg_bombthrower_update(Moby *moby) {
                 moby->collision = 0;
                 d->s132 = 40;
                 d->s130 = l08_bombthrower_fade_interpolation_divisor_gp;
-                spawn_moby_table_puff_pattern(moby);
+                spawn_puffs_along_edges(moby);
                 DeleteMoby(moby);
                 return;
             }

@@ -1139,7 +1139,7 @@ char *load_level_gameplay(int arg0) {
     thrown_mine_list[0] = 0;
     decoy_list[0] = 0;
     level_frame_counter = 0;
-    primary_nanotech_ball_moby = 0;
+    nanotech_main_ball = 0;
     if (level_render_state.f0 != 0) {
         *(long *)((int *)&level_render_state.f0->spawn_frame) = *(long *)((int *)&g_hero.moby->spawn_frame);
     }

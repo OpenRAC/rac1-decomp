@@ -45,7 +45,6 @@ extern int generate_random_points_from_shape_entries(void *, int, void *, void *
 extern void get_moby_color(void *, void *, void *, void *);
 extern void get_moby_light_color(void *, void *);
 extern int get_next_moby_in_group(void *, int, int, int);
-extern void hud_weapon_update(void);
 extern void initialize_suck_cannon_hud_counter(void);
 extern float jet_distance(void *, void *);
 extern float lensq_cc2e8(void *);

@@ -1886,7 +1886,7 @@ void HelpHintDirectorUpdate(Moby *moby) {
             for (m2 = novalis_moby_list; m2 != 0; m2 = m2->next) {
                 if (m2->oclass == MOBY_CLASS_NANOTECH_BALL && fast_vec_dist(&m2->pos, &g_hero.motion.pos) < 10.0f &&
                     help_state.state == 0 && help_state.cur == -1 && help_records[1].id == 0 &&
-                    help_records[2].id == 0 && usage_stats[13].count == 0 && is_moby_in_state_one(m2) == 0) {
+                    help_records[2].id == 0 && usage_stats[13].count == 0 && is_nanotech_ball_in_crate(m2) == 0) {
                     if (g_hero.health.hp < hero_max_health) {
                         if (usage_stats[13].count < 0xFFFF) {
                             usage_stats[13].count++;

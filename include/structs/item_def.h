@@ -20,11 +20,14 @@ typedef struct ItemDef {
     s32 anim_held;   /* 0x30 1: the animation goes on until the player lets go */
     s16 pickup_text; /* 0x34 message "got some ammo" (text) */
     s16 pickup_text_one; /* 0x36 the same for one piece */
-    u8 pad38[2];
+    u16 icon;        /* 0x38 HUD_ICON_... */
     s16 ammo_class; /* 0x3A class of its ammo that lies around, 0 or below: none */
     u8 pad3C[2];
     s16 max_gold;    /* 0x3E how often the gold version can be bought (assumed) */
-    u8 pad40[12];
+    u8 pad40[6];
+    s16 ring_text;   /* 0x46 its name in the weapon ring */
+    s16 gold_ring_text; /* 0x48 the same for the gold version */
+    u8 pad4A[2];
 } ItemDef;
 typedef char item_def_size[(sizeof(ItemDef) == 0x4C) ? 1 : -1];
 

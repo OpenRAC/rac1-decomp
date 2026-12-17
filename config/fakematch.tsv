@@ -188,7 +188,12 @@ src/overlays/shared/cutscene_and_movie_playback.c	finish_cutscene	kept	back from
 src/overlays/shared/debug_menu_and_text.c	-	kept	the calls below pass the floats before the text. The registers are the same
 src/overlays/shared/debug_menu_and_text.c	draw_debug_menu	kept	&gold_weapon_purchased. VIA_BASE gives other registers
 src/overlays/shared/debug_menu_and_text.c	update_debug_menu	kept	char and char[] are addressed differently at -G2
-src/overlays/shared/electric_water.c	-	marked	second views of these globals
+src/overlays/shared/electric_water.c	-	kept	a second symbol for the point before, as in points_prev[i] == points[i - 1]
+src/overlays/shared/electric_water.c	-	kept	gSpecialItems, from another symbol
+src/overlays/shared/electric_water.c	-	kept	two ways to the same moby or cuboid
+src/overlays/shared/electric_water.c	electric_water_update	kept	g_hero, from the place of the hero
+src/overlays/shared/electric_water.c	giant_clank_pad_update	kept	`state` is 2 here: GAME_MODE_CUTSCENE, and below HERO_AS_GIANT_CLANK
+src/overlays/shared/electric_water.c	underwater_ring_update	kept	+ save_id
 src/overlays/shared/follow_camera.c	-	kept	sets a float to 0 with an integer store inside a struct, which is how retail clears them
 src/overlays/shared/follow_camera.c	cam_set_eye_offset_tail	kept	swc1, jr, nop: probably a volatile field of a record not known yet
 src/overlays/shared/follow_camera.c	compute_follow_camera_collision_delta	kept	to FollowCameraState.target.origin; retail moves the pointer itself
@@ -271,6 +276,18 @@ src/overlays/shared/morphoray_chicken_and_drones.c	spawn_morphoray_chicken	kept	
 src/overlays/shared/morphoray_chicken_and_drones.c	spawn_morphoray_chicken	kept	.point.z
 src/overlays/shared/morphoray_chicken_and_drones.c	spawn_ryno_rocket	kept	as ints; the same for speed and width
 src/overlays/shared/morphoray_chicken_and_drones.c	spawn_ryno_rocket	kept	coll_hit_result.normal
+src/overlays/shared/nanotech_ball_and_suck_cannon.c	-	kept	a float, declared as a short
+src/overlays/shared/nanotech_ball_and_suck_cannon.c	-	kept	as bytes
+src/overlays/shared/nanotech_ball_and_suck_cannon.c	-	kept	as bytes, and
+src/overlays/shared/nanotech_ball_and_suck_cannon.c	-	kept	declared as a short
+src/overlays/shared/nanotech_ball_and_suck_cannon.c	-	kept	not `count < SUCK_CANNON_ROOM`
+src/overlays/shared/nanotech_ball_and_suck_cannon.c	-	kept	not declared as arrays
+src/overlays/shared/nanotech_ball_and_suck_cannon.c	-	kept	some with the number of the cuboid times 128, some as an array
+src/overlays/shared/nanotech_ball_and_suck_cannon.c	-	kept	the same without NOT_SDA
+src/overlays/shared/nanotech_ball_and_suck_cannon.c	-	kept	the same, but it reads the number of the animation once more
+src/overlays/shared/nanotech_ball_and_suck_cannon.c	CarriedMobyUpdate	kept	the numbers of the cases are one less than those of the states
+src/overlays/shared/nanotech_ball_and_suck_cannon.c	collect_drop_in_suck_beam	kept	g_hero, from the place of the hero
+src/overlays/shared/nanotech_ball_and_suck_cannon.c	process_moby_suck_cannon_suction	kept	the numbers of the cases are one less than those of the states
 src/overlays/shared/npc_dialog_and_pad_history.c	get_dialogue_entry	kept	the callers pass one argument, the definition takes two
 src/overlays/shared/npc_dialog_and_pad_history.c	stream_slot_clear_state	kept	sh, jr, nop: probably a volatile field of a record not known yet
 src/overlays/shared/pause_menu.c	-	kept	states->entries[i]; by its name the 4 bytes before the entries are added later
@@ -281,6 +298,18 @@ src/overlays/shared/projectile_expiry_particles.c	spawn_moby_point_offset_partic
 src/overlays/shared/projectile_expiry_particles.c	spawn_moby_point_offset_particle	marked	volatile: store order unk_09, blend, unk_01, size (6/376 bytes differ without it)
 src/overlays/shared/projectile_expiry_particles.c	spawn_moby_point_offset_particle	marked	volatile: store order unk_09, blend, unk_01, size (6/376 bytes differ without it)
 src/overlays/shared/rocket_and_path_camera.c	initialize_path_camera	kept	by offset. The plain index makes GCC count it in another way
+src/overlays/shared/sentrybot.c	-	kept	a WorldQuad whose corners are moved as one
+src/overlays/shared/sentrybot.c	-	kept	a float, declared as a short
+src/overlays/shared/sentrybot.c	-	kept	a float, then the colours of the four pictures; declared as a short
+src/overlays/shared/sentrybot.c	-	kept	declared as a short
+src/overlays/shared/sentrybot.c	-	kept	gives other bytes
+src/overlays/shared/sentrybot.c	-	kept	goes through `work`
+src/overlays/shared/sentrybot.c	-	kept	ints and floats, declared as shorts
+src/overlays/shared/sentrybot.c	-	kept	ints, declared as shorts
+src/overlays/shared/sentrybot.c	-	kept	push is moved as one
+src/overlays/shared/sentrybot.c	giant_clank_charged_blast_update	kept	the sum is not used here, it is only done when the first two are not so
+src/overlays/shared/sentrybot.c	hero_seeking_mine_update	kept	a switch gives other bytes
+src/overlays/shared/sentrybot.c	underwater_door_update	kept	3.0f, as its bits
 src/overlays/shared/trespasser_and_throwing_gloves.c	-	kept	addressed as if it were small
 src/overlays/shared/trespasser_and_throwing_gloves.c	-	kept	the hit is put together on top of the vectors `away` and `normal`
 src/overlays/shared/trespasser_and_throwing_gloves.c	aim_throw_arc	kept	gold_weapon_purchased[ITEM_BOMB_GLOVE]
@@ -289,6 +318,7 @@ src/overlays/shared/trespasser_and_throwing_gloves.c	decoy_update	kept	kind 1, s
 src/overlays/shared/trespasser_and_throwing_gloves.c	doom_bot_update	kept	HOP_DONE is also DOOM_BOT_RUNS
 src/overlays/shared/trespasser_and_throwing_gloves.c	swingshot_hook_update	kept	g_hero.hide_item
 src/overlays/shared/trigger_switches_and_hoverboard.c	breakable_lamp_update	marked	the distance passes through a second variable; assigned directly,
+src/overlays/shared/vendor_beam.c	draw_electric_beam	kept	it fills in three quads but draws only the first
 src/overlays/shared/vendor_menu.c	open_vendor_menu	kept	pos.y; written by its name, the next line loads its offset too early
 src/overlays/shared/visibomb_and_pyrocitor.c	-	kept	each is one byte, but as a byte the compiler would reach it in another way
 src/overlays/shared/visibomb_and_pyrocitor.c	-	kept	it gives a whole TEX0
@@ -314,12 +344,18 @@ src/overlays/shared/water_pool_and_sand_mouse.c	activate_smaller_amoeboid	marked
 src/overlays/shared/water_pool_and_sand_mouse.c	activate_smaller_amoeboid	marked	volatile: nops stay in the delay slots (28/296 bytes differ without it)
 src/overlays/shared/water_pool_and_sand_mouse.c	gunship_follow_path	marked	duplicating the reset preserves retail's voice-call argument scheduling
 src/overlays/shared/water_pool_and_sand_mouse.c	gunship_follow_path	marked	the never-taken call keeps gcse from propagating &off[1] into the call, so dir
-src/overlays/shared/weapon_hud_and_counters.c	draw_hud_stars	kept	a plain copy is stored in another order
-src/overlays/shared/weapon_hud_and_counters.c	draw_uniform_size_hud_stars	kept	a plain copy is stored in another order
-src/overlays/shared/weapon_hud_and_counters.c	hud_draw_gauge_frame	kept	a plain copy is stored in another order
-src/overlays/shared/weapon_hud_and_counters.c	hud_screen_position	kept	not just !(anchor & HUD_ANCHOR_TOP)
-src/overlays/shared/weapon_hud_and_counters.c	initialize_eight_slot_hud_selector	kept	all four at once
+src/overlays/shared/weapon_hud_and_counters.c	-	kept	as a short the first one is reached through $gp
+src/overlays/shared/weapon_hud_and_counters.c	-	kept	only as a short is its address taken through $gp
+src/overlays/shared/weapon_hud_and_counters.c	draw_air_hud_meter	kept	a plain copy is stored in another order
+src/overlays/shared/weapon_hud_and_counters.c	draw_bolt_hud	kept	e->fade[0] is other code
+src/overlays/shared/weapon_hud_and_counters.c	draw_health_hud	kept	the hero is read through a new pointer each time
+src/overlays/shared/weapon_hud_and_counters.c	draw_morphoray_hud_meter	kept	a plain copy is stored in another order
+src/overlays/shared/weapon_hud_and_counters.c	draw_suck_cannon_hud_gauge	kept	a plain copy is stored in another order
+src/overlays/shared/weapon_hud_and_counters.c	hud_corner_from_anchor	kept	not just !(anchor & HUD_ANCHOR_TOP)
+src/overlays/shared/weapon_hud_and_counters.c	init_quick_select	kept	all four at once
 src/overlays/shared/weapon_hud_and_counters.c	select_moby_context	marked	without volatile, only this store moves, from here to near the end
+src/overlays/shared/weapon_hud_and_counters.c	update_gadgebot_selector	kept	target >> 24 is other code here
+src/overlays/shared/weapon_hud_and_counters.c	update_hud_elements	kept	compared as signed numbers
 src/versions/jp/game/gameplay/freeze/func_001FD3E8.c	update_mode_freeze	kept	the step of the race box, and then the handle of a number on the screen
 src/versions/jp/game/ui/pause/func_0021D7A0.c	update_menu_item_slots	kept	the whole table; with a pointer to the row the code is different
 src/versions/jp/game/ui/pause/func_00220690.c	MissionMenu_DrawObjectives	kept	choice[level]; by its index the sum is the other way round
@@ -351,6 +387,7 @@ src/versions/pal_v1/game/ui/vendor/func_0023A220.c	render_vendor_buy_label_pass	
 src/versions/pal_v1/overlays/l07_umbris/snagglebeast/func_L07_00315528.c	snagglebeast_update	marked	a guess at code v1 had here and later versions dropped. Retail only shows the
 src/versions/pal_v1/overlays/shared/cutscene_and_movie_playback/func_L00_00299250.c	handle_pause_input	kept	this version reads a word just after the state of the card here, not the one that the menu sets
 src/versions/pal_v1/overlays/shared/cutscene_and_movie_playback/func_L00_00299E70.c	finish_cutscene	kept	back from the place to the start of the hero; with pos[2] the code is different
+src/versions/pal_v1/overlays/shared/electric_water/func_L15_002EE458.c	giant_clank_pad_update	kept	`state` is 2 here: GAME_MODE_CUTSCENE, and below HERO_AS_GIANT_CLANK
 src/versions/pal_v1/overlays/shared/mine_bomb_and_debris/func_L00_002AEDD0.c	bomb_update	kept	the third argument of the splash, as a variable: it is one more instruction when GCSE sizes
 src/versions/pal_v1/overlays/shared/pause_menu/func_L00_00284410.c	process_unlock_code_input	marked	the number through memory; as a plain constant it is not kept in a register
 src/versions/pal_v1/overlays/shared/trespasser_and_throwing_gloves/func_L00_002C5688.c	decoy_update	kept	gold_weapon_purchased[ITEM_DECOY_GLOVE]

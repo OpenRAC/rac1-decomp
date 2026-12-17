@@ -4,110 +4,111 @@ extern Moby *D_E1_L15_0015FF58 MACRO_ADDR;
 extern Moby *pads_gp SDATA(D_E1_L15_0015FF58);
 extern int D_E1_L15_0015F574 SDATA(D_E1_L15_0015F574);
 /* The PAL v1.00 version. The shared one, in src/overlays/shared/electric_water.c, says what it does. */
-void giant_clank_pad_update(char *m) {
-    struct GiantClankPadVars *data = (struct GiantClankPadVars *)((Moby *)m)->pvars;
-    Moby *other;
-    Moby *p0;
-    int ns;
-    char *o3;
-    unsigned char *x;
-    unsigned char *b;
-    float V[4];
-    float f;
-    int st;
-    int idx;
-    int v;
-    int gm;
+void giant_clank_pad_update(Moby *m) {
+    GiantClankPadVars *vars = (GiantClankPadVars *)m->pvars;
+    Moby *giant;
+    Moby *hidden;
+    int next_state;
+    MobyClass *class;
+    unsigned char *mission;
+    unsigned char *missions;
+    float pos[4];
+    float ground;
+    int state;
+    int number;
+    int mode;
+    int level;
 
-    st = ((unsigned char *)m)[0x20];
-    switch (st) {
-        case 0:
-            idx = data->target_idx;
-            if (idx == -1) {
+    state = m->state;
+    switch (state) {
+        case GIANT_PAD_STARTS:
+            number = vars->giant;
+            if (number == -1) {
                 DeleteMoby(m);
                 return;
             }
-            p0 = &pads_gp[idx];
-            p0->flags = p0->flags | 1;
-            p0->collision = 0;
-            p0->visible = 0;
+            hidden = &pads_gp[number];
+            hidden->flags = hidden->flags | MOBY_HIDDEN;
+            hidden->collision = 0;
+            hidden->visible = 0;
             if (D_E1_L15_0015ED84 != LEVEL_VELDIN2 ||
-                (b = saved_mission_state, x = b + ((unsigned char *)m)[0xB0], x[0x120] != 255)) {
-                ns = 1;
-                m[0x20] = ns;
+                (missions = saved_mission_state, mission = missions + m->mission, mission[LEVEL_VELDIN2 * 16] != 255)) {
+                next_state = GIANT_PAD_WAITS;
+                m->state = next_state;
             } else {
-                ns = 3;
-                m[0x20] = ns;
+                next_state = GIANT_PAD_IS_USED;
+                m->state = next_state;
             }
-            data->unk_68 = -1;
+            vars->unk_68 = -1;
             return;
-        case 1:
-            m[0x20] = 2;
+        case GIANT_PAD_WAITS:
+            m->state = GIANT_PAD_IS_ON;
             return;
-        case 2:
-            if ((char *)g_hero_r.ground_moby != m)
+        case GIANT_PAD_IS_ON:
+            if (g_hero_r.ground_moby != m)
                 break;
             if (g_hero_r.air_frames.s != 0)
                 break;
-            if (D_E1_0015F5A4 == st)
+            /* KEPT: `state` is 2 here: GAME_MODE_CUTSCENE, and below HERO_AS_GIANT_CLANK */
+            if (D_E1_0015F5A4 == state)
                 break;
             if (g_hero_r.state.current == HERO_STATE_VISIBOMB)
                 break;
-            v = g_hero_r.vehicle_mode;
-            if (v == 0) {
-                try_set_help_message(4, TEXT_ASK_BECOME_GIANT);
-            } else if (v == st) {
+            mode = g_hero_r.vehicle_mode;
+            if (mode == HERO_AS_RATCHET) {
+                try_set_help_message(PROMPT_GIANT_PAD, TEXT_ASK_BECOME_GIANT);
+            } else if (mode == state) {
                 if (D_E1_L15_0015ED84 != LEVEL_VELDIN2)
-                    try_set_help_message(4, TEXT_ASK_BECOME_SMALL);
+                    try_set_help_message(PROMPT_GIANT_PAD, TEXT_ASK_BECOME_SMALL);
             }
             if ((g_controller_state.pressed & PAD_TRIANGLE) == 0)
                 return;
-            if (D_E1_L15_0015F574 != 4)
+            if (D_E1_L15_0015F574 != PROMPT_GIANT_PAD)
                 return;
-            if (g_hero_r.vehicle_mode == HERO_AS_GIANT_CLANK && (gm = D_E1_L15_0015ED84) == 15) {
-                other = D_E1_L15_0015FF58;
-                other += data->target_idx;
-                other->flags = other->flags | 1;
-                other->collision = 0;
-                other->visible = 0;
+            if (g_hero_r.vehicle_mode == HERO_AS_GIANT_CLANK && (level = D_E1_L15_0015ED84) == LEVEL_QUARTU) {
+                giant = D_E1_L15_0015FF58;
+                giant += vars->giant;
+                giant->flags = giant->flags | MOBY_HIDDEN;
+                giant->collision = 0;
+                giant->visible = 0;
                 restore_saved_hero_moby_and_clear_vehicle_mode();
-                MobySetAnimation(other, 0, 0);
-                if (D_E1_L15_0015ED84 == gm) {
+                MobySetAnimation(giant, 0, 0);
+                if (D_E1_L15_0015ED84 == level) {
                     start_scene(9);
                     request_music_track(0, 5);
                 }
                 return;
             }
-            if (g_hero_r.vehicle_mode != 0)
+            if (g_hero_r.vehicle_mode != HERO_AS_RATCHET)
                 return;
 
-            other = D_E1_L15_0015FF58;
-            other += data->target_idx;
-            *(u128_2EE458 *)V = *(u128_2EE458 *)(m + 0x10);
-            f = probe_ground_height(V, 0, 0.5f);
-            V[2] = f + 0.1f;
-            place_hero(V, m + 0x40, HERO_STATE_IDLE, 1);
-            o3 = (char *)other->pclass;
-            other->collision = *(int *)(o3 + 0x10);
-            other->visible = 1;
-            other->flags = other->flags & 0xFFFE;
-            enter_hero_vehicle_mode(2, 90, (char *)other);
+            giant = D_E1_L15_0015FF58;
+            giant += vars->giant;
+            *(Quad128 *)pos = *(Quad128 *)&m->pos;
+            ground = probe_ground_height(pos, 0, 0.5f);
+            pos[2] = ground + 0.1f;
+            place_hero(pos, &m->rot, HERO_STATE_IDLE, 1);
+            class = giant->pclass;
+            giant->collision = class->collision;
+            giant->visible = 1;
+            giant->flags = giant->flags & (0xFFFF & ~MOBY_HIDDEN);
+            enter_hero_vehicle_mode(HERO_AS_GIANT_CLANK, HERO_STATE_GIANT_CLANK_IDLE, (char *)giant);
             if (D_E1_L15_0015ED84 == LEVEL_QUARTU) {
                 start_scene(8);
-                *(u128_2EE458 *)g_hero_r.saved_pos_rot = *(u128_2EE458 *)&g_hero_r.motion.pos;
-                *(u128_2EE458 *)(g_hero_r.saved_pos_rot + 0x10) = *(u128_2EE458 *)&g_hero_r.motion.rot;
+                *(Quad128 *)g_hero_r.saved_pos_rot = *(Quad128 *)&g_hero_r.motion.pos;
+                *(Quad128 *)(g_hero_r.saved_pos_rot + 16) = *(Quad128 *)&g_hero_r.motion.rot;
                 request_music_track(2, 4);
                 return;
             }
             if (D_E1_L15_0015ED84 == LEVEL_VELDIN2) {
                 start_scene(6);
-                *(u128_2EE458 *)g_hero_r.saved_pos_rot = *(u128_2EE458 *)&g_hero_r.motion.pos;
-                *(u128_2EE458 *)(g_hero_r.saved_pos_rot + 0x10) = *(u128_2EE458 *)&g_hero_r.motion.rot;
-                m[0x20] = 3;
+                *(Quad128 *)g_hero_r.saved_pos_rot = *(Quad128 *)&g_hero_r.motion.pos;
+                *(Quad128 *)(g_hero_r.saved_pos_rot + 16) = *(Quad128 *)&g_hero_r.motion.rot;
+                m->state = GIANT_PAD_IS_USED;
             }
             return;
         default:
             return;
     }
-    data->unk_68 = -1;
+    vars->unk_68 = -1;
 }

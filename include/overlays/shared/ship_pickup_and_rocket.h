@@ -5,9 +5,9 @@
 
 #include "common.h"
 
-extern void emit_transformed_2d_vertex_packet(void *, int, int, long, float, float, float, float);
-extern void flag_vendor_item(int);
-extern float interpolate_value_with_repeated_squaring(int, int, float, float, float, float, float);
+extern void draw_turned_shape_2d(void *, int, int, long, float, float, float, float);
+extern void end_path_camera(int);
+extern float ease_between(int, int, float, float, float, float, float);
 extern unsigned char *spawn_ship_pickup(char *position, int moby_class);
 extern int func_L13_002E7E90(void *, void *, float, int, void *, int);
 

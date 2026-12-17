@@ -93,9 +93,8 @@ void handle_pause_input(void) {
         int element;
         element = show_health_hud();
         hud_keep_visible(element, scale_ticks(180));
-        element = show_hud_element(HUD_SLOT_BOLTS, HUD_ICON_BOLTS, (int)initialize_bolt_counter_hud,
-                                   (int)update_bolt_counter_hud_animation_and_visibility,
-                                   (int)draw_bolt_counter_hud_panel, (int)&gBolts, 9999999);
+        element = show_hud_element(HUD_SLOT_BOLTS, HUD_ICON_BOLTS, (int)init_bolt_hud, (int)update_bolt_hud,
+                                   (int)draw_bolt_hud, (int)&gBolts, 9999999);
         hud_keep_visible(element, scale_ticks(180));
     }
     if (map_menu_state_field_24) {

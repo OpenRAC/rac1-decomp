@@ -2194,9 +2194,9 @@ void exit_hero_vehicle_mode(void) {
     }
     g2 = &g_hero;
     if (g2->vehicle_mode == HERO_AS_GIANT_CLANK) {
-        if (g2->vehicle_anim_param != -1) {
-            set_hud_element_flags(g2->vehicle_anim_param, 0);
-            g2->vehicle_anim_param = -1;
+        if (g2->vehicle_hud_element != -1) {
+            set_hud_element_flags(g2->vehicle_hud_element, 0);
+            g2->vehicle_hud_element = -1;
         }
     }
     reset_hero_easing_records();

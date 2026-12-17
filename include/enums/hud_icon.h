@@ -20,10 +20,11 @@ enum HudSlot {
 enum HudIconId {
     HUD_ICON_COUNTER_A = 2000,
     HUD_ICON_COUNTER_B = 2001,
+    HUD_ICON_MORPHORAY_METER = 30003, /* 0 tube, 1 bubble */
     HUD_ICON_HEALTH = 30005,
     HUD_ICON_HEALTH_BUBBLE = 30006, /* 0 to 29 wobble, 30 empty, 31 the panel behind */
     HUD_ICON_NOTICE = 30010,
-    HUD_ICON_STAR = 30015,
+    HUD_ICON_AIR_METER = 30015, /* 0 tube, 1 the same lit up, 2 bubble; also the tube of the Suck Cannon */
     HUD_ICON_BOLTS = 30030,
     HUD_ICON_BOLT_SPIN = 30031, /* 30 frames */
     HUD_ICON_GAUGE = 30040, /* 0 frame, 1 bar, 2 vehicle weapon */

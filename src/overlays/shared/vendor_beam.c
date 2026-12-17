@@ -1,166 +1,145 @@
-/* Starts at 0x00303430 (was vendor_00303430.c). */
-/* Level 14 code: draw_electric_beam in a file of its own, built with -fno-sched-spec
- * (config/file_cflags.txt). The functions of vendor_002B2A28.c do not build
- * with it (emit_moby_offset_particles changes), so it was another object in retail
- * (docs/build/build-fidelity.md, rule 2). */
+/*
+ * The drawing of the electric beam of Oltanis; the rest of it is in plasmabot.c.
+ *
+ * It is a file of its own, built with -fno-sched-spec (config/file_cflags.txt): the functions before it do not build
+ * with that (emit_moby_offset_particles changes), so it was another object in retail (docs/build/build-fidelity.md,
+ * rule 2).
+ */
 #include "common.h"
 #include "structs/moby.h"
+#include "structs/cuboid.h"
+#include "structs/gs_packet.h"
+#include "structs/world_quad.h"
+#include "pvars/electric_beam.h"
 #include "data/level_14.h"
 #include "asm_functions/executable.h"
 #include "game/math/fastfunc.h"
 #include "asm_functions/shared_levels.h"
-
-typedef struct Pkt {
-    float corner[4][4];
-    unsigned int color[4];
-    float uv[4][2];
-    long zero;
-    long tex;
-    long state;
-    long flags;
-} Pkt;
+#include "overlays/shared/vendor_beam.h"
 
 u64 GetEffectTex_v(s32) __asm__("func_001F4868");
 
-typedef struct {
-    float v[8][4];
-} Frame;
-extern char *l14_cuboids MACRO_ADDR;
-
+extern LevelCuboid *l14_cuboids MACRO_ADDR;
 extern float electric_beam_base_uv[][2];
 extern int electric_beam_effect_texture_index_gp SDATA(electric_beam_effect_texture_index_gp);
+/* How it mixes with what is behind it: GS_REG_ALPHA is (A - B) * C + D. */
 extern int electric_beam_blend_minuend_selector_gp SDATA(electric_beam_blend_minuend_selector_gp);
 extern int electric_beam_blend_subtrahend_selector_gp SDATA(electric_beam_blend_subtrahend_selector_gp);
 extern int electric_beam_blend_alpha_factor_selector_gp SDATA(electric_beam_blend_alpha_factor_selector_gp);
 extern int electric_beam_blend_addend_selector_gp SDATA(electric_beam_blend_addend_selector_gp);
 
-typedef struct {
-    int idx;
-    char pad4[16];
-    int color;
-    unsigned char cnt[4];
-    char pad1c[4];
-    float pts[64][4];
-    float seg[4][4][4];
-} D_03430;
+#define BEAM_HALF_WIDTH 0.1f
 
-/* Draws the vendor's beam effect. */
-void draw_electric_beam(char *m) {
-    D_03430 *d = ((D_03430 *)((Moby *)m)->pvars);
-    Pkt P[3];
-    float M1[16] __attribute__((aligned(16)));
-    float M2[16] __attribute__((aligned(16)));
-    float v230[4] __attribute__((aligned(16)));
-    float v240[4] __attribute__((aligned(16)));
-    float v250[4] __attribute__((aligned(16)));
-    float v260[4] __attribute__((aligned(16)));
-    float v270[4] __attribute__((aligned(16)));
-    long tex;
-    long flags;
-    int j, n, k;
-    int c;
-    int t;
-
-    euler_to_matrix(M1, ((Frame *)l14_cuboids)[d->idx].v[7]);
-    matrix_from_basis_rows(M2, M1);
-    qcopy_nc(&M1[12], ((Frame *)l14_cuboids)[d->idx].v[3]);
-    FastVecSub(v230, oltanis_camera_pos, ((Frame *)l14_cuboids)[d->idx].v[3]);
-    transform_vector_by_basis(v230, v230, M2);
-    tex = GetEffectTex_v(electric_beam_effect_texture_index_gp);
-    flags = (long)electric_beam_blend_minuend_selector_gp | ((long)electric_beam_blend_subtrahend_selector_gp << 2) |
-            ((long)electric_beam_blend_alpha_factor_selector_gp << 4) |
-            ((long)electric_beam_blend_addend_selector_gp << 6) | (0x8000L << 24);
-    P[2].state = 0xFF9000000260L;
-    P[1].state = 0xFF9000000260L;
-    P[0].state = 0xFF9000000260L;
-    P[2].tex = tex;
-    P[1].tex = tex;
-    P[0].tex = tex;
-    P[2].zero = 0;
-    P[1].zero = 0;
-    P[0].zero = 0;
-    P[2].flags = flags;
-    P[1].flags = flags;
-    P[0].flags = flags;
-    for (t = 0; t < 4; t++) {
-        float v = electric_beam_base_uv[t][1];
-        int col;
-        P[2].uv[t][1] = v;
-        P[1].uv[t][1] = v;
-        P[0].uv[t][1] = v;
-        col = d->color;
-        P[2].color[t] = col;
-        P[1].color[t] = col;
-        P[0].color[t] = col;
+/* Puts corner `corner` of the quad beside a point: the first two at one end of the piece, the others at the other end. */
+#define SET_CORNER(place, side)                                                 \
+    {                                                                           \
+        qcopy(quads[0].corner[corner], place);                                  \
+        if (corner & 1)                                                         \
+            FastVecAdd(quads[0].corner[corner], quads[0].corner[corner], side); \
+        else                                                                    \
+            FastVecSub(quads[0].corner[corner], quads[0].corner[corner], side); \
     }
-    clear_u64_value(v250);
+
+/* Draws the beam and its branches as flat pieces that are turned to the camera.
+   KEPT: it fills in three quads but draws only the first. */
+void draw_electric_beam(void *moby) {
+    ElectricBeamVars *vars = (ElectricBeamVars *)((Moby *)moby)->pvars;
+    WorldQuad quads[3];
+    float matrix[4][4] __attribute__((aligned(16)));
+    float to_beam[4][4] __attribute__((aligned(16)));
+    float camera[4] __attribute__((aligned(16))); /* as the beam sees it */
+    float start_side[4] __attribute__((aligned(16)));
+    float end_side[4] __attribute__((aligned(16)));
+    float to_point[4] __attribute__((aligned(16)));
+    float along[4] __attribute__((aligned(16)));
+    long tex0;
+    long alpha;
+    int branch, piece, corner;
+    int branch_at;
+    int i;
+
+    euler_to_matrix(matrix, &l14_cuboids[vars->cuboid].rot);
+    matrix_from_basis_rows(to_beam, matrix);
+    qcopy_nc(matrix[3], &l14_cuboids[vars->cuboid].pos);
+    FastVecSub(camera, oltanis_camera_pos, &l14_cuboids[vars->cuboid].pos);
+    transform_vector_by_basis(camera, camera, to_beam);
+    tex0 = GetEffectTex_v(electric_beam_effect_texture_index_gp);
+    alpha = (long)electric_beam_blend_minuend_selector_gp | ((long)electric_beam_blend_subtrahend_selector_gp << 2) |
+            ((long)electric_beam_blend_alpha_factor_selector_gp << 4) |
+            ((long)electric_beam_blend_addend_selector_gp << 6) | GS_BLEND_FIXED(128);
+    quads[2].tex1 = GS_TEX1_SMOOTH;
+    quads[1].tex1 = GS_TEX1_SMOOTH;
+    quads[0].tex1 = GS_TEX1_SMOOTH;
+    quads[2].tex0 = tex0;
+    quads[1].tex0 = tex0;
+    quads[0].tex0 = tex0;
+    quads[2].clamp = GS_CLAMP_REPEAT;
+    quads[1].clamp = GS_CLAMP_REPEAT;
+    quads[0].clamp = GS_CLAMP_REPEAT;
+    quads[2].alpha = alpha;
+    quads[1].alpha = alpha;
+    quads[0].alpha = alpha;
+    for (i = 0; i < 4; i++) {
+        float v = electric_beam_base_uv[i][1];
+        int color;
+        quads[2].uv[i][1] = v;
+        quads[1].uv[i][1] = v;
+        quads[0].uv[i][1] = v;
+        color = vars->color;
+        quads[2].color[i] = color;
+        quads[1].color[i] = color;
+        quads[0].color[i] = color;
+    }
+    clear_u64_value(end_side);
     {
-        int i;
-        for (i = 0; i < 31; i++) {
-            qcopy(v240, v250);
-            if (i < 30) {
-                FastVecSub(v270, d->pts[i], d->pts[i + 2]);
-                FastVecSub(v260, d->pts[i + 1], v230);
-                FastVecCross(v250, v260, v270);
-                vec_scale_to_length(v250, v250, 0.1f);
+        int piece;
+        for (piece = 0; piece < BEAM_POINTS - 1; piece++) {
+            qcopy(start_side, end_side);
+            if (piece < BEAM_POINTS - 2) {
+                FastVecSub(along, &vars->point[piece], &vars->point[piece + 2]);
+                FastVecSub(to_point, &vars->point[piece + 1], camera);
+                FastVecCross(end_side, to_point, along);
+                vec_scale_to_length(end_side, end_side, BEAM_HALF_WIDTH);
             } else {
-                clear_u64_value(v250);
+                clear_u64_value(end_side);
             }
-            for (k = 0; k < 4; k++) {
-                if (k < 2) {
-                    qcopy(P[0].corner[k], d->pts[i]);
-                    if (k & 1)
-                        FastVecAdd(P[0].corner[k], P[0].corner[k], v240);
-                    else
-                        FastVecSub(P[0].corner[k], P[0].corner[k], v240);
-                } else {
-                    qcopy(P[0].corner[k], d->pts[i + 1]);
-                    if (k & 1)
-                        FastVecAdd(P[0].corner[k], P[0].corner[k], v250);
-                    else
-                        FastVecSub(P[0].corner[k], P[0].corner[k], v250);
-                }
-                P[0].uv[k][0] = electric_beam_base_uv[k][0] + IntToFloat(i - i / 4 * 4) * 0.25f;
+            for (corner = 0; corner < 4; corner++) {
+                if (corner < 2)
+                    SET_CORNER(&vars->point[piece], start_side)
+                else
+                    SET_CORNER(&vars->point[piece + 1], end_side)
+                quads[0].uv[corner][0] = electric_beam_base_uv[corner][0] + IntToFloat(piece - piece / 4 * 4) * 0.25f;
             }
-            draw_world_quad(&P[0], M1, 0);
+            draw_world_quad(&quads[0], matrix, 0);
         }
     }
-    for (j = 0; j < 4; j++) {
-        clear_u64_value(v250);
-        c = d->cnt[j];
-        if (c >= 31)
+    for (branch = 0; branch < BEAM_BRANCHES; branch++) {
+        clear_u64_value(end_side);
+        branch_at = vars->branch_at[branch];
+        if (branch_at >= BEAM_POINTS - 1)
             continue;
-        if (c <= -1)
+        if (branch_at <= -1)
             continue;
-        for (n = 0; n < 3; n++) {
-            qcopy(v240, v250);
-            if (n < 2) {
-                FastVecSub(v270, d->seg[n][j], d->seg[n + 2][j]);
-                FastVecSub(v260, d->seg[n + 1][j], v230);
-                FastVecCross(v250, v260, v270);
-                vec_scale_to_length(v250, v250, 0.1f);
+        for (piece = 0; piece < BEAM_BRANCH_POINTS - 1; piece++) {
+            qcopy(start_side, end_side);
+            if (piece < BEAM_BRANCH_POINTS - 2) {
+                FastVecSub(along, &vars->branch[piece][branch], &vars->branch[piece + 2][branch]);
+                FastVecSub(to_point, &vars->branch[piece + 1][branch], camera);
+                FastVecCross(end_side, to_point, along);
+                vec_scale_to_length(end_side, end_side, BEAM_HALF_WIDTH);
             } else {
-                clear_u64_value(v250);
+                clear_u64_value(end_side);
             }
-            if (n == 0)
-                qcopy(v240, v250);
-            for (k = 0; k < 4; k++) {
-                if (k < 2) {
-                    qcopy(P[0].corner[k], d->seg[n][j]);
-                    if (k & 1)
-                        FastVecAdd(P[0].corner[k], P[0].corner[k], v240);
-                    else
-                        FastVecSub(P[0].corner[k], P[0].corner[k], v240);
-                } else {
-                    qcopy(P[0].corner[k], d->seg[n + 1][j]);
-                    if (k & 1)
-                        FastVecAdd(P[0].corner[k], P[0].corner[k], v250);
-                    else
-                        FastVecSub(P[0].corner[k], P[0].corner[k], v250);
-                }
-                P[0].uv[k][0] = electric_beam_base_uv[k][0] + IntToFloat(n - n / 4 * 4) * 0.25f;
+            if (piece == 0)
+                qcopy(start_side, end_side);
+            for (corner = 0; corner < 4; corner++) {
+                if (corner < 2)
+                    SET_CORNER(&vars->branch[piece][branch], start_side)
+                else
+                    SET_CORNER(&vars->branch[piece + 1][branch], end_side)
+                quads[0].uv[corner][0] = electric_beam_base_uv[corner][0] + IntToFloat(piece - piece / 4 * 4) * 0.25f;
             }
-            draw_world_quad(&P[0], M1, 0);
+            draw_world_quad(&quads[0], matrix, 0);
         }
     }
 }

@@ -191,8 +191,7 @@ void update_vendor_purchase(void) {
                             vendor_menu.ammo_hud = show_hud_element(
                                 HUD_SLOT_AMMO | HUD_KEEP_VISIBLE | HUD_SWAP_AT_ONCE,
                                 vendor_menu.rows[vendor_menu.selected].item + HUD_ICON_WEAPON_FIRST,
-                                initialize_numeric_hud_timer_and_base_dimensions, Hud_UpdateCounter,
-                                draw_weapon_ammo_hud_panel,
+                                init_hud_counter_no_offset, Hud_UpdateCounter, draw_weapon_ammo_hud,
                                 &weapon_ammo_counts[vendor_menu.rows[vendor_menu.selected].item],
                                 item_price_table[vendor_menu.rows[vendor_menu.selected].item].max_ammo);
                         } else {

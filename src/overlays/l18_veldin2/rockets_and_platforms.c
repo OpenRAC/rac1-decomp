@@ -2532,7 +2532,7 @@ void drek_boss_electric_ball_update(char *moby) {
             FastVecAdd(q, q, p);
             initialize_electric_bolt_effect_if_requested(moby);
             update_electric_bolt_geometry_and_particles(moby);
-            AddDrawCallback((void (*)(void))draw_electric_water_bolt_effect, moby);
+            AddDrawCallback((void (*)(void))draw_water_bolt, moby);
             if (len < lim) {
                 spawn_explosion_burst(moby);
                 DeleteMoby(moby);

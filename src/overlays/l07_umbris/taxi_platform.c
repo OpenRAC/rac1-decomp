@@ -1002,7 +1002,7 @@ void machinegun_turret_projectile_update(Moby *m) {
                 vec_scale_to_length(&dir, &dir, FastVecLength(&spark) * 0.1f);
                 FastVecAdd(&dir, &spark, &dir);
                 vec_scale_to_length(&dir, &dir, random_float_between(g_frame_time + g_frame_time, g_frame_time * 4.0f));
-                spawn_projectile_expiry_particle(&m->pos, &dir);
+                spawn_puff_particle(&m->pos, &dir);
             }
         }
         DeleteMoby(m);
@@ -1082,7 +1082,7 @@ typedef struct {
 } DebrisVars;
 
 extern struct Moby *debris_target_r __asm__("D_L07_00173F58");
-extern char debris_far_point[];
+extern char umbris_camera_pos[];
 extern float g_frame_time_sq MACRO_ADDR;
 
 /* Debris update: moves and spins it, bursts it on impact, removes it out of bounds.
@@ -1105,7 +1105,7 @@ void bombomatic_bomb_update(struct Moby *m) {
                 if (d->variant % 3 == 0) {
                     size = 10.0f;
                 }
-                if (vec_distance_xy(pos, debris_far_point) > 50.0f) {
+                if (vec_distance_xy(pos, umbris_camera_pos) > 50.0f) {
                     if (d->variant & 1) {
                         spawn_explosion(m, d, 0, 2.0f, 1.0f, 1, 2, 3, 0.0f, 0.0f, 1000.0f, 1.3f, -1, size, 0, 1, -1, 0);
                     } else {
@@ -1592,7 +1592,7 @@ void ocean_umbris_update(unsigned char *moby) {
             ((Moby *)moby)->update_dist = 255;
             break;
         case 1:
-            if (!is_point_inside_clip_volume(debris_far_point, *((int *)((Moby *)moby)->pvars))) {
+            if (!is_point_inside_clip_volume(umbris_camera_pos, *((int *)((Moby *)moby)->pvars))) {
                 AddDrawCallback((void *)register_audio_stream_callback, moby);
             }
             break;
@@ -1625,7 +1625,7 @@ void bombomatic_update(char *m) {
     }
     d = ((char *)((Moby *)m)->pvars);
     if (((Moby *)m)->visible != 0) {
-        if (fast_vec_dist(&((Moby *)m)->pos, debris_far_point) < 27.0f) {
+        if (fast_vec_dist(&((Moby *)m)->pos, umbris_camera_pos) < 27.0f) {
             set_ground_height_band(m);
             ((Moby *)m)->shadow_range = 21;
         }
@@ -1734,9 +1734,9 @@ eb20:
             if (FastDecTimer(&((struct BombomaticVars *)d)->move_timer) != 0) {
                 ((struct BombomaticVars *)d)->move_timer = scale_ticks(7);
                 if (((Moby *)m)->visible == 0) {
-                    if (!(vec_distance_xy(&((Moby *)m)->pos, debris_far_point) < 90.0f &&
+                    if (!(vec_distance_xy(&((Moby *)m)->pos, umbris_camera_pos) < 90.0f &&
                           (((struct BombomaticVars *)d)->flags & 1) != 0)) {
-                        if (!(vec_distance_xy(&((Moby *)m)->pos, debris_far_point) < 40.0f)) {
+                        if (!(vec_distance_xy(&((Moby *)m)->pos, umbris_camera_pos) < 40.0f)) {
                             goto eeE4;
                         }
                     }
@@ -1816,7 +1816,7 @@ unsigned char *spawn_fading_ring_effect(int a, void *pos, int b, float f0, float
         *(int *)(data + 0x18) = b;
         *(float *)(data + 0x1C) = f4;
         ((Moby *)moby)->flags |= 0x200;
-        g = debris_far_point;
+        g = umbris_camera_pos;
         h = g - 0x140;
         *(float *)(h + 0x160) = 0.3f - vec_distance_xy(&((Moby *)moby)->pos, g) / 100.0f;
         *(int *)(h + 0x168) = scale_ticks(20);
@@ -3446,14 +3446,14 @@ void configure_timed_point_light(float radius, void *moby_, void *obj_, short pa
 }
 
 /* Shakes the camera for 20 frames (shake channel 0), up to 0.1 when the moby is at the camera and none from 80 units
- * away. debris_far_point is the level camera's position (CameraSystem.pos), so state is the camera block and the
+ * away. umbris_camera_pos is the level camera's position (CameraSystem.pos), so state is the camera block and the
  * two stores are shake[0].frames and shake[0].amplitude. The pad is not touched. */
 void camera_shake_by_distance(char *moby) {
-    float distance = fast_vec_dist(moby + 0x10, debris_far_point);
+    float distance = fast_vec_dist(moby + 0x10, umbris_camera_pos);
     char *state;
     if (distance > 80.0f)
         distance = 80.0f;
-    state = debris_far_point - 0x140;
+    state = umbris_camera_pos - 0x140;
     *(int *)(state + 0x168) = 20;
     *(float *)(state + 0x160) = ((80.0f - distance) / 80.0f) * 0.1f;
 }

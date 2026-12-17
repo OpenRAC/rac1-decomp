@@ -5,9 +5,9 @@
 
 #include "common.h"
 
-extern void collect_mobies_around_tracked_objects(void *, int, int);
-extern void effect_slots_fire(void *, void *, void *, float);
-extern void initialize_moby_grounding(void *);
-extern void reset_shot_tracking(void *);
+extern void hit_with_flame(void *, int, int);
+extern void fire_flame(void *, void *, void *, float);
+extern void init_moby_height_range(void *);
+extern void reset_flame_shots(void *);
 
 #endif /* OVERLAYS_SHARED_SHOT_TRACKING_H */

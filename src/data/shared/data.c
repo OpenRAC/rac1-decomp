@@ -1167,7 +1167,7 @@ u8 D_00141590[360] DATA_SECTION(D_00141590) = {0};
 
 u8 health_hud_bank_data[24] DATA_SECTION(D_001416F8) = {0};
 
-int radial_select_choice[6] DATA_SECTION(D_00141710) = {0};
+int gadgebot_command_chosen[6] DATA_SECTION(D_00141710) = {0};
 
 u8 D_00141728[56] DATA_SECTION(D_00141728) = {0};
 

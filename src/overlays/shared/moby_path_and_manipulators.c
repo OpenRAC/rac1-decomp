@@ -907,7 +907,7 @@ typedef struct MobyBound {
     u8 padb[5];
     f32 height; /* 0x10: aim height above the moby position */
 } MobyBound;
-extern struct Moby *suck_moby_list MACRO_ADDR;
+extern struct Moby *updated_mobys MACRO_ADDR;
 extern u8 g_debug_camera_r[] __asm__("D_L00_00166EC0");
 
 void func_00215C00_64140(Vec4 *, float, float, float) __asm__("func_00215C00");
@@ -930,7 +930,7 @@ struct Moby *select_auto_aim_target_moby(void *ignore, Vec4 *pos_in, Vec4 *dir_i
     *yaw = fast_atan2(dp->f[0], dp->f[1]);
     *pitch = -fast_atan2(vector_length_xy(dp), dp->f[2]);
 
-    for (m = suck_moby_list; m != 0; m = m->next) {
+    for (m = updated_mobys; m != 0; m = m->next) {
         MobyBound *b;
         f32 t_yaw, t_pitch, dist, ang;
         if ((s8)m->state < 0)
@@ -1376,8 +1376,8 @@ void update_timed_hud_visibility(void) {
         (*(int *)&timed_hud_handle) = -1;
     } else if ((*(int *)&timed_hud_handle) == -1) {
         (*(int *)&timed_hud_handle) =
-            show_hud_element(HUD_SLOT_TEXT, 0, (void *)((char *)draw_uniform_size_hud_stars + 0x340),
-                             DefaultVtbl_DeleteMoby, draw_hud_text_panel, 0, 0);
+            show_hud_element(HUD_SLOT_TEXT, 0, (void *)((char *)draw_morphoray_hud_meter + 0x340),
+                             DefaultVtbl_DeleteMoby, draw_text_hud, 0, 0);
     } else {
         hud_keep_visible((*(int *)&timed_hud_handle), 10);
     }

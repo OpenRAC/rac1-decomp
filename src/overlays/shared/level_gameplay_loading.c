@@ -589,7 +589,7 @@ extern int gDebugFreeCamLvl[];
 extern short thrown_mine_list[];
 extern short decoy_list[];
 extern int level_frame_counter MACRO_ADDR;
-extern int primary_nanotech_ball_moby MACRO_ADDR;
+extern int nanotech_main_ball MACRO_ADDR;
 extern int glove_of_doom_ring_index MACRO_ADDR;
 extern char level_render_setup_packet_default[];
 extern char level_render_setup_packet_alt[];
@@ -1782,7 +1782,7 @@ char *load_level_gameplay(int arg0) {
     thrown_mine_list[0] = 0;
     decoy_list[0] = 0;
     level_frame_counter = 0;
-    primary_nanotech_ball_moby = 0;
+    nanotech_main_ball = 0;
     {
         int i;
 

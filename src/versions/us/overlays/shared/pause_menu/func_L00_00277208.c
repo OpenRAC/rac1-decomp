@@ -125,12 +125,12 @@ void initialize_pause_menu(void) {
     if (level_menu_system.state == MENU_MAP || level_menu_system.state == MENU_PLANETS) {
         initialize_render_archive_transfer();
     }
-    apply_group_entry_adjustment(0);
+    unlink_hud_bank(0);
     if (level_menu_system.state == MENU_MAP || level_menu_system.state == MENU_PLANETS ||
         level_menu_system.state == 18) {
-        decompress_and_relocate_selected_groups(1);
+        unpack_hud_banks(1);
     } else {
-        decompress_and_relocate_selected_groups(0);
+        unpack_hud_banks(0);
     }
     transfer_draw_buffer_chunks(level_menu_system.background, draw_buffer_address, frame_size << 11);
     texture = g_gs_texture_allocation_start;

@@ -1459,7 +1459,7 @@ void constructorbot_update(unsigned char *raw) {
             data->walk_d8 = 2.0f;
             data->f20 = 3.0f;
             clear_u64_value(data->velocity);
-            reset_shot_tracking((char *)data->shots);
+            reset_flame_shots((char *)data->shots);
             switch (data->start) {
                 case L02_BOT_START_SELECT_ATTACK_OR_WANDER:
                 default:
@@ -1638,14 +1638,14 @@ void constructorbot_update(unsigned char *raw) {
             direction[0] = FastCos(fast_atan2(position[0] - moby->pos.x, position[1] - moby->pos.y));
             direction[1] = FastSin(fast_atan2(position[0] - moby->pos.x, position[1] - moby->pos.y));
             direction[2] = -0.1f;
-            effect_slots_fire(data->shots, position, direction, constructorbot_attack_shot_nominal_length_gp);
+            fire_flame(data->shots, position, direction, constructorbot_attack_shot_nominal_length_gp);
             direction[3] = 5627.925f;
             direction[2] = 1.0f;
             InitDirectionalHitQuery_v(shot, (int)moby, 0x10001, direction, 1.0f);
             shot[0x18] = 5;
             shot[0x19] = 1;
             *(short *)(shot + 0x1A) = *(u16 *)&moby->oclass;
-            collect_mobies_around_tracked_objects(data->shots, (int)moby, (int)shot);
+            hit_with_flame(data->shots, (int)moby, (int)shot);
             if (moby->anim_flags & 2) {
                 moby->anim_speed = 1.0f;
                 moby->state = 13;

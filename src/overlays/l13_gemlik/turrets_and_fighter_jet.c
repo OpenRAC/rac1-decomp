@@ -2035,13 +2035,13 @@ int select_fighter_jet_target_and_draw_indicators(int a, char *p, char *a2, void
                             float x = (v[0] - scr[4]) * 0.0625f;
                             float y = (v[1] - scr[5]) * 0.0625f;
                             float ang = normalize_angle(IntToFloat(gemlik_frame_count) / 20.0f);
-                            emit_transformed_2d_vertex_packet(tab, 30, 0xFFFFF3, 0x500000FF, x, y, 1.0f, ang);
+                            draw_turned_shape_2d(tab, 30, 0xFFFFF3, 0x500000FF, x, y, 1.0f, ang);
                         }
                         {
                             float x = (v[0] - scr[4]) * 0.0625f;
                             float y = (v[1] - scr[5]) * 0.0625f;
                             float ang = normalize_angle(IntToFloat(gemlik_frame_count) / 20.0f);
-                            emit_transformed_2d_vertex_packet(tab, 30, 0xFFFFF3, 0x500000FF, x, y, 1.3f, -ang);
+                            draw_turned_shape_2d(tab, 30, 0xFFFFF3, 0x500000FF, x, y, 1.3f, -ang);
                         }
                     }
                 }
@@ -2075,18 +2075,17 @@ int select_fighter_jet_target_and_draw_indicators(int a, char *p, char *a2, void
                                 float x = (v[0] - scr[4]) * 0.0625f;
                                 float y = (v[1] - scr[5]) * 0.0625f;
                                 float ang = normalize_angle(IntToFloat(gemlik_frame_count) / 20.0f);
-                                emit_transformed_2d_vertex_packet(tab, 30, 0xFFFFF3, 0x500000FF, x, y, 1.0f, ang);
+                                draw_turned_shape_2d(tab, 30, 0xFFFFF3, 0x500000FF, x, y, 1.0f, ang);
                             }
                             {
                                 float x = (v[0] - scr[4]) * 0.0625f;
                                 float y = (v[1] - scr[5]) * 0.0625f;
                                 float ang = normalize_angle(IntToFloat(gemlik_frame_count) / 20.0f);
-                                emit_transformed_2d_vertex_packet(tab, 30, 0xFFFFF3, 0x500000FF, x, y, 1.3f, -ang);
+                                draw_turned_shape_2d(tab, 30, 0xFFFFF3, 0x500000FF, x, y, 1.3f, -ang);
                             }
                         } else {
-                            emit_transformed_2d_vertex_packet(&l13_fighter_jet_offscreen_arrow_vertices, 3, 0xFFFFF3,
-                                                              (c << 24) | 0x8000, u[0], u[1], 240.0f / dist + 1.5f,
-                                                              ang);
+                            draw_turned_shape_2d(&l13_fighter_jet_offscreen_arrow_vertices, 3, 0xFFFFF3,
+                                                 (c << 24) | 0x8000, u[0], u[1], 240.0f / dist + 1.5f, ang);
                         }
                     }
                     draw_fighter_jet_radar_icon(a3, a2, m, 0, 0x75808080, *(int *)(p + 0x104));
@@ -2104,8 +2103,8 @@ int select_fighter_jet_target_and_draw_indicators(int a, char *p, char *a2, void
                             float x = (v[0] - scr[4]) * 0.0625f;
                             float y = (v[1] - scr[5]) * 0.0625f;
                             float ang = normalize_angle(IntToFloat(gemlik_frame_count) / 20.0f);
-                            emit_transformed_2d_vertex_packet(fighter_jet_target_marker_vertices, 30, 0xFFFFF3,
-                                                              0xFF00FF00, x, y, 1.0f, -ang);
+                            draw_turned_shape_2d(fighter_jet_target_marker_vertices, 30, 0xFFFFF3, 0xFF00FF00, x, y,
+                                                 1.0f, -ang);
                         }
                     }
                     draw_fighter_jet_radar_icon(a3, a2, m, 1, 0x75808080, *(int *)(p + 0x104));
@@ -2119,8 +2118,8 @@ int select_fighter_jet_target_and_draw_indicators(int a, char *p, char *a2, void
                             float x = (v[0] - scr[4]) * 0.0625f;
                             float y = (v[1] - scr[5]) * 0.0625f;
                             float ang = normalize_angle(IntToFloat(gemlik_frame_count) / 20.0f);
-                            emit_transformed_2d_vertex_packet(fighter_jet_target_marker_vertices, 30, 0xFFFFF3,
-                                                              0xFF00FF00, x, y, 1.0f, -ang);
+                            draw_turned_shape_2d(fighter_jet_target_marker_vertices, 30, 0xFFFFF3, 0xFF00FF00, x, y,
+                                                 1.0f, -ang);
                         }
                     }
                     draw_fighter_jet_radar_icon(a3, a2, m, 1, 0x75808080, *(int *)(p + 0x104));
@@ -2572,16 +2571,14 @@ void PlayerFighterFlight(void *a0, void *a1) {
     }
 
     d = vec_distance_xy(m->pos, &fighter_jet_steering_reference_position);
-    o->f38 = interpolate_value_with_repeated_squaring(
-        1, 5, d, o->f38, fast_atan2(target[0] - m->pos[0], target[1] - m->pos[1]), 50.0f, lenB);
-    m->r48 = interpolate_value_with_repeated_squaring(
-        1, 5, d, m->r48, fast_atan2(target[0] - m->pos[0], target[1] - m->pos[1]), 50.0f, lenB);
+    o->f38 = ease_between(1, 5, d, o->f38, fast_atan2(target[0] - m->pos[0], target[1] - m->pos[1]), 50.0f, lenB);
+    m->r48 = ease_between(1, 5, d, m->r48, fast_atan2(target[0] - m->pos[0], target[1] - m->pos[1]), 50.0f, lenB);
     e1 = absolute_float(target[2] - m->pos[2]);
-    o->f34 = interpolate_value_with_repeated_squaring(
-        1, 5, e1, o->f34, -fast_atan2(vec_distance_xy(m->pos, target), target[2] - m->pos[2]), 50.0f, lenA);
+    o->f34 = ease_between(1, 5, e1, o->f34, -fast_atan2(vec_distance_xy(m->pos, target), target[2] - m->pos[2]), 50.0f,
+                          lenA);
     e2 = absolute_float(target[2] - m->pos[2]);
-    m->r44 = interpolate_value_with_repeated_squaring(
-        1, 5, e2, m->r44, -fast_atan2(vec_distance_xy(m->pos, target), target[2] - m->pos[2]), 50.0f, lenA);
+    m->r44 = ease_between(1, 5, e2, m->r44, -fast_atan2(vec_distance_xy(m->pos, target), target[2] - m->pos[2]), 50.0f,
+                          lenA);
     BuildSphericalOffset(dir, o->speed, o->f38, -o->f34);
     vec_scale_to_length(o->v10, dir, 1.0f);
     qcopy(old, m->pos);

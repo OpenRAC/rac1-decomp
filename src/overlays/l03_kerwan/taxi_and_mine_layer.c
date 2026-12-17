@@ -1355,7 +1355,7 @@ void helga_update(struct Moby *m) {
             talk->script = helga_dialogue_script;
             v->talk.unk48 = 5;
             ((void (*)(struct Moby *, struct TalkState_hg *))DialogRequest_Init)(m, talk);
-            initialize_moby_grounding(m);
+            init_moby_height_range(m);
             break;
         case 1:
             if (Npc_TryStartDialog(m, talk)) {
@@ -1717,7 +1717,7 @@ void big_al_update(struct Moby *m) {
             m->spawn_frame = *(u64 *)(*(char **)&hero_globals_base[0x2E9D] + 0x38);
             m->state = 1;
             DialogRequest_Init(m, &v->talk);
-            initialize_moby_grounding(m);
+            init_moby_height_range(m);
             if (gHaveHeliPack[0] != 0) {
                 v->talk.unk36 = -1;
             }
@@ -2053,8 +2053,8 @@ void update_rail_lift_help_and_hud(char *m, int mode) {
     }
     h = d->unk_A4;
     if (h == -1) {
-        d->unk_A4 = show_hud_element(HUD_SLOT_TEXT, 0, (int)initialize_numeric_hud_element, (int)DefaultVtbl_DeleteMoby,
-                                     (int)draw_hud_text_panel, 0, 0);
+        d->unk_A4 = show_hud_element(HUD_SLOT_TEXT, 0, (int)init_hud_counter_short, (int)DefaultVtbl_DeleteMoby,
+                                     (int)draw_text_hud, 0, 0);
     } else {
         hud_keep_visible(h, 10);
     }

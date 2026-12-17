@@ -82,7 +82,7 @@ typedef struct HudFileHeader {
 /* State of the HUD (hud_state in the executable, texture_group_header in a level). */
 typedef struct HudState {
     s32 next_id; /* 0x00: id the next element gets */
-    s32 unk04;
+    s32 keep_all_visible; /* 0x04: no element hides */
     s32 unk08;
     s32 z; /* 0x0C: depth that the pictures are drawn at */
     s32 heap_next; /* 0x10: Hud_HeapAlloc gives memory from here */
@@ -92,7 +92,7 @@ typedef struct HudState {
     HudFrame *frames; /* 0x20 */
     HudTexture *images; /* 0x24 */
     HudTexture *palettes; /* 0x28 */
-    s32 unk2C;
+    s32 gadgebot_commands_enabled; /* 0x2C: the player may choose a command for the Gadgebots; else the icons are grey */
     s32 skip_update; /* 0x30: leave the HUD out for one frame */
 } HudState;
 
@@ -144,5 +144,27 @@ typedef struct HudElement {
     void *data; /* 0x80 for the functions of this element */
     u8 pad84[12];
 } HudElement;
+
+/* The panels of the HUD: a fade or a text goes from 0 to 1. */
+#define HUD_CLAMP_FADE(fade) \
+    if (1.0f < fade)         \
+        fade = 1.0f;         \
+    else if (fade < 0.0f)    \
+        fade = 0.0f;
+
+/* A place in one of the two rings to choose from, the weapons (quick select) and the commands for the Gadgebots. The
+   places are numbered clockwise from the top. */
+typedef struct HudRingSlot {
+    s32 icon; /* 0: nothing here */
+    s32 icon_frame;
+    s32 left; /* 0x08: the slot that each arrow button goes to */
+    s32 right;
+    s32 up;
+    s32 down;
+    s32 choice; /* 0x18: the item, or the command */
+} HudRingSlot;
+
+/* HudElement.target of a ring: a countdown of 30 ticks in which the stick has to come back to the middle, then this. */
+#define HUD_RING_READY 0x10000FF
 
 #endif /* STRUCTS_HUD_H */

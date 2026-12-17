@@ -35,7 +35,7 @@
 #define register_level07_moby_draw_callback               func_L07_002664F0
 #define matches_first_moby_in_group                       func_L07_00282EB0
 #define reorient_position_about_pivot                     func_L07_00289960
-#define spawn_projectile_expiry_particle                  func_L07_0029B070
+#define spawn_puff_particle                               func_L07_0029B070
 #define spawn_moby_point_offset_particle                  func_L07_0029C6A8
 #define moby_draw_registration_update                     func_L07_002F9438
 #define InitEnvMappedMoby                                 func_L07_002FD198
@@ -137,7 +137,7 @@
 #define l07_packed_bit_grid                               D_L07_001842F0
 #define umbris_ambient_stream_scaled_table                D_L07_001D36C0
 #define umbris_part_type51_textures                       D_L07_001B24CC
-#define l07_projectile_expiry_particle_lookup             D_L07_001B24F4
+#define umbris_part_type61_textures                       D_L07_001B24F4
 #define umbris_part_type65_textures                       D_L07_001B2464
 #define beam_cross_axis                                   D_L07_001670D0
 #define l07_ammo_spawner_scaling_rows                     D_L07_001C43B0
@@ -166,7 +166,7 @@
 #define row_start_phase                                   D_L07_00161C08
 #define row_phase_step_gp                                 D_L07_00161C0C
 #define rope_swing_target_angle                           D_L07_00161C40
-#define debris_far_point                                  D_L07_00166EC0
+#define umbris_camera_pos                                 D_L07_00166EC0
 #define debris_target                                     D_L07_00173F58
 #define rope_particles                                    D_L07_0020CB00
 #define rope_previous_points                              D_L07_0020DDB0

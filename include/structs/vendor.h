@@ -4,6 +4,12 @@
 #include "common.h"
 #include "structs/moby.h"
 
+/* vendor_stock: what the vendor sells. Each byte is an item, with VENDOR_STOCK_AMMO for the ammo of it. */
+#define VENDOR_STOCK_SIZE 12
+#define VENDOR_STOCK_ITEM 0x3F
+#define VENDOR_STOCK_AMMO 0x40
+#define VENDOR_STOCK_EMPTY 255
+
 enum VendorStep {
     VENDOR_OPENING = 0,
     VENDOR_OPEN = 1,

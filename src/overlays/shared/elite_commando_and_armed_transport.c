@@ -201,7 +201,7 @@ void armed_transport_rocket_update(char *m) {
     }
     if (((Moby *)m)->state != 0)
         return;
-    spawn_rocket_trail_spark(m);
+    spawn_rocket_trail(m);
     FastVecSub(delta, &d->target_pos, m + 0x10);
     yaw = fast_atan2(delta[0], delta[1]);
     pitch = fast_atan2(vector_length_xy(delta), delta[2]);

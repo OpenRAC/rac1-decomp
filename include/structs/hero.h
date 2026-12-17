@@ -785,7 +785,7 @@ struct Hero {
     f32 glow_phase; /* 0x1628: phase of the hero moby's colour pulse (func_L00_002086C8) */
     f32 antenna_glow_size; /* 0x162C */
     s32 vehicle_hp; /* 0x1630 */
-    s16 vehicle_anim_param; /* 0x1634 */
+    s16 vehicle_hud_element; /* 0x1634: the HUD element with the health of giant Clank, -1 none */
     s16 vehicle_triangle_cooldown; /* 0x1636 */
     u8 pad_1638[8];
     Vec4 target_pose; /* 0x1640 */

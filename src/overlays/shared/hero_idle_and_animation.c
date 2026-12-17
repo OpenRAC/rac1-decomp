@@ -674,9 +674,8 @@ void update_hero_bolt_exclamation_hud(void) {
         g2->detector_target_dist = 100000.0f;
         *(int *)&g2->metal_detector_target = 0;
         if (g2->nearby_moby_close != 0) {
-            show_hud_element(HUD_SLOT_NOTICE, HUD_ICON_NOTICE, (int)reset_numeric_hud_element_32x32_base,
-                             (int)update_hud_panel_visibility, (int)draw_hud_bolt_exclamation_panel,
-                             (int)&g2->nearby_moby_close, 1);
+            show_hud_element(HUD_SLOT_NOTICE, HUD_ICON_NOTICE, (int)init_hud_counter_32x32, (int)update_notice_hud,
+                             (int)draw_notice_hud, (int)&g2->nearby_moby_close, 1);
         }
     }
 }

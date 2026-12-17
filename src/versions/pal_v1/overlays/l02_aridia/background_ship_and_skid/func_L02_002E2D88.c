@@ -24,7 +24,7 @@ void SkidMcMarxAridiaUpdate(char *m) {
             ((Moby *)m)->state = 1;
             ((Moby *)m)->update_dist = 255;
             DialogRequest_Init(m, ((char *)d));
-            initialize_moby_grounding(m);
+            init_moby_height_range(m);
             break;
         case 1:
             if (d->unk_08 == 1 && is_point_inside_clip_volume(&g_hero.motion.pos, d->clip_volume) != 0) {

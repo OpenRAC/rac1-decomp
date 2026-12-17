@@ -871,7 +871,7 @@ void thruster_pack_flame_update(Moby *moby) {
 }
 
 LINKER_REMNANT("asm/overlays", func_L00_002B5990);
-extern Moby *suck_moby_list MACRO_ADDR; /* linked by Moby.next */
+extern Moby *updated_mobys MACRO_ADDR; /* linked by Moby.next */
 
 /* Looks for a target of the Blaster near the way that it points (yaw, pitch): not further than 20, and within 9 degrees
    plus the size of the target. Changes pitch to hit it, and yaw if that is close. Stops at the first one behind a wall,
@@ -898,7 +898,7 @@ Moby *select_blaster_auto_aim_target(Moby *blaster, Vec4 *from, float *yaw, floa
     start.q = from->q;
     from = &start;
     nearest = 20.0f;
-    for (moby = suck_moby_list; moby != 0; moby = moby->next) {
+    for (moby = updated_mobys; moby != 0; moby = moby->next) {
         if ((signed char)moby->state < 0) {
             continue;
         }

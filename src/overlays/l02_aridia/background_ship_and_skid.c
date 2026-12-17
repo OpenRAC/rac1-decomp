@@ -175,7 +175,7 @@ void skids_agent_update(Moby *m) {
             d->f20 = skids_agent_dialogue_name;
             m->state = 1;
             DialogRequest_Init(m, d);
-            initialize_moby_grounding(m);
+            init_moby_height_range(m);
             d->f178 = (Moby *)CreateMoby(56);
             d->f178->draw_dist = 64;
             d->f178->visible = 1;
@@ -402,7 +402,7 @@ void SkidMcMarxAridiaUpdate(char *m) {
             ((Moby *)m)->state = 1;
             ((Moby *)m)->update_dist = 255;
             DialogRequest_Init(m, ((char *)d));
-            initialize_moby_grounding(m);
+            init_moby_height_range(m);
             break;
         case 1:
             if (d->unk_08 == 1 && is_point_inside_clip_volume(&g_hero.motion.pos, d->clip_volume) != 0) {
@@ -588,12 +588,11 @@ void update_skid_mcmarx_relocation_sequence(char *moby) {
         if (is_point_inside_clip_volume(hero_pos, data->clip_volume) != 0) {
             data->state = 1;
             data->hud_bar_b =
-                show_hud_element(HUD_SLOT_COUNTER_A | HUD_KEEP_VISIBLE, HUD_ICON_COUNTER_A,
-                                 initialize_numeric_hud_timer_and_base_dimensions, update_hud_counter_transition,
-                                 draw_hud_counter, &data->hud_value_a, 100);
-            data->hud_bar_a = show_hud_element(HUD_SLOT_NOTICE | HUD_KEEP_VISIBLE, HUD_ICON_COUNTER_B,
-                                               initialize_numeric_hud_timer_and_base_dimensions,
-                                               update_hud_counter_transition, draw_hud_counter, &data->hud_value_b, 7);
+                show_hud_element(HUD_SLOT_COUNTER_A | HUD_KEEP_VISIBLE, HUD_ICON_COUNTER_A, init_hud_counter_no_offset,
+                                 update_hud_counter_transition, draw_hud_counter, &data->hud_value_a, 100);
+            data->hud_bar_a =
+                show_hud_element(HUD_SLOT_NOTICE | HUD_KEEP_VISIBLE, HUD_ICON_COUNTER_B, init_hud_counter_no_offset,
+                                 update_hud_counter_transition, draw_hud_counter, &data->hud_value_b, 7);
         }
     }
 }

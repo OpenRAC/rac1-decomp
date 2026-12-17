@@ -47,7 +47,7 @@ void init_hud(void) {
     unsigned char *buf;
 
     hud->next_id = 0;
-    hud->unk04 = 0;
+    hud->keep_all_visible = 0;
     for (i = 0; i < HUD_ELEMENT_COUNT; i++) {
         hud_chan_slots[i].id = -1;
         hud_chan_slots[i].next_icon = 0x10000; /* no icon has this id, so show_hud_element sees a change */

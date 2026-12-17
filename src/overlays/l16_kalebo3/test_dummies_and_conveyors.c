@@ -1092,7 +1092,7 @@ void test_dummy_update(unsigned char *moby) {
                     break;
                 case TEST_DUMMY_KIND_SPRAYER:
                     dummy_data->child = CreateMoby(876);
-                    reset_shot_tracking(dummy_data->slots);
+                    reset_flame_shots(dummy_data->slots);
                     break;
             }
             if (dummy_data->child) {
@@ -1263,14 +1263,14 @@ void test_dummy_update(unsigned char *moby) {
                 position_or_direction.f[1] = FastSin(fast_atan2(position_or_delta.f[0] - ((struct Moby *)moby)->pos.x,
                                                                 position_or_delta.f[1] - ((struct Moby *)moby)->pos.y));
                 position_or_direction.f[2] = 0.0f;
-                effect_slots_fire(slots, position_or_delta.f, position_or_direction.f, test_dummy_spray_range_gp);
+                fire_flame(slots, position_or_delta.f, position_or_direction.f, test_dummy_spray_range_gp);
                 position_or_direction.f[3] = 5627.925f;
                 position_or_direction.f[2] = 1.0f;
                 make_hit_descriptor(&fx, moby, 0x10001, 1.0f, position_or_direction.f);
                 fx.kind = 5;
                 fx.enabled = 1;
                 fx.cls = *(unsigned short *)&((Moby *)moby)->oclass;
-                collect_mobies_around_tracked_objects((char **)slots, (int)moby, (int)&fx);
+                hit_with_flame((char **)slots, (int)moby, (int)&fx);
             }
             if (((struct Moby *)moby)->anim_flags & 2) {
                 dummy_data->node = (dummy_data->node + 1) & 1;

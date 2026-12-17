@@ -79,15 +79,14 @@ int Npc_TryStartDialog(char *p, char *q) {
         return 1;
     }
     if (hud_keep_visible(bolt_hud_item, 10)) {
-        bolt_hud_item = show_hud_element(HUD_SLOT_TEXT, 0, (void *)initialize_numeric_hud_element,
-                                         (void *)DefaultVtbl_DeleteMoby, (void *)draw_hud_text_panel, 0, 0);
+        bolt_hud_item = show_hud_element(HUD_SLOT_TEXT, 0, (void *)init_hud_counter_short,
+                                         (void *)DefaultVtbl_DeleteMoby, (void *)draw_text_hud, 0, 0);
     }
     {
         char *e2 = (char *)*(int *)(q + 0x3C) + *(short *)(q + 0x36) * 28;
         if (*(short *)(e2 + 8) == 1 || *(short *)(e2 + 8) == 6) {
-            m = show_hud_element(HUD_SLOT_BOLTS, HUD_ICON_BOLTS, (void *)initialize_bolt_counter_hud,
-                                 (void *)update_bolt_counter_hud_animation_and_visibility,
-                                 (void *)draw_bolt_counter_hud_panel, &gBolts, 9999999);
+            m = show_hud_element(HUD_SLOT_BOLTS, HUD_ICON_BOLTS, (void *)init_bolt_hud, (void *)update_bolt_hud,
+                                 (void *)draw_bolt_hud, &gBolts, 9999999);
             hud_keep_visible(m, scale_ticks(60));
         }
     }
